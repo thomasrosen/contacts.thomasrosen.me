@@ -4,7 +4,7 @@ import { docKind, type TextPart } from './media'
 
 /*
  * Texts and simple tables (Markdown, plain text, CSV) are not kept as files: what they say stands
- * in the database as a text people edit together, with its earlier versions (worker/mediaText.ts).
+ * in the database as a text people edit together, with its earlier versions (src/server/mediaText.ts).
  * Shared by the app and the server.
  */
 

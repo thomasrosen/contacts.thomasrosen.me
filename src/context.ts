@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type * as Y from 'yjs'
-import type YProvider from 'y-partyserver/provider'
+import type { BookProvider } from '@/browser/provider'
 import type { AddressParts, AdrFacet } from '@/model/address'
 import type { CategoryAbout } from '@/model/places'
 import type { Filter } from '@/model/filter'
@@ -37,7 +37,7 @@ export type Side = 'main' | 'list'
 
 export type AppCtx = {
   doc: Y.Doc
-  provider: YProvider
+  provider: BookProvider
   status: Sync['status']
   /** person id of whoever uses the app (stamps store this) */
   user: string

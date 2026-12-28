@@ -4,6 +4,7 @@ import { Check, ChevronsUpDown, ExternalLink, FileUp, Loader, X } from '@/compon
 import { useMemo, useRef, useState } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { Switch } from '@/components/ui/switch'
+import { ask } from '@/browser/page'
 import { useApp } from '@/context'
 import { enqueuePlaces } from '@/model/placeQueue'
 import { categoryFor, importPlaces, knownPlaces, labelFor, readSavedPlaces, type ListTarget, type SavedList } from '@/model/placesImport'
@@ -57,14 +58,10 @@ export function PlacesImportDialog({ onClose, onDone }: { onClose: () => void; o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, lists, targets, state])
 
-  /** Until the socket has passed everything on, so it does not pile up on this device. */
+  /** Until this browser's server has it all, so it does not pile up in memory. */
   const sent = async () => {
-    for (let waited = 0; waited < 15_000; waited += 50) {
-      await new Promise((r) => setTimeout(r, 50))
-      if (!provider.wsconnected) return false
-      if (!provider.ws?.bufferedAmount) return true
-    }
-    return false
+    await new Promise((r) => setTimeout(r, 50))
+    return (await ask('/device/ping')).ok && provider.wsconnected
   }
   const run = async () => {
     setState('importing')

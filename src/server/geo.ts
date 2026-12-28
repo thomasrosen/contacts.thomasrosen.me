@@ -1,5 +1,5 @@
 /*
- * Address suggestions from OpenStreetMap, passed through this worker so that
+ * Address suggestions from OpenStreetMap, passed through the server so that
  * - every answer is cached (the same question never reaches OSM twice within 30 days),
  * - requests are spaced out per upstream, and a refusal (429/403) pauses all requests for a while,
  * - OSM sees one identifiable client (User-Agent) as its usage policies ask.
@@ -26,6 +26,9 @@ const MAX_QUERY = 4000
 const PAUSE_MS = 10 * 60 * 1000
 /** Give up instead of queueing longer than this (the user has typed on by then). */
 const MAX_WAIT_MS = 4000
+
+/** Answers by address; how long each may be kept stands in its `cache-control`. */
+export type AnswerCache = { match: (key: string) => Promise<Response | undefined>; put: (key: string, answer: Response) => Promise<void> }
 
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...extra } })
@@ -72,7 +75,7 @@ const PLACE_PARAMS = ['q', 'street', 'city', 'county', 'state', 'country', 'post
  * /api/geo/reverse?lat=…&lon=…  (Nominatim: the address at a spot)
  * /api/geo/overpass?data=…  (map data around a place; `fresh=1` skips the cache)
  */
-export async function geo(request: Request, ctx: ExecutionContext): Promise<Response> {
+export async function geo(request: Request, { answers: cache, later }: { answers?: AnswerCache; later: (work: Promise<unknown>) => void }): Promise<Response> {
   const url = new URL(request.url)
   let name: keyof typeof upstreams
   let target: URL
@@ -139,27 +142,25 @@ export async function geo(request: Request, ctx: ExecutionContext): Promise<Resp
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(query))
     const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
     const key = `https://geo-cache.invalid/overpass/${hex}`
-    const cache = caches.default
     if (url.searchParams.get('fresh') !== '1') {
-      const cached = await cache.match(key)
+      const cached = await cache?.match(key)
       if (cached) return cached
     }
     const res = await callOverpass(query)
     if (!res.ok) return res
     const stored = new Response(res.body, res)
     stored.headers.set('cache-control', `public, max-age=${CACHE_SECONDS}`)
-    ctx.waitUntil(cache.put(key, stored.clone()))
+    if (cache) later(cache.put(key, stored.clone()))
     return stored
   } else return json({ error: 'not found' }, 404)
 
-  const cache = caches.default
-  const cached = await cache.match(cacheKey.toString())
+  const cached = await cache?.match(cacheKey.toString())
   if (cached) return cached
   const res = await callUpstream(name, target.toString())
   if (res.ok) {
     const stored = new Response(res.body, res)
     stored.headers.set('cache-control', `public, max-age=${CACHE_SECONDS}`)
-    ctx.waitUntil(cache.put(cacheKey.toString(), stored.clone()))
+    if (cache) later(cache.put(cacheKey.toString(), stored.clone()))
     return stored
   }
   return res

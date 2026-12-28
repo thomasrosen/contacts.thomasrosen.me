@@ -28,7 +28,7 @@ import { formatPeriod } from './period'
 import { getRoots, KIND, type YThing } from './schema'
 
 /*
- * Contacts for the iPhone (CardDAV, see worker/carddav.ts).
+ * Contacts for the iPhone (CardDAV, see src/server/carddav.ts).
  *
  * A person or organisation becomes a vCard 3.0 the way Apple writes them (the Contacts app on the
  * iPhone garbles non-ASCII text in vCard 4.0): custom labels as `itemN.X-ABLabel`, connections as

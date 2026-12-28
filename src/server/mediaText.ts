@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
-import type { MediaTextRow, TextPart } from '../src/model/media'
-import { FIELD, mentionsIn, seedUpdate, textIn, type TextVersion } from '../src/model/writtenText'
+import type { MediaTextRow, TextPart } from '../model/media'
+import { FIELD, mentionsIn, seedUpdate, textIn, type TextVersion } from '../model/writtenText'
 import type { MediaHost } from './media'
 
 /*
@@ -35,6 +35,7 @@ export const toBase64 = (b: Uint8Array) => {
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000))
   return btoa(s)
 }
+const bytesEqual = (a: Uint8Array | null, b: Uint8Array | null) => a === b || (!!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]))
 const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } })
 
 export class MediaTexts {
@@ -173,6 +174,29 @@ export class MediaTexts {
     const row: MediaTextRow = { media: id, seq, by: known?.by ?? '' }
     this.host.broadcast({ mediaText: update.byteLength > LIVE_BYTES ? { ...row, more: true } : { ...row, update: toBase64(update) } })
     return seq
+  }
+
+  /** A text as another server has it (peers.ts). `own`: what was read in the file here is not there yet. */
+  take(t: MediaTextRow, own: { parts: boolean; text: boolean }) {
+    const known = this.host.sql.exec<Row>('SELECT * FROM media_text WHERE media = ?', t.media).toArray()[0], sent = t.state ?? t.update
+    let state: Uint8Array | null = known?.state ? new Uint8Array(known.state) : null
+    if (sent) {
+      const doc = new Y.Doc()
+      if (state) Y.applyUpdate(doc, state)
+      Y.applyUpdate(doc, fromBase64(sent))
+      state = Y.encodeStateAsUpdate(doc)
+      this.mentioned(t.media, doc.getText(FIELD).toString())
+      doc.destroy()
+    } else if (!t.by && !t.parts && !own.text && !own.parts) {
+      // nothing at all: it is gone, or is kept elsewhere now
+      if (known) this.drop(t.media)
+      return
+    }
+    const keeps = own.parts || (!!t.update && !t.parts)
+    const by = keeps ? (known?.by ?? '') : t.by, data = keeps || !t.parts ? (known?.data ?? null) : JSON.stringify(t.parts)
+    if (known && known.by === by && known.data === data && bytesEqual(known.state && new Uint8Array(known.state), state)) return
+    const seq = this.store(t.media, by, data, state), long = (sent?.length ?? 0) + (data?.length ?? 0) > LIVE_BYTES
+    this.host.broadcast({ mediaText: long ? { media: t.media, seq, by, more: true } : { media: t.media, seq, by, ...(data ? { parts: JSON.parse(data) as TextPart[] } : {}), ...(sent ? { update: sent } : {}) } })
   }
 
   /** The file is gone for good; the row stays, so that the devices hear of it. */

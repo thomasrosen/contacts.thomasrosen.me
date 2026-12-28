@@ -1,24 +1,22 @@
-import { tr } from '../i18n'
 import { useSyncExternalStore } from 'react'
 import * as Y from 'yjs'
+import { beforeLeaving, jsonBody, onServer, request } from '@/browser/page'
 import type { MediaLink, MediaProps, MediaText, MediaTextRow, TextPart } from './media'
-import { addWritten, hasPendingFiles, mediaOf, onMediaText, onWritten, send, uploadOf } from './mediaStore'
+import { addWritten, flushMedia, mediaOf, onMediaText, onWritten } from './mediaStore'
 import { uid } from './ops'
 import { fold } from './text'
-import { reasonOf, type SendError } from './transfer'
+import type { SendError } from './transfer'
 import { FIELD, seedUpdate, textIn, withoutMarks, type TextVersion } from './writtenText'
 
 /*
- * Text that belongs to a file of the library, on this device (the server: worker/mediaText.ts).
+ * Text that belongs to a file of the library, on this page (the server: src/server/mediaText.ts).
  *
  * - read:    what a PDF, a picture or a recording says (`setMediaText`), found by the search
  * - written: a text people edit together (`openText`), a Yjs document of its own per file, so that
  *            long ones are not part of the address book
- * All of it is kept in IndexedDB, so searching and writing work offline; changes are sent later.
+ * All of it is in memory, so searching is quick. The server of this browser keeps it; changes are
+ * handed to it at once, and it sends them to the cloud.
  */
-
-const DB = 'mediaTexts'
-const SINCE_KEY = 'mediaTextSince'
 
 type Row = {
   id: string
@@ -26,7 +24,7 @@ type Row = {
   by: string
   parts?: TextPart[]
   state?: Uint8Array
-  /** changes the server does not have yet */
+  /** changes this browser's server does not have yet */
   unsent?: Uint8Array
   partsUnsent?: boolean
 }
@@ -57,48 +55,14 @@ export const useMediaTexts = () =>
     () => version,
   )
 
-// ---------------------------------------------------------------- on the device
-
-let dbp: Promise<IDBDatabase | null> | null = null
-const db = () =>
-  (dbp ??= new Promise((resolve) => {
-    const req = indexedDB.open(DB, 1)
-    req.onupgradeneeded = () => void req.result.createObjectStore('texts', { keyPath: 'id' })
-    req.onsuccess = () => {
-      // signing out deletes it
-      req.result.onversionchange = () => req.result.close()
-      resolve(req.result)
-    }
-    req.onerror = () => resolve(null)
-  }))
-async function keep(row: Row) {
+function keep(row: Row) {
   rows.set(row.id, row)
   notify()
-  const d = await db()
-  if (!d) return
-  await new Promise<void>((done) => {
-    const tx = d.transaction('texts', 'readwrite')
-    tx.objectStore('texts').put(row)
-    tx.oncomplete = tx.onerror = tx.onabort = () => done()
-  })
 }
 
 let loaded: Promise<void> | null = null
-export const loadTexts = () =>
-  (loaded ??= (async () => {
-    const d = await db()
-    if (d)
-      await new Promise<void>((done) => {
-        const req = d.transaction('texts').objectStore('texts').getAll() as IDBRequest<Row[]>
-        req.onsuccess = () => {
-          for (const r of req.result) if (!rows.has(r.id)) rows.set(r.id, r)
-          done()
-        }
-        req.onerror = () => done()
-      })
-    if (!rows.size) localStorage.removeItem(SINCE_KEY)
-    notify()
-  })())
+/** Reads what this browser has (once). */
+export const loadTexts = () => (loaded ??= pullTexts())
 
 // ---------------------------------------------------------------- reading
 
@@ -155,8 +119,8 @@ export const searchText = (query: string) => loadTexts().then(() => [...searchTe
 /** Stores what is in a file; an empty list means that nothing is. */
 export async function setMediaText(id: string, text: MediaText) {
   await loadTexts()
-  await keep({ ...(rows.get(id) ?? { id, seq: 0 }), by: text.by, parts: text.parts, partsUnsent: true })
-  flushSoon()
+  keep({ ...(rows.get(id) ?? { id, seq: 0 }), by: text.by, parts: text.parts, partsUnsent: true })
+  await flushTexts()
 }
 
 // ---------------------------------------------------------------- writing
@@ -166,12 +130,12 @@ let writer = ''
 export const setWriter = (user: string) => void (writer = user)
 
 /** What a text said before, the newest first; only asked for when somebody wants to see it. */
-export const textVersions = async (id: string) => ((await (await send(`/media/${id}/history`)).json()) as { versions: TextVersion[] }).versions
+export const textVersions = async (id: string) => ((await (await request(`/media/${id}/history`)).json()) as { versions: TextVersion[] }).versions
 
 /** A new text, on this device at once. Gives its id. */
 export async function addText({ id = uid((x) => !!mediaOf(x)), name, text = '', mime = 'text/markdown', by, props = {}, links = [] }: { id?: string; name: string; text?: string; mime?: string; by: string; props?: MediaProps; links?: MediaLink[] }): Promise<string> {
   await loadTexts()
-  await keep({ id, seq: 0, by: '', state: seedUpdate(id, text) })
+  keep({ id, seq: 0, by: '', state: seedUpdate(id, text) })
   await addWritten(id, { by, at: Date.now(), name, mime, size: new TextEncoder().encode(text).byteLength, hash: id, props: { ...(by ? { madeBy: [by] } : {}), ...props }, links, text })
   return id
 }
@@ -206,8 +170,8 @@ export async function openText(id: string, seed?: () => Promise<string>): Promis
       if (origin === 'stored') return
       const now = rows.get(id) ?? { id, seq: 0, by: '' }
       const sent = origin === 'server'
-      void keep({ ...now, state: Y.encodeStateAsUpdate(doc), ...(sent ? {} : { unsent: now.unsent ? Y.mergeUpdates([now.unsent, update]) : update }) })
-      if (!sent) flushSoon()
+      keep({ ...now, state: Y.encodeStateAsUpdate(doc), ...(sent ? {} : { unsent: now.unsent ? Y.mergeUpdates([now.unsent, update]) : update }) })
+      if (!sent) void flushTexts()
     })
     if (!row?.state && seed) {
       const text = await seed().catch(() => '')
@@ -259,104 +223,69 @@ function take(t: MediaTextRow) {
   const state = update ? merge(now, bytesOf(update)) : t.by || t.parts || now.unsent ? now.state : undefined
   const read = now.partsUnsent || (t.update && !t.parts) ? { by: now.by, parts: now.parts } : { by: t.by, parts: t.parts ?? now.parts }
   // `rows` again: the open document stored itself meanwhile
-  void keep({ ...now, ...rows.get(t.media), ...read, state, seq: t.seq })
+  keep({ ...now, ...rows.get(t.media), ...read, state, seq: t.seq })
 }
 
+/** up to where this page has everything */
+let since = 0
 let pulling: Promise<void> | null = null
-/** Every text that changed since this device was last here. */
+/** Every text that changed since the last time. */
 export const pullTexts = (): Promise<void> =>
   (pulling ??= (async () => {
-    await loadTexts()
     for (let more = true; more; ) {
-      const since = Number(localStorage.getItem(SINCE_KEY)) || 0
-      const page = (await (await send(`/media/texts?since=${since}`)).json()) as { texts: MediaTextRow[]; until: number; more: boolean }
+      const page = (await (await request(`/media/texts?since=${since}`)).json()) as { texts: MediaTextRow[]; until: number; more: boolean }
       for (const t of page.texts) take(t)
-      localStorage.setItem(SINCE_KEY, String(page.until))
+      since = page.until
       more = page.more
     }
   })()
-    .catch(() => {})
+    .catch((err) => console.error('texts', err))
     .finally(() => (pulling = null)))
+onServer('ready', () => loaded && void pullTexts())
 
 onWritten(async (id) => {
   await loadTexts()
   return writtenText(id)
 })
 onMediaText((t) => {
-  void loadTexts().then(() => {
-    const since = Number(localStorage.getItem(SINCE_KEY)) || 0
+  if (!loaded) return
+  void loaded.then(() => {
     // something was missed, or it was too long to be sent around
     if (t.more || t.seq > since + 1) return pullTexts()
     take(t)
-    if (t.seq > since) localStorage.setItem(SINCE_KEY, String(t.seq))
+    if (t.seq > since) since = t.seq
   })
 })
 
-let timer: ReturnType<typeof setTimeout> | undefined
-let retry = 2000
-function flushSoon(ms = 700) {
-  clearTimeout(timer)
-  timer = setTimeout(() => void flushTexts(), ms)
-}
 let flushing: Promise<void> | null = null
-/** why the text of a file was not sent yet */
-const faults = new Map<string, string>()
-export const textFault = (id: string) => faults.get(id)
-/** Sends what is waiting. The file's entry has to be there first: until then it is refused and tried again. */
+/** Hands over what this browser's server does not have. The file's entry has to be there first. */
 export const flushTexts = (): Promise<void> =>
   (flushing ??= (async () => {
     await loadTexts()
-    if (!navigator.onLine) return
-    let again = false
-    for (const { id } of [...rows.values()].filter((r) => r.unsent || r.partsUnsent)) {
-      const row = rows.get(id)!
+    await flushMedia()
+    for (let row = waiting(); row; row = waiting()) {
+      const { id, unsent, parts } = row, { path, init } = asking(row)
+      const over = (more: Partial<Row>) => keep({ ...rows.get(id)!, ...more })
       try {
-        if (row.unsent) {
-          await send(`/media/${id}/text?by=${encodeURIComponent(writer)}`, { method: 'POST', body: row.unsent as BodyInit, headers: { 'content-type': 'application/octet-stream' } })
-          const now = rows.get(id)!
-          // typed meanwhile: that is still to be sent (sending something twice does no harm)
-          await keep({ ...now, unsent: now.unsent === row.unsent ? undefined : now.unsent })
-          again ||= now.unsent !== row.unsent
+        if (unsent) {
+          await request(path, init)
+          // typed meanwhile: that is still to be handed over (doing it twice does no harm)
+          if (rows.get(id)!.unsent === unsent) over({ unsent: undefined })
+        } else {
+          await request(path, init)
+          if (rows.get(id)!.parts === parts) over({ partsUnsent: undefined })
         }
-        if (row.partsUnsent) {
-          await send(`/media/${id}/text`, { method: 'PUT', body: JSON.stringify({ by: row.by, parts: row.parts }), headers: { 'content-type': 'application/json' } })
-          const now = rows.get(id)!
-          await keep({ ...now, partsUnsent: now.parts === row.parts ? undefined : now.partsUnsent })
-        }
-        retry = 2000
-        faults.delete(id)
       } catch (err) {
-        const { status } = err as SendError
-        // refused for good
-        if (status === 413 || status === 400) await keep({ ...rows.get(id)!, unsent: undefined, partsUnsent: undefined })
-        // what was found in a file that is gone for good
-        else if (status === 404 && !row.unsent && !mediaOf(id)) await keep({ ...rows.get(id)!, partsUnsent: undefined })
-        else {
-          again = true
-          // no entry yet: that comes first
-          if (status !== 404 || uploadOf(id) === undefined) faults.set(id, reasonOf(err))
-          notify()
-          retry = Math.min(retry * 2, 120_000)
-        }
+        // refused for good: too long, or its file is gone
+        console.error('text', id, (err as SendError).status ?? err)
+        over(unsent ? { unsent: undefined } : { partsUnsent: undefined })
       }
     }
-    if (again) flushSoon(retry)
   })().finally(() => (flushing = null)))
 
-const waiting = () => [...rows.values()].filter((r) => r.unsent || r.partsUnsent)
-export const pendingTexts = () => waiting().flatMap((r) => [...(r.unsent ? [tr('unsent.text')] : []), ...(r.partsUnsent ? [tr('unsent.found-text')] : [])].map((what) => ({ id: r.id, name: mediaOf(r.id)?.name ?? tr('unsent.file'), what })))
-/** Stores them again, in case they are not on this device; false: they can't be stored here. */
-export async function keepTexts(): Promise<boolean> {
-  const list = waiting(), d = await db()
-  if (!list.length) return true
-  if (!d) return false
-  return new Promise((resolve) => {
-    const tx = d.transaction('texts', 'readwrite')
-    for (const row of list) tx.objectStore('texts').put(row)
-    tx.oncomplete = () => resolve(true)
-    tx.onerror = tx.onabort = () => resolve(false)
-  })
-}
-
-/** Files or their texts that are only on this device yet. */
-export const hasUnsentFiles = () => hasPendingFiles() || waiting().length > 0
+const waiting = () => [...rows.values()].find((r) => r.unsent || r.partsUnsent)
+const asking = ({ id, unsent, by, parts }: Row) =>
+  unsent
+    ? { path: `/media/${id}/text?by=${encodeURIComponent(writer)}`, init: { method: 'POST', body: unsent as Uint8Array<ArrayBuffer>, headers: { 'content-type': 'application/octet-stream' } } }
+    : { path: `/media/${id}/text`, init: { ...jsonBody({ by, parts }), method: 'PUT' } }
+beforeLeaving(() => [...rows.values()].flatMap((r) => [...(r.unsent ? [asking(r)] : []), ...(r.partsUnsent ? [asking({ ...r, unsent: undefined })] : [])]))

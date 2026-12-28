@@ -4,7 +4,7 @@ import { FACT_FILES, FILES } from '../../src/model/aiLocalFiles'
 import { pieces, RATE, wav } from '../../src/model/aiSound'
 import { readFormal } from '../../src/model/searchLanguage'
 import { checkFacts, checkSearch, EMBED_SIZE, factsTask, searchTask, wordsToParts, type FactToRead } from '../../src/model/aiTasks'
-import { ai, type AiEnv } from '../../worker/ai'
+import { ai, type AiEnv } from '../../src/server/ai'
 
 const items: FactToRead[] = [
   { id: 'f1', text: 'Thomas mag Erdbeermarmelade', writer: 'Anna', known: [{ id: 'p-thomas', name: 'Thomas Muster' }] },

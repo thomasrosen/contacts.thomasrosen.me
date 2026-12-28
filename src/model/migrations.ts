@@ -14,7 +14,7 @@ import { convertUniformDates, needsUniformDates } from './uniformDates'
  *
  * Each step is idempotent: `needs` checks the data itself (not a version number, because older
  * app versions still open somewhere can write old data again), `run` converts and is safe to
- * repeat. The server runs the list when its Durable Object starts (worker/index.ts checkData,
+ * repeat. The server runs the list when it starts (src/server/book.ts checkData,
  * with a backup before each step that has work); a loaded backup runs it on its throw-away copy.
  * The app itself then only reads the current fields, without fallbacks for old ones.
  *

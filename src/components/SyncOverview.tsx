@@ -1,6 +1,7 @@
 import { number, tr } from '@/i18n'
-import { CloudCheck, Download, FileText, RefreshCw, ScanFace, ScanSearch, TriangleAlert, X, type IconType } from '@/components/icons'
-import type { ReactNode } from 'react'
+import { CloudCheck, CloudOff, Database, Download, FileText, RefreshCw, ScanFace, ScanSearch, TriangleAlert, X, type IconType } from '@/components/icons'
+import { useSyncExternalStore, type ReactNode } from 'react'
+import { onServer, serverState } from '@/browser/page'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { onlinePeople, type PresenceState } from '@/hooks/useY'
@@ -86,6 +87,30 @@ const Title = ({ children, n }: { children: string; n: number }) => (
 )
 const More = ({ n }: { n: number }) => (n > 0 ? <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('syncOverview.n-more', { n: number(n) })}</p> : null)
 
+const onState = (f: () => void) => onServer('state', f)
+/** Where the address book is: in this browser, and on every server it is kept the same with. */
+function Servers() {
+  const state = useSyncExternalStore(onState, serverState)
+  if (!state) return null
+  return (
+    <>
+      {state.temporary && <Notice className="mx-3 mb-4">{tr('syncOverview.temporary')}</Notice>}
+      <Group title={tr('syncOverview.servers')}>
+        <SyncRow picture={<Database className="size-5" />} title={tr('syncOverview.this-browser')} sub={tr('syncOverview.this-browser-about')} />
+        {state.peers.map((p) => (
+          <SyncRow
+            key={p.id}
+            picture={p.connected ? <CloudCheck className="size-5" /> : <CloudOff className="size-5" />}
+            title={p.name}
+            sub={!p.connected ? tr('syncOverview.server-offline') : p.loaded ? tr('syncOverview.server-connected') : tr('syncOverview.server-loading', { part: Math.round(p.part * 100) })}
+            fault={p.rejected ? tr('transfer.password') : undefined}
+          />
+        ))}
+      </Group>
+    </>
+  )
+}
+
 /** Everything that is still on its way to the server, one by one, and what is wrong with it. Kept up to date. */
 export function SyncDialog({ open, onOpenChange, presence }: { open: boolean; onOpenChange: (open: boolean) => void; presence: PresenceState[] }) {
   return (
@@ -143,6 +168,7 @@ function SyncOverview({ presence, onClose }: { presence: PresenceState[]; onClos
           </Group>
         )}
         {nothing && state.is !== 'offline' && <Empty icon={CloudCheck} title={tr('syncOverview.all-sent')} />}
+        <Servers />
         {people.length > 0 && (
           <p className="mx-6 mb-4 flex items-center gap-2 text-xs text-muted-foreground">
             <PresenceDots who={presence} /> {tr('syncOverview.online-now', { people: onlineList(people) })}
@@ -155,8 +181,7 @@ function SyncOverview({ presence, onClose }: { presence: PresenceState[]; onClos
           variant="secondary"
           className="h-11 w-full bg-background text-base shadow-xs dark:bg-muted"
           onClick={() => {
-            provider.disconnect()
-            provider.connect()
+            provider.reconnect()
             void retryAll()
           }}
         >

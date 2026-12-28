@@ -58,6 +58,8 @@ const withoutRuntime: Plugin = {
 }
 
 const shared = {
+  // it finds its wasm beside itself
+  optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
   worker: { format: 'es', plugins: () => [withoutRuntime] },
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
@@ -111,7 +113,8 @@ export default defineConfig(({ command, mode }) => mode === 'components' && comm
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
+        // sqlite3: the database, without which nothing opens
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}', '**/sqlite3*.wasm'],
         navigateFallback: '/index.html',
         importScripts: ['/sw-transition.js', '/sw-progress.js'],
         manifestTransforms: [(manifest) => (writeSizes(manifest), { manifest })],

@@ -18,7 +18,6 @@ import { noteDocument } from '@/model/notes'
 import { addText, setMediaText } from '@/model/mediaText'
 import { addLink, addPhoto, addProp, createCategory, createSocialService, createThing, getThing, propsOf, setCore, setDate, setDetail, setVal } from '@/model/ops'
 import { addOrgCategory, createPlace } from '@/model/places'
-import { setPhotoKey } from '@/model/photos'
 import { getRoots, KIND } from '@/model/schema'
 import { addSource } from '@/model/sources'
 import { getSync } from '@/model/sync'
@@ -44,13 +43,8 @@ const day = (by: number) => {
 
 async function make() {
   const sync = getSync(KEY)
-  const { doc, provider, local } = sync
+  const { doc, local } = sync
   await local.whenSynced
-  // there is no server: it looks as if everything was sent
-  provider.connect = async () => {}
-  provider.wsconnected = true
-  provider.synced = true
-  sync.status.lastSyncAt = now
   await runMigrations(doc)
 
   const add = (id: string, key: string, value: string, label?: string, extra?: Record<string, string>) => addProp(doc, ME, getThing(doc, id)!, key, { value, label, extra })
@@ -221,7 +215,6 @@ async function make() {
     entry('doc-pdf', 'Einladung.pdf', 'application/pdf', now - 5 * DAY, { title: 'Einladung zur Nacht der Galaxien', pages: 1 }, ['mira', 'sternfreunde'], { size: 48_000, preview: 'none', w: undefined, h: undefined }),
     entry('doc-audio', 'Interview.wav', 'audio/wav', now - 12 * DAY, { title: 'Interview mit Karl', seconds: 24, wave: [8, 20, 42, 60, 85, 70, 90, 64, 75, 50, 62, 38, 55, 30, 44, 22, 30, 12] }, ['karl'], { size: 192_044, preview: 'none', w: undefined, h: undefined }),
   ]
-  setPhotoKey(KEY)
   await loadMedia(KEY)
   nameMentions((id) => nameOf(doc, meant(doc, id) || id))
   onMediaMessage(JSON.stringify({ media: [...photos, ...documents] }))

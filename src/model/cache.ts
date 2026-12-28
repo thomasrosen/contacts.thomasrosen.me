@@ -1,6 +1,7 @@
 import { factModel, similarModel } from './aiLocal'
-import { emptyPictures, recount, removableBytes, setLimit, tidy } from './mediaKeep'
+import { emptyPictures, setLimit } from './mediaKeep'
 import { keepSheets } from './mediaStore'
+import { deviceStorage } from './storage'
 import { emptyTiles, tileStats } from './tiles'
 
 /*
@@ -14,7 +15,7 @@ export type CachePart = 'photos' | 'map' | 'facts' | 'similar'
 export async function cacheSizes(): Promise<Record<CachePart, number>> {
   const none = () => 0
   const model = (m: typeof factModel | typeof similarModel) => (m.use.getState().state === 'ready' ? m.bytes : 0)
-  const [photos, map] = await Promise.all([removableBytes().catch(none), tileStats().then((t) => t.bytes, none)])
+  const [photos, map] = await Promise.all([deviceStorage().then((d) => d.removable, none), tileStats().then((t) => t.bytes, none)])
   return { photos, map, facts: model(factModel), similar: model(similarModel) }
 }
 
@@ -27,9 +28,7 @@ export async function emptyCache(parts: CachePart[]) {
 
 /** How much pictures and files may take on this device from now on. */
 export async function limitPictures(bytes: number) {
-  setLimit(bytes)
+  await setLimit(bytes)
   // laid maps have a share of it
   await keepSheets()
-  recount()
-  await tidy()
 }

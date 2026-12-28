@@ -4,7 +4,7 @@ import { list, maybe, object, text, wrong, type Schema } from './schema'
 /*
  * Several actions in one go, one after the other in the order they are given. Each is as whole as when it is
  * called alone: one that fails leaves nothing behind and does not keep the others from being done, only those
- * that need what it would have made. Used by the MCP server (worker/mcp.ts) and on the device (local.ts).
+ * that need what it would have made. Used by the MCP server (src/server/mcp.ts) and on the device (local.ts).
  */
 
 export const BATCH = 'batch'

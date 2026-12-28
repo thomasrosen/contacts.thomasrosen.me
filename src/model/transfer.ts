@@ -1,8 +1,7 @@
-import { tr } from '@/i18n'
-
 /*
  * Sending something to the server without ever waiting forever: a phone that was put away can leave
- * a request open that never ends, and everything behind it would wait too.
+ * a request open that never ends, and everything behind it would wait too. Used by the server in the
+ * browser (src/browser/server.worker.ts), so there is nothing of the page in here.
  */
 
 /** nothing went through for so long: given up, to be tried again */
@@ -18,19 +17,6 @@ export const failed = (kind: Kind): SendError => Object.assign(new Error(kind), 
 
 /** It may work later: no connection, the server is down or busy, signed out. Else it would never work as it is. */
 export const isTemporary = ({ status }: SendError) => !status || status >= 500 || [401, 408, 409, 425, 429].includes(status)
-
-/** Why it did not work, for people. */
-export function reasonOf(err: unknown): string {
-  const { status, kind } = err as SendError
-  if (kind === 'timeout') return tr('transfer.timeout')
-  if (kind === 'unreadable') return tr('transfer.unreadable')
-  if (status === undefined) return kind === 'offline' ? tr('transfer.offline') : tr('transfer.unexpected')
-  if (status === 401) return tr('transfer.password')
-  if (status === 404) return tr('transfer.unknown-file')
-  if (status === 413) return tr('transfer.too-big')
-  if (status === 429) return tr('transfer.too-many')
-  return status >= 500 ? tr('transfer.server-error', { status }) : tr('transfer.rejected', { status })
-}
 
 const running = new Set<{ last: number; stop: () => void }>()
 /** Gives up what has been waiting without a sign for a while, so that it is tried again now. */

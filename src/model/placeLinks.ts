@@ -1,7 +1,7 @@
 import type { AddressParts } from './address'
 
 /*
- * What a link from a map app says about a place. Pure, also used by the worker (worker/placeLink.ts),
+ * What a link from a map app says about a place. Pure, also used by the worker (src/server/placeLink.ts),
  * which follows the short links.
  *
  *   Google   maps.app.goo.gl/… → maps.google.com/?q=<name, address>&ftid=0x…:0x…  (a pin: q=lat,lng)

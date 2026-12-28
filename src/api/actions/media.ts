@@ -228,6 +228,7 @@ export const mediaActions = [
     run: async (c, i) => {
       const t = thing(c, i.id, 'read', [KIND.person, KIND.org]), m = await media(c, i.media, 'read')
       if (!isPicture(m) || !m.ready) throw bad('That is no picture')
+      if (['wait', 'client'].includes(m.preview) && !/^image\/(jpeg|webp)$/.test(m.mime)) throw bad('No device has made its preview yet. That happens by itself as soon as somebody has the app open; try again then')
       const mine = m.links.find((l) => resolveWho(c.doc, l.thing) === i.id), at = mine?.shape?.t === 'circle' ? mine.shape : undefined
       if (!mine) {
         need(c, 'photos.write')

@@ -56,7 +56,7 @@ export async function facesInVideo(m: Media, onProgress: (part: number) => void)
   onProgress(0)
   const pictures: Sighting[][] = [], blobs = new Map<number, Blob>()
   const info = await eachSecond(
-    videoSource(m),
+    await videoSource(m),
     async (at, picture) => {
       const faces = (await findFaces(picture)).map((f): Circle => ({ ...circleOf(f), at }))
       if (!faces.length) return

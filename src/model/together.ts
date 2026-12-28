@@ -17,7 +17,7 @@ export type Together = { orgs: string[]; photos: number; events: number }
 /** One number for all of it: every organisation, photo and event counts the same. */
 export const togetherCount = (x: Together | undefined) => (x ? x.orgs.length + x.photos + x.events : 0)
 
-const otherEnd = (l: Link, id: string) => (l.from === id ? l.to : l.from)
+export const otherEnd = (l: Link, id: string) => (l.from === id ? l.to : l.from)
 
 /** Whether two connections can have held at the same time; unknown dates never rule it out. */
 function overlap(a: Link, b: Link) {

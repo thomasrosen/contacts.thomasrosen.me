@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { decodeUpdates, encodeUpdates } from '@/model/updates'
-import { backupsToKeep, DAY } from '../../worker/backups'
+import { backupsToKeep, DAY } from '../../src/server/backups'
 import { content, newBook, person } from './book'
 
 describe('Backups', () => {

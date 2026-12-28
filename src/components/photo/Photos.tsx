@@ -6,7 +6,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Drag
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { useMediaSrc } from '@/hooks/useMedia'
+import { useAnySrc } from '@/hooks/useMedia'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { LOOSE, type Token } from '@/model/filter'
@@ -202,7 +202,7 @@ function LooseRow() {
 
 /** One photo: whole, in a tile of its own shape, or cut to a square. */
 function Tile({ m, squares, style }: { m: Media; squares: boolean; style: React.CSSProperties }) {
-  const src = useMediaSrc(m, 400, hasPicture(m))
+  const src = useAnySrc(m, 400, hasPicture(m))
   const sent = useUpload(m.id)
   const [broken, setBroken] = useState(false)
   return (

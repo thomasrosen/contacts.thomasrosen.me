@@ -2,9 +2,9 @@ import type { Page } from '@playwright/test'
 import { createEvent } from '@/model/events'
 import type { Sheet } from '@/model/media'
 import { getThing, setVal } from '@/model/ops'
-import { expect, newName, newPerson, newPhoto, openApp, reopenApp, test } from './app'
+import { askHere, expect, newName, newPerson, newPhoto, openApp, previewHere, reopenApp, test } from './app'
 import { pdf, picture } from './photos'
-import { device } from './server'
+import { api, device } from './server'
 
 /** A picture of a map, 3 : 2, about 4 km wide, somewhere at sea where no other test puts anything. */
 async function newSheet() {
@@ -43,13 +43,24 @@ test('Auf dem Bild einer Karte steht der eigene Standort', async ({ page, contex
   await expect(dot).toHaveCount(0)
 })
 
-test('Der Standort steht auch ohne Netz auf dem Bild', async ({ page, context }) => {
+test('Der Standort steht auch ohne Netz auf dem Bild', async ({ page, context, request }) => {
   const { id, x, y } = await newSheet()
+  // the device that adds a file makes this one
+  const small = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 600, height: 400 })
+    canvas.getContext('2d')!.fillRect(0, 0, 300, 200)
+    return canvas.toDataURL('image/jpeg').split(',')[1]
+  })
+  const made = await request.put(api(`/media/${id}/preview/1600`), { data: Buffer.from(small, 'base64'), headers: { 'content-type': 'image/jpeg' } })
+  expect(made.status(), await made.text()).toBe(200)
+  // a newer one without a preview does not keep it from coming
+  await newSheet()
   await context.grantPermissions(['geolocation'])
   await context.setGeolocation({ longitude: x, latitude: y, accuracy: 20 })
-  // never opened with a net: only known to this device
+  // never opened with a net: only known to this device, which is not new (newHere.ts)
+  await page.addInitScript(() => localStorage.setItem('hereSince', '0'))
   await openApp(page, (await newPerson('Otto')).id, { view: 'contacts' })
-  await expect.poll(() => page.evaluate(async (id) => (await (await caches.open('media-sheets-v1')).keys()).filter((k) => k.url.includes(id)).length, id), { timeout: 20_000 }).toBe(2)
+  await expect.poll(async () => [await previewHere(page, id, 1600), (await askHere(page, `/device/file/${id}/original`)).status], { timeout: 20_000 }).toEqual([true, 200])
   await page.evaluate(() => navigator.serviceWorker.ready)
   await context.setOffline(true)
   await reopenApp(page, { mainView: 'photos', openPhoto: id })

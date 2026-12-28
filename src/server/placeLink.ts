@@ -1,4 +1,4 @@
-import { isApple, isGoogle, isShort, readApplePage, readLink, toUrl, type LinkedPlace } from '../src/model/placeLinks'
+import { isApple, isGoogle, isShort, readApplePage, readLink, toUrl, type LinkedPlace } from '../model/placeLinks'
 
 /**
  * What a shared map link is about: GET /api/place-link?url=https://maps.app.goo.gl/…

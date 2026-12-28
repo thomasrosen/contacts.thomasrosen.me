@@ -5,6 +5,7 @@ import { Check, Copy } from '@/components/icons'
 import { useApp, type Selection } from '@/context'
 import { cn } from '@/lib/utils'
 import { displayName, getThing, kindOf, resolveWho, whoName } from '@/model/ops'
+import { loadSoon } from '@/model/mediaSoon'
 import { KIND } from '@/model/schema'
 import { changesOf, countView, useUsageVersion, viewsOf, type Counts } from '@/model/usage'
 import { useSelection, useUi } from '@/state/ui'
@@ -120,16 +121,27 @@ export const pairId = pairKey
 /** shorter is only paging past it */
 const LOOKED_AT = 1000
 
-/** Counts whatever is opened. What is still open after a reload does not count again. */
-export function CountViews() {
+/** Counts whatever is opened. What is still open after a reload does not count again. `shown`: the page that is there, also when nobody opened it (one's own card). */
+export function CountViews({ shown }: { shown: Selection | null }) {
   const { doc, user } = useApp()
   const me = resolveWho(doc, user)
   // what is only edited in the panel is looked at on its page
   const page = subject(useUi((u) => u.page) ?? { kind: 'none' }), panel = subject(useSelection())
   useCounted(page, me)
   useCounted(panel === page ? '' : panel, me)
-  useCounted(useUi((u) => u.openPhoto), me)
+  const photo = useUi((u) => u.openPhoto)
+  useCounted(photo, me)
+  useSoon(photo || panel || page || subject(shown ?? { kind: 'none' }))
   return null
+}
+/** The pictures that probably come next are loaded, also after a reload. */
+function useSoon(id: string) {
+  const { doc } = useApp()
+  useEffect(() => {
+    if (!id) return
+    const t = setTimeout(() => void loadSoon(doc, id.split('|')), LOOKED_AT)
+    return () => clearTimeout(t)
+  }, [doc, id])
 }
 function useCounted(id: string, me: string) {
   const last = useRef(id)

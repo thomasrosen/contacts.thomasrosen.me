@@ -19,6 +19,14 @@ export function useMediaSrc(m: Media | undefined, size: PreviewSize, on = true) 
   return known ?? (loaded?.key === key ? loaded.src : undefined)
 }
 
+/** The same, and a smaller one while it loads or when it can't be loaded (no connection): the smallest is always here. */
+export function useAnySrc(m: Media | undefined, size: PreviewSize, on = true) {
+  const src = useMediaSrc(m, size, on)
+  const middle = useMediaSrc(m, 400, on && !src && size > 400)
+  const tiny = useMediaSrc(m, 64, on && !src && !middle)
+  return src ?? middle ?? tiny
+}
+
 /** Object URL of the picture at that second of a video, undefined while it is taken out of it. */
 export function useFrameSrc(m: Media, at: number | undefined) {
   const key = at === undefined ? '' : `${m.id}/${at}/${m.ready}`

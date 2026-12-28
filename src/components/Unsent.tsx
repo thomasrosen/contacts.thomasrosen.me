@@ -5,7 +5,7 @@ import { Download } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { downloadChanges } from '@/model/backup'
-import { onMediaChange } from '@/model/mediaStore'
+import { onWaiting } from '@/model/waiting'
 import { currentSync } from '@/model/sync'
 import { askServer, serverHas, unsentFiles, unsentUpdate } from '@/model/unsent'
 import { countUnsent, unsentIn, type Unsent } from '@/model/unsentIn'
@@ -28,7 +28,7 @@ export function useUnsent(on: boolean): UnsentState {
       if (alive) setState({ list: [...book, ...unsentFiles()], online, inBook: book.length > 0 })
     }
     const ask = async () => {
-      if (sync) online = await askServer(sync.key)
+      if (sync) online = await askServer()
       read()
     }
     // sent or changed meanwhile
@@ -37,7 +37,7 @@ export function useUnsent(on: boolean): UnsentState {
       timer = setTimeout(() => void ask(), 1000)
     }
     void ask()
-    const every = setInterval(() => void ask(), 10_000), off = onMediaChange(soon)
+    const every = setInterval(() => void ask(), 10_000), off = onWaiting(soon)
     sync?.doc.on('update', soon)
     return () => {
       alive = false

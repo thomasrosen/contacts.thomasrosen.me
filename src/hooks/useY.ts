@@ -2,7 +2,7 @@ import { startTransition, useEffect, useState } from 'react'
 import type * as Y from 'yjs'
 import { personColor } from '@/model/colors'
 import { resolveWho, whoName } from '@/model/ops'
-import type YProvider from 'y-partyserver/provider'
+import type { BookProvider } from '@/browser/provider'
 
 /**
  * Re-render when the document changes (local or remote); returns a number that changes with it.
@@ -77,7 +77,7 @@ export function onlinePeople(doc: Y.Doc, presence: PresenceState[]): OnlinePerso
 }
 
 /** Other people currently online (Yjs awareness, not persisted). */
-export function usePresence(provider: YProvider) {
+export function usePresence(provider: BookProvider) {
   const [states, setStates] = useState<[number, PresenceState][]>([])
   useEffect(() => {
     const aw = provider.awareness

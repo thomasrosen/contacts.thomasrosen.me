@@ -19,7 +19,7 @@ import { searchUpdate, updateProgress, useAppUpdate } from '@/model/appUpdate'
 import { pinnedPeople, unpinAll } from '@/model/profilePhoto'
 import { useSendingNow } from '@/model/sending'
 import { fmtBytes } from '@/lib/bytes'
-import { listBackups, ROOM, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
+import { downloadBackup, listBackups, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
 import { readVCards, type ImportRequest } from '@/model/vcardImport'
 import { PlacesImportDialog } from './PlacesImport'
@@ -149,7 +149,7 @@ function SyncBadge() {
 
 /** Round button with your own picture, top left of the header: settings, import/export, sign out. */
 export function UserMenu({ presence, onMessage, className }: { presence: PresenceState[]; onMessage: (m: string) => void; className?: string }) {
-  const { doc, user, selection, select, accessKey, openCategories, openRoles, openGenerations, openPlaceCategories, openSocialServices, switchUser } = useApp()
+  const { doc, user, selection, select, openCategories, openRoles, openGenerations, openPlaceCategories, openSocialServices, switchUser } = useApp()
   const myId = resolveWho(doc, user)
   const me = getThing(doc, myId)
   const myName = whoName(doc, user)
@@ -399,7 +399,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
       <TextsDialog open={textsOpen} onOpenChange={setTextsOpen} />
       <OwnLabelsDialog open={labelsOpen} onOpenChange={setLabelsOpen} />
       <LoadAllDialog open={mapsOpen} onOpenChange={setMapsOpen} />
-      <ServerDialog open={serverOpen} onOpenChange={setServerOpen} accessKey={accessKey} />
+      <ServerDialog open={serverOpen} onOpenChange={setServerOpen} />
       <OrgCleanupDialog open={orgCleanupOpen} onOpenChange={setOrgCleanupOpen} />
       <KinshipCleanupDialog open={kinOpen} onOpenChange={setKinOpen} />
       <AppleSyncDialog which={appleSync} onClose={() => setAppleSync(null)} doc={doc} user={myId} />
@@ -408,20 +408,20 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
   )
 }
 
-function ServerDialog({ open, onOpenChange, accessKey }: { open: boolean; onOpenChange: (o: boolean) => void; accessKey: string }) {
+function ServerDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const [info, setInfo] = useState<StorageInfo | null>(null)
   const [backups, setBackups] = useState<BackupInfo[]>([])
   const [error, setError] = useState('')
   useEffect(() => {
     if (!open) return
     setError('')
-    Promise.all([storageInfo(accessKey), listBackups(accessKey)])
+    Promise.all([storageInfo(), listBackups()])
       .then(([i, b]) => {
         setInfo(i)
         setBackups(b)
       })
       .catch((e) => setError(String(e.message ?? e)))
-  }, [open, accessKey])
+  }, [open])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -448,17 +448,16 @@ function ServerDialog({ open, onOpenChange, accessKey }: { open: boolean; onOpen
         <p className="text-sm font-medium">{tr('common.backups')}</p>
         <div className="grid max-h-64 gap-1 overflow-y-auto text-sm">
           {backups.map((b) => (
-            <a
+            <button
               key={b.id}
               className="flex items-center justify-between rounded-md px-2 py-1 hover:bg-muted"
-              href={`/parties/address-book/${ROOM}/backups/${b.id}?key=${encodeURIComponent(accessKey)}`}
-              download={`${tr('backup.file')}-backup-${new Date(b.createdAt).toISOString().slice(0, 10)}.yjs`}
+              onClick={() => void downloadBackup(b).catch((e: Error) => setError(e.message))}
             >
               <span>{fmtTime(b.createdAt)}</span>
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
                 {fmtBytes(b.size)} <Download className="size-3.5" />
               </span>
-            </a>
+            </button>
           ))}
           {info && !backups.length && <p className="text-muted-foreground">{tr('settings.no-backups')}</p>}
         </div>

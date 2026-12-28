@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import { useMediaSrc } from '@/hooks/useMedia'
+import { useAnySrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { docKind, isNote, isPacked, type Media } from '@/model/media'
 import { textNow } from '@/model/mediaText'
@@ -18,9 +18,9 @@ const fitted = (ratio: number): CSSProperties => ({ aspectRatio: ratio, ...(rati
 
 /** The preview and its shape; some entries came without a size, then the picture tells it. */
 function usePicture(m: Media, otherwise: number) {
-  const src = useMediaSrc(m, 400)
+  const src = useAnySrc(m, 400)
   const [own, setOwn] = useState<{ id: string; ratio: number }>()
-  const img = src && <img src={src} alt="" draggable={false} className="size-full object-cover" onLoad={({ currentTarget: i }) => i.naturalWidth && setOwn({ id: m.id, ratio: i.naturalWidth / i.naturalHeight })} />
+  const img = src && <img src={src} alt="" draggable={false} className="size-full object-cover" onLoad={({ currentTarget: i }) => /* the smallest one is too coarse to tell */ Math.max(i.naturalWidth, i.naturalHeight) > 64 && setOwn({ id: m.id, ratio: i.naturalWidth / i.naturalHeight })} />
   return { img, ratio: own?.id === m.id ? own.ratio : m.w && m.h ? m.w / m.h : otherwise }
 }
 

@@ -1,11 +1,12 @@
 import type * as Y from 'yjs'
-import { factPages, factSource, keepNoteSigns, writeSource } from '../src/model/factText'
-import { liveFacts, type Fact } from '../src/model/facts'
-import { isId, uid } from '../src/model/ids'
-import type { Media } from '../src/model/media'
-import { getThing, isDeleted, propsOf, softDeleteThing } from '../src/model/ops'
-import type { HistoryItem } from '../src/model/schema'
+import { factPages, factSource, keepNoteSigns, writeSource } from '../model/factText'
+import { liveFacts, type Fact } from '../model/facts'
+import { isId, uid } from '../model/ids'
+import type { Media } from '../model/media'
+import { getThing, isDeleted, propsOf, softDeleteThing } from '../model/ops'
+import type { HistoryItem } from '../model/schema'
 import type { NoteHost, Origin } from './notes'
+import type { Sql } from './ports'
 
 /*
  * Facts are documents too: each has one in the library with the same id (`props.fact`). It says the
@@ -28,7 +29,7 @@ type Known = { id: string; /** what the fact said and what it was connected with
 /** So long after the last word somebody wrote, the document gets the mentions the app found in it by itself. */
 const QUIET = 60_000
 
-export const factsTable = (sql: SqlStorage) => void sql.exec('CREATE TABLE IF NOT EXISTS media_facts (id TEXT PRIMARY KEY, said TEXT NOT NULL, doc TEXT NOT NULL, pages TEXT NOT NULL, links TEXT NOT NULL, seq INTEGER NOT NULL, live INTEGER NOT NULL)')
+export const factsTable = (sql: Sql) => void sql.exec('CREATE TABLE IF NOT EXISTS media_facts (id TEXT PRIMARY KEY, said TEXT NOT NULL, doc TEXT NOT NULL, pages TEXT NOT NULL, links TEXT NOT NULL, seq INTEGER NOT NULL, live INTEGER NOT NULL)')
 
 export function matchFacts(doc: Y.Doc, host: FactHost) {
   const { sql } = host

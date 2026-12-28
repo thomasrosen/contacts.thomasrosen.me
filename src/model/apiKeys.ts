@@ -4,7 +4,7 @@ import { getThing, isDeleted, kindOf, resolveWho } from './ops'
 import { KIND } from './schema'
 
 /*
- * API keys: with one, a program (an AI over MCP, worker/mcp.ts) acts in the address book as a person.
+ * API keys: with one, a program (an AI over MCP, src/server/mcp.ts) acts in the address book as a person.
  *
  * They are kept in the address book (root `apiKeys`), so every signed-in device can manage them, but only
  * as a hash: the key itself is shown once, on the device that made it, and is nowhere after that. This file

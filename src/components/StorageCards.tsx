@@ -1,13 +1,14 @@
-import { locale, tr } from '@/i18n'
+import { locale, number, tr } from '@/i18n'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { ProgressBar } from './LoadingScreen'
 import { ChoiceRow, SwitchRow } from './calendar/setting-row'
-import { useApp } from '@/context'
 import { fmtBytes } from '@/lib/bytes'
 import { cn } from '@/lib/utils'
 import { cacheSizes, emptyCache, limitPictures, type CachePart } from '@/model/cache'
 import { limit, LIMITS } from '@/model/mediaKeep'
+import { loadAllPreviews, stopAllPreviews, useAllPreviews } from '@/model/mediaSoon'
 import { LOCAL_PARTS, localStorageUse, serverStorageUse, type LocalPart, type LocalStorage } from '@/model/storage'
 import type { StorageInfo } from '@/model/sync'
 
@@ -72,10 +73,33 @@ function Room({ onChange }: { onChange: () => void }) {
         }}
       />
       <p className="px-3 pb-3 text-xs text-muted-foreground">{tr('storage.limit-hint')}</p>
+      <AllPreviews onDone={onChange} />
       <Button variant="secondary" className="mx-3 h-10 w-[calc(100%-1.5rem)] rounded-full" onClick={() => setOpen(true)}>
         {tr('storage.empty')}
       </Button>
       <EmptyCacheDialog open={open} onOpenChange={setOpen} onDone={onChange} />
+    </div>
+  )
+}
+
+/** Loads the previews of all pictures, for offline; else only those come that are shown or probably come next. */
+function AllPreviews({ onDone }: { onDone: () => void }) {
+  const { state, done, total } = useAllPreviews(), running = state === 'running'
+  useEffect(() => {
+    if (state === 'done' || state === 'full') onDone()
+  }, [state, onDone])
+  const says = running ? total > 0 && tr('storage.previews-part', { n: number(done), total: number(total) }) : state === 'done' ? tr('storage.previews-done') : state === 'full' ? tr('storage.previews-full') : state === 'failed' && tr('transfer.offline')
+  return (
+    <div className="px-3 pb-3">
+      <Button variant="secondary" className="h-10 w-full rounded-full" onClick={() => (running ? stopAllPreviews() : void loadAllPreviews())}>
+        {running ? tr('storage.previews-stop') : tr('storage.previews-load')}
+      </Button>
+      {running && total > 0 && (
+        <div className="mt-3 flex">
+          <ProgressBar wide progress={done / total} label={tr('storage.previews-load')} />
+        </div>
+      )}
+      {says && <p className="mt-2 text-xs text-muted-foreground tabular-nums">{says}</p>}
     </div>
   )
 }
@@ -132,18 +156,17 @@ function EmptyCacheDialog({ open, onOpenChange, onDone }: { open: boolean; onOpe
 const count = (n: number, one: string, many: string) => `${n.toLocaleString(locale)} ${n === 1 ? one : many}`
 
 export function Storage() {
-  const { doc, accessKey } = useApp()
   const [server, setServer] = useState<StorageInfo | null>(null)
   const [local, setLocal] = useState<LocalStorage | null>(null)
   useEffect(() => {
     let on = true
-    void serverStorageUse(accessKey).then((x) => on && setServer(x))
-    void localStorageUse(doc).then((x) => on && setLocal(x))
+    void serverStorageUse().then((x) => on && setServer(x))
+    void localStorageUse().then((x) => on && setLocal(x))
     return () => {
       on = false
     }
-  }, [doc, accessKey])
-  const measure = useCallback(() => void localStorageUse(doc).then(setLocal), [doc])
+  }, [])
+  const measure = useCallback(() => void localStorageUse().then(setLocal), [])
 
   const media = server?.media
   const parts = LOCAL_PARTS.filter((key) => local?.parts[key])

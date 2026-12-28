@@ -4,6 +4,7 @@ import { facesOpen, lookForFaces, lookOf, rateFaces } from './faces'
 import { canMatch, describeFaces, loadPrints, namedFaces, unseen } from './faceMatch'
 import { docKind, hasPicture, isDocument, isPdf, isPicture, isSvg, isVideo, type Media } from './media'
 import { library, loadMedia, mediaOf, onMediaChange, strong } from './mediaStore'
+import { justArrived, savesData } from './newHere'
 import { hasText, loadTexts, pullTexts } from './mediaText'
 import { liveThings } from './ops'
 import { labelFile, lookAtPhoto, lookOpen, textOpen } from './photoLook'
@@ -25,7 +26,7 @@ import { currentSync, getSync } from './sync'
  *   more when asked for in the settings, files too
  * - when it looks like a map: where on the big map it belongs (sheetFind.ts)
  * - then what the faces look like (faceMatch.ts), which every device finds out for itself: a phone
- *   only those with a name, and only a few of each person
+ *   only those with a name, and only a few of each person; not on the first day (newHere.ts)
  */
 
 const SINCE_KEY = 'facesSince'
@@ -67,7 +68,8 @@ const byNeed = (a: Media, b: Media) => Number(!!a.props.faces) - Number(!!b.prop
 function toCompare(all: Media[]): Media | undefined {
   if (!canMatch()) return
   const phone = !strong(), have = new Map<string, number>()
-  if (phone && (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
+  // every picture it compares comes over the net
+  if (justArrived() || (phone && savesData())) return
   const names = (m: Media) => m.links.filter((l) => l.thing && l.shape?.t === 'circle').map((l) => l.thing)
   const open = all.filter((m) => {
     const left = unseen(m).length > 0

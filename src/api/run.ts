@@ -10,7 +10,7 @@ import { wrong, type Of, type Schema } from './schema'
 /*
  * Everything that can be done by hand in the app, as an action with a name: what it takes, what it needs
  * and what it does. The same code runs on this device (local.ts, no key) and on the server for whoever has
- * an API key (worker/mcp.ts makes a tool of every action). There is no other way in: actions are not
+ * an API key (src/server/mcp.ts makes a tool of every action). There is no other way in: actions are not
  * reachable from outside by themselves.
  *
  * API keys are not here on purpose, and nothing here may touch them (see model/apiKeys.ts).

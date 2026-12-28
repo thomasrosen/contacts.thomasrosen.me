@@ -3,7 +3,7 @@ import { tr } from '@/i18n'
 import { AddComment, ExternalLink, Loader, Maximize, Pause, Play, Plus, Volume, VolumeX } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '@/context'
-import { useMediaSrc } from '@/hooks/useMedia'
+import { useAnySrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { canMatch, describeFaces, unseen } from '@/model/faceMatch'
 import { facesOpen, lookForFaces, openFaces, useLooking } from '@/model/faces'
@@ -26,7 +26,7 @@ import { thingTitle } from './things'
 const SHOWN = 5
 /** One video in the row: its picture with who is on it, until it plays. Nothing of it is loaded before, and then only what is watched. */
 export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compact }: { m: Media; now: boolean; w: number; h: number; left: number; show: boolean; /** nothing over it */ bare: boolean; /** how far above the end the controls are */ foot: string; compact: boolean }) {
-  const big = useMediaSrc(m, 1600), small = useMediaSrc(m, 400, !big), src = big || small
+  const src = useAnySrc(m, 1600)
   const video = useRef<HTMLVideoElement>(null)
   const [sources, setSources] = useState<string[]>([])
   const [at, setAt] = useState(0)

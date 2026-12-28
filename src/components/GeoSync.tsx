@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import type * as Y from 'yjs'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { loadGeo, setGeoKey, syncGeo, useGeoVersion } from '@/model/geoCache'
+import { loadGeo, useGeoVersion } from '@/model/geoCache'
 import type { LngLat } from '@/model/geoData'
 import { loadPlaces, setGeoFetchKey } from '@/model/geoFetch'
 import { addressPlaceKeys, peoplePlaces } from '@/model/geoPeople'
@@ -36,8 +36,8 @@ function allSpots(doc: Y.Doc): LngLat[] {
 }
 
 /**
- * Keeps the map data on this device up to date: downloads what others loaded (on start, when back
- * online, every 10 minutes) and looks up the places of addresses that are entered here. Also tells
+ * Keeps the map data on this device up to date: this browser's server says when others loaded
+ * something. Looks up the places of addresses that are entered here. Also tells
  * the store of map tiles where everything is, so it keeps and fetches the ones around it.
  * Addresses that were already there are not loaded automatically (that is "Adressen
  * auf die Karte setzen" in the settings, or opening the place).
@@ -46,17 +46,12 @@ export function GeoSync() {
   const { doc, user, accessKey } = useApp()
   const { online } = useSyncStatus()
   useEffect(() => {
-    setGeoKey(accessKey)
     setGeoFetchKey(accessKey)
   }, [accessKey])
 
   useEffect(() => {
     void loadGeo()
-    if (!online) return
-    void syncGeo()
-    const t = setInterval(() => void syncGeo(), 10 * 60 * 1000)
-    return () => clearInterval(t)
-  }, [online])
+  }, [])
 
   // the tiles around everything there is
   const mediaVersion = useMediaVersion(), geoVersion = useGeoVersion()
@@ -69,7 +64,7 @@ export function GeoSync() {
 
   // the pictures of maps, whole: only when it is others than before, however much else changes
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const sheets = useMemo(() => library().live.filter((m) => m.props.sheet && m.ready).map((m) => m.id).join(), [mediaVersion])
+  const sheets = useMemo(() => library().live.filter((m) => m.props.sheet && m.ready).map((m) => `${m.id} ${m.preview}`).join(), [mediaVersion])
   useEffect(() => {
     if (!online) return
     const t = setTimeout(() => void keepSheets(), 3000)

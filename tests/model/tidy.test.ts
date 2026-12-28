@@ -1,36 +1,21 @@
-import { DatabaseSync } from 'node:sqlite'
+import type { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { factSource } from '@/model/factText'
 import { createFact, draftOf, factsOf, liveFacts, saveFact, type Fact } from '@/model/facts'
 import { addProp, displayName, getThing, propsOf, propValue, removeProp, setProp, softDeleteThing } from '@/model/ops'
 import { marksOut, seedUpdate, textIn, withoutMarks } from '@/model/writtenText'
 import { newBook, person } from './book'
+import { memoryLibrary } from './library'
 
-/* What the server does with texts that were files before (worker/media.ts), with a small database in memory. */
+/* What the server does with texts that were files before (src/server/media.ts), with a small database in memory. */
 
 type Any = any // eslint-disable-line @typescript-eslint/no-explicit-any
 const TEXT = '11111111-1111-4111-8111-111111111111', TABLE = '22222222-2222-4222-8222-222222222222', AUDIO = '33333333-3333-4333-8333-333333333333', PICTURE = '44444444-4444-4444-8444-444444444444'
 let library: Any, db: DatabaseSync, files: Map<string, Uint8Array>
 const all = (q: string, ...a: Any[]) => db.prepare(q).all(...a) as Any[]
 
-beforeEach(async () => {
-  db = new DatabaseSync(':memory:')
-  files = new Map()
-  const sql = {
-    exec: (q: string, ...args: Any[]) => {
-      const rows = all(q, ...args.map((a) => (a instanceof ArrayBuffer ? new Uint8Array(a) : a))).map((r) => ({ ...r }))
-      return { toArray: () => rows, [Symbol.iterator]: () => rows[Symbol.iterator]() }
-    },
-  }
-  const bucket = {
-    get: async (id: string) => (files.has(id) ? { size: files.get(id)!.byteLength, arrayBuffer: async () => files.get(id)!.slice().buffer } : null),
-    put: async (id: string, data: ArrayBuffer) => void files.set(id, new Uint8Array(data)),
-    delete: async (id: string) => void files.delete(id),
-  }
-  // only its types need those of the server
-  const path = '../../worker/media'
-  const { MediaLibrary } = (await import(/* @vite-ignore */ path)) as Any
-  library = new MediaLibrary({ sql, bucket, images: {}, transaction: (f: Any) => f(), changed: () => {}, broadcast: () => {}, noted: () => {} })
+beforeEach(() => {
+  ;({ library, db, files } = memoryLibrary())
   const add = (id: string, name: string, mime: string, body: string, props = {}) => {
     files.set(id, new TextEncoder().encode(body))
     db.prepare("INSERT INTO media (id, seq, name, mime, size, hash, ready, preview, props, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, 1, 'none', ?, 5, 'anna', 6, 'ben')").run(id, files.size, name, mime, body.length, id, JSON.stringify(props))

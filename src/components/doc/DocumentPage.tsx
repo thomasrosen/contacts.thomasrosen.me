@@ -12,7 +12,7 @@ import { fitOfMedia } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
 import { MainNav } from '../SheetNav'
 import { useTyped } from '../photo/PhotoPanel'
-import { sendWay, useShare } from '../photo/share'
+import { fromHere, sendWay, useShare } from '../photo/share'
 import { useDelete } from '../photo/useDelete'
 import { AudioView } from './AudioView'
 import { useSeenTop } from './EditorBar'
@@ -109,7 +109,7 @@ export function DocumentPage({ m }: { m: Media }) {
             </button>
           )}
           {way === 'save' && (
-            <a href={downloadUrl(m.id)} download={m.name} target="_blank" rel="noreferrer" title={tr('common.load')} aria-label={tr('common.load')} onClick={download}>
+            <a href={downloadUrl(m.id)} download={m.name} target="_blank" rel="noreferrer" title={tr('common.load')} aria-label={tr('common.load')} onClick={(e) => (download(e), fromHere(e, m))}>
               <Download />
             </a>
           )}
@@ -165,7 +165,7 @@ function OtherFile({ m }: { m: Media }) {
       <DocIcon m={m} className="size-20 text-muted-foreground" />
       <p className="text-sm text-muted-foreground">{docSub(m)}</p>
       {m.ready && (
-        <GlassGroup as="a" href={fileUrl(m.id)} target="_blank" rel="noreferrer" className="h-11 gap-2 px-5 text-sm font-medium">
+        <GlassGroup as="a" href={fileUrl(m.id)} onClick={(e: React.MouseEvent) => fromHere(e, m)} target="_blank" rel="noreferrer" className="h-11 gap-2 px-5 text-sm font-medium">
           <ExternalLink className="size-4" /> {tr('common.open')}
         </GlassGroup>
       )}

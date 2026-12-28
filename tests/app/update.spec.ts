@@ -2,7 +2,7 @@ import { createServer, request, type IncomingMessage } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { getThing, liveThings } from '@/model/ops'
 import { KIND } from '@/model/schema'
-import { expect, newPerson, openApp, test as base } from './app'
+import { expect, newPerson, openApp, ready, test as base } from './app'
 import { device, PORT } from './server'
 
 let version = ''
@@ -50,8 +50,7 @@ test('Ein Update zeigt, was noch nicht übertragen ist, und behält es', async (
   await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible()
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
   await page.reload()
-  // it has heard from the server what is there
-  await page.waitForFunction(() => !!localStorage.getItem('serverHas'), null, { timeout: 15_000 })
+  await ready(page)
 
   const settings = () => page.getByTitle(/Einstellungen/).first().click()
   version = '\n// 2'

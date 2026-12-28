@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import type { DeviceStorage, FromServer, ToWorker } from '@/browser/messages'
 import { FILES } from './files'
 import picture from './example.webp'
 
@@ -81,6 +82,24 @@ put(window, 'WebSocket', Silent)
 put(window, 'BroadcastChannel', Silent)
 put(navigator, 'serviceWorker', Object.assign(new EventTarget(), { controller: null, ready: new Promise(() => {}), register: () => new Promise(() => {}), getRegistrations: async () => [], getRegistration: async () => undefined }))
 
+put(navigator, 'locks', { request: async (_name: string, a: unknown, b?: () => unknown) => ((b ?? a) as () => unknown)() })
+
+/** The server of this browser: says that everything is there and sent, and answers like the one below. */
+class Played extends Silent {
+  onmessage: ((e: { data: FromServer }) => void) | null = null
+  private say = (data: FromServer) => setTimeout(() => this.onmessage?.({ data }))
+  postMessage(m?: ToWorker) {
+    if (!m) return
+    if ('hello' in m) {
+      this.say({ state: { temporary: false, peers: [{ id: 'cloud', name: 'Cloud', url: '', kind: 'relay', connected: true, synced: true, loaded: true, part: 1, lastSyncAt: Date.now(), rejected: false, files: [], changes: [] }] } })
+      this.say({ ready: true })
+      // the address book is empty (y-protocols: sync, step 2)
+    } else if ('sync' in m) m.sync[0] === 0 && m.sync[1] === 0 && this.say({ sync: new Uint8Array([0, 1, 2, 0, 0]) })
+    else if ('ask' in m)
+      void answer(new URL(m.path, location.href), m.method ?? 'GET').then(async (r) => this.say({ answer: m.ask, status: r.status, headers: Object.fromEntries(r.headers), body: await r.arrayBuffer() }))
+  }
+}
+
 // what looks for faces, maps and words would load models and work for minutes
 const RealWorker = Worker
 put(
@@ -88,6 +107,7 @@ put(
   'Worker',
   class {
     constructor(url: string | URL, options?: WorkerOptions) {
+      if (/server\.worker/.test(String(url))) return new Played() as unknown as Worker
       return (/faces|seeing|sheet|[aA]iLocal|factLocal/.test(String(url)) ? new Silent() : new RealWorker(url, options)) as Worker
     }
   },
@@ -103,8 +123,12 @@ async function answer(url: URL, method: string): Promise<Response> {
   const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
   if (path === '/api/check') return new Response('ok')
   if (path.startsWith('/api/')) return new Response(null, { status: 404 })
+  if (path === '/device/missing') return Response.json([])
+  if (path === '/device/probe') return Response.json(true)
+  if (path === '/device/storage') return Response.json({ document: 310_000, files: 48_000_000, removable: 31_000_000, entries: 42_000, texts: 61_000, geo: 12_000 } satisfies DeviceStorage)
+  if (path === '/media/previews') return new Response(null, { status: 404 })
   if (method !== 'GET') return Response.json({})
-  if (path === '/media') return Response.json({ entries: [], until: 0, more: false })
+  if (['/media', '/media/texts', '/geo', '/usage'].includes(path)) return Response.json({ entries: [], texts: [], rows: [], until: 0, more: false })
   if (path === '/backups') return Response.json([0, 1, 7].map((d) => ({ id: d + 1, createdAt: Date.now() - d * 86_400_000, size: 120_000 })))
   if (path === '/storage') return Response.json({ databaseBytes: 41_000_000, document: 310_000, photos: { n: 14, bytes: 520_000 }, media: { n: 16, pictures: 12, bytes: 96_000_000, limitBytes: 10_000_000_000 }, backups: { n: 3, bytes: 360_000 }, geo: { n: 8, bytes: 12_000 }, limitBytes: 1_000_000_000 })
   const [, id, what] = /^\/media\/([^/]+)\/([^/]+)/.exec(path) ?? []

@@ -3,7 +3,7 @@
  *
  * Public Snapchat profiles (snapchat.com/@name) carry the profile picture in their HTML
  * (`profilePictureUrl`, also the JSON-LD `image`) and need no login. The image CDN sends no CORS
- * headers, so the worker fetches the page, picks the picture and returns the image itself.
+ * headers, so the server fetches the page, picks the picture and returns the image itself.
  * The CDN URL ends in `_RS0,<size>_FMjpeg`; the size is raised to 512 px.
  */
 
@@ -32,7 +32,6 @@ export async function snapchatPhoto(url: URL): Promise<Response> {
 
   const page = await fetch(`https://www.snapchat.com/@${encodeURIComponent(user)}`, {
     headers: { 'user-agent': UA, accept: 'text/html', 'accept-language': 'de-DE,de;q=0.9,en;q=0.8' },
-    cf: { cacheTtl: 3600, cacheEverything: true },
   })
   if (page.status === 404) return fail(404, 'profile not found')
   if (!page.ok) return fail(502, `snapchat answered ${page.status}`)
@@ -40,7 +39,7 @@ export async function snapchatPhoto(url: URL): Promise<Response> {
   const photo = snapchatPhotoUrl(await page.text())
   if (!photo) return fail(404, 'no public profile picture')
 
-  const img = await fetch(photo, { cf: { cacheTtl: 86400, cacheEverything: true } })
+  const img = await fetch(photo)
   const type = img.headers.get('content-type') ?? ''
   if (!img.ok || !type.startsWith('image/')) return fail(502, `image answered ${img.status}`)
   return new Response(img.body, { headers: { 'content-type': type, 'cache-control': 'private, max-age=3600' } })

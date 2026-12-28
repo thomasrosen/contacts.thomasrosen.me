@@ -1,6 +1,6 @@
-import { ACTIONS, ApiError, BATCH, batchAbout, batchInput, check, runAction, runSteps, stepsOf, WithPicture, type Action, type Context, type Step } from '../src/api'
-import { tr } from '../src/i18n'
-import { hashOf } from '../src/model/apiKeys'
+import { ACTIONS, ApiError, BATCH, batchAbout, batchInput, check, runAction, runSteps, stepsOf, WithPicture, type Action, type Context, type Step } from '../api'
+import { tr } from '../i18n'
+import { hashOf } from '../model/apiKeys'
 import type { Signer } from './signed'
 
 /*

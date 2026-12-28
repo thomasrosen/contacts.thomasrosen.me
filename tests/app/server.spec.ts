@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import * as Y from 'yjs'
 import { addProp, createThing, displayName, getThing, setVal, val } from '@/model/ops'
@@ -69,6 +70,15 @@ test.describe('Das Adressbuch auf dem Server', () => {
     expect((await empty.json()).entry.ready).toBe(true)
     expect((await (await request.get(api(`/media/${id}/original`))).body()).length).toBe(0)
     expect((await send(5))[1].status()).toBe(411)
+  })
+
+  test('nimmt keine Datei an, die unterwegs eine andere wurde: das Gerät löscht seine danach', async ({ request }) => {
+    const id = newId(), data = Buffer.from(newName()), hash = createHash('sha256').update(data).digest('hex')
+    await request.post(api(`/media/${id}`), { data: { by: 'test', at: Date.now(), name: 'Ton.mp3', mime: 'audio/mpeg', size: data.length, hash, props: {}, links: [] } })
+    const send = (body: Buffer) => request.put(api(`/media/${id}/file`), { data: body })
+    expect((await send(Buffer.from(newName()))).status()).toBe(409)
+    expect((await request.get(api(`/media/${id}/original`))).status()).toBe(404)
+    expect((await (await send(data)).json()).entry.ready).toBe(true)
   })
 })
 

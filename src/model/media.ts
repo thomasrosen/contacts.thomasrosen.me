@@ -4,8 +4,8 @@
  *
  * An entry is a thing with free props like everything else, but it does not live in the Yjs
  * document: tens of thousands of them would fill the memory of every phone. The server keeps them
- * in tables of their own (worker/media.ts), devices load what changed since their last visit
- * (src/model/mediaStore.ts). The files are in the R2 bucket under the entry's id; the name they
+ * in tables of their own (src/server/media.ts), devices load what changed since their last visit
+ * (src/model/mediaStore.ts). The files are in a store under the entry's id; the name they
  * had is only stored here.
  */
 
@@ -108,9 +108,9 @@ export type MediaProps = {
   transcriptOf?: string
   /** a note that is on nothing (or only linked like any other file) */
   sticky?: boolean
-  /** a note: the person, event, connection ... it is on. Its id is that of the note there (worker/notes.ts) */
+  /** a note: the person, event, connection ... it is on. Its id is that of the note there (src/server/notes.ts) */
   noteOf?: string
-  /** the document of a fact: its sentence with whom it names (worker/facts.ts). Its id is that of the fact */
+  /** the document of a fact: its sentence with whom it names (src/server/facts.ts). Its id is that of the fact */
   fact?: boolean
   /** a note on a file, or on one field or spot of something: this is what on. Called comment everywhere in the code */
   comment?: CommentSpot
@@ -167,7 +167,7 @@ export type MediaText = { /** who or what read it, with its version; '' when it 
 /** As the server sends it. `state`: the whole text as Yjs update, `update`: only a change of it (both base64). */
 export type MediaTextRow = { media: string; seq: number; by: string; parts?: TextPart[]; state?: string; update?: string; /** too long to send around: ask for it */ more?: boolean }
 
-/** ok: 64, 400 and 1600 px exist. self: the file is small enough to be its own preview. client: the server can't, a browser that has the file makes them. none: no picture. */
+/** ok: 64, 400 and 1600 px exist. self: the file is small enough to be its own preview. client: not made yet, a device that can read the file does it. none: no picture. */
 export type PreviewState = 'wait' | 'ok' | 'self' | 'client' | 'none'
 
 export type Media = {
@@ -180,7 +180,7 @@ export type Media = {
   hash: string
   w?: number
   h?: number
-  /** the file has arrived in the bucket */
+  /** the file has arrived on the server */
   ready: boolean
   preview: PreviewState
   props: MediaProps
@@ -221,12 +221,12 @@ export type ExifTag = [group: string, name: string, value: string]
 
 export type PreviewSize = 64 | 400 | 1600
 export const PREVIEW_SIZES: PreviewSize[] = [64, 400, 1600]
+/** So many of a size are given in one answer: about 100 KB, or half a megabyte. */
+export const AT_ONCE_OF = { 64: 100, 400: 20, 1600: 0 } satisfies Record<PreviewSize, number>
 /** deleted entries stay this long, then their files go too */
 export const TRASH_DAYS = 30
 /** files above this are sent in parts (each at least 5 MiB, all but the last the same size) */
 export const PART_BYTES = 16 * 1024 * 1024
-/** the most Cloudflare Images takes */
-export const MAX_SERVER_PREVIEW = 20_000_000
 
 const RAW = /\.(dng|cr2|cr3|crw|nef|nrw|arw|srf|sr2|raf|orf|rw2|pef|srw|3fr|iiq|x3f|rwl|gpr)$/i
 const HEIC = /\.(heic|heif)$/i
