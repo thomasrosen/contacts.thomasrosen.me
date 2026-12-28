@@ -1,0 +1,237 @@
+import { createHash, randomUUID } from 'node:crypto'
+import { createReadStream, createWriteStream, existsSync, mkdirSync, openAsBlob, readdirSync, rmSync } from 'node:fs'
+import { mkdir, open, readFile, rename, rm, stat, statfs } from 'node:fs/promises'
+import { basename, dirname, extname, join } from 'node:path'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import type { ReadableStream as NodeStream } from 'node:stream/web'
+import type { PeersHost } from '../server/peers'
+import { WrongFile, type FileStore, type Sql } from '../server/ports'
+import type { MediaProps } from '../model/media'
+import { OWN } from './config'
+
+/*
+ * The files of an archive: a folder somebody else uses, too. The originals lie in it under their own
+ * names, wherever they are put; which is which stands in the table `disk`. A file is known by its
+ * checksum, not by its place, so it can be moved and renamed (scan.ts finds it again).
+ *
+ * This server never deletes, moves or changes an original, whoever asks for it. What it makes itself
+ * (previews, small versions of videos) is in `.contacts`.
+ */
+
+/** files up to this size have the checksum of all of it as their hash (`fileHash`, mediaFile.ts) */
+const WHOLE = 256 * 1024 * 1024
+const HEAD = 8 * 1024 * 1024
+/** never filled up further than this */
+const SPARE = 2_000_000_000
+
+export type Sums = { size: number; /** SHA-256 of the whole file */ sum: string; /** as entries have it */ hash: string }
+/** Reads a file from the first to the last byte. */
+export async function sumsOf(path: string): Promise<Sums> {
+  const whole = createHash('sha256'), { size } = await stat(path)
+  let n = 0
+  for await (const piece of createReadStream(path, { highWaterMark: 1024 * 1024 }) as AsyncIterable<Buffer>) {
+    whole.update(piece)
+    n += piece.byteLength
+  }
+  if (n !== size) throw new Error(`changed while it was read: ${path}`)
+  const sum = whole.digest('hex')
+  if (size <= WHOLE) return { size, sum, hash: sum }
+  const ends = createHash('sha256'), file = await open(path)
+  try {
+    const part = Buffer.alloc(HEAD)
+    for (const at of [0, size - HEAD]) {
+      await file.read(part, 0, HEAD, at)
+      ends.update(part)
+    }
+  } finally {
+    await file.close()
+  }
+  return { size, sum, hash: `${size}-${ends.digest('hex')}` }
+}
+
+/** `path`: from the folder on. `gone`: when it was not found any more. */
+export type DiskRow = { path: string; size: number; mtime: number; ino: string; sum: string; hash: string; media: string; gone: number | null }
+type Entry = { name: string; mime: string; hash: string; size: number; props: string; created_at: number }
+
+/** IDs tell capitals apart, the disks of a Mac don't. */
+const safe = (key: string) => key.replace(/[A-Z]/g, (c) => `^${c.toLowerCase()}`)
+/** Folders with hundreds of thousands of files are slow. */
+const placeOf = (key: string) => {
+  const parts = safe(key).split('/'), name = parts.pop()!
+  return join(...parts, name.replace(/\^/g, '').slice(0, 2), name)
+}
+/** Anything that can be the name of a file on every kind of disk. */
+export const nameFor = (name: string) => {
+  // eslint-disable-next-line no-control-regex
+  const clean = name.replace(/[/\\:*?"<>|\u0000-\u001f]/g, '_').replace(/^\.+/, '_').replace(/[. ]+$/, ''), ext = extname(clean).slice(0, 20)
+  return `${basename(clean, extname(clean)).slice(0, 120) || 'Datei'}${ext}`
+}
+const kindOf = (head: Uint8Array) => (head[0] === 0xff && head[1] === 0xd8 ? 'image/jpeg' : String.fromCharCode(...head.slice(8, 12)) === 'WEBP' ? 'image/webp' : undefined)
+const web = (s: Readable) => Readable.toWeb(s) as unknown as ReadableStream
+
+export type ArchiveFiles = FileStore & PeersHost['files'] & {
+  /** where the original of an entry lies, if it is there */
+  whereIs(id: string): Promise<string | undefined>
+  /** Takes a file that was loaded: compares it with its entry and puts it in its place. Throws a `WrongFile`. */
+  take(id: string, body: ReadableStream): Promise<Sums>
+  has(key: string): boolean
+  row(where: string, ...args: (string | number)[]): DiskRow[]
+  note(row: Omit<DiskRow, 'gone'>): void
+  full(size: number): Promise<boolean>
+}
+
+/** `kept`: an original was put into the folder that was asked for by a device. */
+export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: Sums) => void = () => {}): ArchiveFiles {
+  const own = join(folder, OWN), incoming = join(own, 'incoming')
+  sql.exec('CREATE TABLE IF NOT EXISTS disk (path TEXT PRIMARY KEY, size INTEGER NOT NULL, mtime REAL NOT NULL, ino TEXT NOT NULL, sum TEXT NOT NULL, hash TEXT NOT NULL, media TEXT NOT NULL, gone INTEGER)')
+  sql.exec('CREATE INDEX IF NOT EXISTS disk_sum ON disk (sum)')
+  sql.exec('CREATE INDEX IF NOT EXISTS disk_media ON disk (media)')
+  // what was half here when it stopped; parts of an upload go on
+  mkdirSync(incoming, { recursive: true })
+  for (const f of readdirSync(incoming)) if (f.endsWith('.half')) rmSync(join(incoming, f), { force: true })
+
+  const row: ArchiveFiles['row'] = (where, ...args) => sql.exec<DiskRow>(`SELECT * FROM disk WHERE ${where}`, ...args).toArray()
+  const note: ArchiveFiles['note'] = ({ path, size, mtime, ino, sum, hash, media }) =>
+    void sql.exec('INSERT OR REPLACE INTO disk (path, size, mtime, ino, sum, hash, media, gone) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)', path, size, mtime, ino, sum, hash, media)
+  const entryOf = (id: string) => sql.exec<Entry>('SELECT name, mime, hash, size, props, created_at FROM media WHERE id = ?', id).toArray()[0]
+  const isOriginal = (key: string) => !key.includes('/')
+  const whereIs = async (id: string) => {
+    for (const r of row('media = ? AND gone IS NULL', id)) {
+      const path = join(folder, r.path), s = await stat(path).catch(() => null)
+      if (s?.isFile() && s.size === r.size) return path
+    }
+    return undefined
+  }
+  const pathOf = async (key: string) => (isOriginal(key) ? whereIs(key) : join(own, 'files', placeOf(key)))
+  const half = () => join(incoming, `${randomUUID()}.half`)
+  const full = async (size: number) => {
+    const { bavail, bsize } = await statfs(folder)
+    return bavail * bsize < size + SPARE
+  }
+  /** `flush`: really on the disk before it goes on; what can be made again needs no waiting. */
+  const save = async (body: ReadableStream | Uint8Array, flush = true) => {
+    const path = half()
+    try {
+      await pipeline(body instanceof Uint8Array ? Readable.from([body]) : Readable.fromWeb(body as unknown as NodeStream), createWriteStream(path, { flush }))
+      return path
+    } catch (err) {
+      await rm(path, { force: true })
+      throw err
+    }
+  }
+
+  /** Into the folder of the month it was taken in, under its own name; never over another file. */
+  const settle = async (id: string, from: string, sums: Sums) => {
+    const m = entryOf(id)
+    if (!m) throw new WrongFile(`no entry ${id}`)
+    const taken = (JSON.parse(m.props) as MediaProps).dates?.[0]?.value, day = /^\d{4}(-\d\d)?/.exec(taken ?? '')?.[0] ?? new Date(m.created_at).toISOString().slice(0, 7)
+    const dir = join(day.slice(0, 4), day), name = nameFor(m.name), ext = extname(name)
+    await mkdir(join(folder, dir), { recursive: true })
+    let path = join(dir, name)
+    for (let n = 2; existsSync(join(folder, path)); n++) path = join(dir, `${basename(name, ext)} ${n}${ext}`)
+    // known before it appears: the search for new files must not take it for one
+    note({ path, ...sums, mtime: 0, ino: '', media: id })
+    await rename(from, join(folder, path))
+    const s = await stat(join(folder, path))
+    note({ path, ...sums, mtime: s.mtimeMs, ino: String(s.ino), media: id })
+  }
+  const takeFile = async (id: string, path: string): Promise<Sums> => {
+    try {
+      const m = entryOf(id), sums = await sumsOf(path)
+      // what is not a checksum was given by somebody else: at least its size has to be right
+      if (!m || (/^(\d+-)?[0-9a-f]{64}$/.test(m.hash) ? m.hash !== sums.hash : m.size !== sums.size)) throw new WrongFile(`not the file of ${id}`)
+      // as entries have it, also if that is none
+      const mine = { ...sums, hash: m.hash }
+      if (!(await whereIs(id))) await settle(id, path, mine)
+      return mine
+    } finally {
+      await rm(path, { force: true })
+    }
+  }
+
+  const store: ArchiveFiles = {
+    row,
+    note,
+    whereIs,
+    full,
+    take: async (id, body) => takeFile(id, await save(body)),
+    has: (key) => existsSync(join(own, 'files', placeOf(key))),
+    async get(key, range) {
+      const path = await pathOf(key), s = path && (await stat(path).catch(() => null))
+      if (!path || !s) return null
+      const start = !range ? 0 : 'suffix' in range ? Math.max(0, s.size - range.suffix) : range.offset
+      const end = range && 'offset' in range && range.length ? Math.min(s.size, start + range.length) - 1 : s.size - 1
+      let type: string | undefined
+      if (!isOriginal(key)) {
+        const file = await open(path), head = new Uint8Array(12)
+        await file.read(head, 0, 12, 0).finally(() => file.close())
+        type = kindOf(head)
+      }
+      const body = () => createReadStream(path, { start, end: Math.max(start, end) })
+      return {
+        size: s.size,
+        type,
+        etag: `"${s.size}-${Math.round(s.mtimeMs)}"`,
+        get body() {
+          return s.size ? web(body()) : new Blob([]).stream()
+        },
+        arrayBuffer: async () => new Uint8Array(range ? Buffer.concat(await body().toArray()) : await readFile(path)).buffer as ArrayBuffer,
+      }
+    },
+    async blob(key) {
+      const path = await pathOf(key)
+      if (!path || !existsSync(path)) return null
+      return openAsBlob(path, { type: isOriginal(key) ? entryOf(key)?.mime : (await store.get(key))?.type })
+    },
+    async put(key, data) {
+      const path = await save(new Uint8Array(data as ArrayBuffer), isOriginal(key))
+      if (isOriginal(key)) return void (await takeFile(key, path))
+      const to = join(own, 'files', placeOf(key))
+      await mkdir(dirname(to), { recursive: true })
+      await rename(path, to)
+    },
+    async keep(key, blob) {
+      if (!isOriginal(key)) return store.put(key, await blob.arrayBuffer())
+      kept(key, await store.take(key, blob.stream()))
+    },
+    // the entry got another id in the cloud, where the same file was already
+    became: (id, known) => void sql.exec('UPDATE disk SET media = ? WHERE media = ?', known, id),
+    receive: async (key, body) => ({ size: (await store.take(key, body)).size }),
+    // originals stay, whatever happens to their entry
+    async delete(keys) {
+      for (const key of keys) if (!isOriginal(key)) await rm(join(own, 'files', placeOf(key)), { force: true })
+    },
+    list: async () => [],
+    async startParts() {
+      const upload = randomUUID()
+      await mkdir(join(incoming, upload), { recursive: true })
+      return upload
+    },
+    async putPart(_key, upload, n, body) {
+      const path = await save(body)
+      await rename(path, join(incoming, upload, String(n)))
+      return { partNumber: n, etag: String(n) }
+    },
+    async endParts(key, upload, parts) {
+      const path = half(), out = createWriteStream(path, { flush: true })
+      for (const p of parts) await pipeline(createReadStream(join(incoming, upload, String(p.partNumber))), out, { end: false })
+      await new Promise<void>((done, no) => out.on('error', no).end(done))
+      await rm(join(incoming, upload), { recursive: true, force: true })
+      if (!isOriginal(key)) {
+        const to = join(own, 'files', placeOf(key)), { size } = await stat(path)
+        await mkdir(dirname(to), { recursive: true })
+        await rename(path, to)
+        return { size }
+      }
+      try {
+        return { size: (await takeFile(key, path)).size }
+      } catch (err) {
+        if (!(err instanceof WrongFile)) throw err
+        // a size it can't have: the server lets it be sent again
+        return { size: -1 }
+      }
+    },
+  }
+  return store
+}

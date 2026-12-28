@@ -1098,6 +1098,232 @@
       "de-DE": "Ohne Profil einrichten",
       "en-GB": "Set Up Without a Profile"
     },
+    "archive.all-done": {
+      "de-DE": "Alles archiviert",
+      "en-GB": "Everything archived"
+    },
+    "archive.app-open": {
+      "de-DE": "Contacts öffnen",
+      "en-GB": "Open Contacts"
+    },
+    "archive.cloud": {
+      "de-DE": "Cloud",
+      "en-GB": "Cloud"
+    },
+    "archive.cloud-connected": {
+      "de-DE": "Mit der Cloud verbunden",
+      "en-GB": "Connected to the cloud"
+    },
+    "archive.cloud-loading": {
+      "de-DE": "Lädt das Adressbuch … {part} %",
+      "en-GB": "Loading the address book … {part}%"
+    },
+    "archive.cloud-offline": {
+      "de-DE": "Keine Verbindung zur Cloud",
+      "en-GB": "No connection to the cloud"
+    },
+    "archive.cloud-outdated": {
+      "de-DE": "Die Cloud ist noch zu alt für Archive",
+      "en-GB": "The cloud is too old for archives"
+    },
+    "archive.cloud-password": {
+      "de-DE": "Passwort der Cloud",
+      "en-GB": "Cloud Password"
+    },
+    "archive.cloud-rejected": {
+      "de-DE": "Das Passwort der Cloud stimmt nicht",
+      "en-GB": "The cloud password is wrong"
+    },
+    "archive.disk-full": {
+      "de-DE": "Die Festplatte ist voll",
+      "en-GB": "The disk is full"
+    },
+    "archive.folder": {
+      "de-DE": "Ordner",
+      "en-GB": "Folder"
+    },
+    "archive.folder-about": {
+      "de-DE": "Was darin liegt, bleibt, wo es ist. Neue Dateien werden eingelesen, auch in Unterordnern.",
+      "en-GB": "What is in it stays where it is. New files are read in, in subfolders too."
+    },
+    "archive.folder-choose": {
+      "de-DE": "Ordner auswählen …",
+      "en-GB": "Choose Folder …"
+    },
+    "archive.folder-refused": {
+      "de-DE": "Dieser Ordner geht nicht. Darf dort geschrieben werden?",
+      "en-GB": "This folder can’t be used. Is it writable?"
+    },
+    "archive.folder-show": {
+      "de-DE": "Ordner zeigen",
+      "en-GB": "Show Folder"
+    },
+    "archive.free": {
+      "de-DE": "{size} frei",
+      "en-GB": "{size} free"
+    },
+    "archive.login-start": {
+      "de-DE": "Beim Anmelden öffnen",
+      "en-GB": "Open at Login"
+    },
+    "archive.n-faults": {
+      "de-DE": {
+        "one": "{n} Datei lässt sich nicht lesen",
+        "other": "{n} Dateien lassen sich nicht lesen"
+      },
+      "en-GB": {
+        "one": "{n} file can’t be read",
+        "other": "{n} files can’t be read"
+      }
+    },
+    "archive.n-files": {
+      "de-DE": {
+        "one": "{n} Original, {size}",
+        "other": "{n} Originale, {size}"
+      },
+      "en-GB": {
+        "one": "{n} original, {size}",
+        "other": "{n} originals, {size}"
+      }
+    },
+    "archive.n-lost": {
+      "de-DE": {
+        "one": "{n} Original nicht mehr zu finden",
+        "other": "{n} Originale nicht mehr zu finden"
+      },
+      "en-GB": {
+        "one": "{n} original can’t be found any more",
+        "other": "{n} originals can’t be found any more"
+      }
+    },
+    "archive.n-missing": {
+      "de-DE": {
+        "one": "{n} Original noch nicht archiviert, {size}",
+        "other": "{n} Originale noch nicht archiviert, {size}"
+      },
+      "en-GB": {
+        "one": "{n} original not archived yet, {size}",
+        "other": "{n} originals not archived yet, {size}"
+      }
+    },
+    "archive.n-previews": {
+      "de-DE": {
+        "one": "{n} Vorschau fehlt noch in der Cloud",
+        "other": "{n} Vorschauen fehlen noch in der Cloud"
+      },
+      "en-GB": {
+        "one": "{n} preview not in the cloud yet",
+        "other": "{n} previews not in the cloud yet"
+      }
+    },
+    "archive.n-reading": {
+      "de-DE": {
+        "one": "Liest noch {n} Datei",
+        "other": "Liest noch {n} Dateien"
+      },
+      "en-GB": {
+        "one": "Reading {n} more file",
+        "other": "Reading {n} more files"
+      }
+    },
+    "archive.n-waiting": {
+      "de-DE": {
+        "one": "{n} Änderung noch nicht in der Cloud",
+        "other": "{n} Änderungen noch nicht in der Cloud"
+      },
+      "en-GB": {
+        "one": "{n} change not in the cloud yet",
+        "other": "{n} changes not in the cloud yet"
+      }
+    },
+    "archive.name": {
+      "de-DE": "Name",
+      "en-GB": "Name"
+    },
+    "archive.network": {
+      "de-DE": "Auch für andere Geräte im Netzwerk",
+      "en-GB": "Also for Other Devices on the Network"
+    },
+    "archive.new-database": {
+      "de-DE": "Datenbank neu aufbauen",
+      "en-GB": "Rebuild Database"
+    },
+    "archive.password": {
+      "de-DE": "Eigenes Passwort",
+      "en-GB": "Own Password"
+    },
+    "archive.password-about": {
+      "de-DE": "Damit meldet sich die App bei diesem Archiv an.",
+      "en-GB": "The app signs in to this archive with it."
+    },
+    "archive.pause": {
+      "de-DE": "Anhalten",
+      "en-GB": "Pause"
+    },
+    "archive.quit": {
+      "de-DE": "Beenden",
+      "en-GB": "Quit"
+    },
+    "archive.resume": {
+      "de-DE": "Fortsetzen",
+      "en-GB": "Resume"
+    },
+    "archive.save": {
+      "de-DE": "Speichern",
+      "en-GB": "Save"
+    },
+    "archive.scan": {
+      "de-DE": "Ordner jetzt durchsehen",
+      "en-GB": "Look Through Folder Now"
+    },
+    "archive.set-up": {
+      "de-DE": "Eingerichtet. Einstellungen: {file}",
+      "en-GB": "Set up. Settings: {file}"
+    },
+    "archive.settings": {
+      "de-DE": "Einstellungen …",
+      "en-GB": "Settings …"
+    },
+    "archive.state-failed": {
+      "de-DE": "Lässt sich nicht starten",
+      "en-GB": "Can’t start"
+    },
+    "archive.state-no-database": {
+      "de-DE": "Die Datenbank im Ordner fehlt",
+      "en-GB": "The database in the folder is missing"
+    },
+    "archive.state-no-folder": {
+      "de-DE": "Ordner nicht da. Ist die Festplatte angeschlossen?",
+      "en-GB": "Folder not there. Is the disk connected?"
+    },
+    "archive.state-paused": {
+      "de-DE": "Angehalten",
+      "en-GB": "Paused"
+    },
+    "archive.state-setup": {
+      "de-DE": "Noch nicht eingerichtet",
+      "en-GB": "Not set up yet"
+    },
+    "archive.state-starting": {
+      "de-DE": "Startet …",
+      "en-GB": "Starting …"
+    },
+    "archive.state-wrong-folder": {
+      "de-DE": "Dieser Ordner ist nicht das Archiv",
+      "en-GB": "This folder is not the archive"
+    },
+    "archive.title": {
+      "de-DE": "Contacts Archiv",
+      "en-GB": "Contacts Archive"
+    },
+    "archive.unchanged": {
+      "de-DE": "Unverändert",
+      "en-GB": "Unchanged"
+    },
+    "archive.usage": {
+      "de-DE": "contacts-archiv init | start | status | set | where\n  --config DATEI  --folder ORDNER  --cloud ADRESSE  --cloud-password …  --password …  --name …  --port …",
+      "en-GB": "contacts-archiv init | start | status | set | where\n  --config FILE  --folder FOLDER  --cloud ADDRESS  --cloud-password …  --password …  --name …  --port …"
+    },
     "area.nothing-here": {
       "de-DE": "Hier ist nichts.",
       "en-GB": "There is nothing here."

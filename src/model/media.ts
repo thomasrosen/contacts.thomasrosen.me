@@ -180,8 +180,12 @@ export type Media = {
   hash: string
   w?: number
   h?: number
-  /** the file has arrived on the server */
+  /** the file has arrived on the server, or lies in an archive (`away`) */
   ready: boolean
+  /** the archives that said they have the original whole, by the id of the server (src/server/homes.ts) */
+  homes?: string[]
+  /** the original is not in the cloud, only in an archive */
+  away?: true
   preview: PreviewState
   props: MediaProps
   links: MediaLink[]

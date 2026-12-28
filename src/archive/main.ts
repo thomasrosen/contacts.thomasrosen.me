@@ -1,0 +1,260 @@
+import { fork, type ChildProcess } from 'node:child_process'
+import { existsSync, readFileSync, statfsSync } from 'node:fs'
+import { hostname } from 'node:os'
+import { resolve } from 'node:path'
+import { createInterface } from 'node:readline'
+import { parseArgs } from 'node:util'
+import { number, tr, type Key } from '../i18n'
+import { fmtBytes } from '../lib/bytes'
+import { openArchive, type Status } from './archive'
+import { claim, configFile, databaseOf, DEFAULTS, hashed, readConfig, readMark, stateOf, writeConfig, writeMark, writeWhole, type Config, type FolderState } from './config'
+import { openDoor } from './web'
+
+/*
+ * The archive on a computer at home, as a program: `init` sets it up, `start` runs it.
+ *
+ * `start` only watches: as soon as the folder is there, and is the right one, it starts the server in
+ * a process of its own (`run`), and ends it when the disk is gone. So a disk that is pulled out can
+ * stop nothing but that process. With `--app` it talks to the Mac app: JSON, one line each, how it
+ * stands on its output and what is to be done on its input.
+ *
+ * Several can run on one computer, each with a file of settings of its own (`--config`).
+ */
+
+type State = 'setup' | 'running' | 'starting' | 'paused' | 'failed' | Exclude<FolderState, 'ok'>
+export type Report = { state: State; why?: string; folder?: string; name?: string; address?: string; cloud?: string; status?: Status; lines: Line[] }
+/** What the app shows, already in words. */
+type Line = { text: string; bad?: boolean; part?: number }
+
+const { values: given, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, as: { type: 'string' }, 'new-database': { type: 'boolean' } },
+})
+const file = configFile(given.config), stateFile = file.replace(/\.ya?ml$/, '') + '.state.json'
+const print = (text: string) => process.stdout.write(`${text}\n`)
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+// ---------------------------------------------------------------- settings
+
+type Change = { folder?: string; name?: string; port?: string; password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string }
+/** What is not said stays as it is. Throws when the folder can't be used. */
+function change(c: Change): Config {
+  const before = readConfig(file), folder = c.folder ? resolve(c.folder) : before?.folder
+  if (!folder) throw new Error('no-folder')
+  const moved = folder !== before?.folder
+  const url = c.cloud ? new URL(/^https?:/.test(c.cloud) ? c.cloud : `https://${c.cloud}`).origin : (before?.cloud.url ?? DEFAULTS.cloud.url)
+  const next: Config = {
+    ...DEFAULTS,
+    name: hostname().replace(/\.local$/, ''),
+    password: '',
+    ...before,
+    folder,
+    id: moved ? claim(folder) : before!.id,
+    ...(c.name ? { name: c.name } : {}),
+    ...(c.port ? { port: Number(c.port) || DEFAULTS.port } : {}),
+    ...(c.password ? { password: hashed(c.password) } : {}),
+    ...(c.network !== undefined ? { network: c.network === 'true' } : {}),
+    ...(c.as !== undefined ? { as: c.as } : {}),
+    cloud: { url, password: c['cloud-password'] || before?.cloud.password || '' },
+  }
+  writeConfig(file, next)
+  return next
+}
+
+async function init() {
+  const known = readConfig(file)
+  if (process.stdin.isTTY) {
+    const lines = createInterface({ input: process.stdin, output: process.stdout }), ask = (text: Key, now = '') => new Promise<string>((r) => lines.question(`${tr(text)}${now ? ` [${now}]` : ''}: `, (a) => r(a.trim() || now)))
+    given.folder ??= await ask('archive.folder', known?.folder)
+    given.cloud ??= await ask('archive.cloud', known?.cloud.url ?? DEFAULTS.cloud.url)
+    given['cloud-password'] ??= await ask('archive.cloud-password', known && '…')
+    given.password ??= await ask('archive.password', known && '…')
+    for (const k of ['cloud-password', 'password'] as const) if (given[k] === '…') given[k] = undefined
+    lines.close()
+  }
+  const c = change(given)
+  print(tr('archive.set-up', { file }))
+  print(`${tr('archive.folder')}: ${c.folder}`)
+}
+
+// ---------------------------------------------------------------- the server itself
+
+async function run() {
+  const config = readConfig(file)
+  if (!config) throw new Error('setup')
+  const say = (status: Status) => process.connected && process.send!(status)
+  // a disk that was pulled out shows here first: better to end than to go on with half of it
+  process.on('uncaughtException', (err) => (console.error(err), process.exit(4)))
+  process.on('unhandledRejection', (err) => (console.error(err), process.exit(4)))
+  const archive = await openArchive(config, say), door = openDoor(config, archive)
+  const end = () => {
+    door.close()
+    archive.stop()
+    process.exit(0)
+  }
+  process.on('disconnect', end)
+  process.on('SIGTERM', end)
+  process.on('SIGINT', () => {})
+  process.on('message', (m) => (m === 'scan' ? archive.folder.soon(0) : m === 'wake' ? archive.peers.wake() : m === 'end' ? end() : undefined))
+  if (config.password) await door.listen()
+  say(archive.status())
+}
+
+// ---------------------------------------------------------------- the one that watches
+
+const WORDS: Partial<Record<State, Key>> = { setup: 'archive.state-setup', starting: 'archive.state-starting', paused: 'archive.state-paused', failed: 'archive.state-failed', 'no-folder': 'archive.state-no-folder', 'wrong-folder': 'archive.state-wrong-folder', 'no-database': 'archive.state-no-database' }
+function linesOf(state: State, s: Status | undefined): Line[] {
+  if (state !== 'running' || !s) return [{ text: tr(WORDS[state] ?? 'archive.state-starting'), bad: !['starting', 'paused', 'setup'].includes(state) }]
+  const { cloud, files, known, archived, reading, loading, previews, waiting, lost, faults } = s, out: Line[] = []
+  out.push(cloud.rejected ? { text: tr('archive.cloud-rejected'), bad: true } : !cloud.connected ? { text: tr('archive.cloud-offline') } : cloud.outdated ? { text: tr('archive.cloud-outdated'), bad: true } : !cloud.loaded ? { text: tr('archive.cloud-loading', { part: Math.round(cloud.part * 100) }), part: cloud.part } : { text: tr('archive.cloud-connected') })
+  out.push({ text: tr('archive.n-files', { n: number(files.n), size: fmtBytes(files.bytes) }) })
+  if (reading.left) out.push({ text: tr('archive.n-reading', { n: number(reading.left) }), part: reading.done / (reading.done + reading.left) })
+  if (loading.full) out.push({ text: tr('archive.disk-full'), bad: true })
+  if (cloud.loaded && archived.missing) out.push({ text: tr('archive.n-missing', { n: number(archived.missing), size: fmtBytes(archived.missingBytes) }) })
+  if (previews) out.push({ text: tr('archive.n-previews', { n: number(previews) }) })
+  if (waiting) out.push({ text: tr('archive.n-waiting', { n: number(waiting) }) })
+  if (lost) out.push({ text: tr('archive.n-lost', { n: number(lost) }), bad: true })
+  if (faults.length) out.push({ text: tr('archive.n-faults', { n: number(faults.length) }), bad: true })
+  if (known && cloud.loaded && cloud.connected && !archived.missing && !lost && !reading.left && !loading.left && !previews && !waiting) out.push({ text: tr('archive.all-done') })
+  return out
+}
+
+function start() {
+  let child: ChildProcess | undefined, state: State = 'starting', status: Status | undefined, why = '', fails = 0, next = 0
+  let paused = false, /** until the disk was away once, or for a while */ released = 0, ended = false, last = ''
+  const report = () => {
+    const c = readConfig(file)
+    const r: Report = { state, ...(why ? { why } : {}), folder: c?.folder, name: c?.name, address: c ? `${c.https ? 'https' : 'http'}://localhost:${c.port}` : undefined, cloud: c?.cloud.url, status, lines: linesOf(state, status) }
+    const text = JSON.stringify(r)
+    if (text === last) return
+    last = text
+    writeWhole(stateFile, text, 0o600)
+    if (given.app) print(text)
+    else print(`${new Date().toISOString().slice(0, 19)} ${state} ${r.lines.map((l) => l.text).join(' · ')}`)
+  }
+  /** The disk can hang: then it is not waited for. */
+  const stop = async () => {
+    const c = child
+    child = status = undefined
+    if (!c || c.exitCode !== null) return
+    const gone = new Promise((r) => c.once('exit', r))
+    if (c.connected) c.send('end')
+    await Promise.race([gone, wait(4000)])
+    if (c.exitCode === null) c.kill('SIGKILL')
+    await Promise.race([gone, wait(1000)])
+  }
+  const spawn = () => {
+    state = 'starting'
+    const errors: string[] = []
+    const c = (child = fork(process.argv[1], ['run', '--config', file], { stdio: ['ignore', 'ignore', 'pipe', 'ipc'] }))
+    c.stderr!.on('data', (d: Buffer) => {
+      process.stderr.write(d)
+      errors.push(String(d))
+      if (errors.length > 20) errors.shift()
+    })
+    c.on('message', (s) => {
+      if (child !== c) return
+      status = s as Status
+      state = 'running'
+      why = ''
+      fails = 0
+      report()
+    })
+    c.on('exit', () => {
+      if (child !== c) return
+      child = status = undefined
+      state = 'failed'
+      why = /^\s*(?:Error: )?(.*(?:EADDRINUSE|SQLITE|locked).*)$/m.exec(errors.join(''))?.[1] ?? errors.join('').trim().split('\n').find((l) => /Error/.test(l)) ?? ''
+      next = Date.now() + Math.min(60_000, 2000 * 2 ** fails++)
+    })
+  }
+  let turning = false
+  const turn = async () => {
+    if (turning || ended) return
+    turning = true
+    try {
+      const config = readConfig(file), now = config ? stateOf(config) : undefined
+      if (released && (now === 'no-folder' || Date.now() > released)) released = 0
+      if (!config || !config.cloud.password || now !== 'ok' || paused || released) {
+        if (child) await stop()
+        state = !config || !config.cloud.password ? 'setup' : now !== 'ok' ? now! : 'paused'
+        why = ''
+        fails = next = 0
+      } else if (!child && Date.now() > next) spawn()
+      report()
+    } finally {
+      turning = false
+    }
+  }
+  const timer = setInterval(() => void turn(), 2000)
+  const end = async () => {
+    ended = true
+    clearInterval(timer)
+    await stop()
+    process.exit(0)
+  }
+  process.on('SIGTERM', () => void end())
+  process.on('SIGINT', () => void end())
+  if (given.app) {
+    print(JSON.stringify({ texts: Object.fromEntries(APP_TEXTS.map((k) => [k.slice('archive.'.length), tr(k)])) }))
+    const lines = createInterface({ input: process.stdin })
+    lines.on('close', () => void end())
+    lines.on('line', (line) => void hear(JSON.parse(line) as { do: string; set?: Change; n?: number }).catch((err) => console.error('app', err)))
+  }
+  async function hear(m: { do: string; set?: Change; n?: number }) {
+    if (m.do === 'set') {
+      let error = ''
+      try {
+        change(m.set ?? {})
+      } catch (err) {
+        error = tr((err as Error).message === 'no-folder' ? 'archive.state-no-folder' : 'archive.folder-refused')
+        console.error('set', err)
+      }
+      print(JSON.stringify({ n: m.n, error }))
+      if (!error) await stop()
+      fails = next = 0
+    } else if (m.do === 'pause' || m.do === 'resume') {
+      paused = m.do === 'pause'
+      released = 0
+    } else if (m.do === 'release') released = Date.now() + 60_000
+    else if (m.do === 'scan' || m.do === 'wake') child?.send(m.do)
+    if (m.do === 'new-database') renew()
+    await turn()
+  }
+  void turn()
+}
+/** The database is gone, the folder is there: everything comes again, from the cloud and out of the folder. */
+function renew() {
+  const c = readConfig(file)
+  if (c && stateOf(c) === 'no-database') writeMark(c.folder, { id: readMark(c.folder)!.id })
+}
+/** what the windows of the Mac app say */
+const APP_TEXTS: Key[] = ['archive.title', 'archive.folder', 'archive.folder-choose', 'archive.folder-about', 'archive.name', 'archive.cloud', 'archive.cloud-password', 'archive.password', 'archive.password-about', 'archive.network', 'archive.login-start', 'archive.save', 'archive.settings', 'archive.scan', 'archive.pause', 'archive.resume', 'archive.new-database', 'archive.folder-show', 'archive.app-open', 'archive.quit', 'archive.unchanged', 'archive.state-starting']
+
+// ---------------------------------------------------------------- what is asked for
+
+async function status() {
+  if (!existsSync(stateFile)) return print(tr('archive.state-setup'))
+  const r = JSON.parse(readFileSync(stateFile, 'utf8')) as Report
+  for (const l of r.lines) print(`${l.bad ? '!' : ' '} ${l.text}`)
+  if (r.why) print(`  ${r.why}`)
+  if (r.folder && existsSync(r.folder)) {
+    const { bavail, bsize } = statfsSync(r.folder)
+    print(`  ${r.folder} (${tr('archive.free', { size: fmtBytes(bavail * bsize) })})`)
+  }
+}
+
+const COMMANDS: Record<string, () => unknown> = {
+  init,
+  start() {
+    if (given['new-database']) renew()
+    start()
+  },
+  run,
+  status,
+  set: () => void change(given),
+  where: () => print(`${file}\n${readConfig(file) ? databaseOf(readConfig(file)!.folder) : ''}`),
+}
+const command = COMMANDS[positionals[0]]
+if (command) Promise.resolve(command()).catch((err: Error) => (console.error(err.message === 'no-folder' ? tr('archive.state-no-folder') : err), process.exit(1)))
+else print(tr('archive.usage'))

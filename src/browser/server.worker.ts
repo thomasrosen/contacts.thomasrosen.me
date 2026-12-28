@@ -71,6 +71,7 @@ async function start(name: string) {
   const book = new AddressBook({
     name,
     leads: false,
+    kind: 'device',
     sql,
     transaction: db.transaction,
     databaseBytes: db.bytes,

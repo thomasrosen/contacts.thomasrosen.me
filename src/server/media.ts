@@ -10,9 +10,11 @@ import { changeOf, decode, isPlain, keepMarks, marksIn, markText, MAX_WRITTEN, m
 import { fromBase64, MediaTexts } from './mediaText'
 import { factsTable, matchFacts } from './facts'
 import type { Find, Many } from '../model/mediaFar'
+import { Homes } from './homes'
 import { MediaFind } from './mediaFind'
 import { matchNotes, notesTable, type Origin } from './notes'
-import { pack, type Packed } from './pack'
+import { pack, unpack, type Packed } from './pack'
+import type { ServerKind } from './kinds'
 import { rangeOf, WrongFile, type FileStore, type Part, type Sql, type SqlValue } from './ports'
 
 /*
@@ -49,10 +51,14 @@ type Row = {
   updated_by: string
   deleted_at: number | null
   purged: number
+  homes: string | null
+  away: number
 }
 type LinkRow = { id: string; media: string; thing: string; shape: string | null; identity: string | null }
 
 const PAGE = 500
+/** the most new entries in one request */
+export const BULK = 100
 /** How much is sent. A browser does not let a page say `content-length`, so its own server gets `x-length`. */
 const lengthOf = (request: Request) => Number(request.headers.get('content-length') ?? request.headers.get('x-length'))
 const BACKUPS = 'backup/media/'
@@ -68,6 +74,7 @@ const MOST = 20_000_000
 const AT_ONCE = 6
 /** shown by the browser itself; everything else is only offered as a download */
 const INLINE = /^(image\/(jpeg|png|webp|gif|avif|heic|heif|bmp|tiff)|video\/|audio\/|application\/pdf$)/
+const MAX_PREVIEW = 1_500_000
 const IMMUTABLE = 'private, max-age=31536000, immutable'
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } })
@@ -80,6 +87,10 @@ export type MediaHost = {
   sql: Sql
   /** Whether this server makes entries of its own out of others (notes in a file or text); of all servers only one does, or there would be two of each. */
   leads?: boolean
+  /** what this server is (kinds.ts) */
+  kind?: ServerKind
+  /** whether it deletes originals an archive has, see homes.ts */
+  frees?: boolean
   files: FileStore
   /** cuts a square out of a picture (pixels), turned clockwise by `turn`: a JPEG */
   cut: (picture: Uint8Array, square: (w: number, h: number) => { x: number; y: number; side: number }, turn: number) => Promise<Uint8Array>
@@ -96,6 +107,7 @@ export class MediaLibrary {
   private host: MediaHost
   readonly texts: MediaTexts
   private finder: MediaFind
+  readonly homes: Homes
   constructor(host: MediaHost) {
     this.host = host
     this.finder = new MediaFind({ sql: host.sql, transaction: host.transaction, rows: (where, ...args) => this.rows(where, ...args) })
@@ -108,6 +120,12 @@ export class MediaLibrary {
     sql.exec(`CREATE TABLE IF NOT EXISTS media_links (id TEXT PRIMARY KEY, media TEXT NOT NULL, thing TEXT NOT NULL, shape TEXT)`)
     sql.exec(`CREATE INDEX IF NOT EXISTS media_links_media ON media_links (media)`)
     if (!sql.exec<{ name: string }>(`PRAGMA table_info(media_links)`).toArray().some((c) => c.name === 'identity')) sql.exec(`ALTER TABLE media_links ADD COLUMN identity TEXT`)
+    // where else the original is, see homes.ts
+    if (!sql.exec<{ name: string }>(`PRAGMA table_info(media)`).toArray().some((c) => c.name === 'homes')) {
+      sql.exec(`ALTER TABLE media ADD COLUMN homes TEXT`)
+      sql.exec(`ALTER TABLE media ADD COLUMN away INTEGER NOT NULL DEFAULT 0`)
+    }
+    this.homes = new Homes({ sql, files: host.files, kind: host.kind, frees: host.frees, transaction: host.transaction, get: (id) => this.get(id), change: (id, f) => this.change(id, f) })
     // how much the previews take in the bucket (for the statistics)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_previews (media TEXT NOT NULL, px INTEGER NOT NULL, size INTEGER NOT NULL, PRIMARY KEY (media, px))`)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_exif (media TEXT PRIMARY KEY, data TEXT NOT NULL)`)
@@ -143,6 +161,8 @@ export class MediaLibrary {
       hash: r.hash,
       ...(r.w && r.h ? { w: r.w, h: r.h } : {}),
       ready: !!r.ready,
+      ...(r.homes ? { homes: JSON.parse(r.homes) as string[] } : {}),
+      ...(r.away ? { away: true as const } : {}),
       preview: r.preview,
       props: JSON.parse(r.props) as MediaProps,
       links: links.get(r.id) ?? [],
@@ -176,11 +196,11 @@ export class MediaLibrary {
     this.host.transaction(() => {
       m = { ...m, seq: sql.exec<{ n: number }>('SELECT COALESCE(MAX(seq), 0) + 1 AS n FROM media').toArray()[0].n }
       sql.exec(
-        `INSERT INTO media (id, seq, name, mime, size, hash, w, h, ready, preview, props, created_at, created_by, updated_at, updated_by, deleted_at, purged)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO media (id, seq, name, mime, size, hash, w, h, ready, preview, props, created_at, created_by, updated_at, updated_by, deleted_at, purged, homes, away)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET seq = excluded.seq, name = excluded.name, mime = excluded.mime, size = excluded.size, hash = excluded.hash, w = excluded.w, h = excluded.h,
-           ready = excluded.ready, preview = excluded.preview, props = excluded.props, updated_at = excluded.updated_at, updated_by = excluded.updated_by, deleted_at = excluded.deleted_at, purged = excluded.purged`,
-        m.id, m.seq, m.name, m.mime, m.size, m.hash, m.w ?? null, m.h ?? null, m.ready ? 1 : 0, m.preview, JSON.stringify(m.props), m.createdAt, m.createdBy, m.updatedAt, m.updatedBy, m.deletedAt ?? null, m.purged ? 1 : 0,
+           ready = excluded.ready, preview = excluded.preview, props = excluded.props, updated_at = excluded.updated_at, updated_by = excluded.updated_by, deleted_at = excluded.deleted_at, purged = excluded.purged, homes = excluded.homes, away = excluded.away`,
+        m.id, m.seq, m.name, m.mime, m.size, m.hash, m.w ?? null, m.h ?? null, m.ready ? 1 : 0, m.preview, JSON.stringify(m.props), m.createdAt, m.createdBy, m.updatedAt, m.updatedBy, m.deletedAt ?? null, m.purged ? 1 : 0, m.homes?.length ? JSON.stringify(m.homes) : null, m.away ? 1 : 0,
       )
       // a device can't see every link there is: one with the ID of another file's gets a new one
       const elsewhere = (id: string) => sql.exec('SELECT 1 FROM media_links WHERE id = ? AND media != ?', id, m.id).toArray().length > 0
@@ -216,7 +236,7 @@ export class MediaLibrary {
   private takeOne(m: Media, here?: { file: boolean; preview: boolean }) {
     const own = this.get(m.id)
     if (m.purged) return void (own && !own.purged && this.forget(m.id))
-    const next: Media = { ...m, seq: own?.seq ?? 0, ...(own && here?.file ? { ready: own.ready, size: own.size } : {}), ...(own && here?.preview ? { preview: own.preview, w: own.w, h: own.h } : {}) }
+    const next: Media = { ...m, seq: own?.seq ?? 0, ...(own && here?.file ? { ready: own.ready, size: own.size, homes: own.homes, away: own.away } : {}), ...(own && here?.preview ? { preview: own.preview, w: own.w, h: own.h } : {}) }
     if (!own || JSON.stringify(own) !== JSON.stringify(next)) this.save(next)
   }
   /** Gone for good: only its number stays, so that everybody hears of it. */
@@ -459,26 +479,18 @@ export class MediaLibrary {
       if (path === '/media/find/rest') return json(this.finder.rest(url.searchParams.get('after') ?? ''))
       return fail(404, 'Not found')
     }
+    const elsewhere = await this.homes.request(request, path)
+    if (elsewhere) return elsewhere
+    if (path === '/media/bulk' && method === 'POST') return this.bulk((await request.json()) as (MediaCreate & { id: string })[])
     if (path === '/media/texts' && method === 'GET') return json(this.texts.since(Number(url.searchParams.get('since') ?? 0) || 0))
+    if (path === '/media/previews' && method === 'PUT') return this.takePreviews(await request.arrayBuffer())
     if (path === '/media/previews' && method === 'POST') return this.previews(Number(url.searchParams.get('size') ?? 64), (await request.json()) as string[])
     const [, id, what, n] = path.match(/^\/media\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/) ?? []
     if (!id || !isId(id)) return fail(400, 'Bad id')
 
     if (!what && method === 'POST') {
-      const c = (await request.json()) as MediaCreate
-      if (!c.name || !c.hash) return fail(400, 'Bad entry')
-      const known = this.get(id)
-      // two devices that were offline came upon the same short ID: this file stays where it is, it must not take the place of the other
-      if (known && !known.purged && known.hash !== c.hash && isShortId(id)) return fail(409, 'Another file has this id')
-      if (known) return json({ entry: known })
-      // the same file again: only what is in it is added
-      const same = this.rows('WHERE hash = ? AND purged = 0 LIMIT 1', c.hash)[0]
-      if (same) {
-        const links = (c.links ?? []).filter((l) => !same.links.some((x) => x.thing === l.thing))
-        return json({ entry: links.length || same.deletedAt ? this.change(same.id, (m) => applyPatch(m, { by: c.by, links, deleted: false }, Date.now())) : same })
-      }
-      if (c.props?.noteOf || c.props?.fact) this.host.noted()
-      return json({ entry: this.create(id, c) })
+      const made = this.arrives(id, (await request.json()) as MediaCreate)
+      return typeof made === 'number' ? fail(made, made === 409 ? 'Another file has this id' : 'Bad entry') : json({ entry: made })
     }
     if (!what && method === 'PATCH') {
       const patch = (await request.json()) as MediaPatch
@@ -570,14 +582,67 @@ export class MediaLibrary {
       const type = request.headers.get('content-type') ?? ''
       if (!PREVIEW_SIZES.includes(size) || !/^image\/(webp|jpeg)$/.test(type)) return fail(400, 'Bad preview')
       const data = await request.arrayBuffer()
-      if (data.byteLength > 1_500_000) return fail(413, 'Too large')
-      await files.put(previewKey(id, size), data, type)
-      this.previewStored(id, size, data.byteLength)
-      const w = Number(url.searchParams.get('w')), h = Number(url.searchParams.get('h'))
-      // the biggest is sent last
-      return json({ entry: size === 1600 ? this.change(id, (x) => ({ ...x, preview: 'ok', ...(w && h ? { w, h } : {}) })) : this.get(id) })
+      if (data.byteLength > MAX_PREVIEW) return fail(413, 'Too large')
+      return json({ entry: await this.takePreview(id, size, data, type, Number(url.searchParams.get('w')), Number(url.searchParams.get('h'))) })
     }
     return fail(404, 'Not found')
+  }
+
+  /** A new entry from a device or another server; the known one if the same file is here. A number: refused. */
+  private arrives(id: string, c: MediaCreate): Media | number {
+    if (!c.name || !c.hash) return 400
+    const known = this.get(id)
+    // two devices that were offline came upon the same short ID: this file stays where it is, it must not take the place of the other
+    if (known && !known.purged && known.hash !== c.hash && isShortId(id)) return 409
+    if (known) return known
+    // the same file again: only what is in it is added
+    const same = this.rows('WHERE hash = ? AND purged = 0 LIMIT 1', c.hash)[0]
+    if (same) {
+      const links = (c.links ?? []).filter((l) => !same.links.some((x) => x.thing === l.thing))
+      return links.length || same.deletedAt ? this.change(same.id, (m) => applyPatch(m, { by: c.by, links, deleted: false }, Date.now()))! : same
+    }
+    if (c.props?.noteOf || c.props?.fact) this.host.noted()
+    return this.create(id, c)
+  }
+  /** Many new entries at once, from an archive that reads a folder. */
+  private bulk(list: (MediaCreate & { id: string })[]): Response {
+    if (!Array.isArray(list) || list.length > BULK || !list.every((c) => isId(c.id))) return fail(400, 'Bad list')
+    const all: Media[] = (this.together = [])
+    try {
+      return json({ entries: this.host.transaction(() => list.map(({ id, ...c }) => this.arrives(id, c))) })
+    } finally {
+      this.together = undefined
+      if (all.length) this.host.broadcast({ media: all })
+    }
+  }
+
+  private async takePreview(id: string, size: PreviewSize, data: ArrayBuffer | Uint8Array, type: string, w: number, h: number) {
+    await this.host.files.put(previewKey(id, size), data, type)
+    this.previewStored(id, size, data.byteLength)
+    // the biggest is sent last
+    return size === 1600 ? this.change(id, (x) => ({ ...x, preview: 'ok', ...(w && h ? { w, h } : {}) })) : this.get(id)
+  }
+  /** Made here, and stored already. */
+  previewsMade = (id: string, w: number, h: number) => void this.change(id, (x) => ({ ...x, preview: 'ok', w, h }))
+  /** Previews of several pictures at once, from an archive: each named "id/size/width/height", the biggest of a picture last. Gives the pictures that have all now. */
+  private async takePreviews(all: ArrayBuffer): Promise<Response> {
+    const by = new Map<string, Packed[]>(), done: string[] = []
+    for (const p of unpack(all)) by.set(p.id.split('/')[0], [...(by.get(p.id.split('/')[0]) ?? []), p])
+    const left = [...by]
+    const lane = async () => {
+      for (let next = left.pop(); next; next = left.pop()) {
+        const [id, mine] = next, m = this.get(id)
+        if (!m || m.purged) continue
+        for (const { id: name, type, data } of mine) {
+          const [, px, w, h] = name.split('/').map(Number)
+          if (!PREVIEW_SIZES.includes(px as PreviewSize) || !/^image\/(webp|jpeg)$/.test(type) || data.byteLength > MAX_PREVIEW) continue
+          await this.takePreview(id, px as PreviewSize, data, type, w, h)
+          if (px === 1600) done.push(id)
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: AT_ONCE }, lane))
+    return json({ done })
   }
 
   /** Previews of many pictures in one answer. Those that are missing are left out. */

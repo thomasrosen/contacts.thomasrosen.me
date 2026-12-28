@@ -1,0 +1,125 @@
+import type { Media } from '../model/media'
+import { mayDrop, SERVERS, type ServerKind } from './kinds'
+import type { FileStore, Sql } from './ports'
+
+/*
+ * Where the originals are, besides on this server. An archive (a disk at home) can't be asked: it is
+ * often off, and nobody outside reaches it. So it says itself what it has:
+ *
+ * - `held`: these files lie here whole, their checksum was just compared. The entry names the archive
+ *   (`homes`). If the file never was in the cloud, it counts as arrived from now on, but `away`.
+ * - `gone`: these are not found here any more. Nothing else changes; the entry stays.
+ *
+ * Deleting an original in the cloud is only ever started by an archive that has just read its own
+ * copy from the disk once more, from the first to the last byte, and says its checksum (`free`). A
+ * note from some time ago that it has the file is never enough. It is switched off (`frees`, kinds.ts).
+ */
+
+export type ServerInfo = { id: string; name: string; kind: ServerKind; seenAt: number }
+/** `hash`: as in the entry (`fileHash`, mediaFile.ts). */
+export type Held = { id: string; hash: string; size: number }
+/** `sha256`: of the whole file, read now. */
+export type Read = { id: string; sha256: string; size: number }
+export type Archived = { /** files with an original */ all: number; bytes: number; /** those no archive has */ missing: number; missingBytes: number; /** those only an archive has */ away: number }
+
+/** so many files in one request */
+export const HELD = 500
+export const FREE = 50
+
+type HomesHost = {
+  sql: Sql
+  files: FileStore
+  kind?: ServerKind
+  frees?: boolean
+  transaction: <T>(f: () => T) => T
+  get: (id: string) => Media | undefined
+  change: (id: string, f: (m: Media) => Media) => Media | undefined
+}
+
+const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } })
+const fail = (status: number, text: string) => new Response(text, { status })
+
+/** Whether the cloud can do without the original, whoever else has it: everything that is made from it is there. */
+const doneWith = (m: Media) =>
+  m.ready && !m.away && !m.purged && !m.deletedAt && !m.props.written && !m.props.sheet && (m.preview === 'ok' || m.preview === 'none') && !(m.mime.startsWith('video/') && m.props.video?.stream === undefined)
+
+export class Homes {
+  private host: HomesHost
+  constructor(host: HomesHost) {
+    this.host = host
+    host.sql.exec('CREATE TABLE IF NOT EXISTS servers (id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, seen_at INTEGER NOT NULL)')
+  }
+
+  servers = (): ServerInfo[] => this.host.sql.exec<{ id: string; name: string; kind: ServerKind; seen_at: number }>('SELECT * FROM servers ORDER BY name').toArray().map(({ seen_at, ...s }) => ({ ...s, seenAt: seen_at }))
+  meet({ id, name, kind }: Omit<ServerInfo, 'seenAt'>, at = Date.now()) {
+    this.host.sql.exec('INSERT INTO servers (id, name, kind, seen_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, kind = excluded.kind, seen_at = excluded.seen_at', String(id).slice(0, 60), String(name).slice(0, 100), kind, at)
+  }
+  private archive = (id: string) => this.servers().some((s) => s.id === id && s.kind === 'archive')
+
+  /** Gives those that are not the file of the entry (or have none). */
+  held(server: string, files: Held[]): string[] {
+    return this.host.transaction(() =>
+      files.flatMap(({ id, hash, size }) => {
+        const m = this.host.get(id)
+        if (!m || m.purged || m.props.written || m.hash !== hash || (m.ready && m.size !== size)) return [id]
+        if (m.ready && m.homes?.includes(server)) return []
+        this.host.change(id, (x) => ({ ...x, homes: [...(x.homes ?? []).filter((h) => h !== server), server], ...(x.ready ? {} : { ready: true, away: true as const, size, preview: x.preview === 'wait' ? 'client' : x.preview }) }))
+        return []
+      }),
+    )
+  }
+  gone(server: string, ids: string[]) {
+    this.host.transaction(() => {
+      for (const id of ids) if (this.host.get(id)?.homes?.includes(server)) this.host.change(id, (m) => ({ ...m, homes: m.homes!.filter((h) => h !== server) }))
+    })
+  }
+
+  archived(): Archived {
+    const { sql } = this.host, none = `(homes IS NULL OR homes = '[]')`
+    return sql.exec<Archived>(`SELECT COUNT(*) AS "all", COALESCE(SUM(size), 0) AS bytes, COALESCE(SUM(${none}), 0) AS missing, COALESCE(SUM(CASE WHEN ${none} THEN size ELSE 0 END), 0) AS missingBytes, COALESCE(SUM(away), 0) AS away FROM media WHERE ready = 1 AND purged = 0 AND props NOT LIKE '%"written":true%'`).toArray()[0]
+  }
+
+  private mayFree = () => this.host.kind === 'relay' && !!(this.host.frees ?? SERVERS.relay.frees)
+  /** What this server would delete if that archive proves that it has it. */
+  freeable(server: string): string[] {
+    if (!this.mayFree()) return []
+    return this.host.sql.exec<{ id: string }>(`SELECT id FROM media WHERE ready = 1 AND away = 0 AND purged = 0 AND deleted_at IS NULL AND homes LIKE ? LIMIT 1000`, `%${JSON.stringify(server)}%`).toArray().flatMap(({ id }) => (doneWith(this.host.get(id)!) ? [id] : [])).slice(0, FREE)
+  }
+  /** Deletes the originals of which that archive has just read exactly the same. Gives those that went. */
+  async free(server: string, files: Read[]): Promise<string[]> {
+    if (!this.mayFree() || !this.archive(server)) return []
+    const known = this.servers(), out: string[] = []
+    for (const { id, sha256, size } of files) {
+      const m = this.host.get(id)
+      // the checksum of very big files covers only their ends: not enough to delete one
+      if (!m || !doneWith(m) || !/^[0-9a-f]{64}$/.test(m.hash) || m.hash !== sha256 || m.size !== size || !m.homes?.includes(server)) continue
+      if (!mayDrop(SERVERS.relay, m.homes.flatMap((h) => known.find((s) => s.id === h)?.kind ?? []))) continue
+      // said first: if the deleting fails, a file too many is left, never an entry without one
+      this.host.change(id, (x) => ({ ...x, away: true }))
+      await this.host.files.delete([id])
+      out.push(id)
+    }
+    return out
+  }
+
+  async request(request: Request, path: string): Promise<Response | undefined> {
+    const read = async <T>() => (await request.json()) as T, { method } = request
+    if (path === '/media/servers' && method === 'GET') return json(this.servers())
+    if (path === '/media/servers' && method === 'POST') {
+      const s = await read<ServerInfo>()
+      if (!s.id || !s.name || !['archive', 'relay', 'device'].includes(s.kind)) return fail(400, 'Bad server')
+      this.meet(s)
+      return json({ servers: this.servers(), frees: this.mayFree() })
+    }
+    if (path === '/media/archived' && method === 'GET') return json(this.archived())
+    if (path === '/media/freeable' && method === 'GET') return json(this.freeable(new URL(request.url).searchParams.get('server') ?? ''))
+    if (method !== 'POST' || !['/media/held', '/media/gone', '/media/free'].includes(path)) return undefined
+    const { server, files = [], ids = [] } = await read<{ server: string; files?: (Held & Read)[]; ids?: string[] }>()
+    if (!this.archive(server)) return fail(403, 'Not an archive that is known here')
+    if (files.length > HELD || ids.length > HELD) return fail(400, 'Too many')
+    if (path === '/media/held') return json({ refused: this.held(server, files) })
+    if (path === '/media/free') return json({ freed: await this.free(server, files.slice(0, FREE)) })
+    this.gone(server, ids)
+    return json({})
+  }
+}

@@ -13,12 +13,17 @@ export type ServerConfig = {
   kind: ServerKind
   /** on so many other servers an original has to be before this one deletes its own */
   copies: number
+  /**
+   * Whether it really deletes them. Off for the cloud until that was tried out for long with
+   * servers of our own (src/server/homes.ts): what is gone there is gone.
+   */
+  frees?: boolean
 }
 
 /** To be changed here; what somebody chooses for one device only (how much room files get) is in mediaKeep.ts. */
 export const SERVERS: Record<ServerKind, ServerConfig> = {
   archive: { kind: 'archive', copies: 1 },
-  relay: { kind: 'relay', copies: 1 },
+  relay: { kind: 'relay', copies: 1, frees: false },
   device: { kind: 'device', copies: 1 },
 }
 

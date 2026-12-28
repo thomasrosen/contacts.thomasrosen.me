@@ -6,6 +6,7 @@ import { applyEvent, createFromICS, eventData, matchGuestEmails, readICS, standI
 import { applyCard, createFromCard, modelOf, parseVCard, photoType, toVCard, withPhoto, type CardModel } from '../model/carddav'
 import { MediaLibrary, type MediaHost } from './media'
 import type { FileStore, Sql } from './ports'
+import type { ServerKind } from './kinds'
 import { KeyRing, looksLikeKey } from './apiKeys'
 import { badOrigin, McpServer, signInAt } from './mcp'
 import { MCP_PATH, OAuth } from './oauth'
@@ -28,8 +29,8 @@ export type Client = {
   /** kept with the connection, also while the server sleeps: which devices are shown as present through it */
   state: Readonly<ClientState> | null
   setState(s: ClientState): unknown
-  /** another server (peers.ts): what it says about who is there is not said back to it, or it would go round forever */
-  server?: boolean
+  /** another server (peers.ts): what it says about who is there is not said back to it, or it would go round forever. Not called `server`: connections of Cloudflare have that, with another meaning */
+  isServer?: boolean
 }
 export type ClientState = { awarenessIds?: number[] }
 
@@ -44,6 +45,9 @@ export type BookHost = {
    * address book only one may, or everything would be made twice.
    */
   leads: boolean
+  /** what this server is (kinds.ts), and whether it deletes originals an archive has (homes.ts) */
+  kind?: ServerKind
+  frees?: boolean
   /** all of it or nothing */
   transaction: <T>(f: () => T) => T
   databaseBytes: () => number
@@ -215,6 +219,8 @@ export class AddressBook {
     this.media = new MediaLibrary({
       sql,
       leads: host.leads,
+      kind: host.kind,
+      frees: host.frees,
       files: host.files,
       cut: host.cut,
       transaction: host.transaction,
@@ -248,7 +254,7 @@ export class AddressBook {
 
   /** Something for every device that is no change of the address book. */
   tell(data: unknown) {
-    for (const c of this.host.clients()) if (!c.server) this.send(c, `__YPS:${JSON.stringify(data)}`)
+    for (const c of this.host.clients()) if (!c.isServer) this.send(c, `__YPS:${JSON.stringify(data)}`)
   }
 
   // ---------------------------------------------------------------- what another server has (peers.ts)
@@ -591,7 +597,7 @@ export class AddressBook {
         encoding.writeVarUint(e, MSG_AWARENESS)
         encoding.writeVarUint8Array(e, update)
         const msg = encoding.toUint8Array(e)
-        for (const c of this.host.clients()) if (c !== conn || !c.server) this.send(c, msg)
+        for (const c of this.host.clients()) if (c !== conn || !c.isServer) this.send(c, msg)
       } else if (type === MSG_QUERY_AWARENESS) {
         this.send(conn, this.awarenessMessage([...this.getAwareness().getStates().keys()]))
       }

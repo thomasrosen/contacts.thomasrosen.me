@@ -95,6 +95,7 @@ export class AddressBook extends Server<Env> {
       name: this.name,
       sql: storage.sql,
       leads: true,
+      kind: 'relay',
       transaction: (f) => storage.transactionSync(f),
       databaseBytes: () => storage.sql.databaseSize,
       // what is free: a Durable Object, and R2

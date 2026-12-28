@@ -50,6 +50,15 @@ test.describe('Das Adressbuch auf dem Server', () => {
     expect(displayName(getThing(copy, id))).toBe(`Anna ${family}`)
   })
 
+  test('sagt den anderen Geräten sofort, wenn ein Foto dazukommt', async ({ request }) => {
+    const id = newId(), socket = new WebSocket(`ws://localhost:4747${api('')}`)
+    const heard = new Promise((done) => (socket.onmessage = ({ data }) => typeof data === 'string' && data.includes(id) && done('gehört')))
+    await new Promise((done) => (socket.onopen = done))
+    await request.post(api(`/media/${id}`), { data: { by: 'test', name: 'a.pdf', mime: 'application/pdf', size: 1, hash: id, props: {}, links: [] } })
+    expect(await Promise.race([heard, new Promise((done) => setTimeout(() => done('nichts'), 5000))])).toBe('gehört')
+    socket.close()
+  })
+
   test('hebt Bilder auf und nimmt keine anderen Dateien', async ({ request }) => {
     const id = newId()
     const data = Buffer.from('kein echtes Bild')
