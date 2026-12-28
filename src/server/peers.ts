@@ -369,6 +369,7 @@ class Link {
           if (m.seq === this.row.media + 1) this.set({ media: m.seq })
           else if (m.seq > this.row.media) void this.pull()
         }
+        this.host.changed()
       }
       if (mediaText) {
         // something was missed, or it was too long to be sent around

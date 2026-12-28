@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -221,4 +221,44 @@ test('Das eigene Passwort steht nirgends, und ohne kommt niemand herein', async 
   expect((await fetch(`${at + media}?key=${PASSWORD}`, { headers: { origin: 'https://boese.example' } })).status).toBe(403)
   for (const path of ['/dav/', '/mcp', '/oauth/token']) expect((await fetch(`${at}${path}?key=${PASSWORD}`)).status).toBe(404)
   expect(existsSync(disk())).toBe(false)
+})
+
+test('Eine Cloud, die löscht: erst wenn das Original auf der Platte liegt', async () => {
+  vi.stubEnv('CONTACTS_FREE_EVERY', '300')
+  end.push(() => vi.unstubAllEnvs())
+  const c = await cloud({ frees: true })
+  for (const n of [1, 2, 3]) await c.put(`foto00${n}`, `${n}.bin`, `Inhalt ${n}`)
+  const a = await archive()
+  await until(() => c.kept.files.size).toBe(0)
+  expect((await c.all()).every((m) => m.ready && m.away && m.homes!.length === 1)).toBe(true)
+  expect(lying().map((p) => readFileSync(join(disk(), p), 'utf8')).sort()).toEqual(['Inhalt 1', 'Inhalt 2', 'Inhalt 3'])
+  a.stop()
+  // the next one comes while the disk is away
+  await c.put('foto004', '4.bin', 'Inhalt 4')
+  const b = await archive()
+  await until(() => lying().length).toBe(4)
+  await until(() => c.kept.files.size).toBe(0)
+  expect(b.status().lost).toBe(0)
+})
+
+test('Was auf der Platte kaputtging, löscht die Cloud nicht', async () => {
+  const c = await cloud({ frees: true })
+  await c.put('foto001', '1.bin', 'Inhalt 1')
+  await c.put('foto002', '2.bin', 'Inhalt 2')
+  const first = await archive()
+  await until(() => lying().length).toBe(2)
+  await until(async () => (await c.all()).every((m) => m.homes?.length === 1)).toBe(true)
+  first.stop()
+  expect(c.kept.files.size).toBe(2)
+  // same length, same time: nobody notices without reading it again
+  const at = join(disk(), lying().find((p) => p.endsWith('1.bin'))!), { mtimeMs } = statSync(at)
+  writeFileSync(at, 'Inhalt X')
+  utimesSync(at, mtimeMs / 1000, mtimeMs / 1000)
+  vi.stubEnv('CONTACTS_FREE_EVERY', '300')
+  end.push(() => vi.unstubAllEnvs())
+  await archive()
+  await until(() => c.kept.files.has('foto002')).toBe(false)
+  await new Promise((r) => setTimeout(r, 1500))
+  expect(c.kept.files.has('foto001')).toBe(true)
+  expect(!!(await c.one('1.bin'))!.away).toBe(false)
 })
