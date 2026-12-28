@@ -4,7 +4,7 @@ import { applyPatch, AT_ONCE_OF, PART_BYTES, PREVIEW_SIZES, type Media, type Med
 import { isPlain, MAX_WRITTEN } from '../model/writtenText'
 import { failed, isReadable, isTemporary, refused, type SendError } from '../model/transfer'
 import type { AddressBook, Client } from './book'
-import type { Held, ServerInfo } from './homes'
+import type { Held, ServerInfo, Used } from './homes'
 import { mayDrop, SERVERS, type ServerKind } from './kinds'
 import { BULK } from './media'
 import { pack, unpack, type Packed } from './pack'
@@ -71,7 +71,7 @@ export type PeersHost = {
    * An archive says who it is and which files it has (homes.ts). It never sends originals: what was
    * put here directly is said to be here, and the others only get its entry and its previews.
    */
-  archive?: { id: string; name: string }
+  archive?: { id: string; name: string; /** the cloud may delete originals that are here */ frees: boolean; used: () => Used }
   /** servers that are only asked for files nobody else has; nothing else is exchanged with them */
   sources?: () => Source[]
 }
@@ -210,11 +210,11 @@ class Link {
   /** An archive has to be known before it can say what it has. */
   outdated = false
   frees = false
-  private async greet() {
+  async greet() {
     const me = this.host.archive
     if (!me) return
     try {
-      const { servers, frees } = (await (await this.server.request('/media/servers', { method: 'POST', body: JSON.stringify({ ...me, kind: 'archive' }), headers: JSON_TYPE })).json()) as { servers: ServerInfo[]; frees: boolean }
+      const { servers, frees } = (await (await this.server.request('/media/servers', { method: 'POST', body: JSON.stringify({ ...me, used: me.used(), kind: 'archive' }), headers: JSON_TYPE })).json()) as { servers: ServerInfo[]; frees: boolean }
       this.outdated = false
       this.frees = frees
       this.meet(servers)
@@ -831,6 +831,8 @@ export class Peers {
   main = () => this.links.map((l) => ({ id: l.row.id, server: l.server, connected: l.connected, loaded: !!l.row.loaded, part: l.row.loaded ? 1 : l.part, rejected: l.rejected, outdated: l.outdated, frees: l.frees, lastSyncAt: l.row.synced_at }))[0]
   /** How much waits for the others. */
   left = () => this.host.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM outbox').toArray()[0].n
+  /** An archive says again who it is and how much room it takes. */
+  greet = () => this.links.forEach((l) => l.connected && void l.greet())
   /** An archive has these files whole, or doesn't find them any more. */
   has(files: Held[]) {
     const me = this.host.archive!.id, { library } = this.host.book, news = files.filter((f) => !library.entry(f.id)?.homes?.includes(me)), no = new Set(library.homes.held(me, news))

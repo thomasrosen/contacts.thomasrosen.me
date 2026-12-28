@@ -25,7 +25,12 @@ export type Config = {
   /** pages that may ask it */
   apps: string[]
   /** where the address book comes from */
-  cloud: { url: string; password: string }
+  cloud: {
+    url: string
+    password: string
+    /** The cloud deletes its original of a file as soon as it lies here, whole and read once more just now. */
+    deleteOriginals: boolean
+  }
   /** who added what lies in the folder: the ID of a person */
   as?: string
   /** names that are left out, "*" for anything */
@@ -33,7 +38,7 @@ export type Config = {
 }
 
 const APP = 'https://contacts.thomasrosen.me'
-export const DEFAULTS: Omit<Config, 'id' | 'folder' | 'password'> = { name: 'Archiv', port: 4748, network: false, apps: [APP], cloud: { url: APP, password: '' }, ignore: [] }
+export const DEFAULTS: Omit<Config, 'id' | 'folder' | 'password'> = { name: 'Archiv', port: 4748, network: false, apps: [APP], cloud: { url: APP, password: '', deleteOriginals: false }, ignore: [] }
 export const configFile = (given = process.env.CONTACTS_ARCHIVE) => resolve(given || join(homedir(), process.platform === 'darwin' ? 'Library/Application Support/Contacts Archiv' : '.config/contacts-archiv', 'archiv.yaml'))
 
 export function readConfig(file: string): Config | undefined {
@@ -51,6 +56,10 @@ export function writeWhole(file: string, text: string, mode?: number) {
 }
 const ABOUT = `# Contacts: das Archiv auf diesem Computer. Nach einer Änderung neu starten.
 # In dieser Datei steht das Passwort der Cloud: nicht weitergeben.
+#
+# cloud, deleteOriginals: Mit true löscht die Cloud ihr Original einer Datei, sobald es in diesem Ordner
+# liegt und gerade noch einmal ganz gelesen und verglichen wurde. Vorschauen und Einträge bleiben.
+# Danach ist das Original nur noch hier: Geht die Platte kaputt, ist es weg. Normal ist false.
 `
 export const writeConfig = (file: string, c: Config) => writeWhole(file, ABOUT + stringify(c), 0o600)
 

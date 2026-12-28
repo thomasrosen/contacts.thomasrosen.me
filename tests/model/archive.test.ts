@@ -9,6 +9,7 @@ import { openDoor } from '@/archive/web'
 import type { Media } from '@/model/media'
 import { ROOM } from '@/model/room'
 import { AddressBook, type Client } from '@/server/book'
+import type { ServerInfo, Used } from '@/server/homes'
 import { memory } from './library'
 
 /*
@@ -26,9 +27,9 @@ afterEach(async () => {
   rmSync(root, { recursive: true, force: true })
 })
 
-async function cloud({ frees = false } = {}) {
+async function cloud() {
   const kept = memory(), clients = new Set<Client>()
-  const book = new AddressBook({ name: 'test', sql: kept.sql, leads: true, kind: 'relay', frees, transaction: (f) => f(), databaseBytes: () => 0, limits: { database: 1, files: 1 }, files: kept.store, cut: async () => new Uint8Array(), clients: () => clients, later: () => {}, wakeAt: { get: async () => 1, set: async () => {} }, ipOf: () => '' })
+  const book = new AddressBook({ name: 'test', sql: kept.sql, leads: true, kind: 'relay', transaction: (f) => f(), databaseBytes: () => 0, limits: { database: 1, files: 1 }, files: kept.store, cut: async () => new Uint8Array(), clients: () => clients, later: () => {}, wakeAt: { get: async () => 1, set: async () => {} }, ipOf: () => '' })
   await book.start()
   const log: string[] = []
   const request = async (r: Request) => (log.push(`${r.method} ${new URL(r.url).pathname}`), book.request(r))
@@ -59,11 +60,12 @@ const lying = () => (readdirSync(disk(), { recursive: true, withFileTypes: true 
 
 async function archive(more: Partial<Config> = {}) {
   mkdirSync(disk(), { recursive: true })
-  const config: Config = { ...DEFAULTS, id: claim(disk()), folder: disk(), password: '', cloud: { url: `http://localhost:${PORT}`, password: PASSWORD }, ...more }
+  const config: Config = { ...DEFAULTS, id: claim(disk()), folder: disk(), password: '', cloud: { url: `http://localhost:${PORT}`, password: PASSWORD, deleteOriginals: false }, ...more }
   const now = { status: undefined as Status | undefined }, a = await openArchive(config, (s) => (now.status = s))
   end.push(() => a.stop())
   return { ...a, config, scan: () => (a.folder.soon(0), a.folder.scan()) }
 }
+const deleting = { cloud: { url: `http://localhost:${PORT}`, password: PASSWORD, deleteOriginals: true } }
 const until = (f: () => unknown) => expect.poll(f, { timeout: 12_000, interval: 50 })
 const settled = (a: Awaited<ReturnType<typeof archive>>) =>
   until(() => {
@@ -185,13 +187,13 @@ test('Die Cloud löscht ein Original nur, wenn es eingeschaltet ist und das Arch
   await c.ask('/media/servers', json({ id: 'mac', name: 'Mac', kind: 'archive' }))
   await c.ask('/media/held', json({ server: 'mac', files: [{ id: 'foto001', hash: sha('Inhalt'), size: 6 }] }))
   const right = { id: 'foto001', sha256: sha('Inhalt'), size: 6 }
-  // switched off, as it is for everybody
+  // it is not set to that, as nobody is by default
   expect(await free(c, [right])).toEqual([])
   end.pop()!()
-  const on = await cloud({ frees: true })
+  const on = await cloud()
   await on.put('foto001', 'a.bin', 'Inhalt')
   await on.put('foto002', 'b.bin', 'nur hier')
-  for (const [id, kind] of [['mac', 'archive'], ['handy', 'device']]) await on.ask('/media/servers', json({ id, name: id, kind }))
+  for (const [id, kind] of [['mac', 'archive'], ['handy', 'device']]) await on.ask('/media/servers', json({ id, name: id, kind, frees: true }))
   // nobody said that it has it; then: another checksum, another size, not an archive, one that is not known
   expect(await free(on, [right])).toEqual([])
   await on.ask('/media/held', json({ server: 'mac', files: [{ id: 'foto001', hash: sha('Inhalt'), size: 6 }, { id: 'foto002', hash: sha('falsch'), size: 8 }] }))
@@ -223,26 +225,66 @@ test('Das eigene Passwort steht nirgends, und ohne kommt niemand herein', async 
   expect(existsSync(disk())).toBe(false)
 })
 
+test('Ohne die Einstellung löscht die Cloud nichts, und aus ist sie sofort wieder', async () => {
+  vi.stubEnv('CONTACTS_FREE_EVERY', '200')
+  end.push(() => vi.unstubAllEnvs())
+  const c = await cloud(), json = (body: object) => ({ method: 'POST', body: JSON.stringify(body) })
+  await c.put('foto001', '1.bin', 'Inhalt 1')
+  const a = await archive()
+  await until(async () => (await c.one('1.bin'))!.homes?.length).toBe(1)
+  await new Promise((r) => setTimeout(r, 1000))
+  expect(c.kept.files.size).toBe(1)
+  expect(c.log.some((l) => /free/.test(l))).toBe(false)
+  // anything but a plain yes is a no
+  a.stop()
+  await archive({ cloud: { ...deleting.cloud, deleteOriginals: 'false' as unknown as boolean } })
+  await new Promise((r) => setTimeout(r, 1000))
+  expect(c.kept.files.size).toBe(1)
+  const sent = { server: 'mac', files: [{ id: 'foto001', hash: (await c.one('1.bin'))!.hash, sha256: (await c.one('1.bin'))!.hash, size: 8 }] }
+  await c.ask('/media/servers', json({ id: 'mac', name: 'Mac', kind: 'archive', frees: true }))
+  await c.ask('/media/held', json(sent))
+  await c.ask('/media/servers', json({ id: 'mac', name: 'Mac', kind: 'archive' }))
+  expect(await (await c.ask('/media/free', json(sent))).json()).toEqual({ freed: [] })
+  expect(c.kept.files.size).toBe(1)
+})
+
+test('Jeder Server sagt, was wie viel Speicher braucht', async () => {
+  const c = await cloud(), used = async () => ((await (await c.ask('/storage')).json()) as { used: Used }).used
+  await c.put('foto001', '1.bin', 'Inhalt 1')
+  expect((await used()).originals).toBe(8)
+  file('Urlaub/2.bin', 'nur auf der Platte')
+  const a = await archive()
+  await settled(a)
+  await until(async () => (await c.one('2.bin'))?.away).toBe(true)
+  // what only the archive has takes no room in the cloud
+  expect((await used()).originals).toBe(8)
+  a.peers.greet()
+  const told = async () => ((await (await c.ask('/media/servers')).json()) as ServerInfo[])[0].used
+  await until(async () => (await told())?.originals).toBe(26)
+  expect((await told())!.free).toBeGreaterThan(0)
+  expect((await told())!.data).toBeGreaterThan(0)
+})
+
 test('Eine Cloud, die löscht: erst wenn das Original auf der Platte liegt', async () => {
   vi.stubEnv('CONTACTS_FREE_EVERY', '300')
   end.push(() => vi.unstubAllEnvs())
-  const c = await cloud({ frees: true })
+  const c = await cloud()
   for (const n of [1, 2, 3]) await c.put(`foto00${n}`, `${n}.bin`, `Inhalt ${n}`)
-  const a = await archive()
+  const a = await archive(deleting)
   await until(() => c.kept.files.size).toBe(0)
   expect((await c.all()).every((m) => m.ready && m.away && m.homes!.length === 1)).toBe(true)
   expect(lying().map((p) => readFileSync(join(disk(), p), 'utf8')).sort()).toEqual(['Inhalt 1', 'Inhalt 2', 'Inhalt 3'])
   a.stop()
   // the next one comes while the disk is away
   await c.put('foto004', '4.bin', 'Inhalt 4')
-  const b = await archive()
+  const b = await archive(deleting)
   await until(() => lying().length).toBe(4)
   await until(() => c.kept.files.size).toBe(0)
   expect(b.status().lost).toBe(0)
 })
 
 test('Was auf der Platte kaputtging, löscht die Cloud nicht', async () => {
-  const c = await cloud({ frees: true })
+  const c = await cloud()
   await c.put('foto001', '1.bin', 'Inhalt 1')
   await c.put('foto002', '2.bin', 'Inhalt 2')
   const first = await archive()
@@ -256,7 +298,7 @@ test('Was auf der Platte kaputtging, löscht die Cloud nicht', async () => {
   utimesSync(at, mtimeMs / 1000, mtimeMs / 1000)
   vi.stubEnv('CONTACTS_FREE_EVERY', '300')
   end.push(() => vi.unstubAllEnvs())
-  await archive()
+  await archive(deleting)
   await until(() => c.kept.files.has('foto002')).toBe(false)
   await new Promise((r) => setTimeout(r, 1500))
   expect(c.kept.files.has('foto001')).toBe(true)

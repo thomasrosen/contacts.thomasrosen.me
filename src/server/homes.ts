@@ -12,10 +12,29 @@ import type { FileStore, Sql } from './ports'
  *
  * Deleting an original in the cloud is only ever started by an archive that has just read its own
  * copy from the disk once more, from the first to the last byte, and says its checksum (`free`). A
- * note from some time ago that it has the file is never enough. It is switched off (`frees`, kinds.ts).
+ * note from some time ago that it has the file is never enough. And only an archive that is set to it
+ * may: `deleteOriginals` in its YAML file, off by default (`frees` here).
+ *
+ * Nobody outside can look into an archive, so it also says how much room it takes (`used`).
  */
 
-export type ServerInfo = { id: string; name: string; kind: ServerKind; seenAt: number }
+/** What takes how much space on a server, in bytes. */
+export type Used = {
+  originals: number
+  /** with the small versions of videos and the profile pictures */
+  previews: number
+  /** the address book itself */
+  contacts: number
+  /** the rest of the database: entries and texts of files, addresses */
+  data: number
+  backups: number
+  /** still free on the disk */
+  free?: number
+}
+const PARTS = ['originals', 'previews', 'contacts', 'data', 'backups', 'free'] as const
+const asUsed = (u: Partial<Used> | undefined) => (u ? (Object.fromEntries(PARTS.flatMap((k) => (Number.isFinite(u[k]) && u[k]! >= 0 ? [[k, Math.round(u[k]!)]] : []))) as Used) : undefined)
+
+export type ServerInfo = { id: string; name: string; kind: ServerKind; seenAt: number; /** the cloud may delete an original as soon as this archive has it */ frees?: boolean; used?: Used }
 /** `hash`: as in the entry (`fileHash`, mediaFile.ts). */
 export type Held = { id: string; hash: string; size: number }
 /** `sha256`: of the whole file, read now. */
@@ -30,7 +49,6 @@ type HomesHost = {
   sql: Sql
   files: FileStore
   kind?: ServerKind
-  frees?: boolean
   transaction: <T>(f: () => T) => T
   get: (id: string) => Media | undefined
   change: (id: string, f: (m: Media) => Media) => Media | undefined
@@ -47,12 +65,16 @@ export class Homes {
   private host: HomesHost
   constructor(host: HomesHost) {
     this.host = host
-    host.sql.exec('CREATE TABLE IF NOT EXISTS servers (id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, seen_at INTEGER NOT NULL)')
+    host.sql.exec('CREATE TABLE IF NOT EXISTS servers (id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, seen_at INTEGER NOT NULL, frees INTEGER NOT NULL DEFAULT 0, used TEXT)')
+    if (!host.sql.exec<{ name: string }>('PRAGMA table_info(servers)').toArray().some((c) => c.name === 'used')) {
+      host.sql.exec('ALTER TABLE servers ADD COLUMN frees INTEGER NOT NULL DEFAULT 0')
+      host.sql.exec('ALTER TABLE servers ADD COLUMN used TEXT')
+    }
   }
 
-  servers = (): ServerInfo[] => this.host.sql.exec<{ id: string; name: string; kind: ServerKind; seen_at: number }>('SELECT * FROM servers ORDER BY name').toArray().map(({ seen_at, ...s }) => ({ ...s, seenAt: seen_at }))
-  meet({ id, name, kind }: Omit<ServerInfo, 'seenAt'>, at = Date.now()) {
-    this.host.sql.exec('INSERT INTO servers (id, name, kind, seen_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, kind = excluded.kind, seen_at = excluded.seen_at', String(id).slice(0, 60), String(name).slice(0, 100), kind, at)
+  servers = (): ServerInfo[] => this.host.sql.exec<{ id: string; name: string; kind: ServerKind; seen_at: number; frees: number; used: string | null }>('SELECT * FROM servers ORDER BY name').toArray().map(({ seen_at, frees, used, ...s }) => ({ ...s, seenAt: seen_at, ...(frees ? { frees: true } : {}), ...(used ? { used: JSON.parse(used) as Used } : {}) }))
+  meet({ id, name, kind, frees, used }: Omit<ServerInfo, 'seenAt'>, at = Date.now()) {
+    this.host.sql.exec('INSERT INTO servers (id, name, kind, seen_at, frees, used) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, kind = excluded.kind, seen_at = excluded.seen_at, frees = excluded.frees, used = excluded.used', String(id).slice(0, 60), String(name).slice(0, 100), kind, at, frees === true && kind === 'archive' ? 1 : 0, used ? JSON.stringify(asUsed(used)) : null)
   }
   private archive = (id: string) => this.servers().some((s) => s.id === id && s.kind === 'archive')
 
@@ -79,15 +101,16 @@ export class Homes {
     return sql.exec<Archived>(`SELECT COUNT(*) AS "all", COALESCE(SUM(size), 0) AS bytes, COALESCE(SUM(${none}), 0) AS missing, COALESCE(SUM(CASE WHEN ${none} THEN size ELSE 0 END), 0) AS missingBytes, COALESCE(SUM(away), 0) AS away FROM media WHERE ready = 1 AND purged = 0 AND props NOT LIKE '%"written":true%'`).toArray()[0]
   }
 
-  private mayFree = () => this.host.kind === 'relay' && !!(this.host.frees ?? SERVERS.relay.frees)
+  /** Only the cloud, and only for an archive that says now that it is set to that. */
+  private mayFree = (server: string) => this.host.kind === 'relay' && this.servers().some((s) => s.id === server && s.kind === 'archive' && s.frees)
   /** What this server would delete if that archive proves that it has it. */
   freeable(server: string): string[] {
-    if (!this.mayFree()) return []
+    if (!this.mayFree(server)) return []
     return this.host.sql.exec<{ id: string }>(`SELECT id FROM media WHERE ready = 1 AND away = 0 AND purged = 0 AND deleted_at IS NULL AND homes LIKE ? LIMIT 1000`, `%${JSON.stringify(server)}%`).toArray().flatMap(({ id }) => (doneWith(this.host.get(id)!) ? [id] : [])).slice(0, FREE)
   }
   /** Deletes the originals of which that archive has just read exactly the same. Gives those that went. */
   async free(server: string, files: Read[]): Promise<string[]> {
-    if (!this.mayFree() || !this.archive(server)) return []
+    if (!this.mayFree(server)) return []
     const known = this.servers(), out: string[] = []
     for (const { id, sha256, size } of files) {
       const m = this.host.get(id)
@@ -109,7 +132,7 @@ export class Homes {
       const s = await read<ServerInfo>()
       if (!s.id || !s.name || !['archive', 'relay', 'device'].includes(s.kind)) return fail(400, 'Bad server')
       this.meet(s)
-      return json({ servers: this.servers(), frees: this.mayFree() })
+      return json({ servers: this.servers(), frees: this.mayFree(s.id) })
     }
     if (path === '/media/archived' && method === 'GET') return json(this.archived())
     if (path === '/media/freeable' && method === 'GET') return json(this.freeable(new URL(request.url).searchParams.get('server') ?? ''))

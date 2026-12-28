@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import type { DeviceStorage, FromServer, ToWorker } from '@/browser/messages'
 import { FILES } from './files'
 import picture from './example.webp'
+import type { Archived, ServerInfo } from '@/server/homes'
 
 /*
  * This page needs no password and is under the same address as the app. So that it never touches the
@@ -131,7 +132,9 @@ async function answer(url: URL, method: string): Promise<Response> {
   if (method !== 'GET') return Response.json({})
   if (['/media', '/media/texts', '/geo', '/usage'].includes(path)) return Response.json({ entries: [], texts: [], rows: [], until: 0, more: false })
   if (path === '/backups') return Response.json([0, 1, 7].map((d) => ({ id: d + 1, createdAt: Date.now() - d * 86_400_000, size: 120_000 })))
-  if (path === '/storage') return Response.json({ databaseBytes: 41_000_000, document: 310_000, photos: { n: 14, bytes: 520_000 }, media: { n: 16, pictures: 12, bytes: 96_000_000, limitBytes: 10_000_000_000 }, backups: { n: 3, bytes: 360_000 }, geo: { n: 8, bytes: 12_000 }, limitBytes: 1_000_000_000 })
+  if (path === '/media/servers') return Response.json([{ id: 'archiv', name: 'Archiv', kind: 'archive', seenAt: Date.now() - 7_200_000, used: { originals: 1_240_000_000_000, previews: 38_000_000_000, contacts: 310_000, data: 410_000_000, backups: 2_900_000_000, free: 19_800_000_000_000 } } satisfies ServerInfo])
+  if (path === '/media/archived') return Response.json({ all: 16, bytes: 88_000_000, missing: 3, missingBytes: 9_000_000, away: 0 } satisfies Archived)
+  if (path === '/storage') return Response.json({ used: { originals: 88_000_000, previews: 8_500_000, contacts: 310_000, data: 39_800_000, backups: 360_000 }, databaseBytes: 41_000_000, document: 310_000, photos: { n: 14, bytes: 520_000 }, media: { n: 16, pictures: 12, bytes: 96_000_000, limitBytes: 10_000_000_000 }, backups: { n: 3, bytes: 360_000 }, geo: { n: 8, bytes: 12_000 }, limitBytes: 1_000_000_000 })
   const [, id, what] = /^\/media\/([^/]+)\/([^/]+)/.exec(path) ?? []
   const file = FILES[id]
   if (file && what === 'original') return new Response(file())

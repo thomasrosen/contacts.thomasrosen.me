@@ -12,6 +12,7 @@ import { badOrigin, McpServer, signInAt } from './mcp'
 import { MCP_PATH, OAuth } from './oauth'
 import { randomText, Signer } from './signed'
 import { Usage, type UsageRow } from './usage'
+import type { Used } from './homes'
 import type { Context } from '../api'
 import { countIds, isId, uid } from '../model/ids'
 import { hashOf } from '../model/apiKeys'
@@ -45,12 +46,13 @@ export type BookHost = {
    * address book only one may, or everything would be made twice.
    */
   leads: boolean
-  /** what this server is (kinds.ts), and whether it deletes originals an archive has (homes.ts) */
+  /** what this server is (kinds.ts) */
   kind?: ServerKind
-  frees?: boolean
   /** all of it or nothing */
   transaction: <T>(f: () => T) => T
   databaseBytes: () => number
+  /** what takes space outside of the database, where this server can't know it */
+  used?: () => Partial<Used>
   /** how much there is room for (bytes), for the statistics */
   limits: { database: number; files: number }
   files: FileStore
@@ -220,7 +222,6 @@ export class AddressBook {
       sql,
       leads: host.leads,
       kind: host.kind,
-      frees: host.frees,
       files: host.files,
       cut: host.cut,
       transaction: host.transaction,
@@ -284,6 +285,13 @@ export class AddressBook {
   }
 
   // ---------------------------------------------------------------- storage
+
+  /** What takes how much space here. */
+  used(): Used {
+    const { sql, databaseBytes, used } = this.host, sum = (table: string) => sql.exec<{ n: number }>(`SELECT COALESCE(SUM(size), 0) AS n FROM ${table}`).toArray()[0].n
+    const contacts = this.totalSize(), portraits = sum('photos'), backups = sum('backups'), { originals, previews } = this.media.stats(), own = used?.() ?? {}
+    return { originals, contacts, backups, data: Math.max(0, databaseBytes() - contacts - portraits - backups), ...own, previews: (own.previews ?? previews) + portraits }
+  }
 
   private getMeta(key: string) {
     return this.db().exec<{ value: string }>('SELECT value FROM meta WHERE key = ?', key).toArray()[0]?.value
@@ -1156,6 +1164,7 @@ export class AddressBook {
     if (path === '/storage' && request.method === 'GET') {
       const one = <T>(q: string) => sql.exec(q).toArray()[0] as T
       return json({
+        used: this.used(),
         databaseBytes: this.host.databaseBytes(),
         document: this.totalSize(),
         chunks: one<{ n: number }>('SELECT COUNT(*) AS n FROM chunks').n,

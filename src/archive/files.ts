@@ -79,6 +79,8 @@ export type ArchiveFiles = FileStore & PeersHost['files'] & {
   row(where: string, ...args: (string | number)[]): DiskRow[]
   note(row: Omit<DiskRow, 'gone'>): void
   full(size: number): Promise<boolean>
+  /** what this server made itself, in bytes */
+  made(): number
 }
 
 /** `kept`: an original was put into the folder that was asked for by a device. */
@@ -87,6 +89,9 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
   sql.exec('CREATE TABLE IF NOT EXISTS disk (path TEXT PRIMARY KEY, size INTEGER NOT NULL, mtime REAL NOT NULL, ino TEXT NOT NULL, sum TEXT NOT NULL, hash TEXT NOT NULL, media TEXT NOT NULL, gone INTEGER)')
   sql.exec('CREATE INDEX IF NOT EXISTS disk_sum ON disk (sum)')
   sql.exec('CREATE INDEX IF NOT EXISTS disk_media ON disk (media)')
+  // what this server made itself: counting the files would take minutes
+  sql.exec('CREATE TABLE IF NOT EXISTS made (key TEXT PRIMARY KEY, size INTEGER NOT NULL)')
+  const count = (key: string, size: number) => void sql.exec('INSERT OR REPLACE INTO made (key, size) VALUES (?, ?)', key, size)
   // what was half here when it stopped; parts of an upload go on
   mkdirSync(incoming, { recursive: true })
   for (const f of readdirSync(incoming)) if (f.endsWith('.half')) rmSync(join(incoming, f), { force: true })
@@ -155,6 +160,7 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
     note,
     whereIs,
     full,
+    made: () => sql.exec<{ n: number }>('SELECT COALESCE(SUM(size), 0) AS n FROM made').toArray()[0].n,
     take: async (id, body) => takeFile(id, await save(body)),
     has: (key) => existsSync(join(own, 'files', placeOf(key))),
     async get(key, range) {
@@ -190,6 +196,7 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
       const to = join(own, 'files', placeOf(key))
       await mkdir(dirname(to), { recursive: true })
       await rename(path, to)
+      count(key, data.byteLength)
     },
     async keep(key, blob) {
       if (!isOriginal(key)) return store.put(key, await blob.arrayBuffer())
@@ -200,7 +207,11 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
     receive: async (key, body) => ({ size: (await store.take(key, body)).size }),
     // originals stay, whatever happens to their entry
     async delete(keys) {
-      for (const key of keys) if (!isOriginal(key)) await rm(join(own, 'files', placeOf(key)), { force: true })
+      for (const key of keys) {
+        if (isOriginal(key)) continue
+        await rm(join(own, 'files', placeOf(key)), { force: true })
+        sql.exec('DELETE FROM made WHERE key = ?', key)
+      }
     },
     list: async () => [],
     async startParts() {
@@ -222,6 +233,7 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
         const to = join(own, 'files', placeOf(key)), { size } = await stat(path)
         await mkdir(dirname(to), { recursive: true })
         await rename(path, to)
+        count(key, size)
         return { size }
       }
       try {

@@ -1321,8 +1321,8 @@
       "en-GB": "Unchanged"
     },
     "archive.usage": {
-      "de-DE": "contacts-archiv init | start | status | set | where\n  --config DATEI  --folder ORDNER  --cloud ADRESSE  --cloud-password …  --password …  --name …  --port …",
-      "en-GB": "contacts-archiv init | start | status | set | where\n  --config FILE  --folder FOLDER  --cloud ADDRESS  --cloud-password …  --password …  --name …  --port …"
+      "de-DE": "contacts-archiv init | start | status | set | where\n  --config DATEI  --folder ORDNER  --cloud ADRESSE  --cloud-password …  --password …  --name …  --port …\n  --delete-in-cloud true | false (Originale in der Cloud löschen, sobald sie hier liegen; normal false)",
+      "en-GB": "contacts-archiv init | start | status | set | where\n  --config FILE  --folder FOLDER  --cloud ADDRESS  --cloud-password …  --password …  --name …  --port …\n  --delete-in-cloud true | false (delete originals in the cloud once they are here; normally false)"
     },
     "area.nothing-here": {
       "de-DE": "Hier ist nichts.",
@@ -8775,6 +8775,10 @@
       "de-DE": "{name} entfernen",
       "en-GB": "Remove {name}"
     },
+    "servers.frees": {
+      "de-DE": "Was hier liegt, löscht die Cloud bei sich",
+      "en-GB": "The cloud deletes its copy of what is here"
+    },
     "servers.last-there": {
       "de-DE": "Zuletzt da: {when}",
       "en-GB": "Last there: {when}"
@@ -9841,6 +9845,10 @@
       "de-DE": "Personen, Organisationen, Termine und Fakten",
       "en-GB": "People, organisations, events and facts"
     },
+    "storage.data": {
+      "de-DE": "Fotodaten und Suche",
+      "en-GB": "Photo Data and Search"
+    },
     "storage.database": {
       "de-DE": "Datenbank",
       "en-GB": "Database"
@@ -9933,6 +9941,10 @@
       "de-DE": "Vorschauen, Profilbilder und geöffnete Dateien",
       "en-GB": "Previews, profile pictures and opened files"
     },
+    "storage.previews": {
+      "de-DE": "Vorschauen",
+      "en-GB": "Previews"
+    },
     "storage.previews-done": {
       "de-DE": "Alle Vorschauen sind auf diesem Gerät.",
       "en-GB": "All previews are on this device."
@@ -9964,6 +9976,10 @@
     "storage.this-device": {
       "de-DE": "Dieses Gerät",
       "en-GB": "This Device"
+    },
+    "storage.total": {
+      "de-DE": "{size} belegt",
+      "en-GB": "{size} used"
     },
     "subEvents.add": {
       "de-DE": "Subtermin hinzufügen",

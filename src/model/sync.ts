@@ -10,6 +10,7 @@ import { ROOM } from './room'
 import { forgetPasswords } from './servers'
 import { clearTiles } from './tiles'
 import { decodeUpdates } from './updates'
+import type { Used } from '../server/homes'
 
 export { ROOM }
 
@@ -95,6 +96,8 @@ export async function loadBackup(id: number): Promise<Y.Doc> {
 }
 
 export type StorageInfo = {
+  /** an older server doesn't say it */
+  used?: Used
   databaseBytes: number
   document: number
   photos: { n: number; bytes: number }

@@ -9,10 +9,11 @@ import { fmtBytes } from '@/lib/bytes'
 import { cn } from '@/lib/utils'
 import type { Media } from '@/model/media'
 import { addressOf, checkServer, forgetServer, HOME, knownServers, mainServer, onServers, remember, sourceOf, type Known } from '@/model/servers'
-import type { Archived, ServerInfo } from '@/server/homes'
+import type { Archived, ServerInfo, Used } from '@/server/homes'
 import { fmtTime } from './Fields'
 import { AddRow, Group } from './Grouped'
 import { ListRow, RowText } from './ListRow'
+import { StorageUse } from './StorageBar'
 
 const useKnown = () => useSyncExternalStore(onServers, knownServers)
 const hostOf = (url: string) => (url || location.origin).replace(/^https?:\/\//, '')
@@ -93,24 +94,30 @@ function useArchives() {
   return told
 }
 
+/** What takes how much space on a server. */
+export const UsedBy = ({ used: { free, ...parts } }: { used: Used }) => <StorageUse parts={parts} free={free} />
+
 /** The disks that keep the originals, and what is not on any of them yet. */
 export function Archives() {
   const known = useKnown(), told = useArchives(), [adding, setAdding] = useState<string>()
   const main = mainServer().url, others = known.filter((s) => s.url !== main), all = told?.all
   const rows = [
-    ...(told?.servers ?? []).map((s) => ({ id: s.id, name: s.name, kind: s.kind, seenAt: s.seenAt, at: others.find((o) => o.id === s.id) })),
-    ...others.filter((o) => !told?.servers.some((s) => s.id === o.id)).map((o) => ({ id: o.url, name: o.name, kind: o.kind, seenAt: 0, at: o })),
+    ...(told?.servers ?? []).map((s) => ({ id: s.id, name: s.name, kind: s.kind, seenAt: s.seenAt, frees: s.frees, used: s.used, at: others.find((o) => o.id === s.id) })),
+    ...others.filter((o) => !told?.servers.some((s) => s.id === o.id)).map((o) => ({ id: o.url, name: o.name, kind: o.kind, seenAt: 0, frees: false, used: undefined, at: o })),
   ]
   return (
     <Group title={tr('servers.originals')}>
-      {rows.map(({ id, name, kind, seenAt, at }) => {
+      {rows.map(({ id, name, kind, seenAt, frees, used, at }) => {
         const Icon = iconOf({ kind })
         return (
-          <div key={id} className="flex items-center gap-3 px-3 py-2.5">
+          <div key={id} className="flex items-start gap-3 px-3 py-2.5">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
               <Icon className="size-5" />
             </span>
-            <RowText title={name} sub={[seenAt && tr('servers.last-there', { when: fmtTime(seenAt) }), at?.key !== undefined && hostOf(at.url)].filter(Boolean).join(' · ')} />
+            <RowText title={name} sub={[seenAt && tr('servers.last-there', { when: fmtTime(seenAt) }), at?.key !== undefined && hostOf(at.url)].filter(Boolean).join(' · ')}>
+              {frees && <span className="block text-xs text-muted-foreground">{tr('servers.frees')}</span>}
+              {used && <UsedBy used={used} />}
+            </RowText>
             {at?.key !== undefined ? (
               <Button variant="ghost" size="icon" title={tr('servers.disconnect', { name })} onClick={() => forgetServer(at.url)}>
                 <X />

@@ -90,7 +90,6 @@ export type MediaHost = {
   /** what this server is (kinds.ts) */
   kind?: ServerKind
   /** whether it deletes originals an archive has, see homes.ts */
-  frees?: boolean
   files: FileStore
   /** cuts a square out of a picture (pixels), turned clockwise by `turn`: a JPEG */
   cut: (picture: Uint8Array, square: (w: number, h: number) => { x: number; y: number; side: number }, turn: number) => Promise<Uint8Array>
@@ -125,7 +124,7 @@ export class MediaLibrary {
       sql.exec(`ALTER TABLE media ADD COLUMN homes TEXT`)
       sql.exec(`ALTER TABLE media ADD COLUMN away INTEGER NOT NULL DEFAULT 0`)
     }
-    this.homes = new Homes({ sql, files: host.files, kind: host.kind, frees: host.frees, transaction: host.transaction, get: (id) => this.get(id), change: (id, f) => this.change(id, f) })
+    this.homes = new Homes({ sql, files: host.files, kind: host.kind, transaction: host.transaction, get: (id) => this.get(id), change: (id, f) => this.change(id, f) })
     // how much the previews take in the bucket (for the statistics)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_previews (media TEXT NOT NULL, px INTEGER NOT NULL, size INTEGER NOT NULL, PRIMARY KEY (media, px))`)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_exif (media TEXT PRIMARY KEY, data TEXT NOT NULL)`)
@@ -857,7 +856,10 @@ export class MediaLibrary {
   stats() {
     const { sql } = this.host
     const all = sql.exec<{ n: number; pictures: number; bytes: number }>("SELECT COUNT(*) AS n, COALESCE(SUM(mime LIKE 'image/%'), 0) AS pictures, COALESCE(SUM(size), 0) AS bytes FROM media WHERE purged = 0 AND ready = 1").toArray()[0]
-    const previews = sql.exec<{ bytes: number }>('SELECT COALESCE(SUM(size), 0) AS bytes FROM media_previews').toArray()[0].bytes
-    return { ...all, bytes: all.bytes + previews }
+    // those only an archive has take no room here
+    const originals = all.bytes - sql.exec<{ bytes: number }>('SELECT COALESCE(SUM(size), 0) AS bytes FROM media WHERE purged = 0 AND ready = 1 AND away = 1').toArray()[0].bytes
+    const videos = sql.exec<{ bytes: number }>(`SELECT COALESCE(SUM(json_extract(props, '$.video.stream')), 0) AS bytes FROM media WHERE purged = 0 AND props LIKE '%"stream":%'`).toArray()[0].bytes
+    const previews = sql.exec<{ bytes: number }>('SELECT COALESCE(SUM(size), 0) AS bytes FROM media_previews').toArray()[0].bytes + videos
+    return { ...all, originals, previews, bytes: originals + previews }
   }
 }

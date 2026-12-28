@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, rmSync, statfsSync, statSync } from 'node:fs'
 import { readFile, rename, stat } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import * as Y from 'yjs'
@@ -46,6 +46,8 @@ const SENDING = 16
 /** loaded again after it did not work: 1, 2, 4 ... minutes, at most a day */
 const RETRY = 60_000, DAY = 24 * 60 * 60_000
 const COPIES = 7
+/** says that often how much room it takes */
+const TELLING = 10 * 60_000
 
 export type Status = {
   /** the address book: how it stands with the cloud */
@@ -80,6 +82,7 @@ export async function openArchive(config: Config, changed: (s: Status) => void) 
     sql,
     transaction: db.transaction,
     databaseBytes: db.bytes,
+    used: () => ({ originals: here().bytes, previews: files.made(), backups: copiesBytes(), free: freeBytes() }),
     limits: { database: Infinity, files: Infinity },
     files,
     cut: async () => {
@@ -112,7 +115,7 @@ export async function openArchive(config: Config, changed: (s: Status) => void) 
       changed: () => said(),
       progress: () => {},
       stays: () => true,
-      archive: { id: me, name: config.name },
+      archive: { id: me, name: config.name, frees: config.cloud.deleteOriginals === true, used: () => book.used() },
     },
     [{ id: 'cloud', name: 'Cloud', url: `${config.cloud.url.replace(/\/+$/, '')}/parties/address-book/${ROOM}`, kind: 'relay' }],
   )
@@ -297,12 +300,12 @@ export async function openArchive(config: Config, changed: (s: Status) => void) 
     doc.destroy()
   }
 
-  // ---------------------------------------------------------------- room in the cloud (off, see src/server/homes.ts)
+  // ---------------------------------------------------------------- room in the cloud (only with `deleteOriginals`, see src/server/homes.ts)
 
   /** Reads its own originals once more, whole, and says their checksums: only then may the cloud delete its own. */
   async function free() {
     const cloud = peers.main()
-    if (!cloud?.connected || !cloud.frees) return
+    if (config.cloud.deleteOriginals !== true || !cloud?.connected || !cloud.frees) return
     const ids = (await (await cloud.server.request(`/media/freeable?server=${me}`)).json()) as string[], read: Read[] = []
     for (const id of ids) {
       const path = await files.whereIs(id)
@@ -316,13 +319,22 @@ export async function openArchive(config: Config, changed: (s: Status) => void) 
       }
       read.push({ id, sha256: sum, size })
     }
-    if (read.length && there()) await cloud.server.request('/media/free', { method: 'POST', body: JSON.stringify({ server: me, files: read }), headers: { 'content-type': 'application/json' } })
+    if (!read.length || !there()) return
+    const { freed } = (await (await cloud.server.request('/media/free', { method: 'POST', body: JSON.stringify({ server: me, files: read }), headers: { 'content-type': 'application/json' } })).json()) as { freed: string[] }
+    // there may be more: the cloud names only some at once
+    if (freed.length && !stopped) await free()
   }
 
   // ---------------------------------------------------------------- copies of the database
 
+  const COPIED = join(folder, OWN, 'copies')
+  const copiesBytes = () => (existsSync(COPIED) ? readdirSync(COPIED).reduce((n, f) => n + statSync(join(COPIED, f)).size, 0) : 0)
+  const freeBytes = () => {
+    const { bavail, bsize } = statfsSync(folder)
+    return bavail * bsize
+  }
   async function copy() {
-    const dir = join(folder, OWN, 'copies'), name = `${new Date().toISOString().slice(0, 10)}.db`
+    const dir = COPIED, name = `${new Date().toISOString().slice(0, 10)}.db`
     mkdirSync(dir, { recursive: true })
     const all = () => readdirSync(dir).filter((f) => extname(f) === '.db').sort()
     if (all().includes(name)) return
@@ -338,11 +350,12 @@ export async function openArchive(config: Config, changed: (s: Status) => void) 
     let timer: ReturnType<typeof setTimeout> | undefined
     return () => void (stopped || (timer ??= setTimeout(() => ((timer = undefined), stopped || f()), ms)))
   }
+  const here = () => sql.exec<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM (SELECT media, MAX(size) AS size FROM disk WHERE gone IS NULL AND media IN (SELECT id FROM media WHERE homes IS NOT NULL) GROUP BY media)').toArray()[0]
   const status = (): Status => {
-    const c = peers.main()!, here = sql.exec<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM (SELECT media, MAX(size) AS size FROM disk WHERE gone IS NULL AND media IN (SELECT id FROM media WHERE homes IS NOT NULL) GROUP BY media)').toArray()[0]
+    const c = peers.main()!
     return {
       cloud: { connected: c.connected, loaded: c.loaded, part: c.part, rejected: c.rejected, outdated: c.outdated, lastSyncAt: c.lastSyncAt },
-      files: here,
+      files: here(),
       known: watched.known,
       archived: book.library.homes.archived(),
       lost: count(`SELECT COUNT(DISTINCT media) AS n FROM disk WHERE gone IS NOT NULL AND media NOT IN (SELECT media FROM disk WHERE gone IS NULL) AND media IN (SELECT id FROM media WHERE purged = 0)`),
@@ -364,10 +377,11 @@ export async function openArchive(config: Config, changed: (s: Status) => void) 
   makeSoon()
   const hourly = () => {
     makeSoon()
+    peers.greet()
     void copy().catch((err) => console.error('copy', err))
     void loadPortraits().catch((err) => console.error('portraits', err))
   }
-  const timers = [setInterval(hourly, 60 * 60_000), setTimeout(hourly, 60_000), setInterval(() => void free().catch((err) => console.error('free', err)), Number(process.env.CONTACTS_FREE_EVERY) || 10 * 60_000)]
+  const timers = [setInterval(hourly, 60 * 60_000), setTimeout(hourly, 60_000), setInterval(() => peers.greet(), TELLING), setInterval(() => void free().catch((err) => console.error('free', err)), Number(process.env.CONTACTS_FREE_EVERY) || 10 * 60_000)]
   said()
 
   return {

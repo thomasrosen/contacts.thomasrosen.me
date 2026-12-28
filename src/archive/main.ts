@@ -28,7 +28,7 @@ type Line = { text: string; bad?: boolean; part?: number }
 
 const { values: given, positionals } = parseArgs({
   allowPositionals: true,
-  options: { config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, as: { type: 'string' }, 'new-database': { type: 'boolean' } },
+  options: { config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, as: { type: 'string' }, 'delete-in-cloud': { type: 'string' }, 'new-database': { type: 'boolean' } },
 })
 const file = configFile(given.config), stateFile = file.replace(/\.ya?ml$/, '') + '.state.json'
 const print = (text: string) => process.stdout.write(`${text}\n`)
@@ -36,7 +36,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 // ---------------------------------------------------------------- settings
 
-type Change = { folder?: string; name?: string; port?: string; password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string }
+type Change = { folder?: string; name?: string; port?: string; password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string; 'delete-in-cloud'?: string }
 /** What is not said stays as it is. Throws when the folder can't be used. */
 function change(c: Change): Config {
   const before = readConfig(file), folder = c.folder ? resolve(c.folder) : before?.folder
@@ -55,7 +55,8 @@ function change(c: Change): Config {
     ...(c.password ? { password: hashed(c.password) } : {}),
     ...(c.network !== undefined ? { network: c.network === 'true' } : {}),
     ...(c.as !== undefined ? { as: c.as } : {}),
-    cloud: { url, password: c['cloud-password'] || before?.cloud.password || '' },
+    // the yes to deleting was for that cloud, not for another one
+    cloud: { url, password: c['cloud-password'] || before?.cloud.password || '', deleteOriginals: c['delete-in-cloud'] !== undefined ? c['delete-in-cloud'] === 'true' : url === before?.cloud.url && before.cloud.deleteOriginals === true },
   }
   writeConfig(file, next)
   return next
