@@ -5,7 +5,7 @@ import * as awarenessProtocol from 'y-protocols/awareness'
 import * as syncProtocol from 'y-protocols/sync'
 import type * as Y from 'yjs'
 import type { PeerState } from '../server/peers'
-import { ask, onServer, say, serverReady, serverState, startServer } from './page'
+import { ask, change, onServer, say, serverReady, serverState, startServer } from './page'
 
 /*
  * Keeps the document of the page the same as the one of this browser's server, and says who else is
@@ -88,7 +88,11 @@ export class BookProvider extends ObservableV2<Events> {
     this.emit('state', [])
   }
   private send = (update: Uint8Array, origin: unknown) => {
-    if (origin !== this) this.message(SYNC, (e) => syncProtocol.writeUpdate(e, update))
+    if (origin === this) return
+    const e = encoding.createEncoder()
+    encoding.writeVarUint(e, SYNC)
+    syncProtocol.writeUpdate(e, update)
+    change(encoding.toUint8Array(e))
   }
   private present = ({ added, updated, removed }: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => {
     // what others said is known to the server

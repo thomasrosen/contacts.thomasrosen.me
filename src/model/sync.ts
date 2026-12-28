@@ -1,6 +1,6 @@
 import { tr } from '../i18n'
 import * as Y from 'yjs'
-import { ask, jsonBody, request, serverState } from '@/browser/page'
+import { ask, forgetAll, jsonBody, request, serverState } from '@/browser/page'
 import { BookProvider } from '@/browser/provider'
 import { download } from '../lib/download'
 import { keepConflictLosers } from './conflicts'
@@ -134,13 +134,17 @@ export async function keptHere(): Promise<boolean> {
 }
 
 const gone = new BroadcastChannel('contacts-gone')
-gone.onmessage = () => location.reload()
+gone.onmessage = () => {
+  forgetAll()
+  location.reload()
+}
 
 /** Everything this browser's server has goes. The other tabs start again, too. */
 async function wipeServer() {
   const s = current
   current = null
   s?.provider.destroy()
+  forgetAll()
   await Promise.race([ask('/device/wipe', jsonBody(null)), new Promise((r) => setTimeout(r, 5000))])
   gone.postMessage(1)
 }

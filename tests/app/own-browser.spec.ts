@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import type { Media } from '@/model/media'
 import { getThing, liveThings } from '@/model/ops'
-import { expect, newName, newPerson, newPhoto, openApp, test } from './app'
+import { expect, libraryHere, newName, newPerson, newPhoto, openApp, ready, test } from './app'
 import { api, device } from './server'
 
 /*
@@ -9,11 +9,7 @@ import { api, device } from './server'
  * to date with the cloud.
  */
 
-type Ask = (path: string, init?: { method?: string; body?: string }) => Promise<Response>
-/** Asks the server of this browser. */
-const ask = (page: Page, path: string) => page.evaluate(async (path) => (await (globalThis as unknown as { contacts: { server: Ask } }).contacts.server(path)).text(), path)
-const names = async (page: Page) => ((JSON.parse(await ask(page, '/media?since=0')) as { entries: Media[] }).entries).map((m) => m.name)
-const ready = (page: Page) => page.waitForFunction(() => 'contacts' in globalThis)
+const names = async (page: Page) => (await libraryHere(page)).map((m) => m.name)
 const addNote = async (page: Page, name: string) => {
   await page.getByRole('button', { name: 'Hinzufügen', exact: true }).first().click()
   const chooser = page.waitForEvent('filechooser')
@@ -74,14 +70,44 @@ test('Mehrere Tabs teilen sich einen Server; geht der Tab zu, in dem er läuft, 
 test('In der Cloud ändert ein neuer Browser nichts', async ({ page, request }) => {
   await newPhoto(newName(), [7, 50])
   const { id } = await newPerson('Otto')
+  const all = async () => new Map(((await (await request.get(api('/media'))).json()) as { entries: Media[] }).entries.map((m) => [m.id, m]))
+  // other tests add things meanwhile: only what was finished before
+  const before = [...(await all()).values()].filter((m) => m.ready)
+  expect(before.length).toBeGreaterThan(0)
   await openApp(page, id, { view: 'contacts' })
   await ready(page)
-  const all = async () => new Map(((await (await request.get(api('/media'))).json()) as { entries: Media[] }).entries.map((m) => [m.id, m]))
-  const here = new Map((JSON.parse(await ask(page, '/media?since=0')) as { entries: Media[] }).entries.map((m) => [m.id, m])), there = await all()
-  expect(here.size).toBeGreaterThan(0)
-  // the same but for the number each server counts by itself
-  for (const [id, m] of here) if (there.get(id)?.updatedAt === m.updatedAt) expect({ ...m, seq: 0 }).toEqual({ ...there.get(id), seq: 0 })
+  await expect(page.getByTitle(/Einstellungen$/).getByLabel('Synchron', { exact: true })).toBeVisible()
+  const here = new Map((await libraryHere(page)).map((m) => [m.id, m])), after = await all()
+  for (const m of before) {
+    const there = after.get(m.id)
+    expect(there).toBeTruthy()
+    if (there!.updatedAt !== m.updatedAt) continue
+    expect(there).toEqual(m)
+    // here the same but for the number each server counts by itself
+    expect({ ...here.get(m.id), seq: 0 }).toEqual({ ...m, seq: 0 })
+  }
   const d = await device()
   expect(getThing(d.doc, id)).toBeTruthy()
   await d.close()
+})
+
+test('Was im letzten Augenblick vor dem Schließen kam, ist beim nächsten Öffnen da', async ({ page }) => {
+  const photo = await newPhoto(newName(), [7, 50]), { id } = await newPerson('Otto')
+  await openApp(page, id, { view: 'photos' })
+  await ready(page)
+  for (const n of [1, 2, 3]) {
+    const title = `Titel ${n}`
+    // changed and gone in the same moment
+    await Promise.all([
+      page.waitForEvent('load'),
+      page.evaluate(
+        ([id, title]) => {
+          void (globalThis as unknown as { contacts: { server: (path: string, init: object) => Promise<Response> } }).contacts.server(`/media/${id}`, { method: 'PATCH', body: JSON.stringify({ by: 'test', props: { title } }) })
+          location.reload()
+        },
+        [photo, title],
+      ),
+    ])
+    await expect.poll(async () => (await libraryHere(page)).find((m) => m.id === photo)?.props.title).toBe(title)
+  }
 })

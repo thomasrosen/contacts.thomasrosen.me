@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import * as Y from 'yjs'
-import { jsonBody, onServer, request } from '@/browser/page'
+import { beforeLeaving, jsonBody, onServer, request } from '@/browser/page'
 import type { MediaLink, MediaProps, MediaText, MediaTextRow, TextPart } from './media'
 import { addWritten, flushMedia, mediaOf, onMediaText, onWritten } from './mediaStore'
 import { uid } from './ops'
@@ -264,15 +264,15 @@ export const flushTexts = (): Promise<void> =>
     await loadTexts()
     await flushMedia()
     for (let row = waiting(); row; row = waiting()) {
-      const { id, unsent, parts, by } = row
+      const { id, unsent, parts } = row, { path, init } = asking(row)
       const over = (more: Partial<Row>) => keep({ ...rows.get(id)!, ...more })
       try {
         if (unsent) {
-          await request(`/media/${id}/text?by=${encodeURIComponent(writer)}`, { method: 'POST', body: unsent as Uint8Array<ArrayBuffer>, headers: { 'content-type': 'application/octet-stream' } })
+          await request(path, init)
           // typed meanwhile: that is still to be handed over (doing it twice does no harm)
           if (rows.get(id)!.unsent === unsent) over({ unsent: undefined })
         } else {
-          await request(`/media/${id}/text`, { ...jsonBody({ by, parts }), method: 'PUT' })
+          await request(path, init)
           if (rows.get(id)!.parts === parts) over({ partsUnsent: undefined })
         }
       } catch (err) {
@@ -284,3 +284,8 @@ export const flushTexts = (): Promise<void> =>
   })().finally(() => (flushing = null)))
 
 const waiting = () => [...rows.values()].find((r) => r.unsent || r.partsUnsent)
+const asking = ({ id, unsent, by, parts }: Row) =>
+  unsent
+    ? { path: `/media/${id}/text?by=${encodeURIComponent(writer)}`, init: { method: 'POST', body: unsent as Uint8Array<ArrayBuffer>, headers: { 'content-type': 'application/octet-stream' } } }
+    : { path: `/media/${id}/text`, init: { ...jsonBody({ by, parts }), method: 'PUT' } }
+beforeLeaving(() => [...rows.values()].flatMap((r) => [...(r.unsent ? [asking(r)] : []), ...(r.partsUnsent ? [asking({ ...r, unsent: undefined })] : [])]))

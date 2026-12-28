@@ -1,6 +1,6 @@
 # Kontakte – Prototyp
 
-Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein Cloudflare Durable Object, offline-fähige PWA.
+Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs, SQLite im Browser), Abgleich mit der Cloud (Cloudflare Durable Object), offline-fähige PWA.
 
 ## Struktur
 
@@ -12,7 +12,7 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs + IndexedDB), Sync über ein
 - `src/model/vcard.ts` – vCard-4.0-Export, `src/model/vcardImport.ts` – Import mit Best-Match
 - `src/model/carddav.ts` + `src/server/carddav.ts` – Kontakte auf dem iPhone (CardDAV, siehe unten)
 - `src/model/caldav.ts` + `src/server/caldav.ts` – Termine im Kalender auf dem iPhone (CalDAV, siehe unten)
-- `src/model/sync.ts` – IndexedDB-Persistenz + WebSocket-Provider
+- `src/browser/` – das Startskript für den Browser und alles, womit die App mit ihm spricht (siehe „Server“); `src/model/sync.ts` – startet ihn und verbindet das Dokument mit ihm
 - Social-Media-Vorlagen (Einstellungen → Kategorien → „Vorlagen für Online-Profile“, jede eine eigene Karte): Name + Link mit `%` für den Benutzernamen, z. B. `instagram.com/%`; Dinge der Art `socialService` im Dokument, synchronisiert wie die Kategorien
 - `src/model/conflicts.ts` – bei gleichzeitigen Änderungen eines Felds landet der überschriebene Wert in dessen Historie
 - `src/components/` – UI (shadcn/ui): Liste (virtualisiert), Graph (Canvas; Layout mit d3-force im Web Worker `graphLayout.worker.ts`), Editoren; Notizen mit CodeMirror (`NoteEditor.tsx`: Cursor der anderen, Markdown fett/kursiv; wo Notizen und Kommentare nur angezeigt werden, ohne die Zeichen: `Markdown.tsx`), wer gerade in welchem Feld ist (`FieldPeople.tsx`)
@@ -30,8 +30,19 @@ Bei Cloudflare sind das `worker/index.ts`, `worker/files.ts` (R2) und `worker/cu
 
 - Arten (`kinds.ts`): Ein **Archiv** löscht nie ein Original. Die **Cloud** darf es erst löschen, wenn ein Archiv es hat. Der **Browser** löscht seins, sobald irgendein anderer Server es hat. Wie viele Kopien es woanders geben muss, steht dort in `SERVERS` (`copies`, normal 1)
 - Was bleibt (`keep.ts`): Jeder Server zählt selbst, was bei ihm geöffnet wird, bei jeder Art von Datei gleich. Am Limit geht zuerst, was am wenigsten geöffnet wurde; nach drei Monaten zählt ein Öffnen nur noch halb. Was es nirgends sonst gibt, geht nie
-- Bisher gibt es nur Browser und Cloud; die Cloud löscht noch nichts. Die App im Browser hält ihre Daten noch in IndexedDB (`sync.ts`, `mediaStore.ts`)
-- `src/browser/` ist das Startskript für den Browser und **noch nicht eingeschaltet**: derselbe Server in einem Worker, mit SQLite als WebAssembly (`sqlite.ts`) und einem Ordner, den nur diese Seite lesen kann (`files.ts`, OPFS). Immer nur ein Tab hat die Datenbank, der nächste übernimmt, wenn er zugeht. Umstellungen alter Daten macht nur der Server mit `leads`, sonst entstünde alles doppelt. Geprüft in `tests/app/own-browser.spec.ts`
+- Bisher gibt es Browser und Cloud; die Cloud löscht noch nichts
+
+### Der Server im Browser
+
+Die App fragt nur den Server in diesem Browser, für alles: Kontakte, Bilder, Dateien, Texte, Umrisse der Karte. Fehlt ihm etwas, holt er es bei den anderen (`src/server/peers.ts`, bisher nur die Cloud, später auch ein Archiv) und behält es. Was in der App geändert wird, steht zuerst bei ihm und geht von dort an die anderen, sobald sie erreichbar sind. Einmal muss er alles geladen haben, danach geht die App auch offline auf, mit dem Stand von zuletzt.
+
+- `server.worker.ts` startet dasselbe `AddressBook` wie bei Cloudflare in einem Worker, mit SQLite als WebAssembly (`sqlite.ts`) und einem Ordner, den nur diese Seite lesen kann (`files.ts`, OPFS). Nur dort liegt, was noch nicht woanders ist
+- Mehrere Tabs: Nur der Worker eines Tabs hat die Datenbank (Web Lock), alle anderen sprechen über einen BroadcastChannel mit ihm. Geht der Tab zu, übernimmt der nächste. Ein gemeinsamer Worker für alle Tabs (SharedWorker) geht nicht: Nur ein eigener Worker darf die Dateien so öffnen, wie SQLite es braucht
+- Die Seite redet mit ihm über `page.ts` (Anfragen wie an einen Server, `/device/…` gibt es nur auf dem Gerät) und `provider.ts` (Dokument und wer gerade da ist). Was beim Schließen noch nicht bestätigt war, merkt sich `page.ts` und sagt es beim nächsten Öffnen
+- Erlaubt der Browser keine Dateien (manche privaten Fenster), läuft alles im Arbeitsspeicher; „Synchron“ sagt es dann
+- Umstellungen alter Daten macht nur der Server mit `leads`, also die Cloud, sonst entstünde alles doppelt
+- Beim ersten Start mit diesem Server löscht `freshStart.ts` die alten Datenbanken in IndexedDB und lädt alles neu aus der Cloud
+- Geprüft in `tests/app/own-browser.spec.ts`
 - Warum das offizielle SQLite (`@sqlite.org/sqlite-wasm`, 415 KB komprimiert): Es antwortet sofort, wie es der gemeinsame Code braucht, und kommt ohne besondere Kopfzeilen aus. Turso, die Neufassung in Rust, ist im Browser rund 3,9 MB groß und braucht Kopfzeilen, mit denen eingebundene fremde Inhalte schwierig werden
 
 ## Auswahl und Long-Press-Menü
@@ -264,7 +275,7 @@ Eine Bibliothek für alle Bilder und Dateien (`src/model/media.ts`); das Profilb
 - Dateien liegen im R2-Bucket `contacts-media` (EU), die ID ist der Dateiname; Name, Angaben und Verbindungen in eigenen Tabellen im Durable Object (`src/server/media.ts`), nicht im Yjs-Dokument
 - Alle Vorschaubilder (64, 400 und 1600 px, WebP oder JPEG) macht das Gerät, das ein Bild hinzufügt, nie der Server. Sie gehen zuerst hoch, dann das Original (ab 16 MB in Teilen, wird fortgesetzt). Fehlen sie (über die API hinzugefügt, oder das Gerät konnte die Datei nicht lesen), holt das nächste Gerät, das die Datei lesen kann, es nach (`mend` in `mediaStore.ts`). HEIC liest außer Safari kein Browser selbst; dort übernimmt es libheif (LGPL, `heic.worker.ts`), geladen erst beim ersten HEIC
 - Das Gerät löscht sein Original erst, wenn der Server es vollständig hat: Der prüft die Prüfsumme, bei Dateien in Teilen die Größe
-- Vorschauen lädt ein Gerät nur, wenn sie gezeigt werden oder wahrscheinlich gleich kommen (`mediaSoon.ts`): Wer eine Person, einen Termin oder ein Foto öffnet, bekommt deren Bilder dazu und die der engsten Verbindungen, höchstens 200 kleinste (je rund 1 KB) und 24 mittlere. Beim Datensparmodus des Browsers nichts davon. Alle Vorschauen lädt es erst auf Knopfdruck (Statistik, „Alle Vorschauen laden“). Mehrere kommen in einer Antwort (`/media/previews`). Die kleinsten liegen in einer eigenen Datenbank (`mediaTiny.ts`) und bleiben. Das Original kommt erst beim Hineinzoomen oder Laden. Hinzufügen und Ändern gehen offline, gesendet wird später (`mediaStore.ts`)
+- Vorschauen lädt ein Gerät nur, wenn sie gezeigt werden oder wahrscheinlich gleich kommen (`mediaSoon.ts`): Wer eine Person, einen Termin oder ein Foto öffnet, bekommt deren Bilder dazu und die der engsten Verbindungen, höchstens 200 kleinste (je rund 1 KB) und 24 mittlere. Beim Datensparmodus des Browsers nichts davon. Alle Vorschauen lädt es erst auf Knopfdruck (Statistik, „Alle Vorschauen laden“). Mehrere kommen in einer Antwort (`/media/previews`). Die kleinsten bleiben auf dem Gerät. Das Original kommt erst beim Hineinzoomen oder Laden. Hinzufügen und Ändern gehen offline, gesendet wird später (`mediaStore.ts`)
 - Ein neuer Browser lädt am ersten Tag nichts auf Vorrat (`newHere.ts`): alle Profilbilder, gelegte Karten und der Vergleich von Gesichtern kommen erst ab dem zweiten. Was man ansieht, kommt sofort
 - Was mit neuen Fotos noch passiert (hochladen, Personen finden, Gesichter vergleichen, Inhalt und Text erkennen, Karten positionieren), zeigt ein kleiner Knopf neben „Hinzufügen“ und beim offenen Foto, solange etwas aussteht (`src/components/photo/Steps.tsx`). Der Fortschritt des Hochladens zählt nicht als Änderung der Bibliothek (`useUpload`), sonst würden alle Ansichten mehrmals pro Sekunde neu berechnet
 - dieselbe Datei gibt es nur einmal (Prüfsumme). Gelöschtes bleibt 30 Tage im Papierkorb. Jeden Tag eine Kopie aller Angaben nach `backup/media/`

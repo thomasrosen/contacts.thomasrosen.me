@@ -17,7 +17,7 @@ export const LOCK = 'contacts-server'
 export const lockOf = (client: string) => `${LOCK} ${client}`
 
 export type Ask = { ask: number; path: string; method?: string; headers?: Record<string, string>; body?: Blob | ArrayBuffer | string }
-export type ToServer = { from: string } & ({ hello: number; key: string } | { sync: Uint8Array } | Ask)
+export type ToServer = { from: string } & ({ hello: number; key: string } | { sync: Uint8Array; /** a change: `got` says that it is stored */ n?: number } | Ask)
 /** only from the tab the server runs in */
 export type ToWorker = ToServer | { start: { name: string; key: string } } | { hidden: true } | { stop: true }
 
@@ -31,6 +31,7 @@ export type FromServer =
   /** it takes requests now; before that: it is starting */
   | { ready: boolean }
   | { sync: Uint8Array | string }
+  | { got: number }
   | { state: ServerState }
   /** how much of a file is sent */
   | { progress: [id: string, part: number] }

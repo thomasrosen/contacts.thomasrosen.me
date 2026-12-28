@@ -1,7 +1,7 @@
 import { tr } from '../i18n'
 import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
-import { ask, jsonBody, onServer, request } from '@/browser/page'
+import { ask, beforeLeaving, jsonBody, onServer, request } from '@/browser/page'
 import { applyPatch, asShown, asStored, hasPreview, isHeic, isPdf, isPicture, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, AT_ONCE_OF, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
 import { unpack } from '../server/pack'
 import { drawable, fileHash, readFileInfo, redrawn, shrink, turned } from './mediaFile'
@@ -304,6 +304,10 @@ let flushing: Promise<void> | null = null
 const answer = async (res: Response) => ((await res.json()) as { entry: Media }).entry
 const putBody = async (path: string, body: Blob, type: string) => answer(await request(path, { method: 'PUT', body, headers: { 'content-type': type || 'application/octet-stream' } }))
 
+const asking = (op: Op) => ({ path: `/media/${op.id}`, init: { ...jsonBody(op.body), method: op.kind === 'create' ? 'POST' : 'PATCH' } })
+// a new file has to be there before its entry
+beforeLeaving(() => ops.filter((op) => op !== sending && !op.after).map(asking))
+
 /** Hands the changes to this browser's server, in order. */
 export function flushMedia(): Promise<void> {
   return (flushing ??= (async () => {
@@ -314,7 +318,8 @@ export function flushMedia(): Promise<void> {
       let entry: Media | undefined
       try {
         await op.after
-        entry = await answer(await request(`/media/${op.id}`, { ...jsonBody(op.body), method: op.kind === 'create' ? 'POST' : 'PATCH' }))
+        const { path, init } = asking(op)
+        entry = await answer(await request(path, init))
       } catch (err) {
         // refused: it would never work
         console.error('media', op.id, err)

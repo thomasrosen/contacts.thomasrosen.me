@@ -48,8 +48,11 @@ function take(m: FromServer) {
     ready = true
     trouble = ''
     emit('ready')
+    for (const [n, sync] of unheard) post({ from: id, sync, n })
     for (const { ask } of waiting.values()) post({ from: id, ...ask })
+    void sayWhatWasLeft().catch((err) => console.error('left', err))
   } else if ('sync' in m) emit('sync', m.sync)
+  else if ('got' in m) unheard.delete(m.got)
   else if ('state' in m) emit('state', (last = m.state))
   else if ('progress' in m) emit('progress', ...m.progress)
   else {
@@ -182,4 +185,71 @@ export async function request(path: string, init?: Init): Promise<Response> {
   return res
 }
 export const say = (sync: Uint8Array) => ready && post({ from: id, sync })
+
+// ---------------------------------------------------------------- what is still on its way when the page closes
+
+/*
+ * The server ends with the page it runs in, and may not have heard the last thing that was said to
+ * it. When a page closes, that is written down (there is no time for more than localStorage) and
+ * said by the next one. Hearing something twice does no harm.
+ */
+
+const LEFT = 'unsaid '
+type Left = { asks: { path: string; method?: string; headers?: Record<string, string>; text?: string; bytes?: string }[]; changes: string[] }
+const base64 = (b: Uint8Array) => btoa(Array.from(b, (x) => String.fromCharCode(x)).join(''))
+const bytesOf = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+
+/** changes of the address book the server did not confirm yet */
+const unheard = new Map<number, Uint8Array>()
+const more = new Set<() => { path: string; init: Init }[]>()
+/** `f` says what else has to be asked, which so far waits for its turn. */
+export const beforeLeaving = (f: () => { path: string; init: Init }[]) => void more.add(f)
+
+let gone = false
+/** Everything here was deleted: nothing of it is written down any more. */
+export function forgetAll() {
+  gone = true
+  for (const key of Object.keys(localStorage)) if (key.startsWith(LEFT)) localStorage.removeItem(key)
+}
+
+function leave() {
+  if (gone) return
+  const all = [...[...waiting.values()].map(({ ask: { path, ...init } }) => ({ path, init: init as Init })), ...[...more].flatMap((f) => f())]
+  const asks = all.flatMap(({ path, init: { method = 'GET', headers, body } }): Left['asks'] => {
+    // files are too big for it
+    if (method === 'GET' || path.startsWith('/device/') || body === undefined || body instanceof Blob || (typeof body !== 'string' && body.byteLength > 1_000_000)) return []
+    return [{ path, method, headers, ...(typeof body === 'string' ? { text: body } : { bytes: base64(new Uint8Array(body as ArrayBuffer)) }) }]
+  })
+  if (!asks.length && !unheard.size) return
+  try {
+    localStorage.setItem(LEFT + id, JSON.stringify({ asks, changes: [...unheard.values()].map(base64) } satisfies Left))
+  } catch (err) {
+    console.error('leave', err)
+  }
+}
+globalThis.addEventListener?.('pagehide', leave)
+// it was only put aside
+globalThis.addEventListener?.('pageshow', () => localStorage.removeItem(LEFT + id))
+
+async function sayWhatWasLeft() {
+  for (const key of Object.keys(localStorage)) {
+    if (!key.startsWith(LEFT)) continue
+    const { asks, changes } = JSON.parse(localStorage.getItem(key)!) as Left
+    for (const c of changes) {
+      const sync = bytesOf(c)
+      // the server does not send it back to whom it comes from
+      emit('sync', sync)
+      change(sync)
+    }
+    for (const { path, method, headers, text, bytes } of asks) await ask(path, { method, headers, body: text ?? bytesOf(bytes!) })
+    localStorage.removeItem(key)
+  }
+}
+
+/** Tells the server of a change of the address book (a sync message). */
+export function change(sync: Uint8Array) {
+  const n = ++count
+  unheard.set(n, sync)
+  if (ready) post({ from: id, sync, n })
+}
 export const jsonBody = (data: unknown): Init => ({ method: 'POST', body: JSON.stringify(data), headers: { 'content-type': 'application/json' } })

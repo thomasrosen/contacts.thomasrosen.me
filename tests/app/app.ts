@@ -1,7 +1,7 @@
 import { test as base, expect, type Page } from '@playwright/test'
 import type { MainView, Selection } from '@/context'
 import { KIND } from '@/model/schema'
-import type { MediaCreate, MediaProps } from '@/model/media'
+import type { Media, MediaCreate, MediaProps } from '@/model/media'
 import type { UiState } from '@/state/ui'
 import { createEvent } from '@/model/events'
 import { addLink, addProp, createThing, getThing, setDate, setVal } from '@/model/ops'
@@ -106,3 +106,22 @@ export async function reopenApp(page: Page, ui: Partial<UiState>) {
   )
   await page.reload()
 }
+
+type Ask = (path: string, init?: { method?: string; body?: string }) => Promise<Response>
+/** Waits until the app is open and can be asked. */
+export const ready = (page: Page) => page.waitForFunction(() => 'contacts' in globalThis)
+/** Asks the server of this browser (src/browser), as the app does. */
+export async function askHere(page: Page, path: string, body?: unknown) {
+  await ready(page)
+  return page.evaluate(
+    async ([path, body]) => {
+      const res = await (globalThis as unknown as { contacts: { server: Ask } }).contacts.server(path, body === undefined ? undefined : { method: 'POST', body: JSON.stringify(body) })
+      return { status: res.status, text: await res.text() }
+    },
+    [path, body] as const,
+  )
+}
+/** The library as this browser has it. */
+export const libraryHere = async (page: Page) => (JSON.parse((await askHere(page, '/media?since=0')).text) as { entries: Media[] }).entries
+/** Whether that preview is in this browser. */
+export const previewHere = async (page: Page, id: string, size: number) => (JSON.parse((await askHere(page, '/device/missing', { size, ids: [id] })).text) as string[]).length === 0

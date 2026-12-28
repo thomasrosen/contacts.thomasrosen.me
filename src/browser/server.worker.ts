@@ -93,7 +93,7 @@ async function start(name: string) {
       clients,
       transport: reach,
       online: () => navigator.onLine,
-      changed: () => void (telling ??= setTimeout(tellState, 60)),
+      changed: () => void (stopped || (telling ??= setTimeout(tellState, 60))),
       progress: (id, part) => tell({ progress: [id, part] }),
       stays: room.laid,
     },
@@ -103,6 +103,7 @@ async function start(name: string) {
   const tellState = () => {
     clearTimeout(telling)
     telling = undefined
+    if (stopped) return
     tell({ state: state() })
   }
   await book.start()
@@ -286,6 +287,7 @@ async function hear(m: ToServer) {
   if (!s || stopped) return
   if ('sync' in m) {
     s.book.message(tab.client, m.sync)
+    if (m.n !== undefined) tab.tell({ got: m.n })
     // a change, not only what it has or who is there
     if (m.sync[0] === 0 && m.sync[1] > 0) s.peers.moved()
     return

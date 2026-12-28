@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { createEvent } from '@/model/events'
 import type { Sheet } from '@/model/media'
 import { getThing, setVal } from '@/model/ops'
-import { expect, newName, newPerson, newPhoto, openApp, reopenApp, test } from './app'
+import { askHere, expect, newName, newPerson, newPhoto, openApp, previewHere, reopenApp, test } from './app'
 import { pdf, picture } from './photos'
 import { api, device } from './server'
 
@@ -58,7 +58,7 @@ test('Der Standort steht auch ohne Netz auf dem Bild', async ({ page, context, r
   // never opened with a net: only known to this device, which is not new (newHere.ts)
   await page.addInitScript(() => localStorage.setItem('hereSince', '0'))
   await openApp(page, (await newPerson('Otto')).id, { view: 'contacts' })
-  await expect.poll(() => page.evaluate(async (id) => (await (await caches.open('media-sheets-v1')).keys()).filter((k) => k.url.includes(id)).length, id), { timeout: 20_000 }).toBe(2)
+  await expect.poll(async () => [await previewHere(page, id, 1600), (await askHere(page, `/device/file/${id}/original`)).status], { timeout: 20_000 }).toEqual([true, 200])
   await page.evaluate(() => navigator.serviceWorker.ready)
   await context.setOffline(true)
   await reopenApp(page, { mainView: 'photos', openPhoto: id })
