@@ -18,7 +18,7 @@ const stored = (page: Page, db: string, store: string) =>
   }) : [], [db, store])
 
 test('Vorschauen macht das Gerät, auch aus HEIC; das Original verlässt es erst, wenn der Server es hat, und andere Geräte laden nur, was sie zeigen', async ({ page, browser, request }) => {
-  const name = `${newName()}.heic`, { id: person } = await newPerson('Anna')
+  const name = `${newName()}.heic`, { id: person, name: whole } = await newPerson('Anna')
   await openApp(page, person, { view: 'photos' })
   let through = false
   await page.route((url) => /\/media\/[^/]+\/file$/.test(url.pathname), (route) => (through ? route.continue() : route.fulfill({ status: 503 })))
@@ -43,7 +43,8 @@ test('Vorschauen macht das Gerät, auch aus HEIC; das Original verlässt es erst
   addLink(d.doc, 'test', person, friend, 'parent', 'ab')
   await d.close()
   const other = await (await browser.newContext()).newPage(), here = () => stored(other, 'mediaTiny', 'tiny')
-  await openApp(other, person, { open: { kind: 'things', ids: [person] } })
+  await openApp(other, person, { view: 'contacts' })
+  await other.getByText(whole).filter({ visible: true }).last().click()
   await expect.poll(() => stored(other, 'media', 'entries')).toContain(m.id)
   await other.waitForTimeout(2500)
   expect(await here()).not.toContain(m.id)
@@ -53,7 +54,7 @@ test('Vorschauen macht das Gerät, auch aus HEIC; das Original verlässt es erst
 
   await other.context().route((url) => /\/media\/[^/]+\/(400|1600|original)$/.test(url.pathname), (route) => route.abort())
   await other.evaluate(() => caches.delete('media-v1'))
-  await reopenApp(other, { mainView: 'photos' })
+  await reopenApp(other, { mainView: 'photos', page: null })
   await other.getByRole('button', { name: /^Alle/ }).click()
   await expect.poll(() => other.getByTitle(name).locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(64)
   await other.context().close()
