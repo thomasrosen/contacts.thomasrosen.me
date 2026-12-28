@@ -1,10 +1,13 @@
 import { GlassButton } from '@/components/glass/GlassButton'
 import { OwnLabelsDialog } from './OwnLabels'
+import { ChangelogDialog } from './Changelog'
 import { TextsDialog } from './TextsDialog'
 import { LanguageItem } from './LanguageSettings'
 import { locale, number, tr } from '@/i18n'
-import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Briefcase, Building, Cable, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, IdCard, Key, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
-import { useEffect, useRef, useState } from 'react'
+import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Briefcase, Building, Cable, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, IdCard, Key, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { onServer, serverState } from '@/browser/page'
+import { compare } from '@/version'
 import * as Y from 'yjs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
@@ -96,6 +99,8 @@ export function UpdateItem() {
   )
 }
 
+const onServerState = (f: () => void) => onServer('state', f)
+
 export type Status = 'connecting' | 'connected' | 'disconnected'
 
 export function useSyncStatus() {
@@ -119,6 +124,9 @@ export function useSyncStatus() {
 export function useSyncState(): { is: 'offline' | 'stuck' | 'busy' | 'done'; label: string } {
   const { synced, online } = useSyncStatus()
   const { files, stuck, other } = useSendingNow()
+  const state = useSyncExternalStore(onServerState, serverState)
+  // not offline: one of the two has to be updated
+  if (state?.peers.some((p) => p.version && compare(p.version) !== 'fits')) return { is: 'stuck', label: tr('settings.update-needed') }
   if (!online) return { is: 'offline', label: tr('common.offline') }
   if (stuck) return { is: 'stuck', label: tr('settings.n-files-stuck', { n: number(stuck) }) }
   if (files) return { is: 'busy', label: tr('settings.n-files-uploading', { n: number(files) }) }
@@ -167,6 +175,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
   const [keyId, setKeyId] = useState<string>()
   const [playOpen, setPlayOpen] = useState(false)
   const [textsOpen, setTextsOpen] = useState(false)
+  const [changelogOpen, setChangelogOpen] = useState(false)
   const [labelsOpen, setLabelsOpen] = useState(false)
   const [appleSync, setAppleSync] = useState<AppleSync | null>(null)
   const [kinOpen, setKinOpen] = useState(false)
@@ -325,6 +334,9 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
               <MenuItem render={<a href="/components/" target="_blank" rel="noreferrer" />}>
                 <Blocks /> {tr('settings.components')}
               </MenuItem>
+              <MenuItem onClick={() => setChangelogOpen(true)}>
+                <History /> {tr('changelog.title')}
+              </MenuItem>
               <MenuItem onClick={() => setTextsOpen(true)}>
                 <Languages /> {tr('settings.texts')}
               </MenuItem>
@@ -404,6 +416,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
         }}
       />
       <AiPlayground open={playOpen} onOpenChange={setPlayOpen} />
+      <ChangelogDialog open={changelogOpen} onOpenChange={setChangelogOpen} />
       <TextsDialog open={textsOpen} onOpenChange={setTextsOpen} />
       <OwnLabelsDialog open={labelsOpen} onOpenChange={setLabelsOpen} />
       <LoadAllDialog open={mapsOpen} onOpenChange={setMapsOpen} />

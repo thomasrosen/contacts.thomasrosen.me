@@ -9,6 +9,7 @@ import { AddressBook, type Client } from '@/server/book'
 import { fromBase64 } from '@/server/mediaText'
 import { pack } from '@/server/pack'
 import { Peers, type Transport } from '@/server/peers'
+import { compare, VERSION } from '@/version'
 import { memory } from './library'
 import { deviceOf } from './peers'
 
@@ -26,7 +27,7 @@ function newBook(kept: ReturnType<typeof memory>, leads: boolean) {
 async function cloud() {
   const c = newBook(memory(), true), log: string[] = []
   await c.book.start()
-  return { ...c, log, net: { up: true, refuse: (_: string) => 0 }, ask: async (path: string, init?: RequestInit) => c.book.request(at(path, init)) }
+  return { ...c, log, net: { up: true, version: undefined as string | undefined, refuse: (_: string) => 0 }, ask: async (path: string, init?: RequestInit) => c.book.request(at(path, init)) }
 }
 type Cloud = Awaited<ReturnType<typeof cloud>>
 
@@ -49,6 +50,8 @@ const way = ({ book, clients, net, log }: Cloud): Transport => {
       const client: Client = { state: null, setState: (s) => void (client.state = s), send: (m) => queueMicrotask(() => clients.has(client) && on.message(m)) }
       queueMicrotask(() => {
         if (!net.up) return on.close()
+        if (net.version) on.version?.(net.version)
+        if (net.version && compare(net.version) !== 'fits') return on.close()
         clients.add(client)
         on.open()
         book.connected(client)
@@ -129,6 +132,23 @@ test('Ein neuer Browser bekommt alles aus der Cloud, und dort ändert sich davon
   expect([...c.kept.files.keys()]).toEqual(files)
 })
 
+test('Läuft dort eine Version, die nicht passt, bleibt alles hier liegen und kommt nach dem Update an', async () => {
+  const b = await browser(c)
+  await loaded(b)
+  c.net.version = '99.0.0'
+  b.cut()
+  await until(() => b.peers.state()[0]).toMatchObject({ connected: false, version: '99.0.0' })
+  change(b, person('ben', 'Ben'))
+  await b.ask('/media/neu0001', add('neu.bin', 'application/octet-stream', 'datei'))
+  await b.ask('/media/neu0001/file', put('datei'))
+  expect(b.peers.state()[0]).toMatchObject({ connected: false, rejected: false, files: [{ id: 'neu0001' }] })
+  expect(await entries(c)).toEqual([])
+  c.net.version = VERSION
+  b.peers.wake()
+  await until(() => b.peers.state()[0], 8000).toMatchObject({ synced: true, version: VERSION, files: [], changes: [] })
+  expect(displayName(getThing(await documentOf(c.book), 'ben'))).toBe('Ben')
+  expect(await (await c.ask('/media/neu0001/original')).text()).toBe('datei')
+})
 test('Was ohne Netz geändert wird, kommt später an, in beide Richtungen, auch nach einem Neustart', async () => {
   const b = await browser(c)
   await loaded(b)

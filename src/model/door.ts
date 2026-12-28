@@ -1,5 +1,6 @@
 import { ask, jsonBody } from '../browser/page'
 import type { Way } from '../browser/messages'
+import { SAYS } from '../version'
 import { signIn } from './session'
 import { browserSessions } from './sessionStore'
 import { addressesOf, HOME, knownServers, mainServer, nearby, remember, sources, strip, type Known } from './servers'
@@ -34,7 +35,7 @@ export async function askMain(path: string, init: RequestInit = {}): Promise<Res
   const go = async (fresh = false) => {
     const way = await wayTo(url, fresh)
     init.signal?.throwIfAborted()
-    return fetch((way?.url ?? url) + path, { ...init, ...nearby(way?.url ?? url), headers: { ...(init.headers as Record<string, string>), 'x-access-key': way?.token ?? '' } })
+    return fetch((way?.url ?? url) + path, { ...init, ...nearby(way?.url ?? url), headers: { ...(init.headers as Record<string, string>), ...SAYS, 'x-access-key': way?.token ?? '' } })
   }
   const res = await go()
   return res.status === 401 ? go(true) : res
@@ -61,7 +62,7 @@ export function deviceName(agent = navigator.userAgent) {
   return on ? `${app}, ${on}` : app
 }
 
-export type Entered = 'wrong' | 'offline' | 'often' | 'old' | Known
+export type Entered = 'wrong' | 'offline' | 'often' | 'old' | 'newer' | Known
 /** Signs in with the password, which is not kept. */
 export async function enter(address: string, password: string): Promise<Entered> {
   let last: Entered = 'offline'

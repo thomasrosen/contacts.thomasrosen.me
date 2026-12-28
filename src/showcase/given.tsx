@@ -64,6 +64,19 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'LetterIndex#LetterIndex': () => ({ letters: [...'ABDEFGHJKLMNPRSTWZ#'], active: 4, className: 'h-72' }),
   'ThingAvatar#ThingAvatar': () => ({ size: 56 }),
   'Categories#Dot': () => ({ color: '#db2777' }),
+  'Changelog#ReleaseNotes': () => ({
+    className: 'w-80 bg-muted',
+    release: {
+      version: '1.4.0',
+      at: '2026-12-26T18:05:00Z',
+      commit: 'a1b2c3d4e5f6',
+      summary: { 'de-DE': 'Die Karte findet mehr.', 'en-GB': 'The map finds more.' },
+      changes: [
+        { area: 'map', text: { 'de-DE': 'Der Umkreis lässt sich frei eingeben.', 'en-GB': 'You can type in any radius.' } },
+        { area: 'security', text: { 'de-DE': 'Sitzungen enden nach 4 Wochen ohne Benutzung.', 'en-GB': 'Sessions end after 4 weeks without use.' } },
+      ],
+    },
+  }),
   'fieldIcons#FieldIcon': () => ({ field: 'tel' }),
   'SortButton#SortButton': () => ({ labels: { relevant: 'Relevanz', name: 'Alphabet' }, up: 'name', value: { by: 'relevant', desc: true } }),
   'MatchBadge#MatchBadge': () => ({ c: { id: 'mira', name: 'Mira Sommer', sub: '', score: 0.9, evidence: [{ kind: 'name', text: 'Name' }] } }),

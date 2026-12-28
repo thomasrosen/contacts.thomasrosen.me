@@ -8,6 +8,10 @@ import { fmtBytes } from '@/lib/bytes'
 import { installUpdate, searchUpdate, updateProgress, useAppUpdate } from '@/model/appUpdate'
 import { currentSync } from '@/model/sync'
 import { keepAll } from '@/model/unsent'
+import { whatsNew, type Release } from '@/model/changelog'
+import { compare } from '@/version'
+import { onServer, serverState } from '@/browser/page'
+import { ReleaseNotes } from './Changelog'
 import { LoadingScreen, ProgressBar } from './LoadingScreen'
 import { useRecording } from './doc/add'
 import { DownloadChanges, UnsentList, unsentTitle, useUnsent } from './Unsent'
@@ -25,6 +29,7 @@ const Amount = () => {
  * with a bar while it is downloaded. Nothing else can be used until a choice is made: Escape and
  * clicks outside do nothing. "Später" hides it; it comes back after an hour or on the next page load
  * (or from the settings). Taken, the loading screen stands over everything until the new version runs.
+ * What is new comes from the server, as this version can't know it.
  * It lists what the server doesn't have yet. That stays on this device and is sent after the update;
  * before the page reloads it is checked that all of it is stored (`keepAll`). Only where the browser
  * can't store it, the dialog says that it would be lost.
@@ -34,6 +39,15 @@ export function UpdatePrompt() {
   const [unsafe, setUnsafe] = useState(false)
   // a recording is only stored once it is finished
   const recording = useRecording((r) => !!r.state)
+  // the server was updated already: nothing is exchanged with it until the app is too
+  useEffect(() => {
+    let last = 0
+    return onServer('state', () => {
+      if (Date.now() - last < 60_000 || !serverState()?.peers.some((p) => p.version && compare(p.version) === 'newer')) return
+      last = Date.now()
+      void searchUpdate()
+    })
+  }, [])
   const loading = phase === 'downloading', progress = updateProgress({ phase, ...bytes })
 
   useEffect(() => {
@@ -70,6 +84,14 @@ export function UpdatePrompt() {
   const open = (loading || phase === 'ready' || phase === 'failed') && !snoozed && !recording
   const { list, online, inBook } = useUnsent(open && !wanted && !forced), waiting = !!list?.length, doc = currentSync()?.doc
 
+  const [news, setNews] = useState<Release[]>([])
+  useEffect(() => {
+    if (!open) return
+    let alive = true
+    void whatsNew().then((r) => alive && r.length && setNews(r))
+    return () => void (alive = false)
+  }, [open])
+
   if (recording) return null
   if (wanted || forced)
     return (
@@ -87,7 +109,7 @@ export function UpdatePrompt() {
         <DialogOverlay className="z-[100] bg-black/25 supports-backdrop-filter:backdrop-blur-[3px]" />
         <DialogPrimitive.Popup
           role="alertdialog"
-          className="fixed top-(--free-y) left-1/2 z-[100] flex max-h-(--free-h) w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-5 overflow-y-auto rounded-3xl bg-popover px-6 pt-8 pb-6 text-center text-popover-foreground shadow-2xl ring-1 ring-foreground/10 outline-none duration-200 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-90 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
+          className="fixed top-(--free-y) left-1/2 z-[100] flex max-h-(--free-h) w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-5 overflow-hidden rounded-3xl bg-popover px-6 pt-8 pb-6 text-center text-popover-foreground shadow-2xl ring-1 ring-foreground/10 outline-none duration-200 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-90 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
         >
           <img src="/icon.svg" alt="" className="size-20 shrink-0" />
           <div className="flex flex-col gap-2">
@@ -100,6 +122,11 @@ export function UpdatePrompt() {
               <Amount />
             </div>
           )}
+          {/* only this scrolls, the buttons can always be reached */}
+          <div className="flex min-h-0 w-full flex-col items-center gap-5 overflow-y-auto overscroll-contain rounded-2xl empty:hidden">
+          {news.map((r) => (
+            <ReleaseNotes key={r.version} release={r} className="w-full shrink-0 bg-muted select-text" />
+          ))}
           {waiting ? (
             <div className="flex w-full flex-col gap-2">
               <p className="font-medium">{unsentTitle(list)}</p>
@@ -110,7 +137,7 @@ export function UpdatePrompt() {
                     ? tr('update.safe-online')
                     : tr('update.safe-offline')}
               </p>
-              <UnsentList list={list} className="max-h-[32dvh]" />
+              <UnsentList list={list} className="shrink-0" />
               {inBook && doc && <DownloadChanges doc={doc} />}
             </div>
           ) : (
@@ -121,7 +148,8 @@ export function UpdatePrompt() {
               </p>
             )
           )}
-          <div className="flex w-full flex-col gap-2">
+          </div>
+          <div className="flex w-full shrink-0 flex-col gap-2">
             <Button size="lg" className="h-12 w-full text-base" onClick={() => (phase === 'failed' ? void searchUpdate(true) : unsafe ? force() : useAppUpdate.setState({ wanted: true }))}>
               {phase === 'failed' ? tr('common.retry') : unsafe ? tr('update.update-anyway') : tr('update.now')}
             </Button>

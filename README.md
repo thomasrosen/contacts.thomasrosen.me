@@ -69,6 +69,16 @@ Die **Mac-App** (`mac/`) ist dasselbe mit Symbol in der Menüleiste und Fenster 
 
 Geprüft in `tests/model/archive.test.ts` und `mac/test.mjs`, immer gegen eine eigene Cloud auf demselben Rechner.
 
+### Versionen
+
+App und Server haben dieselbe Nummer, `VERSION` in `src/version.ts`. Was in welcher neu ist, steht in `changelog.yaml`; wann welche Zahl steigt, in `CLAUDE.md`.
+
+- Es passt zusammen, was dieselbe erste Zahl hat (`compare`). Jede Anfrage an einen Server nennt die eigene Version (`x-contacts-version`, in Adressen `v=`). Passt sie nicht, antwortet er mit 426 und seiner Version, auch beim Anmelden. Wer keine nennt, zählt als 1.0.0.
+- Umgekehrt fragt jeder Browser und jedes Archiv vor dem Verbinden `/api/who` nach der Version dort. Passt sie nicht, wird nicht verbunden, und die Liste der Server sagt, welche Seite aktualisiert werden muss. Was noch zu senden ist, bleibt liegen und geht danach raus. Ist der Server neuer, sucht die App gleich nach ihrem Update.
+- Nicht betroffen sind CardDAV, CalDAV und MCP: Sie haben eigene, feste Protokolle.
+- `scripts/changelog.ts` macht aus der Datei beim Bauen `/changelog.json` (öffentlich) und `virtual:changelog` (in der App). Datum, Uhrzeit und Commit nimmt es aus Git: wann die Zeile mit der Version auf `main` kam. Dafür braucht das Bauen die ganze Geschichte (`fetch-depth: 0`).
+- Vor dem Update zeigt die alte App aus `/changelog.json`, was neuer ist als sie selbst (`UpdatePrompt`). Alles steht unter Entwickler-Tools, „Changelog“ (`Changelog.tsx`).
+
 ## Auswahl und Long-Press-Menü
 
 Rechtsklick oder langes Drücken auf eine Person (Liste, Graph, Karten-Pin, Personen an einer Adresse) öffnet ihr Kontextmenü (shadcn/Base UI `ContextMenu`, `src/components/ui/menu.tsx`): Auswählen, Öffnen, Nachricht, Anrufen, E-Mail (`src/components/PersonActions.tsx`). Ein Tipp neben das Menü schließt es nur. Am Computer wählt auch Cmd/Shift-Klick aus. Die Auswahl bleibt beim Wechsel zwischen Liste, Graph und Karte erhalten und steht unten links („3 ausgewählt“, antippen: verbinden oder zusammenführen); unten rechts immer „Neue Person“ (Organisationen kommen über eine Person dazu).

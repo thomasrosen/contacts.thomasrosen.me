@@ -1,0 +1,38 @@
+import { order, VERSION } from '../version.ts'
+
+/*
+ * What is new in each version. It is written in changelog.yaml; when the app is built,
+ * scripts/changelog.ts adds when each version was published and with which commit.
+ */
+
+/** What a change is about, in the order in which it is shown: the views of the app, and what belongs to none. */
+export const AREAS = ['security', 'contacts', 'map', 'photos', 'documents', 'events', 'facts', 'topics', 'graph', 'tree', 'orgs', 'stats', 'search', 'server', 'general'] as const
+export type Area = (typeof AREAS)[number]
+/** by language */
+export type Said = Record<string, string>
+export type Release = {
+  version: string
+  /** when it was published (ISO), and its commit; missing for one that is not published yet */
+  at?: string
+  commit?: string
+  /** one or two sentences */
+  summary: Said
+  /** only with a new first number: what does not work any more with older versions */
+  breaking?: Said
+  changes: { area: Area; text: Said }[]
+}
+
+/** The changes by what they are about, security first. */
+export const byArea = ({ changes }: Release) => AREAS.map((area) => ({ area, texts: changes.filter((c) => c.area === area).map((c) => c.text) })).filter((g) => g.texts.length)
+/** Those this app does not have yet. */
+export const newerThan = (all: Release[], version = VERSION) => all.filter((r) => order(r.version, version) > 0)
+
+/** What the server has to say about newer versions; [] if it can't be reached. */
+export async function whatsNew(): Promise<Release[]> {
+  try {
+    const res = await fetch('/changelog.json', { cache: 'no-store', signal: AbortSignal.timeout(15_000) })
+    return res.ok ? newerThan((await res.json()) as Release[]) : []
+  } catch {
+    return []
+  }
+}

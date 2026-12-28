@@ -3,6 +3,7 @@ import type { Access } from '../model/session'
 import { request as send } from '../model/transfer'
 import type { Line, Transport } from '../server/peers'
 import { welcome, withToken } from './sessions'
+import { compare, SAYS, versionAt } from '../version'
 
 /** How the cloud is reached from Node. `base`: up to the name of the address book. */
 export function reach(base: string, access: Access): Transport {
@@ -18,9 +19,14 @@ export function reach(base: string, access: Access): Transport {
         on.close()
       }
       const start = async () => {
+        // first: with another version there may be no token
+        const version = await versionAt(new URL(base).origin)
+        if (over) return
+        if (version) on.version?.(version)
+        if (version && compare(version) !== 'fits') return close()
         const token = await access.token()
         if (over) return
-        ws = new WebSocket(base.replace(/^http/, 'ws'), { headers: token ? { 'x-access-key': token } : {}, handshakeTimeout: 15_000 })
+        ws = new WebSocket(base.replace(/^http/, 'ws'), { headers: { ...SAYS, ...(token ? { 'x-access-key': token } : {}) }, handshakeTimeout: 15_000 })
         ws.binaryType = 'arraybuffer'
         ws.on('open', () => over || on.open())
         ws.on('message', (data, binary) => over || on.message(binary ? new Uint8Array(data as ArrayBuffer) : Buffer.from(data as ArrayBuffer).toString('utf8')))

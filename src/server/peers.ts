@@ -49,7 +49,8 @@ export type Line = { send(data: Uint8Array): void; close(): void }
 export type Transport = {
   request(path: string, init?: RequestInit): Promise<Response>
   put(path: string, body: Blob, type: string, onProgress?: (sent: number) => void): Promise<string>
-  open(on: { open: () => void; message: (data: string | Uint8Array) => void; close: () => void }): Line
+  /** `version`: that of the server, as soon as it is known. If it does not fit, no connection is made. */
+  open(on: { version?: (v: string) => void; open: () => void; message: (data: string | Uint8Array) => void; close: () => void }): Line
   /** false: this server does not take the password any more; undefined: not reached */
   welcome(): Promise<boolean | undefined>
 }
@@ -84,6 +85,8 @@ export type Waiting = { id: string; size: number; stage: 'waiting' | 'sending'; 
 /** What else waits for a server, one of each kind per thing. */
 export type WaitingChange = { id: string; what: 'entry' | 'text' | 'found' | 'stream' | 'photo'; fault?: Fault }
 export type PeerState = Peer & {
+  /** which one it runs, once it was reached */
+  version?: string
   connected: boolean
   /** has everything of the address book that is here, and the other way round */
   synced: boolean
@@ -134,6 +137,7 @@ class Link {
   connected = false
   synced = false
   rejected = false
+  version?: string
   part = 0
 
   constructor(row: Row, host: PeersHost, outbox: Outbox) {
@@ -182,6 +186,10 @@ class Link {
     if (!this.on || this.line) return
     if (!this.host.online()) return this.after('open', 5000, () => this.open())
     const line = this.server.open({
+      version: (v) => {
+        this.version = v
+        this.host.changed()
+      },
       open: () => {
         if (this.line !== line) return
         this.connected = true
@@ -387,7 +395,7 @@ class Link {
 
   state(): PeerState {
     const { id, name, url, kind, has, synced_at, loaded } = this.row
-    return { id, name, url, kind, connected: this.connected, synced: this.synced, rejected: this.rejected, loaded: !!loaded, part: loaded ? 1 : this.part, lastSyncAt: synced_at, ...(has ? { has: new Uint8Array(has) } : {}), ...this.outbox.state(id) }
+    return { id, name, url, kind, connected: this.connected, synced: this.synced, rejected: this.rejected, version: this.version, loaded: !!loaded, part: loaded ? 1 : this.part, lastSyncAt: synced_at, ...(has ? { has: new Uint8Array(has) } : {}), ...this.outbox.state(id) }
   }
 }
 
@@ -833,7 +841,7 @@ export class Peers {
   /** Something of this file is nowhere else yet. */
   waits = (id: string) => this.outbox.has(id)
   /** Whether what is on another server can be got: everything of it is known here, and there is a connection. */
-  main = () => this.links.map((l) => ({ id: l.row.id, server: l.server, connected: l.connected, loaded: !!l.row.loaded, part: l.row.loaded ? 1 : l.part, rejected: l.rejected, outdated: l.outdated, frees: l.frees, lastSyncAt: l.row.synced_at, servers: () => l.servers() }))[0]
+  main = () => this.links.map((l) => ({ id: l.row.id, server: l.server, connected: l.connected, loaded: !!l.row.loaded, part: l.row.loaded ? 1 : l.part, rejected: l.rejected, version: l.version, outdated: l.outdated, frees: l.frees, lastSyncAt: l.row.synced_at, servers: () => l.servers() }))[0]
   /** How much waits for the others. */
   left = () => this.host.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM outbox').toArray()[0].n
   /** An archive says again who it is and how much room it takes. */

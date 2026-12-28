@@ -8,6 +8,7 @@ Vor jedem Test fragen: Kann diese Änderung das kaputt machen, was er prüft? We
 | Logik ohne Oberfläche (`src/model`) | `npm run typecheck` und der passende Test: `npx vitest run <thema>` |
 | Was beim Klicken, Wischen oder Tippen passiert | dazu nur der Klicktest für genau diese Sache: `npx playwright test <datei> -g "<name>" --project=computer` (oder `phone`, wenn es ums Handy geht) |
 | Server (`worker`, `src/server`), Anmeldung, Passwort, API-Schlüssel, MCP, Freigaben, Sicherungen, Abgleich, CardDAV/CalDAV | `npm run test:server`. Das hat Vorrang und wird nie ausgelassen |
+| Nur `changelog.yaml` und `src/version.ts` | `npx vitest run version` |
 | Nur Texte wie README | nichts |
 
 - Alle Klicktests (`npm run test:app`) nur bei großen Umbauten, die viele Ansichten betreffen, oder wenn es ausdrücklich gewünscht ist.
@@ -24,6 +25,22 @@ Jeder Text der App steht in `src/i18n/texts.json`, nie im Code: `tr('ort.aufgabe
 - Datum, Uhrzeit und Zahlen nur mit `src/i18n/when.ts` und `number`, nie mit festem `'de-DE'`.
 - Eigene Bezeichnungen aus dem Adressbuch zeigt `wordText`, geändert werden sie mit `LabelField`.
 - `npx vitest run texts` prüft das (auch nach reinen Textänderungen, dauert Sekunden).
+
+# Versionen
+
+App und Server haben eine gemeinsame Nummer (`src/version.ts`, Semantic Versioning). Jeder Pull Request, der an App oder Server etwas ändert, bekommt eine neue: dort und als neuer Eintrag ganz oben in `changelog.yaml` (wie, steht oben in der Datei).
+
+| Was sich ändert | Beispiel |
+| --- | --- |
+| Fehler behoben, Aussehen, nichts Neues | 1.2.3 → 1.2.4 |
+| Etwas Neues, Altes geht weiter | 1.2.3 → 1.3.0 |
+| Breaking Change: Server und Apps mit älterer Version verstehen das Neue nicht mehr oder machen damit Daten kaputt (Anfragen, Antworten, Abgleich, gespeicherte Form) | 1.2.3 → 2.0.0 |
+
+- Bei Änderungen an `src/server`, `worker`, `src/browser`, `src/archive` und an dem, was gespeichert wird, immer fragen: Kommt eine ältere Version damit zurecht? Wenn nein, ist es ein Breaking Change und `breaking` sagt, was nicht mehr geht. Server und Apps mit anderer erster Zahl tauschen dann nichts mehr aus, bis beide aktualisiert sind. Wenn es ohne geht, lieber ohne.
+- Changelog: höchstens 2 Sätze zusammengefasst, darunter kurze Punkte für Leute, die die App benutzen, in allen Sprachen. Sicherheit immer als `security`. Nichts Privates: Er ist öffentlich.
+- Datum, Uhrzeit und Commit nicht eintragen, sie kommen beim Bauen aus Git.
+- Hat `main` inzwischen dieselbe Nummer, die eigene weiter erhöhen und darüber eintragen.
+- `npx vitest run version` prüft die Datei, GitHub bei jedem Pull Request, ob die Nummer höher ist.
 
 # Components
 

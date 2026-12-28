@@ -4,6 +4,7 @@
  * browser (src/browser/server.worker.ts), so there is nothing of the page in here.
  */
 
+import { OTHER_VERSION } from '../version'
 import { failed, refused, type SendError } from './sendError'
 
 /** nothing went through for so long: given up, to be tried again */
@@ -13,8 +14,8 @@ const ANSWER = 120_000
 
 export { failed, refused, type SendError }
 
-/** It may work later: no connection, the server is down or busy, signed out. Else it would never work as it is. */
-export const isTemporary = ({ status }: SendError) => !status || status >= 500 || [401, 408, 409, 425, 429].includes(status)
+/** It may work later: no connection, the server is down or busy, signed out, its version does not fit. Else it would never work as it is. */
+export const isTemporary = ({ status }: SendError) => !status || status >= 500 || [401, 408, 409, 425, OTHER_VERSION, 429].includes(status)
 
 const running = new Set<{ last: number; stop: () => void }>()
 /** Gives up what has been waiting without a sign for a while, so that it is tried again now. */

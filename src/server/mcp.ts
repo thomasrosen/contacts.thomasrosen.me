@@ -2,6 +2,7 @@ import { ACTIONS, ApiError, BATCH, batchAbout, batchInput, check, runAction, run
 import { tr } from '../i18n'
 import { hashOf } from '../model/apiKeys'
 import type { Signer } from './signed'
+import { VERSION } from '../version'
 
 /*
  * The MCP server: gives an AI the actions of src/api as tools. Every action there is a tool here, by itself;
@@ -24,7 +25,7 @@ const REMIND_TIME = 20 * 60_000
 const FAILED = 'Something went wrong on the server. Nothing in the address book was changed.'
 /** who may call from a web page: nobody but us and the apps this is for */
 const ORIGINS = ['https://claude.ai', 'https://claude.com', 'https://chatgpt.com']
-const SERVER = { name: 'contacts', title: 'Contacts', version: '1.0.0' }
+const SERVER = { name: 'contacts', title: 'Contacts', version: VERSION }
 const META = 'io.modelcontextprotocol/'
 
 const INSTRUCTIONS = `This is somebody's private address book: people, organisations, how they are connected, facts about them, events, places, photos and documents. Most of it is in German; write into it in the language the person uses with you, German if in doubt.

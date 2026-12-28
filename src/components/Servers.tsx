@@ -74,7 +74,7 @@ const Address = ({ value, bare, onChange }: { value: string; /** in a list that 
 export const UsedBy = ({ used: { free, ...parts } }: { used: Used }) => <StorageUse parts={parts} free={free} />
 
 /** Why signing in did not work. */
-export const ENTER_ERRORS = { wrong: 'app.password-wrong', offline: 'servers.unreachable', often: 'app.password-often', old: 'servers.outdated' } as const
+export const ENTER_ERRORS = { wrong: 'app.password-wrong', offline: 'servers.unreachable', often: 'app.password-often', old: 'servers.outdated', newer: 'servers.newer' } as const
 
 /** Address and password of a server that is asked for originals. */
 export function ServerForm({ first, onDone }: { first: string; onDone: () => void }) {
