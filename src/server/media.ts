@@ -9,6 +9,8 @@ import { linkedName } from '../model/facts'
 import { changeOf, decode, isPlain, keepMarks, marksIn, markText, MAX_WRITTEN, mentionsIn, transcriptText, withoutMarks } from '../model/writtenText'
 import { fromBase64, MediaTexts } from './mediaText'
 import { factsTable, matchFacts } from './facts'
+import type { Find, Many } from '../model/mediaFar'
+import { MediaFind } from './mediaFind'
 import { matchNotes, notesTable, type Origin } from './notes'
 import { pack, type Packed } from './pack'
 import { rangeOf, WrongFile, type FileStore, type Part, type Sql, type SqlValue } from './ports'
@@ -93,8 +95,10 @@ export type MediaHost = {
 export class MediaLibrary {
   private host: MediaHost
   readonly texts: MediaTexts
+  private finder: MediaFind
   constructor(host: MediaHost) {
     this.host = host
+    this.finder = new MediaFind({ sql: host.sql, transaction: host.transaction, rows: (where, ...args) => this.rows(where, ...args) })
     const { sql } = host
     sql.exec(`CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, seq INTEGER NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, hash TEXT NOT NULL,
       w INTEGER, h INTEGER, ready INTEGER NOT NULL DEFAULT 0, preview TEXT NOT NULL DEFAULT 'wait', props TEXT NOT NULL DEFAULT '{}',
@@ -152,6 +156,15 @@ export class MediaLibrary {
   }
   private get(id: string): Media | undefined {
     return this.rows('WHERE id = ?', id)[0]
+  }
+
+  /** A number that changes with every entry and every text. */
+  lastChange(): string {
+    return ['media', 'media_text'].map((t) => this.host.sql.exec<{ n: number }>(`SELECT COALESCE(MAX(seq), 0) AS n FROM ${t}`).toArray()[0].n).join(' ')
+  }
+  private many(): Many {
+    const n = (q: string) => this.host.sql.exec<{ n: number }>(q).toArray()[0].n, entries = n('SELECT COUNT(*) AS n FROM media WHERE purged = 0')
+    return { entries, until: n('SELECT COALESCE(MAX(seq), 0) AS n FROM media'), ids: entries + n('SELECT COUNT(*) AS n FROM media_links') }
   }
 
   /** For a new entry. */
@@ -435,6 +448,16 @@ export class MediaLibrary {
       const last = sql.exec<{ n: number }>('SELECT COALESCE(MAX(seq), 0) AS n FROM media').toArray()[0].n
       const more = entries.length === PAGE
       return json({ entries, until: more ? entries[entries.length - 1].seq : last, more })
+    }
+    if (path === '/media/many') return json(this.many())
+    if (path.startsWith('/media/find')) {
+      await this.finder.ready()
+      if (path === '/media/find' && method === 'POST') return json(this.finder.find((await request.json()) as Find))
+      if (path === '/media/find/slim' && method === 'POST') return json(this.finder.slimList((await request.json()) as Find))
+      if (path === '/media/find/counts') return json(this.finder.counts(url.searchParams.get('of') ?? '', method === 'POST' ? ((await request.json()) as Find) : undefined))
+      if (path === '/media/find/years') return json(this.finder.years())
+      if (path === '/media/find/rest') return json(this.finder.rest(url.searchParams.get('after') ?? ''))
+      return fail(404, 'Not found')
     }
     if (path === '/media/texts' && method === 'GET') return json(this.texts.since(Number(url.searchParams.get('since') ?? 0) || 0))
     if (path === '/media/previews' && method === 'POST') return this.previews(Number(url.searchParams.get('size') ?? 64), (await request.json()) as string[])

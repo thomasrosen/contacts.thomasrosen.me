@@ -3,7 +3,8 @@ import { create } from 'zustand'
 import { eventOf, eventPeople, eventsAbove, eventsOf } from './events'
 import { AT_ONCE_OF, sortTime, type Media } from './media'
 import { limit } from './mediaKeep'
-import { library, libraryKnown, loadPreviews, mediaOf, mediaWith, notHere } from './mediaStore'
+import { stays } from './mediaFar'
+import { hasAll, library, libraryKnown, loadPreviews, mediaOf, mediaWith, notHere, photoPages } from './mediaStore'
 import { savesData } from './newHere'
 import { deviceStorage } from './storage'
 import { currentPhoto, getThing, kindOf, linksOf, photosOf, resolveWho } from './ops'
@@ -32,7 +33,8 @@ const STEPS = [12, 3]
 function picturesOf(doc: Y.Doc, id: string): Media[] {
   const face = photosOf(getThing(doc, id)).find((p) => p.current)?.media
   const worth = (m: Media) => (m.id === face ? Infinity : viewsTotal(doc, m.id))
-  return mediaWith(doc, id)
+  // only what is in memory: this looks at many things at once
+  return mediaWith(doc, id, true)
     .filter((m) => m.preview === 'ok')
     .map((m) => ({ m, n: worth(m) }))
     .sort((a, b) => (a.n === b.n ? 0 : b.n - a.n))
@@ -50,7 +52,7 @@ function nextTo(doc: Y.Doc, id: string): string[] {
   }
   const linked = [...new Set(linksOf(doc, id).map((l) => otherEnd(l, id)))], events = eventsOf(doc, id).map(({ event }) => event.id)
   if (kindOf(t) !== KIND.person) return [...linked, ...events.slice(0, 3)]
-  const all = togetherWith(doc, id, mediaWith(doc, id)), others = [...new Set([...linked, ...all.keys()])]
+  const all = togetherWith(doc, id, mediaWith(doc, id, true)), others = [...new Set([...linked, ...all.keys()])]
   others.sort(byTogether(doc, id, all, others))
   // its latest events come after the closest people
   return [...others.slice(0, 6), ...events.slice(0, 3), ...others.slice(6)]
@@ -114,8 +116,12 @@ export async function loadAllPreviews() {
   set({ state: 'running', done: 0, total: 0 })
   try {
     await libraryKnown
-    const all = [...library().live].sort((a, b) => sortTime(b) - sortTime(a))
-    const left = { 64: await notHere(all, 64), 400: await notHere(all, 400) }
+    const left: Record<64 | 400, string[]> = { 64: [], 400: [] }
+    const look = async (list: Media[]) => {
+      for (const size of [64, 400] as const) left[size].push(...(await notHere(list, size)))
+    }
+    await look([...library().live].filter((m) => hasAll() || stays(m)).sort((a, b) => sortTime(b) - sortTime(a)))
+    if (!hasAll()) for await (const page of photoPages({}, 2000)) await look(page)
     set({ total: left[64].length + left[400].length })
     let bytes = 0
     for (const size of [64, 400] as const)

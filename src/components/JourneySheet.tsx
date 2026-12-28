@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { WAY_COLORS, type Item } from '@/model/journey'
+import type { Shown } from '@/model/mediaMany'
 import { stacks, type JourneySheet as Sheet } from '@/model/journeySheets'
 import type { Media } from '@/model/media'
 import type { XY } from '@/model/sheetFit'
@@ -12,7 +13,7 @@ import { printsEl } from './prints'
 const pct = (n: number) => `${n * 100}%`
 
 /** A paper map with the way and the photos of the event on it, each where it belongs (openedMap.ts draws the paper). */
-export function JourneySheet({ sheet: { l, marks, way }, by, onPhotos, onStop }: { sheet: Sheet; by: string[]; onPhotos: (list: Media[], el: HTMLElement) => void; onStop: (key: string) => void }) {
+export function JourneySheet({ sheet: { l, marks, way }, by, onPhotos, onStop }: { sheet: Sheet; by: string[]; onPhotos: (list: Shown[], el: HTMLElement) => void; onStop: (key: string) => void }) {
   // on a phone the big map stands above it: all of it is to be seen below
   const { compact } = useApp()
   const ref = useRef<HTMLDivElement>(null)
@@ -88,7 +89,7 @@ export function JourneySheet({ sheet: { l, marks, way }, by, onPhotos, onStop }:
 
 const spotClass = 'absolute flex size-0 items-center justify-center'
 
-function Prints({ at, list, side, onPhotos }: { at: XY; list: Media[]; side: number; onPhotos: (list: Media[], el: HTMLElement) => void }) {
+function Prints({ at, list, side, onPhotos }: { at: XY; list: Media[]; side: number; onPhotos: (list: Shown[], el: HTMLElement) => void }) {
   const ref = useRef<HTMLDivElement>(null), on = useRef(onPhotos)
   useEffect(() => {
     on.current = onPhotos

@@ -1,12 +1,10 @@
-import type { Media } from '@/model/media'
-import { expect, newName, newPerson, openApp, test } from './app'
-import { api } from './server'
+import { expect, newName, newPerson, openApp, test, libraryThere } from './app'
 
-test('Eine Datei, die nicht durchkommt, hält die anderen nicht auf; die Übersicht sagt, warum, und ein neuer Versuch schickt sie', async ({ page, request }) => {
+test('Eine Datei, die nicht durchkommt, hält die anderen nicht auf; die Übersicht sagt, warum, und ein neuer Versuch schickt sie', async ({ page }) => {
   const name = newName(), file = (what: string, text: string) => ({ name: `${name} ${what}.md`, mimeType: 'text/markdown', buffer: Buffer.from(text) })
   const stuck = file('Fest', `Fest ${name}`), empty = file('Leer', ''), fine = file('Gut', `Gut ${name}`)
   // the same file is there only once, so the empty one may be known from another run
-  const arrived = async ({ name }: { name: string }) => ((await (await request.get(api('/media'))).json()) as { entries: Media[] }).entries.find((m) => m.name === name || (name === empty.name && m.name.endsWith(' Leer.md')))?.ready
+  const arrived = async ({ name }: { name: string }) => (await libraryThere()).find((m) => m.name === name || (name === empty.name && m.name.endsWith(' Leer.md')))?.ready
   await openApp(page, (await newPerson('Otto')).id, { view: 'documents' })
   const badge = page.getByTitle(/Einstellungen$/)
   await expect(badge.getByLabel('Synchron', { exact: true })).toBeVisible()

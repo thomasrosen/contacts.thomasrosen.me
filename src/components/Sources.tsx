@@ -12,7 +12,7 @@ import { liveFacts, type Fact } from '@/model/facts'
 import { addToken, EMPTY_FILTER } from '@/model/filter'
 import { docKind, isDocument, isPicture, type Media } from '@/model/media'
 import { searchMedia } from '@/model/mediaFilter'
-import { library, mediaOf, useMediaVersion } from '@/model/mediaStore'
+import { library, mediaOf, useMediaVersion, want } from '@/model/mediaStore'
 import { fold } from '@/model/text'
 import { addSource, changeSource, looseSources, pageUrl, removeSource, sourcesOf, urlText, type Source } from '@/model/sources'
 import { useUi } from '@/state/ui'
@@ -102,6 +102,7 @@ function Panel({ y, value, onDone }: { y: Entry; value: string; onDone: () => vo
   const [q, setQ] = useState('')
   const version = useMediaVersion()
   const list = sourcesOf(y)
+  if (q.trim().length > 2) want({ words: [q.trim()] }, 'source')
   const found = useMemo(() => {
     if (read) return []
     const all = q.trim() ? searchMedia(doc, library().live, q) : library().live.filter(isDocument)

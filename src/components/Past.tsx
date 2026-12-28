@@ -13,7 +13,8 @@ import { EMPTY_FILTER } from '@/model/filter'
 import { holidayWhere } from '@/model/holidays'
 import { holidaysIn, type AnyHoliday } from '@/model/ownHolidays'
 import { takenAt, type Media } from '@/model/media'
-import { library, useMediaVersion } from '@/model/mediaStore'
+import { usePhotoYears } from '@/model/mediaMany'
+import { library, useMediaVersion, want } from '@/model/mediaStore'
 import { getThing, resolveWho } from '@/model/ops'
 import { ageIn, datedPhotos, eventWorth, isIn, knownYears, lifeThen, lookBack, most, pickPhotos, type Moment, type Then } from '@/model/past'
 import { MONTH_NAMES, parseDateParts } from '@/model/period'
@@ -43,6 +44,12 @@ const SPANS: { value: CalendarSpan; label: string }[] = [
 /** How many of a kind are shown until all are asked for. */
 const FIRST = 5
 
+/** From the beginning of the first day to the end of the last. */
+const stretch = ({ from, to }: Pick<Period, 'from' | 'to'>): [number, number] => {
+  const [y, m, d] = to.split('-').map(Number)
+  return [new Date(`${from}T00:00`).getTime(), new Date(y, m - 1, d + 1).getTime() - 1]
+}
+
 /** How long ago it is, in years or days. */
 function ago({ span, from, to }: Period) {
   const today = todayIso()
@@ -61,9 +68,13 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
   const place = useUi((u) => u.calendar), choice = useUi((u) => u.holidays), hidden = useUi((u) => u.eventsHidden), { span } = place
   const day = dayIn(place), period = useMemo(() => periodOf(span, day), [span, day])
   const me = resolveWho(doc, user)
+  // older photos: those of this time, and those of this day in other years
+  const photoYears = usePhotoYears()
+  want({ ranges: [stretch(period)], dated: true }, 'past')
+  if (span === 'day' && photoYears) want({ ranges: photoYears.map((y) => stretch({ from: `${y}${day.slice(4)}`, to: `${y}${day.slice(4)}` })), dated: true }, 'years')
   /* eslint-disable react-hooks/exhaustive-deps */
   const photos = useMemo(() => datedPhotos(doc, filter, library().live), [doc, version, media, filter])
-  const years = useMemo(() => knownYears(doc, photos), [doc, version, photos])
+  const years = useMemo(() => new Set([...knownYears(doc, photos), ...(photoYears ?? [])]), [doc, version, photos, photoYears])
   const past = useMemo(() => lookBack(doc, me, filter, photos, period), [doc, version, me, filter, photos, period])
   const then = useMemo(() => (period.to < todayIso() ? lifeThen(doc, me, period) : []), [doc, version, me, period])
   const holidays = useMemo(() => holidaysIn(doc, period.from, period.to, span === 'day' ? undefined : choice), [doc, version, span, period, choice])

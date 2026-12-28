@@ -2,6 +2,7 @@ import { tr } from '@/i18n'
 import { ListRow } from '@/components/ListRow'
 import { useState } from 'react'
 import { useApp } from '@/context'
+import { useAlsoOn } from '@/model/mediaMany'
 import { mediaWith, useMediaVersion } from '@/model/mediaStore'
 import { displayName, getThing, personSubInfoParts } from '@/model/ops'
 import { relevantPeople, sortPeople, togetherText } from '@/model/together'
@@ -20,7 +21,7 @@ export function RelevantPeople({ id }: { id: string }) {
   const [all, setAll] = useState(false)
   useMediaVersion()
   const sort = useUi((u) => u.relevantSort)
-  const people = sortPeople(relevantPeople(doc, id, mediaWith(doc, id)), sort, (p) => displayName(getThing(doc, p.id)))
+  const people = sortPeople(relevantPeople(doc, id, mediaWith(doc, id), useAlsoOn(doc, id)), sort, (p) => displayName(getThing(doc, p.id)))
   if (!people.length) return null
   const shown = all ? people : people.slice(0, FIRST)
   return (

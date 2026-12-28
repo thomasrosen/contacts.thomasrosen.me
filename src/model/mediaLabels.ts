@@ -46,16 +46,21 @@ function byHeads(m: Media): AutoKey[] {
 
 export const mediaUse = (m: Pick<Media, 'name' | 'mime'>): LabelFor => (isDocument(m) ? 'file' : 'media')
 
+/** What is said about it, whatever labels there are: the ids, with who found each ('' by hand). */
+export function labelIds(m: Media): Map<string, string> {
+  const { labels = [], auto = [], labelsOff = [], colors = [] } = m.props, by = new Map<string, string>()
+  const found: AutoLabel[] = [...auto, ...byHeads(m).map((k) => ({ id: labelId(k), by: MODELS.heads })), ...colorNames(colors).map((k) => ({ id: labelId(k), by: ALGORITHM }))]
+  for (const a of found) if (!labelsOff.includes(a.id) && !by.has(a.id)) by.set(a.id, a.by)
+  for (const id of labels) by.set(id, '')
+  return by
+}
+
 const kept = new WeakMap<Media, { all: OrgCategory[]; on: LabelOn[] }>()
 /** The labels of a photo, video or file, in the order of the list. What nobody gave by hand has to be meant for such things. */
 export function labelsOn(doc: Y.Doc, m: Media): LabelOn[] {
   const all = orgCategories(doc), before = kept.get(m)
   if (before?.all === all) return before.on
-  const { labels = [], auto = [], labelsOff = [], colors = [] } = m.props, use = mediaUse(m)
-  const by = new Map<string, string>()
-  const found: AutoLabel[] = [...auto, ...byHeads(m).map((k) => ({ id: labelId(k), by: MODELS.heads })), ...colorNames(colors).map((k) => ({ id: labelId(k), by: ALGORITHM }))]
-  for (const a of found) if (!labelsOff.includes(a.id) && !by.has(a.id)) by.set(a.id, a.by)
-  for (const id of labels) by.set(id, '')
+  const by = labelIds(m), use = mediaUse(m)
   const on = all.flatMap((c) => (by.has(c.id) && (by.get(c.id) === '' || c.uses.includes(use)) ? [{ ...c, by: by.get(c.id)! }] : []))
   kept.set(m, { all, on })
   return on

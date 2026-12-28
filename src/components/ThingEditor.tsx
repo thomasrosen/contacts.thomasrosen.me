@@ -75,6 +75,7 @@ import { FactsSection } from './facts/FactsGroup'
 import { PhotoStrip, useThingPhotos } from './photo/PhotoStrip'
 import { entriesOf, type Entry } from './PersonActions'
 import { choosePhotoAlone, isPinned, profileMedia } from '@/model/profilePhoto'
+import { useAlsoOn } from '@/model/mediaMany'
 import { mediaOf, mediaWith, useMediaVersion } from '@/model/mediaStore'
 import { EventsGroup } from './EventRow'
 import { ExperienceGroup } from './Experience'
@@ -223,8 +224,8 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
   }
   // whom a person has most to do with first; the same much, and in an organisation: newest
   // connection first (ongoing on top), undated ones after, then by name
-  const isOrg = kindOf(thing) === KIND.org
-  const closer = isOrg ? () => 0 : byTogether(doc, id, togetherWith(doc, id, mediaWith(doc, id)), [...byOther.keys()])
+  const isOrg = kindOf(thing) === KIND.org, alsoOn = useAlsoOn(doc, id)
+  const closer = isOrg ? () => 0 : byTogether(doc, id, togetherWith(doc, id, mediaWith(doc, id), alsoOn), [...byOther.keys()])
   const sort = useUi((u) => u.connectionSort)
   const byCloseness = [...byOther.entries()]
     .map(([other, links]) => ({ other, links: sortByPeriod(links), name: displayName(getThing(doc, other)) }))

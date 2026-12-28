@@ -31,7 +31,8 @@ export async function openDatabase(name: string): Promise<Database> {
     if (!navigator.storage?.getDirectory || !(await navigator.storage.getDirectory().catch(() => null))) return null
     for (const until = Date.now() + PATIENCE; ; ) {
       try {
-        return await sqlite3.installOpfsSAHPoolVfs({ name: POOL, forceReinitIfPreviouslyFailed: true } as { name: string })
+        // without preserveOnInitFailure it DELETES all files if it can't have them right away, which is so after every reload
+        return await sqlite3.installOpfsSAHPoolVfs({ name: POOL, forceReinitIfPreviouslyFailed: true, preserveOnInitFailure: true } as { name: string })
       } catch (err) {
         const { name: why } = err as Error
         // not there at all, or somebody else has it

@@ -752,6 +752,8 @@ export class Peers {
       // what only the others have: daily backups, when API keys were used, how much room they have
       if (/^\/(backups?|api-keys|storage)(\/|$)/.test(path)) return await this.elsewhere(path)
       if (method === 'GET') return await this.read(request, path, url)
+      // a question, not a change: this server knows all entries
+      if (path.startsWith('/media/find')) return await this.host.book.request(request)
       if (path === '/media/previews') return await this.previews(Number(url.searchParams.get('size')), (await request.json()) as string[], url.searchParams.has('fetch'))
       return await this.write(request, path, url)
     } catch (err) {

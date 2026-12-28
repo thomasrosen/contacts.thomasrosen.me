@@ -19,10 +19,11 @@ import { useMediaTexts, textNow } from '@/model/mediaText'
 import { useDocVersion } from '@/hooks/useY'
 import { docKind, hasPicture, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { makersOf, shownOn } from '@/model/mediaFilter'
-import { linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
+import { linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion, want } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
 import { parseApprox } from '@/model/period'
 import { placeHint } from '@/model/photoLook'
+import { around } from '@/model/whoOnIt'
 import { livePlaces, parseGeo, placeInfo, placeTitle } from '@/model/places'
 import { choosePhotoAlone, isPinned, profileMedia, setProfilePhoto } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
@@ -396,6 +397,7 @@ function SamePlace({ m }: { m: Media }) {
   const media = useMediaVersion()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const hint = useMemo(() => placeHint(doc, m), [doc, m, media])
+  if (!m.props.geo) want(around(m), 'around')
   if (!hint) return null
   const { photo, geo, place, minutes } = hint, at = parseGeo(geo ?? '')
   // the known place next to it, at most some 100 m away

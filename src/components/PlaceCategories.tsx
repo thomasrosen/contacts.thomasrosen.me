@@ -9,7 +9,7 @@ import { useApp } from '@/context'
 import { useOrder } from '@/hooks/useOrder'
 import { useDocVersion } from '@/hooks/useY'
 import { getThing, setVal, softDeleteThing, type AddressType } from '@/model/ops'
-import { labelCounts } from '@/model/mediaLabels'
+import { useLabelCounts } from '@/model/mediaMany'
 import { library, useMediaVersion } from '@/model/mediaStore'
 import { createAddressLabel, createOrgCategory, deletePersonLabel, LABEL_FOR, labelKey, orgCategories, orgsByCategory, peopleByCategory, personLabels, renamePersonLabel, setLabelUses, setPersonLabel, type CategoryAbout, type LabelFor, type OrgCategory, type PersonLabel } from '@/model/places'
 import { cn } from '@/lib/utils'
@@ -158,6 +158,7 @@ function PersonLabelRow({ l, fresh, onKey }: { l: PersonLabel; fresh: boolean; o
   )
 }
 
+const everyFile = () => library().live
 /** Settings → "Labels": those for people, organisations, photos and files, and what addresses are to people. */
 export function PlaceCategoriesDialog({ open, about, onOpenChange }: { open: boolean; about: CategoryAbout; onOpenChange: (o: boolean) => void }) {
   return (
@@ -179,7 +180,7 @@ function Content({ about, onClose }: { about: CategoryAbout; onClose: () => void
   useMediaVersion()
   // '' : all of them
   const [use, setUse] = useState<LabelFor | ''>('')
-  const labels = orgCategories(doc).filter((c) => !use || c.id === fresh || c.uses.includes(use)), media = labelCounts(doc, library().live)
+  const labels = orgCategories(doc).filter((c) => !use || c.id === fresh || c.uses.includes(use)), media = useLabelCounts(doc, everyFile)
   const add = () => {
     const id = tab === 'label' ? createOrgCategory(doc, user, '', '', [use || 'org']) : createAddressLabel(doc, user)
     setFresh(id)

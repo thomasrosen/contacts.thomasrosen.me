@@ -6,8 +6,9 @@ import type * as Y from 'yjs'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import type { LngLat } from '@/model/geoData'
 import type { MapPlace } from '@/model/geoPeople'
-import { isVideo, turnOf, type Media } from '@/model/media'
-import { cachedMediaSrc, mediaSrc } from '@/model/mediaStore'
+import { isVideo, turnOf } from '@/model/media'
+import type { Shown } from '@/model/mediaMany'
+import { cachedMediaSrc, mediaOf, mediaSrc } from '@/model/mediaStore'
 import { currentPhoto, displayName, getThing, initials, kindOf, linksOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { areaAround, areaId, type Area } from '@/model/area'
@@ -37,7 +38,7 @@ import { countEl, pick, printsEl } from './prints'
 
 /** Organisations at one spot, or a place nobody has an address at (`place`). */
 export type Spot = { key: string; at: LngLat; ids: string[]; place?: string; /** the icons of the first ones, side by side */ emojis: string[]; name: string; selected: boolean; past: boolean; /** only roughly there */ rough: boolean }
-export type MapItem = { k: 'people'; at: LngLat; p: MapPlace } | { k: 'spot'; at: LngLat; s: Spot } | { k: 'photo'; at: LngLat; m: Media } | { k: 'sheet'; at: LngLat; l: Laid }
+export type MapItem = { k: 'people'; at: LngLat; p: MapPlace } | { k: 'spot'; at: LngLat; s: Spot } | { k: 'photo'; at: LngLat; m: Shown } | { k: 'sheet'; at: LngLat; l: Laid }
 
 const RADIUS = 66
 /** Beyond this they are not parted any more: about 10 m. */
@@ -77,18 +78,28 @@ function avatar(doc: Y.Doc, id: string, size: number) {
   return el
 }
 
-/** One thing on the map: a person, an organisation, a place or a photo. */
-type One = { id: string; k: 'thing' | 'place' | 'photo'; m?: Media; l?: Laid; name: string }
+/** One thing on the map: a person, an organisation, a place or a photo. There can be very many photos: their entry is only asked for (`mediaOf`) when they are drawn. */
+type One = { id: string; k: 'thing' | 'place' | 'photo'; m?: Shown; l?: Laid; name: () => string }
+
+/** What a photo looks like now: another one is drawn anew. */
+const lookOf = ({ id }: Shown) => {
+  const m = mediaOf(id)
+  return m ? `${id}${m.preview}${turnOf(m)}` : id
+}
+const nameOf = ({ id }: Shown) => {
+  const m = mediaOf(id)
+  return m?.props.title || (m && isVideo(m) ? tr('common.video') : tr('common.photo'))
+}
 
 function onesOf(doc: Y.Doc, items: MapItem[]): One[] {
   const out = new Map<string, One>()
-  const thing = (id: string) => out.has(id) || out.set(id, { id, k: 'thing', name: displayName(getThing(doc, id)) })
+  const thing = (id: string) => out.has(id) || out.set(id, { id, k: 'thing', name: () => displayName(getThing(doc, id)) })
   for (const it of items)
-    if (it.k === 'photo') out.set(it.m.id, { id: it.m.id, k: 'photo', m: it.m, name: it.m.props.title || (isVideo(it.m) ? tr('common.video') : tr('common.photo')) })
-    else if (it.k === 'sheet') out.set(it.l.m.id, { id: it.l.m.id, k: 'photo', m: it.l.m, l: it.l, name: it.l.m.props.title || tr('common.map') })
+    if (it.k === 'photo') out.set(it.m.id, { id: it.m.id, k: 'photo', m: it.m, name: () => nameOf(it.m) })
+    else if (it.k === 'sheet') out.set(it.l.m.id, { id: it.l.m.id, k: 'photo', m: it.l.m, l: it.l, name: () => it.l.m.props.title || tr('common.map') })
     else if (it.k === 'people') it.p.ids.forEach(thing)
     else if (it.s.ids.length) it.s.ids.forEach(thing)
-    else if (it.s.place) out.set(it.s.place, { id: it.s.place, k: 'place', name: it.s.name })
+    else if (it.s.place) out.set(it.s.place, { id: it.s.place, k: 'place', name: () => it.s.name })
   return [...out.values()]
 }
 
@@ -104,7 +115,7 @@ function face(doc: Y.Doc, x: One, size: number) {
 }
 
 /** A photo in a row: a tiny print in its own shape and a bit turned, so nobody takes it for an organisation. It covers as much as the others. */
-function snap(m: Media, size: number) {
+function snap(m: Shown, size: number) {
   const el = document.createElement('img')
   const shape = Math.sqrt(Math.min(1.8, Math.max(0.56, (m.w || 4) / (m.h || 3))))
   el.className = 'map-snap'
@@ -112,9 +123,9 @@ function snap(m: Media, size: number) {
   el.draggable = false
   el.dataset.media = m.id
   el.style.cssText = `width:${Math.round(size * shape)}px;height:${Math.round(size / shape)}px;--turn:${pick([-10, -6, 6, 10], m.id, 3)}deg`
-  const known = cachedMediaSrc(m, 400)
+  const entry = mediaOf(m.id), known = entry && cachedMediaSrc(entry, 400)
   if (known) el.src = known
-  else void mediaSrc(m, 400).then((src) => src && (el.src = src))
+  else if (entry) void mediaSrc(entry, 400).then((src) => src && (el.src = src))
   return el
 }
 
@@ -339,7 +350,7 @@ type Handlers = {
   /** the open and the chosen ones are marked */
   marked: () => { key: string | null; ids: string[] }
   /** photos that are close together (default: `list`) */
-  photos?: (list: Media[], el: HTMLElement) => void
+  photos?: (list: Shown[], el: HTMLElement) => void
   /** the zoom from which icons have their name next to them */
   namesFrom?: number
 }
@@ -369,7 +380,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
 
   const weigh = (x: One) => {
     let n = weight.get(x.id)
-    if (n === undefined) weight.set(x.id, (n = (x.m ? x.m.links.length : linksOf(doc, x.id).length) + viewsTotal(doc, x.id)))
+    if (n === undefined) weight.set(x.id, (n = (x.l ? x.l.m.links.length : x.m ? (x.m.n ?? mediaOf(x.id)?.links.length ?? 0) : linksOf(doc, x.id).length) + viewsTotal(doc, x.id)))
     return n
   }
 
@@ -406,7 +417,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
       const [first] = g.items, alone = g.items.length === 1
       if ((alone && first.k === 'spot') || !near(g.at)) continue
       seen.add(g.key)
-      const photos = g.items.every((x) => x.k === 'photo') ? g.items.map((x) => (x as { m: Media }).m) : null
+      const photos = g.items.every((x) => x.k === 'photo') ? g.items.map((x) => (x as { m: Shown }).m) : null
       const go = (el: HTMLElement) => {
         if (photos?.length === 1) return showPhoto(photos[0].id, { from: el, list: [photos[0].id] })
         const z = g.cluster === undefined ? Infinity : from!.getClusterExpansionZoom(g.cluster)
@@ -422,7 +433,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
         make = () => foldEl(l, (el) => on.sheet?.(l, el))
       } else if (photos) {
         photos.sort((a, b) => order.get(a.id)! - order.get(b.id)!)
-        sig = `${g.cluster ?? ''}|${photos.length}|${photos.slice(0, 3).map((m) => `${m.id}${m.preview}${turnOf(m)}`).join()}`
+        sig = `${g.cluster ?? ''}|${photos.length}|${photos.slice(0, 3).map(lookOf).join()}`
         make = () => {
           const el = printsEl(photos, photos.length, go)
           if (!alone) stack(el, g.items)
@@ -433,11 +444,11 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
         const shown = ones.map((x) => ({ x, n: weigh(x) })).sort((a, b) => b.n - a.n).slice(0, 3).map(({ x }) => x)
         const places = g.items.flatMap((x) => (x.k === 'people' ? [x.p] : []))
         const selected = places.some((p) => p.key === openKey) || g.items.some((x) => x.k === 'spot' && x.s.selected) || ones.some((x) => x.k === 'thing' && chosen.includes(x.id))
-        const label = zoom < 9 ? '' : ones.length === 1 ? ones[0].name : places.length === 1 && (alone || zoom === LAST_ZOOM) ? places[0].name : ''
-        sig = `${g.cluster ?? ''}|${ones.length}|${shown.map((x) => `${x.id}${x.name}${x.l ? x.l.key : x.k === 'photo' ? turnOf(x.m!) : ''}`).join()}|${label}|${selected}`
+        const label = zoom < 9 ? '' : ones.length === 1 ? ones[0].name() : places.length === 1 && (alone || zoom === LAST_ZOOM) ? places[0].name : ''
+        sig = `${g.cluster ?? ''}|${ones.length}|${shown.map((x) => `${x.id}${x.name()}${x.l ? x.l.key : x.k === 'photo' ? lookOf(x.m!) : ''}`).join()}|${label}|${selected}`
         make = () => {
           const el = rowEl(doc, shown, ones.length, label, selected)
-          el.title = ones.slice(0, 12).map((x) => x.name).join(', ') + (ones.length > 12 ? ' …' : '') + (alone && places[0] ? ` – ${places[0].name}` : '')
+          el.title = ones.slice(0, 12).map((x) => x.name()).join(', ') + (ones.length > 12 ? ' …' : '') + (alone && places[0] ? ` – ${places[0].name}` : '')
           // for the context menu (right click / long press): who is on this pin
           if (ones.length > 1) stack(el, g.items)
           el.dataset.people = ones.filter((x) => x.k === 'thing').map((x) => x.id).join(',')

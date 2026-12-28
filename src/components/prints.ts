@@ -1,6 +1,6 @@
 import { locale, tr } from '@/i18n'
-import type { Media } from '@/model/media'
-import { cachedMediaSrc, mediaSrc } from '@/model/mediaStore'
+import type { Shown } from '@/model/mediaMany'
+import { cachedMediaSrc, mediaOf, mediaSrc } from '@/model/mediaStore'
 
 /* Photos as little prints: on the big map (mapThings.ts) and on the maps of a journey (JourneySheet.tsx). */
 
@@ -22,12 +22,12 @@ export function pick<T>(options: T[], id: string, salt: number): T {
 }
 
 /** Photos that show their long side differ little in size: the short side is always the same. */
-function sizeOf(m: Media, side: number) {
+function sizeOf(m: Shown, side: number) {
   const long = Math.max(m.w || 4, m.h || 3), short = Math.min(m.w || 4, m.h || 3), longer = Math.round(side * Math.min(LONGEST, long / short))
   return (m.h || 3) > (m.w || 4) ? { w: side, h: longer } : { w: longer, h: side }
 }
 
-function print(m: Media, below: boolean, side: number) {
+function print(m: Shown, below: boolean, side: number) {
   const img = document.createElement('img')
   const { w, h } = sizeOf(m, side)
   img.className = 'map-print'
@@ -35,21 +35,22 @@ function print(m: Media, below: boolean, side: number) {
   img.draggable = false
   if (!below) img.dataset.media = m.id
   img.style.cssText = `width:${w}px;height:${h}px;--turn:${pick([-12, -6, -3], m.id, 7)}deg;--size:${pick([0.9, 1], m.id, 11)}`
-  const known = cachedMediaSrc(m, 400)
+  // an older one comes a moment later: whoever drew it draws it anew then
+  const entry = mediaOf(m.id), known = entry && cachedMediaSrc(entry, 400)
   if (known) img.src = known
-  else void mediaSrc(m, 400).then((src) => src && (img.src = src))
+  else if (entry) void mediaSrc(entry, 400).then((src) => src && (img.src = src))
   return img
 }
 
 /** One photo, or a stack of them (newest first). */
-export function printsEl(list: Media[], count: number, onClick: (img: HTMLElement) => void, side = SIDE) {
+export function printsEl(list: Shown[], count: number, onClick: (img: HTMLElement) => void, side = SIDE) {
   const top = list[0]
   const el = document.createElement('div')
   el.className = 'map-photo'
   el.dataset.mediaRoot = ''
   const lift = document.createElement('button')
   lift.className = 'map-photo-lift'
-  lift.title = count > 1 ? tr('prints.n-photos', { count: count.toLocaleString(locale) }) : top.props.title || tr('common.photo-open')
+  lift.title = count > 1 ? tr('prints.n-photos', { count: count.toLocaleString(locale) }) : mediaOf(top.id)?.props.title || tr('common.photo-open')
   lift.style.setProperty('--turn', `${pick([-12, -6, -3, 3, 6, 12], top.id, 3)}deg`)
   lift.style.setProperty('--size', String(pick([0.9, 1, 1.1], top.id, 5)))
   // two more look out from under the newest

@@ -1,10 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
-import type { Media } from '@/model/media'
 import { addLink, createThing } from '@/model/ops'
 import { KIND } from '@/model/schema'
-import { askHere, expect, libraryHere, newName, newPerson, newPhoto, openApp, previewHere, reopenApp, test } from './app'
+import { askHere, expect, libraryHere, newName, newPerson, newPhoto, openApp, previewHere, reopenApp, test, libraryThere } from './app'
 import { api, device } from './server'
 
 /** Whether the file itself is in this browser. */
@@ -22,7 +21,7 @@ test('Vorschauen macht das Gerät, auch aus HEIC; das Original verlässt es erst
   await page.getByRole('menuitem', { name: 'Fotos' }).click()
   await (await chooser).setFiles({ name, mimeType: 'image/heic', buffer: Buffer.concat([await readFile(path.join(import.meta.dirname, 'bild.heic')), own]) })
 
-  const entry = async () => ((await (await request.get(api('/media'))).json()) as { entries: Media[] }).entries.find((m) => m.name === name)
+  const entry = async () => (await libraryThere()).find((m) => m.name === name)
   // the others see it before the file is there
   await expect.poll(async () => (await entry())?.preview, { timeout: 20_000 }).toBe('ok')
   const m = (await entry())!

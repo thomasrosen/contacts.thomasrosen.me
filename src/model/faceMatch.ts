@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { spotOn } from './faceOf'
 import { facePrints, sameSpot } from './faces'
-import { circleOf, hasPicture, spotsOf, turnOf, type Circle, type Media, type Shape, type Turn } from './media'
-import { frameBlob, library, mediaBlob } from './mediaStore'
+import { asShown, circleOf, hasPicture, spotsOf, turnOf, type Circle, type Media, type Shape, type Turn } from './media'
+import { findMedia, frameBlob, hasAll, library, mediaBlob } from './mediaStore'
 import { getThing, isDeleted, kindOf, resolveWho } from './ops'
 import { KIND } from './schema'
 
@@ -138,6 +138,21 @@ export function namedFaces(doc: Y.Doc, m: Media): { who: string; at: Circle }[] 
   })
 }
 
+/** Named faces of photos that are not in memory, as they were when the app was opened: who, on which photo. */
+let olderNamed: { who: string; m: string; print: Float32Array }[] | null = null
+async function readOlder(doc: Y.Doc) {
+  olderNamed = []
+  const { live } = library(), here = new Set(live.map((m) => m.id)), ids = [...entries.keys()].filter((id) => !here.has(id)), found: typeof olderNamed = []
+  for (let i = 0; i < ids.length; i += 500)
+    for (const m of (await findMedia({ ids: ids.slice(i, i + 500), trash: false, limit: 500 })).entries)
+      for (const { who, at } of namedFaces(doc, asShown(m))) {
+        const print = seenAt(asShown(m), at)?.print
+        if (print) found.push({ who, m: m.id, print })
+      }
+  olderNamed = found
+  changed()
+}
+
 let known: { lib: Media[]; people: Map<string, { m: string; print: Float32Array }[]> } | null = null
 function people(doc: Y.Doc) {
   const { live } = library()
@@ -150,10 +165,18 @@ function people(doc: Y.Doc) {
         if (print) map.set(who, [...(map.get(who) ?? []), { m: m.id, print }])
       }
     }
+    if (!hasAll()) {
+      if (!olderNamed) void readOlder(doc).catch((err) => console.error('faces', err))
+      const here = new Set(live.map((m) => m.id))
+      for (const { who, m, print } of olderNamed ?? []) if (!here.has(m)) map.set(who, [...(map.get(who) ?? []), { m, print }])
+    }
     known = { lib: live, people: map }
   }
   return known.people
 }
+
+/** How many pictures there are to compare somebody with. */
+export const comparable = (doc: Y.Doc, who: string) => people(doc).get(who)?.length ?? 0
 
 /** Whom the face at that spot looks like, most alike first. */
 export function lookalikes(doc: Y.Doc, m: Media, at: Shape): string[] {

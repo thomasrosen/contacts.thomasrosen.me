@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import type { Media } from '@/model/media'
-import { expect, newPerson, openApp, test } from './app'
+import { expect, newPerson, openApp, test, libraryThere } from './app'
 import { api } from './server'
 
 /** A grey photo with a red spot at the top left, where this person is marked. */
@@ -51,7 +51,7 @@ test('Ein Foto lässt sich drehen: die Markierung bleibt auf der Person, die Dat
   const { id } = await newPerson('Anna')
   await openApp(page, id, { view: 'photos' })
   const m = await newPhoto(page, id)
-  const stored = () => page.evaluate(async (path) => ((await (await fetch(path)).json()) as { entries: Media[] }).entries, api('/media')).then((all) => all.find((x) => x.id === m.id)!)
+  const stored = () => libraryThere().then((all) => all.find((x) => x.id === m.id)!)
   const file = () => page.evaluate(async (path) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await (await fetch(path)).arrayBuffer()))].join(), api(`/media/${m.id}/original`))
   const before = await file()
   await page.getByRole('button', { name: /^Alle/ }).filter({ visible: true }).first().click()
@@ -85,7 +85,7 @@ test('Ein Foto wird erst nach einer Rückfrage gelöscht', async ({ page }) => {
   const m = await newPhoto(page, id)
   await page.getByRole('button', { name: /^Alle/ }).filter({ visible: true }).first().click()
   await page.locator(`[data-media="${m.id}"]`).first().click()
-  const viewer = page.getByRole('group', { name: 'Foto', exact: true }), gone = () => page.evaluate(async (path) => ((await (await fetch(path)).json()) as { entries: Media[] }).entries, api('/media')).then((all) => !!all.find((x) => x.id === m.id)!.deletedAt)
+  const viewer = page.getByRole('group', { name: 'Foto', exact: true }), gone = () => libraryThere().then((all) => !!all.find((x) => x.id === m.id)!.deletedAt)
   const ask = async () => {
     await viewer.getByRole('button', { name: 'Mehr' }).click()
     await page.getByRole('menuitem', { name: 'Löschen' }).click()

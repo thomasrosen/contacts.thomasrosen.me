@@ -3,7 +3,7 @@ import { targetOf, decode, inRing, type GeoEntry, type LngLat } from './geoData'
 import { geoEntry } from './geoCache'
 import { placeOf } from './geoPeople'
 import { isPicture } from './media'
-import { library } from './mediaStore'
+import { hasAll, library, mediaOf } from './mediaStore'
 import { searchTexts, textNow, textsVersion } from './mediaText'
 import { hasColor, parseColor } from './photoColors'
 import { says } from './photoLook'
@@ -26,9 +26,12 @@ export function filesHere(): Files {
 const inside: Inside = (word, exact, files) => {
   const out = new Map<string, number>(), see = (id: string, s: number) => void ((out.get(id) ?? 0) < s && out.set(id, s))
   const notes = new Map(library().comments.map((n) => [n.id, n.props.comment!.on]))
+  let brought = 0
   for (const id of searchTexts(word).keys()) {
     if (exact && !textNow(id)?.parts.some((p) => fold(p.text).includes(word))) continue
     see(id, 0.6)
+    // an older photo comes a moment later
+    if (!hasAll() && brought++ < 200) mediaOf(id)
     // a photo is found by what is noted on it
     const on = notes.get(id)
     if (on) see(on, 0.5)

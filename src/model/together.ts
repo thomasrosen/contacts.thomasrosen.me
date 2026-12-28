@@ -3,6 +3,7 @@ import type * as Y from 'yjs'
 import { eventOf, eventPeople, eventsAbove } from './events'
 import { isFamily, kinName, kinText } from './kinship'
 import { isDocument, type Media } from './media'
+import { stays, type Counts } from './mediaFar'
 import { categoryOf, collator, dateVal, displayName, getThing, isDeleted, kindOf, linkApprox, linkEnded, linksBetween, linksOf, liveThings, memoDoc, resolveWho, type Link } from './ops'
 import { periodRange } from './period'
 import { KIND } from './schema'
@@ -51,8 +52,8 @@ function inDocument(doc: Y.Doc, id: string) {
   })
 }
 
-/** Everyone a person has something in common with; `media`: the pictures they are on. */
-export function togetherWith(doc: Y.Doc, id: string, media: Media[]): Map<string, Together> {
+/** Everyone a person has something in common with; `media`: the pictures they are on. `far`: who is on them how often, as the database says when not all are in memory (useAlsoOn, mediaMany.ts). */
+export function togetherWith(doc: Y.Doc, id: string, media: Media[], far?: Counts): Map<string, Together> {
   const { orgs, events } = inDocument(doc, id)
   const out = new Map<string, Together>()
   const of = (other: string) => {
@@ -62,11 +63,12 @@ export function togetherWith(doc: Y.Doc, id: string, media: Media[]): Map<string
   }
   for (const [other, ids] of orgs) of(other).orgs = [...ids]
   for (const [other, ids] of events) of(other).events = ids.size
-  for (const m of media.filter((m) => !isDocument(m)))
-    for (const other of new Set(m.links.map((l) => resolveWho(doc, l.thing)))) {
-      const t = getThing(doc, other)
-      if (other !== id && kindOf(t) === KIND.person && !isDeleted(t)) of(other).photos++
-    }
+  const seen = (other: string, n: number) => {
+    const t = getThing(doc, other)
+    if (other !== id && kindOf(t) === KIND.person && !isDeleted(t)) of(other).photos += n
+  }
+  for (const [other, n] of far ?? []) seen(resolveWho(doc, other), n)
+  for (const m of media) if (!isDocument(m) && !(far && !stays(m))) for (const other of new Set(m.links.map((l) => resolveWho(doc, l.thing)))) seen(other, 1)
   return out
 }
 
@@ -85,8 +87,8 @@ export function byTogether(doc: Y.Doc, id: string, all: Map<string, Together>, o
 }
 
 /** People a person has something in common with but no connection to, those with the most first. */
-export function relevantPeople(doc: Y.Doc, id: string, media: Media[]): { id: string; together: Together }[] {
-  const all = togetherWith(doc, id, media)
+export function relevantPeople(doc: Y.Doc, id: string, media: Media[], far?: Counts): { id: string; together: Together }[] {
+  const all = togetherWith(doc, id, media, far)
   const connected = new Set(linksOf(doc, id).map((l) => otherEnd(l, id)))
   const ids = [...all.keys()].filter((x) => !connected.has(x))
   const order = byTogether(doc, id, all, ids)

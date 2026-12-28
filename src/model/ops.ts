@@ -535,6 +535,20 @@ export function resolveWho(doc: Y.Doc, by: unknown): string {
   return id
 }
 
+/** All ids that mean this one now: its own, those merged into it, and the names of users. */
+export function idsOf(doc: Y.Doc, id: string): string[] {
+  const by = memoDoc(doc, 'idsOf', { keys: [] }, () => {
+    const { things, meta } = getRoots(doc), map = new Map<string, string[]>()
+    const old = [...things].flatMap(([x, t]) => (t.get('mergedInto') ? [x] : []))
+    for (const x of [...old, ...((meta.get('users') as Y.Map<string> | undefined)?.keys() ?? [])]) {
+      const now = resolveWho(doc, x)
+      if (now !== x) map.set(now, [...(map.get(now) ?? []), x])
+    }
+    return map
+  })
+  return [id, ...(by.get(id) ?? [])]
+}
+
 /** Display name for a stamp value. */
 export function whoName(doc: Y.Doc, by: unknown): string {
   if (by === 'system') return tr('thing.system')

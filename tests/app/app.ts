@@ -122,6 +122,18 @@ export async function askHere(page: Page, path: string, body?: unknown) {
   )
 }
 /** The library as this browser has it. */
-export const libraryHere = async (page: Page) => (JSON.parse((await askHere(page, '/media?since=0')).text) as { entries: Media[] }).entries
+export const libraryHere = (page: Page) => allPages(async (since) => JSON.parse((await askHere(page, `/media?since=${since}`)).text))
+/** Every photo and file in the cloud. */
+export const libraryThere = () => allPages(async (since) => (await fetch(`${SERVER}${api('/media')}&since=${since}`)).json())
+/** The entries come in pages. */
+async function allPages(page: (since: number) => Promise<{ entries: Media[]; until: number; more: boolean }>) {
+  const all: Media[] = []
+  for (let since = 0, more = true; more; ) {
+    const p = await page(since)
+    all.push(...p.entries)
+    ;({ until: since, more } = p)
+  }
+  return all
+}
 /** Whether that preview is in this browser. */
 export const previewHere = async (page: Page, id: string, size: number) => (JSON.parse((await askHere(page, '/device/missing', { size, ids: [id] })).text) as string[]).length === 0

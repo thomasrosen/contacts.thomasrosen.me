@@ -6,7 +6,7 @@ import { useApp } from '@/context'
 import { onGeoChanged } from '@/model/geoCache'
 import type { LngLat } from '@/model/geoData'
 import { WAY_COLORS, type Item, type Journey, type Leg } from '@/model/journey'
-import type { Media } from '@/model/media'
+import type { Shown } from '@/model/mediaMany'
 import type { Laid } from '@/model/sheetLaid'
 import { followTiles, maplibregl } from './mapEngine'
 import { mapThings, type MapItem } from './mapThings'
@@ -26,7 +26,7 @@ const way = (legs: Leg[], by: string[], day: string | null): Feature[] =>
  * The map of an event: the way that was taken with all that has a spot, on `day` only what belongs
  * to it, over the pictures of maps that are about it. It looks at what is shown, so it follows while one reads on.
  */
-export default function JourneyMap({ journey, title, day, sheets, onEvent, onPhotos }: { journey: Journey; title: string; day: string | null; sheets: Laid[]; onEvent: (key: string) => void; onPhotos: (list: Media[], el: HTMLElement) => void }) {
+export default function JourneyMap({ journey, title, day, sheets, onEvent, onPhotos }: { journey: Journey; title: string; day: string | null; sheets: Laid[]; onEvent: (key: string) => void; onPhotos: (list: Shown[], el: HTMLElement) => void }) {
   const { doc } = useApp()
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)

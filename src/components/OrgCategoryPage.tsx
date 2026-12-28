@@ -6,8 +6,8 @@ import { useState } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { collator, displayName, getThing, kindOf, val } from '@/model/ops'
-import { labelCounts } from '@/model/mediaLabels'
-import { library, useMediaVersion } from '@/model/mediaStore'
+import { useLabelCounts } from '@/model/mediaMany'
+import { library } from '@/model/mediaStore'
 import { addToken } from '@/model/filter'
 import { addressesByOrg, entryPeriod, orgAddress, orgsByCategory, peopleByCategory, partsText, whereIs, type OrgInCategory } from '@/model/places'
 import { KIND } from '@/model/schema'
@@ -19,17 +19,18 @@ import { FactsSection } from './facts/FactsGroup'
 import { ThingAvatar } from './ThingAvatar'
 import { UsageFooter } from './Usage'
 
+const everyFile = () => library().live
 /** Everything with one label: people, organisations (or only those somebody has among their addresses), photos and files. */
 export function OrgCategoryPage({ id }: { id: string }) {
   const { doc, filter, clickThing, openPlaceCategories, setMainView } = useApp()
-  useMediaVersion()
+  const labels = useLabelCounts(doc, everyFile)
   const [who, setWho] = useState('')
   const t = getThing(doc, id)
   if (!t) return <p className="p-4 text-sm text-muted-foreground">{tr('common.not-found')}</p>
   const visitors = addressesByOrg(doc)
   const all = orgsByCategory(doc).get(id) ?? []
   const people = [...new Set(all.flatMap((o) => (visitors.get(o.id) ?? []).filter((v) => kindOf(v.t) === KIND.person).map((v) => v.id)))].sort((a, b) => collator.compare(displayName(getThing(doc, a)), displayName(getThing(doc, b))))
-  const labelled = peopleByCategory(doc).get(id) ?? [], media = labelCounts(doc, library().live).get(id) ?? 0
+  const labelled = peopleByCategory(doc).get(id) ?? [], media = labels.get(id) ?? 0
   const shown = who ? all.filter((o) => visitors.get(o.id)?.some((v) => v.id === who)) : all
   const now = shown.filter((o) => o.categories.some((c) => !c.past)), before = shown.filter((o) => !now.includes(o))
   const rows = (list: OrgInCategory[]) =>

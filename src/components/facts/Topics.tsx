@@ -9,8 +9,10 @@ import { useWide } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { factsOf } from '@/model/facts'
-import { hasPicture } from '@/model/media'
-import { mediaWith, useMediaVersion } from '@/model/mediaStore'
+import { usePhotoCounts } from '@/model/mediaMany'
+import { type Counts } from '@/model/mediaFar'
+import { hasPicture, isDocument } from '@/model/media'
+import { mediaOf, mediaWith, useMediaVersion } from '@/model/mediaStore'
 import { spotOn } from '@/model/faceOf'
 import { collator, displayName, getThing, liveThings, mergeThings, setVal, softDeleteThing, val, propsOf, propValue } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -25,21 +27,26 @@ import { FactsSection } from './FactsGroup'
 import { Chip } from './parts'
 
 /** Things and subjects that facts name or photos show. */
-const usedTopics = (doc: Y.Doc) =>
-  liveThings(doc, KIND.topic)
-    .map(([id, t]) => ({ id, t, name: displayName(t), facts: factsOf(doc, id).length, photos: mediaWith(doc, id) }))
-    .filter((x) => x.facts || x.photos.length)
-    .sort((a, b) => b.facts + b.photos.length - a.facts - a.photos.length || collator.compare(a.name, b.name))
+function usedTopics(doc: Y.Doc, counts: Counts = []) {
+  const far = new Map(counts.map(([id, n, newest]) => [id, { n, newest }]))
+  return liveThings(doc, KIND.topic)
+    .map(([id, t]) => {
+      const here = mediaWith(doc, id, true), more = far.get(id)
+      return { id, t, name: displayName(t), facts: factsOf(doc, id).length, n: more ? more.n + here.filter(isDocument).length : here.length, seen: here.find(hasPicture) ?? (more && mediaOf(more.newest)) }
+    })
+    .filter((x) => x.facts || x.n)
+    .sort((a, b) => b.facts + b.n - a.facts - a.n || collator.compare(a.name, b.name))
+}
 
 /** All of them: those with a photo big, the others below. */
 export function TopicsView() {
   const { doc, filter, select } = useApp()
-  const version = useDocVersion(doc, { throttleMs: 300 }), media = useMediaVersion()
+  const version = useDocVersion(doc, { throttleMs: 300 }), media = useMediaVersion(), counts = usePhotoCounts('on:')
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const things = useMemo(() => usedTopics(doc), [doc, version, media])
+  const things = useMemo(() => usedTopics(doc, counts), [doc, version, media, counts])
   const fit = matching(doc, filter.tokens, filter.query)
   const shown = fit ? things.filter((x) => fit.has(x.id)) : things
-  const seen = shown.flatMap((x) => ((m) => (m ? [{ ...x, m }] : []))(x.photos.find(hasPicture))), others = shown.filter((x) => !x.photos.some(hasPicture))
+  const seen = shown.flatMap((x) => (x.seen ? [{ ...x, m: x.seen }] : [])), others = shown.filter((x) => !x.seen)
   return (
     <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
       <div className="h-full overflow-y-auto overscroll-contain" style={{ paddingTop: 'calc(var(--toolbar-top) + 0.75rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}>
@@ -53,7 +60,7 @@ export function TopicsView() {
                 </span>
                 <span className="mt-1.5 block truncate px-1 text-sm font-medium">{x.name}</span>
                 <span className="block truncate px-1 text-xs text-muted-foreground tabular-nums">
-                  {[x.facts && tr('topics.n-facts', { n: x.facts }), x.photos.length && tr('common.n-photos-count', { n: x.photos.length })].filter(Boolean).join(' · ')}
+                  {[x.facts && tr('topics.n-facts', { n: x.facts }), x.n && tr('common.n-photos-count', { n: x.n })].filter(Boolean).join(' · ')}
                 </span>
               </button>
             ))}
