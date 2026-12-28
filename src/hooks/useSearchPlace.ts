@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, type RefObject } from 'react'
+import { useEffect, type RefObject } from 'react'
 import { seen } from '@/components/doc/EditorBar'
 
 /** Between the search and a screen keyboard, and between what is found and the top of the screen. */
@@ -7,11 +7,22 @@ const GAP = 8
 const FAR = 90, FAST = 0.5
 
 /**
+ * How high what is found may get: from the bar up to the status bar. Only lengths and distances inside the
+ * app count, never `offsetTop`: with its keyboard open iOS counts the page as pushed up there, although the
+ * places it gives for boxes have that in them already, and it was taken off twice.
+ */
+export function roomAbove(at: { frame: { top: number; bottom: number }; /** lower end of the bar, not lifted */ bottom: number; lift: number; row: number; safeTop: number; /** height of what is to be seen, while a keyboard covers the rest */ seen?: number }) {
+  const over = at.seen === undefined ? at.bottom - at.frame.top : at.seen - (at.lift ? GAP : Math.max(0, at.frame.bottom - at.bottom))
+  return Math.max(0, over - at.row - GAP * 2 - at.safeTop)
+}
+
+/**
  * Phone, while one searches: lifts the bar at the bottom right above the screen keyboard, and tells how
  * much room is left above it (--room). iOS moves neither by itself, see doc/EditorBar.tsx.
  */
 export function useOverKeyboard(bar: RefObject<HTMLElement | null>, on: boolean) {
-  useLayoutEffect(() => {
+  // not a layout effect: the bar is around this, so when both appear at once it is not there yet
+  useEffect(() => {
     const el = bar.current, vv = window.visualViewport
     if (!on || !el) return
     let lift = 0
@@ -19,8 +30,9 @@ export function useOverKeyboard(bar: RefObject<HTMLElement | null>, on: boolean)
       const s = seen(), bottom = el.getBoundingClientRect().bottom - lift
       lift = s.keys ? Math.min(0, s.bottom - GAP - bottom) : 0
       el.style.transform = lift ? `translateY(${lift}px)` : ''
+      const frame = (el.closest('.app-frame') ?? el.offsetParent ?? document.documentElement).getBoundingClientRect()
       const row = el.querySelector<HTMLElement>('[data-search-bar]')?.offsetHeight ?? 48
-      el.style.setProperty('--room', `${bottom + lift - row - GAP * 2 - s.top}px`)
+      el.style.setProperty('--room', `${roomAbove({ frame, bottom, lift, row, safeTop: parseFloat(getComputedStyle(el).scrollMarginTop) || 0, seen: s.keys ? s.bottom - s.top : undefined })}px`)
     }
     place()
     // it says late how far the keyboard has slid

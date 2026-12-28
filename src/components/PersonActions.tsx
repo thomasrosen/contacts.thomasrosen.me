@@ -307,7 +307,7 @@ export function BottomBar({ presence, onMessage }: { presence: PresenceState[]; 
     <div
       ref={bar}
       className={cn(
-        'pointer-events-none absolute right-[calc(var(--pane-r,0px)+var(--edge-r))] flex flex-col items-start gap-2 transition-[right,bottom] duration-200 [&>*]:pointer-events-auto',
+        'pointer-events-none absolute right-[calc(var(--pane-r,0px)+var(--edge-r))] flex scroll-mt-(--safe-t) flex-col items-start gap-2 transition-[right,bottom] duration-200 [&>*]:pointer-events-auto',
         aboveSheet ? 'bottom-[calc(var(--sheet-peek)+0.75rem)]' : 'bottom-(--edge-b)',
         'left-[calc(var(--pane-l,0px)+var(--edge-l))]',
         searching ? 'z-40' : 'z-10',
