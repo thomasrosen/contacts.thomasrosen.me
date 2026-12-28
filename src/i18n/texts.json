@@ -8907,10 +8907,6 @@
       "de-DE": "Angemeldet",
       "en-GB": "Signed In"
     },
-    "servers.signed-in-about": {
-      "de-DE": "Wer hier 4 Wochen nicht auftaucht, wird abgemeldet.",
-      "en-GB": "Anyone not seen here for 4 weeks is signed out."
-    },
     "servers.unreachable": {
       "de-DE": "Server nicht erreichbar",
       "en-GB": "Server can’t be reached"

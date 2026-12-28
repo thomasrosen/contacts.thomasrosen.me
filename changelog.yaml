@@ -10,6 +10,16 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.0.1
+  summary:
+    de-DE: Ein überflüssiger Satz ist weg.
+    en-GB: An unnecessary sentence is gone.
+  changes:
+    - area: general
+      text:
+        de-DE: Unter „Angemeldet“ steht nur noch die Liste, ohne Hinweis darunter.
+        en-GB: Signed In now only shows the list, without the note below it.
+
 - version: 1.0.0
   summary:
     de-DE: Die erste Version mit einer Nummer. App und Server haben immer dieselbe.
