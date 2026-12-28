@@ -7,7 +7,7 @@ import { legalFormByCode } from '../model/legalForms'
 import { addProp, getThing, isDeleted, kindOf, propsOf, rememberLabel, storedLabels } from '../model/ops'
 import { linkTo, linkToOrg, orgCategories, parseGeo, placeInfo } from '../model/places'
 import { KIND, type YProp, type YThing } from '../model/schema'
-import { addSource, pageUrl } from '../model/sources'
+import { addSource, pageUrl, type NewSource } from '../model/sources'
 import { nameOfWord } from '../model/words'
 import { bad, media, thing, type Context } from './run'
 import { approx, date, id, list, maybe, object, oneOf, text, whole, type Of } from './schema'
@@ -49,16 +49,23 @@ export const source = object(
   'Where a piece of information is from.',
 )
 export const sources = maybe(list(source, 'Where this is from. Always give it: the document of the library you read it in or the protocol of what you were told (media), the web page you looked it up on (url), or the fact (fact). Several if there are several.', 20))
+/** A source as it is kept, after checking that what it names is there and may be read. */
+export async function checkedSource(c: Context, s: Of<typeof source>): Promise<NewSource> {
+  const url = s.url && pageUrl(s.url)
+  if (s.url && !url) throw bad(`"${s.url}" is not the address of a web page`)
+  if (s.media) await media(c, s.media, 'read')
+  if (s.fact) thing(c, s.fact, 'read', [KIND.fact])
+  const at = { ...(s.page ? { page: s.page } : {}), ...(s.second !== undefined ? { start: s.second } : {}) }
+  return { ...(s.media ? { media: s.media } : {}), ...(s.fact ? { fact: s.fact } : {}), ...(url ? { url } : {}), ...(s.words ? { words: s.words } : {}), ...(s.text ? { text: s.text } : {}), ...(Object.keys(at).length ? { at } : {}) }
+}
+export const checkSaysWhere = (s: NewSource) => {
+  if (!s.media && !s.fact && !s.url && !s.text?.trim()) throw bad('A source needs "media", "fact", "url" or "text"')
+}
 export async function addSources(c: Context, y: YThing | YProp, all: Of<typeof source>[] | undefined) {
   const out: string[] = []
   for (const s of all ?? []) {
-    if (!s.media && !s.fact && !s.url && !s.text?.trim()) throw bad('A source needs "media", "fact", "url" or "text"')
-    const url = s.url && pageUrl(s.url)
-    if (s.url && !url) throw bad(`"${s.url}" is not the address of a web page`)
-    if (s.media) await media(c, s.media, 'read')
-    if (s.fact) thing(c, s.fact, 'read', [KIND.fact])
-    const at = { ...(s.page ? { page: s.page } : {}), ...(s.second !== undefined ? { start: s.second } : {}) }
-    out.push(addSource(c.doc, c.user, y, { ...(s.media ? { media: s.media } : {}), ...(s.fact ? { fact: s.fact } : {}), ...(url ? { url } : {}), ...(s.words ? { words: s.words } : {}), ...(s.text ? { text: s.text } : {}), ...(Object.keys(at).length ? { at } : {}) }))
+    checkSaysWhere(s)
+    out.push(addSource(c.doc, c.user, y, await checkedSource(c, s)))
   }
   return out
 }

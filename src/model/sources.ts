@@ -70,6 +70,35 @@ export function changeSource(doc: Y.Doc, y: Entry, id: string, change: Partial<N
   const { id: _, ...rest } = { ...s, ...change }
   doc.transact(() => y.set(PREFIX + id, JSON.stringify(rest)))
 }
+const PARTS = ['media', 'fact', 'url', 'text', 'words', 'at'] as const
+/** Where one source stands: the same one can be on several fields. */
+export type SourceCopy = { y: Entry; id: string }
+/** Everything of a source as it is after editing. On its copies, what was different there (their own words) stays, unless it is another file or fact now. */
+export function editSource(doc: Y.Doc, copies: SourceCopy[], was: Source, next: NewSource) {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+  const other = was.media !== next.media || was.fact !== next.fact
+  const changed = PARTS.filter((k) => !same(was[k], next[k]))
+  if (changed.length)
+    doc.transact(() => {
+      for (const { y, id } of copies) {
+        const s = sourcesOf(y).find((x) => x.id === id)
+        if (s) changeSource(doc, y, id, Object.fromEntries((other ? PARTS : changed.filter((k) => same(s[k], was[k]))).map((k) => [k, next[k]])))
+      }
+    })
+}
+/** What is left empty is gone; with other words or on another page, the rectangles that were marked are wrong. */
+export function tidySource(s: NewSource, was?: NewSource): NewSource {
+  const text = s.text?.trim(), words = s.words?.trim(), { page, start } = s.at ?? {}
+  const rects = !was || (was.words === words && was.at?.page === page) ? s.at?.rects : undefined
+  return {
+    ...(s.media ? { media: s.media } : {}),
+    ...(s.fact ? { fact: s.fact } : {}),
+    ...(s.url ? { url: s.url } : {}),
+    ...(text ? { text } : {}),
+    ...(words ? { words } : {}),
+    ...(page || start !== undefined || rects ? { at: { ...(page ? { page } : {}), ...(rects ? { rects } : {}), ...(start !== undefined ? { start } : {}) } } : {}),
+  }
+}
 export const removeSource = (doc: Y.Doc, y: Entry, id: string) => doc.transact(() => y.delete(PREFIX + id))
 /** People and organisations have their sources on their fields: of those on the whole one, only what is on no field. */
 export function looseSources(t: Entry | undefined): Source[] {

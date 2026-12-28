@@ -57,6 +57,12 @@ export function stampText(seconds: number) {
   const s = Math.max(0, Math.floor(seconds)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60
   return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`
 }
+/** The second somebody typed as "1:12", "1:02:03" or "72"; undefined if it is none. */
+export function stampSeconds(typed: string) {
+  const parts = typed.trim().split(':')
+  if (parts.length > 3 || !parts.every((p, i) => (i ? /^[0-5]?\d$/ : /^\d{1,6}$/).test(p))) return undefined
+  return parts.reduce((s, p) => s * 60 + Number(p), 0)
+}
 /** A transcript as people read and write it: `[1:12 Anna] ...`, a paragraph for everybody who speaks. */
 export function transcriptText(parts: TextPart[]) {
   const lines: TextPart[] = []
