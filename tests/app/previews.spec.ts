@@ -47,7 +47,7 @@ test('Vorschauen macht das Gerät, auch aus HEIC; das Original verlässt es erst
   await other.reload()
   await expect.poll(here).toBe(true)
 
-  await other.context().route((url) => /\/media\/[^/]+\/(400|1600|original)$/.test(url.pathname), (route) => route.abort())
+  await other.context().route((url) => /\/media\/[^/]+\/(400|1600|original)$/.test(url.pathname) || (url.pathname.endsWith('/media/previews') && url.searchParams.get('size') !== '64'), (route) => route.abort())
   await askHere(other, '/device/empty', null)
   await reopenApp(other, { mainView: 'photos', page: null })
   await other.getByRole('button', { name: /^Alle/ }).click()

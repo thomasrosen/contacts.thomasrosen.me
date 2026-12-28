@@ -750,9 +750,10 @@ export function keepSheets(): Promise<void> {
     await request('/device/laid', jsonBody(laid.map((m) => m.id)))
     if (!navigator.onLine || justArrived()) return
     for (const m of laid) {
-      for (const what of [1600, 'original']) await request(`/media/${m.id}/${what}?fetch=1`)
+      // one that has no preview yet or can't be read must not keep the others from coming
+      for (const what of [1600, 'original']) await ask(`/media/${m.id}/${what}?fetch=1`)
       // decoded here first
-      if (isHeic(m) && !showsHeic()) await mediaSrc(m, 'full')
+      if (isHeic(m) && !showsHeic()) await mediaSrc(m, 'full').catch(() => null)
     }
     // offline or no room: next time
   }).catch(() => {}))

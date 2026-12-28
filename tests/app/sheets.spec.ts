@@ -53,6 +53,8 @@ test('Der Standort steht auch ohne Netz auf dem Bild', async ({ page, context, r
   })
   const made = await request.put(api(`/media/${id}/preview/1600`), { data: Buffer.from(small, 'base64'), headers: { 'content-type': 'image/jpeg' } })
   expect(made.status(), await made.text()).toBe(200)
+  // a newer one without a preview does not keep it from coming
+  await newSheet()
   await context.grantPermissions(['geolocation'])
   await context.setGeolocation({ longitude: x, latitude: y, accuracy: 20 })
   // never opened with a net: only known to this device, which is not new (newHere.ts)
