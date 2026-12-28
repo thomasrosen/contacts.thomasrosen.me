@@ -58,8 +58,9 @@ import { loadTexts } from '@/model/mediaText'
 import { getRoots } from '@/model/schema'
 import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
-import { checkServer, mainServer, remember, signInTo } from '@/model/servers'
-import { ServerChoice, type Choice } from '@/components/Servers'
+import { enter, exchangeOld, keepWays, nowSignedIn, nowSignedOut, signedInSince } from '@/model/door'
+import { mainServer, remember, signInTo, strip } from '@/model/servers'
+import { ENTER_ERRORS, ServerChoice, type Choice } from '@/components/Servers'
 import { ask, onServer, serverState, serverTrouble } from '@/browser/page'
 import { syncGeo } from '@/model/geoCache'
 import { endSplash } from '@/lib/splash'
@@ -67,7 +68,7 @@ import { LoadingScreen } from '@/components/LoadingScreen'
 import { cn } from '@/lib/utils'
 import { GeoSync } from '@/components/GeoSync'
 import { AiOffer } from '@/components/Ai'
-import { setAiKey } from '@/model/ai'
+import { aiAgain } from '@/model/ai'
 import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
 import { currentSelection, listShown, selectionKey, useSelection, useUi, type SheetSnap } from '@/state/ui'
@@ -87,31 +88,29 @@ const MapLoading = () => (
 
 
 export default function App() {
-  // the shared password; who you are is chosen in the next step (WhoAmI)
-  const [session, setSession] = useState(() => {
-    const key = localStorage.getItem('key')
-    return key !== null ? { key } : null
-  })
-  const [keyRejected, setKeyRejected] = useState(false)
+  // since when somebody is signed in; who you are is chosen in the next step (WhoAmI)
+  const [since, setSince] = useState(signedInSince)
+  const [rejected, setRejected] = useState(false)
   return (
     <>
       <ErrorBoundary>
-        {session ? (
+        {since !== null ? (
           <Main
-            accessKey={session.key}
-            onKeyRejected={() => {
-              // the shared password was changed: ask for the new one, keep name and local data
-              localStorage.removeItem('key')
-              setKeyRejected(true)
-              setSession(null)
+            since={since}
+            onSignedIn={setSince}
+            onSignedOut={() => {
+              // the session is over: ask for the password, keep name and local data
+              nowSignedOut()
+              setRejected(true)
+              setSince(null)
             }}
           />
         ) : (
           <Login
-            rejected={keyRejected}
+            rejected={rejected}
             onDone={(s) => {
-              setKeyRejected(false)
-              setSession(s)
+              setRejected(false)
+              setSince(s)
             }}
           />
         )}
@@ -121,8 +120,8 @@ export default function App() {
   )
 }
 
-function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rejected?: boolean }) {
-  const [key, setKey] = useState('')
+function Login({ onDone, rejected }: { onDone: (since: string) => void; rejected?: boolean }) {
+  const [password, setPassword] = useState(''), [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [server, setServer] = useState<Choice>(mainServer)
   useEffect(endSplash, [])
@@ -130,16 +129,13 @@ function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rej
     e.preventDefault()
     const { url } = server
     if (url === undefined) return setError(tr('servers.address-wrong'))
-    const found = await checkServer(url, key)
-    if (found === 'wrong') return setError(tr('app.password-wrong'))
-    // the usual one offline: accept, sync starts once online
-    if (found === 'offline' && url) return setError(tr('servers.unreachable'))
-    if (found !== 'offline') {
-      remember(found)
-      signInTo(found)
-    }
-    localStorage.setItem('key', key)
-    onDone({ key })
+    if (busy) return
+    setBusy(true)
+    const found = await enter(url, password).finally(() => setBusy(false))
+    if (typeof found === 'string') return setError(tr(ENTER_ERRORS[found]))
+    remember(strip(found))
+    signInTo(found)
+    onDone(nowSignedIn())
   }
   return (
     <div className="flex h-full items-center justify-center bg-muted/30 p-4">
@@ -148,13 +144,13 @@ function Login({ onDone, rejected }: { onDone: (s: { key: string }) => void; rej
         <h1 className="text-lg font-semibold">{tr('common.contacts')}</h1>
         <div className="grid gap-1">
           <Label>{tr('common.password')}</Label>
-          <Input autoFocus type="password" autoComplete="current-password" className="h-10 text-base" value={key} onChange={(e) => setKey(e.target.value)} />
+          <Input autoFocus type="password" autoComplete="current-password" className="h-10 text-base" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         {/* with another one what is here would no longer fit: only after signing out */}
         {!rejected && <ServerChoice value={server} onChange={(s) => (setServer(s), setError(''))} />}
-        {rejected && !error && <p className="text-sm text-amber-700 dark:text-amber-400">{tr('app.password-changed')}</p>}
+        {rejected && !error && <p className="text-sm text-amber-700 dark:text-amber-400">{tr('app.signed-out')}</p>}
         {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button type="submit">{tr('app.sign-in')}</Button>
+        <Button type="submit" disabled={busy}>{tr('app.sign-in')}</Button>
         <button
           type="button"
           className="text-xs text-muted-foreground underline-offset-2 hover:underline"
@@ -290,16 +286,16 @@ function EditorSheet() {
 
 /** Follows what this browser's server says of the library, texts, map data and counters; has profile pictures brought here for offline. */
 function PhotoSync() {
-  const { doc, provider, accessKey, user } = useApp()
+  const { doc, provider, user } = useApp()
   const { online } = useSyncStatus()
   useEffect(() => watchDocuments(doc, user), [doc, user])
   useEffect(() => nameMentions((id) => nameOf(doc, meant(doc, id) || id)), [doc])
-  useEffect(() => watchFaces(doc, user, accessKey), [doc, user, accessKey])
+  useEffect(() => watchFaces(doc, user), [doc, user])
   useEffect(() => {
     if (!online) return
-    void loadMedia(accessKey).then(loadTexts).then(goOnWithAll)
+    void loadMedia().then(loadTexts).then(goOnWithAll)
     if (!justArrived()) void prefetchPhotos(liveThings(doc).map(([, t]) => currentPhoto(t)).filter((x): x is string => !!x))
-  }, [online, doc, accessKey])
+  }, [online, doc])
   useEffect(() => {
     const hear = (text: string) => {
       const { geo, usage } = JSON.parse(text) as { geo?: boolean; usage?: boolean }
@@ -308,10 +304,10 @@ function PhotoSync() {
       onMediaMessage(text)
     }
     provider.on('custom-message', hear)
-    void loadMedia(accessKey).then(loadTexts)
+    void loadMedia().then(loadTexts)
     void syncUsage()
     return () => provider.off('custom-message', hear)
-  }, [provider, accessKey])
+  }, [provider])
   useEffect(() => {
     const f = () => void retryAll()
     window.addEventListener('online', f)
@@ -381,8 +377,8 @@ if (typeof window !== 'undefined') window.addEventListener('pointerdown', (e) =>
 const NONE: Selection = { kind: 'none' }
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
 
-function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: () => void }) {
-  const sync = useMemo(() => getSync(accessKey), [accessKey])
+function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (since: string) => void; onSignedOut: () => void }) {
+  const sync = useMemo(() => getSync(since), [since])
   const { doc, provider, status } = sync
   // who is using the app: a person id from the network (chosen in WhoAmI)
   const [userId, setUserId] = useState<string | null>(() => localStorage.getItem('userId'))
@@ -393,33 +389,29 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   }
   const user = userId ?? ''
 
-  // A rejected password looks like a failing connection; ask the server whether the key is still valid.
+  // the server of this browser says when the session is over (the password was changed, ended elsewhere, not used for 4 weeks)
   useEffect(() => {
-    let alive = true
-    const check = async () => {
-      try {
-        if ((await checkServer(mainServer().url, accessKey)) === 'wrong' && alive) onKeyRejected()
-      } catch {
-        /* offline */
-      }
-    }
-    void check()
-    const onStatus = ({ status }: { status: string }) => status === 'disconnected' && void check()
-    let rejected = false
     const onState = () => {
-      const now = !!serverState()?.peers.some((p) => p.rejected)
-      if (now && !rejected) void check()
-      rejected = now
+      const s = serverState()
+      if (s?.since === since && s.peers.some((p) => p.rejected)) onSignedOut()
     }
-    provider.on('status', onStatus)
     provider.on('state', onState)
+    return () => provider.off('state', onState)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [provider, since])
+  useEffect(keepWays, [since])
+  // a password from an older version
+  useEffect(() => {
+    const go = () => void exchangeOld().then((now) => now && onSignedIn(now)).catch((err) => console.error('session', err))
+    go()
+    const timer = setInterval(go, 60_000)
+    window.addEventListener('online', go)
     return () => {
-      alive = false
-      provider.off('status', onStatus)
-      provider.off('state', onState)
+      clearInterval(timer)
+      window.removeEventListener('online', go)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [provider, accessKey])
+  }, [])
   const compact = useCompact()
   // where the app is (views, the sheet's way, chosen people, positions): its own store, kept on
   // this device (see state/ui.ts), apart from the address book
@@ -509,7 +501,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
   useDocVersion(doc, { throttleMs: 300 })
   const presenceStates = usePresence(provider)
   const presence: PresenceState[] = useMemo(() => presenceStates.map(([, s]) => s), [presenceStates])
-  useMemo(() => setAiKey(accessKey), [accessKey])
+  useMemo(aiAgain, [since])
   const [localReady, setLocalReady] = useState(sync.local.synced)
   useEffect(() => {
     void sync.local.whenSynced.then(() => {
@@ -604,7 +596,6 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     provider,
     status,
     user,
-    accessKey,
     selection,
     select: open,
     history,
@@ -636,7 +627,7 @@ function Main({ accessKey, onKeyRejected }: { accessKey: string; onKeyRejected: 
     clickGround: () => {
       if (lastPointer === 'mouse' && useUi.getState().picked.length) setPicked([])
     },
-  }), [doc, provider, status, user, accessKey, selection, history, sheetSnap, view, filter, compact, listOpen, mainView, picked])
+  }), [doc, provider, status, user, selection, history, sheetSnap, view, filter, compact, listOpen, mainView, picked])
   // the list next to another view is searched and filtered on its own; in the address book it is what the search is about
   const listCtx = useMemo<AppCtx>(() => {
     if (mainView !== 'contacts') return { ...ctx, side: 'list', selection: selection.kind === 'none' && page ? page : selection, view: listView, setView: (v) => setUi({ listView: v }), filter: listFilter, setFilter: (f) => setUi({ listFilter: f }) }

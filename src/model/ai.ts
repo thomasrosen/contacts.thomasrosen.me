@@ -3,7 +3,7 @@ import { tr } from '../i18n'
 import { EMBED_SIZE, EMBED_SPACE, embedText, MAX_EMBED, MAX_FACTS, type EmbedItem, type FactReading, type FactToRead, type ImageReading, type PlainAnswer, type SearchToRead, type Transcript, type TranscriptPart } from './aiTasks'
 import { localEmbed, offerLocal } from './aiLocal'
 import { decode, pieces, RATE, wav } from './aiSound'
-import { onMain } from './servers'
+import { askMain } from './door'
 
 /*
  * What the rest of the app asks an AI for. Which one answers is decided here and in src/server/ai.ts:
@@ -34,11 +34,8 @@ export class AiError extends Error {
   }
 }
 
-let accessKey = ''
-export const setAiKey = (key: string) => {
-  accessKey = key
-  paused.clear()
-}
+/** Somebody signed in again: what was refused before is asked again. */
+export const aiAgain = () => paused.clear()
 
 type Job = 'facts' | 'search' | 'image' | 'audio' | 'embed'
 /** jobs the server refused, and until when it is not asked again */
@@ -52,7 +49,7 @@ async function ask(job: Job, body: BodyInit, { params, type = 'application/json'
   if (p && Date.now() < p.until) throw new AiError(p.reason, p.until)
   let res: Response
   try {
-    res = await fetch(onMain(`/api/ai/${job}?${new URLSearchParams(params)}`), { method: 'POST', body, headers: { 'content-type': type, 'x-access-key': accessKey }, signal })
+    res = await askMain(`/api/ai/${job}?${new URLSearchParams(params)}`, { method: 'POST', body, headers: { 'content-type': type }, signal })
   } catch (err) {
     if (signal?.aborted) throw err
     throw new AiError('offline')
@@ -68,14 +65,14 @@ async function ask(job: Job, body: BodyInit, { params, type = 'application/json'
 export type AiStatus = Record<'cloudflare' | 'claude', 'ready' | 'limit' | 'none'>
 /** Which providers the server has. */
 export async function aiStatus(signal?: AbortSignal): Promise<AiStatus> {
-  const res = await fetch(onMain('/api/ai/status'), { headers: { 'x-access-key': accessKey }, signal })
+  const res = await askMain('/api/ai/status', { signal })
   if (!res.ok) throw new AiError('failed')
   return res.json()
 }
 
 /** Asks one provider and no other, also when it refused before: for trying it out (AiPlayground.tsx). Throws an Error with what went wrong. */
 export async function askPlain(provider: keyof AiStatus, system: string, prompt: string, signal?: AbortSignal): Promise<PlainAnswer> {
-  const res = await fetch(onMain('/api/ai/plain'), { method: 'POST', body: JSON.stringify({ provider, system, prompt }), headers: { 'content-type': 'application/json', 'x-access-key': accessKey }, signal })
+  const res = await askMain('/api/ai/plain', { method: 'POST', body: JSON.stringify({ provider, system, prompt }), headers: { 'content-type': 'application/json' }, signal })
   if (res.ok) return res.json()
   const { reason, message, retryAt } = (await res.json().catch(() => ({}))) as { reason?: AiReason; message?: string; retryAt?: number }
   const why = reason === 'limit' ? tr('ai.used-up', { x: retryAt ? tr('ai.until', { x: stampText(retryAt) }) : '' }) : reason === 'unavailable' ? tr('common.not-set-up') : tr('ai.error-status', { status: res.status })

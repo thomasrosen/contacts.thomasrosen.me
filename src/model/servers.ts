@@ -8,10 +8,10 @@ import type { Media } from './media'
  * - One is signed in to: everything is kept the same with it, and it is asked for addresses, AI and so
  *   on. Without a choice it is the one the app comes from.
  * - The others are only asked for originals the first one does not have (`sources` in peers.ts). Those
- *   without a password are only remembered for the next time somebody signs in.
+ *   nobody is signed in to are only remembered for the next time.
  */
 
-export type Known = { /** as in the address bar, without a slash at the end; '' = where the app comes from */ url: string; name: string; kind: ServerKind; id?: string; key?: string }
+export type Known = { /** as in the address bar, without a slash at the end; '' = where the app comes from */ url: string; name: string; kind: ServerKind; /** the server itself, whatever its address is at the moment */ id?: string; signedIn?: true; /** the password, from versions before 2026-12 (`exchangeOld` in door.ts) */ key?: string }
 
 /** Where the app comes from. */
 export const HOME: Known = { url: '', name: 'Cloud', kind: 'relay' }
@@ -35,7 +35,7 @@ function save(next: Known[]) {
   localStorage.setItem('servers', JSON.stringify(next))
   listeners.forEach((f) => f())
 }
-export const remember = (s: Known) => s.url && save([...knownServers().filter((x) => x.url !== s.url), s])
+export const remember = (s: Known) => s.url && save([...knownServers().filter((x) => x.url !== s.url && (!s.id || x.id !== s.id)), s])
 export const forgetServer = (url: string) => save(knownServers().filter((x) => x.url !== url))
 // changed in another tab
 globalThis.addEventListener?.('storage', (e) => {
@@ -46,47 +46,37 @@ globalThis.addEventListener?.('storage', (e) => {
 
 /** The one that is signed in to. */
 export const mainServer = (): Known => read<Known>('server', HOME)
-export const signInTo = ({ key: _, ...s }: Known) => (s.url ? localStorage.setItem('server', JSON.stringify(s)) : localStorage.removeItem('server'))
+/** Without what only says that somebody is signed in. */
+export const strip = ({ key: _, signedIn: __, ...s }: Known): Known => s
+export const signInTo = (known: Known, s = strip(known)) => (s.url ? localStorage.setItem('server', JSON.stringify(s)) : localStorage.removeItem('server'))
 /** What it is called when nothing is left of what was here. */
-export function forgetPasswords() {
-  const kept = knownServers().map(({ key: _, ...s }) => s)
+export function forgetSessions() {
+  const kept = knownServers().map(strip)
   list = undefined
   return () => kept.length && save(kept)
 }
-/** An address on the server that is signed in to. */
-export const onMain = (path: string) => mainServer().url + path
-
 /** Those that are asked for originals. */
-export const sources = (): Known[] => knownServers().filter((s) => s.key !== undefined && s.url !== mainServer().url)
+export const sources = (): Known[] => knownServers().filter((s) => s.signedIn && s.url !== mainServer().url)
 /** One of them that has this file. */
 export const sourceOf = (m: Media) => (m.away ? sources().find((s) => s.id && m.homes?.includes(s.id)) : undefined)
 
-/** `localhost:4748` → `http://localhost:4748`; anything else is only reached over https. undefined: no address. */
+const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/
+/** What was typed: `localhost:4748` → `https://localhost:4748`. undefined: no address. */
 export function addressOf(text: string): string | undefined {
   const s = text.trim().replace(/\/+$/, '')
   if (!s || /\s/.test(s)) return undefined
-  const near = /^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|[^/:]+\.local(:|$))/.test(s)
   try {
-    const u = new URL(/^https?:\/\//.test(s) ? s : `${near ? 'http' : 'https'}://${s}`)
-    return u.origin
+    const u = new URL(/^https?:\/\//.test(s) ? s : `https://${s}`)
+    // without https only on this computer, where nobody is in between
+    return u.protocol === 'https:' || LOOPBACK.test(u.host) ? u.origin : undefined
   } catch {
     return undefined
   }
 }
+/** What is tried: this computer also without https, as long as its certificate is not trusted. */
+export const addressesOf = (url: string) => (LOOPBACK.test(new URL(url).host) ? [url, url.startsWith('https:') ? url.replace(/^https:/, 'http:') : url.replace(/^http:/, 'https:')] : [url])
 /** Chrome lets a page ask a computer in the same network without https, if it says so and somebody allows it. */
 export const nearby = (url: string): RequestInit => {
   const host = /^http:\/\/([^/:]+|\[[^\]]+\])/.exec(url)?.[1]
   return !host ? {} : ({ targetAddressSpace: /^(localhost|127\.|\[::1\])/.test(host) ? 'loopback' : 'local' } as RequestInit)
-}
-
-export type Checked = 'wrong' | 'offline' | Omit<Known, 'key'>
-/** Whether it takes the password, and who it is. */
-export async function checkServer(url: string, key: string): Promise<Checked> {
-  const ask = `${url}/api/check?key=${encodeURIComponent(key)}`
-  const res = await fetch(ask, nearby(url)).catch(() => null)
-  if (res?.status === 401) return 'wrong'
-  if (!res?.ok) return 'offline'
-  if (res.status === 204) return url ? { url, name: new URL(url).host, kind: 'relay' } : HOME
-  const { id, name, kind } = (await res.json().catch(() => ({}))) as Partial<Known>
-  return id && name ? { url, id, name, kind: kind ?? 'archive' } : 'offline'
 }

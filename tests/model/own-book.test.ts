@@ -7,7 +7,8 @@ import { runMigrations } from '@/model/migrations'
 import { addProp, createThing, displayName, getThing } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { AddressBook, type Client, type ClientState } from '@/server/book'
-import { serve } from '@/server/http'
+import { Door, serve } from '@/server/http'
+import { passwordOf } from '@/server/password'
 import { memory } from './library'
 
 /*
@@ -32,10 +33,12 @@ async function server(kept = memory()) {
     later: () => {},
     wakeAt: { get: async () => wake.at, set: async (at) => void (wake.at = at) },
     ipOf: () => '127.0.0.1',
-    davPassword: PASSWORD,
+    password: passwordOf(PASSWORD),
+    davPassword: passwordOf(PASSWORD),
   })
   await book.start()
-  const ask = (path: string, init?: RequestInit) => serve(new Request(`https://haus.test${path}`, init), { password: PASSWORD, toBook: (r) => book.request(r), later: () => {}, ai: { files: kept.store } })
+  const door = new Door()
+  const ask = (path: string, init?: RequestInit) => serve(new Request(`https://haus.test${path}`, init), { door, toBook: (r) => book.request(r), later: () => {}, ai: { files: kept.store } })
   /** A device that connects, as the browser does (y-protocols). */
   const connect = (doc = new Y.Doc()) => {
     const sent: (string | Uint8Array)[] = []

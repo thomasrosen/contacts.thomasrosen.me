@@ -44,7 +44,7 @@ const sleep = (ms: number, signal: AbortSignal) =>
     signal.addEventListener('abort', () => (clearTimeout(t), done()), { once: true })
   })
 
-async function work(doc: Y.Doc, user: string, key: string, signal: AbortSignal) {
+async function work(doc: Y.Doc, user: string, signal: AbortSignal) {
   let failures = 0
   while (!signal.aborted) {
     const [item] = read().todo
@@ -55,7 +55,7 @@ async function work(doc: Y.Doc, user: string, key: string, signal: AbortSignal) 
       return t && !t.get('deletedAt') && placeInfo(doc, item.id, t).rough ? t : null
     }
     try {
-      const hit = still() ? await findPlace(item, key) : null
+      const hit = still() ? await findPlace(item) : null
       if (signal.aborted) return
       // somebody may have moved it in the meantime
       if (hit && still()) settlePlace(doc, user, item.id, hit)
@@ -75,9 +75,9 @@ async function work(doc: Y.Doc, user: string, key: string, signal: AbortSignal) 
 }
 
 /** Works in one tab only; returns how to stop it. */
-export function runPlaceQueue(doc: Y.Doc, user: string, key: string): () => void {
+export function runPlaceQueue(doc: Y.Doc, user: string): () => void {
   const ctrl = new AbortController()
-  const run = () => work(doc, user, key, ctrl.signal)
+  const run = () => work(doc, user, ctrl.signal)
   if (navigator.locks) navigator.locks.request(KEY, { signal: ctrl.signal }, run).catch(() => {})
   else void run()
   return () => ctrl.abort()

@@ -18,6 +18,7 @@ struct Report: Decodable {
   let folder: String?
   let name: String?
   let address: String?
+  let trusted: Bool?
   let cloud: String?
   let network: Bool?
   let lines: [Line]

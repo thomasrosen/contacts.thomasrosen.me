@@ -12,7 +12,7 @@ import type { YProp, YThing } from '@/model/schema'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { ThingAvatar } from './ThingAvatar'
-import { onMain } from '@/model/servers'
+import { askMain } from '@/model/door'
 
 /**
  * Profile photo import for social media entries, via unavatar.io (CORS-enabled, no key needed;
@@ -20,7 +20,7 @@ import { onMain } from '@/model/servers'
  * requests, and unavatar's Instagram provider needs a paid plan, so Instagram uses the Threads
  * provider (Threads accounts share the Instagram username).
  */
-type Provider = { name: string; via?: string; credit?: { label: string; href: string }; user: (v: string) => string | null; url: (u: string, key: string) => string }
+type Provider = { name: string; via?: string; credit?: { label: string; href: string }; user: (v: string) => string | null; url: (u: string) => string }
 
 /** "name", "@name" or a profile URL on one of `hosts` (first path segment, "@" stripped). */
 const username = (hosts: RegExp, path: RegExp = /^\/@?([^/?#\s]+)/) => (v: string) => {
@@ -34,7 +34,7 @@ const username = (hosts: RegExp, path: RegExp = /^\/@?([^/?#\s]+)/) => (v: strin
   return /^[\w%.-]+$/.test(u) ? u : null
 }
 
-const unavatar = (provider: string, prefix = '') => (u: string, _key: string) => `https://unavatar.io/${provider}/${prefix}${encodeURIComponent(u)}?fallback=false`
+const unavatar = (provider: string, prefix = '') => (u: string) => `https://unavatar.io/${provider}/${prefix}${encodeURIComponent(u)}?fallback=false`
 
 const THREADS = username(/^threads\.(net|com)$/i)
 const X: Provider = { name: 'X', user: username(/^(x|twitter)\.com$/i), url: unavatar('x') }
@@ -48,24 +48,24 @@ const PROVIDERS: Record<string, Provider> = {
     name: tr('socialPhoto.snapchat'),
     credit: { label: tr('socialPhoto.from-snapchat'), href: 'https://www.snapchat.com' },
     user: username(/^snapchat\.com$/i, /^\/(?:add\/)?@?([^/?#\s]+)/),
-    url: (u, key) => onMain(`/api/snapchat-photo?user=${encodeURIComponent(u)}&key=${encodeURIComponent(key)}`),
+    url: (u) => `/api/snapchat-photo?user=${encodeURIComponent(u)}`,
   },
   x: X,
   twitter: X,
 }
 
-function photoImportFor(label: string, value: string, key: string) {
+function photoImportFor(label: string, value: string) {
   const p = PROVIDERS[label.trim().toLowerCase()]
   const user = p && value.trim() ? p.user(value) : null
   const credit = p?.credit ?? { label: tr('socialPhoto.from-unavatar'), href: 'https://unavatar.io' }
-  return p && user ? { name: p.name, via: p.via, credit, user, url: p.url(user, key) } : null
+  return p && user ? { name: p.name, via: p.via, credit, user, url: p.url(user) } : null
 }
 
 type Source = NonNullable<ReturnType<typeof photoImportFor>>
 
 /** Fetches a profile photo; null = there is none (don't try again), throws on errors worth retrying. */
 async function fetchProfilePhoto(source: Source): Promise<Blob | null> {
-  const res = await fetch(source.url)
+  const res = await (source.url.startsWith('/') ? askMain : fetch)(source.url)
   if (res.status === 429) throw new Error(tr('socialPhoto.limit'))
   if (res.status === 401) throw new Error(tr('socialPhoto.not-signed-in'))
   if (res.status >= 500 && res.status !== 502) throw new Error(tr('socialPhoto.unreachable-status', { status: res.status }))
@@ -91,8 +91,8 @@ const inFlight = new Set<string>()
  * "Bild … laden" loads it again with a preview.
  */
 export function SocialPhotoImport({ thing, propId, prop, label, value }: { thing: YThing; propId: string; prop: YProp; label: string; value: string }) {
-  const { doc, user, accessKey } = useApp()
-  const source = photoImportFor(label, value, accessKey)
+  const { doc, user } = useApp()
+  const source = photoImportFor(label, value)
   useMediaVersion()
   const existing = source ? mediaWith(doc, thingIdOf(thing)!).find((m) => m.props.source?.service === source.name && m.props.source.user === source.user) : undefined
   const mini = useMediaSrc(existing, 64)

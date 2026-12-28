@@ -62,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     if r?.state == "running" {
       act("scan", #selector(scan))
       act("pause", #selector(pause))
+      if r?.trusted == false { act("trust", #selector(trust)) }
     }
     if r?.state == "paused" { act("resume", #selector(resume)) }
     if r?.state == "no-database" { act("new-database", #selector(newDatabase)) }
@@ -77,6 +78,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
   }
   @objc private func scan() { server.tell("scan") }
   @objc private func pause() { server.tell("pause") }
+  /// macOS asks for the password of this user
+  @objc private func trust() { server.tell("trust") }
   @objc private func resume() { server.tell("resume") }
   @objc private func newDatabase() { server.tell("new-database") }
 

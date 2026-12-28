@@ -1,0 +1,164 @@
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { ask, onServer, serverState } from '@/browser/page'
+import { AppWindow, Database, HardDrive, X } from '@/components/icons'
+import { Button } from '@/components/ui/button'
+import { number, tr } from '@/i18n'
+import { fmtBytes } from '@/lib/bytes'
+import { askMain, leave } from '@/model/door'
+import { forgetServer, knownServers, mainServer, onServers, remember, strip, type Known } from '@/model/servers'
+import { localStorageUse, serverStorageUse, type LocalStorage } from '@/model/storage'
+import type { Archived, ServerInfo, Used } from '@/server/homes'
+import type { SessionInfo } from '@/server/sessions'
+import { fmtTime } from './Fields'
+import { AddRow, Group } from './Grouped'
+import { Notice } from './Notice'
+import { hostOf, ServerForm, UsedBy } from './Servers'
+import { StorageUse } from './StorageBar'
+import { SyncRow } from './SyncRow'
+
+const onState = (f: () => void) => onServer('state', f)
+const ICONS = { archive: HardDrive, relay: Database, device: AppWindow }
+/** Asked again every so often, as long as it is looked at. */
+function useAsked<T>(f: () => Promise<T | undefined>, ms = 15_000, about?: unknown): [T | undefined, () => void] {
+  const [now, setNow] = useState<T>(), [n, setN] = useState(0)
+  useEffect(() => {
+    let on = true
+    const look = () => void f().then((x) => on && x !== undefined && setNow(x), () => {})
+    look()
+    const timer = setInterval(look, ms)
+    return () => {
+      on = false
+      clearInterval(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n, about])
+  return [now, () => setN((x) => x + 1)]
+}
+const json = async <T,>(path: string): Promise<T | undefined> => {
+  const res = await ask(path)
+  return res.ok ? ((await res.json()) as T) : undefined
+}
+
+type There = Record<string, { there?: boolean; url: string }>
+const lines = (...text: (string | false | undefined | 0)[]) => text.filter(Boolean).join('\n')
+const idLine = (id: string | undefined) => id && tr('servers.id', { id })
+
+/** Where the address book and the originals are: this browser, the server it is kept the same with, and the archives. */
+export function ServerList() {
+  const state = useSyncExternalStore(onState, serverState), known = useSyncExternalStore(onServers, knownServers)
+  const [local, setLocal] = useState<LocalStorage>(), [used, setUsed] = useState<Used>(), [adding, setAdding] = useState<string>()
+  useEffect(() => {
+    let on = true
+    void localStorageUse().then((x) => on && setLocal(x), () => {})
+    void serverStorageUse().then((x) => on && setUsed(x?.used))
+    return () => void (on = false)
+  }, [])
+  const [told] = useAsked(() => json<ServerInfo[]>('/media/servers')), [all] = useAsked(() => json<Archived>('/media/archived'))
+  const [there] = useAsked(() => json<There>('/device/sources'), 15_000, known)
+  if (!state) return null
+  const main = mainServer(), mainId = state.main ?? main.id, others = known.filter((s) => s.url !== main.url)
+  const archives = (told ?? []).filter((s) => s.kind === 'archive' && s.id !== mainId)
+  const rows: { id: string; info?: ServerInfo; at?: Known }[] = [
+    ...archives.map((info) => ({ id: info.id, info, at: others.find((o) => o.id === info.id) })),
+    ...others.filter((o) => !archives.some((s) => s.id === o.id)).map((at) => ({ id: at.id ?? at.url, at })),
+  ]
+  const disconnect = (s: Known) => {
+    // an archive the cloud knows is still in the list; another one is remembered for the next time
+    if (archives.some((a) => a.id === s.id)) forgetServer(s.url)
+    else remember(strip(s))
+    void leave(s.url)
+  }
+  return (
+    <>
+      {state.temporary && <Notice className="mx-3 mb-4">{tr('syncOverview.temporary')}</Notice>}
+      <Group title={tr('syncOverview.servers')}>
+        <SyncRow on picture={<AppWindow className="size-5" />} title={tr('syncOverview.this-browser')} sub={lines(tr('syncOverview.this-browser-about'), idLine(state.own))}>
+          {local && <StorageUse parts={local.parts} />}
+        </SyncRow>
+        {state.peers.map((p) => {
+          const Icon = ICONS[p.kind]
+          return (
+            <SyncRow
+              key={p.id}
+              on={p.connected}
+              picture={<Icon className="size-5" />}
+              title={p.name}
+              sub={lines(p.connected && !p.loaded ? tr('syncOverview.server-loading', { part: Math.round(p.part * 100) }) : !!p.lastSyncAt && tr('servers.last-there', { when: fmtTime(p.lastSyncAt) }), main.url || location.origin, idLine(mainId))}
+              fault={p.rejected ? tr('transfer.password') : undefined}
+            >
+              {used && <UsedBy used={used} />}
+            </SyncRow>
+          )
+        })}
+        {rows.map(({ id, info, at }) => {
+          const kind = info?.kind ?? at!.kind, name = info?.name ?? at!.name, Icon = ICONS[kind], now = at?.signedIn ? there?.[at.url] : undefined
+          const all = [...(at ? [now?.url ?? at.url] : []), ...(info?.at ?? [])], addresses = all.filter((a, i) => all.findIndex((b) => hostOf(b) === hostOf(a)) === i)
+          return (
+            <SyncRow
+              key={id}
+              on={!!now?.there}
+              picture={<Icon className="size-5" />}
+              title={name}
+              sub={lines(!!info?.seenAt && tr('servers.last-there', { when: fmtTime(info.seenAt) }), addresses.join('\n'), idLine(info?.id ?? at?.id), info?.frees && tr('servers.frees'))}
+              fault={now?.there === false ? tr('transfer.password') : undefined}
+              action={
+                at?.signedIn && now?.there !== false ? (
+                  <Button variant="ghost" size="icon" title={tr('servers.disconnect', { name })} onClick={() => disconnect(at)}>
+                    <X />
+                  </Button>
+                ) : (
+                  adding === undefined && (
+                    <Button variant="secondary" size="sm" onClick={() => setAdding(addresses[0] ?? '')}>
+                      {tr('servers.connect')}
+                    </Button>
+                  )
+                )
+              }
+            >
+              {info?.used && <UsedBy used={info.used} />}
+            </SyncRow>
+          )
+        })}
+        {!!all?.missing && !!archives.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('archive.n-missing', { n: number(all.missing), size: fmtBytes(all.missingBytes) })}</p>}
+        {adding === undefined ? <AddRow label={tr('servers.add')} onClick={() => setAdding('')} /> : <ServerForm first={adding} onDone={() => setAdding(undefined)} />}
+      </Group>
+    </>
+  )
+}
+
+/** Every browser and archive that is signed in to the same server, each with a session of its own. */
+export function SignedIn() {
+  const [list, again] = useAsked(async () => {
+    const res = await askMain('/api/sessions')
+    return res.ok ? ((await res.json()) as SessionInfo[]) : undefined
+  }, 60_000)
+  if (!list?.length) return null
+  const end = async ({ id, name }: SessionInfo) => {
+    if (!confirm(tr('servers.sign-out-confirm', { name }))) return
+    await askMain('/api/session/end', { method: 'POST', body: JSON.stringify({ id }), headers: { 'content-type': 'application/json' } })
+    again()
+  }
+  return (
+    <Group title={tr('servers.signed-in')}>
+      {list.map((s) => {
+        const Icon = s.kind === 'archive' ? HardDrive : AppWindow
+        return (
+          <SyncRow
+            key={s.id}
+            picture={<Icon className="size-5" />}
+            title={s.name}
+            sub={s.own ? tr('syncOverview.this-browser') : tr('servers.last-there', { when: fmtTime(s.used) })}
+            action={
+              !s.own && (
+                <Button variant="secondary" size="sm" onClick={() => void end(s)}>
+                  {tr('settings.sign-out')}
+                </Button>
+              )
+            }
+          />
+        )
+      })}
+      <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('servers.signed-in-about')}</p>
+    </Group>
+  )
+}

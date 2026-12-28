@@ -179,7 +179,7 @@ function PlaceField({
   className?: string
   autoFocus?: boolean
 }) {
-  const { doc, accessKey } = useApp()
+  const { doc } = useApp()
   const { online } = useSyncStatus()
   const [query, setQuery] = useState<string | null>(null)
   const [osmHits, setOsmHits] = useState<PlaceHit[]>([])
@@ -191,7 +191,7 @@ function PlaceField({
     if (!searching || !online || (query ?? '').trim().length < 3) return
     const ctrl = new AbortController()
     const timer = setTimeout(() => {
-      searchPlaces(field, query!, context ?? '', accessKey, ctrl.signal)
+      searchPlaces(field, query!, context ?? '', ctrl.signal)
         .then(setOsmHits)
         .catch(() => setOsmHits([]))
     }, 450)
@@ -199,7 +199,7 @@ function PlaceField({
       clearTimeout(timer)
       ctrl.abort()
     }
-  }, [searching, online, query, field, context, accessKey])
+  }, [searching, online, query, field, context])
 
   const osm = searching && online && (query ?? '').trim().length >= 3 ? osmHits : []
   const book = searching ? bookHits(doc, field, query!, things) : []
@@ -332,7 +332,7 @@ function AddressPreview({ parts, from, query, children }: { parts: AddressParts;
 
 /** place: the place of an event, or the address of a place – only where it is, without a label and a period of its own */
 export function AddressRow({ thingId, thing, def, propId, prop, removable, autoFocus, place: placeOnly = false }: { thingId: string; thing: YThing; def: FieldDef; propId: string; prop: YProp; removable: boolean; autoFocus?: boolean; place?: boolean }) {
-  const { doc, user, select, accessKey } = useApp()
+  const { doc, user, select } = useApp()
   const text = propValue(prop)
   const parts = partsOf(prop)
   const label = (prop.get('label') as string) ?? ''
@@ -587,7 +587,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       })
     apply(hit.parts)
     if (hit.source === 'osm')
-      void placeDetails(hit, accessKey).then((p) => {
+      void placeDetails(hit).then((p) => {
         if (n === latestPick.current) apply(p)
       })
   }
@@ -596,7 +596,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const pasteLink = async (pasted: string) => {
     const n = ++latestPick.current
     setLinkState('loading')
-    const p = await readShared(pasted, accessKey, true).catch(() => undefined)
+    const p = await readShared(pasted, true).catch(() => undefined)
     if (n !== latestPick.current) return
     if (p === undefined) return setLinkState(navigator.onLine ? tr('common.link-unreadable') : tr('common.online-only'))
     if (p?.list) return setLinkState(tr('common.link-is-list'))

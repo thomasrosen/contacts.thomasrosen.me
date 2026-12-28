@@ -7,21 +7,24 @@ import { hasPreview, PREVIEW_SIZES, type Media, type MediaCreate } from '../mode
 import { readFileInfo } from '../model/mediaFile'
 import { ROOM } from '../model/room'
 import { getRoots } from '../model/schema'
+import type { Access } from '../model/session'
 import type { SendError } from '../model/transfer'
 import { decode, isPlain, MAX_WRITTEN } from '../model/writtenText'
 import { decodeUpdates } from '../model/updates'
 import { AddressBook, type Client } from '../server/book'
 import type { Archived, Read } from '../server/homes'
+import { IP } from '../server/http'
 import { pack, type Packed } from '../server/pack'
 import { Peers } from '../server/peers'
 import { WrongFile } from '../server/ports'
-import { databaseOf, OWN, readMark, stateOf, writeMark, type Config } from './config'
+import { databaseOf, isPassword, OWN, readMark, stateOf, writeMark, type Config } from './config'
 import { openDatabase } from './database'
 import { archiveFiles, sumsOf, type Sums } from './files'
 import { Folder, type Reading } from './scan'
 import { mimeOf } from './mimes'
 import { Pictures } from './pictures'
 import { reach } from './reach'
+import { cloudUrl } from './sessions'
 
 /*
  * The start script for an archive: the same server as in the cloud and in the browser
@@ -70,7 +73,8 @@ export type Status = {
   faults: [path: string, why: string][]
 }
 
-export async function openArchive(config: Config, changed: (s: Status) => void) {
+/** `cloud`: the session there; `at`: where this archive can be reached. */
+export async function openArchive(config: Config, cloud: Access, changed: (s: Status) => void, at: () => string[] = () => []) {
   const { folder, id: me } = config, there = () => stateOf(config) === 'ok'
   const file = databaseOf(folder), db = openDatabase(file), { sql } = db, clients = new Set<Client>()
   writeMark(folder, { ...readMark(folder), id: me, started: true })
@@ -79,6 +83,9 @@ export async function openArchive(config: Config, changed: (s: Status) => void) 
     name: ROOM,
     leads: false,
     kind: 'archive',
+    id: me,
+    label: config.name,
+    password: config.password ? { stored: config.password, is: (given) => isPassword(given, config.password) } : undefined,
     sql,
     transaction: db.transaction,
     databaseBytes: db.bytes,
@@ -92,7 +99,7 @@ export async function openArchive(config: Config, changed: (s: Status) => void) 
     later: (work) => void work.catch((err) => console.error('server', err)),
     // the trash and the backups of the address book are for the cloud; this one copies its whole database
     wakeAt: { get: async () => Infinity, set: async () => {} },
-    ipOf: () => '',
+    ipOf: (r) => r.headers.get(IP) ?? '',
   })
   await book.start()
   // what is not done yet; `mirrored`: everything of a file is here
@@ -110,14 +117,14 @@ export async function openArchive(config: Config, changed: (s: Status) => void) 
       book,
       files,
       clients,
-      transport: (url) => reach(url, config.cloud.password),
+      transport: (url) => reach(url, cloud),
       online: () => true,
       changed: () => said(),
       progress: () => {},
       stays: () => true,
-      archive: { id: me, name: config.name, frees: config.cloud.deleteOriginals === true, used: () => book.used() },
+      archive: { id: me, name: config.name, frees: config.cloud.deleteOriginals === true, used: () => book.used(), at },
     },
-    [{ id: 'cloud', name: 'Cloud', url: `${config.cloud.url.replace(/\/+$/, '')}/parties/address-book/${ROOM}`, kind: 'relay' }],
+    [{ id: 'cloud', name: 'Cloud', url: `${cloudUrl(config)}/parties/address-book/${ROOM}`, kind: 'relay' }],
   )
   const has = (id: string, { hash, size }: Pick<Sums, 'hash' | 'size'>) => peers.has([{ id, hash, size }])
   const ask = async (path: string, init?: RequestInit) => {

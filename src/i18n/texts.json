@@ -966,9 +966,9 @@
       "de-DE": "Neues Datenformat",
       "en-GB": "New Data Format"
     },
-    "app.password-changed": {
-      "de-DE": "Das gemeinsame Passwort wurde geändert. Bitte das neue eingeben.",
-      "en-GB": "The shared password has changed. Please enter the new one."
+    "app.password-often": {
+      "de-DE": "Zu viele falsche Passwörter. Bitte 10 Minuten warten.",
+      "en-GB": "Too many wrong passwords. Please wait 10 minutes."
     },
     "app.password-wrong": {
       "de-DE": "Passwort falsch.",
@@ -981,6 +981,10 @@
     "app.sign-in": {
       "de-DE": "Los",
       "en-GB": "Continue"
+    },
+    "app.signed-out": {
+      "de-DE": "Nicht mehr angemeldet. Bitte das Passwort eingeben.",
+      "en-GB": "No longer signed in. Please enter the password."
     },
     "app.trouble-reset": {
       "de-DE": "Probleme? App zurücksetzen",
@@ -1122,15 +1126,27 @@
       "de-DE": "Keine Verbindung zur Cloud",
       "en-GB": "No connection to the cloud"
     },
+    "archive.cloud-often": {
+      "de-DE": "Zu viele falsche Passwörter. Bitte 10 Minuten warten.",
+      "en-GB": "Too many wrong passwords. Please wait 10 minutes."
+    },
     "archive.cloud-outdated": {
-      "de-DE": "Die Cloud ist noch zu alt für Archive",
-      "en-GB": "The cloud is too old for archives"
+      "de-DE": "Die Cloud ist noch zu alt für diese Version",
+      "en-GB": "The cloud is too old for this version"
     },
     "archive.cloud-password": {
       "de-DE": "Passwort der Cloud",
       "en-GB": "Cloud Password"
     },
     "archive.cloud-rejected": {
+      "de-DE": "Bei der Cloud abgemeldet. Passwort neu eingeben.",
+      "en-GB": "Signed out of the cloud. Enter the password again."
+    },
+    "archive.cloud-unreachable": {
+      "de-DE": "Die Cloud ist nicht erreichbar. Zum Anmelden wird sie gebraucht.",
+      "en-GB": "The cloud can’t be reached. It is needed for signing in."
+    },
+    "archive.cloud-wrong": {
       "de-DE": "Das Passwort der Cloud stimmt nicht",
       "en-GB": "The cloud password is wrong"
     },
@@ -1316,13 +1332,25 @@
       "de-DE": "Contacts Archiv",
       "en-GB": "Contacts Archive"
     },
+    "archive.trust": {
+      "de-DE": "Safari den Zugriff erlauben …",
+      "en-GB": "Allow Access for Safari…"
+    },
+    "archive.trust-by-hand": {
+      "de-DE": "Dieses Zertifikat von Hand als vertrauenswürdig eintragen: {file}",
+      "en-GB": "Mark this certificate as trusted by hand: {file}"
+    },
+    "archive.trusted": {
+      "de-DE": "Browser auf diesem Mac vertrauen jetzt dem Archiv",
+      "en-GB": "Browsers on this Mac now trust the archive"
+    },
     "archive.unchanged": {
       "de-DE": "Unverändert",
       "en-GB": "Unchanged"
     },
     "archive.usage": {
-      "de-DE": "contacts-archiv init | start | status | set | where\n  --config DATEI  --folder ORDNER  --cloud ADRESSE  --cloud-password …  --password …  --name …  --port …\n  --delete-in-cloud true | false (Originale in der Cloud löschen, sobald sie hier liegen; normal false)",
-      "en-GB": "contacts-archiv init | start | status | set | where\n  --config FILE  --folder FOLDER  --cloud ADDRESS  --cloud-password …  --password …  --name …  --port …\n  --delete-in-cloud true | false (delete originals in the cloud once they are here; normally false)"
+      "de-DE": "contacts-archiv init | start | status | set | trust | where\n  --config DATEI  --folder ORDNER  --cloud ADRESSE  --cloud-password …  --password …  --name …  --port …\n  --delete-in-cloud true | false (Originale in der Cloud löschen, sobald sie hier liegen; normal false)",
+      "en-GB": "contacts-archiv init | start | status | set | trust | where\n  --config FILE  --folder FOLDER  --cloud ADDRESS  --cloud-password …  --password …  --name …  --port …\n  --delete-in-cloud true | false (delete originals in the cloud once they are here; normally false)"
     },
     "area.nothing-here": {
       "de-DE": "Hier ist nichts.",
@@ -8760,8 +8788,8 @@
       "en-GB": "Server address"
     },
     "servers.address-wrong": {
-      "de-DE": "Das ist keine Adresse",
-      "en-GB": "That is not an address"
+      "de-DE": "Keine gültige Adresse. Ohne HTTPS geht nur dieser Computer.",
+      "en-GB": "Not a valid address. Only this computer works without HTTPS."
     },
     "servers.connect": {
       "de-DE": "Verbinden",
@@ -8779,9 +8807,21 @@
       "de-DE": "Was hier liegt, löscht die Cloud bei sich",
       "en-GB": "The cloud deletes its copy of what is here"
     },
+    "servers.id": {
+      "de-DE": "ID {id}",
+      "en-GB": "ID {id}"
+    },
     "servers.last-there": {
       "de-DE": "Zuletzt da: {when}",
       "en-GB": "Last there: {when}"
+    },
+    "servers.off": {
+      "de-DE": "Nicht verbunden",
+      "en-GB": "Not connected"
+    },
+    "servers.on": {
+      "de-DE": "Verbunden",
+      "en-GB": "Connected"
     },
     "servers.original-away": {
       "de-DE": "Das Original liegt nur in einem Archiv, das gerade nicht erreichbar ist",
@@ -8811,9 +8851,25 @@
       "de-DE": "Anderer Server",
       "en-GB": "Other Server"
     },
+    "servers.outdated": {
+      "de-DE": "Auf diesem Server läuft eine alte Version. Bitte aktualisieren.",
+      "en-GB": "This server runs an old version. Please update it."
+    },
     "servers.server": {
       "de-DE": "Server",
       "en-GB": "Server"
+    },
+    "servers.sign-out-confirm": {
+      "de-DE": "{name} abmelden?",
+      "en-GB": "Sign out {name}?"
+    },
+    "servers.signed-in": {
+      "de-DE": "Angemeldet",
+      "en-GB": "Signed In"
+    },
+    "servers.signed-in-about": {
+      "de-DE": "Wer hier 4 Wochen nicht auftaucht, wird abgemeldet.",
+      "en-GB": "Anyone not seen here for 4 weeks is signed out."
     },
     "servers.unreachable": {
       "de-DE": "Server nicht erreichbar",
@@ -10109,17 +10165,9 @@
       "de-DE": "Läuft gerade",
       "en-GB": "In Progress"
     },
-    "syncOverview.server-connected": {
-      "de-DE": "Verbunden",
-      "en-GB": "Connected"
-    },
     "syncOverview.server-loading": {
       "de-DE": "Lädt … {part} %",
       "en-GB": "Loading… {part}%"
-    },
-    "syncOverview.server-offline": {
-      "de-DE": "Nicht erreichbar",
-      "en-GB": "Not reachable"
     },
     "syncOverview.servers": {
       "de-DE": "Server",
@@ -10480,8 +10528,8 @@
       "en-GB": "No connection to the server"
     },
     "transfer.password": {
-      "de-DE": "Der Server nimmt das Passwort nicht an",
-      "en-GB": "The server doesn’t accept the password"
+      "de-DE": "Nicht mehr angemeldet",
+      "en-GB": "No longer signed in"
     },
     "transfer.rejected": {
       "de-DE": "Vom Server abgelehnt ({status})",

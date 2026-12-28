@@ -184,6 +184,7 @@ import volumeOffSvg from '@material-symbols/svg-400/rounded/volume_off.svg?raw'
 import volumeUpSvg from '@material-symbols/svg-400/rounded/volume_up.svg?raw'
 import wandStarsSvg from '@material-symbols/svg-400/rounded/wand_stars.svg?raw'
 import warningSvg from '@material-symbols/svg-400/rounded/warning.svg?raw'
+import webAssetSvg from '@material-symbols/svg-400/rounded/web_asset.svg?raw'
 import widgetsSvg from '@material-symbols/svg-400/rounded/widgets.svg?raw'
 import wifiSvg from '@material-symbols/svg-400/rounded/wifi.svg?raw'
 import workSvg from '@material-symbols/svg-400/rounded/work.svg?raw'
@@ -369,6 +370,8 @@ export const UserX = /* @__PURE__ */ icon('person_off', personOffSvg)
 export const Volume = /* @__PURE__ */ icon('volume_up', volumeUpSvg)
 export const VolumeX = /* @__PURE__ */ icon('volume_off', volumeOffSvg)
 export const Wifi = /* @__PURE__ */ icon('wifi', wifiSvg)
+/** a window of a browser */
+export const AppWindow = /* @__PURE__ */ icon('web_asset', webAssetSvg)
 export const X = /* @__PURE__ */ icon('close', closeSvg)
 export const ZoomIn = /* @__PURE__ */ icon('zoom_in', zoomInSvg)
 export const ZoomOut = /* @__PURE__ */ icon('zoom_out', zoomOutSvg)

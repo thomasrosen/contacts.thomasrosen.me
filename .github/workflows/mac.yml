@@ -10,6 +10,7 @@ on:
       - 'mac/**'
       - 'src/archive/**'
       - 'src/server/**'
+      - 'src/model/session.ts'
       - 'vite.archive.ts'
       - '.github/workflows/mac.yml'
   pull_request:
@@ -25,8 +26,10 @@ concurrency:
 jobs:
   app:
     name: App for the Mac
-    runs-on: macos-15
-    timeout-minutes: 20
+    # with Intel: those with an Apple chip are often all taken, and the job is given up after 15 minutes.
+    # What is put up is for Apple chips all the same; the same thing for Intel is tried out here
+    runs-on: macos-15-intel
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -39,8 +42,9 @@ jobs:
         with:
           name: Contacts-Archiv
           path: dist-mac/Contacts-Archiv.zip
+      - run: mv dist-mac dist-mac-arm64 && mac/build.sh x64
       # files that are moved and disks that go are something else on a Mac
-      - run: npx vitest run archive
+      - run: npx vitest run archive sessions
       - run: npx vite build
       - name: Try it out
         env:

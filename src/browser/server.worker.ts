@@ -3,10 +3,12 @@ import type { ServerKind } from '../server/kinds'
 import type { MediaHost } from '../server/media'
 import { Peers, type Line, type Transport } from '../server/peers'
 import { nearby } from '../model/servers'
-import { stopStalled, putBody, request as send } from '../model/transfer'
+import { Access } from '../model/session'
+import { browserSessions } from '../model/sessionStore'
+import { stopStalled, atMost, putBody, request as send, type SendError } from '../model/transfer'
 import { deviceFiles, memoryDisk, opfsDisk, streamOf, wipeDisk } from './files'
 import { Room } from './keep'
-import { CHANNEL, channelOf, lockOf, PROTOCOL, type Ask, type DeviceStorage, type FromServer, type FromWorker, type Other, type ServerState, type Serving, type ToServer, type ToWorker } from './messages'
+import { CHANNEL, channelOf, lockOf, PROTOCOL, type Ask, type DeviceStorage, type FromServer, type FromWorker, type Other, type ServerState, type Serving, type ToServer, type ToWorker, type Way } from './messages'
 import { openDatabase } from './sqlite'
 
 /*
@@ -34,42 +36,114 @@ const cut: MediaHost['cut'] = async (picture, square, turn) => {
   return new Uint8Array(await (await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.76 })).arrayBuffer())
 }
 
-/** the password for the server that is signed in to, as the page last said it */
-let key = ''
+/** when somebody signed in, as the page last said it, and whether it is still about to get a session */
+let since = '', pending = false
 /** those that are only asked for files */
 let others: Other[] = []
-/** How a server like the one in the cloud is reached. `base`: up to the name of the address book. */
-const reach = (base: string, keyOf = () => key): Transport => {
-  const at = (path: string) => `${base}${path}${path.includes('?') ? '&' : '?'}key=${encodeURIComponent(keyOf())}`
-  return {
-    request: (path, init) => send(at(path), { ...init, ...nearby(base) }),
-    put: (path, body, type, onProgress) => putBody(at(path), body, type, onProgress),
-    open(on): Line {
-      const ws = new WebSocket(at('').replace(/^http/, 'ws'))
+
+const FIND_AGAIN = 30_000
+/** One other server: where it is at the moment, and the session there (src/model/session.ts). */
+class Reached {
+  url: string
+  readonly access: Access
+  private name: string
+  private more: (id: string) => Promise<string[]>
+  private looked = 0
+  /** `name`: the address it was signed in at; `more`: others it may have by now. */
+  constructor(name: string, more: (id: string) => Promise<string[]>) {
+    this.name = this.url = name
+    this.more = more
+    this.access = new Access(browserSessions, name, () => this.url, nearby)
+  }
+  /** A server that started again can have another port, or another address at home. Its id says that it is the same one. */
+  async find(): Promise<boolean> {
+    if (Date.now() - this.looked < FIND_AGAIN || !navigator.onLine) return false
+    this.looked = Date.now()
+    const id = (await this.access.server())?.id
+    for (const url of id ? [this.name, ...(await this.more(id))] : []) {
+      if (url === this.url) continue
+      const res = await fetch(`${url}/api/who`, { ...nearby(url), signal: AbortSignal.timeout(4000) }).catch(() => null)
+      if (((await res?.json().catch(() => undefined)) as { id?: string } | undefined)?.id !== id) continue
+      this.url = url
+      return true
+    }
+    return false
+  }
+  private header = async (): Promise<Record<string, string>> => {
+    const token = await this.access.token()
+    return token ? { 'x-access-key': token } : {}
+  }
+  /** With a new token if the old one is not taken any more, and at another address if it is not there. */
+  async do<T>(f: (headers: Record<string, string>) => Promise<T>): Promise<T> {
+    try {
+      return await f(await this.header())
+    } catch (err) {
+      const { status, kind } = err as SendError
+      if (status === 401) this.access.forget()
+      else if (kind !== 'offline' || !(await this.find())) throw err
+      return f(await this.header())
+    }
+  }
+  /** false: signed out there, or never signed in; undefined: not reached. */
+  async welcome(): Promise<boolean | undefined> {
+    try {
+      if (!(await this.access.token())) return pending ? undefined : false
+      await this.do((headers) => send(`${this.url}/api/check`, { ...nearby(this.url), headers }))
+      return true
+    } catch (err) {
+      return (err as SendError).status === 401 ? false : undefined
+    }
+  }
+}
+
+/** How a server like the one in the cloud is reached. `path`: up to the name of the address book. */
+const reach = (to: Reached, path: string): Transport => ({
+  request: (at, init) => to.do((headers) => send(to.url + path + at, { ...init, ...nearby(to.url), headers: { ...(init?.headers as Record<string, string>), ...headers } })),
+  put: (at, body, type, onProgress) => to.do((headers) => putBody(to.url + path + at, body, type, onProgress, headers)),
+  open(on): Line {
+    let ws: WebSocket | undefined, over = false
+    const start = async () => {
+      const token = await to.access.token()
+      if (over) return
+      // the browser gives no way to say it in a header
+      ws = new WebSocket(`${(to.url || location.origin).replace(/^http/, 'ws')}${path}?key=${encodeURIComponent(token ?? '')}`)
       ws.binaryType = 'arraybuffer'
       ws.onopen = on.open
       ws.onmessage = ({ data }) => on.message(typeof data === 'string' ? data : new Uint8Array(data as ArrayBuffer))
       ws.onclose = ws.onerror = on.close
-      return {
-        send: (data) => ws.readyState === WebSocket.OPEN && ws.send(data as Uint8Array<ArrayBuffer>),
-        close: () => {
-          ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null
-          ws.close()
-        },
-      }
-    },
-    async welcome() {
-      const res = await fetch(new URL(`/api/check?key=${encodeURIComponent(keyOf())}`, base), nearby(base)).catch(() => null)
-      return res?.status === 401 ? false : res?.ok ? true : undefined
-    },
-  }
-}
+    }
+    start().catch(async (err: SendError) => {
+      if (err.kind === 'offline') await to.find()
+      if (!over) on.close()
+    })
+    return {
+      send: (data) => ws?.readyState === WebSocket.OPEN && ws.send(data as Uint8Array<ArrayBuffer>),
+      close: () => {
+        over = true
+        if (!ws) return
+        ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null
+        ws.close()
+      },
+    }
+  },
+  welcome: () => to.welcome(),
+})
 
 const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } })
 const nothing = (status = 204) => new Response(null, { status })
 
 async function start(name: string, main: { url: string; name: string; kind: ServerKind }) {
-  const bookOn = (url: string) => `${url || location.origin}/parties/address-book/${name}`
+  const at = `/parties/address-book/${name}`, reached = new Map<string, Reached>()
+  /** By the address it was signed in at, '' for where the app comes from. */
+  const to = (url: string) => {
+    let r = reached.get(url)
+    if (!r) reached.set(url, (r = new Reached(url, async (id) => {
+        // an archive says it to the server that is signed in to
+        if (url !== main.url) await peers.main()?.servers().catch(() => {})
+        return book.library.homes.servers().find((s) => s.id === id)?.at ?? []
+      })))
+    return r
+  }
   const db = await openDatabase(name), { sql } = db, spare = memoryDisk(), clients = new Set<Client>()
   const files = deviceFiles(sql, db.temporary ? spare : opfsDisk(spare), () => room.soon())
   const room: Room = new Room(sql, files, (id) => peers.waits(id))
@@ -97,17 +171,17 @@ async function start(name: string, main: { url: string; name: string; kind: Serv
       book,
       files,
       clients,
-      transport: (url) => reach(url),
-      sources: () => others.map((o) => ({ id: o.id ?? o.url, name: o.name, server: reach(bookOn(o.url), () => o.key) })),
+      transport: () => reach(to(main.url), at),
+      sources: () => others.map((o) => ({ id: o.id ?? o.url, name: o.name, server: reach(to(o.url), at) })),
       online: () => navigator.onLine,
       changed: () => void (stopped || (telling ??= setTimeout(tellState, 60))),
       progress: (id, part) => tell({ progress: [id, part] }),
       stays: room.laid,
     },
     // "cloud": whichever it is, there is one, and a new one only after signing out
-    [{ id: 'cloud', name: main.name, url: bookOn(main.url), kind: main.kind }],
+    [{ id: 'cloud', name: main.name, url: `${main.url || location.origin}${at}`, kind: main.kind }],
   )
-  const state = (): ServerState => ({ peers: peers.state(), temporary: db.temporary || spare.size() > 0 })
+  const state = (): ServerState => ({ peers: peers.state(), temporary: db.temporary || spare.size() > 0, since, own: book.is().id, main: to(main.url).access.now?.server.id })
   const tellState = () => {
     clearTimeout(telling)
     telling = undefined
@@ -196,6 +270,23 @@ async function start(name: string, main: { url: string; name: string; kind: Serv
           geo: sum('SELECT COALESCE(SUM(size), 0) AS n FROM geo'),
         } satisfies DeviceStorage)
       }
+      // what the page needs for asking one of them itself
+      case '/device/way': {
+        const { url, fresh } = await read<{ url: string; fresh?: boolean }>(), r = to(url)
+        if (fresh) r.access.forget()
+        const token = await r.access.token(20 * 60_000).catch(async (err: SendError) => (err.kind === 'offline' && (await r.find()) ? r.access.token() : undefined)).catch(() => undefined)
+        return token ? json({ url: r.url, token, until: r.access.now!.until } satisfies Way) : nothing(404)
+      }
+      // which of those that are only asked for files are there, by their address
+      case '/device/sources':
+        await atMost(5000, peers.main()?.servers().catch(() => {}) ?? Promise.resolve(), undefined)
+        return json(Object.fromEntries(await Promise.all(others.map(async (o) => [o.url, { there: await atMost(8000, to(o.url).welcome(), undefined), url: to(o.url).url }]))))
+      case '/device/leave': {
+        const { url } = await read<{ url: string }>()
+        await to(url).access.end()
+        reached.delete(url)
+        return nothing()
+      }
       // the address book is loaded again, or everything goes with whoever signs out
       case '/device/wipe':
         stopped = true
@@ -232,6 +323,11 @@ async function start(name: string, main: { url: string; name: string; kind: Serv
     clients,
     state,
     request,
+    /** Somebody signed in again. */
+    renewed() {
+      for (const r of reached.values()) r.access.forget()
+      peers.again()
+    },
     stop() {
       peers.stop()
       room.stop()
@@ -282,9 +378,11 @@ async function hear(m: ToServer) {
     const s = await starting
     if (!s || stopped) return
     others = m.others ?? []
-    if (m.key !== key) {
-      key = m.key
-      s.peers.again()
+    pending = !!m.pending
+    if (m.since !== since) {
+      // the first time it is just what there is
+      if (since) s.renewed()
+      since = m.since
     }
     tab.tell({ state: s.state() })
     tab.tell({ ready: true })
@@ -323,7 +421,6 @@ channel.onmessage = ({ data }: MessageEvent<ToServer | Serving>) => void ('from'
 scope.onmessage = ({ data }) => {
   if ('start' in data) {
     own = scope.name
-    key = data.start.key
     starting = start(data.start.name, data.start.main).then(
       (s) => (server = s),
       (err) => (console.error('start', err), scope.postMessage({ failed: String(err) }), undefined),

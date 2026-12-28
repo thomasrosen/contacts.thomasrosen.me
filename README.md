@@ -57,7 +57,7 @@ Für Originale auf einer eigenen Festplatte (`src/archive/`, Node mit seinem eig
 - Es sagt der Cloud alle 10 Minuten, wie viel Platz es wofür braucht (`used`); zu sehen für jeden Server unter „Synchron“
 - Im Ordner liegt `.contacts`: Datenbank mit den Kopien der letzten 7 Tage, Vorschauen, Nummer des Archivs. Ist die Platte weg, der Ordner ein anderer oder fehlt die Datenbank, tut es nichts und sagt es (`stateOf` in `config.ts`). Datenbank neu aufbauen: `start --new-database`
 - `main.ts`: `start` passt nur auf und startet den Server (`run`) als eigenen Prozess, sobald der Ordner da ist. Einstellungen stehen in einer YAML-Datei (`where` zeigt, wo), mehrere Archive mit `--config`
-- Es hat ein eigenes Passwort und ist normal nur von diesem Computer aus erreichbar (`http://localhost:4748`). In der App: beim Anmelden „Server“, oder unter „Synchron“ als weiterer Server, der nur nach Originalen gefragt wird (`src/model/servers.ts`). Chrome fragt einmal, ob die Seite das darf. Safari erlaubt von einer https-Seite nur https; dafür `https: { cert, key }` in der YAML-Datei
+- Es hat ein eigenes Passwort und ist normal nur von diesem Computer aus erreichbar (`http://localhost:4748`). In der App: beim Anmelden „Server“, oder unter „Synchron“ als weiterer Server, der nur nach Originalen gefragt wird (`src/model/servers.ts`). Chrome fragt einmal, ob die Seite das darf. HTTPS und HTTP laufen auf demselben Port (`certificate.ts`): HTTP nur von diesem Computer, aus dem Netzwerk nur HTTPS. Das Zertifikat macht das Archiv selbst, es gilt nur für `localhost` und `<name>.local`. Safari braucht es, dafür einmal `trust` oder im Menü der Mac-App „Safari den Zugriff erlauben …“. Ein anderes: `https: { cert, key }` in der YAML-Datei
 
 ```
 npm run build:archive
@@ -425,8 +425,19 @@ Benötigtes GitHub-Secret (Settings → Secrets and variables → Actions):
 
 Die Account-ID steht in `wrangler.jsonc`.
 
-Das App-Passwort `ACCESS_KEY` liegt als Secret direkt beim Worker (einmalig per `npx wrangler secret put ACCESS_KEY`)
-und bleibt bei Deploys erhalten.
+### Anmeldung
+
+Das Passwort wird nur beim Anmelden gesagt und nirgends aufgehoben (`src/server/sessions.ts`, `src/model/session.ts`, im Browser `src/model/door.ts`).
+
+- Jeder Browser und jedes Archiv hat bei jedem Server eine eigene Sitzung: ein Schlüsselpaar, dessen privater Teil im Browser nicht ausgelesen werden kann (WebCrypto, IndexedDB). Damit unterschreibt er die Bitte um ein Token, das 30 Minuten gilt. Mit jedem Token wechseln die Schlüssel. Wird ein ersetzter Schlüssel noch einmal benutzt, hat jemand eine Kopie: Dann endet die Sitzung für beide.
+- 4 Wochen nach der letzten Benutzung ist sie zu Ende, ebenso nach einem neuen Passwort oder über „Synchron“, „Angemeldet“. Offene Verbindungen gehen dann zu. Daten im Browser bleiben, auch noch nicht gesendete.
+- Nach 10 verschiedenen falschen Passwörtern wartet eine IP-Adresse 10 Minuten, auch bei CardDAV und CalDAV.
+- Jeder Server hat eine feste ID (`/api/who`). Ist er unter seiner Adresse nicht da, wird er unter den anderen gesucht, die er der Cloud gesagt hat, und an der ID erkannt.
+- Als Kopfzeile `x-access-key` oder `?key=` geht vorerst auch das Passwort selbst, für ältere Versionen und Skripte.
+- `safeHeaders` (`scripts/boot.ts`) schreibt die Regeln für den Browser: nur Skripte der App, kein Einbetten, nur HTTPS. Was sie verbieten und die App doch braucht, lässt jeden Klicktest scheitern.
+- Geprüft in `tests/model/sessions.test.ts` und `tests/app/session.spec.ts`. Sitzungen gibt es wie API-Schlüssel nicht in API und MCP.
+
+Das App-Passwort `ACCESS_KEY` liegt als Secret direkt beim Worker (einmalig per `npx wrangler secret put ACCESS_KEY`) und bleibt bei Deploys erhalten. Statt des Passworts kann dort seine Prüfsumme stehen, dann kennt es auch Cloudflare nicht: `npm run -s password | npx wrangler secret put ACCESS_KEY`, ebenso `CARDDAV_PASSWORD`. Danach melden sich alle neu an.
 
 Manuell vom eigenen Rechner: `npx wrangler login && npm run deploy`
 

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
@@ -34,6 +35,51 @@ export function boot(): Plugin {
           loader = `\n    <script>${read('scripts/boot-loader.js').replace('__FILES__', () => [files, styles, modules, entry].map((x) => JSON.stringify(x)).join(', '))}</script>`
         }
         return html.replace('<div id="root"></div>', (div) => `${div}\n    ${screen}${loader}`)
+      },
+    },
+  }
+}
+
+/**
+ * What the browser is told about the files of the app (Cloudflare reads `_headers`): it runs no scripts but
+ * those of the app itself, shows the app in no other page, and never comes without https.
+ *
+ * It may ask any server over https: which one somebody signs in to is theirs to choose.
+ */
+export function safeHeaders(): Plugin {
+  return {
+    name: 'safe-headers',
+    apply: 'build',
+    writeBundle: {
+      order: 'post',
+      handler() {
+        if (this.environment.name !== 'client') return
+        const inline = [...read('dist/client/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`)
+        if (!inline.length) throw new Error('safe-headers: the script in index.html is not where it was')
+        const near = 'http://localhost:* http://127.0.0.1:*'
+        const policy = {
+          'default-src': "'self'",
+          'script-src': `'self' 'wasm-unsafe-eval' ${inline.join(' ')}`,
+          'worker-src': "'self' blob:",
+          'style-src': "'self' 'unsafe-inline'",
+          'img-src': `'self' data: blob: https: ${near}`,
+          'media-src': `'self' blob: https: ${near}`,
+          'font-src': "'self' data: https:",
+          'connect-src': `'self' data: blob: https: wss: ${near} ${near.replace(/http/g, 'ws')}`,
+          'frame-src': "'self' blob:",
+          'object-src': "'none'",
+          'base-uri': "'none'",
+          'form-action': "'self'",
+          'frame-ancestors': "'self'",
+        }
+        const headers = {
+          'Content-Security-Policy': Object.entries(policy).map((x) => x.join(' ')).join('; '),
+          'Strict-Transport-Security': 'max-age=31536000',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
+          'Cross-Origin-Opener-Policy': 'same-origin',
+        }
+        writeFileSync(path.join(root, 'dist/client/_headers'), `/*\n${Object.entries(headers).map(([k, v]) => `  ${k}: ${v}\n`).join('')}`)
       },
     },
   }

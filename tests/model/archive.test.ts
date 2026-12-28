@@ -5,11 +5,14 @@ import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { openArchive, type Archive, type Status } from '@/archive/archive'
 import { claim, DEFAULTS, hashed, isPassword, stateOf, type Config } from '@/archive/config'
+import { cloudUrl, fileSessions } from '@/archive/sessions'
 import { openDoor } from '@/archive/web'
 import type { Media } from '@/model/media'
+import { Access, signIn } from '@/model/session'
 import { ROOM } from '@/model/room'
 import { AddressBook, type Client } from '@/server/book'
 import type { ServerInfo, Used } from '@/server/homes'
+import { passwordOf } from '@/server/password'
 import { memory } from './library'
 
 /*
@@ -29,11 +32,11 @@ afterEach(async () => {
 
 async function cloud() {
   const kept = memory(), clients = new Set<Client>()
-  const book = new AddressBook({ name: 'test', sql: kept.sql, leads: true, kind: 'relay', transaction: (f) => f(), databaseBytes: () => 0, limits: { database: 1, files: 1 }, files: kept.store, cut: async () => new Uint8Array(), clients: () => clients, later: () => {}, wakeAt: { get: async () => 1, set: async () => {} }, ipOf: () => '' })
+  const book = new AddressBook({ name: 'test', sql: kept.sql, leads: true, kind: 'relay', transaction: (f) => f(), databaseBytes: () => 0, limits: { database: 1, files: 1 }, files: kept.store, cut: async () => new Uint8Array(), clients: () => clients, later: () => {}, wakeAt: { get: async () => 1, set: async () => {} }, ipOf: () => '', password: passwordOf(PASSWORD) })
   await book.start()
   const log: string[] = []
   const request = async (r: Request) => (log.push(`${r.method} ${new URL(r.url).pathname}`), book.request(r))
-  const door = openDoor({ ...DEFAULTS, id: 'cloud', folder: '', port: PORT, password: hashed(PASSWORD) }, { book, clients, peers: { request, moved() {} } } as unknown as Archive)
+  const door = openDoor({ ...DEFAULTS, id: 'cloud', folder: '', port: PORT, password: hashed(PASSWORD) }, { book, clients, peers: { request, moved() {} } as unknown as Archive['peers'] })
   await door.listen()
   end.push(door.close)
   const ask = async (path: string, init?: RequestInit) => book.request(new Request(`https://x${path}`, init))
@@ -60,12 +63,14 @@ const lying = () => (readdirSync(disk(), { recursive: true, withFileTypes: true 
 
 async function archive(more: Partial<Config> = {}) {
   mkdirSync(disk(), { recursive: true })
-  const config: Config = { ...DEFAULTS, id: claim(disk()), folder: disk(), password: '', cloud: { url: `http://localhost:${PORT}`, password: PASSWORD, deleteOriginals: false }, ...more }
-  const now = { status: undefined as Status | undefined }, a = await openArchive(config, (s) => (now.status = s))
+  const config: Config = { ...DEFAULTS, id: claim(disk()), folder: disk(), password: '', cloud: { url: `http://localhost:${PORT}`, deleteOriginals: false }, ...more }
+  const now = { status: undefined as Status | undefined }, sessions = fileSessions(join(root, 'archiv.session.json'))
+  if (!(await sessions.get(cloudUrl(config)))) expect(await signIn(sessions, cloudUrl(config), PASSWORD, { name: 'Test', kind: 'archive' })).toMatchObject({ server: { kind: 'relay' } })
+  const a = await openArchive(config, new Access(sessions, cloudUrl(config)), (s) => (now.status = s))
   end.push(() => a.stop())
   return { ...a, config, scan: () => (a.folder.soon(0), a.folder.scan()) }
 }
-const deleting = { cloud: { url: `http://localhost:${PORT}`, password: PASSWORD, deleteOriginals: true } }
+const deleting = { cloud: { url: `http://localhost:${PORT}`, deleteOriginals: true } }
 const until = (f: () => unknown) => expect.poll(f, { timeout: 12_000, interval: 50 })
 const settled = (a: Awaited<ReturnType<typeof archive>>) =>
   until(() => {

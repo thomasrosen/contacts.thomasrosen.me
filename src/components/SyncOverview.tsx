@@ -1,7 +1,5 @@
 import { number, tr } from '@/i18n'
-import { CloudCheck, CloudOff, Database, Download, FileText, RefreshCw, ScanFace, ScanSearch, TriangleAlert, X, type IconType } from '@/components/icons'
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { onServer, serverState } from '@/browser/page'
+import { CloudCheck, Download, FileText, RefreshCw, ScanFace, ScanSearch, X, type IconType } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { onlinePeople, type PresenceState } from '@/hooks/useY'
@@ -11,50 +9,23 @@ import { useFaceScan } from '@/model/faceScan'
 import { hasPicture } from '@/model/media'
 import { mediaOf, readingFiles, transfers, type Transfer } from '@/model/mediaStore'
 import { faultOf, retryAll, useSendingNow } from '@/model/sending'
-import { localStorageUse, serverStorageUse, type LocalStorage } from '@/model/storage'
-import type { Used } from '@/server/homes'
 import { DocIcon } from './doc/DocThumb'
 import { Empty } from './Empty'
 import { fmtTime } from './Fields'
 import { Group } from './Grouped'
-import { RowText } from './ListRow'
-import { ProgressBar } from './LoadingScreen'
 import { Notice } from './Notice'
 import { MediaCrop } from './photo/MediaView'
 import { onlineList, PresenceDots } from './PresenceDots'
-import { Archives, UsedBy } from './Servers'
+import { ServerList, SignedIn } from './ServerList'
 import { useSyncState } from './Settings'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
-import { StorageUse } from './StorageBar'
+import { SyncRow } from './SyncRow'
 import { useUnsent } from './Unsent'
 
 /** so many stand in a list; its title counts all */
 const SHOWN = 100
 
 const percent = (part: number) => `${Math.round(part * 100)} %`
-
-/** Something that is not on the server yet, or that the app is doing: how far it is, and why it doesn't work. */
-export function SyncRow({ picture, title, sub, part, fault, children }: { picture: ReactNode; title: string; sub?: string; /** below that */ children?: ReactNode; /** 0 to 1: with a bar */ part?: number; fault?: string }) {
-  return (
-    <div className="flex items-start gap-3 px-3 py-2.5">
-      <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">{picture}</span>
-      <RowText title={title} wrap>
-        {sub && <span className="block text-xs wrap-anywhere whitespace-pre-line text-muted-foreground tabular-nums">{sub}</span>}
-        {children}
-        {part !== undefined && (
-          <span className="mt-2 mb-1 block text-blue-600 dark:text-blue-400">
-            <ProgressBar wide progress={part} label={title} />
-          </span>
-        )}
-        {fault && (
-          <span className="mt-1 flex items-start gap-1 text-xs text-amber-700 dark:text-amber-400">
-            <TriangleAlert className="mt-px size-3.5 shrink-0" /> {fault}
-          </span>
-        )}
-      </RowText>
-    </div>
-  )
-}
 
 const stateOf = (t: Transfer) =>
   t.stage === 'preview' ? tr('syncOverview.preview') : t.stage === 'waiting' ? (t.fault ? tr('syncOverview.retrying') : tr('syncOverview.waiting')) : t.part >= 0.99 ? tr('syncOverview.storing') : percent(t.part)
@@ -91,42 +62,6 @@ const Title = ({ children, n }: { children: string; n: number }) => (
   </>
 )
 const More = ({ n }: { n: number }) => (n > 0 ? <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('syncOverview.n-more', { n: number(n) })}</p> : null)
-
-const onState = (f: () => void) => onServer('state', f)
-/** Where the address book is: in this browser, and on every server it is kept the same with. */
-function Servers() {
-  const state = useSyncExternalStore(onState, serverState)
-  const [local, setLocal] = useState<LocalStorage>(), [used, setUsed] = useState<Used>()
-  useEffect(() => {
-    let on = true
-    void localStorageUse().then((x) => on && setLocal(x), () => {})
-    void serverStorageUse().then((x) => on && setUsed(x?.used))
-    return () => void (on = false)
-  }, [])
-  if (!state) return null
-  return (
-    <>
-      {state.temporary && <Notice className="mx-3 mb-4">{tr('syncOverview.temporary')}</Notice>}
-      <Group title={tr('syncOverview.servers')}>
-        <SyncRow picture={<Database className="size-5" />} title={tr('syncOverview.this-browser')} sub={tr('syncOverview.this-browser-about')}>
-          {local && <StorageUse parts={local.parts} />}
-        </SyncRow>
-        {state.peers.map((p) => (
-          <SyncRow
-            key={p.id}
-            picture={p.connected ? <CloudCheck className="size-5" /> : <CloudOff className="size-5" />}
-            title={p.name}
-            sub={!p.connected ? tr('syncOverview.server-offline') : p.loaded ? tr('syncOverview.server-connected') : tr('syncOverview.server-loading', { part: Math.round(p.part * 100) })}
-            fault={p.rejected ? tr('transfer.password') : undefined}
-          >
-            {used && <UsedBy used={used} />}
-          </SyncRow>
-        ))}
-      </Group>
-      <Archives />
-    </>
-  )
-}
 
 /** Everything that is still on its way to the server, one by one, and what is wrong with it. Kept up to date. */
 export function SyncDialog({ open, onOpenChange, presence }: { open: boolean; onOpenChange: (open: boolean) => void; presence: PresenceState[] }) {
@@ -185,7 +120,8 @@ function SyncOverview({ presence, onClose }: { presence: PresenceState[]; onClos
           </Group>
         )}
         {nothing && state.is !== 'offline' && <Empty icon={CloudCheck} title={tr('syncOverview.all-sent')} />}
-        <Servers />
+        <ServerList />
+        <SignedIn />
         {people.length > 0 && (
           <p className="mx-6 mb-4 flex items-center gap-2 text-xs text-muted-foreground">
             <PresenceDots who={presence} /> {tr('syncOverview.online-now', { people: onlineList(people) })}

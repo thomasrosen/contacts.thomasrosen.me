@@ -4,16 +4,14 @@
  * browser (src/browser/server.worker.ts), so there is nothing of the page in here.
  */
 
+import { failed, refused, type SendError } from './sendError'
+
 /** nothing went through for so long: given up, to be tried again */
 const STALLED = 60_000
 /** everything is sent, but the server still works on it (it makes the previews of a picture) */
 const ANSWER = 120_000
 
-type Kind = 'offline' | 'timeout' | 'unreadable' | /** the file is only in an archive, which can't be reached */ 'away'
-/** `status`: what the server answered; `kind`: it never did, or there is nothing to send. */
-export type SendError = Error & { status?: number; kind?: Kind }
-export const refused = (status: number): SendError => Object.assign(new Error(String(status)), { status })
-export const failed = (kind: Kind): SendError => Object.assign(new Error(kind), { kind })
+export { failed, refused, type SendError }
 
 /** It may work later: no connection, the server is down or busy, signed out. Else it would never work as it is. */
 export const isTemporary = ({ status }: SendError) => !status || status >= 500 || [401, 408, 409, 425, 429].includes(status)
@@ -61,7 +59,7 @@ export async function request(url: string, init?: RequestInit): Promise<Response
 }
 
 /** Sends a body and tells how far it is (fetch can't). */
-export const putBody = (url: string, body: Blob, type: string, onProgress: (sent: number) => void = () => {}) =>
+export const putBody = (url: string, body: Blob, type: string, onProgress: (sent: number) => void = () => {}, headers: Record<string, string> = {}) =>
   new Promise<string>((resolve, reject) => {
     const x = new XMLHttpRequest()
     const w = watch(() => {
@@ -77,6 +75,7 @@ export const putBody = (url: string, body: Blob, type: string, onProgress: (sent
     }
     x.open('PUT', url)
     x.setRequestHeader('content-type', type || 'application/octet-stream')
+    for (const [k, v] of Object.entries(headers)) x.setRequestHeader(k, v)
     x.upload.onprogress = (e) => {
       if (ended) return
       w.alive(e.loaded >= body.size ? ANSWER : STALLED)
