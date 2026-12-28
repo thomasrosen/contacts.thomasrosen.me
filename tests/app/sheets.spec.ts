@@ -44,9 +44,14 @@ test('Auf dem Bild einer Karte steht der eigene Standort', async ({ page, contex
 })
 
 test('Der Standort steht auch ohne Netz auf dem Bild', async ({ page, context, request }) => {
-  const { id, title, x, y } = await newSheet()
+  const { id, x, y } = await newSheet()
   // the device that adds a file makes this one
-  const made = await request.put(api(`/media/${id}/preview/1600`), { data: picture(title, 420, 280), headers: { 'content-type': 'image/webp' } })
+  const small = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 600, height: 400 })
+    canvas.getContext('2d')!.fillRect(0, 0, 300, 200)
+    return canvas.toDataURL('image/jpeg').split(',')[1]
+  })
+  const made = await request.put(api(`/media/${id}/preview/1600`), { data: Buffer.from(small, 'base64'), headers: { 'content-type': 'image/jpeg' } })
   expect(made.status(), await made.text()).toBe(200)
   await context.grantPermissions(['geolocation'])
   await context.setGeolocation({ longitude: x, latitude: y, accuracy: 20 })
