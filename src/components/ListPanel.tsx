@@ -13,6 +13,8 @@ import type { YThing } from '@/model/schema'
 import { getRoots, KIND } from '@/model/schema'
 import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
 import { cn } from '@/lib/utils'
+import { Glass } from './glass/Glass'
+import { LetterIndex } from './LetterIndex'
 import { AppHeader, ListHeader } from './MainViewSwitch'
 import { noCallout, PersonContextMenu } from './PersonActions'
 import { PresenceDots } from './PresenceDots'
@@ -173,16 +175,22 @@ function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; 
 
 const ROW_H = 54
 const HEADER_H = 28
+/** A letter, in the middle above the pictures. */
+const letterMark = 'left-[19px] flex size-7 items-center justify-center text-xs font-semibold'
 const OVERSCAN = 600 // px drawn above and below the visible part
 
 /**
  * The A–Z list, drawing only the rows on screen (a few thousand contacts stay smooth).
- * Rows have a fixed height; the letter of the section at the top stays pinned like a sticky header.
+ * Rows have a fixed height. The letter of the section at the top stops below the header, on glass, until the
+ * next one takes its place. All letters stand at the right, to jump to them (LetterIndex).
  */
 function VirtualList({ items, mine, sections, renderItem, footer }: { items: Item[]; mine?: Item; sections: boolean; renderItem: (item: Item) => React.ReactNode; footer: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useKeptScroll(ref, 'listScroll')
   const [scroll, setScroll] = useState({ top: 0, height: 800 })
+  const [held, setHeld] = useState(false)
+  // the last letters can't reach the top: the one that was picked counts until one scrolls on
+  const [chosen, setChosen] = useState({ i: -1, top: -1 })
   useLayoutEffect(() => {
     const el = ref.current!
     let frame = 0
@@ -236,39 +244,58 @@ function VirtualList({ items, mine, sections, renderItem, footer }: { items: Ite
   }
   const visible = []
   for (let i = lo; i < layout.rows.length && layout.rows[i].top < to; i++) visible.push(layout.rows[i])
-  // pinned letter: the last section that started above the top edge
-  let pinned: { letter: string; top: number } | undefined
-  for (const h of layout.headers) {
-    if (h.top <= scroll.top) pinned = h
-    else break
+  // the last section that started above the top edge
+  const at = layout.headers.findLastIndex((h) => h.top <= scroll.top)
+  const pinned = scroll.top > 0 ? layout.headers[at] : undefined
+  // it shrinks as the next one comes, so the two never overlap
+  const next = layout.headers[at + 1]
+  const size = next ? Math.min(1, (next.top - scroll.top) / HEADER_H) : 1
+  const jumps = layout.headers.length > 1 && layout.height > scroll.height
+  const jump = (i: number) => {
+    const el = ref.current!
+    el.scrollTop = layout.headers[i].top
+    setChosen({ i, top: el.scrollTop })
+    setScroll({ top: el.scrollTop, height: el.clientHeight })
   }
-  const next = pinned && layout.headers[layout.headers.indexOf(pinned) + 1]
-  const push = next ? Math.min(0, next.top - scroll.top - HEADER_H) : 0 // the next letter pushes it out
 
   return (
-    <div ref={ref} className="relative min-h-0 flex-1 overflow-y-auto pt-(--head) pb-[calc(var(--safe-b)+5rem)]">
-      {pinned && scroll.top > 0 && (
-        <div className="pointer-events-none sticky top-0 z-20 h-0">
-          {/* soft above and below: no edge under the header's fade */}
-          <div className="flex h-7 items-center bg-[linear-gradient(transparent,var(--ground)_30%,var(--ground)_75%,transparent)] px-4 text-xs font-semibold text-muted-foreground" style={{ transform: `translateY(${push}px)` }}>
-            {pinned.letter}
+    <>
+      <div ref={ref} className={cn('relative min-h-0 flex-1 overflow-y-auto pt-(--head) pb-[calc(var(--safe-b)+5rem)]', jumps && '[scrollbar-width:none]')}>
+        {pinned && (
+          <div className="pointer-events-none sticky top-0 z-20 h-0">
+            <div key={pinned.letter} className={cn(letterMark, 'glass-float relative isolate origin-top rounded-full', !held && '[&>.glass]:transition-opacity starting:[&>.glass]:opacity-0')} style={{ scale: size }}>
+              <Glass />
+              {pinned.letter}
+            </div>
           </div>
-        </div>
-      )}
-      <div className="relative" style={{ height: layout.height }}>
-        {visible.map((row) =>
-          row.kind === 'header' ? (
-            <div key={'h' + row.letter} className="absolute inset-x-0 flex h-7 items-center bg-sidebar/95 px-4 text-xs font-semibold text-muted-foreground" style={{ top: row.top }}>
-              {row.letter}
-            </div>
-          ) : (
-            <div key={(row.item.mine ? 'mine:' : '') + row.item.id} className="absolute inset-x-0" style={{ top: row.top, height: ROW_H }}>
-              {renderItem(row.item)}
-            </div>
-          ),
         )}
+        <div className={cn('relative', jumps && 'mr-4')} style={{ height: layout.height }}>
+          {visible.map((row) =>
+            row.kind === 'header' ? (
+              // from the top edge on, the one on glass stands for it
+              !(pinned && row.top <= pinned.top) && (
+                <div key={'h' + row.letter} className={cn(letterMark, 'absolute text-muted-foreground')} style={{ top: row.top }}>
+                  {row.letter}
+                </div>
+              )
+            ) : (
+              <div key={(row.item.mine ? 'mine:' : '') + row.item.id} className="absolute inset-x-0" style={{ top: row.top, height: ROW_H }}>
+                {renderItem(row.item)}
+              </div>
+            ),
+          )}
+        </div>
+        {footer}
       </div>
-      {footer}
-    </div>
+      {jumps && (
+        <LetterIndex
+          className="absolute top-(--head) right-(--safe-r) bottom-[calc(var(--safe-b)+4.5rem)] z-20"
+          letters={layout.headers.map((h) => h.letter)}
+          active={chosen.top === scroll.top ? chosen.i : at}
+          onPick={jump}
+          onHeld={setHeld}
+        />
+      )}
+    </>
   )
 }
