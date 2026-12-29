@@ -291,9 +291,9 @@ export class AddressBook {
   // ---------------------------------------------------------------- storage
 
   /** What takes how much space here. */
-  used(): Used {
+  used(media = this.media.stats()): Used {
     const { sql, databaseBytes, used } = this.host, sum = (table: string) => sql.exec<{ n: number }>(`SELECT COALESCE(SUM(size), 0) AS n FROM ${table}`).toArray()[0].n
-    const contacts = this.totalSize(), portraits = sum('photos'), backups = sum('backups'), { originals, previews } = this.media.stats(), own = used?.() ?? {}, { most } = this.host
+    const contacts = this.totalSize(), portraits = sum('photos'), backups = sum('backups'), { originals, previews } = media, own = used?.() ?? {}, { most } = this.host
     const all: Used = { originals, contacts, backups, data: Math.max(0, databaseBytes() - contacts - portraits - backups), ...own, previews: (own.previews ?? previews) + portraits }
     if (!most) return all
     const left = Math.max(0, most - all.originals - all.previews - all.contacts - all.data - all.backups)
@@ -782,12 +782,16 @@ export class AddressBook {
   }
 
   private tidied = false
-  /** Texts that were kept as files move into the database (MediaLibrary.tidy); looked at once after every start. */
+  /** Goes up when `tidy` learns something new: then it looks at everything once more. */
+  private static TIDY = 1
+  /** Texts that were kept as files move into the database (MediaLibrary.tidy); looked at after every start, but only what changed since the last time. */
   private async tidyTexts() {
     if (this.tidied || !this.host.leads) return
     this.tidied = true
     try {
-      this.tidied = !(await this.media.tidy())
+      const now = this.media.lastChange(), [version, since, texts] = (this.getMeta('tidied') ?? '').split(' ').map(Number), known = version === AddressBook.TIDY
+      this.tidied = !(await this.media.tidy(known ? since : 0, known ? texts : 0))
+      if (this.tidied) this.setMeta('tidied', `${AddressBook.TIDY} ${now}`)
     } catch (err) {
       console.error('tidy', err)
     }
@@ -917,14 +921,14 @@ export class AddressBook {
     if (path === '/geo' || path.startsWith('/geo/')) return (await this.maps.request(request, path)) ?? new Response('Not found', { status: 404 })
 
     if (path === '/storage' && request.method === 'GET') {
-      const one = <T>(q: string) => sql.exec(q).toArray()[0] as T
+      const one = <T>(q: string) => sql.exec(q).toArray()[0] as T, media = this.media.stats()
       return json({
-        used: this.used(),
+        used: this.used(media),
         databaseBytes: this.host.databaseBytes(),
         document: this.totalSize(),
         chunks: one<{ n: number }>('SELECT COUNT(*) AS n FROM chunks').n,
         photos: one<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM photos'),
-        media: { ...this.media.stats(), limitBytes: this.host.limits.files },
+        media: { ...media, limitBytes: this.host.limits.files },
         backups: one<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM backups'),
         geo: one<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM geo'),
         limitBytes: this.host.limits.database,
