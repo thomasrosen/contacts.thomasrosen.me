@@ -120,16 +120,16 @@ test.describe('Teilen oder Laden', () => {
   }
   test('Handy, das teilen kann: nur Teilen', async ({ page, isMobile }) => {
     test.skip(!isMobile)
-    expect(await menu(page, { shares: true, app: false })).toEqual(['Teilen', 'Löschen'])
+    expect(await menu(page, { shares: true, app: false })).toEqual(['Teilen', 'Als Profilbild verwenden', 'Löschen'])
     await page.getByRole('menuitem', { name: 'Teilen' }).click()
     await expect.poll(() => page.evaluate(() => (window as unknown as { shared?: string[] }).shared)).toEqual(['Test.jpg'])
     await expect(page.getByRole('menu')).toHaveCount(0)
   })
   test('Browser ohne Teilen: Laden in einem neuen Tab', async ({ page }) => {
-    expect(await menu(page, { shares: false, app: false })).toEqual(['Laden', 'Löschen'])
+    expect(await menu(page, { shares: false, app: false })).toEqual(['Laden', 'Als Profilbild verwenden', 'Löschen'])
     await expect(page.getByRole('menuitem', { name: 'Laden' })).toHaveAttribute('target', '_blank')
   })
   test('Installierte App ohne Teilen: keins von beiden', async ({ page }) => {
-    expect(await menu(page, { shares: false, app: true })).toEqual(['Löschen'])
+    expect(await menu(page, { shares: false, app: true })).toEqual(['Als Profilbild verwenden', 'Löschen'])
   })
 })
