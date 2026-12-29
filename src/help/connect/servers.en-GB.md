@@ -19,10 +19,12 @@ Whoever has the password sees everything. Settings > Servers shows the devices t
 
 Besides the cloud, a computer of your own can keep the address book and the originals of all files. The desktop app is there for this. Servers are connected under Settings > Servers.
 
-It can also write down what is said in [recordings](help:recordings) and videos, without the cloud. The settings of the desktop app have “Transcripts” for this, with two models that are downloaded once (about 600 MB):
+It can also write down what is said in [recordings](help:recordings) and videos, without the cloud. For this it downloads an AI model of about 600 MB once. As long as it has none, the app offers it at every recording without a transcript, in the browser and on the phone too. Being signed in there is enough. It can also be downloaded and removed under Settings > Developer Tools > AI, or in the settings of the desktop app under “Transcripts”. Only one of the two at a time:
 
 - **Parakeet:** fast, 25 European languages, on Mac, Windows and Linux
 - **Whisper:** a little more accurate, about 100 languages, only on Macs with an Apple chip
+
+No models of your own run in the cloud, so nothing is offered there.
 
 ## Backups
 

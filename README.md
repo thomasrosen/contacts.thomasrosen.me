@@ -470,6 +470,7 @@ Einen Fakt liest das erste, das passt (`readOpen` in `src/model/factAi.ts`): App
 
 Anbieter, die Reihenfolge in der Cloud steht in `ORDER` in `src/server/ai.ts`:
 - **Eigenes Modell** auf einem Computer mit dem Archiv (`speech` in seinen Einstellungen, `src/archive/speech.ts`): schreibt nur auf, was gesagt wird. Kostenlos, ohne Grenze, nichts verlässt den Computer. Die App fragt zuerst jeden angemeldeten Server danach (`listener` in `src/model/ai.ts`)
+  - Jeder Server sagt unter `/api/ai/status`, ob auf ihm Modelle laufen können (`runs`) und welche (`models`). Ja sagt nur, wer im Startskript `MODELS` mitbringt: das Archiv, Cloudflare nicht. `POST /api/ai/models` lädt oder entfernt eines, ohne Neustart (`Ears`). Die App bietet es dort an, wo es gebraucht würde (`src/components/ModelOffer.tsx`), und unter Entwickler-Tools > KI
 - **Apple auf einem Mac** (`src/archive/apple.ts`, `desktop/mac/Model.swift`): Die Desktop-App auf einem Mac mit macOS 27 und eingeschalteter Apple Intelligence fragt dessen eigenes Modell. Kostenlos, ohne Tagesmenge, ohne Internet, und nichts davon verlässt den Mac. Niemand muss etwas einrichten.
   - **Nur einfache Fakten auf Englisch:** was jemand mag, nicht verträgt, will, kann oder hat (`isSimple` in `src/model/aiTasks.ts`, `isEnglish` in `src/i18n/detect.ts`, im Zweifel nein). Gemessen auf einem Mac mit macOS 27.3: 23 solche Sätze, je etwa 0,4 Sekunden. Falsch waren nur Verneinungen wie „Has no car“ und „vegan“, die bekommt es deshalb nicht. Mit allen Etiketten von `factsTask` las es auch Englisch meistens falsch, und 3 von 4 Suchen.
   - Es bekommt dafür eine eigene, viel kürzere Frage (`simpleTask`), einen Satz auf einmal. Steht etwas in der Antwort nicht im Satz, zählt sie gar nicht (`checkSimple`), und das nächste Modell liest ihn.
@@ -497,7 +498,7 @@ Eine KI wie Claude kann über MCP im Adressbuch nachschlagen und eintragen: Eins
 - **Protokoll zuerst**: Die Hinweise an die KI (`INSTRUCTIONS` in `src/server/mcp.ts`) sagen, dass sie das Gespräch als Dokument oder die Aufnahme mit Transkript ablegt und alles andere damit belegt. Dateien, aus denen sie etwas hat, lädt sie hoch; Webseiten, auf denen sie nachgesehen hat, gibt sie als Quelle mit Link an, und wo es keine Quellen gibt, als Notiz. Texte werden dabei verknüpft, auch Protokolle: Sicheres gleich beim Ablegen, der Rest mit `link_text`, sobald alle angelegt sind. Fehlt so eine Quelle, steht hinter dem Ergebnis höchstens alle 20 Minuten eine Empfehlung. Nur dort trägt sich die KI selbst ein (`madeWith`).
 - **Mehreres auf einmal** (`batch`, `src/api/batch.ts`): bis zu 50 Aktionen in einer Anfrage, streng nacheinander. Spätere Schritte können mit `$name` nutzen, was frühere angelegt haben. Ein Fehler hält die anderen nicht auf.
 - **Anmelden** geht mit dem Schlüssel im Kopf (`Authorization: Bearer …`) oder über OAuth (`src/server/oauth.ts`), so macht es Claude im Web und auf dem Handy. Zurückgeleitet wird nur zu Claude, ChatGPT und Programmen auf dem eigenen Computer.
-- **Nicht dabei**: API-Schlüssel, Sicherungen zurückspielen, Einstellungen des Geräts, Gesichter erkennen, Dateien über 5 MB und Bilder von Ansichten.
+- **Nicht dabei**: API-Schlüssel, Sicherungen zurückspielen, Einstellungen des Geräts, KI-Modelle laden, Gesichter erkennen, Dateien über 5 MB und Bilder von Ansichten.
 
 ## Hilfe
 

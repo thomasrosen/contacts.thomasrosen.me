@@ -4,7 +4,7 @@
  * brings them (at Cloudflare: worker/index.ts with worker/files.ts).
  */
 
-import type { Word } from '../model/aiTasks'
+import type { HomeModel, Word } from '../model/aiTasks'
 
 export type SqlValue = string | number | null | ArrayBuffer
 /** SQLite, asked at once and without waiting. */
@@ -55,3 +55,8 @@ export function rangeOf(header: string | null): Range | undefined {
 export type Heard = { by: string; language?: string; words: Word[] }
 /** A model of this computer that writes down what is said (src/archive/speech.ts). Free, and nothing leaves the computer. */
 export type OwnSpeech = { ready(): boolean; /** 16-bit sound, one channel, 16,000 numbers a second */ hear(sound: ArrayBuffer, language?: string): Promise<Heard> }
+/**
+ * The models that can be loaded onto the computer of this server. Only a start script whose computer can run them
+ * brings this: at Cloudflare there is none, so the server says no, and the app offers nothing.
+ */
+export type OwnModels = { list(): HomeModel[]; /** loads it, instead of the one for the same job; done as soon as it has begun */ load(id: string): Promise<void>; remove(id: string): Promise<void> }

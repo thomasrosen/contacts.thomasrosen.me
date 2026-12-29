@@ -6,11 +6,12 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream as NodeStream } from 'node:stream/web'
 import { gunzipSync } from 'node:zlib'
-import type { Heard, OwnSpeech } from '../server/ports'
+import type { HomeModel } from '../model/aiTasks'
+import type { Heard, OwnModels, OwnSpeech } from '../server/ports'
 
 /*
  * Writes down what is said, on this computer: nothing of a recording goes anywhere. Which model does it is
- * chosen in the settings (`speech`); it is loaded once, into a folder next to them, and compared with the
+ * chosen in the settings (`speech`) or in the app (`Ears`); it is loaded once, into a folder next to them, and compared with the
  * checksums below. It runs in a process of its own (speechChild.ts), which ends when it has nothing to do:
  * it takes 1 to 2 GB of memory, and whatever goes wrong in it can't take the server with it.
  *
@@ -99,6 +100,8 @@ export class Speech implements OwnSpeech {
   private waiting = new Map<number, (a: Heard | Error) => void>()
   private idle?: NodeJS.Timeout
   private fails = 0
+  private loading?: Promise<void>
+  private later?: NodeJS.Timeout
 
   /** `folder`: where the models lie, one folder each. */
   constructor(folder: string, model: SpeechModel, changed: () => void) {
@@ -107,11 +110,11 @@ export class Speech implements OwnSpeech {
     this.changed = changed
     this.now = { model, state: existsSync(join(this.dir, 'done')) && readFileSync(join(this.dir, 'done'), 'utf8') === this.mark() ? 'ready' : 'loading' }
     // whoever made it has it by then, when it first says something
-    if (this.now.state === 'loading') queueMicrotask(() => void this.load())
+    if (this.now.state === 'loading') queueMicrotask(() => this.begin())
   }
   /** Models nobody chose any more go. */
   static tidy(folder: string, keep?: SpeechModel) {
-    for (const m of Object.keys(MODELS)) if (m !== keep) rmSync(join(folder, m), { recursive: true, force: true })
+    for (const m of Object.keys(MODELS)) if (m !== keep) rmSync(join(folder, m), { recursive: true, force: true, maxRetries: 5 })
   }
   /** what lies there once all of it is loaded: another version is loaded anew */
   private mark = () => [engineOf(this.model)!.sum, ...(MODELS[this.model] as Model).files.map((f) => f.sum)].join('\n')
@@ -124,6 +127,12 @@ export class Speech implements OwnSpeech {
 
   // ---------------------------------------------------------------- loading
 
+  private begin() {
+    clearTimeout(this.later)
+    this.loading = this.load()
+  }
+  /** Tries it now, not only when it is due. */
+  again = () => this.now.state === 'failed' && this.begin()
   private async load() {
     const { files } = MODELS[this.model] as Model, all = files.reduce((n, f) => n + f.bytes, 0), engine = engineOf(this.model)!
     try {
@@ -159,7 +168,7 @@ export class Speech implements OwnSpeech {
     console.error('speech', err)
     this.say({ state: 'failed', part: undefined, room: room || undefined })
     // goes on where it stopped
-    setTimeout(() => !this.stopped.signal.aborted && void this.load(), Math.min(60, 2 ** this.fails++) * MINUTE).unref()
+    this.later = setTimeout(() => this.begin(), Math.min(60, 2 ** this.fails++) * MINUTE).unref()
   }
   /** Goes on with what is there of it already, and keeps it only if it is what it should be. */
   private async fetch(f: File, onBytes: (n: number) => void) {
@@ -224,9 +233,60 @@ export class Speech implements OwnSpeech {
     })
     return child
   }
-  stop() {
+  /** Done when nothing of it uses its folder any more. */
+  async stop() {
     this.stopped.abort()
     clearTimeout(this.idle)
-    this.child?.kill('SIGKILL')
+    clearTimeout(this.later)
+    const child = this.child, ended = child && new Promise((r) => child.once('close', r))
+    child?.kill('SIGKILL')
+    await Promise.all([this.loading, ended])
+  }
+}
+
+/** The model that is chosen, if there is one, and changing it while the server runs. */
+export class Ears implements OwnSpeech, OwnModels {
+  private now?: Speech
+  private folder: string
+  private changed: () => void
+  private write: (model: SpeechModel | undefined) => void
+  /** one change after the other */
+  private turn: Promise<void> = Promise.resolve()
+
+  /** `write` keeps the choice for the next start. */
+  constructor(folder: string, model: SpeechModel | undefined, changed: () => void, write: (model: SpeechModel | undefined) => void) {
+    this.folder = folder
+    this.changed = changed
+    this.write = write
+    Speech.tidy(folder, model)
+    this.now = model && new Speech(folder, model, changed)
+  }
+  status = () => this.now?.status()
+  ready = () => !!this.now?.ready()
+  hear = (sound: ArrayBuffer, language?: string) => this.now?.hear(sound, language) ?? Promise.reject(new Error('No model'))
+  stop = async () => this.now?.stop()
+
+  list = (): HomeModel[] =>
+    speechModels().map((m) => {
+      const now = this.status()
+      return { ...m, job: 'speech', ...(now?.model === m.id ? { state: now.state, part: now.part, room: now.room } : { state: 'none' }) }
+    })
+  load = (id: string) => this.choose((is) => (isSpeechModel(id) ? id : is))
+  remove = (id: string) => this.choose((is) => (is === id ? undefined : is))
+  private choose(next: (is: SpeechModel | undefined) => SpeechModel | undefined) {
+    const go = async () => {
+      const is = this.status()?.model, model = next(is)
+      if (model === is) return void this.now?.again()
+      this.write(model)
+      const old = this.now
+      this.now = undefined
+      await old?.stop()
+      Speech.tidy(this.folder, model)
+      this.now = model && new Speech(this.folder, model, this.changed)
+      this.changed()
+    }
+    const done = this.turn.then(go)
+    this.turn = done.catch(() => {})
+    return done
   }
 }

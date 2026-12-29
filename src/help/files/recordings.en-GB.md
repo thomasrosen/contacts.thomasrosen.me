@@ -24,7 +24,7 @@ Music, applause, horns, bells, dogs and others are listed with their spot. Quiet
 
 “Add transcript” has three ways: let the app write it, write it yourself or take a text that is there already. Without a model of your own, transcribing needs internet; the sound goes to a service for it. Only a certain amount is possible per day.
 
-With a model on a [server of your own](help:servers) the sound stays at home, with no daily limit. Then every recording in which somebody speaks gets a transcript by itself, once; a video only if there is a lot of talking. Whoever deletes it does not get it again by itself. In these transcripts, each word lights up as it is said while playing.
+With a model on a [server of your own](help:servers) the sound stays at home, with no daily limit. If your server can do that, there is a button below the recording that downloads the model there. Then every recording in which somebody speaks gets a transcript by itself, once; a video only if there is a lot of talking. Whoever deletes it does not get it again by itself. In these transcripts, each word lights up as it is said while playing.
 
 Of 100 German words, about 6 to 7 are wrong, more if the speech is unclear. Names are worth checking.
 
