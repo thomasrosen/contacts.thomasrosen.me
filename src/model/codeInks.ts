@@ -17,13 +17,13 @@ const ENDINGS: [Language, RegExp][] = [
   ['log', /\.(log|srt|vtt)$/i],
   ['css', /\.(css|scss|less)$/i],
   ['diff', /\.(diff|patch)$/i],
-  ['slashes', /\.(m?js|cjs|jsx|tsx?|javascript|typescript|php|java|kt|swift|[ch]|cpp|hpp|cs|go|rs|proto)$/i],
-  ['hashes', /\.(py|rb|sh|bash|zsh|fish|ps1|graphql)$|^(dockerfile|makefile)$/i],
+  ['slashes', /\.(m?js|cjs|jsx|tsx?|javascript|typescript|php|java|kt|kotlin|swift|[ch]|csrc|chdr|cpp|hpp|c\+\+(src|hdr)?|cs|csharp|go|golang|rs|rust|proto)$/i],
+  ['hashes', /\.(py|python|rb|ruby|pl|perl|sh|shellscript|bash|zsh|fish|ps1|graphql)$|^(dockerfile|makefile)$/i],
   ['dashes', /\.(sql|lua)$/i],
 ]
 /** How a file is written: its ending says it, else its type or how it begins. */
 export function languageOf(m: { name: string; mime: string }, text = ''): Language {
-  const known = ENDINGS.find(([, is]) => is.test(m.name) || is.test(`.${m.mime.replace(/^.*[/+](x-)?/, '')}`))?.[0]
+  const known = ENDINGS.find(([, is]) => is.test(m.name) || is.test(`.${m.mime.replace(/^[^/]*\/(x-)?(.*\+(?=(json|xml|yaml)$))?/, '')}`))?.[0]
   if (known) return known
   if (/^\s*[[{]\s*(["{[\]}]|$)/.test(text.slice(0, 200))) return 'json'
   if (/^---\s/.test(text)) return 'yaml'

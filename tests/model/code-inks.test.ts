@@ -40,3 +40,8 @@ test('Auch das Unmögliche dauert nicht', () => {
   for (const name of ['a.json', 'a.yaml', 'a.html', 'a.log', 'a.ts', 'a.py', 'a.toml', 'a.css', 'x']) for (const text of ['"'.repeat(40_000), 'a'.repeat(40_000), ' '.repeat(40_000), '<'.repeat(40_000), '\\"'.repeat(20_000), 'a: '.repeat(13_000), '- '.repeat(20_000)]) inksIn(text, lang(name))
   expect(performance.now() - start).toBeLessThan(3000)
 })
+test('Ohne Endung sagt der Dateityp, wie etwas geschrieben ist', () => {
+  const by = (mime: string) => languageOf({ name: 'Helligkeit', mime })
+  expect(['application/ld+json', 'application/xhtml+xml'].map(by)).toEqual(['json', 'xml'])
+  expect(['text/x-python', 'text/x-shellscript', 'application/x-sh', 'text/x-ruby', 'text/x-perl', 'text/x-c++src', 'text/x-csrc', 'text/rust', 'text/x-kotlin', 'text/x-log'].map(by)).toEqual(['hashes', 'hashes', 'hashes', 'hashes', 'hashes', 'slashes', 'slashes', 'slashes', 'slashes', 'log'])
+})
