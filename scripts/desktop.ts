@@ -13,7 +13,8 @@ import { appKey } from './appKey.ts'
 /** The oldest app that can run it: SHELL of desktop/shell.cjs. Counted up together with it. */
 const SHELL = 1
 
-const vite = (...args: string[]) => execFileSync('node_modules/.bin/vite', ['build', ...args], { stdio: ['ignore', 'ignore', 'inherit'] })
+// through Node itself: Windows can't run the file in .bin
+const vite = (...args: string[]) => execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', ...args], { stdio: ['ignore', 'ignore', 'inherit'] })
 rmSync('dist-desktop', { recursive: true, force: true })
 vite('--config', 'vite.archive.ts')
 vite('--config', 'vite.desktop.ts', '--mode', 'app')
@@ -39,6 +40,6 @@ for (const name of ['app.cjs', 'preload.cjs', 'server.mjs']) {
   files[name] = { url: `/desktop/${at}`, sha256, size: data.length }
   if (web) writeFileSync(`${web}/${at}`, data)
 }
-const latest = JSON.stringify({ version: VERSION, commit: git('rev-parse', '--short', 'HEAD'), built: Number(process.env.BUILT) || Math.floor(Date.now() / 1000), shell: SHELL, app: appKey(), files }, null, 1)
+const latest = JSON.stringify({ version: VERSION, commit: git('rev-parse', '--short', 'HEAD'), built: Number(process.env.BUILT) || Math.floor(Date.now() / 1000), shell: SHELL, app: appKey(), apps: { win32: appKey('.', 'win32') }, files }, null, 1)
 writeFileSync('dist-desktop/latest.json', latest)
 if (web) writeFileSync(`${web}/latest.json`, latest)

@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { createServer, type IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { dirname, join } from 'node:path'
+import { dirname, join, parse, sep } from 'node:path'
 import * as encoding from 'lib0/encoding'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as Y from 'yjs'
@@ -68,7 +68,7 @@ function file(path: string, data: string) {
   utimesSync(at, then, then)
 }
 /** Everything in the folder but what belongs to the server. */
-const lying = () => (readdirSync(disk(), { recursive: true, withFileTypes: true }) as { name: string; parentPath: string; isFile(): boolean }[]).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name).slice(disk().length + 1)).filter((p) => !p.startsWith('.contacts')).sort()
+const lying = () => (readdirSync(disk(), { recursive: true, withFileTypes: true }) as { name: string; parentPath: string; isFile(): boolean }[]).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name).slice(disk().length + 1).split(sep).join('/')).filter((p) => !p.startsWith('.contacts')).sort()
 
 async function archive(more: Partial<Config> = {}) {
   mkdirSync(disk(), { recursive: true })
@@ -173,7 +173,7 @@ test('Der Mac holt sich, was nur die Cloud hat, und prüft es; danach wissen es 
 })
 
 /** Every folder but those of the server. */
-const folders = () => (readdirSync(disk(), { recursive: true, withFileTypes: true }) as { name: string; parentPath: string; isDirectory(): boolean }[]).filter((e) => e.isDirectory()).map((e) => join(e.parentPath, e.name).slice(disk().length + 1)).filter((p) => !p.startsWith('.contacts')).sort()
+const folders = () => (readdirSync(disk(), { recursive: true, withFileTypes: true }) as { name: string; parentPath: string; isDirectory(): boolean }[]).filter((e) => e.isDirectory()).map((e) => join(e.parentPath, e.name).slice(disk().length + 1).split(sep).join('/')).filter((p) => !p.startsWith('.contacts')).sort()
 const taken = (value: string) => ({ props: { dates: [{ id: 'd', label: 'Aufgenommen', value }] } })
 
 test('Alles liegt nach Datum, auch neu Hineingelegtes und nach einer Änderung; leere Ordner gehen, nichts geht verloren', async () => {
@@ -231,11 +231,16 @@ test('Vor dem Sortieren wird gefragt, wenn schon etwas im Ordner liegt', () => {
   expect(asksToSort(disk())).toBe(true)
   writeMark(disk(), { ...readMark(disk())!, sorted: true })
   expect(asksToSort(disk())).toBe(false)
-  expect([isTooMuch(disk()), isTooMuch(homedir()), isTooMuch('/')]).toEqual([false, true, true])
+  expect([isTooMuch(disk()), isTooMuch(homedir()), isTooMuch(parse(homedir()).root)]).toEqual([false, true, true])
 })
 
 test('Ohne die Festplatte, mit einer falschen oder ohne Datenbank passiert nichts', async () => {
   const c = await cloud()
+  // Windows moves no folder with open files in it: there a link to it stands for the disk
+  if (process.platform === 'win32') {
+    mkdirSync(join(root, 'platte'))
+    symlinkSync(join(root, 'platte'), disk(), 'junction')
+  }
   file('a.bin', 'a')
   const a = await archive(), { config } = a
   await settled(a)

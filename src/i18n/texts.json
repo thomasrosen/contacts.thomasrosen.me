@@ -4423,6 +4423,10 @@
       "de-DE": "Im Dock ablegen",
       "en-GB": "Minimise"
     },
+    "desktop.minimize-windows": {
+      "de-DE": "Minimieren",
+      "en-GB": "Minimise"
+    },
     "desktop.needs-here": {
       "de-DE": "Die Datenbank liegt nur hier. Dafür braucht es den Ordner.",
       "en-GB": "The database is only here. It needs the folder."
@@ -10155,6 +10159,18 @@
       "de-DE": "AI-Playground…",
       "en-GB": "AI Playground…"
     },
+    "settings.app-about": {
+      "de-DE": "Download auf GitHub",
+      "en-GB": "Download on GitHub"
+    },
+    "settings.app-mac": {
+      "de-DE": "App für Mac",
+      "en-GB": "App for Mac"
+    },
+    "settings.app-windows": {
+      "de-DE": "App für Windows",
+      "en-GB": "App for Windows"
+    },
     "settings.as-file": {
       "de-DE": "Als Datei",
       "en-GB": "As a File"
@@ -10196,14 +10212,6 @@
     "settings.data-again": {
       "de-DE": "Daten neu vom Server…",
       "en-GB": "Data Again from the Server…"
-    },
-    "settings.desktop-app": {
-      "de-DE": "Desktop-App laden",
-      "en-GB": "Download Desktop App"
-    },
-    "settings.desktop-app-about": {
-      "de-DE": "Für den Mac, auch mit eigenem Server",
-      "en-GB": "For the Mac, with an own server if you like"
     },
     "settings.developer": {
       "de-DE": "Entwickler-Tools",

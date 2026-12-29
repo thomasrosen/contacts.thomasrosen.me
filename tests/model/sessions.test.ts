@@ -1,12 +1,13 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
-import { get } from 'node:https'
+import { X509Certificate } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createServer, get } from 'node:https'
 import { connect } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { VERSION } from '@/version'
-import { addressesOf as addressesHere, certificateOf } from '@/archive/certificate'
+import { addressesOf as addressesHere, certificateOf, localName, selfSigned } from '@/archive/certificate'
 import { DEFAULTS, readConfig, writeConfig } from '@/archive/config'
 import { fileSessions } from '@/archive/sessions'
 import { openDoor } from '@/archive/web'
@@ -190,6 +191,9 @@ test('Das Passwort kann als Prüfsumme hinterlegt sein', async () => {
   expect(await passwordOf(execFileSync('node', ['scripts/password.mjs'], { input: `${PASSWORD}\n`, encoding: 'utf8' }))!.is(PASSWORD)).toBe(true)
 })
 
+/** What others on this computer may do with a file. Windows has no such numbers: there the folder it lies in (%APPDATA%) is only for its owner. */
+const othersMay = (file: string) => (process.platform === 'win32' ? 0 : statSync(file).mode & 0o77)
+
 test('Das Archiv: eigenes Zertifikat, über das Netzwerk nur mit HTTPS, die Sitzung in einer Datei nur für einen selbst', async () => {
   const s = await server(), file = join(root, 'archiv.yaml'), port = 4900 + (Number(process.env.VITEST_POOL_ID ?? 0) % 50)
   const config = { ...DEFAULTS, id: 'x', folder: root, password: '', port }
@@ -198,7 +202,7 @@ test('Das Archiv: eigenes Zertifikat, über das Netzwerk nur mit HTTPS, die Sitz
   expect(readConfig(file)!.cloud.password).toBeUndefined()
   const secure = certificateOf(file, config)!
   expect(certificateOf(file, config)).toEqual(secure)
-  expect(statSync(join(root, 'archiv.key.pem')).mode & 0o77).toBe(0)
+  expect(othersMay(join(root, 'archiv.key.pem'))).toBe(0)
   // it can't vouch for anything else
   expect(execFileSync('openssl', ['x509', '-noout', '-text', '-in', join(root, 'archiv.cert.pem')], { encoding: 'utf8' })).toMatch(/CA:FALSE/)
   const door = openDoor(config, { book: s.book, clients: s.clients, peers: { request: (r: Request) => s.book.request(r), moved() {} } as unknown as Archive['peers'] }, secure)
@@ -217,12 +221,52 @@ test('Das Archiv: eigenes Zertifikat, über das Netzwerk nur mit HTTPS, die Sitz
 
   const store = fileSessions(join(root, 'archiv.session.json'))
   await enter(store)
-  expect(statSync(join(root, 'archiv.session.json')).mode & 0o77).toBe(0)
+  expect(othersMay(join(root, 'archiv.session.json'))).toBe(0)
   expect(readFileSync(join(root, 'archiv.session.json'), 'utf8')).not.toContain(PASSWORD)
   const before = readFileSync(join(root, 'archiv.session.json'), 'utf8')
   // a program that starts again finds it, and it is another one after that
   expect(await s.may(await new Access(fileSessions(join(root, 'archiv.session.json')), URL_).token())).toBe(204)
   expect(readFileSync(join(root, 'archiv.session.json'), 'utf8')).not.toBe(before)
+})
+
+test('Windows hat kein openssl: Dasselbe Zertifikat entsteht auch ohne', async () => {
+  const name = localName(), from = new Date(), own = selfSigned(name, from), cert = new X509Certificate(own.cert)
+  // signed with its own key, for this computer and nothing else
+  expect(cert.verify(cert.publicKey)).toBe(true)
+  expect(cert.ca).toBe(false)
+  expect([cert.checkHost('localhost'), cert.checkHost(name), cert.checkIP('127.0.0.1'), cert.checkIP('::1'), cert.checkHost('example.com')]).toEqual(['localhost', name, '127.0.0.1', '::1', undefined])
+  expect(Math.round((Date.parse(cert.validTo) - Date.parse(cert.validFrom)) / 86_400_000)).toBe(800)
+  expect(Math.abs(Date.parse(cert.validFrom) - from.getTime())).toBeLessThan(1000)
+  expect(new X509Certificate(selfSigned(name).cert).serialNumber).not.toBe(cert.serialNumber)
+  // in 2050 the year is written with four digits
+  expect(new X509Certificate(selfSigned(name, new Date('2049-06-01T00:00:00Z')).cert).validTo).toMatch(/ 2051 GMT$/)
+
+  // openssl reads the same in it as in the one it makes itself
+  const file = join(root, 'archiv.yaml'), mine = join(root, 'ohne.cert.pem')
+  certificateOf(file, { ...DEFAULTS, id: 'x', folder: root, password: '' })
+  writeFileSync(mine, own.cert)
+  const textOf = (path: string) => execFileSync('openssl', ['x509', '-noout', '-text', '-in', path], { encoding: 'utf8' }).replaceAll('\r', ''), texts = [textOf(mine), textOf(join(root, 'archiv.cert.pem'))]
+  const read = (text: string) => text.slice(text.indexOf('X509v3 extensions')).replace(/Signature (Algorithm|Value)[^]*$/, '').replace(/(\s|^)([0-9A-F]{2}:){19}[0-9A-F]{2}(?=\s)/g, ' key')
+  expect(read(texts[0])).toBe(read(texts[1]))
+  for (const what of ['Issuer', 'Subject', 'Signature Algorithm', 'Public Key Algorithm', 'ASN1 OID']) {
+    const line = (text: string) => text.split('\n').find((l) => l.trim().startsWith(`${what}:`))?.replace(/\s+/g, ' ')
+    expect(line(texts[0])).toBe(line(texts[1]))
+    expect(line(texts[0])).toBeTruthy()
+  }
+  expect(execFileSync('openssl', ['verify', '-x509_strict', '-CAfile', mine, mine], { encoding: 'utf8' })).toMatch(/OK/)
+
+  // and a server with it is believed by whoever knows the certificate, under each of its names
+  const server = createServer(own, (_, res) => res.end('da')).listen(0)
+  try {
+    const port = (server.address() as import('node:net').AddressInfo).port
+    const ask = (host: string, ca?: string) => new Promise<string>((done) => get({ host: '127.0.0.1', port, servername: host, headers: { host }, ca }, (r) => r.on('data', (d) => done(String(d)))).on('error', (err: NodeJS.ErrnoException) => done(err.code ?? 'error')))
+    expect(await ask('localhost', own.cert)).toBe('da')
+    expect(await ask(name, own.cert)).toBe('da')
+    expect(await ask('example.com', own.cert)).toBe('ERR_TLS_CERT_ALTNAME_INVALID')
+    expect(await ask('localhost')).toBe('DEPTH_ZERO_SELF_SIGNED_CERT')
+  } finally {
+    server.close()
+  }
 })
 
 test('Adressen: ohne HTTPS nur dieser Computer', () => {

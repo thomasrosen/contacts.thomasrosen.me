@@ -17,7 +17,7 @@ Whoever has the password sees everything. Settings > Servers shows the devices t
 
 ## A server of your own
 
-Besides the cloud, a computer of your own can keep the address book and the originals of all files. The desktop app is there for this. Servers are connected under Settings > Servers.
+Besides the cloud, a computer of your own can keep the address book and the originals of all files. The desktop app for Mac and Windows is there for this, to download under Settings > Servers. Servers are connected there, too.
 
 It can also write down what is said in [recordings](help:recordings) and videos, without the cloud. For this it downloads an AI model of about 600 MB once. As long as it has none, the app offers it at every recording without a transcript, in the browser and on the phone too. Being signed in there is enough. It can also be downloaded and removed under Settings > Developer Tools > AI, or in the settings of the desktop app under “Transcripts”. Only one of the two at a time:
 

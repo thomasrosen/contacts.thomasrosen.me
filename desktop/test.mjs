@@ -2,20 +2,21 @@ import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
-import { _electron } from '@playwright/test'
+import { _electron, chromium } from '@playwright/test'
 
 /*
  * Tries out the built app: setting it up, the server without a window, an address book that is only on
  * this computer, new versions, also broken ones. On a Mac also previews of what only a Mac reads, and a
  * disk that is ejected and comes back. With a cloud on this computer (`wrangler dev` with the built app,
- * its address in CLOUD, its password in CLOUD_PASSWORD), never with the real one.
+ * its address in CLOUD, its password in CLOUD_PASSWORD), never with the real one. On Windows also opening
+ * at sign-in and, only on GitHub's computers, the installer.
  */
 
-const mac = process.platform === 'darwin', root = mkdtempSync(join(tmpdir(), 'archiv-')), home = join(root, 'home'), { CLOUD, CLOUD_PASSWORD } = process.env
+const mac = process.platform === 'darwin', windows = process.platform === 'win32', root = mkdtempSync(join(tmpdir(), 'archiv-')), home = join(root, 'home'), { CLOUD, CLOUD_PASSWORD } = process.env
 if (!/^http:\/\/localhost:\d+$/.test(CLOUD ?? '')) throw new Error('CLOUD: only one on this computer')
-const app = 'dist-app/Contacts.app/Contents', exe = mac ? `${app}/MacOS/Contacts` : 'dist-app/Contacts', inside = mac ? `${app}/Resources` : 'dist-app/resources', server = join(inside, 'app/version/server.mjs')
+const app = 'dist-app/Contacts.app/Contents', exe = mac ? `${app}/MacOS/Contacts` : windows ? resolve('dist-app/Contacts.exe') : 'dist-app/Contacts', inside = mac ? `${app}/Resources` : 'dist-app/resources', server = join(inside, 'app/version/server.mjs')
 const run = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8' })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const failed = []
@@ -38,11 +39,13 @@ async function until(what, f, ms = 40_000) {
 const env = { ...process.env, CONTACTS_HOME: home, CONTACTS_APP: CLOUD, CONTACTS_LANG: 'de' }
 delete env.CONTACTS_ARCHIVE
 delete env.DEBUG // Playwright's, see mac.yml
-const args = mac ? [] : ['--no-sandbox']
+const args = process.platform === 'linux' ? ['--no-sandbox'] : []
 const state = () => (existsSync(join(home, 'archiv.state.json')) ? JSON.parse(readFileSync(join(home, 'archiv.state.json'), 'utf8')) : {})
 const library = async () => (await (await fetch(`${CLOUD}/parties/address-book/adressbuch-2/media?since=0`, { headers: { 'x-access-key': CLOUD_PASSWORD } })).json()).entries
 /** The servers of this test that run, by the version they are from. */
-const servers = () => run('bash', '-c', `ps -axo pid=,command= | grep 'server.mjs start' | grep -v grep || true`).split('\n').filter(Boolean)
+/** On Windows: everything of the app that runs, the app itself and what it started. */
+const running = () => run('powershell', '-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='Contacts.exe'" | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }`).split(/\r?\n/).filter(Boolean)
+const servers = () => (windows ? running().filter((l) => /server\.mjs"? start/.test(l)) : run('bash', '-c', `ps -axo pid=,command= | grep 'server.mjs start' | grep -v grep || true`).split('\n').filter(Boolean))
 /** Whatever language this computer has: the test looks for German words. */
 const german = async (page) => {
   await page.waitForLoadState()
@@ -58,6 +61,22 @@ const iAm = async (page) => {
   await fields.nth(0).fill('Mira')
   await fields.nth(1).fill('Sommer')
   await page.locator('button[type=submit]').click()
+}
+/**
+ * Opened as somebody does it, without Playwright in between; it only looks at the window afterwards. On
+ * Windows a start through Playwright hangs once the app was started by hand before, and that before
+ * anything of the app runs.
+ */
+const openByHand = async (exe) => {
+  const port = 9333
+  spawn(exe, [...args, `--remote-debugging-port=${port}`], { env, stdio: 'ignore', detached: true }).unref()
+  for (let n = 0; n < 60; n++) {
+    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 5000 }).catch(() => undefined), page = browser?.contexts()[0]?.pages()[0]
+    if (page?.url().startsWith(CLOUD)) return { browser, page }
+    await browser?.close()
+    await wait(500)
+  }
+  throw new Error('The app has no window')
 }
 const open = async () => {
   /*
@@ -128,7 +147,7 @@ await picture('server')
 await save.click()
 await until('Server läuft', () => state().state === 'running' || state())
 await until('Die Datei ist in der Cloud, mit Vorschau, ohne Original', async () => ((all) => (all.length === 1 && all[0].away && (!mac || all[0].preview === 'ok')) || all)(await library()))
-await until('Nach Datum einsortiert', () => (!existsSync(join(folder, 'Urlaub/Bild.png')) && readdirSync(folder, { recursive: true }).some((p) => /^\d{4}\/\d{4}-\d\d\/Bild\.png$/.test(p))) || readdirSync(folder))
+await until('Nach Datum einsortiert', () => (!existsSync(join(folder, 'Urlaub/Bild.png')) && readdirSync(folder, { recursive: true }).some((p) => /^\d{4}[\\/]\d{4}-\d\d[\\/]Bild\.png$/.test(p))) || readdirSync(folder))
 // back to the beginning, and the same again
 await page.getByRole('button', { name: 'Zurück', exact: true }).click()
 await page.getByText('Contacts einrichten').or(page.getByText('Set Up Contacts')).waitFor({ timeout: 40_000 })
@@ -236,11 +255,15 @@ if (asked.update.phase === 'ready') {
 /** What was started by the app itself, not by Playwright. */
 async function quit() {
   const from = Date.now()
-  for (const s of servers()) {
-    const parent = run('ps', '-o', 'ppid=', '-p', s.trim().split(' ')[0]).trim()
-    process.kill(Number(parent), 'SIGTERM')
-  }
-  await until('Nach dem Beenden läuft nichts weiter', () => servers().length === 0 || servers(), 15_000)
+  // Windows has no way to ask a program from outside: the app is asked as its installer does it
+  if (windows) execFileSync(exe, [...args, '--quit'], { env, stdio: 'ignore' })
+  else
+    for (const s of servers()) {
+      const parent = run('ps', '-o', 'ppid=', '-p', s.trim().split(' ')[0]).trim()
+      process.kill(Number(parent), 'SIGTERM')
+    }
+  // on Windows the app itself has to be gone, too: as long as it is there, a second one ends at once
+  await until('Nach dem Beenden läuft nichts weiter', () => (windows ? running() : servers()).length === 0 || (windows ? running() : servers()), 15_000)
   console.log(' ', Date.now() - from, 'ms')
 }
 await quit()
@@ -318,5 +341,48 @@ if (mac) {
   await wait(8000)
   check('Verschobene Dateien bleiben dieselben', (await ids()) === known)
   await quit()
+}
+
+// ---------------------------------------------------------------- only on Windows
+if (windows) {
+  const RUN = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', atLogin = () => run('reg', 'query', RUN).split(/\r?\n/).filter((l) => l.toLowerCase().includes(exe.toLowerCase()))
+  /** The page may load once more just now: then it is asked again. */
+  const set = async (atLogin) => {
+    for (let n = 0; ; n++) {
+      try {
+        await page.waitForFunction(() => !!globalThis.contactsDesktop)
+        return await page.evaluate((atLogin) => globalThis.contactsDesktop.setApp({ atLogin }).then(() => globalThis.contactsDesktop.state()).then((s) => s.settings.atLogin), atLogin)
+      } catch (err) {
+        if (n > 3) throw err
+        await wait(1000)
+      }
+    }
+  }
+  const byHand = await openByHand(exe)
+  page = byHand.page
+  await until('Nach dem Beenden geht die App wieder auf, mit den Kontakten', () => page.getByText('Mira Sommer').first().isVisible())
+  check('Beim Anmelden öffnen: eingetragen, ohne Fenster', (await set(true)) === true && atLogin().length === 1 && atLogin()[0].includes('--quiet'), atLogin().join())
+  check('Beim Anmelden öffnen: wieder ausgetragen', (await set(false)) === false && atLogin().length === 0, atLogin().join())
+  await byHand.browser.close()
+  await quit()
+
+  // the installer puts the app among the programs of whoever is signed in: only where nobody has one of their own
+  if (process.env.CI) {
+    const setup = resolve('dist-installer/Contacts.exe'), to = join(process.env.LOCALAPPDATA, 'Programs', 'Contacts'), installed = join(to, 'Contacts.exe'), entry = join(process.env.APPDATA, 'Microsoft/Windows/Start Menu/Programs/Contacts.lnk')
+    const install = () => execFileSync(setup, ['/S'], { env, stdio: 'ignore' })
+    const key = () => JSON.parse(readFileSync(join(to, 'resources/app/package.json'), 'utf8')).key
+    install()
+    check('Installiert, mit Eintrag im Startmenü', existsSync(installed) && existsSync(entry) && existsSync(join(to, 'Uninstall.exe')))
+    check('Es ist die App für Windows', key() === run(process.execPath, 'scripts/appKey.ts', '.', 'win32').trim() && key() !== run(process.execPath, 'scripts/appKey.ts').trim(), key())
+    spawn(installed, ['--quiet'], { env, stdio: 'ignore', detached: true }).unref()
+    await until('Die installierte App läuft', () => servers().some((s) => s.includes(to)) || servers())
+    writeFileSync(join(to, 'resources/alt.txt'), 'von einer älteren App')
+    const from = Date.now()
+    install()
+    check('Der Installer beendet die laufende App und ersetzt sie', servers().length === 0 && existsSync(installed) && !existsSync(join(to, 'resources/alt.txt')), `${Date.now() - from} ms ${servers().join()}`)
+    spawn(join(to, 'Uninstall.exe'), ['/S'], { env, stdio: 'ignore', detached: true }).unref()
+    await until('Deinstalliert, das Startmenü ist wieder leer', () => (!existsSync(to) && !existsSync(entry)) || [existsSync(to), existsSync(entry)])
+    check('Was jemand in der App hat, bleibt', existsSync(join(home, 'archiv.yaml')))
+  }
 }
 process.exit(failed.length ? 1 : 0)

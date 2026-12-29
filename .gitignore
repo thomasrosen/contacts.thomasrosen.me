@@ -30,4 +30,5 @@ test-results
 playwright-report
 dist-archive
 dist-app
+dist-installer
 dist-desktop
