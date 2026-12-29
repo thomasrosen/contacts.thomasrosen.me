@@ -13,6 +13,7 @@ import type { YThing } from '@/model/schema'
 import { getRoots, KIND } from '@/model/schema'
 import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
 import { cn } from '@/lib/utils'
+import { DuplicatesRow, useDuplicateCount } from './Duplicates'
 import { Glass } from './glass/Glass'
 import { LetterIndex } from './LetterIndex'
 import { AppHeader, ListHeader } from './MainViewSwitch'
@@ -81,6 +82,8 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
     [myId, myThing, stamp, filter, trash],
   )
 
+  const doubles = useDuplicateCount(!!mine)
+
   return (
     <div className="relative flex h-full flex-col bg-(--ground) pr-(--safe-r) pl-(--safe-l) text-sidebar-foreground [--ground:var(--sidebar)] [--head:calc(var(--safe-t)+4rem)]">
       {/* under the pinned letter */}
@@ -92,6 +95,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
       <VirtualList
         items={items}
         mine={mine}
+        top={doubles > 0 && <DuplicatesRow n={doubles} />}
         sections={!byDate && !relevant}
         footer={
           <>
@@ -176,7 +180,7 @@ const OVERSCAN = 600 // px drawn above and below the visible part
  * Rows have a fixed height. The letter of the section at the top stops below the header, on glass, until the
  * next one takes its place. All letters stand at the right, to jump to them (LetterIndex).
  */
-function VirtualList({ items, mine, sections, renderItem, footer }: { items: Item[]; mine?: Item; sections: boolean; renderItem: (item: Item) => React.ReactNode; footer: React.ReactNode }) {
+function VirtualList({ items, mine, top: first, sections, renderItem, footer }: { items: Item[]; mine?: Item; /** one row above all */ top?: React.ReactNode; sections: boolean; renderItem: (item: Item) => React.ReactNode; footer: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useKeptScroll(ref, 'listScroll')
   const [scroll, setScroll] = useState({ top: 0, height: 800 })
@@ -206,7 +210,7 @@ function VirtualList({ items, mine, sections, renderItem, footer }: { items: Ite
   const layout = useMemo(() => {
     const rows: ({ kind: 'header'; letter: string; top: number } | { kind: 'item'; item: Item; top: number })[] = []
     const headers: { letter: string; top: number }[] = []
-    let top = 0, prev = ''
+    let top = first ? ROW_H : 0, prev = ''
     // your own card on top, above the first letter (it also stays at its place in the list)
     if (mine) {
       rows.push({ kind: 'item', item: mine, top })
@@ -224,7 +228,7 @@ function VirtualList({ items, mine, sections, renderItem, footer }: { items: Ite
       top += ROW_H
     }
     return { rows, headers, height: top }
-  }, [items, mine, sections])
+  }, [items, mine, sections, !!first])
 
   // binary search for the first row that reaches into the drawn area
   const from = scroll.top - OVERSCAN, to = scroll.top + scroll.height + OVERSCAN
@@ -262,6 +266,7 @@ function VirtualList({ items, mine, sections, renderItem, footer }: { items: Ite
           </div>
         )}
         <div className={cn('relative', jumps && 'mr-4')} style={{ height: layout.height }}>
+          {first && <div className="absolute inset-x-0 top-0">{first}</div>}
           {visible.map((row) =>
             row.kind === 'header' ? (
               // from the top edge on, the one on glass stands for it

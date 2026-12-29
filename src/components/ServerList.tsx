@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { ask, onServer, serverState } from '@/browser/page'
-import { AppWindow, Database, HardDrive, Loader, X } from '@/components/icons'
+import { AppWindow, ArrowDown, ArrowUp, Database, HardDrive, Info, Loader, X } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { number, tr } from '@/i18n'
@@ -19,6 +19,7 @@ import { fmtTime } from './Fields'
 import { AddRow, Group } from './Grouped'
 import { Notice } from './Notice'
 import { BIG_LIMITS, hostOf, LimitButton, ServerForm, UsedAt, UsedBy } from './Servers'
+import { useAllowed } from './ServerRequests'
 import { StorageUse } from './StorageBar'
 import { SyncRow } from './SyncRow'
 
@@ -53,13 +54,13 @@ const misfit = (version: string | undefined) => {
   const fit = version ? compare(version) : 'fits'
   return fit === 'fits' ? undefined : tr(fit === 'newer' ? 'servers.newer' : 'servers.outdated')
 }
-const idLine = (id: string | undefined) => id && tr('servers.id', { id })
 
 /** Where the address book and the originals are: this browser, the server it is kept the same with, and the archives. */
 export function ServerList() {
   const state = useSyncExternalStore(onState, serverState), known = useSyncExternalStore(onServers, knownServers)
   // in the app for the computer: the servers its own one is kept the same with
   const mine = useDesktop(), linked = linkedOf(mine), [joining, setJoining] = useState<Joining>()
+  const [allowed, answer] = useAllowed()
   const [local, setLocal] = useState<LocalStorage>(), [used, setUsed] = useState<Used>(), [adding, setAdding] = useState<string>()
   useEffect(() => {
     let on = true
@@ -101,7 +102,7 @@ export function ServerList() {
     <>
       {state.temporary && <Notice className="mx-3 mb-4">{tr('syncOverview.temporary')}</Notice>}
       <Group title={tr('syncOverview.servers')}>
-        <SyncRow on picture={<AppWindow className="size-5" />} title={tr('syncOverview.this-browser')} sub={lines(tr('syncOverview.this-browser-about'), versionLine(VERSION), idLine(state.own))}>
+        <SyncRow on picture={<AppWindow className="size-5" />} title={tr('syncOverview.this-browser')} sub={lines(tr('syncOverview.this-browser-about'), versionLine(VERSION))} id={state.own}>
           {local && <StorageUse parts={local.parts} free={local.free} />}
           <LimitButton most={storageLimit()} limits={LIMITS} onChange={(n) => void setStorageLimit(n).then(measure)} />
         </SyncRow>
@@ -113,7 +114,8 @@ export function ServerList() {
               on={p.connected}
               picture={<Icon className="size-5" />}
               title={p.name}
-              sub={lines(p.connected && !p.loaded ? tr('syncOverview.server-loading', { part: Math.round(p.part * 100) }) : !!p.lastSyncAt && tr('servers.last-there', { when: fmtTime(p.lastSyncAt) }), main.url || location.origin, versionLine(p.version), idLine(mainId))}
+              sub={lines(p.connected && !p.loaded ? tr('syncOverview.server-loading', { part: Math.round(p.part * 100) }) : !!p.lastSyncAt && tr('servers.last-there', { when: fmtTime(p.lastSyncAt) }), main.url || location.origin, versionLine(p.version), !!linkOf(mainAt) && !linkOf(mainAt)!.asked && tr('desktop.sync-on'), linkOf(mainAt)?.asked && tr('desktop.sync-asked'))}
+              id={mainId}
               fault={misfit(p.version) ?? (p.rejected ? tr('transfer.password') : apart(mainAt) ? tr('desktop.sync-not') : undefined)}
               action={
                 apart(mainAt)
@@ -137,10 +139,11 @@ export function ServerList() {
           return (
             <SyncRow
               key={id}
-              on={now ? !!now.there : !!link && !at?.signedIn}
+              on={now ? !!now.there : (link?.connected ?? (!!link && !at?.signedIn))}
               picture={<Icon className="size-5" />}
               title={name}
-              sub={lines(!!info?.seenAt && tr('servers.last-there', { when: fmtTime(info.seenAt) }), addresses.join('\n'), versionLine(now?.version), idLine(info?.id ?? at?.id), link && tr('desktop.sync-on'), info?.frees && tr('servers.frees'))}
+              sub={lines(!!info?.seenAt && tr('servers.last-there', { when: fmtTime(info.seenAt) }), addresses.join('\n'), versionLine(now?.version), link && tr(link.asked ? 'desktop.sync-asked' : 'desktop.sync-on'), info?.frees && tr('servers.frees'))}
+              id={info?.id ?? at?.id}
               fault={misfit(now?.version) ?? (now?.there === false ? tr('transfer.password') : wanted ? tr('desktop.sync-not') : undefined)}
               action={
                 wanted ? (
@@ -165,6 +168,30 @@ export function ServerList() {
               {info?.used ? <UsedBy used={info.used} /> : at?.signedIn && <UsedAt url={at.url} />}
               {ownLimit(id)}
             </SyncRow>
+          )
+        })}
+        {allowed.filter((a) => !a.ok).map((a) => {
+          const Icon = ICONS[a.kind], say = (ok: boolean) => void answer(a, ok).catch((err: Error) => alert(err.message))
+          return (
+            <SyncRow
+              key={`? ${a.id}`}
+              picture={<Icon className="size-5" />}
+              title={a.name}
+              sub={tr(a.ok === undefined ? 'servers.ask-waits' : 'servers.ask-declined')}
+              id={a.id}
+              action={
+                <span className="flex gap-1">
+                  {a.ok === undefined && (
+                    <Button variant="ghost" size="sm" onClick={() => say(false)}>
+                      {tr('servers.ask-no')}
+                    </Button>
+                  )}
+                  <Button size="sm" onClick={() => say(true)}>
+                    {tr('servers.ask-yes')}
+                  </Button>
+                </span>
+              }
+            />
           )
         })}
         {!!all?.missing && !!archives.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('archive.n-missing', { n: number(all.missing), size: fmtBytes(all.missingBytes) })}</p>}
@@ -193,9 +220,23 @@ function SyncDialog({ what, onStopped, onClose }: { what: Joining; onStopped: (s
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>{'server' in what ? tr('desktop.sync-title', { name: what.server.name }) : here ? tr('desktop.switch-here-title') : tr('desktop.sync-stop-title', { name: what.stop.name })}</DialogTitle>
-          <DialogDescription>{'server' in what ? tr('desktop.sync-about') : here ? tr('desktop.switch-here-about') : tr('desktop.sync-stop-about')}</DialogDescription>
+          <DialogDescription>{'server' in what ? tr('desktop.sync-adds') : here ? tr('desktop.switch-here-about') : tr('desktop.sync-stop-about')}</DialogDescription>
         </DialogHeader>
-        {'server' in what && <p className="text-xs text-muted-foreground">{tr('desktop.sync-twice')}</p>}
+        {'server' in what && (
+          <>
+            <ul className="grid gap-2.5 text-sm">
+              <li className="flex gap-2.5">
+                <ArrowDown className="mt-0.5 size-4 shrink-0 text-green-600 dark:text-green-400" /> {tr('desktop.sync-from', { name: what.server.name })}
+              </li>
+              <li className="flex gap-2.5">
+                <ArrowUp className="mt-0.5 size-4 shrink-0 text-blue-600 dark:text-blue-400" /> {tr('desktop.sync-to', { name: what.server.name })}
+              </li>
+            </ul>
+            <p className="flex gap-2.5 text-xs text-muted-foreground">
+              <Info className="size-4 shrink-0" /> {tr('desktop.sync-final')}
+            </p>
+          </>
+        )}
         {error && <Notice tone="danger">{error}</Notice>}
         <DialogFooter>
           <Button variant="secondary" disabled={busy} onClick={onClose}>
@@ -203,7 +244,7 @@ function SyncDialog({ what, onStopped, onClose }: { what: Joining; onStopped: (s
           </Button>
           <Button disabled={busy} onClick={() => void go()}>
             {busy && <Loader className="animate-spin" />}
-            {'server' in what ? tr('desktop.sync') : here ? tr('desktop.switch') : tr('desktop.sync-stop')}
+            {'server' in what ? tr('desktop.sync-start') : here ? tr('desktop.switch') : tr('desktop.sync-stop')}
           </Button>
         </DialogFooter>
       </DialogContent>

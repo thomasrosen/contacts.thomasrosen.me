@@ -3,10 +3,11 @@ import { Check, TriangleAlert, X } from '@/components/icons'
 import { tr } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { RowText } from './ListRow'
+import { Badge } from './ui/badge'
 import { ProgressBar } from './LoadingScreen'
 
 /** Something on its way to a server, or a server: how far it is, and why it doesn't work. `on`: connected or not, as a small sign on the picture. */
-export function SyncRow({ picture, title, sub, part, fault, on, action, children }: { picture: ReactNode; title: string; sub?: string; on?: boolean; /** at the end */ action?: ReactNode; /** below that */ children?: ReactNode; /** 0 to 1: with a bar */ part?: number; fault?: string }) {
+export function SyncRow({ picture, title, sub, id, part, fault, on, action, children }: { picture: ReactNode; title: string; sub?: string; /** of a server */ id?: string; on?: boolean; /** at the end */ action?: ReactNode; /** below that */ children?: ReactNode; /** 0 to 1: with a bar */ part?: number; fault?: string }) {
   const Sign = on ? Check : X
   return (
     <div className="flex items-start gap-3 px-3 py-2.5">
@@ -20,6 +21,14 @@ export function SyncRow({ picture, title, sub, part, fault, on, action, children
       </span>
       <RowText title={title} wrap>
         {sub && <span className="block text-xs wrap-anywhere whitespace-pre-line text-muted-foreground tabular-nums">{sub}</span>}
+        {id && (
+          <Badge variant="secondary" className="mt-1 h-4.5 gap-1.5 px-1.5 font-mono text-2xs font-normal text-muted-foreground" title={tr('servers.id', { id })}>
+            <span aria-hidden className="opacity-60">
+              ID
+            </span>
+            {id}
+          </Badge>
+        )}
         {children}
         {part !== undefined && (
           <span className="mt-2 mb-1 block text-blue-600 dark:text-blue-400">

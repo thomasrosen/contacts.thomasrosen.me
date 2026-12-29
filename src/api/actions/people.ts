@@ -1,3 +1,4 @@
+import { keepApart } from '../../model/duplicates'
 import { deleteEvent, restoreEvent } from '../../model/events'
 import { addLink, addProp, categoryFits, categoryOf, createThing, currentPhoto, defaultDir, deletedPropsOf, detailOf, displayName, endKindOf, getThing, historyOf, kindOf, LINK_DETAIL_KEYS, linksBetween, linkOf, linksOf, liveCategories, liveThings, mergeThings, propsOf, propValue, removeProp, selectPhoto, setCore, setDetail, setLinkCategory, setLinkDir, setProp, softDeleteThing, type LinkDetailKey } from '../../model/ops'
 import { deletePersonLabel, personLabels } from '../../model/places'
@@ -310,6 +311,21 @@ export const people = [
       if (kindOf(t) === KIND.event) restoreEvent(c.doc, c.user, i.id)
       else softDeleteThing(c.doc, c.user, i.id, false)
       return { restored: ref(c, i.id) }
+    },
+  }),
+  action({
+    name: 'not_duplicates',
+    title: 'api.not-duplicates',
+    about: 'Says that these entries are not the same, so that get_duplicates does not name them together any more.',
+    effect: 'change',
+    needs: [],
+    input: object({ ids: { ...list(id('Id.'), 'Which are different from each other.', 20), minItems: 2 }, undo: maybe(yes('Takes that back.')) }),
+    run: (c, i) => {
+      const ids = [...new Set(i.ids)]
+      for (const x of ids) thing(c, x, 'write', [...PEOPLE, KIND.topic])
+      if (ids.length < 2) throw bad('At least two are needed')
+      keepApart(c.doc, ids, !i.undo)
+      return { different: !i.undo, entries: ids.map((x) => ref(c, x)) }
     },
   }),
   action({

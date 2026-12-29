@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.6.0
+  summary:
+    de-DE: Die App findet Duplikate und führt sie zusammen. Server verbindest du nur noch an einer Seite, die andere bestätigt.
+    en-GB: The app finds duplicates and merges them. You connect servers on one side only, the other one confirms.
+  changes:
+    - area: contacts
+      text:
+        de-DE: „Duplikate“ zeigt, wer wahrscheinlich mehrfach da ist, zu wie viel Prozent und warum. Auch bei drei oder mehr Einträgen.
+        en-GB: “Duplicates” shows who is probably there more than once, how likely that is and why. Also for three or more entries.
+    - area: contacts
+      text:
+        de-DE: Du kannst überprüfen, zusammenführen oder sagen, dass es keine Duplikate sind.
+        en-GB: You can check, merge or say that they are not duplicates.
+    - area: server
+      text:
+        de-DE: Das Passwort gibst du nur an einem Server ein. Am anderen bestätigt jemand, der dort angemeldet ist, bis dahin wird nur geholt.
+        en-GB: You enter the password at one server only. Somebody signed in to the other one confirms, until then things are only fetched.
+    - area: server
+      text:
+        de-DE: Aus „Abgleichen“ wird „Synchronisieren“, und der Dialog sagt klarer, was passiert.
+        en-GB: The dialog for syncing says more clearly what happens.
+    - area: server
+      text:
+        de-DE: Die ID eines Servers steht in einem kleinen Schild.
+        en-GB: The ID of a server is in a small badge.
+
 - version: 1.5.0
   summary:
     de-DE: „Abgleichen“ in der Desktop-App fügt beide Adressbücher zusammen, danach haben alle Server dasselbe. Nichts geht verloren.

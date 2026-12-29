@@ -65,7 +65,9 @@ const TELLING = 10 * 60_000
 
 export type Status = {
   /** the address book: how it stands with the cloud; without one it is only here */
-  cloud?: { /** which one: of several that with a problem */ name: string; /** how many there are */ n: number; connected: boolean; loaded: boolean; part: number; rejected: boolean; /** which one runs there */ version?: string; outdated: boolean; lastSyncAt: number }
+  cloud?: { /** which one: of several that with a problem */ name: string; /** how many there are */ n: number; connected: boolean; loaded: boolean; part: number; rejected: boolean; /** which one runs there */ version?: string; outdated: boolean; lastSyncAt: number; /** nobody there said yes yet: things are only fetched */ asked: boolean }
+  /** all of them, by address */
+  links: { url: string; connected: boolean; asked: boolean }[]
   /** originals here */
   files: { n: number; bytes: number }
   /** of all there are: how many no archive has, how many only an archive has */
@@ -183,11 +185,11 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
       changed: () => said(),
       progress: () => {},
       stays: () => !relay,
-      merge: { before: keepAside },
+      merge: { me: { id: me, name: config.name, kind: config.kind }, before: keepAside },
       // to the cloud a server that keeps nothing for good is like any device
       archive: relay ? undefined : { id: me, name: config.name, frees, used: () => book.used(), at },
     },
-    servers.map((s) => ({ id: !local && s.url === cloudUrl(config) ? 'cloud' : s.url, name: s.name, url: bookAt(s.url), kind: s.kind })),
+    servers.map((s) => ({ id: !local && s.url === cloudUrl(config) ? 'cloud' : s.url, name: s.name, url: bookAt(s.url), kind: s.kind, same: !local && s.url === cloudUrl(config) })),
   )
   /** What it took while it was a cloud goes into the folder, like everything an archive has. */
   async function settleOwn() {
@@ -291,7 +293,7 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
   /** The previews go to the cloud, once it knows the entries. */
   async function send() {
     const cloud = peers.main()
-    if (sending || !cloud?.connected || cloud.outdated) return
+    if (sending || !cloud?.connected || !cloud.may || cloud.outdated) return
     sending = true
     try {
       const skip = new Set<string>()
@@ -449,9 +451,10 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
   const here = () => sql.exec<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM (SELECT media, MAX(size) AS size FROM disk WHERE gone IS NULL AND media IN (SELECT id FROM media WHERE homes IS NOT NULL) GROUP BY media)').toArray()[0]
   const status = (): Status => {
     // the one with which most is wrong
-    const wrong = (p: ReturnType<typeof peers.all>[number]) => (p.outdated ? 4 : p.rejected ? 3 : !p.connected ? 2 : !p.loaded ? 1 : 0), c = peers.all().sort((a, b) => wrong(b) - wrong(a))[0]
+    const wrong = (p: ReturnType<typeof peers.all>[number]) => (p.outdated ? 4 : p.rejected ? 3 : !p.connected ? 2 : !p.loaded ? 1 : !p.may ? 0.5 : 0), c = peers.all().sort((a, b) => wrong(b) - wrong(a))[0]
     return {
-      ...(c ? { cloud: { name: c.name, n: servers.length, connected: c.connected, loaded: c.loaded, part: c.part, rejected: c.rejected, version: c.version, outdated: c.outdated, lastSyncAt: c.lastSyncAt } } : {}),
+      ...(c ? { cloud: { name: c.name, n: servers.length, connected: c.connected, loaded: c.loaded, part: c.part, rejected: c.rejected, version: c.version, outdated: c.outdated, lastSyncAt: c.lastSyncAt, asked: !c.may } } : {}),
+      links: peers.all().map((p) => ({ url: new URL(p.url).origin, connected: p.connected, asked: !p.may })),
       files: relay ? { n: count('SELECT COUNT(*) AS n FROM media WHERE ready = 1 AND away = 0 AND purged = 0'), bytes: book.used().originals } : here(),
       known: relay || watched.known,
       archived: book.library.homes.archived(),

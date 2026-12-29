@@ -168,7 +168,8 @@ function Servers({ list, onChange }: { list: Added[]; onChange: (list: Added[]) 
           on
           picture={s.kind === 'archive' ? <HardDrive className="size-5" /> : <Database className="size-5" />}
           title={s.name}
-          sub={[s.url || location.origin, s.id && tr('servers.id', { id: s.id })].filter(Boolean).join('\n')}
+          sub={s.url || location.origin}
+          id={s.id}
           action={
             <Button type="button" variant="ghost" size="icon" title={tr('servers.forget', { name: s.name })} onClick={() => (onChange(list.filter((x) => x !== s)), void leave(s.url))}>
               <X />
