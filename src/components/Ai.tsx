@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { fmtBytes } from '@/lib/bytes'
 import { aiStatus, type AiStatus } from '@/model/ai'
 import { factModel, installed, similarModel } from '@/model/aiLocal'
+import { modelState, setModel, useModelHomes } from './ModelOffer'
 
 const Row = ({ name, note, children }: { name: string; note: string; children: ReactNode }) => (
   <div className="flex min-h-14 items-center gap-3 py-2 not-last:border-b">
@@ -18,31 +19,67 @@ const Row = ({ name, note, children }: { name: string; note: string; children: R
 )
 const LABEL = { ready: tr('ai.ready'), limit: tr('ai.used-up-today'), none: tr('common.not-set-up'), off: tr('ai.apple-off') }
 
+type RowModel = { name: string; note: string; state: 'off' | 'loading' | 'ready'; /** 0 to 1 */ part?: number; onLoad: () => void; onRemove: () => void; /** instead of the button to load it */ why?: ReactNode }
+/** A model that is loaded and removed here. */
+export const ModelRow = ({ name, note, state, part = 0, onLoad, onRemove, why }: RowModel) => (
+  <Row name={name} note={note}>
+    {state === 'ready' ? (
+      <Button size="sm" variant="secondary" onClick={onRemove}>
+        {tr('common.remove')}
+      </Button>
+    ) : state === 'loading' ? (
+      <>
+        <span className="tabular-nums">{Math.floor(part * 100)} %</span>
+        <Button size="sm" variant="secondary" onClick={onRemove}>
+          {tr('common.cancel')}
+        </Button>
+      </>
+    ) : (
+      (why ?? (
+        <Button size="sm" onClick={onLoad}>
+          {tr('common.load')}
+        </Button>
+      ))
+    )}
+  </Row>
+)
+
 export function LocalRow({ name, note, model, open }: { name: string; note: string; model: typeof factModel | typeof similarModel; open: boolean }) {
   const [possible, setPossible] = useState<boolean | null>(null)
   const local = model.use()
   useEffect(() => void (open && model.possible().then(setPossible)), [open, model])
   return (
-    <Row name={name} note={local.error ? tr('common.load-failed') : `${note} · ${fmtBytes(model.bytes)}`}>
-      {local.state === 'ready' ? (
-        <Button size="sm" variant="secondary" onClick={() => void model.remove()}>
-          {tr('common.remove')}
-        </Button>
-      ) : local.state === 'loading' ? (
-        <>
-          <span className="tabular-nums">{Math.floor(local.part * 100)} %</span>
-          <Button size="sm" variant="secondary" onClick={() => void model.remove()}>
-            {tr('common.cancel')}
-          </Button>
-        </>
-      ) : possible ? (
-        <Button size="sm" onClick={model.download}>
-          {tr('common.load')}
-        </Button>
-      ) : (
-        possible === false && (installed() ? tr('ai.needs-webgpu') : tr('ai.only-installed'))
-      )}
-    </Row>
+    <ModelRow
+      name={name}
+      note={local.error ? tr('common.load-failed') : `${note} · ${fmtBytes(model.bytes)}`}
+      state={local.state}
+      part={local.part}
+      onLoad={model.download}
+      onRemove={() => void model.remove()}
+      why={possible ? undefined : possible === false && (installed() ? tr('ai.needs-webgpu') : tr('ai.only-installed'))}
+    />
+  )
+}
+
+/** The models that can be loaded onto a computer at home; of those that write down what is said only one is there at a time. */
+function HomeRows({ open }: { open: boolean }) {
+  const homes = useModelHomes(open), [failed, setFailed] = useState('')
+  const change = (url: string, id: string, what: Parameters<typeof setModel>[1]) => {
+    setFailed('')
+    setModel(url, what).catch(() => setFailed(url + id))
+  }
+  return homes.flatMap(({ url, name, models }) =>
+    models.map((m) => (
+      <ModelRow
+        key={url + m.id}
+        name={m.name}
+        note={failed === url + m.id ? tr('common.load-failed') : m.state === 'failed' ? modelState(m) : `${tr('ai.speech-at', { name })} · ${fmtBytes(m.bytes)}`}
+        state={m.state === 'none' || m.state === 'failed' ? 'off' : m.state}
+        part={m.part}
+        onLoad={() => change(url, m.id, { load: m.id })}
+        onRemove={() => change(url, m.id, { remove: m.id })}
+      />
+    )),
   )
 }
 
@@ -78,6 +115,7 @@ export function AiDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
           </Row>
           <LocalRow name={tr('ai.facts-here')} note={tr('ai.facts-here-hint')} model={factModel} open={open} />
           <LocalRow name={tr('ai.similar-here')} note={tr('ai.similar-here-hint')} model={similarModel} open={open} />
+          <HomeRows open={open} />
         </div>
       </DialogContent>
     </Dialog>

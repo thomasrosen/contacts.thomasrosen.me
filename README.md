@@ -468,6 +468,7 @@ Alles in der App funktioniert ohne KI, sie ergänzt nur. Was andere Teile der Ap
 
 Anbieter, die Reihenfolge steht in `ORDER` in `src/server/ai.ts`:
 - **Eigenes Modell** auf einem Computer mit dem Archiv (`speech` in seinen Einstellungen, `src/archive/speech.ts`): schreibt nur auf, was gesagt wird. Kostenlos, ohne Grenze, nichts verlässt den Computer. Die App fragt zuerst jeden angemeldeten Server danach (`listener` in `src/model/ai.ts`)
+  - Jeder Server sagt unter `/api/ai/status`, ob auf ihm Modelle laufen können (`runs`) und welche (`models`). Ja sagt nur, wer im Startskript `MODELS` mitbringt: das Archiv, Cloudflare nicht. `POST /api/ai/models` lädt oder entfernt eines, ohne Neustart (`Ears`). Die App bietet es dort an, wo es gebraucht würde (`src/components/ModelOffer.tsx`), und unter Entwickler-Tools > KI
 - **Apple auf einem Mac** (`src/archive/apple.ts`, `desktop/mac/Model.swift`): In der Desktop-App auf einem Mac mit macOS 27 und eingeschalteter Apple Intelligence liest dessen eigenes Modell Fakten und Suchen, vor allen anderen. Kostenlos, ohne Tagesmenge, ohne Internet, und nichts davon verlässt den Mac. Niemand muss etwas einrichten; fehlt es, antworten die anderen.
   - Gefragt wird es über das Swift-Programm in der App. Der Befehl `fm` von macOS 27 kann dasselbe, verlangt aber auf jedem Mac einmal `sudo fm license`, deshalb nicht der.
   - Jede App, die bei so einem Mac angemeldet ist, fragt ihn zuerst, auch ein iPhone im selben Netz (`ownServer` in `src/model/ai.ts`). Was er nicht liest oder wenn er nicht da ist, geht wie bisher an den Hauptserver.
@@ -494,7 +495,7 @@ Eine KI wie Claude kann über MCP im Adressbuch nachschlagen und eintragen: Eins
 - **Protokoll zuerst**: Die Hinweise an die KI (`INSTRUCTIONS` in `src/server/mcp.ts`) sagen, dass sie das Gespräch als Dokument oder die Aufnahme mit Transkript ablegt und alles andere damit belegt. Dateien, aus denen sie etwas hat, lädt sie hoch; Webseiten, auf denen sie nachgesehen hat, gibt sie als Quelle mit Link an, und wo es keine Quellen gibt, als Notiz. Texte werden dabei verknüpft, auch Protokolle: Sicheres gleich beim Ablegen, der Rest mit `link_text`, sobald alle angelegt sind. Fehlt so eine Quelle, steht hinter dem Ergebnis höchstens alle 20 Minuten eine Empfehlung. Nur dort trägt sich die KI selbst ein (`madeWith`).
 - **Mehreres auf einmal** (`batch`, `src/api/batch.ts`): bis zu 50 Aktionen in einer Anfrage, streng nacheinander. Spätere Schritte können mit `$name` nutzen, was frühere angelegt haben. Ein Fehler hält die anderen nicht auf.
 - **Anmelden** geht mit dem Schlüssel im Kopf (`Authorization: Bearer …`) oder über OAuth (`src/server/oauth.ts`), so macht es Claude im Web und auf dem Handy. Zurückgeleitet wird nur zu Claude, ChatGPT und Programmen auf dem eigenen Computer.
-- **Nicht dabei**: API-Schlüssel, Sicherungen zurückspielen, Einstellungen des Geräts, Gesichter erkennen, Dateien über 5 MB und Bilder von Ansichten.
+- **Nicht dabei**: API-Schlüssel, Sicherungen zurückspielen, Einstellungen des Geräts, KI-Modelle laden, Gesichter erkennen, Dateien über 5 MB und Bilder von Ansichten.
 
 ## Hilfe
 

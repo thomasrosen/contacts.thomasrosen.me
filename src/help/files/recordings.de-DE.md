@@ -24,7 +24,7 @@ Musik, Klatschen, Hupen, Glocken, Hunde und anderes stehen mit ihrer Stelle dabe
 
 „Transkript hinzufügen“ hat drei Wege: von der App schreiben lassen, selbst schreiben oder einen Text nehmen, der schon da ist. Ohne eigenes Modell braucht das Transkribieren Internet, der Ton geht dafür an einen Dienst. Pro Tag geht nur eine bestimmte Menge.
 
-Mit einem Modell auf einem [eigenen Server](help:servers) bleibt der Ton zu Hause, ohne Tagesgrenze. Dann bekommt jede Aufnahme, in der jemand spricht, einmal von selbst ein Transkript, ein Video nur, wenn viel gesprochen wird. Wer es löscht, bekommt es nicht noch einmal von selbst. In diesen Transkripten leuchtet beim Abspielen jedes Wort auf, das gerade fällt.
+Mit einem Modell auf einem [eigenen Server](help:servers) bleibt der Ton zu Hause, ohne Tagesgrenze. Kann dein Server das, steht unter der Aufnahme ein Knopf, der das Modell dort lädt. Dann bekommt jede Aufnahme, in der jemand spricht, einmal von selbst ein Transkript, ein Video nur, wenn viel gesprochen wird. Wer es löscht, bekommt es nicht noch einmal von selbst. In diesen Transkripten leuchtet beim Abspielen jedes Wort auf, das gerade fällt.
 
 Von 100 deutschen Wörtern sind etwa 6 bis 7 falsch, bei undeutlicher Sprache mehr. Namen lohnt es sich nachzusehen.
 

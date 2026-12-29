@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.30.0
+  summary:
+    de-DE: Das KI-Modell für Transkripte lässt sich jetzt direkt bei einer Aufnahme laden, auch vom Handy aus. Es kommt auf deinen eigenen Server, die Cloud bietet nichts an.
+    en-GB: The AI model for transcripts can now be downloaded right at a recording, from the phone too. It goes onto your own server, the cloud offers nothing.
+  changes:
+    - area: documents
+      text:
+        de-DE: Unter Aufnahmen ohne Transkript und Videos mit Stimmen steht ein Knopf zum Laden, solange dein Server noch kein Modell hat. Danach entsteht das Transkript von selbst.
+        en-GB: Recordings without a transcript and videos with voices have a button to download it as long as your server has no model. After that the transcript is made by itself.
+    - area: general
+      text:
+        de-DE: Unter Entwickler-Tools > KI stehen auch die Modelle deines Servers. Dort lassen sie sich laden, wechseln und entfernen.
+        en-GB: Developer Tools > AI also lists the models of your server. You can download, switch and remove them there.
+    - area: server
+      text:
+        de-DE: Jeder Server sagt, ob auf ihm KI-Modelle laufen können. Angeboten wird nur, was wirklich geht.
+        en-GB: Every server says whether AI models can run on it. Only what really works is offered.
+
 - version: 1.29.1
   summary:
     de-DE: Der Code der App ist aufgeräumt und besser aufgeteilt. Für dich sieht alles aus und verhält sich wie vorher.

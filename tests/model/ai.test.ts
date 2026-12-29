@@ -95,7 +95,7 @@ describe('the worker', () => {
     expect(((await res.json()) as { facts: { id: string; by: string }[] }).facts.map((f) => `${f.id} ${f.by}`)).toEqual(['a Apple Intelligence', 'b Apple Intelligence', 'f1 Apple Intelligence'])
     expect(asked.length).toBe(2)
     expect(e.AI!.run).not.toHaveBeenCalled()
-    expect(await (await ai(new Request('https://app.test/api/ai/status'), e)).json()).toEqual({ cloudflare: 'ready', claude: 'none', apple: 'ready', speech: 'none' })
+    expect(await (await ai(new Request('https://app.test/api/ai/status'), e)).json()).toEqual({ cloudflare: 'ready', claude: 'none', apple: 'ready', speech: 'none', runs: false, models: [] })
   })
   it('keeps what the small model read when it chokes on one group, and passes it over when it is not there', async () => {
     const long = (id: string, word: string): FactToRead => ({ id, text: `Thomas mag ${`${word} und `.repeat(300)}Kaffee`, writer: 'Anna', known: [] })

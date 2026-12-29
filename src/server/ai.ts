@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { checkFacts, checkImage, checkSearch, EMBED_SIZE, EMBED_SPACE, embedText, factsTask, imageTask, MAX_ANSWER, MAX_EMBED, MAX_FACTS, MAX_PROMPT, MAX_SEARCH, MAX_TEXT, READ_TIMEOUT, searchTask, unitVector, wordsToParts, type EmbedItem, type FactReading, type FactToRead, type PlainAnswer, type SearchToRead, type Task, type Transcript, type Word } from '../model/aiTasks'
 import { isId } from '../model/ids'
-import type { FileStore, OwnModel, OwnSpeech } from './ports'
+import type { FileStore, OwnModel, OwnModels, OwnSpeech } from './ports'
 
 /*
  * What the app asks an AI for (src/model/ai.ts), under /api/ai: reading sentences and pictures,
@@ -29,7 +29,7 @@ type Answer = {
 }
 /** The binding of a Worker, or something that asks Cloudflare over the net. */
 export type WorkersAi = { run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown> }
-export type AiEnv = { AI?: WorkersAi; ANTHROPIC_API_KEY?: string; APPLE?: OwnModel; SPEECH?: OwnSpeech; /** the library's, for its previews */ files: FileStore }
+export type AiEnv = { AI?: WorkersAi; ANTHROPIC_API_KEY?: string; APPLE?: OwnModel; SPEECH?: OwnSpeech; MODELS?: OwnModels; /** the library's, for its previews */ files: FileStore }
 
 type Provider = 'cloudflare' | 'claude' | 'apple' | 'own'
 const ORDER = {
@@ -354,11 +354,23 @@ const items = async <T>(request: Request, max: number): Promise<T[]> => {
   return list
 }
 
+/** Whether models can run on the computer of this server, and which; since 1.30.0 */
+const modelsOf = (env: AiEnv) => ({ runs: !!env.MODELS, models: env.MODELS?.list() ?? [] })
+/** Loads one of them (`{ load: id }`) or deletes it (`{ remove: id }`). */
+async function changeModels(request: Request, env: AiEnv): Promise<Response> {
+  if (!env.MODELS) throw new Refused('unavailable', 'No models run here')
+  const { load, remove } = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>
+  const id = load ?? remove
+  if (!env.MODELS.list().some((m) => m.id === id)) throw new BadRequest('No such model')
+  await (load ? env.MODELS.load(load as string) : env.MODELS.remove(remove as string))
+  return json(modelsOf(env))
+}
+
 async function answer(request: Request, env: AiEnv, url: URL): Promise<Response> {
   const job = url.pathname.slice('/api/ai/'.length)
   // which providers there are and whether they can be asked now
   if (job === 'status' && request.method === 'GET')
-    return json({ cloudflare: !env.AI ? 'none' : Date.now() < cloudflareOutUntil ? 'limit' : 'ready', claude: env.ANTHROPIC_API_KEY ? 'ready' : 'none', apple: (await env.APPLE?.state()) ?? 'none', speech: env.SPEECH?.ready() ? 'ready' : 'none' })
+    return json({ cloudflare: !env.AI ? 'none' : Date.now() < cloudflareOutUntil ? 'limit' : 'ready', claude: env.ANTHROPIC_API_KEY ? 'ready' : 'none', apple: (await env.APPLE?.state()) ?? 'none', speech: env.SPEECH?.ready() ? 'ready' : 'none', ...modelsOf(env) })
   if (request.method !== 'POST') return json({ reason: 'failed' }, 404)
   if (job === 'facts') {
     const list = await items<FactToRead>(request, MAX_FACTS)
@@ -371,6 +383,7 @@ async function answer(request: Request, env: AiEnv, url: URL): Promise<Response>
     return json({ formal: await read(env, 'search', searchTask(asked), checkSearch) })
   }
   if (job === 'plain') return plain(request, env)
+  if (job === 'models') return changeModels(request, env)
   if (job === 'image') {
     const id = url.searchParams.get('media')
     return json(await read(env, 'image', imageTask, checkImage, id ? await libraryPicture(env, id, 1600) : await sentImage(request)))

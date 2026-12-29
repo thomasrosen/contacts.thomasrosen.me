@@ -1,6 +1,6 @@
 import { stampText } from '../i18n/when'
 import { tr } from '../i18n'
-import { EMBED_SIZE, EMBED_SPACE, embedText, MAX_EMBED, MAX_FACTS, type EmbedItem, type FactReading, type FactToRead, type ImageReading, type PlainAnswer, type SearchToRead, type Transcript, type TranscriptPart } from './aiTasks'
+import { EMBED_SIZE, EMBED_SPACE, embedText, MAX_EMBED, MAX_FACTS, type EmbedItem, type FactReading, type FactToRead, type HomeModel, type ImageReading, type PlainAnswer, type SearchToRead, type Transcript, type TranscriptPart } from './aiTasks'
 import { localEmbed, offerLocal } from './aiLocal'
 import { pieces, RATE, wav } from './aiSound'
 import { askAt, askMain } from './door'
@@ -66,9 +66,9 @@ async function ask(job: Job, body: BodyInit, { params, type = 'application/json'
 
 // ---------------------------------------------------------------- a model at home
 
-/** What a server has on its own computer: Apple's model (src/archive/apple.ts), and one that listens (src/archive/speech.ts). */
-type Home = { apple: AiStatus['apple']; speech: boolean }
-const NOTHING: Home = { apple: 'none', speech: false }
+/** What a server has on its own computer: Apple's model (src/archive/apple.ts), one that listens (src/archive/speech.ts), and which can be loaded there (none at Cloudflare). */
+type Home = { apple: AiStatus['apple']; speech: boolean; models: HomeModel[] }
+const NOTHING: Home = { apple: 'none', speech: false, models: [] }
 /** what each server has, and until when that is believed */
 const homes = new Map<string, { has: Promise<Home>; until: number }>()
 const PATIENCE = 4000
@@ -78,8 +78,8 @@ function homeAt(url: string): Promise<Home> {
   if (known && known.until > Date.now()) return known.has
   const asked = askAt(url, '/api/ai/status').then(async (res): Promise<Home> => {
     if (!res.ok) return NOTHING
-    const { apple = 'none', speech } = (await res.json()) as { apple?: Home['apple']; speech?: string }
-    return { apple, speech: speech === 'ready' }
+    const { apple = 'none', speech, runs, models = [] } = (await res.json()) as { apple?: Home['apple']; speech?: string; runs?: boolean; models?: HomeModel[] }
+    return { apple, speech: speech === 'ready', models: runs ? models : [] }
   })
   const has = Promise.race([asked, new Promise<Home>((done) => setTimeout(done, PATIENCE, NOTHING))]).catch(() => NOTHING)
   believe(url, has, 10)
@@ -98,6 +98,24 @@ export async function listener(): Promise<string | undefined> {
   if (!navigator.onLine && !mainServer().url) return undefined
   for (const { url } of [mainServer(), ...sources()]) if ((await homeAt(url)).speech) return url
   return undefined
+}
+
+/** A server whose computer can run models, and which there are. */
+export type ModelHome = { url: string; name: string; models: HomeModel[] }
+/** Those somebody is signed in to, asked now: what is being loaded changes all the time. */
+export async function modelHomes(): Promise<ModelHome[]> {
+  const all = await Promise.all(
+    [mainServer(), ...sources()].map(async ({ url, name }) => {
+      homes.delete(url)
+      return { url, name, models: (await homeAt(url)).models }
+    }),
+  )
+  return all.filter((h) => h.models.length)
+}
+/** Has a model loaded onto the computer of a server, or deleted there. */
+export async function changeModel(url: string, change: { load: string } | { remove: string }) {
+  const res = await askAt(url, '/api/ai/models', { method: 'POST', body: JSON.stringify(change), headers: { 'content-type': 'application/json' } })
+  if (!res.ok) throw new AiError('failed')
 }
 
 /**
