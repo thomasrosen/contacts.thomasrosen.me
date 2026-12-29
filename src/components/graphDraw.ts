@@ -101,7 +101,7 @@ export const graphState = (data: GraphData) => ({
   groups: [] as LayoutGroup[],
   groupRects: [] as { g: number; x0: number; y0: number; x1: number; y1: number }[],
   hoverGroup: -1,
-  coreLines: 'normal' as CoreLines,
+  coreLines: 'faint' as CoreLines,
   groupNames: false,
 })
 type GraphState = ReturnType<typeof graphState>
