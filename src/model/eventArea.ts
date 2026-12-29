@@ -39,17 +39,18 @@ const around = (center: LngLat, km: number): Area => ({ center, km, box: widen([
 /** The address of an event, else that of the one it is a part of. */
 export const eventAddress = (doc: Y.Doc, e: EventInfo): YProp | undefined => [e, ...eventsAbove(doc, e)].map((x) => propsOf(x.t, 'adr')[0]?.[1]).find(Boolean)
 
-/** Where it takes place. `target`: an address the map does not know yet. */
+/** Where it takes place. `target`: an address the map does not know yet, or only roughly. */
 export function eventArea(doc: Y.Doc, e: EventInfo): { area?: Area; target?: GeoTarget } {
   const prop = eventAddress(doc, e)
   if (!prop) return {}
   const { parts, geo, place } = whereIs(doc, prop), own = Number(prop.get('radius')) || 0
   if (geo) return { area: around(geo, own || AROUND_SPOT) }
   const at = placeOf(parts)
-  if (!at) return { target: placeSpot(place ?? { parts }).target ?? undefined }
+  const target = !at || at.rough ? (placeSpot(place ?? { parts }).target ?? undefined) : undefined
+  if (!at) return { target }
   const { entry } = at
-  if (own || entry.kind === 'house' || entry.kind === 'street') return { area: around(entry.center, own || AROUND_SPOT) }
-  return { area: { center: entry.center, box: widen(focusBox(entry), entry.kind === 'country' || entry.kind === 'region' ? AROUND_LAND : AROUND_TOWN) } }
+  if (own || entry.kind === 'house' || entry.kind === 'street') return { area: around(entry.center, own || AROUND_SPOT), target }
+  return { area: { center: entry.center, box: widen(focusBox(entry), entry.kind === 'country' || entry.kind === 'region' ? AROUND_LAND : AROUND_TOWN) }, target }
 }
 
 export const inArea = (a: Area, at: LngLat) => (a.km ? kmBetween(a.center, at) <= a.km : at[0] >= a.box[0] && at[0] <= a.box[2] && at[1] >= a.box[1] && at[1] <= a.box[3])

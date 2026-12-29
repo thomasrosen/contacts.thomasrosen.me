@@ -144,6 +144,14 @@ export function targetOf(facet: AdrFacet, raw: AddressParts): GeoTarget | null {
 
 /** Fine to coarse: where an address can be put on the map. */
 export const PLACE_FACETS: AdrFacet[] = ['streetAddress', 'street', 'neighbourhood', 'sublocality', 'cityDistrict', 'locality', 'county', 'region', 'country']
+/** The most exact place of an address, whether the map knows it or not. */
+export function exactTarget(parts: AddressParts): GeoTarget | null {
+  for (const f of PLACE_FACETS) {
+    const t = targetOf(f, parts)
+    if (t) return t
+  }
+  return null
+}
 /** What "load all" fetches for each address (the areas in between only on request). */
 export const AUTO_FACETS: AdrFacet[] = ['streetAddress', 'street', 'locality', 'country']
 

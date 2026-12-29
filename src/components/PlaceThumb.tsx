@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { geoEntry } from '@/model/geoCache'
+import { shownEntry } from '@/model/geoCache'
 import { focusBox } from '@/model/geoData'
 import { useDark } from '@/hooks/useDark'
 import { maplibregl } from './mapEngine'
@@ -15,7 +15,7 @@ const pictures = new Map<string, string>()
  * once with MapLibre off screen, kept as an image. A place with an outline (placeKey) or only a spot.
  */
 export default function PlaceThumb({ placeKey = '', spot, width, height }: { placeKey?: string; spot?: LngLat; width: number; height: number }) {
-  const e = spot ? undefined : geoEntry(placeKey)
+  const e = spot ? undefined : shownEntry(placeKey)
   const dark = useDark()
   const id = `${spot ?? placeKey}|${e?.at}|${width}x${height}|${dark ? 'dark' : 'light'}`
   const [, setDrawn] = useState(0)

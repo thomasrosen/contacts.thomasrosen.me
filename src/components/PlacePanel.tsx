@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import type { AddressParts, AdrFacet } from '@/model/address'
-import { geoEntry, useGeoVersion } from '@/model/geoCache'
+import { geoEntry, shownEntry, useGeoVersion } from '@/model/geoCache'
 import { targetOf, type GeoTarget } from '@/model/geoData'
 import { isLoadingPlace, loadPlaces, onGeoProgress } from '@/model/geoFetch'
 
@@ -41,7 +41,7 @@ export function PlacePanel({ facet, parts }: { facet: AdrFacet; parts: AddressPa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   if (!target) return null
-  const entry = geoEntry(target.key)
+  const entry = shownEntry(target.key)
   const shown = entry && !entry.missing
 
   return (

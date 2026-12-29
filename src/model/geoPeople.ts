@@ -1,7 +1,8 @@
 import type * as Y from 'yjs'
 import { hasParts, partsOf } from './address'
+import { builtIn } from './countries'
 import { geoEntry } from './geoCache'
-import { PLACE_FACETS, targetOf, targetsOf, type GeoEntry, type GeoKind, type GeoTarget, type LngLat } from './geoData'
+import { exactTarget, PLACE_FACETS, targetOf, targetsOf, type GeoEntry, type GeoKind, type GeoTarget, type LngLat } from './geoData'
 import { hasPlace } from './geoFetch'
 import { addressTypeOf, displayName, endedBy, getThing, isPlaceLink, kindOf, liveThings, propsOf, val } from './ops'
 import { categoriesOf, linkedPlace, orgEmoji, parseGeo, placeTitle, whereIs, type PlaceInfo } from './places'
@@ -12,23 +13,30 @@ export type MapPlace = { key: string; at: LngLat; name: string; place?: string; 
 /** An organisation with an icon, exactly where it is. */
 export type OrgSpot = { id: string; at: LngLat; emoji: string; name: string; /** only roughly there */ rough: boolean; past: boolean }
 
-/** The most exact place of an address that the map knows (house, street, area, town, country). */
-export function placeOf(parts: ReturnType<typeof partsOf>): { target: GeoTarget; entry: GeoEntry } | null {
+/**
+ * The most exact place of an address that the map knows (house, street, area, town, country).
+ * `rough`: nothing of it was loaded, but the app itself knows about where the town or country is.
+ */
+export function placeOf(parts: ReturnType<typeof partsOf>): { target: GeoTarget; entry: GeoEntry; rough?: boolean } | null {
   for (const facet of PLACE_FACETS) {
     const target = targetOf(facet, parts)
-    const entry = target && geoEntry(target.key)
-    if (target && entry && !entry.missing) return { target, entry }
+    if (!target) continue
+    const entry = geoEntry(target.key)
+    if (entry && !entry.missing) return { target, entry }
+    // a country nobody named is not guessed
+    const known = facet !== 'country' || parts.country ? builtIn(target.key) : undefined
+    if (known) return { target, entry: known, rough: true }
   }
   return null
 }
 
-/** Where a place is: the spot set for it, else what the map knows about its address. `target`: the address to look up for it. */
-export function placeSpot(p: Pick<PlaceInfo, 'geo' | 'parts'>): { center?: LngLat; kind: GeoKind; target: GeoTarget | null } {
+/** Where a place is: the spot set for it, else what the map knows about its address. `target`: the address to look up for it. `rough`: only its town or country, until that is done. */
+export function placeSpot(p: Pick<PlaceInfo, 'geo' | 'parts'>): { center?: LngLat; kind: GeoKind; target: GeoTarget | null; rough?: boolean } {
   if (p.geo) return { center: p.geo, kind: 'house', target: null }
   if (!hasParts(p.parts)) return { kind: 'house', target: null }
   const at = placeOf(p.parts)
-  if (at) return { center: at.entry.center, kind: at.entry.kind, target: at.target }
-  return { kind: 'house', target: PLACE_FACETS.map((f) => targetOf(f, p.parts)).find((t) => !!t) ?? null }
+  if (at && !at.rough) return { center: at.entry.center, kind: at.entry.kind, target: at.target }
+  return { center: at?.entry.center, kind: at?.entry.kind ?? 'house', target: exactTarget(p.parts), rough: at?.rough }
 }
 
 /** A place with a spot of its own needs no map of its address, nor does an address linked to one (many are imported at once). */
@@ -55,13 +63,15 @@ export function peoplePlaces(doc: Y.Doc, ids: Iterable<string>) {
         if (hasParts(parts)) unplaced++
         continue
       }
+      // it is there, but there is still something to look up
+      if (known?.rough && !geoEntry(known.target.key)) unplaced++
       const at = geo ?? known!.entry.center
       if (emoji && (geo || known!.entry.kind === 'house')) {
         spots.push({ id, at, emoji, name: displayName(t), rough: !!geo && !!place?.rough, past: endedBy(String(prop.get('end') ?? '')) || categories.every((c) => c.past) })
         continue
       }
       const key = geo ? `place:${place!.id}` : known!.entry.key
-      const p = places.get(key) ?? { key, at, name: geo ? placeTitle(place!) : known!.entry.name, ...(geo ? { place: place!.id } : { target: known!.target }), ids: [] }
+      const p = places.get(key) ?? { key, at, name: geo ? placeTitle(place!) : known!.rough ? known!.target.label : known!.entry.name, ...(geo ? { place: place!.id } : { target: known!.target }), ids: [] }
       if (!p.ids.includes(id)) p.ids.push(id)
       places.set(key, p)
     }
