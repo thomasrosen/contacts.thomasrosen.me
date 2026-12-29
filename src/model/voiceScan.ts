@@ -142,6 +142,9 @@ export function wantHeard(id: string) {
   return () => void wanted.delete(id)
 }
 
+/** A model was loaded that writes down what is said: goes on with that now. */
+export const wakeVoices = () => !working && soon(0)
+
 /** Starts listening, for as long as the app is open. */
 export function watchVoices(book: Y.Doc, user: string) {
   me = user

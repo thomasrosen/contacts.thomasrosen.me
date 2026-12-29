@@ -121,7 +121,7 @@ describe('the worker', () => {
     expect(say).not.toHaveBeenCalled()
     const plain = await ai(post('plain', JSON.stringify({ provider: 'apple', system: '', prompt: 'Hallo' })), e('off'))
     expect([plain.status, await plain.json()]).toEqual([502, { reason: 'unavailable', message: 'Apple Intelligence is turned off on this Mac' }])
-    expect(await (await ai(new Request('https://app.test/api/ai/status'), e('ready'))).json()).toEqual({ cloudflare: 'ready', claude: 'none', apple: 'ready', speech: 'none' })
+    expect(await (await ai(new Request('https://app.test/api/ai/status'), e('ready'))).json()).toEqual({ cloudflare: 'ready', claude: 'none', apple: 'ready', speech: 'none', runs: false, models: [] })
   })
   // last: the worker remembers it until the next day
   it('waits for the next day when the free amount is used up', async () => {
