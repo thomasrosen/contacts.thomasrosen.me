@@ -8468,8 +8468,8 @@
       "en-GB": "Where should it go?"
     },
     "search.ai-reads": {
-      "de-DE": "KI versteht: {x}",
-      "en-GB": "AI reads: {x}"
+      "de-DE": "Meinst du „{x}“?",
+      "en-GB": "Did you mean “{x}”?"
     },
     "search.all-in-library": {
       "de-DE": "Alle in der Fotobibliothek",
