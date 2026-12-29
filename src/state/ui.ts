@@ -155,7 +155,7 @@ export type MapShow = { people: boolean; orgs: boolean; categories: string[]; ph
 export type Recent = { open: string } | { token: Token } | { text: string }
 
 /** Where in a document or recording, and the words there. */
-export type DocSpot = { media: string; words?: string } & SourceSpot & Partial<Omit<CommentSpot, 'on' | 'prop'>>
+export type DocSpot = { media: string; words?: string; /** a video goes on from there */ play?: true } & SourceSpot & Partial<Omit<CommentSpot, 'on' | 'prop'>>
 
 /** only until the app is closed */
 type Session = {

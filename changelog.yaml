@@ -31,6 +31,10 @@
       text:
         de-DE: Das gilt auch für Videos, in denen viel gesprochen wird.
         en-GB: The same goes for videos with a lot of talking.
+    - area: photos
+      text:
+        de-DE: Ein Klick auf eine Zeit im Transkript eines Videos spielt es ab dort ab.
+        en-GB: A click on a time in the transcript of a video plays it from there.
 
 - version: 1.21.0
   summary:

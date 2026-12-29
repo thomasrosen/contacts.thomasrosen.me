@@ -124,6 +124,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
     if (!ready || !wanted || wanted.start === undefined || came.current === wanted) return
     came.current = wanted
     jump(wanted.start)
+    if (wanted.play) void video.current?.play().catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, wanted])
 
