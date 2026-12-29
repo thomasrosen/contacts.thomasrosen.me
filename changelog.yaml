@@ -10,6 +10,20 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.37.2
+  summary:
+    de-DE: Die App lernt schneller, wer sich mit der Rückkamera selbst fotografiert.
+    en-GB: The app learns faster who takes photos of themselves with the back camera.
+  changes:
+    - area: photos
+      text:
+        de-DE: Nach etwa drei bestätigten Fotos dieser Art schlägt die App die Person auch bei ähnlichen vor. Vorher ist sie dort zurückhaltender.
+        en-GB: After about three confirmed photos of this kind, the app suggests that person for similar ones, too. Until then it is more cautious.
+    - area: photos
+      text:
+        de-DE: „Stimmt nicht“ bei einem Foto, auf dem die Person selbst ist, ändert nichts mehr daran, wem die Kamera gehört.
+        en-GB: “Not Right” on a photo the person is in no longer changes whose camera it is.
+
 - version: 1.37.1
   summary:
     de-DE: Eine verbundene KI kann nicht mehr beliebig viel auf einmal erledigen. Was eine Bestätigung braucht, geht nur noch einzeln.

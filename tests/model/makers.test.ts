@@ -51,6 +51,15 @@ test('ein Selfie verrät, wem die Kamera gehört; wer auf der anderen Seite steh
   expect(guesses(list, new Map([['anna', 'clara']])).nah).toBe('clara camera')
 })
 
+test('wer sich mit der Rückkamera selbst fotografiert, wird nach ein paar Antworten auch dabei vorgeschlagen', () => {
+  const others = Array.from({ length: 60 }, (_, i) => photo(`o${i}`, { cam: 'iPhone 13', day: '2024-07-04', on: ['max'], madeBy: ['anna'] }))
+  const own = (n: number, props: Pick<MediaProps, 'madeBy' | 'notBy'>) => Array.from({ length: n }, (_, i) => photo(`s${i}${props.madeBy}`, { cam: 'iPhone 13', day: '2024-07-05', on: ['anna'], ...props }))
+  const x = photo('x', { cam: 'iPhone 13', day: '2024-07-06', on: ['anna'] })
+  expect(guesses([...others, x])).toEqual({})
+  expect(guesses([...others, ...own(3, { madeBy: ['anna'] }), x])).toEqual({ x: 'anna camera' })
+  expect(guesses([...others, ...own(3, { madeBy: ['anna'] }), ...own(30, { notBy: ['anna'] }), x])).toEqual({})
+})
+
 test('ein Nein gilt für das Foto und zählt bei ähnlichen', () => {
   const list = [
     photo('a', { cam: 'iPhone 13', day: '2024-07-05', madeBy: ['anna'] }),
