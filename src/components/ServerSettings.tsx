@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { create } from 'zustand'
-import { AppWindow, ChevronLeft, ChevronRight, HardDrive, Users, X } from '@/components/icons'
+import { AppWindow, ChevronLeft, ChevronRight, ExternalLink, HardDrive, Users, X } from '@/components/icons'
 import { tr } from '@/i18n'
 import { desktop, joinHere, useDesktop } from '@/model/desktop'
 import { AccountList, useAccounts } from './Accounts'
@@ -11,7 +11,7 @@ import { openInbox } from './Inbox'
 import { ListRow, RowText } from './ListRow'
 import { ServerList, ServerPage, SignedIn, useServers } from './ServerList'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
-import { DESKTOP_APP } from './Updates'
+import { DESKTOP_APPS } from './Updates'
 
 /*
  * What this app is connected with, and which version of everything runs: a short list, and a page of its
@@ -53,12 +53,15 @@ export function ServerSettings({ page, onPage: open = go, onClose = close }: { p
             <ChevronRight className="size-4 text-muted-foreground" />
           </ListRow>
           {mine && <SwitchRow label={tr('archive.login-start')} checked={mine.settings.atLogin} onChange={(atLogin) => void desktop!.setApp({ atLogin })} />}
-          {!mine && (
-            <a href={DESKTOP_APP} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50">
+        </Group>
+        <Group>
+          {(['settings.app-mac', 'settings.app-windows'] as const).map((name) => (
+            <a key={name} href={DESKTOP_APPS} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50">
               <HardDrive className="size-5 text-muted-foreground" />
-              <RowText title={tr('settings.desktop-app')} sub={tr('settings.desktop-app-about')} />
+              <RowText title={tr(name)} sub={tr('settings.app-about')} />
+              <ExternalLink className="size-4 text-muted-foreground" />
             </a>
-          )}
+          ))}
         </Group>
       </>
     )

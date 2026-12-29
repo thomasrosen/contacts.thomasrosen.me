@@ -99,18 +99,18 @@ function moves(doc: Y.Doc, user: string, s: Stretch, about: (ids: string[]) => b
   return [...found.values()]
 }
 
-const FIRST: Record<string, string> = { geburtstag: tr('past.born'), todestag: tr('past.died'), gegründet: tr('past.founded'), aufgelöst: tr('past.dissolved'), hochzeitstag: tr('past.wedding') }
+const FIRST: Record<string, string> = { geburtstag: tr('common.born'), todestag: tr('common.died'), gegründet: tr('past.founded'), aufgelöst: tr('past.dissolved'), hochzeitstag: tr('past.wedding') }
 /** Births, deaths, foundings and other dates of people and organisations; for less than a year also what comes round then. */
 function lives(doc: Y.Doc, user: string, s: Stretch, about: (ids: string[]) => boolean): Moment[] {
   const out: Moment[] = [], known = new Set<string>()
   const add = (id: string, at: string, who: string[], what: string) =>
-    out.push({ id, at, who, title: names(doc, who), text: [what, s.span !== 'day' && dateIn(at)].filter(Boolean).join(' · '), best: who.includes(user) ? 10 : what === tr('past.born') || what === tr('past.died') ? 5 : 1, open: who.length > 1 ? 'pair' : 'who' })
+    out.push({ id, at, who, title: names(doc, who), text: [what, s.span !== 'day' && dateIn(at)].filter(Boolean).join(' · '), best: who.includes(user) ? 10 : what === tr('common.born') || what === tr('common.died') ? 5 : 1, open: who.length > 1 ? 'pair' : 'who' })
   for (const y of new Set([s.from.slice(0, 4), s.to.slice(0, 4)]))
     for (const d of specialDaysOf(doc, Number(y))) {
       const counted = /^\d+\. /.test(d.what)
       if (!about(d.who) || !isIn(d.start, s) || (s.span === 'year' && (counted || d.what === 'Geburtstag' || d.what === 'Todestag'))) continue
       known.add(d.id.split(':')[0])
-      const what = d.what === 'Geburt' ? tr('past.born') : d.what === 'Gründung' ? tr('past.founded') : dayText(doc, d.what)
+      const what = d.what === 'Geburt' ? tr('common.born') : d.what === 'Gründung' ? tr('past.founded') : dayText(doc, d.what)
       add(d.id, d.start, d.who, what)
     }
   // of which only the year or the month is known

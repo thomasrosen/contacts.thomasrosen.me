@@ -13,7 +13,7 @@ import type { Update } from './bridge'
  * The page in the window needs none of this: it renews itself as in every browser.
  */
 
-export type About = { version: string; commit: string; /** when it was made, in seconds: the newest is taken */ built: number; /** what the app itself has to be able to do */ shell: number; /** the app that belongs to it (scripts/appKey.ts) */ app: string; files: Record<string, { url: string; sha256: string }> }
+export type About = { version: string; commit: string; /** when it was made, in seconds: the newest is taken */ built: number; /** what the app itself has to be able to do */ shell: number; /** the app that belongs to it (scripts/appKey.ts): the one for the Mac */ app: string; /** and the ones for other computers, by `process.platform` */ apps?: Record<string, string>; files: Record<string, { url: string; sha256: string }> }
 export type Shell = { dir: string; about: About; shell: number; inside: boolean; home: string; versions: string; ok: () => void; isBad: (id: number) => boolean; restart: (quiet?: boolean) => void }
 
 const EVERY = 6 * 60 * 60_000
@@ -61,7 +61,7 @@ export class Updates {
       const res = await this.fetch(`${this.from}/desktop/latest.json`, { cache: 'no-store', signal: AbortSignal.timeout(20_000) })
       if (!res.ok) throw new Error(`${res.status}`)
       const about = (await res.json()) as About
-      this.newApp = about.app !== ownKey()
+      this.newApp = (about.apps?.[process.platform] ?? about.app) !== ownKey()
       if (!Number.isInteger(about.built) || about.built <= this.shell.about.built || this.shell.isBad(about.built)) return this.set({ ...before, phase: before.phase === 'ready' ? 'ready' : 'none', at })
       // only the website is a newer one
       if (Object.keys(this.shell.about.files).every((name) => about.files[name]?.sha256 === this.shell.about.files[name].sha256)) return this.set({ phase: 'none', at })

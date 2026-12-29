@@ -96,7 +96,7 @@ Er hört ohne `network: true` nur auf `127.0.0.1` und `::1`, mit auf allen Adres
 
 Geprüft in `tests/model/join.test.ts` mit eigenen Datenbanken.
 
-### Die App für den Mac
+### Die App für den Mac und für Windows
 
 Electron: ein Fenster mit der Webseite selbst (offline wie im Browser durch den Service Worker), ein Symbol in der Menüleiste und der Server von oben als eigener Prozess. Ohne Fenster läuft sie weiter und ist nicht im Dock. Alles wird in der Webversion eingestellt („Server“, `src/components/ServerSettings.tsx`, die Seite dieses Computers in `DesktopSettings.tsx`), auch alles aus der YAML-Datei, beim ersten Start als Erstes: zuerst dieser Computer, dann beliebig viele weitere Server. Bei ihrem eigenen Server meldet sie sich ohne Passwort an, mit einem Schlüssel, der bei jedem Start neu ist.
 
@@ -107,6 +107,18 @@ Electron: ein Fenster mit der Webseite selbst (offline wie im Browser durch den 
 - Vorher probiert GitHub sie im Pull Request auf einem Mac aus (Actions, „Mac“), auch nur dann. Nach Änderungen an `src/desktop` reicht `desktop/test.mjs` auf dem eigenen Rechner oder „Mac“ von Hand
 - Ihre Einstellungen liegen weiter unter „Contacts Archiv“, wie sie in Version 1.1.0 hieß
 - Sie ist nicht bei Apple beglaubigt: Beim ersten Öffnen in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“.
+
+In der App stehen unter „Server“ immer beide zum Herunterladen, als Link zum Release auf GitHub.
+
+**Windows** (64 Bit): dieselbe App, `npm run build:windows` baut sie auf einem Windows-Rechner mit [NSIS](https://nsis.sourceforge.io) nach `dist-app`, mit dem Installer `dist-installer/Contacts.exe`.
+
+- Der Installer (`desktop/windows/installer.nsi`) fragt nichts und braucht keine Adminrechte: Die App liegt danach unter `%LOCALAPPDATA%\Programs\Contacts`, mit Eintrag im Startmenü und auf dem Desktop. Eine laufende App bittet er vorher, sich zu beenden (`Contacts.exe --quit`). Einstellungen und Adressbuch liegen unter `%APPDATA%\Contacts Archiv` und bleiben auch beim Deinstallieren.
+- Mac und Windows haben je einen eigenen Schlüssel (`node scripts/appKey.ts . win32`): Was nur in `desktop/windows` oder nur in `desktop/mac` steht, baut die andere App nicht neu. `desktop/build.mjs` weiß deshalb nichts von Windows, Icon und Schlüssel setzt `desktop/windows/build.mjs` danach.
+- Das Symbol steht neben der Uhr (farbig, `tray-color.png`), ein Klick öffnet das Fenster, die rechte Maustaste das Menü. „Beim Anmelden öffnen“ startet sie mit `--quiet` ohne Fenster.
+- Windows hat kein `openssl`: Das Zertifikat für HTTPS schreibt `selfSigned` in `src/archive/certificate.ts` selbst, mit demselben Inhalt.
+- Was es dort nicht gibt: Vorschauen von HEIC, RAW und Filmen macht nicht der Server, sondern wie im Browser das Gerät. Eine Festplatte lässt sich erst auswerfen, wenn der Server pausiert oder die App beendet ist. „Safari den Zugriff erlauben“ braucht es dort nicht.
+- GitHub probiert sie im Pull Request auf Windows aus (Actions, „Windows“), samt Installer (NSIS kommt dort mit `choco install nsis`); der Installer liegt dort 7 Tage zum Ausprobieren. Icon und Symbol zeichnet `npm run app-icon`.
+- Sie ist nicht signiert: Beim ersten Start des Installers auf „Weitere Informationen“ und „Trotzdem ausführen“.
 
 Geprüft in `tests/model/archive.test.ts` und `desktop/test.mjs` (die fertige App), immer gegen eine eigene Cloud auf demselben Rechner.
 
@@ -141,6 +153,8 @@ Eine Adresse gehört zum Ort im selben Haus (`placesAt`) oder zu dem, der beim N
 **Kategorien** haben die Organisationen („Cafés“, `orgCategory` am Eintrag), mehrere sind möglich, jede mit eigenem Von/Bis (erst Club, dann Sauna; Früheres ist blass und steht hinten). Ein Klick darauf ändert die Zeiten oder zeigt alle Organisationen dieser Kategorie. Das Emoji der ersten ist das Icon der Organisation, solange sie kein Logo hat. Am Ort stehen die Kategorien seiner Organisationen nur zum Lesen.
 
 Was eine **Adresse für eine Person** ist („Lived“, „Born“, „Visited“, „Want to go“), sagt ihr Label. „Person hinzufügen“ an einem Ort fragt nach dem Label und trägt die Adresse bei der Person ein. An einer Organisation oder Person entsteht dagegen immer eine Verbindung (`src/components/ConnectionAdd.tsx`: ein Dialog für beliebige zwei Seiten, jede fest oder offen). Umbenennen ändert das Label überall. Die Art daneben sagt, was es bedeutet: Besuchte und gewünschte Orte zählen nicht als Wohnort, gewünschte stehen nicht bei den Personen auf der Karte.
+
+Am Kontakt stehen davon nur Wohnort und Arbeit von heute, Geburt und Tod (`LifeGroup` in `src/components/LifePage.tsx`). Alles Weitere sind Listen (`src/model/life.ts`): der **Lebenslauf** (gewohnt, gearbeitet, geboren, gestorben) und je anderem Label eine eigene. Eine offene Liste ist ein Schritt im Seitenfenster (`life`), und solange sie darin liegt, zeigt die Karte nur ihre Orte.
 
 In der App heißen die Kategorien **Labels**. Wofür es eines gibt, steht an ihm (`usedFor`: Personen, Organisationen und Orte, Fotos und Videos, Dateien; ohne Angabe Organisationen), und nur dort wird es angeboten.
 

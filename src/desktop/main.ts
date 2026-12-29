@@ -10,6 +10,8 @@ import { CHANNEL, STATE, type AppSettings, type Change, type DesktopState, type 
 import { LocalServer } from './server'
 import tray1 from './tray.png?inline'
 import tray2 from './tray@2x.png?inline'
+import trayColor1 from './tray-color.png?inline'
+import trayColor2 from './tray-color@2x.png?inline'
 import { Updates, type Shell } from './updates'
 
 /*
@@ -19,16 +21,27 @@ import { Updates, type Shell } from './updates'
  * reach this file through `window.contactsDesktop` (bridge.ts).
  *
  * The app goes on without a window, so that the server does; in the Dock it only is while there is one.
+ * On Windows it is the same app: its symbol is beside the clock, and a click on it opens the window.
  */
 
 /** only for trying it out, and only from this computer */
 const given = process.env.CONTACTS_APP ?? ''
 const SITE = /^http:\/\/localhost:\d+$/.test(given) ? given : 'https://contacts.thomasrosen.me'
-const mac = process.platform === 'darwin'
+const mac = process.platform === 'darwin', windows = process.platform === 'win32'
+/** Windows opens it at sign-in with this word, so that it comes without a window; a Mac says by itself how it was opened. */
+const LOGIN = windows ? { args: ['--quiet'] } : {}
 
 type Kept = AppSettings & { window?: { x?: number; y?: number; width: number; height: number } }
 
 export function start(shell: Shell) {
+  // the installer for Windows asks a running app to end before it replaces it (desktop/windows/installer.nsi).
+  // When none runs, this one was started for nothing
+  if (process.argv.includes('--quit')) {
+    shell.ok()
+    return app.exit(0)
+  }
+  // what Windows calls the app: for its notifications, and under this name it keeps "open at sign-in"
+  if (windows) app.setAppUserModelId('me.thomasrosen.contacts')
   const file = join(shell.home, 'app.json'), config = process.env.CONTACTS_ARCHIVE ?? join(shell.home, 'archiv.yaml')
   let kept: Kept = { server: true, atLogin: false }
   try {
@@ -41,7 +54,7 @@ export function start(shell: Shell) {
     writeFileSync(`${file}.new`, JSON.stringify(kept, null, 2))
     renameSync(`${file}.new`, file)
   }
-  if (mac) kept.atLogin = app.getLoginItemSettings().openAtLogin
+  if (mac || windows) kept.atLogin = app.getLoginItemSettings(LOGIN).openAtLogin
 
   let win: BrowserWindow | undefined, open: DesktopState['open'] = false, ending = false
   const helper = join(process.resourcesPath, 'helper')
@@ -160,7 +173,7 @@ export function start(shell: Shell) {
         {
           role: 'window',
           label: tr('desktop.window'),
-          submenu: [{ label: tr('archive.app-open'), accelerator: 'CmdOrCtrl+0', click: () => show() }, { role: 'minimize', label: tr('desktop.minimize') }, { role: 'close', label: tr('desktop.close') }],
+          submenu: [{ label: tr('archive.app-open'), accelerator: 'CmdOrCtrl+0', click: () => show() }, { role: 'minimize', label: tr(mac ? 'desktop.minimize' : 'desktop.minimize-windows') }, { role: 'close', label: tr('desktop.close') }],
         },
       ]),
     )
@@ -263,8 +276,8 @@ export function start(shell: Shell) {
       return why
     },
     async setApp({ server: on, atLogin }: Partial<AppSettings>) {
-      if (atLogin !== undefined) app.setLoginItemSettings({ openAtLogin: atLogin })
-      keep({ ...(on !== undefined ? { server: on } : {}), ...(atLogin !== undefined ? { atLogin: mac ? app.getLoginItemSettings().openAtLogin : atLogin } : {}) })
+      if (atLogin !== undefined) app.setLoginItemSettings({ openAtLogin: atLogin, ...LOGIN })
+      keep({ ...(on !== undefined ? { server: on } : {}), ...(atLogin !== undefined ? { atLogin: mac || windows ? app.getLoginItemSettings(LOGIN).openAtLogin : atLogin } : {}) })
       if (on === true) server.start()
       if (on === false) await server.stop()
       changed()
@@ -290,7 +303,7 @@ export function start(shell: Shell) {
   }, 30_000)
   app.on('window-all-closed', () => {})
   app.on('activate', () => show())
-  app.on('second-instance', () => show())
+  app.on('second-instance', (_, argv) => (argv.includes('--quit') ? app.quit() : show()))
   powerMonitor.on('resume', () => void server.tell('wake'))
   app.on('before-quit', (e) => {
     if (ending) return
@@ -304,11 +317,14 @@ export function start(shell: Shell) {
 
   // without a window the Mac would let the app doze, and with it the answer to a disk that goes
   if (mac) systemPreferences.setUserDefault('NSAppSleepDisabled', 'boolean', true)
-  const icon = nativeImage.createFromDataURL(tray1)
-  icon.addRepresentation({ scaleFactor: 2, dataURL: tray2 })
-  icon.setTemplateImage(true)
+  // the Mac colours a black symbol itself, light or dark; elsewhere it would not be seen on a dark bar
+  const icon = nativeImage.createFromDataURL(mac ? tray1 : trayColor1)
+  icon.addRepresentation({ scaleFactor: 2, dataURL: mac ? tray2 : trayColor2 })
+  if (mac) icon.setTemplateImage(true)
   tray = new Tray(icon)
   tray.setToolTip('Contacts')
+  // on a Mac a click opens the menu; elsewhere that is the right button, and the left one opens the window
+  if (!mac) tray.on('click', () => show())
   menus()
   if (kept.server) server.start()
   updates.start()

@@ -190,6 +190,8 @@ export type UiState = Persisted & Session & {
   show: (id: string, list: string[] | null) => void
   /** away from a page that is gone, without a way on to it */
   leave: () => void
+  /** the map with only these places, and the list of them next to it (phone: below it, pulled down) */
+  showLife: (id: string, of: string) => void
   /** opens `s` where it belongs: big, or in the panel next to a drawing or a photo; `where` asks for one of them */
   open: (s: Selection, where?: 'page' | 'panel') => void
   /** forgets all steps to something that is gone */
@@ -224,6 +226,8 @@ export function selectionKey(s: Selection): string {
     case 'topic':
     case 'help':
       return `${s.kind}|${s.id}`
+    case 'life':
+      return `life|${s.id}|${s.of}|${s.area ?? ''}`
     case 'lang':
       return `lang|${s.tag}|${s.custom ?? ''}`
   }
@@ -415,6 +419,12 @@ export const useUi = create<UiState>()(
         if (!to) return set({ page: null, history: [], ahead: [], pageDir: -1 })
         set({ ...at(to, -1, u.narrowed, u.photoInfo), past: u.past.slice(0, -1) })
       },
+      showLife: (id, of) => {
+        const u = get(), s: Selection = { kind: 'life', id, of }
+        if (u.mainView !== 'map' || u.page || u.openPhoto) return u.go({ view: 'map', panel: [s] })
+        u.navigate(s)
+        set({ sheetSnap: 'peek' })
+      },
       open: (s, where) => {
         const u = get()
         const big = isPage(s) && (where === 'page' || (!where && !isDrawing(u.mainView) && !u.openPhoto))
@@ -544,6 +554,8 @@ export function below(u: Persisted & Pick<Session, 'photoList'>): { here: Step; 
 
 const NONE: Selection = { kind: 'none' }
 export const currentSelection = (history: Selection[]): Selection => history[history.length - 1] ?? NONE
+/** The CV or list of places that the panel shows, also when something in it was opened from there. */
+export const openLife = (history: Selection[]) => history.findLast((s) => s.kind === 'life')
 /** What the sheet shows now (stable object while it does not change). */
 export const useSelection = () => useUi((s) => currentSelection(s.history))
 

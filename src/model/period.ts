@@ -203,6 +203,8 @@ export function formatPeriod(startIso: string, endIso: string, approx: PeriodApp
   // longest possible: from the earliest start to the latest end
   const months = durationMonths(start && shift(start, -as.earlier), end && shift(end, ae.later))
   if (months === null) return range
+  // a few days: the two days say it, "1 month" would be wrong
+  if (start?.d && end?.d && !isApprox(as) && !isApprox(ae) && Date.UTC(end.y, end.m! - 1, end.d) - Date.UTC(start.y, start.m! - 1, start.d) < 28 * 86400e3) return range
   const length = formatDuration(months)
   return `${range} · ${isApprox(as) || isApprox(ae) ? tr('dates.up-to', { x: length }) : length}`
 }
