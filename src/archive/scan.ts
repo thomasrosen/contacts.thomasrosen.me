@@ -1,8 +1,9 @@
 import { watch, type FSWatcher } from 'node:fs'
-import { readdir, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { readdir, rm, rmdir, stat } from 'node:fs/promises'
+import { join, posix } from 'node:path'
+import type { MediaProps } from '../model/media'
 import type { Sql } from '../server/ports'
-import { sumsOf, type ArchiveFiles, type DiskRow, type Sums } from './files'
+import { dirOf, SAME_TIME, sumsOf, type ArchiveFiles, type DiskRow, type Sums } from './files'
 
 /*
  * Keeps up with what happens in the folder: new files, moved and renamed ones, those that are gone.
@@ -12,17 +13,27 @@ import { sumsOf, type ArchiveFiles, type DiskRow, type Sums } from './files'
  * A file is recognised by its checksum. So one that turns up elsewhere is the same one, and a second
  * copy adds nothing. That something is gone is only believed when the whole folder was looked
  * through without a mistake and the disk is still there.
+ *
+ * Every known file is then put into the folder of its month (`sorted`; not in a home folder), also when its date is changed later, and folders with nothing left in them go. What is
+ * skipped here stays where it is, and with it the folder around it.
  */
 
 /** a file somebody is still copying: only touched after it was left alone for so long */
 const SETTLED = 4000
 const AFTER = 1500
 const HOURLY = 60 * 60_000
-/** some disks know the time only to two seconds */
-const SAME_TIME = 2001
+/** A folder goes only when nothing happened in it for so long: somebody may just be copying into it. */
+const quiet = () => Number(process.env.CONTACTS_QUIET) || 60_000
+/** so many are looked at before others get their turn */
+const AT_ONCE = 100
 
 const SKIPPED_DIRS = /\.(app|photoslibrary|photolibrary|aplibrary|lrdata|lrlibrary|migratedphotolibrary)$|^(\$RECYCLE\.BIN|System Volume Information|#recycle|@eaDir)$/i
 const SKIPPED = /^(\.|~\$)|^(Thumbs\.db|desktop\.ini|Icon\r)$|\.(aae|xmp|tmp|part|partial|crdownload|download)$/i
+/** Folders that are one document: what is in them is never moved. */
+const BUNDLE = /\.(pages|numbers|key|rtfd|graffle|sketch|band|logicx|fcpbundle|imovielibrary|imovieproject|tvlibrary|musiclibrary|theater|cocatalog|cosessiondb|dvdmedia|bundle|framework|plugin|xcodeproj|xcworkspace|playground|scriptd|sparsebundle|backupbundle|lrcat-data)$/i
+const inBundle = (path: string) => path.split('/').slice(0, -1).some((d) => BUNDLE.test(d))
+/** what Finder and Windows leave in a folder: does not keep it */
+const JUNK = /^(\.(_\.)?DS_Store|\.localized|Thumbs\.db|desktop\.ini|Icon\r)$/i
 /** "*.log", "Rohdaten" */
 const matcher = (names: string[]) => {
   const all = names.map((n) => new RegExp(`^${n.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`, 'i'))
@@ -34,6 +45,8 @@ export type FolderHost = {
   sql: Sql
   files: ArchiveFiles
   ignore: string[]
+  /** everything is put into folders by date */
+  sorted: boolean
   /** the disk is there, and it is the right one */
   there: () => boolean
   /** Whether everything of the address book is known here; before that a file could seem new that isn't. */
@@ -55,6 +68,12 @@ export class Folder {
   reading: Reading = { left: 0, done: 0 }
   /** those that could not be read, and why */
   faults = new Map<string, string>()
+  /** those that could not be put where they belong, and why */
+  stuck = new Map<string, string>()
+  /** the folders in it, and when something last happened there, before anything was moved */
+  private dirs = new Map<string, number>()
+  /** up to which change of the entries everything lies where it belongs */
+  private sortedTo?: number
   /** looked through once since the start */
   known = false
   constructor(host: FolderHost) {
@@ -92,6 +111,8 @@ export class Folder {
       return this.running
     }
     return (this.running = this.look()
+      .then(() => this.sort())
+      .then(() => this.dissolve())
       .catch((err) => {
         console.error('scan', err)
         this.after('again', 30_000, () => this.soon(0))
@@ -109,7 +130,12 @@ export class Folder {
   /** Every file in it, however deep. Throws when a part could not be looked at: then nothing counts as gone. */
   private async *walk(): AsyncGenerator<{ path: string; size: number; mtime: number; ino: string }> {
     const mine = matcher(this.host.ignore), dirs = ['']
+    this.dirs.clear()
     for (let dir = dirs.pop(); dir !== undefined; dir = dirs.pop()) {
+      if (dir && this.host.sorted) {
+        const s = await stat(join(this.host.folder, dir)).catch(() => null)
+        if (s) this.dirs.set(dir, Math.max(s.mtimeMs, s.ctimeMs))
+      }
       for (const e of await readdir(join(this.host.folder, dir), { withFileTypes: true })) {
         if (SKIPPED.test(e.name) || mine(e.name)) continue
         const path = dir ? `${dir}/${e.name}` : e.name
@@ -181,6 +207,74 @@ export class Folder {
     }
     if (gone.length) host.lost([...new Set(gone)])
     this.known = true
+  }
+
+  // ---------------------------------------------------------------- where everything belongs
+
+  /** The entries changed, maybe the date of one: only those are looked at. The search does all the others. */
+  follow() {
+    if (this.running || this.stopped || this.sortedTo === undefined || this.newest() === this.sortedTo) return
+    this.running = this.sort(this.sortedTo)
+      .catch((err) => console.error('sort', err))
+      .finally(() => {
+        this.running = undefined
+        if (this.once) this.soon()
+        this.once = false
+      })
+  }
+  private newest = () => this.host.sql.exec<{ n: number }>('SELECT COALESCE(MAX(seq), 0) AS n FROM media').toArray()[0].n
+
+  /** Puts what is known into the folder of its month. `since`: only those whose entry changed after that. */
+  private async sort(since?: number) {
+    const { host } = this, { sql, files } = host
+    if (!host.sorted || !host.ready() || !host.there()) return
+    const to = this.newest()
+    const paths = (since === undefined ? sql.exec<{ path: string }>('SELECT path FROM disk WHERE gone IS NULL') : sql.exec<{ path: string }>('SELECT d.path FROM media m JOIN disk d ON d.media = m.id WHERE m.seq > ? AND d.gone IS NULL', since)).toArray().map((r) => r.path)
+    if (since === undefined) this.stuck.clear()
+    for (let i = 0; i < paths.length; i += AT_ONCE) {
+      if (this.stopped || !host.there()) return
+      const some = JSON.stringify(paths.slice(i, i + AT_ONCE))
+      for (const r of sql.exec<DiskRow & { props: string | null; created_at: number; purged: number }>('SELECT d.*, m.props, m.created_at, m.purged FROM disk d LEFT JOIN media m ON m.id = d.media WHERE d.gone IS NULL AND d.path IN (SELECT value FROM json_each(?))', some).toArray()) {
+        const dir = posix.dirname(r.path)
+        if (r.props === null || inBundle(r.path)) continue
+        // thrown away in the app: its date is gone with the entry, so where it was sorted to is right
+        if (r.purged && /^\d{4}(\/\d{4}-\d\d)?$/.test(dir)) continue
+        const right = dirOf(JSON.parse(r.props) as MediaProps, r.created_at)
+        if (dir === right) continue
+        try {
+          // if somebody changed it just now, the next search reads it again first
+          files.move(r, right)
+          this.stuck.delete(r.path)
+        } catch (err) {
+          if (!host.there()) return
+          console.error('sort', r.path, err)
+          this.stuck.set(r.path, String((err as Error).message ?? err))
+        }
+      }
+      await new Promise((r) => setImmediate(r))
+    }
+    this.sortedTo = to
+  }
+
+  /** Folders with nothing in them go, the deepest first. */
+  private async dissolve() {
+    const { host } = this
+    if (!host.sorted || !host.ready()) return
+    let young = false
+    for (const [dir, at] of [...this.dirs].sort(([a], [b]) => b.split('/').length - a.split('/').length)) {
+      if (this.stopped || !host.there()) return
+      if (inBundle(`${dir}/`)) continue
+      const path = join(host.folder, dir), left = await readdir(path).catch(() => null)
+      if (!left?.every((name) => JUNK.test(name))) continue
+      if (Date.now() - at < quiet()) {
+        young = true
+        continue
+      }
+      // fails if something came into it just now, and that is right
+      for (const name of left) await rm(join(path, name)).catch(() => {})
+      await rmdir(path).catch(() => {})
+    }
+    if (young) this.after('young', quiet(), () => this.soon(0))
   }
 
   /** Read whole, and nobody wrote in it meanwhile. */

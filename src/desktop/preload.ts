@@ -11,6 +11,7 @@ const desktop: Desktop = {
     return () => void ipcRenderer.off(STATE, hear)
   },
   chooseFolder: (now) => ask('chooseFolder', now) as Promise<string | undefined>,
+  asksToSort: (folder) => ask('asksToSort', folder) as Promise<boolean>,
   setServer: (change) => ask('setServer', change) as Promise<string>,
   setApp: (change) => ask('setApp', change) as Promise<void>,
   do: (what) => ask('do', what) as Promise<void>,

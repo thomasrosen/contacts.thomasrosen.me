@@ -48,11 +48,14 @@ Die App fragt nur den Server in diesem Browser, für alles: Kontakte, Bilder, Da
 
 ### Das Archiv auf dem eigenen Computer
 
-Für Originale auf einer eigenen Festplatte (`src/archive/`, Node mit seinem eigenen SQLite). Man wählt einen Ordner; er darf schon voll sein und Unterordner haben.
+Für Originale auf einer eigenen Festplatte (`src/archive/`, Node mit seinem eigenen SQLite). Man wählt einen Ordner; liegt darin schon etwas, fragt die App vorher, denn die Unterordner werden durch solche nach Datum ersetzt.
 
-- Was darin liegt, bleibt, wo es ist, und geht nie in die Cloud: Dorthin gehen nur der Eintrag und die Vorschauen (`scan.ts`). Neue Dateien bemerkt es selbst. Verschobene und umbenannte erkennt es an der Prüfsumme, auch wenn es dabei nicht lief. Doppelte bekommen nur einen Eintrag. Ordner, die wie eine Datei aussehen (Fotos-Mediathek), und versteckte bleiben außen vor
-- Was in der Cloud liegt und hier noch nicht, holt es sich und prüft es; es kommt nach `Jahr/Jahr-Monat`
-- Es löscht und ändert nie ein Original. Fehlt eines, steht das am Eintrag, der Eintrag bleibt
+- Was darin liegt, geht nie in die Cloud: Dorthin gehen nur der Eintrag und die Vorschauen (`scan.ts`). Neue Dateien bemerkt es selbst. Verschobene und umbenannte erkennt es an der Prüfsumme, auch wenn es dabei nicht lief. Doppelte bekommen nur einen Eintrag. Ordner, die wie eine Datei aussehen (Fotos-Mediathek), und versteckte bleiben außen vor
+- Was in der Cloud liegt und hier noch nicht, holt es sich und prüft es
+- Alles liegt in `Jahr/Jahr-Monat`: nach dem Aufnahmedatum, ohne eines nach dem Tag, an dem es dazukam. Auch was man selbst hineinlegt, und nach einer Änderung des Datums (`sort` in `scan.ts`). Dateien behalten ihren Namen, bei gleichen kommt eine Nummer dazu. `.aae` und `.xmp` ziehen mit. Leere Ordner gehen nach einer Minute Ruhe. Liegen bleibt, was das Archiv nicht liest (Verstecktes, Mediatheken, `ignore`), und was in Paketen wie `.key` oder `.logicx` steckt
+- Gefragt wird nur beim Auswählen eines Ordners, in dem schon etwas liegt (`asksToSort`; ohne Fenster `set --sort true`). Ein eingerichteter Ordner wird ohne Frage sortiert. Der Benutzerordner selbst geht nicht
+- Für die Cloud ist das egal: Dort heißt jedes Original nur wie die ID seines Eintrags (`worker/files.ts`), ohne Ordner. Pfade kennt nur das Archiv, in der Tabelle `disk`
+- Es löscht nie ein Original und ändert nie seinen Inhalt. Fehlt eines, steht das am Eintrag, der Eintrag bleibt
 - Auf Wunsch löscht die Cloud ihre Originale, sobald sie hier liegen: `cloud: { deleteOriginals: true }` in der YAML-Datei oder `init --delete-in-cloud true`. Normal ist es aus. Das Archiv liest dafür jede Datei noch einmal ganz und nennt die Prüfsumme, erst dann löscht die Cloud (`src/server/homes.ts`). Einträge und Vorschauen bleiben. Dateien über 256 MB bleiben immer auch in der Cloud
 - Es sagt der Cloud alle 10 Minuten, wie viel Platz es wofür braucht (`used`); zu sehen für jeden Server unter „Synchron“
 - Im Ordner liegt `.contacts`: Datenbank mit den Kopien der letzten 7 Tage, Vorschauen, Nummer des Archivs. Ist die Platte weg, der Ordner ein anderer oder fehlt die Datenbank, tut es nichts und sagt es (`stateOf` in `config.ts`). Datenbank neu aufbauen: `start --new-database`
