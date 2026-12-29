@@ -171,8 +171,8 @@
       "en-GB": "Apple"
     },
     "ai.apple-hint": {
-      "de-DE": "Auf einem Mac mit der Desktop-App, zuerst gefragt",
-      "en-GB": "On a Mac with the desktop app, asked first"
+      "de-DE": "Auf einem Mac mit der Desktop-App, für einfache Fakten auf Englisch",
+      "en-GB": "On a Mac with the desktop app, for simple facts in English"
     },
     "ai.apple-off": {
       "de-DE": "Apple Intelligence ist aus",

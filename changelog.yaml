@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.30.0
+- version: 1.31.0
   summary:
     de-DE: Orte und Arbeit einer Person sind übersichtlicher. Ihr Lebenslauf und besuchte oder gewünschte Orte öffnen sich als Liste neben der Karte.
     en-GB: A person’s places and jobs are easier to take in. Their life story and places visited or wished for open as a list next to the map.
@@ -31,6 +31,20 @@
       text:
         de-DE: Zeiträume von wenigen Tagen heißen nicht mehr „1 Monat“.
         en-GB: Periods of a few days are no longer called “1 month”.
+
+- version: 1.30.0
+  summary:
+    de-DE: Jeden Fakt liest jetzt das Modell, das ihn am besten versteht. Apples Modell auf dem Mac bekommt nur noch, was es sicher richtig liest.
+    en-GB: Every fact is now read by the model that understands it best. Apple’s model on the Mac only gets what it reads reliably.
+  changes:
+    - area: facts
+      text:
+        de-DE: Einfache Fakten auf Englisch liest Apples Modell auf dem Mac, alle anderen das geladene Modell auf dem Gerät oder die Cloud.
+        en-GB: Simple facts in English are read by Apple’s model on the Mac, all others by the model loaded on the device or the cloud.
+    - area: search
+      text:
+        de-DE: Suchsätze liest wieder immer die Cloud. Apples Modell ließ dabei zu oft etwas weg.
+        en-GB: Searches are always read by the cloud again. Apple’s model left things out too often.
 
 - version: 1.29.1
   summary:

@@ -1,8 +1,9 @@
 import type * as Y from 'yjs'
 import { create } from 'zustand'
-import { catchUp, readFacts } from './ai'
+import { isEnglish } from '../i18n/detect'
+import { catchUp, factsAtHome, readFacts } from './ai'
 import { factModel } from './aiLocal'
-import { MAX_FACTS, type FactReading, type FactToRead } from './aiTasks'
+import { isSimple, MAX_FACTS, type FactReading, type FactToRead } from './aiTasks'
 import { joinLocal } from './factLocal'
 import { isDateId } from './factDates'
 import { isPlaceId } from './factPlaces'
@@ -17,8 +18,10 @@ import { KIND } from './schema'
  * The rules read a fact at once (factRead.ts); then an AI says what each of its words is and who has
  * to do with whom (tags and relations, aiTasks.ts). What follows from that is worked out here and in
  * suggestionsOf (facts.ts). Each person's own device does it for what they wrote, so nothing is asked
- * twice. With the model on this device (factModel in aiLocal.ts) that one reads them instead, and
- * nothing goes to the cloud. Otherwise: offline, or when the free amount is used up, it is caught up later (catchUp in ai.ts).
+ * twice. The best one that is there reads a fact, and the next one what it had no answer for:
+ *   1. Apple's model on a Mac at home, only simple facts in English (factsAtHome in ai.ts)
+ *   2. the model on this device, if somebody loaded it (factModel in aiLocal.ts): then nothing goes to the cloud
+ *   3. the cloud. Offline, or when the free amount is used up, it is caught up later (catchUp in ai.ts).
  *
  * Of the address book only the names go along that stand in the sentence, and the most named things.
  */
@@ -93,51 +96,77 @@ export function joinReadings(text: string, rules: Reading, ai: FactReading, kind
 
 const notReading = () => useFactsBeingRead.setState({ ids: [] })
 
-/** The model on this device reads every new fact: that costs nothing, and nothing leaves the device. False: it does not work here. */
-async function readHere(doc: Y.Doc, user: string, signal: AbortSignal): Promise<boolean> {
-  for (;;) {
-    // one by one, so that what is written now does not wait for all the old ones
-    const [open] = openFacts(doc, user)
-    if (!open) return true
-    useFactsBeingRead.setState({ ids: [open.fact.id] })
-    const [found] = (await factModel.ask([open.fact.text], signal).finally(notReading)) ?? []
-    signal.throwIfAborted()
-    if (!found) return false
-    const f = liveFacts(doc).find((x) => x.id === open.fact.id)
-    if (!f || f.text !== open.fact.text || f.read !== 'rules') continue
-    const rules = readByRules(doc, f)
-    // a thing the rules made of a word is only their guess: the model may say that it is somebody
-    const mentions = rules.mentions.map((m) => (m.id && m.words && !f.checked && isTopic(doc, m.id) ? { ...m, id: undefined, thing: displayName(getThing(doc, m.id)) } : m))
-    applyReading(doc, user, f.id, joinLocal(f.text, { ...rules, mentions }, found, knownNames(doc), f.checked), 'local')
-  }
+/** The model on this device reads a fact: that costs nothing, and nothing leaves the device. False: it does not work here. */
+async function readHere(doc: Y.Doc, user: string, { fact }: Open, signal: AbortSignal): Promise<boolean> {
+  useFactsBeingRead.setState({ ids: [fact.id] })
+  const [found] = (await factModel.ask([fact.text], signal).finally(notReading)) ?? []
+  signal.throwIfAborted()
+  if (!found) return false
+  const f = liveFacts(doc).find((x) => x.id === fact.id)
+  if (!f || f.text !== fact.text || f.read !== 'rules') return true
+  const rules = readByRules(doc, f)
+  // a thing the rules made of a word is only their guess: the model may say that it is somebody
+  const mentions = rules.mentions.map((m) => (m.id && m.words && !f.checked && isTopic(doc, m.id) ? { ...m, id: undefined, thing: displayName(getThing(doc, m.id)) } : m))
+  applyReading(doc, user, f.id, joinLocal(f.text, { ...rules, mentions }, found, knownNames(doc), f.checked), 'local')
+  return true
 }
 
 /** The facts an AI is reading right now. */
 export const useFactsBeingRead = create<{ ids: string[] }>(() => ({ ids: [] }))
 
+/** Several facts at once, by `ask`. Gives the ids it had no answer for; undefined: nobody was there to answer. */
+async function readTogether(doc: Y.Doc, user: string, open: Open[], ask: (items: FactToRead[], signal: AbortSignal) => Promise<FactReading[] | undefined>, signal: AbortSignal): Promise<string[] | undefined> {
+  useFactsBeingRead.setState({ ids: open.map((o) => o.fact.id) })
+  const found = await ask(open.map((o) => toRead(doc, o)), signal).finally(notReading)
+  signal.throwIfAborted()
+  if (!found) return undefined
+  const answers = new Map(found.map((a) => [a.id, a])), now = new Map(liveFacts(doc).map((f) => [f.id, f]))
+  doc.transact(() => {
+    for (const { fact, rules } of open) {
+      const f = now.get(fact.id), answer = answers.get(fact.id)
+      // changed or corrected in the meantime
+      if (f && answer && f.text === fact.text && f.read === 'rules') applyReading(doc, user, f.id, joinReadings(f.text, rules, answer, (id) => kindIn(doc, id), f.checked), 'ai')
+    }
+  })
+  return open.flatMap(({ fact }) => (answers.has(fact.id) ? [] : [fact.id]))
+}
+
+/** so few at once at home that the first ones are soon there */
+const AT_HOME = 5
+
 /** One request at a time, until nothing is open. */
-async function readOpen(doc: Y.Doc, user: string, signal: AbortSignal) {
-  if (factModel.use.getState().state === 'ready') {
-    // where it was chosen, no sentence goes to the cloud, also when it fails
-    await readHere(doc, user, signal)
-    return
-  }
+export async function readOpen(doc: Y.Doc, user: string, signal: AbortSignal) {
+  /** nothing for the model at home, or it had no answer: for the next one */
+  const passed = new Set<string>()
+  let home = true
   for (;;) {
-    const open = openFacts(doc, user).slice(0, MAX_FACTS)
+    const open = openFacts(doc, user)
     if (!open.length) return
-    useFactsBeingRead.setState({ ids: open.map((o) => o.fact.id) })
-    const answers = new Map((await readFacts(open.map((o) => toRead(doc, o)), signal).finally(notReading)).map((a) => [a.id, a]))
-    signal.throwIfAborted()
-    const now = new Map(liveFacts(doc).map((f) => [f.id, f]))
-    doc.transact(() => {
-      for (const { fact, rules } of open) {
-        const f = now.get(fact.id), answer = answers.get(fact.id)
-        // changed or corrected in the meantime
-        if (!f || f.text !== fact.text || f.read !== 'rules') continue
-        if (answer) applyReading(doc, user, f.id, joinReadings(f.text, rules, answer, (id) => kindIn(doc, id), f.checked), 'ai')
-        else setVal(doc, user, f.t, 'read', 'asked')
-      }
-    })
+    const simple: Open[] = []
+    for (const o of home ? open : []) {
+      if (simple.length === AT_HOME) break
+      if (passed.has(o.fact.id)) continue
+      if (isSimple(o.fact.text) && isEnglish(o.fact.text)) simple.push(o)
+      else passed.add(o.fact.id)
+    }
+    if (simple.length) {
+      const left = await readTogether(doc, user, simple, factsAtHome, signal)
+      if (left) left.forEach((id) => passed.add(id))
+      else home = false
+    } else if (factModel.use.getState().state === 'ready') {
+      // one by one, so that what is written now does not wait for all the old ones. Where this model was chosen, no sentence goes to the cloud, also when it fails
+      if (!(await readHere(doc, user, open[0], signal))) return
+    } else {
+      const some = open.slice(0, MAX_FACTS), left = (await readTogether(doc, user, some, readFacts, signal)) ?? []
+      const now = new Map(liveFacts(doc).map((f) => [f.id, f]))
+      // nobody can read it: not asked again
+      doc.transact(() => {
+        for (const { fact } of some) {
+          const f = now.get(fact.id)
+          if (left.includes(fact.id) && f?.text === fact.text && f.read === 'rules') setVal(doc, user, f.t, 'read', 'asked')
+        }
+      })
+    }
   }
 }
 
