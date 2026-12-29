@@ -73,7 +73,7 @@ async function archive(more: Partial<Config> = {}) {
   const config: Config = { ...DEFAULTS, id: claim(disk()), folder: disk(), password: '', cloud: { url: `http://localhost:${PORT}`, deleteOriginals: false }, ...more }
   const now = { status: undefined as Status | undefined }, sessions = fileSessions(join(root, 'archiv.session.json'))
   if (config.database === 'cloud' && !(await sessions.get(cloudUrl(config)))) expect(await signIn(sessions, cloudUrl(config), PASSWORD, { name: 'Test', kind: 'archive' })).toMatchObject({ server: { kind: 'relay' } })
-  const a = await openArchive(config, new Access(sessions, cloudUrl(config)), (s) => (now.status = s))
+  const a = await openArchive(config, (url) => new Access(sessions, url), (s) => (now.status = s))
   end.push(() => a.stop())
   return { ...a, config, scan: () => (a.folder.soon(0), a.folder.scan()) }
 }

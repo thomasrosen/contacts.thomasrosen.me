@@ -8,7 +8,7 @@ import type { Change, DesktopState } from '@/desktop/bridge'
 import { tr } from '@/i18n'
 import { endSplash } from '@/lib/splash'
 import { whatsNew, type Release } from '@/model/changelog'
-import { desktop, isAgain, isLocal, isNew, joinHere, randomPassword, setUpDone, signInHere, useDesktop } from '@/model/desktop'
+import { desktop, isAgain, isLocal, isNew, joinHere, linkedOf, randomPassword, setUpDone, signInHere, useDesktop } from '@/model/desktop'
 import { leave, nowSignedIn } from '@/model/door'
 import { displayName, getThing } from '@/model/ops'
 import { remember, signInTo, strip, type Known } from '@/model/servers'
@@ -158,7 +158,7 @@ function Advanced({ form, set, local, running }: { local: boolean; running: bool
 /** `password`: for the server on this computer, which signs in by itself; only until it is saved. */
 type Added = Known & { password: string }
 /** Servers besides this computer, before anything is saved. */
-function Servers({ list, main, onChange }: { list: Added[]; main?: Added; onChange: (list: Added[]) => void }) {
+function Servers({ list, onChange }: { list: Added[]; onChange: (list: Added[]) => void }) {
   const [adding, setAdding] = useState(false)
   return (
     <Group title={tr('syncOverview.servers')}>
@@ -178,7 +178,7 @@ function Servers({ list, main, onChange }: { list: Added[]; main?: Added; onChan
           <UsedAt url={s.url} />
         </SyncRow>
       ))}
-      <About>{main && list.length > 1 ? tr('desktop.servers-more', { name: main.name }) : tr('desktop.servers-about')}</About>
+      <About>{list.length > 1 ? tr('desktop.servers-more') : tr('desktop.servers-about')}</About>
       {adding ? (
         <ServerForm first={list.some((s) => !s.url) ? '' : location.host} onFound={(s, password) => onChange([...list.filter((x) => x.url !== s.url && (!s.id || x.id !== s.id)), { ...s, password }])} onDone={() => setAdding(false)} />
       ) : (
@@ -192,7 +192,7 @@ function Servers({ list, main, onChange }: { list: Added[]; main?: Added; onChan
 function DesktopForm({ state, first, onDone }: { state: DesktopState; first?: boolean; onDone: (since?: string) => void }) {
   const [form, setForm] = useState<Form>(() => (first ? { ...formOf(state), files: 'here' } : formOf(state))), [error, setError] = useState(''), [busy, setBusy] = useState(false), [made, setMade] = useState(false), [copied, setCopied] = useState(false), [asking, setAsking] = useState(false), [servers, setServers] = useState<Added[]>([]), id = useId()
   const set = (more: Partial<Form>) => (setForm((f) => ({ ...f, ...more })), setError(''))
-  // the address book is that of the first cloud, or of the first server at all
+  // the window is signed in to the first cloud, or to the first server at all
   const main = servers.find((s) => s.kind === 'relay') ?? servers[0]
   const { report: r, settings } = state, here = form.files === 'here', local = first ? !main : isLocal(state), network = form.host !== 'here', changed = first || JSON.stringify(form) !== JSON.stringify(formOf(state))
   // the session at the server it is kept the same with is over
@@ -225,6 +225,11 @@ function DesktopForm({ state, first, onDone }: { state: DesktopState; first?: bo
       }
       const why = await desktop!.setServer(change)
       if (why) return setError(why)
+      // everything is kept the same with the others, too
+      for (const other of first ? servers.filter((x) => x !== main) : []) {
+        const not = await desktop!.setServer({ folder: form.folder, server: other.url || location.origin, 'server-password': other.password })
+        if (not) return setError(`${other.name}: ${not}`)
+      }
     } else if (settings.server) await desktop!.setApp({ server: false })
     if (!first) return onDone()
     setUpDone()
@@ -312,11 +317,11 @@ function DesktopForm({ state, first, onDone }: { state: DesktopState; first?: bo
         {here && (
           <>
             <Role form={form} set={set} stored={!!r?.config?.r2} />
-            {!first && r?.config && <Advanced form={form} set={set} local={local} running={r.state === 'running'} />}
+            {!first && r?.config && <Advanced form={form} set={set} local={local && !linkedOf(state)?.some((x) => x.url === r.cloud)} running={r.state === 'running'} />}
           </>
         )}
       </form>
-      {first && <Servers list={servers} main={main} onChange={(list) => (setServers(list), setError(''))} />}
+      {first && <Servers list={servers} onChange={(list) => (setServers(list), setError(''))} />}
       {error && (
         <Notice tone="danger" className="mx-3 mb-4">
           {error}

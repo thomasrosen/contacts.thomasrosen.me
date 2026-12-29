@@ -38,6 +38,24 @@ export class Usage {
     )
   }
 
+  /** Counts at least so many: those of several servers become one, whatever way they come. Gives what is different now. */
+  most(rows: UsageRow[]): UsageRow[] {
+    const news: UsageRow[] = []
+    this.transaction(() => {
+      let seq = this.last()
+      for (const row of rows) {
+        const [thing, who, views, changes] = row
+        if (typeof thing !== 'string' || !who || !Number.isInteger(views) || !Number.isInteger(changes)) continue
+        const own = this.sql.exec<{ views: number; changes: number }>('SELECT views, changes FROM usage WHERE thing = ? AND who = ?', thing, who).toArray()[0]
+        if (own && own.views >= views && own.changes >= changes) continue
+        const next = [Math.max(own?.views ?? 0, views), Math.max(own?.changes ?? 0, changes)] as const
+        this.sql.exec('INSERT INTO usage (thing, who, views, changes, seq) VALUES (?, ?, ?, ?, ?) ON CONFLICT(thing, who) DO UPDATE SET views = excluded.views, changes = excluded.changes, seq = excluded.seq', thing, who, ...next, ++seq)
+        news.push([thing, who, ...next])
+      }
+    })
+    return news
+  }
+
   /** The numbers another server has, and on top of them what is only counted here yet. */
   take(rows: UsageRow[], waiting: { who: string; views: Record<string, number> }[]) {
     this.transaction(() => {
@@ -57,7 +75,9 @@ export class Usage {
       return json({ rows: rows.map((r): UsageRow => [r.thing, r.who, r.views, r.changes]), until: rows.at(-1)?.seq ?? since, more: rows.length === PAGE })
     }
     if (request.method !== 'POST') return new Response('Not allowed', { status: 405 })
-    const { id, who, views } = (await request.json()) as { id?: string; who?: string; views?: Record<string, number> }
+    const { id, who, views, most } = (await request.json()) as { id?: string; who?: string; views?: Record<string, number>; most?: UsageRow[] }
+    // another server (peers.ts)
+    if (Array.isArray(most)) return json({ rows: this.most(most) })
     const list = Object.entries(views ?? {}).filter(([thing, n]) => thing.length <= 200 && Number.isInteger(n) && n > 0 && n < 100_000)
     if (!id || id.length > 60 || !who || who.length > 60 || list.length > 5000) return new Response('Bad batch', { status: 400 })
     this.transaction(() => {

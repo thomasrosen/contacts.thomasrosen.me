@@ -59,7 +59,7 @@ let joining = false
 /** The address book is in the cloud, the files are here: they are asked for here. */
 export async function joinHere() {
   const id = now?.report?.id
-  if (joining || !id || now?.report?.state !== 'running' || isLocal(now)) return
+  if (joining || !id || now?.report?.state !== 'running' || mainIsHere()) return
   joining = true
   try {
     const known = knownServers().find((s) => s.id === id && s.signedIn)
@@ -82,20 +82,20 @@ export async function startAnew() {
 }
 export const mainIsHere = () => !!now?.report?.id && mainServer().id === now.report.id
 
-/** The address book on this computer is kept the same with that server from now on, and becomes that one. '' or what went wrong, in words. */
-export async function syncWith({ url }: Known, password: string, wrong: (e: Exclude<Entered, Known>) => string): Promise<string> {
-  if (!(await canLeave())) return tr('desktop.not-sent')
-  const why = await desktop!.setServer({ folder: now!.report!.folder, database: 'cloud', cloud: url || location.origin, 'cloud-password': password })
-  if (why) return why
-  await signOutAndWipe()
-  const found = await enter(url, password)
-  if (typeof found === 'string') return wrong(found)
-  signInTo(found)
-  nowSignedIn()
-  location.reload()
-  return ''
+/** Everything on this computer is kept the same with these servers. undefined: there is no server here. */
+export const linkedOf = (s: DesktopState | undefined) => (s?.settings.server && s.report?.folder ? (s.report.servers ?? []) : undefined)
+const urlOf = (s: { url: string }) => s.url || location.origin
+export const isSame = (a: { url: string; id?: string }, b: { url: string; id?: string }) => (!!a.id && a.id === b.id) || urlOf(a) === urlOf(b)
+
+/** One server more that has everything this computer has, and the other way round: both address books become one. '' or what went wrong, in words. */
+export async function syncWith(server: Known, password: string): Promise<string> {
+  const why = await desktop!.setServer({ folder: now!.report!.folder, server: urlOf(server), 'server-password': password })
+  if (!why) remember(server)
+  return why
 }
-/** The other way round: from now on it is only here. */
+/** Nothing is exchanged with it any more; both keep what they have. */
+export const unlink = ({ url }: { url: string }) => desktop!.setServer({ folder: now!.report!.folder, 'remove-server': urlOf({ url }) })
+/** The address book of this window is in the cloud: from now on it is the one on this computer. */
 export async function stopSync(): Promise<string> {
   if (!(await canLeave())) return tr('desktop.not-sent')
   if (!now?.report?.whole) return tr('desktop.not-whole')

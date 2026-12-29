@@ -1,4 +1,4 @@
-import { applyPatch, AT_ONCE_OF, asShown, asStored, cropSquare, docKind, hasPreview, isVideo, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type PreviewState, type Shape } from '../model/media'
+import { applyPatch, AT_ONCE_OF, asShown, asStored, cropSquare, docKind, hasPreview, isVideo, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type MediaTextRow, type PreviewSize, type PreviewState, type Shape } from '../model/media'
 import type { Library } from '../api'
 import { isId, isShortId, uid } from '../model/ids'
 import { displayName } from '../model/ops'
@@ -10,11 +10,12 @@ import { changeOf, decode, isPlain, keepMarks, marksIn, markText, MAX_WRITTEN, m
 import { fromBase64, MediaTexts } from './mediaText'
 import { factsTable, matchFacts } from './facts'
 import type { Find, Many } from '../model/mediaFar'
-import { Homes } from './homes'
+import { Homes, type ServerInfo } from './homes'
 import { MediaFind } from './mediaFind'
 import { matchNotes, notesTable, type Origin } from './notes'
 import { pack, unpack, type Packed } from './pack'
 import type { ServerKind } from './kinds'
+import { withIds, type NewIds } from './join'
 import { rangeOf, WrongFile, type FileStore, type Part, type Sql, type SqlValue } from './ports'
 
 /*
@@ -82,6 +83,17 @@ const fail = (status: number, text: string) => new Response(text, { status })
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
 const streamKey = (id: string) => `stream/${id}`
 const previewKey = (id: string, size: PreviewSize) => `preview/${size}/${id}`
+
+/** The same text for the same things, in whatever order they stand. */
+const canon = (x: unknown): string => JSON.stringify(x, (_, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v))
+/** What is the same of an entry on every server; the rest says what the server itself has of it. */
+export const contentOf = (m: Media): string =>
+  canon([m.name, m.mime, m.hash, m.props, [...m.links].sort((a, b) => (a.id < b.id ? -1 : 1)), m.createdAt, m.createdBy, m.updatedAt, m.updatedBy, m.deletedAt ?? 0, !!m.purged])
+/** Of two servers that have it differently everybody takes the same one. What was deleted for good since stays so. */
+export const isNewer = (a: Media, b: Media) => (a.updatedAt !== b.updatedAt ? a.updatedAt > b.updatedAt : !a.purged !== !b.purged ? !!a.purged : contentOf(a) > contentOf(b))
+/** An entry on its way to another server, with everything that belongs to it but files. `gone`: archives that lost it. */
+export type Synced = { entry: Media; exif?: ExifTag[]; text?: MediaTextRow; gone?: string[] }
+export const SYNCED = 50
 
 export type MediaHost = {
   sql: Sql
@@ -239,6 +251,61 @@ export class MediaLibrary {
     const next: Media = { ...m, seq: own?.seq ?? 0, ...(own && here?.file ? { ready: own.ready, size: own.size, homes: own.homes, away: own.away } : {}), ...(own && here?.preview ? { preview: own.preview, w: own.w, h: own.h } : {}) }
     if (!own || JSON.stringify(own) !== JSON.stringify(next)) this.save(next)
   }
+  /**
+   * Entries another server has differently (peers.ts): the newer one counts. Gives how they are here now.
+   * No file comes with them: whoever sends them says next what it has.
+   */
+  sync(list: Synced[]): Media[] {
+    const { sql } = this.host, all: Media[] = (this.together = [])
+    try {
+      return this.host.transaction(() =>
+        list.map(({ entry: m, exif, text, gone = [] }) => {
+          const own = this.get(m.id)
+          if (m.purged) {
+            // an original that is only here is not deleted because of what another server says
+            if (own && !own.purged && !isNewer(own, m) && (own.deletedAt || !own.ready || own.away || own.props.written)) this.forget(m.id)
+            return this.get(m.id) ?? m
+          }
+          if (own?.purged && !isNewer(m, own)) return own
+          const known = own?.purged ? undefined : own, best = known && !isNewer(m, known) ? known : m
+          const homes = [...new Set([...(known?.homes ?? []).filter((h) => !gone.includes(h)), ...(m.homes ?? [])])], elsewhere = m.ready && !m.props.written
+          const next: Media = {
+            ...best,
+            seq: known?.seq ?? 0,
+            size: best.props.written ? best.size : known?.ready ? known.size : m.size,
+            ready: !!known?.ready || m.ready,
+            away: known?.ready ? known.away : elsewhere || undefined,
+            homes: homes.length ? homes : undefined,
+            preview: known ? known.preview : ['none', 'self'].includes(m.preview) ? m.preview : m.ready ? 'client' : 'wait',
+            w: known?.w ?? m.w,
+            h: known?.h ?? m.h,
+          }
+          if (!own || canon(own) !== canon(next)) this.save(next)
+          if (exif?.length && !this.exif(m.id)) sql.exec('INSERT OR REPLACE INTO media_exif (media, data) VALUES (?, ?)', m.id, JSON.stringify(exif))
+          if (text) this.texts.take({ ...text, media: m.id }, { parts: !text.parts, text: true })
+          if (next.props.noteOf || next.props.fact) this.host.noted()
+          return this.get(m.id)!
+        }),
+      )
+    } finally {
+      this.together = undefined
+      if (all.length) this.host.broadcast({ media: all })
+    }
+  }
+  /** Another entry of the same file. A text is none: it may have been written on since. */
+  sameFile = (m: Media): Media | undefined => (m.props.written || m.hash.length < 64 ? undefined : this.rows(`WHERE hash = ? AND id != ? AND purged = 0 AND props NOT LIKE '%"written":true%' LIMIT 1`, m.hash, m.id)[0])
+  /** Entries and texts that name a file by the ID it had before. */
+  renamed(ids: NewIds) {
+    for (const [old] of ids) for (const m of this.rows('WHERE purged = 0 AND props LIKE ?', `%${old}%`)) {
+      const props = withIds(m.props, ids)
+      if (props !== m.props) this.change(m.id, (x) => ({ ...x, props: withIds(x.props, ids), updatedAt: Date.now() }))
+    }
+    for (const { media } of this.texts.mentions().filter((x) => ids.has(x.thing))) {
+      const text = this.texts.written(media)
+      if (text !== undefined) this.rewrite(media, withIds(text, ids), this.get(media)?.updatedBy ?? '')
+    }
+  }
+
   /** Gone for good: only its number stays, so that everybody hears of it. */
   forget(id: string) {
     const m = this.get(id), { sql, files } = this.host
@@ -481,6 +548,12 @@ export class MediaLibrary {
     }
     const elsewhere = await this.homes.request(request, path)
     if (elsewhere) return elsewhere
+    if (path === '/media/sync' && method === 'POST') {
+      const { entries = [], servers = [] } = (await request.json()) as { entries?: Synced[]; servers?: ServerInfo[] }
+      if (!Array.isArray(entries) || entries.length > SYNCED || !entries.every(({ entry: m }) => m && isId(m.id) && (m.purged || (m.name && m.hash && m.props && Array.isArray(m.links))))) return fail(400, 'Bad list')
+      for (const s of servers) if (s.id && s.name && ['archive', 'relay', 'device'].includes(s.kind) && Number.isFinite(s.seenAt)) this.homes.heard({ ...s, seenAt: Math.min(s.seenAt, Date.now()) })
+      return json({ entries: this.sync(entries) })
+    }
     if (path === '/media/bulk' && method === 'POST') return this.bulk((await request.json()) as (MediaCreate & { id: string })[])
     if (path === '/media/texts' && method === 'GET') return json(this.texts.since(Number(url.searchParams.get('since') ?? 0) || 0))
     if (path === '/media/previews' && method === 'PUT') return this.takePreviews(await request.arrayBuffer())
@@ -537,7 +610,8 @@ export class MediaLibrary {
     if (what === 'parts') {
       const small = url.searchParams.get('of') === 'stream'
       if (small && !isVideo(m)) return fail(400, 'Not a video')
-      if (small ? m.props.video?.stream !== undefined : m.ready) return json({ entry: m, parts: [] })
+      // an entry from another server says how big it is before it is here
+      if (small ? m.props.video?.stream !== undefined && (!m.props.video.stream || !!(await files.get(streamKey(id), { offset: 0, length: 1 }))) : m.ready) return json({ entry: m, parts: [] })
       const key = small ? streamKey(id) : id
       // two devices may make it at once, and their parts don't go together
       const row = small ? `${key}#${url.searchParams.get('run')}` : id
@@ -820,7 +894,7 @@ export class MediaLibrary {
   }
 
   /** All entries as one gzip'd JSON in the bucket, thinned out like the copies of the document. */
-  private async backup(gzip: (data: Uint8Array<ArrayBuffer>) => Promise<Uint8Array>) {
+  async backup(gzip: (data: Uint8Array<ArrayBuffer>) => Promise<Uint8Array>) {
     const { sql, files } = this.host
     // both only count up: the sum tells whether anything changed
     const last = sql.exec<{ n: number }>('SELECT COALESCE(MAX(seq), 0) AS n FROM media').toArray()[0].n + this.texts.last()

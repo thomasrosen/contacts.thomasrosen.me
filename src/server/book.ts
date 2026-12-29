@@ -6,6 +6,7 @@ import { applyEvent, createFromICS, eventData, matchGuestEmails, readICS, standI
 import { applyCard, createFromCard, modelOf, parseVCard, photoType, toVCard, withPhoto, type CardModel } from '../model/carddav'
 import { MediaLibrary, type MediaHost } from './media'
 import type { FileStore, Sql } from './ports'
+import { joining, renameIn, type NewIds } from './join'
 import type { ServerKind } from './kinds'
 import { KeyRing, looksLikeKey } from './apiKeys'
 import { badOrigin, McpServer, signInAt } from './mcp'
@@ -84,7 +85,6 @@ export type BookHost = {
   label?: string
 }
 
-const MAX_PHOTO_BYTES = 300_000
 /** photos set on the iPhone come as they are (not resized in the browser) */
 const MAX_CARDDAV_PHOTO_BYTES = 1_000_000
 /**
@@ -296,23 +296,48 @@ export class AddressBook {
     return this.media
   }
   /** Map data; what is newer here stays. */
-  takeGeo(entries: { key: string; at?: number }[]) {
-    const sql = this.db()
-    let at = Math.max(Date.now(), sql.exec<{ n: number }>('SELECT COALESCE(MAX(updated_at), 0) AS n FROM geo').toArray()[0].n), fresh = false
+  takeGeo(entries: { key: string; at?: number }[]): string[] {
+    const sql = this.db(), news: string[] = []
+    let at = Math.max(Date.now(), sql.exec<{ n: number }>('SELECT COALESCE(MAX(updated_at), 0) AS n FROM geo').toArray()[0].n)
     this.host.transaction(() => {
       for (const e of entries) {
         const own = sql.exec<{ data: string }>('SELECT data FROM geo WHERE key = ?', e.key).toArray()[0]?.data, data = JSON.stringify(e)
         if (own === data || (own && ((JSON.parse(own) as { at?: number }).at ?? 0) > (e.at ?? 0))) continue
-        fresh = true
+        news.push(e.key)
         sql.exec('INSERT INTO geo (key, data, size, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET data = excluded.data, size = excluded.size, updated_at = excluded.updated_at', e.key, data, data.length, ++at)
       }
     })
-    if (fresh) this.tell({ geo: true })
+    if (news.length) this.tell({ geo: true })
+    return news
   }
   /** How often what was opened and changed. `waiting`: counted here, and not known there yet. */
   takeUsage(rows: UsageRow[], waiting: { who: string; views: Record<string, number> }[]) {
     this.usage.take(rows, waiting)
     if (rows.length) this.tell({ usage: true })
+  }
+
+  /** The same, but nothing that was counted here gets less: with several servers. Gives what is new. */
+  joinUsage(rows: UsageRow[]): UsageRow[] {
+    const news = this.usage.most(rows)
+    if (news.length) this.tell({ usage: true })
+    return news
+  }
+  /** Nothing at all was entered here. */
+  isEmpty = () => !this.totalSize() && !this.media.count()
+  /** The address book of another server, which may have begun apart from this one, becomes one with it (join.ts). */
+  join(theirs: Uint8Array[]): Promise<void> {
+    return this.alone(async () => {
+      this.cool()
+      const more = joining(this.allUpdates(), theirs)
+      this.host.transaction(() => {
+        for (const u of [...theirs, ...(more ? [more] : [])]) this.append(u)
+      })
+    })
+  }
+  /** Files that are known under another ID now: whatever names them. */
+  async renamed(ids: NewIds) {
+    this.media.renamed(ids)
+    await this.withDocument((doc) => renameIn(doc, ids))
   }
 
   // ---------------------------------------------------------------- storage
@@ -393,10 +418,28 @@ export class AddressBook {
     return Y.encodeStateVector(this.sv)
   }
 
+  /** changes that came lately, as they came */
+  private lately: Uint8Array[] = []
+  /** Servers can be connected in a ring: what is known already goes no further, or it would go round forever. */
+  private isKnown(update: Uint8Array): boolean {
+    const { to } = Y.parseUpdateMeta(update)
+    if (![...to].every(([client, clock]) => (this.sv.get(client) ?? 0) >= clock)) return false
+    if (this.lately.some((u) => bytesEqual(u, update))) return true
+    return !Y.decodeUpdate(update).ds.clients.size
+  }
+  private noteLately(update: Uint8Array) {
+    // only deletions have to be looked up here
+    if (update.byteLength > CHUNK_BYTES) return
+    this.lately.push(update.slice())
+    let bytes = this.lately.reduce((n, u) => n + u.byteLength, 0)
+    while (this.lately.length > 200 || bytes > 4 * CHUNK_BYTES) bytes -= this.lately.shift()!.byteLength
+  }
+
   /** Store an incoming update and pass it on to the other devices. */
   private append(update: Uint8Array, from?: Client, own = false) {
     if (this.closed) throw new Error('This address book has moved')
-    if (bytesEqual(update, EMPTY_UPDATE)) return
+    if (bytesEqual(update, EMPTY_UPDATE) || this.isKnown(update)) return
+    this.noteLately(update)
     this.db().exec('INSERT INTO pending (created_at, data) VALUES (?, ?)', Date.now(), update)
     this.absorb(update)
     this.saveSv()
@@ -452,6 +495,7 @@ export class AddressBook {
   private wholeDocument(): Bytes {
     const parts = [...this.allUpdates()]
     const size = parts.reduce((s, p) => s + p.byteLength, 0)
+    if (!parts.length) return EMPTY_UPDATE.slice() as Bytes
     return (size <= MERGED_MAX ? Y.mergeUpdates(parts) : encodeUpdates(parts)) as Bytes
   }
 
@@ -1165,7 +1209,7 @@ export class AddressBook {
         const mime = request.headers.get('content-type') ?? ''
         if (!/^image\/(webp|jpeg|png|avif)$/.test(mime)) return new Response('Unsupported type', { status: 415 })
         const data = new Uint8Array(await request.arrayBuffer())
-        if (data.byteLength > MAX_PHOTO_BYTES) return new Response('Too large', { status: 413 })
+        if (data.byteLength > MAX_CARDDAV_PHOTO_BYTES) return new Response('Too large', { status: 413 })
         sql.exec('INSERT OR IGNORE INTO photos (id, mime, data, size, created_at) VALUES (?, ?, ?, ?, ?)', id, mime, data, data.byteLength, Date.now())
         return new Response(null, { status: 204 })
       }
@@ -1175,6 +1219,15 @@ export class AddressBook {
     if (path === '/api-keys' && request.method === 'GET') return json(this.keys.usage())
 
     if (path === '/usage') return this.usage.request(request)
+
+    // another server is about to join its address book with this one: everything is kept as it is before
+    if (path === '/media/meet' && request.method === 'POST') {
+      if (!url.searchParams.has('empty')) {
+        await this.takeBackup()
+        await this.media.backup(gzip)
+      }
+      return new Response(this.wholeDocument(), { headers: { 'content-type': 'application/octet-stream' } })
+    }
 
     if (path === '/media' || path.startsWith('/media/')) {
       if (path === '/media') this.host.later(this.adoptPhotos().then(() => this.tidyTexts()).then(() => this.matchNotes()))
@@ -1199,6 +1252,7 @@ export class AddressBook {
       } catch {
         return new Response('Bad entry', { status: 400 })
       }
+      if (sql.exec('SELECT 1 FROM geo WHERE key = ? AND data = ?', key, data).toArray().length) return new Response(null, { status: 204 })
       const last = sql.exec<{ n: number }>('SELECT COALESCE(MAX(updated_at), 0) AS n FROM geo').toArray()[0].n
       sql.exec(
         'INSERT INTO geo (key, data, size, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET data = excluded.data, size = excluded.size, updated_at = excluded.updated_at',

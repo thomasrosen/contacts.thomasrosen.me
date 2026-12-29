@@ -79,6 +79,11 @@ export class Homes {
     const where = Array.isArray(places) ? places.filter((p) => typeof p === 'string' && /^https?:\/\/[^/\s]{1,200}$/.test(p)).slice(0, 10) : []
     this.host.sql.exec('INSERT INTO servers (id, name, kind, seen_at, frees, used, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, kind = excluded.kind, seen_at = excluded.seen_at, frees = excluded.frees, used = excluded.used, at = excluded.at', String(id).slice(0, 60), String(name).slice(0, 100), kind, at, frees === true && kind === 'archive' ? 1 : 0, used ? JSON.stringify(asUsed(used)) : null, where.length ? JSON.stringify(where) : null)
   }
+  /** Heard from another server: only if it is newer. Whether this one may delete for it, an archive only says itself. */
+  heard(s: ServerInfo) {
+    const own = this.servers().find((x) => x.id === s.id)
+    if (!own || own.seenAt < s.seenAt) this.meet({ ...s, frees: own?.frees }, s.seenAt)
+  }
   private archive = (id: string) => this.servers().some((s) => s.id === id && s.kind === 'archive')
 
   /** Gives those that are not the file of the entry (or have none). */
