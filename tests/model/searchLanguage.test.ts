@@ -5,7 +5,7 @@ import { readSearch, type Known } from '@/model/searchRules'
 
 /* What is typed, and what it means in the formal version: the examples of the plan, in both languages. */
 
-const PEOPLE = ['anna', 'anna becker', 'ben', 'clara', 'volt', 'jo'], PLACES = ['berlin', 'hamburg', 'köln', 'koln', 'sachsen', 'deutschland', 'germany', 'new york', 'baden-wurttemberg'], LABELS = ['freunde', 'enge freunde', 'reise']
+const PEOPLE = ['anna', 'anna becker', 'ben', 'clara', 'stadtchor', 'jo'], PLACES = ['berlin', 'hamburg', 'köln', 'koln', 'bayern', 'deutschland', 'germany', 'new york', 'baden-wurttemberg'], LABELS = ['freunde', 'enge freunde', 'reise']
 const longest = (all: string[]) => (words: string[], begun: boolean) => {
   for (let n = words.length; n > 0; n--) {
     const x = words.slice(0, n).join(' ')
@@ -23,8 +23,8 @@ const read = (text: string) => {
 
 const EXAMPLES: Record<string, string> = {
   // words and signs
-  'Hoyerswerda': 'Hoyerswerda',
-  'Thomas Hoyerswerda': 'Thomas Hoyerswerda',
+  'Berlin': 'Berlin',
+  'Laura Berlin': 'Laura Berlin',
   '"alte Schule" Museum': '"alte Schule" Museum',
   '„alte Schule“': '"alte Schule"',
   'Museum | Theater': 'Museum | Theater',
@@ -57,7 +57,7 @@ const EXAMPLES: Record<string, string> = {
   'Fotos mit Anna als Mila': 'kind:photo with:"Anna=Mila"',
   'Familie von Anna': 'family:"Anna"',
   'Verbindungen von Anna Becker': 'links:"Anna Becker"',
-  'Mitglied von Volt': 'rel:"ist Mitglied von=Volt"',
+  'Mitglied von Stadtchor': 'rel:"ist Mitglied von=Stadtchor"',
   'members': 'members',
   '@Anna': 'only:"Anna"',
   '#Freunde': 'label:"Freunde"',

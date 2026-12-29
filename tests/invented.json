@@ -1,0 +1,45 @@
+{
+  "about": "Erfundene Daten für alle Tests und Beispiele. Nichts davon gehört zu jemandem Echten: Mailadressen enden auf example.org, Telefonnummern liegen im Bereich, den die Bundesnetzagentur für Filme und Bücher freihält. Wer noch jemanden braucht, trägt ihn hier ein.",
+  "people": [
+    { "id": "anna", "name": "Anna Becker", "born": "1980-05-04", "mail": "anna@example.org", "phone": "+49 30 23125001", "homes": [{ "town": "köln", "end": "2020" }, { "town": "hamburg", "start": "2021" }] },
+    { "id": "clara", "name": "Clara Becker", "born": "2005-11-30", "mail": "clara@example.org", "homes": [{ "town": "köln" }] },
+    { "id": "laura", "name": "Laura Neumann", "born": "--05-20", "mail": "laura@example.org", "phone": "+49 30 23125002", "homes": [{ "town": "berlin" }] },
+    { "id": "laura-m", "name": "Laura Müller", "homes": [] },
+    { "id": "selma", "name": "Selma Vogt", "homes": [] },
+    { "id": "ada", "name": "Ada Stern", "died": "2020-02-02", "homes": [] },
+    { "id": "ömer", "name": "Ömer Demir", "homes": [] },
+    { "id": "max", "name": "Max Beispiel", "born": "1992-08", "mail": "max@example.org", "phone": "+49 89 99998001", "homes": [{ "town": "münchen" }] },
+    { "id": "erika", "name": "Erika Muster", "born": "1958", "homes": [{ "town": "münchen" }] },
+    { "id": "yuki", "name": "Yuki Tanaka", "homes": [] },
+    { "id": "sam", "name": "Sam Winter", "homes": [] },
+    { "id": "nele", "name": "Nele Hansen", "homes": [] }
+  ],
+  "organisations": [
+    { "id": "stadtchor", "name": "Stadtchor" },
+    { "id": "stadtchor-nord", "name": "Stadtchor Nord", "partOf": "stadtchor" },
+    { "id": "stadtchor-süd", "name": "Stadtchor Süd", "partOf": "stadtchor" },
+    { "id": "gartenverein", "name": "Gartenverein Sonnenblume" },
+    { "id": "bäckerei", "name": "Bäckerei Beispiel" },
+    { "id": "musterfirma", "name": "Musterfirma GmbH" }
+  ],
+  "towns": [
+    { "id": "berlin", "locality": "Berlin", "region": "Berlin", "country": "DE" },
+    { "id": "köln", "locality": "Köln", "region": "Nordrhein-Westfalen", "country": "DE" },
+    { "id": "hamburg", "locality": "Hamburg", "region": "Hamburg", "country": "DE" },
+    { "id": "münchen", "locality": "München", "region": "Bayern", "country": "DE" }
+  ],
+  "connections": [
+    { "from": "anna", "to": "clara", "what": "parent" },
+    { "from": "anna", "to": "laura", "what": "knows" },
+    { "from": "selma", "to": "stadtchor-nord", "what": "member-of", "role": "Vorstand" },
+    { "from": "max", "to": "musterfirma", "what": "works-at", "role": "Buchhaltung", "start": "2019" },
+    { "from": "erika", "to": "gartenverein", "what": "member-of" }
+  ],
+  "facts": [
+    { "id": "museum", "text": "Dort gibt es ein tolles Museum", "town": "berlin" },
+    { "id": "marmelade", "text": "Laura Neumann mag Marmelade", "about": "laura" }
+  ],
+  "events": [
+    { "id": "sommerfest", "title": "Sommerfest", "start": "2024-07-05", "guests": ["clara"] }
+  ]
+}
