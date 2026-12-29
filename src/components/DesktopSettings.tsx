@@ -24,6 +24,7 @@ import { Notice } from './Notice'
 import { ServerList } from './ServerList'
 import { ServerForm, UsedAt } from './Servers'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
+import { SortDialog } from './SortDialog'
 import { SyncRow } from './SyncRow'
 
 /*
@@ -189,26 +190,6 @@ function Servers({ list, onChange }: { list: Added[]; onChange: (list: Added[]) 
     </Group>
   )
 }
-
-/** Before the folders somebody made are replaced: it only goes on with a yes. */
-const SortDialog = ({ open, onNo, onYes }: { open: boolean; onNo: () => void; onYes: () => void }) => (
-  <Dialog open={open} onOpenChange={(o) => o || onNo()}>
-    <DialogContent className="sm:max-w-sm">
-      <DialogHeader>
-        <DialogTitle>{tr('desktop.sort-title')}</DialogTitle>
-        <DialogDescription>{tr('archive.sort-about')}</DialogDescription>
-      </DialogHeader>
-      <DialogFooter>
-        <Button type="button" variant="secondary" onClick={onNo}>
-          {tr('common.no')}
-        </Button>
-        <Button type="button" onClick={onYes}>
-          {tr('desktop.sort-yes')}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
-)
 
 /** What is set, with a button to save. `first`: nothing is set yet, and nobody is signed in. */
 function DesktopForm({ state, first, onDone }: { state: DesktopState; first?: boolean; onDone: (since?: string) => void }) {

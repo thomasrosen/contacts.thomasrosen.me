@@ -111,6 +111,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
     },
   }),
   'DesktopSettings#DesktopDialog': null,
+  'SortDialog#SortDialog': null,
   'DesktopSettings#DesktopStart': null,
   'SyncOverview#SyncDialog': () => ({ presence: [] }),
   'Unsent#UnsentList': () => ({ list: UNSENT }),
