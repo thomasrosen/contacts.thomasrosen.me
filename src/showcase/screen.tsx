@@ -46,6 +46,8 @@ const SCREEN: Record<string, (s: Seeded) => Partial<UiState>> = {
   suche: () => ({ mainView: 'contacts', searching: true, filter: { ...EMPTY_FILTER, query: 'Sternw' } }),
   suchseite: () => ({ mainView: 'search', filter: { ...EMPTY_FILTER, query: '' } }),
   gefunden: () => ({ mainView: 'search', filter: { ...EMPTY_FILTER, query: 'Personen in Köln' } }),
+  hilfe: () => ({ mainView: 'contacts', page: { kind: 'help', id: 'transcripts' } }),
+  hilfethemen: () => ({ mainView: 'contacts', page: { kind: 'help', id: '' } }),
   anmelden: () => ({}),
 }
 

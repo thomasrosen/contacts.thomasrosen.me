@@ -18,6 +18,7 @@ import { canHear, listen } from '@/model/voiceScan'
 import { heardOpen, meantVoices, NUMBERED } from '@/model/voices'
 import { addTranscript, makeTranscript, useWriting } from '@/model/transcribe'
 import { saidIn, speakerText, transcriptParts } from '@/model/transcript'
+import { HelpButton } from '../Help'
 import { Notes } from '../Notes'
 import { Markdown } from '../Markdown'
 import { PersonPicker } from '../PersonPicker'
@@ -78,10 +79,13 @@ function Transcript({ t, m, now, onPlay }: { t: Media; m: Media; now?: number; o
   useSpoken(list, t.id, parts, here, now ?? 0)
   return (
     <section data-transcript className="overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-foreground/8">
-      <ListRow className="border-b py-3" onClick={() => openDocument(t)}>
-        <DocThumb m={t} className="size-9 shrink-0 rounded-md" />
-        <RowText title={docTitle(t)} sub={tr('documentPage.document')} />
-      </ListRow>
+      <div className="flex items-center border-b pr-2">
+        <ListRow className="min-w-0 flex-1 py-3" onClick={() => openDocument(t)}>
+          <DocThumb m={t} className="size-9 shrink-0 rounded-md" />
+          <RowText title={docTitle(t)} sub={tr('documentPage.document')} />
+        </ListRow>
+        <HelpButton id="transcripts" />
+      </div>
       <Speakers t={t} known={[...colors.keys()]} />
       <div data-doc-text ref={list} className="grid gap-1 p-3 text-sm leading-relaxed select-text">
         {parts.map((p, i) => (
@@ -156,30 +160,33 @@ function NewTranscript({ m }: { m: Media }) {
     )
   return (
     <div className="flex flex-col items-center gap-2">
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="secondary" className="h-10 rounded-full px-4" />}>
-          <Plus /> {tr('audio.transcript-add')}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-72">
-          <MenuItem onClick={() => void run(false)}>
-            <AudioLines /> {tr('audio.transcribe')}
-          </MenuItem>
-          {heardOpen(m) && !isVideo(m) && !home && (
-            <MenuItem onClick={() => void run(true)}>
-              <Users /> {tr('audio.with-speakers')}
+      <div className="flex items-center gap-1 pl-9">
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="secondary" className="h-10 rounded-full px-4" />}>
+            <Plus /> {tr('audio.transcript-add')}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-72">
+            <MenuItem onClick={() => void run(false)}>
+              <AudioLines /> {tr('audio.transcribe')}
             </MenuItem>
-          )}
-          <MenuItem onClick={() => void addTranscript(user, m, '')}>
-            <FileText /> {tr('audio.write-self')}
-          </MenuItem>
-          {texts.length > 0 && <MenuSeparator />}
-          {texts.map((x) => (
-            <MenuItem key={x.id} onClick={() => patchMedia(x.id, { by: user, props: { transcriptOf: m.id } })}>
-              <DocThumb m={x} className="size-5 shrink-0 rounded-sm" /> <span className="truncate">{docTitle(x)}</span>
+            {heardOpen(m) && !isVideo(m) && !home && (
+              <MenuItem onClick={() => void run(true)}>
+                <Users /> {tr('audio.with-speakers')}
+              </MenuItem>
+            )}
+            <MenuItem onClick={() => void addTranscript(user, m, '')}>
+              <FileText /> {tr('audio.write-self')}
             </MenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            {texts.length > 0 && <MenuSeparator />}
+            {texts.map((x) => (
+              <MenuItem key={x.id} onClick={() => patchMedia(x.id, { by: user, props: { transcriptOf: m.id } })}>
+                <DocThumb m={x} className="size-5 shrink-0 rounded-sm" /> <span className="truncate">{docTitle(x)}</span>
+              </MenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <HelpButton id="recordings" />
+      </div>
       {error && <span className="text-sm text-destructive">{error}</span>}
     </div>
   )

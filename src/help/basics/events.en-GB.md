@@ -1,0 +1,25 @@
+---
+about: Events, sub-events, special days and public holidays in the calendar.
+words: calendar, event, party, trip, meeting, birthday, anniversary, holiday, look back, sub-event, who was there
+tools: create_event, change_event, get_calendar, change_holiday
+see: dates, iphone
+---
+# Events and Calendar
+
+An event is something that was or will be: a party, a trip, a meeting. It has a name, start, end, place, notes, its hosts and everyone who was there.
+
+- Parts of the date can be missing, and “≈” works too ([Approximate Dates](help:dates))
+- Whoever adds an event was not automatically there: “I was there”
+- **Sub-events** are parts of an event, such as a single concert. They take place and people from the main event as long as they have none of their own
+
+## What is in the calendar by itself
+
+- Birthdays, wedding days and other anniversaries, days of death and founding days. They come from the dates of people, organisations and connections and are changed there, never added as an event
+- Public holidays. Each can be renamed, moved or hidden
+- [Facts](help:facts) that mention a time
+
+## Views
+
+Month, week, day, list and look back. The look back shows what happened in a year, a month or on a day, with photos.
+
+On the iPhone, the events are [in Apple’s Calendar](help:iphone).
