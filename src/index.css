@@ -18,6 +18,7 @@
     /* timers: what is written, and the dark ground of the same orange, alike in light and dark */
     --color-timer: #ff9230;
     --color-timer-deep: #3d240f;
+    --color-timer-light: #fff6ea;
     /* below Tailwind's own sizes: every text of the app has one of its named sizes (all of them: /components/#schrift) */
     --text-2xs: 0.6875rem;
     --text-3xs: 0.625rem;

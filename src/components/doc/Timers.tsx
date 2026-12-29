@@ -84,7 +84,7 @@ function TimerWindow({ spot, now }: { spot: Spot; now: number }) {
         </span>
         <Names t={spot} onGo={close} />
         <div className="mt-6 grid w-full grid-cols-2 gap-2.5">
-          <Button ref={first} className={cn(wide, 'col-span-2 bg-timer-deep text-timer hover:bg-timer-deep/90')} onClick={() => toggleTimer(spot)}>
+          <Button ref={first} className={cn(wide, 'col-span-2 bg-timer text-lg font-semibold text-timer-light hover:bg-timer/90 [&_svg]:size-5')} onClick={() => toggleTimer(spot)}>
             {runs ? <Pause filled /> : <Play filled />}
             {t ? (runs ? tr('common.pause') : tr('timers.resume')) : tr('timers.begin')}
           </Button>
@@ -127,13 +127,13 @@ function Over({ list }: { list: Timer[] }) {
       <span aria-hidden className="timer-flash pointer-events-none fixed inset-0 bg-timer" />
       {list.map((t) => (
         <div key={t.id} className={cn(card, 'relative w-full max-w-sm shrink-0 animate-in duration-300 zoom-in-50')}>
-          <span className="timer-shake flex size-24 items-center justify-center rounded-full bg-timer-deep text-timer">
+          <span className="timer-shake flex size-24 items-center justify-center rounded-full bg-timer text-timer-light">
             <TimerIcon className="size-12" />
           </span>
           <Names t={t} onGo={() => endTimer(t.id)} />
           <span role="timer" className="mt-3 text-2xl font-semibold text-orange-600 tabular-nums dark:text-timer">+{stampText(Math.max(0, -leftOf(t, now)) / 1000)}</span>
           <div className="mt-6 grid w-full grid-cols-2 gap-2.5">
-            <Button data-done className={cn(wide, 'col-span-2 bg-timer-deep text-timer hover:bg-timer-deep/90')} onClick={() => endTimer(t.id)}>
+            <Button data-done className={cn(wide, 'col-span-2 bg-timer text-lg font-semibold text-timer-light hover:bg-timer/90 [&_svg]:size-5')} onClick={() => endTimer(t.id)}>
               {tr('common.done')}
             </Button>
             <Button variant="secondary" className={wide} onClick={() => moreTime(t.id, 60)}>

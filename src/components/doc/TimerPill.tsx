@@ -6,16 +6,19 @@ import { cn } from '@/lib/utils'
 import { findTimer, pauseTimer, startTimer, useTimerWindow, type Spot, type Timer } from '@/model/timers'
 import { allowSound } from './ring'
 
+/** --color-timer-deep, for the glass */
+const DEEP = '#3d240f'
+
 /**
  * A timer as a round pill, bright orange on dark: the small button in front starts and holds it, the rest opens
  * its window (Timers.tsx). Between the words of a text as high as a line (`t` only once it runs), `big` above the
- * search, of the same glass as everything that floats, only darker, so that orange can be read on it.
+ * search: the same in large, of glass in that colour.
  */
 export function TimerPill({ spot, t, big, children }: { spot: Spot; t?: Timer; big?: boolean; children: ReactNode }) {
   const runs = t?.ends !== undefined, does = t ? (runs ? tr('common.pause') : tr('timers.resume')) : tr('timers.start')
   const inside = (
     <>
-      <button type="button" title={does} aria-label={does} className={cn('relative flex shrink-0 items-center justify-center rounded-full transition active:scale-90', big ? 'size-8.5 bg-timer-deep/85 [&_svg]:size-5' : 'size-[1.2em] bg-timer/30 before:absolute before:-inset-x-1 before:-inset-y-2 [&_svg]:size-[0.85em]')} onClick={() => toggleTimer(spot)}>
+      <button type="button" title={does} aria-label={does} className={cn('relative flex shrink-0 items-center justify-center rounded-full bg-timer/30 transition active:scale-90', big ? 'size-8.5 [&_svg]:size-5' : 'size-[1.2em] before:absolute before:-inset-x-1 before:-inset-y-2 [&_svg]:size-[0.85em]')} onClick={() => toggleTimer(spot)}>
         {runs ? <Pause filled /> : <Play filled />}
       </button>
       <button type="button" className={cn('flex h-full min-w-0 items-center rounded-r-full', big ? 'gap-2.5 pr-4.5 pl-2.5' : 'self-baseline pr-[0.65em] pl-[0.35em]')} onClick={() => useTimerWindow.setState({ spot })}>
@@ -23,7 +26,7 @@ export function TimerPill({ spot, t, big, children }: { spot: Spot; t?: Timer; b
       </button>
     </>
   )
-  if (big) return <GlassGroup role="group" aria-label={spot.label} className="h-(--ctl) max-w-full min-w-0 shrink pl-1.5 font-sans text-lg font-semibold whitespace-nowrap text-timer! [--glass-tone:0.04]">{inside}</GlassGroup>
+  if (big) return <GlassGroup tint={DEEP} role="group" aria-label={spot.label} className="h-(--ctl) max-w-full min-w-0 shrink pl-1.5 font-sans text-lg font-semibold whitespace-nowrap text-timer!">{inside}</GlassGroup>
   return (
     <span role="group" aria-label={spot.label} className="relative -my-px mx-0.5 inline-flex h-[1.6em] max-w-full items-center rounded-full bg-timer-deep pl-[0.2em] font-sans text-[0.92em] font-semibold whitespace-nowrap text-timer select-none">
       {inside}
