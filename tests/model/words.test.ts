@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import { languageOfText } from '../../src/i18n/detect'
+import { isEnglish, languageOfText } from '../../src/i18n/detect'
 import { bestOf, styleOfCountry } from '../../src/i18n/locale'
 import { categoryOf, createCategory, displayName, getThing } from '../../src/model/ops'
 import { nameOfWord, setTexts, textsOf, wordText } from '../../src/model/words'
@@ -42,5 +42,11 @@ describe('languages', () => {
   it('recognises short texts, and says nothing when it is not sure', () => {
     expect(['is married to', 'ist verheiratet mit', 'travaille chez', 'trabaja con', 'arbeitet bei', 'works at', 'дружит с', 'Freundschaft'].map(languageOfText)).toEqual(['en', 'de', 'fr', 'es', 'de', 'en', 'ru', 'de'])
     expect(['Thomas', 'Team', 'Kiosk 3', ''].map(languageOfText)).toEqual([undefined, undefined, undefined, undefined])
+  })
+  it('is only sure of English when all of it is', () => {
+    const yes = ["Mira doesn't like coriander.", 'Likes cheese', 'Moved to Köln in 2020', 'friends from Leipzig with a birthday in May', 'Works as a carpenter in Zürich']
+    const no = ['Mira mag keinen Koriander.', 'Anna hat The Lord of the Rings gelesen', 'Liebt Sushi and Matcha', 'Fan von The Last of Us', 'Spielt Dungeons and Dragons', 'Lea arbeitet bei Google in London', 'vegan', 'Thomas']
+    expect(yes.filter((t) => !isEnglish(t))).toEqual([])
+    expect(no.filter(isEnglish)).toEqual([])
   })
 })

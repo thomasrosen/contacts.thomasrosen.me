@@ -28,6 +28,20 @@
         de-DE: Auf Windows machen die Geräte die Vorschauen von HEIC, RAW und Filmen, nicht der Server.
         en-GB: On Windows the devices make the previews of HEIC, RAW and films, not the server.
 
+- version: 1.30.0
+  summary:
+    de-DE: Jeden Fakt liest jetzt das Modell, das ihn am besten versteht. Apples Modell auf dem Mac bekommt nur noch, was es sicher richtig liest.
+    en-GB: Every fact is now read by the model that understands it best. Apple’s model on the Mac only gets what it reads reliably.
+  changes:
+    - area: facts
+      text:
+        de-DE: Einfache Fakten auf Englisch liest Apples Modell auf dem Mac, alle anderen das geladene Modell auf dem Gerät oder die Cloud.
+        en-GB: Simple facts in English are read by Apple’s model on the Mac, all others by the model loaded on the device or the cloud.
+    - area: search
+      text:
+        de-DE: Suchsätze liest wieder immer die Cloud. Apples Modell ließ dabei zu oft etwas weg.
+        en-GB: Searches are always read by the cloud again. Apple’s model left things out too often.
+
 - version: 1.29.1
   summary:
     de-DE: Der Code der App ist aufgeräumt und besser aufgeteilt. Für dich sieht alles aus und verhält sich wie vorher.
