@@ -35,8 +35,7 @@ export class Door {
   async refuses(request: Request, toBook: Place['toBook']): Promise<number> {
     const shown = shownBy(request)
     if ((this.known.get(shown) ?? 0) > Date.now()) return 0
-    const ip = request.headers.get(IP)
-    const { status } = await toBook(new Request(new URL('/api/session/check', request.url), { method: 'POST', headers: { 'x-access-key': shown, ...(ip ? { [IP]: ip } : {}) } }))
+    const { status } = await toBook(new Request(new URL('/api/session/check', request.url), { method: 'POST', headers: { 'x-access-key': shown } }))
     if (status !== 204) return status
     if (this.known.size > 1000) this.known.clear()
     this.known.set(shown, Date.now() + TRUST)
@@ -47,6 +46,13 @@ export class Door {
 }
 /** where a request comes from, as Cloudflare says it; others say it the same way */
 export const IP = 'cf-connecting-ip'
+
+/**
+ * A server without a password lets everybody in. That is for trying things out on one's own computer, never
+ * for one on the internet: under a real name it answers nothing until it has a password.
+ */
+export const openWithout = (host: string) => /^(localhost|.+\.localhost|.+\.local|\d+\.\d+\.\d+\.\d+|\[[0-9a-f:.]+\])$/i.test(host)
+export const noPassword = () => new Response('This server has no password yet (ACCESS_KEY)', { status: 503, headers: { 'cache-control': 'no-store' } })
 
 export async function serve(request: Request, place: Place): Promise<Response> {
   const url = new URL(request.url), path = url.pathname
@@ -71,18 +77,20 @@ export async function serve(request: Request, place: Place): Promise<Response> {
   const other = refusal(request)
   if (other) return other
   // signing in, and new tokens: checks itself who that is, see sessions.ts
-  if ((path === '/api/session' || path === '/api/session/renew') && request.method === 'POST') return place.toBook(request)
+  if ((path === '/api/session' || path === '/api/session/renew' || path === '/api/invite') && request.method === 'POST') return place.toBook(request)
+  if (path === '/api/invite/accept' && request.method === 'POST') {
+    // a new password ends the sessions there were
+    return place.toBook(request).finally(place.door.forget)
+  }
 
   // everything from here on is only for those that are signed in
   const no = await place.door.refuses(request, place.toBook)
-  if (no) return new Response(no === 429 ? 'Too many wrong passwords' : 'Unauthorized', { status: no, ...(no === 429 ? { headers: { 'retry-after': '600' } } : {}) })
+  if (no) return new Response('Unauthorized', { status: no })
 
   // which server this is, for those that are in
   if (path === '/api/sessions' || path === '/api/session/server') return place.toBook(request)
-  if (path === '/api/session/end') {
-    place.door.forget()
-    return place.toBook(request)
-  }
+  if (path === '/api/accounts' && request.method === 'GET') return place.toBook(request)
+  if (path === '/api/session/end' || path.startsWith('/api/accounts/')) return place.toBook(request).finally(place.door.forget)
 
   if (path === '/api/check') return new Response(null, { status: 204 })
   // address suggestions from OpenStreetMap (cached and throttled)

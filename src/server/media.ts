@@ -128,7 +128,7 @@ export class MediaLibrary {
   readonly homes: Homes
   constructor(host: MediaHost) {
     this.host = host
-    this.finder = new MediaFind({ sql: host.sql, transaction: host.transaction, rows: (where, ...args) => this.rows(where, ...args), guides: () => this.guides() })
+    this.finder = new MediaFind({ sql: host.sql, transaction: host.transaction, rows: (where, ...args) => this.rows(where, ...args), guides: () => this.guides(), mentions: () => this.texts.mentions() })
     const { sql } = host
     sql.exec(`CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, seq INTEGER NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, hash TEXT NOT NULL,
       w INTEGER, h INTEGER, ready INTEGER NOT NULL DEFAULT 0, preview TEXT NOT NULL DEFAULT 'wait', props TEXT NOT NULL DEFAULT '{}',
@@ -305,7 +305,7 @@ export class MediaLibrary {
   /** Recipes and instructions with the photos in them, or they were taken from. */
   private guides(): GuidePhotos[] {
     const by = new Map<string, string[]>()
-    for (const { thing, media } of this.host.sql.exec<{ thing: string; media: string }>(`SELECT x.thing, x.media FROM media_mentions x JOIN media m ON m.id = x.thing WHERE m.purged = 0 AND m.deleted_at IS NULL`)) by.set(media, [...(by.get(media) ?? []), thing])
+    for (const { thing, media } of this.host.sql.exec<{ thing: string; media: string }>(`SELECT x.thing, x.media FROM media_mentions x CROSS JOIN media m ON m.id = x.thing WHERE m.purged = 0 AND m.deleted_at IS NULL`)) by.set(media, [...(by.get(media) ?? []), thing])
     return [...by].flatMap(([id, ids]) => {
       const m = ids.length > 1 ? this.get(id) : undefined, text = m && !m.deletedAt && !m.purged && guideLabel(m) && this.texts.written(id)
       return text ? [{ id, name: m.props.title || /^#\s+(.+)$/m.exec(text)?.[1].trim() || m.name.replace(/\.[a-z0-9]{1,5}$/i, ''), ids }] : []
@@ -568,7 +568,7 @@ export class MediaLibrary {
         const { front = [], known } = (await request.json()) as { front?: string[]; known?: string }
         return json(this.finder.stacks.stacks(front, known))
       }
-      if (path === '/media/find/piles' && method === 'POST') return json(this.finder.piles((await request.json()) as PilesOf))
+      if (path === '/media/find/piles' && method === 'POST') return json(await this.finder.piles((await request.json()) as PilesOf))
       if (path === '/media/find/similar' && method === 'POST') return json(this.finder.stacks.similar((await request.json()) as Similar))
       if (path === '/media/find/dates') return json(await this.finder.stacks.dated())
       if (path === '/media/find/years') return json(this.finder.years())
@@ -812,7 +812,7 @@ export class MediaLibrary {
         return [{ text }]
       },
       dated: async () => (await this.finder.ready(), this.finder.stacks.dated()),
-      piles: async (q) => (await this.finder.ready(), this.finder.piles(q).items!),
+      piles: async (q) => (await this.finder.ready(), (await this.finder.piles(q)).items!),
       mentions: async () => this.texts.mentions(),
       reading: async (words) => this.texts.reading(words),
       versions: async (id) => this.texts.history(there(id).id),

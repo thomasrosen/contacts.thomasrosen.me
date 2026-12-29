@@ -140,6 +140,18 @@ export function joined(rows: Slim[], here: (Media | Slim)[], isHere: (id: string
   return out
 }
 
+/** Photos and what is always in memory, like documents, in one list, the newest first. */
+export function withPhotos(photos: Shown[], others: Media[]): Shown[] {
+  const at = (m: Shown) => ('at' in m ? (m as Slim).at : sortTime(m as Media)), out: Shown[] = [], times = others.map(sortTime)
+  let i = 0
+  for (const m of photos) {
+    const t = at(m)
+    while (i < others.length && times[i] >= t) out.push(others[i++])
+    out.push(m)
+  }
+  return [...out, ...others.slice(i)]
+}
+
 /** Everything the filter leaves. `busy`: older ones are still being looked at. `spots`: only what stands somewhere on the map, and where. null: nothing. */
 export function useManyPhotos(doc: Y.Doc, asked: Filter | null, trash: boolean, docVersion: number, spots = false): { list: Shown[]; busy: boolean } {
   // a picture in the search, or a stack that is open: what else is asked for is found as always, then only those like it or in it stay
@@ -251,6 +263,12 @@ export function photosAs(doc: Y.Doc, thing: string, as: string | undefined, nick
 export function useFound(q: Find | null): string[] | undefined {
   const all = useAsked<(string | number)[]>(q ? '/media/find/slim' : '', q)
   return useMemo(() => all && unpack(all, !!q?.spots).map((m) => m.id), [all, q?.spots])
+}
+const VIDEOS: Find = { tags: [Array.from({ length: 102 }, (_, i) => `video-faces:${i}`)] }
+/** Which of the photos that are not in memory are videos; `on`: only when somebody wants to know. */
+export function useVideos(on: boolean): Set<string> | undefined {
+  const far = useFound(on ? VIDEOS : null)
+  return useMemo(() => far && new Set(far), [far])
 }
 const ASKED: Find = { tags: [['ask:maker']] }
 /** Photos and videos somebody probably made, which nobody has confirmed yet (`askedMakers`), the newest first. */

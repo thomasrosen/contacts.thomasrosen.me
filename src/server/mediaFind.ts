@@ -1,9 +1,11 @@
-import { askedMakers, asShown, isPicture, isVideo, openFaces, sortTime, takenAt, type Media } from '../model/media'
+import { askedMakers, asShown, docKind, isNote, isPicture, isVideo, openFaces, sortTime, takenAt, type Media } from '../model/media'
 import { originalsIn, spare } from '../model/copies'
-import { labelIds } from '../model/mediaLabels'
+import { COLOR_LABELS, labelIds } from '../model/mediaLabels'
 import { FAR, stays, type Counts, type Find, type Found, type Piles, type PilesOf, type Rest, type Years } from '../model/mediaFar'
-import { pilesOf, type GuidePhotos, type Pile } from '../model/piles'
+import { pilesOf, scopeKey, type GuidePhotos, type Pile, type PileType } from '../model/piles'
+import { telling } from '../model/pileUnits'
 import { parseGeo } from '../model/places'
+import { isShot } from '../model/screenshots'
 import { fold } from '../model/text'
 import { MediaStacks } from './mediaStacks'
 import type { Sql, SqlValue } from './ports'
@@ -20,6 +22,9 @@ import type { Sql, SqlValue } from './ports'
  * - find_tags:  what it is found by: `on:` who is on it, `by:` who made it, `ask:maker` when that is still asked, `label:` and `hand:` its
  *               labels (all, and those given by hand), `unnamed`, `todo:picture`, `todo:stream`. Only
  *               of those that are not in the trash. `as:somebody/nickname`: by which one they are on it. `faces:`, `video-faces:` and `unseen`: see `tagsOf`.
+ * - find_about: for the stacks (src/model/piles.ts), also of files: when and where, what kind of file, what it is called and what is
+ *               known of it (`aboutText`). Only from when somebody asks for stacks, and brought up to date by itself: a cloud
+ *               pays for every row that is read or written, so this one has no index and is all that is read for them.
  *
  * And which photos belong together: mediaStacks.ts.
  */
@@ -29,8 +34,10 @@ const VERSION = 6
 /** Since this one the tables of mediaStacks.ts are the same: comparing all photos again would take minutes. */
 const STACKS_SINCE = 5
 const PAGE = 500
+/** The same for `find_about` alone. */
+const ABOUT = 1
 
-type Host = { sql: Sql; transaction: <T>(f: () => T) => T; rows: (where: string, ...args: SqlValue[]) => Media[]; /** the recipes and guides with their photos */ guides: () => GuidePhotos[] }
+type Host = { sql: Sql; transaction: <T>(f: () => T) => T; rows: (where: string, ...args: SqlValue[]) => Media[]; /** the recipes and guides with their photos */ guides: () => GuidePhotos[]; /** who and what is mentioned in which text */ mentions: () => { thing: string; media: string }[] }
 type Row = { id: string; at: number; w: number | null; h: number | null; ok: number; n: number; lng: number; lat: number }
 /** Spots on it nobody said yet who or what it is (as `unnamedIn`, model/unnamed.ts). */
 const unnamedOn = (m: Media) => openFaces(m).length + m.links.filter((l) => !l.thing && l.shape).length
@@ -59,6 +66,17 @@ function tagsOf(m: Media): string[] {
   if (spare(m)) out.push('copies')
   return [...new Set(out)]
 }
+
+/** 2: its day is known, 1: only its year or month, 0: nothing. */
+const datedOf = (m: Media) => (takenAt(m).length < 10 ? Number(!!takenAt(m)) : 2)
+/** What its stacks are made and named by, a tag in each line (src/model/pileUnits.ts); `auto:` is a label nobody gave by hand, `of:` what it is the transcript of. */
+function aboutText(m: Media) {
+  const out = [...m.links.filter((l) => l.thing).map((l) => `on:${l.thing}`), ...(m.props.madeBy ?? []).map((id) => `by:${id}`)]
+  for (const [id, by] of labelIds(m)) if (!COLOR_LABELS.has(id)) out.push(`${by === '' ? 'label' : 'auto'}:${id}`)
+  if (m.props.transcriptOf) out.push(`of:${m.props.transcriptOf}`)
+  return [...new Set(out)].join('\n')
+}
+const typeOf = (m: Media): PileType | '' => (isNote(m) || m.props.fact ? '' : isShot(m) ? 'shot' : docKind(m))
 
 export class MediaFind {
   private host: Host
@@ -114,8 +132,36 @@ export class MediaFind {
     if (m.purged) return void sql.exec('DELETE FROM find_media WHERE id = ?', m.id)
     const at = sortTime(m), { w, h } = asShown(m), spot = m.props.geo ? parseGeo(m.props.geo) : undefined, stay = stays(m)
     const words = stay ? '' : fold([...originalsIn(m).map((o) => o.name), m.props.title, m.props.camera?.model, m.props.camera?.make].filter(Boolean).join(' \n'))
-    sql.exec('INSERT OR REPLACE INTO find_media (id, at, stays, trash, dated, w, h, ok, lng, lat, n, unnamed, words) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', m.id, at, stay ? 1 : 0, m.deletedAt ? 1 : 0, takenAt(m).length < 10 ? Number(!!takenAt(m)) : 2, w ?? null, h ?? null, m.preview === 'ok' ? 1 : 0, spot?.[0] ?? null, spot?.[1] ?? null, m.links.length, unnamedOn(m), words)
+    sql.exec('INSERT OR REPLACE INTO find_media (id, at, stays, trash, dated, w, h, ok, lng, lat, n, unnamed, words) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', m.id, at, stay ? 1 : 0, m.deletedAt ? 1 : 0, datedOf(m), w ?? null, h ?? null, m.preview === 'ok' ? 1 : 0, spot?.[0] ?? null, spot?.[1] ?? null, m.links.length, unnamedOn(m), words)
     if (!stay && !m.deletedAt) for (const tag of tagsOf(m)) sql.exec('INSERT INTO find_tags (tag, at, id) VALUES (?, ?, ?)', tag, at, m.id)
+  }
+
+  private learning: Promise<void> | null = null
+  /** Brings `find_about` up to date. */
+  private learn(): Promise<void> {
+    return (this.learning ??= (async () => {
+      const { sql } = this.host
+      if (this.state('about') !== ABOUT) {
+        sql.exec('DROP TABLE IF EXISTS find_about')
+        this.setState('about-seq', 0)
+        this.setState('about', ABOUT)
+      }
+      sql.exec('CREATE TABLE IF NOT EXISTS find_about (id TEXT PRIMARY KEY, at INTEGER NOT NULL, dated INTEGER NOT NULL, lng REAL, lat REAL, type TEXT NOT NULL, title TEXT NOT NULL, about TEXT NOT NULL) WITHOUT ROWID')
+      for (;;) {
+        const list = this.host.rows(`WHERE seq > ? ORDER BY seq LIMIT ${PAGE}`, this.state('about-seq'))
+        if (!list.length) return
+        this.host.transaction(() => {
+          for (const m of list) {
+            const type = m.purged || m.deletedAt ? '' : typeOf(m), spot = m.props.geo ? parseGeo(m.props.geo) : undefined
+            if (type) sql.exec('INSERT OR REPLACE INTO find_about (id, at, dated, lng, lat, type, title, about) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', m.id, sortTime(m), datedOf(m), spot?.[0] ?? null, spot?.[1] ?? null, type, telling(m), aboutText(m))
+            else sql.exec('DELETE FROM find_about WHERE id = ?', m.id)
+          }
+          this.setState('about-seq', list.at(-1)!.seq)
+        })
+        if (list.length < PAGE) return
+        await new Promise((r) => setTimeout(r))
+      }
+    })().finally(() => (this.learning = null)))
   }
 
   /** The conditions of a question, and what stands in them. */
@@ -179,23 +225,54 @@ export class MediaFind {
   years(): Years {
     return this.host.sql.exec<{ y: string }>(`SELECT DISTINCT strftime('%Y', at / 1000, 'unixepoch') AS y FROM find_media WHERE stays = 0 AND trash = 0 AND dated > 0`).toArray().map((r) => Number(r.y)).sort((a, b) => a - b)
   }
-  private piled?: { of: string; items: (string | Pile)[]; hash: string }
+  private piled = new Map<string, { of: string; items: (string | Pile)[]; hash: string }>()
   /** Stacks in stacks (src/model/piles.ts), from the biggest on. `known`: what is asked for is only sent if it is something else. */
-  piles({ events, front, known }: PilesOf): Piles {
-    const { sql } = this.host, of = JSON.stringify([this.state('seq'), this.stacks.state(), front, events])
-    if (this.piled?.of !== of) {
-      const photos = sql.exec<{ id: string; at: number; dated: number; lng: number | null; lat: number | null }>('SELECT id, at, dated, lng, lat FROM find_media WHERE stays = 0 AND trash = 0').toArray()
-      const linked = (id: string) => sql.exec<{ id: string }>('SELECT id FROM find_tags WHERE tag = ?', `on:${id}`).toArray().map((r) => r.id)
-      const items = pilesOf({
-        photos: photos.map((p) => ({ id: p.id, at: p.at, day: p.dated === 2, spot: p.lng === null || p.lat === null ? undefined : [p.lng, p.lat] })),
-        series: this.stacks.series(),
-        events: events.map((e) => ({ ...e, ids: linked(e.id) })),
-        guides: this.host.guides(),
-        better: this.stacks.better(front),
+  async piles({ events, front, labels, now = [], known, files = false, by = 'date' }: PilesOf): Promise<Piles> {
+    await this.learn()
+    const { sql } = this.host, key = scopeKey({ files, by }), of = JSON.stringify([this.state('about-seq'), this.stacks.state(), front, labels, now, events])
+    if (this.piled.get(key)?.of !== of) {
+      type Row = { id: string; at: number; dated: number; lng: number | null; lat: number | null; type: PileType; title: string; about: string }
+      const who = new Map(now), all = labels && new Set(labels.all), found = labels && { media: new Set(labels.media), file: new Set(labels.file) }
+      const mentioned = new Map<string, string[]>(), linked = new Map<string, string[]>(), pairs: string[][] = [], ids = new Set<string>()
+      // a file is of whatever is mentioned in it
+      const put = (to: Map<string, string[]>, id: string, tag: string) => (to.get(id)?.push(tag) ?? to.set(id, [tag]))
+      const rows = [...sql.exec<Row>(`SELECT id, at, dated, lng, lat, type, title, about FROM find_about${files ? '' : " WHERE type IN ('image', 'video', 'shot')"}`)]
+      for (const r of rows) ids.add(r.id)
+      if (files) for (const { thing, media } of this.host.mentions()) if (ids.has(media)) {
+        if (!ids.has(thing)) put(mentioned, media, `on:${who.get(thing) ?? thing}`)
+        else for (const id of [thing, media]) put(mentioned, id, `file:${media}`)
+      }
+      const photos = rows.map((r) => {
+        const tags: string[] = mentioned.get(r.id) ?? [], use = ['image', 'video', 'shot'].includes(r.type) ? 'media' : 'file'
+        for (const t of r.about ? r.about.split('\n') : []) {
+          const at = t.indexOf(':'), kind = t.slice(0, at), id = t.slice(at + 1)
+          if (kind === 'auto' ? !found || found[use].has(id) : kind === 'label' && (!all || all.has(id))) tags.push(`label:${id}`)
+          else if (kind === 'on' || kind === 'by') tags.push(`${kind}:${who.get(id) ?? id}`)
+          else if (kind === 'of' && files && ids.has(id)) {
+            tags.push(`file:${id}`)
+            pairs.push([id, r.id])
+          }
+          if (kind === 'on') put(linked, who.get(id) ?? id, r.id)
+        }
+        // files say in the list when they were added, where they say nothing else
+        return { id: r.id, at: r.at, day: r.dated === 2 || (!r.dated && (files || use === 'file')), spot: r.lng === null || r.lat === null ? undefined : ([r.lng, r.lat] as [number, number]), type: r.type, tags: [...new Set(tags)], title: r.title }
       })
-      this.piled = { of, items, hash: hashOf(JSON.stringify(items)) }
+      const items = pilesOf({
+        photos,
+        // a recording and what is said in it are one, but not of one kind
+        series: [...this.stacks.series(), ...(by === 'type' ? [] : pairs)],
+        events: events.map((e) => ({ ...e, ids: linked.get(e.id) ?? [] })),
+        // the recipe lies with its photos
+        guides: this.host.guides().map((g) => (files ? { ...g, ids: [...g.ids, g.id] } : g)),
+        better: this.stacks.better(front),
+        files,
+        by,
+      })
+      // of older ones nobody asks again
+      for (const [k, p] of this.piled) if (p.of !== of) this.piled.delete(k)
+      this.piled.set(key, { of, items, hash: hashOf(JSON.stringify(items)) })
     }
-    const { items, hash } = this.piled!
+    const { items, hash } = this.piled.get(key)!
     return known === hash ? { of: hash } : { of: hash, items }
   }
   /** What every page has: all that is no photo, and the pictures of maps. */

@@ -11,9 +11,9 @@ import { askedMakers, hasPicture, isCode, isNote, sortTime, type Media } from '.
 import { CATEGORY_TYPES, categoryOf, dateWithLabel, deletedPropsOf, displayName, endKindOf, fittingCategories, getThing, kindOf, linksBetween, linksOf, liveCategories, liveLinks, liveSocialServices, liveThings, personSubInfo, propsOf, propValue, storedLabels, whoName, type CategoryInfo } from '../../model/ops'
 import { orgsAbove, orgsBelow, orgStructure } from '../../model/orgTree'
 import { EVENT_TYPES, holidaysIn, isYearly } from '../../model/ownHolidays'
-import { eventSpans } from '../../model/eventTime'
-import { pileName } from '../../model/pileNames'
-import { findPile, flat, pileKind, pileOf, type Pile } from '../../model/piles'
+import { pilesAsk } from '../../model/eventTime'
+import { pileName, type Knows } from '../../model/pileNames'
+import { findPile, flat, pileKind, pileOf, PILES_BY, scopeOf, type Pile, type Scope } from '../../model/piles'
 import { labelIds, labelsOn } from '../../model/mediaLabels'
 import { likeOf, similarAmong } from '../../model/photoAlike'
 import { byRank, dateHint, infoOf, stackAround } from '../../model/stacks'
@@ -476,23 +476,29 @@ export const reading = [
   action({
     name: 'get_stacks',
     title: 'api.get-stacks',
-    about: 'The gallery as it is shown: photos and videos on stacks, and those in smaller ones. They follow from the events, from recipes and guides with photos, and from when and where the photos were taken; nothing is stored. Without "stack" the whole gallery, with it what lies in that one, the newest first. "kind": event, doc (a recipe or guide), trip, day, part (of a day). Nearly equal photos (get_stack) are listed one by one.',
+    about: 'The gallery as it is shown: photos and videos on stacks, and those in smaller ones. They follow from the events, from recipes and guides with photos, and from when and where the photos were taken; nothing is stored. Without "stack" the whole gallery, with it what lies in that one, the newest first. "kind": event, doc (a recipe or guide), trip, day, part (of a day), month, year, type (kind of file), label, match (what belongs together). "by": what the stacks are made by; with "labels" and "match" the same photo can lie in several. "files": of all files, documents and recordings too, instead of the gallery. Nearly equal photos (get_stack) are listed one by one.',
     effect: 'read',
     needs: ['photos.read', 'videos.read'],
-    input: object({ stack: maybe(text('"stack" of an entry of this list, to look into that one.', { maxLength: 80 })), flat: maybe(yes('Only photos and videos, without the stacks they lie on.')), ...paging }),
+    input: object({ stack: maybe(text('"stack" of an entry of this list, to look into that one; "by" and "files" are not needed then.', { maxLength: 400 })), by: maybe(oneOf(PILES_BY, 'What the stacks are made by: date (events, trips, days; the default), type (kind of file), labels, match (everything known is compared: titles, labels, places, who is on it, what mentions it).')), files: maybe(yes('All files, not only photos and videos.')), flat: maybe(yes('Only the photos and files, without the stacks they lie on.')), ...paging }),
     run: async (c, i) => {
-      const events = c.may('events.read'), all = new Map((await visibleMedia(c)).map((m) => [m.id, m]))
-      const items = await c.library.piles({ events: events ? eventSpans(c.doc) : [], front: frontLabels(c.doc) }), open = i.stack ? findPile(items, i.stack) : undefined
+      const scope: Scope = i.stack ? scopeOf(i.stack) : { files: !!i.files, by: i.by ?? 'date' }
+      if (scope.files) need(c, 'files.read')
+      const all = new Map((await visibleMedia(c)).map((m) => [m.id, m]))
+      const ask = pilesAsk(c.doc), items = await c.library.piles({ ...scope, ...ask, events: c.may('events.read') ? ask.events : [], front: frontLabels(c.doc) }), open = i.stack ? findPile(items, i.stack) : undefined
       if (i.stack && !open) throw bad('There is no such stack')
+      const knows: Knows = { file: (id) => all.get(id), sees: (id) => {
+        const t = getThing(c.doc, id)
+        return !!t && c.may(`${areaOf(t)}.read`)
+      } }
       const inside = open?.items ?? items, out = page<string | Pile>((i.flat ? flat(inside) : inside).filter((x) => typeof x !== 'string' || all.has(x)), i)
       return {
         ...out,
         items: out.items.map((x) => {
           if (typeof x === 'string') return medium(c, all.get(x)!)
-          const kind = pileKind(x.id), { title, sub } = pileName(c.doc, x), about = pileOf(x.id)
+          const kind = pileKind(x.id), { title, sub } = pileName(c.doc, x, knows), about = pileOf(x.id)
           // what a document is called is only for those who may read it
           const known = kind !== 'doc' || all.has(about)
-          return filled({ stack: x.id, kind: kind === 'bit' ? 'part' : kind, name: known ? title : undefined, about: sub, event: kind === 'event' ? about : undefined, document: kind === 'doc' && known ? about : undefined, from: clock(x.from), to: clock(x.to), photos: flat([x]).length, front: x.cover[0] })
+          return filled({ stack: x.id, kind: kind === 'bit' ? 'part' : kind, name: known ? title : undefined, about: sub, event: kind === 'event' ? about : undefined, label: kind === 'label' ? about : undefined, document: kind === 'doc' && known ? about : undefined, from: clock(x.from), to: clock(x.to), photos: flat([x]).length, front: x.cover[0] })
         }),
       }
     },

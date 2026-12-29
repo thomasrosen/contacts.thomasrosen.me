@@ -1,32 +1,38 @@
 ---
-about: Wie sich Fotos von selbst stapeln, auch Stapel in Stapeln, und wie man sie ausblendet.
-words: Stapel, Unterstapel, gruppieren, Reise, Ausflug, Tag, Termin, Serie, ähnlich, ausblenden, Galerie
+about: Wie sich Fotos und Dateien von selbst stapeln, wonach, wie die Stapel heißen und wie man sie ausblendet.
+words: Stapel, Unterstapel, gruppieren, sortieren, Reise, Ausflug, Tag, Monat, Jahr, Termin, Dateityp, Label, Zusammenhang, Serie, ähnlich, ausblenden, Galerie
 tools: get_stacks, get_stack, change_stack
-see: photos, events
+see: photos, documents, events
 ---
 # Stapel
 
-Die Fotos stapeln sich von selbst. An den Fotos ändert sich dadurch nichts, und ein Stapel wird nirgends gespeichert.
+Fotos und Dateien stapeln sich von selbst. An ihnen ändert sich dadurch nichts, und ein Stapel wird nirgends gespeichert. Ein Klick öffnet ihn. Darin liegen wieder kleinere, „Zurück“ führt in den größeren.
 
-## Stapel in Stapeln
+## Stapeln nach
 
-Ein Stapel öffnet sich mit einem Klick. Darin liegen wieder kleinere, „Zurück“ führt in den größeren.
+Der Knopf oben ändert, wonach gestapelt wird, für Fotos und Dateien getrennt:
 
-- **Reise:** mindestens 20 Stunden weit weg von zu Hause, über 60 km. Wo zu Hause ist, folgt aus den Orten deiner Fotos.
-- **Termin:** Fotos aus der Zeit des Termins oder solche, die mit ihm verknüpft sind. Untertermine liegen im Stapel des größeren.
-- **Tag:** Nach 5 Stunden ohne Foto beginnt ein neuer. Bei vielen Fotos liegen darin Teile des Tages.
-- **Rezept oder Anleitung:** die Fotos, die darin vorkommen oder die Quelle sind. Das Dokument hat dafür das Label „Rezept“ oder „Anleitung“.
+- **Datum:** Termine mit ihren Unterterminen, Reisen (ab 20 Stunden über 60 km von zu Hause), Tage und die Fotos eines Rezepts oder einer Anleitung. Bei vielen Dateien liegen sie in Monaten und Jahren.
+- **Dateityp:** Fotos, Videos, Screenshots, PDFs, Tabellen, Texte, Audio und andere.
+- **Labels:** ein Stapel je Label, ohne die Farben.
+- **Zusammenhang:** was am meisten gemeinsam hat. Verglichen werden Titel, Labels, Orte, Markierungen, Termine und Verknüpfungen.
 
-Einzeln liegen Fotos ohne genaues Datum und kleine Gruppen: Ab 2 Fotos gibt es einen Stapel für Termine und Rezepte, sonst ab 3.
+Bei Labels und Zusammenhang kann etwas in mehreren Stapeln liegen. In „Dateien“ liegen alle Dateitypen zusammen.
+
+Termine, Rezepte, Dateitypen und Labels bekommen ab 2 Dateien einen Stapel, alles andere ab 3.
+
+## Namen
+
+Ein Stapel heißt wie der Termin oder das Rezept, sonst nach dem, was mindestens die Hälfte darin gemeinsam hat: ein Titel oder bis zu drei Orte, Organisationen, Personen, Dinge oder Labels. Ist nichts davon bekannt, steht dort die Zeit.
 
 ## Fast gleiche Fotos
 
-Dasselbe Bild in mehreren Fassungen oder mehrere Versuche kurz nacheinander liegen auch auf einem Stapel. Ein Klick öffnet das vorderste Foto, die anderen stehen in seinen Angaben. Was hier dazugehört, lässt sich von Hand ändern.
+Fassungen und Serien desselben Bildes liegen in „Fotos“ auch auf einem Stapel. Ein Klick öffnet das vorderste, die anderen stehen in seinen Angaben. Was dazugehört, lässt sich dort ändern.
 
 ## Ausblenden
 
-Der Knopf „Alle nebeneinander zeigen“ gilt für das, was offen ist: für die ganze Galerie oder nur für diesen Stapel. Du bleibst darin.
+„Alle nebeneinander zeigen“ gilt für das, was offen ist: für alles oder nur für diesen Stapel.
 
 ## Was nicht geht
 
-Reisen, Tage und Termine lassen sich nicht von Hand stapeln. Ändere dafür den Termin oder verknüpfe die Fotos mit ihm.
+Stapel lassen sich nicht von Hand anlegen oder umbenennen. Ändere dafür den Termin, die Labels oder die Verknüpfungen.
