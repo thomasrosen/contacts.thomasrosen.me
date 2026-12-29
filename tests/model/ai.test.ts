@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FACT_FILES, FILES } from '../../src/model/aiLocalFiles'
 import { pieces, RATE, wav } from '../../src/model/aiSound'
 import { readFormal } from '../../src/model/searchLanguage'
-import { checkFacts, checkSearch, EMBED_SIZE, factsTask, searchTask, wordsToParts, type FactToRead } from '../../src/model/aiTasks'
+import { checkFacts, checkSearch, checkSimple, EMBED_SIZE, factsTask, isSimple, searchTask, wordsToParts, type FactToRead } from '../../src/model/aiTasks'
 import { appleModel } from '../../src/archive/apple'
-import { ai, smallGroups, type AiEnv } from '../../src/server/ai'
+import { ai, type AiEnv } from '../../src/server/ai'
 
 const items: FactToRead[] = [
   { id: 'f1', text: 'Thomas mag Erdbeermarmelade', writer: 'Anna', known: [{ id: 'p-thomas', name: 'Thomas Muster' }] },
@@ -48,6 +48,21 @@ describe('reading sentences', () => {
   })
 })
 
+describe('simple English sentences', () => {
+  it('are only those that say what somebody likes, has, can or wants', () => {
+    expect(["Mira doesn't like coriander.", 'Lea is allergic to nuts and loves matcha.', 'Speaks Spanish'].every(isSimple)).toBe(true)
+    expect(['Jonas has had a dog since 2019.', "Likes Anna's brother", 'Moved to Hamburg', 'Has two kids', 'Loves working at Siemens', 'Wants to visit in May', 'Has no car', "Can't swim", "Doesn't want flowers", 'Is a vegan and loves tea'].filter(isSimple)).toEqual([])
+  })
+  it('are believed only when the answer fits them', () => {
+    const item: FactToRead = { id: 'x', text: 'Lea is allergic to nuts, but loves matcha and coffee.', writer: '', known: [{ id: 't', name: 'Coffee' }] }
+    expect(checkSimple('who: Lea  \navoid: nuts  \nlikes: matcha\nlike: coffee', item, 'A')).toEqual({
+      id: 'x', by: 'A', stance: 'avoid', tags: [],
+      mentions: [{ words: 'Lea', at: 0, person: true, kind: 'person', name: 'Lea' }, { words: 'nuts', at: 19, thing: 'nuts' }, { words: 'matcha', at: 35, thing: 'matcha', stance: 'like' }, { words: 'coffee', at: 46, id: 't', stance: 'like' }],
+    })
+    for (const wrong of ['avoid: peanuts', 'Lea likes matcha', 'who: Lea', 'like: matcha\nlike: matcha', '']) expect(checkSimple(wrong, item, 'A')).toBeUndefined()
+  })
+})
+
 describe('the worker', () => {
   it('says so when no AI is set up', async () => {
     const res = await ai(post('facts', JSON.stringify({ items })), env())
@@ -85,34 +100,28 @@ describe('the worker', () => {
     expect(e.AI!.run).toHaveBeenCalledTimes(1)
     expect((await ask({ provider: 'claude', prompt: 'x'.repeat(200_001) }, e)).status).toBe(400)
   })
-  it('asks the model of its own computer first, a few sentences at a time', async () => {
-    const long = (id: string): FactToRead => ({ id, text: `Thomas mag ${'Tee und '.repeat(300)}Kaffee`, writer: 'Anna', known: [] })
-    const list = [long('a'), long('b'), items[0]]
-    expect(smallGroups(list).map((g) => g.map((f) => f.id))).toEqual([['a'], ['b', 'f1']])
-    const asked: { prompt: string }[] = []
-    const e = { ...env(() => chat(answer)), APPLE: { state: async () => 'ready', say: async (ask) => (asked.push(ask), ask.prompt.includes('Erdbeermarmelade') ? '1. [Thomas|person] [mag|like] Tee\n2. [thomas|person|1] [mag|like] [Erdbeermarmelade|thing]' : '1. [Thomas|person] [mag|like] Tee') } } as AiEnv
-    const res = await ai(post('facts', JSON.stringify({ items: list })), e)
-    expect(((await res.json()) as { facts: { id: string; by: string }[] }).facts.map((f) => `${f.id} ${f.by}`)).toEqual(['a Apple Intelligence', 'b Apple Intelligence', 'f1 Apple Intelligence'])
-    expect(asked.length).toBe(2)
-    expect(e.AI!.run).not.toHaveBeenCalled()
-    expect(await (await ai(new Request('https://app.test/api/ai/status'), e)).json()).toEqual({ cloudflare: 'ready', claude: 'none', apple: 'ready', speech: 'none' })
-  })
-  it('keeps what the small model read when it chokes on one group, and passes it over when it is not there', async () => {
-    const long = (id: string, word: string): FactToRead => ({ id, text: `Thomas mag ${`${word} und `.repeat(300)}Kaffee`, writer: 'Anna', known: [] })
-    const say = vi.fn(async (ask: { prompt: string }) => {
-      if (ask.prompt.includes('Gift')) throw new Error('guardrailViolation')
-      return '1. [Thomas|person] [mag|like] Tee'
+  it('asks the model of its own computer only when told to, one simple sentence at a time', async () => {
+    const list = ['Thomas likes jam', 'Thomas hates poison', 'Thomas likes tea', 'Thomas moved to Bonn'].map((text, i): FactToRead => ({ id: `s${i}`, text, writer: 'Anna', known: [] }))
+    const say = vi.fn(async (ask: { system: string; prompt: string }) => {
+      if (ask.prompt.includes('poison')) throw new Error('guardrailViolation')
+      // the last one is not in the sentence
+      return ask.prompt.includes('jam') ? 'who: Thomas\nlike: jam' : 'who: Thomas\nlike: coffee'
     })
-    const some = await ai(post('facts', JSON.stringify({ items: [long('a', 'Gift'), long('b', 'Tee')] })), { ...env(), APPLE: { state: async () => 'ready', say } } as AiEnv)
-    expect(((await some.json()) as { facts: { id: string }[] }).facts.map((f) => f.id)).toEqual(['b'])
-    // it is turned off: the next one answers, and the app is told why
-    const e = { ...env(() => chat(answer)), APPLE: { state: async () => 'off', say } } as AiEnv
-    const res = await ai(post('facts', JSON.stringify({ items })), e)
-    expect(((await res.json()) as { facts: { by: string }[] }).facts[0].by).toBe('Cloudflare gemma-4-26b-a4b-it')
-    expect(say).toHaveBeenCalledTimes(2)
-    expect(((await (await ai(new Request('https://app.test/api/ai/status'), e)).json()) as { apple: string }).apple).toBe('off')
-    const plain = await ai(post('plain', JSON.stringify({ provider: 'apple', system: '', prompt: 'Hallo' })), e)
+    const e = (state: string) => ({ ...env(() => chat(answer)), APPLE: { state: async () => state, say } }) as AiEnv
+    const at = async (job: string, state = 'ready', of = list) => {
+      const res = await ai(post(job, JSON.stringify({ items: of })), e(state))
+      return [res.status, await res.json()] as [number, { facts: { id: string; by: string }[] }]
+    }
+    expect((await at('facts?at=home'))[1].facts.map((f) => `${f.id} ${f.by}`)).toEqual(['s0 Apple Intelligence'])
+    expect(say).toHaveBeenCalledTimes(3)
+    // turned off: nobody else answers, so that nothing goes to the cloud by itself
+    expect(await at('facts?at=home', 'off')).toEqual([503, { reason: 'unavailable' }])
+    say.mockClear()
+    expect((await at('facts', 'ready', items))[1].facts[0].by).toBe('Cloudflare gemma-4-26b-a4b-it')
+    expect(say).not.toHaveBeenCalled()
+    const plain = await ai(post('plain', JSON.stringify({ provider: 'apple', system: '', prompt: 'Hallo' })), e('off'))
     expect([plain.status, await plain.json()]).toEqual([502, { reason: 'unavailable', message: 'Apple Intelligence is turned off on this Mac' }])
+    expect(await (await ai(new Request('https://app.test/api/ai/status'), e('ready'))).json()).toEqual({ cloudflare: 'ready', claude: 'none', apple: 'ready', speech: 'none' })
   })
   // last: the worker remembers it until the next day
   it('waits for the next day when the free amount is used up', async () => {
