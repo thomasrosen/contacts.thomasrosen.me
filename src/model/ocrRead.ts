@@ -1,4 +1,6 @@
 import * as ort from 'onnxruntime-web/wasm'
+import arabicOf from '@/assets/letters-arabic.json' with { type: 'json' }
+import arabic from '@/assets/letters-arabic.onnx?url'
 import lettersOf from '@/assets/letters.json' with { type: 'json' }
 import letters from '@/assets/letters.onnx?url'
 import lines from '@/assets/lines.onnx?url'
@@ -6,7 +8,8 @@ import type { Line } from './ocr'
 
 /*
  * Reads text in two steps, as PaddleOCR does: one model says for every pixel whether it belongs to
- * a line of text, the other one reads each line. Runs in seeing.worker.ts.
+ * a line of text, the other one reads each line. That one knows Latin, Greek and Chinese letters;
+ * lines it is not sure about are shown to one for Arabic. Runs in seeing.worker.ts.
  */
 
 /** The longer side of what is looked at for lines; smaller text than about 10 px there is not found. */
@@ -20,13 +23,23 @@ const TALL = 48, LONG = 2400
 /** Less sure ones are mostly patterns that only look like letters. */
 const SURE = 0.72
 const MOST = 400
+/** A line whose ends are off by less than this part of its height is straight. */
+const STRAIGHT = 0.3
 
-let sessions: Promise<[ort.InferenceSession, ort.InferenceSession]> | null = null
-const start = () =>
-  (sessions ??= Promise.all([lines, letters].map((url) => ort.InferenceSession.create(url, { executionProviders: ['wasm'], logSeverityLevel: 3 })) as [Promise<ort.InferenceSession>, Promise<ort.InferenceSession>]).catch((err) => {
-    sessions = null
-    throw err
-  }))
+const sessions = new Map<string, Promise<ort.InferenceSession>>()
+/** A model, loaded when it is needed for the first time. */
+function start(url: string) {
+  let s = sessions.get(url)
+  if (!s) {
+    s = ort.InferenceSession.create(url, { executionProviders: ['wasm'], logSeverityLevel: 3 }).catch((err) => {
+      sessions.delete(url)
+      throw err
+    })
+    sessions.set(url, s)
+  }
+  return s
+}
+type Reader = { model: ort.InferenceSession; /** what its answers stand for */ signs: string[] }
 
 type Point = [number, number]
 /** A line, maybe slanted: its middle, length and height in pixels, and the direction it runs in. */
@@ -127,6 +140,9 @@ function boxesIn(map: Float32Array, W: number, H: number): Box[] {
   return boxes
 }
 
+const ARABIC = /\p{Script=Arabic}/gu
+const many = (text: string, what: RegExp) => text.match(what)?.length ?? 0
+
 /** Reading order: lines next to each other from left to right, then down; a paper lying askew is straightened for it. */
 function inOrder(found: { line: Line; box: Box }[]): Line[] {
   const turns = found.map((f) => f.box.angle).filter((a) => Math.abs(a) < 0.6).sort((a, b) => a - b)
@@ -138,11 +154,28 @@ function inOrder(found: { line: Line; box: Box }[]): Line[] {
     if (row && l.y - row[0].y < Math.min(l.h, row[0].h) * 0.5) row.push(l)
     else rows.push([l])
   }
-  return rows.flatMap((r) => r.sort((a, b) => a.x - b.x).map((l) => l.line))
+  // Arabic goes from right to left
+  const back = (r: typeof all) => r.filter((l) => many(l.line.text, ARABIC)).length > r.length / 2
+  return rows.flatMap((r) => r.sort((a, b) => (back(r) ? b.x - a.x : a.x - b.x)).map((l) => l.line))
 }
 
+const percent = (v: number, of: number) => Math.round((v / of) * 10_000) / 100
+/** Where a line is, in percent of the picture; of a slanted one also how it lies. */
+function placeOf({ x, y, w, h, angle }: Box, { width, height }: ImageBitmap): Pick<Line, 'at' | 'tilt'> {
+  const cos = Math.abs(Math.cos(angle)), sin = Math.abs(Math.sin(angle)), W = w * cos + h * sin, H = w * sin + h * cos
+  const part = (v: number, of: number) => Math.min(100, Math.max(0, percent(v, of)))
+  const left = part(x - W / 2, width), top = part(y - H / 2, height), size = (to: number, from: number) => Math.round((to - from) * 100) / 100
+  const degrees = Math.round((angle * 1800) / Math.PI) / 10
+  return { at: [left, top, size(part(x + W / 2, width), left), size(part(y + H / 2, height), top)], ...(sin * w < h * STRAIGHT ? {} : { tilt: [degrees, percent(w, width), percent(h, height)] }) }
+}
+
+/** The model for Arabic says what it sees from left to right; numbers and Latin words in between are read that way. */
+const turnRound = (text: string) => (text.match(/[A-Za-z0-9٠-٩ :*./%+-]+|[^]/gu) ?? []).reverse().join('').replace(/ +/g, ' ').trim()
+
+/** One letter: how far from the beginning of the line, in heights of it, and how sure it is. */
+type Sign = { text: string; at: number; sure: number }
 /** One line cut out, turned straight, and read. */
-async function read(model: ort.InferenceSession, bitmap: ImageBitmap, box: Box): Promise<{ text: string; sure: number }> {
+async function read({ model, signs: known }: Reader, bitmap: ImageBitmap, box: Box): Promise<Sign[]> {
   const k = TALL / box.h, w = Math.max(TALL, Math.min(LONG, Math.round(box.w * k)))
   const canvas = new OffscreenCanvas(w, TALL), ctx = canvas.getContext('2d', { willReadFrequently: true })!
   ctx.imageSmoothingQuality = 'high'
@@ -152,41 +185,65 @@ async function read(model: ort.InferenceSession, bitmap: ImageBitmap, box: Box):
   ctx.drawImage(bitmap, -box.x, -box.y)
   const half = [0.5, 0.5, 0.5]
   const out = (await model.run({ [model.inputNames[0]]: tensor(ctx, w, TALL, half, half) }))[model.outputNames[0]]
-  const [, steps, signs] = out.dims, p = out.data as Float32Array
-  let text = '', last = 0, sum = 0, count = 0
+  const [, steps, signs] = out.dims, p = out.data as Float32Array, found: Sign[] = []
+  let last = 0
   for (let s = 0; s < steps; s++) {
     let best = 0
     for (let c = 1; c < signs; c++) if (p[s * signs + c] > p[s * signs + best]) best = c
     // 0: nothing new here
-    if (best && best !== last) {
-      text += lettersOf[best - 1] ?? ' '
-      sum += p[s * signs + best]
-      count++
-    }
+    if (best && best !== last) found.push({ text: known[best - 1] ?? ' ', at: ((s + 0.5) / steps) * (box.w / box.h), sure: p[s * signs + best] })
     last = best
   }
-  return { text: text.trim(), sure: count ? sum / count : 0 }
+  return found
+}
+const textOf = (signs: Sign[]) => signs.map((s) => s.text).join('').trim()
+const sureOf = (signs: Sign[]) => signs.reduce((sum, s) => sum + s.sure, 0) / (signs.length || 1)
+
+const LATIN = /[A-Za-z0-9€$%+.,:/@-]/
+/** How far from an Arabic letter others stand, in heights of the line, and how sure they are. */
+const APART = 0.45, SURELY = 0.85
+/** An Arabic line, with the Latin words and numbers in it the model for Arabic passes over. */
+function together(arabic: Sign[], others: Sign[]): Sign[] {
+  const letters = arabic.filter((s) => s.text !== ' '), out = [...arabic]
+  for (const s of others) if (LATIN.test(s.text) && s.sure >= SURELY && !letters.some((l) => Math.abs(l.at - s.at) < APART)) out.push(s)
+  // words of their own
+  return out.sort((a, b) => a.at - b.at).flatMap((s, i) => (i && LATIN.test(s.text) !== LATIN.test(out[i - 1].text) ? [{ ...s, text: ' ' }, s] : [s]))
 }
 
+/** A line the first model is less sure of than this may be written in letters it does not know. */
+const DOUBT = 0.9
+/** So many letters are a word. */
+const WORD = 4
+
 export async function readLines(bitmap: ImageBitmap, enough = SURE): Promise<Line[]> {
-  const [finder, reader] = await start()
+  const [finder, reader] = await Promise.all([start(lines), start(letters)])
   const k = Math.min(1, LOOK / Math.max(bitmap.width, bitmap.height)), round = (n: number) => Math.max(32, Math.round((n * k) / 32) * 32)
   const W = round(bitmap.width), H = round(bitmap.height)
   const canvas = new OffscreenCanvas(W, H), ctx = canvas.getContext('2d', { willReadFrequently: true })!
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(bitmap, 0, 0, W, H)
   const map = (await finder.run({ [finder.inputNames[0]]: tensor(ctx, W, H, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]) }))[finder.outputNames[0]].data as Float32Array
-  const kx = bitmap.width / W, ky = bitmap.height / H, found: { line: Line; box: Box }[] = []
+  const kx = bitmap.width / W, ky = bitmap.height / H, all: { box: Box; signs: Sign[]; sure: number }[] = []
   for (const b of boxesIn(map, W, H)) {
     // back to the pixels of the picture, where the letters are sharper
-    const box: Box = { x: b.x * kx, y: b.y * ky, w: b.w * kx, h: b.h * ky, angle: b.angle }
-    const { text, sure } = await read(reader, bitmap, box)
+    const box: Box = { x: b.x * kx, y: b.y * ky, w: b.w * kx, h: b.h * ky, angle: b.angle }, signs = await read({ model: reader, signs: lettersOf }, bitmap, box)
+    all.push({ box, signs, sure: sureOf(signs) })
+  }
+  const doubtful = (l: (typeof all)[number]) => l.sure < DOUBT && l.box.w > l.box.h
+  // most photos have something that is a little like a line: that alone is no reason to load another model
+  const foreign = all.some((l) => doubtful(l) && l.signs.length >= WORD) ? { model: await start(arabic), signs: arabicOf } : null
+  const found: { line: Line; box: Box }[] = []
+  for (const l of all) {
+    let text = textOf(l.signs), { sure } = l
+    if (foreign && doubtful(l)) {
+      const other = await read(foreign, bitmap, l.box)
+      if (sureOf(other) > sure && many(textOf(other), ARABIC) > other.length / 3) {
+        text = turnRound(textOf(together(other, l.signs)))
+        sure = sureOf(other)
+      }
+    }
     if (sure < enough || !/[\p{L}\p{N}]/u.test(text)) continue
-    const cos = Math.abs(Math.cos(box.angle)), sin = Math.abs(Math.sin(box.angle)), w = box.w * cos + box.h * sin, h = box.w * sin + box.h * cos
-    const part = (v: number, of: number) => Math.round(Math.min(100, Math.max(0, (v / of) * 100)) * 10) / 10
-    const left = part(box.x - w / 2, bitmap.width), top = part(box.y - h / 2, bitmap.height)
-    const at = [left, top, part(box.x + w / 2, bitmap.width) - left, part(box.y + h / 2, bitmap.height) - top].map((v) => Math.round(v * 10) / 10) as Line['at']
-    found.push({ line: { text, at }, box })
+    found.push({ line: { text, ...placeOf(l.box, bitmap) }, box: l.box })
   }
   return inOrder(found)
 }

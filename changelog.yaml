@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.16.0
+  summary:
+    de-DE: Text in Bildern und Videos lässt sich direkt an seiner Stelle markieren und kopieren. Screenshots bekommen ein eigenes Label.
+    en-GB: Text in pictures and videos can be selected and copied right where it is. Screenshots get a label of their own.
+  changes:
+    - area: photos
+      text:
+        de-DE: Am Computer markierst du Text im Bild mit der Maus, am Handy nach einem Tipp auf „Text markieren“.
+        en-GB: On the computer you select text in a picture with the mouse, on the phone after a tap on “Select Text”.
+    - area: photos
+      text:
+        de-DE: Neben Latein und Chinesisch wird jetzt auch Arabisch gelesen. Ältere Fotos werden beim Öffnen neu gelesen.
+        en-GB: Besides Latin and Chinese, Arabic is now read too. Older photos are read again when you open them.
+    - area: photos
+      text:
+        de-DE: Was in einem Video zu lesen ist, steht mit der Zeit in den Angaben. Ein Klick springt dorthin, im angehaltenen Bild lässt es sich markieren.
+        en-GB: What can be read in a video is listed with its time in the details. A click jumps there, and you can select it in the paused picture.
+    - area: search
+      text:
+        de-DE: „Ohne Screenshots“ blendet sie in den Fotos aus, „#Screenshot“ zeigt nur sie.
+        en-GB: “No Screenshots” hides them in the photos, “#Screenshot” shows only them.
+    - area: server
+      text:
+        de-DE: Über API und MCP kommt der Text eines Bildes mit seiner Stelle, der eines Videos mit Anfang und Ende.
+        en-GB: Through the API and MCP, the text of a picture comes with its place, that of a video with start and end.
+
 - version: 1.15.1
   summary:
     de-DE: Im Update-Fenster und unter dem Suchfeld wird, was dahinter liegt, weich unscharf und damit besser lesbar.

@@ -24,7 +24,7 @@ import type { Sql, SqlValue } from './ports'
  */
 
 /** Counts up when something else is written into the tables. */
-const VERSION = 4
+const VERSION = 5
 const PAGE = 500
 
 type Host = { sql: Sql; transaction: <T>(f: () => T) => T; rows: (where: string, ...args: SqlValue[]) => Media[] }
