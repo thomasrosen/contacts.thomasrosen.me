@@ -471,6 +471,10 @@ Eine KI wie Claude kann über MCP im Adressbuch nachschlagen und eintragen: Eins
 - **Anmelden** geht mit dem Schlüssel im Kopf (`Authorization: Bearer …`) oder über OAuth (`src/server/oauth.ts`), so macht es Claude im Web und auf dem Handy. Zurückgeleitet wird nur zu Claude, ChatGPT und Programmen auf dem eigenen Computer.
 - **Nicht dabei**: API-Schlüssel, Sicherungen zurückspielen, Einstellungen des Geräts, Gesichter erkennen, Dateien über 5 MB und Bilder von Ansichten.
 
+## Hilfe
+
+Kurze Dokumente über die App, jedes über eine Sache, in allen Sprachen und nicht bearbeitbar: `src/help`, zwei Dateien je Thema (wie, steht in `src/help/README.md`). Sie stehen unter Einstellungen > Hilfe, in der Suche und hinter den Knöpfen mit dem Fragezeichen (`HelpButton`). Eine KI liest dieselben über `get_help` (`src/api/actions/help.ts`); die Hinweise in `src/server/mcp.ts` verweisen darauf, damit sie kurz bleiben können.
+
 ## Lokal
 
 ```bash

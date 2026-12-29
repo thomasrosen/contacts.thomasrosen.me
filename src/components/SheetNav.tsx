@@ -1,12 +1,13 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { CalendarDays, ChevronLeft, ChevronRight, Image, Languages, Lightbulb, MapPin, MapPinned, Expand, Users, X } from '@/components/icons'
+import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Image, Languages, Lightbulb, MapPin, MapPinned, Expand, Users, X } from '@/components/icons'
 import { useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp, type AppCtx, type Selection } from '@/context'
 import { editedId, startEditing, stopEditing, useEditing, usePageIs } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
+import { helpOf } from '@/help'
 import { cn } from '@/lib/utils'
 import { facetLabel } from '@/model/address'
 import { areaText } from '@/model/area'
@@ -51,6 +52,8 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
       return languageLabel(s.tag, s.custom)
     case 'places':
       return tr('common.places')
+    case 'help':
+      return helpOf(s.id)?.title ?? tr('help.title')
   }
 }
 
@@ -58,7 +61,7 @@ function EntryIcon({ s }: { s: Selection }) {
   const { doc } = useApp()
   if (s.kind === 'things' && s.ids.length === 1) return <ThingAvatar thing={getThing(doc, s.ids[0])} size={24} />
   if (s.kind === 'place' || s.kind === 'orgCategory') return <SelectionEmoji id={s.id} />
-  return <RoundIcon icon={s.kind === 'event' ? CalendarDays : s.kind === 'photo' ? Image : s.kind === 'adr' || s.kind === 'area' ? MapPin : s.kind === 'places' ? MapPinned : s.kind === 'lang' ? Languages : s.kind === 'topic' ? Lightbulb : Users} />
+  return <RoundIcon icon={s.kind === 'event' ? CalendarDays : s.kind === 'photo' ? Image : s.kind === 'adr' || s.kind === 'area' ? MapPin : s.kind === 'places' ? MapPinned : s.kind === 'lang' ? Languages : s.kind === 'topic' ? Lightbulb : s.kind === 'help' ? CircleHelp : Users} />
 }
 const RoundIcon = ({ icon: Icon }: { icon: typeof Users }) => (
   <span className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">

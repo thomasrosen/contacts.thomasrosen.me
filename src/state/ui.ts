@@ -65,7 +65,7 @@ export type CalendarPlace = { mode: CalendarMode; day: string; span: CalendarSpa
 const DRAWINGS: MainView[] = ['graph', 'map', 'tree', 'orgs']
 export const isDrawing = (v: MainView) => DRAWINGS.includes(v)
 /** What can be a page of its own; everything else is only edited in the panel. */
-export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'places', 'topic', 'orgCategory', 'adr', 'lang'].includes(s.kind))
+export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'places', 'topic', 'orgCategory', 'adr', 'lang', 'help'].includes(s.kind))
 
 /** Where something opens, by its kind. */
 export const selectionOf = (kind: string, id: string): Selection =>
@@ -218,6 +218,7 @@ export function selectionKey(s: Selection): string {
     case 'area':
     case 'photo':
     case 'topic':
+    case 'help':
       return `${s.kind}|${s.id}`
     case 'lang':
       return `lang|${s.tag}|${s.custom ?? ''}`

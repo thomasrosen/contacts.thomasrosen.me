@@ -1,12 +1,13 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { ArchiveRestore, Download, ExternalLink, FileText, Info, Loader, Map as MapIcon, Markdown, PanelRight, Share, Trash } from '@/components/icons'
+import { ArchiveRestore, CircleHelp, Download, ExternalLink, FileText, Info, Loader, Map as MapIcon, Markdown, PanelRight, Share, Trash } from '@/components/icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useApp } from '@/context'
+import { helpOf } from '@/help'
 import { cn } from '@/lib/utils'
 import { docTitle, exported } from '@/model/documents'
 import { docKind, isNote, type Media } from '@/model/media'
-import { downloadUrl, fileUrl, patchMedia } from '@/model/mediaStore'
+import { downloadUrl, fileUrl, mediaOf, patchMedia } from '@/model/mediaStore'
 import { textNow, useMediaTexts } from '@/model/mediaText'
 import { fitOfMedia } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
@@ -138,7 +139,8 @@ export function DocumentPage({ m }: { m: Media }) {
 
 /** While somebody writes: all signs of Markdown, and done with it. The text keeps its cursor meanwhile. */
 function WritingButtons() {
-  const { raw, signs, done } = useWriting(), stay = (e: React.SyntheticEvent) => e.preventDefault()
+  const { compact, select } = useApp(), { id, raw, signs, done } = useWriting(), stay = (e: React.SyntheticEvent) => e.preventDefault()
+  const help = raw ? 'tables' : mediaOf(id)?.props.transcriptOf ? 'transcripts' : 'markdown', title = tr('help.about', { title: helpOf(help)?.title })
   return (
     <div className="flex shrink-0 items-center gap-2">
       {!raw && (
@@ -146,6 +148,12 @@ function WritingButtons() {
           <span className={cn('flex size-9 items-center justify-center rounded-full', signs && 'bg-foreground/14')}>
             <Markdown />
           </span>
+        </GlassButton>
+      )}
+      {/* phone: there is only room for it next to the signs it explains */}
+      {(signs || !compact) && (
+        <GlassButton title={title} aria-label={title} className="size-(--ctl) [&_svg]:size-6" onPointerDown={stay} onMouseDown={stay} onClick={() => select({ kind: 'help', id: help })}>
+          <CircleHelp />
         </GlassButton>
       )}
       <button className="h-(--ctl) rounded-full bg-foreground px-4 text-base font-medium text-(--ground) transition active:scale-95" onPointerDown={stay} onMouseDown={stay} onClick={done}>
