@@ -2,7 +2,7 @@ import { tr } from '../i18n'
 import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { ask, beforeLeaving, jsonBody, onServer, request } from '@/browser/page'
-import { applyPatch, asShown, asStored, hasPreview, isHeic, isPdf, isPicture, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, AT_ONCE_OF, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
+import { hasPicture, applyPatch, asShown, asStored, hasPreview, isHeic, isPdf, isPicture, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, AT_ONCE_OF, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
 import { unpack } from '../server/pack'
 import { stays, type Find, type Found, type Many, type Rest } from './mediaFar'
 import { drawable, fileHash, readFileInfo, redrawn, shrink, turned } from './mediaFile'
@@ -424,7 +424,7 @@ export const turnedMedia = (m: Media, degrees: number) => {
 export const linkMedia = (id: string, by: string, link: MediaLink) => patchMedia(id, { by, links: [link] })
 export const unlinkMedia = (id: string, by: string, linkId: string) => patchMedia(id, { by, links: [{ id: linkId, gone: true }] })
 
-/** Adds a file: shows at once, is read and sent in the background. Whoever adds it is taken to have made it, unless `extra` says otherwise or it comes from a profile in the web. Gives its entry's id (that of the known one if it is here already). */
+/** Adds a file: shows at once, is read and sent in the background. Of a photo or video whoever adds it has probably made it, which is only asked (`maybeBy`); of anything else they are taken to have. Neither when `extra` names somebody or it comes from a profile in the web. Gives its entry's id (that of the known one if it is here already). */
 export async function addFile(file: File, by: string, links: MediaLink[] = [], extra: Partial<Media['props']> = {}, { fresh = false }: { /** a new one even if the same file is there already (an empty text) */ fresh?: boolean } = {}): Promise<string> {
   const id = uid((x) => entries.has(x))
   const [hash, info] = await Promise.all([fresh ? id : fileHash(file), readFileInfo(file)])
@@ -449,7 +449,7 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
       remember(cacheKey(id, px), blob)
     }
   const now = Date.now()
-  const body: MediaCreate = { by, at: now, name: file.name || tr('photos.file-name'), mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : info.w ? { w: info.w, h: info.h } : {}), props: { ...info.props, ...(by && !extra.source ? { madeBy: [by] } : {}), ...extra }, links, exif: info.exif }
+  const body: MediaCreate = { by, at: now, name: file.name || tr('photos.file-name'), mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : info.w ? { w: info.w, h: info.h } : {}), props: { ...info.props, ...(by && !extra.source && !('madeBy' in extra) ? { [hasPicture({ name: file.name, mime: file.type }) ? 'maybeBy' : 'madeBy']: [by] } : {}), ...extra }, links, exif: info.exif }
   handing.set(id, { file, previews, w: bitmap?.width ?? 0, h: bitmap?.height ?? 0 })
   bitmap?.close()
   const { exif: _exif, by: _by, at: _at, ...shown } = body

@@ -4,7 +4,7 @@ import { readFile, rename, stat } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import * as Y from 'yjs'
 import { uid } from '../model/ids'
-import { hasPreview, PREVIEW_SIZES, type Media, type MediaCreate } from '../model/media'
+import { hasPicture, hasPreview, PREVIEW_SIZES, type Media, type MediaCreate } from '../model/media'
 import { readFileInfo } from '../model/mediaFile'
 import { ROOM } from '../model/room'
 import { getRoots } from '../model/schema'
@@ -225,7 +225,9 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
     const what = { name, mime }, plain = isPlain(what) && size <= MAX_WRITTEN
     const { openAsBlob } = await import('node:fs')
     const { props, exif, w, h } = plain ? { props: {}, exif: [], w: undefined, h: undefined } : await readFileInfo(new File([data ?? (await openAsBlob(at))], name, { type: mime, lastModified: mtime }))
-    const body: MediaCreate = { by: config.as ?? '', at: Date.now(), name, mime, size, hash, w, h, props, links: [], exif, ...(plain ? { text: decode(new Uint8Array(data!)) } : {}) }
+    // as with everything that is added: asked, not taken for sure
+    const maybeBy = config.as && hasPicture(what) ? { maybeBy: [config.as] } : {}
+    const body: MediaCreate = { by: config.as ?? '', at: Date.now(), name, mime, size, hash, w, h, props: { ...props, ...maybeBy }, links: [], exif, ...(plain ? { text: decode(new Uint8Array(data!)) } : {}) }
     const { entry } = (await (await ask(`/media/${id}`, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } })).json()) as { entry: Media }
     if (!plain) {
       // where it is has to be known before it is said that it is here

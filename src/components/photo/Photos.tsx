@@ -35,6 +35,7 @@ import { useOpenAlbum, usePhotoPage } from './albums'
 import { length } from './format'
 import { fits, photoRows, type PhotoRow } from './layout'
 import { FileIcon, fileType, MediaCrop } from './MediaView'
+import { MakersButton } from './MakerQuestions'
 import { setReveal, showPhoto } from './open'
 import { StepsButton, UploadRing } from './Steps'
 import { createNamed } from './things'
@@ -188,7 +189,10 @@ function Grid({ things }: { things: string[] }) {
       <div className={bar}>
         <AlbumsButton />
         {first && <GlassGroup className="h-(--ctl) px-4 text-sm font-medium">{monthTitle(first)}</GlassGroup>}
-        <StepsButton className="ml-auto" />
+        <div className="ml-auto flex gap-2">
+          <MakersButton />
+          <StepsButton />
+        </div>
       </div>
       <FilterOptions>
         <FilterGroup title={tr('common.photos')}>
@@ -420,7 +424,10 @@ function UnnamedSpots() {
         <GlassGroup className="h-(--ctl) gap-2 px-4 text-sm font-medium">
           {tr('common.unnamed')} <span className="text-muted-foreground tabular-nums">{(every?.unnamed ?? spots.length).toLocaleString(locale)}</span>
         </GlassGroup>
-        <StepsButton className="ml-auto" />
+        <div className="ml-auto flex gap-2">
+          <MakersButton />
+          <StepsButton />
+        </div>
       </div>
     </>
   )

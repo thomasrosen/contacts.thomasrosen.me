@@ -102,6 +102,8 @@ export type MediaProps = {
   table?: TableInfo
   /** who took, filmed or wrote it (people, organisations), not who is on it; missing: nobody said so yet */
   madeBy?: string[]
+  /** who probably made it; nobody said yes yet (`answerMaker`). Counts for nothing but the question */
+  maybeBy?: string[]
   /** what it says is kept in the database, not as a file (writtenText.ts) */
   written?: boolean
   /** the recording or video it is the transcript of */
@@ -332,6 +334,11 @@ export function turnPatch(m: Media, by: string, degrees: number): MediaPatch {
   return { by, props: { edits: Object.keys(edits).length ? edits : null, facesBy: null, looksBy: null, seenBy: null } }
 }
 
+/** Who is asked about: probably made it, and nobody said so or named somebody else yet. */
+export const askedMakers = (m: { props: MediaProps }) => (m.props.madeBy?.length ? [] : (m.props.maybeBy ?? []))
+/** Yes: they made it. No: it is not known who did. */
+export const answerMaker = (m: { props: MediaProps }, by: string, yes: boolean): MediaPatch => ({ by, props: { ...(yes ? { madeBy: askedMakers(m) } : {}), maybeBy: null } })
+
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
 export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave'].includes(k))
@@ -342,6 +349,8 @@ export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
     if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length && !['faces', 'colors'].includes(k))) delete props[k]
     else props[k] = v
   }
+  // somebody said who made it, or took them off: nothing left to ask
+  if (p.props && 'madeBy' in p.props) delete props.maybeBy
   let links = m.links
   for (const l of p.links ?? []) {
     if ('gone' in l) links = links.filter((x) => x.id !== l.id)
