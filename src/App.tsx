@@ -79,7 +79,7 @@ import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
 import { currentSelection, listShown, selectionKey, useSelection, useUi, type SheetSnap } from '@/state/ui'
 import { SheetHeader, useShownPage } from '@/components/SheetNav'
-import { TopFade, viewGround } from '@/components/TopFade'
+import { SearchFade, TopFade, viewGround } from '@/components/TopFade'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
 import { useDark } from '@/hooks/useDark'
 
@@ -770,6 +770,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
               )}
               {/* over what scrolls, under the buttons a view has itself (z-10) */}
               {!(compact && onList) && <TopFade className="z-9 h-(--toolbar-top)" />}
+              <SearchFade />
             </div>
             {shown && <PageView page={shown} />}
             <BottomBar onMessage={setNote} />

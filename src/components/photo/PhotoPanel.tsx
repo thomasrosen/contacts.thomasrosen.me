@@ -39,7 +39,7 @@ import { NicknameField, subWithout } from '../NicknameField'
 import { PersonPicker } from '../PersonPicker'
 import { UsageFooter } from '../Usage'
 import { GeoRow, PlaceSpot } from '../PlacePage'
-import { bytes, clock, dayWords, length, number } from './format'
+import { bytes, clock, dayWords, length, number, time } from './format'
 import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
@@ -400,12 +400,26 @@ function Dates({ m }: { m: Media }) {
 function Written({ m }: { m: Media }) {
   useMediaTexts()
   const [whole, setWhole] = useState(false)
-  const text = isPicture(m) ? (textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n') : ''
+  const parts = hasPicture(m) ? (textNow(m.id)?.parts ?? []) : [], text = parts.map((p) => p.text).join('\n')
   if (!text) return null
   return (
     <Group title={tr('photoPanel.text')}>
       <div className="px-3 py-2.5 text-sm">
-        <p className={cn('leading-snug break-words whitespace-pre-line select-text', !whole && 'line-clamp-3')}>{text}</p>
+        {isVideo(m) ? (
+          // a tap goes to where it can be seen
+          <ul className="grid gap-1">
+            {(whole ? parts : parts.slice(0, 3)).map((p, i) => (
+              <li key={i} className="flex gap-2 leading-snug">
+                <button className="w-10 shrink-0 text-left text-muted-foreground tabular-nums hover:text-foreground" title={tr('photoPanel.show-there')} onClick={() => useUi.getState().set({ docSpot: { media: m.id, start: p.start ?? 0 } })}>
+                  {time(p.start ?? 0)}
+                </button>
+                <span className="min-w-0 break-words select-text" dir="auto">{p.text}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p dir="auto" className={cn('leading-snug break-words whitespace-pre-line select-text', !whole && 'line-clamp-3')}>{text}</p>
+        )}
         {text.split('\n').length > 3 && (
           <button className="mt-1 font-medium text-blue-600" onClick={() => setWhole(!whole)}>
             {whole ? tr('photoPanel.less') : tr('common.more')}

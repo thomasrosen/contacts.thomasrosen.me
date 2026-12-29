@@ -104,6 +104,8 @@ export type MediaProps = {
   sheetBy?: number
   /** a map that is not to be seen on the big one */
   sheetOff?: boolean
+  /** the file itself says that it is a screenshot (screenshots.ts) */
+  shot?: true
   /** loaded from a profile in the web */
   source?: { service: string; user: string }
   /** PDF: how many pages */
@@ -189,7 +191,7 @@ export type TableInfo = {
 }
 
 /** Text that belongs to an entry: what was read in it or said in it. Not in its props: it can be long (mediaText.ts). */
-export type TextPart = { text: string; page?: number; /** x, y, width, height in percent */ at?: [number, number, number, number]; start?: number; end?: number; speaker?: string }
+export type TextPart = { text: string; page?: number; /** x, y, width, height in percent */ at?: [number, number, number, number]; /** slanted: see `Line` (ocr.ts) */ tilt?: [number, number, number]; start?: number; end?: number; speaker?: string }
 export type MediaText = { /** who or what read it, with its version; '' when it is written by hand */ by: string; parts: TextPart[] }
 /** As the server sends it. `state`: the whole text as Yjs update, `update`: only a change of it (both base64). */
 export type MediaTextRow = { media: string; seq: number; by: string; parts?: TextPart[]; state?: string; update?: string; /** too long to send around: ask for it */ more?: boolean }

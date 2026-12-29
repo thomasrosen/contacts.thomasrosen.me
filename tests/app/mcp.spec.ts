@@ -4,7 +4,7 @@ import * as Y from 'yjs'
 import { ALL, USUAL, type Permission } from '@/api/permissions'
 import { createThing, getThing, isDeleted } from '@/model/ops'
 import { KIND } from '@/model/schema'
-import { newName, newPerson } from './app'
+import { newName, newPerson, newPhoto } from './app'
 import { api, device, PASSWORD, URL as SERVER } from './server'
 
 /* What reaches the address book from outside: the MCP server and signing in to it. */
@@ -169,6 +169,20 @@ test.describe('MCP: was damit geht', () => {
     // written first, the recording comes later
     const before = await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: `[0:01 Anna] ${newName()}` })
     expect((await call(request, secret, 'change_media', { id: before.json.id, transcriptOf: made.json.id })).json.transcriptOf).toBe(made.json.id)
+  })
+
+  test('ein Sprecher bekommt einen Namen, auch im Transkript, und verliert ihn wieder', async ({ request }) => {
+    const { secret } = await newKey(), person = await newPerson('Karl')
+    const id = await newPhoto(newName(), [7, 51], Buffer.from(newName()), { w: 0, h: 0 }, { heard: { voices: [[0, 40], [50, 30]], noises: [['applause', 80, 95]] } }, 'audio/mpeg')
+    const words = await call(request, secret, 'add_transcript', { id, transcript: [{ text: 'Hallo', start: 0, speaker: 'Sprecher 1' }, { text: 'Guten Tag', start: 5, speaker: 'Sprecher 2' }] })
+    const named = await call(request, secret, 'name_speaker', { id, speaker: 2, person: person.id })
+    expect(named.error, named.text).toBe(false)
+    expect(named.json).toMatchObject({ speakers: [{ speaker: 1, speaks: [[0, 4]] }, { speaker: 2, who: { id: person.id }, seconds: 3 }], sounds: [{ sound: 'applause', from: 8, to: 9.5 }], shows: [{ id: person.id }] })
+    const text = async () => (await call(request, secret, 'get_media', { id: words.json.id, with: 'text' })).json.text[0].text
+    expect(await text()).toBe(`[0:00 Sprecher 1] Hallo\n\n[0:05 ${person.name}] Guten Tag`)
+    const off = await call(request, secret, 'name_speaker', { id, speaker: 2 })
+    expect(off.json.speakers[1].who).toBeUndefined()
+    expect(await text()).toBe('[0:00 Sprecher 1] Hallo\n\n[0:05 Sprecher 2] Guten Tag')
   })
 
   test('ein Profilbild, ausgeschnitten auf dem Server, ohne dass ein Gerät dabei ist', async ({ request }) => {

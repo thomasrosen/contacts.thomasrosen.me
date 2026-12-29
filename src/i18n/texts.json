@@ -3709,6 +3709,10 @@
       "de-DE": "Umbenannt",
       "en-GB": "Renamed"
     },
+    "data.screenshot": {
+      "de-DE": "Screenshot",
+      "en-GB": "Screenshot"
+    },
     "data.secretariat": {
       "de-DE": "Sekretariat",
       "en-GB": "Secretariat"
@@ -5349,6 +5353,10 @@
       "de-DE": "Von {name}",
       "en-GB": "By {name}"
     },
+    "filter.no-screenshots": {
+      "de-DE": "Ohne Screenshots",
+      "en-GB": "No Screenshots"
+    },
     "filter.similar": {
       "de-DE": "Ähnliche",
       "en-GB": "Similar"
@@ -6317,6 +6325,10 @@
     "labelWords.receipt": {
       "de-DE": "Beleg, Rechnung, Kassenbon",
       "en-GB": "bill, invoice"
+    },
+    "labelWords.screenshot": {
+      "de-DE": "Screenshots, Bildschirmfoto, Bildschirmfotos",
+      "en-GB": "screenshots, screen shot, screen capture"
     },
     "labelWords.voicemail": {
       "de-DE": "Mailbox, Anrufbeantworter, Sprachnachricht",
@@ -7933,6 +7945,10 @@
       "de-DE": "Foto zeigen",
       "en-GB": "Show Photo"
     },
+    "photoPanel.show-there": {
+      "de-DE": "Stelle zeigen",
+      "en-GB": "Show in Video"
+    },
     "photoPanel.similar": {
       "de-DE": "Ähnlich",
       "en-GB": "Similar"
@@ -8050,6 +8066,14 @@
     "photoUpload.unreadable": {
       "de-DE": "Bild konnte nicht gelesen werden ({message})",
       "en-GB": "The picture could not be read ({message})"
+    },
+    "photoViewer.copy-text": {
+      "de-DE": "Text kopieren",
+      "en-GB": "Copy Text"
+    },
+    "photoViewer.mark-text": {
+      "de-DE": "Text markieren",
+      "en-GB": "Select Text"
     },
     "photoViewer.name-it": {
       "de-DE": "Benennen",

@@ -112,6 +112,7 @@ const DEFAULT_MEDIA_LABELS: [string, string, string, LabelFor[]][] = [
   ['grey', '🩶', 'Grau', ['media']],
   ['pretty', '💖', 'Hübsch', ['media']],
   ['informative', '💡', 'Informativ', ['media']],
+  ['screenshot', '📱', 'Screenshot', ['media']],
   ['voicemail', '📞', 'Voicemail', ['file']],
 ]
 

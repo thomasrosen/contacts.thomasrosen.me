@@ -3,6 +3,7 @@ import type * as Y from 'yjs'
 import { isDocument, isVideo, sameSpot, type AutoLabel, type Circle, type Media, type MediaPatch } from './media'
 import { orgCategories, type LabelFor, type OrgCategory } from './places'
 import { colorNames } from './photoColors'
+import { isShot } from './screenshots'
 import { fold } from './text'
 import { textsOf } from './words'
 
@@ -13,7 +14,7 @@ import { textsOf } from './words'
  * - `labels`:    given by hand
  * - `auto`:      found by a device or an AI, with its name; looking again replaces what devices found
  * - `labelsOff`: taken off by hand, so nothing finds them again
- * - of the heads and colours known of a picture they are worked out right here, so that they stay right
+ * - of the heads and colours known of a picture, and of its name and size, they are worked out right here, so that they stay right
  *   when somebody marks another head
  * - a head only a device found counts for nothing where the picture has nobody on it (animals, dolls)
  */
@@ -25,7 +26,7 @@ export const MODELS = { look: 'ViTamin-S', heads: 'BlazeFace', text: 'PP-OCRv6' 
 const OWN: string[] = [ALGORITHM, ...Object.values(MODELS)]
 
 /** The labels the app gives by itself: their ids are fixed (DEFAULTS in places.ts). */
-export type AutoKey = 'inside' | 'outside' | 'day' | 'night' | 'nature' | 'city' | 'people' | 'portrait' | 'group' | 'document' | 'receipt' | 'poster' | 'voicemail'
+export type AutoKey = 'inside' | 'outside' | 'day' | 'night' | 'nature' | 'city' | 'people' | 'portrait' | 'group' | 'document' | 'receipt' | 'poster' | 'screenshot' | 'voicemail'
 export const labelId = (key: string) => `org-category-${key}`
 
 export type LabelOn = OrgCategory & { /** '' by hand, else who found it */ by: string }
@@ -49,7 +50,7 @@ export const mediaUse = (m: Pick<Media, 'name' | 'mime'>): LabelFor => (isDocume
 /** What is said about it, whatever labels there are: the ids, with who found each ('' by hand). */
 export function labelIds(m: Media): Map<string, string> {
   const { labels = [], auto = [], labelsOff = [], colors = [] } = m.props, by = new Map<string, string>()
-  const found: AutoLabel[] = [...auto, ...byHeads(m).map((k) => ({ id: labelId(k), by: MODELS.heads })), ...colorNames(colors).map((k) => ({ id: labelId(k), by: ALGORITHM }))]
+  const found: AutoLabel[] = [...auto, ...byHeads(m).map((k) => ({ id: labelId(k), by: MODELS.heads })), ...(isShot(m) ? [{ id: labelId('screenshot'), by: ALGORITHM }] : []), ...colorNames(colors).map((k) => ({ id: labelId(k), by: ALGORITHM }))]
   for (const a of found) if (!labelsOff.includes(a.id) && !by.has(a.id)) by.set(a.id, a.by)
   for (const id of labels) by.set(id, '')
   return by
@@ -96,7 +97,7 @@ export const isReceipt = (text: string) => SUMS.test(text) && (text.match(PRICES
 
 /** Other words for labels the app came with, separated by commas. */
 const ALSO: Record<string, string[]> = Object.fromEntries(
-  Object.entries({ inside: tr('labelWords.inside'), outside: tr('labelWords.outside'), people: tr('labelWords.people'), portrait: tr('labelWords.portrait'), group: tr('labelWords.group'), receipt: tr('labelWords.receipt'), poster: tr('labelWords.poster'), voicemail: tr('labelWords.voicemail'), diary: tr('labelWords.diary'), purple: tr('labelWords.purple'), pink: tr('labelWords.pink'), grey: tr('labelWords.grey') }).map(([key, words]) => [labelId(key), words.split(', ')]),
+  Object.entries({ inside: tr('labelWords.inside'), outside: tr('labelWords.outside'), people: tr('labelWords.people'), portrait: tr('labelWords.portrait'), group: tr('labelWords.group'), receipt: tr('labelWords.receipt'), poster: tr('labelWords.poster'), screenshot: tr('labelWords.screenshot'), voicemail: tr('labelWords.voicemail'), diary: tr('labelWords.diary'), purple: tr('labelWords.purple'), pink: tr('labelWords.pink'), grey: tr('labelWords.grey') }).map(([key, words]) => [labelId(key), words.split(', ')]),
 )
 
 /** Everything a label is found by. */

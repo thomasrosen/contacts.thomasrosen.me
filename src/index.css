@@ -288,18 +288,23 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 /*
  * Under the bars at the top (TopFade.tsx): several blurs one above the other, each reaching less far
  * down and stronger, so it grows towards the edge; over them the colour of the background.
+ * Under a bar at the bottom the same upside down; data-round: it runs out to the sides as well.
  */
+.top-fade { --to: to bottom; --beyond: 0 0 -2rem; }
+.top-fade[data-from='bottom'] { --to: to top; --beyond: -2rem 0 0; }
 .top-fade::after,
 .top-fade > i {
   position: absolute;
   /* it reaches beyond the bar */
-  inset: 0 0 -2rem;
+  inset: var(--beyond);
+  mask-image: var(--fade);
 }
 .top-fade::after {
   content: '';
   background: var(--ground);
   /* an easing gradient (larsenwork.com/easing-gradients, "scrim"): it flattens out, so no edge shows where it ends */
-  mask-image: linear-gradient(
+  --fade: linear-gradient(
+    var(--to),
     #000,
     rgb(0 0 0 / 0.738) 19%,
     rgb(0 0 0 / 0.541) 34%,
@@ -315,9 +320,14 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
     transparent
   );
 }
-.top-fade > i { backdrop-filter: blur(1px); mask-image: linear-gradient(#000 50%, transparent 88%); }
-.top-fade > i:nth-child(2) { backdrop-filter: blur(2px); mask-image: linear-gradient(#000 30%, transparent 76%); }
-.top-fade > i:nth-child(3) { backdrop-filter: blur(4px); mask-image: linear-gradient(#000 10%, transparent 62%); }
+.top-fade > i { backdrop-filter: blur(1px); --fade: linear-gradient(var(--to), #000 50%, transparent 88%); }
+.top-fade > i:nth-child(2) { backdrop-filter: blur(2px); --fade: linear-gradient(var(--to), #000 30%, transparent 76%); }
+.top-fade > i:nth-child(3) { backdrop-filter: blur(4px); --fade: linear-gradient(var(--to), #000 10%, transparent 62%); }
+.top-fade[data-round]::after,
+.top-fade[data-round] > i {
+  mask-image: var(--fade), linear-gradient(to right, transparent, rgb(0 0 0 / 0.126) 1.25rem, rgb(0 0 0 / 0.541) 3rem, #000 5rem calc(100% - 5rem), rgb(0 0 0 / 0.541) calc(100% - 3rem), rgb(0 0 0 / 0.126) calc(100% - 1.25rem), transparent);
+  mask-composite: intersect;
+}
 
 /* ---------------------------------------------------------------- glass (glass/Glass.tsx) */
 

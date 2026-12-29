@@ -50,11 +50,11 @@ export function VoiceLanes({ voices, long, slim, className }: { voices: Voice[];
 export function SoundMarks({ sounds, long, onGo, className, style }: { sounds: Noise[]; long: number; onGo: (seconds: number) => void; className?: string; style?: CSSProperties }) {
   if (!sounds.length || !long) return null
   return (
-    <div className={cn('relative h-6', className)} style={style}>
+    <div className={cn('relative mt-1 h-6', className)} style={style}>
       {grouped(sounds, (a, b) => Math.abs(a.from - b.from) < long / 22).map((g) => {
         const words = g.map((n) => `${soundName(n)} ${timeText(n.from)}`).join(', ')
         return (
-          <button key={`${g[0].from}-${g[0].kind}`} className="absolute top-0 flex h-6 -translate-x-1/2 items-center text-sm leading-none hover:scale-125" style={{ left: `${Math.min(98, Math.max(2, (g[0].from / long) * 100))}%` }} title={words} aria-label={words} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => (e.stopPropagation(), onGo(g[0].from))}>
+          <button key={`${g[0].from}-${g[0].kind}`} className="absolute top-0 flex h-6 min-w-6 -translate-x-1/2 items-center justify-center rounded-full bg-white/20 text-sm leading-none hover:scale-125" style={{ left: `${Math.min(98, Math.max(2, (g[0].from / long) * 100))}%` }} title={words} aria-label={words} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => (e.stopPropagation(), onGo(g[0].from))}>
             {SOUND_EMOJI[g[0].kind]}
           </button>
         )
