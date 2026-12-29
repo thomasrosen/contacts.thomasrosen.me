@@ -1,5 +1,6 @@
 import type * as Y from 'yjs'
 import { addressFormat, countryCodeOf, countryName, hasParts, partsOf, splitStreet, ADR_PART_KEYS, AREA_KEYS, type AddressParts } from './address'
+import { addedNote, currentHomeAndWork, joinNote, OLD_KEYS, ownNote, withoutAdded, type OldKey } from './cardNote'
 import { SOCIAL_SERVICES } from './fields'
 import {
   profileOfProp,
@@ -14,6 +15,7 @@ import {
   kindOf,
   isPlaceLink,
   linksOf,
+  propEnded,
   propsOf,
   propValue,
   removeProp,
@@ -25,7 +27,7 @@ import {
   dateVal,
 } from './ops'
 import { formatPeriod } from './period'
-import { getRoots, KIND, type YThing } from './schema'
+import { getRoots, KIND, type YProp, type YThing } from './schema'
 
 /*
  * Contacts for the iPhone (CardDAV, see src/server/carddav.ts).
@@ -38,6 +40,9 @@ import { getRoots, KIND, type YThing } from './schema'
  * as the difference between the card the iPhone had (base) and the card it sends (next), field by
  * field, with the normal operations of ops.ts. Everything the vCard can't hold (connections, history,
  * comments, further notes, an address's period …) is never touched by that.
+ *
+ * The iPhone only gets what holds now: no numbers and the like that have ended, and of a person's addresses
+ * the one where they live and the one where they work. The rest stands as text after the note (cardNote.ts).
  */
 
 /** url: the link of an online profile whose value is its username */
@@ -58,8 +63,10 @@ export type CardModel = {
   /** person: role at the current organisation (read only) */
   title: string
   lists: Record<ListKey, Entry[]>
-  /** the first note (editable) */
+  /** the first note (editable), and after it what was added for the iPhone */
   note: string
+  /** the end of the note that is not theirs, see cardNote.ts */
+  added: string
   /** connections, read only */
   related: Entry[]
   photo?: CardPhoto
@@ -74,6 +81,7 @@ export const emptyModel = (kind: 'person' | 'org' = 'person'): CardModel => ({
   title: '',
   lists: emptyLists(),
   note: '',
+  added: '',
   related: [],
 })
 
@@ -107,6 +115,29 @@ const SOCIAL_BY_TYPE = new Map(SOCIAL_SERVICES.map((s) => [s.toLowerCase(), s]))
 
 const isoOmittedYear = /^--(\d{2})-?(\d{2})$/
 
+/** Everything the iPhone has a place for, also what is out of date. */
+function listsOf(doc: Y.Doc, t: YThing) {
+  const out: Record<ListKey, (Entry & { prop: YProp })[]> = { tel: [], email: [], url: [], adr: [], date: [], social: [] }
+  for (const key of LIST_KEYS) {
+    for (const [propId, p] of propsOf(t, key)) {
+      const label = ((p.get('label') as string | undefined) ?? '').trim() || undefined
+      const value = propValue(p).trim()
+      if (key === 'adr') {
+        const parts = partsOf(p)
+        if ((!hasParts(parts) && !value) || isPlaceLink(doc, p)) continue
+        out.adr.push({ value: adrValue(parts, value), label, parts, propId, prop: p })
+      } else if (key === 'date' && !/^(\d{4}|-)-\d{2}-\d{2}$/.test(value)) continue // the iPhone only knows full dates or day + month
+      else if (key === 'social' && value) {
+        // the iPhone keeps username and link apart: a stored link gives both. Without one it only gets the name, as before
+        const profile = profileOfProp(doc, p)
+        const own = profile.isUrl || !!profile.lang
+        out.social.push({ value: profile.user ?? value, url: own && profile.user ? (profile.url ?? undefined) : undefined, label, propId, prop: p })
+      } else if (value) out[key].push({ value, label, propId, prop: p })
+    }
+  }
+  return out
+}
+
 export function modelOf(doc: Y.Doc, id: string, t: YThing): CardModel {
   const kind = kindOf(t) === KIND.org ? 'org' : 'person'
   const m = emptyModel(kind)
@@ -116,24 +147,18 @@ export function modelOf(doc: Y.Doc, id: string, t: YThing): CardModel {
     m.nickname = val(t, 'nickname').trim()
   } else m.org = val(t, 'name').trim()
 
-  for (const key of LIST_KEYS) {
-    for (const [propId, p] of propsOf(t, key)) {
-      const label = ((p.get('label') as string | undefined) ?? '').trim() || undefined
-      const value = propValue(p).trim()
-      if (key === 'adr') {
-        const parts = partsOf(p)
-        if ((!hasParts(parts) && !value) || isPlaceLink(doc, p)) continue
-        m.lists.adr.push({ value: adrValue(parts, value), label, parts, propId })
-      } else if (key === 'date' && !/^(\d{4}|-)-\d{2}-\d{2}$/.test(value)) continue // the iPhone only knows full dates or day + month
-      else if (key === 'social' && value) {
-        // the iPhone keeps username and link apart: a stored link gives both. Without one it only gets the name, as before
-        const profile = profileOfProp(doc, p)
-        const own = profile.isUrl || !!profile.lang
-        m.lists.social.push({ value: profile.user ?? value, url: own && profile.user ? (profile.url ?? undefined) : undefined, label, propId })
-      } else if (value) m.lists[key].push({ value, label, propId })
+  const all = listsOf(doc, t), addresses = propsOf(t, 'adr').map(([, p]) => p)
+  const sent = new Set(kind === 'person' ? currentHomeAndWork(doc, all.adr.map((e) => e.prop)) : addresses.filter((p) => !propEnded(p)))
+  const old: Record<OldKey, [string, YProp][]> = { tel: [], email: [], url: [], social: [] }
+  for (const key of LIST_KEYS)
+    for (const { prop, ...e } of all[key]) {
+      if (key === 'adr' ? sent.has(prop) : key === 'date' || !propEnded(prop)) m.lists[key].push(e)
+      else if (key !== 'adr' && key !== 'date') old[key].push([e.value, prop])
     }
-  }
-  m.note = propsOf(t, 'note').map(([, p]) => propValue(p))[0] ?? ''
+  // a number that holds again under another label is not old
+  for (const key of OLD_KEYS) old[key] = old[key].filter(([v]) => !m.lists[key].some((e) => norm[key](e.value) === norm[key](v)))
+  m.added = addedNote(doc, old, addresses, sent)
+  m.note = joinNote(propsOf(t, 'note').map(([, p]) => propValue(p))[0] ?? '', m.added)
 
   // connections: the current organisation as company + job title, everything else as related names
   const links = sortByPeriod(linksOf(doc, id))
@@ -199,6 +224,8 @@ export function photoType(data: Uint8Array): string {
   return ''
 }
 
+const ADDED = 'X-CONTACTS-ADDED'
+
 export function toVCard(id: string, m: CardModel, rev?: number): string {
   const lines = ['BEGIN:VCARD', 'VERSION:3.0', 'PRODID:-//contacts.thomasrosen.me//Kontakte//DE', `UID:${id}`]
   let item = 0
@@ -247,6 +274,8 @@ export function toVCard(id: string, m: CardModel, rev?: number): string {
     lines.push(`X-SOCIALPROFILE;type=${service};x-user=${user.replace(/[;:,"]/g, '')}:${e.url ? esc(e.url) : `x-apple:${esc(user)}`}`)
   }
   if (m.note) lines.push(`NOTE:${esc(m.note)}`)
+  // only for the way back: how much of the note is not theirs
+  if (m.added) lines.push(`${ADDED}:${esc(m.added)}`)
   for (const e of m.related) {
     item++
     lines.push(`item${item}.X-ABRELATEDNAMES:${esc(e.value)}`, `item${item}.X-ABLabel:${esc(e.label ?? '')}`)
@@ -400,6 +429,9 @@ export function parseVCard(text: string): CardModel {
       case 'NOTE':
         m.note = unesc(v)
         break
+      case ADDED:
+        m.added = unesc(v)
+        break
       case 'X-ABRELATEDNAMES':
         m.related.push({ value: unesc(v).trim(), label: labelOf(p) })
         break
@@ -448,12 +480,15 @@ export function applyCard(doc: Y.Doc, user: string, id: string, base: CardModel,
       if (base.nickname !== next.nickname) setVal(doc, user, t, 'nickname', next.nickname)
     } else if (base.org !== next.org && next.org.trim()) setVal(doc, user, t, 'name', next.org.trim())
 
-    for (const key of LIST_KEYS) applyList(doc, user, t, key, base.lists[key], next.lists[key], current.lists[key])
+    // what is out of date is not on the iPhone, but still here: found when an older version is changed, never added twice
+    const here = listsOf(doc, t)
+    for (const key of LIST_KEYS) applyList(doc, user, t, key, base.lists[key], next.lists[key], here[key].sort((a, b) => Number(propEnded(a.prop)) - Number(propEnded(b.prop))))
 
-    if (base.note !== next.note) {
+    const note = ownNote(base.note, base.added, next.note)
+    if (note !== withoutAdded(base.note, base.added)) {
       const first = propsOf(t, 'note')[0]
-      if (first) setProp(doc, user, t, first[0], 'value', next.note)
-      else if (next.note.trim()) addProp(doc, user, t, 'note', { value: next.note, text: true })
+      if (first) setProp(doc, user, t, first[0], 'value', note)
+      else if (note.trim()) addProp(doc, user, t, 'note', { value: note, text: true })
     }
 
     const sameBytes = (a?: CardPhoto, b?: CardPhoto) => !!a && !!b && a.data.length === b.data.length && a.data.every((x, i) => x === b.data[i])

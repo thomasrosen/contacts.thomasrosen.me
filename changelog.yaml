@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.13.0
+- version: 1.14.0
   summary:
     de-DE: Die Desktop-App gibt es jetzt auch für Windows.
     en-GB: The desktop app is now available for Windows, too.
@@ -27,6 +27,32 @@
       text:
         de-DE: Auf Windows machen die Geräte die Vorschauen von HEIC, RAW und Filmen, nicht der Server.
         en-GB: On Windows the devices make the previews of HEIC, RAW and films, not the server.
+
+- version: 1.13.0
+  summary:
+    de-DE: Telefonnummern, E-Mail-Adressen, Webseiten und Online-Profile haben jetzt ein Von und Bis. Was nicht mehr gilt, ist eingeklappt und geht nicht mehr als Nummer oder Adresse aufs iPhone.
+    en-GB: Phone numbers, email addresses, websites and online profiles now have a from and to. What no longer holds is folded up and no longer goes to the iPhone as a number or address.
+  changes:
+    - area: contacts
+      text:
+        de-DE: Beim Bearbeiten öffnet der kleine Kalender Von und Bis, wie überall auch ungefähr. Mit einem Ende steht der Eintrag unter „Alte Telefonnummern“, „Alte E-Mail-Adressen“ und so weiter.
+        en-GB: When editing, the small calendar opens from and to, approximate as everywhere else. With an end, the entry is under “Old Phone Numbers”, “Old Email Addresses” and so on.
+    - area: contacts
+      text:
+        de-DE: Anrufen, Nachricht und E-Mail bieten nur noch an, was gerade gilt.
+        en-GB: Call, message and email only offer what holds now.
+    - area: general
+      text:
+        de-DE: Auf dem iPhone stehen alte Nummern, E-Mail-Adressen, Webseiten und Profile am Ende der Notiz. In der App bleibt alles, wie es ist.
+        en-GB: On the iPhone, old numbers, email addresses, websites and profiles are at the end of the note. In the app, everything stays as it is.
+    - area: general
+      text:
+        de-DE: Von Personen bekommt das iPhone nur noch, wo sie jetzt wohnen und arbeiten. Alle anderen Adressen stehen als Städte in der Notiz, die mit der längsten Zeit zuerst.
+        en-GB: Of people, the iPhone only gets where they live and work now. All other addresses are in the note as towns, the one with the longest time first.
+    - area: server
+      text:
+        de-DE: Über API und MCP lassen sich Von und Bis auch für Telefon, E-Mail, Webseite und Online-Profil setzen.
+        en-GB: From and to can also be set for phone, email, website and online profile through the API and MCP.
 
 - version: 1.12.0
   summary:

@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { buttonVariants } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { getThing, propsOf, propValue } from '@/model/ops'
+import { getThing, propEnded, propsOf, propValue } from '@/model/ops'
 import { useOutside } from '@/hooks/useOutside'
 import { cn } from '@/lib/utils'
 import { CopyRow } from './CopyRow'
@@ -57,6 +57,7 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
   const text = TEXTS[which ?? last]
   const at = useOutside(!!which), { host } = new URL(at.url)
   const email = propsOf(getThing(doc, user), 'email')
+    .sort(([, a], [, b]) => Number(propEnded(a)) - Number(propEnded(b)))
     .map(([, p]) => propValue(p).trim())
     .find(Boolean)
   const url = `${at.url}/api/profil/${text.profile}.mobileconfig?user=${encodeURIComponent(email ?? '')}`

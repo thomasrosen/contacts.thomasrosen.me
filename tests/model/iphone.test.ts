@@ -92,6 +92,108 @@ describe('Kontakte auf dem iPhone', () => {
   })
 })
 
+describe('Was auf dem iPhone nicht mehr gilt', () => {
+  const adr = (label: string, locality: string, extra: Record<string, string> = {}) => addProp(doc, ME, anna(), 'adr', { label, extra: { locality, country: 'DE', ...extra } })
+  const card = () => toVCard('anna', modelOf(doc, 'anna', anna()))
+  const model = () => parseVCard(card())
+  const send = (before: string, change: (note: string) => string) => {
+    const next = parseVCard(before)
+    next.note = change(next.note)
+    applyCard(doc, 'ben', 'anna', parseVCard(before), next)
+  }
+  const note = () => propsOf(anna(), 'note').map(([, p]) => propValue(p))[0]
+  beforeEach(() => {
+    addProp(doc, ME, anna(), 'tel', { value: '0151 1', label: 'Mobil', extra: { start: '2015', end: '2020', endApprox: '-2' } })
+    addProp(doc, ME, anna(), 'tel', { value: '0151 2', label: 'Mobil', extra: { start: '2020' } })
+    addProp(doc, ME, anna(), 'tel', { value: '0151 3', extra: { end: '2999' } })
+    addProp(doc, ME, anna(), 'email', { value: 'alt@example.org', label: 'Arbeit', extra: { end: '2019' } })
+    addProp(doc, ME, anna(), 'note', { value: 'Mag Tee\nund Kuchen', text: true })
+  })
+
+  it('steht nur noch am Ende der Notiz', () => {
+    const m = model()
+    expect(m.lists.tel.map((e) => e.value)).toEqual(['0151 2', '0151 3'])
+    expect(m.lists.email).toEqual([])
+    expect(m.note).toBe('Mag Tee\nund Kuchen\n\nAlte Telefonnummern:\n0151 1 (Mobil, 2015 – 2018…2020)\n\nAlte E-Mail-Adressen:\nalt@example.org (Arbeit, bis 2019)')
+  })
+
+  it('kommt von dort nicht zurück und geht hier nicht verloren', () => {
+    const before = content(doc)
+    send(card(), (n) => n)
+    expect(content(doc)).toEqual(before)
+    applyCard(doc, 'ben', 'anna', parseVCard(card()), parseVCard(card().replace('0151 2', '0151 22')))
+    expect(values('tel').map(([, v]) => v)).toEqual(['0151 1', '0151 22', '0151 3'])
+    expect(note()).toBe('Mag Tee\nund Kuchen')
+  })
+
+  it.each<[string, (n: string) => string, string]>([
+    ['davor', (n) => n.replace('und Kuchen', 'und Kuchen\nund Kekse'), 'Mag Tee\nund Kuchen\nund Kekse'],
+    ['geändert', (n) => n.replace('Tee', 'Kaffee'), 'Mag Kaffee\nund Kuchen'],
+    ['danach', (n) => `${n}\n\nRuft gern an`, 'Mag Tee\nund Kuchen\n\nRuft gern an'],
+    ['danach in derselben Zeile', (n) => `${n} ruft gern an`, 'Mag Tee\nund Kuchen\n\nruft gern an'],
+    ['dazwischen', (n) => n.replace('\n\nAlte E-Mail', '\nWichtig\n\nAlte E-Mail'), 'Mag Tee\nund Kuchen\n\nWichtig'],
+    ['davor und danach', (n) => `Neu\n${n}\nEnde`, 'Neu\nMag Tee\nund Kuchen\n\nEnde'],
+    ['im Angehängten', (n) => n.replace('0151 1 ', '0151 12 '), 'Mag Tee\nund Kuchen'],
+    ['Angehängtes gelöscht', () => 'Mag Tee\nund Kuchen', 'Mag Tee\nund Kuchen'],
+    ['eigenes gelöscht', (n) => n.replace('Mag Tee\nund Kuchen\n\n', ''), ''],
+    ['alles gelöscht', () => '', ''],
+    ['alles ersetzt', () => 'Ganz neu', 'Ganz neu'],
+  ])('lässt in der Notiz nur, was dort selbst geschrieben wurde: %s', (_, change, own) => {
+    send(card(), change)
+    expect(note()).toBe(own)
+    expect(values('tel')).toHaveLength(3)
+  })
+
+  it('stört auch ohne eigene Notiz nicht', () => {
+    setVal(doc, ME, anna(), 'note', '')
+    send(card(), (n) => n)
+    expect(note()).toBe('')
+    send(card(), (n) => `Hallo\n${n}`)
+    expect(note()).toBe('Hallo')
+  })
+
+  it('bleibt hier, wenn das iPhone noch eine Karte von früher hat', () => {
+    // as cards were before: every number, and only their own note
+    const m = modelOf(doc, 'anna', anna()), old = toVCard('anna', { ...m, note: 'Mag Tee\nund Kuchen', added: '', lists: { ...m.lists, tel: [{ value: '0151 1', label: 'Mobil' }, ...m.lists.tel] } })
+    const before = content(doc)
+    send(old, (n) => n)
+    expect(content(doc)).toEqual(before)
+    applyCard(doc, 'ben', 'anna', parseVCard(old), parseVCard(old.replace('0151 1', '0151 11')))
+    expect(values('tel').map(([, v]) => v)).toEqual(['0151 11', '0151 2', '0151 3'])
+  })
+
+  it('Adressen: nur wo jemand jetzt wohnt und arbeitet, sonst die Städte, zuerst die mit der längsten Zeit', () => {
+    adr('Lived', 'Bonn', { start: '2018', end: '2019' })
+    adr('Lived', 'Hamburg', { start: '1990', end: '2012', street: 'Hafenallee' })
+    adr('Lived', 'Köln', { start: '2019' })
+    adr('Lived', 'Bonn', { start: '2012', end: '2018' })
+    adr('Work', 'Köln', { start: '2020' })
+    adr('Visited', 'Rom', { country: 'IT', start: '2020-05' })
+    adr('Visited', 'Paris', { country: 'FR', start: '2021-05-01', end: '2021-05-09' })
+    adr('Visited', 'Rom', { country: 'IT' })
+    const m = model()
+    expect(m.lists.adr.map((e) => [e.label, e.parts?.locality])).toEqual([['Lived', 'Köln'], ['Arbeit', 'Köln']])
+    const days = (Date.now() - Date.UTC(2019, 0, 1)) / 86_400_000
+    expect(days).toBeGreaterThan(7 * 366)
+    expect(m.note.split('\n\n').at(-1)).toBe('Lived: Hamburg, Köln, Bonn\nVisited: Paris, Rom')
+  })
+
+  it('Adressen: wer umzieht, hat dort die neue, und die alte kommt nicht weg', () => {
+    adr('Privat', 'Bonn', { end: '2020' })
+    adr('Privat', 'Köln')
+    applyCard(doc, 'ben', 'anna', parseVCard(card()), parseVCard(card().replaceAll('Köln', 'Berlin')))
+    expect(propsOf(anna(), 'adr').map(([, p]) => p.get('locality'))).toEqual(['Bonn', 'Berlin'])
+  })
+
+  it('Standorte von Organisationen stehen alle da, solange es sie gibt', () => {
+    org(doc, 'Bäckerei', 'baeckerei')
+    for (const [locality, end] of [['Köln', ''], ['Bonn', ''], ['Trier', '2010']]) addProp(doc, ME, thing(doc, 'baeckerei'), 'adr', { label: 'Filiale', extra: { locality, end } })
+    const m = modelOf(doc, 'baeckerei', thing(doc, 'baeckerei'))
+    expect(m.lists.adr.map((e) => e.parts?.locality)).toEqual(['Köln', 'Bonn'])
+    expect(m.note).toBe('Filiale: Bonn, Köln, Trier')
+  })
+})
+
 describe('Termine auf dem iPhone', () => {
   const mails: Mails = { idOf: (m) => ({ 'anna@example.org': 'anna' })[m], mailOf: (id) => ({ anna: 'anna@example.org' })[id] }
   const viewer = { id: 'anna', name: 'Anna Becker', mail: 'anna@example.org' }

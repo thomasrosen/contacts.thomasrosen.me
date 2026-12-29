@@ -5261,6 +5261,10 @@
       "de-DE": "Zweiter Vorname",
       "en-GB": "Middle Name"
     },
+    "field.more-addresses": {
+      "de-DE": "Weitere Adressen",
+      "en-GB": "More addresses"
+    },
     "field.name-prefix": {
       "de-DE": "Titel",
       "en-GB": "Title"
@@ -5277,6 +5281,22 @@
       "de-DE": "Noch keine früheren Werte.",
       "en-GB": "No earlier values yet."
     },
+    "field.old-email": {
+      "de-DE": "Alte E-Mail-Adressen",
+      "en-GB": "Old Email Addresses"
+    },
+    "field.old-social": {
+      "de-DE": "Alte Online-Profile",
+      "en-GB": "Old Online Profiles"
+    },
+    "field.old-tel": {
+      "de-DE": "Alte Telefonnummern",
+      "en-GB": "Old Phone Numbers"
+    },
+    "field.old-url": {
+      "de-DE": "Alte Webseiten",
+      "en-GB": "Old Websites"
+    },
     "field.org-name": {
       "de-DE": "Name der Organisation",
       "en-GB": "Name of the organisation"
@@ -5288,6 +5308,10 @@
     "field.overwritten-by": {
       "de-DE": "von {by}, dieser Wert wurde überschrieben · {at}",
       "en-GB": "by {by}, this value was overwritten · {at}"
+    },
+    "field.period": {
+      "de-DE": "Von und bis",
+      "en-GB": "From and To"
     },
     "field.position": {
       "de-DE": "Position",
