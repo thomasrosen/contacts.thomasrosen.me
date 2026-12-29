@@ -19,9 +19,8 @@ import { toUrl64, type Signer } from './signed'
  * - It ends 4 weeks after it was used last.
  *
  * Until there is an account a server may have a password for setting it up: whoever is in with it makes the
- * first account, and from then on it opens nothing. Up to 1.38 it was the shared password of everybody. The
- * devices that are still in with it have two weeks (`GRACE`) to choose a password of their own; the same goes
- * for the iPhones of people without an account.
+ * first account, and from then on it opens nothing: whoever else is in with it is signed out, and iPhones need
+ * the password of an account. Up to 1.38 it was the shared password of everybody.
  *
  * What the app does for it is in src/model/session.ts.
  */
@@ -29,8 +28,6 @@ import { toUrl64, type Signer } from './signed'
 /** a clock may be wrong by so much; else it is told the time and asks again */
 const CLOCK = 5 * 60_000
 
-/** so long after the first account those that are in with the shared password of before have time to make theirs */
-export const GRACE = 14 * DAY
 /** the window of the app for the computer, on the server of that computer: it looks after everything there */
 const HERE = 'here'
 
@@ -101,16 +98,12 @@ export class Sessions {
   get any() {
     return this.accounts.any || !!this.led
   }
-  private get inGrace() {
-    return !this.any || Date.now() < Number(this.host.getMeta('accounts') ?? Infinity) + GRACE
-  }
-  /** Whoever came in before there were accounts: servers belong to the super admin, devices have a while. */
+  /** Whoever came in before there were accounts: servers belong to the super admin, devices sign in anew. */
   private adopt() {
     if (!this.any) return
-    if (!this.host.getMeta('accounts')) this.host.setMeta('accounts', String(Date.now()))
     const admin = this.accounts.admin ?? this.led?.accounts.find((a) => a.admin)?.person
     if (admin) this.host.sql.exec(`UPDATE sessions SET person = ? WHERE person IS NULL AND kind = 'archive'`, admin)
-    if (!this.inGrace) this.endShared()
+    this.endShared()
   }
   /** Asks what became of the accounts there; every few minutes. */
   async follow() {
@@ -125,9 +118,11 @@ export class Sessions {
   private sumOf = async ({ mail, password }: First) => toUrl64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${mailOf(mail)} ${password}`))))
   /** It was not used yet. */
   private isNew = async (first: First) => this.host.getMeta('first') !== (await this.sumOf(first))
-  private async setUp(first: First, { person, name }: { person: string; name: string }) {
+  /** `session`: the one that says who it is, which stays. */
+  private async setUp(first: First, { person, name }: { person: string; name: string }, session = '') {
     this.host.setMeta('first', await this.sumOf(first))
     this.accounts.setUp(first, person, name)
+    if (session) this.host.sql.exec('UPDATE sessions SET person = ? WHERE id = ?', person, session)
     this.adopt()
   }
 
@@ -151,8 +146,10 @@ export class Sessions {
     await this.accounts.remember(there, mail, password, said.name, !!this.led?.accounts.find((a) => a.person === there.person)?.admin)
     return there
   }
-  /** Whether the old password for iPhones still counts for somebody. */
-  mayUseOld = (person: string) => this.inGrace && !this.accounts.has(person)
+  /** Whether iPhones still get in with the password for setting up: only until there is an account. */
+  get mayUseOld() {
+    return !this.any
+  }
   /** Nothing is set yet, and it is a server on one's own computer, for trying things out: everybody gets in. */
   isOpen = (url: string) => !this.any && !this.host.password && !this.host.first && !this.host.closed && openWithout(new URL(url).hostname)
 
@@ -229,7 +226,7 @@ export class Sessions {
     const { led, any, host } = this
     if (led) return { ...(own ? { own } : {}), admin: false, first: false, from: led.name, accounts: led.accounts }
     const list = this.accounts.list(own), given = !any && host.first && (await this.isNew(host.first))
-    return { ...list, admin: list.admin || (here && any), ...(own || here || open ? {} : { todo: any ? 'claim' : 'first' }), ...(given ? { given } : {}) }
+    return { ...list, admin: list.admin || (here && any), ...(own || here || open || any ? {} : { todo: 'first' }), ...(given ? { given } : {}) }
   }
   /** For those that are signed in: who has an account, and for the super admin to change it. */
   private async manage(request: Request, path: string, body: { person?: string; name?: string; mail?: string; password?: string; old?: string }): Promise<Response> {
@@ -245,13 +242,8 @@ export class Sessions {
       if (path === '/api/accounts/first') {
         if (own || !person) return none(403)
         const { first } = this.host
-        if (!this.any && first && !mail && (await this.isNew(first))) await this.setUp(first, { person, name })
+        if (!this.any && first && !mail && (await this.isNew(first))) await this.setUp(first, { person, name }, session)
         else await accounts.first(person, name, mail, password)
-        return json(await this.isNow(session, person))
-      }
-      if (path === '/api/accounts/claim') {
-        if (own || here || !person || !accounts.any) return none(403)
-        await accounts.claim(person, name, mail, password)
         return json(await this.isNow(session, person))
       }
       if (path === '/api/accounts/check') {

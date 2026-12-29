@@ -10,6 +10,7 @@ export const URL = `http://localhost:${PORT}`
 export const SETUP = 'nur-zum-einrichten'
 /** the account all tests share */
 export const MAIL = 'test@example.org', PASSWORD = 'nur-zum-testen'
+/** what iPhones got in with before there were accounts: it opens nothing any more */
 export const CARDDAV_PASSWORD = 'nur-zum-testen-iphone'
 
 /**
@@ -25,6 +26,19 @@ export async function signIn() {
     if (!res.ok) throw new Error(`Account: ${res.status}`)
   }
   process.env.TEST_TOKEN = await tokenFor(URL, PASSWORD, 'Tests', MAIL)
+}
+
+/** An account for somebody in the address book, as the super admin invites and they accept. Their password is the one of all tests. */
+export async function account(person: string, name: string, mail: string) {
+  const say = async (path: string, body: object, key = '') => {
+    const res = await fetch(`${URL}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-key': key }, body: JSON.stringify(body) })
+    if (!res.ok) throw new Error(`${path}: ${res.status}`)
+    return (await res.json()) as { token: string }
+  }
+  const keys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
+  const key = Buffer.from(await crypto.subtle.exportKey('raw', keys.publicKey)).toString('base64url')
+  const { token: link } = await say('/api/accounts/invite', { person, name }, token())
+  await say('/api/invite/accept', { token: link, mail, password: PASSWORD, name: 'Tests', kind: 'device', key })
 }
 
 /** Path of something of the address book, e.g. "/backup". */

@@ -28,7 +28,7 @@ import { ThingIcon } from './photo/things'
  * and the page behind such a link.
  */
 
-const WHY = { password: 'accounts.password-short', mail: 'accounts.mail-wrong', taken: 'accounts.mail-taken', wrong: 'accounts.password-old-wrong', gone: 'accounts.link-gone', last: 'accounts.last', has: 'accounts.has', often: 'app.password-often', offline: 'servers.unreachable' } as const
+const WHY = { password: 'accounts.password-short', mail: 'accounts.mail-wrong', taken: 'accounts.mail-taken', wrong: 'accounts.password-old-wrong', gone: 'accounts.link-gone', last: 'accounts.last', often: 'app.password-often', offline: 'servers.unreachable' } as const
 type Problem = keyof typeof WHY
 const LINK = '#einladung='
 /** The link somebody opened, until it is used. */
@@ -249,30 +249,25 @@ export function useAccountTodo(doc: Y.Doc, user: string): [Todo | undefined, (t:
   }, [doc, user])
   return [user ? todo : undefined, setTodo]
 }
-/** Before anything else: e-mail address and a password of their own. first: with it the server is set up. claim: the shared password there was before is gone. */
-export function OwnAccount({ todo, onDone, onOther, onLeave }: { todo: Todo; onDone: () => void; /** that is somebody else */ onOther: () => void; /** to the sign-in */ onLeave: () => void }) {
-  const { doc, user } = useApp(), name = displayName(getThing(doc, user)), [has, setHas] = useState(false)
+/** Before anything else: e-mail address and a password of their own, with which the server is set up. */
+export function OwnAccount({ onDone, onOther }: { onDone: () => void; /** that is somebody else */ onOther: () => void }) {
+  const { doc, user } = useApp(), name = displayName(getThing(doc, user))
   return (
     <Card>
       <h1 className="text-lg font-semibold">{tr('accounts.first-title')}</h1>
-      <p className="text-sm text-muted-foreground">{has ? tr('accounts.has', { name }) : tr(todo === 'first' ? 'accounts.first-about' : 'accounts.claim-about', { name })}</p>
-      {has ? (
-        <Button onClick={onLeave}>{tr('accounts.to-app')}</Button>
-      ) : (
-        <AccountForm
-          mail={mailOnCard(doc, user)}
-          action={tr('accounts.create')}
-          onSubmit={async (mail, password) => {
-            const { data, why } = await say<Accounts>(`/api/accounts/${todo}`, { person: user, name, mail, password })
-            if (why === 'has') return void setHas(true)
-            if (data) {
-              nowHasAccount(mail)
-              onDone()
-            }
-            return why
-          }}
-        />
-      )}
+      <p className="text-sm text-muted-foreground">{tr('accounts.first-about', { name })}</p>
+      <AccountForm
+        mail={mailOnCard(doc, user)}
+        action={tr('accounts.create')}
+        onSubmit={async (mail, password) => {
+          const { data, why } = await say<Accounts>('/api/accounts/first', { person: user, name, mail, password })
+          if (data) {
+            nowHasAccount(mail)
+            onDone()
+          }
+          return why
+        }}
+      />
       <Button variant="ghost" onClick={onOther}>{tr('accounts.not-me', { name })}</Button>
     </Card>
   )

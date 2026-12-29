@@ -53,7 +53,7 @@ type AccountsHost = {
   /** all sessions of somebody end, but this one */
   end: (person: string, but?: string) => void
 }
-export type Why = 'password' | 'mail' | 'taken' | 'wrong' | 'gone' | 'last' | /** this person has one */ 'has'
+export type Why = 'password' | 'mail' | 'taken' | 'wrong' | 'gone' | 'last'
 export class Refused extends Error {
   readonly why: Why
   constructor(why: Why) {
@@ -89,7 +89,6 @@ export class Accounts {
   get admin() {
     return this.admins[0]?.person
   }
-  has = (person: string) => !!this.row(person)?.password
   private get admins() {
     return this.rows().filter((r) => r.admin && r.password)
   }
@@ -146,11 +145,6 @@ export class Accounts {
     this.put(person, name, mailOf(mail), password, true)
     this.host.end(person)
   }
-  /** Somebody who is still in with the shared password there was before. */
-  claim = (person: string, name: string, mail: string, password: string) =>
-    this.save({ person, name, mail, password, admin: false }, () => {
-      if (this.has(person)) throw new Refused('has')
-    })
   /** The very first one. */
   first = (person: string, name: string, mail: string, password: string) =>
     this.save({ person, name, mail, password, admin: true }, () => {

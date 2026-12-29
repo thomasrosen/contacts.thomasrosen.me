@@ -6,7 +6,7 @@ import { KIND } from '@/model/schema'
 import { runMigrations } from '@/model/migrations'
 import { decodeUpdates } from '@/model/updates'
 import { newName } from './app'
-import { api, CARDDAV_PASSWORD, device, PASSWORD, token } from './server'
+import { account, api, CARDDAV_PASSWORD, device, PASSWORD, token } from './server'
 
 const newId = () => crypto.randomUUID()
 const basic = (user: string, password: string) => ({ authorization: `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}` })
@@ -95,14 +95,15 @@ test.describe('Das Adressbuch auf dem Server', () => {
 })
 
 test.describe('Das iPhone', () => {
-  /** Someone with an e-mail address, which is what they sign in with. */
+  /** Someone with an account: its e-mail address and password are what they sign in with. */
   async function someone() {
     const d = await device()
     const family = newName(), mail = `${family.toLowerCase()}@example.org`
     const id = createThing(d.doc, 'test', KIND.person, [{ key: 'givenName', value: 'Anna' }, { key: 'familyName', value: family }])
     addProp(d.doc, 'test', getThing(d.doc, id)!, 'email', { value: mail })
     await d.close()
-    return { id, family, auth: basic(mail, CARDDAV_PASSWORD), mail }
+    await account(id, `Anna ${family}`, mail)
+    return { id, family, auth: basic(mail, PASSWORD), mail }
   }
 
   test('braucht E-Mail und Passwort', async ({ request }) => {
@@ -110,8 +111,9 @@ test.describe('Das iPhone', () => {
     for (const path of ['/dav/', '/caldav/principal/']) {
       const ask = (headers = {}) => request.fetch(path, { method: 'PROPFIND', headers: { depth: '0', ...headers } })
       expect((await ask()).status(), path).toBe(401)
-      expect((await ask(basic(mail, 'falsch'))).status(), path).toBe(401)
-      expect((await ask(basic('fremd@example.org', CARDDAV_PASSWORD))).status(), path).toBe(401)
+      // not the one all iPhones shared before there were accounts, and not somebody without an account
+      expect((await ask(basic(mail, CARDDAV_PASSWORD))).status(), path).toBe(401)
+      expect((await ask(basic('fremd@example.org', PASSWORD))).status(), path).toBe(401)
       expect((await ask(auth)).status(), path).toBe(207)
     }
   })

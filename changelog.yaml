@@ -10,6 +10,20 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.44.1
+  summary:
+    de-DE: Das frühere gemeinsame Passwort gilt ab sofort nirgends mehr, ohne Übergangszeit.
+    en-GB: The former shared password stops working everywhere at once, without a transition period.
+  changes:
+    - area: security
+      text:
+        de-DE: Wer noch mit dem gemeinsamen Passwort angemeldet war, ist abgemeldet und meldet sich mit dem eigenen Konto an. Wer keines hat, braucht einen Einladungslink.
+        en-GB: Whoever was still signed in with the shared password is signed out and signs in with their own account. Whoever has none needs an invitation link.
+    - area: security
+      text:
+        de-DE: Kontakte und Kalender auf dem iPhone gehen nur noch mit dem Passwort des eigenen Kontos.
+        en-GB: Contacts and calendar on the iPhone only work with the password of your own account.
+
 - version: 1.44.0
   summary:
     de-DE: Es gibt kein gemeinsames Passwort mehr. Alle melden sich mit ihrem eigenen Konto an, überall mit demselben.

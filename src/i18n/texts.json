@@ -12,10 +12,6 @@
       "de-DE": "Super-Admin",
       "en-GB": "Super Admin"
     },
-    "accounts.claim-about": {
-      "de-DE": "Das gemeinsame Passwort gilt nicht mehr. Wähle dein eigenes, {name}. Damit meldest du dich auch auf anderen Geräten und mit dem iPhone an.",
-      "en-GB": "The shared password no longer works. Choose your own, {name}. You also use it on other devices and on the iPhone."
-    },
     "accounts.create": {
       "de-DE": "Konto anlegen",
       "en-GB": "Create Account"
@@ -35,10 +31,6 @@
     "accounts.from": {
       "de-DE": "Es gelten die Konten von „{name}“. Dort lädst du ein, änderst Passwörter und entfernst Konten.",
       "en-GB": "The accounts of “{name}” apply. That is where you invite people, change passwords and remove accounts."
-    },
-    "accounts.has": {
-      "de-DE": "Für {name} gibt es schon ein Konto. Melde dich damit an.",
-      "en-GB": "{name} already has an account. Sign in with it."
     },
     "accounts.hello": {
       "de-DE": "Hallo {name}",

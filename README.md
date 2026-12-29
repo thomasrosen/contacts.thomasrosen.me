@@ -594,7 +594,7 @@ Das Passwort wird nur beim Anmelden gesagt und nirgends aufgehoben (`src/server/
 
 **Eine neue Cloud einrichten:** `npm run -s account | npx wrangler secret put FIRST_ACCOUNT` fragt nach E-Mail-Adresse und Passwort und legt beides beim Worker ab, vom Passwort nur die Prüfsumme. Damit meldet man sich in der App an, sagt, wie man heißt, und ist Super-Admin. `FIRST_ACCOUNT` gilt genau einmal und kann danach weg. Neu gesetzt gilt es noch einmal: So kommt ein Super-Admin wieder hinein, der sein Passwort vergessen hat und den niemand einladen kann. Das Passwort bekommt dann die Person, auf deren Karte diese E-Mail-Adresse steht, sonst der Super-Admin.
 
-**Clouds von vor 1.44.0:** Das alte `ACCESS_KEY` öffnet nur noch eine Cloud ganz ohne Konto, um dort das erste anzulegen. Wer damit angemeldet war, bleibt es nach dem ersten Konto (oder dem Update, wenn es schon eines gibt) noch 14 Tage und wählt beim nächsten Öffnen ein eigenes Passwort (`GRACE` in `src/server/sessions.ts`). So lange gilt auch auf iPhones das alte Passwort (`CARDDAV_PASSWORD`, sonst `ACCESS_KEY`), aber nur für Personen ohne Konto. Danach können beide weg: `npx wrangler secret delete ACCESS_KEY`.
+**Clouds von vor 1.44.0:** Das alte `ACCESS_KEY` öffnet nur noch eine Cloud ganz ohne Konto, um dort das erste anzulegen; so lange gilt es (oder `CARDDAV_PASSWORD`) auch auf iPhones. Mit dem ersten Konto ist abgemeldet, wer sonst noch damit da war, und nichts gilt mehr außer Konten und API-Schlüsseln. Server, die damit angemeldet waren, gehören dann dem Super-Admin. Beide Secrets können weg: `npx wrangler secret delete ACCESS_KEY`.
 
 Manuell vom eigenen Rechner: `npx wrangler login && npm run deploy`
 

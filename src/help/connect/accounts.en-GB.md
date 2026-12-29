@@ -23,7 +23,7 @@ Every email address on their own card works for signing in. The same account wor
 
 ## Signed in with the shared password until now
 
-You stay signed in and choose your own password once, the next time you open the app. You have 14 days for this. After that you need an invitation.
+It no longer works, on the iPhone neither. Whoever was signed in with it is signed out and needs an account: a super admin sends the link. What was already changed on the device stays and is sent after signing in.
 
 ## Forgotten password
 

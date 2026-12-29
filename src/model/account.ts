@@ -16,11 +16,10 @@ export type Accounts = {
   /** whose session asks */
   own?: string
   /**
-   * Whoever asks has no account yet and has to make one before anything else. first: the very first one,
-   * with which the server is set up. claim: the shared password there was before is gone, and this device
-   * is still in with it. Since 1.44.0.
+   * Whoever asks has to make the very first account, with which the server is set up, before anything else.
+   * Since 1.44.0.
    */
-  todo?: 'first' | 'claim'
+  todo?: 'first'
   /** with `todo: 'first'`: e-mail address and password were said when the server was set up; only who it is is missing */
   given?: true
   /** the accounts are those of this other server */

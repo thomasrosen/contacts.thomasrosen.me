@@ -6,7 +6,6 @@ import { KIND } from '@/model/schema'
 import { AddressBook } from '@/server/book'
 import { Door, serve } from '@/server/http'
 import { hashPassword, passwordOf } from '@/server/password'
-import { GRACE } from '@/server/sessions'
 import { INVITED } from '@/server/accounts'
 import { memory } from './library'
 import * as encoding from 'lib0/encoding'
@@ -74,12 +73,10 @@ test('Das erste Konto legt an, wer mit dem Passwort zum Einrichten da ist, und d
   expect(await ben.list()).toMatchObject({ admin: false, first: true, todo: 'first' })
   const mira = await withMira(s)
   expect(await mira.list()).toEqual({ own: 'mira', admin: true, first: false, accounts: [{ person: 'mira', name: 'Mira Sommer', mail: 'mira@example.org', admin: true, ready: true, changed: expect.any(Number) }] })
-  // whoever is in stays in for a while, but manages no accounts
-  expect(await ben.in()).toBe(true)
+  // whoever else was in with it is out at once, and it lets nobody in again
+  expect(await ben.in()).toBe(false)
   expect(await browser(s).enter(SHARED)).toBe('wrong')
-  expect(await ben.list()).toMatchObject({ admin: false, first: false, todo: 'claim' })
-  expect((await ben.call('/api/accounts/first', { person: 'ben', name: 'Ben', mail: 'ben@example.org', password: YOURS })).status).toBe(422)
-  for (const what of ['invite', 'remove', 'password']) expect((await ben.call(`/api/accounts/${what}`, { person: 'mira', name: 'x', old: MINE, password: YOURS })).status, what).toBe(403)
+  for (const what of ['first', 'claim', 'invite', 'remove', 'password']) expect((await ben.call(`/api/accounts/${what}`, { person: 'ben', name: 'Ben', mail: 'ben@example.org', old: MINE, password: YOURS })).status, what).toBe(401)
   // somewhere else with her own password
   const phone = browser(s)
   expect(await phone.enter(MINE, 'mira@example.org')).toMatchObject({ person: 'mira' })
@@ -164,25 +161,18 @@ test('Es gilt jede E-Mail-Adresse auf der eigenen Karte, aber nur mit dem eigene
   expect(await phone.enter(YOURS, 'zweite@example.org')).toBe('wrong')
 })
 
-test('Wer noch mit dem gemeinsamen Passwort da ist, wählt sein eigenes; nach zwei Wochen ist Schluss', async () => {
-  vi.useFakeTimers({ toFake: ['Date'] })
-  const s = await server(), ben = browser(s), other = browser(s), disk = store()
-  for (const b of [ben, other]) await b.enter(SHARED)
+test('Mit dem ersten Konto ist abgemeldet, wer mit dem gemeinsamen Passwort da war; Server von vorher gehören dem Super-Admin', async () => {
+  const s = await server(), ben = browser(s), disk = store()
+  await ben.enter(SHARED)
   await signIn(disk, URL_, SHARED, { name: 'Archiv', kind: 'archive' })
-  const mira = await withMira(s), claim = (b: typeof ben, person: string, mail: string) => b.call('/api/accounts/claim', { person, name: 'Ben Falk', mail, password: YOURS })
-  // not somebody who has an account already, and not with their address
-  expect(await (await claim(ben, 'mira', 'ben@example.org')).json()).toEqual({ why: 'has' })
-  expect(await (await claim(ben, 'ben', 'mira@example.org')).json()).toEqual({ why: 'taken' })
-  expect(await (await claim(ben, 'ben', 'ben@example.org')).json()).toMatchObject({ own: 'ben', admin: false })
-  expect((await ben.list()).todo).toBeUndefined()
-  expect((await claim(ben, 'ben', 'ben@example.org')).status).toBe(403)
-  expect(await browser(s).enter(YOURS, 'ben@example.org')).toMatchObject({ person: 'ben' })
-  // a server that came in before is the super admin's
+  const mira = await withMira(s)
+  expect([await mira.in(), await ben.in()]).toEqual([true, false])
   const sessions = (await (await mira.call('/api/sessions')).json()) as { kind: string; person?: string }[]
-  expect(sessions.filter((x) => x.kind === 'archive').map((x) => x.person)).toEqual(['mira'])
-  vi.setSystemTime(Date.now() + GRACE + 1000)
-  await s.book.daily()
-  expect([await mira.in(), await ben.in(), await other.in()]).toEqual([true, true, false])
+  expect(sessions.map((x) => [x.kind, x.person]).sort()).toEqual([['archive', 'mira'], ['device', 'mira']])
+  // also one that was in before an update that brought this: nothing of it is left after the next start
+  s.kept.sql.exec(`INSERT INTO sessions (id, name, kind, key, at, used) VALUES ('alt', 'Alt', 'device', 'x', ?, ?)`, Date.now(), Date.now())
+  await server({ kept: s.kept })
+  expect(s.kept.sql.exec(`SELECT id FROM sessions WHERE id = 'alt'`).toArray()).toEqual([])
 })
 
 test('Ein neues Passwort zum Einrichten meldet ab, wer mit dem alten kam', async () => {
@@ -239,8 +229,7 @@ test('Die App auf dem Computer des Servers braucht kein Konto und kann andere ei
   expect(await ben.open(await again.invite('ben', 'Ben'), 'ben@example.org', YOURS)).toMatchObject({ person: 'ben' })
 })
 
-test('iPhone: Jede Person mit ihrem Konto; das alte Passwort gilt nur noch, bis sie eines hat, und höchstens zwei Wochen', async () => {
-  vi.useFakeTimers({ toFake: ['Date'] })
+test('iPhone: Jede Person mit ihrem Konto; das Passwort zum Einrichten gilt nur, bis es ein Konto gibt', async () => {
   const s = await server(), doc = new Y.Doc()
   for (const id of ['mira', 'ben']) {
     createThing(doc, id, KIND.person, [{ key: 'givenName', value: id }], id)
@@ -250,9 +239,7 @@ test('iPhone: Jede Person mit ihrem Konto; das alte Passwort gilt nur noch, bis 
   const dav = async (mail: string, password: string) => (await s.ask('/dav/principal/', { method: 'PROPFIND', headers: { authorization: `Basic ${btoa(`${mail}:${password}`)}` } })).status
   expect([await dav('mira@example.org', SHARED), await dav('ben@example.org', SHARED), await dav('mira@example.org', MINE)]).toEqual([207, 207, 401])
   await withMira(s)
-  expect([await dav('mira@example.org', MINE), await dav('mira@example.org', SHARED), await dav('ben@example.org', MINE), await dav('ben@example.org', SHARED)]).toEqual([207, 401, 401, 207])
-  vi.setSystemTime(Date.now() + GRACE + 1000)
-  expect([await dav('mira@example.org', MINE), await dav('ben@example.org', SHARED)]).toEqual([207, 401])
+  expect([await dav('mira@example.org', MINE), await dav('mira@example.org', SHARED), await dav('ben@example.org', MINE), await dav('ben@example.org', SHARED)]).toEqual([207, 401, 401, 401])
 })
 
 test('Raten: Nach 10 falschen muss man warten, bei Passwörtern und bei Links; ohne Anmeldung sieht niemand die Konten', async () => {
