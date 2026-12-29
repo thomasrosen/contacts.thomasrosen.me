@@ -24,7 +24,7 @@ import { addSource } from '@/model/sources'
 import { getSync } from '@/model/sync'
 import { TIMED } from '../model/spoken'
 import { transcriptParts } from '../model/transcript'
-import { CODE, LETTER, RECIPE, TABLE, TALK, TEXT } from './files'
+import { CODE, COOKIES, LETTER, RECIPE, TABLE, TALK, TEA, TEXT } from './files'
 
 /*
  * The address book of the examples: a family, their friends, an observatory. All of it is invented,
@@ -220,11 +220,11 @@ async function make() {
       ...(i % 3 === 0 && { title: ['Andromeda über Bergheim', 'Abend in Stockholm', 'Blick aus der Kuppel', 'Über den Dächern'][i / 3] }),
       dates: [{ id: `date-${i}`, value: `${day(-back)}T${21 - (i % 4)}:${10 + i}` }],
       geo: `${lat + i / 9000},${lon + i / 7000}`,
-      camera: { make: 'Beispiel', model: 'Kamera X1', lens: '50 mm f/1.8', focal: 50, aperture: 1.8, exposure: '1/60', iso: 800 },
+      camera: { make: 'Beispiel', model: i % 4 === 1 ? 'Handy Z2' : 'Kamera X1', lens: '50 mm f/1.8', focal: 50, aperture: 1.8, exposure: '1/60', iso: 800 },
       // one of them is the picture of a map
       ...(i === 6 && { sheet: { points: [{ x: 10, y: 10, at: [7.155, 50.9665] }, { x: 90, y: 10, at: [7.171, 50.9665] }, { x: 90, y: 90, at: [7.171, 50.9598] }, { x: 10, y: 90, at: [7.155, 50.9598] }] } }),
-      // new ones, still asked
-      ...(i % 7 === 0 ? { maybeBy: [ME] } : { madeBy: i % 4 === 1 ? [ME, 'jonas'] : [ME] }),
+      // new ones, and those of a phone that was only said of one photo whose it is: still asked
+      ...(i % 7 === 0 ? { maybeBy: [ME] } : i === 1 ? { madeBy: ['jonas'] } : i % 4 === 1 ? {} : { madeBy: [ME] }),
       colors: [[{ hex: '#1b2447', share: 0.58 }, { hex: '#e8a33d', share: 0.21 }, { hex: '#5b6b8c', share: 0.09 }], [{ hex: '#8c8f94', share: 0.44 }, { hex: '#3f7a4a', share: 0.32 }]][i % 2],
       auto: (i % 2 ? ['outside', 'day', 'city'] : ['outside', 'night']).map((k) => ({ id: labelId(k), by: MODELS.look })),
       faces: [], facesBy: 99, seenBy: 99, sheetBy: 99, looksBy: 99,
@@ -242,6 +242,8 @@ async function make() {
   await addText({ id: 'doc-table', name: 'Beobachtungen.csv', mime: 'text/csv', by: ME, text: TABLE, props: { table: parseCsvInfo() }, links: [{ id: 'on-table', thing: 'sternwarte' }] })
   await addText({ id: 'doc-text', name: 'Packliste.md', by: ME, text: TEXT, links: [{ id: 'on-text', thing: ids.trip }] })
   await addText({ id: 'doc-recipe', name: 'Kürbissuppe.md', by: ME, text: RECIPE, props: { labels: ['org-category-recipe'] }, links: [{ id: 'on-recipe', thing: 'karl' }] })
+  await addText({ id: 'doc-cookies', name: 'Mondkekse.md', by: ME, text: COOKIES, props: { labels: ['org-category-recipe'] }, links: [] })
+  await addText({ id: 'doc-tea', name: 'Tee.md', by: 'jonas', text: TEA, props: { labels: ['org-category-recipe'] }, links: [] })
   await addText({ id: 'doc-transcript', name: 'Transkript.md', by: ME, text: TALK, props: { transcriptOf: 'doc-audio' }, links: [{ id: 'on-transcript', thing: 'karl' }] })
   await setMediaText('doc-transcript', { by: TIMED, parts: transcriptParts(TALK).flatMap(({ text, start }) => (start === undefined ? [] : [{ text, start, words: text.split(' ').map((_, i) => i * 28) }])) })
   await addComment('mira', { on: 'doc-audio', start: 7 }, 'Das würde ich gern einmal sehen.', 'comment-1')

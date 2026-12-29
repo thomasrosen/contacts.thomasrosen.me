@@ -10,7 +10,7 @@ Claude und andere Programme, die MCP verstehen, können im Adressbuch nachschlag
 
 ## Was sie kann
 
-Fast alles, was in der App von Hand geht: suchen, Personen, Verbindungen, Termine, Orte und Fakten anlegen und ändern, Dateien bis 5 MB hinzufügen, Transkripte und Notizen schreiben, Quellen angeben, Duplikate zusammenführen. Bis zu 50 Schritte auf einmal.
+Fast alles, was in der App von Hand geht: suchen, Personen, Verbindungen, Termine, Orte und Fakten anlegen und ändern, Dateien bis 5 MB hinzufügen, Transkripte und Notizen schreiben, Quellen angeben, Duplikate zusammenführen. Bis zu 10 Schritte auf einmal.
 
 Wie etwas funktioniert, kann sie in dieser Hilfe nachlesen.
 
@@ -27,7 +27,7 @@ Wie etwas funktioniert, kann sie in dieser Hilfe nachlesen.
 
 Jeder Schlüssel hat eigene Rechte je Bereich: lesen, schreiben, löschen. Ein neuer darf nicht löschen. Er gilt höchstens ein Vierteljahr und lässt sich jederzeit abschalten. Was er ändert, steht unter der Person, für die er handelt.
 
-Löschen und Ersetzen geht nur in zwei Schritten: Erst sagt der Server, was passieren würde, dann muss es bestätigt werden.
+Löschen und Ersetzen geht nur in zwei Schritten: Erst sagt der Server, was passieren würde, dann muss es bestätigt werden. Das geht nur einzeln, nie mehreres auf einmal.
 
 ## Wie sie arbeiten soll
 

@@ -6,6 +6,7 @@ import { factPlace } from '../model/factPlaces'
 import { factSource } from '../model/factText'
 import { factsOf, idsIn, isOpen, mediaPage, type Fact } from '../model/facts'
 import { ORG_FIELDS, PERSON_FIELDS } from '../model/fields'
+import type { MakerGuess } from '../model/makers'
 import { askedMakers, docKind, isNote, mediaKind, sortTime, takenAt, type Media } from '../model/media'
 import { noisesOf, voicesOf } from '../model/voices'
 import { labelsOn } from '../model/mediaLabels'
@@ -149,7 +150,8 @@ function heard(c: Context, m: Media) {
     sounds: sounds.length ? sounds.slice(0, 200).map((n) => ({ sound: n.kind, from: n.from, to: n.to })) : undefined,
   }
 }
-export function medium(c: Context, m: Media, full = false) {
+/** `guess`: who probably made it, as far as somebody worked it out (makers.ts). */
+export function medium(c: Context, m: Media, full = false, guess?: MakerGuess) {
   const onIt = (id: string) => (getThing(c.doc, resolveWho(c.doc, id)) ? resolveWho(c.doc, id) : id)
   return filled({
     id: m.id,
@@ -169,7 +171,8 @@ export function medium(c: Context, m: Media, full = false) {
       return r.name ? [filled({ link: l.id, ...r, spot: full ? l.shape : undefined, as: l.as })] : []
     }),
     madeBy: refs(c, m.props.madeBy ?? []),
-    maybeMadeBy: refs(c, askedMakers(m)),
+    maybeMadeBy: refs(c, guess?.by ?? askedMakers(m)),
+    maybeBecause: guess && guess.why !== 'added' ? { of: guess.why, percent: Math.round(guess.sure * 100), camera: guess.cam || undefined } : undefined,
     labels: labelsOn(c.doc, m).map((l) => ({ id: l.id, name: l.label, by: l.by || 'hand' })),
     ai: m.props.madeWith,
     transcriptOf: m.props.transcriptOf,

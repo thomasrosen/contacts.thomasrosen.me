@@ -1,7 +1,7 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { locale, number, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
-import { ArrowUpDown, Check, ChevronsUpDown, GridView, Images, Loader, Play, ScanFace, Stacks, TriangleAlert, X } from '@/components/icons'
+import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader, Play, ScanFace, TriangleAlert, X } from '@/components/icons'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
@@ -24,7 +24,7 @@ import { likelyOn } from '@/model/whoOnIt'
 import { dropSpot, nameSpot, placedOn, unnamedIn, type Unnamed } from '@/model/unnamed'
 import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
 import { wordSearch } from '@/model/events'
-import { pileName } from '@/model/pileNames'
+import { pileNamed } from '@/model/pileNames'
 import { heap, type Heap } from '@/model/piles'
 import { fold, usePile, useStacks } from '@/model/stacked'
 import { throttledSave, useUi } from '@/state/ui'
@@ -43,20 +43,9 @@ import { FileIcon, fileType, MediaCrop } from './MediaView'
 import { MakersButton } from './MakerQuestions'
 import { setReveal, showPhoto } from './open'
 import { LikeChoice } from './pictureSearch'
+import { StacksButton, StacksBy, useStacked } from './Stacks'
 import { StepsButton, UploadRing } from './Steps'
 import { createNamed } from './things'
-
-/** So many stacks are remembered in which everything lies side by side. */
-const FLAT = 200
-/** Whether photos lie on stacks in what is open, the whole gallery or one of its stacks. Each has a switch of its own. */
-function useStacked(): [on: boolean, set: (on: boolean) => void] {
-  const { filter } = useApp(), pile = pileIn(filter)
-  const on = useUi((u) => (pile ? !u.pilesFlat.includes(pile) : u.photoStacks))
-  return [on, (on) => {
-    const ui = useUi.getState(), rest = ui.pilesFlat.filter((id) => id !== pile)
-    ui.set(pile ? { pilesFlat: on ? rest : [pile, ...rest].slice(0, FLAT) } : { photoStacks: on })
-  }]
-}
 
 /** The photos the view shows now, also what the open one is paged through with; of nearly equal ones only the one on top, with all of them in `stacks`. */
 export function usePhotos() {
@@ -69,13 +58,13 @@ export function usePhotos() {
 }
 /** The same with stacks in stacks. */
 function useHeaps() {
-  const { doc, filter, view } = useApp(), shown = usePhotos(), { list, stacks, all, by } = shown
+  const { doc, filter, view } = useApp(), made = useUi((u) => u.photosBy), shown = usePhotos(), { list, stacks, all, by } = shown
   // the most similar ones have an order of their own
-  const on = useStacked()[0] && view !== 'trash' && !pictureIn(filter), items = usePile(doc, pileIn(filter), on)
+  const on = useStacked()[0] && view !== 'trash' && !pictureIn(filter), items = usePile(doc, pileIn(filter), on, { files: false, by: made })
   const heaped = useMemo(() => {
     if (!on || !items) return { list, stacks, heaps: NO_HEAPS }
     const { list: some, heaps } = heap(all, items, by)
-    return { ...fold(some, by), heaps }
+    return { ...fold(some, by, heaps), heaps }
   }, [on, items, list, stacks, all, by])
   // before it is known what lies where, everything would lie side by side for a moment
   return { ...shown, ...heaped, busy: shown.busy || (on && !items), wait: on && !items }
@@ -231,6 +220,7 @@ function Grid({ things }: { things: string[] }) {
         <LikeChoice />
         {first && <GlassGroup className="h-(--ctl) px-4 text-sm font-medium">{monthTitle(first)}</GlassGroup>}
         <div className="ml-auto flex gap-2">
+          <StacksBy />
           <StacksButton shown={!!heaps.size || !!stacks.size} />
           <MakersButton />
           <StepsButton />
@@ -250,17 +240,6 @@ function StacksRow() {
   const [on, set] = useStacked()
   return <SwitchRow label={tr('photos.stacks')} checked={on} onChange={set} />
 }
-/** Everything in what is open side by side, or on stacks. Only where there are some. */
-function StacksButton({ shown }: { shown: boolean }) {
-  const { view, filter } = useApp(), [on, set] = useStacked()
-  if (view === 'trash' || pictureIn(filter) || (on && !shown)) return null
-  const label = on ? tr('photos.stacks-hide') : tr('photos.stacks-show')
-  return (
-    <GlassButton className="size-(--ctl)" title={label} aria-label={label} aria-pressed={on} onClick={() => set(!on)}>
-      {on ? <GridView className="size-5" /> : <Stacks className="size-5" />}
-    </GlassButton>
-  )
-}
 
 /** The top one flies to its place in it when a photo is closed; more than these would only fill the page. */
 const FLY = 300
@@ -268,7 +247,7 @@ const FLY = 300
 function PileTile({ m, heap: { pile, list }, style }: { m: Media; heap: Heap<Shown>; style: React.CSSProperties }) {
   const { doc, filter } = useApp()
   const src = useAnySrc(m, 400), n = list.length
-  const { title, sub } = pileName(doc, pile), here = new Set(list.map((x) => x.id))
+  const { title, sub } = pileNamed(doc, pile), here = new Set(list.map((x) => x.id))
   const under = [...new Set([...pile.cover.filter((id) => here.has(id)), ...list.map((x) => x.id)])].filter((id) => id !== m.id).slice(0, 2)
   return (
     <button

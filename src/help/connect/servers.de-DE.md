@@ -1,7 +1,7 @@
 ---
 about: Was ohne Internet geht, wo alles liegt und wie es gesichert wird.
 words: offline, Server, Synchronisieren, Abgleich, Cloud, Sicherung, Backup, Speicherplatz, Archiv, Passwort, eigener Server
-see: import-export, tidy-up
+see: accounts, import-export, tidy-up
 ---
 # Offline, Server und Sicherungen
 
@@ -13,7 +13,7 @@ Internet braucht es für Originale von Fotos und Videos, die nicht auf dem Gerä
 
 ## Wer was sieht
 
-Wer das Passwort hat, sieht alles. Einstellungen > Server zeigt die angemeldeten Geräte und meldet einzelne ab.
+Wer angemeldet ist, sieht alles, mit [eigenem Konto](help:accounts) oder dem gemeinsamen Passwort. Einstellungen > Server zeigt die angemeldeten Geräte und meldet einzelne ab.
 
 ## Eigener Server
 

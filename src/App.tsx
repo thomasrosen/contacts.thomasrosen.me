@@ -21,6 +21,7 @@ import { PlacesPanel } from '@/components/PlacesList'
 import { AppHeader, TopBar } from '@/components/MainViewSwitch'
 import { SearchPage } from '@/components/SearchPage'
 import { Documents } from '@/components/doc/Documents'
+import { Recipes } from '@/components/doc/Recipes'
 import { Photos } from '@/components/photo/Photos'
 import { PhotoViewer } from '@/components/photo/PhotoViewer'
 import { toAlbums } from '@/components/photo/albums'
@@ -30,6 +31,7 @@ import { signOutAndWipe } from '@/model/sync'
 import { ScreenDrop } from '@/components/ScreenDrop'
 import { CountViews } from '@/components/Usage'
 import { WhoAmI } from '@/components/WhoAmI'
+import { InvitePage, linkOpened, MailOnCard } from '@/components/Accounts'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -63,7 +65,7 @@ import { loadTexts } from '@/model/mediaText'
 import { getRoots } from '@/model/schema'
 import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
-import { enter, exchangeOld, keepWays, nowSignedIn, nowSignedOut, signedInSince } from '@/model/door'
+import { enter, exchangeOld, keepWays, lastMail, nowSignedIn, nowSignedOut, signedInSince } from '@/model/door'
 import { allowedChanged, mainServer, remember, signInTo, strip } from '@/model/servers'
 import { canLeave, desktop, setUpAgain } from '@/model/desktop'
 import { watchLimit } from '@/model/storageLimit'
@@ -99,11 +101,24 @@ const MapLoading = () => (
 export default function App() {
   // since when somebody is signed in; who you are is chosen in the next step (WhoAmI)
   const [since, setSince] = useState(signedInSince)
-  const [rejected, setRejected] = useState(false)
+  const [rejected, setRejected] = useState(false), [link, setLink] = useState(linkOpened)
+  useEffect(() => {
+    const look = () => setLink(linkOpened())
+    addEventListener('hashchange', look)
+    return () => removeEventListener('hashchange', look)
+  }, [])
+  /** The link was used, or it is not wanted: it stays in no address. */
+  const linkDone = (now?: string) => {
+    window.history.replaceState(null, '', '/')
+    setLink('')
+    if (now) setSince(now)
+  }
   return (
     <>
       <ErrorBoundary>
-        {since !== null ? (
+        {link ? (
+          <InvitePage key={link} token={link} onDone={linkDone} onLeave={() => linkDone()} />
+        ) : since !== null ? (
           <Main
             since={since}
             onSignedIn={setSince}
@@ -132,7 +147,7 @@ export default function App() {
 }
 
 function Login({ onDone, rejected }: { onDone: (since: string) => void; rejected?: boolean }) {
-  const [password, setPassword] = useState(''), [busy, setBusy] = useState(false)
+  const [mail, setMail] = useState(lastMail), [password, setPassword] = useState(''), [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [server, setServer] = useState<Choice>(mainServer)
   useEffect(endSplash, [])
@@ -142,7 +157,7 @@ function Login({ onDone, rejected }: { onDone: (since: string) => void; rejected
     if (url === undefined) return setError(tr('servers.address-wrong'))
     if (busy) return
     setBusy(true)
-    const found = await enter(url, password).finally(() => setBusy(false))
+    const found = await enter(url, password, mail.trim()).finally(() => setBusy(false))
     if (typeof found === 'string') return setError(tr(ENTER_ERRORS[found]))
     remember(strip(found))
     signInTo(found)
@@ -154,8 +169,12 @@ function Login({ onDone, rejected }: { onDone: (since: string) => void; rejected
         <img src="/icon.svg" alt="" className="size-12 rounded-xl" />
         <h1 className="text-lg font-semibold">{tr('common.contacts')}</h1>
         <div className="grid gap-1">
-          <Label>{tr('common.password')}</Label>
-          <Input autoFocus type="password" autoComplete="current-password" className="h-10 text-base" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Label htmlFor="login-mail">{tr('common.email')}</Label>
+          <Input id="login-mail" type="email" autoComplete="username" autoCapitalize="none" placeholder={tr('app.mail-shared')} className="h-10 text-base" value={mail} onChange={(e) => (setMail(e.target.value), setError(''))} />
+        </div>
+        <div className="grid gap-1">
+          <Label htmlFor="login-password">{tr('common.password')}</Label>
+          <Input id="login-password" autoFocus={!!mail} type="password" autoComplete="current-password" className="h-10 text-base" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         {/* with another one what is here would no longer fit: only after signing out */}
         {!rejected && <ServerChoice value={server} onChange={(s) => (setServer(s), setError(''))} />}
@@ -758,6 +777,8 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
                 <Photos />
               ) : mainView === 'documents' ? (
                 <Documents />
+              ) : mainView === 'recipes' ? (
+                <Recipes />
               ) : mainView === 'stats' ? (
                 <Dashboard />
               ) : mainView === 'facts' ? (
@@ -814,6 +835,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
       {localReady && <PhotoSync />}
       {localReady && !oldFormat && !choosing && <GeoSync />}
       {localReady && !oldFormat && !choosing && <ServerRequests />}
+      {synced && !oldFormat && !choosing && <MailOnCard />}
       {localReady && !oldFormat && !choosing && <AiOffer />}
     </Ctx.Provider>
   )

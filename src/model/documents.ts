@@ -8,7 +8,7 @@ import { mediaFile, videoSource } from './mediaPictures'
 import { hasText, loadTexts, onTranscript, partsOf, pullTexts, setWriter, setMediaText, textNow, writtenText } from './mediaText'
 import { labelFile } from './photoLook'
 import { OCR_VERSION, readPicture } from './ocr'
-import { displayName, getThing, isDeleted, kindOf, liveThings, resolveWho, uid, val } from './ops'
+import { collator, displayName, getThing, isDeleted, kindOf, liveThings, resolveWho, uid, val } from './ops'
 import { mediaPage } from './facts'
 import { guideIn, guideKind } from './guide'
 import { ALGORITHM, GUIDE_LABELS, guideLabel, labelPatch } from './mediaLabels'
@@ -76,6 +76,8 @@ export function guideOf(m: Media) {
   const kind = guideLabel(m), text = kind && plain(m) ? whole(m) : undefined
   return text !== undefined ? guideIn(text, kind!) : undefined
 }
+/** Everything with the label "Rezept", by name: also a photo or PDF of one, if somebody gave it that. */
+export const recipes = (): Media[] => files().filter((m) => guideLabel(m) === 'recipe').map((m) => ({ m, title: docTitle(m) })).sort((a, b) => collator.compare(a.title, b.title)).map((x) => x.m)
 /** What a text says it is without having the label: written so by another app, or before the label decided. Whoever took it off meant it. */
 function unlabelled(m: Media) {
   const kind = plain(m) && !m.deletedAt && !guideLabel(m) ? guideKind(whole(m) ?? '') : undefined

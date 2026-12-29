@@ -2,11 +2,11 @@
 about: Which files the app shows, reads and searches.
 words: syntax, colours, file, document, PDF, Excel, Word, ZIP, JSON, YAML, XML, HTML, log, code, file type, format, upload, size, file extension
 tools: add_file, get_media, list_media, write_text, replace_text, get_mentions
-see: markdown, tables, transcripts, mentions
+see: stacks, markdown, tables, transcripts, mentions
 ---
 # Files
 
-“Files” shows everything in the library, photos and videos too. Add files with the plus or drag them into the window. Every type of file can be kept. What the app can do with it:
+“Files” shows everything in the library, photos and videos too. They lie on [stacks](help:stacks). Add files with the plus or drag them into the window. Every type of file can be kept. What the app can do with it:
 
 | Type of file | View | Search inside | Change |
 | --- | --- | --- | --- |

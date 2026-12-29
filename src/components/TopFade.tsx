@@ -40,6 +40,8 @@ export function viewGround(view: MainView, calendar: UiState['calendar']): strin
       return 'var(--muted)'
     case 'documents':
       return 'light-dark(var(--muted), var(--background))'
+    case 'recipes':
+      return 'var(--guide-page)'
     case 'stats':
       return PAPER
     case 'events':

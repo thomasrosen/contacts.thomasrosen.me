@@ -1,8 +1,9 @@
 import { useEffect, type ReactNode } from 'react'
 import { create } from 'zustand'
-import { AppWindow, ChevronLeft, ChevronRight, ExternalLink, HardDrive, X } from '@/components/icons'
+import { AppWindow, ChevronLeft, ChevronRight, ExternalLink, HardDrive, Users, X } from '@/components/icons'
 import { tr } from '@/i18n'
 import { desktop, joinHere, useDesktop } from '@/model/desktop'
+import { AccountList, useAccounts } from './Accounts'
 import { SwitchRow } from './calendar/setting-row'
 import { ComputerPage } from './DesktopSettings'
 import { Group } from './Grouped'
@@ -14,21 +15,23 @@ import { DESKTOP_APPS } from './Updates'
 
 /*
  * What this app is connected with, and which version of everything runs: a short list, and a page of its
- * own for each server and for the devices that are signed in. What is being sent stands in SyncOverview.tsx.
+ * own for each server, for the accounts and for the devices that are signed in. What is being sent stands in SyncOverview.tsx.
  */
 
-/** `page`: a server (its key), 'devices', or nothing for the list. */
+/** `page`: a server (its key), 'devices', 'accounts', or nothing for the list. */
 const useOpen = create<{ open: boolean; page?: string }>(() => ({ open: false }))
 export const openServers = () => useOpen.setState({ open: true, page: undefined })
 const go = (page?: string) => useOpen.setState({ page })
 const close = () => useOpen.setState({ open: false })
 
 export function ServerSettings({ page, onPage: open = go, onClose = close }: { page?: string; onPage?: (page?: string) => void; onClose?: () => void }) {
-  const servers = useServers(), mine = useDesktop(), row = servers.rows.find((r) => r.key === page)
-  const inside = page === 'devices' || !!row
+  const servers = useServers(), mine = useDesktop(), [accounts] = useAccounts(), row = servers.rows.find((r) => r.key === page)
+  const inside = page === 'devices' || page === 'accounts' || !!row
   const content: ReactNode =
     page === 'devices' ? (
       <SignedIn />
+    ) : page === 'accounts' ? (
+      <AccountList />
     ) : row?.own === 'computer' && mine ? (
       <ComputerPage state={mine} row={row} />
     ) : row ? (
@@ -37,6 +40,13 @@ export function ServerSettings({ page, onPage: open = go, onClose = close }: { p
       <>
         <ServerList servers={servers} onOpen={open} />
         <Group>
+          {accounts && (
+            <ListRow onClick={() => open('accounts')} className="py-2.5">
+              <Users className="size-5 text-muted-foreground" />
+              <RowText title={tr('accounts.title')} />
+              <ChevronRight className="size-4 text-muted-foreground" />
+            </ListRow>
+          )}
           <ListRow onClick={() => open('devices')} className="py-2.5">
             <AppWindow className="size-5 text-muted-foreground" />
             <RowText title={tr('servers.signed-in')} />
@@ -69,7 +79,7 @@ export function ServerSettings({ page, onPage: open = go, onClose = close }: { p
             </RoundButton>
           )
         }
-        title={page === 'devices' ? tr('servers.signed-in') : (row?.name ?? tr('servers.window'))}
+        title={page === 'devices' ? tr('servers.signed-in') : page === 'accounts' ? tr('accounts.title') : (row?.name ?? tr('servers.window'))}
         subtitle={row?.own === 'computer' && row.name !== tr('desktop.this-computer') ? tr('desktop.this-computer') : undefined}
       />
       {/* every page begins at its top */}

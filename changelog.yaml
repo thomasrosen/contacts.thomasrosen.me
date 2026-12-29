@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.33.3
+- version: 1.37.2
   summary:
     de-DE: App und Server auf dem Computer sind jetzt ein gemeinsames Update mit einem Knopf.
     en-GB: The app and the server on the computer are now one update with one button.
@@ -27,6 +27,108 @@
       text:
         de-DE: Einen eigenen Knopf gibt es nur noch, wenn die Desktop-App neu geladen werden muss.
         en-GB: There is a separate button only when the desktop app has to be downloaded again.
+
+- version: 1.37.1
+  summary:
+    de-DE: Eine verbundene KI kann nicht mehr beliebig viel auf einmal erledigen. Was eine Bestätigung braucht, geht nur noch einzeln.
+    en-GB: A connected AI can no longer do any number of things at once. Whatever needs a confirmation only works one at a time.
+  changes:
+    - area: security
+      text:
+        de-DE: Löschen, Entfernen, Zusammenführen und Ersetzen muss eine KI einzeln anfragen. Ein Ja gilt nie für mehreres.
+        en-GB: An AI has to ask for every deletion, removal, merge and replacement separately. One yes never covers several.
+    - area: server
+      text:
+        de-DE: Eine KI kann höchstens 10 Schritte auf einmal schicken, vorher waren es 50.
+        en-GB: An AI can send at most 10 steps at once, before it was 50.
+
+- version: 1.37.0
+  summary:
+    de-DE: Die App lernt, wer mit welcher Kamera fotografiert, und schlägt vor, von wem Fotos und Videos sind.
+    en-GB: The app learns who takes photos with which camera, and suggests who made photos and videos.
+  changes:
+    - area: photos
+      text:
+        de-DE: Vorschläge gibt es jetzt auch für ältere Fotos. Sie richten sich nach Kamera, Zeit, Selfies, den Personen darauf und der Art der Aufnahme.
+        en-GB: There are now suggestions for older photos, too. They are based on camera, time, selfies, who is in the photo and how it was taken.
+    - area: photos
+      text:
+        de-DE: Die Glocke fasst alle Fotos einer Kamera zu einer Frage zusammen. Du kannst sie zusammen oder einzeln beantworten.
+        en-GB: The bell combines all photos of one camera into one question. You can answer them together or one by one.
+    - area: photos
+      text:
+        de-DE: Neben jedem Vorschlag steht, warum. Nach „Stimmt nicht“ kommt dieselbe Person für dieses Foto nicht wieder.
+        en-GB: Every suggestion says why. After “Not Right”, the same person is not suggested for that photo again.
+    - area: general
+      text:
+        de-DE: Eine verbundene KI sieht dieselben Vorschläge und kann deine Antworten eintragen.
+        en-GB: A connected AI sees the same suggestions and can enter your answers.
+
+- version: 1.36.0
+  summary:
+    de-DE: Alle Rezepte stehen jetzt in einer eigenen Ansicht.
+    en-GB: All recipes now have a view of their own.
+  changes:
+    - area: documents
+      text:
+        de-DE: „Rezepte“ wählst du oben in der Navigation aus. Sie sieht aus wie das Inhaltsverzeichnis eines Kochbuchs, mit Bild, Titel und Dauer.
+        en-GB: Choose “Recipes” in the navigation at the top. It looks like the contents page of a cookbook, with picture, title and duration.
+    - area: documents
+      text:
+        de-DE: Suchen und Filtern geht dort wie überall, neue Rezepte legst du mit „Hinzufügen“ an.
+        en-GB: You search and filter there as everywhere, and create new recipes with “Add”.
+
+- version: 1.35.0
+  summary:
+    de-DE: Stapel heißen nach dem, was darauf ist, und es gibt sie jetzt auch in „Dateien“. Du wählst, wonach gestapelt wird.
+    en-GB: Stacks are named after what is in them, and “Files” has them now, too. You choose what they are made by.
+  changes:
+    - area: photos
+      text:
+        de-DE: Ein Stapel heißt nach dem Titel oder nach bis zu drei Orten, Organisationen, Personen, Dingen oder Labels, die das meiste darin gemeinsam hat. Das Datum steht darunter.
+        en-GB: A stack is named after a title, or up to three places, organisations, people, things or labels that most of it has in common. The date is below.
+    - area: photos
+      text:
+        de-DE: „Stapeln nach“ oben rechts stapelt nach Datum, Dateityp, Labels oder Zusammenhang. Ein Foto kann dabei in mehreren Stapeln liegen.
+        en-GB: “Stack By” at the top right stacks by date, file type, labels or what belongs together. A photo can then lie in several stacks.
+    - area: documents
+      text:
+        de-DE: Alle Dateitypen liegen zusammen in Stapeln, darin wieder in kleineren. Auch hier lässt sich wählen, wonach, und alles nebeneinander zeigen.
+        en-GB: All types of files lie together in stacks, with smaller ones inside. Here, too, you can choose what they are made by, or show everything side by side.
+    - area: documents
+      text:
+        de-DE: „Dateien“ zeigt jetzt auch die ältesten Fotos.
+        en-GB: “Files” now shows even the oldest photos.
+    - area: general
+      text:
+        de-DE: Eine verbundene KI kann dieselben Stapel ansehen, auch die der Dateien.
+        en-GB: A connected AI can look at the same stacks, those of the files, too.
+
+- version: 1.34.0
+  summary:
+    de-DE: Jede Person kann ein eigenes Konto mit eigenem Passwort bekommen. Dafür reicht ein Link, den die Person einmal öffnet.
+    en-GB: Everybody can get an account and password of their own. All it takes is a link the person opens once.
+  changes:
+    - area: security
+      text:
+        de-DE: Unter „Server“, „Konten“ legst du dein eigenes Konto an. Wer das erste anlegt, ist Super-Admin und lädt andere ein.
+        en-GB: Under “Servers”, “Accounts” you create your own account. Whoever creates the first one is the super admin and invites others.
+    - area: security
+      text:
+        de-DE: Ein Einladungslink gilt einmal und 7 Tage. Wer sein Passwort vergessen hat, bekommt einen neuen.
+        en-GB: An invitation link works once and for 7 days. Whoever forgot their password gets a new one.
+    - area: security
+      text:
+        de-DE: Wird ein Konto entfernt oder sein Passwort geändert, sind die anderen Geräte sofort abgemeldet.
+        en-GB: When an account is removed or its password changed, its other devices are signed out at once.
+    - area: security
+      text:
+        de-DE: Ein neues gemeinsames Passwort meldet nur noch ab, wer sich damit angemeldet hat.
+        en-GB: A new shared password only signs out those who signed in with it.
+    - area: general
+      text:
+        de-DE: Mit einem Konto fragt die App nicht mehr, wer du bist.
+        en-GB: With an account the app no longer asks who you are.
 
 - version: 1.33.2
   summary:

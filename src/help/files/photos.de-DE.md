@@ -2,7 +2,7 @@
 about: Bibliothek, Alben, Stapel, Videos und was die App auf Fotos erkennt.
 words: Foto, Bild, Video, Galerie, Album, Stapel, ähnlich, drehen, Farbe, Text im Bild, Screenshot, Original
 tools: list_media, get_media, change_media, remove_from_media, get_similar, remove_original
-see: stacks, faces, documents, labels, mentions
+see: makers, stacks, faces, documents, labels, mentions
 ---
 # Fotos und Videos
 
@@ -10,7 +10,7 @@ Alle Fotos und Videos liegen in einer gemeinsamen Bibliothek. Das Original bleib
 
 ## Angaben
 
-Datum, Ort, wer darauf ist, wer es gemacht hat („Erstellt von“), [Labels](help:labels) und [Notizen](help:notes). Datum und Ort liest die App aus der Datei.
+Datum, Ort, wer darauf ist, [wer es gemacht hat](help:makers) („Erstellt von“), [Labels](help:labels) und [Notizen](help:notes). Datum und Ort liest die App aus der Datei.
 
 ## Alben und Stapel
 

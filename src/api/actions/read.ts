@@ -7,13 +7,14 @@ import { namedGenerations } from '../../model/generations'
 import { birthYear, familyMembers, kinName, parentsByChild, relationOf, stepText } from '../../model/kinship'
 import { LEVELS } from '../../model/languages'
 import { lifeOf, lifeText, type LifeEntry } from '../../model/life'
-import { askedMakers, hasPicture, isCode, isNote, sortTime, type Media } from '../../model/media'
-import { CATEGORY_TYPES, categoryOf, dateWithLabel, deletedPropsOf, displayName, endKindOf, fittingCategories, getThing, kindOf, linksBetween, linksOf, liveCategories, liveLinks, liveSocialServices, liveThings, personSubInfo, propsOf, propValue, storedLabels, whoName, type CategoryInfo } from '../../model/ops'
+import { guessMakersOf, type MakerGuess } from '../../model/makers'
+import { hasPicture, isCode, isNote, sortTime, type Media } from '../../model/media'
+import { CATEGORY_TYPES, categoryOf, dateWithLabel, deletedPropsOf, displayName, endKindOf, fittingCategories, getThing, isDeleted, kindOf, linksBetween, linksOf, liveCategories, liveLinks, liveSocialServices, liveThings, mergedIds, personSubInfo, propsOf, propValue, storedLabels, whoName, type CategoryInfo } from '../../model/ops'
 import { orgsAbove, orgsBelow, orgStructure } from '../../model/orgTree'
 import { EVENT_TYPES, holidaysIn, isYearly } from '../../model/ownHolidays'
-import { eventSpans } from '../../model/eventTime'
-import { pileName } from '../../model/pileNames'
-import { findPile, flat, pileKind, pileOf, type Pile } from '../../model/piles'
+import { pilesAsk } from '../../model/eventTime'
+import { pileName, type Knows } from '../../model/pileNames'
+import { findPile, flat, pileKind, pileOf, PILES_BY, scopeOf, type Pile, type Scope } from '../../model/piles'
 import { labelIds, labelsOn } from '../../model/mediaLabels'
 import { likeOf, similarAmong } from '../../model/photoAlike'
 import { byRank, dateHint, infoOf, stackAround } from '../../model/stacks'
@@ -424,16 +425,17 @@ export const reading = [
     about: 'Photos, videos, documents, tables and recordings of the library, newest first, with who and what is on them.',
     effect: 'read',
     needs: [],
-    input: object({ shows: maybe(id('Only those that show or belong to this person, organisation, place, event or thing.')), madeBy: maybe(id('Only those made by this person.')), askMaker: maybe(yes('True: only those where it is still open whether "maybeMadeBy" made it (answer with change_media, "makerIs").')), query: maybe(text('Words in the name, in what is noted on it, or one of its labels.')), label: maybe(id('Only those with this label (ids from get_options).')), color: maybe(text('Only those with this colour or one that is very close, like "#ffcc00".', { pattern: '^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$' })), area: maybe(oneOf(['photos', 'videos', 'files'], 'Only these.')), isNote: maybe(yes('True: only notes; false: everything else.')), ...paging }),
+    input: object({ shows: maybe(id('Only those that show or belong to this person, organisation, place, event or thing.')), madeBy: maybe(id('Only those made by this person.')), askMaker: maybe(yes('True: only those the app asks about: "maybeMadeBy" probably made it, as learned from the others ("maybeBecause": their "camera", a "selfie", or the "look" of it), or only added it. The person answers, not you; write it down with change_media, "makerIs" or for many at once "madeBy" and "notMadeBy".')), query: maybe(text('Words in the name, in what is noted on it, or one of its labels.')), label: maybe(id('Only those with this label (ids from get_options).')), color: maybe(text('Only those with this colour or one that is very close, like "#ffcc00".', { pattern: '^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$' })), area: maybe(oneOf(['photos', 'videos', 'files'], 'Only these.')), isNote: maybe(yes('True: only notes; false: everything else.')), ...paging }),
     run: async (c, i) => {
       const q = fold(i.query ?? '').split(/\s+/).filter(Boolean)
       const noted = new Map<string, string[]>()
       if (q.length)
         for (const n of await c.library.all())
           if (n.props.comment && !n.deletedAt && !n.purged) noted.set(n.props.comment.on, [...(noted.get(n.props.comment.on) ?? []), ...((await c.library.text(n.id)) ?? []).map((p) => p.text)])
-      const all = (await visibleMedia(c)).filter((m) => (i.isNote === undefined || isNote(m) === i.isNote) && (!i.area || areaOfMedia(m) === i.area) && (!i.shows || m.links.some((l) => l.thing === i.shows)) && (!i.madeBy || m.props.madeBy?.includes(i.madeBy)) && (!i.askMaker || askedMakers(m).length > 0) && (!i.label || labelsOn(c.doc, m).some((l) => l.id === i.label)) && (!i.color || hasColor(m.props.colors, parseColor(i.color)!)) && q.every((w) => fold([m.name, m.props.title, ...(noted.get(m.id) ?? []), ...labelsOn(c.doc, m).map((l) => l.label)].join(' ')).includes(w)))
+      const guesses = i.askMaker ? await guessesFor(c) : undefined
+      const all = (await visibleMedia(c)).filter((m) => (i.isNote === undefined || isNote(m) === i.isNote) && (!i.area || areaOfMedia(m) === i.area) && (!i.shows || m.links.some((l) => l.thing === i.shows)) && (!i.madeBy || m.props.madeBy?.includes(i.madeBy)) && (!guesses || guesses.has(m.id)) && (!i.label || labelsOn(c.doc, m).some((l) => l.id === i.label)) && (!i.color || hasColor(m.props.colors, parseColor(i.color)!)) && q.every((w) => fold([m.name, m.props.title, ...(noted.get(m.id) ?? []), ...labelsOn(c.doc, m).map((l) => l.label)].join(' ')).includes(w)))
       const out = page(all.sort((a, b) => sortTime(b) - sortTime(a)), i)
-      return { ...out, items: out.items.map((m) => medium(c, m)) }
+      return { ...out, items: out.items.map((m) => medium(c, m, false, guesses?.get(m.id))) }
     },
   }),
   action({
@@ -444,7 +446,7 @@ export const reading = [
     needs: [],
     input: object({ id: id('Id of the photo or file.'), with: maybe(oneOf(['details', 'text', 'picture', 'camera-data', 'versions'], 'What to give besides the details. "versions": what a text said before, the newest first.')), from: maybe(whole('Of a very long text: the "next" of the answer before.', 0, 1_000_000)) }),
     run: async (c, i) => {
-      const m = await media(c, i.id, 'read'), said = (await visibleMedia(c)).filter((x) => x.props.transcriptOf === m.id), all = { ...medium(c, m, true), ...(said.length ? { transcripts: said.map((x) => x.id) } : {}) }
+      const m = await media(c, i.id, 'read'), said = (await visibleMedia(c)).filter((x) => x.props.transcriptOf === m.id), all = { ...medium(c, m, true, hasPicture(m) && !m.props.madeBy?.length ? (await guessesFor(c)).get(m.id) : undefined), ...(said.length ? { transcripts: said.map((x) => x.id) } : {}) }
       if (i.with === 'camera-data') return { ...all, tags: await c.library.exif(m.id) }
       if (i.with === 'text') {
         const read = await c.library.text(m.id), heard = said[0] ? await c.library.text(said[0].id) : null, parts = read ?? heard
@@ -476,23 +478,29 @@ export const reading = [
   action({
     name: 'get_stacks',
     title: 'api.get-stacks',
-    about: 'The gallery as it is shown: photos and videos on stacks, and those in smaller ones. They follow from the events, from recipes and guides with photos, and from when and where the photos were taken; nothing is stored. Without "stack" the whole gallery, with it what lies in that one, the newest first. "kind": event, doc (a recipe or guide), trip, day, part (of a day). Nearly equal photos (get_stack) are listed one by one.',
+    about: 'The gallery as it is shown: photos and videos on stacks, and those in smaller ones. They follow from the events, from recipes and guides with photos, and from when and where the photos were taken; nothing is stored. Without "stack" the whole gallery, with it what lies in that one, the newest first. "kind": event, doc (a recipe or guide), trip, day, part (of a day), month, year, type (kind of file), label, match (what belongs together). "by": what the stacks are made by; with "labels" and "match" the same photo can lie in several. "files": of all files, documents and recordings too, instead of the gallery. Nearly equal photos (get_stack) are listed one by one.',
     effect: 'read',
     needs: ['photos.read', 'videos.read'],
-    input: object({ stack: maybe(text('"stack" of an entry of this list, to look into that one.', { maxLength: 80 })), flat: maybe(yes('Only photos and videos, without the stacks they lie on.')), ...paging }),
+    input: object({ stack: maybe(text('"stack" of an entry of this list, to look into that one; "by" and "files" are not needed then.', { maxLength: 400 })), by: maybe(oneOf(PILES_BY, 'What the stacks are made by: date (events, trips, days; the default), type (kind of file), labels, match (everything known is compared: titles, labels, places, who is on it, what mentions it).')), files: maybe(yes('All files, not only photos and videos.')), flat: maybe(yes('Only the photos and files, without the stacks they lie on.')), ...paging }),
     run: async (c, i) => {
-      const events = c.may('events.read'), all = new Map((await visibleMedia(c)).map((m) => [m.id, m]))
-      const items = await c.library.piles({ events: events ? eventSpans(c.doc) : [], front: frontLabels(c.doc) }), open = i.stack ? findPile(items, i.stack) : undefined
+      const scope: Scope = i.stack ? scopeOf(i.stack) : { files: !!i.files, by: i.by ?? 'date' }
+      if (scope.files) need(c, 'files.read')
+      const all = new Map((await visibleMedia(c)).map((m) => [m.id, m]))
+      const ask = pilesAsk(c.doc), items = await c.library.piles({ ...scope, ...ask, events: c.may('events.read') ? ask.events : [], front: frontLabels(c.doc) }), open = i.stack ? findPile(items, i.stack) : undefined
       if (i.stack && !open) throw bad('There is no such stack')
+      const knows: Knows = { file: (id) => all.get(id), sees: (id) => {
+        const t = getThing(c.doc, id)
+        return !!t && c.may(`${areaOf(t)}.read`)
+      } }
       const inside = open?.items ?? items, out = page<string | Pile>((i.flat ? flat(inside) : inside).filter((x) => typeof x !== 'string' || all.has(x)), i)
       return {
         ...out,
         items: out.items.map((x) => {
           if (typeof x === 'string') return medium(c, all.get(x)!)
-          const kind = pileKind(x.id), { title, sub } = pileName(c.doc, x), about = pileOf(x.id)
+          const kind = pileKind(x.id), { title, sub } = pileName(c.doc, x, knows), about = pileOf(x.id)
           // what a document is called is only for those who may read it
           const known = kind !== 'doc' || all.has(about)
-          return filled({ stack: x.id, kind: kind === 'bit' ? 'part' : kind, name: known ? title : undefined, about: sub, event: kind === 'event' ? about : undefined, document: kind === 'doc' && known ? about : undefined, from: clock(x.from), to: clock(x.to), photos: flat([x]).length, front: x.cover[0] })
+          return filled({ stack: x.id, kind: kind === 'bit' ? 'part' : kind, name: known ? title : undefined, about: sub, event: kind === 'event' ? about : undefined, label: kind === 'label' ? about : undefined, document: kind === 'doc' && known ? about : undefined, from: clock(x.from), to: clock(x.to), photos: flat([x]).length, front: x.cover[0] })
         }),
       }
     },
@@ -518,6 +526,10 @@ const clock = (at: number) => {
   return new Date(at - t.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 /** Not in the trash and readable, with the ids of those merged into others brought up to date. */
+/** Who probably took each photo and video of which nobody said so (makers.ts), by its id. */
+export async function guessesFor(c: Context): Promise<Map<string, MakerGuess>> {
+  return new Map(guessMakersOf(await visibleMedia(c), new Map(mergedIds(c.doc))).filter((g) => g.by.some((x) => !isDeleted(getThing(c.doc, x)))).map((g) => [g.id, g]))
+}
 export async function visibleMedia(c: Context) {
   return (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && sees(c, m)).map((m) => ({ ...m, links: m.links.map((l) => ({ ...l, thing: resolve(c, l.thing) })) }))
 }

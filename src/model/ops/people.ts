@@ -178,6 +178,9 @@ export function resolveWho(doc: Y.Doc, by: unknown): string {
   return id
 }
 
+/** Whoever was merged into another one, and who that is now. */
+export const mergedIds = (doc: Y.Doc): [string, string][] => memoDoc(doc, 'mergedIds', { keys: [] }, () => [...getRoots(doc).things].flatMap(([x, t]): [string, string][] => (t.get('mergedInto') ? [[x, resolveWho(doc, x)]] : [])))
+
 /** All ids that mean this one now: its own, those merged into it, and the names of users. */
 export function idsOf(doc: Y.Doc, id: string): string[] {
   const by = memoDoc(doc, 'idsOf', { keys: [] }, () => {

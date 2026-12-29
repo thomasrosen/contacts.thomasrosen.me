@@ -5,12 +5,13 @@ import { inArea, parseArea } from './area'
 import { photos } from './documents'
 import type { Box } from './eventArea'
 import { areasOf, filterActive, isAbout, pileIn, type Filter } from './filter'
-import { askedMakers, sortTime, type Media } from './media'
+import type { MakerGroup, MakersOf } from './makers'
+import { sortTime, type Media } from './media'
 import { SLIM, SPOT, stays, type Counts, type Find } from './mediaFar'
 import { useLikeThis } from './likeThis'
 import { identityOfTag } from './identities'
 import { filteredMedia } from './mediaFilter'
-import { hasAll, library, libraryChanges, photoPages, photosOn, useLibraryChanges, useMediaVersion } from './mediaStore'
+import { hasAll, libraryChanges, photoPages, photosOn, useLibraryChanges, useMediaVersion } from './mediaStore'
 import { labelCounts } from './mediaLabels'
 import { docStamp, getThing, idsOf, kindOf } from './ops'
 import { orgCategories, parseGeo, type LngLat } from './places'
@@ -140,6 +141,18 @@ export function joined(rows: Slim[], here: (Media | Slim)[], isHere: (id: string
   return out
 }
 
+/** Photos and what is always in memory, like documents, in one list, the newest first. */
+export function withPhotos(photos: Shown[], others: Media[]): Shown[] {
+  const at = (m: Shown) => ('at' in m ? (m as Slim).at : sortTime(m as Media)), out: Shown[] = [], times = others.map(sortTime)
+  let i = 0
+  for (const m of photos) {
+    const t = at(m)
+    while (i < others.length && times[i] >= t) out.push(others[i++])
+    out.push(m)
+  }
+  return [...out, ...others.slice(i)]
+}
+
 /** Everything the filter leaves. `busy`: older ones are still being looked at. `spots`: only what stands somewhere on the map, and where. null: nothing. */
 export function useManyPhotos(doc: Y.Doc, asked: Filter | null, trash: boolean, docVersion: number, spots = false): { list: Shown[]; busy: boolean } {
   // a picture in the search, or a stack that is open: what else is asked for is found as always, then only those like it or in it stay
@@ -252,18 +265,14 @@ export function useFound(q: Find | null): string[] | undefined {
   const all = useAsked<(string | number)[]>(q ? '/media/find/slim' : '', q)
   return useMemo(() => all && unpack(all, !!q?.spots).map((m) => m.id), [all, q?.spots])
 }
-const ASKED: Find = { tags: [['ask:maker']] }
-/** Photos and videos somebody probably made, which nobody has confirmed yet (`askedMakers`), the newest first. */
-export function useAskedMakers(): string[] {
-  const media = useMediaVersion(), far = useFound(ASKED)
-  return useMemo(() => {
-    const { live, trash } = library(), here = live.filter((m) => askedMakers(m).length).map((m) => m.id)
-    // what is in memory is as it is now
-    const known = new Set(far?.length ? [...live, ...trash].map((m) => m.id) : [])
-    return [...here, ...(far ?? []).filter((id) => !known.has(id))]
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [media, far])
+const VIDEOS: Find = { tags: [Array.from({ length: 102 }, (_, i) => `video-faces:${i}`)] }
+/** Which of the photos that are not in memory are videos; `on`: only when somebody wants to know. */
+export function useVideos(on: boolean): Set<string> | undefined {
+  const far = useFound(on ? VIDEOS : null)
+  return useMemo(() => far && new Set(far), [far])
 }
+/** Who probably took what, as this browser's server has worked it out; undefined: nothing yet, or all photos are in memory (makersHere.ts). */
+export const useFarMakers = (now: [string, string][]) => useAsked<MakerGroup[]>('/media/find/makers', { now } satisfies MakersOf)
 /** How many fit. */
 export const usePhotoCount = (q: Find) => useAsked<{ total: number; unnamed: number; entries: Media[] }>('/media/find', { ...q, limit: 1, count: true })
 /** How many photos and files have each label, also photos that are not in memory. */

@@ -235,13 +235,22 @@ test.describe('MCP: was damit geht', () => {
     expect(first.content[1].text).toContain('add_file')
     expect((await batch(alone)).content).toHaveLength(1)
 
-    // something in it takes something away: nothing at all is done before the yes
+    // something in it takes something away: nothing at all is done, not even with a code for it
     const mixed = [{ tool: 'add_fields', input: { id: ben, fields: [{ key: 'nickname', value: 'Zuerst' }] } }, { tool: 'delete', input: { id: ben } }]
-    const asked = await batch(mixed), confirm = /"confirm": "([^"]+)"/.exec(asked.content[0].text)?.[1]
-    expect((await call(request, secret, 'get', { id: ben })).text).not.toContain('Zuerst')
-    expect((await batch([mixed[1]], { confirm })).isError).toBe(true)
-    expect(JSON.parse((await batch(mixed, { confirm })).content[0].text).steps.map((s: Any) => !s.error)).toEqual([true, true])
-    expect((await call(request, secret, 'search', { query: family })).text).not.toContain(ben)
+    const confirm = /"confirm": "([^"]+)"/.exec((await call(request, secret, 'delete', { id: ben })).text)?.[1]
+    expect(confirm).toBeTruthy()
+    for (const more of [{}, { confirm }]) expect((await batch(mixed, more)).isError).toBe(true)
+    const no = await batch([mixed[0], { tool: 'delete', input: { id: ben, confirm } }])
+    expect(no.isError).toBe(true)
+    expect(no.content[0].text).toContain('Call it alone')
+    const after = await call(request, secret, 'get', { id: ben })
+    expect(after.error).toBe(false)
+    expect(after.text).not.toContain('Zuerst')
+
+    // no more than ten at once
+    const many = await batch(Array.from({ length: 11 }, () => ({ tool: 'overview' })))
+    expect(many.isError).toBe(true)
+    expect(many.content[0].text).toContain('at most 10')
   })
 
   test('nur, was der Schlüssel darf, auch gleich nach einer Änderung', async ({ request }) => {
