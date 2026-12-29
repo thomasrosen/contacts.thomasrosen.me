@@ -10,6 +10,16 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.4.2
+  summary:
+    de-DE: Knöpfe, Leisten und Menüs aus Glas sehen ruhiger aus.
+    en-GB: Buttons, bars and menus made of glass look calmer.
+  changes:
+    - area: general
+      text:
+        de-DE: Das Glas ist unschärfer, und seine Ränder sind klarer zu sehen.
+        en-GB: The glass is more blurred, and its edges are clearer.
+
 - version: 1.4.1
   summary:
     de-DE: Lange Suchen sind nicht mehr abgeschnitten.
