@@ -11,7 +11,7 @@ import { library } from './mediaStore'
 import { matching } from './searchMatch'
 import { getThing, kindOf } from './ops'
 import { PIN } from './mark'
-import { categoriesOf, livePlaces, orgMark, placeTitle, type PlaceInfo } from './places'
+import { categoriesOf, livePlaces, orgMark, placeMark, placeTitle, type PlaceInfo } from './places'
 import { KIND } from './schema'
 import { straight } from './sheetDraw'
 import { fromWorld } from './sheetFit'
@@ -47,8 +47,8 @@ export function mapSheets(doc: Y.Doc, filter: Filter, show: MapShow): { l: Laid;
   })
 }
 
-/** Places that are known exactly, whether somebody is there or not. */
-export function mapSpots(doc: Y.Doc, filter: Filter, show: MapShow): { p: PlaceInfo; at: LngLat; title: string }[] {
+/** Places that are known exactly, whether somebody is there or not, and every place that has a category, where it is. With categories chosen on the map only those that have one of them. */
+export function mapSpots(doc: Y.Doc, filter: Filter, show: MapShow): { p: PlaceInfo; at: LngLat; title: string; mark: string }[] {
   if (!show.places) return []
   const areas = areasOf(filter), fit = matching(doc, filter.tokens), typed = matching(doc, [], filter.query)
   const others = { ...filter, tokens: filter.tokens.filter((t) => t.k !== 'area') }
@@ -57,9 +57,11 @@ export function mapSpots(doc: Y.Doc, filter: Filter, show: MapShow): { p: PlaceI
     const chosen = others.tokens.some((t) => t.k === 'thing' && t.id === p.id)
     if (!chosen && narrowed) return []
     if ((fit && !fit.has(p.id)) || (typed && !typed.has(p.id))) return []
+    const own = categoriesOf(doc, p.t).filter((c) => !c.past)
+    if (show.categories.length && !own.some((c) => show.categories.includes(c.id))) return []
     const title = placeTitle(p)
     const { center, kind } = placeSpot(p)
-    return center && kind === 'house' && areas.every((a) => inArea(a, center)) ? [{ p, at: center, title }] : []
+    return center && (kind === 'house' || own.length > 0) && areas.every((a) => inArea(a, center)) ? [{ p, at: center, title, mark: placeMark(p.t) }] : []
   })
 }
 

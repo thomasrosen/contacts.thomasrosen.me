@@ -13,7 +13,9 @@ import { readMark } from '../model/mark'
 import { labelsOn } from '../model/mediaLabels'
 import { categoryOf, currentPhoto, dateVal, detailOf, dirRelative, displayName, getThing, historyOf, isDeleted, kindOf, linkEnded, linksOf, personSubInfo, propsOf, propValue, resolveWho, sortByPeriod, val, whoName, type Link } from '../model/ops'
 import { eventType, isYearly } from '../model/ownHolidays'
-import { addressesAt, categoriesOf, linkedPlace, placeInfo, placeTitle, partsText, formatGeo } from '../model/places'
+import { partTitle, type Part } from '../model/placeLevels'
+import { addressesIn, insideOf, keptPlace, liesInOf, partOfThing, spotLiesIn } from '../model/placeParts'
+import { addressesAt, categoriesOf, linkedPlace, placeInfo, placeTitle, partsText, formatGeo, whereIs } from '../model/places'
 import { getRoots, KIND, type YProp, type YThing } from '../model/schema'
 import { sourcesOf } from '../model/sources'
 import { topicNames } from '../model/topics'
@@ -52,7 +54,7 @@ const sources = (c: Context, y: YThing | YProp) =>
   sourcesOf(y).map(({ id, media, fact, url, words, text, at, by }) => filled({ id, media, fact, url, words, text, page: at?.page, second: at?.start, by: whoName(c.doc, by) }))
 
 export function field(c: Context, id: string, p: YProp, history = false) {
-  const key = str(p, 'key'), parts = key === 'adr' ? partsOf(p) : {}, place = key === 'adr' ? linkedPlace(c.doc, p) : undefined
+  const key = str(p, 'key'), parts = key === 'adr' ? partsOf(p) : {}, place = key === 'adr' ? linkedPlace(c.doc, p) : undefined, at = key === 'adr' ? whereIs(c.doc, p) : undefined
   return filled({
     field: id,
     key,
@@ -61,6 +63,7 @@ export function field(c: Context, id: string, p: YProp, history = false) {
     address: Object.keys(parts).length ? { text: addressText('', parts), ...parts } : undefined,
     place: place && reads(c, 'places') ? place.id : undefined,
     org: str(p, 'org') && reads(c, 'orgs') ? resolveWho(c.doc, p.get('org')) : undefined,
+    geo: at?.geo && (at.own || reads(c, 'places')) ? formatGeo(at.geo) : undefined,
     level: str(p, 'level'),
     from: str(p, 'start'),
     to: str(p, 'end'),
@@ -195,8 +198,28 @@ export async function everything(c: Context, id: string, t: YThing) {
   if (kind === KIND.link) return { ...link(c, linkAt(id, t)), ...stamp }
   if (kind === KIND.event) return { ...event(c, id, t, true), sources: sources(c, t), facts: facts(), media: (await mediaFor(c, id)).map((m) => medium(c, m)), ...stamp }
   if (kind === KIND.place) {
-    const p = placeInfo(doc, id, t)
-    return filled({ id, kind, name: placeTitle(p), address: partsText(p.parts), parts: p.parts, geo: p.geo && formatGeo(p.geo), rough: p.rough, notes: propsOf(t, 'note').map(([pid, x]) => field(c, pid, x)), here: addressesAt(doc, p).flatMap((a) => (nameOf(c, a.id) && reads(c, 'fields') ? [filled({ ...ref(c, a.id), field: a.propId, label: str(a.prop, 'label') })] : [])), facts: facts(), media: (await mediaFor(c, id)).map((m) => medium(c, m)), ...stamp })
+    const p = placeInfo(doc, id, t), part = partOfThing(doc, id)
+    // a street, town or country nothing is kept about has no id: create_place with its level and address makes it
+    const of = (x: Part) => filled({ id: keptPlace(doc, x)?.id, level: x.facet, name: partTitle(x), address: x.parts })
+    return filled({
+      id,
+      kind,
+      name: placeTitle(p),
+      level: part?.facet,
+      address: partsText(p.parts),
+      parts: p.parts,
+      geo: p.geo && formatGeo(p.geo),
+      rough: p.rough,
+      labels: categoriesOf(doc, t).map((x) => filled({ field: x.propId, id: x.id, name: x.label, ...looks(x), from: x.start, to: x.end })),
+      liesIn: (part ? liesInOf(doc, part) : spotLiesIn(doc, p.parts)).map(of),
+      inside: part ? insideOf(doc, part).map((x) => filled({ ...(x.part ? of(x.part) : { id: x.place?.id }), name: x.title, addresses: x.n })) : undefined,
+      notes: propsOf(t, 'note').map(([pid, x]) => field(c, pid, x)),
+      // a town or country can hold very many
+      here: (part && part.facet !== 'streetAddress' ? addressesIn(doc, part).slice(0, 200) : addressesAt(doc, p)).flatMap((a) => (nameOf(c, a.id) && reads(c, 'fields') ? [filled({ ...ref(c, a.id), field: a.propId, label: str(a.prop, 'label') })] : [])),
+      facts: facts(),
+      media: (await mediaFor(c, id)).map((m) => medium(c, m)),
+      ...stamp,
+    })
   }
   if (kind !== KIND.person && kind !== KIND.org) return filled({ id, kind, name: nameOf(c, id), names: kind === KIND.topic ? topicNames(t) : undefined, fields: propsOf(t).filter(([, p]) => !['mention', 'about', 'relation', 'tag', 'dismissed'].includes(str(p, 'key'))).map(([pid, p]) => field(c, pid, p)), facts: kind === KIND.topic ? facts() : undefined, sources: sources(c, t), ...stamp })
   const known = kind === KIND.org ? ORG_FIELDS : PERSON_FIELDS

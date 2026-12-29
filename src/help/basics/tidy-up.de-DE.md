@@ -1,14 +1,14 @@
 ---
 about: Duplikate, Vorschläge zum Aufräumen, Papierkorb und was früher dastand.
 words: doppelt, Duplikat, zusammenführen, löschen, wiederherstellen, Papierkorb, rückgängig, Verlauf, Versionen, Benachrichtigungen, Backup
-tools: get_duplicates, not_duplicates, merge, get_notifications, answer_notification, delete, restore, get_trash
-see: servers
+tools: get_duplicates, not_duplicates, merge, merge_places, get_notifications, answer_notification, delete, restore, get_trash
+see: servers, places
 ---
 # Aufräumen und Zurückholen
 
 ## Vorschläge
 
-Einstellungen > Benachrichtigungen sammelt, was die App zum Aufräumen findet: Einträge, die wahrscheinlich doppelt sind, ungenaue Verbindungen, gleiche Dateien, Fotos mit besserem Datum. „Interessiert mich nicht“ gilt für alle, die das Adressbuch benutzen, und lässt sich zurücknehmen.
+Einstellungen > Benachrichtigungen sammelt, was die App zum Aufräumen findet: Einträge, die wahrscheinlich doppelt sind, ungenaue Verbindungen, [Orte](help:places) in zwei Schreibweisen, gleiche Dateien, Fotos mit besserem Datum. „Interessiert mich nicht“ gilt für alle, die das Adressbuch benutzen, und lässt sich zurücknehmen.
 
 ## Duplikate
 

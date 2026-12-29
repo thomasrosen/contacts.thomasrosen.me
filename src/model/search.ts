@@ -7,7 +7,7 @@ import { isDocument, type Media } from './media'
 import { labelCounts } from './mediaLabels'
 import { collator, displayName, getThing, liveCategories, val, type CategoryInfo } from './ops'
 import { parseColor } from './photoColors'
-import { livePlaces, orgCategories, orgsByCategory, peopleByCategory, type PlaceInfo } from './places'
+import { livePlaces, orgCategories, orgsByCategory, peopleByCategory, placesByCategory, type PlaceInfo } from './places'
 import { KIND } from './schema'
 import { either, LEAST, type Day, type Files, type Node } from './searchIndex'
 import { all, any, isLeaf, isWord, partsOf, printQuery, readFormal, SEARCH_KINDS, type Leaf, type Query, type SearchKind } from './searchLanguage'
@@ -120,8 +120,8 @@ function suggested(doc: Y.Doc, query: string, read: Understood, { people, orgs, 
   for (const kind of kindsLike(q)) out.push({ token: tokenFor(doc, { key: 'kind', values: [kind] }) })
   const color = parseColor(q)
   if (color) out.push({ token: { k: 'color', id: color } })
-  const ofOrgs = orgsByCategory(doc), ofPeople = peopleByCategory(doc), ofMedia = labelCounts(doc, (files ? files.list : indexNow(doc).files).filter((m) => !m.deletedAt))
-  for (const c of labelsLike(doc, q)) if (ofOrgs.has(c.id) || ofPeople.has(c.id) || ofMedia.has(c.id)) out.push({ token: { k: 'orgCategory', id: c.id } })
+  const ofOrgs = orgsByCategory(doc), ofPeople = peopleByCategory(doc), ofPlaces = placesByCategory(doc), ofMedia = labelCounts(doc, (files ? files.list : indexNow(doc).files).filter((m) => !m.deletedAt))
+  for (const c of labelsLike(doc, q)) if (ofOrgs.has(c.id) || ofPeople.has(c.id) || ofPlaces.has(c.id) || ofMedia.has(c.id)) out.push({ token: { k: 'orgCategory', id: c.id } })
   for (const c of liveCategories(doc)) if ([c.label, c.labelPast, ...Object.values({ ...textsOf(doc, c.name), ...textsOf(doc, c.namePast) })].some((x) => fold(x).includes(q))) out.push({ category: c })
   // about whoever is meant most likely
   const [who] = order[0] === 'people' ? people : order[0] === 'orgs' ? orgs : []

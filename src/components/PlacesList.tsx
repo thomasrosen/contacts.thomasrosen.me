@@ -15,7 +15,7 @@ import { monthTitle } from '@/model/mediaFilter'
 import { photos } from '@/model/documents'
 import { useMediaVersion } from '@/model/mediaStore'
 import { collator, displayName, kindOf } from '@/model/ops'
-import { allPlaces, createPlace, orgMark, parseGeo, partsText, placeTitle } from '@/model/places'
+import { allPlaces, createPlace, orgMark, parseGeo, partsText, placeMark, placeTitle } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { selectionKey, useUi } from '@/state/ui'
 import { ListHeader } from './MainViewSwitch'
@@ -71,7 +71,7 @@ function useRows(query: string) {
         title,
         sub: names.length ? names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2}` : '') : p.name ? partsText(p.parts).replace(/\s*\n\s*/g, ', ') : '',
         town: p.parts.locality?.trim() || NO_TOWN,
-        mark: orgs.map((o) => orgMark(o.t)).find(Boolean) ?? '',
+        mark: placeMark(p.place?.t) || (orgs.map((o) => orgMark(o.t)).find(Boolean) ?? ''),
         open: p.place ? { kind: 'place', id: p.place.id } : { kind: 'adr', facet: 'streetAddress', parts: p.parts },
         at: placeSpot(p.place ?? p).center,
       }

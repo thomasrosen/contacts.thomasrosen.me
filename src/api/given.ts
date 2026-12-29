@@ -5,11 +5,11 @@ import { fieldsFor } from '../model/fields'
 import { canonicalTag, LEVELS } from '../model/languages'
 import { legalFormByCode } from '../model/legalForms'
 import { addProp, getThing, isDeleted, kindOf, propsOf, rememberLabel, storedLabels } from '../model/ops'
-import { linkTo, linkToOrg, orgCategories, parseGeo, placeInfo } from '../model/places'
+import { addOrgCategory, categoriesOf, linkTo, linkToOrg, orgCategories, parseGeo, placeInfo, setAddressSpot } from '../model/places'
 import { KIND, type YProp, type YThing } from '../model/schema'
 import { addSource, pageUrl, type NewSource } from '../model/sources'
 import { nameOfWord } from '../model/words'
-import { bad, media, thing, type Context } from './run'
+import { bad, media, need, thing, type Context } from './run'
 import { approx, date, id, list, maybe, object, oneOf, text, whole, type Of } from './schema'
 
 /* What several actions take, and how it gets into the address book. */
@@ -83,6 +83,7 @@ const about = {
   address: maybe(address),
   place: maybe(id('adr: id of a place of the address book that this is.')),
   org: maybe(id('adr: id of an organisation that is there.')),
+  geo: maybe(text('adr: where exactly it is, as "latitude,longitude" like "52.51628,13.37771", if somebody knows it. Never guess one. Empty takes it back.', { maxLength: 60 })),
   level: maybe(oneOf(LEVEL_KEYS, 'lang: how well.')),
 }
 export const FIELD_KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'prefix', 'suffix', 'name', 'orgKind', 'legalForm', 'nonprofit', 'category', 'social', 'tel', 'email', 'url', 'adr', 'date', 'lang', 'note'] as const
@@ -127,7 +128,7 @@ export function extras(c: Context, key: string, f: Of<typeof fieldChange>): Reco
   only(['adr', 'tel', 'email', 'url', 'social', 'lang', 'category'], ['start', f.from], ['startApprox', f.fromApprox], ['end', f.to], ['endApprox', f.toApprox])
   only(['date'], ['approx', f.approx])
   only(['lang'], ['level', f.level])
-  if ((f.address || f.place || f.org) && key !== 'adr') throw bad(`An address does not go with ${key}`)
+  if ((f.address || f.place || f.org || f.geo !== undefined) && key !== 'adr') throw bad(`An address does not go with ${key}`)
   if (f.place) {
     const { value: _, ...place } = linkTo(placeInfo(c.doc, f.place, thing(c, f.place, 'read', [KIND.place])))
     Object.assign(out, place)
@@ -159,8 +160,23 @@ export async function addField(c: Context, t: YThing, f: Of<typeof newField>): P
   if (f.key === 'adr' && !f.value?.trim() && !hasParts(extra) && !extra.place && !extra.org) throw bad('An address needs parts, a place or a name')
   const value = f.value === undefined && f.key === 'adr' ? '' : checkedValue(c, kind, f.key, f.value ?? '')
   const x = addProp(c.doc, c.user, t, key, { value, label: f.label && keptLabel(c, kind, key, f.label), comment: f.comment, text: key === 'note', extra })
+  setGeo(c, t, x, f.geo)
   await addSources(c, propsOf(t).find(([p]) => p === x)![1], f.sources)
   return x
+}
+/** Says where exactly an address is. The spot of a house belongs to its place, so this needs the right to change places. */
+export function setGeo(c: Context, t: YThing, field: string, geo: string | undefined) {
+  if (geo === undefined) return
+  need(c, 'places.write')
+  setAddressSpot(c.doc, c.user, t, field, geo.trim() && spot(geo.trim()))
+}
+/** Gives a place labels: only those that are for places, each once. */
+export function addPlaceLabels(c: Context, t: YThing, ids: string[] | undefined) {
+  const all = orgCategories(c.doc)
+  for (const x of new Set(ids ?? [])) {
+    if (!all.some((l) => l.id === x && l.uses.includes('place'))) throw bad(`No label "${x}" for a place. get_options lists them (usedFor "place").`)
+    if (!categoriesOf(c.doc, t).some((l) => l.id === x && !l.past)) addOrgCategory(c.doc, c.user, t, x)
+  }
 }
 
 /** Whom or what a fact may name: anything readable, also photos and files. */

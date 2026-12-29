@@ -4,7 +4,9 @@ import { COUNTRIES, countryCodeOf, countryName, DEFAULT_COUNTRY, FACET_TITLE, fa
 import { PLACE_FACETS, targetOf } from './geoData'
 import { STATES } from './holidays'
 import { getThing, isDeleted, kindOf, liveThings, memoDoc, propsOf, propValue, val } from './ops'
-import { parseGeo, placeInfo, placesAt, whereIs } from './places'
+import { partAt } from './placeLevels'
+import { keptPlace } from './placeParts'
+import { parseGeo, placeInfo, whereIs } from './places'
 import { KIND } from './schema'
 import { fold } from './text'
 import { topicNames } from './topics'
@@ -14,7 +16,7 @@ import { topicNames } from './topics'
  * street, part of town, town, district, state, country), all countries and the German states.
  * They are no things of the document. Their id says what they are, like that of a date (factDates.ts):
  * "adr:locality|DE|Berlin", "adr:street|DE|Köln|Hauptstraße". Their page is the one an address
- * opens (AddressPeople.tsx). A house that is a thing of its own (places.ts) is that thing.
+ * opens (PlacePage.tsx). One that something is kept about (placeParts.ts) is that thing.
  */
 const ADR = 'adr:'
 /** What stands in an id after the country. */
@@ -101,8 +103,11 @@ export function factPlace(doc: Y.Doc, id: string): FactPlace | undefined {
   const p = isPlaceId(id) ? read(id) : undefined
   return p && (allFactPlaces(doc).byKey.get(keyOf(p)) ?? p)
 }
-/** The id to use for it: a house that somebody set something about is a thing by now. */
-const settled = (doc: Y.Doc, p: FactPlace) => (p.facet === 'streetAddress' && placesAt(doc, p.parts)[0]?.id) || p.id
+/** The id to use for it: a place that somebody set something about is a thing by now. */
+function settled(doc: Y.Doc, p: FactPlace) {
+  const part = partAt(p.facet, p.parts)
+  return (part && keptPlace(doc, part)?.id) || p.id
+}
 
 /** Towns that are also ordinary words: only after "in", "nach" … */
 const WORDS = new Set(['essen', 'halle', 'hof', 'singen', 'weiden', 'regen', 'wald', 'berg', 'see', 'senden', 'rain', 'stein', 'haus', 'brand', 'zelle', 'bad', 'markt'])

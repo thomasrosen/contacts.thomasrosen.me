@@ -2,17 +2,20 @@ import { hasParts } from '../../model/address'
 import { addToEvent, createEvent, eventsAbove, eventOf, linkSubEvent } from '../../model/events'
 import { addProp, dateOf, getThing, propsOf, setDate, setProp, setVal } from '../../model/ops'
 import { changeHoliday, holidaysIn, setEventType, setYearly } from '../../model/ownHolidays'
+import { LEVELS, partTitle } from '../../model/placeLevels'
+import { fullPart, keepPlace, keptPlace } from '../../model/placeParts'
+import { addressesToMove, mergePlaces } from '../../model/placeTidy'
 import { createPlace, linkTo, linkToOrg, parseGeo, placeInfo, placesAt, setSpot } from '../../model/places'
 import { KIND, type YThing } from '../../model/schema'
 import { event, everything } from '../describe'
-import { address, addressParts, addSources, geo, spot, sources } from '../given'
+import { addPlaceLabels, address, addressParts, addSources, geo, setGeo, spot, sources } from '../given'
 import { action, bad, thing, type Context } from '../run'
 import { approx, id, list, maybe, moment, object, oneOf, text, whole, yes, type Of } from '../schema'
 
 /* Events, places and public holidays. */
 
 const PEOPLE = [KIND.person, KIND.org] as const
-const where = object({ place: maybe(id('Id of a place.')), org: maybe(id('Id of an organisation: it is there.')), name: maybe(text('Name of the place, if it is not in the address book.', { maxLength: 200 })), address: maybe(address) }, 'Where it is.')
+const where = object({ place: maybe(id('Id of a place.')), org: maybe(id('Id of an organisation: it is there.')), name: maybe(text('Name of the place, if it is not in the address book.', { maxLength: 200 })), address: maybe(address), geo: maybe(geo) }, 'Where it is.')
 const eventFields = {
   start: maybe(moment('When it begins.')),
   startApprox: maybe(approx('For the start.')),
@@ -47,7 +50,7 @@ async function fill(c: Context, x: string, t: YThing, i: { [K in keyof typeof ev
     const { value = '', ...extra } = w.place ? linkTo(placeInfo(doc, w.place)) : w.org ? { ...linkToOrg(doc, w.org), org: w.org } : { value: w.name?.trim() ?? '' }
     const parts = { ...extra, ...(w.address ? (addressParts(w.address) as Record<string, string>) : {}) }
     if (!value && !hasParts(parts) && !w.place && !w.org) throw bad('A place needs "place", "org", "name" or "address"')
-    addProp(doc, user, t, 'adr', { value, extra: parts })
+    setGeo(c, t, addProp(doc, user, t, 'adr', { value, extra: parts }), w.geo)
   }
   if (i.partOf) {
     const main = thing(c, i.partOf, 'read', [KIND.event])
@@ -57,7 +60,17 @@ async function fill(c: Context, x: string, t: YThing, i: { [K in keyof typeof ev
   if (i.note) addProp(doc, user, t, 'note', { value: i.note, text: true })
   await addSources(c, t, i.sources)
 }
-const placeFields = { name: maybe(text('Name, if it has one.', { minLength: 1, maxLength: 200 })), address: maybe(address), geo: maybe(geo), rough: maybe(yes('The position is only a rough one.')), note: maybe(text('A note, added to those already there.', { minLength: 1, maxLength: 100_000 })), sources }
+const placeFields = { name: maybe(text('Name, if it has one.', { minLength: 1, maxLength: 200 })), address: maybe(address), geo: maybe(geo), rough: maybe(yes('The position is only a rough one.')), labels: maybe(list(id('Id of a label.'), 'Labels to add, only from get_options (those with "place" in usedFor). One is taken away with remove_field.', 20)), note: maybe(text('A note, added to those already there.', { minLength: 1, maxLength: 100_000 })), sources }
+
+const spelling = object({ level: oneOf(LEVELS, 'Which part of the address the place is.'), address }, 'A place as get_notifications or get of a place gives it: its level and its address.')
+function spellings(c: Context, i: { from: Of<typeof spelling>; into: Of<typeof spelling> }) {
+  const [from, into] = [i.from, i.into].map((x) => fullPart(c.doc, x.level, addressParts(x.address)))
+  if (!from || !into) throw bad('The address does not say this part')
+  if (from.facet !== into.facet || ['streetAddress', 'postalCode', 'country'].includes(from.facet)) throw bad('Only two streets, districts, towns, counties or states can be merged, both of the same level')
+  if (from.key === into.key) throw bad('These are the same place already')
+  if (!addressesToMove(c.doc, from)) throw bad(`No address is written like "${partTitle(from)}"`)
+  return { from, into }
+}
 
 export const events = [
   action({
@@ -91,16 +104,22 @@ export const events = [
   action({
     name: 'create_place',
     title: 'api.create-place',
-    about: 'Adds a place that is no organisation: a park, a viewpoint, a house. Never guess a position.',
+    about: 'Adds a place that is no organisation: a park, a viewpoint, a house. With "level" it is a whole street, postcode, town, state or country instead: those are there by themselves as soon as an address lies in them (get of a place lists them under liesIn and inside), and are added only to give them a label, a position or a note. Never guess a position.',
     effect: 'add',
     needs: ['places.write', 'places.read'],
-    input: object(placeFields),
+    input: object({ ...placeFields, level: maybe(oneOf(LEVELS, 'Not one spot but all of this part of the address.')) }),
     run: async (c, i) => {
       const parts = i.address ? addressParts(i.address) : {}
       if (!i.name && !hasParts(parts) && !i.geo) throw bad('A place needs a name, an address or a position')
-      const there = hasParts(parts) && parts.houseNumber ? placesAt(c.doc, parts)[0] : undefined
-      if (there) throw bad(`There is a place at this address already (${there.id})`)
-      const x = createPlace(c.doc, c.user, { name: i.name, parts, geo: i.geo ? parseGeo(spot(i.geo)) : undefined, rough: i.rough }), t = getThing(c.doc, x)!
+      const whole = i.level && i.level !== 'streetAddress' ? i.level : undefined, part = whole && fullPart(c.doc, whole, parts)
+      if (whole && i.name) throw bad('A street, town or country is called as its address says: leave "name" out')
+      if (whole && !part) throw bad(`The address does not say which ${whole}`)
+      const there = part ? keptPlace(c.doc, part) : hasParts(parts) && parts.houseNumber ? placesAt(c.doc, parts)[0] : undefined
+      if (there) throw bad(`This place is there already (${there.id}). Change it with change_place`)
+      const x = part ? keepPlace(c.doc, c.user, part) : createPlace(c.doc, c.user, { name: i.name, parts, geo: i.geo ? parseGeo(spot(i.geo)) : undefined, rough: i.rough }), t = getThing(c.doc, x)!
+      if (part && i.geo) setSpot(c.doc, c.user, t, spot(i.geo))
+      if (part && i.rough && propsOf(t, 'geo')[0]) setProp(c.doc, c.user, t, propsOf(t, 'geo')[0][0], 'rough', '1')
+      addPlaceLabels(c, t, i.labels)
       if (i.note) addProp(c.doc, c.user, t, 'note', { value: i.note, text: true })
       await addSources(c, t, i.sources)
       return everything(c, x, t)
@@ -109,12 +128,14 @@ export const events = [
   action({
     name: 'change_place',
     title: 'api.change-place',
-    about: 'Changes the name, address or position of a place, or adds a note.',
+    about: 'Changes the name, address or position of a place, or adds labels or a note. A street, town or country keeps its name and address: an address written another way lies in another place.',
     effect: 'change',
     needs: ['places.write', 'places.read'],
     input: object({ id: id('Id of the place.'), ...placeFields }),
     run: async (c, i) => {
       const t = thing(c, i.id, 'write', [KIND.place])
+      if ((i.name || i.address) && placeInfo(c.doc, i.id, t).part) throw bad('A street, town or country keeps its name and address. Add a place for the other spelling (create_place with level)')
+      addPlaceLabels(c, t, i.labels)
       if (i.name || i.address) {
         const x = propsOf(t, 'adr')[0]?.[0] ?? addProp(c.doc, c.user, t, 'adr')
         if (i.name) setProp(c.doc, c.user, t, x, 'value', i.name.trim())
@@ -125,6 +146,22 @@ export const events = [
       if (i.note) addProp(c.doc, c.user, t, 'note', { value: i.note, text: true })
       await addSources(c, t, i.sources)
       return everything(c, i.id, t)
+    },
+  }),
+  action({
+    name: 'merge_places',
+    title: 'api.merge-places',
+    about: 'Makes two spellings of the same street, district, town, county or state one place: every address written like "from" is written like "into" from then on, and the labels, notes and position kept about "from" move over. Only when the person says that both are the same place; get_notifications suggests such pairs.',
+    effect: 'danger',
+    needs: ['places.write', 'places.delete', 'fields.write', 'events.write'],
+    input: object({ from: spelling, into: spelling }),
+    preview: (c, i) => {
+      const { from, into } = spellings(c, i)
+      return `Rewrites ${addressesToMove(c.doc, from)} addresses from "${partTitle(from)}" to "${partTitle(into)}" and moves what is kept about the place`
+    },
+    run: (c, i) => {
+      const { from, into } = spellings(c, i), rewritten = mergePlaces(c.doc, c.user, from, into), kept = keptPlace(c.doc, into)
+      return { rewritten, place: { id: kept?.id, level: into.facet, name: partTitle(into), address: into.parts } }
     },
   }),
   action({

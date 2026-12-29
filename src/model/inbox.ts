@@ -5,6 +5,7 @@ import { redundantSiblings, sortedKinLinks } from './kinship'
 import type { Media } from './media'
 import { getThing, kindOf, linkOf } from './ops'
 import { redundantOrgLinks, vagueOrgLinks } from './orgCleanup'
+import { lonelyPlaces, placeTwins, type Twins } from './placeTidy'
 import { getRoots, KIND, type Noted } from './schema'
 
 /*
@@ -14,10 +15,10 @@ import { getRoots, KIND, type Noted } from './schema'
  * everybody, nothing of it is ever deleted, and with `for` it could be for some people only.
  */
 
-export const SORTS = ['double', 'kin', 'org', 'copies', 'date'] as const
+export const SORTS = ['double', 'kin', 'org', 'place', 'copies', 'date'] as const
 export type Sort = (typeof SORTS)[number]
-/** `ids`: the entries, connections or files it is about. `twice`: a connection that others say already. */
-export type Suggestion = { key: string; sort: Sort; ids: string[]; /** when what it is about changed last */ at: number; double?: Duplicate; twice?: boolean }
+/** `ids`: the entries, connections or files it is about. `twice`: a connection that others say already. `twins`: two spellings of one place. */
+export type Suggestion = { key: string; sort: Sort; ids: string[]; /** when what it is about changed last */ at: number; double?: Duplicate; twice?: boolean; twins?: Twins }
 export type Item = Suggestion & { since: number }
 
 const changed = (doc: Y.Doc, id: string) => {
@@ -28,6 +29,11 @@ const make = (doc: Y.Doc, sort: Sort, ids: string[], more: Partial<Suggestion> =
 
 /** Entries that are probably there twice. */
 export const doublesIn = (doc: Y.Doc) => duplicates(doc).found.map((d) => make(doc, 'double', d.ids, { double: d }))
+/** Places written in two ways, and places something is kept about that no address lies in any more (placeTidy.ts). */
+export const placesToTidy = (doc: Y.Doc): Suggestion[] => [
+  ...placeTwins(doc).map((twins): Suggestion => ({ key: `place:${twins.key}`, sort: 'place', ids: [], at: 0, twins })),
+  ...lonelyPlaces(doc).map((p) => make(doc, 'place', [p.id])),
+]
 /** What the address book itself gives. */
 export function tidyBook(doc: Y.Doc): Suggestion[] {
   const kin = sortedKinLinks(doc), known = new Set([...kin.redundant, ...redundantSiblings(doc)].map(({ l }) => l.id)), double = redundantOrgLinks(doc).map(({ l }) => l.id)
@@ -37,6 +43,7 @@ export function tidyBook(doc: Y.Doc): Suggestion[] {
     ...[...known].map((id) => make(doc, 'kin', [id], { twice: true })),
     ...vagueOrgLinks(doc).filter((l) => !double.includes(l.id)).map((l) => make(doc, 'org', [l.id])),
     ...double.map((id) => make(doc, 'org', [id], { twice: true })),
+    ...placesToTidy(doc),
   ]
 }
 /** What the library gives: files with several originals, and photos of which another one knows the date better. */
