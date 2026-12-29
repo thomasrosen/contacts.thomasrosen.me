@@ -1046,6 +1046,14 @@
       "de-DE": "Neues Datenformat",
       "en-GB": "New Data Format"
     },
+    "app.not-loaded": {
+      "de-DE": "Die App ist nicht ganz geladen",
+      "en-GB": "The app didn’t load completely"
+    },
+    "app.not-loaded-about": {
+      "de-DE": "Deine Daten auf diesem Gerät sind noch da.",
+      "en-GB": "Your data on this device is still there."
+    },
     "app.password-often": {
       "de-DE": "Zu viele falsche Passwörter. Bitte 10 Minuten warten.",
       "en-GB": "Too many wrong passwords. Please wait 10 minutes."
