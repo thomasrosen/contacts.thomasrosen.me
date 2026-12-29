@@ -4219,6 +4219,10 @@
       "de-DE": "Bearbeiten",
       "en-GB": "Edit"
     },
+    "desktop.ended": {
+      "de-DE": "Das Fenster ist mehrmals abgestürzt. Warum, steht im Protokoll:",
+      "en-GB": "The window crashed several times. The log says why:"
+    },
     "desktop.files-r2": {
       "de-DE": "Cloudflare R2",
       "en-GB": "Cloudflare R2"
