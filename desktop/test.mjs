@@ -11,7 +11,7 @@ import { tokenFor } from '../scripts/token.mjs'
  * Tries out the built app: setting it up, the server without a window, an address book that is only on
  * this computer, new versions, also broken ones. On a Mac also previews of what only a Mac reads, and a
  * disk that is ejected and comes back. With a cloud on this computer (`wrangler dev` with the built app,
- * its address in CLOUD, its password in CLOUD_PASSWORD), never with the real one. On Windows also opening
+ * its address in CLOUD, the password to set it up in CLOUD_PASSWORD), never with the real one. On Windows also opening
  * at sign-in and, only on GitHub's computers, the installer.
  */
 
@@ -42,9 +42,17 @@ delete env.CONTACTS_ARCHIVE
 delete env.DEBUG // Playwright's, see mac.yml
 const args = process.platform === 'linux' ? ['--no-sandbox'] : []
 const state = () => (existsSync(join(home, 'archiv.state.json')) ? JSON.parse(readFileSync(join(home, 'archiv.state.json'), 'utf8')) : {})
+/** The account there. `CLOUD_PASSWORD` only sets the cloud up. */
+const MAIL = 'mira@example.org', WORD = 'ein langes Wort zum Testen'
 /** A session of this test at the cloud: the password itself opens nothing else. */
 let signedIn
-const cloudKey = () => (signedIn ??= tokenFor(CLOUD, CLOUD_PASSWORD, 'Test'))
+const cloudKey = () => (signedIn ??= signIn())
+async function signIn() {
+  const first = await tokenFor(CLOUD, CLOUD_PASSWORD, 'Test')
+  const res = await fetch(`${CLOUD}/api/accounts/first`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-key': first }, body: JSON.stringify({ person: 'mira', name: 'Mira Sommer', mail: MAIL, password: WORD }) })
+  if (!res.ok) throw new Error(`Account: ${res.status}`)
+  return tokenFor(CLOUD, WORD, 'Test', MAIL)
+}
 const library = async () => (await (await fetch(`${CLOUD}/parties/address-book/adressbuch-2/media?since=0`, { headers: { 'x-access-key': await cloudKey() } })).json()).entries
 /** The servers of this test that run, by the version they are from. */
 /** On Windows: everything of the app that runs, the app itself and what it started. */
@@ -130,20 +138,19 @@ await page.getByText('Ordnerstruktur ersetzen?').waitFor({ state: 'hidden' })
 check('Mit Nein wird der Ordner nicht genommen', (await page.getByText(folder).count()) === 0)
 await pick.click()
 await page.getByRole('button', { name: 'Ja, ersetzen' }).click()
-await page.getByRole('button', { name: 'Zufälliges Passwort' }).click()
-const own = await page.getByLabel('Eigenes Passwort').inputValue()
-check('Zufälliges Passwort', /^(\w{5}-){3}\w{5}$/.test(own))
 await picture('einrichten')
 await save.click()
 await page.getByText('Ohne weiteren Server?').waitFor()
 await page.getByRole('button', { name: 'Zurück', exact: true }).click()
 await page.getByRole('button', { name: 'Server hinzufügen' }).click()
-const word = page.getByLabel('Passwort', { exact: true }), connect = page.getByRole('button', { name: 'Speichern und verbinden' })
+await cloudKey()
+const mail = page.getByLabel('E-Mail', { exact: true }), word = page.getByLabel('Passwort', { exact: true }), connect = page.getByRole('button', { name: 'Speichern und verbinden' })
+await mail.fill(MAIL)
 await word.fill('falsch')
 await connect.click()
-await page.getByText('Passwort falsch.').waitFor()
+await page.getByText('E-Mail-Adresse oder Passwort falsch.').waitFor()
 check('Ein falsches Passwort bleibt zum Ändern stehen', (await word.inputValue()) === 'falsch')
-await word.fill(CLOUD_PASSWORD)
+await word.fill(WORD)
 await connect.click()
 await page.locator('[title^="ID "]').first().waitFor()
 await wait(1500)
@@ -158,13 +165,14 @@ await page.getByText('Contacts einrichten').or(page.getByText('Set Up Contacts')
 await german(page)
 check('Zurück zur Einrichtung, der Ordner steht noch da', await page.getByText(folder).waitFor().then(() => true, () => false))
 await page.getByRole('button', { name: 'Server hinzufügen' }).click()
-await word.fill(CLOUD_PASSWORD)
+await mail.fill(MAIL)
+await word.fill(WORD)
 await connect.click()
 await page.locator('[title^="ID "]').first().waitFor()
 await save.click()
 await iAm(page)
 await until('Das Fenster ist auch beim eigenen Server angemeldet', () => page.evaluate(() => (JSON.parse(localStorage.getItem('servers') ?? '[]').some((s) => s.signedIn && s.kind === 'archive') ? true : localStorage.getItem('servers'))))
-check('Kein Passwort in den Einstellungen', ![CLOUD_PASSWORD, own].some((p) => readFileSync(join(home, 'archiv.yaml'), 'utf8').includes(p)))
+check('Kein Passwort in den Einstellungen', !readFileSync(join(home, 'archiv.yaml'), 'utf8').includes(WORD))
 const settings = () => e.evaluate(({ Menu }) => Menu.getApplicationMenu().items[0].submenu.items.find((i) => i.label.startsWith('Einstellungen')).click())
 /** The window of the servers, and one of them. */
 const row = (name) => page.getByRole('dialog', { name: 'Server' }).getByRole('button', { name })
@@ -218,7 +226,8 @@ check('Kalender-Abo antwortet', (await fetch('http://localhost:4748/caldav/princ
 // ---------------------------------------------------------------- and with the cloud again
 await settings()
 await page.getByRole('button', { name: 'Server hinzufügen' }).click()
-await page.getByLabel('Passwort', { exact: true }).fill(CLOUD_PASSWORD)
+await page.getByLabel('E-Mail', { exact: true }).fill(MAIL)
+await page.getByLabel('Passwort', { exact: true }).fill(WORD)
 await page.getByRole('button', { name: 'Speichern und verbinden' }).click()
 await page.getByRole('heading', { name: /^Mit .* synchronisieren$/ }).waitFor()
 await page.screenshot({ path: 'dist-app/synchronisieren.png' })
@@ -321,7 +330,7 @@ if (mac) {
   copyFileSync(heic, join(on, 'Urlaub/Tag 1/Bild.heic'))
   copyFileSync(pdf, join(on, 'Blatt.pdf'))
   const node = { ...env, ELECTRON_RUN_AS_NODE: '1', CONTACTS_ARCHIVE: join(home, 'archiv.yaml') }
-  execFileSync(exe, [server, 'set', '--folder', on, '--sort', 'true', '--database', 'cloud', '--cloud', CLOUD, '--cloud-password', CLOUD_PASSWORD], { env: node, stdio: ['ignore', 'inherit', 'inherit'] })
+  execFileSync(exe, [server, 'set', '--folder', on, '--sort', 'true', '--database', 'cloud', '--cloud', CLOUD, '--cloud-mail', MAIL, '--cloud-password', WORD], { env: node, stdio: ['ignore', 'inherit', 'inherit'] })
   spawn(exe, ['--quiet'], { env, stdio: 'ignore', detached: true }).unref()
   await until('Läuft von der Platte', () => (state().state === 'running' && state().folder === on) || state())
   await until('Alle Dateien in der Cloud, mit Vorschau, ohne Original', async () => ((all) => (all.map((m) => m.name).sort().join() === 'Bild.heic,Bild.png,Blatt.pdf,nur hier.png' && all.every((m) => m.away && m.preview === 'ok')) || all.map((m) => [m.name, m.preview, m.away]))(await library()))
