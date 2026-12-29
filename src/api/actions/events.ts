@@ -2,8 +2,9 @@ import { hasParts } from '../../model/address'
 import { addToEvent, createEvent, eventsAbove, eventOf, linkSubEvent } from '../../model/events'
 import { addProp, dateOf, getThing, propsOf, setDate, setProp, setVal } from '../../model/ops'
 import { changeHoliday, holidaysIn, setEventType, setYearly } from '../../model/ownHolidays'
-import { LEVELS } from '../../model/placeLevels'
+import { LEVELS, partTitle } from '../../model/placeLevels'
 import { fullPart, keepPlace, keptPlace } from '../../model/placeParts'
+import { addressesToMove, mergePlaces } from '../../model/placeTidy'
 import { createPlace, linkTo, linkToOrg, parseGeo, placeInfo, placesAt, setSpot } from '../../model/places'
 import { KIND, type YThing } from '../../model/schema'
 import { event, everything } from '../describe'
@@ -60,6 +61,16 @@ async function fill(c: Context, x: string, t: YThing, i: { [K in keyof typeof ev
   await addSources(c, t, i.sources)
 }
 const placeFields = { name: maybe(text('Name, if it has one.', { minLength: 1, maxLength: 200 })), address: maybe(address), geo: maybe(geo), rough: maybe(yes('The position is only a rough one.')), labels: maybe(list(id('Id of a label.'), 'Labels to add, only from get_options (those with "place" in usedFor). One is taken away with remove_field.', 20)), note: maybe(text('A note, added to those already there.', { minLength: 1, maxLength: 100_000 })), sources }
+
+const spelling = object({ level: oneOf(LEVELS, 'Which part of the address the place is.'), address }, 'A place as get_notifications or get of a place gives it: its level and its address.')
+function spellings(c: Context, i: { from: Of<typeof spelling>; into: Of<typeof spelling> }) {
+  const [from, into] = [i.from, i.into].map((x) => fullPart(c.doc, x.level, addressParts(x.address)))
+  if (!from || !into) throw bad('The address does not say this part')
+  if (from.facet !== into.facet || ['streetAddress', 'postalCode', 'country'].includes(from.facet)) throw bad('Only two streets, districts, towns, counties or states can be merged, both of the same level')
+  if (from.key === into.key) throw bad('These are the same place already')
+  if (!addressesToMove(c.doc, from)) throw bad(`No address is written like "${partTitle(from)}"`)
+  return { from, into }
+}
 
 export const events = [
   action({
@@ -135,6 +146,22 @@ export const events = [
       if (i.note) addProp(c.doc, c.user, t, 'note', { value: i.note, text: true })
       await addSources(c, t, i.sources)
       return everything(c, i.id, t)
+    },
+  }),
+  action({
+    name: 'merge_places',
+    title: 'api.merge-places',
+    about: 'Makes two spellings of the same street, district, town, county or state one place: every address written like "from" is written like "into" from then on, and the labels, notes and position kept about "from" move over. Only when the person says that both are the same place; get_notifications suggests such pairs.',
+    effect: 'danger',
+    needs: ['places.write', 'places.delete', 'fields.write', 'events.write'],
+    input: object({ from: spelling, into: spelling }),
+    preview: (c, i) => {
+      const { from, into } = spellings(c, i)
+      return `Rewrites ${addressesToMove(c.doc, from)} addresses from "${partTitle(from)}" to "${partTitle(into)}" and moves what is kept about the place`
+    },
+    run: (c, i) => {
+      const { from, into } = spellings(c, i), rewritten = mergePlaces(c.doc, c.user, from, into), kept = keptPlace(c.doc, into)
+      return { rewritten, place: { id: kept?.id, level: into.facet, name: partTitle(into), address: into.parts } }
     },
   }),
   action({

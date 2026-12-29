@@ -35,7 +35,7 @@ const KEEPS: Record<AdrFacet, AdrPartKey[]> = {
   country: ['country'],
 }
 /** The parts that are its name; the others say where it lies. */
-const NAMED_BY: Record<AdrFacet, AdrPartKey[]> = {
+export const NAMED_BY: Record<AdrFacet, AdrPartKey[]> = {
   streetAddress: ['street', 'houseNumber'],
   street: ['street'],
   neighbourhood: ['neighbourhood'],

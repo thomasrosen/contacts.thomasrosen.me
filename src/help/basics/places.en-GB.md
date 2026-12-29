@@ -1,8 +1,8 @@
 ---
 about: What a place is, how addresses become places, labels and location of places and what the map shows.
 words: map, place, address, location, street, town, city, postcode, state, country, label, sightseeing, radius, position, coordinates, Google Maps, OpenStreetMap
-tools: create_place, change_place, get, add_fields, change_field
-see: life-story, labels, map-sheets
+tools: create_place, change_place, merge_places, get, add_fields, change_field
+see: life-story, labels, tidy-up, map-sheets
 ---
 # Places and Map
 
@@ -20,11 +20,11 @@ Every part of an address is a place of its own. “Hauptstraße 5a, 50667 Köln,
 
 The page of a place shows what it lies in, what lies inside and everyone who is or was there. A place is there as long as an address lies in it. You neither add nor delete it.
 
-Changing an address doesn’t rename a place: the address then lies in another one. Upper and lower case, spaces and “St.” instead of “Street” make no difference, everything else does. Two spellings can’t be merged yet.
+Changing an address doesn’t rename a place: the address then lies in another one. Upper and lower case, spaces and “St.” instead of “Street” make no difference, everything else does. When two spellings stand out, such as “Koeln” and “Köln”, the [notifications](help:tidy-up) ask which one stays. The addresses of the other are then rewritten.
 
 ## Labels, location, notes
 
-Every place can have [labels](help:labels), such as “Sightseeing”, plus a location and notes. They stay with the place, even when no address lies in it any more.
+Every place can have [labels](help:labels), such as “Sightseeing”, plus a location and notes. They stay with the place, even when no address lies in it any more. The notifications then offer to delete it.
 
 Every address has a location too: “Edit”, then “Add Field” > “Location” on the address. For an address with a house number it holds for everyone in that house.
 

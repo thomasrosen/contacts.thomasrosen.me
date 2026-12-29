@@ -1,8 +1,8 @@
 ---
 about: Was ein Ort ist, wie aus Adressen Orte werden, Kategorien und Standort von Orten und was die Karte zeigt.
 words: Karte, Ort, Adresse, Standort, Straße, Stadt, Postleitzahl, Bundesland, Land, Kategorie, Sightseeing, Umkreis, Position, Koordinaten, Google Maps, OpenStreetMap
-tools: create_place, change_place, get, add_fields, change_field
-see: life-story, labels, map-sheets
+tools: create_place, change_place, merge_places, get, add_fields, change_field
+see: life-story, labels, tidy-up, map-sheets
 ---
 # Orte und Karte
 
@@ -20,11 +20,11 @@ Jeder Teil einer Adresse ist ein eigener Ort. „Hauptstraße 5a, 50667 Köln, D
 
 Die Seite eines Orts zeigt, worin er liegt, was darin liegt und alle, die dort sind oder waren. Ein Ort ist da, solange eine Adresse darin liegt. Anlegen und löschen musst du ihn nicht.
 
-Wer eine Adresse ändert, benennt keinen Ort um: Die Adresse liegt danach in einem anderen. Groß und klein, Leerzeichen und „Str.“ statt „Straße“ machen keinen Unterschied, alles andere schon. Zwei Schreibweisen lassen sich noch nicht zusammenführen.
+Wer eine Adresse ändert, benennt keinen Ort um: Die Adresse liegt danach in einem anderen. Groß und klein, Leerzeichen und „Str.“ statt „Straße“ machen keinen Unterschied, alles andere schon. Fallen zwei Schreibweisen auf, etwa „Koeln“ und „Köln“, fragen die [Benachrichtigungen](help:tidy-up), welche bleibt. Die Adressen der anderen werden dann umgeschrieben.
 
 ## Kategorien, Standort, Notizen
 
-Jeder Ort kann [Kategorien](help:labels) haben, etwa „Sightseeing“, dazu einen Standort und Notizen. Sie bleiben am Ort, auch wenn keine Adresse mehr darin liegt.
+Jeder Ort kann [Kategorien](help:labels) haben, etwa „Sightseeing“, dazu einen Standort und Notizen. Sie bleiben am Ort, auch wenn keine Adresse mehr darin liegt. Die Benachrichtigungen bieten dann an, ihn zu löschen.
 
 Den Standort gibt es auch an jeder Adresse: „Bearbeiten“, dann an der Adresse „Feld hinzufügen“ > „Standort“. Bei einer Adresse mit Hausnummer gilt er für alle in diesem Haus.
 

@@ -5,6 +5,7 @@ import { ALL } from '@/api/permissions'
 import { addProp, getThing, propsOf, setProp } from '@/model/ops'
 import { chainOf, partAt, partSub, partTitle } from '@/model/placeLevels'
 import { fullPart, insideOf, keepPlace, keptPlace, knownParts, liesInOf, partOfThing } from '@/model/placeParts'
+import { lonelyPlaces, mergePlaces, placeTwins } from '@/model/placeTidy'
 import { addOrgCategory, categoriesOf, createPlace, labelsFor, livePlaces, parseGeo, placeInfo, placeTitle, setAddressSpot, whereIs } from '@/model/places'
 import { ME, newBook, person, thing } from './book'
 
@@ -104,7 +105,7 @@ describe('Die Position einer Adresse', () => {
 })
 
 describe('Über die API', () => {
-  const library = { all: () => [] } as unknown as Library
+  const library = { all: () => [], dated: async () => [] } as unknown as Library
   type Any = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
   const run = (doc: Y.Doc, name: string, input: unknown) => runAction(ACTIONS, { doc, user: 'anna', library, may: (p) => ALL.includes(p) } as Context, name, input) as Promise<Any>
   const town = { locality: 'Köln', country: 'DE' }
@@ -123,11 +124,75 @@ describe('Über die API', () => {
     expect((await run(doc, 'change_place', { id: made.id, labels: ['org-category-sightseeing', 'org-category-parks'] })).labels).toHaveLength(2)
     expect((await run(doc, 'list', { kind: 'place', category: 'org-category-parks' })).items.map((x: Any) => x.name)).toEqual(['Köln'])
   })
+  it('stehen zwei Schreibweisen in den Benachrichtigungen und werden nach der Vorschau eine', async () => {
+    const { doc } = await withAnna()
+    person(doc, 'Clara Becker')
+    addProp(doc, ME, thing(doc, 'clara'), 'adr', { value: '', extra: { ...HOUSE, locality: 'Koeln' } })
+    addProp(doc, ME, thing(doc, 'clara'), 'adr', { value: '', extra: town })
+    const { items } = await run(doc, 'get_notifications', { about: 'place' })
+    expect(items).toMatchObject([{ about: 'place', suggested: 'merge_places', places: [{ level: 'locality', name: 'Köln', addresses: 2 }, { name: 'Koeln', addresses: 1 }] }])
+    const [into, from] = items[0].places.map((p: Any) => ({ level: p.level, address: p.address }))
+    expect(ACTIONS.get('merge_places')!.preview!({ doc, user: 'anna', library, may: () => true } as Context, { from, into } as never)).toBe('Rewrites 1 addresses from "Koeln" to "Köln" and moves what is kept about the place')
+    expect(await run(doc, 'merge_places', { from, into })).toMatchObject({ rewritten: 1, place: { name: 'Köln' } })
+    expect((await run(doc, 'get_notifications', { about: 'place' })).items).toEqual([])
+    await expect(run(doc, 'merge_places', { from, into })).rejects.toThrow('No address is written like "Koeln"')
+  })
   it('bekommt eine Adresse einen Standort', async () => {
     const { doc } = await withAnna(town)
     const { added } = await run(doc, 'add_fields', { id: 'anna', fields: [{ key: 'adr', address: { street: 'Hauptstraße', ...town }, geo: '50.94000,6.95000' }] })
     expect(added[0].geo).toBe('50.94000,6.95000')
     expect((await run(doc, 'change_field', { id: 'anna', field: added[0].field, change: { geo: '' } })).geo).toBeUndefined()
     await expect(run(doc, 'add_fields', { id: 'anna', fields: [{ key: 'tel', value: '+49 30 23125001', geo: '50.94,6.95' }] })).rejects.toThrow('does not go with')
+  })
+})
+
+describe('Aufräumen', () => {
+  const add = (doc: Y.Doc, who: string, parts: Record<string, string>) => addProp(doc, ME, thing(doc, who), 'adr', { value: '', extra: parts })
+  async function twice() {
+    const { doc } = await withAnna()
+    person(doc, 'Clara Becker')
+    person(doc, 'Laura Neumann')
+    add(doc, 'clara', { ...HOUSE, locality: 'Koeln' })
+    add(doc, 'laura', { street: 'Hauptstraße', locality: 'Köln', country: 'DE' })
+    return doc
+  }
+  const names = (doc: Y.Doc) => placeTwins(doc).map((t) => [partTitle(t.keep.part), partTitle(t.other.part)])
+
+  it('fallen zwei Schreibweisen derselben Stadt auf, die häufigere bleibt', async () => {
+    const doc = await twice()
+    expect(names(doc)).toEqual([['Köln', 'Koeln']])
+    // zwei Straßen, die es beide gibt, und dieselbe Straße in zwei Städten sind nichts Doppeltes
+    add(doc, 'laura', { street: 'Burgstraße', locality: 'Köln', country: 'DE' })
+    add(doc, 'laura', { street: 'Bergstraße', locality: 'Köln', country: 'DE' })
+    add(doc, 'laura', { street: 'Hauptstraße', locality: 'Hamburg', country: 'DE' })
+    expect(names(doc)).toEqual([['Köln', 'Koeln']])
+    add(doc, 'laura', { street: 'Haupt-Straße', locality: 'Köln', country: 'DE' })
+    add(doc, 'laura', { street: 'Lindenthaler Weg', locality: 'Köln', country: 'DE' })
+    add(doc, 'laura', { street: 'Lindentaler Weg', locality: 'Köln', country: 'DE' })
+    expect(names(doc)).toEqual([['Hauptstraße', 'Haupt-Straße'], ['Lindentaler Weg', 'Lindenthaler Weg'], ['Köln', 'Koeln']])
+  })
+  it('schreibt Zusammenführen die Adressen um und nimmt Kategorien mit', async () => {
+    const doc = await twice(), [{ keep, other }] = placeTwins(doc)
+    const old = keepPlace(doc, ME, other.part), stays = keepPlace(doc, ME, keep.part)
+    addOrgCategory(doc, ME, getThing(doc, old)!, 'org-category-sightseeing')
+    expect(mergePlaces(doc, ME, other.part, keep.part)).toBe(1)
+    expect(placeTwins(doc)).toEqual([])
+    expect(whereIs(doc, propsOf(thing(doc, 'clara'), 'adr')[0][1]).parts.locality).toBe('Köln')
+    expect(livePlaces(doc).map((p) => [p.id, categoriesOf(doc, p.t).map((c) => c.label)])).toEqual([[stays, ['Sightseeing']]])
+    expect(getThing(doc, old)!.get('mergedInto')).toBe(stays)
+  })
+  it('zieht, was festgehalten ist, mit um, wenn es über die andere Schreibweise noch nichts gibt', async () => {
+    const doc = await twice(), [{ keep, other }] = placeTwins(doc)
+    const old = keepPlace(doc, ME, other.part)
+    expect(mergePlaces(doc, ME, other.part, keep.part)).toBe(1)
+    expect(keptPlace(doc, keep.part)?.id).toBe(old)
+    expect(placeTitle(placeInfo(doc, old))).toBe('Köln')
+  })
+  it('fällt ein Ort auf, in dem keine Adresse mehr liegt', async () => {
+    const { doc, adr } = await withAnna()
+    const street = keepPlace(doc, ME, fullPart(doc, 'street', HOUSE)!)
+    expect(lonelyPlaces(doc)).toEqual([])
+    setProp(doc, ME, thing(doc, 'anna'), adr, 'street', 'Nebenstraße')
+    expect(lonelyPlaces(doc).map((p) => p.id)).toEqual([street])
   })
 })

@@ -336,7 +336,7 @@ export const people = [
     about: 'Skips a notification of get_notifications for everybody because nobody is interested in it, or says that it was done. Nothing else changes, and it can be brought back.',
     effect: 'change',
     needs: ['lists.write'],
-    input: object({ notification: text('"notification" from get_notifications.', { pattern: '^(double|kin|org|copies|date):.+$' }), answer: oneOf(['skipped', 'done', 'open'] as const, 'open: brings it back.') }),
+    input: object({ notification: text('"notification" from get_notifications.', { pattern: '^(double|kin|org|place|copies|date):.+$' }), answer: oneOf(['skipped', 'done', 'open'] as const, 'open: brings it back.') }),
     run: (c, i) => {
       answer(c.doc, c.user, i.notification, i.answer === 'open' ? undefined : i.answer)
       return { notification: i.notification, answer: i.answer }

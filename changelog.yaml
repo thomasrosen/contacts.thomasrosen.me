@@ -12,8 +12,8 @@
 
 - version: 1.41.0
   summary:
-    de-DE: Orte und Adressen gehören jetzt zusammen. Jeder Teil einer Adresse ist ein eigener Ort, und Orte können Kategorien haben.
-    en-GB: Places and addresses now belong together. Every part of an address is a place of its own, and places can have labels.
+    de-DE: Orte und Adressen gehören jetzt zusammen. Jeder Teil einer Adresse ist ein eigener Ort, Orte können Kategorien haben, und zwei Schreibweisen lassen sich zusammenführen.
+    en-GB: Places and addresses now belong together. Every part of an address is a place of its own, places can have labels, and two spellings can be merged.
   changes:
     - area: map
       text:
@@ -35,10 +35,18 @@
       text:
         de-DE: Wer eine Adresse ändert, benennt keinen Ort mehr um. Kategorie, Standort und Notizen bleiben am alten Ort.
         en-GB: Changing an address no longer renames a place. Label, location and notes stay with the old place.
+    - area: map
+      text:
+        de-DE: Die Benachrichtigungen fragen, wenn derselbe Ort in zwei Schreibweisen vorkommt, etwa „Koeln“ und „Köln“. Die Adressen der anderen werden dann umgeschrieben.
+        en-GB: The notifications ask when the same place is spelt two ways, such as “Koeln” and “Köln”. The addresses of the other one are then rewritten.
+    - area: map
+      text:
+        de-DE: Ein Ort mit Kategorie oder Notiz, in dem keine Adresse mehr liegt, steht in den Benachrichtigungen und lässt sich dort löschen.
+        en-GB: A place with a label or note that no address lies in any more stands in the notifications and can be deleted there.
     - area: general
       text:
-        de-DE: Eine KI kann Orten Kategorien geben und Standorte an Adressen eintragen.
-        en-GB: An AI can give places labels and set locations of addresses.
+        de-DE: Eine KI kann Orten Kategorien geben, Standorte an Adressen eintragen und Orte zusammenführen, wenn du zustimmst.
+        en-GB: An AI can give places labels, set locations of addresses and merge places once you agree.
 
 - version: 1.40.0
   summary:

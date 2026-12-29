@@ -27,6 +27,8 @@ import { adjacency, computeStats, shortestPath } from '../../model/stats'
 import { findAll } from '../../model/search'
 import { duplicates } from '../../model/duplicates'
 import { spare } from '../../model/copies'
+import { partTitle } from '../../model/placeLevels'
+import { keptPlace, type KnownPart } from '../../model/placeParts'
 import { endsOf, openItems, pastItems, SORTS, tidyBook, tidyFiles } from '../../model/inbox'
 import { fold } from '../../model/text'
 import { relevantPeople, togetherText } from '../../model/together'
@@ -253,7 +255,7 @@ export const reading = [
   action({
     name: 'get_notifications',
     title: 'api.notifications',
-    about: 'Everything the app suggests to tidy up, the newest first: entries that are probably there twice (double), connections between relatives (kin) and organisations (org) that say too little or that others already say (saidAlready), files with several identical originals (copies), and photos of which the same picture elsewhere knows the date better (date). Solve them with merge, change_connection, delete, remove_original or change_media once the person agrees, or let them go with answer_notification. "past": what was skipped or done instead, by whom and when.',
+    about: 'Everything the app suggests to tidy up, the newest first: entries that are probably there twice (double), connections between relatives (kin) and organisations (org) that say too little or that others already say (saidAlready), two spellings of probably the same street, town or state, and places with a label, note or position that no address lies in any more (place), files with several identical originals (copies), and photos of which the same picture elsewhere knows the date better (date). Solve them with merge, merge_places, change_connection, delete, remove_original or change_media once the person agrees, or let them go with answer_notification. "past": what was skipped or done instead, by whom and when.',
     effect: 'read',
     needs: ['people.read', 'orgs.read', 'lists.read', 'fields.read', 'links.read', 'photos.read', 'videos.read', 'files.read'],
     input: object({ about: maybe(oneOf(SORTS, 'Only these.')), past: maybe(yes('What was answered already.')), ...paging }),
@@ -261,7 +263,8 @@ export const reading = [
       const about = (ids: string[]) => endsOf(c.doc, ids).map((x) => short(c, x))
       if (i.past) return page(pastItems(c.doc).filter((p) => !i.about || p.sort === i.about).map((p) => filled({ notification: p.key, about: p.sort, answer: p.how, by: p.by && whoName(c.doc, p.by), at: iso(p.at), entries: about(p.ids) })), i)
       const all = await visibleMedia(c), of = new Map(all.map((m) => [m.id, m])), dated = (await c.library.dated()).flatMap(([x, from]): [Media, string][] => (of.has(x) && of.has(from) ? [[of.get(x)!, from]] : []))
-      const items = openItems(c.doc, [...tidyBook(c.doc), ...tidyFiles(c.doc, all.filter(spare), dated)]).filter((x) => !i.about || x.sort === i.about)
+      const items = openItems(c.doc, [...tidyBook(c.doc), ...tidyFiles(c.doc, all.filter(spare), dated)]).filter((x) => (!i.about || x.sort === i.about) && (x.sort !== 'place' || c.may('places.read')))
+      const spelt = (k: KnownPart) => filled({ id: keptPlace(c.doc, k.part)?.id, level: k.part.facet, name: partTitle(k.part), address: k.part.parts, addresses: k.n })
       const out = page(items, i)
       return {
         ...out,
@@ -274,9 +277,11 @@ export const reading = [
             entries: m ? undefined : about(x.ids),
             connection: x.sort === 'kin' || x.sort === 'org' ? x.ids[0] : undefined,
             saidAlready: x.twice,
+            // the first is the spelling more addresses use: what merge_places takes as "into"
+            places: x.twins && [spelt(x.twins.keep), spelt(x.twins.other)],
             percent: x.double && Math.round(x.double.score * 100),
             file: m && medium(c, m),
-            suggested: x.sort === 'copies' ? filled({ original: spare(m!)!.id || 'first', name: spare(m!)!.name }) : hint ? filled({ value: hint.date.value, approx: hint.date.approx, from: hint.photo.id }) : undefined,
+            suggested: x.sort === 'place' ? (x.twins ? 'merge_places' : 'delete') : x.sort === 'copies' ? filled({ original: spare(m!)!.id || 'first', name: spare(m!)!.name }) : hint ? filled({ value: hint.date.value, approx: hint.date.approx, from: hint.photo.id }) : undefined,
           })
         }),
       }

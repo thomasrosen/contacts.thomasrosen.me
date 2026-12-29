@@ -154,6 +154,8 @@ In der Datenbank steht ein Ort (Art `place`) erst, wenn jemand etwas festhält, 
 - `orgCategory`: Kategorien, wie an Organisationen
 - `note`: Notizen
 
+Aufgeräumt wird nur auf Vorschlag (`src/model/placeTidy.ts`, in den Benachrichtigungen): Zwei Schreibweisen wahrscheinlich desselben Orts („Koeln“ und „Köln“ im selben Land, „Haupt-Straße“ und „Hauptstraße“ in derselben Stadt) lassen sich zusammenführen. `mergePlaces` schreibt dann die Adressen der einen wie die andere und nimmt mit, was am Ort festgehalten war. Ein gespeicherter Ort, in dem keine Adresse mehr liegt, lässt sich löschen.
+
 Auch eine Adresse kann eine Stelle haben („Standort“ im Adressfeld, `setAddressSpot`): Hat sie eine Hausnummer oder meint sie einen Ort, gehört die Stelle dem Ort und gilt für alle dort, sonst steht sie als `geo` an der Adresse selbst.
 
 Eine Adresse gehört zum Ort im selben Haus (`placesAt`) oder zu dem, der beim Namen ausgewählt wurde (`place` am Eintrag, geht auch ohne Adresse). An Personen und Terminen kann sie außerdem eine Organisation meinen („Visited: Café Mokka“, `org` am Eintrag). Name und Adresse werden dabei kopiert: Zieht das Café um, bleibt die Adresse der Person, wie sie war.
@@ -272,7 +274,7 @@ Benachrichtigungen → „Organisationen“ (`src/components/OrgCleanup.tsx`, `s
 
 Einstellungen → „Benachrichtigungen“ (`src/components/Inbox.tsx`, `src/model/inbox.ts`): alles, was die App zum Aufräumen vorschlägt, in einer Liste, das Neueste oben oder nach Thema. Ganz oben stehen neue Versionen, die sich nicht wegklicken lassen. Die Zahl steht nur an diesem Eintrag im Menü.
 
-- Vorschläge werden jedes Mal neu gefunden und nicht gespeichert: Duplikate, Verwandtschaften, Organisationen (`tidyBook`), gleiche Dateien und bessere Daten (`tidyFiles`). Was nicht mehr stimmt, ist von selbst weg.
+- Vorschläge werden jedes Mal neu gefunden und nicht gespeichert: Duplikate, Verwandtschaften, Organisationen, Orte (`tidyBook`), gleiche Dateien und bessere Daten (`tidyFiles`). Was nicht mehr stimmt, ist von selbst weg.
 - Im Adressbuch steht je Vorschlag nur, seit wann er bekannt ist und wer ihn wann übersprungen oder erledigt hat (`inbox` in `getRoots`). Das gilt für alle und wird nie gelöscht. Mit `for` könnte ein Eintrag später nur für bestimmte Personen sein.
 - Ein neuer Vorschlag braucht eine Art in `SORTS`, wo er gefunden wird, und wie er in `Inbox.tsx` aussieht.
 
