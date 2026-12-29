@@ -106,7 +106,8 @@ export class Speech implements OwnSpeech {
     this.model = model
     this.changed = changed
     this.now = { model, state: existsSync(join(this.dir, 'done')) && readFileSync(join(this.dir, 'done'), 'utf8') === this.mark() ? 'ready' : 'loading' }
-    if (this.now.state === 'loading') void this.load()
+    // whoever made it has it by then, when it first says something
+    if (this.now.state === 'loading') queueMicrotask(() => void this.load())
   }
   /** Models nobody chose any more go. */
   static tidy(folder: string, keep?: SpeechModel) {
