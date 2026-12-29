@@ -10,6 +10,28 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.21.0
+  summary:
+    de-DE: Der eigene Computer kann jetzt aufschreiben, was in Aufnahmen und Videos gesagt wird, ganz ohne Cloud. Beim Abspielen leuchtet jedes Wort auf, das gerade fällt.
+    en-GB: Your own computer can now write down what is said in recordings and videos, entirely without the cloud. While playing, each word lights up as it is said.
+  changes:
+    - area: server
+      text:
+        de-DE: In den Einstellungen der Desktop-App wählst du unter „Transkripte“ zwischen Parakeet und Whisper. Das Modell wird einmal geladen.
+        en-GB: In the settings of the desktop app, choose between Parakeet and Whisper under “Transcripts”. The model is downloaded once.
+    - area: documents
+      text:
+        de-DE: Ist ein Modell installiert, bekommt jede Aufnahme, in der jemand spricht, ihr Transkript von selbst.
+        en-GB: Once a model is installed, every recording in which somebody speaks gets its transcript by itself.
+    - area: documents
+      text:
+        de-DE: Neue Transkripte vom eigenen Computer lassen sich Wort für Wort mitlesen, auch wenn du sie verbessert hast.
+        en-GB: You can read along word by word in new transcripts from your own computer, even after correcting them.
+    - area: photos
+      text:
+        de-DE: Das gilt auch für Videos, in denen viel gesprochen wird.
+        en-GB: The same goes for videos with a lot of talking.
+
 - version: 1.20.0
   summary:
     de-DE: Der Zurück-Knopf sagt jetzt, wohin er führt. In den Fotos ist er der einzige Weg zurück.

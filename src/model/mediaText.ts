@@ -84,6 +84,8 @@ export function textNow(id: string): MediaText | undefined {
 }
 /** Every text people write, with its id, and a number that changes with any of them. */
 export const writtenTexts = (): [string, string][] => [...rows.keys()].flatMap((id) => { const text = writtenText(id); return text === undefined ? [] : [[id, text]] })
+/** What a model read or heard in it, also when people wrote their own text. */
+export const partsOf = (id: string): MediaText | undefined => { const row = rows.get(id); return row?.parts && { by: row.by, parts: row.parts } }
 export const textsVersion = () => version
 export const mediaTextOf = (id: string) => loadTexts().then(() => textNow(id))
 /** Who or what read it, '' when nobody did yet. */

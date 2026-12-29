@@ -1,0 +1,36 @@
+name: Speech
+
+# The models that write down what is said (src/archive/speech.ts), loaded and tried on every kind of
+# computer: only when they or the program around them change
+on:
+  pull_request:
+    paths: ['src/archive/speech*.ts', 'tests/model/speech-real.test.ts', '.github/workflows/speech.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speech-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hear:
+    name: Listening on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vite build --config vite.archive.ts
+      - run: npx vitest run speech-real --disable-console-intercept
+        env:
+          SPEECH: ${{ runner.temp }}/speech

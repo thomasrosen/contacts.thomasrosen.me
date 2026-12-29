@@ -21,6 +21,8 @@ import { addOrgCategory, createPlace } from '@/model/places'
 import { getRoots, KIND } from '@/model/schema'
 import { addSource } from '@/model/sources'
 import { getSync } from '@/model/sync'
+import { TIMED } from '../model/spoken'
+import { transcriptParts } from '../model/transcript'
 import { LETTER, TABLE, TALK, TEXT } from './files'
 
 /*
@@ -227,6 +229,7 @@ async function make() {
   await addText({ id: 'doc-table', name: 'Beobachtungen.csv', mime: 'text/csv', by: ME, text: TABLE, props: { table: parseCsvInfo() }, links: [{ id: 'on-table', thing: 'sternwarte' }] })
   await addText({ id: 'doc-text', name: 'Packliste.md', by: ME, text: TEXT, links: [{ id: 'on-text', thing: ids.trip }] })
   await addText({ id: 'doc-transcript', name: 'Transkript.md', by: ME, text: TALK, props: { transcriptOf: 'doc-audio' }, links: [{ id: 'on-transcript', thing: 'karl' }] })
+  await setMediaText('doc-transcript', { by: TIMED, parts: transcriptParts(TALK).flatMap(({ text, start }) => (start === undefined ? [] : [{ text, start, words: text.split(' ').map((_, i) => i * 28) }])) })
   await addComment('mira', { on: 'doc-audio', start: 7 }, 'Das würde ich gern einmal sehen.', 'comment-1')
   await addComment('jonas', { on: 'doc-audio', start: 16.5 }, 'Hier lacht er **sehr** laut.', 'comment-2')
   await addComment('jonas', { on: 'doc-text', mark: 'decke1' }, 'Die rote liegt im Auto.', 'comment-3')

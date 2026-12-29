@@ -1,28 +1,30 @@
 import { tr } from '@/i18n'
 import { AudioLines, FileText, Loader, Plus, Users } from '@/components/icons'
 import { ListRow, RowText } from '@/components/ListRow'
-import { useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
-import { transcribe } from '@/model/ai'
+import { listener } from '@/model/ai'
 import { docTitle, documents, transcriptsOf } from '@/model/documents'
 import { docKind, isVideo, type Media } from '@/model/media'
-import { linkMedia, mediaFile, patchMedia, useMediaVersion, videoSource } from '@/model/mediaStore'
-import { addText, openText, useMediaTexts, writtenText } from '@/model/mediaText'
+import { linkMedia, mediaOf, patchMedia, useMediaVersion } from '@/model/mediaStore'
+import { openText, useMediaTexts, writtenText } from '@/model/mediaText'
 import { displayName, getThing, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { voiceName } from '@/model/voiceNames'
-import { heardOpen, meantVoices, NUMBERED, whoSpeaks } from '@/model/voices'
-import { saidIn, speakerText, transcriptParts, transcriptText } from '@/model/transcript'
+import { canHear, listen } from '@/model/voiceScan'
+import { heardOpen, meantVoices, NUMBERED } from '@/model/voices'
+import { addTranscript, makeTranscript, useWriting } from '@/model/transcribe'
+import { saidIn, speakerText, transcriptParts } from '@/model/transcript'
 import { Notes } from '../Notes'
 import { Markdown } from '../Markdown'
 import { PersonPicker } from '../PersonPicker'
 import { createNamed } from '../photo/things'
 import { DocThumb } from './DocThumb'
 import { openDocument } from './Documents'
-import { useVoices } from './heard'
+import { useSpoken, useVoices } from './heard'
 import { VoiceList } from './Voices'
 import { WavePlayer, type Player } from './WavePlayer'
 
@@ -72,6 +74,8 @@ function Transcript({ t, m, now, onPlay }: { t: Media; m: Media; now?: number; o
   }, [doc, text, voices])
   const colorOf = (p: { id?: string; name?: string }) => colors.get(p.id ?? '') ?? colors.get(p.name ?? '')
   const here = now ? parts.findLastIndex((p) => p.start !== undefined && p.start <= now) : -1
+  const list = useRef<HTMLDivElement>(null)
+  useSpoken(list, t.id, parts, here, now ?? 0)
   return (
     <section data-transcript className="overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-foreground/8">
       <ListRow className="border-b py-3" onClick={() => openDocument(t)}>
@@ -79,7 +83,7 @@ function Transcript({ t, m, now, onPlay }: { t: Media; m: Media; now?: number; o
         <RowText title={docTitle(t)} sub={tr('documentPage.document')} />
       </ListRow>
       <Speakers t={t} known={[...colors.keys()]} />
-      <div data-doc-text className="grid gap-1 p-3 text-sm leading-relaxed select-text">
+      <div data-doc-text ref={list} className="grid gap-1 p-3 text-sm leading-relaxed select-text">
         {parts.map((p, i) => (
           <p key={i} className={cn('rounded-lg px-2 py-1 whitespace-pre-wrap wrap-anywhere transition-colors', i === here && 'bg-comment/15')}>
             {p.start !== undefined && (
@@ -89,7 +93,9 @@ function Transcript({ t, m, now, onPlay }: { t: Media; m: Media; now?: number; o
               </button>
             )}
             {p.start === undefined && p.name && <strong className="mr-1.5 font-semibold">{p.name}</strong>}
-            <Markdown text={p.text} />
+            <span data-said>
+              <Markdown text={p.text} />
+            </span>
           </p>
         ))}
         {!parts.length && <p className="px-2 py-1 text-muted-foreground">{tr('audio.nothing-yet')}</p>}
@@ -124,28 +130,28 @@ function Speakers({ t, known }: { t: Media; /** those are asked about where the 
 
 /** Writes the words down here, begins an empty transcript, or takes a text that is there already. */
 function NewTranscript({ m }: { m: Media }) {
-  const { doc, user } = useApp(), { voices } = useVoices(m)
-  const [part, setPart] = useState<number | null>(null), [error, setError] = useState('')
+  const { doc, user } = useApp(), writing = useWriting(), [error, setError] = useState(''), [home, setHome] = useState(false)
+  useEffect(() => {
+    let here = true
+    void listener().then((url) => here && setHome(!!url))
+    return () => void (here = false)
+  }, [m.id])
   const texts = documents().filter((x) => docKind(x) === 'text' && !x.props.transcriptOf).slice(0, 12)
-  const make = (text: string) => addText({ name: 'Transkript.md', text, by: user, props: { transcriptOf: m.id, ...(m.props.madeBy ? { madeBy: m.props.madeBy } : {}), ...(m.props.dates ? { dates: m.props.dates } : {}) }, links: m.links.map((l) => ({ id: uid(), thing: l.thing })) })
   const run = async (speakers: boolean) => {
-    setPart(0)
     setError('')
     try {
-      const { parts } = await transcribe(isVideo(m) ? await videoSource(m) : await mediaFile(m), { speakers, onProgress: setPart })
-      // who speaks is known from the sound already
-      const by = (p: { start: number; end: number }) => (voices.length > 1 ? whoSpeaks(voices, p.start, p.end) : undefined)
-      await make(transcriptText(parts.map((p) => ({ text: p.text, start: p.start, ...(by(p) ? { speaker: voiceName(doc, by(p)!), id: by(p)!.who || undefined } : p.speaker ? { speaker: tr('audio.speaker', { speaker: p.speaker }).trim() } : {}) }))))
+      // who speaks is found on this device, a model at home only knows the words
+      if (home && heardOpen(m) && canHear(m)) await listen(m, user)
+      await makeTranscript(doc, user, mediaOf(m.id) ?? m, { speakers })
     } catch (err) {
       const { reason } = err as { reason?: string }
       setError(reason === 'offline' ? tr('audio.needs-internet') : reason === 'limit' ? tr('audio.used-up') : tr('audio.failed'))
     }
-    setPart(null)
   }
-  if (part !== null)
+  if (writing.id === m.id)
     return (
       <p className="flex h-10 items-center justify-center gap-2 text-sm text-muted-foreground tabular-nums">
-        <Loader className="size-4 animate-spin" /> {Math.round(part * 100)} %
+        <Loader className="size-4 animate-spin" /> {tr('audio.transcribing', { part: Math.round(writing.part * 100) })}
       </p>
     )
   return (
@@ -158,12 +164,12 @@ function NewTranscript({ m }: { m: Media }) {
           <MenuItem onClick={() => void run(false)}>
             <AudioLines /> {tr('audio.transcribe')}
           </MenuItem>
-          {heardOpen(m) && !isVideo(m) && (
+          {heardOpen(m) && !isVideo(m) && !home && (
             <MenuItem onClick={() => void run(true)}>
               <Users /> {tr('audio.with-speakers')}
             </MenuItem>
           )}
-          <MenuItem onClick={() => void make('')}>
+          <MenuItem onClick={() => void addTranscript(user, m, '')}>
             <FileText /> {tr('audio.write-self')}
           </MenuItem>
           {texts.length > 0 && <MenuSeparator />}
