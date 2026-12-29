@@ -51,11 +51,11 @@ describe('reading sentences', () => {
 describe('simple English sentences', () => {
   it('are only those that say what somebody likes, has, can or wants', () => {
     expect(["Mira doesn't like coriander.", 'Lea is allergic to nuts and loves matcha.', 'Speaks Spanish'].every(isSimple)).toBe(true)
-    expect(['Jonas has had a dog since 2019.', "Likes Anna's brother", 'Moved to Hamburg', 'Has two kids', 'Loves working at Siemens', 'Wants to visit in May'].filter(isSimple)).toEqual([])
+    expect(['Jonas has had a dog since 2019.', "Likes Anna's brother", 'Moved to Hamburg', 'Has two kids', 'Loves working at Siemens', 'Wants to visit in May', 'Has no car', "Can't swim", "Doesn't want flowers", 'Is a vegan and loves tea'].filter(isSimple)).toEqual([])
   })
   it('are believed only when the answer fits them', () => {
     const item: FactToRead = { id: 'x', text: 'Lea is allergic to nuts, but loves matcha and coffee.', writer: '', known: [{ id: 't', name: 'Coffee' }] }
-    expect(checkSimple('who: Lea\navoid: nuts\nlike: matcha\nlike: coffee', item, 'A')).toEqual({
+    expect(checkSimple('who: Lea  \navoid: nuts  \nlikes: matcha\nlike: coffee', item, 'A')).toEqual({
       id: 'x', by: 'A', stance: 'avoid', tags: [],
       mentions: [{ words: 'Lea', at: 0, person: true, kind: 'person', name: 'Lea' }, { words: 'nuts', at: 19, thing: 'nuts' }, { words: 'matcha', at: 35, thing: 'matcha', stance: 'like' }, { words: 'coffee', at: 46, id: 't', stance: 'like' }],
     })
