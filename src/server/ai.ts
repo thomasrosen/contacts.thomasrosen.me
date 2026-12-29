@@ -32,7 +32,7 @@ export type AiEnv = { AI?: WorkersAi; ANTHROPIC_API_KEY?: string; APPLE?: OwnMod
 type Provider = 'cloudflare' | 'claude' | 'apple'
 const ORDER = {
   facts: ['apple', 'cloudflare', 'claude'],
-  image: ['apple', 'cloudflare', 'claude'],
+  image: ['cloudflare', 'claude'],
   search: ['apple', 'cloudflare', 'claude'],
   // only Cloudflare listens and makes vectors
   audio: ['cloudflare'],
@@ -163,11 +163,10 @@ async function claudeSay(env: AiEnv, task: Task, picture?: Picture): Promise<Sai
 
 // ---------------------------------------------------------------- the computer's own
 
-async function appleSay(env: AiEnv, task: Task, picture?: Picture): Promise<Said> {
+async function appleSay(env: AiEnv, task: Task): Promise<Said> {
   const state = (await env.APPLE?.state()) ?? 'none'
   if (state !== 'ready') throw new Refused('unavailable', state === 'off' ? 'Apple Intelligence is turned off on this Mac' : 'This computer has no model')
-  // sentences and searches come back as they were, only labelled or translated
-  return { text: await env.APPLE!.say({ system: task.system, prompt: task.prompt, schema: task.schema, picture, rewrites: task.name === 'facts' || task.name === 'search' }, AbortSignal.timeout(TIMEOUT)), cut: false }
+  return { text: await env.APPLE!.say({ system: task.system, prompt: task.prompt }, AbortSignal.timeout(TIMEOUT)), cut: false }
 }
 
 /** everything at once has to fit into 8,192 tokens: the instructions, the sentences and the answer, which repeats them */

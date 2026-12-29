@@ -35,11 +35,8 @@ export type OwnModelState = 'ready' | 'off' | 'none'
 export type OwnModel = {
   /** Whether it can be asked right now. off: it is turned off in the settings of that computer. */
   state(): Promise<OwnModelState>
-  /**
-   * What it says, as text; with a `schema` that is JSON of that form. Throws when it says nothing.
-   * `rewrites`: the answer only says again what it was given (labelled, translated), so it need not be as careful.
-   */
-  say(ask: { system: string; prompt: string; schema?: object; picture?: { mime: string; base64: string }; rewrites?: boolean }, signal?: AbortSignal): Promise<string>
+  /** What it says. Throws when it says nothing. */
+  say(ask: { system: string; prompt: string }, signal?: AbortSignal): Promise<string>
 }
 
 /** What arrived is not what was sent. */

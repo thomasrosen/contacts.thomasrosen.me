@@ -1,22 +1,24 @@
-import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
+import { GlassButton } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { CalendarDays, ChevronLeft, ChevronRight, Image, Languages, Lightbulb, MapPin, MapPinned, Expand, Users, X } from '@/components/icons'
-import { useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp, type AppCtx, type Selection } from '@/context'
 import { editedId, startEditing, stopEditing, useEditing, usePageIs } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
+import { FONT_FAMILY, textWidth } from '@/lib/textWidth'
 import { cn } from '@/lib/utils'
 import { facetLabel } from '@/model/address'
 import { areaText } from '@/model/area'
+import { tokenLabel } from '@/model/filter'
 import { languageLabel } from '@/model/languages'
 import { isPicture, isVideo } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
 import { displayName, getThing, kindOf, resolveWho } from '@/model/ops'
 import { placeInfo, placeTitle } from '@/model/places'
 import { KIND } from '@/model/schema'
-import { isPage, pastBelow, useUi, type Step } from '@/state/ui'
+import { albumsBefore, below, isPage, photoPageOf, stepOf, useUi, type Step } from '@/state/ui'
 import { calendarTitle } from './calendarPlace'
 import { SelectionEmoji } from './PlaceParts'
 import { MAIN_VIEWS, roundButton } from './MainViewSwitch'
@@ -72,9 +74,10 @@ type Entry = { icon: ReactNode; title: string }
 
 /**
  * Back or forward, like in Safari: a tap goes one step (animated), a long press (finger or mouse)
- * or a right click lists every step in that direction, nearest first, to jump to.
+ * or a right click lists every step in that direction, nearest first, to jump to. `room`: how wide the
+ * name of where it leads may be, 0 for none.
  */
-function StepButton({ dir, entries, onGo, onClose, className }: { dir: 'back' | 'forward'; entries: Entry[]; onGo: (steps: number) => void; onClose?: () => void; className?: string }) {
+function StepButton({ dir, entries, onGo, onClose, room = 0 }: { dir: 'back' | 'forward'; entries: Entry[]; onGo: (steps: number) => void; onClose?: () => void; room?: number }) {
   const [open, setOpen] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const longPressed = useRef(false)
@@ -94,7 +97,8 @@ function StepButton({ dir, entries, onGo, onClose, className }: { dir: 'back' | 
       }}
     >
       <DropdownMenuTrigger
-        className={cn('flex shrink-0 items-center justify-center rounded-full transition-colors disabled:text-muted-foreground/40', className, noCallout)}
+        render={<GlassButton />}
+        className={cn('h-(--ctl) min-w-(--ctl) disabled:text-muted-foreground/40', next && room > 0 && 'pl-2', noCallout)}
         disabled={!next}
         title={label}
         aria-label={label}
@@ -123,6 +127,11 @@ function StepButton({ dir, entries, onGo, onClose, className }: { dir: 'back' | 
         }}
       >
         {back ? <ChevronLeft className="size-6 shrink-0" /> : <ChevronRight className="size-6 shrink-0" />}
+        {next && room > 0 && (
+          <span className="truncate pr-4 pl-0.5 text-base font-medium" style={{ maxWidth: room + LABEL_PAD }}>
+            {next.title}
+          </span>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <MenuGroup>
@@ -150,30 +159,79 @@ function StepButton({ dir, entries, onGo, onClose, className }: { dir: 'back' | 
   )
 }
 
+/** What the back button has besides the name, and of that the padding of the name (pl-0.5 pr-4), in px. */
+const BESIDE_LABEL = 50, LABEL_PAD = 18
+/** A name is cut off rather than shown whole beyond this, and left out when less than this of it would be seen. */
+const LABEL_MOST = 180, LABEL_LEAST = 72
+/** Desktop: back and forward side by side, without a name, in px. */
+export const STEPS_WIDTH = 104
+
+/** How wide something would like to be: its words may be cut off right now. */
+const wants = (el: HTMLElement) => el.offsetWidth + Math.max(0, ...[...(el.matches('.truncate') ? [el] : []), ...el.querySelectorAll<HTMLElement>('.truncate, input')].map((x) => x.scrollWidth - x.clientWidth))
+
+/**
+ * Back and forward, each a button of its own, at the left of a bar (its first child). Back says where it
+ * leads when the others in the bar leave room for that: they come first. `first`: instead of back, while there is nothing to go back to.
+ */
+function StepButtons({ back, ahead, forward, first, onBack, onForward, onClose, className }: { back: Entry[]; ahead: Entry[]; forward?: boolean; first?: ReactNode; onBack: (steps: number) => void; onForward: (steps: number) => void; onClose?: () => void; className?: string }) {
+  const box = useRef<HTMLSpanElement>(null), [room, setRoom] = useState(0)
+  // a forward button with nowhere to go gives way first
+  const [tight, setTight] = useState(false)
+  const title = back[0]?.title ?? '', two = (forward && !tight) || ahead.length > 0
+  useLayoutEffect(() => {
+    const el = box.current!, bar = el.parentElement!, others = ([...bar.children] as HTMLElement[]).filter((x) => x !== el && getComputedStyle(x).position !== 'absolute')
+    const measure = () => {
+      const css = getComputedStyle(bar), gap = parseFloat(css.columnGap) || 0
+      const rest = bar.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - others.reduce((sum, x) => sum + gap + wants(x), 0)
+      const button = el.offsetHeight, free = rest - BESIDE_LABEL - (two ? button + 8 : 0)
+      setTight(rest < 2 * button + 8)
+      const whole = Math.ceil(textWidth(title, `500 16px ${FONT_FAMILY}`)) + 1
+      setRoom(title && free >= Math.min(whole, LABEL_LEAST) ? Math.floor(Math.min(whole, free, LABEL_MOST)) : 0)
+    }
+    const watch = new ResizeObserver(measure)
+    for (const x of [bar, ...others]) watch.observe(x)
+    measure()
+    return () => watch.disconnect()
+  })
+  return (
+    <span ref={box} className={cn('flex h-(--ctl) w-fit gap-2', className)}>
+      {!back.length && first ? first : <StepButton dir="back" entries={back} onGo={onBack} onClose={onClose} room={room} />}
+      {two && <StepButton dir="forward" entries={ahead} onGo={onForward} />}
+    </span>
+  )
+}
+
 const PHOTO_PAGES = { all: tr('common.photos'), albums: tr('common.albums'), unnamed: tr('common.unnamed') }
+
+/** What a step of the big area is called: what is open in it, else its view; photos that are narrowed down after what they are narrowed down to. */
+function stepTitle(doc: Y.Doc, s: Step): string {
+  const page: Selection | null = s.photo ? { kind: 'photo', id: s.photo } : s.page
+  if (page) return selectionTitle(doc, page)
+  if (s.view === 'photos') {
+    const shown = photoPageOf(s)
+    return (shown === 'all' && (s.trash ? tr('search.trash') : s.filter.tokens.map((t) => tokenLabel(doc, t)).join(', '))) || PHOTO_PAGES[shown]
+  }
+  return s.view === 'events' && s.calendar ? calendarTitle(s.calendar) : (MAIN_VIEWS.find((x) => x.key === s.view) ?? MAIN_VIEWS[0]).title
+}
 
 /** The way of the big area, through views and pages. `forward`: also when there is nothing to go on to. `onBack`: on an open photo or file, which has more to do on one step back. */
 export function MainNav({ className, forward, onBack }: { className?: string; forward?: boolean; onBack?: () => void }) {
   const { doc, compact } = useApp()
   const ui = useUi(), { page } = ui
   // the header under an open photo stays as it was
-  const openPhoto = !!onBack && ui.openPhoto, past = onBack ? ui.past : pastBelow(ui), future = !onBack && ui.openPhoto ? [] : ui.future
+  const { here, past } = onBack ? { here: stepOf(ui), past: ui.past } : below(ui), future = !onBack && ui.openPhoto ? [] : ui.future
   const { goBack, goForward } = useUi.getState()
-  const entry = ({ view, page: under, photoPage, calendar, photo }: Step): Entry => {
-    const v = MAIN_VIEWS.find((x) => x.key === view) ?? MAIN_VIEWS[0]
-    const page: Selection | null = photo ? { kind: 'photo', id: photo } : under
-    return page ? { icon: <EntryIcon s={page} />, title: selectionTitle(doc, page) } : { icon: <RoundIcon icon={v.icon} />, title: view === 'photos' ? PHOTO_PAGES[photoPage] : view === 'events' && calendar ? calendarTitle(calendar) : v.title }
+  const entry = (s: Step): Entry => {
+    const page: Selection | null = s.photo ? { kind: 'photo', id: s.photo } : s.page
+    return { icon: page ? <EntryIcon s={page} /> : <RoundIcon icon={(MAIN_VIEWS.find((x) => x.key === s.view) ?? MAIN_VIEWS[0]).icon} />, title: stepTitle(doc, s) }
   }
+  const albums = albumsBefore(here, past)
   // a page without a way to it (kept from an older version): back to its view
-  const under = !past.length && (openPhoto || (page && compact)) ? [entry({ view: useUi.getState().mainView, page: openPhoto ? page : null, photoPage: useUi.getState().photoPage } as Step)] : []
-  const back = [...past.map(entry).reverse(), ...under], ahead = future.map(entry)
-  if (!forward && !back.length && !ahead.length) return null
-  return (
-    <GlassGroup className={className}>
-      <StepButton dir="back" entries={back} onGo={(n) => (n === 1 && onBack ? onBack() : goBack(past.length - n))} className="h-full w-11 hover:bg-foreground/5" />
-      {(forward || ahead.length > 0) && <StepButton dir="forward" entries={ahead} onGo={(n) => goForward(n - 1)} className="h-full w-11 hover:bg-foreground/5" />}
-    </GlassGroup>
-  )
+  const under = !past.length && (here.photo || (page && compact)) ? [entry({ ...here, photo: '', page: here.photo ? page : null })] : []
+  const back = [...(albums ? [entry(albums)] : []), ...past.map(entry).reverse(), ...under], ahead = future.map(entry)
+  // the bar keeps its places
+  if (!forward && !back.length && !ahead.length) return <span />
+  return <StepButtons back={back} ahead={ahead} forward={forward} onBack={(n) => (n > 1 ? goBack(past.length - n + (albums ? 1 : 0)) : onBack ? onBack() : goBack())} onForward={(n) => goForward(n - 1)} className={className} />
 }
 
 const wordButton = 'h-11 shrink-0 px-4 text-base font-medium'
@@ -196,11 +254,11 @@ export function PageHeader({ page, className }: { page: Selection; className?: s
   const { doc } = useApp()
   useDocVersion(doc, { throttleMs: 200 })
   return (
-    <div className={cn('absolute inset-x-0 top-0 z-10 grid grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3', className)}>
+    <div className={cn('absolute inset-x-0 top-0 z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3', className)}>
       <TopFade className="-z-1 h-full" />
-      <MainNav className="h-11 w-fit" />
+      <MainNav />
       <span className="min-w-0 truncate px-1 text-center text-lg font-semibold">{selectionTitle(doc, page)}</span>
-      <span className="flex justify-end">
+      <span className="flex justify-self-end">
         <EditPageButton page={page} />
       </span>
     </div>
@@ -229,26 +287,21 @@ export function SheetHeader({ className }: { className?: string }) {
   return (
     <div className={cn('absolute inset-x-0 top-0 z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2', className)}>
       <TopFade className="-z-1 h-full" />
-      <span className="flex">
-        {earlier.length + later.length > 0 ? (
-          <GlassGroup className="h-11">
-            {earlier.length > 0 ? (
-              <StepButton dir="back" entries={earlier} onGo={(n) => back(history.length - 1 - n)} onClose={close} className="h-full w-11 hover:bg-foreground/5" />
-            ) : (
-              <button className="flex h-full w-11 items-center justify-center rounded-full hover:bg-foreground/5" title={tr('sheetNav.close-esc')} aria-label={tr('common.close')} onClick={close}>
-                <X className="size-5" />
-              </button>
-            )}
-            {later.length > 0 && <StepButton dir="forward" entries={later} onGo={(n) => forward(n - 1)} className="h-full w-11 hover:bg-foreground/5" />}
-          </GlassGroup>
-        ) : (
+      <StepButtons
+        back={earlier}
+        ahead={later}
+        first={
           <GlassButton className={roundButton} title={tr('sheetNav.close-esc')} aria-label={tr('common.close')} onClick={close}>
             <X className="size-5" />
           </GlassButton>
-        )}
-      </span>
+        }
+        onBack={(n) => back(history.length - 1 - n)}
+        onForward={(n) => forward(n - 1)}
+        onClose={close}
+        className="[--ctl:2.75rem]"
+      />
       <span className="min-w-0 truncate px-1 text-center text-lg font-semibold">{selectionTitle(doc, selection)}</span>
-      <span className="flex justify-end gap-2">
+      <span className="flex gap-2 justify-self-end">
         {/* a connection is only ever edited */}
         {selection.kind === 'pair' && (
           <GlassButton on className={wordButton} onClick={() => (history.length > 1 ? back() : close())}>

@@ -218,7 +218,7 @@ async function make() {
   })
   const documents = [
     entry('doc-pdf', 'Einladung.pdf', 'application/pdf', now - 5 * DAY, { title: 'Einladung zur Nacht der Galaxien', pages: 1 }, ['mira', 'sternfreunde'], { size: 48_000, preview: 'none', w: undefined, h: undefined }),
-    entry('doc-audio', 'Interview.wav', 'audio/wav', now - 12 * DAY, { title: 'Interview mit Karl', seconds: 24, wave: [8, 20, 42, 60, 85, 70, 90, 64, 75, 50, 62, 38, 55, 30, 44, 22, 30, 12] }, ['karl'], { size: 192_044, preview: 'none', w: undefined, h: undefined }),
+    entry('doc-audio', 'Interview.wav', 'audio/wav', now - 12 * DAY, { title: 'Interview mit Karl', seconds: 24, wave: [8, 20, 42, 60, 85, 70, 90, 64, 75, 50, 62, 38, 55, 30, 44, 22, 30, 12], heardBy: 99, heard: { voices: [[2, 38, 62, 24, 30, 12], [36, 70, 14, 46, 8, 40], [118, 10, 60, 14]], noises: [['bells', 4, 30], ['laughter', 165, 185], ['music', 206, 240]] }, speakers: [{ at: 1, who: 'mira' }, { at: 6, who: 'karl' }] }, ['karl'], { size: 192_044, preview: 'none', w: undefined, h: undefined }),
   ]
   await loadMedia()
   nameMentions((id) => nameOf(doc, meant(doc, id) || id))

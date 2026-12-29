@@ -50,7 +50,7 @@ export async function localStorageUse(): Promise<LocalStorage> {
   const [server, vectors, faces, tiles, models, app, [usage = 0, quota]] = await Promise.all([
     deviceStorage(),
     dbBytes('ai-vectors').catch(none),
-    dbBytes('faceprints').catch(none),
+    Promise.all(['faceprints', 'voiceprints'].map((name) => dbBytes(name).catch(none))).then((all) => all.reduce((a, b) => a + b, 0)),
     tileStats().then((t) => t.bytes, none),
     modelBytes().catch(() => ({ facts: 0, similar: 0 })),
     appBytes().catch(none),

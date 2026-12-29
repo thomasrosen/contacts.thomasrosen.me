@@ -1,7 +1,7 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { animate } from 'motion'
-import { AddComment, ArchiveRestore, FaceUnknown, Download, Ellipsis, ExternalLink, Info, Loader, Pencil, RotateCcwSquare, RotateCwSquare, Share, SquareDashed, Tag, Trash, User, UserX, Building, Lightbulb, MapPin, X } from '@/components/icons'
+import { AddComment, ArchiveRestore, FaceUnknown, Download, Ellipsis, ExternalLink, Info, Loader, Pencil, RotateCcwSquare, RotateCwSquare, Share, ScanText, SquareDashed, Tag, Trash, User, UserX, Building, Copy, Lightbulb, MapPin, X } from '@/components/icons'
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
@@ -26,6 +26,7 @@ import { HereDot, HerePill, useHere } from './Here'
 import { FileIcon, fileType } from './MediaView'
 import { originOf, revealPhoto, takeOrigin, tileOf, type Origin } from './open'
 import { PhotoPanel } from './PhotoPanel'
+import { PhotoText, useWords, withFingers } from './PictureText'
 import { ProfilePhotoItem } from './ProfilePhotoItem'
 import { fromHere, prepareShare, sendWay, useShare } from './share'
 import { VideoSlide } from './VideoSlide'
@@ -395,7 +396,9 @@ function Viewer({ id }: { id: string }) {
       from = { x: b ? (a.x + b.x) / 2 : a.x, y: b ? (a.y + b.y) / 2 : a.y, pose: { ...pose.current }, dist: b ? Math.hypot(a.x - b.x, a.y - b.y) : 1, up: up.current.at }
     }
     const down = (e: PointerEvent) => {
-      if (e.button !== 0 || (e.target as Element).closest('[data-editing],[data-controls],a')) return
+      if (e.button !== 0 || (e.target as Element).closest('[data-editing],[data-controls],[data-words],a')) return
+      // beside the text that was marked
+      if (getSelection()?.type === 'Range') getSelection()!.removeAllRanges()
       stop()
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       last = { x: e.clientX, y: e.clientY, t: e.timeStamp }
@@ -662,6 +665,8 @@ function Viewer({ id }: { id: string }) {
   const tap = (e: React.MouseEvent) => {
     if (personMenuBusy() || e.timeStamp - dragged.current < 60) return
     if (useMarks.getState().edit) return setMarks({ edit: '' })
+    if ((e.target as Element).closest('[data-words]')) return
+    if (useMarks.getState().reading) return setMarks({ reading: false })
     if (open) return showInfo(false)
     const twice = e.timeStamp - lastTap.current.at < 320 && Math.hypot(e.clientX - lastTap.current.x, e.clientY - lastTap.current.y) < 30
     lastTap.current = { at: twice ? 0 : e.timeStamp, x: e.clientX, y: e.clientY }
@@ -773,7 +778,7 @@ function Viewer({ id }: { id: string }) {
     const gone = setTimeout(() => setFailed(''), 5000)
     return () => clearTimeout(gone)
   }, [failed])
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number; mark: string } | null>(null)
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number; mark: string; /** marked, or written there, or else in all of it */ words: string } | null>(null)
   const release = useRef<(() => void) | null>(null)
   useEffect(() => () => release.current?.(), [])
   const marked = menuAt?.mark ? m.links.find((l) => l.id === menuAt.mark) : undefined
@@ -839,7 +844,9 @@ function Viewer({ id }: { id: string }) {
           const r = el.getBoundingClientRect()
           const x = ((p.x - r.left) / r.width) * 100, y = ((p.y - r.top) / r.height) * 100
           if (x < 0 || x > 100 || y < 0 || y > 100) return d.cancel()
-          setMenuAt({ x, y, mark: p.target?.closest<HTMLElement>('[data-mark]')?.dataset.mark ?? '' })
+          const line = p.target?.closest('[data-words]'), marked = getSelection(), over = track.current?.querySelector('[data-over]')
+          const words = (over?.contains(marked?.anchorNode ?? null) && marked?.toString().trim()) || (line ? [line] : [...(over?.querySelectorAll('[data-words]') ?? [])]).map((l) => l.textContent).join('').trim()
+          setMenuAt({ x, y, mark: p.target?.closest<HTMLElement>('[data-mark]')?.dataset.mark ?? '', words })
           release.current ??= holdMenu()
         }}
       >
@@ -857,7 +864,7 @@ function Viewer({ id }: { id: string }) {
               [idx - 1, idx, idx + 1].map((i) => {
                 const one = list[i] ? mediaOf(list[i]) : undefined
                 if (one && isVideo(one)) return <VideoSlide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} show={i === idx && phase === 'here' && info} bare={bare || !!edit || phase !== 'here'} foot={!compact ? '0px' : open ? `calc(${(1 - HERO) * 100}% + 0.75rem)` : `calc(var(--bar-b) + ${list.length > 1 ? 6.75 : 3.75}rem)`} compact={compact} />
-                return one && <Slide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} zoomed={i === idx && zoomed} show={i === idx && phase === 'here' && info} />
+                return one && <Slide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} zoomed={i === idx && zoomed} show={i === idx && phase === 'here' && info} compact={compact} />
               })}
           </div>
         </ContextMenuTrigger>
@@ -881,6 +888,14 @@ function Viewer({ id }: { id: string }) {
               </>
             ) : (
               <>
+                {menuAt?.words && (
+                  <>
+                    <MenuItem onClick={() => void navigator.clipboard?.writeText(menuAt.words)}>
+                      <Copy /> {tr('photoViewer.copy-text')}
+                    </MenuItem>
+                    <MenuSeparator />
+                  </>
+                )}
               {TAG_KINDS.map(({ kind, add }) => {
                 const Icon = kind === KIND.person ? User : kind === KIND.org ? Building : kind === KIND.topic ? Lightbulb : MapPin
                 return (
@@ -938,8 +953,8 @@ function Viewer({ id }: { id: string }) {
       {compact ? (
         <>
           <div data-fades className="pointer-events-none absolute inset-x-0 top-[calc(var(--safe-t)+0.5rem)] z-10">
-            <div className={cn('grid grid-cols-[1fr_auto_1fr] items-center gap-2 pr-[max(1rem,var(--safe-r))] pl-[max(1rem,var(--safe-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-              <MainNav onBack={() => void close()} className="h-(--ctl) w-fit" />
+            <div className={cn('grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 pr-[max(1rem,var(--safe-r))] pl-[max(1rem,var(--safe-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
+              <MainNav onBack={() => void close()} />
               {takenAt(m) ? (
                 <GlassGroup className="h-(--ctl) min-w-38 flex-col justify-center px-5 text-center text-base leading-tight font-semibold whitespace-nowrap">
                   {dayWords(takenAt(m), true)}
@@ -963,6 +978,7 @@ function Viewer({ id }: { id: string }) {
               <button title={tr('common.details')} aria-label={tr('common.details')} aria-pressed={info} onClick={() => showInfo(!info)}>
                 <Info filled={info} />
               </button>
+              <TextButton m={m} compact onStart={() => open && showInfo(false)} />
               {!m.deletedAt && <CommentButton onStart={() => open && showInfo(false)} />}
               {isPicture(m) && !m.deletedAt && (
                 <button title={tr('photoViewer.turn-left')} aria-label={tr('photoViewer.turn-left')} onClick={() => (open && showInfo(false), turn(-90))}>
@@ -973,16 +989,19 @@ function Viewer({ id }: { id: string }) {
           </div>
         </>
       ) : (
-        <div className={cn('pointer-events-none absolute inset-x-0 top-(--edge-t) z-10 flex items-center justify-between gap-2 pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-          <MainNav forward onBack={() => void close()} className="h-(--ctl)" />
-          {takenAt(m) && (
+        <div className={cn('pointer-events-none absolute inset-x-0 top-(--edge-t) z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2 pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
+          <MainNav forward onBack={() => void close()} />
+          {takenAt(m) ? (
             <GlassGroup className="h-(--ctl) min-w-0 shrink flex-col justify-center px-4 text-center text-sm leading-tight font-medium whitespace-nowrap">
               {dayWords(takenAt(m), true)}
               {clock(takenAt(m)) && <span className="text-2xs leading-tight font-normal text-muted-foreground">{clock(takenAt(m))}</span>}
             </GlassGroup>
+          ) : (
+            <span />
           )}
-          <GlassGroup className="h-(--ctl) px-1 [&_svg]:size-5 [&>button]:flex [&>button]:size-10 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full [&>button]:transition-colors [&>button:hover]:bg-sidebar-accent">
+          <GlassGroup className="h-(--ctl) justify-self-end px-1 [&_svg]:size-5 [&>button]:flex [&>button]:size-10 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full [&>button]:transition-colors [&>button:hover]:bg-sidebar-accent">
             <PhotoStepsButton m={m} />
+            <TextButton m={m} />
             {!m.deletedAt && <CommentButton />}
             <button title={tr('common.details')} aria-label={tr('common.details')} aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={() => showInfo(!info)}>
               <Info />
@@ -1023,7 +1042,7 @@ function fitWidth(m: Media, w: number, h: number, ratio = m.w && m.h ? m.w / m.h
 }
 
 /** One picture in the row: as big as it fits, above it who is on it. */
-function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w: number; h: number; left: number; zoomed: boolean; show: boolean }) {
+function Slide({ m, now, w, h, left, zoomed, show, compact }: { m: Media; now: boolean; w: number; h: number; left: number; zoomed: boolean; show: boolean; compact: boolean }) {
   const picture = isPicture(m), commenting = useMarks((s) => s.commenting)
   const preview = useAnySrc(m, 1600, picture)
   const turn = turnOf(m), [whole, setWhole] = useState({ turn, src: '' })
@@ -1080,6 +1099,7 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
           className="pointer-events-none absolute top-1/2 left-1/2"
           style={{ width: `calc(${fw}px * var(--z, 1))`, height: `calc(${fw / ratio}px * var(--z, 1))`, transform: 'translate(calc(-50% + var(--x, 0px)), calc(-50% + var(--y, 0px)))' }}
         >
+          <PhotoText m={m} ratio={ratio} compact={compact} />
           <MarksLayer m={m} show={show} />
           <CommentLayer on={m.id} adding={commenting} onAdded={() => setMarks({ commenting: false })} />
           <HereDot m={m} />
@@ -1089,11 +1109,22 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
   )
 }
 
+/** For fingers: then the text in the picture can be marked. Only there where something is written in it. */
+function TextButton({ m, compact = false, onStart }: { m: Media; compact?: boolean; onStart?: () => void }) {
+  const on = useMarks((s) => s.reading), some = useWords(m).length > 0
+  if (!some || !withFingers(compact)) return null
+  return (
+    <button title={tr('photoViewer.mark-text')} aria-label={tr('photoViewer.mark-text')} aria-pressed={on} className={cn(on && 'text-[#0a84ff]')} onClick={() => (onStart?.(), getSelection()?.removeAllRanges(), setMarks({ reading: !on, commenting: false }))}>
+      <ScanText />
+    </button>
+  )
+}
+
 /** Then a tap into the picture says where the comment is. */
 function CommentButton({ onStart }: { onStart?: () => void }) {
   const on = useMarks((s) => s.commenting)
   return (
-    <button title={on ? tr('comments.tap-spot') : tr('notes.add')} aria-label={tr('notes.add')} aria-pressed={on} className={cn(on && 'bg-comment/30')} onClick={() => (onStart?.(), setMarks({ commenting: !on }))}>
+    <button title={on ? tr('comments.tap-spot') : tr('notes.add')} aria-label={tr('notes.add')} aria-pressed={on} className={cn(on && 'bg-comment/30')} onClick={() => (onStart?.(), setMarks({ commenting: !on, reading: false }))}>
       <AddComment className="text-comment" />
     </button>
   )

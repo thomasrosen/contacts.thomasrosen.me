@@ -23,6 +23,7 @@ import { SearchPage } from '@/components/SearchPage'
 import { Documents } from '@/components/doc/Documents'
 import { Photos } from '@/components/photo/Photos'
 import { PhotoViewer } from '@/components/photo/PhotoViewer'
+import { toAlbums } from '@/components/photo/albums'
 import { ErrorBoundary, RecoveryActions } from '@/components/Recovery'
 import { useSyncStatus } from '@/components/Settings'
 import { signOutAndWipe } from '@/model/sync'
@@ -50,6 +51,7 @@ import { meant } from '@/model/mentions'
 import { nameMentions } from '@/model/writtenText'
 import { watchDocuments } from '@/model/documents'
 import { watchFaces } from '@/model/faceScan'
+import { watchVoices } from '@/model/voiceScan'
 import { isDocument } from '@/model/media'
 import { goOnWithAll } from '@/model/mediaSoon'
 import { loadMedia, mediaOf, onMediaMessage } from '@/model/mediaStore'
@@ -78,7 +80,7 @@ import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
 import { currentSelection, listShown, selectionKey, useSelection, useUi, type SheetSnap } from '@/state/ui'
 import { SheetHeader, useShownPage } from '@/components/SheetNav'
-import { TopFade, viewGround } from '@/components/TopFade'
+import { SearchFade, TopFade, viewGround } from '@/components/TopFade'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
 import { useDark } from '@/hooks/useDark'
 
@@ -299,6 +301,7 @@ function PhotoSync() {
   useEffect(() => watchDocuments(doc, user), [doc, user])
   useEffect(() => nameMentions((id) => nameOf(doc, meant(doc, id) || id)), [doc])
   useEffect(() => watchFaces(doc, user), [doc, user])
+  useEffect(() => watchVoices(doc, user), [doc, user])
   useEffect(() => {
     if (!online) return
     void loadMedia().then(loadTexts).then(goOnWithAll)
@@ -444,7 +447,11 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   const setView = (v: View) => setUi({ view: v })
   const setFilter = (f: Filter) => setUi({ filter: f })
   const setListOpen = (open: boolean) => setUi({ lists: { ...useUi.getState().lists, [useUi.getState().mainView]: open } })
-  const setMainView = (view: MainView) => go({ view })
+  const setMainView = (view: MainView) => {
+    const u = useUi.getState()
+    if (view === 'photos' && u.mainView === 'photos' && !u.page && !u.openPhoto) toAlbums()
+    else go({ view })
+  }
   useAroundMe(doc, filter, () => setUi({ filter: { ...useUi.getState().filter } }))
   const setSheetSnap = (snap: SheetSnap) => setUi({ sheetSnap: snap })
   const setPicked = (next: string[]) => {
@@ -768,6 +775,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
               )}
               {/* over what scrolls, under the buttons a view has itself (z-10) */}
               {!(compact && onList) && <TopFade className="z-9 h-(--toolbar-top)" />}
+              <SearchFade />
             </div>
             {shown && <PageView page={shown} />}
             <BottomBar onMessage={setNote} />

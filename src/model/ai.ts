@@ -2,7 +2,7 @@ import { stampText } from '../i18n/when'
 import { tr } from '../i18n'
 import { EMBED_SIZE, EMBED_SPACE, embedText, MAX_EMBED, MAX_FACTS, type EmbedItem, type FactReading, type FactToRead, type ImageReading, type PlainAnswer, type SearchToRead, type Transcript, type TranscriptPart } from './aiTasks'
 import { localEmbed, offerLocal } from './aiLocal'
-import { decode, pieces, RATE, wav } from './aiSound'
+import { pieces, RATE, wav } from './aiSound'
 import { askAt, askMain } from './door'
 import { mainServer, sources } from './servers'
 
@@ -97,12 +97,12 @@ async function ownServer(): Promise<string | undefined> {
 }
 
 /** undefined: there is no such server, or it has no answer. Then the main one is asked, as without it. */
-async function askOwn(job: 'facts' | 'search' | 'image', body: BodyInit, type: string, signal?: AbortSignal): Promise<Response | undefined> {
+async function askOwn(job: 'facts' | 'search', body: string, signal?: AbortSignal): Promise<Response | undefined> {
   const url = await ownServer().catch(() => undefined)
   signal?.throwIfAborted()
   if (!url) return undefined
   try {
-    const res = await askAt(url, `/api/ai/${job}`, { method: 'POST', body, headers: { 'content-type': type }, signal })
+    const res = await askAt(url, `/api/ai/${job}`, { method: 'POST', body, headers: { 'content-type': 'application/json' }, signal })
     if (res.ok) return res
     // its model is gone (turned off in the settings of the Mac)
     if (res.status === 503) believe(url, Promise.resolve<OwnState>('none'), 1)
@@ -144,7 +144,7 @@ export async function readFacts(items: FactToRead[], signal?: AbortSignal): Prom
   if (!items.length) return []
   if (items.length > MAX_FACTS) throw new Error(`At most ${MAX_FACTS} facts`)
   const read = async (res: Response) => ((await res.json()) as { facts: FactReading[] }).facts
-  const home = await askOwn('facts', JSON.stringify({ items }), 'application/json', signal)
+  const home = await askOwn('facts', JSON.stringify({ items }), signal)
   const first = home ? await read(home) : []
   // what the model at home did not get goes on to the cloud
   const rest = items.filter((i) => !first.some((f) => f.id === i.id))
@@ -161,7 +161,7 @@ export async function readFacts(items: FactToRead[], signal?: AbortSignal): Prom
 
 /** One line of the search language, unchecked. Only the sentence goes there, and what labels and connections are called. */
 export async function readSearch(asked: SearchToRead, signal?: AbortSignal): Promise<string> {
-  const res = (await askOwn('search', JSON.stringify(asked), 'application/json', signal)) ?? (await ask('search', JSON.stringify(asked), { signal }))
+  const res = (await askOwn('search', JSON.stringify(asked), signal)) ?? (await ask('search', JSON.stringify(asked), { signal }))
   return ((await res.json()) as { formal: string }).formal
 }
 
@@ -179,9 +179,8 @@ async function shrink(picture: Blob): Promise<Blob> {
 
 /** A picture of the library (by its id) or any other the browser can show. */
 export async function readImage(picture: { media: string } | Blob, signal?: AbortSignal): Promise<ImageReading> {
-  if (!(picture instanceof Blob)) return (await ask('image', '', { params: { media: picture.media }, signal })).json()
-  const small = await shrink(picture)
-  return ((await askOwn('image', small, 'image/jpeg', signal)) ?? (await ask('image', small, { type: 'image/jpeg', signal }))).json()
+  const res = picture instanceof Blob ? await ask('image', await shrink(picture), { type: 'image/jpeg', signal }) : await ask('image', '', { params: { media: picture.media }, signal })
+  return res.json()
 }
 
 // ---------------------------------------------------------------- sound
@@ -190,17 +189,33 @@ export async function readImage(picture: { media: string } | Blob, signal?: Abor
 const MAX_FILE = 95_000_000
 const AT_ONCE = 3
 /** pieces that are done, so that a second try goes on where the first one stopped */
-const heard = new WeakMap<Blob, Map<string, Transcript>>()
+const heard = new Map<Blob | string, Map<string, Transcript>>()
+/** All of the sound of a recording or video. */
+async function soundIn(source: Blob | string): Promise<Float32Array> {
+  const [{ soundOf }, { Resample }] = await Promise.all([import('./soundStream'), import('./soundFilter')]), parts: Float32Array[] = []
+  let by: { rate: number; resample: InstanceType<typeof Resample> } | undefined
+  for await (const { sound, rate } of soundOf(source)) {
+    if (by?.rate !== rate) by = { rate, resample: new Resample(rate) }
+    parts.push(by.resample.push(sound))
+  }
+  const all = new Float32Array(parts.reduce((n, p) => n + p.length, 0))
+  let at = 0
+  for (const p of parts) {
+    all.set(p, at)
+    at += p.length
+  }
+  return all
+}
 
 /**
- * What is said in a recording. With `speakers` the parts say who speaks ("1", "2", …), if possible;
+ * What is said in a recording or video (a file, or where it is on the server). With `speakers` the parts say who speaks ("1", "2", …), if possible;
  * that uses ten times as much of the free amount (about 20 minutes a day instead of 200).
  */
-export async function transcribe(audio: Blob, opts: { language?: string; signal?: AbortSignal; /** 0 to 1 */ onProgress?: (part: number) => void; speakers?: boolean } = {}): Promise<Transcript> {
+export async function transcribe(audio: Blob | string, opts: { language?: string; signal?: AbortSignal; /** 0 to 1 */ onProgress?: (part: number) => void; speakers?: boolean } = {}): Promise<Transcript> {
   const { signal, onProgress } = opts
   const language: Record<string, string> = opts.language ? { language: opts.language } : {}
   onProgress?.(0)
-  if (opts.speakers && audio.size <= MAX_FILE) {
+  if (opts.speakers && typeof audio !== 'string' && audio.size <= MAX_FILE) {
     try {
       const res = await ask('audio', audio, { params: { ...language, speakers: '1' }, type: audio.type || 'audio/mp4', signal })
       const all = (await res.json()) as Transcript
@@ -213,7 +228,7 @@ export async function transcribe(audio: Blob, opts: { language?: string; signal?
       if (!(err instanceof AiError) || err.reason !== 'failed') throw err
     }
   }
-  const sound = await decode(audio)
+  const sound = await soundIn(audio)
   const cut = pieces(sound)
   const done = heard.get(audio) ?? new Map<string, Transcript>()
   heard.set(audio, done)

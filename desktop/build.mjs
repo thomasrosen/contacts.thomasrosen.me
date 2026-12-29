@@ -10,7 +10,7 @@ import { appKey } from '../scripts/appKey.ts'
  * (scripts/desktop.ts), which later replaces itself. So this is only needed again for a newer Electron,
  * or when something it is made of changes: scripts/appKey.ts knows what.
  *
- * `npm run build:desktop -- [arm64 | x64]`; for the Mac only on a Mac, with the command line tools of Xcode 27.
+ * `npm run build:desktop -- [arm64 | x64]`; for the Mac only on a Mac, with the command line tools of Xcode 26 or newer.
  */
 
 const mac = process.platform === 'darwin', arch = process.argv[2] ?? (mac ? 'arm64' : process.arch)

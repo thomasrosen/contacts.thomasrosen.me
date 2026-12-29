@@ -89,11 +89,11 @@ describe('the worker', () => {
     const long = (id: string): FactToRead => ({ id, text: `Thomas mag ${'Tee und '.repeat(300)}Kaffee`, writer: 'Anna', known: [] })
     const list = [long('a'), long('b'), items[0]]
     expect(smallGroups(list).map((g) => g.map((f) => f.id))).toEqual([['a'], ['b', 'f1']])
-    const asked: { prompt: string; rewrites?: boolean }[] = []
+    const asked: { prompt: string }[] = []
     const e = { ...env(() => chat(answer)), APPLE: { state: async () => 'ready', say: async (ask) => (asked.push(ask), ask.prompt.includes('Erdbeermarmelade') ? '1. [Thomas|person] [mag|like] Tee\n2. [thomas|person|1] [mag|like] [Erdbeermarmelade|thing]' : '1. [Thomas|person] [mag|like] Tee') } } as AiEnv
     const res = await ai(post('facts', JSON.stringify({ items: list })), e)
     expect(((await res.json()) as { facts: { id: string; by: string }[] }).facts.map((f) => `${f.id} ${f.by}`)).toEqual(['a Apple Intelligence', 'b Apple Intelligence', 'f1 Apple Intelligence'])
-    expect([asked.length, asked[0].rewrites]).toEqual([2, true])
+    expect(asked.length).toBe(2)
     expect(e.AI!.run).not.toHaveBeenCalled()
     expect(await (await ai(new Request('https://app.test/api/ai/status'), e)).json()).toEqual({ cloudflare: 'ready', claude: 'none', apple: 'ready' })
   })
@@ -138,10 +138,10 @@ describe('the model of a Mac', () => {
     expect(await appleModel(program("console.log('{\"state\":\"off\"}')"))!.state()).toBe('off')
   })
   it('gets everything over stdin and answers one after the other', async () => {
-    const model = appleModel(program(echo))!, schema = { type: 'object' }
+    const model = appleModel(program(echo))!
     expect(await model.state()).toBe('ready')
-    const both = await Promise.all([model.say({ system: 's', prompt: 'a', schema, picture: { mime: 'image/png', base64: 'AAAA' } }), model.say({ system: '', prompt: 'b', rewrites: true })])
-    expect(both.map((b) => JSON.parse(b))).toEqual([{ system: 's', prompt: 'a', schema, picture: 'AAAA' }, { system: '', prompt: 'b', rewrites: true }])
+    const both = await Promise.all([model.say({ system: 's', prompt: 'a' }), model.say({ system: '', prompt: 'b' })])
+    expect(both.map((b) => JSON.parse(b))).toEqual([{ system: 's', prompt: 'a' }, { system: '', prompt: 'b' }])
   })
   it('goes on after a question it refused', async () => {
     const model = appleModel(program(`if (ask.prompt === 'x') console.log('{"error":"guardrailViolation"}'); else ${echo}`))!

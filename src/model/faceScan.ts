@@ -192,7 +192,7 @@ function next(): Job | null {
     if (!walked()) return null
     localStorage.removeItem(SEE_KEY)
   }
-  const unread = seeable.filter((m) => (textOpen(m) || (big && lookOpen(m))) && !resting({ id: `see:${m.id}` }))
+  const unread = seeable.filter((m) => ((textOpen(m) && canLook(m)) || (big && lookOpen(m))) && !resting({ id: `see:${m.id}` }))
   const added = unread.find(isOwn)
   if (added) return { see: added, things: big, pause: 300 }
   const maps = all.filter((m) => sheetOpen(m) && !resting({ id: `map:${m.id}` })), map = maps.find(isOwn)

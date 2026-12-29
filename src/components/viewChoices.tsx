@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { ArrowUpDown, Building, CalendarDays, Files, Images, Lightbulb, Link, MapPin, MessageSquareText, Settings2, Star, Tag, Trash, UserX, Users } from '@/components/icons'
+import { ArrowUpDown, Building, CalendarDays, EyeOff, Files, Images, Lightbulb, Link, MapPin, MessageSquareText, Settings2, Star, Tag, Trash, UserX, Users } from '@/components/icons'
 import { useCallback, useMemo, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { useApp } from '@/context'
@@ -9,6 +9,7 @@ import { hasCore, possible, possibleOnMedia, trashFull } from '@/model/filterCho
 import { liveFacts, topics } from '@/model/facts'
 import { isDocument, type Media } from '@/model/media'
 import { filteredMedia } from '@/model/mediaFilter'
+import { labelId } from '@/model/mediaLabels'
 import { useLabelCounts } from '@/model/mediaMany'
 import { hasAll, library, useMediaVersion } from '@/model/mediaStore'
 import { liveCategories, liveThings } from '@/model/ops'
@@ -75,6 +76,10 @@ export function useViewChoices(): Entry[] {
     if (here === 'photos' && on.loose) out.push(...kind(LOOSE, tr('filter.unassigned'), <UserX />))
   }
   if (can('core') && !coreOnly && (things ? things.core : !trash && hasCore(doc))) out.push({ key: 'core', label: tr('search.core'), icon: <Star />, n: things?.core, onPick: () => setFilter({ ...filter, coreOnly: true }) })
+
+  // with them out of the way the library is about photos
+  const shots = labelId('screenshot'), shot = orgCategories(doc).find((c) => c.id === shots), without: Token | null = shot ? tokenFor(doc, { not: { key: 'label', values: [shot.name] } }) : null
+  if (here === 'photos' && without && mediaLabels.get(shots) && !has(without) && !has({ k: 'orgCategory', id: shots })) out.push({ key: 'no-screenshots', label: tr('filter.no-screenshots'), icon: <EyeOff />, onPick: add(without) })
 
   const labels = new Map(ofMedia || here === 'map' ? mediaLabels : ['list', 'contacts', 'graph'].includes(here) ? things?.labels : [])
   const listed: Choice[] = orgCategories(doc)

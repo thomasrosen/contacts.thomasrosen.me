@@ -54,10 +54,10 @@ export function appleModel(command = process.env.CONTACTS_MODEL ?? ''): OwnModel
   let line: Promise<unknown> = Promise.resolve()
   return {
     state,
-    say: ({ picture, ...question }, signal) => {
+    say: (question, signal) => {
       const mine = line.then(async () => {
         signal?.throwIfAborted()
-        const { text, error } = await ask({ ...question, ...(picture ? { picture: picture.base64 } : {}) }, signal)
+        const { text, error } = await ask(question, signal)
         if (!text) throw new Error(error?.slice(0, 300) || 'The model gave no answer')
         return text
       })

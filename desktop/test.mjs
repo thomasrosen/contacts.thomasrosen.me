@@ -269,10 +269,8 @@ if (mac) {
   const { state: has } = model({})
   check('Sagt, ob Apples Modell da ist', ['ready', 'off', 'none'].includes(has), has)
   if (has === 'ready') {
-    const said = model({ system: 'Antworte nur mit dem Ort.', prompt: 'Anna wohnt in Leipzig.', rewrites: true })
+    const said = model({ system: 'Antworte nur mit dem Ort.', prompt: 'Anna wohnt in Leipzig.' })
     check('Apples Modell liest einen Satz', /Leipzig/.test(said.text), JSON.stringify(said))
-    const list = { type: 'array', items: { type: 'string' } }, seen = model({ prompt: 'Trage ein, was auf dem Bild ist.', picture: readFileSync(src).toString('base64'), schema: { type: 'object', properties: { description: { type: 'string' }, tags: list }, required: ['description', 'tags'] } })
-    check('Apples Modell liest ein Bild', Array.isArray(JSON.parse(seen.text ?? '{}').tags), JSON.stringify(seen))
   }
 
   const image = join(root, 'platte.dmg'), disk = '/Volumes/Archivtest', on = join(disk, 'Fotos')

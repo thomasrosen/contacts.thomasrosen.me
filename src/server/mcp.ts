@@ -32,7 +32,7 @@ const INSTRUCTIONS = `This is somebody's private address book: people, organisat
 
 Taking things in (a document, a transcript, somebody telling you a lot):
 1. Always begin with a protocol: before you add anything somebody told, dictated, wrote or gave you, put that into the library (add_file). It is the source of everything that follows.
-   - Spoken, and you can reach the recording: add the audio file with its transcript (transcript); you write it, the app does not. Over 5 MB: only the transcript, as a Markdown document with who speaks and when, like "[1:12 Anna] ..."; when the recording is there later, link the two (change_media, transcriptOf).
+   - Spoken, and you can reach the recording: add the audio file with its transcript (transcript); you write it, the app does not. Over 5 MB: only the transcript, as a Markdown document with who speaks and when, one list entry each, like "- 1:12 **Anna:** ..."; when the recording is there later, link the two (change_media, transcriptOf).
    - Only the words, dictated or typed: add them as a Markdown document, named like "Protokoll 2026-10-04.md". All of this conversation that matters for it, word for word, with who said what, also what you were asked to do; do not shorten, correct or sum up.
    - A document or picture: add the file itself, and the conversation about it as a protocol of its own if that says more.
    - Several people talking: tell them apart, by name if it is clear who speaks, else "Person 1", "Person 2". Ask rather than guess.

@@ -2,6 +2,7 @@ import { locale, tr } from '@/i18n'
 import { AddComment, Pause, Play, RotateCcw, RotateCw } from '@/components/icons'
 import { useEffect, useImperativeHandle, useRef, useState, type PointerEvent, type Ref } from 'react'
 import { useApp } from '@/context'
+import { useCanvas } from '@/hooks/useCanvas'
 import { cn } from '@/lib/utils'
 import type { Media } from '@/model/media'
 import { mediaFile, patchMedia } from '@/model/mediaStore'
@@ -12,11 +13,13 @@ import { together, useComments } from '../comments/spots'
 import { newComment, showComments } from '../comments/commenting'
 import { roundButton } from '../MainViewSwitch'
 import { timeText } from './format'
+import { useVoices } from './heard'
+import { SoundMarks, VoiceLanes } from './Voices'
 
 /*
  * Plays a recording like the Voice Memos of Apple, and looks like the picture of one among the files:
  * a red wave on dark tape runs through below a white line in the middle. Below it all of it at once,
- * with the comments at their time. Both are pulled to go somewhere else.
+ * with the comments at their time. Below both a bar for everybody who speaks (Voices.tsx). Both are pulled to go somewhere else.
  */
 
 const RATES = [1, 1.25, 1.5, 2]
@@ -26,32 +29,6 @@ const RED = '#ff453a', DIM = 'rgb(255 255 255 / 0.28)'
 /** how long a comment is shown while its time goes by */
 const SHOWN = 5
 
-/** A canvas as sharp as the screen, drawn anew when its size changes. */
-function useCanvas(draw: (c: CanvasRenderingContext2D, w: number, h: number) => void) {
-  const ref = useRef<HTMLCanvasElement>(null), latest = useRef(draw)
-  const paint = useRef(() => {
-    const el = ref.current, c = el?.getContext('2d')
-    if (!el || !c) return
-    const w = el.clientWidth, h = el.clientHeight, dpr = devicePixelRatio
-    if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) {
-      el.width = Math.round(w * dpr)
-      el.height = Math.round(h * dpr)
-    }
-    c.setTransform(dpr, 0, 0, dpr, 0, 0)
-    c.clearRect(0, 0, w, h)
-    latest.current(c, w, h)
-  })
-  useEffect(() => {
-    latest.current = draw
-    paint.current()
-  })
-  useEffect(() => {
-    const ro = new ResizeObserver(() => paint.current())
-    ro.observe(ref.current!)
-    return () => ro.disconnect()
-  }, [])
-  return ref
-}
 const bar = (c: CanvasRenderingContext2D, x: number, h: number, high: number, wide: number) => {
   c.beginPath()
   c.roundRect(x - wide / 2, (h - high) / 2, wide, high, wide / 2)
@@ -68,6 +45,7 @@ export function WavePlayer({ m, ref, onTime, small }: { m: Media; ref?: Ref<Play
   const [long, setLong] = useState(m.props.seconds ?? 0)
   const [fine, setFine] = useState<number[] | null>(null)
   const spot = useUi((u) => (u.docSpot?.media === m.id ? u.docSpot : null))
+  const { voices, sounds } = useVoices(m)
   const comments = useComments(m.id), timed = comments.filter((c) => c.at.start !== undefined)
   useEffect(() => {
     let url = '', alive = true
@@ -122,7 +100,21 @@ export function WavePlayer({ m, ref, onTime, small }: { m: Media; ref?: Ref<Play
   const kept = m.props.wave ?? [], count = Math.max(1, Math.ceil(long * PER_SECOND))
   const loud = (i: number) => (fine ? (fine[i] ?? 0) : (kept[Math.floor((i / count) * kept.length)] ?? 0))
   const tape = useCanvas((c, w, h) => {
-    const mid = w / 2, at = now * PER_SECOND, reach = Math.ceil(mid / STEP) + 1
+    const mid = w / 2, at = now * PER_SECOND, reach = Math.ceil(mid / STEP) + 1, wide = STEP * PER_SECOND
+    // who speaks, below the wave: as many lines as speak in this recording, but never more than a third of it
+    const lane = Math.min(5, (h * 0.3) / Math.max(1, voices.length) - 2)
+    voices.forEach((v, row) => {
+      c.fillStyle = v.color
+      for (const s of v.spans) {
+        const x = mid + (s.from - now) * wide, to = mid + (s.to - now) * wide
+        if (to < 0) continue
+        if (x > w) break
+        c.beginPath()
+        c.roundRect(x, h - 6 - (voices.length - row) * (lane + 2), Math.max(2, to - x), lane, lane / 2)
+        c.fill()
+      }
+    })
+    if (voices.length) h -= voices.length * (lane + 2) + 4
     for (let i = Math.max(0, Math.floor(at - reach)); i < Math.min(count, at + reach); i++) {
       c.fillStyle = i <= at ? RED : 'rgb(255 69 58 / 0.55)'
       bar(c, mid + (i - at) * STEP, h, Math.max(3, (loud(i) / 100) * h * 0.78), 3)
@@ -209,10 +201,12 @@ export function WavePlayer({ m, ref, onTime, small }: { m: Media; ref?: Ref<Play
       </div>
       <div className="px-4 pb-4">
         <div className={cn('relative cursor-pointer touch-none', timed.length ? 'pt-7' : 'pt-2')}>
-          <div className="relative h-9" {...pulled(true)}>
-            <canvas ref={all} aria-hidden className="size-full" />
+          <div className="relative" {...pulled(true)}>
+            <canvas ref={all} aria-hidden className="block h-9 w-full" />
+            <VoiceLanes voices={voices} long={long} className="mt-1" />
             <span className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 rounded-full bg-white" style={{ left: `${long ? (now / long) * 100 : 0}%` }} />
           </div>
+          <SoundMarks sounds={sounds} long={long} onGo={go} />
           {long > 0 && together(timed, (a, b) => Math.abs(a.start! - b.start!) < long / 40).map((g) => <CommentPin key={g[0].m.id} list={g} size={24} className="top-3.5" style={{ left: `${(g[0].at.start! / long) * 100}%` }} />)}
         </div>
         <div className="mt-1.5 flex justify-between text-xs text-white/60 tabular-nums">

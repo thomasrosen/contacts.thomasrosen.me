@@ -8,6 +8,7 @@ import { eventOf } from '@/model/events'
 import { targetOf } from '@/model/geoData'
 import { journeyOf } from '@/model/journey'
 import { sheetsOf } from '@/model/journeySheets'
+import { noisesOf, voicesOf } from '@/model/voices'
 import { mediaOf, mediaWith } from '@/model/mediaStore'
 import { commentsOn } from '@/model/comments'
 import { addressMatches } from '@/model/addressSearch'
@@ -265,6 +266,9 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'comments/Comments#CommentLayer': null,
   'comments/Comments#CommentWindow': null,
   'doc/WavePlayer#WavePlayer': () => ({ m: mediaOf('doc-audio') }),
+  'doc/Voices#VoiceLanes': () => ({ voices: voicesOf(mediaOf('doc-audio')!), long: 24 }),
+  'doc/Voices#SoundMarks': () => ({ sounds: noisesOf(mediaOf('doc-audio')!), long: 24, onGo: () => {} }),
+  'doc/Voices#VoiceList': () => ({ m: mediaOf('doc-audio'), now: 5, onGo: () => {} }),
   'doc/AudioView#Transcripts': () => ({ m: mediaOf('doc-audio'), now: 7 }),
   'doc/Inside#Inside': () => ({ m: mediaOf('doc-text') }),
   'doc/Inside#Linked': () => ({ m: mediaOf('doc-transcript') }),
@@ -272,6 +276,9 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'doc/Recorder#Recorder': null,
   'photo/VideoSlide#VideoSlide': null,
   'photo/marks#MarksLayer': null,
+  'photo/PictureText#PhotoText': null,
+  'photo/PictureText#StillText': null,
+  'photo/PictureText#PictureText': () => ({ lines: [{ text: 'Eintritt frei', at: [10, 20, 60, 25] }, { text: 'مرحبا', at: [40, 55, 40, 25] }], ratio: 2, lit: true }),
   'doc/AudioView#AudioView': () => ({ m: mediaOf('doc-audio') }),
   'doc/DocThumb#DocIcon': () => ({ m: mediaOf('doc-pdf'), className: 'size-8' }),
   'doc/DocThumb#DocThumb': () => ({ m: mediaOf('doc-table'), className: 'h-40 w-32' }),
@@ -345,7 +352,6 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'facts/FactsOffer#FactsOffer': null,
   'Ai#LocalRow': null,
   'MainViewSwitch#TopBar': null,
-  'MainViewSwitch#AlbumsButton': null,
   'Ai#AiOffer': null,
   'doc/DocumentPage#Loading': null,
   'photo/PhotoStrip#PhotoStrip': (s) => ({ id: mediaWith(s.sync.doc, 'mira').length ? 'mira' : 'sofia' }),

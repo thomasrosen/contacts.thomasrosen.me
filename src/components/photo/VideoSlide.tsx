@@ -16,10 +16,13 @@ import { useUi } from '@/state/ui'
 import { CommentFace, CommentLayer, CommentPin } from '../comments/Comments'
 import { together, useComments } from '../comments/spots'
 import { newComment, showComments } from '../comments/commenting'
+import { usePlayed, useVoices } from '../doc/heard'
+import { VoiceLanes } from '../doc/Voices'
 import { time } from './format'
 import { MarksLayer, nameLink, setMarks, setMoment, useMarks } from './marks'
 import { FileIcon, MediaCrop } from './MediaView'
 import { takeSecond } from './open'
+import { StillText } from './PictureText'
 import { thingTitle } from './things'
 
 /** how long a comment is shown while its time goes by */
@@ -34,6 +37,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
   const [length, setLength] = useState(m.props.video?.seconds ?? 0)
+  const { voices } = useVoices(m)
   const [natural, setNatural] = useState(0)
   /** which of the sources; past the last one: none of them plays here */
   const [nth, setNth] = useState(0)
@@ -171,7 +175,10 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
             onPlaying={() => setStarted(true)}
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
-            onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)}
+            onTimeUpdate={(e) => {
+              setAt(e.currentTarget.currentTime)
+              usePlayed.setState({ id: m.id, at: e.currentTarget.currentTime })
+            }}
             onSeeked={() => setStarted(true)}
             onError={() => {
               setPlaying(false)
@@ -179,6 +186,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
             }}
           />
         )}
+        {now && stopped !== undefined && <StillText m={m} at={stopped} video={video} ratio={ratio} compact={compact} />}
         {now && src && !started && <MarksLayer m={m} show={show} />}
         {now && stopped !== undefined && <MarksLayer m={m} show at={stopped} />}
         {now && <CommentLayer on={m.id} spot={stopped === undefined ? {} : { start: stopped }} adding={commenting} onAdded={() => setMarks({ commenting: false })} filter={(c) => (c.start === undefined ? !started : started && (playing ? at >= c.start && at < c.start + SHOWN : sameMoment({ at: c.start }, { at: stopped })))} />}
@@ -226,6 +234,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
               if (video.current) video.current.currentTime = Number(e.target.value)
             }}
           />
+          <VoiceLanes voices={voices} long={length} slim className="pointer-events-none absolute inset-x-0 bottom-0" />
           {length > 0 && together(timed, (a, b) => Math.abs(a.start! - b.start!) < length / 25).map((g) => <CommentPin key={g[0].m.id} list={g} size={22} className="-top-1" style={{ left: `${(g[0].at.start! / length) * 100}%` }} />)}
           </span>
           <span className="shrink-0 text-muted-foreground">{time(length)}</span>

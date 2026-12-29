@@ -702,6 +702,10 @@
       "de-DE": "Zusammenlegen",
       "en-GB": "Merge"
     },
+    "api.name-speaker": {
+      "de-DE": "Sprecher benennen",
+      "en-GB": "Name Speaker"
+    },
     "api.not-duplicates": {
       "de-DE": "Als „Kein Duplikat“ markieren",
       "en-GB": "Mark as not a duplicate"
@@ -3729,6 +3733,10 @@
       "de-DE": "Umbenannt",
       "en-GB": "Renamed"
     },
+    "data.screenshot": {
+      "de-DE": "Screenshot",
+      "en-GB": "Screenshot"
+    },
     "data.secretariat": {
       "de-DE": "Sekretariat",
       "en-GB": "Secretariat"
@@ -5369,6 +5377,10 @@
       "de-DE": "Von {name}",
       "en-GB": "By {name}"
     },
+    "filter.no-screenshots": {
+      "de-DE": "Ohne Screenshots",
+      "en-GB": "No Screenshots"
+    },
     "filter.similar": {
       "de-DE": "Ähnliche",
       "en-GB": "Similar"
@@ -6337,6 +6349,14 @@
     "labelWords.receipt": {
       "de-DE": "Beleg, Rechnung, Kassenbon",
       "en-GB": "bill, invoice"
+    },
+    "labelWords.screenshot": {
+      "de-DE": "Screenshots, Bildschirmfoto, Bildschirmfotos",
+      "en-GB": "screenshots, screen shot, screen capture"
+    },
+    "labelWords.voicemail": {
+      "de-DE": "Mailbox, Anrufbeantworter, Sprachnachricht",
+      "en-GB": "answering machine, voice message"
     },
     "labels.by-algorithm": {
       "de-DE": "Algorithmus",
@@ -7949,6 +7969,10 @@
       "de-DE": "Foto zeigen",
       "en-GB": "Show Photo"
     },
+    "photoPanel.show-there": {
+      "de-DE": "Stelle zeigen",
+      "en-GB": "Show in Video"
+    },
     "photoPanel.similar": {
       "de-DE": "Ähnlich",
       "en-GB": "Similar"
@@ -8066,6 +8090,14 @@
     "photoUpload.unreadable": {
       "de-DE": "Bild konnte nicht gelesen werden ({message})",
       "en-GB": "The picture could not be read ({message})"
+    },
+    "photoViewer.copy-text": {
+      "de-DE": "Text kopieren",
+      "en-GB": "Copy Text"
+    },
+    "photoViewer.mark-text": {
+      "de-DE": "Text markieren",
+      "en-GB": "Select Text"
     },
     "photoViewer.name-it": {
       "de-DE": "Benennen",
@@ -10731,6 +10763,114 @@
       "de-DE": "Sortiert nach {by}, {direction}",
       "en-GB": "Sorted by {by}, {direction}"
     },
+    "sounds.alarm": {
+      "de-DE": "Alarm",
+      "en-GB": "Alarm"
+    },
+    "sounds.animal": {
+      "de-DE": "Tier",
+      "en-GB": "Animal"
+    },
+    "sounds.applause": {
+      "de-DE": "Applaus",
+      "en-GB": "Applause"
+    },
+    "sounds.bang": {
+      "de-DE": "Knall",
+      "en-GB": "Bang"
+    },
+    "sounds.bells": {
+      "de-DE": "Glocken",
+      "en-GB": "Bells"
+    },
+    "sounds.birds": {
+      "de-DE": "Vögel",
+      "en-GB": "Birds"
+    },
+    "sounds.cat": {
+      "de-DE": "Katze",
+      "en-GB": "Cat"
+    },
+    "sounds.crying": {
+      "de-DE": "Weinen",
+      "en-GB": "Crying"
+    },
+    "sounds.dog": {
+      "de-DE": "Hund",
+      "en-GB": "Dog"
+    },
+    "sounds.doorbell": {
+      "de-DE": "Türklingel",
+      "en-GB": "Doorbell"
+    },
+    "sounds.engine": {
+      "de-DE": "Motor",
+      "en-GB": "Engine"
+    },
+    "sounds.glass": {
+      "de-DE": "Glas",
+      "en-GB": "Glass"
+    },
+    "sounds.horn": {
+      "de-DE": "Hupe",
+      "en-GB": "Horn"
+    },
+    "sounds.knock": {
+      "de-DE": "Klopfen",
+      "en-GB": "Knocking"
+    },
+    "sounds.laughter": {
+      "de-DE": "Lachen",
+      "en-GB": "Laughter"
+    },
+    "sounds.music": {
+      "de-DE": "Musik",
+      "en-GB": "Music"
+    },
+    "sounds.phone": {
+      "de-DE": "Telefon klingelt",
+      "en-GB": "Phone Ringing"
+    },
+    "sounds.plane": {
+      "de-DE": "Flugzeug",
+      "en-GB": "Aircraft"
+    },
+    "sounds.rain": {
+      "de-DE": "Regen",
+      "en-GB": "Rain"
+    },
+    "sounds.scream": {
+      "de-DE": "Schrei",
+      "en-GB": "Scream"
+    },
+    "sounds.singing": {
+      "de-DE": "Gesang",
+      "en-GB": "Singing"
+    },
+    "sounds.siren": {
+      "de-DE": "Sirene",
+      "en-GB": "Siren"
+    },
+    "sounds.thunder": {
+      "de-DE": "Donner",
+      "en-GB": "Thunder"
+    },
+    "sounds.tools": {
+      "de-DE": "Maschine",
+      "en-GB": "Machine"
+    },
+    "sounds.train": {
+      "de-DE": "Zug",
+      "en-GB": "Train"
+    },
+    "sounds.water": {
+      "de-DE": "Wasser",
+      "en-GB": "Water"
+    },
+    "sounds.whistle": {
+      "de-DE": "Pfeifen",
+      "en-GB": "Whistling"
+    },
     "sources.add": {
       "de-DE": "Quelle hinzufügen",
       "en-GB": "Add Source"
@@ -10876,12 +11016,12 @@
       "en-GB": "Delete {bytes}"
     },
     "storage.faces": {
-      "de-DE": "Gesichter",
-      "en-GB": "Faces"
+      "de-DE": "Gesichter und Stimmen",
+      "en-GB": "Faces and Voices"
     },
     "storage.faces-hint": {
-      "de-DE": "Merkmale, um Personen auf Fotos zu erkennen",
-      "en-GB": "Features for recognising people in photos"
+      "de-DE": "Merkmale, um Personen auf Fotos und in Aufnahmen zu erkennen",
+      "en-GB": "Features for recognising people in photos and recordings"
     },
     "storage.file": {
       "de-DE": "Datei",
@@ -12303,10 +12443,6 @@
       "de-DE": "Alle Orte",
       "en-GB": "All Places"
     },
-    "views.back-to": {
-      "de-DE": "Zurück zu {to}",
-      "en-GB": "Back to {to}"
-    },
     "views.hide-sidebar": {
       "de-DE": "Seitenleiste ausblenden",
       "en-GB": "Hide Sidebar"
@@ -12326,6 +12462,50 @@
     "views.switch-now": {
       "de-DE": "Ansicht wechseln (gerade: {title})",
       "en-GB": "Switch View (now: {title})"
+    },
+    "voices.change": {
+      "de-DE": "Sprecher ändern",
+      "en-GB": "Change Speaker"
+    },
+    "voices.is": {
+      "de-DE": "Ja, das ist {name}",
+      "en-GB": "Yes, this is {name}"
+    },
+    "voices.listening": {
+      "de-DE": "Sprecher werden gesucht … {part} %",
+      "en-GB": "Finding speakers … {part} %"
+    },
+    "voices.maybe": {
+      "de-DE": "{name}?",
+      "en-GB": "{name}?"
+    },
+    "voices.name-remove": {
+      "de-DE": "Name entfernen",
+      "en-GB": "Remove Name"
+    },
+    "voices.nobody": {
+      "de-DE": "Niemand Bekanntes",
+      "en-GB": "Nobody Known"
+    },
+    "voices.numbered": {
+      "de-DE": "Sprecher {n}",
+      "en-GB": "Speaker {n}"
+    },
+    "voices.share": {
+      "de-DE": "{time} · {part} %",
+      "en-GB": "{time} · {part} %"
+    },
+    "voices.sounds": {
+      "de-DE": "Geräusche",
+      "en-GB": "Sounds"
+    },
+    "voices.title": {
+      "de-DE": "Sprecher",
+      "en-GB": "Speakers"
+    },
+    "voices.who": {
+      "de-DE": "Wer spricht?",
+      "en-GB": "Who Is Speaking?"
     },
     "whoAmI.about": {
       "de-DE": "Wähl dich aus dem Netzwerk aus. Deine Änderungen werden dann dir zugeordnet.",
