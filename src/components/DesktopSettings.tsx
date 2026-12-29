@@ -19,6 +19,7 @@ import { ListRow, RowText } from './ListRow'
 import { Notice } from './Notice'
 import { ServerFacts, ServerSpace, type ServerRow } from './ServerList'
 import { Addresses, ServerForm, UsedAt } from './Servers'
+import { SortDialog } from './SortDialog'
 import { SyncRow } from './SyncRow'
 
 /*
@@ -226,23 +227,31 @@ function Reach({ r }: { r: Report }) {
 /** What is set, with a button to save. `first`: nothing is set yet, and nobody is signed in. */
 function DesktopForm({ state, first, between, onDone }: { state: DesktopState; first?: boolean; /** below whether it runs */ between?: ReactNode; onDone: (since?: string) => void }) {
   const [form, setForm] = useState<Form>(() => (first ? { ...formOf(state), files: 'here' } : formOf(state))), [error, setError] = useState(''), [busy, setBusy] = useState(false), [made, setMade] = useState(false), [copied, setCopied] = useState(false), [asking, setAsking] = useState(false), [servers, setServers] = useState<Added[]>([]), id = useId()
+  /** the folder somebody said yes to, and what goes on with a yes */
+  const [sorted, setSorted] = useState(''), [sorting, setSorting] = useState<{ yes: () => void }>()
   const set = (more: Partial<Form>) => (setForm((f) => ({ ...f, ...more })), setError(''))
   // the window is signed in to the first cloud, or to the first server at all
   const main = servers.find((s) => s.kind === 'relay') ?? servers[0]
   const { report: r, settings } = state, here = form.files === 'here', local = first ? !main : isLocal(state), network = form.host !== 'here', changed = first || JSON.stringify(form) !== JSON.stringify(formOf(state))
   // the session at the server it is kept the same with is over
   const askCloud = !first && here && !local && !!r?.folder && !r.signedIn
+  /** The one that is in use already is not asked about. */
+  const asks = async (folder: string) => form.kind === 'archive' && sorted !== folder && (first || folder !== r?.folder || r.config?.kind === 'relay') && !!(await desktop?.asksToSort?.(folder))
   const choose = async () => {
     const folder = await desktop?.chooseFolder(form.folder)
-    if (folder) set({ folder, files: 'here' })
+    if (!folder) return
+    const take = () => set({ folder, files: 'here' })
+    if (!(await asks(folder))) return take()
+    setSorting({ yes: () => (setSorted(folder), take()) })
   }
   const missing = here && !form.folder ? tr('desktop.folder-missing') : here && network && !form.password && !r?.password ? tr('desktop.password-missing') : !here && local ? tr('desktop.needs-here') : ''
 
-  async function save() {
+  async function save(sort: boolean) {
     if (here) {
       const word = first ? main?.password : askCloud ? form.cloudPassword : ''
       const change: Change = {
         folder: form.folder,
+        ...(sort ? { sort: 'true' } : {}),
         name: form.name,
         database: local ? 'local' : 'cloud',
         network: String(network),
@@ -275,11 +284,12 @@ function DesktopForm({ state, first, between, onDone }: { state: DesktopState; f
     signInTo(known)
     onDone(nowSignedIn())
   }
-  const submit = async () => {
+  const submit = async (yes = sorted === form.folder) => {
     if (missing) return setError(missing)
     setAsking(false)
+    if (here && !yes && (await asks(form.folder))) return setSorting({ yes: () => (setSorted(form.folder), void submit(true)) })
     setBusy(true)
-    await save().catch((err: Error) => setError(err.message)).finally(() => setBusy(false))
+    await save(yes && form.kind === 'archive').catch((err: Error) => setError(err.message)).finally(() => setBusy(false))
   }
   const hosts = [{ value: 'here', label: tr('desktop.host-here') }, { value: 'all', label: tr('desktop.host-all') }, ...[...new Set([...(r?.ips ?? []), ...(['here', 'all'].includes(form.host) ? [] : [form.host])])].map((ip) => ({ value: ip, label: tr('desktop.host-one', { ip }) }))]
   const folder = (
@@ -376,6 +386,7 @@ function DesktopForm({ state, first, between, onDone }: { state: DesktopState; f
           </Button>
         </div>
       )}
+      <SortDialog open={!!sorting} onNo={() => setSorting(undefined)} onYes={() => (setSorting(undefined), sorting!.yes())} />
       <Dialog open={asking} onOpenChange={setAsking}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>

@@ -9,7 +9,7 @@ import { fmtBytes } from '../lib/bytes'
 import { Access, signIn } from '../model/session'
 import { openArchive, serversOf, type Status } from './archive'
 import { addressesOf, certificateFile, certificateOf, isTrusted, ownIps, trust } from './certificate'
-import { claim, COMPUTER, configFile, databaseOf, DEFAULTS, hashed, readConfig, readMark, stateOf, writeConfig, writeMark, writeWhole, type Config, type FolderState, type Mark, type Server } from './config'
+import { asksToSort, claim, COMPUTER, configFile, databaseOf, DEFAULTS, hashed, isTooMuch, readConfig, readMark, stateOf, writeConfig, writeMark, writeWhole, type Config, type FolderState, type Mark, type Server } from './config'
 import { cloudUrl, fileSessions, sessionFile } from './sessions'
 import { isIP } from 'node:net'
 import { bytesOf } from '../server/size'
@@ -35,7 +35,7 @@ export type { Line }
 
 const { values: given, positionals } = parseArgs({
   allowPositionals: true,
-  options: { server: { type: 'string' }, 'server-password': { type: 'string' }, 'remove-server': { type: 'string' }, config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, database: { type: 'string' }, as: { type: 'string' }, 'delete-in-cloud': { type: 'string' }, 'new-database': { type: 'boolean' }, kind: { type: 'string' }, copies: { type: 'string' }, host: { type: 'string' }, 'max-storage': { type: 'string' } },
+  options: { server: { type: 'string' }, 'server-password': { type: 'string' }, 'remove-server': { type: 'string' }, config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, database: { type: 'string' }, as: { type: 'string' }, 'delete-in-cloud': { type: 'string' }, 'new-database': { type: 'boolean' }, kind: { type: 'string' }, copies: { type: 'string' }, host: { type: 'string' }, 'max-storage': { type: 'string' }, sort: { type: 'string' } },
 })
 const file = configFile(given.config), stateFile = file.replace(/\.ya?ml$/, '') + '.state.json'
 /** what a server is called as long as nobody says otherwise */
@@ -44,12 +44,19 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 // ---------------------------------------------------------------- settings
 
-export type Change = { /** one more to keep everything the same with */ server?: string; 'server-password'?: string; 'remove-server'?: string; folder?: string; name?: string; port?: string; database?: string; /** '': none */ password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string; 'delete-in-cloud'?: string; /** '': at all addresses */ host?: string; /** '': no limit */ 'max-storage'?: string; kind?: string; copies?: string; files?: string; /** an empty `secret` stays as it is */ r2?: R2; ignore?: string[]; apps?: string[]; /** null: the one it makes itself */ https?: Config['https'] | null }
+export type Change = { /** 'true': yes, the folders in it may be replaced by those by date */ sort?: string; /** one more to keep everything the same with */ server?: string; 'server-password'?: string; 'remove-server'?: string; folder?: string; name?: string; port?: string; database?: string; /** '': none */ password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string; 'delete-in-cloud'?: string; /** '': at all addresses */ host?: string; /** '': no limit */ 'max-storage'?: string; kind?: string; copies?: string; files?: string; /** an empty `secret` stays as it is */ r2?: R2; ignore?: string[]; apps?: string[]; /** null: the one it makes itself */ https?: Config['https'] | null }
 /** What is not said stays as it is. Throws when the folder can't be used. */
 async function change(c: Change): Promise<Config> {
   const before = readConfig(file), folder = c.folder ? resolve(c.folder) : before?.folder
   if (!folder) throw new Error('no-folder')
   const moved = folder !== before?.folder
+  const anew = (moved || before?.kind !== 'archive') && (c.kind ?? before?.kind ?? DEFAULTS.kind) === 'archive'
+  if (anew) {
+    // without looking into it nobody can tell whether it has to be asked
+    if (!existsSync(folder)) throw new Error('no-folder')
+    if (isTooMuch(folder)) throw new Error('too-much')
+    if (c.sort !== 'true' && asksToSort(folder)) throw new Error('sort')
+  }
   const originOf = (address: string) => new URL(/^https?:/.test(address) ? address : `https://${address}`).origin
   const url = c.cloud ? originOf(c.cloud) : (before?.cloud.url ?? DEFAULTS.cloud.url)
   if (c.database && c.database !== 'cloud' && c.database !== 'local') throw new Error('database')
@@ -116,6 +123,7 @@ async function change(c: Change): Promise<Config> {
     next.servers = (next.servers ?? []).filter((s) => s.url !== at)
     if (!serversOf(next).some((s) => s.url === at)) await sessions.set(at, undefined)
   }
+  if (anew) writeMark(folder, { ...readMark(folder)!, sorted: true })
   writeConfig(file, next)
   return next
 }
@@ -138,13 +146,17 @@ async function exchangeOld(c: Config): Promise<Config> {
 }
 const signedIn = (c: Config) => sessions.get(cloudUrl(c)).then((s) => !!s)
 /** What is said when settings can't be used. */
-const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated', 'cloud-newer': 'archive.cloud-newer', r2: 'archive.r2-refused', https: 'archive.https-refused', port: 'archive.port-wrong', host: 'archive.host-wrong', size: 'archive.size-wrong', 'server-same': 'archive.server-same' }
+const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated', 'cloud-newer': 'archive.cloud-newer', r2: 'archive.r2-refused', https: 'archive.https-refused', port: 'archive.port-wrong', host: 'archive.host-wrong', size: 'archive.size-wrong', 'server-same': 'archive.server-same', sort: 'archive.sort-needed', 'too-much': 'archive.folder-too-much' }
 
 async function init() {
   const known = readConfig(file)
   if (process.stdin.isTTY) {
     const lines = createInterface({ input: process.stdin, output: process.stdout }), ask = (text: Key, now = '') => new Promise<string>((r) => lines.question(`${tr(text)}${now ? ` [${now}]` : ''}: `, (a) => r(a.trim() || now)))
     given.folder ??= await ask('archive.folder', known?.folder)
+    if (given.kind !== 'relay' && given.folder && given.folder !== known?.folder && asksToSort(resolve(given.folder))) {
+      print(tr('archive.sort-about'))
+      given.sort ??= String(/^[jy]/i.test(await ask('archive.sort-ask')))
+    }
     given.database ??= await ask('archive.database', known?.database ?? DEFAULTS.database)
     if (given.database !== 'local') given.cloud ??= await ask('archive.cloud', known?.cloud.url ?? DEFAULTS.cloud.url)
     if (given.database !== 'local') given['cloud-password'] ??= await ask('archive.cloud-password', known && '…')
@@ -204,6 +216,8 @@ function linesOf(state: State, s: Status | undefined): Line[] {
   if (waiting) out.push(line('archive.n-waiting', { n: waiting }))
   if (lost) out.push(line('archive.n-lost', { n: lost }, bad))
   if (faults.length) out.push(line('archive.n-faults', { n: faults.length }, bad))
+  if (s.tooMuch) out.push(line('archive.folder-too-much', undefined, bad))
+  if (s.stuck) out.push(line('archive.n-stuck', { n: s.stuck }, bad))
   if (known && cloud?.loaded && cloud.connected && !archived.missing && !lost && !reading.left && !loading.left && !previews && !waiting) out.push(line('archive.all-done'))
   return out
 }

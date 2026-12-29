@@ -115,6 +115,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
       platform: 'darwin',
     },
   }),
+  'SortDialog#SortDialog': null,
   'DesktopSettings#DesktopStart': null,
   'SyncOverview#SyncDialog': () => ({}),
   'ServerSettings#ServerSettingsDialog': null,

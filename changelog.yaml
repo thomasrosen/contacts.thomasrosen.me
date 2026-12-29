@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.9.0
+- version: 1.10.0
   summary:
     de-DE: Einstellungen, Server und Updates sind neu geordnet. App und Server aktualisierst du einzeln.
     en-GB: Settings, servers and updates are newly arranged. You update the app and the server separately.
@@ -39,6 +39,28 @@
       text:
         de-DE: Fenster sehen auch im Dunkeln aus wie das einer Person, mit hellerem Grund und klarem Kopf.
         en-GB: Windows look like that of a person in the dark, too, with a lighter ground and a clear header.
+
+- version: 1.9.0
+  summary:
+    de-DE: Der Ordner auf deinem Computer ist jetzt immer nach Jahr und Monat sortiert.
+    en-GB: The folder on your computer is now always sorted by year and month.
+  changes:
+    - area: server
+      text:
+        de-DE: Was du in den Ordner legst, wird von selbst einsortiert. Leere Unterordner verschwinden.
+        en-GB: Whatever you put into the folder is sorted by itself. Empty subfolders disappear.
+    - area: server
+      text:
+        de-DE: Änderst du das Datum eines Fotos, zieht die Datei in den passenden Ordner um.
+        en-GB: If you change the date of a photo, the file moves to the matching folder.
+    - area: server
+      text:
+        de-DE: Liegt im Ordner schon etwas, fragt die App vorher. Schon eingerichtete Ordner werden von selbst sortiert.
+        en-GB: If there is something in the folder already, the app asks first. Folders already set up are sorted by themselves.
+    - area: server
+      text:
+        de-DE: Zwei Fotos mit gleichem Namen aus demselben Monat kommen sich beim Herunterladen nicht mehr in die Quere.
+        en-GB: Two photos with the same name from the same month no longer get in each other’s way when downloaded.
 
 - version: 1.8.0
   summary:

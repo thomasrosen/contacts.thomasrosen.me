@@ -4,6 +4,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { certificateFile } from '../archive/certificate'
+import { asksToSort } from '../archive/config'
 import { locale, tr } from '../i18n'
 import { CHANNEL, STATE, type AppSettings, type Change, type DesktopState, type Doing } from './bridge'
 import { LocalServer } from './server'
@@ -228,6 +229,7 @@ export function start(shell: Shell) {
       const got = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'], ...(now ? { defaultPath: now } : {}) })
       return got.filePaths[0]
     },
+    asksToSort: (folder: string) => asksToSort(folder),
     // the cloud is the one the window shows, unless the page names another
     async setServer(change: Change) {
       if (!kept.server) keep({ server: true })
