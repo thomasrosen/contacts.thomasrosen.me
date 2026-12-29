@@ -83,7 +83,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     }
   }, [gv])
   const modeOf = (cat: string): CatMode => gv.cats[cat] ?? 'prominent'
-  const coreLines: CoreLines = gv.coreLines ?? 'normal'
+  const coreLines: CoreLines = gv.coreLines ?? 'faint'
   const groupNames = gv.groupNames ?? false
   const grouping: Grouping = gv.grouping ?? 'links'
   const traitsOff = gv.traitsOff ?? []

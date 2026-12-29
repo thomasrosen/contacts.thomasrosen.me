@@ -28,6 +28,16 @@
         de-DE: Notizen sind eine eigene Ansicht statt eines Umschalters in den Dateien.
         en-GB: Notes are a view of their own instead of a switch in the files.
 
+- version: 1.41.1
+  summary:
+    de-DE: Der Graph ist ruhiger, die Linien der Kernmitglieder sind von Anfang an blass.
+    en-GB: The graph is calmer, the lines of core members are pale from the start.
+  changes:
+    - area: graph
+      text:
+        de-DE: Die Linien der Kernmitglieder sind blass, solange unter „Darstellung“ nichts anderes gewählt ist.
+        en-GB: The lines of core members are pale unless something else is chosen under “View Options”.
+
 - version: 1.41.0
   summary:
     de-DE: Orte und Adressen gehören jetzt zusammen. Jeder Teil einer Adresse ist ein eigener Ort, Orte können Kategorien haben, und zwei Schreibweisen lassen sich zusammenführen.
