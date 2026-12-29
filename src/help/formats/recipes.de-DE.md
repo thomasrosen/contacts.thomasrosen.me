@@ -1,14 +1,16 @@
 ---
 about: Wie ein Dokument zum Rezept oder zur Anleitung wird und wie man es dafür schreibt.
-words: Rezept, Anleitung, kochen, backen, Zutaten, Material, Schritte, Portionen, Zubereitung, bauen, reparieren, abfotografieren
+words: Rezept, Rezeptseite leer, fehlt, Anleitung, kochen, backen, Zutaten, Material, Schritte, Portionen, Zubereitung, bauen, reparieren, abfotografieren
 tools: add_file, change_media, write_text, replace_text, link_text
 see: timers, markdown, mentions, labels
 ---
 # Rezepte und Anleitungen
 
-Ein Rezept ist ein Dokument wie jedes andere, mit dem Label „Rezept“ oder „Anleitung“. Nur das Label entscheidet. Über dem Text schaltest du zwischen der Ansicht als Rezept und dem Markdown um, in dem du schreibst.
+Ein Rezept ist ein Dokument wie jedes andere, mit einer Kategorie dafür, meist „Rezept“ oder „Anleitung“. Nur sie entscheidet. Welche Kategorien das sind, sagt ihre „Art der Kategorie“ in Einstellungen > [Kategorien](help:labels). Auch eigene wie „Backen“ können es. Über dem Text schaltest du zwischen der Ansicht als Rezept und dem Markdown um, in dem du schreibst.
 
-Alle Rezepte stehen nach Namen in der Ansicht „Rezepte“, die du oben in der Navigation auswählst. Auch ein PDF mit dem Label steht dort. Anleitungen findest du unter „Dateien“.
+Alle Rezepte stehen nach Namen in der Ansicht „Rezepte“, die du oben in der Navigation auswählst. Auch ein PDF mit so einer Kategorie steht dort. Anleitungen findest du unter „Dateien“.
+
+Du kannst frei schreiben, eine Vorlage gibt es nicht. So wird alles erkannt:
 
 ```
 # Kürbissuppe
@@ -35,13 +37,15 @@ Von Mira, für kalte Abende.
 Quelle: @{ID}
 ```
 
-- Zeilen `Name: Wert` vor der ersten Überschrift stehen als Angaben oben
+- Nichts davon muss sein. Ohne `#` ist eine kurze erste Zeile der Titel, und „Zutaten“, „Material“, „Zubereitung“, „Anleitung“ oder „Tipps“ allein in einer Zeile sind Überschriften
+- Zutaten gehen auch ohne Striche, wenn sie in eigenen Zeilen stehen und die meisten mit einer Menge beginnen
+- Zeilen `Name: Wert` vor der ersten Überschrift sind Angaben
 - `Quelle:` nennt eine Datei wie das abfotografierte Rezept, eine Adresse oder Wörter
 - Listen vor dem ersten Schritt sind Zutaten oder Material
-- Jeder nummerierte Punkt ist ein Schritt, fett am Anfang steht sein Name
+- Jeder nummerierte Punkt ist ein Schritt, fett am Anfang steht sein Name. Alles darunter gehört dazu, bis zur nächsten Zahl oder Überschrift
 - Jeder Schritt zeigt, welche Zutaten er braucht. Dafür müssen sie darin so heißen wie in der Liste
 - `!@{ID}` zeigt ein Bild, ein Video, eine Aufnahme oder eine Datei aus der Galerie. Bilder aus dem Internet gehen nicht
-- Zeiten wie „25 Minuten“ starten einen [Timer](help:timers)
+- Zeiten wie „25 Minuten“ haben einen [Timer](help:timers)
 
 ## Zutaten als Dinge
 

@@ -368,6 +368,17 @@ describe('Was ein Text nennt', () => {
     expect((await run(c, 'link_text', { id: 'a', ingredients: true })).made).toBeUndefined()
   })
 
+  test('kennt auch ein selbst angelegtes Label als Rezept', async () => {
+    const map = file('a', { mime: 'text/markdown', name: 'a.md', props: { written: true } }), { c } = await shelf({ a: '## Zutaten\n\n- 500 g Mehl\n' }, map)
+    const label = await run(c, 'create_list_entry', { list: 'label', name: 'Aus der Küche', usedFor: ['file'], type: 'recipe' })
+    expect(label).toMatchObject({ type: 'recipe' })
+    expect((await run(c, 'get_options', {})).labels).toContainEqual(expect.objectContaining({ id: label.id, type: 'recipe' }))
+    await expect(run(c, 'create_list_entry', { list: 'label', name: 'Falsch', type: 'lead' })).rejects.toThrow('type')
+    await run(c, 'change_media', { id: 'a', labels: [label.id] })
+    expect((await run(c, 'link_text', { id: 'a', ingredients: true })).made).toMatchObject([{ name: 'Mehl' }])
+    expect(await run(c, 'change_list_entry', { id: label.id, type: 'none' })).not.toHaveProperty('type')
+  })
+
   test('nennt niemanden, den der Schlüssel nicht sehen darf', async () => {
     const { c } = await shelf({ a: 'Anna Becker, 24.12.2026' }, file('a'))
     const blind = { ...c, may: (p: Permission) => ['files.read', 'files.write'].includes(p) }

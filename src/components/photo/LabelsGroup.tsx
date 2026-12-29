@@ -42,7 +42,7 @@ export function LabelsGroup({ m }: { m: Media }) {
           </DropdownMenu>
         ))}
         <CategoryPicker use={mediaUse(m)} exclude={on.map((l) => l.id)} onPick={(id) => patchMedia(m.id, labelPatch(m, user, id))} className="flex h-7 items-center gap-1 rounded-full px-2 text-sm text-primary hover:bg-foreground/[0.07]">
-          <Plus className="size-4" /> {tr('common.label-add')}
+          <Plus className="size-4" /> {tr('common.category-add')}
         </CategoryPicker>
       </div>
       {colors.length > 0 && (

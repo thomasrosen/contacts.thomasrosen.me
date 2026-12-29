@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
@@ -46,9 +46,9 @@ export function SheetHeader({ left, title, subtitle, onTitleClick, right }: { le
 }
 
 /** Of glass, like the buttons at the top of a person. `green`: adds or confirms. */
-export function RoundButton({ green, title, onClick, disabled, children }: { green?: boolean; title: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
+export function RoundButton({ green, title, children, ...props }: ComponentProps<'button'> & { green?: boolean; title: string }) {
   return (
-    <GlassButton tint={green ? 'green' : undefined} className={cn(roundButton, 'disabled:opacity-60 [&>svg]:size-5')} title={title} aria-label={title} onClick={onClick} disabled={disabled}>
+    <GlassButton tint={green ? 'green' : undefined} className={cn(roundButton, 'disabled:opacity-60 [&>svg]:size-5')} title={title} aria-label={title} {...props}>
       {children}
     </GlassButton>
   )

@@ -1,23 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
-import { Pause, Play, Timer as TimerIcon, X } from '@/components/icons'
+import { Pause, Play, Timer as TimerIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/context'
 import { tr } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { docTitle } from '@/model/documents'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
-import { endTimer, isOver, leftOf, moreTime, pauseTimer, useTimers, type Timer } from '@/model/timers'
+import { endTimer, findTimer, isOver, leftOf, moreTime, restartTimer, useTimers, useTimerWindow, type Spot, type Timer } from '@/model/timers'
 import { stampText } from '@/model/writtenText'
 import { useUi } from '@/state/ui'
 import { showPhoto } from '../photo/open'
 import { allowSound, ring, stopRinging } from './ring'
+import { TimerPill, toggleTimer } from './TimerPill'
 import { useWriting } from './writing'
 
 /*
- * The timers that run, above the search, whatever is open. A tap leads back to where it was
- * started, the small button holds it. One that is over flashes, rings and stands big in the middle.
+ * The timers that run, above the search, whatever is open: the same pills as in the text (TimerPill). A tap
+ * opens the window of one. One that is over flashes, rings and stands big in the middle.
  */
 
 /** Counts up while a timer runs, so that what shows it is drawn again. */
@@ -33,47 +34,65 @@ export function useNow(on: boolean) {
 /** What is left, "9:42". */
 export const leftText = (t: Timer, now: number) => stampText(Math.ceil(Math.max(0, leftOf(t, now)) / 1000))
 
-function goTo(t: Timer) {
+function goTo(t: Spot) {
   const ui = useUi.getState()
   ui.set({ docSpot: { media: t.media, place: t.place } })
   showPhoto(t.media, { list: ui.openPhoto === t.media ? ui.photoList : [t.media] })
 }
-const nameOf = (t: Timer) => {
+const nameOf = (t: Spot) => {
   const m = mediaOf(t.media)
   return m ? docTitle(m) : ''
 }
 
 /** How much is left, as a ring. */
-function Ring({ t, now, className }: { t: Timer; now: number; className?: string }) {
-  const part = Math.min(1, Math.max(0, leftOf(t, now) / (t.seconds * 1000)))
+function Ring({ part, className }: { part: number; className?: string }) {
   return (
     <svg viewBox="0 0 36 36" aria-hidden className={cn('-rotate-90', className)}>
-      <circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" strokeWidth="3.5" className="opacity-20" />
-      <circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--color-orange-400)" strokeWidth="3.5" strokeLinecap="round" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - part} className={part ? undefined : 'opacity-0'} />
+      <circle cx="18" cy="18" r="16.5" fill="none" stroke="currentColor" strokeWidth="2.5" className="opacity-10" />
+      <circle cx="18" cy="18" r="16.5" fill="none" stroke="var(--color-orange-500)" strokeWidth="2.5" strokeLinecap="round" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - part} className={part ? undefined : 'opacity-0'} />
     </svg>
   )
 }
 
-function Running({ t, now }: { t: Timer; now: number }) {
-  const paused = t.ends === undefined, small = 'size-9 [&_svg]:size-5'
+/** What it is for and where it was started; a tap leads back there. */
+const Names = ({ t, onGo }: { t: Spot; onGo: () => void }) => (
+  <button className="mt-5 flex w-full flex-col items-center rounded-3xl" title={tr('timers.go', { name: nameOf(t) })} onClick={() => (onGo(), goTo(t))}>
+    <span className="line-clamp-3 text-3xl font-bold tracking-tight text-balance wrap-anywhere">{t.label}</span>
+    <span className="mt-1 max-w-full truncate text-base text-muted-foreground">{nameOf(t)}</span>
+  </button>
+)
+const wide = 'h-13 rounded-full text-base'
+const card = 'flex flex-col items-center rounded-[2.5rem] bg-popover p-6 text-center text-popover-foreground shadow-2xl'
+
+/** One timer in the middle: start it, hold it, stop it, give it more time. Also before it runs. */
+function TimerWindow({ spot, now }: { spot: Spot; now: number }) {
+  const t = useTimers((s) => findTimer(spot, s.list)), left = t ? leftOf(t, now) : spot.seconds * 1000, runs = t?.ends !== undefined
+  const close = () => useTimerWindow.setState({ spot: undefined }), first = useRef<HTMLButtonElement>(null)
   return (
-    <GlassGroup role="group" aria-label={t.label} className="h-13 max-w-full min-w-0 shrink animate-in gap-1 pr-2 pl-2 duration-200 zoom-in-90">
-      <button className="flex h-full min-w-0 items-center gap-2.5 text-left" title={tr('timers.go', { name: nameOf(t) })} onClick={() => goTo(t)}>
-        <Ring t={t} now={now} className="size-9 shrink-0" />
-        <span className="min-w-0 pr-1">
-          <span className="block max-w-44 truncate text-xs leading-4 text-muted-foreground">{t.label}</span>
-          <span role="timer" className={cn('block text-lg leading-5 font-semibold tabular-nums', paused && 'opacity-60')}>{leftText(t, now)}</span>
+    <Dialog open onOpenChange={(open) => !open && close()}>
+      <DialogContent initialFocus={first} className={cn(card, 'gap-0 text-base **:data-[slot=dialog-close]:top-4 **:data-[slot=dialog-close]:right-4')}>
+        <DialogTitle className="sr-only">{tr('timers.timer')}</DialogTitle>
+        <span className="relative mt-3 flex size-48 items-center justify-center">
+          <Ring part={Math.min(1, Math.max(0, left / (t ?? spot).seconds / 1000))} className="absolute inset-0 size-full" />
+          <span role="timer" className={cn('text-4xl font-semibold tabular-nums', t && !runs && 'opacity-50')}>{t ? leftText(t, now) : stampText(spot.seconds)}</span>
         </span>
-      </button>
-      <GlassButton flat className={small} title={paused ? tr('common.next') : tr('common.pause')} aria-label={paused ? tr('common.next') : tr('common.pause')} onClick={() => (allowSound(), pauseTimer(t.id))}>
-        {paused ? <Play filled /> : <Pause filled />}
-      </GlassButton>
-      {paused && (
-        <GlassButton flat className={small} title={tr('timers.end')} aria-label={tr('timers.end')} onClick={() => endTimer(t.id)}>
-          <X />
-        </GlassButton>
-      )}
-    </GlassGroup>
+        <Names t={spot} onGo={close} />
+        <div className="mt-6 grid w-full grid-cols-2 gap-2.5">
+          <Button ref={first} className={cn(wide, 'col-span-2 bg-orange-500 text-black hover:bg-orange-400')} onClick={() => toggleTimer(spot)}>
+            {runs ? <Pause filled /> : <Play filled />}
+            {t ? (runs ? tr('common.pause') : tr('timers.resume')) : tr('timers.begin')}
+          </Button>
+          <Button variant="secondary" className={cn(wide, !t && 'col-span-2')} onClick={() => (t ? moreTime(t.id, 60) : useTimerWindow.setState({ spot: { ...spot, seconds: spot.seconds + 60 } }))}>
+            {tr('timers.more')}
+          </Button>
+          {t && (
+            <Button variant="secondary" className={wide} onClick={() => endTimer(t.id)}>
+              {tr('timers.stop')}
+            </Button>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -101,21 +120,21 @@ function Over({ list }: { list: Timer[] }) {
     >
       <span aria-hidden className="timer-flash pointer-events-none fixed inset-0 bg-orange-400" />
       {list.map((t) => (
-        <div key={t.id} className="relative flex w-full max-w-sm shrink-0 animate-in flex-col items-center rounded-[2.5rem] bg-popover p-6 text-center text-popover-foreground shadow-2xl duration-300 zoom-in-50">
-          <button className="flex w-full flex-col items-center rounded-3xl" onClick={() => (endTimer(t.id), goTo(t))}>
-            <span className="timer-shake flex size-24 items-center justify-center rounded-full bg-orange-500 text-white">
-              <TimerIcon className="size-12" />
-            </span>
-            <span className="mt-5 line-clamp-3 text-3xl font-bold tracking-tight text-balance break-words">{t.label}</span>
-            <span className="mt-1 max-w-full truncate text-base text-muted-foreground">{nameOf(t)}</span>
-            <span role="timer" className="mt-3 text-2xl font-semibold text-orange-600 tabular-nums dark:text-orange-400">+{stampText(Math.max(0, -leftOf(t, now)) / 1000)}</span>
-          </button>
+        <div key={t.id} className={cn(card, 'relative w-full max-w-sm shrink-0 animate-in duration-300 zoom-in-50')}>
+          <span className="timer-shake flex size-24 items-center justify-center rounded-full bg-orange-500 text-black">
+            <TimerIcon className="size-12" />
+          </span>
+          <Names t={t} onGo={() => endTimer(t.id)} />
+          <span role="timer" className="mt-3 text-2xl font-semibold text-orange-600 tabular-nums dark:text-orange-400">+{stampText(Math.max(0, -leftOf(t, now)) / 1000)}</span>
           <div className="mt-6 grid w-full grid-cols-2 gap-2.5">
-            <Button variant="secondary" className="h-13 rounded-full text-base" onClick={() => moreTime(t.id, 60)}>
+            <Button data-done className={cn(wide, 'col-span-2 bg-orange-500 text-black hover:bg-orange-400')} onClick={() => endTimer(t.id)}>
+              {tr('common.done')}
+            </Button>
+            <Button variant="secondary" className={wide} onClick={() => moreTime(t.id, 60)}>
               {tr('timers.more')}
             </Button>
-            <Button data-done className="h-13 rounded-full text-base" onClick={() => endTimer(t.id)}>
-              {tr('common.done')}
+            <Button variant="secondary" className={wide} onClick={() => restartTimer(t.id)}>
+              {tr('timers.again')}
             </Button>
           </div>
         </div>
@@ -127,7 +146,7 @@ function Over({ list }: { list: Timer[] }) {
 
 export function Timers() {
   const { compact, selection } = useApp()
-  const list = useTimers((s) => s.list), page = useUi((u) => u.page), photo = useUi((u) => u.openPhoto), searching = useUi((u) => u.searching), writes = useWriting((w) => !!w.id)
+  const list = useTimers((s) => s.list), page = useUi((u) => u.page), photo = useUi((u) => u.openPhoto), searching = useUi((u) => u.searching), writes = useWriting((w) => !!w.id), spot = useTimerWindow((w) => w.spot)
   useMediaVersion()
   const running = list.filter((t) => t.ends !== undefined), now = useNow(running.length > 0)
   // on time also where nothing is drawn, because the app is in the background
@@ -177,11 +196,14 @@ export function Timers() {
           onPointerDown={(e) => e.stopPropagation()}
         >
           {shown.map((t) => (
-            <Running key={t.id} t={t} now={now} />
+            <TimerPill key={t.id} spot={t} t={t} big>
+              <span className="max-w-44 min-w-0 truncate text-base font-medium">{t.label}</span>
+              <span role="timer" className="tabular-nums">{leftText(t, now)}</span>
+            </TimerPill>
           ))}
         </div>
       )}
-      {over.length > 0 && <Over list={over} />}
+      {over.length > 0 ? <Over list={over} /> : spot && <TimerWindow spot={spot} now={now} />}
     </>
   )
 }

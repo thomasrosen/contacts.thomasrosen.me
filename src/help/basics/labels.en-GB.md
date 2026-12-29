@@ -1,20 +1,28 @@
 ---
-about: Your own labels for people, organisations, photos and files.
-words: label, category, tag, emoji, name, sort, diary
+about: Your own labels for connections, people, organisations, photos, files and addresses, and what they do.
+words: label, category, type of label, tag, emoji, name, sort, diary
 tools: get_options, create_list_entry, change_list_entry, translate_name, rename_label
-see: photos, search
+see: photos, connections, recipes, search
 ---
 # Labels
 
-Labels sort people, organisations and places, photos and files: “Café”, “Club”, “Diary”. Each has a name and an emoji. An entry can have several, organisations also with from and to.
+Labels sort everything: [connections](help:connections) (“is friends with”), people, organisations and places, photos, files and addresses (“Café”, “Club”, “Diary”). An entry can have several, organisations also with from and to.
 
-- Change: Settings > Categories > Labels. That is also where it says what a label is for; it is only offered there
+- Change: Settings > Labels. All of them stand in one list, at the top you choose what for. A tap opens one
+- “For” says what a label is for. It is only offered there
 - Search: `#Club` in the search field
 - Photos get some labels by themselves, such as “Outdoors” or “Receipt”. Tap one to see where it comes from. What you take off doesn’t come back
-- With “Recipe” or “Instructions”, a text is shown [step by step](help:recipes)
 
 A few labels everyone uses are better than many that say almost the same.
 
+## Type of label
+
+The type says what the app does with it. The name doesn’t matter.
+
+- Connections: such as “Parent” or “Couple” for the family tree, “Part of” for sub-organisations
+- Files: “Recipe” and “Instructions” show texts step by step, see [recipes and instructions](help:recipes). For labels already called that, it is set by itself
+- Addresses: whether somebody lives or works there, visited it or wants to go
+
 ## In several languages
 
-Labels, categories and roles can have a name of their own in each language. Everyone sees the one in their language.
+Labels and roles can have a name of their own in each language. Everyone sees the one in their language.

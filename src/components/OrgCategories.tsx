@@ -80,8 +80,8 @@ export function OrgCategoriesRow({ thing }: { thing: YThing }) {
         onPick={(c) => addOrgCategory(doc, user, thing, c)}
         className={cn('flex h-8 items-center gap-1 rounded-full text-sm text-primary hover:bg-black/5 dark:hover:bg-white/10', categories.length ? 'w-8 justify-center' : 'px-3')}
       >
-        <Plus className="size-4" aria-label={tr('common.label-add')} />
-        {!categories.length && tr('common.label-add')}
+        <Plus className="size-4" aria-label={tr('common.category-add')} />
+        {!categories.length && tr('common.category-add')}
       </CategoryPicker>}
     </div>
   )

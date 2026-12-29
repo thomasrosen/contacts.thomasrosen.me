@@ -23,7 +23,6 @@ import { countIds, isId, uid } from '../model/ids'
 import { hashOf } from '../model/apiKeys'
 import { runMigrations } from '../model/migrations'
 import { idsIn } from '../model/ops'
-import { SCHEMA_VERSION } from '../model/schema'
 import { decodeUpdates, encodeUpdates } from '../model/updates'
 import { backupsToKeep, DAY } from './backups'
 import { CAL_ROOT } from './caldav'
@@ -542,13 +541,14 @@ export class AddressBook {
 
   /**
    * Schema conversions, exactly once and here on the server. Older app versions can still write
-   * old data, so small address books are checked on every start; big ones only when the schema
-   * version changed.
+   * old data, so small address books are checked on every start; big ones once with every new
+   * version of the server: a new label or category among the defaults changes no schema version, and
+   * would never arrive there.
    */
   private async checkData() {
     const size = this.totalSize()
     if ((!size && !this.host.fresh) || !this.host.leads) return
-    if (size > SMALL_DOC && this.getMeta('schemaChecked') === String(SCHEMA_VERSION)) return
+    if (size > SMALL_DOC && this.getMeta('schemaChecked') === VERSION) return
     const hasBackup = this.db().exec('SELECT 1 FROM backups LIMIT 1').toArray().length > 0
     await this.withDocument(async (doc) => {
       if (!hasBackup && size) await this.takeBackup()
@@ -557,7 +557,7 @@ export class AddressBook {
         if (!m.id.startsWith('default-')) await this.takeBackup() // those only add
       })
     })
-    this.setMeta('schemaChecked', String(SCHEMA_VERSION))
+    this.setMeta('schemaChecked', VERSION)
   }
 
   // ---------------------------------------------------------------- connections (y-protocols)

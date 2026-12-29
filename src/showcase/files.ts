@@ -46,7 +46,8 @@ export const RECIPE = '# Kürbissuppe der Sternwarte\n\nPortionen: 4\nDauer: 1 S
 
 /** Two more for the overview of all recipes, one without a picture. */
 export const COOKIES = '# Mondkekse\n\nStück: 24\nDauer: 45 Minuten\n\n!@{photo-4}\n\n## Zutaten\n\n- 250 g Mehl\n- 125 g Butter\n- 80 g Zucker\n- 1 Ei\n\n## Zubereitung\n\n1. Alles verkneten und 30 Minuten kalt stellen.\n2. Monde ausstechen und 12 Minuten backen.\n'
-export const TEA = '# Tee für kalte Nächte\n\nDauer: 15 Minuten\n\n## Zutaten\n\n- 1 l Wasser\n- 1 Stück Ingwer\n- 1 Zitrone\n- 2 EL Honig\n- 1 Zimtstange\n\n## Zubereitung\n\n1. Ingwer in Scheiben 10 Minuten im Wasser ziehen lassen.\n2. Zitrone und Honig dazugeben und in die Kanne füllen.\n'
+/** Written as it comes to mind, without any signs. */
+export const TEA = 'Tee für kalte Nächte\n\nZutaten:\n1 l Wasser\n1 Stück Ingwer\n1 Zitrone\n2 EL Honig\n1 Zimtstange\n\nZubereitung:\n1. Ingwer in Scheiben 10 Minuten im Wasser ziehen lassen.\n2. Zitrone und Honig dazugeben und in die Kanne füllen.\n'
 
 export const FILES: Record<string, () => Blob> = {
   'doc-code': text('application/json', CODE),

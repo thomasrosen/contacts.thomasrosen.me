@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import type * as Y from 'yjs'
 import type { BookProvider } from '@/browser/provider'
 import type { AddressParts, AdrFacet } from '@/model/address'
-import type { CategoryAbout } from '@/model/places'
+import type { CategoryFor } from '@/model/places'
 import type { Filter } from '@/model/filter'
 import type { Sync } from '@/model/sync'
 import type { MapCamera } from '@/components/mapCamera'
@@ -62,12 +62,11 @@ export type AppCtx = {
   setView: (v: View) => void
   filter: Filter
   setFilter: (f: Filter) => void
-  openCategories: () => void
+  /** all categories, or only those for something, with one of them open */
+  openCategories: (about?: CategoryFor, id?: string) => void
   openSocialServices: () => void
   openRoles: () => void
   openGenerations: () => void
-  /** the categories of organisations; `person`: what addresses are to people */
-  openPlaceCategories: (about?: CategoryAbout) => void
   /** forget who you are and pick again */
   switchUser: () => void
   /** narrow screens: panels cover the whole window */

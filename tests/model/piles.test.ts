@@ -218,6 +218,8 @@ test('der Server gibt sie, Rezepte erkennt er am Label', async () => {
   expect((first.items![0] as Pile).name).toBe('Brot')
   expect(await piles({ known: first.of })).toEqual({ of: first.of })
   expect(say((await piles({ events: [span('feier', '2025-05-03T09:00', '2025-05-03T12:00')] })).items!)).toContain('event:feier(3)')
+  // a label of one's own for recipes
+  expect(say((await piles({ labels: { all: [], media: [], file: [], guides: ['mine'] } })).items!).some((x) => x.startsWith('doc:'))).toBe(false)
   // all files: the recipe lies with its photos, a recording with its transcript, notes nowhere
   await add('ph0tosr0', taken('2025-06-01T10:00'), { name: 'Neue Aufnahme.m4a', mime: 'audio/mp4' })
   await add('ph0tosr1', { transcriptOf: 'ph0tosr0', written: true, labels: ['org-category-diary'] }, { name: 'Transkript.md', mime: 'text/markdown', text: 'Hallo' })

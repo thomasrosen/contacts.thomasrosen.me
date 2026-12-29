@@ -3,6 +3,7 @@ import { DemoCalendar } from './calendar/demo-calendar'
 import { EVENTS, SOURCES } from './calendar/data'
 import { I18nContext } from '@/components/calendar/lib/i18n'
 import { Ctx, type AppCtx, type Selection } from '@/context'
+import { setBook } from '@/model/documents'
 import { CALENDAR_TEXTS } from '@/components/calendarTexts'
 import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion } from '@/hooks/useY'
@@ -19,12 +20,13 @@ export function Stage({ selection = { kind: 'none' }, children }: { selection?: 
   const { sync } = useExamples(), compact = useCompact()
   const [filter, setFilter] = useState(EMPTY_FILTER), [picked, setPicked] = useState<string[]>([])
   useDocVersion(sync.doc)
+  setBook(sync.doc)
   const ctx = useMemo<AppCtx>(
     () => ({
       doc: sync.doc, provider: sync.provider, status: sync.status, user: ME,
       selection, select: nothing, history: selection.kind === 'none' ? [] : [selection], sheetSnap: 'half', setSheetSnap: nothing, clickThing: nothing, side: 'main',
       view: 'all', setView: nothing, filter, setFilter,
-      openCategories: nothing, openSocialServices: nothing, openRoles: nothing, openGenerations: nothing, openPlaceCategories: nothing, switchUser: nothing,
+      openCategories: nothing, openSocialServices: nothing, openRoles: nothing, openGenerations: nothing, switchUser: nothing,
       compact, listOpen: false, setListOpen: nothing, mainView: 'contacts', setMainView: nothing, openMap: nothing, openTree: nothing, openOrgChart: nothing,
       picked, togglePick: (ids, on) => setPicked((now) => ((on ?? !ids.every((id) => now.includes(id))) ? [...new Set([...now, ...ids])] : now.filter((id) => !ids.includes(id)))), clearPicked: () => setPicked([]), clickGround: nothing,
     }),

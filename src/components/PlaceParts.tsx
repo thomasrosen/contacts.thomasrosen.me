@@ -55,7 +55,7 @@ export function PlaceRow({ place }: { place: PlaceInfo }) {
 
 /** Menu to add a label: all there are for such a thing (`use`), searchable, a new one from what is typed, and the way to edit them. */
 export function CategoryPicker({ use, exclude, onPick, className, children }: { use: LabelFor; exclude: string[]; onPick: (id: string) => void; className?: string; children: ReactNode }) {
-  const { doc, user, openPlaceCategories } = useApp()
+  const { doc, user, openCategories } = useApp()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const all = labelsFor(doc, use)
@@ -95,7 +95,7 @@ export function CategoryPicker({ use, exclude, onPick, className, children }: { 
           </MenuItem>
         )}
         <MenuSeparator />
-        <MenuItem onClick={() => openPlaceCategories()}>
+        <MenuItem onClick={() => openCategories(use)}>
           <Settings2 /> {tr('placeParts.labels-manage')}
         </MenuItem>
       </DropdownMenuContent>

@@ -3,9 +3,8 @@ import { notePerson } from '@/i18n/locale'
 import { tr } from '@/i18n'
 import { CloudOff, Loader } from '@/components/icons'
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react'
-import { CategoriesDialog } from '@/components/Categories'
+import { CategoriesDialog } from '@/components/CategoriesDialog'
 import { GenerationsDialog } from '@/components/Generations'
-import { PlaceCategoriesDialog } from '@/components/PlaceCategories'
 import { RolesDialog } from '@/components/Roles'
 import { SocialServicesDialog } from '@/components/SocialServices'
 import { Dashboard } from '@/components/Dashboard'
@@ -48,12 +47,12 @@ import type { Filter } from '@/model/filter'
 import { parseArea } from '@/model/area'
 import { countIds } from '@/model/ids'
 import { currentPhoto, idsIn, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
-import type { CategoryAbout } from '@/model/places'
+import type { CategoryFor } from '@/model/places'
 import { prefetchPhotos } from '@/model/photos'
 import { nameOf } from '@/components/facts/marks'
 import { meant } from '@/model/mentions'
 import { nameMentions } from '@/model/writtenText'
-import { watchDocuments } from '@/model/documents'
+import { setBook, watchDocuments } from '@/model/documents'
 import { watchFaces } from '@/model/faceScan'
 import { watchVoices } from '@/model/voiceScan'
 import { isDocument } from '@/model/media'
@@ -534,7 +533,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     }
     meta.content = color
   }, [darkTop, dark, onList])
-  const [categoriesOpen, setCategoriesOpen] = useState(false)
+  const [categories, setCategories] = useState<{ open: boolean; about?: CategoryFor; id?: string }>({ open: false })
   // a short message from the settings menu (e.g. after an import) while the list is hidden
   const [note, setNote] = useState('')
   useEffect(() => {
@@ -544,7 +543,6 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   }, [note])
   const [socialOpen, setSocialOpen] = useState(false)
   const [rolesOpen, setRolesOpen] = useState(false)
-  const [placeCategories, setPlaceCategories] = useState<{ open: boolean; about: CategoryAbout }>({ open: false, about: 'label' })
   const [generationsOpen, setGenerationsOpen] = useState(false)
   // only the few checks below; list, graph and editors listen to the document themselves
   useDocVersion(doc, { throttleMs: 300 })
@@ -638,6 +636,9 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const picked = useMemo(() => (pickedKey ? pickedKey.split('|') : []), [pickedKey])
 
+  // before anything is drawn: labels say which texts are recipes
+  setBook(doc)
+
   // memoised, so list, graph and editor only re-render when something they use changes
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const ctx = useMemo<AppCtx>(() => ({
@@ -656,11 +657,10 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     setView,
     filter,
     setFilter,
-    openCategories: () => setCategoriesOpen(true),
+    openCategories: (about, id) => setCategories({ open: true, about, id }),
     openSocialServices: () => setSocialOpen(true),
     openRoles: () => setRolesOpen(true),
     openGenerations: () => setGenerationsOpen(true),
-    openPlaceCategories: (about: CategoryAbout = 'label') => setPlaceCategories({ open: true, about }),
     switchUser: () => pickUser(null),
     compact,
     listOpen,
@@ -827,11 +827,10 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
           <ScreenDrop />
         </div>
       )}
-      <CategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} />
+      <CategoriesDialog {...categories} onOpenChange={(open) => setCategories((s) => ({ ...s, open }))} />
       <SocialServicesDialog open={socialOpen} onOpenChange={setSocialOpen} />
       <RolesDialog open={rolesOpen} onOpenChange={setRolesOpen} />
       <GenerationsDialog open={generationsOpen} onOpenChange={setGenerationsOpen} />
-      <PlaceCategoriesDialog {...placeCategories} onOpenChange={(open) => setPlaceCategories((s) => ({ ...s, open }))} />
       {localReady && <PhotoSync />}
       {localReady && !oldFormat && !choosing && <GeoSync />}
       {localReady && !oldFormat && !choosing && <ServerRequests />}

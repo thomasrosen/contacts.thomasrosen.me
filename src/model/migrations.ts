@@ -19,8 +19,8 @@ import { convertUniformDates, needsUniformDates } from './uniformDates'
  * The app itself then only reads the current fields, without fallbacks for old ones.
  *
  * Adding one: write `needs`/`run` in its own file under src/model (relative imports only, the
- * worker bundles them), add it at the end here, and bump SCHEMA_VERSION in schema.ts so big
- * address books (which are not checked on every start) run it too. A step can be removed once
+ * worker bundles them), add it at the end here. Big address books are not checked on every
+ * start, but once with every new version of the server. A step can be removed once
  * every address book and backup that still matters has been converted.
  */
 
