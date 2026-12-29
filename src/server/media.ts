@@ -67,6 +67,8 @@ export const BULK = 100
 /** How much is sent. A browser does not let a page say `content-length`, so its own server gets `x-length`. */
 const lengthOf = (request: Request) => Number(request.headers.get('content-length') ?? request.headers.get('x-length'))
 const BACKUPS = 'backup/media/'
+/** The documents of notes and facts. There is an index of them, so that finding them does not read every photo. */
+const NOTED = `(props LIKE '%"noteOf":%' OR props LIKE '%"fact":true%')`
 /** files of texts that are in the database now */
 const MOVED = 'moved/'
 /** a picture up to this size is its own preview (the profile pictures from before the library) */
@@ -141,6 +143,8 @@ export class MediaLibrary {
       sql.exec(`ALTER TABLE media ADD COLUMN homes TEXT`)
       sql.exec(`ALTER TABLE media ADD COLUMN away INTEGER NOT NULL DEFAULT 0`)
     }
+    // Cloudflare counts every row that is read, and stops the server for the day when it was too many
+    sql.exec(`CREATE INDEX IF NOT EXISTS media_noted ON media (seq, id) WHERE ${NOTED}`)
     this.homes = new Homes({ sql, files: host.files, kind: host.kind, copies: host.copies, transaction: host.transaction, get: (id) => this.get(id), change: (id, f) => this.change(id, f) })
     // how much the previews take in the bucket (for the statistics)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_previews (media TEXT NOT NULL, px INTEGER NOT NULL, size INTEGER NOT NULL, PRIMARY KEY (media, px))`)
@@ -426,8 +430,8 @@ export class MediaLibrary {
   }
   /** What tells whether the document of a note or fact may have changed since. */
   noteState = () => {
-    const mine = `(props LIKE '%"noteOf":%' OR props LIKE '%"fact":true%')`, n = (q: string) => this.host.sql.exec<{ n: number }>(q).toArray()[0].n
-    return `${n(`SELECT COALESCE(MAX(seq), 0) AS n FROM media_text WHERE media IN (SELECT id FROM media WHERE ${mine})`)} ${n(`SELECT COALESCE(MAX(seq), 0) AS n FROM media WHERE ${mine}`)}`
+    const n = (q: string) => this.host.sql.exec<{ n: number }>(q).toArray()[0].n
+    return `${n(`SELECT COALESCE(MAX(seq), 0) AS n FROM media_text WHERE media IN (SELECT id FROM media WHERE ${NOTED})`)} ${n(`SELECT COALESCE(MAX(seq), 0) AS n FROM media WHERE ${NOTED}`)}`
   }
 
   /** Puts a whole text into it, as one change. */
@@ -449,8 +453,8 @@ export class MediaLibrary {
   // ---------------------------------------------------------------- files
 
   /** The signs of notes in texts used to be `<!--a1b2c3-->`. One change for each, so that nothing around them moves. */
-  private newMarks() {
-    for (const { props, updatedBy } of this.rows(`WHERE purged = 0 AND props LIKE '%"mark":%'`)) {
+  private newMarks(since: number) {
+    for (const { props, updatedBy } of this.rows(`WHERE seq > ? AND purged = 0 AND props LIKE '%"mark":%'`, since)) {
       const { on, mark } = props.comment ?? {}, old = `<!--${mark}-->`, text = on && mark ? this.texts.written(on) : undefined
       if (on && mark && text?.includes(old)) this.rewrite(on, text.replace(old, markText(mark)), updatedBy)
     }
@@ -471,13 +475,13 @@ export class MediaLibrary {
   /**
    * Texts that still lie in the bucket as files move into the database, and what was written below
    * a recording becomes a document of its own. The files stay in the bucket under `moved/`.
-   * True: there is more to do.
+   * True: there is more to do. `since`, `texts`: only what changed after these numbers (`lastChange`).
    */
-  async tidy(): Promise<boolean> {
+  async tidy(since = 0, texts = 0): Promise<boolean> {
     const { files } = this.host
-    for (const m of this.rows(`WHERE purged = 0 AND props LIKE '%"note":%'`)) this.unfold(m)
-    this.newMarks()
-    const all = this.rows(`WHERE purged = 0 AND ready = 1 AND size <= ${MAX_WRITTEN} AND props NOT LIKE '%"written":true%' AND (mime LIKE 'text/%' OR name LIKE '%.md' OR name LIKE '%.markdown' OR name LIKE '%.txt' OR name LIKE '%.csv' OR name LIKE '%.tsv' OR name LIKE '%.tab')`).filter(isPlain)
+    for (const m of this.rows(`WHERE seq > ? AND purged = 0 AND props LIKE '%"note":%'`, since)) this.unfold(m)
+    this.newMarks(since)
+    const all = this.rows(`WHERE seq > ? AND purged = 0 AND ready = 1 AND size <= ${MAX_WRITTEN} AND props NOT LIKE '%"written":true%' AND (mime LIKE 'text/%' OR name LIKE '%.md' OR name LIKE '%.markdown' OR name LIKE '%.txt' OR name LIKE '%.csv' OR name LIKE '%.tsv' OR name LIKE '%.tab')`, since).filter(isPlain)
     for (const m of all.slice(0, 50)) {
       const file = await files.get(m.id)
       if (!file && this.texts.written(m.id) === undefined) continue
@@ -487,8 +491,13 @@ export class MediaLibrary {
       this.save({ ...(this.get(m.id) ?? m), props: { ...(this.get(m.id) ?? m).props, written: true } })
       await files.delete([m.id])
     }
-    const spoken = this.host.sql.exec<{ media: string }>(`SELECT media FROM media_text WHERE (state IS NOT NULL OR data IS NOT NULL) AND media IN (SELECT id FROM media WHERE purged = 0 AND (mime LIKE 'audio/%' OR mime LIKE 'video/%'))`).toArray()
-    for (const { media } of spoken) {
+    // the text or its recording may have come last; CROSS JOIN: begins with the few that are new
+    const spoken = this.host.sql.exec<{ media: string }>(
+      `SELECT t.media FROM media_text t CROSS JOIN media m ON m.id = t.media WHERE t.seq > ? AND (t.state IS NOT NULL OR t.data IS NOT NULL) AND m.purged = 0 AND (m.mime LIKE 'audio/%' OR m.mime LIKE 'video/%')
+       UNION ALL SELECT t.media FROM media m CROSS JOIN media_text t ON t.media = m.id WHERE m.seq > ? AND (t.state IS NOT NULL OR t.data IS NOT NULL) AND m.purged = 0 AND (m.mime LIKE 'audio/%' OR m.mime LIKE 'video/%')`,
+      texts, since,
+    ).toArray()
+    for (const media of new Set(spoken.map((r) => r.media))) {
       const text = this.texts.written(media) || transcriptText(this.texts.of(media)?.parts ?? []), m = this.get(media)
       if (m && text?.trim()) this.create(this.newId(), { by: m.createdBy, at: m.createdAt, name: 'Transkript.md', mime: 'text/markdown', size: 0, hash: crypto.randomUUID(), text, props: { transcriptOf: media, ...(m.props.madeBy ? { madeBy: m.props.madeBy } : {}), ...(m.props.madeWith ? { madeWith: m.props.madeWith } : {}), ...(m.props.dates ? { dates: m.props.dates } : {}) }, links: m.links.map((l) => ({ ...l, id: uid() })) })
       this.texts.drop(media)
@@ -952,15 +961,16 @@ export class MediaLibrary {
     if (old.length) await files.delete(old)
   }
 
-  /** all entries, also those that are gone, and their links: what has an ID */
-  count = () => this.host.sql.exec<{ n: number }>('SELECT (SELECT COUNT(*) FROM media) + (SELECT COUNT(*) FROM media_links) AS n').toArray()[0].n
+  /** All entries, also those that are gone, and their links: what has an ID. At least so many, 0 only for none: counting them would read them all. */
+  count = () => this.host.sql.exec<{ n: number }>('SELECT (SELECT COALESCE(MAX(rowid), 0) FROM media) + (SELECT COALESCE(MAX(rowid), 0) FROM media_links) AS n').toArray()[0].n
 
   stats() {
     const { sql } = this.host
-    const all = sql.exec<{ n: number; pictures: number; bytes: number }>("SELECT COUNT(*) AS n, COALESCE(SUM(mime LIKE 'image/%'), 0) AS pictures, COALESCE(SUM(size), 0) AS bytes FROM media WHERE purged = 0 AND ready = 1").toArray()[0]
-    // those only an archive has take no room here
-    const originals = all.bytes - sql.exec<{ bytes: number }>('SELECT COALESCE(SUM(size), 0) AS bytes FROM media WHERE purged = 0 AND ready = 1 AND away = 1').toArray()[0].bytes
-    const videos = sql.exec<{ bytes: number }>(`SELECT COALESCE(SUM(json_extract(props, '$.video.stream')), 0) AS bytes FROM media WHERE purged = 0 AND props LIKE '%"stream":%'`).toArray()[0].bytes
+    // all in one go: every row that is read counts. Originals only an archive has take no room here
+    const { away, videos, ...all } = sql.exec<{ n: number; pictures: number; bytes: number; away: number; videos: number }>(
+      `SELECT COALESCE(SUM(ready), 0) AS n, COALESCE(SUM(ready = 1 AND mime LIKE 'image/%'), 0) AS pictures, COALESCE(SUM(ready * size), 0) AS bytes, COALESCE(SUM(ready * away * size), 0) AS away,
+         COALESCE(SUM(CASE WHEN props LIKE '%"stream":%' THEN json_extract(props, '$.video.stream') END), 0) AS videos FROM media WHERE purged = 0`,
+    ).toArray()[0], originals = all.bytes - away
     const previews = sql.exec<{ bytes: number }>('SELECT COALESCE(SUM(size), 0) AS bytes FROM media_previews').toArray()[0].bytes + videos
     return { ...all, originals, previews, bytes: originals + previews }
   }
