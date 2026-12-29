@@ -64,6 +64,8 @@ export const clockText = (at: number | string | Date) => {
 }
 /** When something was done: "26.07.2026, 18:05", "2026-07-26 18:05" */
 export const stampText = (at: number | string | Date) => `${numericDate(partsOf(asDate(at)))}${iso ? '' : ','} ${clockText(at)}`
+/** The day something was done: "26. Juli 2026" */
+export const dayText = (at: number | string | Date) => dateText(partsOf(asDate(at)))
 /** "Sonntag, 26. Juli", "Sunday 26 July 2026", "Sonntag 2026-07-26" */
 export function weekdayText(at: number | string | Date, year = false): string {
   const t = asDate(at), p = partsOf(t)

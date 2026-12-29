@@ -5879,6 +5879,10 @@
       "de-DE": "Alle Personen zeigen",
       "en-GB": "Show All People"
     },
+    "guide.added": {
+      "de-DE": "Eingetragen am {date}",
+      "en-GB": "Added {date}"
+    },
     "guide.for-step": {
       "de-DE": "Für diesen Schritt",
       "en-GB": "For This Step"

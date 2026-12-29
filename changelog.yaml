@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.40.0
+  summary:
+    de-DE: Rezepte lassen sich sortieren und zeigen, von wem sie sind.
+    en-GB: Recipes can be sorted and show who they are from.
+  changes:
+    - area: documents
+      text:
+        de-DE: Die Ansicht „Rezepte“ sortiert nach Alphabet, nach Datum oder nach Relevanz.
+        en-GB: The view “Recipes” sorts by the alphabet, by date or by relevance.
+    - area: documents
+      text:
+        de-DE: Bei jedem Rezept steht, wer es erstellt hat und wann es eingetragen wurde.
+        en-GB: Each recipe says who made it and when it was added.
+    - area: documents
+      text:
+        de-DE: Rezepte ohne Bild zeigen eine Kochmütze.
+        en-GB: Recipes without a picture show a chef’s hat.
+
 - version: 1.39.1
   summary:
     de-DE: App und Server auf dem Computer sind jetzt ein gemeinsames Update mit einem Knopf.
