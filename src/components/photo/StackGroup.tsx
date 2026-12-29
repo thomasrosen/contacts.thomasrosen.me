@@ -45,7 +45,7 @@ export function StackGroup({ m }: { m: Media }) {
   const hint = useMemo(() => dateHint(m, all), [m, all])
   if (stack.length < 2) return null
   return (
-    <Group title={tr('filter.stack')}>
+    <Group>
       <div className={grid}>
         {stack.map((id) => (
           <Thumb key={id} id={id} on={id === m.id} onClick={() => id !== m.id && switchPhoto(id)} />

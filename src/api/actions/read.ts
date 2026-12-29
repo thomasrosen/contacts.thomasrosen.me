@@ -6,13 +6,15 @@ import { thingRank } from '../../model/fuzzy'
 import { namedGenerations } from '../../model/generations'
 import { birthYear, familyMembers, kinName, parentsByChild, relationOf, stepText } from '../../model/kinship'
 import { LEVELS } from '../../model/languages'
-import { askedMakers, isNote, sortTime } from '../../model/media'
+import { askedMakers, hasPicture, isNote, sortTime, type Media } from '../../model/media'
 import { CATEGORY_TYPES, categoryOf, dateWithLabel, deletedPropsOf, displayName, endKindOf, fittingCategories, getThing, kindOf, linksBetween, linksOf, liveCategories, liveLinks, liveSocialServices, liveThings, personSubInfo, propsOf, propValue, storedLabels, whoName, type CategoryInfo } from '../../model/ops'
 import { orgsAbove, orgsBelow, orgStructure } from '../../model/orgTree'
 import { EVENT_TYPES, holidaysIn, isYearly } from '../../model/ownHolidays'
-import { labelsOn } from '../../model/mediaLabels'
+import { labelIds, labelsOn } from '../../model/mediaLabels'
+import { likeOf, similarAmong } from '../../model/photoAlike'
+import { byRank, dateHint, infoOf, stackAround } from '../../model/stacks'
 import { hasColor, parseColor } from '../../model/photoColors'
-import { categoriesOf, orgCategories, personLabels } from '../../model/places'
+import { categoriesOf, frontLabels, orgCategories, personLabels } from '../../model/places'
 import { orgRoles, ROLE_TYPE_GROUPS } from '../../model/roles'
 import { getRoots, KIND } from '../../model/schema'
 import { dayText, specialDaysOf } from '../../model/specialDays'
@@ -386,6 +388,32 @@ export const reading = [
       if (i.with === 'versions') return { ...all, versions: (await c.library.versions(m.id)).map((v) => ({ written: iso(v.at), by: whoName(c.doc, v.by), text: v.text })) }
       const picture = i.with === 'picture' && (await c.library.data(m, 1600))
       return picture ? new WithPicture(all, picture) : all
+    },
+  }),
+  action({
+    name: 'get_stack',
+    title: 'api.get-stack',
+    about: 'The photos that lie on one stack with a photo: the same picture more than once (RAW and JPEG, copies, other colours) and several tries in a row, the front one first. Each is an entry of its own. "betterDate": when another file of the same picture says it was taken, probably rightly; take it over with change_media only if the person agrees.',
+    effect: 'read',
+    needs: ['photos.read'],
+    input: object({ id: id('Id of the photo.') }),
+    run: async (c, i) => {
+      const m = await media(c, i.id, 'read'), all = await visibleMedia(c), stack = stackAround(m, all), hint = dateHint(m, stack)
+      const by = byRank(new Set(frontLabels(c.doc))), rank = (x: Media) => ({ id: x.id, labels: [...labelIds(x).keys()], info: infoOf(x), at: sortTime(x) })
+      return filled({ id: m.id, betterDate: hint && filled({ value: hint.date.value, approx: hint.date.approx, from: hint.photo.id }), items: stack.sort((a, b) => by(rank(a), rank(b))).map((x) => medium(c, x)) })
+    },
+  }),
+  action({
+    name: 'get_similar',
+    title: 'api.get-similar',
+    about: 'Photos and videos that are similar to one, the most similar first: by who and what is on them, where and when they were taken and what they look like; what is rare counts more. Those in one stack with it are left out (get_stack).',
+    effect: 'read',
+    needs: ['photos.read'],
+    input: object({ id: id('Id of the photo or video.'), ...paging }),
+    run: async (c, i) => {
+      const m = await media(c, i.id, 'read'), all = (await visibleMedia(c)).filter(hasPicture)
+      const out = page(similarAmong(likeOf(m), all, new Set([m.id, ...stackAround(m, all).map((x) => x.id)])), i)
+      return { ...out, items: out.items.map((x) => medium(c, x)) }
     },
   }),
 ]

@@ -574,6 +574,10 @@
       "de-DE": "Quelle ändern",
       "en-GB": "Change source"
     },
+    "api.change-stack": {
+      "de-DE": "Fotos stapeln oder trennen",
+      "en-GB": "Stack or separate photos"
+    },
     "api.confirm": {
       "de-DE": "Wirklich ausführen?",
       "en-GB": "Do this?"
@@ -645,6 +649,14 @@
     "api.get-options": {
       "de-DE": "Auswahllisten lesen",
       "en-GB": "Read options"
+    },
+    "api.get-similar": {
+      "de-DE": "Ähnliche Fotos finden",
+      "en-GB": "Find similar photos"
+    },
+    "api.get-stack": {
+      "de-DE": "Stapel eines Fotos lesen",
+      "en-GB": "Read the stack of a photo"
     },
     "api.get-suggestions": {
       "de-DE": "Vorschläge lesen",

@@ -7,6 +7,7 @@ import { ALL, USUAL, type Permission } from '@/api/permissions'
 import { action } from '@/api/run'
 import { object, text } from '@/api/schema'
 import { apiKeys, endingSoon, hashOf, isLive, keysMap, latestEnd, MAX_DAYS } from '@/model/apiKeys'
+import { applyPatch, type Media } from '@/model/media'
 import { getThing, isDeleted, softDeleteThing } from '@/model/ops'
 import { coupleCategory, date, ME, membership, newBook, org, parent, person, thing } from './book'
 
@@ -48,9 +49,22 @@ describe('Alle Aktionen', () => {
     let changed = false
     doc.on('update', () => (changed = true))
     const inputs: Record<string, unknown> = { get_notes: { on: 'cleo' }, get_mentions: { id: 'cleo' }, search: { query: 'becker' }, get: { id: 'cleo' }, list: { kind: 'person' }, get_family: { id: 'cleo' }, get_relation: { a: 'anna', b: 'cleo' }, get_duplicates: {}, get_related_people: { id: 'anna' }, get_org_chart: { id: 'musterfirma' }, get_calendar: { from: '2026-03-01', to: '2026-03-31' }, ask_facts: { question: 'Wer mag Oliven?' }, export: { format: 'json' } }
-    for (const a of ACTIONS.values()) if (a.effect === 'read' && !['get_media'].includes(a.name)) expect(await run(as(doc), a.name, inputs[a.name]), a.name).toBeTruthy()
+    for (const a of ACTIONS.values()) if (a.effect === 'read' && !['get_media', 'get_stack', 'get_similar'].includes(a.name)) expect(await run(as(doc), a.name, inputs[a.name]), a.name).toBeTruthy()
     expect(changed).toBe(false)
   })
+})
+
+test('Stapel und ähnliche Fotos lesen, stapeln und trennen', async () => {
+  const doc = await book(), print = btoa('x'.repeat(48)), dhash = btoa('y'.repeat(32))
+  const photo = (id: string, more: Partial<Media> = {}): Media => ({ id, seq: 1, name: `${id}.jpg`, mime: 'image/jpeg', size: 1, hash: id, w: 4, h: 3, ready: true, preview: 'ok', createdAt: 1, createdBy: 'anna', updatedAt: 1, updatedBy: 'anna', props: {}, links: [], ...more })
+  const on = (thing: string) => [{ id: `l-${thing}`, thing }]
+  const all = new Map([photo('a', { props: { dhash, seen: { print } }, links: on('anna') }), photo('b', { props: { dhash, seen: { print }, labels: ['org-category-pretty'] } }), photo('c', { links: on('anna') }), photo('d'), ...Array.from({ length: 20 }, (_, i) => photo(`e${i}`))].map((m) => [m.id, m]))
+  const c: Context = { ...as(doc), library: { ...library, all: () => [...all.values()], change: async (id, p) => (all.set(id, applyPatch(all.get(id)!, p, 2)), all.get(id)!) } }
+  const ids = async (name: string, id: string) => (await run(c, name, { id })).items.map((x: { id: string }) => x.id)
+  expect((await ids('get_stack', 'a')).sort()).toEqual(['a', 'b'])
+  expect(await ids('get_similar', 'a')).toEqual(['c'])
+  expect((await run(c, 'change_stack', { id: 'a', others: ['b'], belong: false })).stack).toEqual(['a'])
+  expect((await run(c, 'change_stack', { id: 'a', others: ['b', 'd'], belong: true })).stack.sort()).toEqual(['a', 'b', 'd'])
 })
 
 describe('Aufnehmen und auslesen', () => {

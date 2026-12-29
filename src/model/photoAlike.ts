@@ -99,7 +99,7 @@ export function similarIn(like: Like, lib: Library, skip = new Set<string>()): [
   const out: [number, number][] = []
   for (let i = 0; i < n; i++) if (bits[i] >= 1 && !skip.has(lib.ids[i])) top = Math.max(top, bits[i])
   // of few photos none can be very rare
-  const least = Math.max(Math.min(LEAST, Math.log2(n + 1)), top * PART)
+  const least = Math.max(Math.min(LEAST, Math.log2(n + 1) / 2), top * PART)
   for (let i = 0; i < n; i++) if (bits[i] >= least && !skip.has(lib.ids[i])) out.push([i, bits[i]])
   return out.sort((a, b) => b[1] - a[1] || lib.at[b[0]] - lib.at[a[0]])
 }

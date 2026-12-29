@@ -61,7 +61,7 @@ export function usePictureDrop(zone: string) {
 /** The picture that is looked for, small. */
 export function PictureIcon({ id, size }: { id: string; size: number }) {
   const file = readFileOf(id), m = mediaOf(id)
-  return <span className="shrink-0 overflow-hidden rounded-md" style={{ width: size, height: size }}>{file ? <img src={file.src} alt="" className="size-full object-cover" /> : m ? <MediaCrop m={m} size={size} className="size-full" /> : null}</span>
+  return <span className="block shrink-0 overflow-hidden rounded-md" style={{ width: size, height: size }}>{file ? <img src={file.src} alt="" className="size-full object-cover" /> : m ? <MediaCrop m={m} size={size} className="size-full" /> : null}</span>
 }
 
 /** Everything that is similar, or only its stack. */

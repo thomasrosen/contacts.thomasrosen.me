@@ -83,7 +83,9 @@ export function PhotoPanel({ id }: { id: string }) {
       <Versions key={`versions-${id}`} m={m} />
       <Everything m={m} />
       <UsageFooter id={id} added={tr('common.added')} stamps={{ get: (key) => m[key as 'createdAt'] }} />
-      <SimilarGroup key={`similar-${id}`} m={m} />
+      <div className="mt-4">
+        <SimilarGroup key={`similar-${id}`} m={m} />
+      </div>
     </div>
   )
 }

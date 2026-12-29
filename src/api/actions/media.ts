@@ -2,6 +2,7 @@ import { answerMaker, askedMakers, circleOf, hasPicture, isPicture, TAKEN, turnP
 import { uid } from '../../model/ids'
 import { addPhoto, resolveWho } from '../../model/ops'
 import { labelPatch, labelsOn, mediaUse, unlabelPatch } from '../../model/mediaLabels'
+import { joinPatches, partPatches, stackAround } from '../../model/stacks'
 import { orgCategories, parseGeo } from '../../model/places'
 import { KIND } from '../../model/schema'
 import { transcriptText } from '../../model/writtenText'
@@ -172,6 +173,22 @@ export const mediaActions = [
         out = await c.library.change(m.id, turnPatch(m, c.user, Number(i.turn)))
       }
       return medium(c, out, true)
+    },
+  }),
+  action({
+    name: 'change_stack',
+    title: 'api.change-stack',
+    about: 'Says that photos belong on one stack with a photo, or that they do not, whatever they look like. Nothing is merged or deleted, and it can be said the other way round again.',
+    effect: 'change',
+    needs: ['photos.write', 'photos.read'],
+    input: object({ id: id('Id of a photo.'), others: list(id('Id of another photo.'), 'The other photos.', 200), belong: yes('True: they belong together. False: this photo does not belong with them.') }),
+    run: async (c, i) => {
+      const m = await media(c, i.id, 'write'), others: Media[] = []
+      for (const x of i.others) if (x !== m.id) others.push(await media(c, x, 'write'))
+      if (!others.length) throw bad('Name at least one other photo')
+      if (![m, ...others].every(isPicture)) throw bad('Only photos can lie on a stack')
+      for (const [x, change] of i.belong ? joinPatches(c.user, [m, ...others]) : partPatches(c.user, m, others)) await c.library.change(x, change)
+      return { id: m.id, stack: stackAround((await c.library.all()).find((x) => x.id === m.id)!, await c.library.all()).map((x) => x.id) }
     },
   }),
   action({

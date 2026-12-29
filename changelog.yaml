@@ -10,6 +10,36 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.11.0
+  summary:
+    de-DE: Fast gleiche Fotos liegen jetzt auf einem Stapel, und du kannst mit einem Bild suchen.
+    en-GB: Nearly identical photos now lie on one stack, and you can search with a picture.
+  changes:
+    - area: photos
+      text:
+        de-DE: RAW und JPEG, Kopien, andere Farben und mehrere Versuche sehen aus wie ein Stapel. Jedes Foto bleibt ein eigenes.
+        en-GB: RAW and JPEG, copies, other colours and several tries look like one stack. Every photo stays one of its own.
+    - area: photos
+      text:
+        de-DE: Die neuen Labels „Hübsch“ und „Informativ“ bringen ein Foto im Stapel nach vorne. Welche Labels zählen, stellst du bei den Labels ein.
+        en-GB: The new labels “Pretty” and “Informative” bring a photo to the front of its stack. You choose which labels count in Labels.
+    - area: photos
+      text:
+        de-DE: Im offenen Foto stehen oben die anderen aus dem Stapel und ganz unten ähnliche Fotos. Fotos lassen sich von Hand stapeln und trennen.
+        en-GB: An open photo shows the others of its stack at the top and similar photos at the very bottom. Photos can be stacked and separated by hand.
+    - area: photos
+      text:
+        de-DE: Weiß ein anderes Foto im Stapel das Datum besser, wird es vorgeschlagen.
+        en-GB: If another photo in the stack knows the date better, it is suggested.
+    - area: search
+      text:
+        de-DE: Zieh ein Bild ins Suchfeld oder wähle eins aus. Es wird nur auf deinem Gerät angesehen und nicht hinzugefügt.
+        en-GB: Drop a picture into the search field or choose one. It is only looked at on your device and not added.
+    - area: photos
+      text:
+        de-DE: Ist ein Original verloren und du fügst dieselbe Datei wieder hinzu, wird sie wieder zum Original, egal wie sie heißt.
+        en-GB: If an original got lost and you add the same file again, it becomes the original again, whatever its name.
+
 - version: 1.10.0
   summary:
     de-DE: Einstellungen, Server und Updates sind neu geordnet. App und Server aktualisierst du einzeln.

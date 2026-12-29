@@ -1,4 +1,5 @@
-import { expect, newPerson, openApp, test } from './app'
+import { randomBytes } from 'node:crypto'
+import { expect, newName, newPerson, newPhoto, openApp, test } from './app'
 import { addPhotos, slowSending } from './photos'
 
 test('Während Fotos hochgeladen werden, lässt sich ruhig scrollen', async ({ page }) => {
@@ -46,4 +47,23 @@ test('Man sieht, wie weit das Hochladen ist und was danach noch kommt', async ({
   await expect(steps).toContainText(/Hochladen\s*(Kommt noch|\d+ %)/)
   await expect(steps).toContainText(/Personen finden\s*Kommt noch/)
   await expect(steps).toContainText(/Inhalt und Text erkennen\s*(Kommt noch|Am Computer)/)
+})
+
+test('Fast gleiche Fotos liegen auf einem Stapel, im offenen Foto wechselt man zwischen ihnen', async ({ page, isMobile }) => {
+  const { id } = await newPerson('Anna'), code = (n: number) => randomBytes(n).toString('base64')
+  const same = { dhash: code(32), seen: { print: code(48) }, geo: undefined }, name = newName()
+  const one = await newPhoto(`${name} eins`, [7, 50], undefined, undefined, same), two = await newPhoto(`${name} zwei`, [7, 50], undefined, undefined, same)
+  await openApp(page, id, { view: 'photos', ui: { photoPage: 'all', photoInfo: true, filter: { query: '', tokens: [{ k: 'text', id: name }], categories: [], coreOnly: false, showOrgs: true, sort: 'name' } as never } })
+  const stack = page.locator(`[data-stack~="${one}"]`)
+  await expect(stack).toHaveAttribute('data-stack', new RegExp(two))
+  await expect(page.locator(`button:has([data-stack~="${one}"]) .map-count`)).toHaveText('2')
+  await stack.click()
+  const title = page.getByRole('textbox', { name: 'Titel' })
+  if (isMobile) await page.getByRole('button', { name: 'Angaben' }).click()
+  const before = await title.inputValue(), other = before.endsWith('eins') ? 'zwei' : 'eins'
+  await page.getByTitle(`${name} ${other}`).first().click()
+  await expect(title).toHaveValue(`${name} ${other}`)
+  // said by hand it lies apart for good
+  await page.getByText('Gehört nicht zum Stapel').click()
+  await expect(page.getByText('Alle im Stapel anzeigen')).toHaveCount(0)
 })
