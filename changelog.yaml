@@ -10,6 +10,20 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.29.1
+  summary:
+    de-DE: Fakten und Suchen liest wieder die KI in der Cloud. Apples Modell auf dem Mac verstand deutsche Sätze zu oft falsch.
+    en-GB: Facts and searches are read by the AI in the cloud again. Apple’s model on the Mac misunderstood German sentences too often.
+  changes:
+    - area: facts
+      text:
+        de-DE: Bei Apples Modell fehlten Personen, und ob jemand etwas mag oder nicht, ging verloren.
+        en-GB: With Apple’s model, people were missing, and whether somebody likes something or not got lost.
+    - area: general
+      text:
+        de-DE: Im AI-Playground lässt sich Apples Modell weiter ausprobieren.
+        en-GB: Apple’s model can still be tried in the AI playground.
+
 - version: 1.29.0
   summary:
     de-DE: JSON, YAML und andere Textdateien zeigen jetzt ihren Text, farbig und in jeder Größe. Die Suche findet jedes Wort darin, auch ganz am Ende.
