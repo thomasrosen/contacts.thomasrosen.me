@@ -36,6 +36,20 @@
         de-DE: Über API und MCP kommt der Text eines Bildes mit seiner Stelle, der eines Videos mit Anfang und Ende.
         en-GB: Through the API and MCP, the text of a picture comes with its place, that of a video with start and end.
 
+- version: 1.15.1
+  summary:
+    de-DE: Im Update-Fenster und unter dem Suchfeld wird, was dahinter liegt, weich unscharf und damit besser lesbar.
+    en-GB: In the update window and under the search field, what lies behind is softly blurred and so easier to read.
+  changes:
+    - area: general
+      text:
+        de-DE: Im Update-Fenster laufen die Neuigkeiten weich unter Überschrift und Knöpfe, statt hart abgeschnitten zu sein.
+        en-GB: In the update window, the news runs softly under heading and buttons instead of being cut off hard.
+    - area: search
+      text:
+        de-DE: Unter dem Suchfeld ist jetzt eine weiche Unschärfe, am Handy über die ganze Breite, am Computer nur rund um das Feld.
+        en-GB: There is now a soft blur under the search field, across the whole width on the phone, only around the field on the computer.
+
 - version: 1.15.0
   summary:
     de-DE: Adressen stehen auch ohne Internet auf der Karte, wenigstens in ihrem Land oder ihrer Stadt.
