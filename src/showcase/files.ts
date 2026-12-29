@@ -28,7 +28,7 @@ function tone() {
 
 export const TABLE = 'Datum;Objekt;Dauer in Minuten;Beobachtet von\n03.10.2026;Andromedagalaxie;45;Mira Sommer\n17.10.2026;Orionnebel;30;Jonas Sommer\n07.11.2026;Plejaden;25;Amir Haddad\n21.11.2026;Ringnebel;40;Mira Sommer\n'
 export const LETTER = ['Sternfreunde Bergheim e. V.', '', 'Einladung zur Nacht der Galaxien', 'am 12. Dezember 2026 um 20 Uhr', '', 'Mira Sommer, Vorsitzende']
-export const TALK = '[0:00 Karl] Damals gab es hier noch **kein** Licht.\n\n[0:06 Karl] Da sah man jeden Stern, und die Milchstraße von einem Berg zum anderen.\n\n[0:15 Mira] Und heute?\n\n[0:17 Karl] Heute fahren wir dafür eine Stunde.\n'
+export const TALK = '- 0:00 **@{karl|Karl}:** Damals gab es hier noch **kein** Licht.\n- 0:06 **@{karl|Karl}:** Da sah man jeden Stern, und die Milchstraße von einem Berg zum anderen.\n- 0:15 **@{mira|Mira}:** Und heute?\n- 0:17 **@{karl|Karl}:** Heute fahren wir dafür eine Stunde.\n'
 export const TEXT = '# Packliste\n\n- Fernglas\n- **Warme** Decke%{c|decke1}\n- Tee\n\n## Unterwegs\n\nTreffpunkt ist der Parkplatz _an der Sternwarte_: https://sternwarte.example/anfahrt\n'
 
 export const CODE = `{

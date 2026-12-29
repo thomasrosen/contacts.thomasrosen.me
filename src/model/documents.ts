@@ -14,6 +14,7 @@ import { parseDateParts } from './period'
 import { readPdf } from './pdf'
 import { KIND } from './schema'
 import type { SourceSpot } from './sources'
+import { saidIn } from './transcript'
 import { decode, marksOut, readPlain, withoutMarks } from './writtenText'
 import { studyTable } from './tableFile'
 import { fold } from './text'
@@ -251,14 +252,15 @@ export function findWords(text: string, words: string): { from: number; to: numb
 }
 /** Where a file says a value: the words there, with page, place or second. */
 export function findValue(id: string, value: string): { words: string; at?: SourceSpot } | null {
+  const m = mediaOf(id), spoken = !!m && (!!m.props.transcriptOf || !isDocument(m) || docKind(m) === 'audio')
   const parts = textNow(id)?.parts ?? transcriptsOf(id).flatMap((t) => textNow(t.id)?.parts ?? [])
   for (const w of writings(value))
     if (w.length > 1)
       for (const p of parts) {
         const hit = findWords(p.text, w)
         // in a transcript the time stands before what was said
-        const said = hit && p.start === undefined ? [...p.text.slice(0, hit.from).matchAll(/^\[(\d+(?::\d\d){1,2})(?: [^\]\n]+)?\]/gm)].at(-1)?.[1] : undefined
-        if (hit && said) return { words: p.text.slice(hit.from, hit.to), at: { start: said.split(':').reduce((n, x) => n * 60 + Number(x), 0) } }
+        const said = hit && spoken && p.start === undefined ? saidIn(p.text.slice(0, hit.to)).at(-1)?.start : undefined
+        if (hit && said !== undefined) return { words: p.text.slice(hit.from, hit.to), at: { start: said } }
         if (hit) return { words: p.text.slice(hit.from, hit.to), ...(p.page || p.start !== undefined ? { at: { ...(p.page ? { page: p.page } : {}), ...(p.at ? { rects: [p.at] } : {}), ...(p.start !== undefined ? { start: p.start } : {}) } } : {}) }
       }
   return null

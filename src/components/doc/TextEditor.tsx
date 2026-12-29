@@ -19,6 +19,7 @@ import { mediaFile } from '@/model/mediaStore'
 import { meant, TYPED } from '@/model/mentions'
 import { openText } from '@/model/mediaText'
 import { fold } from '@/model/text'
+import { saidIn, secondsOf } from '@/model/transcript'
 import { decode, findMark, MARK, markText, mentionsIn, mentionText, newMark, withoutMarks, type MentionSign } from '@/model/writtenText'
 import { findWords } from '@/model/documents'
 import { useUi } from '@/state/ui'
@@ -40,13 +41,13 @@ import { LINE_TOOLS, stylesAt, toggleMark, WORD_TOOLS } from './textTools'
  * bold, italic, lists and quotes without the signs of Markdown (signs.ts); "Zeichen zeigen" shows
  * them all while writing. Several people write at once and see each other's cursors. Links open as
  * long as nobody is writing; "Fertig" ends that. In a transcript
- * `[1:12 Anna]` says who speaks from there on; a tap plays it. Where a comment belongs to a spot
+ * the time before each entry plays it (src/model/transcript.ts). Where a comment belongs to a spot
  * there is a small yellow bubble. Tables, JSON, code and the like (`raw`) show every letter as it is.
  */
 
-const SPEAKER = /^\[(\d+(?::\d\d){1,2})(?: ([^\]\n]+))?\]/
+/** a transcript: what its entries begin with is more than a list */
+const spoken = StateField.define<boolean>({ create: () => false, update: (v) => v })
 const COLORS = ['text-blue-600 dark:text-blue-400', 'text-orange-600 dark:text-orange-400', 'text-emerald-700 dark:text-emerald-400', 'text-fuchsia-600 dark:text-fuchsia-400', 'text-amber-700 dark:text-amber-400', 'text-violet-600 dark:text-violet-400']
-export const secondsOf = (t: string) => t.split(':').reduce((n, x) => n * 60 + Number(x), 0)
 const LINES: Record<string, string> = { 1: 'text-2xl font-bold leading-snug', 2: 'text-xl font-semibold leading-snug', 3: 'text-lg font-semibold leading-snug' }
 
 const LINK = 'text-link [.cm-editor:not(.cm-focused)_&]:cursor-pointer'
@@ -91,13 +92,17 @@ function hits(text: string, words: string[]) {
 function looks(view: EditorView): DecorationSet {
   const out: Range<Decoration>[] = [], { state } = view, all = state.field(shownSigns)
   const speakers = new Map<string, number>()
+  const isSpoken = state.field(spoken)
   // a log begins its lines with times too
-  for (let i = 1; state.facet(language) && i <= state.doc.lines; i++) {
-    const line = state.doc.line(i), m = SPEAKER.exec(line.text)
-    if (!m) continue
-    const who = m[2] ?? ''
-    if (!speakers.has(who)) speakers.set(who, speakers.size)
-    out.push(Decoration.mark({ class: cn('cursor-pointer font-semibold tabular-nums', who ? COLORS[speakers.get(who)! % COLORS.length] : 'text-muted-foreground'), attributes: { 'data-play': m[1] } }).range(line.from, line.from + m[0].length))
+  for (const { name = '', at, who, time, old } of state.facet(language) ? saidIn(state.doc.toString()) : []) {
+    // in any other text it is only a list
+    if (!old && !isSpoken) continue
+    if (!speakers.has(name)) speakers.set(name, speakers.size)
+    const from = at?.[0] ?? who![0], to = who?.[1] ?? at![1]
+    if (to < view.viewport.from || from > view.viewport.to) continue
+    const look = cn('font-semibold tabular-nums', name ? COLORS[speakers.get(name)! % COLORS.length] : 'text-muted-foreground')
+    if (at) out.push(Decoration.mark({ class: `${look} cursor-pointer`, attributes: { 'data-play': time! } }).range(...at))
+    if (who) out.push(Decoration.mark({ class: look }).range(...who))
   }
   const words = state.field(searched)
   for (const { from, to } of view.visibleRanges) {
@@ -179,6 +184,8 @@ export type TextEditorProps = {
   /** what the text begins with, where only a file says it */
   seed?: () => Promise<string>
   placeholder: string
+  /** what is said in a recording or video, with the times */
+  transcript?: boolean
   /** the time in front of somebody's words was tapped */
   onPlay?: (seconds: number) => void
   /** the time a new line of a transcript gets */
@@ -203,12 +210,12 @@ async function loose(text: string) {
   return { text: doc.getText(), close: () => doc.destroy() }
 }
 
-export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain, note, autoFocus, raw, fixed }: TextEditorProps) {
+export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, onMark, plain, note, autoFocus, raw, fixed }: TextEditorProps) {
   const { doc, user, provider, filter } = useApp()
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null)
   const [ready, setReady] = useState(false), [on, setOn] = useState(''), [writing, setWriting] = useState(false)
   const [pick, setPick] = useState<Pick | null>(null)
-  const start = useRef({ seed, autoFocus, raw, fixed })
+  const start = useRef({ seed, autoFocus, raw, fixed, transcript })
   // who is mentioned: names and pictures as they are now
   const openLinked = useOpenLinked(), [mentioned, setMentioned] = useState('')
   const pic = usePics(doc, mentioned.split('\n').map((x) => ({ words: '', at: 0, ids: [meant(doc, x)], guess: false, many: false })))
@@ -248,6 +255,7 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
             signs,
             start.current.raw ? [] : markdown({ extensions: noteMarkdown }),
             searched,
+            spoken.init(() => !!start.current.transcript),
             plugin,
             // it can be marked and copied (all of it, not the page around it), but no keyboard comes up
             still ? [EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.contentAttributes.of({ tabindex: '0' }), keymap.of([{ key: 'Mod-a', run: selectAll }])] : mentionMarks((m) => look.current(m)),
@@ -399,7 +407,7 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
     v.focus()
   }
   const insertTime = (v: EditorView) => {
-    const line = v.state.doc.lineAt(v.state.selection.main.head), insert = `${line.text ? '\n' : ''}[${stamp!()}] `, at = line.text ? line.to : line.from
+    const line = v.state.doc.lineAt(v.state.selection.main.head), insert = `${line.text ? '\n' : ''}- ${stamp!()} `, at = line.text ? line.to : line.from
     v.dispatch({ changes: { from: at, insert }, selection: { anchor: at + insert.length }, userEvent: 'input' })
   }
   const insertNote = (v: EditorView) => {

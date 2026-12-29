@@ -3,7 +3,7 @@ import { Resample, Telephone } from '@/model/soundFilter'
 import { heardKinds, noises, SOUND_KEYS, type SoundKey } from '@/model/soundKinds'
 import { gather, Listener } from '@/model/voiceFind'
 import { applyPatch, onlyFound, type Media } from '@/model/media'
-import { isVoicemail, linesOf, meantVoices, momentOf, packTurns, sayVoice, spansOf, voicesOf, VOICE_COLORS } from '@/model/voices'
+import { isVoicemail, meantVoices, momentOf, packTurns, renamed, sayVoice, spansOf, voicesOf, VOICE_COLORS } from '@/model/voices'
 
 const tone = (hz: number, rate: number, seconds: number) => Float32Array.from({ length: rate * seconds }, (_, i) => 0.5 * Math.sin((2 * Math.PI * hz * i) / rate))
 const loud = (s: Float32Array) => Math.sqrt(s.reduce((n, x) => n + x * x, 0) / s.length)
@@ -47,8 +47,14 @@ describe('Sprecher', () => {
   it('heißen im Transkript wie im Player', () => {
     const text = '[0:00 Sprecher 2] Hallo\n\n[0:05 Sprecher 1] Guten Tag\n\n[0:10 Sprecher 2] Und jetzt?\n\n[0:13 Mira] Gehen wir.', voices = voicesOf(file({ heard }))
     expect([...meantVoices(text, voices)].map(([name, v]) => [name, v.n[0]])).toEqual([['Sprecher 2', 0], ['Sprecher 1', 1]])
-    expect(linesOf(text, voices, [0], []).map(([a, b]) => text.slice(a, b))).toEqual(['Sprecher 2', 'Sprecher 2'])
-    expect(linesOf(text, voices, [2], ['Mira']).map(([a, b]) => text.slice(a, b))).toEqual(['Mira'])
+    const put = (now: string, ...x: [n: number[], was: string[], name: string, id?: string]) => renamed(now, voices, ...x).reduce((t, p) => t.slice(0, p.from) + p.insert + t.slice(p.to), now)
+    expect(put(text, [0], [], 'Karl', 'karl')).toBe(text.replaceAll('Sprecher 2', 'Karl'))
+    expect(put(text, [2], ['Mira'], 'Sprecher 3')).toBe(text.replace('Mira', 'Sprecher 3'))
+    // as a list the name is a link, and is found by it, whatever it says there
+    const list = '- 0:00 **Sprecher 2:** Hallo\n- 0:05 **Sprecher 1:** Um 9:30?\n- 0:10 **Sprecher 2:** Ja'
+    const linked = put(list, [0], [], 'Karl', 'karl')
+    expect(linked).toBe('- 0:00 **@{karl|Karl}:** Hallo\n- 0:05 **Sprecher 1:** Um 9:30?\n- 0:10 **@{karl|Karl}:** Ja')
+    expect(put(linked, [0], ['karl', 'Karl Meier'], 'Sprecher 1')).toBe(list.replaceAll('Sprecher 2', 'Sprecher 1'))
   })
   it('werden an der Stimme erkannt, auch wenn sie gleichzeitig reden', () => {
     const a = Float32Array.from([1, 0, 0]), b = Float32Array.from([0, 1, 0]), piece = (from: number, to: number, slot: number, turn: number, print?: Float32Array) => ({ from, to, slot, turn, sure: !!print, print })
