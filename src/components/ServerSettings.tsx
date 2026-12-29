@@ -55,8 +55,8 @@ export function ServerSettings({ page, onPage: open = go, onClose = close }: { p
           {mine && <SwitchRow label={tr('archive.login-start')} checked={mine.settings.atLogin} onChange={(atLogin) => void desktop!.setApp({ atLogin })} />}
         </Group>
         <Group>
-          {(['settings.app-mac', 'settings.app-windows'] as const).map((name) => (
-            <a key={name} href={DESKTOP_APPS} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50">
+          {([['settings.app-mac', DESKTOP_APPS.mac], ['settings.app-windows', DESKTOP_APPS.windows]] as const).map(([name, href]) => (
+            <a key={name} href={href} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50">
               <HardDrive className="size-5 text-muted-foreground" />
               <RowText title={tr(name)} sub={tr('settings.app-about')} />
               <ExternalLink className="size-4 text-muted-foreground" />

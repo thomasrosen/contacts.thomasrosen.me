@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.37.2
+- version: 1.37.4
   summary:
     de-DE: App und Server auf dem Computer sind jetzt ein gemeinsames Update mit einem Knopf.
     en-GB: The app and the server on the computer are now one update with one button.
@@ -27,6 +27,30 @@
       text:
         de-DE: Einen eigenen Knopf gibt es nur noch, wenn die Desktop-App neu geladen werden muss.
         en-GB: There is a separate button only when the desktop app has to be downloaded again.
+
+- version: 1.37.3
+  summary:
+    de-DE: Die Desktop-Apps für Mac und Windows haben beim Herunterladen jetzt je eine eigene Seite.
+    en-GB: The desktop apps for Mac and Windows now each have a download page of their own.
+  changes:
+    - area: general
+      text:
+        de-DE: „App für Mac“ und „App für Windows“ unter „Server“ führen direkt zur passenden Seite. Installierte Apps laufen weiter, du musst nichts neu laden.
+        en-GB: “App for Mac” and “App for Windows” under “Servers” lead straight to the right page. Installed apps keep working, there is nothing to download again.
+
+- version: 1.37.2
+  summary:
+    de-DE: Die App lernt schneller, wer sich mit der Rückkamera selbst fotografiert.
+    en-GB: The app learns faster who takes photos of themselves with the back camera.
+  changes:
+    - area: photos
+      text:
+        de-DE: Nach etwa drei bestätigten Fotos dieser Art schlägt die App die Person auch bei ähnlichen vor. Vorher ist sie dort zurückhaltender.
+        en-GB: After about three confirmed photos of this kind, the app suggests that person for similar ones, too. Until then it is more cautious.
+    - area: photos
+      text:
+        de-DE: „Stimmt nicht“ bei einem Foto, auf dem die Person selbst ist, ändert nichts mehr daran, wem die Kamera gehört.
+        en-GB: “Not Right” on a photo the person is in no longer changes whose camera it is.
 
 - version: 1.37.1
   summary:
