@@ -10,7 +10,7 @@ import { appKey } from '../scripts/appKey.ts'
  * (scripts/desktop.ts), which later replaces itself. So this is only needed again for a newer Electron,
  * or when something it is made of changes: scripts/appKey.ts knows what.
  *
- * `npm run build:desktop -- [arm64 | x64]`; for the Mac only on a Mac, with the command line tools of Xcode.
+ * `npm run build:desktop -- [arm64 | x64]`; for the Mac only on a Mac, with the command line tools of Xcode 26 or newer.
  */
 
 const mac = process.platform === 'darwin', arch = process.argv[2] ?? (mac ? 'arm64' : process.arch)
@@ -28,7 +28,9 @@ const extraResource = []
 let icon
 if (mac) {
   const helper = join(work, 'helper'), set = join(work, 'icon.iconset')
-  run('swiftc', '-O', '-swift-version', '5', '-target', `${arch === 'x64' ? 'x86_64' : 'arm64'}-apple-macos14.0`, 'desktop/mac/main.swift', 'desktop/mac/Pictures.swift', '-o', helper)
+  run('swiftc', '-O', '-swift-version', '5', '-target', `${arch === 'x64' ? 'x86_64' : 'arm64'}-apple-macos14.0`, 'desktop/mac/main.swift', 'desktop/mac/Pictures.swift', 'desktop/mac/Model.swift',
+    // only there from macOS 26 on: without it the rest still runs
+    '-Xlinker', '-weak_framework', '-Xlinker', 'FoundationModels', '-o', helper)
   extraResource.push(helper)
   mkdirSync(set)
   for (const px of [16, 32, 128, 256, 512]) {
