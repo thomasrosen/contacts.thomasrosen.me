@@ -10,6 +10,20 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.38.1
+  summary:
+    de-DE: Timer sind jetzt aus dunklem Glas mit leuchtend oranger Schrift.
+    en-GB: Timers are now made of dark glass with bright orange text.
+  changes:
+    - area: documents
+      text:
+        de-DE: Timer über der Suche sind aus demselben Glas wie die anderen Knöpfe, Schrift und Pause leuchten orange statt schwarz.
+        en-GB: Timers above the search are made of the same glass as the other buttons, with text and pause in bright orange instead of black.
+    - area: documents
+      text:
+        de-DE: Das Fenster eines Timers schließt mit dem runden Knopf oben links, wie alle anderen.
+        en-GB: The window of a timer closes with the round button at the top left, like all others.
+
 - version: 1.38.0
   summary:
     de-DE: Rezepte schreibst du jetzt frei, Timer haben ein eigenes Fenster, und alle Kategorien stehen an einer Stelle.
