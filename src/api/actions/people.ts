@@ -1,3 +1,4 @@
+import { answer } from '../../model/inbox'
 import { keepApart } from '../../model/duplicates'
 import { deleteEvent, restoreEvent } from '../../model/events'
 import { addLink, addProp, categoryFits, categoryOf, createThing, currentPhoto, defaultDir, deletedPropsOf, detailOf, displayName, endKindOf, getThing, historyOf, kindOf, LINK_DETAIL_KEYS, linksBetween, linkOf, linksOf, liveCategories, liveThings, mergeThings, propsOf, propValue, removeProp, selectPhoto, setCore, setDetail, setLinkCategory, setLinkDir, setProp, softDeleteThing, type LinkDetailKey } from '../../model/ops'
@@ -326,6 +327,18 @@ export const people = [
       if (ids.length < 2) throw bad('At least two are needed')
       keepApart(c.doc, ids, !i.undo)
       return { different: !i.undo, entries: ids.map((x) => ref(c, x)) }
+    },
+  }),
+  action({
+    name: 'answer_notification',
+    title: 'api.answer-notification',
+    about: 'Skips a notification of get_notifications for everybody because nobody is interested in it, or says that it was done. Nothing else changes, and it can be brought back.',
+    effect: 'change',
+    needs: ['lists.write'],
+    input: object({ notification: text('"notification" from get_notifications.', { pattern: '^(double|kin|org|copies|date):.+$' }), answer: oneOf(['skipped', 'done', 'open'] as const, 'open: brings it back.') }),
+    run: (c, i) => {
+      answer(c.doc, c.user, i.notification, i.answer === 'open' ? undefined : i.answer)
+      return { notification: i.notification, answer: i.answer }
     },
   }),
   action({

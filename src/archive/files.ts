@@ -17,7 +17,7 @@ import { MOST, type Bucket } from './r2'
  * checksum, not by its place, so it can be moved and renamed (scan.ts finds it again).
  *
  * This server never deletes or changes an original, whoever asks for it. It only moves them, into the folder
- * of their month. What it makes itself (previews, small versions of videos) is in `.contacts`.
+ * of their month, and one of several that are the same, which somebody deleted in the app, to `.contacts/deleted`. What it makes itself (previews, small versions of videos) is in `.contacts`.
  *
  * As a cloud (`kind: relay`) it is different: originals it is sent are copies of its own, below `.contacts/originals`
  * or in a bucket (r2.ts), and only those it may delete again. Whatever it is set to, it finds what is in any of them.
@@ -93,6 +93,8 @@ export type ArchiveFiles = FileStore & PeersHost['files'] & {
   note(row: Omit<DiskRow, 'gone'>): void
   /** Puts a file into another folder, with what belongs to it. false: it is not as it was last seen, so nothing was done. */
   move(row: DiskRow, dir: string): boolean
+  /** Puts one of two files that are the same to the last byte aside (`.contacts/deleted`); both are read once more before. false: one of them is not what it was. */
+  aside(row: DiskRow, other: DiskRow): Promise<boolean>
   full(size: number): Promise<boolean>
   /** what this server made itself, in bytes */
   made(): number
@@ -171,6 +173,19 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
     for (const [old, now] of [...BESIDE.map((e) => [bare(from) + e, bare(to) + e]), ...BESIDE.map((e) => [from + e, to + e])]) if (existsSync(old) && !existsSync(now)) renameSync(old, now)
     return true
   }
+  const aside: ArchiveFiles['aside'] = async (r, other) => {
+    if (r.path === other.path || r.sum !== other.sum) return false
+    const from = join(folder, r.path), stays = join(folder, other.path), times = () => [from, stays].map((p) => statSync(p).mtimeMs).join(), before = times()
+    for (const path of [stays, from]) if ((await sumsOf(path)).sum !== r.sum) return false
+    if (times() !== before) return false
+    const dir = join(own, 'deleted'), name = posix.basename(r.path), ext = extname(name)
+    mkdirSync(dir, { recursive: true })
+    let to = join(dir, name)
+    for (let n = 2; existsSync(to); n++) to = join(dir, `${basename(name, ext)} ${n}${ext}`)
+    renameSync(from, to)
+    sql.exec('DELETE FROM disk WHERE path = ?', r.path)
+    return true
+  }
   /** Into the folder of the month it was taken in, under its own name. */
   const settle = (id: string, from: string, sums: Sums) => {
     const m = entryOf(id)
@@ -201,6 +216,7 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
     row,
     note,
     move,
+    aside,
     whereIs,
     full,
     made: () => sql.exec<{ n: number }>('SELECT COALESCE(SUM(size), 0) AS n FROM made').toArray()[0].n,

@@ -9,6 +9,7 @@ import { useLikes } from '@/model/likeThis'
 import { library, mediaOf, patchMedia, useMediaVersion } from '@/model/mediaStore'
 import { fold, useStacks } from '@/model/stacked'
 import { canStack, dateHint, datePatch, joinPatches, partPatches } from '@/model/stacks'
+import type { DateHint } from '@/model/stacks'
 import type { MediaPatch } from '@/model/media'
 import { AddRow, Group } from '../Grouped'
 import { ListRow, RowText } from '../ListRow'
@@ -51,20 +52,7 @@ export function StackGroup({ m }: { m: Media }) {
           <Thumb key={id} id={id} on={id === m.id} onClick={() => id !== m.id && switchPhoto(id)} />
         ))}
       </div>
-      {hint && (
-        <div className="flex items-center gap-3 px-3 py-2">
-          <button className="shrink-0" title={tr('photoPanel.show-photo')} onClick={() => switchPhoto(hint.photo.id)}>
-            <MediaCrop m={hint.photo} size={44} className="size-11 rounded-lg" />
-          </button>
-          <RowText title={whenWords(hint.date, [])} sub={tr('stack.other-date')} />
-          <button className={cn(round, 'text-muted-foreground hover:bg-muted')} title={tr('stack.date-keep')} aria-label={tr('stack.date-keep')} onClick={() => patchMedia(m.id, { by: user, props: { notWhen: [...(m.props.notWhen ?? []), hint.photo.id] } })}>
-            <X className="size-4.5" />
-          </button>
-          <button className={cn(round, 'bg-blue-600 text-white')} title={tr('stack.date-use')} aria-label={tr('stack.date-use')} onClick={() => patchMedia(m.id, datePatch(user, m, hint))}>
-            <Check className="size-4.5" />
-          </button>
-        </div>
-      )}
+      {hint && <BetterDate m={m} hint={hint} onShow={() => switchPhoto(hint.photo.id)} />}
       <ListRow onClick={() => showLike(m.id, 'stack')}>
         <Stacks className="size-4.5 text-muted-foreground" />
         <RowText title={tr('stack.show-all')} />
@@ -76,6 +64,28 @@ export function StackGroup({ m }: { m: Media }) {
       <AddRow label={tr('stack.add')} onClick={() => setAdding(true)} />
       {adding && <AddDialog m={m} stack={all} onClose={() => setAdding(false)} />}
     </Group>
+  )
+}
+/** Another photo of the stack knows better when this one was taken: to take over, or not. */
+export function BetterDate({ m, hint, onShow, onDone }: { m: Media; hint: DateHint; onShow: () => void; onDone?: () => void }) {
+  const { user } = useApp()
+  const say = (change: MediaPatch) => {
+    patchMedia(m.id, change)
+    onDone?.()
+  }
+  return (
+    <div className="flex items-center gap-3 px-3 py-2">
+      <button className="shrink-0" title={tr('photoPanel.show-photo')} onClick={onShow}>
+        <MediaCrop m={hint.photo} size={44} className="size-11 rounded-lg" />
+      </button>
+      <RowText title={whenWords(hint.date, [])} sub={tr('stack.other-date')} />
+      <button className={cn(round, 'text-muted-foreground hover:bg-muted')} title={tr('stack.date-keep')} aria-label={tr('stack.date-keep')} onClick={() => say({ by: user, props: { notWhen: [...(m.props.notWhen ?? []), hint.photo.id] } })}>
+        <X className="size-4.5" />
+      </button>
+      <button className={cn(round, 'bg-blue-600 text-white')} title={tr('stack.date-use')} aria-label={tr('stack.date-use')} onClick={() => say(datePatch(user, m, hint))}>
+        <Check className="size-4.5" />
+      </button>
+    </div>
   )
 }
 const round = 'flex size-8 shrink-0 items-center justify-center rounded-full transition-colors'

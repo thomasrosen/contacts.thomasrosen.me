@@ -53,10 +53,17 @@ test('Fast gleiche Fotos liegen auf einem Stapel, im offenen Foto wechselt man z
   const { id } = await newPerson('Anna'), code = (n: number) => randomBytes(n).toString('base64')
   const same = { dhash: code(32), seen: { print: code(48) }, geo: undefined }, name = newName()
   const one = await newPhoto(`${name} eins`, [7, 50], undefined, undefined, same), two = await newPhoto(`${name} zwei`, [7, 50], undefined, undefined, same)
+  const more = { ...same, dhash: code(32), seen: { print: code(48) } }
+  for (const n of ['drei', 'vier']) await newPhoto(`${name} ${n}`, [7, 50], undefined, undefined, more)
   await openApp(page, id, { view: 'photos', ui: { photoPage: 'all', photoInfo: true, filter: { query: '', tokens: [{ k: 'text', id: name }], categories: [], coreOnly: false, showOrgs: true, sort: 'name' } as never } })
   const stack = page.locator(`[data-stack~="${one}"]`)
   await expect(stack).toHaveAttribute('data-stack', new RegExp(two))
   await expect(page.locator(`button:has([data-stack~="${one}"]) .map-count`)).toHaveText('2')
+  // each lies where its place in the grid is, not only the first
+  const piles = page.locator('.photo-stack')
+  await expect(piles.nth(1)).toBeVisible()
+  const off = await piles.evaluateAll((l) => (l as HTMLElement[]).map((e) => Math.hypot(e.offsetLeft - parseFloat(e.style.left), e.offsetTop - parseFloat(e.style.top))))
+  expect(Math.max(...off)).toBeLessThan(2)
   await stack.click()
   const title = page.getByRole('textbox', { name: 'Titel' })
   if (isMobile) await page.getByRole('button', { name: 'Angaben' }).click()

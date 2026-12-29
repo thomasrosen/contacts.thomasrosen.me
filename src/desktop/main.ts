@@ -43,7 +43,7 @@ export function start(shell: Shell) {
   }
   if (mac) kept.atLogin = app.getLoginItemSettings().openAtLogin
 
-  let win: BrowserWindow | undefined, open = false, ending = false
+  let win: BrowserWindow | undefined, open: DesktopState['open'] = false, ending = false
   const helper = join(process.resourcesPath, 'helper')
   const server = new LocalServer({
     lang: locale,
@@ -93,13 +93,15 @@ export function start(shell: Shell) {
     // one that is only here can't be fetched again from anywhere
     'new-database': async () => server.report?.database === 'cloud' && server.tell('new-database'),
   } satisfies Record<Doing, () => Promise<unknown>>
-  function settings() {
-    open = true
+  const settings = () => ask(true)
+  /** Opens the servers in the window, or the notifications, where the updates are. */
+  function ask(what: DesktopState['open']) {
+    open = what
     show()
     changed()
   }
   // the page looks for both as soon as it is shown: itself and what runs here; each is taken there
-  const updateItem = (): MenuItemConstructorOptions => ({ label: tr(updates.state.phase === 'ready' || updates.state.newApp ? 'desktop.update-there' : 'desktop.update-search'), click: settings })
+  const updateItem = (): MenuItemConstructorOptions => ({ label: tr(updates.state.phase === 'ready' || updates.state.newApp ? 'desktop.update-there' : 'desktop.update-search'), click: () => ask('updates') })
   app.setAboutPanelOptions({ applicationName: 'Contacts', applicationVersion: shell.about.version, version: shell.about.commit, copyright: `${tr('desktop.about-app', { n: shell.shell })}\nElectron ${process.versions.electron}, Node ${process.versions.node}` })
   const separator: MenuItemConstructorOptions = { type: 'separator' }
 

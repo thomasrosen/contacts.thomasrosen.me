@@ -131,7 +131,7 @@ await until('Das Fenster ist auch beim eigenen Server angemeldet', () => page.ev
 check('Kein Passwort in den Einstellungen', ![CLOUD_PASSWORD, own].some((p) => readFileSync(join(home, 'archiv.yaml'), 'utf8').includes(p)))
 const settings = () => e.evaluate(({ Menu }) => Menu.getApplicationMenu().items[0].submenu.items.find((i) => i.label.startsWith('Einstellungen')).click())
 /** The window of the servers, and one of them. */
-const row = (name) => page.getByRole('dialog', { name: 'Server und Updates' }).getByRole('button', { name })
+const row = (name) => page.getByRole('dialog', { name: 'Server' }).getByRole('button', { name })
 await settings()
 await row(/Dieser Computer/).waitFor()
 await wait(1500)

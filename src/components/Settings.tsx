@@ -4,7 +4,7 @@ import { ChangelogDialog } from './Changelog'
 import { TextsDialog } from './TextsDialog'
 import { LanguageItem } from './LanguageSettings'
 import { locale, number, tr } from '@/i18n'
-import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Briefcase, Building, Cable, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, Key, Loader, LogOut, Map as MapIcon, MapPinned, Network, ScanFace, ScanSearch, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi, Merge } from '@/components/icons'
+import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Bell, Briefcase, Cable, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, Key, Loader, LogOut, Map as MapIcon, MapPinned, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { openServers, ServerSettingsDialog } from './ServerSettings'
 import { useUpdates } from './Updates'
@@ -14,13 +14,12 @@ import * as Y from 'yjs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { KinshipCleanupDialog } from './KinshipCleanup'
-import { DuplicatesDialog, openDuplicates } from './Duplicates'
-import { OrgCleanupDialog } from './OrgCleanup'
+import { useInbox } from '@/model/inboxHere'
+import { InboxDialog, openInbox } from './Inbox'
 import { cn } from '@/lib/utils'
 import { useDocVersion } from '@/hooks/useY'
 import { getThing, personSubInfo, resolveWho, whoName } from '@/model/ops'
-import { scanAllFaces, seeAll, stopFaceScan, stopSeeing, useFaceScan, wakeFaceScan } from '@/model/faceScan'
+import { wakeFaceScan } from '@/model/faceScan'
 import { pinnedPeople, unpinAll } from '@/model/profilePhoto'
 import { useSendingNow } from '@/model/sending'
 import { fmtBytes } from '@/lib/bytes'
@@ -38,36 +37,6 @@ import { ResetDialog, type ResetMode } from './Recovery'
 import { LoadAllDialog } from './GeoDialogs'
 import { ThingAvatar } from './ThingAvatar'
 import { SyncDialog } from './SyncOverview'
-
-/** Looks for people in all photos; shows how far it is, a click stops it. */
-function FaceScanItem() {
-  const run = useFaceScan((s) => s.run)
-  return (
-    <MenuItem closeOnClick={false} onClick={run ? stopFaceScan : scanAllFaces} title={run ? tr('settings.stop') : undefined}>
-      {run ? <Loader className="animate-spin" /> : <ScanFace />} {tr('settings.find-persons')}
-      {run && (
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-          {run.done}/{run.total}
-        </span>
-      )}
-    </MenuItem>
-  )
-}
-
-/** Finds what is on all photos and written there, for the search. */
-function SeeAllItem() {
-  const run = useFaceScan((s) => s.see)
-  return (
-    <MenuItem closeOnClick={false} onClick={run ? stopSeeing : seeAll} title={run ? tr('settings.stop') : undefined}>
-      {run ? <Loader className="animate-spin" /> : <ScanSearch />} {tr('settings.find-content')}
-      {run && (
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-          {run.done}/{run.total}
-        </span>
-      )}
-    </MenuItem>
-  )
-}
 
 /** Lets go of the profile pictures somebody chose, all at once. Not there when there are none. */
 function AutoPhotosItem() {
@@ -87,13 +56,13 @@ function AutoPhotosItem() {
   )
 }
 
-/** What the app is connected with, and new versions: says so when there is one. */
-function ServersItem() {
-  const { any } = useUpdates()
+/** Everything the app suggests to tidy up, and new versions. Its number stands only here, never at the button of the menu. */
+function InboxItem() {
+  const { any } = useUpdates(), n = useInbox().length + (any ? 1 : 0)
   return (
-    <MenuItem onClick={openServers}>
-      <HardDrive /> {tr('servers.window')}
-      {any && <span className="ml-auto rounded-full bg-[#0a84ff] px-2 py-0.5 text-xs font-medium text-white">{tr('update.title')}</span>}
+    <MenuItem onClick={openInbox}>
+      <Bell /> {tr('inbox.title')}
+      {n > 0 && <span className="ml-auto min-w-5 rounded-full bg-[#ff3b30] px-1.5 text-center text-xs/5 font-medium text-white tabular-nums">{number(n)}</span>}
     </MenuItem>
   )
 }
@@ -177,8 +146,6 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
   const [changelogOpen, setChangelogOpen] = useState(false)
   const [labelsOpen, setLabelsOpen] = useState(false)
   const [appleSync, setAppleSync] = useState<AppleSync | null>(null)
-  const [kinOpen, setKinOpen] = useState(false)
-  const [orgCleanupOpen, setOrgCleanupOpen] = useState(false)
   const [reset, setReset] = useState<ResetMode | null>(null)
   const [importReq, setImportReq] = useState<ImportRequest | null>(null)
   const selectedIds = selection.kind === 'things' ? selection.ids : []
@@ -200,7 +167,10 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           </MenuItem>
           <MenuSeparator />
           <SyncItem onClick={() => setSyncOpen(true)} />
-          <ServersItem />
+          <InboxItem />
+          <MenuItem onClick={openServers}>
+            <HardDrive /> {tr('servers.window')}
+          </MenuItem>
           <LanguageItem />
           <MenuSeparator />
           <MenuSub>
@@ -303,24 +273,6 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
               </MenuItem>
             </MenuSubContent>
           </MenuSub>
-          <MenuSub>
-            <MenuSubTrigger>
-              <Sparkles /> {tr('settings.clean-up')}
-            </MenuSubTrigger>
-            <MenuSubContent className="w-64">
-              <MenuItem onClick={openDuplicates}>
-                <Merge /> {tr('duplicates.title')}
-              </MenuItem>
-              <MenuItem onClick={() => setKinOpen(true)}>
-                <Network /> {tr('settings.relatives')}
-              </MenuItem>
-              <MenuItem onClick={() => setOrgCleanupOpen(true)}>
-                <Building /> {tr('common.orgs')}
-              </MenuItem>
-              <FaceScanItem />
-              <SeeAllItem />
-            </MenuSubContent>
-          </MenuSub>
           <MenuItem onClick={() => setConnectOpen(true)}>
             <Cable /> {tr('settings.connect-ai')}
           </MenuItem>
@@ -415,9 +367,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
       <OwnLabelsDialog open={labelsOpen} onOpenChange={setLabelsOpen} />
       <LoadAllDialog open={mapsOpen} onOpenChange={setMapsOpen} />
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} />
-      <DuplicatesDialog />
-      <OrgCleanupDialog open={orgCleanupOpen} onOpenChange={setOrgCleanupOpen} />
-      <KinshipCleanupDialog open={kinOpen} onOpenChange={setKinOpen} />
+      <InboxDialog />
       <AppleSyncDialog which={appleSync} onClose={() => setAppleSync(null)} doc={doc} user={myId} />
       <ResetDialog mode={reset ?? 'logout'} open={!!reset} onOpenChange={(o) => !o && setReset(null)} />
     </>

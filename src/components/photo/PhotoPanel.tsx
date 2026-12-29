@@ -50,6 +50,7 @@ import { Inside, Linked } from '../doc/Inside'
 import { Versions } from '../doc/Versions'
 import { MakerAnswer } from './MakerQuestions'
 import { LabelsGroup } from './LabelsGroup'
+import { OriginalsGroup } from './Originals'
 import { SimilarGroup, StackGroup } from './StackGroup'
 import { SheetRows, useShowSheet } from './SheetGroup'
 import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
@@ -71,6 +72,7 @@ export function PhotoPanel({ id }: { id: string }) {
         <Dates m={m} />
         <Camera m={m} />
       </Group>
+      <OriginalsGroup m={m} />
       <LabelsGroup m={m} />
       <OnIt m={m} />
       <MadeBy m={m} />

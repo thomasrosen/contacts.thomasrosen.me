@@ -52,9 +52,14 @@ export type Sheet = {
   ratio?: number
 }
 
+/** One more original of the same file (copies.ts). `on`: it lies on the disk of this archive. `gone`: it is to be taken away there. */
+export type Copy = { id: string; name: string; at: number; by: string; on?: string; gone?: { by: string; at: number } }
+
 export type MediaProps = {
   edits?: Edits
   title?: string
+  /** the same file under other names (copies.ts) */
+  copies?: Copy[]
   note?: string
   dates?: MediaDate[]
   /** "lat,lng" like the geo prop of places */
@@ -218,6 +223,8 @@ export type MediaPatch = {
   props?: { [K in keyof MediaProps]?: MediaProps[K] | null }
   links?: (MediaLink | { id: string; gone: true })[]
   deleted?: boolean
+  /** another file name: only when the original of that name goes and others stay (copies.ts) */
+  name?: string
 }
 export type MediaCreate = {
   by: string
@@ -353,7 +360,7 @@ export const answerMaker = (m: { props: MediaProps }, by: string, yes: boolean):
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'dhash', 'burst'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'copies' && !p.by) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'dhash', 'burst'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>
@@ -369,6 +376,7 @@ export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
     else links = links.some((x) => x.id === l.id) ? links.map((x) => (x.id === l.id ? l : x)) : [...links, l]
   }
   const next: Media = { ...m, props: props as MediaProps, links, ...(onlyFound(p) ? {} : { updatedAt: now, updatedBy: p.by }) }
+  if (p.name) next.name = p.name
   if (p.deleted === true) next.deletedAt = m.deletedAt ?? now
   if (p.deleted === false) delete next.deletedAt
   return next

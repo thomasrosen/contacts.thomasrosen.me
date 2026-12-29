@@ -704,12 +704,15 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 }
 
 /* the same in the photos view (Photos.tsx): big, and the one on top lies straight */
+/* absolute: on the map they are relative, and there each would push the next one down */
 .photo-stack {
+  position: absolute;
   --turn: 0deg;
   --size: 1;
   --lift: 1.06;
 }
 .photo-stack > .map-print {
+  background: var(--muted);
   width: 86%;
   height: 86%;
 }

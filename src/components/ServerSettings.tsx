@@ -2,15 +2,15 @@ import { useEffect, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { AppWindow, ChevronLeft, ChevronRight, HardDrive, X } from '@/components/icons'
 import { tr } from '@/i18n'
-import { useAppUpdate } from '@/model/appUpdate'
 import { desktop, joinHere, useDesktop } from '@/model/desktop'
 import { SwitchRow } from './calendar/setting-row'
 import { ComputerPage } from './DesktopSettings'
 import { Group } from './Grouped'
+import { openInbox } from './Inbox'
 import { ListRow, RowText } from './ListRow'
 import { ServerList, ServerPage, SignedIn, useServers } from './ServerList'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
-import { DESKTOP_APP, UpdateGroup } from './Updates'
+import { DESKTOP_APP } from './Updates'
 
 /*
  * What this app is connected with, and which version of everything runs: a short list, and a page of its
@@ -19,14 +19,9 @@ import { DESKTOP_APP, UpdateGroup } from './Updates'
 
 /** `page`: a server (its key), 'devices', or nothing for the list. */
 const useOpen = create<{ open: boolean; page?: string }>(() => ({ open: false }))
-export const useServersOpen = () => useOpen((s) => s.open)
 export const openServers = () => useOpen.setState({ open: true, page: undefined })
 const go = (page?: string) => useOpen.setState({ page })
-const close = () => {
-  // whoever saw the update here need not be asked again right away
-  if (['ready', 'downloading'].includes(useAppUpdate.getState().phase)) useAppUpdate.setState({ snoozed: true })
-  useOpen.setState({ open: false })
-}
+const close = () => useOpen.setState({ open: false })
 
 export function ServerSettings({ page, onPage: open = go, onClose = close }: { page?: string; onPage?: (page?: string) => void; onClose?: () => void }) {
   const servers = useServers(), mine = useDesktop(), row = servers.rows.find((r) => r.key === page)
@@ -40,7 +35,6 @@ export function ServerSettings({ page, onPage: open = go, onClose = close }: { p
       <ServerPage key={row.key} row={row} servers={servers} />
     ) : (
       <>
-        <UpdateGroup />
         <ServerList servers={servers} onOpen={open} />
         <Group>
           <ListRow onClick={() => open('devices')} className="py-2.5">
@@ -89,7 +83,8 @@ export function ServerSettingsDialog() {
   const state = useDesktop(), { open, page } = useOpen(), wanted = state?.open, { state: running, id, database } = state?.report ?? {}
   useEffect(() => {
     if (!wanted) return
-    openServers()
+    if (wanted === 'updates') openInbox()
+    else openServers()
     void desktop!.do('opened')
   }, [wanted])
   useEffect(() => {

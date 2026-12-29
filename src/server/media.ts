@@ -1,5 +1,6 @@
 import { applyPatch, AT_ONCE_OF, asShown, asStored, cropSquare, docKind, hasPreview, isLost, isVideo, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type MediaTextRow, type PreviewSize, type PreviewState, type Shape } from '../model/media'
 import type { Library } from '../api'
+import { withCopy } from '../model/copies'
 import { isId, isShortId, uid } from '../model/ids'
 import { displayName } from '../model/ops'
 import * as Y from 'yjs'
@@ -509,8 +510,8 @@ export class MediaLibrary {
     const mime = preview ? (file.type ?? 'image/webp') : stream ? 'video/mp4' : m.mime
     const headers = new Headers({ 'content-type': mime, 'cache-control': IMMUTABLE, etag: file.etag, 'accept-ranges': 'bytes', 'x-content-type-options': 'nosniff', 'content-security-policy': "sandbox; default-src 'none'" })
     if (!preview) {
-      const inline = INLINE.test(mime) && !new URL(request.url).searchParams.has('download')
-      headers.set('content-disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(m.name)}`)
+      const asked = new URL(request.url).searchParams, inline = INLINE.test(mime) && !asked.has('download'), name = m.props.copies?.find((x) => x.id === asked.get('copy'))?.name ?? m.name
+      headers.set('content-disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(name)}`)
       if (range) {
         const from = 'suffix' in range ? Math.max(0, file.size - range.suffix) : range.offset
         const length = Math.min('suffix' in range ? range.suffix : (range.length ?? Infinity), file.size - from)
@@ -547,6 +548,7 @@ export class MediaLibrary {
         return json(this.finder.stacks.stacks(front, known))
       }
       if (path === '/media/find/similar' && method === 'POST') return json(this.finder.stacks.similar((await request.json()) as Similar))
+      if (path === '/media/find/dates') return json(await this.finder.stacks.dated())
       if (path === '/media/find/years') return json(this.finder.years())
       if (path === '/media/find/rest') return json(this.finder.rest(url.searchParams.get('after') ?? ''))
       return fail(404, 'Not found')
@@ -677,8 +679,8 @@ export class MediaLibrary {
     // the same file again: only what is in it is added
     const same = this.rows('WHERE hash = ? AND purged = 0 LIMIT 1', c.hash)[0]
     if (same) {
-      const links = (c.links ?? []).filter((l) => !same.links.some((x) => x.thing === l.thing))
-      return links.length || same.deletedAt ? this.change(same.id, (m) => applyPatch(m, { by: c.by, links, deleted: false }, Date.now()))! : same
+      const links = (c.links ?? []).filter((l) => !same.links.some((x) => x.thing === l.thing)), copies = isLost(same) ? undefined : withCopy(same, c, uid())
+      return links.length || same.deletedAt || copies ? this.change(same.id, (m) => applyPatch(m, { by: c.by, links, ...(copies ? { props: { copies } } : {}), deleted: false }, Date.now()))! : same
     }
     if (c.props?.noteOf || c.props?.fact) this.host.noted()
     return this.create(id, c)
@@ -760,12 +762,12 @@ export class MediaLibrary {
         const hash = props?.comment || props?.transcriptOf ? crypto.randomUUID() : hex(await crypto.subtle.digest('SHA-256', data as Uint8Array<ArrayBuffer>))
         const same = this.rows('WHERE hash = ? AND purged = 0 LIMIT 1', hash)[0]
         if (same) {
-          const more = links.filter((l) => !same.links.some((x) => x.thing === l.thing))
+          const more = links.filter((l) => !same.links.some((x) => x.thing === l.thing)), copies = isLost(same) ? undefined : withCopy(same, { name, at: Date.now(), by }, uid())
           if (isLost(same)) {
             await this.host.files.put(same.id, data, same.mime)
             this.arrived(same.id, data.byteLength)
           }
-          return asShown(more.length || same.deletedAt ? this.change(same.id, (m) => applyPatch(m, { by, links: more, deleted: false }, Date.now()))! : this.get(same.id)!)
+          return asShown(more.length || same.deletedAt || copies ? this.change(same.id, (m) => applyPatch(m, { by, links: more, ...(copies ? { props: { copies } } : {}), deleted: false }, Date.now()))! : this.get(same.id)!)
         }
         const id = this.newId(), plain = isPlain({ name, mime }) && data.byteLength <= MAX_WRITTEN
         if (plain) {
@@ -787,6 +789,7 @@ export class MediaLibrary {
         doc.destroy()
         return [{ text }]
       },
+      dated: async () => (await this.finder.ready(), this.finder.stacks.dated()),
       mentions: async () => this.texts.mentions(),
       versions: async (id) => this.texts.history(there(id).id),
       write: async (id, text) => {
