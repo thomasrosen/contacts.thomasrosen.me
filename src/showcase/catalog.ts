@@ -36,7 +36,7 @@ export const SCREENS: Record<string, string[]> = {
   Events: ['termine'],
   'photo/Photos': ['fotos', 'alben'],
   'photo/PhotoViewer': ['foto'],
-  'doc/Documents': ['dokumente'],
+  'doc/Documents': ['dokumente', 'notizen'],
   'doc/Recipes': ['rezepte'],
   'doc/DocumentPage': ['dokument', 'rezept', 'tabelle', 'aufnahme'],
   'facts/FactPages': ['fakten'],
