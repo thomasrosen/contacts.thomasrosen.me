@@ -64,6 +64,7 @@ import { NameSources } from './Sources'
 import { Column, Columns, Hero, titleClass, wideTitleClass } from './Columns'
 import { AddressRow } from './AddressRow'
 import { EmojiTile } from './PlaceParts'
+import { LifeGroup } from './LifePage'
 import { labelKey, personLabels } from '@/model/places'
 import { LinkSummary } from './LinkSummary'
 import { LanguageGroups } from './LanguageRow'
@@ -574,6 +575,8 @@ export function ThingEditor({ id }: { id: string }) {
             <OwnDates thing={t} def={fields[key]} lastAdded={lastAdded} />
             {isOrg && <DissolvedRoles key={id} id={id} />}
           </Fragment>
+        ) : key === 'adr' && !isOrg && !editing ? (
+          <LifeGroup key={key} id={id} thing={t} />
         ) : (
           <ListGroup key={key} id={id} thing={t} def={fields[key]} always={layout.listAlways.includes(key)} lastAdded={lastAdded} onAdd={setLastAdded} />
         ),
@@ -619,7 +622,8 @@ export function ThingEditor({ id }: { id: string }) {
       </Column>
       <Column>
       {isOrg && <OrgLinksGroup id={id} adding={addingLoose === id} onAdded={() => setAddingLoose(null)} />}
-      {!isOrg && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
+      {/* to read, their organisations are part of their life story */}
+      {!isOrg && editing && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
       <ConnectionsGroup id={id} thing={t} />
       {!isOrg && <RelevantPeople key={`relevant-${id}`} id={id} />}
       <EventsGroup id={id} role={isOrg ? 'host' : 'guest'} />

@@ -23,6 +23,13 @@ export function onMapCamera(fn: () => void) {
   return () => void listeners.delete(fn)
 }
 
+const fits = new Set<() => void>()
+/** Turns the big map so that all of the open list of places is to be seen (LifePage). */
+export const requestMapFit = () => fits.forEach((f) => f())
+export function onMapFit(fn: () => void) {
+  fits.add(fn)
+  return () => void fits.delete(fn)
+}
 
 /** The next tap on the big map says where a new place is: asked for in the settings, taken by the map like a camera. */
 let placing = false

@@ -10,6 +10,28 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.32.0
+  summary:
+    de-DE: Orte und Arbeit einer Person sind übersichtlicher. Ihr Lebenslauf und besuchte oder gewünschte Orte öffnen sich als Liste neben der Karte.
+    en-GB: A person’s places and jobs are easier to take in. Their life story and places visited or wished for open as a list next to the map.
+  changes:
+    - area: contacts
+      text:
+        de-DE: Bei einer Person stehen der aktuelle Wohnort, die aktuelle Arbeit, die Geburt und der Todestag. „Gesamten Lebenslauf anzeigen“ öffnet alles andere.
+        en-GB: A person’s page shows the current home, current work, birth and day of death. “Show Full Life Story” opens everything else.
+    - area: contacts
+      text:
+        de-DE: Besuchte Orte, Wünsche und jede eigene Bezeichnung haben ihre eigene Zeile mit den Städten darin.
+        en-GB: Places visited, wishes and every label of your own have a row of their own with the towns in it.
+    - area: map
+      text:
+        de-DE: Solange eine dieser Listen offen ist, zeigt die Karte nur deren Orte. Am Handy schaut die Liste unten hervor.
+        en-GB: While one of these lists is open, the map shows only its places. On the phone the list peeks in from below.
+    - area: general
+      text:
+        de-DE: Zeiträume von wenigen Tagen heißen nicht mehr „1 Monat“.
+        en-GB: Periods of a few days are no longer called “1 month”.
+
 - version: 1.31.0
   summary:
     de-DE: Das KI-Modell für Transkripte lässt sich jetzt direkt bei einer Aufnahme laden, auch vom Handy aus. Es kommt auf deinen eigenen Server, die Cloud bietet nichts an.

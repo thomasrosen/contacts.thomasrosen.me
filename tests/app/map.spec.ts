@@ -98,3 +98,19 @@ test('Orte wachsen auch, obwohl die Karte sie selbst zeichnet, und haben ihr Sym
   await page.mouse.move(x + 100, y + 100)
   await expect(lifted).toHaveCount(0)
 })
+
+test('Die Liste besuchter Orte liegt neben der Karte, nur diese sind darauf, und zurück geht es zur Person', async ({ page }) => {
+  const at = somewhere(), d = await device(), family = newName()
+  const id = createThing(d.doc, 'test', KIND.person, [{ key: 'givenName', value: 'Mira' }, { key: 'familyName', value: family }])
+  addAddress(d.doc, 'test', id, { ...addressAtSpot(d.doc, 'test', { geo: at }), locality: 'Zuhause' }, 'Lived')
+  for (const [i, town] of ['Kiel', 'Ulm'].entries()) addAddress(d.doc, 'test', id, { ...addressAtSpot(d.doc, 'test', { geo: metres(at, 40_000 * (i + 1), 0) }), locality: town }, 'Visited')
+  await d.close()
+  await openApp(page, id, { ui: { page: { kind: 'things', ids: [id] } } })
+  await page.getByRole('button', { name: /Visited.*Kiel, Ulm/ }).click()
+  await expect(page.getByText('2 Orte')).toBeVisible()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state.mainView)).toBe('map')
+  await expect(page.locator('.map-pin')).toHaveCount(0) // not the person at home
+  await page.getByRole('button', { name: `Zurück zu Mira ${family}` }).click()
+  await expect(page.getByRole('button', { name: /Visited.*Kiel, Ulm/ })).toBeVisible()
+  await expect(page.getByText('2 Orte')).toHaveCount(0)
+})

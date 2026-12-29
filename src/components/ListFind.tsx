@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { AtSign, Building, CircleX, Link, ListFilter, Search, Tag } from '@/components/icons'
+import { AtSign, Building, CircleX, Link, ListFilter, MapPin, Search, Tag } from '@/components/icons'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/IconButton'
 import { Popover, PopoverContent } from '@/components/ui/popover'
@@ -22,6 +22,7 @@ const GROUPS: Record<string, { label: string; icon: ReactNode }> = {
   orgs: { label: tr('common.orgs'), icon: <Building /> },
   [LABELS]: { label: tr('common.labels'), icon: <Tag /> },
   who: { label: tr('listFind.mentioned'), icon: <AtSign /> },
+  towns: { label: tr('common.places'), icon: <MapPin /> },
 }
 
 function FacetIcon({ facet, size = 20 }: { facet: Facet; size?: number }) {

@@ -6,6 +6,7 @@ import { thingRank } from '../../model/fuzzy'
 import { namedGenerations } from '../../model/generations'
 import { birthYear, familyMembers, kinName, parentsByChild, relationOf, stepText } from '../../model/kinship'
 import { LEVELS } from '../../model/languages'
+import { lifeOf, lifeText, type LifeEntry } from '../../model/life'
 import { askedMakers, hasPicture, isCode, isNote, sortTime, type Media } from '../../model/media'
 import { CATEGORY_TYPES, categoryOf, dateWithLabel, deletedPropsOf, displayName, endKindOf, fittingCategories, getThing, kindOf, linksBetween, linksOf, liveCategories, liveLinks, liveSocialServices, liveThings, personSubInfo, propsOf, propValue, storedLabels, whoName, type CategoryInfo } from '../../model/ops'
 import { orgsAbove, orgsBelow, orgStructure } from '../../model/orgTree'
@@ -291,6 +292,30 @@ export const reading = [
       thing(c, i.id, 'read', [KIND.person])
       const all = (await visibleMedia(c)).filter((m) => m.links.some((l) => l.thing === i.id))
       return { people: relevantPeople(c.doc, i.id, all).map((x) => ({ ...ref(c, x.id), because: togetherText(c.doc, i.id, x.id, x.together) })) }
+    },
+  }),
+  action({
+    name: 'get_life',
+    title: 'api.life',
+    about: "A person's life story and places in order: where they live and work now, birth and death, every home, job and membership (newest first), and what else ties them to places, by the label of the address (visited, want to go, own labels) with the towns, those they were in longest first.",
+    effect: 'read',
+    needs: ['people.read', 'fields.read', 'links.read', 'orgs.read'],
+    input: object({ id: id('Id of the person.') }),
+    run: (c, i) => {
+      thing(c, i.id, 'read', [KIND.person])
+      const life = lifeOf(c.doc, i.id)
+      const entry = (e: LifeEntry) => {
+        const { title, what, where } = lifeText(c.doc, e)
+        return filled({ kind: e.kind, field: e.link ? undefined : e.id, connection: e.link?.id, org: e.org, title, what, town: where || (e.org ? '' : title), period: e.period, now: e.now })
+      }
+      return filled({
+        home: life.home && entry(life.home),
+        work: life.work.map(entry),
+        born: life.born && entry(life.born),
+        died: life.died && entry(life.died),
+        story: life.cv.map(entry),
+        places: life.groups.map((g) => ({ label: g.label, towns: g.towns, entries: g.entries.map(entry) })),
+      })
     },
   }),
   action({
