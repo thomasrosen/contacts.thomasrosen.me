@@ -37,6 +37,7 @@ const SCREEN: Record<string, (s: Seeded) => Partial<UiState>> = {
   foto: () => ({ mainView: 'photos', openPhoto: 'photo-1', photoInfo: true }),
   dokumente: () => ({ mainView: 'documents' }),
   dokument: () => ({ mainView: 'documents', openPhoto: 'doc-text', photoInfo: true, history: [{ kind: 'photo', id: 'doc-text' }] }),
+  rezept: () => ({ mainView: 'documents', openPhoto: 'doc-recipe', history: [{ kind: 'photo', id: 'doc-recipe' }] }),
   tabelle: () => ({ mainView: 'documents', openPhoto: 'doc-table' }),
   aufnahme: () => ({ mainView: 'documents', openPhoto: 'doc-audio' }),
   fakten: () => ({ mainView: 'facts' }),
@@ -46,6 +47,8 @@ const SCREEN: Record<string, (s: Seeded) => Partial<UiState>> = {
   suche: () => ({ mainView: 'contacts', searching: true, filter: { ...EMPTY_FILTER, query: 'Sternw' } }),
   suchseite: () => ({ mainView: 'search', filter: { ...EMPTY_FILTER, query: '' } }),
   gefunden: () => ({ mainView: 'search', filter: { ...EMPTY_FILTER, query: 'Personen in Köln' } }),
+  hilfe: () => ({ mainView: 'contacts', page: { kind: 'help', id: 'transcripts' } }),
+  hilfethemen: () => ({ mainView: 'contacts', page: { kind: 'help', id: '' } }),
   anmelden: () => ({}),
 }
 

@@ -146,7 +146,7 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
   const { doc, user, select, clickThing } = useApp()
   const ta = getThing(doc, a), tb = getThing(doc, b)
   // show the person first when one side is an organisation ("Anna arbeitet bei Firma"), and the
-  // lower one first when both are ("Volt Berlin gehört zu Volt Deutschland")
+  // lower one first when both are ("Stadtchor Nord gehört zu Stadtchor")
   if (kindOf(ta) === KIND.org && linksBetween(doc, a, b).some((l) => orgOrder(doc, l)?.parent === a) && !linksBetween(doc, a, b).some((l) => orgOrder(doc, l)?.child === a)) return <ConnectionEditor a={b} b={a} />
   if (kindOf(ta) === KIND.org && kindOf(tb) !== KIND.org) return <ConnectionEditor a={b} b={a} />
   // stable order (not by date), so a card does not jump away while its dates are typed

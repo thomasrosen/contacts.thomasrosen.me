@@ -7,6 +7,7 @@ import { factSource } from '../model/factText'
 import { factsOf, idsIn, isOpen, mediaPage, type Fact } from '../model/facts'
 import { ORG_FIELDS, PERSON_FIELDS } from '../model/fields'
 import { askedMakers, docKind, isNote, mediaKind, sortTime, takenAt, type Media } from '../model/media'
+import { noisesOf, voicesOf } from '../model/voices'
 import { labelsOn } from '../model/mediaLabels'
 import { categoryOf, currentPhoto, dateVal, detailOf, dirRelative, displayName, getThing, historyOf, isDeleted, kindOf, linkEnded, linksOf, personSubInfo, propsOf, propValue, resolveWho, sortByPeriod, val, whoName, type Link } from '../model/ops'
 import { eventType, isYearly } from '../model/ownHolidays'
@@ -139,6 +140,15 @@ export function event(c: Context, id: string, t: YThing, full = false) {
   })
 }
 
+/** Who speaks when in a recording or video, and what else is to be heard, in seconds. */
+function heard(c: Context, m: Media) {
+  if (!m.props.heard) return {}
+  const voices = voicesOf(m, (id) => resolveWho(c.doc, id)), sounds = noisesOf(m)
+  return {
+    speakers: voices.map((v) => filled({ speaker: v.n[0] + 1, who: v.who && nameOf(c, v.who) ? ref(c, v.who) : undefined, seconds: Math.round(v.seconds), speaks: v.spans.slice(0, 200).map((s) => [s.from, s.to]) })),
+    sounds: sounds.length ? sounds.slice(0, 200).map((n) => ({ sound: n.kind, from: n.from, to: n.to })) : undefined,
+  }
+}
 export function medium(c: Context, m: Media, full = false) {
   const onIt = (id: string) => (getThing(c.doc, resolveWho(c.doc, id)) ? resolveWho(c.doc, id) : id)
   return filled({
@@ -167,7 +177,7 @@ export function medium(c: Context, m: Media, full = false) {
     isNote: isNote(m) || undefined,
     geo: m.props.geo,
     trashed: iso(m.deletedAt),
-    ...(full ? { width: m.w, height: m.h, camera: m.props.camera, turned: m.props.edits?.turn, colors: m.props.colors, pages: m.props.pages, seconds: m.props.seconds ?? m.props.video?.seconds, table: m.props.table && { columns: m.props.table.columns, rows: m.props.table.rows, sample: m.props.table.sample }, sheet: reads(c, 'maps') ? m.props.sheet : undefined, facts: reads(c, 'facts') ? factsOf(c.doc, mediaPage(m.id)).map((f) => fact(c, f)) : undefined } : {}),
+    ...(full ? { width: m.w, height: m.h, camera: m.props.camera, turned: m.props.edits?.turn, colors: m.props.colors, pages: m.props.pages, seconds: m.props.seconds ?? m.props.video?.seconds, table: docKind(m) === 'table' && m.props.table ? { columns: m.props.table.columns, rows: m.props.table.rows, sample: m.props.table.sample } : undefined, ...heard(c, m), sheet: reads(c, 'maps') ? m.props.sheet : undefined, facts: reads(c, 'facts') ? factsOf(c.doc, mediaPage(m.id)).map((f) => fact(c, f)) : undefined } : {}),
   })
 }
 export const mediaFor = async (c: Context, id: string) => (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && sees(c, m) && m.links.some((l) => resolveWho(c.doc, l.thing) === id))

@@ -1,8 +1,9 @@
 import { faceLooks, facePrints, findFaces } from './faces'
 import { canMatch, likeness, printsAt } from './faceMatch'
 import { circleOf, type Circle, type Face, type Media } from './media'
-import { keepFrame, mediaOf, patchMedia, videoSource } from './mediaStore'
-import { eachSecond } from './video'
+import { mediaOf, patchMedia } from './mediaStore'
+import { keepFrame, videoSource } from './mediaPictures'
+import { eachSecond } from './videoWork'
 
 /*
  * Who is in a video: one picture every second is looked at, and everybody is kept once, where
@@ -70,11 +71,13 @@ export async function facesInVideo(m: Media, onProgress: (part: number) => void)
     onProgress,
   )
   if (!info) return null
+  /** which picture of the video is shown then */
+  const number = (at: number) => Math.max(0, info.starts.findLastIndex((t) => t <= at))
   // marked in the meantime or before, or said to be nobody: not again, wherever in the video that was
   const now = mediaOf(m.id) ?? m
   const known = [...now.links.flatMap((l) => (l.shape?.t === 'circle' ? [l.shape] : [])), ...(now.props.faces ?? []).filter((f) => f.off)]
   const answered = known.length ? ((await printsAt(now, known)) ?? []).filter((p) => p !== null) : []
-  const found = onePerPerson(pictures).filter((s) => closest(answered, s.print) < SAME).map(({ face }): Face => ({ ...face, frame: info.number(face.at!) }))
+  const found = onePerPerson(pictures).filter((s) => closest(answered, s.print) < SAME).map(({ face }): Face => ({ ...face, frame: number(face.at!) }))
   for (const at of new Set(found.map((f) => f.at!))) await keepFrame(m.id, at, blobs.get(at)!)
   if (m.props.video.fps !== info.fps) patchMedia(m.id, { by: m.createdBy, props: { video: { ...(now.props.video ?? m.props.video), fps: info.fps } } })
   return found.sort((a, b) => a.at! - b.at!)

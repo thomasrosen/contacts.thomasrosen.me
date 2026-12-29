@@ -12,6 +12,7 @@ import { familyMembers } from './kinship'
 import { peoplePlaces, placeOf } from './geoPeople'
 import { matching, understand } from './searchMatch'
 import { describe } from './searchSays'
+import { pileLabel } from './pileNames'
 import { addressesAt, categoriesOf, linkedPlace, orgCategories, placeInfo, whereIs } from './places'
 
 /** As a kind: photos that show no person and no organisation. */
@@ -27,10 +28,14 @@ export const dropToken = (f: Filter, t: Token): Filter => ({ ...f, tokens: f.tok
 export const withPicture = (f: Filter, picture: Token[]): Filter => ({ ...f, tokens: [...picture, ...f.tokens.filter((t) => !isPictureToken(t) && t.k !== 'hint')] })
 /** A file that is only looked at here has such an id. */
 export const FILE = 'file:'
-/** The picture and its hints, which only photos are looked for with. */
-export const isAbout = (t: Token) => isPictureToken(t) || t.k === 'hint'
+/** The picture and its hints, and an open stack, which only photos are looked for with. */
+export const isAbout = (t: Token) => isPictureToken(t) || t.k === 'hint' || t.k === 'pile'
 /** Without what is only known while the app is open. */
-export const withoutFiles = (f: Filter): Filter => (f.tokens.some((t) => t.id.startsWith(FILE)) ? { ...f, tokens: f.tokens.filter((t) => !isAbout(t)) } : f)
+export const withoutFiles = (f: Filter): Filter => (f.tokens.some((t) => t.id.startsWith(FILE)) ? { ...f, tokens: f.tokens.filter((t) => !isPictureToken(t) && t.k !== 'hint') } : f)
+/** The stack of the gallery that is open; '': the whole gallery. */
+export const pileIn = (f: Filter) => f.tokens.find((t) => t.k === 'pile')?.id ?? ''
+/** Opens a stack in the one that is open; whatever else is looked for stays. */
+export const inPile = (f: Filter, id: string): Filter => ({ ...f, tokens: [...f.tokens.filter((t) => t.k !== 'pile'), { k: 'pile', id }] })
 export const pictureIn = (f: Filter) => f.tokens.find(isPictureToken)
 
 /** Order of the list: what one has most to do with, first name, last name, recently changed, recently added. */
@@ -98,7 +103,7 @@ function chosenPeople(doc: Y.Doc, f: Filter): Set<string> | null {
 }
 
 /** Whether a person or organisation has every word: in the name, the place, the note, or what connects them. */
-const textOf = (doc: Y.Doc, t: YThing) => [
+export const textOf = (doc: Y.Doc, t: YThing) => [
   displayName(t),
   ...propsOf(t).flatMap(([, p]) => (NAME_KEYS.includes(p.get('key') as string) || ['note', 'email', 'tel', 'social', 'adr'].includes(p.get('key') as string) ? [propValue(p), String(p.get('locality') ?? ''), String(p.get('country') ?? '')] : [])),
   ...categoriesOf(doc, t).map((c) => c.label),
@@ -178,6 +183,7 @@ export function tokenLabel(doc: Y.Doc, { k, id, as, role }: Token): string {
   if (k === 'query') return describe(doc, id)
   if (k === 'color') return id
   if (k === 'like' || k === 'stack') return k === 'like' ? tr('filter.similar') : tr('filter.stack')
+  if (k === 'pile') return pileLabel(doc, id)
   if (k === 'hint' && id.startsWith('geo:')) return tr('filter.taken-here')
   if (k === 'area') return areaText(id)
   if (k === 'kind') return id === LOOSE ? tr('filter.unassigned') : id === KIND.org ? tr('common.orgs') : tr('common.persons')

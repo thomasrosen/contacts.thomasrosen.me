@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FACT_FILES, FILES } from '../../src/model/aiLocalFiles'
 import { pieces, RATE, wav } from '../../src/model/aiSound'
 import { readFormal } from '../../src/model/searchLanguage'
-import { checkFacts, checkSearch, EMBED_SIZE, factsTask, searchTask, wordsToParts, type FactToRead } from '../../src/model/aiTasks'
+import { checkFacts, checkSearch, checkSimple, EMBED_SIZE, factsTask, isSimple, searchTask, wordsToParts, type FactToRead } from '../../src/model/aiTasks'
+import { appleModel } from '../../src/archive/apple'
 import { ai, type AiEnv } from '../../src/server/ai'
 
 const items: FactToRead[] = [
@@ -47,6 +48,21 @@ describe('reading sentences', () => {
   })
 })
 
+describe('simple English sentences', () => {
+  it('are only those that say what somebody likes, has, can or wants', () => {
+    expect(["Mira doesn't like coriander.", 'Lea is allergic to nuts and loves matcha.', 'Speaks Spanish'].every(isSimple)).toBe(true)
+    expect(['Jonas has had a dog since 2019.', "Likes Anna's brother", 'Moved to Hamburg', 'Has two kids', 'Loves working at Siemens', 'Wants to visit in May', 'Has no car', "Can't swim", "Doesn't want flowers", 'Is a vegan and loves tea'].filter(isSimple)).toEqual([])
+  })
+  it('are believed only when the answer fits them', () => {
+    const item: FactToRead = { id: 'x', text: 'Lea is allergic to nuts, but loves matcha and coffee.', writer: '', known: [{ id: 't', name: 'Coffee' }] }
+    expect(checkSimple('who: Lea  \navoid: nuts  \nlikes: matcha\nlike: coffee', item, 'A')).toEqual({
+      id: 'x', by: 'A', stance: 'avoid', tags: [],
+      mentions: [{ words: 'Lea', at: 0, person: true, kind: 'person', name: 'Lea' }, { words: 'nuts', at: 19, thing: 'nuts' }, { words: 'matcha', at: 35, thing: 'matcha', stance: 'like' }, { words: 'coffee', at: 46, id: 't', stance: 'like' }],
+    })
+    for (const wrong of ['avoid: peanuts', 'Lea likes matcha', 'who: Lea', 'like: matcha\nlike: matcha', '']) expect(checkSimple(wrong, item, 'A')).toBeUndefined()
+  })
+})
+
 describe('the worker', () => {
   it('says so when no AI is set up', async () => {
     const res = await ai(post('facts', JSON.stringify({ items })), env())
@@ -84,6 +100,29 @@ describe('the worker', () => {
     expect(e.AI!.run).toHaveBeenCalledTimes(1)
     expect((await ask({ provider: 'claude', prompt: 'x'.repeat(200_001) }, e)).status).toBe(400)
   })
+  it('asks the model of its own computer only when told to, one simple sentence at a time', async () => {
+    const list = ['Thomas likes jam', 'Thomas hates poison', 'Thomas likes tea', 'Thomas moved to Bonn'].map((text, i): FactToRead => ({ id: `s${i}`, text, writer: 'Anna', known: [] }))
+    const say = vi.fn(async (ask: { system: string; prompt: string }) => {
+      if (ask.prompt.includes('poison')) throw new Error('guardrailViolation')
+      // the last one is not in the sentence
+      return ask.prompt.includes('jam') ? 'who: Thomas\nlike: jam' : 'who: Thomas\nlike: coffee'
+    })
+    const e = (state: string) => ({ ...env(() => chat(answer)), APPLE: { state: async () => state, say } }) as AiEnv
+    const at = async (job: string, state = 'ready', of = list) => {
+      const res = await ai(post(job, JSON.stringify({ items: of })), e(state))
+      return [res.status, await res.json()] as [number, { facts: { id: string; by: string }[] }]
+    }
+    expect((await at('facts?at=home'))[1].facts.map((f) => `${f.id} ${f.by}`)).toEqual(['s0 Apple Intelligence'])
+    expect(say).toHaveBeenCalledTimes(3)
+    // turned off: nobody else answers, so that nothing goes to the cloud by itself
+    expect(await at('facts?at=home', 'off')).toEqual([503, { reason: 'unavailable' }])
+    say.mockClear()
+    expect((await at('facts', 'ready', items))[1].facts[0].by).toBe('Cloudflare gemma-4-26b-a4b-it')
+    expect(say).not.toHaveBeenCalled()
+    const plain = await ai(post('plain', JSON.stringify({ provider: 'apple', system: '', prompt: 'Hallo' })), e('off'))
+    expect([plain.status, await plain.json()]).toEqual([502, { reason: 'unavailable', message: 'Apple Intelligence is turned off on this Mac' }])
+    expect(await (await ai(new Request('https://app.test/api/ai/status'), e('ready'))).json()).toEqual({ cloudflare: 'ready', claude: 'none', apple: 'ready', speech: 'none' })
+  })
   // last: the worker remembers it until the next day
   it('waits for the next day when the free amount is used up', async () => {
     vi.useFakeTimers({ now: Date.UTC(2030, 0, 1, 12), toFake: ['Date'] })
@@ -94,6 +133,29 @@ describe('the worker', () => {
     expect([res.status, await res.json()]).toEqual([429, { reason: 'limit', retryAt: Date.UTC(2030, 0, 2) }])
     await ai(post('facts', JSON.stringify({ items })), e)
     expect(e.AI!.run).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the model of a Mac', () => {
+  /** Stands in for the program in the Mac app (desktop/mac/Model.swift). */
+  const program = (code: string) => JSON.stringify([process.execPath, '-e', `let s = ''; process.stdin.on('data', (d) => (s += d)).on('end', () => { const ask = JSON.parse(s); ${code} })`])
+  const echo = "console.log(JSON.stringify(ask.prompt ? { text: JSON.stringify(ask) } : { state: 'ready' }))"
+
+  it('is only there in the Mac app, and not in one from before it', async () => {
+    expect(appleModel('')).toBeUndefined()
+    expect(await appleModel(program('process.exit(1)'))!.state()).toBe('none')
+    expect(await appleModel(program("console.log('{\"state\":\"off\"}')"))!.state()).toBe('off')
+  })
+  it('gets everything over stdin and answers one after the other', async () => {
+    const model = appleModel(program(echo))!
+    expect(await model.state()).toBe('ready')
+    const both = await Promise.all([model.say({ system: 's', prompt: 'a' }), model.say({ system: '', prompt: 'b' })])
+    expect(both.map((b) => JSON.parse(b))).toEqual([{ system: 's', prompt: 'a' }, { system: '', prompt: 'b' }])
+  })
+  it('goes on after a question it refused', async () => {
+    const model = appleModel(program(`if (ask.prompt === 'x') console.log('{"error":"guardrailViolation"}'); else ${echo}`))!
+    await expect(model.say({ system: '', prompt: 'x' })).rejects.toThrow('guardrailViolation')
+    expect(await model.say({ system: '', prompt: 'y' })).toContain('"y"')
   })
 })
 

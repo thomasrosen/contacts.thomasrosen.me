@@ -5,12 +5,13 @@ import { trx } from '@/i18n/rich'
 import { Copy, ExternalLink, Info, Pencil } from '@/components/icons'
 import { createContext, useContext, type ReactNode } from 'react'
 import type * as Y from 'yjs'
-import { addressText, partsOf } from '@/model/address'
+import { addressPeriod, addressText, partsOf } from '@/model/address'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { formatApproxDate, formatPeriod, parseApprox, parseDateParts } from '@/model/period'
 import { profileOf } from '@/model/ops'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
+import { OLD_KEYS } from '@/model/cardNote'
 import { PERSON_FIELDS, type FieldDef } from '@/model/fields'
 import { labelKey, personLabels } from '@/model/places'
 import { shownValue } from '@/model/legalForms'
@@ -26,6 +27,7 @@ import { SocialPhotoImport } from './SocialPhotoImport'
 import { SocialServicePicker } from './SocialServices'
 import { TextSuggest } from './TextSuggest'
 import { DateInput } from './DateInput'
+import { PeriodButton } from './PeriodFields'
 import { useFieldFocus } from '@/hooks/useFieldPresence'
 import { FieldComments, FieldNotes, MiniNote } from './comments/Comments'
 import { FieldPeople } from './FieldPeople'
@@ -180,6 +182,9 @@ export function LabelInput({
 
 // ------------------------------------------------------------------ rows
 
+/** Fields that can be out of date: the row says from when to when, and old ones are folded up (ListGroup). */
+export const hasPeriod = (def: FieldDef) => (OLD_KEYS as string[]).includes(def.key)
+
 /** Online profiles show their link themselves (ProfileValue). */
 function linkFor(key: string, value: string): string | null {
   const v = value.trim()
@@ -223,10 +228,12 @@ function ShownProp({ def, prop, label }: { def: FieldDef; prop: YProp; label: st
   const profile = def.key === 'social' ? profileOf(doc, label, value, lang) : null
   const href = profile ? profile.url : linkFor(def.key, value)
   const text = def.input === 'date' ? formatApproxDate(parseDateParts(value), parseApprox(String(prop.get('approx') ?? ''))) : (profile?.user ?? value)
+  const period = hasPeriod(def) && addressPeriod(prop)
   const body = (
     <>
       {label && <span className="block truncate text-xs text-muted-foreground">{wordText(doc, label)}</span>}
       <span className={cn('block text-sm break-words', href && 'text-primary')}>{text}</span>
+      {period && <span className="block text-xs text-muted-foreground">{period}</span>}
       {comment && <span className="block text-xs break-words text-muted-foreground italic">{comment}</span>}
     </>
   )
@@ -286,6 +293,7 @@ function PropRowEdit({
   const label = (prop?.get('label') as string) ?? ''
   const comment = (prop?.get('comment') as string) ?? ''
   const link = linkFor(def.key, value)
+  const period = prop && hasPeriod(def) && addressPeriod(prop)
 
   const set = (field: 'value' | 'label' | 'comment' | 'approx' | 'lang', v: string) => {
     if (propId) setProp(doc, user, thing, propId, field, v)
@@ -349,6 +357,7 @@ function PropRowEdit({
           onChange={(e) => set('value', e.target.value)}
         />
         )}
+        {period && <p className="text-xs text-muted-foreground">{period}</p>}
         {comment && propId && (
           <MiniNote className="mt-0.5"><input
             className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/50"
@@ -361,11 +370,12 @@ function PropRowEdit({
         {def.key === 'social' && propId && prop && <SocialPhotoImport thing={thing} propId={propId} prop={prop} label={label} value={value} />}
       </div>
       {link && (
-        <a href={link} target="_blank" rel="noreferrer" className="mt-1.5 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground" title={tr('common.open')}>
+        <a href={link} target="_blank" rel="noreferrer" className="mt-1.5 max-lg:hidden text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground" title={tr('common.open')}>
           <ExternalLink className="size-3.5" />
         </a>
       )}
       {propId && <FieldComments thing={thing} propId={propId} className="mt-1.5" />}
+      {propId && prop && hasPeriod(def) && <PeriodButton thing={thing} propId={propId} prop={prop} className="mt-1.5" />}
       <InfoButton prop={prop} thing={thing} fieldKey={def.key} />
     </div>
   )

@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { checkFacts, checkImage, checkSearch, EMBED_SIZE, EMBED_SPACE, embedText, factsTask, imageTask, MAX_ANSWER, MAX_EMBED, MAX_FACTS, MAX_PROMPT, MAX_SEARCH, READ_TIMEOUT, searchTask, unitVector, wordsToParts, type EmbedItem, type FactToRead, type PlainAnswer, type SearchToRead, type Task, type Transcript, type Word } from '../model/aiTasks'
+import { checkFacts, checkImage, checkSearch, checkSimple, EMBED_SIZE, EMBED_SPACE, embedText, factsTask, imageTask, isSimple, MAX_ANSWER, MAX_EMBED, MAX_FACTS, MAX_PROMPT, MAX_SEARCH, READ_TIMEOUT, searchTask, simpleTask, unitVector, wordsToParts, type EmbedItem, type FactReading, type FactToRead, type PlainAnswer, type SearchToRead, type Task, type Transcript, type Word } from '../model/aiTasks'
 import { isId } from '../model/ids'
-import type { FileStore } from './ports'
+import type { FileStore, OwnModel, OwnSpeech } from './ports'
 
 /*
  * What the app asks an AI for (src/model/ai.ts), under /api/ai: reading sentences and pictures,
@@ -12,7 +12,12 @@ import type { FileStore } from './ports'
  * - cloudflare: Workers AI (at Cloudflare the binding AI). 10,000 neurons a day are free, afterwards it refuses until
  *   midnight UTC. It keeps nothing of what it is sent.
  * - claude: only with the secret ANTHROPIC_API_KEY. Costs money, so it comes after the free one.
- * How accurate they are has not been compared yet; the better one goes first in ORDER.
+ * - apple: the model of the computer this server runs on, if it has one (a Mac, src/archive/apple.ts). Free, without
+ *   a limit, and nothing leaves the computer. It only reads simple English sentences well, so it is in no list: the app asks
+ *   for it with `at=home`, and nobody else answers then (src/model/ai.ts).
+ * - own: another model on the computer this server runs on, if somebody installed one (src/archive/speech.ts). Only
+ *   listens. Nothing leaves the computer, so it goes first.
+ * How accurate Cloudflare and Claude are has not been compared yet; the better one goes first in ORDER.
  */
 
 /** What the models of Workers AI answer, as far as it is used here. */
@@ -25,15 +30,15 @@ type Answer = {
 }
 /** The binding of a Worker, or something that asks Cloudflare over the net. */
 export type WorkersAi = { run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown> }
-export type AiEnv = { AI?: WorkersAi; ANTHROPIC_API_KEY?: string; /** the library's, for its previews */ files: FileStore }
+export type AiEnv = { AI?: WorkersAi; ANTHROPIC_API_KEY?: string; APPLE?: OwnModel; SPEECH?: OwnSpeech; /** the library's, for its previews */ files: FileStore }
 
-type Provider = 'cloudflare' | 'claude'
+type Provider = 'cloudflare' | 'claude' | 'apple' | 'own'
 const ORDER = {
   facts: ['cloudflare', 'claude'],
   image: ['cloudflare', 'claude'],
   search: ['cloudflare', 'claude'],
-  // Claude neither listens nor makes vectors
-  audio: ['cloudflare'],
+  // neither Claude nor Apple listens or makes vectors
+  audio: ['own', 'cloudflare'],
   embed: ['cloudflare'],
 } as const satisfies Record<string, Provider[]>
 
@@ -43,6 +48,7 @@ const WHISPER = '@cf/openai/whisper-large-v3-turbo'
 const NOVA = '@cf/deepgram/nova-3'
 const EMBED = '@cf/google/embeddinggemma-2'
 export const CLAUDE_MODEL = 'claude-haiku-5-5'
+export const APPLE_MODEL = 'Apple Intelligence'
 
 /** one piece of sound for Whisper (the app cuts: 30 s are 1 MB) */
 const MAX_PIECE = 4_000_000
@@ -158,15 +164,40 @@ async function claudeSay(env: AiEnv, task: Task, picture?: Picture): Promise<Sai
   }
 }
 
+// ---------------------------------------------------------------- the computer's own
+
+async function appleSay(env: AiEnv, task: Task): Promise<Said> {
+  const state = (await env.APPLE?.state()) ?? 'none'
+  if (state !== 'ready') throw new Refused('unavailable', state === 'off' ? 'Apple Intelligence is turned off on this Mac' : 'This computer has no model')
+  return { text: await env.APPLE!.say({ system: task.system, prompt: task.prompt }, AbortSignal.timeout(TIMEOUT)), cut: false }
+}
+
+/** What this computer's own model makes of simple English sentences, one after the other; one it made nothing of is left out. */
+async function readSimple(env: AiEnv, list: FactToRead[]): Promise<FactReading[]> {
+  const facts: FactReading[] = []
+  for (const item of list.filter((f) => isSimple(f.text))) {
+    try {
+      const fact = checkSimple((await appleSay(env, simpleTask(item))).text, item, APPLE_MODEL)
+      if (fact) facts.push(fact)
+    } catch (err) {
+      // not there at all: the others need not be tried
+      if (err instanceof Refused) throw err
+      console.warn('ai', 'apple', String((err as Error)?.message ?? err).slice(0, 300))
+    }
+  }
+  return facts
+}
+
 // ---------------------------------------------------------------- jobs
 
 const READERS = {
   cloudflare: { by: `Cloudflare ${CLOUDFLARE_MODEL.split('/').pop()}`, say: cloudflareSay },
   claude: { by: `Anthropic ${CLAUDE_MODEL}`, say: claudeSay },
+  apple: { by: APPLE_MODEL, say: appleSay },
 }
 
 /** The first provider that answers. If none does: when it is worth asking again. */
-async function firstOf<T>(providers: readonly Provider[], ask: (p: Provider) => Promise<T>): Promise<T> {
+async function firstOf<T, P extends Provider>(providers: readonly P[], ask: (p: P) => Promise<T>): Promise<T> {
   const refused: Refused[] = []
   for (const p of providers) {
     try {
@@ -194,7 +225,7 @@ const read = <T>(env: AiEnv, job: 'facts' | 'image' | 'search', task: Task, chec
 /** The playground (AiPlayground.tsx): one provider answers, no other one steps in, and the reason is told when it does not. */
 async function plain(request: Request, env: AiEnv): Promise<Response> {
   const { provider, system, prompt } = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>
-  if ((provider !== 'cloudflare' && provider !== 'claude') || typeof system !== 'string' || typeof prompt !== 'string' || !prompt.trim()) throw new BadRequest('Bad question')
+  if ((provider !== 'cloudflare' && provider !== 'claude' && provider !== 'apple') || typeof system !== 'string' || typeof prompt !== 'string' || !prompt.trim()) throw new BadRequest('Bad question')
   if (system.length + prompt.length > MAX_PROMPT) throw new BadRequest('Too long')
   const { by, say } = READERS[provider]
   try {
@@ -247,6 +278,26 @@ const withSpeakers = (env: AiEnv, body: ReadableStream, contentType: string, lan
     false,
   )
 
+/** The sound in a WAV file as the app makes it (src/model/aiSound.ts); undefined: it is another kind. */
+export function soundOf(file: ArrayBuffer): ArrayBuffer | undefined {
+  const d = new DataView(file), is = (at: number, s: string) => at + 4 <= file.byteLength && [...s].every((c, i) => d.getUint8(at + i) === c.charCodeAt(0))
+  if (!is(0, 'RIFF') || !is(8, 'WAVE')) return undefined
+  let fits = false
+  for (let at = 12; at + 8 <= file.byteLength; ) {
+    const size = d.getUint32(at + 4, true), body = at + 8
+    if (is(at, 'fmt ') && body + 16 <= file.byteLength) fits = d.getUint16(body, true) === 1 && d.getUint16(body + 2, true) === 1 && d.getUint32(body + 4, true) === 16_000 && d.getUint16(body + 14, true) === 16
+    if (is(at, 'data')) return fits ? file.slice(body, Math.min(file.byteLength, body + size)) : undefined
+    at = body + size + (size % 2)
+  }
+  return undefined
+}
+async function ownEar(env: AiEnv, data: ArrayBuffer, language?: string): Promise<Transcript> {
+  const sound = env.SPEECH?.ready() ? soundOf(data) : undefined
+  if (!env.SPEECH || !sound) throw new Refused('unavailable', 'No model here listens')
+  const { by, language: is, words } = await env.SPEECH.hear(sound, language)
+  return { by, language: is ?? language, parts: wordsToParts(words), words }
+}
+
 const oneSpeaker = (env: AiEnv, data: ArrayBuffer, language?: string): Promise<Transcript> =>
   cloudflare(env, async (ai) => {
     const res = (await ai.run(WHISPER, { audio: base64(data), task: 'transcribe', vad_filter: true, condition_on_previous_text: false, ...(language ? { language } : {}) }, { signal: AbortSignal.timeout(TIMEOUT) })) as Answer
@@ -289,16 +340,20 @@ async function answer(request: Request, env: AiEnv, url: URL): Promise<Response>
   const job = url.pathname.slice('/api/ai/'.length)
   // which providers there are and whether they can be asked now
   if (job === 'status' && request.method === 'GET')
-    return json({ cloudflare: !env.AI ? 'none' : Date.now() < cloudflareOutUntil ? 'limit' : 'ready', claude: env.ANTHROPIC_API_KEY ? 'ready' : 'none' })
+    return json({ cloudflare: !env.AI ? 'none' : Date.now() < cloudflareOutUntil ? 'limit' : 'ready', claude: env.ANTHROPIC_API_KEY ? 'ready' : 'none', apple: (await env.APPLE?.state()) ?? 'none', speech: env.SPEECH?.ready() ? 'ready' : 'none' })
   if (request.method !== 'POST') return json({ reason: 'failed' }, 404)
   if (job === 'facts') {
     const list = await items<FactToRead>(request, MAX_FACTS)
     if (!list.every((f) => typeof f?.id === 'string' && typeof f.text === 'string' && typeof f.writer === 'string' && Array.isArray(f.known))) throw new BadRequest('Bad item')
-    return json({ facts: await read(env, 'facts', factsTask(list), (a, by) => {
-        const facts = checkFacts(a, list, by)
-        if (list.length && !facts.length) throw new Refused('failed', 'The answer has no sentences')
-        return facts
-      }) })
+    return json({
+      facts: url.searchParams.get('at') === 'home'
+        ? await readSimple(env, list)
+        : await read(env, 'facts', factsTask(list), (a, by) => {
+            const facts = checkFacts(a, list, by)
+            if (!facts.length) throw new Refused('failed', 'The answer has no sentences')
+            return facts
+          }),
+    })
   }
   if (job === 'search') {
     const asked = (await request.json().catch(() => null)) as SearchToRead | null, names = (l: unknown) => Array.isArray(l) && l.length <= 300 && l.every((x) => typeof x === 'string' && x.length < 100)
@@ -313,10 +368,10 @@ async function answer(request: Request, env: AiEnv, url: URL): Promise<Response>
   if (job === 'audio') {
     const type = mimeOf(request), language = languageOf(url)
     if (!/^(audio|video)\//.test(type) || !request.body) throw new BadRequest('Not a recording')
-    if (url.searchParams.has('speakers')) return json(await firstOf(ORDER.audio, () => withSpeakers(env, request.body!, type, language ?? 'de')))
+    if (url.searchParams.has('speakers')) return json(await withSpeakers(env, request.body, type, language ?? 'de'))
     const data = await request.arrayBuffer()
     if (data.byteLength > MAX_PIECE) throw new BadRequest('Too large')
-    return json(await firstOf(ORDER.audio, () => oneSpeaker(env, data, language?.split('-')[0])))
+    return json(await firstOf(ORDER.audio, (p) => (p === 'own' ? ownEar : oneSpeaker)(env, data, language?.split('-')[0])))
   }
   if (job === 'embed') {
     const list = await items<EmbedItem>(request, MAX_EMBED)

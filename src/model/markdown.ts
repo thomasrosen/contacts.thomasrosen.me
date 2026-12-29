@@ -10,7 +10,7 @@ const UNUSED = ['IndentedCode', 'FencedCode', 'HTMLBlock', 'HTMLTag', 'InlineCod
  */
 export const noteMarkdown: MarkdownExtension = [{ remove: UNUSED }, Autolink]
 
-const noteParser = parser.configure(noteMarkdown)
+export const noteParser = parser.configure(noteMarkdown)
 
 /** Text, or something in it that looks different, with what is in that. */
 export type MarkdownPart = string | { tag: 'strong' | 'em' | 'head' | 'quote'; parts: MarkdownPart[] } | { tag: 'link'; href: string; parts: MarkdownPart[] }

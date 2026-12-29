@@ -6,10 +6,13 @@ import { thingRank } from '../../model/fuzzy'
 import { namedGenerations } from '../../model/generations'
 import { birthYear, familyMembers, kinName, parentsByChild, relationOf, stepText } from '../../model/kinship'
 import { LEVELS } from '../../model/languages'
-import { askedMakers, hasPicture, isNote, sortTime, type Media } from '../../model/media'
+import { askedMakers, hasPicture, isCode, isNote, sortTime, type Media } from '../../model/media'
 import { CATEGORY_TYPES, categoryOf, dateWithLabel, deletedPropsOf, displayName, endKindOf, fittingCategories, getThing, kindOf, linksBetween, linksOf, liveCategories, liveLinks, liveSocialServices, liveThings, personSubInfo, propsOf, propValue, storedLabels, whoName, type CategoryInfo } from '../../model/ops'
 import { orgsAbove, orgsBelow, orgStructure } from '../../model/orgTree'
 import { EVENT_TYPES, holidaysIn, isYearly } from '../../model/ownHolidays'
+import { eventSpans } from '../../model/eventTime'
+import { pileName } from '../../model/pileNames'
+import { findPile, flat, pileKind, pileOf, type Pile } from '../../model/piles'
 import { labelIds, labelsOn } from '../../model/mediaLabels'
 import { likeOf, similarAmong } from '../../model/photoAlike'
 import { byRank, dateHint, infoOf, stackAround } from '../../model/stacks'
@@ -26,10 +29,14 @@ import { endsOf, openItems, pastItems, SORTS, tidyBook, tidyFiles } from '../../
 import { fold } from '../../model/text'
 import { relevantPeople, togetherText } from '../../model/together'
 import { exportVCards } from '../../model/vcard'
+import { decode } from '../../model/writtenText'
 import { everything, event, fact, field, filled, iso, KINDS, link, medium, nameOf, ref, refs } from '../describe'
 import { AREAS, areaOfKind, areaOfMedia, type Permission } from '../permissions'
 import { action, areaOf, bad, media, mediaName, need, sees, thing, WithPicture, type Context } from '../run'
 import { id, list, maybe, object, oneOf, text, whole, yes } from '../schema'
+
+/** So many letters of a text are given in one answer. */
+const AT_ONCE = 500_000
 
 /* Everything that only looks. */
 
@@ -407,17 +414,21 @@ export const reading = [
   action({
     name: 'get_media',
     title: 'api.get-media',
-    about: 'One photo, video or file with all its details. "text": what is written or said in it, page by page. "picture": also the picture itself, so that you can look at it.',
+    about: 'One photo, video or file with all its details. "text": what is written or said in it, page by page; in pictures and videos line by line with "where" it is (left, top, width and height in percent), in videos also from which "second" "until" when it can be read, and as "said" what is spoken. A very long text comes in parts: "next" is where to go on ("from"). "picture": also the picture itself, so that you can look at it.',
     effect: 'read',
     needs: [],
-    input: object({ id: id('Id of the photo or file.'), with: maybe(oneOf(['details', 'text', 'picture', 'camera-data', 'versions'], 'What to give besides the details. "versions": what a text said before, the newest first.')) }),
+    input: object({ id: id('Id of the photo or file.'), with: maybe(oneOf(['details', 'text', 'picture', 'camera-data', 'versions'], 'What to give besides the details. "versions": what a text said before, the newest first.')), from: maybe(whole('Of a very long text: the "next" of the answer before.', 0, 1_000_000)) }),
     run: async (c, i) => {
       const m = await media(c, i.id, 'read'), said = (await visibleMedia(c)).filter((x) => x.props.transcriptOf === m.id), all = { ...medium(c, m, true), ...(said.length ? { transcripts: said.map((x) => x.id) } : {}) }
       if (i.with === 'camera-data') return { ...all, tags: await c.library.exif(m.id) }
       if (i.with === 'text') {
-        const parts = (await c.library.text(m.id)) ?? (said[0] ? await c.library.text(said[0].id) : null)
-        const own = !parts && /^text\//.test(m.mime) && m.size < 500_000 ? await c.library.data(m, 'original') : null
-        return { ...all, text: parts?.map((p) => filled({ text: p.text, page: p.page, second: p.start, speaker: p.speaker })) ?? (own ? new TextDecoder().decode(own.data) : 'Nothing was read in it yet.') }
+        const read = await c.library.text(m.id), heard = said[0] ? await c.library.text(said[0].id) : null, parts = read ?? heard
+        // what is read for the search is in pieces
+        const own = (isCode(m) ? !m.props.written : !parts && /^text\//.test(m.mime)) && m.size < 500_000 ? await c.library.data(m, 'original').catch(() => null) : null
+        const from = i.from ?? 0
+        let to = from
+        for (let size = 0; parts && to < parts.length && (to === from || size + parts[to].text.length <= AT_ONCE); to++) size += parts[to].text.length
+        return { ...all, ...(!own && parts && to < parts.length ? { next: to } : {}), text: own ? [{ text: decode(own.data) }] : (parts?.slice(from, to).map((p) => filled({ text: p.text, page: p.page, second: p.start, until: p.end, speaker: p.speaker, where: p.at })) ?? 'Nothing was read in it yet.'), ...(read && heard ? { said: heard.map((p) => filled({ text: p.text, second: p.start, speaker: p.speaker })) } : {}) }
       }
       if (i.with === 'versions') return { ...all, versions: (await c.library.versions(m.id)).map((v) => ({ written: iso(v.at), by: whoName(c.doc, v.by), text: v.text })) }
       const picture = i.with === 'picture' && (await c.library.data(m, 1600))
@@ -438,6 +449,30 @@ export const reading = [
     },
   }),
   action({
+    name: 'get_stacks',
+    title: 'api.get-stacks',
+    about: 'The gallery as it is shown: photos and videos on stacks, and those in smaller ones. They follow from the events, from recipes and guides with photos, and from when and where the photos were taken; nothing is stored. Without "stack" the whole gallery, with it what lies in that one, the newest first. "kind": event, doc (a recipe or guide), trip, day, part (of a day). Nearly equal photos (get_stack) are listed one by one.',
+    effect: 'read',
+    needs: ['photos.read', 'videos.read'],
+    input: object({ stack: maybe(text('"stack" of an entry of this list, to look into that one.', { maxLength: 80 })), flat: maybe(yes('Only photos and videos, without the stacks they lie on.')), ...paging }),
+    run: async (c, i) => {
+      const events = c.may('events.read'), all = new Map((await visibleMedia(c)).map((m) => [m.id, m]))
+      const items = await c.library.piles({ events: events ? eventSpans(c.doc) : [], front: frontLabels(c.doc) }), open = i.stack ? findPile(items, i.stack) : undefined
+      if (i.stack && !open) throw bad('There is no such stack')
+      const inside = open?.items ?? items, out = page<string | Pile>((i.flat ? flat(inside) : inside).filter((x) => typeof x !== 'string' || all.has(x)), i)
+      return {
+        ...out,
+        items: out.items.map((x) => {
+          if (typeof x === 'string') return medium(c, all.get(x)!)
+          const kind = pileKind(x.id), { title, sub } = pileName(c.doc, x), about = pileOf(x.id)
+          // what a document is called is only for those who may read it
+          const known = kind !== 'doc' || all.has(about)
+          return filled({ stack: x.id, kind: kind === 'bit' ? 'part' : kind, name: known ? title : undefined, about: sub, event: kind === 'event' ? about : undefined, document: kind === 'doc' && known ? about : undefined, from: clock(x.from), to: clock(x.to), photos: flat([x]).length, front: x.cover[0] })
+        }),
+      }
+    },
+  }),
+  action({
     name: 'get_similar',
     title: 'api.get-similar',
     about: 'Photos and videos that are similar to one, the most similar first: by who and what is on them, where and when they were taken and what they look like; what is rare counts more. Those in one stack with it are left out (get_stack).',
@@ -452,6 +487,11 @@ export const reading = [
   }),
 ]
 
+/** As a photo says it: the time on the clock there. */
+const clock = (at: number) => {
+  const t = new Date(at)
+  return new Date(at - t.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
 /** Not in the trash and readable, with the ids of those merged into others brought up to date. */
 export async function visibleMedia(c: Context) {
   return (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && sees(c, m)).map((m) => ({ ...m, links: m.links.map((l) => ({ ...l, thing: resolve(c, l.thing) })) }))

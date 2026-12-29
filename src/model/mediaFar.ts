@@ -1,5 +1,6 @@
 import { hasPicture, type Media } from './media'
 import type { Like } from './photoAlike'
+import type { Pile, Span } from './piles'
 import type { Pictured } from './stacks'
 
 /*
@@ -49,6 +50,10 @@ export type Rest = { entries: Media[]; next?: string }
 export type Counts = [string, number, string][]
 /** All stacks (stacks.ts), in each the one on top first; without: nothing changed since `of`. `left`: so many photos still have to be compared. */
 export type Stacks = { of: string; left: number; stacks?: string[][] }
+/** What stacks in stacks (piles.ts) are asked for with: the events of the address book, and as with `Stacks` the labels that count for the front. */
+export type PilesOf = { events: Span[]; front: string[]; known?: string }
+/** Without `items`: they are as they were with this `of`. */
+export type Piles = { of: string; items?: (string | Pile)[] }
 /** What photos are looked for that are similar to a photo of the library, or to this (`like`), and of a file that is not in it which are in one stack with it. */
 export type Similar = { id?: string; like?: Like; file?: Pictured }
 /** `stack`: only of a file, those it would be in one stack with. `similar`: all others, the most similar first. */

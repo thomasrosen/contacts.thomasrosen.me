@@ -1,10 +1,12 @@
 import type * as Y from 'yjs'
 import { create } from 'zustand'
+import { guarded, leftAlone, tryAgain } from './crashGuard'
 import { FACES_OPEN, facesOpen, lookForFaces, lookOf, rateFaces } from './faces'
 import { canMatch, comparable, describeFaces, loadPrints, namedFaces, unseen } from './faceMatch'
 import { docKind, hasPicture, isDocument, isPdf, isPicture, isSvg, isVideo, type Media } from './media'
 import type { Find } from './mediaFar'
-import { hasAll, library, loadMedia, mediaOf, nextPortion, onMediaChange, strong } from './mediaStore'
+import { hasAll, library, loadMedia, mediaOf, nextPortion, onMediaChange } from './mediaStore'
+import { strong } from './mediaMend'
 import { justArrived, savesData } from './newHere'
 import { hasText, loadTexts, pullTexts } from './mediaText'
 import { liveThings, resolveWho } from './ops'
@@ -32,6 +34,8 @@ import { currentSync, getSync } from './sync'
  *   only those with a name, and only a few of each person; not on the first day (newHere.ts). With more
  *   photos than are in memory (mediaStore.ts) a computer does the same, and those it added itself
  * - older photos that are not in memory come a part at a time once nothing else is left to do (`older`)
+ *
+ * A photo the page ended at twice is left alone here (crashGuard.ts), until somebody asks for all of them.
  */
 
 const SINCE_KEY = 'facesSince'
@@ -62,7 +66,7 @@ const usable = (m: Media) => m.ready && hasPicture(m) && (m.preview === 'ok' || 
 const visible = (m: Media) => m.ready && (usable(m) || (isPdf(m) && m.preview === 'ok') || isSvg(m))
 /** Files that are only known by what they say. */
 const wordy = (m: Media) => isDocument(m) && !visible(m) && ['pdf', 'text', 'file'].includes(docKind(m)) && !!hasText(m.id)
-const resting = (m: { id: string }) => Date.now() - (failed.get(m.id) ?? 0) < AGAIN
+const resting = (m: { id: string }) => leftAlone(m.id) || Date.now() - (failed.get(m.id) ?? 0) < AGAIN
 /** A video needs its small version, and who is who in it; a phone only does short ones. */
 const canLook = (m: Media) => !isVideo(m) || (m.props.video?.stream !== undefined && canMatch() && (strong() || m.props.video.seconds <= 60))
 const lookedAt = (m: Media) => m.props.facesAt ?? 0
@@ -192,7 +196,7 @@ function next(): Job | null {
     if (!walked()) return null
     localStorage.removeItem(SEE_KEY)
   }
-  const unread = seeable.filter((m) => (textOpen(m) || (big && lookOpen(m))) && !resting({ id: `see:${m.id}` }))
+  const unread = seeable.filter((m) => ((textOpen(m) && canLook(m)) || (big && lookOpen(m))) && !resting({ id: `see:${m.id}` }))
   const added = unread.find(isOwn)
   if (added) return { see: added, things: big, pause: 300 }
   const maps = all.filter((m) => sheetOpen(m) && !resting({ id: `map:${m.id}` })), map = maps.find(isOwn)
@@ -254,9 +258,14 @@ async function work() {
       const ok = (job.compare || (await lookForFaces(job.m, me))) && (!canMatch() || (await describeFaces(mediaOf(job.m.id) ?? job.m)))
       if (!ok) failed.set(job.m.id, Date.now())
     }
+    // the names `resting` knows them by; fingerprints are made of the smallest previews, many at once
+    const key = 'cut' in job ? job.cut : 'see' in job ? `see:${job.see.id}` : 'map' in job ? `map:${job.map.id}` : 'rate' in job ? `look:${job.rate.id}` : 'm' in job ? job.m.id : ''
+    const safe = () => (key ? guarded(key, look) : look())
     // only one of several open windows
-    if (navigator.locks) await navigator.locks.request('faces', look)
-    else await look()
+    if (navigator.locks) await navigator.locks.request('faces', safe)
+    else await safe()
+  } catch (err) {
+    console.error('look', err)
   } finally {
     working = false
     useFaceScan.setState({ now: null })
@@ -274,6 +283,7 @@ export function scanAllFaces() {
   localStorage.setItem(SINCE_KEY, String(Date.now()))
   walk = null
   failed.clear()
+  tryAgain()
   soon(0)
 }
 export function stopFaceScan() {
@@ -286,6 +296,7 @@ export function seeAll() {
   localStorage.setItem(SEE_KEY, String(Date.now()))
   walk = null
   failed.clear()
+  tryAgain()
   soon(0)
 }
 export function stopSeeing() {
@@ -321,4 +332,3 @@ export function watchFaces(book: Y.Doc, user: string) {
     document.removeEventListener('visibilitychange', wake)
   }
 }
-

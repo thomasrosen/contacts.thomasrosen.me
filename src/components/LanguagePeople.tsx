@@ -8,8 +8,10 @@ import { useApp } from '@/context'
 import { languageSpeakers, levelOf, type Speaker } from '@/model/languagePeople'
 import { languageLabel, LEVEL_FIELD, START_APPROX_FIELD, START_FIELD } from '@/model/languages'
 import { addProp, createThing, displayName, getThing, kindOf, personSubInfo, propsOf, propValue, setProp, val } from '@/model/ops'
+import { aboutThing } from '@/model/listFind'
 import { KIND } from '@/model/schema'
 import { Group } from './Grouped'
+import { FindGroup } from './ListFind'
 import { PersonPicker } from './PersonPicker'
 import { LevelLine, LevelPicker } from './LanguageRow'
 import { DateInput } from './DateInput'
@@ -120,12 +122,9 @@ export function LanguagePeople({ tag, custom, from }: { tag: string; custom?: st
         />
         {added && <QuickLevel key={added.propId} thingId={added.thingId} propId={added.propId} onDone={() => setAdded(null)} />}
       </Group>
-      <Group title={tr('common.n-persons-count', { n: exact.length })}>
-        {[...exact].sort(byName).map((s) => (
-          <SpeakerRow key={s.id} s={s} onOpen={() => clickThing(s.id, false)} />
-        ))}
+      <FindGroup title={tr('common.n-persons-count', { n: exact.length })} items={[...exact].sort(byName)} about={(s) => aboutThing(doc, s.id)} rows={(found) => found.map((s) => <SpeakerRow key={s.id} s={s} onOpen={() => clickThing(s.id, false)} />)}>
         {!exact.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('common.nobody')}</p>}
-      </Group>
+      </FindGroup>
       {related.length > 0 && (
         <Group title={tr('languagePeople.variants')}>
           {[...related].sort(byName).map((s) => (

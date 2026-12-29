@@ -32,8 +32,10 @@ type Marks = {
   adding: { kind: TagKind; shape: Shape; key: number; /** marked already, without a name */ link?: MediaLink; /** found by the device: its number */ face?: number } | null
   /** the next tap says where a comment is */
   commenting: boolean
+  /** fingers mark the text in the picture instead of moving it (PictureText.tsx) */
+  reading: boolean
 }
-const NOTHING: Marks = { hot: '', edit: '', adding: null, commenting: false }
+const NOTHING: Marks = { hot: '', edit: '', adding: null, commenting: false, reading: false }
 export const useMarks = create<Marks>(() => NOTHING)
 export const setMarks = (m: Partial<Marks>) => useMarks.setState(m)
 export const clearMarks = () => useMarks.setState(NOTHING)

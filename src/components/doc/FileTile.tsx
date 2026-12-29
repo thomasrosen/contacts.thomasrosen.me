@@ -1,12 +1,17 @@
-import { useState, type CSSProperties } from 'react'
+import { Fragment, useState, type CSSProperties } from 'react'
 import { useAnySrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
-import { docKind, isNote, isPacked, type Media } from '@/model/media'
+import { guideOf } from '@/model/documents'
+import type { Guide } from '@/model/guide'
+import { docKind, isCode, isNote, isPacked, type Media } from '@/model/media'
+import { INKS, inksIn, languageOf, type Ink } from '@/model/codeInks'
+import { beginning } from '@/model/longText'
 import { textNow } from '@/model/mediaText'
 import { readable } from '@/model/markdown'
 import { WAVE_BARS } from '@/model/wave'
 import { fileType } from '../photo/MediaView'
 import { PostIt, sheetCut } from '../PostIt'
+import { coverOf, GUIDE_ICONS } from './DocThumb'
 
 /*
  * How a file looks among all the others: each kind as the thing it is, in a square. `cqw` is a
@@ -155,8 +160,12 @@ const Label = ({ children }: { children: string }) => <span className="absolute 
 
 /** A square sheet without its upper right corner. */
 const SHEET = 'M3.6 0H70C72 0 73.6 0.7 75 2.1L97.9 25C99.3 26.4 100 28 100 30V96.4A3.6 3.6 0 0 1 96.4 100H3.6A3.6 3.6 0 0 1 0 96.4V3.6A3.6 3.6 0 0 1 3.6 0Z'
+const PAPER_INKS = Object.fromEntries(Object.entries({ ...INKS, comment: 'text-neutral-500', sign: 'text-neutral-400', error: 'text-red-600' }).map(([ink, look]) => [ink, look.split(' ').filter((c) => !c.startsWith('dark:')).join(' ')])) as Record<Ink, string>
 /** The words in it, as they stand on a small sheet. */
-const wordsIn = (m: Media) => readable((textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n').slice(0, 5000)).slice(0, 900).trim()
+function wordsIn(m: Media) {
+  const text = beginning(textNow(m.id)?.parts ?? [], 5000)
+  return (isCode(m) ? text : readable(text)).slice(0, 900).trim()
+}
 /** A note: the yellow sheet it is everywhere, square and with the corner of a document. */
 const Note = ({ m }: { m: Media }) => (
   <PostIt corner="30cqw" round="3.6cqw" className="block size-full">
@@ -165,6 +174,25 @@ const Note = ({ m }: { m: Media }) => (
     </span>
   </PostIt>
 )
+/** Paper is white in the dark too: always the colours for light. */
+function Colored({ m, text }: { m: Media; text: string }) {
+  let at = 0
+  return (
+    <>
+      {inksIn(text, languageOf(m, text)).map((p) => {
+        const before = text.slice(at, p.from)
+        at = p.to
+        return (
+          <Fragment key={p.from}>
+            {before}
+            <span className={PAPER_INKS[p.ink]}>{text.slice(p.from, p.to)}</span>
+          </Fragment>
+        )
+      })}
+      {text.slice(at)}
+    </>
+  )
+}
 function Sheet({ m, name }: { m: Media; /** what stands on it when nothing could be read */ name?: string }) {
   const text = wordsIn(m)
   return (
@@ -178,7 +206,7 @@ function Sheet({ m, name }: { m: Media; /** what stands on it when nothing could
           </g>
         </g>
       </svg>
-      {text ? <span className="absolute inset-0 overflow-hidden p-[9cqw] pr-[29cqw] text-[5.2cqw] leading-[1.5] break-words whitespace-pre-wrap">{text}</span> : name && <Label>{name}</Label>}
+      {text ? <span className={cn('absolute inset-0 overflow-hidden p-[9cqw] pr-[29cqw] text-[5.2cqw] leading-[1.5] break-words whitespace-pre-wrap', isCode(m) && 'font-mono text-[4.6cqw]')}>{isCode(m) ? <Colored m={m} text={text} /> : text}</span> : name && <Label>{name}</Label>}
     </span>
   )
 }
@@ -253,12 +281,31 @@ function Box({ name }: { name: string }) {
   )
 }
 
+/** A recipe or instructions: the finished dish, or a sheet of its paper with the sign for what it is. */
+function GuideTile({ guide }: { guide: Guide }) {
+  const cover = coverOf(guide), src = useAnySrc(cover, 400), Icon = GUIDE_ICONS[guide.kind]
+  return (
+    <span data-guide className={cn(print, 'size-full bg-(--guide-paper) text-(--guide-ink)')}>
+      {src ? (
+        <>
+          <img src={src} alt="" draggable={false} className="size-full object-cover" />
+          <span className="absolute bottom-[5cqw] left-[5cqw] flex size-[22cqw] items-center justify-center rounded-full bg-(--guide-paper) shadow-[0_1px_4px_rgb(0_0_0/0.3)]">
+            <Icon filled className="size-[13cqw]" />
+          </span>
+        </>
+      ) : (
+        <Icon filled className="absolute inset-0 m-auto size-[46cqw] opacity-80" />
+      )}
+    </span>
+  )
+}
+
 /** A tile as wide as its column. */
 export function FileTile({ m }: { m: Media }) {
-  const kind = docKind(m), name = fileType(m).slice(0, 5)
+  const kind = docKind(m), name = fileType(m).slice(0, 5), guide = guideOf(m)
   return (
     <span className="@container flex aspect-square w-full items-center justify-center">
-      {isNote(m) ? <Note m={m} /> : kind === 'image' || kind === 'video' ? <Picture m={m} film={kind === 'video'} /> : kind === 'pdf' ? <Pdf m={m} /> : kind === 'table' ? <Table m={m} /> : kind === 'audio' ? <Audio m={m} /> : isPacked(m) ? <Box name={name} /> : <Sheet m={m} name={kind === 'text' ? undefined : name} />}
+      {guide ? <GuideTile guide={guide} /> : isNote(m) ? <Note m={m} /> : kind === 'image' || kind === 'video' ? <Picture m={m} film={kind === 'video'} /> : kind === 'pdf' ? <Pdf m={m} /> : kind === 'table' ? <Table m={m} /> : kind === 'audio' ? <Audio m={m} /> : isPacked(m) ? <Box name={name} /> : <Sheet m={m} name={kind === 'text' && !isCode(m) ? undefined : name} />}
     </span>
   )
 }

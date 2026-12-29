@@ -23,6 +23,7 @@ import { SearchPage } from '@/components/SearchPage'
 import { Documents } from '@/components/doc/Documents'
 import { Photos } from '@/components/photo/Photos'
 import { PhotoViewer } from '@/components/photo/PhotoViewer'
+import { toAlbums } from '@/components/photo/albums'
 import { ErrorBoundary, RecoveryActions } from '@/components/Recovery'
 import { useSyncStatus } from '@/components/Settings'
 import { signOutAndWipe } from '@/model/sync'
@@ -34,7 +35,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
+import { searchUpdate, useAppUpdate } from '@/model/appUpdate'
 import { Ctx, useApp, type AppCtx, type MainView, type Selection, type View } from '@/context'
+import { Timers } from '@/components/doc/Timers'
 import { BottomBar, PersonMenus } from '@/components/PersonActions'
 import { useAroundMe } from '@/hooks/useAroundMe'
 import { useCompact } from '@/hooks/useCompact'
@@ -51,6 +54,7 @@ import { meant } from '@/model/mentions'
 import { nameMentions } from '@/model/writtenText'
 import { watchDocuments } from '@/model/documents'
 import { watchFaces } from '@/model/faceScan'
+import { watchVoices } from '@/model/voiceScan'
 import { isDocument } from '@/model/media'
 import { goOnWithAll } from '@/model/mediaSoon'
 import { loadMedia, mediaOf, onMediaMessage } from '@/model/mediaStore'
@@ -66,7 +70,7 @@ import { canLeave, desktop, setUpAgain } from '@/model/desktop'
 import { watchLimit } from '@/model/storageLimit'
 import { DesktopStart } from '@/components/DesktopSettings'
 import { ENTER_ERRORS, ServerChoice, type Choice } from '@/components/Servers'
-import { ask, onServer, serverState, serverTrouble } from '@/browser/page'
+import { ask, NOT_LOADED, onServer, serverState, serverTrouble } from '@/browser/page'
 import { syncGeo } from '@/model/geoCache'
 import { endSplash } from '@/lib/splash'
 import { LoadingScreen } from '@/components/LoadingScreen'
@@ -79,7 +83,7 @@ import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
 import { currentSelection, listShown, selectionKey, useSelection, useUi, type SheetSnap } from '@/state/ui'
 import { SheetHeader, useShownPage } from '@/components/SheetNav'
-import { TopFade, viewGround } from '@/components/TopFade'
+import { SearchFade, TopFade, viewGround } from '@/components/TopFade'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
 import { useDark } from '@/hooks/useDark'
 
@@ -317,6 +321,7 @@ function PhotoSync() {
   useEffect(() => watchDocuments(doc, user), [doc, user])
   useEffect(() => nameMentions((id) => nameOf(doc, meant(doc, id) || id)), [doc])
   useEffect(() => watchFaces(doc, user), [doc, user])
+  useEffect(() => watchVoices(doc, user), [doc, user])
   useEffect(() => {
     if (!online) return
     void loadMedia().then(loadTexts).then(goOnWithAll)
@@ -383,6 +388,14 @@ function FirstLoad() {
     }
   }, [connected])
   const stuck = !!trouble || (late && loading)
+  // nothing works here: a new version is taken without asking
+  const phase = useAppUpdate((u) => u.phase)
+  useEffect(() => {
+    if (trouble) void searchUpdate(true)
+  }, [trouble])
+  useEffect(() => {
+    if (trouble && (phase === 'downloading' || phase === 'ready')) useAppUpdate.setState({ wanted: true })
+  }, [trouble, phase])
   useEffect(() => {
     if (loading || stuck) endSplash()
   }, [loading, stuck])
@@ -390,9 +403,9 @@ function FirstLoad() {
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-3 bg-muted/30 p-6 text-center">
       <CloudOff className="size-8 text-muted-foreground" />
-      <p className="font-medium">{trouble ? tr('app.database-failed') : tr('common.offline')}</p>
-      <p className="max-w-96 text-sm break-words text-muted-foreground">{trouble || tr('app.first-load-offline')}</p>
-      <RecoveryActions />
+      <p className="font-medium">{trouble === NOT_LOADED ? tr('app.not-loaded') : trouble ? tr('app.database-failed') : tr('common.offline')}</p>
+      <p className="max-w-96 text-sm break-words text-muted-foreground">{trouble === NOT_LOADED ? tr('app.not-loaded-about') : trouble || tr('app.first-load-offline')}</p>
+      <RecoveryActions showBackups={trouble !== NOT_LOADED} showReset={trouble !== NOT_LOADED} />
     </div>
   )
 }
@@ -462,7 +475,11 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   const setView = (v: View) => setUi({ view: v })
   const setFilter = (f: Filter) => setUi({ filter: f })
   const setListOpen = (open: boolean) => setUi({ lists: { ...useUi.getState().lists, [useUi.getState().mainView]: open } })
-  const setMainView = (view: MainView) => go({ view })
+  const setMainView = (view: MainView) => {
+    const u = useUi.getState()
+    if (view === 'photos' && u.mainView === 'photos' && !u.page && !u.openPhoto) toAlbums()
+    else go({ view })
+  }
   useAroundMe(doc, filter, () => setUi({ filter: { ...useUi.getState().filter } }))
   const setSheetSnap = (snap: SheetSnap) => setUi({ sheetSnap: snap })
   const setPicked = (next: string[]) => {
@@ -786,11 +803,13 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
               )}
               {/* over what scrolls, under the buttons a view has itself (z-10) */}
               {!(compact && onList) && <TopFade className="z-9 h-(--toolbar-top)" />}
+              <SearchFade />
             </div>
             {shown && <PageView page={shown} />}
             <BottomBar onMessage={setNote} />
             <PersonMenus />
             <PhotoViewer />
+            <Timers />
             <CountViews shown={shown} />
             {/* desktop: a floating card above a drawing, so the drawing keeps its size and position; a page makes room for it */}
             {editing && !compact && (

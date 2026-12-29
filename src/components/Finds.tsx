@@ -1,14 +1,15 @@
 import { tr } from '@/i18n'
-import { CalendarDays, Contact, Ellipsis, History, Images, ScanSearch, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, QuestionMark, Search, Users } from '@/components/icons'
+import { CalendarDays, Contact, Ellipsis, History, Images, ScanSearch, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, QuestionMark, Search, Stacks, Users } from '@/components/icons'
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/IconButton'
 import { useApp, type MainView } from '@/context'
 import { useAiSearch } from '@/hooks/useAiSearch'
 import { useDocVersion } from '@/hooks/useY'
+import { findHelp, helpOf } from '@/help'
 import { cn } from '@/lib/utils'
 import { docTitle } from '@/model/documents'
 import { eventOf, eventPlace, whenText } from '@/model/events'
-import { addToken, LOOSE, tokenLabel, VIEW_FILTERS, type Filter, type MediaRole, type Sort, type Token, type ViewFilter } from '@/model/filter'
+import { addToken, LOOSE, tokenLabel, type Filter, type MediaRole, type Sort, type Token } from '@/model/filter'
 import { useManyPhotos } from '@/model/mediaMany'
 import { hasAll, useMediaVersion, want } from '@/model/mediaStore'
 import { displayName, getThing, idsOf, isDeleted, kindOf, personSubInfo } from '@/model/ops'
@@ -22,10 +23,12 @@ import { printQuery, type Query, type SearchKind } from '@/model/searchLanguage'
 import { sayQuery } from '@/model/searchSays'
 import { selectionOf, useUi, type Recent } from '@/state/ui'
 import { Dot } from './Categories'
+import { ChoiceCell, ChoiceGrid, Choices, likeTyped, tagIn } from './Choices'
 import { docSub, DocThumb } from './doc/DocThumb'
 import { openDocument } from './doc/Documents'
 import { goDay, useOpenLinked } from './facts/open'
 import { FactRow } from './facts/parts'
+import { HelpRow } from './Help'
 import { ListRow, RowText } from './ListRow'
 import { MAIN_VIEWS } from './MainViewSwitch'
 import { MediaCrop } from './photo/MediaView'
@@ -34,17 +37,13 @@ import { chooseFile, PictureIcon } from './photo/pictureSearch'
 import { thingSub } from './photo/things'
 import { SelectionEmoji } from './PlaceParts'
 import { ThingAvatar } from './ThingAvatar'
+import { useViewChoices } from './viewChoices'
 
 /*
  * What the search finds (model/search.ts): under the field a part of it, on the page of the search
  * (SearchPage.tsx) all of it. Both are the same, only longer or shorter.
  */
 
-/** What can be narrowed down in the view this filter belongs to. */
-export function useViewFilters(): ViewFilter[] {
-  const { side, mainView } = useApp()
-  return VIEW_FILTERS[side === 'list' ? 'list' : mainView]
-}
 /** Whether there are photos or files in the view this search belongs to. */
 export function useShowsMedia() {
   const { side, mainView } = useApp()
@@ -146,6 +145,7 @@ export function TokenIcon({ token, size = 36 }: { token: Token; size?: number })
   if (token.k === 'kind' && token.id === LOOSE) return icon(<Images />)
   if (token.k === 'kind') return icon(token.id === KIND.org ? <Contact /> : <Users />)
   if (token.k === 'like' || token.k === 'stack') return <PictureIcon id={token.id} size={size} />
+  if (token.k === 'pile') return icon(<Stacks />)
   if (token.k === 'area' || (token.k === 'hint' && token.id.startsWith('geo:'))) return icon(<MapPin />)
   if (token.k === 'family') return icon(<Users />)
   if (token.k === 'links') return icon(<Link />)
@@ -207,11 +207,11 @@ const TITLES: Record<Group, string> = { people: tr('common.persons'), orgs: tr('
 // ---------------------------------------------------------------- before anything is typed
 
 /** The last searches, on this device only. */
-export function RecentFinds({ onDone, onWrite }: { onDone: () => void; /** puts it into the field */ onWrite: (text: string) => void }) {
+export function RecentFinds({ max = Infinity, onDone, onWrite }: { max?: number; onDone: () => void; /** puts it into the field */ onWrite: (text: string) => void }) {
   const { doc } = useApp()
   const { narrow } = useFind(onDone)
   const recent = useUi((u) => u.recent)
-  const known = recent.filter((r) => ('open' in r ? !isDeleted(getThing(doc, r.open)) : 'text' in r || ['text', 'kind', 'color', 'query'].includes(r.token.k) || !isDeleted(getThing(doc, r.token.id))))
+  const known = recent.filter((r) => ('open' in r ? !isDeleted(getThing(doc, r.open)) : 'text' in r || ['text', 'kind', 'color', 'query'].includes(r.token.k) || !isDeleted(getThing(doc, r.token.id)))).slice(0, max)
   if (!known.length) return null
   return (
     <Section title={tr('search.recent')} action={<button className={actionClass} onClick={() => useUi.getState().set({ recent: [] })}>{tr('search.recent-clear')}</button>}>
@@ -242,6 +242,7 @@ const SIGNS = [
 ]
 /** What can be typed, as examples: a tap puts one into the field. */
 export function SearchHelp({ onWrite }: { onWrite: (text: string) => void }) {
+  const { select } = useApp()
   return (
     <>
       {([[tr('search.examples'), EXAMPLES], [tr('search.signs'), SIGNS]] as const).map(([title, list]) => (
@@ -253,6 +254,9 @@ export function SearchHelp({ onWrite }: { onWrite: (text: string) => void }) {
           ))}
         </Section>
       ))}
+      <Section title={tr('help.title')} action={<button className={actionClass} onClick={() => select({ kind: 'help', id: '' })}>{tr('help.all')}</button>}>
+        {['search', 'search-language', 'what-it-can'].map((id) => <HelpRow key={id} help={helpOf(id)!} />)}
+      </Section>
     </>
   )
 }
@@ -289,37 +293,50 @@ function useFound(whole?: Group) {
   return { text, found, ai }
 }
 
-/** Under the field: the last searches, or a part of what is found. */
+/** So many of the last searches stand under the field; the page of the search has all of them. */
+const FEW = 3
+
+/** Under the field: what the view can be narrowed down by and the last searches, or a part of what is found. */
 export function Finds({ onDone, onWrite }: { onDone: () => void; /** the field has another text now */ onWrite: () => void }) {
   const { doc, filter, setFilter } = useApp()
   const { text, found, ai } = useFound()
+  const choices = useViewChoices(), tags = likeTyped(choices, tagIn(filter.query))
   const write = (query: string) => {
     setFilter({ ...filter, query })
     onWrite()
   }
+  // a # was typed: the labels there are
+  if (tags.length) return <div className="py-1.5"><ChoiceGrid>{tags.map(({ key, onPick, ...c }) => <ChoiceCell key={key} {...c} onClick={onPick} />)}</ChoiceGrid></div>
   if (found) return <Results text={text} found={found} ai={ai} onDone={onDone} onWrite={write} />
   return (
-    <>
-      <RecentFinds onDone={onDone} onWrite={write} />
-      <div className="px-1.5 py-1.5">
-        <Row
-          icon={<span className={tile}><ScanSearch /></span>}
-          title={tr('pictureSearch.start')}
-          onClick={() => {
-            chooseFile(doc, filter)
-            onDone()
-          }}
-        />
-        <Row
-          icon={<span className={tile}><Lightbulb /></span>}
-          title={tr('search.help')}
-          onClick={() => {
-            useUi.getState().go({ view: 'search', filter: { ...filter, query: '', tokens: [] } })
-            onDone()
-          }}
-        />
-      </div>
-    </>
+    <Choices
+      entries={choices}
+      after={
+        <>
+          <RecentFinds max={FEW} onDone={onDone} onWrite={write} />
+          <div className="border-t border-foreground/10 py-1.5">
+            <ChoiceGrid>
+              <ChoiceCell
+                icon={<ScanSearch />}
+                label={tr('pictureSearch.start')}
+                onClick={() => {
+                  chooseFile(doc, filter)
+                  onDone()
+                }}
+              />
+              <ChoiceCell
+                icon={<Lightbulb />}
+                label={tr('search.help')}
+                onClick={() => {
+                  useUi.getState().go({ view: 'search', filter: { ...filter, query: '', tokens: [] } })
+                  onDone()
+                }}
+              />
+            </ChoiceGrid>
+          </div>
+        </>
+      }
+    />
   )
 }
 /** On the page of the search: everything. */
@@ -434,7 +451,23 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
       )),
   }
   const shown: Record<Group, number> = { people: people.length, orgs: orgs.length, events: events.length, topics: topics.length, places: places.length + areas.length, days: days.length, facts: facts.length, photos: Math.min(photos.length, 16), documents: documents.length }
-  const nothing = !filters.length && !found.order.length
+  // the help: under the field only what is about just that, on the page also where it is only mentioned
+  const help = useMemo(() => findHelp(text).filter((x) => x.score >= (page ? 0.3 : 0.6)).slice(0, page ? 6 : 3), [text, page]), helpFirst = !!help.length && help[0].score > Math.max(0.85, found.best)
+  const nothing = !filters.length && !found.order.length && !help.length
+  const helpRows = help.length > 0 && (
+    <Section title={tr('help.title')}>
+      {help.map((x) => (
+        <HelpRow
+          key={x.help.id}
+          help={x.help}
+          onOpen={() => {
+            rememberText(text)
+            onDone()
+          }}
+        />
+      ))}
+    </Section>
+  )
   return (
     <>
       {!page && (
@@ -496,11 +529,13 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
           )}
         </Section>
       )}
+      {helpFirst && helpRows}
       {found.order.map((g) => (
         <Section key={g} title={TITLES[g]} action={page && whole !== g && count(g) > shown[g] ? <button className={actionClass} onClick={() => (g === 'photos' && far ? useUi.getState().go({ view: 'photos', photoPage: 'all' }) : onWhole(g))}>{tr('search.show-group', { n: count(g) })}</button> : undefined}>
           {rows[g]()}
         </Section>
       ))}
+      {!helpFirst && helpRows}
       {nothing && <p className="px-4 pt-3 pb-5 text-center text-sm text-muted-foreground">{tr('common.no-results')}</p>}
     </>
   )

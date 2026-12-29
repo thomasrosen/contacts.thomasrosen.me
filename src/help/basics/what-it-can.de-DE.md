@@ -1,0 +1,31 @@
+---
+about: Was im Adressbuch Platz hat, was die App damit macht und was sie nicht kann.
+words: Überblick, Funktionen, Möglichkeiten, Einführung, Grenzen, Anleitung
+tools: overview, get_options
+---
+# Was die App kann
+
+Contacts ist ein gemeinsames Adressbuch. Alle, die [angemeldet](help:accounts) sind, sehen und ändern dasselbe.
+
+## Was hinein kann
+
+- [Personen und Organisationen](help:people) mit Telefon, E-Mail, Adressen, Daten und Profilen
+- [Verbindungen](help:connections) zwischen ihnen: Familie, Freundschaft, Arbeit, Mitgliedschaft
+- [Termine](help:events), [Orte](help:places) und [Fakten](help:facts)
+- [Fotos und Videos](help:photos), [Dateien](help:documents) und [Aufnahmen](help:recordings)
+- [Notizen](help:notes) und [Quellen](help:sources) zu allem
+
+## Was die App daraus macht
+
+- eine [Suche](help:search) über alles, die ganze Sätze versteht
+- Karte, Kalender, [Stammbäume](help:family), [Organigramme](help:org-charts), Graph und Statistik
+- Vorschläge zum [Aufräumen](help:tidy-up)
+
+Alles geht auch [ohne Internet](help:servers). Eine KI wie Claude kann mitlesen und eintragen, wenn du sie [verbindest](help:ai).
+
+## Was sie nicht kann
+
+- Nachrichten oder Einladungen verschicken. Anrufen, schreiben und mailen öffnet die passende App
+- einzelne Einträge vor anderen verbergen, die angemeldet sind
+- Fotos bearbeiten, außer sie zu drehen
+- die Kontakte auf dem iPhone ohne [eigenen Account](help:iphone) ändern

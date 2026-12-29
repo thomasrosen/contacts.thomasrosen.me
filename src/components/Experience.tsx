@@ -3,10 +3,12 @@ import { tr } from '@/i18n'
 import { useApp } from '@/context'
 import { experienceGroups } from '@/model/experience'
 import { categoryOf, displayName, getThing, kindOf, linkApprox, linkLabel, val, type Link, dateVal } from '@/model/ops'
+import { aboutThing } from '@/model/listFind'
 import { formatPeriod, totalSpan } from '@/model/period'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
-import { AddRow, Group, useReadOnly } from './Grouped'
+import { AddRow, useReadOnly } from './Grouped'
+import { FindGroup } from './ListFind'
 import { Markdown } from './Markdown'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -50,10 +52,17 @@ export function ExperienceGroup({ id, onAdd }: { id: string; onAdd: () => void }
   )
   const edit = (org: string) => select({ kind: 'pair', a: id, b: org })
 
+  const about = (g: (typeof groups)[number]) => {
+    const its = [...new Set([g.org, ...g.entries.map((e) => e.org)])].map((org) => aboutThing(doc, org))
+    const kinds = g.entries.map(({ l }) => linkLabel(categoryOf(doc, l.category), l, id))
+    return {
+      text: [...its.map((x) => x.text), ...kinds.map((k) => k.text), ...g.entries.flatMap(({ l }) => [wordText(doc, val(l.t, 'role')), val(l.t, 'note')])].join('\n'),
+      facets: [...kinds.map((k) => ({ of: 'links', key: k.text, label: k.text, color: k.color })), ...its.flatMap((x) => x.facets)],
+    }
+  }
   if (useReadOnly() && !count) return null
   return (
-    <Group title={tr('experience.title-n', { count })}>
-      {groups.map(({ org, entries }) => {
+    <FindGroup title={tr('experience.title-n', { count })} items={groups} about={about} rows={(found) => found.map(({ org, entries }) => {
         if (entries.length === 1)
           return (
             <div key={org} data-person-menu={org} className="flex gap-3 px-3 py-3">
@@ -92,8 +101,8 @@ export function ExperienceGroup({ id, onAdd }: { id: string; onAdd: () => void }
             </div>
           </div>
         )
-      })}
+      })}>
       <AddRow label={tr('common.org-add')} onClick={onAdd} />
-    </Group>
+    </FindGroup>
   )
 }

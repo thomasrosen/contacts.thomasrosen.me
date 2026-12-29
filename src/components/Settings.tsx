@@ -4,7 +4,7 @@ import { ChangelogDialog } from './Changelog'
 import { TextsDialog } from './TextsDialog'
 import { LanguageItem } from './LanguageSettings'
 import { locale, number, tr } from '@/i18n'
-import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Bell, Briefcase, Cable, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, Key, Loader, LogOut, Map as MapIcon, MapPinned, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
+import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Bell, Briefcase, Cable, CalendarDays, Check, CircleHelp, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, Key, Loader, LogOut, Map as MapIcon, MapPinned, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { openServers, ServerSettingsDialog } from './ServerSettings'
 import { useUpdates } from './Updates'
@@ -275,6 +275,9 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           </MenuSub>
           <MenuItem onClick={() => setConnectOpen(true)}>
             <Cable /> {tr('settings.connect-ai')}
+          </MenuItem>
+          <MenuItem onClick={() => select({ kind: 'help', id: '' })}>
+            <CircleHelp /> {tr('help.title')}
           </MenuItem>
           <MenuSub>
             <MenuSubTrigger>

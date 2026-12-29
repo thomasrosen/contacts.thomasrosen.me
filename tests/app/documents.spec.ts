@@ -3,7 +3,7 @@ import { getThing, propsOf, propValue } from '@/model/ops'
 import { expect, newName, newPerson, newPhoto, openApp, test } from './app'
 import { device } from './server'
 
-test('Dateien stehen alle zusammen, der Filter lässt Dateitypen weg; von einem Foto geht es zurück zu den Dateien und wieder vor', async ({ page }) => {
+test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem Foto geht es zurück zu den Dateien und wieder vor', async ({ page }) => {
   const name = newName(), at: [number, number] = [7, 51], text = Buffer.from('Hallo'), none = { w: 0, h: 0 }
   await newPhoto(`${name} Zettel`, at, text, none, {}, 'text/plain')
   await newPhoto(`${name} Ton`, at, text, none, {}, 'audio/mp4')
@@ -15,11 +15,13 @@ test('Dateien stehen alle zusammen, der Filter lässt Dateitypen weg; von einem 
   await expect(sound).toBeVisible()
   await expect(page.getByText(`${name} Bild`)).toBeVisible()
 
-  await page.getByRole('button', { name: 'Filter' }).click()
+  const field = page.locator('[data-search-field]').filter({ visible: true })
+  await field.click()
+  await page.getByRole('button', { name: 'Dateitypen' }).click()
   await page.getByRole('switch', { name: 'Audio' }).click()
   await expect(sound).toHaveCount(0)
   await expect(paper).toBeVisible()
-  await page.getByRole('button', { name: 'Zurücksetzen' }).click()
+  await page.getByRole('button', { name: 'Dateitypen entfernen' }).click()
   await expect(sound).toBeVisible()
   await page.keyboard.press('Escape')
 
@@ -191,4 +193,45 @@ test('Eine Notiz an einer Person ist ein Dokument, und beides sagt dasselbe', as
   expect(notes).toEqual(['Baut Teleskope'])
   await page.getByRole('button', { name: /^Zurück/ }).filter({ visible: true }).last().click()
   await expect(page.locator('[data-note]').filter({ visible: true }).first()).toContainText('Baut Teleskope')
+})
+
+test('Eine Zeitangabe im Rezept startet einen Timer, der woanders weiterläuft, klingelt und zurückführt', async ({ page }) => {
+  const name = newName(), more = Array.from({ length: 12 }, (_, i) => `${i + 1}. **Schritt ${i + 1}:** Rühren und warten.`).join('\n')
+  await newPhoto(name, [7, 51], Buffer.from(`# ${name}\n\n## Zubereitung\n\n${more}\n13. **Kochen:** Dann 20 Minuten köcheln.\n`), { w: 0, h: 0 }, { labels: ['org-category-recipe'] }, 'text/markdown')
+  await openApp(page, (await newPerson('Otto')).id, { view: 'documents' })
+  await page.getByText(name).first().click()
+  const time = page.getByRole('button', { name: /20 Minuten/ })
+  await time.click()
+  await page.getByRole('button', { name: 'Zurück zu Dateien' }).click()
+  await expect(time).toHaveCount(0)
+  const timer = page.getByRole('group', { name: 'Kochen' })
+  await expect(timer.getByRole('timer')).toHaveText(/^(20:00|19:5\d)$/)
+  await timer.getByRole('button', { name: 'Pause' }).click()
+  await expect(timer.getByRole('button', { name: 'Timer beenden' })).toBeVisible()
+  await timer.getByRole('button', { name: 'Weiter' }).click()
+  // it goes on while the app is closed, and nearly all of it is over when it comes back
+  await page.evaluate(() => localStorage.setItem('timers', JSON.stringify(JSON.parse(localStorage.getItem('timers')!).map((t: object) => ({ ...t, ends: Date.now() + 4000 })))))
+  await page.reload()
+  const over = page.getByRole('alertdialog')
+  await expect(over).toBeVisible({ timeout: 10_000 })
+  await over.getByRole('button', { name: /^Kochen/ }).click()
+  await expect(over).toHaveCount(0)
+  await expect(time).toBeInViewport()
+  await expect(timer).toHaveCount(0)
+})
+
+test('Was am Ende einer sehr langen Datei steht, findet die Suche und zeigt es', async ({ page }) => {
+  const word = `zwergplanet${Date.now()}`, name = newName()
+  const text = JSON.stringify([...Array.from({ length: 30_000 }, (_, i) => ({ nummer: i, objekt: `Stern ${i}`, sichtbar: true })), { objekt: word }], null, 2)
+  expect(text.length).toBeGreaterThan(2_000_000)
+  await newPhoto(name, [7, 51], Buffer.from(text), { w: 0, h: 0 }, {}, 'application/json')
+  await openApp(page, (await newPerson('Otto')).id, { view: 'documents' })
+  await page.locator('[data-search-field]').filter({ visible: true }).click()
+  await page.keyboard.type(word)
+  const tile = page.locator('[data-tile], button, a').filter({ hasText: name }).filter({ visible: true }).first()
+  await expect(tile).toBeVisible({ timeout: 20_000 })
+  await page.keyboard.press('Escape')
+  await tile.click()
+  await expect(page.locator('[data-doc-text] .text-hit')).toHaveText(word)
+  await expect(page.locator('[data-doc-text] .text-hit')).toBeInViewport()
 })
