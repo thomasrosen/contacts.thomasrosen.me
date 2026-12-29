@@ -104,7 +104,7 @@ export function PlaceSpot({ place, emoji, onGeo, fixed, sheet, onSheet }: { plac
         <Suspense>
           <SpotMap center={at} kind={center ? kind : sheet || (lastSeen && lastSeen.zoom > 9) ? 'area' : 'country'} focus={focus} emoji={emoji} moving={moving} onMove={setMoved} sheet={sheet} pin={moving || !!center} />
         </Suspense>
-        {!moving && <button className="absolute inset-0 cursor-pointer" title={tr('common.show-on-map')} aria-label={tr('common.show-on-map')} onClick={() => (sheet && onSheet ? onSheet(sheet) : openMap({ center: at, zoom: 16.5 }))} />}
+        {!moving && <button className="absolute inset-0 cursor-pointer" title={tr('common.show-on-map')} aria-label={tr('common.show-on-map')} onClick={() => (sheet && onSheet ? onSheet(sheet) : openMap({ center: at, zoom: kind === 'country' ? 4 : kind === 'city' ? 11 : 16.5 }))} />}
         {loading && (
           <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-background/85 py-1.5 text-xs backdrop-blur">
             <Loader className="size-3.5 animate-spin" /> {tr('common.loading')}

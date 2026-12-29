@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { builtIn } from './countries'
 import { GEO_VERSION, type GeoEntry } from './geoData'
 import { ask, jsonBody, onServer, request } from '@/browser/page'
 
@@ -38,6 +39,11 @@ export const loadGeo = () => (loaded ??= syncGeo())
 onServer('ready', () => loaded && void syncGeo())
 
 export const geoEntry = (key: string) => entries.get(key)
+/** The same to be shown: a country or a big town the map has not loaded is known roughly by the app itself. */
+export const shownEntry = (key: string) => {
+  const e = entries.get(key)
+  return e && !e.missing ? e : (builtIn(key) ?? e)
+}
 export const geoEntries = () => entries
 /** Re-renders when map data arrives. */
 export function useGeoVersion() {

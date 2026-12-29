@@ -35,9 +35,9 @@ export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
       if (!p || !(p.name || p.parts || p.geo)) return setState(tr('common.link-no-place'))
       const id = addShared(doc, user, p), t = getThing(doc, id)
       const org = kindOf(t) === KIND.org, adr = org ? orgAddress(t) : undefined
-      const { center } = placeSpot(org ? (adr ? whereIs(doc, adr) : { parts: {} }) : t ? placeInfo(doc, id, t) : { parts: p.parts! })
+      const { center, rough } = placeSpot(org ? (adr ? whereIs(doc, adr) : { parts: {} }) : t ? placeInfo(doc, id, t) : { parts: p.parts! })
       select(org ? { kind: 'things', ids: [id] } : t ? { kind: 'place', id } : { kind: 'adr', facet: 'streetAddress', parts: p.parts! })
-      if (center) requestMapCamera({ center, zoom: 15 })
+      if (center && !rough) requestMapCamera({ center, zoom: 15 })
       onClose()
     } catch {
       if (n === latest.current) setState(navigator.onLine ? tr('common.link-unreadable') : tr('common.online-only'))

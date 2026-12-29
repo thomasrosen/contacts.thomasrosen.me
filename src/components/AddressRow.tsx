@@ -35,7 +35,7 @@ import { addShared, mapLabel } from '@/model/placesImport'
 import { addressAtSpot, categoriesOf, formatGeo, linkedPlace, linkTo, linkToOrg, orgOf, personLabels, placeInfo, placeTitle, setSpot } from '@/model/places'
 import { addressQuery, MAP_SERVICES, orgQuery, placeQuery, type MapQuery } from '@/model/mapLinks'
 import { useGeoVersion } from '@/model/geoCache'
-import { PLACE_FACETS, targetOf } from '@/model/geoData'
+import { exactTarget } from '@/model/geoData'
 import { placeOf } from '@/model/geoPeople'
 import { KIND, type YProp, type YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
@@ -250,7 +250,7 @@ function AddressPreview({ parts, from, query, children }: { parts: AddressParts;
   }, [])
   const at = placeOf(parts)
   // not loaded yet: the most exact place it could be, where it can be loaded
-  const target = at?.target ?? PLACE_FACETS.map((f) => targetOf(f, parts)).find((t) => !!t)
+  const target = at && !at.rough ? at.target : exactTarget(parts)
   if (!target) return null
   return (
     <div ref={box} className="relative shrink-0 self-stretch overflow-hidden rounded-xl" style={{ width: THUMB, minHeight: THUMB }}>
@@ -259,7 +259,7 @@ function AddressPreview({ parts, from, query, children }: { parts: AddressParts;
         render={
           <button
             className={cn('absolute inset-0 transition hover:brightness-95', noCallout)}
-            title={at ? tr('address.on-map-who', { name: at.entry.name }) : tr('address.no-map-load')}
+            title={at ? tr('address.on-map-who', { name: at.rough ? at.target.label : at.entry.name }) : tr('address.no-map-load')}
             onClick={() => select({ kind: 'adr', facet: target.facet, parts: target.parts, from })}
           />
         }
