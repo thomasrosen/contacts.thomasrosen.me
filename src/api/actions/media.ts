@@ -7,6 +7,7 @@ import { labelPatch, labelsOn, mediaUse, unlabelPatch } from '../../model/mediaL
 import { joinPatches, partPatches, stackAround } from '../../model/stacks'
 import { orgCategories, parseGeo } from '../../model/places'
 import { KIND } from '../../model/schema'
+import { linesOf, sayVoice, voicesOf } from '../../model/voices'
 import { transcriptText } from '../../model/writtenText'
 import { medium, nameOf, ref } from '../describe'
 import { geo, spot } from '../given'
@@ -162,6 +163,28 @@ export const mediaActions = [
     run: async (c, i) => {
       const m = await recording(c, i.id)
       return { ...medium(c, await transcribed(c, m, i.transcript, i.ai), true), parts: i.transcript.length }
+    },
+  }),
+  action({
+    name: 'name_speaker',
+    title: 'api.name-speaker',
+    about: 'Says whose voice one of the "speakers" of a recording or video is (get_media lists them); its transcripts and the people on it follow. Only name somebody the person named or who says who they are in it. Without "person" and "nobody" the name is taken away again.',
+    effect: 'change',
+    needs: ['files.write', 'files.read'],
+    input: object({ id: id('Id of the recording or video.'), speaker: whole('Number of the speaker.', 1, 1000), person: maybe(id('Id of the person.')), nobody: maybe(yes('It is nobody one wants to name.')) }),
+    run: async (c, i) => {
+      const m = await media(c, i.id, 'write'), voices = voicesOf(m, (x) => resolveWho(c.doc, x)), v = voices.find((x) => x.n.includes(i.speaker - 1))
+      if (!v) throw new ApiError('missing', 'No speaker with that number')
+      if (i.person && i.nobody) throw bad('Give either "person" or "nobody"')
+      if (i.person) thing(c, i.person, 'read', [KIND.person])
+      const out = await c.library.change(m.id, sayVoice(m, c.user, v, i.person ?? (i.nobody ? '' : null)))
+      const name = i.person ? nameOf(c, i.person) : tr('voices.numbered', { n: v.n[0] + 1 })
+      for (const t of await c.library.all()) {
+        if (t.props.transcriptOf !== m.id || t.deletedAt || t.purged) continue
+        const now = await textNow(c, t), places = linesOf(now, voices, v.n, v.who ? [nameOf(c, v.who)] : [])
+        if (places.length) await c.library.write(t.id, places.reduceRight((text, [from, to]) => text.slice(0, from) + name + text.slice(to), now))
+      }
+      return medium(c, out, true)
     },
   }),
   action({

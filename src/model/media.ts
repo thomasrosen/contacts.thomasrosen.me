@@ -114,6 +114,12 @@ export type MediaProps = {
   seconds?: number
   /** audio: how loud it is, a few bars from 0 to 100 (wave.ts) */
   wave?: number[]
+  /** recordings and videos: who speaks when and what else is to be heard, as a device found it (voices.ts) */
+  heard?: Heard
+  /** which version found it (`HEARD_VERSION`); missing: nobody listened yet */
+  heardBy?: number
+  /** whose voices these are, as somebody said */
+  speakers?: Speaker[]
   /** what the columns of a table are (table.ts) */
   table?: TableInfo
   /** who took, filmed or wrote it (people, organisations), not who is on it; missing: nobody said so yet */
@@ -137,6 +143,11 @@ export type MediaProps = {
   /** whose name is in it, but who it has nothing to do with */
   notOn?: string[]
 }
+
+/** Tenths of a second. `voices`: of each the pause before it speaks and how long it does, again and again. `noises`: what (soundKinds.ts), from, to. `narrow`: sounds like a telephone. */
+export type Heard = { voices: number[][]; noises?: [kind: string, from: number, to: number][]; narrow?: boolean }
+/** Whoever speaks at that second is `who`; '': nobody one wants to name. By the second, so that it still fits when somebody listens once more. */
+export type Speaker = { at: number; who: string }
 
 /** What a comment is on, and where in it: positions in percent of the picture or page. Only spots, no areas. */
 export type CommentSpot = {
@@ -362,7 +373,7 @@ export const answerMaker = (m: { props: MediaProps }, by: string, yes: boolean):
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'copies' && !p.by) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'dhash', 'burst'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'copies' && !p.by) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'heard', 'heardBy', 'dhash', 'burst'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>

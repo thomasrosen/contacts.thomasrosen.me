@@ -3,7 +3,7 @@ import { locale, tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
 import { ListRow, RowText } from '@/components/ListRow'
 import { Check, CloudCheck, CloudUpload, Ellipsis, ScanFace, Scan, X, CircleOff, Sparkles } from '@/components/icons'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { WhereIs } from '../Servers'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
@@ -48,6 +48,9 @@ import { SwitchRow } from '../calendar/setting-row'
 import { Notes } from '../Notes'
 import { Inside, Linked } from '../doc/Inside'
 import { Versions } from '../doc/Versions'
+import { Transcripts } from '../doc/AudioView'
+import { usePlayed } from '../doc/heard'
+import { VoiceList } from '../doc/Voices'
 import { MakerAnswer } from './MakerQuestions'
 import { LabelsGroup } from './LabelsGroup'
 import { OriginalsGroup } from './Originals'
@@ -68,6 +71,7 @@ export function PhotoPanel({ id }: { id: string }) {
       <StackGroup key={`stack-${id}`} m={m} />
       <Inside m={m} />
       <Words m={m} />
+      {isVideo(m) && !m.deletedAt && <Heard key={`heard-${id}`} m={m} />}
       <Group>
         <Dates m={m} />
         <Camera m={m} />
@@ -91,6 +95,20 @@ export function PhotoPanel({ id }: { id: string }) {
     </div>
   )
 }
+/** Who speaks in a video, and what they say. */
+function Heard({ m }: { m: Media }) {
+  const { id, at } = usePlayed(), now = id === m.id ? at : 0
+  const go = (start: number) => useUi.getState().set({ docSpot: { media: m.id, start } }), player = useRef({ play: go })
+  return (
+    <>
+      <VoiceList m={m} now={now} onGo={go} />
+      <div className="mx-3 mb-4 grid gap-4">
+        <Transcripts m={m} now={now} player={player} />
+      </div>
+    </>
+  )
+}
+
 /** Who is named in a document and may belong to it, and documents that are like it. */
 function Named({ m }: { m: Media }) {
   const { doc, user } = useApp()

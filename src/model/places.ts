@@ -113,6 +113,7 @@ const DEFAULT_MEDIA_LABELS: [string, string, string, LabelFor[]][] = [
   ['pretty', '💖', 'Hübsch', ['media']],
   ['informative', '💡', 'Informativ', ['media']],
   ['screenshot', '📱', 'Screenshot', ['media']],
+  ['voicemail', '📞', 'Voicemail', ['file']],
 ]
 
 /** Only given by hand: photos with them lie in front in their stack. */

@@ -10,6 +10,36 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.17.0
+  summary:
+    de-DE: Bei Aufnahmen und Videos siehst du jetzt, wer wann spricht. Benannte Stimmen werden in anderen Aufnahmen vorgeschlagen.
+    en-GB: Recordings and videos now show who speaks when. Named voices are suggested in other recordings.
+  changes:
+    - area: documents
+      text:
+        de-DE: Unter der Welle hat jeder Sprecher einen eigenen farbigen Balken. So siehst du auch, wer gleichzeitig redet.
+        en-GB: Below the wave, each speaker has a coloured bar of their own. So you also see who talks at the same time.
+    - area: documents
+      text:
+        de-DE: „Wer spricht?“ gibt einer Stimme einen Namen, auch im Transkript. Er lässt sich jederzeit ändern oder entfernen.
+        en-GB: “Who Is Speaking?” gives a voice a name, in the transcript too. You can change or remove it at any time.
+    - area: documents
+      text:
+        de-DE: Musik, Lachen, Applaus, Hupen, Glocken und andere Geräusche stehen an ihrer Stelle. Ein Klick springt dorthin.
+        en-GB: Music, laughter, applause, horns, bells and other sounds are marked where they are. A click jumps there.
+    - area: photos
+      text:
+        de-DE: In den Details eines Videos stehen seine Sprecher und Geräusche, und es kann ein Transkript bekommen.
+        en-GB: The details of a video show its speakers and sounds, and it can have a transcript.
+    - area: documents
+      text:
+        de-DE: Das Label „Voicemail“ ist neu. Aufnahmen, die danach klingen oder so heißen, bekommen es von selbst.
+        en-GB: The label “Voicemail” is new. Recordings that sound like one or are called so get it by themselves.
+    - area: security
+      text:
+        de-DE: Stimmen werden nur auf deinen Geräten verglichen. Ihre Merkmale verlassen das Gerät nie und verschwinden beim Abmelden.
+        en-GB: Voices are only compared on your devices. Their features never leave the device and are gone when you sign out.
+
 - version: 1.16.0
   summary:
     de-DE: Text in Bildern und Videos lässt sich direkt an seiner Stelle markieren und kopieren. Screenshots bekommen ein eigenes Label.
