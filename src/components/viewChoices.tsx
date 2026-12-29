@@ -11,7 +11,7 @@ import { isDocument, type Media } from '@/model/media'
 import { filteredMedia } from '@/model/mediaFilter'
 import { labelId } from '@/model/mediaLabels'
 import { useLabelCounts } from '@/model/mediaMany'
-import { recipes } from '@/model/documents'
+import { files as allFiles, notes, recipes } from '@/model/documents'
 import { hasAll, library, useMediaVersion } from '@/model/mediaStore'
 import { liveCategories, liveThings } from '@/model/ops'
 import { livePlaces, orgCategories } from '@/model/places'
@@ -39,7 +39,7 @@ export function useViewChoices(): Entry[] {
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
   const here = side === 'list' ? 'list' : mainView, can = (f: ViewFilter) => VIEW_FILTERS[here].includes(f)
   const trash = view === 'trash', options = useSlot((s) => s.options)
-  const ofMedia = here === 'photos' || here === 'documents' || here === 'recipes'
+  const ofMedia = here === 'photos' || here === 'documents' || here === 'recipes' || here === 'notes'
   // what is typed has no say in it
   const { tokens, categories, coreOnly, showOrgs, sort } = filter
   const plain = useMemo<Filter>(() => ({ query: '', tokens, categories, coreOnly, showOrgs, sort }), [tokens, categories, coreOnly, showOrgs, sort])
@@ -50,13 +50,13 @@ export function useViewChoices(): Entry[] {
   )
   const files = useMemo(() => {
     if (!ofMedia && here !== 'map') return NONE
-    const all = trash ? library().trash : library().live, list = here === 'documents' ? all : here === 'recipes' ? recipes() : all.filter(isPhoto)
+    const list = here === 'notes' ? notes(trash) : here === 'recipes' ? recipes() : here === 'documents' ? allFiles(trash) : allFiles(trash).filter(isPhoto)
     // not all are in memory: then only the labels are counted, over all of them
     return hasAll() ? filteredMedia(doc, plain, list) : list
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, version, media, plain, trash, here])
   const on = useMemo(() => (ofMedia ? possibleOnMedia(doc, files) : null), [doc, files, ofMedia])
-  const mediaLabels = useLabelCounts(doc, useCallback(() => files, [files]), files !== NONE && !trash && here !== 'recipes')
+  const mediaLabels = useLabelCounts(doc, useCallback(() => files, [files]), files !== NONE && !trash && here !== 'recipes' && here !== 'notes')
 
   const add = (t: Token) => () => setFilter({ ...addToken(filter, t), query: withoutTag(filter.query) })
   const has = (t: Token) => tokens.some((x) => x.k === t.k && x.id === t.id)

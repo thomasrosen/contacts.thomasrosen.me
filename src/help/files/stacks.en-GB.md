@@ -6,24 +6,24 @@ see: photos, documents, events
 ---
 # Stacks
 
-Photos and files stack themselves. This changes nothing on them, and a stack is not stored anywhere. A click opens it. Smaller ones lie inside it, and Back leads to the bigger one.
+Photos and files stack themselves. This changes nothing on them, and a stack is not stored anywhere. A click opens it. At the top they are rough: the fewer photos or files are in one, the finer the next ones are. Back leads to the bigger one.
 
 ## Stack by
 
 The button at the top changes what the stacks are made by, separately for photos and files:
 
-- **Date:** events with the events inside them, trips (at least 20 hours more than 60 km from home), days, and the photos of a recipe or instructions. With many files they lie in months and years.
+- **Date:** events with the events inside them, trips (at least 20 hours more than 60 km from home), days, and the photos of a recipe or instructions.
 - **File type:** photos, videos, screenshots, PDFs, tables, texts, audio and others.
 - **Labels:** one stack for each label, without the colours.
 - **What belongs together:** what has the most in common. Titles, labels, places, tagged people, events and links are compared.
 
-By labels and by what belongs together, something can lie in several stacks. In “Files” all types of files lie together.
+By labels and by what belongs together, something can lie in several stacks. In “All Files” all types of files lie together. What would be too much side by side lies in months and years.
 
 Events, recipes, file types and labels get a stack from 2 files on, everything else from 3.
 
 ## Names
 
-A stack is called like the event or the recipe, else after what at least half of it has in common: a title, or up to three places, organisations, people, things or labels. If none of that is known, it shows the time.
+A stack is called like the event or the recipe, else after what at least half of it has in common: a title, or some people, places, organisations, things or labels. File names don’t count. If none of that is known, or two next to each other would be called the same, it shows the time.
 
 ## Photos that are almost the same
 

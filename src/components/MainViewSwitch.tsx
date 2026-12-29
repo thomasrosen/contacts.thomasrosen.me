@@ -18,20 +18,22 @@ import { pickPhotos } from './pickPhotos'
 import { PlaceAddDialog } from './PlaceAdd'
 import { EditPageButton, MainNav, STEPS_WIDTH } from './SheetNav'
 
+/** In the order of the menu; neighbours with the same `group` stand together under its name. */
 export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Network; group?: string }[] = [
   { key: 'contacts', title: tr('views.address-book'), icon: BookUser },
-  { key: 'map', title: tr('common.map'), icon: Globe },
-  { key: 'photos', title: tr('common.photos'), icon: Images },
-  { key: 'documents', title: tr('common.files'), icon: Files },
-  { key: 'recipes', title: tr('views.recipes'), icon: ChefHat },
-  { key: 'events', title: tr('common.calendar'), icon: CalendarDays },
-  { key: 'facts', title: tr('common.facts'), icon: MessageSquareText },
-  { key: 'topics', title: tr('common.things'), icon: Lightbulb },
+  { key: 'search', title: tr('views.search'), icon: Search },
   { key: 'graph', title: tr('common.graph'), icon: Network, group: tr('common.connections') },
   { key: 'tree', title: tr('common.family-trees'), icon: Tree, group: tr('common.connections') },
   { key: 'orgs', title: tr('common.org-charts'), icon: Building, group: tr('common.connections') },
+  { key: 'documents', title: tr('views.files'), icon: Files, group: tr('common.files') },
+  { key: 'photos', title: tr('common.photos'), icon: Images, group: tr('common.files') },
+  { key: 'recipes', title: tr('views.recipes'), icon: ChefHat, group: tr('common.files') },
+  { key: 'notes', title: tr('common.notes'), icon: StickyNote, group: tr('common.files') },
+  { key: 'map', title: tr('common.map'), icon: Globe },
+  { key: 'events', title: tr('common.calendar'), icon: CalendarDays },
+  { key: 'facts', title: tr('common.facts'), icon: MessageSquareText },
+  { key: 'topics', title: tr('common.things'), icon: Lightbulb },
   { key: 'stats', title: tr('common.statistics'), icon: BarChart },
-  { key: 'search', title: tr('views.search'), icon: Search },
 ]
 
 /** Round, slightly see-through button of the header (like the buttons in iOS). */
@@ -48,7 +50,7 @@ export const controlColumn =
 /** The toolbar row at the top of graph and map leaves room for that column on the right. */
 export const toolbarRight = 'right-[calc(var(--pane-r,0px)+var(--edge-r)+var(--ctl)+0.5rem)]'
 
-/** All views to choose from in a menu; those that draw connections stand together. */
+/** All views to choose from in a menu. */
 function ViewItems() {
   const { mainView, setMainView } = useApp()
   const groups: (typeof MAIN_VIEWS)[] = []
@@ -111,7 +113,7 @@ function AddMenu({ className, label }: { className?: string; /** says what it do
     { key: 'documents', label: tr('common.text'), icon: FilePlus, add: () => void newText(user) },
     { key: mainView === 'recipes' ? 'recipes' : 'documents', label: tr('guide.recipe'), icon: ChefHat, add: () => void newGuide('recipe', user) },
     { key: 'documents', label: tr('guide.howto'), icon: Handyman, add: () => void newGuide('howto', user) },
-    { key: 'documents', label: tr('common.note'), icon: StickyNote, add: (e: React.MouseEvent) => newComment({ on: '' }, e.currentTarget.getBoundingClientRect()) },
+    { key: mainView === 'notes' ? 'notes' : 'documents', label: tr('common.note'), icon: StickyNote, add: (e: React.MouseEvent) => newComment({ on: '' }, e.currentTarget.getBoundingClientRect()) },
     { key: 'documents', label: tr('common.recording'), icon: Mic, add: () => void newRecording(user) },
     { key: 'events', label: tr('common.event'), icon: CalendarPlus, add: () => select({ kind: 'event', id: createEvent(doc, user) }) },
     { key: 'places', label: tr('common.place'), icon: MapPinPlus, add: () => setPlaceOpen(true) },

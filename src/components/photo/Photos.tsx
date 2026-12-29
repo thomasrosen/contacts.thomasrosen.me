@@ -24,7 +24,6 @@ import { likelyOn } from '@/model/whoOnIt'
 import { dropSpot, nameSpot, placedOn, unnamedIn, type Unnamed } from '@/model/unnamed'
 import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
 import { wordSearch } from '@/model/events'
-import { pileNamed } from '@/model/pileNames'
 import { heap, type Heap } from '@/model/piles'
 import { fold, usePile, useStacks } from '@/model/stacked'
 import { throttledSave, useUi } from '@/state/ui'
@@ -43,7 +42,7 @@ import { FileIcon, fileType, MediaCrop } from './MediaView'
 import { MakersButton } from './MakerQuestions'
 import { setReveal, showPhoto } from './open'
 import { LikeChoice } from './pictureSearch'
-import { StacksButton, StacksBy, useStacked } from './Stacks'
+import { StacksButton, StacksBy, usePileNames, useStacked } from './Stacks'
 import { StepsButton, UploadRing } from './Steps'
 import { createNamed } from './things'
 
@@ -116,6 +115,7 @@ function Grid({ things }: { things: string[] }) {
   const { user, compact, view, filter } = useApp()
   const like = pictureIn(filter)
   const { list, stacks, heaps, busy, wait } = useHeaps(), photos = wait ? NONE : list
+  const names = usePileNames(heaps)
   const squares = useUi((u) => u.photoSquares)
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0, top: 0 })
@@ -197,7 +197,7 @@ function Grid({ things }: { things: string[] }) {
             .flatMap((r) =>
               r.tiles.map((t) => {
                 const m = mediaOf(t.m.id), style = { left: t.left, top: r.top, width: t.w, height: r.h }, heap = heaps.get(t.m.id)
-                if (m && heap) return <PileTile key={heap.pile.id} m={m} heap={heap} style={style} />
+                if (m && heap) return <PileTile key={heap.pile.id} m={m} heap={heap} name={names.get(heap.pile.id)!} style={style} />
                 // its entry comes in a moment
                 return m ? <Tile key={t.m.id} m={m} stack={stacks.get(t.m.id)} squares={squares} style={style} /> : <span key={t.m.id} className={cn('absolute bg-foreground/[0.06]', !squares && 'rounded-md')} style={style} />
               }),
@@ -244,10 +244,10 @@ function StacksRow() {
 /** The top one flies to its place in it when a photo is closed; more than these would only fill the page. */
 const FLY = 300
 /** A stack with others in it: what it is called stands on it, a tap opens it. */
-function PileTile({ m, heap: { pile, list }, style }: { m: Media; heap: Heap<Shown>; style: React.CSSProperties }) {
-  const { doc, filter } = useApp()
+function PileTile({ m, heap: { pile, list }, name: { title, sub }, style }: { m: Media; heap: Heap<Shown>; name: { title: string; sub: string }; style: React.CSSProperties }) {
+  const { filter } = useApp()
   const src = useAnySrc(m, 400), n = list.length
-  const { title, sub } = pileNamed(doc, pile), here = new Set(list.map((x) => x.id))
+  const here = new Set(list.map((x) => x.id))
   const under = [...new Set([...pile.cover.filter((id) => here.has(id)), ...list.map((x) => x.id)])].filter((id) => id !== m.id).slice(0, 2)
   return (
     <button
@@ -261,7 +261,7 @@ function PileTile({ m, heap: { pile, list }, style }: { m: Media; heap: Heap<Sho
       <span data-stack={list.slice(0, FLY).map((x) => x.id).join(' ')} className={cn('map-print relative block overflow-hidden', !src && 'bg-foreground/[0.06]')}>
         {src && <img src={src} alt="" draggable={false} className="size-full object-cover" />}
         <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 to-transparent px-2 pt-6 pb-1.5 text-left text-white">
-          <span className="line-clamp-2 text-sm leading-4.5 font-semibold">{title}</span>
+          <span className="line-clamp-3 text-sm leading-4.5 font-semibold">{title}</span>
           {sub && <span className="block truncate text-2xs">{sub}</span>}
         </span>
       </span>

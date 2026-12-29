@@ -39,6 +39,7 @@ export function viewGround(view: MainView, calendar: UiState['calendar']): strin
     case 'search':
       return 'var(--muted)'
     case 'documents':
+    case 'notes':
       return 'light-dark(var(--muted), var(--background))'
     case 'recipes':
       return 'var(--guide-page)'

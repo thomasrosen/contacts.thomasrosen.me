@@ -309,7 +309,7 @@ export class MediaLibrary {
     for (const { thing, media } of this.host.sql.exec<{ thing: string; media: string }>(`SELECT x.thing, x.media FROM media_mentions x CROSS JOIN media m ON m.id = x.thing WHERE m.purged = 0 AND m.deleted_at IS NULL`)) by.set(media, [...(by.get(media) ?? []), thing])
     return [...by].flatMap(([id, ids]) => {
       const m = ids.length > 1 ? this.get(id) : undefined, text = m && !m.deletedAt && !m.purged && guideLabel(m, is) && this.texts.written(id)
-      return text ? [{ id, name: m.props.title || /^#\s+(.+)$/m.exec(text)?.[1].trim() || m.name.replace(/\.[a-z0-9]{1,5}$/i, ''), ids }] : []
+      return text ? [{ id, name: m.props.title || /^#\s+(.+)$/m.exec(text)?.[1].trim() || '', ids }] : []
     })
   }
   /** Entries and texts that name a file by the ID it had before. */

@@ -2,7 +2,7 @@ import { tr } from '@/i18n'
 import { create } from 'zustand'
 import type { GuideKind } from '@/model/guide'
 import { labelForGuide } from '@/model/documents'
-import { docKind, isNote } from '@/model/media'
+import { docKind } from '@/model/media'
 import { addFile, expectFiles, mediaOf } from '@/model/mediaStore'
 import { addText } from '@/model/mediaText'
 import { uid } from '@/model/ops'
@@ -16,7 +16,6 @@ const links = (things: string[]) => things.map((thing) => ({ id: uid(), thing })
 /** What was just added is not left out by the filter of the files. */
 export function unhide(ids: string[]) {
   const { docsHidden, set } = useUi.getState(), kinds = ids.flatMap((id) => mediaOf(id) ?? []).map(docKind)
-  if (ids.length) set({ docsNotes: ids.every((id) => isNote(mediaOf(id) ?? { props: {} })) })
   if (docsHidden.some((k) => kinds.includes(k))) set({ docsHidden: docsHidden.filter((k) => !kinds.includes(k)) })
 }
 /** Opens one that was just added. */
@@ -56,7 +55,7 @@ export async function pickDocuments(user: string, things: string[] = []) {
 /** One is opened; of several, the view with all files. */
 export function showAdded(ids: string[], things: string[]) {
   if (ids.length === 1) return openNew(ids[0])
-  if (ids.length && !things.length) useUi.getState().set({ mainView: 'documents', docsHidden: [], docsNotes: false, docScroll: 0 })
+  if (ids.length && !things.length) useUi.getState().set({ mainView: 'documents', docsHidden: [], docScroll: 0 })
 }
 export async function newText(user: string, things: string[] = []) {
   openNew(await addText({ name: tr('docAdd.text-file'), by: user, links: links(things) }))

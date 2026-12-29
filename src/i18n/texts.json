@@ -7846,6 +7846,10 @@
       "de-DE": "Notiz hinzufügen",
       "en-GB": "Add note"
     },
+    "notes.empty": {
+      "de-DE": "Keine Notizen",
+      "en-GB": "No Notes"
+    },
     "notes.spot": {
       "de-DE": "Zur Stelle",
       "en-GB": "Go to spot"
@@ -13934,6 +13938,10 @@
     "views.all-places": {
       "de-DE": "Alle Orte",
       "en-GB": "All Places"
+    },
+    "views.files": {
+      "de-DE": "Alle Dateien",
+      "en-GB": "All Files"
     },
     "views.hide-sidebar": {
       "de-DE": "Seitenleiste ausblenden",

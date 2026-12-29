@@ -2,8 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { Media, MediaCreate, MediaProps } from '@/model/media'
 import type { Piles } from '@/model/mediaFar'
 import { createThing } from '@/model/ops'
-import { pileName } from '@/model/pileNames'
-import { telling } from '@/model/pileUnits'
+import { pileName, pileNames, setTowns } from '@/model/pileNames'
 import { findPile, flat, heap, pilesOf, scopeOf, type GuidePhotos, type Pile, type Scope, type Span, type Taken } from '@/model/piles'
 import { ensurePlaceCategories } from '@/model/places'
 import { KIND } from '@/model/schema'
@@ -116,9 +115,9 @@ describe('Namen der Stapel', () => {
   }
   const nameOf = async (photos: Taken[], more = {}) => pileName(await book(), findPile(make([...others(), ...photos]), 'day:a0')!, more)
 
-  test('bis zu drei Dinge, die die meisten Fotos gemeinsam haben; wer überall ist, sagt nichts', async () => {
+  test('was die meisten Fotos gemeinsam haben; wer überall ist, sagt nichts', async () => {
     const a = row('a', '2023-05-03T10:00', 4)
-    expect(await nameOf(known(a, ['on:erika', 'on:anna', 'on:stadtchor', 'on:gitarre', 'on:clara']))).toEqual({ title: 'Stadtchor, Gitarre, Anna', sub: '3. Mai 2023' })
+    expect(await nameOf(known(a, ['on:erika', 'on:anna', 'on:stadtchor', 'on:gitarre', 'on:clara']))).toEqual({ title: 'Stadtchor, Gitarre, Anna, Clara', sub: '3. Mai 2023' })
     // one alone with the whole name; only on one of four: not said
     expect((await nameOf([...known(a.slice(0, 3), ['on:anna']), ...known(a.slice(3), ['on:clara'])])).title).toBe('Anna Becker')
     // nothing is known: the date, as before
@@ -127,20 +126,33 @@ describe('Namen der Stapel', () => {
 
   test('ein Titel steht allein, Labels nur, wenn sie etwas sagen', async () => {
     const a = row('a', '2023-05-03T10:00', 4)
-    expect((await nameOf([{ ...a[0], title: 'Konzert im Park' }, ...known(a.slice(1), ['on:anna'])])).title).toBe('Konzert im Park')
+    expect((await nameOf(a.map((p, i) => (i < 2 ? { ...p, title: 'Konzert im Park' } : known([p], ['on:anna'])[0])))).title).toBe('Konzert im Park')
+    // only one of four is called that
+    expect((await nameOf([{ ...a[0], title: 'Konzert im Park' }, ...known(a.slice(1), ['on:anna'])])).title).toBe('Anna Becker')
     expect((await nameOf(a.map((p, i) => ({ ...p, title: `Probe ${i + 1}` })))).title).toBe('Probe')
     expect((await nameOf(known(a, ['label:org-category-nature', 'label:org-category-outside']))).title).toBe('Natur')
+  })
+
+  test('ein Dateiname ist nie ein Name; gleiche Namen nebeneinander sagen zuerst, wann', async () => {
+    const doc = await book(), file = () => ({ name: 'IMG_1234.jpg', props: {} })
+    const day = findPile(make([...others(), ...known(row('a', '2023-05-03T10:00', 4), ['file:x'])]), 'day:a0')!
+    expect(day.about).toContainEqual(['file:x', 100])
+    expect(pileName(doc, day, { file }).title).toBe('3. Mai 2023')
+    const items = make([...others(), ...['2023-05-03', '2023-06-04'].flatMap((d, i) => known(row(`${'ab'[i]}`, `${d}T10:00`, 4), ['on:anna'])), ...known(row('c', '2023-07-05T10:00', 4), ['on:clara'])]), twice = ['c', 'b', 'a'].map((n) => findPile(items, `day:${n}0`)!)
+    expect([...pileNames(doc, twice).values()]).toEqual([{ title: 'Clara Becker', sub: '5. Juli 2023' }, { title: '4. Juni 2023', sub: 'Anna Becker' }, { title: '3. Mai 2023', sub: 'Anna Becker' }])
+  })
+
+  test('was die App selbst auf Bildern sieht, steht hinten, „Stadt“ neben dem Namen der Stadt gar nicht', async () => {
+    setTowns(() => [['Köln', AWAY]])
+    const a = known(row('a', '2023-05-03T10:00', 4, 5, AWAY), ['label:org-category-city', 'label:org-category-nature'])
+    expect((await nameOf(a)).title).toBe('Köln, Natur')
+    setTowns(() => [])
   })
 
   test('ein Schlüssel ohne das Recht dazu sieht keine Namen', async () => {
     expect((await nameOf(known(row('a', '2023-05-03T10:00', 4), ['on:anna']), { sees: () => false })).title).toBe('3. Mai 2023')
   })
 
-  test('Namen von der Kamera sind keine Titel', () => {
-    for (const name of ['IMG_1234.HEIC', 'DSC01234.JPG', '20240503_101500.jpg', 'a3f81c0e-77aa.png', 'Screenshot 2026-01-01.png', 'WhatsApp Image 2024.jpeg']) expect(telling({ name, props: {} })).toBe('')
-    expect(telling({ name: 'Rechnung_Strom.pdf', props: {} })).toBe('Rechnung Strom')
-    expect(telling({ name: 'IMG_1.jpg', props: { title: 'Am See' } })).toBe('Am See')
-  })
 })
 
 describe('Stapel nach etwas anderem als dem Datum', () => {
@@ -181,6 +193,40 @@ describe('Stapel nach etwas anderem als dem Datum', () => {
     const items = make([...party, ...anna, ...rest], { by: 'match' }), [top] = items as Pile[]
     expect(flat([top])).toHaveLength(28)
     expect(top.items.some((x) => typeof x !== 'string' && flat([x]).length === 8)).toBe(true)
+  })
+
+  /** Three photos each at 60 spots of one town, one day each, and others in many places. */
+  const town = Array.from({ length: 60 }, (_, i) => known(row(`t${String(i).padStart(2, '0')}-`, `${2022 + (i % 3)}-0${1 + (i % 9)}-${10 + (i % 15)}T10:00`, 3, 5, [AWAY[0] + (i % 8) * 0.012, AWAY[1] + Math.floor(i / 8) * 0.012]), i % 2 ? ['on:anna'] : [])).flat()
+  const far = Array.from({ length: 400 }, (_, i) => row(`f${i}-`, `${2020 + (i % 5)}-0${1 + (i % 9)}-${10 + (i % 15)}T15:00`, 1, 5, [i % 100, 10 + (i % 40)])).flat()
+
+  test('nach Zusammenhang erst grob: eine Stadt ist ein Stapel, das Feinere liegt darin', () => {
+    const items = make([...town, ...far], { by: 'match' }), all = items.filter((x): x is Pile => typeof x !== 'string'), top = all.filter((p) => p.id.includes('match:'))
+    const [city] = top
+    expect(city.id).toContain('match:cell:')
+    // the net over the world cuts it nowhere
+    expect(flat([city]).filter((id) => id.startsWith('t'))).toHaveLength(180)
+    expect(top.filter((p) => p !== city && flat([p]).some((id) => id.startsWith('t'))).map((p) => p.id)).toEqual([])
+    expect(items.length).toBeLessThan(40)
+    expect(city.items.filter((x) => typeof x !== 'string').length).toBeGreaterThan(1)
+    expect(city.items.some((x) => typeof x !== 'string' && x.id.endsWith('match:on:anna'))).toBe(true)
+  })
+
+  test('was an einem Ort aus dem Adressbuch entstand, gehört zusammen', () => {
+    const spot: [number, number] = [AWAY[0] + 0.5, AWAY[1]]
+    const there = ['2023-05-03', '2024-06-03', '2025-07-03'].flatMap((d, i) => row(`g${i}-`, `${d}T10:00`, 2, 5, spot))
+    const near = row('n', '2025-01-03T10:00', 12, 5, [spot[0] + 0.02, spot[1]])
+    const items = pilesOf({ photos: [...there, ...near, ...far], series: [], events: [], guides: [], places: [['halle', spot]], by: 'match', better: (a, b) => (a < b ? -1 : 1) })
+    const place = findPile(items, 'p.match/match:on:halle') ?? items.flatMap((x) => (typeof x === 'string' ? [] : x.items)).find((x): x is Pile => typeof x !== 'string' && x.id.endsWith('match:on:halle'))
+    expect(place && flat([place]).sort()).toEqual(there.map((p) => p.id).sort())
+  })
+
+  test('Jahre und Monate gehen auf, solange Platz ist', () => {
+    const days = Array.from({ length: 30 }, (_, i) => row(`d${String(i).padStart(2, '0')}-`, `${2023 + (i % 3)}-0${1 + (i % 9)}-${10 + (i % 15)}T10:00`, 3)).flat(), items = make(days), list = days.toReversed().map(({ id }) => ({ id }))
+    expect(kinds(items).every((id) => /^(month|year):/.test(id) || id.startsWith('day:'))).toBe(true)
+    expect(kinds(items).some((id) => id.startsWith('year:'))).toBe(true)
+    expect([...heap(list, items, new Map()).heaps.values()].map((h) => h.pile.id.slice(0, 4))).toEqual(Array(30).fill('day:'))
+    const more = [...days, ...Array.from({ length: 30 }, (_, i) => row(`e${i}-`, `${2023 + (i % 3)}-0${1 + (i % 9)}-${10 + (i % 15)}T20:00`, 3, 5, AWAY)).flat()], heaps = [...heap(more.toReversed().map(({ id }) => ({ id })), make(more), new Map()).heaps.values()]
+    expect(heaps.length).toBeLessThanOrEqual(36)
   })
 
   test('viele Dateien nach Datum: Jahre und darin Monate, das neueste Jahr gleich nach Monaten', () => {

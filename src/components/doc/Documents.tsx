@@ -6,24 +6,23 @@ import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useR
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
+import { cn } from '@/lib/utils'
 import { docTitle, documents, notes } from '@/model/documents'
 import { inPile, pictureIn, pileIn } from '@/model/filter'
 import { docKind, hasPicture, isNote, type DocKind, type Media } from '@/model/media'
 import { filteredMedia } from '@/model/mediaFilter'
 import { useManyPhotos, useVideos, withPhotos, type Shown } from '@/model/mediaMany'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
-import { pileNamed } from '@/model/pileNames'
 import { heap, type Heap } from '@/model/piles'
 import { useInPile, usePile } from '@/model/stacked'
 import { searchTexts, textNow, useMediaTexts } from '@/model/mediaText'
 import { forgetScroll, useKeptScroll, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
-import { Segmented } from '../calendar/segmented'
 import { SwitchRow } from '../calendar/setting-row'
 import { FilterGroup, FilterOptions } from '../Search'
 import { setReveal, showPhoto, tileOf } from '../photo/open'
-import { StacksBy, StacksButton, useStacked } from '../photo/Stacks'
+import { StacksBy, StacksButton, usePileNames, useStacked } from '../photo/Stacks'
 import { UploadRing } from '../photo/Steps'
 import { pick } from '../prints'
 import { addDocuments, pickDocuments, unhide } from './add'
@@ -53,16 +52,18 @@ const GAP = 20
 /** the name in up to two lines, what is below it in up to two, and room */
 const WORDS = 118
 
-/** Every file there is, of all kinds together, the newest first; the filter leaves kinds out. The notes stand apart. Files can be dropped anywhere. */
+/** Every file there is, of all kinds together, the newest first; the filter leaves kinds out. The notes have a view of their own. Files can be dropped anywhere. */
 export function Documents() {
   const pile = pileIn(useApp().filter)
   return <Files key={pile} pile={pile} />
 }
+/** Every note, also those on something. */
+export const Notes = () => <Files pile="" sheets />
 const NONE: Shown[] = [], NO_HEAPS = new Map<string, Heap<Shown>>(), NO_STACKS = new Map<string, string[]>()
-/** `pile`: the stack that is open, '' for everything. */
-function Files({ pile }: { pile: string }) {
+/** `pile`: the stack that is open, '' for everything; `sheets`: the notes, not the files. */
+function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
   const { doc, user, filter, view } = useApp()
-  const hidden = useUi((u) => u.docsHidden), sheets = useUi((u) => u.docsNotes)
+  const hidden = useUi((u) => u.docsHidden)
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), texts = useMediaTexts()
   const trash = view === 'trash', by = useUi((u) => u.docsBy)
   // older photos are not in memory: the server of this browser knows them
@@ -85,6 +86,7 @@ function Files({ pile }: { pile: string }) {
   const stacked = useStacked(true)[0] && !sheets && !trash && !pictureIn(filter), items = usePile(doc, pile, stacked, { files: true, by })
   const wait = stacked && !items, busy = !sheets && (photos.busy || wait || (!!pile && !inside))
   const { list: shown, heaps } = useMemo(() => (wait ? { list: NONE, heaps: NO_HEAPS } : items ? heap(list, items, NO_STACKS) : { list, heaps: NO_HEAPS }), [list, items, wait])
+  const names = usePileNames(heaps)
   const pictures = useMemo(() => list.filter((m) => !('mime' in m) || hasPicture(m as Media)).map((m) => m.id), [list])
   const things = filter.tokens.filter((t) => t.k === 'thing').map((t) => t.id)
   const query = [filter.query, ...filter.tokens.filter((t) => t.k === 'text').map((t) => t.id)].join(' ').trim()
@@ -101,7 +103,7 @@ function Files({ pile }: { pile: string }) {
   // there can be tens of thousands: only the rows to be seen are there
   const rows = useVirtualizer({ count: width ? Math.ceil(shown.length / columns) : 0, getScrollElement: () => box.current, estimateSize: () => side + WORDS, overscan: 3 })
   useEffect(() => rows.measure(), [rows, side])
-  useKeptScroll(box, 'docScroll', pile)
+  useKeptScroll(box, sheets ? 'noteScroll' : 'docScroll', pile)
   // a picture that was paged to flies back to its own place
   const look = useRef({ shown, heaps, columns, rows })
   useEffect(() => {
@@ -132,21 +134,24 @@ function Files({ pile }: { pile: string }) {
         e.preventDefault()
         e.stopPropagation()
         dragEnd()
-        void addDocuments([...e.dataTransfer.files], user, things).then(unhide)
+        void addDocuments([...e.dataTransfer.files], user, things).then((ids) => {
+          unhide(ids)
+          // they are not among the notes
+          if (sheets && ids.length) useUi.getState().go({ view: 'documents' })
+        })
       }}
     >
-      <h1 className="sr-only">{tr('common.files')}</h1>
+      <h1 className="sr-only">{sheets ? tr('common.notes') : tr('views.files')}</h1>
       <TileDefs />
       <div ref={box} className="h-full overflow-y-auto overscroll-contain pt-[calc(var(--toolbar-top)+0.5rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]">
         <div className="mx-auto max-w-[90rem] px-1">
-          {/* the phone has no room beside it when it stands in the middle */}
-          <div className="relative mb-5 flex min-h-(--ctl) items-center justify-center max-sm:justify-start">
-            <Segmented fit className="bg-foreground/6" label={tr('common.files')} value={sheets ? 'notes' : 'files'} onChange={(v) => useUi.getState().set({ docsNotes: v === 'notes', docScroll: 0 })} options={[{ value: 'files', label: tr('common.files') }, { value: 'notes', label: tr('common.notes') }]} />
+          {/* desktop: the button for the list stands at the left of this row, also over the notes */}
+          <div className={cn('mb-5 flex min-h-(--ctl) items-center justify-end gap-2 sm:-mt-2 sm:-mr-1', sheets && 'max-lg:hidden')}>
             {!sheets && (
-              <div className="absolute right-0 flex gap-2 sm:-top-2 sm:-right-1">
+              <>
                 <StacksBy files />
                 <StacksButton files shown={!!heaps.size} />
-              </div>
+              </>
             )}
           </div>
           <div ref={grid} className="relative" style={{ height: rows.getTotalSize() }}>
@@ -156,7 +161,7 @@ function Files({ pile }: { pile: string }) {
                   const m = mediaOf(x.id), heap = heaps.get(x.id)
                   // its entry comes in a moment
                   if (!m) return <span key={x.id} className="m-[4%] aspect-square rounded-md bg-foreground/[0.06]" />
-                  if (heap) return <FileStack key={heap.pile.id} m={m} heap={heap} />
+                  if (heap) return <FileStack key={heap.pile.id} m={m} heap={heap} name={names.get(heap.pile.id)!} />
                   return (
                     <button key={m.id} className="min-w-0 self-start text-left" onClick={(e) => (hasPicture(m) ? showPhoto(m.id, { list: pictures, from: e.currentTarget.querySelector<HTMLElement>('[data-media]') ?? undefined }) : openDocument(m, query))}>
                       <span className="relative block">
@@ -173,7 +178,7 @@ function Files({ pile }: { pile: string }) {
         </div>
         {!shown.length && busy && <Loader className="mx-auto mt-16 size-7 animate-spin text-muted-foreground" />}
         {!shown.length && !busy && (
-          <Empty fill icon={sheets ? StickyNote : FilesIcon} title={view === 'trash' ? tr('common.trash-empty') : all.length || query ? tr('common.no-results') : undefined} className="pr-(--pane-r) pl-(--pane-l)">
+          <Empty fill icon={sheets ? StickyNote : FilesIcon} title={view === 'trash' ? tr('common.trash-empty') : all.length || query ? tr('common.no-results') : sheets ? tr('notes.empty') : undefined} className="pr-(--pane-r) pl-(--pane-l)">
             {view !== 'trash' && !sheets && !all.length && !query && (
               <Button className="h-11 rounded-full px-5 text-base" onClick={() => void pickDocuments(user, things)}>
                 {tr('documents.file-add')}
@@ -219,8 +224,8 @@ function TileName({ name, facts }: { name: string; facts: string[] }) {
 }
 
 /** Files that lie on each other, the best one on top; a tap opens the stack. */
-function FileStack({ m, heap: { pile, list } }: { m: Media; heap: Heap<Shown> }) {
-  const { doc, filter } = useApp(), { title, sub } = pileNamed(doc, pile), n = list.length, here = new Set(list.map((x) => x.id))
+function FileStack({ m, heap: { pile, list }, name: { title, sub } }: { m: Media; heap: Heap<Shown>; name: { title: string; sub: string } }) {
+  const { filter } = useApp(), n = list.length, here = new Set(list.map((x) => x.id))
   const under = [...new Set([...pile.cover.filter((id) => here.has(id)), ...list.slice(0, 3).map((x) => x.id)])].filter((id) => id !== m.id).slice(0, 2)
   return (
     <button

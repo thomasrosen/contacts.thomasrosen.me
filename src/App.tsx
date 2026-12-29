@@ -19,7 +19,7 @@ import { PageView, SelectionBody, SelectionDrop, useSelectionScroll } from '@/co
 import { PlacesPanel } from '@/components/PlacesList'
 import { AppHeader, TopBar } from '@/components/MainViewSwitch'
 import { SearchPage } from '@/components/SearchPage'
-import { Documents } from '@/components/doc/Documents'
+import { Documents, Notes } from '@/components/doc/Documents'
 import { Recipes } from '@/components/doc/Recipes'
 import { Photos } from '@/components/photo/Photos'
 import { PhotoViewer } from '@/components/photo/PhotoViewer'
@@ -781,6 +781,8 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
                 <Photos />
               ) : mainView === 'documents' ? (
                 <Documents />
+              ) : mainView === 'notes' ? (
+                <Notes />
               ) : mainView === 'recipes' ? (
                 <Recipes />
               ) : mainView === 'stats' ? (

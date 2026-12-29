@@ -1,5 +1,5 @@
 import releases from 'virtual:changelog'
-import { Database, Shield, Sparkles, X } from '@/components/icons'
+import { Database, Files, Shield, Sparkles, X } from '@/components/icons'
 import { ORDER, tr } from '@/i18n'
 import { bestOf } from '@/i18n/locale'
 import { stampText } from '@/i18n/when'
@@ -14,7 +14,8 @@ const REPO = 'https://github.com/thomasrosen/contacts.thomasrosen.me'
 const said = (text: Said) => text[bestOf(ORDER, Object.keys(text)) ?? '']
 /** The views are called what they are called everywhere. */
 const areaOf = (area: Area) =>
-  MAIN_VIEWS.find((v) => v.key === area) ?? { security: { title: tr('changelog.security'), icon: Shield }, server: { title: tr('servers.server'), icon: Database } }[area as string] ?? { title: tr('changelog.general'), icon: Sparkles }
+  // it is about notes and recipes too
+  area === 'documents' ? { title: tr('common.files'), icon: Files } : MAIN_VIEWS.find((v) => v.key === area) ?? { security: { title: tr('changelog.security'), icon: Shield }, server: { title: tr('servers.server'), icon: Database } }[area as string] ?? { title: tr('changelog.general'), icon: Sparkles }
 
 /** What is new in one version: a sentence, then the changes by what they are about. */
 export function ReleaseNotes({ release, className }: { release: Release; className?: string }) {

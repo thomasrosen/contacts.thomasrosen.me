@@ -122,7 +122,7 @@ const showAllFiles = () => useUi.getState().set({ docsHidden: [] })
 /** Whether the open view leaves out some types of files. */
 function useFewerFiles() {
   const { side, mainView } = useApp()
-  return useUi((u) => u.docsHidden.length > 0 && !u.docsNotes) && side === 'main' && mainView === 'documents'
+  return useUi((u) => u.docsHidden.length > 0) && side === 'main' && mainView === 'documents'
 }
 const narrowed = (f: ReturnType<typeof useApp>['filter'], view: string) => filterActive(f) || view === 'trash'
 
