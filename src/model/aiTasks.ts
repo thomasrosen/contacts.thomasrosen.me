@@ -105,7 +105,7 @@ export type ImageReading = {
 }
 
 export type TranscriptPart = { text: string; /** seconds */ start: number; end: number; /** "1", "2", … */ speaker?: string }
-export type Transcript = { by: string; language?: string; parts: TranscriptPart[]; /** every single one, if it is known when it is said; since 1.22.0 */ words?: Word[] }
+export type Transcript = { by: string; language?: string; parts: TranscriptPart[]; /** every single one, if it is known when it is said; since 1.23.0 */ words?: Word[] }
 
 /** Text to look for, a text or a photo of the library to be found. */
 export type EmbedItem = { query: string } | { text: string; title?: string } | { media: string }
