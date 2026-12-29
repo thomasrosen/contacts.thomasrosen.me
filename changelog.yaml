@@ -24,6 +24,16 @@
         de-DE: Suchsätze liest wieder immer die Cloud. Apples Modell ließ dabei zu oft etwas weg.
         en-GB: Searches are always read by the cloud again. Apple’s model left things out too often.
 
+- version: 1.29.1
+  summary:
+    de-DE: Der Code der App ist aufgeräumt und besser aufgeteilt. Für dich sieht alles aus und verhält sich wie vorher.
+    en-GB: The code of the app is tidier and better divided. For you everything looks and works as before.
+  changes:
+    - area: general
+      text:
+        de-DE: Alles, was im Hintergrund rechnet, startet und endet jetzt auf dieselbe Weise und gibt seinen Speicher wieder frei.
+        en-GB: Everything that computes in the background now starts and ends in the same way and gives its memory back.
+
 - version: 1.29.0
   summary:
     de-DE: JSON, YAML und andere Textdateien zeigen jetzt ihren Text, farbig und in jeder Größe. Die Suche findet jedes Wort darin, auch ganz am Ende.

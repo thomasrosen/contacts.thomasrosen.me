@@ -1,7 +1,7 @@
 import WebSocket from 'ws'
 import type { Access } from '../model/session'
 import { request as send } from '../model/transfer'
-import type { Line, Transport } from '../server/peers'
+import type { Line, Transport } from '../server/peerTypes'
 import { welcome, withToken } from './sessions'
 import { compare, SAYS, versionAt } from '../version'
 

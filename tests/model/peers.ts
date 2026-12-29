@@ -1,4 +1,4 @@
-import type { PeersHost } from '@/server/peers'
+import type { PeersHost } from '@/server/peerTypes'
 import type { memory } from './library'
 
 /** The files of the server in the browser, in memory. */

@@ -54,7 +54,7 @@ test('Ein Foto lässt sich drehen: die Markierung bleibt auf der Person, die Dat
   const stored = () => libraryThere().then((all) => all.find((x) => x.id === m.id)!)
   const file = () => page.evaluate(async (path) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await (await fetch(path)).arrayBuffer()))].join(), api(`/media/${m.id}/original`))
   const before = await file()
-  await page.getByRole('button', { name: /^Alle/ }).filter({ visible: true }).first().click()
+  await page.getByRole('button', { name: /^Alle \d/ }).filter({ visible: true }).first().click()
   await page.locator(`[data-media="${m.id}"]`).first().click()
 
   const good = { inside: 'red,red,red', outside: 'grey,grey' }
@@ -83,7 +83,7 @@ test('Ein Foto wird erst nach einer Rückfrage gelöscht', async ({ page }) => {
   const { id } = await newPerson('Anna')
   await openApp(page, id, { view: 'photos' })
   const m = await newPhoto(page, id)
-  await page.getByRole('button', { name: /^Alle/ }).filter({ visible: true }).first().click()
+  await page.getByRole('button', { name: /^Alle \d/ }).filter({ visible: true }).first().click()
   await page.locator(`[data-media="${m.id}"]`).first().click()
   const viewer = page.getByRole('group', { name: 'Foto', exact: true }), gone = () => libraryThere().then((all) => !!all.find((x) => x.id === m.id)!.deletedAt)
   const ask = async () => {
@@ -112,7 +112,7 @@ test.describe('Teilen oder Laden', () => {
     const { id } = await newPerson('Anna')
     await openApp(page, id, { view: 'photos' })
     const m = await newPhoto(page, id)
-    await page.getByRole('button', { name: /^Alle/ }).filter({ visible: true }).first().click()
+    await page.getByRole('button', { name: /^Alle \d/ }).filter({ visible: true }).first().click()
     await page.locator(`[data-media="${m.id}"]`).first().click()
     await page.getByRole('group', { name: 'Foto', exact: true }).getByRole('button', { name: 'Mehr' }).click()
     await expect(page.getByRole('menuitem', { name: 'Löschen' })).toBeVisible()
@@ -120,16 +120,16 @@ test.describe('Teilen oder Laden', () => {
   }
   test('Handy, das teilen kann: nur Teilen', async ({ page, isMobile }) => {
     test.skip(!isMobile)
-    expect(await menu(page, { shares: true, app: false })).toEqual(['Teilen', 'Löschen'])
+    expect(await menu(page, { shares: true, app: false })).toEqual(['Teilen', 'Als Profilbild verwenden', 'Löschen'])
     await page.getByRole('menuitem', { name: 'Teilen' }).click()
     await expect.poll(() => page.evaluate(() => (window as unknown as { shared?: string[] }).shared)).toEqual(['Test.jpg'])
     await expect(page.getByRole('menu')).toHaveCount(0)
   })
   test('Browser ohne Teilen: Laden in einem neuen Tab', async ({ page }) => {
-    expect(await menu(page, { shares: false, app: false })).toEqual(['Laden', 'Löschen'])
+    expect(await menu(page, { shares: false, app: false })).toEqual(['Laden', 'Als Profilbild verwenden', 'Löschen'])
     await expect(page.getByRole('menuitem', { name: 'Laden' })).toHaveAttribute('target', '_blank')
   })
   test('Installierte App ohne Teilen: keins von beiden', async ({ page }) => {
-    expect(await menu(page, { shares: false, app: true })).toEqual(['Löschen'])
+    expect(await menu(page, { shares: false, app: true })).toEqual(['Als Profilbild verwenden', 'Löschen'])
   })
 })

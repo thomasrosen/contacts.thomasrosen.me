@@ -1,7 +1,8 @@
 import { faceLooks, facePrints, findFaces } from './faces'
 import { canMatch, likeness, printsAt } from './faceMatch'
 import { circleOf, type Circle, type Face, type Media } from './media'
-import { keepFrame, mediaOf, patchMedia, videoSource } from './mediaStore'
+import { mediaOf, patchMedia } from './mediaStore'
+import { keepFrame, videoSource } from './mediaPictures'
 import { eachSecond } from './videoWork'
 
 /*

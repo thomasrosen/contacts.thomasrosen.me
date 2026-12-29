@@ -1,4 +1,5 @@
-import { computeLayout, type LayoutRequest } from './graphLayout'
+import { computeLayout } from './graphLayout'
+import { type LayoutRequest } from './graphTypes'
 
 /**
  * Computes the graph layout in the background, so a big network never blocks typing or

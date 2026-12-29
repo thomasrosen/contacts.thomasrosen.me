@@ -1,12 +1,13 @@
 import type * as Y from 'yjs'
 import type { Media } from '../model/media'
 import type { Piles } from '../model/mediaFar'
-import { addFile, allMedia, bringMedia, loadExif, mediaBlob, mediaFile, mediaOf, patchMedia } from '../model/mediaStore'
+import { addFile, allMedia, bringMedia, mediaOf, patchMedia } from '../model/mediaStore'
+import { loadExif, mediaBlob, mediaFile } from '../model/mediaPictures'
 import { loadTexts, mediaTextOf, searchTexts, setText, textVersions, writtenTexts } from '../model/mediaText'
 import { mentionsIn } from '../model/writtenText'
 import { uid } from '../model/ops'
 import { resizePhoto, storePhoto } from '../model/photos'
-import { jsonBody, request } from '@/browser/page'
+import { jsonBody, request } from '../browser/page'
 import { ACTIONS, BATCH, runAction, runSteps, stepsOf, type Library } from './index'
 
 /*
