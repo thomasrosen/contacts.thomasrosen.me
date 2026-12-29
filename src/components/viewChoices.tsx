@@ -19,8 +19,8 @@ import { KIND } from '@/model/schema'
 import { tokenFor } from '@/model/search'
 import type { SearchKind } from '@/model/searchLanguage'
 import { KIND_NAMES } from '@/model/searchSays'
-import { Dot } from './Categories'
 import { LABELS, withoutTag, type Choice, type Entry } from './Choices'
+import { LinkMark, Mark } from './Mark'
 
 /** Where a view puts what it can show and hide (FilterOptions, Search.tsx). `options`: there is a view that has some, and what they are called. */
 export const useSlot = create<{ el: HTMLElement | null; options: string | null; /** desktop: the window at the search of the view is open */ open: boolean }>(() => ({ el: null, options: null, open: false }))
@@ -85,11 +85,11 @@ export function useViewChoices(): Entry[] {
   const labels = new Map(ofMedia || here === 'map' ? mediaLabels : ['list', 'contacts', 'graph'].includes(here) ? things?.labels : [])
   const listed: Choice[] = orgCategories(doc)
     .filter((c) => labels.get(c.id) && !(here === 'recipes' && c.guide === 'recipe') && !has({ k: 'orgCategory', id: c.id }))
-    .map((c) => ({ key: c.id, label: c.label, icon: <span className="text-base text-foreground">{c.emoji}</span>, n: labels.get(c.id), onPick: add({ k: 'orgCategory', id: c.id }) }))
+    .map((c) => ({ key: c.id, label: c.label, icon: <Mark mark={c.mark} className="text-base text-foreground" />, n: labels.get(c.id), onPick: add({ k: 'orgCategory', id: c.id }) }))
   if (listed.length) out.push({ key: LABELS, label: tr('common.labels'), icon: <Tag />, list: listed })
 
   if (can('links') && things?.links.size) {
-    const list = liveCategories(doc).filter((c) => things.links.has(c.id)).map((c): Choice => ({ key: c.id, label: c.label, icon: <Dot color={c.color} />, n: things.links.get(c.id), onPick: () => setFilter({ ...filter, categories: [...categories, c.id] }) }))
+    const list = liveCategories(doc).filter((c) => things.links.has(c.id)).map((c): Choice => ({ key: c.id, label: c.label, icon: <LinkMark c={c} />, n: things.links.get(c.id), onPick: () => setFilter({ ...filter, categories: [...categories, c.id] }) }))
     out.push({ key: 'links', label: tr('common.connections'), icon: <Link />, list })
   }
   // on desktop it stands at the top of the list (ListPanel)

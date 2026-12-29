@@ -125,18 +125,18 @@ export default function WorldMap() {
         key,
         at: list[0].at,
         ids: [...new Set(list.map((o) => o.id))],
-        emojis: shown.slice(0, 3).map((o) => o.emoji),
+        marks: shown.slice(0, 3).map((o) => o.mark),
         name: shown.length > 2 ? `${shown[0].name} +${shown.length - 1}` : shown.map((o) => o.name).join(', '),
         selected: list.some((o) => chosen.includes(o.id)) || (!!at && cell(at, 5) === key),
         past: !now.length,
         rough: list.every((o) => o.rough),
       }
     })
-    if (open && at && !groups.has(cell(at, 5)) && !people.has(cell(at, 4))) spots.push({ key: `place:${open.id}`, at, ids: [], place: open.id, emojis: [], name: placeTitle(open), selected: true, past: false, rough: !!open.rough })
+    if (open && at && !groups.has(cell(at, 5)) && !people.has(cell(at, 4))) spots.push({ key: `place:${open.id}`, at, ids: [], place: open.id, marks: [], name: placeTitle(open), selected: true, past: false, rough: !!open.rough })
     // places nobody has an address at stand for themselves
     for (const { p, at, title } of mapSpots(doc, filter, mapShow)) {
       if (p.id === openPlace || groups.has(cell(at, 5)) || people.has(cell(at, 4))) continue
-      spots.push({ key: `place:${p.id}`, at, ids: [], place: p.id, emojis: [], name: title, selected: false, past: false, rough: !!p.rough })
+      spots.push({ key: `place:${p.id}`, at, ids: [], place: p.id, marks: [], name: title, selected: false, past: false, rough: !!p.rough })
     }
     return spots
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -144,15 +144,15 @@ export default function WorldMap() {
   const openKey = selectionKey(selection)
   const livedItems = useMemo(() => {
     const seen = new Set<string>()
-    return (lived?.spots ?? []).flatMap(({ e, at, place, emoji, name, rough }): MapItem[] => {
+    return (lived?.spots ?? []).flatMap(({ e, at, place, mark, name, rough }): MapItem[] => {
       // several roles in one organisation are one sign
       const twice = `${e.org}|${at}`
       if (e.org && seen.has(twice)) return []
       seen.add(twice)
       const ids = e.org ? [e.org] : []
-      if (!emoji) return [{ k: 'people', at, p: { key: e.id, at, name, place, ids } }]
+      if (!mark) return [{ k: 'people', at, p: { key: e.id, at, name, place, ids } }]
       const to = lifeTarget(doc, e, lifeId!)
-      return [{ k: 'spot', at, s: { key: e.id, at, ids, place, emojis: [emoji], name, selected: !!to && selectionKey(to) === openKey, past: false, rough } }]
+      return [{ k: 'spot', at, s: { key: e.id, at, ids, place, marks: [mark], name, selected: !!to && selectionKey(to) === openKey, past: false, rough } }]
     })
   }, [doc, lived, lifeId, openKey])
   // one organisation opens itself, several the place they share

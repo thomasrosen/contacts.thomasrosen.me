@@ -4,6 +4,8 @@ import { cachedPhotoSrc, photoSrc, onPhotosChanged } from '@/model/photos'
 import { textOn } from '@/model/colors'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import type { CoreLines } from './graphView'
+import { markOf, readMark } from '@/model/mark'
+import { drawMark } from './markDraw'
 import { fitView } from './graphLayout'
 import type { GraphData } from './graphData'
 import { radius, boxOf, type LayoutGroup, type LayoutNode } from './graphTypes'
@@ -331,12 +333,15 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
         c.fill()
         c.restore()
         if (r * k > 5) {
-          const emoji = lab.emoji(n.id)
-          c.font = `600 ${r * (emoji ? 1.05 : 0.75)}px ${colors.font}`
-          c.fillStyle = 'white'
-          c.textBaseline = 'middle'
-          c.fillText(emoji || lab.initials(n.id), d.x, d.y + r * (emoji ? 0.08 : 0.03))
-          c.textBaseline = 'alphabetic'
+          const mark = lab.mark(n.id)
+          if (mark) drawMark(c, readMark(mark).emoji || markOf(readMark(mark).icon, ''), d.x, d.y, r * 1.05, 'white', colors.font)
+          else {
+            c.font = `600 ${r * 0.75}px ${colors.font}`
+            c.fillStyle = 'white'
+            c.textBaseline = 'middle'
+            c.fillText(lab.initials(n.id), d.x, d.y + r * 0.03)
+            c.textBaseline = 'alphabetic'
+          }
         }
       }
       if (withName) {

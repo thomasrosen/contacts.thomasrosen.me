@@ -9,6 +9,7 @@ import { addOrgCategory, categoriesOf, entryPeriod, labelsFor, orgsByCategory, p
 import { KIND, type YThing } from '@/model/schema'
 import { useReadOnly } from './Grouped'
 import { cn } from '@/lib/utils'
+import { Mark } from './Mark'
 import { PeriodFields } from './PeriodFields'
 import { CategoryPicker } from './PlaceParts'
 
@@ -23,7 +24,7 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
   const chip = (
     <>
       <span className="flex h-8 max-w-full items-center gap-1.5 rounded-full bg-background px-3 text-sm shadow-xs ring-1 ring-black/5 transition hover:brightness-95 dark:ring-white/10">
-        <span className="text-base leading-none">{entry.emoji}</span>
+        <Mark mark={entry.mark} className="text-base leading-none" />
         <span className="truncate">{entry.label}</span>
       </span>
       {span && <span className="mt-1 text-2xs leading-none text-muted-foreground tabular-nums">{span}</span>}
@@ -43,7 +44,7 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
       </PopoverTrigger>
       <PopoverContent className="w-80 max-w-[calc(100vw-1.5rem)] gap-0 p-0">
         <p className="flex items-center gap-2 px-3 pt-3 pb-1 font-medium">
-          <span className="text-lg leading-none">{entry.emoji}</span> {entry.label}
+          <Mark mark={entry.mark} className="text-lg leading-none" /> {entry.label}
         </p>
         <div className="grid gap-1 px-3 py-2">
           <PeriodFields thing={thing} propId={propId} prop={prop} />

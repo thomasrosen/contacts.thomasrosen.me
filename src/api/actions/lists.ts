@@ -1,11 +1,13 @@
 import { createGeneration, namedGenerations } from '../../model/generations'
+import { categoryMark, setEmoji, setMark } from '../../model/mark'
 import { CATEGORY_TYPES, categoryTypeFits, categoryOf, createCategory, createSocialService, END_KINDS, getThing, kindOf, liveCategories, liveSocialServices, setCategoryDirected, setCategoryKinds, setCategoryReverse, setCategoryType, setVal, val } from '../../model/ops'
-import { createAddressLabel, createOrgCategory, LABEL_FOR, renameOrgCategory, setLabelGuide, orgCategories, personLabels, renamePersonLabel, setLabelFront, setLabelUses, setPersonLabel } from '../../model/places'
+import { createAddressLabel, createOrgCategory, LABEL_FOR, renameOrgCategory, setLabelGuide, orgCategories, personLabels, renamePersonLabel, setLabelFront, setLabelUses, setPersonLabelType } from '../../model/places'
 import { createRole, orgRoles, renameRole, setRoleType, ROLE_TYPE_GROUPS } from '../../model/roles'
-import { KIND } from '../../model/schema'
+import { KIND, type YThing } from '../../model/schema'
+import { SYMBOLS } from '../../model/symbolNames'
 import { ownLabels, renameOwnLabel } from '../../model/ownLabels'
 import { nameOfWord, setTexts, textsOf } from '../../model/words'
-import { filled } from '../describe'
+import { filled, looks } from '../describe'
 import { action, ApiError, bad, thing, type Context } from '../run'
 import { id, list, maybe, object, oneOf, text, whole, yes, type Of } from '../schema'
 
@@ -18,14 +20,15 @@ const LABEL_TYPES = ['recipe', 'howto'] as const
 const ADDRESS_TYPES = ['home', 'work', 'origin', 'visit', 'wish'] as const
 
 const settings = {
-  emoji: maybe(text('label, address-label: an emoji.', { maxLength: 20 })),
+  icon: maybe(text('connection-category, label, address-label: the symbol it is shown with, by its name in Material Symbols, like "restaurant", "cake" or "music_note"; "none": none. Not all are there: one that is not is answered with all names. Connections usually have only a colour.', { maxLength: 40 })),
+  emoji: maybe(text('label, address-label: an emoji, shown as the symbol that says the same. Better give "icon".', { maxLength: 20 })),
   usedFor: maybe(list(oneOf(LABEL_FOR, 'what'), 'label: what it can be given to. org: organisations and places, media: photos and videos, file: documents and other files.', 4)),
   front: maybe(yes('label: photos that have it lie in front in their stack of nearly equal photos (get_stack).')),
   type: maybe(text(`What it means. connection-category: ${CATEGORY_TYPES.join(', ')}. role: ${ROLE_TYPES.join(', ')}. address-label: ${ADDRESS_TYPES.join(', ')}. label: ${LABEL_TYPES.join(', ')} (texts with it are shown as a recipe or instructions; left out: its name decides). "none": nothing special.`, { minLength: 1 })),
   url: maybe(text('online-service: address of a profile, with {username} where the name goes, like "https://www.instagram.com/{username}".', { maxLength: 500 })),
   from: maybe(whole('generation: first year of birth.', 1, 9999)),
   to: maybe(whole('generation: last year of birth.', 1, 9999)),
-  color: maybe(text('connection-category: colour like "#2563eb".', { pattern: '^#[0-9a-fA-F]{6}$' })),
+  color: maybe(text('connection-category, label, address-label: colour like "#2563eb"; "none" for a label: none. A label may have a symbol, a colour, both or neither.', { pattern: '^(#[0-9a-fA-F]{6}|none)$' })),
   nameWhenEnded: maybe(text('connection-category: how it reads once it is over ("war Mitglied von").')),
   directed: maybe(yes('connection-category: whether it reads differently from the other side ("ist Elternteil von").')),
   reverse: maybe(id('connection-category: id of the one it is from the other side.')),
@@ -34,10 +37,10 @@ const settings = {
 }
 type Settings = { [K in keyof typeof settings]?: Of<(typeof settings)[K]> }
 const FITS: Record<List, (keyof Settings)[]> = {
-  'connection-category': ['type', 'color', 'nameWhenEnded', 'directed', 'reverse', 'fromKinds', 'toKinds'],
+  'connection-category': ['type', 'icon', 'color', 'nameWhenEnded', 'directed', 'reverse', 'fromKinds', 'toKinds'],
   role: ['type'],
-  label: ['emoji', 'usedFor', 'front', 'type'],
-  'address-label': ['emoji', 'type'],
+  label: ['icon', 'color', 'emoji', 'usedFor', 'front', 'type'],
+  'address-label': ['icon', 'color', 'emoji', 'type'],
   generation: ['from', 'to'],
   'online-service': ['url'],
 }
@@ -46,6 +49,8 @@ function fits(of: List, i: Settings) {
   if (odd) throw bad(`"${odd}" does not go with ${of}`)
   const types: readonly string[] | undefined = of === 'connection-category' ? CATEGORY_TYPES : of === 'role' ? ROLE_TYPES : of === 'address-label' ? ADDRESS_TYPES : of === 'label' ? LABEL_TYPES : undefined
   if (i.type && i.type !== 'none' && !types?.includes(i.type)) throw bad(`"type" of ${of} is one of: ${types?.join(', ')}, none`)
+  if (i.icon && i.icon !== 'none' && !SYMBOLS.includes(i.icon)) throw bad(`There is no symbol "${i.icon}". There are: ${SYMBOLS.join(', ')}`)
+  if (i.color === 'none' && of === 'connection-category') throw bad('A connection category always has a colour')
   if (i.url && !/^https?:\/\//i.test(i.url)) throw bad('"url" must begin with https://')
   if (i.from && i.to && i.from > i.to) throw bad('"from" is after "to"')
 }
@@ -60,6 +65,11 @@ const namesIn = (c: Context, of: List): [string, string][] =>
   : of === 'generation' ? namedGenerations(c.doc).map((x) => [x.name, x.id])
   : liveSocialServices(c.doc).map((x) => [x.label, x.id])
 
+/** What a label is shown with. The emoji first: a symbol or colour given with it counts more. */
+function setLook({ doc, user }: Context, t: YThing, i: Settings) {
+  if (i.emoji !== undefined) setEmoji(doc, user, t, i.emoji)
+  setMark(doc, user, t, { icon: typeOf(i.icon), color: typeOf(i.color) })
+}
 function set(c: Context, x: string, of: List, i: Settings) {
   const { doc, user } = c, t = getThing(doc, x)!
   if (of === 'connection-category') {
@@ -72,6 +82,7 @@ function set(c: Context, x: string, of: List, i: Settings) {
       setCategoryType(doc, user, x, type)
     }
     if (i.color) setVal(doc, user, t, 'color', i.color)
+    if (i.icon !== undefined) setVal(doc, user, t, 'icon', typeOf(i.icon)!)
     if (i.nameWhenEnded !== undefined) setVal(doc, user, t, 'labelPast', i.nameWhenEnded.trim())
     if (i.reverse !== undefined) {
       if (i.reverse) thing(c, i.reverse, 'write', [KIND.category])
@@ -80,23 +91,28 @@ function set(c: Context, x: string, of: List, i: Settings) {
     }
   } else if (of === 'role' && i.type !== undefined) setRoleType(doc, user, val(t, 'label'), typeOf(i.type)!)
   else if (of === 'label') {
-    if (i.emoji !== undefined) setVal(doc, user, t, 'emoji', i.emoji)
+    setLook(c, t, i)
     if (i.usedFor) setLabelUses(doc, user, x, i.usedFor)
     if (i.front !== undefined) setLabelFront(doc, user, x, i.front)
     if (i.type !== undefined) setLabelGuide(doc, user, x, typeOf(i.type) as (typeof LABEL_TYPES)[number] | '')
   }
   else if (of === 'address-label') {
     const label = personLabels(doc).find((l) => l.id === x)!
-    if (i.emoji !== undefined) setPersonLabel(doc, user, label, 'emoji', i.emoji)
-    if (i.type !== undefined) setPersonLabel(doc, user, label, 'addressType', i.type)
+    setLook(c, t, i)
+    if (i.type !== undefined) setPersonLabelType(doc, user, label, i.type)
   } else if (of === 'generation') {
     if (i.from) setVal(doc, user, t, 'fromYear', String(i.from))
     if (i.to) setVal(doc, user, t, 'toYear', String(i.to))
   } else if (of === 'online-service' && i.url) setVal(doc, user, t, 'url', i.url)
 }
+const look = (c: Context, x: string, of: List) => {
+  const t = getThing(c.doc, x)
+  if (of === 'connection-category') return { icon: categoryOf(c.doc, x).icon, color: categoryOf(c.doc, x).color }
+  return of === 'label' || of === 'address-label' ? looks({ mark: categoryMark(x, t) }) : {}
+}
 const shown = (c: Context, x: string, of: List) => {
   const t = getThing(c.doc, x)
-  return filled({ id: x, list: of, name: val(t, 'label'), emoji: val(t, 'emoji'), usedFor: of === 'label' ? orgCategories(c.doc).find((l) => l.id === x)?.uses : undefined, front: of === 'label' ? orgCategories(c.doc).find((l) => l.id === x)?.front : undefined, url: val(t, 'url'), from: val(t, 'fromYear'), to: val(t, 'toYear'), type: val(t, 'categoryType') || val(t, 'roleType') || val(t, 'addressType') || (of === 'label' ? orgCategories(c.doc).find((l) => l.id === x)?.guide : undefined) })
+  return filled({ id: x, list: of, name: val(t, 'label'), ...look(c, x, of), usedFor: of === 'label' ? orgCategories(c.doc).find((l) => l.id === x)?.uses : undefined, front: of === 'label' ? orgCategories(c.doc).find((l) => l.id === x)?.front : undefined, url: val(t, 'url'), from: val(t, 'fromYear'), to: val(t, 'toYear'), type: val(t, 'categoryType') || val(t, 'roleType') || val(t, 'addressType') || (of === 'label' ? orgCategories(c.doc).find((l) => l.id === x)?.guide : undefined) })
 }
 
 export const lists = [
@@ -114,14 +130,14 @@ export const lists = [
       if (there) throw bad(`"${there[0]}" is there already (${there[1]})`)
       if (i.reverse) thing(c, i.reverse, 'write', [KIND.category])
       const x =
-        i.list === 'connection-category' ? createCategory(doc, user, { label: name, color: i.color, labelPast: i.nameWhenEnded, directed: i.directed, reverse: i.reverse, fromKinds: i.fromKinds, toKinds: i.toKinds })
+        i.list === 'connection-category' ? createCategory(doc, user, { label: name, color: i.color, icon: typeOf(i.icon), labelPast: i.nameWhenEnded, directed: i.directed, reverse: i.reverse, fromKinds: i.fromKinds, toKinds: i.toKinds })
         : i.list === 'role' ? createRole(doc, user, name, typeOf(i.type) ?? '')
-        : i.list === 'label' ? createOrgCategory(doc, user, name, i.emoji, i.usedFor)
-        : i.list === 'address-label' ? createAddressLabel(doc, user, name, i.emoji)
+        : i.list === 'label' ? createOrgCategory(doc, user, name, '', i.usedFor)
+        : i.list === 'address-label' ? createAddressLabel(doc, user, name)
         : i.list === 'generation' ? createGeneration(doc, user)
         : createSocialService(doc, user, name, i.url ?? '')
       if (i.list === 'generation') setVal(doc, user, getThing(doc, x)!, 'label', name)
-      if (i.list === 'label') set(c, x, i.list, { front: i.front, type: i.type })
+      if (i.list === 'label') set(c, x, i.list, { front: i.front, type: i.type, emoji: i.emoji, icon: i.icon, color: i.color })
       if (['generation', 'address-label'].includes(i.list) || (i.list === 'connection-category' && i.type)) set(c, x, i.list, i.list === 'connection-category' ? { type: i.type } : i)
       return shown(c, x, i.list)
     },
@@ -129,7 +145,7 @@ export const lists = [
   action({
     name: 'change_list_entry',
     title: 'api.change-list-entry',
-    about: 'Changes an entry of a list, everywhere it is used: its name, type, emoji and so on (ids from get_options).',
+    about: 'Changes an entry of a list, everywhere it is used: its name, type, symbol, colour and so on (ids from get_options).',
     effect: 'change',
     needs: ['lists.write', 'lists.read'],
     input: object({ id: id('Id of the entry.'), name: maybe(text('New name.', { minLength: 1, maxLength: 200 })), ...settings }),

@@ -4,24 +4,26 @@ import { Check, MapPin, Plus, Settings2 } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { getThing, val } from '@/model/ops'
+import { categoryMark } from '@/model/mark'
+import { getThing } from '@/model/ops'
 import { createOrgCategory, entryPeriod, labelKey, labelsFor, orgCategories, setLabelUses, partsText, placeTitle, type LabelFor, type OrgCategoryEntry, type PlaceInfo } from '@/model/places'
 import { cn } from '@/lib/utils'
+import { Mark } from './Mark'
 import { Input } from './ui/input'
 
-/** An emoji as large as an avatar; a pin while there is none. */
-export function EmojiTile({ emoji = '', size = 36, className }: { emoji?: string; size?: number; className?: string }) {
+/** What a category is shown with (Mark.tsx), as large as an avatar; a pin while there is none. */
+export function MarkTile({ mark = '', size = 36, className }: { mark?: string; size?: number; className?: string }) {
   return (
     <span className={cn('flex shrink-0 items-center justify-center rounded-full bg-muted leading-none text-muted-foreground', className)} style={{ width: size, height: size, fontSize: size * 0.52 }} aria-hidden>
-      {emoji || <MapPin style={{ width: size * 0.45, height: size * 0.45 }} />}
+      {mark ? <Mark mark={mark} className="text-foreground" /> : <MapPin style={{ width: size * 0.45, height: size * 0.45 }} />}
     </span>
   )
 }
 
-/** In the sheet's list of steps: a category by its emoji, a place by a pin. */
-export function SelectionEmoji({ id }: { id: string }) {
+/** In the sheet's list of steps: a category by its mark, a place by a pin. */
+export function SelectionMark({ id }: { id: string }) {
   const { doc } = useApp()
-  return <EmojiTile emoji={val(getThing(doc, id), 'emoji')} size={24} />
+  return <MarkTile mark={categoryMark(id, getThing(doc, id))} size={24} />
 }
 
 const badge = 'inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs whitespace-nowrap text-foreground'
@@ -33,7 +35,7 @@ export function CategoryBadges({ categories, className }: { categories: OrgCateg
     <span className={cn('flex flex-wrap gap-1', className)}>
       {categories.map((c) => (
         <span key={c.propId} className={cn(badge, c.past && 'opacity-55')} title={entryPeriod(c) || undefined}>
-          {c.emoji && <span>{c.emoji}</span>}
+          {c.mark && <Mark mark={c.mark} />}
           {c.label}
         </span>
       ))}
@@ -47,7 +49,7 @@ export function PlaceRow({ place }: { place: PlaceInfo }) {
   const sub = place.name && partsText(place.parts)
   return (
     <ListRow onClick={() => select({ kind: 'place', id: place.id })}>
-      <EmojiTile />
+      <MarkTile />
       <RowText title={placeTitle(place)} sub={sub} />
     </ListRow>
   )
@@ -77,7 +79,7 @@ export function CategoryPicker({ use, exclude, onPick, className, children }: { 
         </div>
         {shown.map((c) => (
           <MenuItem key={c.id} disabled={exclude.includes(c.id)} onClick={() => onPick(c.id)}>
-            <span className="w-5 text-center text-base leading-none">{c.emoji}</span>
+            <Mark mark={c.mark} className="w-5 text-center text-base leading-none" />
             <span className="flex-1">{c.label}</span>
             {exclude.includes(c.id) && <Check />}
           </MenuItem>

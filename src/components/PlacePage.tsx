@@ -21,7 +21,7 @@ import { library, mediaWith, photosOn, useMediaVersion, want } from '@/model/med
 import { placeQuery } from '@/model/mapLinks'
 import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, propsOf, softDeleteThing, whoName } from '@/model/ops'
 import { aboutThing } from '@/model/listFind'
-import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, orgEmoji, parseGeo, partsText, labelChoices, placeInfo, placesAt, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
+import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, orgMark, parseGeo, partsText, labelChoices, placeInfo, placesAt, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { splitFullName } from '@/model/vcardImport'
 import { straight } from '@/model/sheetDraw'
@@ -36,6 +36,7 @@ import { Notes } from './Notes'
 import { EventRow } from './EventRow'
 import { AddRow, addRowClass, fieldBox, Group } from './Grouped'
 import { FindGroup } from './ListFind'
+import { Mark } from './Mark'
 import { MapButtons } from './MapLinks'
 import { SearchAgain, useLoading } from './PlacePanel'
 import { PersonPicker } from './PersonPicker'
@@ -53,7 +54,7 @@ type Spot = Pick<PlaceInfo, 'parts' | 'geo' | 'name' | 'rough'> & { id?: string 
 type SetGeo = (geo: string) => void
 
 /** The map of the place; its pin can be moved to the exact spot. */
-export function PlaceSpot({ place, emoji, onGeo, fixed, sheet, onSheet }: { place: Spot; emoji: string; onGeo: SetGeo; /** only to be looked at */ fixed?: boolean; /** a picture of a map, to be seen on it as well */ sheet?: Laid; onSheet?: (l: Laid) => void }) {
+export function PlaceSpot({ place, mark, onGeo, fixed, sheet, onSheet }: { place: Spot; mark: string; onGeo: SetGeo; /** only to be looked at */ fixed?: boolean; /** a picture of a map, to be seen on it as well */ sheet?: Laid; onSheet?: (l: Laid) => void }) {
   const { openMap } = useApp(), wide = useWide()
   const [moving, setMoving] = useState(false)
   const [moved, setMoved] = useState<LngLat | null>(null)
@@ -102,7 +103,7 @@ export function PlaceSpot({ place, emoji, onGeo, fixed, sheet, onSheet }: { plac
     <div className="mx-3 mb-4">
       <div className={cn('relative overflow-hidden rounded-2xl bg-[#f3f1ec] shadow-xs ring-1 ring-black/5 transition-[height] duration-300 dark:bg-[#2b2c30] dark:ring-white/10', wide ? 'h-[clamp(16rem,55dvh,36rem)]' : moving ? 'h-80' : 'h-44')}>
         <Suspense>
-          <SpotMap center={at} kind={center ? kind : sheet || (lastSeen && lastSeen.zoom > 9) ? 'area' : 'country'} focus={focus} emoji={emoji} moving={moving} onMove={setMoved} sheet={sheet} pin={moving || !!center} />
+          <SpotMap center={at} kind={center ? kind : sheet || (lastSeen && lastSeen.zoom > 9) ? 'area' : 'country'} focus={focus} mark={mark} moving={moving} onMove={setMoved} sheet={sheet} pin={moving || !!center} />
         </Suspense>
         {!moving && <button className="absolute inset-0 cursor-pointer" title={tr('common.show-on-map')} aria-label={tr('common.show-on-map')} onClick={() => (sheet && onSheet ? onSheet(sheet) : openMap({ center: at, zoom: kind === 'country' ? 4 : kind === 'city' ? 11 : 16.5 }))} />}
         {loading && (
@@ -195,7 +196,7 @@ function InheritedCategories({ orgs }: { orgs: AddressEntry[] }) {
     <div className="mt-2 flex max-w-full flex-wrap justify-center gap-1.5">
       {all.map((c) => (
         <button key={c.id} className="flex h-7 max-w-full items-center gap-1.5 rounded-full bg-black/5 px-2.5 text-xs transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" onClick={() => select({ kind: 'orgCategory', id: c.id })}>
-          <span className="text-sm leading-none">{c.emoji}</span>
+          <Mark mark={c.mark} className="text-sm leading-none" />
           <span className="truncate">{c.label}</span>
         </button>
       ))}
@@ -247,7 +248,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
   const open = (ms: AddressEntry[]) => () => clickThing(ms[0].id, false)
   const about = (ms: AddressEntry[]) => aboutThing(doc, ms[0].id)
   const rows = (list: AddressEntry[][]) => list.map((ms) => <PersonRow key={ms[0].id} matches={ms} where={false} onOpen={open(ms)} />)
-  const icons = [...new Set(orgs.map((ms) => orgEmoji(ms[0].t)).filter(Boolean))]
+  const icons = [...new Set(orgs.map((ms) => orgMark(ms[0].t)).filter(Boolean))]
   return (
     <div className="pb-8">
       <Hero
@@ -272,7 +273,7 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
       {deleted && <Notice tone="danger" className="mx-3 mb-4">{tr('common.deleted-by', { t: whoName(doc, t?.get('deletedBy')) })}</Notice>}
       <Columns>
       <Column>
-      <PlaceSpot place={place} emoji={icons.length === 1 ? icons[0] : ''} onGeo={setGeo} />
+      <PlaceSpot place={place} mark={icons.length === 1 ? icons[0] : ''} onGeo={setGeo} />
       {wide && photos.length > 0 && (
         <div className="mx-3 mb-4">
           <PhotoRows photos={photos} all={photos} />

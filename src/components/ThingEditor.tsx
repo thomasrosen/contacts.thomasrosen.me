@@ -59,11 +59,12 @@ import { byTogether, sortPeople, togetherWith } from '@/model/together'
 import { download, fileSafe } from '@/lib/download'
 import { exportVCards } from '@/model/vcard'
 import { cn } from '@/lib/utils'
-import { CategoryPicker, Dot } from './Categories'
+import { CategoryPicker } from './Categories'
+import { LinkMark } from './Mark'
 import { NameSources } from './Sources'
 import { Column, Columns, Hero, titleClass, wideTitleClass } from './Columns'
 import { AddressRow } from './AddressRow'
-import { EmojiTile } from './PlaceParts'
+import { MarkTile } from './PlaceParts'
 import { LifeGroup } from './LifePage'
 import { labelKey, personLabels } from '@/model/places'
 import { LinkSummary } from './LinkSummary'
@@ -161,10 +162,10 @@ function FoldRow({ icon, label, count, open, onClick }: { icon?: ReactNode; labe
 function FoldedPlaces({ label, props, id, thing, def }: { label: string; props: [string, YProp][]; id: string; thing: YThing; def: FieldDef }) {
   const { doc } = useApp()
   const [shown, setShown] = useState(0)
-  const emoji = personLabels(doc).find((l) => l.key === labelKey(label))?.emoji ?? ''
+  const mark = personLabels(doc).find((l) => l.key === labelKey(label))?.mark ?? ''
   return (
     <>
-      <FoldRow icon={<EmojiTile emoji={emoji} size={28} />} label={wordText(doc, label)} count={tr('common.n-places', { n: props.length.toLocaleString(locale) })} open={shown > 0} onClick={() => setShown(shown ? 0 : PAGE)} />
+      <FoldRow icon={<MarkTile mark={mark} size={28} />} label={wordText(doc, label)} count={tr('common.n-places', { n: props.length.toLocaleString(locale) })} open={shown > 0} onClick={() => setShown(shown ? 0 : PAGE)} />
       {props.slice(0, shown).map(([pid, p]) => (
         <AddressRow key={pid} thingId={id} thing={thing} def={def} propId={pid} prop={p} removable />
       ))}
@@ -284,7 +285,7 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
             <ol className="mt-1.5">
               {links.map((l, i) => (
                 <li key={l.id} className="relative pb-2 pl-4 last:pb-0">
-                  <Dot color={categoryOf(doc, l.category).color} className="absolute top-2 left-0 size-2" />
+                  <LinkMark c={{ color: categoryOf(doc, l.category).color, icon: '' }} className="absolute top-2 left-0 size-2" />
                   {i < links.length - 1 && <span className="absolute top-[18px] bottom-0 left-[3.5px] w-px bg-border" />}
                   <button className="block w-full min-w-0 text-left" onClick={open}>
                     <LinkSummary l={l} id={id} dot={false} />

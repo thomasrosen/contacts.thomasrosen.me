@@ -12,9 +12,10 @@ import { eventOf, splitWhen } from '@/model/events'
 import { whenText } from '@/model/factWhen'
 import { parseDateParts } from '@/model/period'
 import { currentPhoto, displayName, getThing, initials, kindOf } from '@/model/ops'
-import { orgEmoji, placeInfo, placeTitle } from '@/model/places'
+import { orgMark, placeInfo, placeTitle } from '@/model/places'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
 import { KIND } from '@/model/schema'
+import { markUrl } from '../markDraw'
 import { thingSub } from '../photo/things'
 
 /*
@@ -106,10 +107,11 @@ export function lookOf(doc: Y.Doc, l: MarkLink, pic: ReturnType<typeof usePics>)
     data['data-pics'] = String(faces.length)
     faces.forEach(({ t }, i) => {
       const src = pic(currentPhoto(t)), org = kindOf(t) === KIND.org, key = 'ab'[i]
-      const emoji = !src && org ? orgEmoji(t) : ''
-      data[`data-${key}`] = src ? '' : emoji || initials(t)
-      if (src) style[`--${key}`] = `url("${src}")`
-      if (org) data[`data-${key}k`] = emoji ? 'emoji' : 'org'
+      const mark = !src && org ? orgMark(t) : ''
+      const drawn = mark && markUrl(mark, '#6b7280')
+      data[`data-${key}`] = src || drawn ? '' : mark || initials(t)
+      if (src || drawn) style[`--${key}`] = src ? `url("${src}")` : drawn
+      if (org) data[`data-${key}k`] = mark && !drawn ? 'mark' : 'org'
     })
   }
   const names = l.ids.map((id) => nameOf(doc, id)).join(', ')

@@ -893,7 +893,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   border-top: 9px solid #fff;
   border-bottom: 0;
 }
-.place-pin > span {
+.place-pin > * {
   z-index: 1;
 }
 .place-pin.is-moving {
@@ -1120,8 +1120,8 @@ a[x-apple-data-detectors] {
   background-size: contain;
   background-repeat: no-repeat;
 }
-:is(.fact-mark, .mention-chip)[data-ak='emoji']::before,
-:is(.fact-mark, .mention-chip)[data-bk='emoji']::after {
+:is(.fact-mark, .mention-chip)[data-ak='mark']::before,
+:is(.fact-mark, .mention-chip)[data-bk='mark']::after {
   background: var(--muted);
   font-size: 0.7em;
   width: 1.8em;

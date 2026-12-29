@@ -10,6 +10,28 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.39.0
+  summary:
+    de-DE: Kategorien haben jetzt Symbole und Farben statt Emojis.
+    en-GB: Labels now have symbols and colours instead of emojis.
+  changes:
+    - area: general
+      text:
+        de-DE: Jede Kategorie kann ein Symbol haben, eine Farbe, beides oder nichts davon. Verbindungen haben weiter nur eine Farbe, ein Symbol geht auch.
+        en-GB: Each label can have a symbol, a colour, both or neither. Connections still only have a colour, but can have a symbol too.
+    - area: general
+      text:
+        de-DE: Über 200 Symbole stehen zur Auswahl, nach Themen sortiert und mit Suche.
+        en-GB: There are over 200 symbols to choose from, sorted by topic and with a search.
+    - area: general
+      text:
+        de-DE: Bisherige Emojis erscheinen von selbst als passendes Symbol oder als Farbe. Gibt es keins, bleibt das Emoji.
+        en-GB: Emojis you already have appear as the matching symbol or colour by themselves. If there is none, the emoji stays.
+    - area: map
+      text:
+        de-DE: Auch die Karte und das Netz zeigen die Symbole, die Karte in der Farbe der Kategorie.
+        en-GB: The map and the graph show the symbols too, on the map in the colour of the label.
+
 - version: 1.38.1
   summary:
     de-DE: Timer sehen klarer aus und leuchten in einem etwas gelberen Orange.

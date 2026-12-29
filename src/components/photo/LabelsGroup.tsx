@@ -8,6 +8,7 @@ import { ALGORITHM, labelPatch, labelsOn, mediaUse, unlabelPatch, type LabelOn }
 import { patchMedia } from '@/model/mediaStore'
 import { useUi } from '@/state/ui'
 import { Group } from '../Grouped'
+import { Mark } from '../Mark'
 import { CategoryPicker } from '../PlaceParts'
 
 const chip = 'flex h-7 max-w-full items-center gap-1.5 rounded-full bg-foreground/[0.07] px-2.5 text-sm transition hover:bg-foreground/[0.12]'
@@ -25,7 +26,7 @@ export function LabelsGroup({ m }: { m: Media }) {
         {on.map((l) => (
           <DropdownMenu key={l.id}>
             <DropdownMenuTrigger className={chip}>
-              <span className="leading-none">{l.emoji}</span>
+              <Mark mark={l.mark} className="leading-none" />
               <span className="truncate">{l.label}</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56">

@@ -9,10 +9,11 @@ import { cn } from '@/lib/utils'
 import { thingRank } from '@/model/fuzzy'
 import { collator, kindOf, liveThings } from '@/model/ops'
 import { AddRowContent, addRowClass, appleGreen, useReadOnly } from './Grouped'
+import { Mark } from './Mark'
 import { ThingIcon, thingSub, thingTitle } from './photo/things'
 
 /** What the one picked is there, asked after the name ("Visited", "Lived"). */
-export type PickerChoice = { value: string; label: string; emoji?: string }
+export type PickerChoice = { value: string; label: string; mark?: string }
 
 /**
  * "+ …" row that opens a searchable list of people (and organisations). With onCreate, a typed
@@ -113,7 +114,7 @@ export function PersonPicker({
                     next.then(c.value)
                   }}
                 >
-                  <span className="w-6 shrink-0 text-center text-base leading-none">{c.emoji}</span>
+                  <Mark mark={c.mark} className="w-6 shrink-0 text-center text-base leading-none" />
                   <span className="min-w-0 truncate">{c.label}</span>
                 </button>
               ))}
