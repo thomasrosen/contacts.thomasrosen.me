@@ -176,7 +176,8 @@ export function PlacesPanel() {
         <ListHeader title={tr('placesList.n-places', { n: n.toLocaleString(locale) })} />
       </div>
       <Places query={query} className="pt-(--head) pb-20" />
-      <Field query={query} onChange={setQuery} className="absolute inset-x-3 bottom-3" />
+      <TopFade from="bottom" className="z-10 h-14" />
+      <Field query={query} onChange={setQuery} className="absolute inset-x-3 bottom-3 z-20" />
     </div>
   )
 }
