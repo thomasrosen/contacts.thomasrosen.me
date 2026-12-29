@@ -324,31 +324,29 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 :root {
   --glass-ink: #fff;
   /* the blur: how much of it covers what is behind it sharp */
-  --glass-blur: 2.5px;
-  --glass-opacity: 0.6;
+  --glass-blur: 10px;
+  --glass-opacity: 0.8;
   /* saturation and contrast in two rounds each, which multiply */
   --glass-saturation-before: 4;
-  --glass-contrast-before: 2.5;
-  --glass-contrast-after: 2.5;
-  --glass-saturation: 0.7;
+  --glass-contrast-before: 3;
+  --glass-contrast-after: 2.85;
+  --glass-saturation: 0.95;
   /* the shade, alike in light and dark, and how bright it is itself; menus get more of it */
-  --glass-dark: 0.92;
-  --glass-tone: 0.3;
-  --glass-menu-dark: 0.95;
-  --glass-menu-tone: 0.2;
-  --glass-menu-blur: 10px;
-  /* line and glow are this much more colourful than the glass */
-  --glass-edge-saturation: 1.5;
+  --glass-dark: 0.95;
+  --glass-tone: 0.2;
+  --glass-menu-dark: 0.98;
+  /* how much more colourful line and glow are than the glass */
+  --glass-edge-saturation: 1;
   /* the lit line; it sees so far around the glass (--glass-reach) */
   --glass-line-width: 0.5px;
-  --glass-line-blur: 30px;
-  --glass-line-brightness: 2.93;
-  --glass-line-opacity: 0.42;
+  --glass-line-blur: 15px;
+  --glass-line-brightness: 1.5;
+  --glass-line-opacity: 1;
   --glass-reach: 24px;
   /* the glow: like the line, but wide, and running out softly into the glass */
   --glass-glow-width: 30px;
-  --glass-glow-blur: 23px;
-  --glass-glow-brightness: 0.66;
+  --glass-glow-blur: 20px;
+  --glass-glow-brightness: 0.8;
   --glass-glow-opacity: 0.7;
 }
 .glass { position: absolute; inset: 0; z-index: -1; border-radius: var(--glass-round, 9999px); pointer-events: none; }
@@ -378,8 +376,6 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25), 0 2px 12px rgb(0 0 0 / 0.18);
   &[data-kind='dense'] {
     --shade: var(--glass-menu-dark);
-    --shine: var(--glass-menu-tone);
-    --soften: var(--glass-menu-blur);
     box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25), 0 8px 40px rgb(0 0 0 / 0.4);
   }
   /* lies on glass already, or in a page: no shadow, and the rim costs nothing */

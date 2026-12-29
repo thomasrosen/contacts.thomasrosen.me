@@ -70,7 +70,7 @@ type Part = 'glass' | 'line' | 'glow'
 const KNOBS = [...GLASS, ...LINE, ...GLOW]
 const START: Values = Object.fromEntries(KNOBS.map((k) => [k.name, parseFloat(getComputedStyle(root).getPropertyValue(k.name))]))
 
-const KEPT = 'glass-values-5'
+const KEPT = 'glass-values-6'
 function kept(): Values {
   try {
     const all = JSON.parse(localStorage.getItem(KEPT) ?? '{}') as Values
