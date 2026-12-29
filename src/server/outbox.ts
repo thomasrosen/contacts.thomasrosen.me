@@ -7,9 +7,13 @@ import { isTemporary, isReadable } from '../model/transfer'
 import type { Held } from './homes'
 import { mayDrop, SERVERS } from './kinds'
 import { contentOf, isNewer, SYNCED, BULK, type Synced } from './media'
+import { fromBase64 } from './mediaText'
 import type { Link } from './peerLink'
 import { JSON_TYPE, entryOf, isBig, type PeersHost, type Out, type Kind, type PeerState, type Waiting, type WaitingChange, type Fault } from './peerTypes'
 import type { UsageRow } from './usage'
+
+/** A row of the database takes 2 MB; more letters (up to three bytes each) or bytes than this do not wait in the outbox themselves. */
+const LONG = 600_000
 
 /** What the other servers do not have yet. */
 export class Outbox {
@@ -41,6 +45,8 @@ export class Outbox {
   /** For every other server, or for all `but` one, or `only` one. */
   add(kind: Kind, id: string, data: string | Uint8Array | null = null, detail = '', at = Date.now(), { but, only }: { but?: string; only?: string } = {}) {
     const { sql } = this.host
+    // too much for a row: when it is sent, all there is of the text then goes
+    if ((kind === 'text' || kind === 'parts') && data && data.length > LONG) data = null
     for (const { row, may } of this.links) {
       // as soon as it may, everything goes there at once
       if (!may || row.id === but || (only && row.id !== only)) continue
@@ -55,7 +61,8 @@ export class Outbox {
         }
       } else if (kind === 'text' && same.length) {
         const r = same.at(-1)!
-        sql.exec('UPDATE outbox SET data = ? WHERE n = ?', Y.mergeUpdates([new Uint8Array(r.data as ArrayBuffer), data as Uint8Array]), r.n)
+        const both = r.data && data ? Y.mergeUpdates([new Uint8Array(r.data as ArrayBuffer), data as Uint8Array]) : null
+        sql.exec('UPDATE outbox SET data = ? WHERE n = ?', both && both.length <= LONG ? both : null, r.n)
         continue
       } else if (!['create', 'patch', 'text', 'usage'].includes(kind)) same.forEach(this.remove)
       sql.exec('INSERT INTO outbox (peer, kind, id, detail, data, at) VALUES (?, ?, ?, ?, ?, ?)', row.id, kind, id, detail, data, at)
@@ -408,10 +415,14 @@ export class Outbox {
         return this.refusedHere(((await (await send('/media/held', 'POST', JSON.stringify({ server: this.host.archive!.id, files: [this.heldIn(r)] }))).json()) as { refused: string[] }).refused)
       case 'gone':
         return void (await send('/media/gone', 'POST', JSON.stringify({ server: this.host.archive!.id, ids: [r.id] })))
-      case 'text':
-        return void (await send(`${at}/text?by=${encodeURIComponent(r.detail)}`, 'POST', r.data as ArrayBuffer, 'application/octet-stream'))
-      case 'parts':
-        return void (await send(`${at}/text`, 'PUT', r.data as string))
+      case 'text': {
+        const all = r.data ? undefined : book.library.texts.of(r.id)?.state, body = r.data ?? (all && fromBase64(all).buffer)
+        return void (body && (await send(`${at}/text?by=${encodeURIComponent(r.detail)}`, 'POST', body as ArrayBuffer, 'application/octet-stream')))
+      }
+      case 'parts': {
+        const all = r.data ? undefined : book.library.texts.of(r.id), body = r.data ?? (all?.parts && JSON.stringify({ by: all.by, parts: all.parts }))
+        return void (body && (await send(`${at}/text`, 'PUT', body as string)))
+      }
       case 'counts':
         return void (await send('/usage', 'POST', JSON.stringify({ most: JSON.parse(r.data as string) as UsageRow[] })))
       case 'usage':

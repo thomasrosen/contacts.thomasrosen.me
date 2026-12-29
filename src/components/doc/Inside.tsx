@@ -5,7 +5,7 @@ import { lazy, Suspense } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { docTitle, documentsShowing, files, guideOf, noteOn, transcriptsOf } from '@/model/documents'
-import { docKind, isDocument, isNote, type Media } from '@/model/media'
+import { docKind, isCode, isDocument, isNote, type Media } from '@/model/media'
 import { mediaOf, patchMedia } from '@/model/mediaStore'
 import { useMediaTexts } from '@/model/mediaText'
 import { displayName, getThing, kindOf, val } from '@/model/ops'
@@ -72,7 +72,7 @@ export function Linked({ m }: { m: Media }) {
         ))}
       </Group>
     )
-  if (docKind(m) !== 'text' || isNote(m) || m.props.fact || (read && !of)) return null
+  if (docKind(m) !== 'text' || isCode(m) || isNote(m) || m.props.fact || (read && !of)) return null
   const spoken = of ? [] : files().filter((x) => ['audio', 'video'].includes(docKind(x))).slice(0, 20)
   if (!of && !spoken.length) return null
   return (

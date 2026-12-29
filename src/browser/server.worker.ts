@@ -284,7 +284,7 @@ async function start(name: string, main: { url: string; name: string; kind: Serv
           files: files.all().reduce((n, f) => n + f.size, 0) + sum('SELECT COALESCE(SUM(size), 0) AS n FROM photos'),
           removable: room.removableBytes(),
           entries: sum('SELECT (SELECT COALESCE(SUM(LENGTH(props) + LENGTH(name) + 150), 0) FROM media) + (SELECT COALESCE(SUM(LENGTH(data)), 0) FROM media_exif) + (SELECT COUNT(*) * 80 FROM media_links) AS n'),
-          texts: sum('SELECT (SELECT COALESCE(SUM(COALESCE(LENGTH(data), 0) + COALESCE(LENGTH(state), 0)), 0) FROM media_text) + (SELECT COALESCE(SUM(LENGTH(text)), 0) FROM media_text_history) AS n'),
+          texts: sum('SELECT (SELECT COALESCE(SUM(COALESCE(LENGTH(data), 0) + COALESCE(LENGTH(state), 0)), 0) FROM media_text) + (SELECT COALESCE(SUM(LENGTH(text)), 0) FROM media_text_history) + (SELECT COALESCE(SUM(LENGTH(data)), 0) FROM media_text_more) AS n'),
           geo: sum('SELECT COALESCE(SUM(size), 0) AS n FROM geo'),
         } satisfies DeviceStorage)
       }

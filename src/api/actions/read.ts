@@ -6,7 +6,7 @@ import { thingRank } from '../../model/fuzzy'
 import { namedGenerations } from '../../model/generations'
 import { birthYear, familyMembers, kinName, parentsByChild, relationOf, stepText } from '../../model/kinship'
 import { LEVELS } from '../../model/languages'
-import { askedMakers, hasPicture, isNote, sortTime, type Media } from '../../model/media'
+import { askedMakers, hasPicture, isCode, isNote, sortTime, type Media } from '../../model/media'
 import { CATEGORY_TYPES, categoryOf, dateWithLabel, deletedPropsOf, displayName, endKindOf, fittingCategories, getThing, kindOf, linksBetween, linksOf, liveCategories, liveLinks, liveSocialServices, liveThings, personSubInfo, propsOf, propValue, storedLabels, whoName, type CategoryInfo } from '../../model/ops'
 import { orgsAbove, orgsBelow, orgStructure } from '../../model/orgTree'
 import { EVENT_TYPES, holidaysIn, isYearly } from '../../model/ownHolidays'
@@ -29,10 +29,14 @@ import { endsOf, openItems, pastItems, SORTS, tidyBook, tidyFiles } from '../../
 import { fold } from '../../model/text'
 import { relevantPeople, togetherText } from '../../model/together'
 import { exportVCards } from '../../model/vcard'
+import { decode } from '../../model/writtenText'
 import { everything, event, fact, field, filled, iso, KINDS, link, medium, nameOf, ref, refs } from '../describe'
 import { AREAS, areaOfKind, areaOfMedia, type Permission } from '../permissions'
 import { action, areaOf, bad, media, mediaName, need, sees, thing, WithPicture, type Context } from '../run'
 import { id, list, maybe, object, oneOf, text, whole, yes } from '../schema'
+
+/** So many letters of a text are given in one answer. */
+const AT_ONCE = 500_000
 
 /* Everything that only looks. */
 
@@ -410,17 +414,21 @@ export const reading = [
   action({
     name: 'get_media',
     title: 'api.get-media',
-    about: 'One photo, video or file with all its details. "text": what is written or said in it, page by page; in pictures and videos line by line with "where" it is (left, top, width and height in percent), in videos also from which "second" "until" when it can be read, and as "said" what is spoken. "picture": also the picture itself, so that you can look at it.',
+    about: 'One photo, video or file with all its details. "text": what is written or said in it, page by page; in pictures and videos line by line with "where" it is (left, top, width and height in percent), in videos also from which "second" "until" when it can be read, and as "said" what is spoken. A very long text comes in parts: "next" is where to go on ("from"). "picture": also the picture itself, so that you can look at it.',
     effect: 'read',
     needs: [],
-    input: object({ id: id('Id of the photo or file.'), with: maybe(oneOf(['details', 'text', 'picture', 'camera-data', 'versions'], 'What to give besides the details. "versions": what a text said before, the newest first.')) }),
+    input: object({ id: id('Id of the photo or file.'), with: maybe(oneOf(['details', 'text', 'picture', 'camera-data', 'versions'], 'What to give besides the details. "versions": what a text said before, the newest first.')), from: maybe(whole('Of a very long text: the "next" of the answer before.', 0, 1_000_000)) }),
     run: async (c, i) => {
       const m = await media(c, i.id, 'read'), said = (await visibleMedia(c)).filter((x) => x.props.transcriptOf === m.id), all = { ...medium(c, m, true), ...(said.length ? { transcripts: said.map((x) => x.id) } : {}) }
       if (i.with === 'camera-data') return { ...all, tags: await c.library.exif(m.id) }
       if (i.with === 'text') {
         const read = await c.library.text(m.id), heard = said[0] ? await c.library.text(said[0].id) : null, parts = read ?? heard
-        const own = !parts && /^text\//.test(m.mime) && m.size < 500_000 ? await c.library.data(m, 'original') : null
-        return { ...all, text: parts?.map((p) => filled({ text: p.text, page: p.page, second: p.start, until: p.end, speaker: p.speaker, where: p.at })) ?? (own ? new TextDecoder().decode(own.data) : 'Nothing was read in it yet.'), ...(read && heard ? { said: heard.map((p) => filled({ text: p.text, second: p.start, speaker: p.speaker })) } : {}) }
+        // what is read for the search is in pieces
+        const own = (isCode(m) ? !m.props.written : !parts && /^text\//.test(m.mime)) && m.size < 500_000 ? await c.library.data(m, 'original').catch(() => null) : null
+        const from = i.from ?? 0
+        let to = from
+        for (let size = 0; parts && to < parts.length && (to === from || size + parts[to].text.length <= AT_ONCE); to++) size += parts[to].text.length
+        return { ...all, ...(!own && parts && to < parts.length ? { next: to } : {}), text: own ? [{ text: decode(own.data) }] : (parts?.slice(from, to).map((p) => filled({ text: p.text, page: p.page, second: p.start, until: p.end, speaker: p.speaker, where: p.at })) ?? 'Nothing was read in it yet.'), ...(read && heard ? { said: heard.map((p) => filled({ text: p.text, second: p.start, speaker: p.speaker })) } : {}) }
       }
       if (i.with === 'versions') return { ...all, versions: (await c.library.versions(m.id)).map((v) => ({ written: iso(v.at), by: whoName(c.doc, v.by), text: v.text })) }
       const picture = i.with === 'picture' && (await c.library.data(m, 1600))
