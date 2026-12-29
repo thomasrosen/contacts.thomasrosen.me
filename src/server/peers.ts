@@ -1083,6 +1083,18 @@ class Outbox {
   }
 }
 
+/**
+ * An answer that is passed on. `fetch` has already unpacked it (the cloud packs JSON), but its headers still say
+ * it is packed: whoever got it that way could not read it.
+ */
+export function unpacked(res: Response): Response {
+  if (!res.headers.has('content-encoding')) return res
+  const headers = new Headers(res.headers)
+  headers.delete('content-encoding')
+  headers.delete('content-length')
+  return new Response(res.body, { status: res.status, headers })
+}
+
 export class Peers {
   private host: PeersHost
   private links: Link[]
@@ -1159,7 +1171,7 @@ export class Peers {
     let last: unknown = failed('offline')
     for (const l of this.links) {
       try {
-        return await l.server.request(path, init)
+        return unpacked(await l.server.request(path, init))
       } catch (err) {
         last = err
       }
@@ -1168,7 +1180,7 @@ export class Peers {
     if (!init?.method && /^\/media\/[^/]+\/[^/]+$/.test(path))
       for (const { server } of this.host.sources?.() ?? []) {
         const res = await server.request(path).catch(() => null)
-        if (res) return res
+        if (res) return unpacked(res)
       }
     throw last
   }
@@ -1181,6 +1193,8 @@ export class Peers {
       // who may bring something to the server that is signed in to
       if (path === '/media/allowed') return await (this.host.merge || !this.links.length ? this.host.book.request(request) : this.elsewhere(path, method === 'POST' ? { method, body: await request.text(), headers: JSON_TYPE } : undefined))
       if (path === '/media/allowed/ask') return await this.host.book.request(request)
+      // how much room a server takes only it knows; a browser asks for that of the one it is signed in to
+      if (path === '/storage' && this.host.merge) return await this.host.book.request(request)
       // what only the others have: daily backups, when API keys were used, how much room they have
       if (/^\/(backups?|api-keys|storage)(\/|$)/.test(path)) return await (this.links.length ? this.elsewhere(path) : this.host.book.request(request))
       if (method === 'GET') return await this.read(request, path, url)

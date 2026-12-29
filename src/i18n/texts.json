@@ -1264,6 +1264,26 @@
         "other": "{n} originals, {size}"
       }
     },
+    "archive.n-files-all": {
+      "de-DE": {
+        "one": "Das eine Original ist hier, {size}",
+        "other": "Alle {n} Originale sind hier, {size}"
+      },
+      "en-GB": {
+        "one": "The one original is here, {size}",
+        "other": "All {n} originals are here, {size}"
+      }
+    },
+    "archive.n-left": {
+      "de-DE": {
+        "one": "{n} Original fehlt hier noch",
+        "other": "{n} Originale fehlen hier noch"
+      },
+      "en-GB": {
+        "one": "{n} original is still missing here",
+        "other": "{n} originals are still missing here"
+      }
+    },
     "archive.n-lost": {
       "de-DE": {
         "one": "{n} Original nicht mehr zu finden",

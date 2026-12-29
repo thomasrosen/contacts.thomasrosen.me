@@ -345,3 +345,33 @@ test('Bis jemand dort zustimmt, wird nur geholt; danach geht alles in beide Rich
   expect(await backups()).toBe(kept + 1)
   expect(m.status().links).toMatchObject([{ asked: false }])
 })
+
+test('Jeder Server sagt, wie viel er selbst belegt, auch wenn er mit einer Cloud verbunden ist', async () => {
+  const c = await cloud(1)
+  await c.put('cloud01', 'dort.bin', 'dort')
+  const m = await mac(2, { servers: [c.at] })
+  m.file('hier.bin', 'hier!')
+  await quiet(m)
+  await until(async () => (await m.all()).length).toBe(2)
+  await until(() => m.status().files.n).toBe(2)
+  expect(m.status().absent).toBe(0)
+  const { used } = (await (await m.ask('/storage')).json()) as { used: { originals: number; free?: number } }
+  expect(used).toEqual(m.book.used())
+  expect(used.originals).toBe(9)
+  expect(used.free).toBeGreaterThan(0)
+})
+
+test('Was die Cloud gepackt schickt, kommt über einen anderen Server lesbar an', async () => {
+  const c = await cloud(1), m = await mac(2, { servers: [c.at] })
+  await quiet(m)
+  // Cloudflare packs JSON, and `fetch` unpacks it
+  const { gzipSync } = await import('node:zlib'), real = c.book.request.bind(c.book)
+  c.book.request = async (r: Request) => {
+    const res = await real(r)
+    return new URL(r.url).pathname === '/backups' ? new Response(gzipSync(await res.text()), { headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' } }) : res
+  }
+  const store = fileSessions(join(root, 'browser.session.json'))
+  await signIn(store, m.at.url, PASSWORD, { name: 'Browser', kind: 'device' })
+  const token = await new Access(store, m.at.url).token(), res = await fetch(`${m.at.url}/parties/address-book/x/backups`, { headers: { 'x-access-key': token! } })
+  expect(await res.json()).toEqual(await (await real(new Request('https://x/backups'))).json())
+})
