@@ -4,7 +4,7 @@ import { ObservableV2 } from 'lib0/observable'
 import * as awarenessProtocol from 'y-protocols/awareness'
 import * as syncProtocol from 'y-protocols/sync'
 import type * as Y from 'yjs'
-import type { PeerState } from '../server/peers'
+import type { PeerState } from '../server/peerTypes'
 import { ask, change, onServer, say, serverReady, serverState, startServer } from './page'
 
 /*

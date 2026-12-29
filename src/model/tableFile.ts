@@ -1,4 +1,5 @@
 import { locale } from '../i18n'
+import { askWorker } from './askWorker'
 import type * as Y from 'yjs'
 import type { Media, TableInfo } from './media'
 import { linkMedia, mediaFile, mediaOf, patchMedia } from './mediaStore'
@@ -24,29 +25,14 @@ export type OpenTable = {
 }
 
 export async function openTable(file: Blob, name: string, header?: boolean): Promise<OpenTable> {
-  const worker = new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module', name: locale })
-  const waiting = new Map<number, { ok: (v: never) => void; no: (e: Error) => void }>()
-  let n = 0
-  worker.onmessage = (e: MessageEvent<{ id: number; result?: unknown; error?: string }>) => {
-    const w = waiting.get(e.data.id)
-    waiting.delete(e.data.id)
-    if (e.data.error !== undefined) w?.no(new Error(e.data.error))
-    else w?.ok(e.data.result as never)
-  }
-  worker.onerror = (e) => {
-    for (const w of waiting.values()) w.no(new Error(e.message))
-    waiting.clear()
-  }
-  const call = <T>(c: TableCall) =>
-    new Promise<T>((ok, no) => {
-      waiting.set(++n, { ok, no })
-      worker.postMessage({ id: n, call: c })
-    })
+  // as long as the table is open: it keeps all of it
+  const worker = askWorker<{ n: number; call: TableCall }, { n: number; result?: unknown; error?: string }>(() => new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module', name: locale }), Infinity)
+  const call = async <T>(c: TableCall) => (await worker.ask({ call: c })).result as T
   try {
     const { info, values } = await call<{ info: TableInfo; values: string[][] }>({ do: 'open', file, name, header })
-    return { info, fresh: info, values, ask: (ask) => call({ do: 'ask', ask }), rows: (page) => call({ do: 'rows', page }), close: () => worker.terminate() }
+    return { info, fresh: info, values, ask: (ask) => call({ do: 'ask', ask }), rows: (page) => call({ do: 'rows', page }), close: worker.stop }
   } catch (err) {
-    worker.terminate()
+    worker.stop()
     throw err
   }
 }

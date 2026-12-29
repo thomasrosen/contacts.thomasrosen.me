@@ -1,4 +1,5 @@
 import { locale } from '../i18n'
+import { workOnce } from './askWorker'
 import { fullSrc, mediaBlob, mediaOf, patchMedia } from './mediaStore'
 import { isPicture, turnOf, type Media, type Sheet } from './media'
 import { hasText, textNow } from './mediaText'
@@ -59,14 +60,7 @@ const SIZES = [{ z: 10, km: 22 }, { z: 14, km: 2.2 }, { z: 12, km: 9 }, { z: 7, 
 
 // ---------------------------------------------------------------- working it out
 
-function work(job: SheetJob, transfer: Transferable[] = []): Promise<SheetAnswer> {
-  const worker = new Worker(new URL('./sheet.worker.ts', import.meta.url), { type: 'module', name: locale })
-  return new Promise<SheetAnswer>((resolve, reject) => {
-    worker.onmessage = ({ data }: MessageEvent<SheetAnswer>) => (data.error ? reject(new Error(data.error)) : resolve(data))
-    worker.onerror = (e) => reject(new Error(e.message))
-    worker.postMessage(job, transfer)
-  }).finally(() => worker.terminate())
-}
+const work = (job: SheetJob, give: Transferable[] = []) => workOnce<SheetAnswer>(new Worker(new URL('./sheet.worker.ts', import.meta.url), { type: 'module', name: locale }), job, give)
 
 /** Pieces of about this many pixels, made as big as the reading wants them. */
 const PIECE = 1100, READ = 1600

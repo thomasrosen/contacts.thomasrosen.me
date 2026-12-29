@@ -33,11 +33,11 @@ async function run(call: TableCall): Promise<TableAnswer> {
   return { total: shown.rows.length, rows: [...shown.rows.subarray(from, to)].map((i) => ({ n: i, at: t.at(i), cells: t.raw(i) })), sep: t.sep }
 }
 
-self.onmessage = async (e: MessageEvent<{ id: number; call: TableCall }>) => {
-  const { id, call } = e.data
+self.onmessage = async (e: MessageEvent<{ n: number; call: TableCall }>) => {
+  const { n, call } = e.data
   try {
-    self.postMessage({ id, result: await run(call) })
+    self.postMessage({ n, result: await run(call) })
   } catch (err) {
-    self.postMessage({ id, error: (err as Error).message })
+    self.postMessage({ n, error: (err as Error).message })
   }
 }

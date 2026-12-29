@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { onServer, serverState } from '@/browser/page'
-import type { Fault, Waiting, WaitingChange } from '../server/peers'
+import { onServer, serverState } from '../browser/page'
+import type { Fault, Waiting, WaitingChange } from '../server/peerTypes'
 import { reasonOf } from './sendReason'
 
 /*
