@@ -43,7 +43,7 @@ export const coverOf = (g: Guide) => mediaInGuide(g).flatMap((id) => mediaOf(id)
 export function DocThumb({ m, className }: { m: Media; className?: string }) {
   const guide = guideOf(m), shown = guide ? coverOf(guide) : m, src = useMediaSrc(shown, 400, !!shown && ['pdf', 'image', 'video'].includes(docKind(shown)))
   return (
-    <span data-guide={guide?.kind} className={cn('relative flex items-center justify-center overflow-hidden', guide && !src ? 'bg-(--guide)/12 text-(--guide-ink)' : src ? 'bg-white ring-1 ring-black/10 dark:ring-white/10' : isNote(m) ? 'bg-comment/15 text-comment' : 'bg-foreground/5 text-muted-foreground', className)}>
+    <span data-guide={guide ? true : undefined} className={cn('relative flex items-center justify-center overflow-hidden', guide && !src ? 'bg-(--guide-paper) text-(--guide-ink) ring-1 ring-(--guide-line)' : src ? 'bg-white ring-1 ring-black/10 dark:ring-white/10' : isNote(m) ? 'bg-comment/15 text-comment' : 'bg-foreground/5 text-muted-foreground', className)}>
       {src ? <img src={src} alt="" draggable={false} className="size-full object-cover object-top" /> : <DocIcon m={m} className="size-1/2" />}
     </span>
   )

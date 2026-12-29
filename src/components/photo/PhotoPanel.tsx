@@ -14,10 +14,9 @@ import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
 import { joinWhen, splitWhen } from '@/model/events'
 import { mediaPage } from '@/model/facts'
 import type { FieldDef } from '@/model/fields'
-import { withKind, type GuideKind } from '@/model/guide'
 import { setIdentity } from '@/model/identities'
 import { docTitle, guideOf, similarTo } from '@/model/documents'
-import { setText, textNow, useMediaTexts } from '@/model/mediaText'
+import { textNow, useMediaTexts } from '@/model/mediaText'
 import { takenThen, whenOn } from '@/model/textFind'
 import { useDocVersion } from '@/hooks/useY'
 import { answerMaker, askedMakers, docKind, hasPicture, isDocument, isPdf, isPicture, isVideo, TAKEN, wholeSum, type ExifTag, type Media, type MediaDate } from '@/model/media'
@@ -48,7 +47,7 @@ import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
 import { ProfilePhotoItem } from './ProfilePhotoItem'
-import { ChoiceRow, SwitchRow } from '../calendar/setting-row'
+import { SwitchRow } from '../calendar/setting-row'
 import { Notes } from '../Notes'
 import { GuideSource } from '../doc/GuideView'
 import { Inside, Linked, ShownIn } from '../doc/Inside'
@@ -153,7 +152,7 @@ function Words({ m }: { m: Media }) {
   const { user } = useApp()
   const [title, setTitle] = useTyped(m.props.title ?? '', (title) => patchMedia(m.id, { by: user, props: { title } }))
   useMediaTexts()
-  const text = docKind(m) === 'text' && !m.props.noteOf && !m.props.comment && !m.props.fact, plain = text && !m.props.sticky && !m.props.transcriptOf ? textNow(m.id) : undefined
+  const text = docKind(m) === 'text' && !m.props.noteOf && !m.props.comment && !m.props.fact
   const row = 'flex cursor-text items-start gap-3 px-3 py-2.5 text-sm'
   return (
     <Group>
@@ -161,14 +160,6 @@ function Words({ m }: { m: Media }) {
         <span className="w-12 shrink-0 text-muted-foreground">{tr('common.title')}</span>
         <input className="min-w-0 flex-1 bg-transparent font-medium outline-none" value={title} onChange={(e) => setTitle(e.target.value)} />
       </label>
-      {plain && (
-        <ChoiceRow
-          label={tr('common.type')}
-          value={guideOf(m)?.kind ?? 'text'}
-          options={[{ value: 'text', label: tr('common.text') }, { value: 'recipe', label: tr('guide.recipe') }, { value: 'howto', label: tr('guide.howto') }]}
-          onChange={(v) => void setText(m.id, withKind(plain.parts.map((p) => p.text).join('\n'), v === 'text' ? null : (v as GuideKind), locale.startsWith('en')))}
-        />
-      )}
       {text && !guideOf(m) && <SwitchRow label={tr('common.note')} checked={!!m.props.sticky} onChange={(sticky) => patchMedia(m.id, { by: user, props: { sticky: sticky || null } })} />}
     </Group>
   )

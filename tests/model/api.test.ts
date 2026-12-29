@@ -314,6 +314,16 @@ describe('Was ein Text nennt', () => {
     expect((await run(c, 'get_mentions', { id: 'cleo' })).mentions).toMatchObject([{ id: 'foto', read: true, text: 'Cleo' }])
   })
 
+  test('macht aus den Zutaten eines Rezepts Dinge und verknüpft sie', async () => {
+    const text = '## Zutaten\n\n- 500 g Mehl\n- Salz und Pfeffer\n\n## Zubereitung\n\n1. Mehl sieben.\n'
+    const texts: Record<string, string> = { a: text, b: text }, { c } = await shelf(texts, file('a', { mime: 'text/markdown', name: 'a.md', props: { written: true, labels: ['org-category-recipe'] } }), file('b', { mime: 'text/markdown', name: 'b.md' }))
+    await expect(run(c, 'link_text', { id: 'b', ingredients: true })).rejects.toThrow('label')
+    const { made } = await run(c, 'link_text', { id: 'a', ingredients: true }), [mehl, salz, pfeffer] = made.map((x: Any) => x.id)
+    expect(made.map((x: Any) => x.name)).toEqual(['Mehl', 'Salz', 'Pfeffer'])
+    expect(texts.a).toBe(`## Zutaten\n\n- 500 g @{${mehl}|Mehl}\n- @{${salz}|Salz} und @{${pfeffer}|Pfeffer}\n\n## Zubereitung\n\n1. @{${mehl}|Mehl} sieben.\n`)
+    expect((await run(c, 'link_text', { id: 'a', ingredients: true })).made).toBeUndefined()
+  })
+
   test('nennt niemanden, den der Schlüssel nicht sehen darf', async () => {
     const { c } = await shelf({ a: 'Anna Becker, 24.12.2026' }, file('a'))
     const blind = { ...c, may: (p: Permission) => ['files.read', 'files.write'].includes(p) }
@@ -322,25 +332,3 @@ describe('Was ein Text nennt', () => {
   })
 })
 
-test('Ein Text wird zum Rezept und wieder zum Text', async () => {
-  const doc = await book(), files = new Map<string, { m: Media; text: string }>()
-  const kept: Library = {
-    ...library,
-    all: () => [...files.values()].map((f) => f.m),
-    add: async (f) => {
-      const m: Media = { id: 'suppe', seq: 1, name: f.name, mime: f.mime, size: 1, hash: 'h', ready: true, preview: 'none', createdAt: 1, createdBy: 'anna', updatedAt: 1, updatedBy: 'anna', props: f.props ?? {}, links: [] }
-      return files.set(m.id, { m, text: new TextDecoder().decode(f.data) }), m
-    },
-    change: async (id) => files.get(id)!.m,
-    write: async (id, text) => void (files.get(id)!.text = text),
-    text: async (id) => [{ text: files.get(id)!.text }],
-  }
-  const c = { ...as(doc), library: kept }, now = () => files.get('suppe')!.text
-  await run(c, 'add_file', { name: 'Suppe.md', type: 'text/markdown', text: '# Suppe\n', readAs: 'recipe' })
-  expect(now()).toBe('---\nArt: Rezept\n---\n\n# Suppe\n')
-  await run(c, 'change_media', { id: 'suppe', readAs: 'instructions' })
-  expect(now()).toContain('Art: Anleitung')
-  await run(c, 'change_media', { id: 'suppe', readAs: 'text' })
-  expect(now()).toBe('# Suppe\n')
-  await expect(run(c, 'add_file', { name: 'a.csv', type: 'text/csv', text: 'a;b', readAs: 'recipe' })).rejects.toThrow('Markdown')
-})

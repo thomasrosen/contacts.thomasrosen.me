@@ -12,13 +12,14 @@ import { mediaIn } from '@/model/facts'
 import { addressOf } from '@/model/markdown'
 import { takenAt, type Media } from '@/model/media'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
-import { useMediaTexts } from '@/model/mediaText'
+import { textNow, useMediaTexts } from '@/model/mediaText'
 import { addProp, getThing, propsOf, resolveWho } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { addSource } from '@/model/sources'
 import { isSure, type Found } from '@/model/textFind'
-import { foundOf, linkFound, sayMeant } from '@/model/textLinks'
-import { addRowClass, appleGreen, Group, useReadOnly } from '../Grouped'
+import { files, foundOf, linkFound, sayMeant } from '@/model/textLinks'
+import { makeNeeds, newNeeds } from '@/model/ingredients'
+import { addRowClass, AddRowContent, appleGreen, Group, useReadOnly } from '../Grouped'
 import { lookOf, nameOf, subOf, usePics } from '../facts/marks'
 import { goDay, useOpenLinked } from '../facts/open'
 import { MentionIcon } from '../facts/parts'
@@ -107,6 +108,8 @@ export function NamedInText({ m }: { m: Media }) {
   const [all, setAll] = useState(false)
   if (useReadOnly() || m.deletedAt || m.props.fact) return null
   const written = !!m.props.written, { sure, maybe, open } = named(doc, m, found), linkable = written ? found.filter(isSure) : []
+  const needs = written ? newNeeds(doc, m, textNow(m.id)?.parts ?? [], files()) : []
+  const makeAll = () => (makeNeeds(doc, user, needs), void linkFound(m, foundOf(doc, m).filter((f) => f.kind === 'thing' && isSure(f))))
   const row = (id: string, words: string, buttons: ReactNode, file = mediaOf(mediaIn(id))) => (
     <div key={id} className="flex items-center gap-3 px-3 py-2">
       <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => openLinked(id)}>
@@ -136,7 +139,7 @@ export function NamedInText({ m }: { m: Media }) {
     ),
     ...open.map((f) => <Reach key={f.value} m={m} f={f} />),
   ]
-  if (!rows.length && !linkable.length) return null
+  if (!rows.length && !linkable.length && !needs.length) return null
   return (
     <Group title={tr('photoPanel.named-in-text')}>
       {rows.slice(0, all ? undefined : MOST)}
@@ -151,6 +154,11 @@ export function NamedInText({ m }: { m: Media }) {
             <AtSign /> {tr('found.link-all')}
           </Button>
         </div>
+      )}
+      {needs.length > 0 && (
+        <button className={addRowClass} title={needs.join(', ')} onClick={makeAll}>
+          <AddRowContent label={<RowText title={tr('found.needs')} sub={needs.join(', ')} />} />
+        </button>
       )}
     </Group>
   )

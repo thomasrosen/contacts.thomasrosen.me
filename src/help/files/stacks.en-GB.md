@@ -15,7 +15,7 @@ A stack opens with a click. Smaller ones lie inside it, and Back leads to the bi
 - **Trip:** at least 20 hours far from home, more than 60 km. Where home is follows from the places of your photos.
 - **Event:** photos from the time of the event, or linked to it. Events within a bigger event lie in its stack.
 - **Day:** a new one begins after 5 hours without a photo. With many photos, parts of the day lie inside it.
-- **Recipe or instructions:** the photos that appear in it or are its source. For this the document begins with `Type: Recipe` or `Type: Instructions` between two lines of `---`.
+- **Recipe or instructions:** the photos that appear in it or are its source. For this the document has the label “Recipe” or “Instructions”.
 
 Photos without an exact date and small groups stay on their own: events and recipes get a stack from 2 photos on, everything else from 3.
 
