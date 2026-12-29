@@ -407,7 +407,7 @@ export const reading = [
   action({
     name: 'get_media',
     title: 'api.get-media',
-    about: 'One photo, video or file with all its details. "text": what is written or said in it, page by page. "picture": also the picture itself, so that you can look at it.',
+    about: 'One photo, video or file with all its details. "text": what is written or said in it, page by page; in pictures and videos line by line with "where" it is (left, top, width and height in percent), in videos also from which "second" "until" when it can be read, and as "said" what is spoken. "picture": also the picture itself, so that you can look at it.',
     effect: 'read',
     needs: [],
     input: object({ id: id('Id of the photo or file.'), with: maybe(oneOf(['details', 'text', 'picture', 'camera-data', 'versions'], 'What to give besides the details. "versions": what a text said before, the newest first.')) }),
@@ -415,9 +415,9 @@ export const reading = [
       const m = await media(c, i.id, 'read'), said = (await visibleMedia(c)).filter((x) => x.props.transcriptOf === m.id), all = { ...medium(c, m, true), ...(said.length ? { transcripts: said.map((x) => x.id) } : {}) }
       if (i.with === 'camera-data') return { ...all, tags: await c.library.exif(m.id) }
       if (i.with === 'text') {
-        const parts = (await c.library.text(m.id)) ?? (said[0] ? await c.library.text(said[0].id) : null)
+        const read = await c.library.text(m.id), heard = said[0] ? await c.library.text(said[0].id) : null, parts = read ?? heard
         const own = !parts && /^text\//.test(m.mime) && m.size < 500_000 ? await c.library.data(m, 'original') : null
-        return { ...all, text: parts?.map((p) => filled({ text: p.text, page: p.page, second: p.start, speaker: p.speaker })) ?? (own ? new TextDecoder().decode(own.data) : 'Nothing was read in it yet.') }
+        return { ...all, text: parts?.map((p) => filled({ text: p.text, page: p.page, second: p.start, until: p.end, speaker: p.speaker, where: p.at })) ?? (own ? new TextDecoder().decode(own.data) : 'Nothing was read in it yet.'), ...(read && heard ? { said: heard.map((p) => filled({ text: p.text, second: p.start, speaker: p.speaker })) } : {}) }
       }
       if (i.with === 'versions') return { ...all, versions: (await c.library.versions(m.id)).map((v) => ({ written: iso(v.at), by: whoName(c.doc, v.by), text: v.text })) }
       const picture = i.with === 'picture' && (await c.library.data(m, 1600))

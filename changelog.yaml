@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.16.0
+- version: 1.18.0
   summary:
     de-DE: Die App bleibt flüssig, während sie Videos und viele Fotos verarbeitet. Stürzt sie bei einer Datei zweimal ab, lässt sie diese in Ruhe.
     en-GB: The app stays smooth while it works on videos and many photos. If it crashes on a file twice, it leaves that file alone.
@@ -39,6 +39,76 @@
       text:
         de-DE: Stürzt das Fenster der Mac-App ab, steht der Grund im Protokoll. Passiert das mehrmals hintereinander, lädt es nicht endlos neu.
         en-GB: If the window of the Mac app crashes, the log says why. If that happens several times in a row, it does not reload endlessly.
+
+- version: 1.17.0
+  summary:
+    de-DE: Bei Aufnahmen und Videos siehst du jetzt, wer wann spricht. Benannte Stimmen werden in anderen Aufnahmen vorgeschlagen.
+    en-GB: Recordings and videos now show who speaks when. Named voices are suggested in other recordings.
+  changes:
+    - area: documents
+      text:
+        de-DE: Unter der Welle hat jeder Sprecher einen eigenen farbigen Balken. So siehst du auch, wer gleichzeitig redet.
+        en-GB: Below the wave, each speaker has a coloured bar of their own. So you also see who talks at the same time.
+    - area: documents
+      text:
+        de-DE: „Wer spricht?“ gibt einer Stimme einen Namen, auch im Transkript. Er lässt sich jederzeit ändern oder entfernen.
+        en-GB: “Who Is Speaking?” gives a voice a name, in the transcript too. You can change or remove it at any time.
+    - area: documents
+      text:
+        de-DE: Musik, Lachen, Applaus, Hupen, Glocken und andere Geräusche stehen an ihrer Stelle. Ein Klick springt dorthin.
+        en-GB: Music, laughter, applause, horns, bells and other sounds are marked where they are. A click jumps there.
+    - area: photos
+      text:
+        de-DE: In den Details eines Videos stehen seine Sprecher und Geräusche, und es kann ein Transkript bekommen.
+        en-GB: The details of a video show its speakers and sounds, and it can have a transcript.
+    - area: documents
+      text:
+        de-DE: Das Label „Voicemail“ ist neu. Aufnahmen, die danach klingen oder so heißen, bekommen es von selbst.
+        en-GB: The label “Voicemail” is new. Recordings that sound like one or are called so get it by themselves.
+    - area: security
+      text:
+        de-DE: Stimmen werden nur auf deinen Geräten verglichen. Ihre Merkmale verlassen das Gerät nie und verschwinden beim Abmelden.
+        en-GB: Voices are only compared on your devices. Their features never leave the device and are gone when you sign out.
+
+- version: 1.16.0
+  summary:
+    de-DE: Text in Bildern und Videos lässt sich direkt an seiner Stelle markieren und kopieren. Screenshots bekommen ein eigenes Label.
+    en-GB: Text in pictures and videos can be selected and copied right where it is. Screenshots get a label of their own.
+  changes:
+    - area: photos
+      text:
+        de-DE: Am Computer markierst du Text im Bild mit der Maus, am Handy nach einem Tipp auf „Text markieren“.
+        en-GB: On the computer you select text in a picture with the mouse, on the phone after a tap on “Select Text”.
+    - area: photos
+      text:
+        de-DE: Neben Latein und Chinesisch wird jetzt auch Arabisch gelesen. Ältere Fotos werden beim Öffnen neu gelesen.
+        en-GB: Besides Latin and Chinese, Arabic is now read too. Older photos are read again when you open them.
+    - area: photos
+      text:
+        de-DE: Was in einem Video zu lesen ist, steht mit der Zeit in den Angaben. Ein Klick springt dorthin, im angehaltenen Bild lässt es sich markieren.
+        en-GB: What can be read in a video is listed with its time in the details. A click jumps there, and you can select it in the paused picture.
+    - area: search
+      text:
+        de-DE: „Ohne Screenshots“ blendet sie in den Fotos aus, „#Screenshot“ zeigt nur sie.
+        en-GB: “No Screenshots” hides them in the photos, “#Screenshot” shows only them.
+    - area: server
+      text:
+        de-DE: Über API und MCP kommt der Text eines Bildes mit seiner Stelle, der eines Videos mit Anfang und Ende.
+        en-GB: Through the API and MCP, the text of a picture comes with its place, that of a video with start and end.
+
+- version: 1.15.1
+  summary:
+    de-DE: Im Update-Fenster und unter dem Suchfeld wird, was dahinter liegt, weich unscharf und damit besser lesbar.
+    en-GB: In the update window and under the search field, what lies behind is softly blurred and so easier to read.
+  changes:
+    - area: general
+      text:
+        de-DE: Im Update-Fenster laufen die Neuigkeiten weich unter Überschrift und Knöpfe, statt hart abgeschnitten zu sein.
+        en-GB: In the update window, the news runs softly under heading and buttons instead of being cut off hard.
+    - area: search
+      text:
+        de-DE: Unter dem Suchfeld ist jetzt eine weiche Unschärfe, am Handy über die ganze Breite, am Computer nur rund um das Feld.
+        en-GB: There is now a soft blur under the search field, across the whole width on the phone, only around the field on the computer.
 
 - version: 1.15.0
   summary:

@@ -2,7 +2,7 @@ import { stampText } from '../i18n/when'
 import { tr } from '../i18n'
 import { EMBED_SIZE, EMBED_SPACE, embedText, MAX_EMBED, MAX_FACTS, type EmbedItem, type FactReading, type FactToRead, type ImageReading, type PlainAnswer, type SearchToRead, type Transcript, type TranscriptPart } from './aiTasks'
 import { localEmbed, offerLocal } from './aiLocal'
-import { decode, pieces, RATE, wav } from './aiSound'
+import { pieces, RATE, wav } from './aiSound'
 import { askMain } from './door'
 
 /*
@@ -123,17 +123,33 @@ export async function readImage(picture: { media: string } | Blob, signal?: Abor
 const MAX_FILE = 95_000_000
 const AT_ONCE = 3
 /** pieces that are done, so that a second try goes on where the first one stopped */
-const heard = new WeakMap<Blob, Map<string, Transcript>>()
+const heard = new Map<Blob | string, Map<string, Transcript>>()
+/** All of the sound of a recording or video. */
+async function soundIn(source: Blob | string): Promise<Float32Array> {
+  const [{ soundOf }, { Resample }] = await Promise.all([import('./soundStream'), import('./soundFilter')]), parts: Float32Array[] = []
+  let by: { rate: number; resample: InstanceType<typeof Resample> } | undefined
+  for await (const { sound, rate } of soundOf(source)) {
+    if (by?.rate !== rate) by = { rate, resample: new Resample(rate) }
+    parts.push(by.resample.push(sound))
+  }
+  const all = new Float32Array(parts.reduce((n, p) => n + p.length, 0))
+  let at = 0
+  for (const p of parts) {
+    all.set(p, at)
+    at += p.length
+  }
+  return all
+}
 
 /**
- * What is said in a recording. With `speakers` the parts say who speaks ("1", "2", …), if possible;
+ * What is said in a recording or video (a file, or where it is on the server). With `speakers` the parts say who speaks ("1", "2", …), if possible;
  * that uses ten times as much of the free amount (about 20 minutes a day instead of 200).
  */
-export async function transcribe(audio: Blob, opts: { language?: string; signal?: AbortSignal; /** 0 to 1 */ onProgress?: (part: number) => void; speakers?: boolean } = {}): Promise<Transcript> {
+export async function transcribe(audio: Blob | string, opts: { language?: string; signal?: AbortSignal; /** 0 to 1 */ onProgress?: (part: number) => void; speakers?: boolean } = {}): Promise<Transcript> {
   const { signal, onProgress } = opts
   const language: Record<string, string> = opts.language ? { language: opts.language } : {}
   onProgress?.(0)
-  if (opts.speakers && audio.size <= MAX_FILE) {
+  if (opts.speakers && typeof audio !== 'string' && audio.size <= MAX_FILE) {
     try {
       const res = await ask('audio', audio, { params: { ...language, speakers: '1' }, type: audio.type || 'audio/mp4', signal })
       const all = (await res.json()) as Transcript
@@ -146,7 +162,7 @@ export async function transcribe(audio: Blob, opts: { language?: string; signal?
       if (!(err instanceof AiError) || err.reason !== 'failed') throw err
     }
   }
-  const sound = await decode(audio)
+  const sound = await soundIn(audio)
   const cut = pieces(sound)
   const done = heard.get(audio) ?? new Map<string, Transcript>()
   heard.set(audio, done)

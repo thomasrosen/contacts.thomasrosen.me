@@ -45,7 +45,7 @@ const minuteOf = (m: Pick<Media, 'props'>) => {
 /** A photo or just a file, as far as this needs it. */
 export type Pictured = Pick<Media, 'hash' | 'w' | 'h' | 'props'> & { id?: string }
 export function lookOf(m: Pictured): Look {
-  const { seen, dhash, burst } = m.props, labels = labelIds({ links: [], ...m } as unknown as Media)
+  const { seen, dhash, burst } = m.props, labels = labelIds({ links: [], name: '', mime: '', ...m } as unknown as Media)
   return { id: m.id ?? '', at: minuteOf(m), ratio: m.w && m.h ? m.w / m.h : 0, dhash: dhash && dhash !== NO_PRINT ? wordsOf(dhash) : undefined, print: seen?.print ? wordsOf(seen.print) : undefined, vector: seen?.vector, burst, hash: m.hash, paper: PAPER.some((l) => labels.has(l)), with: m.props.with ?? [], apart: m.props.apart ?? [] }
 }
 

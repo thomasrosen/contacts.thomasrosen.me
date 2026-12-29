@@ -126,6 +126,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
           />
         )}
       />
+      {side === 'list' && <TopFade from="bottom" className="z-10 h-14" />}
       {side === 'list' && <ListSearch />}
     </div>
   )

@@ -129,22 +129,24 @@ export async function pictureAt(source: VideoSource, at: number): Promise<Blob |
   })
 }
 
-/** One picture every second and the last one, one after the other, without those that look like one before. `starts`: when each picture of the video begins. */
-export async function eachSecond(source: VideoSource, look: (at: number, picture: Blob) => Promise<void>, onProgress: (part: number) => void): Promise<{ starts: number[]; fps: number } | null> {
+/** One picture every second (or `every` so many) and the last one, one after the other, without those that look like one before: `again` says which, counted from 0. `starts`: when each picture of the video begins. */
+export async function eachSecond(source: VideoSource, look: (at: number, picture: Blob) => Promise<void>, onProgress: (part: number) => void, { every = 1, again }: { every?: number; again?: (at: number, like: number) => void } = {}): Promise<{ starts: number[]; fps: number } | null> {
   return withVideo(source, async (input, track) => {
     if (!(await track.canDecode())) return null
     const start = await track.getFirstTimestamp(), end = await input.computeDuration()
-    const times = Array.from({ length: Math.max(1, Math.ceil(end - start)) }, (_, i) => start + i)
+    const times = Array.from({ length: Math.max(1, Math.ceil((end - start) / every)) }, (_, i) => start + i * every)
     if (end - 0.1 > times[times.length - 1] + 0.3) times.push(end - 0.1)
     const known: Uint8ClampedArray[] = []
     let done = 0
     for await (const got of (await sinkOf(track)).canvasesAtTimestamps(times)) {
       onProgress(done++ / times.length)
       if (!got) continue
-      const tiny = tinyOf(got.canvas)
-      if (known.some((k) => nearlySame(k, tiny))) continue
+      const tiny = tinyOf(got.canvas), like = known.findIndex((k) => nearlySame(k, tiny)), { at, canvas } = frameOf(got)
+      if (like >= 0) {
+        again?.(at, like)
+        continue
+      }
       known.push(tiny)
-      const { at, canvas } = frameOf(got)
       await look(at, await toBlob(canvas))
     }
     const starts: number[] = []

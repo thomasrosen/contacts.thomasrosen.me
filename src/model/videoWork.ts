@@ -7,7 +7,7 @@ import type { VideoJob, VideoNews } from './video.worker'
  * the memory is given back at once: each job gets a worker of its own, which ends with it.
  */
 
-type Each = { look: (at: number, picture: Blob) => Promise<void>; onProgress: (part: number) => void }
+type Each = { look: (at: number, picture: Blob) => Promise<void>; onProgress: (part: number) => void; again?: (at: number, like: number) => void }
 
 function work<T>(job: VideoJob, each?: Each): Promise<T> {
   const w = new Worker(new URL('./video.worker.ts', import.meta.url), { type: 'module' })
@@ -18,6 +18,7 @@ function work<T>(job: VideoJob, each?: Each): Promise<T> {
       if (data.t === 'done') resolve(data.result as T)
       else if (data.t === 'failed') reject(new Error(data.error))
       else if (data.t === 'part') each?.onProgress(data.part)
+      else if (data.t === 'again') each?.again?.(data.at, data.like)
       else each?.look(data.at, data.picture).then(() => w.postMessage('next'), reject)
     }
     w.onerror = (e) => reject(new Error(e.message || 'video worker'))
@@ -30,4 +31,4 @@ export const videoPicture: typeof video.videoPicture = (source) => work<ImageBit
 export const smallVideo: typeof video.smallVideo = (source, size) => work({ want: 'small', source, size })
 export const pictureAt: typeof video.pictureAt = (source, at) => work({ want: 'at', source, at })
 export const soundAt: typeof video.soundAt = (source, count) => work({ want: 'sound', source, count })
-export const eachSecond: typeof video.eachSecond = (source, look, onProgress) => work({ want: 'each', source }, { look, onProgress })
+export const eachSecond: typeof video.eachSecond = (source, look, onProgress, { every, again } = {}) => work({ want: 'each', source, every }, { look, onProgress, again })

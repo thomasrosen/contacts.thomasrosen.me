@@ -6,7 +6,7 @@ import { NODE_KINDS } from './filter'
 import { kindOf, liveThings, memoDoc, propsOf, propValue, val } from './ops'
 import { livePlaces, orgAddress, partsText, whereIs } from './places'
 import { KIND, type YProp, type YThing } from './schema'
-import { fold } from './text'
+import { distance, fold } from './text'
 
 export type AddressMatch = { id: string; t: YThing; propId: string; prop: YProp }
 
@@ -51,17 +51,6 @@ function countPartValues(doc: Y.Doc, key: AdrPartKey) {
 }
 
 export const matchText = (doc: Y.Doc, m: AddressMatch) => addressText(propValue(m.prop), whereIs(doc, m.prop).parts)
-
-/** Edit distance, for small typos ("Endenisch" → Endenich). */
-function distance(a: string, b: string) {
-  let prev = Array.from({ length: b.length + 1 }, (_, i) => i)
-  for (let i = 1; i <= a.length; i++) {
-    const cur = [i]
-    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
-    prev = cur
-  }
-  return prev[b.length]
-}
 
 /** 0 starts with what is typed, 1 contains it, 2 close to it (a typo), -1 no match or already equal. */
 function matchRank(value: string, query: string) {

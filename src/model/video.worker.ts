@@ -2,12 +2,14 @@ import { eachSecond, pictureAt, readVideo, smallVideo, soundAt, videoPicture, ty
 
 /* Everything that unpacks a video, beside the page (videoWork.ts starts one of these for each job). */
 
-export type VideoJob = { source: VideoSource } & ({ want: 'read' | 'picture' | 'each' } | { want: 'small'; size: number } | { want: 'at'; at: number } | { want: 'sound'; count: number })
+export type VideoJob = { source: VideoSource } & ({ want: 'read' } | { want: 'picture' } | { want: 'each'; every?: number } | { want: 'small'; size: number } | { want: 'at'; at: number } | { want: 'sound'; count: number })
 export type VideoNews =
   | { t: 'done'; result: unknown }
   | { t: 'failed'; error: string }
   /** goes on when the page says so: else the pictures would pile up */
   | { t: 'look'; at: number; picture: Blob }
+  /** looks like the picture `like` */
+  | { t: 'again'; at: number; like: number }
   | { t: 'part'; part: number }
 
 const say = (news: VideoNews, transfer: Transferable[] = []) => self.postMessage(news, { transfer })
@@ -29,6 +31,7 @@ async function run(job: VideoJob) {
         say({ t: 'look', at, picture })
       }),
     (part) => say({ t: 'part', part }),
+    { every: job.every, again: (at, like) => say({ t: 'again', at, like }) },
   )
 }
 
