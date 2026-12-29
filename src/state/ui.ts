@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { MainView, Selection, View } from '@/context'
 import type { FactSort } from '@/model/factOrder'
-import { EMPTY_FILTER, withoutFiles, type Filter, type Token } from '@/model/filter'
+import { EMPTY_FILTER, filterActive, withoutFiles, type Filter, type Token } from '@/model/filter'
 import { DEFAULT_ORG_CHART_OPTIONS, type OrgChartOptions } from '@/model/orgChart'
 import { DEFAULT_HOLIDAYS, type HolidayChoice } from '@/model/holidays'
 import type { DocKind } from '@/model/media'
@@ -48,6 +48,8 @@ export type Step = {
   photoScroll: number
   calendar: CalendarPlace
   filter: Filter
+  /** what was thrown away is shown; goes with the filter (steps from before 1.20 do not say it) */
+  trash?: boolean
   /** getting here set the filter (an album is one): only then going back or on changes it, else it stays as it is */
   narrowed: boolean
   /** the photo or file that is open over it, and what to page through (not kept after a reload: it can be long) */
@@ -300,7 +302,7 @@ const defaults: Persisted = {
   recent: [],
 }
 
-const stepOf = (u: Persisted & Pick<Session, 'photoList'>): Step => ({ photo: u.openPhoto, photoList: u.openPhoto ? u.photoList : null, view: u.mainView, page: u.page, panel: u.openPhoto ? u.history : u.history.filter((s) => s.kind !== 'photo'), photoPage: u.photoPage, photoScroll: u.photoScroll, calendar: u.calendar, filter: u.filter, narrowed: u.narrowed })
+export const stepOf = (u: Persisted & Pick<Session, 'photoList'>): Step => ({ trash: u.view === 'trash', photo: u.openPhoto, photoList: u.openPhoto ? u.photoList : null, view: u.mainView, page: u.page, panel: u.openPhoto ? u.history : u.history.filter((s) => s.kind !== 'photo'), photoPage: u.photoPage, photoScroll: u.photoScroll, calendar: u.calendar, filter: u.filter, narrowed: u.narrowed })
 /** The panel of a step; next to a photo what is known about it, if that is wanted (phone: below it, only when asked for). */
 const panelOf = (s: Step, info: boolean): Selection[] =>
   s.photo && info && !s.panel.some((x) => x.kind === 'photo') && matchMedia('(min-width: 1024px)').matches ? [...s.panel, { kind: 'photo', id: s.photo }] : s.panel
@@ -314,7 +316,7 @@ const at = (s: Step, pageDir: 1 | -1, withFilter: boolean, info: boolean) => ({
   photoScroll: s.photoScroll,
   // steps kept from before there was a calendar have none
   ...(s.calendar ? { calendar: s.calendar } : {}),
-  ...(withFilter ? { filter: s.filter } : {}),
+  ...(withFilter ? { filter: s.filter, view: s.trash ? ('trash' as const) : ('all' as const) } : {}),
   narrowed: s.narrowed,
   openPhoto: s.photo ?? '',
   photoList: s.photoList ?? null,
@@ -324,6 +326,19 @@ const at = (s: Step, pageDir: 1 | -1, withFilter: boolean, info: boolean) => ({
 })
 /** without what would fill the storage of the browser */
 const lean = (s: Step): Step => ({ ...s, ...(s.photoList ? { photoList: null } : {}), filter: withoutFiles(s.filter) })
+const narrowness = (s: Step) => JSON.stringify([s.filter.tokens, s.filter.categories, s.filter.coreOnly, !!s.trash])
+/** What the photos view shows at a step: only all photos can be narrowed down. */
+export const photoPageOf = (s: Pick<Step, 'photoPage' | 'filter' | 'trash'>): PhotoPage => (filterActive(s.filter) || s.trash ? 'all' : s.photoPage)
+/**
+ * The albums are where the photos begin, also without a step from there: when they were narrowed down
+ * with the search since one came, or when there is no way back from the photos at all. Null: `past` leads on.
+ */
+export function albumsBefore(s: Step, past: Step[]): Step | null {
+  if (s.view !== 'photos' || s.page || s.photo || photoPageOf(s) === 'albums') return null
+  const before = past[past.length - 1]
+  if (s.photoPage === 'albums' ? s.narrowed || (before && narrowness(before) === narrowness(s)) : before) return null
+  return { ...s, photoPage: 'albums', photoScroll: 0, filter: { ...EMPTY_FILTER, sort: s.filter.sort, showOrgs: s.filter.showOrgs }, trash: false, narrowed: false }
+}
 const sameCalendar = (a: CalendarPlace, b: CalendarPlace) => a.mode === b.mode && a.day === b.day && a.span === b.span
 const samePage = (a: Selection | null, b: Selection | null) => (a && selectionKey(a)) === (b && selectionKey(b))
 /** One step on or back. Only a photo comes or goes: what lies under it stays exactly as it is. */
@@ -351,7 +366,7 @@ export const useUi = create<UiState>()(
       go: (to) => {
         const u = get(), view = to.view ?? u.mainView
         const panel = u.history.filter((s) => s.kind !== 'photo'), top = panel[panel.length - 1]
-        const next: Step = { view, page: to.page ?? null, panel: to.panel ?? [], photoPage: to.photoPage ?? u.photoPage, photoScroll: to.photoPage ? 0 : u.photoScroll, calendar: to.calendar ?? u.calendar, filter: to.filter ?? u.filter, narrowed: !!to.filter }
+        const next: Step = { view, page: to.page ?? null, panel: to.panel ?? [], photoPage: to.photoPage ?? u.photoPage, photoScroll: to.photoPage ? 0 : u.photoScroll, calendar: to.calendar ?? u.calendar, filter: to.filter ?? u.filter, trash: u.view === 'trash', narrowed: !!to.filter }
         if (to.page === undefined && !to.panel) {
           const one = [top, u.page].find((s) => s && s.kind !== 'places' && isPage(s))
           if (isDrawing(view)) next.panel = panel.length ? panel : one ? [one] : []
@@ -368,10 +383,14 @@ export const useUi = create<UiState>()(
         })
       },
       goBack: (index) => {
-        const u = get(), i = index ?? u.past.length - 1, to = u.past[i]
+        const u = get(), i = index ?? u.past.length - 1, to = u.past[i], here = stepOf(u)
+        const albums = index === undefined ? albumsBefore(here, u.past) : null
+        // on again, it is narrowed down as it was
+        if (albums) return set({ ...at(albums, -1, true, u.photoInfo), future: [{ ...here, narrowed: true }, ...u.future] })
         if (!to) return u.openPhoto ? set({ openPhoto: '', photoList: null, history: u.history.filter((s) => s.kind !== 'photo'), dir: -1 }) : u.page ? set({ page: null, history: [], ahead: [], pageDir: -1 }) : undefined
         const between = u.past.slice(i + 1)
-        set({ ...move(u, to, -1, u.narrowed || between.some((s) => s.narrowed)), past: u.past.slice(0, i), future: [...between, stepOf(u), ...u.future] })
+        const inPhotos = u.mainView === 'photos' && to.view === 'photos'
+        set({ ...move(u, to, -1, inPhotos || u.narrowed || between.some((s) => s.narrowed)), past: u.past.slice(0, i), future: [...between, here, ...u.future] })
       },
       goForward: (index = 0) => {
         const u = get(), to = u.future[index]
@@ -511,11 +530,11 @@ export const useUi = create<UiState>()(
   ),
 )
 
-/** The way to what lies under an open photo (without one: all of `past`), so that nothing changes there while it is open. */
-export function pastBelow({ past, openPhoto }: Pick<Persisted, 'past' | 'openPhoto'>): Step[] {
-  if (!openPhoto) return past
-  const from = past.findLastIndex((s) => !s.photo)
-  return past.slice(0, Math.max(0, from))
+/** What lies under an open photo (without one: where one is) and the way there, so that nothing changes there while it is open. */
+export function below(u: Persisted & Pick<Session, 'photoList'>): { here: Step; past: Step[] } {
+  const from = u.openPhoto ? u.past.findLastIndex((s) => !s.photo) : -1
+  if (from >= 0) return { here: u.past[from], past: u.past.slice(0, from) }
+  return { here: { ...stepOf(u), photo: '' }, past: u.openPhoto ? [] : u.past }
 }
 
 const NONE: Selection = { kind: 'none' }

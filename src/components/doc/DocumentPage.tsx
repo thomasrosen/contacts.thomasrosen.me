@@ -98,12 +98,16 @@ export function DocumentPage({ m }: { m: Media }) {
         </div>
       )}
       <TopFade style={top} className={cn('z-9', compact ? 'h-[calc(var(--safe-t)+4rem)]' : 'h-[calc(var(--edge-t)+3.75rem)]')} />
-      <div style={top} className={cn('pointer-events-none absolute inset-x-0 z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
-        <MainNav forward={!compact} onBack={close} className="h-(--ctl)" />
-        {!read && <GlassGroup as="label" className="h-(--ctl) max-w-[28rem] min-w-16 shrink">
-          <input aria-label={tr('common.title')} className="field-sizing-content h-full max-w-full min-w-16 rounded-full bg-transparent px-4 text-center text-base font-semibold text-ellipsis outline-none select-text placeholder:text-foreground" placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
-        </GlassGroup>}
-        {writes || (guide && edits) ? <WritingButtons focused={writes} onDone={() => useGuideEdit.setState({ id: '' })} /> : <GlassGroup className="h-(--ctl) px-1 [&_svg]:size-5 [&>:is(a,button)]:flex [&>:is(a,button)]:size-10 [&>:is(a,button)]:items-center [&>:is(a,button)]:justify-center [&>:is(a,button)]:rounded-full [&>:is(a,button):hover]:bg-sidebar-accent">
+      <div style={top} className={cn('pointer-events-none absolute inset-x-0 z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
+        <MainNav forward={!compact} onBack={close} />
+        {read ? (
+          <span />
+        ) : (
+          <GlassGroup as="label" className="h-(--ctl) max-w-[28rem] min-w-16 shrink">
+            <input aria-label={tr('common.title')} className="field-sizing-content h-full max-w-full min-w-16 rounded-full bg-transparent px-4 text-center text-base font-semibold text-ellipsis outline-none select-text placeholder:text-foreground" placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
+          </GlassGroup>
+        )}
+        {writes || (guide && edits) ? <WritingButtons focused={writes} onDone={() => useGuideEdit.setState({ id: '' })} /> : <GlassGroup className="h-(--ctl) justify-self-end px-1 [&_svg]:size-5 [&>:is(a,button)]:flex [&>:is(a,button)]:size-10 [&>:is(a,button)]:items-center [&>:is(a,button)]:justify-center [&>:is(a,button)]:rounded-full [&>:is(a,button):hover]:bg-sidebar-accent">
           {read && !m.deletedAt && (
             <button title={tr('common.edit')} aria-label={tr('common.edit')} onClick={() => useGuideEdit.setState({ id: m.id })}>
               <Pencil />
@@ -151,7 +155,7 @@ export function DocumentPage({ m }: { m: Media }) {
 function WritingButtons({ focused, onDone }: { /** the cursor stands in the text */ focused: boolean; onDone: () => void }) {
   const { raw, signs, done } = useWriting(), stay = (e: React.SyntheticEvent) => e.preventDefault()
   return (
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="flex shrink-0 items-center gap-2 justify-self-end">
       {focused && !raw && (
         <GlassButton title={tr('textEditor.signs')} aria-label={tr('textEditor.signs')} aria-pressed={signs} className="size-(--ctl) [&_svg]:size-6" onPointerDown={stay} onMouseDown={stay} onClick={toggleSigns}>
           <span className={cn('flex size-9 items-center justify-center rounded-full', signs && 'bg-foreground/14')}>

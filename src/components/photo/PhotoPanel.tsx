@@ -179,7 +179,7 @@ function Words({ m }: { m: Media }) {
       </label>
       {plain && (
         <ChoiceRow
-          label={tr('guide.shown-as')}
+          label={tr('common.type')}
           value={guideOf(m)?.kind ?? 'text'}
           options={[{ value: 'text', label: tr('common.text') }, { value: 'recipe', label: tr('guide.recipe') }, { value: 'howto', label: tr('guide.howto') }]}
           onChange={(v) => void setText(m.id, withKind(plain.parts.map((p) => p.text).join('\n'), v === 'text' ? null : (v as GuideKind), locale.startsWith('en')))}

@@ -20,7 +20,7 @@ import { editedId, isFresh, startEditing, useWide, Wide } from '@/hooks/useEditi
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { getThing, isDeleted } from '@/model/ops'
-import { pastBelow, selectionKey, useUi } from '@/state/ui'
+import { below, selectionKey, useUi } from '@/state/ui'
 
 /** What stands on the page or in the panel of a selection. */
 export function SelectionBody({ selection }: { selection: Selection }) {
@@ -94,7 +94,7 @@ export function PageView({ page }: { page: Selection }) {
   const app = useApp()
   const { doc, user, compact, select } = app
   useDocVersion(doc, { throttleMs: 150 })
-  const before = useUi((u) => pastBelow(u).at(-1)?.page), dir = useUi((u) => u.pageDir)
+  const before = useUi((u) => below(u).past.at(-1)?.page), dir = useUi((u) => u.pageDir)
   const key = selectionKey(page)
   const ref = useSelectionScroll('page|' + key)
   // whoever was just added has nothing to look at yet

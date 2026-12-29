@@ -355,7 +355,6 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'facts/FactsOffer#FactsOffer': null,
   'Ai#LocalRow': null,
   'MainViewSwitch#TopBar': null,
-  'MainViewSwitch#AlbumsButton': null,
   'Ai#AiOffer': null,
   'doc/DocumentPage#Loading': null,
   'photo/PhotoStrip#PhotoStrip': (s) => ({ id: mediaWith(s.sync.doc, 'mira').length ? 'mira' : 'sofia' }),

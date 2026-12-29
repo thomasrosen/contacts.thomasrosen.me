@@ -23,6 +23,7 @@ import { SearchPage } from '@/components/SearchPage'
 import { Documents } from '@/components/doc/Documents'
 import { Photos } from '@/components/photo/Photos'
 import { PhotoViewer } from '@/components/photo/PhotoViewer'
+import { toAlbums } from '@/components/photo/albums'
 import { ErrorBoundary, RecoveryActions } from '@/components/Recovery'
 import { useSyncStatus } from '@/components/Settings'
 import { signOutAndWipe } from '@/model/sync'
@@ -447,7 +448,11 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   const setView = (v: View) => setUi({ view: v })
   const setFilter = (f: Filter) => setUi({ filter: f })
   const setListOpen = (open: boolean) => setUi({ lists: { ...useUi.getState().lists, [useUi.getState().mainView]: open } })
-  const setMainView = (view: MainView) => go({ view })
+  const setMainView = (view: MainView) => {
+    const u = useUi.getState()
+    if (view === 'photos' && u.mainView === 'photos' && !u.page && !u.openPhoto) toAlbums()
+    else go({ view })
+  }
   useAroundMe(doc, filter, () => setUi({ filter: { ...useUi.getState().filter } }))
   const setSheetSnap = (snap: SheetSnap) => setUi({ sheetSnap: snap })
   const setPicked = (next: string[]) => {

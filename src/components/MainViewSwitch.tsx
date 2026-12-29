@@ -1,6 +1,6 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { BarChart, BookUser, Building, CalendarDays, CalendarPlus, Check, ChefHat, ChevronDown, ChevronLeft, Ellipsis, FilePlus, Handyman, Files, FileUp, Globe, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, MessageSquareText, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, Search, StickyNote, Tree, UserPlus } from '@/components/icons'
+import { BarChart, BookUser, Building, CalendarDays, CalendarPlus, Check, ChefHat, ChevronDown, Ellipsis, FilePlus, Files, FileUp, Globe, Handyman, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, MessageSquareText, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, Search, StickyNote, Tree, UserPlus } from '@/components/icons'
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp, type MainView, type Selection } from '@/context'
@@ -9,15 +9,14 @@ import { cn } from '@/lib/utils'
 import { createEvent } from '@/model/events'
 import { createThing } from '@/model/ops'
 import { KIND } from '@/model/schema'
-import { pastBelow, useUi } from '@/state/ui'
+import { useUi } from '@/state/ui'
 import { Segmented } from './calendar/segmented'
-import { useToAlbums } from './photo/albums'
 import { StepsButton } from './photo/Steps'
 import { newComment } from './comments/commenting'
 import { newGuide, newRecording, newText, pickDocuments } from './doc/add'
 import { pickPhotos } from './pickPhotos'
 import { PlaceAddDialog } from './PlaceAdd'
-import { EditPageButton, MainNav } from './SheetNav'
+import { EditPageButton, MainNav, STEPS_WIDTH } from './SheetNav'
 
 export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Network; group?: string }[] = [
   { key: 'contacts', title: tr('views.address-book'), icon: BookUser },
@@ -146,9 +145,7 @@ export function AppHeader() {
   return (
     // the view stands in the middle as long as there is room for it
     <div className="grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2">
-      <span className="flex">
-        <MainNav className="h-11" />
-      </span>
+      <MainNav />
       <ViewSwitch className="h-11 text-lg" />
       <AddMenu className="justify-self-end" />
     </div>
@@ -166,27 +163,6 @@ export function ListHeader({ title, action }: { title: string; /** small, at the
         <PanelLeftClose className="size-5" />
       </GlassButton>
     </div>
-  )
-}
-
-/** Back to the albums from the photos in one of them, or from all photos. */
-export function AlbumsButton({ className }: { className?: string }) {
-  const back = useToAlbums()
-  const before = useUi((u) => pastBelow(u).at(-1))
-  // the way back leads there already
-  if (!back || (before?.view === 'photos' && !before.page && before.photoPage === 'albums')) return null
-  return (
-    <BackTo className={className} to={tr('common.albums')} onClick={back} />
-  )
-}
-
-/** Back, and where that is. */
-export function BackTo({ to, title = tr('views.back-to', { to }), className, onClick }: { to: string; title?: string; className?: string; onClick: () => void }) {
-  return (
-    <GlassButton className={cn('h-(--ctl) gap-0.5 pr-4 pl-2 text-base font-medium', className)} title={title} aria-label={tr('views.back-to', { to })} onClick={onClick}>
-      <ChevronLeft className="size-6" />
-      <span>{to}</span>
-    </GlassButton>
   )
 }
 
@@ -240,19 +216,19 @@ const PAGE_ROOM = 1180, STATS_ROOM = 1500
  */
 export function TopBar({ page }: { /** what is open over the view */ page: Selection | null }) {
   const { listOpen, setListOpen, mainView } = useApp()
-  const bar = useRef<HTMLDivElement>(null), left = useRef<HTMLDivElement>(null), right = useRef<HTMLDivElement>(null), row = useRef<HTMLDivElement>(null)
+  const bar = useRef<HTMLDivElement>(null), right = useRef<HTMLDivElement>(null), row = useRef<HTMLDivElement>(null)
   const [room, setRoom] = useState(0)
   const needs = mainView === 'stats' && !page ? STATS_ROOM : PAGE_ROOM
   useLayoutEffect(() => {
     const el = bar.current!, main = el.parentElement!
     const measure = () => {
       const width = el.clientWidth, beside = row.current!.offsetWidth
-      setRoom(width - 2 * (Math.max(left.current!.offsetWidth, right.current!.offsetWidth) + 8))
+      setRoom(width - 2 * (Math.max(STEPS_WIDTH, right.current!.offsetWidth) + 8))
       main.style.setProperty('--row-l', beside ? `calc(var(--edge-l) + ${beside}px + 0.5rem)` : 'var(--edge-l)')
       main.style.setProperty('--row-h', beside && width < needs ? '3.5rem' : '0px')
     }
     const watch = new ResizeObserver(measure)
-    for (const x of [bar, left, right, row]) watch.observe(x.current!)
+    for (const x of [bar, right, row]) watch.observe(x.current!)
     measure()
     return () => {
       watch.disconnect()
@@ -266,11 +242,9 @@ export function TopBar({ page }: { /** what is open over the view */ page: Selec
       className="pointer-events-none absolute top-(--edge-t) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] @container/bar z-15 transition-[right] duration-200"
       onPointerDown={(e) => e.stopPropagation()}
     >
-      {/* the views stand in the middle as long as there is room for it */}
+      {/* the views stand in the middle as long as there is room for it; where back leads is only said in what they leave free */}
       <div className="grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-start gap-2">
-        <div ref={left} className="pointer-events-auto w-fit">
-          <MainNav forward className="h-12" />
-        </div>
+        <MainNav forward className="pointer-events-auto" />
         <ViewTabs room={room} />
         <div ref={right} className="pointer-events-auto w-fit justify-self-end">
           <AddMenu className="h-12 w-auto pr-5 pl-3.5 @max-4xl/bar:w-12 @max-4xl/bar:px-0" label />

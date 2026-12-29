@@ -10,6 +10,54 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.21.0
+  summary:
+    de-DE: Rezepte und Anleitungen haben jetzt eine eigene, schöne Ansicht mit Zutaten, Schritten und Bildern. Ein Tipp auf eine Zeitangabe startet einen Timer.
+    en-GB: Recipes and instructions now have a beautiful view of their own with ingredients, steps and pictures. A tap on a time starts a timer.
+  changes:
+    - area: documents
+      text:
+        de-DE: Neu unter „Hinzufügen“ sind Rezept und Anleitung. Auch ein vorhandener Text wird dazu, in seinen Angaben unter „Art“.
+        en-GB: Recipe and Instructions are new under “Add”. An existing text can become one too, in its details under “Type”.
+    - area: documents
+      text:
+        de-DE: „Bearbeiten“ zeigt den Text, aus dem sie bestehen.
+        en-GB: “Edit” shows the text they are made of.
+    - area: documents
+      text:
+        de-DE: In jeden Text lassen sich Bilder, Videos und Dateien aus der Galerie einfügen. Neue kommen von selbst in die Galerie.
+        en-GB: Pictures, videos and files from the gallery can be put into any text. New ones are added to the gallery by themselves.
+    - area: general
+      text:
+        de-DE: Timer laufen überall weiter, auch mehrere zugleich, und stehen über der Suche. Ein Tipp führt zurück zum Rezept.
+        en-GB: Timers keep running everywhere, several at once, and stand above the search. A tap leads back to the recipe.
+    - area: general
+      text:
+        de-DE: Ist ein Timer abgelaufen, klingelt er, der Bildschirm blinkt, und er steht groß in der Mitte. Dafür muss die App offen sein.
+        en-GB: When a timer is over it rings, the screen flashes, and it stands big in the middle. The app has to be open for that.
+    - area: documents
+      text:
+        de-DE: Über MCP lässt sich aus einem abfotografierten Rezept ein richtiges machen, mit dem Foto als Quelle.
+        en-GB: Through MCP a photographed recipe can become a real one, with the photo as its source.
+
+- version: 1.20.0
+  summary:
+    de-DE: Der Zurück-Knopf sagt jetzt, wohin er führt. In den Fotos ist er der einzige Weg zurück.
+    en-GB: The back button now says where it leads. In Photos it is the only way back.
+  changes:
+    - area: general
+      text:
+        de-DE: Zurück und Vor sind zwei einzelne Knöpfe. Auf Zurück steht das Ziel, wenn Platz dafür ist.
+        en-GB: Back and Forward are two separate buttons. Back shows where it leads when there is room.
+    - area: photos
+      text:
+        de-DE: Der Knopf „Alben“ ist weg. Zurück führt aus einem Album, einer Suche oder dem Papierkorb zu den Alben.
+        en-GB: The “Albums” button is gone. Back leads from an album, a search or the bin to the albums.
+    - area: photos
+      text:
+        de-DE: Ein Klick auf „Fotos“ führt aus den Fotos immer zu den Alben.
+        en-GB: A click on “Photos” while in Photos always leads to the albums.
+
 - version: 1.19.0
   summary:
     de-DE: Text in Bildern lässt sich jetzt in jeder Richtung markieren, auch auf dem Kopf oder senkrecht. Hebräisch wird auch gelesen.

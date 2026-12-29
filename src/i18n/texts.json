@@ -5611,10 +5611,6 @@
       "de-DE": "Portionen",
       "en-GB": "Servings"
     },
-    "guide.shown-as": {
-      "de-DE": "Art",
-      "en-GB": "Type"
-    },
     "guide.step": {
       "de-DE": "Schritt {step}",
       "en-GB": "Step {step}"
@@ -12518,10 +12514,6 @@
     "views.all-places": {
       "de-DE": "Alle Orte",
       "en-GB": "All Places"
-    },
-    "views.back-to": {
-      "de-DE": "Zurück zu {to}",
-      "en-GB": "Back to {to}"
     },
     "views.hide-sidebar": {
       "de-DE": "Seitenleiste ausblenden",
