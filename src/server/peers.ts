@@ -959,11 +959,15 @@ class Outbox {
     if (this.lanes) return
     let lost = 0, all = true
     const tried = new Set<string>()
-    // those that never failed first
-    const next = (link: Link) => this.ready(link).filter((r) => !tried.has(`${link.row.id} ${r.id}`)).sort((a, b) => a.tries - b.tries)[0]
+    // all that waits is read once and then handed out, not read again for each file: with thousands of them that took longer than sending
+    const lists = new Map<Link, string[]>()
+    const next = (link: Link) => {
+      // those that never failed first
+      if (!lists.get(link)?.length) lists.set(link, [...new Set(this.ready(link).sort((a, b) => a.tries - b.tries).map((r) => r.id))].filter((id) => !tried.has(`${link.row.id} ${id}`)).reverse())
+      return lists.get(link)!.pop()
+    }
     const lane = async (link: Link) => {
-      for (let r = next(link); r && lost < LANES && link.connected && !this.stopped; r = next(link)) {
-        const { id } = r
+      for (let id = next(link); id && lost < LANES && link.connected && !this.stopped; id = next(link)) {
         tried.add(`${link.row.id} ${id}`)
         this.stages.set(id, 'sending')
         this.host.changed()
