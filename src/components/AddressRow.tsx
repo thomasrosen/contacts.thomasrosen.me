@@ -45,7 +45,7 @@ import { FieldComments, FieldNotes, MiniNote } from './comments/Comments'
 import { fieldComments } from './comments/commenting'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
-import { CategoryBadges, EmojiTile } from './PlaceParts'
+import { CategoryBadges, MarkTile } from './PlaceParts'
 import { RemoveButton, useReadOnly } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 import { MapLink, MapMenu } from './MapLinks'
@@ -206,7 +206,7 @@ function PlaceField({
             <AutocompleteList>
               {(h: PlaceHit) => (
                 <AutocompleteItem key={h.key} value={h} onClick={() => onPick?.(h)}>
-                  {h.thing && (kindOf(getThing(doc, h.thing)) === KIND.org ? <ThingAvatar thing={getThing(doc, h.thing)} size={28} mark={false} /> : <EmojiTile size={28} />)}
+                  {h.thing && (kindOf(getThing(doc, h.thing)) === KIND.org ? <ThingAvatar thing={getThing(doc, h.thing)} size={28} mark={false} /> : <MarkTile size={28} />)}
                   <span className="min-w-0">
                     <span className="block truncate">{h.value}</span>
                     {h.detail && <span className="block truncate text-xs text-muted-foreground">{h.detail}</span>}

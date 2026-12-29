@@ -32,7 +32,7 @@ import { fold } from '../../model/text'
 import { relevantPeople, togetherText } from '../../model/together'
 import { exportVCards } from '../../model/vcard'
 import { decode } from '../../model/writtenText'
-import { everything, event, fact, field, filled, iso, KINDS, link, medium, nameOf, ref, refs } from '../describe'
+import { everything, event, fact, field, filled, iso, KINDS, link, looks, medium, nameOf, ref, refs } from '../describe'
 import { AREAS, areaOfKind, areaOfMedia, type Permission } from '../permissions'
 import { action, areaOf, bad, media, mediaName, need, sees, thing, WithPicture, type Context } from '../run'
 import { id, list, maybe, object, oneOf, text, whole, yes } from '../schema'
@@ -54,7 +54,7 @@ const short = (c: Context, x: string) => {
   return filled({ ...ref(c, x), about: people ? personSubInfo(c.doc, x, t, 'short') : undefined })
 }
 const category = (c: Context, x: CategoryInfo) =>
-  filled({ id: x.id, name: x.label, nameWhenEnded: x.labelPast, directed: x.directed, reverse: x.reverse?.id, reverseName: x.reverse?.label, type: x.type, from: x.fromKinds, to: x.toKinds, used: liveLinks(c.doc).filter((l) => l.category === x.id).length })
+  filled({ id: x.id, name: x.label, nameWhenEnded: x.labelPast, directed: x.directed, reverse: x.reverse?.id, reverseName: x.reverse?.label, type: x.type, icon: x.icon, color: x.color, from: x.fromKinds, to: x.toKinds, used: liveLinks(c.doc).filter((l) => l.category === x.id).length })
 
 export const reading = [
   action({
@@ -176,8 +176,8 @@ export const reading = [
         connectionCategoryTypes: CATEGORY_TYPES,
         roles: orgRoles(doc).map((r) => filled({ id: r.id, name: r.label, type: r.type?.key, used: r.links.length })),
         roleTypes: ROLE_TYPE_GROUPS.flatMap((g) => g.items.map((x) => ({ key: x.key, name: x.label }))),
-        labels: orgCategories(doc).map((x) => ({ id: x.id, name: x.label, emoji: x.emoji, usedFor: x.uses, ...(x.front ? { front: true } : {}), ...(x.guide ? { type: x.guide } : {}) })),
-        addressLabels: personLabels(doc).filter((l) => l.label).map((l) => filled({ id: l.id, name: l.label, emoji: l.emoji, type: l.type })),
+        labels: orgCategories(doc).map((x) => ({ id: x.id, name: x.label, ...looks(x), usedFor: x.uses, ...(x.front ? { front: true } : {}), ...(x.guide ? { type: x.guide } : {}) })),
+        addressLabels: personLabels(doc).filter((l) => l.label).map((l) => filled({ id: l.id, name: l.label, ...looks(l), type: l.type })),
         onlineServices: liveSocialServices(doc),
         generations: namedGenerations(doc).map((g) => filled({ id: g.id, name: g.label, from: g.from, to: g.to })),
         personFields: fields(KIND.person),

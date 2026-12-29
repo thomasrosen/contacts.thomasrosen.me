@@ -1,6 +1,6 @@
 ---
 about: Eigene Kategorien für Verbindungen, Personen, Organisationen, Fotos, Dateien und Adressen, und was sie bewirken.
-words: Kategorie, Label, Art der Kategorie, Tag, Etikett, Emoji, Bezeichnung, einordnen, Tagebuch
+words: Kategorie, Label, Art der Kategorie, Tag, Etikett, Symbol, Farbe, Emoji, Bezeichnung, einordnen, Tagebuch
 tools: get_options, create_list_entry, change_list_entry, translate_name, rename_label
 see: photos, connections, recipes, search
 ---
@@ -10,6 +10,7 @@ Kategorien ordnen alles: [Verbindungen](help:connections) („ist befreundet mit
 
 - Ändern: Einstellungen > Kategorien. Alle stehen in einer Liste, oben wählst du aus, wofür. Ein Tipp öffnet eine
 - „Für“ sagt, woran es eine Kategorie gibt. Nur dort wird sie angeboten
+- Jede kann ein Symbol haben, eine Farbe, beides oder nichts davon. Verbindungen haben von sich aus nur eine Farbe. Das Symbol steht auch auf der Karte und an Organisationen ohne Logo
 - Suchen: `#Verein` im Suchfeld
 - Fotos bekommen manche Kategorien von selbst, etwa „Draußen“ oder „Quittung“. Ein Tipp darauf sagt, woher sie kommt. Was du wegnimmst, kommt nicht wieder
 

@@ -22,11 +22,11 @@ export function GlassButton({ className, children, on, tint = on ? 'white' : und
   )
 }
 
-/** Several things on one piece of glass: a bar, a group of buttons, a field (`as="label"`), a link (`as="a"`). It gives as a whole; `still`: not at all, where something in it is pulled. */
-export function GlassGroup({ as: Box = 'div', className, children, still, flat, onPointerDown, ...props }: ComponentProps<'div'> & { as?: ElementType; still?: boolean; flat?: boolean; htmlFor?: string; href?: string; target?: string; rel?: string }) {
+/** Several things on one piece of glass: a bar, a group of buttons, a field (`as="label"`), a link (`as="a"`). It gives as a whole; `still`: not at all, where something in it is pulled. `tint` as for a button, but strong over black too. */
+export function GlassGroup({ as: Box = 'div', className, children, still, flat, tint, style, onPointerDown, ...props }: ComponentProps<'div'> & { as?: ElementType; still?: boolean; flat?: boolean; tint?: GlassTint; htmlFor?: string; href?: string; target?: string; rel?: string }) {
   return (
-    <Box data-slot="glass-group" className={cn(glassBody, !still && 'touch-none', className)} {...props} onPointerDown={(e: React.PointerEvent<HTMLElement>) => (onPointerDown?.(e as React.PointerEvent<HTMLDivElement>), !still && squeeze(e))}>
-      <Glass kind={flat ? 'flat' : 'clear'} />
+    <Box data-slot="glass-group" data-tint={tint} style={tint ? { ...tintStyle(tint, true), ...style } : style} className={cn(glassBody, !still && 'touch-none', className)} {...props} onPointerDown={(e: React.PointerEvent<HTMLElement>) => (onPointerDown?.(e as React.PointerEvent<HTMLDivElement>), !still && squeeze(e))}>
+      <Glass kind={flat ? 'flat' : 'clear'} tinted={!!tint} />
       {children}
     </Box>
   )

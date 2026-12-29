@@ -5,7 +5,8 @@ import { Check, ChevronDown, Images, Map as MapIcon, Settings2 } from '@/compone
 import { useState } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { collator, displayName, getThing, kindOf, val } from '@/model/ops'
+import { categoryMark } from '@/model/mark'
+import { collator, displayName, getThing, kindOf } from '@/model/ops'
 import { useLabelCounts } from '@/model/mediaMany'
 import { library } from '@/model/mediaStore'
 import { addToken } from '@/model/filter'
@@ -14,7 +15,7 @@ import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
 import { Button } from './ui/button'
 import { Group } from './Grouped'
-import { EmojiTile } from './PlaceParts'
+import { MarkTile } from './PlaceParts'
 import { FactsSection } from './facts/FactsGroup'
 import { ThingAvatar } from './ThingAvatar'
 import { UsageFooter } from './Usage'
@@ -52,7 +53,7 @@ export function OrgCategoryPage({ id }: { id: string }) {
   const name = who && displayName(getThing(doc, who))
   return (
     <div className="pb-8">
-      <PageTop picture={<EmojiTile emoji={val(t, 'emoji')} size={80} className="bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10" />} title={displayName(t)}>
+      <PageTop picture={<MarkTile mark={categoryMark(id, t)} size={80} className="bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10" />} title={displayName(t)}>
         <p className="text-sm text-muted-foreground">{tr('placeCategories.n-uses', { n: all.length + labelled.length + media })}</p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           {all.length > 0 && (

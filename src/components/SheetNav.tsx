@@ -22,7 +22,7 @@ import { KIND } from '@/model/schema'
 import { albumsBefore, below, isPage, photoPageOf, stepOf, useUi, type Step } from '@/state/ui'
 import { calendarTitle } from './calendarPlace'
 import { lifeTitle } from './LifePage'
-import { SelectionEmoji } from './PlaceParts'
+import { SelectionMark } from './PlaceParts'
 import { MAIN_VIEWS, roundButton } from './MainViewSwitch'
 import { noCallout } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
@@ -66,7 +66,7 @@ function EntryIcon({ s }: { s: Selection }) {
   const { doc } = useApp()
   if (s.kind === 'life') return <ThingAvatar thing={getThing(doc, s.id)} size={24} />
   if (s.kind === 'things' && s.ids.length === 1) return <ThingAvatar thing={getThing(doc, s.ids[0])} size={24} />
-  if (s.kind === 'place' || s.kind === 'orgCategory') return <SelectionEmoji id={s.id} />
+  if (s.kind === 'place' || s.kind === 'orgCategory') return <SelectionMark id={s.id} />
   return <RoundIcon icon={s.kind === 'event' ? CalendarDays : s.kind === 'photo' ? Image : s.kind === 'adr' || s.kind === 'area' ? MapPin : s.kind === 'places' ? MapPinned : s.kind === 'lang' ? Languages : s.kind === 'topic' ? Lightbulb : s.kind === 'help' ? CircleHelp : Users} />
 }
 const RoundIcon = ({ icon: Icon }: { icon: typeof Users }) => (

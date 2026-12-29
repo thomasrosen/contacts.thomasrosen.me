@@ -143,4 +143,4 @@ function mapItem(x: Item): MapItem[] {
   if (x.k === 'photo') return [{ k: 'photo', at: x.spot, m: x.m }]
   return [x.k === 'event' ? pin(x.key, x.spot, '📅', x.e.title) : pin(x.key, x.spot, '📍', x.name)]
 }
-const pin = (key: string, at: LngLat, emoji: string, name: string): MapItem => ({ k: 'spot', at, s: { key, at, ids: [], place: key, emojis: [emoji], name, selected: false, past: false, rough: false } })
+const pin = (key: string, at: LngLat, mark: string, name: string): MapItem => ({ k: 'spot', at, s: { key, at, ids: [], place: key, marks: [mark], name, selected: false, past: false, rough: false } })

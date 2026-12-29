@@ -9,16 +9,18 @@ import { tr } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { COLOR_PAIRS } from '@/model/colors'
 import type { GuideKind } from '@/model/guide'
+import { readMark, setMark } from '@/model/mark'
 import { useLabelCounts } from '@/model/mediaMany'
 import { library, useMediaVersion } from '@/model/mediaStore'
-import { CATEGORY_TYPE_LABELS, categoryTitle, categoryUsage, collator, createCategory, getThing, liveCategories, setVal, softDeleteThing, type AddressType, type CategoryInfo } from '@/model/ops'
-import { CATEGORY_FOR, createAddressLabel, createOrgCategory, deletePersonLabel, LABEL_FOR, labelKey, orgCategories, orgsByCategory, peopleByCategory, personLabels, renameOrgCategory, renamePersonLabel, setLabelFront, setLabelGuide, setLabelUses, setPersonLabel, type CategoryFor, type OrgCategory, type PersonLabel } from '@/model/places'
+import { CATEGORY_TYPE_LABELS, categoryTitle, categoryUsage, collator, createCategory, getThing, liveCategories, softDeleteThing, type AddressType, type CategoryInfo } from '@/model/ops'
+import { CATEGORY_FOR, createAddressLabel, createOrgCategory, deletePersonLabel, LABEL_FOR, labelKey, orgCategories, orgsByCategory, peopleByCategory, personLabels, renameOrgCategory, renamePersonLabel, setLabelFront, setLabelGuide, setLabelUses, setPersonLabel, setPersonLabelType, type CategoryFor, type OrgCategory, type PersonLabel } from '@/model/places'
 import { wordText } from '@/model/words'
-import { CategoryFields, Dot, draftOf, writeCategory } from './Categories'
-import { EmojiField } from './EmojiField'
+import { CategoryFields, draftOf, writeCategory } from './Categories'
 import { Empty } from './Empty'
 import { cardClass, FormRow, PickMany, PickOne } from './FormRows'
 import { LabelField } from './LabelField'
+import { LinkMark, Mark } from './Mark'
+import { ColorField, SymbolField } from './MarkFields'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
 /*
@@ -89,7 +91,7 @@ function LinkTile({ c, used, ...tile }: TileProps & { c: CategoryInfo; used: num
   return (
     <CategoryTile
       {...tile}
-      mark={<Dot color={c.color} className="size-3" />}
+      mark={<LinkMark c={c} className={c.icon ? 'text-lg' : 'size-3'} />}
       title={categoryTitle(c)}
       summary={join(c.directed ? (c.reverse ? tr('category.directed-reverse', { label: c.reverse.label }) : tr('category.directed')) : tr('category.both-ways'), c.type && CATEGORY_TYPE_LABELS[c.type])}
       usage={usage}
@@ -102,15 +104,18 @@ function LinkTile({ c, used, ...tile }: TileProps & { c: CategoryInfo; used: num
   )
 }
 
-/** Name and picture, the same for everything that is no connection. */
-function NameRows({ name, onName, emoji, onEmoji, fresh, taken }: { name: string; onName: (v: string) => void; emoji: string; onEmoji: (e: string) => void; fresh: boolean; taken: (name: string) => boolean }) {
+/** Name, symbol and colour, the same for everything that is no connection. */
+function NameRows({ name, onName, mark, onMark, fresh, taken }: { name: string; onName: (v: string) => void; mark: string; onMark: (to: { icon?: string; color?: string }) => void; fresh: boolean; taken: (name: string) => boolean }) {
   return (
     <>
       <FormRow label={tr('common.name')} top>
         <LabelField required={!!name} label={tr('common.name')} placeholder={tr('common.name')} autoFocus={fresh} value={name} onChange={onName} note={(v) => taken(v) && tr('placeCategories.exists')} />
       </FormRow>
-      <FormRow label={tr('emojiField.emoji')}>
-        <EmojiField value={emoji} onChange={onEmoji} />
+      <FormRow label={tr('markFields.symbol')}>
+        <SymbolField mark={mark} onChange={(icon) => onMark({ icon })} />
+      </FormRow>
+      <FormRow label={tr('category.colour')} top>
+        <ColorField optional value={readMark(mark).color} onChange={(color) => onMark({ color })} />
       </FormRow>
     </>
   )
@@ -122,14 +127,14 @@ function LabelTile({ c, used, fresh, onShow, ...tile }: TileProps & { c: OrgCate
   return (
     <CategoryTile
       {...tile}
-      mark={c.emoji}
+      mark={<Mark mark={c.mark} />}
       title={c.label}
       summary={join(c.uses.map((u) => FOR[u]).join(', '), nameOf(GUIDES, c.guide))}
       usage={usesText(used)}
       ask={used ? tr('placeCategories.delete-label', { label: c.label, n: usesText(used) }) : ''}
       onDelete={() => softDeleteThing(doc, user, c.id)}
     >
-      <NameRows name={c.name} onName={(name) => renameOrgCategory(doc, user, c.id, name)} emoji={c.emoji} onEmoji={(e) => setVal(doc, user, getThing(doc, c.id)!, 'emoji', e)} fresh={fresh} taken={(name) => orgCategories(doc).some((x) => x.id !== c.id && labelKey(x.name) === labelKey(name))} />
+      <NameRows name={c.name} onName={(name) => renameOrgCategory(doc, user, c.id, name)} mark={c.mark} onMark={(to) => setMark(doc, user, getThing(doc, c.id)!, to)} fresh={fresh} taken={(name) => orgCategories(doc).some((x) => x.id !== c.id && labelKey(x.name) === labelKey(name))} />
       <FormRow label={tr('placeCategories.used-for')}>
         <PickMany label={tr('placeCategories.used-for')} value={c.uses} options={LABEL_FOR.map((u) => ({ value: u, label: FOR[u] }))} empty={tr('common.none')} onChange={(uses) => setLabelUses(doc, user, c.id, uses)} />
       </FormRow>
@@ -162,7 +167,7 @@ function AddressTile({ l, fresh, onKey, ...tile }: TileProps & { l: PersonLabel;
   return (
     <CategoryTile
       {...tile}
-      mark={l.emoji}
+      mark={<Mark mark={l.mark} />}
       title={title}
       summary={join(FOR.address, nameOf(ADDRESSES, l.type))}
       usage={usage}
@@ -175,13 +180,13 @@ function AddressTile({ l, fresh, onKey, ...tile }: TileProps & { l: PersonLabel;
           renamePersonLabel(doc, user, l, to)
           if (!l.id) onKey(labelKey(to))
         }}
-        emoji={l.emoji}
-        onEmoji={(e) => setPersonLabel(doc, user, l, 'emoji', e)}
+        mark={l.mark}
+        onMark={(to) => setPersonLabel(doc, user, l, (t) => setMark(doc, user, t, to))}
         fresh={fresh}
         taken={(name) => labelKey(name) !== l.key && personLabels(doc).some((x) => x.key === labelKey(name))}
       />
       <FormRow label={tr('category.kind')}>
-        <PickOne label={tr('category.kind')} value={l.type} options={ADDRESSES} onChange={(t) => setPersonLabel(doc, user, l, 'addressType', t || 'none')} />
+        <PickOne label={tr('category.kind')} value={l.type} options={ADDRESSES} onChange={(t) => setPersonLabelType(doc, user, l, t || 'none')} />
       </FormRow>
     </CategoryTile>
   )
