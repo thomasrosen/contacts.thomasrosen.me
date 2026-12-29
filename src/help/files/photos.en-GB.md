@@ -2,7 +2,7 @@
 about: Library, albums, stacks, videos and what the app recognises on photos.
 words: photo, picture, image, video, gallery, album, stack, similar, turn, colour, text in pictures, screenshot, original
 tools: list_media, get_media, change_media, remove_from_media, get_similar, remove_original
-see: stacks, faces, documents, labels, mentions
+see: makers, stacks, faces, documents, labels, mentions
 ---
 # Photos and Videos
 
@@ -10,7 +10,7 @@ All photos and videos are in one shared library. The original always stays uncha
 
 ## Details
 
-Date, place, who is in it, who made it (“Created by”), [labels](help:labels) and [notes](help:notes). The app reads date and place from the file.
+Date, place, who is in it, [who made it](help:makers) (“Created by”), [labels](help:labels) and [notes](help:notes). The app reads date and place from the file.
 
 ## Albums and stacks
 

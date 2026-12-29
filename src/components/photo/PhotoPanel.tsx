@@ -19,7 +19,8 @@ import { docTitle, guideOf, similarTo } from '@/model/documents'
 import { textNow, useMediaTexts } from '@/model/mediaText'
 import { takenThen, whenOn } from '@/model/textFind'
 import { useDocVersion } from '@/hooks/useY'
-import { answerMaker, askedMakers, docKind, hasPicture, isCode, isDocument, isPdf, isPicture, isVideo, TAKEN, wholeSum, type ExifTag, type Media, type MediaDate } from '@/model/media'
+import { useMakerOf } from '@/model/makersHere'
+import { answerMaker, docKind, hasPicture, isCode, isDocument, isPdf, isPicture, isVideo, TAKEN, wholeSum, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { makersOf, shownOn } from '@/model/mediaFilter'
 import { linkMedia, mediaOf, patchMedia, unlinkMedia, useMediaVersion, want } from '@/model/mediaStore'
 import { loadExif } from '@/model/mediaPictures'
@@ -55,7 +56,7 @@ import { Versions } from '../doc/Versions'
 import { Transcripts } from '../doc/AudioView'
 import { usePlayed } from '../doc/heard'
 import { VoiceList } from '../doc/Voices'
-import { MakerAnswer } from './MakerQuestions'
+import { MakerAnswer, whyMaker } from './MakerQuestions'
 import { LabelsGroup } from './LabelsGroup'
 import { OriginalsGroup } from './Originals'
 import { SimilarGroup, StackGroup } from './StackGroup'
@@ -251,7 +252,7 @@ const round = 'flex size-8 shrink-0 items-center justify-center rounded-full tra
 /** Who took the photo, filmed the video, wrote the document: one or several. Whoever probably did is asked about first. */
 function MadeBy({ m }: { m: Media }) {
   const { doc, user, clickThing } = useApp()
-  const makers = makersOf(doc, m), asked = [...new Set(askedMakers(m).map((id) => resolveWho(doc, id)))]
+  const makers = makersOf(doc, m), asked = useMakerOf(doc, m.id)
   const save = (madeBy: string[]) => patchMedia(m.id, { by: user, props: { madeBy } })
   const add = (id: string) => save([...makers, id])
   return (
@@ -267,11 +268,11 @@ function MadeBy({ m }: { m: Media }) {
           </button>
         </div>
       ))}
-      {asked.map((id) => (
+      {asked?.by.map((id) => (
         <div key={id} className="flex items-center gap-3 px-3 py-2">
           <ThingIcon id={id} size={32} />
-          <RowText title={tr('makers.ask', { name: thingTitle(doc, id) })} />
-          <MakerAnswer onAnswer={(yes) => patchMedia(m.id, answerMaker(m, user, yes))} />
+          <RowText title={tr('makers.ask', { name: thingTitle(doc, id) })} sub={whyMaker(asked)} />
+          <MakerAnswer onAnswer={(yes) => patchMedia(m.id, answerMaker(m, user, yes, asked.by))} />
         </div>
       ))}
       {m.props.madeWith && (

@@ -29,7 +29,7 @@ export type Look = { x: number; y: number; r: number; q: number }
 export type Seen = { print: string; vector?: string; map?: boolean; nobody?: boolean }
 /** A label nobody gave by hand: which one, and who found it (mediaLabels.ts). */
 export type AutoLabel = { id: string; by: string }
-export type Camera = { make?: string; model?: string; lens?: string; focal?: number; focal35?: number; aperture?: number; exposure?: string; iso?: number; flash?: boolean }
+export type Camera = { make?: string; model?: string; lens?: string; focal?: number; focal35?: number; aperture?: number; exposure?: string; iso?: number; flash?: boolean; /** the number of this very camera */ serial?: string }
 
 export type Turn = 0 | 90 | 180 | 270
 /**
@@ -128,8 +128,10 @@ export type MediaProps = {
   table?: TableInfo
   /** who took, filmed or wrote it (people, organisations), not who is on it; missing: nobody said so yet */
   madeBy?: string[]
-  /** who probably made it; nobody said yes yet (`answerMaker`). Counts for nothing but the question */
+  /** who probably made it, because they added it; nobody said yes yet (`answerMaker`). Counts for nothing but the question, like all that is learned (makers.ts) */
   maybeBy?: string[]
+  /** who did not make it, as somebody said: they are not suggested again */
+  notBy?: string[]
   /** what it says is kept in the database, not as a file (writtenText.ts) */
   written?: boolean
   /** the recording or video it is the transcript of */
@@ -386,8 +388,13 @@ export function turnPatch(m: Media, by: string, degrees: number): MediaPatch {
 
 /** Who is asked about: probably made it, and nobody said so or named somebody else yet. */
 export const askedMakers = (m: { props: MediaProps }) => (m.props.madeBy?.length ? [] : (m.props.maybeBy ?? []))
-/** Yes: they made it. No: it is not known who did. */
-export const answerMaker = (m: { props: MediaProps }, by: string, yes: boolean): MediaPatch => ({ by, props: { ...(yes ? { madeBy: askedMakers(m) } : {}), maybeBy: null } })
+/** Yes: they made it. No: it is not known who did, only that it was not them. `who`: who was suggested. */
+export const answerMaker = (m: { props: MediaProps }, by: string, yes: boolean, who = askedMakers(m)): MediaPatch => ({ by, props: yes ? { madeBy: who, maybeBy: null } : { notBy: [...new Set([...(m.props.notBy ?? []), ...who])], maybeBy: null } })
+/** They did not make it, whether somebody was suggested or they were named. */
+export const notMaker = (m: { props: MediaProps }, by: string, who: string[]): MediaPatch => {
+  const { madeBy = [], maybeBy = [] } = m.props, less = (list: string[]) => list.filter((x) => !who.includes(x))
+  return { by, props: { ...(madeBy.some((x) => who.includes(x)) ? { madeBy: less(madeBy) } : {}), ...(maybeBy.length ? { maybeBy: less(maybeBy) } : {}), notBy: [...new Set([...(m.props.notBy ?? []), ...who])] } }
+}
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
@@ -400,7 +407,13 @@ export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
     else props[k] = v
   }
   // somebody said who made it, or took them off: nothing left to ask
-  if (p.props && 'madeBy' in p.props) delete props.maybeBy
+  if (p.props && 'madeBy' in p.props) {
+    delete props.maybeBy
+    // whoever was taken off is not suggested again, whoever is named now can be
+    const made = p.props.madeBy ?? [], not = new Set([...((props.notBy as string[] | undefined) ?? []), ...(m.props.madeBy ?? [])].filter((x) => !made.includes(x)))
+    if (not.size) props.notBy = [...not]
+    else delete props.notBy
+  }
   let links = m.links
   for (const l of p.links ?? []) {
     if ('gone' in l) links = links.filter((x) => x.id !== l.id)

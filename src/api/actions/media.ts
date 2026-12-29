@@ -1,6 +1,6 @@
 import { tr } from '../../i18n'
 import { dropPatch, originalsIn } from '../../model/copies'
-import { answerMaker, askedMakers, circleOf, docKind, hasPicture, isPicture, TAKEN, turnPatch, type Media, type MediaLink, type MediaPatch, type Shape } from '../../model/media'
+import { answerMaker, circleOf, docKind, hasPicture, isPicture, notMaker, TAKEN, turnPatch, type Media, type MediaLink, type MediaPatch, type Shape } from '../../model/media'
 import { uid } from '../../model/ids'
 import { addPhoto, resolveWho } from '../../model/ops'
 import { labelPatch, labelsOn, mediaUse, unlabelPatch } from '../../model/mediaLabels'
@@ -14,6 +14,7 @@ import { geo, spot } from '../given'
 import { areaOfMedia } from '../permissions'
 import { action, ApiError, bad, media, mediaName, need, thing, type Context } from '../run'
 import { linkClear, linkNew } from './links'
+import { guessesFor } from './read'
 import { approx, id, list, maybe, moment, number, object, oneOf, text, whole, yes, type Of } from '../schema'
 
 /* Photos, videos, documents, tables and recordings. */
@@ -196,14 +197,18 @@ export const mediaActions = [
     about: 'Changes what is known about a photo, video or file: title, date, position, labels, who is on it, who made it; or turns a picture. The file itself never changes. "shows" and "labels" add to those already named.',
     effect: 'change',
     needs: [],
-    input: object({ id: id('Id of the photo or file.'), ...about, makerIs: maybe(oneOf(['right', 'wrong'], 'Answers whether those in "maybeMadeBy" made it. Only when the person said so. If somebody else did, give madeBy instead.')), turn: maybe(oneOf(['90', '180', '270'], 'Turn the picture further by so many degrees clockwise.')) }),
+    input: object({ id: id('Id of the photo or file.'), ...about, makerIs: maybe(oneOf(['right', 'wrong'], 'Answers whether those in "maybeMadeBy" made it. Only when the person said so. If somebody else did, give madeBy instead. Every answer changes what is suggested for the others: for several in a row give madeBy or notMadeBy.')), notMadeBy: maybe(list(id('Id of a person or organisation.'), 'Who did not make it, as the person said. They are not suggested for it again, and less for others like it.', 20)), turn: maybe(oneOf(['90', '180', '270'], 'Turn the picture further by so many degrees clockwise.')) }),
     run: async (c, i) => {
       const m = await media(c, i.id, 'write')
       if (i.transcriptOf) await recording(c, i.transcriptOf)
       if (i.makerIs && i.madeBy) throw bad('Give either "madeBy" or "makerIs"')
-      if (i.makerIs && !askedMakers(m).length) throw bad('There is no open question who made it')
+      if (i.notMadeBy && (i.makerIs || i.notMadeBy.some((x) => i.madeBy?.includes(x)))) throw bad('Give "notMadeBy" without "makerIs", and nobody in both lists')
+      for (const x of i.notMadeBy ?? []) thing(c, x, 'read', [KIND.person, KIND.org])
+      const guess = i.makerIs && !m.props.madeBy?.length ? (await guessesFor(c)).get(m.id) : undefined
+      if (i.makerIs && !guess) throw bad('There is no open question who made it')
       let out = await c.library.change(m.id, patchOf(c, i, m))
-      if (i.makerIs) out = await c.library.change(m.id, answerMaker(m, c.user, i.makerIs === 'right'))
+      if (guess) out = await c.library.change(m.id, answerMaker(m, c.user, i.makerIs === 'right', guess.by))
+      if (i.notMadeBy) out = await c.library.change(m.id, notMaker(out, c.user, i.notMadeBy))
       if (i.turn) {
         if (!isPicture(m)) throw bad('Only pictures can be turned')
         out = await c.library.change(m.id, turnPatch(m, c.user, Number(i.turn)))

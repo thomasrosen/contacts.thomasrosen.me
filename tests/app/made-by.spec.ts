@@ -13,7 +13,7 @@ test('Wer ein Foto hinzufügt, wird gefragt, ob es von ihm ist; wer dazukommt, f
   const title = newName()
   await (await chooser).setFiles({ name: `${title}.png`, mimeType: 'image/png', buffer: picture(title, 600, 450).buffer })
   // the question waits in the list, and leads to the photo
-  await page.getByRole('button', { name: '1 Foto ohne bestätigten Urheber' }).click()
+  await page.getByRole('button', { name: '1 Frage, wer Fotos gemacht hat' }).click()
   await page.getByRole('dialog').getByRole('button', { name: `Von ${me.name}?` }).click()
   if (isMobile) await page.getByRole('button', { name: 'Angaben' }).click()
   const made = page.locator('section', { hasText: 'Erstellt von' })
