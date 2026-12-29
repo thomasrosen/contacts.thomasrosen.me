@@ -1,5 +1,6 @@
 import { stampText } from '../i18n/when'
 import { tr } from '../i18n'
+import { isEnglish } from '../i18n/detect'
 import { EMBED_SIZE, EMBED_SPACE, embedText, MAX_EMBED, MAX_FACTS, type EmbedItem, type FactReading, type FactToRead, type ImageReading, type PlainAnswer, type SearchToRead, type Transcript, type TranscriptPart } from './aiTasks'
 import { localEmbed, offerLocal } from './aiLocal'
 import { pieces, RATE, wav } from './aiSound'
@@ -8,12 +9,13 @@ import { mainServer, sources } from './servers'
 
 /*
  * What the rest of the app asks an AI for. Which one answers is decided here and in src/server/ai.ts:
- * a model on a computer at home (Apple's on a Mac, see `ownServer`, or one that listens, see `listener`),
- * Workers AI, Claude or the model on this device (aiLocal.ts). Nothing in the app may depend on
+ * a model on a computer at home (Apple's on a Mac for English, see `askHome`, or one that listens, see `listener`),
+ * the model on this device (aiLocal.ts, factAi.ts), Workers AI or Claude. Nothing in the app may depend on
  * getting an answer: every function throws an AiError when there is none right now, and `catchUp`
  * does the work once there is.
  *
- *   readFacts   what a sentence says about whom
+ *   factsAtHome what an English sentence says about whom, by the model of a Mac at home
+ *   readFacts   the same for any sentence, in the cloud
  *   readSearch  a sentence typed into the search, in its formal language
  *   readImage   what is in a picture
  *   transcribe  what is said in a recording, by whom
@@ -100,28 +102,30 @@ export async function listener(): Promise<string | undefined> {
   return undefined
 }
 
-/**
- * A server somebody is signed in to besides the main one can run on a Mac with Apple's model. It reads
- * first, before anything goes to the cloud. The main one asks its own by itself. undefined: there is none right now.
- */
+/** A Mac with Apple's model somebody is signed in to: the main server or any other. undefined: there is none right now. */
 async function ownServer(): Promise<string | undefined> {
-  const all = sources().map(({ url }) => ({ url, has: homeAt(url) }))
+  const all = [mainServer(), ...sources()].map(({ url }) => ({ url, has: homeAt(url) }))
   for (const { url, has } of all) if ((await has).apple === 'ready') return url
   return undefined
 }
 
-/** undefined: there is no such server, or it has no answer. Then the main one is asked, as without it. */
-async function askOwn(job: 'facts' | 'search', body: string, signal?: AbortSignal): Promise<Response | undefined> {
+/**
+ * Asks Apple's model on a Mac at home and nobody else. It is quick, free, and nothing leaves the house, but it
+ * only reads English well (German it got wrong most of the time), so nothing else goes there. `patience`: longer
+ * than so many ms is not worth waiting for. undefined: there is no such Mac, or it has no answer.
+ */
+async function askHome(job: 'facts' | 'search', body: string, patience: number, signal?: AbortSignal): Promise<Response | undefined> {
   const url = await ownServer().catch(() => undefined)
   signal?.throwIfAborted()
-  if (!url) return undefined
+  if (url === undefined) return undefined
+  const enough = AbortSignal.timeout(patience)
   try {
-    const res = await askAt(url, `/api/ai/${job}`, { method: 'POST', body, headers: { 'content-type': 'application/json' }, signal })
+    const res = await askAt(url, `/api/ai/${job}?at=home`, { method: 'POST', body, headers: { 'content-type': 'application/json' }, signal: signal ? AbortSignal.any([signal, enough]) : enough })
     if (res.ok) return res
     // its model is gone (turned off in the settings of the Mac)
     if (res.status === 503) gone(url, { apple: 'none' })
-  } catch (err) {
-    if (signal?.aborted) throw err
+  } catch {
+    signal?.throwIfAborted()
   }
   return undefined
 }
@@ -153,30 +157,29 @@ const batches = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(l
 
 // ---------------------------------------------------------------- sentences
 
+const factsIn = async (res: Response) => ((await res.json()) as { facts: FactReading[] }).facts
+
+/** What the model of a Mac at home makes of English sentences; one it made nothing of is missing. undefined: there is none, or it does not answer. */
+export async function factsAtHome(items: FactToRead[], signal?: AbortSignal): Promise<FactReading[] | undefined> {
+  const res = await askHome('facts', JSON.stringify({ items }), 30_000, signal)
+  return res && (await factsIn(res)).filter((f) => f.mentions.length || f.tags.length)
+}
+
 /** At most 20 at once. A sentence no usable answer came for is missing in the result. */
 export async function readFacts(items: FactToRead[], signal?: AbortSignal): Promise<FactReading[]> {
   if (!items.length) return []
   if (items.length > MAX_FACTS) throw new Error(`At most ${MAX_FACTS} facts`)
-  const read = async (res: Response) => ((await res.json()) as { facts: FactReading[] }).facts
-  const home = await askOwn('facts', JSON.stringify({ items }), signal)
-  const first = home ? await read(home) : []
-  // what the model at home did not get goes on to the cloud
-  const rest = items.filter((i) => !first.some((f) => f.id === i.id))
-  if (!rest.length) return first
-  try {
-    return [...first, ...(await read(await ask('facts', JSON.stringify({ items: rest }), { signal })))]
-  } catch (err) {
-    if (!first.length || signal?.aborted) throw err
-    return first
-  }
+  return factsIn(await ask('facts', JSON.stringify({ items }), { signal }))
 }
 
 // ---------------------------------------------------------------- searches
 
 /** One line of the search language, unchecked. Only the sentence goes there, and what labels and connections are called. */
 export async function readSearch(asked: SearchToRead, signal?: AbortSignal): Promise<string> {
-  const res = (await askOwn('search', JSON.stringify(asked), signal)) ?? (await ask('search', JSON.stringify(asked), { signal }))
-  return ((await res.json()) as { formal: string }).formal
+  const body = JSON.stringify(asked), said = async (res: Response) => ((await res.json()) as { formal: string }).formal
+  // somebody is waiting: after a few seconds the cloud is quicker
+  const home = isEnglish(asked.text) ? await askHome('search', body, 4000, signal) : undefined
+  return (home && (await said(home))) || said(await ask('search', body, { signal }))
 }
 
 // ---------------------------------------------------------------- pictures

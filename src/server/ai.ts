@@ -13,10 +13,11 @@ import type { FileStore, OwnModel, OwnSpeech } from './ports'
  *   midnight UTC. It keeps nothing of what it is sent.
  * - claude: only with the secret ANTHROPIC_API_KEY. Costs money, so it comes after the free one.
  * - apple: the model of the computer this server runs on, if it has one (a Mac, src/archive/apple.ts). Free, without
- *   a limit, and nothing leaves the computer, so it goes first. It is small: sentences go to it a few at a time.
+ *   a limit, and nothing leaves the computer. It only reads English well, so it is in no list: the app asks for it with
+ *   `at=home` when a text is English, and nobody else answers then (src/model/ai.ts).
  * - own: another model on the computer this server runs on, if somebody installed one (src/archive/speech.ts). Only
  *   listens. Nothing leaves the computer, so it goes first.
- * How accurate they are has not been compared yet; the better one goes first in ORDER.
+ * How accurate Cloudflare and Claude are has not been compared yet; the better one goes first in ORDER.
  */
 
 /** What the models of Workers AI answer, as far as it is used here. */
@@ -33,13 +34,15 @@ export type AiEnv = { AI?: WorkersAi; ANTHROPIC_API_KEY?: string; APPLE?: OwnMod
 
 type Provider = 'cloudflare' | 'claude' | 'apple' | 'own'
 const ORDER = {
-  facts: ['apple', 'cloudflare', 'claude'],
+  facts: ['cloudflare', 'claude'],
   image: ['cloudflare', 'claude'],
-  search: ['apple', 'cloudflare', 'claude'],
+  search: ['cloudflare', 'claude'],
   // neither Claude nor Apple listens or makes vectors
   audio: ['own', 'cloudflare'],
   embed: ['cloudflare'],
 } as const satisfies Record<string, Provider[]>
+/** with `at=home`: only what runs on this computer */
+const HOME = ['apple'] as const
 
 export const CLOUDFLARE_MODEL = '@cf/google/gemma-4-26b-a4b-it'
 const WHISPER = '@cf/openai/whisper-large-v3-turbo'
@@ -194,6 +197,8 @@ const READERS = {
   apple: { by: APPLE_MODEL, say: appleSay },
 }
 
+type Reader = keyof typeof READERS
+
 /** The first provider that answers. If none does: when it is worth asking again. */
 async function firstOf<T, P extends Provider>(providers: readonly P[], ask: (p: P) => Promise<T>): Promise<T> {
   const refused: Refused[] = []
@@ -212,8 +217,8 @@ async function firstOf<T, P extends Provider>(providers: readonly P[], ask: (p: 
   throw failed ?? limits[0] ?? new Refused('unavailable', 'No AI is set up')
 }
 
-const read = <T>(env: AiEnv, job: 'image' | 'search', task: Task, check: (answer: unknown, by: string) => T, picture?: Picture) =>
-  firstOf(ORDER[job], async (p) => {
+const read = <T>(env: AiEnv, from: readonly Reader[], task: Task, check: (answer: unknown, by: string) => T, picture?: Picture) =>
+  firstOf(from, async (p) => {
     const { text, cut } = await READERS[p].say(env, task, picture)
     // half a form is none; of labelled sentences the whole lines still count
     if (cut && p === 'claude') throw new Refused('failed', 'Claude stopped: max_tokens')
@@ -221,13 +226,13 @@ const read = <T>(env: AiEnv, job: 'image' | 'search', task: Task, check: (answer
   })
 
 /** What each sentence says. A small model gets them in groups; one it does not answer is left out, as long as it answers any. */
-const readFacts = (env: AiEnv, list: FactToRead[]) =>
-  firstOf(ORDER.facts, async (p) => {
+const readFacts = (env: AiEnv, list: FactToRead[], from: readonly Reader[]) =>
+  firstOf(from, async (p) => {
     const facts: FactReading[] = []
     let why: unknown
     for (const group of p === 'apple' ? smallGroups(list) : [list]) {
       try {
-        const { text, cut } = await READERS[p].say(env, factsTask(group))
+        const { text, cut } = await READERS[p].say(env, factsTask(group, undefined, p === 'apple'))
         if (cut && p === 'claude') throw new Refused('failed', 'Claude stopped: max_tokens')
         facts.push(...checkFacts(text, group, READERS[p].by))
       } catch (err) {
@@ -360,20 +365,21 @@ async function answer(request: Request, env: AiEnv, url: URL): Promise<Response>
   if (job === 'status' && request.method === 'GET')
     return json({ cloudflare: !env.AI ? 'none' : Date.now() < cloudflareOutUntil ? 'limit' : 'ready', claude: env.ANTHROPIC_API_KEY ? 'ready' : 'none', apple: (await env.APPLE?.state()) ?? 'none', speech: env.SPEECH?.ready() ? 'ready' : 'none' })
   if (request.method !== 'POST') return json({ reason: 'failed' }, 404)
+  const home = url.searchParams.get('at') === 'home'
   if (job === 'facts') {
     const list = await items<FactToRead>(request, MAX_FACTS)
     if (!list.every((f) => typeof f?.id === 'string' && typeof f.text === 'string' && typeof f.writer === 'string' && Array.isArray(f.known))) throw new BadRequest('Bad item')
-    return json({ facts: await readFacts(env, list) })
+    return json({ facts: await readFacts(env, list, home ? HOME : ORDER.facts) })
   }
   if (job === 'search') {
     const asked = (await request.json().catch(() => null)) as SearchToRead | null, names = (l: unknown) => Array.isArray(l) && l.length <= 300 && l.every((x) => typeof x === 'string' && x.length < 100)
     if (!asked || typeof asked.text !== 'string' || !asked.text.trim() || asked.text.length > MAX_SEARCH || !names(asked.labels) || !names(asked.relations)) throw new BadRequest('Bad search')
-    return json({ formal: await read(env, 'search', searchTask(asked), checkSearch) })
+    return json({ formal: await read(env, home ? HOME : ORDER.search, searchTask(asked), checkSearch) })
   }
   if (job === 'plain') return plain(request, env)
   if (job === 'image') {
     const id = url.searchParams.get('media')
-    return json(await read(env, 'image', imageTask, checkImage, id ? await libraryPicture(env, id, 1600) : await sentImage(request)))
+    return json(await read(env, ORDER.image, imageTask, checkImage, id ? await libraryPicture(env, id, 1600) : await sentImage(request)))
   }
   if (job === 'audio') {
     const type = mimeOf(request), language = languageOf(url)

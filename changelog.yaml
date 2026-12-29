@@ -10,6 +10,20 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.30.0
+  summary:
+    de-DE: Jeden Fakt liest jetzt das Modell, das ihn am besten versteht. Apples Modell auf dem Mac bekommt nur noch Texte auf Englisch, Deutsch verstand es zu oft falsch.
+    en-GB: Every fact is now read by the model that understands it best. Apple’s model on the Mac only gets texts in English, it got German wrong too often.
+  changes:
+    - area: facts
+      text:
+        de-DE: Auf Englisch liest zuerst Apples Modell auf dem Mac, sonst das geladene Modell auf dem Gerät, sonst die Cloud.
+        en-GB: Apple’s model on the Mac reads English first, then the model loaded on the device, then the cloud.
+    - area: search
+      text:
+        de-DE: Suchsätze auf Englisch liest Apples Modell auf dem Mac, alle anderen die Cloud.
+        en-GB: Searches in English are read by Apple’s model on the Mac, all others by the cloud.
+
 - version: 1.29.0
   summary:
     de-DE: JSON, YAML und andere Textdateien zeigen jetzt ihren Text, farbig und in jeder Größe. Die Suche findet jedes Wort darin, auch ganz am Ende.

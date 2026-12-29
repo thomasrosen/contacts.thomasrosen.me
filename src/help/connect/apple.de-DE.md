@@ -1,11 +1,21 @@
 ---
-about: Wann Apples eigenes KI-Modell auf dem Mac Fakten und Suchsätze liest, und wann nicht.
-words: Apple Intelligence, Mac, KI, lokal, offline, Cloud, Datenschutz, Modell, Desktop-App, Playground
+about: Welche KI Fakten und Suchsätze liest, und wann das Apples eigenes Modell auf dem Mac ist.
+words: Apple Intelligence, Mac, KI, Englisch, Sprache, lokal, offline, Cloud, Datenschutz, Modell, Desktop-App, Playground
 see: search, facts, servers
 ---
 # Apple Intelligence auf dem Mac
 
-Auf manchen Macs ist schon ein KI-Modell von Apple. Die Desktop-App lässt es Fakten und Suchsätze lesen, bevor sie eine KI in der Cloud fragt. Das kostet nichts, geht ohne Internet, und was es liest, verlässt den Mac nicht.
+Auf manchen Macs ist schon ein KI-Modell von Apple. Die Desktop-App lässt es Fakten und Suchsätze auf Englisch lesen. Das kostet nichts, geht ohne Internet, und was es liest, verlässt den Mac nicht. Deutsch versteht es zu oft falsch, deshalb bekommt es nur Englisch.
+
+## Wer was liest
+
+Die App nimmt für jeden Fakt das erste Modell, das passt:
+
+1. Apples Modell auf dem Mac, wenn der Text sicher auf Englisch ist
+2. das Modell für Fakten auf diesem Gerät, wenn du es geladen hast
+3. eine KI in der Cloud, wenn auf dem Gerät keines geladen ist
+
+Hat eines keine Antwort, ist das nächste dran. Ist das Modell für Fakten geladen, geht kein Fakt in die Cloud. Suchsätze liest nur Apples Modell oder die Cloud.
 
 ## Was es braucht
 
@@ -17,7 +27,7 @@ In der App ist nichts einzurichten und nichts zu bestätigen. Ob das Modell bere
 
 ## Andere Geräte
 
-Ist ein anderes Gerät bei diesem Mac angemeldet, zum Beispiel ein iPhone im selben Netz, fragt es ihn auch zuerst. Wie man sich anmeldet, steht unter [Server](help:servers).
+Ist ein anderes Gerät bei diesem Mac angemeldet, zum Beispiel ein iPhone im selben Netz, fragt es ihn auch. Wie man sich anmeldet, steht unter [Server](help:servers).
 
 ## Was es nicht kann
 
@@ -25,4 +35,4 @@ Ist ein anderes Gerät bei diesem Mac angemeldet, zum Beispiel ein iPhone im sel
 - Bilder beschreiben
 - mehrere Fragen gleichzeitig beantworten, es liest eine nach der anderen
 
-Kann es etwas nicht lesen oder ist der Mac aus, liest wie sonst die KI in der Cloud. Dann verlässt der Satz das Gerät.
+Liest die KI in der Cloud, verlässt der Satz das Gerät.
