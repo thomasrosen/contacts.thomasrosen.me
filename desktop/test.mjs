@@ -42,10 +42,9 @@ const args = process.platform === 'linux' ? ['--no-sandbox'] : []
 const state = () => (existsSync(join(home, 'archiv.state.json')) ? JSON.parse(readFileSync(join(home, 'archiv.state.json'), 'utf8')) : {})
 const library = async () => (await (await fetch(`${CLOUD}/parties/address-book/adressbuch-2/media?since=0`, { headers: { 'x-access-key': CLOUD_PASSWORD } })).json()).entries
 /** The servers of this test that run, by the version they are from. */
-const servers = () =>
-  windows
-    ? run('powershell', '-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='Contacts.exe'" | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }`).split(/\r?\n/).filter((l) => /server\.mjs"? start/.test(l))
-    : run('bash', '-c', `ps -axo pid=,command= | grep 'server.mjs start' | grep -v grep || true`).split('\n').filter(Boolean)
+/** On Windows: everything of the app that runs, the app itself and what it started. */
+const running = () => run('powershell', '-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='Contacts.exe'" | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }`).split(/\r?\n/).filter(Boolean)
+const servers = () => (windows ? running().filter((l) => /server\.mjs"? start/.test(l)) : run('bash', '-c', `ps -axo pid=,command= | grep 'server.mjs start' | grep -v grep || true`).split('\n').filter(Boolean))
 /** Whatever language this computer has: the test looks for German words. */
 const german = async (page) => {
   await page.waitForLoadState()
@@ -234,7 +233,8 @@ async function quit() {
       const parent = run('ps', '-o', 'ppid=', '-p', s.trim().split(' ')[0]).trim()
       process.kill(Number(parent), 'SIGTERM')
     }
-  await until('Nach dem Beenden läuft nichts weiter', () => servers().length === 0 || servers(), 15_000)
+  // on Windows the app itself has to be gone, too: as long as it is there, a second one ends at once
+  await until('Nach dem Beenden läuft nichts weiter', () => (windows ? running() : servers()).length === 0 || (windows ? running() : servers()), 15_000)
   console.log(' ', Date.now() - from, 'ms')
 }
 await quit()
@@ -308,15 +308,28 @@ if (mac) {
 // ---------------------------------------------------------------- only on Windows
 if (windows) {
   const RUN = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', atLogin = () => run('reg', 'query', RUN).split(/\r?\n/).filter((l) => l.toLowerCase().includes(exe.toLowerCase()))
-  const set = (atLogin) => page.evaluate((atLogin) => globalThis.contactsDesktop.setApp({ atLogin }).then(() => globalThis.contactsDesktop.state()).then((s) => s.settings.atLogin), atLogin)
-  ;({ e, page } = await open())
+  /** The page may load once more just now: then it is asked again. */
+  const set = async (atLogin) => {
+    for (let n = 0; ; n++) {
+      try {
+        await page.waitForFunction(() => !!globalThis.contactsDesktop)
+        return await page.evaluate((atLogin) => globalThis.contactsDesktop.setApp({ atLogin }).then(() => globalThis.contactsDesktop.state()).then((s) => s.settings.atLogin), atLogin)
+      } catch (err) {
+        if (n > 3) throw err
+        await wait(1000)
+      }
+    }
+  }
+  e = await _electron.launch({ executablePath: exe, args, env, timeout: 60_000 })
+  page = await e.firstWindow()
+  await page.waitForLoadState()
   check('Beim Anmelden öffnen: eingetragen, ohne Fenster', (await set(true)) === true && atLogin().length === 1 && atLogin()[0].includes('--quiet'), atLogin().join())
   check('Beim Anmelden öffnen: wieder ausgetragen', (await set(false)) === false && atLogin().length === 0, atLogin().join())
   await quit()
 
   // the installer puts the app among the programs of whoever is signed in: only where nobody has one of their own
   if (process.env.CI) {
-    const setup = 'dist-app/Contacts-Setup.exe', to = join(process.env.LOCALAPPDATA, 'Programs', 'Contacts'), installed = join(to, 'Contacts.exe'), entry = join(process.env.APPDATA, 'Microsoft/Windows/Start Menu/Programs/Contacts.lnk')
+    const setup = resolve('dist-app/Contacts-Setup.exe'), to = join(process.env.LOCALAPPDATA, 'Programs', 'Contacts'), installed = join(to, 'Contacts.exe'), entry = join(process.env.APPDATA, 'Microsoft/Windows/Start Menu/Programs/Contacts.lnk')
     const install = () => execFileSync(setup, ['/S'], { env, stdio: 'ignore' })
     const key = () => JSON.parse(readFileSync(join(to, 'resources/app/package.json'), 'utf8')).key
     install()

@@ -88,5 +88,6 @@ jobs:
           retention-days: 7
       # files that are moved, and what a file may be called, are something else on Windows
       - name: The server's tests
+        if: ${{ !cancelled() }}
         run: npx vitest run archive sessions
         continue-on-error: true
