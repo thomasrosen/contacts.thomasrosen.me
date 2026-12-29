@@ -97,9 +97,11 @@ async function searchApp(asked: boolean) {
   const seen = new Promise((resolve) => setTimeout(resolve, asked ? 700 : 0))
   let found: AppUpdate['found'] = 'offline'
   try {
-    if (registration && navigator.onLine) {
-      await registration.update()
-      found = 'current'
+    // asked right after the start it may not be registered yet
+    const reg = registration ?? (await navigator.serviceWorker?.getRegistration())
+    if (navigator.onLine) {
+      await reg?.update()
+      found = reg && 'current'
     }
   } catch {
     // no connection
