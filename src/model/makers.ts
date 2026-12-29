@@ -168,14 +168,15 @@ const count = (s: Seen, things: string[]) => {
   s.n++
   for (const x of things) s.of.set(x, (s.of.get(x) ?? 0) + 1)
 }
-type Maker = Seen & { /** those taken with that side of the phone, and how many of them they are on */ sides: Record<'front' | 'back' | 'none', [n: number, on: number]>; cams: Map<string, number> }
+type Maker = Seen & { /** those taken with that side of the phone, how many of them they are on, and on how many of others that somebody said are not theirs */ sides: Record<'front' | 'back' | 'none', [n: number, on: number, not: number]>; cams: Map<string, number> }
 
 /** How much more often it is there with them than with all; near 1 while little is known. */
 function ratio(maker: Seen, all: Seen, what: string) {
   const usual = ((all.of.get(what) ?? 0) + 1) / (all.n + 2)
   return between(((maker.of.get(what) ?? 0) + 10 * usual) / (maker.n + 10) / usual, 1 / 3, 3)
 }
-const NOBODY: Maker = { n: 0, of: new Map(), sides: { front: [0, 0], back: [0, 0], none: [0, 0] }, cams: new Map() }
+const nobody = (): Maker => ({ n: 0, of: new Map(), sides: { front: [0, 0, 0], back: [0, 0, 0], none: [0, 0, 0] }, cams: new Map() })
+const NOBODY = nobody()
 
 /** Everybody who may have taken one of these, the newest first; of each photo at most one guess. */
 export function guessMakers(list: MakerTraits[], now: Map<string, string> = new Map()): MakerGuess[] {
@@ -191,12 +192,17 @@ export function guessMakers(list: MakerTraits[], now: Map<string, string> = new 
     const numbers = k.numbers.get(t.series) ?? k.numbers.set(t.series, []).get(t.series)!
     if (numbers.length < 40) numbers.push(t.n)
   }
+  const makerOf = (id: string) => makers.get(id) ?? makers.set(id, nobody()).get(id)!
   const traits = (t: MakerTraits) => [...t.style, ...who(t.on).map((x) => `on:${x}`)]
   for (const t of list) {
     if (t.mute) continue
     const features = traits(t), made = who(t.made), not = who(t.not).filter((x) => !made.includes(x))
     count(all, features)
-    for (const id of not) learn(t, id, -1, 1)
+    for (const id of not) {
+      // it can still be their camera, which somebody else held
+      if (t.side !== 'front' && who(t.on).includes(id)) makerOf(id).sides[t.side ?? 'none'][2]++
+      else learn(t, id, -1, 1)
+    }
     if (!made.length) {
       const heads = t.side === 'front' ? who(t.heads) : []
       for (const id of heads) if (!not.includes(id)) learn(t, id, SELFIE, 1 / heads.length)
@@ -204,7 +210,7 @@ export function guessMakers(list: MakerTraits[], now: Map<string, string> = new 
     }
     said++
     for (const id of made) {
-      const maker = makers.get(id) ?? makers.set(id, { n: 0, of: new Map(), sides: { front: [0, 0], back: [0, 0], none: [0, 0] }, cams: new Map() }).get(id)!, side = maker.sides[t.side ?? 'none']
+      const maker = makerOf(id), side = maker.sides[t.side ?? 'none']
       count(maker, features)
       side[0]++
       if (t.on.length && who(t.on).includes(id)) side[1]++
@@ -214,13 +220,21 @@ export function guessMakers(list: MakerTraits[], now: Map<string, string> = new 
   }
 
   const known = new Map([...cameras].map(([cam, of]) => [cam, [...of.values()]])), votes = new Map<string, Votes>(), out: MakerGuess[] = []
+  /**
+   * How likely somebody who is on a photo took it themselves with their own camera: put it down or turned it
+   * round. Mostly somebody else held it. What was said about others like this decides, however many photos
+   * of other things they have taken: three times yes and nothing against it is enough to ask.
+   */
+  const byThemselves = (t: MakerTraits, id: string, on: string[]) => {
+    if (t.side === 'front' || !on.includes(id)) return 1
+    const [, yes, no] = (makers.get(id) ?? NOBODY).sides[t.side ?? 'none']
+    return (yes + (t.side ? 0.2 : 1.3)) / (yes + no + 2)
+  }
   /** How well it fits what is known of them, apart from the camera; 1: neither nor. */
   const fits = (t: MakerTraits, id: string, on: string[]) => {
-    const maker = makers.get(id) ?? NOBODY, isOn = on.includes(id), [n, own] = maker.sides[t.side ?? 'none']
+    const maker = makers.get(id) ?? NOBODY, isOn = on.includes(id), [n, own] = maker.sides.front
     let self = 1
     if (t.side === 'front') self = isOn ? between((own + 6) / (n + 10) / 0.3, 0.3, 3) : t.heads.length ? 0.6 : 1
-    // somebody else held it, or they put it down; who does that all the time is known after a while
-    else if (isOn) self = t.side ? between((own + 0.4) / (n + 10) / 0.5, 0.08, 1.5) : between((own + 3) / (n + 10) / 0.5, 0.2, 1.5)
     if (!maker.n) return self
     let style = 0, others = 0
     for (const s of t.style) style += Math.log(ratio(maker, all, s))
@@ -242,8 +256,9 @@ export function guessMakers(list: MakerTraits[], now: Map<string, string> = new 
       for (const id of new Set([...camera.keys(), ...makers.keys(), ...maybe])) {
         if (not.includes(id)) continue
         const maker = makers.get(id), byCamera = camera.get(id) ?? 0, usual = (1 - reach) * ((maker && maker.n >= ENOUGH ? (0.3 * maker.n) / said : 0) + (maybe.includes(id) ? 0.3 : 0))
-        const much = (byCamera + usual) * fits(t, id, on)
-        total += much
+        const alone = byThemselves(t, id, on), much = (byCamera + usual) * alone * fits(t, id, on)
+        // else somebody nobody knows had their camera
+        total += much + (byCamera + usual) * (1 - alone)
         if (much <= most) continue
         most = much
         best = { id: t.id, at: t.at, by: [id], sure: much, why: t.side === 'front' && on.includes(id) ? 'selfie' : byCamera > usual ? 'camera' : maybe.includes(id) && usual ? 'added' : 'look', cam: t.cam, like: maker?.cams.get(t.cam) ?? 0 }

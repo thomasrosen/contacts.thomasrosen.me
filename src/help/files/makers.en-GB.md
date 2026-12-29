@@ -19,7 +19,7 @@ After “Not Right”, that person is no longer suggested for this photo.
 - **Camera and time**: who took other photos with this camera around that time. Nobody has to set anything when they change phones or pass one on.
 - **Phones of the same model**: the number in the file name helps to tell them apart.
 - **Selfies**: whoever is in one probably took it.
-- **Who is in it**: people are rarely in photos taken with the back camera of their own phone.
+- **Who is in it**: people are rarely in photos taken with the back camera of their own phone. Anyone who does this more often and confirms it is suggested there, too.
 - **How it was taken**: shape, lens, flash, file name and [labels](help:labels).
 
 Every answer improves the other suggestions.
