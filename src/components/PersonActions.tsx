@@ -5,7 +5,7 @@ import { CircleCheck, Circle, Eye, Mail, Expand, MessageCircle, PanelRight, Phon
 import { useEffect, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { countByKind, displayName, getThing, kindOf, propsOf, propValue } from '@/model/ops'
+import { countByKind, displayName, getThing, kindOf, propEnded, propsOf, propValue } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { isDrawing, useUi } from '@/state/ui'
@@ -56,6 +56,7 @@ export type Entry = { label: string; value: string; href: string }
 
 export function entriesOf(doc: ReturnType<typeof useApp>['doc'], id: string, key: 'tel' | 'email', scheme: 'tel' | 'sms' | 'mailto'): Entry[] {
   return propsOf(getThing(doc, id), key)
+    .filter(([, p]) => !propEnded(p))
     .map(([, p]) => ({ label: wordText(doc, String(p.get('label') ?? '')), value: propValue(p).trim() }))
     .filter((e) => e.value)
     .map((e) => ({ ...e, href: scheme === 'mailto' ? `mailto:${e.value}` : `${scheme}:${e.value.replace(/[^\d+]/g, '')}` }))

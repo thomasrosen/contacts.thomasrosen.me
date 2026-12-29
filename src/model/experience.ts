@@ -29,7 +29,7 @@ const byStart = (a: Link, b: Link) => {
 /**
  * A person's organisations, what began last first. Sub-organisations and departments are gathered
  * under the organisation above them: the one that holds most of them, of several the nearest. The
- * person need not be in that one themselves (Volt Berlin and Volt Hamburg → Volt Deutschland). One
+ * person need not be in that one themselves (Stadtchor Nord and Stadtchor Süd → Stadtchor). One
  * without another next to it stays on its own. A group stands where its newest entry does.
  */
 export function experienceGroups(doc: Y.Doc, person: string): ExperienceGroup[] {

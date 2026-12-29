@@ -4,7 +4,7 @@ import { unzipText } from './unzip'
 import { decode, withoutMarks } from './writtenText'
 
 /*
- * Tables from files (CSV, TSV, Excel, JSON lists): reading them, finding out what their columns
+ * Tables from files (CSV, TSV, Excel): reading them, finding out what their columns
  * are, and counting. Nothing of the rows is stored anywhere but in the file; a listening history
  * can have hundreds of thousands. Runs in a worker (table.worker.ts), so the page stays smooth.
  */
@@ -45,26 +45,10 @@ async function readXlsx(file: Blob): Promise<string[][]> {
   return rows
 }
 
-/** A list of objects, like Spotify's history: every key a column. */
-export function jsonRows(data: unknown): string[][] | null {
-  const list = Array.isArray(data) ? data : data && typeof data === 'object' ? Object.values(data).find((v) => Array.isArray(v) && v.length && typeof v[0] === 'object') : null
-  if (!Array.isArray(list) || !list.length || typeof list[0] !== 'object') return null
-  const names = new Set<string>()
-  for (const o of list) for (const k of Object.keys((o as object) ?? {})) names.add(k)
-  const show = (v: unknown) => (v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v))
-  return [[...names], ...list.map((o) => [...names].map((k) => show((o as Record<string, unknown>)?.[k])))]
-}
-
 /** The file as delimited text. */
 export async function tableText(file: Blob, name: string): Promise<string> {
   if (/\.xlsx$/i.test(name) || /spreadsheetml/.test(file.type)) return toTsv(await readXlsx(file))
-  const text = decode(new Uint8Array(await file.arrayBuffer())).replace(/^\uFEFF/, '')
-  if (/\.json$/i.test(name)) {
-    const rows = jsonRows(JSON.parse(text))
-    if (!rows) throw new Error(tr('tableView.no-list'))
-    return toTsv(rows)
-  }
-  return text
+  return decode(new Uint8Array(await file.arrayBuffer())).replace(/^\uFEFF/, '')
 }
 
 /** The cells of the line that begins at `at`; `end` gives where the next one begins. */

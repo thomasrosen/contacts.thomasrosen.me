@@ -1,0 +1,48 @@
+---
+about: How a document becomes a recipe or instructions, and how to write it for that.
+words: recipe, instructions, cooking, baking, ingredients, materials, steps, servings, method, build, repair, photographed
+tools: add_file, change_media, write_text, replace_text, link_text
+see: timers, markdown, mentions, labels
+---
+# Recipes and Instructions
+
+A recipe is a document like any other, with the label “Recipe” or “Instructions”. Only the label decides. Above the text you switch between the view as a recipe and the Markdown you write in.
+
+```
+# Pumpkin Soup
+
+Servings: 4
+Duration: 1 hour 10 minutes
+
+From Mira, for cold evenings.
+
+!@{ID}
+
+## Ingredients
+
+- 800 g @{ID|pumpkin}
+- 2 onions
+
+## Method
+
+1. **Fry:** Sweat the onions for 5 minutes.
+
+   !@{ID|This is how they should look}
+2. **Cook:** Add the pumpkin, simmer for 25 minutes.
+
+Source: @{ID}
+```
+
+- Lines `Name: value` before the first heading are shown as details at the top
+- `Source:` names a file such as the photographed recipe, an address or words
+- Lists before the first step are ingredients or materials
+- Every numbered item is a step, its name stands in bold at the start
+- Every step shows which ingredients it needs. For that, they have to be called the same there as in the list
+- `!@{ID}` shows a picture, video, recording or file from the gallery. Pictures from the internet don’t work
+- Times such as “25 minutes” start a [timer](help:timers)
+
+## Ingredients as Things
+
+If an ingredient exists as a thing, it is linked by itself: a tap opens it, with its picture and everything you know about it. For all others there is the button “Create as Things” in the details, under “Mentioned in the Text”. By hand it works as in any text, with [@](help:mentions).
+
+There are no checklists to tick off. If you change the number of servings, you have to convert the amounts yourself.

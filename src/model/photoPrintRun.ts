@@ -1,6 +1,7 @@
 import { drawable } from './mediaFile'
 import { isPicture, type Media } from './media'
-import { mediaBlob, patchMedia } from './mediaStore'
+import { patchMedia } from './mediaStore'
+import { mediaBlob } from './mediaPictures'
 import { NO_PRINT } from './photoPrint'
 import { printOfPicture } from './photoPrintOf'
 

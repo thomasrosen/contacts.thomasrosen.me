@@ -1,14 +1,14 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { animate } from 'motion'
-import { AddComment, ArchiveRestore, FaceUnknown, Download, Ellipsis, ExternalLink, Info, Loader, Pencil, RotateCcwSquare, RotateCwSquare, Share, SquareDashed, Tag, Trash, User, UserX, Building, Lightbulb, MapPin, X } from '@/components/icons'
-import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { AddComment, ArchiveRestore, FaceUnknown, Download, Ellipsis, Info, Loader, Pencil, RotateCcwSquare, RotateCwSquare, Share, ScanText, SquareDashed, Tag, Trash, User, UserX, Building, Copy, Lightbulb, MapPin, X } from '@/components/icons'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { useAnySrc, useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { circleOf, hasPicture, isDocument, isPicture, isVideo, sameMoment, takenAt, turnOf, type Media } from '@/model/media'
-import { downloadUrl, fileUrl, fullSrc, mediaOf, mediaSrc, turnedMedia, turnMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
+import { mediaOf, turnedMedia, turnMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
+import { downloadUrl, mediaSrc } from '@/model/mediaPictures'
 import { resolveWho } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { openFaces } from '@/model/faces'
@@ -18,14 +18,13 @@ import { DocumentPage } from '../doc/DocumentPage'
 import { MainNav } from '../SheetNav'
 import { Notice } from '../Notice'
 import { holdMenu, noCallout, personMenuBusy, pointOf } from '../PersonActions'
-import { bytes, clock, dayWords } from './format'
-import { CommentLayer } from '../comments/Comments'
+import { clock, dayWords } from './format'
 import { newComment } from '../comments/commenting'
-import { clearMarks, editSpot, isPersonLink, MarksLayer, markUnnamed, nameLink, setMarks, spotAt, useMarks } from './marks'
-import { HereDot, HerePill, useHere } from './Here'
-import { FileIcon, fileType } from './MediaView'
-import { originOf, revealPhoto, takeOrigin, tileOf, type Origin } from './open'
+import { clearMarks, editSpot, isPersonLink, markUnnamed, nameLink, setMarks, spotAt, useMarks } from './marks'
+import { HerePill, useHere } from './Here'
+import { originOf, revealPhoto, takeOrigin, tileOf } from './open'
 import { PhotoPanel } from './PhotoPanel'
+import { useWords, withFingers } from './PictureText'
 import { ProfilePhotoItem } from './ProfilePhotoItem'
 import { fromHere, prepareShare, sendWay, useShare } from './share'
 import { VideoSlide } from './VideoSlide'
@@ -33,6 +32,10 @@ import { usePhotos } from './Photos'
 import { PhotoStepsButton } from './Steps'
 import { TAG_KINDS, thingTitle } from './things'
 import { useDelete } from './useDelete'
+import { REST, SMALL, LARGE, fitWidth, fly, rectOf, frames, calm, HERO, EASE, type Pose } from './photoMove'
+import { Slide } from './PhotoSlide'
+import { ViewerStrip } from './ViewerStrip'
+import { photoGestures } from './photoGestures'
 
 /*
  * One photo, big, over whatever view it was opened from: it grows out of where it was small and
@@ -48,13 +51,6 @@ import { useDelete } from './useDelete'
 const GAP = 24
 /** from one picture to the next: past the whole window, or its neighbour looks out from under the list and the panel */
 const stride = (w: number) => Math.max(w, window.innerWidth) + GAP
-const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
-/** phone, what is known about it is open: how much of the height the photo has */
-const HERO = 0.46
-/** how far something this fast (px/ms) would still glide: 0.998 a millisecond, like scrolling on iOS */
-const GLIDE = 499
-/** what floats over the photo on a phone */
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Only while a photo is open; also follows the panel when that goes back to another photo. */
 export function PhotoViewer() {
@@ -68,34 +64,6 @@ export function PhotoViewer() {
   const m = id ? mediaOf(id) : undefined
   return !m ? null : isDocument(m) ? <DocumentPage key={id} m={m} /> : <Viewer id={id} />
 }
-
-/** Flies a picture from one place to another, over everything in `root`. */
-async function fly(root: HTMLElement, src: string, from: Origin, to: Origin) {
-  const base = root.getBoundingClientRect()
-  const el = document.createElement('div'), img = document.createElement('img')
-  el.style.cssText = 'position:absolute;z-index:5;overflow:hidden;border-style:solid;pointer-events:none;box-sizing:border-box'
-  img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block'
-  img.src = src
-  el.append(img)
-  root.append(el)
-  const key = (o: Origin) => ({ left: `${o.x - base.left}px`, top: `${o.y - base.top}px`, width: `${o.w}px`, height: `${o.h}px`, borderRadius: `${o.radius}px`, borderWidth: `${o.border ?? 0}px`, borderColor: o.color ?? from.color ?? to.color ?? 'white', transform: `rotate(${o.rotate}deg)` })
-  await el.animate([key(from), key(to)], { duration: calm() ? 1 : 420, easing: EASE, fill: 'both' }).finished.catch(() => {})
-  return el
-}
-const frames = (n: number) => new Promise<void>((done) => {
-  const step = (left: number) => (left ? requestAnimationFrame(() => step(left - 1)) : done())
-  step(n)
-})
-const rectOf = (el: HTMLElement): Origin => {
-  const r = el.getBoundingClientRect()
-  return { x: r.left, y: r.top, w: r.width, h: r.height, rotate: 0, radius: 0 }
-}
-
-type Pose = { /** paging */ off: number; x: number; y: number; s: number; /** being pulled away: 0…1 */ gone: number }
-const REST: Pose = { off: 0, x: 0, y: 0, s: 1, gone: 0 }
-/** Safari's own events for a pinch on a trackpad; every other browser sends a wheel with Ctrl. */
-type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number }
-
 function Viewer({ id }: { id: string }) {
   const { doc, user, compact, selection, history, select } = useApp()
   const { list: photos, stacks } = usePhotos()
@@ -384,284 +352,14 @@ function Viewer({ id }: { id: string }) {
   const lastTap = useRef({ at: 0, x: 0, y: 0 })
   const tapTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  useEffect(() => {
-    const el = stage.current!
-    const fingers = new Map<number, { x: number; y: number }>()
-    let mode: '' | 'page' | 'pull' | 'pan' | 'pinch' | 'lift' = ''
-    let from = { x: 0, y: 0, pose: { ...REST }, dist: 1, up: 0 }
-    let last = { x: 0, y: 0, t: 0 }, speed = { x: 0, y: 0 }
-    const begin = () => {
-      const [a, b] = [...fingers.values()]
-      from = { x: b ? (a.x + b.x) / 2 : a.x, y: b ? (a.y + b.y) / 2 : a.y, pose: { ...pose.current }, dist: b ? Math.hypot(a.x - b.x, a.y - b.y) : 1, up: up.current.at }
-    }
-    const down = (e: PointerEvent) => {
-      if (e.button !== 0 || (e.target as Element).closest('[data-editing],[data-controls],a')) return
-      stop()
-      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      last = { x: e.clientX, y: e.clientY, t: e.timeStamp }
-      speed = { x: 0, y: 0 }
-      mode = fingers.size === 2 ? 'pinch' : ''
-      // the whole photo is what one zooms
-      if (mode && up.current.at) {
-        mode = ''
-        fingers.clear()
-        if (live.current.open) live.current.showInfo(false)
-        return
-      }
-      begin()
-    }
-    const move = (e: PointerEvent) => {
-      if (!fingers.has(e.pointerId)) return
-      if (personMenuBusy()) return void fingers.clear()
-      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      const dt = Math.max(1, e.timeStamp - last.t)
-      speed = { x: 0.7 * speed.x + (0.3 * (e.clientX - last.x)) / dt, y: 0.7 * speed.y + (0.3 * (e.clientY - last.y)) / dt }
-      last = { x: e.clientX, y: e.clientY, t: e.timeStamp }
-      const { size, list, idx, compact, open } = live.current
-      if (mode === 'pinch' && fingers.size === 2) {
-        const [a, b] = [...fingers.values()]
-        const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2
-        const s = stretch(from.pose.s * (Math.hypot(a.x - b.x, a.y - b.y) / from.dist))
-        const p = zoomTo(s, from.x, from.y, from.pose)
-        Object.assign(pose.current, { s: p.s, x: p.x + cx - from.x, y: p.y + cy - from.y, off: 0 })
-        return apply()
-      }
-      const dx = e.clientX - from.x, dy = e.clientY - from.y
-      if (!mode) {
-        if (Math.hypot(dx, dy) < 7) return
-        if (from.pose.s > 1.01) mode = 'pan'
-        // with the mouse only what is zoomed in is moved; pages have keys
-        else if (e.pointerType === 'mouse' && !compact) return
-        else if (Math.abs(dx) > Math.abs(dy)) mode = 'page'
-        // up and down is scrolling then (and `pulled` below)
-        else if (open) mode = ''
-        else if (compact) mode = dy > 0 && !up.current.at ? 'pull' : 'lift'
-        else if (dy > 0) mode = 'pull'
-        else live.current.showInfo(true)
-        if (!mode) return void fingers.clear()
-        if (mode === 'lift') {
-          lifting.current?.stop()
-          from.up = up.current.at
-          setBare(false)
-          startTransition(() => setRising(true))
-        }
-        try {
-          el.setPointerCapture(e.pointerId)
-        } catch {
-          /* lifted already */
-        }
-      }
-      if (mode === 'page') {
-        const end = (dx > 0 && idx === 0) || (dx < 0 && idx === list.length - 1)
-        pose.current.off = from.pose.off + (end ? dx * 0.3 : dx)
-      } else if (mode === 'pull') {
-        const gone = Math.min(1, Math.max(0, dy) / (size.h * 0.6))
-        Object.assign(pose.current, { x: dx, y: dy, s: 1 - gone * 0.4, gone })
-      } else if (mode === 'lift') {
-        const at = from.up - dy / way()
-        up.current.at = Math.min(1, Math.max(0, at))
-        // further than up: it scrolls already
-        if (scroller.current) scroller.current.scrollTop = Math.max(0, at - 1) * way()
-      } else if (mode === 'pan') Object.assign(pose.current, { x: from.pose.x + dx, y: from.pose.y + dy })
-      apply()
-    }
-    const lifted = (e: PointerEvent) => {
-      if (!fingers.delete(e.pointerId)) return
-      const { size, list, idx, go, close } = live.current
-      const was = mode
-      if (was) dragged.current = e.timeStamp
-      if (was === 'lift') letGo(-speed.y / way(), e.timeStamp - last.t)
-      else if (was === 'pinch') {
-        if (fingers.size) {
-          // the other finger goes on moving it; how fast the two were says nothing about that one
-          mode = 'pan'
-          speed = { x: 0, y: 0 }
-          last = { ...[...fingers.values()][0], t: e.timeStamp }
-          return begin()
-        }
-        pinched(last.x, last.y)
-      } else if (was === 'page') {
-        const { off } = pose.current
-        const dir = off < -size.w / 4 || speed.x < -0.4 ? 1 : off > size.w / 4 || speed.x > 0.4 ? -1 : 0
-        const next = Math.sign(off) === -dir ? list[idx + dir] : undefined
-        if (next) go(next)
-        else settle({ off: 0 })
-      } else if (was === 'pull') {
-        if (pose.current.y > size.h * 0.16 || speed.y > 0.5) void close()
-        else settle(REST)
-      } else if (was === 'pan') {
-        // glides on a little, unless the finger rested or the pinch before went beyond an end
-        const glide = e.timeStamp - last.t < 80 ? 160 : 0
-        if (pose.current.s < 1.02 || pose.current.s > maxZoom()) pinched(last.x, last.y)
-        else settle(inside({ s: pose.current.s, x: pose.current.x + speed.x * glide, y: pose.current.y + speed.y * glide }), 0.5)
-      }
-      mode = ''
-    }
-
-    // ---- phone: up and down between the photo and what is known about it
-    /** the finger is gone: on to where it was heading */
-    const letGo = (v: number, rested: number) => {
-      const fast = rested < 80 ? v : 0, to = up.current.at + fast * GLIDE > 0.5 ? 1 : 0
-      const { info, showInfo } = live.current
-      lift(to, fast)
-      if (info !== !!to) showInfo(!!to)
-    }
-    /** pulling the page down when it is at its top; anything else in it scrolls by itself */
-    let pull: { x: number; y: number; way: number; mode: '' | 'yes' | 'no' } | null = null
-    let pulledAt = { y: 0, t: 0, v: 0 }
-    const box = scroller.current!
-    const pullStart = (e: TouchEvent) => {
-      const { open } = live.current, at = e.target as Element
-      const own = e.touches.length > 1 || at.closest('[data-editing],[data-controls],[data-row],input[type=range],.maplibregl-map')
-      pull = null
-      if (!open || own || box.scrollTop > 0) return
-      const { clientX: x, clientY: y } = e.touches[0]
-      pull = { x, y, way: at.closest('[data-known]') ? room.current.h * (1 - HERO) : way(), mode: '' }
-      pulledAt = { y, t: e.timeStamp, v: 0 }
-    }
-    const pulling = (e: TouchEvent) => {
-      if (!pull || pull.mode === 'no') return
-      const { clientX: x, clientY: y } = e.touches[0], dy = y - pull.y
-      if (!pull.mode) {
-        // one that already scrolls cannot be stopped any more
-        if (dy <= Math.abs(x - pull.x) || !e.cancelable || e.touches.length > 1 || personMenuBusy()) {
-          if (dy || x !== pull.x) pull.mode = 'no'
-          return
-        }
-        pull.mode = 'yes'
-        lifting.current?.stop()
-        ;(document.activeElement as HTMLElement | null)?.blur()
-      }
-      e.preventDefault()
-      const dt = Math.max(1, e.timeStamp - pulledAt.t)
-      pulledAt = { y, t: e.timeStamp, v: 0.7 * pulledAt.v + (0.3 * (y - pulledAt.y)) / dt }
-      up.current.at = Math.min(1, Math.max(0, 1 - dy / pull.way))
-      apply()
-    }
-    const pulled = (e: TouchEvent) => {
-      if (pull?.mode === 'yes') {
-        dragged.current = e.timeStamp
-        letGo(-pulledAt.v / pull.way, e.timeStamp - pulledAt.t)
-      }
-      pull = null
-    }
-    box.addEventListener('touchstart', pullStart, { passive: true })
-    box.addEventListener('touchmove', pulling, { passive: false })
-    box.addEventListener('touchend', pulled)
-    box.addEventListener('touchcancel', pulled)
-
-    // ---- trackpad: a pinch zooms, two fingers move what is zoomed in, or page
-    /** how far the fingers have zoomed, also beyond where the picture follows; 0: no pinch */
-    let wants = 0
-    let quiet: ReturnType<typeof setTimeout> | undefined
-    const pinch = (by: number, x: number, y: number) => {
-      if (live.current.open) return live.current.showInfo(false)
-      if (!wants) {
-        stop()
-        pose.current.off = 0
-        wants = pose.current.s
-      }
-      wants = Math.min(maxZoom() * 3, Math.max(0.3, wants * by))
-      Object.assign(pose.current, inside(zoomTo(stretch(wants), x, y)))
-      setZoomed(pose.current.s > 1.01)
-      apply()
-    }
-    const pinchEnd = (x: number, y: number) => {
-      clearTimeout(quiet)
-      if (!wants) return
-      wants = 0
-      // what the trackpad still sends after this does not turn the page
-      Object.assign(swipe, { at: performance.now(), done: true })
-      pinched(x, y)
-    }
-    const wheel = (e: WheelEvent) => {
-      if ((e.target as Element).closest('[data-row]')) return
-      e.preventDefault()
-      const { size, list, idx, go } = live.current
-      const line = e.deltaMode ? 16 : 1, dx = e.deltaX * line, dy = e.deltaY * line
-      const now = e.timeStamp
-      if (e.ctrlKey || e.metaKey) {
-        // a mouse wheel jumps in large steps, a trackpad glides in small ones
-        pinch(Math.exp(-Math.max(-40, Math.min(40, dy)) * 0.012), e.clientX, e.clientY)
-        // the wheel has no end: it is over when nothing came for a moment
-        clearTimeout(quiet)
-        quiet = setTimeout(() => pinchEnd(e.clientX, e.clientY), 160)
-        return
-      }
-      const { compact, open, showInfo } = live.current
-      if (compact && !wants && pose.current.s <= 1.01 && Math.abs(dy) > Math.abs(dx)) {
-        const goes = now - swipe.at < 160
-        swipe.at = now
-        // what is left of the swipe that opened or closed it
-        if (goes && swipe.done) return
-        if (!goes) Object.assign(swipe, { done: false, sum: 0 })
-        if (open && (dy > 0 || box.scrollTop > 0)) {
-          box.scrollTop += dy
-          return
-        }
-        swipe.sum += dy
-        if (open ? swipe.sum > -40 : swipe.sum < 40) return
-        swipe.done = true
-        return showInfo(!open)
-      }
-      if (wants || pose.current.s > 1.01) {
-        Object.assign(swipe, { at: now, done: true })
-        if (wants) return
-        stop()
-        Object.assign(pose.current, inside({ s: pose.current.s, x: pose.current.x - dx, y: pose.current.y - dy }))
-        return apply()
-      }
-      // one swipe on the trackpad, which keeps on sending for a while, is one page
-      const goes = now - swipe.at < 160
-      swipe.at = now
-      if (goes && swipe.done) return
-      if (!goes) Object.assign(swipe, { done: false, sum: 0 })
-      swipe.sum += Math.abs(dx) > Math.abs(dy) ? dx : 0
-      if (Math.abs(swipe.sum) < Math.min(60, size.w / 6)) return
-      swipe.done = true
-      go(list[idx + Math.sign(swipe.sum)])
-    }
-    const swipe = { at: 0, sum: 0, done: false }
-    // on a touch screen Safari sends these too, but there the fingers are counted already
-    let touching = false, scale = 1
-    const touch = (e: TouchEvent) => (touching = e.touches.length > 0)
-    const gesture = (e: Event) => {
-      e.preventDefault()
-      if (touching) return
-      const g = e as GestureEvent
-      if (g.type === 'gestureend') return pinchEnd(g.clientX, g.clientY)
-      if (g.type === 'gesturechange') pinch(g.scale / scale, g.clientX, g.clientY)
-      scale = g.scale || 1
-    }
-    const all = root.current!
-    const touches = ['touchstart', 'touchend', 'touchcancel'] as const, gestures = ['gesturestart', 'gesturechange', 'gestureend']
-    for (const t of touches) all.addEventListener(t, touch, { passive: true })
-    for (const t of gestures) all.addEventListener(t, gesture)
-    all.addEventListener('wheel', wheel, { passive: false })
-    el.addEventListener('pointerdown', down)
-    el.addEventListener('pointermove', move)
-    el.addEventListener('pointerup', lifted)
-    el.addEventListener('pointercancel', lifted)
-    return () => {
-      clearTimeout(quiet)
-      box.removeEventListener('touchstart', pullStart)
-      box.removeEventListener('touchmove', pulling)
-      box.removeEventListener('touchend', pulled)
-      box.removeEventListener('touchcancel', pulled)
-      for (const t of touches) all.removeEventListener(t, touch)
-      for (const t of gestures) all.removeEventListener(t, gesture)
-      all.removeEventListener('wheel', wheel)
-      el.removeEventListener('pointerdown', down)
-      el.removeEventListener('pointermove', move)
-      el.removeEventListener('pointerup', lifted)
-      el.removeEventListener('pointercancel', lifted)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => photoGestures({ stage, root, scroller, live, room, pose, up, lifting, dragged, stop, apply, settle, lift, way, inside, maxZoom, stretch, pinched, zoomTo, setZoomed, setBare, setRising }), [])
 
   const tap = (e: React.MouseEvent) => {
     if (personMenuBusy() || e.timeStamp - dragged.current < 60) return
     if (useMarks.getState().edit) return setMarks({ edit: '' })
+    if ((e.target as Element).closest('[data-words]')) return
+    if (useMarks.getState().reading) return setMarks({ reading: false })
     if (open) return showInfo(false)
     const twice = e.timeStamp - lastTap.current.at < 320 && Math.hypot(e.clientX - lastTap.current.x, e.clientY - lastTap.current.y) < 30
     lastTap.current = { at: twice ? 0 : e.timeStamp, x: e.clientX, y: e.clientY }
@@ -773,7 +471,7 @@ function Viewer({ id }: { id: string }) {
     const gone = setTimeout(() => setFailed(''), 5000)
     return () => clearTimeout(gone)
   }, [failed])
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number; mark: string } | null>(null)
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number; mark: string; /** marked, or written there, or else in all of it */ words: string } | null>(null)
   const release = useRef<(() => void) | null>(null)
   useEffect(() => () => release.current?.(), [])
   const marked = menuAt?.mark ? m.links.find((l) => l.id === menuAt.mark) : undefined
@@ -839,7 +537,9 @@ function Viewer({ id }: { id: string }) {
           const r = el.getBoundingClientRect()
           const x = ((p.x - r.left) / r.width) * 100, y = ((p.y - r.top) / r.height) * 100
           if (x < 0 || x > 100 || y < 0 || y > 100) return d.cancel()
-          setMenuAt({ x, y, mark: p.target?.closest<HTMLElement>('[data-mark]')?.dataset.mark ?? '' })
+          const line = p.target?.closest('[data-words]'), marked = getSelection(), over = track.current?.querySelector('[data-over]')
+          const words = (over?.contains(marked?.anchorNode ?? null) && marked?.toString().trim()) || (line ? [line] : [...(over?.querySelectorAll('[data-words]') ?? [])]).map((l) => l.textContent).join('').trim()
+          setMenuAt({ x, y, mark: p.target?.closest<HTMLElement>('[data-mark]')?.dataset.mark ?? '', words })
           release.current ??= holdMenu()
         }}
       >
@@ -857,7 +557,7 @@ function Viewer({ id }: { id: string }) {
               [idx - 1, idx, idx + 1].map((i) => {
                 const one = list[i] ? mediaOf(list[i]) : undefined
                 if (one && isVideo(one)) return <VideoSlide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} show={i === idx && phase === 'here' && info} bare={bare || !!edit || phase !== 'here'} foot={!compact ? '0px' : open ? `calc(${(1 - HERO) * 100}% + 0.75rem)` : `calc(var(--bar-b) + ${list.length > 1 ? 6.75 : 3.75}rem)`} compact={compact} />
-                return one && <Slide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} zoomed={i === idx && zoomed} show={i === idx && phase === 'here' && info} />
+                return one && <Slide key={one.id} m={one} now={i === idx} w={size.w} h={size.h} left={(i - idx) * stride(size.w)} zoomed={i === idx && zoomed} show={i === idx && phase === 'here' && info} compact={compact} />
               })}
           </div>
         </ContextMenuTrigger>
@@ -881,6 +581,14 @@ function Viewer({ id }: { id: string }) {
               </>
             ) : (
               <>
+                {menuAt?.words && (
+                  <>
+                    <MenuItem onClick={() => void navigator.clipboard?.writeText(menuAt.words)}>
+                      <Copy /> {tr('photoViewer.copy-text')}
+                    </MenuItem>
+                    <MenuSeparator />
+                  </>
+                )}
               {TAG_KINDS.map(({ kind, add }) => {
                 const Icon = kind === KIND.person ? User : kind === KIND.org ? Building : kind === KIND.topic ? Lightbulb : MapPin
                 return (
@@ -938,8 +646,8 @@ function Viewer({ id }: { id: string }) {
       {compact ? (
         <>
           <div data-fades className="pointer-events-none absolute inset-x-0 top-[calc(var(--safe-t)+0.5rem)] z-10">
-            <div className={cn('grid grid-cols-[1fr_auto_1fr] items-center gap-2 pr-[max(1rem,var(--safe-r))] pl-[max(1rem,var(--safe-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-              <MainNav onBack={() => void close()} className="h-(--ctl) w-fit" />
+            <div className={cn('grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 pr-[max(1rem,var(--safe-r))] pl-[max(1rem,var(--safe-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
+              <MainNav onBack={() => void close()} />
               {takenAt(m) ? (
                 <GlassGroup className="h-(--ctl) min-w-38 flex-col justify-center px-5 text-center text-base leading-tight font-semibold whitespace-nowrap">
                   {dayWords(takenAt(m), true)}
@@ -963,6 +671,7 @@ function Viewer({ id }: { id: string }) {
               <button title={tr('common.details')} aria-label={tr('common.details')} aria-pressed={info} onClick={() => showInfo(!info)}>
                 <Info filled={info} />
               </button>
+              <TextButton m={m} compact onStart={() => open && showInfo(false)} />
               {!m.deletedAt && <CommentButton onStart={() => open && showInfo(false)} />}
               {isPicture(m) && !m.deletedAt && (
                 <button title={tr('photoViewer.turn-left')} aria-label={tr('photoViewer.turn-left')} onClick={() => (open && showInfo(false), turn(-90))}>
@@ -973,16 +682,19 @@ function Viewer({ id }: { id: string }) {
           </div>
         </>
       ) : (
-        <div className={cn('pointer-events-none absolute inset-x-0 top-(--edge-t) z-10 flex items-center justify-between gap-2 pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-          <MainNav forward onBack={() => void close()} className="h-(--ctl)" />
-          {takenAt(m) && (
+        <div className={cn('pointer-events-none absolute inset-x-0 top-(--edge-t) z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2 pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
+          <MainNav forward onBack={() => void close()} />
+          {takenAt(m) ? (
             <GlassGroup className="h-(--ctl) min-w-0 shrink flex-col justify-center px-4 text-center text-sm leading-tight font-medium whitespace-nowrap">
               {dayWords(takenAt(m), true)}
               {clock(takenAt(m)) && <span className="text-2xs leading-tight font-normal text-muted-foreground">{clock(takenAt(m))}</span>}
             </GlassGroup>
+          ) : (
+            <span />
           )}
-          <GlassGroup className="h-(--ctl) px-1 [&_svg]:size-5 [&>button]:flex [&>button]:size-10 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full [&>button]:transition-colors [&>button:hover]:bg-sidebar-accent">
+          <GlassGroup className="h-(--ctl) justify-self-end px-1 [&_svg]:size-5 [&>button]:flex [&>button]:size-10 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full [&>button]:transition-colors [&>button:hover]:bg-sidebar-accent">
             <PhotoStepsButton m={m} />
+            <TextButton m={m} />
             {!m.deletedAt && <CommentButton />}
             <button title={tr('common.details')} aria-label={tr('common.details')} aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={() => showInfo(!info)}>
               <Info />
@@ -1009,7 +721,7 @@ function Viewer({ id }: { id: string }) {
       {list.length > 1 && (
         <div data-fades={compact || undefined} className={cn('absolute z-10', compact ? 'inset-x-0 bottom-[calc(var(--bar-b)+3.9rem)] h-9' : 'right-(--pane-r) bottom-(--edge-b) left-(--pane-l) h-11')}>
           <div className={cn('absolute inset-0', fade, (adding || !!edit) && 'pointer-events-none')}>
-            <Strip list={list} idx={idx} go={go} {...(compact ? SMALL : LARGE)} />
+            <ViewerStrip list={list} idx={idx} go={go} {...(compact ? SMALL : LARGE)} />
           </div>
         </div>
       )}
@@ -1017,75 +729,14 @@ function Viewer({ id }: { id: string }) {
   )
 }
 
-/** How wide a picture is where it is seen whole; tiny ones are not blown up to the whole screen. */
-function fitWidth(m: Media, w: number, h: number, ratio = m.w && m.h ? m.w / m.h : 1.5) {
-  return Math.min(w, h * ratio, m.w ? Math.max(m.w * 1.5, 320) : Infinity)
-}
-
-/** One picture in the row: as big as it fits, above it who is on it. */
-function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w: number; h: number; left: number; zoomed: boolean; show: boolean }) {
-  const picture = isPicture(m), commenting = useMarks((s) => s.commenting)
-  const preview = useAnySrc(m, 1600, picture)
-  const turn = turnOf(m), [whole, setWhole] = useState({ turn, src: '' })
-  const full = whole.turn === turn ? whole.src : ''
-  const [natural, setNatural] = useState(0)
-  useEffect(() => {
-    if (!zoomed || full || !picture) return
-    let alive = true
-    void fullSrc(m).then(async (src) => {
-      if (!src) return
-      // shown when it is ready, so nothing flickers
-      const img = new Image()
-      img.src = src
-      await img.decode().catch(() => {})
-      if (alive) setWhole({ turn, src })
-    })
-    return () => {
-      alive = false
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zoomed, full, turn])
-  const src = full || preview
-  const ratio = m.w && m.h ? m.w / m.h : natural || 1.5
-  const fw = fitWidth(m, w, h, ratio)
+/** For fingers: then the text in the picture can be marked. Only there where something is written in it. */
+function TextButton({ m, compact = false, onStart }: { m: Media; compact?: boolean; onStart?: () => void }) {
+  const on = useMarks((s) => s.reading), some = useWords(m).length > 0
+  if (!some || !withFingers(compact)) return null
   return (
-    // clipped at the sides: what fills the room at the top does not reach into the next one
-    <div className="absolute inset-y-0 flex items-center justify-center max-lg:overflow-x-clip" style={{ left, width: w }}>
-      {picture && (src || m.preview !== 'client') ? (
-        <div data-frame data-now={now || undefined} className="relative shrink-0 will-change-transform" style={{ width: fw, height: fw / ratio }}>
-          {src ? (
-            <img src={src} alt={m.props.title ?? ''} draggable={false} className="pointer-events-none size-full object-contain" onLoad={(e) => !m.w && setNatural(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} />
-          ) : (
-            <span className="flex size-full items-center justify-center bg-foreground/5">
-              <Loader className="size-6 animate-spin text-muted-foreground" />
-            </span>
-          )}
-        </div>
-      ) : (
-        <div data-frame data-now={now || undefined} className="flex max-w-80 flex-col items-center gap-3 px-6 text-center">
-          <FileIcon m={m} className="size-20 text-muted-foreground" />
-          <p className="max-w-full font-medium break-words select-text">{m.name}</p>
-          <p className="text-sm text-muted-foreground">{[fileType(m), bytes(m.size)].filter(Boolean).join(' · ')}</p>
-          {m.ready && (
-            <GlassGroup as="a" href={fileUrl(m.id)} onClick={(e: React.MouseEvent) => fromHere(e, m)} target="_blank" rel="noreferrer" className="mt-2 h-11 gap-2 px-5 text-sm font-medium">
-              <ExternalLink className="size-4" /> {tr('common.open')}
-            </GlassGroup>
-          )}
-        </div>
-      )}
-      {picture && now && src && (
-        // not inside the picture: that is one bitmap to the browser, blown up when zoomed in. This one really gets bigger, so lines and names are drawn sharp
-        <div
-          data-over
-          className="pointer-events-none absolute top-1/2 left-1/2"
-          style={{ width: `calc(${fw}px * var(--z, 1))`, height: `calc(${fw / ratio}px * var(--z, 1))`, transform: 'translate(calc(-50% + var(--x, 0px)), calc(-50% + var(--y, 0px)))' }}
-        >
-          <MarksLayer m={m} show={show} />
-          <CommentLayer on={m.id} adding={commenting} onAdded={() => setMarks({ commenting: false })} />
-          <HereDot m={m} />
-        </div>
-      )}
-    </div>
+    <button title={tr('photoViewer.mark-text')} aria-label={tr('photoViewer.mark-text')} aria-pressed={on} className={cn(on && 'text-[#0a84ff]')} onClick={() => (onStart?.(), getSelection()?.removeAllRanges(), setMarks({ reading: !on, commenting: false }))}>
+      <ScanText />
+    </button>
   )
 }
 
@@ -1093,54 +744,8 @@ function Slide({ m, now, w, h, left, zoomed, show }: { m: Media; now: boolean; w
 function CommentButton({ onStart }: { onStart?: () => void }) {
   const on = useMarks((s) => s.commenting)
   return (
-    <button title={on ? tr('comments.tap-spot') : tr('notes.add')} aria-label={tr('notes.add')} aria-pressed={on} className={cn(on && 'bg-comment/30')} onClick={() => (onStart?.(), setMarks({ commenting: !on }))}>
+    <button title={on ? tr('comments.tap-spot') : tr('notes.add')} aria-label={tr('notes.add')} aria-pressed={on} className={cn(on && 'bg-comment/30')} onClick={() => (onStart?.(), setMarks({ commenting: !on, reading: false }))}>
       <AddComment className="text-comment" />
-    </button>
-  )
-}
-
-type Sizes = { /** of all but the open one */ thumb: number; high: number; gap: number; /** around the open one */ air: number }
-const LARGE: Sizes = { thumb: 28, high: 40, gap: 2, air: 6 }, SMALL: Sizes = { thumb: 20, high: 30, gap: 3, air: 11 }
-
-/** The ones before and after, small; the row moves under the middle. A finger can pull it along. */
-function Strip({ list, idx, go, thumb, high, gap, air }: { list: string[]; idx: number; go: (id: string | undefined) => void } & Sizes) {
-  const pull = useRef<{ x: number; idx: number; moved: boolean } | null>(null)
-  const now = mediaOf(list[idx])
-  const wide = Math.min(high * 1.8, Math.max(thumb, high * (now?.w && now.h ? now.w / now.h : 1))), extra = (wide - thumb) / 2 + air
-  return (
-    <div
-      className="absolute inset-0 touch-none overflow-hidden"
-      style={{ maskImage: 'linear-gradient(to right, transparent, #000 12%, #000 88%, transparent)' }}
-      onPointerDown={(e) => (pull.current = { x: e.clientX, idx, moved: false })}
-      onPointerMove={(e) => {
-        const p = pull.current
-        if (!p || !e.buttons) return
-        const by = Math.round((p.x - e.clientX) / (thumb + gap))
-        if (Math.abs(p.x - e.clientX) > 6) p.moved = true
-        if (p.moved) go(list[Math.min(list.length - 1, Math.max(0, p.idx + by))])
-      }}
-      onPointerLeave={() => (pull.current = null)}
-    >
-      {list.slice(Math.max(0, idx - 30), idx + 31).map((id, n) => {
-        const d = Math.max(0, idx - 30) + n - idx
-        return <Thumb key={id} id={id} now={!d} width={d ? thumb : wide} height={high} x={d * (thumb + gap) + Math.sign(d) * extra} onClick={() => !pull.current?.moved && go(id)} />
-      })}
-    </div>
-  )
-}
-function Thumb({ id, now, width, height, x, onClick }: { id: string; now: boolean; width: number; height: number; x: number; onClick: () => void }) {
-  const m = mediaOf(id)
-  const src = useMediaSrc(m, 64, !!m && hasPicture(m) && !now), sharp = useMediaSrc(m, 400, !!m && hasPicture(m) && now)
-  if (!m) return null
-  return (
-    <button
-      tabIndex={-1}
-      aria-label={m.props.title || m.name}
-      className={cn('absolute top-0.5 left-1/2 flex items-center justify-center overflow-hidden bg-foreground/10 text-muted-foreground transition-[transform,width,border-radius] duration-250 ease-out', now ? 'rounded-md' : 'rounded-sm')}
-      style={{ width, height, transform: `translateX(calc(-50% + ${x}px))` }}
-      onClick={onClick}
-    >
-      {(sharp ?? src) ? <img src={sharp ?? src} alt="" draggable={false} className="size-full object-cover" /> : !isPicture(m) && <FileIcon m={m} className="size-4" />}
     </button>
   )
 }

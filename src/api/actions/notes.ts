@@ -1,7 +1,8 @@
-import { linkedName, linkedNow } from '../../model/facts'
+import { linkedName, linkedNow, mediaPage } from '../../model/facts'
+import { fileNames, foundIn, isSure, wordsFor } from '../../model/textFind'
 import { markText, newMark, withoutMark, withoutMarks } from '../../model/writtenText'
 import { isNote, type CommentSpot, type Media } from '../../model/media'
-import { addProp, liveThings, propsOf, propValue, removeProp, setProp, whoName } from '../../model/ops'
+import { addProp, getThing, liveThings, propsOf, propValue, removeProp, setProp, whoName } from '../../model/ops'
 import type { YProp, YThing } from '../../model/schema'
 import { filled, iso, nameOf } from '../describe'
 import { action, ApiError, bad, media, mediaName, need, sees, thing, type Context } from '../run'
@@ -43,7 +44,7 @@ export const notes = [
   action({
     name: 'get_mentions',
     title: 'api.get-mentions',
-    about: 'All documents and notes in which somebody or something is mentioned by its id (`@{ID}` or `@{ID|words}` in the text). Facts that name it: list with kind "fact" and about.',
+    about: 'All documents and notes in which somebody or something is mentioned by its id (`@{ID}` or `@{ID|words}` in the text), and pictures, videos and PDFs in which its name, phone number or email address can be read ("read": true). Facts that name it: list with kind "fact" and about.',
     effect: 'read',
     needs: [],
     input: object({ id: id('Id of the person, organisation, event, place, thing or file.') }),
@@ -55,6 +56,17 @@ export const notes = [
         // as private as what it is on
         if (m.props.comment ? !(await target(c, m.props.comment.on, 'read').then(() => true, () => false)) : !sees(c, m)) continue
         out.push(filled({ id: m.id, name: mediaName(m), isNote: isNote(m), on, text: (await textOf(c, m)).slice(0, 2000) }))
+      }
+      // the same where it can only be read
+      const page = all.has(i.id) ? mediaPage(i.id) : i.id, files = fileNames([...all.values()].filter((m) => sees(c, m)))
+      const title = files.find((f) => f.id === i.id)?.title, open = getThing(c.doc, i.id)
+      if (open) thing(c, i.id, 'read')
+      const maybe = new Set([...(open || title ? await c.library.reading(wordsFor(c.doc, i.id, title)) : []), ...[...all.values()].filter((m) => Object.values(m.props.means ?? {}).some((ids) => ids.includes(page))).map((m) => m.id)])
+      for (const x of maybe) {
+        const m = all.get(x)
+        if (!m || found.has(x) || x === i.id || m.props.written || m.deletedAt || m.purged || !sees(c, m)) continue
+        const words = foundIn(c.doc, m, (await c.library.text(x)) ?? [], files).filter((f) => isSure(f) && f.ids.includes(page))
+        if (words.length) out.push(filled({ id: m.id, name: mediaName(m), read: true, text: [...new Set(words.map((f) => f.words))].join(', ') }))
       }
       return { mentions: out }
     },

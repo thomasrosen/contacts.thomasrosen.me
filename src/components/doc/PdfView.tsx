@@ -6,12 +6,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { findWords } from '@/model/documents'
 import type { Media, TextPart } from '@/model/media'
-import { mediaFile } from '@/model/mediaStore'
+import { mediaFile } from '@/model/mediaPictures'
 import { textNow, useMediaTexts } from '@/model/mediaText'
 import { openPdf, pdfjs } from '@/model/pdf'
 import { useUi } from '@/state/ui'
 import { CommentLayer } from '../comments/Comments'
 import { controlColumn } from '../MainViewSwitch'
+import { PictureText } from '../photo/PictureText'
 import { Loading } from './DocumentPage'
 
 type Rect = [x: number, y: number, w: number, h: number]
@@ -142,15 +143,7 @@ function Page({ m, page, width, height, commenting, onCommented }: { m: Media; p
         <span key={i} data-spot className="absolute rounded-[3px] bg-yellow-300/50 mix-blend-multiply" style={{ left: `${r[0]}%`, top: `${r[1]}%`, width: `${r[2]}%`, height: `${r[3]}%` }} />
       ))}
       <div ref={layer} data-doc-text className="textLayer" />
-      {lines.length > 0 && (
-        <div data-doc-text className="absolute inset-0 text-transparent select-text">
-          {lines.map((l, i) => (
-            <span key={i} className="absolute block overflow-hidden text-justify whitespace-nowrap [text-align-last:justify]" style={{ left: `${l.at[0]}%`, top: `${l.at[1]}%`, width: `${l.at[2]}%`, height: `${l.at[3]}%`, fontSize: (l.at[3] / 100) * height * 0.8, lineHeight: `${(l.at[3] / 100) * height}px` }}>
-              {l.text}{' '}
-            </span>
-          ))}
-        </div>
-      )}
+      {lines.length > 0 && <PictureText lines={lines} ratio={width / height} />}
       <CommentLayer on={m.id} spot={{ page: n }} filter={(at) => at.page === n} adding={commenting} onAdded={onCommented} />
     </div>
   )

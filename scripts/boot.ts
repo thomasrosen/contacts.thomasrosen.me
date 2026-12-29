@@ -88,5 +88,10 @@ export function safeHeaders(): Plugin {
 /** How big each file of the app is, for the progress of an update (public/sw-progress.js). Called by workbox with all it will keep. */
 export function writeSizes(entries: { url: string; revision?: string | null; size: number }[]) {
   const sizes = entries.map(({ url, revision, size }) => [revision ? `${url}?__WB_REVISION__=${revision}` : url, size])
-  writeFileSync(path.join(root, 'dist/client/sw-sizes.js'), `self.FILE_SIZES = ${JSON.stringify(sizes)}\n`)
+  const [, start] = /<script>([\s\S]*?)<\/script>/.exec(read('dist/client/index.html'))!
+  writeFileSync(path.join(root, 'dist/client/sw-sizes.js'), `self.FILE_SIZES = ${JSON.stringify(sizes)}\nself.START = ${JSON.stringify(start)}\n`)
 }
+
+/** With the checksum of each file, so that no other one is ever kept in its place (public/sw-check.js, also about the start page). */
+export const exactly = <T extends { url: string }>(entries: T[]) =>
+  entries.map((e) => (e.url.endsWith('.html') ? e : { ...e, integrity: `sha256-${createHash('sha256').update(readFileSync(path.join(root, 'dist/client', e.url))).digest('base64')}` }))

@@ -7,6 +7,8 @@ import { uid } from './ops'
  * device (WebCodecs, through Mediabunny; loaded only when there is a video): what it says about
  * itself, a picture of it, and a small version that plays everywhere while it still loads. The
  * server only stores and hands out pieces, so none of it costs anything.
+ *
+ * All of it runs in a worker (video.worker.ts): the page asks videoWork.ts.
  */
 
 /** 720p, about 15 MB a minute */
@@ -127,28 +129,30 @@ export async function pictureAt(source: VideoSource, at: number): Promise<Blob |
   })
 }
 
-/** One picture every second and the last one, one after the other, without those that look like one before. `number`: which picture of the video is shown at a time. */
-export async function eachSecond(source: VideoSource, look: (at: number, picture: Blob) => Promise<void>, onProgress: (part: number) => void): Promise<{ number: (at: number) => number; fps: number } | null> {
+/** One picture every second (or `every` so many) and the last one, one after the other, without those that look like one before: `again` says which, counted from 0. `starts`: when each picture of the video begins. */
+export async function eachSecond(source: VideoSource, look: (at: number, picture: Blob) => Promise<void>, onProgress: (part: number) => void, { every = 1, again }: { every?: number; again?: (at: number, like: number) => void } = {}): Promise<{ starts: number[]; fps: number } | null> {
   return withVideo(source, async (input, track) => {
     if (!(await track.canDecode())) return null
     const start = await track.getFirstTimestamp(), end = await input.computeDuration()
-    const times = Array.from({ length: Math.max(1, Math.ceil(end - start)) }, (_, i) => start + i)
+    const times = Array.from({ length: Math.max(1, Math.ceil((end - start) / every)) }, (_, i) => start + i * every)
     if (end - 0.1 > times[times.length - 1] + 0.3) times.push(end - 0.1)
     const known: Uint8ClampedArray[] = []
     let done = 0
     for await (const got of (await sinkOf(track)).canvasesAtTimestamps(times)) {
       onProgress(done++ / times.length)
       if (!got) continue
-      const tiny = tinyOf(got.canvas)
-      if (known.some((k) => nearlySame(k, tiny))) continue
+      const tiny = tinyOf(got.canvas), like = known.findIndex((k) => nearlySame(k, tiny)), { at, canvas } = frameOf(got)
+      if (like >= 0) {
+        again?.(at, like)
+        continue
+      }
       known.push(tiny)
-      const { at, canvas } = frameOf(got)
       await look(at, await toBlob(canvas))
     }
     const starts: number[] = []
     for await (const p of new EncodedPacketSink(track).packets(undefined, undefined, { metadataOnly: true })) starts.push(p.timestamp)
     starts.sort((a, b) => a - b)
-    return { number: (at) => Math.max(0, starts.findLastIndex((t) => t <= at)), fps: Math.round((starts.length / Math.max(0.1, end - start)) * 100) / 100 }
+    return { starts, fps: Math.round((starts.length / Math.max(0.1, end - start)) * 100) / 100 }
   })
 }
 const TINY = { w: 32, h: 32 }

@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils'
 import { canMatch, describeFaces, unseen } from '@/model/faceMatch'
 import { facesOpen, lookForFaces, openFaces, useLooking } from '@/model/faces'
 import { circleOf, sameMoment, type Circle, type Media, type MediaLink } from '@/model/media'
-import { fileUrl, mediaOf, videoSources } from '@/model/mediaStore'
+import { mediaOf } from '@/model/mediaStore'
+import { fileUrl, videoSources } from '@/model/mediaPictures'
 import { resolveWho } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { isUnnamed } from '@/model/unnamed'
@@ -16,15 +17,20 @@ import { useUi } from '@/state/ui'
 import { CommentFace, CommentLayer, CommentPin } from '../comments/Comments'
 import { together, useComments } from '../comments/spots'
 import { newComment, showComments } from '../comments/commenting'
+import { usePlayed, useVoices } from '../doc/heard'
+import { VoiceLanes } from '../doc/Voices'
 import { time } from './format'
 import { MarksLayer, nameLink, setMarks, setMoment, useMarks } from './marks'
 import { FileIcon, MediaCrop } from './MediaView'
 import { takeSecond } from './open'
+import { StillText } from './PictureText'
 import { thingTitle } from './things'
 
 /** how long a comment is shown while its time goes by */
 const SHOWN = 5
-/** One video in the row: its picture with who is on it, until it plays. Nothing of it is loaded before, and then only what is watched. */
+/** Somebody's data plan. */
+const saving = !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData
+/** One video in the row: its picture with who is on it, until it plays. Before that only its beginning is loaded, and then only what is watched. */
 export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compact }: { m: Media; now: boolean; w: number; h: number; left: number; show: boolean; /** nothing over it */ bare: boolean; /** how far above the end the controls are */ foot: string; compact: boolean }) {
   const src = useAnySrc(m, 1600)
   const video = useRef<HTMLVideoElement>(null)
@@ -34,6 +40,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
   const [length, setLength] = useState(m.props.video?.seconds ?? 0)
+  const { voices } = useVoices(m)
   const [natural, setNatural] = useState(0)
   /** which of the sources; past the last one: none of them plays here */
   const [nth, setNth] = useState(0)
@@ -54,6 +61,16 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now, started, m.ready, m.props.video?.stream])
   /** the picture that was jumped to, or where it was stopped; undefined: the one that stands for the video */
+  // more often than the player says it: the words of its transcript are marked as they are said
+  useEffect(() => {
+    if (!playing) return
+    let id = requestAnimationFrame(function step() {
+      const now = video.current?.currentTime ?? 0
+      if (Math.abs(now - usePlayed.getState().at) > 0.05) usePlayed.setState({ id: m.id, at: now })
+      id = requestAnimationFrame(step)
+    })
+    return () => cancelAnimationFrame(id)
+  }, [playing, m.id])
   const stopped = started && !playing ? Math.round(at * 100) / 100 : undefined
   const jump = (to: number | undefined) => {
     const el = video.current
@@ -110,6 +127,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
     if (!ready || !wanted || wanted.start === undefined || came.current === wanted) return
     came.current = wanted
     jump(wanted.start)
+    if (wanted.play) void video.current?.play().catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, wanted])
 
@@ -159,7 +177,8 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
             src={sources[nth]}
             // the one before did not work
             autoPlay={nth > 0}
-            preload="none"
+            // what a player has to know before it can begin (up to a megabyte): only for the one that is open, then it starts at the tap
+            preload={saving ? 'none' : 'metadata'}
             playsInline
             muted={muted}
             data-playing={playing || undefined}
@@ -171,7 +190,10 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
             onPlaying={() => setStarted(true)}
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
-            onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)}
+            onTimeUpdate={(e) => {
+              setAt(e.currentTarget.currentTime)
+              usePlayed.setState({ id: m.id, at: e.currentTarget.currentTime })
+            }}
             onSeeked={() => setStarted(true)}
             onError={() => {
               setPlaying(false)
@@ -179,6 +201,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
             }}
           />
         )}
+        {now && stopped !== undefined && <StillText m={m} at={stopped} video={video} ratio={ratio} compact={compact} />}
         {now && src && !started && <MarksLayer m={m} show={show} />}
         {now && stopped !== undefined && <MarksLayer m={m} show at={stopped} />}
         {now && <CommentLayer on={m.id} spot={stopped === undefined ? {} : { start: stopped }} adding={commenting} onAdded={() => setMarks({ commenting: false })} filter={(c) => (c.start === undefined ? !started : started && (playing ? at >= c.start && at < c.start + SHOWN : sameMoment({ at: c.start }, { at: stopped })))} />}
@@ -226,6 +249,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
               if (video.current) video.current.currentTime = Number(e.target.value)
             }}
           />
+          <VoiceLanes voices={voices} long={length} slim className="pointer-events-none absolute inset-x-0 bottom-0" />
           {length > 0 && together(timed, (a, b) => Math.abs(a.start! - b.start!) < length / 25).map((g) => <CommentPin key={g[0].m.id} list={g} size={22} className="-top-1" style={{ left: `${(g[0].at.start! / length) * 100}%` }} />)}
           </span>
           <span className="shrink-0 text-muted-foreground">{time(length)}</span>

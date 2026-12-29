@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
 import { isShortId } from './ids'
-import { docKind, type TextPart } from './media'
+import { docKind, isCode } from './media'
 
 /*
  * Texts and simple tables (Markdown, plain text, CSV) are not kept as files: what they say stands
@@ -13,8 +13,8 @@ export const FIELD = 'text'
 /** Longer ones stay files: a row of the database takes 2 MB. */
 export const MAX_WRITTEN = 1_000_000
 
-/** Whether what a file says can be kept as text. */
-export const isPlain = (m: { name: string; mime: string }) => docKind(m) === 'text' || /\.(csv|tsv|tab)$/i.test(m.name) || (docKind(m) === 'table' && /^text\/(csv|tab-separated-values)/.test(m.mime))
+/** Whether what a file says can be kept as text. JSON, YAML and the like stay the files they are, unless they are said to be plain text. */
+export const isPlain = (m: { name: string; mime: string }) => (docKind(m) === 'text' && (!isCode(m) || /^text\/plain/.test(m.mime))) || /\.(csv|tsv|tab)$/i.test(m.name) || (docKind(m) === 'table' && /^text\/(csv|tab-separated-values)/.test(m.mime))
 
 /** The text of a file: UTF-8, UTF-16 with its mark, else what old Windows programs write. */
 export function decode(bytes: Uint8Array): string {
@@ -25,6 +25,27 @@ export function decode(bytes: Uint8Array): string {
   } catch {
     return new TextDecoder('windows-1252').decode(bytes)
   }
+}
+
+/** What a file says, up to so many bytes (`cut`: there is more); null: it is no text. */
+export function readPlain(bytes: Uint8Array, most = Infinity): { text: string; cut: boolean } | null {
+  const cut = bytes.length > most, wide = (bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)
+  if (cut) {
+    let end = most
+    // not in the middle of a letter
+    if (wide) end -= end % 2
+    else while (end > 0 && (bytes[end] & 0xc0) === 0x80) end--
+    bytes = bytes.subarray(0, end)
+  }
+  if (!wide) {
+    let odd = 0
+    for (const b of bytes) {
+      if (!b) return null
+      if (b < 9 || (b > 13 && b < 32 && b !== 27)) odd++
+    }
+    if (odd * 200 > bytes.length) return null
+  }
+  return { text: decode(bytes), cut }
 }
 
 /** Always the same number for the same file: whoever puts the same beginning into it makes the same change. */
@@ -63,18 +84,6 @@ export function stampSeconds(typed: string) {
   if (parts.length > 3 || !parts.every((p, i) => (i ? /^[0-5]?\d$/ : /^\d{1,6}$/).test(p))) return undefined
   return parts.reduce((s, p) => s * 60 + Number(p), 0)
 }
-/** A transcript as people read and write it: `[1:12 Anna] ...`, a paragraph for everybody who speaks. */
-export function transcriptText(parts: TextPart[]) {
-  const lines: TextPart[] = []
-  for (const p of parts) {
-    const last = lines.at(-1)
-    // a new paragraph when somebody else speaks, or after a while
-    if (last && last.speaker === p.speaker && (p.start === undefined || (last.start !== undefined && p.start - last.start < 60))) last.text += ` ${p.text.trim()}`
-    else lines.push({ ...p, text: p.text.trim() })
-  }
-  return lines.map((l) => (l.start !== undefined ? `[${[stampText(l.start), l.speaker].filter(Boolean).join(' ')}] ${l.text}` : l.speaker ? `**${l.speaker}:** ${l.text}` : l.text)).join('\n\n')
-}
-
 /** An earlier text of a file, as it was until somebody else or somebody later went on with it. */
 export type TextVersion = { n: number; at: number; by: string; text: string }
 
@@ -114,17 +123,21 @@ export const newMark = () => [...crypto.getRandomValues(new Uint8Array(6))].map(
  * `@{ID,ID|her parents}`. With `\` before `|`, `}`, `,` and `\` where they belong to an ID or the words.
  * IDs are those of the address book and of files, places like `adr:locality\|DE\|Köln`, dates like
  * `date:…`. The same everywhere: in notes, documents and facts. By hand it can be written too.
+ *
+ * `!@{ID}` shows a file right there, like the `!` of Markdown before a link: a picture, video,
+ * recording or document of the library; `!@{ID|words}` with words below it. Only after a space or
+ * at the beginning of a line: "Danke!@{ID}" is a mention.
  */
-export const MENTION = /@\{((?:\\[^]|[^\\|}\n])+)(?:\|((?:\\[^]|[^\\}])*))?\}/g
+export const MENTION = /(?:(?<!\S)!)?@\{((?:\\[^]|[^\\|}\n])+)(?:\|((?:\\[^]|[^\\}])*))?\}/g
 const plainly = (s: string) => s.replace(/\\([^])/g, '$1')
 const escaped = (s: string, what: RegExp) => s.replace(what, '\\$&')
 export const mentionText = (ids: string[], words?: string) => `@{${ids.map((id) => escaped(id, /[\\|},]/g)).join(',')}${words === undefined ? '' : `|${escaped(words, /[\\|}]/g)}`}}`
-export type MentionSign = { from: number; to: number; ids: string[]; /** as it reads; missing: only who is meant */ words?: string; /** where the words stand */ start: number; end: number }
+export type MentionSign = { from: number; to: number; ids: string[]; /** as it reads; missing: only who is meant */ words?: string; /** where the words stand */ start: number; end: number; /** a file that is shown there, not only named */ shown?: true }
 /** Everybody and everything mentioned in a text. */
 export function mentionsIn(text: string): MentionSign[] {
   return [...text.matchAll(MENTION)].map((m) => {
     const from = m.index, to = from + m[0].length, end = to - 1
-    return { from, to, ids: (m[1].match(/(?:\\[^]|[^\\,])+/g) ?? []).map((x) => plainly(x).trim()).filter(Boolean), ...(m[2] === undefined ? {} : { words: plainly(m[2]) }), start: m[2] === undefined ? end : end - m[2].length, end }
+    return { from, to, ids: (m[1].match(/(?:\\[^]|[^\\,])+/g) ?? []).map((x) => plainly(x).trim()).filter(Boolean), ...(m[2] === undefined ? {} : { words: plainly(m[2]) }), start: m[2] === undefined ? end : end - m[2].length, end, ...(m[0][0] === '!' ? { shown: true as const } : {}) }
   })
 }
 type Named = (id: string) => string

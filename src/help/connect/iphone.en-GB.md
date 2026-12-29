@@ -1,0 +1,27 @@
+---
+about: Contacts and events in Apple’s apps on iPhone and Mac.
+words: iPhone, Mac, Apple, CardDAV, CalDAV, subscribe, Contacts app, Calendar app, sync, profile
+see: import-export, events
+---
+# iPhone and Mac
+
+People, organisations and events are also available in Apple’s apps “Contacts” and “Calendar”. Settings > Export > “Subscribe to Contacts” or “Subscribe to Events” loads a profile and says what to do next. Changes arrive in both directions.
+
+## Contacts
+
+- Names, nickname, phone, email, website, address, dates, profiles, the first note and the photo go both ways
+- Company, position and connections (as “related names”) can only be seen
+- Only what is true now goes to the iPhone. Old numbers and addresses are text at the end of the note
+- Dates without a day or month don’t go there; the iPhone doesn’t know them
+
+## Events
+
+- Only with an exact day. The calendar doesn’t know “≈”
+- Attendees are all who were there. Nothing is ever sent out
+- Sub-events are events of their own there
+
+## Good to know
+
+- Deleting only works in the app. What you delete on the iPhone comes back
+- The iPhone asks for news by itself, so it can take up to an hour
+- You sign in with an email address that is in your entry in the address book

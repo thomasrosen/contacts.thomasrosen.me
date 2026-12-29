@@ -1,7 +1,7 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { locale, number, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
-import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader, Play, ScanFace, TriangleAlert, X } from '@/components/icons'
+import { ArrowUpDown, Check, ChevronsUpDown, GridView, Images, Loader, Play, ScanFace, Stacks, TriangleAlert, X } from '@/components/icons'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
@@ -9,7 +9,7 @@ import { useApp } from '@/context'
 import { useAnySrc } from '@/hooks/useMedia'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
-import { LOOSE, pictureIn, type Token } from '@/model/filter'
+import { inPile, LOOSE, pictureIn, pileIn, type Token } from '@/model/filter'
 import { photos } from '@/model/documents'
 import { hasPicture, isDocument, isPicture, isVideo, mediaKind, TRASH_DAYS, type Media, type Shape } from '@/model/media'
 import { useManyPhotos, usePhotoCount, usePhotoCounts, type Shown } from '@/model/mediaMany'
@@ -24,12 +24,13 @@ import { likelyOn } from '@/model/whoOnIt'
 import { dropSpot, nameSpot, placedOn, unnamedIn, type Unnamed } from '@/model/unnamed'
 import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
 import { wordSearch } from '@/model/events'
-import { fold, useStacks } from '@/model/stacked'
+import { pileName } from '@/model/pileNames'
+import { heap, type Heap } from '@/model/piles'
+import { fold, usePile, useStacks } from '@/model/stacked'
 import { throttledSave, useUi } from '@/state/ui'
 import { SwitchRow } from '../calendar/setting-row'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
-import { AlbumsButton } from '../MainViewSwitch'
 import { ThingAvatar } from '../ThingAvatar'
 import { PersonPicker } from '../PersonPicker'
 import { addFiles, pickPhotos } from '../pickPhotos'
@@ -45,15 +46,41 @@ import { LikeChoice } from './pictureSearch'
 import { StepsButton, UploadRing } from './Steps'
 import { createNamed } from './things'
 
-/** The photos the view shows now, also what the open one is paged through with; of a stack only the one on top, with all of it in `stacks`. */
+/** So many stacks are remembered in which everything lies side by side. */
+const FLAT = 200
+/** Whether photos lie on stacks in what is open, the whole gallery or one of its stacks. Each has a switch of its own. */
+function useStacked(): [on: boolean, set: (on: boolean) => void] {
+  const { filter } = useApp(), pile = pileIn(filter)
+  const on = useUi((u) => (pile ? !u.pilesFlat.includes(pile) : u.photoStacks))
+  return [on, (on) => {
+    const ui = useUi.getState(), rest = ui.pilesFlat.filter((id) => id !== pile)
+    ui.set(pile ? { pilesFlat: on ? rest : [pile, ...rest].slice(0, FLAT) } : { photoStacks: on })
+  }]
+}
+
+/** The photos the view shows now, also what the open one is paged through with; of nearly equal ones only the one on top, with all of them in `stacks`. */
 export function usePhotos() {
   const { doc, filter, view } = useApp()
   const { list, busy } = useManyPhotos(doc, filter, view === 'trash', useDocVersion(doc, { throttleMs: 500 }))
   // whoever looks into one stack sees all of it
-  const on = useUi((u) => u.photoStacks) && view !== 'trash' && !filter.tokens.some((t) => t.k === 'stack'), by = useStacks(doc, on)
+  const on = useStacked()[0] && view !== 'trash' && !filter.tokens.some((t) => t.k === 'stack'), by = useStacks(doc, on)
   const folded = useMemo(() => fold(list, by), [list, by])
-  return { ...folded, busy }
+  return { ...folded, by, all: list, busy }
 }
+/** The same with stacks in stacks. */
+function useHeaps() {
+  const { doc, filter, view } = useApp(), shown = usePhotos(), { list, stacks, all, by } = shown
+  // the most similar ones have an order of their own
+  const on = useStacked()[0] && view !== 'trash' && !pictureIn(filter), items = usePile(doc, pileIn(filter), on)
+  const heaped = useMemo(() => {
+    if (!on || !items) return { list, stacks, heaps: NO_HEAPS }
+    const { list: some, heaps } = heap(all, items, by)
+    return { ...fold(some, by), heaps }
+  }, [on, items, list, stacks, all, by])
+  // before it is known what lies where, everything would lie side by side for a moment
+  return { ...shown, ...heaped, busy: shown.busy || (on && !items), wait: on && !items }
+}
+const NO_HEAPS = new Map<string, Heap<Shown>>()
 
 /** Who is chosen in the search: new photos show them. */
 const chosenOn = (tokens: Token[]) => tokens.filter((t) => t.k === 'thing').map((t) => t.id)
@@ -85,7 +112,7 @@ export function Photos() {
       }}
     >
       <h1 className="sr-only">{tr('common.photos')}</h1>
-      {page === 'albums' ? <Albums /> : page === 'unnamed' ? <UnnamedSpots /> : <Grid things={things} />}
+      {page === 'albums' ? <Albums /> : page === 'unnamed' ? <UnnamedSpots /> : <Grid key={pileIn(filter)} things={things} />}
       <DropFrame label={over ? tr('common.drop-here') : ''} icon={<Images />} className="z-30" />
     </div>
   )
@@ -94,11 +121,12 @@ export function Photos() {
 const bar = 'pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--row-l,var(--edge-l)))] z-10 flex items-center gap-2 [&>*]:pointer-events-auto'
 
 const saveScroll = throttledSave('photoScroll')
+const NONE: Shown[] = []
 
 function Grid({ things }: { things: string[] }) {
   const { user, compact, view, filter } = useApp()
   const like = pictureIn(filter)
-  const { list: photos, stacks, busy } = usePhotos()
+  const { list, stacks, heaps, busy, wait } = useHeaps(), photos = wait ? NONE : list
   const squares = useUi((u) => u.photoSquares)
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0, top: 0 })
@@ -151,13 +179,14 @@ function Grid({ things }: { things: string[] }) {
     top.current = size.top
   }, [size.top])
 
-  const state = useRef({ rows, stacks })
+  const state = useRef({ rows, stacks, heaps })
   useEffect(() => {
-    state.current = { rows, stacks }
+    state.current = { rows, stacks, heaps }
   })
   useEffect(() => {
     setReveal((id) => {
-      const el = box.current, row = state.current.rows.find((r) => r.tiles.some((t) => t.m.id === id || state.current.stacks.get(t.m.id)?.includes(id)))
+      const { rows, stacks, heaps } = state.current, on = (top: string) => top === id || stacks.get(top)?.includes(id)
+      const el = box.current, row = rows.find((r) => r.tiles.some((t) => on(t.m.id) || heaps.get(t.m.id)?.list.some((m) => on(m.id))))
       if (!el || !row) return
       const room = parseFloat(getComputedStyle(el).paddingTop)
       if (row.top < el.scrollTop || row.top + room + row.h > el.scrollTop + el.clientHeight) el.scrollTop = row.top + room - el.clientHeight / 2 + row.h / 2
@@ -178,7 +207,8 @@ function Grid({ things }: { things: string[] }) {
             .filter((r) => r.top + r.h > size.top - 800 && r.top < size.top + size.h + 600)
             .flatMap((r) =>
               r.tiles.map((t) => {
-                const m = mediaOf(t.m.id), style = { left: t.left, top: r.top, width: t.w, height: r.h }
+                const m = mediaOf(t.m.id), style = { left: t.left, top: r.top, width: t.w, height: r.h }, heap = heaps.get(t.m.id)
+                if (m && heap) return <PileTile key={heap.pile.id} m={m} heap={heap} style={style} />
                 // its entry comes in a moment
                 return m ? <Tile key={t.m.id} m={m} stack={stacks.get(t.m.id)} squares={squares} style={style} /> : <span key={t.m.id} className={cn('absolute bg-foreground/[0.06]', !squares && 'rounded-md')} style={style} />
               }),
@@ -198,17 +228,16 @@ function Grid({ things }: { things: string[] }) {
         )}
       </div>
       <div className={bar}>
-        <AlbumsButton />
         <LikeChoice />
         {first && <GlassGroup className="h-(--ctl) px-4 text-sm font-medium">{monthTitle(first)}</GlassGroup>}
         <div className="ml-auto flex gap-2">
+          <StacksButton shown={!!heaps.size || !!stacks.size} />
           <MakersButton />
           <StepsButton />
         </div>
       </div>
       <FilterOptions>
-        <FilterGroup title={tr('common.photos')}>
-          <LooseRow />
+        <FilterGroup>
           <StacksRow />
           <SwitchRow label={tr('photos.crop-square')} checked={squares} onChange={(photoSquares) => useUi.getState().set({ photoSquares })} />
         </FilterGroup>
@@ -218,14 +247,48 @@ function Grid({ things }: { things: string[] }) {
 }
 
 function StacksRow() {
-  const on = useUi((u) => u.photoStacks)
-  return <SwitchRow label={tr('photos.stacks')} checked={on} onChange={(photoStacks) => useUi.getState().set({ photoStacks })} />
+  const [on, set] = useStacked()
+  return <SwitchRow label={tr('photos.stacks')} checked={on} onChange={set} />
+}
+/** Everything in what is open side by side, or on stacks. Only where there are some. */
+function StacksButton({ shown }: { shown: boolean }) {
+  const { view, filter } = useApp(), [on, set] = useStacked()
+  if (view === 'trash' || pictureIn(filter) || (on && !shown)) return null
+  const label = on ? tr('photos.stacks-hide') : tr('photos.stacks-show')
+  return (
+    <GlassButton className="size-(--ctl)" title={label} aria-label={label} aria-pressed={on} onClick={() => set(!on)}>
+      {on ? <GridView className="size-5" /> : <Stacks className="size-5" />}
+    </GlassButton>
+  )
 }
 
-function LooseRow() {
-  const { filter, setFilter } = useApp()
-  const on = filter.tokens.some((t) => t.k === 'kind' && t.id === LOOSE)
-  return <SwitchRow label={tr('photos.unassigned')} checked={on} onChange={(v) => setFilter({ ...filter, tokens: [...filter.tokens.filter((t) => t.k !== 'kind' || t.id !== LOOSE), ...(v ? [{ k: 'kind' as const, id: LOOSE }] : [])] })} />
+/** The top one flies to its place in it when a photo is closed; more than these would only fill the page. */
+const FLY = 300
+/** A stack with others in it: what it is called stands on it, a tap opens it. */
+function PileTile({ m, heap: { pile, list }, style }: { m: Media; heap: Heap<Shown>; style: React.CSSProperties }) {
+  const { doc, filter } = useApp()
+  const src = useAnySrc(m, 400), n = list.length
+  const { title, sub } = pileName(doc, pile), here = new Set(list.map((x) => x.id))
+  const under = [...new Set([...pile.cover.filter((id) => here.has(id)), ...list.map((x) => x.id)])].filter((id) => id !== m.id).slice(0, 2)
+  return (
+    <button
+      className="photo-stack map-photo-lift absolute! bg-transparent outline-offset-[-3px]"
+      style={style}
+      title={[title, sub, tr('photos.stack-n', { n })].filter(Boolean).join(' · ')}
+      data-pile={pile.id}
+      onClick={() => useUi.getState().go({ view: 'photos', photoPage: 'all', filter: inPile(filter, pile.id) })}
+    >
+      {under.map((id, i) => <Under key={id} id={id} i={i} />)}
+      <span data-stack={list.slice(0, FLY).map((x) => x.id).join(' ')} className={cn('map-print relative block overflow-hidden', !src && 'bg-foreground/[0.06]')}>
+        {src && <img src={src} alt="" draggable={false} className="size-full object-cover" />}
+        <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 to-transparent px-2 pt-6 pb-1.5 text-left text-white">
+          <span className="line-clamp-2 text-sm leading-4.5 font-semibold">{title}</span>
+          {sub && <span className="block truncate text-2xs">{sub}</span>}
+        </span>
+      </span>
+      <span className="map-count">{number(n)}</span>
+    </button>
+  )
 }
 
 /** One photo: whole, in a tile of its own shape, or cut to a square. */
@@ -337,7 +400,7 @@ function Albums() {
           <div className={cn(albumGrid, 'grid-cols-3')}>
             <AlbumCard name={tr('common.all')} count={every?.total ?? all.length} cover={all[0]} onOpen={() => open(null)} />
             <AlbumCard name={tr('photos.unassigned')} count={others?.total ?? loose.length} cover={others?.entries[0] ?? loose[0]} onOpen={() => open({ k: 'kind', id: LOOSE })} />
-            <AlbumCard name={tr('common.unnamed')} count={faces?.unnamed ?? unnamed.length} cover={unnamed[0]?.m} shape={unnamed[0]?.shape} onOpen={() => useUi.getState().set({ photoPage: 'unnamed' })} />
+            <AlbumCard name={tr('common.unnamed')} count={faces?.unnamed ?? unnamed.length} cover={unnamed[0]?.m} shape={unnamed[0]?.shape} onOpen={() => useUi.getState().go({ photoPage: 'unnamed' })} />
           </div>
           {groups.map(([title, list]) =>
             list.length ? (
@@ -465,7 +528,6 @@ function UnnamedSpots() {
         )}
       </div>
       <div className={bar}>
-        <AlbumsButton />
         <GlassGroup className="h-(--ctl) gap-2 px-4 text-sm font-medium">
           {tr('common.unnamed')} <span className="text-muted-foreground tabular-nums">{(every?.unnamed ?? spots.length).toLocaleString(locale)}</span>
         </GlassGroup>

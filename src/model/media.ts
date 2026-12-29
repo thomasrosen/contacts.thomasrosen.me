@@ -58,6 +58,8 @@ export type Copy = { id: string; name: string; at: number; by: string; on?: stri
 export type MediaProps = {
   edits?: Edits
   title?: string
+  /** SHA-256 of the whole file, where `hash` covers only its ends (`wholeSum`). Missing: nobody read it whole yet */
+  sum?: string
   /** the same file under other names (copies.ts) */
   copies?: Copy[]
   note?: string
@@ -104,6 +106,8 @@ export type MediaProps = {
   sheetBy?: number
   /** a map that is not to be seen on the big one */
   sheetOff?: boolean
+  /** the file itself says that it is a screenshot (screenshots.ts) */
+  shot?: true
   /** loaded from a profile in the web */
   source?: { service: string; user: string }
   /** PDF: how many pages */
@@ -112,6 +116,14 @@ export type MediaProps = {
   seconds?: number
   /** audio: how loud it is, a few bars from 0 to 100 (wave.ts) */
   wave?: number[]
+  /** recordings and videos: who speaks when and what else is to be heard, as a device found it (voices.ts) */
+  heard?: Heard
+  /** which version found it (`HEARD_VERSION`); missing: nobody listened yet */
+  heardBy?: number
+  /** a model wrote down by itself what is said in it (SAID_VERSION in transcribe.ts); it does so only once */
+  saidBy?: number
+  /** whose voices these are, as somebody said */
+  speakers?: Speaker[]
   /** what the columns of a table are (table.ts) */
   table?: TableInfo
   /** who took, filmed or wrote it (people, organisations), not who is on it; missing: nobody said so yet */
@@ -134,7 +146,14 @@ export type MediaProps = {
   madeWith?: string
   /** whose name is in it, but who it has nothing to do with */
   notOn?: string[]
+  /** what words that were read in it mean, where somebody said so: folded → ids; none: nothing (textFind.ts). In a text that is written they stand in it as `@{ID|words}` */
+  means?: Record<string, string[]>
 }
+
+/** Tenths of a second. `voices`: of each the pause before it speaks and how long it does, again and again. `noises`: what (soundKinds.ts), from, to. `narrow`: sounds like a telephone. */
+export type Heard = { voices: number[][]; noises?: [kind: string, from: number, to: number][]; narrow?: boolean }
+/** Whoever speaks at that second is `who`; '': nobody one wants to name. By the second, so that it still fits when somebody listens once more. */
+export type Speaker = { at: number; who: string }
 
 /** What a comment is on, and where in it: positions in percent of the picture or page. Only spots, no areas. */
 export type CommentSpot = {
@@ -178,7 +197,7 @@ export type TableInfo = {
 }
 
 /** Text that belongs to an entry: what was read in it or said in it. Not in its props: it can be long (mediaText.ts). */
-export type TextPart = { text: string; page?: number; /** x, y, width, height in percent */ at?: [number, number, number, number]; start?: number; end?: number; speaker?: string }
+export type TextPart = { text: string; page?: number; /** x, y, width, height in percent */ at?: [number, number, number, number]; /** slanted: see `Line` (ocr.ts) */ tilt?: [number, number, number]; start?: number; end?: number; speaker?: string; /** when each word of it is said, after `start`, in hundredths of a second (spoken.ts) */ words?: number[] }
 export type MediaText = { /** who or what read it, with its version; '' when it is written by hand */ by: string; parts: TextPart[] }
 /** As the server sends it. `state`: the whole text as Yjs update, `update`: only a change of it (both base64). */
 export type MediaTextRow = { media: string; seq: number; by: string; parts?: TextPart[]; state?: string; update?: string; /** too long to send around: ask for it */ more?: boolean }
@@ -216,6 +235,12 @@ export type Media = {
 
 /** Its original was in an archive only and is not found there any more: whoever has the same file brings it back. */
 export const isLost = (m: Media) => m.ready && !!m.away && !m.homes?.length && !m.props.written
+
+const SUM = /^[0-9a-f]{64}$/
+/** The checksum of the whole file. That of very big ones is not their `hash`: older versions know them only by size, beginning and end. */
+export const wholeSum = (m: { hash: string; props?: MediaProps }) => [m.hash, m.props?.sum].find((s) => s && SUM.test(s))
+/** The same `hash`, and still not the same file: they differ in the middle. */
+export const differsInside = (a: { hash: string; props?: MediaProps }, b: { hash: string; props?: MediaProps }) => !!wholeSum(a) && !!wholeSum(b) && wholeSum(a) !== wholeSum(b)
 
 /** What a device sends to change an entry. A prop set to null is removed. */
 export type MediaPatch = {
@@ -269,16 +294,22 @@ export const isSvg = ({ name, mime }: { name: string; mime: string }) => mime ==
 export const isPdf = ({ name, mime }: { name: string; mime: string }) => mime === 'application/pdf' || /\.pdf$/i.test(name)
 /** Several files in one. */
 export const isPacked = ({ name, mime }: { name: string; mime: string }) => /\.(zip|rar|7z|tar|gz|tgz|bz2|xz)$/i.test(name) || /^application\/(x-)?(zip|zip-compressed|7z-compressed|rar-compressed|vnd\.rar|gzip|tar)$/.test(mime)
-const TABLE = /\.(csv|tsv|tab|xlsx|json)$/i, TABLE_MIME = /^text\/(csv|tab-separated-values)|spreadsheetml|^application\/json$/
+const TABLE = /\.(csv|tsv|tab|xlsx)$/i, TABLE_MIME = /^text\/(csv|tab-separated-values)|spreadsheetml/
 const TEXT = /\.(md|markdown|txt)$/i
+/** Written for programs: data, settings, logs, code. */
+const CODE = /\.(json|json5|jsonc|jsonl|ndjson|geojson|topojson|webmanifest|har|ipynb|ya?ml|toml|ini|cfg|conf|config|env|properties|plist|log|xml|xsd|xslt?|rss|atom|gpx|kml|tcx|html?|xhtml|css|scss|less|m?js|cjs|jsx|tsx|vue|svelte|py|rb|php|java|kt|swift|[ch]|cpp|hpp|cs|go|rs|sh|bash|zsh|fish|bat|cmd|ps1|sql|graphql|proto|lua|diff|patch|srt|vtt|tex|bib|ics|vcf)$/i
+const CODE_MIME = /^text\/(?!plain|markdown|(x-)?rtf|csv|tab-separated-values)|^application\/((.+\+)?(json|xml|yaml)|x-yaml|toml|javascript|x-javascript|x-sh|sql)\b/
 export type DocKind = 'pdf' | 'table' | 'text' | 'audio' | 'image' | 'video' | 'file'
 /** Notes are documents too, but look like a yellow sheet and stand apart from the other files. */
 export const isNote = (m: { props: MediaProps }) => !!(m.props.comment || m.props.noteOf || m.props.sticky)
+/** Plain text that is no prose: shown letter by letter as it stands in the file, all letters of the same width. */
+export const isCode = (m: { name: string; mime: string }) => mediaKind(m) === 'file' && !isPdf(m) && !TABLE.test(m.name) && !TEXT.test(m.name) && (CODE.test(m.name) || (!TABLE_MIME.test(m.mime) && CODE_MIME.test(m.mime)))
 export function docKind(m: { name: string; mime: string }): DocKind {
   const kind = mediaKind(m)
   if (kind === 'audio' || kind === 'video') return kind
   if (kind !== 'file') return 'image'
   if (isPdf(m)) return 'pdf'
+  if (isCode(m)) return 'text'
   if (TABLE.test(m.name) || TABLE_MIME.test(m.mime)) return 'table'
   if (TEXT.test(m.name) || /^text\/(plain|markdown)/.test(m.mime)) return 'text'
   return 'file'
@@ -360,7 +391,7 @@ export const answerMaker = (m: { props: MediaProps }, by: string, yes: boolean):
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'copies' && !p.by) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'dhash', 'burst'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'copies' && !p.by) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'heard', 'heardBy', 'saidBy', 'dhash', 'burst', 'sum'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>

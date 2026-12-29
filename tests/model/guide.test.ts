@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest'
+import { durationsIn, guideIn, guideKind, guideTime, mediaInGuide, namesOfNeed, needsIn, needsOf, sourcesInGuide } from '@/model/guide'
+import { mentionsIn, withoutMarks } from '@/model/writtenText'
+
+const CAKE = `---
+Art: Rezept
+Portionen: 4
+Vorbereitung: 20 Minuten
+Backen: 1 Stunde
+Quelle: @{f1}, @{f2}
+---
+
+Von Oma.
+
+!@{cover}
+
+## Zutaten
+
+- 500 g Mehl
+
+### Für den Guss
+
+- Zucker
+
+## Zubereitung
+
+1. **Teig kneten:** 10 Minuten kneten.
+   Dann ruhen lassen.
+
+   !@{a|So sieht er aus}
+2. Backen.
+
+!@{b}
+
+3. **Abkühlen**
+   Etwa 1 Stunde.
+
+!@{c}
+
+Schmeckt auch kalt.
+
+## Tipps
+
+- Mit Sahne
+`
+
+describe('Ein Rezept', () => {
+  it('von woanders sagt oben, was es ist', () => {
+    expect(guideKind(CAKE)).toBe('recipe')
+    expect(guideKind('---\ntype: "instructions"\n---')).toBe('howto')
+    for (const none of ['', 'Art: Rezept', '---\nArt: Brief\n---\nHallo', '---\n\nText\n\n---\n']) expect(guideKind(none)).toBeUndefined()
+  })
+  it('hat Angaben, Zutaten und Schritte mit ihren Bildern', () => {
+    const g = guideIn(CAKE, 'recipe')!
+    expect(g.details.map((d) => d.label)).toEqual(['Portionen', 'Vorbereitung', 'Backen'])
+    expect(sourcesInGuide(g).map((m) => m.ids[0])).toEqual(['f1', 'f2'])
+    expect([g.cover, g.intro]).toEqual(['cover', [{ t: 'text', text: 'Von Oma.' }, { t: 'media', ids: ['cover'] }]])
+    expect(g.needs.map((p) => p.title)).toEqual(['Zutaten', 'Für den Guss'])
+    expect(g.parts.map((p) => p.title)).toEqual(['Zubereitung', 'Tipps'])
+    expect(g.parts[0].steps).toEqual([
+      { n: 1, title: 'Teig kneten', blocks: [{ t: 'text', text: '10 Minuten kneten.\nDann ruhen lassen.' }, { t: 'media', ids: ['a'], words: 'So sieht er aus' }] },
+      { n: 2, blocks: [{ t: 'text', text: 'Backen.' }, { t: 'media', ids: ['b'] }] },
+      { n: 3, title: 'Abkühlen', blocks: [{ t: 'text', text: 'Etwa 1 Stunde.' }, { t: 'media', ids: ['c'] }] },
+    ])
+    expect(g.parts[0].after).toEqual([{ t: 'text', text: 'Schmeckt auch kalt.' }])
+    expect(mediaInGuide(g)).toEqual(['cover', 'a', 'b', 'c'])
+    expect(guideTime(g)).toBe(80 * 60)
+  })
+  it('geht auch ohne Überschriften, und mit Schritten als Überschriften', () => {
+    const g = guideIn('# Toast\n- Brot\n- Käse\n\n1. Rösten\n1. Essen', 'recipe')!
+    expect([g.title, g.needs.length, g.parts[0].steps.map((s) => s.n)]).toEqual(['Toast', 1, [1, 2]])
+    const h = guideIn('## Material\n- Dübel\n## Aufbau\n### Schritt 1: Bohren\nLangsam.\n\n- gerade halten\n### Schritt 2: Schrauben\n!@{x}', 'howto')!
+    expect(h.needs.map((p) => p.title)).toEqual(['Material'])
+    expect(h.parts.flatMap((p) => p.steps).map((s) => [s.n, s.title, s.blocks.length])).toEqual([[1, 'Bohren', 2], [2, 'Schrauben', 1]])
+    // nur Zutaten, noch keine Schritte
+    const i = guideIn('## Zutaten\n- Ei\n## Text\nHallo', 'recipe')!
+    expect([i.needs.map((p) => p.title), i.parts.map((p) => p.title)]).toEqual([['Zutaten'], ['Text']])
+  })
+  it('hat Angaben und Quelle auch einfach im Text', () => {
+    const g = guideIn('# Brot\n\n**Portionen:** 2\nBacken: 1 Stunde\nRuhe:\n\nWichtig: Der Teig darf auf keinen Fall zu lange ruhen, sonst fällt er im Ofen zusammen.\n\n## Zutaten\n\nFür den Teig:\n\n- Mehl\n\n## Zubereitung\n\n1. Backen.\n\nQuelle: @{f1}\n', 'recipe')
+    expect(g.details).toEqual([{ label: 'Portionen', value: '2' }, { label: 'Backen', value: '1 Stunde' }])
+    expect([g.source, g.intro.length, g.needs[0].before.length, g.parts[0].after]).toEqual(['@{f1}', 1, 2, []])
+  })
+  it('hat Zutaten auch ohne Überschrift und eine Zubereitung ohne Nummern', () => {
+    const g = guideIn('# Ecken\n\nVon Mira.\n\n**Teig:**\n\n- Mehl\n\n**Belag:**\n\n- Nüsse\n\n## Zubereitung\n\nBacken.\n\nKühlen.', 'recipe')
+    expect([g.intro.length, g.needs[0].before.map((b) => b.t), g.parts.map((p) => [p.title, p.before.length])]).toEqual([1, ['text', 'list', 'text', 'list'], [['Zubereitung', 2]]])
+  })
+  it('kommt mit einem Text ohne alles zurecht', () => {
+    expect(guideIn('', 'recipe')).toEqual({ kind: 'recipe', details: [], intro: [], needs: [], parts: [] })
+    expect(guideIn('---\nHallo du\n---\nText', 'recipe').parts[0].title).toBe('Hallo du')
+  })
+})
+
+describe('Was ein Schritt braucht', () => {
+  it('heißt so, wie es in der Liste steht, ohne Menge und Beiwerk', () => {
+    const names = (s: string) => namesOfNeed(s).join('+')
+    expect(['500 g Mehl', '1 Hokkaido-Kürbis (etwa 1 kg)', '2 große Zwiebeln, fein gehackt', 'Salz und Pfeffer', '1 Prise Salz', '½ TL Zimt', '25–30 Stück Datteln', 'etwas Öl zum Braten', '1 Pck. Backpulver', 'Mehl Type 405', '2 EL Crème fraîche', 'nach Belieben', '130 g Zucker, 1 Pck. Vanillezucker'].map(names)).toEqual(['Mehl', 'Hokkaido-Kürbis', 'Zwiebeln', 'Salz+Pfeffer', 'Salz', 'Zimt', 'Datteln', 'Öl', 'Backpulver', 'Mehl', 'Crème fraîche', '', 'Zucker+Vanillezucker'])
+    expect(['2 cups of flour', '200 ml coconut milk', 'salt and pepper', '1 large onion, chopped'].map(names)).toEqual(['flour', 'coconut milk', 'salt+pepper', 'onion'])
+  })
+  it('sind die Zutaten, die er nennt', () => {
+    const g = guideIn('## Zutaten\n- 1 Kürbis\n- 2 Zwiebeln\n- 800 ml Gemüsebrühe\n- 200 ml Kokosmilch\n- Salz und Pfeffer\n### Oben drauf\n- 50 g Kürbiskerne\n- 1 EL @{oil|Kürbiskernöl}\n## Zubereitung\n1. Den Kürbis schälen, die Zwiebel würfeln.\n2. Brühe angießen und mit Salz würzen.\n3. **Fertig:** Kerne rösten und mit dem Öl darübergeben.\n4. Essen.', 'recipe'), all = needsIn(g)
+    expect(g.parts[0].steps.map((s) => needsOf(s, all).map((n) => n.names[0]))).toEqual([['Kürbis', 'Zwiebeln'], ['Gemüsebrühe', 'Salz'], ['Kürbiskerne', 'Kürbiskernöl'], []])
+    expect([all[1].short, all[4].short, all[6].short]).toEqual(['Zwiebeln', 'Salz, Pfeffer', '@{oil|Kürbiskernöl}'])
+  })
+})
+
+describe('Eine Dauer', () => {
+  const of = (s: string) => durationsIn(s).map((d) => [s.slice(d.from, d.to), d.seconds, ...(d.most ? [d.most] : [])])
+  it('wird in vielen Schreibweisen erkannt', () => {
+    expect(of('20 Minuten kochen, 30 Sek. rühren')).toEqual([['20 Minuten', 1200], ['30 Sek.', 30]])
+    expect(of('1 Stunde und 30 Minuten')).toEqual([['1 Stunde und 30 Minuten', 5400]])
+    expect(of('1,5 Std. oder 1½ h')).toEqual([['1,5 Std.', 5400], ['1½ h', 5400]])
+    expect(of('10–15 Min.')).toEqual([['10–15 Min.', 600, 900]])
+    expect(of('10 bis 15 Minuten')).toEqual([['10 bis 15 Minuten', 600, 900]])
+    expect(of('eine halbe Stunde, eine Minute, 1:30 Stunden')).toEqual([['eine halbe Stunde', 1800], ['eine Minute', 60], ['1:30 Stunden', 5400]])
+    expect(of('Bake for 5 to 7 minutes, rest half an hour')).toEqual([['5 to 7 minutes', 300, 420], ['half an hour', 1800]])
+  })
+  it('ist keine Uhrzeit, keine Zeitmarke und keine Menge', () => {
+    for (const s of ['um 8 Uhr', 'um 18:30', '- 1:12 **Anna:** Hallo', '200 g', '3 Tage haltbar', 'alle Minuten', '2 Stück', 'Minute']) expect(of(s)).toEqual([])
+  })
+})
+
+describe('Eine Datei im Text', () => {
+  it('wird gezeigt, wenn ein ! davor steht', () => {
+    const text = 'Danke!@{a} und !@{b|Bild}\n!@{c}'
+    expect(mentionsIn(text).map((m) => [m.ids[0], !!m.shown, text.slice(m.from, m.to), text.slice(m.start, m.end)])).toEqual([['a', false, '@{a}', ''], ['b', true, '!@{b|Bild}', 'Bild'], ['c', true, '!@{c}', '']])
+    expect(withoutMarks('x !@{b|Bild}')).toBe('x Bild')
+  })
+})

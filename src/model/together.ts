@@ -102,6 +102,6 @@ export function sortPeople<T>(list: T[], { by, desc }: { by: 'relevant' | 'name'
   return desc === (by === 'relevant') ? sorted : sorted.reverse()
 }
 
-/** Why somebody is listed: "Onkel/Tante · Volt Berlin · 3 Fotos · 1 Termin"; several organisations are only counted. */
+/** Why somebody is listed: "Onkel/Tante · Stadtchor · 3 Fotos · 1 Termin"; several organisations are only counted. */
 export const togetherText = (doc: Y.Doc, id: string, other: string, { orgs, photos, events }: Together) =>
   [kinText(kinName(doc, other, id) ?? ''), orgs.length === 1 ? displayName(getThing(doc, orgs[0])) : !!orgs.length && tr('together.n-orgs', { n: orgs.length }), !!photos && tr('together.n-photos', { n: number(photos) }), !!events && tr('together.n-events', { n: number(events) })].filter(Boolean).join(' · ')

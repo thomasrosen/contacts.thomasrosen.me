@@ -5,6 +5,7 @@ import wasm from 'libheif-js/libheif-wasm/libheif.wasm?url'
  * it itself. libheif is loaded when the first one is met.
  */
 
+export type HeicJob = { n: number; file: Blob }
 export type HeicAnswer = { n: number; bitmap: ImageBitmap | null }
 
 let loading: ReturnType<typeof load> | null = null
@@ -34,7 +35,7 @@ async function decode(file: Blob): Promise<ImageBitmap | null> {
 
 // one after the other: each takes 50 MB and more
 let line: Promise<unknown> = Promise.resolve()
-self.onmessage = ({ data: { n, file } }: MessageEvent<{ n: number; file: Blob }>) => {
+self.onmessage = ({ data: { n, file } }: MessageEvent<HeicJob>) => {
   line = line.then(async () => {
     const bitmap = await decode(file).catch((err) => {
       console.error('heic', err)

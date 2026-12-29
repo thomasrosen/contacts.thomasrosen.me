@@ -3,7 +3,8 @@ import type * as Y from 'yjs'
 import { spotOn } from './faceOf'
 import { facePrints, sameSpot } from './faces'
 import { asShown, circleOf, hasPicture, spotsOf, turnOf, type Circle, type Media, type Shape, type Turn } from './media'
-import { findMedia, frameBlob, hasAll, library, mediaBlob } from './mediaStore'
+import { findMedia, hasAll, library } from './mediaStore'
+import { frameBlob, mediaBlob } from './mediaPictures'
 import { getThing, isDeleted, kindOf, resolveWho } from './ops'
 import { KIND } from './schema'
 
@@ -158,17 +159,23 @@ function people(doc: Y.Doc) {
   const { live } = library()
   if (known?.lib !== live) {
     const map: NonNullable<typeof known>['people'] = new Map()
+    // added to the same list: a new one each time takes ever longer with hundreds of pictures of somebody
+    const add = (who: string, x: { m: string; print: Float32Array }) => {
+      const list = map.get(who)
+      if (list) list.push(x)
+      else map.set(who, [x])
+    }
     for (const m of live) {
       if (!entries.has(m.id)) continue
       for (const { who, at } of namedFaces(doc, m)) {
         const print = seenAt(m, at)?.print
-        if (print) map.set(who, [...(map.get(who) ?? []), { m: m.id, print }])
+        if (print) add(who, { m: m.id, print })
       }
     }
     if (!hasAll()) {
       if (!olderNamed) void readOlder(doc).catch((err) => console.error('faces', err))
       const here = new Set(live.map((m) => m.id))
-      for (const { who, m, print } of olderNamed ?? []) if (!here.has(m)) map.set(who, [...(map.get(who) ?? []), { m, print }])
+      for (const { who, m, print } of olderNamed ?? []) if (!here.has(m)) add(who, { m, print })
     }
     known = { lib: live, people: map }
   }

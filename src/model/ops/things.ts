@@ -1,0 +1,357 @@
+import * as Y from 'yjs'
+import { locale, tr } from '../../i18n'
+import { extraOf, linesToText, addressLines, partsOf } from '../address'
+import { uid } from '../ids'
+import { docIndex } from './links'
+import { handleOf } from './profiles'
+import { getRoots, KIND, type YThing, type YProp, type HistoryItem } from '../schema'
+import { wordText } from '../words'
+
+/** Sorting names (German rules); much faster than localeCompare for long lists. */
+export const collator = new Intl.Collator(locale)
+let orderSeq = 0
+/** Time based order value, so concurrent appends from two devices interleave sensibly. */
+const order = () => Date.now() + (orderSeq++ % 1000) / 1000
+
+/** Edits by the same person within this window are one history step. */
+const HISTORY_WINDOW = 10 * 60 * 1000
+
+// ---------------------------------------------------------------- things
+
+export const getThing = (doc: Y.Doc, id: string | undefined) => (id ? getRoots(doc).things.get(id) : undefined)
+/** The id of a thing: its key in the document. */
+export const thingIdOf = (t: YThing | undefined) => t?._item?.parentSub ?? undefined
+export const kindOf = (t: YThing | undefined) => (t?.get('kind') as string) ?? ''
+export const isDeleted = (t: YThing | undefined) => !t || !!t.get('deletedAt')
+
+/**
+ * Edits by the same person within this window keep the first stamp: every overwritten value stays
+ * in the document as a tombstone, so re-stamping on each change made it grow fast.
+ */
+const STAMP_WINDOW = 60 * 1000
+
+export function stamp(t: Y.Map<unknown>, user: string) {
+  const at = t.get('updatedAt') as number | undefined
+  const by = t.get('updatedBy')
+  if (by === user && at && Date.now() - at < STAMP_WINDOW) return
+  t.set('updatedAt', Date.now())
+  if (by !== user) t.set('updatedBy', user)
+}
+export const touch = (doc: Y.Doc, user: string, t: YThing) => doc.transact(() => stamp(t, user))
+
+function propsMap(t: YThing) {
+  let m = t.get('props') as Y.Map<YProp> | undefined
+  if (!m) {
+    m = new Y.Map<YProp>()
+    t.set('props', m)
+  }
+  return m
+}
+
+/** extra: further plain string attributes (an address's parts and period, see address.ts) */
+export type PropInit = { value?: string; label?: string; comment?: string; text?: boolean; extra?: Record<string, string> }
+
+export function createThing(doc: Y.Doc, user: string, kind: string, props: ({ key: string } & PropInit)[] = [], id: string = uid((x) => getRoots(doc).things.has(x))) {
+  doc.transact(() => {
+    const t = new Y.Map<unknown>()
+    getRoots(doc).things.set(id, t)
+    t.set('kind', kind)
+    t.set('createdAt', Date.now())
+    t.set('createdBy', user)
+    stamp(t, user)
+    for (const p of props) addPropRaw(t, user, p.key, p)
+  })
+  return id
+}
+
+export function liveThings(doc: Y.Doc, kind?: string): [string, YThing][] {
+  const { things } = getRoots(doc)
+  const ids = kind ? docIndex(doc)?.byKind.get(kind) : undefined
+  if (ids) {
+    const out: [string, YThing][] = []
+    for (const id of ids) {
+      const t = things.get(id)
+      if (t && !isDeleted(t)) out.push([id, t])
+    }
+    return out
+  }
+  return [...things.entries()].filter(([, t]) => !isDeleted(t) && (!kind || kindOf(t) === kind))
+}
+
+export function softDeleteThing(doc: Y.Doc, user: string, id: string, deleted = true) {
+  const t = getThing(doc, id)
+  if (!t) return
+  doc.transact(() => {
+    if (deleted) {
+      t.set('deletedAt', Date.now())
+      t.set('deletedBy', user)
+    } else {
+      t.delete('deletedAt')
+      t.delete('deletedBy')
+      t.delete('mergedInto')
+    }
+    stamp(t, user)
+  })
+}
+
+/** About how many IDs an address book has. */
+export function idsIn(doc: Y.Doc) {
+  let n = 0
+  for (const t of getRoots(doc).things.values()) n += 1 + ((t.get('props') as Y.Map<YProp> | undefined)?.size ?? 0)
+  return n
+}
+
+// ---------------------------------------------------------------- props
+
+export const propValue = (p: YProp) => {
+  const v = p.get('value')
+  return v instanceof Y.Text ? v.toString() : String(v ?? '')
+}
+
+/** Live props, optionally of one key, in display order. */
+export function propsOf(t: YThing | undefined, key?: string): [string, YProp][] {
+  const m = t?.get('props') as Y.Map<YProp> | undefined
+  if (!m) return []
+  return [...m.entries()]
+    .filter(([, p]) => !p.get('deletedAt') && (!key || p.get('key') === key))
+    .sort((a, b) => ((a[1].get('order') as number) ?? 0) - ((b[1].get('order') as number) ?? 0))
+}
+
+/**
+ * First non-empty value of a key ("single-valued" props). Same result as
+ * propsOf(t, key).find(non-empty), without building and sorting a list (called very often).
+ */
+export const val = (t: YThing | undefined, key: string) => {
+  const m = t?.get('props') as Y.Map<YProp> | undefined
+  if (!m) return ''
+  let best = '', bestOrder = Infinity
+  for (const p of m.values()) {
+    if (p.get('key') !== key || p.get('deletedAt')) continue
+    const o = (p.get('order') as number) ?? 0
+    if (o >= bestOrder) continue
+    const v = propValue(p)
+    if (!v.trim()) continue
+    best = v
+    bestOrder = o
+  }
+  return best
+}
+
+export function addPropRaw(t: YThing, user: string, key: string, init: PropInit = {}) {
+  const props = propsMap(t), id = uid((x) => props.has(x)), p = new Y.Map<unknown>()
+  props.set(id, p)
+  p.set('key', key)
+  p.set('value', init.text ? new Y.Text(init.value ?? '') : (init.value ?? ''))
+  if (init.label) p.set('label', init.label)
+  if (init.comment) p.set('comment', init.comment)
+  for (const [k, v] of Object.entries(init.extra ?? {})) if (v) p.set(k, v)
+  p.set('order', order())
+  p.set('createdAt', Date.now())
+  p.set('createdBy', user)
+  stamp(p, user)
+  return id
+}
+
+export function addProp(doc: Y.Doc, user: string, t: YThing, key: string, init: PropInit = {}) {
+  let id = ''
+  doc.transact(() => {
+    id = addPropRaw(t, user, key, init)
+    stamp(t, user)
+  })
+  return id
+}
+
+function snapshotIfNeeded(p: YProp, user: string, prevValue?: string, force = false) {
+  const at = p.get('updatedAt') as number | undefined
+  const by = p.get('updatedBy') as string | undefined
+  const value = prevValue ?? propValue(p)
+  const label = p.get('label') as string | undefined
+  const comment = p.get('comment') as string | undefined
+  const extra = extraOf(p)
+  const hasExtra = Object.keys(extra).length > 0
+  if (!value.trim() && !label && !comment && !hasExtra) return
+  if (!force && by === user && at && Date.now() - at < HISTORY_WINDOW) return
+  let h = p.get('history') as Y.Array<HistoryItem> | undefined
+  if (!h) {
+    h = new Y.Array<HistoryItem>()
+    p.set('history', h)
+  }
+  const last = h.length ? h.get(h.length - 1) : undefined
+  if (last && last.value === value && last.label === label && last.comment === comment && JSON.stringify(last.extra ?? {}) === JSON.stringify(extra)) return
+  h.push([{ value, label, comment, at, by, ...(hasExtra ? { extra } : {}) }])
+}
+
+export const propById = (t: YThing, id: string) => (t.get('props') as Y.Map<YProp> | undefined)?.get(id)
+
+/**
+ * Change value, label, comment or another plain string attribute (e.g. an address part) of a
+ * prop; keeps who/when and a coalesced history.
+ */
+export function setProp(doc: Y.Doc, user: string, t: YThing, propId: string, field: string, v: string) {
+  const p = propById(t, propId)
+  if (!p) return
+  if ((field === 'value' ? propValue(p) : ((p.get(field) as string) ?? '')) === v) return
+  doc.transact(() => {
+    snapshotIfNeeded(p, user)
+    if (field === 'value' && p.get('value') instanceof Y.Text) {
+      const text = p.get('value') as Y.Text
+      text.delete(0, text.length)
+      text.insert(0, v)
+    } else if (v || field === 'value') p.set(field, v)
+    else p.delete(field)
+    stamp(p, user)
+    stamp(t, user)
+  })
+}
+
+/** For Y.Text props edited in place: call before applying a local edit. */
+export function beforeTextEdit(doc: Y.Doc, user: string, t: YThing, propId: string, prevText: string) {
+  const p = propById(t, propId)
+  if (!p) return
+  doc.transact(() => {
+    snapshotIfNeeded(p, user, prevText)
+    stamp(p, user)
+    stamp(t, user)
+  })
+}
+
+/** Set a single-valued prop (first entry of that key, created if missing). */
+export function setVal(doc: Y.Doc, user: string, t: YThing, key: string, v: string) {
+  const first = propsOf(t, key)[0]
+  if (first) setProp(doc, user, t, first[0], 'value', v)
+  else addProp(doc, user, t, key, { value: v })
+}
+
+export function removeProp(doc: Y.Doc, user: string, t: YThing, propId: string) {
+  const p = propById(t, propId)
+  if (!p) return
+  doc.transact(() => {
+    snapshotIfNeeded(p, user, undefined, true)
+    p.set('deletedAt', Date.now())
+    p.set('deletedBy', user)
+    stamp(t, user)
+  })
+}
+
+export function historyOf(p: YProp): HistoryItem[] {
+  const h = p.get('history') as Y.Array<HistoryItem> | undefined
+  if (!h) return []
+  // a dropped concurrent value may have been recorded by two devices at once: show it once
+  const seen = new Set<string>()
+  return h
+    .toArray()
+    .filter((e) => !e.conflict || (!seen.has(e.conflict) && !!seen.add(e.conflict)))
+    .reverse()
+}
+
+/** Props of a key that were deleted (newest first), to show in a field's history. */
+export function deletedPropsOf(t: YThing | undefined, key: string): [string, YProp][] {
+  const m = t?.get('props') as Y.Map<YProp> | undefined
+  return [...(m?.entries() ?? [])]
+    .filter(([, p]) => p.get('deletedAt') && p.get('key') === key)
+    .sort((a, b) => (b[1].get('deletedAt') as number) - (a[1].get('deletedAt') as number))
+}
+
+// ---------------------------------------------------------------- labels (address-book wide suggestions)
+
+export function storedLabels(doc: Y.Doc, key: string) {
+  return [...(getRoots(doc).labels.get(key)?.keys() ?? [])]
+}
+export function rememberLabel(doc: Y.Doc, key: string, label: string) {
+  label = label.trim()
+  if (!label) return
+  const { labels } = getRoots(doc)
+  doc.transact(() => {
+    let m = labels.get(key)
+    if (!m) {
+      m = new Y.Map<number>()
+      labels.set(key, m)
+    }
+    if (!m.has(label)) m.set(label, Date.now())
+  })
+}
+export function forgetLabel(doc: Y.Doc, key: string, label: string) {
+  getRoots(doc).labels.get(key)?.delete(label)
+}
+
+// ---------------------------------------------------------------- display
+
+export function displayName(t: YThing | undefined): string {
+  if (!t) return '?'
+  const ix = t.doc ? docIndex(t.doc) : null
+  if (!ix) return computeDisplayName(t)
+  let name = ix.names.get(t)
+  if (name === undefined) ix.names.set(t, (name = computeDisplayName(t)))
+  return name
+}
+
+/**
+ * The date with a certain label ("Geburtstag", "Gegründet"): dates of people and organisations
+ * are all props `date`, the label says which one it is. A filled one comes before an empty one.
+ */
+export function dateWithLabel(t: YThing | undefined, label: string): [string, YProp] | undefined {
+  const m = t?.get('props') as Y.Map<YProp> | undefined
+  if (!m) return undefined
+  // called very often (every connection), so without building and sorting a list
+  const wanted = label.toLowerCase()
+  let best: [string, YProp] | undefined, bestFilled = false, bestOrder = Infinity
+  for (const [id, p] of m) {
+    if (p.get('key') !== 'date' || p.get('deletedAt') || String(p.get('label') ?? '').trim().toLowerCase() !== wanted) continue
+    const filled = !!propValue(p).trim(), o = (p.get('order') as number) ?? 0
+    if (best && (filled === bestFilled ? o >= bestOrder : bestFilled)) continue
+    best = [id, p]
+    bestFilled = filled
+    bestOrder = o
+  }
+  return best
+}
+
+/** Labels of the dates that say when a connection or an event begins and ends. */
+export const DATE_LABELS = { start: 'Beginn', end: 'Ende' } as const
+export type DateKey = keyof typeof DATE_LABELS
+export const isDateKey = (key: string): key is DateKey => key in DATE_LABELS
+
+export const dateOf = (t: YThing | undefined, which: DateKey) => dateWithLabel(t, DATE_LABELS[which])
+/** Its value ("2023-10"), '' without one. */
+export const dateVal = (t: YThing | undefined, which: DateKey) => {
+  const p = dateOf(t, which)?.[1]
+  return p ? propValue(p) : ''
+}
+/** Change it; the entry is created when it is missing. */
+export function setDate(doc: Y.Doc, user: string, t: YThing, which: DateKey, v: string) {
+  const entry = dateOf(t, which)
+  if (entry) setProp(doc, user, t, entry[0], 'value', v)
+  else addProp(doc, user, t, 'date', { label: DATE_LABELS[which], value: v })
+}
+
+/** "2 Personen", "1 Organisation", "2 Personen, 1 Organisation" */
+export function countByKind(doc: Y.Doc, ids: string[]): string {
+  const orgs = ids.filter((id) => kindOf(getThing(doc, id)) === KIND.org).length
+  const people = ids.length - orgs
+  return [people && tr('common.n-persons-count', { n: people }), orgs && tr('common.n-orgs-count', { n: orgs })].filter(Boolean).join(', ')
+}
+
+function computeDisplayName(t: YThing): string {
+  const kind = kindOf(t)
+  const word = () => wordText(t.doc, val(t, 'label').trim())
+  if (kind === KIND.org) return val(t, 'name') || tr('thing.org-unnamed')
+  if (kind === KIND.category) return word() || tr('thing.category')
+  if (kind === KIND.role) return word() || tr('common.role')
+  if (kind === KIND.generation) return word() || tr('common.generation')
+  if (kind === KIND.orgCategory || kind === KIND.addressLabel) return word() || tr('thing.category-unnamed')
+  if (kind === KIND.place) {
+    const adr = propsOf(t, 'adr')[0]?.[1]
+    return (adr && propValue(adr).trim()) || linesToText(addressLines(partsOf(adr)).slice(0, 1)) || tr('common.place-no-name')
+  }
+  if (kind === KIND.event) return val(t, 'title').trim() || tr('thing.event-unnamed')
+  if (kind === KIND.topic) return word() || tr('thing.thing-unnamed')
+  if (kind === KIND.fact) return val(t, 'text') || tr('thing.fact-unnamed')
+  if (kind === KIND.socialService) return val(t, 'label') || tr('common.online-profile')
+  const full = [val(t, 'givenName'), val(t, 'additionalName'), val(t, 'familyName')].filter(Boolean).join(' ')
+  if (full) return full
+  const nick = val(t, 'nickname')
+  if (nick) return nick
+  const handle = handleOf(t)
+  if (handle) return handle
+  return val(t, 'org') || val(t, 'email') || val(t, 'tel') || tr('common.no-name')
+}
