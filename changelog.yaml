@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.18.0
+  summary:
+    de-DE: Transkripte sind jetzt ganz normale Listen, mit der Zeit am Anfang jeder Zeile.
+    en-GB: Transcripts are now ordinary lists, with the time at the start of each line.
+  changes:
+    - area: documents
+      text:
+        de-DE: Neue Transkripte bestehen aus kurzen Einträgen mit Zeit, Sprecher und Text. Ältere bleiben, wie sie sind.
+        en-GB: New transcripts are made of short entries with time, speaker and text. Older ones stay as they are.
+    - area: documents
+      text:
+        de-DE: Wer spricht, ist im Transkript mit dem Kontakt verknüpft, sobald die Stimme einen Namen hat.
+        en-GB: Whoever speaks is linked to their contact in the transcript as soon as the voice has a name.
+    - area: photos
+      text:
+        de-DE: Im Transkript eines Videos springt ein Klick auf die Zeit an diese Stelle im Video.
+        en-GB: In the transcript of a video, a click on the time jumps to that point in the video.
+
 - version: 1.17.0
   summary:
     de-DE: Bei Aufnahmen und Videos siehst du jetzt, wer wann spricht. Benannte Stimmen werden in anderen Aufnahmen vorgeschlagen.

@@ -5,7 +5,7 @@ import type { Media } from './media'
 import { linkMedia, mediaOf, patchMedia } from './mediaStore'
 import { openText } from './mediaText'
 import { displayName, getThing, resolveWho, uid } from './ops'
-import { linesOf, sayVoice, voicesOf, type Voice } from './voices'
+import { renamed, sayVoice, voicesOf, type Voice } from './voices'
 
 /** What somebody without a name is called: by their place among all voices. */
 export const voiceNumber = (v: Pick<Voice, 'n'>) => tr('voices.numbered', { n: v.n[0] + 1 })
@@ -14,14 +14,14 @@ export const voicesIn = (doc: Y.Doc, m: Media) => voicesOf(m, (id) => resolveWho
 
 /** Says whose voice it is, in the transcripts too: a person, '' for nobody one wants to name, null for not known any more. */
 export async function nameVoice(doc: Y.Doc, user: string, m: Media, v: Voice, who: string | null) {
-  const voices = voicesIn(doc, m), was = v.who ? [voiceName(doc, v)] : [], name = who ? displayName(getThing(doc, who)) : voiceNumber(v)
+  const voices = voicesIn(doc, m), was = v.who ? [v.who, voiceName(doc, v)] : [], name = who ? displayName(getThing(doc, who)) : voiceNumber(v)
   patchMedia(m.id, sayVoice(mediaOf(m.id) ?? m, user, v, who))
   for (const t of transcriptsOf(m.id)) {
-    const o = await openText(t.id), places = linesOf(o.text.toString(), voices, v.n, was).reverse()
+    const o = await openText(t.id), places = renamed(o.text.toString(), voices, v.n, was, name, who || undefined)
     o.text.doc!.transact(() => {
-      for (const [from, to] of places) {
+      for (const { from, to, insert } of places) {
         o.text.delete(from, to - from)
-        o.text.insert(from, name)
+        o.text.insert(from, insert)
       }
     })
     o.close()

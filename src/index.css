@@ -1062,6 +1062,8 @@ a[x-apple-data-detectors] {
   height: 2.5em;
   overflow: hidden;
   border-radius: 50%;
+  /* in a list the lines begin further left */
+  text-indent: 0;
   background: var(--a, linear-gradient(#d4d4d8, #71717a)) center / cover;
   color: white;
   font-weight: 600;

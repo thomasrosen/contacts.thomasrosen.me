@@ -161,7 +161,7 @@ test.describe('MCP: was damit geht', () => {
     // the words are those of the person, not of the AI
     expect(made.json.madeBy.map((x: Any) => x.id)).toEqual([who])
     const read = await call(request, secret, 'get_media', { id: made.json.id, with: 'text' })
-    expect(read.json.text[0].text).toBe('[0:00 Person 1] Wann bist du umgezogen?\n\n[0:02 Anna] Im Mai.')
+    expect(read.json.text[0].text).toBe('- 0:00 **Person 1:** Wann bist du umgezogen?\n- 0:02 **Anna:** Im Mai.')
     // a document of its own, with its earlier versions once somebody goes on with it
     expect(read.json.transcripts).toEqual([made.json.transcript])
     const words = await call(request, secret, 'get_media', { id: made.json.transcript })
@@ -179,10 +179,10 @@ test.describe('MCP: was damit geht', () => {
     expect(named.error, named.text).toBe(false)
     expect(named.json).toMatchObject({ speakers: [{ speaker: 1, speaks: [[0, 4]] }, { speaker: 2, who: { id: person.id }, seconds: 3 }], sounds: [{ sound: 'applause', from: 8, to: 9.5 }], shows: [{ id: person.id }] })
     const text = async () => (await call(request, secret, 'get_media', { id: words.json.id, with: 'text' })).json.text[0].text
-    expect(await text()).toBe(`[0:00 Sprecher 1] Hallo\n\n[0:05 ${person.name}] Guten Tag`)
+    expect(await text()).toBe(`- 0:00 **Sprecher 1:** Hallo\n- 0:05 **@{${person.id}|${person.name}}:** Guten Tag`)
     const off = await call(request, secret, 'name_speaker', { id, speaker: 2 })
     expect(off.json.speakers[1].who).toBeUndefined()
-    expect(await text()).toBe('[0:00 Sprecher 1] Hallo\n\n[0:05 Sprecher 2] Guten Tag')
+    expect(await text()).toBe('- 0:00 **Sprecher 1:** Hallo\n- 0:05 **Sprecher 2:** Guten Tag')
   })
 
   test('ein Profilbild, ausgeschnitten auf dem Server, ohne dass ein Gerät dabei ist', async ({ request }) => {
