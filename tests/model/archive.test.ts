@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { createServer, type IncomingMessage } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { dirname, join } from 'node:path'
 import * as encoding from 'lib0/encoding'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -401,4 +403,72 @@ test('Was auf der Platte kaputtging, löscht die Cloud nicht', async () => {
   await new Promise((r) => setTimeout(r, 1500))
   expect(c.kept.files.has('foto001')).toBe(true)
   expect(!!(await c.one('1.bin'))!.away).toBe(false)
+})
+
+/** A bucket that speaks the way of S3, on this computer. */
+async function bucket() {
+  const kept = new Map<string, Buffer>(), seen: IncomingMessage['headers'][] = []
+  const server = createServer(async (q, r) => {
+    const parts: Buffer[] = []
+    for await (const p of q) parts.push(p as Buffer)
+    const body = Buffer.concat(parts), at = q.url!, there = kept.get(at)
+    seen.push(q.headers)
+    if (createHash('sha256').update(body).digest('hex') !== q.headers['x-amz-content-sha256']) return r.writeHead(400).end()
+    if (q.method === 'PUT') return void (kept.set(at, body), r.end())
+    if (q.method === 'DELETE') return void (kept.delete(at), r.writeHead(204).end())
+    if (!there) return r.writeHead(404).end()
+    const [, from, to] = /bytes=(\d+)-(\d*)/.exec(q.headers.range ?? '') ?? []
+    if (from === undefined) return r.writeHead(200, { 'content-length': there.length }).end(there)
+    const part = there.subarray(Number(from), to ? Number(to) + 1 : undefined)
+    r.writeHead(206, { 'content-length': part.length, 'content-range': `bytes ${from}-${Number(from) + part.length - 1}/${there.length}` }).end(part)
+  })
+  await new Promise<void>((done) => server.listen(0, done))
+  end.push(() => (server.closeAllConnections(), server.close()))
+  return { kept, seen, r2: { account: '', bucket: 'fotos', key: 'k', secret: 's', endpoint: `http://localhost:${(server.address() as AddressInfo).port}` } }
+}
+
+test.each(['folder', 'r2'] as const)('Als Cloud: nimmt Originale an und löscht nur eigene, die ein Archiv gerade gelesen hat (%s)', async (files) => {
+  const s3 = await bucket(), as = { database: 'local', kind: 'relay', files, r2: s3.r2 } as const
+  file('schon da.bin', 'gehört mir')
+  s3.kept.set('/fotos/fremd', Buffer.from('fremd'))
+  const a = await archive(as)
+  const ask = (path: string, init?: RequestInit) => a.peers.request(new Request(`https://x${path}`, init)), sent = (method: string, x: object) => ({ method, body: JSON.stringify(x), headers: { 'content-type': 'application/json' } }), post = (path: string, x: object) => ask(path, sent('POST', x))
+  const sum = (data: string) => createHash('sha256').update(data).digest('hex')
+  for (const n of [1, 2]) {
+    const data = `Inhalt ${n}`
+    await post(`/media/foto00${n}`, { by: 'anna', at: Date.UTC(2025, 2, 4), name: `${n}.bin`, mime: 'application/octet-stream', size: data.length, hash: sum(data), props: {}, links: [] })
+    expect((await ask(`/media/foto00${n}/file`, { method: 'PUT', body: data, headers: { 'content-length': String(data.length) } })).ok).toBe(true)
+  }
+  const own = () => (files === 'r2' ? [...s3.kept.keys()].filter((k) => k !== '/fotos/fremd') : (readdirSync(join(disk(), '.contacts'), { recursive: true }) as string[]).filter((p) => /originals.*foto/.test(p)))
+  expect(own()).toHaveLength(2)
+  expect(lying()).toEqual(['schon da.bin'])
+  expect(await (await ask('/media/foto001/original')).text()).toBe('Inhalt 1')
+  expect(await (await ask('/media/foto001/original', { headers: { range: 'bytes=2-4' } })).text()).toBe('hal')
+  // an archive that has both, but read only one of them right
+  await post('/media/servers', { id: 'platte', name: 'Platte', kind: 'archive', frees: true })
+  await post('/media/held', { server: 'platte', files: [1, 2].map((n) => ({ id: `foto00${n}`, hash: sum(`Inhalt ${n}`), size: 8 })) })
+  for (const n of [1, 2]) await ask(`/media/foto00${n}`, sent('PATCH', { by: 'anna', at: Date.now(), preview: 'none' }))
+  expect(((await (await ask('/media/freeable?server=platte')).json()) as string[]).sort()).toEqual(['foto001', 'foto002'])
+  const { freed } = (await (await post('/media/free', { server: 'platte', files: [{ id: 'foto001', sha256: sum('Inhalt 1'), size: 8 }, { id: 'foto002', sha256: sum('kaputt'), size: 8 }] })).json()) as { freed: string[] }
+  expect(freed).toEqual(['foto001'])
+  expect(own()).toHaveLength(1)
+  expect(s3.kept.has('/fotos/fremd')).toBe(true)
+  expect(lying()).toEqual(['schon da.bin'])
+  a.stop()
+  // an archive again: what it took is in the folder like everything else, or stays readable in the bucket
+  const b = await archive({ ...as, kind: 'archive', files: 'folder' })
+  if (files === 'folder') await until(() => lying().map((p) => readFileSync(join(disk(), p), 'utf8')).sort()).toEqual(['Inhalt 2', 'gehört mir'])
+  expect(await (await b.peers.request(new Request('https://x/media/foto002/original'))).text()).toBe('Inhalt 2')
+})
+
+test('Mit einer anderen Cloud beginnt die Datenbank neu, die alte bleibt liegen', async () => {
+  const c = await cloud()
+  file('eins.bin', 'eins')
+  const a = await archive()
+  await settled(a)
+  a.stop()
+  const other = await archive({ cloud: { url: `http://127.0.0.1:${PORT}`, deleteOriginals: false } })
+  await settled(other)
+  expect(readdirSync(join(disk(), '.contacts')).filter((n) => /^archiv\.\d{14}\.db$/.test(n))).toHaveLength(1)
+  expect(await c.all()).toHaveLength(1)
 })

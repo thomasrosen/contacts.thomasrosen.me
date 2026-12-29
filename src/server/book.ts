@@ -55,6 +55,8 @@ export type BookHost = {
   fresh?: boolean
   /** what this server is (kinds.ts) */
   kind?: ServerKind
+  /** on so many archives an original has to be before this one deletes its own */
+  copies?: number
   /** all of it or nothing */
   transaction: <T>(f: () => T) => T
   databaseBytes: () => number
@@ -237,6 +239,7 @@ export class AddressBook {
       sql,
       leads: host.leads,
       kind: host.kind,
+      copies: host.copies,
       files: host.files,
       cut: host.cut,
       transaction: host.transaction,

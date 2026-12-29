@@ -87,6 +87,7 @@ export function start(shell: Shell) {
       open = false
     },
     scan: () => server.tell('scan'),
+    restart: () => server.tell('restart'),
     pause: () => server.tell('pause'),
     resume: () => server.tell('resume'),
     trust: () => server.tell('trust'),
@@ -237,11 +238,11 @@ export function start(shell: Shell) {
       const got = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'], ...(now ? { defaultPath: now } : {}) })
       return got.filePaths[0]
     },
-    // the cloud is always the one the window shows
+    // the cloud is the one the window shows, unless the page names another
     async setServer(change: Change) {
       if (!kept.server) keep({ server: true })
       server.start()
-      const why = await server.tell('set', { ...change, cloud: SITE })
+      const why = await server.tell('set', { ...change, cloud: change.cloud || state().report?.cloud || SITE })
       changed()
       return why
     },

@@ -885,6 +885,8 @@ export class Peers {
       if (method === 'GET') return await this.read(request, path, url)
       // a question, not a change: this server knows all entries
       if (path.startsWith('/media/find')) return await this.host.book.request(request)
+      // an archive says what it has (homes.ts): this server is its cloud
+      if (/^\/media\/(servers|held|gone|free)$/.test(path)) return await this.host.book.request(request)
       if (path === '/media/previews') return await this.previews(Number(url.searchParams.get('size')), (await request.json()) as string[], url.searchParams.has('fetch'))
       return await this.write(request, path, url)
     } catch (err) {

@@ -1202,6 +1202,10 @@
       "de-DE": "{size} frei",
       "en-GB": "{size} free"
     },
+    "archive.https-refused": {
+      "de-DE": "Zertifikat oder Schlüssel nicht gefunden",
+      "en-GB": "Certificate or key not found"
+    },
     "archive.login-start": {
       "de-DE": "Beim Anmelden öffnen",
       "en-GB": "Open at Login"
@@ -1299,6 +1303,18 @@
     "archive.pause": {
       "de-DE": "Anhalten",
       "en-GB": "Pause"
+    },
+    "archive.port-wrong": {
+      "de-DE": "Dieser Port geht nicht",
+      "en-GB": "This port can’t be used"
+    },
+    "archive.r2-refused": {
+      "de-DE": "Cloudflare R2 lehnt die Verbindung ab. Stimmen alle Angaben?",
+      "en-GB": "Cloudflare R2 refuses the connection. Are all details right?"
+    },
+    "archive.restart": {
+      "de-DE": "Server neu starten",
+      "en-GB": "Restart Server"
     },
     "archive.resume": {
       "de-DE": "Fortsetzen",
@@ -3971,6 +3987,10 @@
       "de-DE": "App {n}",
       "en-GB": "App {n}"
     },
+    "desktop.advanced": {
+      "de-DE": "Erweitert",
+      "en-GB": "Advanced"
+    },
     "desktop.again": {
       "de-DE": "Erneut versuchen",
       "en-GB": "Try Again"
@@ -3978,6 +3998,22 @@
     "desktop.app": {
       "de-DE": "App",
       "en-GB": "App"
+    },
+    "desktop.apps": {
+      "de-DE": "Erlaubte Websites",
+      "en-GB": "Allowed Websites"
+    },
+    "desktop.as": {
+      "de-DE": "Fotos im Ordner sind von",
+      "en-GB": "Photos in the Folder Are by"
+    },
+    "desktop.as-me": {
+      "de-DE": "Mir",
+      "en-GB": "Me"
+    },
+    "desktop.as-nobody": {
+      "de-DE": "Niemandem",
+      "en-GB": "Nobody"
     },
     "desktop.auto-update": {
       "de-DE": "Von selbst aktualisieren",
@@ -3987,6 +4023,18 @@
       "de-DE": "Nur, wenn kein Fenster offen ist",
       "en-GB": "Only while no window is open"
     },
+    "desktop.certificate": {
+      "de-DE": "Zertifikat",
+      "en-GB": "Certificate"
+    },
+    "desktop.certificate-key": {
+      "de-DE": "Schlüssel dazu",
+      "en-GB": "Its Key"
+    },
+    "desktop.certificate-own": {
+      "de-DE": "Eigenes, von selbst",
+      "en-GB": "Its own, by itself"
+    },
     "desktop.close": {
       "de-DE": "Schließen",
       "en-GB": "Close"
@@ -3994,6 +4042,10 @@
     "desktop.cloud-only": {
       "de-DE": "Nur in der Cloud",
       "en-GB": "Only in the cloud"
+    },
+    "desktop.copies": {
+      "de-DE": "Kopien woanders, bevor gelöscht wird",
+      "en-GB": "Copies elsewhere before deleting"
     },
     "desktop.copy": {
       "de-DE": "Kopieren",
@@ -4027,6 +4079,18 @@
       "de-DE": "Geht ganz ohne Internet.",
       "en-GB": "Works entirely without the internet."
     },
+    "desktop.deletes": {
+      "de-DE": "Originale in der Cloud löschen",
+      "en-GB": "Delete Originals in the Cloud"
+    },
+    "desktop.deletes-about": {
+      "de-DE": "Sobald sie sicher hier liegen. Geht diese Platte kaputt, sind sie weg.",
+      "en-GB": "As soon as they are safely here. If this disk breaks, they are gone."
+    },
+    "desktop.deletes-confirm": {
+      "de-DE": "Die Cloud löscht dann ihre Originale von allem, was hier liegt. Eine zweite Kopie gibt es danach nicht mehr. Einschalten?",
+      "en-GB": "The cloud then deletes its originals of everything that is here. There is no second copy after that. Turn on?"
+    },
     "desktop.developer": {
       "de-DE": "Entwickler-Tools",
       "en-GB": "Developer Tools"
@@ -4055,6 +4119,14 @@
       "de-DE": "Auch eine externe Festplatte. Was darin liegt, bleibt, wo es ist.",
       "en-GB": "An external disk works too. What is in it stays where it is."
     },
+    "desktop.files-r2": {
+      "de-DE": "Cloudflare R2",
+      "en-GB": "Cloudflare R2"
+    },
+    "desktop.files-r2-about": {
+      "de-DE": "Originale liegen dort, die Datenbank bleibt hier.",
+      "en-GB": "Originals are stored there, the database stays here."
+    },
     "desktop.folder-missing": {
       "de-DE": "Erst einen Ordner auswählen.",
       "en-GB": "Choose a folder first."
@@ -4070,6 +4142,30 @@
     "desktop.hide-others": {
       "de-DE": "Andere ausblenden",
       "en-GB": "Hide Others"
+    },
+    "desktop.ignore": {
+      "de-DE": "Namen auslassen",
+      "en-GB": "Leave Out Names"
+    },
+    "desktop.kind": {
+      "de-DE": "Dieser Server ist",
+      "en-GB": "This Server Is"
+    },
+    "desktop.kind-archive": {
+      "de-DE": "Archiv",
+      "en-GB": "Archive"
+    },
+    "desktop.kind-archive-about": {
+      "de-DE": "Behält jedes Original.",
+      "en-GB": "Keeps every original."
+    },
+    "desktop.kind-cloud": {
+      "de-DE": "Cloud",
+      "en-GB": "Cloud"
+    },
+    "desktop.kind-cloud-about": {
+      "de-DE": "Löscht Originale, die sicher woanders liegen. Was schon im Ordner war, bleibt.",
+      "en-GB": "Deletes originals that are safely elsewhere. What was already in the folder stays."
     },
     "desktop.minimize": {
       "de-DE": "Im Dock ablegen",
@@ -4090,6 +4186,18 @@
     "desktop.no-page": {
       "de-DE": "Beim ersten Mal lädt die App aus dem Internet. Danach geht es auch ohne.",
       "en-GB": "The first time, the app loads from the internet. After that it works without."
+    },
+    "desktop.no-server": {
+      "de-DE": "Ohne weiteren Server?",
+      "en-GB": "Without Another Server?"
+    },
+    "desktop.no-server-about": {
+      "de-DE": "Dann wird nichts abgeglichen. Alles liegt nur auf diesem Computer.",
+      "en-GB": "Then nothing is synchronised. Everything is only on this computer."
+    },
+    "desktop.no-server-go": {
+      "de-DE": "Ohne Server weiter",
+      "en-GB": "Continue Without"
     },
     "desktop.not-running": {
       "de-DE": "Der Server auf diesem Computer läuft gerade nicht.",
@@ -4115,9 +4223,29 @@
       "de-DE": "Einsetzen",
       "en-GB": "Paste"
     },
+    "desktop.port": {
+      "de-DE": "Port",
+      "en-GB": "Port"
+    },
     "desktop.quit": {
       "de-DE": "Contacts beenden",
       "en-GB": "Quit Contacts"
+    },
+    "desktop.r2-account": {
+      "de-DE": "Konto-ID",
+      "en-GB": "Account ID"
+    },
+    "desktop.r2-bucket": {
+      "de-DE": "Bucket",
+      "en-GB": "Bucket"
+    },
+    "desktop.r2-key": {
+      "de-DE": "Zugriffsschlüssel-ID",
+      "en-GB": "Access Key ID"
+    },
+    "desktop.r2-secret": {
+      "de-DE": "Geheimer Schlüssel",
+      "en-GB": "Secret Access Key"
     },
     "desktop.random": {
       "de-DE": "Zufälliges Passwort",
@@ -4139,13 +4267,17 @@
       "de-DE": "Alles auswählen",
       "en-GB": "Select All"
     },
-    "desktop.server": {
-      "de-DE": "Eigener Server",
-      "en-GB": "Own Server"
-    },
     "desktop.server-about": {
       "de-DE": "Diese App meldet sich von selbst an. Das Passwort brauchen nur andere Geräte.",
       "en-GB": "This app signs in by itself. Only other devices need the password."
+    },
+    "desktop.servers-about": {
+      "de-DE": "Am besten mindestens einen. Damit wird das Adressbuch abgeglichen.",
+      "en-GB": "Best to have at least one. The address book is synchronised with it."
+    },
+    "desktop.servers-more": {
+      "de-DE": "Das Adressbuch wird mit {name} abgeglichen. Von den anderen kommen Originale.",
+      "en-GB": "The address book is synchronised with {name}. The others provide originals."
     },
     "desktop.show-all": {
       "de-DE": "Alle einblenden",
@@ -9183,6 +9315,10 @@
       "de-DE": "Auf diesem Server läuft eine alte Version. Bitte aktualisieren.",
       "en-GB": "This server runs an old version. Please update it."
     },
+    "servers.save-connect": {
+      "de-DE": "Speichern und verbinden",
+      "en-GB": "Save and Connect"
+    },
     "servers.server": {
       "de-DE": "Server",
       "en-GB": "Server"
@@ -11709,6 +11845,10 @@
       "de-DE": "Wähl dich aus dem Netzwerk aus. Deine Änderungen werden dann dir zugeordnet.",
       "en-GB": "Choose yourself from the network. Your changes are then credited to you."
     },
+    "whoAmI.about-first": {
+      "de-DE": "Noch ist niemand da. Leg dich als erste Person an.",
+      "en-GB": "Nobody is here yet. Add yourself as the first person."
+    },
     "whoAmI.and-more": {
       "de-DE": "… und {x} weitere. Namen suchen, um sie zu finden.",
       "en-GB": "… and {x} more. Search for names to find them."
@@ -11728,6 +11868,10 @@
     "whoAmI.nobody-found": {
       "de-DE": "Niemand gefunden.",
       "en-GB": "Nobody found."
+    },
+    "whoAmI.picture": {
+      "de-DE": "Bild auswählen",
+      "en-GB": "Choose Picture"
     },
     "whoAmI.search": {
       "de-DE": "Namen suchen…",

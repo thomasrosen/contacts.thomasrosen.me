@@ -61,7 +61,7 @@ import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
 import { enter, exchangeOld, keepWays, nowSignedIn, nowSignedOut, signedInSince } from '@/model/door'
 import { mainServer, remember, signInTo, strip } from '@/model/servers'
-import { desktop } from '@/model/desktop'
+import { canLeave, desktop, setUpAgain } from '@/model/desktop'
 import { DesktopStart } from '@/components/DesktopSettings'
 import { ENTER_ERRORS, ServerChoice, type Choice } from '@/components/Servers'
 import { ask, onServer, serverState, serverTrouble } from '@/browser/page'
@@ -388,7 +388,9 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   const { doc, provider, status } = sync
   // who is using the app: a person id from the network (chosen in WhoAmI)
   const [userId, setUserId] = useState<string | null>(() => localStorage.getItem('userId'))
+  const [before, setBefore] = useState<string>()
   const pickUser = (id: string | null) => {
+    if (!id && userId) setBefore(userId)
     if (id) localStorage.setItem('userId', id)
     else localStorage.removeItem('userId')
     setUserId(id)
@@ -658,6 +660,14 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   }, [me, here])
   const meMissing = !!userId && localReady && synced && (!getRoots(doc).things.has(me) || isDeleted(getRoots(doc).things.get(me)))
   const choosing = !userId || meMissing
+  /** To whoever it was, or to where the servers are chosen. */
+  const backFromWho = async () => {
+    if (before && !userId && getRoots(doc).things.has(before) && !isDeleted(getRoots(doc).things.get(before))) return pickUser(before)
+    if (!(await canLeave()) && !confirm(tr('app.reset-confirm'))) return
+    await signOutAndWipe()
+    if (desktop) setUpAgain()
+    location.reload()
+  }
 
   // old-format data only (the server converts it; things appear with the first sync)
   const oldFormat = localReady && getRoots(doc).things.size === 0 && doc.getMap('persons').size > 0
@@ -670,7 +680,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
       ) : oldFormat ? (
         <WaitingForServer />
       ) : choosing ? (
-        <WhoAmI doc={doc} loading={!synced && !localReady} onPick={pickUser} />
+        <WhoAmI doc={doc} loading={!synced} onPick={pickUser} onBack={backFromWho} />
       ) : (
         <div className="app-frame flex overflow-hidden" /* see index.css: reaches under the status bar and Safari's bars */>
           {listOpen && (

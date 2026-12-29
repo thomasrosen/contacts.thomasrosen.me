@@ -89,6 +89,7 @@ export type MediaHost = {
   leads?: boolean
   /** what this server is (kinds.ts) */
   kind?: ServerKind
+  copies?: number
   /** whether it deletes originals an archive has, see homes.ts */
   files: FileStore
   /** cuts a square out of a picture (pixels), turned clockwise by `turn`: a JPEG */
@@ -124,7 +125,7 @@ export class MediaLibrary {
       sql.exec(`ALTER TABLE media ADD COLUMN homes TEXT`)
       sql.exec(`ALTER TABLE media ADD COLUMN away INTEGER NOT NULL DEFAULT 0`)
     }
-    this.homes = new Homes({ sql, files: host.files, kind: host.kind, transaction: host.transaction, get: (id) => this.get(id), change: (id, f) => this.change(id, f) })
+    this.homes = new Homes({ sql, files: host.files, kind: host.kind, copies: host.copies, transaction: host.transaction, get: (id) => this.get(id), change: (id, f) => this.change(id, f) })
     // how much the previews take in the bucket (for the statistics)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_previews (media TEXT NOT NULL, px INTEGER NOT NULL, size INTEGER NOT NULL, PRIMARY KEY (media, px))`)
     sql.exec(`CREATE TABLE IF NOT EXISTS media_exif (media TEXT PRIMARY KEY, data TEXT NOT NULL)`)

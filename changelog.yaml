@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.3.0
+  summary:
+    de-DE: Die Desktop-App richtet zuerst deinen Computer ein und verbindet dann beliebig viele Server. Sie kann jetzt auch als Cloud arbeiten, nicht nur als Archiv.
+    en-GB: The desktop app first sets up your computer and then connects any number of servers. It can now also work as a cloud, not only as an archive.
+  changes:
+    - area: security
+      text:
+        de-DE: Wechselt die Cloud, beginnt eine neue Datenbank. Die alte bleibt liegen, nichts wird vermischt.
+        en-GB: When the cloud changes, a new database begins. The old one stays, nothing gets mixed.
+    - area: server
+      text:
+        de-DE: Einen Server hinzufügen prüft ihn sofort und zeigt, was dort wie viel Platz braucht.
+        en-GB: Adding a server checks it at once and shows what takes how much space there.
+    - area: server
+      text:
+        de-DE: Alle Einstellungen des eigenen Servers gibt es jetzt in der App, auch Archiv oder Cloud.
+        en-GB: All settings of your own server are now in the app, also archive or cloud.
+    - area: server
+      text:
+        de-DE: Als Cloud kann er Originale bei Cloudflare R2 ablegen.
+        en-GB: As a cloud it can store originals at Cloudflare R2.
+    - area: general
+      text:
+        de-DE: Von „Wer bist du?“ geht es zurück. In einem leeren Adressbuch legst du dich gleich mit Name und Bild an.
+        en-GB: You can go back from “Who are you?”. In an empty address book you add yourself right away with name and picture.
+
 - version: 1.2.0
   summary:
     de-DE: Die App für den Mac heißt jetzt einfach Contacts. Abos und KI-Verbindung gehen auch, wenn die Datenbank auf deinem Computer liegt.

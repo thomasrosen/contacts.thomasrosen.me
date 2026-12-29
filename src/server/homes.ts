@@ -49,6 +49,8 @@ type HomesHost = {
   sql: Sql
   files: FileStore
   kind?: ServerKind
+  /** on so many archives an original has to be before it is deleted here (kinds.ts) */
+  copies?: number
   transaction: <T>(f: () => T) => T
   get: (id: string) => Media | undefined
   change: (id: string, f: (m: Media) => Media) => Media | undefined
@@ -115,7 +117,7 @@ export class Homes {
       const m = this.host.get(id)
       // the checksum of very big files covers only their ends: not enough to delete one
       if (!m || !doneWith(m) || !/^[0-9a-f]{64}$/.test(m.hash) || m.hash !== sha256 || m.size !== size || !m.homes?.includes(server)) continue
-      if (!mayDrop(SERVERS.relay, m.homes.flatMap((h) => known.find((s) => s.id === h)?.kind ?? []))) continue
+      if (!mayDrop({ ...SERVERS.relay, copies: this.host.copies ?? SERVERS.relay.copies }, m.homes.flatMap((h) => known.find((s) => s.id === h)?.kind ?? []))) continue
       // said first: if the deleting fails, a file too many is left, never an entry without one
       this.host.change(id, (x) => ({ ...x, away: true }))
       await this.host.files.delete([id])

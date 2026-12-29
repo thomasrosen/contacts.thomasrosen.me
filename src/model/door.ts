@@ -1,7 +1,9 @@
 import { ask, jsonBody } from '../browser/page'
 import type { Way } from '../browser/messages'
 import { SAYS } from '../version'
-import { signIn } from './session'
+import type { Used } from '../server/homes'
+import { ROOM } from './room'
+import { signIn, TOKEN } from './session'
 import { browserSessions } from './sessionStore'
 import { addressesOf, HOME, knownServers, mainServer, nearby, remember, sources, strip, type Known } from './servers'
 
@@ -30,8 +32,13 @@ async function wayTo(url: string, fresh = false): Promise<Way | undefined> {
 /** For addresses the browser loads by itself: what is known now. `keepWays` sees to it that there is something. */
 export const wayNow = (url = mainServer().url): Way => ways.get(url) ?? { url, token: '', until: 0 }
 /** Asks the server that is signed in to. */
-export async function askMain(path: string, init: RequestInit = {}): Promise<Response> {
-  const { url } = mainServer()
+export const askMain = (path: string, init?: RequestInit) => askAt(mainServer().url, path, init)
+/** What takes how much space on a server somebody signed in to, also before this browser has an address book. */
+export async function usedAt(url: string): Promise<Used | undefined> {
+  const res = await askAt(url, `/parties/address-book/${ROOM}/storage`)
+  return res.ok ? ((await res.json()) as { used?: Used }).used : undefined
+}
+async function askAt(url: string, path: string, init: RequestInit = {}): Promise<Response> {
   const go = async (fresh = false) => {
     const way = await wayTo(url, fresh)
     init.signal?.throwIfAborted()
@@ -68,6 +75,7 @@ export async function enter(address: string, password: string): Promise<Entered>
   let last: Entered = 'offline'
   for (const url of address ? addressesOf(address) : ['']) {
     const now = await signIn(browserSessions, url, password, { name: deviceName(), kind: 'device' }, nearby(url))
+    if (typeof now !== 'string') ways.set(url, { url, token: now.token, until: Math.min(now.until, Date.now() + TOKEN) })
     if (typeof now !== 'string') return url ? { url, id: now.server.id, name: now.server.kind === 'relay' ? new URL(url).host : now.server.name, kind: now.server.kind, signedIn: true } : { ...HOME, id: now.server.id }
     last = now
     if (now !== 'offline') break

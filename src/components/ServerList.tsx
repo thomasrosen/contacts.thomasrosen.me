@@ -13,7 +13,7 @@ import { compare, VERSION } from '@/version'
 import { fmtTime } from './Fields'
 import { AddRow, Group } from './Grouped'
 import { Notice } from './Notice'
-import { hostOf, ServerForm, UsedBy } from './Servers'
+import { hostOf, ServerForm, UsedAt, UsedBy } from './Servers'
 import { StorageUse } from './StorageBar'
 import { SyncRow } from './SyncRow'
 
@@ -122,7 +122,7 @@ export function ServerList() {
                 )
               }
             >
-              {info?.used && <UsedBy used={info.used} />}
+              {info?.used ? <UsedBy used={info.used} /> : at?.signedIn && <UsedAt url={at.url} />}
             </SyncRow>
           )
         })}

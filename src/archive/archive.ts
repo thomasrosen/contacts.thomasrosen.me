@@ -20,7 +20,8 @@ import { Peers } from '../server/peers'
 import { WrongFile } from '../server/ports'
 import { databaseOf, isPassword, OWN, readMark, stateOf, writeMark, type Config } from './config'
 import { openDatabase, type Database } from './database'
-import { archiveFiles, sumsOf, type Sums } from './files'
+import { archiveFiles, originalsOf, sumsOf, type Sums } from './files'
+import { Bucket } from './r2'
 import { Folder, type Reading } from './scan'
 import { mimeOf } from './mimes'
 import { Pictures } from './pictures'
@@ -39,6 +40,9 @@ import { cloudUrl } from './sessions'
  *
  * With `database: local` there is no cloud: this is the only server of its address book, and takes care
  * of it alone. The app is signed in here.
+ *
+ * With `kind: relay` it is a cloud of its own: nothing of the folder is read, what it is sent it keeps until
+ * enough others have it (kinds.ts).
  *
  * It runs only while its folder is there (main.ts). Nothing in here ever deletes an original on
  * the disk, and nothing here deletes an entry.
@@ -81,7 +85,13 @@ export type Status = {
 const OF_CLOUD = ['peers', 'outbox', 'unsent', 'mirrored', 'tried', 'sessions']
 /** The first time the address book is only here it begins with what there is, if the cloud was used before. That one stays as it is. */
 function openOwn(config: Config): Database {
-  const file = databaseOf(config), other = databaseOf({ ...config, database: 'cloud' })
+  const file = databaseOf(config), other = databaseOf({ ...config, database: 'cloud' }), mark = readMark(config.folder)
+  // another cloud has another address book: they must not flow into each other, so the old one is laid aside
+  if (config.database === 'cloud' && mark?.of && mark.of !== cloudUrl(config) && existsSync(file)) {
+    const aside = `${file.slice(0, -3)}.${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}`
+    for (const end of ['', '-wal']) if (existsSync(file + end)) renameSync(file + end, `${aside}.db${end}`)
+    rmSync(`${file}-shm`, { force: true })
+  }
   if (config.database === 'local' && !existsSync(file) && existsSync(other)) {
     const from = openDatabase(other), half = `${file}.half`
     rmSync(half, { force: true })
@@ -107,15 +117,17 @@ function passwordFor({ password }: Config, ticket: string | undefined) {
 
 /** `cloud`: the session there; `at`: where this archive can be reached; `ticket`: lets in the app on this computer. */
 export async function openArchive(config: Config, cloud: Access, changed: (s: Status) => void, at: () => string[] = () => [], ticket?: string) {
-  const { folder, id: me } = config, local = config.database === 'local', there = () => stateOf(config) === 'ok'
+  const { folder, id: me } = config, local = config.database === 'local', relay = config.kind === 'relay', there = () => stateOf(config) === 'ok'
   const file = databaseOf(config), db = openOwn(config), { sql } = db, clients = new Set<Client>()
-  writeMark(folder, { ...readMark(folder), id: me, ...(local ? { local: true } : { started: true }) })
-  const files = archiveFiles(folder, sql, (id, sums) => has(id, sums)), pictures = new Pictures()
+  writeMark(folder, { ...readMark(folder), id: me, ...(local ? { local: true } : { started: true, of: cloudUrl(config) }) })
+  const files = archiveFiles(folder, sql, (id, sums) => relay || has(id, sums), { on: relay, bucket: config.r2 && new Bucket(config.r2, me), toBucket: config.files === 'r2' }), pictures = new Pictures()
+  let daily: number | null = null
   const book = new AddressBook({
     name: ROOM,
     leads: local,
     fresh: local,
-    kind: 'archive',
+    kind: config.kind,
+    copies: config.copies,
     id: me,
     label: config.name,
     password: passwordFor(config, ticket),
@@ -124,7 +136,7 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
     sql,
     transaction: db.transaction,
     databaseBytes: db.bytes,
-    used: () => ({ originals: here().bytes, previews: files.made(), backups: copiesBytes(), free: freeBytes() }),
+    used: () => ({ ...(relay ? {} : { originals: here().bytes }), previews: files.made(), backups: copiesBytes(), free: freeBytes() }),
     limits: { database: Infinity, files: Infinity },
     files,
     cut: async () => {
@@ -133,7 +145,8 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
     clients: () => clients,
     later: (work) => void work.catch((err) => console.error('server', err)),
     // the trash and the backups of the address book are for the cloud; this one copies its whole database
-    wakeAt: { get: async () => Infinity, set: async () => {} },
+    // unless this one is the cloud
+    wakeAt: relay && local ? { get: async () => daily, set: async (at) => void (daily = at) } : { get: async () => Infinity, set: async () => {} },
     ipOf: (r) => r.headers.get(IP) ?? '',
   })
   await book.start()
@@ -156,11 +169,26 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
       online: () => true,
       changed: () => said(),
       progress: () => {},
-      stays: () => true,
-      archive: { id: me, name: config.name, frees: config.cloud.deleteOriginals === true, used: () => book.used(), at },
+      stays: () => !relay,
+      // to the cloud a server that keeps nothing for good is like any device
+      archive: relay ? undefined : { id: me, name: config.name, frees: config.cloud.deleteOriginals === true, used: () => book.used(), at },
     },
     local ? [] : [{ id: 'cloud', name: 'Cloud', url: `${cloudUrl(config)}/parties/address-book/${ROOM}`, kind: 'relay' }],
   )
+  /** What it took while it was a cloud goes into the folder, like everything an archive has. */
+  async function settleOwn() {
+    const at = originalsOf(folder)
+    if (relay || !existsSync(at)) return
+    for (const e of readdirSync(at, { recursive: true, withFileTypes: true })) {
+      if (!e.isFile() || stopped) continue
+      const id = e.name.replace(/\^(.)/g, (_, c: string) => c.toUpperCase()), path = join(e.parentPath, e.name)
+      if (!book.library.entry(id)) continue
+      const { openAsBlob } = await import('node:fs')
+      if (!(await files.whereIs(id))) has(id, await files.take(id, (await openAsBlob(path)).stream()))
+      // only when it is there, whole
+      if (await files.whereIs(id)) rmSync(path)
+    }
+  }
   const has = (id: string, { hash, size }: Pick<Sums, 'hash' | 'size'>) => peers.has([{ id, hash, size }])
   const ask = async (path: string, init?: RequestInit) => {
     const res = await peers.request(new Request(`https://here${path}`, init))
@@ -213,7 +241,7 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
   let making = false
   const makeSoon = later(300, () => void make().catch((err) => console.error('previews', err)))
   async function make() {
-    if (making || !pictures.can()) return
+    if (relay || making || !pictures.can()) return
     making = true
     try {
       for (;;) {
@@ -283,7 +311,7 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
   const loadSoon = later(1000, () => void load().catch((err) => console.error('load', err)))
   async function load() {
     // the folder first: much of it may lie there already
-    if (loading || !peers.main()?.connected || !peers.main()?.loaded || !watched.known) return
+    if (relay || loading || !peers.main()?.connected || !peers.main()?.loaded || !watched.known) return
     loading = true
     try {
       for (;;) {
@@ -333,6 +361,7 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
 
   /** The profile pictures stand in the document, not in the library. */
   async function loadPortraits() {
+    if (relay && local) return
     const doc = new Y.Doc()
     for (const u of decodeUpdates(new Uint8Array(await (await book.request(new Request('https://here/backup'))).arrayBuffer()))) Y.applyUpdate(doc, u)
     for (const thing of getRoots(doc).things.values()) {
@@ -347,7 +376,7 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
   /** Reads its own originals once more, whole, and says their checksums: only then may the cloud delete its own. */
   async function free() {
     const cloud = peers.main()
-    if (config.cloud.deleteOriginals !== true || !cloud?.connected || !cloud.frees) return
+    if (relay || config.cloud.deleteOriginals !== true || !cloud?.connected || !cloud.frees) return
     const ids = (await (await cloud.server.request(`/media/freeable?server=${me}`)).json()) as string[], read: Read[] = []
     for (const id of ids) {
       const path = await files.whereIs(id)
@@ -397,13 +426,13 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
     const c = peers.main()
     return {
       ...(c ? { cloud: { connected: c.connected, loaded: c.loaded, part: c.part, rejected: c.rejected, version: c.version, outdated: c.outdated, lastSyncAt: c.lastSyncAt } } : {}),
-      files: here(),
-      known: watched.known,
+      files: relay ? { n: count('SELECT COUNT(*) AS n FROM media WHERE ready = 1 AND away = 0 AND purged = 0'), bytes: book.used().originals } : here(),
+      known: relay || watched.known,
       archived: book.library.homes.archived(),
       lost: count(`SELECT COUNT(DISTINCT media) AS n FROM disk WHERE gone IS NOT NULL AND media NOT IN (SELECT media FROM disk WHERE gone IS NULL) AND media IN (SELECT id FROM media WHERE purged = 0)`),
       reading: watched.reading,
-      loading: { left: local ? 0 : count(`SELECT COUNT(*) AS n ${MISSING}`), failed: count('SELECT COUNT(*) AS n FROM tried'), full },
-      previews: (pictures.can() ? count(`SELECT COUNT(*) AS n ${TODO}`) : 0) + count('SELECT COUNT(*) AS n FROM unsent'),
+      loading: { left: local || relay ? 0 : count(`SELECT COUNT(*) AS n ${MISSING}`), failed: count('SELECT COUNT(*) AS n FROM tried'), full },
+      previews: (!relay && pictures.can() ? count(`SELECT COUNT(*) AS n ${TODO}`) : 0) + count('SELECT COUNT(*) AS n FROM unsent'),
       waiting: peers.left(),
       faults: [...watched.faults].slice(0, 50),
     }
@@ -415,7 +444,10 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
   })
 
   peers.start()
-  watched.start()
+  if (!relay) {
+    watched.start()
+    void settleOwn().catch((err) => console.error('own originals', err))
+  }
   makeSoon()
   const hourly = () => {
     makeSoon()
@@ -423,7 +455,12 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
     void copy().catch((err) => console.error('copy', err))
     void loadPortraits().catch((err) => console.error('portraits', err))
   }
-  const timers = [setInterval(hourly, 60 * 60_000), setTimeout(hourly, 60_000), setInterval(() => peers.greet(), TELLING), setInterval(() => void free().catch((err) => console.error('free', err)), Number(process.env.CONTACTS_FREE_EVERY) || 10 * 60_000)]
+  const tidy = () => {
+    if (daily === null || Date.now() < daily) return
+    daily = Infinity
+    void book.daily().catch((err) => console.error('daily', err))
+  }
+  const timers = [setInterval(tidy, 60_000), setInterval(hourly, 60 * 60_000), setTimeout(hourly, 60_000), setInterval(() => peers.greet(), TELLING), setInterval(() => void free().catch((err) => console.error('free', err)), Number(process.env.CONTACTS_FREE_EVERY) || 10 * 60_000)]
   said()
 
   return {

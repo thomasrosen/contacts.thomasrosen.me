@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { createReadStream, createWriteStream, existsSync, mkdirSync, openAsBlob, readdirSync, rmSync } from 'node:fs'
+import { createReadStream, createWriteStream, existsSync, mkdirSync, openAsBlob, readdirSync, renameSync, rmSync } from 'node:fs'
 import { mkdir, open, readFile, rename, rm, stat, statfs } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'
 import { Readable } from 'node:stream'
@@ -9,6 +9,7 @@ import type { PeersHost } from '../server/peers'
 import { WrongFile, type FileStore, type Sql } from '../server/ports'
 import type { MediaProps } from '../model/media'
 import { OWN } from './config'
+import { MOST, type Bucket } from './r2'
 
 /*
  * The files of an archive: a folder somebody else uses, too. The originals lie in it under their own
@@ -17,6 +18,9 @@ import { OWN } from './config'
  *
  * This server never deletes, moves or changes an original, whoever asks for it. What it makes itself
  * (previews, small versions of videos) is in `.contacts`.
+ *
+ * As a cloud (`kind: relay`) it is different: originals it is sent are copies of its own, below `.contacts/originals`
+ * or in a bucket (r2.ts), and only those it may delete again. Whatever it is set to, it finds what is in any of them.
  */
 
 /** files up to this size have the checksum of all of it as their hash (`fileHash`, mediaFile.ts) */
@@ -83,8 +87,12 @@ export type ArchiveFiles = FileStore & PeersHost['files'] & {
   made(): number
 }
 
+/** Originals of a cloud: in its own folder, or in the bucket if there is one. */
+export type OwnOriginals = { /** new ones go there, not into the folder somebody else uses */ on: boolean; bucket?: Bucket; /** new ones go into the bucket */ toBucket?: boolean }
+export const originalsOf = (folder: string) => join(folder, OWN, 'originals')
+
 /** `kept`: an original was put into the folder that was asked for by a device. */
-export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: Sums) => void = () => {}): ArchiveFiles {
+export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: Sums) => void = () => {}, own_: OwnOriginals = { on: false }): ArchiveFiles {
   const own = join(folder, OWN), incoming = join(own, 'incoming')
   sql.exec('CREATE TABLE IF NOT EXISTS disk (path TEXT PRIMARY KEY, size INTEGER NOT NULL, mtime REAL NOT NULL, ino TEXT NOT NULL, sum TEXT NOT NULL, hash TEXT NOT NULL, media TEXT NOT NULL, gone INTEGER)')
   sql.exec('CREATE INDEX IF NOT EXISTS disk_sum ON disk (sum)')
@@ -108,7 +116,8 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
     }
     return undefined
   }
-  const pathOf = async (key: string) => (isOriginal(key) ? whereIs(key) : join(own, 'files', placeOf(key)))
+  const copyOf = (id: string) => join(originalsOf(folder), placeOf(id))
+  const pathOf = async (key: string) => (!isOriginal(key) ? join(own, 'files', placeOf(key)) : existsSync(copyOf(key)) ? copyOf(key) : whereIs(key))
   const half = () => join(incoming, `${randomUUID()}.half`)
   const full = async (size: number) => {
     const { bavail, bsize } = await statfs(folder)
@@ -148,7 +157,13 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
       if (!m || (/^(\d+-)?[0-9a-f]{64}$/.test(m.hash) ? m.hash !== sums.hash : m.size !== sums.size)) throw new WrongFile(`not the file of ${id}`)
       // as entries have it, also if that is none
       const mine = { ...sums, hash: m.hash }
-      if (!(await whereIs(id))) await settle(id, path, mine)
+      if (own_.on) {
+        if (own_.toBucket && own_.bucket && sums.size <= MOST) await own_.bucket.put(`originals/${id}`, path, sums.size, sums.sum)
+        else {
+          await mkdir(dirname(copyOf(id)), { recursive: true })
+          await rename(path, copyOf(id))
+        }
+      } else if (!(await whereIs(id))) await settle(id, path, mine)
       return mine
     } finally {
       await rm(path, { force: true })
@@ -165,7 +180,7 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
     has: (key) => existsSync(join(own, 'files', placeOf(key))),
     async get(key, range) {
       const path = await pathOf(key), s = path && (await stat(path).catch(() => null))
-      if (!path || !s) return null
+      if (!path || !s) return isOriginal(key) && own_.bucket ? own_.bucket.get(`originals/${key}`, range) : null
       const start = !range ? 0 : 'suffix' in range ? Math.max(0, s.size - range.suffix) : range.offset
       const end = range && 'offset' in range && range.length ? Math.min(s.size, start + range.length) - 1 : s.size - 1
       let type: string | undefined
@@ -187,7 +202,10 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
     },
     async blob(key) {
       const path = await pathOf(key)
-      if (!path || !existsSync(path)) return null
+      if (!path || !existsSync(path)) {
+        const far = isOriginal(key) && own_.bucket ? await store.get(key) : null
+        return far && new Blob([await far.arrayBuffer()], { type: entryOf(key)?.mime })
+      }
       return openAsBlob(path, { type: isOriginal(key) ? entryOf(key)?.mime : (await store.get(key))?.type })
     },
     async put(key, data) {
@@ -203,12 +221,24 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
       kept(key, await store.take(key, blob.stream()))
     },
     // the entry got another id in the cloud, where the same file was already
-    became: (id, known) => void sql.exec('UPDATE disk SET media = ? WHERE media = ?', known, id),
+    became: (id, known) => {
+      sql.exec('UPDATE disk SET media = ? WHERE media = ?', known, id)
+      if (existsSync(copyOf(id)) && !existsSync(copyOf(known))) {
+        mkdirSync(dirname(copyOf(known)), { recursive: true })
+        renameSync(copyOf(id), copyOf(known))
+      }
+    },
     receive: async (key, body) => ({ size: (await store.take(key, body)).size }),
     // originals stay, whatever happens to their entry
     async delete(keys) {
       for (const key of keys) {
-        if (isOriginal(key)) continue
+        if (isOriginal(key)) {
+          // only copies of its own
+          if (!own_.on) continue
+          await rm(copyOf(key), { force: true })
+          await own_.bucket?.delete(`originals/${key}`)
+          continue
+        }
         await rm(join(own, 'files', placeOf(key)), { force: true })
         sql.exec('DELETE FROM made WHERE key = ?', key)
       }

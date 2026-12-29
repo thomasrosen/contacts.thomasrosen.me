@@ -33,6 +33,11 @@ export const useDesktop = () =>
 
 /** Nothing was chosen yet: this is asked before anything else. */
 export const isNew = (s: DesktopState) => s.settings.server && !s.report?.folder
+/** Somebody went back to the beginning: it is asked once more, with what is set. */
+const AGAIN = 'set-up'
+export const setUpAgain = () => sessionStorage.setItem(AGAIN, '1')
+export const isAgain = () => sessionStorage.getItem(AGAIN) !== null
+export const setUpDone = () => sessionStorage.removeItem(AGAIN)
 /** The address book is only on this computer. */
 export const isLocal = (s: DesktopState) => s.settings.server && s.report?.database === 'local'
 
