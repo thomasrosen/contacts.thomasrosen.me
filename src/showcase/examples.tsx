@@ -27,7 +27,9 @@ import { CalendarFilter } from '@/components/CalendarFilter'
 import { MapOptions } from '@/components/MapOptions'
 import { FilterMenu } from '@/components/Search'
 import { Column, Columns, Hero } from '@/components/Columns'
+import { mediaOf } from '@/model/mediaStore'
 import { getThing } from '@/model/ops'
+import { ProfilePhotoItem } from '@/components/photo/ProfilePhotoItem'
 import picture from './example.webp'
 import { useExamples } from './stage'
 
@@ -106,6 +108,17 @@ const Menus = () => (
   </div>
 )
 
+const ProfilePhoto = () => (
+  <div className="flex h-24 justify-center">
+    <DropdownMenu defaultOpen modal={false}>
+      <DropdownMenuTrigger render={<Button variant="outline" />}>Menü</DropdownMenuTrigger>
+      <DropdownMenuContent className="w-64">
+        <ProfilePhotoItem m={mediaOf('photo-1')!} id="mira" onFail={() => {}} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  </div>
+)
+
 const TINTS: [string, GlassTint | undefined][] = [['Ohne', undefined], ['Weiß', 'white'], ['Rot', 'red'], ['Orange', 'orange'], ['Gelb', 'yellow'], ['Grün', 'green'], ['Blau', 'blue'], ['Violett', 'purple'], ['#00b3a4', '#00b3a4'], ['rgb(255 105 180)', 'rgb(255 105 180)']]
 const GROUNDS: [string, CSSProperties][] = [
   ['Auf einem Foto', { background: `url(${picture}) center / cover` }],
@@ -158,6 +171,7 @@ function People({ children }: { children: (t: (id: string) => ReturnType<typeof 
 export const EXAMPLES: Record<string, () => ReactNode> = {
   ConnectionAdd: () => <Cases>{ENDS.map(([name, ends]) => <Case key={name} name={name}><NewConnection ends={ends} /></Case>)}</Cases>,
   'glass/GlassButton': GlassButtons,
+  'photo/ProfilePhotoItem': ProfilePhoto,
   'ui/menu': Menus,
   'ui/popover': () => (
     <div className="flex justify-center">

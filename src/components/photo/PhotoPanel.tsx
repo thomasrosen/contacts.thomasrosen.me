@@ -2,7 +2,7 @@ import { wordText } from '@/model/words'
 import { locale, tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
 import { ListRow, RowText } from '@/components/ListRow'
-import { Check, CloudCheck, CloudUpload, Ellipsis, ScanFace, Scan, X, CircleUser, CircleOff, Sparkles } from '@/components/icons'
+import { Check, CloudCheck, CloudUpload, Ellipsis, ScanFace, Scan, X, CircleOff, Sparkles } from '@/components/icons'
 import { useEffect, useMemo, useState } from 'react'
 import { WhereIs } from '../Servers'
 import { Button } from '@/components/ui/button'
@@ -26,7 +26,6 @@ import { parseApprox } from '@/model/period'
 import { placeHint } from '@/model/photoLook'
 import { around } from '@/model/whoOnIt'
 import { livePlaces, parseGeo, placeInfo, placeTitle } from '@/model/places'
-import { choosePhotoAlone, isPinned, profileMedia, setProfilePhoto } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
 import { laid } from '@/model/sheetLaid'
 import { isUnnamed } from '@/model/unnamed'
@@ -44,6 +43,7 @@ import { bytes, clock, dayWords, length, number } from './format'
 import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
+import { ProfilePhotoItem } from './ProfilePhotoItem'
 import { SwitchRow } from '../calendar/setting-row'
 import { Notes } from '../Notes'
 import { Inside, Linked } from '../doc/Inside'
@@ -165,7 +165,6 @@ function OnIt({ m }: { m: Media }) {
       {links.map(({ l, id }) => {
         const person = isPersonLink(doc, l), nick = nickOf(doc, l.thing, l.as), sub = subWithout(thingSub(doc, id), nick)
         const kind = kindOf(getThing(doc, id))
-        const pinned = person && isPinned(getThing(doc, id)) && profileMedia(getThing(doc, id)) === m.id
         return (
           <div
             key={l.id}
@@ -193,16 +192,7 @@ function OnIt({ m }: { m: Media }) {
                 <Ellipsis className="size-4.5" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                {pinned && (
-                  <MenuItem onClick={() => void choosePhotoAlone(doc, id)}>
-                    <Sparkles /> {tr('photoPanel.profile-automatic')}
-                  </MenuItem>
-                )}
-                {picture && !pinned && (kind === KIND.person || kind === KIND.org) && (
-                  <MenuItem onClick={() => void setProfilePhoto(doc, user, id, m.id).catch((err: Error) => setFailed(err.message))}>
-                    <CircleUser /> {tr('photoPanel.as-profile')}
-                  </MenuItem>
-                )}
+                <ProfilePhotoItem m={m} id={id} onFail={setFailed} />
                 {l.shape && (
                   <MenuItem onClick={() => linkMedia(m.id, user, { id: l.id, thing: l.thing, ...(l.as ? { as: l.as } : {}) })}>
                     <CircleOff /> {tr('photoPanel.position-remove')}
