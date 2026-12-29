@@ -38,7 +38,8 @@ export async function usedAt(url: string): Promise<Used | undefined> {
   const res = await askAt(url, `/parties/address-book/${ROOM}/storage`)
   return res.ok ? ((await res.json()) as { used?: Used }).used : undefined
 }
-async function askAt(url: string, path: string, init: RequestInit = {}): Promise<Response> {
+/** Asks one of the servers somebody is signed in to. */
+export async function askAt(url: string, path: string, init: RequestInit = {}): Promise<Response> {
   const go = async (fresh = false) => {
     const way = await wayTo(url, fresh)
     init.signal?.throwIfAborted()

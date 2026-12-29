@@ -986,6 +986,10 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 .textLayer .markedContent {
   display: contents;
 }
+/* the word that is said right now (components/doc/heard.ts) */
+::highlight(spoken) {
+  background-color: color-mix(in oklab, var(--color-comment) 65%, transparent);
+}
 [data-doc-text] ::selection {
   background: rgb(0 100 255 / 0.25);
 }

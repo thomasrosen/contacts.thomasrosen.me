@@ -120,7 +120,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
     row: SERVER,
     state: {
       settings: { server: true, atLogin: true },
-      report: { state: 'running', id: 'archiv', database: 'cloud', port: 4748, folder: '/Volumes/Platte/Fotos', name: 'Mac', password: true, signedIn: true, network: true, cloud: 'https://contacts.thomasrosen.me', ips: ['192.168.178.20'], addresses: ['https://localhost:4748', 'http://localhost:4748', 'https://mac.local:4748', 'https://192.168.178.20:4748'], config: { kind: 'archive', copies: 1, files: 'folder', ignore: [], apps: [], deletes: false }, lines: [{ text: 'Mit der Cloud verbunden' }, { text: '1.204 Originale, 88 GB' }, { text: 'Liest noch 12 Dateien', part: 0.6 }] },
+      report: { state: 'running', id: 'archiv', database: 'cloud', port: 4748, folder: '/Volumes/Platte/Fotos', name: 'Mac', password: true, signedIn: true, network: true, cloud: 'https://contacts.thomasrosen.me', ips: ['192.168.178.20'], addresses: ['https://localhost:4748', 'http://localhost:4748', 'https://mac.local:4748', 'https://192.168.178.20:4748'], config: { kind: 'archive', copies: 1, files: 'folder', ignore: [], apps: [], deletes: false }, speech: { models: [{ id: 'parakeet', name: 'Parakeet TDT 0.6b v3', bytes: 671_607_391 }, { id: 'whisper', name: 'Whisper large-v3-turbo', bytes: 574_041_195 }], model: 'parakeet', now: { model: 'parakeet', state: 'loading', part: 0.43 } }, lines: [{ text: 'Mit der Cloud verbunden' }, { text: '1.204 Originale, 88 GB' }, { text: 'Liest noch 12 Dateien', part: 0.6 }] },
       version: '1.1.0',
       commit: '1acf780',
       shell: 1,

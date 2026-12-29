@@ -3,11 +3,13 @@ import { tr } from '../i18n'
 import { EMBED_SIZE, EMBED_SPACE, embedText, MAX_EMBED, MAX_FACTS, type EmbedItem, type FactReading, type FactToRead, type ImageReading, type PlainAnswer, type SearchToRead, type Transcript, type TranscriptPart } from './aiTasks'
 import { localEmbed, offerLocal } from './aiLocal'
 import { pieces, RATE, wav } from './aiSound'
-import { askMain } from './door'
+import { askAt, askMain } from './door'
+import { mainServer, sources } from './servers'
 
 /*
  * What the rest of the app asks an AI for. Which one answers is decided here and in src/server/ai.ts:
- * Workers AI, Claude or the model on this device (aiLocal.ts). Nothing in the app may depend on
+ * a model somebody installed on a computer of their own (`listener`), Workers AI, Claude or the model on
+ * this device (aiLocal.ts). Nothing in the app may depend on
  * getting an answer: every function throws an AiError when there is none right now, and `catchUp`
  * does the work once there is.
  *
@@ -60,6 +62,32 @@ async function ask(job: Job, body: BodyInit, { params, type = 'application/json'
   const until = retryAt ?? Date.now() + (reason === 'limit' ? 5 : 30) * MINUTE
   paused.set(job, { reason, until })
   throw new AiError(reason, until)
+}
+
+// ---------------------------------------------------------------- a model at home
+
+/** which servers have a model that listens, and until when that is believed */
+const ears = new Map<string, { is: Promise<boolean>; until: number }>()
+const PATIENCE = 4000
+const believe = (url: string, is: Promise<boolean>, minutes: number) => ears.set(url, { is, until: Date.now() + minutes * MINUTE })
+function listens(url: string): Promise<boolean> {
+  const known = ears.get(url)
+  if (known && known.until > Date.now()) return known.is
+  const asked = askAt(url, '/api/ai/status').then(async (res) => res.ok && ((await res.json()) as { speech?: string }).speech === 'ready')
+  const is = Promise.race([asked, new Promise<boolean>((done) => setTimeout(done, PATIENCE, false))]).catch(() => false)
+  believe(url, is, 10)
+  // not there: it may only be asleep, or the model is being loaded
+  void is.then((yes) => yes || believe(url, is, 1))
+  return is
+}
+/**
+ * The server on which a model writes down what is said (src/archive/speech.ts): the main one or any other
+ * somebody is signed in to. It goes before the cloud: nothing leaves the house, and it has no limit.
+ */
+export async function listener(): Promise<string | undefined> {
+  if (!navigator.onLine && !mainServer().url) return undefined
+  for (const { url } of [mainServer(), ...sources()]) if (await listens(url)) return url
+  return undefined
 }
 
 export type AiStatus = Record<'cloudflare' | 'claude', 'ready' | 'limit' | 'none'>
@@ -142,14 +170,17 @@ async function soundIn(source: Blob | string): Promise<Float32Array> {
 }
 
 /**
- * What is said in a recording or video (a file, or where it is on the server). With `speakers` the parts say who speaks ("1", "2", …), if possible;
+ * What is said in a recording or video (a file, or where it is on the server). A model on a computer of their
+ * own does it if there is one; with `home` nothing else may. With `speakers` the parts say who speaks ("1", "2", …), if possible;
  * that uses ten times as much of the free amount (about 20 minutes a day instead of 200).
  */
-export async function transcribe(audio: Blob | string, opts: { language?: string; signal?: AbortSignal; /** 0 to 1 */ onProgress?: (part: number) => void; speakers?: boolean } = {}): Promise<Transcript> {
+export async function transcribe(audio: Blob | string, opts: { language?: string; signal?: AbortSignal; /** 0 to 1 */ onProgress?: (part: number) => void; speakers?: boolean; home?: boolean } = {}): Promise<Transcript> {
   const { signal, onProgress } = opts
   const language: Record<string, string> = opts.language ? { language: opts.language } : {}
   onProgress?.(0)
-  if (opts.speakers && typeof audio !== 'string' && audio.size <= MAX_FILE) {
+  let own = await listener()
+  if (!own && opts.home) throw new AiError('unavailable')
+  if (!own && opts.speakers && typeof audio !== 'string' && audio.size <= MAX_FILE) {
     try {
       const res = await ask('audio', audio, { params: { ...language, speakers: '1' }, type: audio.type || 'audio/mp4', signal })
       const all = (await res.json()) as Transcript
@@ -170,12 +201,27 @@ export async function transcribe(audio: Blob | string, opts: { language?: string
   const todo = cut.filter((c) => !done.has(key(c)))
   const progress = () => onProgress?.(cut.length ? (cut.length - todo.length - busy) / cut.length : 1)
   let busy = 0
+  const hear = async (piece: Blob, params: Record<string, string>, signal?: AbortSignal): Promise<Transcript> => {
+    if (own) {
+      const at = own
+      try {
+        const res = await askAt(at, `/api/ai/audio?${new URLSearchParams(params)}`, { method: 'POST', body: piece, headers: { 'content-type': 'audio/wav' }, signal })
+        if (res.ok) return (await res.json()) as Transcript
+      } catch (err) {
+        if (signal?.aborted) throw err
+      }
+      // turned off meanwhile, or not there any more
+      believe(at, Promise.resolve(false), 1)
+      if (opts.home) throw new AiError('unavailable')
+      own = undefined
+    }
+    return (await ask('audio', piece, { params, type: 'audio/wav', signal })).json()
+  }
   const work = async () => {
     for (let c = todo.shift(); c; c = todo.shift()) {
       busy++
       try {
-        const res = await ask('audio', wav(sound.subarray(...c)), { params: language, type: 'audio/wav', signal })
-        done.set(key(c), (await res.json()) as Transcript)
+        done.set(key(c), await hear(wav(sound.subarray(...c)), language, signal))
       } finally {
         busy--
       }
@@ -190,7 +236,8 @@ export async function transcribe(audio: Blob | string, opts: { language?: string
   }
   const all = cut.map((c) => ({ at: c[0] / RATE, ...done.get(key(c))! }))
   const parts: TranscriptPart[] = all.flatMap(({ at, parts }) => parts.map((p) => ({ ...p, start: p.start + at, end: p.end + at })))
-  return { by: all[0]?.by ?? '', language: opts.language ?? all.find((a) => a.parts.length)?.language, parts }
+  const words = all.flatMap(({ at, words = [] }) => words.map((w) => ({ ...w, start: w.start + at, end: w.end + at })))
+  return { by: all[0]?.by ?? '', language: opts.language ?? all.find((a) => a.parts.length)?.language, parts, ...(words.length ? { words } : {}) }
 }
 
 // ---------------------------------------------------------------- vectors

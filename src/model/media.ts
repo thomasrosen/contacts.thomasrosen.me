@@ -118,6 +118,8 @@ export type MediaProps = {
   heard?: Heard
   /** which version found it (`HEARD_VERSION`); missing: nobody listened yet */
   heardBy?: number
+  /** a model wrote down by itself what is said in it (SAID_VERSION in transcribe.ts); it does so only once */
+  saidBy?: number
   /** whose voices these are, as somebody said */
   speakers?: Speaker[]
   /** what the columns of a table are (table.ts) */
@@ -193,7 +195,7 @@ export type TableInfo = {
 }
 
 /** Text that belongs to an entry: what was read in it or said in it. Not in its props: it can be long (mediaText.ts). */
-export type TextPart = { text: string; page?: number; /** x, y, width, height in percent */ at?: [number, number, number, number]; /** slanted: see `Line` (ocr.ts) */ tilt?: [number, number, number]; start?: number; end?: number; speaker?: string }
+export type TextPart = { text: string; page?: number; /** x, y, width, height in percent */ at?: [number, number, number, number]; /** slanted: see `Line` (ocr.ts) */ tilt?: [number, number, number]; start?: number; end?: number; speaker?: string; /** when each word of it is said, after `start`, in hundredths of a second (spoken.ts) */ words?: number[] }
 export type MediaText = { /** who or what read it, with its version; '' when it is written by hand */ by: string; parts: TextPart[] }
 /** As the server sends it. `state`: the whole text as Yjs update, `update`: only a change of it (both base64). */
 export type MediaTextRow = { media: string; seq: number; by: string; parts?: TextPart[]; state?: string; update?: string; /** too long to send around: ask for it */ more?: boolean }
@@ -375,7 +377,7 @@ export const answerMaker = (m: { props: MediaProps }, by: string, yes: boolean):
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'copies' && !p.by) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'heard', 'heardBy', 'dhash', 'burst'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'copies' && !p.by) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'heard', 'heardBy', 'saidBy', 'dhash', 'burst'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>

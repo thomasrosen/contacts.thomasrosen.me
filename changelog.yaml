@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.24.0
+- version: 1.25.0
   summary:
     de-DE: Wer und was in Fotos, Transkripten und Dokumenten genannt wird, ist jetzt verknüpft. Auch Dokumente verweisen aufeinander.
     en-GB: Whoever and whatever is mentioned in photos, transcripts and documents is now linked. Documents refer to each other too.
@@ -43,6 +43,32 @@
       text:
         de-DE: Über MCP verknüpft eine KI jetzt auch Protokolle und Transkripte. Der Wortlaut bleibt.
         en-GB: Through MCP, an AI now links protocols and transcripts too. The wording stays.
+
+- version: 1.24.0
+  summary:
+    de-DE: Der eigene Computer kann jetzt aufschreiben, was in Aufnahmen und Videos gesagt wird, ganz ohne Cloud. Beim Abspielen leuchtet jedes Wort auf, das gerade fällt.
+    en-GB: Your own computer can now write down what is said in recordings and videos, entirely without the cloud. While playing, each word lights up as it is said.
+  changes:
+    - area: server
+      text:
+        de-DE: In den Einstellungen der Desktop-App wählst du unter „Transkripte“ zwischen Parakeet und Whisper. Das Modell wird einmal geladen.
+        en-GB: In the settings of the desktop app, choose between Parakeet and Whisper under “Transcripts”. The model is downloaded once.
+    - area: documents
+      text:
+        de-DE: Ist ein Modell installiert, bekommt jede Aufnahme, in der jemand spricht, ihr Transkript von selbst.
+        en-GB: Once a model is installed, every recording in which somebody speaks gets its transcript by itself.
+    - area: documents
+      text:
+        de-DE: Neue Transkripte vom eigenen Computer lassen sich Wort für Wort mitlesen, auch wenn du sie verbessert hast.
+        en-GB: You can read along word by word in new transcripts from your own computer, even after correcting them.
+    - area: photos
+      text:
+        de-DE: Das gilt auch für Videos, in denen viel gesprochen wird.
+        en-GB: The same goes for videos with a lot of talking.
+    - area: photos
+      text:
+        de-DE: Ein Klick auf eine Zeit im Transkript eines Videos spielt es ab dort ab.
+        en-GB: A click on a time in the transcript of a video plays it from there.
 
 - version: 1.23.0
   summary:

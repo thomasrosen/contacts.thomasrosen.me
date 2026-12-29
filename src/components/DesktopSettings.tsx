@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import type { Change, DesktopState } from '@/desktop/bridge'
 import { tr } from '@/i18n'
+import { fmtBytes } from '@/lib/bytes'
 import { endSplash } from '@/lib/splash'
 import { desktop, isAgain, isLocal, isNew, linkedOf, randomPassword, setUpDone, signInHere, useDesktop } from '@/model/desktop'
 import { leave, nowSignedIn } from '@/model/door'
@@ -41,7 +42,7 @@ const About = ({ children }: { children: ReactNode }) => <p className="px-3 py-2
 const field = 'h-9 min-w-0 flex-1 text-base md:text-sm'
 
 type R2 = { account: string; bucket: string; key: string; secret: string; endpoint?: string }
-type Form = { files: 'here' | 'cloud'; folder: string; database: 'cloud' | 'local'; cloudPassword: string; name: string; password: string; /** 'here', 'all' or one of the addresses of this computer */ host: string; kind: 'archive' | 'relay'; copies: string; r2On: boolean; r2: R2; port: string; ignore: string; apps: string; as: string; cert: string; key: string; deletes: boolean }
+type Form = { files: 'here' | 'cloud'; folder: string; database: 'cloud' | 'local'; cloudPassword: string; name: string; password: string; /** 'here', 'all' or one of the addresses of this computer */ host: string; kind: 'archive' | 'relay'; copies: string; r2On: boolean; r2: R2; port: string; ignore: string; apps: string; as: string; cert: string; key: string; deletes: boolean; /** the model that writes down what is said; '': none */ speech: string }
 const formOf = ({ settings, report: r }: DesktopState): Form => ({
   files: settings.server ? 'here' : 'cloud',
   folder: r?.folder ?? '',
@@ -61,6 +62,7 @@ const formOf = ({ settings, report: r }: DesktopState): Form => ({
   cert: r?.config?.https?.cert ?? '',
   key: r?.config?.https?.key ?? '',
   deletes: !!r?.config?.deletes,
+  speech: r?.speech?.model ?? '',
 })
 const listOf = (text: string) => text.split(',').map((s) => s.trim()).filter(Boolean)
 const TextRow = ({ label, value, onChange, ...more }: { label: string; value: string; onChange: (v: string) => void } & Pick<React.ComponentProps<'input'>, 'type' | 'placeholder' | 'inputMode'>) => (
@@ -102,6 +104,23 @@ function Role({ form, set, stored }: { form: Form; set: (more: Partial<Form>) =>
     </Group>
   )
 }
+
+/** Which model writes down on this computer what is said in recordings; it is loaded when that is saved. */
+function SpeechChoice({ chosen, speech: { models, now }, onChange }: { chosen: string; speech: NonNullable<Report['speech']>; onChange: (model: string) => void }) {
+  if (!models.length) return null
+  const state = (id: string) => (now?.model !== id ? tr('desktop.speech-size', { size: fmtBytes(models.find((m) => m.id === id)!.bytes) }) : now.state === 'ready' ? tr('desktop.speech-ready') : now.state === 'loading' ? tr('archive.speech-loading', { part: Math.round((now.part ?? 0) * 100) }) : tr(now.room ? 'archive.speech-no-room' : 'archive.speech-failed'))
+  return (
+    <Group title={tr('desktop.speech')}>
+      <About>{tr('desktop.speech-about')}</About>
+      <Way on={!chosen} title={tr('desktop.speech-off')} about={tr('desktop.speech-off-about')} onClick={() => onChange('')} />
+      {models.map(({ id, name }) => (
+        <Way key={id} on={chosen === id} title={name} about={`${ABOUT[id]?.() ?? ''} ${state(id)}`.trim()} onClick={() => onChange(id)} />
+      ))}
+    </Group>
+  )
+}
+/** A newer server may have others. */
+const ABOUT: Record<string, () => string> = { parakeet: () => tr('desktop.speech-parakeet'), whisper: () => tr('desktop.speech-whisper') }
 
 const Act = ({ label, what }: { label: string; what: Parameters<NonNullable<typeof desktop>['do']>[0] }) => (
   <Button type="button" variant="secondary" size="sm" onClick={() => void desktop!.do(what)}>
@@ -266,6 +285,7 @@ function DesktopForm({ state, first, between, onDone }: { state: DesktopState; f
         ...(word ? { 'cloud-password': word } : {}),
         // an older server does not say them
         ...(!first && r?.config ? { as: form.as, ignore: listOf(form.ignore), apps: [...new Set([location.origin, ...listOf(form.apps)])], https: form.cert ? { cert: form.cert, key: form.key } : null, 'delete-in-cloud': String(form.deletes) } : {}),
+        ...(r?.speech ? { speech: form.speech } : {}),
       }
       const why = await desktop!.setServer(change)
       if (why) return setError(why)
@@ -368,6 +388,7 @@ function DesktopForm({ state, first, between, onDone }: { state: DesktopState; f
         {here && (
           <>
             <Role form={form} set={set} stored={!!r?.config?.r2} />
+            {!first && r?.speech && <SpeechChoice chosen={form.speech} speech={r.speech} onChange={(speech) => set({ speech })} />}
             {!first && r?.config && <Advanced form={form} set={set} local={local && !linkedOf(state)?.some((x) => x.url === r.cloud)} running={r.state === 'running'} />}
           </>
         )}
