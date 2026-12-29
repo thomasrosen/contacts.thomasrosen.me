@@ -15,7 +15,7 @@ import { displayName, getThing, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { voiceName } from '@/model/voiceNames'
 import { heardOpen, meantVoices, NUMBERED, whoSpeaks } from '@/model/voices'
-import { transcriptText, withoutMarks } from '@/model/writtenText'
+import { saidIn, speakerText, transcriptParts, transcriptText } from '@/model/transcript'
 import { Notes } from '../Notes'
 import { Markdown } from '../Markdown'
 import { PersonPicker } from '../PersonPicker'
@@ -25,8 +25,6 @@ import { openDocument } from './Documents'
 import { useVoices } from './heard'
 import { VoiceList } from './Voices'
 import { WavePlayer, type Player } from './WavePlayer'
-
-const secondsOf = (t: string) => t.split(':').reduce((n, x) => n * 60 + Number(x), 0)
 
 /** A recording: the player, below it what is said there (a document of its own) and the comments. */
 export function AudioView({ m, side }: { m: Media; /** in the side pane, which shows the comments itself */ side?: boolean }) {
@@ -62,21 +60,17 @@ export function Transcripts({ m, now, player }: { m: Media; now?: number; player
   )
 }
 
-const LINE = /^\[(\d+(?::\d\d){1,2})(?: ([^\]\n]+))?\] ?(.*)$/s
 /** A transcript as the document it is: its title opens it, a time plays from there. */
 function Transcript({ t, m, now, onPlay }: { t: Media; m: Media; now?: number; onPlay: (seconds: number) => void }) {
   useMediaTexts()
-  const text = withoutMarks(writtenText(t.id) ?? '')
-  const parts = useMemo(() => text.split(/\n(?=\[\d)|\n{2,}/).filter((p) => p.trim()).map((p) => {
-    const x = LINE.exec(p.trim())
-    return x ? { start: secondsOf(x[1]), time: x[1], who: x[2], text: x[3] } : { text: p.trim() }
-  }), [text])
+  const text = writtenText(t.id) ?? '', parts = useMemo(() => transcriptParts(text), [text])
   const { doc } = useApp(), { voices } = useVoices(m)
   /** the colour of whoever a line is by */
   const colors = useMemo(() => {
     const meant = meantVoices(text, voices)
-    return new Map([...voices.flatMap((v) => (v.who ? [[voiceName(doc, v), v.color] as const] : [])), ...[...meant].map(([name, v]) => [name, v.color] as const)])
+    return new Map([...voices.flatMap((v) => (v.who ? [[voiceName(doc, v), v.color] as const, [v.who, v.color] as const] : [])), ...[...meant].map(([name, v]) => [name, v.color] as const)])
   }, [doc, text, voices])
+  const colorOf = (p: { id?: string; name?: string }) => colors.get(p.id ?? '') ?? colors.get(p.name ?? '')
   const here = now ? parts.findLastIndex((p) => p.start !== undefined && p.start <= now) : -1
   return (
     <section data-transcript className="overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-foreground/8">
@@ -89,11 +83,12 @@ function Transcript({ t, m, now, onPlay }: { t: Media; m: Media; now?: number; o
         {parts.map((p, i) => (
           <p key={i} className={cn('rounded-lg px-2 py-1 whitespace-pre-wrap wrap-anywhere transition-colors', i === here && 'bg-comment/15')}>
             {p.start !== undefined && (
-              <button className="mr-1.5 font-semibold text-blue-600 tabular-nums dark:text-blue-400" onClick={() => onPlay(p.start)}>
-                {p.who && colors.has(p.who) && <span className="mr-1.5 inline-block size-2.5 rounded-full" style={{ background: colors.get(p.who) }} />}
-                {[p.who, p.time].filter(Boolean).join(' · ')}
+              <button className="mr-1.5 font-semibold text-blue-600 tabular-nums dark:text-blue-400" onClick={() => onPlay(p.start!)}>
+                {colorOf(p) && <span className="mr-1.5 inline-block size-2.5 rounded-full" style={{ background: colorOf(p) }} />}
+                {[p.time, p.name].filter(Boolean).join(' · ')}
               </button>
             )}
+            {p.start === undefined && p.name && <strong className="mr-1.5 font-semibold">{p.name}</strong>}
             <Markdown text={p.text} />
           </p>
         ))}
@@ -103,21 +98,18 @@ function Transcript({ t, m, now, onPlay }: { t: Media; m: Media; now?: number; o
   )
 }
 
-const SPEAKER = /^\[(\d+(?::\d\d){1,2}) ([^\]\n]+)\]/gm
-
 /** Says who the speakers are that the transcript only knows by a number. */
 function Speakers({ t, known }: { t: Media; /** those are asked about where the voices are */ known: string[] }) {
   const { doc, user } = useApp()
-  const unknown = [...new Set([...(writtenText(t.id) ?? '').matchAll(SPEAKER)].map((x) => x[2]))].filter((s) => NUMBERED.test(s) && !known.includes(s))
+  const unknown = [...new Set(saidIn(writtenText(t.id) ?? '').flatMap((x) => x.name ?? []))].filter((s) => NUMBERED.test(s) && !known.includes(s))
   if (!unknown.length) return null
   const name = async (speaker: string, id: string) => {
     const o = await openText(t.id), who = displayName(getThing(doc, id))
     o.text.doc!.transact(() => {
-      for (const x of [...o.text.toString().matchAll(SPEAKER)].reverse())
-        if (x[2] === speaker) {
-          const at = x.index + x[1].length + 2
-          o.text.delete(at, speaker.length)
-          o.text.insert(at, who)
+      for (const x of saidIn(o.text.toString()).reverse())
+        if (x.who && x.name === speaker) {
+          o.text.delete(x.who[0], x.who[1] - x.who[0])
+          o.text.insert(x.who[0], x.old ? who : speakerText(who, id))
         }
     })
     o.close()
@@ -143,7 +135,7 @@ function NewTranscript({ m }: { m: Media }) {
       const { parts } = await transcribe(isVideo(m) ? await videoSource(m) : await mediaFile(m), { speakers, onProgress: setPart })
       // who speaks is known from the sound already
       const by = (p: { start: number; end: number }) => (voices.length > 1 ? whoSpeaks(voices, p.start, p.end) : undefined)
-      await make(transcriptText(parts.map((p) => ({ text: p.text, start: p.start, ...(by(p) ? { speaker: voiceName(doc, by(p)!) } : p.speaker ? { speaker: tr('audio.speaker', { speaker: p.speaker }).trim() } : {}) }))))
+      await make(transcriptText(parts.map((p) => ({ text: p.text, start: p.start, ...(by(p) ? { speaker: voiceName(doc, by(p)!), id: by(p)!.who || undefined } : p.speaker ? { speaker: tr('audio.speaker', { speaker: p.speaker }).trim() } : {}) }))))
     } catch (err) {
       const { reason } = err as { reason?: string }
       setError(reason === 'offline' ? tr('audio.needs-internet') : reason === 'limit' ? tr('audio.used-up') : tr('audio.failed'))
