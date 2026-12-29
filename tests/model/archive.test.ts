@@ -467,7 +467,8 @@ test('Mit einer anderen Cloud beginnt die Datenbank neu, die alte bleibt liegen'
   const a = await archive()
   await settled(a)
   a.stop()
-  const other = await archive({ cloud: { url: `http://127.0.0.1:${PORT}`, deleteOriginals: false } })
+  // the same one under another name; as an IP address it would depend on the computer which one localhost is
+  const other = await archive({ cloud: { url: `http://LOCALHOST:${PORT}`, deleteOriginals: false } })
   await settled(other)
   expect(readdirSync(join(disk(), '.contacts')).filter((n) => /^archiv\.\d{14}\.db$/.test(n))).toHaveLength(1)
   expect(await c.all()).toHaveLength(1)
