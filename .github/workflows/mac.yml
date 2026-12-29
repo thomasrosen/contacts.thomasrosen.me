@@ -68,6 +68,9 @@ jobs:
         env:
           CLOUD: http://localhost:4750
           CLOUD_PASSWORD: nur-zum-testen
+          # what Playwright and the app say to each other, kept when it hangs (desktop/test.mjs)
+          DEBUG: pw:protocol
+          DEBUG_FILE: ${{ runner.temp }}/playwright.txt
         run: |
           npx wrangler dev --local -c dist/contacts/wrangler.json --port 4750 --persist-to "$RUNNER_TEMP/cloud" --show-interactive-dev-session=false --var ACCESS_KEY:nur-zum-testen > "$RUNNER_TEMP/cloud.log" 2>&1 &
           for i in $(seq 60); do curl -s -o /dev/null http://localhost:4750/ && break; sleep 1; done
@@ -78,4 +81,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: dist-app/*.png
+          path: |
+            dist-app/*.png
+            dist-app/haengt-*.txt

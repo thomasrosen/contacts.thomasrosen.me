@@ -37,6 +37,7 @@ async function until(what, f, ms = 40_000) {
 }
 const env = { ...process.env, CONTACTS_HOME: home, CONTACTS_APP: CLOUD, CONTACTS_LANG: 'de' }
 delete env.CONTACTS_ARCHIVE
+delete env.DEBUG // Playwright's, see mac.yml
 const args = mac ? [] : ['--no-sandbox']
 const state = () => (existsSync(join(home, 'archiv.state.json')) ? JSON.parse(readFileSync(join(home, 'archiv.state.json'), 'utf8')) : {})
 const library = async () => (await (await fetch(`${CLOUD}/parties/address-book/adressbuch-2/media?since=0`, { headers: { 'x-access-key': CLOUD_PASSWORD } })).json()).entries
@@ -59,12 +60,27 @@ const iAm = async (page) => {
   await page.locator('button[type=submit]').click()
 }
 const open = async () => {
-  // what it hangs at: what it does, and what is on the screen. Asked while it hangs, afterwards it is gone
-  const look = setTimeout(() => {
-    mkdirSync('dist-app', { recursive: true })
-    console.log(run('bash', '-c', `screencapture -x dist-app/haengt.png; ps -axo pid,etime,command | grep -iE 'contacts|SecurityAgent|UserNotif' | grep -v grep; sample $(pgrep -f '^${exe}' | head -1) 2 -mayDie 2>&1 | head -200; security find-generic-password -s 'Contacts Safe Storage' 2>&1 | head -20; true`))
-  }, mac ? 40_000 : 2 ** 31 - 1)
-  const e = await _electron.launch({ executablePath: exe, args, env, timeout: 60_000 }).finally(() => clearTimeout(look))
+  /*
+   * Now and then Playwright gets no answer on GitHub's Macs, although the app runs and shows its window
+   * (haengt-1.png): then once more. An app that really does not start fails every time.
+   */
+  const start = async (n = 1) => {
+    // looked at while it hangs, afterwards it is gone
+    const look = setTimeout(() => {
+      mkdirSync('dist-app', { recursive: true })
+      console.log(run('bash', '-c', `screencapture -x dist-app/haengt-${n}.png; cp "$DEBUG_FILE" dist-app/haengt-${n}.txt; ps -axo pid,etime,command | grep -iE 'contacts|SecurityAgent|UserNotif' | grep -v grep | cut -c1-200; true`))
+    }, mac ? 40_000 : 2 ** 31 - 1)
+    try {
+      return await _electron.launch({ executablePath: exe, args, env, timeout: 60_000 })
+    } catch (err) {
+      if (!mac || n === 3) throw err
+      console.log(`Try ${n}:`, err.message.split('\n')[0])
+    } finally {
+      clearTimeout(look)
+    }
+    return start(n + 1)
+  }
+  const e = await start()
   const page = await e.firstWindow()
   page.on('pageerror', (err) => console.log('page:', err.message))
   await german(page)
