@@ -58,6 +58,8 @@ export type Copy = { id: string; name: string; at: number; by: string; on?: stri
 export type MediaProps = {
   edits?: Edits
   title?: string
+  /** SHA-256 of the whole file, where `hash` covers only its ends (`wholeSum`). Missing: nobody read it whole yet */
+  sum?: string
   /** the same file under other names (copies.ts) */
   copies?: Copy[]
   note?: string
@@ -234,6 +236,12 @@ export type Media = {
 /** Its original was in an archive only and is not found there any more: whoever has the same file brings it back. */
 export const isLost = (m: Media) => m.ready && !!m.away && !m.homes?.length && !m.props.written
 
+const SUM = /^[0-9a-f]{64}$/
+/** The checksum of the whole file. That of very big ones is not their `hash`: older versions know them only by size, beginning and end. */
+export const wholeSum = (m: { hash: string; props?: MediaProps }) => [m.hash, m.props?.sum].find((s) => s && SUM.test(s))
+/** The same `hash`, and still not the same file: they differ in the middle. */
+export const differsInside = (a: { hash: string; props?: MediaProps }, b: { hash: string; props?: MediaProps }) => !!wholeSum(a) && !!wholeSum(b) && wholeSum(a) !== wholeSum(b)
+
 /** What a device sends to change an entry. A prop set to null is removed. */
 export type MediaPatch = {
   by: string
@@ -377,7 +385,7 @@ export const answerMaker = (m: { props: MediaProps }, by: string, yes: boolean):
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'copies' && !p.by) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'heard', 'heardBy', 'saidBy', 'dhash', 'burst'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'copies' && !p.by) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'heard', 'heardBy', 'saidBy', 'dhash', 'burst', 'sum'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>

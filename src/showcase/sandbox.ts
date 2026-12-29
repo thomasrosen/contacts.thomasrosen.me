@@ -86,7 +86,7 @@ put(window, 'WebSocket', Silent)
 put(window, 'BroadcastChannel', Silent)
 put(navigator, 'serviceWorker', Object.assign(new EventTarget(), { controller: null, ready: new Promise(() => {}), register: () => new Promise(() => {}), getRegistrations: async () => [], getRegistration: async () => undefined }))
 
-put(navigator, 'locks', { request: async (_name: string, a: unknown, b?: () => unknown) => ((b ?? a) as () => unknown)() })
+put(navigator, 'locks', { request: async (_name: string, a: unknown, b?: () => unknown) => ((b ?? a) as () => unknown)(), query: async () => ({ held: [], pending: [] }) })
 
 /** The server of this browser: says that everything is there and sent, and answers like the one below. */
 class Played extends Silent {

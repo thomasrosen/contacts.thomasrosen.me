@@ -4283,6 +4283,18 @@
       "de-DE": "Die Cloud löscht dann ihre Originale von allem, was hier liegt. Eine zweite Kopie gibt es danach nicht mehr. Einschalten?",
       "en-GB": "The cloud then deletes its originals of everything that is here. There is no second copy after that. Turn on?"
     },
+    "desktop.deletes-videos": {
+      "de-DE": "Original-Videos in der Cloud löschen",
+      "en-GB": "Delete Original Videos in the Cloud"
+    },
+    "desktop.deletes-videos-about": {
+      "de-DE": "Sobald sie sicher hier liegen. Die kleine Version zum Ansehen und alle Fotos bleiben dort.",
+      "en-GB": "As soon as they are safely here. The small version for watching and all photos stay there."
+    },
+    "desktop.deletes-videos-confirm": {
+      "de-DE": "Die Cloud löscht dann ihre Original-Videos, die hier liegen. In voller Qualität gibt es sie danach nur noch auf dieser Platte. Einschalten?",
+      "en-GB": "The cloud then deletes its original videos that are here. After that they exist in full quality only on this disk. Turn on?"
+    },
     "desktop.developer": {
       "de-DE": "Entwickler-Tools",
       "en-GB": "Developer Tools"
@@ -4290,6 +4302,10 @@
     "desktop.edit": {
       "de-DE": "Bearbeiten",
       "en-GB": "Edit"
+    },
+    "desktop.ended": {
+      "de-DE": "Das Fenster ist mehrmals abgestürzt. Warum, steht im Protokoll:",
+      "en-GB": "The window crashed several times. The log says why:"
     },
     "desktop.files-r2": {
       "de-DE": "Cloudflare R2",
@@ -9956,6 +9972,10 @@
     "servers.frees": {
       "de-DE": "Was hier liegt, löscht die Cloud bei sich",
       "en-GB": "The cloud deletes its copy of what is here"
+    },
+    "servers.frees-videos": {
+      "de-DE": "Original-Videos, die hier liegen, löscht die Cloud bei sich",
+      "en-GB": "The cloud deletes its copy of original videos that are here"
     },
     "servers.id": {
       "de-DE": "ID {id}",

@@ -1,6 +1,7 @@
 import type * as Y from 'yjs'
 import { create } from 'zustand'
 import { listener } from './ai'
+import { guarded, leftAlone } from './crashGuard'
 import { canMatch } from './faceMatch'
 import { listenTo } from './hearing'
 import { ALGORITHM, foundLabels } from './mediaLabels'
@@ -43,7 +44,8 @@ const failed = new Map<string, number>()
 const secondsOf = (m: Media) => m.props.seconds ?? m.props.video?.seconds ?? 0
 /** Whether this device can do it at all. */
 export const canHear = (m: Media) => !m.deletedAt && !m.purged && m.size > 0 && inReach(m) && canMatch() && secondsOf(m) <= (strong() ? MAX_SECONDS : PHONE_SECONDS) && (!isVideo(m) || m.props.video?.stream !== undefined)
-const resting = (key: string) => Date.now() - (failed.get(key) ?? 0) < AGAIN
+/** Also one the page ended at twice (crashGuard.ts). */
+const resting = (key: string) => leftAlone(`hear:${key}`) || Date.now() - (failed.get(key) ?? 0) < AGAIN
 
 const busy = new Map<string, Promise<boolean>>()
 /** Listens to a recording and keeps what is heard; false when it can't be done now. */
@@ -119,9 +121,12 @@ async function work() {
       if (job.describe ? !unheard(m) : !heardOpen(m)) return
       if (!(await (job.describe ? describeVoices(m) : listen(m, me)))) failed.set(job.describe ? `print:${m.id}` : m.id, Date.now())
     }
+    const safe = () => guarded(`hear:${job.describe ? 'print:' : ''}${job.m.id}`, run)
     // only one of several open windows
-    if (navigator.locks) await navigator.locks.request('voices', run)
-    else await run()
+    if (navigator.locks) await navigator.locks.request('voices', safe)
+    else await safe()
+  } catch (err) {
+    console.error('voices', err)
   } finally {
     working = false
     soon(job.idle ? 1500 : 0)
