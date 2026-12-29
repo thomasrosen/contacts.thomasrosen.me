@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.20.0
+  summary:
+    de-DE: Der Zurück-Knopf sagt jetzt, wohin er führt. In den Fotos ist er der einzige Weg zurück.
+    en-GB: The back button now says where it leads. In Photos it is the only way back.
+  changes:
+    - area: general
+      text:
+        de-DE: Zurück und Vor sind zwei einzelne Knöpfe. Auf Zurück steht das Ziel, wenn Platz dafür ist.
+        en-GB: Back and Forward are two separate buttons. Back shows where it leads when there is room.
+    - area: photos
+      text:
+        de-DE: Der Knopf „Alben“ ist weg. Zurück führt aus einem Album, einer Suche oder dem Papierkorb zu den Alben.
+        en-GB: The “Albums” button is gone. Back leads from an album, a search or the bin to the albums.
+    - area: photos
+      text:
+        de-DE: Ein Klick auf „Fotos“ führt aus den Fotos immer zu den Alben.
+        en-GB: A click on “Photos” while in Photos always leads to the albums.
+
 - version: 1.19.0
   summary:
     de-DE: Text in Bildern lässt sich jetzt in jeder Richtung markieren, auch auf dem Kopf oder senkrecht. Hebräisch wird auch gelesen.
