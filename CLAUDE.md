@@ -13,6 +13,7 @@ Vor jedem Test fragen: Kann diese Änderung das kaputt machen, was er prüft? We
 
 - Alle Klicktests (`npm run test:app`) nur bei großen Umbauten, die viele Ansichten betreffen, oder wenn es ausdrücklich gewünscht ist.
 - Neue Klicktests nur für Abläufe, die leicht unbemerkt kaputtgehen. Nicht für Aussehen.
+- Namen, Organisationen, Orte, Fakten und Termine für Tests, Beispiele, Kommentare und Bildschirmfotos kommen aus `tests/invented.json` (`addInvented(doc)` in `tests/model/book.ts`). Fehlt etwas, dort ergänzen, möglichst generisch. Nie etwas nehmen, das zu jemandem aus dem Adressbuch gehören könnte: Der Code ist öffentlich.
 - Lief etwas schon und hat sich seitdem nichts daran geändert, läuft es nicht noch einmal.
 - GitHub prüft bei jedem Pull Request nur Typen, Lint und Logik (etwa 30 Sekunden) und bei Änderungen am Server dazu den Zugang (`security.yml`). Alle Klicktests laufen dort nur von Hand (Actions, „Checks“, „Run workflow“).
 - Bei reinem Aussehen nach dem Ok zum Veröffentlichen nicht auf GitHub warten. Bei Änderungen am Server immer warten, bis „Security“ grün ist.
