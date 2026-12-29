@@ -2,7 +2,7 @@ import { isReal, type Adj, type Ctx } from './graphTypes'
 
 /** Groups within `members`: Louvain on the subgraph, split into connected parts, biggest first. */
 /** Modularity of a partition (how much more weight lies inside the communities than by chance). */
-export function modularity(adj: Adj, comm: number[], gamma = 1) {
+function modularity(adj: Adj, comm: number[], gamma = 1) {
   const k = adj.map((es) => es.reduce((s, [, w]) => s + w, 0))
   const m2 = k.reduce((s, x) => s + x, 0)
   if (!m2) return 0
@@ -81,7 +81,7 @@ export function communities(c: Ctx, members: number[], previous?: Map<number, st
  * modularity gain until nothing moves, merge communities into nodes, repeat. Deterministic
  * (fixed node order). Returns a community number per node.
  */
-export function louvain(n: number, adj: Adj, gamma = 1, init?: number[], movable?: boolean[]): number[] {
+function louvain(n: number, adj: Adj, gamma = 1, init?: number[], movable?: boolean[]): number[] {
   let g = { n, adj, self: new Array<number>(n).fill(0) }
   let of = Array.from({ length: n }, (_, i) => i)
   for (let level = 0; level < 20; level++) {

@@ -55,7 +55,7 @@ export type Adj = [number, number][][] // node → [neighbour, weight]
  *    overlap, in groups and between them.
  */
 
-export type NodeInfo = {
+type NodeInfo = {
   core: boolean
   org: boolean
   label: string
@@ -66,7 +66,6 @@ export type NodeInfo = {
 }
 /** group: index of the top-level group (island) the node belongs to, -1 for core, loners and bridges */
 export type LayoutNode = SimulationNodeDatum & NodeInfo & { id: string; group: number }
-export type LayoutEdge = { key: string; a: string; b: string; weight: number; source: LayoutNode | string; target: LayoutNode | string }
 /** a shared trait (organisation, address part, family name): pulls its members together, never drawn */
 export type Anchor = { id: string; label: string; weight: number; members: string[]; between?: boolean }
 export type LayoutGroup = { x: number; y: number; r: number; label: string; size: number }
