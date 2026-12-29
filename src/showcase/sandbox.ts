@@ -1,3 +1,4 @@
+import type { Allowed } from '@/server/allowed'
 import 'fake-indexeddb/auto'
 import type { DeviceStorage, FromServer, ToWorker, Way } from '@/browser/messages'
 import { FILES } from './files'
@@ -140,6 +141,8 @@ async function answer(url: URL, method: string): Promise<Response> {
   if (['/media', '/media/texts', '/geo', '/usage'].includes(path)) return Response.json({ entries: [], texts: [], rows: [], until: 0, more: false })
   if (path === '/backups') return Response.json([0, 1, 7].map((d) => ({ id: d + 1, createdAt: Date.now() - d * 86_400_000, size: 120_000 })))
   if (path === '/media/servers') return Response.json([{ id: 'p3Vn8sD', name: 'Archiv', kind: 'archive', at: ['https://localhost:4748', 'https://macbook.local:4748', 'https://192.168.1.20:4748'], seenAt: Date.now() - 7_200_000, used: { originals: 1_240_000_000_000, previews: 38_000_000_000, contacts: 310_000, data: 410_000_000, backups: 2_900_000_000, free: 19_800_000_000_000 } } satisfies ServerInfo])
+  // not over the whole app of the screens
+  if (path === '/media/allowed') return Response.json(new URLSearchParams(location.search).has('screen') ? [] : [{ id: 'k7Rm2xP', name: 'MacBook', kind: 'archive', at: Date.now() - 60_000 } satisfies Allowed])
   if (path === '/media/archived') return Response.json({ all: 16, bytes: 88_000_000, missing: 3, missingBytes: 9_000_000, away: 0 } satisfies Archived)
   if (path === '/storage') return Response.json({ used: { originals: 88_000_000, previews: 8_500_000, contacts: 310_000, data: 39_800_000, backups: 360_000 }, databaseBytes: 41_000_000, document: 310_000, photos: { n: 14, bytes: 520_000 }, media: { n: 16, pictures: 12, bytes: 96_000_000, limitBytes: 10_000_000_000 }, backups: { n: 3, bytes: 360_000 }, geo: { n: 8, bytes: 12_000 }, limitBytes: 1_000_000_000 })
   const [, id, what] = /^\/media\/([^/]+)\/([^/]+)/.exec(path) ?? []

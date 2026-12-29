@@ -15,6 +15,7 @@ import { randomText, Signer } from './signed'
 import { Sessions } from './sessions'
 import { Guesses, hashPassword, passwordOf, type Password } from './password'
 import type { ServerIs } from '../model/session'
+import { AllowedServers } from './allowed'
 import { Usage, type UsageRow } from './usage'
 import type { Used } from './homes'
 import type { Context } from '../api'
@@ -189,6 +190,7 @@ export class AddressBook {
   private awareness?: awarenessProtocol.Awareness
   private media!: MediaLibrary
   private usage!: Usage
+  private allowed!: AllowedServers
   private sessions!: Sessions
   private guesses = new Guesses()
   private adopting?: Promise<void>
@@ -250,6 +252,7 @@ export class AddressBook {
       broadcast: (data) => this.tell(data),
       noted: (writing) => this.noteSoon(writing ? FACT_WAIT : NOTE_WAIT),
     })
+    this.allowed = new AllowedServers({ sql, backup: () => this.backupAll(), tell: () => this.tell({ allowed: true }) })
     this.keys = new KeyRing(sql)
     if (!this.getMeta('server')) this.setMeta('server', uid())
     let secret = this.getMeta('signing')
@@ -321,6 +324,12 @@ export class AddressBook {
     const news = this.usage.most(rows)
     if (news.length) this.tell({ usage: true })
     return news
+  }
+  /** Everything as it is now, before another address book flows in. */
+  private async backupAll() {
+    if (this.isEmpty()) return
+    await this.takeBackup()
+    await this.media.backup(gzip)
   }
   /** Nothing at all was entered here. */
   isEmpty = () => !this.totalSize() && !this.media.count()
@@ -1222,12 +1231,11 @@ export class AddressBook {
 
     // another server is about to join its address book with this one: everything is kept as it is before
     if (path === '/media/meet' && request.method === 'POST') {
-      if (!url.searchParams.has('empty')) {
-        await this.takeBackup()
-        await this.media.backup(gzip)
-      }
+      if (!url.searchParams.has('empty')) await this.backupAll()
       return new Response(this.wholeDocument(), { headers: { 'content-type': 'application/octet-stream' } })
     }
+
+    if (path.startsWith('/media/allowed')) return (await this.allowed.request(request, path)) ?? new Response('Not found', { status: 404 })
 
     if (path === '/media' || path.startsWith('/media/')) {
       if (path === '/media') this.host.later(this.adoptPhotos().then(() => this.tidyTexts()).then(() => this.matchNotes()))

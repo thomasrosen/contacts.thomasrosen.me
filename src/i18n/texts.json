@@ -614,6 +614,10 @@
       "de-DE": "Löschen",
       "en-GB": "Delete"
     },
+    "api.duplicates": {
+      "de-DE": "Duplikate lesen",
+      "en-GB": "Read duplicates"
+    },
     "api.export": {
       "de-DE": "Daten exportieren",
       "en-GB": "Export data"
@@ -657,6 +661,10 @@
     "api.merge": {
       "de-DE": "Zusammenlegen",
       "en-GB": "Merge"
+    },
+    "api.not-duplicates": {
+      "de-DE": "Als „Kein Duplikat“ markieren",
+      "en-GB": "Mark as not a duplicate"
     },
     "api.org-chart": {
       "de-DE": "Organigramm lesen",
@@ -1091,7 +1099,7 @@
       "en-GB": "First give your server its own password: Settings > This Computer."
     },
     "appleSync.password-is": {
-      "de-DE": "Passwort: das Passwort für den Abgleich.",
+      "de-DE": "Passwort: das Passwort zum Synchronisieren.",
       "en-GB": "Password: the password for syncing."
     },
     "appleSync.profile-loaded": {
@@ -1115,7 +1123,7 @@
       "en-GB": "Open the {app} app. The first time can take a moment."
     },
     "appleSync.step-password": {
-      "de-DE": "Gib das Passwort für den Abgleich ein. Es ist für Kontakte und Termine dasselbe.",
+      "de-DE": "Gib das Passwort zum Synchronisieren ein. Es ist für Kontakte und Termine dasselbe.",
       "en-GB": "Enter the password for syncing. It is the same for contacts and events."
     },
     "appleSync.without-profile": {
@@ -1133,6 +1141,10 @@
     "archive.cloud": {
       "de-DE": "Cloud",
       "en-GB": "Cloud"
+    },
+    "archive.cloud-asked": {
+      "de-DE": "Holt alles von {name}. In die andere Richtung geht es, sobald dort jemand zustimmt.",
+      "en-GB": "Fetches everything from {name}. The other way starts once somebody there agrees."
     },
     "archive.cloud-connected": {
       "de-DE": "Mit {name} verbunden",
@@ -4230,7 +4242,7 @@
       "en-GB": "Without Another Server?"
     },
     "desktop.no-server-about": {
-      "de-DE": "Dann wird nichts abgeglichen. Alles liegt nur auf diesem Computer.",
+      "de-DE": "Dann wird nichts synchronisiert. Alles liegt nur auf diesem Computer.",
       "en-GB": "Then nothing is synchronised. Everything is only on this computer."
     },
     "desktop.no-server-go": {
@@ -4314,11 +4326,11 @@
       "en-GB": "Off: photos and files stay only in the cloud."
     },
     "desktop.servers-about": {
-      "de-DE": "Am besten mindestens einen. Damit wird alles abgeglichen.",
+      "de-DE": "Am besten mindestens einen. Damit wird alles synchronisiert.",
       "en-GB": "Best to have at least one. Everything is synced with it."
     },
     "desktop.servers-more": {
-      "de-DE": "Alles wird mit allen abgeglichen, danach ist es überall gleich.",
+      "de-DE": "Alles wird mit allen synchronisiert, danach ist es überall gleich.",
       "en-GB": "Everything is synced with all of them, after that it is the same everywhere."
     },
     "desktop.show-all": {
@@ -4342,23 +4354,39 @@
       "en-GB": "Database on This Computer?"
     },
     "desktop.sync": {
-      "de-DE": "Abgleichen",
+      "de-DE": "Synchronisieren",
       "en-GB": "Sync"
     },
-    "desktop.sync-about": {
-      "de-DE": "Beide Adressbücher werden zusammengefügt, danach ist auf beiden Servern alles gleich. Originale liegen nur auf Archiven.",
-      "en-GB": "Both address books are merged, after that everything is the same on both servers. Originals are only on archives."
+    "desktop.sync-adds": {
+      "de-DE": "Es wird nur hinzugefügt. Doppelte Einträge zeigt dir die App danach zum Zusammenführen.",
+      "en-GB": "Things are only added. The app then shows you double entries to merge."
+    },
+    "desktop.sync-asked": {
+      "de-DE": "Holt alles von dort. In die andere Richtung geht es, sobald es jemand auf einem dort angemeldeten Gerät bestätigt.",
+      "en-GB": "Fetches everything from there. The other way starts once somebody confirms it on a device signed in there."
+    },
+    "desktop.sync-final": {
+      "de-DE": "Das lässt sich nicht rückgängig machen. Vorher wird eine Sicherheitskopie gemacht.",
+      "en-GB": "This can’t be undone. A backup is made first."
+    },
+    "desktop.sync-from": {
+      "de-DE": "Alles von {name} kommt hier dazu.",
+      "en-GB": "Everything from {name} is added here."
     },
     "desktop.sync-not": {
-      "de-DE": "Wird noch nicht abgeglichen",
+      "de-DE": "Wird noch nicht synchronisiert",
       "en-GB": "Not synced yet"
     },
     "desktop.sync-on": {
-      "de-DE": "Alles wird abgeglichen",
+      "de-DE": "Alles wird synchronisiert",
       "en-GB": "Everything is synced"
     },
+    "desktop.sync-start": {
+      "de-DE": "Synchronisieren starten",
+      "en-GB": "Start Syncing"
+    },
     "desktop.sync-stop": {
-      "de-DE": "Nicht mehr abgleichen",
+      "de-DE": "Nicht mehr synchronisieren",
       "en-GB": "Stop Syncing"
     },
     "desktop.sync-stop-about": {
@@ -4366,16 +4394,16 @@
       "en-GB": "Everything stays as it is on both servers. Nothing new gets through any more."
     },
     "desktop.sync-stop-title": {
-      "de-DE": "Nicht mehr mit {name} abgleichen?",
+      "de-DE": "Nicht mehr mit {name} synchronisieren?",
       "en-GB": "Stop Syncing With {name}?"
     },
     "desktop.sync-title": {
-      "de-DE": "Mit {name} abgleichen?",
-      "en-GB": "Sync With {name}?"
+      "de-DE": "Mit {name} synchronisieren",
+      "en-GB": "Sync With {name}"
     },
-    "desktop.sync-twice": {
-      "de-DE": "Wer in beiden steht, ist danach zweimal da und lässt sich zusammenführen. Vorher wird hier und dort eine Sicherheitskopie gemacht.",
-      "en-GB": "Anyone in both is there twice afterwards and can be merged. Before that, a backup is made here and there."
+    "desktop.sync-to": {
+      "de-DE": "Alles von hier kommt bei {name} dazu, sobald es dort jemand bestätigt. Ein Passwort ist dafür nicht mehr nötig.",
+      "en-GB": "Everything from here is added to {name} once somebody confirms it there. No password is needed for that."
     },
     "desktop.this-computer": {
       "de-DE": "Dieser Computer",
@@ -4536,6 +4564,92 @@
     "documentsGroup.add": {
       "de-DE": "Dokument hinzufügen",
       "en-GB": "Add Document"
+    },
+    "duplicates.alike": {
+      "de-DE": "ähnlich",
+      "en-GB": "similar"
+    },
+    "duplicates.check": {
+      "de-DE": "Überprüfen",
+      "en-GB": "Review"
+    },
+    "duplicates.different": {
+      "de-DE": "verschieden",
+      "en-GB": "different"
+    },
+    "duplicates.empty": {
+      "de-DE": "Sonst nichts eingetragen",
+      "en-GB": "Nothing else entered"
+    },
+    "duplicates.look": {
+      "de-DE": "Ansehen und zusammenführen",
+      "en-GB": "Review and merge"
+    },
+    "duplicates.merge-about": {
+      "de-DE": "Alles kommt zu „{x}“, dem ältesten Eintrag. Verschiedene Angaben bleiben alle erhalten.",
+      "en-GB": "Everything goes to “{x}”, the oldest entry. Different details are all kept."
+    },
+    "duplicates.merge-sure": {
+      "de-DE": {
+        "one": "{n} sicheres zusammenführen",
+        "other": "{n} sichere zusammenführen"
+      },
+      "en-GB": {
+        "one": "Merge {n} sure one",
+        "other": "Merge {n} sure ones"
+      }
+    },
+    "duplicates.merge-sure-about": {
+      "de-DE": "Alles ab {x} % wird jeweils ein Eintrag. Es geht nichts verloren, lässt sich aber nicht auf einmal rückgängig machen.",
+      "en-GB": "Everything from {x}% on becomes one entry each. Nothing gets lost, but it can’t be undone in one step."
+    },
+    "duplicates.merge-sure-title": {
+      "de-DE": "Alle sicheren zusammenführen?",
+      "en-GB": "Merge All Sure Ones?"
+    },
+    "duplicates.n-apart": {
+      "de-DE": {
+        "one": "{n} als „Kein Duplikat“ markiert",
+        "other": "{n} als „Kein Duplikat“ markiert"
+      },
+      "en-GB": {
+        "one": "{n} marked “Not a Duplicate”",
+        "other": "{n} marked “Not a Duplicate”"
+      }
+    },
+    "duplicates.n-found": {
+      "de-DE": {
+        "one": "{n} mögliches Duplikat",
+        "other": "{n} mögliche Duplikate"
+      },
+      "en-GB": {
+        "one": "{n} possible duplicate",
+        "other": "{n} possible duplicates"
+      }
+    },
+    "duplicates.none": {
+      "de-DE": "Keine Duplikate gefunden.",
+      "en-GB": "No duplicates found."
+    },
+    "duplicates.not": {
+      "de-DE": "Kein Duplikat",
+      "en-GB": "Not a Duplicate"
+    },
+    "duplicates.percent": {
+      "de-DE": "{x} % sicher",
+      "en-GB": "{x}% sure"
+    },
+    "duplicates.same": {
+      "de-DE": "gleich",
+      "en-GB": "the same"
+    },
+    "duplicates.title": {
+      "de-DE": "Duplikate",
+      "en-GB": "Duplicates"
+    },
+    "duplicates.undo": {
+      "de-DE": "Zurücknehmen",
+      "en-GB": "Undo"
     },
     "emojiField.emoji": {
       "de-DE": "Emoji",
@@ -9316,6 +9430,30 @@
     "servers.address-wrong": {
       "de-DE": "Keine gültige Adresse. Ohne HTTPS geht nur dieser Computer.",
       "en-GB": "Not a valid address. Only this computer works without HTTPS."
+    },
+    "servers.ask-about": {
+      "de-DE": "Dieser Server holt schon alles von hier. Wenn du es bestätigst, kommt auch alles von dort hier dazu.",
+      "en-GB": "This server already fetches everything from here. If you confirm, everything from there is added here, too."
+    },
+    "servers.ask-declined": {
+      "de-DE": "Abgelehnt, holt nur Daten von hier",
+      "en-GB": "Declined, only fetches data from here"
+    },
+    "servers.ask-no": {
+      "de-DE": "Ablehnen",
+      "en-GB": "Decline"
+    },
+    "servers.ask-title": {
+      "de-DE": "„{name}“ möchte synchronisieren",
+      "en-GB": "“{name}” Wants to Sync"
+    },
+    "servers.ask-waits": {
+      "de-DE": "Wartet auf deine Bestätigung",
+      "en-GB": "Waiting for your confirmation"
+    },
+    "servers.ask-yes": {
+      "de-DE": "Bestätigen",
+      "en-GB": "Confirm"
     },
     "servers.connect": {
       "de-DE": "Verbinden",

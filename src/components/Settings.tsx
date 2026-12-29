@@ -4,7 +4,7 @@ import { ChangelogDialog } from './Changelog'
 import { TextsDialog } from './TextsDialog'
 import { LanguageItem } from './LanguageSettings'
 import { locale, number, tr } from '@/i18n'
-import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Briefcase, Building, Cable, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, IdCard, Key, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
+import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Briefcase, Building, Cable, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, IdCard, Key, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi, Merge } from '@/components/icons'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { desktop } from '@/model/desktop'
 import { DesktopDialog, openDesktop } from './DesktopSettings'
@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { KinshipCleanupDialog } from './KinshipCleanup'
+import { DuplicatesDialog, openDuplicates } from './Duplicates'
 import { OrgCleanupDialog } from './OrgCleanup'
 import { cn } from '@/lib/utils'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
@@ -367,6 +368,9 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
           <MenuSeparator />
           <MenuGroup>
             <MenuLabel>{tr('settings.clean-up')}</MenuLabel>
+            <MenuItem onClick={openDuplicates}>
+              <Merge /> {tr('duplicates.title')}
+            </MenuItem>
             <MenuItem onClick={() => setKinOpen(true)}>
               <Network /> {tr('settings.relatives')}
             </MenuItem>
@@ -430,6 +434,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
       <OwnLabelsDialog open={labelsOpen} onOpenChange={setLabelsOpen} />
       <LoadAllDialog open={mapsOpen} onOpenChange={setMapsOpen} />
       <ServerDialog open={serverOpen} onOpenChange={setServerOpen} />
+      <DuplicatesDialog />
       <OrgCleanupDialog open={orgCleanupOpen} onOpenChange={setOrgCleanupOpen} />
       <KinshipCleanupDialog open={kinOpen} onOpenChange={setKinOpen} />
       <AppleSyncDialog which={appleSync} onClose={() => setAppleSync(null)} doc={doc} user={myId} />

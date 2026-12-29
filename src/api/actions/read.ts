@@ -18,6 +18,7 @@ import { getRoots, KIND } from '../../model/schema'
 import { dayText, specialDaysOf } from '../../model/specialDays'
 import { adjacency, computeStats, shortestPath } from '../../model/stats'
 import { findAll } from '../../model/search'
+import { duplicates } from '../../model/duplicates'
 import { fold } from '../../model/text'
 import { relevantPeople, togetherText } from '../../model/together'
 import { exportVCards } from '../../model/vcard'
@@ -226,6 +227,15 @@ export const reading = [
         shared: shared && filled({ organisations: refs(c, shared.orgs), photos: shared.photos, events: c.may('events.read') ? shared.events : undefined }),
       })
     },
+  }),
+  action({
+    name: 'get_duplicates',
+    title: 'api.duplicates',
+    about: 'People, organisations and things that are probably there more than once, the surest first, with how sure that is (percent) and why. Below 90 percent ask the person before merging them with merge; if they are not the same, say so with not_duplicates.',
+    effect: 'read',
+    needs: ['people.read', 'orgs.read', 'lists.read', 'fields.read', 'links.read'],
+    input: object(paging),
+    run: (c, i) => page(duplicates(c.doc).found.map((d) => ({ entries: d.ids.map((x) => short(c, x)), percent: Math.round(d.score * 100), because: d.reasons.map((r) => ({ what: r.what, values: r.values, same: r.same === 1 ? 'yes' : r.same ? 'similar' : 'no' })) })), i),
   }),
   action({
     name: 'get_related_people',

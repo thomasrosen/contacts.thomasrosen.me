@@ -35,6 +35,8 @@ const until = (f: () => unknown) => expect.poll(f, { timeout: 15_000, interval: 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex')
 const urlOf = (n: number) => `http://localhost:${PORT + n}`
 
+const allow = new Map<string, (id: string) => Promise<unknown>>()
+const yes = (book: AddressBook) => (id: string) => book.request(new Request('https://x/media/allowed', { method: 'POST', body: JSON.stringify({ id, name: id, kind: 'archive', ok: true }) }))
 type Ask = (path: string, init?: RequestInit) => Promise<Response>
 /** What can be done with every kind of server. */
 function using(ask: Ask, book: AddressBook) {
@@ -90,18 +92,22 @@ async function cloud(n: number) {
   }
   const door = openDoor({ ...DEFAULTS, id: `cloud${n}`, folder: '', port: PORT + n, password: HASH }, { book, clients, peers: { request, moved() {} } as unknown as Archive['peers'] })
   await door.listen()
+  allow.set(urlOf(n), yes(book))
   end.push(door.close)
   return { ...using(async (path, init) => book.request(new Request(`https://x${path}`, init)), book), kept, log, broken, at: { url: urlOf(n), id: `cloud${n}`, name: `Cloud ${n}`, kind: 'relay' } satisfies Server }
 }
 
-async function mac(n: number, more: Partial<Config> = {}) {
+async function mac(n: number, more: Partial<Config> = {}, asks = false) {
   const disk = join(root, `disk${n}`)
   mkdirSync(disk, { recursive: true })
   const config: Config = { ...DEFAULTS, id: claim(disk), folder: disk, port: PORT + n, password: HASH, database: 'local', cloud: { url: 'http://localhost:1', deleteOriginals: false }, ...more }
   const sessions = fileSessions(join(root, `mac${n}.session.json`))
   for (const { url } of config.servers ?? []) if (!(await sessions.get(url))) expect(await signIn(sessions, url, PASSWORD, { name: `Mac ${n}`, kind: 'archive' })).toHaveProperty('server')
+  // somebody said yes there
+  for (const { url } of asks ? [] : (config.servers ?? [])) await allow.get(url)?.(config.id)
   const a = await openArchive(config, (url) => new Access(sessions, url), () => {}), door = openDoor(config, a)
   await door.listen()
+  allow.set(urlOf(n), yes(a.book))
   let over = false
   const stop = () => {
     if (over) return
@@ -301,4 +307,41 @@ test('Als Cloud gibt dieser Server seine Originale weiter, Vorschauen gehen an a
   await until(async () => (await c.all())[0].preview).toBe('ok')
   expect(await (await c.ask(`/media/eigen01/${sizes[0]}`)).text()).toBe(`klein ${sizes[0]}`)
   await same(c, m)
+})
+
+test('Bis jemand dort zustimmt, wird nur geholt; danach geht alles in beide Richtungen', async () => {
+  const c = await cloud(1), before = await mac(2)
+  await c.edit((d) => person(d, 'Anna Becker'))
+  await c.put('cloud01', 'dort.bin', 'dort')
+  await before.edit((d) => person(d, 'Ben Wolf'))
+  before.file('hier.bin', 'hier')
+  await until(async () => (await before.all()).length).toBe(1)
+  before.stop()
+  const backups = async () => ((await (await c.ask('/backups')).json()) as unknown[]).length
+  const m = await mac(2, { servers: [c.at] }, true)
+  await until(() => m.names()).toEqual(['Anna Becker', 'Ben Wolf'])
+  await until(async () => (await m.all()).length).toBe(2)
+  // changes on both sides: there they stay among themselves, here both count
+  await m.edit((d) => person(d, 'Cem Kaya'))
+  await m.patch('cloud01', { by: 'ben', props: { title: 'Von hier' } })
+  await c.edit((d) => person(d, 'Dora Lind'))
+  await until(() => m.names()).toEqual(['Anna Becker', 'Ben Wolf', 'Cem Kaya', 'Dora Lind'])
+  await new Promise((r) => setTimeout(r, 1500))
+  expect(await c.names()).toEqual(['Anna Becker', 'Dora Lind'])
+  expect((await c.all()).map((x) => [x.id, x.props.title])).toEqual([['cloud01', undefined]])
+  expect(await (await c.ask('/media/servers')).json()).toEqual([])
+  const kept = await backups()
+  expect((await m.all()).find((x) => x.id === 'cloud01')?.props.title).toBe('Von hier')
+  expect(m.status().links).toMatchObject([{ connected: true, asked: true }])
+  // the question is there, and the yes is heard at once
+  const [asked] = (await (await c.ask('/media/allowed')).json()) as { id: string; name: string; ok?: boolean }[]
+  expect(asked.id).toBe(m.at.id)
+  expect(asked).not.toHaveProperty('ok')
+  await yes(c.book)(asked.id)
+  await until(() => c.names()).toEqual(['Anna Becker', 'Ben Wolf', 'Cem Kaya', 'Dora Lind'])
+  await until(async () => (await c.all()).find((x) => x.id === 'cloud01')?.props.title).toBe('Von hier')
+  await until(async () => (await c.all()).length).toBe(2)
+  await same(c, m)
+  expect(await backups()).toBe(kept + 1)
+  expect(m.status().links).toMatchObject([{ asked: false }])
 })

@@ -44,6 +44,14 @@ globalThis.addEventListener?.('storage', (e) => {
   listeners.forEach((f) => f())
 })
 
+/** Another server asks the one signed in to whether it may bring something, or somebody answered. */
+const asking = new Set<() => void>()
+export const onAllowed = (f: () => void) => {
+  asking.add(f)
+  return () => void asking.delete(f)
+}
+export const allowedChanged = () => asking.forEach((f) => f())
+
 /** The one that is signed in to. */
 export const mainServer = (): Known => read<Known>('server', HOME)
 /** Without what only says that somebody is signed in. */

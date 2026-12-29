@@ -60,7 +60,7 @@ import { getRoots } from '@/model/schema'
 import { syncUsage } from '@/model/usage'
 import { getSync } from '@/model/sync'
 import { enter, exchangeOld, keepWays, nowSignedIn, nowSignedOut, signedInSince } from '@/model/door'
-import { mainServer, remember, signInTo, strip } from '@/model/servers'
+import { allowedChanged, mainServer, remember, signInTo, strip } from '@/model/servers'
 import { canLeave, desktop, setUpAgain } from '@/model/desktop'
 import { watchLimit } from '@/model/storageLimit'
 import { DesktopStart } from '@/components/DesktopSettings'
@@ -71,6 +71,7 @@ import { endSplash } from '@/lib/splash'
 import { LoadingScreen } from '@/components/LoadingScreen'
 import { cn } from '@/lib/utils'
 import { GeoSync } from '@/components/GeoSync'
+import { ServerRequests } from '@/components/ServerRequests'
 import { AiOffer } from '@/components/Ai'
 import { aiAgain } from '@/model/ai'
 import { readFactsWithAi } from '@/model/factAi'
@@ -305,7 +306,8 @@ function PhotoSync() {
   }, [online, doc])
   useEffect(() => {
     const hear = (text: string) => {
-      const { geo, usage } = JSON.parse(text) as { geo?: boolean; usage?: boolean }
+      const { geo, usage, allowed } = JSON.parse(text) as { geo?: boolean; usage?: boolean; allowed?: boolean }
+      if (allowed) allowedChanged()
       if (geo) void syncGeo()
       if (usage) void syncUsage()
       onMediaMessage(text)
@@ -791,6 +793,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
       <PlaceCategoriesDialog {...placeCategories} onOpenChange={(open) => setPlaceCategories((s) => ({ ...s, open }))} />
       {localReady && <PhotoSync />}
       {localReady && !oldFormat && !choosing && <GeoSync />}
+      {localReady && !oldFormat && !choosing && <ServerRequests />}
       {localReady && !oldFormat && !choosing && <AiOffer />}
     </Ctx.Provider>
   )

@@ -85,13 +85,13 @@ export type PeersHost = {
    */
   archive?: { id: string; name: string; /** that server may delete originals that are here */ frees: (url: string) => boolean; used: () => Used; /** where it can be reached */ at?: () => string[] }
   /** This server had an address book before it knew the others, and passes on what it hears. `before`: keeps a copy of everything. */
-  merge?: { before(): void }
+  merge?: { /** how it says who it is when it asks whether it may bring something (allowed.ts) */ me: { id: string; name: string; kind: ServerKind }; before(): void }
   /** servers that are only asked for files nobody else has; nothing else is exchanged with them */
   sources?: () => Source[]
 }
 export type Source = { id: string; name: string; server: Transport }
 /** One server of the list, as it is written down. */
-export type Peer = { id: string; name: string; url: string; kind: ServerKind }
+export type Peer = { id: string; name: string; url: string; kind: ServerKind; /** the address book here is a copy of the one there: nobody has to be asked */ same?: boolean }
 
 export type Fault = { status?: number; kind?: string }
 export type Waiting = { id: string; size: number; stage: 'waiting' | 'sending'; fault?: Fault; tries: number }
@@ -122,8 +122,8 @@ type Out = { n: number; peer: string; kind: Kind; id: string; detail: string; da
 const BIG: Kind[] = ['preview', 'file', 'stream']
 const isBig = (r: Out) => BIG.includes(r.kind)
 
-/** `met`: 0 not yet, 1 the address books are one, 2 everything from here is on its way there */
-type Row = Peer & { met: number; media: number; texts: number; geo: number; usage: number; has: ArrayBuffer | null; synced_at: number; loaded: number }
+/** `met`: 0 not yet, 1 the address books are one here, 2 everything else was fetched once, too */
+type Row = Omit<Peer, 'same'> & { met: number; /** 0: things are only fetched until somebody there says yes; 1: may bring something; 2: everything from here was put on its way */ ok: number; media: number; texts: number; geo: number; usage: number; has: ArrayBuffer | null; synced_at: number; loaded: number }
 const SINCE = ['media', 'texts', 'geo', 'usage'] as const
 type What = (typeof SINCE)[number]
 
@@ -168,6 +168,20 @@ class Link {
   private set(more: Partial<Row>) {
     Object.assign(this.row, more)
     for (const [k, v] of Object.entries(more)) this.host.sql.exec(`UPDATE peers SET ${k} = ? WHERE id = ?`, v as never, this.row.id)
+  }
+
+  /** Whether something from here goes there. */
+  get may() {
+    return !this.host.merge || this.row.ok > 0
+  }
+  /** Asks there whether somebody said yes. */
+  private async ask() {
+    if (this.may || !this.host.merge) return
+    const { ok } = (await (await this.server.request('/media/allowed/ask', { method: 'POST', body: JSON.stringify(this.host.merge.me), headers: JSON_TYPE })).json()) as { ok: boolean }
+    if (!ok || !this.on) return
+    this.set({ ok: 1 })
+    // what is here is asked for when a connection begins
+    if (this.connected) this.again()
   }
 
   start() {
@@ -215,7 +229,8 @@ class Link {
           isServer: true,
           state: null,
           setState: (s) => void (client.state = s),
-          send: (m) => typeof m !== 'string' && line.send(m),
+          // before a yes it is only told what is here already, so that it sends the rest
+          send: (m) => typeof m !== 'string' && (this.may || (m[0] === 0 && m[1] === 0)) && line.send(m),
         }
         this.client = client
         this.host.clients.add(client)
@@ -237,8 +252,9 @@ class Link {
     if (this.meeting) return
     this.meeting = true
     try {
-      // nothing is here yet: nothing gets there, either
-      const empty = this.host.book.isEmpty(), theirs = decodeUpdates(new Uint8Array(await (await this.server.request(`/media/meet${empty ? '?empty=1' : ''}`, { method: 'POST' })).arrayBuffer()))
+      await this.ask()
+      // nothing is here yet, or it may not get there: then nothing changes there, either
+      const empty = this.host.book.isEmpty(), theirs = decodeUpdates(new Uint8Array(await (await this.server.request(`/media/meet${empty || !this.may ? '?empty=1' : ''}`, { method: 'POST' })).arrayBuffer()))
       if (!this.on) return
       if (!empty) this.host.merge!.before()
       await this.host.book.join(theirs)
@@ -264,6 +280,7 @@ class Link {
   frees = false
   async greet() {
     const me = this.host.archive
+    if (!this.may) return
     if (!me) return this.introduce()
     try {
       const { servers, frees } = (await (await this.server.request('/media/servers', { method: 'POST', body: JSON.stringify({ ...me, frees: me.frees(this.row.url), used: me.used(), at: me.at?.(), kind: 'archive' }), headers: JSON_TYPE })).json()) as { servers: ServerInfo[]; frees: boolean }
@@ -327,7 +344,7 @@ class Link {
 
   private message(data: string | Uint8Array) {
     this.heard = Date.now()
-    if (typeof data === 'string') return void (data.startsWith(LIVE) && this.live(JSON.parse(data.slice(LIVE.length)) as { media?: Media[]; mediaText?: MediaTextRow }))
+    if (typeof data === 'string') return void (data.startsWith(LIVE) && this.live(JSON.parse(data.slice(LIVE.length)) as { media?: Media[]; mediaText?: MediaTextRow; allowed?: boolean }))
     this.host.book.message(this.client!, data)
     if (data[0] !== 0) return
     // sync messages: what it has; everything that was missing here is there; a change
@@ -402,11 +419,14 @@ class Link {
         }
       } while (this.more)
       await this.outbox.renames()
-      if (this.host.merge && this.row.met === 1)
+      if (this.host.merge && this.row.met === 1) this.set({ met: 2 })
+      if (this.host.merge && this.row.ok === 1)
         this.host.transaction(() => {
           this.outbox.everything(this.row.id)
-          this.set({ met: 2 })
+          this.set({ ok: 2 })
         })
+      // somebody may have said yes, and it was not heard
+      await this.ask()
       // names of the archives, for saying where a file is; an older version knows none
       if (!this.host.archive || this.host.merge) await this.servers()
       this.after('pull', AGAIN, () => void this.pull())
@@ -415,7 +435,11 @@ class Link {
         if (!err.status && !err.kind) console.error('pull', err)
         if (this.connected) this.after('pull', 15_000, () => void this.pull())
       })
-      .finally(() => (this.pulling = undefined)))
+      .finally(() => {
+        this.pulling = undefined
+        // asked for while the last of it was done
+        if (this.more && this.connected) this.after('pull', 0, () => void this.pull())
+      }))
   }
   private async page(what: What): Promise<boolean> {
     const { book, transaction } = this.host, since = this.row[what]
@@ -438,7 +462,12 @@ class Link {
     })
     return page.more
   }
-  private live({ media, mediaText }: { media?: Media[]; mediaText?: MediaTextRow }) {
+  private live({ media, mediaText, allowed }: { media?: Media[]; mediaText?: MediaTextRow; allowed?: boolean }) {
+    if (allowed) {
+      void this.ask().catch(() => {})
+      // a device: whoever looks at it hears of the question
+      if (!this.host.merge) this.host.book.tell({ allowed: true })
+    }
     this.host.transaction(() => {
       if (media) {
         this.outbox.take(this.row.id, media)
@@ -493,8 +522,9 @@ class Outbox {
   /** For every other server, or for all `but` one, or `only` one. */
   add(kind: Kind, id: string, data: string | Uint8Array | null = null, detail = '', at = Date.now(), { but, only }: { but?: string; only?: string } = {}) {
     const { sql } = this.host
-    for (const { row } of this.links) {
-      if (row.id === but || (only && row.id !== only)) continue
+    for (const { row, may } of this.links) {
+      // as soon as it may, everything goes there at once
+      if (!may || row.id === but || (only && row.id !== only)) continue
       const waiting = this.rows('peer = ? AND id = ?', row.id, id).filter((r) => !this.busy.has(r.n))
       const last = waiting.at(-1), same = waiting.filter((r) => r.kind === kind && r.detail === detail)
       if (kind === 'patch' && last?.kind === 'patch') {
@@ -569,7 +599,7 @@ class Outbox {
 
   /** How an entry is here after another server said how it is there. */
   private joined(peer: string, m: Media): Media {
-    const { library } = this.host.book, link = this.links.find((l) => l.row.id === peer)!, first = link.row.met < 2
+    const { library } = this.host.book, link = this.links.find((l) => l.row.id === peer)!, first = link.row.met < 2, /** what is newer here was not said there */ untold = link.row.ok < 2
     const waiting = this.rows('peer = ? AND id = ?', peer, m.id), has = (kind: Kind) => waiting.some((r) => r.kind === kind)
     const there = waiting.reduce((x, r) => (r.kind === 'patch' ? applyPatch(x, JSON.parse(r.data as string) as MediaPatch, r.at) : x), m)
     let own = library.entry(m.id), best = there
@@ -589,10 +619,10 @@ class Outbox {
     }
     if (own?.purged) own = undefined
     // with several servers one may still say what another one changed since: it is told
-    const late = !!own && !first && this.links.length > 1 && !['create', 'patch', 'sync'].some((k) => has(k as Kind)) && isNewer(own, there)
+    const late = !!own && !first && !untold && this.links.length > 1 && !['create', 'patch', 'sync'].some((k) => has(k as Kind)) && isNewer(own, there)
     if (late) this.add('sync', m.id, null, '', Date.now(), { only: peer })
     if (late) best = own!
-    else if (own && (first || has('sync'))) {
+    else if (own && (first || untold || has('sync'))) {
       const mine = isNewer(own, there)
       best = mine ? own : there
       if (first) {
@@ -602,7 +632,7 @@ class Outbox {
         if (!best.deletedAt) delete best.deletedAt
       }
     }
-    const lost = has('gone') ? this.host.archive?.id : undefined, homes = [...new Set([...(m.homes ?? []), ...(waiting.length || first ? (own?.homes ?? []) : [])])].filter((h) => h !== lost)
+    const lost = has('gone') ? this.host.archive?.id : undefined, homes = [...new Set([...(m.homes ?? []), ...(waiting.length || first || untold ? (own?.homes ?? []) : [])])].filter((h) => h !== lost)
     const only = this.links.length === 1, mine = !!own?.ready && (has('file') || !m.ready || (!only && !own.away))
     return {
       ...best,
@@ -711,7 +741,7 @@ class Outbox {
   }
   takeText(peer: string, t: MediaTextRow) {
     const mine = this.rows('peer = ? AND id = ?', peer, t.media), { texts } = this.host.book.library, before = texts.seqOf(t.media), { merge } = this.host
-    const dirty = !!merge && (mine.some((r) => r.kind === 'sync') || this.links.some((l) => l.row.id === peer && l.row.met < 2)), own = dirty ? texts.of(t.media) : undefined
+    const dirty = !!merge && (mine.some((r) => r.kind === 'sync') || this.links.some((l) => l.row.id === peer && (l.row.met < 2 || l.row.ok < 2))), own = dirty ? texts.of(t.media) : undefined
     texts.take(t, { parts: !!own?.parts || mine.some((r) => r.kind === 'parts'), text: dirty || mine.some((r) => r.kind === 'text' || r.kind === 'create') })
     if (merge && texts.seqOf(t.media) !== before) this.forward(t.media, peer)
   }
@@ -1067,8 +1097,14 @@ export class Peers {
       sql.exec('ALTER TABLE peers ADD COLUMN met INTEGER NOT NULL DEFAULT 0')
       sql.exec('UPDATE peers SET met = 2')
     }
+    if (!sql.exec<{ name: string }>('PRAGMA table_info(peers)').toArray().some((c) => c.name === 'ok')) {
+      // those that met before there was a question go on in both directions
+      sql.exec('ALTER TABLE peers ADD COLUMN ok INTEGER NOT NULL DEFAULT 0')
+      sql.exec('UPDATE peers SET ok = met')
+    }
     sql.exec('CREATE TABLE IF NOT EXISTS renamed (old TEXT PRIMARY KEY, now TEXT NOT NULL)')
     for (const p of first) sql.exec('INSERT INTO peers (id, name, url, kind) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, url = excluded.url, kind = excluded.kind', p.id, p.name, p.url, p.kind)
+    for (const p of first.filter((x) => x.same)) sql.exec('UPDATE peers SET ok = 1 WHERE id = ? AND ok = 0', p.id)
     this.outbox = new Outbox(host)
     if (host.merge) for (const t of ['peers WHERE id', 'outbox WHERE peer']) sql.exec(`DELETE FROM ${t} NOT IN (SELECT value FROM json_each(?))`, JSON.stringify(first.map((p) => p.id)))
     this.links = this.outbox.links = sql.exec<Row>('SELECT * FROM peers').toArray().map((row) => new Link(row, host, this.outbox)).sort((a, b) => ORDER.indexOf(a.row.kind) - ORDER.indexOf(b.row.kind))
@@ -1099,7 +1135,7 @@ export class Peers {
   waits = (id: string) => this.outbox.has(id)
   /** Whether what is on another server can be got: everything of it is known here, and there is a connection. */
   main = () => this.all()[0]
-  all = () => this.links.map((l) => ({ id: l.row.id, name: l.row.name, url: l.row.url, server: l.server, connected: l.connected, loaded: !!l.row.loaded, part: l.row.loaded ? 1 : l.part, rejected: l.rejected, version: l.version, outdated: l.outdated, frees: l.frees, lastSyncAt: l.row.synced_at, servers: () => l.servers() }))
+  all = () => this.links.map((l) => ({ id: l.row.id, name: l.row.name, url: l.row.url, server: l.server, connected: l.connected, may: l.may, loaded: !!l.row.loaded, part: l.row.loaded ? 1 : l.part, rejected: l.rejected, version: l.version, outdated: l.outdated, frees: l.frees, lastSyncAt: l.row.synced_at, servers: () => l.servers() }))
   /** How much waits for the others. */
   left = () => this.host.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM outbox').toArray()[0].n
   /** An entry changed in the library itself. */
@@ -1142,6 +1178,9 @@ export class Peers {
   async request(request: Request): Promise<Response> {
     const url = new URL(request.url), path = url.pathname, { method } = request
     try {
+      // who may bring something to the server that is signed in to
+      if (path === '/media/allowed') return await (this.host.merge || !this.links.length ? this.host.book.request(request) : this.elsewhere(path, method === 'POST' ? { method, body: await request.text(), headers: JSON_TYPE } : undefined))
+      if (path === '/media/allowed/ask') return await this.host.book.request(request)
       // what only the others have: daily backups, when API keys were used, how much room they have
       if (/^\/(backups?|api-keys|storage)(\/|$)/.test(path)) return await (this.links.length ? this.elsewhere(path) : this.host.book.request(request))
       if (method === 'GET') return await this.read(request, path, url)
