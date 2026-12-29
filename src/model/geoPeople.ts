@@ -5,13 +5,13 @@ import { geoEntry } from './geoCache'
 import { exactTarget, PLACE_FACETS, targetOf, targetsOf, type GeoEntry, type GeoKind, type GeoTarget, type LngLat } from './geoData'
 import { hasPlace } from './geoFetch'
 import { addressTypeOf, displayName, endedBy, getThing, isPlaceLink, kindOf, liveThings, propsOf, val } from './ops'
-import { categoriesOf, linkedPlace, orgEmoji, parseGeo, placeTitle, whereIs, type PlaceInfo } from './places'
+import { categoriesOf, linkedPlace, orgMark, parseGeo, placeTitle, whereIs, type PlaceInfo } from './places'
 import { KIND, type YProp, type YThing } from './schema'
 
 /** A spot on the map with the people (and organisations) whose addresses are there. `place`: set by somebody, else `target` is what it shows. */
 export type MapPlace = { key: string; at: LngLat; name: string; place?: string; target?: GeoTarget; ids: string[] }
 /** An organisation with an icon, exactly where it is. */
-export type OrgSpot = { id: string; at: LngLat; emoji: string; name: string; /** only roughly there */ rough: boolean; past: boolean }
+export type OrgSpot = { id: string; at: LngLat; mark: string; name: string; /** only roughly there */ rough: boolean; past: boolean }
 
 /**
  * The most exact place of an address that the map knows (house, street, area, town, country).
@@ -64,7 +64,7 @@ export function peoplePlaces(doc: Y.Doc, ids: Iterable<string>) {
   let unplaced = 0
   for (const id of ids) {
     const t = getThing(doc, id), org = kindOf(t) === KIND.org
-    const categories = org ? categoriesOf(doc, t) : [], emoji = org ? orgEmoji(t) : ''
+    const categories = org ? categoriesOf(doc, t) : [], mark = org ? orgMark(t) : ''
     for (const [, prop] of propsOf(t, 'adr')) {
       // hundreds of places somebody was at would bury the map under one face: the organisation is there itself
       if (addressTypeOf(doc, prop.get('label')) === 'wish' || (!org && prop.get('org') && isPlaceLink(doc, prop))) continue
@@ -72,8 +72,8 @@ export function peoplePlaces(doc: Y.Doc, ids: Iterable<string>) {
       if (spot === 'unknown' || spot?.missing) unplaced++
       if (!spot || spot === 'unknown') continue
       const { key, at, name, place, target } = spot
-      if (emoji && spot.kind === 'house') {
-        spots.push({ id, at, emoji, name: displayName(t), rough: spot.rough, past: endedBy(String(prop.get('end') ?? '')) || categories.every((c) => c.past) })
+      if (mark && spot.kind === 'house') {
+        spots.push({ id, at, mark, name: displayName(t), rough: spot.rough, past: endedBy(String(prop.get('end') ?? '')) || categories.every((c) => c.past) })
         continue
       }
       const p = places.get(key) ?? { key, at, name, ...(place ? { place } : { target }), ids: [] }

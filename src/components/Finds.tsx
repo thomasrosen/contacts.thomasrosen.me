@@ -22,7 +22,7 @@ import { indexNow, understand } from '@/model/searchMatch'
 import { printQuery, type Query, type SearchKind } from '@/model/searchLanguage'
 import { sayQuery } from '@/model/searchSays'
 import { selectionOf, useUi, type Recent } from '@/state/ui'
-import { Dot } from './Categories'
+import { LinkMark } from './Mark'
 import { ChoiceCell, ChoiceGrid, Choices, likeTyped, tagIn } from './Choices'
 import { docSub, DocThumb } from './doc/DocThumb'
 import { openDocument } from './doc/Documents'
@@ -35,7 +35,7 @@ import { MediaCrop } from './photo/MediaView'
 import { showPhoto } from './photo/open'
 import { chooseFile, PictureIcon } from './photo/pictureSearch'
 import { thingSub } from './photo/things'
-import { SelectionEmoji } from './PlaceParts'
+import { SelectionMark } from './PlaceParts'
 import { ThingAvatar } from './ThingAvatar'
 import { useViewChoices } from './viewChoices'
 
@@ -149,7 +149,7 @@ export function TokenIcon({ token, size = 36 }: { token: Token; size?: number })
   if (token.k === 'area' || (token.k === 'hint' && token.id.startsWith('geo:'))) return icon(<MapPin />)
   if (token.k === 'family') return icon(<Users />)
   if (token.k === 'links') return icon(<Link />)
-  if (token.k === 'orgCategory' || kind === KIND.place) return <span className="flex shrink-0 justify-center" style={{ width: size }}><SelectionEmoji id={token.id} /></span>
+  if (token.k === 'orgCategory' || kind === KIND.place) return <span className="flex shrink-0 justify-center" style={{ width: size }}><SelectionMark id={token.id} /></span>
   if (kind === KIND.event) return icon(<CalendarDays />)
   if (kind === KIND.topic) return icon(<Lightbulb />)
   return <ThingAvatar thing={t} size={size} />
@@ -517,7 +517,7 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
             ) : (
               <Row
                 key={f.category.id}
-                icon={<span className={tile}><Dot color={f.category.color} /></span>}
+                icon={<span className={tile}><LinkMark c={f.category} /></span>}
                 title={f.category.label}
                 sub={tr('common.connection')}
                 onClick={() => {

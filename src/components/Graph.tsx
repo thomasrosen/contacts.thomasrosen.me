@@ -14,7 +14,7 @@ import { getRoots, KIND } from '@/model/schema'
 import { languageSpeakers } from '@/model/languagePeople'
 import { TRAITS } from '@/model/graphAnchors'
 import { adjacency, shortestPath } from '@/model/stats'
-import { Dot } from './Categories'
+import { LinkMark } from './Mark'
 import { ChoiceRow, SwitchRow } from './calendar/setting-row'
 import { controlColumn } from './MainViewSwitch'
 import { FilterGroup, FilterOptions } from './Search'
@@ -596,7 +596,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         </FilterGroup>
         <FilterGroup title={tr('graph.lines')}>
           {usedCategories(doc).map((c) => (
-            <ChoiceRow key={c.id} icon={<Dot color={modeOf(c.id) === 'prominent' ? c.color : c.muted} />} label={c.label} value={modeOf(c.id)} options={CAT_MODES} onChange={(m) => setGv((g) => ({ ...g, cats: { ...g.cats, [c.id]: m } }))} />
+            <ChoiceRow key={c.id} icon={<LinkMark c={{ color: modeOf(c.id) === 'prominent' ? c.color : c.muted, icon: c.icon }} />} label={c.label} value={modeOf(c.id)} options={CAT_MODES} onChange={(m) => setGv((g) => ({ ...g, cats: { ...g.cats, [c.id]: m } }))} />
           ))}
         </FilterGroup>
       </FilterOptions>

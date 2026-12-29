@@ -7,7 +7,7 @@ import { birthYear } from '@/model/kinship'
 import { orgSubInfo } from '@/model/orgTree'
 import { categoryOf, displayName, getThing, kindOf } from '@/model/ops'
 import { KIND, type Direction } from '@/model/schema'
-import { Dot } from './Categories'
+import { LinkMark } from './Mark'
 import { noCallout, PersonContextMenu } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -45,7 +45,7 @@ export function CategoryBadge({ id, way, className }: { id: string; way: Way; cl
   return (
     <span className={cn('inline-flex min-w-0 items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs', className)}>
       <WayIcon way={c.directed ? way : 'both'} />
-      <Dot color={c.color} className="size-2" />
+      <LinkMark c={c} className={c.icon ? undefined : 'size-2'} />
       <span className="truncate">{c.label}</span>
     </span>
   )

@@ -495,7 +495,7 @@ function Where({ m }: { m: Media }) {
   return (
     <>
       <h3 className="mx-6 mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{isPdf(m) ? tr('common.map') : tr('photoPanel.taken-at')}</h3>
-      <PlaceSpot place={info ?? { name: '', parts: {}, geo }} emoji="" onGeo={setGeo} fixed={isPdf(m)} sheet={sheet} onSheet={show} />
+      <PlaceSpot place={info ?? { name: '', parts: {}, geo }} mark="" onGeo={setGeo} fixed={isPdf(m)} sheet={sheet} onSheet={show} />
       {!geo && !info && !isPdf(m) && <SamePlace m={m} />}
       <Group>
         {geo && (

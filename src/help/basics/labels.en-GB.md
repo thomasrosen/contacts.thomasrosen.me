@@ -1,6 +1,6 @@
 ---
 about: Your own labels for connections, people, organisations, photos, files and addresses, and what they do.
-words: label, category, type of label, tag, emoji, name, sort, diary
+words: label, category, type of label, tag, symbol, colour, emoji, name, sort, diary
 tools: get_options, create_list_entry, change_list_entry, translate_name, rename_label
 see: photos, connections, recipes, search
 ---
@@ -10,6 +10,7 @@ Labels sort everything: [connections](help:connections) (“is friends with”),
 
 - Change: Settings > Labels. All of them stand in one list, at the top you choose what for. A tap opens one
 - “For” says what a label is for. It is only offered there
+- Each can have a symbol, a colour, both or neither. Connections only have a colour to begin with. The symbol also stands on the map and on organisations without a logo
 - Search: `#Club` in the search field
 - Photos get some labels by themselves, such as “Outdoors” or “Receipt”. Tap one to see where it comes from. What you take off doesn’t come back
 

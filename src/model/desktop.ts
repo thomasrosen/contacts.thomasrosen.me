@@ -25,6 +25,8 @@ if (desktop) {
   desktop.onState(hear)
   void desktop.state().then(hear)
 }
+/** The new version of what runs here waits to be taken. */
+export const serverUpdateWaits = () => now?.update.phase === 'ready'
 /** undefined: another browser, or for the first moment. */
 export const useDesktop = () =>
   useSyncExternalStore(

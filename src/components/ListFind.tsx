@@ -7,9 +7,9 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { facetsIn, findIn, type About, type Facet } from '@/model/listFind'
 import { getThing } from '@/model/ops'
-import { Dot } from './Categories'
 import { Choices, FieldChip, LABELS, likeTyped, tagIn, withoutTag, type Choice, type Entry } from './Choices'
 import { Group } from './Grouped'
+import { LinkMark, Mark } from './Mark'
 import { ThingAvatar } from './ThingAvatar'
 import { WrapInput } from './WrapInput'
 
@@ -28,8 +28,8 @@ const GROUPS: Record<string, { label: string; icon: ReactNode }> = {
 function FacetIcon({ facet, size = 20 }: { facet: Facet; size?: number }) {
   const { doc } = useApp()
   if (facet.thing) return <ThingAvatar thing={getThing(doc, facet.thing)} size={size} />
-  if (facet.color) return <Dot color={facet.color} />
-  return facet.emoji ? <span className="text-base text-foreground">{facet.emoji}</span> : <ListFilter />
+  if (facet.color) return <LinkMark c={{ color: facet.color, icon: '' }} />
+  return facet.mark ? <Mark mark={facet.mark} className="text-base text-foreground" /> : <ListFilter />
 }
 
 /**

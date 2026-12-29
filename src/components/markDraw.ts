@@ -1,0 +1,69 @@
+import { readMark } from '@/model/mark'
+import { symbolPath } from './symbols'
+
+/* What a category is shown with (model/mark.ts), for everything that is no React: map, graph, words in a text. */
+
+const SVG = 'http://www.w3.org/2000/svg'
+/** A colour alone is a dot this large, compared to a symbol. */
+const DOT = 0.66
+
+/** As an element as high as its text. `ink`: the colour of a symbol that has none. */
+export function markElement(mark: string, ink = '#3a3a3c'): HTMLElement | SVGElement {
+  const { icon, color, emoji } = readMark(mark)
+  const path = icon && symbolPath(icon)
+  if (path) {
+    const svg = document.createElementNS(SVG, 'svg'), p = document.createElementNS(SVG, 'path')
+    svg.setAttribute('viewBox', '0 -960 960 960')
+    svg.setAttribute('aria-hidden', 'true')
+    svg.style.cssText = `width:1.2em;height:1.2em;fill:${color || ink}`
+    p.setAttribute('d', path)
+    svg.appendChild(p)
+    return svg
+  }
+  const el = document.createElement('span')
+  if (color) el.style.cssText = `width:${DOT}em;height:${DOT}em;border-radius:50%;background:${color};box-shadow:inset 0 0 0 1px rgb(0 0 0 / 0.12)`
+  else el.textContent = emoji
+  return el
+}
+
+const paths = new Map<string, Path2D>()
+/** Into a canvas, with its middle at x, y. */
+export function drawMark(c: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, mark: string, x: number, y: number, size: number, ink: string, font: string) {
+  const { icon, color, emoji } = readMark(mark)
+  const d = icon && symbolPath(icon)
+  c.save()
+  if (d) {
+    let path = paths.get(icon)
+    if (!path) paths.set(icon, (path = new Path2D(d)))
+    const scale = (size * 1.2) / 960
+    c.translate(x, y)
+    c.scale(scale, scale)
+    c.translate(-480, 480)
+    c.fillStyle = color || ink
+    c.fill(path)
+  } else if (color) {
+    c.beginPath()
+    c.arc(x, y, (size * DOT) / 2, 0, Math.PI * 2)
+    c.fillStyle = color
+    c.fill()
+    c.strokeStyle = 'rgba(0,0,0,.12)'
+    c.lineWidth = size * 0.04
+    c.stroke()
+  } else {
+    c.font = `${size}px ${font}`
+    c.textAlign = 'center'
+    c.textBaseline = 'alphabetic'
+    // by its real size: emojis sit differently in every font
+    const m = c.measureText(emoji)
+    c.fillText(emoji, x, y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2)
+  }
+  c.restore()
+}
+
+/** As a picture for a style sheet; '' where it is an emoji, which is text. */
+export function markUrl(mark: string, ink: string) {
+  const { icon, color } = readMark(mark), path = icon && symbolPath(icon)
+  if (!path && !color) return ''
+  const inside = path ? `<path fill='${color || ink}' d='${path}'/>` : `<circle cx='480' cy='-480' r='300' fill='${color}'/>`
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='-180 -1140 1320 1320'>${inside}</svg>`)}")`
+}

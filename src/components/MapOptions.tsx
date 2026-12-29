@@ -8,6 +8,7 @@ import { livePlaces, orgCategories, orgsByCategory } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
 import { FilterGroup, FilterOptions } from './Search'
+import { Mark } from './Mark'
 import { SwitchRow } from './calendar/setting-row'
 
 /** What the big map shows, on top of its filter menu. */
@@ -35,7 +36,7 @@ export function MapOptions() {
         <SwitchRow label={tr('common.orgs')} extra={count(liveThings(doc, KIND.org).length)} checked={orgs} onChange={(on) => set({ orgs: on, categories: [] })} />
         {orgs &&
           used.map((c) => (
-            <SwitchRow key={c.id} indent icon={<span className="flex w-5 justify-center text-base leading-none">{c.emoji}</span>} label={c.label} extra={count(by.get(c.id)!.length)} checked={isOn(c.id)} onChange={() => toggle(c.id)} />
+            <SwitchRow key={c.id} indent icon={<Mark mark={c.mark} className="flex w-5 justify-center text-base leading-none" />} label={c.label} extra={count(by.get(c.id)!.length)} checked={isOn(c.id)} onChange={() => toggle(c.id)} />
           ))}
         <SwitchRow label={tr('common.places')} extra={count(livePlaces(doc).length)} checked={shown.places} onChange={(places) => set({ places })} />
         <SwitchRow label={tr('common.photos')} extra={count(onMap?.total ?? allPhotos().filter((m) => m.props.geo).length)} checked={shown.photos} onChange={(photos) => set({ photos })} />

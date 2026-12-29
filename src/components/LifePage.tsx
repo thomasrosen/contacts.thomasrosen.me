@@ -8,7 +8,7 @@ import { useApp } from '@/context'
 import { inArea, parseArea } from '@/model/area'
 import { PERSON_FIELDS } from '@/model/fields'
 import { useGeoVersion } from '@/model/geoCache'
-import { CV, entriesOfLife, lifeEmoji, lifeOf, lifeText, type LifeEntry } from '@/model/life'
+import { CV, entriesOfLife, lifeMark, lifeOf, lifeText, type LifeEntry } from '@/model/life'
 import { aboutThing } from '@/model/listFind'
 import { lifeSpot } from '@/model/onMap'
 import { getThing, propValue, val } from '@/model/ops'
@@ -22,7 +22,7 @@ import { FindGroup } from './ListFind'
 import { lifeTarget } from './lifeTarget'
 import { requestMapCamera, requestMapFit } from './mapCamera'
 import { Markdown } from './Markdown'
-import { EmojiTile } from './PlaceParts'
+import { MarkTile } from './PlaceParts'
 import { ThingAvatar } from './ThingAvatar'
 
 /** So many at once. */
@@ -43,7 +43,7 @@ function LifeRow({ e, person, plain, onOpen }: { e: LifeEntry; person: string; /
   return (
     <div>
       <ListRow top onClick={() => onOpen(e)}>
-        {e.org ? <ThingAvatar thing={getThing(doc, e.org)} size={36} /> : <EmojiTile emoji={lifeEmoji(doc, e)} />}
+        {e.org ? <ThingAvatar thing={getThing(doc, e.org)} size={36} /> : <MarkTile mark={lifeMark(doc, e)} />}
         <RowText title={fixed || title} sub={sub}>
           {e.period && <RowLine wrap>{[e.period, e.note].filter(Boolean).join(' · ')}</RowLine>}
           {comment && <span className="mt-0.5 line-clamp-4 block text-xs text-muted-foreground italic"><Markdown text={comment} /></span>}
@@ -162,7 +162,7 @@ export function LifeGroup({ id, thing }: { id: string; thing: YThing }) {
         <Group title={tr('common.places')}>
           {groups.map((g) => (
             <ListRow key={g.key} onClick={() => showLife(id, g.key)}>
-              <EmojiTile emoji={g.emoji} />
+              <MarkTile mark={g.mark} />
               <RowText title={lifeTitle(doc, g.key)} sub={g.towns.join(', ')} />
               <span className="text-xs text-muted-foreground tabular-nums">{g.entries.length}</span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

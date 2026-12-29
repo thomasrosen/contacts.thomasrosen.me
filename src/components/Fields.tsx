@@ -158,10 +158,10 @@ export function LabelInput({
   const { doc } = useApp()
   const read = useReadOnly()
   if (read) return value ? <span className="block truncate text-xs text-muted-foreground">{wordText(doc, value)}</span> : null
-  const emoji = def === PERSON_FIELDS.adr ? (l: string) => personLabels(doc).find((x) => x.key === labelKey(nameOfWord(doc, l)))?.emoji : undefined
+  const mark = def === PERSON_FIELDS.adr ? (l: string) => personLabels(doc).find((x) => x.key === labelKey(nameOfWord(doc, l)))?.mark : undefined
   return (
     <TextSuggest
-      mark={emoji}
+      mark={mark}
       className={className ?? 'mt-0.5 w-24 shrink-0'}
       inputClassName={cn('truncate text-primary placeholder:text-primary/50', inputClassName)}
       suggestions={labelSuggestions(doc, def).map((l) => wordText(doc, l))}

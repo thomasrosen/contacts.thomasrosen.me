@@ -30,13 +30,12 @@ import {
   type NewCategory,
 } from '@/model/ops'
 import { cn } from '@/lib/utils'
+import { markOf } from '@/model/mark'
 import { Segmented } from './calendar/segmented'
-import { cardClass, FormRow, inputClass, PickMany, PickOne, selectClass } from './FormRows'
+import { cardClass, FormRow, PickMany, PickOne, selectClass } from './FormRows'
+import { LinkMark } from './Mark'
+import { ColorField, SymbolField } from './MarkFields'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
-
-export const Dot = ({ color, className }: { color: string; className?: string }) => (
-  <span className={cn('inline-block size-2.5 shrink-0 rounded-full', className)} style={{ background: color }} />
-)
 
 /** Small arrow after the dot: → a directed category, ↔ one that reads the same both ways. */
 const DirIcon = ({ directed }: { directed: boolean }) => {
@@ -65,7 +64,7 @@ export function CategoryPicker({ value, onChange, ends, className }: { value: st
             <span className="truncate">{tr('category.pick-connection')}</span>
           ) : (
             <span className="flex min-w-0 items-center gap-2">
-              <Dot color={cat.color} />
+              <LinkMark c={cat} />
               <DirIcon directed={cat.directed} />
               <span className="truncate">{categoryTitle(cat)}</span>
             </span>
@@ -75,7 +74,7 @@ export function CategoryPicker({ value, onChange, ends, className }: { value: st
         <DropdownMenuContent className="w-72">
           {fitting.map((c) => (
             <MenuItem key={c.id} onClick={() => onChange(c.id)}>
-              <Dot color={c.color} />
+              <LinkMark c={c} />
               <DirIcon directed={c.directed} />
               <span className="min-w-0 flex-1 truncate">{categoryTitle(c)}</span>
               {c.id === value && <Check />}
@@ -102,38 +101,6 @@ export function CategoryPicker({ value, onChange, ends, className }: { value: st
 
 // ---------------------------------------------------------------- the fields of one category
 
-/**
- * Colour: a round swatch that opens the system's own colour picker (on the Mac its colour panel),
- * and the hex code to type in.
- */
-function ColorField({ value, onChange }: { value: string; onChange: (c: string) => void }) {
-  const [text, setText] = useState(value)
-  // a new colour from outside (picker, someone else) replaces what is typed
-  const [seen, setSeen] = useState(value)
-  if (value !== seen) {
-    setSeen(value)
-    setText(value)
-  }
-  return (
-    <>
-      <label className="relative size-8 shrink-0 cursor-pointer rounded-full ring-1 ring-black/10 transition hover:scale-105 dark:ring-white/15" style={{ background: value }} title={tr('category.pick-colour')}>
-        <input type="color" className="absolute inset-0 size-full cursor-pointer opacity-0" value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#94a3b8'} onChange={(e) => onChange(e.target.value)} />
-      </label>
-      <input
-        className={cn(inputClass, 'w-28 flex-none font-mono uppercase')}
-        value={text}
-        spellCheck={false}
-        onChange={(e) => {
-          const v = e.target.value.trim()
-          setText(v)
-          const hex = v.startsWith('#') ? v : `#${v}`
-          if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) onChange(hex.toLowerCase())
-        }}
-      />
-    </>
-  )
-}
-
 /** The reverse of a directed category: another category, picked from the list. */
 function ReverseSelect({ self, value, onChange }: { self?: string; value: string; onChange: (id: string) => void }) {
   const { doc } = useApp()
@@ -144,7 +111,7 @@ function ReverseSelect({ self, value, onChange }: { self?: string; value: string
       <DropdownMenuTrigger className={selectClass}>
         {cur && !cur.deleted ? (
           <>
-            <Dot color={cur.color} />
+            <LinkMark c={cur} />
             <span className="min-w-0 flex-1 truncate">{categoryTitle(cur)}</span>
           </>
         ) : (
@@ -159,7 +126,7 @@ function ReverseSelect({ self, value, onChange }: { self?: string; value: string
         </MenuItem>
         {cats.map((c) => (
           <MenuItem key={c.id} onClick={() => onChange(c.id)}>
-            <Dot color={c.color} />
+            <LinkMark c={c} />
             <span className="min-w-0 flex-1 truncate">{categoryTitle(c)}</span>
             {c.id === value && <Check />}
           </MenuItem>
@@ -169,7 +136,7 @@ function ReverseSelect({ self, value, onChange }: { self?: string; value: string
   )
 }
 
-type CategoryDraft = { label: string; labelPast: string; color: string; directed: boolean; reverse: string; type: CategoryType | ''; fromKinds: EndKind[]; toKinds: EndKind[] }
+type CategoryDraft = { label: string; labelPast: string; color: string; icon: string; directed: boolean; reverse: string; type: CategoryType | ''; fromKinds: EndKind[]; toKinds: EndKind[] }
 
 /** The types a category may have, going by its direction and sides. */
 const typesFor = (v: CategoryDraft) => CATEGORY_TYPES.filter((k) => categoryTypeFits(k, v.directed, v.fromKinds, v.directed ? v.toKinds : v.fromKinds))
@@ -185,8 +152,11 @@ export function CategoryFields({ self, value: v, onChange }: { self?: string; va
       <FormRow label={tr('category.past')} top>
         <LabelField live label={tr('category.past')} value={v.labelPast} onChange={(labelPast) => onChange({ labelPast })} placeholder={tr('category.example-past')} />
       </FormRow>
-      <FormRow label={tr('category.colour')}>
+      <FormRow label={tr('category.colour')} top>
         <ColorField value={v.color} onChange={(color) => onChange({ color })} />
+      </FormRow>
+      <FormRow label={tr('markFields.symbol')}>
+        <SymbolField mark={v.icon && markOf(v.icon, v.color)} onChange={(icon) => onChange({ icon })} />
       </FormRow>
       <FormRow label={tr('category.direction')}>
         <Segmented
@@ -248,7 +218,7 @@ export function CategoryFields({ self, value: v, onChange }: { self?: string; va
 
 export const draftOf = (doc: ReturnType<typeof useApp>['doc'], c: CategoryInfo): CategoryDraft => {
   const t = getThing(doc, c.id)
-  return { label: val(t, 'label'), labelPast: val(t, 'labelPast'), color: c.color, directed: c.directed, reverse: c.reverse?.id ?? '', type: c.type ?? '', fromKinds: c.fromKinds, toKinds: c.toKinds }
+  return { label: val(t, 'label'), labelPast: val(t, 'labelPast'), color: c.color, icon: c.icon, directed: c.directed, reverse: c.reverse?.id ?? '', type: c.type ?? '', fromKinds: c.fromKinds, toKinds: c.toKinds }
 }
 
 /** Write a change from the fields to a category. */
@@ -262,6 +232,7 @@ export function writeCategory(doc: ReturnType<typeof useApp>['doc'], user: strin
       setVal(doc, user, t, 'color', patch.color)
       if (val(t, 'colorProminent')) setVal(doc, user, t, 'colorProminent', patch.color)
     }
+    if (patch.icon !== undefined) setVal(doc, user, t, 'icon', patch.icon)
     if (patch.directed !== undefined) setCategoryDirected(doc, user, c.id, patch.directed)
     if (patch.reverse !== undefined) setCategoryReverse(doc, user, c.id, patch.reverse)
     if (patch.type !== undefined) setCategoryType(doc, user, c.id, patch.type)
@@ -272,7 +243,7 @@ export function writeCategory(doc: ReturnType<typeof useApp>['doc'], user: strin
   })
 }
 
-const emptyDraft = (init: Partial<CategoryDraft> = {}): CategoryDraft => ({ label: '', labelPast: '', color: COLOR_PAIRS[6].vivid, directed: false, reverse: '', type: '', fromKinds: [], toKinds: [], ...init })
+const emptyDraft = (init: Partial<CategoryDraft> = {}): CategoryDraft => ({ label: '', labelPast: '', color: COLOR_PAIRS[6].vivid, icon: '', directed: false, reverse: '', type: '', fromKinds: [], toKinds: [], ...init })
 
 /** "Neue Kategorie" from a connection's category picker. */
 export function NewCategoryDialog({

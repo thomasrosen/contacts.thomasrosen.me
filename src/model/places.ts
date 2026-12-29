@@ -6,6 +6,7 @@ import { targetOf } from './geoData'
 import { guideNamed, type GuideKind } from './guide'
 import { newProp, newThing, setProps } from './migrate'
 import { addProp, addressTypeOf, collator, createThing, displayName, endedBy, getThing, isPassing, kindOf, liveThings, memoDoc, propsOf, propValue, resolveWho, setProp, setVal, softDeleteThing, val, type AddressType } from './ops'
+import { categoryMark, readMark } from './mark'
 import { comparePeriods, formatPeriod, parseApprox, periodSortKey } from './period'
 import { getRoots, KIND, type YProp, type YThing } from './schema'
 
@@ -34,14 +35,14 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
  *
  * What an organisation is ("Cafés"): `orgCategory` on it, one entry per category with the
  * category's id and start/end (and startApprox/endApprox) like an address, so a club can become a
- * sauna. The categories are things of kind 'orgCategory' (label, emoji, order, usedFor), the same for
- * everybody. The app calls them labels: `usedFor` says what one can be given to ("org,media"; missing:
+ * sauna. The categories are things of kind 'orgCategory' (label, icon, color, emoji, order, usedFor),
+ * the same for everybody. The app calls them labels: `usedFor` says what one can be given to ("org,media"; missing:
  * only organisations). People have them like organisations do, photos and files as in mediaLabels.ts.
  * `guide` says that texts with it are shown as a recipe or as instructions ("recipe", "howto", "none");
  * missing: its name decides, so that one somebody made themselves works just the same.
  *
  * What an address is to a person ("Lived", "Visited"): its label, plain text there; what is known
- * about it is a thing of kind 'addressLabel' (label, emoji, addressType, order), matched by name,
+ * about it is a thing of kind 'addressLabel' (label, icon, color, emoji, addressType, order), matched by name,
  * like roles.
  */
 
@@ -51,7 +52,7 @@ export type LabelFor = (typeof LABEL_FOR)[number]
 /** Everything a category can be for: also connections (ops/categories), and what addresses are to people. */
 export const CATEGORY_FOR = ['link', ...LABEL_FOR, 'address'] as const
 export type CategoryFor = (typeof CATEGORY_FOR)[number]
-export type OrgCategory = { id: string; label: string; /** what it is kept as */ name: string; emoji: string; order: number; uses: LabelFor[]; /** photos that have it lie further in front in their stack (stacks.ts) */ front: boolean; /** what a text that has it is shown as */ guide?: GuideKind }
+export type OrgCategory = { id: string; label: string; /** what it is kept as */ name: string; emoji: string; /** what it is shown with (mark.ts) */ mark: string; order: number; uses: LabelFor[]; /** photos that have it lie further in front in their stack (stacks.ts) */ front: boolean; /** what a text that has it is shown as */ guide?: GuideKind }
 
 const DEFAULT_ORG_CATEGORIES = [
   ['cafes', '🍰', 'Cafés'],
@@ -166,13 +167,14 @@ export const removeLike = (doc: Y.Doc) => softDeleteThing(doc, 'system', LIKE)
 
 // ---------------------------------------------------------------- labels: what organisations and others are
 
-const CATEGORY_KEYS = ['label', 'emoji', 'order', 'addressType', 'usedFor', 'front', 'guide']
+const CATEGORY_KEYS = ['label', 'emoji', 'icon', 'color', 'order', 'addressType', 'usedFor', 'front', 'guide']
 
 const categoryInfo = (id: string, t: YThing): OrgCategory => ({
   id,
   label: wordText(t.doc, val(t, 'label').trim()),
   name: val(t, 'label').trim(),
   emoji: val(t, 'emoji').trim(),
+  mark: categoryMark(id, t),
   order: Number(val(t, 'order')) || ((t.get('createdAt') as number) ?? 0),
   uses: usesOf(t),
   front: val(t, 'front') === '1',
@@ -260,8 +262,8 @@ export function categoriesOf(doc: Y.Doc, t: YThing | undefined): OrgCategoryEntr
 
 export const addOrgCategory = (doc: Y.Doc, user: string, t: YThing, id: string) => addProp(doc, user, t, 'orgCategory', { value: id })
 
-/** The emoji an organisation is shown with: of what it is now, else of what it was. */
-export const orgEmoji = (t: YThing | undefined) => (t?.doc && kindOf(t) === KIND.org ? (categoriesOf(t.doc, t).find((c) => c.emoji)?.emoji ?? '') : '')
+/** What an organisation is shown with (mark.ts): the symbol of what it is now, else of what it was. A colour alone says too little. */
+export const orgMark = (t: YThing | undefined) => (t?.doc && kindOf(t) === KIND.org ? (categoriesOf(t.doc, t).find((c) => readMark(c.mark).icon || readMark(c.mark).emoji)?.mark ?? '') : '')
 
 function push<T>(m: Map<string, T[]>, key: string, x: T) {
   const list = m.get(key)
@@ -290,34 +292,32 @@ const byCategory = (doc: Y.Doc, kind: 'org' | 'person') =>
 export const labelKey = (s: string) => s.trim().toLowerCase()
 
 /** The labels of people's addresses as they are kept (wordText shows them), with how often each is used; those nobody set up have no id. */
-export type PersonLabel = { key: string; label: string; emoji: string; type: AddressType; id?: string; uses: { thing: string; propId: string }[] }
+export type PersonLabel = { key: string; label: string; emoji: string; mark: string; type: AddressType; id?: string; uses: { thing: string; propId: string }[] }
 
 export const personLabels = (doc: Y.Doc): PersonLabel[] =>
   memoDoc(doc, 'personLabels', { keys: ['adr', ...CATEGORY_KEYS] }, () => {
     const out = new Map<string, PersonLabel>()
     const known = liveThings(doc, KIND.addressLabel).map(([id, t]) => ({ ...categoryInfo(id, t), type: val(t, 'addressType').replace('none', '') as AddressType }))
-    for (const c of known.sort((a, b) => a.order - b.order)) if (!out.has(labelKey(c.name)) || !c.name) out.set(labelKey(c.name) || c.id, { key: labelKey(c.name) || c.id, label: c.name, emoji: c.emoji, type: c.type, id: c.id, uses: [] })
+    for (const c of known.sort((a, b) => a.order - b.order)) if (!out.has(labelKey(c.name)) || !c.name) out.set(labelKey(c.name) || c.id, { key: labelKey(c.name) || c.id, label: c.name, emoji: c.emoji, mark: c.mark, type: c.type, id: c.id, uses: [] })
     for (const [thing, t] of liveThings(doc, KIND.person))
       for (const [propId, p] of propsOf(t, 'adr')) {
         const label = String(p.get('label') ?? '').trim(), key = labelKey(label)
         if (!key) continue
         let l = out.get(key)
-        if (!l) out.set(key, (l = { key, label, emoji: '', type: addressTypeOf(doc, label), uses: [] }))
+        if (!l) out.set(key, (l = { key, label, emoji: '', mark: '', type: addressTypeOf(doc, label), uses: [] }))
         l.uses.push({ thing, propId })
       }
     return [...out.values()]
   })
 
 /** The labels to choose from when somebody gets an address. */
-export const labelChoices = (doc: Y.Doc) => personLabels(doc).filter((l) => l.label).map(({ label, emoji, type }) => ({ value: label, label: wordText(doc, label), emoji, type }))
+export const labelChoices = (doc: Y.Doc) => personLabels(doc).filter((l) => l.label).map(({ label, mark, type }) => ({ value: label, label: wordText(doc, label), mark, type }))
 
-/** Give a label an emoji or a type; it gets its thing when it has none yet. */
-export function setPersonLabel(doc: Y.Doc, user: string, l: PersonLabel, key: 'emoji' | 'addressType', value: string) {
-  doc.transact(() => {
-    const id = l.id ?? createAddressLabel(doc, user, l.label)
-    setVal(doc, user, getThing(doc, id)!, key, value)
-  })
+/** Changes a label of addresses (its mark, its type); it gets its thing when it has none yet. */
+export function setPersonLabel(doc: Y.Doc, user: string, l: PersonLabel, change: (t: YThing) => void) {
+  doc.transact(() => change(getThing(doc, l.id ?? createAddressLabel(doc, user, l.label))!))
 }
+export const setPersonLabelType = (doc: Y.Doc, user: string, l: PersonLabel, type: string) => setPersonLabel(doc, user, l, (t) => setVal(doc, user, t, 'addressType', type))
 
 /** Rename a label at every address; one that exists already takes it in. */
 export function renamePersonLabel(doc: Y.Doc, user: string, l: PersonLabel, to: string) {

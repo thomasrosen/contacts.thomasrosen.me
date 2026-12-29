@@ -377,6 +377,10 @@ describe('Was ein Text nennt', () => {
     await run(c, 'change_media', { id: 'a', labels: [label.id] })
     expect((await run(c, 'link_text', { id: 'a', ingredients: true })).made).toMatchObject([{ name: 'Mehl' }])
     expect(await run(c, 'change_list_entry', { id: label.id, type: 'none' })).not.toHaveProperty('type')
+    expect(await run(c, 'change_list_entry', { id: label.id, icon: 'cake', color: '#ff8a00' })).toMatchObject({ icon: 'cake', color: '#ff8a00' })
+    expect(await run(c, 'change_list_entry', { id: label.id, icon: 'none' })).not.toHaveProperty('icon')
+    expect(await run(c, 'change_list_entry', { id: label.id, emoji: '🍕' })).toMatchObject({ icon: 'local_pizza' })
+    await expect(run(c, 'change_list_entry', { id: label.id, icon: 'unicorn' })).rejects.toThrow('restaurant')
   })
 
   test('nennt niemanden, den der Schlüssel nicht sehen darf', async () => {

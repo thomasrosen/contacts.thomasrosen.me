@@ -14,7 +14,7 @@ import { displayName, getThing } from '@/model/ops'
 import { scopeOf } from '@/model/filter'
 import { computeStats } from '@/model/stats'
 import { Segmented } from './calendar/segmented'
-import { Dot } from './Categories'
+import { LinkMark } from './Mark'
 import { Storage } from './StorageCards'
 
 /*
@@ -515,7 +515,7 @@ export function Dashboard() {
                     share: c.share,
                     label: (
                       <>
-                        <Dot color={c.color} /> <span className="truncate">{c.label}</span>
+                        <LinkMark c={c} /> <span className="truncate">{c.label}</span>
                       </>
                     ),
                     sub: c.top.length ? (

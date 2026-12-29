@@ -4407,10 +4407,6 @@
       "de-DE": "Erneut versuchen",
       "en-GB": "Try Again"
     },
-    "desktop.app": {
-      "de-DE": "App",
-      "en-GB": "App"
-    },
     "desktop.apps": {
       "de-DE": "Erlaubte Websites",
       "en-GB": "Allowed Websites"
@@ -5014,10 +5010,6 @@
     "duplicates.title": {
       "de-DE": "Duplikate",
       "en-GB": "Duplicates"
-    },
-    "emojiField.emoji": {
-      "de-DE": "Emoji",
-      "en-GB": "Emoji"
     },
     "eventDay.title": {
       "de-DE": "An dem Tag",
@@ -7743,6 +7735,30 @@
     "mapOptions.satellite": {
       "de-DE": "Satellit",
       "en-GB": "Satellite"
+    },
+    "markFields.colour-remove": {
+      "de-DE": "Farbe entfernen",
+      "en-GB": "Remove Colour"
+    },
+    "markFields.none": {
+      "de-DE": "keins",
+      "en-GB": "none"
+    },
+    "markFields.nothing": {
+      "de-DE": "Kein passendes Symbol",
+      "en-GB": "No matching symbol"
+    },
+    "markFields.search": {
+      "de-DE": "Symbol suchen",
+      "en-GB": "Search Symbols"
+    },
+    "markFields.symbol": {
+      "de-DE": "Symbol",
+      "en-GB": "Symbol"
+    },
+    "markFields.symbol-remove": {
+      "de-DE": "Symbol entfernen",
+      "en-GB": "Remove Symbol"
     },
     "match.contact": {
       "de-DE": "Kontakt: {contact}",
@@ -11718,6 +11734,894 @@
     "subEvents.unlink": {
       "de-DE": "Verknüpfung lösen",
       "en-GB": "Unlink"
+    },
+    "symbolGroups.files": {
+      "de-DE": "Dokumente und Medien",
+      "en-GB": "Documents and Media"
+    },
+    "symbolGroups.food": {
+      "de-DE": "Essen und Trinken",
+      "en-GB": "Food and Drink"
+    },
+    "symbolGroups.home": {
+      "de-DE": "Zuhause, Arbeit und Stadt",
+      "en-GB": "Home, Work and City"
+    },
+    "symbolGroups.nature": {
+      "de-DE": "Natur und Wetter",
+      "en-GB": "Nature and Weather"
+    },
+    "symbolGroups.out": {
+      "de-DE": "Ausgehen und Kultur",
+      "en-GB": "Going Out and Culture"
+    },
+    "symbolGroups.people": {
+      "de-DE": "Menschen und Gefühle",
+      "en-GB": "People and Feelings"
+    },
+    "symbolGroups.shops": {
+      "de-DE": "Läden und Gesundheit",
+      "en-GB": "Shops and Health"
+    },
+    "symbolGroups.signs": {
+      "de-DE": "Zeichen",
+      "en-GB": "Signs"
+    },
+    "symbolGroups.sport": {
+      "de-DE": "Sport und Freizeit",
+      "en-GB": "Sport and Leisure"
+    },
+    "symbolGroups.travel": {
+      "de-DE": "Unterwegs",
+      "en-GB": "Travel"
+    },
+    "symbols.ac-unit": {
+      "de-DE": "Schneeflocke, Winter, Kalt",
+      "en-GB": "Snowflake, winter, cold"
+    },
+    "symbols.accessibility-new": {
+      "de-DE": "Mensch, Körper",
+      "en-GB": "Human, body"
+    },
+    "symbols.account-balance": {
+      "de-DE": "Säulen, Sehenswürdigkeit, Bank, Amt",
+      "en-GB": "Columns, sight, bank, office"
+    },
+    "symbols.agriculture": {
+      "de-DE": "Traktor, Bauernhof, Hof",
+      "en-GB": "Tractor, farm"
+    },
+    "symbols.apartment": {
+      "de-DE": "Hochhaus, Wohnung, Büro",
+      "en-GB": "Block of Flats, flat, office"
+    },
+    "symbols.article": {
+      "de-DE": "Artikel, Text, Seite",
+      "en-GB": "Article, text, page"
+    },
+    "symbols.attractions": {
+      "de-DE": "Riesenrad, Kirmes, Freizeitpark",
+      "en-GB": "Big Wheel, funfair, theme park"
+    },
+    "symbols.bakery-dining": {
+      "de-DE": "Croissant, Bäckerei, Brot",
+      "en-GB": "Croissant, bakery, bread"
+    },
+    "symbols.balance": {
+      "de-DE": "Waage, Recht, Gerechtigkeit",
+      "en-GB": "Scales, law, justice"
+    },
+    "symbols.bathtub": {
+      "de-DE": "Badewanne, Bad",
+      "en-GB": "Bathtub, bathroom"
+    },
+    "symbols.beach-access": {
+      "de-DE": "Strand, Sonnenschirm, Urlaub",
+      "en-GB": "Beach, parasol, holiday"
+    },
+    "symbols.bed": {
+      "de-DE": "Bett, Schlafen",
+      "en-GB": "Bed, sleeping"
+    },
+    "symbols.bedtime": {
+      "de-DE": "Mond, Nacht, Abend",
+      "en-GB": "Moon, night, evening"
+    },
+    "symbols.block": {
+      "de-DE": "Verboten, Nicht hingehen, Stopp",
+      "en-GB": "Forbidden, do not go, stop"
+    },
+    "symbols.bolt": {
+      "de-DE": "Blitz, Strom, Schnell",
+      "en-GB": "Lightning Bolt, electricity, fast"
+    },
+    "symbols.book-2": {
+      "de-DE": "Buch, Tagebuch, Notizbuch",
+      "en-GB": "Book, diary, notebook"
+    },
+    "symbols.bookmark": {
+      "de-DE": "Lesezeichen, Merken",
+      "en-GB": "Bookmark, save"
+    },
+    "symbols.brush": {
+      "de-DE": "Pinsel, Malen, Basteln",
+      "en-GB": "Brush, painting, crafts"
+    },
+    "symbols.bug-report": {
+      "de-DE": "Käfer, Insekt",
+      "en-GB": "Bug, insect"
+    },
+    "symbols.build": {
+      "de-DE": "Schraubenschlüssel, Reparatur, Werkstatt",
+      "en-GB": "Spanner, repair, garage"
+    },
+    "symbols.cake": {
+      "de-DE": "Kuchen, Café, Torte, Geburtstag",
+      "en-GB": "Cake, café, birthday"
+    },
+    "symbols.call": {
+      "de-DE": "Telefon, Anruf, Hörer",
+      "en-GB": "Phone, call, receiver"
+    },
+    "symbols.campaign": {
+      "de-DE": "Megafon, Aktion, Werbung",
+      "en-GB": "Megaphone, campaign, advertising"
+    },
+    "symbols.camping": {
+      "de-DE": "Zelt, Camping, Draußen",
+      "en-GB": "Tent, camping, outdoors"
+    },
+    "symbols.cancel": {
+      "de-DE": "Kreuz, Schlecht, Aus",
+      "en-GB": "Cross, bad, off"
+    },
+    "symbols.candle": {
+      "de-DE": "Kerze, Gedenken, Gemütlich",
+      "en-GB": "Candle, remembrance, cosy"
+    },
+    "symbols.casino": {
+      "de-DE": "Würfel, Spiel, Casino",
+      "en-GB": "Dice, game, casino"
+    },
+    "symbols.castle": {
+      "de-DE": "Burg, Schloss",
+      "en-GB": "Castle"
+    },
+    "symbols.celebration": {
+      "de-DE": "Feier, Party, Konfetti",
+      "en-GB": "Party, celebration, confetti"
+    },
+    "symbols.chair": {
+      "de-DE": "Sessel, Wohnzimmer, Drinnen",
+      "en-GB": "Armchair, living room, inside"
+    },
+    "symbols.change-history": {
+      "de-DE": "Dreieck",
+      "en-GB": "Triangle"
+    },
+    "symbols.chat": {
+      "de-DE": "Sprechblase, Nachricht, Chat",
+      "en-GB": "Speech Bubble, message, chat"
+    },
+    "symbols.check-circle": {
+      "de-DE": "Haken, Erledigt, Gut",
+      "en-GB": "Tick, done, good"
+    },
+    "symbols.checkroom": {
+      "de-DE": "Kleiderbügel, Kleidung, Mode",
+      "en-GB": "Hanger, clothes, fashion"
+    },
+    "symbols.chef-hat": {
+      "de-DE": "Kochmütze, Kochen, Rezept",
+      "en-GB": "Chef’s Hat, cooking, recipe"
+    },
+    "symbols.child-care": {
+      "de-DE": "Baby, Geboren, Kind",
+      "en-GB": "Baby, born, child"
+    },
+    "symbols.church": {
+      "de-DE": "Kirche, Gemeinde",
+      "en-GB": "Church"
+    },
+    "symbols.circle": {
+      "de-DE": "Kreis, Punkt",
+      "en-GB": "Circle, dot"
+    },
+    "symbols.cloud": {
+      "de-DE": "Wolke, Wetter",
+      "en-GB": "Cloud, weather"
+    },
+    "symbols.code": {
+      "de-DE": "Code, Programmieren",
+      "en-GB": "Code, programming"
+    },
+    "symbols.construction": {
+      "de-DE": "Hammer und Schlüssel, Reparatur, Baustelle",
+      "en-GB": "Hammer and Spanner, repair, building site"
+    },
+    "symbols.content-cut": {
+      "de-DE": "Schere, Friseur, Schneiden",
+      "en-GB": "Scissors, hairdresser, cutting"
+    },
+    "symbols.cookie": {
+      "de-DE": "Keks, Plätzchen, Süßes",
+      "en-GB": "Cookie, biscuit, sweets"
+    },
+    "symbols.cottage": {
+      "de-DE": "Landhaus, Ferienhaus, Haus",
+      "en-GB": "Cottage, holiday home, house"
+    },
+    "symbols.credit-card": {
+      "de-DE": "Karte, Bezahlen, Bank",
+      "en-GB": "Credit Card, paying, bank"
+    },
+    "symbols.cruelty-free": {
+      "de-DE": "Hase, Kaninchen, Tier",
+      "en-GB": "Rabbit, bunny, animal"
+    },
+    "symbols.deceased": {
+      "de-DE": "Trauerblume, Gestorben, Abschied",
+      "en-GB": "Mourning Flower, died, farewell"
+    },
+    "symbols.dentistry": {
+      "de-DE": "Zahn, Zahnarzt",
+      "en-GB": "Tooth, dentist"
+    },
+    "symbols.description": {
+      "de-DE": "Dokument, Text, Datei",
+      "en-GB": "Document, text, file"
+    },
+    "symbols.diamond": {
+      "de-DE": "Diamant, Schmuck, Wertvoll",
+      "en-GB": "Diamond, jewellery, precious"
+    },
+    "symbols.dinner-dining": {
+      "de-DE": "Feines Essen, Teller, Abendessen",
+      "en-GB": "Fine Dining, plate, dinner"
+    },
+    "symbols.directions-boat": {
+      "de-DE": "Schiff, Fähre, Hafen",
+      "en-GB": "Ship, ferry, harbour"
+    },
+    "symbols.directions-bus": {
+      "de-DE": "Bus, Haltestelle",
+      "en-GB": "Bus, stop"
+    },
+    "symbols.directions-car": {
+      "de-DE": "Auto, Fahren",
+      "en-GB": "Car, driving"
+    },
+    "symbols.directions-run": {
+      "de-DE": "Laufen, Joggen, Rennen",
+      "en-GB": "Running, jogging"
+    },
+    "symbols.diversity-3": {
+      "de-DE": "Gemeinschaft, Freundeskreis, Vielfalt",
+      "en-GB": "Community, friends, diversity"
+    },
+    "symbols.downhill-skiing": {
+      "de-DE": "Ski, Skifahren, Winter",
+      "en-GB": "Skiing, winter"
+    },
+    "symbols.eco": {
+      "de-DE": "Blatt, Umwelt, Natur, Bio",
+      "en-GB": "Leaf, environment, nature, organic"
+    },
+    "symbols.egg": {
+      "de-DE": "Ei, Frühstück",
+      "en-GB": "Egg, breakfast"
+    },
+    "symbols.elderly": {
+      "de-DE": "Großeltern, Ältere Menschen, Gehstock",
+      "en-GB": "Grandparents, elderly, walking stick"
+    },
+    "symbols.event": {
+      "de-DE": "Kalender, Termin, Datum",
+      "en-GB": "Calendar, event, date"
+    },
+    "symbols.explore": {
+      "de-DE": "Kompass, Entdecken",
+      "en-GB": "Compass, exploring"
+    },
+    "symbols.extension": {
+      "de-DE": "Puzzle, Spiel, Teil",
+      "en-GB": "Puzzle, game, piece"
+    },
+    "symbols.factory": {
+      "de-DE": "Fabrik, Werk, Industrie",
+      "en-GB": "Factory, plant, industry"
+    },
+    "symbols.family-restroom": {
+      "de-DE": "Familie, Eltern, Kinder",
+      "en-GB": "Family, parents, children"
+    },
+    "symbols.fastfood": {
+      "de-DE": "Fast Food, Imbiss",
+      "en-GB": "Fast Food, takeaway"
+    },
+    "symbols.favorite": {
+      "de-DE": "Herz, Liebe, Lieblings",
+      "en-GB": "Heart, love, favourite"
+    },
+    "symbols.festival": {
+      "de-DE": "Festival, Zelt, Zirkus",
+      "en-GB": "Festival, tent, circus"
+    },
+    "symbols.fitness-center": {
+      "de-DE": "Hantel, Fitness, Training",
+      "en-GB": "Dumbbell, gym, training"
+    },
+    "symbols.flag": {
+      "de-DE": "Fahne, Ziel",
+      "en-GB": "Flag, goal"
+    },
+    "symbols.flight": {
+      "de-DE": "Flugzeug, Flughafen, Fliegen",
+      "en-GB": "Plane, airport, flying"
+    },
+    "symbols.folder": {
+      "de-DE": "Ordner, Sammlung",
+      "en-GB": "Folder, collection"
+    },
+    "symbols.footprint": {
+      "de-DE": "Fußspuren, Besucht, Gewesen",
+      "en-GB": "Footprints, visited, been there"
+    },
+    "symbols.forest": {
+      "de-DE": "Wald, Bäume, Tannen",
+      "en-GB": "Forest, woods, trees"
+    },
+    "symbols.gavel": {
+      "de-DE": "Hammer, Gericht, Recht",
+      "en-GB": "Gavel, court, law"
+    },
+    "symbols.golf-course": {
+      "de-DE": "Golf, Fahne im Loch",
+      "en-GB": "Golf, flag in hole"
+    },
+    "symbols.grass": {
+      "de-DE": "Gras, Wiese",
+      "en-GB": "Grass, meadow"
+    },
+    "symbols.grocery": {
+      "de-DE": "Lebensmittel, Einkaufen, Supermarkt",
+      "en-GB": "Groceries, food shopping, supermarket"
+    },
+    "symbols.group": {
+      "de-DE": "Zwei Personen, Paar, Gruppe",
+      "en-GB": "Two People, couple, group"
+    },
+    "symbols.groups": {
+      "de-DE": "Gruppe, Team, Verein",
+      "en-GB": "Group, team, club"
+    },
+    "symbols.handshake": {
+      "de-DE": "Handschlag, Zusammenarbeit, Vertrag",
+      "en-GB": "Handshake, cooperation, contract"
+    },
+    "symbols.handyman": {
+      "de-DE": "Werkzeug, Anleitung, Handwerk",
+      "en-GB": "Tools, instructions, crafts"
+    },
+    "symbols.headphones": {
+      "de-DE": "Kopfhörer, Hören",
+      "en-GB": "Headphones, listening"
+    },
+    "symbols.hiking": {
+      "de-DE": "Wandern, Rucksack",
+      "en-GB": "Hiking, backpack"
+    },
+    "symbols.history-edu": {
+      "de-DE": "Urkunde, Feder, Geschichte",
+      "en-GB": "Certificate, quill, history"
+    },
+    "symbols.home": {
+      "de-DE": "Haus, Zuhause, Wohnen",
+      "en-GB": "House, home, living"
+    },
+    "symbols.hotel": {
+      "de-DE": "Hotel, Übernachtung, Hostel",
+      "en-GB": "Hotel, overnight stay, hostel"
+    },
+    "symbols.icecream": {
+      "de-DE": "Eis, Eisdiele",
+      "en-GB": "Ice Cream"
+    },
+    "symbols.image": {
+      "de-DE": "Bild, Gemälde, Foto",
+      "en-GB": "Picture, painting, photo"
+    },
+    "symbols.kayaking": {
+      "de-DE": "Kajak, Paddeln",
+      "en-GB": "Kayak, paddling"
+    },
+    "symbols.kebab-dining": {
+      "de-DE": "Döner, Spieß, Imbiss",
+      "en-GB": "Kebab, skewer"
+    },
+    "symbols.key": {
+      "de-DE": "Schlüssel, Zugang",
+      "en-GB": "Key, access"
+    },
+    "symbols.label": {
+      "de-DE": "Etikett, Kategorie",
+      "en-GB": "Tag, label"
+    },
+    "symbols.landscape": {
+      "de-DE": "Berge, Landschaft, Wandern",
+      "en-GB": "Mountains, landscape, hiking"
+    },
+    "symbols.laptop-mac": {
+      "de-DE": "Laptop, Computer, Arbeitsplatz",
+      "en-GB": "Laptop, computer, workplace"
+    },
+    "symbols.light": {
+      "de-DE": "Lampe, Licht",
+      "en-GB": "Lamp, light"
+    },
+    "symbols.lightbulb": {
+      "de-DE": "Glühbirne, Idee, Informativ",
+      "en-GB": "Light Bulb, idea, informative"
+    },
+    "symbols.link": {
+      "de-DE": "Kette, Verbindung",
+      "en-GB": "Chain, connection"
+    },
+    "symbols.local-bar": {
+      "de-DE": "Cocktail, Bar, Getränk",
+      "en-GB": "Cocktail, bar, drink"
+    },
+    "symbols.local-cafe": {
+      "de-DE": "Kaffee, Tee, Tasse",
+      "en-GB": "Coffee, tea, cup"
+    },
+    "symbols.local-drink": {
+      "de-DE": "Glas, Wasser, Getränk",
+      "en-GB": "Glass, water, drink"
+    },
+    "symbols.local-fire-department": {
+      "de-DE": "Feuer, Flamme, Heiß",
+      "en-GB": "Fire, flame, hot"
+    },
+    "symbols.local-florist": {
+      "de-DE": "Blume, Blüte, Blumenladen",
+      "en-GB": "Flower, blossom, florist"
+    },
+    "symbols.local-gas-station": {
+      "de-DE": "Tankstelle, Benzin",
+      "en-GB": "Petrol Station, fuel"
+    },
+    "symbols.local-hospital": {
+      "de-DE": "Krankenhaus, Klinik",
+      "en-GB": "Hospital, clinic"
+    },
+    "symbols.local-library": {
+      "de-DE": "Bibliothek, Lesen, Bücherei",
+      "en-GB": "Library, reading"
+    },
+    "symbols.local-parking": {
+      "de-DE": "Parkplatz, Parken",
+      "en-GB": "Parking, car park"
+    },
+    "symbols.local-pharmacy": {
+      "de-DE": "Apotheke, Medikamente",
+      "en-GB": "Pharmacy, medicine"
+    },
+    "symbols.local-pizza": {
+      "de-DE": "Pizza, Imbiss",
+      "en-GB": "Pizza, takeaway"
+    },
+    "symbols.location-city": {
+      "de-DE": "Stadt, Skyline, Häuser",
+      "en-GB": "City, skyline, buildings"
+    },
+    "symbols.location-on": {
+      "de-DE": "Ort, Pin, Stelle",
+      "en-GB": "Place, pin, spot"
+    },
+    "symbols.lock": {
+      "de-DE": "Schloss, Privat, Geheim",
+      "en-GB": "Lock, private, secret"
+    },
+    "symbols.looks": {
+      "de-DE": "Regenbogen, Queer, Pride",
+      "en-GB": "Rainbow, queer, pride"
+    },
+    "symbols.luggage": {
+      "de-DE": "Koffer, Reise, Gepäck",
+      "en-GB": "Suitcase, trip, luggage"
+    },
+    "symbols.lunch-dining": {
+      "de-DE": "Burger, Mittagessen, Imbiss",
+      "en-GB": "Burger, lunch"
+    },
+    "symbols.mail": {
+      "de-DE": "Brief, Post, E-Mail",
+      "en-GB": "Letter, mail, email"
+    },
+    "symbols.map": {
+      "de-DE": "Karte, Landkarte",
+      "en-GB": "Map"
+    },
+    "symbols.medical-services": {
+      "de-DE": "Arztkoffer, Praxis, Arzt",
+      "en-GB": "Medical Bag, practice, doctor"
+    },
+    "symbols.menu-book": {
+      "de-DE": "Offenes Buch, Lesen, Bücher",
+      "en-GB": "Open Book, reading, books"
+    },
+    "symbols.mic": {
+      "de-DE": "Mikrofon, Karaoke, Gesang",
+      "en-GB": "Microphone, karaoke, singing"
+    },
+    "symbols.mobile": {
+      "de-DE": "Handy, Screenshot, Smartphone",
+      "en-GB": "Mobile Phone, screenshot, smartphone"
+    },
+    "symbols.mood": {
+      "de-DE": "Lachen, Fröhlich, Gesicht",
+      "en-GB": "Laughing, happy, face"
+    },
+    "symbols.mosque": {
+      "de-DE": "Moschee",
+      "en-GB": "Mosque"
+    },
+    "symbols.movie": {
+      "de-DE": "Film, Kino, Klappe",
+      "en-GB": "Film, cinema"
+    },
+    "symbols.museum": {
+      "de-DE": "Museum, Ausstellung",
+      "en-GB": "Museum, exhibition"
+    },
+    "symbols.music-note": {
+      "de-DE": "Musik, Note, Konzert",
+      "en-GB": "Music, note, concert"
+    },
+    "symbols.nature": {
+      "de-DE": "Laubbaum, Baum, Natur",
+      "en-GB": "Broadleaf Tree, tree, nature"
+    },
+    "symbols.newspaper": {
+      "de-DE": "Zeitung, Nachrichten, Presse",
+      "en-GB": "Newspaper, news, press"
+    },
+    "symbols.nightlife": {
+      "de-DE": "Tanzen, Club, Party, Disco",
+      "en-GB": "Dancing, club, party, disco"
+    },
+    "symbols.nutrition": {
+      "de-DE": "Obst, Apfel, Gesund",
+      "en-GB": "Fruit, apple, healthy"
+    },
+    "symbols.outdoor-grill": {
+      "de-DE": "Grill, Grillen",
+      "en-GB": "Barbecue, grill"
+    },
+    "symbols.package-2": {
+      "de-DE": "Paket, Karton, Lieferung",
+      "en-GB": "Parcel, box, delivery"
+    },
+    "symbols.palette": {
+      "de-DE": "Palette, Kunst, Malen",
+      "en-GB": "Palette, art, painting"
+    },
+    "symbols.park": {
+      "de-DE": "Baum, Park, Grün",
+      "en-GB": "Tree, park, green"
+    },
+    "symbols.partly-cloudy-day": {
+      "de-DE": "Sonne und Wolke, Draußen, Wetter",
+      "en-GB": "Sun and Cloud, outside, weather"
+    },
+    "symbols.payments": {
+      "de-DE": "Geld, Bezahlen",
+      "en-GB": "Money, paying"
+    },
+    "symbols.pedal-bike": {
+      "de-DE": "Fahrrad, Rad",
+      "en-GB": "Bicycle, bike"
+    },
+    "symbols.person": {
+      "de-DE": "Person, Porträt",
+      "en-GB": "Person, portrait"
+    },
+    "symbols.pets": {
+      "de-DE": "Pfote, Tier, Hund, Katze",
+      "en-GB": "Paw, animal, dog, cat"
+    },
+    "symbols.photo-camera": {
+      "de-DE": "Kamera, Foto, Sehenswürdigkeit",
+      "en-GB": "Camera, photo, sightseeing"
+    },
+    "symbols.piano": {
+      "de-DE": "Klavier, Instrument, Tasten",
+      "en-GB": "Piano, instrument, keys"
+    },
+    "symbols.playing-cards": {
+      "de-DE": "Karten, Spielkarten",
+      "en-GB": "Cards, playing cards"
+    },
+    "symbols.podcasts": {
+      "de-DE": "Podcast, Sendung",
+      "en-GB": "Podcast, broadcast"
+    },
+    "symbols.pool": {
+      "de-DE": "Schwimmen, Schwimmbad, Baden",
+      "en-GB": "Swimming, pool"
+    },
+    "symbols.potted-plant": {
+      "de-DE": "Topfpflanze, Garten, Pflanze",
+      "en-GB": "Potted Plant, garden, plant"
+    },
+    "symbols.priority-high": {
+      "de-DE": "Ausrufezeichen, Wichtig",
+      "en-GB": "Exclamation Mark, important"
+    },
+    "symbols.psychiatry": {
+      "de-DE": "Keimling, Aufgewachsen, Wachsen",
+      "en-GB": "Seedling, grew up, growing"
+    },
+    "symbols.psychology": {
+      "de-DE": "Kopf, Psychologie, Denken",
+      "en-GB": "Head, psychology, thinking"
+    },
+    "symbols.public": {
+      "de-DE": "Weltkugel, Erde, International",
+      "en-GB": "Globe, earth, international"
+    },
+    "symbols.question-mark": {
+      "de-DE": "Fragezeichen, Unsicher",
+      "en-GB": "Question Mark, unsure"
+    },
+    "symbols.radio": {
+      "de-DE": "Radio, Sender",
+      "en-GB": "Radio, station"
+    },
+    "symbols.rainy": {
+      "de-DE": "Regen, Wetter",
+      "en-GB": "Rain, weather"
+    },
+    "symbols.ramen-dining": {
+      "de-DE": "Nudeln, Suppe, asiatisch",
+      "en-GB": "Noodles, ramen, soup"
+    },
+    "symbols.raven": {
+      "de-DE": "Vogel, Taube",
+      "en-GB": "Bird, dove"
+    },
+    "symbols.receipt-long": {
+      "de-DE": "Quittung, Rechnung, Beleg",
+      "en-GB": "Receipt, invoice, bill"
+    },
+    "symbols.redeem": {
+      "de-DE": "Geschenk, Gutschein",
+      "en-GB": "Gift, present, voucher"
+    },
+    "symbols.restaurant": {
+      "de-DE": "Besteck, Restaurant, Essen",
+      "en-GB": "Cutlery, restaurant, food"
+    },
+    "symbols.rice-bowl": {
+      "de-DE": "Reis, Schüssel, asiatisch",
+      "en-GB": "Rice Bowl, asian"
+    },
+    "symbols.rocket-launch": {
+      "de-DE": "Rakete, Start, Weltraum",
+      "en-GB": "Rocket, launch, space"
+    },
+    "symbols.sailing": {
+      "de-DE": "Segeln, Segelboot",
+      "en-GB": "Sailing, boat"
+    },
+    "symbols.savings": {
+      "de-DE": "Sparschwein, Sparen",
+      "en-GB": "Piggy Bank, saving"
+    },
+    "symbols.schedule": {
+      "de-DE": "Uhr, Zeit",
+      "en-GB": "Clock, time"
+    },
+    "symbols.school": {
+      "de-DE": "Doktorhut, Schule, Uni, Ausbildung",
+      "en-GB": "Graduation Cap, school, university"
+    },
+    "symbols.science": {
+      "de-DE": "Reagenzglas, Labor, Forschung",
+      "en-GB": "Test Tube, lab, research"
+    },
+    "symbols.self-improvement": {
+      "de-DE": "Yoga, Meditation, Entspannen",
+      "en-GB": "Yoga, meditation, relaxing"
+    },
+    "symbols.sentiment-dissatisfied": {
+      "de-DE": "Traurig, Gesicht",
+      "en-GB": "Sad, face"
+    },
+    "symbols.shopping-bag": {
+      "de-DE": "Einkaufstasche, Laden, Shopping",
+      "en-GB": "Shopping Bag, shop"
+    },
+    "symbols.shopping-cart": {
+      "de-DE": "Einkaufswagen, Supermarkt",
+      "en-GB": "Shopping Trolley, supermarket"
+    },
+    "symbols.signpost": {
+      "de-DE": "Wegweiser, Schild, Poster",
+      "en-GB": "Signpost, sign, poster"
+    },
+    "symbols.skateboarding": {
+      "de-DE": "Skateboard, Skaten",
+      "en-GB": "Skateboarding"
+    },
+    "symbols.skillet": {
+      "de-DE": "Pfanne, Braten, Kochen",
+      "en-GB": "Frying Pan, cooking"
+    },
+    "symbols.smart-toy": {
+      "de-DE": "Roboter, KI",
+      "en-GB": "Robot, AI"
+    },
+    "symbols.soup-kitchen": {
+      "de-DE": "Suppe, Topf, Rezept, Kochen",
+      "en-GB": "Soup, pot, recipe, cooking"
+    },
+    "symbols.spa": {
+      "de-DE": "Lotus, Wellness, Erholung",
+      "en-GB": "Lotus, wellness, spa"
+    },
+    "symbols.sports-bar": {
+      "de-DE": "Bier, Kneipe, Biergarten",
+      "en-GB": "Beer, pub, beer garden"
+    },
+    "symbols.sports-basketball": {
+      "de-DE": "Basketball, Ball",
+      "en-GB": "Basketball, ball"
+    },
+    "symbols.sports-esports": {
+      "de-DE": "Controller, Videospiel, Zocken",
+      "en-GB": "Controller, video game, gaming"
+    },
+    "symbols.sports-soccer": {
+      "de-DE": "Fußball, Ball",
+      "en-GB": "Football, soccer, ball"
+    },
+    "symbols.sports-tennis": {
+      "de-DE": "Tennis, Schläger",
+      "en-GB": "Tennis, racket"
+    },
+    "symbols.sports-volleyball": {
+      "de-DE": "Volleyball, Ball",
+      "en-GB": "Volleyball, ball"
+    },
+    "symbols.square": {
+      "de-DE": "Quadrat, Kästchen",
+      "en-GB": "Square, box"
+    },
+    "symbols.star": {
+      "de-DE": "Stern, Wunsch, Favorit",
+      "en-GB": "Star, wish, favourite"
+    },
+    "symbols.star-shine": {
+      "de-DE": "Funkelnder Stern, Zauber, Glanz",
+      "en-GB": "Sparkling Star, magic, shine"
+    },
+    "symbols.stethoscope": {
+      "de-DE": "Stethoskop, Arzt, Untersuchung",
+      "en-GB": "Stethoscope, doctor, check-up"
+    },
+    "symbols.sticky-note-2": {
+      "de-DE": "Notiz, Zettel",
+      "en-GB": "Note, slip"
+    },
+    "symbols.storefront": {
+      "de-DE": "Laden, Geschäft, Markt",
+      "en-GB": "Shop, store, market"
+    },
+    "symbols.stroller": {
+      "de-DE": "Kinderwagen, Baby",
+      "en-GB": "Pushchair, pram, baby"
+    },
+    "symbols.styler": {
+      "de-DE": "Kleidung, Mode, Jacke",
+      "en-GB": "Clothes, fashion, jacket"
+    },
+    "symbols.subway": {
+      "de-DE": "U-Bahn, Haltestelle",
+      "en-GB": "Underground, tube, stop"
+    },
+    "symbols.sunny": {
+      "de-DE": "Sonne, Tag, Hell",
+      "en-GB": "Sun, day, bright"
+    },
+    "symbols.surfing": {
+      "de-DE": "Surfen, Wellenreiten",
+      "en-GB": "Surfing"
+    },
+    "symbols.synagogue": {
+      "de-DE": "Synagoge",
+      "en-GB": "Synagogue"
+    },
+    "symbols.temple-buddhist": {
+      "de-DE": "Tempel",
+      "en-GB": "Temple"
+    },
+    "symbols.theater-comedy": {
+      "de-DE": "Theater, Masken, Musical",
+      "en-GB": "Theatre, masks, musical"
+    },
+    "symbols.thumb-down": {
+      "de-DE": "Daumen runter, Schlecht",
+      "en-GB": "Thumbs Down, bad"
+    },
+    "symbols.thumb-up": {
+      "de-DE": "Daumen hoch, Gut, Empfehlung",
+      "en-GB": "Thumbs Up, good, recommended"
+    },
+    "symbols.toys": {
+      "de-DE": "Spielzeug, Auto",
+      "en-GB": "Toy, car"
+    },
+    "symbols.train": {
+      "de-DE": "Zug, Bahnhof, Bahn",
+      "en-GB": "Train, station, railway"
+    },
+    "symbols.tram": {
+      "de-DE": "Straßenbahn, Tram, Haltestelle",
+      "en-GB": "Tram, stop"
+    },
+    "symbols.trophy": {
+      "de-DE": "Pokal, Sport, Sieg",
+      "en-GB": "Trophy, sport, win"
+    },
+    "symbols.tv": {
+      "de-DE": "Fernseher, Serie",
+      "en-GB": "Television, series"
+    },
+    "symbols.vaccines": {
+      "de-DE": "Spritze, Impfung",
+      "en-GB": "Syringe, vaccination"
+    },
+    "symbols.videocam": {
+      "de-DE": "Video, Filmkamera",
+      "en-GB": "Video, camera"
+    },
+    "symbols.visibility": {
+      "de-DE": "Auge, Sehen",
+      "en-GB": "Eye, seeing"
+    },
+    "symbols.voicemail": {
+      "de-DE": "Voicemail, Mailbox, Sprachnachricht",
+      "en-GB": "Voicemail, voice message"
+    },
+    "symbols.volunteer-activism": {
+      "de-DE": "Hand mit Herz, Ehrenamt, Spende",
+      "en-GB": "Hand with Heart, volunteering, donation"
+    },
+    "symbols.warning": {
+      "de-DE": "Warnung, Vorsicht, Gefahr",
+      "en-GB": "Warning, caution, danger"
+    },
+    "symbols.water-drop": {
+      "de-DE": "Tropfen, Wasser, Regen",
+      "en-GB": "Drop, water, rain"
+    },
+    "symbols.waves": {
+      "de-DE": "Wellen, Meer, See, Wasser",
+      "en-GB": "Waves, sea, lake, water"
+    },
+    "symbols.wc": {
+      "de-DE": "Toilette, WC",
+      "en-GB": "Toilet, WC"
+    },
+    "symbols.wine-bar": {
+      "de-DE": "Wein, Weinglas, Bar",
+      "en-GB": "Wine, glass, bar"
+    },
+    "symbols.work": {
+      "de-DE": "Aktentasche, Arbeit, Büro",
+      "en-GB": "Briefcase, work, office"
     },
     "sync.backup-not-loadable": {
       "de-DE": "Backup nicht ladbar ({status})",
