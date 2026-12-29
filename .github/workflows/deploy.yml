@@ -2,7 +2,8 @@ name: Deploy
 
 # The website and the desktop app always come out together: if the app itself has to be built again, the
 # website waits for it (about 3 minutes). That is hardly ever so: scripts/appKey.ts says when, everything
-# else the app loads by itself from the website (src/desktop/updates.ts).
+# else the app loads by itself from the website (src/desktop/updates.ts). The app for the Mac and the one
+# for Windows are looked at each by itself: only the one that changed is built.
 on:
   push:
     branches: [main]
@@ -23,6 +24,8 @@ jobs:
     outputs:
       key: ${{ steps.key.outputs.key }}
       build: ${{ steps.key.outputs.build }}
+      key_windows: ${{ steps.key.outputs.key_windows }}
+      build_windows: ${{ steps.key.outputs.build_windows }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -38,6 +41,11 @@ jobs:
           echo "here: $key, to download: ${there:-none}"
           echo "key=$key" >> "$GITHUB_OUTPUT"
           if [ "$key" = "$there" ]; then echo "build=no"; else echo "build=yes"; fi >> "$GITHUB_OUTPUT"
+          key=$(node scripts/appKey.ts . win32)
+          there=$(gh release download mac-app --pattern app-key-windows.txt --output - 2>/dev/null || true)
+          echo "for Windows, here: $key, to download: ${there:-none}"
+          echo "key_windows=$key" >> "$GITHUB_OUTPUT"
+          if [ "$key" = "$there" ]; then echo "build_windows=no"; else echo "build_windows=yes"; fi >> "$GITHUB_OUTPUT"
 
   app:
     name: Desktop app
@@ -65,10 +73,34 @@ jobs:
           name: Contacts
           path: dist-app/Contacts.zip
 
+  windows:
+    name: Desktop app for Windows
+    needs: look
+    if: needs.look.outputs.build_windows == 'yes'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # NSIS makes the installer (desktop/windows/installer.nsi)
+      - run: choco install nsis -y --no-progress
+      # tried out before, in the pull request (windows.yml)
+      - run: npm run build:windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Contacts-Windows
+          path: dist-installer/Contacts.exe
+
   deploy:
-    needs: [look, app]
+    needs: [look, app, windows]
     # also when the app did not have to be built, but not when that failed
-    if: ${{ !cancelled() && needs.look.result == 'success' && (needs.app.result == 'success' || needs.app.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.look.result == 'success' && (needs.app.result == 'success' || needs.app.result == 'skipped') && (needs.windows.result == 'success' || needs.windows.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -76,6 +108,13 @@ jobs:
     environment:
       name: production
       url: https://contacts.thomasrosen.me
+    env:
+      # the page the app links to: which file is for whom stands above the list of files
+      NOTES: |
+        Contacts als App für den Computer. Aktualisiert sich danach selbst.
+
+        - **Mac** (Apple-Chip, ab macOS 14): [Contacts.zip](https://github.com/${{ github.repository }}/releases/download/mac-app/Contacts.zip). Beim ersten Öffnen in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“.
+        - **Windows** (64 Bit): [Contacts.exe](https://github.com/${{ github.repository }}/releases/download/mac-app/Contacts.exe). Beim ersten Öffnen auf „Weitere Informationen“ und „Trotzdem ausführen“.
     steps:
       - uses: actions/checkout@v7
         with:
@@ -109,10 +148,29 @@ jobs:
           # the name it had in 1.1.0, for windows that are still open
           cp Contacts.zip Contacts-Archiv.zip
           gh release view mac-app >/dev/null 2>&1 || gh release create mac-app --target "$GITHUB_SHA" --title Contacts --notes ""
-          gh release edit mac-app --title Contacts --notes "Contacts als App für den Mac (Apple-Chip, ab macOS 14). Aktualisiert sich danach selbst."
+          gh release edit mac-app --title Contacts --notes "$NOTES"
           gh release upload mac-app Contacts.zip Contacts-Archiv.zip --clobber
           # last: without it the next deploy builds the app once more
           gh release upload mac-app app-key.txt --clobber
+
+      # beside the one for the Mac: the name of the release is from when there was only that one
+      - if: needs.look.outputs.build_windows == 'yes'
+        uses: actions/download-artifact@v4
+        with:
+          name: Contacts-Windows
+          path: app-windows
+      - name: Put the desktop app for Windows up for download
+        if: needs.look.outputs.build_windows == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ needs.look.outputs.key_windows }}
+        run: |
+          cd app-windows
+          printf %s "$KEY" > app-key-windows.txt
+          gh release view mac-app >/dev/null 2>&1 || gh release create mac-app --target "$GITHUB_SHA" --title Contacts --notes ""
+          gh release edit mac-app --title Contacts --notes "$NOTES"
+          gh release upload mac-app Contacts.exe --clobber
+          gh release upload mac-app app-key-windows.txt --clobber
 
       - run: npx wrangler deploy
         env:

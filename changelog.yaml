@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.31.1
+- version: 1.33.2
   summary:
     de-DE: Das Passwort gilt nur noch beim Anmelden und nie mehr in einer Adresse. Es lässt sich außerdem schwerer erraten, und ein Server ohne Passwort bleibt im Internet zu.
     en-GB: The password now only counts when signing in and never in an address. It is also harder to guess, and a server without a password stays closed on the internet.
@@ -31,6 +31,46 @@
       text:
         de-DE: Fehlt das Passwort der Cloud einmal, antwortet sie nichts mehr, statt alle hereinzulassen.
         en-GB: If the cloud’s password is ever missing, it answers nothing instead of letting everybody in.
+
+- version: 1.33.0
+  summary:
+    de-DE: Die Desktop-App gibt es jetzt auch für Windows.
+    en-GB: The desktop app is now available for Windows, too.
+  changes:
+    - area: general
+      text:
+        de-DE: Contacts für Windows kommt mit einem Installer, der keine Adminrechte braucht. Das Symbol steht neben der Uhr, und auf Wunsch startet die App beim Anmelden.
+        en-GB: Contacts for Windows comes with an installer that needs no administrator rights. Its icon is beside the clock, and the app can start when you sign in.
+    - area: general
+      text:
+        de-DE: Unter „Server“ stehen immer die App für Mac und die für Windows. Beide führen zur Download-Seite auf GitHub.
+        en-GB: “Server” always lists the app for Mac and the one for Windows. Both lead to the download page on GitHub.
+    - area: server
+      text:
+        de-DE: Auf Windows machen die Geräte die Vorschauen von HEIC, RAW und Filmen, nicht der Server.
+        en-GB: On Windows the devices make the previews of HEIC, RAW and films, not the server.
+
+- version: 1.32.0
+  summary:
+    de-DE: Orte und Arbeit einer Person sind übersichtlicher. Ihr Lebenslauf und besuchte oder gewünschte Orte öffnen sich als Liste neben der Karte.
+    en-GB: A person’s places and jobs are easier to take in. Their life story and places visited or wished for open as a list next to the map.
+  changes:
+    - area: contacts
+      text:
+        de-DE: Bei einer Person stehen der aktuelle Wohnort, die aktuelle Arbeit, die Geburt und der Todestag. „Gesamten Lebenslauf anzeigen“ öffnet alles andere.
+        en-GB: A person’s page shows the current home, current work, birth and day of death. “Show Full Life Story” opens everything else.
+    - area: contacts
+      text:
+        de-DE: Besuchte Orte, Wünsche und jede eigene Bezeichnung haben ihre eigene Zeile mit den Städten darin.
+        en-GB: Places visited, wishes and every label of your own have a row of their own with the towns in it.
+    - area: map
+      text:
+        de-DE: Solange eine dieser Listen offen ist, zeigt die Karte nur deren Orte. Am Handy schaut die Liste unten hervor.
+        en-GB: While one of these lists is open, the map shows only its places. On the phone the list peeks in from below.
+    - area: general
+      text:
+        de-DE: Zeiträume von wenigen Tagen heißen nicht mehr „1 Monat“.
+        en-GB: Periods of a few days are no longer called “1 month”.
 
 - version: 1.31.0
   summary:

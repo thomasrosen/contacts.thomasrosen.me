@@ -8,7 +8,7 @@ import { MenuGroup, MenuItem } from '@/components/ui/menu'
 import { useApp, type Selection } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { areaAround, areaId, parseArea } from '@/model/area'
-import { mapPeople, mapSheets, mapSpots } from '@/model/onMap'
+import { lifeSpots, mapPeople, mapSheets, mapSpots } from '@/model/onMap'
 import { isPdf } from '@/model/media'
 import { useManyPhotos } from '@/model/mediaMany'
 import { useMediaVersion } from '@/model/mediaStore'
@@ -24,8 +24,9 @@ import { getThing, propsOf } from '@/model/ops'
 import { targetOf, type LngLat } from '@/model/geoData'
 import { useAreaPhotos } from './AreaPage'
 import { LoadAllDialog } from './GeoDialogs'
-import { onMapCamera, onPlacing, takeMapCamera } from './mapCamera'
-import { useUi, type SheetLies } from '@/state/ui'
+import { onMapCamera, onMapFit, onPlacing, takeMapCamera } from './mapCamera'
+import { openLife, selectionKey, useUi, type SheetLies } from '@/state/ui'
+import { lifeTarget } from './lifeTarget'
 import { controlColumn, floatPill, toolbarRight } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
 import { PersonContextMenu, pointOf } from './PersonActions'
@@ -51,6 +52,9 @@ function spotPlace(doc: ReturnType<typeof useApp>['doc'], org: string, key: stri
   }
 }
 
+/** Phone: how much of the map the sheet covers, in px. A whole one is on its way down. */
+const sheetHeight = () => (useUi.getState().sheetSnap === 'half' ? innerHeight / 2 : parseFloat(document.documentElement.style.getPropertyValue('--sheet-peek')) || 68)
+
 /** Unfolded maps lie under the ways, houses and names (a satellite picture lies over the ways). */
 const underLayer = (satellite: boolean) => (satellite ? 'region-border' : 'tunnel')
 
@@ -61,9 +65,11 @@ const underLayer = (satellite: boolean) => (satellite ? 'region-border' : 'tunne
  * a spot. The map itself comes from the tiles (tiles.ts) and works offline as far as they are here. Each is shown at every address they have, at
  * the most exact place known (house, street, area, town or country). What overlaps is grouped
  * (mapThings.ts); clicking a group zooms in or lists it, clicking a place opens who is there.
+ *
+ * While somebody's CV or a list of their places is open (LifePage), only that stands on it.
  */
 export default function WorldMap() {
-  const { doc, user, filter, select, selection, compact, picked, listOpen } = useApp()
+  const { doc, user, filter, select, selection, history, compact, picked, listOpen } = useApp()
   const version = useDocVersion(doc, { debounceMs: 800 })
   const geoVersion = useGeoVersion()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -77,12 +83,17 @@ export default function WorldMap() {
 
   const mapShow = useUi((x) => x.mapShow)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const { places, spots: orgSpots, unplaced } = useMemo(() => mapPeople(doc, filter, mapShow), [doc, version, geoVersion, filter, mapShow])
+  const everybody = useMemo(() => mapPeople(doc, filter, mapShow), [doc, version, geoVersion, filter, mapShow])
+  // somebody's CV or places are open: nothing else is on the map
+  const life = openLife(history), lifeId = life?.id, lifeOf = life?.of ?? ''
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const lived = useMemo(() => (lifeId ? lifeSpots(doc, lifeId, lifeOf) : null), [doc, version, geoVersion, lifeId, lifeOf])
+  const { places, spots: orgSpots } = everybody, unplaced = lived ? lived.unplaced : everybody.unplaced
   const mediaVersion = useMediaVersion()
   // where all of them were taken; only those that are drawn get their entry
-  const { list: photos } = useManyPhotos(doc, mapShow.photos ? filter : null, false, version, true)
+  const { list: photos } = useManyPhotos(doc, mapShow.photos && !lifeId ? filter : null, false, version, true)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const sheets = useMemo(() => mapSheets(doc, filter, mapShow), [doc, version, mediaVersion, filter, mapShow])
+  const sheets = useMemo(() => (lifeId ? [] : mapSheets(doc, filter, mapShow)), [doc, version, mediaVersion, filter, mapShow, lifeId])
   const openSheets = useUi((x) => x.openSheets)
   // folded they are icons like all the others
   const [folded, unfolded] = useMemo(() => [sheets.filter(({ l }) => !openSheets[l.m.id]), sheets.flatMap(({ l }) => (openSheets[l.m.id] ? [l] : []))], [sheets, openSheets])
@@ -130,8 +141,26 @@ export default function WorldMap() {
     return spots
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, version, geoVersion, openPlace, openThings, places, orgSpots, filter, mapShow])
+  const openKey = selectionKey(selection)
+  const livedItems = useMemo(() => {
+    const seen = new Set<string>()
+    return (lived?.spots ?? []).flatMap(({ e, at, place, emoji, name, rough }): MapItem[] => {
+      // several roles in one organisation are one sign
+      const twice = `${e.org}|${at}`
+      if (e.org && seen.has(twice)) return []
+      seen.add(twice)
+      const ids = e.org ? [e.org] : []
+      if (!emoji) return [{ k: 'people', at, p: { key: e.id, at, name, place, ids } }]
+      const to = lifeTarget(doc, e, lifeId!)
+      return [{ k: 'spot', at, s: { key: e.id, at, ids, place, emojis: [emoji], name, selected: !!to && selectionKey(to) === openKey, past: false, rough } }]
+    })
+  }, [doc, lived, lifeId, openKey])
   // one organisation opens itself, several the place they share
   const open = (it: Exclude<MapItem, { k: 'photo' | 'sheet' }>) => {
+    if (lived) {
+      const s = lived.spots.find(({ e }) => e.id === (it.k === 'people' ? it.p.key : it.s.key)), to = s && lifeTarget(doc, s.e, lifeId!)
+      return to ? select(to) : undefined
+    }
     if (it.k === 'people') return it.p.place ? select({ kind: 'place', id: it.p.place }) : it.p.target && select({ kind: 'adr', facet: it.p.target.facet, parts: it.p.target.parts })
     const { place, ids, key } = it.s
     if (place) return select({ kind: 'place', id: place })
@@ -139,6 +168,10 @@ export default function WorldMap() {
     const adr = spotPlace(doc, ids[0], key)
     if (adr) select(adr)
   }
+  /** everything in a circle; of a CV only its own */
+  const listArea = (area: string) => select(life ? { kind: 'life', id: life.id, of: life.of, area } : { kind: 'area', id: area })
+  const listRef = useRef(listArea)
+  listRef.current = listArea
   const openRef = useRef(open)
   openRef.current = open
   const thingsRef = useRef<ReturnType<typeof mapThings> | null>(null)
@@ -175,7 +208,7 @@ export default function WorldMap() {
     if (!cam) return
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
     const right = !compactRef.current && editingRef.current ? 26 * rem + 12 : 0
-    const bottom = compactRef.current && editingRef.current ? 7 * rem : 0
+    const bottom = compactRef.current && editingRef.current ? sheetHeight() : 0
     map.stop()
     map.flyTo({ center: cam.center, zoom: cam.zoom, bearing: 0, offset: [-right / 2, -bottom / 2], duration: 1400, essential: true })
   }
@@ -209,7 +242,7 @@ export default function WorldMap() {
     map.once('style.load', () => {
       thingsRef.current = mapThings(map, doc, {
         open: (it) => !placingRef.current && openRef.current(it),
-        list: (_, area) => !placingRef.current && selectRef.current({ kind: 'area', id: areaId(area) }),
+        list: (_, area) => !placingRef.current && listRef.current(areaId(area)),
         marked: () => selRef.current,
         sheet: (l, el) => !placingRef.current && setAsked((a) => (a?.el === el ? null : { l, at: fromWorld(straight(l.fit).middle), el })),
       })
@@ -282,7 +315,7 @@ export default function WorldMap() {
   const covers = useMemo(() => unfolded.filter((l) => openSheets[l.m.id] === 'over' && !coming.includes(l.m.id)), [unfolded, openSheets, coming])
   useEffect(() => {
     if (!ready) return
-    const items = [
+    const items = lived ? livedItems : [
       ...places.map((p): MapItem => ({ k: 'people', at: p.at, p })),
       ...spots.map((s): MapItem => ({ k: 'spot', at: s.at, s })),
       ...photos.map((m): MapItem => ({ k: 'photo', at: m.spot!, m })),
@@ -290,7 +323,7 @@ export default function WorldMap() {
     ]
     // a map over everything covers it
     thingsRef.current?.set(covers.length ? items.filter(({ at }) => !sheetsAt(covers, at).length) : items)
-  }, [places, spots, photos, folded, covers, ready])
+  }, [places, spots, photos, folded, covers, lived, livedItems, ready])
   useEffect(() => {
     if (!ready || !mapRef.current) return
     showSheets(mapRef.current, unfolded, ({ m }) => ({ before: openSheets[m.id] === 'under' ? underLayer(satellite) : undefined, opacity: coming.includes(m.id) ? 0 : 1 }))
@@ -318,13 +351,34 @@ export default function WorldMap() {
     }
     await done(() => setComing((all) => all.filter((x) => x !== id)))
   }
+  // a CV or a list of places was opened: all of it is to be seen, once it is known where that is
+  const fitted = useRef('')
+  const lifeKey = lifeId ? `${lifeId}|${lifeOf}` : ''
+  const fitLife = () => {
+    const map = mapRef.current, spots = lived?.spots
+    if (!map || !spots?.length) return
+    const b = new maplibregl.LngLatBounds(spots[0].at, spots[0].at)
+    for (const { at } of spots) b.extend(at)
+    // the whole signs between the buttons, and above the search
+    const free = room(), rem = free.left
+    map.fitBounds(b, { padding: compact ? { ...free, top: 9 * rem, bottom: free.bottom + (selection.kind === 'none' ? 0 : 5 * rem), left: 2 * rem, right: 5 * rem } : { top: 7 * rem, bottom: free.bottom + 2 * rem, left: 5 * rem, right: selection.kind === 'none' ? 7 * rem : free.right + 6 * rem }, maxZoom: Math.min(12, ...spots.map((s) => s.zoom)), duration: 1200, essential: true })
+  }
+  const fitRef = useRef(fitLife)
+  fitRef.current = fitLife
+  useEffect(() => {
+    if (!lifeKey) fitted.current = ''
+    if (!ready || !lifeKey || fitted.current === lifeKey || !lived?.spots.length) return
+    fitted.current = lifeKey
+    fitRef.current()
+  }, [ready, lifeKey, lived])
+  useEffect(() => onMapFit(() => fitRef.current()), [])
   /** What is not covered by lists, panels and buttons. */
   const room = () => {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, panel = selection.kind !== 'none'
-    return { top: 5 * rem, bottom: compact && panel ? 9 * rem : 5.5 * rem, left: rem, right: !compact && panel ? 27 * rem : compact ? rem : 5 * rem }
+    return { top: 5 * rem, bottom: compact && panel ? sheetHeight() + 2 * rem : 5.5 * rem, left: rem, right: !compact && panel ? 27 * rem : compact ? rem : 5 * rem }
   }
   // the circle that is open, else the one of the filter
-  const circle = selection.kind === 'area' ? selection.id : filter.tokens.find((t) => t.k === 'area')?.id
+  const circle = selection.kind === 'area' ? selection.id : lifeId ? undefined : filter.tokens.find((t) => t.k === 'area')?.id
   useEffect(() => {
     if (ready) circleRef.current?.set(circle ? parseArea(circle) : null, room())
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -363,6 +417,7 @@ export default function WorldMap() {
     if (map) map.easeTo(tilted ? { pitch: 0, bearing: 0, duration: 700 } : { pitch: 60, zoom: Math.max(map.getZoom(), 15.5), duration: 1000 })
   }
   const showAll = () => {
+    if (lived?.spots.length) return fitLife()
     const map = mapRef.current
     const all = [...places.map((p) => p.at), ...spots.map((s) => s.at), ...photos.map((m) => m.spot!), ...sheets.map((p) => p.at)]
     if (!map || !all.length) return map?.easeTo({ zoom: 1.6, bearing: 0 })
@@ -398,7 +453,7 @@ export default function WorldMap() {
   )
   const stackMenu = (area: string, count: number) => (
     <MenuGroup>
-      <MenuItem onClick={() => select({ kind: 'area', id: area })}>
+      <MenuItem onClick={() => listArea(area)}>
         <List /> {tr('worldMap.show-all')}
       </MenuItem>
       {count > 0 && (

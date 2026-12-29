@@ -1,6 +1,7 @@
 import type * as Y from 'yjs'
 import { addressFormat, countryCodeOf, countryName, hasParts, partsOf, splitStreet, ADR_PART_KEYS, AREA_KEYS, type AddressParts } from './address'
-import { addedNote, currentHomeAndWork, joinNote, OLD_KEYS, ownNote, withoutAdded, type OldKey } from './cardNote'
+import { addedNote, joinNote, OLD_KEYS, ownNote, withoutAdded, type OldKey } from './cardNote'
+import { homeAndWork } from './life'
 import { SOCIAL_SERVICES } from './fields'
 import {
   profileOfProp,
@@ -148,7 +149,7 @@ export function modelOf(doc: Y.Doc, id: string, t: YThing): CardModel {
   } else m.org = val(t, 'name').trim()
 
   const all = listsOf(doc, t), addresses = propsOf(t, 'adr').map(([, p]) => p)
-  const sent = new Set(kind === 'person' ? currentHomeAndWork(doc, all.adr.map((e) => e.prop)) : addresses.filter((p) => !propEnded(p)))
+  const sent = new Set(kind === 'person' ? Object.values(homeAndWork(doc, all.adr.map((e) => e.prop))) : addresses.filter((p) => !propEnded(p)))
   const old: Record<OldKey, [string, YProp][]> = { tel: [], email: [], url: [], social: [] }
   for (const key of LIST_KEYS)
     for (const { prop, ...e } of all[key]) {

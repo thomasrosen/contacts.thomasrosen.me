@@ -21,6 +21,7 @@ import { placeInfo, placeTitle } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { albumsBefore, below, isPage, photoPageOf, stepOf, useUi, type Step } from '@/state/ui'
 import { calendarTitle } from './calendarPlace'
+import { lifeTitle } from './LifePage'
 import { SelectionEmoji } from './PlaceParts'
 import { MAIN_VIEWS, roundButton } from './MainViewSwitch'
 import { noCallout } from './PersonActions'
@@ -50,6 +51,8 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
       return facetLabel(s.facet, s.parts)
     case 'area':
       return areaText(s.id)
+    case 'life':
+      return tr('life.of', { what: lifeTitle(doc, s.of), who: displayName(getThing(doc, s.id)) })
     case 'lang':
       return languageLabel(s.tag, s.custom)
     case 'places':
@@ -61,6 +64,7 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
 
 function EntryIcon({ s }: { s: Selection }) {
   const { doc } = useApp()
+  if (s.kind === 'life') return <ThingAvatar thing={getThing(doc, s.id)} size={24} />
   if (s.kind === 'things' && s.ids.length === 1) return <ThingAvatar thing={getThing(doc, s.ids[0])} size={24} />
   if (s.kind === 'place' || s.kind === 'orgCategory') return <SelectionEmoji id={s.id} />
   return <RoundIcon icon={s.kind === 'event' ? CalendarDays : s.kind === 'photo' ? Image : s.kind === 'adr' || s.kind === 'area' ? MapPin : s.kind === 'places' ? MapPinned : s.kind === 'lang' ? Languages : s.kind === 'topic' ? Lightbulb : s.kind === 'help' ? CircleHelp : Users} />

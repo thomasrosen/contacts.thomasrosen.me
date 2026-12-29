@@ -79,8 +79,8 @@ function avatar(doc: Y.Doc, id: string, size: number) {
   return el
 }
 
-/** One thing on the map: a person, an organisation, a place or a photo. There can be very many photos: their entry is only asked for (`mediaOf`) when they are drawn. */
-type One = { id: string; k: 'thing' | 'place' | 'photo'; m?: Shown; l?: Laid; name: () => string }
+/** One thing on the map: a person, an organisation, a place (`emoji`: its own icon) or a photo. There can be very many photos: their entry is only asked for (`mediaOf`) when they are drawn. */
+type One = { id: string; k: 'thing' | 'place' | 'photo'; emoji?: string; m?: Shown; l?: Laid; name: () => string }
 
 /** What a photo looks like now: another one is drawn anew. */
 const lookOf = ({ id }: Shown) => {
@@ -100,7 +100,7 @@ function onesOf(doc: Y.Doc, items: MapItem[]): One[] {
     else if (it.k === 'sheet') out.set(it.l.m.id, { id: it.l.m.id, k: 'photo', m: it.l.m, l: it.l, name: () => it.l.m.props.title || tr('common.map') })
     else if (it.k === 'people') it.p.ids.forEach(thing)
     else if (it.s.ids.length) it.s.ids.forEach(thing)
-    else if (it.s.place) out.set(it.s.place, { id: it.s.place, k: 'place', name: () => it.s.name })
+    else out.set(it.s.place ?? it.s.key, { id: it.s.place ?? it.s.key, k: 'place', emoji: it.s.emojis[0], name: () => it.s.name })
   return [...out.values()]
 }
 
@@ -111,7 +111,7 @@ function face(doc: Y.Doc, x: One, size: number) {
   const el = document.createElement('span')
   el.className = 'map-avatar'
   el.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.5)}px;border-radius:50%;background:#fff`
-  el.textContent = '📍'
+  el.textContent = x.emoji || '📍'
   return el
 }
 

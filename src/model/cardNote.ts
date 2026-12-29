@@ -1,9 +1,8 @@
 import type * as Y from 'yjs'
 import { tr } from '../i18n'
-import { addressPeriod, hasParts, partsOf } from './address'
-import { addressTypeOf, collator, getThing, isPassing, propEnded, propValue, townOf, type AddressType } from './ops'
-import { parsePartialDate, type PartialDate } from './period'
-import { linkedPlace, orgAddress } from './places'
+import { addressPeriod } from './address'
+import { townsOf } from './life'
+import { addressTypeOf, type AddressType } from './ops'
 import type { YProp } from './schema'
 import { wordText } from './words'
 
@@ -29,48 +28,19 @@ function oldLine(doc: Y.Doc, value: string, p: YProp) {
 
 const TYPES: AddressType[] = ['home', 'work', 'origin', 'visit', 'wish', '']
 
-/** Where an address is, also one that only links to a place or an organisation. */
-function town(doc: Y.Doc, p: YProp) {
-  if (hasParts(partsOf(p))) return townOf(p)
-  const at = linkedPlace(doc, p), org = orgAddress(getThing(doc, p.get('org') as string | undefined))
-  if (at) return townOf(p, at.parts)
-  if (org) return townOf(org, hasParts(partsOf(org)) ? undefined : linkedPlace(doc, org)?.parts)
-  const text = propValue(p).trim()
-  return townOf(p) || (p.get('place') || p.get('org') || /\d/.test(text) ? '' : text)
-}
-
-const at = (d: PartialDate) => Date.UTC(d.y, (d.m ?? 1) - 1, d.d ?? 1)
-/** How long somebody was there, in days; 0 when nobody knows. A visit without an end was one day. */
-function days(p: YProp, type: AddressType) {
-  const start = parsePartialDate(String(p.get('start') ?? '')), end = parsePartialDate(String(p.get('end') ?? ''))
-  if (!start) return 0
-  const last = end ? at(end) : isPassing(type) ? at(start) : Date.now()
-  return Math.max(1, (last - at(start)) / 86_400_000)
-}
-
 /** "Lived: Köln, Berlin": the towns of each label once, first where somebody was longest. */
 function townLines(doc: Y.Doc, all: YProp[], sent: Set<YProp>): string[] {
-  const groups = new Map<string, { label: string; type: AddressType; towns: Map<string, { name: string; days: number; times: number; sent: boolean }> }>()
+  const groups = new Map<string, { label: string; at: YProp[] }>()
   for (const p of all) {
-    const name = town(doc, p)
-    if (!name) continue
-    const label = String(p.get('label') ?? '').trim(), type = addressTypeOf(doc, label)
-    const g = groups.get(label.toLowerCase()) ?? { label, type, towns: new Map() }
-    groups.set(label.toLowerCase(), g)
-    const t = g.towns.get(name.toLowerCase()) ?? { name, days: 0, times: 0, sent: false }
-    g.towns.set(name.toLowerCase(), t)
-    t.days += days(p, type)
-    t.times++
-    t.sent ||= sent.has(p)
+    const label = String(p.get('label') ?? '').trim(), key = label.toLowerCase()
+    groups.set(key, { label: groups.get(key)?.label ?? label, at: [...(groups.get(key)?.at ?? []), p] })
   }
   return [...groups.values()]
+    .map((g) => ({ ...g, type: addressTypeOf(doc, g.label), towns: townsOf(doc, g.at) }))
     // the address the iPhone has says it already
-    .filter((g) => [...g.towns.values()].some((t) => !t.sent))
+    .filter((g) => g.towns.some((t) => !t.at.some((p) => sent.has(p))))
     .sort((a, b) => TYPES.indexOf(a.type) - TYPES.indexOf(b.type))
-    .map((g) => {
-      const towns = [...g.towns.values()].sort((a, b) => b.days - a.days || b.times - a.times || collator.compare(a.name, b.name))
-      return `${g.label ? wordText(doc, g.label) : tr('field.more-addresses')}: ${towns.map((t) => t.name).join(', ')}`
-    })
+    .map((g) => `${g.label ? wordText(doc, g.label) : tr('field.more-addresses')}: ${g.towns.map((t) => t.name).join(', ')}`)
 }
 
 /** `old`: value and entry by field. `addresses`: all of them, `sent`: those the iPhone gets as addresses. */
@@ -78,23 +48,6 @@ export function addedNote(doc: Y.Doc, old: Record<OldKey, [string, YProp][]>, ad
   const parts = OLD_KEYS.filter((k) => old[k].length).map((k) => [`${oldTitle(k)}:`, ...old[k].map(([value, p]) => oldLine(doc, value, p))].join('\n'))
   const towns = townLines(doc, addresses, sent)
   return [...parts, ...(towns.length ? [towns.join('\n')] : [])].join('\n\n')
-}
-
-// ---------------------------------------------------------------- which address counts
-
-const HOME = /^(privat|home|zu ?hause|wohnung)$/i
-const str = (p: YProp, k: string) => String(p.get(k) ?? '').trim()
-
-/** Of a person's addresses the one where they live and the one where they work now; the latest when there are several. */
-export function currentHomeAndWork(doc: Y.Doc, all: YProp[]): YProp[] {
-  const today = new Date().toISOString().slice(0, 10)
-  const now = all
-    .map((p, i) => ({ p, i, type: addressTypeOf(doc, p.get('label')), start: str(p, 'start').replace(/-XX.*$/, '') }))
-    .filter((x) => !propEnded(x.p) && !(x.start > today.slice(0, x.start.length)))
-    .sort((a, b) => (a.start === b.start ? b.i - a.i : a.start < b.start ? 1 : -1))
-  const home = now.find((x) => x.type === 'home' || (!x.type && (!str(x.p, 'label') || HOME.test(str(x.p, 'label'))))) ?? now.find((x) => !x.type)
-  const work = now.find((x) => x.type === 'work')
-  return [home, work].flatMap((x) => (x ? [x.p] : []))
 }
 
 // ---------------------------------------------------------------- the note and what was added to it

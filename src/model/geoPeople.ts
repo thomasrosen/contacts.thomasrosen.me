@@ -6,7 +6,7 @@ import { exactTarget, PLACE_FACETS, targetOf, targetsOf, type GeoEntry, type Geo
 import { hasPlace } from './geoFetch'
 import { addressTypeOf, displayName, endedBy, getThing, isPlaceLink, kindOf, liveThings, propsOf, val } from './ops'
 import { categoriesOf, linkedPlace, orgEmoji, parseGeo, placeTitle, whereIs, type PlaceInfo } from './places'
-import { KIND, type YThing } from './schema'
+import { KIND, type YProp, type YThing } from './schema'
 
 /** A spot on the map with the people (and organisations) whose addresses are there. `place`: set by somebody, else `target` is what it shows. */
 export type MapPlace = { key: string; at: LngLat; name: string; place?: string; target?: GeoTarget; ids: string[] }
@@ -39,6 +39,17 @@ export function placeSpot(p: Pick<PlaceInfo, 'geo' | 'parts'>): { center?: LngLa
   return { center: at?.entry.center, kind: at?.entry.kind ?? 'house', target: exactTarget(p.parts), rough: at?.rough }
 }
 
+export type AddressSpot = { key: string; at: LngLat; name: string; place?: string; target?: GeoTarget; kind: GeoKind; /** only roughly there */ rough: boolean; /** there is still something to look up */ missing: boolean }
+/** Where an address is on the map. Null: it says nothing; 'unknown': the map does not know it yet. */
+export function addressSpot(doc: Y.Doc, prop: YProp): AddressSpot | 'unknown' | null {
+  const { parts, place, geo } = whereIs(doc, prop)
+  if (geo) return { key: `place:${place!.id}`, at: geo, name: placeTitle(place!), place: place!.id, kind: 'house', rough: !!place!.rough, missing: false }
+  const known = placeOf(parts)
+  if (!known) return hasParts(parts) ? 'unknown' : null
+  const { target, entry, rough } = known
+  return { key: entry.key, at: entry.center, name: rough ? target.label : entry.name, target, kind: entry.kind, rough: false, missing: !!rough && !geoEntry(target.key) }
+}
+
 /** A place with a spot of its own needs no map of its address, nor does an address linked to one (many are imported at once). */
 const hasOwnSpot = (t: YThing) => kindOf(t) === KIND.place && !!parseGeo(val(t, 'geo'))
 
@@ -57,21 +68,15 @@ export function peoplePlaces(doc: Y.Doc, ids: Iterable<string>) {
     for (const [, prop] of propsOf(t, 'adr')) {
       // hundreds of places somebody was at would bury the map under one face: the organisation is there itself
       if (addressTypeOf(doc, prop.get('label')) === 'wish' || (!org && prop.get('org') && isPlaceLink(doc, prop))) continue
-      const { parts, place, geo } = whereIs(doc, prop)
-      const known = geo ? null : placeOf(parts)
-      if (!geo && !known) {
-        if (hasParts(parts)) unplaced++
+      const spot = addressSpot(doc, prop)
+      if (spot === 'unknown' || spot?.missing) unplaced++
+      if (!spot || spot === 'unknown') continue
+      const { key, at, name, place, target } = spot
+      if (emoji && spot.kind === 'house') {
+        spots.push({ id, at, emoji, name: displayName(t), rough: spot.rough, past: endedBy(String(prop.get('end') ?? '')) || categories.every((c) => c.past) })
         continue
       }
-      // it is there, but there is still something to look up
-      if (known?.rough && !geoEntry(known.target.key)) unplaced++
-      const at = geo ?? known!.entry.center
-      if (emoji && (geo || known!.entry.kind === 'house')) {
-        spots.push({ id, at, emoji, name: displayName(t), rough: !!geo && !!place?.rough, past: endedBy(String(prop.get('end') ?? '')) || categories.every((c) => c.past) })
-        continue
-      }
-      const key = geo ? `place:${place!.id}` : known!.entry.key
-      const p = places.get(key) ?? { key, at, name: geo ? placeTitle(place!) : known!.rough ? known!.target.label : known!.entry.name, ...(geo ? { place: place!.id } : { target: known!.target }), ids: [] }
+      const p = places.get(key) ?? { key, at, name, ...(place ? { place } : { target }), ids: [] }
       if (!p.ids.includes(id)) p.ids.push(id)
       places.set(key, p)
     }

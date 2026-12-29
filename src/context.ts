@@ -22,6 +22,8 @@ export type Selection =
   | { kind: 'orgCategory'; id: string }
   /** everything in a circle on the map (model/area.ts) */
   | { kind: 'area'; id: string }
+  /** a person's CV or another list of their places (`of`, model/life.ts): the map shows only these. `area`: only those in a circle */
+  | { kind: 'life'; id: string; of: string; area?: string }
   /** what is known about a photo or file of the library (the picture itself: `openPhoto` in state/ui.ts) */
   | { kind: 'photo'; id: string }
   /** phone: the list of all places, one level above the map (desktop: it stands next to the map) */

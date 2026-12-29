@@ -714,6 +714,10 @@
       "de-DE": "Vorschläge lesen",
       "en-GB": "Read suggestions"
     },
+    "api.life": {
+      "de-DE": "Lebenslauf und Orte lesen",
+      "en-GB": "Read life story and places"
+    },
     "api.link-text": {
       "de-DE": "Im Text verknüpfen",
       "en-GB": "Link in a text"
@@ -2040,6 +2044,10 @@
       "de-DE": "Größer",
       "en-GB": "Larger"
     },
+    "common.born": {
+      "de-DE": "Geboren",
+      "en-GB": "Born"
+    },
     "common.calendar": {
       "de-DE": "Kalender",
       "en-GB": "Calendar"
@@ -2215,6 +2223,10 @@
     "common.details": {
       "de-DE": "Angaben",
       "en-GB": "Details"
+    },
+    "common.died": {
+      "de-DE": "Gestorben",
+      "en-GB": "Died"
     },
     "common.district": {
       "de-DE": "Stadtbezirk",
@@ -2415,6 +2427,10 @@
     "common.legal-form": {
       "de-DE": "Rechtsform",
       "en-GB": "Legal Form"
+    },
+    "common.life-story": {
+      "de-DE": "Lebenslauf",
+      "en-GB": "Life Story"
     },
     "common.link": {
       "de-DE": "Link",
@@ -4405,6 +4421,10 @@
     },
     "desktop.minimize": {
       "de-DE": "Im Dock ablegen",
+      "en-GB": "Minimise"
+    },
+    "desktop.minimize-windows": {
+      "de-DE": "Minimieren",
       "en-GB": "Minimise"
     },
     "desktop.needs-here": {
@@ -7382,6 +7402,28 @@
       "de-DE": "Organisation",
       "en-GB": "Organisation"
     },
+    "life.all": {
+      "de-DE": "Gesamten Lebenslauf anzeigen",
+      "en-GB": "Show Full Life Story"
+    },
+    "life.nothing": {
+      "de-DE": "Keine Orte",
+      "en-GB": "No Places"
+    },
+    "life.of": {
+      "de-DE": "{what} · {who}",
+      "en-GB": "{what} · {who}"
+    },
+    "life.stations": {
+      "de-DE": {
+        "one": "{n} Station",
+        "other": "{n} Stationen"
+      },
+      "en-GB": {
+        "one": "{n} Stop",
+        "other": "{n} Stops"
+      }
+    },
     "linkDetails.all-roles": {
       "de-DE": "Alle Rollen…",
       "en-GB": "All Roles…"
@@ -7945,17 +7987,9 @@
       "de-DE": "Bezeichnungen",
       "en-GB": "Field Labels"
     },
-    "past.born": {
-      "de-DE": "Geboren",
-      "en-GB": "Born"
-    },
     "past.days-ago": {
       "de-DE": "Vor {days} Tagen",
       "en-GB": "{days} days ago"
-    },
-    "past.died": {
-      "de-DE": "Gestorben",
-      "en-GB": "Died"
     },
     "past.dissolved": {
       "de-DE": "Aufgelöst",
@@ -8582,10 +8616,6 @@
     "placeCategories.label-delete": {
       "de-DE": "Label löschen",
       "en-GB": "Delete Label"
-    },
-    "placeCategories.life": {
-      "de-DE": "Lebenslauf",
-      "en-GB": "Life Story"
     },
     "placeCategories.life-hint": {
       "de-DE": "geboren, aufgewachsen, gestorben",
@@ -10129,6 +10159,18 @@
       "de-DE": "AI-Playground…",
       "en-GB": "AI Playground…"
     },
+    "settings.app-about": {
+      "de-DE": "Download auf GitHub",
+      "en-GB": "Download on GitHub"
+    },
+    "settings.app-mac": {
+      "de-DE": "App für Mac",
+      "en-GB": "App for Mac"
+    },
+    "settings.app-windows": {
+      "de-DE": "App für Windows",
+      "en-GB": "App for Windows"
+    },
     "settings.as-file": {
       "de-DE": "Als Datei",
       "en-GB": "As a File"
@@ -10170,14 +10212,6 @@
     "settings.data-again": {
       "de-DE": "Daten neu vom Server…",
       "en-GB": "Data Again from the Server…"
-    },
-    "settings.desktop-app": {
-      "de-DE": "Desktop-App laden",
-      "en-GB": "Download Desktop App"
-    },
-    "settings.desktop-app-about": {
-      "de-DE": "Für den Mac, auch mit eigenem Server",
-      "en-GB": "For the Mac, with an own server if you like"
     },
     "settings.developer": {
       "de-DE": "Entwickler-Tools",

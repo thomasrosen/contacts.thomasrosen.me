@@ -246,7 +246,8 @@ function EditorSheet() {
   const m = photo ? mediaOf(photo) : undefined, below = selection.kind === 'photo' && !!m && !isDocument(m)
   const open = selection.kind !== 'none' && !below
   // header: 12 + 44 + 12, and the home indicator
-  const peek = Math.round(68 + useSafeBottom())
+  // a list of places shows its first ones too, so that it is noticed next to the map
+  const peek = Math.round((selection.kind === 'life' ? 180 : 68) + useSafeBottom())
   // „Neue Person“ sits just above the pulled-down sheet
   useLayoutEffect(() => document.documentElement.style.setProperty('--sheet-peek', `${peek}px`), [peek])
   const snapPoints = useMemo(() => [peek, 0.5, 1], [peek])
@@ -606,7 +607,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
       const t = getRoots(doc).things.get(id)
       return !!t && !isDeleted(t)
     }
-    useUi.getState().prune((s) => (s.kind === 'things' ? s.ids.every(alive) : s.kind === 'pair' ? alive(s.a) && alive(s.b) : s.kind === 'event' || s.kind === 'place' || s.kind === 'orgCategory' || s.kind === 'topic' ? alive(s.id) : true))
+    useUi.getState().prune((s) => (s.kind === 'things' ? s.ids.every(alive) : s.kind === 'pair' ? alive(s.a) && alive(s.b) : s.kind === 'life' || s.kind === 'event' || s.kind === 'place' || s.kind === 'orgCategory' || s.kind === 'topic' ? alive(s.id) : true))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localReady])
 

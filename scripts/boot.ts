@@ -14,7 +14,8 @@ export function boot(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(html, { filename, bundle }) {
-        if (filename !== path.join(root, 'index.html')) return
+        // on Windows the name comes with other slashes than `root` has
+        if (path.resolve(filename) !== path.join(root, 'index.html')) return
         const screen = `<style>${read('src/splash.css').replace(/\/\*[\s\S]*?\*\/\s*/, '')}</style>\n    <div id="splash" class="splash"><div class="splash-box">${picture()}<div class="splash-bar"><i></i></div></div></div>`
         let loader = ''
         if (bundle) {

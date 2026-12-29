@@ -7,6 +7,7 @@
     "build": "tsc -b && vite build && vite build --mode components && node scripts/desktop.ts",
     "build:archive": "vite build --config vite.archive.ts",
     "build:desktop": "node desktop/build.mjs",
+    "build:windows": "node desktop/windows/build.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",

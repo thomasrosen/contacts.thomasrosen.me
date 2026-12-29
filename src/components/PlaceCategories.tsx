@@ -23,7 +23,7 @@ import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 const TYPES: { key: AddressType; label: string; hint: string }[] = [
   { key: 'home', label: tr('placeCategories.home'), hint: tr('placeCategories.home-hint') },
   { key: 'work', label: tr('placeCategories.work'), hint: '' },
-  { key: 'origin', label: tr('placeCategories.life'), hint: tr('placeCategories.life-hint') },
+  { key: 'origin', label: tr('common.life-story'), hint: tr('placeCategories.life-hint') },
   { key: 'visit', label: tr('placeCategories.visit'), hint: tr('placeCategories.visit-hint') },
   { key: 'wish', label: tr('placeCategories.wish'), hint: tr('placeCategories.wish-hint') },
   { key: '', label: tr('category.none'), hint: '' },
