@@ -13,6 +13,7 @@ import { fromBase64, MediaTexts } from './mediaText'
 import { factsTable, matchFacts } from './facts'
 import type { Find, Many, PilesOf, Similar } from '../model/mediaFar'
 import { guideLabel } from '../model/mediaLabels'
+import type { MakersOf } from '../model/makers'
 import type { GuidePhotos } from '../model/piles'
 import { Homes, type ServerInfo } from './homes'
 import { MediaFind } from './mediaFind'
@@ -570,6 +571,7 @@ export class MediaLibrary {
       }
       if (path === '/media/find/piles' && method === 'POST') return json(await this.finder.piles((await request.json()) as PilesOf))
       if (path === '/media/find/similar' && method === 'POST') return json(this.finder.stacks.similar((await request.json()) as Similar))
+      if (path === '/media/find/makers' && method === 'POST') return json(await this.finder.makers((await request.json()) as MakersOf))
       if (path === '/media/find/dates') return json(await this.finder.stacks.dated())
       if (path === '/media/find/years') return json(this.finder.years())
       if (path === '/media/find/rest') return json(this.finder.rest(url.searchParams.get('after') ?? ''))

@@ -35,7 +35,7 @@ it('fragt, wer es wohl gemacht hat, bis jemand antwortet', () => {
   const m = { ...photo('neu', []), props: { maybeBy: ['ben'] } } as Media
   expect(askedMakers(m)).toEqual(['ben'])
   expect(applyPatch(m, answerMaker(m, ME, true), 1).props).toEqual({ madeBy: ['ben'] })
-  expect(applyPatch(m, answerMaker(m, ME, false), 1).props).toEqual({})
+  expect(applyPatch(m, answerMaker(m, ME, false), 1).props).toEqual({ notBy: ['ben'] })
   // somebody else is named instead, also by a version that knows of no question
   expect(applyPatch(m, { by: ME, props: { madeBy: ['anna'] } }, 1).props).toEqual({ madeBy: ['anna'] })
   expect(askedMakers({ props: { maybeBy: ['ben'], madeBy: ['anna'] } })).toEqual([])

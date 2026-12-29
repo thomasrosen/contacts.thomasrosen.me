@@ -70,6 +70,7 @@ export async function readFileInfo(file: File): Promise<FileInfo> {
       exposure: text(e.ExposureTime) || undefined,
       iso: num(e.ISOSpeedRatings ?? e.PhotographicSensitivity),
       flash: e.Flash ? /fired/i.test(text(e.Flash)) && !/not fire/i.test(text(e.Flash)) : undefined,
+      serial: text(e.BodySerialNumber) || text(e.SerialNumber) || undefined,
     }
     const known = Object.fromEntries(Object.entries(camera).filter(([, v]) => v !== undefined)) as Camera
     if (known.model || known.lens || known.aperture) props.camera = known

@@ -10,6 +10,28 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.37.0
+  summary:
+    de-DE: Die App lernt, wer mit welcher Kamera fotografiert, und schlägt vor, von wem Fotos und Videos sind.
+    en-GB: The app learns who takes photos with which camera, and suggests who made photos and videos.
+  changes:
+    - area: photos
+      text:
+        de-DE: Vorschläge gibt es jetzt auch für ältere Fotos. Sie richten sich nach Kamera, Zeit, Selfies, den Personen darauf und der Art der Aufnahme.
+        en-GB: There are now suggestions for older photos, too. They are based on camera, time, selfies, who is in the photo and how it was taken.
+    - area: photos
+      text:
+        de-DE: Die Glocke fasst alle Fotos einer Kamera zu einer Frage zusammen. Du kannst sie zusammen oder einzeln beantworten.
+        en-GB: The bell combines all photos of one camera into one question. You can answer them together or one by one.
+    - area: photos
+      text:
+        de-DE: Neben jedem Vorschlag steht, warum. Nach „Stimmt nicht“ kommt dieselbe Person für dieses Foto nicht wieder.
+        en-GB: Every suggestion says why. After “Not Right”, the same person is not suggested for that photo again.
+    - area: general
+      text:
+        de-DE: Eine verbundene KI sieht dieselben Vorschläge und kann deine Antworten eintragen.
+        en-GB: A connected AI sees the same suggestions and can enter your answers.
+
 - version: 1.36.0
   summary:
     de-DE: Alle Rezepte stehen jetzt in einer eigenen Ansicht.
