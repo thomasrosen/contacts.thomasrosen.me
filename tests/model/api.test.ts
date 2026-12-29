@@ -197,8 +197,15 @@ describe('Mehreres auf einmal', () => {
     wrong()
     wrong({ tool: 'batch', input: { steps: [] } })
     wrong({ tool: 'gibt_es_nicht' })
-    wrong({ tool: 'create_person', as: 'x', input: {} }, { tool: 'delete', input: { id: '$x' } })
-    wrong(...Array.from({ length: 51 }, () => ({ tool: 'overview' })))
+    const many = (length: number) => Array.from({ length }, () => ({ tool: 'overview' }))
+    expect(stepsOf(ACTIONS, { steps: many(10) })).toHaveLength(10)
+    expect(stepsOf(ACTIONS, { steps: many(11) })).toContain('at most 10')
+  })
+
+  test('nimmt nichts, was eine Bestätigung braucht', () => {
+    const danger = [...ACTIONS.values()].filter((a) => a.effect === 'danger')
+    expect(danger.map((a) => a.name)).toContain('delete')
+    for (const a of danger) expect(stepsOf(ACTIONS, { steps: [{ tool: 'overview' }, { tool: a.name, input: {} }] }), a.name).toContain('Call it alone')
   })
 })
 
