@@ -4,6 +4,114 @@
     "en-GB"
   ],
   "texts": {
+    "accounts.add": {
+      "de-DE": "Konto hinzufügen",
+      "en-GB": "Add Account"
+    },
+    "accounts.admin": {
+      "de-DE": "Super-Admin",
+      "en-GB": "Super Admin"
+    },
+    "accounts.create": {
+      "de-DE": "Konto anlegen",
+      "en-GB": "Create Account"
+    },
+    "accounts.expired": {
+      "de-DE": "Link abgelaufen",
+      "en-GB": "Link expired"
+    },
+    "accounts.first-about": {
+      "de-DE": "Du meldest dich dann mit deinem eigenen Passwort an, als {name}. Als Super-Admin lädst du andere ein und nimmst Konten wieder weg. Das gemeinsame Passwort gilt weiter.",
+      "en-GB": "You then sign in with your own password, as {name}. As super admin you invite others and remove accounts. The shared password keeps working."
+    },
+    "accounts.first-title": {
+      "de-DE": "Dein Konto",
+      "en-GB": "Your Account"
+    },
+    "accounts.hello": {
+      "de-DE": "Hallo {name}",
+      "en-GB": "Hello {name}"
+    },
+    "accounts.hello-about": {
+      "de-DE": "Wähle ein Passwort. Damit meldest du dich auch auf anderen Geräten an.",
+      "en-GB": "Choose a password. You also use it to sign in on other devices."
+    },
+    "accounts.invited": {
+      "de-DE": "Eingeladen, Link gilt bis {when}",
+      "en-GB": "Invited, link valid until {when}"
+    },
+    "accounts.last": {
+      "de-DE": "Der letzte Super-Admin bleibt.",
+      "en-GB": "The last super admin stays."
+    },
+    "accounts.link-about": {
+      "de-DE": "Gilt einmal und 7 Tage. Schick ihn nur dieser Person: Wer ihn öffnet, legt das Passwort fest.",
+      "en-GB": "Works once and for 7 days. Only send it to this person: whoever opens it chooses the password."
+    },
+    "accounts.link-for": {
+      "de-DE": "Link für {name}",
+      "en-GB": "Link for {name}"
+    },
+    "accounts.link-gone": {
+      "de-DE": "Dieser Link gilt nicht mehr. Lass dir einen neuen schicken.",
+      "en-GB": "This link is no longer valid. Ask for a new one."
+    },
+    "accounts.link-new": {
+      "de-DE": "Neuer Link für {name}",
+      "en-GB": "New Link for {name}"
+    },
+    "accounts.mail-taken": {
+      "de-DE": "Diese E-Mail-Adresse gehört schon zu einem anderen Konto.",
+      "en-GB": "This email address already belongs to another account."
+    },
+    "accounts.mail-wrong": {
+      "de-DE": "Das ist keine E-Mail-Adresse.",
+      "en-GB": "This is not an email address."
+    },
+    "accounts.password-about": {
+      "de-DE": "Mindestens {n} Zeichen",
+      "en-GB": "At least {n} characters"
+    },
+    "accounts.password-change": {
+      "de-DE": "Passwort ändern",
+      "en-GB": "Change Password"
+    },
+    "accounts.password-changed": {
+      "de-DE": "Geändert. Deine anderen Geräte sind abgemeldet.",
+      "en-GB": "Changed. Your other devices are signed out."
+    },
+    "accounts.password-new": {
+      "de-DE": "Neues Passwort",
+      "en-GB": "New Password"
+    },
+    "accounts.password-old": {
+      "de-DE": "Bisheriges Passwort",
+      "en-GB": "Current Password"
+    },
+    "accounts.password-short": {
+      "de-DE": "Das Passwort braucht mindestens {n} Zeichen.",
+      "en-GB": "The password needs at least {n} characters."
+    },
+    "accounts.remove": {
+      "de-DE": "Konto von {name} entfernen",
+      "en-GB": "Remove {name}’s Account"
+    },
+    "accounts.remove-about": {
+      "de-DE": "Alle Geräte dieses Kontos werden abgemeldet. Die Karte im Adressbuch bleibt.",
+      "en-GB": "All devices of this account are signed out. The card in the address book stays."
+    },
+    "accounts.remove-title": {
+      "de-DE": "Konto von {name} entfernen?",
+      "en-GB": "Remove {name}’s account?"
+    },
+    "accounts.title": {
+      "de-DE": "Konten",
+      "en-GB": "Accounts"
+    },
+    "accounts.to-app": {
+      "de-DE": "Zur Anmeldung",
+      "en-GB": "Go to Sign-In"
+    },
     "address.area": {
       "de-DE": "Gebiet",
       "en-GB": "Area"
@@ -993,6 +1101,10 @@
     "app.first-load-offline": {
       "de-DE": "Beim ersten Mal lädt das Adressbuch aus der Cloud. Dafür fehlt gerade die Verbindung.",
       "en-GB": "The first time, the address book loads from the cloud. There is no connection right now."
+    },
+    "app.mail-shared": {
+      "de-DE": "Leer beim gemeinsamen Passwort",
+      "en-GB": "Empty for the shared password"
     },
     "app.map-loading": {
       "de-DE": "Karte wird geladen…",

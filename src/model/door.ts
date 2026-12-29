@@ -3,9 +3,10 @@ import type { Way } from '../browser/messages'
 import { SAYS } from '../version'
 import type { Used } from '../server/homes'
 import { ROOM } from './room'
-import { signIn, TOKEN } from './session'
+import type { Invited } from './account'
+import { signIn, signUp, TOKEN, type Opened } from './session'
 import { browserSessions } from './sessionStore'
-import { addressesOf, HOME, knownServers, mainServer, nearby, remember, sources, strip, type Known } from './servers'
+import { addressesOf, HOME, knownServers, mainServer, nearby, remember, signInTo, sources, strip, type Known } from './servers'
 
 /*
  * How the page gets into other servers for what does not go through the server of this browser: map
@@ -70,18 +71,52 @@ export function deviceName(agent = navigator.userAgent) {
 }
 
 export type Entered = 'wrong' | 'offline' | 'often' | 'old' | 'newer' | Known
-/** Signs in with the password, which is not kept. */
-export async function enter(address: string, password: string): Promise<Entered> {
+/** Signs in with the password, which is not kept. `mail`: the one of an account of their own, else it is the shared one. */
+export async function enter(address: string, password: string, mail = ''): Promise<Entered> {
   let last: Entered = 'offline'
   for (const url of address ? addressesOf(address) : ['']) {
-    const now = await signIn(browserSessions, url, password, { name: deviceName(), kind: 'device' }, nearby(url))
-    if (typeof now !== 'string') ways.set(url, { url, token: now.token, until: Math.min(now.until, Date.now() + TOKEN) })
+    const now = await signIn(browserSessions, url, password, { name: deviceName(), kind: 'device', ...(mail && { mail }) }, nearby(url))
+    if (typeof now !== 'string') isIn(url, now, mail)
     if (typeof now !== 'string') return url ? { url, id: now.server.id, name: now.server.kind === 'relay' ? new URL(url).host : now.server.name, kind: now.server.kind, signedIn: true } : { ...HOME, id: now.server.id }
     last = now
     if (now !== 'offline') break
   }
   return last
 }
+function isIn(url: string, now: Opened, mail: string) {
+  ways.set(url, { url, token: now.token, until: Math.min(now.until, Date.now() + TOKEN) })
+  if (!now.person) return
+  // whose account it is needs no asking (WhoAmI), and next time only the password is missing
+  localStorage.setItem('userId', now.person)
+  localStorage.setItem(MAIL, mail)
+}
+
+/** The address of the account that was signed in with here last. */
+const MAIL = 'mail'
+/** One the card may not know yet. */
+const NEW_MAIL = 'mail-new'
+export const lastMail = () => localStorage.getItem(MAIL) ?? ''
+export function takeNewMail() {
+  const mail = localStorage.getItem(NEW_MAIL)
+  localStorage.removeItem(NEW_MAIL)
+  return mail
+}
+/** What a link is for (src/server/accounts.ts). It leads to the server the app comes from. */
+export async function lookAtLink(token: string): Promise<Invited | 'gone' | 'often' | 'offline'> {
+  const res = await fetch('/api/invite', { ...jsonBody({ token }), headers: { 'content-type': 'application/json', ...SAYS } }).catch(() => undefined)
+  return res?.ok ? ((await res.json()) as Invited) : res?.status === 401 || res?.status === 404 ? 'gone' : res?.status === 429 ? 'often' : 'offline'
+}
+/** Makes the account of a link, and is signed in with it. What it gives is why not. */
+export async function joinWith(token: string, mail: string, password: string) {
+  const now = await signUp(browserSessions, '', token, mail, password, deviceName())
+  if (typeof now === 'string') return now === 'wrong' || now === 'old' ? 'gone' : now === 'often' ? 'often' : 'offline'
+  if ('why' in now) return now.why
+  isIn('', now, mail)
+  localStorage.setItem(NEW_MAIL, mail)
+  signInTo({ ...HOME, id: now.server.id })
+  return undefined
+}
+
 /** Ends the session there, and forgets it here. */
 export async function leave(url: string) {
   ways.delete(url)
