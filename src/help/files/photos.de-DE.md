@@ -10,7 +10,7 @@ Alle Fotos und Videos liegen in einer gemeinsamen Bibliothek. Das Original bleib
 
 ## Angaben
 
-Datum, Ort, wer darauf ist, [wer es gemacht hat](help:makers) („Erstellt von“), [Labels](help:labels) und [Notizen](help:notes). Datum und Ort liest die App aus der Datei.
+Datum, Ort, wer darauf ist, [wer es gemacht hat](help:makers) („Erstellt von“), [Kategorien](help:labels) und [Notizen](help:notes). Datum und Ort liest die App aus der Datei.
 
 ## Alben und Stapel
 
@@ -22,7 +22,7 @@ Dieselbe Datei gibt es nur einmal, auch wenn du sie zweimal hinzufügst.
 
 ## Was die App erkennt
 
-- Labels und Farben: `#Quittung`, „gelb“
+- Kategorien und Farben: `#Quittung`, „gelb“
 - einfache Wörter wie „Hund“ oder „Strand“
 - Text auf Bildern und in Videos. Er lässt sich suchen und markieren. Kyrillisch kann sie nicht lesen
 - wen und was dieser Text nennt: Namen, Nummern und Daten darin sind [verknüpft](help:mentions)

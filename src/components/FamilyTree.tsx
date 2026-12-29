@@ -269,7 +269,7 @@ export function FamilyTree() {
           </>
         ) : (
           <Empty fill icon={Tree} title={only ? tr('common.no-results') : tr('familyTree.empty')} text={only ? undefined : tr('familyTree.empty-hint')}>
-            <Button variant="secondary" className={cn(only && 'hidden')} onClick={openCategories} data-tree-ui>
+            <Button variant="secondary" className={cn(only && 'hidden')} onClick={() => openCategories('link')} data-tree-ui>
               {tr('common.categories-manage')}
             </Button>
           </Empty>

@@ -6,7 +6,7 @@ see: timers, markdown, mentions, labels
 ---
 # Recipes and Instructions
 
-A recipe is a document like any other, with a label for it, usually “Recipe” or “Instructions”. Only the label decides. Which labels do that is set in Settings > Categories > Labels under “Shows Documents As”. Your own, such as “Baking”, can do it too. Above the text you switch between the view as a recipe and the Markdown you write in.
+A recipe is a document like any other, with a label for it, usually “Recipe” or “Instructions”. Only the label decides. Which labels do that is set by their “Type of Label” in Settings > [Labels](help:labels). Your own, such as “Baking”, can do it too. Above the text you switch between the view as a recipe and the Markdown you write in.
 
 All recipes stand by name in the view “Recipes”, which you choose in the navigation at the top. A PDF with such a label is there too. Instructions are under “Files”.
 

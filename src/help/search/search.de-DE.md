@@ -24,7 +24,7 @@ Ein Feld sucht in allem: Namen, Feldern, Notizen, Fakten, Terminen, Orten, Fotos
 - `„alte Schule“` genau diese Wörter
 - `-Berlin` ohne dieses Wort
 - `|` eins von beiden, Klammern halten zusammen
-- `#Verein` ein [Label](help:labels)
+- `#Verein` eine [Kategorie](help:labels)
 
 ## Was oben steht
 
@@ -34,6 +34,6 @@ Zuerst, was dem Namen nach passt, dann Treffer im Text, dann was damit verknüpf
 
 Enter macht aus dem Text einen Filter für die Ansicht. Er bleibt, auch wenn du die Ansicht wechselst, bis du ihn im Feld wegnimmst. Ein Klick ins leere Feld zeigt, wonach sich hier filtern lässt.
 
-Versteht die App einen Satz nicht ganz, fragt sie „Meinst du …?“. Dafür geht nur der Satz an eine KI, dazu die Namen der Labels und Verbindungsarten.
+Versteht die App einen Satz nicht ganz, fragt sie „Meinst du …?“. Dafür geht nur der Satz an eine KI, dazu die Namen der Kategorien.
 
 Wer es genau will: [Suchsprache](help:search-language).

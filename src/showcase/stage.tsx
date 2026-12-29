@@ -26,7 +26,7 @@ export function Stage({ selection = { kind: 'none' }, children }: { selection?: 
       doc: sync.doc, provider: sync.provider, status: sync.status, user: ME,
       selection, select: nothing, history: selection.kind === 'none' ? [] : [selection], sheetSnap: 'half', setSheetSnap: nothing, clickThing: nothing, side: 'main',
       view: 'all', setView: nothing, filter, setFilter,
-      openCategories: nothing, openSocialServices: nothing, openRoles: nothing, openGenerations: nothing, openPlaceCategories: nothing, switchUser: nothing,
+      openCategories: nothing, openSocialServices: nothing, openRoles: nothing, openGenerations: nothing, switchUser: nothing,
       compact, listOpen: false, setListOpen: nothing, mainView: 'contacts', setMainView: nothing, openMap: nothing, openTree: nothing, openOrgChart: nothing,
       picked, togglePick: (ids, on) => setPicked((now) => ((on ?? !ids.every((id) => now.includes(id))) ? [...new Set([...now, ...ids])] : now.filter((id) => !ids.includes(id)))), clearPicked: () => setPicked([]), clickGround: nothing,
     }),

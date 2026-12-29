@@ -16,6 +16,7 @@ import { guideOf } from '@/model/documents'
 import { addressMatches } from '@/model/addressSearch'
 import { partsOf } from '@/model/address'
 import { categoriesOf } from '@/model/places'
+import { draftOf } from '@/components/Categories'
 import { getThing, linksBetween, liveCategories, liveLinks, nicknamesOf, propsOf } from '@/model/ops'
 import { holidaysOf } from '@/model/holidays'
 import { laid } from '@/model/sheetLaid'
@@ -89,7 +90,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'MatchBadge#MatchBadge': () => ({ c: { id: 'mira', name: 'Mira Sommer', sub: '', score: 0.9, evidence: [{ kind: 'name', text: 'Name' }] } }),
   'PlaceParts#EmojiTile': () => ({ emoji: '🖼️', size: 48 }),
   'PlaceParts#CategoryBadges': (s) => ({ categories: categoriesOf(s.sync.doc, getThing(s.sync.doc, 'sternwarte')) }),
-  'PlaceParts#CategoryPicker': () => ({ children: 'Label hinzufügen', use: 'org' }),
+  'PlaceParts#CategoryPicker': () => ({ children: 'Kategorie hinzufügen', use: 'org' }),
   'PlaceParts#SelectionEmoji': (s) => ({ id: s.ids.hill }),
   'CleanupParts#CleanupEntry': () => ({ id: 'mira' }),
   'CleanupParts#CategoryBadge': () => ({ id: 'parent' }),
@@ -334,6 +335,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'ConnectionDialog#ConnectionDialog': () => ({ from: 'Mira', to: 'Sternwarte', target: 'org', value: { category: 'works-at', dir: 'ab', role: 'Leitung', start: '2017-08' } }),
   'ConnectionDialog#DirectionRow': (s) => ({ a: 'Ruth', b: 'Mira', cat: liveCategories(s.sync.doc).find((c) => c.id === 'parent'), value: 'ab' }),
   'ConnectionDialog#DirectionArrow': null,
+  'FormRows#PickOne': () => ({ value: 'recipe', options: [{ value: 'recipe', label: 'Rezept' }, { value: 'howto', label: 'Anleitung' }] }),
+  'Categories#CategoryFields': (s) => ({ value: draftOf(s.sync.doc, liveCategories(s.sync.doc).find((c) => c.id === 'parent')!) }),
   'Categories#CategoryPicker': () => ({ value: 'parent', ends: ['person', 'person'] }),
   'ConfirmDialog#ConfirmDialog': () => ({ title: 'Foto löschen?', text: 'Es bleibt 30 Tage im Papierkorb.', action: 'Löschen' }),
   'HolidaySheet#HolidaySheet': () => ({ holiday: holidaysOf(2026)[0] }),
@@ -343,7 +346,6 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'AppleSync#AppleSyncDialog': () => ({ which: 'contacts' }),
   'VCardImport#VCardImportDialog': (s) => ({ request: cards(s) }),
   'VCardImport#ContactImport': (s) => ({ request: cards(s), contactId: 'mira' }),
-  'PlaceCategories#PlaceCategoriesDialog': () => ({ about: 'label' }),
   'ConnectionAdd#ConnectionAddDialog': () => ({ ends: ['sternwarte', ['person']] }),
   'PersonDialogs#HistoryDialog': () => ({ thingId: 'mira' }),
   'PhotoUpload#PhotoDropArea': null,

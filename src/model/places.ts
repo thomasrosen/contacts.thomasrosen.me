@@ -45,11 +45,12 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
  * like roles.
  */
 
-/** Which of the two sorts of categories: the labels, or what addresses are to people. */
-export type CategoryAbout = 'label' | 'address'
 /** What a label can be given to. media: photos and videos, file: everything else in the library. */
 export const LABEL_FOR = ['person', 'org', 'media', 'file'] as const
 export type LabelFor = (typeof LABEL_FOR)[number]
+/** Everything a category can be for: also connections (ops/categories), and what addresses are to people. */
+export const CATEGORY_FOR = ['link', ...LABEL_FOR, 'address'] as const
+export type CategoryFor = (typeof CATEGORY_FOR)[number]
 export type OrgCategory = { id: string; label: string; /** what it is kept as */ name: string; emoji: string; order: number; uses: LabelFor[]; /** photos that have it lie further in front in their stack (stacks.ts) */ front: boolean; /** what a text that has it is shown as */ guide?: GuideKind }
 
 const DEFAULT_ORG_CATEGORIES = [

@@ -26,7 +26,7 @@ Jeder Satz im Suchfeld wird in diese Schreibweise übersetzt. Du kannst sie auch
 | `added:` `changed:` | hinzugefügt, geändert | `added:2026-12..` |
 | `age:` | Alter | `age:20..30`, `age:>65` |
 | `size:` `length:` | Größe, Dauer | `size:>5mb`, `length:<30s` |
-| `label:` | Label | `label:"Verein"` |
+| `label:` | Kategorie | `label:"Verein"` |
 | `color:` | Farbe | `color:ffcc00` |
 | `format:` | Dateiendung | `format:"pdf"` |
 | `is:` | Zustand | `is:core`, `is:trash`, `is:unassigned` |

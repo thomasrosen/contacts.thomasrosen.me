@@ -1028,7 +1028,7 @@
     },
     "apiKeys.lists": {
       "de-DE": "Kategorien und Listen",
-      "en-GB": "Categories and lists"
+      "en-GB": "Labels and lists"
     },
     "apiKeys.longest": {
       "de-DE": "Höchstens bis {date}",
@@ -1926,11 +1926,11 @@
     },
     "category.kind": {
       "de-DE": "Art der Kategorie",
-      "en-GB": "Type of Category"
+      "en-GB": "Type of Label"
     },
     "category.new": {
       "de-DE": "Neue Kategorie…",
-      "en-GB": "New Category…"
+      "en-GB": "New Label…"
     },
     "category.none": {
       "de-DE": "keine",
@@ -2174,19 +2174,23 @@
     },
     "common.categories": {
       "de-DE": "Kategorien",
-      "en-GB": "Categories"
+      "en-GB": "Labels"
     },
     "common.categories-manage": {
       "de-DE": "Kategorien verwalten…",
-      "en-GB": "Manage Categories…"
+      "en-GB": "Manage Labels…"
+    },
+    "common.category-add": {
+      "de-DE": "Kategorie hinzufügen",
+      "en-GB": "Add Label"
     },
     "common.category-delete": {
       "de-DE": "Kategorie löschen",
-      "en-GB": "Delete Category"
+      "en-GB": "Delete Label"
     },
     "common.category-new": {
       "de-DE": "Neue Kategorie",
-      "en-GB": "New Category"
+      "en-GB": "New Label"
     },
     "common.changed": {
       "de-DE": "Geändert",
@@ -2516,12 +2520,8 @@
       "de-DE": "in {days} Tagen",
       "en-GB": "in {days} days"
     },
-    "common.label-add": {
-      "de-DE": "Label hinzufügen",
-      "en-GB": "Add Label"
-    },
     "common.labels": {
-      "de-DE": "Labels",
+      "de-DE": "Kategorien",
       "en-GB": "Labels"
     },
     "common.language": {
@@ -5423,7 +5423,7 @@
     },
     "familyTree.dates-hint": {
       "de-DE": "Paar-Kategorien mit „date“ im Namen (gepunktet)",
-      "en-GB": "Couple categories with “date” in the name (dotted)"
+      "en-GB": "Couple labels with “date” in the name (dotted)"
     },
     "familyTree.empty": {
       "de-DE": "Noch keine Familien",
@@ -5431,7 +5431,7 @@
     },
     "familyTree.empty-hint": {
       "de-DE": "Ein Stammbaum entsteht aus Verbindungen, deren Kategorie eine Art hat: Elternteil, Kind, Geschwister, Paar oder Verwandt.",
-      "en-GB": "A family tree comes from connections whose category has a type: parent, child, siblings, couple or related."
+      "en-GB": "A family tree comes from connections whose label has a type: parent, child, siblings, couple or related."
     },
     "familyTree.gen-short": {
       "de-DE": "Gen.",
@@ -5546,15 +5546,15 @@
       "en-GB": "empty"
     },
     "field.label": {
-      "de-DE": "Label",
+      "de-DE": "Bezeichnung",
       "en-GB": "Label"
     },
     "field.label-changed": {
-      "de-DE": "Label geändert",
+      "de-DE": "Bezeichnung geändert",
       "en-GB": "label changed"
     },
     "field.label-hint": {
-      "de-DE": "Label – auswählen oder frei eingeben",
+      "de-DE": "Bezeichnung: auswählen oder frei eingeben",
       "en-GB": "Label: choose one or type your own"
     },
     "field.middle-name": {
@@ -6652,7 +6652,7 @@
     },
     "kinshipCleanup.no-category": {
       "de-DE": "Noch keine Kategorie hat als „Art der Kategorie“ {missing} eingestellt. Das geht unter Einstellungen → Kategorien.",
-      "en-GB": "No category has {missing} set as “Type of Category” yet. You can do that under Settings → Categories."
+      "en-GB": "No label has {missing} set as “Type of Label” yet. You can do that under Settings → Labels."
     },
     "kinshipCleanup.q-parent-child": {
       "de-DE": "„Elternteil“ oder „Kind“",
@@ -7936,7 +7936,7 @@
     },
     "orgCleanup.no-category": {
       "de-DE": "Keine Kategorie hat als „Art der Kategorie“ „Teil von“ eingestellt. Das geht unter Einstellungen → Kategorien.",
-      "en-GB": "No category has “Part of” set as “Type of Category”. You can do that under Settings → Categories."
+      "en-GB": "No label has “Part of” set as “Type of Label”. You can do that under Settings → Labels."
     },
     "orgDetails.independent": {
       "de-DE": "Eigenständig",
@@ -8719,8 +8719,8 @@
     },
     "placeCategories.delete-address-label": {
       "de-DE": {
-        "one": "„{label}“ löschen? {n} verliert die Bezeichnung, bleibt aber bestehen.",
-        "other": "„{label}“ löschen? {n} verlieren die Bezeichnung, bleiben aber bestehen."
+        "one": "„{label}“ löschen? {n} verliert die Kategorie, bleibt aber bestehen.",
+        "other": "„{label}“ löschen? {n} verlieren die Kategorie, bleiben aber bestehen."
       },
       "en-GB": {
         "one": "Delete “{label}”? {n} loses the label but stays.",
@@ -8729,8 +8729,8 @@
     },
     "placeCategories.delete-label": {
       "de-DE": {
-        "one": "„{label}“ löschen? {n} verliert das Label, bleibt aber bestehen.",
-        "other": "„{label}“ löschen? {n} verlieren das Label, bleiben aber bestehen."
+        "one": "„{label}“ löschen? {n} verliert die Kategorie, bleibt aber bestehen.",
+        "other": "„{label}“ löschen? {n} verlieren die Kategorie, bleiben aber bestehen."
       },
       "en-GB": {
         "one": "Delete “{label}”? {n} loses the label but stays.",
@@ -8738,11 +8738,11 @@
       }
     },
     "placeCategories.empty": {
-      "de-DE": "Keine Labels",
+      "de-DE": "Keine Kategorien",
       "en-GB": "No Labels"
     },
     "placeCategories.exists": {
-      "de-DE": "Dieses Label gibt es schon.",
+      "de-DE": "Diese Kategorie gibt es schon.",
       "en-GB": "This label exists already."
     },
     "placeCategories.front": {
@@ -8757,9 +8757,13 @@
       "de-DE": "zählt als Wohnort",
       "en-GB": "counts as a home"
     },
-    "placeCategories.label-delete": {
-      "de-DE": "Label löschen",
-      "en-GB": "Delete Label"
+    "placeCategories.howto-hint": {
+      "de-DE": "Dokumente damit erscheinen Schritt für Schritt",
+      "en-GB": "Documents with it appear step by step"
+    },
+    "placeCategories.in-stacks": {
+      "de-DE": "In Stapeln",
+      "en-GB": "In Stacks"
     },
     "placeCategories.life-hint": {
       "de-DE": "geboren, aufgewachsen, gestorben",
@@ -8789,29 +8793,25 @@
         "other": "{n} items"
       }
     },
+    "placeCategories.new-for": {
+      "de-DE": "Neue Kategorie für",
+      "en-GB": "New Label For"
+    },
     "placeCategories.of-persons": {
-      "de-DE": "Adressen von Personen",
-      "en-GB": "Addresses of People"
+      "de-DE": "Adressen",
+      "en-GB": "Addresses"
     },
     "placeCategories.orgs-places": {
       "de-DE": "Organisationen, Orte",
       "en-GB": "Organisations, Places"
     },
-    "placeCategories.same-for-all": {
-      "de-DE": "für alle gleich",
-      "en-GB": "the same for everyone"
-    },
-    "placeCategories.shows-as": {
-      "de-DE": "Zeigt Dokumente als",
-      "en-GB": "Shows Documents As"
-    },
-    "placeCategories.shows-as-text": {
-      "de-DE": "Normaler Text",
-      "en-GB": "Normal Text"
+    "placeCategories.recipe-hint": {
+      "de-DE": "Dokumente damit erscheinen als Rezept, auch in der Ansicht „Rezepte“",
+      "en-GB": "Documents with it appear as a recipe, also in the “Recipes” view"
     },
     "placeCategories.used-for": {
-      "de-DE": "Verwendbar für",
-      "en-GB": "Can Be Used For"
+      "de-DE": "Für",
+      "en-GB": "For"
     },
     "placeCategories.visit": {
       "de-DE": "Besucht",
@@ -8820,10 +8820,6 @@
     "placeCategories.visit-hint": {
       "de-DE": "zählt nicht als Wohnort",
       "en-GB": "doesn’t count as a home"
-    },
-    "placeCategories.which": {
-      "de-DE": "Welche Labels",
-      "en-GB": "Which Labels"
     },
     "placeCategories.wish": {
       "de-DE": "Möchte hin",
@@ -8914,11 +8910,11 @@
       "en-GB": "Create “{q}”"
     },
     "placeParts.label-search": {
-      "de-DE": "Label suchen",
+      "de-DE": "Kategorie suchen",
       "en-GB": "Search Labels"
     },
     "placeParts.labels-manage": {
-      "de-DE": "Labels verwalten…",
+      "de-DE": "Kategorien verwalten…",
       "en-GB": "Manage Labels…"
     },
     "places.n-photos": {
@@ -8973,11 +8969,11 @@
     },
     "placesImport.new-category-named": {
       "de-DE": "Neue Kategorie „{name}“",
-      "en-GB": "New Category “{name}”"
+      "en-GB": "New Label “{name}”"
     },
     "placesImport.no-category": {
       "de-DE": "Ohne Kategorie",
-      "en-GB": "No Category"
+      "en-GB": "No Label"
     },
     "placesImport.no-places": {
       "de-DE": "In der Datei sind keine Orte aus Google Maps.",
@@ -8985,7 +8981,7 @@
     },
     "placesImport.none-option": {
       "de-DE": "{x} Ohne Kategorie",
-      "en-GB": "{x} No Category"
+      "en-GB": "{x} No Label"
     },
     "placesImport.online-only": {
       "de-DE": "Der Import geht nur online.",
@@ -9070,7 +9066,7 @@
       "en-GB": "No Recipes"
     },
     "recipes.empty-hint": {
-      "de-DE": "Jedes Dokument mit dem Label „Rezept“ steht hier.",
+      "de-DE": "Jedes Dokument mit der Kategorie „Rezept“ steht hier.",
       "en-GB": "Any document with the label “Recipe” appears here."
     },
     "recorder.discard": {
@@ -10382,7 +10378,7 @@
       "en-GB": "Developer Tools"
     },
     "settings.find-content": {
-      "de-DE": "Labels neu vergeben",
+      "de-DE": "Kategorien neu vergeben",
       "en-GB": "Assign Labels Again"
     },
     "settings.find-persons": {
@@ -10735,7 +10731,7 @@
     },
     "showcase.categories": {
       "de-DE": "Kategorien",
-      "en-GB": "Categories"
+      "en-GB": "Labels"
     },
     "showcase.club": {
       "de-DE": "Verein",
@@ -11959,10 +11955,10 @@
     },
     "thing.category": {
       "de-DE": "Kategorie",
-      "en-GB": "Category"
+      "en-GB": "Label"
     },
     "thing.category-unnamed": {
-      "de-DE": "Label ohne Namen",
+      "de-DE": "Kategorie ohne Namen",
       "en-GB": "Unnamed label"
     },
     "thing.connected": {
@@ -12381,7 +12377,7 @@
     },
     "unsent.kind-category": {
       "de-DE": "Kategorie",
-      "en-GB": "Category"
+      "en-GB": "Label"
     },
     "unsent.kind-event": {
       "de-DE": "Termin",
