@@ -1,6 +1,6 @@
 ---
 about: Which files the app shows, reads and searches.
-words: file, document, PDF, Excel, Word, ZIP, file type, format, upload, size, file extension
+words: syntax, colours, file, document, PDF, Excel, Word, ZIP, JSON, YAML, XML, HTML, log, code, file type, format, upload, size, file extension
 tools: add_file, get_media, list_media, write_text, replace_text, get_mentions
 see: markdown, tables, transcripts, mentions
 ---
@@ -11,6 +11,7 @@ see: markdown, tables, transcripts, mentions
 | Type of file | View | Search inside | Change |
 | --- | --- | --- | --- |
 | Text, Markdown | yes | yes | yes |
+| JSON, YAML, XML, HTML, logs, code | as text with colours | yes | no |
 | CSV, TSV | as a table | yes | yes |
 | Excel (.xlsx) | first sheet as a table | no | no |
 | PDF | yes | yes, scanned ones too | no |
@@ -23,6 +24,10 @@ More about: [texts](help:markdown), [tables](help:tables), [recordings](help:rec
 
 ## Good to know
 
+- You can view and copy JSON, YAML and the like
+- Large files are shown and searched completely: up to 200 MB are shown, the first 12 million characters are searched
+- Text files over 1 MB can only be viewed, not changed
+- A file with an unknown ending shows its text if it holds only text
 - People whose whole name is in a document are linked with it by themselves. Others are under “Mentioned in the Text” to confirm
 - If a document mentions another, you can [link](help:mentions) them. The one mentioned then shows “Appears In”
 - Several people can edit texts and CSV tables at once. Earlier versions stay

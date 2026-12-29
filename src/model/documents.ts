@@ -2,9 +2,9 @@ import type * as Y from 'yjs'
 import { tr } from '../i18n'
 import { commentsOn } from './comments'
 import { unzipText } from './unzip'
-import { docKind, isDocument, isNote, sortTime, type Media, type TextPart } from './media'
+import { docKind, isCode, isDocument, isNote, sortTime, type Media, type TextPart } from './media'
 import { library, linkMedia, mediaFile, videoSource, mediaOf, mediaWith, onMediaChange, patchMedia, uploadOf } from './mediaStore'
-import { hasText, loadTexts, onTranscript, pullTexts, setWriter, setMediaText, textNow, writtenText } from './mediaText'
+import { hasText, loadTexts, onTranscript, partsOf, pullTexts, setWriter, setMediaText, textNow, writtenText } from './mediaText'
 import { labelFile } from './photoLook'
 import { OCR_VERSION, readPicture } from './ocr'
 import { displayName, getThing, isDeleted, kindOf, liveThings, resolveWho, uid, val } from './ops'
@@ -16,11 +16,12 @@ import { fileNames, foundIn, isSure, linkSource } from './textFind'
 import { naming } from './textLinks'
 import { MONTHS_EVERYWHERE } from '../i18n/when'
 import { parseDateParts } from './period'
+import { beginning, MOST_READ, piecesOf } from './longText'
 import { readPdf } from './pdf'
 import { KIND } from './schema'
 import type { SourceSpot } from './sources'
 import { saidIn } from './transcript'
-import { decode, marksOut, mentionsIn, withoutMarks } from './writtenText'
+import { isPlain, marksOut, MAX_WRITTEN, mentionsIn, readPlain, withoutMarks } from './writtenText'
 import { studyTable } from './tableFile'
 import { fold } from './text'
 import { WAVE_MOST, waveOf, waveOfLarge } from './wave'
@@ -63,15 +64,20 @@ export function noteOn(m: Media) {
   return !t ? '' : kindOf(t) === KIND.link ? ['from', 'to'].map((k) => displayName(getThing(book!, val(t, k)))).join(' – ') : displayName(t)
 }
 /** Whether a text can be read as a recipe at all. */
-const plain = (m: Media) => docKind(m) === 'text' && !isNote(m) && !m.props.transcriptOf && !m.props.fact
+const plain = (m: Media) => docKind(m) === 'text' && !isCode(m) && !isNote(m) && !m.props.transcriptOf && !m.props.fact
+/** What stands in it; a text in pieces is longer than any recipe. */
+const whole = (m: Media) => {
+  const parts = textNow(m.id)?.parts ?? []
+  return parts.length > 1 ? undefined : (parts[0]?.text ?? '')
+}
 /** A text with the label "Rezept" or "Anleitung", read as one. */
 export function guideOf(m: Media) {
-  const kind = guideLabel(m)
-  return kind && plain(m) ? guideIn(textNow(m.id)?.parts[0]?.text ?? '', kind) : undefined
+  const kind = guideLabel(m), text = kind && plain(m) ? whole(m) : undefined
+  return text !== undefined ? guideIn(text, kind!) : undefined
 }
 /** What a text says it is without having the label: written so by another app, or before the label decided. Whoever took it off meant it. */
 function unlabelled(m: Media) {
-  const kind = plain(m) && !m.deletedAt && !guideLabel(m) ? guideKind(textNow(m.id)?.parts[0]?.text ?? '') : undefined
+  const kind = plain(m) && !m.deletedAt && !guideLabel(m) ? guideKind(whole(m) ?? '') : undefined
   return kind && !m.props.labelsOff?.includes(GUIDE_LABELS[kind]) ? kind : undefined
 }
 export function docTitle(m: Media): string {
@@ -125,7 +131,10 @@ export function namesIn(doc: Y.Doc, text: string): { people: string[]; orgs: str
   }
   return { people, orgs }
 }
-export const wholeText = (id: string) => withoutMarks((textNow(id)?.parts ?? []).map((p) => p.text).join('\n'))
+/** What a file says at its beginning, up to so many letters. */
+const startOf = (id: string, most: number) => withoutMarks(beginning(textNow(id)?.parts ?? [], most))
+/** Whoever is named after this is not looked for. */
+const NAMES_IN = 500_000
 /** More names than this: a list, which is about nobody in particular. */
 const MANY = 8
 function linkNamed(doc: Y.Doc, user: string, id: string, text: string) {
@@ -138,8 +147,20 @@ export const notOn = (m: Media, user: string, thing: string) => patchMedia(m.id,
 
 // ---------------------------------------------------------------- reading
 
-/** Longer texts are cut: no device should have to keep whole books. */
-const MAX_TEXT = 1_500_000
+/** A whole text for the search, in pieces. */
+const found = (text: string): TextPart[] => (text.trim() ? piecesOf(text.slice(0, MOST_READ)).filter((p) => p.trim()).map((p) => ({ text: p })) : [])
+/** Until 1.26 the server kept only the beginning of long PDFs: about so much of them, as JSON. */
+const WAS_CUT = [800_000, 900_000], cuts = new WeakMap<TextPart[], boolean>()
+function wasCut(m: Media) {
+  const parts = docKind(m) === 'pdf' && (m.props.pages ?? 0) > 1 ? partsOf(m.id)?.parts : undefined
+  if (!parts?.length || (parts.at(-1)!.page ?? 0) >= m.props.pages!) return false
+  let was = cuts.get(parts)
+  if (was === undefined) {
+    const size = JSON.stringify(parts).length
+    cuts.set(parts, (was = size > WAS_CUT[0] && size <= WAS_CUT[1]))
+  }
+  return was
+}
 const xml = (s: string) => new DOMParser().parseFromString(s, 'application/xml')
 /** Word and OpenOffice files are packed XML. */
 async function officeText(m: Media, file: Blob): Promise<string | null> {
@@ -159,20 +180,25 @@ async function readText(m: Media): Promise<{ by: string; parts: TextPart[]; page
   }
   // what is written in the app is searched as it is now
   if (kind === 'text' && m.props.written) return { by: 'written', parts: [] }
-  if (kind === 'text') return m.size > MAX_TEXT ? null : { by: 'file', parts: [{ text: decode(new Uint8Array(await (await mediaFile(m)).arrayBuffer())) }] }
+  // a letter takes up to three bytes
+  if (kind === 'text' || isPlain(m)) return { by: 'file', parts: found(readPlain(new Uint8Array(await (await mediaFile(m)).slice(0, MOST_READ * 3 + 4).arrayBuffer()), MOST_READ * 3)?.text ?? '') }
   if (kind === 'file') {
     const text = await officeText(m, await mediaFile(m))
-    return text === null ? null : { by: 'file', parts: text.trim() ? [{ text: text.slice(0, MAX_TEXT) }] : [] }
+    return text === null ? null : { by: 'file', parts: found(text) }
   }
   return null
 }
 
 const kinds = ['pdf', 'text', 'file']
-const toRead = (m: Media) => isDocument(m) && !m.deletedAt && !hasText(m.id) && kinds.includes(docKind(m)) && (docKind(m) !== 'file' || /\.(docx|odt)$/i.test(m.name))
+/** A table is read too if it is too long to be kept as a text. */
+const toRead = (m: Media) => isDocument(m) && !m.deletedAt && (!hasText(m.id) || wasCut(m)) && (kinds.includes(docKind(m)) || (isPlain(m) && !m.props.written && m.size > MAX_WRITTEN)) && (docKind(m) !== 'file' || /\.(docx|odt)$/i.test(m.name))
 const toStudy = (m: Media) => docKind(m) === 'table' && !m.deletedAt && !m.props.table
 const toHear = (m: Media) => docKind(m) === 'audio' && !m.deletedAt && !m.props.wave && m.size > 0
 /** Tried here since the app was opened: not again and again. */
 const tried = new Set<string>()
+const JOBS = [['study', toStudy], ['hear', toHear], ['read', toRead]] as const
+/** What is still to be done with it. */
+const jobOf = (m: Media) => JOBS.find(([job, is]) => !tried.has(`${job} ${m.id}`) && is(m))?.[0]
 const here = (m: Media) => m.ready || uploadOf(m.id) !== undefined
 let busy = false
 
@@ -193,7 +219,7 @@ export function watchDocuments(doc: Y.Doc, user: string) {
       const kind = unlabelled(m)
       if (kind) patchMedia(m.id, labelPatch(m, user, GUIDE_LABELS[kind], ALGORITHM))
     }
-    const find = () => library().live.find((m) => !tried.has(m.id) && here(m) && (toRead(m) || toStudy(m) || toHear(m)))
+    const find = () => library().live.find((m) => here(m) && jobOf(m))
     if (!find()) return
     busy = true
     try {
@@ -201,10 +227,11 @@ export function watchDocuments(doc: Y.Doc, user: string) {
       // somebody else may have read it already
       if (navigator.onLine) await pullTexts()
       for (let m = find(); m && on; m = find()) {
-        tried.add(m.id)
+        const job = jobOf(m)
+        tried.add(`${job} ${m.id}`)
         try {
-          if (toStudy(m)) (await studyTable(doc, user, m)).close()
-          else if (toHear(m)) {
+          if (job === 'study') (await studyTable(doc, user, m)).close()
+          else if (job === 'hear') {
             const { wave, seconds } = m.size > WAVE_MOST ? await waveOfLarge(await videoSource(m)) : await waveOf(await mediaFile(m))
             patchMedia(m.id, { by: user, props: { wave, ...(m.props.seconds ? {} : { seconds }) } })
           } else {
@@ -214,7 +241,7 @@ export function watchDocuments(doc: Y.Doc, user: string) {
             if (read.pages) patchMedia(m.id, { by: user, props: { pages: read.pages } })
             // a PDF is looked at too, once there is a picture of it (faceScan.ts)
             if (docKind(m) !== 'pdf') labelFile(mediaOf(m.id) ?? m, user)
-            if (!m.props.noteOf) linkNamed(doc, user, m.id, wholeText(m.id))
+            if (!m.props.noteOf && docKind(m) !== 'table') linkNamed(doc, user, m.id, startOf(m.id, NAMES_IN))
           }
         } catch (err) {
           console.warn(m.name, err)
@@ -290,7 +317,7 @@ export function findValue(id: string, value: string): { words: string; at?: Sour
 /** Documents with most of the rarer words in common, the closest first. */
 export function similarTo(id: string, max = 4): Media[] {
   const list = documents().filter((m) => hasText(m.id) || m.id === id)
-  const words = new Map(list.map((m) => [m.id, new Set(flat(wholeText(m.id).slice(0, 60_000)).split(' ').filter((w) => w.length > 3))]))
+  const words = new Map(list.map((m) => [m.id, new Set(flat(startOf(m.id, 60_000)).split(' ').filter((w) => w.length > 3))]))
   const mine = words.get(id)
   if (!mine || mine.size < 8) return []
   const seen = new Map<string, number>()

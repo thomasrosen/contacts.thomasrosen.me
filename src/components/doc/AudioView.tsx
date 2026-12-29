@@ -8,7 +8,7 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { listener } from '@/model/ai'
 import { docTitle, documents, transcriptsOf } from '@/model/documents'
-import { docKind, isVideo, type Media } from '@/model/media'
+import { docKind, isCode, isVideo, type Media } from '@/model/media'
 import { linkMedia, mediaOf, patchMedia, useMediaVersion } from '@/model/mediaStore'
 import { openText, useMediaTexts, writtenText } from '@/model/mediaText'
 import { displayName, getThing, uid } from '@/model/ops'
@@ -140,7 +140,7 @@ function NewTranscript({ m }: { m: Media }) {
     void listener().then((url) => here && setHome(!!url))
     return () => void (here = false)
   }, [m.id])
-  const texts = documents().filter((x) => docKind(x) === 'text' && !x.props.transcriptOf).slice(0, 12)
+  const texts = documents().filter((x) => docKind(x) === 'text' && !isCode(x) && !x.props.transcriptOf).slice(0, 12)
   const run = async (speakers: boolean) => {
     setError('')
     try {

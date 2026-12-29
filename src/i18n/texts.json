@@ -11655,10 +11655,6 @@
       "de-DE": "{distinct} verschiedene",
       "en-GB": "{distinct} different"
     },
-    "tableView.no-list": {
-      "de-DE": "Keine Liste",
-      "en-GB": "No List"
-    },
     "tableView.no-table": {
       "de-DE": "Keine Tabelle",
       "en-GB": "No table"

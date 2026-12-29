@@ -5,6 +5,7 @@ import { knownNames } from './factNames'
 import { mediaIn, mediaPage } from './facts'
 import { whensIn } from './factWhen'
 import { frontEnd } from './guide'
+import { beginning } from './longText'
 import type { Media, TextPart } from './media'
 import { takenAt, TAKEN } from './media'
 import { getThing, kindOf, liveThings, memoDoc, propsOf, propValue, resolveWho, val } from './ops'
@@ -324,7 +325,7 @@ export function linkSource(source: string, found: Found[]): string {
 
 // ---------------------------------------------------------------- in a file of the library
 
-export const textOf = (parts: Pick<TextPart, 'text'>[]) => parts.map((p) => p.text).join('\n')
+export const textOf = (parts: Pick<TextPart, 'text'>[]) => beginning(parts, MAX_TEXT)
 /** What a file names. `files`: all that can be named (itself does not count). */
 export function foundIn(doc: Y.Doc, m: Media, parts: Pick<TextPart, 'text'>[], files?: FileName[]): Found[] {
   const text = textOf(parts), names = namesOf(doc)

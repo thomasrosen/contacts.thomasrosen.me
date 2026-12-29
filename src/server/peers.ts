@@ -3,6 +3,7 @@ import * as Y from 'yjs'
 import { withCopy } from '../model/copies'
 import { uid } from '../model/ids'
 import { applyPatch, AT_ONCE_OF, isLost, PART_BYTES, PREVIEW_SIZES, type ExifTag, type Media, type MediaCreate, type MediaPatch, type MediaTextRow, type PreviewSize } from '../model/media'
+import { fromBase64 } from './mediaText'
 import { isPlain, MAX_WRITTEN } from '../model/writtenText'
 import { failed, isReadable, isTemporary, refused, type SendError } from '../model/transfer'
 import type { AddressBook, Client } from './book'
@@ -118,6 +119,8 @@ export type PeerState = Peer & {
   changes: WaitingChange[]
 }
 
+/** A row of the database takes 2 MB; more letters (up to three bytes each) or bytes than this do not wait in the outbox themselves. */
+const LONG = 600_000
 type Kind = 'sync' | 'counts' | 'create' | 'patch' | 'text' | 'parts' | 'photo' | 'geo' | 'usage' | 'preview' | 'file' | 'stream' | 'held' | 'gone'
 type Out = { n: number; peer: string; kind: Kind; id: string; detail: string; data: string | ArrayBuffer | null; at: number; tries: number; fault: string | null }
 /** sent on their own, several at once */
@@ -524,6 +527,8 @@ class Outbox {
   /** For every other server, or for all `but` one, or `only` one. */
   add(kind: Kind, id: string, data: string | Uint8Array | null = null, detail = '', at = Date.now(), { but, only }: { but?: string; only?: string } = {}) {
     const { sql } = this.host
+    // too much for a row: when it is sent, all there is of the text then goes
+    if ((kind === 'text' || kind === 'parts') && data && data.length > LONG) data = null
     for (const { row, may } of this.links) {
       // as soon as it may, everything goes there at once
       if (!may || row.id === but || (only && row.id !== only)) continue
@@ -538,7 +543,8 @@ class Outbox {
         }
       } else if (kind === 'text' && same.length) {
         const r = same.at(-1)!
-        sql.exec('UPDATE outbox SET data = ? WHERE n = ?', Y.mergeUpdates([new Uint8Array(r.data as ArrayBuffer), data as Uint8Array]), r.n)
+        const both = r.data && data ? Y.mergeUpdates([new Uint8Array(r.data as ArrayBuffer), data as Uint8Array]) : null
+        sql.exec('UPDATE outbox SET data = ? WHERE n = ?', both && both.length <= LONG ? both : null, r.n)
         continue
       } else if (!['create', 'patch', 'text', 'usage'].includes(kind)) same.forEach(this.remove)
       sql.exec('INSERT INTO outbox (peer, kind, id, detail, data, at) VALUES (?, ?, ?, ?, ?, ?)', row.id, kind, id, detail, data, at)
@@ -891,10 +897,14 @@ class Outbox {
         return this.refusedHere(((await (await send('/media/held', 'POST', JSON.stringify({ server: this.host.archive!.id, files: [this.heldIn(r)] }))).json()) as { refused: string[] }).refused)
       case 'gone':
         return void (await send('/media/gone', 'POST', JSON.stringify({ server: this.host.archive!.id, ids: [r.id] })))
-      case 'text':
-        return void (await send(`${at}/text?by=${encodeURIComponent(r.detail)}`, 'POST', r.data as ArrayBuffer, 'application/octet-stream'))
-      case 'parts':
-        return void (await send(`${at}/text`, 'PUT', r.data as string))
+      case 'text': {
+        const all = r.data ? undefined : book.library.texts.of(r.id)?.state, body = r.data ?? (all && fromBase64(all).buffer)
+        return void (body && (await send(`${at}/text?by=${encodeURIComponent(r.detail)}`, 'POST', body as ArrayBuffer, 'application/octet-stream')))
+      }
+      case 'parts': {
+        const all = r.data ? undefined : book.library.texts.of(r.id), body = r.data ?? (all?.parts && JSON.stringify({ by: all.by, parts: all.parts }))
+        return void (body && (await send(`${at}/text`, 'PUT', body as string)))
+      }
       case 'counts':
         return void (await send('/usage', 'POST', JSON.stringify({ most: JSON.parse(r.data as string) as UsageRow[] })))
       case 'usage':

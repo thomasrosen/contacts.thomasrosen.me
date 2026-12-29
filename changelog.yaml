@@ -10,6 +10,36 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.29.0
+  summary:
+    de-DE: JSON, YAML und andere Textdateien zeigen jetzt ihren Text, farbig und in jeder Größe. Die Suche findet jedes Wort darin, auch ganz am Ende.
+    en-GB: JSON, YAML and other text files now show their text, in colour and at any size. The search finds every word in them, even at the very end.
+  changes:
+    - area: documents
+      text:
+        de-DE: JSON-Dateien werden nicht mehr als Tabelle gezeigt, sondern als Text mit fester Zeichenbreite. Er lässt sich ansehen und kopieren.
+        en-GB: JSON files are no longer shown as tables but as text with fixed-width letters. You can view and copy it.
+    - area: documents
+      text:
+        de-DE: Dasselbe gilt für YAML, XML, HTML, Logs, Einstellungen, Code und Dateien ohne bekannte Endung, wenn nur Text darin steht.
+        en-GB: The same goes for YAML, XML, HTML, logs, settings, code, and files with an unknown ending that hold only text.
+    - area: documents
+      text:
+        de-DE: Namen, Werte und Kommentare haben eigene Farben, hell und dunkel und auch in der Vorschau.
+        en-GB: Names, values and comments have their own colours, in light and dark and in the preview too.
+    - area: documents
+      text:
+        de-DE: Große Dateien sind ganz zu sehen, auch lange Markdown-Texte mit ihren Bildern.
+        en-GB: Large files are shown completely, including long Markdown texts with their pictures.
+    - area: documents
+      text:
+        de-DE: Texte, die du in der App schreibst, dürfen länger als 2 MB werden.
+        en-GB: Texts you write in the app may now grow longer than 2 MB.
+    - area: search
+      text:
+        de-DE: Die Suche findet, was irgendwo in einer langen Datei steht, auch in dicken PDFs, und springt dorthin.
+        en-GB: The search finds what is anywhere in a long file, thick PDFs included, and jumps there.
+
 - version: 1.28.0
   summary:
     de-DE: Rezepte und Anleitungen sehen jetzt schlicht aus wie ein Blatt Papier, eins unter dem anderen. Ob ein Dokument eines ist, entscheidet nur noch das Label.

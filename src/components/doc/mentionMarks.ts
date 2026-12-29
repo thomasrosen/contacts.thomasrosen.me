@@ -1,7 +1,8 @@
 import { type EditorState, type Range, StateEffect } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view'
-import { mentionsIn, type MentionSign } from '@/model/writtenText'
+import type { MentionSign } from '@/model/writtenText'
 import type { MarkLook } from '../facts/marks'
+import { mentionsOf } from './perText'
 import { shownSigns, showSigns } from './signs'
 
 /*
@@ -47,7 +48,7 @@ export const SIGN = Decoration.mark({ class: 'md-sign opacity-45 font-normal not
 
 function marks(state: EditorState, look: (m: MentionSign) => Look, file: (m: MentionSign) => WidgetType | undefined): DecorationSet {
   const out: Range<Decoration>[] = [], text = state.doc.toString(), all = state.field(shownSigns, false)
-  for (const m of mentionsIn(text)) {
+  for (const m of mentionsOf(state.doc)) {
     const l = look(m)
     if (all) {
       out.push(SIGN.range(m.from, m.start), SIGN.range(m.end, m.to))
@@ -66,7 +67,7 @@ function marks(state: EditorState, look: (m: MentionSign) => Look, file: (m: Men
 }
 
 /** The mention a place in the text belongs to. */
-export const mentionAt = (state: EditorState, from: number, to = from) => mentionsIn(state.doc.toString()).find((m) => m.from < to + (from === to ? 1 : 0) && m.to > from)
+export const mentionAt = (state: EditorState, from: number, to = from) => mentionsOf(state.doc).find((m) => m.from < to + (from === to ? 1 : 0) && m.to > from)
 
 export function mentionMarks(look: (m: MentionSign) => Look, file: (m: MentionSign) => WidgetType | undefined) {
   const plugin = ViewPlugin.fromClass(

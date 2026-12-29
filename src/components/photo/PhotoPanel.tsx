@@ -19,7 +19,7 @@ import { docTitle, guideOf, similarTo } from '@/model/documents'
 import { textNow, useMediaTexts } from '@/model/mediaText'
 import { takenThen, whenOn } from '@/model/textFind'
 import { useDocVersion } from '@/hooks/useY'
-import { answerMaker, askedMakers, docKind, hasPicture, isDocument, isPdf, isPicture, isVideo, TAKEN, wholeSum, type ExifTag, type Media, type MediaDate } from '@/model/media'
+import { answerMaker, askedMakers, docKind, hasPicture, isCode, isDocument, isPdf, isPicture, isVideo, TAKEN, wholeSum, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { makersOf, shownOn } from '@/model/mediaFilter'
 import { linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion, want } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
@@ -151,7 +151,7 @@ function Words({ m }: { m: Media }) {
   const { user } = useApp()
   const [title, setTitle] = useTyped(m.props.title ?? '', (title) => patchMedia(m.id, { by: user, props: { title } }))
   useMediaTexts()
-  const text = docKind(m) === 'text' && !m.props.noteOf && !m.props.comment && !m.props.fact
+  const text = docKind(m) === 'text' && !isCode(m) && !m.props.noteOf && !m.props.comment && !m.props.fact
   const row = 'flex cursor-text items-start gap-3 px-3 py-2.5 text-sm'
   return (
     <Group>

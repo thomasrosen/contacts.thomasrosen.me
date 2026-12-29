@@ -301,6 +301,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'PostIt#PostIt': () => ({ className: 'min-h-28 w-64 p-4 text-sm', children: 'Warm anziehen, die Kuppel ist offen.' }),
   'doc/EditorBar#EditorBar': null,
   'doc/TextEditor#TextEditor': null,
+  'doc/PlainFile#PlainFile': () => ({ m: mediaOf('doc-code') }),
   'doc/GuideView#GuideView': () => ({ m: mediaOf('doc-recipe'), guide: guideOf(mediaOf('doc-recipe')!) }),
   'doc/GuideView#GuideSource': () => ({ guide: guideOf(mediaOf('doc-recipe')!) }),
   'doc/TextView#TextView': () => ({ m: mediaOf('doc-text') }),
