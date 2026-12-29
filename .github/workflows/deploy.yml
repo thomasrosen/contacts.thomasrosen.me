@@ -92,7 +92,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Contacts-Windows
-          path: dist-app/Contacts-Setup.exe
+          path: dist-installer/Contacts.exe
 
   deploy:
     needs: [look, app, windows]
@@ -106,7 +106,12 @@ jobs:
       name: production
       url: https://contacts.thomasrosen.me
     env:
-      NOTES: 'Contacts als App für den Mac (Contacts.zip: Apple-Chip, ab macOS 14) und für Windows (Contacts-Setup.exe: 64 Bit). Aktualisiert sich danach selbst.'
+      # the page the app links to: which file is for whom stands above the list of files
+      NOTES: |
+        Contacts als App für den Computer. Aktualisiert sich danach selbst.
+
+        - **Mac** (Apple-Chip, ab macOS 14): [Contacts.zip](https://github.com/${{ github.repository }}/releases/download/mac-app/Contacts.zip). Beim ersten Öffnen in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“.
+        - **Windows** (64 Bit): [Contacts.exe](https://github.com/${{ github.repository }}/releases/download/mac-app/Contacts.exe). Beim ersten Öffnen auf „Weitere Informationen“ und „Trotzdem ausführen“.
     steps:
       - uses: actions/checkout@v7
         with:
@@ -161,7 +166,7 @@ jobs:
           printf %s "$KEY" > app-key-windows.txt
           gh release view mac-app >/dev/null 2>&1 || gh release create mac-app --target "$GITHUB_SHA" --title Contacts --notes ""
           gh release edit mac-app --title Contacts --notes "$NOTES"
-          gh release upload mac-app Contacts-Setup.exe --clobber
+          gh release upload mac-app Contacts.exe --clobber
           gh release upload mac-app app-key-windows.txt --clobber
 
       - run: npx wrangler deploy

@@ -83,8 +83,8 @@ jobs:
       # to try it on a real computer before it is published
       - uses: actions/upload-artifact@v4
         with:
-          name: Contacts-Setup
-          path: dist-app/Contacts-Setup.exe
+          name: Contacts-Windows
+          path: dist-installer/Contacts.exe
           retention-days: 7
 
   # beside the other one, so that nobody waits for both one after the other

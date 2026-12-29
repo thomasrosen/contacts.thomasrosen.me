@@ -2,7 +2,7 @@
 ; the Start menu and on the desktop. Nobody is asked anything, and no administrator is needed.
 ; What somebody keeps in the app (settings, the address book: %APPDATA%\Contacts Archiv) is never touched.
 ;
-; makensis /DVERSION=1.2.3 /DFROM=<the built app> /DOUT=<Contacts-Setup.exe> installer.nsi (desktop/windows/build.mjs)
+; makensis /DVERSION=1.2.3 /DFROM=<the built app> /DOUT=<Contacts.exe> installer.nsi (desktop/windows/build.mjs)
 
 Unicode true
 !include LogicLib.nsh
@@ -62,7 +62,7 @@ Section
   RMDir /r "$INSTDIR\resources"
   RMDir /r "$INSTDIR\locales"
   SetOutPath "$INSTDIR"
-  File /r /x "Contacts-Setup.exe" /x "*.png" "${FROM}\*.*"
+  File /r "${FROM}\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\${NAME}.exe"
   CreateShortcut "$DESKTOP\${NAME}.lnk" "$INSTDIR\${NAME}.exe"

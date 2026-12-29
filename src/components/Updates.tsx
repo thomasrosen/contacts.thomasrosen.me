@@ -16,9 +16,8 @@ import { ProgressBar } from './LoadingScreen'
  * runs there. They are looked for together and by themselves, but each is only taken when somebody says so.
  */
 
-const DOWNLOADS = 'https://github.com/thomasrosen/contacts.thomasrosen.me/releases/download/mac-app'
-/** The app to download for this computer. The app says which one it is (`platform`), of a browser only its name tells. */
-export const desktopApp = (platform?: string) => `${DOWNLOADS}/${(platform ? platform === 'win32' : /Windows/.test(navigator.userAgent)) ? 'Contacts-Setup.exe' : 'Contacts.zip'}`
+/** The page at GitHub where the apps for the Mac and for Windows are: there somebody sees what is loaded, and says so. */
+export const DESKTOP_APPS = 'https://github.com/thomasrosen/contacts.thomasrosen.me/releases/tag/mac-app'
 
 /** Is there one to be taken? */
 export function useUpdates() {
@@ -66,7 +65,7 @@ export function UpdateRows({ next }: { next?: string }) {
       {there.shell && (
         <div className="flex items-center gap-3 px-3 py-2">
           <RowText title={tr('desktop.new-app')} sub={tr(update?.phase === 'app-too-old' ? 'desktop.update-old-about' : 'desktop.new-app-about')} wrap />
-          <Button size="sm" nativeButton={false} render={<a href={desktopApp(mine?.platform)} />}>
+          <Button size="sm" nativeButton={false} render={<a href={DESKTOP_APPS} target="_blank" rel="noreferrer" />}>
             {tr('common.load')}
           </Button>
         </div>

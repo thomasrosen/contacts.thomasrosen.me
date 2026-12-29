@@ -106,14 +106,16 @@ Electron: ein Fenster mit der Webseite selbst (offline wie im Browser durch den 
 - Ihre Einstellungen liegen weiter unter „Contacts Archiv“, wie sie in Version 1.1.0 hieß
 - Sie ist nicht bei Apple beglaubigt: Beim ersten Öffnen in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“.
 
-**Windows** (64 Bit): dieselbe App, `npm run build:windows` baut sie auf einem Windows-Rechner mit [NSIS](https://nsis.sourceforge.io) nach `dist-app`, mit dem Installer `Contacts-Setup.exe`.
+In der App stehen unter „Server“ immer beide zum Herunterladen, als Link zum Release auf GitHub.
+
+**Windows** (64 Bit): dieselbe App, `npm run build:windows` baut sie auf einem Windows-Rechner mit [NSIS](https://nsis.sourceforge.io) nach `dist-app`, mit dem Installer `dist-installer/Contacts.exe`.
 
 - Der Installer (`desktop/windows/installer.nsi`) fragt nichts und braucht keine Adminrechte: Die App liegt danach unter `%LOCALAPPDATA%\Programs\Contacts`, mit Eintrag im Startmenü und auf dem Desktop. Eine laufende App bittet er vorher, sich zu beenden (`Contacts.exe --quit`). Einstellungen und Adressbuch liegen unter `%APPDATA%\Contacts Archiv` und bleiben auch beim Deinstallieren.
 - Mac und Windows haben je einen eigenen Schlüssel (`node scripts/appKey.ts . win32`): Was nur in `desktop/windows` oder nur in `desktop/mac` steht, baut die andere App nicht neu. `desktop/build.mjs` weiß deshalb nichts von Windows, Icon und Schlüssel setzt `desktop/windows/build.mjs` danach.
 - Das Symbol steht neben der Uhr (farbig, `tray-color.png`), ein Klick öffnet das Fenster, die rechte Maustaste das Menü. „Beim Anmelden öffnen“ startet sie mit `--quiet` ohne Fenster.
 - Windows hat kein `openssl`: Das Zertifikat für HTTPS schreibt `selfSigned` in `src/archive/certificate.ts` selbst, mit demselben Inhalt.
 - Was es dort nicht gibt: Vorschauen von HEIC, RAW und Filmen macht nicht der Server, sondern wie im Browser das Gerät. Eine Festplatte lässt sich erst auswerfen, wenn der Server pausiert oder die App beendet ist. „Safari den Zugriff erlauben“ braucht es dort nicht.
-- GitHub probiert sie im Pull Request auf Windows aus (Actions, „Windows“), samt Installer (NSIS kommt dort mit `choco install nsis`); `Contacts-Setup.exe` liegt dort 7 Tage zum Ausprobieren. Icon und Symbol zeichnet `npm run app-icon`.
+- GitHub probiert sie im Pull Request auf Windows aus (Actions, „Windows“), samt Installer (NSIS kommt dort mit `choco install nsis`); der Installer liegt dort 7 Tage zum Ausprobieren. Icon und Symbol zeichnet `npm run app-icon`.
 - Sie ist nicht signiert: Beim ersten Start des Installers auf „Weitere Informationen“ und „Trotzdem ausführen“.
 
 Geprüft in `tests/model/archive.test.ts` und `desktop/test.mjs` (die fertige App), immer gegen eine eigene Cloud auf demselben Rechner.

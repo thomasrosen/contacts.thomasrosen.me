@@ -346,7 +346,7 @@ if (windows) {
 
   // the installer puts the app among the programs of whoever is signed in: only where nobody has one of their own
   if (process.env.CI) {
-    const setup = resolve('dist-app/Contacts-Setup.exe'), to = join(process.env.LOCALAPPDATA, 'Programs', 'Contacts'), installed = join(to, 'Contacts.exe'), entry = join(process.env.APPDATA, 'Microsoft/Windows/Start Menu/Programs/Contacts.lnk')
+    const setup = resolve('dist-installer/Contacts.exe'), to = join(process.env.LOCALAPPDATA, 'Programs', 'Contacts'), installed = join(to, 'Contacts.exe'), entry = join(process.env.APPDATA, 'Microsoft/Windows/Start Menu/Programs/Contacts.lnk')
     const install = () => execFileSync(setup, ['/S'], { env, stdio: 'ignore' })
     const key = () => JSON.parse(readFileSync(join(to, 'resources/app/package.json'), 'utf8')).key
     install()

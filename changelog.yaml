@@ -21,8 +21,8 @@
         en-GB: Contacts for Windows comes with an installer that needs no administrator rights. Its icon is beside the clock, and the app can start when you sign in.
     - area: general
       text:
-        de-DE: Der Download unter „Server“ bietet je nach Computer die App für den Mac oder für Windows an.
-        en-GB: The download under “Server” offers the app for the Mac or for Windows, depending on your computer.
+        de-DE: Unter „Server“ stehen immer die App für Mac und die für Windows. Beide führen zur Download-Seite auf GitHub.
+        en-GB: “Server” always lists the app for Mac and the one for Windows. Both lead to the download page on GitHub.
     - area: server
       text:
         de-DE: Auf Windows machen die Geräte die Vorschauen von HEIC, RAW und Filmen, nicht der Server.
