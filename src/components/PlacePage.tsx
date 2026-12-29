@@ -20,6 +20,7 @@ import { hasPicture } from '@/model/media'
 import { library, mediaWith, photosOn, useMediaVersion, want } from '@/model/mediaStore'
 import { placeQuery } from '@/model/mapLinks'
 import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, propsOf, softDeleteThing, whoName } from '@/model/ops'
+import { aboutThing } from '@/model/listFind'
 import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, orgEmoji, parseGeo, partsText, labelChoices, placeInfo, placesAt, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { splitFullName } from '@/model/vcardImport'
@@ -34,6 +35,7 @@ import { Column, Columns, Hero, wideTitleClass } from './Columns'
 import { Notes } from './Notes'
 import { EventRow } from './EventRow'
 import { AddRow, addRowClass, fieldBox, Group } from './Grouped'
+import { FindGroup } from './ListFind'
 import { MapButtons } from './MapLinks'
 import { SearchAgain, useLoading } from './PlacePanel'
 import { PersonPicker } from './PersonPicker'
@@ -243,6 +245,8 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
   /** gives a person, an organisation or an event this place as an address */
   const addTo = (other: string, label?: string) => addAddress(doc, user, other, linkTo(place), label)
   const open = (ms: AddressEntry[]) => () => clickThing(ms[0].id, false)
+  const about = (ms: AddressEntry[]) => aboutThing(doc, ms[0].id)
+  const rows = (list: AddressEntry[][]) => list.map((ms) => <PersonRow key={ms[0].id} matches={ms} where={false} onOpen={open(ms)} />)
   const icons = [...new Set(orgs.map((ms) => orgEmoji(ms[0].t)).filter(Boolean))]
   return (
     <div className="pb-8">
@@ -293,18 +297,12 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
       </Group>
       {!deleted && (info || house) && <FactsSection on={[info?.id ?? placeIdOf('streetAddress', house!)]} />}
       <Notes thing={t} make={thing} />
-      <Group title={orgs.length ? tr('placePage.orgs-n', { n: orgs.length }) : tr('common.orgs')}>
-        {orgs.map((ms) => (
-          <PersonRow key={ms[0].id} matches={ms} where={false} onOpen={open(ms)} />
-        ))}
+      <FindGroup title={orgs.length ? tr('placePage.orgs-n', { n: orgs.length }) : tr('common.orgs')} items={orgs} about={about} rows={rows}>
         <PersonPicker label={tr('common.org-add')} exclude={orgs.map((ms) => ms[0].id)} kinds={[KIND.org]} onPick={(o) => addTo(o)} onCreate={(name) => addTo(findOrCreateOrg(doc, user, name))} />
-      </Group>
-      <Group title={people.length ? tr('placePage.persons-n', { n: people.length }) : tr('common.persons')}>
-        {people.map((ms) => (
-          <PersonRow key={ms[0].id} matches={ms} where={false} onOpen={open(ms)} />
-        ))}
+      </FindGroup>
+      <FindGroup title={people.length ? tr('placePage.persons-n', { n: people.length }) : tr('common.persons')} items={people} about={about} rows={rows}>
         <PersonPicker label={tr('common.person-add')} exclude={[]} kinds={[KIND.person]} choices={labelChoices(doc)} onPick={addTo} onCreate={(name, label) => addTo(createThing(doc, user, KIND.person, splitFullName(name)), label)} />
-      </Group>
+      </FindGroup>
       <Group title={events.length ? tr('common.events-n', { n: events.length }) : tr('common.events')}>
         {(allEvents ? events : events.slice(0, FIRST_EVENTS)).map((e) => (
           <EventRow key={e.id} event={e} />

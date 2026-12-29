@@ -4,15 +4,16 @@ import { DropdownMenu, DropdownMenuContent, MenuRadioGroup, MenuRadioItem, MenuS
 import type { FactSort } from '@/model/factOrder'
 import { useUi, type PeopleSort } from '@/state/ui'
 
-type Sort<K extends string> = { by: K; desc: boolean }
+/** without `desc` it has only one way */
+type Sort<K extends string> = { by: K; desc?: boolean }
 
 /** At the right of a list's heading, as small as the heading itself: what the list is sorted by, and which way. `up`: starts with the smallest (A before Z). */
-export function SortButton<K extends string>({ labels, up, value: { by, desc }, onChange }: { labels: Record<K, string>; up: K; value: Sort<K>; onChange: (next: Sort<K>) => void }) {
-  const Icon = desc ? SortDown : SortUp
+export function SortButton<K extends string>({ labels, up, value: { by, desc }, onChange }: { labels: Record<K, string>; up?: K; value: Sort<K>; onChange: (next: { by: K; desc: boolean }) => void }) {
+  const Icon = desc === false ? SortUp : SortDown
   return (
     <DropdownMenu>
       {/* the padding only makes it easier to hit */}
-      <DropdownMenuTrigger className="-my-2 -mr-2 flex shrink-0 items-center gap-1 rounded-md p-2 text-xs font-medium text-muted-foreground transition hover:text-foreground" aria-label={tr('sort.sorted-by', { by: labels[by], direction: desc ? tr('sort.descending') : tr('sort.ascending') })}>
+      <DropdownMenuTrigger className="-my-2 -mr-2 flex shrink-0 items-center gap-1 rounded-md p-2 text-xs font-medium text-muted-foreground transition hover:text-foreground" aria-label={desc === undefined ? tr('sort.by', { by: labels[by] }) : tr('sort.sorted-by', { by: labels[by], direction: desc ? tr('sort.descending') : tr('sort.ascending') })}>
         {labels[by]}
         <Icon className="size-3" />
       </DropdownMenuTrigger>
@@ -25,11 +26,15 @@ export function SortButton<K extends string>({ labels, up, value: { by, desc }, 
             </MenuRadioItem>
           ))}
         </MenuRadioGroup>
-        <MenuSeparator />
-        <MenuRadioGroup value={desc ? 'desc' : 'asc'} onValueChange={(v: string) => onChange({ by, desc: v === 'desc' })}>
-          <MenuRadioItem value="desc">{tr('common.descending')}</MenuRadioItem>
-          <MenuRadioItem value="asc">{tr('common.ascending')}</MenuRadioItem>
-        </MenuRadioGroup>
+        {desc !== undefined && (
+          <>
+            <MenuSeparator />
+            <MenuRadioGroup value={desc ? 'desc' : 'asc'} onValueChange={(v: string) => onChange({ by, desc: v === 'desc' })}>
+              <MenuRadioItem value="desc">{tr('common.descending')}</MenuRadioItem>
+              <MenuRadioItem value="asc">{tr('common.ascending')}</MenuRadioItem>
+            </MenuRadioGroup>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

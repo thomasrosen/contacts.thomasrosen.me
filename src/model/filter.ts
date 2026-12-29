@@ -98,7 +98,7 @@ function chosenPeople(doc: Y.Doc, f: Filter): Set<string> | null {
 }
 
 /** Whether a person or organisation has every word: in the name, the place, the note, or what connects them. */
-const textOf = (doc: Y.Doc, t: YThing) => [
+export const textOf = (doc: Y.Doc, t: YThing) => [
   displayName(t),
   ...propsOf(t).flatMap(([, p]) => (NAME_KEYS.includes(p.get('key') as string) || ['note', 'email', 'tel', 'social', 'adr'].includes(p.get('key') as string) ? [propValue(p), String(p.get('locality') ?? ''), String(p.get('country') ?? '')] : [])),
   ...categoriesOf(doc, t).map((c) => c.label),

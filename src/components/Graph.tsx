@@ -11,7 +11,8 @@ import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { addressMatchIds } from '@/model/addressSearch'
 import { personColor, textOn } from '@/model/colors'
 import { filterActive, filteredIds, filteredLinks } from '@/model/filter'
-import { addressTypeOf, categoryOf, isPassing, propsOf, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, linkEnded, liveCategories, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
+import { usedCategories } from '@/model/filterChoices'
+import { addressTypeOf, categoryOf, isPassing, propsOf, currentPhoto, dirRelative, displayName, docStamp, initials, kindOf, linkEnded, pairKey, personSubInfo, VISIBLE_KEYS, type Link } from '@/model/ops'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
 import { getRoots, KIND, type Direction } from '@/model/schema'
 import { languageSpeakers } from '@/model/languagePeople'
@@ -1171,7 +1172,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         </p>
       )}
       <FilterOptions>
-        <FilterGroup title={tr('common.graph')}>
+        <FilterGroup>
           <SwitchRow label={tr('common.orgs')} checked={filter.showOrgs} onChange={(v) => setFilter({ ...filter, showOrgs: v })} />
           <SwitchRow label={tr('graph.group-names')} checked={groupNames} onChange={(v) => setGv((g) => ({ ...g, groupNames: v }))} />
           <ChoiceRow label={tr('graph.core-lines')} value={coreLines} options={CORE_LINES} onChange={(m) => setGv((g) => ({ ...g, coreLines: m }))} />
@@ -1184,7 +1185,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
             ))}
         </FilterGroup>
         <FilterGroup title={tr('graph.lines')}>
-          {liveCategories(doc).map((c) => (
+          {usedCategories(doc).map((c) => (
             <ChoiceRow key={c.id} icon={<Dot color={modeOf(c.id) === 'prominent' ? c.color : c.muted} />} label={c.label} value={modeOf(c.id)} options={CAT_MODES} onChange={(m) => setGv((g) => ({ ...g, cats: { ...g.cats, [c.id]: m } }))} />
           ))}
         </FilterGroup>
