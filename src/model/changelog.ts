@@ -26,12 +26,19 @@ export type Release = {
 export const byArea = ({ changes }: Release) => AREAS.map((area) => ({ area, texts: changes.filter((c) => c.area === area).map((c) => c.text) })).filter((g) => g.texts.length)
 /** Those this app does not have yet. */
 export const newerThan = (all: Release[], version = VERSION) => all.filter((r) => order(r.version, version) > 0)
+/** What is about more than the views of the app. */
+const BESIDE: Area[] = ['security', 'server', 'general']
+/** What an update brings where the server on this computer is at `server`: of versions the app has already only what is not about its views. */
+export const newsFor = (all: Release[], server = VERSION, version = VERSION) =>
+  newerThan(all, order(server, version) < 0 ? server : version)
+    .map((r) => (order(r.version, version) > 0 ? r : { ...r, changes: r.changes.filter((c) => BESIDE.includes(c.area)) }))
+    .filter((r) => r.changes.length || order(r.version, version) > 0)
 
-/** What the server has to say about newer versions; [] if it can't be reached. */
-export async function whatsNew(version = VERSION): Promise<Release[]> {
+/** What the server has to say about newer versions; [] if it can't be reached. `server`: the version of the one on this computer, if it is updated too. */
+export async function whatsNew(server?: string): Promise<Release[]> {
   try {
     const res = await fetch('/changelog.json', { cache: 'no-store', signal: AbortSignal.timeout(15_000) })
-    return res.ok ? newerThan((await res.json()) as Release[], version) : []
+    return res.ok ? newsFor((await res.json()) as Release[], server) : []
   } catch {
     return []
   }

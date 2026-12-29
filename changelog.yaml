@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.39.1
+  summary:
+    de-DE: App und Server auf dem Computer sind jetzt ein gemeinsames Update mit einem Knopf.
+    en-GB: The app and the server on the computer are now one update with one button.
+  changes:
+    - area: general
+      text:
+        de-DE: „Aktualisieren“ in der Desktop-App bringt App und Server zusammen auf den neuesten Stand. Danach startet sie nur einmal neu.
+        en-GB: “Update” in the desktop app brings the app and the server up to date together. It then restarts only once.
+    - area: general
+      text:
+        de-DE: „Was ist neu“ zeigt auch, was dem Server auf diesem Computer noch fehlt.
+        en-GB: “What’s New” also shows what the server on this computer does not have yet.
+    - area: general
+      text:
+        de-DE: Einen eigenen Knopf gibt es nur noch, wenn die Desktop-App neu geladen werden muss.
+        en-GB: There is a separate button only when the desktop app has to be downloaded again.
+
 - version: 1.39.0
   summary:
     de-DE: Kategorien haben jetzt Symbole und Farben statt Emojis.

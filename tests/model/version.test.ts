@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { expect, test, vi } from 'vitest'
 import { parse } from 'yaml'
 import { LOCALES } from '@/i18n'
-import { AREAS, byArea, newerThan, type Release } from '@/model/changelog'
+import { AREAS, byArea, newerThan, newsFor, type Release } from '@/model/changelog'
 import { reach } from '@/archive/reach'
 import type { Access } from '@/model/session'
 import { isTemporary } from '@/model/transfer'
@@ -36,6 +36,14 @@ test('Sicherheit steht oben, gezeigt wird nur, was neuer ist', () => {
   const r: Release = { version: '1.10.0', summary: {}, changes: [{ area: 'general', text: { a: '1' } }, { area: 'map', text: { a: '2' } }, { area: 'security', text: { a: '3' } }, { area: 'map', text: { a: '4' } }] }
   expect(byArea(r).map((g) => [g.area, g.texts.length])).toEqual([['security', 1], ['map', 2], ['general', 1]])
   expect(newerThan([r, { ...r, version: '1.9.0' }, { ...r, version: '1.2.3' }], '1.9.0').map((x) => x.version)).toEqual(['1.10.0'])
+})
+
+test('Ist der Server älter als die App, steht von dem, was sie schon hat, nur da, was nicht zu ihren Ansichten gehört', () => {
+  const release = (version: string, ...areas: Release['changes'][number]['area'][]): Release => ({ version, summary: {}, changes: areas.map((area) => ({ area, text: {} })) })
+  const all = [release('1.4.0', 'map', 'server'), release('1.3.0', 'map', 'server'), release('1.2.0', 'map'), release('1.1.0', 'server')]
+  const news = (server?: string) => newsFor(all, server, '1.3.0').map((r) => [r.version, ...r.changes.map((c) => c.area)])
+  expect(news()).toEqual([['1.4.0', 'map', 'server']])
+  expect(news('1.1.0')).toEqual([['1.4.0', 'map', 'server'], ['1.3.0', 'server']])
 })
 
 test('Es passt, was dieselbe erste Zahl hat; wer nichts sagt, ist von vor 1.0.0', () => {

@@ -3,7 +3,8 @@ import type { Desktop } from '../desktop/bridge'
 
 /*
  * New versions of the app. The service worker keeps the app's files on this device; a new version is
- * downloaded next to the old one and waits until the user takes it (UpdatePrompt, Updates).
+ * downloaded next to the old one and waits until the user takes it (UpdatePrompt, Updates). In the app
+ * for the computer the server there has a new version, too: for the user both are one update.
  */
 
 const desktop = (globalThis as { contactsDesktop?: Desktop }).contactsDesktop
@@ -17,8 +18,8 @@ export type AppUpdate = {
   found?: 'current' | 'offline'
   /** "Später" */
   snoozed: boolean
-  /** taken: installs itself as soon as it is downloaded */
-  wanted: boolean
+  /** taken: installs itself as soon as it is downloaded; `looking`: first it is made sure that both parts are known */
+  wanted: boolean | 'looking'
 }
 export const useAppUpdate = create<AppUpdate>(() => ({ phase: 'idle', loaded: 0, total: 0, snoozed: false, wanted: false }))
 const set = useAppUpdate.setState, get = useAppUpdate.getState
@@ -79,8 +80,7 @@ export async function watchForUpdates() {
 
 /**
  * Is there a new version? Of the app, and in the app for the computer also of the server there: both are
- * always looked for together, and each is taken on its own. `asked`: by the user, who then sees it even
- * after "Später".
+ * always looked for and taken together. `asked`: by the user, who then sees it even after "Später".
  */
 export async function searchUpdate(asked = false) {
   const server = desktop?.do('search-update').catch(() => {})
@@ -111,8 +111,39 @@ async function searchApp(asked: boolean) {
   if (get().phase === 'checking') set({ phase: 'idle', found })
 }
 
-/** Lets the new version take over; the page reloads. */
-export function installUpdate() {
+/** What runs on this computer beside the page has a new version, which waits. */
+const serverReady = async () => (await desktop?.state())?.update.phase === 'ready'
+
+/** Somebody takes the update: what there is for the app and for the server on this computer, all at once. */
+export async function takeUpdate() {
+  if (get().wanted) return
+  const { phase } = get()
+  if (desktop && !(phase === 'ready' && (await serverReady()))) {
+    // one part may have been found before the other
+    set({ wanted: 'looking' })
+    await searchUpdate()
+    if (!['downloading', 'ready'].includes(get().phase) && !(await serverReady())) return set({ wanted: false })
+  }
+  set({ wanted: true })
+}
+
+let installing: Promise<void> | undefined
+
+/** Lets the new version take over; the page reloads, or the whole app for the computer starts anew. */
+export const installUpdate = () => (installing ??= install())
+async function install() {
+  if (await serverReady().catch(() => false)) {
+    // first the server, and the page stays the old one meanwhile: a service worker that takes over while the
+    // page goes on asking for things can get stuck, and then nothing loads any more. With the server the
+    // whole app starts anew, and as no page is open then, the new one takes over by itself.
+    await desktop!.do('take-update').catch(() => {})
+    // it ends by itself now; should it not, the page goes on
+    if ((await desktop!.state()).update.phase !== 'failed') await new Promise((resolve) => setTimeout(resolve, 60_000))
+    if (!registration?.waiting) {
+      installing = undefined
+      return set({ phase: 'failed', wanted: false, snoozed: false })
+    }
+  }
   registration?.waiting?.postMessage({ type: 'SKIP_WAITING' })
   // should the browser not say that it took over
   setTimeout(() => location.reload(), 10_000)
