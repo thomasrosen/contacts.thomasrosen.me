@@ -60,12 +60,12 @@ function RoleMenu({ token, children }: { token: Token; children: ReactNode }) {
   )
 }
 
-/** What everything is narrowed down to; a tap on the cross takes it away. */
-function Chips({ className, fixed }: { className?: string; /** they can only be taken away */ fixed?: boolean }) {
+/** What everything is narrowed down to, each like a word in the text of the field and as high as one line of it; a tap on the cross takes it away. */
+function Chips({ fixed }: { /** they can only be taken away */ fixed?: boolean }) {
   const { doc, filter, setFilter, view, setView } = useApp()
   const media = useShowsMedia()
   const chip = (key: string, icon: ReactNode, label: string, onRemove: () => void, refine?: Token, /** back into the field, to change it */ onWrite?: () => void) => (
-    <span key={key} className="flex h-8 max-w-56 shrink-0 items-center gap-1.5 rounded-full bg-foreground/[0.08] pr-1 pl-1.5 text-sm font-medium">
+    <span key={key} className="pointer-events-auto my-px mr-1 inline-flex h-5.5 max-w-[min(14rem,calc(100%-0.25rem))] items-center gap-1 rounded-full bg-foreground/[0.1] pr-0.5 pl-1.5 align-top text-sm leading-5.5 font-medium select-none">
       {refine ? (
         <RoleMenu token={refine}>
           {icon}
@@ -83,7 +83,7 @@ function Chips({ className, fixed }: { className?: string; /** they can only be 
         </>
       )}
       <button
-        className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+        className="flex size-4.5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
         title={tr('common.remove-named', { name: label })}
         aria-label={tr('common.remove-named', { name: label })}
         onPointerDown={(e) => e.stopPropagation()}
@@ -106,53 +106,59 @@ function Chips({ className, fixed }: { className?: string; /** they can only be 
     ...filter.tokens.map((t) => {
       const refine = media && !fixed && t.k === 'thing' && t.as === undefined && ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, t.id)))
       const words = t.k === 'text' ? t.id : t.k === 'query' ? describe(doc, t.id) : ''
-      return chip(tokenKey(t), words || t.k === 'kind' ? null : <TokenIcon token={t} size={22} />, tokenLabel(doc, media ? t : { ...t, role: undefined }), () => setFilter(dropToken(filter, t)), refine ? t : undefined, words ? () => setFilter({ ...dropToken(filter, t), query: [words, filter.query].filter(Boolean).join(' ') }) : undefined)
+      return chip(tokenKey(t), words || t.k === 'kind' ? null : <TokenIcon token={t} size={16} />, tokenLabel(doc, media ? t : { ...t, role: undefined }), () => setFilter(dropToken(filter, t)), refine ? t : undefined, words ? () => setFilter({ ...dropToken(filter, t), query: [words, filter.query].filter(Boolean).join(' ') }) : undefined)
     }),
   ]
-  if (!all.length) return null
-  return <span className={cn('my-[calc((var(--line)-2rem)/2)] flex min-w-0 items-center self-start gap-1 overflow-x-auto rounded-full [scrollbar-width:none]', className)}>{all}</span>
+  return <>{all}</>
 }
 
 const narrowed = (f: ReturnType<typeof useApp>['filter'], view: string) => filterActive(f) || view === 'trash'
 
-/** The piece of glass a field stands on. It grows upwards with its text; `--line` is its height with one line, the icon and the chips stay at the first one, the cross at the last. */
+/** The piece of glass a field stands on. It grows upwards with its text; `--line` is its height with one line, the icon stays at the first one, the cross at the last. */
 const glassField = 'h-auto min-h-(--line) min-w-0 flex-1 items-end gap-2 rounded-[1.5rem] [--glass-round:1.5rem]'
 
-/** Wraps up to three lines, then it scrolls; Enter searches. Its label names it (`id`): else a press beside the field would press the first button in it. */
-function Input({ id, onEnter, autoFocus, onFocus, inputRef }: { id: string; onEnter?: () => void; autoFocus?: boolean; onFocus?: () => void; inputRef?: React.Ref<HTMLTextAreaElement> }) {
+/** Chips and text wrap together up to three lines, then they scroll; Enter searches. Its label names it (`id`): else a press beside the field would press the first button in it. */
+function Input({ id, onEnter, autoFocus, onFocus, inputRef, fixed }: { id: string; /** of the chips */ fixed?: boolean; onEnter?: () => void; autoFocus?: boolean; onFocus?: () => void; inputRef?: React.Ref<HTMLTextAreaElement> }) {
   const { filter, setFilter, view, mainView, side } = useApp()
   const clearAll = useClearAll()
   const last = filter.tokens.at(-1)
+  const lines = useRef<HTMLDivElement>(null)
+  // the browser follows the caret, but not when a chip was put before it, and stops a little above the end
+  useEffect(() => {
+    const el = lines.current, field = el?.querySelector('textarea')
+    if (field && field.selectionEnd === field.value.length) el!.scrollTo({ top: el!.scrollHeight })
+  }, [filter.tokens, filter.query])
   return (
     <>
-      <WrapInput
-        id={id}
-        data-search-field={side === 'main' ? '' : undefined}
-        inputRef={inputRef}
-        autoFocus={autoFocus}
-        // next to chips a text gets at least half of the room, else it would wrap after every few letters
-        wrapperClassName={cn('my-[calc((var(--line)-1.5rem)/2)] flex-1', !last ? 'min-w-16' : filter.query ? 'min-w-1/2' : 'min-w-6')}
-        className="max-h-18 overflow-y-auto py-0 text-base leading-6 select-text [scrollbar-width:none] placeholder:text-muted-foreground"
-        placeholder={narrowed(filter, view) ? '' : tr('common.search')}
-        aria-label={tr('common.search')}
-        enterKeyHint="search"
-        autoComplete="off"
-        autoCapitalize="sentences"
-        value={filter.query}
-        onFocus={onFocus}
-        onValue={(query) => {
-          // the finds stand under what was opened from them
-          if (side === 'main' && mainView === 'search' && useUi.getState().page) useUi.getState().go({ view: 'search' })
-          setFilter({ ...filter, query })
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-            e.preventDefault()
-            onEnter?.()
-          }
-          if (e.key === 'Backspace' && !filter.query && last) setFilter(dropToken(filter, last))
-        }}
-      />
+      <div ref={lines} className="my-[calc((var(--line)-1.5rem)/2)] max-h-18 min-w-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]">
+        <WrapInput
+          id={id}
+          data-search-field={side === 'main' ? '' : undefined}
+          inputRef={inputRef}
+          autoFocus={autoFocus}
+          before={<Chips fixed={fixed} />}
+          className="py-0 text-base leading-6 select-text placeholder:text-muted-foreground"
+          placeholder={narrowed(filter, view) ? '' : tr('common.search')}
+          aria-label={tr('common.search')}
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCapitalize="sentences"
+          value={filter.query}
+          onFocus={onFocus}
+          onValue={(query) => {
+            // the finds stand under what was opened from them
+            if (side === 'main' && mainView === 'search' && useUi.getState().page) useUi.getState().go({ view: 'search' })
+            setFilter({ ...filter, query })
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              onEnter?.()
+            }
+            if (e.key === 'Backspace' && !filter.query && last) setFilter(dropToken(filter, last))
+          }}
+        />
+      </div>
       {(filter.query || narrowed(filter, view)) && (
         <IconButton className="my-[calc((var(--line)-2rem)/2)]" title={tr('common.clear-search')} onClick={clearAll}>
           <CircleX filled className="size-[18px] text-muted-foreground/40" />
@@ -235,7 +241,6 @@ export function SearchField({ children }: { children?: ReactNode }) {
       {children}
       <GlassGroup as="label" htmlFor={field} className={cn(glassField, 'pr-2 pl-4 [--line:3rem] @max-[13rem]/search:hidden')}>
         <Search className="h-(--line) w-5 shrink-0 self-start text-muted-foreground" />
-        <Chips className="max-w-[70%]" />
         <Input
           id={field}
           inputRef={input}
@@ -266,7 +271,6 @@ export function ListSearch() {
     <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex items-end gap-2 [&>*]:pointer-events-auto">
       <GlassGroup as="label" htmlFor={field} className={cn(glassField, 'pr-1.5 pl-3.5 [--line:2.75rem]')}>
         <Search className="h-(--line) w-4.5 shrink-0 self-start text-muted-foreground" />
-        <Chips className="max-w-[65%]" />
         <Input id={field} />
       </GlassGroup>
       <FilterMenu className="size-11" />
@@ -315,8 +319,8 @@ export function SearchPill({ bar, children }: { /** the box that is lifted above
       <div inert={searching} className={cn('glass-fades shrink-0 transition-[width] duration-200', searching ? 'glass-gone w-0' : 'w-14')}>{children}</div>
       <GlassGroup as="label" htmlFor={field} className={cn(glassField, 'pr-2 pl-4 text-base [--line:3rem]')}>
         <Search className="h-(--line) w-5 shrink-0 self-start text-muted-foreground" />
-        <Chips fixed={searching} className="max-w-[65%]" />
         <Input
+          fixed={searching}
           id={field}
           onFocus={() => useUi.getState().set({ searching: true })}
           onEnter={() => {

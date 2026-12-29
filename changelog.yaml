@@ -17,8 +17,8 @@
   changes:
     - area: search
       text:
-        de-DE: Das Suchfeld wächst mit dem Text bis zu drei Zeilen. Erst danach scrollt es.
-        en-GB: The search field grows with the text up to three lines. Only then does it scroll.
+        de-DE: Das Suchfeld wächst bis zu drei Zeilen, erst danach scrollt es. Gewählte Filter stehen darin wie Wörter im Text.
+        en-GB: The search field grows up to three lines and only then scrolls. Chosen filters stand in it like words in the text.
 
 - version: 1.4.0
   summary:
