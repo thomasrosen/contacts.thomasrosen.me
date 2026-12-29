@@ -17,8 +17,8 @@
   changes:
     - area: documents
       text:
-        de-DE: „Rezepte“ wählst du oben in der Navigation aus. Jedes Rezept zeigt sein Bild oder seine Zutaten und wie lange es dauert.
-        en-GB: Choose “Recipes” in the navigation at the top. Every recipe shows its picture or its ingredients, and how long it takes.
+        de-DE: „Rezepte“ wählst du oben in der Navigation aus. Sie sieht aus wie das Inhaltsverzeichnis eines Kochbuchs, mit Bild, Titel und Dauer.
+        en-GB: Choose “Recipes” in the navigation at the top. It looks like the contents page of a cookbook, with picture, title and duration.
     - area: documents
       text:
         de-DE: Suchen und Filtern geht dort wie überall, neue Rezepte legst du mit „Hinzufügen“ an.

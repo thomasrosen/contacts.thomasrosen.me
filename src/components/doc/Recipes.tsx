@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useAnySrc } from '@/hooks/useMedia'
 import { useDocVersion } from '@/hooks/useY'
+import { cn } from '@/lib/utils'
 import { docTitle, guideOf, recipes } from '@/model/documents'
-import { guideTime, needsIn } from '@/model/guide'
+import { guideTime } from '@/model/guide'
 import { hasPicture, type Media } from '@/model/media'
 import { filteredMedia } from '@/model/mediaFilter'
 import { useMediaVersion } from '@/model/mediaStore'
@@ -19,26 +20,33 @@ import { openDocument } from './Documents'
 import { coverOf } from './DocThumb'
 import { spanText } from './format'
 
-/** The finished dish; without a picture of it, what goes in. */
-function Card({ m, query }: { m: Media; query: string }) {
-  const guide = guideOf(m), time = guide && guideTime(guide), src = useAnySrc(guide ? coverOf(guide) : hasPicture(m) ? m : undefined, 400)
+const TIME = 'text-sm whitespace-nowrap sm:text-base text-muted-foreground tabular-nums'
+/** One line of the contents: the dish, its name, dots that lead to how long it takes. Without a picture the first letter stands there, as at the beginning of a chapter. */
+function Entry({ m, query }: { m: Media; query: string }) {
+  const guide = guideOf(m), time = guide && guideTime(guide), title = docTitle(m), src = useAnySrc(guide ? coverOf(guide) : hasPicture(m) ? m : undefined, 400)
   return (
-    <button className="min-w-0 self-start text-left [content-visibility:auto] [contain-intrinsic-size:auto_14rem]" onClick={() => openDocument(m, query)}>
-      <span className="relative block aspect-4/3 overflow-hidden rounded-xl border border-(--guide-line) bg-(--guide-paper)">
-        {src ? (
-          <img src={src} alt="" draggable={false} className="size-full object-cover" />
-        ) : (
-          <span className="absolute inset-0 overflow-hidden p-4 text-sm leading-relaxed text-muted-foreground [mask-image:linear-gradient(black_70%,transparent)]">{guide && needsIn(guide).flatMap((n) => n.names).join(', ')}</span>
-        )}
-        <UploadRing id={m.id} className="absolute top-2 right-2" />
+    <button className="group flex w-full items-center gap-4 py-2 text-left [contain-intrinsic-size:auto_5rem] [content-visibility:auto] md:gap-5 md:py-2.5" onClick={() => openDocument(m, query)}>
+      <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-(--guide-line) bg-(--guide-page) text-2xl font-medium text-(--guide-ink) md:size-16">
+        {src ? <img src={src} alt="" draggable={false} className="size-full object-cover" /> : <span aria-hidden>{/[\p{L}\p{N}]/u.exec(title)?.[0].toUpperCase()}</span>}
+        <UploadRing id={m.id} className="absolute top-1 right-1" />
       </span>
-      <span className="mt-2 line-clamp-2 px-1 text-base leading-snug font-semibold break-words">{docTitle(m)}</span>
-      {!!time && <span className="mt-0.5 block px-1 text-sm text-muted-foreground">{spanText(time)}</span>}
+      <span className="relative min-w-0 flex-1 text-lg leading-snug">
+        {/* the dots run under the whole last line; the name lies on them, so they begin right behind it, also when it takes two lines */}
+        {!!time && (
+          <span className="absolute inset-x-0 bottom-0 flex items-baseline gap-2">
+            <span aria-hidden className="h-[3px] flex-1 bg-[radial-gradient(circle,currentColor_0.9px,transparent_1.2px)] bg-[length:7px_3px] bg-right text-foreground/35" />
+            <span className={TIME}>{spanText(time)}</span>
+          </span>
+        )}
+        <span className="relative bg-(--guide-paper) box-decoration-clone pr-2 font-medium break-words transition-colors group-hover:text-(--guide-ink)">{title}</span>
+        {/* keeps its room in that line */}
+        {!!time && <span aria-hidden className={cn(TIME, 'invisible inline-block pl-6')}>{spanText(time)}</span>}
+      </span>
     </button>
   )
 }
 
-/** Every recipe, by name: whatever has the label for it. */
+/** Every recipe, by name, like the contents of a cookbook: whatever has the label for it. */
 export function Recipes() {
   const { doc, user, filter } = useApp()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), texts = useMediaTexts()
@@ -51,11 +59,14 @@ export function Recipes() {
   useKeptScroll(box, 'recipeScroll')
   return (
     <div className="absolute inset-0 bg-(--ground)">
-      <h1 className="sr-only">{tr('views.recipes')}</h1>
       <div ref={box} className="h-full overflow-y-auto overscroll-contain pt-[calc(var(--toolbar-top)+var(--row-h,0px)+0.5rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))] font-serif">
-        <div className="mx-auto grid max-w-6xl grid-cols-[repeat(auto-fill,minmax(min(10rem,45%),1fr))] gap-x-4 gap-y-6 px-1 md:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] md:gap-x-6 md:gap-y-8">
-          {shown.map((m) => <Card key={m.id} m={m} query={query} />)}
-        </div>
+        {shown.length > 0 && (
+          <div className="mx-auto max-w-2xl rounded-2xl border border-(--guide-line) bg-(--guide-paper) px-4 pt-8 pb-6 sm:px-10 sm:pt-12 sm:pb-10">
+            <h1 className="mb-4 text-center text-3xl font-semibold tracking-tight text-(--guide-ink) sm:mb-6 sm:text-4xl">{tr('views.recipes')}</h1>
+            <div aria-hidden className="mb-4 h-1 border-y border-(--guide-ink)/30 sm:mb-6" />
+            {shown.map((m) => <Entry key={m.id} m={m} query={query} />)}
+          </div>
+        )}
       </div>
       {!shown.length && (
         <Empty fill icon={ChefHat} title={all.length ? tr('common.no-results') : tr('recipes.empty')} text={all.length ? undefined : tr('recipes.empty-hint')} className="pr-(--pane-r) pl-(--pane-l)">
