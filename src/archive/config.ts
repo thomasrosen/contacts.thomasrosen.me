@@ -33,6 +33,10 @@ export type Config = {
   password: string
   /** false: only this computer reaches it */
   network: boolean
+  /** with `network`: only at this address of the computer; else at all of them */
+  host?: string
+  /** "500 GB": the most everything of this server may take. Then nothing more is fetched; nothing is ever deleted for it. */
+  maxStorage?: string
   https?: { cert: string; key: string }
   /** pages that may ask it */
   apps: string[]
@@ -94,6 +98,12 @@ const ABOUT = `# Contacts: das Archiv auf diesem Computer. Nach einer Änderung 
 # kind: archive = behält jedes Original und liest, was im Ordner liegt. relay = arbeitet wie eine Cloud: nimmt
 # Dateien an und löscht die eigene Kopie wieder, sobald sie auf so vielen Archiven liegt, wie copies sagt, und
 # diese das erlauben (deleteOriginals dort). Was im Ordner schon lag, bleibt immer.
+#
+# network: false = hört nur auf 127.0.0.1, also nur für diesen Computer. true = auch für andere Geräte im
+# Netzwerk, auf allen Adressen (0.0.0.0) oder nur auf der in host. port: normal 4748.
+#
+# maxStorage: so viel darf alles zusammen belegen, zum Beispiel 500 GB. Ist es voll, holt es nichts mehr aus der
+# Cloud. Gelöscht wird deswegen nichts. Ohne Angabe zählt, was auf der Festplatte frei ist.
 #
 # files: folder = im Ordner. r2 = Originale einer Cloud (kind: relay) in einem Bucket bei Cloudflare R2, mit
 # r2: { account, bucket, key, secret }. Dort nur unter contacts/<id>/.

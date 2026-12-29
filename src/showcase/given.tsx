@@ -91,13 +91,15 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'LoadingScreen#ProgressBar': () => ({ progress: 0.6, label: 'Laden' }),
   'SyncRow#SyncRow': () => ({ picture: <img src={picture} alt="" className="size-full object-cover" />, title: 'Andromeda.jpg', sub: '2,1 MB · 40 %', part: 0.4, fault: 'Zeitüberschreitung, der Server antwortet nicht' }),
   'Servers#ServerChoice': () => ({ value: { name: 'Cloud', kind: 'relay', url: '' } }),
+  'Servers#LimitButton': () => ({ most: 500e9, limits: [100e9, 500e9], onChange: () => {} }),
+  'Servers#UsedAt': () => ({ url: '' }),
   'Servers#UsedBy': () => ({ used: { originals: 88_000_000, previews: 8_500_000, contacts: 310_000, data: 39_800_000, backups: 360_000, free: 910_000_000 } }),
   'StorageBar#StorageUse': () => ({ parts: { originals: 88_000_000, previews: 8_500_000, contacts: 310_000, data: 39_800_000, backups: 360_000 } }),
   'DesktopSettings#DesktopSettings': () => ({
     onClose: () => {},
     state: {
       settings: { server: true, atLogin: true, autoUpdate: true },
-      report: { state: 'running', id: 'archiv', database: 'cloud', port: 4748, folder: '/Volumes/Platte/Fotos', name: 'Mac', password: true, signedIn: true, network: false, cloud: 'https://contacts.thomasrosen.me', config: { kind: 'archive', copies: 1, files: 'folder', ignore: [], apps: [], deletes: false }, lines: [{ text: 'Mit der Cloud verbunden' }, { text: '1.204 Originale, 88 GB' }, { text: 'Liest noch 12 Dateien', part: 0.6 }] },
+      report: { state: 'running', id: 'archiv', database: 'cloud', port: 4748, folder: '/Volumes/Platte/Fotos', name: 'Mac', password: true, signedIn: true, network: true, cloud: 'https://contacts.thomasrosen.me', ips: ['192.168.178.20'], addresses: ['https://localhost:4748', 'http://localhost:4748', 'https://mac.local:4748', 'https://192.168.178.20:4748'], config: { kind: 'archive', copies: 1, files: 'folder', ignore: [], apps: [], deletes: false }, lines: [{ text: 'Mit der Cloud verbunden' }, { text: '1.204 Originale, 88 GB' }, { text: 'Liest noch 12 Dateien', part: 0.6 }] },
       version: '1.1.0',
       commit: '1acf780',
       shell: 1,

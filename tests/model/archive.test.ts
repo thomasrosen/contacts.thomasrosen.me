@@ -473,3 +473,17 @@ test('Mit einer anderen Cloud beginnt die Datenbank neu, die alte bleibt liegen'
   expect(readdirSync(join(disk(), '.contacts')).filter((n) => /^archiv\.\d{14}\.db$/.test(n))).toHaveLength(1)
   expect(await c.all()).toHaveLength(1)
 })
+
+test('Eine Grenze für den Speicherplatz: dann holt das Archiv nichts mehr, und es sagt, wie viel frei ist', async () => {
+  const c = await cloud()
+  await c.put('foto001', '1.bin', 'x'.repeat(3_000_000))
+  const a = await archive({ maxStorage: '2 MB' })
+  await until(() => a.status().over).toBe(true)
+  expect(lying()).toEqual([])
+  expect(a.book.used()).toMatchObject({ most: 2_000_000, originals: 0 })
+  a.stop()
+  const b = await archive({ maxStorage: '0,1 GB' })
+  await until(() => lying().length).toBe(1)
+  expect(b.status().over).toBe(false)
+  await until(() => b.book.used().free! < 97_000_000).toBe(true)
+})

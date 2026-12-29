@@ -1,3 +1,4 @@
+import { bytesOf } from '../src/server/size'
 import { getServerByName, routePartykitRequest, Server, type Connection, type ConnectionContext } from 'partyserver'
 import type { WorkersAi } from '../src/server/ai'
 import { ROOM } from '../src/model/room'
@@ -26,6 +27,8 @@ interface Env {
   AI?: Ai
   /** Optional: Claude, asked when Workers AI can't. */
   ANTHROPIC_API_KEY?: string
+  /** Optional: how much everything together may take, like "50 GB" (wrangler.jsonc). Shown in the app, which warns when it is full. */
+  MAX_STORAGE?: string
 }
 
 /**
@@ -102,6 +105,7 @@ export class AddressBook extends Server<Env> {
       databaseBytes: () => storage.sql.databaseSize,
       // what is free: a Durable Object, and R2
       limits: { database: 1_000_000_000, files: 10_000_000_000 },
+      most: bytesOf(this.env.MAX_STORAGE),
       files: r2Files(this.env.MEDIA),
       cut,
       clients: () => this.getConnections() as Iterable<Client>,

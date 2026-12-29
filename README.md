@@ -71,6 +71,10 @@ Mit `kind: relay` ist derselbe Server kein Archiv, sondern arbeitet wie eine Clo
 
 `files: r2` legt die Originale einer solchen Cloud in einen Bucket bei Cloudflare R2 (`r2.ts`, S3-Schnittstelle, nur unter `contacts/<id>/`, höchstens 4,9 GB je Datei, Größeres bleibt im Ordner). Die Datenbank liegt immer auf dem Computer: D1 und Durable Objects lassen sich von außen nicht so schnell und gleichzeitig fragen, wie der Server es braucht. Wer sie bei Cloudflare will, verbindet sich mit dem Server dort.
 
+Er hört ohne `network: true` nur auf `127.0.0.1` und `::1`, mit auf allen Adressen oder nur auf der in `host`, immer auf `port`. Unter seiner Adresse zeigt er im Browser, wie man hineinkommt.
+
+`maxStorage: 500 GB` begrenzt, was alles zusammen belegen darf: Ist es voll, holt das Archiv nichts mehr. Gelöscht wird deswegen nichts. Ohne Angabe zählt, was auf der Platte des Ordners frei ist. Für die Cloud heißt es `MAX_STORAGE` (`vars` in `wrangler.jsonc`) und wird nur angezeigt. Im Browser gilt die Grenze für die ganze App (`src/model/storageLimit.ts`): erst weniger Fotos, dann gehen Karte und KI-Modelle.
+
 Ändert sich die Adresse der Cloud, bleibt die alte Kopie als `archiv.<Zeit>.db` liegen und eine neue beginnt. Zwei Adressbücher fließen nie ineinander.
 
 ### Die App für den Mac

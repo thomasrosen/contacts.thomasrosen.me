@@ -1202,6 +1202,18 @@
       "de-DE": "{size} frei",
       "en-GB": "{size} free"
     },
+    "archive.front": {
+      "de-DE": "Dieser Server läuft. Öffne die App und wähl beim Anmelden unter „Server“ diese Adresse:",
+      "en-GB": "This server is running. Open the app and, when signing in, choose this address under “Server”:"
+    },
+    "archive.front-open": {
+      "de-DE": "App öffnen",
+      "en-GB": "Open App"
+    },
+    "archive.host-wrong": {
+      "de-DE": "Keine gültige IP-Adresse",
+      "en-GB": "Not a valid IP address"
+    },
     "archive.https-refused": {
       "de-DE": "Zertifikat oder Schlüssel nicht gefunden",
       "en-GB": "Certificate or key not found"
@@ -1284,13 +1296,13 @@
       "de-DE": "Name",
       "en-GB": "Name"
     },
-    "archive.network": {
-      "de-DE": "Auch für andere Geräte im Netzwerk",
-      "en-GB": "Also for Other Devices on the Network"
-    },
     "archive.new-database": {
       "de-DE": "Datenbank neu aufbauen",
       "en-GB": "Rebuild Database"
+    },
+    "archive.no-room": {
+      "de-DE": "Der erlaubte Speicherplatz ist voll. Es kommt nichts Neues mehr hierher.",
+      "en-GB": "The allowed space is full. Nothing new is fetched."
     },
     "archive.only-here": {
       "de-DE": "Die Datenbank liegt nur auf diesem Computer",
@@ -1303,6 +1315,10 @@
     "archive.pause": {
       "de-DE": "Anhalten",
       "en-GB": "Pause"
+    },
+    "archive.port-taken": {
+      "de-DE": "Port {port} benutzt schon ein anderes Programm. Bitte einen anderen eintragen.",
+      "en-GB": "Another program already uses port {port}. Please enter another one."
     },
     "archive.port-wrong": {
       "de-DE": "Dieser Port geht nicht",
@@ -1331,6 +1347,10 @@
     "archive.settings": {
       "de-DE": "Einstellungen …",
       "en-GB": "Settings …"
+    },
+    "archive.size-wrong": {
+      "de-DE": "Keine gültige Größe",
+      "en-GB": "Not a valid size"
     },
     "archive.state-failed": {
       "de-DE": "Lässt sich nicht starten",
@@ -3987,6 +4007,26 @@
       "de-DE": "App {n}",
       "en-GB": "App {n}"
     },
+    "desktop.address-here": {
+      "de-DE": "Auf diesem Computer",
+      "en-GB": "On This Computer"
+    },
+    "desktop.address-how": {
+      "de-DE": "Im Browser contacts.thomasrosen.me öffnen, beim Anmelden unter „Server“ diese Adresse wählen und das eigene Passwort eingeben.",
+      "en-GB": "Open contacts.thomasrosen.me in the browser, choose this address under “Server” when signing in, and enter the own password."
+    },
+    "desktop.address-network": {
+      "de-DE": "Im Netzwerk",
+      "en-GB": "On the Network"
+    },
+    "desktop.address-network-off": {
+      "de-DE": "Nicht erreichbar",
+      "en-GB": "Not reachable"
+    },
+    "desktop.addresses": {
+      "de-DE": "Erreichbar unter",
+      "en-GB": "Reachable At"
+    },
     "desktop.advanced": {
       "de-DE": "Erweitert",
       "en-GB": "Advanced"
@@ -4063,21 +4103,9 @@
       "de-DE": "Datenbank",
       "en-GB": "Database"
     },
-    "desktop.database-cloud": {
-      "de-DE": "Cloud",
-      "en-GB": "Cloud"
-    },
-    "desktop.database-cloud-about": {
-      "de-DE": "Auf allen Geräten dieselben Kontakte, von überall.",
-      "en-GB": "The same contacts on all devices, from anywhere."
-    },
     "desktop.database-here": {
       "de-DE": "Auf diesem Computer",
       "en-GB": "On This Computer"
-    },
-    "desktop.database-here-about": {
-      "de-DE": "Geht ganz ohne Internet.",
-      "en-GB": "Works entirely without the internet."
     },
     "desktop.deletes": {
       "de-DE": "Originale in der Cloud löschen",
@@ -4098,26 +4126,6 @@
     "desktop.edit": {
       "de-DE": "Bearbeiten",
       "en-GB": "Edit"
-    },
-    "desktop.files": {
-      "de-DE": "Fotos und Dateien",
-      "en-GB": "Photos and Files"
-    },
-    "desktop.files-cloud": {
-      "de-DE": "Nur in der Cloud",
-      "en-GB": "Only in the Cloud"
-    },
-    "desktop.files-cloud-about": {
-      "de-DE": "Auf diesem Computer läuft kein Server.",
-      "en-GB": "No server runs on this computer."
-    },
-    "desktop.files-here": {
-      "de-DE": "Ordner auf diesem Computer",
-      "en-GB": "Folder on This Computer"
-    },
-    "desktop.files-here-about": {
-      "de-DE": "Auch eine externe Festplatte. Was darin liegt, bleibt, wo es ist.",
-      "en-GB": "An external disk works too. What is in it stays where it is."
     },
     "desktop.files-r2": {
       "de-DE": "Cloudflare R2",
@@ -4142,6 +4150,22 @@
     "desktop.hide-others": {
       "de-DE": "Andere ausblenden",
       "en-GB": "Hide Others"
+    },
+    "desktop.host": {
+      "de-DE": "Erreichbar für",
+      "en-GB": "Reachable For"
+    },
+    "desktop.host-all": {
+      "de-DE": "Alle im Netzwerk (0.0.0.0)",
+      "en-GB": "Everyone on the Network (0.0.0.0)"
+    },
+    "desktop.host-here": {
+      "de-DE": "Nur diesen Computer (127.0.0.1)",
+      "en-GB": "Only This Computer (127.0.0.1)"
+    },
+    "desktop.host-one": {
+      "de-DE": "Nur über {ip}",
+      "en-GB": "Only at {ip}"
     },
     "desktop.ignore": {
       "de-DE": "Namen auslassen",
@@ -4267,9 +4291,13 @@
       "de-DE": "Alles auswählen",
       "en-GB": "Select All"
     },
-    "desktop.server-about": {
-      "de-DE": "Diese App meldet sich von selbst an. Das Passwort brauchen nur andere Geräte.",
-      "en-GB": "This app signs in by itself. Only other devices need the password."
+    "desktop.server-on": {
+      "de-DE": "Server auf diesem Computer",
+      "en-GB": "Server on This Computer"
+    },
+    "desktop.server-on-about": {
+      "de-DE": "Aus: Fotos und Dateien bleiben nur in der Cloud.",
+      "en-GB": "Off: photos and files stay only in the cloud."
     },
     "desktop.servers-about": {
       "de-DE": "Am besten mindestens einen. Damit wird das Adressbuch abgeglichen.",
@@ -4291,14 +4319,6 @@
       "de-DE": "Wechseln",
       "en-GB": "Switch"
     },
-    "desktop.switch-cloud-about": {
-      "de-DE": "Was nur hier eingetragen wurde, bleibt auf diesem Computer gespeichert, kommt aber nicht in die Cloud. Danach einmal neu anmelden.",
-      "en-GB": "What was only entered here stays stored on this computer but doesn’t go to the cloud. Sign in again once afterwards."
-    },
-    "desktop.switch-cloud-title": {
-      "de-DE": "Wieder die Datenbank der Cloud nehmen?",
-      "en-GB": "Use the Cloud’s Database Again?"
-    },
     "desktop.switch-here-about": {
       "de-DE": "Beginnt mit allem, was jetzt da ist. Die Cloud bleibt unverändert, bekommt ab dann aber nichts Neues.",
       "en-GB": "It starts with everything there is now. The cloud stays as it is but gets nothing new from then on."
@@ -4306,6 +4326,22 @@
     "desktop.switch-here-title": {
       "de-DE": "Datenbank auf diesem Computer?",
       "en-GB": "Database on This Computer?"
+    },
+    "desktop.sync": {
+      "de-DE": "Abgleichen",
+      "en-GB": "Sync"
+    },
+    "desktop.sync-about": {
+      "de-DE": "Dann gilt hier das Adressbuch von dort. Was du bisher nur hier eingetragen hast, bleibt auf diesem Computer gespeichert, kommt aber nicht dorthin.",
+      "en-GB": "The address book from there then applies here. What you only entered here so far stays stored on this computer but doesn’t go there."
+    },
+    "desktop.sync-not": {
+      "de-DE": "Das Adressbuch wird noch nicht abgeglichen",
+      "en-GB": "The address book is not synced yet"
+    },
+    "desktop.sync-title": {
+      "de-DE": "Adressbuch mit {name} abgleichen?",
+      "en-GB": "Sync the Address Book With {name}?"
     },
     "desktop.this-computer": {
       "de-DE": "Dieser Computer",
@@ -10445,6 +10481,14 @@
       "de-DE": "Beliebig viel",
       "en-GB": "Any Amount"
     },
+    "storage.limit-set": {
+      "de-DE": "Speicherplatz begrenzen",
+      "en-GB": "Limit Space"
+    },
+    "storage.limited": {
+      "de-DE": "Höchstens {size}",
+      "en-GB": "At most {size}"
+    },
     "storage.map-hint": {
       "de-DE": "Kartenausschnitte und Adressen für offline",
       "en-GB": "Map sections and addresses for offline use"
@@ -10464,6 +10508,10 @@
     "storage.model-similar-hint": {
       "de-DE": "Modell, das ähnliche Texte findet",
       "en-GB": "Model that finds similar texts"
+    },
+    "storage.no-room": {
+      "de-DE": "Der Speicherplatz ist voll",
+      "en-GB": "No space left"
     },
     "storage.of": {
       "de-DE": "von {of}",
@@ -10532,6 +10580,10 @@
     "storage.total": {
       "de-DE": "{size} belegt",
       "en-GB": "{size} used"
+    },
+    "storage.total-of": {
+      "de-DE": "{size} von {of} belegt",
+      "en-GB": "{size} of {of} used"
     },
     "subEvents.add": {
       "de-DE": "Subtermin hinzufügen",

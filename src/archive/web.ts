@@ -1,12 +1,13 @@
 import { createServer, type IncomingMessage, type RequestListener, type ServerResponse } from 'node:http'
 import { createServer as createSecure } from 'node:https'
-import { createServer as createNet, type Socket } from 'node:net'
+import { createServer as createNet, type Server, type Socket } from 'node:net'
 import { Readable, type Duplex } from 'node:stream'
 import type { ReadableStream as NodeStream } from 'node:stream/web'
 import { WebSocketServer } from 'ws'
 import type { Client } from '../server/book'
 import { Door, IP, serve } from '../server/http'
 import { shownBy } from '../server/sessions'
+import { tr } from '@/i18n'
 import type { Archive } from './archive'
 import type { Secure } from './certificate'
 import type { Config } from './config'
@@ -22,6 +23,11 @@ import { OTHER_VERSION, refusal } from '../version'
 /** what signs in in its own ways: CardDAV, CalDAV, their profiles, AI programs */
 const OUTSIDE = /^\/(dav|caldav|mcp|oauth|principals|calendar|\.well-known|api\/profil)(\/|$)/
 const BOOK = /^\/parties\/[^/]+\/[^/]+/
+
+const safe = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+/** What a browser shows at its address: how to get in from there. */
+const front = (own: string, app = '') =>
+  `<!doctype html><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Contacts</title><style>body{font:16px/1.5 system-ui;max-width:26rem;margin:20vh auto;padding:0 1rem}code{user-select:all}</style><h1>Contacts</h1><p>${safe(tr('archive.front'))}</p><p><code>${safe(own)}</code></p><p><a href="${safe(app)}">${safe(tr('archive.front-open'))}</a></p>`
 
 export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers' | 'clients'>, secure?: Secure) {
   const allowed = (origin: string | undefined) => !origin || config.apps.includes(origin) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
@@ -43,7 +49,7 @@ export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers'
 
   const answer = async (req: IncomingMessage): Promise<Response> => {
     const url = urlOf(req), path = url.pathname
-    if (path === '/') return new Response('Contacts', { headers: { 'content-type': 'text/plain; charset=utf-8' } })
+    if (path === '/') return new Response(front(url.origin, config.apps[0]), { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" } })
     if (!outside(path) && !/^\/(api\/(check|who|sessions?|geo|place-link|snapchat-photo|ai)|parties)(\/|$)/.test(path)) return new Response('Not found', { status: 404 })
     const body = ['GET', 'HEAD'].includes(req.method!) ? undefined : (Readable.toWeb(req) as unknown as ReadableStream)
     const request = new Request(url, { method: req.method, headers: headersOf(req), body, ...(body ? { duplex: 'half' } : {}) } as RequestInit)
@@ -84,7 +90,7 @@ export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers'
   // both on the same port: whoever says hello the way TLS does gets that, and from another computer nothing else
   const plain = createServer(onRequest), tls = secure && createSecure(secure, onRequest)
   const open = new Set<Socket>()
-  const server = createNet((socket) => {
+  const onSocket = (socket: Socket) => {
     open.add(socket)
     socket.on('close', () => open.delete(socket))
     socket.on('error', () => socket.destroy())
@@ -98,7 +104,15 @@ export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers'
       to.emit('connection', socket)
       process.nextTick(() => socket.resume())
     })
-  })
+  }
+  const servers: Server[] = []
+  const hear = (host: string | undefined) =>
+    new Promise<void>((done, no) => {
+      const server = createNet(onSocket)
+      servers.push(server)
+      server.once('error', no)
+      server.listen(config.port, host, done)
+    })
   const lines = new WebSocketServer({ noServer: true, maxPayload: 200_000_000 })
   const upgrade = async (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const url = urlOf(req), request = new Request(url, { headers: headersOf(req) })
@@ -121,14 +135,16 @@ export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers'
   }
   for (const s of [plain, tls]) s?.on('upgrade', (req, socket, head) => void upgrade(req, socket, head).catch((err) => (console.error('upgrade', err), socket.destroy())))
   return {
-    listen: () =>
-      new Promise<void>((done, no) => {
-        server.once('error', no)
-        server.listen(config.port, config.network && config.password ? undefined : 'localhost', done)
-      }),
+    async listen() {
+      const network = config.network && !!config.password
+      if (network && !config.host) return hear(undefined)
+      // this computer always gets in, by either of its own addresses
+      await hear('127.0.0.1')
+      for (const host of ['::1', ...(network ? [config.host] : [])]) await hear(host).catch((err) => console.error('listen', host, err))
+    },
     close() {
       lines.clients.forEach((ws) => ws.terminate())
-      server.close()
+      for (const s of servers) s.close()
       for (const s of open) s.destroy()
     },
   }

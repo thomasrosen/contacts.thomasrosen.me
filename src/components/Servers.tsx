@@ -2,9 +2,11 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { ask } from '@/browser/page'
 import { Check, ChevronDown, HardDrive, Loader, Plus, TriangleAlert, X } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { tr } from '@/i18n'
+import { fmtBytes } from '@/lib/bytes'
 import { cn } from '@/lib/utils'
 import { enter, usedAt } from '@/model/door'
 import type { Media } from '@/model/media'
@@ -71,7 +73,32 @@ const Address = ({ value, bare, onChange }: { value: string; /** in a list that 
 )
 
 /** What takes how much space on a server. */
-export const UsedBy = ({ used: { free, ...parts } }: { used: Used }) => <StorageUse parts={parts} free={free} />
+export const UsedBy = ({ used: { free, most: _, ...parts } }: { used: Used }) => <StorageUse parts={parts} free={free} />
+
+const GB = 1e9
+/** As much as a disk may have. */
+export const BIG_LIMITS = [5, 10, 25, 50, 100, 250, 500, 1000, 2000, 5000, 10_000, 20_000].map((n) => n * GB)
+/** Small, below the bar: how much it may take at all. `most` undefined or Infinity: no limit. */
+export function LimitButton({ most = Infinity, limits, onChange }: { most?: number; limits: number[]; onChange: (bytes: number) => void }) {
+  const all = [...new Set([...limits, ...(Number.isFinite(most) ? [most] : [])])].filter(Number.isFinite).sort((a, b) => a - b)
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="mt-2 flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground">
+        {Number.isFinite(most) ? tr('storage.limited', { size: fmtBytes(most) }) : tr('storage.limit-set')}
+        <ChevronDown className="size-3.5" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-44">
+        <MenuRadioGroup value={String(most)} onValueChange={(v) => onChange(Number(v))}>
+          {[Infinity, ...all].map((n) => (
+            <MenuRadioItem key={n} value={String(n)} closeOnClick>
+              {n === Infinity ? tr('storage.limit-none') : fmtBytes(n)}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
 /** Why signing in did not work. */
 export const ENTER_ERRORS = { wrong: 'app.password-wrong', offline: 'servers.unreachable', often: 'app.password-often', old: 'servers.outdated', newer: 'servers.newer' } as const

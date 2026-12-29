@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import type { Desktop, DesktopState } from '../desktop/bridge'
+import { tr } from '../i18n'
 import { ask } from '../browser/page'
 import { enter, nowSignedIn, type Entered } from './door'
 import { hasUnsentFiles } from './sending'
-import { knownServers, mainServer, remember, signInTo } from './servers'
+import { knownServers, mainServer, remember, signInTo, type Known } from './servers'
 import { signOutAndWipe, waitForSync } from './sync'
 
 /*
@@ -80,6 +81,28 @@ export async function startAnew() {
   location.reload()
 }
 export const mainIsHere = () => !!now?.report?.id && mainServer().id === now.report.id
+
+/** The address book on this computer is kept the same with that server from now on, and becomes that one. '' or what went wrong, in words. */
+export async function syncWith({ url }: Known, password: string, wrong: (e: Exclude<Entered, Known>) => string): Promise<string> {
+  if (!(await canLeave())) return tr('desktop.not-sent')
+  const why = await desktop!.setServer({ folder: now!.report!.folder, database: 'cloud', cloud: url || location.origin, 'cloud-password': password })
+  if (why) return why
+  await signOutAndWipe()
+  const found = await enter(url, password)
+  if (typeof found === 'string') return wrong(found)
+  signInTo(found)
+  nowSignedIn()
+  location.reload()
+  return ''
+}
+/** The other way round: from now on it is only here. */
+export async function stopSync(): Promise<string> {
+  if (!(await canLeave())) return tr('desktop.not-sent')
+  if (!now?.report?.whole) return tr('desktop.not-whole')
+  const why = await desktop!.setServer({ folder: now.report.folder, database: 'local' })
+  if (!why) await startAnew()
+  return why
+}
 
 /** Easy to read and to type, and long enough: 20 letters and digits. */
 export function randomPassword() {

@@ -28,10 +28,12 @@ export type Used = {
   /** the rest of the database: entries and texts of files, addresses */
   data: number
   backups: number
-  /** still free on the disk */
+  /** so much it may still take: what is free on the disk, or less if somebody set a limit */
   free?: number
+  /** the most it may take, as somebody has set it */
+  most?: number
 }
-const PARTS = ['originals', 'previews', 'contacts', 'data', 'backups', 'free'] as const
+const PARTS = ['originals', 'previews', 'contacts', 'data', 'backups', 'free', 'most'] as const
 const asUsed = (u: Partial<Used> | undefined) => (u ? (Object.fromEntries(PARTS.flatMap((k) => (Number.isFinite(u[k]) && u[k]! >= 0 ? [[k, Math.round(u[k]!)]] : []))) as Used) : undefined)
 
 export type ServerInfo = { id: string; name: string; kind: ServerKind; seenAt: number; /** the cloud may delete an original as soon as this archive has it */ frees?: boolean; used?: Used; /** the addresses it can be reached at, from this computer or at home */ at?: string[] }

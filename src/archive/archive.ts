@@ -20,6 +20,7 @@ import { Peers } from '../server/peers'
 import { WrongFile } from '../server/ports'
 import { databaseOf, isPassword, OWN, readMark, stateOf, writeMark, type Config } from './config'
 import { openDatabase, type Database } from './database'
+import { bytesOf } from '../server/size'
 import { archiveFiles, originalsOf, sumsOf, type Sums } from './files'
 import { Bucket } from './r2'
 import { Folder, type Reading } from './scan'
@@ -74,6 +75,8 @@ export type Status = {
   reading: Reading
   /** how many originals are still to be loaded, how many of them did not work */
   loading: { left: number; failed: number; full: boolean }
+  /** nothing is left of what it may take (`maxStorage`) */
+  over: boolean
   /** previews still to be made or sent */
   previews: number
   /** changes the cloud does not have yet */
@@ -138,6 +141,7 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
     databaseBytes: db.bytes,
     used: () => ({ ...(relay ? {} : { originals: here().bytes }), previews: files.made(), backups: copiesBytes(), free: freeBytes() }),
     limits: { database: Infinity, files: Infinity },
+    most: bytesOf(config.maxStorage),
     files,
     cut: async () => {
       throw new Error('pictures are not cut here')
@@ -307,7 +311,7 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
   // ---------------------------------------------------------------- what the cloud has and this disk not
 
   const MISSING = `FROM media WHERE ready = 1 AND purged = 0 AND props NOT LIKE '%"written":true%' AND id NOT IN (SELECT media FROM mirrored) AND (away = 0 OR id IN (SELECT media FROM disk WHERE gone IS NULL))`
-  let loading = false, full = false
+  let loading = false, full = false, /** what it may still take, as far as somebody set it */ room = Infinity
   const loadSoon = later(1000, () => void load().catch((err) => console.error('load', err)))
   async function load() {
     // the folder first: much of it may lie there already
@@ -315,6 +319,7 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
     loading = true
     try {
       for (;;) {
+        room = config.maxStorage ? (book.used().free ?? Infinity) : Infinity
         const todo = sql.exec<{ id: string }>(`SELECT id ${MISSING} AND id NOT IN (SELECT media FROM tried WHERE next > ?) ORDER BY created_at DESC LIMIT 60`, Date.now()).toArray().map((r) => r.id)
         if (!todo.length || stopped) return
         let lost = false
@@ -336,8 +341,9 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
     if (!m || m.purged) return true
     try {
       if (!(await files.whereIs(id))) {
-        full = await files.full(m.size)
+        full = (await files.full(m.size)) || m.size > room
         if (full) return true
+        room -= m.size
         const res = await peers.main()!.server.request(`/media/${id}/original`)
         const sums = await files.take(id, res.body ?? new Blob([]).stream())
         has(id, sums)
@@ -432,6 +438,7 @@ export async function openArchive(config: Config, cloud: Access, changed: (s: St
       lost: count(`SELECT COUNT(DISTINCT media) AS n FROM disk WHERE gone IS NOT NULL AND media NOT IN (SELECT media FROM disk WHERE gone IS NULL) AND media IN (SELECT id FROM media WHERE purged = 0)`),
       reading: watched.reading,
       loading: { left: local || relay ? 0 : count(`SELECT COUNT(*) AS n ${MISSING}`), failed: count('SELECT COUNT(*) AS n FROM tried'), full },
+      over: !!config.maxStorage && (full || !book.used().free),
       previews: (!relay && pictures.can() ? count(`SELECT COUNT(*) AS n ${TODO}`) : 0) + count('SELECT COUNT(*) AS n FROM unsent'),
       waiting: peers.left(),
       faults: [...watched.faults].slice(0, 50),
