@@ -21,13 +21,9 @@ import { addOrgCategory, createPlace } from '@/model/places'
 import { getRoots, KIND } from '@/model/schema'
 import { addSource } from '@/model/sources'
 import { getSync } from '@/model/sync'
-<<<<<<< HEAD
 import { TIMED } from '../model/spoken'
 import { transcriptParts } from '../model/transcript'
-import { LETTER, TABLE, TALK, TEXT } from './files'
-=======
 import { LETTER, RECIPE, TABLE, TALK, TEXT } from './files'
->>>>>>> origin/main
 
 /*
  * The address book of the examples: a family, their friends, an observatory. All of it is invented,
