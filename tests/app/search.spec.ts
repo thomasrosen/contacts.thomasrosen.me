@@ -50,3 +50,35 @@ test('Handy: Die Suche bleibt unten und geht auf drei Wegen zu, ohne den Text zu
   await finds(page).getByRole('option', { name: other.name }).or(finds(page).getByRole('button', { name: other.name })).last().click()
   await expect(finds(page)).toHaveCount(0)
 })
+
+test('Das Suchfeld wächst mit Filtern und Text bis zu drei Zeilen, und Enter sucht', async ({ page }) => {
+  const me = await newPerson('Mira')
+  await openApp(page, me.id, { view: 'contacts' })
+  const field = page.locator('[data-search-field]').filter({ visible: true }), words = 'Personen 10 km um mich sortiert nach Namen '
+  const height = () => field.evaluate((el) => (el.closest('label') as HTMLElement).offsetHeight)
+  await field.fill('Mira')
+  expect(await height()).toBe(48)
+  await field.fill(`${words}und Orte`)
+  expect(await height()).toBeGreaterThan(48)
+  await field.fill(words.repeat(8))
+  expect(await height()).toBe(96)
+  await field.fill('Mira')
+  expect(await height()).toBe(48)
+  await field.press('Enter')
+  await expect(field).not.toBeFocused()
+
+  // now a chip in the field, and the text begins right behind it
+  await expect(field).toHaveValue('')
+  const starts = () => field.evaluate((el) => ({ right: parseFloat(getComputedStyle(el).textIndent), down: parseFloat(getComputedStyle(el).paddingTop) }))
+  await field.fill('Nora')
+  const at = await starts()
+  expect(at.right).toBeGreaterThan(40)
+  expect(at.down).toBe(0)
+  expect(await height()).toBe(48)
+  // a first word that does not fit behind it begins a line of its own
+  await field.fill('Donaudampfschifffahrtsgesellschaftsk')
+  expect(await starts()).toEqual({ right: 0, down: 24 })
+  await field.fill('')
+  await field.press('Backspace')
+  expect(await starts()).toEqual({ right: 0, down: 0 })
+})

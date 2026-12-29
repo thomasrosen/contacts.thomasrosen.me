@@ -6,7 +6,7 @@ import { AllFinds, RecentFinds, SearchHelp } from './Finds'
 export function SearchPage() {
   const { filter, setFilter } = useApp()
   const box = useRef<HTMLDivElement>(null)
-  const focus = () => document.querySelector<HTMLInputElement>('[data-search-field]')?.focus()
+  const focus = () => document.querySelector<HTMLTextAreaElement>('[data-search-field]')?.focus()
   const write = (query: string) => {
     setFilter({ ...filter, query })
     box.current?.scrollTo({ top: 0 })

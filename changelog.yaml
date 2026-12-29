@@ -10,6 +10,16 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.4.1
+  summary:
+    de-DE: Lange Suchen sind nicht mehr abgeschnitten.
+    en-GB: Long searches are no longer cut off.
+  changes:
+    - area: search
+      text:
+        de-DE: Das Suchfeld wächst bis zu drei Zeilen, erst danach scrollt es. Gewählte Filter stehen darin wie Wörter im Text.
+        en-GB: The search field grows up to three lines and only then scrolls. Chosen filters stand in it like words in the text.
+
 - version: 1.4.0
   summary:
     de-DE: Die Desktop-App zeigt, unter welchen Adressen dein Server erreichbar ist, und gleicht das Adressbuch mit einem hinzugefügten Server ab. Bei jedem Server steht, wie viel Platz belegt und frei ist.
