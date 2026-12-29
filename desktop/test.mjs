@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFile
 import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
-import { _electron } from '@playwright/test'
+import { _electron, chromium } from '@playwright/test'
 
 /*
  * Tries out the built app: setting it up, the server without a window, an address book that is only on
@@ -60,6 +60,18 @@ const iAm = async (page) => {
   await fields.nth(0).fill('Mira')
   await fields.nth(1).fill('Sommer')
   await page.locator('button[type=submit]').click()
+}
+/** Opened as somebody does it, without Playwright in between; it only looks at the window afterwards. */
+const openByHand = async (exe) => {
+  const port = 9333
+  spawn(exe, [...args, `--remote-debugging-port=${port}`], { env, stdio: 'ignore', detached: true }).unref()
+  for (let n = 0; n < 60; n++) {
+    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 5000 }).catch(() => undefined), page = browser?.contexts()[0]?.pages()[0]
+    if (page?.url().startsWith(CLOUD)) return { browser, page }
+    await browser?.close()
+    await wait(500)
+  }
+  throw new Error('The app has no window')
 }
 const open = async () => {
   const e = await _electron.launch({ executablePath: exe, args, env, timeout: 60_000 }).catch((err) => {
@@ -320,11 +332,12 @@ if (windows) {
       }
     }
   }
-  e = await _electron.launch({ executablePath: exe, args, env, timeout: 60_000 })
-  page = await e.firstWindow()
-  await page.waitForLoadState()
+  const byHand = await openByHand(exe)
+  page = byHand.page
+  await until('Nach dem Beenden geht die App wieder auf, mit den Kontakten', () => page.getByText('Mira Sommer').first().isVisible())
   check('Beim Anmelden öffnen: eingetragen, ohne Fenster', (await set(true)) === true && atLogin().length === 1 && atLogin()[0].includes('--quiet'), atLogin().join())
   check('Beim Anmelden öffnen: wieder ausgetragen', (await set(false)) === false && atLogin().length === 0, atLogin().join())
+  await byHand.browser.close()
   await quit()
 
   // the installer puts the app among the programs of whoever is signed in: only where nobody has one of their own

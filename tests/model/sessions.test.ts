@@ -190,6 +190,9 @@ test('Das Passwort kann als Prüfsumme hinterlegt sein', async () => {
   expect(await passwordOf(execFileSync('node', ['scripts/password.mjs'], { input: `${PASSWORD}\n`, encoding: 'utf8' }))!.is(PASSWORD)).toBe(true)
 })
 
+/** What others on this computer may do with a file. Windows has no such numbers: there the folder it lies in (%APPDATA%) is only for its owner. */
+const othersMay = (file: string) => (process.platform === 'win32' ? 0 : statSync(file).mode & 0o77)
+
 test('Das Archiv: eigenes Zertifikat, über das Netzwerk nur mit HTTPS, die Sitzung in einer Datei nur für einen selbst', async () => {
   const s = await server(), file = join(root, 'archiv.yaml'), port = 4900 + (Number(process.env.VITEST_POOL_ID ?? 0) % 50)
   const config = { ...DEFAULTS, id: 'x', folder: root, password: '', port }
@@ -198,7 +201,7 @@ test('Das Archiv: eigenes Zertifikat, über das Netzwerk nur mit HTTPS, die Sitz
   expect(readConfig(file)!.cloud.password).toBeUndefined()
   const secure = certificateOf(file, config)!
   expect(certificateOf(file, config)).toEqual(secure)
-  expect(statSync(join(root, 'archiv.key.pem')).mode & 0o77).toBe(0)
+  expect(othersMay(join(root, 'archiv.key.pem'))).toBe(0)
   // it can't vouch for anything else
   expect(execFileSync('openssl', ['x509', '-noout', '-text', '-in', join(root, 'archiv.cert.pem')], { encoding: 'utf8' })).toMatch(/CA:FALSE/)
   const door = openDoor(config, { book: s.book, clients: s.clients, peers: { request: (r: Request) => s.book.request(r), moved() {} } as unknown as Archive['peers'] }, secure)
@@ -217,7 +220,7 @@ test('Das Archiv: eigenes Zertifikat, über das Netzwerk nur mit HTTPS, die Sitz
 
   const store = fileSessions(join(root, 'archiv.session.json'))
   await enter(store)
-  expect(statSync(join(root, 'archiv.session.json')).mode & 0o77).toBe(0)
+  expect(othersMay(join(root, 'archiv.session.json'))).toBe(0)
   expect(readFileSync(join(root, 'archiv.session.json'), 'utf8')).not.toContain(PASSWORD)
   const before = readFileSync(join(root, 'archiv.session.json'), 'utf8')
   // a program that starts again finds it, and it is another one after that
@@ -241,15 +244,13 @@ test('Windows hat kein openssl: Dasselbe Zertifikat entsteht auch ohne', async (
   const file = join(root, 'archiv.yaml'), mine = join(root, 'ohne.cert.pem')
   certificateOf(file, { ...DEFAULTS, id: 'x', folder: root, password: '' })
   writeFileSync(mine, own.cert)
-  const read = (path: string) => {
-    const text = execFileSync('openssl', ['x509', '-noout', '-text', '-in', path], { encoding: 'utf8' })
-    return text.slice(text.indexOf('X509v3 extensions')).replace(/Signature (Algorithm|Value)[^]*$/, '').replace(/(\s|^)([0-9A-F]{2}:){19}[0-9A-F]{2}(?=\s)/g, ' key')
-  }
-  expect(read(mine)).toBe(read(join(root, 'archiv.cert.pem')))
+  const textOf = (path: string) => execFileSync('openssl', ['x509', '-noout', '-text', '-in', path], { encoding: 'utf8' }).replaceAll('\r', ''), texts = [textOf(mine), textOf(join(root, 'archiv.cert.pem'))]
+  const read = (text: string) => text.slice(text.indexOf('X509v3 extensions')).replace(/Signature (Algorithm|Value)[^]*$/, '').replace(/(\s|^)([0-9A-F]{2}:){19}[0-9A-F]{2}(?=\s)/g, ' key')
+  expect(read(texts[0])).toBe(read(texts[1]))
   for (const what of ['Issuer', 'Subject', 'Signature Algorithm', 'Public Key Algorithm', 'ASN1 OID']) {
-    const line = (path: string) => execFileSync('openssl', ['x509', '-noout', '-text', '-in', path], { encoding: 'utf8' }).split('\n').find((l) => l.trim().startsWith(`${what}:`))?.replace(/\s+/g, ' ')
-    expect(line(mine)).toBe(line(join(root, 'archiv.cert.pem')))
-    expect(line(mine)).toBeTruthy()
+    const line = (text: string) => text.split('\n').find((l) => l.trim().startsWith(`${what}:`))?.replace(/\s+/g, ' ')
+    expect(line(texts[0])).toBe(line(texts[1]))
+    expect(line(texts[0])).toBeTruthy()
   }
   expect(execFileSync('openssl', ['verify', '-x509_strict', '-CAfile', mine, mine], { encoding: 'utf8' })).toMatch(/OK/)
 
