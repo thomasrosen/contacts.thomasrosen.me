@@ -391,3 +391,11 @@ export const searchTask = ({ text, labels, relations }: SearchToRead, today = ne
 /** The line it answered with; whether it is one of the language, the app checks (searchLanguage.ts). */
 export const checkSearch = (answer: unknown): string =>
   str(answer).split('\n').map((l) => l.replace(/^[\s`]*(?:→\s*)?|[\s`]+$/g, '')).find(Boolean)?.slice(0, 1000) ?? ''
+
+// ---------------------------------------------------------------- models a server runs itself
+
+/**
+ * A model that can be loaded onto the computer a server runs on. `job`: what it is for; of those with the same one,
+ * only one is there at a time. `state`: none = not loaded. `part`: how much of it is, 0 to 1. `room`: the disk is too full for it.
+ */
+export type HomeModel = { id: string; name: string; job: 'speech'; bytes: number; state: 'none' | 'loading' | 'ready' | 'failed'; part?: number; room?: boolean }

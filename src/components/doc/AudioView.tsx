@@ -19,6 +19,7 @@ import { heardOpen, meantVoices, NUMBERED } from '@/model/voices'
 import { addTranscript, makeTranscript, useWriting } from '@/model/transcribe'
 import { saidIn, speakerText, transcriptParts } from '@/model/transcript'
 import { HelpButton } from '../Help'
+import { SpeechOffer, useModelHomes } from '../ModelOffer'
 import { Notes } from '../Notes'
 import { Markdown } from '../Markdown'
 import { PersonPicker } from '../PersonPicker'
@@ -134,12 +135,12 @@ function Speakers({ t, known }: { t: Media; /** those are asked about where the 
 
 /** Writes the words down here, begins an empty transcript, or takes a text that is there already. */
 function NewTranscript({ m }: { m: Media }) {
-  const { doc, user } = useApp(), writing = useWriting(), [error, setError] = useState(''), [home, setHome] = useState(false)
+  const { doc, user } = useApp(), writing = useWriting(), [error, setError] = useState(''), [home, setHome] = useState(false), homes = useModelHomes()
   useEffect(() => {
     let here = true
     void listener().then((url) => here && setHome(!!url))
     return () => void (here = false)
-  }, [m.id])
+  }, [m.id, homes])
   const texts = documents().filter((x) => docKind(x) === 'text' && !isCode(x) && !x.props.transcriptOf).slice(0, 12)
   const run = async (speakers: boolean) => {
     setError('')
@@ -188,6 +189,12 @@ function NewTranscript({ m }: { m: Media }) {
         <HelpButton id="recordings" />
       </div>
       {error && <span className="text-sm text-destructive">{error}</span>}
+      {/* in many videos nobody says anything */}
+      {(!isVideo(m) || !!m.props.heard?.voices?.length) && (
+        <div className="mt-1 w-full empty:hidden">
+          <SpeechOffer />
+        </div>
+      )}
     </div>
   )
 }

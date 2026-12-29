@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { unpack } from '../../src/archive/speech'
+import { Ears, speechModels, unpack } from '../../src/archive/speech'
 import { wordsOf } from '../../src/archive/speechChild'
 import { wav } from '../../src/model/aiSound'
 import { timedParts, timesIn, wordAt, wordTimes } from '../../src/model/spoken'
@@ -32,6 +32,41 @@ describe('a model on the computer of the server', () => {
   it('says whether it can listen', async () => {
     const status = async (e: AiEnv) => ((await (await ai(new Request('https://app.test/api/ai/status'), e)).json()) as { speech: string }).speech
     expect([await status(env()), await status(env({ ready: () => false })), await status(env({ ready: () => true }))]).toEqual(['none', 'none', 'ready'])
+  })
+  it('says whether models can run there, and loads and deletes them', async () => {
+    const at = async (e: AiEnv, body?: object) => {
+      const res = await ai(new Request(`https://app.test/api/ai/${body ? 'models' : 'status'}`, body ? { method: 'POST', body: JSON.stringify(body) } : {}), e)
+      return [res.status, await res.json()]
+    }
+    // at Cloudflare
+    expect(await at(env())).toMatchObject([200, { runs: false, models: [] }])
+    expect((await at(env(), { load: 'parakeet' }))[0]).toBe(503)
+    const models = [{ id: 'parakeet', name: 'Parakeet', job: 'speech', bytes: 5, state: 'none' }], load = vi.fn(async () => {}), remove = vi.fn(async () => {})
+    const home = { ...env(), MODELS: { list: () => models, load, remove } } as unknown as AiEnv
+    expect(await at(home)).toMatchObject([200, { runs: true, models }])
+    expect((await at(home, { load: 'parakeet' }))[0]).toBe(200)
+    expect((await at(home, { remove: 'parakeet' }))[0]).toBe(200)
+    expect((await at(home, { load: '../other' }))[0]).toBe(400)
+    expect([load.mock.calls, remove.mock.calls]).toEqual([[['parakeet']], [['parakeet']]])
+  })
+  it.runIf(speechModels().length)('changes the model while it runs', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ears-')), [{ id }] = speechModels(), kept: unknown[] = []
+    vi.stubGlobal('fetch', async () => Promise.reject(new Error('no internet')))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const ears = new Ears(dir, undefined, () => {}, (m) => kept.push(m)), state = () => ears.list().find((m) => m.id === id)?.state
+    expect([ears.ready(), state()]).toEqual([false, 'none'])
+    await expect(ears.hear(new ArrayBuffer(2))).rejects.toThrow()
+    await ears.load(id)
+    await vi.waitFor(() => expect(state()).toBe('failed'))
+    // once more: tried again, not chosen again
+    await ears.load(id)
+    expect(existsSync(join(dir, id))).toBe(true)
+    await ears.remove('other')
+    await ears.remove(id)
+    expect([state(), existsSync(join(dir, id)), kept]).toEqual(['none', false, [id, undefined]])
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    rmSync(dir, { recursive: true })
   })
   it('takes only the sound the app makes', async () => {
     const file = await sound.arrayBuffer(), other = file.slice(0)
