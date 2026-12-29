@@ -18,7 +18,7 @@ import { setIdentity } from '@/model/identities'
 import { docTitle, namedIn, notOn, similarTo } from '@/model/documents'
 import { useMediaTexts, textNow } from '@/model/mediaText'
 import { useDocVersion } from '@/hooks/useY'
-import { docKind, hasPicture, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
+import { answerMaker, askedMakers, docKind, hasPicture, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { makersOf, shownOn } from '@/model/mediaFilter'
 import { linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion, want } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
@@ -48,6 +48,7 @@ import { SwitchRow } from '../calendar/setting-row'
 import { Notes } from '../Notes'
 import { Inside, Linked } from '../doc/Inside'
 import { Versions } from '../doc/Versions'
+import { MakerAnswer } from './MakerQuestions'
 import { LabelsGroup } from './LabelsGroup'
 import { SheetRows, useShowSheet } from './SheetGroup'
 import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
@@ -226,10 +227,10 @@ function OnIt({ m }: { m: Media }) {
 }
 const round = 'flex size-8 shrink-0 items-center justify-center rounded-full transition-colors'
 
-/** Who took the photo, filmed the video, wrote the document: one or several. */
+/** Who took the photo, filmed the video, wrote the document: one or several. Whoever probably did is asked about first. */
 function MadeBy({ m }: { m: Media }) {
   const { doc, user, clickThing } = useApp()
-  const makers = makersOf(doc, m)
+  const makers = makersOf(doc, m), asked = [...new Set(askedMakers(m).map((id) => resolveWho(doc, id)))]
   const save = (madeBy: string[]) => patchMedia(m.id, { by: user, props: { madeBy } })
   const add = (id: string) => save([...makers, id])
   return (
@@ -243,6 +244,13 @@ function MadeBy({ m }: { m: Media }) {
           <button className={cn(round, '-mr-1.5 text-muted-foreground hover:bg-muted')} title={tr('common.remove')} aria-label={tr('photoPanel.maker-remove', { id: thingTitle(doc, id) })} onClick={() => save(makers.filter((x) => x !== id))}>
             <X className="size-4" />
           </button>
+        </div>
+      ))}
+      {asked.map((id) => (
+        <div key={id} className="flex items-center gap-3 px-3 py-2">
+          <ThingIcon id={id} size={32} />
+          <RowText title={tr('makers.ask', { name: thingTitle(doc, id) })} />
+          <MakerAnswer onAnswer={(yes) => patchMedia(m.id, answerMaker(m, user, yes))} />
         </div>
       ))}
       {m.props.madeWith && (
