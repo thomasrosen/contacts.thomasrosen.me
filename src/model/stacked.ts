@@ -5,13 +5,13 @@ import { jsonBody, request } from '@/browser/page'
 import { useDocVersion } from '@/hooks/useY'
 import { partsOf } from './address'
 import { eventArea } from './eventArea'
-import { eventSpans } from './eventTime'
+import { pilesAsk } from './eventTime'
 import { placeOf } from './geoPeople'
-import type { Piles, Stacks } from './mediaFar'
-import { useLibraryChanges } from './mediaStore'
+import type { Piles, PilesOf, Stacks } from './mediaFar'
+import { mediaOf, useLibraryChanges } from './mediaStore'
 import { liveThings, memoDoc, propsOf } from './ops'
 import { setPiles, setTowns } from './pileNames'
-import { findPile, flat, type Pile, type Span } from './piles'
+import { findPile, flat, scopeKey, scopeOf, type Pile, type Scope } from './piles'
 import { frontLabels } from './places'
 
 /*
@@ -90,15 +90,15 @@ export function useStacks(doc: Y.Doc, on = true): Map<string, string[]> {
   return useKnown((k) => (on ? k.by : NONE))
 }
 
-/** Of several of one stack only the best one, where the first of them stood. `stacks`: which others it stands for, itself first. */
-export function fold<T extends { id: string }>(list: T[], by: Map<string, string[]>): { list: T[]; stacks: Map<string, string[]> } {
+/** Of several of one stack only the best one, where the first of them stood. `stacks`: which others it stands for, itself first. `apart`: those that stand for something else already. */
+export function fold<T extends { id: string }>(list: T[], by: Map<string, string[]>, apart?: Map<string, unknown>): { list: T[]; stacks: Map<string, string[]> } {
   const stacks = new Map<string, string[]>()
   if (!by.size) return { list, stacks }
   const here = new Map<string, T>()
-  for (const m of list) if (by.has(m.id)) here.set(m.id, m)
+  for (const m of list) if (by.has(m.id) && !apart?.has(m.id)) here.set(m.id, m)
   const seen = new Set<string[]>(), out: T[] = []
   for (const m of list) {
-    const stack = by.get(m.id)
+    const stack = apart?.has(m.id) ? undefined : by.get(m.id)
     if (!stack) {
       out.push(m)
       continue
@@ -114,10 +114,19 @@ export function fold<T extends { id: string }>(list: T[], by: Map<string, string
 
 // ---------------------------------------------------------------- stacks in stacks
 
-const usePiled = create<{ /** undefined: not known yet */ items?: (string | Pile)[]; of: string }>(() => ({ of: '' }))
-let events: Span[] = [], of: { doc: Y.Doc; version: number; at: number } | undefined
-const piles = asking<Piles>('/media/find/piles', () => ({ events, front, known: usePiled.getState().of }), ({ of, items }) => items && usePiled.setState({ of, items }))
-setPiles((id) => findPile(usePiled.getState().items ?? [], id))
+/** What is known of each kind of stacks (`scopeKey`); without `items`: nothing yet. */
+type Piled = { items?: (string | Pile)[]; of: string }
+const usePiled = create<Record<string, Piled | undefined>>(() => ({}))
+let told: ReturnType<typeof pilesAsk> | undefined, of: { doc: Y.Doc; version: number; at: number } | undefined
+const askers = new Map<string, ReturnType<typeof asking>>()
+/** One question for each kind of stacks. */
+function piles(scope: Scope) {
+  const key = scopeKey(scope)
+  let q = askers.get(key)
+  if (!q) askers.set(key, (q = asking<Piles>('/media/find/piles', () => ({ ...scope, events: [], ...told, front, known: usePiled.getState()[key]?.of }) satisfies PilesOf, ({ of, items }) => items && usePiled.setState({ [key]: { of, items } }))))
+  return q
+}
+setPiles((id) => findPile(usePiled.getState()[scopeKey(scopeOf(id))]?.items ?? [], id), mediaOf)
 
 setTowns((doc) =>
   memoDoc(doc, 'pileTowns', { keys: ['adr'] }, () => {
@@ -131,20 +140,20 @@ setTowns((doc) =>
 )
 
 const EMPTY: (string | Pile)[] = []
-/** What lies in the whole gallery (`id` ''), or in one of its stacks; undefined: not known yet. */
-export function usePile(doc: Y.Doc, id: string, on = true): (string | Pile)[] | undefined {
+/** What lies in one of the stacks, or in all of them (`id` ''; `scope` says which); undefined: not known yet. */
+export function usePile(doc: Y.Doc, id: string, on = true, scope: Scope = scopeOf(id)): (string | Pile)[] | undefined {
   const changes = useLibraryChanges(), version = useDocVersion(doc, { throttleMs: 2000 }), labels = frontLabels(doc).join(' ')
   // the stacks of nearly equal ones are a part of it: when they are other ones, so is this
-  const same = useKnown((k) => k.of)
+  const same = useKnown((k) => k.of), key = scopeKey(id ? scopeOf(id) : scope)
   const prepare = () => {
     front = labels ? labels.split(' ') : []
     // thousands of events take a moment; where a town is can also become known without a change of the address book
     if (of?.doc === doc && of.version === version && Date.now() - of.at < 30_000) return
     of = { doc, version, at: Date.now() }
-    events = eventSpans(doc, (d, e) => eventArea(d, e).area)
+    told = pilesAsk(doc, (d, e) => eventArea(d, e).area)
   }
-  useAsking(piles, on, prepare, [changes, version, labels, same])
-  const items = usePiled((p) => (on ? p.items : undefined))
+  useAsking(piles(id ? scopeOf(id) : scope), on, prepare, [changes, version, labels, same])
+  const items = usePiled((p) => (on ? p[key]?.items : undefined))
   return useMemo(() => items && (id ? (findPile(items, id)?.items ?? EMPTY) : items), [items, id])
 }
 /** The photos in one stack; undefined: not known yet. */

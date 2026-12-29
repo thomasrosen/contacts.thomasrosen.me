@@ -1,6 +1,6 @@
 import { hasPicture, type Media } from './media'
 import type { Like } from './photoAlike'
-import type { Pile, Span } from './piles'
+import type { Pile, Scope, Span } from './piles'
 import type { Pictured } from './stacks'
 
 /*
@@ -50,8 +50,12 @@ export type Rest = { entries: Media[]; next?: string }
 export type Counts = [string, number, string][]
 /** All stacks (stacks.ts), in each the one on top first; without: nothing changed since `of`. `left`: so many photos still have to be compared. */
 export type Stacks = { of: string; left: number; stacks?: string[][] }
-/** What stacks in stacks (piles.ts) are asked for with: the events of the address book, and as with `Stacks` the labels that count for the front. */
-export type PilesOf = { events: Span[]; front: string[]; known?: string }
+/**
+ * What stacks in stacks (piles.ts) are asked for with: the events of the address book, and as with `Stacks` the
+ * labels that count for the front. The server knows nothing of the address book: `labels` are those there are, for
+ * whatever was given one by hand, and for what was found on pictures and on files; `now`: who somebody merged is by now.
+ */
+export type PilesOf = { events: Span[]; front: string[]; labels?: { all: string[]; media: string[]; file: string[] }; now?: [string, string][]; known?: string } & Partial<Scope>
 /** Without `items`: they are as they were with this `of`. */
 export type Piles = { of: string; items?: (string | Pile)[] }
 /** What photos are looked for that are similar to a photo of the library, or to this (`like`), and of a file that is not in it which are in one stack with it. */

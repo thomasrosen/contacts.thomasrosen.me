@@ -3,7 +3,7 @@ import type * as Y from 'yjs'
 import type { GuideKind } from './guide'
 import { isDocument, isVideo, sameSpot, type AutoLabel, type Circle, type Media, type MediaPatch } from './media'
 import { orgCategories, type LabelFor, type OrgCategory } from './places'
-import { colorNames } from './photoColors'
+import { COLOR_NAMES, colorNames } from './photoColors'
 import { isShot } from './screenshots'
 import { fold } from './text'
 import { textsOf } from './words'
@@ -29,6 +29,11 @@ const OWN: string[] = [ALGORITHM, ...Object.values(MODELS)]
 /** The labels the app gives by itself: their ids are fixed (DEFAULTS in places.ts). */
 export type AutoKey = 'inside' | 'outside' | 'day' | 'night' | 'nature' | 'city' | 'people' | 'portrait' | 'group' | 'document' | 'receipt' | 'poster' | 'screenshot' | 'voicemail' | 'recipe' | 'howto'
 export const labelId = (key: string) => `org-category-${key}`
+
+/** Main colours are labels too, up to five of each picture. */
+export const COLOR_LABELS: ReadonlySet<string> = new Set(COLOR_NAMES.map(labelId))
+/** Half of all photos have them: they say nothing about what belongs together. */
+export const DULL: ReadonlySet<string> = new Set([...COLOR_LABELS, ...(['inside', 'outside', 'day', 'night', 'people', 'portrait', 'group'] satisfies AutoKey[]).map(labelId)])
 
 export type LabelOn = OrgCategory & { /** '' by hand, else who found it */ by: string }
 

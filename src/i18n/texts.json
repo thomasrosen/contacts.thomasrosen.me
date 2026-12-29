@@ -4895,6 +4895,10 @@
       "de-DE": "Andere",
       "en-GB": "Other"
     },
+    "documents.stack-n": {
+      "de-DE": "Stapel mit {n} Dateien",
+      "en-GB": "Stack of {n} files"
+    },
     "documents.tables": {
       "de-DE": "Tabellen",
       "en-GB": "Tables"
@@ -8641,9 +8645,25 @@
       "de-DE": "Welche Fotos",
       "en-GB": "Which photos"
     },
+    "piles.by": {
+      "de-DE": "Stapeln nach",
+      "en-GB": "Stack By"
+    },
+    "piles.by-match": {
+      "de-DE": "Zusammenhang",
+      "en-GB": "What Belongs Together"
+    },
+    "piles.by-type": {
+      "de-DE": "Dateityp",
+      "en-GB": "File Type"
+    },
     "piles.guide": {
       "de-DE": "Anleitung",
       "en-GB": "Instructions"
+    },
+    "piles.screenshots": {
+      "de-DE": "Screenshots",
+      "en-GB": "Screenshots"
     },
     "piles.trip": {
       "de-DE": "Reise",

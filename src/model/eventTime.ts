@@ -1,10 +1,11 @@
 import type * as Y from 'yjs'
 import { endOf, eventPeople, eventsAbove, liveEvents, mainEventOf, splitWhen, type EventInfo } from './events'
 import type { LngLat } from './geoData'
-import { propsOf } from './ops'
+import type { PilesOf } from './mediaFar'
+import { mergedIds, propsOf } from './ops'
 import { parseDateParts } from './period'
 import type { Span } from './piles'
-import { whereIs } from './places'
+import { orgCategories, whereIs, type LabelFor } from './places'
 import type { YProp } from './schema'
 
 /*
@@ -73,4 +74,9 @@ export function eventSpans(doc: Y.Doc, areaOf = spotArea): Span[] {
     const says = area || clock || (e.end && splitWhen(e.end).date !== date) || (['host', 'guest'] as const).some((role) => eventPeople(doc, e.t, role).length)
     return { id: e.id, ...(above ? { above } : {}), ...(time && (area || time.exact) && says ? { from: time.from, to: time.to, ...(area ? { area } : {}), ...(time.exact ? {} : { rough: true }) } : {}) }
   })
+}
+/** What a server can't know of the address book when it is asked for stacks (`PilesOf`). */
+export function pilesAsk(doc: Y.Doc, areaOf = spotArea): Pick<PilesOf, 'events' | 'labels' | 'now'> {
+  const all = orgCategories(doc), forUse = (u: LabelFor) => all.filter((c) => c.uses.includes(u)).map((c) => c.id)
+  return { events: eventSpans(doc, areaOf), labels: { all: all.map((c) => c.id), media: forUse('media'), file: forUse('file') }, now: mergedIds(doc) }
 }

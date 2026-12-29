@@ -1,9 +1,10 @@
 import type { Accounts, Invited } from '@/model/account'
-import type { Likes, Piles, Stacks } from '@/model/mediaFar'
+import type { Likes, Piles, PilesOf, Stacks } from '@/model/mediaFar'
 import type { Allowed } from '@/server/allowed'
 import 'fake-indexeddb/auto'
 import type { DeviceStorage, FromServer, ToWorker, Way } from '@/browser/messages'
 import { FILES } from './files'
+import { stacksFor } from './stacks'
 import picture from './example.webp'
 import type { Archived, ServerInfo } from '@/server/homes'
 import type { SessionInfo } from '@/server/sessions'
@@ -101,7 +102,7 @@ class Played extends Silent {
       // the address book is empty (y-protocols: sync, step 2)
     } else if ('sync' in m) m.sync[0] === 0 && m.sync[1] === 0 && this.say({ sync: new Uint8Array([0, 1, 2, 0, 0]) })
     else if ('ask' in m)
-      void answer(new URL(m.path, location.href), m.method ?? 'GET').then(async (r) => this.say({ answer: m.ask, status: r.status, headers: Object.fromEntries(r.headers), body: await r.arrayBuffer() }))
+      void answer(new URL(m.path, location.href), m.method ?? 'GET', m.body).then(async (r) => this.say({ answer: m.ask, status: r.status, headers: Object.fromEntries(r.headers), body: await r.arrayBuffer() }))
   }
 }
 
@@ -124,7 +125,7 @@ const realFetch = window.fetch.bind(window)
 const isServer = (url: URL) => url.origin === location.origin && /^\/(parties|api|dav|caldav)\//.test(url.pathname)
 let photo: Promise<Blob> | undefined
 
-async function answer(url: URL, method: string): Promise<Response> {
+async function answer(url: URL, method: string, body?: unknown): Promise<Response> {
   const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
   if (path === '/device/way') return Response.json({ url: '', token: '', until: Date.now() + 3_600_000 } satisfies Way)
   if (path === '/device/sources') return Response.json({})
@@ -150,7 +151,7 @@ async function answer(url: URL, method: string): Promise<Response> {
   if (path === '/media/find/dates') return Response.json([])
   if (path === '/media/many') return Response.json({ entries: 0, until: 0, ids: 0 })
   if (path === '/media/find/stacks') return Response.json({ of: 'a', left: 0, stacks: [['photo-3', 'photo-1', 'photo-4']] } satisfies Stacks)
-  if (path === '/media/find/piles') return Response.json({ of: 'a', items: ['photo-2', 'photo-3', 'photo-1', 'photo-4', { id: 'trip:photo-10', from: Date.now() - 40 * 86_400_000, to: Date.now() - 34 * 86_400_000, cover: ['photo-6', 'photo-8', 'photo-5'], items: ['photo-5', 'photo-6', { id: 'day:photo-10', from: Date.now() - 40 * 86_400_000, to: Date.now() - 40 * 86_400_000, cover: ['photo-8', 'photo-9', 'photo-10'], items: ['photo-7', 'photo-8', 'photo-9', 'photo-10'] }] }] } satisfies Piles)
+  if (path === '/media/find/piles') return Response.json({ of: 'a', items: stacksFor(JSON.parse(String(body ?? '{}')) as PilesOf) } satisfies Piles)
   if (path === '/media/find/similar') return Response.json({ stack: [], similar: [2, 5, 6, 7, 8, 9, 10].map((n) => `photo-${n}`) } satisfies Likes)
   if (path === '/media/previews') return new Response(null, { status: 404 })
   if (method !== 'GET') return Response.json({})
@@ -169,7 +170,7 @@ async function answer(url: URL, method: string): Promise<Response> {
 }
 window.fetch = (input, init) => {
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.href)
-  return isServer(url) ? answer(url, init?.method ?? 'GET') : realFetch(input, init)
+  return isServer(url) ? answer(url, init?.method ?? 'GET', init?.body) : realFetch(input, init)
 }
 const openRequest = XMLHttpRequest.prototype.open
 XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: unknown[]) {
