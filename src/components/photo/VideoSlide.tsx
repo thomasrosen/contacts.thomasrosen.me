@@ -27,7 +27,9 @@ import { thingTitle } from './things'
 
 /** how long a comment is shown while its time goes by */
 const SHOWN = 5
-/** One video in the row: its picture with who is on it, until it plays. Nothing of it is loaded before, and then only what is watched. */
+/** Somebody's data plan. */
+const saving = !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData
+/** One video in the row: its picture with who is on it, until it plays. Before that only its beginning is loaded, and then only what is watched. */
 export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compact }: { m: Media; now: boolean; w: number; h: number; left: number; show: boolean; /** nothing over it */ bare: boolean; /** how far above the end the controls are */ foot: string; compact: boolean }) {
   const src = useAnySrc(m, 1600)
   const video = useRef<HTMLVideoElement>(null)
@@ -174,7 +176,8 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
             src={sources[nth]}
             // the one before did not work
             autoPlay={nth > 0}
-            preload="none"
+            // what a player has to know before it can begin (up to a megabyte): only for the one that is open, then it starts at the tap
+            preload={saving ? 'none' : 'metadata'}
             playsInline
             muted={muted}
             data-playing={playing || undefined}

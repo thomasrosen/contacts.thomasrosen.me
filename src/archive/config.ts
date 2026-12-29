@@ -5,6 +5,7 @@ import { homedir, hostname } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { uid } from '../model/ids'
+import type { Frees } from '../server/homes'
 import type { ServerKind } from '../server/kinds'
 import type { R2 } from './r2'
 import type { SpeechModel } from './speech'
@@ -58,8 +59,8 @@ export type Config = {
     url: string
     /** only until it was said once: then there is a session (sessions.ts), and it is gone from here */
     password?: string
-    /** The cloud deletes its original of a file as soon as it lies here, whole and read once more just now. */
-    deleteOriginals: boolean
+    /** The cloud deletes its original of a file as soon as it lies here, whole and read once more just now. `videos`: only those of videos, whose small version stays there. */
+    deleteOriginals: Frees
   }
   /** who added what lies in the folder: the ID of a person */
   as?: string
@@ -127,6 +128,7 @@ const ABOUT = `# Contacts: das Archiv auf diesem Computer. Nach einer Änderung 
 #
 # cloud, deleteOriginals: Mit true löscht die Cloud ihr Original einer Datei, sobald es in diesem Ordner
 # liegt und gerade noch einmal ganz gelesen und verglichen wurde. Vorschauen und Einträge bleiben.
+# Mit videos gilt das nur für Videos: In der Cloud bleibt dann die kleine Version zum Ansehen.
 # Danach ist das Original nur noch hier: Geht die Platte kaputt, ist es weg. Normal ist false.
 `
 export const writeConfig = (file: string, c: Config) => writeWhole(file, ABOUT + stringify(c), 0o600)

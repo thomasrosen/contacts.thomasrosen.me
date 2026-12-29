@@ -18,7 +18,7 @@ export function barsOf(sound: Float32Array, count = WAVE_BARS): number[] {
 
 /** The bars of a large file, from eight places in each of them. */
 export async function waveOfLarge(source: Blob | string): Promise<{ wave: number[]; seconds: number }> {
-  const { loud, seconds } = await (await import('./video')).soundAt(source, WAVE_BARS * 8)
+  const { loud, seconds } = await (await import('./videoWork')).soundAt(source, WAVE_BARS * 8)
   return { wave: barsOf(loud), seconds }
 }
 

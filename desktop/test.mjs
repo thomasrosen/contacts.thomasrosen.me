@@ -37,6 +37,7 @@ async function until(what, f, ms = 40_000) {
 }
 const env = { ...process.env, CONTACTS_HOME: home, CONTACTS_APP: CLOUD, CONTACTS_LANG: 'de' }
 delete env.CONTACTS_ARCHIVE
+delete env.DEBUG // Playwright's, see mac.yml
 const args = mac ? [] : ['--no-sandbox']
 const state = () => (existsSync(join(home, 'archiv.state.json')) ? JSON.parse(readFileSync(join(home, 'archiv.state.json'), 'utf8')) : {})
 const library = async () => (await (await fetch(`${CLOUD}/parties/address-book/adressbuch-2/media?since=0`, { headers: { 'x-access-key': CLOUD_PASSWORD } })).json()).entries
@@ -59,15 +60,27 @@ const iAm = async (page) => {
   await page.locator('button[type=submit]').click()
 }
 const open = async () => {
-  const e = await _electron.launch({ executablePath: exe, args, env, timeout: 60_000 }).catch((err) => {
-    // what it hangs at: what it does, and what is on the screen
-    if (mac) {
-      const pid = /<launched> pid=(\d+)/.exec(err.message + (err.log ?? []).join())?.[1]
+  /*
+   * Now and then Playwright gets no answer on GitHub's Macs, although the app runs and shows its window
+   * (haengt-1.png): then once more. An app that really does not start fails every time.
+   */
+  const start = async (n = 1) => {
+    // looked at while it hangs, afterwards it is gone
+    const look = setTimeout(() => {
       mkdirSync('dist-app', { recursive: true })
-      console.log(run('bash', '-c', `screencapture -x dist-app/haengt.png; ps -axo pid,etime,command | grep -iE 'contacts|SecurityAgent|UserNotif' | grep -v grep; sample ${pid} 2 -mayDie 2>&1 | head -150; security find-generic-password -s 'Contacts Safe Storage' 2>&1 | head -20; true`))
+      console.log(run('bash', '-c', `screencapture -x dist-app/haengt-${n}.png; cp "$DEBUG_FILE" dist-app/haengt-${n}.txt; ps -axo pid,etime,command | grep -iE 'contacts|SecurityAgent|UserNotif' | grep -v grep | cut -c1-200; true`))
+    }, mac ? 40_000 : 2 ** 31 - 1)
+    try {
+      return await _electron.launch({ executablePath: exe, args, env, timeout: 60_000 })
+    } catch (err) {
+      if (!mac || n === 3) throw err
+      console.log(`Try ${n}:`, err.message.split('\n')[0])
+    } finally {
+      clearTimeout(look)
     }
-    throw err
-  })
+    return start(n + 1)
+  }
+  const e = await start()
   const page = await e.firstWindow()
   page.on('pageerror', (err) => console.log('page:', err.message))
   await german(page)
@@ -264,6 +277,15 @@ if (mac) {
   check('HEIC so groß wie das Original', answers.get(0)?.w === 2400 && answers.get(0)?.h === 1800)
   maker.stdin.end()
 
+  // GitHub's Macs have no Apple Intelligence: there it only has to say so. Where it is on, it has to answer
+  const model = (ask) => JSON.parse(execFileSync(join(inside, 'helper'), ['--model'], { input: JSON.stringify(ask), encoding: 'utf8' }))
+  const { state: has } = model({})
+  check('Sagt, ob Apples Modell da ist', ['ready', 'off', 'none'].includes(has), has)
+  if (has === 'ready') {
+    const said = model({ system: 'Antworte nur mit dem Ort.', prompt: 'Anna wohnt in Leipzig.' })
+    check('Apples Modell liest einen Satz', /Leipzig/.test(said.text), JSON.stringify(said))
+  }
+
   const image = join(root, 'platte.dmg'), disk = '/Volumes/Archivtest', on = join(disk, 'Fotos')
   run('hdiutil', 'create', '-size', '300m', '-fs', 'APFS', '-volname', 'Archivtest', image)
   const attach = () => run('hdiutil', 'attach', image, '-nobrowse')
@@ -275,7 +297,7 @@ if (mac) {
   execFileSync(exe, [server, 'set', '--folder', on, '--sort', 'true', '--database', 'cloud', '--cloud', CLOUD, '--cloud-password', CLOUD_PASSWORD], { env: node, stdio: ['ignore', 'inherit', 'inherit'] })
   spawn(exe, ['--quiet'], { env, stdio: 'ignore', detached: true }).unref()
   await until('Läuft von der Platte', () => (state().state === 'running' && state().folder === on) || state())
-  await until('Alle Dateien in der Cloud, mit Vorschau, ohne Original', async () => ((all) => (all.length === 3 && all.every((m) => m.away && m.preview === 'ok')) || all.map((m) => [m.name, m.preview, m.away]))(await library()))
+  await until('Alle Dateien in der Cloud, mit Vorschau, ohne Original', async () => ((all) => (all.map((m) => m.name).sort().join() === 'Bild.heic,Bild.png,Blatt.pdf,nur hier.png' && all.every((m) => m.away && m.preview === 'ok')) || all.map((m) => [m.name, m.preview, m.away]))(await library()))
   check('Mit HTTPS und eigenem Zertifikat', /"id"/.test(run('bash', '-c', `curl -s --cacert '${join(home, 'archiv.cert.pem')}' https://localhost:4748/api/who || true`)))
   const ids = async () => (await library()).map((m) => m.id).sort().join()
   const known = await ids(), from = Date.now()

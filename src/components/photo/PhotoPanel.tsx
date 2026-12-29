@@ -20,7 +20,7 @@ import { docTitle, guideOf, similarTo } from '@/model/documents'
 import { setText, textNow, useMediaTexts } from '@/model/mediaText'
 import { takenThen, whenOn } from '@/model/textFind'
 import { useDocVersion } from '@/hooks/useY'
-import { answerMaker, askedMakers, docKind, hasPicture, isCode, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
+import { answerMaker, askedMakers, docKind, hasPicture, isCode, isDocument, isPdf, isPicture, isVideo, TAKEN, wholeSum, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { makersOf, shownOn } from '@/model/mediaFilter'
 import { linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion, want } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
@@ -572,7 +572,7 @@ function Everything({ m }: { m: Media }) {
     [tr('photoPanel.size'), tr('photoPanel.n-bytes', { n: bytes(m.size), n2: m.size.toLocaleString(locale) })],
     ...(m.w ? [[tr('photoPanel.dimensions'), `${m.w} × ${m.h} px`] as [string, string]] : []),
     ...(m.props.source ? [[tr('photoPanel.source'), `${m.props.source.service}, ${m.props.source.user}`] as [string, string]] : []),
-    [tr('photoPanel.checksum'), m.hash],
+    [tr('photoPanel.checksum'), wholeSum(m) ?? m.hash],
     ['ID', m.id],
   ]
   const groups = new Map<string, [string, string][]>()

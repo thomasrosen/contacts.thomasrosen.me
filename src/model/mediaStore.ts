@@ -3,11 +3,13 @@ import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { ask, beforeLeaving, jsonBody, onServer, request } from '@/browser/page'
 import { withCopy } from './copies'
+import { guarded, leftAlone } from './crashGuard'
 import { hasPicture, applyPatch, asShown, asStored, hasPreview, isHeic, isLost, isPdf, isPicture, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, AT_ONCE_OF, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
 import { unpack } from '../server/pack'
 import { stays, type Find, type Found, type Many, type Rest } from './mediaFar'
 import { printOfPicture } from './photoPrintOf'
-import { drawable, fileHash, readFileInfo, redrawn, shrink, turned } from './mediaFile'
+import { drawable, fileHash, readFileInfo, redrawn, shrink, turned, WHOLE } from './mediaFile'
+import { sumAside } from './sumWork'
 import { countIds, isId } from './ids'
 import { limitNow } from './mediaKeep'
 import { justArrived } from './newHere'
@@ -430,7 +432,10 @@ export const unlinkMedia = (id: string, by: string, linkId: string) => patchMedi
 export async function addFile(file: File, by: string, links: MediaLink[] = [], extra: Partial<Media['props']> = {}, { fresh = false }: { /** a new one even if the same file is there already (an empty text) */ fresh?: boolean } = {}): Promise<string> {
   const id = uid((x) => entries.has(x))
   const [hash, info] = await Promise.all([fresh ? id : fileHash(file), readFileInfo(file)])
-  const same = [...entries.values()].find((m) => m.hash === hash && !m.purged)
+  const alike = [...entries.values()].filter((m) => m.hash === hash && !m.purged)
+  // of a very big one only the ends were compared: read it whole before it is taken for one that is here
+  const sum = file.size > WHOLE && alike.some((m) => m.props.sum) ? await sumAside(file) : undefined
+  const same = alike.find((m) => !sum || !m.props.sum || m.props.sum === sum)
   if (same) {
     const fresh = links.filter((l) => !same.links.some((x) => x.thing === l.thing)), copies = isLost(same) ? undefined : withCopy(same, { name: file.name, at: Date.now(), by }, uid())
     if (fresh.length || same.deletedAt || copies) patchMedia(same.id, { by, links: fresh, ...(copies ? { props: { copies } } : {}), ...(same.deletedAt ? { deleted: false } : {}) })
@@ -452,7 +457,7 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
     }
   const print = bitmap && isPicture({ name: file.name, mime: file.type }) ? { dhash: printOfPicture(bitmap) } : {}
   const now = Date.now()
-  const body: MediaCreate = { by, at: now, name: file.name || tr('photos.file-name'), mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : info.w ? { w: info.w, h: info.h } : {}), props: { ...info.props, ...print, ...(by && !extra.source && !('madeBy' in extra) ? { [hasPicture({ name: file.name, mime: file.type }) ? 'maybeBy' : 'madeBy']: [by] } : {}), ...extra }, links, exif: info.exif }
+  const body: MediaCreate = { by, at: now, name: file.name || tr('photos.file-name'), mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : info.w ? { w: info.w, h: info.h } : {}), props: { ...info.props, ...print, ...(sum ? { sum } : {}), ...(by && !extra.source && !('madeBy' in extra) ? { [hasPicture({ name: file.name, mime: file.type }) ? 'maybeBy' : 'madeBy']: [by] } : {}), ...extra }, links, exif: info.exif }
   handing.set(id, { file, previews, w: bitmap?.width ?? 0, h: bitmap?.height ?? 0 })
   bitmap?.close()
   const { exif: _exif, by: _by, at: _at, ...shown } = body
@@ -464,6 +469,8 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
   notify()
   void flushMedia()
   handOver(id)
+  // closed before it is done: the archive does it once it has the file
+  if (file.size > WHOLE && !sum) void sumAside(file).then((sum) => patchMedia(id, { by, props: { sum } }), (err) => console.error('sum', id, err))
   return id
 }
 /** Adds a text written here (mediaText.ts, `addText`): there is no file, its first words go with the entry. */
@@ -573,11 +580,15 @@ async function makePreviews(id: string, file: Blob, name: string): Promise<Media
 }
 async function sendPreviews(id: string, bitmap: ImageBitmap): Promise<Media> {
   let entry: Media
-  for (const px of PREVIEW_SIZES) {
-    const blob = await shrink(bitmap, px)
-    entry = await putBody(`/media/${id}/preview/${px}?w=${bitmap.width}&h=${bitmap.height}`, blob, blob.type)
+  try {
+    for (const px of PREVIEW_SIZES) {
+      const blob = await shrink(bitmap, px)
+      entry = await putBody(`/media/${id}/preview/${px}?w=${bitmap.width}&h=${bitmap.height}`, blob, blob.type)
+    }
+  } finally {
+    // also when it could not be sent: a whole picture takes its pixels until then
+    bitmap.close()
   }
-  bitmap.close()
   return entry!
 }
 
@@ -590,7 +601,7 @@ const unreadable = new Set<string>()
 /** An archive makes the previews of its files itself; only with a way to the file could this browser help. */
 export const inReach = (m: Media) => m.ready && (!m.away || mainHas(m) || !!sourceOf(m))
 const needsMending = (m: Media) =>
-  inReach(m) && !m.purged && !m.deletedAt && (isPicture(m) || isPdf(m)) && m.size <= (strong() ? MEND_MAX_STRONG : MEND_MAX) && !unreadable.has(m.id) && !handing.has(m.id) && (m.preview === 'client' || m.preview === 'wait' || (m.preview === 'self' && !m.w) || (m.preview === 'none' && isPdf(m)))
+  inReach(m) && !m.purged && !m.deletedAt && (isPicture(m) || isPdf(m)) && m.size <= (strong() ? MEND_MAX_STRONG : MEND_MAX) && !unreadable.has(m.id) && !leftAlone(`preview:${m.id}`) && !handing.has(m.id) && (m.preview === 'client' || m.preview === 'wait' || (m.preview === 'self' && !m.w) || (m.preview === 'none' && isPdf(m)))
 let mending = false
 /** where the search for older ones that lack something goes on; null: all were looked at */
 let mendFrom: Find['before'] | null
@@ -624,7 +635,8 @@ async function mend() {
       // never the same one twice
       unreadable.add(m.id)
       try {
-        const entry = await makePreviews(m.id, await (await request(`/media/${m.id}/original?keep=0`)).blob(), m.name)
+        // a page that ends in the middle of it would begin with the same one again (crashGuard.ts)
+        const entry = await guarded(`preview:${m.id}`, async () => makePreviews(m.id, await (await request(`/media/${m.id}/original?keep=0`)).blob(), m.name))
         if (entry) put([entry])
       } catch (err) {
         const { status } = err as { status?: number }
@@ -652,14 +664,14 @@ export const MAX_SECONDS = 40 * 60
 /** whoever added it may still be making it */
 const VIDEO_AFTER = 20 * 60_000
 const making = new Set<string>()
-const needsStream = (m: Media) => inReach(m) && !m.purged && !m.deletedAt && isVideo(m) && !making.has(m.id) && !unreadable.has(m.id) && !handing.has(m.id) && (m.preview !== 'ok' || (m.props.video?.stream === undefined && (m.props.video?.seconds ?? 0) <= MAX_SECONDS))
+const needsStream = (m: Media) => inReach(m) && !m.purged && !m.deletedAt && isVideo(m) && !making.has(m.id) && !unreadable.has(m.id) && !leftAlone(`stream:${m.id}`) && !handing.has(m.id) && (m.preview !== 'ok' || (m.props.video?.stream === undefined && (m.props.video?.seconds ?? 0) <= MAX_SECONDS))
 
 let line: Promise<unknown> = Promise.resolve()
 /** One after the other: each needs the video hardware for itself. */
 function makeStream(m: Media, file?: File): Promise<void> {
   making.add(m.id)
   const run = async () => {
-    const { smallVideo } = await import('./video')
+    const { smallVideo } = await import('./videoWork')
     const now = entries.get(m.id) ?? m
     if (now.deletedAt || now.props.video?.stream !== undefined || (now.props.video?.seconds ?? 0) > MAX_SECONDS) return
     const small = await smallVideo(file ?? (await originalOf(m)), m.size)
@@ -670,7 +682,7 @@ function makeStream(m: Media, file?: File): Promise<void> {
     for (let n = 1; (n - 1) * PART_BYTES < small.size; n++) await request(`/media/${m.id}/parts/${n}?${run}`, { method: 'PUT', body: small.slice((n - 1) * PART_BYTES, n * PART_BYTES) })
     put([await answer(await request(`/media/${m.id}/parts?${run}`, { method: 'POST' }))])
   }
-  const done = line.then(run).finally(() => making.delete(m.id))
+  const done = line.then(() => guarded(`stream:${m.id}`, run)).finally(() => making.delete(m.id))
   line = done.catch((err) => {
     console.error('video', m.id, err)
     unreadable.add(m.id)
@@ -686,7 +698,7 @@ async function mendVideos() {
     const m = all.find((x) => x.preview === 'none' || Date.now() - x.updatedAt > VIDEO_AFTER)
     if (!m) return all.length ? mendSoon(VIDEO_AFTER) : undefined
     if (!m.props.video) {
-      const info = await (await import('./video')).readVideo(await originalOf(m))
+      const info = await guarded(`stream:${m.id}`, async () => (await import('./videoWork')).readVideo(await originalOf(m)))
       if (!info) {
         unreadable.add(m.id)
         continue
@@ -695,7 +707,7 @@ async function mendVideos() {
       patchMedia(m.id, { by: m.createdBy, props: { ...info.props, ...(m.props.dates ? { dates: m.props.dates } : {}), ...(m.props.geo ? { geo: m.props.geo } : {}) } })
     }
     if (m.preview !== 'ok') {
-      const bitmap = await (await import('./video')).videoPicture(await originalOf(m))
+      const bitmap = await guarded(`stream:${m.id}`, async () => (await import('./videoWork')).videoPicture(await originalOf(m)))
       if (bitmap) put([await sendPreviews(m.id, bitmap)])
       else {
         unreadable.add(m.id)
@@ -814,13 +826,21 @@ const cacheKey = (id: string, size: Source | 'stream', turn: Turn = 0) => `${siz
 const urls = new Map<string, string>()
 /** so many pictures stay ready to show in memory; the least used go first */
 const URLS_KEEP = 1200
+/** and no more than this together: a HEIC made readable has 10 MB. Whole files are read from the disk and don't count. */
+const URLS_BYTES = 300_000_000
+const urlBytes = new Map<string, number>()
+let bytesKept = 0
 
 function remember(key: string, blob: Blob) {
-  const url = URL.createObjectURL(blob)
+  const url = URL.createObjectURL(blob), bytes = /^(original|stream)\//.test(key) ? 0 : blob.size
+  bytesKept += bytes - (urlBytes.get(key) ?? 0)
   urls.set(key, url)
-  if (urls.size > URLS_KEEP) {
+  urlBytes.set(key, bytes)
+  while (urls.size > URLS_KEEP || (bytesKept > URLS_BYTES && urls.size > 1)) {
     const [oldest, old] = urls.entries().next().value!
     urls.delete(oldest)
+    bytesKept -= urlBytes.get(oldest) ?? 0
+    urlBytes.delete(oldest)
     // whoever shows it still has time to finish loading
     setTimeout(() => URL.revokeObjectURL(old), 60_000)
   }
@@ -917,7 +937,7 @@ export function frameBlob(m: Media, at: number): Promise<Blob | null> {
   const take = async () => {
     const kept = await madeHere(key)
     if (kept) return kept
-    const blob = await (await import('./video')).pictureAt(await videoSource(m), at)
+    const blob = await (await import('./videoWork')).pictureAt(await videoSource(m), at)
     if (blob) keepFrame(m.id, at, blob)
     return blob
   }

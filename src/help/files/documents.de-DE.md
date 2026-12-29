@@ -1,6 +1,6 @@
 ---
 about: Welche Dateien die App zeigt, liest und durchsucht.
-words: Datei, Dokument, PDF, Excel, Word, ZIP, JSON, YAML, XML, HTML, Log, Code, Dateityp, Format, hochladen, Upload, Größe, Dateiendung
+words: Syntax, Farben, Datei, Dokument, PDF, Excel, Word, ZIP, JSON, YAML, XML, HTML, Log, Code, Dateityp, Format, hochladen, Upload, Größe, Dateiendung
 tools: add_file, get_media, list_media, write_text, replace_text, get_mentions
 see: markdown, tables, transcripts, mentions
 ---
@@ -11,7 +11,7 @@ see: markdown, tables, transcripts, mentions
 | Dateityp | Ansehen | Suchen im Inhalt | Ändern |
 | --- | --- | --- | --- |
 | Text, Markdown | ja | ja | ja |
-| JSON, YAML, XML, HTML, Logs, Code | als Text, wie er in der Datei steht | nur am Anfang | nein |
+| JSON, YAML, XML, HTML, Logs, Code | als Text mit Farben | ja | nein |
 | CSV, TSV | als Tabelle | ja | ja |
 | Excel (.xlsx) | erstes Blatt als Tabelle | nein | nein |
 | PDF | ja | ja, auch eingescannt | nein |
@@ -24,7 +24,9 @@ Mehr dazu: [Texte](help:markdown), [Tabellen](help:tables), [Aufnahmen](help:rec
 
 ## Gut zu wissen
 
-- JSON, YAML und Ähnliches lassen sich ansehen und kopieren. Von großen Dateien ist nur der Anfang zu sehen
+- JSON, YAML und Ähnliches lassen sich ansehen und kopieren
+- Große Dateien sind ganz zu sehen und zu durchsuchen: gezeigt werden bis 200 MB, durchsucht die ersten 12 Millionen Zeichen
+- Textdateien über 1 MB lassen sich nur ansehen, nicht ändern
 - Eine Datei mit unbekannter Endung zeigt ihren Text, wenn nur Text darin steht
 - Personen, deren ganzer Name in einem Dokument steht, werden von selbst damit verknüpft. Anderes steht unter „Im Text genannt“ zum Bestätigen
 - Nennt ein Dokument ein anderes, lassen sie sich [verknüpfen](help:mentions). Beim genannten steht dann „Kommt vor in“

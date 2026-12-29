@@ -276,7 +276,21 @@ describe('API-Schlüssel', () => {
   })
 })
 
-test('JSON kommt ganz, auch wenn nur der Anfang durchsuchbar ist', async () => {
+test('Eine sehr lange Datei kommt in Teilen, die sagen, wo es weitergeht', async () => {
+  const m = { id: 'log1', seq: 1, name: 'lang.log', mime: 'text/x-log', size: 3_000_000, hash: 'h', ready: true, preview: 'none', props: {}, links: [], createdAt: 1, createdBy: 'anna', updatedAt: 1, updatedBy: 'anna' } as Media
+  const parts = Array.from({ length: 30 }, (_, i) => ({ text: `${i} `.padEnd(100_000, 'x') })), c: Context = { ...as(await book()), library: { ...library, all: () => [m], text: async () => parts } }
+  type Said = { text: { text: string }[]; next?: number }
+  const all: string[] = []
+  for (let from: number | undefined = 0; from !== undefined; ) {
+    const said = (await run(c, 'get_media', { id: m.id, with: 'text', from })) as Said
+    expect(said.text.length).toBeLessThan(6)
+    all.push(...said.text.map((p) => p.text))
+    from = said.next
+  }
+  expect(all).toEqual(parts.map((p) => p.text))
+})
+
+test('JSON kommt ganz, nicht in Stücken', async () => {
   const m = { id: 'json1', seq: 1, name: 'export.json', mime: 'application/json', size: 20, hash: 'h', ready: true, preview: 'none', props: { table: { header: true, columns: [], rows: 1, sample: [] } }, links: [], createdAt: 1, createdBy: 'anna', updatedAt: 1, updatedBy: 'anna' } as Media
   const c: Context = { ...as(await book()), library: { ...library, all: () => [m], text: async () => [{ text: '{ "a"' }], data: async () => ({ mime: m.mime, data: new TextEncoder().encode('{ "a": [1, 2] }') }) } }
   const said = (await run(c, 'get_media', { id: m.id, with: 'text' })) as { kind: string; table?: object; text: { text: string }[] }

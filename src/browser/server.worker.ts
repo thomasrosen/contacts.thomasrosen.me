@@ -176,7 +176,7 @@ async function start(name: string, main: { url: string; name: string; kind: Serv
     wakeAt: { get: async () => Infinity, set: async () => {} },
     ipOf: () => '',
   })
-  let telling: ReturnType<typeof setTimeout> | undefined
+  let telling: ReturnType<typeof setTimeout> | undefined, pause = 60
   const peers = new Peers(
     {
       sql,
@@ -187,7 +187,7 @@ async function start(name: string, main: { url: string; name: string; kind: Serv
       transport: () => reach(to(main.url), at),
       sources: () => others.map((o) => ({ id: o.id ?? o.url, name: o.name, server: reach(to(o.url), at) })),
       online: () => navigator.onLine,
-      changed: () => void (stopped || (telling ??= setTimeout(tellState, 60))),
+      changed: () => void (stopped || (telling ??= setTimeout(tellState, pause))),
       progress: (id, part) => tell({ progress: [id, part] }),
       stays: room.laid,
     },
@@ -199,7 +199,10 @@ async function start(name: string, main: { url: string; name: string; kind: Serv
     clearTimeout(telling)
     telling = undefined
     if (stopped) return
+    const from = performance.now()
     tell({ state: state() })
+    // with thousands of files on their way it takes long to put together: then it is said less often
+    pause = Math.min(2000, Math.max(60, (performance.now() - from) * 20))
   }
   await book.start()
   await finish()

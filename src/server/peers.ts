@@ -7,7 +7,7 @@ import { fromBase64 } from './mediaText'
 import { isPlain, MAX_WRITTEN } from '../model/writtenText'
 import { failed, isReadable, isTemporary, refused, type SendError } from '../model/transfer'
 import type { AddressBook, Client } from './book'
-import type { Held, ServerInfo, Used } from './homes'
+import type { Frees, Held, ServerInfo, Used } from './homes'
 import { mayDrop, SERVERS, type ServerKind } from './kinds'
 import { BULK, contentOf, isNewer, SYNCED, type Synced } from './media'
 import { decodeUpdates } from '../model/updates'
@@ -86,7 +86,7 @@ export type PeersHost = {
    * An archive says who it is and which files it has (homes.ts). It never sends originals: what was
    * put here directly is said to be here, and the others only get its entry and its previews.
    */
-  archive?: { id: string; name: string; /** that server may delete originals that are here */ frees: (url: string) => boolean; used: () => Used; /** where it can be reached */ at?: () => string[] }
+  archive?: { id: string; name: string; /** that server may delete originals that are here */ frees: (url: string) => Frees; used: () => Used; /** where it can be reached */ at?: () => string[] }
   /** This server had an address book before it knew the others, and passes on what it hears. `before`: keeps a copy of everything. */
   merge?: { /** how it says who it is when it asks whether it may bring something (allowed.ts) */ me: { id: string; name: string; kind: ServerKind }; before(): void }
   /** servers that are only asked for files nobody else has; nothing else is exchanged with them */
@@ -969,11 +969,15 @@ class Outbox {
     if (this.lanes) return
     let lost = 0, all = true
     const tried = new Set<string>()
-    // those that never failed first
-    const next = (link: Link) => this.ready(link).filter((r) => !tried.has(`${link.row.id} ${r.id}`)).sort((a, b) => a.tries - b.tries)[0]
+    // all that waits is read once and then handed out, not read again for each file: with thousands of them that took longer than sending
+    const lists = new Map<Link, string[]>()
+    const next = (link: Link) => {
+      // those that never failed first
+      if (!lists.get(link)?.length) lists.set(link, [...new Set(this.ready(link).sort((a, b) => a.tries - b.tries).map((r) => r.id))].filter((id) => !tried.has(`${link.row.id} ${id}`)).reverse())
+      return lists.get(link)!.pop()
+    }
     const lane = async (link: Link) => {
-      for (let r = next(link); r && lost < LANES && link.connected && !this.stopped; r = next(link)) {
-        const { id } = r
+      for (let id = next(link); id && lost < LANES && link.connected && !this.stopped; id = next(link)) {
         tried.add(`${link.row.id} ${id}`)
         this.stages.set(id, 'sending')
         this.host.changed()
