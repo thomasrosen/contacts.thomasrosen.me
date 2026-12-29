@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, newPerson, openApp, test } from './app'
-import { PASSWORD } from './server'
+import { PASSWORD, token } from './server'
 
 /* Being signed in without the password (src/model/door.ts, src/server/sessions.ts). */
 
@@ -19,7 +19,7 @@ const kept = (page: Page) =>
     db.close()
     return { local: JSON.stringify({ ...localStorage }), sessions: rows.map((r) => r.session), canBeCopied: rows.some((r) => r.keys.privateKey.extractable) }
   })
-const headers = { 'x-access-key': PASSWORD }
+const headers = () => ({ 'x-access-key': token() })
 
 test('Anmelden, neu laden, und nirgends steht das Passwort', async ({ page }) => {
   await page.goto('/')
@@ -45,7 +45,7 @@ test('Ein Passwort aus einer alten Version wird zur Sitzung; anderswo beendet, i
   await expect.poll(async () => (await kept(page)).local).not.toContain(PASSWORD)
   expect(asked.filter((u) => u.includes(PASSWORD))).toEqual([])
   const { sessions } = await kept(page)
-  await request.post('/api/session/end', { headers, data: { id: sessions[0] } })
+  await request.post('/api/session/end', { headers: headers(), data: { id: sessions[0] } })
   await expect(page.getByText('Nicht mehr angemeldet')).toBeVisible({ timeout: 20_000 })
   await page.locator('input[type=password]').fill(PASSWORD)
   await page.locator('input[type=password]').press('Enter')

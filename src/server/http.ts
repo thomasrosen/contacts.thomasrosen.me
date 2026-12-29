@@ -35,8 +35,7 @@ export class Door {
   async refuses(request: Request, toBook: Place['toBook']): Promise<number> {
     const shown = shownBy(request)
     if ((this.known.get(shown) ?? 0) > Date.now()) return 0
-    const ip = request.headers.get(IP)
-    const { status } = await toBook(new Request(new URL('/api/session/check', request.url), { method: 'POST', headers: { 'x-access-key': shown, ...(ip ? { [IP]: ip } : {}) } }))
+    const { status } = await toBook(new Request(new URL('/api/session/check', request.url), { method: 'POST', headers: { 'x-access-key': shown } }))
     if (status !== 204) return status
     if (this.known.size > 1000) this.known.clear()
     this.known.set(shown, Date.now() + TRUST)
@@ -82,7 +81,7 @@ export async function serve(request: Request, place: Place): Promise<Response> {
 
   // everything from here on is only for those that are signed in
   const no = await place.door.refuses(request, place.toBook)
-  if (no) return new Response(no === 429 ? 'Too many wrong passwords' : 'Unauthorized', { status: no, ...(no === 429 ? { headers: { 'retry-after': '600' } } : {}) })
+  if (no) return new Response('Unauthorized', { status: no })
 
   // which server this is, for those that are in
   if (path === '/api/sessions' || path === '/api/session/server') return place.toBook(request)

@@ -506,7 +506,7 @@ Das Passwort wird nur beim Anmelden gesagt und nirgends aufgehoben (`src/server/
 - Nach 10 verschiedenen falschen Passwörtern wartet eine IP-Adresse 10 Minuten, auch bei CardDAV und CalDAV. Bei IPv6 zählt der ganze Anschluss (`/64`) als eine. Nach 100 falschen von überall zusammen gilt das Passwort für den Rest der 10 Minuten nur noch von Adressen, von denen es seit dem letzten Start schon einmal richtig kam (`Guesses` in `src/server/password.ts`). Wer angemeldet ist, merkt davon nichts.
 - Fehlt `ACCESS_KEY`, antwortet die Cloud unter ihrem Namen nichts (503). Offen ohne Passwort ist ein Server nur unter `localhost`, einer IP-Adresse oder `.local`, also beim Entwickeln (`openWithout` in `src/server/http.ts`).
 - Jeder Server hat eine feste ID (`/api/who`). Ist er unter seiner Adresse nicht da, wird er unter den anderen gesucht, die er der Cloud gesagt hat, und an der ID erkannt.
-- Als Kopfzeile `x-access-key` oder `?key=` geht vorerst auch das Passwort selbst, für ältere Versionen und Skripte.
+- Als Kopfzeile `x-access-key` oder `?key=` gilt nur das Token einer Sitzung, nie das Passwort: Das wird allein beim Anmelden gesagt (`POST /api/session`) und steht in keiner Adresse. Skripte holen sich ein Token mit `npm run -s token` (`scripts/token.mjs`, fragt nach dem Passwort, gilt 30 Minuten).
 - `safeHeaders` (`scripts/boot.ts`) schreibt die Regeln für den Browser: nur Skripte der App, kein Einbetten, nur HTTPS. Was sie verbieten und die App doch braucht, lässt jeden Klicktest scheitern.
 - Geprüft in `tests/model/sessions.test.ts` und `tests/app/session.spec.ts`. Sitzungen gibt es wie API-Schlüssel nicht in API und MCP.
 
@@ -514,7 +514,7 @@ Das App-Passwort `ACCESS_KEY` liegt als Secret direkt beim Worker (einmalig per 
 
 Manuell vom eigenen Rechner: `npx wrangler login && npm run deploy`
 
-Backup vom Server: `GET /parties/address-book/main/backup?key=<ACCESS_KEY>`
+Backup vom Server: `curl -o backup.yjs "https://contacts.thomasrosen.me/parties/address-book/main/backup?key=$(npm run -s token)"`
 
 ## Kontakte auf dem iPhone (CardDAV)
 

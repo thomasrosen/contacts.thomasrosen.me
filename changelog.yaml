@@ -12,9 +12,13 @@
 
 - version: 1.12.1
   summary:
-    de-DE: Das Passwort lässt sich schwerer erraten, auch von jemandem mit sehr vielen Adressen. Ein Server ohne Passwort bleibt im Internet zu.
-    en-GB: The password is harder to guess, even for somebody with a great many addresses. A server without a password stays closed on the internet.
+    de-DE: Das Passwort gilt nur noch beim Anmelden und nie mehr in einer Adresse. Es lässt sich außerdem schwerer erraten, und ein Server ohne Passwort bleibt im Internet zu.
+    en-GB: The password now only counts when signing in and never in an address. It is also harder to guess, and a server without a password stays closed on the internet.
   changes:
+    - area: security
+      text:
+        de-DE: Das Passwort öffnet nichts mehr, wenn es in einer Adresse (`?key=`) oder Kopfzeile steht. Dort gilt nur noch die Sitzung eines angemeldeten Geräts.
+        en-GB: The password no longer opens anything when it stands in an address (`?key=`) or a header. Only the session of a signed-in device counts there.
     - area: security
       text:
         de-DE: Falsche Passwörter werden bei IPv6 je Anschluss gezählt, nicht je Adresse. Vorher hatte ein einziger Anschluss beliebig viele Versuche.

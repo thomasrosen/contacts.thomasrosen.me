@@ -6,22 +6,25 @@ import { KIND } from '@/model/schema'
 import { runMigrations } from '@/model/migrations'
 import { decodeUpdates } from '@/model/updates'
 import { newName } from './app'
-import { api, CARDDAV_PASSWORD, device, PASSWORD } from './server'
+import { api, CARDDAV_PASSWORD, device, PASSWORD, token } from './server'
 
 const newId = () => crypto.randomUUID()
 const basic = (user: string, password: string) => ({ authorization: `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}` })
 
-test.describe('Ohne Passwort', () => {
-  for (const key of ['', 'falsch'])
+test.describe('Ohne Sitzung', () => {
+  for (const key of ['', 'falsch', PASSWORD])
     for (const path of ['/backup', '/backups', '/backups/1', '/storage', '/usage', '/geo', '/media', '/photos/11111111-2222-4333-8444-555555555555'])
-      test(`gibt es nichts: ${path} (${key || 'leer'})`, async ({ request }) => {
+      test(`gibt es nichts: ${path} (${key === PASSWORD ? 'das Passwort als Schlüssel' : key || 'leer'})`, async ({ request }) => {
         expect((await request.get(api(path, key))).status()).toBe(401)
         expect((await request.put(api(path, key), { data: 'x' })).status()).toBe(401)
       })
 
   test('gibt es auch die anderen Wege nicht', async ({ request }) => {
     for (const path of ['/api/check', '/api/geo/search?q=Bonn', '/api/place-link', '/api/snapchat-photo?user=x']) expect((await request.get(path)).status(), path).toBe(401)
-    expect((await request.get(`/api/check?key=${PASSWORD}`)).status()).toBe(204)
+    // the password opens a session and nothing else: in an address or a header it is worth nothing
+    expect((await request.get(`/api/check?key=${PASSWORD}`)).status()).toBe(401)
+    expect((await request.get('/api/check', { headers: { 'x-access-key': PASSWORD } })).status()).toBe(401)
+    expect((await request.get(`/api/check?key=${token()}`)).status()).toBe(204)
   })
 
   test('kommt kein Gerät an das Adressbuch', async () => {

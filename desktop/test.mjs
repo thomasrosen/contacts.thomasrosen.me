@@ -5,6 +5,7 @@ import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { _electron } from '@playwright/test'
+import { tokenFor } from '../scripts/token.mjs'
 
 /*
  * Tries out the built app: setting it up, the server without a window, an address book that is only on
@@ -39,7 +40,10 @@ const env = { ...process.env, CONTACTS_HOME: home, CONTACTS_APP: CLOUD, CONTACTS
 delete env.CONTACTS_ARCHIVE
 const args = mac ? [] : ['--no-sandbox']
 const state = () => (existsSync(join(home, 'archiv.state.json')) ? JSON.parse(readFileSync(join(home, 'archiv.state.json'), 'utf8')) : {})
-const library = async () => (await (await fetch(`${CLOUD}/parties/address-book/adressbuch-2/media?since=0`, { headers: { 'x-access-key': CLOUD_PASSWORD } })).json()).entries
+/** A session of this test at the cloud: the password itself opens nothing else. */
+let signedIn
+const cloudKey = () => (signedIn ??= tokenFor(CLOUD, CLOUD_PASSWORD, 'Test'))
+const library = async () => (await (await fetch(`${CLOUD}/parties/address-book/adressbuch-2/media?since=0`, { headers: { 'x-access-key': await cloudKey() } })).json()).entries
 /** The servers of this test that run, by the version they are from. */
 const servers = () => run('bash', '-c', `ps -axo pid=,command= | grep 'server.mjs start' | grep -v grep || true`).split('\n').filter(Boolean)
 /** Whatever language this computer has: the test looks for German words. */
@@ -192,7 +196,7 @@ await until('Die Liste sagt, dass drüben noch jemand zustimmen muss', () => pag
 await page.screenshot({ path: 'dist-app/wartet.png' })
 check('Bis dahin kommt nichts in die Cloud', (await library()).length === 1)
 {
-  const at = `${CLOUD}/parties/address-book/adressbuch-2/media/allowed`, headers = { 'x-access-key': CLOUD_PASSWORD, 'content-type': 'application/json' }
+  const at = `${CLOUD}/parties/address-book/adressbuch-2/media/allowed`, headers = { 'x-access-key': await cloudKey(), 'content-type': 'application/json' }
   const [asked] = (await (await fetch(at, { headers })).json()).filter((a) => a.ok === undefined)
   check('Jemand sagt dort Ja', (await fetch(at, { method: 'POST', headers, body: JSON.stringify({ id: asked?.id, ok: true }) })).ok, JSON.stringify(asked))
 }

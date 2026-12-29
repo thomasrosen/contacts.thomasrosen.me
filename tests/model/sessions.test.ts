@@ -16,7 +16,7 @@ import { addressesOf, addressOf } from '@/model/servers'
 import { AddressBook, type Client } from '@/server/book'
 import { Door, openWithout, serve } from '@/server/http'
 import { Guesses, hashPassword, netOf, passwordOf } from '@/server/password'
-import { memory } from './library'
+import { memory, tokenAt } from './library'
 
 /* Signing in: src/server/sessions.ts, src/model/session.ts. */
 
@@ -172,12 +172,26 @@ test('Abmelden von einem anderen Gerät aus: Token, Schlüssel und offene Verbin
 })
 
 test('Wer rät, muss warten; ein Gerät mit altem Passwort sperrt niemanden aus', async () => {
-  const s = await server(), from = (ip: string, key: string) => s.ask('/api/check', { headers: { 'cf-connecting-ip': ip, 'x-access-key': key } }).then((r) => r.status)
+  const s = await server(), from = (ip: string, password: string) => tokenAt(s.ask, password, { 'cf-connecting-ip': ip }).then((t) => (typeof t === 'string' ? 200 : t))
   for (let i = 0; i < 30; i++) expect(await from('1.1.1.1', 'altes')).toBe(401)
-  expect(await from('1.1.1.1', PASSWORD)).toBe(204)
+  expect(await from('1.1.1.1', PASSWORD)).toBe(200)
   for (let i = 0; i < 9; i++) expect(await from('1.1.1.1', `geraten ${i}`)).toBe(401)
   expect(await from('1.1.1.1', PASSWORD)).toBe(429)
-  expect(await from('2.2.2.2', PASSWORD)).toBe(204)
+  expect(await from('2.2.2.2', PASSWORD)).toBe(200)
+})
+
+test('Das Passwort gilt nur beim Anmelden: als Schlüssel in Adresse oder Kopfzeile öffnet es nichts, und wird dort auch nicht gezählt', async () => {
+  const s = await server()
+  for (const path of ['/api/check', '/parties/address-book/test/backup', '/api/sessions']) {
+    expect((await s.ask(`${path}?key=${PASSWORD}`)).status, path).toBe(401)
+    expect((await s.ask(path, { headers: { 'x-access-key': PASSWORD } })).status, path).toBe(401)
+  }
+  // nobody is locked out by keys that are no tokens
+  for (let i = 0; i < 30; i++) expect(await s.may(`geraten ${i}`)).toBe(401)
+  const token = await tokenAt(s.ask, PASSWORD)
+  expect(typeof token).toBe('string')
+  expect(await s.may(String(token))).toBe(204)
+  expect((await s.ask(`/parties/address-book/test/backups?key=${String(token)}`)).status).toBe(200)
 })
 
 test('Viele Adressen helfen beim Raten nicht: IPv6 zählt je Anschluss, und alle zusammen haben eine Grenze', async () => {
@@ -186,10 +200,10 @@ test('Viele Adressen helfen beim Raten nicht: IPv6 zählt je Anschluss, und alle
   expect(netOf('2a02:8109:1a3f:7c00::1')).not.toBe(netOf('2a02:8109:1a3f:7c01::1'))
   expect([netOf('::1'), netOf('2001:db8::5'), netOf('2001:DB8:0:0:8::5'), netOf('fe80::1%en0')]).toEqual(['0:0:0:0::/64', '2001:db8:0:0::/64', '2001:db8:0:0::/64', 'fe80:0:0:0::/64'])
   expect([netOf('203.0.113.7'), netOf('::ffff:203.0.113.7'), netOf('')]).toEqual(['203.0.113.7', '203.0.113.7', ''])
-  const s = await server(), from = (ip: string, key: string) => s.ask('/api/check', { headers: { 'cf-connecting-ip': ip, 'x-access-key': key } }).then((r) => r.status)
+  const s = await server(), from = (ip: string, password: string) => tokenAt(s.ask, password, { 'cf-connecting-ip': ip }).then((t) => (typeof t === 'string' ? 200 : t))
   for (let i = 0; i < 10; i++) expect(await from(`2a02:8109:1a3f:7c00::${i + 1}`, `geraten ${i}`)).toBe(401)
   expect(await from('2a02:8109:1a3f:7c00::ffff', PASSWORD)).toBe(429)
-  expect(await from('2a02:8109:1a3f:7c01::1', PASSWORD)).toBe(204)
+  expect(await from('2a02:8109:1a3f:7c01::1', PASSWORD)).toBe(200)
 
   // every guess from somewhere else: after 100 only those get in with the password that had it right before
   vi.useFakeTimers({ toFake: ['Date'] })
