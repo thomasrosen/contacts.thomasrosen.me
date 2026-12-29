@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir, hostname } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, resolve, sep } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { uid } from '../model/ids'
 import type { ServerKind } from '../server/kinds'
@@ -142,7 +142,7 @@ export const OWN = '.contacts'
 export const markOf = (folder: string) => join(folder, OWN, 'archiv.json')
 export type Kept = Pick<Config, 'folder' | 'database'>
 export const databaseOf = ({ folder, database }: Kept) => join(folder, OWN, database === 'local' ? 'local.db' : 'archiv.db')
-export type Mark = { id: string; /** there was a database once: that of the cloud, */ started?: boolean; /** at this address, */ of?: string; /** and the one that is only here */ local?: boolean }
+export type Mark = { id: string; /** there was a database once: that of the cloud, */ started?: boolean; /** at this address, */ of?: string; /** and the one that is only here */ local?: boolean; /** somebody said yes to it, or it was empty: everything in it is put into folders by date (scan.ts) */ sorted?: boolean }
 export function readMark(folder: string): Mark | undefined {
   try {
     return JSON.parse(readFileSync(markOf(folder), 'utf8')) as Mark
@@ -158,6 +158,15 @@ export function stateOf({ folder, id, database }: Kept & { id: string }): Folder
   const mark = readMark(folder)
   if (mark?.id !== id) return 'wrong-folder'
   return (database === 'local' ? mark.local : mark.started) && !existsSync(databaseOf({ folder, database })) ? 'no-database' : 'ok'
+}
+/** Somebody has files or folders in it. What is hidden does not count. */
+const isFilled = (folder: string) => readdirSync(folder).some((name) => !/^\.|^(Thumbs\.db|desktop\.ini|Icon\r)$/i.test(name))
+/** Folders somebody made would get lost in it: only with a yes. */
+export const asksToSort = (folder: string) => existsSync(folder) && !readMark(folder)?.sorted && isFilled(folder)
+/** Never the home folder, or one it lies in: programs keep their files there. */
+export function isTooMuch(folder: string) {
+  const at = realpathSync(folder), home = realpathSync(homedir())
+  return home === at || home.startsWith(at.endsWith(sep) ? at : at + sep)
 }
 /** Makes a folder an archive, or finds out which one it is. Nothing in it is touched. */
 export function claim(folder: string): string {

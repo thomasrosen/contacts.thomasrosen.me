@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { createServer, type IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { dirname, join } from 'node:path'
@@ -8,7 +8,7 @@ import * as encoding from 'lib0/encoding'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as Y from 'yjs'
 import { openArchive, type Archive, type Status } from '@/archive/archive'
-import { claim, DEFAULTS, hashed, isPassword, stateOf, type Config } from '@/archive/config'
+import { asksToSort, claim, DEFAULTS, hashed, isPassword, isTooMuch, readMark, stateOf, writeMark, type Config } from '@/archive/config'
 import { cloudUrl, fileSessions } from '@/archive/sessions'
 import { openDoor } from '@/archive/web'
 import type { Media } from '@/model/media'
@@ -163,6 +163,71 @@ test('Der Mac holt sich, was nur die Cloud hat, und prüft es; danach wissen es 
   await a.scan()
   expect(lying()).toContain('2023/2023-07/Strand_böse_name.bin')
   expect((await c.all()).filter((m) => !m.purged)).toHaveLength(2)
+})
+
+/** Every folder but those of the server. */
+const folders = () => (readdirSync(disk(), { recursive: true, withFileTypes: true }) as { name: string; parentPath: string; isDirectory(): boolean }[]).filter((e) => e.isDirectory()).map((e) => join(e.parentPath, e.name).slice(disk().length + 1)).filter((p) => !p.startsWith('.contacts')).sort()
+/** Somebody said yes to it. */
+const sorted = () => (mkdirSync(disk(), { recursive: true }), writeMark(disk(), { ...readMark(disk()), id: claim(disk()), sorted: true }))
+const taken = (value: string) => ({ props: { dates: [{ id: 'd', label: 'Aufgenommen', value }] } })
+
+test('Mit einem Ja liegt alles nach Datum, auch neu Hineingelegtes und nach einer Änderung; leere Ordner gehen, nichts geht verloren', async () => {
+  vi.stubEnv('CONTACTS_QUIET', '300')
+  end.push(() => vi.unstubAllEnvs())
+  const c = await cloud(), now = new Date().toISOString().slice(0, 7), month = `${now.slice(0, 4)}/${now}`
+  await c.put('foto001', 'Strand.jpg', 'eins', taken('2023-07-02T10:00'))
+  await c.put('foto002', 'Strand.jpg', 'zwei', taken('2023-07-09T10:00'))
+  await c.put('foto003', 'alt.jpg', 'drei', taken('1987'))
+  file('Urlaub/Tag 1/Strand.jpg', 'eins')
+  file('Urlaub/Tag 1/Strand.xmp', 'Sterne')
+  file('Urlaub/Tag 1/.DS_Store', 'x')
+  file('Urlaub/Tag 2/Strand.jpg', 'zwei')
+  file('Kopie/Strand.jpg', 'zwei')
+  file('alt.jpg', 'drei')
+  file('Lied.logicx/Spur.bin', 'Ton')
+  file('Versteckt/.geheim', 'x')
+  mkdirSync(join(disk(), 'Leer/Leer'), { recursive: true })
+  sorted()
+  const a = await archive()
+  await settled(a)
+  await until(folders).toEqual(['1987', '2023', '2023/2023-07', 'Lied.logicx', 'Versteckt'])
+  expect(lying().filter((p) => !p.endsWith('.xmp'))).toEqual(['1987/alt.jpg', '2023/2023-07/Strand 2.jpg', '2023/2023-07/Strand 3.jpg', '2023/2023-07/Strand.jpg', 'Lied.logicx/Spur.bin', 'Versteckt/.geheim'])
+  const read = (path: string) => readFileSync(join(disk(), path), 'utf8')
+  expect(lying().filter((p) => p.startsWith('2023') && p.endsWith('.jpg')).map(read).sort()).toEqual(['eins', 'zwei', 'zwei'])
+  // what belongs to a photo went with it
+  const one = (await a.whereIs('foto001'))!
+  expect(readFileSync(one.replace(/jpg$/, 'xmp'), 'utf8')).toBe('Sterne')
+  // another date
+  await c.ask('/media/foto003', { method: 'PATCH', body: JSON.stringify({ by: 'anna', at: Date.now(), ...taken('1990-05-01') }) })
+  await until(() => a.whereIs('foto003')).toBe(join(disk(), '1990/1990-05/alt.jpg'))
+  await until(folders).not.toContain('1987')
+  // somebody puts something into it
+  file('Neu/Tief/fünf.bin', 'fünf')
+  await until(lying).toContain(`${month}/fünf.bin`)
+  await until(folders).not.toContain('Neu')
+  await settled(a)
+  expect(a.status()).toMatchObject({ lost: 0, stuck: 0, faults: [] })
+  expect((await c.all()).map((m) => m.name).sort()).toEqual(['Spur.bin', 'Strand.jpg', 'Strand.jpg', 'alt.jpg', 'fünf.bin'])
+  expect(await (await a.peers.request(new Request('https://x/media/foto002/original'))).text()).toBe('zwei')
+})
+
+test('Gleiche Namen im selben Monat: beim Herunterladen überschreibt keine Datei eine andere', async () => {
+  const c = await cloud(), all = Array.from({ length: 12 }, (_, n) => `Inhalt ${n + 10}`)
+  for (const [n, data] of all.entries()) await c.put(`foto0${n + 10}`, 'Bild.jpg', data, taken('2023-07-02'))
+  await archive()
+  await until(() => lying().map((p) => readFileSync(join(disk(), p), 'utf8')).sort()).toEqual(all)
+})
+
+test('Vor dem Sortieren wird gefragt, wenn schon etwas im Ordner liegt', () => {
+  mkdirSync(disk())
+  file('.DS_Store', 'x')
+  claim(disk())
+  expect(asksToSort(disk())).toBe(false)
+  file('Urlaub/1.jpg', 'x')
+  expect(asksToSort(disk())).toBe(true)
+  sorted()
+  expect(asksToSort(disk())).toBe(false)
+  expect([isTooMuch(disk()), isTooMuch(homedir()), isTooMuch('/')]).toEqual([false, true, true])
 })
 
 test('Ohne die Festplatte, mit einer falschen oder ohne Datenbank passiert nichts', async () => {

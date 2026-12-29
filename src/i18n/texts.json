@@ -1210,6 +1210,10 @@
       "de-DE": "Ordner zeigen",
       "en-GB": "Show Folder"
     },
+    "archive.folder-too-much": {
+      "de-DE": "Dein Benutzerordner geht nicht. Wähl einen Ordner darin aus.",
+      "en-GB": "Your home folder can’t be used. Choose a folder in it."
+    },
     "archive.free": {
       "de-DE": "{size} frei",
       "en-GB": "{size} free"
@@ -1324,6 +1328,16 @@
         "other": "Reading {n} more files"
       }
     },
+    "archive.n-stuck": {
+      "de-DE": {
+        "one": "{n} Datei lässt sich nicht einsortieren",
+        "other": "{n} Dateien lassen sich nicht einsortieren"
+      },
+      "en-GB": {
+        "one": "{n} file can’t be sorted",
+        "other": "{n} files can’t be sorted"
+      }
+    },
     "archive.n-waiting": {
       "de-DE": {
         "one": "{n} Änderung noch nicht überall",
@@ -1398,6 +1412,18 @@
       "de-DE": "Keine gültige Größe",
       "en-GB": "Not a valid size"
     },
+    "archive.sort-about": {
+      "de-DE": "Im Ordner liegen schon Dateien. Sie bleiben alle erhalten, aber deine Unterordner werden durch Ordner nach Jahr und Monat ersetzt. Das lässt sich nicht rückgängig machen.",
+      "en-GB": "There are files in the folder already. All of them are kept, but your subfolders are replaced by folders by year and month. This can’t be undone."
+    },
+    "archive.sort-ask": {
+      "de-DE": "Nach Datum sortieren? (ja/nein)",
+      "en-GB": "Sort by date? (yes/no)"
+    },
+    "archive.sort-needed": {
+      "de-DE": "Im Ordner liegen schon Dateien. Es geht nur weiter, wenn sie nach Datum sortiert werden dürfen (--sort true).",
+      "en-GB": "There are files in the folder already. It only goes on if they may be sorted by date (--sort true)."
+    },
     "archive.state-failed": {
       "de-DE": "Lässt sich nicht starten",
       "en-GB": "Can’t start"
@@ -1442,9 +1468,13 @@
       "de-DE": "Unverändert",
       "en-GB": "Unchanged"
     },
+    "archive.unsorted": {
+      "de-DE": "Der Ordner ist noch nicht nach Datum sortiert",
+      "en-GB": "The folder isn’t sorted by date yet"
+    },
     "archive.usage": {
-      "de-DE": "contacts-archiv init | start | status | set | trust | where\n  --config DATEI  --folder ORDNER  --cloud ADRESSE  --cloud-password …  --password …  --name …  --port …\n  --delete-in-cloud true | false (Originale in der Cloud löschen, sobald sie hier liegen; normal false)",
-      "en-GB": "contacts-archiv init | start | status | set | trust | where\n  --config FILE  --folder FOLDER  --cloud ADDRESS  --cloud-password …  --password …  --name …  --port …\n  --delete-in-cloud true | false (delete originals in the cloud once they are here; normally false)"
+      "de-DE": "contacts-archiv init | start | status | set | trust | where\n  --config DATEI  --folder ORDNER  --cloud ADRESSE  --cloud-password …  --password …  --name …  --port …\n  --sort true (Unterordner im Ordner durch Ordner nach Datum ersetzen)\n  --delete-in-cloud true | false (Originale in der Cloud löschen, sobald sie hier liegen; normal false)",
+      "en-GB": "contacts-archiv init | start | status | set | trust | where\n  --config FILE  --folder FOLDER  --cloud ADDRESS  --cloud-password …  --password …  --name …  --port …\n  --sort true (replace subfolders by folders by date)\n  --delete-in-cloud true | false (delete originals in the cloud once they are here; normally false)"
     },
     "area.nothing-here": {
       "de-DE": "Hier ist nichts.",
@@ -4360,6 +4390,18 @@
     "desktop.show-all": {
       "de-DE": "Alle einblenden",
       "en-GB": "Show All"
+    },
+    "desktop.sort": {
+      "de-DE": "Nach Datum sortieren …",
+      "en-GB": "Sort by Date…"
+    },
+    "desktop.sort-title": {
+      "de-DE": "Ordnerstruktur ersetzen?",
+      "en-GB": "Replace folder structure?"
+    },
+    "desktop.sort-yes": {
+      "de-DE": "Ja, ersetzen",
+      "en-GB": "Yes, Replace"
     },
     "desktop.status": {
       "de-DE": "Status",

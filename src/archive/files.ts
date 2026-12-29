@@ -1,23 +1,24 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { createReadStream, createWriteStream, existsSync, mkdirSync, openAsBlob, readdirSync, renameSync, rmSync } from 'node:fs'
+import { createReadStream, createWriteStream, existsSync, mkdirSync, openAsBlob, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { mkdir, open, readFile, rename, rm, stat, statfs } from 'node:fs/promises'
-import { basename, dirname, extname, join } from 'node:path'
+import { basename, dirname, extname, join, posix } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream as NodeStream } from 'node:stream/web'
 import type { PeersHost } from '../server/peers'
 import { WrongFile, type FileStore, type Sql } from '../server/ports'
-import type { MediaProps } from '../model/media'
+import { takenAt, type Media, type MediaProps } from '../model/media'
 import { OWN } from './config'
 import { MOST, type Bucket } from './r2'
 
 /*
  * The files of an archive: a folder somebody else uses, too. The originals lie in it under their own
- * names, wherever they are put; which is which stands in the table `disk`. A file is known by its
+ * names, in folders by date; which is which stands in the table `disk`. A file is known by its
  * checksum, not by its place, so it can be moved and renamed (scan.ts finds it again).
  *
- * This server never deletes, moves or changes an original, whoever asks for it. What it makes itself
- * (previews, small versions of videos) is in `.contacts`.
+ * This server never deletes or changes an original, whoever asks for it. It only moves them, into the folder
+ * of their month, and what lies there already only after a yes to that (`sorted` in config.ts). What it makes
+ * itself (previews, small versions of videos) is in `.contacts`.
  *
  * As a cloud (`kind: relay`) it is different: originals it is sent are copies of its own, below `.contacts/originals`
  * or in a bucket (r2.ts), and only those it may delete again. Whatever it is set to, it finds what is in any of them.
@@ -28,6 +29,8 @@ const WHOLE = 256 * 1024 * 1024
 const HEAD = 8 * 1024 * 1024
 /** never filled up further than this */
 const SPARE = 2_000_000_000
+/** some disks know the time only to two seconds */
+export const SAME_TIME = 2001
 
 export type Sums = { size: number; /** SHA-256 of the whole file */ sum: string; /** as entries have it */ hash: string }
 /** Reads a file from the first to the last byte. */
@@ -71,6 +74,13 @@ export const nameFor = (name: string) => {
   const clean = name.replace(/[/\\:*?"<>|\u0000-\u001f]/g, '_').replace(/^\.+/, '_').replace(/[. ]+$/, ''), ext = extname(clean).slice(0, 20)
   return `${basename(clean, extname(clean)).slice(0, 120) || 'Datei'}${ext}`
 }
+/** Where a file belongs: "2023/2023-07", or "2023" when no more is known. When it was taken, else when it was added. */
+export function dirOf(props: MediaProps, createdAt: number): string {
+  const day = /^\d{4}(-\d\d)?/.exec(takenAt({ props } as Media))?.[0] ?? new Date(createdAt).toISOString().slice(0, 7)
+  return day.length === 4 ? day : `${day.slice(0, 4)}/${day}`
+}
+/** What other programs write next to a photo, under the same name. */
+const BESIDE = ['.AAE', '.aae', '.xmp', '.XMP']
 const kindOf = (head: Uint8Array) => (head[0] === 0xff && head[1] === 0xd8 ? 'image/jpeg' : String.fromCharCode(...head.slice(8, 12)) === 'WEBP' ? 'image/webp' : undefined)
 const web = (s: Readable) => Readable.toWeb(s) as unknown as ReadableStream
 
@@ -82,6 +92,8 @@ export type ArchiveFiles = FileStore & PeersHost['files'] & {
   has(key: string): boolean
   row(where: string, ...args: (string | number)[]): DiskRow[]
   note(row: Omit<DiskRow, 'gone'>): void
+  /** Puts a file into another folder, with what belongs to it. false: it is not as it was last seen, so nothing was done. */
+  move(row: DiskRow, dir: string): boolean
   full(size: number): Promise<boolean>
   /** what this server made itself, in bytes */
   made(): number
@@ -135,20 +147,36 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
     }
   }
 
-  /** Into the folder of the month it was taken in, under its own name; never over another file. */
-  const settle = async (id: string, from: string, sums: Sums) => {
+  /**
+   * Puts a file into a folder, never over another one. Nothing else runs in between: of two with the same name
+   * the second would else take the place of the first.
+   */
+  const place = (from: string, dir: string, name: string, about: Omit<DiskRow, 'gone' | 'path' | 'mtime' | 'ino'>) => {
+    const ext = extname(name)
+    mkdirSync(join(folder, dir), { recursive: true })
+    // also not in the place of one that is only missing at the moment
+    const taken = (path: string) => existsSync(join(folder, path)) || row('path = ? AND media != ? AND gone IS NOT NULL', path, about.media).length > 0
+    let path = posix.join(dir, name)
+    for (let n = 2; taken(path); n++) path = posix.join(dir, `${basename(name, ext)} ${n}${ext}`)
+    renameSync(from, join(folder, path))
+    const s = statSync(join(folder, path))
+    note({ ...about, path, mtime: s.mtimeMs, ino: String(s.ino) })
+    return path
+  }
+  const move: ArchiveFiles['move'] = (r, dir) => {
+    const from = join(folder, r.path), s = statSync(from, { throwIfNoEntry: false })
+    if (!s?.isFile() || s.size !== r.size || Math.abs(s.mtimeMs - r.mtime) > SAME_TIME) return false
+    const { size, sum, hash, media } = r, to = join(folder, place(from, dir, posix.basename(r.path), { size, sum, hash, media }))
+    sql.exec('DELETE FROM disk WHERE path = ?', r.path)
+    const bare = (path: string) => path.slice(0, path.length - extname(path).length)
+    for (const [old, now] of [...BESIDE.map((e) => [bare(from) + e, bare(to) + e]), ...BESIDE.map((e) => [from + e, to + e])]) if (existsSync(old) && !existsSync(now)) renameSync(old, now)
+    return true
+  }
+  /** Into the folder of the month it was taken in, under its own name. */
+  const settle = (id: string, from: string, sums: Sums) => {
     const m = entryOf(id)
     if (!m) throw new WrongFile(`no entry ${id}`)
-    const taken = (JSON.parse(m.props) as MediaProps).dates?.[0]?.value, day = /^\d{4}(-\d\d)?/.exec(taken ?? '')?.[0] ?? new Date(m.created_at).toISOString().slice(0, 7)
-    const dir = join(day.slice(0, 4), day), name = nameFor(m.name), ext = extname(name)
-    await mkdir(join(folder, dir), { recursive: true })
-    let path = join(dir, name)
-    for (let n = 2; existsSync(join(folder, path)); n++) path = join(dir, `${basename(name, ext)} ${n}${ext}`)
-    // known before it appears: the search for new files must not take it for one
-    note({ path, ...sums, mtime: 0, ino: '', media: id })
-    await rename(from, join(folder, path))
-    const s = await stat(join(folder, path))
-    note({ path, ...sums, mtime: s.mtimeMs, ino: String(s.ino), media: id })
+    place(from, dirOf(JSON.parse(m.props) as MediaProps, m.created_at), nameFor(m.name), { ...sums, media: id })
   }
   const takeFile = async (id: string, path: string): Promise<Sums> => {
     try {
@@ -163,7 +191,7 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
           await mkdir(dirname(copyOf(id)), { recursive: true })
           await rename(path, copyOf(id))
         }
-      } else if (!(await whereIs(id))) await settle(id, path, mine)
+      } else if (!(await whereIs(id))) settle(id, path, mine)
       return mine
     } finally {
       await rm(path, { force: true })
@@ -173,6 +201,7 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
   const store: ArchiveFiles = {
     row,
     note,
+    move,
     whereIs,
     full,
     made: () => sql.exec<{ n: number }>('SELECT COALESCE(SUM(size), 0) AS n FROM made').toArray()[0].n,

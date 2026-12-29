@@ -34,6 +34,8 @@ export type Desktop = {
   onState(f: (s: DesktopState) => void): () => void
   /** undefined: nothing chosen */
   chooseFolder(now?: string): Promise<string | undefined>
+  /** Whether there are files in it already, whose folders would get lost; an app before 1.8.0 can't tell. */
+  asksToSort?(folder: string): Promise<boolean>
   /** '' when it worked, else why not, already in words */
   setServer(change: Change): Promise<string>
   setApp(change: Partial<AppSettings>): Promise<void>

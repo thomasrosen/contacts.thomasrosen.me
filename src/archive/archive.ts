@@ -35,7 +35,7 @@ import { cloudUrl } from './sessions'
  * the cloud, and besides that
  *
  * - reads what lies in its folder (scan.ts): an entry and previews for each file, which go to the
- *   cloud; the file stays where it is, its original is never sent
+ *   cloud; its original is never sent. With a yes to that everything is put into folders by date
  * - gets every original from the cloud that it does not have, and compares its checksum
  * - keeps copies of its database
  *
@@ -90,6 +90,8 @@ export type Status = {
   /** changes the cloud does not have yet */
   waiting: number
   faults: [path: string, why: string][]
+  /** how many can't be put where they belong */
+  stuck: number
 }
 
 /** What only the cloud's copy has to do with: who it is connected with, what is still to be sent, who is signed in. */
@@ -241,6 +243,8 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
     sql,
     files,
     ignore: config.ignore,
+    // whoever says yes later starts this server anew (main.ts)
+    sorted: !!readMark(folder)?.sorted,
     there,
     ready: () => local || peers.all().some((p) => p.loaded),
     fresh,
@@ -282,6 +286,8 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
     const m = book.library.entry(id)!, path = await files.whereIs(id), out = Object.fromEntries(PREVIEW_SIZES.map((px) => [px, join(folder, OWN, 'incoming', `${id}-${px}.half`)]))
     const made = path && hasPreview(m) ? await pictures.make(path, out) : null
     if (stopped) return
+    // it was put elsewhere meanwhile: comes once more
+    if (!made && path && !existsSync(path) && (await files.whereIs(id))) return
     if (!made) return void sql.exec('INSERT OR IGNORE INTO unreadable (media) VALUES (?)', id)
     for (const px of PREVIEW_SIZES) {
       await files.put(`preview/${px}/${id}`, await readFile(out[px]))
@@ -471,6 +477,7 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
       previews: (!relay && pictures.can() ? count(`SELECT COUNT(*) AS n ${TODO}`) : 0) + count('SELECT COUNT(*) AS n FROM unsent'),
       waiting: peers.left(),
       faults: [...watched.faults].slice(0, 50),
+      stuck: watched.stuck.size,
     }
   }
   const said = later(1000, () => {
@@ -496,7 +503,7 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
     daily = Infinity
     void book.daily().catch((err) => console.error('daily', err))
   }
-  const timers = [setInterval(tidy, 60_000), setInterval(hourly, 60 * 60_000), setTimeout(hourly, 60_000), setInterval(() => peers.greet(), TELLING), setInterval(() => void free().catch((err) => console.error('free', err)), Number(process.env.CONTACTS_FREE_EVERY) || 10 * 60_000)]
+  const timers = [setInterval(() => relay || watched.follow(), 2000), setInterval(tidy, 60_000), setInterval(hourly, 60 * 60_000), setTimeout(hourly, 60_000), setInterval(() => peers.greet(), TELLING), setInterval(() => void free().catch((err) => console.error('free', err)), Number(process.env.CONTACTS_FREE_EVERY) || 10 * 60_000)]
   said()
 
   return {
