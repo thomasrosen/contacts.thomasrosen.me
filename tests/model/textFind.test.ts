@@ -91,6 +91,9 @@ describe('Geschriebener Text', () => {
   it('hält den Zeitpunkt vor einer Zeile einer Abschrift nicht für eine Uhrzeit', () => {
     expect(find('- 1:12 **Eva:** Um 9:30.\n- 1:02:03 Ja.\n\n[2:10 Eva] Gut.')).toEqual(['time 9:30 = 09:30'])
   })
+  it('lässt in einem Rezept Mengen, Dauern und die Zeilen am Anfang in Ruhe', () => {
+    expect(find('---\nArt: Rezept\nVon: Anna Becker\nBacken: 25 Minuten\n---\n\n!@{k7Rm2xP}\n\n## Zutaten\n\n- 1.5 l Milch\n- 500 g Mehl\n\n1. **Backen:** 12-14 Minuten bei 180 Grad, dann 1:30 Std. ruhen.\n')).toEqual([])
+  })
   it('weiß, wer spricht', () => {
     const said = foundIn(book, file({ mime: 'text/markdown' }), [{ text: '- 0:01 **Anna Becker:** Ich bin Anna.' }])
     expect(said.map((f) => [f.words, !!f.guess])).toEqual([['Anna Becker', false], ['Anna', false]])

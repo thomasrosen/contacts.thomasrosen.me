@@ -8,6 +8,8 @@ import { hasText, loadTexts, onTranscript, pullTexts, setWriter, setMediaText, t
 import { labelFile } from './photoLook'
 import { OCR_VERSION, readPicture } from './ocr'
 import { displayName, getThing, isDeleted, kindOf, liveThings, resolveWho, uid, val } from './ops'
+import { mediaPage } from './facts'
+import { guideIn } from './guide'
 import { mentioning } from './mentions'
 import { fileNames, foundIn, isSure, linkSource } from './textFind'
 import { naming } from './textLinks'
@@ -49,6 +51,8 @@ export function documentsWith(doc: Y.Doc, thing: string) {
   const shown = mediaWith(doc, thing), shows = new Set(shown.map((m) => m.id))
   return [...new Set([...shown.filter(isDocument), ...naming(doc, thing).filter((m) => !isNote(m) && (isDocument(m) || !shows.has(m.id)))])]
 }
+/** Documents that show or mention a file, or say that they are from it; also pictures in which its title can be read. */
+export const documentsShowing = (doc: Y.Doc, media: string) => naming(doc, mediaPage(media)).filter((m) => !isNote(m) && !m.props.fact)
 /** Notes somewhere else that mention something. */
 export const notesNaming = (doc: Y.Doc, thing: string) => mentioning(doc, thing).filter((m) => isNote(m) && m.props.noteOf !== thing && m.props.comment?.on !== thing)
 let book: Y.Doc | undefined
@@ -57,6 +61,8 @@ export function noteOn(m: Media) {
   const t = book && m.props.noteOf ? getThing(book, m.props.noteOf) : undefined
   return !t ? '' : kindOf(t) === KIND.link ? ['from', 'to'].map((k) => displayName(getThing(book!, val(t, k)))).join(' – ') : displayName(t)
 }
+/** What a text is, if it says that it is a recipe or instructions. */
+export const guideOf = (m: Media) => (docKind(m) !== 'text' || isNote(m) || m.props.transcriptOf || m.props.fact ? undefined : guideIn(textNow(m.id)?.parts[0]?.text ?? ''))
 export function docTitle(m: Media): string {
   if (m.props.fact && !m.props.title) return tr('docs.fact')
   const noted = m.props.title ? '' : noteOn(m)
@@ -67,7 +73,7 @@ export function docTitle(m: Media): string {
     return title ? tr('docs.note-on', { title }) : tr('common.note')
   }
   const of = !m.props.title && m.props.transcriptOf ? mediaOf(m.props.transcriptOf) : undefined
-  return m.props.title || (of ? tr('docs.transcript-of', { title: docTitle(of) }) : m.name.replace(/\.[a-z0-9]{1,5}$/i, '') || m.name)
+  return m.props.title || (of ? tr('docs.transcript-of', { title: docTitle(of) }) : guideOf(m)?.title || m.name.replace(/\.[a-z0-9]{1,5}$/i, '') || m.name)
 }
 /** A text as it leaves the app: exactly as it is kept, with what the notes in it say in their signs. Not in tables, where that would tear the cells apart. */
 export function exported(m: Media): string | undefined {

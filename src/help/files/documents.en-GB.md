@@ -24,7 +24,7 @@ More about: [texts](help:markdown), [tables](help:tables), [recordings](help:rec
 ## Good to know
 
 - People whose whole name is in a document are linked with it by themselves. Others are under “Mentioned in the Text” to confirm
-- If a document mentions another, you can [link](help:mentions) them. The one mentioned then shows “Mentioned in”
+- If a document mentions another, you can [link](help:mentions) them. The one mentioned then shows “Appears In”
 - Several people can edit texts and CSV tables at once. Earlier versions stay
 - A file can be the [source](help:sources) of a detail
 - A connected AI can add files of up to 5 MB

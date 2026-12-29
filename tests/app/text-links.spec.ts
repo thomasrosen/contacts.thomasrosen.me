@@ -47,5 +47,5 @@ test('Ein Protokoll verknüpft mit einem Knopf alle, die es nennt, auch andere D
   const mark = page.locator('.cm-content .fact-mark', { hasText: title })
   await expect(mark).toBeAttached()
   await mark.first().click()
-  await expect(page.getByText('Erwähnt in', { exact: true })).toBeAttached()
+  await expect(page.getByText('Kommt vor in', { exact: true })).toBeAttached()
 })

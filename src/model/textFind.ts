@@ -4,6 +4,7 @@ import { plainDate } from './factDates'
 import { knownNames } from './factNames'
 import { mediaIn, mediaPage } from './facts'
 import { whensIn } from './factWhen'
+import { frontEnd, guideKind } from './guide'
 import type { Media, TextPart } from './media'
 import { takenAt, TAKEN } from './media'
 import { getThing, kindOf, liveThings, memoDoc, propsOf, propValue, resolveWho, val } from './ops'
@@ -248,7 +249,7 @@ function findDates(text: string, day: string, free: (s: Span) => boolean): Dated
 }
 
 const CLOCKS: [RegExp, (g: string[]) => [h: number, m: number]][] = [
-  [/(?<![\d:.,])(\d{1,2}):([0-5]\d)(?::[0-5]\d)?(?: ?(am|pm|a\.m\.|p\.m\.)| ?(?:Uhr|h)(?!\p{L}))?(?![\d:]|[.,]\d)/giu, ([h, m, half]) => [hour(h, half), Number(m)]],
+  [/(?<![\d:.,])(\d{1,2}):([0-5]\d)(?::[0-5]\d)?(?: ?(am|pm|a\.m\.|p\.m\.)| ?(?:Uhr|h)(?!\p{L}))?(?![\d:]|[.,]\d| ?(?:Std|Stunde|Min|hour|hrs?(?!\p{L})))/giu, ([h, m, half]) => [hour(h, half), Number(m)]],
   [/(?<![\d:.,])(\d{1,2})\.([0-5]\d) ?Uhr(?!\p{L})/giu, ([h, m]) => [Number(h), Number(m)]],
   [/(?<![\d:.,])(\d{1,2}) ?Uhr(?: ([0-5]\d)(?!\d))?(?!\p{L})/giu, ([h, m]) => [Number(h), Number(m ?? 0)]],
   [/(?<![\d:.,])(\d{1,2}) ?(am|pm|a\.m\.|p\.m\.)(?!\p{L})/giu, ([h, half]) => [hour(h, half), 0]],
@@ -270,6 +271,8 @@ export function findIn(doc: Y.Doc, whole: string, { day = '', files, near = [], 
     out.push(f)
   }
   const now = (id: string) => (getThing(doc, id) ? resolveWho(doc, id) : id), off = new Set(not.map(now))
+  // what a recipe says about itself at its top is no text
+  if (guideKind(text)) taken.push({ from: 0, to: frontEnd(text) })
   for (const m of mentionsIn(text)) taken.push(m)
   // the second something was said at is no time of day; who said it can be linked, except where it is written as until 1.18.0
   for (const s of saidIn(text)) if (s.at) taken.push({ from: s.from, to: s.old ? s.words : s.at[1] })

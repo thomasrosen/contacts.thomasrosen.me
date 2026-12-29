@@ -1,23 +1,23 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import type * as Y from 'yjs'
-import { ListRow, RowText } from '@/components/ListRow'
+import { RowText } from '@/components/ListRow'
 import { AtSign, Check, Mail, Phone, UserPlus, X } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { tr } from '@/i18n'
 import { cn } from '@/lib/utils'
-import { docTitle, notOn } from '@/model/documents'
-import { mediaIn, mediaPage } from '@/model/facts'
+import { notOn } from '@/model/documents'
+import { mediaIn } from '@/model/facts'
 import { addressOf } from '@/model/markdown'
-import { isNote, takenAt, type Media } from '@/model/media'
+import { takenAt, type Media } from '@/model/media'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { useMediaTexts } from '@/model/mediaText'
 import { addProp, getThing, propsOf, resolveWho } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { addSource } from '@/model/sources'
 import { isSure, type Found } from '@/model/textFind'
-import { foundOf, linkFound, naming, sayMeant } from '@/model/textLinks'
+import { foundOf, linkFound, sayMeant } from '@/model/textLinks'
 import { addRowClass, appleGreen, Group, useReadOnly } from '../Grouped'
 import { lookOf, nameOf, subOf, usePics } from '../facts/marks'
 import { goDay, useOpenLinked } from '../facts/open'
@@ -25,7 +25,6 @@ import { MentionIcon } from '../facts/parts'
 import { PersonPicker } from '../PersonPicker'
 import { createNamed } from '../photo/things'
 import { DocThumb } from './DocThumb'
-import { openDocument } from './Documents'
 
 /*
  * What a text names that the address book knows (textLinks.ts). Where it was only read, the words
@@ -185,23 +184,5 @@ function Reach({ m, f }: { m: Media; f: Found }) {
         trigger={<UserPlus className="size-4.5" aria-label={tr('found.whose')} />}
       />
     </div>
-  )
-}
-
-/** Texts, pictures and documents that name this file. */
-export function NamedBy({ m }: { m: Media }) {
-  const { doc } = useApp()
-  useMediaTexts()
-  const list = naming(doc, mediaPage(m.id)).filter((x) => !isNote(x) && x.id !== m.id)
-  if (!list.length) return null
-  return (
-    <Group title={tr('found.named-by')}>
-      {list.map((x) => (
-        <ListRow key={x.id} onClick={() => openDocument(x)}>
-          <DocThumb m={x} className="size-8 shrink-0 rounded-md" />
-          <span className="min-w-0 truncate text-sm font-medium">{docTitle(x)}</span>
-        </ListRow>
-      ))}
-    </Group>
   )
 }

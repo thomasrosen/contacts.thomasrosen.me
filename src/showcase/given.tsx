@@ -12,6 +12,7 @@ import { sheetsOf } from '@/model/journeySheets'
 import { noisesOf, voicesOf } from '@/model/voices'
 import { mediaOf, mediaWith } from '@/model/mediaStore'
 import { commentsOn } from '@/model/comments'
+import { guideOf } from '@/model/documents'
 import { addressMatches } from '@/model/addressSearch'
 import { partsOf } from '@/model/address'
 import { categoriesOf } from '@/model/places'
@@ -277,7 +278,6 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'doc/AudioView#Transcripts': () => ({ m: mediaOf('doc-audio'), now: 7 }),
   'doc/Found#FoundText': () => ({ m: mediaOf('doc-pdf'), text: 'Mira kommt am 4. Juli.', found: [{ from: 0, to: 4, words: 'Mira', kind: 'thing', ids: ['mira'] }, { from: 14, to: 21, words: '4. Juli', kind: 'date', ids: ['date:day|2026-07-04|'] }] }),
   'doc/Found#NamedInText': () => ({ m: mediaOf('doc-text') }),
-  'doc/Found#NamedBy': () => ({ m: mediaOf('doc-pdf') }),
   'doc/Inside#Inside': () => ({ m: mediaOf('doc-text') }),
   'doc/Inside#Linked': () => ({ m: mediaOf('doc-transcript') }),
   'doc/Versions#Versions': () => ({ m: mediaOf('doc-text') }),
@@ -301,6 +301,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'PostIt#PostIt': () => ({ className: 'min-h-28 w-64 p-4 text-sm', children: 'Warm anziehen, die Kuppel ist offen.' }),
   'doc/EditorBar#EditorBar': null,
   'doc/TextEditor#TextEditor': null,
+  'doc/GuideView#GuideView': () => ({ m: mediaOf('doc-recipe'), guide: guideOf(mediaOf('doc-recipe')!) }),
+  'doc/GuideView#GuideSource': () => ({ guide: guideOf(mediaOf('doc-recipe')!) }),
   'doc/TextView#TextView': () => ({ m: mediaOf('doc-text') }),
 
   // ---- maps
