@@ -8,6 +8,7 @@ import { useApp } from '@/context'
 import { useWide } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
+import { documentsWith } from '@/model/documents'
 import { factsOf } from '@/model/facts'
 import { usePhotoCounts } from '@/model/mediaMany'
 import { type Counts } from '@/model/mediaFar'
@@ -23,10 +24,11 @@ import { PersonPicker } from '../PersonPicker'
 import { MediaCrop } from '../photo/MediaView'
 import { PhotoStrip } from '../photo/PhotoStrip'
 import { UsageFooter } from '../Usage'
+import { DocumentsGroup } from '../doc/DocumentsGroup'
 import { FactsSection } from './FactsGroup'
 import { Chip } from './parts'
 
-/** Things and subjects that facts name or photos show. */
+/** Things and subjects that facts or texts name or photos show. */
 function usedTopics(doc: Y.Doc, counts: Counts = []) {
   const far = new Map(counts.map(([id, n, newest]) => [id, { n, newest }]))
   return liveThings(doc, KIND.topic)
@@ -34,7 +36,7 @@ function usedTopics(doc: Y.Doc, counts: Counts = []) {
       const here = mediaWith(doc, id, true), more = far.get(id)
       return { id, t, name: displayName(t), facts: factsOf(doc, id).length, n: more ? more.n + here.filter(isDocument).length : here.length, seen: here.find(hasPicture) ?? (more && mediaOf(more.newest)) }
     })
-    .filter((x) => x.facts || x.n)
+    .filter((x) => x.facts || x.n || documentsWith(doc, x.id).length)
     .sort((a, b) => b.facts + b.n - a.facts - a.n || collator.compare(a.name, b.name))
 }
 
@@ -115,6 +117,7 @@ export function TopicPage({ id }: { id: string }) {
         )}
       </Group>
       <FactsSection on={[id]} />
+      <DocumentsGroup id={id} />
       <Group>
         <PersonPicker
           label={tr('topics.merge')}

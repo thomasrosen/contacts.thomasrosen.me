@@ -7,6 +7,7 @@ import { GEO_VERSION, targetsOf } from '@/model/geoData'
 import { runMigrations } from '@/model/migrations'
 import { createEvent, addToEvent } from '@/model/events'
 import { createFact } from '@/model/facts'
+import { topicFor } from '@/model/topics'
 import { parseCsvInfo } from './table'
 import type { Media, MediaProps } from '@/model/media'
 import { nameOf } from '@/components/facts/marks'
@@ -181,6 +182,7 @@ async function make() {
 
   // ---- facts
   for (const text of ['Mira mag Sternbilder', 'Jonas mag keine Rosinen', 'Emil und Lea mögen Pfannkuchen', 'Amir kennt Ben von der Sternwarte Bergheim', 'Sofia mag Sternbilder']) createFact(doc, ME, { text })
+  for (const name of ['Ingwer', 'Kokosmilch']) topicFor(doc, ME, name)
   const finn = createFact(doc, ME, { text: 'Mira hat ein Kind namens Finn' }), board = { url: 'https://sternfreunde.example/vorstand', text: 'Vorstand der Sternfreunde', words: 'Mira Sommer, Vorsitz' }
   for (const key of ['givenName', 'familyName']) addSource(doc, ME, propsOf(getThing(doc, 'mira'), key)[0][1], board)
   addSource(doc, ME, propsOf(getThing(doc, 'mira'), 'givenName')[0][1], { fact: finn })
@@ -229,7 +231,7 @@ async function make() {
   await setMediaText('doc-pdf', { by: 'beispiel', parts: LETTER.filter(Boolean).map((text, i) => ({ text, page: 1, at: [10, 8 + i * 4, 60, 3] })) })
   await addText({ id: 'doc-table', name: 'Beobachtungen.csv', mime: 'text/csv', by: ME, text: TABLE, props: { table: parseCsvInfo() }, links: [{ id: 'on-table', thing: 'sternwarte' }] })
   await addText({ id: 'doc-text', name: 'Packliste.md', by: ME, text: TEXT, links: [{ id: 'on-text', thing: ids.trip }] })
-  await addText({ id: 'doc-recipe', name: 'Kürbissuppe.md', by: ME, text: RECIPE, links: [{ id: 'on-recipe', thing: 'karl' }] })
+  await addText({ id: 'doc-recipe', name: 'Kürbissuppe.md', by: ME, text: RECIPE, props: { labels: ['org-category-recipe'] }, links: [{ id: 'on-recipe', thing: 'karl' }] })
   await addText({ id: 'doc-transcript', name: 'Transkript.md', by: ME, text: TALK, props: { transcriptOf: 'doc-audio' }, links: [{ id: 'on-transcript', thing: 'karl' }] })
   await setMediaText('doc-transcript', { by: TIMED, parts: transcriptParts(TALK).flatMap(({ text, start }) => (start === undefined ? [] : [{ text, start, words: text.split(' ').map((_, i) => i * 28) }])) })
   await addComment('mira', { on: 'doc-audio', start: 7 }, 'Das würde ich gern einmal sehen.', 'comment-1')

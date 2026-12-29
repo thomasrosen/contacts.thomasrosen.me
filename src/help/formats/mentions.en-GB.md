@@ -22,6 +22,7 @@ It recognises people, organisations, places, events, things, other files, phone 
 - **Sure** are whole names. A first name alone is mostly just a suggestion to confirm
 - **Texts and minutes:** “Link All Sure Ones” under “Mentioned in the Text” sets the links. The wording stays
 - **New transcripts** and texts from a connected AI are linked right away
+- **[Recipes](help:recipes)** are linked by themselves when you read them
 - **Photos, videos and PDFs:** the text read in them is linked when you look at it, the file stays as it is
 
 ## Good to know

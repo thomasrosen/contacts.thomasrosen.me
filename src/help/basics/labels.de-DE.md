@@ -11,6 +11,7 @@ Labels ordnen Personen, Organisationen und Orte, Fotos und Dateien: „Café“,
 - Ändern: Einstellungen > Kategorien > Labels. Dort steht auch, wofür es ein Label gibt; nur dort wird es angeboten
 - Suchen: `#Verein` im Suchfeld
 - Fotos bekommen manche Labels von selbst, etwa „Draußen“ oder „Quittung“. Ein Tipp darauf sagt, woher es kommt. Was du wegnimmst, kommt nicht wieder
+- Mit „Rezept“ oder „Anleitung“ zeigt ein Text sich [Schritt für Schritt](help:recipes)
 
 Lieber wenige Labels, die alle benutzen, als viele, die fast dasselbe sagen.
 

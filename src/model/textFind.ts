@@ -4,7 +4,7 @@ import { plainDate } from './factDates'
 import { knownNames } from './factNames'
 import { mediaIn, mediaPage } from './facts'
 import { whensIn } from './factWhen'
-import { frontEnd, guideKind } from './guide'
+import { frontEnd } from './guide'
 import { beginning } from './longText'
 import type { Media, TextPart } from './media'
 import { takenAt, TAKEN } from './media'
@@ -272,8 +272,8 @@ export function findIn(doc: Y.Doc, whole: string, { day = '', files, near = [], 
     out.push(f)
   }
   const now = (id: string) => (getThing(doc, id) ? resolveWho(doc, id) : id), off = new Set(not.map(now))
-  // what a recipe says about itself at its top is no text
-  if (guideKind(text)) taken.push({ from: 0, to: frontEnd(text) })
+  // what a text says about itself at its top is no text
+  if (frontEnd(text)) taken.push({ from: 0, to: frontEnd(text) })
   for (const m of mentionsIn(text)) taken.push(m)
   // the second something was said at is no time of day; who said it can be linked, except where it is written as until 1.18.0
   for (const s of saidIn(text)) if (s.at) taken.push({ from: s.from, to: s.old ? s.words : s.at[1] })
@@ -325,7 +325,7 @@ export function linkSource(source: string, found: Found[]): string {
 
 // ---------------------------------------------------------------- in a file of the library
 
-const textOf = (parts: Pick<TextPart, 'text'>[]) => beginning(parts, MAX_TEXT)
+export const textOf = (parts: Pick<TextPart, 'text'>[]) => beginning(parts, MAX_TEXT)
 /** What a file names. `files`: all that can be named (itself does not count). */
 export function foundIn(doc: Y.Doc, m: Media, parts: Pick<TextPart, 'text'>[], files?: FileName[]): Found[] {
   const text = textOf(parts), names = namesOf(doc)
