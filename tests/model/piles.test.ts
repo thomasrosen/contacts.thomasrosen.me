@@ -1,7 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import type { Media, MediaCreate, MediaProps } from '@/model/media'
 import type { Piles } from '@/model/mediaFar'
-import { findPile, flat, heap, pilesOf, type GuidePhotos, type Pile, type Span, type Taken } from '@/model/piles'
+import { createThing } from '@/model/ops'
+import { pileName } from '@/model/pileNames'
+import { telling } from '@/model/pileUnits'
+import { findPile, flat, heap, pilesOf, scopeOf, type GuidePhotos, type Pile, type Scope, type Span, type Taken } from '@/model/piles'
+import { ensurePlaceCategories } from '@/model/places'
+import { KIND } from '@/model/schema'
+import { ME, newBook, org, person } from './book'
 import { memoryLibrary } from './library'
 
 /* Stacks in stacks (src/model/piles.ts): what lies together follows from events, guides, time and place. */
@@ -10,7 +16,7 @@ const at = (s: string) => new Date(s).getTime()
 const HOME: [number, number] = [13.4, 52.5], AWAY: [number, number] = [121.5, 25.03]
 /** `n` photos, `minutes` apart. */
 const row = (name: string, start: string, n: number, minutes = 5, spot: [number, number] | undefined = HOME): Taken[] => Array.from({ length: n }, (_, i) => ({ id: `${name}${i}`, at: at(start) + i * minutes * 60_000, day: true, spot }))
-const make = (photos: Taken[], { series = [], events = [], guides = [] }: { series?: string[][]; events?: Span[]; guides?: GuidePhotos[] } = {}) => pilesOf({ photos, series, events, guides, better: (a, b) => (a < b ? -1 : 1) })
+const make = (photos: Taken[], { series = [], events = [], guides = [], ...scope }: { series?: string[][]; events?: Span[]; guides?: GuidePhotos[] } & Partial<Scope> = {}) => pilesOf({ photos, series, events, guides, ...scope, better: (a, b) => (a < b ? -1 : 1) })
 /** "day:a0(3)", what lies in it behind it */
 const say = (items: (string | Pile)[]): string[] => items.flatMap((x) => (typeof x === 'string' ? [] : [`${x.id}(${flat([x]).length})`, ...say(x.items).map((s) => `> ${s}`)]))
 const span = (id: string, from: string, to: string, more: Partial<Span> = {}): Span => ({ id, from: at(from), to: at(to), ...more })
@@ -90,6 +96,111 @@ describe('Stapel in Stapeln', () => {
   })
 })
 
+/** The same with something known of each. */
+const known = (photos: Taken[], tags: string[], more: Partial<Taken> = {}): Taken[] => photos.map((p) => ({ ...p, ...more, tags: [...(p.tags ?? []), ...tags] }))
+const kinds = (items: (string | Pile)[]) => items.flatMap((x) => (typeof x === 'string' ? [] : [x.id]))
+
+describe('Namen der Stapel', () => {
+  /** Many others, each day somewhere else in the same town and with somebody who is always there. */
+  const others = () => Array.from({ length: 40 }, (_, i) => known(row(`o${i}-`, `2024-0${1 + (i % 9)}-${10 + (i % 18)}T10:00`, 1), ['on:ich', ...(i % 9 ? [] : ['on:ben'])])).flat()
+  const book = async () => {
+    const doc = await newBook()
+    ensurePlaceCategories(doc)
+    person(doc, 'Anna Beispiel', 'anna')
+    person(doc, 'Ben Beispiel', 'ben')
+    person(doc, 'Cleo Beispiel', 'cleo')
+    person(doc, 'Ich Beispiel', 'ich')
+    org(doc, 'Chor', 'chor')
+    createThing(doc, ME, KIND.topic, [{ key: 'label', value: 'Gitarre' }], 'gitarre')
+    return doc
+  }
+  const nameOf = async (photos: Taken[], more = {}) => pileName(await book(), findPile(make([...others(), ...photos]), 'day:a0')!, more)
+
+  test('bis zu drei Dinge, die die meisten Fotos gemeinsam haben; wer überall ist, sagt nichts', async () => {
+    const a = row('a', '2023-05-03T10:00', 4)
+    expect(await nameOf(known(a, ['on:ich', 'on:anna', 'on:chor', 'on:gitarre', 'on:cleo']))).toEqual({ title: 'Chor, Gitarre, Anna', sub: '3. Mai 2023' })
+    // one alone with the whole name; only on one of four: not said
+    expect((await nameOf([...known(a.slice(0, 3), ['on:anna']), ...known(a.slice(3), ['on:cleo'])])).title).toBe('Anna Beispiel')
+    // nothing is known: the date, as before
+    expect(await nameOf(known(a, ['on:ich']))).toEqual({ title: '3. Mai 2023', sub: '' })
+  })
+
+  test('ein Titel steht allein, Labels nur, wenn sie etwas sagen', async () => {
+    const a = row('a', '2023-05-03T10:00', 4)
+    expect((await nameOf([{ ...a[0], title: 'Konzert im Park' }, ...known(a.slice(1), ['on:anna'])])).title).toBe('Konzert im Park')
+    expect((await nameOf(a.map((p, i) => ({ ...p, title: `Probe ${i + 1}` })))).title).toBe('Probe')
+    expect((await nameOf(known(a, ['label:org-category-nature', 'label:org-category-outside']))).title).toBe('Natur')
+  })
+
+  test('ein Schlüssel ohne das Recht dazu sieht keine Namen', async () => {
+    expect((await nameOf(known(row('a', '2023-05-03T10:00', 4), ['on:anna']), { sees: () => false })).title).toBe('3. Mai 2023')
+  })
+
+  test('Namen von der Kamera sind keine Titel', () => {
+    for (const name of ['IMG_1234.HEIC', 'DSC01234.JPG', '20240503_101500.jpg', 'a3f81c0e-77aa.png', 'Screenshot 2026-01-01.png', 'WhatsApp Image 2024.jpeg']) expect(telling({ name, props: {} })).toBe('')
+    expect(telling({ name: 'Rechnung_Strom.pdf', props: {} })).toBe('Rechnung Strom')
+    expect(telling({ name: 'IMG_1.jpg', props: { title: 'Am See' } })).toBe('Am See')
+  })
+})
+
+describe('Stapel nach etwas anderem als dem Datum', () => {
+  const day = row('a', '2025-05-03T10:00', 4), week = row('b', '2025-05-10T10:00', 4)
+
+  test('nach Art: je Art ein Stapel, darin nach Datum', () => {
+    const items = make([...day, ...week, ...known(row('c', '2025-05-03T12:00', 2), [], { type: 'pdf' }), ...known(row('d', '2025-05-03T12:00', 1), [], { type: 'audio' })], { files: true, by: 'type' })
+    expect(say(items)).toEqual(['f.type/type:image(8)', '> f.type/day:b0(4)', '> f.type/day:a0(4)', '> f.type/type:pdf(2)'].map((x) => x.replace('> f.type/type', 'f.type/type')))
+    expect(scopeOf('f.type/type:pdf')).toEqual({ files: true, by: 'type' })
+    expect(items.at(-1)).toBe('d0')
+  })
+
+  test('nach Labels: ein Foto mit zweien liegt in beiden, und jeder Stapel zeigt es', () => {
+    const items = make([...known(day, ['label:x', 'label:y']), ...known(week, ['label:x'])], { by: 'labels' })
+    expect(say(items)).toEqual(['p.labels/label:x(8)', '> p.labels/label:x/day:b0(4)', '> p.labels/label:x/day:a0(4)', 'p.labels/label:y(4)'])
+    const list = [...week, ...day].map(({ id }) => ({ id })), shown = heap(list, items, new Map())
+    expect(shown.list).toHaveLength(2)
+    expect([...shown.heaps.values()].map((h) => h.list.length)).toEqual([8, 4])
+    // the stack in the stack is found again there, also with an older photo in it
+    expect(findPile(items, 'p.labels/label:x/day:a0')!.items).toHaveLength(4)
+    expect(findPile(items, 'p.labels/label:x/day:a2')!.id).toBe('p.labels/label:x/day:a0')
+    expect(findPile(items, 'p.labels/label:z/day:a0')).toBeUndefined()
+  })
+
+  test('nach Zusammenhang: gleich ist, was viel gemeinsam hat, egal von wann', () => {
+    const garden = ['2023-05-03', '2024-06-03', '2025-07-03'].flatMap((d, i) => known(row(`g${i}-`, `${d}T10:00`, 2), ['on:anna', 'on:garten']))
+    const band = ['2023-02-03', '2024-03-03', '2025-04-03'].flatMap((d, i) => known(row(`m${i}-`, `${d}T10:00`, 2, 5, AWAY), ['on:chor']))
+    const both = known(row('x', '2025-08-01T10:00', 1, 5, AWAY), ['on:chor', 'on:anna', 'on:garten'])
+    const rest = Array.from({ length: 20 }, (_, i) => known(row(`r${i}-`, `2022-0${1 + (i % 9)}-${10 + i}T10:00`, 1, 5, undefined), [])).flat().map((p) => ({ ...p, spot: undefined }))
+    const items = make([...garden, ...band, ...both, ...rest], { by: 'match' }), piles = items.filter((x): x is Pile => typeof x !== 'string')
+    expect(piles.map((p) => flat([p]).length)).toEqual([7, 7])
+    expect(piles.every((p) => flat([p]).includes('x0'))).toBe(true)
+  })
+
+  test('in einem großen Stapel liegt wieder, was enger zusammengehört', () => {
+    const party = known(row('p', '2025-06-01T18:00', 8), ['on:anna', 'on:feier', 'on:ben']), anna = Array.from({ length: 20 }, (_, i) => known(row(`a${i}-`, `2024-0${1 + (i % 9)}-${10 + (i % 15)}T10:00`, 1), ['on:anna'])).flat()
+    const rest = Array.from({ length: 60 }, (_, i) => row(`r${i}-`, `2022-0${1 + (i % 9)}-${10 + (i % 15)}T10:00`, 1)).flat().map((p) => ({ ...p, spot: undefined }))
+    const items = make([...party, ...anna, ...rest], { by: 'match' }), [top] = items as Pile[]
+    expect(flat([top])).toHaveLength(28)
+    expect(top.items.some((x) => typeof x !== 'string' && flat([x]).length === 8)).toBe(true)
+  })
+
+  test('viele Dateien nach Datum: Jahre und darin Monate, das neueste Jahr gleich nach Monaten', () => {
+    const files = Array.from({ length: 60 }, (_, i) => known(row(`f${i}-`, `${2023 + (i % 3)}-0${1 + (i % 2)}-${10 + (i % 15)}T0${i % 9}:00`, 1), [], { type: 'pdf' })).flat()
+    const items = make(files, { files: true })
+    expect(kinds(items)).toEqual(['f.date/month:2025-02', 'f.date/month:2025-01', 'f.date/year:2024', 'f.date/year:2023'])
+    expect(kinds((items[2] as Pile).items)).toEqual(['f.date/month:2024-02', 'f.date/month:2024-01'])
+    expect(kinds(make(files.slice(0, 9), { files: true })).some((id) => id.includes('month:'))).toBe(false)
+  })
+
+  test('auch 100.000 Fotos mit je sechs Angaben in wenigen Sekunden', () => {
+    const photos = Array.from({ length: 100_000 }, (_, i): Taken => ({ id: `p${i}`, at: at('2010-01-01') + i * 2_500_000, day: true, spot: i % 900 < 60 ? AWAY : HOME, tags: [`on:${i % 97}`, `on:${(i * 7) % 311}`, `on:t${Math.floor(i / 50)}`, `label:${i % 5}`, `label:l${i % 11}`, `by:${i % 3}`] }))
+    for (const by of ['labels', 'match'] as const) {
+      const start = performance.now()
+      make(photos, { by })
+      expect(performance.now() - start).toBeLessThan(6000)
+    }
+  })
+})
+
 test('der Server gibt sie, Rezepte erkennt er am Label', async () => {
   const { ask } = memoryLibrary()
   const add = async (id: string, props: MediaProps, more: Partial<MediaCreate> = {}) => ((await (await ask('POST', `/media/${id}`, JSON.stringify({ by: 'me', at: 1000, name: `${id}.jpg`, mime: 'image/jpeg', size: 4, hash: id.padEnd(64, '0'), w: 40, h: 30, links: [], props, ...more } satisfies MediaCreate))).json()) as { entry: Media }).entry
@@ -107,4 +218,20 @@ test('der Server gibt sie, Rezepte erkennt er am Label', async () => {
   expect((first.items![0] as Pile).name).toBe('Brot')
   expect(await piles({ known: first.of })).toEqual({ of: first.of })
   expect(say((await piles({ events: [span('feier', '2025-05-03T09:00', '2025-05-03T12:00')] })).items!)).toContain('event:feier(3)')
+  // all files: the recipe lies with its photos, a recording with its transcript, notes nowhere
+  await add('ph0tosr0', taken('2025-06-01T10:00'), { name: 'Neue Aufnahme.m4a', mime: 'audio/mp4' })
+  await add('ph0tosr1', { transcriptOf: 'ph0tosr0', written: true, labels: ['org-category-diary'] }, { name: 'Transkript.md', mime: 'text/markdown', text: 'Hallo' })
+  await add('ph0tosn0', { sticky: true, written: true }, { name: 'Notiz.md', mime: 'text/markdown', text: 'Milch' })
+  const all = (await piles({ files: true })).items!
+  expect(flat([findPile(all, 'f.date/doc:ph0tosd0')!]).sort()).toEqual(['ph0tosa0', 'ph0tosb0', 'ph0tosd0'])
+  expect(flat(all)).toEqual(expect.arrayContaining(['ph0tosr0', 'ph0tosr1', 'ph0tosd1']))
+  expect(flat(all)).not.toContain('ph0tosn0')
+  expect(say((await piles({ files: true, by: 'type' })).items!).filter((x) => !x.startsWith('>'))).toEqual(['f.type/type:image(8)', 'f.type/type:text(3)'])
+  // a label that is not there any more makes no stack
+  const labels = { all: ['org-category-recipe'], media: [], file: [] }
+  for (const n of ['0', '1']) await add(`ph0tosl${n}`, { labels: ['org-category-recipe', 'gone'] })
+  expect(say((await piles({ by: 'labels', labels })).items!)).toEqual(['p.labels/label:org-category-recipe(2)'])
+  // who was merged is who they are now
+  for (const [n, who] of [['0', 'alt'], ['1', 'neu'], ['2', 'neu']]) await add(`ph0tosm${n}`, taken(`2024-02-01T10:0${n}`), { links: [{ id: `l1nk00${n}`, thing: who }] })
+  expect((findPile((await piles({ now: [['alt', 'neu']] })).items!, 'day:ph0tosm0')!).about).toContainEqual(['on:neu', 100])
 })

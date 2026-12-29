@@ -1,24 +1,31 @@
-import { locale, tr } from '@/i18n'
+import { locale, number, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Files, StickyNote } from '@/components/icons'
-import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { Files as FilesIcon, Loader, StickyNote } from '@/components/icons'
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { docTitle, files, notes } from '@/model/documents'
-import { docKind, hasPicture, type DocKind, type Media } from '@/model/media'
+import { docTitle, documents, notes } from '@/model/documents'
+import { inPile, pictureIn, pileIn } from '@/model/filter'
+import { docKind, hasPicture, isNote, type DocKind, type Media } from '@/model/media'
 import { filteredMedia } from '@/model/mediaFilter'
-import { useMediaVersion } from '@/model/mediaStore'
+import { useManyPhotos, useVideos, withPhotos, type Shown } from '@/model/mediaMany'
+import { mediaOf, useMediaVersion } from '@/model/mediaStore'
+import { pileNamed } from '@/model/pileNames'
+import { heap, type Heap } from '@/model/piles'
+import { useInPile, usePile } from '@/model/stacked'
 import { searchTexts, textNow, useMediaTexts } from '@/model/mediaText'
-import { useKeptScroll, useUi } from '@/state/ui'
+import { forgetScroll, useKeptScroll, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
 import { Segmented } from '../calendar/segmented'
 import { SwitchRow } from '../calendar/setting-row'
 import { FilterGroup, FilterOptions } from '../Search'
 import { setReveal, showPhoto, tileOf } from '../photo/open'
+import { StacksBy, StacksButton, useStacked } from '../photo/Stacks'
 import { UploadRing } from '../photo/Steps'
+import { pick } from '../prints'
 import { addDocuments, pickDocuments, unhide } from './add'
 import { docFacts } from './DocThumb'
 import { FileTile, TileDefs } from './FileTile'
@@ -48,17 +55,37 @@ const WORDS = 118
 
 /** Every file there is, of all kinds together, the newest first; the filter leaves kinds out. The notes stand apart. Files can be dropped anywhere. */
 export function Documents() {
+  const pile = pileIn(useApp().filter)
+  return <Files key={pile} pile={pile} />
+}
+const NONE: Shown[] = [], NO_HEAPS = new Map<string, Heap<Shown>>(), NO_STACKS = new Map<string, string[]>()
+/** `pile`: the stack that is open, '' for everything. */
+function Files({ pile }: { pile: string }) {
   const { doc, user, filter, view } = useApp()
   const hidden = useUi((u) => u.docsHidden), sheets = useUi((u) => u.docsNotes)
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), texts = useMediaTexts()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const all = useMemo(() => filteredMedia(doc, filter, sheets ? notes(view === 'trash') : files(view === 'trash')), [doc, filter, view, version, media, texts, sheets])
-  const shown = useMemo(() => (hidden.length && !sheets ? all.filter((m) => !hidden.includes(docKind(m))) : all), [all, hidden, sheets])
+  const trash = view === 'trash', by = useUi((u) => u.docsBy)
+  // older photos are not in memory: the server of this browser knows them
+  const photos = useManyPhotos(doc, sheets ? null : filter, trash, version), inside = useInPile(doc, pile)
+  const others = useMemo(() => {
+    const list = filteredMedia(doc, filter, sheets ? notes(trash) : documents(trash).filter((m) => !isNote(m)))
+    return pile && !sheets ? list.filter((m) => inside?.has(m.id)) : list
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, filter, trash, version, media, texts, sheets, pile, inside])
+  const all = useMemo(() => (sheets ? others : withPhotos(photos.list, others)), [sheets, others, photos.list])
+  const videos = useVideos(!sheets)
+  const kindOf = useCallback((m: Shown): DocKind => ('mime' in m ? docKind(m as Media) : videos?.has(m.id) ? 'video' : 'image'), [videos])
+  const list = useMemo(() => (hidden.length && !sheets ? all.filter((m) => !hidden.includes(kindOf(m))) : all), [all, hidden, sheets, kindOf])
   const counts = useMemo(() => {
     const n = new Map<DocKind, number>()
-    for (const m of all) n.set(docKind(m), (n.get(docKind(m)) ?? 0) + 1)
+    for (const m of all) n.set(kindOf(m), (n.get(kindOf(m)) ?? 0) + 1)
     return n
-  }, [all])
+  }, [all, kindOf])
+  // a picture or words that are looked for have an order of their own, or few results
+  const stacked = useStacked(true)[0] && !sheets && !trash && !pictureIn(filter), items = usePile(doc, pile, stacked, { files: true, by })
+  const wait = stacked && !items, busy = !sheets && (photos.busy || wait || (!!pile && !inside))
+  const { list: shown, heaps } = useMemo(() => (wait ? { list: NONE, heaps: NO_HEAPS } : items ? heap(list, items, NO_STACKS) : { list, heaps: NO_HEAPS }), [list, items, wait])
+  const pictures = useMemo(() => list.filter((m) => !('mime' in m) || hasPicture(m as Media)).map((m) => m.id), [list])
   const things = filter.tokens.filter((t) => t.k === 'thing').map((t) => t.id)
   const query = [filter.query, ...filter.tokens.filter((t) => t.k === 'text').map((t) => t.id)].join(' ').trim()
   const box = useRef<HTMLDivElement>(null)
@@ -74,15 +101,15 @@ export function Documents() {
   // there can be tens of thousands: only the rows to be seen are there
   const rows = useVirtualizer({ count: width ? Math.ceil(shown.length / columns) : 0, getScrollElement: () => box.current, estimateSize: () => side + WORDS, overscan: 3 })
   useEffect(() => rows.measure(), [rows, side])
-  useKeptScroll(box, 'docScroll')
+  useKeptScroll(box, 'docScroll', pile)
   // a picture that was paged to flies back to its own place
-  const look = useRef({ shown, columns, rows })
+  const look = useRef({ shown, heaps, columns, rows })
   useEffect(() => {
-    look.current = { shown, columns, rows }
+    look.current = { shown, heaps, columns, rows }
   })
   useEffect(() => {
     setReveal((id) => {
-      const { shown, columns, rows } = look.current, i = shown.findIndex((m) => m.id === id)
+      const { shown, heaps, columns, rows } = look.current, i = shown.findIndex((m) => heaps.get(m.id)?.list.some((x) => x.id === id) ?? m.id === id)
       if (i >= 0 && !tileOf(id)) rows.scrollToIndex(Math.floor(i / columns), { align: 'center' })
     })
     return () => setReveal(null)
@@ -112,36 +139,41 @@ export function Documents() {
       <TileDefs />
       <div ref={box} className="h-full overflow-y-auto overscroll-contain pt-[calc(var(--toolbar-top)+0.5rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]">
         <div className="mx-auto max-w-[90rem] px-1">
-          <div className="mb-5 flex justify-center">
+          {/* the phone has no room beside it when it stands in the middle */}
+          <div className="relative mb-5 flex min-h-(--ctl) items-center justify-center max-sm:justify-start">
             <Segmented fit className="bg-foreground/6" label={tr('common.files')} value={sheets ? 'notes' : 'files'} onChange={(v) => useUi.getState().set({ docsNotes: v === 'notes', docScroll: 0 })} options={[{ value: 'files', label: tr('common.files') }, { value: 'notes', label: tr('common.notes') }]} />
+            {!sheets && (
+              <div className="absolute right-0 flex gap-2 sm:-top-2 sm:-right-1">
+                <StacksBy files />
+                <StacksButton files shown={!!heaps.size} />
+              </div>
+            )}
           </div>
           <div ref={grid} className="relative" style={{ height: rows.getTotalSize() }}>
             {rows.getVirtualItems().map((row) => (
               <div key={row.key} className="absolute inset-x-0 top-0 grid" style={{ transform: `translateY(${row.start}px)`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, columnGap: GAP }}>
-                {shown.slice(row.index * columns, (row.index + 1) * columns).map((m) => (
-                  <button key={m.id} className="min-w-0 self-start text-left" onClick={(e) => (hasPicture(m) ? showPhoto(m.id, { list: shown.filter(hasPicture).map((x) => x.id), from: e.currentTarget.querySelector<HTMLElement>('[data-media]') ?? undefined }) : openDocument(m, query))}>
-                    <span className="relative block">
-                      <FileTile m={m} />
-                      <UploadRing id={m.id} className="absolute top-2 right-2" />
-                    </span>
-                    <span className="mt-2.5 line-clamp-2 text-center text-base leading-5 font-medium break-words">{docTitle(m)}</span>
-                    {/* what does not fit goes to the next line as a whole. The dot is painted on the space between: at the end of a line that has no width, so the dot is gone too */}
-                    <span className="block text-center text-sm text-muted-foreground">
-                      {docFacts(m).map((fact, i) => (
-                        <Fragment key={fact}>
-                          {i > 0 && <span className="bg-[radial-gradient(circle,currentColor_0.7px,transparent_1.2px)] [word-spacing:0.5em]"> </span>}
-                          <span className="inline-block max-w-full truncate align-bottom">{fact}</span>
-                        </Fragment>
-                      ))}
-                    </span>
-                  </button>
-                ))}
+                {shown.slice(row.index * columns, (row.index + 1) * columns).map((x) => {
+                  const m = mediaOf(x.id), heap = heaps.get(x.id)
+                  // its entry comes in a moment
+                  if (!m) return <span key={x.id} className="m-[4%] aspect-square rounded-md bg-foreground/[0.06]" />
+                  if (heap) return <FileStack key={heap.pile.id} m={m} heap={heap} />
+                  return (
+                    <button key={m.id} className="min-w-0 self-start text-left" onClick={(e) => (hasPicture(m) ? showPhoto(m.id, { list: pictures, from: e.currentTarget.querySelector<HTMLElement>('[data-media]') ?? undefined }) : openDocument(m, query))}>
+                      <span className="relative block">
+                        <FileTile m={m} />
+                        <UploadRing id={m.id} className="absolute top-2 right-2" />
+                      </span>
+                      <TileName name={docTitle(m)} facts={docFacts(m)} />
+                    </button>
+                  )
+                })}
               </div>
             ))}
           </div>
         </div>
-        {!shown.length && (
-          <Empty fill icon={sheets ? StickyNote : Files} title={view === 'trash' ? tr('common.trash-empty') : all.length || query ? tr('common.no-results') : undefined} className="pr-(--pane-r) pl-(--pane-l)">
+        {!shown.length && busy && <Loader className="mx-auto mt-16 size-7 animate-spin text-muted-foreground" />}
+        {!shown.length && !busy && (
+          <Empty fill icon={sheets ? StickyNote : FilesIcon} title={view === 'trash' ? tr('common.trash-empty') : all.length || query ? tr('common.no-results') : undefined} className="pr-(--pane-r) pl-(--pane-l)">
             {view !== 'trash' && !sheets && !all.length && !query && (
               <Button className="h-11 rounded-full px-5 text-base" onClick={() => void pickDocuments(user, things)}>
                 {tr('documents.file-add')}
@@ -163,7 +195,54 @@ export function Documents() {
           ))}
         </FilterGroup>
       </FilterOptions>}
-      <DropFrame label={over ? tr('common.drop-here') : ''} icon={<Files />} className="z-30" />
+      <DropFrame label={over ? tr('common.drop-here') : ''} icon={<FilesIcon />} className="z-30" />
     </div>
   )
+}
+
+/** The name under a tile, and what else there is to say in the line below it. */
+function TileName({ name, facts }: { name: string; facts: string[] }) {
+  return (
+    <>
+      <span className="mt-2.5 line-clamp-2 text-center text-base leading-5 font-medium break-words">{name}</span>
+      {/* what does not fit goes to the next line as a whole. The dot is painted on the space between: at the end of a line that has no width, so the dot is gone too */}
+      <span className="block text-center text-sm text-muted-foreground">
+        {facts.map((fact, i) => (
+          <Fragment key={fact}>
+            {i > 0 && <span className="bg-[radial-gradient(circle,currentColor_0.7px,transparent_1.2px)] [word-spacing:0.5em]"> </span>}
+            <span className="inline-block max-w-full truncate align-bottom">{fact}</span>
+          </Fragment>
+        ))}
+      </span>
+    </>
+  )
+}
+
+/** Files that lie on each other, the best one on top; a tap opens the stack. */
+function FileStack({ m, heap: { pile, list } }: { m: Media; heap: Heap<Shown> }) {
+  const { doc, filter } = useApp(), { title, sub } = pileNamed(doc, pile), n = list.length, here = new Set(list.map((x) => x.id))
+  const under = [...new Set([...pile.cover.filter((id) => here.has(id)), ...list.slice(0, 3).map((x) => x.id)])].filter((id) => id !== m.id).slice(0, 2)
+  return (
+    <button
+      className="file-stack group min-w-0 self-start text-left"
+      title={[title, sub, tr('documents.stack-n', { n })].filter(Boolean).join(' · ')}
+      data-pile={pile.id}
+      onClick={() => {
+        forgetScroll(pile.id)
+        useUi.getState().go({ view: 'documents', filter: inPile(filter, pile.id) })
+      }}
+    >
+      <span className="relative block">
+        {under.map((id, i) => <UnderTile key={id} id={id} i={i} />)}
+        <span className="relative block scale-[0.86]"><FileTile m={m} /></span>
+        <span className="map-count top-[2%]! right-[2%]!">{number(n)}</span>
+      </span>
+      <TileName name={title} facts={sub ? sub.split(' · ') : []} />
+    </button>
+  )
+}
+/** Looks out from under the one on top. */
+function UnderTile({ id, i }: { id: string; i: number }) {
+  const m = mediaOf(id)
+  return <span aria-hidden className="absolute inset-0 block scale-[0.86] transition-transform duration-300 group-hover:rotate-(--open)" style={{ rotate: `${(i ? 1 : -1) * pick([5, 6, 7], id, 7)}deg`, '--open': `${i ? 4 : -4}deg` } as CSSProperties}>{m && <FileTile m={m} />}</span>
 }

@@ -1,32 +1,38 @@
 ---
-about: How photos stack themselves, also stacks inside stacks, and how to hide them.
-words: stack, stacks, pile, group, trip, day, event, burst, similar, hide, gallery
+about: How photos and files stack themselves, by what, how the stacks get their names, and how to hide them.
+words: stack, stacks, pile, group, sort, trip, day, month, year, event, file type, label, related, burst, similar, hide, gallery
 tools: get_stacks, get_stack, change_stack
-see: photos, events
+see: photos, documents, events
 ---
 # Stacks
 
-Photos stack themselves. This changes nothing on the photos, and a stack is not stored anywhere.
+Photos and files stack themselves. This changes nothing on them, and a stack is not stored anywhere. A click opens it. Smaller ones lie inside it, and Back leads to the bigger one.
 
-## Stacks inside stacks
+## Stack by
 
-A stack opens with a click. Smaller ones lie inside it, and Back leads to the bigger one.
+The button at the top changes what the stacks are made by, separately for photos and files:
 
-- **Trip:** at least 20 hours far from home, more than 60 km. Where home is follows from the places of your photos.
-- **Event:** photos from the time of the event, or linked to it. Events within a bigger event lie in its stack.
-- **Day:** a new one begins after 5 hours without a photo. With many photos, parts of the day lie inside it.
-- **Recipe or instructions:** the photos that appear in it or are its source. For this the document has the label “Recipe” or “Instructions”.
+- **Date:** events with the events inside them, trips (at least 20 hours more than 60 km from home), days, and the photos of a recipe or instructions. With many files they lie in months and years.
+- **File type:** photos, videos, screenshots, PDFs, tables, texts, audio and others.
+- **Labels:** one stack for each label, without the colours.
+- **What belongs together:** what has the most in common. Titles, labels, places, tagged people, events and links are compared.
 
-Photos without an exact date and small groups stay on their own: events and recipes get a stack from 2 photos on, everything else from 3.
+By labels and by what belongs together, something can lie in several stacks. In “Files” all types of files lie together.
+
+Events, recipes, file types and labels get a stack from 2 files on, everything else from 3.
+
+## Names
+
+A stack is called like the event or the recipe, else after what at least half of it has in common: a title, or up to three places, organisations, people, things or labels. If none of that is known, it shows the time.
 
 ## Photos that are almost the same
 
-The same picture in several versions, or several tries in a row, lie on a stack too. A click opens the front photo, the others are in its details. What belongs here can be changed by hand.
+Versions and bursts of the same picture lie on a stack in “Photos”, too. A click opens the front one, the others are in its details. What belongs here can be changed there.
 
 ## Hiding stacks
 
-The “Show All Side by Side” button is for what is open: the whole gallery, or only this stack. You stay in it.
+“Show All Side by Side” is for what is open: everything, or only this stack.
 
 ## What is not possible
 
-Trips, days and events can’t be stacked by hand. Change the event, or link the photos to it.
+Stacks can’t be made or renamed by hand. Change the event, the labels or the links instead.

@@ -1,5 +1,7 @@
+import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { getThing, propsOf, propValue } from '@/model/ops'
+import { createThing, getThing, propsOf, propValue, setVal } from '@/model/ops'
+import { KIND } from '@/model/schema'
 import { expect, newName, newPerson, newPhoto, openApp, test } from './app'
 import { device } from './server'
 
@@ -9,7 +11,7 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
   await newPhoto(`${name} Ton`, at, text, none, {}, 'audio/mp4')
   // as an older version of the app marked it
   const photo = await newPhoto(`${name} Bild`, at, undefined, undefined, { doc: true } as object)
-  await openApp(page, (await newPerson('Otto')).id, { view: 'documents' })
+  await openApp(page, (await newPerson('Otto')).id, { view: 'documents', ui: { docStacks: false } })
   const paper = page.getByText(`${name} Zettel`), sound = page.getByText(`${name} Ton`)
   await expect(paper).toBeVisible()
   await expect(sound).toBeVisible()
@@ -45,12 +47,41 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
 test('Von sehr vielen Dateien sind nur die zu sehenden da, und das Ende ist erreichbar', async ({ page }) => {
   const name = newName(), text = Buffer.from('Hallo')
   for (let i = 0; i < 90; i++) await newPhoto(`${name} ${i}.`, [7, 51], text, { w: 0, h: 0 }, { dates: [{ id: 'a', value: `19${String(i + 10)}-01-01` }] }, 'text/plain')
-  await openApp(page, (await newPerson('Otto')).id, { view: 'documents', ui: { filter: { query: '', categories: [], coreOnly: false, showOrgs: false, sort: 'name', tokens: [{ k: 'text', id: name }] } } })
+  await openApp(page, (await newPerson('Otto')).id, { view: 'documents', ui: { docStacks: false, filter: { query: '', categories: [], coreOnly: false, showOrgs: false, sort: 'name', tokens: [{ k: 'text', id: name }] } } })
   await expect(page.getByText(`${name} 89.`)).toBeVisible()
   await expect(page.getByText(`${name} 0.`)).toHaveCount(0)
   await page.getByText(`${name} 89.`).hover()
   await page.evaluate(() => { const el = [...document.querySelectorAll('div')].find((x) => x.className.includes?.('overflow-y-auto') && x.scrollHeight > x.clientHeight * 2)!; el.scrollTop = el.scrollHeight })
   await expect(page.getByText(`${name} 0.`)).toBeVisible()
+})
+
+test('Dateien liegen in Stapeln, Fotos und Texte zusammen, und die Auswahl ändert, wonach', async ({ page }) => {
+  const name = randomBytes(8).toString('hex'), text = Buffer.from('Hallo'), d = await device()
+  const feier = createThing(d.doc, 'test', KIND.event, [{ key: 'title', value: `Feier ${name}` }, { key: 'date', label: 'Beginn', value: '2018-05-03T18:00' }])
+  const fest = createThing(d.doc, 'test', KIND.event, [{ key: 'title', value: `Fest ${name}` }, { key: 'date', label: 'Beginn', value: '2018-05-02' }, { key: 'date', label: 'Ende', value: '2018-05-04' }])
+  setVal(d.doc, 'test', getThing(d.doc, feier)!, 'partOf', fest)
+  await d.close()
+  const taken = (value: string) => ({ dates: [{ id: 'd', label: 'Aufgenommen', value: `2018-05-${value}` }] })
+  await newPhoto(`${name} Bild 1`, [7, 50], undefined, undefined, taken('02T10:00'))
+  await newPhoto(`${name} Bild 2`, [7, 50], undefined, undefined, taken('03T19:00'))
+  // nothing lies on a stack with everything there is
+  await newPhoto(`${name} Bild 3`, [7, 50], undefined, undefined, taken('09T10:00'))
+  for (const i of [1, 2]) await newPhoto(`${name} Text ${i}`, [7, 50], text, { w: 0, h: 0 }, taken(`03T19:3${i}`), 'text/plain')
+  await openApp(page, (await newPerson('Otto')).id, { view: 'documents', ui: { filter: { query: '', categories: [], coreOnly: false, showOrgs: false, sort: 'name', tokens: [{ k: 'text', id: name }] } } })
+  const pile = (id: string) => page.locator(`[data-pile="${id}"]`), file = (what: string) => page.getByText(`${name} ${what}`)
+  await expect(pile(`f.date/event:${fest}`).locator('.map-count')).toHaveText('4')
+  await pile(`f.date/event:${fest}`).click()
+  await expect(file('Bild 1')).toBeVisible()
+  await expect(pile(`f.date/event:${feier}`).locator('.map-count')).toHaveText('3')
+  await pile(`f.date/event:${feier}`).click()
+  await expect(file('Text 1')).toBeVisible()
+  await expect(file('Bild 2')).toBeVisible()
+  for (const _ of [1, 2]) await page.getByRole('button', { name: /^Zurück/ }).first().click()
+  await page.getByRole('button', { name: /^Stapeln nach/ }).click()
+  await page.getByRole('menuitem', { name: 'Dateityp' }).click()
+  await expect(pile('f.type/type:image').locator('.map-count')).toHaveText('3')
+  await pile('f.type/type:text').click()
+  await expect(file('Bild 1')).toHaveCount(0)
 })
 
 /** A sound file, 8 bit and one second long, as loud as `loud` says from its start (0) to its end (1). */
@@ -75,7 +106,7 @@ test('Eine Audiodatei zeigt ihren eigenen Ton', async ({ page }) => {
   const name = newName()
   await newPhoto(`${name} lauter`, [7, 51], wav((at) => at), { w: 0, h: 0 }, {}, 'audio/wav')
   await newPhoto(`${name} leiser`, [7, 51], wav((at) => 1 - at), { w: 0, h: 0 }, {}, 'audio/wav')
-  await openApp(page, (await newPerson('Otto')).id, { view: 'documents' })
+  await openApp(page, (await newPerson('Otto')).id, { view: 'documents', ui: { docStacks: false } })
   const bars = (which: string) => page.getByRole('button', { name: `${name} ${which}` }).locator('rect[rx]').evaluateAll((all) => all.map((bar) => Number(bar.getAttribute('height'))))
   await expect.poll(async () => { const b = await bars('lauter'); return b[0] < b[17] / 4 }, { timeout: 15000 }).toBe(true)
   await expect.poll(async () => { const b = await bars('leiser'); return b[17] < b[0] / 4 }, { timeout: 15000 }).toBe(true)

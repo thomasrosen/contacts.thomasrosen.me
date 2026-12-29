@@ -61,3 +61,19 @@ test('Speicherplatz: nur was wirklich hier liegt', () => {
   db.exec(`UPDATE media SET props = '{"video":{"stream":7}}' WHERE id = 'photo3'`)
   expect(library.stats()).toEqual({ n: 299, pictures: 299, bytes: 298 + 7, originals: 298, previews: 7 })
 })
+
+test('Stapel: gelesen wird nur, was neu ist, und ihre eigene Tabelle nur nach einer Änderung', async () => {
+  const { library, db, whole, watch } = watched()
+  const ask = async (q: object) => {
+    const res = await library.request(new Request('https://x/media/find/piles', { method: 'POST', body: JSON.stringify({ events: [], front: [], ...q }) }), '/media/find/piles')
+    return (await res!.json()) as { of: string; items?: unknown[] }
+  }
+  // all of one day
+  expect((await ask({ files: true })).items).toHaveLength(1)
+  watch()
+  await ask({ files: true })
+  await ask({ files: true, by: 'match' })
+  db.prepare("UPDATE media SET seq = 301, props = '{\"title\":\"Neu\"}' WHERE id = 'photo7'").run()
+  await ask({ files: true, by: 'type' })
+  expect(whole).toEqual([])
+})
