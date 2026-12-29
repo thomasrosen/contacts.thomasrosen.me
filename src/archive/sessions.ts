@@ -48,7 +48,7 @@ export function fileSessions(file: string): SessionStore {
     },
   }
 }
-export const cloudUrl = (c: Config) => c.cloud.url.replace(/\/+$/, '')
+export const cloudUrl = (c: Pick<Config, 'cloud'>) => c.cloud.url.replace(/\/+$/, '')
 
 /** Asks with a token; with a new one if it is not taken any more. */
 export async function withToken<T>(access: Access, f: (headers: Record<string, string>) => Promise<T>): Promise<T> {

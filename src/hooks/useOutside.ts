@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { isLocal, mainIsHere, useDesktop } from '@/model/desktop'
+import { hasAccount, isLocal, mainIsHere, useDesktop } from '@/model/desktop'
 import { mainServer, nearby } from '@/model/servers'
 
 /** Where iPhones and AI programs reach the address book. */
@@ -11,8 +11,8 @@ export type Outside = {
   plain?: string
   /** other devices can't reach it */
   onlyHere?: boolean
-  /** it has none yet, so nobody gets in */
-  noPassword?: boolean
+  /** there is none yet, so nobody gets in */
+  noAccount?: boolean
 }
 
 /** That is the cloud, or the server that is signed in to if the address book is only there (src/archive/web.ts). */
@@ -26,9 +26,9 @@ export function useOutside(on = true): Outside {
     return () => void (over = true)
   }, [on, url, here])
   if (here) {
-    const { port, addresses = [], password } = state.report!, plain = `http://localhost:${port}`
+    const { port, addresses = [] } = state.report!, plain = `http://localhost:${port}`
     const network = addresses.find((a) => !new URL(a).hostname.includes('localhost'))
-    return { url: network ?? plain, own: true, plain, onlyHere: !network, noPassword: !password }
+    return { url: network ?? plain, own: true, plain, onlyHere: !network, noAccount: !hasAccount(state.report) }
   }
   return leads ? { url, own: true, onlyHere: new URL(url).hostname === 'localhost' } : { url: location.origin }
 }

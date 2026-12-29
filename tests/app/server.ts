@@ -6,16 +6,25 @@ import { tokenFor } from '../../scripts/token.mjs'
 /** The server the tests start (see playwright.config.ts). */
 export const PORT = 4747
 export const URL = `http://localhost:${PORT}`
-export const PASSWORD = 'nur-zum-testen'
+/** good only for setting the server up (`setup.ts`) */
+export const SETUP = 'nur-zum-einrichten'
+/** the account all tests share */
+export const MAIL = 'test@example.org', PASSWORD = 'nur-zum-testen'
 export const CARDDAV_PASSWORD = 'nur-zum-testen-iphone'
 
 /**
  * What the tests get in with: the token of a session of their own. `setup.ts` signs in once before all of them;
  * it is good for half an hour, longer than they take. The password itself opens nothing but a session.
+ * The first time it sets the server up, too.
  */
 export const token = () => process.env.TEST_TOKEN ?? ''
 export async function signIn() {
-  process.env.TEST_TOKEN = await tokenFor(URL, PASSWORD, 'Tests')
+  const first = await tokenFor(URL, SETUP, 'Tests').catch(() => undefined)
+  if (first) {
+    const res = await fetch(`${URL}/api/accounts/first`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-key': first }, body: JSON.stringify({ person: 'test', name: 'Test', mail: MAIL, password: PASSWORD }) })
+    if (!res.ok) throw new Error(`Account: ${res.status}`)
+  }
+  process.env.TEST_TOKEN = await tokenFor(URL, PASSWORD, 'Tests', MAIL)
 }
 
 /** Path of something of the address book, e.g. "/backup". */

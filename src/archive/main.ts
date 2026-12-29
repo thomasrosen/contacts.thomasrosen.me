@@ -6,12 +6,14 @@ import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
 import { tr, type Key } from '../i18n'
 import { fmtBytes } from '../lib/bytes'
+import { MIN_PASSWORD } from '../model/account'
 import { Access, signIn } from '../model/session'
-import { openArchive, serversOf, type Status } from './archive'
+import { leaderOf, openArchive, serversOf, type Status } from './archive'
 import { addressesOf, certificateFile, certificateOf, isTrusted, ownIps, trust } from './certificate'
-import { asksToSort, claim, COMPUTER, configFile, databaseOf, DEFAULTS, hashed, isTooMuch, readConfig, readMark, stateOf, writeConfig, writeMark, writeWhole, type Config, type FolderState, type Mark, type Server } from './config'
+import { asksToSort, claim, COMPUTER, configFile, databaseOf, DEFAULTS, isTooMuch, readConfig, readMark, stateOf, writeConfig, writeMark, writeWhole, type Config, type FolderState, type Mark, type Server } from './config'
 import { cloudUrl, fileSessions, sessionFile } from './sessions'
 import { isIP } from 'node:net'
+import { hashPassword } from '../server/password'
 import { bytesOf } from '../server/size'
 import { Bucket, type R2 } from './r2'
 import { Ears, isSpeechModel, speechModels, type SpeechStatus } from './speech'
@@ -31,13 +33,13 @@ import { compare, VERSION } from '../version'
  */
 
 type State = 'setup' | 'running' | 'starting' | 'paused' | 'failed' | Exclude<FolderState, 'ok'>
-export type Report = { state: State; why?: string; id?: string; database?: Config['database']; port?: number; folder?: string; name?: string; /** it has one of its own */ password?: boolean; /** at the cloud */ signedIn?: boolean; /** where it can be reached */ addresses?: string[]; /** those of this computer in its networks */ ips?: string[]; address?: string; /** browsers on this computer take its certificate; undefined: can't be told */ trusted?: boolean; cloud?: string; /** those everything is kept the same with, the cloud among them; since 1.5.0 */ servers?: (Server & { connected?: boolean; /** it waits for a yes there; since 1.6.0 */ asked?: boolean })[]; network?: boolean; /** the rest of the YAML file, without what is secret; since 1.3.0 */ config?: Pick<Config, 'kind' | 'copies' | 'files' | 'host' | 'maxStorage' | 'r2' | 'as' | 'ignore' | 'apps' | 'https'> & { deletes: boolean; /** only those of videos; on its own, as an older page would take it for all and save it like that. since 1.27.0 */ deletesVideos?: boolean }; /** the whole address book is here, and everything from here is in the cloud */ whole?: boolean; status?: Status; /** which models could listen here, and how the chosen one stands; since 1.24.0 */ speech?: { models: ReturnType<typeof speechModels>; model?: string; now?: SpeechStatus }; lines: Line[] }
+export type Report = { state: State; why?: string; id?: string; database?: Config['database']; port?: number; folder?: string; name?: string; /** somebody can sign in from another device; since 1.39.0 */ account?: boolean; /** the same, as older pages ask for it */ password?: boolean; /** at the cloud */ signedIn?: boolean; /** where it can be reached */ addresses?: string[]; /** those of this computer in its networks */ ips?: string[]; address?: string; /** browsers on this computer take its certificate; undefined: can't be told */ trusted?: boolean; cloud?: string; /** those everything is kept the same with, the cloud among them; since 1.5.0 */ servers?: (Server & { connected?: boolean; /** it waits for a yes there; since 1.6.0 */ asked?: boolean })[]; network?: boolean; /** the rest of the YAML file, without what is secret; since 1.3.0 */ config?: Pick<Config, 'kind' | 'copies' | 'files' | 'host' | 'maxStorage' | 'r2' | 'as' | 'ignore' | 'apps' | 'https'> & { deletes: boolean; /** only those of videos; on its own, as an older page would take it for all and save it like that. since 1.27.0 */ deletesVideos?: boolean }; /** the whole address book is here, and everything from here is in the cloud */ whole?: boolean; status?: Status; /** which models could listen here, and how the chosen one stands; since 1.24.0 */ speech?: { models: ReturnType<typeof speechModels>; model?: string; now?: SpeechStatus }; lines: Line[] }
 /** What the app shows, already in words. */
 export type { Line }
 
 const { values: given, positionals } = parseArgs({
   allowPositionals: true,
-  options: { server: { type: 'string' }, 'server-password': { type: 'string' }, 'remove-server': { type: 'string' }, config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, database: { type: 'string' }, as: { type: 'string' }, 'delete-in-cloud': { type: 'string' }, 'new-database': { type: 'boolean' }, kind: { type: 'string' }, copies: { type: 'string' }, host: { type: 'string' }, 'max-storage': { type: 'string' }, sort: { type: 'string' }, speech: { type: 'string' } },
+  options: { mail: { type: 'string' }, 'cloud-mail': { type: 'string' }, 'server-mail': { type: 'string' }, server: { type: 'string' }, 'server-password': { type: 'string' }, 'remove-server': { type: 'string' }, config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, database: { type: 'string' }, as: { type: 'string' }, 'delete-in-cloud': { type: 'string' }, 'new-database': { type: 'boolean' }, kind: { type: 'string' }, copies: { type: 'string' }, host: { type: 'string' }, 'max-storage': { type: 'string' }, sort: { type: 'string' }, speech: { type: 'string' } },
 })
 const file = configFile(given.config), stateFile = file.replace(/\.ya?ml$/, '') + '.state.json'
 /** what a server is called as long as nobody says otherwise */
@@ -46,7 +48,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 // ---------------------------------------------------------------- settings
 
-export type Change = { /** 'true': yes, the folders in it may be replaced by those by date */ sort?: string; /** one more to keep everything the same with */ server?: string; 'server-password'?: string; 'remove-server'?: string; folder?: string; name?: string; port?: string; database?: string; /** '': none */ password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string; 'delete-in-cloud'?: string; /** '': at all addresses */ host?: string; /** '': no limit */ 'max-storage'?: string; kind?: string; copies?: string; files?: string; /** an empty `secret` stays as it is */ r2?: R2; ignore?: string[]; apps?: string[]; /** '': none */ speech?: string; /** null: the one it makes itself */ https?: Config['https'] | null }
+export type Change = { /** 'true': yes, the folders in it may be replaced by those by date */ sort?: string; /** one more to keep everything the same with */ server?: string; 'server-mail'?: string; 'server-password'?: string; 'remove-server'?: string; folder?: string; name?: string; port?: string; database?: string; /** the first account of this server; with a new password it gives back the way in */ mail?: string; password?: string; /** whose it is, if that is known */ person?: string; 'person-name'?: string; cloud?: string; 'cloud-mail'?: string; 'cloud-password'?: string; network?: string; as?: string; 'delete-in-cloud'?: string; /** '': at all addresses */ host?: string; /** '': no limit */ 'max-storage'?: string; kind?: string; copies?: string; files?: string; /** an empty `secret` stays as it is */ r2?: R2; ignore?: string[]; apps?: string[]; /** '': none */ speech?: string; /** null: the one it makes itself */ https?: Config['https'] | null }
 /** What is not said stays as it is. Throws when the folder can't be used. */
 async function change(c: Change): Promise<Config> {
   const before = readConfig(file), folder = c.folder ? resolve(c.folder) : before?.folder
@@ -62,6 +64,11 @@ async function change(c: Change): Promise<Config> {
   const originOf = (address: string) => new URL(/^https?:/.test(address) ? address : `https://${address}`).origin
   const url = c.cloud ? originOf(c.cloud) : (before?.cloud.url ?? DEFAULTS.cloud.url)
   if (c.database && c.database !== 'cloud' && c.database !== 'local') throw new Error('database')
+  const mail = c.mail?.trim() ?? ''
+  if (c.password || mail) {
+    if (!/^[^\s@]+@[^\s@]+$/.test(mail)) throw new Error('mail')
+    if ((c.password ?? '').length < MIN_PASSWORD) throw new Error('password')
+  }
   const next: Config = {
     ...DEFAULTS,
     name: COMPUTER,
@@ -71,7 +78,7 @@ async function change(c: Change): Promise<Config> {
     id: moved ? claim(folder) : before!.id,
     ...(c.name ? { name: c.name } : {}),
     ...(c.port ? { port: Number(c.port) || DEFAULTS.port } : {}),
-    ...(c.password !== undefined ? { password: c.password && hashed(c.password) } : {}),
+    ...(mail ? { password: '', first: { mail, password: await hashPassword(c.password!), ...(c.person ? { person: c.person, name: c['person-name'] ?? '' } : {}) } } : {}),
     ...(c.database ? { database: c.database as Config['database'] } : {}),
     ...(c.network !== undefined ? { network: c.network === 'true' } : {}),
     ...(c.as !== undefined ? { as: c.as } : {}),
@@ -89,6 +96,8 @@ async function change(c: Change): Promise<Config> {
     cloud: { url, ...(before?.cloud.password !== undefined && url === before.cloud.url && !c['cloud-password'] ? { password: before.cloud.password } : {}), deleteOriginals: c['delete-in-cloud'] !== undefined ? c['delete-in-cloud'] === 'true' || (c['delete-in-cloud'] === 'videos' && 'videos') : url === before?.cloud.url && (before.cloud.deleteOriginals === true || (before.cloud.deleteOriginals === 'videos' && 'videos')) },
   }
   if (c.https === null) delete next.https
+  // other devices come to an address book of its own: somebody has to be able to sign in
+  if (next.network && !before?.network && !leaderOf(next) && !next.first && !next.password && !lastReport()?.account) throw new Error('account')
   if (c.speech && !next.speech) throw new Error('speech')
   if (next.host && !isIP(next.host)) throw new Error('host')
   if (next.maxStorage && !bytesOf(next.maxStorage)) throw new Error('size')
@@ -113,9 +122,9 @@ async function change(c: Change): Promise<Config> {
     next.servers = [{ url, name: 'Cloud', kind: 'relay' }, ...(next.servers ?? []).filter((s) => s.url !== url)]
   }
   // first the session: with a wrong password everything stays as it was
-  if (c['cloud-password']) await enter(next, c['cloud-password'])
+  if (c['cloud-password']) await enter(next, c['cloud-mail'] ?? '', c['cloud-password'])
   if (c.server) {
-    const at = originOf(c.server), { id, name, kind } = await enter(next, c['server-password'] ?? '', at)
+    const at = originOf(c.server), { id, name, kind } = await enter(next, c['server-mail'] ?? '', c['server-password'] ?? '', at)
     if (id === next.id) throw new Error('server-same')
     // the same one at another address
     next.servers = [...(next.servers ?? []).filter((s) => s.url !== at && s.id !== id), { url: at, id, name, kind }]
@@ -133,9 +142,9 @@ async function change(c: Change): Promise<Config> {
 }
 const sessions = fileSessions(sessionFile(file))
 const accessTo = (url: string) => new Access(sessions, url)
-/** Says the password of the cloud, once. Nothing of it is kept. */
-async function enter(c: Config, password: string, url = cloudUrl(c)) {
-  const now = await signIn(sessions, url, password, { name: c.name, kind: 'archive' })
+/** Signs in with an account there, once. Nothing of the password is kept. */
+async function enter(c: Config, mail: string, password: string, url = cloudUrl(c)) {
+  const now = await signIn(sessions, url, password, { name: c.name, kind: 'archive', ...(mail && { mail: mail.trim() }) })
   if (typeof now === 'string') throw new Error(`cloud-${now}`)
   return now.server
 }
@@ -143,14 +152,27 @@ async function enter(c: Config, password: string, url = cloudUrl(c)) {
 async function exchangeOld(c: Config): Promise<Config> {
   const { password, ...cloud } = c.cloud
   if (!password) return c
-  await enter(c, password)
+  // once there are accounts it opens nothing any more: then somebody has to sign in
+  await enter(c, '', password).catch((err: Error) => {
+    if (err.message !== 'cloud-wrong') throw err
+  })
   const next = { ...c, cloud }
   writeConfig(file, next)
   return next
 }
 const signedIn = (c: Config) => sessions.get(cloudUrl(c)).then((s) => !!s)
 /** What is said when settings can't be used. */
-const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated', 'cloud-newer': 'archive.cloud-newer', r2: 'archive.r2-refused', https: 'archive.https-refused', port: 'archive.port-wrong', host: 'archive.host-wrong', size: 'archive.size-wrong', 'server-same': 'archive.server-same', sort: 'archive.sort-needed', speech: 'archive.speech-unknown', 'too-much': 'archive.folder-too-much' }
+const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated', 'cloud-newer': 'archive.cloud-newer', r2: 'archive.r2-refused', https: 'archive.https-refused', port: 'archive.port-wrong', host: 'archive.host-wrong', size: 'archive.size-wrong', 'server-same': 'archive.server-same', mail: 'accounts.mail-wrong', password: 'accounts.password-short', account: 'archive.account-missing', sort: 'archive.sort-needed', speech: 'archive.speech-unknown', 'too-much': 'archive.folder-too-much' }
+
+const inWords = (err: unknown) => tr(WHY[(err as Error).message] ?? 'archive.folder-refused', { n: MIN_PASSWORD })
+/** How it stood the last time, also for a program that only changes something. */
+function lastReport(): Report | undefined {
+  try {
+    return JSON.parse(readFileSync(stateFile, 'utf8')) as Report
+  } catch {
+    return undefined
+  }
+}
 
 async function init() {
   const known = readConfig(file)
@@ -163,9 +185,10 @@ async function init() {
     }
     given.database ??= await ask('archive.database', known?.database ?? DEFAULTS.database)
     if (given.database !== 'local') given.cloud ??= await ask('archive.cloud', known?.cloud.url ?? DEFAULTS.cloud.url)
-    if (given.database !== 'local') given['cloud-password'] ??= await ask('archive.cloud-password', known && '…')
-    given.password ??= await ask('archive.password', known && '…')
-    for (const k of ['cloud-password', 'password'] as const) if (given[k] === '…') given[k] = undefined
+    // its accounts are good here, too; without a cloud this one has its own
+    const [mail, password] = given.database !== 'local' ? (['cloud-mail', 'cloud-password'] as const) : (['mail', 'password'] as const)
+    given[mail] ??= await ask(known ? 'archive.mail-again' : 'archive.mail')
+    if (given[mail]) given[password] ??= await ask('common.password')
     lines.close()
   }
   const c = await change(given)
@@ -189,7 +212,7 @@ async function run() {
   let told = false
   // chosen in the app: only that is changed in the file, whatever else was written there meanwhile
   const speech = new Ears(speeches, model, () => told && say(archive.status()), (speech) => writeConfig(file, { ...readConfig(file)!, speech }))
-  const archive = await openArchive(config, accessTo, say, () => (config.password ? addressesOf(config, !!secure) : []), ticket), door = openDoor(config, archive, secure, speech)
+  const archive = await openArchive(config, accessTo, say, () => addressesOf(config, !!secure), ticket), door = openDoor(config, archive, secure, speech)
   const end = () => {
     door.close()
     void speech.stop()
@@ -200,7 +223,7 @@ async function run() {
   process.on('SIGTERM', end)
   process.on('SIGINT', () => {})
   process.on('message', (m) => (m === 'scan' ? archive.folder.soon(0) : m === 'wake' ? archive.peers.wake() : m === 'end' ? end() : undefined))
-  if (config.password || ticket) await door.listen()
+  await door.listen()
   told = true
   say(archive.status())
 }
@@ -239,6 +262,7 @@ function start() {
   let child: ChildProcess | undefined, state: State = 'starting', status: Told | undefined, why = '', fails = 0, next = 0
   let paused = false, /** until the disk was away once, or for a while */ released = 0, ended = false, last = ''
   let trusted: boolean | undefined, looked = 0, isIn = false
+  const canEnter = (c: Config | undefined) => !!(c?.first || c?.password || status?.account)
   const report = () => {
     const c = readConfig(file)
     if (state === 'running' && Date.now() - looked > 60_000) {
@@ -251,7 +275,7 @@ function start() {
     }
     const addresses = c && addressesOf(c, !!c.https || existsSync(certificateFile(file)))
     const taken = state === 'failed' && /EADDRINUSE/.test(why)
-    const r: Report = { state, ...(why && !taken ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? COMPUTER, password: !!c?.password, signedIn: isIn, addresses, ips: ownIps(), address: addresses?.[0], trusted, cloud: c?.cloud.url, servers: c && serversOf(c).map((s) => ({ ...s, ...(state === 'running' ? status?.links?.find((l) => l.url === new URL(s.url).origin) : {}) })), network: c?.network, config: c && { kind: c.kind, copies: c.copies, files: c.files, host: c.host, maxStorage: c.maxStorage, ...(c.r2 ? { r2: { ...c.r2, secret: '' } } : {}), as: c.as, ignore: c.ignore, apps: c.apps, https: c.https, deletes: c.cloud.deleteOriginals === true, deletesVideos: c.cloud.deleteOriginals === 'videos' }, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, speech: { models: speechModels(), model: c?.speech, now: status?.speech }, lines: [...linesOf(state, status), ...(taken ? [line('archive.port-taken', { port: String(c?.port) }, { bad: true })] : [])] }
+    const r: Report = { state, ...(why && !taken ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? COMPUTER, account: canEnter(c), password: canEnter(c), signedIn: isIn, addresses, ips: ownIps(), address: addresses?.[0], trusted, cloud: c?.cloud.url, servers: c && serversOf(c).map((s) => ({ ...s, ...(state === 'running' ? status?.links?.find((l) => l.url === new URL(s.url).origin) : {}) })), network: c?.network, config: c && { kind: c.kind, copies: c.copies, files: c.files, host: c.host, maxStorage: c.maxStorage, ...(c.r2 ? { r2: { ...c.r2, secret: '' } } : {}), as: c.as, ignore: c.ignore, apps: c.apps, https: c.https, deletes: c.cloud.deleteOriginals === true, deletesVideos: c.cloud.deleteOriginals === 'videos' }, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, speech: { models: speechModels(), model: c?.speech, now: status?.speech }, lines: [...linesOf(state, status), ...(taken ? [line('archive.port-taken', { port: String(c?.port) }, { bad: true })] : [])] }
     const text = JSON.stringify(r)
     if (text === last) return
     last = text
@@ -347,7 +371,7 @@ function start() {
       try {
         await change(m.set ?? {})
       } catch (err) {
-        error = tr(WHY[(err as Error).message] ?? 'archive.folder-refused')
+        error = inWords(err)
         console.error('set', err)
       }
       print(JSON.stringify({ n: m.n, error }))
@@ -404,5 +428,5 @@ const COMMANDS: Record<string, () => unknown> = {
   where: () => print(`${file}\n${readConfig(file) ? databaseOf(readConfig(file)!) : ''}`),
 }
 const command = COMMANDS[positionals[0]]
-if (command) Promise.resolve(command()).catch((err: Error) => (console.error(WHY[err.message] ? tr(WHY[err.message]) : err), process.exit(1)))
+if (command) Promise.resolve(command()).catch((err: Error) => (console.error(WHY[err.message] ? inWords(err) : err), process.exit(1)))
 else print(tr('archive.usage'))

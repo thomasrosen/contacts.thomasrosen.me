@@ -1,3 +1,4 @@
+import type { First } from './accounts'
 import type { Used } from './homes'
 import type { ServerKind } from './kinds'
 import type { MediaHost } from './media'
@@ -51,10 +52,18 @@ export type BookHost = {
   wakeAt: { get: () => Promise<number | null>; set: (at: number) => Promise<void> }
   /** where a request comes from: whoever tries too many wrong keys has to wait */
   ipOf: (request: Request) => string
-  /** for contacts and calendar on the iPhone; without one everybody in the address book gets in (development) */
+  /** the password contacts and calendar on the iPhone had before there were accounts */
   davPassword?: Password
-  /** for signing in; without one everybody gets in (development) */
+  /** for setting the server up: good until there is an account (sessions.ts) */
   password?: Password
+  /** the account it was set up with */
+  first?: First
+  /** what the app on this computer says instead of a password */
+  ticket?: (given: string) => boolean
+  /** Without an account and without a password nobody gets in. Else everybody does on one's own computer (development). */
+  closed?: boolean
+  /** asks the server whose accounts are good here, too */
+  leader?: (path: string, body?: object) => Promise<{ name: string; res: Response } | undefined>
   /** which server this is; else it finds an id for itself once */
   id?: string
   label?: string

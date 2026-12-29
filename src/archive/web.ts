@@ -54,7 +54,7 @@ export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers'
   const answer = async (req: IncomingMessage): Promise<Response> => {
     const url = urlOf(req), path = url.pathname
     if (path === '/') return new Response(front(url.origin, config.apps[0]), { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" } })
-    if (!outside(path) && !/^\/(api\/(check|who|sessions?|geo|place-link|snapchat-photo|ai)|parties)(\/|$)/.test(path)) return new Response('Not found', { status: 404 })
+    if (!outside(path) && !/^\/(api\/(check|who|sessions?|accounts|invite|geo|place-link|snapchat-photo|ai)|parties)(\/|$)/.test(path)) return new Response('Not found', { status: 404 })
     const body = ['GET', 'HEAD'].includes(req.method!) ? undefined : (Readable.toWeb(req) as unknown as ReadableStream)
     const request = new Request(url, { method: req.method, headers: headersOf(req), body, ...(body ? { duplex: 'half' } : {}) } as RequestInit)
     return serve(request, { door, toBook, later: (work) => void work.catch((err) => console.error('later', err)), ai: { APPLE: apple, SPEECH: speech, MODELS: speech, files: { get: async () => null } as never } })
@@ -140,7 +140,7 @@ export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers'
   for (const s of [plain, tls]) s?.on('upgrade', (req, socket, head) => void upgrade(req, socket, head).catch((err) => (console.error('upgrade', err), socket.destroy())))
   return {
     async listen() {
-      const network = config.network && !!config.password
+      const { network } = config
       if (network && !config.host) return hear(undefined)
       // this computer always gets in, by either of its own addresses
       await hear('127.0.0.1')

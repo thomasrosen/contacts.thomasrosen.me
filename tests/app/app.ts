@@ -5,7 +5,7 @@ import type { Media, MediaCreate, MediaProps } from '@/model/media'
 import type { UiState } from '@/state/ui'
 import { createEvent } from '@/model/events'
 import { addLink, addProp, createThing, getThing, setDate, setVal } from '@/model/ops'
-import { api, device, PASSWORD, URL as SERVER } from './server'
+import { api, device, MAIL, PASSWORD, URL as SERVER } from './server'
 
 export { expect }
 
@@ -80,17 +80,26 @@ export async function newPhoto(title: string, [lng, lat]: [number, number], file
   return id
 }
 
+/** All tests share one account: who uses the app is said by the test, and not by the server. */
+export const asAnybody = (page: Page) =>
+  page.route('**/api/session', async (route) => {
+    const res = await route.fetch(), { person: _, ...session } = (await res.json().catch(() => ({}))) as { person?: string }
+    await route.fulfill(res.ok() ? { response: res, json: session } : { response: res })
+  })
+
 /** Opens the app signed in as `who` (empty: nobody yet), at a view or with something in the panel, without clicking there. */
 export async function openApp(page: Page, who: string, at: { view?: MainView; open?: Selection; /** anything else of state/ui.ts */ ui?: Partial<UiState> } = {}) {
   const ui = { version: 1, state: { ...(at.view && { mainView: at.view, listOpen: false }), ...(at.open && { history: [at.open] }), ...at.ui } }
+  await asAnybody(page)
   await page.addInitScript(
-    ([key, userId, ui]) => {
+    ([key, mail, userId, ui]) => {
       if (localStorage.getItem('signed-in') ?? localStorage.getItem('key')) return // a reload: as the app left it
       localStorage.setItem('key', key)
+      localStorage.setItem('mail', mail)
       if (userId) localStorage.setItem('userId', userId)
       localStorage.setItem('ui', ui)
     },
-    [PASSWORD, who, JSON.stringify(ui)] as const,
+    [PASSWORD, MAIL, who, JSON.stringify(ui)] as const,
   )
   await page.goto('/')
 }

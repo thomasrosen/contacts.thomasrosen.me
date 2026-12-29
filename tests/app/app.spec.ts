@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test'
 import type { MainView } from '@/context'
 import { addProp, createThing, getThing, liveThings, displayName, propsOf, setVal, val } from '@/model/ops'
 import { KIND } from '@/model/schema'
-import { expect, newFamily, newName, newPerson, openApp, test } from './app'
-import { device, PASSWORD } from './server'
+import { asAnybody, expect, newFamily, newName, newPerson, openApp, test } from './app'
+import { device, MAIL, PASSWORD } from './server'
 
 /** Everybody another device knows. */
 async function everybody() {
@@ -25,10 +25,15 @@ async function addYourself(page: Page, given: string, family: string) {
 
 test('Ein falsches Passwort kommt nicht hinein, mit dem richtigen legt man sich an', async ({ page }) => {
   const family = newName()
+  await asAnybody(page)
   await page.goto('/')
+  await page.locator('input[type=password]').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Los', exact: true }).click()
+  await expect(page.getByText('E-Mail-Adresse fehlt')).toBeVisible()
+  await page.getByLabel('E-Mail').fill(MAIL)
   await page.locator('input[type=password]').fill('falsch')
   await page.getByRole('button', { name: 'Los', exact: true }).click()
-  await expect(page.getByText('Passwort falsch.')).toBeVisible()
+  await expect(page.getByText('E-Mail-Adresse oder Passwort falsch.')).toBeVisible()
 
   await page.locator('input[type=password]').fill(PASSWORD)
   await page.getByRole('button', { name: 'Los', exact: true }).click()

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { Desktop, DesktopState } from '../desktop/bridge'
 import { tr } from '../i18n'
 import { ask } from '../browser/page'
-import { enter, nowSignedIn, type Entered } from './door'
+import { enter, nowSignedIn, type Entered, type Login } from './door'
 import { hasUnsentFiles } from './sending'
 import { knownServers, mainServer, remember, signInTo, type Known } from './servers'
 import { signOutAndWipe, waitForSync } from './sync'
@@ -82,14 +82,16 @@ export async function startAnew() {
 }
 export const mainIsHere = () => !!now?.report?.id && mainServer().id === now.report.id
 
+/** Somebody can sign in to the server on this computer from elsewhere. */
+export const hasAccount = (r: DesktopState['report']) => !!(r?.account ?? r?.password)
 /** Everything on this computer is kept the same with these servers. undefined: there is no server here. */
 export const linkedOf = (s: DesktopState | undefined) => (s?.settings.server && s.report?.folder ? (s.report.servers ?? []) : undefined)
 const urlOf = (s: { url: string }) => s.url || location.origin
 export const isSame = (a: { url: string; id?: string }, b: { url: string; id?: string }) => (!!a.id && a.id === b.id) || urlOf(a) === urlOf(b)
 
 /** One server more that has everything this computer has, and the other way round: both address books become one. '' or what went wrong, in words. */
-export async function syncWith(server: Known, password: string): Promise<string> {
-  const why = await desktop!.setServer({ folder: now!.report!.folder, server: urlOf(server), 'server-password': password })
+export async function syncWith(server: Known, { mail, password }: Login): Promise<string> {
+  const why = await desktop!.setServer({ folder: now!.report!.folder, server: urlOf(server), 'server-mail': mail, 'server-password': password })
   if (!why) remember(server)
   return why
 }
@@ -102,11 +104,4 @@ export async function stopSync(): Promise<string> {
   const why = await desktop!.setServer({ folder: now.report.folder, database: 'local' })
   if (!why) await startAnew()
   return why
-}
-
-/** Easy to read and to type, and long enough: 20 letters and digits. */
-export function randomPassword() {
-  const signs = 'abcdefghijkmnpqrstuvwxyz23456789', bytes = crypto.getRandomValues(new Uint8Array(20))
-  // 32 signs: every one is as likely as the others
-  return [...bytes].map((b) => signs[b % 32]).join('').replace(/.{5}(?=.)/g, '$&-')
 }

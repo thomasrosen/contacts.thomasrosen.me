@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { number, tr } from '@/i18n'
 import { fmtBytes } from '@/lib/bytes'
 import { desktop, isLocal, isSame, linkedOf, stopSync, syncWith, unlink, useDesktop } from '@/model/desktop'
-import { askMain, leave, usedAt } from '@/model/door'
+import { askMain, leave, usedAt, type Login } from '@/model/door'
 import { LIMITS } from '@/model/mediaKeep'
 import { forgetServer, knownServers, mainServer, onServers, remember, strip, type Known } from '@/model/servers'
 import { localStorageUse, serverStorageUse, type LocalStorage } from '@/model/storage'
@@ -90,7 +90,7 @@ export type ServerRow = {
   space?: Space
   /** how much it may take */
   limit?: { most?: number; limits: number[]; set: (bytes: number) => void }
-  /** what is still to be done: `sync` with it, or `connect` to it. Both ask for the address and password */
+  /** what is still to be done: `sync` with it, or `connect` to it. Both ask for the address and the account there */
   todo?: 'sync' | 'connect'
   /** nothing is exchanged any more */
   leave?: () => void
@@ -211,7 +211,7 @@ export function useServers() {
     /** the first one a server on this computer could be kept the same with */
     first: linked && !linked.length ? location.host : '',
     /** a server was found and its password is right */
-    found: (server: Known, password: string) => (apart(server) ? setJoining({ server, password }) : remember(server)),
+    found: (server: Known, login: Login) => (apart(server) ? setJoining({ server, login }) : remember(server)),
     /** what is asked before anything is joined or ended */
     dialog: joining && <JoinDialog what={joining} onStopped={disconnect} onClose={() => setJoining(undefined)} />,
   }
@@ -333,13 +333,13 @@ export function ServerPage({ row: r, servers }: { row: ServerRow; servers: Serve
 }
 
 /** `main`: the address book of this window is there, it will be the one on this computer. */
-type Joining = { server: Known; password: string } | { stop: Known; main?: boolean }
+type Joining = { server: Known; login: Login } | { stop: Known; main?: boolean }
 /** Asks before the address book on this computer and that of a server become one, or go their own ways again. */
 function JoinDialog({ what, onStopped, onClose }: { what: Joining; onStopped: (s: Known) => void; onClose: () => void }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), stop = 'stop' in what ? what.stop : undefined, here = 'stop' in what && what.main
   const go = async () => {
     setBusy(true)
-    const why = await ('server' in what ? syncWith(what.server, what.password) : here ? stopSync() : unlink(what.stop)).catch((err: Error) => err.message)
+    const why = await ('server' in what ? syncWith(what.server, what.login) : here ? stopSync() : unlink(what.stop)).catch((err: Error) => err.message)
     setBusy(false)
     if (why) return setError(why)
     if (stop && !here) onStopped(stop)

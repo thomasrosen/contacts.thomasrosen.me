@@ -73,8 +73,8 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
           </div>
           <DialogDescription>{text.about}</DialogDescription>
         </DialogHeader>
-        {at.noPassword ? (
-          <p className="rounded-xl bg-destructive/10 p-3 text-destructive">{tr('appleSync.own-password-first')}</p>
+        {at.noAccount ? (
+          <p className="rounded-xl bg-destructive/10 p-3 text-destructive">{tr('appleSync.own-account-first')}</p>
         ) : email ? (
           <>
             <a className={cn(buttonVariants(), 'h-11 w-full text-base')} href={profileLink(url)}>
@@ -85,7 +85,7 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
               <li>
                 {trx('appleSync.step-install', { x: <b className="font-medium">{tr('appleSync.profile-loaded')}</b> })}
               </li>
-              <li>{at.own ? tr('appleSync.own-password') : tr('appleSync.step-password')}</li>
+              <li>{tr('appleSync.step-password')}</li>
               <li>{tr('appleSync.step-open', { app: text.app })}</li>
             </ol>
             <CopyRow label={tr('appleSync.nothing-opens')} value={url} short={tr('appleSync.copy-link')} />
@@ -102,7 +102,7 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
             ))}
           </ul>
         </section>
-        {email && !at.noPassword && (
+        {email && !at.noAccount && (
           <details className="group">
             <summary className="flex cursor-pointer list-none items-center gap-1 font-medium [&::-webkit-details-marker]:hidden">
               <ChevronRight className="size-4 transition-transform group-open:rotate-90" /> {tr('appleSync.without-profile')}
@@ -111,7 +111,7 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
               <p className="text-muted-foreground">{text.account}</p>
               <CopyRow label={tr('appleSync.server')} value={host} />
               <CopyRow label={tr('common.username')} value={email} />
-              <p className="text-muted-foreground">{at.own ? tr('appleSync.own-password') : tr('appleSync.password-is')}</p>
+              <p className="text-muted-foreground">{tr('appleSync.password-is')}</p>
             </div>
           </details>
         )}
