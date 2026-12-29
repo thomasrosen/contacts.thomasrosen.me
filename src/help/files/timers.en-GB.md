@@ -5,13 +5,15 @@ see: recipes
 ---
 # Timers
 
-In [recipes and instructions](help:recipes), a tap on a time such as “25 minutes” starts a timer. With “3 to 4 minutes” the shorter time counts. Several can run at once.
+In [recipes and instructions](help:recipes), times such as “25 minutes” are orange. A tap opens the timer in a window, the small arrow in front of it starts it right away. With “3 to 4 minutes” the shorter time counts. Several can run at once.
 
 - Running timers stand above the search, wherever you are
-- A tap on a timer leads back to its place in the recipe
-- The small button pauses it. After that you can continue or end it
+- The small button in front pauses and resumes it
+- A tap on the rest opens the window: start, pause, stop or “1 More Minute”
+- The name in the window leads back to its place in the recipe
+- Every timer can be started as often as you like
 
-When one is over it rings, the screen flashes, and it stands big in the middle. “1 More Minute” makes it longer, “Done” ends it.
+When one is over it rings, the screen flashes, and it stands big in the middle. “1 More Minute” makes it longer, “Again” starts it from the beginning, “Done” ends it.
 
 ## What doesn’t work
 

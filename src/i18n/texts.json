@@ -5887,14 +5887,6 @@
       "de-DE": "Alle Personen zeigen",
       "en-GB": "Show All People"
     },
-    "guide.cooking": {
-      "de-DE": "Kochen",
-      "en-GB": "Cooking"
-    },
-    "guide.duration": {
-      "de-DE": "Dauer",
-      "en-GB": "Duration"
-    },
     "guide.for-step": {
       "de-DE": "Für diesen Schritt",
       "en-GB": "For This Step"
@@ -5919,33 +5911,17 @@
       "de-DE": "Material",
       "en-GB": "Materials"
     },
-    "guide.method": {
-      "de-DE": "Zubereitung",
-      "en-GB": "Method"
-    },
     "guide.minutes": {
       "de-DE": "{n} Min.",
       "en-GB": "{n} min"
-    },
-    "guide.preparation": {
-      "de-DE": "Vorbereitung",
-      "en-GB": "Preparation"
     },
     "guide.recipe": {
       "de-DE": "Rezept",
       "en-GB": "Recipe"
     },
-    "guide.servings": {
-      "de-DE": "Portionen",
-      "en-GB": "Servings"
-    },
     "guide.step": {
       "de-DE": "Schritt {step}",
       "en-GB": "Step {step}"
-    },
-    "guide.steps": {
-      "de-DE": "Schritte",
-      "en-GB": "Steps"
     },
     "guide.view": {
       "de-DE": "Ansicht",
@@ -12105,9 +12081,13 @@
       "de-DE": "Person im Stammbaum anschauen",
       "en-GB": "View Person in Family Tree"
     },
-    "timers.end": {
-      "de-DE": "Timer beenden",
-      "en-GB": "End Timer"
+    "timers.again": {
+      "de-DE": "Nochmal",
+      "en-GB": "Again"
+    },
+    "timers.begin": {
+      "de-DE": "Starten",
+      "en-GB": "Start"
     },
     "timers.go": {
       "de-DE": "Zurück zu {name}",
@@ -12121,9 +12101,21 @@
       "de-DE": "Timer abgelaufen",
       "en-GB": "Timer Finished"
     },
+    "timers.resume": {
+      "de-DE": "Weiter",
+      "en-GB": "Resume"
+    },
     "timers.start": {
       "de-DE": "Timer starten",
       "en-GB": "Start Timer"
+    },
+    "timers.stop": {
+      "de-DE": "Stoppen",
+      "en-GB": "Stop"
+    },
+    "timers.timer": {
+      "de-DE": "Timer",
+      "en-GB": "Timer"
     },
     "together.n-events": {
       "de-DE": {

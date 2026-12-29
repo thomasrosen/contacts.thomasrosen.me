@@ -226,19 +226,28 @@ test('Eine Notiz an einer Person ist ein Dokument, und beides sagt dasselbe', as
   await expect(page.locator('[data-note]').filter({ visible: true }).first()).toContainText('Baut Teleskope')
 })
 
-test('Eine Zeitangabe im Rezept startet einen Timer, der woanders weiterläuft, klingelt und zurückführt', async ({ page }) => {
+test('Eine Zeitangabe im Rezept öffnet einen Timer, der woanders weiterläuft, klingelt und zurückführt', async ({ page }) => {
   const name = newName(), more = Array.from({ length: 12 }, (_, i) => `${i + 1}. **Schritt ${i + 1}:** Rühren und warten.`).join('\n')
   await newPhoto(name, [7, 51], Buffer.from(`# ${name}\n\n## Zubereitung\n\n${more}\n13. **Kochen:** Dann 20 Minuten köcheln.\n`), { w: 0, h: 0 }, { labels: ['org-category-recipe'] }, 'text/markdown')
   await openApp(page, (await newPerson('Otto')).id, { view: 'documents' })
   await page.getByText(name).first().click()
   const time = page.getByRole('button', { name: /20 Minuten/ })
+  // a tap only opens the window, nothing runs yet
   await time.click()
+  const box = page.getByRole('dialog', { name: 'Timer' }), timer = page.getByRole('group', { name: 'Kochen' }).last()
+  await expect(box.getByRole('timer')).toHaveText('20:00')
+  await box.getByRole('button', { name: '1 Minute mehr' }).click()
+  await box.getByRole('button', { name: 'Starten' }).click()
+  await expect(box.getByRole('timer')).toHaveText(/^20:5\d$/)
+  await box.getByRole('button', { name: 'Stoppen' }).click()
+  await page.keyboard.press('Escape')
+  await expect(box).toHaveCount(0)
+  // the small button in front of it starts right away
+  await timer.getByRole('button', { name: 'Timer starten' }).click()
   await page.getByRole('button', { name: 'Zurück zu Dateien' }).click()
   await expect(time).toHaveCount(0)
-  const timer = page.getByRole('group', { name: 'Kochen' })
   await expect(timer.getByRole('timer')).toHaveText(/^(20:00|19:5\d)$/)
   await timer.getByRole('button', { name: 'Pause' }).click()
-  await expect(timer.getByRole('button', { name: 'Timer beenden' })).toBeVisible()
   await timer.getByRole('button', { name: 'Weiter' }).click()
   // it goes on while the app is closed, and nearly all of it is over when it comes back
   await page.evaluate(() => localStorage.setItem('timers', JSON.stringify(JSON.parse(localStorage.getItem('timers')!).map((t: object) => ({ ...t, ends: Date.now() + 4000 })))))
@@ -248,7 +257,7 @@ test('Eine Zeitangabe im Rezept startet einen Timer, der woanders weiterläuft, 
   await over.getByRole('button', { name: /^Kochen/ }).click()
   await expect(over).toHaveCount(0)
   await expect(time).toBeInViewport()
-  await expect(timer).toHaveCount(0)
+  await expect(timer.getByRole('timer')).toHaveCount(0)
 })
 
 test('Was am Ende einer sehr langen Datei steht, findet die Suche und zeigt es', async ({ page }) => {

@@ -54,15 +54,14 @@ describe('Ein Rezept', () => {
     const g = guideIn(CAKE, 'recipe')!
     expect(g.details.map((d) => d.label)).toEqual(['Portionen', 'Vorbereitung', 'Backen'])
     expect(sourcesInGuide(g).map((m) => m.ids[0])).toEqual(['f1', 'f2'])
-    expect([g.cover, g.intro]).toEqual(['cover', [{ t: 'text', text: 'Von Oma.' }, { t: 'media', ids: ['cover'] }]])
+    expect([g.cover, g.intro]).toEqual(['cover', [{ t: 'details', details: g.details }, { t: 'text', text: 'Von Oma.' }, { t: 'media', ids: ['cover'] }]])
     expect(g.needs.map((p) => p.title)).toEqual(['Zutaten', 'Für den Guss'])
     expect(g.parts.map((p) => p.title)).toEqual(['Zubereitung', 'Tipps'])
     expect(g.parts[0].steps).toEqual([
       { n: 1, title: 'Teig kneten', blocks: [{ t: 'text', text: '10 Minuten kneten.\nDann ruhen lassen.' }, { t: 'media', ids: ['a'], words: 'So sieht er aus' }] },
       { n: 2, blocks: [{ t: 'text', text: 'Backen.' }, { t: 'media', ids: ['b'] }] },
-      { n: 3, title: 'Abkühlen', blocks: [{ t: 'text', text: 'Etwa 1 Stunde.' }, { t: 'media', ids: ['c'] }] },
+      { n: 3, title: 'Abkühlen', blocks: [{ t: 'text', text: 'Etwa 1 Stunde.' }, { t: 'media', ids: ['c'] }, { t: 'text', text: 'Schmeckt auch kalt.' }] },
     ])
-    expect(g.parts[0].after).toEqual([{ t: 'text', text: 'Schmeckt auch kalt.' }])
     expect(mediaInGuide(g)).toEqual(['cover', 'a', 'b', 'c'])
     expect(guideTime(g)).toBe(80 * 60)
   })
@@ -79,11 +78,26 @@ describe('Ein Rezept', () => {
   it('hat Angaben und Quelle auch einfach im Text', () => {
     const g = guideIn('# Brot\n\n**Portionen:** 2\nBacken: 1 Stunde\nRuhe:\n\nWichtig: Der Teig darf auf keinen Fall zu lange ruhen, sonst fällt er im Ofen zusammen.\n\n## Zutaten\n\nFür den Teig:\n\n- Mehl\n\n## Zubereitung\n\n1. Backen.\n\nQuelle: @{f1}\n', 'recipe')
     expect(g.details).toEqual([{ label: 'Portionen', value: '2' }, { label: 'Backen', value: '1 Stunde' }])
-    expect([g.source, g.intro.length, g.needs[0].before.length, g.parts[0].after]).toEqual(['@{f1}', 1, 2, []])
+    expect([g.source, g.intro.length, g.needs[0].before.length, g.parts[0].steps[0].blocks]).toEqual(['@{f1}', 2, 2, [{ t: 'text', text: 'Backen.' }]])
   })
   it('hat Zutaten auch ohne Überschrift und eine Zubereitung ohne Nummern', () => {
     const g = guideIn('# Ecken\n\nVon Mira.\n\n**Teig:**\n\n- Mehl\n\n**Belag:**\n\n- Nüsse\n\n## Zubereitung\n\nBacken.\n\nKühlen.', 'recipe')
     expect([g.intro.length, g.needs[0].before.map((b) => b.t), g.parts.map((p) => [p.title, p.before.length])]).toEqual([1, ['text', 'list', 'text', 'list'], [['Zubereitung', 2]]])
+  })
+  it('ordnet so, wie es beim Schreiben aussieht', () => {
+    const g = guideIn('# Test\n\nHallo\nWelt\n\nPortionen: 4\nBacken: 20 Minuten\noder länger\nRuhe:\n\n## Zutaten\n\n- Ei\n- Mehl\nZeile\nnoch eine\n\nWort\n- Salz\n\n## Zubereitung\n\n1. Rühren\n\nLange.\n\n2. Backen\n\nKurz.\n', 'recipe')
+    // Angaben bleiben an ihrer Stelle, auch mit Wörtern dazwischen
+    expect(g.intro).toEqual([{ t: 'text', text: 'Hallo\nWelt' }, { t: 'details', details: g.details }, { t: 'text', text: 'oder länger\nRuhe:' }])
+    expect(guideTime(g)).toBe(20 * 60)
+    // was ganz links steht, gehört nicht zum Punkt darüber
+    expect(g.needs[0].before.map((b) => (b.t === 'list' ? b.items.length : b.t === 'text' && b.text))).toEqual([2, 'Zeile\nnoch eine', 'Wort', 1])
+    // alles bis zur nächsten Zahl gehört zum Schritt, auch beim letzten
+    expect(g.parts[0].steps.map((s) => s.blocks.length)).toEqual([2, 2])
+  })
+  it('braucht keine Zeichen', () => {
+    const g = guideIn('Pfannkuchen\n\nZutaten für 2:\n250 g Mehl\n3 Eier\nSalz\n\nZubereitung\nAlles verrühren.\n\nTipps:\nMit Zimt.', 'recipe')
+    expect([g.title, g.loose, g.needs.map((p) => [p.title, needsIn(g).map((n) => n.names[0])]), g.parts.map((p) => [p.title, p.before])]).toEqual(['Pfannkuchen', true, [['Zutaten für 2', ['Mehl', 'Eier', 'Salz']]], [['Zubereitung', [{ t: 'text', text: 'Alles verrühren.' }]], ['Tipps', [{ t: 'text', text: 'Mit Zimt.' }]]]])
+    expect(guideIn('Ein Satz ist kein Titel.\n\nZutaten sind Wörter in einem Satz.', 'recipe')).toEqual({ kind: 'recipe', details: [], intro: [expect.anything(), expect.anything()], needs: [], parts: [] })
   })
   it('kommt mit einem Text ohne alles zurecht', () => {
     expect(guideIn('', 'recipe')).toEqual({ kind: 'recipe', details: [], intro: [], needs: [], parts: [] })

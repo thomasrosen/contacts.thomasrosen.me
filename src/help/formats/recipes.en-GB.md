@@ -10,6 +10,8 @@ A recipe is a document like any other, with a label for it, usually “Recipe”
 
 All recipes stand by name in the view “Recipes”, which you choose in the navigation at the top. A PDF with such a label is there too. Instructions are under “Files”.
 
+You can write freely, there is no template. Written like this, everything is recognised:
+
 ```
 # Pumpkin Soup
 
@@ -35,13 +37,15 @@ From Mira, for cold evenings.
 Source: @{ID}
 ```
 
-- Lines `Name: value` before the first heading are shown as details at the top
+- None of it is required. Without a `#`, a short first line is the title, and “Ingredients”, “Materials”, “Method”, “Steps” or “Tips” alone in a line are headings
+- Ingredients also work without dashes if each has its own line and most begin with an amount
+- Lines `Name: value` before the first heading are details
 - `Source:` names a file such as the photographed recipe, an address or words
 - Lists before the first step are ingredients or materials
-- Every numbered item is a step, its name stands in bold at the start
+- Every numbered item is a step, its name stands in bold at the start. Everything below belongs to it, up to the next number or heading
 - Every step shows which ingredients it needs. For that, they have to be called the same there as in the list
 - `!@{ID}` shows a picture, video, recording or file from the gallery. Pictures from the internet don’t work
-- Times such as “25 minutes” start a [timer](help:timers)
+- Times such as “25 minutes” have a [timer](help:timers)
 
 ## Ingredients as Things
 

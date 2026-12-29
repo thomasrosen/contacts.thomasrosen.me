@@ -304,6 +304,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'doc/TextEditor#TextEditor': null,
   'doc/PlainFile#PlainFile': () => ({ m: mediaOf('doc-code') }),
   'doc/GuideView#GuideView': () => ({ m: mediaOf('doc-recipe'), guide: guideOf(mediaOf('doc-recipe')!) }),
+  'doc/TimerPill#TimerPill': () => ({ spot: { media: 'doc-recipe', place: 'step 0.3', key: 'example', label: 'Kochen', seconds: 1500 }, children: '25 Minuten' }),
   'doc/GuideView#GuideSource': () => ({ guide: guideOf(mediaOf('doc-recipe')!) }),
   'doc/TextView#TextView': () => ({ m: mediaOf('doc-text') }),
 

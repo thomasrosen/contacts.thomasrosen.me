@@ -13,7 +13,7 @@ import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { fold } from '@/model/text'
 import { findIn, isSure } from '@/model/textFind'
 import { files } from '@/model/textLinks'
-import { pauseTimer, startTimer, useTimers } from '@/model/timers'
+import { findTimer, useTimers } from '@/model/timers'
 import { useUi } from '@/state/ui'
 import { Group } from '../Grouped'
 import { Markdown } from '../Markdown'
@@ -21,7 +21,7 @@ import { Mention } from '../Mention'
 import { showPhoto } from '../photo/open'
 import { DocThumb } from './DocThumb'
 import { openDocument } from './Documents'
-import { allowSound } from './ring'
+import { TimerPill } from './TimerPill'
 import { leftText, useNow } from './Timers'
 import { WavePlayer } from './WavePlayer'
 
@@ -36,23 +36,13 @@ type In = { m: Media; all: string[] }
 
 // ---------------------------------------------------------------- words
 
-/** A time span in the words: a tap starts a timer, or holds the one that runs. */
+/** A time span in the words: a timer to start, or the one that runs. */
 function TimeSpan({ m, place, id, label, seconds, children }: { m: Media; place: string; id: string; label: string; seconds: number; children: string }) {
-  const t = useTimers((s) => s.list.find((x) => x.media === m.id && x.key === id)), now = useNow(t?.ends !== undefined)
+  const spot = { media: m.id, place, key: id, label, seconds }, t = useTimers((s) => findTimer(spot, s.list)), now = useNow(t?.ends !== undefined)
   return (
-    <button
-      type="button"
-      title={t ? undefined : tr('timers.start')}
-      className={cn('rounded-md px-1.5 text-left font-medium whitespace-nowrap transition active:scale-95', t ? 'bg-orange-400 text-black tabular-nums' : 'bg-orange-400/20 text-orange-900 hover:bg-orange-400/35 dark:text-orange-200', t && t.ends === undefined && 'opacity-60')}
-      onClick={() => {
-        allowSound()
-        if (t) pauseTimer(t.id)
-        else startTimer({ media: m.id, place, key: id, label, seconds })
-      }}
-    >
-      {children}
-      {t && <span className="pl-2 font-semibold">{leftText(t, now)}</span>}
-    </button>
+    <TimerPill spot={spot} t={t}>
+      {t ? <span className="tabular-nums">{leftText(t, now)}</span> : children}
+    </TimerPill>
   )
 }
 /** Words in which every time span can be tapped, and everybody and everything the address book knows. */
@@ -160,6 +150,7 @@ function Blocks({ blocks, ...at }: Where & { blocks: Block[] }) {
           ))}
         </ul>
       )
+    if (b.t === 'details') return <Details key={i} {...at} details={b.details} />
     return (
       <div key={i} className={cn('wrap-anywhere whitespace-pre-wrap', b.t === 'quote' && 'border-l-3 border-(--guide-line) pl-4 text-muted-foreground')}>
         <Words m={at.m} place={at.place} label={at.label} text={b.text} />
@@ -170,33 +161,39 @@ function Blocks({ blocks, ...at }: Where & { blocks: Block[] }) {
 
 /** What belongs together, on a sheet of its own. */
 const block = 'grid gap-4 rounded-2xl border border-(--guide-line) bg-(--guide-paper) p-5 @2xl/guide:px-8 @2xl/guide:py-7'
-const Heading = ({ text, level }: { text: string; level: number }) =>
+/** A chapter, or a smaller one: `inside` a block, or above one. */
+const Heading = ({ text, level, inside }: { text: string; level: number; inside?: boolean }) =>
   level > 2 ? (
-    <h3 className="mt-1 text-lg font-semibold text-(--guide-ink) @2xl/guide:text-xl">
+    <h3 className={cn('text-xl font-semibold text-(--guide-ink) @2xl/guide:text-2xl', inside ? 'not-first:mt-3' : 'px-1 pt-3')}>
       <Markdown text={text} />
     </h3>
   ) : (
-    <h2 className="px-1 pt-5 text-2xl font-semibold text-(--guide-ink)">
+    <h2 className="px-1 pt-5 text-2xl font-semibold text-(--guide-ink) @2xl/guide:text-3xl">
       <Markdown text={text} />
     </h2>
   )
 
-/** Ingredients or material: a plain list. Its smaller headings ("Für den Guss") stand in the same block. */
+/** Ingredients or material: a plain list. Its smaller headings ("Für den Guss") stand in the same block, the next chapter begins its own. */
 function Needs({ needs, title, ...at }: In & { needs: Part[]; title: string }) {
-  const [first] = needs, own = first.level > 0 && first.level < 3 && first.title ? first.title : title
-  return (
-    <section className="grid gap-3" data-place="needs">
-      <Heading text={own} level={2} />
-      <div className={block}>
-        {needs.map((p, i) => (
-          <Fragment key={i}>
-            {p.title && p.title !== own && <Heading text={p.title} level={3} />}
-            <Blocks {...at} place="needs" label={title} blocks={p.before} />
-          </Fragment>
-        ))}
-      </div>
-    </section>
-  )
+  const chapters: Part[][] = []
+  for (const p of needs) if (chapters.length && p.level > 2) chapters.at(-1)!.push(p)
+    else chapters.push([p])
+  return chapters.map((parts, i) => {
+    const [first] = parts, own = first.level > 0 && first.level < 3 && first.title ? first.title : title
+    return (
+      <section key={i} className="grid gap-3" data-place="needs">
+        <Heading text={own} level={2} />
+        <div className={block}>
+          {parts.map((p, j) => (
+            <Fragment key={j}>
+              {p.title && p.title !== own && <Heading text={p.title} level={3} inside />}
+              <Blocks {...at} place="needs" label={title} blocks={p.before} />
+            </Fragment>
+          ))}
+        </div>
+      </section>
+    )
+  })
 }
 
 /** `needs`: what this step takes; `before`: what an earlier one took already, whose amount would be there twice. */
@@ -239,13 +236,13 @@ function takenBy(g: Guide) {
 
 // ---------------------------------------------------------------- all of it
 
-const Details = ({ details, m }: { details: Detail[]; m: Media }) => (
+const Details = ({ details, m, place }: Where & { details: Detail[] }) => (
   <dl className="grid gap-1">
     {details.map((d, i) => (
       <div key={i} className="flex flex-wrap gap-x-2">
         <dt className="text-muted-foreground">{d.label}:</dt>
         <dd className="min-w-0 wrap-anywhere">
-          <Words m={m} place="top" label={d.label} text={d.value} />
+          <Words m={m} place={place} label={d.label} text={d.value} />
         </dd>
       </div>
     ))}
@@ -256,6 +253,8 @@ export function GuideView({ m, guide, side }: { m: Media; guide: Guide; /** in t
   useMediaVersion()
   const root = useRef<HTMLElement>(null), title = m.props.title || docTitle(m), taken = takenBy(guide)
   const at: In = { m, all: mediaInGuide(guide) }
+  // the first line is only the title where nothing else is
+  const intro: Block[] = guide.loose && guide.title && fold(guide.title) !== fold(title) ? [{ t: 'text', text: guide.title }, ...guide.intro] : guide.intro
   // gone to from a timer, from the search or from a source
   const spot = useUi((u) => (u.docSpot?.media === m.id ? u.docSpot : null))
   useEffect(() => {
@@ -271,8 +270,7 @@ export function GuideView({ m, guide, side }: { m: Media; guide: Guide; /** in t
       <div className="grid gap-3 @2xl/guide:text-lg @2xl/guide:leading-relaxed">
         <header className="grid gap-4 px-1 pt-2 pb-1" data-place="top">
           <h1 className={cn('leading-tight font-semibold text-balance wrap-anywhere', side ? 'text-2xl' : 'text-3xl @2xl/guide:text-4xl')}>{title}</h1>
-          {guide.details.length > 0 && <Details details={guide.details} m={m} />}
-          <Blocks {...at} place="top" label={title} blocks={guide.intro} />
+          <Blocks {...at} place="top" label={title} blocks={intro} />
         </header>
         {guide.needs.length > 0 && <Needs {...at} needs={guide.needs} title={guide.kind === 'recipe' ? tr('guide.ingredients') : tr('guide.material')} />}
         {guide.parts.map((p, i) => {
@@ -293,7 +291,6 @@ export function GuideView({ m, guide, side }: { m: Media; guide: Guide; /** in t
                   ))}
                 </ol>
               )}
-              {words(p.after)}
             </section>
           )
         })}
