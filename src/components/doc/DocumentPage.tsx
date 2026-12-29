@@ -1,12 +1,13 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { ArchiveRestore, Download, ExternalLink, FileText, Info, Loader, Map as MapIcon, Markdown, PanelRight, Pencil, Share, Trash } from '@/components/icons'
+import { ArchiveRestore, CircleHelp, Download, ExternalLink, FileText, Info, Loader, Map as MapIcon, Markdown, PanelRight, Pencil, Share, Trash } from '@/components/icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useApp } from '@/context'
+import { helpOf } from '@/help'
 import { cn } from '@/lib/utils'
 import { docTitle, exported, guideOf } from '@/model/documents'
 import { docKind, isNote, type Media } from '@/model/media'
-import { downloadUrl, fileUrl, patchMedia } from '@/model/mediaStore'
+import { downloadUrl, fileUrl, mediaOf, patchMedia } from '@/model/mediaStore'
 import { textNow, useMediaTexts } from '@/model/mediaText'
 import { fitOfMedia } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
@@ -107,7 +108,7 @@ export function DocumentPage({ m }: { m: Media }) {
             <input aria-label={tr('common.title')} className="field-sizing-content h-full max-w-full min-w-16 rounded-full bg-transparent px-4 text-center text-base font-semibold text-ellipsis outline-none select-text placeholder:text-foreground" placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
           </GlassGroup>
         )}
-        {writes || (guide && edits) ? <WritingButtons focused={writes} onDone={() => useGuideEdit.setState({ id: '' })} /> : <GlassGroup className="h-(--ctl) justify-self-end px-1 [&_svg]:size-5 [&>:is(a,button)]:flex [&>:is(a,button)]:size-10 [&>:is(a,button)]:items-center [&>:is(a,button)]:justify-center [&>:is(a,button)]:rounded-full [&>:is(a,button):hover]:bg-sidebar-accent">
+        {writes || (guide && edits) ? <WritingButtons guide={!!guide} focused={writes} onDone={() => useGuideEdit.setState({ id: '' })} /> : <GlassGroup className="h-(--ctl) justify-self-end px-1 [&_svg]:size-5 [&>:is(a,button)]:flex [&>:is(a,button)]:size-10 [&>:is(a,button)]:items-center [&>:is(a,button)]:justify-center [&>:is(a,button)]:rounded-full [&>:is(a,button):hover]:bg-sidebar-accent">
           {read && !m.deletedAt && (
             <button title={tr('common.edit')} aria-label={tr('common.edit')} onClick={() => useGuideEdit.setState({ id: m.id })}>
               <Pencil />
@@ -152,8 +153,9 @@ export function DocumentPage({ m }: { m: Media }) {
 }
 
 /** While somebody writes: all signs of Markdown, and done with it. The text keeps its cursor meanwhile. */
-function WritingButtons({ focused, onDone }: { /** the cursor stands in the text */ focused: boolean; onDone: () => void }) {
-  const { raw, signs, done } = useWriting(), stay = (e: React.SyntheticEvent) => e.preventDefault()
+function WritingButtons({ guide, focused, onDone }: { /** it is a recipe or instructions */ guide: boolean; /** the cursor stands in the text */ focused: boolean; onDone: () => void }) {
+  const { compact, select } = useApp(), { id, raw, signs, done } = useWriting(), stay = (e: React.SyntheticEvent) => e.preventDefault()
+  const help = guide ? 'recipes' : raw ? 'tables' : mediaOf(id)?.props.transcriptOf ? 'transcripts' : 'markdown', title = tr('help.about', { title: helpOf(help)?.title })
   return (
     <div className="flex shrink-0 items-center gap-2 justify-self-end">
       {focused && !raw && (
@@ -161,6 +163,12 @@ function WritingButtons({ focused, onDone }: { /** the cursor stands in the text
           <span className={cn('flex size-9 items-center justify-center rounded-full', signs && 'bg-foreground/14')}>
             <Markdown />
           </span>
+        </GlassButton>
+      )}
+      {/* phone: there is only room for it next to the signs it explains */}
+      {(signs || !compact) && (
+        <GlassButton title={title} aria-label={title} className="size-(--ctl) [&_svg]:size-6" onPointerDown={stay} onMouseDown={stay} onClick={() => select({ kind: 'help', id: help })}>
+          <CircleHelp />
         </GlassButton>
       )}
       <button className="h-(--ctl) rounded-full bg-foreground px-4 text-base font-medium text-(--ground) transition active:scale-95" onPointerDown={stay} onMouseDown={stay} onClick={() => (focused && done(), onDone())}>

@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.21.0
+- version: 1.22.0
   summary:
     de-DE: Rezepte und Anleitungen haben jetzt eine eigene, schöne Ansicht mit Zutaten, Schritten und Bildern. Ein Tipp auf eine Zeitangabe startet einen Timer.
     en-GB: Recipes and instructions now have a beautiful view of their own with ingredients, steps and pictures. A tap on a time starts a timer.
@@ -39,6 +39,28 @@
       text:
         de-DE: Über MCP lässt sich aus einem abfotografierten Rezept ein richtiges machen, mit dem Foto als Quelle.
         en-GB: Through MCP a photographed recipe can become a real one, with the photo as its source.
+
+- version: 1.21.0
+  summary:
+    de-DE: In der App steht jetzt eine Hilfe, aufgeteilt in viele kurze Themen. Eine verbundene KI liest dieselben Texte.
+    en-GB: The app now has its own help, split into many short topics. A connected AI reads the same texts.
+  changes:
+    - area: general
+      text:
+        de-DE: Unter Einstellungen > Hilfe steht, was die App kann, was nicht und wie alles zusammenhängt.
+        en-GB: Settings > Help says what the app can do, what it can’t and how everything fits together.
+    - area: search
+      text:
+        de-DE: Die Suche findet auch Hilfethemen, zum Beispiel mit „Wie funktioniert die Suche“.
+        en-GB: Search finds help topics too, for example with “how does search work”.
+    - area: documents
+      text:
+        de-DE: Bei Texten, Tabellen, Aufnahmen und Transkripten erklärt ein Fragezeichen das Format.
+        en-GB: At texts, tables, recordings and transcripts, a question mark explains the format.
+    - area: server
+      text:
+        de-DE: Über API und MCP kann eine KI mit „get_help“ nachlesen, wie etwas geht, bevor sie etwas einträgt.
+        en-GB: Through the API and MCP, an AI can use “get_help” to read how something works before it adds anything.
 
 - version: 1.20.0
   summary:

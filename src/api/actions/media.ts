@@ -33,7 +33,7 @@ const shows = maybe(
 const about = {
   title: maybe(text('Title.', { maxLength: 500 })),
   isNote: maybe(yes('Texts: true for a note (a yellow sheet, standing apart from the files), false for a document. For a note on a file, person or anything else use add_note.')),
-  readAs: maybe(oneOf(['text', 'recipe', 'instructions'], 'Markdown documents: shown as a recipe or as instructions, with what is needed, numbered steps, pictures and timers. It only sets the line "Art:" at the top of the text; how to write the rest stands in the instructions of this server.')),
+  readAs: maybe(oneOf(['text', 'recipe', 'instructions'], 'Markdown documents: shown as a recipe or as instructions, with what is needed, numbered steps, pictures and timers. It only sets the line "Art:" at the top of the text; how to write the rest stands in get_help, "recipes".')),
   taken: maybe(moment('When it was taken, written or recorded.')),
   takenApprox: maybe(approx('For "taken".')),
   geo: maybe(geo),

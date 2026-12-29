@@ -19,6 +19,7 @@ import { Segmented } from '../calendar/segmented'
 import { useComments } from '../comments/spots'
 import { newComment, showComments } from '../comments/commenting'
 import { useReadOnly } from '../Grouped'
+import { HelpButton } from '../Help'
 import { ThingIcon } from '../photo/things'
 import { Loading } from './DocumentPage'
 import type { TextEditorProps } from './TextEditor'
@@ -94,6 +95,7 @@ export function TableView({ m }: { m: Media }) {
     <div className="mx-auto max-w-[90rem]">
       <div className="sticky top-0 left-0 z-10 mb-4 flex w-fit flex-wrap items-center gap-2">
         <Segmented<Shown> glass fit label={tr('common.view-label')} value={shown} options={[{ value: 'rows', label: tr('common.table') }, { value: 'stats', label: tr('tableView.analysis') }, ...(m.props.written ? [{ value: 'text' as const, label: tr('common.text') }] : [])]} onChange={setShown} itemClass="px-4!" />
+        <HelpButton id="tables" />
         {shown !== 'text' && span && chip(keyText(span, true), () => setSpan(''))}
         {shown !== 'text' && filters.map((f) => chip(f.value, () => setFilters(filters.filter((x) => x !== f))))}
       </div>

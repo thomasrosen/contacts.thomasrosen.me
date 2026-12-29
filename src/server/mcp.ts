@@ -30,6 +30,8 @@ const META = 'io.modelcontextprotocol/'
 
 const INSTRUCTIONS = `This is somebody's private address book: people, organisations, how they are connected, facts about them, events, places, photos and documents. Most of it is in German; write into it in the language the person uses with you, German if in doubt.
 
+How it all works stands in get_help: what can and can not be done, what belongs where, the formats of texts, recipes, mentions, transcripts, tables and dates, and the search language. Look there before you guess, and when the person asks how something works.
+
 Taking things in (a document, a transcript, somebody telling you a lot):
 1. Always begin with a protocol: before you add anything somebody told, dictated, wrote or gave you, put that into the library (add_file). It is the source of everything that follows.
    - Spoken, and you can reach the recording: add the audio file with its transcript (transcript); you write it, the app does not. Over 5 MB: only the transcript, as a Markdown document with who speaks and when, one list entry each, like "- 1:12 **Anna:** ..."; when the recording is there later, link the two (change_media, transcriptOf).
@@ -54,25 +56,7 @@ Taking things in (a document, a transcript, somebody telling you a lot):
 6. Never invent, guess or complete anything. An incomplete date stays incomplete.
 7. Say in the end what you added, and what was unclear.
 
-Recipes and instructions (cooking, building, repairing) are Markdown documents the app shows beautifully, step by step. Photographed or handed to you: add the photo or file first (add_file), then the recipe as a text of its own (add_file, "Kürbissuppe.md", readAs), with the ID of the photo as "Quelle". Take over amounts, times and steps exactly as they are there; say what you cannot read. Write it like this:
----
-Art: Rezept
-Portionen: 4
-Dauer: 1 Stunde 10 Minuten
-Quelle: @{ID of the photo, or the address of the page}
----
-# Kürbissuppe
-One or two sentences about it.
-!@{ID of a picture of the dish}
-## Zutaten
-- 800 g Kürbis
-## Zubereitung
-1. **Anbraten:** Zwiebeln 5 Minuten glasig dünsten.
-   !@{ID of a picture|words below it}
-- "Art: Anleitung" for instructions, with "## Material" instead of "## Zutaten". Any other "Name: Wert" line at the top is shown too.
-- Every step is one numbered entry with a short bold name. Write how long something takes ("5 Minuten", "1 Stunde 30 Minuten"): a tap on it starts a timer.
-- !@{ID} at the beginning of a line, or of an indented line in a step, shows a picture, video, recording or file of the library right there; this works in every text. Pictures must be in the library, never link them from the web.
-- Plain lists only, no checklists.
+Recipes and instructions (cooking, building, repairing) are Markdown documents the app shows step by step, with timers. How to write them stands in get_help, "recipes": read it first. Photographed or handed to you: add the photo or file (add_file), then the recipe as a text of its own (add_file with readAs), with the ID of the photo as "Quelle". Take over amounts, times and steps exactly as they are there, and say what you cannot read.
 
 Use batch whenever there is more than one thing to do: it takes any of these tools, does them in order and is much faster.
 
