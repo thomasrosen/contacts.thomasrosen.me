@@ -28,6 +28,32 @@
         de-DE: Notizen sind eine eigene Ansicht statt eines Umschalters in den Dateien.
         en-GB: Notes are a view of their own instead of a switch in the files.
 
+- version: 1.42.0
+  summary:
+    de-DE: Stapel sind oben gröber und werden beim Öffnen immer feiner. Ihre Namen sagen besser, was darin liegt.
+    en-GB: Stacks are rougher at the top and get finer as you open them. Their names say better what is inside.
+  changes:
+    - area: photos
+      text:
+        de-DE: Bei „Zusammenhang“ gibt es oben wenige große Stapel, zum Beispiel für eine Person oder eine ganze Stadt. Die kleinen liegen darin.
+        en-GB: By “What belongs together” there are a few big stacks at the top, for example for a person or a whole town. The small ones lie inside.
+    - area: photos
+      text:
+        de-DE: Viele Fotos liegen jetzt wie Dateien in Monaten und Jahren, solange nicht alles auf einmal Platz hat.
+        en-GB: Like files, many photos now lie in months and years when there is no room for everything at once.
+    - area: photos
+      text:
+        de-DE: Heißen zwei Stapel nebeneinander gleich, steht vorne, wann das war.
+        en-GB: When two stacks next to each other would be called the same, the time stands first.
+    - area: photos
+      text:
+        de-DE: Dateinamen sind keine Namen für Stapel mehr. Ein Titel wird nur genommen, wenn er zu mindestens der Hälfte passt.
+        en-GB: File names are no longer used as names for stacks. A title is only used if it fits at least half of what is inside.
+    - area: photos
+      text:
+        de-DE: Es stehen mehr Personen, Orte, Organisationen, Dinge und Kategorien im Namen, nicht nur drei.
+        en-GB: More people, places, organisations, things and labels are in the name, not only three.
+
 - version: 1.41.1
   summary:
     de-DE: Der Graph ist ruhiger, die Linien der Kernmitglieder sind von Anfang an blass.
