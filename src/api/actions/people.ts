@@ -118,7 +118,7 @@ export const people = [
   action({
     name: 'change_field',
     title: 'api.change-field',
-    about: 'Changes one field of a person or an organisation. The old value stays in its history. When somebody moved or changed jobs, do not overwrite: give the old one an end ("to") and add a new one.',
+    about: 'Changes one field of a person or an organisation. The old value stays in its history. When somebody moved, changed jobs or has a new phone number or email, do not overwrite: give the old one an end ("to") and add a new one.',
     effect: 'change',
     needs: ['fields.write', 'fields.read'],
     input: object({ id: id('Id of the person or organisation.'), field: id('Id of the field, from get.'), change: fieldChange, sources }),

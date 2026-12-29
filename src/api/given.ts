@@ -75,9 +75,9 @@ const about = {
   value: maybe(text('The value. date: ISO like "1990-10-04", or cut off, "1990-10", "1990", without a year "--10-04". lang: the language as code ("de") or name. social: username or link. legalForm: code. note: text. adr: a name for the place, usually empty.', { maxLength: 100_000 })),
   label: maybe(text('What kind it is: "Mobil", "Arbeit", "Geburtstag", "Todestag", "Lived", "Instagram" … Take one from get_options where one fits.', { maxLength: 200 })),
   comment: maybe(text('A remark about this value.')),
-  from: maybe(date('Since when it holds (addresses, languages, categories).')),
+  from: maybe(date('Since when it holds (addresses, phone numbers, emails, websites, online profiles, languages, categories).')),
   fromApprox: maybe(approx('For "from".')),
-  to: maybe(date('Until when it held.')),
+  to: maybe(date('Until when it held. A phone number, email, website or profile that has ended is out of date: shown folded up, and no longer a number on the iPhone.')),
   toApprox: maybe(approx('For "to".')),
   approx: maybe(approx('For the value of a date.')),
   address: maybe(address),
@@ -124,7 +124,7 @@ export function extras(c: Context, key: string, f: Of<typeof fieldChange>): Reco
       out[k] = v
     }
   }
-  only(['adr', 'lang', 'category'], ['start', f.from], ['startApprox', f.fromApprox], ['end', f.to], ['endApprox', f.toApprox])
+  only(['adr', 'tel', 'email', 'url', 'social', 'lang', 'category'], ['start', f.from], ['startApprox', f.fromApprox], ['end', f.to], ['endApprox', f.toApprox])
   only(['date'], ['approx', f.approx])
   only(['lang'], ['level', f.level])
   if ((f.address || f.place || f.org) && key !== 'adr') throw bad(`An address does not go with ${key}`)
