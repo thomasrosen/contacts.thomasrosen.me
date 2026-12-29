@@ -3,7 +3,8 @@ import { tr } from '@/i18n'
 import { docTitle } from '@/model/documents'
 import { mediaPage } from '@/model/facts'
 import { hasPicture, isVideo } from '@/model/media'
-import { mediaOf, mediaSrc } from '@/model/mediaStore'
+import { mediaOf } from '@/model/mediaStore'
+import { mediaSrc } from '@/model/mediaPictures'
 import type { MentionSign } from '@/model/writtenText'
 
 /** A file a text shows (`!@{ID}`), while it is written: its picture, else its name; one letter for the cursor. */

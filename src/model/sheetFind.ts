@@ -1,6 +1,7 @@
 import { locale } from '../i18n'
 import { workOnce } from './askWorker'
-import { fullSrc, mediaBlob, mediaOf, patchMedia } from './mediaStore'
+import { mediaOf, patchMedia } from './mediaStore'
+import { fullSrc, mediaBlob } from './mediaPictures'
 import { isPicture, turnOf, type Media, type Sheet } from './media'
 import { hasText, textNow } from './mediaText'
 import { drawable } from './mediaFile'

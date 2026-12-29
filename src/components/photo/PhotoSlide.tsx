@@ -10,7 +10,7 @@ import { fromHere } from './share'
 import { useAnySrc } from '@/hooks/useMedia'
 import { tr } from '@/i18n'
 import { isPicture, turnOf, type Media } from '@/model/media'
-import { fullSrc, fileUrl } from '@/model/mediaStore'
+import { fullSrc, fileUrl } from '@/model/mediaPictures'
 import { useState, useEffect } from 'react'
 import { fitWidth } from './photoMove'
 

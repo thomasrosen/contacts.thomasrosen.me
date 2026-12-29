@@ -4,7 +4,8 @@ import { tr } from '../i18n'
 import { transcribe } from './ai'
 import { transcriptsOf } from './documents'
 import { docKind, isVideo, type Media } from './media'
-import { mediaFile, mediaOf, patchMedia, videoSource } from './mediaStore'
+import { mediaOf, patchMedia } from './mediaStore'
+import { mediaFile, videoSource } from './mediaPictures'
 import { addText, setMediaText } from './mediaText'
 import { uid } from './ops'
 import { TIMED, timedParts } from './spoken'
@@ -72,4 +73,3 @@ async function write(doc: Y.Doc, by: string, m: Media, { speakers, home }: { spe
 /** A transcript of it, as a document that knows what it belongs to. `model`: which one wrote it. */
 export const addTranscript = (by: string, m: Media, text: string, model?: string) =>
   addText({ name: 'Transkript.md', text, by, props: { transcriptOf: m.id, ...(m.props.madeBy ? { madeBy: m.props.madeBy } : {}), ...(model ? { madeWith: model } : {}), ...(m.props.dates ? { dates: m.props.dates } : {}) }, links: m.links.map((l) => ({ id: uid(), thing: l.thing })) })
-

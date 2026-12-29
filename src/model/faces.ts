@@ -2,8 +2,11 @@ import { askWorker } from './askWorker'
 import type { FaceAnswer, FaceJob } from './faces.worker'
 import { create } from 'zustand'
 import { isVideo, openFaces, sameSpot, turnOf, type Circle, type Face, type Media } from './media'
+
 export { openFaces, sameSpot }
-import { MAX_SECONDS, mediaBlob, mediaOf, patchMedia } from './mediaStore'
+import { mediaOf, patchMedia } from './mediaStore'
+import { MAX_SECONDS } from './mediaMend'
+import { mediaBlob } from './mediaPictures'
 
 /*
  * Where heads are in a picture. Found on this device (faces.worker.ts) and then known to all of
