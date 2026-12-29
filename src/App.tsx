@@ -725,7 +725,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
       ) : choosing ? (
         <WhoAmI doc={doc} loading={!synced} onPick={pickUser} onBack={backFromWho} />
       ) : todo ? (
-        <OwnAccount todo={todo} onDone={() => setTodo(undefined)} onOther={() => pickUser(null)} onLeave={onSignedOut} />
+        <OwnAccount onDone={() => setTodo(undefined)} onOther={() => pickUser(null)} />
       ) : (
         <div className="app-frame flex overflow-hidden" /* see index.css: reaches under the status bar and Safari's bars */>
           {listOpen && (

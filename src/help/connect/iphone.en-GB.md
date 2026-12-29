@@ -25,4 +25,4 @@ People, organisations and events are also available in Apple’s apps “Contact
 - Deleting only works in the app. What you delete on the iPhone comes back
 - The iPhone asks for news by itself, so it can take up to an hour
 - You sign in with [your account](help:accounts): an email address on your card and your password
-- Once you have an account, the shared password used so far no longer works there. Enter the new one in the iPhone’s settings for the account, for contacts and calendar
+- The shared password used before no longer works there. Enter the one of your account in the iPhone’s settings for the account, for contacts and calendar

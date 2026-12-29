@@ -23,7 +23,7 @@ Zum Anmelden gilt jede E-Mail-Adresse, die auf der eigenen Karte steht. Dasselbe
 
 ## Bisher mit dem gemeinsamen Passwort angemeldet
 
-Du bleibst angemeldet und wählst beim nächsten Öffnen einmal dein eigenes Passwort. Dafür sind 14 Tage Zeit, danach braucht es eine Einladung.
+Das gilt nicht mehr, auch nicht auf dem iPhone. Wer damit angemeldet war, ist abgemeldet und braucht ein Konto: Ein Super-Admin schickt den Link. Was auf dem Gerät schon geändert wurde, bleibt und wird nach dem Anmelden gesendet.
 
 ## Passwort vergessen
 

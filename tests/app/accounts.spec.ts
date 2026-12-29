@@ -13,15 +13,15 @@ const openAccounts = async (page: Page) => {
 }
 
 test('Wer noch kein Konto hat, legt es an, bevor etwas anderes geht', async ({ page }) => {
-  // all tests share a server that has accounts already: what it says of them is made up here
-  const mira = await newPerson('Mira'), sent: object[] = [], list: Accounts = { admin: false, first: false, todo: 'claim', accounts: [] }
+  // all tests share a server that has accounts already: what a new one says is made up here
+  const mira = await newPerson('Mira'), sent: object[] = [], list: Accounts = { admin: false, first: true, todo: 'first', accounts: [] }
   await page.route('**/api/accounts', (route) => route.fulfill({ json: list }))
-  await page.route('**/api/accounts/claim', (route) => {
+  await page.route('**/api/accounts/first', (route) => {
     sent.push(route.request().postDataJSON() as object)
     return route.fulfill({ json: { ...list, own: mira.id, todo: undefined } })
   })
   await openApp(page, mira.id)
-  await expect(page.getByText(`Wähle dein eigenes, ${mira.name}`)).toBeVisible()
+  await expect(page.getByText(`als ${mira.name}`)).toBeVisible()
   await expect(page.getByTitle(/Einstellungen$/)).toHaveCount(0)
   await page.getByLabel('E-Mail').fill('mira@example.org')
   await page.getByLabel('Neues Passwort').fill('kurz')

@@ -819,8 +819,8 @@ export class AddressBook {
   }
 
   /**
-   * Sign-in with the own account, as in the app. Changes are recorded under that person. For a while after
-   * the first account people without one still get in with the password there was before (`mayUseOld`).
+   * Sign-in with the own account, as in the app. Changes are recorded under that person. Until there
+   * is an account, the password for setting up counts (`mayUseOld`).
    */
   private async signIn(request: Request): Promise<Viewer | null> {
     const auth = basicAuth(request)
@@ -830,7 +830,7 @@ export class AddressBook {
     if (this.sessions.isOpen(request.url)) return who ? { id: who[0], name: who[1], mail } : null
     const from = `iphone ${netOf(this.host.ipOf(request))}`
     if (this.guesses.blocked(from)) return null
-    if (who && this.sessions.mayUseOld(who[0]) && (await this.host.davPassword?.is(auth.password))) {
+    if (who && this.sessions.mayUseOld && (await this.host.davPassword?.is(auth.password))) {
       this.guesses.passed(from)
       return { id: who[0], name: who[1], mail }
     }

@@ -68,7 +68,6 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'ui/label#Label': () => ({ children: 'Passwort' }),
   'ui/switch#Switch': () => ({ defaultChecked: true, 'aria-label': 'An' }),
   'LabelField#LabelField': () => ({ value: 'Bouldern' }),
-  'Accounts#OwnAccount': () => ({ todo: 'claim' }),
   'IconButton#IconButton': () => ({ title: 'Merken', children: <Star /> }),
   'LetterIndex#LetterIndex': () => ({ letters: [...'ABDEFGHJKLMNPRSTWZ#'], active: 4, className: 'h-72' }),
   'ThingAvatar#ThingAvatar': () => ({ size: 56 }),
