@@ -71,14 +71,6 @@ jobs:
           npx wrangler dev --local -c dist/contacts/wrangler.json --port 4750 --persist-to "$RUNNER_TEMP/cloud" --show-interactive-dev-session=false --var ACCESS_KEY:nur-zum-testen > "$RUNNER_TEMP/cloud.log" 2>&1 &
           for i in $(seq 60); do curl -s -o /dev/null http://localhost:4750/ && break; sleep 1; done
           node desktop/test.mjs
-      # only for a moment (desktop/probe.mjs)
-      - name: Why a start through Playwright hangs
-        if: ${{ !cancelled() }}
-        env:
-          CLOUD: http://localhost:4750
-        run: |
-          curl -s -o /dev/null http://localhost:4750/ || { npx wrangler dev --local -c dist/contacts/wrangler.json --port 4750 --persist-to "$RUNNER_TEMP/cloud2" --show-interactive-dev-session=false --var ACCESS_KEY:nur-zum-testen > /dev/null 2>&1 & sleep 15; }
-          node desktop/probe.mjs || true
       - if: always()
         run: cat "$TEMP"/archiv-*/home/archiv.log || true
       - if: failure()

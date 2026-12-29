@@ -61,7 +61,11 @@ const iAm = async (page) => {
   await fields.nth(1).fill('Sommer')
   await page.locator('button[type=submit]').click()
 }
-/** Opened as somebody does it, without Playwright in between; it only looks at the window afterwards. */
+/**
+ * Opened as somebody does it, without Playwright in between; it only looks at the window afterwards. On
+ * Windows a start through Playwright hangs once the app was started by hand before, and that before
+ * anything of the app runs.
+ */
 const openByHand = async (exe) => {
   const port = 9333
   spawn(exe, [...args, `--remote-debugging-port=${port}`], { env, stdio: 'ignore', detached: true }).unref()
