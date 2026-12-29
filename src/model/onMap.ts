@@ -3,13 +3,14 @@ import type { MapShow } from '@/state/ui'
 import { areasOf, filterActive, filteredIds, type Filter } from './filter'
 import { inArea } from './area'
 import type { LngLat } from './geoData'
-import { peoplePlaces, placeSpot } from './geoPeople'
+import { addressSpot, peoplePlaces, placeSpot } from './geoPeople'
+import { entriesOfLife, lifeEmoji, lifeOf, lifeText, whereOf, type LifeEntry } from './life'
 import type { Media } from './media'
 import { filteredMedia } from './mediaFilter'
 import { library } from './mediaStore'
 import { matching } from './searchMatch'
 import { getThing, kindOf } from './ops'
-import { categoriesOf, livePlaces, placeTitle, type PlaceInfo } from './places'
+import { categoriesOf, livePlaces, orgEmoji, placeTitle, type PlaceInfo } from './places'
 import { KIND } from './schema'
 import { straight } from './sheetDraw'
 import { fromWorld } from './sheetFit'
@@ -59,4 +60,23 @@ export function mapSpots(doc: Y.Doc, filter: Filter, show: MapShow): { p: PlaceI
     const { center, kind } = placeSpot(p)
     return center && kind === 'house' && areas.every((a) => inArea(a, center)) ? [{ p, at: center, title }] : []
   })
+}
+
+/** One entry of a person's CV or of their other places, where it is. `emoji`: '' for an organisation without one, that is shown by its picture. */
+export type LifeSpot = { e: LifeEntry; at: LngLat; place?: string; emoji: string; name: string; rough: boolean; zoom: number }
+/** How close one has to be to see what is known: a country, a town, a house. */
+const ZOOM = { country: 4, region: 6, area: 11, city: 10.5, street: 14.5, house: 15.5 }
+
+/** Where an entry is, if the map knows. */
+export function lifeSpot(doc: Y.Doc, e: LifeEntry): LifeSpot | 'unknown' | null {
+  const adr = whereOf(doc, e), spot = adr ? addressSpot(doc, adr) : null
+  if (!spot || spot === 'unknown') return spot
+  const emoji = e.org ? orgEmoji(getThing(doc, e.org)) : lifeEmoji(doc, e) || '📍'
+  return { e, at: spot.at, place: spot.place, emoji, name: lifeText(doc, e).title || spot.name, rough: spot.rough, zoom: ZOOM[spot.kind] }
+}
+
+/** What the map shows while a person's CV or one list of their places is open: only that, whatever is filtered or switched off. */
+export function lifeSpots(doc: Y.Doc, person: string, of: string): { spots: LifeSpot[]; unplaced: number } {
+  const all = entriesOfLife(lifeOf(doc, person), of).map((e) => lifeSpot(doc, e))
+  return { spots: all.filter((s) => s !== null && s !== 'unknown'), unplaced: all.filter((s) => s === 'unknown').length }
 }

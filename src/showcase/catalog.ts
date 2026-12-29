@@ -28,6 +28,7 @@ export const SCREENS: Record<string, string[]> = {
   PageView: ['person', 'organisation', 'termin'],
   Graph: ['netzwerk'],
   WorldMap: ['karte'],
+  LifePage: ['lebenslauf', 'besucht'],
   FamilyTree: ['stammbaum'],
   OrgChart: ['organigramm'],
   Calendar: ['kalender'],

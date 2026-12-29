@@ -109,6 +109,15 @@ async function make() {
   add('mira', 'social', 'mira_schaut_hoch', 'Mastodon')
   for (const id of ['mira', 'jonas', 'lea', 'emil']) add(id, 'adr', '', 'Lived', { ...HOME, start: '2015-03' })
   add('mira', 'adr', '', 'Born', { locality: 'Hamburg', country: 'DE', lat: '53.5503', lon: '9.9920' })
+  add('mira', 'adr', '', 'Lived', { locality: 'Hamburg', country: 'DE', lat: '53.5503', lon: '9.9920', end: '2007-09' })
+  add('mira', 'adr', '', 'Lived', { locality: 'Lund', country: 'SE', lat: '55.7047', lon: '13.1910', start: '2007-10', end: '2012-08' })
+  add('mira', 'adr', '', 'Lived', { locality: 'Bonn', country: 'DE', lat: '50.7374', lon: '7.0982', start: '2012-09', end: '2015-02' })
+  add('mira', 'adr', 'Tycho-Brahe-Planetarium', 'Visited', { locality: 'Kopenhagen', country: 'DK', lat: '55.6761', lon: '12.5683', start: '2019-07' })
+  add('mira', 'adr', 'Gamla Stan', 'Visited', { locality: 'Stockholm', country: 'SE', lat: '59.3293', lon: '18.0686', start: '2024-05-02', end: '2024-05-09' })
+  add('mira', 'adr', '', 'Visited', { locality: 'Wien', country: 'AT', lat: '48.2082', lon: '16.3738', start: '2018' })
+  add('mira', 'adr', 'Observatorium', 'Want to go', { locality: 'Teneriffa', country: 'ES', lat: '28.3000', lon: '-16.5097' })
+  add('mira', 'adr', '', 'Want to go', { locality: 'Kyoto', country: 'JP', lat: '35.0116', lon: '135.7681' })
+  add('mira', 'adr', 'Sternenpark', 'Bewertet', { locality: 'Schleiden', country: 'DE', lat: '50.5300', lon: '6.4700', comment: 'Dunkelster Himmel weit und breit' })
   add('ruth', 'adr', '', 'Lived', street('Lindenweg', '4', '53111', 'Bonn', 50.7374, 7.0982))
   add('karl', 'adr', '', 'Lived', street('Lindenweg', '4', '53111', 'Bonn', 50.7374, 7.0982))
   add('amir', 'adr', '', 'Lived', street('Hafenallee', '20', '20457', 'Hamburg', 53.5438, 9.9966))
@@ -142,6 +151,7 @@ async function make() {
   link('yuki', 'technik', 'works-at', { start: '2023-02' })
   link('jonas', 'verlag', 'works-at', { role: 'Lektor', start: '2013' })
   link('jonas', 'cafe', 'worked-at', { start: '2007', end: '2010' })
+  link('mira', 'verlag', 'worked-at', { role: 'Volontariat', start: '2012-10', end: '2014' })
   for (const id of ['mira', 'amir', 'karl']) link(id, 'sternfreunde', 'member-of', { ...(id === 'mira' && { role: 'Vorsitz' }), start: '2014' })
 
   // ---- places

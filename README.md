@@ -154,6 +154,8 @@ Eine Adresse gehört zum Ort im selben Haus (`placesAt`) oder zu dem, der beim N
 
 Was eine **Adresse für eine Person** ist („Lived“, „Born“, „Visited“, „Want to go“), sagt ihr Label. „Person hinzufügen“ an einem Ort fragt nach dem Label und trägt die Adresse bei der Person ein. An einer Organisation oder Person entsteht dagegen immer eine Verbindung (`src/components/ConnectionAdd.tsx`: ein Dialog für beliebige zwei Seiten, jede fest oder offen). Umbenennen ändert das Label überall. Die Art daneben sagt, was es bedeutet: Besuchte und gewünschte Orte zählen nicht als Wohnort, gewünschte stehen nicht bei den Personen auf der Karte.
 
+Am Kontakt stehen davon nur Wohnort und Arbeit von heute, Geburt und Tod (`LifeGroup` in `src/components/LifePage.tsx`). Alles Weitere sind Listen (`src/model/life.ts`): der **Lebenslauf** (gewohnt, gearbeitet, geboren, gestorben) und je anderem Label eine eigene. Eine offene Liste ist ein Schritt im Seitenfenster (`life`), und solange sie darin liegt, zeigt die Karte nur ihre Orte.
+
 In der App heißen die Kategorien **Labels**. Wofür es eines gibt, steht an ihm (`usedFor`: Personen, Organisationen und Orte, Fotos und Videos, Dateien; ohne Angabe Organisationen), und nur dort wird es angeboten.
 
 Beides ist für alle gleich und unter Einstellungen → Kategorien → „Labels“ zu bearbeiten (Dinge der Art `orgCategory` und `addressLabel` mit Emoji und Name). Das Emoji ist ein Textfeld für ein einziges Zeichen, gezeigt wird es mit den Emojis des Betriebssystems.

@@ -6,6 +6,7 @@ import { EventEditor } from '@/components/EventEditor'
 import { EventPage } from '@/components/EventPage'
 import { TopicPage } from '@/components/facts/Topics'
 import { HelpPage } from '@/components/Help'
+import { LifePage } from '@/components/LifePage'
 import { LanguagePeople } from '@/components/LanguagePeople'
 import { OrgCategoryPage } from '@/components/OrgCategoryPage'
 import { PlacePage } from '@/components/PlacePage'
@@ -45,6 +46,8 @@ export function SelectionBody({ selection }: { selection: Selection }) {
       return <OrgCategoryPage key={selection.id} id={selection.id} />
     case 'area':
       return <AreaPage id={selection.id} />
+    case 'life':
+      return <LifePage id={selection.id} of={selection.of} area={selection.area} />
     case 'photo':
       return <PhotoPanel key={selection.id} id={selection.id} />
     case 'adr':
