@@ -27,6 +27,8 @@ const SCREEN: Record<string, (s: Seeded) => Partial<UiState>> = {
   bearbeiten: () => ({ mainView: 'contacts', page: { kind: 'things', ids: ['mira'] }, history: [{ kind: 'things', ids: ['mira'] }], editThing: 'mira', sheetSnap: 'full' }),
   netzwerk: () => ({ mainView: 'graph' }),
   karte: () => ({ mainView: 'map', mapCamera: { center: [7.05, 50.93], zoom: 9.6, bearing: 0 } }),
+  lebenslauf: () => ({ mainView: 'map', history: [{ kind: 'life', id: 'mira', of: 'cv' }], sheetSnap: 'peek' }),
+  besucht: () => ({ mainView: 'map', history: [{ kind: 'life', id: 'mira', of: 'visited' }], sheetSnap: 'peek' }),
   stammbaum: () => ({ mainView: 'tree', treeAnchor: 'mira' }),
   organigramm: () => ({ mainView: 'orgs', orgAnchor: 'sternwarte', orgOptions: { ...useUi.getState().orgOptions, people: true } }),
   kalender: () => ({ mainView: 'events', calendar: { mode: 'month', ...today() } }),

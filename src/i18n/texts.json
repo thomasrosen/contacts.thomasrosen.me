@@ -702,6 +702,10 @@
       "de-DE": "Vorschläge lesen",
       "en-GB": "Read suggestions"
     },
+    "api.life": {
+      "de-DE": "Lebenslauf und Orte lesen",
+      "en-GB": "Read life story and places"
+    },
     "api.link-text": {
       "de-DE": "Im Text verknüpfen",
       "en-GB": "Link in a text"
@@ -2028,6 +2032,10 @@
       "de-DE": "Größer",
       "en-GB": "Larger"
     },
+    "common.born": {
+      "de-DE": "Geboren",
+      "en-GB": "Born"
+    },
     "common.calendar": {
       "de-DE": "Kalender",
       "en-GB": "Calendar"
@@ -2203,6 +2211,10 @@
     "common.details": {
       "de-DE": "Angaben",
       "en-GB": "Details"
+    },
+    "common.died": {
+      "de-DE": "Gestorben",
+      "en-GB": "Died"
     },
     "common.district": {
       "de-DE": "Stadtbezirk",
@@ -2403,6 +2415,10 @@
     "common.legal-form": {
       "de-DE": "Rechtsform",
       "en-GB": "Legal Form"
+    },
+    "common.life-story": {
+      "de-DE": "Lebenslauf",
+      "en-GB": "Life Story"
     },
     "common.link": {
       "de-DE": "Link",
@@ -7370,6 +7386,28 @@
       "de-DE": "Organisation",
       "en-GB": "Organisation"
     },
+    "life.all": {
+      "de-DE": "Gesamten Lebenslauf anzeigen",
+      "en-GB": "Show Full Life Story"
+    },
+    "life.nothing": {
+      "de-DE": "Keine Orte",
+      "en-GB": "No Places"
+    },
+    "life.of": {
+      "de-DE": "{what} · {who}",
+      "en-GB": "{what} · {who}"
+    },
+    "life.stations": {
+      "de-DE": {
+        "one": "{n} Station",
+        "other": "{n} Stationen"
+      },
+      "en-GB": {
+        "one": "{n} Stop",
+        "other": "{n} Stops"
+      }
+    },
     "linkDetails.all-roles": {
       "de-DE": "Alle Rollen…",
       "en-GB": "All Roles…"
@@ -7933,17 +7971,9 @@
       "de-DE": "Bezeichnungen",
       "en-GB": "Field Labels"
     },
-    "past.born": {
-      "de-DE": "Geboren",
-      "en-GB": "Born"
-    },
     "past.days-ago": {
       "de-DE": "Vor {days} Tagen",
       "en-GB": "{days} days ago"
-    },
-    "past.died": {
-      "de-DE": "Gestorben",
-      "en-GB": "Died"
     },
     "past.dissolved": {
       "de-DE": "Aufgelöst",
@@ -8570,10 +8600,6 @@
     "placeCategories.label-delete": {
       "de-DE": "Label löschen",
       "en-GB": "Delete Label"
-    },
-    "placeCategories.life": {
-      "de-DE": "Lebenslauf",
-      "en-GB": "Life Story"
     },
     "placeCategories.life-hint": {
       "de-DE": "geboren, aufgewachsen, gestorben",
