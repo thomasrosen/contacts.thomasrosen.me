@@ -68,10 +68,14 @@ export type Status = {
   cloud?: { /** which one: of several that with a problem */ name: string; /** how many there are */ n: number; connected: boolean; loaded: boolean; part: number; rejected: boolean; /** which one runs there */ version?: string; outdated: boolean; lastSyncAt: number; /** nobody there said yes yet: things are only fetched */ asked: boolean }
   /** all of them, by address */
   links: { url: string; connected: boolean; asked: boolean }[]
+  /** it is a cloud: originals may go once others have them */
+  relay: boolean
   /** originals here */
   files: { n: number; bytes: number }
   /** of all there are: how many no archive has, how many only an archive has */
   archived: Archived
+  /** originals there are, but not here, wherever they may be */
+  absent: number
   /** the folder was looked through since the start */
   known: boolean
   /** originals that were here and are not found any more */
@@ -455,7 +459,9 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
     return {
       ...(c ? { cloud: { name: c.name, n: servers.length, connected: c.connected, loaded: c.loaded, part: c.part, rejected: c.rejected, version: c.version, outdated: c.outdated, lastSyncAt: c.lastSyncAt, asked: !c.may } } : {}),
       links: peers.all().map((p) => ({ url: new URL(p.url).origin, connected: p.connected, asked: !p.may })),
+      relay,
       files: relay ? { n: count('SELECT COUNT(*) AS n FROM media WHERE ready = 1 AND away = 0 AND purged = 0'), bytes: book.used().originals } : here(),
+      absent: relay ? 0 : count(`SELECT COUNT(*) AS n FROM media WHERE ready = 1 AND purged = 0 AND props NOT LIKE '%"written":true%' AND id NOT IN (SELECT media FROM disk WHERE gone IS NULL)`),
       known: relay || watched.known,
       archived: book.library.homes.archived(),
       lost: count(`SELECT COUNT(DISTINCT media) AS n FROM disk WHERE gone IS NOT NULL AND media NOT IN (SELECT media FROM disk WHERE gone IS NULL) AND media IN (SELECT id FROM media WHERE purged = 0)`),

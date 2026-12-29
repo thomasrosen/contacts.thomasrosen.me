@@ -1,9 +1,10 @@
+import { line, type Line } from './lines'
 import { fork, type ChildProcess } from 'node:child_process'
 import { existsSync, readFileSync, statfsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
-import { number, tr, type Key } from '../i18n'
+import { tr, type Key } from '../i18n'
 import { fmtBytes } from '../lib/bytes'
 import { Access, signIn } from '../model/session'
 import { openArchive, serversOf, type Status } from './archive'
@@ -30,7 +31,7 @@ import { compare, VERSION } from '../version'
 type State = 'setup' | 'running' | 'starting' | 'paused' | 'failed' | Exclude<FolderState, 'ok'>
 export type Report = { state: State; why?: string; id?: string; database?: Config['database']; port?: number; folder?: string; name?: string; /** it has one of its own */ password?: boolean; /** at the cloud */ signedIn?: boolean; /** where it can be reached */ addresses?: string[]; /** those of this computer in its networks */ ips?: string[]; address?: string; /** browsers on this computer take its certificate; undefined: can't be told */ trusted?: boolean; cloud?: string; /** those everything is kept the same with, the cloud among them; since 1.5.0 */ servers?: (Server & { connected?: boolean; /** it waits for a yes there; since 1.6.0 */ asked?: boolean })[]; network?: boolean; /** the rest of the YAML file, without what is secret; since 1.3.0 */ config?: Pick<Config, 'kind' | 'copies' | 'files' | 'host' | 'maxStorage' | 'r2' | 'as' | 'ignore' | 'apps' | 'https'> & { deletes: boolean }; /** the whole address book is here, and everything from here is in the cloud */ whole?: boolean; status?: Status; lines: Line[] }
 /** What the app shows, already in words. */
-export type Line = { text: string; bad?: boolean; part?: number }
+export type { Line }
 
 const { values: given, positionals } = parseArgs({
   allowPositionals: true,
@@ -186,21 +187,24 @@ async function run() {
 
 const WORDS: Partial<Record<State, Key>> = { setup: 'archive.state-setup', starting: 'archive.state-starting', paused: 'archive.state-paused', failed: 'archive.state-failed', 'no-folder': 'archive.state-no-folder', 'wrong-folder': 'archive.state-wrong-folder', 'no-database': 'archive.state-no-database' }
 function linesOf(state: State, s: Status | undefined): Line[] {
-  if (state !== 'running' || !s) return [{ text: tr(WORDS[state] ?? 'archive.state-starting'), bad: !['starting', 'paused', 'setup'].includes(state) }]
-  const { cloud, files, known, archived, reading, loading, previews, waiting, lost, faults } = s, out: Line[] = []
-  const fit = cloud?.version ? compare(cloud.version) : 'fits'
-  if (!cloud) out.push({ text: tr('archive.only-here') })
-  else out.push(fit !== 'fits' ? { text: tr(fit === 'newer' ? 'archive.cloud-newer' : 'archive.cloud-outdated'), bad: true } : cloud.rejected ? { text: tr('archive.cloud-rejected', { name: cloud.name }), bad: true } : !cloud.connected ? { text: tr('archive.cloud-offline', { name: cloud.name }) } : cloud.outdated ? { text: tr('archive.cloud-outdated'), bad: true } : !cloud.loaded ? { text: tr('archive.cloud-loading', { part: Math.round(cloud.part * 100) }), part: cloud.part } : cloud.asked ? { text: tr('archive.cloud-asked', { name: cloud.name }) } : { text: cloud.n > 1 ? tr('archive.n-connected', { n: number(cloud.n) }) : tr('archive.cloud-connected', { name: cloud.name }) })
-  out.push({ text: tr('archive.n-files', { n: number(files.n), size: fmtBytes(files.bytes) }) })
-  if (reading.left) out.push({ text: tr('archive.n-reading', { n: number(reading.left) }), part: reading.done / (reading.done + reading.left) })
-  if (s.over) out.push({ text: tr('archive.no-room'), bad: true })
-  else if (loading.full) out.push({ text: tr('archive.disk-full'), bad: true })
-  if (cloud?.loaded && archived.missing) out.push({ text: tr('archive.n-missing', { n: number(archived.missing), size: fmtBytes(archived.missingBytes) }) })
-  if (previews && cloud) out.push({ text: tr('archive.n-previews', { n: number(previews) }) })
-  if (waiting) out.push({ text: tr('archive.n-waiting', { n: number(waiting) }) })
-  if (lost) out.push({ text: tr('archive.n-lost', { n: number(lost) }), bad: true })
-  if (faults.length) out.push({ text: tr('archive.n-faults', { n: number(faults.length) }), bad: true })
-  if (known && cloud?.loaded && cloud.connected && !archived.missing && !lost && !reading.left && !loading.left && !previews && !waiting) out.push({ text: tr('archive.all-done') })
+  if (state !== 'running' || !s) return [line(WORDS[state] ?? 'archive.state-starting', undefined, { bad: !['starting', 'paused', 'setup'].includes(state) })]
+  const { cloud, files, known, archived, reading, loading, previews, waiting, lost, faults } = s, out: Line[] = [], bad = { bad: true }
+  const fit = cloud?.version ? compare(cloud.version) : 'fits', name = cloud?.name
+  if (!cloud) out.push(line('archive.only-here'))
+  else out.push(fit !== 'fits' ? line(fit === 'newer' ? 'archive.cloud-newer' : 'archive.cloud-outdated', undefined, bad) : cloud.rejected ? line('archive.cloud-rejected', { name }, bad) : !cloud.connected ? line('archive.cloud-offline', { name }) : cloud.outdated ? line('archive.cloud-outdated', undefined, bad) : !cloud.loaded ? line('archive.cloud-loading', { part: Math.round(cloud.part * 100) }, { part: cloud.part }) : cloud.asked ? line('archive.cloud-asked', { name }) : cloud.n > 1 ? line('archive.n-connected', { n: cloud.n }) : line('archive.cloud-connected', { name }))
+  // is really everything there? Only when all entries are known and the folder was looked through
+  const whole = !s.relay && known && (!cloud || cloud.loaded) && files.n > 0 && !s.absent && !reading.left
+  out.push(line(whole ? 'archive.n-files-all' : 'archive.n-files', { n: files.n, size: files.bytes }))
+  if (reading.left) out.push(line('archive.n-reading', { n: reading.left }, { part: reading.done / (reading.done + reading.left) }))
+  if (s.over) out.push(line('archive.no-room', undefined, bad))
+  else if (loading.full) out.push(line('archive.disk-full', undefined, bad))
+  if (!s.relay && (!cloud || cloud.loaded) && s.absent > lost) out.push(line('archive.n-left', { n: s.absent - lost }))
+  else if (cloud?.loaded && archived.missing) out.push(line('archive.n-missing', { n: archived.missing, size: archived.missingBytes }))
+  if (previews && cloud) out.push(line('archive.n-previews', { n: previews }))
+  if (waiting) out.push(line('archive.n-waiting', { n: waiting }))
+  if (lost) out.push(line('archive.n-lost', { n: lost }, bad))
+  if (faults.length) out.push(line('archive.n-faults', { n: faults.length }, bad))
+  if (known && cloud?.loaded && cloud.connected && !archived.missing && !lost && !reading.left && !loading.left && !previews && !waiting) out.push(line('archive.all-done'))
   return out
 }
 
@@ -220,7 +224,7 @@ function start() {
     }
     const addresses = c && addressesOf(c, !!c.https || existsSync(certificateFile(file)))
     const taken = state === 'failed' && /EADDRINUSE/.test(why)
-    const r: Report = { state, ...(why && !taken ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? COMPUTER, password: !!c?.password, signedIn: isIn, addresses, ips: ownIps(), address: addresses?.[0], trusted, cloud: c?.cloud.url, servers: c && serversOf(c).map((s) => ({ ...s, ...(state === 'running' ? status?.links?.find((l) => l.url === new URL(s.url).origin) : {}) })), network: c?.network, config: c && { kind: c.kind, copies: c.copies, files: c.files, host: c.host, maxStorage: c.maxStorage, ...(c.r2 ? { r2: { ...c.r2, secret: '' } } : {}), as: c.as, ignore: c.ignore, apps: c.apps, https: c.https, deletes: c.cloud.deleteOriginals }, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: [...linesOf(state, status), ...(taken ? [{ text: tr('archive.port-taken', { port: String(c?.port) }), bad: true }] : [])] }
+    const r: Report = { state, ...(why && !taken ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? COMPUTER, password: !!c?.password, signedIn: isIn, addresses, ips: ownIps(), address: addresses?.[0], trusted, cloud: c?.cloud.url, servers: c && serversOf(c).map((s) => ({ ...s, ...(state === 'running' ? status?.links?.find((l) => l.url === new URL(s.url).origin) : {}) })), network: c?.network, config: c && { kind: c.kind, copies: c.copies, files: c.files, host: c.host, maxStorage: c.maxStorage, ...(c.r2 ? { r2: { ...c.r2, secret: '' } } : {}), as: c.as, ignore: c.ignore, apps: c.apps, https: c.https, deletes: c.cloud.deleteOriginals }, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: [...linesOf(state, status), ...(taken ? [line('archive.port-taken', { port: String(c?.port) }, { bad: true })] : [])] }
     const text = JSON.stringify(r)
     if (text === last) return
     last = text

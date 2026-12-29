@@ -12,7 +12,7 @@ import { forgetServer, knownServers, mainServer, onServers, remember, strip, typ
 import { localStorageUse, serverStorageUse, type LocalStorage } from '@/model/storage'
 import { setStorageLimit, storageLimit } from '@/model/storageLimit'
 import { bytesOf } from '@/server/size'
-import type { Archived, ServerInfo, Used } from '@/server/homes'
+import type { Archived, ServerInfo } from '@/server/homes'
 import type { SessionInfo } from '@/server/sessions'
 import { compare, VERSION } from '@/version'
 import { fmtTime } from './Fields'
@@ -61,16 +61,16 @@ export function ServerList() {
   // in the app for the computer: the servers its own one is kept the same with
   const mine = useDesktop(), linked = linkedOf(mine), [joining, setJoining] = useState<Joining>()
   const [allowed, answer] = useAllowed()
-  const [local, setLocal] = useState<LocalStorage>(), [used, setUsed] = useState<Used>(), [adding, setAdding] = useState<string>()
+  const [local, setLocal] = useState<LocalStorage>(), [adding, setAdding] = useState<string>()
   useEffect(() => {
     let on = true
     void localStorageUse().then((x) => on && setLocal(x), () => {})
-    void serverStorageUse().then((x) => on && setUsed(x?.used))
     return () => void (on = false)
   }, [])
   const measure = () => void localStorageUse().then(setLocal, () => {})
   /** How much the server on this computer may take. */
   const ownLimit = (id: string | undefined) => mine?.report?.config && !!id && id === mine.report.id && <LimitButton most={bytesOf(mine.report.config.maxStorage)} limits={BIG_LIMITS} onChange={(n) => void desktop!.setServer({ folder: mine.report!.folder, 'max-storage': Number.isFinite(n) ? String(n) : '' })} />
+  const [used] = useAsked(async () => (await serverStorageUse())?.used, 60_000)
   const [told] = useAsked(() => json<ServerInfo[]>('/media/servers')), [all] = useAsked(() => json<Archived>('/media/archived'))
   const [there] = useAsked(() => json<There>('/device/sources'), 15_000, known)
   if (!state) return null

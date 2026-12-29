@@ -2,6 +2,7 @@ import { FACT_FILES, FILES, type LocalFile } from './aiLocalFiles'
 import { dbBytes } from './dbBytes'
 import { request } from '@/browser/page'
 import type { DeviceStorage } from '@/browser/messages'
+import { mainServer } from './servers'
 import { storageInfo, type StorageInfo } from './sync'
 import { tileStats } from './tiles'
 
@@ -62,16 +63,17 @@ export async function localStorageUse(): Promise<LocalStorage> {
   return { total, ...(Number.isFinite(left) ? { free: Math.max(0, left) } : {}), parts: { ...parts, browser: Math.max(0, usage - known) } }
 }
 
-const LAST = 'storageInfo'
+/** of each server its own: another one may be signed in to by now */
+const last = () => `storageInfo ${mainServer().url}`.trim()
 /** The server's numbers; without a connection the last ones known here. */
 export async function serverStorageUse(): Promise<StorageInfo | null> {
   try {
     const info = await storageInfo()
-    localStorage.setItem(LAST, JSON.stringify(info))
+    localStorage.setItem(last(), JSON.stringify(info))
     return info
   } catch {
     try {
-      return JSON.parse(localStorage.getItem(LAST) ?? 'null')
+      return JSON.parse(localStorage.getItem(last()) ?? 'null')
     } catch {
       return null
     }

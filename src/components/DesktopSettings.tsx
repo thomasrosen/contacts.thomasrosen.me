@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { Check, ChevronDown, Copy, Database, Dice, HardDrive, Loader, RefreshCw, TriangleAlert, X } from '@/components/icons'
+import { textOfLine } from '@/archive/lines'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -362,7 +363,7 @@ function Standing({ state: { report: r, settings } }: { state: DesktopState }) {
   const running = r.state === 'running'
   return (
     <Group title={tr('desktop.status')}>
-      {r.lines.map((l) => (
+      {r.lines.map((l) => ({ ...l, text: textOfLine(l) })).map((l) => (
         <div key={l.text} className="flex items-center gap-3 px-3 py-2.5 text-sm">
           {l.bad && <TriangleAlert className="size-4.5 shrink-0 text-amber-600" />}
           <span className="min-w-0 flex-1">

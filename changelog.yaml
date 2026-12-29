@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.7.1
+  summary:
+    de-DE: Bei deinem eigenen Computer steht wieder, wie viel Speicherplatz belegt und frei ist.
+    en-GB: Your own computer shows again how much space is used and free.
+  changes:
+    - area: server
+      text:
+        de-DE: Ein Server, der mit einer Cloud verbunden ist, zeigt seinen eigenen Speicherplatz.
+        en-GB: A server connected to a cloud shows its own space.
+    - area: server
+      text:
+        de-DE: Der Status sagt, ob wirklich alle Originale auf dem Computer sind oder wie viele noch fehlen.
+        en-GB: The status says whether really all originals are on the computer or how many are still missing.
+    - area: server
+      text:
+        de-DE: Der Status steht in der Sprache der App.
+        en-GB: The status is in the language of the app.
+
 - version: 1.7.0
   summary:
     de-DE: Das Profilbild legst du jetzt direkt am offenen Foto fest.
