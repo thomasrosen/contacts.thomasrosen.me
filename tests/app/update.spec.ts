@@ -5,8 +5,11 @@ import type { Release } from '@/model/changelog'
 import { KIND } from '@/model/schema'
 import { expect, newPerson, openApp, ready, test as base } from './app'
 import { device, PORT } from './server'
+import type { Page } from '@playwright/test'
 
 let version = ''
+/** Files for which the service worker gets the start page instead, as while a new version is published: how often. */
+let mixedUp = 0
 const text = (t: string) => ({ 'de-DE': t, 'en-GB': t })
 /** What is new, and what this app has already. */
 const NEWS: Release[] = [
@@ -18,6 +21,7 @@ const test = base.extend({
   baseURL: async ({}, run) => {
     const ask = (req: IncomingMessage) => request({ port: PORT, host: 'localhost', path: req.url, method: req.method, headers: req.headers })
     const server = createServer((req, res) => {
+      if (req.url?.includes('/server.worker-') && req.headers['sec-fetch-dest'] === 'empty' && mixedUp-- > 0) req.url = '/'
       // unpacked and whole, to write below it
       if (req.url === '/sw.js') for (const key of ['if-none-match', 'accept-encoding']) delete req.headers[key]
       req.pipe(
@@ -99,4 +103,43 @@ test('Ein Update zeigt, was noch nicht übertragen ist, und behält es', async (
     return mine
   }
   await expect.poll(arrived, { timeout: 20_000 }).toBe(1)
+})
+
+/** What the service worker kept of the program with the database in it. */
+const keptServer = (page: Page) =>
+  page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+    for (const name of await caches.keys())
+      for (const file of await (await caches.open(name)).keys()) if (file.url.includes('/server.worker-')) return (await caches.match(file))!.headers.get('content-type')
+  })
+
+test('Mitten in einer Veröffentlichung geladen: keine falsche Datei wird behalten', async ({ page }) => {
+  version = ''
+  mixedUp = 1
+  const { id } = await newPerson('Edda')
+  await openApp(page, id)
+  await expect.poll(() => keptServer(page), { timeout: 20_000 }).toMatch(/javascript/)
+  expect(mixedUp).toBeLessThan(1)
+  await page.reload()
+  await ready(page)
+})
+
+test('Eine falsche Datei von früher: das nächste Update repariert die App von selbst', async ({ page }) => {
+  version = ''
+  mixedUp = 0
+  const { id } = await newPerson('Jarle')
+  await openApp(page, id)
+  await expect.poll(() => keptServer(page), { timeout: 20_000 }).toMatch(/javascript/)
+  await page.evaluate(async () => {
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name)
+      for (const file of await cache.keys()) if (file.url.includes('/server.worker-')) await cache.put(file, new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } }))
+    }
+  })
+  await page.reload()
+  await expect(page.getByText('Die App ist nicht ganz geladen')).toBeVisible({ timeout: 15_000 })
+  version = '\n// 2'
+  await page.reload()
+  await ready(page)
+  expect(await keptServer(page)).toMatch(/javascript/)
 })

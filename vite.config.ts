@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin, type UserConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { boot, safeHeaders, writeSizes } from './scripts/boot.ts'
+import { boot, exactly, safeHeaders, writeSizes } from './scripts/boot.ts'
 import { changelog } from './scripts/changelog.ts'
 import { scan } from './scripts/scan.ts'
 
@@ -119,8 +119,8 @@ export default defineConfig(({ command, mode }) => mode === 'components' && comm
         // sqlite3: the database, without which nothing opens
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}', '**/sqlite3*.wasm'],
         navigateFallback: '/index.html',
-        importScripts: ['/sw-transition.js', '/sw-progress.js'],
-        manifestTransforms: [(manifest) => (writeSizes(manifest), { manifest })],
+        importScripts: ['/sw-transition.js', '/sw-check.js', '/sw-progress.js'],
+        manifestTransforms: [(manifest) => (writeSizes(manifest), { manifest: exactly(manifest) })],
         // the app itself is one file of about 2.6 MB; the limit is 2 MB unless said otherwise
         maximumFileSizeToCacheInBytes: 5_000_000,
         // what finds faces is big and loaded when needed
