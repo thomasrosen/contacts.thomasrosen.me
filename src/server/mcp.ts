@@ -30,6 +30,8 @@ const META = 'io.modelcontextprotocol/'
 
 const INSTRUCTIONS = `This is somebody's private address book: people, organisations, how they are connected, facts about them, events, places, photos and documents. Most of it is in German; write into it in the language the person uses with you, German if in doubt.
 
+How it all works stands in get_help: what can and can not be done, what belongs where, the formats of texts, mentions, transcripts, tables and dates, and the search language. Look there before you guess, and when the person asks how something works.
+
 Taking things in (a document, a transcript, somebody telling you a lot):
 1. Always begin with a protocol: before you add anything somebody told, dictated, wrote or gave you, put that into the library (add_file). It is the source of everything that follows.
    - Spoken, and you can reach the recording: add the audio file with its transcript (transcript); you write it, the app does not. Over 5 MB: only the transcript, as a Markdown document with who speaks and when, one list entry each, like "- 1:12 **Anna:** ..."; when the recording is there later, link the two (change_media, transcriptOf).
