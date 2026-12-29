@@ -6,7 +6,7 @@ import { wordsToParts } from '../../src/model/aiTasks'
 
 /*
  * The real models on this computer, 600 MB each: only with SPEECH=<folder to load them into>, after
- * `npx vite build --config vite.archive.ts` (.github/workflows/speech.yml, on a Mac, Windows and Linux).
+ * `npx vite build --config vite.archive.ts` (.github/workflows/speech.yml, on Macs with both kinds of chips, Windows and Linux).
  */
 
 const folder = process.env.SPEECH, bundle = join(process.cwd(), 'dist-archive/contacts-archiv.mjs')
