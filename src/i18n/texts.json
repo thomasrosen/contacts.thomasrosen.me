@@ -234,6 +234,18 @@
       "de-DE": "Auch offline",
       "en-GB": "Also offline"
     },
+    "ai.speech-at": {
+      "de-DE": "Transkripte auf „{name}“",
+      "en-GB": "Transcripts on “{name}”"
+    },
+    "ai.speech-offer": {
+      "de-DE": "Transkripte auf „{name}“ schreiben",
+      "en-GB": "Write Transcripts on “{name}”"
+    },
+    "ai.speech-offer-about": {
+      "de-DE": "Lädt dort einmal ein KI-Modell mit {bytes}. Danach von selbst und ohne Cloud.",
+      "en-GB": "Downloads an AI model of {bytes} there once. After that by itself, without the cloud."
+    },
     "ai.title": {
       "de-DE": "KI",
       "en-GB": "AI"
