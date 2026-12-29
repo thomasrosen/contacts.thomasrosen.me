@@ -1,4 +1,4 @@
-import type { Likes, Stacks } from '@/model/mediaFar'
+import type { Likes, Piles, Stacks } from '@/model/mediaFar'
 import type { Allowed } from '@/server/allowed'
 import 'fake-indexeddb/auto'
 import type { DeviceStorage, FromServer, ToWorker, Way } from '@/browser/messages'
@@ -139,6 +139,7 @@ async function answer(url: URL, method: string): Promise<Response> {
   if (path === '/media/find/dates') return Response.json([])
   if (path === '/media/many') return Response.json({ entries: 0, until: 0, ids: 0 })
   if (path === '/media/find/stacks') return Response.json({ of: 'a', left: 0, stacks: [['photo-3', 'photo-1', 'photo-4']] } satisfies Stacks)
+  if (path === '/media/find/piles') return Response.json({ of: 'a', items: ['photo-2', 'photo-3', 'photo-1', 'photo-4', { id: 'trip:photo-10', from: Date.now() - 40 * 86_400_000, to: Date.now() - 34 * 86_400_000, cover: ['photo-6', 'photo-8', 'photo-5'], items: ['photo-5', 'photo-6', { id: 'day:photo-10', from: Date.now() - 40 * 86_400_000, to: Date.now() - 40 * 86_400_000, cover: ['photo-8', 'photo-9', 'photo-10'], items: ['photo-7', 'photo-8', 'photo-9', 'photo-10'] }] }] } satisfies Piles)
   if (path === '/media/find/similar') return Response.json({ stack: [], similar: [2, 5, 6, 7, 8, 9, 10].map((n) => `photo-${n}`) } satisfies Likes)
   if (path === '/media/previews') return new Response(null, { status: 404 })
   if (method !== 'GET') return Response.json({})

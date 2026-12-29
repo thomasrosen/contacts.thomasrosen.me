@@ -79,7 +79,7 @@ async function archive(more: Partial<Config> = {}) {
   return { ...a, config, scan: () => (a.folder.soon(0), a.folder.scan()) }
 }
 const deleting = { cloud: { url: `http://localhost:${PORT}`, deleteOriginals: true } }
-const until = (f: () => unknown) => expect.poll(f, { timeout: 12_000, interval: 50 })
+const until = (f: () => unknown, timeout = 12_000) => expect.poll(f, { timeout, interval: 50 })
 const settled = (a: Awaited<ReturnType<typeof archive>>) =>
   until(() => {
     const s = a.status()
@@ -482,6 +482,43 @@ test('Nur Videos: Fotos und Videos ohne kleine Version behält die Cloud', async
   await small('film002')
   await until(originals).toEqual(['film003', 'film004', 'foto001'])
 })
+
+test('Über 256 MB: gelöscht wird erst, wenn die ganze Datei verglichen ist', async () => {
+  vi.stubEnv('CONTACTS_FREE_EVERY', '300')
+  end.push(() => vi.unstubAllEnvs())
+  const c = await cloud(), size = 257 * 1024 * 1024, half = 8 * 1024 * 1024
+  /** Only its middle says which one it is. */
+  const big = (mark: string) => {
+    const data = Buffer.alloc(size)
+    data.write(mark, size / 2)
+    return data
+  }
+  const sha = (...parts: Buffer[]) => parts.reduce((h, p) => h.update(p), createHash('sha256')).digest('hex'), ends = `${size}-${sha(big('').subarray(0, half), big('').subarray(size - half))}`
+  const add = (id: string, props = {}) => c.ask(`/media/${id}`, { method: 'POST', body: JSON.stringify({ by: 'anna', at: Date.UTC(2025, 2, 4), name: `${id}.bin`, mime: 'application/octet-stream', size, hash: ends, props, links: [] }) })
+  const send = async (id: string, data: Buffer) => {
+    for (let n = 1; (n - 1) * 100e6 < size; n++) {
+      const part = data.subarray((n - 1) * 100e6, n * 100e6)
+      await c.ask(`/media/${id}/parts/${n}`, { method: 'PUT', body: new Uint8Array(part), headers: { 'content-length': String(part.length) } })
+    }
+    await c.ask(`/media/${id}/parts`, { method: 'POST' })
+  }
+  // one that came before the checksum of the whole file was kept, and two that differ only in the middle
+  await add('gross01')
+  await send('gross01', big('eins'))
+  const a = await archive(deleting)
+  await until(async () => !!(await c.one('gross01.bin'))?.away, 60_000).toBe(true)
+  expect((await c.one('gross01.bin'))!.props.sum).toBe(sha(big('eins')))
+  expect(c.kept.files.has('gross01')).toBe(false)
+  expect(statSync((await a.whereIs('gross01'))!).size).toBe(size)
+  await add('gross02', { sum: sha(big('zwei')) })
+  // what arrives is another file than it was said to be: the archive does not take it, so the cloud keeps it
+  await send('gross02', big('drei'))
+  expect((await c.all()).length).toBe(2)
+  await new Promise((r) => setTimeout(r, 6000))
+  expect(c.kept.files.has('gross02')).toBe(true)
+  expect((await c.one('gross02.bin'))!.homes ?? []).toEqual([])
+  expect(await a.whereIs('gross02')).toBeFalsy()
+}, 120_000)
 
 test('Was auf der Platte kaputtging, löscht die Cloud nicht', async () => {
   const c = await cloud()

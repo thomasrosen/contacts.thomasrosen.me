@@ -21,6 +21,7 @@ import { CopyRow } from './CopyRow'
 import { Empty } from './Empty'
 import { cardClass, FormRow, inputClass } from './FormRows'
 import { Group } from './Grouped'
+import { HelpButton } from './Help'
 import { ListRow, RowText } from './ListRow'
 import { Notice } from './Notice'
 import { PersonPicker } from './PersonPicker'
@@ -108,7 +109,10 @@ export function AiConnectDialog({ open, onOpenChange }: { open: boolean; onOpenC
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className="sm:max-w-md">
         <div className="space-y-2 pr-8">
-          <DialogTitle className="font-semibold">{tr('apiKeys.connect-title')}</DialogTitle>
+          <div className="flex items-center gap-1">
+            <DialogTitle className="font-semibold">{tr('apiKeys.connect-title')}</DialogTitle>
+            <HelpButton id="ai" size="sm" onOpen={() => close(false)} />
+          </div>
           {!secret && <DialogDescription>{tr('apiKeys.connect-about')}</DialogDescription>}
         </div>
         {secret ? (

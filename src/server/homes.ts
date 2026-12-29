@@ -1,4 +1,4 @@
-import type { Media } from '../model/media'
+import { wholeSum, type Media } from '../model/media'
 import { mayDrop, SERVERS, type ServerKind } from './kinds'
 import type { FileStore, Sql } from './ports'
 
@@ -67,11 +67,10 @@ const fail = (status: number, text: string) => new Response(text, { status })
 const isFilm = (m: Media) => m.mime.startsWith('video/')
 /**
  * Whether the cloud can do without the original, whoever else has it: everything that is made from it is there.
- * A video has a small version (0: it is watched from the original itself). And the checksum is of the whole file:
- * that of very big ones covers only their ends, not enough to delete one.
+ * A video has a small version (0: it is watched from the original itself).
  */
 const doneWith = (m: Media) =>
-  m.ready && !m.away && !m.purged && !m.deletedAt && !m.props.written && !m.props.sheet && (m.preview === 'ok' || m.preview === 'none') && !(isFilm(m) && !m.props.video?.stream) && /^[0-9a-f]{64}$/.test(m.hash)
+  m.ready && !m.away && !m.purged && !m.deletedAt && !m.props.written && !m.props.sheet && (m.preview === 'ok' || m.preview === 'none') && !(isFilm(m) && !m.props.video?.stream)
 
 export class Homes {
   private host: HomesHost
@@ -119,11 +118,11 @@ export class Homes {
 
   /** Only the cloud, and only for an archive that says now that it is set to that. */
   private mayFree = (server: string): Frees => (this.host.kind === 'relay' && this.servers().find((s) => s.id === server && s.kind === 'archive')?.frees) || false
-  /** What this server would delete if that archive proves that it has it. */
-  freeable(server: string): string[] {
+  /** What this server would delete if that archive proves that it has it. `unread`: instead those of which nobody knows the checksum of the whole file yet; without it none goes. */
+  freeable(server: string, unread = false): string[] {
     const may = this.mayFree(server)
     if (!may) return []
-    return this.host.sql.exec<{ id: string }>(`SELECT id FROM media WHERE ready = 1 AND away = 0 AND purged = 0 AND deleted_at IS NULL AND homes LIKE ? ${may === 'videos' ? `AND mime LIKE 'video/%'` : ''} LIMIT 1000`, `%${JSON.stringify(server)}%`).toArray().flatMap(({ id }) => (doneWith(this.host.get(id)!) ? [id] : [])).slice(0, FREE)
+    return this.host.sql.exec<{ id: string }>(`SELECT id FROM media WHERE ready = 1 AND away = 0 AND purged = 0 AND deleted_at IS NULL AND homes LIKE ? ${may === 'videos' ? `AND mime LIKE 'video/%'` : ''} LIMIT 1000`, `%${JSON.stringify(server)}%`).toArray().flatMap(({ id }) => ((m) => (doneWith(m) && !wholeSum(m) === unread ? [id] : []))(this.host.get(id)!)).slice(0, FREE)
   }
   /** Deletes the originals of which that archive has just read exactly the same. Gives those that went. */
   async free(server: string, files: Read[]): Promise<string[]> {
@@ -132,7 +131,7 @@ export class Homes {
     const known = this.servers(), out: string[] = []
     for (const { id, sha256, size } of files) {
       const m = this.host.get(id)
-      if (!m || !doneWith(m) || (may === 'videos' && !isFilm(m)) || m.hash !== sha256 || m.size !== size || !m.homes?.includes(server)) continue
+      if (!m || !doneWith(m) || (may === 'videos' && !isFilm(m)) || wholeSum(m) !== sha256 || m.size !== size || !m.homes?.includes(server)) continue
       if (!mayDrop({ ...SERVERS.relay, copies: this.host.copies ?? SERVERS.relay.copies }, m.homes.flatMap((h) => known.find((s) => s.id === h)?.kind ?? []))) continue
       // what is watched from now on has to lie here, not only be said to
       if (isFilm(m) && !(await this.host.files.get(`stream/${id}`, { offset: 0, length: 1 }))) continue
@@ -154,7 +153,10 @@ export class Homes {
       return json({ servers: this.servers(), frees: !!this.mayFree(s.id) })
     }
     if (path === '/media/archived' && method === 'GET') return json(this.archived())
-    if (path === '/media/freeable' && method === 'GET') return json(this.freeable(new URL(request.url).searchParams.get('server') ?? ''))
+    if (path === '/media/freeable' && method === 'GET') {
+      const asked = new URL(request.url).searchParams
+      return json(this.freeable(asked.get('server') ?? '', asked.has('unread')))
+    }
     if (method !== 'POST' || !['/media/held', '/media/gone', '/media/free'].includes(path)) return undefined
     const { server, files = [], ids = [] } = await read<{ server: string; files?: (Held & Read)[]; ids?: string[] }>()
     if (!this.archive(server)) return fail(403, 'Not an archive that is known here')

@@ -8,7 +8,8 @@ import { hasPicture, applyPatch, asShown, asStored, hasPreview, isHeic, isLost, 
 import { unpack } from '../server/pack'
 import { stays, type Find, type Found, type Many, type Rest } from './mediaFar'
 import { printOfPicture } from './photoPrintOf'
-import { drawable, fileHash, readFileInfo, redrawn, shrink, turned } from './mediaFile'
+import { drawable, fileHash, readFileInfo, redrawn, shrink, turned, WHOLE } from './mediaFile'
+import { sumAside } from './sumWork'
 import { countIds, isId } from './ids'
 import { limitNow } from './mediaKeep'
 import { justArrived } from './newHere'
@@ -431,7 +432,10 @@ export const unlinkMedia = (id: string, by: string, linkId: string) => patchMedi
 export async function addFile(file: File, by: string, links: MediaLink[] = [], extra: Partial<Media['props']> = {}, { fresh = false }: { /** a new one even if the same file is there already (an empty text) */ fresh?: boolean } = {}): Promise<string> {
   const id = uid((x) => entries.has(x))
   const [hash, info] = await Promise.all([fresh ? id : fileHash(file), readFileInfo(file)])
-  const same = [...entries.values()].find((m) => m.hash === hash && !m.purged)
+  const alike = [...entries.values()].filter((m) => m.hash === hash && !m.purged)
+  // of a very big one only the ends were compared: read it whole before it is taken for one that is here
+  const sum = file.size > WHOLE && alike.some((m) => m.props.sum) ? await sumAside(file) : undefined
+  const same = alike.find((m) => !sum || !m.props.sum || m.props.sum === sum)
   if (same) {
     const fresh = links.filter((l) => !same.links.some((x) => x.thing === l.thing)), copies = isLost(same) ? undefined : withCopy(same, { name: file.name, at: Date.now(), by }, uid())
     if (fresh.length || same.deletedAt || copies) patchMedia(same.id, { by, links: fresh, ...(copies ? { props: { copies } } : {}), ...(same.deletedAt ? { deleted: false } : {}) })
@@ -453,7 +457,7 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
     }
   const print = bitmap && isPicture({ name: file.name, mime: file.type }) ? { dhash: printOfPicture(bitmap) } : {}
   const now = Date.now()
-  const body: MediaCreate = { by, at: now, name: file.name || tr('photos.file-name'), mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : info.w ? { w: info.w, h: info.h } : {}), props: { ...info.props, ...print, ...(by && !extra.source && !('madeBy' in extra) ? { [hasPicture({ name: file.name, mime: file.type }) ? 'maybeBy' : 'madeBy']: [by] } : {}), ...extra }, links, exif: info.exif }
+  const body: MediaCreate = { by, at: now, name: file.name || tr('photos.file-name'), mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : info.w ? { w: info.w, h: info.h } : {}), props: { ...info.props, ...print, ...(sum ? { sum } : {}), ...(by && !extra.source && !('madeBy' in extra) ? { [hasPicture({ name: file.name, mime: file.type }) ? 'maybeBy' : 'madeBy']: [by] } : {}), ...extra }, links, exif: info.exif }
   handing.set(id, { file, previews, w: bitmap?.width ?? 0, h: bitmap?.height ?? 0 })
   bitmap?.close()
   const { exif: _exif, by: _by, at: _at, ...shown } = body
@@ -465,6 +469,8 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
   notify()
   void flushMedia()
   handOver(id)
+  // closed before it is done: the archive does it once it has the file
+  if (file.size > WHOLE && !sum) void sumAside(file).then((sum) => patchMedia(id, { by, props: { sum } }), (err) => console.error('sum', id, err))
   return id
 }
 /** Adds a text written here (mediaText.ts, `addText`): there is no file, its first words go with the entry. */

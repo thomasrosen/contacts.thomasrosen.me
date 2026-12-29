@@ -60,6 +60,16 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now, started, m.ready, m.props.video?.stream])
   /** the picture that was jumped to, or where it was stopped; undefined: the one that stands for the video */
+  // more often than the player says it: the words of its transcript are marked as they are said
+  useEffect(() => {
+    if (!playing) return
+    let id = requestAnimationFrame(function step() {
+      const now = video.current?.currentTime ?? 0
+      if (Math.abs(now - usePlayed.getState().at) > 0.05) usePlayed.setState({ id: m.id, at: now })
+      id = requestAnimationFrame(step)
+    })
+    return () => cancelAnimationFrame(id)
+  }, [playing, m.id])
   const stopped = started && !playing ? Math.round(at * 100) / 100 : undefined
   const jump = (to: number | undefined) => {
     const el = video.current
@@ -116,6 +126,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
     if (!ready || !wanted || wanted.start === undefined || came.current === wanted) return
     came.current = wanted
     jump(wanted.start)
+    if (wanted.play) void video.current?.play().catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, wanted])
 

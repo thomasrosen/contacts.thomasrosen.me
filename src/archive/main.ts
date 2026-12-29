@@ -1,7 +1,7 @@
 import { line, type Line } from './lines'
 import { fork, type ChildProcess } from 'node:child_process'
 import { existsSync, readFileSync, statfsSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
 import { tr, type Key } from '../i18n'
@@ -14,6 +14,8 @@ import { cloudUrl, fileSessions, sessionFile } from './sessions'
 import { isIP } from 'node:net'
 import { bytesOf } from '../server/size'
 import { Bucket, type R2 } from './r2'
+import { isSpeechModel, Speech, speechModels, type SpeechStatus } from './speech'
+import { speechChild } from './speechChild'
 import { openDoor } from './web'
 import { compare, VERSION } from '../version'
 
@@ -29,13 +31,13 @@ import { compare, VERSION } from '../version'
  */
 
 type State = 'setup' | 'running' | 'starting' | 'paused' | 'failed' | Exclude<FolderState, 'ok'>
-export type Report = { state: State; why?: string; id?: string; database?: Config['database']; port?: number; folder?: string; name?: string; /** it has one of its own */ password?: boolean; /** at the cloud */ signedIn?: boolean; /** where it can be reached */ addresses?: string[]; /** those of this computer in its networks */ ips?: string[]; address?: string; /** browsers on this computer take its certificate; undefined: can't be told */ trusted?: boolean; cloud?: string; /** those everything is kept the same with, the cloud among them; since 1.5.0 */ servers?: (Server & { connected?: boolean; /** it waits for a yes there; since 1.6.0 */ asked?: boolean })[]; network?: boolean; /** the rest of the YAML file, without what is secret; since 1.3.0 */ config?: Pick<Config, 'kind' | 'copies' | 'files' | 'host' | 'maxStorage' | 'r2' | 'as' | 'ignore' | 'apps' | 'https'> & { deletes: boolean; /** only those of videos; on its own, as an older page would take it for all and save it like that. since 1.20.0 */ deletesVideos?: boolean }; /** the whole address book is here, and everything from here is in the cloud */ whole?: boolean; status?: Status; lines: Line[] }
+export type Report = { state: State; why?: string; id?: string; database?: Config['database']; port?: number; folder?: string; name?: string; /** it has one of its own */ password?: boolean; /** at the cloud */ signedIn?: boolean; /** where it can be reached */ addresses?: string[]; /** those of this computer in its networks */ ips?: string[]; address?: string; /** browsers on this computer take its certificate; undefined: can't be told */ trusted?: boolean; cloud?: string; /** those everything is kept the same with, the cloud among them; since 1.5.0 */ servers?: (Server & { connected?: boolean; /** it waits for a yes there; since 1.6.0 */ asked?: boolean })[]; network?: boolean; /** the rest of the YAML file, without what is secret; since 1.3.0 */ config?: Pick<Config, 'kind' | 'copies' | 'files' | 'host' | 'maxStorage' | 'r2' | 'as' | 'ignore' | 'apps' | 'https'> & { deletes: boolean; /** only those of videos; on its own, as an older page would take it for all and save it like that. since 1.25.0 */ deletesVideos?: boolean }; /** the whole address book is here, and everything from here is in the cloud */ whole?: boolean; status?: Status; /** which models could listen here, and how the chosen one stands; since 1.24.0 */ speech?: { models: ReturnType<typeof speechModels>; model?: string; now?: SpeechStatus }; lines: Line[] }
 /** What the app shows, already in words. */
 export type { Line }
 
 const { values: given, positionals } = parseArgs({
   allowPositionals: true,
-  options: { server: { type: 'string' }, 'server-password': { type: 'string' }, 'remove-server': { type: 'string' }, config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, database: { type: 'string' }, as: { type: 'string' }, 'delete-in-cloud': { type: 'string' }, 'new-database': { type: 'boolean' }, kind: { type: 'string' }, copies: { type: 'string' }, host: { type: 'string' }, 'max-storage': { type: 'string' }, sort: { type: 'string' } },
+  options: { server: { type: 'string' }, 'server-password': { type: 'string' }, 'remove-server': { type: 'string' }, config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, database: { type: 'string' }, as: { type: 'string' }, 'delete-in-cloud': { type: 'string' }, 'new-database': { type: 'boolean' }, kind: { type: 'string' }, copies: { type: 'string' }, host: { type: 'string' }, 'max-storage': { type: 'string' }, sort: { type: 'string' }, speech: { type: 'string' } },
 })
 const file = configFile(given.config), stateFile = file.replace(/\.ya?ml$/, '') + '.state.json'
 /** what a server is called as long as nobody says otherwise */
@@ -44,7 +46,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 // ---------------------------------------------------------------- settings
 
-export type Change = { /** 'true': yes, the folders in it may be replaced by those by date */ sort?: string; /** one more to keep everything the same with */ server?: string; 'server-password'?: string; 'remove-server'?: string; folder?: string; name?: string; port?: string; database?: string; /** '': none */ password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string; 'delete-in-cloud'?: string; /** '': at all addresses */ host?: string; /** '': no limit */ 'max-storage'?: string; kind?: string; copies?: string; files?: string; /** an empty `secret` stays as it is */ r2?: R2; ignore?: string[]; apps?: string[]; /** null: the one it makes itself */ https?: Config['https'] | null }
+export type Change = { /** 'true': yes, the folders in it may be replaced by those by date */ sort?: string; /** one more to keep everything the same with */ server?: string; 'server-password'?: string; 'remove-server'?: string; folder?: string; name?: string; port?: string; database?: string; /** '': none */ password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string; 'delete-in-cloud'?: string; /** '': at all addresses */ host?: string; /** '': no limit */ 'max-storage'?: string; kind?: string; copies?: string; files?: string; /** an empty `secret` stays as it is */ r2?: R2; ignore?: string[]; apps?: string[]; /** '': none */ speech?: string; /** null: the one it makes itself */ https?: Config['https'] | null }
 /** What is not said stays as it is. Throws when the folder can't be used. */
 async function change(c: Change): Promise<Config> {
   const before = readConfig(file), folder = c.folder ? resolve(c.folder) : before?.folder
@@ -81,11 +83,13 @@ async function change(c: Change): Promise<Config> {
     ...(c.r2 ? { r2: { ...c.r2, secret: c.r2.secret || before?.r2?.secret || '' } } : {}),
     ...(c.ignore ? { ignore: c.ignore } : {}),
     ...(c.apps ? { apps: c.apps } : {}),
+    ...(c.speech !== undefined ? { speech: isSpeechModel(c.speech) ? c.speech : undefined } : {}),
     ...(c.https ? { https: c.https } : {}),
     // the yes to deleting was for that cloud, not for another one
     cloud: { url, ...(before?.cloud.password !== undefined && url === before.cloud.url && !c['cloud-password'] ? { password: before.cloud.password } : {}), deleteOriginals: c['delete-in-cloud'] !== undefined ? c['delete-in-cloud'] === 'true' || (c['delete-in-cloud'] === 'videos' && 'videos') : url === before?.cloud.url && (before.cloud.deleteOriginals === true || (before.cloud.deleteOriginals === 'videos' && 'videos')) },
   }
   if (c.https === null) delete next.https
+  if (c.speech && !next.speech) throw new Error('speech')
   if (next.host && !isIP(next.host)) throw new Error('host')
   if (next.maxStorage && !bytesOf(next.maxStorage)) throw new Error('size')
   if (!Number.isInteger(next.port) || next.port < 1 || next.port > 65535) throw new Error('port')
@@ -146,7 +150,7 @@ async function exchangeOld(c: Config): Promise<Config> {
 }
 const signedIn = (c: Config) => sessions.get(cloudUrl(c)).then((s) => !!s)
 /** What is said when settings can't be used. */
-const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated', 'cloud-newer': 'archive.cloud-newer', r2: 'archive.r2-refused', https: 'archive.https-refused', port: 'archive.port-wrong', host: 'archive.host-wrong', size: 'archive.size-wrong', 'server-same': 'archive.server-same', sort: 'archive.sort-needed', 'too-much': 'archive.folder-too-much' }
+const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated', 'cloud-newer': 'archive.cloud-newer', r2: 'archive.r2-refused', https: 'archive.https-refused', port: 'archive.port-wrong', host: 'archive.host-wrong', size: 'archive.size-wrong', 'server-same': 'archive.server-same', sort: 'archive.sort-needed', speech: 'archive.speech-unknown', 'too-much': 'archive.folder-too-much' }
 
 async function init() {
   const known = readConfig(file)
@@ -176,14 +180,19 @@ async function run() {
   if (!config) throw new Error('setup')
   /** the app on this computer gets in with it (desktop/); a new one with every start */
   const ticket = process.env.CONTACTS_TICKET || undefined
-  const say = (status: Status) => process.connected && process.send!(status)
+  const speeches = join(dirname(file), 'speech'), model = config.speech && isSpeechModel(config.speech) ? config.speech : undefined
+  const say = (status: Status) => process.connected && process.send!({ ...status, speech: speech?.status() } satisfies Told)
   // a disk that was pulled out shows here first: better to end than to go on with half of it
   process.on('uncaughtException', (err) => (console.error(err), process.exit(4)))
   process.on('unhandledRejection', (err) => (console.error(err), process.exit(4)))
   const secure = certificateOf(file, config)
-  const archive = await openArchive(config, accessTo, say, () => (config.password ? addressesOf(config, !!secure) : []), ticket), door = openDoor(config, archive, secure)
+  let told = false
+  Speech.tidy(speeches, model)
+  const speech = model && new Speech(speeches, model, () => told && say(archive.status()))
+  const archive = await openArchive(config, accessTo, say, () => (config.password ? addressesOf(config, !!secure) : []), ticket), door = openDoor(config, archive, secure, speech)
   const end = () => {
     door.close()
+    speech?.stop()
     archive.stop()
     process.exit(0)
   }
@@ -192,13 +201,15 @@ async function run() {
   process.on('SIGINT', () => {})
   process.on('message', (m) => (m === 'scan' ? archive.folder.soon(0) : m === 'wake' ? archive.peers.wake() : m === 'end' ? end() : undefined))
   if (config.password || ticket) await door.listen()
+  told = true
   say(archive.status())
 }
 
 // ---------------------------------------------------------------- the one that watches
 
 const WORDS: Partial<Record<State, Key>> = { setup: 'archive.state-setup', starting: 'archive.state-starting', paused: 'archive.state-paused', failed: 'archive.state-failed', 'no-folder': 'archive.state-no-folder', 'wrong-folder': 'archive.state-wrong-folder', 'no-database': 'archive.state-no-database' }
-function linesOf(state: State, s: Status | undefined): Line[] {
+type Told = Status & { speech?: SpeechStatus }
+function linesOf(state: State, s: Told | undefined): Line[] {
   if (state !== 'running' || !s) return [line(WORDS[state] ?? 'archive.state-starting', undefined, { bad: !['starting', 'paused', 'setup'].includes(state) })]
   const { cloud, files, known, archived, reading, loading, previews, waiting, lost, faults } = s, out: Line[] = [], bad = { bad: true }
   const fit = cloud?.version ? compare(cloud.version) : 'fits', name = cloud?.name
@@ -215,6 +226,8 @@ function linesOf(state: State, s: Status | undefined): Line[] {
   if (previews && cloud) out.push(line('archive.n-previews', { n: previews }))
   if (waiting) out.push(line('archive.n-waiting', { n: waiting }))
   if (lost) out.push(line('archive.n-lost', { n: lost }, bad))
+  if (s.speech?.state === 'loading') out.push(line('archive.speech-loading', { part: Math.round((s.speech.part ?? 0) * 100) }, { part: s.speech.part ?? 0 }))
+  if (s.speech?.state === 'failed') out.push(line(s.speech.room ? 'archive.speech-no-room' : 'archive.speech-failed', undefined, bad))
   if (faults.length) out.push(line('archive.n-faults', { n: faults.length }, bad))
   if (s.tooMuch) out.push(line('archive.folder-too-much', undefined, bad))
   if (s.stuck) out.push(line('archive.n-stuck', { n: s.stuck }, bad))
@@ -223,7 +236,7 @@ function linesOf(state: State, s: Status | undefined): Line[] {
 }
 
 function start() {
-  let child: ChildProcess | undefined, state: State = 'starting', status: Status | undefined, why = '', fails = 0, next = 0
+  let child: ChildProcess | undefined, state: State = 'starting', status: Told | undefined, why = '', fails = 0, next = 0
   let paused = false, /** until the disk was away once, or for a while */ released = 0, ended = false, last = ''
   let trusted: boolean | undefined, looked = 0, isIn = false
   const report = () => {
@@ -238,7 +251,7 @@ function start() {
     }
     const addresses = c && addressesOf(c, !!c.https || existsSync(certificateFile(file)))
     const taken = state === 'failed' && /EADDRINUSE/.test(why)
-    const r: Report = { state, ...(why && !taken ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? COMPUTER, password: !!c?.password, signedIn: isIn, addresses, ips: ownIps(), address: addresses?.[0], trusted, cloud: c?.cloud.url, servers: c && serversOf(c).map((s) => ({ ...s, ...(state === 'running' ? status?.links?.find((l) => l.url === new URL(s.url).origin) : {}) })), network: c?.network, config: c && { kind: c.kind, copies: c.copies, files: c.files, host: c.host, maxStorage: c.maxStorage, ...(c.r2 ? { r2: { ...c.r2, secret: '' } } : {}), as: c.as, ignore: c.ignore, apps: c.apps, https: c.https, deletes: c.cloud.deleteOriginals === true, deletesVideos: c.cloud.deleteOriginals === 'videos' }, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: [...linesOf(state, status), ...(taken ? [line('archive.port-taken', { port: String(c?.port) }, { bad: true })] : [])] }
+    const r: Report = { state, ...(why && !taken ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? COMPUTER, password: !!c?.password, signedIn: isIn, addresses, ips: ownIps(), address: addresses?.[0], trusted, cloud: c?.cloud.url, servers: c && serversOf(c).map((s) => ({ ...s, ...(state === 'running' ? status?.links?.find((l) => l.url === new URL(s.url).origin) : {}) })), network: c?.network, config: c && { kind: c.kind, copies: c.copies, files: c.files, host: c.host, maxStorage: c.maxStorage, ...(c.r2 ? { r2: { ...c.r2, secret: '' } } : {}), as: c.as, ignore: c.ignore, apps: c.apps, https: c.https, deletes: c.cloud.deleteOriginals === true, deletesVideos: c.cloud.deleteOriginals === 'videos' }, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, speech: { models: speechModels(), model: c?.speech, now: status?.speech }, lines: [...linesOf(state, status), ...(taken ? [line('archive.port-taken', { port: String(c?.port) }, { bad: true })] : [])] }
     const text = JSON.stringify(r)
     if (text === last) return
     last = text
@@ -271,7 +284,7 @@ function start() {
     })
     c.on('message', (s) => {
       if (child !== c) return
-      status = s as Status
+      status = s as Told
       state = 'running'
       why = ''
       fails = 0
@@ -386,6 +399,8 @@ const COMMANDS: Record<string, () => unknown> = {
   version: () => print(VERSION),
   set: async () => void (await change(given)),
   trust: () => print(trust(file) ? tr('archive.trusted') : tr('archive.trust-by-hand', { file: certificateFile(file) })),
+  /** the process of a model that listens (speech.ts) */
+  speech: () => isSpeechModel(positionals[1]) && speechChild(positionals[1], positionals[2]),
   where: () => print(`${file}\n${readConfig(file) ? databaseOf(readConfig(file)!) : ''}`),
 }
 const command = COMMANDS[positionals[0]]

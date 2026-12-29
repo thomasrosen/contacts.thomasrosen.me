@@ -1,4 +1,4 @@
-import { applyPatch, AT_ONCE_OF, asShown, asStored, cropSquare, docKind, hasPreview, isLost, isVideo, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type MediaTextRow, type PreviewSize, type PreviewState, type Shape } from '../model/media'
+import { applyPatch, AT_ONCE_OF, asShown, asStored, cropSquare, differsInside, docKind, hasPreview, isLost, isVideo, onlyFound, PREVIEW_SIZES, TRASH_DAYS, wholeSum, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type MediaTextRow, type PreviewSize, type PreviewState, type Shape } from '../model/media'
 import type { Library } from '../api'
 import { withCopy } from '../model/copies'
 import { isId, isShortId, uid } from '../model/ids'
@@ -11,7 +11,9 @@ import { changeOf, decode, isPlain, keepMarks, marksIn, markText, MAX_WRITTEN, m
 import { transcriptText } from '../model/transcript'
 import { fromBase64, MediaTexts } from './mediaText'
 import { factsTable, matchFacts } from './facts'
-import type { Find, Many, Similar } from '../model/mediaFar'
+import type { Find, Many, PilesOf, Similar } from '../model/mediaFar'
+import { guideKind } from '../model/guide'
+import type { GuidePhotos } from '../model/piles'
 import { Homes, type ServerInfo } from './homes'
 import { MediaFind } from './mediaFind'
 import { matchNotes, notesTable, type Origin } from './notes'
@@ -124,7 +126,7 @@ export class MediaLibrary {
   readonly homes: Homes
   constructor(host: MediaHost) {
     this.host = host
-    this.finder = new MediaFind({ sql: host.sql, transaction: host.transaction, rows: (where, ...args) => this.rows(where, ...args) })
+    this.finder = new MediaFind({ sql: host.sql, transaction: host.transaction, rows: (where, ...args) => this.rows(where, ...args), guides: () => this.guides() })
     const { sql } = host
     sql.exec(`CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, seq INTEGER NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, hash TEXT NOT NULL,
       w INTEGER, h INTEGER, ready INTEGER NOT NULL DEFAULT 0, preview TEXT NOT NULL DEFAULT 'wait', props TEXT NOT NULL DEFAULT '{}',
@@ -295,7 +297,16 @@ export class MediaLibrary {
     }
   }
   /** Another entry of the same file. A text is none: it may have been written on since. */
-  sameFile = (m: Media): Media | undefined => (m.props.written || m.hash.length < 64 ? undefined : this.rows(`WHERE hash = ? AND id != ? AND purged = 0 AND props NOT LIKE '%"written":true%' LIMIT 1`, m.hash, m.id)[0])
+  sameFile = (m: Media): Media | undefined => (m.props.written || m.hash.length < 64 ? undefined : this.rows(`WHERE hash = ? AND id != ? AND purged = 0 AND props NOT LIKE '%"written":true%'`, m.hash, m.id).find((x) => !differsInside(m, x)))
+  /** Recipes and guides with the photos in them, or they were taken from: what mentions at least two says so in its text. */
+  private guides(): GuidePhotos[] {
+    const by = new Map<string, string[]>()
+    for (const { thing, media } of this.host.sql.exec<{ thing: string; media: string }>(`SELECT x.thing, x.media FROM media_mentions x JOIN media m ON m.id = x.thing WHERE m.purged = 0 AND m.deleted_at IS NULL`)) by.set(media, [...(by.get(media) ?? []), thing])
+    return [...by].flatMap(([id, ids]) => {
+      const m = ids.length > 1 ? this.get(id) : undefined, text = m && !m.deletedAt && !m.purged && this.texts.written(id)
+      return text && guideKind(text) ? [{ id, name: m.props.title || /^#\s+(.+)$/m.exec(text)?.[1].trim() || m.name.replace(/\.[a-z0-9]{1,5}$/i, ''), ids }] : []
+    })
+  }
   /** Entries and texts that name a file by the ID it had before. */
   renamed(ids: NewIds) {
     for (const [old] of ids) for (const m of this.rows('WHERE purged = 0 AND props LIKE ?', `%${old}%`)) {
@@ -548,6 +559,7 @@ export class MediaLibrary {
         const { front = [], known } = (await request.json()) as { front?: string[]; known?: string }
         return json(this.finder.stacks.stacks(front, known))
       }
+      if (path === '/media/find/piles' && method === 'POST') return json(this.finder.piles((await request.json()) as PilesOf))
       if (path === '/media/find/similar' && method === 'POST') return json(this.finder.stacks.similar((await request.json()) as Similar))
       if (path === '/media/find/dates') return json(await this.finder.stacks.dated())
       if (path === '/media/find/years') return json(this.finder.years())
@@ -606,7 +618,7 @@ export class MediaLibrary {
       if (!request.body || !length) return fail(411, 'Length required')
       try {
         // the device deletes its own file after this: what is kept has to be exactly that one
-        const file = await files.receive(id, request.body, length, m.mime, /^[0-9a-f]{64}$/.test(m.hash) ? m.hash : undefined)
+        const file = await files.receive(id, request.body, length, m.mime, wholeSum(m))
         return json({ entry: this.arrived(id, file.size) })
       } catch (err) {
         if (!(err instanceof WrongFile)) throw err
@@ -678,7 +690,7 @@ export class MediaLibrary {
     if (known && !known.purged && known.hash !== c.hash && isShortId(id)) return 409
     if (known) return known
     // the same file again: only what is in it is added
-    const same = this.rows('WHERE hash = ? AND purged = 0 LIMIT 1', c.hash)[0]
+    const same = this.rows('WHERE hash = ? AND purged = 0', c.hash).find((x) => !differsInside(c, x))
     if (same) {
       const links = (c.links ?? []).filter((l) => !same.links.some((x) => x.thing === l.thing)), copies = isLost(same) ? undefined : withCopy(same, c, uid())
       return links.length || same.deletedAt || copies ? this.change(same.id, (m) => applyPatch(m, { by: c.by, links, ...(copies ? { props: { copies } } : {}), deleted: false }, Date.now()))! : same
@@ -791,6 +803,7 @@ export class MediaLibrary {
         return [{ text }]
       },
       dated: async () => (await this.finder.ready(), this.finder.stacks.dated()),
+      piles: async (q) => (await this.finder.ready(), this.finder.piles(q).items!),
       mentions: async () => this.texts.mentions(),
       versions: async (id) => this.texts.history(there(id).id),
       write: async (id, text) => {

@@ -1,11 +1,13 @@
 import type * as Y from 'yjs'
 import { create } from 'zustand'
+import { listener } from './ai'
 import { guarded, leftAlone } from './crashGuard'
 import { canMatch } from './faceMatch'
 import { listenTo } from './hearing'
 import { ALGORITHM, foundLabels } from './mediaLabels'
 import { docKind, isVideo, type Media } from './media'
 import { inReach, library, loadMedia, mediaOf, onMediaChange, patchMedia, strong, videoSource } from './mediaStore'
+import { makeTranscript, saidOpen } from './transcribe'
 import { justArrived, savesData } from './newHere'
 import { describeVoices, keepVoices, loadVoicePrints, unheard } from './voicePrints'
 import { heardOpen, HEARD_VERSION, isVoicemail } from './voices'
@@ -17,6 +19,7 @@ import { heardOpen, HEARD_VERSION, isVoicemail } from './voices'
  * - all others: on a computer, while nobody does anything
  * - then what the voices in them sound like, which every computer finds out for itself (voicePrints.ts),
  *   those with a name first: they are what the others are compared with
+ * - then what is said, if a model on a computer of their own writes it down (transcribe.ts)
  */
 
 const DAY = 86_400_000
@@ -30,6 +33,8 @@ const PHONE_SECONDS = 10 * 60, MAX_SECONDS = 5 * 3600
 /** The recording that is being listened to, and how far (0 to 1). */
 export const useHearing = create<{ id: string; part: number }>(() => ({ id: '', part: 0 }))
 
+/** there is a model that writes down what is said */
+let ear = false
 let me = '', doc: Y.Doc | null = null, active = 0, working = false
 let timer: ReturnType<typeof setTimeout> | undefined
 /** opened now: comes first */
@@ -70,17 +75,21 @@ export function listen(m: Media, by: string): Promise<boolean> {
   return p
 }
 
-type Job = { m: Media; idle?: boolean; describe?: boolean }
+type Job = { m: Media; idle?: boolean; describe?: boolean; write?: boolean }
 function next(): Job | null {
   const { live } = library(), open = live.filter((m) => heardOpen(m) && canHear(m) && !resting(m.id))
   const now = open.find((m) => wanted.has(m.id)) ?? open.find((m) => m.createdBy === me && Date.now() - m.createdAt < DAY)
   if (now) return { m: now }
   const strange = live.filter((m) => !heardOpen(m) && unheard(m) && canHear(m) && !resting(`print:${m.id}`)), here = strange.find((m) => wanted.has(m.id))
   if (here) return { m: here, describe: true }
+  const silent = ear ? live.filter((m) => saidOpen(m) && canHear(m) && !resting(`said:${m.id}`)) : [], opened = silent.find((m) => wanted.has(m.id) || (m.createdBy === me && Date.now() - m.createdAt < DAY))
+  if (opened) return { m: opened, write: true }
   // each of them comes over the net
   if (!strong() || justArrived() || savesData()) return null
   const named = strange.find((m) => m.props.speakers?.some((s) => s.who)) ?? strange[0]
-  return named ? { m: named, idle: true, describe: true } : open[0] ? { m: open[0], idle: true } : null
+  if (named) return { m: named, idle: true, describe: true }
+  if (open[0]) return { m: open[0], idle: true }
+  return silent[0] ? { m: silent[0], idle: true, write: true } : null
 }
 function soon(ms: number) {
   clearTimeout(timer)
@@ -88,6 +97,11 @@ function soon(ms: number) {
 }
 async function work() {
   if (working || !me || !doc) return
+  void listener().then((url) => {
+    if (!!url === ear) return
+    ear = !!url
+    if (!working) soon(0)
+  })
   const job = next()
   if (!job) return
   if (job.idle) {
@@ -100,6 +114,10 @@ async function work() {
     const run = async () => {
       // another window may have done it meanwhile
       const m = mediaOf(job.m.id) ?? job.m
+      if (job.write) {
+        if (saidOpen(m)) await makeTranscript(doc!, me, m, { home: true }).catch((err) => (console.warn('transcript', m.name, err), failed.set(`said:${m.id}`, Date.now())))
+        return
+      }
       if (job.describe ? !unheard(m) : !heardOpen(m)) return
       if (!(await (job.describe ? describeVoices(m) : listen(m, me)))) failed.set(job.describe ? `print:${m.id}` : m.id, Date.now())
     }
@@ -134,11 +152,12 @@ export function watchVoices(book: Y.Doc, user: string) {
   for (const e of events) addEventListener(e, seen, { passive: true })
   addEventListener('online', wake)
   document.addEventListener('visibilitychange', wake)
-  const off = onMediaChange(wake)
+  const off = onMediaChange(wake), look = setInterval(wake, AGAIN)
   void Promise.all([loadMedia(), loadVoicePrints()]).then(wake)
   return () => {
     me = ''
     clearTimeout(timer)
+    clearInterval(look)
     off()
     for (const e of events) removeEventListener(e, seen)
     removeEventListener('online', wake)

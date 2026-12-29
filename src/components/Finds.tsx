@@ -1,10 +1,11 @@
 import { tr } from '@/i18n'
-import { CalendarDays, Contact, Ellipsis, History, Images, ScanSearch, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, QuestionMark, Search, Users } from '@/components/icons'
+import { CalendarDays, Contact, Ellipsis, History, Images, ScanSearch, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, QuestionMark, Search, Stacks, Users } from '@/components/icons'
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/IconButton'
 import { useApp, type MainView } from '@/context'
 import { useAiSearch } from '@/hooks/useAiSearch'
 import { useDocVersion } from '@/hooks/useY'
+import { findHelp, helpOf } from '@/help'
 import { cn } from '@/lib/utils'
 import { docTitle } from '@/model/documents'
 import { eventOf, eventPlace, whenText } from '@/model/events'
@@ -27,6 +28,7 @@ import { docSub, DocThumb } from './doc/DocThumb'
 import { openDocument } from './doc/Documents'
 import { goDay, useOpenLinked } from './facts/open'
 import { FactRow } from './facts/parts'
+import { HelpRow } from './Help'
 import { ListRow, RowText } from './ListRow'
 import { MAIN_VIEWS } from './MainViewSwitch'
 import { MediaCrop } from './photo/MediaView'
@@ -143,6 +145,7 @@ export function TokenIcon({ token, size = 36 }: { token: Token; size?: number })
   if (token.k === 'kind' && token.id === LOOSE) return icon(<Images />)
   if (token.k === 'kind') return icon(token.id === KIND.org ? <Contact /> : <Users />)
   if (token.k === 'like' || token.k === 'stack') return <PictureIcon id={token.id} size={size} />
+  if (token.k === 'pile') return icon(<Stacks />)
   if (token.k === 'area' || (token.k === 'hint' && token.id.startsWith('geo:'))) return icon(<MapPin />)
   if (token.k === 'family') return icon(<Users />)
   if (token.k === 'links') return icon(<Link />)
@@ -239,6 +242,7 @@ const SIGNS = [
 ]
 /** What can be typed, as examples: a tap puts one into the field. */
 export function SearchHelp({ onWrite }: { onWrite: (text: string) => void }) {
+  const { select } = useApp()
   return (
     <>
       {([[tr('search.examples'), EXAMPLES], [tr('search.signs'), SIGNS]] as const).map(([title, list]) => (
@@ -250,6 +254,9 @@ export function SearchHelp({ onWrite }: { onWrite: (text: string) => void }) {
           ))}
         </Section>
       ))}
+      <Section title={tr('help.title')} action={<button className={actionClass} onClick={() => select({ kind: 'help', id: '' })}>{tr('help.all')}</button>}>
+        {['search', 'search-language', 'what-it-can'].map((id) => <HelpRow key={id} help={helpOf(id)!} />)}
+      </Section>
     </>
   )
 }
@@ -444,7 +451,23 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
       )),
   }
   const shown: Record<Group, number> = { people: people.length, orgs: orgs.length, events: events.length, topics: topics.length, places: places.length + areas.length, days: days.length, facts: facts.length, photos: Math.min(photos.length, 16), documents: documents.length }
-  const nothing = !filters.length && !found.order.length
+  // the help: under the field only what is about just that, on the page also where it is only mentioned
+  const help = useMemo(() => findHelp(text).filter((x) => x.score >= (page ? 0.3 : 0.6)).slice(0, page ? 6 : 3), [text, page]), helpFirst = !!help.length && help[0].score > Math.max(0.85, found.best)
+  const nothing = !filters.length && !found.order.length && !help.length
+  const helpRows = help.length > 0 && (
+    <Section title={tr('help.title')}>
+      {help.map((x) => (
+        <HelpRow
+          key={x.help.id}
+          help={x.help}
+          onOpen={() => {
+            rememberText(text)
+            onDone()
+          }}
+        />
+      ))}
+    </Section>
+  )
   return (
     <>
       {!page && (
@@ -506,11 +529,13 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
           )}
         </Section>
       )}
+      {helpFirst && helpRows}
       {found.order.map((g) => (
         <Section key={g} title={TITLES[g]} action={page && whole !== g && count(g) > shown[g] ? <button className={actionClass} onClick={() => (g === 'photos' && far ? useUi.getState().go({ view: 'photos', photoPage: 'all' }) : onWhole(g))}>{tr('search.show-group', { n: count(g) })}</button> : undefined}>
           {rows[g]()}
         </Section>
       ))}
+      {!helpFirst && helpRows}
       {nothing && <p className="px-4 pt-3 pb-5 text-center text-sm text-muted-foreground">{tr('common.no-results')}</p>}
     </>
   )

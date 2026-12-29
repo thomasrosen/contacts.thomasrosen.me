@@ -28,6 +28,8 @@ export type Selection =
   | { kind: 'places' }
   /** a thing named in facts, with all of them */
   | { kind: 'topic'; id: string }
+  /** a document of the help (src/help), or with '' the list of them */
+  | { kind: 'help'; id: string }
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */

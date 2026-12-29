@@ -4,9 +4,10 @@ import { ListRow, RowText } from '@/components/ListRow'
 import { lazy, Suspense } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { docTitle, files, noteOn, transcriptsOf } from '@/model/documents'
+import { docTitle, documentsShowing, files, guideOf, noteOn, transcriptsOf } from '@/model/documents'
 import { docKind, isDocument, isNote, type Media } from '@/model/media'
 import { mediaOf, patchMedia } from '@/model/mediaStore'
+import { useMediaTexts } from '@/model/mediaText'
 import { displayName, getThing, kindOf, val } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { selectionOf, useUi } from '@/state/ui'
@@ -16,6 +17,7 @@ import { addRowClass, AddRowContent, Group, useReadOnly } from '../Grouped'
 import { showPhoto } from '../photo/open'
 import { DocThumb } from './DocThumb'
 import { openDocument } from './Documents'
+import { GuideView } from './GuideView'
 
 const TextView = lazy(() => import('./TextView').then((m) => ({ default: m.TextView })))
 const AudioView = lazy(() => import('./AudioView').then((m) => ({ default: m.AudioView })))
@@ -24,13 +26,15 @@ const open = (m: Media) => (isDocument(m) ? openDocument(m) : showPhoto(m.id, { 
 /** A text or recording to work with in the side pane, as long as it is not open in the main view. */
 export function Inside({ m }: { m: Media }) {
   const main = useUi((u) => u.openPhoto), kind = docKind(m)
+  useMediaTexts()
+  const guide = guideOf(m)
   if (main === m.id || !['text', 'audio'].includes(kind) || m.deletedAt) return null
   return (
     <div className="mx-3 mb-4">
       <button className="mb-2 flex h-9 w-full items-center justify-center gap-2 rounded-full bg-foreground/5 text-sm font-medium hover:bg-foreground/10" onClick={() => open(m)}>
         <Maximize className="size-4" /> {tr('documentPage.open-large')}
       </button>
-      <Suspense>{kind === 'text' ? <div className={isNote(m) ? undefined : 'rounded-xl bg-(--card) pt-1.5'}><TextView m={m} side /></div> : <AudioView m={m} side />}</Suspense>
+      <Suspense>{guide ? <GuideView m={m} guide={guide} side /> : kind === 'text' ? <div className={isNote(m) ? undefined : 'rounded-xl bg-(--card) pt-1.5'}><TextView m={m} side /></div> : <AudioView m={m} side />}</Suspense>
     </div>
   )
 }
@@ -89,6 +93,20 @@ export function Linked({ m }: { m: Media }) {
           </DropdownMenuContent>
         </DropdownMenu>
       )}
+    </Group>
+  )
+}
+/** The recipes, instructions and other documents that show or name a file, or are from it. */
+export function ShownIn({ m }: { m: Media }) {
+  const { doc } = useApp()
+  useMediaTexts()
+  const list = documentsShowing(doc, m.id).filter((x) => x.id !== m.id)
+  if (!list.length) return null
+  return (
+    <Group title={tr('docs.shown-in')}>
+      {list.map((x) => (
+        <Row key={x.id} m={x} />
+      ))}
     </Group>
   )
 }

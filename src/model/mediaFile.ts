@@ -10,10 +10,11 @@ import { sumOf } from './sum'
  */
 
 /** Bigger files are not read as a whole. */
-const WHOLE = 256 * 1024 * 1024
+/** up to this size `fileHash` is of the whole file */
+export const WHOLE = 256 * 1024 * 1024
 const HEAD = 8 * 1024 * 1024
 
-/** To recognise the same file again. Very big ones: by size, beginning and end. */
+/** To recognise the same file again. Very big ones: by size, beginning and end, which is there at once; the checksum of all of it follows (`sumAside`). */
 export async function fileHash(file: Blob): Promise<string> {
   if (file.size <= WHOLE) return sumOf(file)
   const ends = new Blob([file.slice(0, HEAD), file.slice(file.size - HEAD)])
