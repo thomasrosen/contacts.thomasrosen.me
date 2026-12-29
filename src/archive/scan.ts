@@ -3,7 +3,7 @@ import { readdir, rm, rmdir, stat } from 'node:fs/promises'
 import { join, posix } from 'node:path'
 import { copiesOnDisk, sameName } from '../model/copies'
 import { uid } from '../model/ids'
-import type { Copy, Media, MediaProps } from '../model/media'
+import { differsInside, type Copy, type Media, type MediaProps } from '../model/media'
 import type { Sql } from '../server/ports'
 import { dirOf, nameFor, SAME_TIME, sumsOf, type ArchiveFiles, type DiskRow, type Sums } from './files'
 
@@ -337,10 +337,10 @@ export class Folder {
       remember(known.media, known.hash)
       this.found([known])
     } else {
-      const entry = sql.exec<{ id: string; written: number }>(`SELECT id, props LIKE '%"written":true%' AS written FROM media WHERE hash = ? AND purged = 0`, hash).toArray()[0]
+      const entry = sql.exec<{ id: string; props: string }>('SELECT id, props FROM media WHERE hash = ? AND purged = 0', hash).toArray().map(({ id, props }) => ({ id, hash, props: JSON.parse(props) as MediaProps })).find((m) => !differsInside(m, { hash: sum }))
       if (entry) {
         remember(entry.id)
-        if (!entry.written) this.found([{ media: entry.id, hash, size }])
+        if (!entry.props.written) this.found([{ media: entry.id, hash, size }])
       } else remember(await fresh(f.path, { size, sum, hash }, f.mtime))
     }
     // something else was in this place before

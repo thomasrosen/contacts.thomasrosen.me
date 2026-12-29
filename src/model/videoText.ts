@@ -2,7 +2,7 @@ import { distance, fold } from './text'
 import type { Media, TextPart } from './media'
 import { videoSource } from './mediaStore'
 import { readPicture, type Line } from './ocr'
-import { eachSecond } from './video'
+import { eachSecond } from './videoWork'
 
 /*
  * What can be read in a video: a picture every other second is looked at, those like one before are

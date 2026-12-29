@@ -166,6 +166,18 @@
       "de-DE": "Nur im Adresstext erwähnt",
       "en-GB": "Only mentioned in the address text"
     },
+    "ai.apple": {
+      "de-DE": "Apple",
+      "en-GB": "Apple"
+    },
+    "ai.apple-hint": {
+      "de-DE": "Auf einem Mac mit der Desktop-App, zuerst gefragt",
+      "en-GB": "On a Mac with the desktop app, asked first"
+    },
+    "ai.apple-off": {
+      "de-DE": "Apple Intelligence ist aus",
+      "en-GB": "Apple Intelligence Is Off"
+    },
     "ai.claude": {
       "de-DE": "Claude",
       "en-GB": "Claude"
@@ -245,6 +257,18 @@
     "aiPlayground.answer": {
       "de-DE": "Antwort",
       "en-GB": "Answer"
+    },
+    "aiPlayground.apple-can": {
+      "de-DE": "Apple Intelligence auf einem Mac mit der Desktop-App. Antwortet frei auf alles, nichts verlässt den Mac.",
+      "en-GB": "Apple Intelligence on a Mac with the desktop app. Answers anything freely, nothing leaves the Mac."
+    },
+    "aiPlayground.apple-context": {
+      "de-DE": "8.192 Tokens zusammen",
+      "en-GB": "8,192 tokens together"
+    },
+    "aiPlayground.apple-needs": {
+      "de-DE": "macOS 27, Apple Intelligence eingeschaltet",
+      "en-GB": "macOS 27, Apple Intelligence turned on"
     },
     "aiPlayground.ask-something": {
       "de-DE": "Frag etwas",
@@ -4267,6 +4291,18 @@
       "de-DE": "Die Cloud löscht dann ihre Originale von allem, was hier liegt. Eine zweite Kopie gibt es danach nicht mehr. Einschalten?",
       "en-GB": "The cloud then deletes its originals of everything that is here. There is no second copy after that. Turn on?"
     },
+    "desktop.deletes-videos": {
+      "de-DE": "Original-Videos in der Cloud löschen",
+      "en-GB": "Delete Original Videos in the Cloud"
+    },
+    "desktop.deletes-videos-about": {
+      "de-DE": "Sobald sie sicher hier liegen. Die kleine Version zum Ansehen und alle Fotos bleiben dort.",
+      "en-GB": "As soon as they are safely here. The small version for watching and all photos stay there."
+    },
+    "desktop.deletes-videos-confirm": {
+      "de-DE": "Die Cloud löscht dann ihre Original-Videos, die hier liegen. In voller Qualität gibt es sie danach nur noch auf dieser Platte. Einschalten?",
+      "en-GB": "The cloud then deletes its original videos that are here. After that they exist in full quality only on this disk. Turn on?"
+    },
     "desktop.developer": {
       "de-DE": "Entwickler-Tools",
       "en-GB": "Developer Tools"
@@ -4274,6 +4310,10 @@
     "desktop.edit": {
       "de-DE": "Bearbeiten",
       "en-GB": "Edit"
+    },
+    "desktop.ended": {
+      "de-DE": "Das Fenster ist mehrmals abgestürzt. Warum, steht im Protokoll:",
+      "en-GB": "The window crashed several times. The log says why:"
     },
     "desktop.files-r2": {
       "de-DE": "Cloudflare R2",
@@ -9964,6 +10004,10 @@
     "servers.frees": {
       "de-DE": "Was hier liegt, löscht die Cloud bei sich",
       "en-GB": "The cloud deletes its copy of what is here"
+    },
+    "servers.frees-videos": {
+      "de-DE": "Original-Videos, die hier liegen, löscht die Cloud bei sich",
+      "en-GB": "The cloud deletes its copy of original videos that are here"
     },
     "servers.id": {
       "de-DE": "ID {id}",
