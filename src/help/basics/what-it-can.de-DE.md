@@ -5,7 +5,7 @@ tools: overview, get_options
 ---
 # Was die App kann
 
-Contacts ist ein gemeinsames Adressbuch. Alle, die das Passwort haben, sehen und ändern dasselbe.
+Contacts ist ein gemeinsames Adressbuch. Alle, die [angemeldet](help:accounts) sind, sehen und ändern dasselbe.
 
 ## Was hinein kann
 
@@ -26,6 +26,6 @@ Alles geht auch [ohne Internet](help:servers). Eine KI wie Claude kann mitlesen 
 ## Was sie nicht kann
 
 - Nachrichten oder Einladungen verschicken. Anrufen, schreiben und mailen öffnet die passende App
-- einzelne Einträge vor anderen verbergen, die das Passwort haben
+- einzelne Einträge vor anderen verbergen, die angemeldet sind
 - Fotos bearbeiten, außer sie zu drehen
 - die Kontakte auf dem iPhone ohne [eigenen Account](help:iphone) ändern

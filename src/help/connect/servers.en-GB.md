@@ -1,7 +1,7 @@
 ---
 about: What works without internet, where everything is kept and how it is backed up.
 words: offline, server, sync, cloud, backup, storage, archive, password, own server
-see: import-export, tidy-up
+see: accounts, import-export, tidy-up
 ---
 # Offline, Servers and Backups
 
@@ -13,7 +13,7 @@ Internet is needed for originals of photos and videos that are not on the device
 
 ## Who sees what
 
-Whoever has the password sees everything. Settings > Servers shows the devices that are signed in and signs out single ones.
+Whoever is signed in sees everything, with an [account of their own](help:accounts) or the shared password. Settings > Servers shows the devices that are signed in and signs out single ones.
 
 ## A server of your own
 

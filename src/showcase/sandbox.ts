@@ -1,3 +1,4 @@
+import type { Accounts, Invited } from '@/model/account'
 import type { Likes, Piles, Stacks } from '@/model/mediaFar'
 import type { Allowed } from '@/server/allowed'
 import 'fake-indexeddb/auto'
@@ -132,6 +133,16 @@ async function answer(url: URL, method: string): Promise<Response> {
     { id: 'b', name: 'Archiv', kind: 'archive', at: Date.now() - 9e8, used: Date.now() - 600_000 },
     { id: 'c', name: 'Chrome, Mac', kind: 'device', at: Date.now() - 9e8, used: Date.now() - 86_400_000 },
   ] satisfies SessionInfo[])
+  if (path === '/api/accounts') return Response.json({
+    own: 'mira',
+    admin: true,
+    first: false,
+    accounts: [
+      { person: 'mira', name: 'Mira Sommer', mail: 'mira.sommer@example.org', admin: true, ready: true },
+      { person: 'jonas', name: 'Jonas', invited: Date.now() + 6 * 86_400_000 },
+    ],
+  } satisfies Accounts)
+  if (path === '/api/invite') return Response.json({ name: 'Jonas Winter', mail: 'jonas@example.org' } satisfies Invited)
   if (path.startsWith('/api/')) return new Response(null, { status: 404 })
   if (path === '/device/missing') return Response.json([])
   if (path === '/device/probe') return Response.json(true)

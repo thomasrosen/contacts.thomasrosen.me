@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.34.0
+  summary:
+    de-DE: Jede Person kann ein eigenes Konto mit eigenem Passwort bekommen. Dafür reicht ein Link, den die Person einmal öffnet.
+    en-GB: Everybody can get an account and password of their own. All it takes is a link the person opens once.
+  changes:
+    - area: security
+      text:
+        de-DE: Unter „Server“, „Konten“ legst du dein eigenes Konto an. Wer das erste anlegt, ist Super-Admin und lädt andere ein.
+        en-GB: Under “Servers”, “Accounts” you create your own account. Whoever creates the first one is the super admin and invites others.
+    - area: security
+      text:
+        de-DE: Ein Einladungslink gilt einmal und 7 Tage. Wer sein Passwort vergessen hat, bekommt einen neuen.
+        en-GB: An invitation link works once and for 7 days. Whoever forgot their password gets a new one.
+    - area: security
+      text:
+        de-DE: Wird ein Konto entfernt oder sein Passwort geändert, sind die anderen Geräte sofort abgemeldet.
+        en-GB: When an account is removed or its password changed, its other devices are signed out at once.
+    - area: security
+      text:
+        de-DE: Ein neues gemeinsames Passwort meldet nur noch ab, wer sich damit angemeldet hat.
+        en-GB: A new shared password only signs out those who signed in with it.
+    - area: general
+      text:
+        de-DE: Mit einem Konto fragt die App nicht mehr, wer du bist.
+        en-GB: With an account the app no longer asks who you are.
+
 - version: 1.33.2
   summary:
     de-DE: Das Passwort gilt nur noch beim Anmelden und nie mehr in einer Adresse. Es lässt sich außerdem schwerer erraten, und ein Server ohne Passwort bleibt im Internet zu.

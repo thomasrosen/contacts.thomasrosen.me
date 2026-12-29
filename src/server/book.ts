@@ -214,11 +214,11 @@ export class AddressBook {
     })
     this.convertOldStorage()
 
-    this.sessions = new Sessions({ sql, signer, password: host.password, guesses: this.guesses, server: () => this.is(), ended: (id) => [...host.clients()].forEach((c) => c.state?.session === id && c.close?.()) })
-    // another password: whoever knew the old one has to sign in again
+    this.sessions = new Sessions({ sql, signer, password: host.password, guesses: this.guesses, server: () => this.is(), ...(host.leads ? { mails: async () => (await this.refreshDav(), this.mailUsers()) } : {}), ended: (id) => [...host.clients()].forEach((c) => c.state?.session === id && c.close?.()) })
+    // another shared password: whoever came in with the old one has to sign in again
     const before = this.getMeta('password'), now = host.password?.stored ?? ''
     if (before === undefined || !(now ? await passwordOf(before)?.is(now) : before === '')) {
-      this.sessions.endAll()
+      this.sessions.endShared()
       this.setMeta('password', now && (await hashPassword(now)))
     }
     const saved = this.getMeta('sv')
@@ -858,7 +858,7 @@ export class AddressBook {
     if (url.pathname.startsWith(DAV_ROOT) || url.pathname === DAV_ROOT.slice(0, -1)) return this.iphone.dav(request)
     if (OUTSIDE.test(url.pathname)) return this.outside(request, url.pathname)
     if (url.pathname === '/api/who') return Response.json({ id: this.is().id, version: VERSION, /** iPhones and AI programs ask here */ leads: this.host.leads })
-    if (/^\/api\/sessions?(\/|$)/.test(url.pathname)) return (await this.sessions.request(request, url.pathname, this.host.ipOf(request))) ?? new Response('Not found', { status: 404 })
+    if (/^\/api\/(sessions?|accounts|invite)(\/|$)/.test(url.pathname)) return (await this.sessions.request(request, url.pathname, this.host.ipOf(request))) ?? new Response('Not found', { status: 404 })
     const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
     const sql = this.db()
 

@@ -77,7 +77,11 @@ export async function serve(request: Request, place: Place): Promise<Response> {
   const other = refusal(request)
   if (other) return other
   // signing in, and new tokens: checks itself who that is, see sessions.ts
-  if ((path === '/api/session' || path === '/api/session/renew') && request.method === 'POST') return place.toBook(request)
+  if ((path === '/api/session' || path === '/api/session/renew' || path === '/api/invite') && request.method === 'POST') return place.toBook(request)
+  if (path === '/api/invite/accept' && request.method === 'POST') {
+    // a new password ends the sessions there were
+    return place.toBook(request).finally(place.door.forget)
+  }
 
   // everything from here on is only for those that are signed in
   const no = await place.door.refuses(request, place.toBook)
@@ -85,10 +89,8 @@ export async function serve(request: Request, place: Place): Promise<Response> {
 
   // which server this is, for those that are in
   if (path === '/api/sessions' || path === '/api/session/server') return place.toBook(request)
-  if (path === '/api/session/end') {
-    place.door.forget()
-    return place.toBook(request)
-  }
+  if (path === '/api/accounts' && request.method === 'GET') return place.toBook(request)
+  if (path === '/api/session/end' || path.startsWith('/api/accounts/')) return place.toBook(request).finally(place.door.forget)
 
   if (path === '/api/check') return new Response(null, { status: 204 })
   // address suggestions from OpenStreetMap (cached and throttled)

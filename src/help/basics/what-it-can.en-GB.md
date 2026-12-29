@@ -5,7 +5,7 @@ tools: overview, get_options
 ---
 # What the App Can Do
 
-Contacts is a shared address book. Everyone who has the password sees and changes the same things.
+Contacts is a shared address book. Everyone who is [signed in](help:accounts) sees and changes the same things.
 
 ## What goes into it
 
@@ -26,6 +26,6 @@ Everything also works [without internet](help:servers). An AI such as Claude can
 ## What it can’t do
 
 - send messages or invitations. Calling, writing and emailing opens the matching app
-- hide single entries from others who have the password
+- hide single entries from others who are signed in
 - edit photos, apart from turning them
 - change the contacts on an iPhone without an [account of its own](help:iphone)
