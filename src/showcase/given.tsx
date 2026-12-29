@@ -11,6 +11,7 @@ import { sheetsOf } from '@/model/journeySheets'
 import { noisesOf, voicesOf } from '@/model/voices'
 import { mediaOf, mediaWith } from '@/model/mediaStore'
 import { commentsOn } from '@/model/comments'
+import { guideOf } from '@/model/documents'
 import { addressMatches } from '@/model/addressSearch'
 import { partsOf } from '@/model/address'
 import { categoriesOf } from '@/model/places'
@@ -293,6 +294,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'PostIt#PostIt': () => ({ className: 'min-h-28 w-64 p-4 text-sm', children: 'Warm anziehen, die Kuppel ist offen.' }),
   'doc/EditorBar#EditorBar': null,
   'doc/TextEditor#TextEditor': null,
+  'doc/GuideView#GuideView': () => ({ m: mediaOf('doc-recipe'), guide: guideOf(mediaOf('doc-recipe')!) }),
+  'doc/GuideView#GuideSource': () => ({ guide: guideOf(mediaOf('doc-recipe')!) }),
   'doc/TextView#TextView': () => ({ m: mediaOf('doc-text') }),
 
   // ---- maps

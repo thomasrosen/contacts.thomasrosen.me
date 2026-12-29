@@ -63,7 +63,7 @@ export function signsIn(state: EditorState, a: number, b = a): Signs {
   const text = doc.sliceString(from, to)
   // the words of a mention may go over lines before and after these
   const all = text.includes('@{') || text.includes('}') ? mentionsIn(doc.toString()) : []
-  for (const m of all) if (m.words !== undefined && m.from <= to && m.to >= from) out.pairs.push({ from: m.from, start: m.start, end: m.end, to: m.to })
+  for (const m of all) if (m.words !== undefined && !m.shown && m.from <= to && m.to >= from) out.pairs.push({ from: m.from, start: m.start, end: m.end, to: m.to })
   return out
 }
 /** The same place, but all of whatever would be cut in two there. */

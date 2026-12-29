@@ -1,11 +1,13 @@
-import { tr } from '@/i18n'
+import { locale, tr } from '@/i18n'
 import { create } from 'zustand'
+import { withKind, type GuideKind } from '@/model/guide'
 import { docKind, isNote } from '@/model/media'
 import { addFile, expectFiles, mediaOf } from '@/model/mediaStore'
 import { addText } from '@/model/mediaText'
 import { uid } from '@/model/ops'
 import { useUi } from '@/state/ui'
 import { showPhoto } from '../photo/open'
+import { useGuideEdit } from './writing'
 
 /* New documents: files, an empty text, a recording. `things`: who or what they belong to. */
 
@@ -57,6 +59,15 @@ export function showAdded(ids: string[], things: string[]) {
 }
 export async function newText(user: string, things: string[] = []) {
   openNew(await addText({ name: tr('docAdd.text-file'), by: user, links: links(things) }))
+}
+
+/** A recipe or instructions with everything one usually says in them, to fill in. */
+export async function newGuide(kind: GuideKind, user: string, things: string[] = []) {
+  const recipe = kind === 'recipe', details = recipe ? [tr('guide.servings'), tr('guide.preparation'), tr('guide.cooking')] : [tr('guide.duration')]
+  const text = `---\n${[...details, tr('common.source')].map((d) => `${d}: `).join('\n')}\n---\n\n## ${recipe ? tr('guide.ingredients') : tr('guide.material')}\n\n- \n\n## ${recipe ? tr('guide.method') : tr('guide.steps')}\n\n1. `
+  const id = await addText({ name: recipe ? tr('docAdd.recipe-file') : tr('docAdd.howto-file'), text: withKind(text, kind, locale.startsWith('en')), by: user, links: links(things) })
+  useGuideEdit.setState({ id })
+  openNew(id)
 }
 
 // ---------------------------------------------------------------- recording
