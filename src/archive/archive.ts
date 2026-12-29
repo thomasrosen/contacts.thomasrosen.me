@@ -18,7 +18,7 @@ import { IP } from '../server/http'
 import { pack, type Packed } from '../server/pack'
 import { Peers } from '../server/peers'
 import { WrongFile } from '../server/ports'
-import { databaseOf, isPassword, OWN, readMark, stateOf, writeMark, type Config, type Server } from './config'
+import { databaseOf, isPassword, isTooMuch, OWN, readMark, stateOf, writeMark, type Config, type Server } from './config'
 import { openDatabase, type Database } from './database'
 import { bytesOf } from '../server/size'
 import { archiveFiles, originalsOf, sumsOf, type Sums } from './files'
@@ -35,7 +35,7 @@ import { cloudUrl } from './sessions'
  * the cloud, and besides that
  *
  * - reads what lies in its folder (scan.ts): an entry and previews for each file, which go to the
- *   cloud; its original is never sent. With a yes to that everything is put into folders by date
+ *   cloud; its original is never sent. Everything is put into folders by date
  * - gets every original from the cloud that it does not have, and compares its checksum
  * - keeps copies of its database
  *
@@ -92,6 +92,8 @@ export type Status = {
   faults: [path: string, why: string][]
   /** how many can't be put where they belong */
   stuck: number
+  /** the home folder, chosen before 1.8.0: it stays as it is */
+  tooMuch: boolean
 }
 
 /** What only the cloud's copy has to do with: who it is connected with, what is still to be sent, who is signed in. */
@@ -138,7 +140,9 @@ export const serversOf = (c: Config): Server[] => {
 export async function openArchive(config: Config, accessTo: (url: string) => Access, changed: (s: Status) => void, at: () => string[] = () => [], ticket?: string) {
   const { folder, id: me } = config, local = config.database === 'local', servers = serversOf(config), alone = !servers.length, relay = config.kind === 'relay', there = () => stateOf(config) === 'ok'
   const file = databaseOf(config), db = openOwn(config), { sql } = db, clients = new Set<Client>()
-  writeMark(folder, { ...readMark(folder), id: me, ...(local ? { local: true } : { started: true, of: cloudUrl(config) }) })
+  // which folder that is was chosen by somebody: that is the yes (main.ts asks before)
+  const tooMuch = !relay && isTooMuch(folder), sorted = !relay && !tooMuch
+  writeMark(folder, { ...readMark(folder), id: me, ...(sorted ? { sorted } : {}), ...(local ? { local: true } : { started: true, of: cloudUrl(config) }) })
   const files = archiveFiles(folder, sql, (id, sums) => relay || has(id, sums), { on: relay, bucket: config.r2 && new Bucket(config.r2, me), toBucket: config.files === 'r2' }), pictures = new Pictures()
   let daily: number | null = null
   const book = new AddressBook({
@@ -243,8 +247,7 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
     sql,
     files,
     ignore: config.ignore,
-    // whoever says yes later starts this server anew (main.ts)
-    sorted: !!readMark(folder)?.sorted,
+    sorted,
     there,
     ready: () => local || peers.all().some((p) => p.loaded),
     fresh,
@@ -478,6 +481,7 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
       waiting: peers.left(),
       faults: [...watched.faults].slice(0, 50),
       stuck: watched.stuck.size,
+      tooMuch,
     }
   }
   const said = later(1000, () => {

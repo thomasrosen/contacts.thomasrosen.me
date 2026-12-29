@@ -17,8 +17,7 @@ import { MOST, type Bucket } from './r2'
  * checksum, not by its place, so it can be moved and renamed (scan.ts finds it again).
  *
  * This server never deletes or changes an original, whoever asks for it. It only moves them, into the folder
- * of their month, and what lies there already only after a yes to that (`sorted` in config.ts). What it makes
- * itself (previews, small versions of videos) is in `.contacts`.
+ * of their month. What it makes itself (previews, small versions of videos) is in `.contacts`.
  *
  * As a cloud (`kind: relay`) it is different: originals it is sent are copies of its own, below `.contacts/originals`
  * or in a bucket (r2.ts), and only those it may delete again. Whatever it is set to, it finds what is in any of them.

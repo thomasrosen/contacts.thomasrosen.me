@@ -29,7 +29,7 @@ import { compare, VERSION } from '../version'
  */
 
 type State = 'setup' | 'running' | 'starting' | 'paused' | 'failed' | Exclude<FolderState, 'ok'>
-export type Report = { state: State; why?: string; id?: string; database?: Config['database']; port?: number; folder?: string; name?: string; /** it has one of its own */ password?: boolean; /** at the cloud */ signedIn?: boolean; /** where it can be reached */ addresses?: string[]; /** those of this computer in its networks */ ips?: string[]; address?: string; /** browsers on this computer take its certificate; undefined: can't be told */ trusted?: boolean; cloud?: string; /** those everything is kept the same with, the cloud among them; since 1.5.0 */ servers?: (Server & { connected?: boolean; /** it waits for a yes there; since 1.6.0 */ asked?: boolean })[]; network?: boolean; /** the rest of the YAML file, without what is secret; since 1.3.0 */ config?: Pick<Config, 'kind' | 'copies' | 'files' | 'host' | 'maxStorage' | 'r2' | 'as' | 'ignore' | 'apps' | 'https'> & { deletes: boolean }; /** the whole address book is here, and everything from here is in the cloud */ whole?: boolean; /** nobody said yes yet to putting what is in the folder into folders by date; since 1.8.0 */ unsorted?: boolean; status?: Status; lines: Line[] }
+export type Report = { state: State; why?: string; id?: string; database?: Config['database']; port?: number; folder?: string; name?: string; /** it has one of its own */ password?: boolean; /** at the cloud */ signedIn?: boolean; /** where it can be reached */ addresses?: string[]; /** those of this computer in its networks */ ips?: string[]; address?: string; /** browsers on this computer take its certificate; undefined: can't be told */ trusted?: boolean; cloud?: string; /** those everything is kept the same with, the cloud among them; since 1.5.0 */ servers?: (Server & { connected?: boolean; /** it waits for a yes there; since 1.6.0 */ asked?: boolean })[]; network?: boolean; /** the rest of the YAML file, without what is secret; since 1.3.0 */ config?: Pick<Config, 'kind' | 'copies' | 'files' | 'host' | 'maxStorage' | 'r2' | 'as' | 'ignore' | 'apps' | 'https'> & { deletes: boolean }; /** the whole address book is here, and everything from here is in the cloud */ whole?: boolean; status?: Status; lines: Line[] }
 /** What the app shows, already in words. */
 export type { Line }
 
@@ -50,11 +50,13 @@ async function change(c: Change): Promise<Config> {
   const before = readConfig(file), folder = c.folder ? resolve(c.folder) : before?.folder
   if (!folder) throw new Error('no-folder')
   const moved = folder !== before?.folder
-  // one that was an archive before goes on as it is, and asks (`unsorted`)
-  const anew = (moved || before?.kind !== 'archive') && (c.kind ?? before?.kind ?? DEFAULTS.kind) === 'archive', sorted = c.sort === 'true' || (anew && existsSync(folder) && !asksToSort(folder))
-  if (anew && existsSync(folder) && !sorted) throw new Error('sort')
-  if (sorted && !existsSync(folder)) throw new Error('no-folder')
-  if (sorted && isTooMuch(folder)) throw new Error('too-much')
+  const anew = (moved || before?.kind !== 'archive') && (c.kind ?? before?.kind ?? DEFAULTS.kind) === 'archive'
+  if (anew) {
+    // without looking into it nobody can tell whether it has to be asked
+    if (!existsSync(folder)) throw new Error('no-folder')
+    if (isTooMuch(folder)) throw new Error('too-much')
+    if (c.sort !== 'true' && asksToSort(folder)) throw new Error('sort')
+  }
   const originOf = (address: string) => new URL(/^https?:/.test(address) ? address : `https://${address}`).origin
   const url = c.cloud ? originOf(c.cloud) : (before?.cloud.url ?? DEFAULTS.cloud.url)
   if (c.database && c.database !== 'cloud' && c.database !== 'local') throw new Error('database')
@@ -121,7 +123,7 @@ async function change(c: Change): Promise<Config> {
     next.servers = (next.servers ?? []).filter((s) => s.url !== at)
     if (!serversOf(next).some((s) => s.url === at)) await sessions.set(at, undefined)
   }
-  if (sorted) writeMark(folder, { ...readMark(folder)!, sorted })
+  if (anew) writeMark(folder, { ...readMark(folder)!, sorted: true })
   writeConfig(file, next)
   return next
 }
@@ -214,18 +216,10 @@ function linesOf(state: State, s: Status | undefined): Line[] {
   if (waiting) out.push(line('archive.n-waiting', { n: waiting }))
   if (lost) out.push(line('archive.n-lost', { n: lost }, bad))
   if (faults.length) out.push(line('archive.n-faults', { n: faults.length }, bad))
+  if (s.tooMuch) out.push(line('archive.folder-too-much', undefined, bad))
   if (s.stuck) out.push(line('archive.n-stuck', { n: s.stuck }, bad))
   if (known && cloud?.loaded && cloud.connected && !archived.missing && !lost && !reading.left && !loading.left && !previews && !waiting) out.push(line('archive.all-done'))
   return out
-}
-
-/** The disk can go at any moment. */
-function isUnsorted(folder: string) {
-  try {
-    return asksToSort(folder)
-  } catch {
-    return false
-  }
 }
 
 function start() {
@@ -245,10 +239,6 @@ function start() {
     const addresses = c && addressesOf(c, !!c.https || existsSync(certificateFile(file)))
     const taken = state === 'failed' && /EADDRINUSE/.test(why)
     const r: Report = { state, ...(why && !taken ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? COMPUTER, password: !!c?.password, signedIn: isIn, addresses, ips: ownIps(), address: addresses?.[0], trusted, cloud: c?.cloud.url, servers: c && serversOf(c).map((s) => ({ ...s, ...(state === 'running' ? status?.links?.find((l) => l.url === new URL(s.url).origin) : {}) })), network: c?.network, config: c && { kind: c.kind, copies: c.copies, files: c.files, host: c.host, maxStorage: c.maxStorage, ...(c.r2 ? { r2: { ...c.r2, secret: '' } } : {}), as: c.as, ignore: c.ignore, apps: c.apps, https: c.https, deletes: c.cloud.deleteOriginals }, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: [...linesOf(state, status), ...(taken ? [line('archive.port-taken', { port: String(c?.port) }, { bad: true })] : [])] }
-    if (c?.kind === 'archive' && state === 'running' && isUnsorted(c.folder)) {
-      r.unsorted = true
-      r.lines.push(line('archive.unsorted'))
-    }
     const text = JSON.stringify(r)
     if (text === last) return
     last = text

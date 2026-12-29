@@ -14,8 +14,7 @@ import { dirOf, SAME_TIME, sumsOf, type ArchiveFiles, type DiskRow, type Sums } 
  * copy adds nothing. That something is gone is only believed when the whole folder was looked
  * through without a mistake and the disk is still there.
  *
- * If somebody said yes to it (`sorted` in config.ts), every known file is then put into the folder of its
- * month, also when its date is changed later, and folders with nothing left in them go. What is
+ * Every known file is then put into the folder of its month (`sorted`; not in a home folder), also when its date is changed later, and folders with nothing left in them go. What is
  * skipped here stays where it is, and with it the folder around it.
  */
 

@@ -1468,10 +1468,6 @@
       "de-DE": "Unverändert",
       "en-GB": "Unchanged"
     },
-    "archive.unsorted": {
-      "de-DE": "Der Ordner ist noch nicht nach Datum sortiert",
-      "en-GB": "The folder isn’t sorted by date yet"
-    },
     "archive.usage": {
       "de-DE": "contacts-archiv init | start | status | set | trust | where\n  --config DATEI  --folder ORDNER  --cloud ADRESSE  --cloud-password …  --password …  --name …  --port …\n  --sort true (Unterordner im Ordner durch Ordner nach Datum ersetzen)\n  --delete-in-cloud true | false (Originale in der Cloud löschen, sobald sie hier liegen; normal false)",
       "en-GB": "contacts-archiv init | start | status | set | trust | where\n  --config FILE  --folder FOLDER  --cloud ADDRESS  --cloud-password …  --password …  --name …  --port …\n  --sort true (replace subfolders by folders by date)\n  --delete-in-cloud true | false (delete originals in the cloud once they are here; normally false)"
@@ -4390,10 +4386,6 @@
     "desktop.show-all": {
       "de-DE": "Alle einblenden",
       "en-GB": "Show All"
-    },
-    "desktop.sort": {
-      "de-DE": "Nach Datum sortieren …",
-      "en-GB": "Sort by Date…"
     },
     "desktop.sort-title": {
       "de-DE": "Ordnerstruktur ersetzen?",

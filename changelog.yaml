@@ -25,8 +25,8 @@
         en-GB: If you change the date of a photo, the file moves to the matching folder.
     - area: server
       text:
-        de-DE: Liegt im Ordner schon etwas, fragt die App vorher. Bei schon eingerichteten Ordnern steht die Frage beim Status.
-        en-GB: If there is something in the folder already, the app asks first. For folders already set up, you find the question at the status.
+        de-DE: Liegt im Ordner schon etwas, fragt die App vorher. Schon eingerichtete Ordner werden von selbst sortiert.
+        en-GB: If there is something in the folder already, the app asks first. Folders already set up are sorted by themselves.
     - area: server
       text:
         de-DE: Zwei Fotos mit gleichem Namen aus demselben Monat kommen sich beim Herunterladen nicht mehr in die Quere.

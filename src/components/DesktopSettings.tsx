@@ -202,7 +202,7 @@ function DesktopForm({ state, first, onDone }: { state: DesktopState; first?: bo
   const { report: r, settings } = state, here = form.files === 'here', local = first ? !main : isLocal(state), network = form.host !== 'here', changed = first || JSON.stringify(form) !== JSON.stringify(formOf(state))
   // the session at the server it is kept the same with is over
   const askCloud = !first && here && !local && !!r?.folder && !r.signedIn
-  /** One that is in use already goes on as it is, and is asked about above (Standing). */
+  /** The one that is in use already is not asked about. */
   const asks = async (folder: string) => form.kind === 'archive' && sorted !== folder && (first || folder !== r?.folder || r.config?.kind === 'relay') && !!(await desktop?.asksToSort?.(folder))
   const choose = async () => {
     const folder = await desktop?.chooseFolder(form.folder)
@@ -370,10 +370,8 @@ function DesktopForm({ state, first, onDone }: { state: DesktopState; first?: bo
 
 /** How the server on this computer stands, and what can be done about it. */
 function Standing({ state: { report: r, settings } }: { state: DesktopState }) {
-  const [sorting, setSorting] = useState(false), [error, setError] = useState('')
   if (!settings.server || !r) return null
   const running = r.state === 'running'
-  const sort = () => (setSorting(false), void desktop!.setServer({ folder: r.folder, sort: 'true' }).then(setError))
   return (
     <Group title={tr('desktop.status')}>
       {r.lines.map((l) => ({ ...l, text: textOfLine(l) })).map((l) => (
@@ -389,13 +387,8 @@ function Standing({ state: { report: r, settings } }: { state: DesktopState }) {
           </span>
         </div>
       ))}
-      {(r.why || error) && <About>{r.why || error}</About>}
+      {r.why && <About>{r.why}</About>}
       <div className="flex flex-wrap gap-2 px-3 py-2.5">
-        {r.unsorted && (
-          <Button type="button" size="sm" onClick={() => setSorting(true)}>
-            {tr('desktop.sort')}
-          </Button>
-        )}
         {running && <Act label={tr('archive.pause')} what="pause" />}
         {r.state === 'paused' && <Act label={tr('archive.resume')} what="resume" />}
         {r.state === 'failed' && <Act label={tr('archive.restart')} what="restart" />}
@@ -403,7 +396,6 @@ function Standing({ state: { report: r, settings } }: { state: DesktopState }) {
         {r.trusted === false && <Act label={tr('archive.trust')} what="trust" />}
         {r.state !== 'no-folder' && <Act label={tr('archive.folder-show')} what="show-folder" />}
       </div>
-      <SortDialog open={sorting} onNo={() => setSorting(false)} onYes={sort} />
     </Group>
   )
 }
