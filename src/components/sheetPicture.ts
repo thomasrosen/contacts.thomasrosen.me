@@ -1,5 +1,6 @@
 import { isPdf } from '@/model/media'
-import { fullSrc, mediaFile, mediaOf, mediaSrc } from '@/model/mediaStore'
+import { mediaOf } from '@/model/mediaStore'
+import { fullSrc, mediaFile, mediaSrc } from '@/model/mediaPictures'
 import { LONGEST, pdfPicture } from '@/model/pdfPicture'
 import { drawStraight, free, levelsOf, pictureOf, type Picture } from '@/model/sheetDraw'
 import type { Laid } from '@/model/sheetLaid'

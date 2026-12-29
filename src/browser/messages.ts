@@ -1,5 +1,5 @@
 import type { ServerKind } from '../server/kinds'
-import type { PeerState } from '../server/peers'
+import type { PeerState } from '../server/peerTypes'
 
 /*
  * What the pages and the server of this browser say to each other (server.worker.ts, page.ts).
