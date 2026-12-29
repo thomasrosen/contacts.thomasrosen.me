@@ -29,8 +29,8 @@ export function MapOptions() {
   const sheets = library().live.filter((m) => m.props.sheet).length
   const count = (n: number) => <span className="text-xs text-muted-foreground tabular-nums">{n.toLocaleString(locale)}</span>
   return (
-    <FilterOptions>
-      <FilterGroup title={tr('mapOptions.on-map')}>
+    <FilterOptions title={tr('mapOptions.on-map')}>
+      <FilterGroup>
         <SwitchRow label={tr('common.persons')} extra={count(liveThings(doc, KIND.person).length)} checked={shown.people} onChange={(people) => set({ people })} />
         <SwitchRow label={tr('common.orgs')} extra={count(liveThings(doc, KIND.org).length)} checked={orgs} onChange={(on) => set({ orgs: on, categories: [] })} />
         {orgs &&

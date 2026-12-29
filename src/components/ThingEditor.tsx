@@ -31,6 +31,7 @@ import {
   isPlaceLink,
   kindOf,
   linkEnded,
+  linkLabel,
   linkOf,
   linksOf,
   liveSocialServices,
@@ -48,6 +49,8 @@ import {
   type Link,
   dateVal,
 } from '@/model/ops'
+import type { AddressMatch } from '@/model/addressSearch'
+import { aboutThing } from '@/model/listFind'
 import { oldTitle, type OldKey } from '@/model/cardNote'
 import { addressesByOrg } from '@/model/places'
 import { isLead, orgSubInfo } from '@/model/orgTree'
@@ -68,6 +71,7 @@ import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
 import { EditThing, hasPeriod, PropRow } from './Fields'
 import { Notes } from './Notes'
 import { AddRow, AddRowContent, addRowClass, Group, ReadOnly, useReadOnly } from './Grouped'
+import { FindGroup } from './ListFind'
 import { pageIs, startEditing, useEditing, useWide } from '@/hooks/useEditing'
 import { HistoryDialog } from './PersonDialogs'
 import { usePhotoUpload } from './PhotoUpload'
@@ -258,49 +262,56 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
   const visitors = isOrg ? byPerson((addressesByOrg(doc).get(id) ?? []).filter((e) => kindOf(e.t) === KIND.person)) : []
   const count = new Set([...others.map((o) => o.other), ...visitors.map((ms) => ms[0].id)]).size
   if (useReadOnly() && !count && !personInTree(doc, id, useUi.getState().treeOptions)) return null
+  const row = ({ other, links, name }: (typeof others)[number]) => {
+    const ot = getThing(doc, other)
+    const sub = personSubInfo(doc, other, ot)
+    const open = () => select({ kind: 'pair', a: id, b: other })
+    const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: dateVal(l.t, 'start'), end: dateVal(l.t, 'end') }))) : ''
+    return (
+      <div key={other} data-person-menu={other} className={cn('flex gap-3 px-3 py-2 hover:bg-muted/50', links.length === 1 && 'items-center')}>
+        <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title={tr('common.open')}>
+          <ThingAvatar thing={ot} size={36} />
+        </button>
+        <div className="min-w-0 flex-1">
+          <button className="block w-full min-w-0 text-left" onClick={open}>
+            <span className="block truncate text-sm font-medium">{name}</span>
+            {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+            {links.length === 1 ? <LinkSummary l={links[0]} id={id} /> : span && <span className="block truncate text-xs text-muted-foreground">{span}</span>}
+          </button>
+          {links.length > 1 && (
+            // several connections to one person: a small timeline, each dot in its connection's colour
+            <ol className="mt-1.5">
+              {links.map((l, i) => (
+                <li key={l.id} className="relative pb-2 pl-4 last:pb-0">
+                  <Dot color={categoryOf(doc, l.category).color} className="absolute top-2 left-0 size-2" />
+                  {i < links.length - 1 && <span className="absolute top-[18px] bottom-0 left-[3.5px] w-px bg-border" />}
+                  <button className="block w-full min-w-0 text-left" onClick={open}>
+                    <LinkSummary l={l} id={id} dot={false} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </div>
+    )
+  }
+  // who is both stands there twice, once for each
+  const items: ({ other: string; links: Link[]; name: string; at?: undefined } | { other: string; at: AddressMatch[] })[] = [...others, ...visitors.map((at) => ({ other: at[0].id, at }))]
+  const about = (x: (typeof items)[number]) => {
+    const it = aboutThing(doc, x.other)
+    if (x.at) return it
+    const kinds = x.links.map((l) => linkLabel(categoryOf(doc, l.category), l, id))
+    return { text: [it.text, ...kinds.map((k) => k.text), ...x.links.map((l) => wordText(doc, val(l.t, 'role')))].join('\n'), facets: [...kinds.map((k) => ({ of: 'links', key: k.text, label: k.text, color: k.color })), ...it.facets] }
+  }
   return (
-    <Group title={`${isOrg ? tr('common.persons') : tr('common.connections')} (${count})`} action={!isOrg && others.length > 1 && <PeopleSortButton list="connectionSort" />}>
-      {!isOrg && <TreeRow id={id} />}
-      {others.map(({ other, links, name }) => {
-        const ot = getThing(doc, other)
-        const sub = personSubInfo(doc, other, ot)
-        const open = () => select({ kind: 'pair', a: id, b: other })
-        const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: dateVal(l.t, 'start'), end: dateVal(l.t, 'end') }))) : ''
-        return (
-          <div key={other} data-person-menu={other} className={cn('flex gap-3 px-3 py-2 hover:bg-muted/50', links.length === 1 && 'items-center')}>
-            <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title={tr('common.open')}>
-              <ThingAvatar thing={ot} size={36} />
-            </button>
-            <div className="min-w-0 flex-1">
-              <button className="block w-full min-w-0 text-left" onClick={open}>
-                <span className="block truncate text-sm font-medium">{name}</span>
-                {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-                {links.length === 1 ? <LinkSummary l={links[0]} id={id} /> : span && <span className="block truncate text-xs text-muted-foreground">{span}</span>}
-              </button>
-              {links.length > 1 && (
-                // several connections to one person: a small timeline, each dot in its connection's colour
-                <ol className="mt-1.5">
-                  {links.map((l, i) => (
-                    <li key={l.id} className="relative pb-2 pl-4 last:pb-0">
-                      <Dot color={categoryOf(doc, l.category).color} className="absolute top-2 left-0 size-2" />
-                      {i < links.length - 1 && <span className="absolute top-[18px] bottom-0 left-[3.5px] w-px bg-border" />}
-                      <button className="block w-full min-w-0 text-left" onClick={open}>
-                        <LinkSummary l={l} id={id} dot={false} />
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
-          </div>
-        )
-      })}
-      {visitors.map((ms) => (
-        <PersonRow key={`address-${ms[0].id}`} matches={ms} where={false} onOpen={() => clickThing(ms[0].id, false)} />
-      ))}
+    <FindGroup title={`${isOrg ? tr('common.persons') : tr('common.connections')} (${count})`} sort={!isOrg && others.length > 1 && <PeopleSortButton list="connectionSort" />} items={items} about={about} rows={(found, finding) => (<>
+      {!isOrg && !finding && <TreeRow id={id} />}
+      {found.map((x) => (x.at ? <PersonRow key={`address-${x.other}`} matches={x.at} where={false} onOpen={() => clickThing(x.other, false)} /> : row(x)))}
+    </>)}>
       <AddRow label={tr('common.person-add')} onClick={() => setAdding(true)} />
       <ConnectionAddDialog ends={[id, ['person']]} open={adding} onOpenChange={setAdding} />
-    </Group>
+    </FindGroup>
   )
 }
 

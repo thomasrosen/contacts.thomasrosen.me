@@ -8,6 +8,7 @@ import { useApp, type Selection } from '@/context'
 import { facetLabel, FACET_TITLE, type AddressParts, type AdrFacet } from '@/model/address'
 import { addressMatches, matchText, type AddressMatch } from '@/model/addressSearch'
 import { adrPeriod, displayName, getThing, kindOf, personSubInfo, val } from '@/model/ops'
+import { aboutThing } from '@/model/listFind'
 import { facetQuery } from '@/model/mapLinks'
 import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
 import { eventOf, newestFirst } from '@/model/events'
@@ -15,6 +16,7 @@ import { categoriesOf, houseOf, placesWith } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { EventRow } from './EventRow'
 import { addRowClass, Group } from './Grouped'
+import { FindGroup } from './ListFind'
 import { PlacePage } from './PlacePage'
 import { CategoryBadges, PlaceRow } from './PlaceParts'
 import { MapButtons } from './MapLinks'
@@ -146,6 +148,7 @@ function FacetPeople({ facet, parts, from }: { facet: AdrFacet; parts: AddressPa
   const isOrg = (ms: AddressMatch[]) => kindOf(ms[0].t) === KIND.org
   const people = all.filter((ms) => !isOrg(ms)), orgs = all.filter(isOrg)
   // someone already listed above is not repeated below
+  const rows = (list: AddressMatch[][]) => list.map((ms) => <PersonRow key={ms[0].id} matches={ms} onOpen={() => clickThing(ms[0].id, false)} />)
   const textOnly = byPerson(text.filter((m) => !all.some((g) => g[0].id === m.id)))
   return (
     <div className="pb-8">
@@ -157,19 +160,12 @@ function FacetPeople({ facet, parts, from }: { facet: AdrFacet; parts: AddressPa
       <NamedPlaces facet={facet} parts={parts} />
       {facet !== 'postalCode' && <FactsSection on={[placeIdOf(facet, parts)]} />}
       {orgs.length > 0 && (
-        <Group title={tr('common.n-orgs-count', { n: orgs.length })}>
-          {orgs.map((ms) => (
-            <PersonRow key={ms[0].id} matches={ms} onOpen={() => clickThing(ms[0].id, false)} />
-          ))}
-        </Group>
+        <FindGroup title={tr('common.n-orgs-count', { n: orgs.length })} items={orgs} about={(ms) => aboutThing(doc, ms[0].id)} rows={rows} />
       )}
       {(people.length > 0 || (!orgs.length && !events.length)) && (
-        <Group title={tr('common.n-persons-count', { n: people.length })}>
-          {people.map((ms) => (
-            <PersonRow key={ms[0].id} matches={ms} onOpen={() => clickThing(ms[0].id, false)} />
-          ))}
+        <FindGroup title={tr('common.n-persons-count', { n: people.length })} items={people} about={(ms) => aboutThing(doc, ms[0].id)} rows={rows}>
           {!people.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('common.nobody')}</p>}
-        </Group>
+        </FindGroup>
       )}
       {events.length > 0 && (
         <Group title={tr('addressPeople.n-events', { n: events.length })}>

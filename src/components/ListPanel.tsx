@@ -21,8 +21,10 @@ import { AppHeader, ListHeader } from './MainViewSwitch'
 import { noCallout, PersonContextMenu } from './PersonActions'
 import { PresenceDots } from './PresenceDots'
 import { ListSearch } from './Search'
+import { SortButton } from './SortButton'
 import { ThingAvatar } from './ThingAvatar'
 import { TopFade } from './TopFade'
+import { SORTS } from './viewChoices'
 
 /** first letter for the A–Z sections (accents folded, other characters under #) */
 const initialOf = (name: string) => {
@@ -52,7 +54,7 @@ function sortItems(doc: Y.Doc, items: Item[], sort: Sort, me: string): Item[] {
 }
 
 export const ListPanel = memo(function ListPanel({ presence }: { presence: PresenceState[] }) {
-  const { doc, user, view, filter, selection, picked, compact, side } = useApp()
+  const { doc, user, view, filter, setFilter, selection, picked, compact, side } = useApp()
   // changes show up a moment later, never in the way of typing
   const version = useDocVersion(doc, { throttleMs: 150 })
   // the rows only change when something they show changed (not e.g. a typed note)
@@ -90,7 +92,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
       {/* under the pinned letter */}
       <TopFade className="z-10 h-(--head)" />
       <div className="absolute inset-x-0 top-0 z-30 grid gap-2.5 pr-[calc(var(--safe-r)+0.75rem)] pl-[calc(var(--safe-l)+0.75rem)] pt-[calc(var(--safe-t)+0.5rem)] pb-3">
-        {compact ? <AppHeader /> : <ListHeader title={`${items.length.toLocaleString(locale)} ${trash ? tr('list.in-trash') : tr('list.contact', { n: items.length })}`} />}
+        {compact ? <AppHeader /> : <ListHeader title={`${items.length.toLocaleString(locale)} ${trash ? tr('list.in-trash') : tr('list.contact', { n: items.length })}`} action={items.length > 1 && <SortButton labels={SORTS} value={{ by: filter.sort }} onChange={({ by }) => setFilter({ ...filter, sort: by })} />} />}
       </div>
 
       <VirtualList

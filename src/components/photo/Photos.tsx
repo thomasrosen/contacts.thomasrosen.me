@@ -207,8 +207,7 @@ function Grid({ things }: { things: string[] }) {
         </div>
       </div>
       <FilterOptions>
-        <FilterGroup title={tr('common.photos')}>
-          <LooseRow />
+        <FilterGroup>
           <StacksRow />
           <SwitchRow label={tr('photos.crop-square')} checked={squares} onChange={(photoSquares) => useUi.getState().set({ photoSquares })} />
         </FilterGroup>
@@ -220,12 +219,6 @@ function Grid({ things }: { things: string[] }) {
 function StacksRow() {
   const on = useUi((u) => u.photoStacks)
   return <SwitchRow label={tr('photos.stacks')} checked={on} onChange={(photoStacks) => useUi.getState().set({ photoStacks })} />
-}
-
-function LooseRow() {
-  const { filter, setFilter } = useApp()
-  const on = filter.tokens.some((t) => t.k === 'kind' && t.id === LOOSE)
-  return <SwitchRow label={tr('photos.unassigned')} checked={on} onChange={(v) => setFilter({ ...filter, tokens: [...filter.tokens.filter((t) => t.k !== 'kind' || t.id !== LOOSE), ...(v ? [{ k: 'kind' as const, id: LOOSE }] : [])] })} />
 }
 
 /** One photo: whole, in a tile of its own shape, or cut to a square. */

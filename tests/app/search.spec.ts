@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test'
-import { expect, newPerson, openApp, test } from './app'
+import { addLink, createThing } from '@/model/ops'
+import { KIND } from '@/model/schema'
+import { expect, newFamily, newPerson, openApp, test } from './app'
+import { device } from './server'
 
 const finds = (page: Page) => page.getByRole('dialog', { name: 'Suchen' })
 /** A finger that pulls down from the top of the window. */
@@ -81,4 +84,39 @@ test('Das Suchfeld wächst mit Filtern und Text bis zu drei Zeilen, und Enter su
   await field.fill('')
   await field.press('Backspace')
   expect(await starts()).toEqual({ right: 0, down: 0 })
+})
+
+test('Im leeren Suchfeld steht, wonach sich filtern lässt; ein Tipp setzt es hinein', async ({ page }) => {
+  const { id, name } = await newFamily()
+  await openApp(page, id, { view: 'contacts' })
+  const field = page.locator('[data-search-field]').filter({ visible: true })
+  await field.click()
+  await page.getByRole('button', { name: /^Organisationen/ }).click()
+  await expect(page.getByRole('button', { name: 'Organisationen entfernen' })).toBeVisible()
+  // now it would change nothing any more
+  await expect(page.locator('[data-find]').filter({ hasText: 'Personen' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveCount(0)
+  await field.press('Backspace')
+  await expect(page.getByRole('button', { name: 'Organisationen entfernen' })).toHaveCount(0)
+})
+
+test('Eine Liste auf einer Seite hat neben dem Sortieren ihre eigene Suche', async ({ page }) => {
+  const { id, family } = await newFamily(), d = await device()
+  const friends = ['Rosa', 'Tilda'].map((given) => createThing(d.doc, 'test', KIND.person, [{ key: 'givenName', value: given }, { key: 'familyName', value: family }]))
+  for (const friend of friends) addLink(d.doc, 'test', id, friend, 'knows', 'both')
+  await d.close()
+  await openApp(page, id, { open: { kind: 'things', ids: [id] } })
+  const list = page.locator('section').filter({ has: page.getByRole('heading', { name: /^Verbindungen/ }) }).last(), row = (given: string) => list.getByText(`${given} ${family}`)
+  await expect(row('Maria')).toBeVisible()
+  await list.getByRole('button', { name: 'Liste durchsuchen' }).click()
+  const field = list.getByRole('textbox', { name: 'Liste durchsuchen' })
+  await expect(field).toBeFocused()
+  await page.locator('[data-slot=popover-content] [data-find] button').filter({ hasText: '2' }).click()
+  await expect(row('Maria')).toHaveCount(0)
+  await expect(row('Tilda')).toBeVisible()
+  await field.fill('rosa')
+  await expect(row('Rosa')).toBeVisible()
+  await expect(row('Tilda')).toHaveCount(0)
+  await list.getByRole('button', { name: 'Suche schließen' }).click()
+  await expect(row('Maria')).toBeVisible()
 })

@@ -20,8 +20,8 @@ export function CalendarFilter({ onAdd }: { /** a holiday of one's own */ onAdd:
   const hidden = useUi((u) => u.eventsHidden), holidays = useUi((u) => u.holidays), { set } = useUi.getState()
   const without = <T,>(list: T[], x: T, on: boolean) => (on ? list.filter((y) => y !== x) : [...list, x])
   return (
-    <FilterOptions>
-      <FilterGroup title={tr('common.calendar')}>
+    <FilterOptions title={tr('common.calendar')}>
+      <FilterGroup>
         {LIST_KINDS.map((k) => (
           <SwitchRow key={k.id} label={k.label} checked={!hidden.includes(k.id)} onChange={(on) => set({ eventsHidden: without(hidden, k.id, on) })} />
         ))}
