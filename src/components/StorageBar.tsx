@@ -9,7 +9,7 @@ import type { Used } from '@/server/homes'
  * statistics (StorageCards.tsx) and under each server (SyncOverview.tsx).
  */
 
-export type StoragePart = LocalPart | Exclude<keyof Used, 'free'>
+export type StoragePart = LocalPart | Exclude<keyof Used, 'free' | 'most'>
 /** always these colours, however much each takes */
 export const PARTS: Record<StoragePart, { label: string; hint?: string; color: string }> = {
   contacts: { label: tr('common.contacts'), hint: tr('storage.contacts-hint'), color: 'bg-[#ff3b30] dark:bg-[#ff453a]' },
@@ -41,11 +41,14 @@ export const StorageBar = ({ segments, className }: { segments: Segment[]; class
 /** The parts of one server in a small space: the bar, and below it what each colour is. */
 export function StorageUse({ parts, free }: { parts: Partial<Record<StoragePart, number>>; /** still free on its disk */ free?: number }) {
   const all = (Object.entries(parts) as [StoragePart, number][]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]), total = all.reduce((n, [, bytes]) => n + bytes, 0)
-  if (!total) return null
+  // with what is still free the bar is as long as everything it may take
+  const most = total + (free ?? 0)
+  if (!most) return null
   return (
     <span className="mt-1 block text-xs text-muted-foreground tabular-nums">
-      {[tr('storage.total', { size: fmtBytes(total) }), free !== undefined && tr('archive.free', { size: fmtBytes(free) })].filter(Boolean).join(' · ')}
-      <StorageBar className="mt-1.5 h-2.5" segments={all.map(([key, bytes]) => ({ key, color: PARTS[key].color, share: bytes / total }))} />
+      {[free === undefined ? tr('storage.total', { size: fmtBytes(total) }) : tr('storage.total-of', { size: fmtBytes(total), of: fmtBytes(most) }), free !== undefined && tr('archive.free', { size: fmtBytes(free) })].filter(Boolean).join(' · ')}
+      <StorageBar className="mt-1.5 h-2.5" segments={all.map(([key, bytes]) => ({ key, color: PARTS[key].color, share: bytes / most }))} />
+      {free === 0 && <span className="mt-1.5 block text-amber-700 dark:text-amber-400">{tr('storage.no-room')}</span>}
       <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
         {all.map(([key, bytes]) => (
           <span key={key} className="flex items-center gap-1.5">

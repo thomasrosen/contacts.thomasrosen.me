@@ -10,6 +10,28 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.4.0
+  summary:
+    de-DE: Die Desktop-App zeigt, unter welchen Adressen dein Server erreichbar ist, und gleicht das Adressbuch mit einem hinzugefügten Server ab. Bei jedem Server steht, wie viel Platz belegt und frei ist.
+    en-GB: The desktop app shows at which addresses your server can be reached and syncs the address book with a server you add. Each server shows how much space is used and free.
+  changes:
+    - area: server
+      text:
+        de-DE: Port und IP-Adresse sind einstellbar, nur für diesen Computer oder fürs ganze Netzwerk.
+        en-GB: Port and IP address can be set, only for this computer or for the whole network.
+    - area: server
+      text:
+        de-DE: „Abgleichen“ bei einem Server, der bisher nur Originale lieferte.
+        en-GB: “Sync” for a server that only provided originals so far.
+    - area: general
+      text:
+        de-DE: „Speicherplatz begrenzen“ für die ganze App oder den eigenen Server. Ohne Grenze zählt, was auf der Festplatte frei ist.
+        en-GB: “Limit Space” for the whole app or your own server. Without a limit, what is free on the disk counts.
+    - area: general
+      text:
+        de-DE: „Dieser Computer“ ist aufgeräumt, Seltenes steht unter „Erweitert“.
+        en-GB: “This Computer” is tidied up, rare settings are under “Advanced”.
+
 - version: 1.3.1
   summary:
     de-DE: Die Suche fragt jetzt einfach nach, was du meinst.

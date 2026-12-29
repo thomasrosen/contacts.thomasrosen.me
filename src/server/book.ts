@@ -64,6 +64,8 @@ export type BookHost = {
   used?: () => Partial<Used>
   /** how much there is room for (bytes), for the statistics */
   limits: { database: number; files: number }
+  /** the most everything together may take (`Used`) */
+  most?: number
   files: FileStore
   cut: MediaHost['cut']
   clients: () => Iterable<Client>
@@ -318,8 +320,11 @@ export class AddressBook {
   /** What takes how much space here. */
   used(): Used {
     const { sql, databaseBytes, used } = this.host, sum = (table: string) => sql.exec<{ n: number }>(`SELECT COALESCE(SUM(size), 0) AS n FROM ${table}`).toArray()[0].n
-    const contacts = this.totalSize(), portraits = sum('photos'), backups = sum('backups'), { originals, previews } = this.media.stats(), own = used?.() ?? {}
-    return { originals, contacts, backups, data: Math.max(0, databaseBytes() - contacts - portraits - backups), ...own, previews: (own.previews ?? previews) + portraits }
+    const contacts = this.totalSize(), portraits = sum('photos'), backups = sum('backups'), { originals, previews } = this.media.stats(), own = used?.() ?? {}, { most } = this.host
+    const all: Used = { originals, contacts, backups, data: Math.max(0, databaseBytes() - contacts - portraits - backups), ...own, previews: (own.previews ?? previews) + portraits }
+    if (!most) return all
+    const left = Math.max(0, most - all.originals - all.previews - all.contacts - all.data - all.backups)
+    return { ...all, most, free: Math.min(all.free ?? Infinity, left) }
   }
 
   private getMeta(key: string) {

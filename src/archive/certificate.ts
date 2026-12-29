@@ -66,10 +66,11 @@ export async function isTrusted(config: string): Promise<boolean | undefined> {
 export const trust = (config: string) => process.platform === 'darwin' && spawnSync('security', ['add-trusted-cert', '-r', 'trustRoot', '-p', 'ssl', '-k', join(homedir(), 'Library/Keychains/login.keychain-db'), fileOf(config, 'cert')]).status === 0
 export const certificateFile = (config: string) => fileOf(config, 'cert')
 
+/** The addresses of this computer in its networks. */
+export const ownIps = () => Object.values(networkInterfaces()).flat().flatMap((n) => (n && !n.internal && n.family === 'IPv4' ? [n.address] : []))
 /** Where it can be reached: from this computer, and at home if it is let. */
-export function addressesOf({ port, network }: Pick<Config, 'port' | 'network'>, secure: boolean): string[] {
+export function addressesOf({ port, network, host }: Pick<Config, 'port' | 'network' | 'host'>, secure: boolean): string[] {
   const here = [...(secure ? [`https://localhost:${port}`] : []), `http://localhost:${port}`]
   if (!network || !secure) return here
-  const ips = Object.values(networkInterfaces()).flat().flatMap((n) => (n && !n.internal && n.family === 'IPv4' ? [n.address] : []))
-  return [...here, ...[localName(), ...ips].map((h) => `https://${h}:${port}`)]
+  return [...here, ...(host ? [host] : [localName(), ...ownIps()]).map((h) => `https://${h}:${port}`)]
 }

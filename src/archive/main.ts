@@ -7,9 +7,11 @@ import { number, tr, type Key } from '../i18n'
 import { fmtBytes } from '../lib/bytes'
 import { Access, signIn } from '../model/session'
 import { openArchive, type Status } from './archive'
-import { addressesOf, certificateFile, certificateOf, isTrusted, trust } from './certificate'
+import { addressesOf, certificateFile, certificateOf, isTrusted, ownIps, trust } from './certificate'
 import { claim, COMPUTER, configFile, databaseOf, DEFAULTS, hashed, readConfig, readMark, stateOf, writeConfig, writeMark, writeWhole, type Config, type FolderState, type Mark } from './config'
 import { cloudUrl, fileSessions, sessionFile } from './sessions'
+import { isIP } from 'node:net'
+import { bytesOf } from '../server/size'
 import { Bucket, type R2 } from './r2'
 import { openDoor } from './web'
 import { compare, VERSION } from '../version'
@@ -26,13 +28,13 @@ import { compare, VERSION } from '../version'
  */
 
 type State = 'setup' | 'running' | 'starting' | 'paused' | 'failed' | Exclude<FolderState, 'ok'>
-export type Report = { state: State; why?: string; id?: string; database?: Config['database']; port?: number; folder?: string; name?: string; /** it has one of its own */ password?: boolean; /** at the cloud */ signedIn?: boolean; /** where it can be reached */ addresses?: string[]; address?: string; /** browsers on this computer take its certificate; undefined: can't be told */ trusted?: boolean; cloud?: string; network?: boolean; /** the rest of the YAML file, without what is secret; since 1.3.0 */ config?: Pick<Config, 'kind' | 'copies' | 'files' | 'r2' | 'as' | 'ignore' | 'apps' | 'https'> & { deletes: boolean }; /** the whole address book is here, and everything from here is in the cloud */ whole?: boolean; status?: Status; lines: Line[] }
+export type Report = { state: State; why?: string; id?: string; database?: Config['database']; port?: number; folder?: string; name?: string; /** it has one of its own */ password?: boolean; /** at the cloud */ signedIn?: boolean; /** where it can be reached */ addresses?: string[]; /** those of this computer in its networks */ ips?: string[]; address?: string; /** browsers on this computer take its certificate; undefined: can't be told */ trusted?: boolean; cloud?: string; network?: boolean; /** the rest of the YAML file, without what is secret; since 1.3.0 */ config?: Pick<Config, 'kind' | 'copies' | 'files' | 'host' | 'maxStorage' | 'r2' | 'as' | 'ignore' | 'apps' | 'https'> & { deletes: boolean }; /** the whole address book is here, and everything from here is in the cloud */ whole?: boolean; status?: Status; lines: Line[] }
 /** What the app shows, already in words. */
 export type Line = { text: string; bad?: boolean; part?: number }
 
 const { values: given, positionals } = parseArgs({
   allowPositionals: true,
-  options: { config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, database: { type: 'string' }, as: { type: 'string' }, 'delete-in-cloud': { type: 'string' }, 'new-database': { type: 'boolean' }, kind: { type: 'string' }, copies: { type: 'string' } },
+  options: { config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, database: { type: 'string' }, as: { type: 'string' }, 'delete-in-cloud': { type: 'string' }, 'new-database': { type: 'boolean' }, kind: { type: 'string' }, copies: { type: 'string' }, host: { type: 'string' }, 'max-storage': { type: 'string' } },
 })
 const file = configFile(given.config), stateFile = file.replace(/\.ya?ml$/, '') + '.state.json'
 /** what a server is called as long as nobody says otherwise */
@@ -41,7 +43,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 // ---------------------------------------------------------------- settings
 
-export type Change = { folder?: string; name?: string; port?: string; database?: string; /** '': none */ password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string; 'delete-in-cloud'?: string; kind?: string; copies?: string; files?: string; /** an empty `secret` stays as it is */ r2?: R2; ignore?: string[]; apps?: string[]; /** null: the one it makes itself */ https?: Config['https'] | null }
+export type Change = { folder?: string; name?: string; port?: string; database?: string; /** '': none */ password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string; 'delete-in-cloud'?: string; /** '': at all addresses */ host?: string; /** '': no limit */ 'max-storage'?: string; kind?: string; copies?: string; files?: string; /** an empty `secret` stays as it is */ r2?: R2; ignore?: string[]; apps?: string[]; /** null: the one it makes itself */ https?: Config['https'] | null }
 /** What is not said stays as it is. Throws when the folder can't be used. */
 async function change(c: Change): Promise<Config> {
   const before = readConfig(file), folder = c.folder ? resolve(c.folder) : before?.folder
@@ -62,6 +64,8 @@ async function change(c: Change): Promise<Config> {
     ...(c.database ? { database: c.database as Config['database'] } : {}),
     ...(c.network !== undefined ? { network: c.network === 'true' } : {}),
     ...(c.as !== undefined ? { as: c.as } : {}),
+    ...(c.host !== undefined ? { host: c.host || undefined } : {}),
+    ...(c['max-storage'] !== undefined ? { maxStorage: c['max-storage'] || undefined } : {}),
     ...(c.kind ? { kind: c.kind as Config['kind'] } : {}),
     ...(c.copies ? { copies: Math.min(20, Math.max(1, Math.round(Number(c.copies)) || 1)) } : {}),
     ...(c.files ? { files: c.files as Config['files'] } : {}),
@@ -73,6 +77,8 @@ async function change(c: Change): Promise<Config> {
     cloud: { url, ...(before?.cloud.password !== undefined && url === before.cloud.url && !c['cloud-password'] ? { password: before.cloud.password } : {}), deleteOriginals: c['delete-in-cloud'] !== undefined ? c['delete-in-cloud'] === 'true' : url === before?.cloud.url && before.cloud.deleteOriginals === true },
   }
   if (c.https === null) delete next.https
+  if (next.host && !isIP(next.host)) throw new Error('host')
+  if (next.maxStorage && !bytesOf(next.maxStorage)) throw new Error('size')
   if (!Number.isInteger(next.port) || next.port < 1 || next.port > 65535) throw new Error('port')
   if (!['archive', 'relay'].includes(next.kind) || !['folder', 'r2'].includes(next.files)) throw new Error('kind')
   if (next.https && !Object.values(next.https).every((f) => existsSync(f))) throw new Error('https')
@@ -111,7 +117,7 @@ async function exchangeOld(c: Config): Promise<Config> {
 }
 const signedIn = (c: Config) => sessions.get(cloudUrl(c)).then((s) => !!s)
 /** What is said when settings can't be used. */
-const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated', 'cloud-newer': 'archive.cloud-newer', r2: 'archive.r2-refused', https: 'archive.https-refused', port: 'archive.port-wrong' }
+const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated', 'cloud-newer': 'archive.cloud-newer', r2: 'archive.r2-refused', https: 'archive.https-refused', port: 'archive.port-wrong', host: 'archive.host-wrong', size: 'archive.size-wrong' }
 
 async function init() {
   const known = readConfig(file)
@@ -167,7 +173,8 @@ function linesOf(state: State, s: Status | undefined): Line[] {
   else out.push(fit !== 'fits' ? { text: tr(fit === 'newer' ? 'archive.cloud-newer' : 'archive.cloud-outdated'), bad: true } : cloud.rejected ? { text: tr('archive.cloud-rejected'), bad: true } : !cloud.connected ? { text: tr('archive.cloud-offline') } : cloud.outdated ? { text: tr('archive.cloud-outdated'), bad: true } : !cloud.loaded ? { text: tr('archive.cloud-loading', { part: Math.round(cloud.part * 100) }), part: cloud.part } : { text: tr('archive.cloud-connected') })
   out.push({ text: tr('archive.n-files', { n: number(files.n), size: fmtBytes(files.bytes) }) })
   if (reading.left) out.push({ text: tr('archive.n-reading', { n: number(reading.left) }), part: reading.done / (reading.done + reading.left) })
-  if (loading.full) out.push({ text: tr('archive.disk-full'), bad: true })
+  if (s.over) out.push({ text: tr('archive.no-room'), bad: true })
+  else if (loading.full) out.push({ text: tr('archive.disk-full'), bad: true })
   if (cloud?.loaded && archived.missing) out.push({ text: tr('archive.n-missing', { n: number(archived.missing), size: fmtBytes(archived.missingBytes) }) })
   if (previews && cloud) out.push({ text: tr('archive.n-previews', { n: number(previews) }) })
   if (waiting) out.push({ text: tr('archive.n-waiting', { n: number(waiting) }) })
@@ -192,7 +199,8 @@ function start() {
       })
     }
     const addresses = c && addressesOf(c, !!c.https || existsSync(certificateFile(file)))
-    const r: Report = { state, ...(why ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? COMPUTER, password: !!c?.password, signedIn: isIn, addresses, address: addresses?.[0], trusted, cloud: c?.cloud.url, network: c?.network, config: c && { kind: c.kind, copies: c.copies, files: c.files, ...(c.r2 ? { r2: { ...c.r2, secret: '' } } : {}), as: c.as, ignore: c.ignore, apps: c.apps, https: c.https, deletes: c.cloud.deleteOriginals }, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: linesOf(state, status) }
+    const taken = state === 'failed' && /EADDRINUSE/.test(why)
+    const r: Report = { state, ...(why && !taken ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? COMPUTER, password: !!c?.password, signedIn: isIn, addresses, ips: ownIps(), address: addresses?.[0], trusted, cloud: c?.cloud.url, network: c?.network, config: c && { kind: c.kind, copies: c.copies, files: c.files, host: c.host, maxStorage: c.maxStorage, ...(c.r2 ? { r2: { ...c.r2, secret: '' } } : {}), as: c.as, ignore: c.ignore, apps: c.apps, https: c.https, deletes: c.cloud.deleteOriginals }, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: [...linesOf(state, status), ...(taken ? [{ text: tr('archive.port-taken', { port: String(c?.port) }), bad: true }] : [])] }
     const text = JSON.stringify(r)
     if (text === last) return
     last = text

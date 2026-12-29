@@ -7,7 +7,7 @@ import { unpack } from '../server/pack'
 import { stays, type Find, type Found, type Many, type Rest } from './mediaFar'
 import { drawable, fileHash, readFileInfo, redrawn, shrink, turned } from './mediaFile'
 import { countIds, isId } from './ids'
-import { limit } from './mediaKeep'
+import { limitNow } from './mediaKeep'
 import { justArrived } from './newHere'
 import { idsOf, resolveWho, uid } from './ops'
 import { ROOM } from './room'
@@ -957,7 +957,7 @@ let keeping: Promise<void> = Promise.resolve()
 export function keepSheets(): Promise<void> {
   return (keeping = keeping.then(async () => {
     let bytes = 0
-    const most = Math.min(KEEP_SHEETS, limit() / 2)
+    const most = Math.min(KEEP_SHEETS, limitNow() / 2)
     const laid = library().live.filter((m) => m.props.sheet && m.ready && (isPdf(m) || mediaKind(m) === 'image') && (bytes += m.size) <= most)
     await request('/device/laid', jsonBody(laid.map((m) => m.id)))
     if (!navigator.onLine || justArrived()) return

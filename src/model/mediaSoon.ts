@@ -2,7 +2,7 @@ import type * as Y from 'yjs'
 import { create } from 'zustand'
 import { eventOf, eventPeople, eventsAbove, eventsOf } from './events'
 import { AT_ONCE_OF, sortTime, type Media } from './media'
-import { limit } from './mediaKeep'
+import { limitNow } from './mediaKeep'
 import { stays } from './mediaFar'
 import { hasAll, library, libraryKnown, loadPreviews, mediaOf, mediaWith, notHere, photoPages } from './mediaStore'
 import { savesData } from './newHere'
@@ -105,7 +105,7 @@ export const useAllPreviews = create<All>(() => ({ state: 'idle', done: 0, total
 /** Whether so much more would only push out other pictures again. */
 async function isFull() {
   const { usage = 0, quota = 0 } = (await navigator.storage?.estimate?.().catch(() => undefined)) ?? {}
-  return (quota > 0 && usage > quota * 0.75) || (limit() !== Infinity && (await deviceStorage()).files > limit() * 0.95)
+  return (quota > 0 && usage > quota * 0.75) || (limitNow() !== Infinity && (await deviceStorage()).files > limitNow() * 0.95)
 }
 
 /** Loads the two smaller previews of every picture, the newest first, one request after the other. */

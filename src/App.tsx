@@ -62,6 +62,7 @@ import { getSync } from '@/model/sync'
 import { enter, exchangeOld, keepWays, nowSignedIn, nowSignedOut, signedInSince } from '@/model/door'
 import { mainServer, remember, signInTo, strip } from '@/model/servers'
 import { canLeave, desktop, setUpAgain } from '@/model/desktop'
+import { watchLimit } from '@/model/storageLimit'
 import { DesktopStart } from '@/components/DesktopSettings'
 import { ENTER_ERRORS, ServerChoice, type Choice } from '@/components/Servers'
 import { ask, onServer, serverState, serverTrouble } from '@/browser/page'
@@ -408,6 +409,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [provider, since])
   useEffect(keepWays, [since])
+  useEffect(watchLimit, [])
   // a password from an older version
   useEffect(() => {
     const go = () => void exchangeOld().then((now) => now && onSignedIn(now)).catch((err) => console.error('session', err))
