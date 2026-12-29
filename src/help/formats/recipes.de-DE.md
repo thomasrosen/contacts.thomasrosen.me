@@ -8,6 +8,8 @@ see: timers, markdown, mentions, labels
 
 Ein Rezept ist ein Dokument wie jedes andere, mit dem Label „Rezept“ oder „Anleitung“. Nur das Label entscheidet. Über dem Text schaltest du zwischen der Ansicht als Rezept und dem Markdown um, in dem du schreibst.
 
+Alle Rezepte stehen nach Namen in der Ansicht „Rezepte“, die du oben in der Navigation auswählst. Auch ein PDF mit dem Label steht dort. Anleitungen findest du unter „Dateien“.
+
 ```
 # Kürbissuppe
 

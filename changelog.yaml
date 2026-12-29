@@ -10,6 +10,20 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.34.0
+  summary:
+    de-DE: Alle Rezepte stehen jetzt in einer eigenen Ansicht.
+    en-GB: All recipes now have a view of their own.
+  changes:
+    - area: documents
+      text:
+        de-DE: „Rezepte“ wählst du oben in der Navigation aus. Jedes Rezept zeigt sein Bild oder seine Zutaten und wie lange es dauert.
+        en-GB: Choose “Recipes” in the navigation at the top. Every recipe shows its picture or its ingredients, and how long it takes.
+    - area: documents
+      text:
+        de-DE: Suchen und Filtern geht dort wie überall, neue Rezepte legst du mit „Hinzufügen“ an.
+        en-GB: You search and filter there as everywhere, and create new recipes with “Add”.
+
 - version: 1.33.1
   summary:
     de-DE: Die Cloud liest viel weniger aus ihrer Datenbank. Bei vielen Fotos war sonst die Tagesgrenze des Anbieters erreicht, und sie antwortete bis zum nächsten Tag nicht mehr.

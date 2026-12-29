@@ -21,6 +21,7 @@ import { PlacesPanel } from '@/components/PlacesList'
 import { AppHeader, TopBar } from '@/components/MainViewSwitch'
 import { SearchPage } from '@/components/SearchPage'
 import { Documents } from '@/components/doc/Documents'
+import { Recipes } from '@/components/doc/Recipes'
 import { Photos } from '@/components/photo/Photos'
 import { PhotoViewer } from '@/components/photo/PhotoViewer'
 import { toAlbums } from '@/components/photo/albums'
@@ -758,6 +759,8 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
                 <Photos />
               ) : mainView === 'documents' ? (
                 <Documents />
+              ) : mainView === 'recipes' ? (
+                <Recipes />
               ) : mainView === 'stats' ? (
                 <Dashboard />
               ) : mainView === 'facts' ? (

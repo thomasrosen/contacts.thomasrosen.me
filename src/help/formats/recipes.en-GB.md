@@ -8,6 +8,8 @@ see: timers, markdown, mentions, labels
 
 A recipe is a document like any other, with the label “Recipe” or “Instructions”. Only the label decides. Above the text you switch between the view as a recipe and the Markdown you write in.
 
+All recipes stand by name in the view “Recipes”, which you choose in the navigation at the top. A PDF with the label is there too. Instructions are under “Files”.
+
 ```
 # Pumpkin Soup
 

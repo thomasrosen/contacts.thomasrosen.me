@@ -929,7 +929,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   animation: find-flash 2s ease-out 0.35s both;
 }
 /* recipes and instructions (doc/GuideView.tsx): a page of paper with a little green in what heads it, both hardly to be seen in the dark */
-[data-guide] {
+:root {
   --guide-page: light-dark(#f9f7f2, #0c0b0a);
   --guide-paper: light-dark(#fffefb, #171614);
   --guide-line: light-dark(#e6e4d9, #2a2a26);

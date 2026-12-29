@@ -137,6 +137,7 @@ type Persisted = {
   /** the notifications stand under what they are about, not by date */
   inboxGrouped: boolean
   docScroll: number
+  recipeScroll: number
   /** the photo that is open (over whatever view it was opened from) */
   openPhoto: string
   /** what is known about it stands next to it */
@@ -303,6 +304,7 @@ const defaults: Persisted = {
   docsNotes: false,
   inboxGrouped: false,
   docScroll: 0,
+  recipeScroll: 0,
   openPhoto: '',
   photoInfo: true,
   factOrder: { by: 'relevant', desc: true },
@@ -474,7 +476,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, pilesFlat, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docsNotes, inboxGrouped, docScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, pilesFlat, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docsNotes, inboxGrouped, docScroll, recipeScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -518,6 +520,7 @@ export const useUi = create<UiState>()(
         docsNotes,
         inboxGrouped,
         docScroll,
+        recipeScroll,
         openPhoto,
         photoInfo,
         recent,
@@ -577,7 +580,7 @@ export function throttledSave<K extends keyof Persisted>(key: K, ms = 250) {
  * Keeps the scroll position of `ref` under `key`: back where it was when the view comes back
  * (switching views, reload). Content that is still growing is waited for a few frames.
  */
-export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'listScroll' | 'docScroll') {
+export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'listScroll' | 'docScroll' | 'recipeScroll') {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
