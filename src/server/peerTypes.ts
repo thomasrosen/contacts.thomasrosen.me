@@ -1,6 +1,7 @@
 import type { Media } from '../model/media'
 import type { SendError } from '../model/sendError'
-import type { AddressBook, Client } from './book'
+import type { AddressBook } from './book'
+import type { Client } from './bookHost'
 import type { Frees, Used } from './homes'
 import type { ServerKind } from './kinds'
 import type { Sql, FileStore } from './ports'

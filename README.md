@@ -8,7 +8,7 @@ Gemeinsames Beziehungs-Adressbuch: lokal-first (Yjs, SQLite im Browser), Abgleic
 - `worker/index.ts` – das Startskript für Cloudflare: Worker + Durable Object `AddressBook`
 - `worker/move.ts` – Umzug des Durable Objects in die EU: Das neue Objekt (`jurisdiction` `eu`) kopiert alle Tabellen aus dem alten, macht nach einem Abbruch dort weiter und zählt erst als fertig, wenn beide Seiten dasselbe enthalten. Das alte Objekt bleibt unverändert und nimmt dann nichts mehr an. `x-data-region` im Kopf jeder Antwort nennt, wo die Daten liegen
 - `src/model/schema.ts` – Datenmodell (Feldnamen nach vCard 4.0), Merge-Regeln
-- `src/model/ops.ts` – alle Änderungen am Dokument (anlegen, verbinden, Soft-Delete …)
+- `src/model/ops.ts` – alle Änderungen am Dokument (anlegen, verbinden, Soft-Delete …), nach Themen in `src/model/ops/`
 - `src/model/vcard.ts` – vCard-4.0-Export, `src/model/vcardImport.ts` – Import mit Best-Match
 - `src/model/carddav.ts` + `src/server/carddav.ts` – Kontakte auf dem iPhone (CardDAV, siehe unten)
 - `src/model/caldav.ts` + `src/server/caldav.ts` – Termine im Kalender auf dem iPhone (CalDAV, siehe unten)
@@ -562,7 +562,7 @@ In der App: Einstellungen → Exportieren → „Kontakte abonnieren…“ (`src
 - Vom iPhone wird nur der Unterschied zur Version übernommen, die das iPhone hatte (`card_versions`), mit den normalen Operationen aus `ops.ts`.
 - Nur, was gerade gilt (`propEnded`, Von und Bis am Eintrag): Alte Nummern, E-Mail-Adressen, Webseiten und Profile stehen als Text am Ende der Notiz, ebenso je Label die Städte aller Adressen außer der, wo jemand jetzt wohnt, und der, wo jemand jetzt arbeitet (`src/model/cardNote.ts`). Organisationen behalten alle Standorte, die es noch gibt.
 - Was so angehängt wurde, steht in der gespeicherten Karte noch einmal als `X-CONTACTS-ADDED`. Kommt die Notiz geändert zurück, bleibt es draußen, auch wenn es dort geändert oder gelöscht wurde; nur eigener Text wird übernommen (`ownNote`).
-- Löschen am iPhone ist ausgeschaltet (`CARDDAV_DELETES` in `src/server/book.ts`): der Kontakt kommt beim nächsten Abgleich zurück.
+- Löschen am iPhone ist ausgeschaltet (`CARDDAV_DELETES` in `src/server/iphone.ts`): der Kontakt kommt beim nächsten Abgleich zurück.
 - Kein Push: das iPhone fragt selbst nach (beim Öffnen der Kontakte-App und alle paar Minuten bis stündlich).
 
 ## Components
@@ -594,7 +594,7 @@ In der App: Einstellungen → Exportieren → „Kontakte abonnieren…“ (`src
 Termine mit einem genauen Tag erscheinen als Kalender „Termine“ in Apples Kalender-App und lassen sich dort bearbeiten, verschieben und anlegen.
 In der App: Einstellungen → Exportieren → „Termine abonnieren…“. Anmeldung wie bei den Kontakten.
 
-- Server `/.well-known/caldav` → `/caldav/principal/` (ohne diese Weiterleitung lässt sich der Account gar nicht einrichten). `src/server/caldav.ts` spricht das Protokoll, `src/model/caldav.ts` übersetzt in beide Richtungen, `src/server/book.ts` speichert (`events`, `event_versions`, `event_extras`).
+- Server `/.well-known/caldav` → `/caldav/principal/` (ohne diese Weiterleitung lässt sich der Account gar nicht einrichten). `src/server/caldav.ts` spricht das Protokoll, `src/model/caldav.ts` übersetzt in beide Richtungen, `src/server/iphone.ts` speichert (`events`, `event_versions`, `event_extras`).
 - Wie bei den Kontakten wird nur der Unterschied zur Version übernommen, die das iPhone hatte.
 - Zeiten sind die Uhrzeit am Ort und gehen ohne Zeitzone raus. Ohne Ende ist ein Termin auf dem iPhone eine Stunde lang; in der App bleibt das Ende offen, auch wenn er verschoben wird. „≈“ kennt der Kalender nicht.
 - Subtermine sind eigene Termine: „Einlass (Winterfest)“. Ort und Leute kommen vom Haupttermin, solange sie keine eigenen haben. Wird der Haupttermin auf dem iPhone verschoben, bleiben sie stehen.

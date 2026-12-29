@@ -1,4 +1,5 @@
-import { AddressBook, type Client } from '../server/book'
+import { AddressBook } from '../server/book'
+import type { Client } from '../server/bookHost'
 import type { ServerKind } from '../server/kinds'
 import type { MediaHost } from '../server/media'
 import { Peers } from '../server/peers'

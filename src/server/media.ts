@@ -496,7 +496,7 @@ export class MediaLibrary {
     return all.length > 50
   }
 
-  /** The file is there. Its previews come from the device that sent it, else from any other that can read it (`mend` in src/model/mediaStore.ts). */
+  /** The file is there. Its previews come from the device that sent it, else from any other that can read it (`mend` in src/model/mediaMend.ts). */
   private arrived = (id: string, size: number) => this.change(id, (m) => ({ ...m, ready: true, away: undefined, size, preview: m.preview === 'wait' ? 'client' : m.preview }))!
 
   /** `px` 0: the small version of a video. */
