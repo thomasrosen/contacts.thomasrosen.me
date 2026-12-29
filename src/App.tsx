@@ -50,6 +50,7 @@ import { meant } from '@/model/mentions'
 import { nameMentions } from '@/model/writtenText'
 import { watchDocuments } from '@/model/documents'
 import { watchFaces } from '@/model/faceScan'
+import { watchVoices } from '@/model/voiceScan'
 import { isDocument } from '@/model/media'
 import { goOnWithAll } from '@/model/mediaSoon'
 import { loadMedia, mediaOf, onMediaMessage } from '@/model/mediaStore'
@@ -299,6 +300,7 @@ function PhotoSync() {
   useEffect(() => watchDocuments(doc, user), [doc, user])
   useEffect(() => nameMentions((id) => nameOf(doc, meant(doc, id) || id)), [doc])
   useEffect(() => watchFaces(doc, user), [doc, user])
+  useEffect(() => watchVoices(doc, user), [doc, user])
   useEffect(() => {
     if (!online) return
     void loadMedia().then(loadTexts).then(goOnWithAll)

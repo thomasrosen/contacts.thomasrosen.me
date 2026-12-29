@@ -25,7 +25,7 @@ export const MODELS = { look: 'ViTamin-S', heads: 'BlazeFace', text: 'PP-OCRv6' 
 const OWN: string[] = [ALGORITHM, ...Object.values(MODELS)]
 
 /** The labels the app gives by itself: their ids are fixed (DEFAULTS in places.ts). */
-export type AutoKey = 'inside' | 'outside' | 'day' | 'night' | 'nature' | 'city' | 'people' | 'portrait' | 'group' | 'document' | 'receipt' | 'poster'
+export type AutoKey = 'inside' | 'outside' | 'day' | 'night' | 'nature' | 'city' | 'people' | 'portrait' | 'group' | 'document' | 'receipt' | 'poster' | 'voicemail'
 export const labelId = (key: string) => `org-category-${key}`
 
 export type LabelOn = OrgCategory & { /** '' by hand, else who found it */ by: string }
@@ -96,7 +96,7 @@ export const isReceipt = (text: string) => SUMS.test(text) && (text.match(PRICES
 
 /** Other words for labels the app came with, separated by commas. */
 const ALSO: Record<string, string[]> = Object.fromEntries(
-  Object.entries({ inside: tr('labelWords.inside'), outside: tr('labelWords.outside'), people: tr('labelWords.people'), portrait: tr('labelWords.portrait'), group: tr('labelWords.group'), receipt: tr('labelWords.receipt'), poster: tr('labelWords.poster'), diary: tr('labelWords.diary'), purple: tr('labelWords.purple'), pink: tr('labelWords.pink'), grey: tr('labelWords.grey') }).map(([key, words]) => [labelId(key), words.split(', ')]),
+  Object.entries({ inside: tr('labelWords.inside'), outside: tr('labelWords.outside'), people: tr('labelWords.people'), portrait: tr('labelWords.portrait'), group: tr('labelWords.group'), receipt: tr('labelWords.receipt'), poster: tr('labelWords.poster'), voicemail: tr('labelWords.voicemail'), diary: tr('labelWords.diary'), purple: tr('labelWords.purple'), pink: tr('labelWords.pink'), grey: tr('labelWords.grey') }).map(([key, words]) => [labelId(key), words.split(', ')]),
 )
 
 /** Everything a label is found by. */

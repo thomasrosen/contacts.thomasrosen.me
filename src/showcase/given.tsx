@@ -8,6 +8,7 @@ import { eventOf } from '@/model/events'
 import { targetOf } from '@/model/geoData'
 import { journeyOf } from '@/model/journey'
 import { sheetsOf } from '@/model/journeySheets'
+import { noisesOf, voicesOf } from '@/model/voices'
 import { mediaOf, mediaWith } from '@/model/mediaStore'
 import { commentsOn } from '@/model/comments'
 import { addressMatches } from '@/model/addressSearch'
@@ -265,6 +266,9 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'comments/Comments#CommentLayer': null,
   'comments/Comments#CommentWindow': null,
   'doc/WavePlayer#WavePlayer': () => ({ m: mediaOf('doc-audio') }),
+  'doc/Voices#VoiceLanes': () => ({ voices: voicesOf(mediaOf('doc-audio')!), long: 24 }),
+  'doc/Voices#SoundMarks': () => ({ sounds: noisesOf(mediaOf('doc-audio')!), long: 24, onGo: () => {} }),
+  'doc/Voices#VoiceList': () => ({ m: mediaOf('doc-audio'), now: 5, onGo: () => {} }),
   'doc/AudioView#Transcripts': () => ({ m: mediaOf('doc-audio'), now: 7 }),
   'doc/Inside#Inside': () => ({ m: mediaOf('doc-text') }),
   'doc/Inside#Linked': () => ({ m: mediaOf('doc-transcript') }),

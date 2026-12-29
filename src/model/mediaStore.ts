@@ -588,7 +588,7 @@ const MEND_MAX = 30_000_000, MEND_MAX_STRONG = 100_000_000
 const MEND_AFTER = 2 * 60_000
 const unreadable = new Set<string>()
 /** An archive makes the previews of its files itself; only with a way to the file could this browser help. */
-const inReach = (m: Media) => m.ready && (!m.away || mainHas(m) || !!sourceOf(m))
+export const inReach = (m: Media) => m.ready && (!m.away || mainHas(m) || !!sourceOf(m))
 const needsMending = (m: Media) =>
   inReach(m) && !m.purged && !m.deletedAt && (isPicture(m) || isPdf(m)) && m.size <= (strong() ? MEND_MAX_STRONG : MEND_MAX) && !unreadable.has(m.id) && !handing.has(m.id) && (m.preview === 'client' || m.preview === 'wait' || (m.preview === 'self' && !m.w) || (m.preview === 'none' && isPdf(m)))
 let mending = false
