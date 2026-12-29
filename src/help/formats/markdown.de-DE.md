@@ -2,7 +2,7 @@
 about: Welche Formatierung Texte und Notizen haben und wie sie gespeichert wird.
 words: Markdown, Text, schreiben, fett, kursiv, Überschrift, Liste, Zitat, Link, Zeichen, Sternchen, md, formatieren
 tools: add_file, write_text, replace_text, change_note
-see: mentions, transcripts, notes
+see: recipes, mentions, transcripts, notes
 ---
 # Texte
 
@@ -19,6 +19,7 @@ Texte und Notizen sind Markdown. Beim Schreiben sieht man die Zeichen nicht, son
 | `[Wörter](https://example.org)` | Link |
 | `---` | Trennlinie |
 | `@{ID}` | [Erwähnung](help:mentions) |
+| `!@{ID}`, `!@{ID\|Unterschrift}` am Anfang einer Zeile | zeigt dort ein Bild, ein Video oder eine Datei aus der Galerie |
 | `%{c…}` | Stelle einer [Notiz](help:notes) |
 
 Tabellen, Code, HTML und Checklisten gibt es in Texten nicht. Sie bleiben stehen, wie sie getippt sind. Für Tabellen gibt es [CSV-Dateien](help:tables).

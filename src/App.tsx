@@ -35,6 +35,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
 import { Ctx, useApp, type AppCtx, type MainView, type Selection, type View } from '@/context'
+import { Timers } from '@/components/doc/Timers'
 import { BottomBar, PersonMenus } from '@/components/PersonActions'
 import { useAroundMe } from '@/hooks/useAroundMe'
 import { useCompact } from '@/hooks/useCompact'
@@ -781,6 +782,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
             <BottomBar onMessage={setNote} />
             <PersonMenus />
             <PhotoViewer />
+            <Timers />
             <CountViews shown={shown} />
             {/* desktop: a floating card above a drawing, so the drawing keeps its size and position; a page makes room for it */}
             {editing && !compact && (

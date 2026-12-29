@@ -14,9 +14,10 @@ import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
 import { joinWhen, splitWhen } from '@/model/events'
 import { mediaPage } from '@/model/facts'
 import type { FieldDef } from '@/model/fields'
+import { withKind, type GuideKind } from '@/model/guide'
 import { setIdentity } from '@/model/identities'
-import { docTitle, namedIn, notOn, similarTo } from '@/model/documents'
-import { useMediaTexts, textNow } from '@/model/mediaText'
+import { docTitle, guideOf, namedIn, notOn, similarTo } from '@/model/documents'
+import { useMediaTexts, setText, textNow } from '@/model/mediaText'
 import { useDocVersion } from '@/hooks/useY'
 import { answerMaker, askedMakers, docKind, hasPicture, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { makersOf, shownOn } from '@/model/mediaFilter'
@@ -44,9 +45,10 @@ import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
 import { ProfilePhotoItem } from './ProfilePhotoItem'
-import { SwitchRow } from '../calendar/setting-row'
+import { ChoiceRow, SwitchRow } from '../calendar/setting-row'
 import { Notes } from '../Notes'
-import { Inside, Linked } from '../doc/Inside'
+import { GuideSource } from '../doc/GuideView'
+import { Inside, Linked, ShownIn } from '../doc/Inside'
 import { Versions } from '../doc/Versions'
 import { Transcripts } from '../doc/AudioView'
 import { usePlayed } from '../doc/heard'
@@ -81,6 +83,8 @@ export function PhotoPanel({ id }: { id: string }) {
       <OnIt m={m} />
       <MadeBy m={m} />
       <Linked m={m} />
+      <FromWhere m={m} />
+      <ShownIn m={m} />
       <Notes on={id} onGo={(at) => useUi.getState().set({ docSpot: { media: id, ...at } })} />
       {!m.props.fact && <FactsSection on={[mediaPage(id)]} />}
       <Named m={m} />
@@ -164,6 +168,8 @@ const sizeNow = (m: Media) => (m.props.written && textNow(m.id) ? new TextEncode
 function Words({ m }: { m: Media }) {
   const { user } = useApp()
   const [title, setTitle] = useTyped(m.props.title ?? '', (title) => patchMedia(m.id, { by: user, props: { title } }))
+  useMediaTexts()
+  const text = docKind(m) === 'text' && !m.props.noteOf && !m.props.comment && !m.props.fact, plain = text && !m.props.sticky && !m.props.transcriptOf ? textNow(m.id) : undefined
   const row = 'flex cursor-text items-start gap-3 px-3 py-2.5 text-sm'
   return (
     <Group>
@@ -171,9 +177,24 @@ function Words({ m }: { m: Media }) {
         <span className="w-12 shrink-0 text-muted-foreground">{tr('common.title')}</span>
         <input className="min-w-0 flex-1 bg-transparent font-medium outline-none" value={title} onChange={(e) => setTitle(e.target.value)} />
       </label>
-      {docKind(m) === 'text' && !m.props.noteOf && !m.props.comment && !m.props.fact && <SwitchRow label={tr('common.note')} checked={!!m.props.sticky} onChange={(sticky) => patchMedia(m.id, { by: user, props: { sticky: sticky || null } })} />}
+      {plain && (
+        <ChoiceRow
+          label={tr('common.type')}
+          value={guideOf(m)?.kind ?? 'text'}
+          options={[{ value: 'text', label: tr('common.text') }, { value: 'recipe', label: tr('guide.recipe') }, { value: 'howto', label: tr('guide.howto') }]}
+          onChange={(v) => void setText(m.id, withKind(plain.parts.map((p) => p.text).join('\n'), v === 'text' ? null : (v as GuideKind), locale.startsWith('en')))}
+        />
+      )}
+      {text && !guideOf(m) && <SwitchRow label={tr('common.note')} checked={!!m.props.sticky} onChange={(sticky) => patchMedia(m.id, { by: user, props: { sticky: sticky || null } })} />}
     </Group>
   )
+}
+
+/** A recipe says itself where it is from. */
+function FromWhere({ m }: { m: Media }) {
+  useMediaTexts()
+  const guide = guideOf(m)
+  return guide ? <GuideSource guide={guide} /> : null
 }
 
 /** Persons, organisations, places and things in the picture. The pointer on a name lights up its spot. */

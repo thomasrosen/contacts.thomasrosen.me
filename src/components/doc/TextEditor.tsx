@@ -3,7 +3,7 @@ import { markdown } from '@codemirror/lang-markdown'
 import { syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState, Prec, type Range, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap, placeholder as placeholderExt, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view'
-import { AddComment, AtSign, Check, Clock, Link, Markdown } from '@/components/icons'
+import { AddComment, AtSign, Check, Clock, ImagePlus, Link, Markdown } from '@/components/icons'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
 import type { Awareness } from 'y-protocols/awareness'
@@ -21,16 +21,21 @@ import { fold } from '@/model/text'
 import { saidIn, secondsOf } from '@/model/transcript'
 import { decode, findMark, MARK, markText, mentionsIn, mentionText, newMark, withoutMarks, type MentionSign } from '@/model/writtenText'
 import { findWords } from '@/model/documents'
+import { frontEnd } from '@/model/guide'
 import { useUi } from '@/state/ui'
 import { findLinks } from '../facts/LinkPicker'
 import { usePics } from '../facts/marks'
 import { useOpenLinked } from '../facts/open'
 import { mentionLook } from '../Mention'
+import { dragEnd } from '../fileDrag'
+import { addFiles } from '../pickPhotos'
 import { PostIt } from '../PostIt'
 import { Loading } from './DocumentPage'
 import { BarButton, EditorBar } from './EditorBar'
 import { mentionAt, mentionMarks, redrawMentions, SIGN } from './mentionMarks'
+import { MediaPicker } from './MediaPicker'
 import { MentionPicker, written } from './MentionPicker'
+import { shownFile } from './shownFile'
 import { hiding, showSigns, shownSigns, signs, signsIn, uncut } from './signs'
 import { toggleSigns, useWriting } from './writing'
 import { LINE_TOOLS, stylesAt, toggleMark, WORD_TOOLS } from './textTools'
@@ -102,6 +107,9 @@ function looks(view: EditorView): DecorationSet {
     if (at) out.push(Decoration.mark({ class: `${look} cursor-pointer`, attributes: { 'data-play': time! } }).range(...at))
     if (who) out.push(Decoration.mark({ class: look }).range(...who))
   }
+  // what a recipe says about itself stands at its top
+  const front = isSpoken ? 0 : frontEnd(state.sliceDoc(0, Math.min(state.doc.length, 5000)))
+  for (let at = 0; at < front; at = state.doc.lineAt(at).to + 1) out.push(Decoration.line({ class: `bg-foreground/5 px-3! text-sm text-muted-foreground ${at === 0 ? 'rounded-t-xl pt-2!' : state.doc.lineAt(at).to + 1 >= front ? 'rounded-b-xl pb-2!' : ''}` }).range(at))
   const words = state.field(searched)
   for (const { from, to } of view.visibleRanges) {
     const text = state.sliceDoc(from, to)
@@ -111,6 +119,8 @@ function looks(view: EditorView): DecorationSet {
       from,
       to,
       enter: (n) => {
+        // none of it is Markdown
+        if (n.to <= front) return n.name === 'Document' ? undefined : false
         const heading = /^ATXHeading(\d)/.exec(n.name)
         if (heading) out.push(Decoration.line({ class: LINES[heading[1]] ?? 'font-semibold' }).range(state.doc.lineAt(n.from).from))
         else if (n.name === 'StrongEmphasis') out.push(Decoration.mark({ class: 'font-semibold' }).range(n.from, n.to))
@@ -201,16 +211,18 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
   const { doc, user, provider, filter } = useApp()
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null)
   const [ready, setReady] = useState(false), [on, setOn] = useState(''), [writing, setWriting] = useState(false)
-  const [pick, setPick] = useState<Pick | null>(null)
+  const [pick, setPick] = useState<Pick | null>(null), [choosing, setChoosing] = useState(false)
   const start = useRef({ seed, autoFocus, raw, transcript })
   // who is mentioned: names and pictures as they are now
   const openLinked = useOpenLinked(), [mentioned, setMentioned] = useState('')
   const pic = usePics(doc, mentioned.split('\n').map((x) => ({ words: '', at: 0, ids: [meant(doc, x)], guess: false, many: false })))
   const look = useRef((m: MentionSign) => mentionLook(doc, m.ids, m.words, pic))
+  const addShown = useRef((_: File[]): void => {})
   const picking = useRef(pick), first = useRef((): boolean => false)
   useEffect(() => {
     look.current = (m) => mentionLook(doc, m.ids, m.words, pic)
     picking.current = pick
+    addShown.current = (files) => void addFiles(files, user).then(insertFiles)
     first.current = () => {
       const [id] = pick?.typed ? findLinks(doc, user, pick.typed, 1) : []
       if (id) take([id], true)
@@ -243,8 +255,30 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
             searched,
             spoken.init(() => !!start.current.transcript),
             plugin,
-            mentionMarks((m) => look.current(m)),
+            mentionMarks((m) => look.current(m), shownFile),
             Prec.highest(keymap.of([{ key: 'Enter', run: () => first.current() }, { key: 'Escape', run: () => !!picking.current && (setPick(null), true) }])),
+            // pictures that are dropped or pasted go into the library, and are shown here
+            start.current.raw
+              ? []
+              : EditorView.domEventHandlers({
+                  drop: (e, v) => {
+                    const files = [...(e.dataTransfer?.files ?? [])]
+                    if (!files.length) return false
+                    e.preventDefault()
+                    dragEnd()
+                    v.dispatch({ selection: { anchor: v.posAtCoords({ x: e.clientX, y: e.clientY }, false) } })
+                    addShown.current(files)
+                    return true
+                  },
+                  paste: (e) => {
+                    const files = [...(e.clipboardData?.files ?? [])]
+                    // words copied from other programs bring a picture of themselves along
+                    if (!files.length || e.clipboardData?.getData('text/plain')) return false
+                    e.preventDefault()
+                    addShown.current(files)
+                    return true
+                  },
+                }),
             EditorView.lineWrapping,
             EditorView.contentAttributes.of({ 'aria-label': placeholder, spellcheck: 'true', autocapitalize: 'sentences' }),
             placeholderExt(placeholder),
@@ -393,6 +427,16 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
     const line = v.state.doc.lineAt(v.state.selection.main.head), insert = `${line.text ? '\n' : ''}- ${stamp!()} `, at = line.text ? line.to : line.from
     v.dispatch({ changes: { from: at, insert }, selection: { anchor: at + insert.length }, userEvent: 'input' })
   }
+  /** Files are shown on lines of their own; below an entry of a list they belong to that. */
+  const insertFiles = (ids: string[]) => {
+    const v = view.current
+    setChoosing(false)
+    if (!v || !ids.length) return
+    const line = v.state.doc.lineAt(Math.max(v.state.selection.main.head, frontEnd(v.state.doc.toString()))), room = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?/.exec(line.text)![0].replace(/\S/g, ' ')
+    const shown = ids.map((id) => `!${mentionText([id])}`), insert = line.text.trim() ? shown.map((s) => `\n${room}${s}`).join('') : shown.join('\n')
+    v.dispatch({ changes: { from: line.to, insert }, selection: { anchor: line.to + insert.length }, scrollIntoView: true, userEvent: 'link' })
+    v.focus()
+  }
   const insertNote = (v: EditorView) => {
     const mark = newMark(), at = v.state.selection.main.to
     v.dispatch({ changes: { from: at, insert: markText(mark) }, selection: EditorSelection.cursor(at + markText(mark).length), scrollIntoView: true, userEvent: 'input' })
@@ -440,6 +484,7 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
           onClose={() => setPick(null)}
         />
       )}
+      {choosing && <MediaPicker onPick={insertFiles} onClose={() => setChoosing(false)} />}
       {writing && !pick && !(raw && marked) && (!raw || onMark) && (
         <EditorBar view={view} over={host}>
           {!raw &&
@@ -451,6 +496,11 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
           {!raw && (
             <BarButton label={tr('common.connect')} on={has('mention')} onClick={run(link)}>
               {marked ? <Link /> : <AtSign />}
+            </BarButton>
+          )}
+          {!raw && !marked && (
+            <BarButton label={tr('mediaPicker.add')} onClick={() => setChoosing(true)}>
+              <ImagePlus />
             </BarButton>
           )}
           {stamp && !marked && (

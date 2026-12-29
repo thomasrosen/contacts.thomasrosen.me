@@ -13,6 +13,7 @@ In texts, notes and facts you can link any person, organisation, place, event, t
 - `@{k7Rm2xP}` shows the name as it is now
 - `@{k7Rm2xP|her brother}` shows your own words “her brother”
 - `@{k7Rm2xP,m4Tq9wZ|her parents}` are words that mean several
+- `!@{k7Rm2xP}` at the start of a line shows a file right there, a picture for example in full
 
 ## Good to know
 

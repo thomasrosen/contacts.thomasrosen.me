@@ -31,6 +31,8 @@ import chatBubbleSvg from '@material-symbols/svg-400/rounded/chat_bubble.svg?raw
 import chatBubbleSvgFill from '@material-symbols/svg-400/rounded/chat_bubble-fill.svg?raw'
 import checkSvg from '@material-symbols/svg-400/rounded/check.svg?raw'
 import checkCircleSvg from '@material-symbols/svg-400/rounded/check_circle.svg?raw'
+import chefHatSvg from '@material-symbols/svg-400/rounded/chef_hat.svg?raw'
+import chefHatSvgFill from '@material-symbols/svg-400/rounded/chef_hat-fill.svg?raw'
 import chevronLeftSvg from '@material-symbols/svg-400/rounded/chevron_left.svg?raw'
 import chevronRightSvg from '@material-symbols/svg-400/rounded/chevron_right.svg?raw'
 import childCareSvg from '@material-symbols/svg-400/rounded/child_care.svg?raw'
@@ -50,6 +52,8 @@ import contentPasteSvg from '@material-symbols/svg-400/rounded/content_paste.svg
 import contrastSvg from '@material-symbols/svg-400/rounded/contrast.svg?raw'
 import cropSvg from '@material-symbols/svg-400/rounded/crop.svg?raw'
 import darkModeSvg from '@material-symbols/svg-400/rounded/dark_mode.svg?raw'
+import handymanSvg from '@material-symbols/svg-400/rounded/handyman.svg?raw'
+import handymanSvgFill from '@material-symbols/svg-400/rounded/handyman-fill.svg?raw'
 import hardDriveSvg from '@material-symbols/svg-400/rounded/hard_drive.svg?raw'
 import databaseSvg from '@material-symbols/svg-400/rounded/database.svg?raw'
 import dateRangeSvg from '@material-symbols/svg-400/rounded/date_range.svg?raw'
@@ -82,6 +86,7 @@ import framePersonSvg from '@material-symbols/svg-400/rounded/frame_person.svg?r
 import fullscreenSvg from '@material-symbols/svg-400/rounded/fullscreen.svg?raw'
 import graph2Svg from '@material-symbols/svg-400/rounded/graph_2.svg?raw'
 import graphicEqSvg from '@material-symbols/svg-400/rounded/graphic_eq.svg?raw'
+import gridViewSvg from '@material-symbols/svg-400/rounded/grid_view.svg?raw'
 import groupSvg from '@material-symbols/svg-400/rounded/group.svg?raw'
 import groupsSvg from '@material-symbols/svg-400/rounded/groups.svg?raw'
 import groupsSvgFill from '@material-symbols/svg-400/rounded/groups-fill.svg?raw'
@@ -169,6 +174,7 @@ import styleSvg from '@material-symbols/svg-400/rounded/style.svg?raw'
 import swapHorizSvg from '@material-symbols/svg-400/rounded/swap_horiz.svg?raw'
 import swapVertSvg from '@material-symbols/svg-400/rounded/swap_vert.svg?raw'
 import tableSvg from '@material-symbols/svg-400/rounded/table.svg?raw'
+import timerSvg from '@material-symbols/svg-400/rounded/timer.svg?raw'
 import titleSvg from '@material-symbols/svg-400/rounded/title.svg?raw'
 import translateSvg from '@material-symbols/svg-400/rounded/translate.svg?raw'
 import translateSvgFill from '@material-symbols/svg-400/rounded/translate-fill.svg?raw'
@@ -235,6 +241,7 @@ export const CalendarPlus = /* @__PURE__ */ icon('calendar_add_on', calendarAddO
 export const CalendarRange = /* @__PURE__ */ icon('date_range', dateRangeSvg)
 export const CalendarX = /* @__PURE__ */ icon('event_busy', eventBusySvg)
 export const Check = /* @__PURE__ */ icon('check', checkSvg)
+export const ChefHat = /* @__PURE__ */ icon('chef_hat', chefHatSvg, chefHatSvgFill)
 export const ChevronDown = /* @__PURE__ */ icon('keyboard_arrow_down', keyboardArrowDownSvg)
 export const ChevronLeft = /* @__PURE__ */ icon('chevron_left', chevronLeftSvg)
 export const ChevronRight = /* @__PURE__ */ icon('chevron_right', chevronRightSvg)
@@ -283,9 +290,11 @@ export const Heading = /* @__PURE__ */ icon('format_h1', formatH1Svg)
 export const Heading2 = /* @__PURE__ */ icon('format_h2', formatH2Svg)
 export const Heart = /* @__PURE__ */ icon('favorite', favoriteSvg, favoriteSvgFill)
 export const Shield = /* @__PURE__ */ icon('shield', shieldSvg)
+export const GridView = /* @__PURE__ */ icon('grid_view', gridViewSvg)
 export const History = /* @__PURE__ */ icon('history', historySvg)
 export const House = /* @__PURE__ */ icon('home', homeSvg)
 export const IdCard = /* @__PURE__ */ icon('id_card', idCardSvg)
+export const Handyman = /* @__PURE__ */ icon('handyman', handymanSvg, handymanSvgFill)
 export const Image = /* @__PURE__ */ icon('image', imageSvg)
 export const ImageDown = /* @__PURE__ */ icon('download_2', download2Svg)
 export const ImagePlus = /* @__PURE__ */ icon('add_photo_alternate', addPhotoAlternateSvg)
@@ -362,6 +371,7 @@ export const Sun = /* @__PURE__ */ icon('light_mode', lightModeSvg)
 export const Table = /* @__PURE__ */ icon('table', tableSvg)
 export const Tag = /* @__PURE__ */ icon('sell', sellSvg)
 export const Tags = /* @__PURE__ */ icon('style', styleSvg)
+export const Timer = /* @__PURE__ */ icon('timer', timerSvg)
 export const Trash = /* @__PURE__ */ icon('delete', deleteSvg)
 export const Tree = /* @__PURE__ */ icon('park', parkSvg)
 export const TriangleAlert = /* @__PURE__ */ icon('warning', warningSvg)

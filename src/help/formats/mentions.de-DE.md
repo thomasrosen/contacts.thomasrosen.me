@@ -13,6 +13,7 @@ In Texten, Notizen und Fakten lässt sich jede Person, Organisation, jeder Ort, 
 - `@{k7Rm2xP}` zeigt den Namen, wie er gerade ist
 - `@{k7Rm2xP|ihr Bruder}` zeigt die eigenen Wörter „ihr Bruder“
 - `@{k7Rm2xP,m4Tq9wZ|ihre Eltern}` sind Wörter, die mehrere meinen
+- `!@{k7Rm2xP}` am Anfang einer Zeile zeigt eine Datei gleich dort, ein Bild zum Beispiel groß
 
 ## Gut zu wissen
 

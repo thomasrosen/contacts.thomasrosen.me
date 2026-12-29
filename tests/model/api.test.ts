@@ -12,7 +12,7 @@ import { getThing, isDeleted, softDeleteThing } from '@/model/ops'
 import { coupleCategory, date, ME, membership, newBook, org, parent, person, thing } from './book'
 
 const nothing = () => Promise.reject(new Error('no library here'))
-const library: Library = { all: () => [], change: nothing, add: nothing, text: nothing, versions: nothing, mentions: async () => [], dated: async () => [], write: nothing, exif: nothing, data: nothing, cut: nothing }
+const library: Library = { all: () => [], change: nothing, add: nothing, text: nothing, versions: nothing, mentions: async () => [], dated: async () => [], piles: async () => [], write: nothing, exif: nothing, data: nothing, cut: nothing }
 const as = (doc: Y.Doc, may: readonly Permission[] = ALL): Context => ({ doc, user: 'anna', library, may: (p) => may.includes(p) })
 type Any = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 const run = (c: Context, name: string, input: unknown = {}) => runAction(ACTIONS, c, name, input) as Promise<Any>
@@ -274,4 +274,27 @@ describe('API-Schlüssel', () => {
     expect([...seen].filter((f) => f.includes('apiKeysEdit'))).toEqual([])
     expect([...seen].filter((f) => f.startsWith('src/api') || f.startsWith('worker')).length).toBeGreaterThan(15)
   })
+})
+
+test('Ein Text wird zum Rezept und wieder zum Text', async () => {
+  const doc = await book(), files = new Map<string, { m: Media; text: string }>()
+  const kept: Library = {
+    ...library,
+    all: () => [...files.values()].map((f) => f.m),
+    add: async (f) => {
+      const m: Media = { id: 'suppe', seq: 1, name: f.name, mime: f.mime, size: 1, hash: 'h', ready: true, preview: 'none', createdAt: 1, createdBy: 'anna', updatedAt: 1, updatedBy: 'anna', props: f.props ?? {}, links: [] }
+      return files.set(m.id, { m, text: new TextDecoder().decode(f.data) }), m
+    },
+    change: async (id) => files.get(id)!.m,
+    write: async (id, text) => void (files.get(id)!.text = text),
+    text: async (id) => [{ text: files.get(id)!.text }],
+  }
+  const c = { ...as(doc), library: kept }, now = () => files.get('suppe')!.text
+  await run(c, 'add_file', { name: 'Suppe.md', type: 'text/markdown', text: '# Suppe\n', readAs: 'recipe' })
+  expect(now()).toBe('---\nArt: Rezept\n---\n\n# Suppe\n')
+  await run(c, 'change_media', { id: 'suppe', readAs: 'instructions' })
+  expect(now()).toContain('Art: Anleitung')
+  await run(c, 'change_media', { id: 'suppe', readAs: 'text' })
+  expect(now()).toBe('# Suppe\n')
+  await expect(run(c, 'add_file', { name: 'a.csv', type: 'text/csv', text: 'a;b', readAs: 'recipe' })).rejects.toThrow('Markdown')
 })
