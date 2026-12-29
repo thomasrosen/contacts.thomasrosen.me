@@ -359,9 +359,9 @@ export default function WorldMap() {
     if (!map || !spots?.length) return
     const b = new maplibregl.LngLatBounds(spots[0].at, spots[0].at)
     for (const { at } of spots) b.extend(at)
-    // phone: between the buttons, and above the search
+    // the whole signs between the buttons, and above the search
     const free = room(), rem = free.left
-    map.fitBounds(b, { padding: compact ? { ...free, top: 9 * rem, bottom: free.bottom + (selection.kind === 'none' ? 0 : 5 * rem), left: 2 * rem, right: 5 * rem } : free, maxZoom: Math.min(12, ...spots.map((s) => s.zoom)), duration: 1200, essential: true })
+    map.fitBounds(b, { padding: compact ? { ...free, top: 9 * rem, bottom: free.bottom + (selection.kind === 'none' ? 0 : 5 * rem), left: 2 * rem, right: 5 * rem } : { top: 7 * rem, bottom: free.bottom + 2 * rem, left: 5 * rem, right: selection.kind === 'none' ? 7 * rem : free.right + 6 * rem }, maxZoom: Math.min(12, ...spots.map((s) => s.zoom)), duration: 1200, essential: true })
   }
   const fitRef = useRef(fitLife)
   fitRef.current = fitLife
