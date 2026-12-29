@@ -10,18 +10,18 @@ import { collator, displayName, getThing, kindOf } from '@/model/ops'
 import { useLabelCounts } from '@/model/mediaMany'
 import { library } from '@/model/mediaStore'
 import { addToken } from '@/model/filter'
-import { addressesByOrg, entryPeriod, orgAddress, orgsByCategory, peopleByCategory, partsText, whereIs, type OrgInCategory } from '@/model/places'
+import { addressesByOrg, entryPeriod, orgAddress, orgsByCategory, peopleByCategory, partsText, placeInfo, placesByCategory, whereIs, type OrgInCategory } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
 import { Button } from './ui/button'
 import { Group } from './Grouped'
-import { MarkTile } from './PlaceParts'
+import { MarkTile, PlaceRow } from './PlaceParts'
 import { FactsSection } from './facts/FactsGroup'
 import { ThingAvatar } from './ThingAvatar'
 import { UsageFooter } from './Usage'
 
 const everyFile = () => library().live
-/** Everything with one label: people, organisations (or only those somebody has among their addresses), photos and files. */
+/** Everything with one label: people, organisations (or only those somebody has among their addresses), places, photos and files. */
 export function OrgCategoryPage({ id }: { id: string }) {
   const { doc, filter, clickThing, openCategories, setMainView } = useApp()
   const labels = useLabelCounts(doc, everyFile)
@@ -31,7 +31,7 @@ export function OrgCategoryPage({ id }: { id: string }) {
   const visitors = addressesByOrg(doc)
   const all = orgsByCategory(doc).get(id) ?? []
   const people = [...new Set(all.flatMap((o) => (visitors.get(o.id) ?? []).filter((v) => kindOf(v.t) === KIND.person).map((v) => v.id)))].sort((a, b) => collator.compare(displayName(getThing(doc, a)), displayName(getThing(doc, b))))
-  const labelled = peopleByCategory(doc).get(id) ?? [], media = labels.get(id) ?? 0
+  const labelled = peopleByCategory(doc).get(id) ?? [], places = placesByCategory(doc).get(id) ?? [], media = labels.get(id) ?? 0
   const shown = who ? all.filter((o) => visitors.get(o.id)?.some((v) => v.id === who)) : all
   const now = shown.filter((o) => o.categories.some((c) => !c.past)), before = shown.filter((o) => !now.includes(o))
   const rows = (list: OrgInCategory[]) =>
@@ -47,16 +47,16 @@ export function OrgCategoryPage({ id }: { id: string }) {
     })
   const showOnMap = () => {
     const { mapShow, set } = useUi.getState()
-    set({ mapShow: { ...mapShow, orgs: true, categories: [id] } })
+    set({ mapShow: { ...mapShow, orgs: true, places: true, categories: [id] } })
     setMainView('map')
   }
   const name = who && displayName(getThing(doc, who))
   return (
     <div className="pb-8">
       <PageTop picture={<MarkTile mark={categoryMark(id, t)} size={80} className="bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10" />} title={displayName(t)}>
-        <p className="text-sm text-muted-foreground">{tr('placeCategories.n-uses', { n: all.length + labelled.length + media })}</p>
+        <p className="text-sm text-muted-foreground">{tr('placeCategories.n-uses', { n: all.length + labelled.length + places.length + media })}</p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
-          {all.length > 0 && (
+          {all.length + places.length > 0 && (
             <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={showOnMap}>
               <MapIcon /> {tr('common.show-on-map')}
             </Button>
@@ -95,7 +95,14 @@ export function OrgCategoryPage({ id }: { id: string }) {
         </div>
       )}
       {labelled.length > 0 && <Group title={tr('common.persons')}>{rows(labelled)}</Group>}
-      {(now.length > 0 || (!before.length && !labelled.length && !media)) && (
+      {places.length > 0 && (
+        <Group title={tr('common.places')}>
+          {places.map((p) => (
+            <PlaceRow key={p.id} place={placeInfo(doc, p.id, p.t)} />
+          ))}
+        </Group>
+      )}
+      {(now.length > 0 || (!before.length && !labelled.length && !places.length && !media)) && (
         <Group>
           {rows(now)}
           {!now.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('orgCategoryPage.empty')}</p>}

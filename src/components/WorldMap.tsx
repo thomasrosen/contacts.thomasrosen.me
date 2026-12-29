@@ -19,7 +19,7 @@ import { onGeoChanged, useGeoVersion } from '@/model/geoCache'
 import { onGeoProgress, type GeoProgress } from '@/model/geoFetch'
 import { stopPlaceQueue, usePlaceQueue } from '@/model/placeQueue'
 import { placeOf, placeSpot } from '@/model/geoPeople'
-import { createPlace, placeInfo, placesAt, placeTitle, whereIs } from '@/model/places'
+import { createPlace, placeInfo, placeMark, placesAt, placeTitle, whereIs } from '@/model/places'
 import { getThing, propsOf } from '@/model/ops'
 import { targetOf, type LngLat } from '@/model/geoData'
 import { useAreaPhotos } from './AreaPage'
@@ -47,8 +47,8 @@ function spotPlace(doc: ReturnType<typeof useApp>['doc'], org: string, key: stri
   const [lng, lat] = key.split(',').map(Number)
   const near = ([x, y]: LngLat) => Math.abs(x - lng) < 2e-5 && Math.abs(y - lat) < 2e-5
   for (const [, prop] of propsOf(getThing(doc, org), 'adr')) {
-    const { parts, place, geo } = whereIs(doc, prop), at = geo ? null : placeOf(parts)
-    if (geo ? near(geo) : at && near(at.entry.center)) return place ? { kind: 'place', id: place.id } : { kind: 'adr', facet: at!.target.facet, parts: at!.target.parts }
+    const { parts, place, geo, own } = whereIs(doc, prop), at = geo && !own ? null : placeOf(parts)
+    if (geo ? near(geo) : at && near(at.entry.center)) return place && !own ? { kind: 'place', id: place.id } : at ? { kind: 'adr', facet: at.target.facet, parts: at.target.parts } : undefined
   }
 }
 
@@ -132,11 +132,11 @@ export default function WorldMap() {
         rough: list.every((o) => o.rough),
       }
     })
-    if (open && at && !groups.has(cell(at, 5)) && !people.has(cell(at, 4))) spots.push({ key: `place:${open.id}`, at, ids: [], place: open.id, marks: [], name: placeTitle(open), selected: true, past: false, rough: !!open.rough })
+    if (open && at && !groups.has(cell(at, 5)) && !people.has(cell(at, 4))) spots.push({ key: `place:${open.id}`, at, ids: [], place: open.id, marks: [placeMark(open.t)].filter(Boolean), name: placeTitle(open), selected: true, past: false, rough: !!open.rough })
     // places nobody has an address at stand for themselves
-    for (const { p, at, title } of mapSpots(doc, filter, mapShow)) {
+    for (const { p, at, title, mark } of mapSpots(doc, filter, mapShow)) {
       if (p.id === openPlace || groups.has(cell(at, 5)) || people.has(cell(at, 4))) continue
-      spots.push({ key: `place:${p.id}`, at, ids: [], place: p.id, marks: [], name: title, selected: false, past: false, rough: !!p.rough })
+      spots.push({ key: `place:${p.id}`, at, ids: [], place: p.id, marks: mark ? [mark] : [], name: title, selected: false, past: false, rough: !!p.rough })
     }
     return spots
     // eslint-disable-next-line react-hooks/exhaustive-deps

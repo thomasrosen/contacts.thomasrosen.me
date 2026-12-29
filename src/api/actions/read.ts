@@ -133,7 +133,7 @@ export const reading = [
     about: 'Lists all entries of one kind, sorted by name (events and facts: newest first).',
     effect: 'read',
     needs: [],
-    input: object({ kind: oneOf(KINDS, 'What to list.'), category: maybe(id('Only connections of this category, or people and organisations with this label (ids from get_options).')), about: maybe(id('Only events, facts or connections of this person, organisation or place.')), core: maybe(yes('Only the core members of the address book.')), ...paging }),
+    input: object({ kind: oneOf(KINDS, 'What to list.'), category: maybe(id('Only connections of this category, or people, organisations and places with this label (ids from get_options).')), about: maybe(id('Only events, facts or connections of this person, organisation or place.')), core: maybe(yes('Only the core members of the address book.')), ...paging }),
     run: (c, i) => {
       need(c, `${areaOfKind(i.kind)}.read`)
       const { doc } = c

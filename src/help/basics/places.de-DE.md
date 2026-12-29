@@ -1,28 +1,37 @@
 ---
-about: Was ein Ort ist, was die Karte zeigt und wie Adressen dorthin kommen.
-words: Lebenslauf, Reisen, Wunschliste, Karte, Ort, Adresse, Standort, Wohnort, besucht, Umkreis, Position, Koordinaten, Google Maps, OpenStreetMap
-tools: get_life, create_place, change_place
-see: map-sheets, labels
+about: Was ein Ort ist, wie aus Adressen Orte werden, Kategorien und Standort von Orten und was die Karte zeigt.
+words: Karte, Ort, Adresse, Standort, Straße, Stadt, Postleitzahl, Bundesland, Land, Kategorie, Sightseeing, Umkreis, Position, Koordinaten, Google Maps, OpenStreetMap
+tools: create_place, change_place, get, add_fields, change_field
+see: life-story, labels, map-sheets
 ---
 # Orte und Karte
 
-Ein Ort ist eine Adresse oder ein Punkt auf der Karte. Das Café dort ist eine Organisation mit dieser Adresse. Die Seite eines Orts zeigt alle, die dort sind oder waren.
+Ein Ort ist ein Haus, eine Straße, eine Postleitzahl, eine Stadt, ein Bundesland oder ein Land. Oder ein Punkt mit eigenem Namen, etwa ein Aussichtspunkt. Das Café dort ist eine Organisation mit dieser Adresse.
 
-## Adressen von Personen
+## Aus Adressen
 
-Was eine Adresse bedeutet, sagt ihre Bezeichnung: dort gewohnt, geboren, besucht oder „will ich hin“. Besuchte und gewünschte Orte zählen nicht als Wohnort.
+Jeder Teil einer Adresse ist ein eigener Ort. „Hauptstraße 5a, 50667 Köln, Deutschland“ liegt in:
 
-## Lebenslauf und Listen
+- Hauptstraße 5a
+- Hauptstraße
+- 50667 Köln
+- Köln
+- Deutschland
 
-Bei einer Person stehen nur der aktuelle Wohnort, die aktuelle Arbeit, die Geburt und der Todestag. „Gesamten Lebenslauf anzeigen“ öffnet alles: wo jemand gewohnt und gearbeitet hat, das Neueste oben.
+Die Seite eines Orts zeigt, worin er liegt, was darin liegt und alle, die dort sind oder waren. Ein Ort ist da, solange eine Adresse darin liegt. Anlegen und löschen musst du ihn nicht.
 
-Darunter hat jede andere Bezeichnung ihre eigene Liste, etwa besuchte Orte, Wünsche oder „Bewertet“. Solange eine Liste offen ist, zeigt die Karte nur deren Orte. Am Handy schaut die Liste unten hervor: hochziehen für die Liste, „Karte“ führt zurück.
+Wer eine Adresse ändert, benennt keinen Ort um: Die Adresse liegt danach in einem anderen. Groß und klein, Leerzeichen und „Str.“ statt „Straße“ machen keinen Unterschied, alles andere schon. Zwei Schreibweisen lassen sich noch nicht zusammenführen.
 
-Geändert wird beides über „Bearbeiten“ bei der Person.
+## Kategorien, Standort, Notizen
+
+Jeder Ort kann [Kategorien](help:labels) haben, etwa „Sightseeing“, dazu einen Standort und Notizen. Sie bleiben am Ort, auch wenn keine Adresse mehr darin liegt.
+
+Den Standort gibt es auch an jeder Adresse: „Bearbeiten“, dann an der Adresse „Feld hinzufügen“ > „Standort“. Bei einer Adresse mit Hausnummer gilt er für alle in diesem Haus.
 
 ## Auf der Karte
 
 - Personen sind rund, Organisationen eckig, Fotos liegen dort, wo sie entstanden sind
+- Orte mit Kategorie zeigen deren Symbol
 - Was sich überlappt, wird eine Gruppe. Ein Tipp fährt heran
 - Rechtsklick oder langes Drücken > „Alle anzeigen“ zeigt alles in einem Umkreis, auch als Filter
 - Was zu sehen ist, wählst du im Suchfeld
@@ -34,3 +43,7 @@ Blasse, gestrichelte Orte stehen nur ungefähr da. „Verschieben“ setzt die g
 Ein geteilter Link aus Google Maps oder Apple Karten lässt sich in jedes Adressfeld einfügen. Gespeicherte Listen aus Google Maps kommen über den [Import](help:import-export).
 
 Umrisse und Adressen kommen von OpenStreetMap. Karten, die du oft ansiehst, bleiben ohne Internet auf dem Gerät.
+
+## Für eine KI
+
+`get` eines Orts nennt `level` (welcher Teil der Adresse), `liesIn` und `inside`. Einträge ohne `id` sind noch nicht gespeichert: `create_place` mit `level` und `address` legt sie an, etwa für eine Kategorie. Kategorien kommen als `labels`, ein Standort an einer Adresse als `geo` des Felds.

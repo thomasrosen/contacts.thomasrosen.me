@@ -9,7 +9,7 @@ import { copySources, editSource, removeSource, sourcesOf, tidySource, type NewS
 import { thingRank } from '../../model/fuzzy'
 import { extraOf } from '../../model/address'
 import { everything, field, link, nameOf, ref, sentence } from '../describe'
-import { addField, addSources, checkedSource, checkedValue, checkSaysWhere, extras, fieldChange, keptLabel, newField, SINGLE, source, sources } from '../given'
+import { addField, addSources, checkedSource, checkedValue, checkSaysWhere, extras, fieldChange, keptLabel, newField, setGeo, SINGLE, source, sources } from '../given'
 import { areaOfKind, type Permission } from '../permissions'
 import { action, ApiError, areaOf, bad, media, mediaName, need, thing, type Context } from '../run'
 import { approx, date, id, list, maybe, object, oneOf, text, yes } from '../schema'
@@ -129,6 +129,7 @@ export const people = [
       if (label !== undefined) setProp(c.doc, c.user, t, i.field, 'label', keptLabel(c, kindOf(t), stored, label))
       if (comment !== undefined) setProp(c.doc, c.user, t, i.field, 'comment', comment)
       for (const [k, v] of Object.entries(extra)) setProp(c.doc, c.user, t, i.field, k, v)
+      setGeo(c, t, i.field, i.change.geo)
       await addSources(c, p, i.sources)
       return field(c, i.field, p, true)
     },

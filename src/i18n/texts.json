@@ -260,16 +260,6 @@
       "de-DE": "ZIP-Code",
       "en-GB": "ZIP Code"
     },
-    "addressPeople.n-events": {
-      "de-DE": {
-        "one": "{n} Termin",
-        "other": "{n} Termine"
-      },
-      "en-GB": {
-        "one": "{n} event",
-        "other": "{n} events"
-      }
-    },
     "addressPeople.only-mentioned": {
       "de-DE": "Nur im Adresstext erwähnt",
       "en-GB": "Only mentioned in the address text"
@@ -8821,10 +8811,6 @@
       "de-DE": "Adressen",
       "en-GB": "Addresses"
     },
-    "placeCategories.orgs-places": {
-      "de-DE": "Organisationen, Orte",
-      "en-GB": "Organisations, Places"
-    },
     "placeCategories.recipe-hint": {
       "de-DE": "Dokumente damit erscheinen als Rezept, auch in der Ansicht „Rezepte“",
       "en-GB": "Documents with it appear as a recipe, also in the “Recipes” view"
@@ -8873,6 +8859,14 @@
       "de-DE": "aus der Adresse",
       "en-GB": "from the address"
     },
+    "placePage.inside-n": {
+      "de-DE": "Darin ({n})",
+      "en-GB": "Inside ({n})"
+    },
+    "placePage.lies-in": {
+      "de-DE": "Liegt in",
+      "en-GB": "Lies In"
+    },
     "placePage.move": {
       "de-DE": "Verschieben",
       "en-GB": "Move"
@@ -8908,6 +8902,10 @@
     "placePage.searching": {
       "de-DE": "Wird gesucht …",
       "en-GB": "Searching…"
+    },
+    "placePage.town": {
+      "de-DE": "Stadt",
+      "en-GB": "Town"
     },
     "placePage.use-address": {
       "de-DE": "Wieder den Standort der Adresse nehmen",
@@ -11050,6 +11048,10 @@
     "showcase.screen-topics": {
       "de-DE": "Themen",
       "en-GB": "Things"
+    },
+    "showcase.screen-town": {
+      "de-DE": "Stadt",
+      "en-GB": "Town"
     },
     "showcase.search": {
       "de-DE": "Suchen",

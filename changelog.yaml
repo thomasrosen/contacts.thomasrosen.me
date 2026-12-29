@@ -10,6 +10,36 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.41.0
+  summary:
+    de-DE: Orte und Adressen gehören jetzt zusammen. Jeder Teil einer Adresse ist ein eigener Ort, und Orte können Kategorien haben.
+    en-GB: Places and addresses now belong together. Every part of an address is a place of its own, and places can have labels.
+  changes:
+    - area: map
+      text:
+        de-DE: Haus, Straße, Postleitzahl, Stadt, Bundesland und Land haben dieselbe Seite. Sie zeigt, worin der Ort liegt und was darin liegt.
+        en-GB: House, street, postcode, town, state and country share the same page. It shows what the place lies in and what lies inside.
+    - area: map
+      text:
+        de-DE: Orte können Kategorien haben, etwa „Sightseeing“. Welche es für Orte gibt, steht unter Einstellungen > Kategorien.
+        en-GB: Places can have labels, such as “Sightseeing”. Settings > Labels says which ones are for places.
+    - area: map
+      text:
+        de-DE: Orte mit Kategorie zeigen deren Symbol auf der Karte und in Listen.
+        en-GB: Places with a label show its symbol on the map and in lists.
+    - area: contacts
+      text:
+        de-DE: An jeder Adresse lässt sich ein Standort eintragen, über „Feld hinzufügen“ > „Standort“.
+        en-GB: Every address can have a location, with “Add Field” > “Location”.
+    - area: map
+      text:
+        de-DE: Wer eine Adresse ändert, benennt keinen Ort mehr um. Kategorie, Standort und Notizen bleiben am alten Ort.
+        en-GB: Changing an address no longer renames a place. Label, location and notes stay with the old place.
+    - area: general
+      text:
+        de-DE: Eine KI kann Orten Kategorien geben und Standorte an Adressen eintragen.
+        en-GB: An AI can give places labels and set locations of addresses.
+
 - version: 1.40.0
   summary:
     de-DE: Rezepte lassen sich sortieren und zeigen, von wem sie sind.
