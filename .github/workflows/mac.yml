@@ -45,8 +45,8 @@ jobs:
     name: App for the Mac
     needs: look
     if: needs.look.outputs.build == 'yes'
-    # with Intel: those with an Apple chip are often all taken, and the job is given up after 15 minutes
-    runs-on: macos-15-intel
+    # Apple's model (desktop/mac/Model.swift) needs Xcode 27, and that is only there with an Apple chip
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -60,7 +60,7 @@ jobs:
       # files that are moved and disks that go are something else on a Mac
       - run: npx vitest run archive sessions
       - run: npx vite build
-      - run: npm run build:desktop -- x64 && node desktop/newer.mjs
+      - run: npm run build:desktop && node desktop/newer.mjs
       - name: Try it out
         env:
           CLOUD: http://localhost:4750

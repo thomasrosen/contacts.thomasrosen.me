@@ -31,9 +31,9 @@ export type FileStore = {
  * A model of the computer the server runs on (a Mac: Apple's, src/archive/apple.ts). It costs nothing and
  * nothing leaves the computer, so it is asked before any other.
  */
-export type OwnModelState = 'ready' | 'license' | 'none'
+export type OwnModelState = 'ready' | 'off' | 'none'
 export type OwnModel = {
-  /** Whether it can be asked right now. license: somebody has to agree to its terms on that computer first. */
+  /** Whether it can be asked right now. off: it is turned off in the settings of that computer. */
   state(): Promise<OwnModelState>
   /**
    * What it says, as text; with a `schema` that is JSON of that form. Throws when it says nothing.

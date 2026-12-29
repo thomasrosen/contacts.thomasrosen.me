@@ -1,7 +1,7 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { BarChart, BookUser, Building, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, Ellipsis, FilePlus, Files, FileUp, Globe, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, MessageSquareText, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, Search, StickyNote, Tree, UserPlus } from '@/components/icons'
-import { Fragment, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp, type MainView, type Selection } from '@/context'
 import { FONT_FAMILY, textWidth } from '@/lib/textWidth'
@@ -154,11 +154,12 @@ export function AppHeader() {
 }
 
 /** Desktop: the top of the list card, with how much is in it as its heading. */
-export function ListHeader({ title }: { title: string }) {
+export function ListHeader({ title, action }: { title: string; /** small, at the right of it */ action?: ReactNode }) {
   const { setListOpen } = useApp()
   return (
     <div className="flex items-center justify-between gap-2 pl-1.5">
       <h2 className="min-w-0 truncate text-2xl font-bold tracking-tight tabular-nums">{title}</h2>
+      <span className="mr-2 ml-auto shrink-0">{action}</span>
       <GlassButton className={roundButton} title={tr('views.hide-sidebar')} onClick={() => setListOpen(false)}>
         <PanelLeftClose className="size-5" />
       </GlassButton>

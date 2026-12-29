@@ -16,7 +16,7 @@ const Row = ({ name, note, children }: { name: string; note: string; children: R
     <div className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">{children}</div>
   </div>
 )
-const LABEL = { ready: tr('ai.ready'), limit: tr('ai.used-up-today'), none: tr('common.not-set-up'), license: tr('ai.apple-license') }
+const LABEL = { ready: tr('ai.ready'), limit: tr('ai.used-up-today'), none: tr('common.not-set-up'), off: tr('ai.apple-off') }
 
 export function LocalRow({ name, note, model, open }: { name: string; note: string; model: typeof factModel | typeof similarModel; open: boolean }) {
   const [possible, setPossible] = useState<boolean | null>(null)

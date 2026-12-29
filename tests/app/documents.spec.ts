@@ -3,7 +3,7 @@ import { getThing, propsOf, propValue } from '@/model/ops'
 import { expect, newName, newPerson, newPhoto, openApp, test } from './app'
 import { device } from './server'
 
-test('Dateien stehen alle zusammen, der Filter lässt Dateitypen weg; von einem Foto geht es zurück zu den Dateien und wieder vor', async ({ page }) => {
+test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem Foto geht es zurück zu den Dateien und wieder vor', async ({ page }) => {
   const name = newName(), at: [number, number] = [7, 51], text = Buffer.from('Hallo'), none = { w: 0, h: 0 }
   await newPhoto(`${name} Zettel`, at, text, none, {}, 'text/plain')
   await newPhoto(`${name} Ton`, at, text, none, {}, 'audio/mp4')
@@ -15,11 +15,13 @@ test('Dateien stehen alle zusammen, der Filter lässt Dateitypen weg; von einem 
   await expect(sound).toBeVisible()
   await expect(page.getByText(`${name} Bild`)).toBeVisible()
 
-  await page.getByRole('button', { name: 'Filter' }).click()
+  const field = page.locator('[data-search-field]').filter({ visible: true })
+  await field.click()
+  await page.getByRole('button', { name: 'Dateitypen' }).click()
   await page.getByRole('switch', { name: 'Audio' }).click()
   await expect(sound).toHaveCount(0)
   await expect(paper).toBeVisible()
-  await page.getByRole('button', { name: 'Zurücksetzen' }).click()
+  await page.getByRole('button', { name: 'Dateitypen entfernen' }).click()
   await expect(sound).toBeVisible()
   await page.keyboard.press('Escape')
 

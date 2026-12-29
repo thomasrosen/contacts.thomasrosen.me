@@ -12,7 +12,6 @@ import {
   addressFormat,
   addressLines,
   areaParts,
-  approxKey,
   commentKey,
   COUNTRIES,
   editOrder,
@@ -52,7 +51,7 @@ import { ThingAvatar } from './ThingAvatar'
 import { MapLink, MapMenu } from './MapLinks'
 import { Markdown } from './Markdown'
 import { noCallout } from './PersonActions'
-import { DateInput } from './DateInput'
+import { CommentToggle, FieldComment, PeriodFields } from './PeriodFields'
 import { useSyncStatus } from './Settings'
 
 /** Is the name just the parts written out (old entries kept the whole address as text)? Then it is not shown twice. */
@@ -105,39 +104,6 @@ function CountryPicker({ value, onChange }: { value: string; onChange: (code: st
         </ComboboxList>
       </ComboboxContent>
     </Combobox>
-  )
-}
-
-/** A comment under one field of the address, opened from the small speech bubble in it. */
-function FieldComment({ value, open, onChange, onClose }: { value: string; open: boolean; onChange: (v: string) => void; onClose: () => void }) {
-  if (!value && !open) return null
-  return (
-    <MiniNote className="px-2.5 pt-0.5"><input
-      className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/50"
-      value={value}
-      placeholder={tr('common.comment-approx-example')}
-      autoFocus={open && !value}
-      onChange={(e) => onChange(e.target.value)}
-      onBlur={() => {
-        // only once it is finished: while typing, the space after a word has to stay
-        if (value !== value.trim()) onChange(value.trim())
-        onClose()
-      }}
-    /></MiniNote>
-  )
-}
-
-function CommentToggle({ has, onClick, className }: { has: boolean; onClick: () => void; className?: string }) {
-  return (
-    <button
-      type="button"
-      tabIndex={-1}
-      className={cn('flex size-5 shrink-0 items-center justify-center rounded hover:text-foreground', has ? 'text-comment' : 'text-muted-foreground/60 opacity-0 group-hover/ff:opacity-100', className)}
-      title={tr('common.note')}
-      onClick={onClick}
-    >
-      <MessageSquare className="size-3" />
-    </button>
   )
 }
 
@@ -257,23 +223,6 @@ function PlaceField({
   )
 }
 
-/** Von / Bis with its comment. */
-export function DateRow({ label, value, placeholder, onChange, comment, onComment, approx, onApprox }: { label: string; value: string; placeholder: string; onChange: (v: string) => void; comment: string; onComment: (v: string) => void; approx: string; onApprox: (v: string) => void }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="group/ff">
-      <div className="flex items-center gap-2">
-        <span className="w-8 shrink-0 text-sm text-muted-foreground">{label}</span>
-        <DateInput value={value} yearPlaceholder={placeholder} onChange={onChange} approx={approx} onApprox={onApprox} approxUnsigned={label === tr('common.from') ? 1 : -1} className="flex-1" />
-        <CommentToggle has={!!comment} onClick={() => setOpen(true)} />
-      </div>
-      <div className="pl-8">
-        <FieldComment value={comment} open={open} onChange={onComment} onClose={() => setOpen(false)} />
-      </div>
-    </div>
-  )
-}
-
 /**
  * An address: label, then either the address to read (each part can be clicked to see who else
  * has it) or, while editing, its name, its parts and when the person lived/worked there.
@@ -337,8 +286,6 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const parts = partsOf(prop)
   const label = (prop.get('label') as string) ?? ''
   const comment = (prop.get('comment') as string) ?? ''
-  const start = (prop.get('start') as string) ?? ''
-  const end = (prop.get('end') as string) ?? ''
   const [editing, setEditing] = useState(() => !!autoFocus || (!text.trim() && !hasParts(parts) && !prop.get('place')))
   const [nameShown, setNameShown] = useState(!!autoFocus)
   const [tapMenu] = useState(() => Menu.createHandle())
@@ -696,9 +643,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       )}
       {!placeOnly && (
         <div className="mt-1 grid gap-1">
-          <DateRow label={tr('common.from')} value={start} placeholder={tr('common.year-placeholder')} onChange={(v) => set('start', v)} comment={raw(commentKey('start'))} onComment={(v) => set(commentKey('start'), v)} approx={get(approxKey('start'))} onApprox={(v) => set(approxKey('start'), v)} />
-          <DateRow label={tr('common.to')} value={end} placeholder={start ? tr('common.today-lower') : tr('common.year-placeholder')} onChange={(v) => set('end', v)} comment={raw(commentKey('end'))} onComment={(v) => set(commentKey('end'), v)} approx={get(approxKey('end'))} onApprox={(v) => set(approxKey('end'), v)} />
-          {period && <p className="pl-10 text-xs text-muted-foreground">{period}</p>}
+          <PeriodFields thing={thing} propId={propId} prop={prop} period={period} />
         </div>
       )}
       <div className="flex items-center gap-2">

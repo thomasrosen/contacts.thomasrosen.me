@@ -31,10 +31,12 @@ import {
   isPlaceLink,
   kindOf,
   linkEnded,
+  linkLabel,
   linkOf,
   linksOf,
   liveSocialServices,
   personSubInfo,
+  propEnded,
   propsOf,
   propValue,
   setCore,
@@ -47,6 +49,9 @@ import {
   type Link,
   dateVal,
 } from '@/model/ops'
+import type { AddressMatch } from '@/model/addressSearch'
+import { aboutThing } from '@/model/listFind'
+import { oldTitle, type OldKey } from '@/model/cardNote'
 import { addressesByOrg } from '@/model/places'
 import { isLead, orgSubInfo } from '@/model/orgTree'
 import { getRoots, KIND, type YProp, type YThing } from '@/model/schema'
@@ -63,9 +68,10 @@ import { labelKey, personLabels } from '@/model/places'
 import { LinkSummary } from './LinkSummary'
 import { LanguageGroups } from './LanguageRow'
 import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
-import { EditThing, PropRow } from './Fields'
+import { EditThing, hasPeriod, PropRow } from './Fields'
 import { Notes } from './Notes'
 import { AddRow, AddRowContent, addRowClass, Group, ReadOnly, useReadOnly } from './Grouped'
+import { FindGroup } from './ListFind'
 import { pageIs, startEditing, useEditing, useWide } from '@/hooks/useEditing'
 import { HistoryDialog } from './PersonDialogs'
 import { usePhotoUpload } from './PhotoUpload'
@@ -140,18 +146,24 @@ function NameGroup({ thing, layout, fields, lastAdded }: { thing: YThing; layout
 /** More places with the same label than this are one row until it is opened. */
 const FOLD_FROM = 5
 const PAGE = 30
+/** One row for what is folded up: what it is, how many, and an arrow. */
+function FoldRow({ icon, label, count, open, onClick }: { icon?: ReactNode; label: string; count: string; open: boolean; onClick: () => void }) {
+  return (
+    <button className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50" aria-expanded={open} onClick={onClick}>
+      {icon}
+      <span className={cn('min-w-0 flex-1 truncate', icon ? 'font-medium' : 'text-muted-foreground')}>{label}</span>
+      <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
+      <ChevronDown className={cn('size-4 text-muted-foreground transition', open && 'rotate-180')} />
+    </button>
+  )
+}
 function FoldedPlaces({ label, props, id, thing, def }: { label: string; props: [string, YProp][]; id: string; thing: YThing; def: FieldDef }) {
   const { doc } = useApp()
   const [shown, setShown] = useState(0)
   const emoji = personLabels(doc).find((l) => l.key === labelKey(label))?.emoji ?? ''
   return (
     <>
-      <button className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50" aria-expanded={shown > 0} onClick={() => setShown(shown ? 0 : PAGE)}>
-        <EmojiTile emoji={emoji} size={28} />
-        <span className="min-w-0 flex-1 truncate font-medium">{wordText(doc, label)}</span>
-        <span className="text-xs text-muted-foreground tabular-nums">{tr('common.n-places', { n: props.length.toLocaleString(locale) })}</span>
-        <ChevronDown className={cn('size-4 text-muted-foreground transition', shown > 0 && 'rotate-180')} />
-      </button>
+      <FoldRow icon={<EmojiTile emoji={emoji} size={28} />} label={wordText(doc, label)} count={tr('common.n-places', { n: props.length.toLocaleString(locale) })} open={shown > 0} onClick={() => setShown(shown ? 0 : PAGE)} />
       {props.slice(0, shown).map(([pid, p]) => (
         <AddressRow key={pid} thingId={id} thing={thing} def={def} propId={pid} prop={p} removable />
       ))}
@@ -167,6 +179,15 @@ function FoldedPlaces({ label, props, id, thing, def }: { label: string; props: 
 export function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: string; thing: YThing; def: FieldDef; always: boolean; lastAdded: string | null; onAdd: (id: string) => void }) {
   const { doc, user } = useApp()
   const read = useReadOnly()
+  const [showOld, setShowOld] = useState(false)
+  // while it is edited, what ends just now stays where it is instead of jumping away while the date is typed
+  const ended = () => propsOf(thing, def.key).flatMap(([pid, p]) => (propEnded(p) ? [pid] : []))
+  const [before, setBefore] = useState(() => ({ id, read, ended: ended() }))
+  if (before.id !== id || before.read !== read) {
+    setBefore({ id, read, ended: ended() })
+    if (before.id !== id) setShowOld(false)
+  }
+  const isOld = (pid: string, p: YProp) => hasPeriod(def) && propEnded(p) && (read || before.ended.includes(pid))
   let props = propsOf(thing, def.key)
   if (PERSON_LEGACY_KEYS.includes(def.key)) props = props.filter(([, p]) => propValue(p).trim()) // only show old values
   // places newest first (ongoing, then by end and start); undated ones keep their order at the end
@@ -177,6 +198,9 @@ export function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: st
   if (read) props = props.filter(([, p]) => propValue(p).trim() || def.key === 'adr')
   if (!props.length && (!always || read)) return null
   const fixed = CAPTIONED(def) ? def.label : undefined
+  const old = props.filter(([pid, p]) => isOld(pid, p))
+  if (old.length) props = props.filter((e) => !old.includes(e))
+  const row = ([pid, p]: [string, YProp], key = pid) => <PropRow key={key} thing={thing} def={def} propId={pid} prop={p} fixedLabel={fixed} removable autoFocus={pid === lastAdded} />
   // places they visited or would like to go to can be hundreds: folded up, by label
   const folded = new Map<string, [string, YProp][]>()
   if (def.key === 'adr') {
@@ -187,21 +211,23 @@ export function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: st
   }
   return (
     <Group>
-      {!props.length && !folded.size && <PropRow key={`${def.key}-0`} thing={thing} def={def} fixedLabel={fixed} removable={false} defaultLabel={firstLabel(doc, def)} />}
+      {!props.length && !folded.size && !old.length && <PropRow key={`${def.key}-0`} thing={thing} def={def} fixedLabel={fixed} removable={false} defaultLabel={firstLabel(doc, def)} />}
       {def.key === 'lang' && <LanguageGroups thingId={id} thing={thing} def={def} props={props} lastAdded={lastAdded} />}
       {def.key !== 'lang' &&
         props.map(([pid, p], i) =>
           def.key === 'adr' ? (
             <AddressRow key={pid} thingId={id} thing={thing} def={def} propId={pid} prop={p} removable autoFocus={pid === lastAdded} />
           ) : (
-            <PropRow key={i === 0 ? `${def.key}-0` : pid} thing={thing} def={def} propId={pid} prop={p} fixedLabel={fixed} removable autoFocus={pid === lastAdded} />
+            row([pid, p], i === 0 ? `${def.key}-0` : pid)
           ),
         )}
       {[...folded].map(([label, list]) => (
         <FoldedPlaces key={label} label={label} props={list} id={id} thing={thing} def={def} />
       ))}
+      {old.length > 0 && <FoldRow label={oldTitle(def.key as OldKey)} count={old.length.toLocaleString(locale)} open={showOld} onClick={() => setShowOld(!showOld)} />}
+      {showOld && old.map((e) => row(e))}
       {/* every filled group carries its own plus row at its end */}
-      {(props.length > 0 || folded.size > 0) && !PERSON_LEGACY_KEYS.includes(def.key) && (
+      {(props.length > 0 || folded.size > 0 || old.length > 0) && !PERSON_LEGACY_KEYS.includes(def.key) && (
         <AddRow label={def.label} ariaLabel={tr('thing.add-named', { label: def.label })} onClick={() => onAdd(addProp(doc, user, thing, def.key, { label: firstLabel(doc, def) }))} />
       )}
     </Group>
@@ -236,49 +262,56 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
   const visitors = isOrg ? byPerson((addressesByOrg(doc).get(id) ?? []).filter((e) => kindOf(e.t) === KIND.person)) : []
   const count = new Set([...others.map((o) => o.other), ...visitors.map((ms) => ms[0].id)]).size
   if (useReadOnly() && !count && !personInTree(doc, id, useUi.getState().treeOptions)) return null
+  const row = ({ other, links, name }: (typeof others)[number]) => {
+    const ot = getThing(doc, other)
+    const sub = personSubInfo(doc, other, ot)
+    const open = () => select({ kind: 'pair', a: id, b: other })
+    const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: dateVal(l.t, 'start'), end: dateVal(l.t, 'end') }))) : ''
+    return (
+      <div key={other} data-person-menu={other} className={cn('flex gap-3 px-3 py-2 hover:bg-muted/50', links.length === 1 && 'items-center')}>
+        <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title={tr('common.open')}>
+          <ThingAvatar thing={ot} size={36} />
+        </button>
+        <div className="min-w-0 flex-1">
+          <button className="block w-full min-w-0 text-left" onClick={open}>
+            <span className="block truncate text-sm font-medium">{name}</span>
+            {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+            {links.length === 1 ? <LinkSummary l={links[0]} id={id} /> : span && <span className="block truncate text-xs text-muted-foreground">{span}</span>}
+          </button>
+          {links.length > 1 && (
+            // several connections to one person: a small timeline, each dot in its connection's colour
+            <ol className="mt-1.5">
+              {links.map((l, i) => (
+                <li key={l.id} className="relative pb-2 pl-4 last:pb-0">
+                  <Dot color={categoryOf(doc, l.category).color} className="absolute top-2 left-0 size-2" />
+                  {i < links.length - 1 && <span className="absolute top-[18px] bottom-0 left-[3.5px] w-px bg-border" />}
+                  <button className="block w-full min-w-0 text-left" onClick={open}>
+                    <LinkSummary l={l} id={id} dot={false} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </div>
+    )
+  }
+  // who is both stands there twice, once for each
+  const items: ({ other: string; links: Link[]; name: string; at?: undefined } | { other: string; at: AddressMatch[] })[] = [...others, ...visitors.map((at) => ({ other: at[0].id, at }))]
+  const about = (x: (typeof items)[number]) => {
+    const it = aboutThing(doc, x.other)
+    if (x.at) return it
+    const kinds = x.links.map((l) => linkLabel(categoryOf(doc, l.category), l, id))
+    return { text: [it.text, ...kinds.map((k) => k.text), ...x.links.map((l) => wordText(doc, val(l.t, 'role')))].join('\n'), facets: [...kinds.map((k) => ({ of: 'links', key: k.text, label: k.text, color: k.color })), ...it.facets] }
+  }
   return (
-    <Group title={`${isOrg ? tr('common.persons') : tr('common.connections')} (${count})`} action={!isOrg && others.length > 1 && <PeopleSortButton list="connectionSort" />}>
-      {!isOrg && <TreeRow id={id} />}
-      {others.map(({ other, links, name }) => {
-        const ot = getThing(doc, other)
-        const sub = personSubInfo(doc, other, ot)
-        const open = () => select({ kind: 'pair', a: id, b: other })
-        const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: dateVal(l.t, 'start'), end: dateVal(l.t, 'end') }))) : ''
-        return (
-          <div key={other} data-person-menu={other} className={cn('flex gap-3 px-3 py-2 hover:bg-muted/50', links.length === 1 && 'items-center')}>
-            <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title={tr('common.open')}>
-              <ThingAvatar thing={ot} size={36} />
-            </button>
-            <div className="min-w-0 flex-1">
-              <button className="block w-full min-w-0 text-left" onClick={open}>
-                <span className="block truncate text-sm font-medium">{name}</span>
-                {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-                {links.length === 1 ? <LinkSummary l={links[0]} id={id} /> : span && <span className="block truncate text-xs text-muted-foreground">{span}</span>}
-              </button>
-              {links.length > 1 && (
-                // several connections to one person: a small timeline, each dot in its connection's colour
-                <ol className="mt-1.5">
-                  {links.map((l, i) => (
-                    <li key={l.id} className="relative pb-2 pl-4 last:pb-0">
-                      <Dot color={categoryOf(doc, l.category).color} className="absolute top-2 left-0 size-2" />
-                      {i < links.length - 1 && <span className="absolute top-[18px] bottom-0 left-[3.5px] w-px bg-border" />}
-                      <button className="block w-full min-w-0 text-left" onClick={open}>
-                        <LinkSummary l={l} id={id} dot={false} />
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
-          </div>
-        )
-      })}
-      {visitors.map((ms) => (
-        <PersonRow key={`address-${ms[0].id}`} matches={ms} where={false} onOpen={() => clickThing(ms[0].id, false)} />
-      ))}
+    <FindGroup title={`${isOrg ? tr('common.persons') : tr('common.connections')} (${count})`} sort={!isOrg && others.length > 1 && <PeopleSortButton list="connectionSort" />} items={items} about={about} rows={(found, finding) => (<>
+      {!isOrg && !finding && <TreeRow id={id} />}
+      {found.map((x) => (x.at ? <PersonRow key={`address-${x.other}`} matches={x.at} where={false} onOpen={() => clickThing(x.other, false)} /> : row(x)))}
+    </>)}>
       <AddRow label={tr('common.person-add')} onClick={() => setAdding(true)} />
       <ConnectionAddDialog ends={[id, ['person']]} open={adding} onOpenChange={setAdding} />
-    </Group>
+    </FindGroup>
   )
 }
 

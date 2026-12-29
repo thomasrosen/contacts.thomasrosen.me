@@ -1,6 +1,4 @@
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FACT_FILES, FILES } from '../../src/model/aiLocalFiles'
 import { pieces, RATE, wav } from '../../src/model/aiSound'
@@ -102,19 +100,19 @@ describe('the worker', () => {
   it('keeps what the small model read when it chokes on one group, and passes it over when it is not there', async () => {
     const long = (id: string, word: string): FactToRead => ({ id, text: `Thomas mag ${`${word} und `.repeat(300)}Kaffee`, writer: 'Anna', known: [] })
     const say = vi.fn(async (ask: { prompt: string }) => {
-      if (ask.prompt.includes('Gift')) throw new Error('fm 1: The model\'s safety guardrails were triggered')
+      if (ask.prompt.includes('Gift')) throw new Error('guardrailViolation')
       return '1. [Thomas|person] [mag|like] Tee'
     })
     const some = await ai(post('facts', JSON.stringify({ items: [long('a', 'Gift'), long('b', 'Tee')] })), { ...env(), APPLE: { state: async () => 'ready', say } } as AiEnv)
     expect(((await some.json()) as { facts: { id: string }[] }).facts.map((f) => f.id)).toEqual(['b'])
-    // nobody agreed to its terms yet: the next one answers, and the app is told why
-    const e = { ...env(() => chat(answer)), APPLE: { state: async () => 'license', say } } as AiEnv
+    // it is turned off: the next one answers, and the app is told why
+    const e = { ...env(() => chat(answer)), APPLE: { state: async () => 'off', say } } as AiEnv
     const res = await ai(post('facts', JSON.stringify({ items })), e)
     expect(((await res.json()) as { facts: { by: string }[] }).facts[0].by).toBe('Cloudflare gemma-4-26b-a4b-it')
     expect(say).toHaveBeenCalledTimes(2)
-    expect(((await (await ai(new Request('https://app.test/api/ai/status'), e)).json()) as { apple: string }).apple).toBe('license')
+    expect(((await (await ai(new Request('https://app.test/api/ai/status'), e)).json()) as { apple: string }).apple).toBe('off')
     const plain = await ai(post('plain', JSON.stringify({ provider: 'apple', system: '', prompt: 'Hallo' })), e)
-    expect([plain.status, await plain.json()]).toEqual([502, { reason: 'unavailable', message: 'Run "sudo fm license" in the Terminal of the Mac once' }])
+    expect([plain.status, await plain.json()]).toEqual([502, { reason: 'unavailable', message: 'Apple Intelligence is turned off on this Mac' }])
   })
   // last: the worker remembers it until the next day
   it('waits for the next day when the free amount is used up', async () => {
@@ -130,64 +128,25 @@ describe('the worker', () => {
 })
 
 describe('the model of a Mac', () => {
-  /** Stands in for /usr/bin/fm: writes down how it was called and answers as the real one is documented to (`man fm`). */
-  const FAKE = `#!/bin/sh
-printf '%s\\n' "$*" >> "$FAKE_LOG"
-if [ "$FAKE_FM" = license ]; then printf '\\033[38;2;255;107;128mYOU HAVE NOT AGREED\\033[0m\\n' >&2; exit 69; fi
-case "$1" in
-  models) printf '\\033[32m✓\\033[0m system (AFM 3 Core)\\n✗ pcc  Using Private Cloud Compute requires an iCloud account.\\n';;
-  respond)
-    asked=$(cat)
-    for a in "$@"; do case "$a" in
-      --image=*) [ -f "\${a#--image=}" ] || exit 3;;
-      --schema=*) if [ "$FAKE_FM" = noschema ]; then echo 'Could not read the schema' >&2; exit 1; fi; printf '\\033[0m{"tags":["Hund"]}\\n'; exit 0;;
-    esac; done
-    printf 'heard: %s\\n' "$asked";;
-esac
-`
-  let dir = ''
-  const fake = () => {
-    dir = mkdtempSync(join(tmpdir(), 'fm-'))
-    writeFileSync(join(dir, 'fm'), FAKE)
-    chmodSync(join(dir, 'fm'), 0o755)
-    vi.stubEnv('FAKE_LOG', join(dir, 'log'))
-    return appleModel(join(dir, 'fm'))!
-  }
-  const calls = () => readFileSync(join(dir, 'log'), 'utf8').trim().split('\n')
-  afterEach(() => {
-    vi.unstubAllEnvs()
-    rmSync(dir, { recursive: true, force: true })
-  })
+  /** Stands in for the program in the Mac app (desktop/mac/Model.swift). */
+  const program = (code: string) => JSON.stringify([process.execPath, '-e', `let s = ''; process.stdin.on('data', (d) => (s += d)).on('end', () => { const ask = JSON.parse(s); ${code} })`])
+  const echo = "console.log(JSON.stringify(ask.prompt ? { text: JSON.stringify(ask) } : { state: 'ready' }))"
 
-  it('is not there without the program', () => {
-    expect(appleModel('/nowhere/fm')).toBeUndefined()
+  it('is only there in the Mac app, and not in one from before it', async () => {
+    expect(appleModel('')).toBeUndefined()
+    expect(await appleModel(program('process.exit(1)'))!.state()).toBe('none')
+    expect(await appleModel(program("console.log('{\"state\":\"off\"}')"))!.state()).toBe('off')
   })
-  it('gets the question over stdin, never among its arguments', async () => {
-    const model = fake()
+  it('gets everything over stdin and answers one after the other', async () => {
+    const model = appleModel(program(echo))!, schema = { type: 'object' }
     expect(await model.state()).toBe('ready')
-    expect(await model.say({ system: 'Antworte kurz.', prompt: 'Wer ist Anna?', rewrites: true })).toBe('heard: Wer ist Anna?')
-    expect(calls()).toEqual(['models', 'respond --no-stream --greedy --instructions=Antworte kurz. --guardrails=permissive-content-transformations'])
+    const both = await Promise.all([model.say({ system: 's', prompt: 'a', schema, picture: { mime: 'image/png', base64: 'AAAA' } }), model.say({ system: '', prompt: 'b', rewrites: true })])
+    expect(both.map((b) => JSON.parse(b))).toEqual([{ system: 's', prompt: 'a', schema, picture: 'AAAA' }, { system: '', prompt: 'b', rewrites: true }])
   })
-  it('says when nobody agreed to the terms yet', async () => {
-    vi.stubEnv('FAKE_FM', 'license')
-    const model = fake()
-    expect(await model.state()).toBe('license')
-    await expect(model.say({ system: '', prompt: 'x' })).rejects.toThrow('fm 69: YOU HAVE NOT AGREED')
-  })
-  it('fills in a form, and asks in words when it does not take the form', async () => {
-    const model = fake(), schema = { type: 'object', properties: { tags: { type: 'array' } } }
-    expect(await model.say({ system: 'Bilder', prompt: 'x', schema })).toBe('{"tags":["Hund"]}')
-    vi.stubEnv('FAKE_FM', 'noschema')
-    expect(await model.say({ system: 'Bilder', prompt: 'Was ist das?', schema })).toBe('heard: Was ist das?')
-    expect(calls().at(-1)).toBe(`respond --no-stream --greedy --instructions=Bilder\n\nAnswer with JSON only, exactly of this form:\n${JSON.stringify(schema)}`.split('\n').at(-1))
-  })
-  it('gives it a picture as a file that is gone afterwards, one question after the other', async () => {
-    const model = fake()
-    const both = await Promise.all([model.say({ system: '', prompt: 'a', picture: { mime: 'image/png', base64: 'AAAA' } }), model.say({ system: '', prompt: 'b' })])
-    expect(both).toEqual(['heard: a', 'heard: b'])
-    const [, file] = /--image=(\S+)/.exec(calls()[0]) ?? []
-    expect([file.endsWith('picture.png'), existsSync(file)]).toEqual([true, false])
-    await expect(model.say({ system: '', prompt: 'a', picture: { mime: 'image/heic', base64: 'AAAA' } })).rejects.toThrow('Not a picture')
+  it('goes on after a question it refused', async () => {
+    const model = appleModel(program(`if (ask.prompt === 'x') console.log('{"error":"guardrailViolation"}'); else ${echo}`))!
+    await expect(model.say({ system: '', prompt: 'x' })).rejects.toThrow('guardrailViolation')
+    expect(await model.say({ system: '', prompt: 'y' })).toContain('"y"')
   })
 })
 

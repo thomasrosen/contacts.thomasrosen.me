@@ -1,36 +1,31 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { GlassPane, glassMenu } from '@/components/glass/Glass'
-import { number, tr } from '@/i18n'
+import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
-import { ChevronDown, CircleX, ListFilter, Loader, Search, X } from '@/components/icons'
+import { ChevronDown, CircleX, Loader, Search, X } from '@/components/icons'
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { create } from 'zustand'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { useOverKeyboard, useSwipeDown } from '@/hooks/useSearchPlace'
 import { cn } from '@/lib/utils'
-import { addToken, dropToken, EMPTY_FILTER, filterActive, sameToken, tokenLabel, type MediaRole, type Sort, type Token, type ViewFilter } from '@/model/filter'
-import { useLabelCounts } from '@/model/mediaMany'
-import { useMediaVersion } from '@/model/mediaStore'
-import { categoryOf, getThing, kindOf, liveCategories } from '@/model/ops'
-import { isDocument } from '@/model/media'
-import { library } from '@/model/mediaStore'
-import { orgCategories, orgsByCategory, peopleByCategory } from '@/model/places'
+import { dropToken, EMPTY_FILTER, filterActive, sameToken, tokenLabel, type MediaRole, type Token } from '@/model/filter'
+import { categoryOf, getThing, kindOf } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { describe } from '@/model/searchSays'
 import { useUi } from '@/state/ui'
-import { ChoiceRow, SwitchRow } from './calendar/setting-row'
 import { Dot } from './Categories'
-import { Finds, ROLES, TokenIcon, tokenKey, useCommit, useShowsMedia, useViewFilters } from './Finds'
+import { Choices, FieldChip, likeTyped, tagIn } from './Choices'
+import { Finds, ROLES, TokenIcon, tokenKey, useCommit, useShowsMedia } from './Finds'
 import { usePictureDrop, useReading } from './photo/pictureSearch'
+import { useSlot, useViewChoices } from './viewChoices'
 import { WrapInput } from './WrapInput'
 
 /*
- * One search and one filter for every view; on desktop the list next to it has its own (`side`).
- * What was chosen stands as chips in the field and stays when the view changes; the button next to it opens the filter, which also holds what the
- * open view can show or hide (FilterOptions).
+ * One search for every view, which is its filter too; on desktop the list next to it has its own (`side`).
+ * What was chosen stands as chips in the field and stays when the view changes. The window at the field offers
+ * what the open view can be narrowed down by right now (viewChoices.tsx), and leads to what it can show or
+ * hide (FilterOptions).
  */
 
 // ---------------------------------------------------------------- the field
@@ -84,9 +79,9 @@ function LikeMenu({ token, children }: { token: Token; children: ReactNode }) {
 /** What everything is narrowed down to, each like a word in the text of the field and as high as one line of it; a tap on the cross takes it away. */
 function Chips({ fixed }: { /** they can only be taken away */ fixed?: boolean }) {
   const { doc, filter, setFilter, view, setView } = useApp()
-  const media = useShowsMedia()
+  const media = useShowsMedia(), fewer = useFewerFiles()
   const chip = (key: string, icon: ReactNode, label: string, onRemove: () => void, refine?: Token, /** back into the field, to change it */ onWrite?: () => void, Menu = refine?.k === 'thing' ? RoleMenu : LikeMenu) => (
-    <span key={key} className="pointer-events-auto my-px mr-1 inline-flex h-5.5 max-w-[min(14rem,calc(100%-0.25rem))] items-center gap-1 rounded-full bg-foreground/[0.1] pr-0.5 pl-1.5 align-top text-sm leading-5.5 font-medium select-none">
+    <FieldChip key={key} label={label} onRemove={onRemove}>
       {refine ? (
         <Menu token={refine}>
           {icon}
@@ -103,22 +98,11 @@ function Chips({ fixed }: { /** they can only be taken away */ fixed?: boolean }
           <span className="truncate">{label}</span>
         </>
       )}
-      <button
-        className="flex size-4.5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-        title={tr('common.remove-named', { name: label })}
-        aria-label={tr('common.remove-named', { name: label })}
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => {
-          e.stopPropagation()
-          onRemove()
-        }}
-      >
-        <X className="size-3.5" />
-      </button>
-    </span>
+    </FieldChip>
   )
   const all = [
     ...(view === 'trash' ? [chip('trash', null, tr('search.trash'), () => setView('all'))] : []),
+    ...(fewer ? [chip('files', null, tr('documents.file-types'), showAllFiles)] : []),
     ...(filter.coreOnly ? [chip('core', null, tr('search.core'), () => setFilter({ ...filter, coreOnly: false }))] : []),
     ...filter.categories.map((id) => {
       const c = categoryOf(doc, id)
@@ -126,6 +110,7 @@ function Chips({ fixed }: { /** they can only be taken away */ fixed?: boolean }
     }),
     ...filter.tokens.map((t) => {
       const refine = !fixed && (t.k === 'like' || t.k === 'stack' || (media && t.k === 'thing' && t.as === undefined && ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, t.id)))))
+      if (t.k === 'orgCategory') return chip(tokenKey(t), null, `#${tokenLabel(doc, t)}`, () => setFilter(dropToken(filter, t)))
       const words = t.k === 'text' ? t.id : t.k === 'query' ? describe(doc, t.id) : ''
       return chip(tokenKey(t), words || t.k === 'kind' ? null : <TokenIcon token={t} size={16} />, tokenLabel(doc, media ? t : { ...t, role: undefined }), () => setFilter(dropToken(filter, t)), refine ? t : undefined, words ? () => setFilter({ ...dropToken(filter, t), query: [words, filter.query].filter(Boolean).join(' ') }) : undefined)
     }),
@@ -133,6 +118,12 @@ function Chips({ fixed }: { /** they can only be taken away */ fixed?: boolean }
   return <>{all}</>
 }
 
+const showAllFiles = () => useUi.getState().set({ docsHidden: [] })
+/** Whether the open view leaves out some types of files. */
+function useFewerFiles() {
+  const { side, mainView } = useApp()
+  return useUi((u) => u.docsHidden.length > 0 && !u.docsNotes) && side === 'main' && mainView === 'documents'
+}
 const narrowed = (f: ReturnType<typeof useApp>['filter'], view: string) => filterActive(f) || view === 'trash'
 
 /** The piece of glass a field stands on. It grows upwards with its text; `--line` is its height with one line, the icon stays at the first one, the cross at the last. */
@@ -141,7 +132,7 @@ const glassField = 'h-auto min-h-(--line) min-w-0 flex-1 items-end gap-2 rounded
 /** Chips and text wrap together up to three lines, then they scroll; Enter searches. Its label names it (`id`): else a press beside the field would press the first button in it. */
 function Input({ id, onEnter, autoFocus, onFocus, inputRef, fixed }: { id: string; /** of the chips */ fixed?: boolean; onEnter?: () => void; autoFocus?: boolean; onFocus?: () => void; inputRef?: React.Ref<HTMLTextAreaElement> }) {
   const { filter, setFilter, view, mainView, side } = useApp()
-  const clearAll = useClearAll()
+  const clearAll = useClearAll(), full = useFewerFiles() || narrowed(filter, view)
   const last = filter.tokens.at(-1)
   const lines = useRef<HTMLDivElement>(null)
   // the browser follows the caret, but not when a chip was put before it, and stops a little above the end
@@ -159,7 +150,7 @@ function Input({ id, onEnter, autoFocus, onFocus, inputRef, fixed }: { id: strin
           autoFocus={autoFocus}
           before={<Chips fixed={fixed} />}
           className="py-0 text-base leading-6 select-text placeholder:text-muted-foreground"
-          placeholder={narrowed(filter, view) ? '' : tr('common.search')}
+          placeholder={full ? '' : tr('common.search')}
           aria-label={tr('common.search')}
           enterKeyHint="search"
           autoComplete="off"
@@ -180,7 +171,7 @@ function Input({ id, onEnter, autoFocus, onFocus, inputRef, fixed }: { id: strin
           }}
         />
       </div>
-      {(filter.query || narrowed(filter, view)) && (
+      {(filter.query || full) && (
         <IconButton className="my-[calc((var(--line)-2rem)/2)]" title={tr('common.clear-search')} onClick={clearAll}>
           <CircleX filled className="size-[18px] text-muted-foreground/40" />
         </IconButton>
@@ -193,7 +184,7 @@ function useClearAll() {
   return () => {
     setFilter({ ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs })
     setView('all')
-    if (mainView === 'documents') useUi.getState().set({ docsHidden: [] })
+    if (mainView === 'documents') showAllFiles()
   }
 }
 
@@ -203,27 +194,65 @@ function FieldIcon({ className }: { className: string }) {
   return busy ? <Loader className={cn('h-(--line) shrink-0 animate-spin self-start text-muted-foreground', className)} /> : <Search className={cn('h-(--line) shrink-0 self-start text-muted-foreground', className)} />
 }
 
-/** Desktop, at the bottom of every view, between your picture (`children`) and the filter. The finds stand above it while it is used; the view behind is already filtered. */
-export function SearchField({ children }: { children?: ReactNode }) {
-  const field = useId()
-  const { filter, mainView } = useApp()
-  const page = useUi((u) => u.page), onPage = mainView === 'search' && !page
-  const commitText = useCommit()
-  const [open, setOpen] = useState(false)
+/**
+ * Desktop: the window above a field. A press outside closes it, the arrow keys mark something in it
+ * (`within`: where that stands) and Enter takes it. The menus that open from it belong to it.
+ */
+function useWindow(open: boolean, setOpen: (open: boolean) => void, onEnter?: () => void, within?: () => ParentNode | null) {
   const box = useRef<HTMLDivElement>(null), input = useRef<HTMLTextAreaElement>(null)
-  const [marked, setMarked] = useState(-1)
-  const { over, ...drop } = usePictureDrop(field)
+  const { filter } = useApp()
   const close = () => {
     setOpen(false)
-    setMarked(-1)
     input.current?.blur()
   }
   useEffect(() => {
     if (!open) return
-    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && !document.querySelector('[data-slot=menu-content]') && setOpen(false)
     window.addEventListener('pointerdown', away, true)
     return () => window.removeEventListener('pointerdown', away, true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
+  const rows = () => [...((within?.() ?? box.current)?.querySelectorAll<HTMLElement>('[data-find] > button:first-child') ?? [])]
+  const markedIn = (all: HTMLElement[]) => all.findIndex((el) => el.parentElement!.hasAttribute('data-marked'))
+  const mark = (all: HTMLElement[], at: number) => {
+    all.forEach((el, i) => el.parentElement!.toggleAttribute('data-marked', i === at))
+    all[at]?.scrollIntoView({ block: 'nearest' })
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => mark(rows(), -1), [filter.query])
+  const enter = () => {
+    const all = rows(), at = markedIn(all)
+    if (at >= 0) return all[at].click()
+    onEnter?.()
+    close()
+  }
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape' && open) {
+      e.preventDefault()
+      e.stopPropagation()
+      close()
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const all = rows()
+      if (all.length) mark(all, Math.min(all.length - 1, Math.max(-1, markedIn(all) + (e.key === 'ArrowDown' ? 1 : -1))))
+    }
+  }
+  return { box, input, close, enter, onKeyDown }
+}
+const windowClass = cn(glassMenu, 'glass-opens absolute bottom-[calc(100%+0.5rem)] z-50 origin-bottom [--glass-from:0.94] [--glass-round:1.75rem] [&_[data-marked]]:bg-foreground/15')
+const paneClass = 'max-h-[min(36rem,calc(var(--seen-h)-9rem))] overflow-y-auto overscroll-contain py-1'
+const setOpen = (open: boolean) => useSlot.setState({ open })
+
+/** Desktop, at the bottom of every view, next to your picture (`children`). What it can be narrowed down by and what is found stands above it while it is used; the view behind is already filtered. */
+export function SearchField({ children }: { children?: ReactNode }) {
+  const field = useId()
+  const { mainView } = useApp()
+  const page = useUi((u) => u.page), onPage = mainView === 'search' && !page
+  const commitText = useCommit(), open = useSlot((s) => s.open)
+  const { box, input, close, enter, onKeyDown } = useWindow(open, setOpen, commitText, () => (onPage ? document.querySelector('[data-finds]') : null))
+  const { over, ...drop } = usePictureDrop(field)
+  useEffect(() => () => setOpen(false), [])
   // ⌘F and ⌘K, like in any app
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -235,55 +264,17 @@ export function SearchField({ children }: { children?: ReactNode }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
-  const rows = () => [...((onPage ? document.querySelector('[data-finds]') : box.current)?.querySelectorAll<HTMLElement>('[data-find] > button:first-child') ?? [])]
-  const move = (by: number) => {
-    const all = rows()
-    if (!all.length) return
-    const next = Math.min(all.length - 1, Math.max(-1, marked + by))
-    setMarked(next)
-    all.forEach((el, i) => el.parentElement!.toggleAttribute('data-marked', i === next))
-    all[next]?.scrollIntoView({ block: 'nearest' })
-  }
-  useEffect(() => {
-    // eslint-disable-next-line react/set-state-in-effect
-    setMarked(-1)
-    rows().forEach((el) => el.parentElement!.removeAttribute('data-marked'))
-  }, [filter.query])
+  }, [input])
   return (
-    <div
-      ref={box}
-      className="@container/search relative flex w-full items-end justify-center gap-2"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && open) {
-          e.preventDefault()
-          e.stopPropagation()
-          close()
-        }
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          e.preventDefault()
-          move(e.key === 'ArrowDown' ? 1 : -1)
-        }
-      }}
-    >
+    <div ref={box} className="@container/search relative flex w-full items-end justify-center gap-2" onKeyDown={onKeyDown}>
       {children}
-      <GlassGroup as="label" htmlFor={field} {...drop} className={cn(glassField, 'pr-2 pl-4 [--line:3rem] @max-[13rem]/search:hidden', over && 'ring-2 ring-primary')}>
+      <GlassGroup as="label" htmlFor={field} {...drop} onClick={() => setOpen(true)} className={cn(glassField, 'pr-2 pl-4 [--line:3rem] @max-[9rem]/search:hidden', over && 'ring-2 ring-primary')}>
         <FieldIcon className="w-5" />
-        <Input
-          id={field}
-          inputRef={input}
-          onFocus={() => setOpen(true)}
-          onEnter={() => {
-            if (marked >= 0) return rows()[marked]?.click()
-            commitText()
-            close()
-          }}
-        />
+        <Input id={field} inputRef={input} onFocus={() => setOpen(true)} onEnter={enter} />
       </GlassGroup>
-      <FilterMenu className="size-12" />
       {open && !onPage && (
-        <div className={cn(glassMenu, 'glass-opens absolute bottom-[calc(100%+0.5rem)] left-1/2 z-50 w-[max(100%,28rem)] max-w-[calc(100vw-2rem)] -translate-x-1/2 origin-bottom [--glass-from:0.94] [--glass-round:1.75rem] [&_[data-marked]]:bg-foreground/15')}>
-          <GlassPane className="max-h-[min(36rem,calc(var(--seen-h)-9rem))] overflow-y-auto overscroll-contain py-1">
+        <div className={cn(windowClass, 'left-1/2 w-[max(100%,28rem)] max-w-[calc(100vw-2rem)] -translate-x-1/2')}>
+          <GlassPane className={paneClass}>
             <Finds onDone={close} onWrite={() => input.current?.focus()} />
           </GlassPane>
         </div>
@@ -292,16 +283,29 @@ export function SearchField({ children }: { children?: ReactNode }) {
   )
 }
 
-/** Desktop, at the bottom of the list: narrows down only the list, right while typing. */
+/** Desktop, at the bottom of the list: narrows down only the list, right while typing. What it can be narrowed down by stands above it. */
 export function ListSearch() {
-  const field = useId()
+  const field = useId(), { filter } = useApp()
+  const [open, setOpen] = useState(false)
+  const { box, input, enter, onKeyDown } = useWindow(open, setOpen)
   return (
-    <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex items-end gap-2 [&>*]:pointer-events-auto">
-      <GlassGroup as="label" htmlFor={field} className={cn(glassField, 'pr-1.5 pl-3.5 [--line:2.75rem]')}>
+    <div ref={box} className="pointer-events-none absolute inset-x-3 bottom-3 z-20 [&>*]:pointer-events-auto" onKeyDown={onKeyDown}>
+      <GlassGroup as="label" htmlFor={field} onClick={() => setOpen(true)} className={cn(glassField, 'pr-1.5 pl-3.5 [--line:2.75rem]')}>
         <Search className="h-(--line) w-4.5 shrink-0 self-start text-muted-foreground" />
-        <Input id={field} />
+        <Input id={field} inputRef={input} onFocus={() => setOpen(true)} onEnter={enter} />
       </GlassGroup>
-      <FilterMenu className="size-11" />
+      {open && <ListChoices typed={filter.query} />}
+    </div>
+  )
+}
+function ListChoices({ typed }: { typed: string }) {
+  const all = useViewChoices(), entries = typed.trim() ? likeTyped(all, tagIn(typed) || typed) : all
+  if (!entries.length) return null
+  return (
+    <div className={cn(windowClass, 'inset-x-0')}>
+      <GlassPane className={paneClass}>
+        <Choices entries={entries} />
+      </GlassPane>
     </div>
   )
 }
@@ -313,8 +317,8 @@ const stopSearching = () => {
 
 /**
  * Phone, at the bottom of every view. While one types, the field takes the place of what stands left of it
- * (`children`), the filter becomes the way out, and what is found stands above it in a window of glass, as
- * high as it needs to be. Closing it, however that is done, leaves what was searched for.
+ * (`children`), the way out appears at its right, and what the view can be narrowed down by, or what is
+ * found, stands above it in a window of glass, as high as it needs to be. Closing it, however that is done, leaves what was searched for.
  */
 export function SearchPill({ bar, children }: { /** the box that is lifted above the keyboard */ bar: RefObject<HTMLElement | null>; children?: ReactNode }) {
   const field = useId()
@@ -357,27 +361,30 @@ export function SearchPill({ bar, children }: { /** the box that is lifted above
           }}
         />
       </GlassGroup>
-      {searching ? (
+      {searching && (
         <GlassButton className="ml-2 size-12" title={tr('search.close')} aria-label={tr('search.close')} onClick={stopSearching}>
           <X className="size-5" />
         </GlassButton>
-      ) : (
-        <FilterMenu className="ml-2 size-12" />
       )}
     </div>
   )
 }
 
-// ---------------------------------------------------------------- the filter
+// ---------------------------------------------------------------- what a view shows and hides
 
-const useSlot = create<{ el: HTMLElement | null; /** the side whose filter is open */ open: string }>(() => ({ el: null, open: '' }))
 /** For an option that leads somewhere else. */
-export const closeFilter = () => useSlot.setState({ open: '' })
-const setSlot = (el: HTMLElement | null) => useSlot.setState({ el })
+export const closeFilter = () => {
+  setOpen(false)
+  stopSearching()
+}
 
-/** What the open view can show, hide and order: stands on top of the filter menu. */
-export function FilterOptions({ children }: { children: ReactNode }) {
+/** What the open view can show and hide: an entry in the window of its search, with this name, leads there. */
+export function FilterOptions({ title = tr('search.options'), children }: { title?: string; children: ReactNode }) {
   const el = useSlot((s) => s.el)
+  useEffect(() => {
+    useSlot.setState({ options: title })
+    return () => useSlot.setState({ options: null })
+  }, [title])
   if (!el) return null
   // a view takes every press on it as one on the drawing
   const stop = (e: React.SyntheticEvent) => e.stopPropagation()
@@ -388,12 +395,12 @@ export function FilterOptions({ children }: { children: ReactNode }) {
     el,
   )
 }
-/** A card of rows in the filter menu. */
+/** Some of them, with or without a heading. */
 export function FilterGroup({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section>
-      {title && <h3 className="px-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h3>}
-      <div className="divide-y divide-border/70 overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:bg-white/[0.06] dark:ring-white/10">{children}</div>
+      {title && <h3 className="px-3 pt-1 pb-0.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h3>}
+      <div className="[&>*]:rounded-xl">{children}</div>
     </section>
   )
 }
@@ -407,112 +414,3 @@ export function OptionText({ title, hint }: { title: string; hint: string }) {
     </>
   )
 }
-
-const SORTS: { value: Sort; label: string }[] = [
-  { value: 'relevant', label: tr('search.relevant') },
-  { value: 'name', label: tr('common.first-name') },
-  { value: 'familyName', label: tr('common.last-name') },
-  { value: 'updated', label: tr('search.last-changed') },
-  { value: 'created', label: tr('search.last-added') },
-]
-
-const everyPhoto = () => library().live.filter((m) => !isDocument(m)), everyFile = () => library().live, nothing = () => []
-/** Every label something in this view has, to tap: the ones chosen narrow it down. */
-function LabelChoice() {
-  const { doc, filter, setFilter, side, mainView } = useApp()
-  useMediaVersion()
-  const view = side === 'list' ? 'list' : mainView
-  const counts = new Map(useLabelCounts(doc, view === 'photos' || view === 'map' ? everyPhoto : view === 'documents' ? everyFile : nothing, ['photos', 'map', 'documents'].includes(view)))
-  // the map has its organisations by label already (MapOptions)
-  if (['list', 'contacts', 'graph'].includes(view)) for (const by of [orgsByCategory(doc), peopleByCategory(doc)]) for (const [id, all] of by) counts.set(id, (counts.get(id) ?? 0) + all.length)
-  const chosen = (id: string) => filter.tokens.some((t) => t.k === 'orgCategory' && t.id === id)
-  const labels = orgCategories(doc).filter((c) => counts.has(c.id) || chosen(c.id))
-  if (!labels.length) return null
-  return (
-    <section>
-      <h3 className="px-3 pb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">{tr('common.labels')}</h3>
-      <div className="flex flex-wrap gap-1.5">
-        {labels.map((c) => {
-          const on = chosen(c.id), token: Token = { k: 'orgCategory', id: c.id }
-          return (
-            <GlassButton flat on={on} key={c.id} aria-pressed={on} className="h-8 max-w-full shrink gap-1.5 px-2.5 text-sm" onClick={() => setFilter(on ? dropToken(filter, token) : { ...addToken(filter, token), query: filter.query })}>
-              <span className="leading-none">{c.emoji}</span>
-              <span className="truncate">{c.label}</span>
-              <span className={cn('text-xs tabular-nums', on ? 'opacity-70' : 'text-muted-foreground')}>{number(counts.get(c.id) ?? 0)}</span>
-            </GlassButton>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-/** The same button in every view; its menu has what the view can be narrowed down by, the rest is greyed out under „Mehr“. */
-export function FilterMenu({ className }: { className?: string }) {
-  const { doc, filter, setFilter, view, setView, side, mainView } = useApp()
-  const clearAll = useClearAll()
-  const fits = useViewFilters()
-  const kind = (id: string) => ({ k: 'kind', id }) as Token
-  const has = (t: Token) => filter.tokens.some((x) => sameToken(x, t))
-  const fewer = useUi((u) => u.docsHidden.length > 0) && side === 'main' && mainView === 'documents'
-  const on = narrowed(filter, view) || fewer
-  const toggle = (t: Token) => (v: boolean) => setFilter(v ? { ...addToken(filter, t), query: filter.query } : dropToken(filter, t))
-  const switches: { fit: ViewFilter; key: string; label: string; icon?: ReactNode; checked: boolean; onChange: (v: boolean) => void }[] = [
-    { fit: 'person', key: 'person', label: tr('search.only-persons'), checked: has(kind(KIND.person)), onChange: toggle(kind(KIND.person)) },
-    { fit: 'org', key: 'org', label: tr('search.only-orgs'), checked: has(kind(KIND.org)), onChange: toggle(kind(KIND.org)) },
-    { fit: 'core', key: 'core', label: tr('search.only-core'), checked: filter.coreOnly, onChange: (coreOnly) => setFilter({ ...filter, coreOnly }) },
-    { fit: 'trash', key: 'trash', label: tr('search.trash'), checked: view === 'trash', onChange: (v) => setView(v ? 'trash' : 'all') },
-    ...liveCategories(doc).map((c) => ({
-      fit: 'links' as const,
-      key: c.id,
-      label: c.label,
-      icon: <Dot color={c.color} />,
-      checked: filter.categories.includes(c.id),
-      onChange: (v: boolean) => setFilter({ ...filter, categories: v ? [...filter.categories, c.id] : filter.categories.filter((x) => x !== c.id) }),
-    })),
-  ]
-  // what was switched on in another view still holds here: it can be switched off here too
-  const usable = switches.filter((x) => fits.includes(x.fit) || x.checked), rest = switches.filter((x) => !usable.includes(x))
-  const rows = (list: typeof switches, disabled?: boolean) => list.map((x) => <SwitchRow key={x.key} label={x.label} icon={x.icon} checked={x.checked} onChange={x.onChange} disabled={disabled} />)
-  const plain = usable.filter((x) => x.fit !== 'links'), links = usable.filter((x) => x.fit === 'links')
-  const open = useSlot((s) => s.open === side)
-  return (
-    <Popover open={open} onOpenChange={(o) => useSlot.setState({ open: o ? side : '' })}>
-      <PopoverTrigger render={<GlassButton on={on} />} className={className} title={tr('search.filter')} aria-label={on ? tr('search.filter-active') : tr('search.filter')}>
-        <ListFilter className="size-5" />
-      </PopoverTrigger>
-      <PopoverContent align={side === 'list' ? 'start' : 'end'} side="top" className="block max-h-[min(80dvh,var(--available-height))] w-88 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain p-3">
-        <div className="mb-3 flex items-center justify-between px-3">
-          <span className="text-base font-semibold">{tr('search.filter')}</span>
-          {on && (
-            <GlassButton flat className="-my-1 h-8 px-3 text-sm font-medium" onClick={clearAll}>
-              {tr('common.reset')}
-            </GlassButton>
-          )}
-        </div>
-        <div className="grid gap-4">
-          {side === 'main' && <div ref={setSlot} className="grid gap-4 empty:hidden" />}
-          <LabelChoice />
-          {(plain.length > 0 || fits.includes('sort')) && (
-            <FilterGroup>
-              {rows(plain)}
-              {fits.includes('sort') && <ChoiceRow label={tr('search.list-by')} value={filter.sort} options={SORTS} onChange={(sort) => setFilter({ ...filter, sort })} />}
-            </FilterGroup>
-          )}
-          {links.length > 0 && <FilterGroup title={tr('common.connections')}>{rows(links)}</FilterGroup>}
-          {rest.length > 0 && (
-            <details className="group/more">
-              <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1 px-3 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-                {tr('common.more')} <ChevronDown className="size-4 transition-transform group-open/more:rotate-180" />
-              </summary>
-              <div className="pt-1">
-                <FilterGroup>{rows(rest, true)}</FilterGroup>
-              </div>
-            </details>
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
-  )
-}
-

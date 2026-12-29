@@ -4,13 +4,12 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
-import { approxKey, commentKey } from '@/model/address'
-import { kindOf, removeProp, setProp } from '@/model/ops'
+import { kindOf, removeProp } from '@/model/ops'
 import { addOrgCategory, categoriesOf, entryPeriod, labelsFor, orgsByCategory, peopleByCategory, type OrgCategoryEntry } from '@/model/places'
 import { KIND, type YThing } from '@/model/schema'
 import { useReadOnly } from './Grouped'
 import { cn } from '@/lib/utils'
-import { DateRow } from './AddressRow'
+import { PeriodFields } from './PeriodFields'
 import { CategoryPicker } from './PlaceParts'
 
 /** One label at the top of an organisation or person; a tap says from when to when, and leads to all that have it. */
@@ -18,9 +17,7 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
   const { doc, user, select } = useApp()
   const [open, setOpen] = useState(false)
   const { prop, propId } = entry
-  const get = (k: string) => String(prop.get(k) ?? '')
-  const set = (k: string) => (v: string) => setProp(doc, user, thing, propId, k, v)
-  const period = entryPeriod(entry), [span] = period.split(' · ')
+  const [span] = entryPeriod(entry).split(' · ')
   const n = (orgsByCategory(doc).get(entry.id)?.length ?? 0) + (peopleByCategory(doc).get(entry.id)?.length ?? 0)
   const read = useReadOnly()
   const chip = (
@@ -49,20 +46,7 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
           <span className="text-lg leading-none">{entry.emoji}</span> {entry.label}
         </p>
         <div className="grid gap-1 px-3 py-2">
-          {(['start', 'end'] as const).map((k) => (
-            <DateRow
-              key={k}
-              label={k === 'start' ? tr('common.from') : tr('common.to')}
-              value={get(k)}
-              placeholder={k === 'end' && get('start') ? tr('common.today-lower') : tr('common.year-placeholder')}
-              onChange={set(k)}
-              comment={get(commentKey(k))}
-              onComment={set(commentKey(k))}
-              approx={get(approxKey(k))}
-              onApprox={set(approxKey(k))}
-            />
-          ))}
-          {period && <p className="pl-10 text-xs text-muted-foreground">{period}</p>}
+          <PeriodFields thing={thing} propId={propId} prop={prop} />
         </div>
         <div className="flex items-center justify-between gap-2 border-t p-1.5">
           <Button size="sm" variant="ghost" onClick={() => select({ kind: 'orgCategory', id: entry.id })}>

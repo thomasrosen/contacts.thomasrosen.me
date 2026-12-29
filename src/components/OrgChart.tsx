@@ -168,7 +168,7 @@ export function OrgChart() {
           )}
         </div>
         <FilterOptions>
-          <FilterGroup title={tr('common.org-charts')}>
+          <FilterGroup>
             <SwitchRow label={tr('common.persons')} checked={opts.people} onChange={(v) => toggle('people', v)} />
             <SwitchRow label={<OptionText title={tr('orgChart.former')} hint={tr('orgChart.former-hint')} />} checked={opts.former} onChange={(v) => toggle('former', v)} />
             <SwitchRow label={<OptionText title={tr('orgChart.loose')} hint={tr('orgChart.loose-hint')} />} checked={opts.loose !== false} onChange={(v) => toggle('loose', v)} />

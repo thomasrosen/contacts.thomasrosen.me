@@ -112,8 +112,8 @@ async function askOwn(job: 'facts' | 'search' | 'image', body: BodyInit, type: s
   return undefined
 }
 
-/** license: on that Mac somebody has to agree to Apple's terms once (`sudo fm license`) */
-export type AiStatus = Record<'cloudflare' | 'claude', 'ready' | 'limit' | 'none'> & { apple: 'ready' | 'license' | 'none' }
+/** off: Apple Intelligence is turned off on that Mac */
+export type AiStatus = Record<'cloudflare' | 'claude', 'ready' | 'limit' | 'none'> & { apple: 'ready' | 'off' | 'none' }
 /** Which providers there are: those of the main server, and Apple's if any server at home has it. */
 export async function aiStatus(signal?: AbortSignal): Promise<AiStatus> {
   const res = await askMain('/api/ai/status', { signal })
@@ -121,7 +121,7 @@ export async function aiStatus(signal?: AbortSignal): Promise<AiStatus> {
   // a server of an older version does not know all of them
   const main = (await res.json()) as Partial<AiStatus>
   const all = [main.apple ?? 'none', ...(await Promise.all(ownStates().map((o) => o.state)))]
-  return { cloudflare: main.cloudflare ?? 'none', claude: main.claude ?? 'none', apple: all.find((a) => a === 'ready') ?? all.find((a) => a === 'license') ?? 'none' }
+  return { cloudflare: main.cloudflare ?? 'none', claude: main.claude ?? 'none', apple: all.find((a) => a === 'ready') ?? all.find((a) => a === 'off') ?? 'none' }
 }
 
 /** Asks one provider and no other, also when it refused before: for trying it out (AiPlayground.tsx). Throws an Error with what went wrong. */

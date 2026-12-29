@@ -16,7 +16,7 @@ export const ReadOnly = createContext(false)
 export const useReadOnly = () => useContext(ReadOnly)
 
 /** Inset grouped card, like iOS Settings/Contacts. */
-export function Group({ title, action, bare, children }: { title?: ReactNode; /** what is in it are cards of their own */ bare?: boolean; /** small, at the right of the title */ action?: ReactNode; children: ReactNode }) {
+export function Group({ title, action, field, bare, children }: { title?: ReactNode; /** between the title and the card */ field?: ReactNode; /** what is in it are cards of their own */ bare?: boolean; /** small, at the right of the title */ action?: ReactNode; children: ReactNode }) {
   return (
     <section className="mx-3 mb-4">
       {title && (
@@ -25,6 +25,7 @@ export function Group({ title, action, bare, children }: { title?: ReactNode; /*
           {action}
         </div>
       )}
+      {field}
       <div className={bare ? 'grid gap-3.5' : 'divide-y overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10 [&>*]:border-border/70'}>{children}</div>
     </section>
   )

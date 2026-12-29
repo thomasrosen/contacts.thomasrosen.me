@@ -32,7 +32,7 @@ export class LocalServer {
   private answers = new Map<number, (error: string) => void>()
   private watchers = new Set<() => void>()
 
-  /** `helper`: makes previews and says when a disk goes (desktop/mac). */
+  /** `helper`: makes previews, asks Apple's model and says when a disk goes (desktop/mac). */
   constructor(o: { lang: string; file: string; helper?: string; config: string; log: string; changed: () => void }) {
     this.lang = o.lang
     this.file = o.file
@@ -54,7 +54,7 @@ export class LocalServer {
     const log = createWriteStream(this.log, { flags: long ? 'w' : 'a' })
     log.on('error', () => {})
     const c = (this.child = spawn(process.execPath, [this.file, 'start', '--app'], {
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', NODE_NO_WARNINGS: '1', CONTACTS_LANG: this.lang, CONTACTS_TICKET: this.ticket, CONTACTS_ARCHIVE: this.config, ...(this.helper ? { CONTACTS_PICTURES: JSON.stringify([this.helper, '--pictures']) } : {}) },
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', NODE_NO_WARNINGS: '1', CONTACTS_LANG: this.lang, CONTACTS_TICKET: this.ticket, CONTACTS_ARCHIVE: this.config, ...(this.helper ? { CONTACTS_PICTURES: JSON.stringify([this.helper, '--pictures']), CONTACTS_MODEL: JSON.stringify([this.helper, '--model']) } : {}) },
       stdio: ['pipe', 'pipe', 'pipe'],
     }))
     c.stderr!.pipe(log)

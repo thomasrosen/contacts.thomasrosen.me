@@ -8,7 +8,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { docTitle } from '@/model/documents'
 import { eventOf, eventPlace, whenText } from '@/model/events'
-import { addToken, LOOSE, tokenLabel, VIEW_FILTERS, type Filter, type MediaRole, type Sort, type Token, type ViewFilter } from '@/model/filter'
+import { addToken, LOOSE, tokenLabel, type Filter, type MediaRole, type Sort, type Token } from '@/model/filter'
 import { useManyPhotos } from '@/model/mediaMany'
 import { hasAll, useMediaVersion, want } from '@/model/mediaStore'
 import { displayName, getThing, idsOf, isDeleted, kindOf, personSubInfo } from '@/model/ops'
@@ -22,6 +22,7 @@ import { printQuery, type Query, type SearchKind } from '@/model/searchLanguage'
 import { sayQuery } from '@/model/searchSays'
 import { selectionOf, useUi, type Recent } from '@/state/ui'
 import { Dot } from './Categories'
+import { ChoiceCell, ChoiceGrid, Choices, likeTyped, tagIn } from './Choices'
 import { docSub, DocThumb } from './doc/DocThumb'
 import { openDocument } from './doc/Documents'
 import { goDay, useOpenLinked } from './facts/open'
@@ -34,17 +35,13 @@ import { chooseFile, PictureIcon } from './photo/pictureSearch'
 import { thingSub } from './photo/things'
 import { SelectionEmoji } from './PlaceParts'
 import { ThingAvatar } from './ThingAvatar'
+import { useViewChoices } from './viewChoices'
 
 /*
  * What the search finds (model/search.ts): under the field a part of it, on the page of the search
  * (SearchPage.tsx) all of it. Both are the same, only longer or shorter.
  */
 
-/** What can be narrowed down in the view this filter belongs to. */
-export function useViewFilters(): ViewFilter[] {
-  const { side, mainView } = useApp()
-  return VIEW_FILTERS[side === 'list' ? 'list' : mainView]
-}
 /** Whether there are photos or files in the view this search belongs to. */
 export function useShowsMedia() {
   const { side, mainView } = useApp()
@@ -207,11 +204,11 @@ const TITLES: Record<Group, string> = { people: tr('common.persons'), orgs: tr('
 // ---------------------------------------------------------------- before anything is typed
 
 /** The last searches, on this device only. */
-export function RecentFinds({ onDone, onWrite }: { onDone: () => void; /** puts it into the field */ onWrite: (text: string) => void }) {
+export function RecentFinds({ max = Infinity, onDone, onWrite }: { max?: number; onDone: () => void; /** puts it into the field */ onWrite: (text: string) => void }) {
   const { doc } = useApp()
   const { narrow } = useFind(onDone)
   const recent = useUi((u) => u.recent)
-  const known = recent.filter((r) => ('open' in r ? !isDeleted(getThing(doc, r.open)) : 'text' in r || ['text', 'kind', 'color', 'query'].includes(r.token.k) || !isDeleted(getThing(doc, r.token.id))))
+  const known = recent.filter((r) => ('open' in r ? !isDeleted(getThing(doc, r.open)) : 'text' in r || ['text', 'kind', 'color', 'query'].includes(r.token.k) || !isDeleted(getThing(doc, r.token.id)))).slice(0, max)
   if (!known.length) return null
   return (
     <Section title={tr('search.recent')} action={<button className={actionClass} onClick={() => useUi.getState().set({ recent: [] })}>{tr('search.recent-clear')}</button>}>
@@ -289,37 +286,50 @@ function useFound(whole?: Group) {
   return { text, found, ai }
 }
 
-/** Under the field: the last searches, or a part of what is found. */
+/** So many of the last searches stand under the field; the page of the search has all of them. */
+const FEW = 3
+
+/** Under the field: what the view can be narrowed down by and the last searches, or a part of what is found. */
 export function Finds({ onDone, onWrite }: { onDone: () => void; /** the field has another text now */ onWrite: () => void }) {
   const { doc, filter, setFilter } = useApp()
   const { text, found, ai } = useFound()
+  const choices = useViewChoices(), tags = likeTyped(choices, tagIn(filter.query))
   const write = (query: string) => {
     setFilter({ ...filter, query })
     onWrite()
   }
+  // a # was typed: the labels there are
+  if (tags.length) return <div className="py-1.5"><ChoiceGrid>{tags.map(({ key, onPick, ...c }) => <ChoiceCell key={key} {...c} onClick={onPick} />)}</ChoiceGrid></div>
   if (found) return <Results text={text} found={found} ai={ai} onDone={onDone} onWrite={write} />
   return (
-    <>
-      <RecentFinds onDone={onDone} onWrite={write} />
-      <div className="px-1.5 py-1.5">
-        <Row
-          icon={<span className={tile}><ScanSearch /></span>}
-          title={tr('pictureSearch.start')}
-          onClick={() => {
-            chooseFile(doc, filter)
-            onDone()
-          }}
-        />
-        <Row
-          icon={<span className={tile}><Lightbulb /></span>}
-          title={tr('search.help')}
-          onClick={() => {
-            useUi.getState().go({ view: 'search', filter: { ...filter, query: '', tokens: [] } })
-            onDone()
-          }}
-        />
-      </div>
-    </>
+    <Choices
+      entries={choices}
+      after={
+        <>
+          <RecentFinds max={FEW} onDone={onDone} onWrite={write} />
+          <div className="border-t border-foreground/10 py-1.5">
+            <ChoiceGrid>
+              <ChoiceCell
+                icon={<ScanSearch />}
+                label={tr('pictureSearch.start')}
+                onClick={() => {
+                  chooseFile(doc, filter)
+                  onDone()
+                }}
+              />
+              <ChoiceCell
+                icon={<Lightbulb />}
+                label={tr('search.help')}
+                onClick={() => {
+                  useUi.getState().go({ view: 'search', filter: { ...filter, query: '', tokens: [] } })
+                  onDone()
+                }}
+              />
+            </ChoiceGrid>
+          </div>
+        </>
+      }
+    />
   )
 }
 /** On the page of the search: everything. */

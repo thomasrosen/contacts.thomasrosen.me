@@ -264,6 +264,17 @@ if (mac) {
   check('HEIC so groß wie das Original', answers.get(0)?.w === 2400 && answers.get(0)?.h === 1800)
   maker.stdin.end()
 
+  // GitHub's Macs have no Apple Intelligence: there it only has to say so. Where it is on, it has to answer
+  const model = (ask) => JSON.parse(execFileSync(join(inside, 'helper'), ['--model'], { input: JSON.stringify(ask), encoding: 'utf8' }))
+  const { state: has } = model({})
+  check('Sagt, ob Apples Modell da ist', ['ready', 'off', 'none'].includes(has), has)
+  if (has === 'ready') {
+    const said = model({ system: 'Antworte nur mit dem Ort.', prompt: 'Anna wohnt in Leipzig.', rewrites: true })
+    check('Apples Modell liest einen Satz', /Leipzig/.test(said.text), JSON.stringify(said))
+    const list = { type: 'array', items: { type: 'string' } }, seen = model({ prompt: 'Trage ein, was auf dem Bild ist.', picture: readFileSync(src).toString('base64'), schema: { type: 'object', properties: { description: { type: 'string' }, tags: list }, required: ['description', 'tags'] } })
+    check('Apples Modell liest ein Bild', Array.isArray(JSON.parse(seen.text ?? '{}').tags), JSON.stringify(seen))
+  }
+
   const image = join(root, 'platte.dmg'), disk = '/Volumes/Archivtest', on = join(disk, 'Fotos')
   run('hdiutil', 'create', '-size', '300m', '-fs', 'APFS', '-volname', 'Archivtest', image)
   const attach = () => run('hdiutil', 'attach', image, '-nobrowse')

@@ -43,8 +43,8 @@ jobs:
     name: Desktop app
     needs: look
     if: needs.look.outputs.build == 'yes'
-    # it is for Apple chips, but those with one are often all taken
-    runs-on: macos-15-intel
+    # Apple's model (desktop/mac/Model.swift) needs Xcode 27, and that is only there with an Apple chip
+    runs-on: xcode-27
     timeout-minutes: 20
     permissions:
       contents: read

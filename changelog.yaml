@@ -10,19 +10,15 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.13.0
+- version: 1.15.0
   summary:
-    de-DE: Auf einem Mac mit macOS 27 liest Apples eigenes Modell Fakten und Suchen, kostenlos und ohne dass etwas den Mac verlässt.
-    en-GB: On a Mac with macOS 27, Apple’s own model reads facts and searches, for free and without anything leaving the Mac.
+    de-DE: Auf einem Mac mit macOS 27 liest Apple Intelligence Fakten und Suchen, kostenlos und ohne dass etwas den Mac verlässt. Dafür die Desktop-App einmal neu laden.
+    en-GB: On a Mac with macOS 27, Apple Intelligence reads facts and searches, for free and without anything leaving the Mac. Download the desktop app once more for it.
   changes:
     - area: server
       text:
-        de-DE: Die Desktop-App auf dem Mac fragt zuerst Apple Intelligence. Das geht auch ohne Internet und hat keine Tagesmenge.
-        en-GB: The desktop app on the Mac asks Apple Intelligence first. That also works without the internet and has no daily limit.
-    - area: server
-      text:
-        de-DE: Einmal nötig, im Terminal des Macs „sudo fm license“. Unter „KI“ steht, ob das noch fehlt.
-        en-GB: Needed once, in the Mac’s Terminal “sudo fm license”. “AI” says whether that is still missing.
+        de-DE: Ist Apple Intelligence eingeschaltet, fragt die Desktop-App es zuerst. Einrichten musst du nichts, und es geht auch ohne Internet.
+        en-GB: If Apple Intelligence is turned on, the desktop app asks it first. There is nothing to set up, and it also works without the internet.
     - area: facts
       text:
         de-DE: Auch andere Geräte, die bei diesem Mac angemeldet sind, lassen ihn zuerst lesen. Was er nicht schafft, geht wie bisher an die Cloud.
@@ -31,6 +27,54 @@
       text:
         de-DE: Im AI-Playground lässt sich Apples Modell einzeln ausprobieren.
         en-GB: Apple’s model can be tried on its own in the AI playground.
+
+- version: 1.14.0
+  summary:
+    de-DE: Suche und Filter sind jetzt eins. Ein Klick ins Suchfeld zeigt, wonach du hier filtern kannst.
+    en-GB: Search and filter are now one. A click in the search field shows what you can filter by here.
+  changes:
+    - area: search
+      text:
+        de-DE: Der Filterknopf ist weg. Im Suchfeld erscheint ein kleines Fenster, nur mit dem, was gerade etwas ändert.
+        en-GB: The filter button is gone. The search field opens a small window with only what makes a difference right now.
+    - area: search
+      text:
+        de-DE: Tippe „#“, um ein Label auszuwählen.
+        en-GB: Type “#” to choose a label.
+    - area: contacts
+      text:
+        de-DE: Verbindungen, Relevante Personen, Fakten und andere längere Listen haben neben dem Sortieren eine eigene Suche.
+        en-GB: Connections, Relevant People, facts and other longer lists have a search of their own next to the sorting.
+    - area: contacts
+      text:
+        de-DE: Die Kontaktliste sortierst du am Computer oben neben der Anzahl.
+        en-GB: On the computer you sort the contact list at the top, next to the count.
+
+- version: 1.13.0
+  summary:
+    de-DE: Telefonnummern, E-Mail-Adressen, Webseiten und Online-Profile haben jetzt ein Von und Bis. Was nicht mehr gilt, ist eingeklappt und geht nicht mehr als Nummer oder Adresse aufs iPhone.
+    en-GB: Phone numbers, email addresses, websites and online profiles now have a from and to. What no longer holds is folded up and no longer goes to the iPhone as a number or address.
+  changes:
+    - area: contacts
+      text:
+        de-DE: Beim Bearbeiten öffnet der kleine Kalender Von und Bis, wie überall auch ungefähr. Mit einem Ende steht der Eintrag unter „Alte Telefonnummern“, „Alte E-Mail-Adressen“ und so weiter.
+        en-GB: When editing, the small calendar opens from and to, approximate as everywhere else. With an end, the entry is under “Old Phone Numbers”, “Old Email Addresses” and so on.
+    - area: contacts
+      text:
+        de-DE: Anrufen, Nachricht und E-Mail bieten nur noch an, was gerade gilt.
+        en-GB: Call, message and email only offer what holds now.
+    - area: general
+      text:
+        de-DE: Auf dem iPhone stehen alte Nummern, E-Mail-Adressen, Webseiten und Profile am Ende der Notiz. In der App bleibt alles, wie es ist.
+        en-GB: On the iPhone, old numbers, email addresses, websites and profiles are at the end of the note. In the app, everything stays as it is.
+    - area: general
+      text:
+        de-DE: Von Personen bekommt das iPhone nur noch, wo sie jetzt wohnen und arbeiten. Alle anderen Adressen stehen als Städte in der Notiz, die mit der längsten Zeit zuerst.
+        en-GB: Of people, the iPhone only gets where they live and work now. All other addresses are in the note as towns, the one with the longest time first.
+    - area: server
+      text:
+        de-DE: Über API und MCP lassen sich Von und Bis auch für Telefon, E-Mail, Webseite und Online-Profil setzen.
+        en-GB: From and to can also be set for phone, email, website and online profile through the API and MCP.
 
 - version: 1.12.0
   summary:

@@ -174,9 +174,9 @@
       "de-DE": "Auf einem Mac mit der Desktop-App, zuerst gefragt",
       "en-GB": "On a Mac with the desktop app, asked first"
     },
-    "ai.apple-license": {
-      "de-DE": "Im Terminal: sudo fm license",
-      "en-GB": "In Terminal: sudo fm license"
+    "ai.apple-off": {
+      "de-DE": "Apple Intelligence ist aus",
+      "en-GB": "Apple Intelligence Is Off"
     },
     "ai.claude": {
       "de-DE": "Claude",
@@ -5041,6 +5041,10 @@
       "de-DE": "Verbindung mit {name}",
       "en-GB": "Connection with {name}"
     },
+    "facts.linked": {
+      "de-DE": "Verknüpft",
+      "en-GB": "Linked"
+    },
     "facts.means": {
       "de-DE": "„{words}“ ist",
       "en-GB": "“{words}” is"
@@ -5052,6 +5056,10 @@
     "facts.meant-by": {
       "de-DE": "Gemeint mit „{words}“",
       "en-GB": "Meant by “{words}”"
+    },
+    "facts.open": {
+      "de-DE": "Offen",
+      "en-GB": "Open"
     },
     "facts.same-day": {
       "de-DE": "Am selben Tag",
@@ -5281,6 +5289,10 @@
       "de-DE": "Zweiter Vorname",
       "en-GB": "Middle Name"
     },
+    "field.more-addresses": {
+      "de-DE": "Weitere Adressen",
+      "en-GB": "More addresses"
+    },
     "field.name-prefix": {
       "de-DE": "Titel",
       "en-GB": "Title"
@@ -5297,6 +5309,22 @@
       "de-DE": "Noch keine früheren Werte.",
       "en-GB": "No earlier values yet."
     },
+    "field.old-email": {
+      "de-DE": "Alte E-Mail-Adressen",
+      "en-GB": "Old Email Addresses"
+    },
+    "field.old-social": {
+      "de-DE": "Alte Online-Profile",
+      "en-GB": "Old Online Profiles"
+    },
+    "field.old-tel": {
+      "de-DE": "Alte Telefonnummern",
+      "en-GB": "Old Phone Numbers"
+    },
+    "field.old-url": {
+      "de-DE": "Alte Webseiten",
+      "en-GB": "Old Websites"
+    },
     "field.org-name": {
       "de-DE": "Name der Organisation",
       "en-GB": "Name of the organisation"
@@ -5308,6 +5336,10 @@
     "field.overwritten-by": {
       "de-DE": "von {by}, dieser Wert wurde überschrieben · {at}",
       "en-GB": "by {by}, this value was overwritten · {at}"
+    },
+    "field.period": {
+      "de-DE": "Von und bis",
+      "en-GB": "From and To"
     },
     "field.position": {
       "de-DE": "Position",
@@ -7120,6 +7152,14 @@
       "de-DE": "Der Papierkorb ist leer.",
       "en-GB": "The trash is empty."
     },
+    "listFind.mentioned": {
+      "de-DE": "Erwähnt",
+      "en-GB": "Mentioned"
+    },
+    "listFind.search": {
+      "de-DE": "Liste durchsuchen",
+      "en-GB": "Search List"
+    },
     "makers.all-no": {
       "de-DE": "Alle ablehnen",
       "en-GB": "Decline All"
@@ -8117,7 +8157,7 @@
     },
     "pictureSearch.start": {
       "de-DE": "Mit Bild suchen",
-      "en-GB": "Search with a Picture"
+      "en-GB": "Search by Image"
     },
     "pictureSearch.unreadable": {
       "de-DE": "Dieses Bild lässt sich hier nicht lesen.",
@@ -8857,13 +8897,9 @@
       "de-DE": "Filter",
       "en-GB": "Filter"
     },
-    "search.filter-active": {
-      "de-DE": "Filter (aktiv)",
-      "en-GB": "Filter (active)"
-    },
     "search.help": {
-      "de-DE": "So kannst du suchen",
-      "en-GB": "How to Search"
+      "de-DE": "Suchhilfe",
+      "en-GB": "Search Tips"
     },
     "search.hint-birthday": {
       "de-DE": "Auch „geboren vor 1990“ oder „über 30 Jahre“",
@@ -8902,8 +8938,8 @@
       "en-GB": "Last Changed"
     },
     "search.list-by": {
-      "de-DE": "Liste nach",
-      "en-GB": "Sort List By"
+      "de-DE": "Sortieren",
+      "en-GB": "Sort"
     },
     "search.on-photos": {
       "de-DE": "Auf Fotos",
@@ -8913,25 +8949,17 @@
       "de-DE": "Nur {token}",
       "en-GB": "Only {token}"
     },
-    "search.only-core": {
-      "de-DE": "Nur Kernmitglieder",
-      "en-GB": "Only Core Members"
-    },
     "search.only-made": {
       "de-DE": "Nur erstellt",
       "en-GB": "Only Created"
     },
-    "search.only-orgs": {
-      "de-DE": "Nur Organisationen",
-      "en-GB": "Only Organisations"
-    },
-    "search.only-persons": {
-      "de-DE": "Nur Personen",
-      "en-GB": "Only People"
-    },
     "search.only-seen": {
       "de-DE": "Nur zu sehen",
       "en-GB": "Only Seen"
+    },
+    "search.options": {
+      "de-DE": "Darstellung",
+      "en-GB": "View Options"
     },
     "search.recent": {
       "de-DE": "Zuletzt",
@@ -10686,6 +10714,10 @@
     "sort.ascending": {
       "de-DE": "aufsteigend",
       "en-GB": "ascending"
+    },
+    "sort.by": {
+      "de-DE": "Sortiert nach {by}",
+      "en-GB": "Sorted by {by}"
     },
     "sort.descending": {
       "de-DE": "absteigend",

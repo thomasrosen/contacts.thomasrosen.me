@@ -45,9 +45,9 @@ test('what the Mac read counts when the cloud has used up its amount', async () 
 
 test('a Mac without a model, or one that is asleep, is passed over', async () => {
   const ai = await fresh()
-  at = { [MAC]: server('license', () => json({}, 500)), [CLOUD]: server('none', reads('Cloudflare')) }
+  at = { [MAC]: server('off', () => json({}, 500)), [CLOUD]: server('none', reads('Cloudflare')) }
   expect((await ai.readFacts(items)).map((f) => f.by)).toEqual(['Cloudflare', 'Cloudflare'])
-  expect(await ai.aiStatus()).toEqual({ cloudflare: 'ready', claude: 'none', apple: 'license' })
+  expect(await ai.aiStatus()).toEqual({ cloudflare: 'ready', claude: 'none', apple: 'off' })
   expect(asked.filter((a) => a.startsWith('https://mac.test'))).toEqual(['https://mac.test /api/ai/status'])
 
   const again = await fresh()

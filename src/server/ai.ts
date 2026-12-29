@@ -46,8 +46,6 @@ const NOVA = '@cf/deepgram/nova-3'
 const EMBED = '@cf/google/embeddinggemma-2'
 export const CLAUDE_MODEL = 'claude-haiku-5-5'
 export const APPLE_MODEL = 'Apple Intelligence'
-/** what has to be done once on a Mac before `fm` answers (`man fm`) */
-const LICENSE = 'Run "sudo fm license" in the Terminal of the Mac once'
 
 /** one piece of sound for Whisper (the app cuts: 30 s are 1 MB) */
 const MAX_PIECE = 4_000_000
@@ -167,7 +165,7 @@ async function claudeSay(env: AiEnv, task: Task, picture?: Picture): Promise<Sai
 
 async function appleSay(env: AiEnv, task: Task, picture?: Picture): Promise<Said> {
   const state = (await env.APPLE?.state()) ?? 'none'
-  if (state !== 'ready') throw new Refused('unavailable', state === 'license' ? LICENSE : 'This computer has no model')
+  if (state !== 'ready') throw new Refused('unavailable', state === 'off' ? 'Apple Intelligence is turned off on this Mac' : 'This computer has no model')
   // sentences and searches come back as they were, only labelled or translated
   return { text: await env.APPLE!.say({ system: task.system, prompt: task.prompt, schema: task.schema, picture, rewrites: task.name === 'facts' || task.name === 'search' }, AbortSignal.timeout(TIMEOUT)), cut: false }
 }

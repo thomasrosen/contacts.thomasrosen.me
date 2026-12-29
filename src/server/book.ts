@@ -22,7 +22,7 @@ import type { Context } from '../api'
 import { countIds, isId, uid } from '../model/ids'
 import { hashOf } from '../model/apiKeys'
 import { runMigrations } from '../model/migrations'
-import { currentPhoto, displayName, idsIn, propsOf, propValue, softDeleteThing } from '../model/ops'
+import { currentPhoto, displayName, idsIn, liveThings, propEnded, propsOf, propValue, softDeleteThing } from '../model/ops'
 import { getRoots, KIND, SCHEMA_VERSION } from '../model/schema'
 import { decodeUpdates, encodeUpdates } from '../model/updates'
 import { backupsToKeep, DAY } from './backups'
@@ -861,9 +861,9 @@ export class AddressBook {
     if (this.getMeta('davState') === this.davState()) return
     await this.withDocument((doc) => this.writeDav(doc))
   }
-  /** The number changes when cards or events are written differently than before. */
+  /** The number changes when cards or events are written differently than before; the day, because something may be out of date by then. */
   private davState() {
-    return `1 ${hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))}`
+    return `2 ${new Date().toISOString().slice(0, 10)} ${hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))}`
   }
   private writeDav(doc: Y.Doc) {
     this.writeCards(doc)
@@ -877,13 +877,16 @@ export class AddressBook {
     const old = new Map(sql.exec<{ id: string; etag: string; deleted: number }>('SELECT id, etag, deleted FROM cards').toArray().map((r) => [r.id, r]))
     /** e-mail address → [person id, name]: who signs in with which address */
     const users: Record<string, [string, string]> = {}
+    // an old address still signs in, but never instead of whom it belongs to now
+    for (const old of [false, true])
+      for (const [id, t] of liveThings(doc, KIND.person))
+        for (const [, p] of propsOf(t, 'email')) if (propEnded(p) === old && propValue(p).trim()) users[propValue(p).trim().toLowerCase()] ??= [id, displayName(t)]
     const now = Date.now()
     this.host.transaction(() => {
       for (const [id, t] of getRoots(doc).things) {
         const kind = t.get('kind')
         if ((kind !== KIND.person && kind !== KIND.org) || t.get('deletedAt')) continue
         const model = modelOf(doc, id, t)
-        if (kind === KIND.person) for (const e of model.lists.email) users[e.value.trim().toLowerCase()] ??= [id, displayName(t)]
         const photoId = currentPhoto(t) ?? null
         const vcard = toVCard(id, model)
         const etag = hash(`${vcard}|${photoId ?? ''}`)

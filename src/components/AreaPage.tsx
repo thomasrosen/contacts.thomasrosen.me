@@ -10,12 +10,14 @@ import { useGeoVersion } from '@/model/geoCache'
 import { useManyPhotos } from '@/model/mediaMany'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { collator, displayName, getThing, kindOf, personSubInfo } from '@/model/ops'
+import { aboutThing } from '@/model/listFind'
 import { mapPeople, mapSheets, mapSpots } from '@/model/onMap'
 import { orgSubInfo } from '@/model/orgTree'
 import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
 import { SettingRow } from './calendar/setting-row'
 import { Group } from './Grouped'
+import { FindGroup } from './ListFind'
 import { MediaCrop } from './photo/MediaView'
 import { showPhoto } from './photo/open'
 import { EmojiTile, PlaceRow } from './PlaceParts'
@@ -135,8 +137,8 @@ export function AreaPage({ id }: { id: string }) {
           </div>
         </Group>
       )}
-      {people.length > 0 && <Group title={tr('area.persons-n', { n: people.length })}>{rows(people)}</Group>}
-      {orgs.length > 0 && <Group title={tr('area.orgs-n', { n: orgs.length })}>{rows(orgs)}</Group>}
+      {people.length > 0 && <FindGroup title={tr('area.persons-n', { n: people.length })} items={people} about={(x) => aboutThing(doc, x)} rows={rows} />}
+      {orgs.length > 0 && <FindGroup title={tr('area.orgs-n', { n: orgs.length })} items={orgs} about={(x) => aboutThing(doc, x)} rows={rows} />}
       {places.length + addresses.length > 0 && (
         <Group title={tr('area.places-n', { x: places.length + addresses.length })}>
           {places.map((p) => (
