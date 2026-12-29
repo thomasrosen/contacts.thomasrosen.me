@@ -1,7 +1,7 @@
 import { uid } from '../model/ids'
 import { importPublic, SESSION_DAYS, signedText, TOKEN, verify, type Opened, type Renewal, type ServerIs, type SignIn } from '../model/session'
 import { DAY } from './backups'
-import type { Guesses, Password } from './password'
+import { netOf, type Guesses, type Password } from './password'
 import type { Sql } from './ports'
 import type { Signer } from './signed'
 
@@ -27,7 +27,7 @@ type Token = { s: string; until: number }
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 const none = (status: number) => new Response(null, { status, headers: { 'cache-control': 'no-store' } })
-/** What somebody shows to come in: a token, or the password (versions from before there were sessions, and scripts). */
+/** What somebody shows to come in: the token of a session. Never the password: that is said once, to open one (`POST /api/session`), and stands in no address. */
 export const shownBy = (request: Request) => new URL(request.url).searchParams.get('key') ?? request.headers.get('x-access-key') ?? ''
 
 type SessionsHost = {
@@ -73,15 +73,17 @@ export class Sessions {
     return t && t.until > Date.now() && this.row(t.s) ? t.s : undefined
   }
 
-  /** 200: may come in. Only wrong passwords are counted, not tokens that are over. */
+  /** 200: the password is right, or there is none. */
   private async mayEnter(password: string, ip: string): Promise<200 | 401 | 429> {
-    const { password: right, guesses } = this.host, from = `app ${ip}`
+    const { password: right, guesses } = this.host, from = `app ${netOf(ip)}`
     if (!right) return 200
     if (!password) return 401
     if (guesses.blocked(from)) return 429
-    if (await right.is(password)) return 200
-    // what looks like a token was one
-    if (!/^[\w-]{20,}\.[\w-]{43}$/.test(password)) await guesses.failed(from, password)
+    if (await right.is(password)) {
+      guesses.passed(from)
+      return 200
+    }
+    await guesses.failed(from, password)
     return 401
   }
 
@@ -89,13 +91,8 @@ export class Sessions {
     const { method } = request, { sql } = this.host
     const body = method === 'POST' && path !== '/api/session/check' ? ((await request.json().catch(() => undefined)) as object | undefined) : {}
     if (!body || typeof body !== 'object') return none(400)
-    // for the door (http.ts)
-    if (path === '/api/session/check' && method === 'POST') {
-      const shown = shownBy(request)
-      if (await this.of(shown)) return none(204)
-      const may = await this.mayEnter(shown, ip)
-      return none(may === 200 ? 204 : may)
-    }
+    // for the door (http.ts): a token that is good, and nothing else
+    if (path === '/api/session/check' && method === 'POST') return none(!this.host.password || (await this.of(shownBy(request))) ? 204 : 401)
     if (path === '/api/session' && method === 'POST') {
       const { password = '', name = '', kind = 'device', key } = body as SignIn, may = await this.mayEnter(String(password), ip)
       if (may !== 200) return none(may)

@@ -4,7 +4,7 @@ import type { WorkersAi } from '../src/server/ai'
 import { ROOM } from '../src/model/room'
 import { AddressBook as Book } from '../src/server/book'
 import { type Client } from '../src/server/bookHost'
-import { Door, IP, serve } from '../src/server/http'
+import { Door, IP, noPassword, openWithout, serve } from '../src/server/http'
 import { passwordOf } from '../src/server/password'
 import { shownBy } from '../src/server/sessions'
 import { cut } from './cut'
@@ -18,7 +18,7 @@ import { fingerprint, movedIn, moveIn, plan, readBatch, type MoveCursor, type Mo
 
 interface Env {
   AddressBook: DurableObjectNamespace<AddressBook>
-  /** Optional shared password, or what `npm run password` made of it. If unset, access is open (local dev). */
+  /** The shared password, or what `npm run password` made of it. Without one access is open, which only a server on one's own computer does (`openWithout`). */
   ACCESS_KEY?: string
   /** Password of the CardDAV accounts (iPhone); falls back to ACCESS_KEY. */
   CARDDAV_PASSWORD?: string
@@ -145,8 +145,10 @@ export class AddressBook extends Server<Env> {
 
 const door = new Door()
 export default {
-  fetch: (request, env, ctx) =>
-    serve(request, {
+  fetch: (request, env, ctx) => {
+    // the secret is gone, or was never set: closed, not open
+    if (!env.ACCESS_KEY && !openWithout(new URL(request.url).hostname)) return noPassword()
+    return serve(request, {
       door,
       toBook: async (req) => {
         if (!new URL(req.url).pathname.startsWith('/parties/')) return (await getServerByName(env.AddressBook, ROOM, region(env))).fetch(req)
@@ -155,5 +157,6 @@ export default {
       later: (work) => ctx.waitUntil(work),
       answers: { match: (key) => caches.default.match(key), put: (key, res) => caches.default.put(key, res) },
       ai: { AI: env.AI as WorkersAi | undefined, ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, files: r2Files(env.MEDIA) },
-    }),
+    })
+  },
 } satisfies ExportedHandler<Env>

@@ -10,6 +10,28 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.33.2
+  summary:
+    de-DE: Das Passwort gilt nur noch beim Anmelden und nie mehr in einer Adresse. Es lässt sich außerdem schwerer erraten, und ein Server ohne Passwort bleibt im Internet zu.
+    en-GB: The password now only counts when signing in and never in an address. It is also harder to guess, and a server without a password stays closed on the internet.
+  changes:
+    - area: security
+      text:
+        de-DE: Das Passwort öffnet nichts mehr, wenn es in einer Adresse (`?key=`) oder Kopfzeile steht. Dort gilt nur noch die Sitzung eines angemeldeten Geräts.
+        en-GB: The password no longer opens anything when it stands in an address (`?key=`) or a header. Only the session of a signed-in device counts there.
+    - area: security
+      text:
+        de-DE: Falsche Passwörter werden bei IPv6 je Anschluss gezählt, nicht je Adresse. Vorher hatte ein einziger Anschluss beliebig viele Versuche.
+        en-GB: Wrong passwords are counted per connection with IPv6, not per address. Before, a single connection had as many tries as it liked.
+    - area: security
+      text:
+        de-DE: Nach 100 falschen Passwörtern von überall zusammen nimmt der Server 10 Minuten lang nur noch Anmeldungen von Orten an, die das richtige schon einmal gesagt haben. Wer angemeldet ist, merkt nichts.
+        en-GB: After 100 wrong passwords from everywhere together, the server takes sign-ins for 10 minutes only from places that said the right one before. Whoever is signed in notices nothing.
+    - area: security
+      text:
+        de-DE: Fehlt das Passwort der Cloud einmal, antwortet sie nichts mehr, statt alle hereinzulassen.
+        en-GB: If the cloud’s password is ever missing, it answers nothing instead of letting everybody in.
+
 - version: 1.33.1
   summary:
     de-DE: Die Cloud liest viel weniger aus ihrer Datenbank. Bei vielen Fotos war sonst die Tagesgrenze des Anbieters erreicht, und sie antwortete bis zum nächsten Tag nicht mehr.

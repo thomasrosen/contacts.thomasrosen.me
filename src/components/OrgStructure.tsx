@@ -49,7 +49,7 @@ function OrgRow({ id, other, links }: { id: string; other: string; links: Link[]
   )
 }
 
-/** Where an organisation sits: everything above it, from the top ("Volt Europa › Volt Deutschland"). */
+/** Where an organisation sits: everything above it, from the top ("Chorverband › Stadtchor"). */
 function PathAbove({ id }: { id: string }) {
   const { doc, clickThing } = useApp()
   const path = orgsAbove(doc, id).reverse()

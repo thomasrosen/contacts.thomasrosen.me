@@ -64,8 +64,7 @@ export type SignedIn = 'wrong' | 'offline' | 'often' | /** a version without ses
 /** Says the password, once. `init`: what a request to that address needs besides. */
 export async function signIn(store: SessionStore, url: string, password: string, me: Pick<SignIn, 'name' | 'kind'>, init: RequestInit = {}): Promise<SignedIn> {
   const keys = await newKeys(store)
-  // also as a header: an older version answers with 404 if it is right, not with 401
-  const res = await post(`${url}/api/session`, { password, ...me, key: await publicOf(keys) } satisfies SignIn, { ...init, headers: { 'x-access-key': encodeURIComponent(password) === password ? password : '' } })
+  const res = await post(`${url}/api/session`, { password, ...me, key: await publicOf(keys) } satisfies SignIn, init)
   if (res?.status === 401) return 'wrong'
   if (res?.status === 429) return 'often'
   if (res?.status === 404) return 'old'

@@ -22,7 +22,7 @@ import { passwordOf } from '@/server/password'
 import { USUAL } from '@/api/permissions'
 import { addProp } from '@/model/ops'
 import { ME, newBook, person, thing } from './book'
-import { memory } from './library'
+import { memory, tokenAt } from './library'
 
 /*
  * An archive and a cloud, both on this computer: the cloud is the same server in memory, reached over
@@ -304,10 +304,13 @@ test('Das eigene Passwort steht nirgends, und ohne kommt niemand herein', async 
   const at = `http://localhost:${PORT}`, media = `/parties/address-book/${ROOM}/media`
   expect((await fetch(at + media)).status).toBe(401)
   expect((await fetch(`${at + media}?key=falsch`)).status).toBe(401)
-  expect((await fetch(`${at + media}?key=${PASSWORD}`)).status).toBe(200)
+  // the password is said once, for a session: in an address it opens nothing
+  expect((await fetch(`${at + media}?key=${PASSWORD}`)).status).toBe(401)
+  const token = await tokenAt((path, init) => fetch(at + path, init), PASSWORD)
+  expect((await fetch(`${at + media}?key=${token}`)).status).toBe(200)
   // another website in the same browser
-  expect((await fetch(`${at + media}?key=${PASSWORD}`, { headers: { origin: 'https://boese.example' } })).status).toBe(403)
-  for (const path of ['/dav/', '/mcp', '/oauth/token']) expect((await fetch(`${at}${path}?key=${PASSWORD}`)).status).toBe(404)
+  expect((await fetch(`${at + media}?key=${token}`, { headers: { origin: 'https://boese.example' } })).status).toBe(403)
+  for (const path of ['/dav/', '/mcp', '/oauth/token']) expect((await fetch(`${at}${path}?key=${token}`)).status).toBe(404)
   expect(existsSync(disk())).toBe(false)
 })
 

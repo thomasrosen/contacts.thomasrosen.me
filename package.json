@@ -16,6 +16,7 @@
     "test:app": "playwright test",
     "test:server": "playwright test --project=server",
     "password": "node scripts/password.mjs",
+    "token": "node scripts/token.mjs",
     "app-icon": "node scripts/app-icon.mjs",
     "registry": "node scripts/registry.mjs"
   },

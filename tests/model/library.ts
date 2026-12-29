@@ -10,6 +10,14 @@ import { WrongFile, type FileStore, type Sql } from '@/server/ports'
 
 type Any = any // eslint-disable-line @typescript-eslint/no-explicit-any
 
+/** Signs in with the password as an app does and gives the token of the new session, or the status if it was refused. */
+export async function tokenAt(ask: (path: string, init: RequestInit) => Promise<Response>, password: string, headers: Record<string, string> = {}): Promise<string | number> {
+  const keys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
+  const key = Buffer.from((await crypto.subtle.exportKey('raw', keys.publicKey)) as ArrayBuffer).toString('base64url')
+  const res = await ask('/api/session', { method: 'POST', headers, body: JSON.stringify({ password, name: 'Test', kind: 'device', key }) })
+  return res.ok ? ((await res.json()) as { token: string }).token : res.status
+}
+
 /** A database and a place for files, in memory. */
 export function memory() {
   const db = new DatabaseSync(':memory:'), files = new Map<string, Uint8Array>(), types = new Map<string, string>()

@@ -5,6 +5,7 @@ import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { _electron, chromium } from '@playwright/test'
+import { tokenFor } from '../scripts/token.mjs'
 
 /*
  * Tries out the built app: setting it up, the server without a window, an address book that is only on
@@ -41,7 +42,10 @@ delete env.CONTACTS_ARCHIVE
 delete env.DEBUG // Playwright's, see mac.yml
 const args = process.platform === 'linux' ? ['--no-sandbox'] : []
 const state = () => (existsSync(join(home, 'archiv.state.json')) ? JSON.parse(readFileSync(join(home, 'archiv.state.json'), 'utf8')) : {})
-const library = async () => (await (await fetch(`${CLOUD}/parties/address-book/adressbuch-2/media?since=0`, { headers: { 'x-access-key': CLOUD_PASSWORD } })).json()).entries
+/** A session of this test at the cloud: the password itself opens nothing else. */
+let signedIn
+const cloudKey = () => (signedIn ??= tokenFor(CLOUD, CLOUD_PASSWORD, 'Test'))
+const library = async () => (await (await fetch(`${CLOUD}/parties/address-book/adressbuch-2/media?since=0`, { headers: { 'x-access-key': await cloudKey() } })).json()).entries
 /** The servers of this test that run, by the version they are from. */
 /** On Windows: everything of the app that runs, the app itself and what it started. */
 const running = () => run('powershell', '-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='Contacts.exe'" | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }`).split(/\r?\n/).filter(Boolean)
@@ -224,7 +228,7 @@ await until('Die Liste sagt, dass drüben noch jemand zustimmen muss', () => pag
 await page.screenshot({ path: 'dist-app/wartet.png' })
 check('Bis dahin kommt nichts in die Cloud', (await library()).length === 1)
 {
-  const at = `${CLOUD}/parties/address-book/adressbuch-2/media/allowed`, headers = { 'x-access-key': CLOUD_PASSWORD, 'content-type': 'application/json' }
+  const at = `${CLOUD}/parties/address-book/adressbuch-2/media/allowed`, headers = { 'x-access-key': await cloudKey(), 'content-type': 'application/json' }
   const [asked] = (await (await fetch(at, { headers })).json()).filter((a) => a.ok === undefined)
   check('Jemand sagt dort Ja', (await fetch(at, { method: 'POST', headers, body: JSON.stringify({ id: asked?.id, ok: true }) })).ok, JSON.stringify(asked))
 }

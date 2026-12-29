@@ -13,7 +13,7 @@ import { badOrigin, McpServer, signInAt } from './mcp'
 import { MCP_PATH, OAuth } from './oauth'
 import { randomText, Signer } from './signed'
 import { Sessions } from './sessions'
-import { Guesses, hashPassword, passwordOf } from './password'
+import { Guesses, hashPassword, netOf, passwordOf } from './password'
 import type { ServerIs } from '../model/session'
 import { AllowedServers } from './allowed'
 import { Usage, type UsageRow } from './usage'
@@ -519,7 +519,7 @@ export class AddressBook {
 
   /** Requests from outside with an API key or a token that stands for one. */
   private async outside(request: Request, path: string): Promise<Response> {
-    const ip = this.host.ipOf(request)
+    const ip = netOf(this.host.ipOf(request))
     if (path !== MCP_PATH) return (await this.oauth.request(request, path, ip)) ?? new Response('Not found', { status: 404 })
     if (badOrigin(request)) return new Response('Forbidden', { status: 403 })
     const no = (error = '') => new Response(error ? 'The API key is not valid' : 'An API key is needed', { status: 401, headers: { 'www-authenticate': signInAt(request, error) } })
@@ -832,12 +832,13 @@ export class AddressBook {
     const password = this.host.davPassword
     if (!auth) return null
     if (password) {
-      const from = `iphone ${this.host.ipOf(request)}`
+      const from = `iphone ${netOf(this.host.ipOf(request))}`
       if (this.guesses.blocked(from)) return null
       if (!(await password.is(auth.password))) {
         await this.guesses.failed(from, auth.password)
         return null
       }
+      this.guesses.passed(from)
     }
     await this.refreshDav()
     const mail = auth.user.trim().toLowerCase()
