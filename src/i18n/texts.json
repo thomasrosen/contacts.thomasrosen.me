@@ -7654,6 +7654,16 @@
       "de-DE": "Von {name}?",
       "en-GB": "By {name}?"
     },
+    "makers.group": {
+      "de-DE": {
+        "one": "{n} Foto oder Video",
+        "other": "{n} Fotos und Videos"
+      },
+      "en-GB": {
+        "one": "{n} photo or video",
+        "other": "{n} photos and videos"
+      }
+    },
     "makers.no": {
       "de-DE": "Stimmt nicht",
       "en-GB": "Not Right"
@@ -7664,17 +7674,43 @@
     },
     "makers.open": {
       "de-DE": {
-        "one": "{n} Foto ohne bestätigten Urheber",
-        "other": "{n} Fotos ohne bestätigten Urheber"
+        "one": "{n} Frage, wer Fotos gemacht hat",
+        "other": "{n} Fragen, wer Fotos gemacht hat"
       },
       "en-GB": {
-        "one": "{n} photo without a confirmed creator",
-        "other": "{n} photos without a confirmed creator"
+        "one": "{n} question about who took photos",
+        "other": "{n} questions about who took photos"
       }
     },
     "makers.title": {
       "de-DE": "Wer hat das gemacht?",
       "en-GB": "Who Made This?"
+    },
+    "makers.why-added": {
+      "de-DE": "Hat es hinzugefügt",
+      "en-GB": "Added it"
+    },
+    "makers.why-camera": {
+      "de-DE": {
+        "one": "{camera}, wie bei {n} anderen Foto",
+        "other": "{camera}, wie bei {n} anderen Fotos"
+      },
+      "en-GB": {
+        "one": "{camera}, as with {n} other photo",
+        "other": "{camera}, as with {n} other photos"
+      }
+    },
+    "makers.why-look": {
+      "de-DE": "Ähnlich wie andere Fotos dieser Person",
+      "en-GB": "Similar to other photos by this person"
+    },
+    "makers.why-selfie": {
+      "de-DE": "Selfie",
+      "en-GB": "Selfie"
+    },
+    "makers.why-selfies": {
+      "de-DE": "{camera}, wie auf den Selfies",
+      "en-GB": "{camera}, as in the selfies"
     },
     "makers.yes": {
       "de-DE": "Stimmt",

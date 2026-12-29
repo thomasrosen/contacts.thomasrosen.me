@@ -3,6 +3,7 @@ import { originalsIn, spare } from '../model/copies'
 import { COLOR_LABELS, labelIds } from '../model/mediaLabels'
 import { FAR, stays, type Counts, type Find, type Found, type Piles, type PilesOf, type Rest, type Years } from '../model/mediaFar'
 import { pilesOf, scopeKey, type GuidePhotos, type Pile, type PileType } from '../model/piles'
+import { guessMakers, makerGroups, traitsOf, type MakerGroup, type MakersOf, type MakerTraits } from '../model/makers'
 import { telling } from '../model/pileUnits'
 import { parseGeo } from '../model/places'
 import { isShot } from '../model/screenshots'
@@ -25,6 +26,7 @@ import type { Sql, SqlValue } from './ports'
  * - find_about: for the stacks (src/model/piles.ts), also of files: when and where, what kind of file, what it is called and what is
  *               known of it (`aboutText`). Only from when somebody asks for stacks, and brought up to date by itself: a cloud
  *               pays for every row that is read or written, so this one has no index and is all that is read for them.
+ * - find_maker: what tells who probably took it (src/model/makers.ts), in the same way only from when somebody asks.
  *
  * And which photos belong together: mediaStacks.ts.
  */
@@ -36,6 +38,8 @@ const STACKS_SINCE = 5
 const PAGE = 500
 /** The same for `find_about` alone. */
 const ABOUT = 1
+/** and for `find_maker`: when `traitsOf` says something else */
+const MAKER = 1
 
 type Host = { sql: Sql; transaction: <T>(f: () => T) => T; rows: (where: string, ...args: SqlValue[]) => Media[]; /** the recipes and guides with their photos */ guides: () => GuidePhotos[]; /** who and what is mentioned in which text */ mentions: () => { thing: string; media: string }[] }
 type Row = { id: string; at: number; w: number | null; h: number | null; ok: number; n: number; lng: number; lat: number }
@@ -136,32 +140,57 @@ export class MediaFind {
     if (!stay && !m.deletedAt) for (const tag of tagsOf(m)) sql.exec('INSERT INTO find_tags (tag, at, id) VALUES (?, ?, ?)', tag, at, m.id)
   }
 
-  private learning: Promise<void> | null = null
-  /** Brings `find_about` up to date. */
-  private learn(): Promise<void> {
-    return (this.learning ??= (async () => {
-      const { sql } = this.host
-      if (this.state('about') !== ABOUT) {
-        sql.exec('DROP TABLE IF EXISTS find_about')
-        this.setState('about-seq', 0)
-        this.setState('about', ABOUT)
+  private following = new Map<string, Promise<void>>()
+  /** Brings a table that is only there once somebody asked up to date, a part at a time so that others are answered in between. */
+  private follow(name: string, version: number, columns: string, put: (m: Media) => void): Promise<void> {
+    const before = this.following.get(name)
+    if (before) return before
+    const run = (async () => {
+      const { sql } = this.host, table = `find_${name}`, seq = `${name}-seq`
+      if (this.state(name) !== version) {
+        sql.exec(`DROP TABLE IF EXISTS ${table}`)
+        this.setState(seq, 0)
+        this.setState(name, version)
       }
-      sql.exec('CREATE TABLE IF NOT EXISTS find_about (id TEXT PRIMARY KEY, at INTEGER NOT NULL, dated INTEGER NOT NULL, lng REAL, lat REAL, type TEXT NOT NULL, title TEXT NOT NULL, about TEXT NOT NULL) WITHOUT ROWID')
+      sql.exec(`CREATE TABLE IF NOT EXISTS ${table} (${columns}) WITHOUT ROWID`)
       for (;;) {
-        const list = this.host.rows(`WHERE seq > ? ORDER BY seq LIMIT ${PAGE}`, this.state('about-seq'))
+        const list = this.host.rows(`WHERE seq > ? ORDER BY seq LIMIT ${PAGE}`, this.state(seq))
         if (!list.length) return
         this.host.transaction(() => {
-          for (const m of list) {
-            const type = m.purged || m.deletedAt ? '' : typeOf(m), spot = m.props.geo ? parseGeo(m.props.geo) : undefined
-            if (type) sql.exec('INSERT OR REPLACE INTO find_about (id, at, dated, lng, lat, type, title, about) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', m.id, sortTime(m), datedOf(m), spot?.[0] ?? null, spot?.[1] ?? null, type, telling(m), aboutText(m))
-            else sql.exec('DELETE FROM find_about WHERE id = ?', m.id)
-          }
-          this.setState('about-seq', list.at(-1)!.seq)
+          list.forEach(put)
+          this.setState(seq, list.at(-1)!.seq)
         })
         if (list.length < PAGE) return
         await new Promise((r) => setTimeout(r))
       }
-    })().finally(() => (this.learning = null)))
+    })().finally(() => this.following.delete(name))
+    this.following.set(name, run)
+    return run
+  }
+  /** Brings `find_about` up to date. */
+  private learn(): Promise<void> {
+    const { sql } = this.host
+    return this.follow('about', ABOUT, 'id TEXT PRIMARY KEY, at INTEGER NOT NULL, dated INTEGER NOT NULL, lng REAL, lat REAL, type TEXT NOT NULL, title TEXT NOT NULL, about TEXT NOT NULL', (m) => {
+      const type = m.purged || m.deletedAt ? '' : typeOf(m), spot = m.props.geo ? parseGeo(m.props.geo) : undefined
+      if (type) sql.exec('INSERT OR REPLACE INTO find_about (id, at, dated, lng, lat, type, title, about) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', m.id, sortTime(m), datedOf(m), spot?.[0] ?? null, spot?.[1] ?? null, type, telling(m), aboutText(m))
+      else sql.exec('DELETE FROM find_about WHERE id = ?', m.id)
+    })
+  }
+
+  private guessed?: { of: string; groups: MakerGroup[] }
+  /** Who probably took what (src/model/makers.ts), one group for each question. */
+  async makers({ now = [] }: MakersOf): Promise<MakerGroup[]> {
+    const { sql } = this.host
+    await this.follow('maker', MAKER, 'id TEXT PRIMARY KEY, data TEXT NOT NULL', (m) => {
+      const traits = traitsOf(asShown(m)), data = traits && JSON.stringify(traits)
+      if (sql.exec<{ data: string }>('SELECT data FROM find_maker WHERE id = ?', m.id).toArray()[0]?.data === data) return
+      this.guessed = undefined
+      if (data) sql.exec('INSERT OR REPLACE INTO find_maker (id, data) VALUES (?, ?)', m.id, data)
+      else sql.exec('DELETE FROM find_maker WHERE id = ?', m.id)
+    })
+    const of = JSON.stringify(now)
+    if (this.guessed?.of !== of) this.guessed = { of, groups: makerGroups(guessMakers([...sql.exec<{ data: string }>('SELECT data FROM find_maker')].map((r) => JSON.parse(r.data) as MakerTraits), new Map(now))) }
+    return this.guessed.groups
   }
 
   /** The conditions of a question, and what stands in them. */

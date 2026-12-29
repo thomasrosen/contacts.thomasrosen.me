@@ -67,6 +67,22 @@ test('Stapel und ähnliche Fotos lesen, stapeln und trennen', async () => {
   expect((await run(c, 'change_stack', { id: 'a', others: ['b', 'd'], belong: true })).stack.sort()).toEqual(['a', 'b', 'd'])
 })
 
+test('wer Fotos wohl gemacht hat: vorschlagen, bestätigen, ablehnen', async () => {
+  const doc = await book()
+  const photo = (id: string, props: Media['props']): Media => ({ id, seq: 1, name: `${id}.jpg`, mime: 'image/jpeg', size: 1, hash: id, w: 4, h: 3, ready: true, preview: 'ok', createdAt: 1, createdBy: 'anna', updatedAt: 1, updatedBy: 'anna', props: { camera: { model: 'iPhone 13' }, dates: [{ id: 'd', label: 'Aufgenommen', value: '2024-07-05T10:00' }], ...props }, links: [] })
+  const all = new Map([photo('a', { madeBy: ['ben'] }), photo('b', {}), photo('c', {}), photo('d', {}), photo('e', { camera: { model: 'Pixel 9' } })].map((m) => [m.id, m]))
+  const c: Context = { ...as(doc), library: { ...library, all: () => [...all.values()], change: async (id, p) => (all.set(id, applyPatch(all.get(id)!, p, 2)), all.get(id)!) } }
+  const asked = async () => (await run(c, 'list_media', { askMaker: true })).items.map((x: { id: string }) => x.id).sort()
+  expect(await asked()).toEqual(['b', 'c', 'd'])
+  expect(await run(c, 'get_media', { id: 'b' })).toMatchObject({ maybeMadeBy: [{ id: 'ben' }], maybeBecause: { of: 'camera', camera: 'iPhone 13' } })
+  expect((await run(c, 'change_media', { id: 'b', makerIs: 'right' })).madeBy).toMatchObject([{ id: 'ben' }])
+  await run(c, 'change_media', { id: 'c', makerIs: 'wrong' })
+  await run(c, 'change_media', { id: 'd', notMadeBy: ['ben'] })
+  expect([all.get('c')!.props.notBy, all.get('d')!.props.notBy]).toEqual([['ben'], ['ben']])
+  expect(await asked()).toEqual([])
+  await expect(run(c, 'change_media', { id: 'e', makerIs: 'right' })).rejects.toThrow()
+})
+
 test('Benachrichtigungen lesen, überspringen und ein doppeltes Original löschen', async () => {
   const doc = await book(), noted: string[] = []
   let m: Media = { id: 'vertrag1', seq: 1, name: 'scan0001.pdf', mime: 'application/pdf', size: 9, hash: 'x', ready: true, preview: 'none', createdAt: 10, createdBy: 'anna', updatedAt: 10, updatedBy: 'anna', props: { copies: [{ id: 'c1', name: 'Mietvertrag.pdf', at: 20, by: 'ben' }] }, links: [] }

@@ -220,11 +220,11 @@ async function make() {
       ...(i % 3 === 0 && { title: ['Andromeda über Bergheim', 'Abend in Stockholm', 'Blick aus der Kuppel', 'Über den Dächern'][i / 3] }),
       dates: [{ id: `date-${i}`, value: `${day(-back)}T${21 - (i % 4)}:${10 + i}` }],
       geo: `${lat + i / 9000},${lon + i / 7000}`,
-      camera: { make: 'Beispiel', model: 'Kamera X1', lens: '50 mm f/1.8', focal: 50, aperture: 1.8, exposure: '1/60', iso: 800 },
+      camera: { make: 'Beispiel', model: i % 4 === 1 ? 'Handy Z2' : 'Kamera X1', lens: '50 mm f/1.8', focal: 50, aperture: 1.8, exposure: '1/60', iso: 800 },
       // one of them is the picture of a map
       ...(i === 6 && { sheet: { points: [{ x: 10, y: 10, at: [7.155, 50.9665] }, { x: 90, y: 10, at: [7.171, 50.9665] }, { x: 90, y: 90, at: [7.171, 50.9598] }, { x: 10, y: 90, at: [7.155, 50.9598] }] } }),
-      // new ones, still asked
-      ...(i % 7 === 0 ? { maybeBy: [ME] } : { madeBy: i % 4 === 1 ? [ME, 'jonas'] : [ME] }),
+      // new ones, and those of a phone that was only said of one photo whose it is: still asked
+      ...(i % 7 === 0 ? { maybeBy: [ME] } : i === 1 ? { madeBy: ['jonas'] } : i % 4 === 1 ? {} : { madeBy: [ME] }),
       colors: [[{ hex: '#1b2447', share: 0.58 }, { hex: '#e8a33d', share: 0.21 }, { hex: '#5b6b8c', share: 0.09 }], [{ hex: '#8c8f94', share: 0.44 }, { hex: '#3f7a4a', share: 0.32 }]][i % 2],
       auto: (i % 2 ? ['outside', 'day', 'city'] : ['outside', 'night']).map((k) => ({ id: labelId(k), by: MODELS.look })),
       faces: [], facesBy: 99, seenBy: 99, sheetBy: 99, looksBy: 99,

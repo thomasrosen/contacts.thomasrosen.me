@@ -148,7 +148,7 @@ async function answer(url: URL, method: string, body?: unknown): Promise<Respons
   if (path === '/device/missing') return Response.json([])
   if (path === '/device/probe') return Response.json(true)
   if (path === '/device/storage') return Response.json({ document: 310_000, files: 48_000_000, removable: 31_000_000, entries: 42_000, texts: 61_000, geo: 12_000 } satisfies DeviceStorage)
-  if (path === '/media/find/dates') return Response.json([])
+  if (path === '/media/find/dates' || path === '/media/find/makers') return Response.json([])
   if (path === '/media/many') return Response.json({ entries: 0, until: 0, ids: 0 })
   if (path === '/media/find/stacks') return Response.json({ of: 'a', left: 0, stacks: [['photo-3', 'photo-1', 'photo-4']] } satisfies Stacks)
   if (path === '/media/find/piles') return Response.json({ of: 'a', items: stacksFor(JSON.parse(String(body ?? '{}')) as PilesOf) } satisfies Piles)
