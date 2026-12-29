@@ -236,7 +236,7 @@ Ein Termin kann einen **Typ** haben (`eventType`: Feiertag, Reise; leer ist ein 
 
 ## Unterorganisationen
 
-„Volt Berlin gehört zu Volt Deutschland“ ist eine Verbindung wie jede andere, mit einer Kategorie der Art `part-of` (von der anderen Seite gelesen: `umbrella`, „ist Dachorganisation von“). Sie wird einmal gespeichert und steht bei beiden (`src/components/OrgStructure.tsx`, Modell in `src/model/orgTree.ts`). Was die untere ist („Landesverband“, „Tochterfirma“), ist die Rolle der Verbindung, Von und Bis gehen auch. Für alles Lose gibt es „gehört zusammen mit“ (Art `together`); hinzugefügt wird es über „Feld hinzufügen“, und die Gruppe „Weitere Verbindungen zu Organisationen“ steht nur da, wenn es eine gibt. Wer mit einer Unterorganisation verbunden wird, bekommt die Organisationen darüber zum Antippen angeboten, nie still eingetragen. Rollen werden in dieser Reihenfolge vorgeschlagen: aus derselben Organisation, aus denen darüber und darunter, dann alle anderen.
+„Stadtchor Nord gehört zu Stadtchor“ ist eine Verbindung wie jede andere, mit einer Kategorie der Art `part-of` (von der anderen Seite gelesen: `umbrella`, „ist Dachorganisation von“). Sie wird einmal gespeichert und steht bei beiden (`src/components/OrgStructure.tsx`, Modell in `src/model/orgTree.ts`). Was die untere ist („Landesverband“, „Tochterfirma“), ist die Rolle der Verbindung, Von und Bis gehen auch. Für alles Lose gibt es „gehört zusammen mit“ (Art `together`); hinzugefügt wird es über „Feld hinzufügen“, und die Gruppe „Weitere Verbindungen zu Organisationen“ steht nur da, wenn es eine gibt. Wer mit einer Unterorganisation verbunden wird, bekommt die Organisationen darüber zum Antippen angeboten, nie still eingetragen. Rollen werden in dieser Reihenfolge vorgeschlagen: aus derselben Organisation, aus denen darüber und darunter, dann alle anderen.
 
 Eine **Abteilung** ist eine Organisation mit der Art „Abteilung“ (`orgKind: department`), die zu einer anderen gehört. Personen haben eine Rolle in der Abteilung, nicht zueinander. Unterorganisationen und Abteilungen stehen in einer gemeinsamen Gruppe; was von beidem es ist, stellt man bei der Verbindung oder bei der Organisation unter „Art“ ein. Bekommt eine Organisation ein Datum „Aufgelöst“, fragt die App, ob die noch laufenden Rollen dort am selben Tag enden sollen; Verbindungen zu anderen Organisationen bleiben.
 
@@ -525,7 +525,7 @@ Wann welche laufen, steht in `CLAUDE.md`: so wenige wie nötig, Sicherheit zuers
 - `tests/model/<thema>.test.ts` – Logik aus `src/model` und `worker`, ohne Browser; Helfer in `tests/model/book.ts` (`newBook`, `person`, `org`, `twoDevices` …)
 - `tests/app/*.spec.ts` – echter Browser (Computer- und iPhone-Größe) gegen den echten Worker, der dafür lokal mit leerem Adressbuch startet; Helfer in `tests/app/app.ts` und `tests/app/server.ts`. Nichts davon geht ins Internet
 - Tests hängen möglichst nicht am Layout: Daten kommen über ein zweites „Gerät“ (`device()`), Ansichten öffnet `openApp()`
-- Nur erfundene Namen, keine echten KI- oder Kartendienste
+- Nur erfundene Namen, keine echten KI- oder Kartendienste. Personen, Organisationen, Orte, Verbindungen, Fakten und Termine zum Benutzen stehen in `tests/invented.json`; `addInvented(doc)` aus `tests/model/book.ts` legt sie alle an, auch über ein zweites „Gerät“ (`addInvented((await device()).doc)`)
 - GitHub prüft bei Pull Requests Typen, Lint und Logik (`checks.yml`), bei Änderungen am Server dazu den Zugang (`security.yml`). Klicktests laufen dort nur von Hand
 
 ## Deploy (Cloudflare Workers Free)
