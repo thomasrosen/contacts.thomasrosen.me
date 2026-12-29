@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { checkFacts, checkImage, checkSearch, EMBED_SIZE, EMBED_SPACE, embedText, factsTask, imageTask, MAX_ANSWER, MAX_EMBED, MAX_FACTS, MAX_PROMPT, MAX_SEARCH, READ_TIMEOUT, searchTask, unitVector, wordsToParts, type EmbedItem, type FactToRead, type PlainAnswer, type SearchToRead, type Task, type Transcript, type Word } from '../model/aiTasks'
+import { checkFacts, checkImage, checkSearch, EMBED_SIZE, EMBED_SPACE, embedText, factsTask, imageTask, MAX_ANSWER, MAX_EMBED, MAX_FACTS, MAX_PROMPT, MAX_SEARCH, MAX_TEXT, READ_TIMEOUT, searchTask, unitVector, wordsToParts, type EmbedItem, type FactReading, type FactToRead, type PlainAnswer, type SearchToRead, type Task, type Transcript, type Word } from '../model/aiTasks'
 import { isId } from '../model/ids'
-import type { FileStore, OwnSpeech } from './ports'
+import type { FileStore, OwnModel, OwnSpeech } from './ports'
 
 /*
  * What the app asks an AI for (src/model/ai.ts), under /api/ai: reading sentences and pictures,
@@ -12,7 +12,9 @@ import type { FileStore, OwnSpeech } from './ports'
  * - cloudflare: Workers AI (at Cloudflare the binding AI). 10,000 neurons a day are free, afterwards it refuses until
  *   midnight UTC. It keeps nothing of what it is sent.
  * - claude: only with the secret ANTHROPIC_API_KEY. Costs money, so it comes after the free one.
- * - own: a model on the computer this server runs on, if somebody installed one (src/archive/speech.ts). Only
+ * - apple: the model of the computer this server runs on, if it has one (a Mac, src/archive/apple.ts). Free, without
+ *   a limit, and nothing leaves the computer, so it goes first. It is small: sentences go to it a few at a time.
+ * - own: another model on the computer this server runs on, if somebody installed one (src/archive/speech.ts). Only
  *   listens. Nothing leaves the computer, so it goes first.
  * How accurate they are has not been compared yet; the better one goes first in ORDER.
  */
@@ -27,14 +29,14 @@ type Answer = {
 }
 /** The binding of a Worker, or something that asks Cloudflare over the net. */
 export type WorkersAi = { run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown> }
-export type AiEnv = { AI?: WorkersAi; ANTHROPIC_API_KEY?: string; SPEECH?: OwnSpeech; /** the library's, for its previews */ files: FileStore }
+export type AiEnv = { AI?: WorkersAi; ANTHROPIC_API_KEY?: string; APPLE?: OwnModel; SPEECH?: OwnSpeech; /** the library's, for its previews */ files: FileStore }
 
-type Provider = 'cloudflare' | 'claude' | 'own'
+type Provider = 'cloudflare' | 'claude' | 'apple' | 'own'
 const ORDER = {
-  facts: ['cloudflare', 'claude'],
+  facts: ['apple', 'cloudflare', 'claude'],
   image: ['cloudflare', 'claude'],
-  search: ['cloudflare', 'claude'],
-  // Claude neither listens nor makes vectors
+  search: ['apple', 'cloudflare', 'claude'],
+  // neither Claude nor Apple listens or makes vectors
   audio: ['own', 'cloudflare'],
   embed: ['cloudflare'],
 } as const satisfies Record<string, Provider[]>
@@ -45,6 +47,7 @@ const WHISPER = '@cf/openai/whisper-large-v3-turbo'
 const NOVA = '@cf/deepgram/nova-3'
 const EMBED = '@cf/google/embeddinggemma-2'
 export const CLAUDE_MODEL = 'claude-haiku-5-5'
+export const APPLE_MODEL = 'Apple Intelligence'
 
 /** one piece of sound for Whisper (the app cuts: 30 s are 1 MB) */
 const MAX_PIECE = 4_000_000
@@ -160,11 +163,35 @@ async function claudeSay(env: AiEnv, task: Task, picture?: Picture): Promise<Sai
   }
 }
 
+// ---------------------------------------------------------------- the computer's own
+
+async function appleSay(env: AiEnv, task: Task): Promise<Said> {
+  const state = (await env.APPLE?.state()) ?? 'none'
+  if (state !== 'ready') throw new Refused('unavailable', state === 'off' ? 'Apple Intelligence is turned off on this Mac' : 'This computer has no model')
+  return { text: await env.APPLE!.say({ system: task.system, prompt: task.prompt }, AbortSignal.timeout(TIMEOUT)), cut: false }
+}
+
+/** everything at once has to fit into 8,192 tokens: the instructions, the sentences and the answer, which repeats them */
+const SMALL_LETTERS = 3000
+/** Sentences for a small model: so few at once that the answer still fits. */
+export function smallGroups(items: FactToRead[], letters = SMALL_LETTERS): FactToRead[][] {
+  const groups: FactToRead[][] = []
+  let room = 0
+  for (const item of items) {
+    const size = Math.min(item.text.length, MAX_TEXT)
+    if (!groups.length || size > room) groups.push([]), (room = letters)
+    groups.at(-1)!.push(item)
+    room -= size
+  }
+  return groups
+}
+
 // ---------------------------------------------------------------- jobs
 
 const READERS = {
   cloudflare: { by: `Cloudflare ${CLOUDFLARE_MODEL.split('/').pop()}`, say: cloudflareSay },
   claude: { by: `Anthropic ${CLAUDE_MODEL}`, say: claudeSay },
+  apple: { by: APPLE_MODEL, say: appleSay },
 }
 
 /** The first provider that answers. If none does: when it is worth asking again. */
@@ -185,7 +212,7 @@ async function firstOf<T, P extends Provider>(providers: readonly P[], ask: (p: 
   throw failed ?? limits[0] ?? new Refused('unavailable', 'No AI is set up')
 }
 
-const read = <T>(env: AiEnv, job: 'facts' | 'image' | 'search', task: Task, check: (answer: unknown, by: string) => T, picture?: Picture) =>
+const read = <T>(env: AiEnv, job: 'image' | 'search', task: Task, check: (answer: unknown, by: string) => T, picture?: Picture) =>
   firstOf(ORDER[job], async (p) => {
     const { text, cut } = await READERS[p].say(env, task, picture)
     // half a form is none; of labelled sentences the whole lines still count
@@ -193,10 +220,30 @@ const read = <T>(env: AiEnv, job: 'facts' | 'image' | 'search', task: Task, chec
     return check(task.schema ? parseJson(text) : text, READERS[p].by)
   })
 
+/** What each sentence says. A small model gets them in groups; one it does not answer is left out, as long as it answers any. */
+const readFacts = (env: AiEnv, list: FactToRead[]) =>
+  firstOf(ORDER.facts, async (p) => {
+    const facts: FactReading[] = []
+    let why: unknown
+    for (const group of p === 'apple' ? smallGroups(list) : [list]) {
+      try {
+        const { text, cut } = await READERS[p].say(env, factsTask(group))
+        if (cut && p === 'claude') throw new Refused('failed', 'Claude stopped: max_tokens')
+        facts.push(...checkFacts(text, group, READERS[p].by))
+      } catch (err) {
+        // not there at all: the other groups need not be tried
+        if (err instanceof Refused && err.reason !== 'failed') throw err
+        why ??= err
+      }
+    }
+    if (!facts.length) throw why ?? new Refused('failed', 'The answer has no sentences')
+    return facts
+  })
+
 /** The playground (AiPlayground.tsx): one provider answers, no other one steps in, and the reason is told when it does not. */
 async function plain(request: Request, env: AiEnv): Promise<Response> {
   const { provider, system, prompt } = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>
-  if ((provider !== 'cloudflare' && provider !== 'claude') || typeof system !== 'string' || typeof prompt !== 'string' || !prompt.trim()) throw new BadRequest('Bad question')
+  if ((provider !== 'cloudflare' && provider !== 'claude' && provider !== 'apple') || typeof system !== 'string' || typeof prompt !== 'string' || !prompt.trim()) throw new BadRequest('Bad question')
   if (system.length + prompt.length > MAX_PROMPT) throw new BadRequest('Too long')
   const { by, say } = READERS[provider]
   try {
@@ -311,16 +358,12 @@ async function answer(request: Request, env: AiEnv, url: URL): Promise<Response>
   const job = url.pathname.slice('/api/ai/'.length)
   // which providers there are and whether they can be asked now
   if (job === 'status' && request.method === 'GET')
-    return json({ cloudflare: !env.AI ? 'none' : Date.now() < cloudflareOutUntil ? 'limit' : 'ready', claude: env.ANTHROPIC_API_KEY ? 'ready' : 'none', speech: env.SPEECH?.ready() ? 'ready' : 'none' })
+    return json({ cloudflare: !env.AI ? 'none' : Date.now() < cloudflareOutUntil ? 'limit' : 'ready', claude: env.ANTHROPIC_API_KEY ? 'ready' : 'none', apple: (await env.APPLE?.state()) ?? 'none', speech: env.SPEECH?.ready() ? 'ready' : 'none' })
   if (request.method !== 'POST') return json({ reason: 'failed' }, 404)
   if (job === 'facts') {
     const list = await items<FactToRead>(request, MAX_FACTS)
     if (!list.every((f) => typeof f?.id === 'string' && typeof f.text === 'string' && typeof f.writer === 'string' && Array.isArray(f.known))) throw new BadRequest('Bad item')
-    return json({ facts: await read(env, 'facts', factsTask(list), (a, by) => {
-        const facts = checkFacts(a, list, by)
-        if (list.length && !facts.length) throw new Refused('failed', 'The answer has no sentences')
-        return facts
-      }) })
+    return json({ facts: await readFacts(env, list) })
   }
   if (job === 'search') {
     const asked = (await request.json().catch(() => null)) as SearchToRead | null, names = (l: unknown) => Array.isArray(l) && l.length <= 300 && l.every((x) => typeof x === 'string' && x.length < 100)

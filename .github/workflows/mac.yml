@@ -48,6 +48,9 @@ jobs:
     # with Intel: those with an Apple chip are often all taken, and the job is given up after 15 minutes
     runs-on: macos-15-intel
     timeout-minutes: 30
+    env:
+      # the first with Apple's model in it (desktop/mac/Model.swift)
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
         with:
@@ -60,11 +63,16 @@ jobs:
       # files that are moved and disks that go are something else on a Mac
       - run: npx vitest run archive sessions
       - run: npx vite build
+      # the published one is for Apple chips (deploy.yml): that its Swift program can be built, too
+      - run: npm run build:desktop
       - run: npm run build:desktop -- x64 && node desktop/newer.mjs
       - name: Try it out
         env:
           CLOUD: http://localhost:4750
           CLOUD_PASSWORD: nur-zum-testen
+          # what Playwright and the app say to each other, kept when it hangs (desktop/test.mjs)
+          DEBUG: pw:protocol
+          DEBUG_FILE: ${{ runner.temp }}/playwright.txt
         run: |
           npx wrangler dev --local -c dist/contacts/wrangler.json --port 4750 --persist-to "$RUNNER_TEMP/cloud" --show-interactive-dev-session=false --var ACCESS_KEY:nur-zum-testen > "$RUNNER_TEMP/cloud.log" 2>&1 &
           for i in $(seq 60); do curl -s -o /dev/null http://localhost:4750/ && break; sleep 1; done
@@ -75,4 +83,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: dist-app/*.png
+          path: |
+            dist-app/*.png
+            dist-app/haengt-*.txt

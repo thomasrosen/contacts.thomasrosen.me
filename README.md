@@ -100,7 +100,7 @@ Geprüft in `tests/model/join.test.ts` mit eigenen Datenbanken.
 
 Electron: ein Fenster mit der Webseite selbst (offline wie im Browser durch den Service Worker), ein Symbol in der Menüleiste und der Server von oben als eigener Prozess. Ohne Fenster läuft sie weiter und ist nicht im Dock. Alles wird in der Webversion eingestellt („Server“, `src/components/ServerSettings.tsx`, die Seite dieses Computers in `DesktopSettings.tsx`), auch alles aus der YAML-Datei, beim ersten Start als Erstes: zuerst dieser Computer, dann beliebig viele weitere Server. Bei ihrem eigenen Server meldet sie sich ohne Passwort an, mit einem Schlüssel, der bei jedem Start neu ist.
 
-- **Selten neu gebaut:** Fest in der App stehen nur Electron, `desktop/shell.cjs` und ein kleines Swift-Programm für Vorschauen (HEIC, RAW, Filme, PDF) und das Auswerfen von Festplatten (`desktop/mac`). Menüs, Fenster und Server (`src/desktop`, `src/archive`) sind drei Dateien, die `scripts/desktop.ts` bei jedem Bauen der Webseite nach `/desktop/` legt.
+- **Selten neu gebaut:** Fest in der App stehen nur Electron, `desktop/shell.cjs` und ein kleines Swift-Programm für Vorschauen (HEIC, RAW, Filme, PDF), Apples KI-Modell und das Auswerfen von Festplatten (`desktop/mac`). Menüs, Fenster und Server (`src/desktop`, `src/archive`) sind drei Dateien, die `scripts/desktop.ts` bei jedem Bauen der Webseite nach `/desktop/` legt.
 - **Neue Versionen:** `src/desktop/updates.ts` sieht beim Start, alle 6 Stunden und immer, wenn auch die App nach ihrer sucht, in `/desktop/latest.json` nach. Geladen, mit den Prüfsummen verglichen und gestartet wird erst, wenn jemand unter „Benachrichtigungen“ auf „Aktualisieren“ drückt (`Updates.tsx`), für die App und den Server getrennt. Startet eine Version zweimal nicht, nimmt `shell.cjs` wieder die davor.
 - Braucht eine neue Version mehr, als ältere Apps können, `SHELL` in `desktop/shell.cjs` und `scripts/desktop.ts` erhöhen: Dann bittet die App, sie neu zu laden.
 - `npm run build:desktop` baut sie nach `dist-app`. `deploy.yml` tut das nur, wenn sich etwas ändert, das sie nicht selbst laden kann (`scripts/appKey.ts`: Electron, `desktop/shell.cjs`, `desktop/build.mjs`, `desktop/mac`, das Icon). Dann wartet die Website etwa 3 Minuten darauf, und beides erscheint zusammen: erst die App als Release `mac-app`, gleich danach die Website. Ältere Apps gehen weiter und sagen, dass es eine neue gibt
@@ -462,13 +462,18 @@ Alles in der App funktioniert ohne KI, sie ergänzt nur. Was andere Teile der Ap
 
 Anbieter, die Reihenfolge steht in `ORDER` in `src/server/ai.ts`:
 - **Eigenes Modell** auf einem Computer mit dem Archiv (`speech` in seinen Einstellungen, `src/archive/speech.ts`): schreibt nur auf, was gesagt wird. Kostenlos, ohne Grenze, nichts verlässt den Computer. Die App fragt zuerst jeden angemeldeten Server danach (`listener` in `src/model/ai.ts`)
+- **Apple auf einem Mac** (`src/archive/apple.ts`, `desktop/mac/Model.swift`): In der Desktop-App auf einem Mac mit macOS 27 und eingeschalteter Apple Intelligence liest dessen eigenes Modell Fakten und Suchen, vor allen anderen. Kostenlos, ohne Tagesmenge, ohne Internet, und nichts davon verlässt den Mac. Niemand muss etwas einrichten; fehlt es, antworten die anderen.
+  - Gefragt wird es über das Swift-Programm in der App. Der Befehl `fm` von macOS 27 kann dasselbe, verlangt aber auf jedem Mac einmal `sudo fm license`, deshalb nicht der.
+  - Jede App, die bei so einem Mac angemeldet ist, fragt ihn zuerst, auch ein iPhone im selben Netz (`ownServer` in `src/model/ai.ts`). Was er nicht liest oder wenn er nicht da ist, geht wie bisher an den Hauptserver.
+  - Das Modell ist klein: Anweisung, Frage und Antwort zusammen höchstens 8.192 Tokens. Sätze bekommt es deshalb in kleinen Gruppen (`smallGroups`), immer nur eine Frage zur selben Zeit.
+  - Nicht für Bilder, Ton und Ähnlichkeit. Bilder gingen erst mit Xcode 27, das GitHub nur auf den oft belegten Macs mit Apple-Chip hat. Wie genau es deutsche Sätze liest, ist noch nicht gemessen.
 - **Cloudflare Workers AI** (Binding `AI`, ohne Schlüssel): 10.000 Neuronen am Tag kostenlos, danach im Free-Plan ein Fehler bis 0 Uhr UTC. Cloudflare speichert die Inhalte nicht, garantiert die Verarbeitung aber nicht in der EU.
 - **Claude**: nur wenn das Secret `ANTHROPIC_API_KEY` gesetzt ist (`npx wrangler secret put ANTHROPIC_API_KEY`), und nur wenn Cloudflare nicht kann. Kostet Geld. Nicht für Ton und Ähnlichkeit.
 - **Auf dem Gerät** (`src/model/aiLocal.ts`), nur in der installierten App und nur nach Nachfrage, beide getrennt zu laden:
   - Fakten lesen: GLiNER 2.5 (273 MB, auf jedem Gerät ohne Grafikkarte). Findet Personen, Organisationen, Orte und Dinge im Satz. Ist es geladen, geht kein Fakt mehr an Cloudflare oder Claude.
   - Ähnlichkeit von Texten: dasselbe Modell wie bei Cloudflare (235 MB), braucht WebGPU.
 
-Zum Ausprobieren gibt es das AI-Playground (Einstellungen, Entwickler-Tools; `src/components/AiPlayground.tsx`): jedes Modell einzeln fragen, auch mit genau der Anfrage eines Fakts, und seine Limits sehen. Es fragt über `/api/ai/plain` immer nur den gewählten Anbieter und zeigt dessen Fehler im Wortlaut.
+Zum Ausprobieren gibt es das AI-Playground (Einstellungen, Entwickler-Tools; `src/components/AiPlayground.tsx`): jedes Modell einzeln fragen, auch mit genau der Anfrage eines Fakts, und seine Limits sehen. Es fragt über `/api/ai/plain` immer nur den gewählten Anbieter und zeigt dessen Fehler im Wortlaut. „Apple“ fragt dort den Mac, bei dem die App angemeldet ist.
 
 Lokal läuft Workers AI nicht mit. Mit `wrangler login` und `CLOUDFLARE_AI=1 npm run dev` wird das echte benutzt, auf Kosten der Tagesmenge.
 

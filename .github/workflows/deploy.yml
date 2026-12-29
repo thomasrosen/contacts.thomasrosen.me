@@ -46,6 +46,9 @@ jobs:
     # it is for Apple chips, but those with one are often all taken
     runs-on: macos-15-intel
     timeout-minutes: 20
+    env:
+      # the first with Apple's model in it (desktop/mac/Model.swift)
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     permissions:
       contents: read
     steps:

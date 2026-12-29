@@ -44,6 +44,24 @@
         de-DE: Stürzt das Fenster der Mac-App ab, steht der Grund im Protokoll. Passiert das mehrmals hintereinander, lädt es nicht endlos neu.
         en-GB: If the window of the Mac app crashes, the log says why. If that happens several times in a row, it does not reload endlessly.
 
+- version: 1.26.0
+  summary:
+    de-DE: Auf einem Mac mit macOS 27 liest Apple Intelligence Fakten und Suchen, kostenlos und ohne dass etwas den Mac verlässt. Dafür die Desktop-App einmal neu laden.
+    en-GB: On a Mac with macOS 27, Apple Intelligence reads facts and searches, for free and without anything leaving the Mac. Download the desktop app once more for it.
+  changes:
+    - area: server
+      text:
+        de-DE: Ist Apple Intelligence eingeschaltet, fragt die Desktop-App es zuerst. Einrichten musst du nichts, und es geht auch ohne Internet.
+        en-GB: If Apple Intelligence is turned on, the desktop app asks it first. There is nothing to set up, and it also works without the internet.
+    - area: facts
+      text:
+        de-DE: Auch andere Geräte, die bei diesem Mac angemeldet sind, lassen ihn zuerst lesen. Was er nicht schafft, geht wie bisher an die Cloud.
+        en-GB: Other devices signed in to this Mac also let it read first. What it can’t do goes to the cloud as before.
+    - area: general
+      text:
+        de-DE: Im AI-Playground lässt sich Apples Modell einzeln ausprobieren.
+        en-GB: Apple’s model can be tried on its own in the AI playground.
+
 - version: 1.25.0
   summary:
     de-DE: Wer und was in Fotos, Transkripten und Dokumenten genannt wird, ist jetzt verknüpft. Auch Dokumente verweisen aufeinander.

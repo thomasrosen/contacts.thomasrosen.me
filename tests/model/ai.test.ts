@@ -4,7 +4,8 @@ import { FACT_FILES, FILES } from '../../src/model/aiLocalFiles'
 import { pieces, RATE, wav } from '../../src/model/aiSound'
 import { readFormal } from '../../src/model/searchLanguage'
 import { checkFacts, checkSearch, EMBED_SIZE, factsTask, searchTask, wordsToParts, type FactToRead } from '../../src/model/aiTasks'
-import { ai, type AiEnv } from '../../src/server/ai'
+import { appleModel } from '../../src/archive/apple'
+import { ai, smallGroups, type AiEnv } from '../../src/server/ai'
 
 const items: FactToRead[] = [
   { id: 'f1', text: 'Thomas mag Erdbeermarmelade', writer: 'Anna', known: [{ id: 'p-thomas', name: 'Thomas Muster' }] },
@@ -84,6 +85,35 @@ describe('the worker', () => {
     expect(e.AI!.run).toHaveBeenCalledTimes(1)
     expect((await ask({ provider: 'claude', prompt: 'x'.repeat(200_001) }, e)).status).toBe(400)
   })
+  it('asks the model of its own computer first, a few sentences at a time', async () => {
+    const long = (id: string): FactToRead => ({ id, text: `Thomas mag ${'Tee und '.repeat(300)}Kaffee`, writer: 'Anna', known: [] })
+    const list = [long('a'), long('b'), items[0]]
+    expect(smallGroups(list).map((g) => g.map((f) => f.id))).toEqual([['a'], ['b', 'f1']])
+    const asked: { prompt: string }[] = []
+    const e = { ...env(() => chat(answer)), APPLE: { state: async () => 'ready', say: async (ask) => (asked.push(ask), ask.prompt.includes('Erdbeermarmelade') ? '1. [Thomas|person] [mag|like] Tee\n2. [thomas|person|1] [mag|like] [Erdbeermarmelade|thing]' : '1. [Thomas|person] [mag|like] Tee') } } as AiEnv
+    const res = await ai(post('facts', JSON.stringify({ items: list })), e)
+    expect(((await res.json()) as { facts: { id: string; by: string }[] }).facts.map((f) => `${f.id} ${f.by}`)).toEqual(['a Apple Intelligence', 'b Apple Intelligence', 'f1 Apple Intelligence'])
+    expect(asked.length).toBe(2)
+    expect(e.AI!.run).not.toHaveBeenCalled()
+    expect(await (await ai(new Request('https://app.test/api/ai/status'), e)).json()).toEqual({ cloudflare: 'ready', claude: 'none', apple: 'ready', speech: 'none' })
+  })
+  it('keeps what the small model read when it chokes on one group, and passes it over when it is not there', async () => {
+    const long = (id: string, word: string): FactToRead => ({ id, text: `Thomas mag ${`${word} und `.repeat(300)}Kaffee`, writer: 'Anna', known: [] })
+    const say = vi.fn(async (ask: { prompt: string }) => {
+      if (ask.prompt.includes('Gift')) throw new Error('guardrailViolation')
+      return '1. [Thomas|person] [mag|like] Tee'
+    })
+    const some = await ai(post('facts', JSON.stringify({ items: [long('a', 'Gift'), long('b', 'Tee')] })), { ...env(), APPLE: { state: async () => 'ready', say } } as AiEnv)
+    expect(((await some.json()) as { facts: { id: string }[] }).facts.map((f) => f.id)).toEqual(['b'])
+    // it is turned off: the next one answers, and the app is told why
+    const e = { ...env(() => chat(answer)), APPLE: { state: async () => 'off', say } } as AiEnv
+    const res = await ai(post('facts', JSON.stringify({ items })), e)
+    expect(((await res.json()) as { facts: { by: string }[] }).facts[0].by).toBe('Cloudflare gemma-4-26b-a4b-it')
+    expect(say).toHaveBeenCalledTimes(2)
+    expect(((await (await ai(new Request('https://app.test/api/ai/status'), e)).json()) as { apple: string }).apple).toBe('off')
+    const plain = await ai(post('plain', JSON.stringify({ provider: 'apple', system: '', prompt: 'Hallo' })), e)
+    expect([plain.status, await plain.json()]).toEqual([502, { reason: 'unavailable', message: 'Apple Intelligence is turned off on this Mac' }])
+  })
   // last: the worker remembers it until the next day
   it('waits for the next day when the free amount is used up', async () => {
     vi.useFakeTimers({ now: Date.UTC(2030, 0, 1, 12), toFake: ['Date'] })
@@ -94,6 +124,29 @@ describe('the worker', () => {
     expect([res.status, await res.json()]).toEqual([429, { reason: 'limit', retryAt: Date.UTC(2030, 0, 2) }])
     await ai(post('facts', JSON.stringify({ items })), e)
     expect(e.AI!.run).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the model of a Mac', () => {
+  /** Stands in for the program in the Mac app (desktop/mac/Model.swift). */
+  const program = (code: string) => JSON.stringify([process.execPath, '-e', `let s = ''; process.stdin.on('data', (d) => (s += d)).on('end', () => { const ask = JSON.parse(s); ${code} })`])
+  const echo = "console.log(JSON.stringify(ask.prompt ? { text: JSON.stringify(ask) } : { state: 'ready' }))"
+
+  it('is only there in the Mac app, and not in one from before it', async () => {
+    expect(appleModel('')).toBeUndefined()
+    expect(await appleModel(program('process.exit(1)'))!.state()).toBe('none')
+    expect(await appleModel(program("console.log('{\"state\":\"off\"}')"))!.state()).toBe('off')
+  })
+  it('gets everything over stdin and answers one after the other', async () => {
+    const model = appleModel(program(echo))!
+    expect(await model.state()).toBe('ready')
+    const both = await Promise.all([model.say({ system: 's', prompt: 'a' }), model.say({ system: '', prompt: 'b' })])
+    expect(both.map((b) => JSON.parse(b))).toEqual([{ system: 's', prompt: 'a' }, { system: '', prompt: 'b' }])
+  })
+  it('goes on after a question it refused', async () => {
+    const model = appleModel(program(`if (ask.prompt === 'x') console.log('{"error":"guardrailViolation"}'); else ${echo}`))!
+    await expect(model.say({ system: '', prompt: 'x' })).rejects.toThrow('guardrailViolation')
+    expect(await model.say({ system: '', prompt: 'y' })).toContain('"y"')
   })
 })
 
