@@ -3517,6 +3517,10 @@
       "de-DE": "Wohnort",
       "en-GB": "Home"
     },
+    "data.informative": {
+      "de-DE": "Informativ",
+      "en-GB": "Informative"
+    },
     "data.inside": {
       "de-DE": "Drinnen",
       "en-GB": "Indoors"
@@ -3656,6 +3660,10 @@
     "data.poster": {
       "de-DE": "Poster",
       "en-GB": "Poster"
+    },
+    "data.pretty": {
+      "de-DE": "Hübsch",
+      "en-GB": "Pretty"
     },
     "data.purple": {
       "de-DE": "Lila",
@@ -5302,6 +5310,18 @@
     "filter.made-by": {
       "de-DE": "Von {name}",
       "en-GB": "By {name}"
+    },
+    "filter.similar": {
+      "de-DE": "Ähnliche",
+      "en-GB": "Similar"
+    },
+    "filter.stack": {
+      "de-DE": "Stapel",
+      "en-GB": "Stack"
+    },
+    "filter.taken-here": {
+      "de-DE": "Aufnahmeort",
+      "en-GB": "Location"
     },
     "filter.unassigned": {
       "de-DE": "Ohne Zuordnung",
@@ -8013,6 +8033,14 @@
       "de-DE": "Sortieren",
       "en-GB": "Sort"
     },
+    "photos.stack-n": {
+      "de-DE": "Stapel mit {n} Fotos",
+      "en-GB": "Stack of {n} photos"
+    },
+    "photos.stacks": {
+      "de-DE": "Stapel",
+      "en-GB": "Stacks"
+    },
     "photos.unassigned": {
       "de-DE": "Ohne Zuordnung",
       "en-GB": "Unassigned"
@@ -8024,6 +8052,26 @@
     "pickSpot.as-source": {
       "de-DE": "Als Quelle",
       "en-GB": "As Source"
+    },
+    "pictureSearch.all": {
+      "de-DE": "Alles Ähnliche",
+      "en-GB": "Everything Similar"
+    },
+    "pictureSearch.stack": {
+      "de-DE": "Nur der Stapel",
+      "en-GB": "Only the Stack"
+    },
+    "pictureSearch.start": {
+      "de-DE": "Mit Bild suchen",
+      "en-GB": "Search with a Picture"
+    },
+    "pictureSearch.unreadable": {
+      "de-DE": "Dieses Bild lässt sich hier nicht lesen.",
+      "en-GB": "This picture can’t be read here."
+    },
+    "pictureSearch.which": {
+      "de-DE": "Welche Fotos",
+      "en-GB": "Which photos"
     },
     "placeAdd.clear": {
       "de-DE": "Leeren",
@@ -8088,6 +8136,10 @@
     "placeCategories.exists": {
       "de-DE": "Dieses Label gibt es schon.",
       "en-GB": "This label exists already."
+    },
+    "placeCategories.front": {
+      "de-DE": "Zählt für das vorderste Bild",
+      "en-GB": "Counts for the Front Photo"
     },
     "placeCategories.home": {
       "de-DE": "Wohnen",
@@ -10660,6 +10712,34 @@
     "sources.words": {
       "de-DE": "Zitat",
       "en-GB": "Quote"
+    },
+    "stack.add": {
+      "de-DE": "Foto zum Stapel hinzufügen",
+      "en-GB": "Add Photo to Stack"
+    },
+    "stack.date-keep": {
+      "de-DE": "Datum behalten",
+      "en-GB": "Keep Date"
+    },
+    "stack.date-use": {
+      "de-DE": "Datum übernehmen",
+      "en-GB": "Use Date"
+    },
+    "stack.other-date": {
+      "de-DE": "Datum desselben Bildes",
+      "en-GB": "Date of the same picture"
+    },
+    "stack.part": {
+      "de-DE": "Gehört nicht zum Stapel",
+      "en-GB": "Doesn’t Belong to the Stack"
+    },
+    "stack.show-all": {
+      "de-DE": "Alle im Stapel anzeigen",
+      "en-GB": "Show All in Stack"
+    },
+    "stack.similar-all": {
+      "de-DE": "Alle ähnlichen anzeigen",
+      "en-GB": "Show All Similar"
     },
     "steps.uploaded": {
       "de-DE": "{n} % hochgeladen",

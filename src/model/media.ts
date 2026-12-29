@@ -343,7 +343,7 @@ export function asStored(p: MediaPatch, m: Media): MediaPatch {
 export function turnPatch(m: Media, by: string, degrees: number): MediaPatch {
   const { turn: _, ...rest } = m.props.edits ?? {}, turn = turnBy(turnOf(m) + degrees)
   const edits: Edits = { ...rest, ...(turn && { turn }) }
-  return { by, props: { edits: Object.keys(edits).length ? edits : null, facesBy: null, looksBy: null, seenBy: null } }
+  return { by, props: { edits: Object.keys(edits).length ? edits : null, facesBy: null, looksBy: null, seenBy: null, dhash: null } }
 }
 
 /** Who is asked about: probably made it, and nobody said so or named somebody else yet. */

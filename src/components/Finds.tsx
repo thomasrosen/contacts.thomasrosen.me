@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { CalendarDays, Contact, Ellipsis, History, Images, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, QuestionMark, Search, Users } from '@/components/icons'
+import { CalendarDays, Contact, Ellipsis, History, Images, ScanSearch, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, QuestionMark, Search, Users } from '@/components/icons'
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/IconButton'
 import { useApp, type MainView } from '@/context'
@@ -30,6 +30,7 @@ import { ListRow, RowText } from './ListRow'
 import { MAIN_VIEWS } from './MainViewSwitch'
 import { MediaCrop } from './photo/MediaView'
 import { showPhoto } from './photo/open'
+import { chooseFile, PictureIcon } from './photo/pictureSearch'
 import { thingSub } from './photo/things'
 import { SelectionEmoji } from './PlaceParts'
 import { ThingAvatar } from './ThingAvatar'
@@ -144,7 +145,8 @@ export function TokenIcon({ token, size = 36 }: { token: Token; size?: number })
   if (token.k === 'color') return <span className="shrink-0 rounded-full ring-1 ring-foreground/15 ring-inset" style={{ width: size, height: size, background: token.id }} />
   if (token.k === 'kind' && token.id === LOOSE) return icon(<Images />)
   if (token.k === 'kind') return icon(token.id === KIND.org ? <Contact /> : <Users />)
-  if (token.k === 'area') return icon(<MapPin />)
+  if (token.k === 'like' || token.k === 'stack') return <PictureIcon id={token.id} size={size} />
+  if (token.k === 'area' || (token.k === 'hint' && token.id.startsWith('geo:'))) return icon(<MapPin />)
   if (token.k === 'family') return icon(<Users />)
   if (token.k === 'links') return icon(<Link />)
   if (token.k === 'orgCategory' || kind === KIND.place) return <span className="flex shrink-0 justify-center" style={{ width: size }}><SelectionEmoji id={token.id} /></span>
@@ -289,7 +291,7 @@ function useFound(whole?: Group) {
 
 /** Under the field: the last searches, or a part of what is found. */
 export function Finds({ onDone, onWrite }: { onDone: () => void; /** the field has another text now */ onWrite: () => void }) {
-  const { filter, setFilter } = useApp()
+  const { doc, filter, setFilter } = useApp()
   const { text, found, ai } = useFound()
   const write = (query: string) => {
     setFilter({ ...filter, query })
@@ -300,6 +302,14 @@ export function Finds({ onDone, onWrite }: { onDone: () => void; /** the field h
     <>
       <RecentFinds onDone={onDone} onWrite={write} />
       <div className="px-1.5 py-1.5">
+        <Row
+          icon={<span className={tile}><ScanSearch /></span>}
+          title={tr('pictureSearch.start')}
+          onClick={() => {
+            chooseFile(doc, filter)
+            onDone()
+          }}
+        />
         <Row
           icon={<span className={tile}><Lightbulb /></span>}
           title={tr('search.help')}

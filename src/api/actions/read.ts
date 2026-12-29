@@ -163,7 +163,7 @@ export const reading = [
         connectionCategoryTypes: CATEGORY_TYPES,
         roles: orgRoles(doc).map((r) => filled({ id: r.id, name: r.label, type: r.type?.key, used: r.links.length })),
         roleTypes: ROLE_TYPE_GROUPS.flatMap((g) => g.items.map((x) => ({ key: x.key, name: x.label }))),
-        labels: orgCategories(doc).map((x) => ({ id: x.id, name: x.label, emoji: x.emoji, usedFor: x.uses })),
+        labels: orgCategories(doc).map((x) => ({ id: x.id, name: x.label, emoji: x.emoji, usedFor: x.uses, ...(x.front ? { front: true } : {}) })),
         addressLabels: personLabels(doc).filter((l) => l.label).map((l) => filled({ id: l.id, name: l.label, emoji: l.emoji, type: l.type })),
         onlineServices: liveSocialServices(doc),
         generations: namedGenerations(doc).map((g) => filled({ id: g.id, name: g.label, from: g.from, to: g.to })),

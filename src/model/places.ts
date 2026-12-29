@@ -47,7 +47,7 @@ export type CategoryAbout = 'label' | 'address'
 /** What a label can be given to. media: photos and videos, file: everything else in the library. */
 export const LABEL_FOR = ['person', 'org', 'media', 'file'] as const
 export type LabelFor = (typeof LABEL_FOR)[number]
-export type OrgCategory = { id: string; label: string; /** what it is kept as */ name: string; emoji: string; order: number; uses: LabelFor[] }
+export type OrgCategory = { id: string; label: string; /** what it is kept as */ name: string; emoji: string; order: number; uses: LabelFor[]; /** photos that have it lie further in front in their stack (stacks.ts) */ front: boolean }
 
 const DEFAULT_ORG_CATEGORIES = [
   ['cafes', '🍰', 'Cafés'],
@@ -110,7 +110,12 @@ const DEFAULT_MEDIA_LABELS: [string, string, string, LabelFor[]][] = [
   ['black', '⚫️', 'Schwarz', ['media']],
   ['white', '⚪️', 'Weiß', ['media']],
   ['grey', '🩶', 'Grau', ['media']],
+  ['pretty', '💖', 'Hübsch', ['media']],
+  ['informative', '💡', 'Informativ', ['media']],
 ]
+
+/** Only given by hand: photos with them lie in front in their stack. */
+const FRONT = ['org-category-pretty', 'org-category-informative']
 
 /** Fixed ids, so a deleted one stays deleted. New ones at the end: their place here is their order. */
 const DEFAULTS: { id: string; kind: string; emoji: string; label: string; type?: AddressType; uses?: LabelFor[] }[] = [
@@ -130,6 +135,7 @@ export function ensurePlaceCategories(doc: Y.Doc) {
       const props = [newProp('label', c.label, 0, s), newProp('emoji', c.emoji, 1, s), newProp('order', String(100 + DEFAULTS.indexOf(c)), 2, s)]
       if (c.type) props.push(newProp('addressType', c.type, 3, s))
       if (c.uses) props.push(newProp('usedFor', c.uses.join(','), 3, s))
+      if (FRONT.includes(c.id)) props.push(newProp('front', '1', 4, s))
       setProps(t, props)
       getRoots(doc).things.set(c.id, t)
     }
@@ -146,7 +152,7 @@ export const removeLike = (doc: Y.Doc) => softDeleteThing(doc, 'system', LIKE)
 
 // ---------------------------------------------------------------- labels: what organisations and others are
 
-const CATEGORY_KEYS = ['label', 'emoji', 'order', 'addressType', 'usedFor']
+const CATEGORY_KEYS = ['label', 'emoji', 'order', 'addressType', 'usedFor', 'front']
 
 const categoryInfo = (id: string, t: YThing): OrgCategory => ({
   id,
@@ -155,6 +161,7 @@ const categoryInfo = (id: string, t: YThing): OrgCategory => ({
   emoji: val(t, 'emoji').trim(),
   order: Number(val(t, 'order')) || ((t.get('createdAt') as number) ?? 0),
   uses: usesOf(t),
+  front: val(t, 'front') === '1',
 })
 const usesOf = (t: YThing): LabelFor[] => {
   const kept = val(t, 'usedFor')
@@ -162,6 +169,10 @@ const usesOf = (t: YThing): LabelFor[] => {
 }
 /** Says what a label can be given to. Those who have it keep it. */
 export const setLabelUses = (doc: Y.Doc, user: string, id: string, uses: LabelFor[]) => setVal(doc, user, getThing(doc, id)!, 'usedFor', LABEL_FOR.filter((x) => uses.includes(x)).join(',') || 'none')
+
+/** Says whether it brings a photo to the front of its stack. */
+export const setLabelFront = (doc: Y.Doc, user: string, id: string, front: boolean) => setVal(doc, user, getThing(doc, id)!, 'front', front ? '1' : '0')
+export const frontLabels = (doc: Y.Doc) => orgCategories(doc).filter((c) => c.front).map((c) => c.id)
 
 /** The labels for something, in the order they were made. */
 export const labelsFor = (doc: Y.Doc, use: LabelFor) => orgCategories(doc).filter((c) => c.uses.includes(use))

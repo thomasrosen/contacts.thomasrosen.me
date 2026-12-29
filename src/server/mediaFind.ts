@@ -1,4 +1,4 @@
-import { askedMakers, asShown, isVideo, openFaces, sortTime, takenAt, type Media } from '../model/media'
+import { askedMakers, asShown, isPicture, isVideo, openFaces, sortTime, takenAt, type Media } from '../model/media'
 import { labelIds } from '../model/mediaLabels'
 import { FAR, stays, type Counts, type Find, type Found, type Rest, type Years } from '../model/mediaFar'
 import { parseGeo } from '../model/places'
@@ -42,6 +42,7 @@ function tagsOf(m: Media): string[] {
   if (m.ready && isVideo(m) && m.props.video?.stream === undefined) out.push('todo:stream')
   // by which version somebody looked for faces, and whether at the rest: devices look for what is left (faceScan.ts)
   if (m.ready) out.push(`${isVideo(m) ? 'video-faces' : 'faces'}:${m.props.faces ? (m.props.facesBy ?? 1) : 0}`, ...(m.props.seenBy ? [] : ['unseen']))
+  if (m.ready && isPicture(m) && !m.props.dhash && (m.preview === 'ok' || m.preview === 'self')) out.push('unprinted')
   return [...new Set(out)]
 }
 

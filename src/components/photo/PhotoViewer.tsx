@@ -98,12 +98,15 @@ type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number 
 
 function Viewer({ id }: { id: string }) {
   const { doc, user, compact, selection, history, select } = useApp()
-  const { list: photos } = usePhotos()
+  const { list: photos, stacks } = usePhotos()
   const own = useUi((u) => u.photoList)
   const list = useMemo(() => {
     const ids = own ?? photos.map((m) => m.id)
-    return ids.includes(id) ? ids : [id]
-  }, [own, photos, id])
+    if (ids.includes(id)) return ids
+    // another one of a stack stands where the one on top does
+    const top = own ? undefined : [...stacks].find(([, s]) => s.includes(id))?.[0]
+    return top ? ids.map((x) => (x === top ? id : x)) : [id]
+  }, [own, photos, stacks, id])
   const idx = list.indexOf(id)
   const m = mediaOf(id)!
   // phone: stays open below what is opened from it

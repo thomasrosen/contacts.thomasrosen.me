@@ -1,5 +1,6 @@
 import { hasPicture, type Media } from './media'
 import type { Like } from './photoAlike'
+import type { Pictured } from './stacks'
 
 /*
  * What a page asks its server for when there are more photos than it holds in memory
@@ -48,8 +49,10 @@ export type Rest = { entries: Media[]; next?: string }
 export type Counts = [string, number, string][]
 /** All stacks (stacks.ts), in each the one on top first; without: nothing changed since `of`. `left`: so many photos still have to be compared. */
 export type Stacks = { of: string; left: number; stacks?: string[][] }
-/** What photos are looked for that are similar to a photo of the library, or to this. */
-export type Similar = { id?: string; like?: Like }
+/** What photos are looked for that are similar to a photo of the library, or to this (`like`), and of a file that is not in it which are in one stack with it. */
+export type Similar = { id?: string; like?: Like; file?: Pictured }
+/** `stack`: only of a file, those it would be in one stack with. `similar`: all others, the most similar first. */
+export type Likes = { stack: string[]; similar: string[] }
 export type Years = number[]
 /** How many entries there are, up to which change, and how many ids are taken. */
 export type Many = { entries: number; until: number; ids: number }

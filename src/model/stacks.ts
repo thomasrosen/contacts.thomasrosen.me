@@ -38,13 +38,15 @@ const PAPER = ['org-category-document', 'org-category-receipt']
 /** Videos, maps and what is in the trash are in no stack. */
 export const canStack = (m: Media) => isPicture(m) && !m.deletedAt && !m.purged && !stays(m)
 
-const minuteOf = (m: Media) => {
+const minuteOf = (m: Pick<Media, 'props'>) => {
   const p = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec((m.props.dates?.find((d) => d.label === TAKEN) ?? m.props.dates?.[0])?.value ?? '')
   return p ? Date.UTC(+p[1], +p[2] - 1, +p[3], +p[4], +p[5]) / 60_000 : undefined
 }
-export function lookOf(m: Media): Look {
-  const { seen, dhash, burst } = m.props, labels = labelIds(m)
-  return { id: m.id, at: minuteOf(m), ratio: m.w && m.h ? m.w / m.h : 0, dhash: dhash && dhash !== NO_PRINT ? wordsOf(dhash) : undefined, print: seen?.print ? wordsOf(seen.print) : undefined, vector: seen?.vector, burst, hash: m.hash, paper: PAPER.some((l) => labels.has(l)), with: m.props.with ?? [], apart: m.props.apart ?? [] }
+/** A photo or just a file, as far as this needs it. */
+export type Pictured = Pick<Media, 'hash' | 'w' | 'h' | 'props'> & { id?: string }
+export function lookOf(m: Pictured): Look {
+  const { seen, dhash, burst } = m.props, labels = labelIds({ links: [], ...m } as unknown as Media)
+  return { id: m.id ?? '', at: minuteOf(m), ratio: m.w && m.h ? m.w / m.h : 0, dhash: dhash && dhash !== NO_PRINT ? wordsOf(dhash) : undefined, print: seen?.print ? wordsOf(seen.print) : undefined, vector: seen?.vector, burst, hash: m.hash, paper: PAPER.some((l) => labels.has(l)), with: m.props.with ?? [], apart: m.props.apart ?? [] }
 }
 
 /** How much two photos look alike, 0 to 1; undefined: nobody looked at one of them yet. */
@@ -170,10 +172,13 @@ export function stackAround(m: Media, all: Media[]): Media[] {
 const without = (list: string[] | undefined, ids: string[]) => (list ?? []).filter((x) => !ids.includes(x))
 const patch = (by: string, m: Media, set: Pick<Media['props'], 'with' | 'apart'>): [string, MediaPatch][] =>
   (['with', 'apart'] as const).some((k) => JSON.stringify(m.props[k] ?? []) !== JSON.stringify(set[k] ?? [])) ? [[m.id, { by, props: { with: set.with?.length ? set.with : null, apart: set.apart?.length ? set.apart : null } }]] : []
-/** These belong together, whatever they look like. */
-export function joinPatches(by: string, list: Media[]): [string, MediaPatch][] {
-  const ids = list.map((m) => m.id)
-  return list.flatMap((m, i) => patch(by, m, { apart: without(m.props.apart, ids), with: [...new Set([...(m.props.with ?? []), ...(i ? [ids[0]] : [])])] }))
+/** These belong together, whatever they look like. `around`: what is in a stack with them already, which nobody says any more they don't belong to. */
+export function joinPatches(by: string, list: Media[], around: Media[] = []): [string, MediaPatch][] {
+  const ids = list.map((m) => m.id), rest = around.filter((m) => !ids.includes(m.id)), all = [...ids, ...rest.map((m) => m.id)]
+  return [
+    ...list.flatMap((m, i) => patch(by, m, { apart: without(m.props.apart, all), with: [...new Set([...(m.props.with ?? []), ...(i ? [ids[0]] : [])])] })),
+    ...rest.flatMap((m) => patch(by, m, { apart: without(m.props.apart, ids), with: m.props.with })),
+  ]
 }
 /** It does not belong to these. */
 export function partPatches(by: string, m: Media, others: Media[]): [string, MediaPatch][] {

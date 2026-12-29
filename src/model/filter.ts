@@ -18,8 +18,20 @@ import { addressesAt, categoriesOf, linkedPlace, orgCategories, placeInfo, where
 export const LOOSE = 'loose'
 export type { MediaRole, Token, TokenKind } from './token'
 export const sameToken = (a: Token, b: Token) => a.k === b.k && a.id === b.id && a.as === b.as && a.role === b.role
+/** A picture that is looked for; there is only one at a time. */
+const isPictureToken = (t: Token) => t.k === 'like' || t.k === 'stack'
 export const addToken = (f: Filter, t: Token): Filter => ({ ...f, query: '', tokens: [...f.tokens.filter((x) => !sameToken(x, t) && !(t.k === 'area' && x.k === 'area')), t] })
-export const dropToken = (f: Filter, t: Token): Filter => ({ ...f, tokens: f.tokens.filter((x) => !sameToken(x, t)) })
+/** With the picture go its hints. */
+export const dropToken = (f: Filter, t: Token): Filter => ({ ...f, tokens: f.tokens.filter((x) => !sameToken(x, t) && !(isPictureToken(t) && x.k === 'hint')) })
+/** Looks for photos like a picture (`lookFor`, likeThis.ts) instead of the one before. */
+export const withPicture = (f: Filter, picture: Token[]): Filter => ({ ...f, tokens: [...picture, ...f.tokens.filter((t) => !isPictureToken(t) && t.k !== 'hint')] })
+/** A file that is only looked at here has such an id. */
+export const FILE = 'file:'
+/** The picture and its hints, which only photos are looked for with. */
+export const isAbout = (t: Token) => isPictureToken(t) || t.k === 'hint'
+/** Without what is only known while the app is open. */
+export const withoutFiles = (f: Filter): Filter => (f.tokens.some((t) => t.id.startsWith(FILE)) ? { ...f, tokens: f.tokens.filter((t) => !isAbout(t)) } : f)
+export const pictureIn = (f: Filter) => f.tokens.find(isPictureToken)
 
 /** Order of the list: what one has most to do with, first name, last name, recently changed, recently added. */
 export type Sort = 'relevant' | 'name' | 'familyName' | 'updated' | 'created'
@@ -165,6 +177,8 @@ export function tokenLabel(doc: Y.Doc, { k, id, as, role }: Token): string {
   if (k === 'text') return `„${id}“`
   if (k === 'query') return describe(doc, id)
   if (k === 'color') return id
+  if (k === 'like' || k === 'stack') return k === 'like' ? tr('filter.similar') : tr('filter.stack')
+  if (k === 'hint' && id.startsWith('geo:')) return tr('filter.taken-here')
   if (k === 'area') return areaText(id)
   if (k === 'kind') return id === LOOSE ? tr('filter.unassigned') : id === KIND.org ? tr('common.orgs') : tr('common.persons')
   const name = displayName(getThing(doc, id))

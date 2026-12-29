@@ -10,6 +10,7 @@ import { hasText, loadTexts, pullTexts } from './mediaText'
 import { liveThings, resolveWho } from './ops'
 import { labelFile, lookAtPhoto, lookOpen, textOpen } from './photoLook'
 import { placeSheet, sheetOpen } from './sheetFind'
+import { givePrints, printOpen, PRINTS } from './photoPrintRun'
 import { photoTodo, updatePhoto } from './profilePhoto'
 import { currentSync, getSync } from './sync'
 
@@ -25,6 +26,7 @@ import { currentSync, getSync } from './sync'
  *   them was found or marked (profilePhoto.ts)
  * - what is on each photo and written there (photoLook.ts), for its labels and the search; of all once
  *   more when asked for in the settings, files too
+ * - their fingerprints, for stacks of photos that look the same (photoPrintRun.ts), many at once
  * - when it looks like a map: where on the big map it belongs (sheetFind.ts)
  * - then what the faces look like (faceMatch.ts), which every device finds out for itself: a phone
  *   only those with a name, and only a few of each person; not on the first day (newHere.ts). With more
@@ -149,7 +151,7 @@ async function older(): Promise<boolean> {
   if (hasAll() || (!all && (!strong() || document.hidden || Date.now() - Number(localStorage.getItem(WALKED)) < DAY))) return false
   if (walk?.all !== all) walk = { all, done: 0, total: 0 }
   if (walk.over) return false
-  const { next, n, total } = await nextPortion({ ...(all ? {} : { tags: [[...FACES_OPEN, 'unseen']] }), before: walk.before, ...(walk.total ? {} : { count: true }) })
+  const { next, n, total } = await nextPortion({ ...(all ? {} : { tags: [[...FACES_OPEN, 'unseen', 'unprinted']] }), before: walk.before, ...(walk.total ? {} : { count: true }) })
   walk = { ...walk, before: next, done: walk.done + n, total: walk.total || (total ?? 0), over: !next }
   if (!next && !all) localStorage.setItem(WALKED, String(Date.now()))
   return true
@@ -159,7 +161,7 @@ const walked = () => hasAll() || (!!walk?.all && !!walk.over)
 /** How far it is, of those in memory or of all. */
 const partDone = (here: number, left: number): Run => (hasAll() || !walk?.all ? { done: here - left, total: here } : { done: Math.max(0, walk.done - left), total: walk.total })
 
-type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { see: Media; things: boolean; again?: boolean } | { map: Media } | { rate: Media } | { cut: string })
+type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { see: Media; things: boolean; again?: boolean } | { prints: Media[] } | { map: Media } | { rate: Media } | { cut: string })
 function next(): Job | null {
   const all = library().live.filter(usable)
   // just marked by somebody who wants to see it
@@ -179,8 +181,10 @@ function next(): Job | null {
   const open = all.filter((m) => facesOpen(m) && canLook(m) && !resting(m))
   const own = open.find(isOwn)
   if (own) return { m: own, pause: 300 }
+  const big = strong(), bare = all.filter((m) => printOpen(m) && (big || isOwn(m)) && !resting({ id: `print:${m.id}` }))
+  if (bare.length) return { prints: bare.slice(0, PRINTS), pause: 300, idle: !bare.some(isOwn) }
   // a phone does not load the big model by itself, only the one for text; computers do the rest
-  const asked = Number(localStorage.getItem(SEE_KEY)) || 0, big = strong(), seeable = library().live.filter(visible)
+  const asked = Number(localStorage.getItem(SEE_KEY)) || 0, seeable = library().live.filter(visible)
   if (asked) {
     const every = library().live.filter((m) => visible(m) || wordy(m)), left = every.filter((m) => (m.props.seenAt ?? 0) < asked && !resting({ id: `see:${m.id}` }))
     useFaceScan.setState({ see: left.length || !walked() ? partDone(every.length, left.length) : null })
@@ -237,6 +241,7 @@ async function work() {
         if (!(await lookAtPhoto(m, me, job.things, job.again))) failed.set(`see:${job.see.id}`, Date.now())
         return
       }
+      if ('prints' in job) return givePrints(job.prints, me, (id) => failed.set(`print:${id}`, Date.now()))
       if ('map' in job) {
         if (!(await placeSheet(mediaOf(job.map.id) ?? job.map, me)).done) failed.set(`map:${job.map.id}`, Date.now())
         return

@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { MainView, Selection, View } from '@/context'
 import type { FactSort } from '@/model/factOrder'
-import { EMPTY_FILTER, type Filter, type Token } from '@/model/filter'
+import { EMPTY_FILTER, withoutFiles, type Filter, type Token } from '@/model/filter'
 import { DEFAULT_ORG_CHART_OPTIONS, type OrgChartOptions } from '@/model/orgChart'
 import { DEFAULT_HOLIDAYS, type HolidayChoice } from '@/model/holidays'
 import type { DocKind } from '@/model/media'
@@ -116,6 +116,8 @@ type Persisted = {
   openSheets: Record<string, SheetLies>
   /** photos: cut to squares instead of whole */
   photoSquares: boolean
+  /** photos that are nearly the same lie on one stack */
+  photoStacks: boolean
   /** photos: all of them, the albums, or the spots without a name */
   photoPage: PhotoPage
   /** albums: by name, or what one has most to do with first */
@@ -279,6 +281,7 @@ const defaults: Persisted = {
   mapShow: { people: true, orgs: true, categories: [], photos: true, places: true, sheets: true, satellite: false },
   openSheets: {},
   photoSquares: false,
+  photoStacks: true,
   photoPage: 'albums',
   albumSort: 'name',
   connectionSort: { by: 'relevant', desc: true },
@@ -317,7 +320,7 @@ const at = (s: Step, pageDir: 1 | -1, withFilter: boolean, info: boolean) => ({
   pageDir,
 })
 /** without what would fill the storage of the browser */
-const lean = (s: Step): Step => (s.photoList ? { ...s, photoList: null } : s)
+const lean = (s: Step): Step => ({ ...s, ...(s.photoList ? { photoList: null } : {}), filter: withoutFiles(s.filter) })
 const sameCalendar = (a: CalendarPlace, b: CalendarPlace) => a.mode === b.mode && a.day === b.day && a.span === b.span
 const samePage = (a: Selection | null, b: Selection | null) => (a && selectionKey(a)) === (b && selectionKey(b))
 /** One step on or back. Only a photo comes or goes: what lies under it stays exactly as it is. */
@@ -435,7 +438,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docsNotes, docScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docsNotes, docScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -445,7 +448,7 @@ export const useUi = create<UiState>()(
         narrowed,
         lists,
         view,
-        filter,
+        filter: withoutFiles(filter),
         listView,
         listFilter,
         history,
@@ -468,6 +471,7 @@ export const useUi = create<UiState>()(
         mapShow,
         openSheets,
         photoSquares,
+        photoStacks,
         photoPage,
         albumSort,
         connectionSort,

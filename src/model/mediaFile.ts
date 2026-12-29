@@ -1,3 +1,4 @@
+import { burstOf } from './burst'
 import { decodeHeic } from './heic'
 import { isHeic, isPdf, isSvg, isPicture, isVideo, mediaKind, TAKEN, type Camera, type ExifTag, type MediaProps, type PreviewSize, type Turn } from './media'
 import { uid } from './ops'
@@ -72,10 +73,12 @@ export async function readFileInfo(file: File): Promise<FileInfo> {
     }
     const known = Object.fromEntries(Object.entries(camera).filter(([, v]) => v !== undefined)) as Camera
     if (known.model || known.lens || known.aperture) props.camera = known
+    const note = groups.exif?.MakerNote?.value, burst = Array.isArray(note) || note instanceof Uint8Array ? burstOf(Uint8Array.from(note)) : undefined
+    if (burst) props.burst = burst
     const title = text(groups.iptc?.['Object Name']) || text(groups.xmp?.title)
     if (title) props.title = title
-    const note = text(groups.iptc?.['Caption/Abstract']) || text(groups.xmp?.description)
-    if (note && note !== title) props.note = note
+    const words = text(groups.iptc?.['Caption/Abstract']) || text(groups.xmp?.description)
+    if (words && words !== title) props.note = words
     return { props, exif }
   } catch {
     return none

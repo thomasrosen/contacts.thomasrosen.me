@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import type { Stacks } from '@/model/mediaFar'
+import { burstOf } from '@/model/burst'
+import type { Likes, Stacks } from '@/model/mediaFar'
 import type { Media, MediaCreate, MediaProps } from '@/model/media'
 import { dateHint, joinPatches, partPatches, stacksOf } from '@/model/stacks'
 import { printOf } from '@/model/photoPrint'
@@ -11,7 +12,7 @@ import { memoryLibrary } from './library'
 function print(from: number, bits: number, bytes: number) {
   let n = from * 2654435761
   const out = Uint8Array.from({ length: bytes }, () => ((n = Math.imul(n ^ (n >>> 15), 2246822519) + 0x9e3779b9) >>> 13) & 255)
-  for (let i = 0; i < bits; i++) out[(i * 7) % bytes] ^= 1 << (i % 8)
+  for (let i = 0; i < bits; i++) out[((i * 37) % (bytes * 8)) >> 3] ^= 1 << (((i * 37) % (bytes * 8)) & 7)
   return btoa(String.fromCharCode(...out))
 }
 const looks = (picture: number, off = 0) => ({ dhash: print(picture, off, 32), seen: { print: print(picture + 1000, off, 48) } })
@@ -110,12 +111,14 @@ test('rare things in common count more than frequent ones, the look too', async 
   await add('ph0tobot', { ...looks(2) }, { links: [{ id: 'b1', thing: 'anna' }, { id: 'b2', thing: 'ben' }], hash: hash(2) })
   await add('ph0toone', { ...looks(3) }, { links: [{ id: 'c1', thing: 'anna' }], hash: hash(3) })
   await add('ph0toloo', { ...looks(1, 60) }, { hash: hash(4) })
-  const found = await post<string[]>('/media/find/similar', { id: 'ph0toaaa' })
+  const { similar: found } = await post<Likes>('/media/find/similar', { id: 'ph0toaaa' })
   expect(found).toContain('ph0toloo')
   expect(found.indexOf('ph0tobot')).toBeLessThan(found.indexOf('ph0toone') < 0 ? 99 : found.indexOf('ph0toone'))
   expect(found.some((id) => id.endsWith('x'))).toBe(false)
   // a picture that is not in the library
-  expect((await post<string[]>('/media/find/similar', { like: { print: looks(1).seen.print, tags: [] } }))[0]).toBe('ph0toaaa')
+  const file = { hash: hash(9), w: 40, h: 30, props: looks(1, 3) }
+  expect((await post<Likes>('/media/find/similar', { file, like: { print: file.props.seen.print, tags: [] } })).stack).toEqual(['ph0toaaa'])
+  expect((await post<Likes>('/media/find/similar', { like: { print: looks(1).seen.print, tags: [] } })).similar[0]).toBe('ph0toaaa')
 })
 
 test('light and colours change a fingerprint little, an even picture has none', () => {
@@ -140,4 +143,12 @@ test('an original that got lost comes back with the same file, whatever it is ca
   await put()
   expect(library.entry('ph0toaaa')!.away).toBeUndefined()
   expect(await (await ask('GET', '/media/ph0toaaa/original')).text()).toBe('abcd')
+})
+
+test('the number of a series is found in what an iPhone writes down', () => {
+  const id = '1B2C3D4E-0000-4000-8000-ABCDEF012345', head = [...'Apple iOS\0'].map((c) => c.charCodeAt(0)), entry = (tag: number, kind: number, n: number, v: number) => [tag >> 8, tag & 255, 0, kind, 0, 0, 0, n, 0, 0, 0, v]
+  const list = [...entry(1, 9, 1, 14), ...entry(11, 2, id.length + 1, 44)], note = Uint8Array.from([...head, 0, 1, 77, 77, 0, 2, ...list, 0, 0, 0, 0, ...[...id].map((c) => c.charCodeAt(0)), 0])
+  expect(burstOf(note)).toBe(id)
+  expect(burstOf(note.slice(0, 50))).toBeUndefined()
+  expect(burstOf(Uint8Array.from([1, 2, 3]))).toBeUndefined()
 })

@@ -1,9 +1,9 @@
 import { labelIds } from '../model/mediaLabels'
-import { stays, type Similar, type Stacks } from '../model/mediaFar'
+import { stays, type Likes, type Similar, type Stacks } from '../model/mediaFar'
 import { hasPicture, sortTime, type Media } from '../model/media'
 import { NO_PRINT } from '../model/photoPrint'
 import { ones, wordsOf } from '../model/bits'
-import { byRank, canStack, edgesOfTwo, FAR, infoOf, lookOf, NEAR, SERIES, stacksOf, type Look, type Rank } from '../model/stacks'
+import { bond, byRank, canStack, edgesOfTwo, FAR, infoOf, lookOf, NEAR, SERIES, stacksOf, type Look, type Pictured, type Rank } from '../model/stacks'
 import { likeOf, similarIn, WORDS, type Like } from '../model/photoAlike'
 import type { Sql } from './ports'
 
@@ -133,21 +133,20 @@ export class MediaStacks {
   // ---------------------------------------------------------------- comparing
 
   /** Those that may belong to it; whether they do, `bond` says. */
-  private near(id: string, look: Look, all: Memory): string[] {
-    const { sql } = this.host, i = all.of.get(id)!, out = new Set([...look.with, ...look.apart])
-    const { dhash, at, done } = all, from = i * D
-    if (look.dhash)
+  private near(look: Look, taken: number, all: Memory): string[] {
+    const { sql } = this.host, out = new Set([...look.with, ...look.apart]), { dhash, at, done } = all, mine = look.dhash
+    if (mine)
       for (let k = 0, w = 0; k < all.ids.length; k++, w += D) {
         // the later one of two finds both
         if (!done[k]) continue
-        let bits = ones(dhash[w] ^ dhash[from]) + ones(dhash[w + 1] ^ dhash[from + 1]) + ones(dhash[w + 2] ^ dhash[from + 2])
+        let bits = ones(dhash[w] ^ mine[0]) + ones(dhash[w + 1] ^ mine[1]) + ones(dhash[w + 2] ^ mine[2])
         if (bits > NEAR.bits) continue
-        for (let x = 3; x < D; x++) bits += ones(dhash[w + x] ^ dhash[from + x])
-        if (bits <= FAR.bits || (bits <= NEAR.bits && Math.abs(at[k] - at[i]) < 3_600_000)) out.add(all.ids[k])
+        for (let x = 3; x < D; x++) bits += ones(dhash[w + x] ^ mine[x])
+        if (bits <= FAR.bits || (bits <= NEAR.bits && Math.abs(at[k] - taken) < 3_600_000)) out.add(all.ids[k])
       }
-    const more = [...sql.exec<{ id: string }>('SELECT id FROM find_look WHERE at BETWEEN ? AND ?', at[i] - SERIES * 60_000, at[i] + SERIES * 60_000), ...sql.exec<{ id: string }>('SELECT id FROM find_look WHERE hash = ?', look.hash), ...(look.burst ? sql.exec<{ id: string }>('SELECT id FROM find_look WHERE burst = ?', look.burst) : [])]
+    const more = [...sql.exec<{ id: string }>('SELECT id FROM find_look WHERE at BETWEEN ? AND ?', taken - SERIES * 60_000, taken + SERIES * 60_000), ...sql.exec<{ id: string }>('SELECT id FROM find_look WHERE hash = ?', look.hash), ...(look.burst ? sql.exec<{ id: string }>('SELECT id FROM find_look WHERE burst = ?', look.burst) : [])]
     for (const r of more) out.add(r.id)
-    out.delete(id)
+    out.delete(look.id)
     return [...out]
   }
   private lookAt(ids: string[]): Look[] {
@@ -159,7 +158,7 @@ export class MediaStacks {
     const { sql } = this.host, [look] = this.lookAt([id])
     if (look) {
       let some = false
-      for (const other of this.lookAt(this.near(id, look, all))) for (const [a, b, much] of edgesOfTwo(look, other)) {
+      for (const other of this.lookAt(this.near(look, all.at[all.of.get(id)!], all))) for (const [a, b, much] of edgesOfTwo(look, other)) {
         sql.exec('INSERT OR REPLACE INTO find_alike (a, b, much) VALUES (?, ?, ?)', a, b, much)
         some = true
       }
@@ -212,13 +211,23 @@ export class MediaStacks {
     const by = byRank(new Set(front))
     return { of, left, stacks: this.ranked().map((s) => [...s].sort(by).map((r) => r.id)) }
   }
-  /** All that are similar to a photo or to what is known of a picture, the most similar first; without itself. */
-  similar({ id, like }: Similar): string[] {
+  /** Those a file would be in one stack with. */
+  private stackOf(file: Pictured): string[] {
+    const look = lookOf(file), found = new Set(this.lookAt(this.near(look, look.at === undefined ? 0 : sortTime(file as Media), this.all())).flatMap((x) => (bond(look, x) ? [x.id] : [])))
+    if (found.size) for (const s of this.ranked()) if (s.some((r) => found.has(r.id))) for (const r of s) found.add(r.id)
+    return [...found]
+  }
+  /** All that are similar to a photo or to what is known of a picture; without itself. */
+  similar(q: Similar): Likes {
+    const stack = q.file ? this.stackOf(q.file) : []
+    return { stack, similar: this.alike(q, stack) }
+  }
+  private alike({ id, like }: Similar, stack: string[]): string[] {
     const [m] = id ? this.host.entries([id]) : [], what: Like | undefined = like ?? (m && likeOf(m)), all = this.all(), n = all.ids.length
     if (!what) return []
     const spots = new Map(this.host.sql.exec<{ id: string; lng: number; lat: number }>('SELECT id, lng, lat FROM find_media WHERE lng IS NOT NULL').toArray().map((r) => [r.id, r]))
     const at = (key: 'lng' | 'lat') => (what.spot ? Float64Array.from({ length: n }, (_, i) => spots.get(all.ids[i])?.[key] ?? NaN) : [])
     const tagged = (tag: string) => this.host.sql.exec<{ id: string }>('SELECT id FROM find_tags WHERE tag = ?', tag).toArray().flatMap((r) => all.of.get(r.id) ?? [])
-    return similarIn(what, { ids: all.ids, at: all.at, lng: at('lng'), lat: at('lat'), prints: all.prints, tagged }, new Set(id ? [id] : [])).map(([i]) => all.ids[i])
+    return similarIn(what, { ids: all.ids, at: all.at, lng: at('lng'), lat: at('lat'), prints: all.prints, tagged }, new Set(id ? [id] : stack)).map(([i]) => all.ids[i])
   }
 }

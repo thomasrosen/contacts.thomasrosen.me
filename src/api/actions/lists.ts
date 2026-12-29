@@ -1,6 +1,6 @@
 import { createGeneration, namedGenerations } from '../../model/generations'
 import { CATEGORY_TYPES, categoryTypeFits, categoryOf, createCategory, createSocialService, END_KINDS, getThing, kindOf, liveCategories, liveSocialServices, setCategoryDirected, setCategoryKinds, setCategoryReverse, setCategoryType, setVal, val } from '../../model/ops'
-import { createAddressLabel, createOrgCategory, LABEL_FOR, orgCategories, personLabels, renamePersonLabel, setLabelUses, setPersonLabel } from '../../model/places'
+import { createAddressLabel, createOrgCategory, LABEL_FOR, orgCategories, personLabels, renamePersonLabel, setLabelFront, setLabelUses, setPersonLabel } from '../../model/places'
 import { createRole, orgRoles, renameRole, setRoleType, ROLE_TYPE_GROUPS } from '../../model/roles'
 import { KIND } from '../../model/schema'
 import { ownLabels, renameOwnLabel } from '../../model/ownLabels'
@@ -19,6 +19,7 @@ const ADDRESS_TYPES = ['home', 'work', 'origin', 'visit', 'wish'] as const
 const settings = {
   emoji: maybe(text('label, address-label: an emoji.', { maxLength: 20 })),
   usedFor: maybe(list(oneOf(LABEL_FOR, 'what'), 'label: what it can be given to. org: organisations and places, media: photos and videos, file: documents and other files.', 4)),
+  front: maybe(yes('label: photos that have it lie in front in their stack of nearly equal photos (get_stack).')),
   type: maybe(text(`What it means. connection-category: ${CATEGORY_TYPES.join(', ')}. role: ${ROLE_TYPES.join(', ')}. address-label: ${ADDRESS_TYPES.join(', ')}. "none": nothing special.`, { minLength: 1 })),
   url: maybe(text('online-service: address of a profile, with {username} where the name goes, like "https://www.instagram.com/{username}".', { maxLength: 500 })),
   from: maybe(whole('generation: first year of birth.', 1, 9999)),
@@ -34,7 +35,7 @@ type Settings = { [K in keyof typeof settings]?: Of<(typeof settings)[K]> }
 const FITS: Record<List, (keyof Settings)[]> = {
   'connection-category': ['type', 'color', 'nameWhenEnded', 'directed', 'reverse', 'fromKinds', 'toKinds'],
   role: ['type'],
-  label: ['emoji', 'usedFor'],
+  label: ['emoji', 'usedFor', 'front'],
   'address-label': ['emoji', 'type'],
   generation: ['from', 'to'],
   'online-service': ['url'],
@@ -80,6 +81,7 @@ function set(c: Context, x: string, of: List, i: Settings) {
   else if (of === 'label') {
     if (i.emoji !== undefined) setVal(doc, user, t, 'emoji', i.emoji)
     if (i.usedFor) setLabelUses(doc, user, x, i.usedFor)
+    if (i.front !== undefined) setLabelFront(doc, user, x, i.front)
   }
   else if (of === 'address-label') {
     const label = personLabels(doc).find((l) => l.id === x)!
@@ -92,7 +94,7 @@ function set(c: Context, x: string, of: List, i: Settings) {
 }
 const shown = (c: Context, x: string, of: List) => {
   const t = getThing(c.doc, x)
-  return filled({ id: x, list: of, name: val(t, 'label'), emoji: val(t, 'emoji'), usedFor: of === 'label' ? orgCategories(c.doc).find((l) => l.id === x)?.uses : undefined, url: val(t, 'url'), from: val(t, 'fromYear'), to: val(t, 'toYear'), type: val(t, 'categoryType') || val(t, 'roleType') || val(t, 'addressType') })
+  return filled({ id: x, list: of, name: val(t, 'label'), emoji: val(t, 'emoji'), usedFor: of === 'label' ? orgCategories(c.doc).find((l) => l.id === x)?.uses : undefined, front: of === 'label' ? orgCategories(c.doc).find((l) => l.id === x)?.front : undefined, url: val(t, 'url'), from: val(t, 'fromYear'), to: val(t, 'toYear'), type: val(t, 'categoryType') || val(t, 'roleType') || val(t, 'addressType') })
 }
 
 export const lists = [
@@ -117,6 +119,7 @@ export const lists = [
         : i.list === 'generation' ? createGeneration(doc, user)
         : createSocialService(doc, user, name, i.url ?? '')
       if (i.list === 'generation') setVal(doc, user, getThing(doc, x)!, 'label', name)
+      if (i.list === 'label' && i.front) setLabelFront(doc, user, x, true)
       if (['generation', 'address-label'].includes(i.list) || (i.list === 'connection-category' && i.type)) set(c, x, i.list, i.list === 'connection-category' ? { type: i.type } : i)
       return shown(c, x, i.list)
     },
