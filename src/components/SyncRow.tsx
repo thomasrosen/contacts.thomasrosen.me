@@ -6,19 +6,26 @@ import { RowText } from './ListRow'
 import { Badge } from './ui/badge'
 import { ProgressBar } from './LoadingScreen'
 
-/** Something on its way to a server, or a server: how far it is, and why it doesn't work. `on`: connected or not, as a small sign on the picture. */
-export function SyncRow({ picture, title, sub, id, part, fault, on, action, children }: { picture: ReactNode; title: string; sub?: string; /** of a server */ id?: string; on?: boolean; /** at the end */ action?: ReactNode; /** below that */ children?: ReactNode; /** 0 to 1: with a bar */ part?: number; fault?: string }) {
+/** The picture of a line; `on`: connected or not, as a small sign on it. */
+export function SyncPicture({ on, children }: { on?: boolean; children: ReactNode }) {
   const Sign = on ? Check : X
   return (
-    <div className="flex items-start gap-3 px-3 py-2.5">
-      <span className="relative shrink-0">
-        <span className="flex size-10 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">{picture}</span>
-        {on !== undefined && (
-          <span role="img" title={on ? tr('servers.on') : tr('servers.off')} aria-label={on ? tr('servers.on') : tr('servers.off')} className={cn('absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full text-white ring-2 ring-background', on ? 'bg-[#34C759] dark:bg-[#30D158]' : 'bg-red-500')}>
-            <Sign className="size-3" bold />
-          </span>
-        )}
-      </span>
+    <span className="relative shrink-0">
+      <span className="flex size-10 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">{children}</span>
+      {on !== undefined && (
+        <span role="img" title={on ? tr('servers.on') : tr('servers.off')} aria-label={on ? tr('servers.on') : tr('servers.off')} className={cn('absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full text-white ring-2 ring-background', on ? 'bg-[#34C759] dark:bg-[#30D158]' : 'bg-red-500')}>
+          <Sign className="size-3" bold />
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** Something on its way to a server, or a server: how far it is, and why it doesn't work. `on`: connected or not, as a small sign on the picture. */
+export function SyncRow({ picture, title, sub, id, part, fault, on, action, children }: { picture: ReactNode; title: string; sub?: string; /** of a server */ id?: string; on?: boolean; /** at the end */ action?: ReactNode; /** below that */ children?: ReactNode; /** 0 to 1: with a bar */ part?: number; fault?: string }) {
+  return (
+    <div className={cn('flex gap-3 px-3 py-2.5', sub || id || children || part !== undefined || fault ? 'items-start' : 'items-center')}>
+      <SyncPicture on={on}>{picture}</SyncPicture>
       <RowText title={title} wrap>
         {sub && <span className="block text-xs wrap-anywhere whitespace-pre-line text-muted-foreground tabular-nums">{sub}</span>}
         {id && (

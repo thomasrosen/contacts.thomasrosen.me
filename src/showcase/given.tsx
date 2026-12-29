@@ -1,5 +1,6 @@
 import { USUAL } from '@/api/permissions'
-import { Bell, Heart, MapPin, Star } from '@/components/icons'
+import { Bell, HardDrive, Heart, MapPin, Star } from '@/components/icons'
+import type { ServerRow } from '@/components/ServerList'
 import { ThingAvatar } from '@/components/ThingAvatar'
 import { liveFacts } from '@/model/facts'
 import { PERSON_FIELDS } from '@/model/fields'
@@ -27,6 +28,8 @@ import type { Props } from './fill'
  * What fill.tsx can't guess, by "file#Component". null: it is only shown as a part of something else.
  * An example that is put together from several components stands in examples.tsx.
  */
+
+const SERVER: ServerRow = { key: 'computer', own: 'computer', id: 'p3Vn8sD', name: 'Mac', icon: HardDrive, on: true, addresses: ['https://localhost:4748'], version: '1.1.0', seen: Date.UTC(2026, 11, 24, 17), space: { parts: { originals: 88e9, previews: 4e9, data: 41e6 }, free: 910e9 }, limit: { limits: [100e9, 500e9], set: () => {} } }
 
 const on = (s: Seeded, id: string, key: string, n = 0) => {
   const thing = getThing(s.sync.doc, id)!, [propId, prop] = propsOf(thing, key)[n]
@@ -94,14 +97,16 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'Duplicates#DuplicatesDialog': null,
   'SyncRow#SyncRow': () => ({ picture: <img src={picture} alt="" className="size-full object-cover" />, title: 'Andromeda.jpg', sub: '2,1 MB · 40 %', part: 0.4, fault: 'Zeitüberschreitung, der Server antwortet nicht' }),
   'Servers#ServerChoice': () => ({ value: { name: 'Cloud', kind: 'relay', url: '' } }),
-  'Servers#LimitButton': () => ({ most: 500e9, limits: [100e9, 500e9], onChange: () => {} }),
+  'Servers#LimitRow': () => ({ most: 500e9, limits: [100e9, 500e9], set: () => {} }),
+  'Servers#Addresses': () => ({ list: ['https://localhost:4748', 'https://192.168.178.20:4748'] }),
+  'SyncRow#SyncPicture': () => ({ on: true, children: <img src={picture} alt="" className="size-full object-cover" /> }),
   'Servers#UsedAt': () => ({ url: '' }),
   'Servers#UsedBy': () => ({ used: { originals: 88_000_000, previews: 8_500_000, contacts: 310_000, data: 39_800_000, backups: 360_000, free: 910_000_000 } }),
   'StorageBar#StorageUse': () => ({ parts: { originals: 88_000_000, previews: 8_500_000, contacts: 310_000, data: 39_800_000, backups: 360_000 } }),
-  'DesktopSettings#DesktopSettings': () => ({
-    onClose: () => {},
+  'DesktopSettings#ComputerPage': () => ({
+    row: SERVER,
     state: {
-      settings: { server: true, atLogin: true, autoUpdate: true },
+      settings: { server: true, atLogin: true },
       report: { state: 'running', id: 'archiv', database: 'cloud', port: 4748, folder: '/Volumes/Platte/Fotos', name: 'Mac', password: true, signedIn: true, network: true, cloud: 'https://contacts.thomasrosen.me', ips: ['192.168.178.20'], addresses: ['https://localhost:4748', 'http://localhost:4748', 'https://mac.local:4748', 'https://192.168.178.20:4748'], config: { kind: 'archive', copies: 1, files: 'folder', ignore: [], apps: [], deletes: false }, lines: [{ text: 'Mit der Cloud verbunden' }, { text: '1.204 Originale, 88 GB' }, { text: 'Liest noch 12 Dateien', part: 0.6 }] },
       version: '1.1.0',
       commit: '1acf780',
@@ -110,10 +115,14 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
       platform: 'darwin',
     },
   }),
-  'DesktopSettings#DesktopDialog': null,
   'SortDialog#SortDialog': null,
   'DesktopSettings#DesktopStart': null,
-  'SyncOverview#SyncDialog': () => ({ presence: [] }),
+  'SyncOverview#SyncDialog': () => ({}),
+  'ServerSettings#ServerSettingsDialog': null,
+  'ServerList#ServerList': null,
+  'ServerList#ServerPage': null,
+  'ServerList#ServerSpace': () => ({ row: SERVER }),
+  'ServerList#ServerFacts': () => ({ row: SERVER }),
   'Unsent#UnsentList': () => ({ list: UNSENT }),
   'Unsent#DownloadChanges': (s) => ({ doc: s.sync.doc }),
   'TopFade#TopFade': () => ({ className: 'h-20' }),

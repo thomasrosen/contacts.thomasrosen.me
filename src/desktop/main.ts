@@ -15,7 +15,7 @@ import { Updates, type Shell } from './updates'
 /*
  * The app for the computer: a window with the website, a symbol in the menu bar, and the server on this
  * computer (server.ts). The page is the same as in every browser and works without the internet for the
- * same reason, its service worker. Settings are a part of it (src/components/DesktopSettings.tsx) and
+ * same reason, its service worker. Settings are a part of it (src/components/ServerSettings.tsx) and
  * reach this file through `window.contactsDesktop` (bridge.ts).
  *
  * The app goes on without a window, so that the server does; in the Dock it only is while there is one.
@@ -30,7 +30,7 @@ type Kept = AppSettings & { window?: { x?: number; y?: number; width: number; he
 
 export function start(shell: Shell) {
   const file = join(shell.home, 'app.json'), config = process.env.CONTACTS_ARCHIVE ?? join(shell.home, 'archiv.yaml')
-  let kept: Kept = { server: true, atLogin: false, autoUpdate: true }
+  let kept: Kept = { server: true, atLogin: false }
   try {
     kept = { ...kept, ...(JSON.parse(readFileSync(file, 'utf8')) as Partial<Kept>) }
   } catch {
@@ -69,8 +69,6 @@ export function start(shell: Shell) {
       if (ending) return
       win?.webContents.send(STATE, state())
       menus()
-      // nobody is looking: the newer version can start
-      if (updates.state.phase === 'ready' && kept.autoUpdate && !win) shell.restart(true)
     }, 100)
   }
 
@@ -78,7 +76,7 @@ export function start(shell: Shell) {
 
   const act = {
     async 'take-update'() {
-      shell.restart()
+      if (await updates.take()) shell.restart()
     },
     'search-update': () => updates.look(),
     async 'show-folder'() {
@@ -100,16 +98,8 @@ export function start(shell: Shell) {
     show()
     changed()
   }
-  const updateItem = (): MenuItemConstructorOptions =>
-    updates.state.phase === 'ready' ? { label: tr('desktop.update-now', { version: updates.state.version ?? '' }), click: () => void act['take-update']() } : updates.state.newApp ? { label: tr('desktop.update-app'), click: () => void os.openExternal(DOWNLOAD) } : { label: tr(updates.state.phase === 'loading' ? 'desktop.update-loading' : 'desktop.update-search'), enabled: updates.state.phase !== 'loading', click: () => void search() }
-  /** asked for by hand: then it also says when there is none */
-  async function search() {
-    await updates.look()
-    const { phase } = updates.state
-    if (phase === 'ready') return
-    if (phase === 'app-too-old' || updates.state.newApp) return void os.openExternal(DOWNLOAD)
-    void dialog.showMessageBox({ message: tr(phase === 'failed' ? 'desktop.update-failed' : 'desktop.update-none'), detail: tr('desktop.version', { version: shell.about.version, commit: shell.about.commit }) })
-  }
+  // the page looks for both as soon as it is shown: itself and what runs here; each is taken there
+  const updateItem = (): MenuItemConstructorOptions => ({ label: tr(updates.state.phase === 'ready' || updates.state.newApp ? 'desktop.update-there' : 'desktop.update-search'), click: settings })
   app.setAboutPanelOptions({ applicationName: 'Contacts', applicationVersion: shell.about.version, version: shell.about.commit, copyright: `${tr('desktop.about-app', { n: shell.shell })}\nElectron ${process.versions.electron}, Node ${process.versions.node}` })
   const separator: MenuItemConstructorOptions = { type: 'separator' }
 
@@ -248,9 +238,9 @@ export function start(shell: Shell) {
       changed()
       return why
     },
-    async setApp({ server: on, atLogin, autoUpdate }: Partial<AppSettings>) {
+    async setApp({ server: on, atLogin }: Partial<AppSettings>) {
       if (atLogin !== undefined) app.setLoginItemSettings({ openAtLogin: atLogin })
-      keep({ ...(on !== undefined ? { server: on } : {}), ...(autoUpdate !== undefined ? { autoUpdate } : {}), ...(atLogin !== undefined ? { atLogin: mac ? app.getLoginItemSettings().openAtLogin : atLogin } : {}) })
+      keep({ ...(on !== undefined ? { server: on } : {}), ...(atLogin !== undefined ? { atLogin: mac ? app.getLoginItemSettings().openAtLogin : atLogin } : {}) })
       if (on === true) server.start()
       if (on === false) await server.stop()
       changed()
@@ -304,5 +294,3 @@ export function start(shell: Shell) {
     }
   }, 5000)
 }
-
-const DOWNLOAD = 'https://github.com/thomasrosen/contacts.thomasrosen.me/releases/download/mac-app/Contacts.zip'

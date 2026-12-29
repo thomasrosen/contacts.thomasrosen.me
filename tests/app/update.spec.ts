@@ -53,6 +53,7 @@ test.skip(({ isMobile }) => isMobile)
 
 test('Ein Update zeigt, was noch nicht übertragen ist, und behält es', async ({ page, context }) => {
   version = ''
+  await page.clock.install()
   const { id, name } = await newPerson('Nora')
   await openApp(page, id, { open: { kind: 'things', ids: [id] } })
   await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible()
@@ -63,19 +64,26 @@ test('Ein Update zeigt, was noch nicht übertragen ist, und behält es', async (
   const settings = () => page.getByTitle(/Einstellungen/).first().click()
   version = '\n// 2'
   await settings()
-  await page.getByRole('menuitem', { name: 'Nach Update suchen' }).click()
+  await page.getByRole('menuitem', { name: 'Server und Updates' }).click()
+  const list = page.getByRole('dialog', { name: 'Server und Updates' })
+  await expect(list.getByRole('button', { name: 'Aktualisieren' })).toBeVisible({ timeout: 15_000 })
+  await expect(list.getByText('neu ist 98.1.0')).toBeVisible()
+  await list.getByRole('button', { name: 'Was ist neu' }).click()
+  await expect(list.getByRole('listitem')).toHaveText(['Sicherer', 'Neue Karte'])
+  await list.getByRole('button', { name: 'Schließen' }).click()
+  // the next time the app is opened it asks by itself
+  await page.reload()
+  await ready(page)
   const dialog = page.getByRole('alertdialog')
   await expect(dialog.getByText('Alles übertragen')).toBeVisible({ timeout: 15_000 })
   await expect(dialog.getByRole('heading', { name: 'Version 98.1.0' })).toBeVisible()
   await expect(dialog.getByRole('listitem')).toHaveText(['Sicherer', 'Neue Karte'])
   await dialog.getByRole('button', { name: 'Später' }).click()
-  await page.keyboard.press('Escape')
 
   await context.setOffline(true)
   await page.getByRole('button', { name: 'Hinzufügen', exact: true }).first().click()
   await page.getByRole('menuitem', { name: 'Organisation' }).click()
-  await settings()
-  await page.getByRole('menuitem', { name: 'Update installieren' }).click()
+  await page.clock.fastForward('01:01:00')
   await expect(dialog.getByText('1 Änderung noch nicht übertragen')).toBeVisible({ timeout: 15_000 })
   await expect(dialog.getByText('Organisation ohne Namen')).toBeVisible()
   await expect(dialog.getByText('gespeichert')).toBeVisible()

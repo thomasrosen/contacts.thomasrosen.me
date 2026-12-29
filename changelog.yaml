@@ -10,6 +10,36 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.10.0
+  summary:
+    de-DE: Einstellungen, Server und Updates sind neu geordnet. App und Server aktualisierst du einzeln.
+    en-GB: Settings, servers and updates are newly arranged. You update the app and the server separately.
+  changes:
+    - area: server
+      text:
+        de-DE: „Server und Updates“ zeigt, womit die App verbunden ist. Jeder Server hat eine eigene Seite.
+        en-GB: “Servers and Updates” shows what the app is connected with. Every server has a page of its own.
+    - area: server
+      text:
+        de-DE: Der eigene Computer ist so gegliedert wie beim Einrichten, mit Speicherplatz, Ordner und Zugriff.
+        en-GB: Your own computer is arranged as when setting it up, with storage, folder and access.
+    - area: general
+      text:
+        de-DE: Gesucht wird immer nach Updates für App und Server. Jedes hat einen eigenen Knopf, nichts aktualisiert sich von selbst.
+        en-GB: Updates are always searched for the app and the server. Each has its own button, nothing updates by itself.
+    - area: general
+      text:
+        de-DE: „Synchron“ zeigt nur noch, was gerade übertragen wird.
+        en-GB: “Synced” only shows what is being transferred.
+    - area: general
+      text:
+        de-DE: Aufräumen ist ein Untermenü. Person wechseln und KI stehen unter Entwickler-Tools.
+        en-GB: Clean Up is a submenu. Switch Person and AI are under Developer Tools.
+    - area: general
+      text:
+        de-DE: Fenster sehen auch im Dunkeln aus wie das einer Person, mit hellerem Grund und klarem Kopf.
+        en-GB: Windows look like that of a person in the dark, too, with a lighter ground and a clear header.
+
 - version: 1.9.0
   summary:
     de-DE: Der Ordner auf deinem Computer ist jetzt immer nach Jahr und Monat sortiert.

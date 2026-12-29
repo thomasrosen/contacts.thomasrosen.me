@@ -4,10 +4,10 @@ import { ChangelogDialog } from './Changelog'
 import { TextsDialog } from './TextsDialog'
 import { LanguageItem } from './LanguageSettings'
 import { locale, number, tr } from '@/i18n'
-import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Briefcase, Building, Cable, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, IdCard, Key, Loader, LogOut, Map as MapIcon, MapPinned, Network, RefreshCw, ScanFace, ScanSearch, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi, Merge } from '@/components/icons'
+import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Briefcase, Building, Cable, CalendarDays, Check, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, Key, Loader, LogOut, Map as MapIcon, MapPinned, Network, ScanFace, ScanSearch, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi, Merge } from '@/components/icons'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { desktop } from '@/model/desktop'
-import { DesktopDialog, openDesktop } from './DesktopSettings'
+import { openServers, ServerSettingsDialog } from './ServerSettings'
+import { useUpdates } from './Updates'
 import { onServer, serverState } from '@/browser/page'
 import { compare } from '@/version'
 import * as Y from 'yjs'
@@ -18,10 +18,9 @@ import { KinshipCleanupDialog } from './KinshipCleanup'
 import { DuplicatesDialog, openDuplicates } from './Duplicates'
 import { OrgCleanupDialog } from './OrgCleanup'
 import { cn } from '@/lib/utils'
-import { useDocVersion, type PresenceState } from '@/hooks/useY'
+import { useDocVersion } from '@/hooks/useY'
 import { getThing, personSubInfo, resolveWho, whoName } from '@/model/ops'
 import { scanAllFaces, seeAll, stopFaceScan, stopSeeing, useFaceScan, wakeFaceScan } from '@/model/faceScan'
-import { searchUpdate, updateProgress, useAppUpdate } from '@/model/appUpdate'
 import { pinnedPeople, unpinAll } from '@/model/profilePhoto'
 import { useSendingNow } from '@/model/sending'
 import { fmtBytes } from '@/lib/bytes'
@@ -88,16 +87,13 @@ function AutoPhotosItem() {
   )
 }
 
-/** Looks for a new version of the app, says what it found and installs it. */
-export function UpdateItem() {
-  const { phase, found, ...bytes } = useAppUpdate()
-  const there = phase === 'ready' || phase === 'downloading'
-  const note = phase === 'downloading' ? `${Math.round(updateProgress({ phase, ...bytes }) * 100)} %` : phase === 'failed' ? tr('settings.update-failed') : found === 'current' ? tr('settings.update-current') : found === 'offline' ? tr('common.offline') : ''
+/** What the app is connected with, and new versions: says so when there is one. */
+function ServersItem() {
+  const { any } = useUpdates()
   return (
-    <MenuItem closeOnClick={there} onClick={() => (there ? useAppUpdate.setState({ snoozed: false }) : void searchUpdate(true))}>
-      {phase === 'checking' ? <Loader className="animate-spin" /> : there ? <Download className="text-blue-600 dark:text-blue-400" /> : <RefreshCw />}
-      {phase === 'checking' ? tr('settings.update-searching') : there ? tr('settings.update-install') : tr('settings.update-search')}
-      {note && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{note}</span>}
+    <MenuItem onClick={openServers}>
+      <HardDrive /> {tr('servers.window')}
+      {any && <span className="ml-auto rounded-full bg-[#0a84ff] px-2 py-0.5 text-xs font-medium text-white">{tr('update.title')}</span>}
     </MenuItem>
   )
 }
@@ -159,7 +155,7 @@ function SyncBadge() {
 }
 
 /** Round button with your own picture, left of the search: settings, import/export, sign out. */
-export function UserMenu({ presence, onMessage, className }: { presence: PresenceState[]; onMessage: (m: string) => void; className?: string }) {
+export function UserMenu({ onMessage, className }: { onMessage: (m: string) => void; className?: string }) {
   const { doc, user, selection, select, openCategories, openRoles, openGenerations, openPlaceCategories, openSocialServices, switchUser } = useApp()
   const myId = resolveWho(doc, user)
   const me = getThing(doc, myId)
@@ -202,32 +198,10 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
               {mySub && <span className="block truncate text-xs text-muted-foreground">{mySub}</span>}
             </span>
           </MenuItem>
-          {me && (
-            <MenuItem onClick={showMe}>
-              <IdCard /> {tr('settings.view-person')}
-            </MenuItem>
-          )}
-          <MenuItem onClick={switchUser}>
-            <User /> {tr('settings.switch-person')}
-          </MenuItem>
           <MenuSeparator />
           <SyncItem onClick={() => setSyncOpen(true)} />
-          <UpdateItem />
+          <ServersItem />
           <LanguageItem />
-          {/* in the app itself: its settings; else built and put there by .github/workflows/deploy.yml */}
-          {desktop ? (
-            <MenuItem onClick={openDesktop}>
-              <HardDrive /> {tr('desktop.this-computer')}
-            </MenuItem>
-          ) : (
-          <MenuItem render={<a href="https://github.com/thomasrosen/contacts.thomasrosen.me/releases/download/mac-app/Contacts.zip" />}>
-            <HardDrive />
-            <span>
-              {tr('settings.desktop-app')}
-              <span className="block text-xs text-muted-foreground">{tr('settings.desktop-app-about')}</span>
-            </span>
-          </MenuItem>
-          )}
           <MenuSeparator />
           <MenuSub>
             <MenuSubTrigger>
@@ -329,9 +303,24 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
               </MenuItem>
             </MenuSubContent>
           </MenuSub>
-          <MenuItem onClick={() => setAiOpen(true)}>
-            <Brain /> {tr('settings.ai')}
-          </MenuItem>
+          <MenuSub>
+            <MenuSubTrigger>
+              <Sparkles /> {tr('settings.clean-up')}
+            </MenuSubTrigger>
+            <MenuSubContent className="w-64">
+              <MenuItem onClick={openDuplicates}>
+                <Merge /> {tr('duplicates.title')}
+              </MenuItem>
+              <MenuItem onClick={() => setKinOpen(true)}>
+                <Network /> {tr('settings.relatives')}
+              </MenuItem>
+              <MenuItem onClick={() => setOrgCleanupOpen(true)}>
+                <Building /> {tr('common.orgs')}
+              </MenuItem>
+              <FaceScanItem />
+              <SeeAllItem />
+            </MenuSubContent>
+          </MenuSub>
           <MenuItem onClick={() => setConnectOpen(true)}>
             <Cable /> {tr('settings.connect-ai')}
           </MenuItem>
@@ -339,7 +328,15 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
             <MenuSubTrigger>
               <Code /> {tr('settings.developer')}
             </MenuSubTrigger>
-            <MenuSubContent>
+            <MenuSubContent className="w-72">
+              <MenuItem onClick={switchUser}>
+                <User /> {tr('settings.switch-person')}
+              </MenuItem>
+              <MenuItem onClick={() => setAiOpen(true)}>
+                <Brain /> {tr('settings.ai')}
+              </MenuItem>
+              <AutoPhotosItem />
+              <MenuSeparator />
               <MenuItem render={<a href="/components/" target="_blank" rel="noreferrer" />}>
                 <Blocks /> {tr('settings.components')}
               </MenuItem>
@@ -366,28 +363,12 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
             </MenuSubContent>
           </MenuSub>
           <MenuSeparator />
-          <MenuGroup>
-            <MenuLabel>{tr('settings.clean-up')}</MenuLabel>
-            <MenuItem onClick={openDuplicates}>
-              <Merge /> {tr('duplicates.title')}
-            </MenuItem>
-            <MenuItem onClick={() => setKinOpen(true)}>
-              <Network /> {tr('settings.relatives')}
-            </MenuItem>
-            <MenuItem onClick={() => setOrgCleanupOpen(true)}>
-              <Building /> {tr('common.orgs')}
-            </MenuItem>
-            <FaceScanItem />
-            <SeeAllItem />
-            <AutoPhotosItem />
-          </MenuGroup>
-          <MenuSeparator />
           <MenuItem variant="destructive" onClick={() => setReset('logout')}>
             <LogOut /> {tr('settings.sign-out')}
           </MenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <SyncDialog open={syncOpen} onOpenChange={setSyncOpen} presence={presence} />
+      <SyncDialog open={syncOpen} onOpenChange={setSyncOpen} />
 
       <input
         ref={vcfRef}
@@ -428,7 +409,7 @@ export function UserMenu({ presence, onMessage, className }: { presence: Presenc
         }}
       />
       <AiPlayground open={playOpen} onOpenChange={setPlayOpen} />
-      {desktop && <DesktopDialog />}
+      <ServerSettingsDialog />
       <ChangelogDialog open={changelogOpen} onOpenChange={setChangelogOpen} />
       <TextsDialog open={textsOpen} onOpenChange={setTextsOpen} />
       <OwnLabelsDialog open={labelsOpen} onOpenChange={setLabelsOpen} />

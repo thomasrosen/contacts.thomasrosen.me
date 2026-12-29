@@ -8,12 +8,13 @@ import { fmtBytes } from '@/lib/bytes'
 import { installUpdate, searchUpdate, updateProgress, useAppUpdate } from '@/model/appUpdate'
 import { currentSync } from '@/model/sync'
 import { keepAll } from '@/model/unsent'
-import { whatsNew, type Release } from '@/model/changelog'
 import { compare } from '@/version'
 import { onServer, serverState } from '@/browser/page'
 import { ReleaseNotes } from './Changelog'
 import { LoadingScreen, ProgressBar } from './LoadingScreen'
 import { useRecording } from './doc/add'
+import { useServersOpen } from './ServerSettings'
+import { UpdateRows, useNews, useUpdates } from './Updates'
 import { DownloadChanges, UnsentList, unsentTitle, useUnsent } from './Unsent'
 
 const HOUR = 60 * 60 * 1000
@@ -81,16 +82,12 @@ export function UpdatePrompt() {
     useAppUpdate.setState({ snoozed: true })
   }
 
-  const open = (loading || phase === 'ready' || phase === 'failed') && !snoozed && !recording
+  // there it stands in the list; only what goes wrong is still said here
+  const listed = useServersOpen() && !unsafe, { server: serverToo } = useUpdates()
+  const open = !listed && (loading || phase === 'ready' || phase === 'failed') && !snoozed && !recording
   const { list, online, inBook } = useUnsent(open && !wanted && !forced), waiting = !!list?.length, doc = currentSync()?.doc
 
-  const [news, setNews] = useState<Release[]>([])
-  useEffect(() => {
-    if (!open) return
-    let alive = true
-    void whatsNew().then((r) => alive && r.length && setNews(r))
-    return () => void (alive = false)
-  }, [open])
+  const news = useNews(open), both = serverToo && phase !== 'failed' && !unsafe
 
   if (recording) return null
   if (wanted || forced)
@@ -116,7 +113,12 @@ export function UpdatePrompt() {
             <DialogTitle className="text-2xl font-semibold">{phase === 'failed' ? tr('update.failed') : tr('update.available')}</DialogTitle>
             <DialogDescription className="text-base">{phase === 'failed' ? tr('update.interrupted') : tr('update.about')}</DialogDescription>
           </div>
-          {loading && (
+          {both && (
+            <div className="w-full shrink-0 divide-y overflow-hidden rounded-2xl bg-muted text-left">
+              <UpdateRows next={news[0]?.version} />
+            </div>
+          )}
+          {loading && !both && (
             <div className="grid justify-items-center gap-2 text-muted-foreground">
               <ProgressBar progress={progress} label={tr('update.title')} />
               <Amount />
@@ -150,9 +152,12 @@ export function UpdatePrompt() {
           )}
           </div>
           <div className="flex w-full shrink-0 flex-col gap-2">
+            {/* two to be taken: each has its own button above */}
+            {!both && (
             <Button size="lg" className="h-12 w-full text-base" onClick={() => (phase === 'failed' ? void searchUpdate(true) : unsafe ? force() : useAppUpdate.setState({ wanted: true }))}>
               {phase === 'failed' ? tr('common.retry') : unsafe ? tr('update.update-anyway') : tr('update.now')}
             </Button>
+            )}
             <Button size="lg" variant="ghost" className="h-11 w-full text-base" onClick={later}>
               {tr('update.later')}
             </Button>
