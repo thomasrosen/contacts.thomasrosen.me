@@ -704,9 +704,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 }
 
 /* the same in the photos view (Photos.tsx): big, and the one on top lies straight */
-/* absolute: on the map they are relative, and there each would push the next one down */
 .photo-stack {
-  position: absolute;
   --turn: 0deg;
   --size: 1;
   --lift: 1.06;
@@ -722,6 +720,16 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 }
 .photo-stack:hover {
   z-index: 6;
+}
+/* whose photos they are, round and before them (the size of the picture is the stack's, not the avatar's own) */
+.photo-stack > .stack-face {
+  z-index: 1;
+  grid-area: 1 / 1;
+  width: 58% !important;
+  height: 58% !important;
+  box-shadow:
+    0 0 0 3px var(--background),
+    0 2px 10px rgb(0 0 0 / 0.35);
 }
 
 /* pictures of maps, folded (foldedMap.ts): straight, without round corners; under the mouse the paper opens to the sides */
