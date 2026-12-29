@@ -1,3 +1,4 @@
+import { sumOf } from '../model/sum'
 import type { PeersHost } from '../server/peers'
 import { WrongFile, type FileStore, type Sql } from '../server/ports'
 
@@ -158,10 +159,7 @@ export function deviceFiles(sql: Sql, disk: Disk, added: () => void = () => {}):
     put: (key, data, type) => keep(key, new Blob([data as ArrayBuffer]), type ?? find(key)?.type ?? ''),
     async receive(key, body, _length, type, sha256) {
       const file = await blobOf(body)
-      if (sha256) {
-        const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))
-        if ([...sum].map((b) => b.toString(16).padStart(2, '0')).join('') !== sha256) throw new WrongFile()
-      }
+      if (sha256 && (await sumOf(file)) !== sha256) throw new WrongFile()
       await keep(key, file, type)
       return { size: file.size }
     },

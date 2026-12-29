@@ -2,6 +2,7 @@ import { burstOf } from './burst'
 import { decodeHeic } from './heic'
 import { isHeic, isPdf, isSvg, isPicture, isVideo, mediaKind, TAKEN, type Camera, type ExifTag, type MediaProps, type PreviewSize, type Turn } from './media'
 import { uid } from './ops'
+import { sumOf } from './sum'
 
 /*
  * What a file says about itself, read on the device before it is sent: when and where it was
@@ -12,13 +13,11 @@ import { uid } from './ops'
 const WHOLE = 256 * 1024 * 1024
 const HEAD = 8 * 1024 * 1024
 
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
-
 /** To recognise the same file again. Very big ones: by size, beginning and end. */
 export async function fileHash(file: Blob): Promise<string> {
-  if (file.size <= WHOLE) return hex(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))
+  if (file.size <= WHOLE) return sumOf(file)
   const ends = new Blob([file.slice(0, HEAD), file.slice(file.size - HEAD)])
-  return `${file.size}-${hex(await crypto.subtle.digest('SHA-256', await ends.arrayBuffer()))}`
+  return `${file.size}-${await sumOf(ends)}`
 }
 
 type Tag = { description?: string; value?: unknown; computed?: unknown }
@@ -39,7 +38,7 @@ export type FileInfo = { props: MediaProps; exif: ExifTag[]; w?: number; h?: num
 /** Date, place, camera and all tags. Never fails: a file without them has none. */
 export async function readFileInfo(file: File): Promise<FileInfo> {
   const none: FileInfo = { props: {}, exif: [] }
-  if (isVideo({ name: file.name, mime: file.type })) return { ...none, ...(await (await import('./video')).readVideo(file)) }
+  if (isVideo({ name: file.name, mime: file.type })) return { ...none, ...(await (await import('./videoWork')).readVideo(file)) }
   if (!isPicture({ name: file.name, mime: file.type })) return none
   try {
     const { default: ExifReader } = await import('exifreader')
@@ -86,25 +85,26 @@ export async function readFileInfo(file: File): Promise<FileInfo> {
 }
 
 /** The biggest JPEG inside a camera's RAW file (they carry a finished picture for their own screen). */
-async function jpegInRaw(file: Blob): Promise<Blob | null> {
+export async function jpegInRaw(file: Blob): Promise<Blob | null> {
   const bytes = new Uint8Array(await file.arrayBuffer())
-  let best: { at: number; w: number; end: number } | null = null
-  for (let i = 0; i < bytes.length - 4; i++) {
-    if (bytes[i] !== 0xff || bytes[i + 1] !== 0xd8 || bytes[i + 2] !== 0xff) continue
+  let best: { at: number; w: number } | null = null
+  // `indexOf` is a lot faster than looking at each byte here: such a file has 25 to 75 MB
+  for (let i = bytes.indexOf(0xff); i >= 0 && i < bytes.length - 4; i = bytes.indexOf(0xff, i + 1)) {
+    if (bytes[i + 1] !== 0xd8 || bytes[i + 2] !== 0xff) continue
     // walk the segments up to the one with the size (0xC0–0xC2; 0xC3 is the raw data itself)
     let p = i + 2
     while (p < bytes.length - 9 && bytes[p] === 0xff) {
       const marker = bytes[p + 1], length = (bytes[p + 2] << 8) | bytes[p + 3]
       if (marker >= 0xc0 && marker <= 0xc3) {
         const w = (bytes[p + 7] << 8) | bytes[p + 8]
-        if (marker !== 0xc3 && w > (best?.w ?? 0)) best = { at: i, w, end: bytes.length }
+        if (marker !== 0xc3 && w > (best?.w ?? 0)) best = { at: i, w }
         break
       }
       if (marker === 0xda || length < 2) break
       p += 2 + length
     }
   }
-  return best && best.w >= 400 ? new Blob([bytes.slice(best.at, best.end)], { type: 'image/jpeg' }) : null
+  return best && best.w >= 400 ? file.slice(best.at, file.size, 'image/jpeg') : null
 }
 
 /** A drawing made of shapes has no pixels yet: it is drawn this large. */
@@ -126,7 +126,7 @@ async function drawnSvg(file: Blob): Promise<ImageBitmap> {
 
 /** The file as something this browser can draw (of a video one picture), or null. */
 export async function drawable(file: Blob, name: string): Promise<ImageBitmap | null> {
-  if (isVideo({ name, mime: file.type })) return (await import('./video')).videoPicture(file)
+  if (isVideo({ name, mime: file.type })) return (await import('./videoWork')).videoPicture(file)
   const raw = mediaKind({ name, mime: file.type }) === 'raw'
   try {
     if (isPdf({ name, mime: file.type })) return await (await import('./pdf')).firstPage(file)
