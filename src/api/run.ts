@@ -27,6 +27,8 @@ export type Library = {
   dated(): Promise<[string, string][]>
   /** who and what is mentioned in which text (`@{ID}`) */
   mentions(): Promise<{ thing: string; media: string }[]>
+  /** files in which one of these can be read: pictures, videos, PDFs. More than that may be among them */
+  reading(words: string[]): Promise<string[]>
   /** what a text said before, the newest first */
   versions(id: string): Promise<TextVersion[]>
   /** replaces what is written in a text file */

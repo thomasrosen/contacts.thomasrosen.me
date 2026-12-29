@@ -792,6 +792,7 @@ export class MediaLibrary {
       },
       dated: async () => (await this.finder.ready(), this.finder.stacks.dated()),
       mentions: async () => this.texts.mentions(),
+      reading: async (words) => this.texts.reading(words),
       versions: async (id) => this.texts.history(there(id).id),
       write: async (id, text) => {
         there(id)

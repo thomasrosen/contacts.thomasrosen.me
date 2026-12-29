@@ -1,6 +1,6 @@
 import { tr } from '../../i18n'
 import { dropPatch, originalsIn } from '../../model/copies'
-import { answerMaker, askedMakers, circleOf, hasPicture, isPicture, TAKEN, turnPatch, type Media, type MediaLink, type MediaPatch, type Shape } from '../../model/media'
+import { answerMaker, askedMakers, circleOf, docKind, hasPicture, isPicture, TAKEN, turnPatch, type Media, type MediaLink, type MediaPatch, type Shape } from '../../model/media'
 import { uid } from '../../model/ids'
 import { addPhoto, resolveWho } from '../../model/ops'
 import { labelPatch, labelsOn, mediaUse, unlabelPatch } from '../../model/mediaLabels'
@@ -13,6 +13,7 @@ import { medium, nameOf, ref } from '../describe'
 import { geo, spot } from '../given'
 import { areaOfMedia } from '../permissions'
 import { action, ApiError, bad, media, mediaName, need, thing, type Context } from '../run'
+import { linkClear, linkNew } from './links'
 import { approx, id, list, maybe, moment, number, object, oneOf, text, whole, yes, type Of } from '../schema'
 
 /* Photos, videos, documents, tables and recordings. */
@@ -110,8 +111,9 @@ async function recording(c: Context, x: string) {
 /** Keeps a transcript as a document of its own that belongs to a recording. */
 async function transcribed(c: Context, m: Media, parts: Of<typeof transcript>, ai?: string) {
   need(c, 'files.write', 'files.read')
-  const { madeBy, dates } = m.props
-  return c.library.add({ name: 'Transkript.md', mime: 'text/markdown', data: new TextEncoder().encode(transcriptText(parts)), props: { transcriptOf: m.id, ...(madeBy ? { madeBy } : {}), ...(dates ? { dates } : {}), ...(ai?.trim() ? { madeWith: ai.trim() } : {}) }, links: m.links.map((l) => ({ id: uid(), thing: l.thing })) })
+  const { madeBy, dates } = m.props, raw = transcriptText(parts)
+  const said = await c.library.add({ name: 'Transkript.md', mime: 'text/markdown', data: new TextEncoder().encode(raw), props: { transcriptOf: m.id, ...(madeBy ? { madeBy } : {}), ...(dates ? { dates } : {}), ...(ai?.trim() ? { madeWith: ai.trim() } : {}) }, links: m.links.map((l) => ({ id: uid(), thing: l.thing })) })
+  return { said, names: await linkNew(c, said, raw) }
 }
 
 /** One of several originals; the first one goes by "first". */
@@ -126,7 +128,7 @@ export const mediaActions = [
   action({
     name: 'add_file',
     title: 'api.add-file',
-    about: 'Puts a document, photo or recording into the library: as text (a transcript or protocol of what you were told, notes, a table as CSV) or as base64, up to 5 MB. Always do this first, before you add anything you were told or given, then name it as the source of everything you take from it. If you have the recording itself and it is not over 5 MB, add that with its transcript (which becomes a document of its own, linked with it); if it is bigger or you only have the words, add the transcript alone as a Markdown document: when the recording is added later, name it as transcriptOf. Never shorten or improve what was said. Name who is in it (shows), who said or wrote it (madeBy), when (taken), and yourself (ai).',
+    about: 'Puts a document, photo or recording into the library: as text (a transcript or protocol of what you were told, notes, a table as CSV) or as base64, up to 5 MB. Always do this first, before you add anything you were told or given, then name it as the source of everything you take from it. If you have the recording itself and it is not over 5 MB, add that with its transcript (which becomes a document of its own, linked with it); if it is bigger or you only have the words, add the transcript alone as a Markdown document: when the recording is added later, name it as transcriptOf. Never shorten or improve what was said. Name who is in it (shows), who said or wrote it (madeBy), when (taken), and yourself (ai). In a text, everybody and everything whose whole name stands there is linked by itself, the words stay as they are; for what is "unclear", and for those you create later, use link_text.',
     effect: 'add',
     needs: [],
     input: object({ name: text('File name with ending, like "Brief.pdf".', { minLength: 1, maxLength: 300 }), type: oneOf(MIMES, 'What kind of file.'), text: maybe(text('What is in it, for text files.', { maxLength: 1_500_000 })), base64: maybe(text('The file, for all others.', { maxLength: 7_000_000 })), transcript: maybe(transcript), ...about }),
@@ -150,7 +152,7 @@ export const mediaActions = [
       const maybeBy = !patch.props?.madeBy && hasPicture({ name: i.name, mime: i.type }) ? { maybeBy: [c.user] } : {}
       const m = await c.library.add({ name: i.name, mime: i.type, data, props: { ...patch.props, ...maybeBy } as Media['props'], links: (patch.links ?? []) as MediaLink[] })
       const said = i.transcript && (await transcribed(c, m, i.transcript, i.ai))
-      return { ...medium(c, m, true), ...(said ? { transcript: said.id } : {}) }
+      return { ...medium(c, m, true), ...(said ? { transcript: said.said.id, ...said.names } : i.text !== undefined ? await linkNew(c, m, i.text) : {}) }
     },
   }),
   action({
@@ -162,7 +164,8 @@ export const mediaActions = [
     input: object({ id: id('Id of the recording or video.'), transcript, ai: about.ai }),
     run: async (c, i) => {
       const m = await recording(c, i.id)
-      return { ...medium(c, await transcribed(c, m, i.transcript, i.ai), true), parts: i.transcript.length }
+      const { said, names } = await transcribed(c, m, i.transcript, i.ai)
+      return { ...medium(c, said, true), parts: i.transcript.length, ...names }
     },
   }),
   action({
@@ -261,14 +264,14 @@ export const mediaActions = [
   action({
     name: 'write_text',
     title: 'api.write-text',
-    about: 'Adds text at the end of a text of the library (Markdown, plain or CSV).',
+    about: 'Adds text at the end of a text of the library (Markdown, plain or CSV). What it clearly names is linked, as with add_file.',
     effect: 'change',
     needs: ['files.write', 'files.read'],
     input: object({ id: id('Id of the text file.'), text: text('What to add, on a new line.', { minLength: 1, maxLength: 500_000 }) }),
     run: async (c, i) => {
-      const m = await written(c, i.id), now = await textNow(c, m), all = now ? `${now.replace(/\n$/, '')}\n${i.text}` : i.text
+      const m = await written(c, i.id), now = await textNow(c, m), before = now ? `${now.replace(/\n$/, '')}\n` : '', all = before + i.text
       await c.library.write(m.id, all)
-      return { id: m.id, characters: all.length }
+      return { id: m.id, characters: all.length, ...(docKind(m) === 'text' ? await linkClear(c, m, all, before.length) : {}) }
     },
   }),
   action({

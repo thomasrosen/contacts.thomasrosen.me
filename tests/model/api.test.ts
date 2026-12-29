@@ -12,7 +12,7 @@ import { getThing, isDeleted, softDeleteThing } from '@/model/ops'
 import { coupleCategory, date, ME, membership, newBook, org, parent, person, thing } from './book'
 
 const nothing = () => Promise.reject(new Error('no library here'))
-const library: Library = { all: () => [], change: nothing, add: nothing, text: nothing, versions: nothing, mentions: async () => [], dated: async () => [], write: nothing, exif: nothing, data: nothing, cut: nothing }
+const library: Library = { all: () => [], change: nothing, add: nothing, text: nothing, versions: nothing, mentions: async () => [], reading: async () => [], dated: async () => [], write: nothing, exif: nothing, data: nothing, cut: nothing }
 const as = (doc: Y.Doc, may: readonly Permission[] = ALL): Context => ({ doc, user: 'anna', library, may: (p) => may.includes(p) })
 type Any = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 const run = (c: Context, name: string, input: unknown = {}) => runAction(ACTIONS, c, name, input) as Promise<Any>
@@ -49,7 +49,7 @@ describe('Alle Aktionen', () => {
     let changed = false
     doc.on('update', () => (changed = true))
     const inputs: Record<string, unknown> = { get_notes: { on: 'cleo' }, get_mentions: { id: 'cleo' }, search: { query: 'becker' }, get: { id: 'cleo' }, list: { kind: 'person' }, get_family: { id: 'cleo' }, get_relation: { a: 'anna', b: 'cleo' }, get_duplicates: {}, get_related_people: { id: 'anna' }, get_org_chart: { id: 'musterfirma' }, get_calendar: { from: '2026-03-01', to: '2026-03-31' }, ask_facts: { question: 'Wer mag Oliven?' }, export: { format: 'json' } }
-    for (const a of ACTIONS.values()) if (a.effect === 'read' && !['get_media', 'get_stack', 'get_similar'].includes(a.name)) expect(await run(as(doc), a.name, inputs[a.name]), a.name).toBeTruthy()
+    for (const a of ACTIONS.values()) if (a.effect === 'read' && !['get_media', 'get_stack', 'get_similar', 'find_mentions'].includes(a.name)) expect(await run(as(doc), a.name, inputs[a.name]), a.name).toBeTruthy()
     expect(changed).toBe(false)
   })
 })
@@ -273,5 +273,51 @@ describe('API-Schlüssel', () => {
     expect(seen.size).toBeGreaterThan(50)
     expect([...seen].filter((f) => f.includes('apiKeysEdit'))).toEqual([])
     expect([...seen].filter((f) => f.startsWith('src/api') || f.startsWith('worker')).length).toBeGreaterThan(15)
+  })
+})
+
+describe('Was ein Text nennt', () => {
+  const file = (id: string, more: Partial<Media> = {}): Media => ({ id, seq: 1, name: `${id}.md`, mime: 'text/markdown', size: 1, hash: id, ready: true, preview: 'none', createdAt: 1, createdBy: 'anna', updatedAt: 1, updatedBy: 'anna', props: { written: true }, links: [], ...more })
+  async function shelf(texts: Record<string, string>, ...all: Media[]) {
+    const doc = await book(), map = new Map(all.map((m) => [m.id, m]))
+    const own: Library = {
+      ...library,
+      all: () => [...map.values()],
+      change: async (id, p) => (map.set(id, applyPatch(map.get(id)!, p, 2)), map.get(id)!),
+      add: async ({ name, mime, data, props, links }) => (map.set('neu', file('neu', { name, mime, props: { ...props, written: true }, links })), (texts.neu = new TextDecoder().decode(data)), map.get('neu')!),
+      text: async (id) => (id in texts ? [{ text: texts[id] }] : null),
+      write: async (id, text) => void (texts[id] = text),
+      reading: async () => [...map.keys()],
+    }
+    return { c: { ...as(doc), library: own } as Context, map }
+  }
+
+  test('ein neues Protokoll verknüpft, was klar ist, und sagt, was nicht', async () => {
+    const texts: Record<string, string> = {}, { c } = await shelf(texts, file('satzung', { props: { written: true, title: 'Satzung Gartenverein' } }))
+    const made = await run(c, 'add_file', { name: 'Protokoll.md', type: 'text/markdown', text: '**Anna Becker:** Ben war am 4.10.2026 da, siehe Satzung Gartenverein.' })
+    expect(texts.neu).toBe('**@{anna|Anna Becker}:** Ben war am @{date:day\\|2026-10-04\\||4.10.2026} da, siehe @{satzung|Satzung Gartenverein}.')
+    expect(made.linked.map((x: Any) => x.id)).toEqual(['anna', 'date:day|2026-10-04|', 'satzung'])
+    expect(made.unclear).toEqual([{ words: 'Ben', maybe: [{ id: 'ben', name: 'Ben Becker' }] }])
+    expect((await run(c, 'link_text', { id: 'neu', links: [{ words: 'Ben', ids: ['ben'] }] })).linked).toEqual([{ words: 'Ben', id: 'ben', name: 'Ben Becker' }])
+    expect(texts.neu).toContain('@{ben|Ben} war')
+    await expect(run(c, 'link_text', { id: 'neu', links: [{ words: 'Oma', ids: ['ben'] }] })).rejects.toThrow('does not stand')
+  })
+
+  test('in einem Foto wird nichts geschrieben, nur gesagt, wer gemeint ist', async () => {
+    const texts = { foto: 'Party bei Cleo\n24.12.2026 18:00' }, photo = file('foto', { name: 'foto.jpg', mime: 'image/jpeg', props: { dates: [{ id: 'd', label: 'Aufgenommen', value: '2026-12-24T20:00' }] } })
+    const { c, map } = await shelf(texts, photo)
+    expect(await run(c, 'find_mentions', { id: 'foto' })).toMatchObject({ otherTime: '2026-12-24T18:00', found: [{ words: 'Cleo', id: 'cleo', guess: true }, { is: 'date' }, { is: 'time', value: '18:00' }] })
+    expect((await run(c, 'get_mentions', { id: 'cleo' })).mentions).toEqual([])
+    await run(c, 'link_text', { id: 'foto', links: [{ words: 'Cleo', ids: ['cleo'] }] })
+    expect(texts.foto).toBe('Party bei Cleo\n24.12.2026 18:00')
+    expect(map.get('foto')!.props.means).toEqual({ cleo: ['cleo'] })
+    expect((await run(c, 'get_mentions', { id: 'cleo' })).mentions).toMatchObject([{ id: 'foto', read: true, text: 'Cleo' }])
+  })
+
+  test('nennt niemanden, den der Schlüssel nicht sehen darf', async () => {
+    const { c } = await shelf({ a: 'Anna Becker, 24.12.2026' }, file('a'))
+    const blind = { ...c, may: (p: Permission) => ['files.read', 'files.write'].includes(p) }
+    expect((await run(blind, 'find_mentions', { id: 'a' })).found.map((f: Any) => f.is)).toEqual(['date'])
+    expect(JSON.stringify(await run(blind, 'link_text', { id: 'a' }))).not.toContain('anna')
   })
 })
