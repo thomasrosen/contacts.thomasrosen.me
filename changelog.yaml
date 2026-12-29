@@ -48,6 +48,20 @@
         de-DE: Neue mitgelieferte Kategorien kommen jetzt auch in großen Adressbüchern an.
         en-GB: New built-in labels now also arrive in large address books.
 
+- version: 1.37.1
+  summary:
+    de-DE: Eine verbundene KI kann nicht mehr beliebig viel auf einmal erledigen. Was eine Bestätigung braucht, geht nur noch einzeln.
+    en-GB: A connected AI can no longer do any number of things at once. Whatever needs a confirmation only works one at a time.
+  changes:
+    - area: security
+      text:
+        de-DE: Löschen, Entfernen, Zusammenführen und Ersetzen muss eine KI einzeln anfragen. Ein Ja gilt nie für mehreres.
+        en-GB: An AI has to ask for every deletion, removal, merge and replacement separately. One yes never covers several.
+    - area: server
+      text:
+        de-DE: Eine KI kann höchstens 10 Schritte auf einmal schicken, vorher waren es 50.
+        en-GB: An AI can send at most 10 steps at once, before it was 50.
+
 - version: 1.37.0
   summary:
     de-DE: Die App lernt, wer mit welcher Kamera fotografiert, und schlägt vor, von wem Fotos und Videos sind.

@@ -1,4 +1,4 @@
-import { ACTIONS, ApiError, BATCH, batchAbout, batchInput, check, runAction, runSteps, stepsOf, WithPicture, type Action, type Context, type Step } from '../api'
+import { ACTIONS, ApiError, BATCH, batchAbout, batchInput, check, MAX_STEPS, runAction, runSteps, stepsOf, WithPicture, type Action, type Context, type Step } from '../api'
 import { tr } from '../i18n'
 import { hashOf } from '../model/apiKeys'
 import type { Signer } from './signed'
@@ -45,7 +45,7 @@ Taking things in (a document, a transcript, somebody telling you a lot):
    - Whole names, dates and known phone numbers in a new text are linked by themselves; the answer says what is "unclear". When everybody and everything is in the address book, call link_text for the protocol and every other document you added, with what words like "my sister" or a first name mean if you are sure.
    - Where somebody writes or speaks about their own life, or it begins like "Dear Diary", it is a diary entry: give it the label "Tagebuch".
    - Labels of photos and files: get_options lists them under "labels", with what each can be used for. Give their ids as "labels" to add_file or change_media, with your name as "labelsBy" if it was your idea. Use only labels that exist.
-2. Look up everybody and everything that is mentioned (search, all at once with batch) before you create anyone. The same person must never be there twice.
+2. Look up everybody and everything that is mentioned (search, up to ${MAX_STEPS} at once with batch) before you create anyone. The same person must never be there twice.
 3. Put everything where it belongs: names, dates, phone numbers and addresses into fields (add_fields); family, jobs and memberships into connections (connect, with role and dates); what happened into events (create_event); everything else into facts (create_fact), one short sentence each.
 4. Give the source of everything you add (sources), every single time, and connect it with exactly the field, connection, event or fact it says. People and organisations never have one as a whole: a birth certificate is the source of each name, of the birthday and of the connections to the parents:
    - Every document, picture, recording or text you took something from belongs into the library: upload the file itself (add_file) unless it is there already, then name it as "media", with the exact words, and the page or second. If you can't reach the file or it is too large, say so to the person and keep the passages that matter as a Markdown document instead.
@@ -59,7 +59,7 @@ Taking things in (a document, a transcript, somebody telling you a lot):
 
 Recipes and instructions (cooking, building, repairing) are Markdown documents the app shows step by step, with timers. How to write them stands in get_help, "recipes": read it first. Photographed or handed to you: add the photo or file (add_file), then the recipe as a Markdown text of its own (add_file) with the label whose "type" in get_options is "recipe" or "howto" (usually "Rezept" or "Anleitung"): only such a label makes it one. Never make a second one. The ID of the photo is its "Quelle". Take over amounts, times and steps exactly as they are there, and say what you cannot read. Then call link_text with "ingredients", so that every ingredient is a thing one can open.
 
-Use batch whenever there is more than one thing to do: it takes any of these tools, does them in order and is much faster.
+Use batch whenever there is more than one thing to do: it takes up to ${MAX_STEPS} steps, does them in order and is much faster. More than that: several batches, one after the other. Whatever takes something away and needs the person's yes can't be in it: call each of these alone.
 
 Asking the person:
 - Ask before you do something whenever it is not clear who or what is meant, when something contradicts what is there, or when you are about to add or change many entries. Show them a short list first.
@@ -109,8 +109,8 @@ function tool(a: Action) {
 const batchTool = () => ({
   name: BATCH,
   title: tr('api.batch'),
-  description: `${batchAbout} If a step takes something away, nothing at all is done until the person has agreed.`,
-  inputSchema: { ...batchInput, properties: { ...batchInput.properties, confirm: CONFIRM } },
+  description: batchAbout,
+  inputSchema: batchInput,
   annotations: { title: tr('api.batch'), readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
 })
 
@@ -179,7 +179,7 @@ export class McpServer {
       const elicits = modern && !!(meta[`${META}clientCapabilities`] as { elicitation?: unknown }).elicitation
       try {
         const { confirm: _, ...input } = (params.arguments ?? {}) as Record<string, unknown>
-        const done = a ? (await this.host.act(keyHash, (c) => this.call(a, c, params, keyHash, elicits)))?.value : await this.batch(params, keyHash, elicits)
+        const done = a ? (await this.host.act(keyHash, (c) => this.call(a, c, params, keyHash, elicits)))?.value : await this.batch(params, keyHash)
         if (!done) return gone(id)
         return good(a && !done.isError && !done.resultType ? this.remind(done, keyHash, [{ tool: a.name, input }]) : done)
       } catch (err) {
@@ -200,27 +200,10 @@ export class McpServer {
   }
 
   /** All steps in order, each on its own; undefined if the key is not valid (any more). */
-  private async batch(params: Record<string, unknown>, keyHash: string, elicits: boolean): Promise<Record<string, unknown> | undefined> {
-    const { confirm: _, ...input } = (params.arguments ?? {}) as Record<string, unknown>, steps = stepsOf(ACTIONS, input)
+  private async batch(params: Record<string, unknown>, keyHash: string): Promise<Record<string, unknown> | undefined> {
+    const steps = stepsOf(ACTIONS, params.arguments ?? {})
     if (typeof steps === 'string') return say(steps, true)
-    // whatever takes something away is asked about together, before anything is done
-    const would = await this.host.act(keyHash, async (c) => {
-      const out: string[] = []
-      for (const [n, s] of steps.entries()) {
-        const a = ACTIONS.get(s.tool)!
-        if (a.effect !== 'danger') continue
-        try {
-          check(ACTIONS, c, a.name, s.input ?? {})
-          out.push(await a.preview!(c, (s.input ?? {}) as never))
-        } catch (err) {
-          throw err instanceof ApiError ? new ApiError(err.code, `Nothing was done. Step ${n + 1} (${a.name}): ${err.message}`) : err
-        }
-      }
-      return out
-    })
-    if (!would) return undefined
-    const ask = would.value.length ? await this.unconfirmed(BATCH, input, would.value.join('. '), params, keyHash, elicits) : undefined
-    if (ask) return ask
+    if (!(await this.host.act(keyHash, async () => true))) return undefined
 
     const pictures: unknown[] = []
     let valid = true, room = MAX_ANSWER
