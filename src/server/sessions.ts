@@ -115,7 +115,7 @@ export class Sessions {
   /** Asks what became of the accounts there; every few minutes. */
   async follow() {
     const said = await this.host.leader?.('/api/accounts'), list = said?.res.ok ? ((await said.res.json()) as List) : undefined
-    // one before 1.39.0 can't be asked about passwords, and one without accounts has nothing to say
+    // one before 1.40.0 can't be asked about passwords, and one without accounts has nothing to say
     if (!list?.accounts.some((a) => a.ready && a.changed !== undefined)) return
     this.host.setMeta('leader', JSON.stringify({ name: said!.name, accounts: list.accounts }))
     this.accounts.follow(list.accounts)

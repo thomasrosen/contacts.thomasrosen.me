@@ -9,7 +9,7 @@ export type Account = {
   ready?: true
   /** until when a link for it is good */
   invited?: number
-  /** when its password was set: another number, another password. Since 1.39.0 */
+  /** when its password was set: another number, another password. Since 1.40.0 */
   changed?: number
 }
 export type Accounts = {
@@ -18,7 +18,7 @@ export type Accounts = {
   /**
    * Whoever asks has no account yet and has to make one before anything else. first: the very first one,
    * with which the server is set up. claim: the shared password there was before is gone, and this device
-   * is still in with it. Since 1.39.0.
+   * is still in with it. Since 1.40.0.
    */
   todo?: 'first' | 'claim'
   /** with `todo: 'first'`: e-mail address and password were said when the server was set up; only who it is is missing */

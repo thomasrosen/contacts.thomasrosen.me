@@ -10,6 +10,36 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.40.0
+  summary:
+    de-DE: Es gibt kein gemeinsames Passwort mehr. Alle melden sich mit ihrem eigenen Konto an, überall mit demselben.
+    en-GB: There is no shared password any more. Everybody signs in with their own account, the same one everywhere.
+  changes:
+    - area: security
+      text:
+        de-DE: Das gemeinsame Passwort gilt nicht mehr, sobald es ein Konto gibt. Nur Konten und API-Schlüssel öffnen das Adressbuch.
+        en-GB: The shared password stops working as soon as there is an account. Only accounts and API keys open the address book.
+    - area: security
+      text:
+        de-DE: Wer schon angemeldet ist, bleibt es und wählt einmal ein eigenes Passwort. Dafür sind 14 Tage Zeit.
+        en-GB: Whoever is signed in stays signed in and chooses their own password once. There are 14 days for this.
+    - area: security
+      text:
+        de-DE: Kontakte und Kalender auf dem iPhone nutzen dein Konto. Hast du eines, trag dort dein neues Passwort ein.
+        en-GB: Contacts and calendar on the iPhone use your account. Once you have one, enter your new password there.
+    - area: security
+      text:
+        de-DE: Eigene Server, die mit der Cloud synchronisieren, kennen dieselben Konten.
+        en-GB: Servers of your own that sync with the cloud know the same accounts.
+    - area: server
+      text:
+        de-DE: Einen neuen Server richtest du mit deiner E-Mail-Adresse und einem Passwort ein. Damit bist du Super-Admin.
+        en-GB: You set up a new server with your email address and a password. That makes you the super admin.
+    - area: server
+      text:
+        de-DE: Die Desktop-App braucht kein Konto, solange ihr Server nur auf diesem Computer erreichbar ist. Sie fragt danach, sobald du ihn für andere Geräte öffnest.
+        en-GB: The desktop app needs no account as long as its server can only be reached on this computer. It asks for one as soon as you open it to other devices.
+
 - version: 1.39.1
   summary:
     de-DE: App und Server auf dem Computer sind jetzt ein gemeinsames Update mit einem Knopf.

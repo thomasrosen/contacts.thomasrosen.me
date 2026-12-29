@@ -99,7 +99,7 @@ export type Status = {
   stuck: number
   /** the home folder, chosen before 1.9.0: it stays as it is */
   tooMuch: boolean
-  /** somebody can sign in here from another device. Since 1.39.0 */
+  /** somebody can sign in here from another device. Since 1.40.0 */
   account?: boolean
 }
 
