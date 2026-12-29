@@ -1,12 +1,13 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { ArchiveRestore, Download, ExternalLink, FileText, Info, Loader, Map as MapIcon, Markdown, PanelRight, Share, Trash } from '@/components/icons'
+import { ArchiveRestore, CircleHelp, Download, ExternalLink, FileText, Info, Loader, Map as MapIcon, Markdown, PanelRight, Share, Trash } from '@/components/icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useApp } from '@/context'
+import { helpOf } from '@/help'
 import { cn } from '@/lib/utils'
 import { docTitle, exported } from '@/model/documents'
 import { docKind, isNote, type Media } from '@/model/media'
-import { downloadUrl, fileUrl, patchMedia } from '@/model/mediaStore'
+import { downloadUrl, fileUrl, mediaOf, patchMedia } from '@/model/mediaStore'
 import { textNow, useMediaTexts } from '@/model/mediaText'
 import { fitOfMedia } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
@@ -92,12 +93,12 @@ export function DocumentPage({ m }: { m: Media }) {
         </div>
       )}
       <TopFade style={top} className={cn('z-9', compact ? 'h-[calc(var(--safe-t)+4rem)]' : 'h-[calc(var(--edge-t)+3.75rem)]')} />
-      <div style={top} className={cn('pointer-events-none absolute inset-x-0 z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
-        <MainNav forward={!compact} onBack={close} className="h-(--ctl)" />
+      <div style={top} className={cn('pointer-events-none absolute inset-x-0 z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
+        <MainNav forward={!compact} onBack={close} />
         <GlassGroup as="label" className="h-(--ctl) max-w-[28rem] min-w-16 shrink">
           <input aria-label={tr('common.title')} className="field-sizing-content h-full max-w-full min-w-16 rounded-full bg-transparent px-4 text-center text-base font-semibold text-ellipsis outline-none select-text placeholder:text-foreground" placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
         </GlassGroup>
-        {writes ? <WritingButtons /> : <GlassGroup className="h-(--ctl) px-1 [&_svg]:size-5 [&>:is(a,button)]:flex [&>:is(a,button)]:size-10 [&>:is(a,button)]:items-center [&>:is(a,button)]:justify-center [&>:is(a,button)]:rounded-full [&>:is(a,button):hover]:bg-sidebar-accent">
+        {writes ? <WritingButtons /> : <GlassGroup className="h-(--ctl) justify-self-end px-1 [&_svg]:size-5 [&>:is(a,button)]:flex [&>:is(a,button)]:size-10 [&>:is(a,button)]:items-center [&>:is(a,button)]:justify-center [&>:is(a,button)]:rounded-full [&>:is(a,button):hover]:bg-sidebar-accent">
           {isMap && (
             <button title={asMap ? tr('documentPage.as-document') : tr('documentPage.as-map')} aria-label={asMap ? tr('documentPage.as-document') : tr('documentPage.as-map')} onClick={() => setAsMap(!asMap)}>
               {asMap ? <FileText /> : <MapIcon />}
@@ -138,14 +139,21 @@ export function DocumentPage({ m }: { m: Media }) {
 
 /** While somebody writes: all signs of Markdown, and done with it. The text keeps its cursor meanwhile. */
 function WritingButtons() {
-  const { raw, signs, done } = useWriting(), stay = (e: React.SyntheticEvent) => e.preventDefault()
+  const { compact, select } = useApp(), { id, raw, signs, done } = useWriting(), stay = (e: React.SyntheticEvent) => e.preventDefault()
+  const help = raw ? 'tables' : mediaOf(id)?.props.transcriptOf ? 'transcripts' : 'markdown', title = tr('help.about', { title: helpOf(help)?.title })
   return (
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="flex shrink-0 items-center gap-2 justify-self-end">
       {!raw && (
         <GlassButton title={tr('textEditor.signs')} aria-label={tr('textEditor.signs')} aria-pressed={signs} className="size-(--ctl) [&_svg]:size-6" onPointerDown={stay} onMouseDown={stay} onClick={toggleSigns}>
           <span className={cn('flex size-9 items-center justify-center rounded-full', signs && 'bg-foreground/14')}>
             <Markdown />
           </span>
+        </GlassButton>
+      )}
+      {/* phone: there is only room for it next to the signs it explains */}
+      {(signs || !compact) && (
+        <GlassButton title={title} aria-label={title} className="size-(--ctl) [&_svg]:size-6" onPointerDown={stay} onMouseDown={stay} onClick={() => select({ kind: 'help', id: help })}>
+          <CircleHelp />
         </GlassButton>
       )}
       <button className="h-(--ctl) rounded-full bg-foreground px-4 text-base font-medium text-(--ground) transition active:scale-95" onPointerDown={stay} onMouseDown={stay} onClick={done}>

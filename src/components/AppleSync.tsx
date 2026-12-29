@@ -9,6 +9,7 @@ import { getThing, propEnded, propsOf, propValue } from '@/model/ops'
 import { useOutside } from '@/hooks/useOutside'
 import { cn } from '@/lib/utils'
 import { CopyRow } from './CopyRow'
+import { HelpButton } from './Help'
 
 export type AppleSync = 'contacts' | 'calendar'
 
@@ -66,7 +67,10 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
     <Dialog open={!!which} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="pr-8">
-          <DialogTitle>{text.title}</DialogTitle>
+          <div className="flex items-center gap-1">
+            <DialogTitle>{text.title}</DialogTitle>
+            <HelpButton id="iphone" size="sm" onOpen={onClose} />
+          </div>
           <DialogDescription>{text.about}</DialogDescription>
         </DialogHeader>
         {at.noPassword ? (
