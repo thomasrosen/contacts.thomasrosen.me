@@ -55,6 +55,7 @@ export const VIEW_FILTERS: Record<MainView | 'list', ViewFilter[]> = {
   photos: ['person', 'org', 'core', 'trash'],
   documents: ['person', 'org', 'core', 'trash'],
   recipes: ['person', 'org', 'core'],
+  notes: ['person', 'org', 'core', 'trash'],
   events: [],
   tree: ['core'],
   orgs: ['core'],

@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.43.0
+  summary:
+    de-DE: Das Menü mit allen Ansichten ist neu geordnet, und Notizen haben eine eigene Ansicht.
+    en-GB: The menu with all views has a new order, and notes have a view of their own.
+  changes:
+    - area: general
+      text:
+        de-DE: Adressbuch und Suche stehen ganz oben, darunter Graph, Stammbäume und Organigramme, dann die Dateien und alles Weitere.
+        en-GB: Address Book and Search come first, then Graph, Family Trees and Org Charts, then the files and everything else.
+    - area: documents
+      text:
+        de-DE: „Alle Dateien“, Fotos, Rezepte und Notizen stehen im Menü zusammen unter „Dateien“.
+        en-GB: “All Files”, Photos, Recipes and Notes stand together in the menu under “Files”.
+    - area: documents
+      text:
+        de-DE: Notizen sind eine eigene Ansicht statt eines Umschalters in den Dateien.
+        en-GB: Notes are a view of their own instead of a switch in the files.
+
 - version: 1.42.0
   summary:
     de-DE: Stapel sind oben gröber und werden beim Öffnen immer feiner. Ihre Namen sagen besser, was darin liegt.

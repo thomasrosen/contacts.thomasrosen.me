@@ -13,7 +13,7 @@ There are notes on people, organisations, connections, events, places, photos an
 - on a second of a recording or video
 - on a passage of a text or a cell of a table
 
-And it can stand alone, without belonging to anything. All of them together are under Files > Notes.
+And it can stand alone, without belonging to anything. All of them together are in the view “Notes”.
 
 Every note is a small document: with [formatting](help:markdown), [mentions](help:mentions) and earlier versions. It exists as soon as something is written in it.
 

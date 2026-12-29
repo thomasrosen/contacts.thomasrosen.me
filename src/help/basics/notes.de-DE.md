@@ -13,7 +13,7 @@ Notizen gibt es zu Personen, Organisationen, Verbindungen, Terminen, Orten, Foto
 - an einer Sekunde in einer Aufnahme oder einem Video
 - an einer Stelle in einem Text oder in der Zelle einer Tabelle
 
-Und sie kann für sich stehen, ohne zu etwas zu gehören. Alle zusammen stehen unter Dateien > Notizen.
+Und sie kann für sich stehen, ohne zu etwas zu gehören. Alle zusammen stehen in der Ansicht „Notizen“.
 
 Jede Notiz ist ein kleines Dokument: mit [Formatierung](help:markdown), [Erwähnungen](help:mentions) und früheren Fassungen. Sie ist da, sobald etwas darin steht.
 

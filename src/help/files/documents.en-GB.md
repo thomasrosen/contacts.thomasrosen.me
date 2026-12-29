@@ -6,7 +6,7 @@ see: stacks, markdown, tables, transcripts, mentions
 ---
 # Files
 
-“Files” shows everything in the library, photos and videos too. They lie on [stacks](help:stacks). Add files with the plus or drag them into the window. Every type of file can be kept. What the app can do with it:
+“All Files” shows everything in the library, photos and videos too. They lie on [stacks](help:stacks). Add files with the plus or drag them into the window. Every type of file can be kept. What the app can do with it:
 
 | Type of file | View | Search inside | Change |
 | --- | --- | --- | --- |

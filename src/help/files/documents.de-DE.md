@@ -6,7 +6,7 @@ see: stacks, markdown, tables, transcripts, mentions
 ---
 # Dateien
 
-„Dateien“ zeigt alles, was in der Bibliothek liegt, auch Fotos und Videos. Sie liegen in [Stapeln](help:stacks). Hinzufügen geht über das Plus oder mit Ziehen ins Fenster. Jeder Dateityp lässt sich aufheben. Was die App damit kann:
+„Alle Dateien“ zeigt alles, was in der Bibliothek liegt, auch Fotos und Videos. Sie liegen in [Stapeln](help:stacks). Hinzufügen geht über das Plus oder mit Ziehen ins Fenster. Jeder Dateityp lässt sich aufheben. Was die App damit kann:
 
 | Dateityp | Ansehen | Suchen im Inhalt | Ändern |
 | --- | --- | --- | --- |
