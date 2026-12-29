@@ -1,4 +1,5 @@
 import { askedMakers, asShown, isPicture, isVideo, openFaces, sortTime, takenAt, type Media } from '../model/media'
+import { originalsIn, spare } from '../model/copies'
 import { labelIds } from '../model/mediaLabels'
 import { FAR, stays, type Counts, type Find, type Found, type Rest, type Years } from '../model/mediaFar'
 import { parseGeo } from '../model/places'
@@ -43,6 +44,7 @@ function tagsOf(m: Media): string[] {
   // by which version somebody looked for faces, and whether at the rest: devices look for what is left (faceScan.ts)
   if (m.ready) out.push(`${isVideo(m) ? 'video-faces' : 'faces'}:${m.props.faces ? (m.props.facesBy ?? 1) : 0}`, ...(m.props.seenBy ? [] : ['unseen']))
   if (m.ready && isPicture(m) && !m.props.dhash && (m.preview === 'ok' || m.preview === 'self')) out.push('unprinted')
+  if (spare(m)) out.push('copies')
   return [...new Set(out)]
 }
 
@@ -99,7 +101,7 @@ export class MediaFind {
     this.stacks.put(m)
     if (m.purged) return void sql.exec('DELETE FROM find_media WHERE id = ?', m.id)
     const at = sortTime(m), { w, h } = asShown(m), spot = m.props.geo ? parseGeo(m.props.geo) : undefined, stay = stays(m)
-    const words = stay ? '' : fold([m.props.title, m.name, m.props.camera?.model, m.props.camera?.make].filter(Boolean).join(' \n'))
+    const words = stay ? '' : fold([...originalsIn(m).map((o) => o.name), m.props.title, m.props.camera?.model, m.props.camera?.make].filter(Boolean).join(' \n'))
     sql.exec('INSERT OR REPLACE INTO find_media (id, at, stays, trash, dated, w, h, ok, lng, lat, n, unnamed, words) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', m.id, at, stay ? 1 : 0, m.deletedAt ? 1 : 0, takenAt(m) ? 1 : 0, w ?? null, h ?? null, m.preview === 'ok' ? 1 : 0, spot?.[0] ?? null, spot?.[1] ?? null, m.links.length, unnamedOn(m), words)
     if (!stay && !m.deletedAt) for (const tag of tagsOf(m)) sql.exec('INSERT INTO find_tags (tag, at, id) VALUES (?, ?, ?)', tag, at, m.id)
   }

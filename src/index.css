@@ -710,6 +710,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   --lift: 1.06;
 }
 .photo-stack > .map-print {
+  background: var(--muted);
   width: 86%;
   height: 86%;
 }

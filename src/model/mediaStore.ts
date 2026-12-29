@@ -2,6 +2,7 @@ import { tr } from '../i18n'
 import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { ask, beforeLeaving, jsonBody, onServer, request } from '@/browser/page'
+import { withCopy } from './copies'
 import { hasPicture, applyPatch, asShown, asStored, hasPreview, isHeic, isLost, isPdf, isPicture, isVideo, mediaKind, PART_BYTES, PREVIEW_SIZES, AT_ONCE_OF, sortTime, turnOf, turnPatch, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow, type PreviewSize, type Turn } from './media'
 import { unpack } from '../server/pack'
 import { stays, type Find, type Found, type Many, type Rest } from './mediaFar'
@@ -403,7 +404,7 @@ export function patchMedia(id: string, change: MediaPatch) {
   const now = Date.now()
   // typing: the last change of the same fields that was not sent yet is replaced
   const last = ops[ops.length - 1]
-  const same = last?.kind === 'patch' && last.id === id && last !== sending && !patch.links && !last.body.links && patch.deleted === undefined && last.body.deleted === undefined
+  const same = last?.kind === 'patch' && last.id === id && last !== sending && !patch.links && !last.body.links && patch.deleted === undefined && last.body.deleted === undefined && !patch.name && !last.body.name
   const op: Op = same ? { ...last, body: { ...patch, props: { ...last.body.props, ...patch.props } } } : { n: nextOp(), id, kind: 'patch', body: patch }
   ops = same ? [...ops.slice(0, -1), op] : [...ops, op]
   entries.set(id, applyPatch(m, patch, now))
@@ -431,8 +432,8 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
   const [hash, info] = await Promise.all([fresh ? id : fileHash(file), readFileInfo(file)])
   const same = [...entries.values()].find((m) => m.hash === hash && !m.purged)
   if (same) {
-    const fresh = links.filter((l) => !same.links.some((x) => x.thing === l.thing))
-    if (fresh.length || same.deletedAt) patchMedia(same.id, { by, links: fresh, ...(same.deletedAt ? { deleted: false } : {}) })
+    const fresh = links.filter((l) => !same.links.some((x) => x.thing === l.thing)), copies = isLost(same) ? undefined : withCopy(same, { name: file.name, at: Date.now(), by }, uid())
+    if (fresh.length || same.deletedAt || copies) patchMedia(same.id, { by, links: fresh, ...(copies ? { props: { copies } } : {}), ...(same.deletedAt ? { deleted: false } : {}) })
     // known, but the file never arrived or got lost: here it is
     if ((!same.ready || isLost(same)) && !handing.has(same.id)) {
       handing.set(same.id, { file, previews: [], w: 0, h: 0 })
@@ -988,7 +989,8 @@ const whereFrom = (id: string) => {
   const m = mediaOf(id)
   return m && sourceOf(m)
 }
-export const downloadUrl = (id: string) => api(`/media/${id}/original?download=1`, whereFrom(id))
+/** `copy`: under the name of that original (copies.ts). */
+export const downloadUrl = (id: string, copy?: string) => api(`/media/${id}/original?download=1${copy ? `&copy=${encodeURIComponent(copy)}` : ''}`, whereFrom(id))
 export const fileUrl = (id: string) => api(`/media/${id}/original`, whereFrom(id))
 /** Where a video plays from, best first: what is in this browser, else its small version or the file in the cloud, of which the player only loads what is watched. */
 export async function videoSources(m: Media): Promise<string[]> {

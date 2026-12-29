@@ -1,3 +1,4 @@
+import { originalsIn } from '../model/copies'
 import { addressText, approxKey, facetLabel, partsOf } from '../model/address'
 import { eventPeople, mainEventOf, eventOf, subEvents, whenText, eventsOf } from '../model/events'
 import { experienceGroups } from '../model/experience'
@@ -150,6 +151,7 @@ export function medium(c: Context, m: Media, full = false) {
     arrived: m.ready ? undefined : 'not yet',
     // on a disk at home, not in the cloud
     original: m.away ? (m.homes?.length ? 'only in an archive at home' : 'not found anywhere right now') : m.homes?.length ? 'in the cloud and in an archive at home' : undefined,
+    originals: originalsIn(m).length > 1 ? originalsIn(m).map((o) => filled({ original: o.id || 'first', name: o.name, added: iso(o.at) })) : undefined,
     dates: m.props.dates?.map((d) => filled({ date: d.id, label: d.label, value: d.value, approx: d.approx })),
     taken: takenAt(m) || iso(sortTime(m)),
     shows: m.links.flatMap((l) => {

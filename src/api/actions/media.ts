@@ -1,3 +1,5 @@
+import { tr } from '../../i18n'
+import { dropPatch, originalsIn } from '../../model/copies'
 import { answerMaker, askedMakers, circleOf, hasPicture, isPicture, TAKEN, turnPatch, type Media, type MediaLink, type MediaPatch, type Shape } from '../../model/media'
 import { uid } from '../../model/ids'
 import { addPhoto, resolveWho } from '../../model/ops'
@@ -111,6 +113,14 @@ async function transcribed(c: Context, m: Media, parts: Of<typeof transcript>, a
   return c.library.add({ name: 'Transkript.md', mime: 'text/markdown', data: new TextEncoder().encode(transcriptText(parts)), props: { transcriptOf: m.id, ...(madeBy ? { madeBy } : {}), ...(dates ? { dates } : {}), ...(ai?.trim() ? { madeWith: ai.trim() } : {}) }, links: m.links.map((l) => ({ id: uid(), thing: l.thing })) })
 }
 
+/** One of several originals; the first one goes by "first". */
+function original(m: Media, which: string) {
+  const all = originalsIn(m), it = all.find((o) => (o.id || 'first') === which)
+  if (!it) throw new ApiError('missing', 'No original with that id')
+  if (all.length < 2) throw bad('It is the last original: delete the whole entry instead')
+  return it
+}
+
 export const mediaActions = [
   action({
     name: 'add_file',
@@ -189,6 +199,23 @@ export const mediaActions = [
       if (![m, ...others].every(isPicture)) throw bad('Only photos can lie on a stack')
       for (const [x, change] of i.belong ? joinPatches(c.user, [m, ...others]) : partPatches(c.user, m, others)) await c.library.change(x, change)
       return { id: m.id, stack: stackAround((await c.library.all()).find((x) => x.id === m.id)!, await c.library.all()).map((x) => x.id) }
+    },
+  }),
+  action({
+    name: 'remove_original',
+    title: 'api.remove-original',
+    about: 'A file that was added several times is one entry with several identical originals ("originals" of get_media). This deletes one of them; the contents stay, as the last one can never be deleted.',
+    effect: 'danger',
+    needs: [],
+    input: object({ id: id('Id of the photo or file.'), original: id('"original" from get_media.'), keepName: maybe(yes('Keeps its name as a note on the file.')) }),
+    preview: async (c, i) => {
+      const m = await media(c, i.id, 'delete')
+      return `Deletes the original "${original(m, i.original).name}" of "${mediaName(m)}"; ${originalsIn(m).length - 1} identical left`
+    },
+    run: async (c, i) => {
+      const m = await media(c, i.id, 'delete'), it = original(m, i.original), now = await c.library.change(m.id, dropPatch(m, it.id, c.user, Date.now())!)
+      if (i.keepName) await c.library.add({ name: 'Notiz.md', mime: 'text/markdown', data: new TextEncoder().encode(tr('originals.was-called', { name: it.name })), props: { comment: { on: m.id }, madeBy: [c.user] }, links: [] })
+      return medium(c, now, true)
     },
   }),
   action({

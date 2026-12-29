@@ -1,9 +1,11 @@
 import { watch, type FSWatcher } from 'node:fs'
 import { readdir, rm, rmdir, stat } from 'node:fs/promises'
 import { join, posix } from 'node:path'
-import type { MediaProps } from '../model/media'
+import { copiesOnDisk, sameName } from '../model/copies'
+import { uid } from '../model/ids'
+import type { Copy, Media, MediaProps } from '../model/media'
 import type { Sql } from '../server/ports'
-import { dirOf, SAME_TIME, sumsOf, type ArchiveFiles, type DiskRow, type Sums } from './files'
+import { dirOf, nameFor, SAME_TIME, sumsOf, type ArchiveFiles, type DiskRow, type Sums } from './files'
 
 /*
  * Keeps up with what happens in the folder: new files, moved and renamed ones, those that are gone.
@@ -56,6 +58,10 @@ export type FolderHost = {
   /** Files of these entries are here, or are not any more. */
   found: (list: { id: string; hash: string; size: number }[]) => void
   lost: (ids: string[]) => void
+  /** this server, and how an entry says which originals lie on its disk (copies.ts) */
+  id: string
+  entry: (id: string) => Media | undefined
+  tell: (id: string, copies: Copy[]) => Promise<unknown>
   changed: () => void
 }
 export type Reading = { /** still to be read */ left: number; done: number; path?: string }
@@ -112,6 +118,7 @@ export class Folder {
     }
     return (this.running = this.look()
       .then(() => this.sort())
+      .then(() => this.doubles())
       .then(() => this.dissolve())
       .catch((err) => {
         console.error('scan', err)
@@ -213,8 +220,10 @@ export class Folder {
 
   /** The entries changed, maybe the date of one: only those are looked at. The search does all the others. */
   follow() {
-    if (this.running || this.stopped || this.sortedTo === undefined || this.newest() === this.sortedTo) return
-    this.running = this.sort(this.sortedTo)
+    const { sortedTo, doublesTo } = this
+    if (this.running || this.stopped || doublesTo === undefined || this.newest() === doublesTo) return
+    this.running = (sortedTo === undefined ? Promise.resolve() : this.sort(sortedTo))
+      .then(() => this.doubles(doublesTo))
       .catch((err) => console.error('sort', err))
       .finally(() => {
         this.running = undefined
@@ -254,6 +263,32 @@ export class Folder {
       await new Promise((r) => setImmediate(r))
     }
     this.sortedTo = to
+  }
+
+  private doublesTo?: number
+  /** The same file more than once in the folder: the entry names each of them, and those somebody deleted in the app are put aside. `since`: as with `sort`. */
+  private async doubles(since?: number) {
+    const { host } = this, { sql, files } = host
+    if (!this.known || !host.ready() || !host.there()) return
+    const to = this.newest(), said = `m.props LIKE '%"copies"%'`
+    const ids = since === undefined ? sql.exec<{ id: string }>(`SELECT media AS id FROM disk WHERE gone IS NULL GROUP BY media HAVING COUNT(*) > 1 UNION SELECT id FROM media m WHERE ${said}`) : sql.exec<{ id: string }>(`SELECT id FROM media m WHERE seq > ? AND ${said}`, since)
+    for (const { id } of ids.toArray()) {
+      if (this.stopped || !host.there()) return
+      const m = host.entry(id)
+      if (!m || m.purged || m.deletedAt || m.props.written) continue
+      const rows = files.row('media = ? AND gone IS NULL ORDER BY path', id), name = (r: DiskRow) => posix.basename(r.path), mine = (m.props.copies ?? []).filter((c) => c.on === host.id)
+      const main = rows.find((r) => sameName(name(r), nameFor(m.name))) ?? rows.find((r) => !mine.some((c) => sameName(c.name, name(r)))) ?? rows[0], others = rows.filter((r) => r !== main)
+      const { copies, drop } = copiesOnDisk(m, host.id, others.map((r) => ({ name: name(r), at: Math.round(r.mtime) })), uid)
+      const gone = new Set<Copy>()
+      for (const c of drop) {
+        const row = others.find((r) => sameName(name(r), c.name))
+        // never the last one, whatever the entry says
+        if (main && row && (await files.aside(row, main).catch((err) => void console.error('aside', c.name, err)))) gone.add(c)
+      }
+      const now = copies.filter((c) => !gone.has(c))
+      if (JSON.stringify(now) !== JSON.stringify(m.props.copies ?? [])) await host.tell(id, now)
+    }
+    this.doublesTo = to
   }
 
   /** Folders with nothing in them go, the deepest first. */

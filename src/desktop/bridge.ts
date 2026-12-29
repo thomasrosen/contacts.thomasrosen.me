@@ -25,7 +25,7 @@ export type DesktopState = {
   update: Update
   platform: string
   /** the settings were asked for in a menu */
-  open?: boolean
+  open?: boolean | 'updates'
 }
 export type Doing = 'scan' | 'restart' | 'pause' | 'resume' | 'trust' | 'new-database' | 'show-folder' | 'search-update' | 'take-update' | /** the settings are open now */ 'opened'
 export type Desktop = {

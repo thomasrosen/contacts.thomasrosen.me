@@ -5,6 +5,7 @@ import { loadTexts, mediaTextOf, setText, textVersions, writtenTexts } from '../
 import { mentionsIn } from '../model/writtenText'
 import { uid } from '../model/ops'
 import { resizePhoto, storePhoto } from '../model/photos'
+import { request } from '@/browser/page'
 import { ACTIONS, BATCH, runAction, runSteps, stepsOf, type Library } from './index'
 
 /*
@@ -28,6 +29,7 @@ const port = (by: string): Library => ({
   },
   add: async ({ name, mime, data, props, links }) => there(await addFile(new File([data as Uint8Array<ArrayBuffer>], name, { type: mime }), by, links, props, { fresh: !!(props.comment || props.transcriptOf) })),
   text: async (id) => (await mediaTextOf(id))?.parts ?? null,
+  dated: async () => (await request('/media/find/dates')).json(),
   mentions: async () => loadTexts().then(() => writtenTexts().flatMap(([media, text]) => [...new Set(mentionsIn(text).flatMap((m) => m.ids))].map((thing) => ({ thing, media })))),
   versions: textVersions,
   write: setText,

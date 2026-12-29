@@ -21,6 +21,8 @@ import { dayText, specialDaysOf } from '../../model/specialDays'
 import { adjacency, computeStats, shortestPath } from '../../model/stats'
 import { findAll } from '../../model/search'
 import { duplicates } from '../../model/duplicates'
+import { spare } from '../../model/copies'
+import { endsOf, openItems, pastItems, SORTS, tidyBook, tidyFiles } from '../../model/inbox'
 import { fold } from '../../model/text'
 import { relevantPeople, togetherText } from '../../model/together'
 import { exportVCards } from '../../model/vcard'
@@ -238,6 +240,38 @@ export const reading = [
     needs: ['people.read', 'orgs.read', 'lists.read', 'fields.read', 'links.read'],
     input: object(paging),
     run: (c, i) => page(duplicates(c.doc).found.map((d) => ({ entries: d.ids.map((x) => short(c, x)), percent: Math.round(d.score * 100), because: d.reasons.map((r) => ({ what: r.what, values: r.values, same: r.same === 1 ? 'yes' : r.same ? 'similar' : 'no' })) })), i),
+  }),
+  action({
+    name: 'get_notifications',
+    title: 'api.notifications',
+    about: 'Everything the app suggests to tidy up, the newest first: entries that are probably there twice (double), connections between relatives (kin) and organisations (org) that say too little or that others already say (saidAlready), files with several identical originals (copies), and photos of which the same picture elsewhere knows the date better (date). Solve them with merge, change_connection, delete, remove_original or change_media once the person agrees, or let them go with answer_notification. "past": what was skipped or done instead, by whom and when.',
+    effect: 'read',
+    needs: ['people.read', 'orgs.read', 'lists.read', 'fields.read', 'links.read', 'photos.read', 'videos.read', 'files.read'],
+    input: object({ about: maybe(oneOf(SORTS, 'Only these.')), past: maybe(yes('What was answered already.')), ...paging }),
+    run: async (c, i) => {
+      const about = (ids: string[]) => endsOf(c.doc, ids).map((x) => short(c, x))
+      if (i.past) return page(pastItems(c.doc).filter((p) => !i.about || p.sort === i.about).map((p) => filled({ notification: p.key, about: p.sort, answer: p.how, by: p.by && whoName(c.doc, p.by), at: iso(p.at), entries: about(p.ids) })), i)
+      const all = await visibleMedia(c), of = new Map(all.map((m) => [m.id, m])), dated = (await c.library.dated()).flatMap(([x, from]): [Media, string][] => (of.has(x) && of.has(from) ? [[of.get(x)!, from]] : []))
+      const items = openItems(c.doc, [...tidyBook(c.doc), ...tidyFiles(c.doc, all.filter(spare), dated)]).filter((x) => !i.about || x.sort === i.about)
+      const out = page(items, i)
+      return {
+        ...out,
+        items: out.items.map((x) => {
+          const m = of.get(x.ids[0]), hint = x.sort === 'date' && dateHint(m!, [m!, of.get(x.ids[1])!])
+          return filled({
+            notification: x.key,
+            about: x.sort,
+            since: iso(x.since),
+            entries: m ? undefined : about(x.ids),
+            connection: x.sort === 'kin' || x.sort === 'org' ? x.ids[0] : undefined,
+            saidAlready: x.twice,
+            percent: x.double && Math.round(x.double.score * 100),
+            file: m && medium(c, m),
+            suggested: x.sort === 'copies' ? filled({ original: spare(m!)!.id || 'first', name: spare(m!)!.name }) : hint ? filled({ value: hint.date.value, approx: hint.date.approx, from: hint.photo.id }) : undefined,
+          })
+        }),
+      }
+    },
   }),
   action({
     name: 'get_related_people',

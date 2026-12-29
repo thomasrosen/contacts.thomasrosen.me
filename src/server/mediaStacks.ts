@@ -3,7 +3,7 @@ import { stays, type Likes, type Similar, type Stacks } from '../model/mediaFar'
 import { hasPicture, sortTime, type Media } from '../model/media'
 import { NO_PRINT } from '../model/photoPrint'
 import { ones, wordsOf } from '../model/bits'
-import { bond, byRank, canStack, edgesOfTwo, FAR, infoOf, lookOf, NEAR, SERIES, stacksOf, type Look, type Pictured, type Rank } from '../model/stacks'
+import { bond, byRank, canStack, dateHint, edgesOfTwo, FAR, infoOf, lookOf, NEAR, SERIES, stacksOf, type Look, type Pictured, type Rank } from '../model/stacks'
 import { likeOf, similarIn, WORDS, type Like } from '../model/photoAlike'
 import type { Sql } from './ports'
 
@@ -210,6 +210,30 @@ export class MediaStacks {
     if (known === of) return { of, left }
     const by = byRank(new Set(front))
     return { of, left, stacks: this.ranked().map((s) => [...s].sort(by).map((r) => r.id)) }
+  }
+  private hinted?: { of: number; ids: string[][] }
+  /** Photos of which another one in the stack knows the date better, and which one (`dateHint`). */
+  async dated(): Promise<[string, string][]> {
+    const hints = (stack: string[]) => {
+      const all = this.host.entries(stack)
+      return all.flatMap((m): [string, string][] => {
+        const hint = dateHint(m, all)
+        return hint ? [[m.id, hint.photo.id]] : []
+      })
+    }
+    const of = this.changes
+    if (this.hinted?.of !== of) {
+      const ids: string[][] = []
+      let until = Date.now() + TURN
+      for (const s of this.ranked().map((s) => s.map((r) => r.id))) {
+        if (hints(s).length) ids.push(s)
+        if (Date.now() < until) continue
+        await new Promise((r) => setTimeout(r, 2))
+        until = Date.now() + TURN
+      }
+      this.hinted = { of, ids }
+    }
+    return this.hinted.ids.flatMap(hints)
   }
   /** Those a file would be in one stack with. */
   private stackOf(file: Pictured): string[] {

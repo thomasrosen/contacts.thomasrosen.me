@@ -108,6 +108,9 @@ export const PALETTE = ['#64748b', '#2563eb', '#16a34a', '#d97706', '#db2777', '
 /** A name in more than one language, see words.ts: `text` is in `lang`, the others are in `more`, by code. */
 export type Word = { text: string; lang: string; more: Record<string, string> }
 
+/** Of a notification: when it came up, and who skipped it or did what it says, and when. `for`: whom it is for; missing: everybody. */
+export type Noted = { since: number; how?: 'skipped' | 'done'; by?: string; at?: number; for?: string[] }
+
 export function getRoots(doc: Y.Doc) {
   return {
     meta: doc.getMap<unknown>('meta'),
@@ -118,5 +121,7 @@ export function getRoots(doc: Y.Doc) {
     /** field key → (label text → addedAt): label suggestions shared by the whole address book */
     labels: doc.getMap<Y.Map<number>>('labels'),
     words: doc.getMap<Word>('words'),
+    /** suggestion → since when it is known, and what somebody did about it (inbox.ts) */
+    inbox: doc.getMap<Noted>('inbox'),
   }
 }

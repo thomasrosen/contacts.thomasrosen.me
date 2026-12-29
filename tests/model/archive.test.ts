@@ -11,6 +11,7 @@ import { openArchive, type Archive, type Status } from '@/archive/archive'
 import { asksToSort, claim, DEFAULTS, hashed, isPassword, isTooMuch, readMark, stateOf, writeMark, type Config } from '@/archive/config'
 import { cloudUrl, fileSessions } from '@/archive/sessions'
 import { openDoor } from '@/archive/web'
+import { dropPatch, spare } from '@/model/copies'
 import type { Media } from '@/model/media'
 import { Access, signIn } from '@/model/session'
 import { ROOM } from '@/model/room'
@@ -553,4 +554,30 @@ test('Eine Grenze für den Speicherplatz: dann holt das Archiv nichts mehr, und 
   await until(() => lying().length).toBe(1)
   expect(b.status().over).toBe(false)
   await until(() => b.book.used().free! < 97_000_000).toBe(true)
+})
+
+test('Dieselbe Datei mehrmals ist ein Eintrag mit mehreren Originalen; gelöscht kommt eines zur Seite, das letzte nie', async () => {
+  const c = await cloud()
+  file('Vertrag Wohnung.bin', 'gleich')
+  file('IMG_1234.bin', 'gleich')
+  file('anders.bin', 'anders')
+  const a = await archive()
+  await settled(a)
+  const same = async () => (await c.all()).filter((m) => m.size === 6 && m.name !== 'anders.bin')
+  await until(async () => (await same()).map((m) => [m.name, ...(m.props.copies ?? []).map((x) => x.name)].sort().join())).toEqual(['IMG_1234.bin,Vertrag Wohnung.bin'])
+  const [m] = await same()
+  expect(m.props.copies![0].on).toBe(a.config.id)
+  // the app says which one says least, and lets it go
+  const out = spare(m)!
+  expect(out.name).toBe('IMG_1234.bin')
+  await c.ask(`/media/${m.id}`, { method: 'PATCH', body: JSON.stringify(dropPatch(m, out.id, 'anna', Date.now())) })
+  await until(lying).toEqual([`${month()}/Vertrag Wohnung.bin`, `${month()}/anders.bin`])
+  expect(readFileSync(join(disk(), '.contacts/deleted/IMG_1234.bin'), 'utf8')).toBe('gleich')
+  await until(async () => (await same()).map((x) => [x.name, x.props.copies, x.homes?.length])).toEqual([['Vertrag Wohnung.bin', undefined, 1]])
+  const [left] = await same()
+  expect(dropPatch(left, '', 'anna', 1)).toBeUndefined()
+  // whatever an entry says, the only file stays
+  await c.ask(`/media/${m.id}`, { method: 'PATCH', body: JSON.stringify({ by: 'anna', props: { copies: [{ id: 'x1', name: 'Vertrag Wohnung.bin', at: 1, by: '', on: a.config.id, gone: { by: 'anna', at: 1 } }] } }) })
+  await a.scan()
+  expect(lying()).toHaveLength(2)
 })

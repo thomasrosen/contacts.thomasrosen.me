@@ -130,6 +130,8 @@ type Persisted = {
   docsHidden: DocKind[]
   /** documents: the notes are shown, not the files */
   docsNotes: boolean
+  /** the notifications stand under what they are about, not by date */
+  inboxGrouped: boolean
   docScroll: number
   /** the photo that is open (over whatever view it was opened from) */
   openPhoto: string
@@ -289,6 +291,7 @@ const defaults: Persisted = {
   photoScroll: 0,
   docsHidden: [],
   docsNotes: false,
+  inboxGrouped: false,
   docScroll: 0,
   openPhoto: '',
   photoInfo: true,
@@ -438,7 +441,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docsNotes, docScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docsNotes, inboxGrouped, docScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -479,6 +482,7 @@ export const useUi = create<UiState>()(
         photoScroll,
         docsHidden,
         docsNotes,
+        inboxGrouped,
         docScroll,
         openPhoto,
         photoInfo,

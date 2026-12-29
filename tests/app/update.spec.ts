@@ -64,8 +64,8 @@ test('Ein Update zeigt, was noch nicht übertragen ist, und behält es', async (
   const settings = () => page.getByTitle(/Einstellungen/).first().click()
   version = '\n// 2'
   await settings()
-  await page.getByRole('menuitem', { name: 'Server und Updates' }).click()
-  const list = page.getByRole('dialog', { name: 'Server und Updates' })
+  await page.getByRole('menuitem', { name: /^Benachrichtigungen/ }).click()
+  const list = page.getByRole('dialog', { name: 'Benachrichtigungen' })
   await expect(list.getByRole('button', { name: 'Aktualisieren' })).toBeVisible({ timeout: 15_000 })
   await expect(list.getByText('neu ist 98.1.0')).toBeVisible()
   await list.getByRole('button', { name: 'Was ist neu' }).click()

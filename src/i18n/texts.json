@@ -518,6 +518,10 @@
       "de-DE": "Transkript hinzufügen",
       "en-GB": "Add transcript"
     },
+    "api.answer-notification": {
+      "de-DE": "Benachrichtigung überspringen",
+      "en-GB": "Skip Notification"
+    },
     "api.answer-suggestion": {
       "de-DE": "Vorschlag beantworten",
       "en-GB": "Answer suggestion"
@@ -678,6 +682,10 @@
       "de-DE": "Als „Kein Duplikat“ markieren",
       "en-GB": "Mark as not a duplicate"
     },
+    "api.notifications": {
+      "de-DE": "Benachrichtigungen lesen",
+      "en-GB": "Read Notifications"
+    },
     "api.org-chart": {
       "de-DE": "Organigramm lesen",
       "en-GB": "Read organisation chart"
@@ -709,6 +717,10 @@
     "api.remove-note": {
       "de-DE": "Notiz löschen",
       "en-GB": "Delete a note"
+    },
+    "api.remove-original": {
+      "de-DE": "Doppeltes Original löschen",
+      "en-GB": "Delete Duplicate Original"
     },
     "api.remove-source": {
       "de-DE": "Quelle entfernen",
@@ -2717,10 +2729,6 @@
       "de-DE": "Entfernen",
       "en-GB": "Remove"
     },
-    "common.remove-all": {
-      "de-DE": "Alle entfernen",
-      "en-GB": "Remove All"
-    },
     "common.remove-named": {
       "de-DE": "{name} entfernen",
       "en-GB": "Remove {name}"
@@ -4653,16 +4661,6 @@
       "de-DE": "Alle sicheren zusammenführen?",
       "en-GB": "Merge All Sure Ones?"
     },
-    "duplicates.n-apart": {
-      "de-DE": {
-        "one": "{n} als „Kein Duplikat“ markiert",
-        "other": "{n} als „Kein Duplikat“ markiert"
-      },
-      "en-GB": {
-        "one": "{n} marked “Not a Duplicate”",
-        "other": "{n} marked “Not a Duplicate”"
-      }
-    },
     "duplicates.n-found": {
       "de-DE": {
         "one": "{n} mögliches Duplikat",
@@ -4672,10 +4670,6 @@
         "one": "{n} possible duplicate",
         "other": "{n} possible duplicates"
       }
-    },
-    "duplicates.none": {
-      "de-DE": "Keine Duplikate gefunden.",
-      "en-GB": "No duplicates found."
     },
     "duplicates.not": {
       "de-DE": "Kein Duplikat",
@@ -4692,10 +4686,6 @@
     "duplicates.title": {
       "de-DE": "Duplikate",
       "en-GB": "Duplicates"
-    },
-    "duplicates.undo": {
-      "de-DE": "Zurücknehmen",
-      "en-GB": "Undo"
     },
     "emojiField.emoji": {
       "de-DE": "Emoji",
@@ -5881,6 +5871,66 @@
       "de-DE": "Alltag",
       "en-GB": "Everyday"
     },
+    "inbox.better-date": {
+      "de-DE": "Besseres Datum",
+      "en-GB": "Better Date"
+    },
+    "inbox.bring-back": {
+      "de-DE": "Wieder anzeigen",
+      "en-GB": "Show Again"
+    },
+    "inbox.by-date": {
+      "de-DE": "Nach Datum",
+      "en-GB": "By Date"
+    },
+    "inbox.by-sort": {
+      "de-DE": "Nach Thema",
+      "en-GB": "By Topic"
+    },
+    "inbox.date-about": {
+      "de-DE": "Dasselbe Bild kennt ein anderes Datum:",
+      "en-GB": "The same picture has another date:"
+    },
+    "inbox.done": {
+      "de-DE": "Erledigt",
+      "en-GB": "Done"
+    },
+    "inbox.none": {
+      "de-DE": "Alles aufgeräumt",
+      "en-GB": "All Tidy"
+    },
+    "inbox.order": {
+      "de-DE": "Reihenfolge",
+      "en-GB": "Order"
+    },
+    "inbox.past": {
+      "de-DE": "Verlauf",
+      "en-GB": "History"
+    },
+    "inbox.past-none": {
+      "de-DE": "Noch nichts erledigt oder übersprungen.",
+      "en-GB": "Nothing done or skipped yet."
+    },
+    "inbox.remove-double": {
+      "de-DE": "{n} doppelte entfernen",
+      "en-GB": "Remove {n} Duplicate Connections"
+    },
+    "inbox.same-files": {
+      "de-DE": "Gleiche Dateien",
+      "en-GB": "Identical Files"
+    },
+    "inbox.skip": {
+      "de-DE": "Interessiert mich nicht",
+      "en-GB": "Not Interested"
+    },
+    "inbox.skipped": {
+      "de-DE": "Übersprungen",
+      "en-GB": "Skipped"
+    },
+    "inbox.title": {
+      "de-DE": "Benachrichtigungen",
+      "en-GB": "Notifications"
+    },
     "journeyMap.osm": {
       "de-DE": "© OpenStreetMap",
       "en-GB": "© OpenStreetMap"
@@ -6120,10 +6170,6 @@
       "de-DE": "waren ein Paar",
       "en-GB": "were a couple"
     },
-    "kinshipCleanup.about": {
-      "de-DE": "Verbindungen, die nur „verwandt“ sagen (Art: Verwandt), genauer machen: Geschwister oder Elternteil und Kind. Geschwister ergeben sich auch aus gemeinsamen Eltern.",
-      "en-GB": "Make connections that only say “related” (type: Related) more exact: siblings, or parent and child. Siblings also follow from shared parents."
-    },
     "kinshipCleanup.already-through": {
       "de-DE": "{x} schon über {x2} {shared}",
       "en-GB": "{x} already through {x2} {shared}"
@@ -6140,10 +6186,6 @@
       "de-DE": "Halbgeschwister",
       "en-GB": "Half-siblings"
     },
-    "kinshipCleanup.known-already": {
-      "de-DE": "Verwandtschaft schon klar",
-      "en-GB": "Relation Already Clear"
-    },
     "kinshipCleanup.more-exact": {
       "de-DE": "Genauer:",
       "en-GB": "More exact:"
@@ -6152,25 +6194,9 @@
       "de-DE": "Noch keine Kategorie hat als „Art der Kategorie“ {missing} eingestellt. Das geht unter Einstellungen → Kategorien.",
       "en-GB": "No category has {missing} set as “Type of Category” yet. You can do that under Settings → Categories."
     },
-    "kinshipCleanup.no-double-siblings": {
-      "de-DE": "Keine doppelten Geschwister-Verbindungen.",
-      "en-GB": "No duplicate sibling connections."
-    },
-    "kinshipCleanup.nothing-redundant": {
-      "de-DE": "Keine überflüssigen Verbindungen.",
-      "en-GB": "No unnecessary connections."
-    },
-    "kinshipCleanup.nothing-vague": {
-      "de-DE": "Nichts Ungenaues mehr.",
-      "en-GB": "Nothing vague left."
-    },
     "kinshipCleanup.q-parent-child": {
       "de-DE": "„Elternteil“ oder „Kind“",
       "en-GB": "“Parent” or “Child”"
-    },
-    "kinshipCleanup.q-related": {
-      "de-DE": "„Verwandt“",
-      "en-GB": "“Related”"
     },
     "kinshipCleanup.q-siblings": {
       "de-DE": "„Geschwister“",
@@ -6184,10 +6210,6 @@
       "de-DE": "Geschwister",
       "en-GB": "Siblings"
     },
-    "kinshipCleanup.siblings-through-parents": {
-      "de-DE": "Geschwister schon über Eltern verbunden",
-      "en-GB": "Siblings Already Connected Through Parents"
-    },
     "kinshipCleanup.the-parent": {
       "de-DE": "den Elternteil",
       "en-GB": "the parent"
@@ -6196,17 +6218,9 @@
       "de-DE": "die Eltern",
       "en-GB": "the parents"
     },
-    "kinshipCleanup.title": {
-      "de-DE": "Verwandtschaft aufräumen",
-      "en-GB": "Clean Up Relatives"
-    },
     "kinshipCleanup.undo": {
       "de-DE": "Rückgängig",
       "en-GB": "Undo"
-    },
-    "kinshipCleanup.vague": {
-      "de-DE": "Ungenau (Verwandt):",
-      "en-GB": "Vague (Related):"
     },
     "labelField.change-to": {
       "de-DE": "Sprache auf {language} ändern",
@@ -7350,10 +7364,6 @@
       "de-DE": "{title}: Verbindung anschauen",
       "en-GB": "{title}: View Connection"
     },
-    "orgCleanup.all-clear": {
-      "de-DE": "Bei allen ist klar, wie sie zusammengehören.",
-      "en-GB": "It is clear for all how they belong together."
-    },
     "orgCleanup.already-there": {
       "de-DE": "Steht zwischen den beiden schon einmal",
       "en-GB": "Already exists between the two"
@@ -7366,21 +7376,9 @@
       "de-DE": "Geändert. Doch lieber:",
       "en-GB": "Changed. Rather:"
     },
-    "orgCleanup.double-n": {
-      "de-DE": "Doppelte Verbindungen ({n})",
-      "en-GB": "Duplicate Connections ({n})"
-    },
     "orgCleanup.guess-hint": {
       "de-DE": "Vorschlag nach Name und Richtung",
       "en-GB": "Suggested by name and direction"
-    },
-    "orgCleanup.maybe-same-n": {
-      "de-DE": "Vielleicht dieselbe Organisation ({n})",
-      "en-GB": "Maybe the Same Organisation ({n})"
-    },
-    "orgCleanup.merge-about": {
-      "de-DE": "Alles kommt zum ältesten Eintrag „{x}“, die anderen in den Papierkorb.",
-      "en-GB": "Everything goes to the oldest entry “{x}”, the others to the trash."
     },
     "orgCleanup.more-exact": {
       "de-DE": "Genauer:",
@@ -7389,30 +7387,6 @@
     "orgCleanup.no-category": {
       "de-DE": "Keine Kategorie hat als „Art der Kategorie“ „Teil von“ eingestellt. Das geht unter Einstellungen → Kategorien.",
       "en-GB": "No category has “Part of” set as “Type of Category”. You can do that under Settings → Categories."
-    },
-    "orgCleanup.no-doubles": {
-      "de-DE": "Keine doppelten Verbindungen.",
-      "en-GB": "No duplicate connections."
-    },
-    "orgCleanup.no-same-name": {
-      "de-DE": "Keine zwei mit gleichem Namen.",
-      "en-GB": "No two with the same name."
-    },
-    "orgCleanup.same-name": {
-      "de-DE": "Gleicher Name",
-      "en-GB": "Same Name"
-    },
-    "orgCleanup.title": {
-      "de-DE": "Organisationen aufräumen",
-      "en-GB": "Clean Up Organisations"
-    },
-    "orgCleanup.unclear-n": {
-      "de-DE": "Unklare Verbindungen ({n})",
-      "en-GB": "Unclear Connections ({n})"
-    },
-    "orgCleanup.yes-merge": {
-      "de-DE": "Ja, zusammenführen",
-      "en-GB": "Yes, Merge"
     },
     "orgDetails.independent": {
       "de-DE": "Eigenständig",
@@ -7519,6 +7493,50 @@
     "orgStructure.view-in-chart": {
       "de-DE": "Im Organigramm anschauen",
       "en-GB": "View in Org Chart"
+    },
+    "originals.delete": {
+      "de-DE": "{name} löschen",
+      "en-GB": "Delete {name}"
+    },
+    "originals.delete-about": {
+      "de-DE": "Der Inhalt bleibt: Dieselbe Datei ist unter einem anderen Namen noch da.",
+      "en-GB": "The contents stay: the same file is still there under another name."
+    },
+    "originals.delete-about-disk": {
+      "de-DE": "Der Inhalt bleibt: Dieselbe Datei ist unter einem anderen Namen noch da. Liegt diese auf der Festplatte des Archivs, kommt sie dort in den Ordner „.contacts/deleted“.",
+      "en-GB": "The contents stay: the same file is still there under another name. If this one lies on the archive’s disk, it is moved to the folder “.contacts/deleted” there."
+    },
+    "originals.delete-title": {
+      "de-DE": "„{name}“ löschen?",
+      "en-GB": "Delete “{name}”?"
+    },
+    "originals.keep-name": {
+      "de-DE": "Namen als Notiz behalten",
+      "en-GB": "Keep Name as Note"
+    },
+    "originals.least": {
+      "de-DE": "Vorschlag zum Löschen",
+      "en-GB": "Suggested to delete"
+    },
+    "originals.load": {
+      "de-DE": "{name} laden",
+      "en-GB": "Download {name}"
+    },
+    "originals.one": {
+      "de-DE": "Original",
+      "en-GB": "Original"
+    },
+    "originals.same-about": {
+      "de-DE": "Mehrmals dieselbe Datei. Eine genügt.",
+      "en-GB": "The same file several times. One is enough."
+    },
+    "originals.several": {
+      "de-DE": "Originale",
+      "en-GB": "Originals"
+    },
+    "originals.was-called": {
+      "de-DE": "Hieß auch: {name}",
+      "en-GB": "Also called: {name}"
     },
     "ownDates.own": {
       "de-DE": "Eigenes …",
@@ -9704,8 +9722,8 @@
       "en-GB": "Version"
     },
     "servers.window": {
-      "de-DE": "Server und Updates",
-      "en-GB": "Servers and Updates"
+      "de-DE": "Server",
+      "en-GB": "Servers"
     },
     "settings.addresses-on-map": {
       "de-DE": "Adressen auf die Karte setzen…",
@@ -9748,10 +9766,6 @@
     "settings.backups-about": {
       "de-DE": "Täglich ein Backup; behalten werden die letzten 7 Tage, 4 Wochen, 12 Monate und je eins pro Jahr. Backups können nicht gelöscht werden.",
       "en-GB": "A backup every day; the last 7 days, 4 weeks, 12 months and one per year are kept. Backups can’t be deleted."
-    },
-    "settings.clean-up": {
-      "de-DE": "Aufräumen",
-      "en-GB": "Clean Up"
     },
     "settings.components": {
       "de-DE": "Components",

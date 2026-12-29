@@ -1,5 +1,7 @@
 import * as decoding from 'lib0/decoding'
 import * as Y from 'yjs'
+import { withCopy } from '../model/copies'
+import { uid } from '../model/ids'
 import { applyPatch, AT_ONCE_OF, isLost, PART_BYTES, PREVIEW_SIZES, type ExifTag, type Media, type MediaCreate, type MediaPatch, type MediaTextRow, type PreviewSize } from '../model/media'
 import { isPlain, MAX_WRITTEN } from '../model/writtenText'
 import { failed, isReadable, isTemporary, refused, type SendError } from '../model/transfer'
@@ -610,7 +612,7 @@ class Outbox {
         this.host.files.became?.(same.id, m.id)
         this.rename(same.id, m.id)
         this.host.sql.exec('DELETE FROM outbox WHERE id = ?', same.id)
-        const links = same.links.filter((l) => !m.links.some((x) => x.thing === l.thing)), props = { ...same.props, ...m.props }
+        const links = same.links.filter((l) => !m.links.some((x) => x.thing === l.thing)), copies = withCopy(m, { name: same.name, at: same.createdAt, by: same.createdBy }, uid()) ?? m.props.copies, props = { ...same.props, ...m.props, ...(copies ? { copies } : {}) }
         best = { ...m, props, links: [...m.links, ...links], preview: m.preview === 'ok' ? 'ok' : m.preview, homes: [...new Set([...(m.homes ?? []), ...(same.homes ?? [])])] }
         if (contentOf(best) !== contentOf(m)) best.updatedAt = Math.max(m.updatedAt, same.updatedAt) + 1
         library.forget(same.id)

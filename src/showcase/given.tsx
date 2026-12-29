@@ -13,7 +13,7 @@ import { commentsOn } from '@/model/comments'
 import { addressMatches } from '@/model/addressSearch'
 import { partsOf } from '@/model/address'
 import { categoriesOf } from '@/model/places'
-import { getThing, linksBetween, liveCategories, nicknamesOf, propsOf } from '@/model/ops'
+import { getThing, linksBetween, liveCategories, liveLinks, nicknamesOf, propsOf } from '@/model/ops'
 import { holidaysOf } from '@/model/holidays'
 import { laid } from '@/model/sheetLaid'
 import { specialDays } from '@/model/specialDays'
@@ -36,6 +36,7 @@ const on = (s: Seeded, id: string, key: string, n = 0) => {
   return { thing, thingId: id, propId, prop, def: PERSON_FIELDS[key], removable: true }
 }
 const address = (s: Seeded) => partsOf(propsOf(getThing(s.sync.doc, 'mira'), 'adr')[0][1])
+const TWICE = () => ({ ...mediaOf('photo-1')!, props: { ...mediaOf('photo-1')!.props, copies: [{ id: 'c1', name: 'IMG_1234.jpg', at: Date.UTC(2026, 11, 24, 17), by: 'mira' }] } })
 const map = () => laid(mediaOf('photo-7')!)!
 const night = (s: Seeded) => eventOf(s.ids.night, getThing(s.sync.doc, s.ids.night)!)
 const link = (s: Seeded, a = 'mira', b = 'jonas') => linksBetween(s.sync.doc, a, b)[0]
@@ -94,7 +95,16 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'LoadingScreen#ProgressBar': () => ({ progress: 0.6, label: 'Laden' }),
   'Duplicates#DuplicatesRow': () => ({ n: 3 }),
   'Duplicates#DuplicateRow': () => ({ d: { ids: ['mira', 'ruth'], kind: 'person', score: 0.96, reasons: [{ what: 'Name', values: ['Mira'], same: 1 }, { what: 'E-Mail', values: ['mira@example.org'], same: 1 }, { what: 'Telefon', values: ['030 1', '030 2'], same: 0 }] }, onDone: () => {} }),
-  'Duplicates#DuplicatesDialog': null,
+  'Inbox#InboxDialog': null,
+  'Inbox#InboxCard': (s) => ({ item: { key: 'kin:x', sort: 'kin', ids: [liveLinks(s.sync.doc)[0].id], at: 0, since: Date.now() - 86_400_000 }, onAnswer: () => {} }),
+  'KinshipCleanup#VagueKin': (s) => ({ linkId: liveLinks(s.sync.doc)[0].id, onDone: () => {} }),
+  'KinshipCleanup#KnownKin': (s) => ({ l: liveLinks(s.sync.doc)[0], why: 'Mira ist Tochter von Ruth', onDone: () => {} }),
+  'OrgCleanup#VagueOrgLink': (s) => ({ linkId: liveLinks(s.sync.doc)[0].id, onDone: () => {} }),
+  'OrgCleanup#DoubleOrgLink': (s) => ({ l: liveLinks(s.sync.doc)[0], via: [], onDone: () => {} }),
+  'photo/Originals#OriginalRows': () => ({ m: TWICE() }),
+  'photo/Originals#OriginalsGroup': () => ({ m: TWICE() }),
+  'photo/Originals#DropOriginal': null,
+  'photo/StackGroup#BetterDate': () => ({ m: mediaOf('photo-1'), hint: { photo: mediaOf('photo-3'), date: { id: 'd', value: '2026-06-01T12:00' } }, onShow: () => {} }),
   'SyncRow#SyncRow': () => ({ picture: <img src={picture} alt="" className="size-full object-cover" />, title: 'Andromeda.jpg', sub: '2,1 MB · 40 %', part: 0.4, fault: 'Zeitüberschreitung, der Server antwortet nicht' }),
   'Servers#ServerChoice': () => ({ value: { name: 'Cloud', kind: 'relay', url: '' } }),
   'Servers#LimitRow': () => ({ most: 500e9, limits: [100e9, 500e9], set: () => {} }),

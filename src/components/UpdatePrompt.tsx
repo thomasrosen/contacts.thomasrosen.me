@@ -13,7 +13,7 @@ import { onServer, serverState } from '@/browser/page'
 import { ReleaseNotes } from './Changelog'
 import { LoadingScreen, ProgressBar } from './LoadingScreen'
 import { useRecording } from './doc/add'
-import { useServersOpen } from './ServerSettings'
+import { useInboxOpen } from './Inbox'
 import { UpdateRows, useNews, useUpdates } from './Updates'
 import { DownloadChanges, UnsentList, unsentTitle, useUnsent } from './Unsent'
 
@@ -83,7 +83,7 @@ export function UpdatePrompt() {
   }
 
   // there it stands in the list; only what goes wrong is still said here
-  const listed = useServersOpen() && !unsafe, { server: serverToo } = useUpdates()
+  const listed = useInboxOpen() && !unsafe, { server: serverToo } = useUpdates()
   const open = !listed && (loading || phase === 'ready' || phase === 'failed') && !snoozed && !recording
   const { list, online, inBook } = useUnsent(open && !wanted && !forced), waiting = !!list?.length, doc = currentSync()?.doc
 

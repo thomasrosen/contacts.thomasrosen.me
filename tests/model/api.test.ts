@@ -12,7 +12,7 @@ import { getThing, isDeleted, softDeleteThing } from '@/model/ops'
 import { coupleCategory, date, ME, membership, newBook, org, parent, person, thing } from './book'
 
 const nothing = () => Promise.reject(new Error('no library here'))
-const library: Library = { all: () => [], change: nothing, add: nothing, text: nothing, versions: nothing, mentions: async () => [], write: nothing, exif: nothing, data: nothing, cut: nothing }
+const library: Library = { all: () => [], change: nothing, add: nothing, text: nothing, versions: nothing, mentions: async () => [], dated: async () => [], write: nothing, exif: nothing, data: nothing, cut: nothing }
 const as = (doc: Y.Doc, may: readonly Permission[] = ALL): Context => ({ doc, user: 'anna', library, may: (p) => may.includes(p) })
 type Any = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 const run = (c: Context, name: string, input: unknown = {}) => runAction(ACTIONS, c, name, input) as Promise<Any>
@@ -65,6 +65,20 @@ test('Stapel und ähnliche Fotos lesen, stapeln und trennen', async () => {
   expect(await ids('get_similar', 'a')).toEqual(['c'])
   expect((await run(c, 'change_stack', { id: 'a', others: ['b'], belong: false })).stack).toEqual(['a'])
   expect((await run(c, 'change_stack', { id: 'a', others: ['b', 'd'], belong: true })).stack.sort()).toEqual(['a', 'b', 'd'])
+})
+
+test('Benachrichtigungen lesen, überspringen und ein doppeltes Original löschen', async () => {
+  const doc = await book(), noted: string[] = []
+  let m: Media = { id: 'vertrag1', seq: 1, name: 'scan0001.pdf', mime: 'application/pdf', size: 9, hash: 'x', ready: true, preview: 'none', createdAt: 10, createdBy: 'anna', updatedAt: 10, updatedBy: 'anna', props: { copies: [{ id: 'c1', name: 'Mietvertrag.pdf', at: 20, by: 'ben' }] }, links: [] }
+  const c: Context = { ...as(doc), library: { ...library, all: () => [m], change: async (_, p) => (m = applyPatch(m, p, 30)), add: async ({ data }) => (noted.push(new TextDecoder().decode(data)), m) } }
+  const [item] = (await run(c, 'get_notifications', { about: 'copies' })).items
+  expect(item).toMatchObject({ about: 'copies', suggested: { original: 'first', name: 'scan0001.pdf' }, file: { id: 'vertrag1', originals: [{ original: 'first' }, { original: 'c1' }] } })
+  await run(c, 'answer_notification', { notification: item.notification, answer: 'skipped' })
+  expect((await run(c, 'get_notifications', { about: 'copies' })).items).toEqual([])
+  expect((await run(c, 'get_notifications', { past: true })).items).toMatchObject([{ notification: item.notification, answer: 'skipped' }])
+  expect(await run(c, 'remove_original', { id: 'vertrag1', original: 'first', keepName: true })).toMatchObject({ name: 'Mietvertrag.pdf' })
+  expect(noted).toEqual([expect.stringContaining('scan0001.pdf')])
+  await expect(run(c, 'remove_original', { id: 'vertrag1', original: 'first' })).rejects.toThrow('last original')
 })
 
 describe('Aufnehmen und auslesen', () => {

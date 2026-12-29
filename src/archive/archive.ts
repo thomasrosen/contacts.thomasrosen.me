@@ -4,7 +4,7 @@ import { readFile, rename, stat } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import * as Y from 'yjs'
 import { uid } from '../model/ids'
-import { hasPicture, hasPreview, PREVIEW_SIZES, type Media, type MediaCreate } from '../model/media'
+import { hasPicture, hasPreview, PREVIEW_SIZES, type Media, type MediaCreate, type MediaPatch } from '../model/media'
 import { readFileInfo } from '../model/mediaFile'
 import { ROOM } from '../model/room'
 import { getRoots } from '../model/schema'
@@ -260,6 +260,9 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
       for (const id of ids) sql.exec('DELETE FROM mirrored WHERE media = ?', id)
       loadSoon()
     },
+    id: config.id,
+    entry: (id) => book.library.entry(id),
+    tell: (id, copies) => ask(`/media/${id}`, { method: 'PATCH', body: JSON.stringify({ by: '', props: { copies } } satisfies MediaPatch), headers: { 'content-type': 'application/json' } }),
     changed: () => said(),
   })
 

@@ -10,6 +10,36 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.12.0
+  summary:
+    de-DE: Alle Vorschläge zum Aufräumen stehen jetzt unter „Benachrichtigungen“. Dieselbe Datei gibt es nur noch einmal, mit allen ihren Namen.
+    en-GB: All suggestions for tidying up now stand under “Notifications”. The same file is there only once, with all its names.
+  changes:
+    - area: general
+      text:
+        de-DE: „Benachrichtigungen“ ersetzt „Aufräumen“ im Menü. Duplikate, Verwandtschaften, Organisationen, gleiche Dateien und bessere Daten stehen in einer Liste, nach Datum oder nach Thema.
+        en-GB: “Notifications” replaces “Clean Up” in the menu. Duplicates, relatives, organisations, identical files and better dates are in one list, by date or by topic.
+    - area: general
+      text:
+        de-DE: Was dich nicht interessiert, klickst du weg. Im Verlauf steht, wer was wann erledigt oder übersprungen hat, und du kannst es zurückholen.
+        en-GB: Click away what does not interest you. The history says who did or skipped what and when, and you can bring it back.
+    - area: general
+      text:
+        de-DE: Updates stehen jetzt ganz oben in den Benachrichtigungen statt bei den Servern.
+        en-GB: Updates are now at the top of the notifications instead of with the servers.
+    - area: documents
+      text:
+        de-DE: Fügst du dieselbe Datei unter einem anderen Namen hinzu, bekommt sie ein Original mehr. In den Infos kannst du jedes laden und alle bis auf das letzte löschen.
+        en-GB: If you add the same file under another name, it gets one more original. In the info you can download each and delete all but the last one.
+    - area: server
+      text:
+        de-DE: Gleiche Dateien auf der Festplatte des Archivs stehen auch in der App. Löschst du dort eine, legt das Archiv sie in den Ordner „.contacts/deleted“.
+        en-GB: Identical files on the archive’s disk are shown in the app, too. If you delete one there, the archive moves it to the folder “.contacts/deleted”.
+    - area: photos
+      text:
+        de-DE: Mehrere Stapel in der Fotoansicht liegen wieder an ihrem Platz und nicht hinter anderen Fotos.
+        en-GB: Several stacks in the photos view are in their place again and no longer behind other photos.
+
 - version: 1.11.1
   summary:
     de-DE: Die Alben von Personen sehen jetzt aus wie ein Stapel Fotos, mit dem Profilbild rund obenauf.

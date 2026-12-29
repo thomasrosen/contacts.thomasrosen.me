@@ -136,6 +136,7 @@ async function answer(url: URL, method: string): Promise<Response> {
   if (path === '/device/missing') return Response.json([])
   if (path === '/device/probe') return Response.json(true)
   if (path === '/device/storage') return Response.json({ document: 310_000, files: 48_000_000, removable: 31_000_000, entries: 42_000, texts: 61_000, geo: 12_000 } satisfies DeviceStorage)
+  if (path === '/media/find/dates') return Response.json([])
   if (path === '/media/many') return Response.json({ entries: 0, until: 0, ids: 0 })
   if (path === '/media/find/stacks') return Response.json({ of: 'a', left: 0, stacks: [['photo-3', 'photo-1', 'photo-4']] } satisfies Stacks)
   if (path === '/media/find/similar') return Response.json({ stack: [], similar: [2, 5, 6, 7, 8, 9, 10].map((n) => `photo-${n}`) } satisfies Likes)

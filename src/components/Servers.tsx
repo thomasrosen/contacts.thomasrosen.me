@@ -150,7 +150,7 @@ export function ServerForm({ first, onDone, onFound = remember }: { first: strin
 
 let names: Promise<Map<string, string>> | undefined
 /** What the archives are called, by their id. */
-function useNames(need: boolean) {
+export function useNames(need: boolean) {
   const [now, setNow] = useState<Map<string, string>>()
   useEffect(() => {
     if (!need) return

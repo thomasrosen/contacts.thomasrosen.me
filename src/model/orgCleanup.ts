@@ -1,7 +1,6 @@
-import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { LEGAL_FORMS } from './legalForms'
-import { categoryOf, collator, detailVal, displayName, getThing, isDepartment, kindOf, LINK_DETAIL_KEYS, linkEnded, linksOf, liveCategories, liveLinks, liveThings, propsOf, propValue, setVal, val, type CategoryInfo, type Link } from './ops'
+import { categoryOf, collator, detailVal, displayName, getThing, isDepartment, kindOf, LINK_DETAIL_KEYS, linkEnded, liveCategories, liveLinks, liveThings, propsOf, propValue, setVal, val, type CategoryInfo, type Link } from './ops'
 import { orgOrder, orgStructure } from './orgTree'
 import { googleCid } from './placeLinks'
 import { KIND, type YThing } from './schema'
@@ -133,10 +132,3 @@ export function duplicateOrgs(doc: Y.Doc): string[][] {
     .map((ids) => ids.sort((a, b) => age(a) - age(b)))
     .sort((a, b) => collator.compare(displayName(getThing(doc, a[0])), displayName(getThing(doc, b[0]))))
 }
-
-/** "5 Verbindungen": how much hangs on an organisation, to tell two of the same name apart. */
-export const linkCount = (doc: Y.Doc, id: string) => {
-  const n = linksOf(doc, id).length
-  return tr('common.n-connections', { n })
-}
-

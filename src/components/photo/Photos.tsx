@@ -235,7 +235,8 @@ function Tile({ m, stack, squares, style }: { m: Media; /** itself and what lies
   const [broken, setBroken] = useState(false)
   return (
     <button
-      className={cn('absolute bg-transparent outline-offset-[-3px]', stack ? 'photo-stack map-photo-lift' : 'overflow-hidden', !squares && 'rounded-md')}
+      // !: .map-photo-lift is relative, and each stack would push the next one down
+      className={cn('absolute! bg-transparent outline-offset-[-3px]', stack ? 'photo-stack map-photo-lift' : 'overflow-hidden', !squares && 'rounded-md')}
       style={style}
       title={stack ? tr('photos.stack-n', { n: stack.length }) : m.props.title || m.name}
       onClick={(e) => showPhoto(m.id, { from: e.currentTarget.querySelector<HTMLElement>('[data-media]')! })}
