@@ -1,4 +1,4 @@
-import { circleOf, isPicture, TAKEN, turnPatch, type Media, type MediaLink, type MediaPatch, type Shape } from '../../model/media'
+import { answerMaker, askedMakers, circleOf, hasPicture, isPicture, TAKEN, turnPatch, type Media, type MediaLink, type MediaPatch, type Shape } from '../../model/media'
 import { uid } from '../../model/ids'
 import { addPhoto, resolveWho } from '../../model/ops'
 import { labelPatch, labelsOn, mediaUse, unlabelPatch } from '../../model/mediaLabels'
@@ -134,7 +134,9 @@ export const mediaActions = [
       if (i.transcriptOf) await recording(c, i.transcriptOf)
       // written down by an AI: the words are somebody's all the same
       const patch = patchOf(c, i.ai && !i.madeBy ? { ...i, madeBy: [c.user] } : i, undefined, { name: i.name, mime: i.type })
-      const m = await c.library.add({ name: i.name, mime: i.type, data, props: patch.props as Media['props'], links: (patch.links ?? []) as MediaLink[] })
+      // like in the app: whoever adds a picture has probably made it, which they are asked
+      const maybeBy = !patch.props?.madeBy && hasPicture({ name: i.name, mime: i.type }) ? { maybeBy: [c.user] } : {}
+      const m = await c.library.add({ name: i.name, mime: i.type, data, props: { ...patch.props, ...maybeBy } as Media['props'], links: (patch.links ?? []) as MediaLink[] })
       const said = i.transcript && (await transcribed(c, m, i.transcript, i.ai))
       return { ...medium(c, m, true), ...(said ? { transcript: said.id } : {}) }
     },
@@ -157,11 +159,14 @@ export const mediaActions = [
     about: 'Changes what is known about a photo, video or file: title, date, position, labels, who is on it, who made it; or turns a picture. The file itself never changes. "shows" and "labels" add to those already named.',
     effect: 'change',
     needs: [],
-    input: object({ id: id('Id of the photo or file.'), ...about, turn: maybe(oneOf(['90', '180', '270'], 'Turn the picture further by so many degrees clockwise.')) }),
+    input: object({ id: id('Id of the photo or file.'), ...about, makerIs: maybe(oneOf(['right', 'wrong'], 'Answers whether those in "maybeMadeBy" made it. Only when the person said so. If somebody else did, give madeBy instead.')), turn: maybe(oneOf(['90', '180', '270'], 'Turn the picture further by so many degrees clockwise.')) }),
     run: async (c, i) => {
       const m = await media(c, i.id, 'write')
       if (i.transcriptOf) await recording(c, i.transcriptOf)
+      if (i.makerIs && i.madeBy) throw bad('Give either "madeBy" or "makerIs"')
+      if (i.makerIs && !askedMakers(m).length) throw bad('There is no open question who made it')
       let out = await c.library.change(m.id, patchOf(c, i, m))
+      if (i.makerIs) out = await c.library.change(m.id, answerMaker(m, c.user, i.makerIs === 'right'))
       if (i.turn) {
         if (!isPicture(m)) throw bad('Only pictures can be turned')
         out = await c.library.change(m.id, turnPatch(m, c.user, Number(i.turn)))

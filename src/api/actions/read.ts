@@ -6,7 +6,7 @@ import { thingRank } from '../../model/fuzzy'
 import { namedGenerations } from '../../model/generations'
 import { birthYear, familyMembers, kinName, parentsByChild, relationOf, stepText } from '../../model/kinship'
 import { LEVELS } from '../../model/languages'
-import { isNote, sortTime } from '../../model/media'
+import { askedMakers, isNote, sortTime } from '../../model/media'
 import { CATEGORY_TYPES, categoryOf, dateWithLabel, deletedPropsOf, displayName, endKindOf, fittingCategories, getThing, kindOf, linksBetween, linksOf, liveCategories, liveLinks, liveSocialServices, liveThings, personSubInfo, propsOf, propValue, storedLabels, whoName, type CategoryInfo } from '../../model/ops'
 import { orgsAbove, orgsBelow, orgStructure } from '../../model/orgTree'
 import { EVENT_TYPES, holidaysIn, isYearly } from '../../model/ownHolidays'
@@ -356,14 +356,14 @@ export const reading = [
     about: 'Photos, videos, documents, tables and recordings of the library, newest first, with who and what is on them.',
     effect: 'read',
     needs: [],
-    input: object({ shows: maybe(id('Only those that show or belong to this person, organisation, place, event or thing.')), madeBy: maybe(id('Only those made by this person.')), query: maybe(text('Words in the name, in what is noted on it, or one of its labels.')), label: maybe(id('Only those with this label (ids from get_options).')), color: maybe(text('Only those with this colour or one that is very close, like "#ffcc00".', { pattern: '^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$' })), area: maybe(oneOf(['photos', 'videos', 'files'], 'Only these.')), isNote: maybe(yes('True: only notes; false: everything else.')), ...paging }),
+    input: object({ shows: maybe(id('Only those that show or belong to this person, organisation, place, event or thing.')), madeBy: maybe(id('Only those made by this person.')), askMaker: maybe(yes('True: only those where it is still open whether "maybeMadeBy" made it (answer with change_media, "makerIs").')), query: maybe(text('Words in the name, in what is noted on it, or one of its labels.')), label: maybe(id('Only those with this label (ids from get_options).')), color: maybe(text('Only those with this colour or one that is very close, like "#ffcc00".', { pattern: '^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$' })), area: maybe(oneOf(['photos', 'videos', 'files'], 'Only these.')), isNote: maybe(yes('True: only notes; false: everything else.')), ...paging }),
     run: async (c, i) => {
       const q = fold(i.query ?? '').split(/\s+/).filter(Boolean)
       const noted = new Map<string, string[]>()
       if (q.length)
         for (const n of await c.library.all())
           if (n.props.comment && !n.deletedAt && !n.purged) noted.set(n.props.comment.on, [...(noted.get(n.props.comment.on) ?? []), ...((await c.library.text(n.id)) ?? []).map((p) => p.text)])
-      const all = (await visibleMedia(c)).filter((m) => (i.isNote === undefined || isNote(m) === i.isNote) && (!i.area || areaOfMedia(m) === i.area) && (!i.shows || m.links.some((l) => l.thing === i.shows)) && (!i.madeBy || m.props.madeBy?.includes(i.madeBy)) && (!i.label || labelsOn(c.doc, m).some((l) => l.id === i.label)) && (!i.color || hasColor(m.props.colors, parseColor(i.color)!)) && q.every((w) => fold([m.name, m.props.title, ...(noted.get(m.id) ?? []), ...labelsOn(c.doc, m).map((l) => l.label)].join(' ')).includes(w)))
+      const all = (await visibleMedia(c)).filter((m) => (i.isNote === undefined || isNote(m) === i.isNote) && (!i.area || areaOfMedia(m) === i.area) && (!i.shows || m.links.some((l) => l.thing === i.shows)) && (!i.madeBy || m.props.madeBy?.includes(i.madeBy)) && (!i.askMaker || askedMakers(m).length > 0) && (!i.label || labelsOn(c.doc, m).some((l) => l.id === i.label)) && (!i.color || hasColor(m.props.colors, parseColor(i.color)!)) && q.every((w) => fold([m.name, m.props.title, ...(noted.get(m.id) ?? []), ...labelsOn(c.doc, m).map((l) => l.label)].join(' ')).includes(w)))
       const out = page(all.sort((a, b) => sortTime(b) - sortTime(a)), i)
       return { ...out, items: out.items.map((m) => medium(c, m)) }
     },

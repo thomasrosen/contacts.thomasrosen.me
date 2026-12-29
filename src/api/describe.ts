@@ -5,7 +5,7 @@ import { factPlace } from '../model/factPlaces'
 import { factSource } from '../model/factText'
 import { factsOf, idsIn, isOpen, mediaPage, type Fact } from '../model/facts'
 import { ORG_FIELDS, PERSON_FIELDS } from '../model/fields'
-import { docKind, isNote, mediaKind, sortTime, takenAt, type Media } from '../model/media'
+import { askedMakers, docKind, isNote, mediaKind, sortTime, takenAt, type Media } from '../model/media'
 import { labelsOn } from '../model/mediaLabels'
 import { categoryOf, currentPhoto, dateVal, detailOf, dirRelative, displayName, getThing, historyOf, isDeleted, kindOf, linkEnded, linksOf, personSubInfo, propsOf, propValue, resolveWho, sortByPeriod, val, whoName, type Link } from '../model/ops'
 import { eventType, isYearly } from '../model/ownHolidays'
@@ -157,6 +157,7 @@ export function medium(c: Context, m: Media, full = false) {
       return r.name ? [filled({ link: l.id, ...r, spot: full ? l.shape : undefined, as: l.as })] : []
     }),
     madeBy: refs(c, m.props.madeBy ?? []),
+    maybeMadeBy: refs(c, askedMakers(m)),
     labels: labelsOn(c.doc, m).map((l) => ({ id: l.id, name: l.label, by: l.by || 'hand' })),
     ai: m.props.madeWith,
     transcriptOf: m.props.transcriptOf,

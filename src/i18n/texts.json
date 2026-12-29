@@ -7048,6 +7048,60 @@
       "de-DE": "Der Papierkorb ist leer.",
       "en-GB": "The trash is empty."
     },
+    "makers.all-no": {
+      "de-DE": "Alle ablehnen",
+      "en-GB": "Decline All"
+    },
+    "makers.all-no-about": {
+      "de-DE": "Bei {n} Fotos und Videos bleibt offen, wer sie gemacht hat.",
+      "en-GB": "It stays open who made {n} photos and videos."
+    },
+    "makers.all-no-title": {
+      "de-DE": "Alle ablehnen?",
+      "en-GB": "Decline all?"
+    },
+    "makers.all-yes": {
+      "de-DE": "Alle bestätigen",
+      "en-GB": "Confirm All"
+    },
+    "makers.all-yes-about": {
+      "de-DE": "Bei {n} Fotos und Videos wird eingetragen, wer vorgeschlagen ist.",
+      "en-GB": "The suggested person is entered for {n} photos and videos."
+    },
+    "makers.all-yes-title": {
+      "de-DE": "Alle bestätigen?",
+      "en-GB": "Confirm all?"
+    },
+    "makers.ask": {
+      "de-DE": "Von {name}?",
+      "en-GB": "By {name}?"
+    },
+    "makers.no": {
+      "de-DE": "Stimmt nicht",
+      "en-GB": "Not Right"
+    },
+    "makers.none": {
+      "de-DE": "Keine offenen Fragen",
+      "en-GB": "No Open Questions"
+    },
+    "makers.open": {
+      "de-DE": {
+        "one": "{n} Foto ohne bestätigten Urheber",
+        "other": "{n} Fotos ohne bestätigten Urheber"
+      },
+      "en-GB": {
+        "one": "{n} photo without a confirmed creator",
+        "other": "{n} photos without a confirmed creator"
+      }
+    },
+    "makers.title": {
+      "de-DE": "Wer hat das gemacht?",
+      "en-GB": "Who Made This?"
+    },
+    "makers.yes": {
+      "de-DE": "Stimmt",
+      "en-GB": "Right"
+    },
     "mapLinks.open-in": {
       "de-DE": "Öffnen in",
       "en-GB": "Open in"
