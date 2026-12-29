@@ -1,5 +1,5 @@
 import type { Config } from '../archive/config'
-import type { Change, Report } from '../archive/main'
+import type { Change, Line, Report } from '../archive/main'
 
 /*
  * What the app for the computer (Electron, desktop/) gives the page in its window: this page is the
@@ -12,9 +12,8 @@ export type AppSettings = {
   server: boolean
   /** opens by itself when somebody signs in to the computer; without a window */
   atLogin: boolean
-  /** new versions of the server are taken without asking */
-  autoUpdate: boolean
 }
+/** `ready`: there is one, and it waits until somebody takes it; before 1.9.0 it was loaded by then. */
 export type Update = { phase: 'none' | 'loading' | 'ready' | 'failed' | /** the app itself is too old for it */ 'app-too-old'; version?: string; /** there is a newer app, which has to be downloaded (scripts/appKey.ts); this one goes on working */ newApp?: boolean; /** when it was last looked for */ at?: number }
 export type DesktopState = {
   settings: AppSettings
@@ -41,7 +40,7 @@ export type Desktop = {
   /** Lets this page in to the server on this computer, without its password. */
   ticket(): Promise<string>
 }
-export type { Change, Config }
+export type { Change, Config, Line }
 
 export const CHANNEL = 'contacts-desktop'
 export const STATE = 'contacts-desktop-state'

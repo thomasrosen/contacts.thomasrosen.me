@@ -22,7 +22,6 @@ test('Eine Datei, die nicht durchkommt, hält die anderen nicht auf; die Übersi
   await expect(overview.getByText(stuck.name)).toBeVisible()
   await expect(overview.getByText(fine.name)).toHaveCount(0)
   await expect(overview.getByText('Fehler auf dem Server (503)')).toBeVisible()
-  await expect(overview.getByRole('img', { name: 'Verbunden' })).toHaveCount(2)
 
   await page.unrouteAll()
   await overview.getByRole('button', { name: 'Nochmal versuchen' }).click()

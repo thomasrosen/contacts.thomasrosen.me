@@ -1,10 +1,14 @@
 import { number, tr } from '@/i18n'
-import { CloudCheck, Download, FileText, RefreshCw, ScanFace, ScanSearch, X, type IconType } from '@/components/icons'
+import { useSyncExternalStore } from 'react'
+import { CloudCheck, Download, FileText, HardDrive, RefreshCw, ScanFace, ScanSearch, TriangleAlert, X, type IconType } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { textOfLine } from '@/archive/lines'
+import { onServer, serverState } from '@/browser/page'
 import { useApp } from '@/context'
-import { onlinePeople, type PresenceState } from '@/hooks/useY'
+import type { Line } from '@/desktop/bridge'
 import { fmtBytes } from '@/lib/bytes'
 import { updateProgress, useAppUpdate } from '@/model/appUpdate'
+import { useDesktop } from '@/model/desktop'
 import { useFaceScan } from '@/model/faceScan'
 import { hasPicture } from '@/model/media'
 import { mediaOf, readingFiles, transfers, type Transfer } from '@/model/mediaStore'
@@ -15,8 +19,8 @@ import { fmtTime } from './Fields'
 import { Group } from './Grouped'
 import { Notice } from './Notice'
 import { MediaCrop } from './photo/MediaView'
-import { onlineList, PresenceDots } from './PresenceDots'
-import { ServerList, SignedIn } from './ServerList'
+import { misfit, useMissing } from './ServerList'
+import { openServers } from './ServerSettings'
 import { useSyncState } from './Settings'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 import { SyncRow } from './SyncRow'
@@ -56,6 +60,18 @@ function useRunning() {
   ]
 }
 
+/** What of its status is about things on their way; the rest is about how it is set up. */
+const MOVING = new Set<Line['key']>(['archive.cloud-loading', 'archive.n-reading', 'archive.n-left', 'archive.n-missing', 'archive.n-previews', 'archive.n-waiting', 'archive.n-lost', 'archive.n-faults', 'archive.no-room', 'archive.disk-full'])
+/** What the server on this computer still has to do, and whether everything is there. */
+function useComputer() {
+  const state = useDesktop(), r = state?.settings.server ? state.report : undefined
+  const left = r?.lines.filter((l) => MOVING.has(l.key)) ?? []
+  const whole = r?.lines.find((l) => l.key === 'archive.n-files-all')
+  return { name: r?.name || tr('desktop.this-computer'), left, whole: whole && textOfLine(whole) }
+}
+
+const onState = (f: () => void) => onServer('state', f)
+
 const Title = ({ children, n }: { children: string; n: number }) => (
   <>
     {children} <span className="tabular-nums">{number(n)}</span>
@@ -64,23 +80,26 @@ const Title = ({ children, n }: { children: string; n: number }) => (
 const More = ({ n }: { n: number }) => (n > 0 ? <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('syncOverview.n-more', { n: number(n) })}</p> : null)
 
 /** Everything that is still on its way to the server, one by one, and what is wrong with it. Kept up to date. */
-export function SyncDialog({ open, onOpenChange, presence }: { open: boolean; onOpenChange: (open: boolean) => void; presence: PresenceState[] }) {
+export function SyncDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <SheetDialog open={open} onOpenChange={onOpenChange} label={tr('syncOverview.title')}>
-      {open && <SyncOverview presence={presence} onClose={() => onOpenChange(false)} />}
+      {open && <SyncOverview onClose={() => onOpenChange(false)} />}
     </SheetDialog>
   )
 }
 
-function SyncOverview({ presence, onClose }: { presence: PresenceState[]; onClose: () => void }) {
-  const { provider, doc, status } = useApp()
-  const state = useSyncState(), running = useRunning(), people = onlinePeople(doc, presence)
+function SyncOverview({ onClose }: { onClose: () => void }) {
+  const { provider, status } = useApp()
+  const state = useSyncState(), running = useRunning(), computer = useComputer(), missing = useMissing()
+  const server = useSyncExternalStore(onState, serverState), wrong = server?.peers.map((p) => misfit(p.version) ?? (p.rejected ? tr('transfer.password') : undefined)).find(Boolean)
   useSendingNow()
   const files = transfers(), reading = readingFiles(), { list } = useUnsent(true)
   const sending = new Set(files.map((t) => t.id))
   // the files have their own list
   const changes = (list ?? []).filter((x) => !sending.has(x.id))
-  const nothing = list && !files.length && !reading && !changes.length
+  // the server on this computer says it itself, more exactly
+  const archive = computer.left
+  const nothing = list && !files.length && !reading && !changes.length, elsewhere = !computer.left.some((l) => l.key === 'archive.n-missing' || l.key === 'archive.n-left') && missing
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <SheetHeader
@@ -93,7 +112,25 @@ function SyncOverview({ presence, onClose }: { presence: PresenceState[]; onClos
         subtitle={tr('syncOverview.last-synced', { when: status.lastSyncAt ? fmtTime(status.lastSyncAt) : tr('syncOverview.never') })}
       />
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2">
-        {state.is === 'offline' && <Notice className="mx-3 mb-4">{tr('syncOverview.offline-about')}</Notice>}
+        {server?.temporary && <Notice className="mx-3 mb-4">{tr('syncOverview.temporary')}</Notice>}
+        {wrong && (
+          <Group>
+            <div className="flex items-center gap-3 px-3 py-2.5 text-sm">
+              <TriangleAlert className="size-5 shrink-0 text-amber-600" />
+              <span className="min-w-0 flex-1">{wrong}</span>
+              <Button
+                size="sm"
+                onClick={() => {
+                  onClose()
+                  openServers()
+                }}
+              >
+                {tr('servers.window')}
+              </Button>
+            </div>
+          </Group>
+        )}
+        {state.is === 'offline' && !wrong && <Notice className="mx-3 mb-4">{tr('syncOverview.offline-about')}</Notice>}
         {files.length + reading > 0 && (
           <Group title={<Title n={files.length + reading}>{tr('syncOverview.files')}</Title>}>
             {files.slice(0, SHOWN).map((t) => (
@@ -119,20 +156,21 @@ function SyncOverview({ presence, onClose }: { presence: PresenceState[]; onClos
             ))}
           </Group>
         )}
-        {nothing && state.is !== 'offline' && <Empty icon={CloudCheck} title={tr('syncOverview.all-sent')} />}
-        <ServerList />
-        <SignedIn />
-        {people.length > 0 && (
-          <p className="mx-6 mb-4 flex items-center gap-2 text-xs text-muted-foreground">
-            <PresenceDots who={presence} /> {tr('syncOverview.online-now', { people: onlineList(people) })}
-          </p>
+        {(archive.length > 0 || elsewhere) && (
+          <Group title={archive.length ? computer.name : tr('servers.originals')}>
+            {archive.map((l) => (
+              <SyncRow key={l.key} picture={<HardDrive className="size-5" />} title={textOfLine(l)} part={l.part} />
+            ))}
+            {elsewhere && <SyncRow picture={<HardDrive className="size-5" />} title={elsewhere} />}
+          </Group>
         )}
+        {nothing && state.is !== 'offline' && !wrong && !archive.length && !elsewhere && <Empty icon={CloudCheck} title={tr('syncOverview.all-sent')} text={computer.whole} />}
       </div>
       <div className="p-3">
         <Button
           size="lg"
           variant="secondary"
-          className="h-11 w-full bg-background text-base shadow-xs dark:bg-muted"
+          className="h-11 w-full bg-background text-base shadow-xs"
           onClick={() => {
             provider.reconnect()
             void retryAll()

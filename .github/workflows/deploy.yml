@@ -106,7 +106,7 @@ jobs:
           # the name it had in 1.1.0, for windows that are still open
           cp Contacts.zip Contacts-Archiv.zip
           gh release view mac-app >/dev/null 2>&1 || gh release create mac-app --target "$GITHUB_SHA" --title Contacts --notes ""
-          gh release edit mac-app --title Contacts --notes "Contacts als App für den Mac (Apple-Chip, ab macOS 14). Aktualisiert sich danach selbst."
+          gh release edit mac-app --title Contacts --notes "Contacts als App für den Mac (Apple-Chip, ab macOS 14). Sagt selbst, wenn es Neues gibt."
           gh release upload mac-app Contacts.zip Contacts-Archiv.zip --clobber
           # last: without it the next deploy builds the app once more
           gh release upload mac-app app-key.txt --clobber

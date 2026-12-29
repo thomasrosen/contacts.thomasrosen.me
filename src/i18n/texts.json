@@ -4057,6 +4057,10 @@
       "de-DE": "App {n}",
       "en-GB": "App {n}"
     },
+    "desktop.access": {
+      "de-DE": "Name und Zugriff",
+      "en-GB": "Name and Access"
+    },
     "desktop.address-here": {
       "de-DE": "Auf diesem Computer",
       "en-GB": "On This Computer"
@@ -4068,14 +4072,6 @@
     "desktop.address-network": {
       "de-DE": "Im Netzwerk",
       "en-GB": "On the Network"
-    },
-    "desktop.address-network-off": {
-      "de-DE": "Nicht erreichbar",
-      "en-GB": "Not reachable"
-    },
-    "desktop.addresses": {
-      "de-DE": "Erreichbar unter",
-      "en-GB": "Reachable At"
     },
     "desktop.advanced": {
       "de-DE": "Erweitert",
@@ -4104,14 +4100,6 @@
     "desktop.as-nobody": {
       "de-DE": "Niemandem",
       "en-GB": "Nobody"
-    },
-    "desktop.auto-update": {
-      "de-DE": "Von selbst aktualisieren",
-      "en-GB": "Update by Itself"
-    },
-    "desktop.auto-update-about": {
-      "de-DE": "Nur, wenn kein Fenster offen ist",
-      "en-GB": "Only while no window is open"
     },
     "desktop.certificate": {
       "de-DE": "Zertifikat",
@@ -4184,6 +4172,10 @@
     "desktop.files-r2-about": {
       "de-DE": "Originale liegen dort, die Datenbank bleibt hier.",
       "en-GB": "Originals are stored there, the database stays here."
+    },
+    "desktop.folder-change": {
+      "de-DE": "Ändern …",
+      "en-GB": "Change …"
     },
     "desktop.folder-missing": {
       "de-DE": "Erst einen Ordner auswählen.",
@@ -4297,6 +4289,10 @@
       "de-DE": "Einsetzen",
       "en-GB": "Paste"
     },
+    "desktop.place": {
+      "de-DE": "Speicherort",
+      "en-GB": "Location"
+    },
     "desktop.port": {
       "de-DE": "Port",
       "en-GB": "Port"
@@ -4333,13 +4329,17 @@
       "de-DE": "Neu laden",
       "en-GB": "Reload"
     },
-    "desktop.saved": {
-      "de-DE": "Gespeichert",
-      "en-GB": "Saved"
+    "desktop.running": {
+      "de-DE": "Läuft",
+      "en-GB": "Running"
     },
     "desktop.select-all": {
       "de-DE": "Alles auswählen",
       "en-GB": "Select All"
+    },
+    "desktop.server-off": {
+      "de-DE": "Ausgeschaltet",
+      "en-GB": "Off"
     },
     "desktop.server-on": {
       "de-DE": "Server auf diesem Computer",
@@ -4401,10 +4401,6 @@
       "de-DE": "Wird noch nicht synchronisiert",
       "en-GB": "Not synced yet"
     },
-    "desktop.sync-on": {
-      "de-DE": "Alles wird synchronisiert",
-      "en-GB": "Everything is synced"
-    },
     "desktop.sync-start": {
       "de-DE": "Synchronisieren starten",
       "en-GB": "Start Syncing"
@@ -4437,45 +4433,17 @@
       "de-DE": "Widerrufen",
       "en-GB": "Undo"
     },
-    "desktop.update-app": {
-      "de-DE": "Neue Desktop-App laden …",
-      "en-GB": "Download New Desktop App …"
-    },
-    "desktop.update-failed": {
-      "de-DE": "Suche nach Updates nicht möglich",
-      "en-GB": "Can’t search for updates"
-    },
-    "desktop.update-loading": {
-      "de-DE": "Update lädt …",
-      "en-GB": "Loading update …"
-    },
-    "desktop.update-none": {
-      "de-DE": "Alles auf dem neuesten Stand",
-      "en-GB": "Everything is up to date"
-    },
-    "desktop.update-now": {
-      "de-DE": "Neu starten für Version {version}",
-      "en-GB": "Restart for Version {version}"
-    },
-    "desktop.update-old": {
-      "de-DE": "App neu laden",
-      "en-GB": "Download App Again"
-    },
     "desktop.update-old-about": {
       "de-DE": "Diese Version braucht eine neuere App.",
       "en-GB": "This version needs a newer app."
-    },
-    "desktop.update-ready": {
-      "de-DE": "Neu starten",
-      "en-GB": "Restart"
     },
     "desktop.update-search": {
       "de-DE": "Nach Updates suchen …",
       "en-GB": "Search for Updates …"
     },
-    "desktop.version": {
-      "de-DE": "Version {version} ({commit})",
-      "en-GB": "Version {version} ({commit})"
+    "desktop.update-there": {
+      "de-DE": "Update verfügbar …",
+      "en-GB": "Update Available …"
     },
     "desktop.view": {
       "de-DE": "Darstellung",
@@ -9439,6 +9407,10 @@
       "de-DE": "jünger als",
       "en-GB": "younger than"
     },
+    "servers.about": {
+      "de-DE": "Info",
+      "en-GB": "Info"
+    },
     "servers.add": {
       "de-DE": "Server hinzufügen",
       "en-GB": "Add Server"
@@ -9474,6 +9446,10 @@
     "servers.ask-yes": {
       "de-DE": "Bestätigen",
       "en-GB": "Confirm"
+    },
+    "servers.asked": {
+      "de-DE": "Wartet dort auf Bestätigung",
+      "en-GB": "Waiting for confirmation there"
     },
     "servers.connect": {
       "de-DE": "Verbinden",
@@ -9547,6 +9523,10 @@
       "de-DE": "Speichern und verbinden",
       "en-GB": "Save and Connect"
     },
+    "servers.seen": {
+      "de-DE": "Zuletzt da",
+      "en-GB": "Last Seen"
+    },
     "servers.server": {
       "de-DE": "Server",
       "en-GB": "Server"
@@ -9556,12 +9536,24 @@
       "en-GB": "Sign out {name}?"
     },
     "servers.signed-in": {
-      "de-DE": "Angemeldet",
-      "en-GB": "Signed In"
+      "de-DE": "Angemeldete Geräte",
+      "en-GB": "Signed-In Devices"
+    },
+    "servers.space": {
+      "de-DE": "Speicherplatz",
+      "en-GB": "Storage"
     },
     "servers.unreachable": {
       "de-DE": "Server nicht erreichbar",
       "en-GB": "Server can’t be reached"
+    },
+    "servers.version": {
+      "de-DE": "Version",
+      "en-GB": "Version"
+    },
+    "servers.window": {
+      "de-DE": "Server und Updates",
+      "en-GB": "Servers and Updates"
     },
     "settings.addresses-on-map": {
       "de-DE": "Adressen auf die Karte setzen…",
@@ -9777,29 +9769,21 @@
       "de-DE": "Nicht geladen",
       "en-GB": "Not Loaded"
     },
-    "settings.update-install": {
-      "de-DE": "Update installieren",
-      "en-GB": "Install Update"
-    },
     "settings.update-needed": {
       "de-DE": "Update nötig",
       "en-GB": "Update Needed"
     },
     "settings.update-search": {
-      "de-DE": "Nach Update suchen",
-      "en-GB": "Check for Updates"
+      "de-DE": "Nach Updates suchen",
+      "en-GB": "Search for Updates"
     },
     "settings.update-searching": {
-      "de-DE": "Suche nach Update…",
-      "en-GB": "Checking for Updates…"
+      "de-DE": "Sucht nach Updates …",
+      "en-GB": "Searching for updates …"
     },
     "settings.vcard-file": {
       "de-DE": "vCard (.vcf)…",
       "en-GB": "vCard (.vcf)…"
-    },
-    "settings.view-person": {
-      "de-DE": "Person anschauen",
-      "en-GB": "View Person"
     },
     "sheetEditor.at-my-location": {
       "de-DE": "An meinem Standort",
@@ -10673,10 +10657,6 @@
       "de-DE": "Speicherplatz begrenzen",
       "en-GB": "Limit Space"
     },
-    "storage.limited": {
-      "de-DE": "Höchstens {size}",
-      "en-GB": "At most {size}"
-    },
     "storage.map-hint": {
       "de-DE": "Kartenausschnitte und Adressen für offline",
       "en-GB": "Map sections and addresses for offline use"
@@ -10876,10 +10856,6 @@
     "syncOverview.offline-about": {
       "de-DE": "Keine Verbindung zum Server. Alles ist auf diesem Gerät gespeichert.",
       "en-GB": "No connection to the server. Everything is stored on this device."
-    },
-    "syncOverview.online-now": {
-      "de-DE": "Gerade online: {people}",
-      "en-GB": "Online now: {people}"
     },
     "syncOverview.preview": {
       "de-DE": "Vorschau wird erstellt",
@@ -11618,6 +11594,26 @@
     "update.update-anyway": {
       "de-DE": "Trotzdem aktualisieren",
       "en-GB": "Update Anyway"
+    },
+    "updates.by-itself": {
+      "de-DE": "Gesucht wird auch von selbst",
+      "en-GB": "Also searches by itself"
+    },
+    "updates.news": {
+      "de-DE": "Was ist neu",
+      "en-GB": "What’s New"
+    },
+    "updates.take": {
+      "de-DE": "Aktualisieren",
+      "en-GB": "Update"
+    },
+    "updates.title": {
+      "de-DE": "Updates",
+      "en-GB": "Updates"
+    },
+    "updates.to": {
+      "de-DE": "Version {from}, neu ist {to}",
+      "en-GB": "Version {from}, new is {to}"
     },
     "usage.change": {
       "de-DE": "Änderung",

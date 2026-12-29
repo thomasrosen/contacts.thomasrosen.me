@@ -5,7 +5,6 @@ import { CircleCheck, Circle, Eye, Mail, Expand, MessageCircle, PanelRight, Phon
 import { useEffect, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import type { PresenceState } from '@/hooks/useY'
 import { countByKind, displayName, getThing, kindOf, propsOf, propValue } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
@@ -293,7 +292,7 @@ export const noCallout = 'select-none [-webkit-touch-callout:none]'
  * merge them), your picture (settings, sync) and the search with the filter: on the phone from edge to edge,
  * on desktop in the middle of the room between list and panel.
  */
-export function BottomBar({ presence, onMessage }: { presence: PresenceState[]; onMessage: (m: string) => void }) {
+export function BottomBar({ onMessage }: { onMessage: (m: string) => void }) {
   const { doc, picked, clearPicked, compact, select, selection } = useApp()
   const page = useUi((u) => u.page)
   // phone: sits just above the pulled-down sheet, which covers it when pulled up
@@ -345,12 +344,12 @@ export function BottomBar({ presence, onMessage }: { presence: PresenceState[]; 
       )}
       {compact && !page && (
         <SearchPill bar={bar}>
-          <UserMenu presence={presence} onMessage={onMessage} className="size-12" />
+          <UserMenu onMessage={onMessage} className="size-12" />
         </SearchPill>
       )}
       {!compact && (
         <SearchField>
-          <UserMenu presence={presence} onMessage={onMessage} className="size-12" />
+          <UserMenu onMessage={onMessage} className="size-12" />
         </SearchField>
       )}
     </div>

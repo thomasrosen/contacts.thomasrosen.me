@@ -1,9 +1,12 @@
 import { create } from 'zustand'
+import type { Desktop } from '../desktop/bridge'
 
 /*
  * New versions of the app. The service worker keeps the app's files on this device; a new version is
- * downloaded next to the old one and waits until the user takes it (UpdatePrompt, Settings).
+ * downloaded next to the old one and waits until the user takes it (UpdatePrompt, Updates).
  */
+
+const desktop = (globalThis as { contactsDesktop?: Desktop }).contactsDesktop
 
 export type AppUpdate = {
   phase: 'idle' | 'checking' | 'downloading' | 'ready' | 'failed'
@@ -61,8 +64,16 @@ export async function watchForUpdates() {
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void searchUpdate())
 }
 
-/** Is there a new version? `asked`: by the user, who then sees it even after "Später". */
+/**
+ * Is there a new version? Of the app, and in the app for the computer also of the server there: both are
+ * always looked for together, and each is taken on its own. `asked`: by the user, who then sees it even
+ * after "Später".
+ */
 export async function searchUpdate(asked = false) {
+  const server = desktop?.do('search-update').catch(() => {})
+  await Promise.all([server, searchApp(asked)])
+}
+async function searchApp(asked: boolean) {
   const before = get().phase
   if (before === 'checking' || before === 'downloading') return
   if (asked) set({ snoozed: false })

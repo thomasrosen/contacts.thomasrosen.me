@@ -770,7 +770,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
               {!(compact && onList) && <TopFade className="z-9 h-(--toolbar-top)" />}
             </div>
             {shown && <PageView page={shown} />}
-            <BottomBar presence={presence} onMessage={setNote} />
+            <BottomBar onMessage={setNote} />
             <PersonMenus />
             <PhotoViewer />
             <CountViews shown={shown} />

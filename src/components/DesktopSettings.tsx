@@ -1,6 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { create } from 'zustand'
-import { Check, ChevronDown, Copy, Database, Dice, HardDrive, Loader, RefreshCw, TriangleAlert, X } from '@/components/icons'
+import { Check, ChevronDown, Copy, Database, Dice, HardDrive, Loader, TriangleAlert, X } from '@/components/icons'
 import { textOfLine } from '@/archive/lines'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -8,32 +7,24 @@ import { Input } from '@/components/ui/input'
 import type { Change, DesktopState } from '@/desktop/bridge'
 import { tr } from '@/i18n'
 import { endSplash } from '@/lib/splash'
-import { whatsNew, type Release } from '@/model/changelog'
-import { desktop, isAgain, isLocal, isNew, joinHere, linkedOf, randomPassword, setUpDone, signInHere, useDesktop } from '@/model/desktop'
+import { desktop, isAgain, isLocal, isNew, linkedOf, randomPassword, setUpDone, signInHere, useDesktop } from '@/model/desktop'
 import { leave, nowSignedIn } from '@/model/door'
 import { displayName, getThing } from '@/model/ops'
 import { remember, signInTo, strip, type Known } from '@/model/servers'
 import { useApp } from '@/context'
 import { ChoiceRow, SettingRow, SwitchRow } from './calendar/setting-row'
-import { ReleaseNotes } from './Changelog'
 import { AddRow, Group } from './Grouped'
 import { IconButton } from './IconButton'
 import { ListRow, RowText } from './ListRow'
-import { ProgressBar } from './LoadingScreen'
 import { Notice } from './Notice'
-import { ServerList } from './ServerList'
-import { ServerForm, UsedAt } from './Servers'
-import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
+import { ServerFacts, ServerSpace, type ServerRow } from './ServerList'
+import { Addresses, ServerForm, UsedAt } from './Servers'
 import { SyncRow } from './SyncRow'
 
 /*
  * The app for the computer: where the files are, where the address book is, and the server that runs
  * there. The same page is asked for the first time and later stands in the settings. Only in that app.
  */
-
-const DOWNLOAD = 'https://github.com/thomasrosen/contacts.thomasrosen.me/releases/download/mac-app/Contacts.zip'
-const useOpen = create<{ open: boolean }>(() => ({ open: false }))
-export const openDesktop = () => useOpen.setState({ open: true })
 
 /** One of several ways: a click takes it. */
 const Way = ({ on, title, about, onClick }: { on: boolean; title: string; about: string; onClick: () => void }) => (
@@ -44,6 +35,7 @@ const Way = ({ on, title, about, onClick }: { on: boolean; title: string; about:
     <Check className={on ? 'size-5 shrink-0 text-blue-600 dark:text-blue-400' : 'invisible size-5 shrink-0'} />
   </ListRow>
 )
+type Report = NonNullable<DesktopState['report']>
 const About = ({ children }: { children: ReactNode }) => <p className="px-3 py-2.5 text-xs text-muted-foreground">{children}</p>
 const field = 'h-9 min-w-0 flex-1 text-base md:text-sm'
 
@@ -190,8 +182,49 @@ function Servers({ list, onChange }: { list: Added[]; onChange: (list: Added[]) 
   )
 }
 
+/** How the server on this computer stands, in one word if all is well, and what can be done about it. */
+function Running({ r }: { r: Report }) {
+  const line = r.lines.find((l) => l.bad) ?? (r.state === 'running' ? undefined : r.lines[0]), bad = !!line?.bad
+  return (
+    <div className="flex min-h-11 flex-wrap items-center gap-2 px-3 py-1.5 text-sm">
+      {bad && <TriangleAlert className="size-4.5 shrink-0 text-amber-600" />}
+      <span className="min-w-0 flex-1">
+        {line ? textOfLine(line) : tr('desktop.running')}
+        {r.why && <span className="block text-xs wrap-anywhere text-muted-foreground">{r.why}</span>}
+      </span>
+      <span className="flex flex-wrap gap-2">
+        {r.state === 'running' && <Act label={tr('archive.pause')} what="pause" />}
+        {r.state === 'paused' && <Act label={tr('archive.resume')} what="resume" />}
+        {r.state === 'failed' && <Act label={tr('archive.restart')} what="restart" />}
+        {r.state === 'no-database' && r.database === 'cloud' && <Act label={tr('archive.new-database')} what="new-database" />}
+        {r.trusted === false && <Act label={tr('archive.trust')} what="trust" />}
+      </span>
+    </div>
+  )
+}
+
+/** At which addresses other programs and devices get in, now. */
+function Reach({ r }: { r: Report }) {
+  if (!r.addresses?.length) return null
+  // with and without https it is the same address: only the one browsers take
+  const here = r.addresses.filter((a) => /\/\/localhost:/.test(a)).slice(0, 1), away = r.password ? r.addresses.filter((a) => !/\/\/localhost:/.test(a)) : []
+  return (
+    <>
+      <SettingRow label={tr('desktop.address-here')} className="items-start py-3">
+        <Addresses list={here} />
+      </SettingRow>
+      {!!away.length && (
+        <SettingRow label={tr('desktop.address-network')} className="items-start py-3">
+          <Addresses list={away} />
+        </SettingRow>
+      )}
+      <About>{tr('desktop.address-how')}</About>
+    </>
+  )
+}
+
 /** What is set, with a button to save. `first`: nothing is set yet, and nobody is signed in. */
-function DesktopForm({ state, first, onDone }: { state: DesktopState; first?: boolean; onDone: (since?: string) => void }) {
+function DesktopForm({ state, first, between, onDone }: { state: DesktopState; first?: boolean; /** below whether it runs */ between?: ReactNode; onDone: (since?: string) => void }) {
   const [form, setForm] = useState<Form>(() => (first ? { ...formOf(state), files: 'here' } : formOf(state))), [error, setError] = useState(''), [busy, setBusy] = useState(false), [made, setMade] = useState(false), [copied, setCopied] = useState(false), [asking, setAsking] = useState(false), [servers, setServers] = useState<Added[]>([]), id = useId()
   const set = (more: Partial<Form>) => (setForm((f) => ({ ...f, ...more })), setError(''))
   // the window is signed in to the first cloud, or to the first server at all
@@ -254,8 +287,9 @@ function DesktopForm({ state, first, onDone }: { state: DesktopState; first?: bo
       <span className="truncate text-muted-foreground" title={form.folder}>
         {form.folder}
       </span>
+      {!first && r?.folder && r.folder === form.folder && r.state !== 'no-folder' && <Act label={tr('archive.folder-show')} what="show-folder" />}
       <Button type="button" variant="secondary" size="sm" onClick={() => void choose()}>
-        {tr('archive.folder-choose')}
+        {first || !form.folder ? tr('archive.folder-choose') : tr('desktop.folder-change')}
       </Button>
     </SettingRow>
   )
@@ -270,8 +304,8 @@ function DesktopForm({ state, first, onDone }: { state: DesktopState; first?: bo
           else void submit()
         }}
       >
-        <Group title={tr('desktop.this-computer')}>
-          {!first && (
+        {!first && (
+          <Group>
             <SwitchRow
               label={
                 <>
@@ -282,20 +316,24 @@ function DesktopForm({ state, first, onDone }: { state: DesktopState; first?: bo
               checked={here}
               onChange={(on) => set({ files: on ? 'here' : 'cloud' })}
             />
-          )}
-          {here && (
-            <>
+            {here && settings.server && r && <Running r={r} />}
+          </Group>
+        )}
+        {between}
+        {here && (
+          <>
+            <Group title={tr('desktop.place')}>
               {folder}
-              {first && (
-                <SettingRow label={tr('desktop.database')}>
-                  <span className="text-muted-foreground">{tr('desktop.database-here')}</span>
-                </SettingRow>
-              )}
+              <SettingRow label={tr('desktop.database')}>
+                <span className="text-muted-foreground">{first || r?.database !== 'cloud' ? tr('desktop.database-here') : tr('archive.cloud')}</span>
+              </SettingRow>
               {askCloud && (
                 <SettingRow label={tr('archive.cloud-password')}>
                   <Input type="password" autoComplete="current-password" aria-label={tr('archive.cloud-password')} className={field} value={form.cloudPassword} onChange={(e) => set({ cloudPassword: e.target.value })} />
                 </SettingRow>
               )}
+            </Group>
+            <Group title={tr('desktop.access')}>
               <SettingRow label={tr('archive.name')}>
                 <Input aria-label={tr('archive.name')} className={field} value={form.name} onChange={(e) => set({ name: e.target.value })} />
               </SettingRow>
@@ -313,9 +351,10 @@ function DesktopForm({ state, first, onDone }: { state: DesktopState; first?: bo
               {made && <About>{tr('desktop.password-copy')}</About>}
               <ChoiceRow label={tr('desktop.host')} value={form.host} options={hosts} onChange={(host) => set({ host })} />
               <TextRow label={tr('desktop.port')} inputMode="numeric" value={form.port} onChange={(port) => set({ port })} />
-            </>
-          )}
-        </Group>
+              {!first && settings.server && r && <Reach r={r} />}
+            </Group>
+          </>
+        )}
         {here && (
           <>
             <Role form={form} set={set} stored={!!r?.config?.r2} />
@@ -330,7 +369,7 @@ function DesktopForm({ state, first, onDone }: { state: DesktopState; first?: bo
         </Notice>
       )}
       {changed && (
-        <div className="mx-3 mb-6">
+        <div className="sticky bottom-0 z-10 bg-linear-to-t from-muted from-70% px-3 pt-4 pb-3">
           <Button type="submit" form={id} size="lg" className="h-11 w-full text-base" disabled={busy}>
             {busy && <Loader className="animate-spin" />}
             {tr('common.save')}
@@ -357,163 +396,15 @@ function DesktopForm({ state, first, onDone }: { state: DesktopState; first?: bo
   )
 }
 
-/** How the server on this computer stands, and what can be done about it. */
-function Standing({ state: { report: r, settings } }: { state: DesktopState }) {
-  if (!settings.server || !r) return null
-  const running = r.state === 'running'
-  return (
-    <Group title={tr('desktop.status')}>
-      {r.lines.map((l) => ({ ...l, text: textOfLine(l) })).map((l) => (
-        <div key={l.text} className="flex items-center gap-3 px-3 py-2.5 text-sm">
-          {l.bad && <TriangleAlert className="size-4.5 shrink-0 text-amber-600" />}
-          <span className="min-w-0 flex-1">
-            {l.text}
-            {l.part !== undefined && (
-              <span className="mt-2 block text-blue-600 dark:text-blue-400">
-                <ProgressBar wide progress={l.part} label={l.text} />
-              </span>
-            )}
-          </span>
-        </div>
-      ))}
-      {r.why && <About>{r.why}</About>}
-      <div className="flex flex-wrap gap-2 px-3 py-2.5">
-        {running && <Act label={tr('archive.pause')} what="pause" />}
-        {r.state === 'paused' && <Act label={tr('archive.resume')} what="resume" />}
-        {r.state === 'failed' && <Act label={tr('archive.restart')} what="restart" />}
-        {r.state === 'no-database' && r.database === 'cloud' && <Act label={tr('archive.new-database')} what="new-database" />}
-        {r.trusted === false && <Act label={tr('archive.trust')} what="trust" />}
-        {r.state !== 'no-folder' && <Act label={tr('archive.folder-show')} what="show-folder" />}
-      </div>
-    </Group>
-  )
-}
-
-/** At which addresses other programs and devices get in. */
-function Addresses({ state: { report: r, settings } }: { state: DesktopState }) {
-  const [copied, setCopied] = useState('')
-  if (!settings.server || !r?.addresses?.length) return null
-  // with and without https it is the same address: only the one browsers take
-  const here = r.addresses.filter((a) => /\/\/localhost:/.test(a)).slice(0, 1), away = r.password ? r.addresses.filter((a) => !/\/\/localhost:/.test(a)) : []
-  const row = (label: string, list: string[]) => (
-    <SettingRow label={label} className="items-start py-3">
-      <span className="grid min-w-0 justify-items-end gap-1.5">
-        {list.map((a) => (
-          <button key={a} type="button" title={tr('common.copy')} className="flex max-w-full items-center gap-1.5 text-muted-foreground hover:text-foreground" onClick={() => void navigator.clipboard.writeText(a).then(() => setCopied(a))}>
-            <span className="truncate">{a}</span>
-            {copied === a ? <Check className="size-4 shrink-0" /> : <Copy className="size-4 shrink-0" />}
-          </button>
-        ))}
-        {!list.length && <span className="text-muted-foreground">{tr('desktop.address-network-off')}</span>}
-      </span>
-    </SettingRow>
-  )
-  return (
-    <Group title={tr('desktop.addresses')}>
-      {row(tr('desktop.address-here'), here)}
-      {row(tr('desktop.address-network'), away)}
-      <About>{tr('desktop.address-how')}</About>
-    </Group>
-  )
-}
-
-/** Opening by itself, and new versions of what runs on this computer. */
-function AppGroup({ state: { settings, update, version, commit } }: { state: DesktopState }) {
-  const ready = update.phase === 'ready', [news, setNews] = useState<Release[]>([])
-  useEffect(() => {
-    if (!ready) return
-    let on = true
-    void whatsNew(version).then((all) => on && setNews(all))
-    return () => void (on = false)
-  }, [ready, version])
-  const note = { none: update.at ? tr('desktop.update-none') : '', loading: tr('desktop.update-loading'), ready: update.version && tr('changelog.version', { version: update.version }), failed: tr('desktop.update-failed'), 'app-too-old': tr('desktop.update-old-about') }[update.phase]
-  return (
-    <Group title={tr('desktop.app')}>
-      <SwitchRow label={tr('archive.login-start')} checked={settings.atLogin} onChange={(atLogin) => void desktop!.setApp({ atLogin })} />
-      <SwitchRow
-        label={
-          <>
-            {tr('desktop.auto-update')}
-            <span className="block text-xs text-muted-foreground">{tr('desktop.auto-update-about')}</span>
-          </>
-        }
-        checked={settings.autoUpdate}
-        onChange={(autoUpdate) => void desktop!.setApp({ autoUpdate })}
-      />
-      <div className="flex items-center gap-3 px-3 py-2.5">
-        <RowText title={tr('desktop.version', { version, commit })} sub={note} wrap />
-        {update.phase === 'app-too-old' ? (
-          <Button size="sm" nativeButton={false} render={<a href={DOWNLOAD} />}>
-            {tr('desktop.update-old')}
-          </Button>
-        ) : ready ? (
-          <Button type="button" size="sm" onClick={() => void desktop!.do('take-update')}>
-            {tr('desktop.update-ready')}
-          </Button>
-        ) : (
-          <Button type="button" size="sm" variant="secondary" disabled={update.phase === 'loading'} onClick={() => void desktop!.do('search-update')}>
-            <RefreshCw /> {tr('common.search')}
-          </Button>
-        )}
-      </div>
-      {update.newApp && update.phase !== 'app-too-old' && (
-        <div className="flex items-center gap-3 px-3 py-2.5">
-          <RowText title={tr('desktop.new-app')} sub={tr('desktop.new-app-about')} wrap />
-          <Button size="sm" nativeButton={false} render={<a href={DOWNLOAD} />}>
-            {tr('desktop.update-old')}
-          </Button>
-        </div>
-      )}
-      {ready && news.map((r) => <ReleaseNotes key={r.version} release={r} />)}
-    </Group>
-  )
-}
-
-/** Everything about the server on this computer. */
-export function DesktopSettings({ state, onClose }: { state: DesktopState; onClose: () => void }) {
+/** The server on this computer: whether it runs, how much is on it, and everything that was asked when it was set up. */
+export function ComputerPage({ state, row }: { state: DesktopState; row: ServerRow }) {
   const [saved, setSaved] = useState(0)
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <SheetHeader
-        left={
-          <RoundButton title={tr('common.close')} onClick={onClose}>
-            <X />
-          </RoundButton>
-        }
-        title={tr('desktop.this-computer')}
-        subtitle={saved ? tr('desktop.saved') : undefined}
-      />
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2">
-        <Standing state={state} />
-        <ServerList />
-        <Addresses state={state} />
-        {/* begins anew with what is set once the server said it */}
-        <DesktopForm key={`${saved} ${state.settings.server} ${state.report?.folder} ${state.report?.database} ${state.report?.name} ${state.report?.network} ${JSON.stringify(state.report?.config)}`} state={state} onDone={() => setSaved((n) => n + 1)} />
-        <AppGroup state={state} />
-      </div>
-    </div>
-  )
-}
-
-/** In the settings, and opened by the menu of the app. Lets the window in to the files on this computer, too. */
-export function DesktopDialog() {
-  const state = useDesktop(), { open } = useOpen(), wanted = state?.open, { state: running, id, database } = state?.report ?? {}
-  useEffect(() => {
-    if (!wanted) return
-    openDesktop()
-    void desktop!.do('opened')
-  }, [wanted])
-  useEffect(() => {
-    if (running !== 'running') return
-    const join = () => void joinHere().catch(() => {})
-    join()
-    const timer = setInterval(join, 60_000)
-    return () => clearInterval(timer)
-  }, [running, id, database])
-  return (
-    <SheetDialog open={open} onOpenChange={(o) => useOpen.setState({ open: o })} label={tr('desktop.this-computer')}>
-      {open && state && <DesktopSettings state={state} onClose={() => useOpen.setState({ open: false })} />}
-    </SheetDialog>
+    <>
+      {/* begins anew with what is set once the server said it */}
+      <DesktopForm key={`${saved} ${state.settings.server} ${state.report?.folder} ${state.report?.database} ${state.report?.name} ${state.report?.network} ${JSON.stringify(state.report?.config)}`} state={state} between={state.settings.server && <ServerSpace row={row} />} onDone={() => setSaved((n) => n + 1)} />
+      {state.settings.server && <ServerFacts row={row} />}
+    </>
   )
 }
 
@@ -551,7 +442,11 @@ export function DesktopStart({ login, onDone }: { login: ReactNode; onDone: (sin
                 <HardDrive className="size-4" /> {tr('desktop.not-running')}
               </p>
             )}
-            <Standing state={state} />
+            {state.report && (
+              <Group title={tr('desktop.status')}>
+                <Running r={state.report} />
+              </Group>
+            )}
           </>
         ) : (
           <DesktopForm state={state} first onDone={(since) => (setAgain(false), since && onDone(since))} />

@@ -31,6 +31,8 @@ export class Updates {
   private fetch: typeof fetch
   private changed: () => void
   private running?: Promise<void>
+  private next?: About
+  private taking?: Promise<boolean>
   private timer?: ReturnType<typeof setInterval>
   constructor(shell: Shell, from: string, fetchIt: typeof fetch, changed: () => void) {
     this.shell = shell
@@ -49,9 +51,11 @@ export class Updates {
     this.changed()
   }
 
-  /** Is there a newer one? Then it is loaded, and waits until it is taken. */
+  /** Is there a newer one? Nothing of it is loaded before somebody takes it: the app always starts the newest one it has. */
   look = (): Promise<void> => (this.running ??= this.load().finally(() => (this.running = undefined)))
   private async load() {
+    // one that is being loaded is not looked past
+    if (this.taking) return
     const before = this.state, at = Date.now()
     try {
       const res = await this.fetch(`${this.from}/desktop/latest.json`, { cache: 'no-store', signal: AbortSignal.timeout(20_000) })
@@ -62,15 +66,28 @@ export class Updates {
       // only the website is a newer one
       if (Object.keys(this.shell.about.files).every((name) => about.files[name]?.sha256 === this.shell.about.files[name].sha256)) return this.set({ phase: 'none', at })
       if (about.shell > this.shell.shell) return this.set({ phase: 'app-too-old', version: about.version, at })
-      const dir = join(this.shell.versions, String(about.built))
-      if (!existsSync(dir)) {
-        this.set({ phase: 'loading', version: about.version })
-        await this.get(about, dir)
-      }
+      this.next = about
       this.set({ phase: 'ready', version: about.version, at })
     } catch (err) {
       console.error('update', err)
       this.set(before.phase === 'ready' ? before : { phase: 'failed', at })
+    }
+  }
+  /** Loads the one that was found. True when it is all there, for the next start. */
+  take = (): Promise<boolean> => (this.taking ??= this.fetchNext().finally(() => (this.taking = undefined)))
+  private async fetchNext() {
+    await this.running
+    const about = this.next
+    if (this.state.phase !== 'ready' || !about) return false
+    const dir = join(this.shell.versions, String(about.built)), { version, at } = this.state
+    this.set({ phase: 'loading', version, at })
+    try {
+      if (!existsSync(dir)) await this.get(about, dir)
+      return true
+    } catch (err) {
+      console.error('update', err)
+      this.set({ phase: 'failed', at })
+      return false
     }
   }
   private async get(about: About, dir: string) {
