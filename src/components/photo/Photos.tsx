@@ -2,7 +2,7 @@ import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { locale, number, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader, Play, ScanFace, TriangleAlert, X } from '@/components/icons'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
@@ -11,11 +11,12 @@ import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { LOOSE, pictureIn, type Token } from '@/model/filter'
 import { photos } from '@/model/documents'
-import { hasPicture, isPicture, isVideo, mediaKind, TRASH_DAYS, type Media, type Shape } from '@/model/media'
+import { hasPicture, isDocument, isPicture, isVideo, mediaKind, TRASH_DAYS, type Media, type Shape } from '@/model/media'
 import { useManyPhotos, usePhotoCount, usePhotoCounts, type Shown } from '@/model/mediaMany'
 import { isLoose, monthTitle } from '@/model/mediaFilter'
-import { library, mediaOf, useMediaVersion, useUpload, want } from '@/model/mediaStore'
+import { library, mediaOf, mediaWith, useMediaVersion, useUpload, want } from '@/model/mediaStore'
 import { collator, displayName, getThing, idsOf, isDeleted, kindOf, liveThings, resolveWho } from '@/model/ops'
+import { profileMedia } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
 import { spotOn } from '@/model/faceOf'
 import { bySamePerson } from '@/model/faceMatch'
@@ -29,6 +30,7 @@ import { SwitchRow } from '../calendar/setting-row'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
 import { AlbumsButton } from '../MainViewSwitch'
+import { ThingAvatar } from '../ThingAvatar'
 import { PersonPicker } from '../PersonPicker'
 import { addFiles, pickPhotos } from '../pickPhotos'
 import { pick } from '../prints'
@@ -342,7 +344,9 @@ function Albums() {
                 <h2 className="mt-8 mb-3 text-xl font-semibold tracking-tight">{title}</h2>
                 <div className={albumGrid}>
                   {list.map((a) => (
-                    <AlbumCard key={a.token.id} id={a.token.id} name={a.name} count={a.count} cover={a.cover} shape={a.shape} onOpen={() => open(a.token)} />
+                    <AlbumCard key={a.token.id} id={a.token.id} name={a.name} count={a.count} cover={a.cover} shape={a.shape} onOpen={() => open(a.token)}>
+                      {kindOf(getThing(doc, a.token.id)) === KIND.person && <PersonStack id={a.token.id} newest={a.cover} />}
+                    </AlbumCard>
                   ))}
                 </div>
               </section>
@@ -372,13 +376,29 @@ function Albums() {
 }
 const albumGrid = 'grid grid-cols-2 gap-x-3 gap-y-5 @lg:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-5 @6xl:grid-cols-7'
 
-function AlbumCard({ id, name, count, cover, shape, onOpen }: { id?: string; name: string; count: number; cover?: Media; shape?: Shape; onOpen: () => void }) {
+function AlbumCard({ id, name, count, cover, shape, onOpen, children }: { id?: string; name: string; count: number; cover?: Media; shape?: Shape; onOpen: () => void; /** instead of the cover */ children?: ReactNode }) {
   return (
     <button className="group min-w-0 text-left" data-person-menu={id} onClick={onOpen}>
-      {cover ? <MediaCrop m={cover} shape={shape} size={220} className="aspect-square w-full rounded-2xl transition duration-300 group-hover:brightness-95" /> : <span className="flex aspect-square w-full items-center justify-center rounded-2xl bg-foreground/5"><Images className="size-10 text-muted-foreground/60" /></span>}
+      {children || (cover ? <MediaCrop m={cover} shape={shape} size={220} className="aspect-square w-full rounded-2xl transition duration-300 group-hover:brightness-95" /> : <span className="flex aspect-square w-full items-center justify-center rounded-2xl bg-foreground/5"><Images className="size-10 text-muted-foreground/60" /></span>)}
       <span className="mt-2 block truncate text-base leading-5 font-medium">{name}</span>
       <span className="block text-sm text-muted-foreground tabular-nums">{count.toLocaleString(locale)}</span>
     </button>
+  )
+}
+
+/** Up to three photos somebody is on, on top the one their profile picture is from; before them the round profile picture. */
+function PersonStack({ id, newest }: { id: string; newest?: Media }) {
+  const { doc } = useApp()
+  const t = getThing(doc, id), from = profileMedia(t)
+  // only those in memory: older ones are not fetched for every person
+  const all = [from ? mediaOf(from) : undefined, newest, ...mediaWith(doc, id, true)].filter((m) => !!m && !m.deletedAt && hasPicture(m) && !isDocument(m)) as Media[]
+  const [top, ...under] = [...new Map(all.map((m) => [m.id, m])).values()].slice(0, 3)
+  return (
+    <span className="photo-stack map-photo-lift aspect-square w-full">
+      {under.map((m, i) => <Under key={m.id} id={m.id} i={i} />)}
+      {top && <MediaCrop m={top} size={220} className="map-print" />}
+      <ThingAvatar thing={t} size={120} mark={false} className="stack-face" />
+    </span>
   )
 }
 
