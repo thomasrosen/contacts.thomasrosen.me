@@ -19,10 +19,12 @@ Wer angemeldet ist, sieht alles, mit [eigenem Konto](help:accounts) oder dem gem
 
 Neben der Cloud kann ein eigener Computer das Adressbuch und die Originale aller Dateien aufheben. Dafür gibt es die Desktop-App. Unter Einstellungen > Server werden Server verbunden.
 
-Er kann auch aufschreiben, was in [Aufnahmen](help:recordings) und Videos gesagt wird, ohne Cloud. In den Einstellungen der Desktop-App steht dafür „Transkripte“ mit zwei Modellen, die einmal geladen werden (etwa 600 MB):
+Er kann auch aufschreiben, was in [Aufnahmen](help:recordings) und Videos gesagt wird, ohne Cloud. Dafür lädt er einmal ein KI-Modell mit etwa 600 MB. Solange er keines hat, bietet die App es bei jeder Aufnahme ohne Transkript an, auch im Browser oder am Handy. Dort angemeldet sein genügt. Geladen und entfernt wird es auch unter Einstellungen > Entwickler-Tools > KI oder in den Einstellungen der Desktop-App unter „Transkripte“. Immer nur eines von beiden:
 
 - **Parakeet:** schnell, 25 europäische Sprachen, auf Mac, Windows und Linux
 - **Whisper:** etwas genauer, rund 100 Sprachen, nur auf Macs mit Apple-Chip
+
+In der Cloud laufen keine eigenen Modelle, deshalb wird dort nichts angeboten.
 
 ## Sicherungen
 

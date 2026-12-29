@@ -14,7 +14,7 @@ import { cloudUrl, fileSessions, sessionFile } from './sessions'
 import { isIP } from 'node:net'
 import { bytesOf } from '../server/size'
 import { Bucket, type R2 } from './r2'
-import { isSpeechModel, Speech, speechModels, type SpeechStatus } from './speech'
+import { Ears, isSpeechModel, speechModels, type SpeechStatus } from './speech'
 import { speechChild } from './speechChild'
 import { openDoor } from './web'
 import { compare, VERSION } from '../version'
@@ -181,18 +181,18 @@ async function run() {
   /** the app on this computer gets in with it (desktop/); a new one with every start */
   const ticket = process.env.CONTACTS_TICKET || undefined
   const speeches = join(dirname(file), 'speech'), model = config.speech && isSpeechModel(config.speech) ? config.speech : undefined
-  const say = (status: Status) => process.connected && process.send!({ ...status, speech: speech?.status() } satisfies Told)
+  const say = (status: Status) => process.connected && process.send!({ ...status, speech: speech.status() } satisfies Told)
   // a disk that was pulled out shows here first: better to end than to go on with half of it
   process.on('uncaughtException', (err) => (console.error(err), process.exit(4)))
   process.on('unhandledRejection', (err) => (console.error(err), process.exit(4)))
   const secure = certificateOf(file, config)
   let told = false
-  Speech.tidy(speeches, model)
-  const speech = model && new Speech(speeches, model, () => told && say(archive.status()))
+  // chosen in the app: only that is changed in the file, whatever else was written there meanwhile
+  const speech = new Ears(speeches, model, () => told && say(archive.status()), (speech) => writeConfig(file, { ...readConfig(file)!, speech }))
   const archive = await openArchive(config, accessTo, say, () => (config.password ? addressesOf(config, !!secure) : []), ticket), door = openDoor(config, archive, secure, speech)
   const end = () => {
     door.close()
-    speech?.stop()
+    void speech.stop()
     archive.stop()
     process.exit(0)
   }
