@@ -42,7 +42,7 @@ jobs:
           echo "key=$key" >> "$GITHUB_OUTPUT"
           if [ "$key" = "$there" ]; then echo "build=no"; else echo "build=yes"; fi >> "$GITHUB_OUTPUT"
           key=$(node scripts/appKey.ts . win32)
-          there=$(gh release download mac-app --pattern app-key-windows.txt --output - 2>/dev/null || true)
+          there=$(gh release download windows-app --pattern app-key-windows.txt --output - 2>/dev/null || true)
           echo "for Windows, here: $key, to download: ${there:-none}"
           echo "key_windows=$key" >> "$GITHUB_OUTPUT"
           if [ "$key" = "$there" ]; then echo "build_windows=no"; else echo "build_windows=yes"; fi >> "$GITHUB_OUTPUT"
@@ -109,12 +109,19 @@ jobs:
       name: production
       url: https://contacts.thomasrosen.me
     env:
-      # the page the app links to: which file is for whom stands above the list of files
-      NOTES: |
-        Contacts als App für den Computer. Aktualisiert sich danach selbst.
+      # one release for each app, the page the app links to: what it is for stands above the list of files
+      NOTES_MAC: |
+        Contacts als App für den Mac (Apple-Chip, ab macOS 14). Aktualisiert sich danach selbst.
 
-        - **Mac** (Apple-Chip, ab macOS 14): [Contacts.zip](https://github.com/${{ github.repository }}/releases/download/mac-app/Contacts.zip). Beim ersten Öffnen in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“.
-        - **Windows** (64 Bit): [Contacts.exe](https://github.com/${{ github.repository }}/releases/download/mac-app/Contacts.exe). Beim ersten Öffnen auf „Weitere Informationen“ und „Trotzdem ausführen“.
+        [Contacts.zip](https://github.com/${{ github.repository }}/releases/download/mac-app/Contacts.zip) laden. Beim ersten Öffnen in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“.
+
+        Für Windows: [Contacts für Windows](https://github.com/${{ github.repository }}/releases/tag/windows-app)
+      NOTES_WINDOWS: |
+        Contacts als App für Windows (64 Bit). Aktualisiert sich danach selbst.
+
+        [Contacts.exe](https://github.com/${{ github.repository }}/releases/download/windows-app/Contacts.exe) laden. Beim ersten Öffnen auf „Weitere Informationen“ und „Trotzdem ausführen“.
+
+        Für den Mac: [Contacts für den Mac](https://github.com/${{ github.repository }}/releases/tag/mac-app)
     steps:
       - uses: actions/checkout@v7
         with:
@@ -148,12 +155,10 @@ jobs:
           # the name it had in 1.1.0, for windows that are still open
           cp Contacts.zip Contacts-Archiv.zip
           gh release view mac-app >/dev/null 2>&1 || gh release create mac-app --target "$GITHUB_SHA" --title Contacts --notes ""
-          gh release edit mac-app --title Contacts --notes "$NOTES"
           gh release upload mac-app Contacts.zip Contacts-Archiv.zip --clobber
           # last: without it the next deploy builds the app once more
           gh release upload mac-app app-key.txt --clobber
 
-      # beside the one for the Mac: the name of the release is from when there was only that one
       - if: needs.look.outputs.build_windows == 'yes'
         uses: actions/download-artifact@v4
         with:
@@ -167,10 +172,17 @@ jobs:
         run: |
           cd app-windows
           printf %s "$KEY" > app-key-windows.txt
-          gh release view mac-app >/dev/null 2>&1 || gh release create mac-app --target "$GITHUB_SHA" --title Contacts --notes ""
-          gh release edit mac-app --title Contacts --notes "$NOTES"
-          gh release upload mac-app Contacts.exe --clobber
-          gh release upload mac-app app-key-windows.txt --clobber
+          gh release view windows-app >/dev/null 2>&1 || gh release create windows-app --target "$GITHUB_SHA" --title Contacts --notes ""
+          gh release upload windows-app Contacts.exe --clobber
+          gh release upload windows-app app-key-windows.txt --clobber
+
+      # each time, so that new words here don't wait until an app is built again
+      - name: Say which release is for whom
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release edit mac-app --title "Contacts für den Mac" --notes "$NOTES_MAC"
+          gh release edit windows-app --title "Contacts für Windows" --notes "$NOTES_WINDOWS"
 
       - run: npx wrangler deploy
         env:

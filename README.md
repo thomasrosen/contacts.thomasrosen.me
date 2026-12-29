@@ -103,12 +103,12 @@ Electron: ein Fenster mit der Webseite selbst (offline wie im Browser durch den 
 - **Selten neu gebaut:** Fest in der App stehen nur Electron, `desktop/shell.cjs` und ein kleines Swift-Programm für Vorschauen (HEIC, RAW, Filme, PDF), Apples KI-Modell und das Auswerfen von Festplatten (`desktop/mac`). Menüs, Fenster und Server (`src/desktop`, `src/archive`) sind drei Dateien, die `scripts/desktop.ts` bei jedem Bauen der Webseite nach `/desktop/` legt.
 - **Neue Versionen:** `src/desktop/updates.ts` sieht beim Start, alle 6 Stunden und immer, wenn auch die App nach ihrer sucht, in `/desktop/latest.json` nach. Geladen, mit den Prüfsummen verglichen und gestartet wird erst, wenn jemand unter „Benachrichtigungen“ auf „Aktualisieren“ drückt (`Updates.tsx`), für die App und den Server getrennt. Startet eine Version zweimal nicht, nimmt `shell.cjs` wieder die davor.
 - Braucht eine neue Version mehr, als ältere Apps können, `SHELL` in `desktop/shell.cjs` und `scripts/desktop.ts` erhöhen: Dann bittet die App, sie neu zu laden.
-- `npm run build:desktop` baut sie nach `dist-app`. `deploy.yml` tut das nur, wenn sich etwas ändert, das sie nicht selbst laden kann (`scripts/appKey.ts`: Electron, `desktop/shell.cjs`, `desktop/build.mjs`, `desktop/mac`, das Icon). Dann wartet die Website etwa 3 Minuten darauf, und beides erscheint zusammen: erst die App als Release `mac-app`, gleich danach die Website. Ältere Apps gehen weiter und sagen, dass es eine neue gibt
+- `npm run build:desktop` baut sie nach `dist-app`. `deploy.yml` tut das nur, wenn sich etwas ändert, das sie nicht selbst laden kann (`scripts/appKey.ts`: Electron, `desktop/shell.cjs`, `desktop/build.mjs`, `desktop/mac`, das Icon). Dann wartet die Website etwa 3 Minuten darauf, und beides erscheint zusammen: erst die App als Release (`mac-app`, `windows-app`), gleich danach die Website. Ältere Apps gehen weiter und sagen, dass es eine neue gibt
 - Vorher probiert GitHub sie im Pull Request auf einem Mac aus (Actions, „Mac“), auch nur dann. Nach Änderungen an `src/desktop` reicht `desktop/test.mjs` auf dem eigenen Rechner oder „Mac“ von Hand
 - Ihre Einstellungen liegen weiter unter „Contacts Archiv“, wie sie in Version 1.1.0 hieß
 - Sie ist nicht bei Apple beglaubigt: Beim ersten Öffnen in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“.
 
-In der App stehen unter „Server“ immer beide zum Herunterladen, als Link zum Release auf GitHub.
+In der App stehen unter „Server“ immer beide zum Herunterladen, je als Link zu ihrem eigenen Release auf GitHub.
 
 **Windows** (64 Bit): dieselbe App, `npm run build:windows` baut sie auf einem Windows-Rechner mit [NSIS](https://nsis.sourceforge.io) nach `dist-app`, mit dem Installer `dist-installer/Contacts.exe`.
 
