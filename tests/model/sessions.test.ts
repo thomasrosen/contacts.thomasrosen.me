@@ -14,8 +14,8 @@ import type { Archive } from '@/archive/archive'
 import { Access, signIn, type Kept, type SessionStore } from '@/model/session'
 import { addressesOf, addressOf } from '@/model/servers'
 import { AddressBook, type Client } from '@/server/book'
-import { Door, serve } from '@/server/http'
-import { hashPassword, passwordOf } from '@/server/password'
+import { Door, openWithout, serve } from '@/server/http'
+import { Guesses, hashPassword, netOf, passwordOf } from '@/server/password'
 import { memory } from './library'
 
 /* Signing in: src/server/sessions.ts, src/model/session.ts. */
@@ -178,6 +178,38 @@ test('Wer rät, muss warten; ein Gerät mit altem Passwort sperrt niemanden aus'
   for (let i = 0; i < 9; i++) expect(await from('1.1.1.1', `geraten ${i}`)).toBe(401)
   expect(await from('1.1.1.1', PASSWORD)).toBe(429)
   expect(await from('2.2.2.2', PASSWORD)).toBe(204)
+})
+
+test('Viele Adressen helfen beim Raten nicht: IPv6 zählt je Anschluss, und alle zusammen haben eine Grenze', async () => {
+  // one connection at home has 2^64 addresses of its own
+  expect(netOf('2a02:8109:1a3f:7c00:1c2d:3e4f:5a6b:7c8d')).toBe(netOf('2a02:8109:1a3f:7c00::1'))
+  expect(netOf('2a02:8109:1a3f:7c00::1')).not.toBe(netOf('2a02:8109:1a3f:7c01::1'))
+  expect([netOf('::1'), netOf('2001:db8::5'), netOf('2001:DB8:0:0:8::5'), netOf('fe80::1%en0')]).toEqual(['0:0:0:0::/64', '2001:db8:0:0::/64', '2001:db8:0:0::/64', 'fe80:0:0:0::/64'])
+  expect([netOf('203.0.113.7'), netOf('::ffff:203.0.113.7'), netOf('')]).toEqual(['203.0.113.7', '203.0.113.7', ''])
+  const s = await server(), from = (ip: string, key: string) => s.ask('/api/check', { headers: { 'cf-connecting-ip': ip, 'x-access-key': key } }).then((r) => r.status)
+  for (let i = 0; i < 10; i++) expect(await from(`2a02:8109:1a3f:7c00::${i + 1}`, `geraten ${i}`)).toBe(401)
+  expect(await from('2a02:8109:1a3f:7c00::ffff', PASSWORD)).toBe(429)
+  expect(await from('2a02:8109:1a3f:7c01::1', PASSWORD)).toBe(204)
+
+  // every guess from somewhere else: after 100 only those get in with the password that had it right before
+  vi.useFakeTimers({ toFake: ['Date'] })
+  const g = new Guesses()
+  g.passed('app 9.9.9.9')
+  for (let i = 0; i < 99; i++) await g.failed(`app 10.0.${i >> 8}.${i & 255}`, `geraten ${i}`)
+  // the same wrong one again is no guess, wherever it comes from
+  await g.failed('app 10.0.0.0', 'geraten 0')
+  expect(g.blocked('app 7.7.7.7')).toBe(false)
+  await g.failed('app 10.9.9.9', 'noch eins')
+  expect([g.blocked('app 7.7.7.7'), g.blocked('iphone 7.7.7.7'), g.blocked('app 9.9.9.9')]).toEqual([true, true, false])
+  vi.setSystemTime(Date.now() + 10 * 60_000 + 1)
+  expect(g.blocked('app 7.7.7.7')).toBe(false)
+  await g.failed('app 10.9.9.9', 'neue Runde')
+  expect(g.blocked('app 7.7.7.7')).toBe(false)
+})
+
+test('Ohne Passwort ist ein Server nur auf dem eigenen Computer offen', () => {
+  for (const host of ['localhost', 'app.localhost', '127.0.0.1', '192.168.1.20', '[::1]', 'mac.local']) expect(openWithout(host)).toBe(true)
+  for (const host of ['contacts.thomasrosen.me', 'localhost.example.org', 'local', 'example.localhost.de', '127.0.0.1.example.org']) expect(openWithout(host)).toBe(false)
 })
 
 test('Das Passwort kann als Prüfsumme hinterlegt sein', async () => {

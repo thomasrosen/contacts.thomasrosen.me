@@ -1,7 +1,7 @@
 import { uid } from '../model/ids'
 import { importPublic, SESSION_DAYS, signedText, TOKEN, verify, type Opened, type Renewal, type ServerIs, type SignIn } from '../model/session'
 import { DAY } from './backups'
-import type { Guesses, Password } from './password'
+import { netOf, type Guesses, type Password } from './password'
 import type { Sql } from './ports'
 import type { Signer } from './signed'
 
@@ -75,11 +75,14 @@ export class Sessions {
 
   /** 200: may come in. Only wrong passwords are counted, not tokens that are over. */
   private async mayEnter(password: string, ip: string): Promise<200 | 401 | 429> {
-    const { password: right, guesses } = this.host, from = `app ${ip}`
+    const { password: right, guesses } = this.host, from = `app ${netOf(ip)}`
     if (!right) return 200
     if (!password) return 401
     if (guesses.blocked(from)) return 429
-    if (await right.is(password)) return 200
+    if (await right.is(password)) {
+      guesses.passed(from)
+      return 200
+    }
     // what looks like a token was one
     if (!/^[\w-]{20,}\.[\w-]{43}$/.test(password)) await guesses.failed(from, password)
     return 401

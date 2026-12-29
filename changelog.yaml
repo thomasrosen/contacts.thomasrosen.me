@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.12.1
+  summary:
+    de-DE: Das Passwort lässt sich schwerer erraten, auch von jemandem mit sehr vielen Adressen. Ein Server ohne Passwort bleibt im Internet zu.
+    en-GB: The password is harder to guess, even for somebody with a great many addresses. A server without a password stays closed on the internet.
+  changes:
+    - area: security
+      text:
+        de-DE: Falsche Passwörter werden bei IPv6 je Anschluss gezählt, nicht je Adresse. Vorher hatte ein einziger Anschluss beliebig viele Versuche.
+        en-GB: Wrong passwords are counted per connection with IPv6, not per address. Before, a single connection had as many tries as it liked.
+    - area: security
+      text:
+        de-DE: Nach 100 falschen Passwörtern von überall zusammen nimmt der Server 10 Minuten lang nur noch Anmeldungen von Orten an, die das richtige schon einmal gesagt haben. Wer angemeldet ist, merkt nichts.
+        en-GB: After 100 wrong passwords from everywhere together, the server takes sign-ins for 10 minutes only from places that said the right one before. Whoever is signed in notices nothing.
+    - area: security
+      text:
+        de-DE: Fehlt das Passwort der Cloud einmal, antwortet sie nichts mehr, statt alle hereinzulassen.
+        en-GB: If the cloud’s password is ever missing, it answers nothing instead of letting everybody in.
+
 - version: 1.12.0
   summary:
     de-DE: Alle Vorschläge zum Aufräumen stehen jetzt unter „Benachrichtigungen“. Dieselbe Datei gibt es nur noch einmal, mit allen ihren Namen.

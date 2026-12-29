@@ -48,6 +48,13 @@ export class Door {
 /** where a request comes from, as Cloudflare says it; others say it the same way */
 export const IP = 'cf-connecting-ip'
 
+/**
+ * A server without a password lets everybody in. That is for trying things out on one's own computer, never
+ * for one on the internet: under a real name it answers nothing until it has a password.
+ */
+export const openWithout = (host: string) => /^(localhost|.+\.localhost|.+\.local|\d+\.\d+\.\d+\.\d+|\[[0-9a-f:.]+\])$/i.test(host)
+export const noPassword = () => new Response('This server has no password yet (ACCESS_KEY)', { status: 503, headers: { 'cache-control': 'no-store' } })
+
 export async function serve(request: Request, place: Place): Promise<Response> {
   const url = new URL(request.url), path = url.pathname
 
