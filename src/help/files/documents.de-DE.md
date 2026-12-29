@@ -1,0 +1,29 @@
+---
+about: Welche Dateien die App zeigt, liest und durchsucht.
+words: Datei, Dokument, PDF, Excel, Word, ZIP, Dateityp, Format, hochladen, Upload, Größe, Dateiendung
+tools: add_file, get_media, list_media, write_text, replace_text, get_mentions
+see: markdown, tables, transcripts
+---
+# Dateien
+
+„Dateien“ zeigt alles, was in der Bibliothek liegt, auch Fotos und Videos. Hinzufügen geht über das Plus oder mit Ziehen ins Fenster. Jeder Dateityp lässt sich aufheben. Was die App damit kann:
+
+| Dateityp | Ansehen | Suchen im Inhalt | Ändern |
+| --- | --- | --- | --- |
+| Text, Markdown | ja | ja | ja |
+| CSV, TSV | als Tabelle | ja | ja |
+| Excel (.xlsx) | erstes Blatt als Tabelle | nein | nein |
+| PDF | ja | ja, auch eingescannt | nein |
+| Word (.docx), OpenDocument (.odt) | nur der Text | ja | nein |
+| Foto, Video | ja | Text im Bild | drehen |
+| Aufnahme | abspielen | ihr Transkript | nein |
+| alles andere | laden und öffnen | nein | nein |
+
+Mehr dazu: [Texte](help:markdown), [Tabellen](help:tables), [Aufnahmen](help:recordings).
+
+## Gut zu wissen
+
+- Personen, deren ganzer Name in einem Dokument steht, werden von selbst damit verknüpft. Anderes steht unter „Im Text genannt“ zum Bestätigen
+- Texte und CSV-Tabellen können mehrere zugleich bearbeiten. Frühere Fassungen bleiben
+- Eine Datei kann die [Quelle](help:sources) einer Angabe sein
+- Eine verbundene KI kann Dateien bis 5 MB hinzufügen
