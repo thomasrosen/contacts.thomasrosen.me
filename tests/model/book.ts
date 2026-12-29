@@ -1,7 +1,10 @@
 import * as Y from 'yjs'
+import { addToEvent, createEvent } from '@/model/events'
+import { createFact } from '@/model/facts'
 import { runMigrations } from '@/model/migrations'
-import { addLink, addProp, createCategory, createThing, getThing, setDetail } from '@/model/ops'
+import { addLink, addProp, createCategory, createThing, getThing, setDate, setDetail, setVal } from '@/model/ops'
 import { KIND, type YThing } from '@/model/schema'
+import invented from '../invented.json' with { type: 'json' }
 
 /** Who makes the changes in the tests. */
 export const ME = 'ich'
@@ -36,6 +39,38 @@ export const parent = (doc: Y.Doc, of: { parent: string; child: string }) => add
 
 /** The category for couples, which an address book does not have by itself. */
 export const coupleCategory = (doc: Y.Doc) => createCategory(doc, ME, { label: 'ist zusammen mit', labelPast: 'ist Ex von', type: 'couple', fromKinds: ['person'], toKinds: ['person'] })
+
+type Link = { from: string; to: string; what: string; role?: string; start?: string; end?: string }
+type Someone = { id: string; name: string; born?: string; died?: string; mail?: string; phone?: string; homes: { town: string; start?: string; end?: string }[] }
+/**
+ * Puts everybody and everything from tests/invented.json into an address book, under the ids that are there.
+ * Facts and events get ids of their own: `facts.museum`, `events.sommerfest`. Works with `device().doc`, too.
+ */
+export function addInvented(doc: Y.Doc) {
+  const towns = new Map(invented.towns.map(({ id, ...at }) => [id, at]))
+  for (const p of invented.people as Someone[]) {
+    person(doc, p.name, p.id)
+    if (p.born) date(doc, p.id, 'Geburtstag', p.born)
+    if (p.died) date(doc, p.id, 'Todestag', p.died)
+    for (const key of ['mail', 'phone'] as const) if (p[key]) addProp(doc, ME, thing(doc, p.id), key === 'mail' ? 'email' : 'tel', { value: p[key], label: 'Privat' })
+    for (const { town, ...when } of p.homes) addProp(doc, ME, thing(doc, p.id), 'adr', { value: '', label: 'Zuhause', extra: { ...towns.get(town)!, ...when } })
+  }
+  for (const o of invented.organisations) org(doc, o.name, o.id)
+  for (const o of invented.organisations) if ('partOf' in o && o.partOf) membership(doc, o.id, o.partOf, {}, 'part-of')
+  for (const { from, to, what, ...details } of invented.connections as Link[]) what === 'knows' ? addLink(doc, ME, from, to, what) : membership(doc, from, to, details, what)
+  const facts: Record<string, string> = {}, events: Record<string, string> = {}
+  for (const f of invented.facts) {
+    const town = 'town' in f && f.town ? towns.get(f.town) : undefined
+    facts[f.id] = createFact(doc, ME, { text: f.text, about: [town ? `adr:locality|${town.country}|${town.locality}` : f.about!] })
+  }
+  for (const e of invented.events) {
+    const id = (events[e.id] = createEvent(doc, ME))
+    setVal(doc, ME, thing(doc, id), 'title', e.title)
+    setDate(doc, ME, thing(doc, id), 'start', e.start)
+    e.guests.forEach((guest) => addToEvent(doc, ME, thing(doc, id), 'guest', guest))
+  }
+  return { facts, events }
+}
 
 /** Two devices that are offline: `exchange` brings them together, as the server would. */
 export function twoDevices(from: Y.Doc) {

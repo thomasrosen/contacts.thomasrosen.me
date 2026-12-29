@@ -368,13 +368,13 @@ describe('Fakten und Orte aus Adressen', () => {
   const lives = async () => {
     const doc = await book()
     addProp(doc, ME, getThing(doc, 'anna')!, 'adr', { label: 'Lived', extra: { street: 'Gartenstraße', houseNumber: '5', locality: 'Köln', country: 'DE' } })
-    addProp(doc, ME, getThing(doc, 'jonas')!, 'adr', { value: 'Hoyerswerda' })
+    addProp(doc, ME, getThing(doc, 'jonas')!, 'adr', { value: 'Berlin' })
     addProp(doc, ME, getThing(doc, 'ben1')!, 'adr', { extra: { locality: 'Essen' } })
     return doc
   }
   it.each([
     ['Anna war in Köln', ['adr:locality|DE|Köln']],
-    ['Anna besucht Jonas in Hoyerswerda', ['adr:locality|DE|Hoyerswerda']],
+    ['Anna besucht Jonas in Berlin', ['adr:locality|DE|Berlin']],
     ['Anna wohnte in der Gartenstraße', ['adr:street|DE|Köln|Gartenstraße']],
     ['Anna wohnte in der Gartenstraße 5 in Köln', ['adr:streetAddress|DE|Köln|Gartenstraße|5', 'adr:locality|DE|Köln']],
     ['Jonas findet Baden-Württemberg schön', ['adr:region|DE|Baden-Württemberg']],
@@ -387,14 +387,15 @@ describe('Fakten und Orte aus Adressen', () => {
     expect([isOpen(f), suggestionsOf(doc, f)]).toEqual([false, []])
   })
 
+  // not Berlin: that is a state as well, so it is known without any address
   it('erkennt sie auch in Fakten von früher, ob offen, als Ding oder als leerer Ort', async () => {
-    const doc = await book(), open = add(doc, 'Anna wohnt in Bonn'), thing = add(doc, 'Anna mag Hoyerswerda'), place = createPlace(doc, ME, { name: 'Bonn' })
+    const doc = await book(), open = add(doc, 'Anna wohnt in Bonn'), thing = add(doc, 'Anna mag München'), place = createPlace(doc, ME, { name: 'Bonn' })
     const bare = createFact(doc, ME, { draft: newDraft('Anna war oft dort', [place]) })
     expect([isOpen(open), kindOf(getThing(doc, thing.links[1].ids[0]))]).toEqual([true, 'topic'])
-    for (const locality of ['Bonn', 'Hoyerswerda']) addProp(doc, ME, getThing(doc, 'jonas')!, 'adr', { extra: { locality } })
+    for (const locality of ['Bonn', 'München']) addProp(doc, ME, getThing(doc, 'jonas')!, 'adr', { extra: { locality } })
     const bonn = 'adr:locality|DE|Bonn'
     expect(again(doc, open).links[1].ids).toEqual([bonn])
-    expect(again(doc, thing).links[1].ids).toEqual(['adr:locality|DE|Hoyerswerda'])
+    expect(again(doc, thing).links[1].ids).toEqual(['adr:locality|DE|München'])
     expect(factsOf(doc, bonn).map((f) => f.id).sort()).toEqual([open.id, bare].sort())
     // Anna has no address there yet
     const [s] = suggestionsOf(doc, again(doc, open))
