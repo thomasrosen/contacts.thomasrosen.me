@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.15.0
+- version: 1.16.0
   summary:
     de-DE: Auf einem Mac mit macOS 27 liest Apple Intelligence Fakten und Suchen, kostenlos und ohne dass etwas den Mac verlässt. Dafür die Desktop-App einmal neu laden.
     en-GB: On a Mac with macOS 27, Apple Intelligence reads facts and searches, for free and without anything leaving the Mac. Download the desktop app once more for it.
@@ -27,6 +27,20 @@
       text:
         de-DE: Im AI-Playground lässt sich Apples Modell einzeln ausprobieren.
         en-GB: Apple’s model can be tried on its own in the AI playground.
+
+- version: 1.15.0
+  summary:
+    de-DE: Adressen stehen auch ohne Internet auf der Karte, wenigstens in ihrem Land oder ihrer Stadt.
+    en-GB: Addresses are on the map even without internet, at least in their country or city.
+  changes:
+    - area: map
+      text:
+        de-DE: Alle Länder, ihre Hauptstädte und viele große Städte sind jetzt fest in der App. Genauere Stellen gehen immer vor.
+        en-GB: All countries, their capitals and many big cities are now built into the app. More exact spots always come first.
+    - area: map
+      text:
+        de-DE: Steht eine Adresse nur ungefähr da, wird die genaue Stelle gesucht, sobald du sie mit Internet öffnest.
+        en-GB: If an address is only roughly placed, its exact spot is looked up once you open it with internet.
 
 - version: 1.14.0
   summary:

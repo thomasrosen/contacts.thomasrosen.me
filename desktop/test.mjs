@@ -286,7 +286,7 @@ if (mac) {
   execFileSync(exe, [server, 'set', '--folder', on, '--sort', 'true', '--database', 'cloud', '--cloud', CLOUD, '--cloud-password', CLOUD_PASSWORD], { env: node, stdio: ['ignore', 'inherit', 'inherit'] })
   spawn(exe, ['--quiet'], { env, stdio: 'ignore', detached: true }).unref()
   await until('Läuft von der Platte', () => (state().state === 'running' && state().folder === on) || state())
-  await until('Alle Dateien in der Cloud, mit Vorschau, ohne Original', async () => ((all) => (all.length === 3 && all.every((m) => m.away && m.preview === 'ok')) || all.map((m) => [m.name, m.preview, m.away]))(await library()))
+  await until('Alle Dateien in der Cloud, mit Vorschau, ohne Original', async () => ((all) => (all.map((m) => m.name).sort().join() === 'Bild.heic,Bild.png,Blatt.pdf,nur hier.png' && all.every((m) => m.away && m.preview === 'ok')) || all.map((m) => [m.name, m.preview, m.away]))(await library()))
   check('Mit HTTPS und eigenem Zertifikat', /"id"/.test(run('bash', '-c', `curl -s --cacert '${join(home, 'archiv.cert.pem')}' https://localhost:4748/api/who || true`)))
   const ids = async () => (await library()).map((m) => m.id).sort().join()
   const known = await ids(), from = Date.now()

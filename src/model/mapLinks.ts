@@ -1,6 +1,6 @@
 import { tr } from '../i18n'
 import { addressLines, areaParts, facetLabel, hasParts, linesToText, type AddressParts, type AdrFacet } from './address'
-import { PLACE_FACETS, targetOf, type GeoKind } from './geoData'
+import { exactTarget, type GeoKind } from './geoData'
 import { placeOf } from './geoPeople'
 import { propsOf, propValue } from './ops'
 import { googleCid } from './placeLinks'
@@ -15,8 +15,7 @@ const ZOOM: Record<GeoKind, number> = { house: 19, street: 17, area: 14, city: 1
 /** The spot of the place, only if the map data is as exact as the address (not the town of a house that isn't loaded). */
 function spotOf(parts: AddressParts): MapQuery['spot'] {
   const at = placeOf(parts)
-  const exact = PLACE_FACETS.map((f) => targetOf(f, parts)).find((t) => !!t)
-  if (!at || at.target.key !== exact?.key) return undefined
+  if (!at || at.target.key !== exactTarget(parts)?.key) return undefined
   const [lon, lat] = at.entry.center
   return { lat, lon, zoom: ZOOM[at.entry.kind] }
 }
