@@ -8,7 +8,7 @@ see: timers, markdown, mentions, labels
 
 Ein Rezept ist ein Dokument wie jedes andere, mit einer Kategorie dafür, meist „Rezept“ oder „Anleitung“. Nur sie entscheidet. Welche Kategorien das sind, sagt ihre „Art der Kategorie“ in Einstellungen > [Kategorien](help:labels). Auch eigene wie „Backen“ können es. Über dem Text schaltest du zwischen der Ansicht als Rezept und dem Markdown um, in dem du schreibst.
 
-Alle Rezepte stehen nach Namen in der Ansicht „Rezepte“, die du oben in der Navigation auswählst. Auch ein PDF mit so einer Kategorie steht dort. Anleitungen findest du unter „Dateien“.
+Alle Rezepte stehen in der Ansicht „Rezepte“, die du oben in der Navigation auswählst. Über der Liste sortierst du sie nach dem Alphabet, nach dem Datum, an dem sie eingetragen wurden, oder nach Relevanz: zuerst, was du am häufigsten geöffnet und geändert hast. Bei jedem steht, wer es erstellt hat („Erstellt von“ in den Details) und wann es eingetragen wurde. Auch ein PDF mit so einer Kategorie steht dort. Anleitungen findest du unter „Dateien“.
 
 Du kannst frei schreiben, eine Vorlage gibt es nicht. So wird alles erkannt:
 

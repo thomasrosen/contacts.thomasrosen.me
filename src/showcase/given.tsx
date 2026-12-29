@@ -321,7 +321,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
 
   // ---- blocks and dialogs
   'PlacePage#PlaceSpot': (s) => ({ place: { name: 'Aussichtspunkt', parts: address(s), geo: [7.1688, 50.9655] }, mark: ':star' }),
-  'PlacePage#GeoRow': (s) => ({ place: { name: 'Aussichtspunkt', parts: address(s), geo: [7.1688, 50.9655] } }),
+  'PlaceParts#GeoRow': (s) => ({ place: { name: 'Aussichtspunkt', parts: address(s), geo: [7.1688, 50.9655] } }),
   'PlacePage#PlacePage': (s) => ({ id: s.ids.hill }),
   'OrgCategoryPage#OrgCategoryPage': () => ({ id: 'org-category-museum' }),
   'AreaPage#AreaPage': () => ({ id: '7.16020,50.96210,2000' }),

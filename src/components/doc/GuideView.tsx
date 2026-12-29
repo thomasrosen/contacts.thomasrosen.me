@@ -5,16 +5,19 @@ import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { useAnySrc } from '@/hooks/useMedia'
 import { tr } from '@/i18n'
+import { dayText } from '@/i18n/when'
 import { cn } from '@/lib/utils'
 import { docTitle } from '@/model/documents'
 import { durationsIn, mediaInGuide, needsIn, needsOf, sourcesInGuide, type Block, type Detail, type Guide, type Need, type Part, type Step } from '@/model/guide'
 import { hasPicture, isDocument, isVideo, type Media } from '@/model/media'
+import { makersOf } from '@/model/mediaFilter'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { fold } from '@/model/text'
 import { findIn, isSure } from '@/model/textFind'
 import { files } from '@/model/textLinks'
 import { findTimer, useTimers } from '@/model/timers'
 import { useUi } from '@/state/ui'
+import { Chip } from '../facts/parts'
 import { Group } from '../Grouped'
 import { Markdown } from '../Markdown'
 import { Mention } from '../Mention'
@@ -249,6 +252,18 @@ const Details = ({ details, m, place }: Where & { details: Detail[] }) => (
   </dl>
 )
 
+/** Whose it is, and since when it is here. */
+function Whose({ m }: { m: Media }) {
+  const { doc } = useApp()
+  useDocVersion(doc, { throttleMs: 1000 })
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground select-none [&>button]:bg-(--guide-ink)/8">
+      {makersOf(doc, m).map((id) => <Chip key={id} id={id} />)}
+      <span>{tr('guide.added', { date: dayText(m.createdAt) })}</span>
+    </div>
+  )
+}
+
 export function GuideView({ m, guide, side }: { m: Media; guide: Guide; /** in the side pane */ side?: boolean }) {
   useMediaVersion()
   const root = useRef<HTMLElement>(null), title = m.props.title || docTitle(m), taken = takenBy(guide)
@@ -270,6 +285,7 @@ export function GuideView({ m, guide, side }: { m: Media; guide: Guide; /** in t
       <div className="grid gap-3 @2xl/guide:text-lg @2xl/guide:leading-relaxed">
         <header className="grid gap-4 px-1 pt-2 pb-1" data-place="top">
           <h1 className={cn('leading-tight font-semibold text-balance wrap-anywhere', side ? 'text-2xl' : 'text-3xl @2xl/guide:text-4xl')}>{title}</h1>
+          <Whose m={m} />
           <Blocks {...at} place="top" label={title} blocks={intro} />
         </header>
         {guide.needs.length > 0 && <Needs {...at} needs={guide.needs} title={guide.kind === 'recipe' ? tr('guide.ingredients') : tr('guide.material')} />}

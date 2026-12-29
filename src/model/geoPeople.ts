@@ -4,8 +4,8 @@ import { builtIn } from './countries'
 import { geoEntry } from './geoCache'
 import { exactTarget, PLACE_FACETS, targetOf, targetsOf, type GeoEntry, type GeoKind, type GeoTarget, type LngLat } from './geoData'
 import { hasPlace } from './geoFetch'
-import { addressTypeOf, displayName, endedBy, getThing, isPlaceLink, kindOf, liveThings, propsOf, val } from './ops'
-import { categoriesOf, linkedPlace, orgMark, parseGeo, placeTitle, whereIs, type PlaceInfo } from './places'
+import { addressTypeOf, displayName, endedBy, getThing, isPlaceLink, kindOf, liveThings, propsOf, propValue, val } from './ops'
+import { categoriesOf, formatGeo, linkedPlace, orgMark, parseGeo, partsText, placeTitle, whereIs, type PlaceInfo } from './places'
 import { KIND, type YProp, type YThing } from './schema'
 
 /** A spot on the map with the people (and organisations) whose addresses are there. `place`: set by somebody, else `target` is what it shows. */
@@ -42,7 +42,9 @@ export function placeSpot(p: Pick<PlaceInfo, 'geo' | 'parts'>): { center?: LngLa
 export type AddressSpot = { key: string; at: LngLat; name: string; place?: string; target?: GeoTarget; kind: GeoKind; /** only roughly there */ rough: boolean; /** there is still something to look up */ missing: boolean }
 /** Where an address is on the map. Null: it says nothing; 'unknown': the map does not know it yet. */
 export function addressSpot(doc: Y.Doc, prop: YProp): AddressSpot | 'unknown' | null {
-  const { parts, place, geo } = whereIs(doc, prop)
+  const { parts, place, geo, own } = whereIs(doc, prop)
+  // set at the address itself: a click still leads to the most exact place it lies in
+  if (geo && (own || !place)) return { key: `spot:${formatGeo(geo)}`, at: geo, name: propValue(prop).trim() || partsText(parts) || formatGeo(geo), target: exactTarget(parts) ?? undefined, kind: 'house', rough: false, missing: false }
   if (geo) return { key: `place:${place!.id}`, at: geo, name: placeTitle(place!), place: place!.id, kind: 'house', rough: !!place!.rough, missing: false }
   const known = placeOf(parts)
   if (!known) return hasParts(parts) ? 'unknown' : null

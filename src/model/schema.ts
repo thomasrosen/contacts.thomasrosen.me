@@ -37,11 +37,13 @@ import * as Y from 'yjs'
  * Holidays are calculated (holidays.ts). What was changed about one is a thing of kind 'holiday' with only
  * the difference, for all years: title, shift (days), note, hidden; see ownHolidays.ts.
  *
- * Places are things of kind 'place' with props adr (its value is the name), geo and note: only where
- * something is. What is there are the people, organisations and events with that address (`adr` with
- * `place`, on people and events also `org`). What an organisation is: one prop `orgCategory` per
+ * Places are things of kind 'place' with props adr (its value is the name), geo, note, orgCategory
+ * and part (which part of an address it is: a street, a town, a country; see placeParts.ts): only
+ * where something is kept about one. What is there are the people, organisations and events with that
+ * address (`adr` with `place`, on people and events also `org`, and `geo` where somebody said the
+ * exact spot). What an organisation or a place is: one prop `orgCategory` per
  * category, with its period; the categories are things too (kind 'orgCategory'; `usedFor` says
- * whether people, photos and files can have one as well, see mediaLabels.ts), and so are the
+ * whether places, people, photos and files can have one as well, see mediaLabels.ts), and so are the
  * labels of people's addresses (kind 'addressLabel'); see places.ts.
  *
  * Facts are sentences (kind 'fact': "Thomas mag Marmelade") with one prop `mention` per person,

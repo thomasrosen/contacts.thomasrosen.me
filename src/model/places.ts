@@ -1,13 +1,14 @@
 import { textsOf, wordText } from './words'
 import { tr } from '../i18n'
 import type * as Y from 'yjs'
-import { addressLines, addressText, approxKey, hasParts, linesToText, matchesFacet, norm, partsOf, type AddressParts, type AdrFacet } from './address'
+import { addressLines, addressText, approxKey, hasParts, linesToText, norm, partsOf, type AddressParts, type AdrFacet } from './address'
 import { targetOf } from './geoData'
 import { guideNamed, type GuideKind } from './guide'
 import { newProp, newThing, setProps } from './migrate'
 import { addProp, addressTypeOf, collator, createThing, displayName, endedBy, getThing, isPassing, kindOf, liveThings, memoDoc, propsOf, propValue, resolveWho, setProp, setVal, softDeleteThing, val, type AddressType } from './ops'
 import { categoryMark, readMark } from './mark'
 import { comparePeriods, formatPeriod, parseApprox, periodSortKey } from './period'
+import { cutTo, isLevel, partTitle } from './placeLevels'
 import { getRoots, KIND, type YProp, type YThing } from './schema'
 
 /*
@@ -23,12 +24,19 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
  *   geo    "50.73743,7.09820" (latitude, longitude): the exact spot. Without it the spot comes
  *          from the address. `rough`: "1" when it is only about there (imported, see placeQueue.ts)
  *   note   as on a person
+ *   part   only on a place that stands for a part of addresses ("street", "locality" …, placeLevels.ts): what
+ *          somebody set about a street, a town, a country. Its `adr` is that part and what it lies in
+ *   orgCategory   what it is ("Sightseeing"), as on an organisation
  *
  * An address (`adr` on a person, an organisation, an event) belongs to the place in the same house
  * (placesAt), or to the one somebody picked: then it has the place's id (`place`), which also
  * works without an address. The address keeps its own text and parts, so nobody's address changes
  * because somebody edits a place or an organisation moves. With parts of its own missing, those of
  * the place count (whereIs).
+ *
+ * The exact spot of an address is that of its place. Where it has none and is no house, the address
+ * keeps it itself (`geo` on the entry, like on a place): "somewhere here in Köln" says nothing about
+ * Köln. setAddressSpot puts it where it belongs.
  *
  * On a person or an event an address can also mean an organisation there ("Visited: Café Mokka"):
  * then it has the organisation's id (`org`).
@@ -47,7 +55,7 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
  */
 
 /** What a label can be given to. media: photos and videos, file: everything else in the library. */
-export const LABEL_FOR = ['person', 'org', 'media', 'file'] as const
+export const LABEL_FOR = ['person', 'org', 'place', 'media', 'file'] as const
 export type LabelFor = (typeof LABEL_FOR)[number]
 /** Everything a category can be for: also connections (ops/categories), and what addresses are to people. */
 export const CATEGORY_FOR = ['link', ...LABEL_FOR, 'address'] as const
@@ -176,7 +184,7 @@ const categoryInfo = (id: string, t: YThing): OrgCategory => ({
   emoji: val(t, 'emoji').trim(),
   mark: categoryMark(id, t),
   order: Number(val(t, 'order')) || ((t.get('createdAt') as number) ?? 0),
-  uses: usesOf(t),
+  uses: usesOf(t, id),
   front: val(t, 'front') === '1',
   guide: guideFor(id, t),
 })
@@ -185,11 +193,13 @@ const GUIDES: ReadonlyMap<string, GuideKind> = new Map([['org-category-recipe', 
 function guideFor(id: string, t: YThing): GuideKind | undefined {
   const said = val(t, 'guide'), name = val(t, 'label').trim()
   if (said) return said === 'recipe' || said === 'howto' ? said : undefined
-  return GUIDES.get(id) ?? (usesOf(t).includes('file') ? [name, ...(t.doc ? Object.values(textsOf(t.doc, name)) : [])].map(guideNamed).find(Boolean) : undefined)
+  return GUIDES.get(id) ?? (usesOf(t, id).includes('file') ? [name, ...(t.doc ? Object.values(textsOf(t.doc, name)) : [])].map(guideNamed).find(Boolean) : undefined)
 }
-const usesOf = (t: YThing): LabelFor[] => {
+/** Of those the app came with, these are places as often as organisations. All others begin with organisations only. */
+const PLACES_TOO = new Set(['sightseeing', 'parks', 'station'].map((x) => `org-category-${x}`))
+const usesOf = (t: YThing, id = ''): LabelFor[] => {
   const kept = val(t, 'usedFor')
-  return kept ? LABEL_FOR.filter((x) => kept.split(',').includes(x)) : ['org']
+  return kept ? LABEL_FOR.filter((x) => kept.split(',').includes(x)) : PLACES_TOO.has(id) ? ['org', 'place'] : ['org']
 }
 /** Says what a label can be given to. Those who have it keep it. */
 export const setLabelUses = (doc: Y.Doc, user: string, id: string, uses: LabelFor[]) => keepGuide(doc, user, id, (t) => setVal(doc, user, t, 'usedFor', LABEL_FOR.filter((x) => uses.includes(x)).join(',') || 'none'))
@@ -262,8 +272,11 @@ export function categoriesOf(doc: Y.Doc, t: YThing | undefined): OrgCategoryEntr
 
 export const addOrgCategory = (doc: Y.Doc, user: string, t: YThing, id: string) => addProp(doc, user, t, 'orgCategory', { value: id })
 
+const markOf = (t: YThing | undefined, kind: string) => (t?.doc && kindOf(t) === kind ? (categoriesOf(t.doc, t).find((c) => readMark(c.mark).icon || readMark(c.mark).emoji)?.mark ?? '') : '')
 /** What an organisation is shown with (mark.ts): the symbol of what it is now, else of what it was. A colour alone says too little. */
-export const orgMark = (t: YThing | undefined) => (t?.doc && kindOf(t) === KIND.org ? (categoriesOf(t.doc, t).find((c) => readMark(c.mark).icon || readMark(c.mark).emoji)?.mark ?? '') : '')
+export const orgMark = (t: YThing | undefined) => markOf(t, KIND.org)
+/** The same of a place that has categories of its own. */
+export const placeMark = (t: YThing | undefined) => markOf(t, KIND.place)
 
 function push<T>(m: Map<string, T[]>, key: string, x: T) {
   const list = m.get(key)
@@ -274,16 +287,19 @@ function push<T>(m: Map<string, T[]>, key: string, x: T) {
 export type OrgInCategory = { id: string; t: YThing; categories: OrgCategoryEntry[] }
 /** Organisations by category, those that have it now and those that had it, by name. */
 export const orgsByCategory = (doc: Y.Doc) => byCategory(doc, KIND.org)
+/** The same of places. */
+export const placesByCategory = (doc: Y.Doc) => byCategory(doc, KIND.place)
 /** The same of people. */
 export const peopleByCategory = (doc: Y.Doc) => byCategory(doc, KIND.person)
-const byCategory = (doc: Y.Doc, kind: 'org' | 'person') =>
-  memoDoc(doc, `${kind}sByCategory`, { keys: ['name', 'givenName', 'familyName', 'nickname', 'orgCategory', ...CATEGORY_KEYS] }, () => {
+const byCategory = (doc: Y.Doc, kind: 'org' | 'person' | 'place') =>
+  memoDoc(doc, `${kind}sByCategory`, { keys: ['name', 'givenName', 'familyName', 'nickname', 'orgCategory', 'adr', 'part', ...CATEGORY_KEYS] }, () => {
     const out = new Map<string, OrgInCategory[]>()
     for (const [id, t] of liveThings(doc, kind)) {
       const categories = categoriesOf(doc, t)
       for (const c of new Set(categories.map((e) => e.id))) push(out, c, { id, t, categories: categories.filter((e) => e.id === c) })
     }
-    for (const list of out.values()) list.sort((a, b) => collator.compare(displayName(a.t), displayName(b.t)))
+    const name = (x: OrgInCategory) => (kind === KIND.place ? placeTitle(placeInfo(doc, x.id, x.t)) : displayName(x.t))
+    for (const list of out.values()) list.sort((a, b) => collator.compare(name(a), name(b)))
     return out
   })
 
@@ -343,7 +359,7 @@ export function deletePersonLabel(doc: Y.Doc, user: string, l: PersonLabel) {
 // ---------------------------------------------------------------- places
 
 export type LngLat = [number, number]
-export type PlaceInfo = { id: string; t: YThing; /** '' without one */ name: string; parts: AddressParts; /** the exact spot, if somebody set it */ geo?: LngLat; /** that spot is only a rough one */ rough?: boolean }
+export type PlaceInfo = { id: string; t: YThing; /** '' without one */ name: string; parts: AddressParts; /** the exact spot, if somebody set it */ geo?: LngLat; /** that spot is only a rough one */ rough?: boolean; /** it stands for this part of addresses: a street, a town … */ part?: AdrFacet }
 
 /** "50.73743, 7.09820" (as Google Maps copies it) → [longitude, latitude] */
 export function parseGeo(s: string): LngLat | undefined {
@@ -357,17 +373,18 @@ export const formatGeo = ([lng, lat]: LngLat) => `${lat.toFixed(5)},${lng.toFixe
 
 export const placeInfo = (doc: Y.Doc, id: string, t = getThing(doc, id)!): PlaceInfo => {
   const adr = propsOf(t, 'adr')[0]?.[1]
-  return { id, t, name: adr ? propValue(adr).trim() : '', parts: partsOf(adr), geo: parseGeo(val(t, 'geo')), rough: propsOf(t, 'geo')[0]?.[1].get('rough') === '1' }
+  const part = val(t, 'part')
+  return { id, t, name: adr ? propValue(adr).trim() : '', parts: partsOf(adr), geo: parseGeo(val(t, 'geo')), rough: propsOf(t, 'geo')[0]?.[1].get('rough') === '1', ...(isLevel(part) ? { part } : {}) }
 }
 
-const PLACE_KEYS = ['adr', 'geo']
+export const PLACE_KEYS = ['adr', 'geo', 'part']
 
 export const livePlaces = (doc: Y.Doc): PlaceInfo[] => memoDoc(doc, 'livePlaces', { keys: PLACE_KEYS }, () => liveThings(doc, KIND.place).map(([id, t]) => placeInfo(doc, id, t)))
 
 /** An address in one line, '' without one. */
 export const partsText = (parts: AddressParts) => (hasParts(parts) ? addressText('', parts) : '')
-/** What a place is called: its name, else street and number. */
-export const placeTitle = (p: Pick<PlaceInfo, 'name' | 'parts'>) => p.name || linesToText(addressLines(p.parts).slice(0, 1)) || tr('common.place-no-name')
+/** What a place is called: its name, else street and number, or the part of addresses it stands for. */
+export const placeTitle = (p: Pick<PlaceInfo, 'name' | 'parts' | 'part'>) => p.name || (p.part && partTitle({ facet: p.part, parts: p.parts })) || linesToText(addressLines(p.parts).slice(0, 1)) || tr('common.place-no-name')
 
 /** The key of the house, undefined for anything less exact. */
 export const houseOf = (parts: AddressParts) => targetOf('streetAddress', parts)?.key
@@ -388,24 +405,36 @@ export function placesAt(doc: Y.Doc, parts: AddressParts): PlaceInfo[] {
   return byHouse.get(key) ?? []
 }
 
-/** Places with a name that share a part of an address (the same street, the same town). */
-export const placesWith = (doc: Y.Doc, facet: AdrFacet, parts: AddressParts) =>
-  livePlaces(doc)
-    .filter((p) => p.name && hasParts(p.parts) && matchesFacet(facet, parts, p.parts))
-    .sort((a, b) => collator.compare(a.name, b.name))
-
 /** The place somebody picked for an address. */
 export function linkedPlace(doc: Y.Doc, prop: YProp): PlaceInfo | undefined {
   const id = str(prop, 'place'), t = id ? getThing(doc, id) : undefined
   return t && !t.get('deletedAt') ? placeInfo(doc, id, t) : undefined
 }
 
-/** Where an address is: its parts (those of its place when it has none), and the exact spot somebody set there. */
-export function whereIs(doc: Y.Doc, prop: YProp): { parts: AddressParts; place?: PlaceInfo; geo?: LngLat } {
-  const own = partsOf(prop), linked = linkedPlace(doc, prop)
-  const parts = hasParts(own) || !linked ? own : linked.parts
+/** Where an address is: its parts (those of its place when it has none), and the exact spot somebody set there, or at the address itself (`own`). */
+export function whereIs(doc: Y.Doc, prop: YProp): { parts: AddressParts; place?: PlaceInfo; geo?: LngLat; own?: boolean } {
+  const mine = partsOf(prop), linked = linkedPlace(doc, prop)
+  const parts = hasParts(mine) || !linked ? mine : linked.parts
   const place = linked ?? placesAt(doc, parts)[0]
-  return { parts, place, geo: place?.geo }
+  const here = parseGeo(str(prop, 'geo'))
+  return here ? { parts, place, geo: here, own: true } : { parts, place, geo: place?.geo }
+}
+
+/**
+ * Says where exactly an address is ('' takes it back). A house has one spot for everybody in it, and
+ * so has a place somebody picked: it is kept there. Anything less exact keeps it at the address.
+ */
+export function setAddressSpot(doc: Y.Doc, user: string, t: YThing, propId: string, geo: string) {
+  const prop = propsOf(t).find(([id]) => id === propId)?.[1]
+  if (!prop) return
+  const { parts, place } = whereIs(doc, prop)
+  doc.transact(() => {
+    if (place || houseOf(parts)) {
+      if (str(prop, 'geo')) setProp(doc, user, t, propId, 'geo', '')
+      if (place) setSpot(doc, user, place.t, geo)
+      else if (geo) createPlace(doc, user, { parts: cutTo('streetAddress', parts), geo: parseGeo(geo) })
+    } else setProp(doc, user, t, propId, 'geo', geo)
+  })
 }
 
 /** What an address at this place says. Name and parts are copied, they stay when the place is changed. */

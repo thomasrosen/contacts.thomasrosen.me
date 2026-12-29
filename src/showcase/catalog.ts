@@ -25,7 +25,7 @@ const GROUPS: [name: string, shape: Shape, files: RegExp][] = [
 /** The biggest there is: a view of the app, shown as the app itself (screen.tsx). */
 export const SCREENS: Record<string, string[]> = {
   ListPanel: ['kontakte'],
-  PageView: ['person', 'organisation', 'termin'],
+  PageView: ['person', 'organisation', 'termin', 'ort', 'stadt'],
   Graph: ['netzwerk'],
   WorldMap: ['karte'],
   LifePage: ['lebenslauf', 'besucht'],
