@@ -32,7 +32,7 @@ import { addProp, addressTypeOf, adrPeriod, displayName, getThing, kindOf, props
 import { readShared } from '@/model/placeFind'
 import { mapLinkIn } from '@/model/placeLinks'
 import { addShared, mapLabel } from '@/model/placesImport'
-import { addressAtSpot, categoriesOf, formatGeo, linkedPlace, linkTo, linkToOrg, orgOf, personLabels, placeInfo, placeTitle, setSpot } from '@/model/places'
+import { addressAtSpot, categoriesOf, formatGeo, linkedPlace, linkTo, linkToOrg, orgOf, personLabels, placeInfo, placeTitle, setAddressSpot, setSpot, whereIs } from '@/model/places'
 import { addressQuery, MAP_SERVICES, orgQuery, placeQuery, type MapQuery } from '@/model/mapLinks'
 import { useGeoVersion } from '@/model/geoCache'
 import { exactTarget } from '@/model/geoData'
@@ -45,7 +45,7 @@ import { FieldComments, FieldNotes, MiniNote } from './comments/Comments'
 import { fieldComments } from './comments/commenting'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
-import { CategoryBadges, MarkTile } from './PlaceParts'
+import { CategoryBadges, GeoRow, MarkTile } from './PlaceParts'
 import { RemoveButton, useReadOnly } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 import { MapLink, MapMenu } from './MapLinks'
@@ -281,9 +281,11 @@ function AddressPreview({ parts, from, query, children }: { parts: AddressParts;
 
 /** place: the place of an event, or the address of a place – only where it is, without a label and a period of its own */
 export function AddressRow({ thingId, thing, def, propId, prop, removable, autoFocus, place: placeOnly = false }: { thingId: string; thing: YThing; def: FieldDef; propId: string; prop: YProp; removable: boolean; autoFocus?: boolean; place?: boolean }) {
-  const { doc, user, select } = useApp()
+  const { doc, user, select, openMap } = useApp()
   const text = propValue(prop)
   const parts = partsOf(prop)
+  // the exact spot: of the house or the place it is at, else its own (a place says its own below its address)
+  const at = whereIs(doc, prop)
   const label = (prop.get('label') as string) ?? ''
   const comment = (prop.get('comment') as string) ?? ''
   const [editing, setEditing] = useState(() => !!autoFocus || (!text.trim() && !hasParts(parts) && !prop.get('place')))
@@ -291,6 +293,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   const [tapMenu] = useState(() => Menu.createHandle())
   const [tapped, setTapped] = useState(false)
   const [shown, setShown] = useState<AdrPartKey[]>([])
+  const [spotShown, setSpotShown] = useState(false)
   const [focusField, setFocusField] = useState<AdrPartKey | null>(null)
   const latestPick = useRef(0)
   const [linkState, setLinkState] = useState<'' | 'loading' | string>('')
@@ -455,6 +458,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
               </MapMenu>
             )}
             {period && <p className="mt-0.5 text-xs text-muted-foreground">{period}</p>}
+            {at.own && <p className="text-muted-foreground tabular-nums">{formatGeo(at.geo!).replace(',', ', ')}</p>}
             {spot && spot !== text.trim() && !orgThing && (
               <button className="block text-left text-muted-foreground hover:underline" onClick={() => select({ kind: 'place', id: linked!.id })}>
                 {spot}
@@ -470,21 +474,27 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
             {commentInput}
             <FieldNotes thing={thing} propId={propId} />
           </div>
-          {hasParts(parts) && !isPlace && (
+          {hasParts(parts) && !isPlace && !at.own && (
             <AddressPreview parts={parts} from={thingId} query={query}>
               {info}
             </AddressPreview>
           )}
-          {!hasParts(parts) && linked && (
-            <button className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground transition hover:brightness-95" style={{ width: THUMB, height: THUMB }} title={tr('address.open-place')} onClick={() => select({ kind: 'place', id: linked.id })}>
-              {linked.geo && (
+          {/* only a spot: of the place it is linked to, or its own */}
+          {((!hasParts(parts) && linked) || at.own) && (
+            <button
+              className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground transition hover:brightness-95"
+              style={{ width: THUMB, height: THUMB }}
+              title={at.own ? tr('common.show-on-map') : tr('address.open-place')}
+              onClick={() => (at.own ? openMap({ center: at.geo!, zoom: 16.5 }) : select({ kind: 'place', id: linked!.id }))}
+            >
+              {at.geo && (
                 <Suspense fallback={null}>
                   <span className="absolute inset-0">
-                    <PlaceThumb spot={linked.geo} width={THUMB} height={THUMB} />
+                    <PlaceThumb spot={at.geo} width={THUMB} height={THUMB} />
                   </span>
                 </Suspense>
               )}
-              <MapPin filled={!!linked.geo} className={cn('relative size-5', linked.geo && '-translate-y-1/2 text-[#ff9f0a] drop-shadow-sm')} />
+              <MapPin filled={!!at.geo} className={cn('relative size-5', at.geo && '-translate-y-1/2 text-[#ff9f0a] drop-shadow-sm')} />
             </button>
           )}
         </div>
@@ -504,6 +514,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
 
   // most houses have no name: only on request
   const nameHidden = isPlace && hasParts(parts) && !text.trim() && !nameShown
+  // most addresses need no spot of their own: only on request, or when there is one
+  const spotHidden = !isPlace && !at.geo && !spotShown
 
   /** Says what an organisation or a place says; `parts`: also instead of the address that was there. */
   const linkWith = (link: Record<string, string>, parts: boolean) =>
@@ -646,14 +658,20 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
           <PeriodFields thing={thing} propId={propId} prop={prop} period={period} />
         </div>
       )}
+      {!isPlace && !spotHidden && (
+        <div className="-mx-3">
+          <GeoRow place={{ parts: at.parts, geo: at.geo }} onGeo={(geo) => setAddressSpot(doc, user, thing, propId, geo)} always />
+        </div>
+      )}
       <div className="flex items-center gap-2">
-        {(hidden.length > 0 || nameHidden) && (
+        {(hidden.length > 0 || nameHidden || spotHidden) && (
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground" />}>
               <Plus /> {tr('common.field-add')}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
               {nameHidden && <MenuItem onClick={() => setNameShown(true)}>{tr('common.name')}</MenuItem>}
+              {spotHidden && <MenuItem onClick={() => setSpotShown(true)}>{tr('common.location')}</MenuItem>}
               {hidden.map((k) => (
                 <MenuItem
                   key={k}

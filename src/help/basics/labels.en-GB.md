@@ -1,15 +1,15 @@
 ---
-about: Your own labels for connections, people, organisations, photos, files and addresses, and what they do.
+about: Your own labels for connections, people, organisations, places, photos, files and addresses, and what they do.
 words: label, category, type of label, tag, symbol, colour, emoji, name, sort, diary
 tools: get_options, create_list_entry, change_list_entry, translate_name, rename_label
 see: photos, connections, recipes, search
 ---
 # Labels
 
-Labels sort everything: [connections](help:connections) (“is friends with”), people, organisations and places, photos, files and addresses (“Café”, “Club”, “Diary”). An entry can have several, organisations also with from and to.
+Labels sort everything: [connections](help:connections) (“is friends with”), people, organisations, places, photos, files and addresses (“Café”, “Sightseeing”, “Diary”). An entry can have several, organisations and places also with from and to.
 
 - Change: Settings > Labels. All of them stand in one list, at the top you choose what for. A tap opens one
-- “For” says what a label is for. It is only offered there
+- “For” says what a label is for. It is only offered there. Organisations and places are chosen one by one: “Sightseeing” is for both, “Club” only for organisations
 - Each can have a symbol, a colour, both or neither. Connections only have a colour to begin with. The symbol also stands on the map and on organisations without a logo
 - Search: `#Club` in the search field
 - Photos get some labels by themselves, such as “Outdoors” or “Receipt”. Tap one to see where it comes from. What you take off doesn’t come back

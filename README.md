@@ -142,25 +142,35 @@ Der Link an einer Adresse (Personen, Organisationen, Termine) und auf der Seite 
 
 ## Orte und Kategorien
 
-Ein **Ort** ist nur eine Adresse oder ein Punkt auf der Karte (`src/model/places.ts`, Seite in `src/components/PlacePage.tsx`). Was dort ist, sind die Organisationen, Personen und Termine mit dieser Adresse; das Café ist eine Organisation, so wie jemand dort wohnt. Seine Seite sammelt sie alle. Jede Hausnummer hat so eine Seite. In der Datenbank steht ein Ort (Art `place`) erst, wenn jemand etwas festhält, das nur ihm gehört:
+Ein **Ort** ist ein Teil einer Adresse oder ein Punkt auf der Karte (`src/model/places.ts`, eine Seite für alle in `src/components/PlacePage.tsx`). Was dort ist, sind die Organisationen, Personen und Termine mit dieser Adresse; das Café ist eine Organisation, so wie jemand dort wohnt.
 
-- `adr`: die Adresse; ihr Wert ist der Name („Alte Post“, „Liegewiese“), der auch ohne Adresse stehen kann
+Jeder Teil einer Adresse ist ein eigener Ort (`src/model/placeLevels.ts`): „Hauptstraße 5a, 50667 Köln, Nordrhein-Westfalen, Deutschland“ liegt in „Hauptstraße 5a“, „Hauptstraße“, „50667 Köln“, „Köln“, „Nordrhein-Westfalen“ und „Deutschland“, jeder im nächsten. Die Seite zeigt, worin ein Ort liegt, was darin liegt und wer dort ist. Diese Orte stehen nirgends: Sie ergeben sich aus den Adressen, die es gibt. Wer eine Adresse ändert, benennt deshalb nie einen Ort um, die Adresse liegt danach in anderen. Dieselbe Schreibweise ist derselbe Ort (`partKey`: Groß und klein, Leerzeichen, „Str.“), jede andere ein anderer.
+
+In der Datenbank steht ein Ort (Art `place`) erst, wenn jemand etwas festhält, das nur ihm gehört (`src/model/placeParts.ts`, `keepPlace`), und er bleibt dann mit seinem Namen, auch wenn keine Adresse mehr darin liegt:
+
+- `adr`: die Adresse; ihr Wert ist der Name („Alte Post“, „Liegewiese“), der auch ohne Adresse stehen kann. Ein Ort mit Namen oder nur einer Stelle liegt im genauesten Ort seiner Adresse
+- `part`: welcher Teil der Adresse der Ort ist (`street`, `postalCode`, `locality`, `region`, `country` …). Ohne ist er ein Haus oder ein Punkt mit Namen
 - `geo`: die genaue Stelle („Breite,Länge“), ohne sie gilt die der Adresse. „Verschieben“ setzt sie (ziehen oder tippen), Koordinaten lassen sich auch eintippen
+- `orgCategory`: Kategorien, wie an Organisationen
 - `note`: Notizen
+
+Aufgeräumt wird nur auf Vorschlag (`src/model/placeTidy.ts`, in den Benachrichtigungen): Zwei Schreibweisen wahrscheinlich desselben Orts („Koeln“ und „Köln“ im selben Land, „Haupt-Straße“ und „Hauptstraße“ in derselben Stadt) lassen sich zusammenführen. `mergePlaces` schreibt dann die Adressen der einen wie die andere und nimmt mit, was am Ort festgehalten war. Ein gespeicherter Ort, in dem keine Adresse mehr liegt, lässt sich löschen.
+
+Auch eine Adresse kann eine Stelle haben („Standort“ im Adressfeld, `setAddressSpot`): Hat sie eine Hausnummer oder meint sie einen Ort, gehört die Stelle dem Ort und gilt für alle dort, sonst steht sie als `geo` an der Adresse selbst.
 
 Eine Adresse gehört zum Ort im selben Haus (`placesAt`) oder zu dem, der beim Namen ausgewählt wurde (`place` am Eintrag, geht auch ohne Adresse). An Personen und Terminen kann sie außerdem eine Organisation meinen („Visited: Café Mokka“, `org` am Eintrag). Name und Adresse werden dabei kopiert: Zieht das Café um, bleibt die Adresse der Person, wie sie war.
 
-**Kategorien** haben die Organisationen („Cafés“, `orgCategory` am Eintrag), mehrere sind möglich, jede mit eigenem Von/Bis (erst Club, dann Sauna; Früheres ist blass und steht hinten). Ein Klick darauf ändert die Zeiten oder zeigt alle Organisationen dieser Kategorie. Das Symbol der ersten ist das Icon der Organisation, solange sie kein Logo hat. Am Ort stehen die Kategorien seiner Organisationen nur zum Lesen.
+**Kategorien** haben Organisationen und Orte („Cafés“, „Sightseeing“; `orgCategory` am Eintrag), mehrere sind möglich, jede mit eigenem Von/Bis (erst Club, dann Sauna; Früheres ist blass und steht hinten). Ein Klick darauf ändert die Zeiten oder zeigt alle Organisationen dieser Kategorie. Das Symbol der ersten ist das Icon der Organisation, solange sie kein Logo hat. Am Ort stehen unter seinen eigenen die Kategorien seiner Organisationen, nur zum Lesen.
 
 Was eine **Adresse für eine Person** ist („Lived“, „Born“, „Visited“, „Want to go“), sagt ihr Label. „Person hinzufügen“ an einem Ort fragt nach dem Label und trägt die Adresse bei der Person ein. An einer Organisation oder Person entsteht dagegen immer eine Verbindung (`src/components/ConnectionAdd.tsx`: ein Dialog für beliebige zwei Seiten, jede fest oder offen). Umbenennen ändert das Label überall. Die Art daneben sagt, was es bedeutet: Besuchte und gewünschte Orte zählen nicht als Wohnort, gewünschte stehen nicht bei den Personen auf der Karte.
 
 Am Kontakt stehen davon nur Wohnort und Arbeit von heute, Geburt und Tod (`LifeGroup` in `src/components/LifePage.tsx`). Alles Weitere sind Listen (`src/model/life.ts`): der **Lebenslauf** (gewohnt, gearbeitet, geboren, gestorben) und je anderem Label eine eigene. Eine offene Liste ist ein Schritt im Seitenfenster (`life`), und solange sie darin liegt, zeigt die Karte nur ihre Orte.
 
-Auf Deutsch heißen alle in der App **Kategorien**, auf Englisch **Labels**, auch die von Verbindungen. Wofür es eine gibt, steht an ihr (`usedFor`: Personen, Organisationen und Orte, Fotos und Videos, Dateien; ohne Angabe Organisationen), und nur dort wird sie angeboten.
+Auf Deutsch heißen alle in der App **Kategorien**, auf Englisch **Labels**, auch die von Verbindungen. Wofür es eine gibt, steht an ihr (`usedFor`: Personen, Organisationen, Orte, Fotos und Videos, Dateien; ohne Angabe Organisationen, bei „Sightseeing“, „Parks“ und „Station“ auch Orte), und nur dort wird sie angeboten.
 
 Alles davon und die Kategorien von Verbindungen stehen für alle gleich in einem Fenster, Einstellungen → Kategorien (`src/components/CategoriesDialog.tsx`): jede eine Kachel zum Aufklappen, oben nach dem Zweck gefiltert, ganz unten die „Art der Kategorie“ (`categoryType`, `guide`, `addressType`), nach der sich der Code richtet (Dinge der Art `orgCategory` und `addressLabel`). Jede kann ein Symbol haben (`icon`), eine Farbe (`color`), beides oder nichts; Verbindungen haben immer eine Farbe und nur auf Wunsch ein Symbol. Zur Auswahl stehen die Material Symbols aus `src/model/symbolNames.ts`, gezeichnet aus `src/components/symbols.ts`; ein neues kommt in beide und mit seinem Namen und Suchwörtern als `symbols.…` in die Texte. Das frühere `emoji` bleibt für ältere Apps gespeichert und erscheint als das Symbol oder die Farbe, für die es steht (`src/model/mark.ts`), solange nichts anderes gewählt ist.
 
-Auf der Karte stehen die Organisationen mit ihrem Icon. MapLibre zeichnet sie selbst (`src/components/mapThings.ts`), damit auch Tausende gehen; mehrere im selben Haus teilen sich ein Schild, das den Ort öffnet. Orte, an denen nichts ist, sind kleine Punkte mit ihrem Icon.
+Auf der Karte stehen die Organisationen mit ihrem Icon. MapLibre zeichnet sie selbst (`src/components/mapThings.ts`), damit auch Tausende gehen; mehrere im selben Haus teilen sich ein Schild, das den Ort öffnet. Orte, an denen nichts ist, sind kleine Punkte, mit dem Symbol ihrer Kategorie, wenn sie eine haben.
 
 ## Orte aus Google Maps importieren
 
@@ -264,7 +274,7 @@ Benachrichtigungen → „Organisationen“ (`src/components/OrgCleanup.tsx`, `s
 
 Einstellungen → „Benachrichtigungen“ (`src/components/Inbox.tsx`, `src/model/inbox.ts`): alles, was die App zum Aufräumen vorschlägt, in einer Liste, das Neueste oben oder nach Thema. Ganz oben stehen neue Versionen, die sich nicht wegklicken lassen. Die Zahl steht nur an diesem Eintrag im Menü.
 
-- Vorschläge werden jedes Mal neu gefunden und nicht gespeichert: Duplikate, Verwandtschaften, Organisationen (`tidyBook`), gleiche Dateien und bessere Daten (`tidyFiles`). Was nicht mehr stimmt, ist von selbst weg.
+- Vorschläge werden jedes Mal neu gefunden und nicht gespeichert: Duplikate, Verwandtschaften, Organisationen, Orte (`tidyBook`), gleiche Dateien und bessere Daten (`tidyFiles`). Was nicht mehr stimmt, ist von selbst weg.
 - Im Adressbuch steht je Vorschlag nur, seit wann er bekannt ist und wer ihn wann übersprungen oder erledigt hat (`inbox` in `getRoots`). Das gilt für alle und wird nie gelöscht. Mit `for` könnte ein Eintrag später nur für bestimmte Personen sein.
 - Ein neuer Vorschlag braucht eine Art in `SORTS`, wo er gefunden wird, und wie er in `Inbox.tsx` aussieht.
 

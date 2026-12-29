@@ -1,14 +1,14 @@
 ---
 about: Duplicates, suggestions for tidying up, the bin and what was there before.
 words: double, duplicate, merge, delete, restore, bin, trash, undo, history, versions, notifications, backup
-tools: get_duplicates, not_duplicates, merge, get_notifications, answer_notification, delete, restore, get_trash
-see: servers
+tools: get_duplicates, not_duplicates, merge, merge_places, get_notifications, answer_notification, delete, restore, get_trash
+see: servers, places
 ---
 # Tidying Up and Restoring
 
 ## Suggestions
 
-Settings > Notifications collects what the app finds to tidy up: entries that are probably there twice, vague connections, identical files, photos with a better date. “Not Interested” applies to everyone who uses the address book and can be taken back.
+Settings > Notifications collects what the app finds to tidy up: entries that are probably there twice, vague connections, [places](help:places) spelt two ways, identical files, photos with a better date. “Not Interested” applies to everyone who uses the address book and can be taken back.
 
 ## Duplicates
 
