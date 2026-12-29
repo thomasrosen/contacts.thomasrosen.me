@@ -356,7 +356,8 @@ test('Jeder Server sagt, wie viel er selbst belegt, auch wenn er mit einer Cloud
   await until(() => m.status().files.n).toBe(2)
   expect(m.status().absent).toBe(0)
   const { used } = (await (await m.ask('/storage')).json()) as { used: { originals: number; free?: number } }
-  expect(used).toEqual(m.book.used())
+  // how much of the disk is free changes from one moment to the next
+  expect(used).toEqual({ ...m.book.used(), free: used.free })
   expect(used.originals).toBe(9)
   expect(used.free).toBeGreaterThan(0)
 })
