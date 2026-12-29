@@ -465,13 +465,19 @@ export function adrPeriod(doc: Y.Doc, p: YProp) {
   return addressPeriod(p)
 }
 
+/** The town of an address, else Stadtteil, region or country; old text-only addresses use their last part without the postcode. */
+export function townOf(p: YProp, a = partsOf(p)): string {
+  const town = (a.locality || a.sublocality || a.cityDistrict || a.region || countryName(a.country) || '').trim()
+  if (town) return town
+  const text = propValue(p).trim()
+  return text.includes(',') ? text.split(',').pop()!.replace(/\b\d{4,5}\b/g, '').trim() : ''
+}
+
 /**
  * The place shown under a person: the town of the most current address. Ongoing addresses (no
  * end date) come first, the one moved to last on top; then undated ones, then ended ones (most
  * recent first). Birth places and where someone grew up only when there is nothing else, places
  * they visited or would like to go to never.
- * Town = locality, else Stadtteil, else region, else country; old text-only addresses use their
- * last part without the postcode.
  */
 export const currentPlace = (t: YThing | undefined) => currentAddressOf(t)?.place ?? ''
 /** The address itself. */
@@ -480,16 +486,9 @@ function currentAddressOf(t: YThing | undefined) {
   const typeOf = (p: YProp) => addressTypeOf(t?.doc, p.get('label'))
   const str = (p: YProp, k: string) => String(p.get(k) ?? '').trim()
   const tier = (p: YProp) => (typeOf(p) === 'origin' ? 3 : str(p, 'end') ? 2 : str(p, 'start') ? 0 : 1)
-  const placeOf = (p: YProp) => {
-    const a = partsOf(p)
-    const town = (a.locality || a.sublocality || a.cityDistrict || a.region || countryName(a.country) || '').trim()
-    if (town) return town
-    const text = propValue(p).trim()
-    return text.includes(',') ? text.split(',').pop()!.replace(/\b\d{4,5}\b/g, '').trim() : ''
-  }
   return propsOf(t, 'adr')
     .filter(([, p]) => !isPassing(typeOf(p)))
-    .map(([, p], i) => ({ p, i, tier: tier(p), key: periodSortKey(str(p, 'start'), str(p, 'end')), place: placeOf(p) }))
+    .map(([, p], i) => ({ p, i, tier: tier(p), key: periodSortKey(str(p, 'start'), str(p, 'end')), place: townOf(p) }))
     .filter((x) => x.place)
     .sort((a, b) => a.tier - b.tier || comparePeriods(a.key, b.key) || a.i - b.i)[0]
 }
@@ -917,6 +916,9 @@ export function endedBy(endIso: string | undefined) {
   const today = new Date().toISOString().slice(0, 10)
   return end <= today.slice(0, end.length)
 }
+
+/** Is an entry with a period (a phone number, an address …) out of date? */
+export const propEnded = (p: YProp) => endedBy(p.get('end') as string | undefined)
 
 /**
  * How a connection reads, as a verb phrase whose subject is `viewer` (or, without one, its start):

@@ -99,6 +99,7 @@ async function make() {
 
   setVal(doc, ME, getThing(doc, 'mira')!, 'nickname', 'Mimi')
   add('mira', 'tel', '+49 221 5550123', 'Mobil')
+  add('mira', 'tel', '+49 40 5550188', 'Privat', { start: '2009', end: '2015-02' })
   add('mira', 'email', 'mira@example.org', 'Privat')
   add('mira', 'url', 'https://example.org', 'Blog')
   createSocialService(doc, ME, 'Mastodon', 'https://example.social/@%')
