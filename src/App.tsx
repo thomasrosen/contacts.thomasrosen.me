@@ -34,6 +34,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
+import { searchUpdate, useAppUpdate } from '@/model/appUpdate'
 import { Ctx, useApp, type AppCtx, type MainView, type Selection, type View } from '@/context'
 import { Timers } from '@/components/doc/Timers'
 import { BottomBar, PersonMenus } from '@/components/PersonActions'
@@ -68,7 +69,7 @@ import { canLeave, desktop, setUpAgain } from '@/model/desktop'
 import { watchLimit } from '@/model/storageLimit'
 import { DesktopStart } from '@/components/DesktopSettings'
 import { ENTER_ERRORS, ServerChoice, type Choice } from '@/components/Servers'
-import { ask, onServer, serverState, serverTrouble } from '@/browser/page'
+import { ask, NOT_LOADED, onServer, serverState, serverTrouble } from '@/browser/page'
 import { syncGeo } from '@/model/geoCache'
 import { endSplash } from '@/lib/splash'
 import { LoadingScreen } from '@/components/LoadingScreen'
@@ -369,6 +370,14 @@ function FirstLoad() {
     }
   }, [connected])
   const stuck = !!trouble || (late && loading)
+  // nothing works here: a new version is taken without asking
+  const phase = useAppUpdate((u) => u.phase)
+  useEffect(() => {
+    if (trouble) void searchUpdate(true)
+  }, [trouble])
+  useEffect(() => {
+    if (trouble && (phase === 'downloading' || phase === 'ready')) useAppUpdate.setState({ wanted: true })
+  }, [trouble, phase])
   useEffect(() => {
     if (loading || stuck) endSplash()
   }, [loading, stuck])
@@ -376,9 +385,9 @@ function FirstLoad() {
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-3 bg-muted/30 p-6 text-center">
       <CloudOff className="size-8 text-muted-foreground" />
-      <p className="font-medium">{trouble ? tr('app.database-failed') : tr('common.offline')}</p>
-      <p className="max-w-96 text-sm break-words text-muted-foreground">{trouble || tr('app.first-load-offline')}</p>
-      <RecoveryActions />
+      <p className="font-medium">{trouble === NOT_LOADED ? tr('app.not-loaded') : trouble ? tr('app.database-failed') : tr('common.offline')}</p>
+      <p className="max-w-96 text-sm break-words text-muted-foreground">{trouble === NOT_LOADED ? tr('app.not-loaded-about') : trouble || tr('app.first-load-offline')}</p>
+      <RecoveryActions showBackups={trouble !== NOT_LOADED} showReset={trouble !== NOT_LOADED} />
     </div>
   )
 }

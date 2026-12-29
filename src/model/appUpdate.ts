@@ -28,14 +28,27 @@ export const updateProgress = ({ phase, loaded, total }: Pick<AppUpdate, 'phase'
 
 const HOUR = 60 * 60 * 1000
 let registration: ServiceWorkerRegistration | undefined
+/** how often a download that failed was tried again by itself: another version may have come out meanwhile */
+let again = 0
 
 function follow(worker: ServiceWorker | null) {
   // the first visit: what is downloaded is the version that is open
   if (!worker || !navigator.serviceWorker.controller) return
   set({ phase: 'downloading', found: undefined })
   worker.addEventListener('statechange', () => {
-    if (worker.state === 'installed') set({ phase: 'ready' })
-    else if (worker.state === 'redundant' && registration?.installing === null && get().phase === 'downloading') set({ phase: registration.waiting ? 'ready' : 'failed' })
+    if (worker.state === 'installed') {
+      again = 0
+      set({ phase: 'ready' })
+    } else if (worker.state === 'redundant' && registration?.installing === null && get().phase === 'downloading') {
+      if (registration.waiting) return set({ phase: 'ready' })
+      if (!navigator.onLine || again === 2) {
+        again = 0
+        return set({ phase: 'failed' })
+      }
+      again++
+      set({ phase: 'idle', loaded: 0 })
+      setTimeout(() => void searchUpdate(), 5000)
+    }
   })
 }
 

@@ -1,10 +1,11 @@
 import { tr } from '@/i18n'
-import { TriangleAlert, CloudDownload, Download, FileJson, Loader, LogOut, RefreshCw, Users } from '@/components/icons'
+import { TriangleAlert, CloudDownload, Download, FileJson, Loader, LogOut, RefreshCw, Search, Users } from '@/components/icons'
 import { Component, useState, type ErrorInfo, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { endSplash } from '@/lib/splash'
+import { searchUpdate, useAppUpdate } from '@/model/appUpdate'
 import { downloadJson, downloadVcf, downloadYjs } from '@/model/backup'
 import { hasUnsentFiles } from '@/model/sending'
 import { getRoots } from '@/model/schema'
@@ -103,8 +104,19 @@ export function ResetDialog({ mode, open, onOpenChange }: { mode: ResetMode; ope
   )
 }
 
-/** Buttons that must be reachable from every problem screen. */
-export function RecoveryActions({ showBackups = true }: { showBackups?: boolean }) {
+/** Looks for a new version, which may be the way out; found, UpdatePrompt goes on. */
+function UpdateButton() {
+  const { phase, found } = useAppUpdate(), busy = phase === 'checking'
+  return (
+    <Button variant="secondary" disabled={busy} onClick={() => void searchUpdate(true)}>
+      {busy ? <Loader className="animate-spin" /> : <Search />} {busy ? tr('settings.update-searching') : tr('settings.update-search')}
+      {!busy && found && <span className="text-xs text-muted-foreground">{found === 'offline' ? tr('common.offline') : tr('settings.update-current')}</span>}
+    </Button>
+  )
+}
+
+/** Buttons that must be reachable from every problem screen. `showReset`: those that delete what is here, where that could help. */
+export function RecoveryActions({ showBackups = true, showReset = true }: { showBackups?: boolean; showReset?: boolean }) {
   const [mode, setMode] = useState<ResetMode | null>(null)
   const doc = currentSync()?.doc
   return (
@@ -112,12 +124,17 @@ export function RecoveryActions({ showBackups = true }: { showBackups?: boolean 
       <Button onClick={() => location.reload()}>
         <RefreshCw /> {tr('recovery.reload-page')}
       </Button>
-      <Button variant="secondary" onClick={() => setMode('reload')}>
-        <CloudDownload /> {tr('recovery.reload-data')}
-      </Button>
-      <Button variant="secondary" onClick={() => setMode('logout')}>
-        <LogOut /> {tr('recovery.sign-out-restart')}
-      </Button>
+      <UpdateButton />
+      {showReset && (
+        <>
+          <Button variant="secondary" onClick={() => setMode('reload')}>
+            <CloudDownload /> {tr('recovery.reload-data')}
+          </Button>
+          <Button variant="secondary" onClick={() => setMode('logout')}>
+            <LogOut /> {tr('recovery.sign-out-restart')}
+          </Button>
+        </>
+      )}
       {showBackups && doc && (
         <details className="mt-2 text-left text-sm">
           <summary className="cursor-pointer text-muted-foreground">{tr('recovery.download-backup')}</summary>

@@ -10,7 +10,7 @@ import { installUpdate, searchUpdate, updateProgress, useAppUpdate } from '@/mod
 import { currentSync } from '@/model/sync'
 import { keepAll } from '@/model/unsent'
 import { compare } from '@/version'
-import { onServer, serverState } from '@/browser/page'
+import { onServer, serverState, serverTrouble } from '@/browser/page'
 import { ReleaseNotes } from './Changelog'
 import { LoadingScreen, ProgressBar } from './LoadingScreen'
 import { TopFade } from './TopFade'
@@ -73,7 +73,8 @@ export function UpdatePrompt() {
     if (phase === 'failed') return useAppUpdate.setState({ wanted: false, snoozed: false })
     if (phase !== 'ready' || recording) return
     let alive = true
-    void keepAll().then((kept) => {
+    // without the server of this browser nobody could say what is stored; what was changed is written down when the page closes
+    void (serverTrouble() ? Promise.resolve(true) : keepAll()).then((kept) => {
       if (!alive) return
       if (kept) return installUpdate()
       useAppUpdate.setState({ wanted: false, snoozed: false })
