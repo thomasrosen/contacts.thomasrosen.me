@@ -91,3 +91,11 @@ export function languageOfText(text: string): string | undefined {
   const [best, next] = [...score].sort((a, b) => b[1] - a[1])
   return best && best[1] >= 1.4 && best[1] - (next?.[1] ?? 0) >= 0.7 ? best[0] : undefined
 }
+
+/** Words that stand in hardly any English sentence, but in many German ones: a title in English does not make the sentence English. */
+const GERMAN = split(
+  'der die das den dem des ein eine einen einer eines ist sind war hat haben hatte mit von vom zu zum zur bei beim für und oder nicht kein keine keinen auf aus nach ich er sie wir mein meine sein seine ihr ihre im seit wer wo wie alle aber ' +
+    'mag liebt hasst will möchte kann spielt spricht isst trinkt fährt geht macht kommt hört liest schaut sammelt lernt studiert heißt wohnt arbeitet kennt wurde gelesen gesehen gespielt gemacht gehört gewesen',
+)
+/** Certainly English, all of it: only then may a model read it that is good at nothing else (`readAtHome` in src/model/ai.ts). In doubt: no. */
+export const isEnglish = (text: string) => languageOfText(text) === 'en' && !wordsIn(text).some((w) => GERMAN.has(w))
