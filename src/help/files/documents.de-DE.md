@@ -2,7 +2,7 @@
 about: Welche Dateien die App zeigt, liest und durchsucht.
 words: Datei, Dokument, PDF, Excel, Word, ZIP, Dateityp, Format, hochladen, Upload, Größe, Dateiendung
 tools: add_file, get_media, list_media, write_text, replace_text, get_mentions
-see: markdown, tables, transcripts
+see: markdown, tables, transcripts, mentions
 ---
 # Dateien
 
@@ -24,6 +24,7 @@ Mehr dazu: [Texte](help:markdown), [Tabellen](help:tables), [Aufnahmen](help:rec
 ## Gut zu wissen
 
 - Personen, deren ganzer Name in einem Dokument steht, werden von selbst damit verknüpft. Anderes steht unter „Im Text genannt“ zum Bestätigen
+- Nennt ein Dokument ein anderes, lassen sie sich [verknüpfen](help:mentions). Beim genannten steht dann „Kommt vor in“
 - Texte und CSV-Tabellen können mehrere zugleich bearbeiten. Frühere Fassungen bleiben
 - Eine Datei kann die [Quelle](help:sources) einer Angabe sein
 - Eine verbundene KI kann Dateien bis 5 MB hinzufügen

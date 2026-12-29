@@ -2,7 +2,7 @@
 about: Bibliothek, Alben, Stapel, Videos und was die App auf Fotos erkennt.
 words: Foto, Bild, Video, Galerie, Album, Stapel, ähnlich, drehen, Farbe, Text im Bild, Screenshot, Original
 tools: list_media, get_media, change_media, remove_from_media, get_similar, remove_original
-see: stacks, faces, documents, labels
+see: stacks, faces, documents, labels, mentions
 ---
 # Fotos und Videos
 
@@ -25,6 +25,8 @@ Dieselbe Datei gibt es nur einmal, auch wenn du sie zweimal hinzufügst.
 - Labels und Farben: `#Quittung`, „gelb“
 - einfache Wörter wie „Hund“ oder „Strand“
 - Text auf Bildern und in Videos. Er lässt sich suchen und markieren. Kyrillisch kann sie nicht lesen
+- wen und was dieser Text nennt: Namen, Nummern und Daten darin sind [verknüpft](help:mentions)
+- eine andere Zeit im Bild als die notierte. Sie lässt sich übernehmen
 
 Das alles passiert auf dem Gerät.
 

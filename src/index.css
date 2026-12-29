@@ -1001,6 +1001,10 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   font-weight: 500;
   cursor: pointer;
 }
+.font-bold .fact-mark,
+.font-semibold .fact-mark {
+  font-weight: inherit;
+}
 /* the line below says that words can be tapped, and nothing else does: links have no colour of their own, visited ones neither */
 .fact-mark,
 .text-link {

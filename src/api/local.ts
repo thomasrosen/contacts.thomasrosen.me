@@ -2,7 +2,7 @@ import type * as Y from 'yjs'
 import type { Media } from '../model/media'
 import type { Piles } from '../model/mediaFar'
 import { addFile, allMedia, bringMedia, loadExif, mediaBlob, mediaFile, mediaOf, patchMedia } from '../model/mediaStore'
-import { loadTexts, mediaTextOf, setText, textVersions, writtenTexts } from '../model/mediaText'
+import { loadTexts, mediaTextOf, searchTexts, setText, textVersions, writtenTexts } from '../model/mediaText'
 import { mentionsIn } from '../model/writtenText'
 import { uid } from '../model/ops'
 import { resizePhoto, storePhoto } from '../model/photos'
@@ -33,6 +33,7 @@ const port = (by: string): Library => ({
   dated: async () => (await request('/media/find/dates')).json(),
   piles: async (q) => ((await (await request('/media/find/piles', jsonBody(q))).json()) as Piles).items!,
   mentions: async () => loadTexts().then(() => writtenTexts().flatMap(([media, text]) => [...new Set(mentionsIn(text).flatMap((m) => m.ids))].map((thing) => ({ thing, media })))),
+  reading: async (words) => loadTexts().then(() => [...new Set(words.flatMap((w) => [...searchTexts(w).keys()]))]),
   versions: textVersions,
   write: setText,
   exif: loadExif,
