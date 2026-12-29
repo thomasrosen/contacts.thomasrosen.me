@@ -658,6 +658,10 @@
       "de-DE": "Stammbaum lesen",
       "en-GB": "Read family tree"
     },
+    "api.find-mentions": {
+      "de-DE": "Genannte im Text finden",
+      "en-GB": "Find who and what a text names"
+    },
     "api.get": {
       "de-DE": "Eintrag lesen",
       "en-GB": "Read entry"
@@ -697,6 +701,10 @@
     "api.get-suggestions": {
       "de-DE": "Vorschläge lesen",
       "en-GB": "Read suggestions"
+    },
+    "api.link-text": {
+      "de-DE": "Im Text verknüpfen",
+      "en-GB": "Link in a text"
     },
     "api.list": {
       "de-DE": "Einträge auflisten",
@@ -5477,6 +5485,50 @@
       "de-DE": "Mit {name}",
       "en-GB": "With {name}"
     },
+    "found.as": {
+      "de-DE": "Im Text: „{words}“",
+      "en-GB": "In the text: “{words}”"
+    },
+    "found.email": {
+      "de-DE": "E-Mail-Adresse",
+      "en-GB": "Email address"
+    },
+    "found.link": {
+      "de-DE": "Im Text verknüpfen",
+      "en-GB": "Link in the Text"
+    },
+    "found.link-all": {
+      "de-DE": "Alle sicheren verknüpfen",
+      "en-GB": "Link All Sure Ones"
+    },
+    "found.meant": {
+      "de-DE": "Ist gemeint",
+      "en-GB": "Is Meant"
+    },
+    "found.not-meant": {
+      "de-DE": "Ist nicht gemeint",
+      "en-GB": "Isn’t Meant"
+    },
+    "found.tel": {
+      "de-DE": "Telefonnummer",
+      "en-GB": "Phone number"
+    },
+    "found.time-not": {
+      "de-DE": "Zeit nicht übernehmen",
+      "en-GB": "Don’t Use This Time"
+    },
+    "found.time-on-it": {
+      "de-DE": "Steht im Bild",
+      "en-GB": "Written in the picture"
+    },
+    "found.time-use": {
+      "de-DE": "Zeit übernehmen",
+      "en-GB": "Use This Time"
+    },
+    "found.whose": {
+      "de-DE": "Zu Person oder Organisation hinzufügen",
+      "en-GB": "Add to Person or Organisation"
+    },
     "generations.about": {
       "de-DE": "Für Stammbaum und Statistik. Die Jahre dürfen sich überschneiden. Vorgabe nach Pew Research Center, ab Generation Alpha nach McCrindle.",
       "en-GB": "For the family tree and statistics. The years may overlap. Defaults follow Pew Research Center, from Generation Alpha on McCrindle."
@@ -8033,10 +8085,6 @@
       "de-DE": "Gleichzeitig",
       "en-GB": "At the Same Time"
     },
-    "photoPanel.belongs": {
-      "de-DE": "Gehört dazu",
-      "en-GB": "Belongs"
-    },
     "photoPanel.calculated": {
       "de-DE": "Berechnet",
       "en-GB": "Calculated"
@@ -8056,10 +8104,6 @@
     "photoPanel.dimensions": {
       "de-DE": "Maße",
       "en-GB": "Dimensions"
-    },
-    "photoPanel.does-not-belong": {
-      "de-DE": "Gehört nicht dazu",
-      "en-GB": "Doesn’t Belong"
     },
     "photoPanel.flash": {
       "de-DE": "Blitz",

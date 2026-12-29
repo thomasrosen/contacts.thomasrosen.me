@@ -103,6 +103,17 @@ test.describe('MCP: was damit geht', () => {
     expect((await call(request, secret, 'get_media', { id: file.json.id, with: 'text' })).text).toContain('Seit 2020.')
   })
 
+  test('verknüpft, wen ein Text nennt, und findet Fotos, in denen der Name steht', async ({ request }) => {
+    const { secret, who, family } = await newKey(), photo = await newPhoto(newName(), [7, 51])
+    const made = await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: `Protokoll: Anna ${family} und Oma.` })
+    expect(made.json.linked).toMatchObject([{ id: who, words: `Anna ${family}` }])
+    expect((await call(request, secret, 'link_text', { id: made.json.id, links: [{ words: 'Oma', ids: [who] }] })).json.linked).toMatchObject([{ id: who, words: 'Oma' }])
+    expect((await call(request, secret, 'get_media', { id: made.json.id, with: 'text' })).json.text[0].text).toBe(`Protokoll: @{${who}|Anna ${family}} und @{${who}|Oma}.`)
+    expect((await request.put(api(`/media/${photo}/text`), { data: { by: 'ocr-2', parts: [{ text: 'Eingeladen:' }, { text: `Anna ${family}` }] } })).ok()).toBe(true)
+    const { mentions } = (await call(request, secret, 'get_mentions', { id: who })).json
+    expect(mentions).toMatchObject([{ id: made.json.id }, { id: photo, read: true, text: `Anna ${family}` }])
+  })
+
   test('Notizen an einer Stelle im Text, auch wieder weg', async ({ request }) => {
     const { secret } = await newKey({ permissions: ALL })
     const { id } = (await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: 'Rot oder blau? Rot.' })).json
@@ -161,7 +172,8 @@ test.describe('MCP: was damit geht', () => {
     // the words are those of the person, not of the AI
     expect(made.json.madeBy.map((x: Any) => x.id)).toEqual([who])
     const read = await call(request, secret, 'get_media', { id: made.json.id, with: 'text' })
-    expect(read.json.text[0].text).toBe('- 0:00 **Person 1:** Wann bist du umgezogen?\n- 0:02 **Anna:** Im Mai.')
+    // who made it is the Anna meant, so she is linked
+    expect(read.json.text[0].text).toBe(`- 0:00 **Person 1:** Wann bist du umgezogen?\n- 0:02 **@{${who}|Anna}:** Im Mai.`)
     // a document of its own, with its earlier versions once somebody goes on with it
     expect(read.json.transcripts).toEqual([made.json.transcript])
     const words = await call(request, secret, 'get_media', { id: made.json.transcript })

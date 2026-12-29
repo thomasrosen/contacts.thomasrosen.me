@@ -55,10 +55,11 @@ export function findLinks(doc: Y.Doc, user: string, query: string, max = 8): str
     const rank = nameRank([p.name], query)
     return rank === null ? [] : [{ id: p.id, rank, n: p.uses }]
   })
-  return [...things, ...places, ...media]
-    .sort((a, b) => a.rank - b.rank || b.n - a.n)
-    .slice(0, max)
-    .map((x) => x.id)
+  const best = <T extends { rank: number; n: number }>(all: T[]) => all.sort((a, b) => a.rank - b.rank || b.n - a.n)
+  const all = best([...things, ...places, ...media]), first = all.slice(0, max)
+  // the best files are always among them, however many people go by that name
+  const left = max > 3 ? best(media).slice(0, 2).filter((x) => !first.includes(x)) : []
+  return [...first.slice(0, max - left.length), ...left].map((x) => x.id)
 }
 
 const chip = 'flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm hover:bg-muted-foreground/20'
