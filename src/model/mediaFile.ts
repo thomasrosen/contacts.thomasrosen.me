@@ -75,6 +75,8 @@ export async function readFileInfo(file: File): Promise<FileInfo> {
     if (known.model || known.lens || known.aperture) props.camera = known
     const note = groups.exif?.MakerNote?.value, burst = Array.isArray(note) || note instanceof Uint8Array ? burstOf(Uint8Array.from(note)) : undefined
     if (burst) props.burst = burst
+    // iPhone and Mac write it into the file
+    if (/^screenshot$/i.test(text(e.UserComment))) props.shot = true
     const title = text(groups.iptc?.['Object Name']) || text(groups.xmp?.title)
     if (title) props.title = title
     const words = text(groups.iptc?.['Caption/Abstract']) || text(groups.xmp?.description)

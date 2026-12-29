@@ -20,6 +20,7 @@ import { time } from './format'
 import { MarksLayer, nameLink, setMarks, setMoment, useMarks } from './marks'
 import { FileIcon, MediaCrop } from './MediaView'
 import { takeSecond } from './open'
+import { StillText } from './PictureText'
 import { thingTitle } from './things'
 
 /** how long a comment is shown while its time goes by */
@@ -179,6 +180,7 @@ export function VideoSlide({ m, now, w, h, left, show, bare, foot: under, compac
             }}
           />
         )}
+        {now && stopped !== undefined && <StillText m={m} at={stopped} video={video} ratio={ratio} compact={compact} />}
         {now && src && !started && <MarksLayer m={m} show={show} />}
         {now && stopped !== undefined && <MarksLayer m={m} show at={stopped} />}
         {now && <CommentLayer on={m.id} spot={stopped === undefined ? {} : { start: stopped }} adding={commenting} onAdded={() => setMarks({ commenting: false })} filter={(c) => (c.start === undefined ? !started : started && (playing ? at >= c.start && at < c.start + SHOWN : sameMoment({ at: c.start }, { at: stopped })))} />}

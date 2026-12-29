@@ -1,11 +1,12 @@
 import type * as Y from 'yjs'
 import { drawable } from './mediaFile'
-import { isPdf, isPicture, isSvg, takenAt, turnOf, type Media, type MediaText } from './media'
+import { isPdf, isPicture, isSvg, isVideo, takenAt, turnOf, type Media, type MediaText, type TextPart } from './media'
 import { ALGORITHM, foundLabels, isReceipt, MODELS, type AutoKey } from './mediaLabels'
-import { library, mediaBlob, mediaFile, mediaOf, patchMedia } from './mediaStore'
+import { library, MAX_SECONDS, mediaBlob, mediaFile, mediaOf, patchMedia } from './mediaStore'
 import { hasText, setMediaText, textNow } from './mediaText'
 import { getThing, isDeleted, kindOf, resolveWho } from './ops'
 import { OCR_VERSION, readPicture } from './ocr'
+import { isShot } from './screenshots'
 import { mainColors, type PhotoColor } from './photoColors'
 import { KIND } from './schema'
 import { askSeeing } from './seeing'
@@ -22,9 +23,42 @@ export const LOOK_VERSION = 2
 
 /** Nobody looked at it yet, or it was turned since. */
 export const lookOpen = (m: Media) => !m.props.seenBy
-/** Text is read once more when the picture is turned: lying on its side it can't be. */
-const textBy = (m: Media) => OCR_VERSION + (turnOf(m) ? ` ${turnOf(m)}°` : '')
-export const textOpen = (m: Media) => !isPdf(m) && hasText(m.id) !== textBy(m)
+/** Text is read once more when the picture is turned: lying on its side it can't be. And in all of a video, not only in the picture that stands for it. */
+const textOf = (m: Media) => (isVideo(m) ? ' video' : turnOf(m) ? ` ${turnOf(m)}°` : '')
+/** So much of a video there is to read: not while there is no small version of it. */
+const readable = (m: Media) => !isPdf(m) && (!isVideo(m) || (m.props.video?.stream !== undefined && m.props.video.seconds <= MAX_SECONDS))
+/** Read as it is shown now, by whatever version. */
+const wasRead = (m: Media) => /^ocr-\d+(.*)$/.exec(hasText(m.id))?.[1] === textOf(m)
+/** Nobody read it yet. */
+export const textOpen = (m: Media) => readable(m) && !wasRead(m)
+/** Or not as well as it goes now. */
+export const textOld = (m: Media) => readable(m) && hasText(m.id) !== OCR_VERSION + textOf(m)
+/** The lines in a picture where they are; none while that is not known. */
+export const linesOn = (m: Media): TextPart[] => (isPicture(m) && wasRead(m) ? (textNow(m.id)?.parts ?? []).filter((p) => p.at) : [])
+
+const reading = new Map<string, Promise<boolean>>()
+/** Reads what is written in it and keeps it; false when it can't be done now. `picture`: it, where somebody has it already. */
+export function readText(m: Media, picture?: ImageBitmap): Promise<boolean> {
+  let p = reading.get(m.id)
+  if (!p) {
+    p = (async () => {
+      const own = picture || isVideo(m) ? undefined : await pictureOf(m)
+      try {
+        const parts = isVideo(m) ? await (await import('./videoText')).textInVideo(m) : (picture ?? own) && (await readPicture((picture ?? own)!))
+        // turned in the meantime: these are not the places any more
+        if (!parts || turnOf(mediaOf(m.id) ?? m) !== turnOf(m)) return false
+        await setMediaText(m.id, { by: OCR_VERSION + textOf(m), parts })
+        return true
+      } finally {
+        own?.close()
+      }
+    })()
+      .catch((err) => (console.error('text', err), false))
+      .finally(() => reading.delete(m.id))
+    reading.set(m.id, p)
+  }
+  return p
+}
 
 /** The longest side of what colours are counted on. */
 const COUNTED = 240
@@ -44,12 +78,14 @@ export function colorsOf(picture: ImageBitmap): PhotoColor[] {
 
 /** Only a piece of paper filling the picture is one: street signs have words on them too. */
 const PAPER = 0.02
+/** A screenshot: of 44 of apps 34 are found, of games hardly any; of 35 photos none is one by mistake. */
+const SCREEN = 0.05
 /** So many letters are a page, then it may look a little more like a photo. */
 const PAGE = 150, PAGE_PAPER = 0.1
 /** A picture of a few even colours is drawn: it has no surroundings, whatever it looks like. */
 const isFlat = (colors: PhotoColor[], photo: number) => photo < 0.3 && colors.length <= 3 && colors.reduce((sum, c) => sum + c.share, 0) > 0.95
 /** So many letters have to be on it. */
-const LETTERS = { document: 40, receipt: 15, poster: 4 }
+const LETTERS = { document: 40, receipt: 15, poster: 4, screenshot: 15 }
 const letters = (text: string) => text.match(/\p{L}/gu)?.length ?? 0
 
 /** Does what nobody did yet, or all of it `again`; false when it can't be done now. `things`: also what is in it (22 MB to load). */
@@ -58,7 +94,7 @@ export async function lookAtPhoto(m: Media, by: string, things: boolean, again =
     const picture = await pictureOf(m)
     if (!picture) return false
     try {
-      if (textOpen(m)) await setMediaText(m.id, { by: textBy(m), parts: await readPicture(picture) })
+      if ((again ? textOld(m) : textOpen(m)) && !(await readText(m, picture))) return false
       const pdf = isPdf(m), see = things && (again || lookOpen(m))
       const colors = !pdf && (again || !m.props.colors) ? colorsOf(picture) : undefined
       const look = see ? (await askSeeing(picture, 'things')).look : undefined
@@ -68,9 +104,11 @@ export async function lookAtPhoto(m: Media, by: string, things: boolean, again =
       if (turnOf(now) !== turnOf(m)) return false
       const found: { key: AutoKey; by: string }[] = []
       if (look) {
-        const text = fold((textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n')), kind = look.else
+        // a video says too much for that
+        const text = isVideo(m) ? '' : fold((textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n')), kind = look.else
         if (isReceipt(text)) found.push({ key: 'receipt', by: MODELS.text })
         else if ((kind === 'document' || kind === 'receipt' || kind === 'poster') && look.photo < (letters(text) >= PAGE ? PAGE_PAPER : PAPER) && letters(text) >= LETTERS[kind]) found.push({ key: kind, by: MODELS.look })
+        else if (kind === 'screen' && look.photo < SCREEN && letters(text) >= LETTERS.screenshot && !m.props.camera && !isShot(m)) found.push({ key: 'screenshot', by: MODELS.look })
         // whatever else a file with pages is, it is a document
         else if (pdf) found.push({ key: 'document', by: ALGORITHM })
         // a piece of paper has no surroundings, though the table it lies on is inside
