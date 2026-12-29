@@ -12463,10 +12463,6 @@
       "de-DE": "Alle Orte",
       "en-GB": "All Places"
     },
-    "views.back-to": {
-      "de-DE": "Zurück zu {to}",
-      "en-GB": "Back to {to}"
-    },
     "views.hide-sidebar": {
       "de-DE": "Seitenleiste ausblenden",
       "en-GB": "Hide Sidebar"

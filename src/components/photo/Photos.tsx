@@ -29,7 +29,6 @@ import { throttledSave, useUi } from '@/state/ui'
 import { SwitchRow } from '../calendar/setting-row'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
-import { AlbumsButton } from '../MainViewSwitch'
 import { ThingAvatar } from '../ThingAvatar'
 import { PersonPicker } from '../PersonPicker'
 import { addFiles, pickPhotos } from '../pickPhotos'
@@ -198,7 +197,6 @@ function Grid({ things }: { things: string[] }) {
         )}
       </div>
       <div className={bar}>
-        <AlbumsButton />
         <LikeChoice />
         {first && <GlassGroup className="h-(--ctl) px-4 text-sm font-medium">{monthTitle(first)}</GlassGroup>}
         <div className="ml-auto flex gap-2">
@@ -330,7 +328,7 @@ function Albums() {
           <div className={cn(albumGrid, 'grid-cols-3')}>
             <AlbumCard name={tr('common.all')} count={every?.total ?? all.length} cover={all[0]} onOpen={() => open(null)} />
             <AlbumCard name={tr('photos.unassigned')} count={others?.total ?? loose.length} cover={others?.entries[0] ?? loose[0]} onOpen={() => open({ k: 'kind', id: LOOSE })} />
-            <AlbumCard name={tr('common.unnamed')} count={faces?.unnamed ?? unnamed.length} cover={unnamed[0]?.m} shape={unnamed[0]?.shape} onOpen={() => useUi.getState().set({ photoPage: 'unnamed' })} />
+            <AlbumCard name={tr('common.unnamed')} count={faces?.unnamed ?? unnamed.length} cover={unnamed[0]?.m} shape={unnamed[0]?.shape} onOpen={() => useUi.getState().go({ photoPage: 'unnamed' })} />
           </div>
           {groups.map(([title, list]) =>
             list.length ? (
@@ -458,7 +456,6 @@ function UnnamedSpots() {
         )}
       </div>
       <div className={bar}>
-        <AlbumsButton />
         <GlassGroup className="h-(--ctl) gap-2 px-4 text-sm font-medium">
           {tr('common.unnamed')} <span className="text-muted-foreground tabular-nums">{(every?.unnamed ?? spots.length).toLocaleString(locale)}</span>
         </GlassGroup>
