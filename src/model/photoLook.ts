@@ -1,6 +1,7 @@
 import type * as Y from 'yjs'
 import { drawable } from './mediaFile'
-import { isPdf, isPicture, isSvg, isVideo, takenAt, turnOf, type Media, type MediaText, type TextPart } from './media'
+import { guideKind } from './guide'
+import { docKind, isPdf, isPicture, isSvg, isVideo, takenAt, turnOf, type Media, type MediaText, type TextPart } from './media'
 import { ALGORITHM, foundLabels, isReceipt, MODELS, type AutoKey } from './mediaLabels'
 import { library, MAX_SECONDS, mediaBlob, mediaFile, mediaOf, patchMedia } from './mediaStore'
 import { hasText, setMediaText, textNow } from './mediaText'
@@ -127,8 +128,8 @@ export async function lookAtPhoto(m: Media, by: string, things: boolean, again =
 
 /** The label of a file that has no picture, by what it says. */
 export function labelFile(m: Media, by: string) {
-  const text = fold((textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n'))
-  patchMedia(m.id, { by, props: { auto: foundLabels(m, text.trim() ? [isReceipt(text) ? { key: 'receipt', by: ALGORITHM } : { key: 'document', by: ALGORITHM }] : []), seenBy: LOOK_VERSION, seenAt: Date.now() } })
+  const raw = (textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n'), text = fold(raw), guide = docKind(m) === 'text' ? guideKind(raw) : undefined
+  patchMedia(m.id, { by, props: { auto: foundLabels(m, text.trim() ? [isReceipt(text) ? { key: 'receipt', by: ALGORITHM } : { key: 'document', by: ALGORITHM }, ...(guide ? [{ key: guide, by: ALGORITHM }] : [])] : []), seenBy: LOOK_VERSION, seenAt: Date.now() } })
 }
 
 const kept = new Map<string, { text: MediaText['parts'] | undefined; letters: string; tight: string }>()

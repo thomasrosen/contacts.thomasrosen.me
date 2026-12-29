@@ -90,7 +90,7 @@ describe('Stapel in Stapeln', () => {
   })
 })
 
-test('der Server gibt sie, Rezepte erkennt er am Text', async () => {
+test('der Server gibt sie, Rezepte erkennt er am Label', async () => {
   const { ask } = memoryLibrary()
   const add = async (id: string, props: MediaProps, more: Partial<MediaCreate> = {}) => ((await (await ask('POST', `/media/${id}`, JSON.stringify({ by: 'me', at: 1000, name: `${id}.jpg`, mime: 'image/jpeg', size: 4, hash: id.padEnd(64, '0'), w: 40, h: 30, links: [], props, ...more } satisfies MediaCreate))).json()) as { entry: Media }).entry
   const taken = (value: string): MediaProps => ({ dates: [{ id: 'd', label: 'Aufgenommen', value }] })
@@ -98,7 +98,9 @@ test('der Server gibt sie, Rezepte erkennt er am Text', async () => {
   await add('ph0tosb0', taken('2025-09-03T10:00'))
   // only the year is known: that is no day
   for (const n of ['0', '1', '2']) await add(`ph0tosy${n}`, taken('1987'))
-  await add('ph0tosd0', { title: 'Brot', written: true }, { name: 'Brot.md', mime: 'text/markdown', text: '---\nArt: Rezept\nQuelle: @{ph0tosa0}\n---\n\nSo sieht es aus: @{ph0tosb0}\n' })
+  await add('ph0tosd0', { title: 'Brot', written: true, labels: ['org-category-recipe'] }, { name: 'Brot.md', mime: 'text/markdown', text: 'So sieht es aus: @{ph0tosb0}\n\nQuelle: @{ph0tosa0}\n' })
+  // a text like any other
+  await add('ph0tosd1', { title: 'Zettel', written: true }, { name: 'Zettel.md', mime: 'text/markdown', text: '@{ph0tosa2} und @{ph0tosa3}' })
   const piles = async (q: object = {}) => (await (await ask('POST', '/media/find/piles', JSON.stringify({ events: [], front: [], ...q }))).json()) as Piles
   const first = await piles()
   expect(say(first.items!)).toEqual(['doc:ph0tosd0(2)', 'day:ph0tosa1(3)'])

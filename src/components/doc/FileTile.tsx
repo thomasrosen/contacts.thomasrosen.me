@@ -256,18 +256,20 @@ function Box({ name }: { name: string }) {
   )
 }
 
-/** A recipe or instructions: the finished dish, or the sign for what it is on its colour. */
+/** A recipe or instructions: the finished dish, or a sheet of its paper with the sign for what it is. */
 function GuideTile({ guide }: { guide: Guide }) {
   const cover = coverOf(guide), src = useAnySrc(cover, 400), Icon = GUIDE_ICONS[guide.kind]
   return (
-    <span data-guide={guide.kind} className={cn(print, 'size-full bg-(--guide)')}>
-      {src ? <img src={src} alt="" draggable={false} className="size-full object-cover" /> : <span className="absolute inset-0 bg-linear-to-b from-white/25 to-transparent" />}
+    <span data-guide className={cn(print, 'size-full bg-(--guide-paper) text-(--guide-ink)')}>
       {src ? (
-        <span className="absolute bottom-[5cqw] left-[5cqw] flex size-[24cqw] items-center justify-center rounded-full bg-(--guide) text-white shadow-[0_1px_5px_rgb(0_0_0/0.35)]">
-          <Icon filled className="size-[14cqw]" />
-        </span>
+        <>
+          <img src={src} alt="" draggable={false} className="size-full object-cover" />
+          <span className="absolute bottom-[5cqw] left-[5cqw] flex size-[22cqw] items-center justify-center rounded-full bg-(--guide-paper) shadow-[0_1px_4px_rgb(0_0_0/0.3)]">
+            <Icon filled className="size-[13cqw]" />
+          </span>
+        </>
       ) : (
-        <Icon filled className="absolute inset-0 m-auto size-[52cqw] text-white drop-shadow-[0_2px_5px_rgb(0_0_0/0.18)]" />
+        <Icon filled className="absolute inset-0 m-auto size-[46cqw] opacity-80" />
       )}
     </span>
   )

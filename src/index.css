@@ -14,6 +14,7 @@
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
+    --font-serif: 'Literata Variable', Georgia, serif;
     /* below Tailwind's own sizes: every text of the app has one of its named sizes (all of them: /components/#schrift) */
     --text-2xs: 0.6875rem;
     --text-3xs: 0.625rem;
@@ -927,9 +928,16 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   box-shadow: 0 0 0 var(--find-width, 4px) #ff2d55;
   animation: find-flash 2s ease-out 0.35s both;
 }
-/* recipes and instructions (doc/GuideView.tsx): the colour of what matters, and the same as ink */
-[data-guide] { --guide: #d9480f; --guide-ink: light-dark(#b03a06, #ffa673); }
-[data-guide='howto'] { --guide: #2563eb; --guide-ink: light-dark(#1d4ed8, #93bbff); }
+/* recipes and instructions (doc/GuideView.tsx): a page of paper with a little green in what heads it, both hardly to be seen in the dark */
+[data-guide] {
+  --guide-page: light-dark(#f9f7f2, #0c0b0a);
+  --guide-paper: light-dark(#fffefb, #171614);
+  --guide-line: light-dark(#e6e4d9, #2a2a26);
+  --guide-ink: light-dark(#38543f, #b9c6ba);
+}
+/* only the letters of Latin scripts: the files are kept on every device */
+@font-face { font-family: 'Literata Variable'; font-display: swap; font-weight: 200 900; src: url('@fontsource-variable/literata/files/literata-latin-wght-normal.woff2') format('woff2-variations'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Literata Variable'; font-display: swap; font-weight: 200 900; src: url('@fontsource-variable/literata/files/literata-latin-ext-wght-normal.woff2') format('woff2-variations'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
 /* a timer is over (doc/Timers.tsx): the whole screen lights up, at most twice a second */
 @keyframes timer-flash { 0%, 100% { opacity: 0; } 50% { opacity: 0.85; } }

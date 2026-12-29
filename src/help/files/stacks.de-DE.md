@@ -15,7 +15,7 @@ Ein Stapel öffnet sich mit einem Klick. Darin liegen wieder kleinere, „Zurüc
 - **Reise:** mindestens 20 Stunden weit weg von zu Hause, über 60 km. Wo zu Hause ist, folgt aus den Orten deiner Fotos.
 - **Termin:** Fotos aus der Zeit des Termins oder solche, die mit ihm verknüpft sind. Untertermine liegen im Stapel des größeren.
 - **Tag:** Nach 5 Stunden ohne Foto beginnt ein neuer. Bei vielen Fotos liegen darin Teile des Tages.
-- **Rezept oder Anleitung:** die Fotos, die darin vorkommen oder die Quelle sind. Das Dokument beginnt dafür mit `Art: Rezept` oder `Art: Anleitung` zwischen zwei Zeilen `---`.
+- **Rezept oder Anleitung:** die Fotos, die darin vorkommen oder die Quelle sind. Das Dokument hat dafür das Label „Rezept“ oder „Anleitung“.
 
 Einzeln liegen Fotos ohne genaues Datum und kleine Gruppen: Ab 2 Fotos gibt es einen Stapel für Termine und Rezepte, sonst ab 3.
 

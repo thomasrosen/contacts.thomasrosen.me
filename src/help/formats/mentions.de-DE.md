@@ -22,6 +22,7 @@ Sie erkennt Personen, Organisationen, Orte, Termine, Dinge, andere Dateien, Tele
 - **Sicher** sind ganze Namen. Ein Vorname allein ist meist nur ein Vorschlag zum Bestätigen
 - **Texte und Protokolle:** „Alle sicheren verknüpfen“ unter „Im Text genannt“ setzt die Verknüpfungen. Der Wortlaut bleibt
 - **Neue Transkripte** und Texte von einer verbundenen KI sind gleich verknüpft
+- **[Rezepte](help:recipes)** verknüpfen beim Lesen von selbst
 - **Fotos, Videos und PDFs:** Der gelesene Text ist beim Ansehen verknüpft, die Datei bleibt, wie sie ist
 
 ## Gut zu wissen

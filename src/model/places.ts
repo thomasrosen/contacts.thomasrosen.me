@@ -114,6 +114,9 @@ const DEFAULT_MEDIA_LABELS: [string, string, string, LabelFor[]][] = [
   ['informative', '💡', 'Informativ', ['media']],
   ['screenshot', '📱', 'Screenshot', ['media']],
   ['voicemail', '📞', 'Voicemail', ['file']],
+  // they decide how a text is shown (`guideLabel` in mediaLabels.ts)
+  ['recipe', '🍲', 'Rezept', ['file']],
+  ['howto', '🛠️', 'Anleitung', ['file']],
 ]
 
 /** Only given by hand: photos with them lie in front in their stack. */
