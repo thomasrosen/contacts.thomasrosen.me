@@ -12381,12 +12381,12 @@
     },
     "worldMap.n-addresses-missing": {
       "de-DE": {
-        "one": "{n} Adresse noch nicht auf der Karte",
-        "other": "{n} Adressen noch nicht auf der Karte"
+        "one": "{n} Adresse ohne genaue Stelle",
+        "other": "{n} Adressen ohne genaue Stelle"
       },
       "en-GB": {
-        "one": "{n} address not on the map yet",
-        "other": "{n} addresses not on the map yet"
+        "one": "{n} address without an exact spot",
+        "other": "{n} addresses without an exact spot"
       }
     },
     "worldMap.places-searching": {

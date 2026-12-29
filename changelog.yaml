@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.15.0
+- version: 1.16.0
   summary:
     de-DE: Die App bleibt flüssig, während sie Videos und viele Fotos verarbeitet. Stürzt sie bei einer Datei zweimal ab, lässt sie diese in Ruhe.
     en-GB: The app stays smooth while it works on videos and many photos. If it crashes on a file twice, it leaves that file alone.
@@ -39,6 +39,20 @@
       text:
         de-DE: Stürzt das Fenster der Mac-App ab, steht der Grund im Protokoll. Passiert das mehrmals hintereinander, lädt es nicht endlos neu.
         en-GB: If the window of the Mac app crashes, the log says why. If that happens several times in a row, it does not reload endlessly.
+
+- version: 1.15.0
+  summary:
+    de-DE: Adressen stehen auch ohne Internet auf der Karte, wenigstens in ihrem Land oder ihrer Stadt.
+    en-GB: Addresses are on the map even without internet, at least in their country or city.
+  changes:
+    - area: map
+      text:
+        de-DE: Alle Länder, ihre Hauptstädte und viele große Städte sind jetzt fest in der App. Genauere Stellen gehen immer vor.
+        en-GB: All countries, their capitals and many big cities are now built into the app. More exact spots always come first.
+    - area: map
+      text:
+        de-DE: Steht eine Adresse nur ungefähr da, wird die genaue Stelle gesucht, sobald du sie mit Internet öffnest.
+        en-GB: If an address is only roughly placed, its exact spot is looked up once you open it with internet.
 
 - version: 1.14.0
   summary:
