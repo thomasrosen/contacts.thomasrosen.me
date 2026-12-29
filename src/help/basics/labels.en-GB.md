@@ -11,6 +11,7 @@ Labels sort people, organisations and places, photos and files: “Café”, “
 - Change: Settings > Categories > Labels. That is also where it says what a label is for; it is only offered there
 - Search: `#Club` in the search field
 - Photos get some labels by themselves, such as “Outdoors” or “Receipt”. Tap one to see where it comes from. What you take off doesn’t come back
+- With “Recipe” or “Instructions”, a text is shown [step by step](help:recipes)
 
 A few labels everyone uses are better than many that say almost the same.
 

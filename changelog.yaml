@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.26.0
+  summary:
+    de-DE: Rezepte und Anleitungen sehen jetzt schlicht aus wie ein Blatt Papier, eins unter dem anderen. Ob ein Dokument eines ist, entscheidet nur noch das Label.
+    en-GB: Recipes and instructions now look as plain as a sheet of paper, one thing below the other. Only the label decides whether a document is one.
+  changes:
+    - area: documents
+      text:
+        de-DE: Jedes Dokument mit dem Label „Rezept“ oder „Anleitung“ wird eines. Rezepte von vorher bekommen das Label von selbst.
+        en-GB: Any document with the label “Recipe” or “Instructions” becomes one. Earlier recipes get the label by themselves.
+    - area: documents
+      text:
+        de-DE: Oben schaltest du zwischen Rezept und Markdown um. Als Markdown schreibst du darin wie in jedem Dokument.
+        en-GB: At the top you switch between recipe and Markdown. As Markdown you write in it as in any document.
+    - area: documents
+      text:
+        de-DE: Jeder Schritt zeigt, welche Zutaten er braucht.
+        en-GB: Every step shows which ingredients it needs.
+    - area: documents
+      text:
+        de-DE: Zutaten sind mit ihrem Ding verknüpft. Fehlende legst du unter „Im Text genannt“ mit einem Tipp an.
+        en-GB: Ingredients are linked to their thing. Create missing ones with one tap under “Mentioned in the Text”.
+    - area: topics
+      text:
+        de-DE: Die Seite eines Dings zeigt jetzt die Dokumente, in denen es vorkommt, zum Beispiel alle Rezepte mit Ingwer.
+        en-GB: The page of a thing now shows the documents it appears in, for example all recipes with ginger.
+
 - version: 1.25.0
   summary:
     de-DE: Wer und was in Fotos, Transkripten und Dokumenten genannt wird, ist jetzt verknüpft. Auch Dokumente verweisen aufeinander.

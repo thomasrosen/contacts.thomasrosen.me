@@ -1,13 +1,14 @@
-import { locale, tr } from '@/i18n'
+import { tr } from '@/i18n'
 import { create } from 'zustand'
-import { withKind, type GuideKind } from '@/model/guide'
+import type { GuideKind } from '@/model/guide'
+import { GUIDE_LABELS } from '@/model/mediaLabels'
 import { docKind, isNote } from '@/model/media'
 import { addFile, expectFiles, mediaOf } from '@/model/mediaStore'
 import { addText } from '@/model/mediaText'
 import { uid } from '@/model/ops'
 import { useUi } from '@/state/ui'
 import { showPhoto } from '../photo/open'
-import { useGuideEdit } from './writing'
+import { useAsMarkdown } from './writing'
 
 /* New documents: files, an empty text, a recording. `things`: who or what they belong to. */
 
@@ -61,12 +62,12 @@ export async function newText(user: string, things: string[] = []) {
   openNew(await addText({ name: tr('docAdd.text-file'), by: user, links: links(things) }))
 }
 
-/** A recipe or instructions with everything one usually says in them, to fill in. */
+/** A text with the label of a recipe or of instructions, and everything one usually says in them, to fill in. */
 export async function newGuide(kind: GuideKind, user: string, things: string[] = []) {
   const recipe = kind === 'recipe', guideWord = recipe ? tr('guide.recipe') : tr('guide.howto'), details = recipe ? [tr('guide.servings'), tr('guide.preparation'), tr('guide.cooking')] : [tr('guide.duration')]
-  const text = `---\n${[...details, tr('common.source')].map((d) => `${d}: `).join('\n')}\n---\n\n# ${guideWord}\n\n## ${recipe ? tr('guide.ingredients') : tr('guide.material')}\n\n- \n\n## ${recipe ? tr('guide.method') : tr('guide.steps')}\n\n1. `
-  const id = await addText({ name: recipe ? tr('docAdd.recipe-file') : tr('docAdd.howto-file'), text: withKind(text, kind, locale.startsWith('en')), by: user, links: links(things) })
-  useGuideEdit.setState({ id })
+  const text = `# ${guideWord}\n\n${details.map((d) => `${d}: `).join('\n')}\n\n## ${recipe ? tr('guide.ingredients') : tr('guide.material')}\n\n- \n\n## ${recipe ? tr('guide.method') : tr('guide.steps')}\n\n1. \n\n${tr('common.source')}: `
+  const id = await addText({ name: recipe ? tr('docAdd.recipe-file') : tr('docAdd.howto-file'), text, by: user, props: { labels: [GUIDE_LABELS[kind]] }, links: links(things) })
+  useAsMarkdown.setState({ id })
   openNew(id)
 }
 

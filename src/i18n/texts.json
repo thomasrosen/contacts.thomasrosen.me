@@ -3581,6 +3581,10 @@
       "de-DE": "Wohnort",
       "en-GB": "Home"
     },
+    "data.howto": {
+      "de-DE": "Anleitung",
+      "en-GB": "Instructions"
+    },
     "data.informative": {
       "de-DE": "Informativ",
       "en-GB": "Informative"
@@ -3736,6 +3740,10 @@
     "data.receipt": {
       "de-DE": "Quittung",
       "en-GB": "Receipt"
+    },
+    "data.recipe": {
+      "de-DE": "Rezept",
+      "en-GB": "Recipe"
     },
     "data.red": {
       "de-DE": "Rot",
@@ -5481,6 +5489,10 @@
       "de-DE": "Ist gemeint",
       "en-GB": "Is Meant"
     },
+    "found.needs": {
+      "de-DE": "Als Dinge anlegen",
+      "en-GB": "Create as Things"
+    },
     "found.not-meant": {
       "de-DE": "Ist nicht gemeint",
       "en-GB": "Isn’t Meant"
@@ -5687,6 +5699,10 @@
       "de-DE": "Dauer",
       "en-GB": "Duration"
     },
+    "guide.for-step": {
+      "de-DE": "Für diesen Schritt",
+      "en-GB": "For This Step"
+    },
     "guide.hours": {
       "de-DE": "{n} Std.",
       "en-GB": "{n} hr"
@@ -5698,6 +5714,10 @@
     "guide.ingredients": {
       "de-DE": "Zutaten",
       "en-GB": "Ingredients"
+    },
+    "guide.markdown": {
+      "de-DE": "Markdown",
+      "en-GB": "Markdown"
     },
     "guide.material": {
       "de-DE": "Material",
@@ -5730,6 +5750,10 @@
     "guide.steps": {
       "de-DE": "Schritte",
       "en-GB": "Steps"
+    },
+    "guide.view": {
+      "de-DE": "Ansicht",
+      "en-GB": "View"
     },
     "help.about": {
       "de-DE": "Hilfe: {title}",
@@ -6514,6 +6538,10 @@
       "de-DE": "Gruppe, Gruppenbild",
       "en-GB": "group, group picture"
     },
+    "labelWords.howto": {
+      "de-DE": "Anleitungen, Bauanleitung, Gebrauchsanweisung",
+      "en-GB": "how-to, guide, manual"
+    },
     "labelWords.inside": {
       "de-DE": "innen, Innenraum",
       "en-GB": "inside, interior"
@@ -6545,6 +6573,10 @@
     "labelWords.receipt": {
       "de-DE": "Beleg, Rechnung, Kassenbon",
       "en-GB": "bill, invoice"
+    },
+    "labelWords.recipe": {
+      "de-DE": "Rezepte, Kochrezept, Backrezept",
+      "en-GB": "recipes, cooking, baking"
     },
     "labelWords.screenshot": {
       "de-DE": "Screenshots, Bildschirmfoto, Bildschirmfotos",

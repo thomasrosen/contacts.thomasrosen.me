@@ -1,21 +1,18 @@
 ---
-about: How a text becomes a recipe or instructions, and how to write it for that.
+about: How a document becomes a recipe or instructions, and how to write it for that.
 words: recipe, instructions, cooking, baking, ingredients, materials, steps, servings, method, build, repair, photographed
-tools: add_file, change_media, write_text, replace_text
-see: timers, markdown, mentions
+tools: add_file, change_media, write_text, replace_text, link_text
+see: timers, markdown, mentions, labels
 ---
 # Recipes and Instructions
 
-A text becomes a recipe or instructions when it says so at the top. When you read it, ingredients, steps and pictures are neatly arranged. “Edit” shows the text. In the details you can switch it under “Type”.
+A recipe is a document like any other, with the label “Recipe” or “Instructions”. Only the label decides. Above the text you switch between the view as a recipe and the Markdown you write in.
 
 ```
----
-Type: Recipe
+# Pumpkin Soup
+
 Servings: 4
 Duration: 1 hour 10 minutes
-Source: @{ID}
----
-# Pumpkin Soup
 
 From Mira, for cold evenings.
 
@@ -23,7 +20,7 @@ From Mira, for cold evenings.
 
 ## Ingredients
 
-- 800 g pumpkin
+- 800 g @{ID|pumpkin}
 - 2 onions
 
 ## Method
@@ -32,13 +29,20 @@ From Mira, for cold evenings.
 
    !@{ID|This is how they should look}
 2. **Cook:** Add the pumpkin, simmer for 25 minutes.
+
+Source: @{ID}
 ```
 
-- `Type` is `Recipe` or `Instructions`, any other line `Name: value` is shown as a detail at the top
-- `Source` names a file such as the photographed recipe, an address or words
+- Lines `Name: value` before the first heading are shown as details at the top
+- `Source:` names a file such as the photographed recipe, an address or words
 - Lists before the first step are ingredients or materials
 - Every numbered item is a step, its name stands in bold at the start
-- `!@{ID}` shows a picture, video, recording or file from the gallery. The first picture before the ingredients stands big at the top. Pictures from the internet don’t work
+- Every step shows which ingredients it needs. For that, they have to be called the same there as in the list
+- `!@{ID}` shows a picture, video, recording or file from the gallery. Pictures from the internet don’t work
 - Times such as “25 minutes” start a [timer](help:timers)
+
+## Ingredients as Things
+
+If an ingredient exists as a thing, it is linked by itself: a tap opens it, with its picture and everything you know about it. For all others there is the button “Create as Things” in the details, under “Mentioned in the Text”. By hand it works as in any text, with [@](help:mentions).
 
 There are no checklists to tick off. If you change the number of servings, you have to convert the amounts yourself.

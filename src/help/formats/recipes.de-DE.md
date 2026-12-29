@@ -1,21 +1,18 @@
 ---
-about: Wie ein Text zum Rezept oder zur Anleitung wird und wie man ihn dafür schreibt.
+about: Wie ein Dokument zum Rezept oder zur Anleitung wird und wie man es dafür schreibt.
 words: Rezept, Anleitung, kochen, backen, Zutaten, Material, Schritte, Portionen, Zubereitung, bauen, reparieren, abfotografieren
-tools: add_file, change_media, write_text, replace_text
-see: timers, markdown, mentions
+tools: add_file, change_media, write_text, replace_text, link_text
+see: timers, markdown, mentions, labels
 ---
 # Rezepte und Anleitungen
 
-Ein Text wird zum Rezept oder zur Anleitung, wenn er oben sagt, dass er eines ist. Beim Lesen stehen dann Zutaten, Schritte und Bilder schön geordnet da. „Bearbeiten“ zeigt den Text. In den Angaben lässt sich unter „Art“ umschalten.
+Ein Rezept ist ein Dokument wie jedes andere, mit dem Label „Rezept“ oder „Anleitung“. Nur das Label entscheidet. Über dem Text schaltest du zwischen der Ansicht als Rezept und dem Markdown um, in dem du schreibst.
 
 ```
----
-Art: Rezept
+# Kürbissuppe
+
 Portionen: 4
 Dauer: 1 Stunde 10 Minuten
-Quelle: @{ID}
----
-# Kürbissuppe
 
 Von Mira, für kalte Abende.
 
@@ -23,7 +20,7 @@ Von Mira, für kalte Abende.
 
 ## Zutaten
 
-- 800 g Kürbis
+- 800 g @{ID|Kürbis}
 - 2 Zwiebeln
 
 ## Zubereitung
@@ -32,13 +29,20 @@ Von Mira, für kalte Abende.
 
    !@{ID|So sollten sie aussehen}
 2. **Kochen:** Kürbis dazugeben, 25 Minuten köcheln.
+
+Quelle: @{ID}
 ```
 
-- `Art` ist `Rezept` oder `Anleitung`, jede andere Zeile `Name: Wert` steht als Angabe oben
-- `Quelle` nennt eine Datei wie das abfotografierte Rezept, eine Adresse oder Wörter
+- Zeilen `Name: Wert` vor der ersten Überschrift stehen als Angaben oben
+- `Quelle:` nennt eine Datei wie das abfotografierte Rezept, eine Adresse oder Wörter
 - Listen vor dem ersten Schritt sind Zutaten oder Material
 - Jeder nummerierte Punkt ist ein Schritt, fett am Anfang steht sein Name
-- `!@{ID}` zeigt ein Bild, ein Video, eine Aufnahme oder eine Datei aus der Galerie. Das erste Bild vor den Zutaten steht groß oben. Bilder aus dem Internet gehen nicht
+- Jeder Schritt zeigt, welche Zutaten er braucht. Dafür müssen sie darin so heißen wie in der Liste
+- `!@{ID}` zeigt ein Bild, ein Video, eine Aufnahme oder eine Datei aus der Galerie. Bilder aus dem Internet gehen nicht
 - Zeiten wie „25 Minuten“ starten einen [Timer](help:timers)
+
+## Zutaten als Dinge
+
+Gibt es eine Zutat als Ding, ist sie von selbst verknüpft: Ein Tipp öffnet sie, mit Bild und allem, was du über sie weißt. Für alle anderen steht in den Angaben unter „Im Text genannt“ der Knopf „Als Dinge anlegen“. Von Hand geht es wie in jedem Text mit [@](help:mentions).
 
 Checklisten zum Abhaken gibt es nicht. Wer die Zahl der Portionen ändert, muss die Mengen selbst umrechnen.

@@ -197,7 +197,7 @@ test('Eine Notiz an einer Person ist ein Dokument, und beides sagt dasselbe', as
 
 test('Eine Zeitangabe im Rezept startet einen Timer, der woanders weiterläuft, klingelt und zurückführt', async ({ page }) => {
   const name = newName(), more = Array.from({ length: 12 }, (_, i) => `${i + 1}. **Schritt ${i + 1}:** Rühren und warten.`).join('\n')
-  await newPhoto(name, [7, 51], Buffer.from(`---\nArt: Rezept\n---\n\n# ${name}\n\n## Zubereitung\n\n${more}\n13. **Kochen:** Dann 20 Minuten köcheln.\n`), { w: 0, h: 0 }, {}, 'text/markdown')
+  await newPhoto(name, [7, 51], Buffer.from(`# ${name}\n\n## Zubereitung\n\n${more}\n13. **Kochen:** Dann 20 Minuten köcheln.\n`), { w: 0, h: 0 }, { labels: ['org-category-recipe'] }, 'text/markdown')
   await openApp(page, (await newPerson('Otto')).id, { view: 'documents' })
   await page.getByText(name).first().click()
   const time = page.getByRole('button', { name: /20 Minuten/ })

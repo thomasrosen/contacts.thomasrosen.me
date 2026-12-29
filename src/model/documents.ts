@@ -9,7 +9,8 @@ import { labelFile } from './photoLook'
 import { OCR_VERSION, readPicture } from './ocr'
 import { displayName, getThing, isDeleted, kindOf, liveThings, resolveWho, uid, val } from './ops'
 import { mediaPage } from './facts'
-import { guideIn } from './guide'
+import { guideIn, guideKind } from './guide'
+import { ALGORITHM, GUIDE_LABELS, guideLabel, labelPatch } from './mediaLabels'
 import { mentioning } from './mentions'
 import { fileNames, foundIn, isSure, linkSource } from './textFind'
 import { naming } from './textLinks'
@@ -61,8 +62,18 @@ export function noteOn(m: Media) {
   const t = book && m.props.noteOf ? getThing(book, m.props.noteOf) : undefined
   return !t ? '' : kindOf(t) === KIND.link ? ['from', 'to'].map((k) => displayName(getThing(book!, val(t, k)))).join(' – ') : displayName(t)
 }
-/** What a text is, if it says that it is a recipe or instructions. */
-export const guideOf = (m: Media) => (docKind(m) !== 'text' || isNote(m) || m.props.transcriptOf || m.props.fact ? undefined : guideIn(textNow(m.id)?.parts[0]?.text ?? ''))
+/** Whether a text can be read as a recipe at all. */
+const plain = (m: Media) => docKind(m) === 'text' && !isNote(m) && !m.props.transcriptOf && !m.props.fact
+/** A text with the label "Rezept" or "Anleitung", read as one. */
+export function guideOf(m: Media) {
+  const kind = guideLabel(m)
+  return kind && plain(m) ? guideIn(textNow(m.id)?.parts[0]?.text ?? '', kind) : undefined
+}
+/** What a text says it is without having the label: written so by another app, or before the label decided. Whoever took it off meant it. */
+function unlabelled(m: Media) {
+  const kind = plain(m) && !m.deletedAt && !guideLabel(m) ? guideKind(textNow(m.id)?.parts[0]?.text ?? '') : undefined
+  return kind && !m.props.labelsOff?.includes(GUIDE_LABELS[kind]) ? kind : undefined
+}
 export function docTitle(m: Media): string {
   if (m.props.fact && !m.props.title) return tr('docs.fact')
   const noted = m.props.title ? '' : noteOn(m)
@@ -178,6 +189,10 @@ export function watchDocuments(doc: Y.Doc, user: string) {
   }
   async function run() {
     if (busy || !on) return
+    for (const m of library().live) {
+      const kind = unlabelled(m)
+      if (kind) patchMedia(m.id, labelPatch(m, user, GUIDE_LABELS[kind], ALGORITHM))
+    }
     const find = () => library().live.find((m) => !tried.has(m.id) && here(m) && (toRead(m) || toStudy(m) || toHear(m)))
     if (!find()) return
     busy = true
@@ -210,6 +225,7 @@ export function watchDocuments(doc: Y.Doc, user: string) {
     }
   }
   next()
+  void loadTexts().then(next)
   const off = onMediaChange(next)
   return () => {
     on = false

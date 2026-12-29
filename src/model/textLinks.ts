@@ -15,7 +15,7 @@ import { fileNames, foundIn, isSure, linkSource, wordsFor, type FileName, type F
 
 let titles: { live: Media[]; files: FileName[] } | undefined
 /** Every file with a title; the same list as long as no title changes. */
-function files(): FileName[] {
+export function files(): FileName[] {
   const { live } = library()
   if (titles?.live === live) return titles.files
   const now = fileNames(live), was = titles?.files

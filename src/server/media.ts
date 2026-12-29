@@ -12,7 +12,7 @@ import { transcriptText } from '../model/transcript'
 import { fromBase64, MediaTexts } from './mediaText'
 import { factsTable, matchFacts } from './facts'
 import type { Find, Many, PilesOf, Similar } from '../model/mediaFar'
-import { guideKind } from '../model/guide'
+import { guideLabel } from '../model/mediaLabels'
 import type { GuidePhotos } from '../model/piles'
 import { Homes, type ServerInfo } from './homes'
 import { MediaFind } from './mediaFind'
@@ -298,13 +298,13 @@ export class MediaLibrary {
   }
   /** Another entry of the same file. A text is none: it may have been written on since. */
   sameFile = (m: Media): Media | undefined => (m.props.written || m.hash.length < 64 ? undefined : this.rows(`WHERE hash = ? AND id != ? AND purged = 0 AND props NOT LIKE '%"written":true%' LIMIT 1`, m.hash, m.id)[0])
-  /** Recipes and guides with the photos in them, or they were taken from: what mentions at least two says so in its text. */
+  /** Recipes and instructions with the photos in them, or they were taken from. */
   private guides(): GuidePhotos[] {
     const by = new Map<string, string[]>()
     for (const { thing, media } of this.host.sql.exec<{ thing: string; media: string }>(`SELECT x.thing, x.media FROM media_mentions x JOIN media m ON m.id = x.thing WHERE m.purged = 0 AND m.deleted_at IS NULL`)) by.set(media, [...(by.get(media) ?? []), thing])
     return [...by].flatMap(([id, ids]) => {
-      const m = ids.length > 1 ? this.get(id) : undefined, text = m && !m.deletedAt && !m.purged && this.texts.written(id)
-      return text && guideKind(text) ? [{ id, name: m.props.title || /^#\s+(.+)$/m.exec(text)?.[1].trim() || m.name.replace(/\.[a-z0-9]{1,5}$/i, ''), ids }] : []
+      const m = ids.length > 1 ? this.get(id) : undefined, text = m && !m.deletedAt && !m.purged && guideLabel(m) && this.texts.written(id)
+      return text ? [{ id, name: m.props.title || /^#\s+(.+)$/m.exec(text)?.[1].trim() || m.name.replace(/\.[a-z0-9]{1,5}$/i, ''), ids }] : []
     })
   }
   /** Entries and texts that name a file by the ID it had before. */

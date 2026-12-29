@@ -5,5 +5,5 @@ type Writing = { id: string; /** a table has no signs */ raw: boolean; done: () 
 export const useWriting = create<Writing>(() => ({ id: '', raw: false, done: () => {}, signs: false }))
 export const toggleSigns = () => useWriting.setState((s) => ({ signs: !s.signs }))
 
-/** The recipe or instructions somebody edits: as Markdown, not as it is read. */
-export const useGuideEdit = create<{ id: string }>(() => ({ id: '' }))
+/** The recipe or instructions that are shown as Markdown, to look at and write in like any other text. */
+export const useAsMarkdown = create<{ id: string }>(() => ({ id: '' }))

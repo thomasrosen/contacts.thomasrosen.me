@@ -1,7 +1,9 @@
 import { factDate, isDateId, plainDate } from '../../model/factDates'
 import { factPlace } from '../../model/factPlaces'
 import { linkedName, mediaIn } from '../../model/facts'
+import { makeNeeds, newNeeds } from '../../model/ingredients'
 import { docKind, type Media } from '../../model/media'
+import { guideLabel } from '../../model/mediaLabels'
 import { getThing } from '../../model/ops'
 import { fold } from '../../model/text'
 import { fileNames, foundIn, isSure, linkSource, whenOn, type Found } from '../../model/textFind'
@@ -90,12 +92,19 @@ export const links = [
       id: id('Id of the document, photo or video.'),
       links: maybe(list(object({ words: text('Words exactly as they stand in the text, like "her brother". All places with them are linked.', { minLength: 1, maxLength: 300 }), ids: list(id('Id of a person, organisation, place, event, thing or file, or a day like "2026-10-04".'), 'Whom or what they mean; empty: nobody and nothing.', 20) }), 'What you know about words in it.', 200)),
       onlyThese: maybe(yes('True: link only what is in "links".')),
+      ingredients: maybe(yes('For a recipe or instructions: ingredients and material that are no thing in the address book yet become one first, so that they are linked too.')),
     }),
     run: async (c, i) => {
       const m = await media(c, i.id, 'write'), own = docKind(m) === 'text'
       if (own) need(c, 'files.read', 'files.write')
       const raw = await rawText(c, m), said: Record<string, string[]> = {}
       for (const l of i.links ?? []) said[fold(l.words)] = await Promise.all(l.ids.map((x) => target(c, x)))
+      let made: string[] = []
+      if (i.ingredients) {
+        need(c, 'facts.read', 'facts.write')
+        if (!guideLabel(m)) throw bad('Only a text with the label "Rezept" or "Anleitung" has ingredients')
+        made = makeNeeds(c.doc, c.user, newNeeds(c.doc, m, [{ text: raw }]))
+      }
       const known = { ...m, props: { ...m.props, means: { ...m.props.means, ...said } } }
       const all = await foundBy(c, known, raw), given = new Set(Object.keys(said))
       for (const [words, ids] of Object.entries(said)) if (ids.length && !all.some((f) => fold(f.words) === words)) throw bad(`"${i.links!.find((l) => fold(l.words) === words)!.words}" does not stand in the text, or is linked already`)
@@ -105,7 +114,7 @@ export const links = [
       // several people meant by the same words
       const found = all.map((f) => (said[fold(f.words)]?.length ? { ...f, ids: said[fold(f.words)] } : f)), sure = found.filter((f) => isSure(f) && (!i.onlyThese || given.has(fold(f.words)))), name = await nameFor(c)
       if (own && sure.length) await c.library.write(m.id, linkSource(raw, sure))
-      return { id: m.id, linked: wordsOnce(sure.map((f) => ({ words: f.words, id: f.ids.map((x) => mediaIn(x) || x).join(','), name: f.ids.map(name).join(', ') }))), ...(await told(c, found)) }
+      return { id: m.id, ...(made.length ? { made: made.map((x) => ({ id: x, name: name(x) })) } : {}), linked: wordsOnce(sure.map((f) => ({ words: f.words, id: f.ids.map((x) => mediaIn(x) || x).join(','), name: f.ids.map(name).join(', ') }))), ...(await told(c, found)) }
     },
   }),
 ]
