@@ -10,14 +10,35 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: dieselbe wie in src/version.ts
-#   summary: höchstens 2 Sätze
-#   breaking: nur bei einer neuen ersten Zahl: was mit älteren Versionen nicht mehr geht
-#   changes: je Punkt ein kurzer Satz
-#     area: security, server, general oder die Ansicht: contacts, map, photos, documents, events, facts,
-#           topics, graph, tree, orgs, stats, search
-#
-# Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
+- version: 1.20.0
+  summary:
+    de-DE: Die App bleibt flüssig, während sie Videos und viele Fotos verarbeitet. Stürzt sie bei einer Datei zweimal ab, lässt sie diese in Ruhe.
+    en-GB: The app stays smooth while it works on videos and many photos. If it crashes on a file twice, it leaves that file alone.
+  changes:
+    - area: photos
+      text:
+        de-DE: Videos werden im Hintergrund verkleinert. Du kannst währenddessen normal weiterarbeiten.
+        en-GB: Videos are made smaller in the background. You can go on working normally meanwhile.
+    - area: photos
+      text:
+        de-DE: Ein geöffnetes Video startet schneller, wenn du auf Play tippst.
+        en-GB: An open video starts faster when you tap Play.
+    - area: photos
+      text:
+        de-DE: Große Dateien und RAW-Fotos brauchen beim Hinzufügen weniger Speicher und Zeit.
+        en-GB: Large files and RAW photos need less memory and time when you add them.
+    - area: server
+      text:
+        de-DE: Warten sehr viele Fotos auf den Abgleich, rechnet die App dafür viel weniger.
+        en-GB: When very many photos wait to be synced, the app has far less to compute for it.
+    - area: server
+      text:
+        de-DE: Neuer Schalter in der Mac-App, normal aus. Original-Videos liegen dann nur noch im Archiv, die kleine Version zum Ansehen und alle Fotos bleiben in der Cloud.
+        en-GB: New switch in the Mac app, off by default. Original videos are then only in the archive, the small version for watching and all photos stay in the cloud.
+    - area: general
+      text:
+        de-DE: Stürzt das Fenster der Mac-App ab, steht der Grund im Protokoll. Passiert das mehrmals hintereinander, lädt es nicht endlos neu.
+        en-GB: If the window of the Mac app crashes, the log says why. If that happens several times in a row, it does not reload endlessly.
 
 - version: 1.19.0
   summary:
