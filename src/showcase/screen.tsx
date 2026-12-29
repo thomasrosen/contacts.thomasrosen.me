@@ -40,6 +40,7 @@ const SCREEN: Record<string, (s: Seeded) => Partial<UiState>> = {
   dokumente: () => ({ mainView: 'documents' }),
   dokument: () => ({ mainView: 'documents', openPhoto: 'doc-text', photoInfo: true, history: [{ kind: 'photo', id: 'doc-text' }] }),
   rezept: () => ({ mainView: 'documents', openPhoto: 'doc-recipe', history: [{ kind: 'photo', id: 'doc-recipe' }] }),
+  rezepte: () => ({ mainView: 'recipes' }),
   tabelle: () => ({ mainView: 'documents', openPhoto: 'doc-table' }),
   aufnahme: () => ({ mainView: 'documents', openPhoto: 'doc-audio' }),
   fakten: () => ({ mainView: 'facts' }),

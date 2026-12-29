@@ -24,7 +24,7 @@ import { addSource } from '@/model/sources'
 import { getSync } from '@/model/sync'
 import { TIMED } from '../model/spoken'
 import { transcriptParts } from '../model/transcript'
-import { CODE, LETTER, RECIPE, TABLE, TALK, TEXT } from './files'
+import { CODE, COOKIES, LETTER, RECIPE, TABLE, TALK, TEA, TEXT } from './files'
 
 /*
  * The address book of the examples: a family, their friends, an observatory. All of it is invented,
@@ -242,6 +242,8 @@ async function make() {
   await addText({ id: 'doc-table', name: 'Beobachtungen.csv', mime: 'text/csv', by: ME, text: TABLE, props: { table: parseCsvInfo() }, links: [{ id: 'on-table', thing: 'sternwarte' }] })
   await addText({ id: 'doc-text', name: 'Packliste.md', by: ME, text: TEXT, links: [{ id: 'on-text', thing: ids.trip }] })
   await addText({ id: 'doc-recipe', name: 'Kürbissuppe.md', by: ME, text: RECIPE, props: { labels: ['org-category-recipe'] }, links: [{ id: 'on-recipe', thing: 'karl' }] })
+  await addText({ id: 'doc-cookies', name: 'Mondkekse.md', by: ME, text: COOKIES, props: { labels: ['org-category-recipe'] }, links: [] })
+  await addText({ id: 'doc-tea', name: 'Tee.md', by: 'jonas', text: TEA, props: { labels: ['org-category-recipe'] }, links: [] })
   await addText({ id: 'doc-transcript', name: 'Transkript.md', by: ME, text: TALK, props: { transcriptOf: 'doc-audio' }, links: [{ id: 'on-transcript', thing: 'karl' }] })
   await setMediaText('doc-transcript', { by: TIMED, parts: transcriptParts(TALK).flatMap(({ text, start }) => (start === undefined ? [] : [{ text, start, words: text.split(' ').map((_, i) => i * 28) }])) })
   await addComment('mira', { on: 'doc-audio', start: 7 }, 'Das würde ich gern einmal sehen.', 'comment-1')

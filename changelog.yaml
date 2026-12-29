@@ -10,6 +10,20 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.36.0
+  summary:
+    de-DE: Alle Rezepte stehen jetzt in einer eigenen Ansicht.
+    en-GB: All recipes now have a view of their own.
+  changes:
+    - area: documents
+      text:
+        de-DE: „Rezepte“ wählst du oben in der Navigation aus. Sie sieht aus wie das Inhaltsverzeichnis eines Kochbuchs, mit Bild, Titel und Dauer.
+        en-GB: Choose “Recipes” in the navigation at the top. It looks like the contents page of a cookbook, with picture, title and duration.
+    - area: documents
+      text:
+        de-DE: Suchen und Filtern geht dort wie überall, neue Rezepte legst du mit „Hinzufügen“ an.
+        en-GB: You search and filter there as everywhere, and create new recipes with “Add”.
+
 - version: 1.35.0
   summary:
     de-DE: Stapel heißen nach dem, was darauf ist, und es gibt sie jetzt auch in „Dateien“. Du wählst, wonach gestapelt wird.

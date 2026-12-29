@@ -44,6 +44,10 @@ export const CODE = `{
 
 export const RECIPE = '# Kürbissuppe der Sternwarte\n\nPortionen: 4\nDauer: 1 Stunde 10 Minuten\n\nWärmt nach langen Nächten in der Kuppel. Das Rezept ist von @{karl|Karl}.\n\n!@{photo-2}\n\n## Zutaten\n\n- 1 Hokkaido-Kürbis (etwa 1 kg)\n- 2 Zwiebeln\n- 1 Stück Ingwer\n- 800 ml Gemüsebrühe\n- 200 ml Kokosmilch\n- Salz und Pfeffer\n\n### Zum Bestreuen\n\n- 50 g Kürbiskerne\n- etwas Kürbiskernöl\n\n## Zubereitung\n\n1. **Vorbereiten:** Kürbis waschen und mit der Schale in Würfel schneiden, Zwiebeln und Ingwer fein hacken.\n2. **Anbraten:** Zwiebeln und Ingwer 5 Minuten glasig dünsten, dann den Kürbis dazugeben.\n\n   !@{photo-3|So klein sollten die Würfel sein}\n3. **Kochen:** Brühe angießen und 25 Minuten köcheln lassen, bis der Kürbis weich ist.\n4. **Pürieren:** Kokosmilch dazugeben und fein pürieren. Mit Salz und Pfeffer abschmecken.\n5. **Anrichten:** Kerne ohne Fett 3 bis 4 Minuten rösten und mit dem Öl über die Suppe geben.\n\n## Gut zu wissen\n\nHält im Kühlschrank drei Tage und schmeckt aufgewärmt noch besser.\n\nQuelle: @{doc-pdf}\n'
 
+/** Two more for the overview of all recipes, one without a picture. */
+export const COOKIES = '# Mondkekse\n\nStück: 24\nDauer: 45 Minuten\n\n!@{photo-4}\n\n## Zutaten\n\n- 250 g Mehl\n- 125 g Butter\n- 80 g Zucker\n- 1 Ei\n\n## Zubereitung\n\n1. Alles verkneten und 30 Minuten kalt stellen.\n2. Monde ausstechen und 12 Minuten backen.\n'
+export const TEA = '# Tee für kalte Nächte\n\nDauer: 15 Minuten\n\n## Zutaten\n\n- 1 l Wasser\n- 1 Stück Ingwer\n- 1 Zitrone\n- 2 EL Honig\n- 1 Zimtstange\n\n## Zubereitung\n\n1. Ingwer in Scheiben 10 Minuten im Wasser ziehen lassen.\n2. Zitrone und Honig dazugeben und in die Kanne füllen.\n'
+
 export const FILES: Record<string, () => Blob> = {
   'doc-code': text('application/json', CODE),
   'doc-pdf': text('application/pdf', pdf(LETTER)),

@@ -9041,6 +9041,18 @@
       "de-DE": "Profil",
       "en-GB": "Profile"
     },
+    "recipes.add": {
+      "de-DE": "Rezept hinzufügen",
+      "en-GB": "Add Recipe"
+    },
+    "recipes.empty": {
+      "de-DE": "Keine Rezepte",
+      "en-GB": "No Recipes"
+    },
+    "recipes.empty-hint": {
+      "de-DE": "Jedes Dokument mit dem Label „Rezept“ steht hier.",
+      "en-GB": "Any document with the label “Recipe” appears here."
+    },
     "recorder.discard": {
       "de-DE": "Verwerfen",
       "en-GB": "Discard"
@@ -12936,6 +12948,10 @@
     "views.hide-sidebar": {
       "de-DE": "Seitenleiste ausblenden",
       "en-GB": "Hide Sidebar"
+    },
+    "views.recipes": {
+      "de-DE": "Rezepte",
+      "en-GB": "Recipes"
     },
     "views.search": {
       "de-DE": "Suche",
