@@ -113,7 +113,7 @@ Electron: ein Fenster mit der Webseite selbst (offline wie im Browser durch den 
 - Das Symbol steht neben der Uhr (farbig, `tray-color.png`), ein Klick öffnet das Fenster, die rechte Maustaste das Menü. „Beim Anmelden öffnen“ startet sie mit `--quiet` ohne Fenster.
 - Windows hat kein `openssl`: Das Zertifikat für HTTPS schreibt `selfSigned` in `src/archive/certificate.ts` selbst, mit demselben Inhalt.
 - Was es dort nicht gibt: Vorschauen von HEIC, RAW und Filmen macht nicht der Server, sondern wie im Browser das Gerät. Eine Festplatte lässt sich erst auswerfen, wenn der Server pausiert oder die App beendet ist. „Safari den Zugriff erlauben“ braucht es dort nicht.
-- GitHub probiert sie im Pull Request auf Windows aus (Actions, „Windows“), samt Installer; `Contacts-Setup.exe` liegt dort 7 Tage zum Ausprobieren. Icon und Symbol zeichnet `npm run app-icon`.
+- GitHub probiert sie im Pull Request auf Windows aus (Actions, „Windows“), samt Installer (NSIS kommt dort mit `choco install nsis`); `Contacts-Setup.exe` liegt dort 7 Tage zum Ausprobieren. Icon und Symbol zeichnet `npm run app-icon`.
 - Sie ist nicht signiert: Beim ersten Start des Installers auf „Weitere Informationen“ und „Trotzdem ausführen“.
 
 Geprüft in `tests/model/archive.test.ts` und `desktop/test.mjs` (die fertige App), immer gegen eine eigene Cloud auf demselben Rechner.

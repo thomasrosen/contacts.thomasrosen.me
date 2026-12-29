@@ -60,6 +60,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx vite build
+      # NSIS makes the installer (desktop/windows/installer.nsi)
+      - run: choco install nsis -y --no-progress
       - run: npm run build:windows && node desktop/newer.mjs
       - name: Try it out
         env:

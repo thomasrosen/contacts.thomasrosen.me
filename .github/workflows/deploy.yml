@@ -85,6 +85,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # NSIS makes the installer (desktop/windows/installer.nsi)
+      - run: choco install nsis -y --no-progress
       # tried out before, in the pull request (windows.yml)
       - run: npm run build:windows
       - uses: actions/upload-artifact@v4
