@@ -32,6 +32,16 @@
         de-DE: Fehlt das Passwort der Cloud einmal, antwortet sie nichts mehr, statt alle hereinzulassen.
         en-GB: If the cloud’s password is ever missing, it answers nothing instead of letting everybody in.
 
+- version: 1.33.1
+  summary:
+    de-DE: Die Cloud liest viel weniger aus ihrer Datenbank. Bei vielen Fotos war sonst die Tagesgrenze des Anbieters erreicht, und sie antwortete bis zum nächsten Tag nicht mehr.
+    en-GB: The cloud reads far less from its database. With many photos it could reach the provider’s daily limit and stop answering until the next day.
+  changes:
+    - area: server
+      text:
+        de-DE: Nach jedem Start und nach jeder Änderung an einem Foto geht der Server nicht mehr alle Einträge durch, sondern nur, was neu ist.
+        en-GB: After each start and each change to a photo, the server no longer goes through all entries, only what is new.
+
 - version: 1.33.0
   summary:
     de-DE: Die Desktop-App gibt es jetzt auch für Windows.
