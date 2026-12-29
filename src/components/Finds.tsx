@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { CalendarDays, Contact, Ellipsis, History, Images, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, Search, Sparkles, Users } from '@/components/icons'
+import { CalendarDays, Contact, Ellipsis, History, Images, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, QuestionMark, Search, Users } from '@/components/icons'
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/IconButton'
 import { useApp, type MainView } from '@/context'
@@ -446,7 +446,7 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
       {(more.length > 0 || ai || (page && read.parts.length > 0)) && (
         <div className="px-1.5 pt-1.5">
           {page && read.parts.length > 0 && read.q && <p className="px-2.5 pb-1 text-sm text-muted-foreground">{sayQuery(doc, read.q)}</p>}
-          {ai && <Row icon={<span className={tile}><Sparkles /></span>} title={tr('search.ai-reads', { x: sayQuery(doc, ai) })} onClick={() => onWrite(sayQuery(doc, ai))} />}
+          {ai && <Row icon={<span className={tile}><QuestionMark /></span>} title={tr('search.ai-reads', { x: sayQuery(doc, ai) })} onClick={() => onWrite(sayQuery(doc, ai))} />}
           {more.map((x) => <Row key={x} icon={<span className={tile}><Search /></span>} title={x} onClick={() => onWrite(`${x} `)} />)}
         </div>
       )}
