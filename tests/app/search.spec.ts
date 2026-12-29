@@ -50,3 +50,24 @@ test('Handy: Die Suche bleibt unten und geht auf drei Wegen zu, ohne den Text zu
   await finds(page).getByRole('option', { name: other.name }).or(finds(page).getByRole('button', { name: other.name })).last().click()
   await expect(finds(page)).toHaveCount(0)
 })
+
+test('Das Suchfeld wächst mit dem Text bis zu drei Zeilen, und Enter sucht', async ({ page }) => {
+  const me = await newPerson('Mira')
+  await openApp(page, me.id, { view: 'contacts' })
+  const field = page.locator('[data-search-field]').filter({ visible: true }), words = 'Personen 10 km um mich sortiert nach Namen '
+  const height = () => field.evaluate((el) => el.clientHeight), scrolls = () => field.evaluate((el) => el.scrollHeight > el.clientHeight)
+  await field.fill('Mira')
+  expect(await height()).toBe(24)
+  await field.fill(`${words}und Orte`)
+  expect(await height()).toBeGreaterThan(24)
+  expect(await scrolls()).toBe(false)
+  await field.fill(words.repeat(8))
+  expect(await height()).toBe(72)
+  expect(await scrolls()).toBe(true)
+  await field.fill('Mira')
+  expect(await height()).toBe(24)
+  await field.press('Enter')
+  await expect(field).not.toBeFocused()
+  // it became a chip in the field
+  await expect(field).toHaveValue('')
+})

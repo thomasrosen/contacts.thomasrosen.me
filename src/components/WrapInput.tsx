@@ -44,6 +44,8 @@ export function WrapInput({
         onChange={(e) => onValue(e.target.value.replace(/\s*\n\s*/g, ''))}
         onKeyDown={(e) => {
           onKeyDown?.(e)
+          // whoever uses it decided about it already
+          if (e.defaultPrevented) return
           if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
             e.preventDefault()
             e.currentTarget.blur()

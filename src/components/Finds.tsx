@@ -428,7 +428,7 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
   return (
     <>
       {!page && (
-        <div className="grid gap-0.5 px-1.5 pt-1.5">
+        <div className="grid grid-cols-1 gap-0.5 px-1.5 pt-1.5">
           <Row
             icon={<span className={cn(tile, 'bg-primary text-primary-foreground')}><Search /></span>}
             title={tr('search.search-in', { view: MAIN_VIEWS.find((v) => v.key === mainView)?.title ?? '' })}
