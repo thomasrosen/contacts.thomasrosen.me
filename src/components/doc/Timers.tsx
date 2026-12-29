@@ -203,7 +203,7 @@ export function Timers() {
         >
           {shown.map((t) => (
             <TimerPill key={t.id} spot={t} t={t} big>
-              <span className="max-w-44 min-w-0 truncate text-base font-medium">{t.label}</span>
+              <span className="max-w-44 min-w-0 truncate text-base font-semibold">{t.label}</span>
               <span role="timer" className="tabular-nums">{leftText(t, now)}</span>
             </TimerPill>
           ))}

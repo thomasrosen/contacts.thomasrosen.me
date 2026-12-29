@@ -51,7 +51,7 @@ const isLight = (c: Rgb) => luma(c.map((v) => v ** 2.2) as Rgb) > 0.5
 export function tintStyle(tint: GlassTint, full?: boolean): CSSProperties {
   const colour = readColour(tint), light = isLight(colour)
   // how light the colour gets over black and over white
-  const [dark, bright] = full ? [0.8, 1.2] : light ? [0.72, 0.97] : [0.38, 1.05]
+  const [dark, bright] = full ? [0.94, 0.99] : light ? [0.72, 0.97] : [0.38, 1.05]
   const low = 0.5 - (0.5 * (bright - dark)) / (bright + dark), { dim, turn, strength, light: up } = colouring(colour, 1 - low)
   return {
     '--tint': `rgb(${colour.map((v) => Math.round(v * 255)).join(' ')})`,

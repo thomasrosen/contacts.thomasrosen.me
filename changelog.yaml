@@ -12,13 +12,13 @@
 
 - version: 1.38.1
   summary:
-    de-DE: Timer sind jetzt aus dunklem Glas mit leuchtend oranger Schrift.
-    en-GB: Timers are now made of dark glass with bright orange text.
+    de-DE: Timer sehen klarer aus und leuchten in einem etwas gelberen Orange.
+    en-GB: Timers look clearer and shine in a slightly yellower orange.
   changes:
     - area: documents
       text:
-        de-DE: Timer über der Suche sind aus demselben Glas wie die anderen Knöpfe, Schrift und Pause leuchten orange statt schwarz.
-        en-GB: Timers above the search are made of the same glass as the other buttons, with text and pause in bright orange instead of black.
+        de-DE: Timer über der Suche sind aus orangem Glas wie die anderen farbigen Knöpfe, im Text sind sie dunkel mit oranger Schrift.
+        en-GB: Timers above the search are made of orange glass like the other coloured buttons, in the text they are dark with orange words.
     - area: documents
       text:
         de-DE: Das Fenster eines Timers schließt mit dem runden Knopf oben links, wie alle anderen.
