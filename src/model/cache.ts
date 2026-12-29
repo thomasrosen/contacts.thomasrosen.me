@@ -1,6 +1,6 @@
 import { factModel, similarModel } from './aiLocal'
 import { emptyPictures, setLimit } from './mediaKeep'
-import { keepSheets } from './mediaStore'
+import { keepSheets } from './mediaPictures'
 import { deviceStorage } from './storage'
 import { emptyTiles, tileStats } from './tiles'
 

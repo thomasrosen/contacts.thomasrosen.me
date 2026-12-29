@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Media } from '@/model/media'
-import { mediaFile, uploadOf } from '@/model/mediaStore'
+import { uploadOf } from '@/model/mediaStore'
+import { mediaFile } from '@/model/mediaPictures'
 
 const installed = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || ('standalone' in navigator && !!navigator.standalone)
 /** more than this is not held in memory for the menu of the device */

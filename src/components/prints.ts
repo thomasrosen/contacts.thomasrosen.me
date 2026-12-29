@@ -1,6 +1,7 @@
 import { locale, tr } from '@/i18n'
 import type { Shown } from '@/model/mediaMany'
-import { cachedMediaSrc, mediaOf, mediaSrc } from '@/model/mediaStore'
+import { mediaOf } from '@/model/mediaStore'
+import { cachedMediaSrc, mediaSrc } from '@/model/mediaPictures'
 
 /* Photos as little prints: on the big map (mapThings.ts) and on the maps of a journey (JourneySheet.tsx). */
 

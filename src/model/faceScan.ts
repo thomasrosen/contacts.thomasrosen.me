@@ -5,7 +5,8 @@ import { FACES_OPEN, facesOpen, lookForFaces, lookOf, rateFaces } from './faces'
 import { canMatch, comparable, describeFaces, loadPrints, namedFaces, unseen } from './faceMatch'
 import { docKind, hasPicture, isDocument, isPdf, isPicture, isSvg, isVideo, type Media } from './media'
 import type { Find } from './mediaFar'
-import { hasAll, library, loadMedia, mediaOf, nextPortion, onMediaChange, strong } from './mediaStore'
+import { hasAll, library, loadMedia, mediaOf, nextPortion, onMediaChange } from './mediaStore'
+import { strong } from './mediaMend'
 import { justArrived, savesData } from './newHere'
 import { hasText, loadTexts, pullTexts } from './mediaText'
 import { liveThings, resolveWho } from './ops'
@@ -331,4 +332,3 @@ export function watchFaces(book: Y.Doc, user: string) {
     document.removeEventListener('visibilitychange', wake)
   }
 }
-

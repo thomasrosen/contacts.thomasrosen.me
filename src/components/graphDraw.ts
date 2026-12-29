@@ -1,0 +1,494 @@
+import type { Simulation } from 'd3-force'
+import { useUi } from '@/state/ui'
+import { cachedPhotoSrc, photoSrc, onPhotosChanged } from '@/model/photos'
+import { textOn } from '@/model/colors'
+import { isDark, onDarkChange } from '@/hooks/useDark'
+import type { CoreLines } from './graphView'
+import { fitView } from './graphLayout'
+import type { GraphData } from './graphData'
+import { radius, boxOf, type LayoutGroup, type LayoutNode } from './graphTypes'
+
+// ------------------------------------------------------------------ drawing helpers
+
+let measureCtx: CanvasRenderingContext2D | null = null
+/** width of a text in px, as the canvas draws it */
+export function textWidth(text: string, font: string) {
+  if (!text) return 0
+  measureCtx ??= document.createElement('canvas').getContext('2d')
+  if (!measureCtx) return text.length * 6.6
+  measureCtx.font = font
+  return measureCtx.measureText(text).width
+}
+
+/** Convex hull (monotone chain) of points. */
+function hull(points: { x: number; y: number }[]) {
+  const p = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
+  if (p.length < 3) return p
+  const cross = (o: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+  const lower: typeof p = [], upper: typeof p = []
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop()
+    lower.push(q)
+  }
+  for (let i = p.length - 1; i >= 0; i--) {
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p[i]) <= 0) upper.pop()
+    upper.push(p[i])
+  }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)]
+}
+
+type Ctx2D = CanvasRenderingContext2D
+type Colors = { fg: string; muted: string; font: string; halo: string; hull: string; orgBg: string; orgLine: string; selected: string }
+
+function shapePath(c: Ctx2D, org: boolean, x: number, y: number, r: number) {
+  c.beginPath()
+  if (org) c.roundRect(x - r, y - r, r * 2, r * 2, r * 0.45)
+  else c.arc(x, y, r, 0, Math.PI * 2)
+}
+
+/** Arrow head like the SVG marker (viewBox 10, refX 9, size 4.5 × stroke width). */
+function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: number, color: string) {
+  const len = Math.hypot(dx, dy) || 1
+  const ux = dx / len, uy = dy / len
+  const u = 0.45 * sw
+  const tipX = x + ux * u, tipY = y + uy * u
+  const bx = x - ux * 9 * u, by = y - uy * 9 * u
+  c.beginPath()
+  c.moveTo(tipX, tipY)
+  c.lineTo(bx - uy * 5 * u, by + ux * 5 * u)
+  c.lineTo(bx + uy * 5 * u, by - ux * 5 * u)
+  c.closePath()
+  c.fillStyle = color
+  c.fill()
+}
+
+// ------------------------------------------------------------------ animation
+
+/** displayed (animated) values; they follow their targets a bit every frame */
+type NA = { x: number; y: number; s: number; o: number }
+export type EA = { w: number; o: number; open: number }
+const ease = (cur: number, target: number, f: number) => (Math.abs(target - cur) < 0.002 ? target : cur + (target - cur) * f)
+
+type Node = LayoutNode
+export type Emphasis = { primary: Set<string>; nodes: Set<string>; edges: Set<string> } | null
+export type ViewT = { x: number; y: number; k: number }
+
+/** Everything the canvas needs, outside of React. */
+export const graphState = (data: GraphData) => ({
+  size: { w: 0, h: 0 },
+  // where it was left (also after a reload); otherwise everything is fitted in once laid out
+  view: (useUi.getState().graphCamera ?? { x: 0, y: 0, k: 1 }) as ViewT,
+  nodes: new Map<string, Node>(),
+  /** edges of the current layout (ids only; ends looked up in `nodes`) */
+  edges: [] as { key: string; a: string; b: string }[],
+  data,
+  emphasis: null as Emphasis,
+  expanded: null as string | null,
+  selected: [] as string[],
+  focusColor: new Map<string, string>(),
+  anim: { nodes: new Map<string, NA>(), edges: new Map<string, EA>() },
+  targets: { nodes: new Map<string, { s: number; o: number }>(), edges: new Map<string, EA>() },
+  photos: new Map<string, HTMLImageElement | 'loading' | 'missing'>(),
+  colors: { fg: '#18181b', muted: '#71717a', font: 'sans-serif', halo: '#ffffff', hull: '#e8edf3', orgBg: '#ffffff', orgLine: '#d4d4d8', selected: '#2563eb' } as Colors,
+  grad: null as null | { person: CanvasGradient; org: CanvasGradient },
+  fitted: !!useUi.getState().graphCamera,
+  raf: 0,
+  sim: null as Simulation<Node, undefined> | null,
+  simRunning: false,
+  /** top-level groups of the layout, and where their names were drawn (screen) */
+  groups: [] as LayoutGroup[],
+  groupRects: [] as { g: number; x0: number; y0: number; x1: number; y1: number }[],
+  hoverGroup: -1,
+  coreLines: 'normal' as CoreLines,
+  groupNames: false,
+})
+type GraphState = ReturnType<typeof graphState>
+
+/** Draws `st` on the canvas, whenever `kick` is called and as long as something in it moves. Gives what ends it. */
+export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st: GraphState, kick: { current: () => void }) {
+  const c = canvas.getContext('2d')!
+  // unit gradients (drawn under scale(r)), like the SVG's objectBoundingBox gradients
+  const grad = (top: string, bottom: string) => {
+    const g = c.createLinearGradient(0, -1, 0, 1)
+    g.addColorStop(0, top)
+    g.addColorStop(1, bottom)
+    return g
+  }
+  // colours from the page (dark mode follows the system and may change while open)
+  const readColors = () => {
+    const dark = isDark()
+    const css = getComputedStyle(container)
+    const probe = document.createElement('span')
+    probe.className = 'text-muted-foreground'
+    container.appendChild(probe)
+    st.colors = {
+      fg: css.color || '#18181b',
+      muted: getComputedStyle(probe).color || '#71717a',
+      font: css.fontFamily || 'sans-serif',
+      halo: dark ? '#0a0a0a' : '#ffffff',
+      hull: dark ? '#1f2633' : '#e8edf3',
+      orgBg: '#ffffff',
+      orgLine: dark ? '#52525b' : '#d4d4d8',
+      selected: dark ? '#3b82f6' : '#2563eb',
+    }
+    probe.remove()
+    st.grad = dark
+      ? { person: grad('#a1a1aa', '#52525b'), org: grad('#94a3b8', '#334155') }
+      : { person: grad('#d4d4d8', '#71717a'), org: grad('#94a3b8', '#475569') }
+  }
+  readColors()
+  const offDark = onDarkChange(() => {
+    readColors()
+    kick.current()
+  })
+
+  const photo = (id: string) => {
+    const p = st.photos.get(id)
+    if (p) return typeof p === 'object' ? p : null
+    st.photos.set(id, 'loading')
+    const load = (src: string | null | undefined) => {
+      if (!src) return st.photos.set(id, 'missing')
+      const img = new Image()
+      img.onload = () => {
+        st.photos.set(id, img)
+        kick.current()
+      }
+      img.onerror = () => st.photos.set(id, 'missing')
+      img.src = src
+    }
+    const cached = cachedPhotoSrc(id)
+    if (cached) load(cached)
+    else void photoSrc(id).then(load)
+    return null
+  }
+
+  const draw = () => {
+    const { w, h } = st.size
+    const dpr = window.devicePixelRatio || 1
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr)
+      canvas.height = Math.round(h * dpr)
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0)
+    c.clearRect(0, 0, canvas.width, canvas.height)
+    const { x: vx, y: vy, k } = st.view
+    c.setTransform(dpr * k, 0, 0, dpr * k, dpr * (w / 2 + vx), dpr * (h / 2 + vy))
+    const screen = 1 / Math.max(k, 1) // lines, names, rings: constant on screen above 100 %
+    const lineW = Math.max(2 * screen, 1 / k)
+    const nodeScale = Math.min(1, 1 / Math.sqrt(k))
+    const showNames = k >= 0.45
+    // visible area in graph coordinates (with a margin for names and rings)
+    const m = 120 / k
+    const x0 = (-w / 2 - vx) / k - m, x1 = (w / 2 - vx) / k + m
+    const y0 = (-h / 2 - vy) / k - m, y1 = (h / 2 - vy) / k + m
+    const { anim, nodes, data, emphasis: em, selected, focusColor, colors } = st
+    const disp = (id: string) => anim.nodes.get(id)
+    const rOf = (n: Node, d: NA) => radius(n) * nodeScale * d.s
+
+    // the group whose name is under the pointer: a soft area around its members
+    if (st.hoverGroup >= 0) {
+      const corners: { x: number; y: number }[] = []
+      for (const n of nodes.values()) {
+        const d = disp(n.id)
+        if (n.group !== st.hoverGroup || !d) continue
+        const b = boxOf(n)
+        corners.push({ x: d.x - b.hw, y: d.y - b.top }, { x: d.x + b.hw, y: d.y - b.top }, { x: d.x - b.hw, y: d.y + b.bottom }, { x: d.x + b.hw, y: d.y + b.bottom })
+      }
+      const pts = hull(corners)
+      if (pts.length >= 3) {
+        c.beginPath()
+        pts.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)))
+        c.closePath()
+        c.fillStyle = c.strokeStyle = colors.hull
+        c.lineWidth = 36
+        c.lineJoin = 'round'
+        c.fill()
+        c.stroke()
+      }
+    }
+
+    // lines
+    for (const e of st.edges) {
+      const sN = nodes.get(e.a), tN = nodes.get(e.b)
+      const s = disp(e.a), t = disp(e.b), ea = anim.edges.get(e.key)
+      if (!sN || !tN || !s || !t || !ea || ea.o < 0.01) continue
+      // lines of core members: maybe faint or hidden (unless emphasised)
+      const coreEdge = (sN.core || tN.core) && !em?.edges.has(e.key)
+      if (coreEdge && st.coreLines === 'hidden') continue
+      const fade = coreEdge && st.coreLines === 'faint' ? 0.15 : 1
+      if (Math.max(s.x, t.x) < x0 || Math.min(s.x, t.x) > x1 || Math.max(s.y, t.y) < y0 || Math.min(s.y, t.y) > y1) continue
+      const lines = data.lineMap.get(e.key) ?? []
+      const dx = t.x - s.x, dy = t.y - s.y
+      const len = Math.hypot(dx, dy) || 1
+      const ux = dx / len, uy = dy / len
+      const nx = -uy, ny = ux
+      // closed: tight parallel bundle; open: arcs whose ends stay together and spread in the middle
+      const apart = (3 + ea.open * 26) * screen
+      const rs = rOf(sN, s) + 3 * screen, rt = rOf(tN, t) + 3 * screen
+      const sw = lineW * ea.w * (1 + ea.open * 0.25)
+      const tiny = sw * k < 0.6 // thinner than a pixel on screen: no arrows
+      c.globalAlpha = ea.o * fade
+      lines.forEach((ln, i) => {
+        const off = (i - (lines.length - 1) / 2) * apart
+        const endOff = (i - (lines.length - 1) / 2) * 3 * screen * (1 - ea.open)
+        const lx1 = s.x + ux * rs + nx * endOff, ly1 = s.y + uy * rs + ny * endOff
+        const lx2 = t.x - ux * rt + nx * endOff, ly2 = t.y - uy * rt + ny * endOff
+        // quadratic curve whose middle sits at `off`
+        const cx = (lx1 + lx2) / 2 + nx * (2 * off - endOff), cy = (ly1 + ly2) / 2 + ny * (2 * off - endOff)
+        c.beginPath()
+        c.moveTo(lx1, ly1)
+        c.quadraticCurveTo(cx, cy, lx2, ly2)
+        c.strokeStyle = ln.color
+        c.lineWidth = sw
+        // ended connections: same colour, dashed
+        if (ln.past) c.setLineDash([Math.max(sw * 3, 4 * screen), Math.max(sw * 2.5, 3 * screen)])
+        c.stroke()
+        if (ln.past) c.setLineDash([])
+        if (!tiny) {
+          if (ln.dir === 'ab' || ln.dir === 'both') arrow(c, lx2, ly2, lx2 - cx, ly2 - cy, sw, ln.color)
+          if (ln.dir === 'ba' || ln.dir === 'both') arrow(c, lx1, ly1, lx1 - cx, ly1 - cy, sw, ln.color)
+        }
+        if (ea.open > 0.05) {
+          const mx = 0.25 * lx1 + 0.5 * cx + 0.25 * lx2, my = 0.25 * ly1 + 0.5 * cy + 0.25 * ly2
+          const angle = Math.atan2(dy, dx)
+          const readable = angle > Math.PI / 2 || angle < -Math.PI / 2 ? angle + Math.PI : angle
+          const fs = 10 * screen
+          c.save()
+          c.globalAlpha = ea.o * fade * ea.open
+          c.translate(mx, my)
+          c.rotate(readable)
+          c.font = `500 ${fs}px ${colors.font}`
+          const bw = c.measureText(ln.label).width + 12 * screen
+          c.beginPath()
+          c.roundRect(-bw / 2, -fs * 0.85, bw, fs * 1.7, fs * 0.85)
+          c.fillStyle = ln.color
+          c.fill()
+          c.fillStyle = textOn(ln.color)
+          c.textAlign = 'center'
+          c.textBaseline = 'middle'
+          c.fillText(ln.label, 0, 0)
+          c.restore()
+        }
+      })
+    }
+
+    // nodes
+    c.textAlign = 'center'
+    c.textBaseline = 'alphabetic'
+    c.lineJoin = 'round'
+    for (const n of nodes.values()) {
+      const d = disp(n.id)
+      if (!d || d.o < 0.01 || d.x < x0 || d.x > x1 || d.y < y0 || d.y > y1) continue
+      const r = rOf(n, d)
+      if (r <= 0.01) continue
+      const sel = selected.includes(n.id)
+      const other = focusColor.get(n.id)
+      const emph = em?.nodes.has(n.id)
+      const withName = showNames
+      const lab = data.label
+      c.globalAlpha = d.o
+      if (other) {
+        shapePath(c, n.org, d.x, d.y, r + 7 * screen)
+        c.setLineDash([4 * screen, 3 * screen])
+        c.strokeStyle = other
+        c.lineWidth = 3 * screen
+        c.stroke()
+        c.setLineDash([])
+      }
+      if (sel) {
+        shapePath(c, n.org, d.x, d.y, r + 4 * screen)
+        c.strokeStyle = colors.selected
+        c.lineWidth = 3 * screen
+        c.stroke()
+      }
+      // photos only once they are big enough on screen to be recognisable
+      const photoId = r * k > 6 ? lab.photo(n.id) : undefined
+      const img = photoId ? photo(photoId) : null
+      if (img) {
+        if (n.org) {
+          shapePath(c, true, d.x, d.y, r)
+          c.fillStyle = colors.orgBg
+          c.fill()
+          c.strokeStyle = colors.orgLine
+          c.lineWidth = 1
+          c.stroke()
+          const box = r * 1.7, scale = Math.min(box / img.width, box / img.height)
+          c.drawImage(img, d.x - (img.width * scale) / 2, d.y - (img.height * scale) / 2, img.width * scale, img.height * scale)
+        } else {
+          c.save()
+          shapePath(c, false, d.x, d.y, r)
+          c.clip()
+          const side = Math.min(img.width, img.height)
+          c.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, d.x - r, d.y - r, r * 2, r * 2)
+          c.restore()
+        }
+      } else {
+        c.save()
+        c.translate(d.x, d.y)
+        c.scale(r, r)
+        shapePath(c, n.org, 0, 0, 1)
+        c.fillStyle = n.org ? st.grad!.org : st.grad!.person
+        c.fill()
+        c.restore()
+        if (r * k > 5) {
+          const emoji = lab.emoji(n.id)
+          c.font = `600 ${r * (emoji ? 1.05 : 0.75)}px ${colors.font}`
+          c.fillStyle = 'white'
+          c.textBaseline = 'middle'
+          c.fillText(emoji || lab.initials(n.id), d.x, d.y + r * (emoji ? 0.08 : 0.03))
+          c.textBaseline = 'alphabetic'
+        }
+      }
+      if (withName) {
+        const fs = 12 * screen
+        c.font = `${emph ? 600 : 400} ${fs}px ${colors.font}`
+        c.strokeStyle = colors.halo
+        c.lineWidth = 3 * screen
+        const ny = d.y + r + 15 * screen
+        const name = lab.name(n.id), hint = lab.hint(n.id)
+        c.strokeText(name, d.x, ny)
+        c.fillStyle = colors.fg
+        c.fillText(name, d.x, ny)
+        if (hint) {
+          c.font = `400 ${10 * screen}px ${colors.font}`
+          c.strokeText(hint, d.x, ny + 13 * screen)
+          c.fillStyle = colors.muted
+          c.fillText(hint, d.x, ny + 13 * screen)
+        }
+      }
+    }
+    c.globalAlpha = 1
+
+    // zoomed out: names of the groups, and as many names of people as fit without overlapping
+    // (most important first: core members, selected, emphasised, best connected)
+    c.setTransform(dpr, 0, 0, dpr, 0, 0)
+    const toScreen = (x: number, y: number) => ({ x: w / 2 + vx + x * k, y: h / 2 + vy + y * k })
+    const taken: { x0: number; y0: number; x1: number; y1: number }[] = []
+    const free = (r: { x0: number; y0: number; x1: number; y1: number }) => !taken.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)
+    st.groupRects = []
+    const groupAlpha = Math.max(0, Math.min(1, (0.8 - k) / 0.3))
+    if (st.groupNames && (groupAlpha > 0.02 || st.hoverGroup >= 0)) {
+      c.textAlign = 'center'
+      c.textBaseline = 'alphabetic'
+      st.groups.forEach((g, gi) => {
+        const hot = gi === st.hoverGroup
+        const p = toScreen(g.x, g.y - g.r)
+        const fs = hot ? 15 : 14
+        c.font = `600 ${fs}px ${colors.font}`
+        const tw = c.measureText(g.label).width
+        const rect = { x0: p.x - tw / 2 - 6, y0: p.y - fs - 4, x1: p.x + tw / 2 + 6, y1: p.y + 4 }
+        if (rect.x1 < 0 || rect.x0 > w || rect.y1 < 0 || rect.y0 > h) return
+        if (!hot && !free(rect)) return
+        taken.push(rect)
+        st.groupRects.push({ g: gi, ...rect })
+        c.globalAlpha = hot ? 1 : groupAlpha
+        c.strokeStyle = colors.halo
+        c.lineWidth = 4
+        c.lineJoin = 'round'
+        c.strokeText(g.label, p.x, p.y)
+        c.fillStyle = hot ? colors.fg : colors.muted
+        c.fillText(g.label, p.x, p.y)
+      })
+    }
+    if (!showNames) {
+      const lab = data.label
+      const cand: { n: Node; d: NA; prio: number; must: boolean }[] = []
+      for (const n of nodes.values()) {
+        const d = disp(n.id)
+        if (!d || d.o < 0.3 || d.x < x0 || d.x > x1 || d.y < y0 || d.y > y1) continue
+        const must = n.core || selected.includes(n.id) || !!em?.nodes.has(n.id)
+        if (!must && k < 0.12) continue
+        cand.push({ n, d, must, prio: (must ? 1e6 : 0) + n.degree })
+      }
+      cand.sort((a, b) => b.prio - a.prio || (a.n.id < b.n.id ? -1 : 1))
+      c.font = `400 11px ${colors.font}`
+      c.lineWidth = 3
+      let shown = 0
+      for (const { n, d, must } of cand) {
+        if (!must && shown >= 300) break
+        const p = toScreen(d.x, d.y)
+        const rs = rOf(n, d) * k
+        const tw = (n.nameW * 11) / 12
+        const rect = { x0: p.x - tw / 2 - 3, y0: p.y + rs + 1, x1: p.x + tw / 2 + 3, y1: p.y + rs + 16 }
+        if (!must && !free(rect)) continue
+        taken.push(rect)
+        shown++
+        c.globalAlpha = d.o
+        const name = lab.name(n.id)
+        c.strokeStyle = colors.halo
+        c.strokeText(name, p.x, p.y + rs + 12)
+        c.fillStyle = colors.fg
+        c.fillText(name, p.x, p.y + rs + 12)
+      }
+    }
+    c.globalAlpha = 1
+  }
+
+  /** one animation step: displayed values follow their targets; true while something moves */
+  const step = () => {
+    const { nodes: tn, edges: te } = st.targets
+    const a = st.anim
+    let moving = false
+    for (const [id, t] of tn) {
+      const n = st.nodes.get(id)
+      if (!n) continue
+      const cur = a.nodes.get(id)
+      const tx = n.x ?? 0, ty = n.y ?? 0
+      if (!cur) {
+        a.nodes.set(id, { x: tx, y: ty, s: 0, o: 0 }) // new nodes grow from nothing
+        moving = true
+        continue
+      }
+      const next = { x: ease(cur.x, tx, 0.35), y: ease(cur.y, ty, 0.35), s: ease(cur.s, t.s, 0.22), o: ease(cur.o, t.o, 0.22) }
+      if (next.x !== tx || next.y !== ty || next.s !== t.s || next.o !== t.o) moving = true
+      a.nodes.set(id, next)
+    }
+    for (const id of a.nodes.keys()) if (!tn.has(id)) a.nodes.delete(id)
+    for (const [key, t] of te) {
+      const cur = a.edges.get(key)
+      if (!cur) {
+        a.edges.set(key, { ...t, o: 0 })
+        moving = true
+        continue
+      }
+      const next = { w: ease(cur.w, t.w, 0.22), o: ease(cur.o, t.o, 0.22), open: ease(cur.open, t.open, 0.2) }
+      if (next.w !== t.w || next.o !== t.o || next.open !== t.open) moving = true
+      a.edges.set(key, next)
+    }
+    for (const key of a.edges.keys()) if (!te.has(key)) a.edges.delete(key)
+    return moving
+  }
+
+  const frame = () => {
+    st.raf = 0
+    const moving = step()
+    draw()
+    if (moving || st.simRunning) st.raf = requestAnimationFrame(frame)
+  }
+  kick.current = () => {
+    if (!st.raf) st.raf = requestAnimationFrame(frame)
+  }
+  const offPhotos = onPhotosChanged(() => {
+    for (const [id, p] of st.photos) if (p === 'missing') st.photos.delete(id)
+    kick.current()
+  })
+  const ro = new ResizeObserver(([e]) => {
+    st.size = { w: e.contentRect.width, h: e.contentRect.height }
+    if (!st.fitted && st.nodes.size && st.size.w >= 50) {
+      st.fitted = true
+      st.view = fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups)
+    }
+    draw()
+    kick.current()
+  })
+  ro.observe(container)
+  kick.current()
+  return () => {
+    ro.disconnect()
+    offPhotos()
+    offDark()
+    cancelAnimationFrame(st.raf)
+    st.raf = 0
+    st.sim?.stop()
+  }
+}

@@ -1,5 +1,5 @@
 import { sumOf } from '../model/sum'
-import type { PeersHost } from '../server/peers'
+import type { PeersHost } from '../server/peerTypes'
 import { WrongFile, type FileStore, type Sql } from '../server/ports'
 
 /*

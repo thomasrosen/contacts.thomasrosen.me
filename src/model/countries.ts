@@ -1,4 +1,4 @@
-import data from './countries.json'
+import data from './countries.json' with { type: 'json' }
 import { GEO_VERSION, type GeoEntry, type GeoKind, type LngLat } from './geoData'
 import { fold } from './text'
 

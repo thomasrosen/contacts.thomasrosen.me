@@ -10,7 +10,7 @@ test('Während Fotos hochgeladen werden, lässt sich ruhig scrollen', async ({ p
   await openApp(page, id, { view: 'photos' })
   await slowSending(page, 150_000)
   await addPhotos(page, 50)
-  await page.getByRole('button', { name: /^Alle/ }).click()
+  await page.getByRole('button', { name: /^Alle \d/ }).click()
   const grid = page.locator('[data-photo-grid]')
   const height = () => grid.evaluate((el) => el.scrollHeight)
   // all of them are there, only sending goes on
@@ -44,7 +44,7 @@ test('Man sieht, wie weit das Hochladen ist und was danach noch kommt', async ({
   await expect(steps).toContainText(/Personen finden\s*noch \d/)
   await page.keyboard.press('Escape')
 
-  await page.getByRole('button', { name: /^Alle/ }).click()
+  await page.getByRole('button', { name: /^Alle \d/ }).click()
   await page.getByTitle(names[3]).first().click()
   await page.getByRole('button', { name: 'Wird hochgeladen' }).click()
   await expect(steps).toContainText(/Hochladen\s*(Kommt noch|\d+ %)/)

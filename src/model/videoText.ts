@@ -1,6 +1,6 @@
 import { distance, fold } from './text'
 import type { Media, TextPart } from './media'
-import { videoSource } from './mediaStore'
+import { videoSource } from './mediaPictures'
 import { readPicture, type Line } from './ocr'
 import { eachSecond } from './videoWork'
 

@@ -1,3 +1,4 @@
+import { askWorker } from './askWorker'
 import type { VoiceAnswer, VoiceJob } from './voices.worker'
 import type { Heard } from './media'
 import { soundOf } from './soundStream'
@@ -5,41 +6,7 @@ import type { Span } from './voices'
 
 /* The worker that listens to recordings (voices.worker.ts), and how it gets their sound. Nothing of it leaves the device. */
 
-/** The models take a lot of memory: gone when nothing was asked for a while. */
-const IDLE = 45_000
-let worker: Worker | null = null
-let count = 0
-let idle: ReturnType<typeof setTimeout> | undefined
-const asked = new Map<number, { resolve: (a: VoiceAnswer) => void; reject: (e: Error) => void }>()
-
-function stop(err?: Error) {
-  worker?.terminate()
-  worker = null
-  for (const { reject } of asked.values()) reject(err ?? new Error('stopped'))
-  asked.clear()
-}
-function start() {
-  const w = new Worker(new URL('./voices.worker.ts', import.meta.url), { type: 'module' })
-  w.onmessage = ({ data }: MessageEvent<VoiceAnswer>) => {
-    const job = asked.get(data.n)
-    asked.delete(data.n)
-    if (data.error) job?.reject(new Error(data.error))
-    else job?.resolve(data)
-    if (!asked.size) idle = setTimeout(() => stop(), IDLE)
-  }
-  w.onerror = (e) => stop(new Error(e.message))
-  return w
-}
-type Without<T> = T extends unknown ? Omit<T, 'n'> : never
-function ask(job: Without<VoiceJob>, give: Transferable[] = []) {
-  clearTimeout(idle)
-  worker ??= start()
-  return new Promise<VoiceAnswer>((resolve, reject) => {
-    const n = ++count
-    asked.set(n, { resolve, reject })
-    worker!.postMessage({ ...job, n }, give)
-  })
-}
+const { ask, stop } = askWorker<VoiceJob, VoiceAnswer>(() => new Worker(new URL('./voices.worker.ts', import.meta.url), { type: 'module' }))
 
 let line: Promise<unknown> = Promise.resolve()
 /** One recording after the other. */
