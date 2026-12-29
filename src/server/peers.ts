@@ -6,7 +6,7 @@ import { applyPatch, AT_ONCE_OF, isLost, PART_BYTES, PREVIEW_SIZES, type ExifTag
 import { isPlain, MAX_WRITTEN } from '../model/writtenText'
 import { failed, isReadable, isTemporary, refused, type SendError } from '../model/transfer'
 import type { AddressBook, Client } from './book'
-import type { Held, ServerInfo, Used } from './homes'
+import type { Frees, Held, ServerInfo, Used } from './homes'
 import { mayDrop, SERVERS, type ServerKind } from './kinds'
 import { BULK, contentOf, isNewer, SYNCED, type Synced } from './media'
 import { decodeUpdates } from '../model/updates'
@@ -85,7 +85,7 @@ export type PeersHost = {
    * An archive says who it is and which files it has (homes.ts). It never sends originals: what was
    * put here directly is said to be here, and the others only get its entry and its previews.
    */
-  archive?: { id: string; name: string; /** that server may delete originals that are here */ frees: (url: string) => boolean; used: () => Used; /** where it can be reached */ at?: () => string[] }
+  archive?: { id: string; name: string; /** that server may delete originals that are here */ frees: (url: string) => Frees; used: () => Used; /** where it can be reached */ at?: () => string[] }
   /** This server had an address book before it knew the others, and passes on what it hears. `before`: keeps a copy of everything. */
   merge?: { /** how it says who it is when it asks whether it may bring something (allowed.ts) */ me: { id: string; name: string; kind: ServerKind }; before(): void }
   /** servers that are only asked for files nobody else has; nothing else is exchanged with them */

@@ -41,7 +41,7 @@ const About = ({ children }: { children: ReactNode }) => <p className="px-3 py-2
 const field = 'h-9 min-w-0 flex-1 text-base md:text-sm'
 
 type R2 = { account: string; bucket: string; key: string; secret: string; endpoint?: string }
-type Form = { files: 'here' | 'cloud'; folder: string; database: 'cloud' | 'local'; cloudPassword: string; name: string; password: string; /** 'here', 'all' or one of the addresses of this computer */ host: string; kind: 'archive' | 'relay'; copies: string; r2On: boolean; r2: R2; port: string; ignore: string; apps: string; as: string; cert: string; key: string; deletes: boolean }
+type Form = { files: 'here' | 'cloud'; folder: string; database: 'cloud' | 'local'; cloudPassword: string; name: string; password: string; /** 'here', 'all' or one of the addresses of this computer */ host: string; kind: 'archive' | 'relay'; copies: string; r2On: boolean; r2: R2; port: string; ignore: string; apps: string; as: string; cert: string; key: string; deletes: boolean; /** only videos */ deletesVideos: boolean }
 const formOf = ({ settings, report: r }: DesktopState): Form => ({
   files: settings.server ? 'here' : 'cloud',
   folder: r?.folder ?? '',
@@ -61,6 +61,7 @@ const formOf = ({ settings, report: r }: DesktopState): Form => ({
   cert: r?.config?.https?.cert ?? '',
   key: r?.config?.https?.key ?? '',
   deletes: !!r?.config?.deletes,
+  deletesVideos: !!r?.config?.deletesVideos,
 })
 const listOf = (text: string) => text.split(',').map((s) => s.trim()).filter(Boolean)
 const TextRow = ({ label, value, onChange, ...more }: { label: string; value: string; onChange: (v: string) => void } & Pick<React.ComponentProps<'input'>, 'type' | 'placeholder' | 'inputMode'>) => (
@@ -125,6 +126,18 @@ function Advanced({ form, set, local, running }: { local: boolean; running: bool
           <TextRow label={tr('desktop.apps')} value={form.apps} onChange={(apps) => set({ apps })} />
           <TextRow label={tr('desktop.certificate')} placeholder={tr('desktop.certificate-own')} value={form.cert} onChange={(cert) => set({ cert })} />
           {form.cert && <TextRow label={tr('desktop.certificate-key')} value={form.key} onChange={(key) => set({ key })} />}
+          {form.kind === 'archive' && !local && !form.deletes && (
+            <SwitchRow
+              label={
+                <>
+                  {tr('desktop.deletes-videos')}
+                  <span className="block text-xs text-muted-foreground">{tr('desktop.deletes-videos-about')}</span>
+                </>
+              }
+              checked={form.deletesVideos}
+              onChange={(deletesVideos) => (!deletesVideos || confirm(tr('desktop.deletes-videos-confirm'))) && set({ deletesVideos })}
+            />
+          )}
           {form.kind === 'archive' && !local && (
             <SwitchRow
               label={
@@ -265,7 +278,7 @@ function DesktopForm({ state, first, between, onDone }: { state: DesktopState; f
         ...(main ? { cloud: main.url || location.origin } : {}),
         ...(word ? { 'cloud-password': word } : {}),
         // an older server does not say them
-        ...(!first && r?.config ? { as: form.as, ignore: listOf(form.ignore), apps: [...new Set([location.origin, ...listOf(form.apps)])], https: form.cert ? { cert: form.cert, key: form.key } : null, 'delete-in-cloud': String(form.deletes) } : {}),
+        ...(!first && r?.config ? { as: form.as, ignore: listOf(form.ignore), apps: [...new Set([location.origin, ...listOf(form.apps)])], https: form.cert ? { cert: form.cert, key: form.key } : null, 'delete-in-cloud': form.deletes ? 'true' : form.deletesVideos ? 'videos' : 'false' } : {}),
       }
       const why = await desktop!.setServer(change)
       if (why) return setError(why)

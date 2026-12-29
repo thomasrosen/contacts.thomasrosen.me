@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.14.1
+- version: 1.15.0
   summary:
     de-DE: Die App bleibt flüssig, während sie Videos und viele Fotos verarbeitet. Stürzt sie bei einer Datei zweimal ab, lässt sie diese in Ruhe.
     en-GB: The app stays smooth while it works on videos and many photos. If it crashes on a file twice, it leaves that file alone.
@@ -31,6 +31,10 @@
       text:
         de-DE: Warten sehr viele Fotos auf den Abgleich, rechnet die App dafür viel weniger.
         en-GB: When very many photos wait to be synced, the app has far less to compute for it.
+    - area: server
+      text:
+        de-DE: Neuer Schalter in der Mac-App, normal aus. Original-Videos liegen dann nur noch im Archiv, die kleine Version zum Ansehen und alle Fotos bleiben in der Cloud.
+        en-GB: New switch in the Mac app, off by default. Original videos are then only in the archive, the small version for watching and all photos stay in the cloud.
     - area: general
       text:
         de-DE: Stürzt das Fenster der Mac-App ab, steht der Grund im Protokoll. Passiert das mehrmals hintereinander, lädt es nicht endlos neu.

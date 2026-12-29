@@ -451,6 +451,38 @@ test('Eine Cloud, die löscht: erst wenn das Original auf der Platte liegt', asy
   expect(b.status().lost).toBe(0)
 })
 
+test('Nur Videos: Fotos und Videos ohne kleine Version behält die Cloud', async () => {
+  vi.stubEnv('CONTACTS_FREE_EVERY', '200')
+  end.push(() => vi.unstubAllEnvs())
+  const c = await cloud(), video = { mime: 'video/mp4', props: { video: { seconds: 5 } } }
+  const small = async (id: string) => {
+    await c.ask(`/media/${id}/parts/1?of=stream&run=r1`, { method: 'PUT', body: 'klein', headers: { 'content-length': '5' } })
+    await c.ask(`/media/${id}/parts?of=stream&run=r1`, { method: 'POST' })
+  }
+  await c.put('foto001', '1.bin', 'Foto')
+  await c.put('film001', 'fertig.mp4', 'Film eins', video)
+  await c.put('film002', 'offen.mp4', 'Film zwei', video)
+  // good enough to be watched as it is: there is no small one
+  await c.put('film003', 'gleich.mp4', 'Film drei', { mime: 'video/mp4', props: { video: { seconds: 5, stream: 0 } } })
+  // it is said to have one, but there is none
+  await c.put('film004', 'verloren.mp4', 'Film vier', { mime: 'video/mp4', props: { video: { seconds: 5, stream: 5 } } })
+  for (const id of ['film001', 'film002', 'film003', 'film004']) for (const px of [64, 400, 1600]) await c.ask(`/media/${id}/preview/${px}?w=10&h=10`, { method: 'PUT', body: 'x', headers: { 'content-type': 'image/webp', 'content-length': '1' } })
+  await small('film001')
+  const originals = () => [...c.kept.files.keys()].filter((k) => !k.includes('/')).sort()
+  const a = await archive({ cloud: { ...deleting.cloud, deleteOriginals: 'videos' } })
+  await until(originals).toEqual(['film002', 'film003', 'film004', 'foto001'])
+  expect(((await (await c.ask('/media/servers')).json()) as ServerInfo[])[0].frees).toBe('videos')
+  // it is still watched there, and lies on the disk
+  expect(await (await c.ask('/media/film001/stream')).text()).toBe('klein')
+  expect(await homes(c, 'fertig.mp4')).toEqual([true, true, 1])
+  expect(readFileSync((await a.whereIs('film001'))!, 'utf8')).toBe('Film eins')
+  // whoever says it has read them does not get the others
+  const sha = (s: string) => createHash('sha256').update(s).digest('hex'), files = [['foto001', 'Foto'], ['film002', 'Film zwei'], ['film003', 'Film drei'], ['film004', 'Film vier']].map(([id, text]) => ({ id, sha256: sha(text), size: text.length }))
+  expect(await (await c.ask('/media/free', { method: 'POST', body: JSON.stringify({ server: a.config.id, files }) })).json()).toEqual({ freed: [] })
+  await small('film002')
+  await until(originals).toEqual(['film003', 'film004', 'foto001'])
+})
+
 test('Was auf der Platte kaputtging, löscht die Cloud nicht', async () => {
   const c = await cloud()
   await c.put('foto001', '1.bin', 'Inhalt 1')

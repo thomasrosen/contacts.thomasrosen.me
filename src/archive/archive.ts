@@ -13,7 +13,7 @@ import type { SendError } from '../model/transfer'
 import { decode, isPlain, MAX_WRITTEN } from '../model/writtenText'
 import { decodeUpdates } from '../model/updates'
 import { AddressBook, type Client } from '../server/book'
-import type { Archived, Read } from '../server/homes'
+import type { Archived, Frees, Read } from '../server/homes'
 import { IP } from '../server/http'
 import { pack, type Packed } from '../server/pack'
 import { Peers } from '../server/peers'
@@ -182,7 +182,8 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
   const count = (q: string, ...args: (string | number)[]) => sql.exec<{ n: number }>(q, ...args).toArray()[0].n
 
   let stopped = false
-  const bookAt = (url: string) => `${url}/parties/address-book/${ROOM}`, frees = (url: string) => config.cloud.deleteOriginals === true && url === bookAt(cloudUrl(config))
+  const bookAt = (url: string) => `${url}/parties/address-book/${ROOM}`, /** anything but a plain yes is a no */
+    frees = (url: string): Frees => url === bookAt(cloudUrl(config)) && (config.cloud.deleteOriginals === true || (config.cloud.deleteOriginals === 'videos' && 'videos'))
   const peers = new Peers(
     {
       sql,
@@ -416,11 +417,12 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
   /** Reads its own originals once more, whole, and says their checksums: only then may the cloud delete its own. */
   async function free() {
     const cloud = peers.all().find((p) => frees(p.url))
-    if (relay || config.cloud.deleteOriginals !== true || !cloud?.connected || !cloud.frees) return
+    if (relay || !cloud?.connected || !cloud.frees) return
+    const videos = frees(cloud.url) === 'videos'
     const ids = (await (await cloud.server.request(`/media/freeable?server=${me}`)).json()) as string[], read: Read[] = []
     for (const id of ids) {
       const path = await files.whereIs(id)
-      if (!path || stopped) continue
+      if (!path || stopped || (videos && !book.library.entry(id)?.mime.startsWith('video/'))) continue
       const { sum, size } = await sumsOf(path)
       // damaged on the disk: that is the moment to notice
       if (sum !== files.row('media = ? AND gone IS NULL', id)[0]?.sum) {
