@@ -26,6 +26,14 @@ Jeder Text der App steht in `src/i18n/texts.json`, nie im Code: `tr('ort.aufgabe
 - Eigene Bezeichnungen aus dem Adressbuch zeigt `wordText`, geändert werden sie mit `LabelField`.
 - `npx vitest run texts` prüft das (auch nach reinen Textänderungen, dauert Sekunden).
 
+# Hilfe
+
+Was die App kann, was nicht und wie Formate aussehen, steht in `src/help`: je Thema ein kurzes Dokument, in allen Sprachen. Menschen lesen es in der App, KIs über `get_help`. Wie man eines schreibt: `src/help/README.md`.
+
+- Etwas Neues oder anderes in der App: im selben Pull Request das passende Dokument ändern oder ein neues anlegen. Nur beschreiben, was es dann wirklich gibt.
+- Was eine KI über ein Format wissen muss, steht dort und nicht noch einmal lang in `INSTRUCTIONS` (`src/server/mcp.ts`).
+- `npx vitest run help` prüft Sprachen, Links und Form.
+
 # Versionen
 
 App und Server haben eine gemeinsame Nummer (`src/version.ts`, Semantic Versioning). Jeder Pull Request, der an App oder Server etwas ändert, bekommt eine neue: dort und als neuer Eintrag ganz oben in `changelog.yaml` (wie, steht oben in der Datei).

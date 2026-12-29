@@ -638,6 +638,10 @@
       "de-DE": "Eintrag lesen",
       "en-GB": "Read entry"
     },
+    "api.get-help": {
+      "de-DE": "Hilfe lesen",
+      "en-GB": "Read help"
+    },
     "api.get-media": {
       "de-DE": "Foto oder Datei lesen",
       "en-GB": "Read photo or file"
@@ -5554,6 +5558,46 @@
     "graph.show-all-persons": {
       "de-DE": "Alle Personen zeigen",
       "en-GB": "Show All People"
+    },
+    "help.about": {
+      "de-DE": "Hilfe: {title}",
+      "en-GB": "Help: {title}"
+    },
+    "help.all": {
+      "de-DE": "Alle Hilfethemen",
+      "en-GB": "All Help Topics"
+    },
+    "help.group-basics": {
+      "de-DE": "Adressbuch",
+      "en-GB": "Address Book"
+    },
+    "help.group-connect": {
+      "de-DE": "Verbinden und sichern",
+      "en-GB": "Connect and Back Up"
+    },
+    "help.group-files": {
+      "de-DE": "Fotos und Dateien",
+      "en-GB": "Photos and Files"
+    },
+    "help.group-formats": {
+      "de-DE": "Formate",
+      "en-GB": "Formats"
+    },
+    "help.group-search": {
+      "de-DE": "Suche",
+      "en-GB": "Search"
+    },
+    "help.question-words": {
+      "de-DE": "wie was wo wann warum welche welcher welches funktioniert funktionieren geht gehen kann können man ich mache macht der die das den dem ein eine einen im in mit und oder zu für von ist sind hilfe anleitung",
+      "en-GB": "how what where when why which does do did works work can could i you it the a an in on with and or to for of is are help guide manual"
+    },
+    "help.see": {
+      "de-DE": "Siehe auch",
+      "en-GB": "See Also"
+    },
+    "help.title": {
+      "de-DE": "Hilfe",
+      "en-GB": "Help"
     },
     "here.allow": {
       "de-DE": "In den Browser-Einstellungen freigeben",
@@ -12418,10 +12462,6 @@
     "views.all-places": {
       "de-DE": "Alle Orte",
       "en-GB": "All Places"
-    },
-    "views.back-to": {
-      "de-DE": "Zurück zu {to}",
-      "en-GB": "Back to {to}"
     },
     "views.hide-sidebar": {
       "de-DE": "Seitenleiste ausblenden",

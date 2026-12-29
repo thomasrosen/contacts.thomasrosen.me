@@ -2,6 +2,7 @@ import { USUAL } from '@/api/permissions'
 import { Bell, HardDrive, Heart, MapPin, Star } from '@/components/icons'
 import type { ServerRow } from '@/components/ServerList'
 import { ThingAvatar } from '@/components/ThingAvatar'
+import { helpOf } from '@/help'
 import { liveFacts } from '@/model/facts'
 import { PERSON_FIELDS } from '@/model/fields'
 import { eventOf } from '@/model/events'
@@ -186,6 +187,10 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'SheetPopup#SheetPopup': null,
 
   // ---- lines and groups
+  'Help#HelpButton': () => ({ id: 'transcripts' }),
+  'Help#HelpRow': () => ({ help: helpOf('transcripts')! }),
+  'Help#HelpPage': () => ({ id: 'transcripts' }),
+  'Help#HelpText': () => ({ text: helpOf('transcripts')!.text }),
   'ListRow#ListRow': () => ({ top: true, children: 'Mira Sommer' }),
   'ListRow#RowText': () => ({ title: 'Mira Sommer', sub: 'Köln' }),
   'ListRow#RowLine': () => ({ children: 'Köln' }),
@@ -353,7 +358,6 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'facts/FactsOffer#FactsOffer': null,
   'Ai#LocalRow': null,
   'MainViewSwitch#TopBar': null,
-  'MainViewSwitch#AlbumsButton': null,
   'Ai#AiOffer': null,
   'doc/DocumentPage#Loading': null,
   'photo/PhotoStrip#PhotoStrip': (s) => ({ id: mediaWith(s.sync.doc, 'mira').length ? 'mira' : 'sofia' }),

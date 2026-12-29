@@ -5,6 +5,7 @@ import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { EventEditor } from '@/components/EventEditor'
 import { EventPage } from '@/components/EventPage'
 import { TopicPage } from '@/components/facts/Topics'
+import { HelpPage } from '@/components/Help'
 import { LanguagePeople } from '@/components/LanguagePeople'
 import { OrgCategoryPage } from '@/components/OrgCategoryPage'
 import { PlacePage } from '@/components/PlacePage'
@@ -20,7 +21,7 @@ import { editedId, isFresh, startEditing, useWide, Wide } from '@/hooks/useEditi
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { getThing, isDeleted } from '@/model/ops'
-import { pastBelow, selectionKey, useUi } from '@/state/ui'
+import { below, selectionKey, useUi } from '@/state/ui'
 
 /** What stands on the page or in the panel of a selection. */
 export function SelectionBody({ selection }: { selection: Selection }) {
@@ -52,6 +53,8 @@ export function SelectionBody({ selection }: { selection: Selection }) {
       return <LanguagePeople tag={selection.tag} custom={selection.custom} from={selection.from} />
     case 'topic':
       return <TopicPage key={selection.id} id={selection.id} />
+    case 'help':
+      return <HelpPage key={selection.id} id={selection.id} />
     case 'places':
       return <PlacesList />
     case 'none':
@@ -94,7 +97,7 @@ export function PageView({ page }: { page: Selection }) {
   const app = useApp()
   const { doc, user, compact, select } = app
   useDocVersion(doc, { throttleMs: 150 })
-  const before = useUi((u) => pastBelow(u).at(-1)?.page), dir = useUi((u) => u.pageDir)
+  const before = useUi((u) => below(u).past.at(-1)?.page), dir = useUi((u) => u.pageDir)
   const key = selectionKey(page)
   const ref = useSelectionScroll('page|' + key)
   // whoever was just added has nothing to look at yet
@@ -133,7 +136,7 @@ export function PageView({ page }: { page: Selection }) {
             data-page
             style={{ '--page-top': compact ? '0.75rem' : 'calc(var(--toolbar-top) + var(--row-h, 0px) + 1rem)' } as CSSProperties}
           >
-            <div className={cn('mx-auto', compact ? 'pr-(--safe-r) pb-(--edge-b) pl-(--safe-l)' : 'pt-(--page-top) pb-[calc(var(--edge-b)+5rem)]', page.kind === 'orgCategory' || page.kind === 'lang' || page.kind === 'topic' || (page.kind === 'adr' && page.facet !== 'streetAddress') ? 'max-w-2xl' : page.kind === 'event' ? 'max-w-7xl' : 'max-w-5xl')}>
+            <div className={cn('mx-auto', compact ? 'pr-(--safe-r) pb-(--edge-b) pl-(--safe-l)' : 'pt-(--page-top) pb-[calc(var(--edge-b)+5rem)]', page.kind === 'orgCategory' || page.kind === 'lang' || page.kind === 'topic' || page.kind === 'help' || (page.kind === 'adr' && page.facet !== 'streetAddress') ? 'max-w-2xl' : page.kind === 'event' ? 'max-w-7xl' : 'max-w-5xl')}>
               <SelectionBody selection={page} />
             </div>
           </div>
