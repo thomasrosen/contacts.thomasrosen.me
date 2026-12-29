@@ -938,7 +938,7 @@ export class MediaLibrary {
         if (!entries.length) break
         for (const e of entries) {
           const exif = sql.exec<{ data: string }>('SELECT data FROM media_exif WHERE media = ?', e.id).toArray()[0]?.data
-          const text = this.texts.of(e.id)
+          const text = this.texts.short(e.id)
           lines.push(`${JSON.stringify(e).slice(0, -1)}${exif ? `,"exif":${exif}` : ''}${text ? `,"text":${JSON.stringify(text)}` : ''}}`)
         }
         since = entries[entries.length - 1].seq

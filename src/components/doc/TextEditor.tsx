@@ -19,10 +19,11 @@ import { mediaFile } from '@/model/mediaStore'
 import { meant, TYPED } from '@/model/mentions'
 import { openText } from '@/model/mediaText'
 import { fold } from '@/model/text'
-import { saidIn, secondsOf } from '@/model/transcript'
-import { decode, findMark, MARK, markText, mentionsIn, mentionText, newMark, withoutMarks, type MentionSign } from '@/model/writtenText'
+import { secondsOf } from '@/model/transcript'
+import { decode, findMark, MARK, markText, mentionText, newMark, withoutMarks, type MentionSign } from '@/model/writtenText'
 import { findWords } from '@/model/documents'
 import { frontEnd } from '@/model/guide'
+import type { Language } from '@/model/codeInks'
 import { useUi } from '@/state/ui'
 import { findLinks } from '../facts/LinkPicker'
 import { usePics } from '../facts/marks'
@@ -33,11 +34,13 @@ import { addFiles } from '../pickPhotos'
 import { PostIt } from '../PostIt'
 import { Loading } from './DocumentPage'
 import { BarButton, EditorBar } from './EditorBar'
+import { codeMarks } from './codeMarks'
 import { mentionAt, mentionMarks, redrawMentions, SIGN } from './mentionMarks'
 import { MediaPicker } from './MediaPicker'
 import { MentionPicker, written } from './MentionPicker'
+import { firstHit, hits, mentionsOf, saidOf } from './perText'
 import { shownFile } from './shownFile'
-import { hiding, showSigns, shownSigns, signs, signsIn, uncut } from './signs'
+import { hiding, showSigns, shownSigns, signs, signsIn, treeAt, uncut } from './signs'
 import { toggleSigns, useWriting } from './writing'
 import { LINE_TOOLS, stylesAt, toggleMark, WORD_TOOLS } from './textTools'
 
@@ -83,23 +86,12 @@ class Mark extends WidgetType {
 /** Words that are searched for. */
 const search = StateEffect.define<string[]>()
 const searched = StateField.define<string[]>({ create: () => [], update: (now, t) => t.effects.reduce((v, e) => (e.is(search) ? e.value : v), now) })
-/** Where the words stand between two places, in letters without accents and capitals. */
-function hits(text: string, words: string[]) {
-  const out: [from: number, to: number][] = []
-  // letters that become two when folded would shift all that follows: then only capitals are ignored
-  let plain = fold(text)
-  if (plain.length !== text.length) plain = text.toLowerCase()
-  if (plain.length !== text.length) return out
-  for (const w of words) for (let i = plain.indexOf(w); i >= 0; i = plain.indexOf(w, i + w.length)) out.push([i, i + w.length])
-  return out.sort((a, b) => a[0] - b[0])
-}
-
 function looks(view: EditorView): DecorationSet {
   const out: Range<Decoration>[] = [], { state } = view, all = state.field(shownSigns)
   const speakers = new Map<string, number>()
   const isSpoken = state.field(spoken)
   // a log begins its lines with times too
-  for (const { name = '', at, who, time, old } of state.facet(language) ? saidIn(state.doc.toString()) : []) {
+  for (const { name = '', at, who, time, old } of state.facet(language) ? saidOf(state.doc) : []) {
     // in any other text it is only a list
     if (!old && !isSpoken) continue
     if (!speakers.has(name)) speakers.set(name, speakers.size)
@@ -117,9 +109,9 @@ function looks(view: EditorView): DecorationSet {
     const text = state.sliceDoc(from, to)
     for (const [a, b] of hits(text, words)) out.push(Decoration.mark({ class: 'text-hit rounded-[3px] bg-yellow-300/60 dark:bg-yellow-500/40' }).range(from + a, from + b))
     // a file as it is: what looks like one of the app's signs is none
-    if (state.readOnly) continue
+    if (state.readOnly && !state.facet(language)) continue
     for (const m of text.matchAll(MARK)) out.push((all ? SIGN : Decoration.replace({ widget: new Mark(m[1]) })).range(from + m.index, from + m.index + m[0].length))
-    syntaxTree(state).iterate({
+    treeAt(state, from, to).iterate({
       from,
       to,
       enter: (n) => {
@@ -211,21 +203,21 @@ export type TextEditorProps = {
   raw?: boolean
   /** a file that is only looked at: this is what it says */
   fixed?: string
+  /** colours for JSON, YAML, code … */
+  language?: Language
 }
 
-/** A text that is not kept anywhere. */
-async function loose(text: string) {
-  const doc = new Y.Doc()
-  doc.getText().insert(0, text.replace(/\r\n?/g, '\n'))
-  return { text: doc.getText(), close: () => doc.destroy() }
-}
+/** It can be marked and copied (all of it, not the page around it), but nothing changes it, and no keyboard comes up. */
+const STILL = [EditorState.readOnly.of(true), EditorState.changeFilter.of(() => false), EditorView.editable.of(false), EditorView.contentAttributes.of({ tabindex: '0' }), keymap.of([{ key: 'Mod-a', run: selectAll }])]
+/** In longer ones only the letters as they are are looked for, no other ways to write them. */
+const LONG = 500_000
 
-export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, onMark, plain, note, autoFocus, raw, fixed }: TextEditorProps) {
+export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, onMark, plain, note, autoFocus, raw, fixed, language: inks }: TextEditorProps) {
   const { doc, user, provider, filter } = useApp()
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null)
   const [ready, setReady] = useState(false), [on, setOn] = useState(''), [writing, setWriting] = useState(false)
   const [pick, setPick] = useState<Pick | null>(null), [choosing, setChoosing] = useState(false)
-  const start = useRef({ seed, autoFocus, raw, fixed, transcript })
+  const start = useRef({ seed, autoFocus, raw, fixed, transcript, inks })
   // who is mentioned: names and pictures as they are now
   const openLinked = useOpenLinked(), [mentioned, setMentioned] = useState('')
   const pic = usePics(doc, mentioned.split('\n').map((x) => ({ words: '', at: 0, ids: [meant(doc, x)], guess: false, many: false })))
@@ -250,9 +242,9 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
   useEffect(() => {
     let alive = true, close = () => {}
     const { fixed } = start.current, still = fixed !== undefined
-    void (still ? loose(fixed) : openText(id, start.current.seed)).then((o) => {
-      if (!alive) return o.close()
-      const undoManager = new Y.UndoManager(o.text), aw = provider.awareness, field = `text:${id}`
+    void (still ? Promise.resolve(null) : openText(id, start.current.seed)).then((o) => {
+      if (!alive) return o?.close()
+      const undoManager = o && new Y.UndoManager(o.text), text = o ? o.text.toString() : fixed!, aw = provider.awareness, field = `text:${id}`
       const leave = () => {
         leaveField(aw, field)
         if (aw.getLocalState()?.textCursor) aw.setLocalStateField('textCursor', null)
@@ -260,20 +252,20 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
       const v = (view.current = new EditorView({
         parent: host.current!,
         state: EditorState.create({
-          doc: o.text.toString(),
+          doc: text,
           extensions: [
-            Prec.high(keymap.of([{ key: 'Mod-b', run: toggleMark('strong') }, { key: 'Mod-i', run: toggleMark('em') }, ...yUndoManagerKeymap])),
-            yCollab(o.text, cursorsIn(aw, id), { undoManager }),
+            o ? [Prec.high(keymap.of([{ key: 'Mod-b', run: toggleMark('strong') }, { key: 'Mod-i', run: toggleMark('em') }, ...yUndoManagerKeymap])), yCollab(o.text, cursorsIn(aw, id), { undoManager: undoManager! })] : STILL,
             signs,
             start.current.raw ? [] : markdown({ extensions: noteMarkdown }),
             searched,
             spoken.init(() => !!start.current.transcript),
             plugin,
-            // it can be marked and copied (all of it, not the page around it), but no keyboard comes up
-            still ? [EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.contentAttributes.of({ tabindex: '0' }), keymap.of([{ key: 'Mod-a', run: selectAll }])] : mentionMarks((m) => look.current(m), shownFile),
+            start.current.inks ? codeMarks(start.current.inks) : [],
+            // in a file as it is, what looks like one of the app's signs is none
+            still && start.current.raw ? [] : mentionMarks((m) => look.current(m), shownFile),
             Prec.highest(keymap.of([{ key: 'Enter', run: () => first.current() }, { key: 'Escape', run: () => !!picking.current && (setPick(null), true) }])),
             // pictures that are dropped or pasted go into the library, and are shown here
-            start.current.raw
+            still || start.current.raw
               ? []
               : EditorView.domEventHandlers({
                   drop: (e, v) => {
@@ -301,7 +293,7 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
             theme,
             EditorView.updateListener.of((u) => {
               if (still) return
-              if (u.docChanged) setMentioned(mentionsIn(u.state.doc.toString()).flatMap((m) => m.ids).join('\n'))
+              if (u.docChanged) setMentioned(mentionsOf(u.state.doc).flatMap((m) => m.ids).join('\n'))
               if (u.docChanged || u.selectionSet || u.focusChanged) setOn(u.view.hasFocus ? `${stylesAt(u.state)}${u.state.selection.main.empty ? '' : ' marked'}${mentionAt(u.state, u.state.selection.main.from, u.state.selection.main.to) ? ' mention' : ''}` : '')
               if (u.docChanged || u.selectionSet) {
                 const { main } = u.state.selection, line = u.state.doc.lineAt(main.head)
@@ -316,7 +308,7 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
           ],
         }),
       }))
-      if (!still && (start.current.autoFocus ?? !o.text.length)) {
+      if (!still && (start.current.autoFocus ?? !text.length)) {
         v.dispatch({ selection: { anchor: v.state.doc.length } })
         // while the page still comes in it can't be written in
         const until = performance.now() + 1500
@@ -327,14 +319,14 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
         }
         enter()
       }
-      if (!still) setMentioned(mentionsIn(o.text.toString()).flatMap((m) => m.ids).join('\n'))
+      if (!still || !start.current.raw) setMentioned(mentionsOf(v.state.doc).flatMap((m) => m.ids).join('\n'))
       setReady(true)
       close = () => {
         if (v.hasFocus) leave()
         v.destroy()
         view.current = null
-        undoManager.destroy()
-        o.close()
+        undoManager?.destroy()
+        o?.close()
       }
     })
     return () => {
@@ -385,7 +377,7 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
   useEffect(() => {
     const v = view.current
     if (!ready || !v) return
-    const words = fold(query).split(/\s+/).filter((w) => w.length > 1), first = words.length ? hits(v.state.doc.toString(), words)[0] : undefined
+    const words = fold(query).split(/\s+/).filter((w) => w.length > 1), first = firstHit(v.state.doc, words)
     v.dispatch({ effects: [search.of(words), ...(first && !v.hasFocus ? [EditorView.scrollIntoView(first[0], { y: 'center' })] : [])] })
   }, [query, ready])
 
@@ -397,7 +389,8 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
     const at = spot.mark ? (findMark(v.state.doc.toString(), spot.mark)?.index ?? -1) : -1
     if (at >= 0) v.dispatch({ effects: EditorView.scrollIntoView(at, { y: 'center' }) })
     else if (spot.words) {
-      const hit = findWords(v.state.doc.toString(), spot.words)
+      const { doc } = v.state, all = fold(spot.words), some = doc.length > LONG ? (firstHit(doc, [all]) ?? firstHit(doc, all.split(/\s+/).filter(Boolean))) : undefined
+      const hit = doc.length > LONG ? some && { from: some[0], to: some[1] } : findWords(doc.toString(), spot.words)
       if (hit) v.dispatch({ effects: [search.of([fold(v.state.sliceDoc(hit.from, hit.to))]), EditorView.scrollIntoView(hit.from, { y: 'center' })] })
     }
   }, [ready, spot])

@@ -2,7 +2,9 @@ import { tr } from '@/i18n'
 import { useRef } from 'react'
 import { removeMark } from '@/model/comments'
 import { isCode, isNote, type Media } from '@/model/media'
+import { languageOf } from '@/model/codeInks'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
+import { MAX_WRITTEN } from '@/model/writtenText'
 import { useComments } from '../comments/spots'
 import { useUi } from '@/state/ui'
 import { showPhoto } from '../photo/open'
@@ -19,7 +21,8 @@ export function TextView({ m, side }: { m: Media; /** in the side pane */ side?:
   const heard = there?.mime.startsWith('audio/') ? there : undefined
   const player = useRef<Player>(null), comments = useComments(m.id)
   const code = isCode(m)
-  if (code && !m.props.written) return <PlainFile m={m} side={side} />
+  // also what is too long to be written in
+  if (!m.props.written && (code || m.size > MAX_WRITTEN)) return <PlainFile m={m} side={side} />
   return (
     <>
       {heard && (
@@ -32,6 +35,7 @@ export function TextView({ m, side }: { m: Media; /** in the side pane */ side?:
         plain={side}
         note={isNote(m)}
         raw={code}
+        language={code ? languageOf(m) : undefined}
         placeholder={tr('common.text')}
         seed={m.props.written ? undefined : seedOf(m)}
         transcript={!!m.props.transcriptOf}

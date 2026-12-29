@@ -152,7 +152,7 @@ function Words({ m }: { m: Media }) {
   const { user } = useApp()
   const [title, setTitle] = useTyped(m.props.title ?? '', (title) => patchMedia(m.id, { by: user, props: { title } }))
   useMediaTexts()
-  const text = docKind(m) === 'text' && !isCode(m) && !m.props.noteOf && !m.props.comment && !m.props.fact, plain = text && !m.props.sticky && !m.props.transcriptOf ? textNow(m.id) : undefined
+  const text = docKind(m) === 'text' && !isCode(m) && !m.props.noteOf && !m.props.comment && !m.props.fact, plain = text && m.props.written && !m.props.sticky && !m.props.transcriptOf ? textNow(m.id) : undefined
   const row = 'flex cursor-text items-start gap-3 px-3 py-2.5 text-sm'
   return (
     <Group>
