@@ -927,6 +927,17 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   box-shadow: 0 0 0 var(--find-width, 4px) #ff2d55;
   animation: find-flash 2s ease-out 0.35s both;
 }
+/* recipes and instructions (doc/GuideView.tsx): the colour of what matters, and the same as ink */
+[data-guide] { --guide: #d9480f; --guide-ink: light-dark(#b03a06, #ffa673); }
+[data-guide='howto'] { --guide: #2563eb; --guide-ink: light-dark(#1d4ed8, #93bbff); }
+
+/* a timer is over (doc/Timers.tsx): the whole screen lights up, at most twice a second */
+@keyframes timer-flash { 0%, 100% { opacity: 0; } 50% { opacity: 0.85; } }
+.timer-flash { opacity: 0; animation: timer-flash 0.6s ease-in-out 3; }
+@keyframes timer-shake { 0%, 60%, 100% { rotate: 0deg; } 10%, 30%, 50% { rotate: -9deg; } 20%, 40% { rotate: 9deg; } }
+.timer-shake { animation: timer-shake 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .timer-flash, .timer-shake { animation: none; } }
+
 @keyframes find-flash {
   0% {
     opacity: 0;
