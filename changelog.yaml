@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.19.0
+  summary:
+    de-DE: Text in Bildern lässt sich jetzt in jeder Richtung markieren, auch auf dem Kopf oder senkrecht. Hebräisch wird auch gelesen.
+    en-GB: Text in pictures can now be selected in any direction, also upside down or vertical. Hebrew is read too.
+  changes:
+    - area: photos
+      text:
+        de-DE: Erkannt werden auch Zeilen, die auf dem Kopf stehen, nach oben laufen oder aus gestapelten Buchstaben bestehen.
+        en-GB: Lines that are upside down, run upwards or consist of stacked letters are recognised too.
+    - area: photos
+      text:
+        de-DE: Arabisch und Hebräisch markierst du von rechts nach links, wie man es liest.
+        en-GB: You select Arabic and Hebrew from right to left, the way they are read.
+    - area: photos
+      text:
+        de-DE: Das Markieren beginnt auch, wenn du etwas neben dem ersten Buchstaben ansetzt.
+        en-GB: Selecting also starts when you begin slightly beside the first letter.
+
 - version: 1.18.0
   summary:
     de-DE: Transkripte sind jetzt ganz normale Listen, mit der Zeit am Anfang jeder Zeile.

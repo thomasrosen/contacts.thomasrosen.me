@@ -41,8 +41,9 @@ export function PictureText({ lines, ratio, on = true, lit }: { lines: Pick<Text
           <span
             key={i}
             data-words
+            // the room beside it also takes hold of it
             dir="auto"
-            className={cn('absolute block w-max origin-center rounded-[0.15em] whitespace-pre', on && 'pointer-events-auto cursor-text touch-none select-text [-webkit-touch-callout:default]', lit && 'bg-[#0a84ff]/25')}
+            className={cn('absolute block w-max origin-center rounded-[0.15em] bg-clip-content px-[0.4em] whitespace-pre', on && 'pointer-events-auto cursor-text touch-none select-text [-webkit-touch-callout:default]', lit && 'bg-[#0a84ff]/25')}
             style={{ left: `${at[0] + at[2] / 2}%`, top: `${at[1] + at[3] / 2}%`, fontSize: `${h * LETTERS}cqh`, lineHeight: `${h}cqh`, transform: `translate(-50%,-50%) rotate(${degrees}deg) scaleX(${(w * ratio) / (wide(text) * h * LETTERS)})` }}
             // fingers mark it instead of opening the menu of the picture
             onTouchStart={(e) => e.stopPropagation()}
