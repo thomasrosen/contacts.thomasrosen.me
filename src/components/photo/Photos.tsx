@@ -1,5 +1,5 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
-import { locale, tr } from '@/i18n'
+import { locale, number, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader, Play, ScanFace, TriangleAlert, X } from '@/components/icons'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
@@ -9,7 +9,7 @@ import { useApp } from '@/context'
 import { useAnySrc } from '@/hooks/useMedia'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
-import { LOOSE, type Token } from '@/model/filter'
+import { LOOSE, pictureIn, type Token } from '@/model/filter'
 import { photos } from '@/model/documents'
 import { hasPicture, isPicture, isVideo, mediaKind, TRASH_DAYS, type Media, type Shape } from '@/model/media'
 import { useManyPhotos, usePhotoCount, usePhotoCounts, type Shown } from '@/model/mediaMany'
@@ -23,6 +23,7 @@ import { likelyOn } from '@/model/whoOnIt'
 import { dropSpot, nameSpot, placedOn, unnamedIn, type Unnamed } from '@/model/unnamed'
 import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
 import { wordSearch } from '@/model/events'
+import { fold, useStacks } from '@/model/stacked'
 import { throttledSave, useUi } from '@/state/ui'
 import { SwitchRow } from '../calendar/setting-row'
 import { DropFrame } from '../DropFrame'
@@ -30,6 +31,7 @@ import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
 import { AlbumsButton } from '../MainViewSwitch'
 import { PersonPicker } from '../PersonPicker'
 import { addFiles, pickPhotos } from '../pickPhotos'
+import { pick } from '../prints'
 import { FilterGroup, FilterOptions } from '../Search'
 import { useOpenAlbum, usePhotoPage } from './albums'
 import { length } from './format'
@@ -37,13 +39,18 @@ import { fits, photoRows, type PhotoRow } from './layout'
 import { FileIcon, fileType, MediaCrop } from './MediaView'
 import { MakersButton } from './MakerQuestions'
 import { setReveal, showPhoto } from './open'
+import { LikeChoice } from './pictureSearch'
 import { StepsButton, UploadRing } from './Steps'
 import { createNamed } from './things'
 
-/** The photos the view shows now, also what the open one is paged through with. */
+/** The photos the view shows now, also what the open one is paged through with; of a stack only the one on top, with all of it in `stacks`. */
 export function usePhotos() {
   const { doc, filter, view } = useApp()
-  return useManyPhotos(doc, filter, view === 'trash', useDocVersion(doc, { throttleMs: 500 }))
+  const { list, busy } = useManyPhotos(doc, filter, view === 'trash', useDocVersion(doc, { throttleMs: 500 }))
+  // whoever looks into one stack sees all of it
+  const on = useUi((u) => u.photoStacks) && view !== 'trash' && !filter.tokens.some((t) => t.k === 'stack'), by = useStacks(doc, on)
+  const folded = useMemo(() => fold(list, by), [list, by])
+  return { ...folded, busy }
 }
 
 /** Who is chosen in the search: new photos show them. */
@@ -87,8 +94,9 @@ const bar = 'pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--
 const saveScroll = throttledSave('photoScroll')
 
 function Grid({ things }: { things: string[] }) {
-  const { user, compact, view } = useApp()
-  const { list: photos, busy } = usePhotos()
+  const { user, compact, view, filter } = useApp()
+  const like = pictureIn(filter)
+  const { list: photos, stacks, busy } = usePhotos()
   const squares = useUi((u) => u.photoSquares)
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0, top: 0 })
@@ -117,7 +125,8 @@ function Grid({ things }: { things: string[] }) {
   const { rows, height } = useMemo(() => photoRows(photos, size.w, squares, compact), [photos, size.w, squares, compact])
   // the first row stands below the header when nothing is scrolled: `top` of a row is what is hidden above it then
   const at = Math.max(0, rows.findIndex((r) => r.top + r.h > size.top))
-  const first = rows[at] && mediaOf(rows[at].tiles[0].m.id)
+  // most similar first: the month says nothing
+  const first = !like && rows[at] && mediaOf(rows[at].tiles[0].m.id)
 
   // what was on top stays on top when the rows change (other width, squares, new photos), and when the view comes back
   const before = useRef<PhotoRow<Shown>[]>([]), top = useRef(0)
@@ -140,13 +149,13 @@ function Grid({ things }: { things: string[] }) {
     top.current = size.top
   }, [size.top])
 
-  const state = useRef(rows)
+  const state = useRef({ rows, stacks })
   useEffect(() => {
-    state.current = rows
+    state.current = { rows, stacks }
   })
   useEffect(() => {
     setReveal((id) => {
-      const el = box.current, row = state.current.find((r) => r.tiles.some((t) => t.m.id === id))
+      const el = box.current, row = state.current.rows.find((r) => r.tiles.some((t) => t.m.id === id || state.current.stacks.get(t.m.id)?.includes(id)))
       if (!el || !row) return
       const room = parseFloat(getComputedStyle(el).paddingTop)
       if (row.top < el.scrollTop || row.top + room + row.h > el.scrollTop + el.clientHeight) el.scrollTop = row.top + room - el.clientHeight / 2 + row.h / 2
@@ -169,7 +178,7 @@ function Grid({ things }: { things: string[] }) {
               r.tiles.map((t) => {
                 const m = mediaOf(t.m.id), style = { left: t.left, top: r.top, width: t.w, height: r.h }
                 // its entry comes in a moment
-                return m ? <Tile key={t.m.id} m={m} squares={squares} style={style} /> : <span key={t.m.id} className={cn('absolute bg-foreground/[0.06]', !squares && 'rounded-md')} style={style} />
+                return m ? <Tile key={t.m.id} m={m} stack={stacks.get(t.m.id)} squares={squares} style={style} /> : <span key={t.m.id} className={cn('absolute bg-foreground/[0.06]', !squares && 'rounded-md')} style={style} />
               }),
             )}
         </div>
@@ -188,6 +197,7 @@ function Grid({ things }: { things: string[] }) {
       </div>
       <div className={bar}>
         <AlbumsButton />
+        <LikeChoice />
         {first && <GlassGroup className="h-(--ctl) px-4 text-sm font-medium">{monthTitle(first)}</GlassGroup>}
         <div className="ml-auto flex gap-2">
           <MakersButton />
@@ -197,11 +207,17 @@ function Grid({ things }: { things: string[] }) {
       <FilterOptions>
         <FilterGroup title={tr('common.photos')}>
           <LooseRow />
+          <StacksRow />
           <SwitchRow label={tr('photos.crop-square')} checked={squares} onChange={(photoSquares) => useUi.getState().set({ photoSquares })} />
         </FilterGroup>
       </FilterOptions>
     </>
   )
+}
+
+function StacksRow() {
+  const on = useUi((u) => u.photoStacks)
+  return <SwitchRow label={tr('photos.stacks')} checked={on} onChange={(photoStacks) => useUi.getState().set({ photoStacks })} />
 }
 
 function LooseRow() {
@@ -211,20 +227,22 @@ function LooseRow() {
 }
 
 /** One photo: whole, in a tile of its own shape, or cut to a square. */
-function Tile({ m, squares, style }: { m: Media; squares: boolean; style: React.CSSProperties }) {
+function Tile({ m, stack, squares, style }: { m: Media; /** itself and what lies under it */ stack?: string[]; squares: boolean; style: React.CSSProperties }) {
   const src = useAnySrc(m, 400, hasPicture(m))
   const sent = useUpload(m.id)
   const [broken, setBroken] = useState(false)
   return (
     <button
-      className={cn('absolute overflow-hidden bg-transparent outline-offset-[-3px]', !squares && 'rounded-md')}
+      className={cn('absolute bg-transparent outline-offset-[-3px]', stack ? 'photo-stack map-photo-lift' : 'overflow-hidden', !squares && 'rounded-md')}
       style={style}
-      title={m.props.title || m.name}
-      onClick={(e) => showPhoto(m.id, { from: e.currentTarget.firstElementChild as HTMLElement })}
+      title={stack ? tr('photos.stack-n', { n: stack.length }) : m.props.title || m.name}
+      onClick={(e) => showPhoto(m.id, { from: e.currentTarget.querySelector<HTMLElement>('[data-media]')! })}
     >
+      {stack?.slice(1, 3).map((id, i) => <Under key={id} id={id} i={i} />)}
       <span
         data-media={m.id}
-        className={cn('flex size-full items-center justify-center overflow-hidden', !squares && 'rounded-md', !src && 'bg-foreground/[0.06] text-muted-foreground')}
+        data-stack={stack?.join(' ')}
+        className={cn('flex size-full items-center justify-center overflow-hidden', stack ? 'map-print' : !squares && 'rounded-md', !src && 'bg-foreground/[0.06] text-muted-foreground')}
       >
         {src && !broken ? (
           <img src={src} alt="" draggable={false} className={cn('size-full transition-opacity', squares || fits(m) ? 'object-cover' : 'object-contain', m.deletedAt && 'opacity-60')} onError={() => setBroken(true)} />
@@ -243,8 +261,14 @@ function Tile({ m, squares, style }: { m: Media; squares: boolean; style: React.
       {mediaKind(m) !== 'image' && <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-3xs leading-none font-semibold text-white">{isVideo(m) ? <span className="flex items-center gap-1 tabular-nums"><Play filled className="size-3" />{length(m.props.video?.seconds) || fileType(m)}</span> : fileType(m)}</span>}
       {m.deletedAt && <span className="absolute right-1.5 bottom-1.5 rounded-md bg-black/55 px-1.5 py-1 text-3xs leading-none font-semibold text-white">{tr('photos.n-days', { Math: Math.max(1, TRASH_DAYS - Math.floor((Date.now() - m.deletedAt) / 864e5)) })}</span>}
       <UploadRing id={m.id} className="absolute top-1.5 right-1.5" />
+      {stack && <span className="map-count">{number(stack.length)}</span>}
     </button>
   )
+}
+/** Looks out from under the one on top, like on the map (prints.ts). */
+function Under({ id, i }: { id: string; i: number }) {
+  const m = mediaOf(id), src = useAnySrc(m, 400)
+  return <span className="map-print is-under overflow-hidden" style={{ '--fan': `${i ? 10 : -9}deg`, '--turn': `${(i ? -1 : 1) * pick([4, 5, 6], id, 7)}deg` } as React.CSSProperties}>{src && <img src={src} alt="" draggable={false} className="size-full object-cover" />}</span>
 }
 
 // ---------------------------------------------------------------- albums

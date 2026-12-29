@@ -132,6 +132,7 @@ import personSvg from '@material-symbols/svg-400/rounded/person.svg?raw'
 import personSvgFill from '@material-symbols/svg-400/rounded/person-fill.svg?raw'
 import personAddSvg from '@material-symbols/svg-400/rounded/person_add.svg?raw'
 import personOffSvg from '@material-symbols/svg-400/rounded/person_off.svg?raw'
+import stacksSvg from '@material-symbols/svg-400/rounded/stacks.svg?raw'
 import photoLibrarySvg from '@material-symbols/svg-400/rounded/photo_library.svg?raw'
 import pinDropSvg from '@material-symbols/svg-400/rounded/pin_drop.svg?raw'
 import playArrowSvg from '@material-symbols/svg-400/rounded/play_arrow.svg?raw'
@@ -288,6 +289,7 @@ export const IdCard = /* @__PURE__ */ icon('id_card', idCardSvg)
 export const Image = /* @__PURE__ */ icon('image', imageSvg)
 export const ImageDown = /* @__PURE__ */ icon('download_2', download2Svg)
 export const ImagePlus = /* @__PURE__ */ icon('add_photo_alternate', addPhotoAlternateSvg)
+export const Stacks = /* @__PURE__ */ icon('stacks', stacksSvg)
 export const Images = /* @__PURE__ */ icon('photo_library', photoLibrarySvg)
 export const Info = /* @__PURE__ */ icon('info', infoSvg, infoSvgFill)
 export const Italic = /* @__PURE__ */ icon('format_italic', formatItalicSvg)

@@ -366,6 +366,15 @@ Eine Bibliothek für alle Bilder und Dateien (`src/model/media.ts`); das Profilb
 - Drehen (am Handy unten am offenen Bild, sonst unter „…“): Datei, Vorschauen und alle Stellen im Bild bleiben, wie sie sind; gespeichert wird nur `edits.turn` am Eintrag. `mediaStore.ts` gibt Bilder und Stellen gedreht heraus und rechnet Änderungen zurück (`asShown`, `asStored` in `media.ts`), der Rest der App merkt davon nichts. Weitere Bearbeitungen (Helligkeit …) gehören auch in `edits`. Nach dem Drehen wird noch einmal nach Gesichtern gesucht. „Laden“ gibt das Original.
 - „Unbenannt“: Stellen, an denen jemand oder etwas ist, aber noch nicht wer oder was (`src/model/unnamed.ts`): von Hand markiert (Verbindung mit leerem `thing`) oder ein gefundenes Gesicht. Mit einem Namen verschwinden sie dort
 
+### Stapel und ähnliche Fotos
+
+- Fast gleiche Fotos sehen aus wie ein Stapel: dasselbe Bild mehrmals (RAW und JPEG, Kopien, andere Farben oder Größen, `same`) und mehrere Versuche kurz nacheinander (`series`, auch Serien vom iPhone mit derselben `BurstUUID`). Jedes Foto bleibt ein eigener Eintrag. Ein Stapel wird nirgends gespeichert, nur am Foto, was dafür spricht: der Fingerabdruck (`dhash`, 256 Bit aus einem winzigen Graubild, `photoPrint.ts`), was das Modell gesehen hat (`seen`), `burst` und was jemand von Hand sagt (`with`, `apart`). Wann zwei zusammengehören, steht mit den gemessenen Grenzen in `src/model/stacks.ts`; ein Stapel wächst nur, wenn mindestens die Hälfte seiner Fotos direkt zueinander passt.
+- Verglichen wird die ganze Bibliothek auf dem Server im Browser (`src/server/mediaStacks.ts`, Tabellen `find_look` und `find_alike`, jederzeit neu zu machen), in Stücken von 40 ms. Die Ansichten fragen mit `useStacks` und legen mit `fold` zusammen (`stacked.ts`). Fingerabdrücke bekommen neue Fotos beim Hinzufügen, alle anderen nach und nach an einem Computer (`photoPrintRun.ts`).
+- Vorne liegt das Foto mit den meisten Labels, bei denen „Zählt für das vorderste Bild“ an ist, dann das, über das am meisten bekannt ist, dann das neueste (`byRank`). Ein besseres Datum eines gleichen Bildes wird nur vorgeschlagen (`dateHint`).
+- Ähnliche Fotos (`photoAlike.ts`) werden gezählt statt nach Regeln gesucht: Was zwei gemeinsam haben (wer darauf ist, Labels, Aussehen, Ort, Zeit), zählt so viele Bit, wie es unter allen Fotos selten ist.
+- Suche mit Bild (`likeThis.ts`): ein Foto der Bibliothek oder eine Datei, die nur hier angesehen wird. In der Suche steht dafür `like` (alles Ähnliche) oder `stack` (nur der Stapel), dazu ein `hint` je erkannter Person und für den Ort, den man wegnehmen kann.
+- Ist das Original eines Fotos auf keinem Server mehr (`isLost`), wird dieselbe Datei beim nächsten Hinzufügen an der Prüfsumme erkannt und wieder zum Original.
+
 ## Was auf Fotos ist
 
 Bilder und Dateien haben Labels, wenige und dieselben wie Orte und Personen (Dinge der Art `orgCategory`, siehe „Orte und Kategorien“; `usedFor` sagt, wofür es eines gibt). Alles davon macht das Gerät selbst, kein Bild geht dafür irgendwohin (`src/model/photoLook.ts`, Worker `seeing.worker.ts`):

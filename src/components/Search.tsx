@@ -2,7 +2,7 @@ import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { GlassPane, glassMenu } from '@/components/glass/Glass'
 import { number, tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
-import { ChevronDown, CircleX, ListFilter, Search, X } from '@/components/icons'
+import { ChevronDown, CircleX, ListFilter, Loader, Search, X } from '@/components/icons'
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
@@ -24,6 +24,7 @@ import { useUi } from '@/state/ui'
 import { ChoiceRow, SwitchRow } from './calendar/setting-row'
 import { Dot } from './Categories'
 import { Finds, ROLES, TokenIcon, tokenKey, useCommit, useShowsMedia, useViewFilters } from './Finds'
+import { usePictureDrop, useReading } from './photo/pictureSearch'
 import { WrapInput } from './WrapInput'
 
 /*
@@ -60,18 +61,38 @@ function RoleMenu({ token, children }: { token: Token; children: ReactNode }) {
   )
 }
 
+/** Of the picture that is searched with: everything similar, or only its stack. */
+function LikeMenu({ token, children }: { token: Token; children: ReactNode }) {
+  const { filter, setFilter } = useApp()
+  return (
+    <span className="contents" onClick={(e) => e.stopPropagation()}>
+      <DropdownMenu>
+        <DropdownMenuTrigger className="flex h-full min-w-0 items-center gap-1.5" title={tr('pictureSearch.which')}>
+          {children}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-60">
+          <MenuRadioGroup value={token.k} onValueChange={(k: 'like' | 'stack') => setFilter({ ...filter, tokens: filter.tokens.map((t) => (sameToken(t, token) ? { ...t, k } : t)) })}>
+            <MenuRadioItem value="like" closeOnClick>{tr('pictureSearch.all')}</MenuRadioItem>
+            <MenuRadioItem value="stack" closeOnClick>{tr('pictureSearch.stack')}</MenuRadioItem>
+          </MenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </span>
+  )
+}
+
 /** What everything is narrowed down to, each like a word in the text of the field and as high as one line of it; a tap on the cross takes it away. */
 function Chips({ fixed }: { /** they can only be taken away */ fixed?: boolean }) {
   const { doc, filter, setFilter, view, setView } = useApp()
   const media = useShowsMedia()
-  const chip = (key: string, icon: ReactNode, label: string, onRemove: () => void, refine?: Token, /** back into the field, to change it */ onWrite?: () => void) => (
+  const chip = (key: string, icon: ReactNode, label: string, onRemove: () => void, refine?: Token, /** back into the field, to change it */ onWrite?: () => void, Menu = refine?.k === 'thing' ? RoleMenu : LikeMenu) => (
     <span key={key} className="pointer-events-auto my-px mr-1 inline-flex h-5.5 max-w-[min(14rem,calc(100%-0.25rem))] items-center gap-1 rounded-full bg-foreground/[0.1] pr-0.5 pl-1.5 align-top text-sm leading-5.5 font-medium select-none">
       {refine ? (
-        <RoleMenu token={refine}>
+        <Menu token={refine}>
           {icon}
           <span className="truncate">{label}</span>
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-        </RoleMenu>
+        </Menu>
       ) : onWrite ? (
         <button className="h-full min-w-0 truncate" title={tr('common.edit')} onClick={onWrite}>
           {label}
@@ -104,7 +125,7 @@ function Chips({ fixed }: { /** they can only be taken away */ fixed?: boolean }
       return chip(id, <Dot color={c.color} className="ml-1 size-2.5" />, c.label, () => setFilter({ ...filter, categories: filter.categories.filter((x) => x !== id) }))
     }),
     ...filter.tokens.map((t) => {
-      const refine = media && !fixed && t.k === 'thing' && t.as === undefined && ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, t.id)))
+      const refine = !fixed && (t.k === 'like' || t.k === 'stack' || (media && t.k === 'thing' && t.as === undefined && ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, t.id)))))
       const words = t.k === 'text' ? t.id : t.k === 'query' ? describe(doc, t.id) : ''
       return chip(tokenKey(t), words || t.k === 'kind' ? null : <TokenIcon token={t} size={16} />, tokenLabel(doc, media ? t : { ...t, role: undefined }), () => setFilter(dropToken(filter, t)), refine ? t : undefined, words ? () => setFilter({ ...dropToken(filter, t), query: [words, filter.query].filter(Boolean).join(' ') }) : undefined)
     }),
@@ -176,6 +197,12 @@ function useClearAll() {
   }
 }
 
+/** While a picture is looked at, that shows. */
+function FieldIcon({ className }: { className: string }) {
+  const busy = useReading((r) => r.busy)
+  return busy ? <Loader className={cn('h-(--line) shrink-0 animate-spin self-start text-muted-foreground', className)} /> : <Search className={cn('h-(--line) shrink-0 self-start text-muted-foreground', className)} />
+}
+
 /** Desktop, at the bottom of every view, between your picture (`children`) and the filter. The finds stand above it while it is used; the view behind is already filtered. */
 export function SearchField({ children }: { children?: ReactNode }) {
   const field = useId()
@@ -185,6 +212,7 @@ export function SearchField({ children }: { children?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null), input = useRef<HTMLTextAreaElement>(null)
   const [marked, setMarked] = useState(-1)
+  const { over, ...drop } = usePictureDrop(field)
   const close = () => {
     setOpen(false)
     setMarked(-1)
@@ -239,8 +267,8 @@ export function SearchField({ children }: { children?: ReactNode }) {
       }}
     >
       {children}
-      <GlassGroup as="label" htmlFor={field} className={cn(glassField, 'pr-2 pl-4 [--line:3rem] @max-[13rem]/search:hidden')}>
-        <Search className="h-(--line) w-5 shrink-0 self-start text-muted-foreground" />
+      <GlassGroup as="label" htmlFor={field} {...drop} className={cn(glassField, 'pr-2 pl-4 [--line:3rem] @max-[13rem]/search:hidden', over && 'ring-2 ring-primary')}>
+        <FieldIcon className="w-5" />
         <Input
           id={field}
           inputRef={input}
@@ -318,7 +346,7 @@ export function SearchPill({ bar, children }: { /** the box that is lifted above
       )}
       <div inert={searching} className={cn('glass-fades shrink-0 transition-[width] duration-200', searching ? 'glass-gone w-0' : 'w-14')}>{children}</div>
       <GlassGroup as="label" htmlFor={field} className={cn(glassField, 'pr-2 pl-4 text-base [--line:3rem]')}>
-        <Search className="h-(--line) w-5 shrink-0 self-start text-muted-foreground" />
+        <FieldIcon className="w-5" />
         <Input
           fixed={searching}
           id={field}

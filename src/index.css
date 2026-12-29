@@ -693,7 +693,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 }
 .map-photo-lift:hover,
 .map-photo-lift:focus-visible {
-  transform: rotate(0deg) scale(1.35);
+  transform: rotate(0deg) scale(var(--lift, 1.35));
 }
 .map-photo-lift:hover > .map-print,
 .map-photo-lift:focus-visible > .map-print {
@@ -701,6 +701,24 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 }
 .map-photo-lift:hover > .map-count {
   transform: none;
+}
+
+/* the same in the photos view (Photos.tsx): big, and the one on top lies straight */
+.photo-stack {
+  --turn: 0deg;
+  --size: 1;
+  --lift: 1.06;
+}
+.photo-stack > .map-print {
+  width: 86%;
+  height: 86%;
+}
+.photo-stack > .map-count {
+  top: 2%;
+  right: 2%;
+}
+.photo-stack:hover {
+  z-index: 6;
 }
 
 /* pictures of maps, folded (foldedMap.ts): straight, without round corners; under the mouse the paper opens to the sides */

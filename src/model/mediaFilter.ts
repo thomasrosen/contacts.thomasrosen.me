@@ -46,7 +46,7 @@ export function filteredMedia(doc: Y.Doc, filter: Filter, list: Media[]): Media[
   const tests: ((m: Media, on: string[]) => boolean)[] = []
   const kinds: string[] = []
   for (const t of filter.tokens) {
-    if (t.k === 'text' || t.k === 'query') continue
+    if (['text', 'query', 'like', 'stack', 'hint'].includes(t.k)) continue
     if (t.k === 'color') tests.push((m) => hasColor(m.props.colors, t.id))
     else if (t.k === 'area') {
       const area = parseArea(t.id)

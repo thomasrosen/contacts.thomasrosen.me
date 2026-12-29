@@ -1,8 +1,9 @@
-import { askedMakers, asShown, isVideo, openFaces, sortTime, takenAt, type Media } from '../model/media'
+import { askedMakers, asShown, isPicture, isVideo, openFaces, sortTime, takenAt, type Media } from '../model/media'
 import { labelIds } from '../model/mediaLabels'
 import { FAR, stays, type Counts, type Find, type Found, type Rest, type Years } from '../model/mediaFar'
 import { parseGeo } from '../model/places'
 import { fold } from '../model/text'
+import { MediaStacks } from './mediaStacks'
 import type { Sql, SqlValue } from './ports'
 
 /*
@@ -17,10 +18,12 @@ import type { Sql, SqlValue } from './ports'
  * - find_tags:  what it is found by: `on:` who is on it, `by:` who made it, `ask:maker` when that is still asked, `label:` and `hand:` its
  *               labels (all, and those given by hand), `unnamed`, `todo:picture`, `todo:stream`. Only
  *               of those that are not in the trash. `as:somebody/nickname`: by which one they are on it. `faces:`, `video-faces:` and `unseen`: see `tagsOf`.
+ *
+ * And which photos belong together: mediaStacks.ts.
  */
 
 /** Counts up when something else is written into the tables. */
-const VERSION = 3
+const VERSION = 4
 const PAGE = 500
 
 type Host = { sql: Sql; transaction: <T>(f: () => T) => T; rows: (where: string, ...args: SqlValue[]) => Media[] }
@@ -39,14 +42,17 @@ function tagsOf(m: Media): string[] {
   if (m.ready && isVideo(m) && m.props.video?.stream === undefined) out.push('todo:stream')
   // by which version somebody looked for faces, and whether at the rest: devices look for what is left (faceScan.ts)
   if (m.ready) out.push(`${isVideo(m) ? 'video-faces' : 'faces'}:${m.props.faces ? (m.props.facesBy ?? 1) : 0}`, ...(m.props.seenBy ? [] : ['unseen']))
+  if (m.ready && isPicture(m) && !m.props.dhash && (m.preview === 'ok' || m.preview === 'self')) out.push('unprinted')
   return [...new Set(out)]
 }
 
 export class MediaFind {
   private host: Host
   private made = false
+  readonly stacks: MediaStacks
   constructor(host: Host) {
     this.host = host
+    this.stacks = new MediaStacks({ sql: host.sql, transaction: host.transaction, entries: (ids) => this.entries(ids) })
   }
 
   private make() {
@@ -56,6 +62,7 @@ export class MediaFind {
     if (this.state('version') !== VERSION) {
       sql.exec('DROP TABLE IF EXISTS find_media')
       sql.exec('DROP TABLE IF EXISTS find_tags')
+      this.stacks.drop()
       this.setState('seq', 0)
       this.setState('version', VERSION)
     }
@@ -63,6 +70,7 @@ export class MediaFind {
     sql.exec('CREATE INDEX IF NOT EXISTS find_media_at ON find_media (stays, trash, at DESC, id)')
     sql.exec('CREATE TABLE IF NOT EXISTS find_tags (tag TEXT NOT NULL, at INTEGER NOT NULL, id TEXT NOT NULL, PRIMARY KEY (tag, at, id)) WITHOUT ROWID')
     sql.exec('CREATE INDEX IF NOT EXISTS find_tags_id ON find_tags (id)')
+    this.stacks.make()
     this.made = true
   }
   private state = (key: string) => this.host.sql.exec<{ value: number }>('SELECT value FROM find_state WHERE key = ?', key).toArray()[0]?.value ?? 0
@@ -88,6 +96,7 @@ export class MediaFind {
   private put(m: Media) {
     const { sql } = this.host
     sql.exec('DELETE FROM find_tags WHERE id = ?', m.id)
+    this.stacks.put(m)
     if (m.purged) return void sql.exec('DELETE FROM find_media WHERE id = ?', m.id)
     const at = sortTime(m), { w, h } = asShown(m), spot = m.props.geo ? parseGeo(m.props.geo) : undefined, stay = stays(m)
     const words = stay ? '' : fold([m.props.title, m.name, m.props.camera?.model, m.props.camera?.make].filter(Boolean).join(' \n'))

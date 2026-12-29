@@ -1,6 +1,6 @@
 import * as decoding from 'lib0/decoding'
 import * as Y from 'yjs'
-import { applyPatch, AT_ONCE_OF, PART_BYTES, PREVIEW_SIZES, type ExifTag, type Media, type MediaCreate, type MediaPatch, type MediaTextRow, type PreviewSize } from '../model/media'
+import { applyPatch, AT_ONCE_OF, isLost, PART_BYTES, PREVIEW_SIZES, type ExifTag, type Media, type MediaCreate, type MediaPatch, type MediaTextRow, type PreviewSize } from '../model/media'
 import { isPlain, MAX_WRITTEN } from '../model/writtenText'
 import { failed, isReadable, isTemporary, refused, type SendError } from '../model/transfer'
 import type { AddressBook, Client } from './book'
@@ -690,7 +690,7 @@ class Outbox {
     for (const there of entries) {
       const m = library.entry(there.id)
       if (!m || m.purged || there.purged) continue
-      if (!there.ready && (await this.sends(m))) this.add('file', m.id, null, '', Date.now(), only)
+      if ((!there.ready || isLost(there)) && (await this.sends(m))) this.add('file', m.id, null, '', Date.now(), only)
       if (m.preview !== 'ok' || ['ok', 'self', 'none'].includes(there.preview)) continue
       for (const px of PREVIEW_SIZES) this.add('preview', m.id, JSON.stringify({ w: m.w, h: m.h }), String(px), Date.now(), only)
       if (m.props.video?.stream) this.add('stream', m.id, null, '', Date.now(), only)
@@ -913,7 +913,7 @@ class Outbox {
     const { sql, files, book } = this.host
     // its file never arrived there: this one is sent for it
     if (files.became) files.became(id, known.id)
-    else if (known.ready) sql.exec(`DELETE FROM outbox WHERE peer = ? AND id = ? AND kind IN ('file', 'preview', 'stream')`, peer, id)
+    else if (known.ready && !isLost(known)) sql.exec(`DELETE FROM outbox WHERE peer = ? AND id = ? AND kind IN ('file', 'preview', 'stream')`, peer, id)
     else {
       const file = await files.blob(id)
       if (file) await files.keep(known.id, file, file.type)
@@ -1052,7 +1052,7 @@ class Outbox {
       throw err
     }
     // the last chance to notice that something got lost on the way
-    if (!entry.ready || (!entry.props.written && entry.size !== file.size)) throw refused(409)
+    if (!entry.ready || isLost(entry) || (!entry.props.written && entry.size !== file.size)) throw refused(409)
     progress(id, 1)
     // how many others have it whole now
     const elsewhere = this.links.filter((l) => l.row.id === row.id || !this.rows(`peer = ? AND id = ? AND kind = 'file'`, l.row.id, id).length).map((l) => l.row.kind)
@@ -1299,7 +1299,7 @@ export class Peers {
     const res = await book.request(request)
     if (!res.ok) return res
     // it was here already
-    if (m?.ready && (what === 'file' || (what === 'parts' && q.get('of') !== 'stream'))) return res
+    if (m?.ready && !isLost(m) && (what === 'file' || (what === 'parts' && q.get('of') !== 'stream'))) return res
     if (id && !what) {
       const entry = await entryOf(res.clone())
       if (method === 'PATCH') outbox.add('patch', id, text)

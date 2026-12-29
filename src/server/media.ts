@@ -1,4 +1,4 @@
-import { applyPatch, AT_ONCE_OF, asShown, asStored, cropSquare, docKind, hasPreview, isVideo, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type MediaTextRow, type PreviewSize, type PreviewState, type Shape } from '../model/media'
+import { applyPatch, AT_ONCE_OF, asShown, asStored, cropSquare, docKind, hasPreview, isLost, isVideo, onlyFound, PREVIEW_SIZES, TRASH_DAYS, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type MediaTextRow, type PreviewSize, type PreviewState, type Shape } from '../model/media'
 import type { Library } from '../api'
 import { isId, isShortId, uid } from '../model/ids'
 import { displayName } from '../model/ops'
@@ -9,7 +9,7 @@ import { linkedName } from '../model/facts'
 import { changeOf, decode, isPlain, keepMarks, marksIn, markText, MAX_WRITTEN, mentionsIn, transcriptText, withoutMarks } from '../model/writtenText'
 import { fromBase64, MediaTexts } from './mediaText'
 import { factsTable, matchFacts } from './facts'
-import type { Find, Many } from '../model/mediaFar'
+import type { Find, Many, Similar } from '../model/mediaFar'
 import { Homes, type ServerInfo } from './homes'
 import { MediaFind } from './mediaFind'
 import { matchNotes, notesTable, type Origin } from './notes'
@@ -484,7 +484,7 @@ export class MediaLibrary {
   }
 
   /** The file is there. Its previews come from the device that sent it, else from any other that can read it (`mend` in src/model/mediaStore.ts). */
-  private arrived = (id: string, size: number) => this.change(id, (m) => ({ ...m, ready: true, size, preview: m.preview === 'wait' ? 'client' : m.preview }))!
+  private arrived = (id: string, size: number) => this.change(id, (m) => ({ ...m, ready: true, away: undefined, size, preview: m.preview === 'wait' ? 'client' : m.preview }))!
 
   /** `px` 0: the small version of a video. */
   private previewStored(id: string, px: PreviewSize | 0, size: number) {
@@ -542,6 +542,11 @@ export class MediaLibrary {
       if (path === '/media/find' && method === 'POST') return json(this.finder.find((await request.json()) as Find))
       if (path === '/media/find/slim' && method === 'POST') return json(this.finder.slimList((await request.json()) as Find))
       if (path === '/media/find/counts') return json(this.finder.counts(url.searchParams.get('of') ?? '', method === 'POST' ? ((await request.json()) as Find) : undefined))
+      if (path === '/media/find/stacks' && method === 'POST') {
+        const { front = [], known } = (await request.json()) as { front?: string[]; known?: string }
+        return json(this.finder.stacks.stacks(front, known))
+      }
+      if (path === '/media/find/similar' && method === 'POST') return json(this.finder.stacks.similar((await request.json()) as Similar))
       if (path === '/media/find/years') return json(this.finder.years())
       if (path === '/media/find/rest') return json(this.finder.rest(url.searchParams.get('after') ?? ''))
       return fail(404, 'Not found')
@@ -589,7 +594,7 @@ export class MediaLibrary {
     }
     // the whole file in one go
     if (what === 'file' && method === 'PUT') {
-      if (m.ready) return json({ entry: m })
+      if (m.ready && !isLost(m)) return json({ entry: m })
       const length = lengthOf(request)
       if (isPlain(m) && m.size <= MAX_WRITTEN && (length || m.size === 0)) {
         const data = await request.arrayBuffer()
@@ -611,7 +616,7 @@ export class MediaLibrary {
       const small = url.searchParams.get('of') === 'stream'
       if (small && !isVideo(m)) return fail(400, 'Not a video')
       // an entry from another server says how big it is before it is here
-      if (small ? m.props.video?.stream !== undefined && (!m.props.video.stream || !!(await files.get(streamKey(id), { offset: 0, length: 1 }))) : m.ready) return json({ entry: m, parts: [] })
+      if (small ? m.props.video?.stream !== undefined && (!m.props.video.stream || !!(await files.get(streamKey(id), { offset: 0, length: 1 }))) : m.ready && !isLost(m)) return json({ entry: m, parts: [] })
       const key = small ? streamKey(id) : id
       // two devices may make it at once, and their parts don't go together
       const row = small ? `${key}#${url.searchParams.get('run')}` : id
@@ -756,7 +761,11 @@ export class MediaLibrary {
         const same = this.rows('WHERE hash = ? AND purged = 0 LIMIT 1', hash)[0]
         if (same) {
           const more = links.filter((l) => !same.links.some((x) => x.thing === l.thing))
-          return asShown(more.length || same.deletedAt ? this.change(same.id, (m) => applyPatch(m, { by, links: more, deleted: false }, Date.now()))! : same)
+          if (isLost(same)) {
+            await this.host.files.put(same.id, data, same.mime)
+            this.arrived(same.id, data.byteLength)
+          }
+          return asShown(more.length || same.deletedAt ? this.change(same.id, (m) => applyPatch(m, { by, links: more, deleted: false }, Date.now()))! : this.get(same.id)!)
         }
         const id = this.newId(), plain = isPlain({ name, mime }) && data.byteLength <= MAX_WRITTEN
         if (plain) {

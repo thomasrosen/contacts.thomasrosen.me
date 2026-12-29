@@ -4,9 +4,10 @@ import { jsonBody, request } from '@/browser/page'
 import { inArea, parseArea } from './area'
 import { photos } from './documents'
 import type { Box } from './eventArea'
-import { areasOf, filterActive, type Filter } from './filter'
+import { areasOf, filterActive, isAbout, type Filter } from './filter'
 import { askedMakers, sortTime, type Media } from './media'
 import { SLIM, SPOT, stays, type Counts, type Find } from './mediaFar'
+import { useLikeThis } from './likeThis'
 import { identityOfTag } from './identities'
 import { filteredMedia } from './mediaFilter'
 import { hasAll, library, libraryChanges, photoPages, photosOn, useLibraryChanges, useMediaVersion } from './mediaStore'
@@ -139,7 +140,9 @@ export function joined(rows: Slim[], here: (Media | Slim)[], isHere: (id: string
 }
 
 /** Everything the filter leaves. `busy`: older ones are still being looked at. `spots`: only what stands somewhere on the map, and where. null: nothing. */
-export function useManyPhotos(doc: Y.Doc, filter: Filter | null, trash: boolean, docVersion: number, spots = false): { list: Shown[]; busy: boolean } {
+export function useManyPhotos(doc: Y.Doc, asked: Filter | null, trash: boolean, docVersion: number, spots = false): { list: Shown[]; busy: boolean } {
+  // a picture in the search: what else is asked for is found as always, then only those like it stay
+  const like = useLikeThis(doc, asked), filter = asked?.tokens.some(isAbout) ? { ...asked, tokens: asked.tokens.filter((t) => !isAbout(t)) } : asked
   const media = useMediaVersion(), changes = useLibraryChanges(), all = hasAll()
   // only what stands in it counts, not which object it is
   const key = filter ? JSON.stringify([trash, spots, filter.query.trim(), filter.tokens, filter.categories, filter.coreOnly]) : ''
@@ -182,7 +185,12 @@ export function useManyPhotos(doc: Y.Doc, filter: Filter | null, trash: boolean,
     // as of the same moment as those that fit
     return known ? joined(rows, fit, (id) => known.has(id)) : fit
   }, [known, fit, rows])
-  return { list: shown, busy: !all && !!filter && (far.of < 0 || far.busy) }
+  const list = useMemo(() => {
+    if (!like) return shown
+    const by = new Map(shown.map((m) => [m.id, m]))
+    return (like.ids ?? []).flatMap((id) => by.get(id) ?? [])
+  }, [shown, like])
+  return { list, busy: (!!like && !like.ids) || (!all && !!filter && (far.of < 0 || far.busy)) }
 }
 
 // ---------------------------------------------------------------- how many there are of something

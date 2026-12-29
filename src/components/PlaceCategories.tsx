@@ -11,8 +11,9 @@ import { useDocVersion } from '@/hooks/useY'
 import { getThing, setVal, softDeleteThing, type AddressType } from '@/model/ops'
 import { useLabelCounts } from '@/model/mediaMany'
 import { library, useMediaVersion } from '@/model/mediaStore'
-import { createAddressLabel, createOrgCategory, deletePersonLabel, LABEL_FOR, labelKey, orgCategories, orgsByCategory, peopleByCategory, personLabels, renamePersonLabel, setLabelUses, setPersonLabel, type CategoryAbout, type LabelFor, type OrgCategory, type PersonLabel } from '@/model/places'
+import { createAddressLabel, createOrgCategory, deletePersonLabel, LABEL_FOR, labelKey, orgCategories, orgsByCategory, peopleByCategory, personLabels, renamePersonLabel, setLabelFront, setLabelUses, setPersonLabel, type CategoryAbout, type LabelFor, type OrgCategory, type PersonLabel } from '@/model/places'
 import { cn } from '@/lib/utils'
+import { SwitchRow } from './calendar/setting-row'
 import { Segmented } from './calendar/segmented'
 import { EmojiField } from './EmojiField'
 import { cardClass, selectClass } from './FormRows'
@@ -108,7 +109,16 @@ function LabelRow({ c, media, fresh, onShow }: { c: OrgCategory; /** photos and 
       taken={(name) => orgCategories(doc).some((x) => x.id !== c.id && labelKey(x.name) === labelKey(name))}
       ask={n ? tr('placeCategories.delete-label', { label: c.label, n: usesText(n) }) : ''}
       onDelete={() => softDeleteThing(doc, user, c.id)}
-      below={<Uses c={c} />}
+      below={
+        <>
+          <Uses c={c} />
+          {c.uses.includes('media') && (
+            <div className="-mt-2 pl-10">
+              <SwitchRow label={tr('placeCategories.front')} checked={c.front} onChange={(on) => setLabelFront(doc, user, c.id, on)} />
+            </div>
+          )}
+        </>
+      }
     />
   )
 }

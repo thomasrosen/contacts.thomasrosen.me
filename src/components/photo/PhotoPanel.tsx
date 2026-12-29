@@ -50,6 +50,7 @@ import { Inside, Linked } from '../doc/Inside'
 import { Versions } from '../doc/Versions'
 import { MakerAnswer } from './MakerQuestions'
 import { LabelsGroup } from './LabelsGroup'
+import { SimilarGroup, StackGroup } from './StackGroup'
 import { SheetRows, useShowSheet } from './SheetGroup'
 import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
 
@@ -63,6 +64,7 @@ export function PhotoPanel({ id }: { id: string }) {
   return (
     <div className="pb-8">
       {m.deletedAt && <Notice tone="danger" className="mx-3 mb-4">{tr('photoPanel.in-trash')}</Notice>}
+      <StackGroup key={`stack-${id}`} m={m} />
       <Inside m={m} />
       <Words m={m} />
       <Group>
@@ -81,6 +83,9 @@ export function PhotoPanel({ id }: { id: string }) {
       <Versions key={`versions-${id}`} m={m} />
       <Everything m={m} />
       <UsageFooter id={id} added={tr('common.added')} stamps={{ get: (key) => m[key as 'createdAt'] }} />
+      <div className="mt-4">
+        <SimilarGroup key={`similar-${id}`} m={m} />
+      </div>
     </div>
   )
 }
@@ -279,7 +284,7 @@ function MadeBy({ m }: { m: Media }) {
 
 const DATE: FieldDef = { key: 'mediaDate', label: tr('common.date'), input: 'date', labels: [TAKEN, tr('photoPanel.digitised'), tr('photoPanel.printed')], ownLabelsOnly: true }
 /** "Sonntag · 6. Dezember 2026 · 15:42" */
-function whenWords(d: MediaDate, all: OwnDate[]) {
+export function whenWords(d: MediaDate, all: OwnDate[]) {
   if (d.approx) return approxWords(d, all)
   return [dayWords(d.value), clock(d.value)].filter(Boolean).join(' · ') || tr('common.no-date-yet-lower')
 }

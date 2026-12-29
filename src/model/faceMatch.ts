@@ -189,6 +189,19 @@ export function lookalikes(doc: Y.Doc, m: Media, at: Shape): string[] {
     .map((x) => x.who)
 }
 
+/** Whom these faces of a picture from elsewhere look like most, each once. */
+export async function whoIs(doc: Y.Doc, faces: (Float32Array | null)[]): Promise<string[]> {
+  await loadPrints()
+  return [...new Set(faces.flatMap((print) => {
+    let best = '', much = ALIKE
+    if (print) for (const [who, list] of people(doc)) for (const x of list) {
+      const now = likeness(x.print, print)
+      if (now >= much) [best, much] = [who, now]
+    }
+    return best ? [best] : []
+  }))]
+}
+
 /** The same order, but faces that are probably the same person stand next to each other. */
 export function bySamePerson<T extends { m: Media; shape: Shape }>(spots: T[]): T[] {
   const groups: { sum: Float32Array | null; list: T[] }[] = []

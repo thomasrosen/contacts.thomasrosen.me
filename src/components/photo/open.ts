@@ -1,4 +1,4 @@
-import { useUi } from '@/state/ui'
+import { currentSelection, useUi } from '@/state/ui'
 
 /**
  * Where a photo flies out of when it opens, and back into when it closes: whatever shows it small
@@ -7,7 +7,8 @@ import { useUi } from '@/state/ui'
 export type Origin = { x: number; y: number; w: number; h: number; rotate: number; radius: number; /** width and colour of its frame */ border?: number; color?: string }
 
 export const tileOf = (id: string) =>
-  [...document.querySelectorAll<HTMLElement>(`[data-media="${CSS.escape(id)}"]`)].find((el) => {
+  // of a stack only the one on top is there
+  [...document.querySelectorAll<HTMLElement>(`[data-media="${CSS.escape(id)}"]`), ...document.querySelectorAll<HTMLElement>(`[data-stack~="${CSS.escape(id)}"]`)].find((el) => {
     const r = el.getBoundingClientRect()
     return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
   })
@@ -61,6 +62,13 @@ export function showPhoto(id: string, { list = null, from, at }: { list?: string
   second = at === undefined ? null : { id, at }
   origin = { id, at: originOf(id, from) }
   useUi.getState().show(id, list)
+}
+
+/** Another one takes the place of the open photo, no step further; without one only the panel changes. */
+export function switchPhoto(id: string) {
+  const ui = useUi.getState()
+  if (ui.openPhoto) ui.set({ openPhoto: id })
+  if (currentSelection(ui.history).kind === 'photo') ui.replace({ kind: 'photo', id })
 }
 
 /** The view underneath scrolls a photo into view, so that it can fly back to its place. */
