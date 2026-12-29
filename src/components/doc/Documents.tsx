@@ -12,7 +12,6 @@ import { docKind, hasPicture, isNote, type DocKind, type Media } from '@/model/m
 import { filteredMedia } from '@/model/mediaFilter'
 import { useManyPhotos, useVideos, withPhotos, type Shown } from '@/model/mediaMany'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
-import { pileNamed } from '@/model/pileNames'
 import { heap, type Heap } from '@/model/piles'
 import { useInPile, usePile } from '@/model/stacked'
 import { searchTexts, textNow, useMediaTexts } from '@/model/mediaText'
@@ -23,7 +22,7 @@ import { Segmented } from '../calendar/segmented'
 import { SwitchRow } from '../calendar/setting-row'
 import { FilterGroup, FilterOptions } from '../Search'
 import { setReveal, showPhoto, tileOf } from '../photo/open'
-import { StacksBy, StacksButton, useStacked } from '../photo/Stacks'
+import { StacksBy, StacksButton, usePileNames, useStacked } from '../photo/Stacks'
 import { UploadRing } from '../photo/Steps'
 import { pick } from '../prints'
 import { addDocuments, pickDocuments, unhide } from './add'
@@ -85,6 +84,7 @@ function Files({ pile }: { pile: string }) {
   const stacked = useStacked(true)[0] && !sheets && !trash && !pictureIn(filter), items = usePile(doc, pile, stacked, { files: true, by })
   const wait = stacked && !items, busy = !sheets && (photos.busy || wait || (!!pile && !inside))
   const { list: shown, heaps } = useMemo(() => (wait ? { list: NONE, heaps: NO_HEAPS } : items ? heap(list, items, NO_STACKS) : { list, heaps: NO_HEAPS }), [list, items, wait])
+  const names = usePileNames(heaps)
   const pictures = useMemo(() => list.filter((m) => !('mime' in m) || hasPicture(m as Media)).map((m) => m.id), [list])
   const things = filter.tokens.filter((t) => t.k === 'thing').map((t) => t.id)
   const query = [filter.query, ...filter.tokens.filter((t) => t.k === 'text').map((t) => t.id)].join(' ').trim()
@@ -156,7 +156,7 @@ function Files({ pile }: { pile: string }) {
                   const m = mediaOf(x.id), heap = heaps.get(x.id)
                   // its entry comes in a moment
                   if (!m) return <span key={x.id} className="m-[4%] aspect-square rounded-md bg-foreground/[0.06]" />
-                  if (heap) return <FileStack key={heap.pile.id} m={m} heap={heap} />
+                  if (heap) return <FileStack key={heap.pile.id} m={m} heap={heap} name={names.get(heap.pile.id)!} />
                   return (
                     <button key={m.id} className="min-w-0 self-start text-left" onClick={(e) => (hasPicture(m) ? showPhoto(m.id, { list: pictures, from: e.currentTarget.querySelector<HTMLElement>('[data-media]') ?? undefined }) : openDocument(m, query))}>
                       <span className="relative block">
@@ -219,8 +219,8 @@ function TileName({ name, facts }: { name: string; facts: string[] }) {
 }
 
 /** Files that lie on each other, the best one on top; a tap opens the stack. */
-function FileStack({ m, heap: { pile, list } }: { m: Media; heap: Heap<Shown> }) {
-  const { doc, filter } = useApp(), { title, sub } = pileNamed(doc, pile), n = list.length, here = new Set(list.map((x) => x.id))
+function FileStack({ m, heap: { pile, list }, name: { title, sub } }: { m: Media; heap: Heap<Shown>; name: { title: string; sub: string } }) {
+  const { filter } = useApp(), n = list.length, here = new Set(list.map((x) => x.id))
   const under = [...new Set([...pile.cover.filter((id) => here.has(id)), ...list.slice(0, 3).map((x) => x.id)])].filter((id) => id !== m.id).slice(0, 2)
   return (
     <button

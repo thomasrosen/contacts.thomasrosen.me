@@ -33,7 +33,12 @@ export const labelId = (key: string) => `org-category-${key}`
 /** Main colours are labels too, up to five of each picture. */
 export const COLOR_LABELS: ReadonlySet<string> = new Set(COLOR_NAMES.map(labelId))
 /** Half of all photos have them: they say nothing about what belongs together. */
-export const DULL: ReadonlySet<string> = new Set([...COLOR_LABELS, ...(['inside', 'outside', 'day', 'night', 'people', 'portrait', 'group'] satisfies AutoKey[]).map(labelId)])
+export const DULL: ReadonlySet<string> = new Set([...COLOR_LABELS, ...(['inside', 'outside', 'day', 'night', 'city', 'people', 'portrait', 'group'] satisfies AutoKey[]).map(labelId)])
+
+/** No stack is called after these. */
+export const NAMELESS: ReadonlySet<string> = new Set([...COLOR_LABELS, ...(['inside', 'outside', 'day', 'night'] satisfies AutoKey[]).map(labelId)])
+/** What the app sees by itself on many pictures: said last. */
+export const PLAIN_LABELS: ReadonlySet<string> = new Set([...DULL, ...(['nature', 'document', 'screenshot'] satisfies AutoKey[]).map(labelId)])
 
 export type LabelOn = OrgCategory & { /** '' by hand, else who found it */ by: string }
 

@@ -13,7 +13,7 @@ import { CATEGORY_TYPES, categoryOf, dateWithLabel, deletedPropsOf, displayName,
 import { orgsAbove, orgsBelow, orgStructure } from '../../model/orgTree'
 import { EVENT_TYPES, holidaysIn, isYearly } from '../../model/ownHolidays'
 import { pilesAsk } from '../../model/eventTime'
-import { pileName, type Knows } from '../../model/pileNames'
+import { pileNames, type Knows } from '../../model/pileNames'
 import { findPile, flat, pileKind, pileOf, PILES_BY, scopeOf, type Pile, type Scope } from '../../model/piles'
 import { labelIds, labelsOn } from '../../model/mediaLabels'
 import { likeOf, similarAmong } from '../../model/photoAlike'
@@ -493,11 +493,12 @@ export const reading = [
         return !!t && c.may(`${areaOf(t)}.read`)
       } }
       const inside = open?.items ?? items, out = page<string | Pile>((i.flat ? flat(inside) : inside).filter((x) => typeof x !== 'string' || all.has(x)), i)
+      const names = pileNames(c.doc, inside.filter((x): x is Pile => typeof x !== 'string'), knows)
       return {
         ...out,
         items: out.items.map((x) => {
           if (typeof x === 'string') return medium(c, all.get(x)!)
-          const kind = pileKind(x.id), { title, sub } = pileName(c.doc, x, knows), about = pileOf(x.id)
+          const kind = pileKind(x.id), { title, sub } = names.get(x.id)!, about = pileOf(x.id)
           // what a document is called is only for those who may read it
           const known = kind !== 'doc' || all.has(about)
           return filled({ stack: x.id, kind: kind === 'bit' ? 'part' : kind, name: known ? title : undefined, about: sub, event: kind === 'event' ? about : undefined, label: kind === 'label' ? about : undefined, document: kind === 'doc' && known ? about : undefined, from: clock(x.from), to: clock(x.to), photos: flat([x]).length, front: x.cover[0] })

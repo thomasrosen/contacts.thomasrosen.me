@@ -1,5 +1,5 @@
 import type { LngLat } from './geoData'
-import type { DocKind, Media } from './media'
+import type { DocKind } from './media'
 import { fold } from './text'
 
 /*
@@ -20,7 +20,7 @@ import { fold } from './text'
 /** As what files are told apart: `docKind`, and screenshots, which are no photos. */
 export type PileType = DocKind | 'shot'
 /** What is known of a photo or file. `day`: the day it was taken is known. */
-export type Taken = { id: string; at: number; day: boolean; spot?: LngLat; type?: PileType; tags?: string[]; title?: string }
+export type Taken = { id: string; at: number; day: boolean; spot?: LngLat; type?: PileType; tags?: string[]; /** what somebody called it; the name of a file says nothing */ title?: string }
 
 /** Photos that are nearly the same, or a single one. The first one's time counts. `tags`: as numbers (`Names`). */
 export type Unit = { ids: string[]; at: number; day: boolean; spot?: LngLat; type: PileType; tags: number[]; title: string }
@@ -41,16 +41,6 @@ export class Names {
 
 // ---------------------------------------------------------------- titles
 
-/** Names cameras, phones and apps give by themselves; they say nothing about what is on it. */
-const GIVEN = /^(img|dscf?|dscn|pxl|mvi|vid|mov|gopr|gx|dji|p|photo|image|foto|bild|video|audio|scan|file|datei|document|dokument|unbenannt|untitled|whatsapp|signal|telegram|screen[\s_-]?shot|bildschirmfoto|bildschirmaufnahme|screen[\s_-]?recording|aufnahme|recording|neue aufnahme|new recording|fullsizerender|unnamed|download)(?![a-zäöüß])/i
-/** What it is called, when somebody gave it a name; '' when a camera did. */
-export function telling(m: Pick<Media, 'name' | 'props'>): string {
-  const title = m.props.title?.trim()
-  if (title) return title
-  const name = m.name.replace(/\.[a-z0-9]{1,5}$/i, '').replace(/_/g, ' ').trim()
-  // "a3f81c…", "IMG_1234", "20240503-101500"
-  return GIVEN.test(name) || !/\p{L}{3}/u.test(name) || /^[\da-f-]{12,}$/i.test(name) ? '' : name
-}
 /** Without the number or date at its start or end, which only tells it apart from others like it. */
 const stem = (title: string) => title.replace(/^\d{4}[\d\s_.:–-]*(?=\p{L})/u, '').replace(/[\s_.,#(–-]*\d[\d\s_.:–)-]*$/u, '').trim() || title
 const PLAIN = new Set('aber alle auch beim dann dein dem den der des die das ein eine einem einen einer für fur from hier ihre into kopie copy mein meine mit nach nicht noch oder ohne sein sind the this that und unser unsere vom von vor war with zum zur your and uber über about'.split(' '))
@@ -85,7 +75,8 @@ export function unitsOf(photos: Taken[], series: string[][], names: Names): Unit
 
 /** A net over the world with meshes of about `km`. */
 type Net = { km: number; cells: Map<number, { n: number; spot: LngLat }> }
-const ROW = 100_003
+/** From one mesh to the one north of it. */
+export const ROW = 100_003
 export const cellOf = ([lng, lat]: LngLat, km: number) => Math.round((lat * 111) / km) * ROW + Math.round((lng * 70) / km)
 /** How many in this mesh and those around it. */
 function around({ cells }: Net, cell: number) {
@@ -128,19 +119,20 @@ export function countsOf(units: Unit[]): Counts {
 /** What most of them have in common, and how many of 100 do. `spot:` and `town:` say where most were taken ("lng,lat"). */
 export type About = [tag: string, share: number][]
 /** At least so many have to have it, and that much more often than those around them: what all have says nothing about these. */
-const HALF = 0.5, MORE = 1.25, TOWN = 3, FEW = 12, KEPT = 10
+const HALF = 0.5, MORE = 1.25, TOWN = 3, KEPT = 10
 const coords = (at: LngLat) => at.map((x) => Math.round(x * 1e4) / 1e4).join(',')
 
-/** `within`: the bigger stack around them. `trip`: several towns count. */
-export function aboutOf(c: Counts, within: Counts, names: Names, trip: boolean): About {
+/** `within`: the bigger stack around them. `trip`: several towns count. `seed`: what it was made of says what it is, however many others have it too. */
+export function aboutOf(c: Counts, within: Counts, names: Names, trip: boolean, seed = ''): About {
   const out: About = [], pct = (x: number) => Math.round(x * 100)
   const more = (share: number, others: number, by: number) => share >= (others / within.n) * by
   for (const [t, n] of c.tags) {
     const share = n / c.n, tag = names.all[t]
-    if (n >= 2 && share >= HALF && !/^(by|near|cell):/.test(tag) && more(share, within.tags.get(t) ?? n, MORE)) out.push([tag, pct(share)])
+    if (tag === seed && !seed.startsWith('cell:')) out.push([tag, pct(share)])
+    else if (n >= 2 && share >= HALF && !/^(by|near|cell):/.test(tag) && more(share, within.tags.get(t) ?? n, MORE)) out.push([tag, pct(share)])
   }
-  // of a few taken in one go the only title that was given fits all; the same one is said as it was written
-  if (c.titles.size === 1 && (c.n <= FEW || out.some(([t]) => t.startsWith('title:'))) && within.n > c.n) {
+  // the same title is said as it was written; one that only few have says nothing about the others
+  if (c.titles.size === 1 && within.n > c.n && out.some(([t]) => t.startsWith('title:'))) {
     const rest = out.filter(([t]) => !t.startsWith('title:') && !t.startsWith('word:'))
     out.splice(0, out.length, [`title:${[...c.titles][0]}`, 100], ...rest)
   }
@@ -149,6 +141,10 @@ export function aboutOf(c: Counts, within: Counts, names: Names, trip: boolean):
   for (const [kind, net, all, by] of [['spot', c.near, within.near, MORE], ['town', c.town, within.town, TOWN]] as const)
     for (const { cell, n, spot } of most(net, trip && kind === 'town' ? 3 : 1)) {
       const share = n / spotted
+      if (kind === 'town' && seed.startsWith('cell:')) {
+        out.push([`town:${coords(spot)}`, pct(share)])
+        continue
+      }
       if (n >= 2 && spotted * 3 >= c.n && share >= (trip && kind === 'town' ? 0.2 : HALF) && more(n / c.n, around(all, cell), by)) out.push([`${kind}:${coords(spot)}`, pct(share)])
     }
   return out.sort((a, b) => b[1] - a[1]).slice(0, KEPT)

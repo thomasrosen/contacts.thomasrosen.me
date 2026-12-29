@@ -1,10 +1,13 @@
+import { useMemo } from 'react'
 import { tr } from '@/i18n'
 import { Check, GridView, Stacks as StacksIcon, Workspaces } from '@/components/icons'
 import { GlassButton } from '@/components/glass/GlassButton'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
+import { useDocVersion } from '@/hooks/useY'
 import { pictureIn, pileIn } from '@/model/filter'
-import { PILES_BY, type PilesBy } from '@/model/piles'
+import { pileNames } from '@/model/pileNames'
+import { PILES_BY, type Heap, type PilesBy } from '@/model/piles'
 import { useUi } from '@/state/ui'
 
 /* What the photos view and the files have to say about their stacks: whether there are any, and what they are made by. */
@@ -19,6 +22,13 @@ export function useStacked(files = false): [on: boolean, set: (on: boolean) => v
     const ui = useUi.getState(), rest = ui.pilesFlat.filter((id) => id !== pile)
     ui.set(pile ? { pilesFlat: on ? rest : [pile, ...rest].slice(0, FLAT) } : files ? { docStacks: on } : { photoStacks: on })
   }]
+}
+
+/** What the stacks next to each other are called. */
+export function usePileNames(heaps: Map<string, Heap<unknown>>) {
+  const { doc } = useApp(), version = useDocVersion(doc, { throttleMs: 2000 })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => pileNames(doc, [...heaps.values()].map((h) => h.pile)), [doc, heaps, version])
 }
 
 /** Everything in what is open side by side, or on stacks. Only where there are some (`shown`). */

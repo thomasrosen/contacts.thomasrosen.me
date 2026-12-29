@@ -50,7 +50,7 @@ test('Auch die ältesten Fotos sind im Raster, im Album und auf der Seite einer 
 test('Alle Fotos: das Raster geht bis zum ältesten', async ({ page }) => {
   const anna = await newPerson('Anna'), { word } = await oldPhotos(anna.id, 20, 1050 - Math.floor((Date.now() / 60_000) % 40))
   await few(page)
-  await openApp(page, anna.id, { view: 'photos', ui: { photoPage: 'all' } })
+  await openApp(page, anna.id, { view: 'photos', ui: { photoPage: 'all', photoStacks: false } })
   const grid = page.locator('[data-photo-grid]')
   await expect(async () => {
     await grid.evaluate((el) => el.scrollTo(0, el.scrollHeight))

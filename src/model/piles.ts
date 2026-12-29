@@ -1,6 +1,6 @@
 import { inArea, kmBetween, type Area } from './eventTime'
 import type { LngLat } from './geoData'
-import { addCells, clusters, worthOf } from './pileMatch'
+import { addCells, addPlaces, clusters, WIDE, wide, worthOf, type Cluster } from './pileMatch'
 import { aboutOf, countsOf, mainSpot, Names, unitsOf, type About, type Counts, type PileType, type Taken, type Unit } from './pileUnits'
 
 /*
@@ -12,7 +12,7 @@ import { aboutOf, countsOf, mainSpot, Names, unitsOf, type About, type Counts, t
  * - trip:   several days away from where most photos are taken around that time
  * - day:    taken without a long pause
  * - part, bit: of a day with many photos what was taken in one go
- * - year, month: only among all files (`files`), where little is from the same day
+ * - year, month: around all of these, as soon as more lie side by side than one can take in
  *
  * Or by something else, and in each of those by date again:
  *
@@ -290,14 +290,15 @@ function putMonths(root: Node) {
     for (const e of list) add(by, key(e), e)
     return [...by]
   }
-  const newest = new Date(entries.reduce((t, e) => Math.max(t, e.at), 0)).getFullYear()
+  const newest = new Date(entries.reduce((t, e) => (e.day ? Math.max(t, e.at) : t), 0)).getFullYear()
   root.units = []
   root.nodes = []
   for (const [year, all] of group(entries, (e) => String(new Date(e.at).getFullYear()))) {
     // only the year of the others is known
     const loose = all.filter((e) => !e.day), months = group(all.filter((e) => e.day), (e) => `month:${year}-${String(new Date(e.at).getMonth() + 1).padStart(2, '0')}`).map(([id, list]) => put(list, id))
     const into = Number(year) === newest ? root : put([], `year:${year}`)
-    into.units.push(...loose.map((e) => e.unit!))
+    if (into === root && loose.length > ROOM) root.nodes.push(put(loose, `year:${year}`))
+    else into.units.push(...loose.map((e) => e.unit!))
     into.nodes.push(...months)
     if (into !== root) root.nodes.push(into)
   }
@@ -305,13 +306,15 @@ function putMonths(root: Node) {
 
 // ---------------------------------------------------------------- all of it
 
-type Told = { events: Span[]; guides: GuidePhotos[]; home: ReturnType<typeof homes>; files: boolean }
-function byDate(units: Unit[], { events, guides, home, files }: Told): Node {
+type Told = { events: Span[]; guides: GuidePhotos[]; places: [string, LngLat][]; home: ReturnType<typeof homes> }
+/** `more`: stacks that lie among them. */
+function byDate(units: Unit[], { events, guides, home }: Told, more: Node[] = []): Node {
   const root: Node = { id: '', units, nodes: [] }, where = putEvents(root, events)
   putGuides(root, guides, where, units)
   putTrips(root, home)
   putDays(root)
-  if (files) putMonths(root)
+  root.nodes.push(...more)
+  putMonths(root)
   return root
 }
 const TYPES: PileType[] = ['image', 'video', 'shot', 'pdf', 'table', 'text', 'audio', 'file']
@@ -323,10 +326,12 @@ function byLabel(units: Unit[], names: Names, told: Told): Node {
     for (const t of labels) add(by, t, u)
     if (!labels.length) rest.push(u)
   }
-  return { id: '', units: rest, nodes: [...by].sort((a, b) => b[1].length - a[1].length || a[0] - b[0]).map(([t, list]) => ({ ...byDate(list, told), id: names.all[t], shared: true })) }
+  const old: Node = { id: '', units: rest, nodes: [] }
+  putMonths(old)
+  return { id: '', units: old.units, nodes: [...[...by].sort((a, b) => b[1].length - a[1].length || a[0] - b[0]).map(([t, list]) => ({ ...byDate(list, told), id: names.all[t], shared: true as const })), ...old.nodes] }
 }
 /** So deep they lie in each other. */
-const DEEP = 3
+const DEEP = 5
 function byMatch(all: Unit[], names: Names, told: Told): Node {
   // whoever belongs to an event by time and place has that in common with the others, as if it was said
   for (const [u, node] of putEvents({ id: '', units: all, nodes: [] }, told.events)) u.tags = [...new Set([...u.tags, names.of(`on:${pileOf(node.id)}`)])]
@@ -334,29 +339,37 @@ function byMatch(all: Unit[], names: Names, told: Told): Node {
     const mine = new Set(g.ids), tag = names.of(`file:${g.id}`)
     for (const u of all) if (u.ids.some((id) => mine.has(id)) && !u.tags.includes(tag)) u.tags.push(tag)
   }
+  addPlaces(all, told.places, names)
   addCells(all, names)
-  const worth = worthOf(all, names)
+  const worth = worthOf(all, names), called = new Map(told.guides.map((g) => [`file:${g.id}`, g.name]))
   const put = (id: string, units: Unit[], known: Set<number>, deep: number): Node => {
     if (id && units.length <= MANY) return { id, units, nodes: [], shared: true }
-    const { found, rest } = deep < DEEP ? clusters(units, names, worth, known) : { found: [], rest: units }
-    const old = byDate(rest, { ...told, events: [], guides: [] })
-    return { id, units: old.units, nodes: [...found.map((c) => put(`match:${c.tag}`, c.units, new Set([...known, ...c.common]), deep + 1)), ...old.nodes], shared: true }
+    const stack = (c: Cluster) => ({ ...put(`match:${c.tag}`, c.units, new Set([...known, ...c.common]), deep + 1), name: called.get(c.tag) })
+    const much = units.length > WIDE * MANY
+    let { found, rest } = deep < DEEP && !much ? clusters(units, names, worth, known) : { found: [], rest: units }, small: Cluster[] = []
+    // too many to look at: a few wide ones first, and by date what is in none of them
+    if (deep < DEEP && (much || found.length > WIDE)) {
+      ;({ found, rest } = wide(units, names, known))
+      ;({ found: small, rest } = clusters(rest, names, worth, known))
+    }
+    const old = byDate(rest, { ...told, events: [], guides: [] }, small.map(stack))
+    return { id, units: old.units, nodes: [...found.map(stack), ...old.nodes], shared: true }
   }
   return put('', all, new Set(), 0)
 }
 
 /** `better`: which of two photos lies on top, as for `sort`. */
-export function pilesOf({ photos, series, events, guides, better, files = false, by = 'date' }: { photos: Taken[]; series: string[][]; events: Span[]; guides: GuidePhotos[]; better: (a: string, b: string) => number } & Partial<Scope>): (string | Pile)[] {
-  const names = new Names(), units = unitsOf(photos, series, names), told: Told = { events, guides, home: homes(units), files }
+export function pilesOf({ photos, series, events, guides, places = [], better, files = false, by = 'date' }: { photos: Taken[]; series: string[][]; events: Span[]; guides: GuidePhotos[]; /** those of the address book */ places?: [id: string, at: LngLat][]; better: (a: string, b: string) => number } & Partial<Scope>): (string | Pile)[] {
+  const names = new Names(), units = unitsOf(photos, series, names), told: Told = { events, guides, places, home: homes(units) }
   const root = by === 'type' ? byType(units, told) : by === 'labels' ? byLabel(units, names, told) : by === 'match' ? byMatch(units, names, told) : byDate(units, told)
 
   const top = (list: string[]) => list.reduce((a, b) => (better(b, a) < 0 ? b : a))
-  /** Its stacks and photos, the newest first; those too small lie loose in the one around them. */
+  /** Its stacks and photos, the newest first; those too small lie loose in the one around them. `counts`: what they are compared with for their names; a month says nothing about what is in it. */
   const lay = (n: Node, counts: Counts, path: string): { units: Unit[]; piles: Pile[] } => {
     const units = [...n.units], piles: Pile[] = []
     for (const x of n.nodes) {
       const all = inside(x), kind = pileKind(x.id), id = path + x.id, small = all.length < least(x)
-      const mine = small ? counts : countsOf(all), inner = lay(x, mine, x.shared && !small ? `${id}/` : path)
+      const mine = small ? counts : countsOf(all), inner = lay(x, ['year', 'month'].includes(kind) ? counts : mine, x.shared && !small ? `${id}/` : path)
       if (small) {
         units.push(...inner.units)
         piles.push(...inner.piles)
@@ -368,7 +381,7 @@ export function pilesOf({ photos, series, events, guides, better, files = false,
         piles.push(only)
         continue
       }
-      const about = aboutOf(mine, counts, names, kind === 'trip')
+      const about = aboutOf(mine, counts, names, kind === 'trip', kind === 'match' ? pileOf(x.id) : '')
       piles.push(make({ id, name: x.name, all, about, at: mainSpot(mine) }, inner.units, inner.piles, alone && !NAMED.includes(pileKind(only.id)) ? only : undefined))
     }
     return { units, piles }
@@ -441,6 +454,8 @@ export function findPile(items: (string | Pile)[], id: string): Pile | undefined
 
 // ---------------------------------------------------------------- what a view shows
 
+/** Up to so many tiles years and months are opened. */
+const SHOWN = 36
 /** What lies in a pile among those shown. */
 export type Heap<T> = { pile: Pile; list: T[] }
 /**
@@ -451,11 +466,28 @@ export type Heap<T> = { pile: Pile; list: T[] }
  */
 export function heap<T extends { id: string }>(list: T[], items: (string | Pile)[], by: Map<string, string[]>): { list: T[]; heaps: Map<string, Heap<T>> } {
   const here = new Map(list.map((m) => [m.id, m])), heaps = new Map<string, Heap<T>>(), put = new Map<string, T[]>(), first: T[] = []
-  const piles = items.filter((x): x is Pile => typeof x !== 'string').flatMap((pile) => {
-    const mine = flat([pile]).flatMap((id) => here.get(id) ?? [])
-    return mine.length && new Set(mine.map((m) => by.get(m.id) ?? m.id)).size >= least(pile) ? [{ pile, mine }] : []
-  })
+  const count = (all: string[]) => new Set(all.flatMap((id) => (here.has(id) ? [by.get(id) ?? id] : []))).size
+  /** The piles to be seen among these, and how many tiles that makes. */
+  const look = (items: (string | Pile)[]) => {
+    const loose = items.filter((x) => typeof x === 'string'), piles: { pile: Pile; mine: T[] }[] = []
+    for (const pile of items) {
+      if (typeof pile === 'string') continue
+      const ids = flat([pile]).filter((id) => here.has(id))
+      if (ids.length && count(ids) >= least(pile)) piles.push({ pile, mine: ids.map((id) => here.get(id)!) })
+      else loose.push(...ids)
+    }
+    return { piles, n: piles.length + count(loose) }
+  }
+  let { piles, n } = look(items)
   if (piles.length === 1 && piles[0].mine.length === list.length) return heap(list, piles[0].pile.items, by)
+  // years and months are only there where it would be too much without them: the newest open first, as far as there is room
+  for (let i = 0; i < piles.length; ) {
+    const inner = ['year', 'month'].includes(pileKind(piles[i].pile.id)) ? look(piles[i].pile.items) : undefined
+    if (inner && n - 1 + inner.n <= SHOWN) {
+      piles = [...piles.slice(0, i), ...inner.piles, ...piles.slice(i + 1)]
+      n += inner.n - 1
+    } else i++
+  }
   for (const { pile, mine } of piles) {
     const top = pile.cover.map((id) => here.get(id)).find((m) => m && !heaps.has(m.id)) ?? mine.find((m) => !heaps.has(m.id))
     // the same photos are on others already
