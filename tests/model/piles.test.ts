@@ -102,15 +102,15 @@ const kinds = (items: (string | Pile)[]) => items.flatMap((x) => (typeof x === '
 
 describe('Namen der Stapel', () => {
   /** Many others, each day somewhere else in the same town and with somebody who is always there. */
-  const others = () => Array.from({ length: 40 }, (_, i) => known(row(`o${i}-`, `2024-0${1 + (i % 9)}-${10 + (i % 18)}T10:00`, 1), ['on:ich', ...(i % 9 ? [] : ['on:ben'])])).flat()
+  const others = () => Array.from({ length: 40 }, (_, i) => known(row(`o${i}-`, `2024-0${1 + (i % 9)}-${10 + (i % 18)}T10:00`, 1), ['on:erika', ...(i % 9 ? [] : ['on:max'])])).flat()
   const book = async () => {
     const doc = await newBook()
     ensurePlaceCategories(doc)
-    person(doc, 'Anna Beispiel', 'anna')
-    person(doc, 'Ben Beispiel', 'ben')
-    person(doc, 'Cleo Beispiel', 'cleo')
-    person(doc, 'Ich Beispiel', 'ich')
-    org(doc, 'Chor', 'chor')
+    person(doc, 'Anna Becker', 'anna')
+    person(doc, 'Max Beispiel', 'max')
+    person(doc, 'Clara Becker', 'clara')
+    person(doc, 'Erika Muster', 'erika')
+    org(doc, 'Stadtchor', 'stadtchor')
     createThing(doc, ME, KIND.topic, [{ key: 'label', value: 'Gitarre' }], 'gitarre')
     return doc
   }
@@ -118,11 +118,11 @@ describe('Namen der Stapel', () => {
 
   test('bis zu drei Dinge, die die meisten Fotos gemeinsam haben; wer überall ist, sagt nichts', async () => {
     const a = row('a', '2023-05-03T10:00', 4)
-    expect(await nameOf(known(a, ['on:ich', 'on:anna', 'on:chor', 'on:gitarre', 'on:cleo']))).toEqual({ title: 'Chor, Gitarre, Anna', sub: '3. Mai 2023' })
+    expect(await nameOf(known(a, ['on:erika', 'on:anna', 'on:stadtchor', 'on:gitarre', 'on:clara']))).toEqual({ title: 'Stadtchor, Gitarre, Anna', sub: '3. Mai 2023' })
     // one alone with the whole name; only on one of four: not said
-    expect((await nameOf([...known(a.slice(0, 3), ['on:anna']), ...known(a.slice(3), ['on:cleo'])])).title).toBe('Anna Beispiel')
+    expect((await nameOf([...known(a.slice(0, 3), ['on:anna']), ...known(a.slice(3), ['on:clara'])])).title).toBe('Anna Becker')
     // nothing is known: the date, as before
-    expect(await nameOf(known(a, ['on:ich']))).toEqual({ title: '3. Mai 2023', sub: '' })
+    expect(await nameOf(known(a, ['on:erika']))).toEqual({ title: '3. Mai 2023', sub: '' })
   })
 
   test('ein Titel steht allein, Labels nur, wenn sie etwas sagen', async () => {
@@ -167,8 +167,8 @@ describe('Stapel nach etwas anderem als dem Datum', () => {
 
   test('nach Zusammenhang: gleich ist, was viel gemeinsam hat, egal von wann', () => {
     const garden = ['2023-05-03', '2024-06-03', '2025-07-03'].flatMap((d, i) => known(row(`g${i}-`, `${d}T10:00`, 2), ['on:anna', 'on:garten']))
-    const band = ['2023-02-03', '2024-03-03', '2025-04-03'].flatMap((d, i) => known(row(`m${i}-`, `${d}T10:00`, 2, 5, AWAY), ['on:chor']))
-    const both = known(row('x', '2025-08-01T10:00', 1, 5, AWAY), ['on:chor', 'on:anna', 'on:garten'])
+    const band = ['2023-02-03', '2024-03-03', '2025-04-03'].flatMap((d, i) => known(row(`m${i}-`, `${d}T10:00`, 2, 5, AWAY), ['on:stadtchor']))
+    const both = known(row('x', '2025-08-01T10:00', 1, 5, AWAY), ['on:stadtchor', 'on:anna', 'on:garten'])
     const rest = Array.from({ length: 20 }, (_, i) => known(row(`r${i}-`, `2022-0${1 + (i % 9)}-${10 + i}T10:00`, 1, 5, undefined), [])).flat().map((p) => ({ ...p, spot: undefined }))
     const items = make([...garden, ...band, ...both, ...rest], { by: 'match' }), piles = items.filter((x): x is Pile => typeof x !== 'string')
     expect(piles.map((p) => flat([p]).length)).toEqual([7, 7])
@@ -176,7 +176,7 @@ describe('Stapel nach etwas anderem als dem Datum', () => {
   })
 
   test('in einem großen Stapel liegt wieder, was enger zusammengehört', () => {
-    const party = known(row('p', '2025-06-01T18:00', 8), ['on:anna', 'on:feier', 'on:ben']), anna = Array.from({ length: 20 }, (_, i) => known(row(`a${i}-`, `2024-0${1 + (i % 9)}-${10 + (i % 15)}T10:00`, 1), ['on:anna'])).flat()
+    const party = known(row('p', '2025-06-01T18:00', 8), ['on:anna', 'on:feier', 'on:max']), anna = Array.from({ length: 20 }, (_, i) => known(row(`a${i}-`, `2024-0${1 + (i % 9)}-${10 + (i % 15)}T10:00`, 1), ['on:anna'])).flat()
     const rest = Array.from({ length: 60 }, (_, i) => row(`r${i}-`, `2022-0${1 + (i % 9)}-${10 + (i % 15)}T10:00`, 1)).flat().map((p) => ({ ...p, spot: undefined }))
     const items = make([...party, ...anna, ...rest], { by: 'match' }), [top] = items as Pile[]
     expect(flat([top])).toHaveLength(28)
