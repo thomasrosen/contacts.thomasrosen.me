@@ -5,6 +5,7 @@ import { homedir, hostname } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { uid } from '../model/ids'
+import type { ServerKind } from '../server/kinds'
 import type { R2 } from './r2'
 
 /*
@@ -46,6 +47,11 @@ export type Config = {
    * so that changing this never mixes two address books.
    */
   database: 'cloud' | 'local'
+  /**
+   * Others with which everything is kept the same, any number of them. The first time, what is here and what
+   * is there become one. With `database: cloud` they come on top of that cloud.
+   */
+  servers?: Server[]
   /** where the address book comes from (`database: cloud`) */
   cloud: {
     url: string
@@ -59,6 +65,8 @@ export type Config = {
   /** names that are left out, "*" for anything */
   ignore: string[]
 }
+
+export type Server = { url: string; /** its own, for good */ id?: string; name: string; kind: ServerKind }
 
 const APP = 'https://contacts.thomasrosen.me'
 export const DEFAULTS: Omit<Config, 'id' | 'folder' | 'password'> = { name: 'Archiv', kind: 'archive', copies: 1, files: 'folder', port: 4748, network: false, apps: [APP], database: 'cloud', cloud: { url: APP, deleteOriginals: false }, ignore: [] }
@@ -93,7 +101,10 @@ export function writeWhole(file: string, text: string, mode?: number) {
 const ABOUT = `# Contacts: das Archiv auf diesem Computer. Nach einer Änderung neu starten.
 # Hier steht kein Passwort: Das des Archivs nur als Prüfsumme, das der Cloud wird nicht aufbewahrt.
 #
-# database: cloud = das Adressbuch der Cloud, hier liegt eine Kopie. local = nur auf diesem Computer.
+# database: cloud = das Adressbuch der Cloud, hier liegt eine Kopie. local = ein eigenes auf diesem Computer.
+#
+# servers: Mit ihnen wird alles abgeglichen, beliebig viele. Beim ersten Mal werden beide Adressbücher
+# zusammengefügt. Hinzufügen: set --server adresse --server-password …, entfernen: set --remove-server adresse
 #
 # kind: archive = behält jedes Original und liest, was im Ordner liegt. relay = arbeitet wie eine Cloud: nimmt
 # Dateien an und löscht die eigene Kopie wieder, sobald sie auf so vielen Archiven liegt, wie copies sagt, und

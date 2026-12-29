@@ -6,9 +6,9 @@ import { parseArgs } from 'node:util'
 import { number, tr, type Key } from '../i18n'
 import { fmtBytes } from '../lib/bytes'
 import { Access, signIn } from '../model/session'
-import { openArchive, type Status } from './archive'
+import { openArchive, serversOf, type Status } from './archive'
 import { addressesOf, certificateFile, certificateOf, isTrusted, ownIps, trust } from './certificate'
-import { claim, COMPUTER, configFile, databaseOf, DEFAULTS, hashed, readConfig, readMark, stateOf, writeConfig, writeMark, writeWhole, type Config, type FolderState, type Mark } from './config'
+import { claim, COMPUTER, configFile, databaseOf, DEFAULTS, hashed, readConfig, readMark, stateOf, writeConfig, writeMark, writeWhole, type Config, type FolderState, type Mark, type Server } from './config'
 import { cloudUrl, fileSessions, sessionFile } from './sessions'
 import { isIP } from 'node:net'
 import { bytesOf } from '../server/size'
@@ -28,13 +28,13 @@ import { compare, VERSION } from '../version'
  */
 
 type State = 'setup' | 'running' | 'starting' | 'paused' | 'failed' | Exclude<FolderState, 'ok'>
-export type Report = { state: State; why?: string; id?: string; database?: Config['database']; port?: number; folder?: string; name?: string; /** it has one of its own */ password?: boolean; /** at the cloud */ signedIn?: boolean; /** where it can be reached */ addresses?: string[]; /** those of this computer in its networks */ ips?: string[]; address?: string; /** browsers on this computer take its certificate; undefined: can't be told */ trusted?: boolean; cloud?: string; network?: boolean; /** the rest of the YAML file, without what is secret; since 1.3.0 */ config?: Pick<Config, 'kind' | 'copies' | 'files' | 'host' | 'maxStorage' | 'r2' | 'as' | 'ignore' | 'apps' | 'https'> & { deletes: boolean }; /** the whole address book is here, and everything from here is in the cloud */ whole?: boolean; status?: Status; lines: Line[] }
+export type Report = { state: State; why?: string; id?: string; database?: Config['database']; port?: number; folder?: string; name?: string; /** it has one of its own */ password?: boolean; /** at the cloud */ signedIn?: boolean; /** where it can be reached */ addresses?: string[]; /** those of this computer in its networks */ ips?: string[]; address?: string; /** browsers on this computer take its certificate; undefined: can't be told */ trusted?: boolean; cloud?: string; /** those everything is kept the same with, the cloud among them; since 1.5.0 */ servers?: Server[]; network?: boolean; /** the rest of the YAML file, without what is secret; since 1.3.0 */ config?: Pick<Config, 'kind' | 'copies' | 'files' | 'host' | 'maxStorage' | 'r2' | 'as' | 'ignore' | 'apps' | 'https'> & { deletes: boolean }; /** the whole address book is here, and everything from here is in the cloud */ whole?: boolean; status?: Status; lines: Line[] }
 /** What the app shows, already in words. */
 export type Line = { text: string; bad?: boolean; part?: number }
 
 const { values: given, positionals } = parseArgs({
   allowPositionals: true,
-  options: { config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, database: { type: 'string' }, as: { type: 'string' }, 'delete-in-cloud': { type: 'string' }, 'new-database': { type: 'boolean' }, kind: { type: 'string' }, copies: { type: 'string' }, host: { type: 'string' }, 'max-storage': { type: 'string' } },
+  options: { server: { type: 'string' }, 'server-password': { type: 'string' }, 'remove-server': { type: 'string' }, config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, database: { type: 'string' }, as: { type: 'string' }, 'delete-in-cloud': { type: 'string' }, 'new-database': { type: 'boolean' }, kind: { type: 'string' }, copies: { type: 'string' }, host: { type: 'string' }, 'max-storage': { type: 'string' } },
 })
 const file = configFile(given.config), stateFile = file.replace(/\.ya?ml$/, '') + '.state.json'
 /** what a server is called as long as nobody says otherwise */
@@ -43,13 +43,14 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 // ---------------------------------------------------------------- settings
 
-export type Change = { folder?: string; name?: string; port?: string; database?: string; /** '': none */ password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string; 'delete-in-cloud'?: string; /** '': at all addresses */ host?: string; /** '': no limit */ 'max-storage'?: string; kind?: string; copies?: string; files?: string; /** an empty `secret` stays as it is */ r2?: R2; ignore?: string[]; apps?: string[]; /** null: the one it makes itself */ https?: Config['https'] | null }
+export type Change = { /** one more to keep everything the same with */ server?: string; 'server-password'?: string; 'remove-server'?: string; folder?: string; name?: string; port?: string; database?: string; /** '': none */ password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string; 'delete-in-cloud'?: string; /** '': at all addresses */ host?: string; /** '': no limit */ 'max-storage'?: string; kind?: string; copies?: string; files?: string; /** an empty `secret` stays as it is */ r2?: R2; ignore?: string[]; apps?: string[]; /** null: the one it makes itself */ https?: Config['https'] | null }
 /** What is not said stays as it is. Throws when the folder can't be used. */
 async function change(c: Change): Promise<Config> {
   const before = readConfig(file), folder = c.folder ? resolve(c.folder) : before?.folder
   if (!folder) throw new Error('no-folder')
   const moved = folder !== before?.folder
-  const url = c.cloud ? new URL(/^https?:/.test(c.cloud) ? c.cloud : `https://${c.cloud}`).origin : (before?.cloud.url ?? DEFAULTS.cloud.url)
+  const originOf = (address: string) => new URL(/^https?:/.test(address) ? address : `https://${address}`).origin
+  const url = c.cloud ? originOf(c.cloud) : (before?.cloud.url ?? DEFAULTS.cloud.url)
   if (c.database && c.database !== 'cloud' && c.database !== 'local') throw new Error('database')
   const next: Config = {
     ...DEFAULTS,
@@ -94,17 +95,36 @@ async function change(c: Change): Promise<Config> {
   // a database from before 1.3.0 does not say yet which cloud it belongs to
   const mark = readMark(folder)
   if (mark?.started && !mark.of && before?.cloud.url) writeMark(folder, { ...mark, of: cloudUrl(before) })
+  // what was entered here before there was a cloud goes to it, too: both become one
+  if (next.database === 'cloud' && before?.database !== 'cloud' && existsSync(databaseOf({ folder, database: 'local' })) && !existsSync(databaseOf({ folder, database: 'cloud' }))) {
+    next.database = 'local'
+    next.servers = [{ url, name: 'Cloud', kind: 'relay' }, ...(next.servers ?? []).filter((s) => s.url !== url)]
+  }
   // first the session: with a wrong password everything stays as it was
   if (c['cloud-password']) await enter(next, c['cloud-password'])
+  if (c.server) {
+    const at = originOf(c.server), { id, name, kind } = await enter(next, c['server-password'] ?? '', at)
+    if (id === next.id) throw new Error('server-same')
+    // the same one at another address
+    next.servers = [...(next.servers ?? []).filter((s) => s.url !== at && s.id !== id), { url: at, id, name, kind }]
+    // the yes to deleting was for that cloud, not for this one
+    if (next.database === 'local' && kind === 'relay' && next.servers.length === 1 && next.cloud.url !== at) next.cloud = { url: at, deleteOriginals: false }
+  }
+  if (c['remove-server']) {
+    const at = originOf(c['remove-server'])
+    next.servers = (next.servers ?? []).filter((s) => s.url !== at)
+    if (!serversOf(next).some((s) => s.url === at)) await sessions.set(at, undefined)
+  }
   writeConfig(file, next)
   return next
 }
 const sessions = fileSessions(sessionFile(file))
-const accessTo = (c: Config) => new Access(sessions, cloudUrl(c))
+const accessTo = (url: string) => new Access(sessions, url)
 /** Says the password of the cloud, once. Nothing of it is kept. */
-async function enter(c: Config, password: string) {
-  const now = await signIn(sessions, cloudUrl(c), password, { name: c.name, kind: 'archive' })
+async function enter(c: Config, password: string, url = cloudUrl(c)) {
+  const now = await signIn(sessions, url, password, { name: c.name, kind: 'archive' })
   if (typeof now === 'string') throw new Error(`cloud-${now}`)
+  return now.server
 }
 /** An older version wrote the password of the cloud down: it becomes a session, and is gone. */
 async function exchangeOld(c: Config): Promise<Config> {
@@ -117,7 +137,7 @@ async function exchangeOld(c: Config): Promise<Config> {
 }
 const signedIn = (c: Config) => sessions.get(cloudUrl(c)).then((s) => !!s)
 /** What is said when settings can't be used. */
-const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated', 'cloud-newer': 'archive.cloud-newer', r2: 'archive.r2-refused', https: 'archive.https-refused', port: 'archive.port-wrong', host: 'archive.host-wrong', size: 'archive.size-wrong' }
+const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated', 'cloud-newer': 'archive.cloud-newer', r2: 'archive.r2-refused', https: 'archive.https-refused', port: 'archive.port-wrong', host: 'archive.host-wrong', size: 'archive.size-wrong', 'server-same': 'archive.server-same' }
 
 async function init() {
   const known = readConfig(file)
@@ -148,7 +168,7 @@ async function run() {
   process.on('uncaughtException', (err) => (console.error(err), process.exit(4)))
   process.on('unhandledRejection', (err) => (console.error(err), process.exit(4)))
   const secure = certificateOf(file, config)
-  const archive = await openArchive(config, accessTo(config), say, () => (config.password ? addressesOf(config, !!secure) : []), ticket), door = openDoor(config, archive, secure)
+  const archive = await openArchive(config, accessTo, say, () => (config.password ? addressesOf(config, !!secure) : []), ticket), door = openDoor(config, archive, secure)
   const end = () => {
     door.close()
     archive.stop()
@@ -170,7 +190,7 @@ function linesOf(state: State, s: Status | undefined): Line[] {
   const { cloud, files, known, archived, reading, loading, previews, waiting, lost, faults } = s, out: Line[] = []
   const fit = cloud?.version ? compare(cloud.version) : 'fits'
   if (!cloud) out.push({ text: tr('archive.only-here') })
-  else out.push(fit !== 'fits' ? { text: tr(fit === 'newer' ? 'archive.cloud-newer' : 'archive.cloud-outdated'), bad: true } : cloud.rejected ? { text: tr('archive.cloud-rejected'), bad: true } : !cloud.connected ? { text: tr('archive.cloud-offline') } : cloud.outdated ? { text: tr('archive.cloud-outdated'), bad: true } : !cloud.loaded ? { text: tr('archive.cloud-loading', { part: Math.round(cloud.part * 100) }), part: cloud.part } : { text: tr('archive.cloud-connected') })
+  else out.push(fit !== 'fits' ? { text: tr(fit === 'newer' ? 'archive.cloud-newer' : 'archive.cloud-outdated'), bad: true } : cloud.rejected ? { text: tr('archive.cloud-rejected', { name: cloud.name }), bad: true } : !cloud.connected ? { text: tr('archive.cloud-offline', { name: cloud.name }) } : cloud.outdated ? { text: tr('archive.cloud-outdated'), bad: true } : !cloud.loaded ? { text: tr('archive.cloud-loading', { part: Math.round(cloud.part * 100) }), part: cloud.part } : { text: cloud.n > 1 ? tr('archive.n-connected', { n: number(cloud.n) }) : tr('archive.cloud-connected', { name: cloud.name }) })
   out.push({ text: tr('archive.n-files', { n: number(files.n), size: fmtBytes(files.bytes) }) })
   if (reading.left) out.push({ text: tr('archive.n-reading', { n: number(reading.left) }), part: reading.done / (reading.done + reading.left) })
   if (s.over) out.push({ text: tr('archive.no-room'), bad: true })
@@ -200,7 +220,7 @@ function start() {
     }
     const addresses = c && addressesOf(c, !!c.https || existsSync(certificateFile(file)))
     const taken = state === 'failed' && /EADDRINUSE/.test(why)
-    const r: Report = { state, ...(why && !taken ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? COMPUTER, password: !!c?.password, signedIn: isIn, addresses, ips: ownIps(), address: addresses?.[0], trusted, cloud: c?.cloud.url, network: c?.network, config: c && { kind: c.kind, copies: c.copies, files: c.files, host: c.host, maxStorage: c.maxStorage, ...(c.r2 ? { r2: { ...c.r2, secret: '' } } : {}), as: c.as, ignore: c.ignore, apps: c.apps, https: c.https, deletes: c.cloud.deleteOriginals }, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: [...linesOf(state, status), ...(taken ? [{ text: tr('archive.port-taken', { port: String(c?.port) }), bad: true }] : [])] }
+    const r: Report = { state, ...(why && !taken ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? COMPUTER, password: !!c?.password, signedIn: isIn, addresses, ips: ownIps(), address: addresses?.[0], trusted, cloud: c?.cloud.url, servers: c && serversOf(c), network: c?.network, config: c && { kind: c.kind, copies: c.copies, files: c.files, host: c.host, maxStorage: c.maxStorage, ...(c.r2 ? { r2: { ...c.r2, secret: '' } } : {}), as: c.as, ignore: c.ignore, apps: c.apps, https: c.https, deletes: c.cloud.deleteOriginals }, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: [...linesOf(state, status), ...(taken ? [{ text: tr('archive.port-taken', { port: String(c?.port) }), bad: true }] : [])] }
     const text = JSON.stringify(r)
     if (text === last) return
     last = text
@@ -268,7 +288,7 @@ function start() {
         // a disk that is away for months must not end the session
         if (config && isIn && Date.now() > nextRenew) {
           nextRenew = Date.now() + 6 * 60 * 60_000
-          await accessTo(config).token().catch(() => {})
+          await accessTo(cloudUrl(config)).token().catch(() => {})
         }
       } else if (!child && Date.now() > next) spawn()
       report()

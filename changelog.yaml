@@ -10,6 +10,28 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.5.0
+  summary:
+    de-DE: „Abgleichen“ in der Desktop-App fügt beide Adressbücher zusammen, danach haben alle Server dasselbe. Nichts geht verloren.
+    en-GB: “Sync” in the desktop app merges both address books, after that all servers have the same. Nothing gets lost.
+  changes:
+    - area: server
+      text:
+        de-DE: Beliebig viele Server gleichen sich untereinander ab, auch über andere hinweg. Verbindest du zwei Netzwerke, haben beide alles.
+        en-GB: Any number of servers sync with each other, also through others. If you connect two networks, both have everything.
+    - area: server
+      text:
+        de-DE: Vor dem ersten Abgleich macht jeder Server eine Sicherheitskopie.
+        en-GB: Before the first sync, every server makes a backup.
+    - area: server
+      text:
+        de-DE: Originale liegen auf den Archiven, alles andere überall.
+        en-GB: Originals are on the archives, everything else is everywhere.
+    - area: contacts
+      text:
+        de-DE: Wer in beiden Adressbüchern steht, ist danach zweimal da und lässt sich zusammenführen.
+        en-GB: Anyone in both address books is there twice afterwards and can be merged.
+
 - version: 1.4.2
   summary:
     de-DE: Knöpfe, Leisten und Menüs aus Glas sehen ruhiger aus.

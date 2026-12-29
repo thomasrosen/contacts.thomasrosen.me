@@ -1135,8 +1135,8 @@
       "en-GB": "Cloud"
     },
     "archive.cloud-connected": {
-      "de-DE": "Mit der Cloud verbunden",
-      "en-GB": "Connected to the cloud"
+      "de-DE": "Mit {name} verbunden",
+      "en-GB": "Connected to {name}"
     },
     "archive.cloud-loading": {
       "de-DE": "Lädt das Adressbuch … {part} %",
@@ -1147,8 +1147,8 @@
       "en-GB": "The cloud runs a newer version. Please update here."
     },
     "archive.cloud-offline": {
-      "de-DE": "Keine Verbindung zur Cloud",
-      "en-GB": "No connection to the cloud"
+      "de-DE": "Keine Verbindung zu {name}",
+      "en-GB": "No connection to {name}"
     },
     "archive.cloud-often": {
       "de-DE": "Zu viele falsche Passwörter. Bitte 10 Minuten warten.",
@@ -1163,8 +1163,8 @@
       "en-GB": "Cloud Password"
     },
     "archive.cloud-rejected": {
-      "de-DE": "Bei der Cloud abgemeldet. Passwort neu eingeben.",
-      "en-GB": "Signed out of the cloud. Enter the password again."
+      "de-DE": "Bei {name} abgemeldet. Passwort neu eingeben.",
+      "en-GB": "Signed out of {name}. Enter the password again."
     },
     "archive.cloud-unreachable": {
       "de-DE": "Die Cloud ist nicht erreichbar. Zum Anmelden wird sie gebraucht.",
@@ -1221,6 +1221,16 @@
     "archive.login-start": {
       "de-DE": "Beim Anmelden öffnen",
       "en-GB": "Open at Login"
+    },
+    "archive.n-connected": {
+      "de-DE": {
+        "one": "Mit {n} Server verbunden",
+        "other": "Mit {n} Servern verbunden"
+      },
+      "en-GB": {
+        "one": "Connected to {n} server",
+        "other": "Connected to {n} servers"
+      }
     },
     "archive.n-faults": {
       "de-DE": {
@@ -1284,12 +1294,12 @@
     },
     "archive.n-waiting": {
       "de-DE": {
-        "one": "{n} Änderung noch nicht in der Cloud",
-        "other": "{n} Änderungen noch nicht in der Cloud"
+        "one": "{n} Änderung noch nicht überall",
+        "other": "{n} Änderungen noch nicht überall"
       },
       "en-GB": {
-        "one": "{n} change not in the cloud yet",
-        "other": "{n} changes not in the cloud yet"
+        "one": "{n} change not everywhere yet",
+        "other": "{n} changes not everywhere yet"
       }
     },
     "archive.name": {
@@ -1339,6 +1349,10 @@
     "archive.scan": {
       "de-DE": "Ordner jetzt durchsehen",
       "en-GB": "Look Through Folder Now"
+    },
+    "archive.server-same": {
+      "de-DE": "Das ist dieser Server selbst",
+      "en-GB": "This is this server itself"
     },
     "archive.set-up": {
       "de-DE": "Eingerichtet. Einstellungen: {file}",
@@ -4300,12 +4314,12 @@
       "en-GB": "Off: photos and files stay only in the cloud."
     },
     "desktop.servers-about": {
-      "de-DE": "Am besten mindestens einen. Damit wird das Adressbuch abgeglichen.",
-      "en-GB": "Best to have at least one. The address book is synchronised with it."
+      "de-DE": "Am besten mindestens einen. Damit wird alles abgeglichen.",
+      "en-GB": "Best to have at least one. Everything is synced with it."
     },
     "desktop.servers-more": {
-      "de-DE": "Das Adressbuch wird mit {name} abgeglichen. Von den anderen kommen Originale.",
-      "en-GB": "The address book is synchronised with {name}. The others provide originals."
+      "de-DE": "Alles wird mit allen abgeglichen, danach ist es überall gleich.",
+      "en-GB": "Everything is synced with all of them, after that it is the same everywhere."
     },
     "desktop.show-all": {
       "de-DE": "Alle einblenden",
@@ -4332,16 +4346,36 @@
       "en-GB": "Sync"
     },
     "desktop.sync-about": {
-      "de-DE": "Dann gilt hier das Adressbuch von dort. Was du bisher nur hier eingetragen hast, bleibt auf diesem Computer gespeichert, kommt aber nicht dorthin.",
-      "en-GB": "The address book from there then applies here. What you only entered here so far stays stored on this computer but doesn’t go there."
+      "de-DE": "Beide Adressbücher werden zusammengefügt, danach ist auf beiden Servern alles gleich. Originale liegen nur auf Archiven.",
+      "en-GB": "Both address books are merged, after that everything is the same on both servers. Originals are only on archives."
     },
     "desktop.sync-not": {
-      "de-DE": "Das Adressbuch wird noch nicht abgeglichen",
-      "en-GB": "The address book is not synced yet"
+      "de-DE": "Wird noch nicht abgeglichen",
+      "en-GB": "Not synced yet"
+    },
+    "desktop.sync-on": {
+      "de-DE": "Alles wird abgeglichen",
+      "en-GB": "Everything is synced"
+    },
+    "desktop.sync-stop": {
+      "de-DE": "Nicht mehr abgleichen",
+      "en-GB": "Stop Syncing"
+    },
+    "desktop.sync-stop-about": {
+      "de-DE": "Auf beiden Servern bleibt alles, wie es ist. Neues kommt nicht mehr an.",
+      "en-GB": "Everything stays as it is on both servers. Nothing new gets through any more."
+    },
+    "desktop.sync-stop-title": {
+      "de-DE": "Nicht mehr mit {name} abgleichen?",
+      "en-GB": "Stop Syncing With {name}?"
     },
     "desktop.sync-title": {
-      "de-DE": "Adressbuch mit {name} abgleichen?",
-      "en-GB": "Sync the Address Book With {name}?"
+      "de-DE": "Mit {name} abgleichen?",
+      "en-GB": "Sync With {name}?"
+    },
+    "desktop.sync-twice": {
+      "de-DE": "Wer in beiden steht, ist danach zweimal da und lässt sich zusammenführen. Vorher wird hier und dort eine Sicherheitskopie gemacht.",
+      "en-GB": "Anyone in both is there twice afterwards and can be merged. Before that, a backup is made here and there."
     },
     "desktop.this-computer": {
       "de-DE": "Dieser Computer",

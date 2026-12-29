@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { number, tr } from '@/i18n'
 import { fmtBytes } from '@/lib/bytes'
-import { desktop, isLocal, stopSync, syncWith, useDesktop } from '@/model/desktop'
+import { desktop, isLocal, isSame, linkedOf, stopSync, syncWith, unlink, useDesktop } from '@/model/desktop'
 import { askMain, leave } from '@/model/door'
 import { LIMITS } from '@/model/mediaKeep'
 import { forgetServer, knownServers, mainServer, onServers, remember, strip, type Known } from '@/model/servers'
@@ -18,7 +18,7 @@ import { compare, VERSION } from '@/version'
 import { fmtTime } from './Fields'
 import { AddRow, Group } from './Grouped'
 import { Notice } from './Notice'
-import { BIG_LIMITS, ENTER_ERRORS, hostOf, LimitButton, ServerForm, UsedAt, UsedBy } from './Servers'
+import { BIG_LIMITS, hostOf, LimitButton, ServerForm, UsedAt, UsedBy } from './Servers'
 import { StorageUse } from './StorageBar'
 import { SyncRow } from './SyncRow'
 
@@ -58,8 +58,8 @@ const idLine = (id: string | undefined) => id && tr('servers.id', { id })
 /** Where the address book and the originals are: this browser, the server it is kept the same with, and the archives. */
 export function ServerList() {
   const state = useSyncExternalStore(onState, serverState), known = useSyncExternalStore(onServers, knownServers)
-  // in the app for the computer: its own server, and whether that one is only for itself
-  const mine = useDesktop(), alone = !!mine && isLocal(mine), [joining, setJoining] = useState<{ server: Known; password: string } | 'stop'>()
+  // in the app for the computer: the servers its own one is kept the same with
+  const mine = useDesktop(), linked = linkedOf(mine), [joining, setJoining] = useState<Joining>()
   const [local, setLocal] = useState<LocalStorage>(), [used, setUsed] = useState<Used>(), [adding, setAdding] = useState<string>()
   useEffect(() => {
     let on = true
@@ -74,11 +74,23 @@ export function ServerList() {
   const [there] = useAsked(() => json<There>('/device/sources'), 15_000, known)
   if (!state) return null
   const main = mainServer(), mainId = state.main ?? main.id, others = known.filter((s) => s.url !== main.url)
+  const linkOf = (s: { url: string; id?: string }) => linked?.find((l) => isSame(l, s))
+  /** Another server than the one on this computer, and not kept the same with it yet. */
+  const apart = (s: { url: string; id?: string }) => !!linked && s.id !== mine?.report?.id && !linkOf(s)
+  const mainAt = { url: main.url, id: mainId }
   const archives = (told ?? []).filter((s) => s.kind === 'archive' && s.id !== mainId)
   const rows: { id: string; info?: ServerInfo; at?: Known }[] = [
     ...archives.map((info) => ({ id: info.id, info, at: others.find((o) => o.id === info.id) })),
     ...others.filter((o) => !archives.some((s) => s.id === o.id)).map((at) => ({ id: at.id ?? at.url, at })),
+    // those this window was never signed in to
+    ...(linked ?? []).filter((l) => ![mainAt, ...others, ...archives.map((a) => ({ id: a.id, url: a.id }))].some((x) => isSame(l, x))).map(({ url, id, name, kind }) => ({ id: id ?? url, at: { url, id, name, kind } })),
   ]
+  const syncButton = (address: string) =>
+    adding === undefined && (
+      <Button size="sm" onClick={() => setAdding(address)}>
+        {tr('desktop.sync')}
+      </Button>
+    )
   const disconnect = (s: Known) => {
     // an archive the cloud knows is still in the list; another one is remembered for the next time
     if (archives.some((a) => a.id === s.id)) forgetServer(s.url)
@@ -102,13 +114,15 @@ export function ServerList() {
               picture={<Icon className="size-5" />}
               title={p.name}
               sub={lines(p.connected && !p.loaded ? tr('syncOverview.server-loading', { part: Math.round(p.part * 100) }) : !!p.lastSyncAt && tr('servers.last-there', { when: fmtTime(p.lastSyncAt) }), main.url || location.origin, versionLine(p.version), idLine(mainId))}
-              fault={misfit(p.version) ?? (p.rejected ? tr('transfer.password') : undefined)}
+              fault={misfit(p.version) ?? (p.rejected ? tr('transfer.password') : apart(mainAt) ? tr('desktop.sync-not') : undefined)}
               action={
-                mine?.settings.server && !alone && (
-                  <Button variant="ghost" size="icon" title={tr('servers.disconnect', { name: p.name })} onClick={() => setJoining('stop')}>
-                    <X />
-                  </Button>
-                )
+                apart(mainAt)
+                  ? syncButton(main.url || location.host)
+                  : linkOf(mainAt) && (
+                      <Button variant="ghost" size="icon" title={tr('servers.disconnect', { name: p.name })} onClick={() => setJoining({ stop: { ...main, ...mainAt, name: p.name }, main: !isLocal(mine!) })}>
+                        <X />
+                      </Button>
+                    )
               }
             >
               {used && <UsedBy used={used} />}
@@ -118,20 +132,22 @@ export function ServerList() {
         })}
         {rows.map(({ id, info, at }) => {
           const kind = info?.kind ?? at!.kind, name = info?.name ?? at!.name, Icon = ICONS[kind], now = at?.signedIn ? there?.[at.url] : undefined
-          const apart = alone && kind === 'relay'
+          const link = linkOf({ id, url: at?.url ?? id }), wanted = apart({ id, url: at?.url ?? id })
           const all = [...(at ? [now?.url ?? at.url] : []), ...(info?.at ?? [])], addresses = all.filter((a, i) => all.findIndex((b) => hostOf(b) === hostOf(a)) === i)
           return (
             <SyncRow
               key={id}
-              on={!!now?.there}
+              on={now ? !!now.there : !!link && !at?.signedIn}
               picture={<Icon className="size-5" />}
               title={name}
-              sub={lines(!!info?.seenAt && tr('servers.last-there', { when: fmtTime(info.seenAt) }), addresses.join('\n'), versionLine(now?.version), idLine(info?.id ?? at?.id), info?.frees && tr('servers.frees'))}
-              fault={misfit(now?.version) ?? (now?.there === false ? tr('transfer.password') : apart ? tr('desktop.sync-not') : undefined)}
+              sub={lines(!!info?.seenAt && tr('servers.last-there', { when: fmtTime(info.seenAt) }), addresses.join('\n'), versionLine(now?.version), idLine(info?.id ?? at?.id), link && tr('desktop.sync-on'), info?.frees && tr('servers.frees'))}
+              fault={misfit(now?.version) ?? (now?.there === false ? tr('transfer.password') : wanted ? tr('desktop.sync-not') : undefined)}
               action={
-                apart && adding === undefined ? (
-                  <Button size="sm" onClick={() => setAdding(addresses[0] ?? '')}>
-                    {tr('desktop.sync')}
+                wanted ? (
+                  syncButton(addresses[0] ?? '')
+                ) : link && now?.there !== false ? (
+                  <Button variant="ghost" size="icon" title={tr('servers.disconnect', { name })} onClick={() => setJoining({ stop: { name, kind, id, ...at, url: link.url } })}>
+                    <X />
                   </Button>
                 ) : at?.signedIn && now?.there !== false ? (
                   <Button variant="ghost" size="icon" title={tr('servers.disconnect', { name })} onClick={() => disconnect(at)}>
@@ -152,29 +168,34 @@ export function ServerList() {
           )
         })}
         {!!all?.missing && !!archives.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('archive.n-missing', { n: number(all.missing), size: fmtBytes(all.missingBytes) })}</p>}
-        {adding === undefined ? <AddRow label={tr('servers.add')} onClick={() => setAdding('')} /> : <ServerForm first={adding || (alone ? location.host : '')} onFound={(server, password) => (alone && server.kind === 'relay' ? setJoining({ server, password }) : remember(server))} onDone={() => setAdding(undefined)} />}
+        {adding === undefined ? <AddRow label={tr('servers.add')} onClick={() => setAdding('')} /> : <ServerForm first={adding || (linked && !linked.length ? location.host : '')} onFound={(server, password) => (apart(server) ? setJoining({ server, password }) : remember(server))} onDone={() => setAdding(undefined)} />}
       </Group>
-      {joining && <SyncDialog what={joining} onClose={() => setJoining(undefined)} />}
+      {joining && <SyncDialog what={joining} onStopped={disconnect} onClose={() => setJoining(undefined)} />}
     </>
   )
 }
 
-/** Asks before the address book on this computer becomes that of a server, or only its own again. */
-function SyncDialog({ what, onClose }: { what: { server: Known; password: string } | 'stop'; onClose: () => void }) {
-  const [busy, setBusy] = useState(false), [error, setError] = useState('')
+/** `main`: the address book of this window is there, it will be the one on this computer. */
+type Joining = { server: Known; password: string } | { stop: Known; main?: boolean }
+/** Asks before the address book on this computer and that of a server become one, or go their own ways again. */
+function SyncDialog({ what, onStopped, onClose }: { what: Joining; onStopped: (s: Known) => void; onClose: () => void }) {
+  const [busy, setBusy] = useState(false), [error, setError] = useState(''), stop = 'stop' in what ? what.stop : undefined, here = 'stop' in what && what.main
   const go = async () => {
     setBusy(true)
-    const why = await (what === 'stop' ? stopSync() : syncWith(what.server, what.password, (e) => tr(ENTER_ERRORS[e]))).catch((err: Error) => err.message)
+    const why = await ('server' in what ? syncWith(what.server, what.password) : here ? stopSync() : unlink(what.stop)).catch((err: Error) => err.message)
     setBusy(false)
-    setError(why)
+    if (why) return setError(why)
+    if (stop && !here) onStopped(stop)
+    onClose()
   }
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>{what === 'stop' ? tr('desktop.switch-here-title') : tr('desktop.sync-title', { name: what.server.name })}</DialogTitle>
-          <DialogDescription>{what === 'stop' ? tr('desktop.switch-here-about') : tr('desktop.sync-about')}</DialogDescription>
+          <DialogTitle>{'server' in what ? tr('desktop.sync-title', { name: what.server.name }) : here ? tr('desktop.switch-here-title') : tr('desktop.sync-stop-title', { name: what.stop.name })}</DialogTitle>
+          <DialogDescription>{'server' in what ? tr('desktop.sync-about') : here ? tr('desktop.switch-here-about') : tr('desktop.sync-stop-about')}</DialogDescription>
         </DialogHeader>
+        {'server' in what && <p className="text-xs text-muted-foreground">{tr('desktop.sync-twice')}</p>}
         {error && <Notice tone="danger">{error}</Notice>}
         <DialogFooter>
           <Button variant="secondary" disabled={busy} onClick={onClose}>
@@ -182,7 +203,7 @@ function SyncDialog({ what, onClose }: { what: { server: Known; password: string
           </Button>
           <Button disabled={busy} onClick={() => void go()}>
             {busy && <Loader className="animate-spin" />}
-            {what === 'stop' ? tr('desktop.switch') : tr('desktop.sync')}
+            {'server' in what ? tr('desktop.sync') : here ? tr('desktop.switch') : tr('desktop.sync-stop')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -57,7 +57,7 @@ Für Originale auf einer eigenen Festplatte (`src/archive/`, Node mit seinem eig
 - Es sagt der Cloud alle 10 Minuten, wie viel Platz es wofür braucht (`used`); zu sehen für jeden Server unter „Synchron“
 - Im Ordner liegt `.contacts`: Datenbank mit den Kopien der letzten 7 Tage, Vorschauen, Nummer des Archivs. Ist die Platte weg, der Ordner ein anderer oder fehlt die Datenbank, tut es nichts und sagt es (`stateOf` in `config.ts`). Datenbank neu aufbauen: `start --new-database`
 - `main.ts`: `start` passt nur auf und startet den Server (`run`) als eigenen Prozess, sobald der Ordner da ist. Einstellungen stehen in einer YAML-Datei (`where` zeigt, wo), mehrere Archive mit `--config`
-- Es hat ein eigenes Passwort und ist normal nur von diesem Computer aus erreichbar (`http://localhost:4748`). In der App: beim Anmelden „Server“, oder unter „Synchron“ als weiterer Server, der nur nach Originalen gefragt wird (`src/model/servers.ts`). Chrome fragt einmal, ob die Seite das darf. HTTPS und HTTP laufen auf demselben Port (`certificate.ts`): HTTP nur von diesem Computer, aus dem Netzwerk nur HTTPS. Das Zertifikat macht das Archiv selbst, es gilt nur für `localhost` und `<name>.local`. Safari braucht es, dafür einmal `trust` oder in der App unter „Dieser Computer“ „Safari den Zugriff erlauben …“. Ein anderes: `https: { cert, key }` in der YAML-Datei
+- Es hat ein eigenes Passwort und ist normal nur von diesem Computer aus erreichbar (`http://localhost:4748`). In der App: beim Anmelden „Server“, oder unter „Synchron“ als weiterer Server, den ein Browser nur nach Originalen fragt (`src/model/servers.ts`). Chrome fragt einmal, ob die Seite das darf. HTTPS und HTTP laufen auf demselben Port (`certificate.ts`): HTTP nur von diesem Computer, aus dem Netzwerk nur HTTPS. Das Zertifikat macht das Archiv selbst, es gilt nur für `localhost` und `<name>.local`. Safari braucht es, dafür einmal `trust` oder in der App unter „Dieser Computer“ „Safari den Zugriff erlauben …“. Ein anderes: `https: { cert, key }` in der YAML-Datei
 
 ```
 npm run build:archive
@@ -65,7 +65,7 @@ node dist-archive/contacts-archiv.mjs init
 node dist-archive/contacts-archiv.mjs start
 ```
 
-Mit `database: local` in der YAML-Datei (`--database local`) gibt es keine Cloud: Das Adressbuch liegt nur auf diesem Computer, in einer eigenen Datei (`local.db`). Beim ersten Mal beginnt sie mit einer Kopie dessen, was da ist. Die Datenbanken werden nie vermischt: Beim Zurückwechseln gilt wieder die der Cloud, was nur hier eingetragen wurde, bleibt in `local.db`. Kalender- und Kontakte-Abo, MCP und API-Schlüssel beantwortet dann dieser Server (`web.ts`), sonst nur die Cloud. Für die Abos braucht er ein eigenes Passwort, für ein iPhone außerdem `network: true`. Programme auf demselben Computer nehmen `http://localhost:4748/mcp`; Claude im Browser kommt nicht heran, weil dort die Server von Anthropic fragen.
+Mit `database: local` in der YAML-Datei (`--database local`) gibt es keine Cloud: Das Adressbuch liegt nur auf diesem Computer, in einer eigenen Datei (`local.db`). Beim ersten Mal beginnt sie mit einer Kopie dessen, was da ist. Kalender- und Kontakte-Abo, MCP und API-Schlüssel beantwortet dann dieser Server (`web.ts`), sonst nur die Cloud. Für die Abos braucht er ein eigenes Passwort, für ein iPhone außerdem `network: true`. Programme auf demselben Computer nehmen `http://localhost:4748/mcp`; Claude im Browser kommt nicht heran, weil dort die Server von Anthropic fragen.
 
 Mit `kind: relay` ist derselbe Server kein Archiv, sondern arbeitet wie eine Cloud: Er liest den Ordner nicht, nimmt an, was man ihm schickt (nach `.contacts/originals`), und löscht nur diese eigenen Kopien wieder. Mit `database: local`, sobald `copies` Archive sie gerade gelesen haben und deren `deleteOriginals` an ist; mit der Datenbank einer Cloud, sobald diese das Original hat. Was im Ordner schon lag, bleibt immer. Wieder als Archiv kommt alles Eigene in den Ordner.
 
@@ -75,7 +75,20 @@ Er hört ohne `network: true` nur auf `127.0.0.1` und `::1`, mit auf allen Adres
 
 `maxStorage: 500 GB` begrenzt, was alles zusammen belegen darf: Ist es voll, holt das Archiv nichts mehr. Gelöscht wird deswegen nichts. Ohne Angabe zählt, was auf der Platte des Ordners frei ist. Für die Cloud heißt es `MAX_STORAGE` (`vars` in `wrangler.jsonc`) und wird nur angezeigt. Im Browser gilt die Grenze für die ganze App (`src/model/storageLimit.ts`): erst weniger Fotos, dann gehen Karte und KI-Modelle.
 
-Ändert sich die Adresse der Cloud, bleibt die alte Kopie als `archiv.<Zeit>.db` liegen und eine neue beginnt. Zwei Adressbücher fließen nie ineinander.
+Ändert sich mit `database: cloud` die Adresse der Cloud, bleibt die alte Kopie als `archiv.<Zeit>.db` liegen und eine neue beginnt.
+
+#### Mehrere Server abgleichen
+
+`servers:` in der YAML-Datei (in der App „Abgleichen“, sonst `init --server <Adresse> --server-password <Passwort>` und `--remove-server <Adresse>`) nennt beliebig viele Server, Clouds und Archive. Danach haben alle dasselbe: Adressbuch, Einträge und Texte der Dateien, Profilbilder, Umrisse der Karte und Zähler. Originale liegen nur auf Archiven (und bei der Cloud, solange sie sie nicht löschen darf).
+
+- **Beim ersten Mal** (`meet` in `peers.ts`, `join.ts`) werden beide Adressbücher eines. Vorher macht jeder eine Kopie: hier `.contacts/copies/vor-dem-abgleich-<Zeit>.sqlite`, dort eine normale Sicherung. Kategorien und Labels, die jedes Adressbuch von Anfang an hat, gibt es danach einmal; eigene Änderungen daran bleiben. Dieselbe Datei auf beiden wird ein Eintrag mit allen Verknüpfungen. Dieselbe Person ist zweimal da und lässt sich zusammenführen
+- **Danach** gibt jeder weiter, was er von einem anderen erfährt (`forward`, `POST /media/sync`). So reicht es, wenn alle irgendwie zusammenhängen, auch im Kreis oder über mehrere Stationen. Werden zwei Netzwerke an einer Stelle verbunden, haben beide alles
+- Haben zwei denselben Eintrag verschieden, gilt die neuere Änderung (`isNewer`), überall dieselbe. Zähler nehmen die höhere Zahl und kommen spätestens nach 10 Minuten an
+- Unterbrochen geht es dort weiter, wo es war. Ein Server, der die Verbindung nur bekommt, muss nichts einstellen
+- Ein Archiv holt Originale nur von Servern, die es selbst fragen kann. Steht die Verbindung nur auf der anderen Seite, zeigt es, wo das Original liegt
+- Einträge aufräumen und umstellen darf nur einer (`leads`): ein Server ohne `servers`, normal die Cloud
+
+Geprüft in `tests/model/join.test.ts` mit eigenen Datenbanken.
 
 ### Die App für den Mac
 
