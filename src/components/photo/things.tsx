@@ -1,8 +1,8 @@
 import { tr } from '@/i18n'
-import { CalendarDays, Lightbulb } from '@/components/icons'
+import { CalendarDays, Lightbulb, MapPin } from '@/components/icons'
 import type * as Y from 'yjs'
 import { useApp } from '@/context'
-import { createThing, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, val } from '@/model/ops'
+import { createThing, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
 import { createPlace, partsText, placeInfo, placeTitle } from '@/model/places'
 import { KIND } from '@/model/schema'
@@ -41,7 +41,7 @@ export function ThingIcon({ id, size = 32 }: { id: string; size?: number }) {
   if (kind === KIND.person || kind === KIND.org) return <ThingAvatar thing={t} size={size} />
   return (
     <span className="flex shrink-0 items-center justify-center rounded-[22%] bg-muted ring-1 ring-black/5 ring-inset dark:ring-white/10" style={{ width: size, height: size, fontSize: size * 0.55 }}>
-      {kind === KIND.place ? val(t, 'emoji') || '📍' : kind === KIND.event ? <CalendarDays className="size-1/2 text-muted-foreground" /> : <Lightbulb className="size-1/2 text-muted-foreground" />}
+      {kind === KIND.place ? <MapPin filled className="size-1/2 text-muted-foreground" /> : kind === KIND.event ? <CalendarDays className="size-1/2 text-muted-foreground" /> : <Lightbulb className="size-1/2 text-muted-foreground" />}
     </span>
   )
 }

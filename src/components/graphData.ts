@@ -3,7 +3,7 @@ import { categoryWeight, traitAnchors, ALL_TRAITS, graphAnchors } from '@/model/
 import { filteredIds, filteredLinks, type Filter } from '@/model/filter'
 import type { CatMode, Grouping, GraphView } from './graphView'
 import { categoryOf, currentPhoto, dirRelative, initials, displayName, linkEnded, personSubInfo, pairKey, type Link } from '@/model/ops'
-import { orgEmoji } from '@/model/places'
+import { orgMark } from '@/model/places'
 import { getRoots, type Direction } from '@/model/schema'
 
 /** Merge links of one pair per category; direction becomes 'both' if both ways exist. */
@@ -57,7 +57,7 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView) {
   const label = {
     name: lazy((id) => displayName(things.get(id))),
     hint: lazy((id) => personSubInfo(doc, id, things.get(id), 'short')),
-    emoji: lazy((id) => orgEmoji(things.get(id))),
+    mark: lazy((id) => orgMark(things.get(id))),
     initials: lazy((id) => initials(things.get(id))),
     photo: lazy((id) => currentPhoto(things.get(id))),
   }

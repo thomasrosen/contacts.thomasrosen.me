@@ -71,7 +71,6 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'IconButton#IconButton': () => ({ title: 'Merken', children: <Star /> }),
   'LetterIndex#LetterIndex': () => ({ letters: [...'ABDEFGHJKLMNPRSTWZ#'], active: 4, className: 'h-72' }),
   'ThingAvatar#ThingAvatar': () => ({ size: 56 }),
-  'Categories#Dot': () => ({ color: '#db2777' }),
   'Changelog#ReleaseNotes': () => ({
     className: 'w-80 bg-muted',
     release: {
@@ -88,10 +87,14 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'fieldIcons#FieldIcon': () => ({ field: 'tel' }),
   'SortButton#SortButton': () => ({ labels: { relevant: 'Relevanz', name: 'Alphabet' }, up: 'name', value: { by: 'relevant', desc: true } }),
   'MatchBadge#MatchBadge': () => ({ c: { id: 'mira', name: 'Mira Sommer', sub: '', score: 0.9, evidence: [{ kind: 'name', text: 'Name' }] } }),
-  'PlaceParts#EmojiTile': () => ({ emoji: '🖼️', size: 48 }),
+  'PlaceParts#MarkTile': () => ({ mark: ':museum', size: 48 }),
+  'Mark#Mark': () => ({ mark: ':cake#ff8a00', className: 'text-3xl' }),
+  'Mark#LinkMark': () => ({ c: { color: '#2962ff', icon: 'favorite' } }),
+  'MarkFields#SymbolField': () => ({ mark: ':cake#ff8a00' }),
+  'MarkFields#ColorField': () => ({ value: '#ff8a00', optional: true }),
   'PlaceParts#CategoryBadges': (s) => ({ categories: categoriesOf(s.sync.doc, getThing(s.sync.doc, 'sternwarte')) }),
   'PlaceParts#CategoryPicker': () => ({ children: 'Kategorie hinzufügen', use: 'org' }),
-  'PlaceParts#SelectionEmoji': (s) => ({ id: s.ids.hill }),
+  'PlaceParts#SelectionMark': (s) => ({ id: s.ids.hill }),
   'CleanupParts#CleanupEntry': () => ({ id: 'mira' }),
   'CleanupParts#CategoryBadge': () => ({ id: 'parent' }),
   'CleanupParts#Pair': () => ({ top: 'ruth', bottom: 'mira', middle: 'ist Elternteil von' }),
@@ -155,7 +158,6 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'DateInput#DateInput': () => ({ value: '1988-04-12' }),
   'DateInput#ApproxSelect': () => ({ value: { earlier: 2, later: 2 }, date: { y: 1988 } }),
   'DateInput#HoursApproxSelect': () => ({ value: '+1h' }),
-  'EmojiField#EmojiField': () => ({ value: '🔭' }),
   'TextSuggest#TextSuggest': () => ({ value: '', suggestions: ['Mobil', 'Privat', 'Arbeit'], placeholder: 'Art', className: 'w-56' }),
   'WrapInput#WrapInput': () => ({ value: 'Ein Feld, das mit dem Text wächst.' }),
   'TimePicker#TimePicker': () => ({ span: 'month', day: '2026-12-26' }),
@@ -312,12 +314,12 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   // ---- maps
   'PlaceMap#PlaceMap': (s) => ({ placeKey: targetOf('streetAddress', address(s))?.key }),
   'PlaceThumb#PlaceThumb': () => ({ spot: [6.9561, 50.9402], width: 220, height: 140 }),
-  'SpotMap#SpotMap': () => ({ center: [6.9561, 50.9402], kind: 'house', emoji: '🏠', moving: false }),
+  'SpotMap#SpotMap': () => ({ center: [6.9561, 50.9402], kind: 'house', mark: ':home', moving: false }),
   'JourneyMap#JourneyMap': (s) => ({ journey: journeyOf(s.sync.doc, night(s)), title: 'Nacht der Galaxien', day: null }),
   'JourneySheet#JourneySheet': (s) => ({ sheet: sheetsOf(journeyOf(s.sync.doc, night(s)), [map()]).all[0] ?? { l: map(), marks: [], way: [] } }),
 
   // ---- blocks and dialogs
-  'PlacePage#PlaceSpot': (s) => ({ place: { name: 'Aussichtspunkt', parts: address(s), geo: [7.1688, 50.9655] }, emoji: '⭐️' }),
+  'PlacePage#PlaceSpot': (s) => ({ place: { name: 'Aussichtspunkt', parts: address(s), geo: [7.1688, 50.9655] }, mark: ':star' }),
   'PlacePage#GeoRow': (s) => ({ place: { name: 'Aussichtspunkt', parts: address(s), geo: [7.1688, 50.9655] } }),
   'PlacePage#PlacePage': (s) => ({ id: s.ids.hill }),
   'OrgCategoryPage#OrgCategoryPage': () => ({ id: 'org-category-museum' }),

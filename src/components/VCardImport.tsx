@@ -11,7 +11,7 @@ import { categoryOf, collator, displayName, getThing, liveThings, personSubInfo,
 import { KIND } from '@/model/schema'
 import { cardsByMatch, photoReplaces, planFor, runImport, withTarget, type Candidate, type Conn, type FieldChange, type ImportCard, type ImportRequest, type Plan } from '@/model/vcardImport'
 import { cn } from '@/lib/utils'
-import { Dot } from './Categories'
+import { LinkMark } from './Mark'
 import { LabelInput } from './Fields'
 import { appleGreen, Group } from './Grouped'
 import { ConnectionDialog } from './ConnectionDialog'
@@ -331,7 +331,7 @@ function ConnRow({ conn: c, contactName, exclude, onChange }: { conn: Conn; cont
           <>
             {skip ? <Badge>{tr('vcardImport.not-connected')}</Badge> : c.choice === 'new' ? <Badge>{tr('vcardImport.new')}</Badge> : chosen ? <MatchBadge c={chosen} /> : <Badge>{tr('vcardImport.chosen')}</Badge>}
             <span className={cn('inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground', skip && 'line-through')}>
-              <Dot color={cat.color} className="size-2" />
+              <LinkMark c={cat} className={cat.icon ? undefined : 'size-2'} />
               {cat.label}
             </span>
           </>

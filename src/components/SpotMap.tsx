@@ -3,20 +3,20 @@ import { useEffect, useRef } from 'react'
 import { onGeoChanged } from '@/model/geoCache'
 import type { GeoKind, LngLat } from '@/model/geoData'
 import { fromWorld } from '@/model/sheetFit'
+import { PIN } from '@/model/mark'
 import type { Laid } from '@/model/sheetLaid'
 import { followTiles, maplibregl } from './mapEngine'
 import { followDark, mapStyle, placeData } from './mapStyle'
+import { markElement } from './markDraw'
 import { showSheets } from './sheetTiles'
 
 const ZOOM: Record<GeoKind, number> = { house: 16.5, street: 15.5, area: 13, city: 11, region: 7, country: 4 }
 
-/** The pin of a place: its emoji on a white disc with a point at the spot. */
-export function placePin(emoji: string) {
+/** The pin of a place: its mark on a white disc with a point at the spot. */
+export function placePin(mark: string) {
   const el = document.createElement('div')
   el.className = 'place-pin'
-  const face = document.createElement('span')
-  face.textContent = emoji || '📍'
-  el.appendChild(face)
+  el.appendChild(markElement(mark || PIN))
   return el
 }
 
@@ -24,7 +24,7 @@ export function placePin(emoji: string) {
  * The map of one place. Still, a tap on it is the parent's; while `moving`, the map can be panned
  * and zoomed, and the pin is dragged or set with a tap.
  */
-export default function SpotMap({ center, kind, focus, emoji, moving, onMove, sheet, pin: pinned = true }: { center: LngLat; kind: GeoKind; focus?: string; emoji: string; moving: boolean; onMove: (at: LngLat) => void; /** a picture of a map that lies there */ sheet?: Laid; pin?: boolean }) {
+export default function SpotMap({ center, kind, focus, mark, moving, onMove, sheet, pin: pinned = true }: { center: LngLat; kind: GeoKind; focus?: string; mark: string; moving: boolean; onMove: (at: LngLat) => void; /** a picture of a map that lies there */ sheet?: Laid; pin?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const pin = useRef<maplibregl.Marker | null>(null)
@@ -100,7 +100,7 @@ export default function SpotMap({ center, kind, focus, emoji, moving, onMove, sh
   useEffect(() => {
     const map = mapRef.current
     if (!map || !pinned) return
-    const m = new maplibregl.Marker({ element: placePin(emoji), anchor: 'bottom', offset: [0, -8], draggable: moving }).setLngLat([lng, lat]).addTo(map)
+    const m = new maplibregl.Marker({ element: placePin(mark), anchor: 'bottom', offset: [0, -8], draggable: moving }).setLngLat([lng, lat]).addTo(map)
     m.getElement().classList.toggle('is-moving', moving)
     pin.current = m
     const set = (at: maplibregl.LngLat) => {
@@ -116,7 +116,7 @@ export default function SpotMap({ center, kind, focus, emoji, moving, onMove, sh
       map.off('click', onClick)
       m.remove()
     }
-  }, [emoji, moving, lng, lat, focus, kind, pinned])
+  }, [mark, moving, lng, lat, focus, kind, pinned])
 
   // the sheet on the phone is not to be pulled along while the map is
   return (

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Pause, Play, Timer as TimerIcon } from '@/components/icons'
+import { Pause, Play, Timer as TimerIcon, X } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/context'
@@ -11,6 +11,7 @@ import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { endTimer, findTimer, isOver, leftOf, moreTime, restartTimer, useTimers, useTimerWindow, type Spot, type Timer } from '@/model/timers'
 import { stampText } from '@/model/writtenText'
 import { useUi } from '@/state/ui'
+import { RoundButton } from '../SheetDialog'
 import { showPhoto } from '../photo/open'
 import { allowSound, ring, stopRinging } from './ring'
 import { TimerPill, toggleTimer } from './TimerPill'
@@ -49,7 +50,7 @@ function Ring({ part, className }: { part: number; className?: string }) {
   return (
     <svg viewBox="0 0 36 36" aria-hidden className={cn('-rotate-90', className)}>
       <circle cx="18" cy="18" r="16.5" fill="none" stroke="currentColor" strokeWidth="2.5" className="opacity-10" />
-      <circle cx="18" cy="18" r="16.5" fill="none" stroke="var(--color-orange-500)" strokeWidth="2.5" strokeLinecap="round" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - part} className={part ? undefined : 'opacity-0'} />
+      <circle cx="18" cy="18" r="16.5" fill="none" stroke="var(--color-timer)" strokeWidth="2.5" strokeLinecap="round" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - part} className={part ? undefined : 'opacity-0'} />
     </svg>
   )
 }
@@ -70,15 +71,20 @@ function TimerWindow({ spot, now }: { spot: Spot; now: number }) {
   const close = () => useTimerWindow.setState({ spot: undefined }), first = useRef<HTMLButtonElement>(null)
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent initialFocus={first} className={cn(card, 'gap-0 text-base **:data-[slot=dialog-close]:top-4 **:data-[slot=dialog-close]:right-4')}>
+      <DialogContent initialFocus={first} showCloseButton={false} className={cn(card, 'gap-0 text-base')}>
         <DialogTitle className="sr-only">{tr('timers.timer')}</DialogTitle>
+        <span className="absolute top-3 left-3">
+          <RoundButton title={tr('common.close')} onClick={close}>
+            <X />
+          </RoundButton>
+        </span>
         <span className="relative mt-3 flex size-48 items-center justify-center">
           <Ring part={Math.min(1, Math.max(0, left / (t ?? spot).seconds / 1000))} className="absolute inset-0 size-full" />
           <span role="timer" className={cn('text-4xl font-semibold tabular-nums', t && !runs && 'opacity-50')}>{t ? leftText(t, now) : stampText(spot.seconds)}</span>
         </span>
         <Names t={spot} onGo={close} />
         <div className="mt-6 grid w-full grid-cols-2 gap-2.5">
-          <Button ref={first} className={cn(wide, 'col-span-2 bg-orange-500 text-black hover:bg-orange-400')} onClick={() => toggleTimer(spot)}>
+          <Button ref={first} className={cn(wide, 'col-span-2 bg-timer text-lg font-semibold text-timer-light hover:bg-timer/90 [&_svg]:size-5')} onClick={() => toggleTimer(spot)}>
             {runs ? <Pause filled /> : <Play filled />}
             {t ? (runs ? tr('common.pause') : tr('timers.resume')) : tr('timers.begin')}
           </Button>
@@ -118,16 +124,16 @@ function Over({ list }: { list: Timer[] }) {
       }}
       ref={box}
     >
-      <span aria-hidden className="timer-flash pointer-events-none fixed inset-0 bg-orange-400" />
+      <span aria-hidden className="timer-flash pointer-events-none fixed inset-0 bg-timer" />
       {list.map((t) => (
         <div key={t.id} className={cn(card, 'relative w-full max-w-sm shrink-0 animate-in duration-300 zoom-in-50')}>
-          <span className="timer-shake flex size-24 items-center justify-center rounded-full bg-orange-500 text-black">
+          <span className="timer-shake flex size-24 items-center justify-center rounded-full bg-timer text-timer-light">
             <TimerIcon className="size-12" />
           </span>
           <Names t={t} onGo={() => endTimer(t.id)} />
-          <span role="timer" className="mt-3 text-2xl font-semibold text-orange-600 tabular-nums dark:text-orange-400">+{stampText(Math.max(0, -leftOf(t, now)) / 1000)}</span>
+          <span role="timer" className="mt-3 text-2xl font-semibold text-orange-600 tabular-nums dark:text-timer">+{stampText(Math.max(0, -leftOf(t, now)) / 1000)}</span>
           <div className="mt-6 grid w-full grid-cols-2 gap-2.5">
-            <Button data-done className={cn(wide, 'col-span-2 bg-orange-500 text-black hover:bg-orange-400')} onClick={() => endTimer(t.id)}>
+            <Button data-done className={cn(wide, 'col-span-2 bg-timer text-lg font-semibold text-timer-light hover:bg-timer/90 [&_svg]:size-5')} onClick={() => endTimer(t.id)}>
               {tr('common.done')}
             </Button>
             <Button variant="secondary" className={wide} onClick={() => moreTime(t.id, 60)}>
@@ -197,7 +203,7 @@ export function Timers() {
         >
           {shown.map((t) => (
             <TimerPill key={t.id} spot={t} t={t} big>
-              <span className="max-w-44 min-w-0 truncate text-base font-medium">{t.label}</span>
+              <span className="max-w-44 min-w-0 truncate text-base font-semibold">{t.label}</span>
               <span role="timer" className="tabular-nums">{leftText(t, now)}</span>
             </TimerPill>
           ))}

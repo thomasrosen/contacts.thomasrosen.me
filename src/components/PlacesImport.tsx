@@ -12,7 +12,8 @@ import { getThing, resolveWho } from '@/model/ops'
 import { labelKey, orgCategories, passingLabels } from '@/model/places'
 import { cn } from '@/lib/utils'
 import { Group } from './Grouped'
-import { EmojiTile } from './PlaceParts'
+import { Mark } from './Mark'
+import { MarkTile } from './PlaceParts'
 import { useSyncStatus } from './Settings'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
@@ -168,7 +169,7 @@ function ListRow({ list, target, canLink, onChange }: { list: SavedList; target:
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50">
-        <EmojiTile emoji={(chosen ?? personal)?.emoji ?? ''} className={cn(skip && 'opacity-40')} />
+        <MarkTile mark={(chosen ?? personal)?.mark ?? ''} className={cn(skip && 'opacity-40')} />
         <span className={cn('min-w-0 flex-1', skip && 'text-muted-foreground')}>
           <span className="block truncate font-medium">{list.name}</span>
           <span className="block truncate text-xs text-muted-foreground">
@@ -190,7 +191,7 @@ function ListRow({ list, target, canLink, onChange }: { list: SavedList; target:
         {canLink &&
           labels.map((l) => (
             <MenuItem key={l.key} onClick={() => onChange({ to: 'person', label: l.label })}>
-              <span className="w-5 text-center text-base leading-none">{l.emoji}</span>
+              <Mark mark={l.mark} className="w-5 text-center text-base leading-none" />
               <span className="min-w-0 flex-1 truncate">{tr('placesImport.yours', { label: l.label })}</span>
               {personal === l && <Check />}
             </MenuItem>
@@ -198,7 +199,7 @@ function ListRow({ list, target, canLink, onChange }: { list: SavedList; target:
         <MenuSeparator />
         {all.map((c) => (
           <MenuItem key={c.id} onClick={() => onChange({ to: 'category', id: c.id })}>
-            <span className="w-5 text-center text-base leading-none">{c.emoji}</span>
+            <Mark mark={c.mark} className="w-5 text-center text-base leading-none" />
             <span className="min-w-0 flex-1 truncate">{c.label}</span>
             {chosen?.id === c.id && <Check />}
           </MenuItem>

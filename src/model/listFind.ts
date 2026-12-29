@@ -12,7 +12,7 @@ import { fold } from './text'
  */
 
 /** Something an entry has and others may have too. `of`: its kind, e.g. a label. */
-export type Facet = { key: string; label: string; of: string; emoji?: string; color?: string; thing?: string }
+export type Facet = { key: string; label: string; of: string; mark?: string; color?: string; thing?: string }
 export type About = { text: string; facets: Facet[] }
 
 const same = (a: Facet, b: Facet) => a.of === b.of && a.key === b.key
@@ -48,7 +48,7 @@ export function aboutThing(doc: Y.Doc, id: string): About {
   if (!t) return { text: '', facets: [] }
   return {
     text: [...textOf(doc, t), kindOf(t) === KIND.org ? orgSubInfo(doc, id, t) : personSubInfo(doc, id, t)].join('\n'),
-    facets: categoriesOf(doc, t).map((c) => ({ of: 'labels', key: c.id, label: c.label, emoji: c.emoji })),
+    facets: categoriesOf(doc, t).map((c) => ({ of: 'labels', key: c.id, label: c.label, mark: c.mark })),
   }
 }
 /** Somebody a list says something about. */

@@ -10,12 +10,14 @@ import { isVideo, turnOf } from '@/model/media'
 import type { Shown } from '@/model/mediaMany'
 import { mediaOf } from '@/model/mediaStore'
 import { cachedMediaSrc, mediaSrc } from '@/model/mediaPictures'
+import { PIN } from '@/model/mark'
 import { currentPhoto, displayName, getThing, initials, kindOf, linksOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { areaAround, areaId, type Area } from '@/model/area'
-import { orgEmoji } from '@/model/places'
+import { orgMark } from '@/model/places'
 import type { Laid } from '@/model/sheetLaid'
 import { viewsTotal } from '@/model/usage'
+import { drawMark, markElement } from './markDraw'
 import { maplibregl } from './mapEngine'
 import { foldEl, foldSnap } from './foldedMap'
 import { COLORS, DARK_COLORS, FONT } from './mapStyle'
@@ -38,10 +40,11 @@ import { countEl, pick, printsEl } from './prints'
  */
 
 /** Organisations at one spot, or a place nobody has an address at (`place`). */
-export type Spot = { key: string; at: LngLat; ids: string[]; place?: string; /** the icons of the first ones, side by side */ emojis: string[]; name: string; selected: boolean; past: boolean; /** only roughly there */ rough: boolean }
+export type Spot = { key: string; at: LngLat; ids: string[]; place?: string; /** the icons of the first ones, side by side */ marks: string[]; name: string; selected: boolean; past: boolean; /** only roughly there */ rough: boolean }
 export type MapItem = { k: 'people'; at: LngLat; p: MapPlace } | { k: 'spot'; at: LngLat; s: Spot } | { k: 'photo'; at: LngLat; m: Shown } | { k: 'sheet'; at: LngLat; l: Laid }
 
 const RADIUS = 66
+const EMOJI_FONT = 'system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
 /** Beyond this they are not parted any more: about 10 m. */
 const LAST_ZOOM = 18
 /** A group in a circle this small (metres) is listed: going closer would only show the same street. */
@@ -56,11 +59,11 @@ function avatar(doc: Y.Doc, id: string, size: number) {
   const t = getThing(doc, id)
   const el = document.createElement('span')
   const org = kindOf(t) === 'org'
-  const emoji = org ? orgEmoji(t) : ''
+  const mark = org ? orgMark(t) : ''
   el.className = 'map-avatar'
-  el.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * (emoji ? 0.55 : 0.38))}px;border-radius:${org ? '24%' : '50%'}`
+  el.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * (mark ? 0.55 : 0.38))}px;border-radius:${org ? '24%' : '50%'}`
   // the same slate as in the list (ThingAvatar)
-  if (org) el.style.background = emoji ? '#fff' : 'linear-gradient(#94a3b8, #475569)'
+  if (org) el.style.background = mark ? '#fff' : 'linear-gradient(#94a3b8, #475569)'
   const photo = currentPhoto(t)
   const show = (src: string) => {
     el.textContent = ''
@@ -72,15 +75,16 @@ function avatar(doc: Y.Doc, id: string, size: number) {
     el.style.background = org ? '#fff' : ''
     el.appendChild(img)
   }
-  el.textContent = emoji || initials(t)
+  if (mark) el.appendChild(markElement(mark))
+  else el.textContent = initials(t)
   const cached = photo && cachedPhotoSrc(photo)
   if (cached) show(cached)
   else if (photo) void photoSrc(photo).then((s) => s && show(s))
   return el
 }
 
-/** One thing on the map: a person, an organisation, a place (`emoji`: its own icon) or a photo. There can be very many photos: their entry is only asked for (`mediaOf`) when they are drawn. */
-type One = { id: string; k: 'thing' | 'place' | 'photo'; emoji?: string; m?: Shown; l?: Laid; name: () => string }
+/** One thing on the map: a person, an organisation, a place (`mark`: its own icon) or a photo. There can be very many photos: their entry is only asked for (`mediaOf`) when they are drawn. */
+type One = { id: string; k: 'thing' | 'place' | 'photo'; mark?: string; m?: Shown; l?: Laid; name: () => string }
 
 /** What a photo looks like now: another one is drawn anew. */
 const lookOf = ({ id }: Shown) => {
@@ -100,7 +104,7 @@ function onesOf(doc: Y.Doc, items: MapItem[]): One[] {
     else if (it.k === 'sheet') out.set(it.l.m.id, { id: it.l.m.id, k: 'photo', m: it.l.m, l: it.l, name: () => it.l.m.props.title || tr('common.map') })
     else if (it.k === 'people') it.p.ids.forEach(thing)
     else if (it.s.ids.length) it.s.ids.forEach(thing)
-    else out.set(it.s.place ?? it.s.key, { id: it.s.place ?? it.s.key, k: 'place', emoji: it.s.emojis[0], name: () => it.s.name })
+    else out.set(it.s.place ?? it.s.key, { id: it.s.place ?? it.s.key, k: 'place', mark: it.s.marks[0], name: () => it.s.name })
   return [...out.values()]
 }
 
@@ -111,7 +115,7 @@ function face(doc: Y.Doc, x: One, size: number) {
   const el = document.createElement('span')
   el.className = 'map-avatar'
   el.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.5)}px;border-radius:50%;background:#fff`
-  el.textContent = x.emoji || '📍'
+  el.appendChild(markElement(x.mark || PIN))
   return el
 }
 
@@ -160,10 +164,10 @@ function rowEl(doc: Y.Doc, shown: One[], count: number, label: string, selected:
 
 const SIZE = 30
 
-/** One or more emojis on a white (dark mode: grey) disc, as a picture for the map. */
-function disc(emojis: string[], dark: boolean, rough: boolean) {
+/** What one or more categories are shown with, on a white (dark mode: grey) disc, as a picture for the map. */
+function disc(marks: string[], dark: boolean, rough: boolean) {
   const ratio = 3, r = SIZE / 2, pad = 4, full = SIZE + 2 * pad, step = SIZE * 0.72
-  const width = full + step * (emojis.length - 1)
+  const width = full + step * (marks.length - 1)
   const c = document.createElement('canvas')
   c.width = width * ratio
   c.height = full * ratio
@@ -188,14 +192,7 @@ function disc(emojis: string[], dark: boolean, rough: boolean) {
     x.setLineDash([])
     x.globalAlpha = 0.75
   }
-  x.font = `${SIZE * 0.56}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`
-  x.textAlign = 'center'
-  x.textBaseline = 'alphabetic'
-  // by its real size: emojis sit differently in every font
-  emojis.forEach((emoji, i) => {
-    const m = x.measureText(emoji)
-    x.fillText(emoji, full / 2 + step * i, full / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2)
-  })
+  marks.forEach((mark, i) => drawMark(x, mark, full / 2 + step * i, full / 2, SIZE * 0.56, dark ? '#f5f5f7' : '#3a3a3c', EMOJI_FONT))
   return { canvas: c, ratio }
 }
 
@@ -242,10 +239,10 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
     },
     paint: { 'text-color': colors().text, 'text-halo-color': colors().halo, 'text-halo-width': 1.5, 'icon-opacity': ['case', ['boolean', ['feature-state', 'lifted'], false], 0, ['all', ['get', 'past'], ['!', ['get', 'selected']]], PAST, 1] },
   })
-  const icon = (emojis: string[], dark: boolean, rough: boolean) => {
-    const name = `place:${dark ? 'd' : 'l'}${rough ? '~' : ''}:${emojis.join('|')}`
+  const icon = (marks: string[], dark: boolean, rough: boolean) => {
+    const name = `place:${dark ? 'd' : 'l'}${rough ? '~' : ''}:${marks.join('|')}`
     if (!map.hasImage(name)) {
-      const { canvas: c, ratio } = disc(emojis, dark, rough)
+      const { canvas: c, ratio } = disc(marks, dark, rough)
       map.addImage(name, c.getContext('2d')!.getImageData(0, 0, c.width, c.height), { pixelRatio: ratio })
     }
     return name
@@ -261,7 +258,7 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
    * smoothly, so a picture of it stands in its place meanwhile.
    */
   let lifted: { key: string; look: string; marker: maplibregl.Marker; grow: HTMLElement } | null = null
-  const look = (s: Spot) => JSON.stringify([s.at, s.emojis, s.selected, s.past, s.rough])
+  const look = (s: Spot) => JSON.stringify([s.at, s.marks, s.selected, s.past, s.rough])
   const drop = () => {
     if (!lifted) return
     map.setFeatureState({ source: LAYER, id: lifted.key }, { lifted: false })
@@ -273,7 +270,7 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
     drop()
     const s = shown.find((x) => x.key === key)
     if (!s) return
-    const { canvas: c, ratio } = disc(s.emojis.length ? s.emojis : ['📍'], isDark(), s.rough)
+    const { canvas: c, ratio } = disc(s.marks.length ? s.marks : [PIN], isDark(), s.rough)
     const size = scaleAt(map.getZoom(), s.selected) / ratio
     c.style.cssText = `display:block;width:${c.width * size}px;height:${c.height * size}px;opacity:${s.past && !s.selected ? PAST : 1}`
     const el = document.createElement('div'), grow = document.createElement('span')
@@ -306,9 +303,9 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
     const dark = isDark()
     ;(map.getSource(LAYER) as GeoJSONSource).setData({
       type: 'FeatureCollection',
-      features: shown.map(({ key, at, emojis, name, selected, past, rough }) => ({
+      features: shown.map(({ key, at, marks, name, selected, past, rough }) => ({
         type: 'Feature',
-        properties: { key, name, selected, past, n: Math.max(1, emojis.length), icon: icon(emojis.length ? emojis : ['📍'], dark, rough) },
+        properties: { key, name, selected, past, n: Math.max(1, marks.length), icon: icon(marks.length ? marks : [PIN], dark, rough) },
         geometry: { type: 'Point', coordinates: at },
       })),
     })

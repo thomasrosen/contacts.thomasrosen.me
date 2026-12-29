@@ -59,6 +59,8 @@ export type CategoryInfo = {
   labelPast: string
   color: string
   muted: string
+  /** a symbol (model/symbolNames.ts), shown in its colour; most have none */
+  icon: string
   vcard?: string
   /** what `label` and `labelPast` are kept as; everything that compares goes by it */
   name: string
@@ -83,10 +85,10 @@ const colorOfCat = (t: YThing | undefined) => (t && (val(t, 'colorProminent') ||
 export const UNSET_CATEGORY = 'unset'
 
 export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
-  if (id === UNSET_CATEGORY) return { id, label: tr('thing.connected'), labelPast: tr('thing.connected-past'), name: '', namePast: '', color: '#94a3b8', muted: mutedOf('#94a3b8'), directed: false, fromKinds: [], toKinds: [], deleted: false }
+  if (id === UNSET_CATEGORY) return { id, label: tr('thing.connected'), labelPast: tr('thing.connected-past'), name: '', namePast: '', color: '#94a3b8', muted: mutedOf('#94a3b8'), icon: '', directed: false, fromKinds: [], toKinds: [], deleted: false }
   const t = getThing(doc, id)
   const color = colorOfCat(t)
-  if (!t) return { id, label: id, labelPast: '', name: id, namePast: '', color, muted: mutedOf(color), directed: false, fromKinds: [], toKinds: [], deleted: true }
+  if (!t) return { id, label: id, labelPast: '', name: id, namePast: '', color, muted: mutedOf(color), icon: '', directed: false, fromKinds: [], toKinds: [], deleted: true }
   // older categories got these fields written once (src/model/categoryFields.ts)
   const directed = val(t, 'directed') === '1'
   const fromKinds = kindsOf(val(t, 'fromKinds'))
@@ -105,6 +107,7 @@ export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
     namePast,
     color,
     muted: mutedOf(color),
+    icon: val(t, 'icon').trim().replace('none', ''),
     vcard: val(t, 'vcard') || undefined,
     directed,
     reverse,
@@ -160,7 +163,7 @@ export function defaultDir(c: CategoryInfo, a: EndKind, b: EndKind): Direction {
   return f.ab || !f.ba ? 'ab' : 'ba'
 }
 
-export type NewCategory = { label: string; color?: string; labelPast?: string; directed?: boolean; reverse?: string; type?: CategoryType; fromKinds?: EndKind[]; toKinds?: EndKind[] }
+export type NewCategory = { label: string; color?: string; icon?: string; labelPast?: string; directed?: boolean; reverse?: string; type?: CategoryType; fromKinds?: EndKind[]; toKinds?: EndKind[] }
 
 export function createCategory(doc: Y.Doc, user: string, c: NewCategory) {
   const props = [
@@ -170,6 +173,7 @@ export function createCategory(doc: Y.Doc, user: string, c: NewCategory) {
     { key: 'fromKinds', value: (c.fromKinds ?? []).join(',') },
     { key: 'toKinds', value: (c.directed ? (c.toKinds ?? []) : (c.fromKinds ?? [])).join(',') },
   ]
+  if (c.icon) props.push({ key: 'icon', value: c.icon })
   if (c.labelPast?.trim()) props.push({ key: 'labelPast', value: c.labelPast.trim() })
   props.push({ key: 'categoryType', value: c.type && categoryTypeFits(c.type, !!c.directed) ? c.type : 'none' })
   let id = ''

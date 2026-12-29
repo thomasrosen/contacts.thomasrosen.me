@@ -9,6 +9,7 @@ import { ORG_FIELDS, PERSON_FIELDS } from '../model/fields'
 import type { MakerGuess } from '../model/makers'
 import { askedMakers, docKind, isNote, mediaKind, sortTime, takenAt, type Media } from '../model/media'
 import { noisesOf, voicesOf } from '../model/voices'
+import { readMark } from '../model/mark'
 import { labelsOn } from '../model/mediaLabels'
 import { categoryOf, currentPhoto, dateVal, detailOf, dirRelative, displayName, getThing, historyOf, isDeleted, kindOf, linkEnded, linksOf, personSubInfo, propsOf, propValue, resolveWho, sortByPeriod, val, whoName, type Link } from '../model/ops'
 import { eventType, isYearly } from '../model/ownHolidays'
@@ -24,6 +25,8 @@ import { areaOf, mediaName, sees, type Context } from './run'
 const reads = (c: Context, area: Area) => c.may(`${area}.read`)
 /** Without what is empty: shorter to read. */
 export const filled = <T extends object>(o: T): Partial<T> => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '' && v !== null && v !== false && !(Array.isArray(v) && !v.length))) as Partial<T>
+/** What a label is shown with: its symbol, its colour, or an emoji that has no symbol. */
+export const looks = ({ mark }: { mark: string }) => filled(readMark(mark))
 export const iso = (at: unknown) => (typeof at === 'number' && at ? new Date(at).toISOString() : undefined)
 const str = (p: YProp, k: string) => String(p.get(k) ?? '')
 
@@ -205,7 +208,7 @@ export async function everything(c: Context, id: string, t: YThing) {
     core: getRoots(doc).core.has(id),
     portrait: reads(c, 'portraits') ? currentPhoto(t) : undefined,
     fields: reads(c, 'fields') ? propsOf(t).filter(([, p]) => str(p, 'key') in known).map(([pid, p]) => field(c, pid, p)) : undefined,
-    labels: reads(c, 'fields') ? categoriesOf(doc, t).map((x) => filled({ field: x.propId, id: x.id, name: x.label, emoji: x.emoji, from: x.start, to: x.end })) : undefined,
+    labels: reads(c, 'fields') ? categoriesOf(doc, t).map((x) => filled({ field: x.propId, id: x.id, name: x.label, ...looks(x), from: x.start, to: x.end })) : undefined,
     connections: reads(c, 'links') ? sortByPeriod(linksOf(doc, id)).filter((l) => nameOf(c, l.from === id ? l.to : l.from)).map((l) => link(c, l, id)) : undefined,
     experience: kind === KIND.person && reads(c, 'links') && reads(c, 'orgs') ? experienceGroups(doc, id).map((g) => ({ org: ref(c, g.org), entries: g.entries.map((e) => link(c, e.l, id)) })) : undefined,
     events: reads(c, 'events') ? eventsOf(doc, id).map(({ event: e, roles }) => filled({ id: e.id, name: val(e.t, 'title'), when: whenText(e), roles })) : undefined,

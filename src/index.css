@@ -15,6 +15,10 @@
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
     --font-serif: 'Literata Variable', Georgia, serif;
+    /* timers: what is written, and the dark ground of the same orange, alike in light and dark */
+    --color-timer: #ff9230;
+    --color-timer-deep: #3d240f;
+    --color-timer-light: #fff6ea;
     /* below Tailwind's own sizes: every text of the app has one of its named sizes (all of them: /components/#schrift) */
     --text-2xs: 0.6875rem;
     --text-3xs: 0.625rem;
@@ -889,7 +893,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   border-top: 9px solid #fff;
   border-bottom: 0;
 }
-.place-pin > span {
+.place-pin > * {
   z-index: 1;
 }
 .place-pin.is-moving {
@@ -1116,8 +1120,8 @@ a[x-apple-data-detectors] {
   background-size: contain;
   background-repeat: no-repeat;
 }
-:is(.fact-mark, .mention-chip)[data-ak='emoji']::before,
-:is(.fact-mark, .mention-chip)[data-bk='emoji']::after {
+:is(.fact-mark, .mention-chip)[data-ak='mark']::before,
+:is(.fact-mark, .mention-chip)[data-bk='mark']::after {
   background: var(--muted);
   font-size: 0.7em;
   width: 1.8em;

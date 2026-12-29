@@ -41,7 +41,7 @@ export type LifeEntry = {
 }
 /** The CV, or one of the other groups by the key of its label. */
 export const CV = 'cv'
-export type LifeGroup = { key: string; label: string; emoji: string; entries: LifeEntry[]; /** those they were in most first */ towns: string[] }
+export type LifeGroup = { key: string; label: string; mark: string; entries: LifeEntry[]; /** those they were in most first */ towns: string[] }
 export type Life = {
   /** where they live and work now, where they were born, when they died */
   home?: LifeEntry
@@ -167,11 +167,11 @@ export function lifeOf(doc: Y.Doc, person: string): Life {
 
   const labels = personLabels(doc), order = (key: string) => labels.findIndex((l) => l.key === key)
   const groups = [...others].sort(([a], [b]) => order(a) - order(b)).map(([key, entries]): LifeGroup => {
-    const { label, emoji } = labels[order(key)] ?? { label: entries[0].label, emoji: '' }
+    const { label, mark } = labels[order(key)] ?? { label: entries[0].label, mark: '' }
     const towns = townsOf(doc, entries.map((e) => e.adr!)), place = new Map(towns.flatMap((t, i) => t.at.map((p) => [p, i] as const)))
     // together what is in one town
     const by = (e: LifeEntry) => place.get(e.adr!) ?? Infinity
-    return { key, label, emoji, entries: entries.sort((a, b) => (by(a) === by(b) ? newestFirst(a, b) : by(a) - by(b))), towns: towns.map((t) => t.name) }
+    return { key, label, mark, entries: entries.sort((a, b) => (by(a) === by(b) ? newestFirst(a, b) : by(a) - by(b))), towns: towns.map((t) => t.name) }
   })
   const jobs = alive ? cv.filter((e) => e.now && e.link && isJob(doc, e.link)) : []
   return {
@@ -214,7 +214,7 @@ export function lifeText(doc: Y.Doc, e: LifeEntry): { title: string; what: strin
 }
 
 /** The icon of what it is to them: of its label, for birth and death also without an address. */
-export function lifeEmoji(doc: Y.Doc, e: LifeEntry): string {
+export function lifeMark(doc: Y.Doc, e: LifeEntry): string {
   const labels = personLabels(doc), of = labels.find((l) => (e.label ? l.key === labelKey(e.label) : e.kind === l.id?.replace('address-label-', '')))
-  return of?.emoji ?? ''
+  return of?.mark ?? ''
 }

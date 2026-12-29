@@ -14,7 +14,7 @@ import { categoryOf, getThing, kindOf } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { describe } from '@/model/searchSays'
 import { useUi } from '@/state/ui'
-import { Dot } from './Categories'
+import { LinkMark } from './Mark'
 import { Choices, FieldChip, likeTyped, tagIn } from './Choices'
 import { Finds, ROLES, TokenIcon, tokenKey, useCommit, useShowsMedia } from './Finds'
 import { usePictureDrop, useReading } from './photo/pictureSearch'
@@ -106,7 +106,7 @@ function Chips({ fixed }: { /** they can only be taken away */ fixed?: boolean }
     ...(filter.coreOnly ? [chip('core', null, tr('search.core'), () => setFilter({ ...filter, coreOnly: false }))] : []),
     ...filter.categories.map((id) => {
       const c = categoryOf(doc, id)
-      return chip(id, <Dot color={c.color} className="ml-1 size-2.5" />, c.label, () => setFilter({ ...filter, categories: filter.categories.filter((x) => x !== id) }))
+      return chip(id, <LinkMark c={c} className="ml-1" />, c.label, () => setFilter({ ...filter, categories: filter.categories.filter((x) => x !== id) }))
     }),
     ...filter.tokens.map((t) => {
       const refine = !fixed && (t.k === 'like' || t.k === 'stack' || (media && t.k === 'thing' && t.as === undefined && ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, t.id)))))
