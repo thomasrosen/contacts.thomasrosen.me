@@ -40,6 +40,7 @@ export const SCREENS: Record<string, string[]> = {
   'facts/FactPages': ['fakten'],
   'facts/Topics': ['themen', 'thema'],
   Dashboard: ['statistik'],
+  Help: ['hilfe', 'hilfethemen'],
   Search: ['suche'],
   SearchPage: ['suchseite', 'gefunden'],
   WhoAmI: ['anmelden'],
