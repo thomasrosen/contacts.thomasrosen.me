@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { CalendarDays, Contact, Ellipsis, History, Images, ScanSearch, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, QuestionMark, Search, Users } from '@/components/icons'
+import { CalendarDays, Contact, Ellipsis, History, Images, ScanSearch, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, QuestionMark, Search, Stacks, Users } from '@/components/icons'
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/IconButton'
 import { useApp, type MainView } from '@/context'
@@ -143,6 +143,7 @@ export function TokenIcon({ token, size = 36 }: { token: Token; size?: number })
   if (token.k === 'kind' && token.id === LOOSE) return icon(<Images />)
   if (token.k === 'kind') return icon(token.id === KIND.org ? <Contact /> : <Users />)
   if (token.k === 'like' || token.k === 'stack') return <PictureIcon id={token.id} size={size} />
+  if (token.k === 'pile') return icon(<Stacks />)
   if (token.k === 'area' || (token.k === 'hint' && token.id.startsWith('geo:'))) return icon(<MapPin />)
   if (token.k === 'family') return icon(<Users />)
   if (token.k === 'links') return icon(<Link />)

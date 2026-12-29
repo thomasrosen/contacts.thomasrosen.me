@@ -116,8 +116,10 @@ type Persisted = {
   openSheets: Record<string, SheetLies>
   /** photos: cut to squares instead of whole */
   photoSquares: boolean
-  /** photos that are nearly the same lie on one stack */
+  /** photos lie on stacks, and those in others */
   photoStacks: boolean
+  /** stacks (by id, piles.ts) in which all photos lie side by side, the last ones that were asked for */
+  pilesFlat: string[]
   /** photos: all of them, the albums, or the spots without a name */
   photoPage: PhotoPage
   /** albums: by name, or what one has most to do with first */
@@ -284,6 +286,7 @@ const defaults: Persisted = {
   openSheets: {},
   photoSquares: false,
   photoStacks: true,
+  pilesFlat: [],
   photoPage: 'albums',
   albumSort: 'name',
   connectionSort: { by: 'relevant', desc: true },
@@ -441,7 +444,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docsNotes, inboxGrouped, docScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, pilesFlat, photoPage, albumSort, connectionSort, relevantSort, photoScroll, docsHidden, docsNotes, inboxGrouped, docScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -475,6 +478,7 @@ export const useUi = create<UiState>()(
         openSheets,
         photoSquares,
         photoStacks,
+        pilesFlat,
         photoPage,
         albumSort,
         connectionSort,
