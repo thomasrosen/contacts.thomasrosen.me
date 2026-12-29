@@ -140,12 +140,12 @@ test('App und Server auf dem Computer sind ein Update mit einem Knopf', async ({
   const dialog = page.getByRole('alertdialog')
   await expect(dialog.getByRole('heading', { name: 'Version 98.1.0' })).toBeVisible({ timeout: 15_000 })
   await expect(dialog.getByRole('button')).toHaveText(['Jetzt aktualisieren', 'Später'])
-  const reloaded = page.waitForEvent('load')
   await dialog.getByRole('button', { name: 'Jetzt aktualisieren' }).click()
-  await reloaded
+  // the new page has taken over
+  const waits = () => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting).catch(() => true)
+  await expect.poll(waits, { timeout: 15_000 }).toBe(false)
   await ready(page)
   expect(await page.evaluate(() => [localStorage.getItem('test-taken'), localStorage.getItem('test-server')])).toEqual(['1', 'failed'])
-  expect(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(false)
   await expect(dialog).toHaveCount(0)
 })
 

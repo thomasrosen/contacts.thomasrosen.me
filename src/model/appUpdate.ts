@@ -60,8 +60,7 @@ export async function watchForUpdates() {
   let reloading = false
   // the new version took over, here or in another tab
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    replaced = true
-    if (!old || reloading || withServer) return
+    if (!old || reloading) return
     reloading = true
     location.reload()
   })
@@ -128,31 +127,24 @@ export async function takeUpdate() {
   set({ wanted: true })
 }
 
-/** The server is being taken along: the page waits for it before it reloads. */
-let withServer = false
-/** the new version of the page took over */
-let replaced = false
 let installing: Promise<void> | undefined
 
 /** Lets the new version take over; the page reloads, or the whole app for the computer starts anew. */
 export const installUpdate = () => (installing ??= install())
 async function install() {
-  const page = registration?.waiting
-  withServer = await serverReady().catch(() => false)
-  // before the server, which ends this page when it is there: the next start then has both
-  page?.postMessage({ type: 'SKIP_WAITING' })
-  if (withServer) {
+  if (await serverReady().catch(() => false)) {
+    // first the server, and the page stays the old one meanwhile: a service worker that takes over while the
+    // page goes on asking for things can get stuck, and then nothing loads any more. With the server the
+    // whole app starts anew, and as no page is open then, the new one takes over by itself.
     await desktop!.do('take-update').catch(() => {})
-    const failed = (await desktop!.state()).update.phase === 'failed'
     // it ends by itself now; should it not, the page goes on
-    if (!failed) return void setTimeout(() => location.reload(), 60_000)
-    withServer = false
-    if (!page) {
+    if ((await desktop!.state()).update.phase !== 'failed') await new Promise((resolve) => setTimeout(resolve, 60_000))
+    if (!registration?.waiting) {
       installing = undefined
       return set({ phase: 'failed', wanted: false, snoozed: false })
     }
-    if (replaced) return location.reload()
   }
+  registration?.waiting?.postMessage({ type: 'SKIP_WAITING' })
   // should the browser not say that it took over
   setTimeout(() => location.reload(), 10_000)
 }

@@ -100,7 +100,7 @@ export function UpdatePrompt() {
   const open = !listed && (there.app || there.server || phase === 'failed') && !snoozed && !recording
   const { list, online, inBook } = useUnsent(open && !wanted && !forced), waiting = !!list?.length, doc = currentSync()?.doc
 
-  const news = useNews(open)
+  const news = useNews(open && !wanted && !forced)
 
   if (recording) return null
   if (wanted || (forced && phase !== 'failed'))
