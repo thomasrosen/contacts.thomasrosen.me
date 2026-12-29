@@ -28,12 +28,25 @@ export type OpenTable = {
 export async function openTable(file: Blob, name: string, header?: boolean): Promise<OpenTable> {
   // as long as the table is open: it keeps all of it
   const worker = askWorker<{ n: number; call: TableCall }, { n: number; result?: unknown; error?: string }>(() => new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module', name: locale }), Infinity)
-  const call = async <T>(c: TableCall) => (await worker.ask({ call: c })).result as T
+  let closed = false
+  const close = () => {
+    closed = true
+    worker.stop()
+  }
+  const call = async <T>(c: TableCall): Promise<T> => {
+    try {
+      if (!closed) return (await worker.ask({ call: c })).result as T
+    } catch (err) {
+      if (!closed) throw err
+    }
+    // whoever closed it waits for nothing any more
+    return new Promise<T>(() => {})
+  }
   try {
     const { info, values } = await call<{ info: TableInfo; values: string[][] }>({ do: 'open', file, name, header })
-    return { info, fresh: info, values, ask: (ask) => call({ do: 'ask', ask }), rows: (page) => call({ do: 'rows', page }), close: worker.stop }
+    return { info, fresh: info, values, ask: (ask) => call({ do: 'ask', ask }), rows: (page) => call({ do: 'rows', page }), close }
   } catch (err) {
-    worker.stop()
+    close()
     throw err
   }
 }
