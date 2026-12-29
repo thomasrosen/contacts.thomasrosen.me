@@ -72,7 +72,9 @@ export function deviceName(agent = navigator.userAgent) {
 }
 
 export type Entered = 'wrong' | 'offline' | 'often' | 'old' | 'newer' | Known
-/** Signs in with the password, which is not kept. `mail`: the one of an account of their own, else it is the shared one. */
+/** What somebody signs in with. It is said once and kept nowhere. */
+export type Login = { mail: string; password: string }
+/** Signs in with the password, which is not kept. Without `mail` it is one from before there were accounts, or for setting a server up. */
 export async function enter(address: string, password: string, mail = ''): Promise<Entered> {
   let last: Entered = 'offline'
   for (const url of address ? addressesOf(address) : ['']) {
@@ -86,10 +88,10 @@ export async function enter(address: string, password: string, mail = ''): Promi
 }
 function isIn(url: string, now: Opened, mail: string) {
   ways.set(url, { url, token: now.token, until: Math.min(now.until, Date.now() + TOKEN) })
+  if (mail) localStorage.setItem(MAIL, mail)
   if (!now.person) return
   // whose account it is needs no asking (WhoAmI), and next time only the password is missing
   localStorage.setItem('userId', now.person)
-  localStorage.setItem(MAIL, mail)
 }
 
 /** The address of the account that was signed in with here last. */
@@ -102,20 +104,27 @@ export function takeNewMail() {
   localStorage.removeItem(NEW_MAIL)
   return mail
 }
-/** What a link is for (src/server/accounts.ts). It leads to the server the app comes from. */
-export async function lookAtLink(token: string): Promise<Invited | 'gone' | 'often' | 'offline'> {
-  const res = await fetch('/api/invite', { ...jsonBody({ token }), headers: { 'content-type': 'application/json', ...SAYS } }).catch(() => undefined)
+/** What a link is for (src/server/accounts.ts). `url`: the server that has the account; '' = where the app comes from. */
+export async function lookAtLink(token: string, url = ''): Promise<Invited | 'gone' | 'often' | 'offline'> {
+  const res = await fetch(`${url}/api/invite`, { ...jsonBody({ token }), ...nearby(url), headers: { 'content-type': 'application/json', ...SAYS } }).catch(() => undefined)
   return res?.ok ? ((await res.json()) as Invited) : res?.status === 401 || res?.status === 404 ? 'gone' : res?.status === 429 ? 'often' : 'offline'
 }
 /** Makes the account of a link, and is signed in with it. What it gives is why not. */
-export async function joinWith(token: string, mail: string, password: string) {
-  const now = await signUp(browserSessions, '', token, mail, password, deviceName())
+export async function joinWith(token: string, mail: string, password: string, url = '') {
+  const now = await signUp(browserSessions, url, token, mail, password, deviceName(), nearby(url))
   if (typeof now === 'string') return now === 'wrong' || now === 'old' ? 'gone' : now === 'often' ? 'often' : 'offline'
   if ('why' in now) return now.why
-  isIn('', now, mail)
+  isIn(url, now, mail)
   localStorage.setItem(NEW_MAIL, mail)
-  signInTo({ ...HOME, id: now.server.id })
+  const known = url ? { url, id: now.server.id, name: now.server.name, kind: now.server.kind } : { ...HOME, id: now.server.id }
+  remember(known)
+  signInTo(known)
   return undefined
+}
+/** There is an account now for whoever is signed in already. */
+export function nowHasAccount(mail: string) {
+  localStorage.setItem(MAIL, mail)
+  localStorage.setItem(NEW_MAIL, mail)
 }
 
 /** Ends the session there, and forgets it here. */
@@ -154,7 +163,7 @@ async function exchange(): Promise<string | undefined> {
   }
   const password = localStorage.getItem(OLD)
   if (password === null) return undefined
-  const now = await enter(mainServer().url, password)
+  const now = await enter(mainServer().url, password, lastMail())
   // 'old': for a moment, while a new version goes online
   if (typeof now === 'string' && now !== 'wrong') return undefined
   // a wrong one: without a session the app asks for it

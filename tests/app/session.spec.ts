@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
-import { expect, newPerson, openApp, test } from './app'
-import { PASSWORD, token } from './server'
+import { asAnybody, expect, newPerson, openApp, test } from './app'
+import { MAIL, PASSWORD, token } from './server'
 
 /* Being signed in without the password (src/model/door.ts, src/server/sessions.ts). */
 
@@ -22,7 +22,9 @@ const kept = (page: Page) =>
 const headers = () => ({ 'x-access-key': token() })
 
 test('Anmelden, neu laden, und nirgends steht das Passwort', async ({ page }) => {
+  await asAnybody(page)
   await page.goto('/')
+  await page.getByLabel('E-Mail').fill(MAIL)
   await page.locator('input[type=password]').fill(PASSWORD)
   await page.locator('input[type=password]').press('Enter')
   await expect(page.locator('input[type=password]')).toHaveCount(0)

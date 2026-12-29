@@ -13,11 +13,11 @@ Internet is needed for originals of photos and videos that are not on the device
 
 ## Who sees what
 
-Whoever is signed in sees everything, with an [account of their own](help:accounts) or the shared password. Settings > Servers shows the devices that are signed in and signs out single ones.
+Whoever is signed in with [their account](help:accounts) sees everything. Settings > Servers shows the devices that are signed in and signs out single ones.
 
 ## A server of your own
 
-Besides the cloud, a computer of your own can keep the address book and the originals of all files. The desktop app for Mac and Windows is there for this, to download under Settings > Servers. Servers are connected there, too.
+Besides the cloud, a computer of your own can keep the address book and the originals of all files. The desktop app for Mac and Windows is there for this, to download under Settings > Servers. Servers are connected there, too. As long as it can only be reached on this computer, it needs no account. If it syncs with the cloud, the accounts of the cloud work there.
 
 It can also write down what is said in [recordings](help:recordings) and videos, without the cloud. For this it downloads an AI model of about 600 MB once. As long as it has none, the app offers it at every recording without a transcript, in the browser and on the phone too. Being signed in there is enough. It can also be downloaded and removed under Settings > Developer Tools > AI, or in the settings of the desktop app under “Transcripts”. Only one of the two at a time:
 

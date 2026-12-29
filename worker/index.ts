@@ -4,7 +4,8 @@ import type { WorkersAi } from '../src/server/ai'
 import { ROOM } from '../src/model/room'
 import { AddressBook as Book } from '../src/server/book'
 import { type Client } from '../src/server/bookHost'
-import { Door, IP, noPassword, openWithout, serve } from '../src/server/http'
+import { firstOf } from '../src/server/accounts'
+import { Door, IP, serve } from '../src/server/http'
 import { passwordOf } from '../src/server/password'
 import { shownBy } from '../src/server/sessions'
 import { cut } from './cut'
@@ -18,9 +19,11 @@ import { fingerprint, movedIn, moveIn, plan, readBatch, type MoveCursor, type Mo
 
 interface Env {
   AddressBook: DurableObjectNamespace<AddressBook>
-  /** The shared password, or what `npm run password` made of it. Without one access is open, which only a server on one's own computer does (`openWithout`). */
+  /** E-mail address and password of the super admin, as `npm run account` writes them. Good once: set anew it gives back the way in. */
+  FIRST_ACCOUNT?: string
+  /** Before there were accounts: the shared password. Opens nothing once there is one, and can go then. */
   ACCESS_KEY?: string
-  /** Password of the CardDAV accounts (iPhone); falls back to ACCESS_KEY. */
+  /** Before there were accounts: the password for iPhones; falls back to ACCESS_KEY. */
   CARDDAV_PASSWORD?: string
   /** Photos and files of the library, see src/server/media.ts. */
   MEDIA: R2Bucket
@@ -113,6 +116,7 @@ export class AddressBook extends Server<Env> {
       later: (work) => this.ctx.waitUntil(work),
       wakeAt: { get: () => storage.getAlarm(), set: (at) => storage.setAlarm(at) },
       ipOf: (request) => request.headers.get(IP) ?? '',
+      first: firstOf(this.env.FIRST_ACCOUNT),
       password: passwordOf(this.env.ACCESS_KEY),
       davPassword: passwordOf(this.env.CARDDAV_PASSWORD || this.env.ACCESS_KEY),
     })
@@ -146,8 +150,6 @@ export class AddressBook extends Server<Env> {
 const door = new Door()
 export default {
   fetch: (request, env, ctx) => {
-    // the secret is gone, or was never set: closed, not open
-    if (!env.ACCESS_KEY && !openWithout(new URL(request.url).hostname)) return noPassword()
     return serve(request, {
       door,
       toBook: async (req) => {

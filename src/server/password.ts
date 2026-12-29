@@ -85,6 +85,8 @@ export class Guesses {
   }
 }
 
+export const isHashed = (stored: string) => HASHED.test(stored)
+
 /** undefined: there is no password. */
 export function passwordOf(stored: string | undefined): Password | undefined {
   if (!stored) return undefined

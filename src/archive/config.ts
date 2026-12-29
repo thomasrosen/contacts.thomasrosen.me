@@ -5,6 +5,7 @@ import { homedir, hostname } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { uid } from '../model/ids'
+import type { First } from '../server/accounts'
 import type { Frees } from '../server/homes'
 import type { ServerKind } from '../server/kinds'
 import type { R2 } from './r2'
@@ -32,7 +33,9 @@ export type Config = {
   r2?: R2
   folder: string
   port: number
-  /** of this server: only a hash of it */
+  /** the first account of a server that has its own (`leaderOf`): e-mail address and a hash of the password. Good once (src/server/accounts.ts). */
+  first?: First
+  /** up to 1.38: the password of this server, only a hash of it. Opens nothing once there is an account. */
   password: string
   /** false: only this computer reaches it */
   network: boolean
@@ -105,7 +108,10 @@ export function writeWhole(file: string, text: string, mode?: number) {
   renameSync(`${file}.new`, file)
 }
 const ABOUT = `# Contacts: das Archiv auf diesem Computer. Nach einer Änderung neu starten.
-# Hier steht kein Passwort: Das des Archivs nur als Prüfsumme, das der Cloud wird nicht aufbewahrt.
+# Hier steht kein Passwort: Das des ersten Kontos (first) nur als Prüfsumme, das der Cloud wird nicht aufbewahrt.
+#
+# Konten: Mit einer Cloud gelten deren Konten auch hier. Ohne Cloud braucht es ein eigenes, sobald andere Geräte
+# herkommen sollen: set --mail adresse --password …
 #
 # database: cloud = das Adressbuch der Cloud, hier liegt eine Kopie. local = ein eigenes auf diesem Computer.
 #

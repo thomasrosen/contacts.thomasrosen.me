@@ -1,31 +1,36 @@
 ---
-about: Wie jede Person ein eigenes Konto mit eigenem Passwort bekommt und was gilt, wenn es vergessen ist.
-words: Konto, Anmeldung, anmelden, Passwort vergessen, Einladung, Einladungslink, Super-Admin, Zugang
+about: Wie jede Person ihr eigenes Konto bekommt, wo es gilt und was gilt, wenn das Passwort vergessen ist.
+words: Konto, Anmeldung, anmelden, Passwort vergessen, gemeinsames Passwort, Einladung, Einladungslink, Super-Admin, Zugang, einrichten
 see: servers, iphone
 ---
 # Konten und Passwörter
 
-Jede Person kann ein eigenes Konto haben. Sie meldet sich dann mit ihrer E-Mail-Adresse und ihrem eigenen Passwort an, und die App weiß gleich, wer sie ist. Das gemeinsame Passwort gilt daneben weiter.
+Alle melden sich mit ihrer E-Mail-Adresse und ihrem eigenen Passwort an. Ein gemeinsames Passwort gibt es nicht. Programme und KIs bekommen einen API-Schlüssel statt eines Kontos.
 
 ## Das erste Konto
 
-Einstellungen > Server > „Konten“. Wer das erste Konto anlegt, ist Super-Admin. Nur Super-Admins laden andere ein und nehmen Konten weg. Der letzte Super-Admin bleibt.
+Es entsteht, wenn ein Server eingerichtet wird, und gehört dem Super-Admin. Nur Super-Admins laden andere ein und nehmen Konten weg. Der letzte Super-Admin bleibt.
+
+Die Desktop-App braucht kein Konto, solange ihr Server nur auf diesem Computer erreichbar ist. Sie fragt danach, wenn du ihn unter „Erreichbar für“ für andere Geräte öffnest.
 
 ## Andere einladen
 
-1. „Konto hinzufügen“ und die Person aus dem Adressbuch wählen.
+1. Einstellungen > Server > „Konten“ > „Konto hinzufügen“ und die Person aus dem Adressbuch wählen.
 2. Den Link nur dieser Person schicken. Er gilt einmal und 7 Tage.
 3. Sie öffnet ihn, wählt ein Passwort mit mindestens 10 Zeichen und ist angemeldet.
 
-Zum Anmelden gilt jede E-Mail-Adresse, die auf der eigenen Karte steht.
+Zum Anmelden gilt jede E-Mail-Adresse, die auf der eigenen Karte steht. Dasselbe Konto gilt auf dem [iPhone](help:iphone) und auf jedem eigenen Server, der mit der Cloud synchronisiert.
+
+## Bisher mit dem gemeinsamen Passwort angemeldet
+
+Du bleibst angemeldet und wählst beim nächsten Öffnen einmal dein eigenes Passwort. Dafür sind 14 Tage Zeit, danach braucht es eine Einladung.
 
 ## Passwort vergessen
 
-Ein Super-Admin schickt einen neuen Link. Ein geändertes Passwort meldet die anderen Geräte dieses Kontos ab.
+Ein Super-Admin schickt einen neuen Link. Ein geändertes Passwort meldet die anderen Geräte dieses Kontos ab. Hat der einzige Super-Admin seines vergessen, hilft nur, wer den Server eingerichtet hat.
 
 ## Was nicht geht
 
 - Mit einem Konto nur einen Teil sehen: Wer angemeldet ist, sieht und ändert das ganze Adressbuch.
-- Sich mit dem Konto bei einem eigenen Server oder für die [Kontakte auf dem iPhone](help:iphone) anmelden. Dort gilt das gemeinsame Passwort.
 - Codes per E-Mail oder SMS, Passkeys und die Bestätigung auf einem zweiten Gerät.
 - Konten über die API oder eine KI verwalten.

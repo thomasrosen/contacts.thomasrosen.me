@@ -1,15 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import type * as Y from 'yjs'
 import { Check, Copy, Loader, Link, Share, Trash } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useApp } from '@/context'
+import { useOutside } from '@/hooks/useOutside'
 import { tr } from '@/i18n'
 import { endSplash } from '@/lib/splash'
 import { MIN_PASSWORD, type Account, type Accounts, type Invited } from '@/model/account'
-import { askMain, joinWith, lookAtLink, nowSignedIn, takeNewMail } from '@/model/door'
+import { askMain, joinWith, lookAtLink, nowHasAccount, nowSignedIn, takeNewMail } from '@/model/door'
+import { mainIsHere } from '@/model/desktop'
 import { addProp, displayName, getThing, propsOf, propValue } from '@/model/ops'
 import { KIND } from '@/model/schema'
+import { addressOf } from '@/model/servers'
 import { ConfirmDialog } from './ConfirmDialog'
 import { fmtTime } from './Fields'
 import { Group } from './Grouped'
@@ -24,12 +28,17 @@ import { ThingIcon } from './photo/things'
  * and the page behind such a link.
  */
 
-const WHY = { password: 'accounts.password-short', mail: 'accounts.mail-wrong', taken: 'accounts.mail-taken', wrong: 'app.password-wrong', gone: 'accounts.link-gone', last: 'accounts.last', often: 'app.password-often', offline: 'servers.unreachable' } as const
+const WHY = { password: 'accounts.password-short', mail: 'accounts.mail-wrong', taken: 'accounts.mail-taken', wrong: 'accounts.password-old-wrong', gone: 'accounts.link-gone', last: 'accounts.last', has: 'accounts.has', often: 'app.password-often', offline: 'servers.unreachable' } as const
 type Problem = keyof typeof WHY
 const LINK = '#einladung='
 /** The link somebody opened, until it is used. */
 export const linkOpened = () => (location.hash.startsWith(LINK) ? location.hash.slice(LINK.length) : '')
-const linkTo = (token: string) => `${location.origin}/${LINK}${token}`
+/** `at`: the server that has the accounts, if it is not where the app comes from. */
+const linkTo = (token: string, at: string) => `${location.origin}/${LINK}${token}${at && `@${at}`}`
+const partsOf = (link: string) => {
+  const [token, at = ''] = decodeURIComponent(link).split(/@(.*)/s)
+  return { token, url: at && (addressOf(at) ?? '') }
+}
 
 /** `undefined` as an answer: it did not work, and `why` says so. */
 async function say<T>(path: string, body?: object): Promise<{ data?: T; why?: Problem }> {
@@ -82,11 +91,12 @@ function AccountForm({ mail: first = '', old, action, onSubmit }: { mail?: strin
 
 /** The link just made for somebody. It is shown only now: the server keeps nothing it could be read from. */
 function NewLink({ name, token }: { name: string; token: string }) {
-  const [copied, setCopied] = useState(false), url = linkTo(token)
+  const [copied, setCopied] = useState(false), at = useOutside(), url = linkTo(token, at.own ? at.url : '')
   return (
     <Group title={tr('accounts.link-for', { name })}>
       <div className="grid gap-3 px-3 py-3 text-sm">
         <p className="text-muted-foreground">{tr('accounts.link-about')}</p>
+        {at.onlyHere && <p className="text-amber-700 dark:text-amber-400">{tr('accounts.link-only-here')}</p>}
         <p className="font-mono text-xs break-all select-all">{url}</p>
         <div className="flex gap-2">
           <Button className="flex-1" onClick={() => void navigator.clipboard.writeText(url).then(() => setCopied(true))}>
@@ -103,7 +113,7 @@ function NewLink({ name, token }: { name: string; token: string }) {
   )
 }
 
-/** Who may sign in with a password of their own. The super admin invites and takes away, the others only see it. */
+/** Who may sign in. The super admin invites and takes away, the others only see it. */
 export function AccountList() {
   const { doc, user } = useApp(), [now, setNow] = useAccounts()
   const [link, setLink] = useState<{ name: string; token: string }>(), [gone, setGone] = useState<Account>(), [why, setWhy] = useState<Problem>(), [changing, setChanging] = useState<'open' | 'done'>()
@@ -113,17 +123,19 @@ export function AccountList() {
     return t ? displayName(t) : other
   }
   if (now.first) {
-    const mail = propsOf(getThing(doc, user), 'email').map(([, p]) => propValue(p).trim())[0]
     return (
       <Group title={tr('accounts.first-title')}>
         <div className="grid gap-3 px-3 py-3">
           <p className="text-sm text-muted-foreground">{tr('accounts.first-about', { name: nameOf(user) })}</p>
           <AccountForm
-            mail={mail}
+            mail={mailOnCard(doc, user)}
             action={tr('accounts.create')}
-            onSubmit={async (at, password) => {
-              const { data, why } = await say<Accounts>('/api/accounts/first', { person: user, name: nameOf(user), mail: at, password })
-              if (data) setNow(data)
+            onSubmit={async (mail, password) => {
+              const { data, why } = await say<Accounts>('/api/accounts/first', { person: user, name: nameOf(user), mail, password })
+              if (data) {
+                nowHasAccount(mail)
+                setNow(data)
+              }
               return why
             }}
           />
@@ -142,6 +154,7 @@ export function AccountList() {
   return (
     <>
       {link && <NewLink key={link.token} {...link} />}
+      {now.from && <p className="mx-6 mb-4 text-sm text-muted-foreground">{tr('accounts.from', { name: now.from })}</p>}
       <Group>
         {now.accounts.map((a) => {
           const name = nameOf(a.person, a.name)
@@ -171,7 +184,7 @@ export function AccountList() {
         {now.admin && <PersonPicker label={tr('accounts.add')} exclude={now.accounts.map((a) => a.person)} kinds={[KIND.person]} onPick={(id) => void invite(id, nameOf(id))} />}
       </Group>
       {why && <p role="alert" className="mx-6 mb-4 text-sm text-destructive">{tr(WHY[why])}</p>}
-      {now.own && (
+      {now.own && !now.from && (
         <Group>
           {changing === 'open' ? (
             <div className="px-3 py-3">
@@ -209,19 +222,81 @@ export function AccountList() {
   )
 }
 
+const mailOnCard = (doc: Y.Doc, user: string) => propsOf(getThing(doc, user), 'email').map(([, p]) => propValue(p).trim()).find(Boolean)
+
+type Todo = NonNullable<Accounts['todo']>
+/** Whether whoever uses the app still has to make an account. Asked once they are known, and again when the connection is back. */
+export function useAccountTodo(doc: Y.Doc, user: string): [Todo | undefined, (t: Todo | undefined) => void] {
+  const [todo, setTodo] = useState<Todo>()
+  useEffect(() => {
+    if (!user) return
+    let on = true
+    const look = async () => {
+      const { data } = await say<Accounts>('/api/accounts')
+      if (!on || !data) return
+      // the app on this computer needs none for the server there
+      if (!data.given) return setTodo(mainIsHere() ? undefined : data.todo)
+      // e-mail address and password were said when the server was set up: only who that is was missing
+      const mail = (await say<Accounts>('/api/accounts/first', { person: user, name: displayName(getThing(doc, user)) })).data?.accounts.find((a) => a.person === user)?.mail
+      if (mail) nowHasAccount(mail)
+    }
+    void look()
+    addEventListener('online', look)
+    return () => {
+      on = false
+      removeEventListener('online', look)
+    }
+  }, [doc, user])
+  return [user ? todo : undefined, setTodo]
+}
+/** Before anything else: e-mail address and a password of their own. first: with it the server is set up. claim: the shared password there was before is gone. */
+export function OwnAccount({ todo, onDone, onOther, onLeave }: { todo: Todo; onDone: () => void; /** that is somebody else */ onOther: () => void; /** to the sign-in */ onLeave: () => void }) {
+  const { doc, user } = useApp(), name = displayName(getThing(doc, user)), [has, setHas] = useState(false)
+  return (
+    <Card>
+      <h1 className="text-lg font-semibold">{tr('accounts.first-title')}</h1>
+      <p className="text-sm text-muted-foreground">{has ? tr('accounts.has', { name }) : tr(todo === 'first' ? 'accounts.first-about' : 'accounts.claim-about', { name })}</p>
+      {has ? (
+        <Button onClick={onLeave}>{tr('accounts.to-app')}</Button>
+      ) : (
+        <AccountForm
+          mail={mailOnCard(doc, user)}
+          action={tr('accounts.create')}
+          onSubmit={async (mail, password) => {
+            const { data, why } = await say<Accounts>(`/api/accounts/${todo}`, { person: user, name, mail, password })
+            if (why === 'has') return void setHas(true)
+            if (data) {
+              nowHasAccount(mail)
+              onDone()
+            }
+            return why
+          }}
+        />
+      )}
+      <Button variant="ghost" onClick={onOther}>{tr('accounts.not-me', { name })}</Button>
+    </Card>
+  )
+}
+const Card = ({ children }: { children: ReactNode }) => (
+  <div className="flex h-full items-center justify-center overflow-y-auto bg-muted/30 p-4">
+    <div className="my-auto grid w-full max-w-80 gap-3 rounded-2xl border bg-background p-6 shadow-sm">
+      <img src="/icon.svg" alt="" className="size-12 rounded-xl" />
+      {children}
+    </div>
+  </div>
+)
+
 /** Behind a link: whose account it is, and a password for it. Then this browser is signed in. */
-export function InvitePage({ token, onDone, onLeave }: { token: string; onDone: (since: string) => void; onLeave: () => void }) {
-  const [who, setWho] = useState<Invited | Problem>()
+export function InvitePage({ link, onDone, onLeave }: { link: string; onDone: (since: string) => void; onLeave: () => void }) {
+  const [who, setWho] = useState<Invited | Problem>(), { token, url } = partsOf(link)
   useEffect(endSplash, [])
   useEffect(() => {
     let on = true
-    void lookAtLink(token).then((x) => on && setWho(x))
+    void lookAtLink(token, url).then((x) => on && setWho(x))
     return () => void (on = false)
-  }, [token])
+  }, [token, url])
   return (
-    <div className="flex h-full items-center justify-center bg-muted/30 p-4">
-      <div className="grid w-full max-w-80 gap-3 rounded-2xl border bg-background p-6 shadow-sm">
-        <img src="/icon.svg" alt="" className="size-12 rounded-xl" />
+    <Card>
         {!who ? (
           <Loader className="size-4 animate-spin" />
         ) : typeof who === 'string' ? (
@@ -237,15 +312,14 @@ export function InvitePage({ token, onDone, onLeave }: { token: string; onDone: 
               mail={who.mail}
               action={tr('accounts.create')}
               onSubmit={async (mail, password) => {
-                const why = await joinWith(token, mail, password)
+                const why = await joinWith(token, mail, password, url)
                 if (!why) onDone(nowSignedIn())
                 return why
               }}
             />
           </>
         )}
-      </div>
-    </div>
+    </Card>
   )
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { Check, ChevronDown, Copy, Database, Dice, HardDrive, Loader, TriangleAlert, X } from '@/components/icons'
+import { Check, ChevronDown, Database, HardDrive, Loader, TriangleAlert, X } from '@/components/icons'
 import { textOfLine } from '@/archive/lines'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -8,14 +8,14 @@ import type { Change, DesktopState } from '@/desktop/bridge'
 import { tr } from '@/i18n'
 import { fmtBytes } from '@/lib/bytes'
 import { endSplash } from '@/lib/splash'
-import { desktop, isAgain, isLocal, isNew, linkedOf, randomPassword, setUpDone, signInHere, useDesktop } from '@/model/desktop'
-import { leave, nowSignedIn } from '@/model/door'
+import { desktop, isAgain, isLocal, isNew, hasAccount, linkedOf, setUpDone, signInHere, useDesktop } from '@/model/desktop'
+import { MIN_PASSWORD } from '@/model/account'
+import { lastMail, leave, nowSignedIn, type Login } from '@/model/door'
 import { displayName, getThing } from '@/model/ops'
 import { remember, signInTo, strip, type Known } from '@/model/servers'
 import { useApp } from '@/context'
 import { ChoiceRow, SettingRow, SwitchRow } from './calendar/setting-row'
 import { AddRow, Group } from './Grouped'
-import { IconButton } from './IconButton'
 import { ListRow, RowText } from './ListRow'
 import { Notice } from './Notice'
 import { ServerFacts, ServerSpace, type ServerRow } from './ServerList'
@@ -42,13 +42,15 @@ const About = ({ children }: { children: ReactNode }) => <p className="px-3 py-2
 const field = 'h-9 min-w-0 flex-1 text-base md:text-sm'
 
 type R2 = { account: string; bucket: string; key: string; secret: string; endpoint?: string }
-type Form = { files: 'here' | 'cloud'; folder: string; database: 'cloud' | 'local'; cloudPassword: string; name: string; password: string; /** 'here', 'all' or one of the addresses of this computer */ host: string; kind: 'archive' | 'relay'; copies: string; r2On: boolean; r2: R2; port: string; ignore: string; apps: string; as: string; cert: string; key: string; deletes: boolean; /** only videos */ deletesVideos: boolean; /** the model that writes down what is said; '': none; undefined: as it is, it can also be changed under "KI" */ speech?: string }
+type Form = { files: 'here' | 'cloud'; folder: string; database: 'cloud' | 'local'; /** the account at the cloud */ cloudMail: string; cloudPassword: string; name: string; /** the first account of this server */ mail: string; password: string; /** 'here', 'all' or one of the addresses of this computer */ host: string; kind: 'archive' | 'relay'; copies: string; r2On: boolean; r2: R2; port: string; ignore: string; apps: string; as: string; cert: string; key: string; deletes: boolean; /** only videos */ deletesVideos: boolean; /** the model that writes down what is said; '': none; undefined: as it is, it can also be changed under "KI" */ speech?: string }
 const formOf = ({ settings, report: r }: DesktopState): Form => ({
   files: settings.server ? 'here' : 'cloud',
   folder: r?.folder ?? '',
   database: r?.database ?? 'cloud',
+  cloudMail: lastMail(),
   cloudPassword: '',
   name: r?.name ?? '',
+  mail: '',
   password: '',
   host: !r?.network ? 'here' : (r.config?.host ?? 'all'),
   kind: r?.config?.kind ?? 'archive',
@@ -181,8 +183,8 @@ function Advanced({ form, set, local, running }: { local: boolean; running: bool
   )
 }
 
-/** `password`: for the server on this computer, which signs in by itself; only until it is saved. */
-type Added = Known & { password: string }
+/** `login`: for the server on this computer, which signs in by itself; only until it is saved. */
+type Added = Known & { login: Login }
 /** Servers besides this computer, before anything is saved. */
 function Servers({ list, onChange }: { list: Added[]; onChange: (list: Added[]) => void }) {
   const [adding, setAdding] = useState(false)
@@ -207,7 +209,7 @@ function Servers({ list, onChange }: { list: Added[]; onChange: (list: Added[]) 
       ))}
       <About>{list.length > 1 ? tr('desktop.servers-more') : tr('desktop.servers-about')}</About>
       {adding ? (
-        <ServerForm first={list.some((s) => !s.url) ? '' : location.host} onFound={(s, password) => onChange([...list.filter((x) => x.url !== s.url && (!s.id || x.id !== s.id)), { ...s, password }])} onDone={() => setAdding(false)} />
+        <ServerForm first={list.some((s) => !s.url) ? '' : location.host} onFound={(s, login) => onChange([...list.filter((x) => x.url !== s.url && (!s.id || x.id !== s.id)), { ...s, login }])} onDone={() => setAdding(false)} />
       ) : (
         <AddRow label={tr('servers.add')} onClick={() => setAdding(true)} />
       )}
@@ -240,7 +242,7 @@ function Running({ r }: { r: Report }) {
 function Reach({ r }: { r: Report }) {
   if (!r.addresses?.length) return null
   // with and without https it is the same address: only the one browsers take
-  const here = r.addresses.filter((a) => /\/\/localhost:/.test(a)).slice(0, 1), away = r.password ? r.addresses.filter((a) => !/\/\/localhost:/.test(a)) : []
+  const here = r.addresses.filter((a) => /\/\/localhost:/.test(a)).slice(0, 1), away = hasAccount(r) ? r.addresses.filter((a) => !/\/\/localhost:/.test(a)) : []
   return (
     <>
       <SettingRow label={tr('desktop.address-here')} className="items-start py-3">
@@ -257,8 +259,8 @@ function Reach({ r }: { r: Report }) {
 }
 
 /** What is set, with a button to save. `first`: nothing is set yet, and nobody is signed in. */
-function DesktopForm({ state, first, between, onDone }: { state: DesktopState; first?: boolean; /** below whether it runs */ between?: ReactNode; onDone: (since?: string) => void }) {
-  const [form, setForm] = useState<Form>(() => (first ? { ...formOf(state), files: 'here' } : formOf(state))), [error, setError] = useState(''), [busy, setBusy] = useState(false), [made, setMade] = useState(false), [copied, setCopied] = useState(false), [asking, setAsking] = useState(false), [servers, setServers] = useState<Added[]>([]), id = useId()
+function DesktopForm({ state, first, who, between, onDone }: { state: DesktopState; first?: boolean; /** who uses the app: the first account is theirs */ who?: { person: string; name: string }; /** below whether it runs */ between?: ReactNode; onDone: (since?: string) => void }) {
+  const [form, setForm] = useState<Form>(() => (first ? { ...formOf(state), files: 'here' } : formOf(state))), [error, setError] = useState(''), [busy, setBusy] = useState(false), [asking, setAsking] = useState(false), [servers, setServers] = useState<Added[]>([]), id = useId()
   /** the folder somebody said yes to, and what goes on with a yes */
   const [sorted, setSorted] = useState(''), [sorting, setSorting] = useState<{ yes: () => void }>()
   const set = (more: Partial<Form>) => (setForm((f) => ({ ...f, ...more })), setError(''))
@@ -267,6 +269,8 @@ function DesktopForm({ state, first, between, onDone }: { state: DesktopState; f
   const { report: r, settings } = state, here = form.files === 'here', local = first ? !main : isLocal(state), network = form.host !== 'here', changed = first || JSON.stringify(form) !== JSON.stringify(formOf(state))
   // the session at the server it is kept the same with is over
   const askCloud = !first && here && !local && !!r?.folder && !r.signedIn
+  // with a cloud its accounts are good here, too
+  const own = form.kind === 'relay' || !(first ? servers.some((s) => s.kind === 'relay') : r?.database === 'cloud' || linkedOf(state)?.some((s) => s.kind === 'relay')), asksAccount = network && own && !hasAccount(r)
   /** The one that is in use already is not asked about. */
   const asks = async (folder: string) => form.kind === 'archive' && sorted !== folder && (first || folder !== r?.folder || r.config?.kind === 'relay') && !!(await desktop?.asksToSort?.(folder))
   const choose = async () => {
@@ -276,11 +280,11 @@ function DesktopForm({ state, first, between, onDone }: { state: DesktopState; f
     if (!(await asks(folder))) return take()
     setSorting({ yes: () => (setSorted(folder), take()) })
   }
-  const missing = here && !form.folder ? tr('desktop.folder-missing') : here && network && !form.password && !r?.password ? tr('desktop.password-missing') : !here && local ? tr('desktop.needs-here') : ''
+  const missing = here && !form.folder ? tr('desktop.folder-missing') : here && asksAccount && (!form.mail.trim() || form.password.length < MIN_PASSWORD) ? tr('desktop.account-missing', { n: MIN_PASSWORD }) : !here && local ? tr('desktop.needs-here') : ''
 
   async function save(sort: boolean) {
     if (here) {
-      const word = first ? main?.password : askCloud ? form.cloudPassword : ''
+      const login = first ? main?.login : askCloud && form.cloudPassword ? { mail: form.cloudMail, password: form.cloudPassword } : undefined
       const change: Change = {
         folder: form.folder,
         ...(sort ? { sort: 'true' } : {}),
@@ -293,9 +297,9 @@ function DesktopForm({ state, first, between, onDone }: { state: DesktopState; f
         copies: form.copies,
         files: form.kind === 'relay' && form.r2On ? 'r2' : 'folder',
         ...(form.kind === 'relay' && form.r2On ? { r2: form.r2 } : {}),
-        ...(form.password ? { password: form.password } : {}),
+        ...(asksAccount ? { mail: form.mail.trim(), password: form.password, ...(who ? { person: who.person, 'person-name': who.name } : {}) } : {}),
         ...(main ? { cloud: main.url || location.origin } : {}),
-        ...(word ? { 'cloud-password': word } : {}),
+        ...(login ? { 'cloud-mail': login.mail, 'cloud-password': login.password } : {}),
         // an older server does not say them
         ...(!first && r?.config ? { as: form.as, ignore: listOf(form.ignore), apps: [...new Set([location.origin, ...listOf(form.apps)])], https: form.cert ? { cert: form.cert, key: form.key } : null, 'delete-in-cloud': form.deletes ? 'true' : form.deletesVideos ? 'videos' : 'false' } : {}),
         ...(r?.speech && form.speech !== undefined ? { speech: form.speech } : {}),
@@ -304,16 +308,16 @@ function DesktopForm({ state, first, between, onDone }: { state: DesktopState; f
       if (why) return setError(why)
       // everything is kept the same with the others, too
       for (const other of first ? servers.filter((x) => x !== main) : []) {
-        const not = await desktop!.setServer({ folder: form.folder, server: other.url || location.origin, 'server-password': other.password })
+        const not = await desktop!.setServer({ folder: form.folder, server: other.url || location.origin, 'server-mail': other.login.mail, 'server-password': other.login.password })
         if (not) return setError(`${other.name}: ${not}`)
       }
     } else if (settings.server) await desktop!.setApp({ server: false })
     if (!first) return onDone()
     setUpDone()
-    for (const { password: _, ...s } of servers) remember(s.url === main?.url ? strip(s) : s)
+    for (const { login: _, ...s } of servers) remember(s.url === main?.url ? strip(s) : s)
     // with an address book that is only here DesktopStart goes on
     if (!main) return onDone()
-    const { password: _, ...known } = main
+    const { login: _, ...known } = main
     signInTo(known)
     onDone(nowSignedIn())
   }
@@ -371,28 +375,26 @@ function DesktopForm({ state, first, between, onDone }: { state: DesktopState; f
                 <span className="text-muted-foreground">{first || r?.database !== 'cloud' ? tr('desktop.database-here') : tr('archive.cloud')}</span>
               </SettingRow>
               {askCloud && (
-                <SettingRow label={tr('archive.cloud-password')}>
-                  <Input type="password" autoComplete="current-password" aria-label={tr('archive.cloud-password')} className={field} value={form.cloudPassword} onChange={(e) => set({ cloudPassword: e.target.value })} />
-                </SettingRow>
+                <>
+                  <TextRow label={tr('common.email')} type="email" value={form.cloudMail} onChange={(cloudMail) => set({ cloudMail })} />
+                  <TextRow label={tr('archive.cloud-password')} type="password" value={form.cloudPassword} onChange={(cloudPassword) => set({ cloudPassword })} />
+                </>
               )}
             </Group>
             <Group title={tr('desktop.access')}>
               <SettingRow label={tr('archive.name')}>
                 <Input aria-label={tr('archive.name')} className={field} value={form.name} onChange={(e) => set({ name: e.target.value })} />
               </SettingRow>
-              <SettingRow label={tr('archive.password')}>
-                <Input type={made ? 'text' : 'password'} autoComplete="new-password" aria-label={tr('archive.password')} placeholder={r?.password ? tr('archive.unchanged') : ''} className={field} value={form.password} onChange={(e) => (set({ password: e.target.value }), setMade(false))} />
-                <IconButton title={tr('desktop.random')} onClick={() => (set({ password: randomPassword() }), setMade(true), setCopied(false))}>
-                  <Dice />
-                </IconButton>
-                {form.password && (
-                  <IconButton title={copied ? tr('common.copied') : tr('common.copy')} onClick={() => void navigator.clipboard.writeText(form.password).then(() => setCopied(true))}>
-                    {copied ? <Check /> : <Copy />}
-                  </IconButton>
-                )}
-              </SettingRow>
-              {made && <About>{tr('desktop.password-copy')}</About>}
               <ChoiceRow label={tr('desktop.host')} value={form.host} options={hosts} onChange={(host) => set({ host })} />
+              {asksAccount ? (
+                <>
+                  <About>{tr('desktop.account-about')}</About>
+                  <TextRow label={tr('common.email')} type="email" value={form.mail} onChange={(mail) => set({ mail })} />
+                  <TextRow label={tr('common.password')} type="password" value={form.password} onChange={(password) => set({ password })} />
+                </>
+              ) : (
+                network && <About>{tr(own ? 'desktop.account-own' : 'desktop.account-cloud')}</About>
+              )}
               <TextRow label={tr('desktop.port')} inputMode="numeric" value={form.port} onChange={(port) => set({ port })} />
               {!first && settings.server && r && <Reach r={r} />}
             </Group>
@@ -443,11 +445,11 @@ function DesktopForm({ state, first, between, onDone }: { state: DesktopState; f
 
 /** The server on this computer: whether it runs, how much is on it, and everything that was asked when it was set up. */
 export function ComputerPage({ state, row }: { state: DesktopState; row: ServerRow }) {
-  const [saved, setSaved] = useState(0)
+  const [saved, setSaved] = useState(0), { doc, user } = useApp(), who = user ? { person: user, name: displayName(getThing(doc, user)) } : undefined
   return (
     <>
       {/* begins anew with what is set once the server said it */}
-      <DesktopForm key={`${saved} ${state.settings.server} ${state.report?.folder} ${state.report?.database} ${state.report?.name} ${state.report?.network} ${JSON.stringify(state.report?.config)}`} state={state} between={state.settings.server && <ServerSpace row={row} />} onDone={() => setSaved((n) => n + 1)} />
+      <DesktopForm key={`${saved} ${state.settings.server} ${state.report?.folder} ${state.report?.database} ${state.report?.name} ${state.report?.network} ${JSON.stringify(state.report?.config)}`} state={state} who={who} between={state.settings.server && <ServerSpace row={row} />} onDone={() => setSaved((n) => n + 1)} />
       {state.settings.server && <ServerFacts row={row} />}
     </>
   )

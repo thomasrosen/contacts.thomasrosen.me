@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { tr } from '@/i18n'
 import { fmtBytes } from '@/lib/bytes'
 import { cn } from '@/lib/utils'
-import { enter, usedAt } from '@/model/door'
+import { enter, lastMail, usedAt, type Login } from '@/model/door'
 import type { Media } from '@/model/media'
 import { addressOf, forgetServer, HOME, knownServers, mainHas, mainServer, onServers, remember, sourceOf, type Known } from '@/model/servers'
 import type { ServerInfo, Used } from '@/server/homes'
@@ -100,7 +100,9 @@ export function Addresses({ list }: { list: string[] }) {
 }
 
 /** Why signing in did not work. */
-export const ENTER_ERRORS = { wrong: 'app.password-wrong', offline: 'servers.unreachable', often: 'app.password-often', old: 'servers.outdated', newer: 'servers.newer' } as const
+const ENTER_ERRORS = { wrong: 'app.password-wrong', offline: 'servers.unreachable', often: 'app.password-often', old: 'servers.outdated', newer: 'servers.newer' } as const
+/** In words. Without an e-mail address a password hardly opens anything any more. */
+export const enterError = (why: keyof typeof ENTER_ERRORS, mail: string) => tr(why === 'wrong' && !mail.trim() ? 'app.mail-missing' : ENTER_ERRORS[why])
 
 /** The same, asked from there. */
 export function UsedAt({ url }: { url: string }) {
@@ -113,22 +115,23 @@ export function UsedAt({ url }: { url: string }) {
   return used ? <UsedBy used={used} /> : null
 }
 
-/** Address and password of another server, tried at once. What is wrong stays to be corrected. */
-export function ServerForm({ first, onDone, onFound = remember }: { first: string; /** instead of putting it on the list */ onFound?: (s: Known, password: string) => void; onDone: () => void }) {
-  const [address, setAddress] = useState(first), [password, setPassword] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false)
+/** Address of another server, and the account there, tried at once. What is wrong stays to be corrected. */
+export function ServerForm({ first, onDone, onFound = remember }: { first: string; /** instead of putting it on the list */ onFound?: (s: Known, login: Login) => void; onDone: () => void }) {
+  const [address, setAddress] = useState(first), [mail, setMail] = useState(lastMail), [password, setPassword] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     const url = addressOf(address)
     if (!url) return setError(tr('servers.address-wrong'))
     setBusy(true)
-    const found = await enter(hostOf(url) === location.host ? '' : url, password).finally(() => setBusy(false))
-    if (typeof found === 'string') return setError(tr(ENTER_ERRORS[found]))
-    onFound(found, password)
+    const found = await enter(hostOf(url) === location.host ? '' : url, password, mail.trim()).finally(() => setBusy(false))
+    if (typeof found === 'string') return setError(enterError(found, mail))
+    onFound(found, { mail: mail.trim(), password })
     onDone()
   }
   return (
     <form onSubmit={submit} className="grid gap-2 px-3 py-2.5">
       <Address value={address} onChange={(a) => (setAddress(a), setError(''))} />
+      <Input type="email" autoComplete="off" autoCapitalize="none" aria-label={tr('common.email')} placeholder={tr('common.email')} className="h-10 text-base" value={mail} onChange={(e) => (setMail(e.target.value), setError(''))} />
       <Input type="password" autoComplete="off" aria-label={tr('common.password')} placeholder={tr('common.password')} className="h-10 text-base" value={password} onChange={(e) => (setPassword(e.target.value), setError(''))} />
       {error && (
         <p className="flex items-start gap-1 text-xs text-amber-700 dark:text-amber-400">

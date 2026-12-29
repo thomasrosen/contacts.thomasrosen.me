@@ -12,6 +12,10 @@
       "de-DE": "Super-Admin",
       "en-GB": "Super Admin"
     },
+    "accounts.claim-about": {
+      "de-DE": "Das gemeinsame Passwort gilt nicht mehr. Wähle dein eigenes, {name}. Damit meldest du dich auch auf anderen Geräten und mit dem iPhone an.",
+      "en-GB": "The shared password no longer works. Choose your own, {name}. You also use it on other devices and on the iPhone."
+    },
     "accounts.create": {
       "de-DE": "Konto anlegen",
       "en-GB": "Create Account"
@@ -21,12 +25,20 @@
       "en-GB": "Link expired"
     },
     "accounts.first-about": {
-      "de-DE": "Du meldest dich dann mit deinem eigenen Passwort an, als {name}. Als Super-Admin lädst du andere ein und nimmst Konten wieder weg. Das gemeinsame Passwort gilt weiter.",
-      "en-GB": "You then sign in with your own password, as {name}. As super admin you invite others and remove accounts. The shared password keeps working."
+      "de-DE": "Du meldest dich dann mit E-Mail-Adresse und Passwort an, als {name}. Als Super-Admin lädst du andere ein und nimmst Konten wieder weg.",
+      "en-GB": "You then sign in with email address and password, as {name}. As super admin you invite others and remove accounts."
     },
     "accounts.first-title": {
       "de-DE": "Dein Konto",
       "en-GB": "Your Account"
+    },
+    "accounts.from": {
+      "de-DE": "Es gelten die Konten von „{name}“. Dort lädst du ein, änderst Passwörter und entfernst Konten.",
+      "en-GB": "The accounts of “{name}” apply. That is where you invite people, change passwords and remove accounts."
+    },
+    "accounts.has": {
+      "de-DE": "Für {name} gibt es schon ein Konto. Melde dich damit an.",
+      "en-GB": "{name} already has an account. Sign in with it."
     },
     "accounts.hello": {
       "de-DE": "Hallo {name}",
@@ -60,6 +72,10 @@
       "de-DE": "Neuer Link für {name}",
       "en-GB": "New Link for {name}"
     },
+    "accounts.link-only-here": {
+      "de-DE": "Dein Server ist nur auf diesem Computer erreichbar. Für andere Geräte: Einstellungen > Dieser Computer > Erreichbar für.",
+      "en-GB": "Your server can only be reached on this computer. For other devices: Settings > This Computer > Reachable For."
+    },
     "accounts.mail-taken": {
       "de-DE": "Diese E-Mail-Adresse gehört schon zu einem anderen Konto.",
       "en-GB": "This email address already belongs to another account."
@@ -67,6 +83,10 @@
     "accounts.mail-wrong": {
       "de-DE": "Das ist keine E-Mail-Adresse.",
       "en-GB": "This is not an email address."
+    },
+    "accounts.not-me": {
+      "de-DE": "Nicht {name}",
+      "en-GB": "Not {name}"
     },
     "accounts.password-about": {
       "de-DE": "Mindestens {n} Zeichen",
@@ -87,6 +107,10 @@
     "accounts.password-old": {
       "de-DE": "Bisheriges Passwort",
       "en-GB": "Current Password"
+    },
+    "accounts.password-old-wrong": {
+      "de-DE": "Das bisherige Passwort stimmt nicht.",
+      "en-GB": "The current password is wrong."
     },
     "accounts.password-short": {
       "de-DE": "Das Passwort braucht mindestens {n} Zeichen.",
@@ -1156,9 +1180,9 @@
       "de-DE": "Beim ersten Mal lädt das Adressbuch aus der Cloud. Dafür fehlt gerade die Verbindung.",
       "en-GB": "The first time, the address book loads from the cloud. There is no connection right now."
     },
-    "app.mail-shared": {
-      "de-DE": "Leer beim gemeinsamen Passwort",
-      "en-GB": "Empty for the shared password"
+    "app.mail-missing": {
+      "de-DE": "Passwort falsch, oder die E-Mail-Adresse fehlt.",
+      "en-GB": "Wrong password, or the email address is missing."
     },
     "app.map-loading": {
       "de-DE": "Karte wird geladen…",
@@ -1181,8 +1205,8 @@
       "en-GB": "Too many wrong passwords. Please wait 10 minutes."
     },
     "app.password-wrong": {
-      "de-DE": "Passwort falsch.",
-      "en-GB": "Wrong password."
+      "de-DE": "E-Mail-Adresse oder Passwort falsch.",
+      "en-GB": "Wrong email address or password."
     },
     "app.reset-confirm": {
       "de-DE": "App auf diesem Gerät komplett zurücksetzen (Cache, gespeicherte Daten)?",
@@ -1193,8 +1217,8 @@
       "en-GB": "Continue"
     },
     "app.signed-out": {
-      "de-DE": "Nicht mehr angemeldet. Bitte das Passwort eingeben.",
-      "en-GB": "No longer signed in. Please enter the password."
+      "de-DE": "Nicht mehr angemeldet. Bitte neu anmelden.",
+      "en-GB": "No longer signed in. Please sign in again."
     },
     "app.trouble-reset": {
       "de-DE": "Probleme? App zurücksetzen",
@@ -1280,6 +1304,10 @@
       "de-DE": "Öffnet sich nichts? Kopiere den Link und öffne ihn in Safari.",
       "en-GB": "Nothing opens? Copy the link and open it in Safari."
     },
+    "appleSync.own-account-first": {
+      "de-DE": "Leg zuerst ein Konto an: Einstellungen > Server > Konten.",
+      "en-GB": "Create an account first: Settings > Server > Accounts."
+    },
     "appleSync.own-network": {
       "de-DE": "Abgeglichen wird im selben Netzwerk, solange der Computer läuft.",
       "en-GB": "Syncs on the same network while the computer is running."
@@ -1288,17 +1316,9 @@
       "de-DE": "Geht nur auf diesem Computer. Für dein iPhone schalte „Auch für andere Geräte im Netzwerk“ ein.",
       "en-GB": "Only works on this computer. For your iPhone, turn on “Also for Other Devices on the Network”."
     },
-    "appleSync.own-password": {
-      "de-DE": "Passwort: das eigene Passwort deines Servers.",
-      "en-GB": "Password: your server’s own password."
-    },
-    "appleSync.own-password-first": {
-      "de-DE": "Gib deinem Server zuerst ein eigenes Passwort: Einstellungen > Dieser Computer.",
-      "en-GB": "First give your server its own password: Settings > This Computer."
-    },
     "appleSync.password-is": {
-      "de-DE": "Passwort: das Passwort zum Synchronisieren.",
-      "en-GB": "Password: the password for syncing."
+      "de-DE": "Passwort: das von deinem Konto.",
+      "en-GB": "Password: the one of your account."
     },
     "appleSync.profile-loaded": {
       "de-DE": "„Profil geladen“",
@@ -1321,12 +1341,16 @@
       "en-GB": "Open the {app} app. The first time can take a moment."
     },
     "appleSync.step-password": {
-      "de-DE": "Gib das Passwort zum Synchronisieren ein. Es ist für Kontakte und Termine dasselbe.",
-      "en-GB": "Enter the password for syncing. It is the same for contacts and events."
+      "de-DE": "Gib das Passwort deines Kontos ein. Für Kontakte und Termine ist es dasselbe.",
+      "en-GB": "Enter the password of your account. It is the same for contacts and events."
     },
     "appleSync.without-profile": {
       "de-DE": "Ohne Profil einrichten",
       "en-GB": "Set Up Without a Profile"
+    },
+    "archive.account-missing": {
+      "de-DE": "Für andere Geräte braucht es ein Konto: --mail und --password.",
+      "en-GB": "Other devices need an account: --mail and --password."
     },
     "archive.all-done": {
       "de-DE": "Alles archiviert",
@@ -1373,16 +1397,16 @@
       "en-GB": "Cloud Password"
     },
     "archive.cloud-rejected": {
-      "de-DE": "Bei {name} abgemeldet. Passwort neu eingeben.",
-      "en-GB": "Signed out of {name}. Enter the password again."
+      "de-DE": "Bei {name} abgemeldet. Neu anmelden.",
+      "en-GB": "Signed out of {name}. Sign in again."
     },
     "archive.cloud-unreachable": {
       "de-DE": "Die Cloud ist nicht erreichbar. Zum Anmelden wird sie gebraucht.",
       "en-GB": "The cloud can’t be reached. It is needed for signing in."
     },
     "archive.cloud-wrong": {
-      "de-DE": "Das Passwort der Cloud stimmt nicht",
-      "en-GB": "The cloud password is wrong"
+      "de-DE": "E-Mail-Adresse oder Passwort stimmen nicht",
+      "en-GB": "Wrong email address or password"
     },
     "archive.database": {
       "de-DE": "Datenbank: cloud = das Adressbuch der Cloud, local = nur auf diesem Computer",
@@ -1435,6 +1459,14 @@
     "archive.login-start": {
       "de-DE": "Beim Anmelden öffnen",
       "en-GB": "Open at Login"
+    },
+    "archive.mail": {
+      "de-DE": "E-Mail-Adresse zum Anmelden",
+      "en-GB": "Email Address for Signing In"
+    },
+    "archive.mail-again": {
+      "de-DE": "E-Mail-Adresse zum Anmelden (leer: bleibt, wie es ist)",
+      "en-GB": "Email Address for Signing In (empty: stays as it is)"
     },
     "archive.n-connected": {
       "de-DE": {
@@ -1562,10 +1594,6 @@
       "de-DE": "Die Datenbank liegt nur auf diesem Computer",
       "en-GB": "The database is only on this computer"
     },
-    "archive.password": {
-      "de-DE": "Eigenes Passwort",
-      "en-GB": "Own Password"
-    },
     "archive.pause": {
       "de-DE": "Anhalten",
       "en-GB": "Pause"
@@ -1683,8 +1711,8 @@
       "en-GB": "Unchanged"
     },
     "archive.usage": {
-      "de-DE": "contacts-archiv init | start | status | set | trust | where\n  --config DATEI  --folder ORDNER  --cloud ADRESSE  --cloud-password …  --password …  --name …  --port …\n  --sort true (Unterordner im Ordner durch Ordner nach Datum ersetzen)\n  --delete-in-cloud true | false (Originale in der Cloud löschen, sobald sie hier liegen; normal false)",
-      "en-GB": "contacts-archiv init | start | status | set | trust | where\n  --config FILE  --folder FOLDER  --cloud ADDRESS  --cloud-password …  --password …  --name …  --port …\n  --sort true (replace subfolders by folders by date)\n  --delete-in-cloud true | false (delete originals in the cloud once they are here; normally false)"
+      "de-DE": "contacts-archiv init | start | status | set | trust | where\n  --config DATEI  --folder ORDNER  --cloud ADRESSE  --cloud-mail …  --cloud-password …  --name …  --port …\n  --mail …  --password … (erstes Konto, nur ohne Cloud)  --network true | false\n  --sort true (Unterordner im Ordner durch Ordner nach Datum ersetzen)\n  --delete-in-cloud true | false (Originale in der Cloud löschen, sobald sie hier liegen; normal false)",
+      "en-GB": "contacts-archiv init | start | status | set | trust | where\n  --config FILE  --folder FOLDER  --cloud ADDRESS  --cloud-mail …  --cloud-password …  --name …  --port …\n  --mail …  --password … (first account, only without a cloud)  --network true | false\n  --sort true (replace subfolders by folders by date)\n  --delete-in-cloud true | false (delete originals in the cloud once they are here; normally false)"
     },
     "area.nothing-here": {
       "de-DE": "Hier ist nichts.",
@@ -4337,13 +4365,29 @@
       "de-DE": "Name und Zugriff",
       "en-GB": "Name and Access"
     },
+    "desktop.account-about": {
+      "de-DE": "Dein Konto. Damit meldest du dich auf anderen Geräten an.",
+      "en-GB": "Your account. You use it to sign in on other devices."
+    },
+    "desktop.account-cloud": {
+      "de-DE": "Auf anderen Geräten meldest du dich mit deinem Konto der Cloud an.",
+      "en-GB": "On other devices you sign in with your cloud account."
+    },
+    "desktop.account-missing": {
+      "de-DE": "Für andere Geräte braucht es ein Konto: E-Mail-Adresse und ein Passwort mit mindestens {n} Zeichen.",
+      "en-GB": "Other devices need an account: email address and a password with at least {n} characters."
+    },
+    "desktop.account-own": {
+      "de-DE": "Auf anderen Geräten meldest du dich mit deinem Konto an. Alle Konten: Einstellungen > Server > Konten.",
+      "en-GB": "On other devices you sign in with your account. All accounts: Settings > Server > Accounts."
+    },
     "desktop.address-here": {
       "de-DE": "Auf diesem Computer",
       "en-GB": "On This Computer"
     },
     "desktop.address-how": {
-      "de-DE": "Im Browser contacts.thomasrosen.me öffnen, beim Anmelden unter „Server“ diese Adresse wählen und das eigene Passwort eingeben.",
-      "en-GB": "Open contacts.thomasrosen.me in the browser, choose this address under “Server” when signing in, and enter the own password."
+      "de-DE": "Im Browser contacts.thomasrosen.me öffnen, beim Anmelden unter „Server“ diese Adresse wählen und sich mit dem eigenen Konto anmelden.",
+      "en-GB": "Open contacts.thomasrosen.me in the browser, choose this address under “Server” when signing in, and sign in with your own account."
     },
     "desktop.address-network": {
       "de-DE": "Im Netzwerk",
@@ -4569,14 +4613,6 @@
       "de-DE": "Das Adressbuch ist noch nicht ganz in diesem Ordner. Erst mit der Cloud speichern, dann wechseln.",
       "en-GB": "The address book isn’t completely in this folder yet. Save with the cloud first, then switch."
     },
-    "desktop.password-copy": {
-      "de-DE": "Jetzt kopieren. Nach dem Speichern ist es nicht mehr zu sehen.",
-      "en-GB": "Copy it now. It can’t be seen again after saving."
-    },
-    "desktop.password-missing": {
-      "de-DE": "Für andere Geräte braucht der Server ein Passwort.",
-      "en-GB": "The server needs a password for other devices."
-    },
     "desktop.paste": {
       "de-DE": "Einsetzen",
       "en-GB": "Paste"
@@ -4608,10 +4644,6 @@
     "desktop.r2-secret": {
       "de-DE": "Geheimer Schlüssel",
       "en-GB": "Secret Access Key"
-    },
-    "desktop.random": {
-      "de-DE": "Zufälliges Passwort",
-      "en-GB": "Random Password"
     },
     "desktop.redo": {
       "de-DE": "Wiederholen",

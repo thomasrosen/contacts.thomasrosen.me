@@ -5,7 +5,8 @@ import { addProp, createThing, getThing } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { AddressBook } from '@/server/book'
 import { Door, serve } from '@/server/http'
-import { passwordOf } from '@/server/password'
+import { hashPassword, passwordOf } from '@/server/password'
+import { GRACE } from '@/server/sessions'
 import { INVITED } from '@/server/accounts'
 import { memory } from './library'
 import * as encoding from 'lib0/encoding'
@@ -19,29 +20,40 @@ const store = () => {
   const all = new Map<string, Kept>()
   return { all, open: true, get: async (u: string) => all.get(u), set: async (u: string, k: Kept | undefined) => void (k ? all.set(u, k) : all.delete(u)), alone: <T,>(_: string, f: () => Promise<T>) => f() } satisfies SessionStore & { all: Map<string, Kept> }
 }
-async function server({ kept = memory(), shared = SHARED, leads = true } = {}) {
-  const book = new AddressBook({ name: 'test', sql: kept.sql, leads, kind: 'relay', transaction: (f) => f(), databaseBytes: () => 0, limits: { database: 1, files: 1 }, files: kept.store, cut: async () => new Uint8Array(), clients: () => [], later: () => {}, wakeAt: { get: async () => 1, set: async () => {} }, ipOf: (r) => r.headers.get('cf-connecting-ip') ?? '', password: passwordOf(shared), davPassword: passwordOf(shared) })
+type Host = ConstructorParameters<typeof AddressBook>[0]
+async function server({ kept = memory(), shared = SHARED, url = URL_, ...more }: { kept?: ReturnType<typeof memory>; shared?: string; url?: string } & Partial<Host> = {}) {
+  const book = new AddressBook({ name: 'test', sql: kept.sql, leads: true, kind: 'relay', transaction: (f) => f(), databaseBytes: () => 0, limits: { database: 1, files: 1 }, files: kept.store, cut: async () => new Uint8Array(), clients: () => [], later: () => {}, wakeAt: { get: async () => 1, set: async () => {} }, ipOf: (r) => r.headers.get('cf-connecting-ip') ?? '', password: passwordOf(shared), davPassword: passwordOf(shared), ...more })
   await book.start()
   // one door for all requests, as in a server: what it remembers must not outlive a session
   const door = new Door()
-  const ask = (path: string, init?: RequestInit) => serve(new Request(URL_ + path, init), { door, toBook: (r) => book.request(r), later: () => {}, ai: { files: kept.store } })
-  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => ask(url.slice(URL_.length), init))
-  return { kept, book, ask }
+  const ask = (path: string, init?: RequestInit) => serve(new Request(url + path, init), { door, toBook: (r) => book.request(r), later: () => {}, ai: { files: kept.store } })
+  servers.set(url, ask)
+  vi.stubGlobal('fetch', (at: string, init?: RequestInit) => ([...servers].find(([u]) => at.startsWith(u)) ?? [])[1]!(at.slice(url.length), init))
+  return { kept, book, ask, url }
 }
+/** all of them as long as a test runs, by address */
+const servers = new Map<string, (path: string, init?: RequestInit) => Promise<Response>>()
 type Server = Awaited<ReturnType<typeof server>>
 /** Somebody's browser. */
 function browser(s: Server) {
-  const kept = store(), access = new Access(kept, URL_)
+  const kept = store(), access = new Access(kept, s.url)
   const call = async (path: string, body?: object) => s.ask(path, { headers: { 'x-access-key': (await access.token().catch(() => '')) ?? '' }, ...(body && { method: 'POST', body: JSON.stringify(body) }) })
   return {
     access,
     call,
-    enter: (password: string, mail?: string) => signIn(kept, URL_, password, { name: 'Test', kind: 'device', mail }),
-    open: (token: string, mail: string, password: string) => signUp(kept, URL_, token, mail, password, 'Test'),
+    enter: (password: string, mail?: string) => signIn(kept, s.url, password, { name: 'Test', kind: 'device', mail }),
+    open: (token: string, mail: string, password: string) => signUp(kept, s.url, token, mail, password, 'Test'),
     list: async () => (await (await call('/api/accounts')).json()) as Accounts,
     invite: async (person: string, name: string) => ((await (await call('/api/accounts/invite', { person, name })).json()) as { token: string }).token,
     in: async () => (await call('/api/check')).status === 204,
   }
+}
+/** As a device sends it. */
+function bring(s: Server, doc: Y.Doc) {
+  const update = encoding.createEncoder()
+  encoding.writeVarUint(update, 0)
+  syncProtocol.writeUpdate(update, Y.encodeStateAsUpdate(doc))
+  s.book.message({ state: null, setState() {}, send() {}, close() {} }, encoding.toUint8Array(update))
 }
 /** Mira is the super admin. */
 async function withMira(s: Server) {
@@ -51,18 +63,21 @@ async function withMira(s: Server) {
   return mira
 }
 afterEach(() => {
+  servers.clear()
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
 
-test('Das erste Konto legt an, wer mit dem gemeinsamen Passwort da ist, und nur einmal', async () => {
-  const s = await server(), mira = await withMira(s)
-  expect(await mira.list()).toEqual({ own: 'mira', admin: true, first: false, accounts: [{ person: 'mira', name: 'Mira Sommer', mail: 'mira@example.org', admin: true, ready: true }] })
-  const ben = browser(s)
+test('Das erste Konto legt an, wer mit dem Passwort zum Einrichten da ist, und danach öffnet es nichts mehr', async () => {
+  const s = await server(), ben = browser(s)
   await ben.enter(SHARED)
-  // the shared password still opens the address book, but no accounts
+  expect(await ben.list()).toMatchObject({ admin: false, first: true, todo: 'first' })
+  const mira = await withMira(s)
+  expect(await mira.list()).toEqual({ own: 'mira', admin: true, first: false, accounts: [{ person: 'mira', name: 'Mira Sommer', mail: 'mira@example.org', admin: true, ready: true, changed: expect.any(Number) }] })
+  // whoever is in stays in for a while, but manages no accounts
   expect(await ben.in()).toBe(true)
-  expect(await ben.list()).toMatchObject({ admin: false, first: false })
+  expect(await browser(s).enter(SHARED)).toBe('wrong')
+  expect(await ben.list()).toMatchObject({ admin: false, first: false, todo: 'claim' })
   expect((await ben.call('/api/accounts/first', { person: 'ben', name: 'Ben', mail: 'ben@example.org', password: YOURS })).status).toBe(422)
   for (const what of ['invite', 'remove', 'password']) expect((await ben.call(`/api/accounts/${what}`, { person: 'mira', name: 'x', old: MINE, password: YOURS })).status, what).toBe(403)
   // somewhere else with her own password
@@ -142,26 +157,102 @@ test('Es gilt jede E-Mail-Adresse auf der eigenen Karte, aber nur mit dem eigene
   const s = await server(), doc = new Y.Doc()
   createThing(doc, 'mira', KIND.person, [{ key: 'givenName', value: 'Mira' }], 'mira')
   addProp(doc, 'mira', getThing(doc, 'mira')!, 'email', { value: 'Zweite@example.org' })
-  // as a device sends it
-  const update = encoding.createEncoder()
-  encoding.writeVarUint(update, 0)
-  syncProtocol.writeUpdate(update, Y.encodeStateAsUpdate(doc))
-  s.book.message({ state: null, setState() {}, send() {}, close() {} }, encoding.toUint8Array(update))
+  bring(s, doc)
   await withMira(s)
   const phone = browser(s)
   expect(await phone.enter(MINE, 'zweite@example.org')).toMatchObject({ person: 'mira' })
   expect(await phone.enter(YOURS, 'zweite@example.org')).toBe('wrong')
 })
 
-test('Ein neues gemeinsames Passwort meldet nur ab, wer damit kam', async () => {
-  const s = await server(), mira = await withMira(s), ben = browser(s)
+test('Wer noch mit dem gemeinsamen Passwort da ist, wählt sein eigenes; nach zwei Wochen ist Schluss', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  const s = await server(), ben = browser(s), other = browser(s), disk = store()
+  for (const b of [ben, other]) await b.enter(SHARED)
+  await signIn(disk, URL_, SHARED, { name: 'Archiv', kind: 'archive' })
+  const mira = await withMira(s), claim = (b: typeof ben, person: string, mail: string) => b.call('/api/accounts/claim', { person, name: 'Ben Falk', mail, password: YOURS })
+  // not somebody who has an account already, and not with their address
+  expect(await (await claim(ben, 'mira', 'ben@example.org')).json()).toEqual({ why: 'has' })
+  expect(await (await claim(ben, 'ben', 'mira@example.org')).json()).toEqual({ why: 'taken' })
+  expect(await (await claim(ben, 'ben', 'ben@example.org')).json()).toMatchObject({ own: 'ben', admin: false })
+  expect((await ben.list()).todo).toBeUndefined()
+  expect((await claim(ben, 'ben', 'ben@example.org')).status).toBe(403)
+  expect(await browser(s).enter(YOURS, 'ben@example.org')).toMatchObject({ person: 'ben' })
+  // a server that came in before is the super admin's
+  const sessions = (await (await mira.call('/api/sessions')).json()) as { kind: string; person?: string }[]
+  expect(sessions.filter((x) => x.kind === 'archive').map((x) => x.person)).toEqual(['mira'])
+  vi.setSystemTime(Date.now() + GRACE + 1000)
+  await s.book.daily()
+  expect([await mira.in(), await ben.in(), await other.in()]).toEqual([true, true, false])
+})
+
+test('Ein neues Passwort zum Einrichten meldet ab, wer mit dem alten kam', async () => {
+  const s = await server(), ben = browser(s)
   await ben.enter(SHARED)
-  const again = await server({ kept: s.kept, shared: 'ein neues' })
-  expect((await again.ask('/api/check', { headers: { 'x-access-key': (await mira.access.token())! } })).status).toBe(204)
-  mira.access.forget()
-  expect(await mira.access.token()).toBeTruthy()
+  await server({ kept: s.kept, shared: 'ein neues' })
   ben.access.forget()
   await expect(ben.access.token()).rejects.toMatchObject({ status: 401 })
+})
+
+test('Eingerichtet mit E-Mail-Adresse und Passwort: Gilt einmal, und noch einmal gesetzt hilft es, wenn das Passwort vergessen ist', async () => {
+  const first = { mail: 'mira@example.org', password: await hashPassword(MINE) }, s = await server({ shared: '', first }), mira = browser(s)
+  expect(await browser(s).enter(MINE)).toBe('wrong')
+  expect(await mira.enter(YOURS, 'mira@example.org')).toBe('wrong')
+  expect(await mira.enter(MINE, 'Mira@example.org')).toMatchObject({ session: expect.any(String) })
+  // only who that is was not known yet
+  expect(await mira.list()).toMatchObject({ first: true, given: true, todo: 'first' })
+  expect(await (await mira.call('/api/accounts/first', { person: 'mira', name: 'Mira Sommer' })).json()).toMatchObject({ own: 'mira', admin: true, accounts: [{ person: 'mira', mail: 'mira@example.org' }] })
+  expect((await mira.list()).given).toBeUndefined()
+  expect((await mira.call('/api/accounts/password', { old: MINE, password: YOURS })).status).toBe(204)
+  // the same text stays set at the server: it opens nothing any more
+  const again = await server({ kept: s.kept, shared: '', first }), phone = browser(again)
+  expect(await phone.enter(MINE, 'mira@example.org')).toBe('wrong')
+  const forgot = await server({ kept: s.kept, shared: '', first: { ...first, password: await hashPassword('ganz neu gewählt') } })
+  expect(await browser(forgot).enter('ganz neu gewählt', 'mira@example.org')).toMatchObject({ person: 'mira' })
+  expect(await browser(forgot).enter(YOURS, 'mira@example.org')).toBe('wrong')
+  expect((await mira.call('/api/check')).status).not.toBe(500)
+})
+
+test('Ohne Konto und Passwort kommt unter einem echten Namen niemand hinein, zum Entwickeln auf dem eigenen Computer jeder', async () => {
+  const s = await server({ shared: '' })
+  expect(await browser(s).enter('')).toBe('wrong')
+  expect((await s.ask('/api/check')).status).toBe(401)
+  const local = await server({ shared: '', url: 'http://localhost:4747' })
+  expect((await local.ask('/api/check')).status).toBe(204)
+  const dev = browser(local)
+  expect(await dev.enter('')).toMatchObject({ session: expect.any(String) })
+  expect((await dev.list()).todo).toBeUndefined()
+  // an own server never
+  const closed = await server({ shared: '', url: 'http://localhost:4748', closed: true })
+  expect((await closed.ask('/api/check')).status).toBe(401)
+})
+
+test('Die App auf dem Computer des Servers braucht kein Konto und kann andere einladen', async () => {
+  const s = await server({ shared: '', closed: true, ticket: (given) => given === 'die Karte' }), here = browser(s)
+  await here.enter('die Karte')
+  expect(await here.list()).toEqual({ admin: false, first: true, accounts: [] })
+  // nobody can say that of themselves
+  await s.ask('/api/session', { method: 'POST', body: JSON.stringify({ kind: 'here', password: 'x' }) }).then((r) => expect(r.status).toBe(401))
+  expect(await (await here.call('/api/accounts/first', { person: 'mira', name: 'Mira', mail: 'mira@example.org', password: MINE })).json()).toMatchObject({ admin: true })
+  const again = browser(s), ben = browser(s)
+  await again.enter('die Karte')
+  expect(await again.list()).toMatchObject({ admin: true })
+  expect(await ben.open(await again.invite('ben', 'Ben'), 'ben@example.org', YOURS)).toMatchObject({ person: 'ben' })
+})
+
+test('iPhone: Jede Person mit ihrem Konto; das alte Passwort gilt nur noch, bis sie eines hat, und höchstens zwei Wochen', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  const s = await server(), doc = new Y.Doc()
+  for (const id of ['mira', 'ben']) {
+    createThing(doc, id, KIND.person, [{ key: 'givenName', value: id }], id)
+    addProp(doc, id, getThing(doc, id)!, 'email', { value: `${id}@example.org` })
+  }
+  bring(s, doc)
+  const dav = async (mail: string, password: string) => (await s.ask('/dav/principal/', { method: 'PROPFIND', headers: { authorization: `Basic ${btoa(`${mail}:${password}`)}` } })).status
+  expect([await dav('mira@example.org', SHARED), await dav('ben@example.org', SHARED), await dav('mira@example.org', MINE)]).toEqual([207, 207, 401])
+  await withMira(s)
+  expect([await dav('mira@example.org', MINE), await dav('mira@example.org', SHARED), await dav('ben@example.org', MINE), await dav('ben@example.org', SHARED)]).toEqual([207, 401, 401, 207])
+  vi.setSystemTime(Date.now() + GRACE + 1000)
+  expect([await dav('mira@example.org', MINE), await dav('ben@example.org', SHARED)]).toEqual([207, 401])
 })
 
 test('Raten: Nach 10 falschen muss man warten, bei Passwörtern und bei Links; ohne Anmeldung sieht niemand die Konten', async () => {
@@ -176,9 +267,35 @@ test('Raten: Nach 10 falschen muss man warten, bei Passwörtern und bei Links; o
   expect((await look('noch einer')).status).toBe(429)
 })
 
-test('Ein Server, der nicht führt, hat keine Konten', async () => {
-  const s = await server({ leads: false }), mira = browser(s)
-  await mira.enter(SHARED)
-  expect((await mira.call('/api/accounts')).status).toBe(404)
-  expect((await s.ask('/api/invite', { method: 'POST', body: '{"token":"x"}' })).status).toBe(404)
+test('Die Konten der Cloud gelten auch auf einem eigenen Server, auch wenn sie gerade nicht da ist', async () => {
+  const cloud = await server(), mira = await withMira(cloud), ben = browser(cloud)
+  await ben.open(await mira.invite('ben', 'Ben'), 'ben@example.org', YOURS)
+  let there = true
+  const leader = async (path: string, body?: object) => (there ? { name: 'Cloud', res: await mira.call(path, body) } : undefined)
+  const home = await server({ url: 'https://heim.test', leads: false, closed: true, shared: 'altes eigenes', leader }), before = browser(home), his = browser(home)
+  // as long as nothing was heard the one of its own from before counts
+  await before.enter('altes eigenes')
+  expect(await before.in()).toBe(true)
+  await home.book.follow()
+  expect(await browser(home).enter('altes eigenes')).toBe('wrong')
+  expect(await his.enter(MINE, 'ben@example.org')).toBe('wrong')
+  expect(await his.enter(YOURS, 'ben@example.org')).toMatchObject({ person: 'ben' })
+  // they are looked after there, not here
+  expect(await his.list()).toMatchObject({ own: 'ben', admin: false, from: 'Cloud', accounts: [{ person: 'mira' }, { person: 'ben' }] })
+  expect((await his.call('/api/accounts/invite', { person: 'x', name: 'x' })).status).toBe(403)
+  there = false
+  expect(await browser(home).enter(YOURS, 'ben@example.org')).toMatchObject({ person: 'ben' })
+  expect(await browser(home).enter(MINE, 'mira@example.org')).toBe('wrong')
+  there = true
+  // another password there: he has to sign in here again
+  await ben.call('/api/accounts/password', { old: YOURS, password: 'ganz neu gewählt' })
+  await home.book.follow()
+  expect(await his.in()).toBe(false)
+  expect(await his.enter(YOURS, 'ben@example.org')).toBe('wrong')
+  expect(await his.enter('ganz neu gewählt', 'ben@example.org')).toMatchObject({ person: 'ben' })
+  // and with the account gone there it is gone here
+  await mira.call('/api/accounts/remove', { person: 'ben' })
+  await home.book.follow()
+  expect(await his.in()).toBe(false)
+  expect(await his.enter('ganz neu gewählt', 'ben@example.org')).toBe('wrong')
 })

@@ -30,7 +30,7 @@ import { signOutAndWipe } from '@/model/sync'
 import { ScreenDrop } from '@/components/ScreenDrop'
 import { CountViews } from '@/components/Usage'
 import { WhoAmI } from '@/components/WhoAmI'
-import { InvitePage, linkOpened, MailOnCard } from '@/components/Accounts'
+import { InvitePage, linkOpened, MailOnCard, OwnAccount, useAccountTodo } from '@/components/Accounts'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -69,7 +69,7 @@ import { allowedChanged, mainServer, remember, signInTo, strip } from '@/model/s
 import { canLeave, desktop, setUpAgain } from '@/model/desktop'
 import { watchLimit } from '@/model/storageLimit'
 import { DesktopStart } from '@/components/DesktopSettings'
-import { ENTER_ERRORS, ServerChoice, type Choice } from '@/components/Servers'
+import { enterError, ServerChoice, type Choice } from '@/components/Servers'
 import { ask, NOT_LOADED, onServer, serverState, serverTrouble } from '@/browser/page'
 import { syncGeo } from '@/model/geoCache'
 import { endSplash } from '@/lib/splash'
@@ -116,7 +116,7 @@ export default function App() {
     <>
       <ErrorBoundary>
         {link ? (
-          <InvitePage key={link} token={link} onDone={linkDone} onLeave={() => linkDone()} />
+          <InvitePage key={link} link={link} onDone={linkDone} onLeave={() => linkDone()} />
         ) : since !== null ? (
           <Main
             since={since}
@@ -157,7 +157,7 @@ function Login({ onDone, rejected }: { onDone: (since: string) => void; rejected
     if (busy) return
     setBusy(true)
     const found = await enter(url, password, mail.trim()).finally(() => setBusy(false))
-    if (typeof found === 'string') return setError(tr(ENTER_ERRORS[found]))
+    if (typeof found === 'string') return setError(enterError(found, mail))
     remember(strip(found))
     signInTo(found)
     onDone(nowSignedIn())
@@ -169,11 +169,11 @@ function Login({ onDone, rejected }: { onDone: (since: string) => void; rejected
         <h1 className="text-lg font-semibold">{tr('common.contacts')}</h1>
         <div className="grid gap-1">
           <Label htmlFor="login-mail">{tr('common.email')}</Label>
-          <Input id="login-mail" type="email" autoComplete="username" autoCapitalize="none" placeholder={tr('app.mail-shared')} className="h-10 text-base" value={mail} onChange={(e) => (setMail(e.target.value), setError(''))} />
+          <Input id="login-mail" type="email" autoComplete="username" autoCapitalize="none" className="h-10 text-base" value={mail} onChange={(e) => (setMail(e.target.value), setError(''))} />
         </div>
         <div className="grid gap-1">
           <Label htmlFor="login-password">{tr('common.password')}</Label>
-          <Input id="login-password" autoFocus={!!mail} type="password" autoComplete="current-password" className="h-10 text-base" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Input id="login-password" autoFocus={!!mail} type="password" autoComplete="current-password" className="h-10 text-base" value={password} onChange={(e) => (setPassword(e.target.value), setError(''))} />
         </div>
         {/* with another one what is here would no longer fit: only after signing out */}
         {!rejected && <ServerChoice value={server} onChange={(s) => (setServer(s), setError(''))} />}
@@ -701,6 +701,8 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   }, [me, here])
   const meMissing = !!userId && localReady && synced && (!getRoots(doc).things.has(me) || isDeleted(getRoots(doc).things.get(me)))
   const choosing = !userId || meMissing
+  // whoever has no account yet makes it before anything else
+  const [todo, setTodo] = useAccountTodo(doc, choosing ? '' : me)
   /** To whoever it was, or to where the servers are chosen. */
   const backFromWho = async () => {
     if (before && !userId && getRoots(doc).things.has(before) && !isDeleted(getRoots(doc).things.get(before))) return pickUser(before)
@@ -722,6 +724,8 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
         <WaitingForServer />
       ) : choosing ? (
         <WhoAmI doc={doc} loading={!synced} onPick={pickUser} onBack={backFromWho} />
+      ) : todo ? (
+        <OwnAccount todo={todo} onDone={() => setTodo(undefined)} onOther={() => pickUser(null)} onLeave={onSignedOut} />
       ) : (
         <div className="app-frame flex overflow-hidden" /* see index.css: reaches under the status bar and Safari's bars */>
           {listOpen && (
@@ -836,7 +840,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
       {localReady && <PhotoSync />}
       {localReady && !oldFormat && !choosing && <GeoSync />}
       {localReady && !oldFormat && !choosing && <ServerRequests />}
-      {synced && !oldFormat && !choosing && <MailOnCard />}
+      {synced && !oldFormat && !choosing && !todo && <MailOnCard />}
       {localReady && !oldFormat && !choosing && <AiOffer />}
     </Ctx.Provider>
   )

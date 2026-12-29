@@ -1,11 +1,11 @@
 import { defineConfig, devices } from '@playwright/test'
-import { CARDDAV_PASSWORD, PASSWORD, PORT, URL } from './tests/app/server'
+import { CARDDAV_PASSWORD, PORT, SETUP, URL } from './tests/app/server'
 
 /**
  * Tests of the finished app in a real browser, together with the real server code (`npm run test:app`).
  * The server runs on this machine only, with an address book of its own that starts empty every time.
  */
-const vars = [`ACCESS_KEY:${PASSWORD}`, `CARDDAV_PASSWORD:${CARDDAV_PASSWORD}`].map((v) => `--var ${v}`).join(' ')
+const vars = [`ACCESS_KEY:${SETUP}`, `CARDDAV_PASSWORD:${CARDDAV_PASSWORD}`].map((v) => `--var ${v}`).join(' ')
 const STATE = 'node_modules/.cache/test-server'
 
 export default defineConfig({

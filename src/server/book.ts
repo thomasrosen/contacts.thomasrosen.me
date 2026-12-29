@@ -13,7 +13,7 @@ import { badOrigin, McpServer, signInAt } from './mcp'
 import { MCP_PATH, OAuth } from './oauth'
 import { randomText, Signer } from './signed'
 import { Sessions } from './sessions'
-import { Guesses, hashPassword, netOf, passwordOf } from './password'
+import { Guesses, netOf } from './password'
 import type { ServerIs } from '../model/session'
 import { AllowedServers } from './allowed'
 import { Usage, type UsageRow } from './usage'
@@ -213,13 +213,8 @@ export class AddressBook {
     })
     this.convertOldStorage()
 
-    this.sessions = new Sessions({ sql, signer, password: host.password, guesses: this.guesses, server: () => this.is(), ...(host.leads ? { mails: async () => (await this.refreshDav(), this.mailUsers()) } : {}), ended: (id) => [...host.clients()].forEach((c) => c.state?.session === id && c.close?.()) })
-    // another shared password: whoever came in with the old one has to sign in again
-    const before = this.getMeta('password'), now = host.password?.stored ?? ''
-    if (before === undefined || !(now ? await passwordOf(before)?.is(now) : before === '')) {
-      this.sessions.endShared()
-      this.setMeta('password', now && (await hashPassword(now)))
-    }
+    this.sessions = new Sessions({ sql, signer, getMeta: (key) => this.getMeta(key), setMeta: (key, value) => this.setMeta(key, value), password: host.password, first: host.first, ticket: host.ticket, closed: host.closed, leader: host.leader, guesses: this.guesses, server: () => this.is(), mails: async () => (host.leads ? (await this.refreshDav(), this.mailUsers()) : {}), ended: (id) => [...host.clients()].forEach((c) => c.state?.session === id && c.close?.()) })
+    await this.sessions.start()
     const saved = this.getMeta('sv')
     if (saved) {
       const { sv, gaps } = JSON.parse(saved) as { sv: [number, number][]; gaps: [number, [number, number][]][] }
@@ -824,26 +819,33 @@ export class AddressBook {
   }
 
   /**
-   * Sign-in: e-mail address of a person in the address book + the CardDAV password (one for
-   * everybody for now, like the app's own password). Changes are recorded under that person.
+   * Sign-in with the own account, as in the app. Changes are recorded under that person. For a while after
+   * the first account people without one still get in with the password there was before (`mayUseOld`).
    */
   private async signIn(request: Request): Promise<Viewer | null> {
     const auth = basicAuth(request)
-    const password = this.host.davPassword
     if (!auth) return null
-    if (password) {
-      const from = `iphone ${netOf(this.host.ipOf(request))}`
-      if (this.guesses.blocked(from)) return null
-      if (!(await password.is(auth.password))) {
-        await this.guesses.failed(from, auth.password)
-        return null
-      }
-      this.guesses.passed(from)
-    }
     await this.refreshDav()
-    const mail = auth.user.trim().toLowerCase()
-    const who = this.mailUsers()[mail]
-    return who ? { id: who[0], name: who[1], mail } : null
+    const mail = auth.user.trim().toLowerCase(), who = this.mailUsers()[mail]
+    if (this.sessions.isOpen(request.url)) return who ? { id: who[0], name: who[1], mail } : null
+    const from = `iphone ${netOf(this.host.ipOf(request))}`
+    if (this.guesses.blocked(from)) return null
+    if (who && this.sessions.mayUseOld(who[0]) && (await this.host.davPassword?.is(auth.password))) {
+      this.guesses.passed(from)
+      return { id: who[0], name: who[1], mail }
+    }
+    const is = await this.sessions.enter(mail, auth.password)
+    if (!is?.person) {
+      await this.guesses.failed(from, `${mail} ${auth.password}`)
+      return null
+    }
+    this.guesses.passed(from)
+    return { id: is.person, name: is.name || who?.[1] || mail, mail }
+  }
+  /** Hears from the server whose accounts are good here, too. */
+  follow = () => this.sessions.follow()
+  get hasAccounts() {
+    return this.sessions.any
   }
   /** e-mail address → [person id, name] */
   private mailUsers() {

@@ -9,6 +9,7 @@ import { readFileInfo } from '../model/mediaFile'
 import { ROOM } from '../model/room'
 import { getRoots } from '../model/schema'
 import type { Access } from '../model/session'
+import { refused } from '../model/sendError'
 import type { SendError } from '../model/transfer'
 import { decode, isPlain, MAX_WRITTEN } from '../model/writtenText'
 import { decodeUpdates } from '../model/updates'
@@ -29,7 +30,7 @@ import { Folder, type Reading } from './scan'
 import { mimeOf } from './mimes'
 import { Pictures } from './pictures'
 import { reach } from './reach'
-import { cloudUrl } from './sessions'
+import { cloudUrl, withToken } from './sessions'
 
 /*
  * The start script for an archive: the same server as in the cloud and in the browser
@@ -64,6 +65,8 @@ const RETRY = 60_000, DAY = 24 * 60 * 60_000
 const COPIES = 7
 /** says that often how much room it takes */
 const TELLING = 10 * 60_000
+/** asks that often what became of the accounts of the cloud */
+const FOLLOW = Number(process.env.CONTACTS_FOLLOW_EVERY) || 5 * 60_000
 
 export type Status = {
   /** the address book: how it stands with the cloud; without one it is only here */
@@ -96,6 +99,8 @@ export type Status = {
   stuck: number
   /** the home folder, chosen before 1.9.0: it stays as it is */
   tooMuch: boolean
+  /** somebody can sign in here from another device. Since 1.44.0 */
+  account?: boolean
 }
 
 /** What only the cloud's copy has to do with: who it is connected with, what is still to be sent, who is signed in. */
@@ -125,11 +130,28 @@ function openOwn(config: Config): Database {
   return openDatabase(file)
 }
 
-/** Its own password, and with `ticket` the app on this computer, which gets in without one (desktop/). */
-function passwordFor({ password }: Config, ticket: string | undefined) {
-  if (!password && !ticket) return undefined
-  const isTicket = (given: string) => !!ticket && given.length === ticket.length && timingSafeEqual(Buffer.from(given), Buffer.from(ticket))
-  return { stored: password || 'none', is: (given: string) => isTicket(given) || (!!password && isPassword(given, password)) }
+/** The one of its own it had before there were accounts. */
+const oldPassword = ({ password }: Config) => (password ? { stored: password, is: (given: string) => isPassword(given, password) } : undefined)
+/** The app on this computer gets in without an account (desktop/). */
+const isTicket = (ticket: string | undefined) => (given: string) => !!ticket && Buffer.byteLength(given) === Buffer.byteLength(ticket) && timingSafeEqual(Buffer.from(given), Buffer.from(ticket))
+/** The cloud whose accounts are good here, too: accounts are only in one place. undefined: this server has its own. */
+export const leaderOf = (c: Pick<Config, 'database' | 'cloud' | 'kind' | 'servers'>): { url: string; name: string } | undefined => (c.database === 'cloud' ? { url: cloudUrl(c), name: 'Cloud' } : c.kind === 'relay' ? undefined : c.servers?.find((s) => s.kind === 'relay'))
+function askLeader(config: Config, accessTo: (url: string) => Access) {
+  const to = leaderOf(config)
+  if (!to) return undefined
+  const access = accessTo(to.url)
+  return async (path: string, body?: object) => {
+    try {
+      const res = await withToken(access, async (headers) => {
+        const r = await fetch(to.url + path, { headers: { ...headers, 'content-type': 'application/json' }, ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(20_000) })
+        if (r.status === 401) throw refused(401)
+        return r
+      })
+      return { name: to.name, res }
+    } catch {
+      return undefined
+    }
+  }
 }
 
 /** Each server it is kept the same with, the one its address book is from first. */
@@ -155,9 +177,12 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
     copies: config.copies,
     id: me,
     label: config.name,
-    password: passwordFor(config, ticket),
-    // never without one, as nobody has to sign in for it
-    davPassword: passwordFor(config, undefined) ?? { stored: 'none', is: () => false },
+    password: oldPassword(config),
+    davPassword: oldPassword(config),
+    first: config.first,
+    ticket: isTicket(ticket),
+    closed: true,
+    leader: askLeader(config, accessTo),
     sql,
     transaction: db.transaction,
     databaseBytes: db.bytes,
@@ -520,6 +545,7 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
       faults: [...watched.faults].slice(0, 50),
       stuck: watched.stuck.size,
       tooMuch,
+      account: book.hasAccounts,
     }
   }
   const said = later(1000, () => {
@@ -529,6 +555,8 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
   })
 
   peers.start()
+  const follow = () => void book.follow().catch((err) => console.error('accounts', err))
+  follow()
   if (!relay) {
     watched.start()
     void settleOwn().catch((err) => console.error('own originals', err))
@@ -545,7 +573,7 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
     daily = Infinity
     void book.daily().catch((err) => console.error('daily', err))
   }
-  const timers = [setInterval(() => relay || watched.follow(), 2000), setInterval(tidy, 60_000), setInterval(hourly, 60 * 60_000), setTimeout(hourly, 60_000), setInterval(() => peers.greet(), TELLING), setInterval(() => void (freeing ??= free().catch((err) => console.error('free', err)).finally(() => (freeing = undefined))), Number(process.env.CONTACTS_FREE_EVERY) || 10 * 60_000)]
+  const timers = [setInterval(follow, FOLLOW), setInterval(() => relay || watched.follow(), 2000), setInterval(tidy, 60_000), setInterval(hourly, 60 * 60_000), setTimeout(hourly, 60_000), setInterval(() => peers.greet(), TELLING), setInterval(() => void (freeing ??= free().catch((err) => console.error('free', err)).finally(() => (freeing = undefined))), Number(process.env.CONTACTS_FREE_EVERY) || 10 * 60_000)]
   said()
 
   return {

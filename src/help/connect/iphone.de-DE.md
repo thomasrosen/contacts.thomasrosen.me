@@ -24,4 +24,5 @@ Personen, Organisationen und Termine gibt es auch in Apples Apps „Kontakte“ 
 
 - Löschen geht nur in der App. Was du auf dem iPhone löschst, kommt wieder
 - Das iPhone fragt selbst nach Neuem, es kann also bis zu einer Stunde dauern
-- Angemeldet wird mit einer E-Mail-Adresse, die bei dir im Adressbuch steht
+- Angemeldet wird mit dem [eigenen Konto](help:accounts): einer E-Mail-Adresse von deiner Karte und deinem Passwort
+- Mit deinem Konto gilt das bisherige gemeinsame Passwort dort nicht mehr. Trag das neue in den Einstellungen des iPhones beim Account ein, für Kontakte und Kalender

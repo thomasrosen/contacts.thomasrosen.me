@@ -16,7 +16,9 @@ import { Access, signIn, type Kept, type SessionStore } from '@/model/session'
 import { addressesOf, addressOf } from '@/model/servers'
 import { AddressBook } from '@/server/book'
 import { type Client } from '@/server/bookHost'
-import { Door, openWithout, serve } from '@/server/http'
+import { Door, serve } from '@/server/http'
+import { openWithout } from '@/server/openWithout'
+import { firstOf } from '@/server/accounts'
 import { Guesses, hashPassword, netOf, passwordOf } from '@/server/password'
 import { memory, tokenAt } from './library'
 
@@ -233,8 +235,12 @@ test('Das Passwort kann als Prüfsumme hinterlegt sein', async () => {
   expect(stored).not.toContain(PASSWORD)
   for (const [given, ok] of [['falsch', false], [stored, false], [PASSWORD, true], ['falsch', false], [PASSWORD, true], ['', false]] as const) expect(await p.is(given)).toBe(ok)
   expect(passwordOf('')).toBeUndefined()
-  // as `npm run password` makes it
-  expect(await passwordOf(execFileSync('node', ['scripts/password.mjs'], { input: `${PASSWORD}\n`, encoding: 'utf8' }))!.is(PASSWORD)).toBe(true)
+  // as `npm run account` makes it
+  const word = `${PASSWORD} und noch mehr`, first = firstOf(execFileSync('node', ['scripts/account.mjs'], { input: `Mira@example.org\n${word}\n`, encoding: 'utf8' }))!
+  expect(first.mail).toBe('mira@example.org')
+  expect(await passwordOf(first.password)!.is(word)).toBe(true)
+  // never one that stands there as it is
+  expect(firstOf('mira@example.org ein langes Wort')).toBeUndefined()
 })
 
 /** What others on this computer may do with a file. Windows has no such numbers: there the folder it lies in (%APPDATA%) is only for its owner. */

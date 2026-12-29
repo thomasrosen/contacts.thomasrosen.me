@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import type { Accounts } from '@/model/account'
 import { getThing, propsOf, propValue } from '@/model/ops'
 import { expect, newPerson, openApp, test } from './app'
 import { device } from './server'
@@ -11,20 +12,33 @@ const openAccounts = async (page: Page) => {
   await page.getByRole('button', { name: 'Konten' }).click()
 }
 
-test('Vom gemeinsamen Passwort zum eigenen Konto, einladen, annehmen, wieder entfernen', async ({ page, browser, isMobile }) => {
-  // one server for all tests has only one first account
-  test.skip(isMobile)
-  test.setTimeout(90_000)
-  const mira = await newPerson('Mira'), ben = await newPerson('Ben'), mail = `${ben.id}@example.org`
+test('Wer noch kein Konto hat, legt es an, bevor etwas anderes geht', async ({ page }) => {
+  // all tests share a server that has accounts already: what it says of them is made up here
+  const mira = await newPerson('Mira'), sent: object[] = [], list: Accounts = { admin: false, first: false, todo: 'claim', accounts: [] }
+  await page.route('**/api/accounts', (route) => route.fulfill({ json: list }))
+  await page.route('**/api/accounts/claim', (route) => {
+    sent.push(route.request().postDataJSON() as object)
+    return route.fulfill({ json: { ...list, own: mira.id, todo: undefined } })
+  })
   await openApp(page, mira.id)
-  await page.waitForFunction(() => 'contacts' in globalThis)
-  await openAccounts(page)
-  await page.getByLabel('E-Mail').fill(`${mira.id}@example.org`)
+  await expect(page.getByText(`Wähle dein eigenes, ${mira.name}`)).toBeVisible()
+  await expect(page.getByTitle(/Einstellungen$/)).toHaveCount(0)
+  await page.getByLabel('E-Mail').fill('mira@example.org')
   await page.getByLabel('Neues Passwort').fill('kurz')
   await page.getByRole('button', { name: 'Konto anlegen' }).click()
   await expect(page.getByRole('alert')).toContainText('mindestens 10')
   await page.getByLabel('Neues Passwort').fill('ein langes Passwort')
   await page.getByRole('button', { name: 'Konto anlegen' }).click()
+  await expect(page.getByTitle(/Einstellungen$/).first()).toBeVisible()
+  expect(sent).toEqual([{ person: mira.id, name: mira.name, mail: 'mira@example.org', password: 'ein langes Passwort' }])
+})
+
+test('Einladen, annehmen, wieder entfernen', async ({ page, browser }) => {
+  test.setTimeout(90_000)
+  const mira = await newPerson('Mira'), ben = await newPerson('Ben'), mail = `${ben.id}@example.org`
+  await openApp(page, mira.id)
+  await page.waitForFunction(() => 'contacts' in globalThis)
+  await openAccounts(page)
   await expect(page.getByText('Super-Admin')).toBeVisible()
 
   await page.getByRole('button', { name: 'Konto hinzufügen' }).click()
