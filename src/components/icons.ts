@@ -139,6 +139,7 @@ import playArrowSvgFill from '@material-symbols/svg-400/rounded/play_arrow-fill.
 import playlistAddSvg from '@material-symbols/svg-400/rounded/playlist_add.svg?raw'
 import progressActivitySvg from '@material-symbols/svg-400/rounded/progress_activity.svg?raw'
 import publicSvg from '@material-symbols/svg-400/rounded/public.svg?raw'
+import questionMarkSvg from '@material-symbols/svg-400/rounded/question_mark.svg?raw'
 import radioButtonUncheckedSvg from '@material-symbols/svg-400/rounded/radio_button_unchecked.svg?raw'
 import refreshSvg from '@material-symbols/svg-400/rounded/refresh.svg?raw'
 import removeSvg from '@material-symbols/svg-400/rounded/remove.svg?raw'
@@ -333,6 +334,7 @@ export const Phone = /* @__PURE__ */ icon('call', callSvg, callSvgFill)
 export const Play = /* @__PURE__ */ icon('play_arrow', playArrowSvg, playArrowSvgFill)
 export const Plus = /* @__PURE__ */ icon('add', addSvg)
 export const Quote = /* @__PURE__ */ icon('format_quote', formatQuoteSvg)
+export const QuestionMark = /* @__PURE__ */ icon('question_mark', questionMarkSvg)
 export const RefreshCw = /* @__PURE__ */ icon('refresh', refreshSvg)
 export const Repeat = /* @__PURE__ */ icon('repeat', repeatSvg)
 export const RotateCcw = /* @__PURE__ */ icon('replay', replaySvg)
