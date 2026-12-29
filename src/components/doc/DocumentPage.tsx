@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { docTitle, exported } from '@/model/documents'
-import { docKind, isNote, type Media } from '@/model/media'
+import { docKind, isNote, isPacked, type Media } from '@/model/media'
 import { downloadUrl, fileUrl, patchMedia } from '@/model/mediaStore'
 import { textNow, useMediaTexts } from '@/model/mediaText'
 import { fitOfMedia } from '@/model/sheetLaid'
@@ -25,6 +25,7 @@ import { TopFade } from '../TopFade'
 const PdfView = lazy(() => import('./PdfView').then((m) => ({ default: m.PdfView })))
 const PdfMap = lazy(() => import('./PdfMap').then((m) => ({ default: m.PdfMap })))
 const TextView = lazy(() => import('./TextView').then((m) => ({ default: m.TextView })))
+const PlainFile = lazy(() => import('./PlainFile').then((m) => ({ default: m.PlainFile })))
 export const Loading = () => (
   <div className="flex justify-center py-24">
     <Loader className="size-6 animate-spin text-muted-foreground" />
@@ -155,11 +156,18 @@ function WritingButtons() {
   )
 }
 
-/** A file nothing here can show: its text if it could be read, and the way to open it. */
+/** So large a file of unknown kind is looked into to see if it is text. */
+const LOOK = 1_000_000
+/** A file of another kind: its text if it could be read or is all there is in it, else the way to open it. */
 function OtherFile({ m }: { m: Media }) {
   useMediaTexts()
   const text = textNow(m.id)?.parts.map((p) => p.text).join('\n')
   if (text) return <article data-doc-text className="mx-auto max-w-3xl px-3 py-4 text-base leading-relaxed whitespace-pre-wrap select-text sm:px-8 sm:py-6">{text}</article>
+  return m.ready && !isPacked(m) && m.size <= LOOK ? <PlainFile key={m.id} m={m} /> : <NotShown m={m} />
+}
+
+/** A file nothing here can show, and the way to open it. */
+export function NotShown({ m }: { m: Media }) {
   return (
     <div className="flex flex-col items-center gap-3 pt-24 text-center">
       <DocIcon m={m} className="size-20 text-muted-foreground" />

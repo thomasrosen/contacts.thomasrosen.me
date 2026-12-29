@@ -6,7 +6,7 @@ import { thingRank } from '../../model/fuzzy'
 import { namedGenerations } from '../../model/generations'
 import { birthYear, familyMembers, kinName, parentsByChild, relationOf, stepText } from '../../model/kinship'
 import { LEVELS } from '../../model/languages'
-import { askedMakers, hasPicture, isNote, sortTime, type Media } from '../../model/media'
+import { askedMakers, hasPicture, isCode, isNote, sortTime, type Media } from '../../model/media'
 import { CATEGORY_TYPES, categoryOf, dateWithLabel, deletedPropsOf, displayName, endKindOf, fittingCategories, getThing, kindOf, linksBetween, linksOf, liveCategories, liveLinks, liveSocialServices, liveThings, personSubInfo, propsOf, propValue, storedLabels, whoName, type CategoryInfo } from '../../model/ops'
 import { orgsAbove, orgsBelow, orgStructure } from '../../model/orgTree'
 import { EVENT_TYPES, holidaysIn, isYearly } from '../../model/ownHolidays'
@@ -26,6 +26,7 @@ import { endsOf, openItems, pastItems, SORTS, tidyBook, tidyFiles } from '../../
 import { fold } from '../../model/text'
 import { relevantPeople, togetherText } from '../../model/together'
 import { exportVCards } from '../../model/vcard'
+import { decode } from '../../model/writtenText'
 import { everything, event, fact, field, filled, iso, KINDS, link, medium, nameOf, ref, refs } from '../describe'
 import { AREAS, areaOfKind, areaOfMedia, type Permission } from '../permissions'
 import { action, areaOf, bad, media, mediaName, need, sees, thing, WithPicture, type Context } from '../run'
@@ -416,8 +417,9 @@ export const reading = [
       if (i.with === 'camera-data') return { ...all, tags: await c.library.exif(m.id) }
       if (i.with === 'text') {
         const read = await c.library.text(m.id), heard = said[0] ? await c.library.text(said[0].id) : null, parts = read ?? heard
-        const own = !parts && /^text\//.test(m.mime) && m.size < 500_000 ? await c.library.data(m, 'original') : null
-        return { ...all, text: parts?.map((p) => filled({ text: p.text, page: p.page, second: p.start, until: p.end, speaker: p.speaker, where: p.at })) ?? (own ? new TextDecoder().decode(own.data) : 'Nothing was read in it yet.'), ...(read && heard ? { said: heard.map((p) => filled({ text: p.text, second: p.start, speaker: p.speaker })) } : {}) }
+        // only the beginning of data and code is read for the search
+        const own = (isCode(m) ? !m.props.written : !parts && /^text\//.test(m.mime)) && m.size < 500_000 ? await c.library.data(m, 'original').catch(() => null) : null
+        return { ...all, text: own ? [{ text: decode(own.data) }] : (parts?.map((p) => filled({ text: p.text, page: p.page, second: p.start, until: p.end, speaker: p.speaker, where: p.at })) ?? 'Nothing was read in it yet.'), ...(read && heard ? { said: heard.map((p) => filled({ text: p.text, second: p.start, speaker: p.speaker })) } : {}) }
       }
       if (i.with === 'versions') return { ...all, versions: (await c.library.versions(m.id)).map((v) => ({ written: iso(v.at), by: whoName(c.doc, v.by), text: v.text })) }
       const picture = i.with === 'picture' && (await c.library.data(m, 1600))

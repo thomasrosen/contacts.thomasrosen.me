@@ -177,7 +177,7 @@ export function medium(c: Context, m: Media, full = false) {
     isNote: isNote(m) || undefined,
     geo: m.props.geo,
     trashed: iso(m.deletedAt),
-    ...(full ? { width: m.w, height: m.h, camera: m.props.camera, turned: m.props.edits?.turn, colors: m.props.colors, pages: m.props.pages, seconds: m.props.seconds ?? m.props.video?.seconds, table: m.props.table && { columns: m.props.table.columns, rows: m.props.table.rows, sample: m.props.table.sample }, ...heard(c, m), sheet: reads(c, 'maps') ? m.props.sheet : undefined, facts: reads(c, 'facts') ? factsOf(c.doc, mediaPage(m.id)).map((f) => fact(c, f)) : undefined } : {}),
+    ...(full ? { width: m.w, height: m.h, camera: m.props.camera, turned: m.props.edits?.turn, colors: m.props.colors, pages: m.props.pages, seconds: m.props.seconds ?? m.props.video?.seconds, table: docKind(m) === 'table' && m.props.table ? { columns: m.props.table.columns, rows: m.props.table.rows, sample: m.props.table.sample } : undefined, ...heard(c, m), sheet: reads(c, 'maps') ? m.props.sheet : undefined, facts: reads(c, 'facts') ? factsOf(c.doc, mediaPage(m.id)).map((f) => fact(c, f)) : undefined } : {}),
   })
 }
 export const mediaFor = async (c: Context, id: string) => (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && sees(c, m) && m.links.some((l) => resolveWho(c.doc, l.thing) === id))

@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.18.0
+  summary:
+    de-DE: JSON, YAML und andere Textdateien zeigen jetzt ihren Text, wie er in der Datei steht.
+    en-GB: JSON, YAML and other text files now show their text exactly as it is in the file.
+  changes:
+    - area: documents
+      text:
+        de-DE: JSON-Dateien werden nicht mehr als Tabelle gezeigt, sondern als Text mit fester Zeichenbreite. Er lässt sich ansehen und kopieren.
+        en-GB: JSON files are no longer shown as tables but as text with fixed-width letters. You can view and copy it.
+    - area: documents
+      text:
+        de-DE: Dasselbe gilt für YAML, XML, HTML, Logs, Einstellungen, Code und Dateien ohne bekannte Endung, wenn nur Text darin steht.
+        en-GB: The same goes for YAML, XML, HTML, logs, settings, code, and files with an unknown ending that hold only text.
+    - area: search
+      text:
+        de-DE: Die Suche findet auch, was am Anfang dieser Dateien steht.
+        en-GB: The search also finds what is at the beginning of these files.
+
 - version: 1.17.0
   summary:
     de-DE: Bei Aufnahmen und Videos siehst du jetzt, wer wann spricht. Benannte Stimmen werden in anderen Aufnahmen vorgeschlagen.

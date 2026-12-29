@@ -275,3 +275,10 @@ describe('API-Schlüssel', () => {
     expect([...seen].filter((f) => f.startsWith('src/api') || f.startsWith('worker')).length).toBeGreaterThan(15)
   })
 })
+
+test('JSON kommt ganz, auch wenn nur der Anfang durchsuchbar ist', async () => {
+  const m = { id: 'json1', seq: 1, name: 'export.json', mime: 'application/json', size: 20, hash: 'h', ready: true, preview: 'none', props: { table: { header: true, columns: [], rows: 1, sample: [] } }, links: [], createdAt: 1, createdBy: 'anna', updatedAt: 1, updatedBy: 'anna' } as Media
+  const c: Context = { ...as(await book()), library: { ...library, all: () => [m], text: async () => [{ text: '{ "a"' }], data: async () => ({ mime: m.mime, data: new TextEncoder().encode('{ "a": [1, 2] }') }) } }
+  const said = (await run(c, 'get_media', { id: m.id, with: 'text' })) as { kind: string; table?: object; text: { text: string }[] }
+  expect([said.kind, said.table, said.text]).toEqual(['text', undefined, [{ text: '{ "a": [1, 2] }' }]])
+})

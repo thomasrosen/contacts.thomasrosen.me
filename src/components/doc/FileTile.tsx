@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { useAnySrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
-import { docKind, isNote, isPacked, type Media } from '@/model/media'
+import { docKind, isCode, isNote, isPacked, type Media } from '@/model/media'
 import { textNow } from '@/model/mediaText'
 import { readable } from '@/model/markdown'
 import { WAVE_BARS } from '@/model/wave'
@@ -156,7 +156,10 @@ const Label = ({ children }: { children: string }) => <span className="absolute 
 /** A square sheet without its upper right corner. */
 const SHEET = 'M3.6 0H70C72 0 73.6 0.7 75 2.1L97.9 25C99.3 26.4 100 28 100 30V96.4A3.6 3.6 0 0 1 96.4 100H3.6A3.6 3.6 0 0 1 0 96.4V3.6A3.6 3.6 0 0 1 3.6 0Z'
 /** The words in it, as they stand on a small sheet. */
-const wordsIn = (m: Media) => readable((textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n').slice(0, 5000)).slice(0, 900).trim()
+function wordsIn(m: Media) {
+  const text = (textNow(m.id)?.parts ?? []).map((p) => p.text).join('\n').slice(0, 5000)
+  return (isCode(m) ? text : readable(text)).slice(0, 900).trim()
+}
 /** A note: the yellow sheet it is everywhere, square and with the corner of a document. */
 const Note = ({ m }: { m: Media }) => (
   <PostIt corner="30cqw" round="3.6cqw" className="block size-full">
@@ -178,7 +181,7 @@ function Sheet({ m, name }: { m: Media; /** what stands on it when nothing could
           </g>
         </g>
       </svg>
-      {text ? <span className="absolute inset-0 overflow-hidden p-[9cqw] pr-[29cqw] text-[5.2cqw] leading-[1.5] break-words whitespace-pre-wrap">{text}</span> : name && <Label>{name}</Label>}
+      {text ? <span className={cn('absolute inset-0 overflow-hidden p-[9cqw] pr-[29cqw] text-[5.2cqw] leading-[1.5] break-words whitespace-pre-wrap', isCode(m) && 'font-mono text-[4.6cqw]')}>{text}</span> : name && <Label>{name}</Label>}
     </span>
   )
 }
@@ -258,7 +261,7 @@ export function FileTile({ m }: { m: Media }) {
   const kind = docKind(m), name = fileType(m).slice(0, 5)
   return (
     <span className="@container flex aspect-square w-full items-center justify-center">
-      {isNote(m) ? <Note m={m} /> : kind === 'image' || kind === 'video' ? <Picture m={m} film={kind === 'video'} /> : kind === 'pdf' ? <Pdf m={m} /> : kind === 'table' ? <Table m={m} /> : kind === 'audio' ? <Audio m={m} /> : isPacked(m) ? <Box name={name} /> : <Sheet m={m} name={kind === 'text' ? undefined : name} />}
+      {isNote(m) ? <Note m={m} /> : kind === 'image' || kind === 'video' ? <Picture m={m} film={kind === 'video'} /> : kind === 'pdf' ? <Pdf m={m} /> : kind === 'table' ? <Table m={m} /> : kind === 'audio' ? <Audio m={m} /> : isPacked(m) ? <Box name={name} /> : <Sheet m={m} name={kind === 'text' && !isCode(m) ? undefined : name} />}
     </span>
   )
 }

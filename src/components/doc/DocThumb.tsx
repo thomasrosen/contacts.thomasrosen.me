@@ -1,8 +1,8 @@
 import { locale, tr } from '@/i18n'
-import { FileText, Film, Image, Mic, Package, StickyNote, Table, Type } from '@/components/icons'
+import { Code, FileText, Film, Image, Mic, Package, StickyNote, Table, Type } from '@/components/icons'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
-import { docKind, isNote, isPacked, takenAt, type DocKind, type Media } from '@/model/media'
+import { docKind, isCode, isNote, isPacked, takenAt, type DocKind, type Media } from '@/model/media'
 import { formatPartialDate, parseDateParts } from '@/model/period'
 import { splitWhen } from '@/model/events'
 import { fileType } from '../photo/MediaView'
@@ -10,7 +10,7 @@ import { timeText } from './format'
 
 const ICONS: Record<DocKind, typeof FileText> = { pdf: FileText, table: Table, text: Type, audio: Mic, image: Image, video: Film, file: FileText }
 export const DocIcon = ({ m, className }: { m: Media; className?: string }) => {
-  const Icon = isNote(m) ? StickyNote : isPacked(m) ? Package : ICONS[docKind(m)]
+  const Icon = isNote(m) ? StickyNote : isPacked(m) ? Package : isCode(m) ? Code : ICONS[docKind(m)]
   return <Icon className={className} />
 }
 
@@ -19,9 +19,9 @@ const WORDS: Partial<Record<DocKind, string>> = { image: tr('common.photo'), vid
 export function docFacts(m: Media): [when: string, what: string] {
   const { pages, table, seconds = m.props.video?.seconds } = m.props, kind = docKind(m)
   const what = [
-    isNote(m) ? tr('common.note') : (WORDS[kind] ?? fileType(m)),
+    isNote(m) ? tr('common.note') : ((!isCode(m) && WORDS[kind]) || fileType(m)),
     pages && pages > 1 && tr('docThumb.n-pages', { pages }),
-    table && tr('docThumb.n-rows', { rows: table.rows.toLocaleString(locale) }),
+    kind === 'table' && table && tr('docThumb.n-rows', { rows: table.rows.toLocaleString(locale) }),
     seconds && timeText(seconds),
   ]
   return [formatPartialDate(parseDateParts(splitWhen(takenAt(m)).date || new Date(m.createdAt).toISOString().slice(0, 10))), what.filter(Boolean).join(' · ')]

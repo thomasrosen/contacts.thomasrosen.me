@@ -2,7 +2,7 @@ import type * as Y from 'yjs'
 import { tr } from '../i18n'
 import { commentsOn } from './comments'
 import { unzipText } from './unzip'
-import { docKind, isDocument, isNote, sortTime, type Media, type TextPart } from './media'
+import { docKind, isCode, isDocument, isNote, sortTime, type Media, type TextPart } from './media'
 import { library, linkMedia, mediaFile, videoSource, mediaOf, mediaWith, onMediaChange, patchMedia, uploadOf } from './mediaStore'
 import { hasText, loadTexts, pullTexts, setWriter, setMediaText, textNow, writtenText } from './mediaText'
 import { labelFile } from './photoLook'
@@ -14,7 +14,7 @@ import { parseDateParts } from './period'
 import { readPdf } from './pdf'
 import { KIND } from './schema'
 import type { SourceSpot } from './sources'
-import { decode, marksOut, withoutMarks } from './writtenText'
+import { decode, marksOut, readPlain, withoutMarks } from './writtenText'
 import { studyTable } from './tableFile'
 import { fold } from './text'
 import { WAVE_MOST, waveOf, waveOfLarge } from './wave'
@@ -123,6 +123,8 @@ export const notOn = (m: Media, user: string, thing: string) => patchMedia(m.id,
 
 /** Longer texts are cut: no device should have to keep whole books. */
 const MAX_TEXT = 1_500_000
+/** Of data, logs and code only the beginning is found and shown on the tile; larger files are not loaded for that. */
+const CODE_START = 20_000, MOST_CODE = 20_000_000
 const xml = (s: string) => new DOMParser().parseFromString(s, 'application/xml')
 /** Word and OpenOffice files are packed XML. */
 async function officeText(m: Media, file: Blob): Promise<string | null> {
@@ -142,6 +144,10 @@ async function readText(m: Media): Promise<{ by: string; parts: TextPart[]; page
   }
   // what is written in the app is searched as it is now
   if (kind === 'text' && m.props.written) return { by: 'written', parts: [] }
+  if (isCode(m)) {
+    const text = m.size > MOST_CODE ? null : readPlain(new Uint8Array(await (await mediaFile(m)).slice(0, CODE_START + 4).arrayBuffer()), CODE_START)?.text.trim()
+    return { by: 'file', parts: text ? [{ text }] : [] }
+  }
   if (kind === 'text') return m.size > MAX_TEXT ? null : { by: 'file', parts: [{ text: decode(new Uint8Array(await (await mediaFile(m)).arrayBuffer())) }] }
   if (kind === 'file') {
     const text = await officeText(m, await mediaFile(m))

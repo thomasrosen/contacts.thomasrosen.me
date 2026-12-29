@@ -18,7 +18,7 @@ import { setIdentity } from '@/model/identities'
 import { docTitle, namedIn, notOn, similarTo } from '@/model/documents'
 import { useMediaTexts, textNow } from '@/model/mediaText'
 import { useDocVersion } from '@/hooks/useY'
-import { answerMaker, askedMakers, docKind, hasPicture, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
+import { answerMaker, askedMakers, docKind, hasPicture, isCode, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { makersOf, shownOn } from '@/model/mediaFilter'
 import { linkMedia, loadExif, mediaOf, patchMedia, unlinkMedia, useMediaVersion, want } from '@/model/mediaStore'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
@@ -171,7 +171,7 @@ function Words({ m }: { m: Media }) {
         <span className="w-12 shrink-0 text-muted-foreground">{tr('common.title')}</span>
         <input className="min-w-0 flex-1 bg-transparent font-medium outline-none" value={title} onChange={(e) => setTitle(e.target.value)} />
       </label>
-      {docKind(m) === 'text' && !m.props.noteOf && !m.props.comment && !m.props.fact && <SwitchRow label={tr('common.note')} checked={!!m.props.sticky} onChange={(sticky) => patchMedia(m.id, { by: user, props: { sticky: sticky || null } })} />}
+      {docKind(m) === 'text' && !isCode(m) && !m.props.noteOf && !m.props.comment && !m.props.fact && <SwitchRow label={tr('common.note')} checked={!!m.props.sticky} onChange={(sticky) => patchMedia(m.id, { by: user, props: { sticky: sticky || null } })} />}
     </Group>
   )
 }

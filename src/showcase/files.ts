@@ -31,7 +31,18 @@ export const LETTER = ['Sternfreunde Bergheim e. V.', '', 'Einladung zur Nacht d
 export const TALK = '[0:00 Karl] Damals gab es hier noch **kein** Licht.\n\n[0:06 Karl] Da sah man jeden Stern, und die Milchstraße von einem Berg zum anderen.\n\n[0:15 Mira] Und heute?\n\n[0:17 Karl] Heute fahren wir dafür eine Stunde.\n'
 export const TEXT = '# Packliste\n\n- Fernglas\n- **Warme** Decke%{c|decke1}\n- Tee\n\n## Unterwegs\n\nTreffpunkt ist der Parkplatz _an der Sternwarte_: https://sternwarte.example/anfahrt\n'
 
+export const CODE = `{
+  "name": "Kuppel Bergheim",
+  "spiegel": { "durchmesser_mm": 610, "brennweite_mm": 4880 },
+  "beobachtungen": [
+    { "objekt": "Andromeda", "datum": "2026-12-12", "minuten": 45 },
+    { "objekt": "Orionnebel", "datum": "2026-12-14", "minuten": 30 }
+  ],
+  "geoeffnet": true
+}
+`
 export const FILES: Record<string, () => Blob> = {
+  'doc-code': text('application/json', CODE),
   'doc-pdf': text('application/pdf', pdf(LETTER)),
   'doc-audio': () => new Blob([tone()], { type: 'audio/wav' }),
 }

@@ -1,6 +1,7 @@
 import { tr } from '@/i18n'
+import { selectAll } from '@codemirror/commands'
 import { markdown } from '@codemirror/lang-markdown'
-import { syntaxTree } from '@codemirror/language'
+import { language, syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState, Prec, type Range, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap, placeholder as placeholderExt, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view'
 import { AddComment, AtSign, Check, Clock, Link, Markdown } from '@/components/icons'
@@ -40,7 +41,7 @@ import { LINE_TOOLS, stylesAt, toggleMark, WORD_TOOLS } from './textTools'
  * them all while writing. Several people write at once and see each other's cursors. Links open as
  * long as nobody is writing; "Fertig" ends that. In a transcript
  * `[1:12 Anna]` says who speaks from there on; a tap plays it. Where a comment belongs to a spot
- * there is a small yellow bubble.
+ * there is a small yellow bubble. Tables, JSON, code and the like (`raw`) show every letter as it is.
  */
 
 const SPEAKER = /^\[(\d+(?::\d\d){1,2})(?: ([^\]\n]+))?\]/
@@ -90,7 +91,8 @@ function hits(text: string, words: string[]) {
 function looks(view: EditorView): DecorationSet {
   const out: Range<Decoration>[] = [], { state } = view, all = state.field(shownSigns)
   const speakers = new Map<string, number>()
-  for (let i = 1; i <= state.doc.lines; i++) {
+  // a log begins its lines with times too
+  for (let i = 1; state.facet(language) && i <= state.doc.lines; i++) {
     const line = state.doc.line(i), m = SPEAKER.exec(line.text)
     if (!m) continue
     const who = m[2] ?? ''
@@ -100,8 +102,10 @@ function looks(view: EditorView): DecorationSet {
   const words = state.field(searched)
   for (const { from, to } of view.visibleRanges) {
     const text = state.sliceDoc(from, to)
-    for (const m of text.matchAll(MARK)) out.push((all ? SIGN : Decoration.replace({ widget: new Mark(m[1]) })).range(from + m.index, from + m.index + m[0].length))
     for (const [a, b] of hits(text, words)) out.push(Decoration.mark({ class: 'text-hit rounded-[3px] bg-yellow-300/60 dark:bg-yellow-500/40' }).range(from + a, from + b))
+    // a file as it is: what looks like one of the app's signs is none
+    if (state.readOnly) continue
+    for (const m of text.matchAll(MARK)) out.push((all ? SIGN : Decoration.replace({ widget: new Mark(m[1]) })).range(from + m.index, from + m.index + m[0].length))
     syntaxTree(state).iterate({
       from,
       to,
@@ -186,16 +190,25 @@ export type TextEditorProps = {
   /** written on a yellow sheet */
   note?: boolean
   autoFocus?: boolean
-  /** no Markdown: a table */
+  /** no Markdown: a table, JSON, code */
   raw?: boolean
+  /** a file that is only looked at: this is what it says */
+  fixed?: string
 }
 
-export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain, note, autoFocus, raw }: TextEditorProps) {
+/** A text that is not kept anywhere. */
+async function loose(text: string) {
+  const doc = new Y.Doc()
+  doc.getText().insert(0, text.replace(/\r\n?/g, '\n'))
+  return { text: doc.getText(), close: () => doc.destroy() }
+}
+
+export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain, note, autoFocus, raw, fixed }: TextEditorProps) {
   const { doc, user, provider, filter } = useApp()
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null)
   const [ready, setReady] = useState(false), [on, setOn] = useState(''), [writing, setWriting] = useState(false)
   const [pick, setPick] = useState<Pick | null>(null)
-  const start = useRef({ seed, autoFocus, raw })
+  const start = useRef({ seed, autoFocus, raw, fixed })
   // who is mentioned: names and pictures as they are now
   const openLinked = useOpenLinked(), [mentioned, setMentioned] = useState('')
   const pic = usePics(doc, mentioned.split('\n').map((x) => ({ words: '', at: 0, ids: [meant(doc, x)], guess: false, many: false })))
@@ -217,7 +230,8 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
   })
   useEffect(() => {
     let alive = true, close = () => {}
-    void openText(id, start.current.seed).then((o) => {
+    const { fixed } = start.current, still = fixed !== undefined
+    void (still ? loose(fixed) : openText(id, start.current.seed)).then((o) => {
       if (!alive) return o.close()
       const undoManager = new Y.UndoManager(o.text), aw = provider.awareness, field = `text:${id}`
       const leave = () => {
@@ -235,13 +249,16 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
             start.current.raw ? [] : markdown({ extensions: noteMarkdown }),
             searched,
             plugin,
-            mentionMarks((m) => look.current(m)),
+            // it can be marked and copied (all of it, not the page around it), but no keyboard comes up
+            still ? [EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.contentAttributes.of({ tabindex: '0' }), keymap.of([{ key: 'Mod-a', run: selectAll }])] : mentionMarks((m) => look.current(m)),
             Prec.highest(keymap.of([{ key: 'Enter', run: () => first.current() }, { key: 'Escape', run: () => !!picking.current && (setPick(null), true) }])),
             EditorView.lineWrapping,
-            EditorView.contentAttributes.of({ 'aria-label': placeholder, spellcheck: 'true', autocapitalize: 'sentences' }),
+            // nothing may put other quotes or capitals into JSON
+            EditorView.contentAttributes.of({ 'aria-label': placeholder, ...(start.current.raw ? { spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' } : { spellcheck: 'true', autocapitalize: 'sentences' }) }),
             placeholderExt(placeholder),
             theme,
             EditorView.updateListener.of((u) => {
+              if (still) return
               if (u.docChanged) setMentioned(mentionsIn(u.state.doc.toString()).flatMap((m) => m.ids).join('\n'))
               if (u.docChanged || u.selectionSet || u.focusChanged) setOn(u.view.hasFocus ? `${stylesAt(u.state)}${u.state.selection.main.empty ? '' : ' marked'}${mentionAt(u.state, u.state.selection.main.from, u.state.selection.main.to) ? ' mention' : ''}` : '')
               if (u.docChanged || u.selectionSet) {
@@ -257,7 +274,7 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
           ],
         }),
       }))
-      if (start.current.autoFocus ?? !o.text.length) {
+      if (!still && (start.current.autoFocus ?? !o.text.length)) {
         v.dispatch({ selection: { anchor: v.state.doc.length } })
         // while the page still comes in it can't be written in
         const until = performance.now() + 1500
@@ -268,7 +285,7 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
         }
         enter()
       }
-      setMentioned(mentionsIn(o.text.toString()).flatMap((m) => m.ids).join('\n'))
+      if (!still) setMentioned(mentionsIn(o.text.toString()).flatMap((m) => m.ids).join('\n'))
       setReady(true)
       close = () => {
         if (v.hasFocus) leave()
@@ -399,7 +416,7 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
         <div
           ref={host}
           data-doc-text
-          className={cn('leading-relaxed', raw ? 'font-mono text-sm' : 'text-base', plain ? cn('px-3 py-2 [--text-min:3rem]', note && 'pb-5') : 'px-3 py-4 sm:px-8 sm:py-6', !ready && 'hidden')}
+          className={cn('leading-relaxed', raw ? 'font-mono text-sm' : 'text-base', fixed !== undefined && 'select-text', plain ? cn('px-3 py-2 [--text-min:3rem]', note && 'pb-5') : 'px-3 py-4 sm:px-8 sm:py-6', !ready && 'hidden')}
           onMouseDownCapture={(e) => {
             const at = (e.target as HTMLElement).closest<HTMLElement>('[data-href],[data-play],[data-mark],[data-mention]')
             // these are pressed, not written in
@@ -432,7 +449,7 @@ export function TextEditor({ id, seed, placeholder, onPlay, stamp, onMark, plain
           onClose={() => setPick(null)}
         />
       )}
-      {writing && !pick && !(raw && marked) && (!raw || onMark) && (
+      {writing && !pick && !(raw && marked) && (!raw || onMark || plain) && (
         <EditorBar view={view} over={host}>
           {!raw &&
             (marked ? WORD_TOOLS : LINE_TOOLS).map((t) => (

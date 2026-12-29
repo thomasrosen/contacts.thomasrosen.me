@@ -8,7 +8,7 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { transcribe } from '@/model/ai'
 import { docTitle, documents, transcriptsOf } from '@/model/documents'
-import { docKind, isVideo, type Media } from '@/model/media'
+import { docKind, isCode, isVideo, type Media } from '@/model/media'
 import { linkMedia, mediaFile, patchMedia, useMediaVersion, videoSource } from '@/model/mediaStore'
 import { addText, openText, useMediaTexts, writtenText } from '@/model/mediaText'
 import { displayName, getThing, uid } from '@/model/ops'
@@ -134,7 +134,7 @@ function Speakers({ t, known }: { t: Media; /** those are asked about where the 
 function NewTranscript({ m }: { m: Media }) {
   const { doc, user } = useApp(), { voices } = useVoices(m)
   const [part, setPart] = useState<number | null>(null), [error, setError] = useState('')
-  const texts = documents().filter((x) => docKind(x) === 'text' && !x.props.transcriptOf).slice(0, 12)
+  const texts = documents().filter((x) => docKind(x) === 'text' && !isCode(x) && !x.props.transcriptOf).slice(0, 12)
   const make = (text: string) => addText({ name: 'Transkript.md', text, by: user, props: { transcriptOf: m.id, ...(m.props.madeBy ? { madeBy: m.props.madeBy } : {}), ...(m.props.dates ? { dates: m.props.dates } : {}) }, links: m.links.map((l) => ({ id: uid(), thing: l.thing })) })
   const run = async (speakers: boolean) => {
     setPart(0)

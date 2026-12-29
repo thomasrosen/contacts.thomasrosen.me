@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
 import { isShortId } from './ids'
-import { docKind, type TextPart } from './media'
+import { docKind, isCode, type TextPart } from './media'
 
 /*
  * Texts and simple tables (Markdown, plain text, CSV) are not kept as files: what they say stands
@@ -13,8 +13,8 @@ export const FIELD = 'text'
 /** Longer ones stay files: a row of the database takes 2 MB. */
 export const MAX_WRITTEN = 1_000_000
 
-/** Whether what a file says can be kept as text. */
-export const isPlain = (m: { name: string; mime: string }) => docKind(m) === 'text' || /\.(csv|tsv|tab)$/i.test(m.name) || (docKind(m) === 'table' && /^text\/(csv|tab-separated-values)/.test(m.mime))
+/** Whether what a file says can be kept as text. JSON, YAML and the like stay the files they are, unless they are said to be plain text. */
+export const isPlain = (m: { name: string; mime: string }) => (docKind(m) === 'text' && (!isCode(m) || /^text\/plain/.test(m.mime))) || /\.(csv|tsv|tab)$/i.test(m.name) || (docKind(m) === 'table' && /^text\/(csv|tab-separated-values)/.test(m.mime))
 
 /** The text of a file: UTF-8, UTF-16 with its mark, else what old Windows programs write. */
 export function decode(bytes: Uint8Array): string {
@@ -25,6 +25,27 @@ export function decode(bytes: Uint8Array): string {
   } catch {
     return new TextDecoder('windows-1252').decode(bytes)
   }
+}
+
+/** What a file says, up to so many bytes (`cut`: there is more); null: it is no text. */
+export function readPlain(bytes: Uint8Array, most = Infinity): { text: string; cut: boolean } | null {
+  const cut = bytes.length > most, wide = (bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)
+  if (cut) {
+    let end = most
+    // not in the middle of a letter
+    if (wide) end -= end % 2
+    else while (end > 0 && (bytes[end] & 0xc0) === 0x80) end--
+    bytes = bytes.subarray(0, end)
+  }
+  if (!wide) {
+    let odd = 0
+    for (const b of bytes) {
+      if (!b) return null
+      if (b < 9 || (b > 13 && b < 32 && b !== 27)) odd++
+    }
+    if (odd * 200 > bytes.length) return null
+  }
+  return { text: decode(bytes), cut }
 }
 
 /** Always the same number for the same file: whoever puts the same beginning into it makes the same change. */

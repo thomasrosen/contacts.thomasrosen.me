@@ -293,6 +293,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'PostIt#PostIt': () => ({ className: 'min-h-28 w-64 p-4 text-sm', children: 'Warm anziehen, die Kuppel ist offen.' }),
   'doc/EditorBar#EditorBar': null,
   'doc/TextEditor#TextEditor': null,
+  'doc/PlainFile#PlainFile': () => ({ m: mediaOf('doc-code') }),
   'doc/TextView#TextView': () => ({ m: mediaOf('doc-text') }),
 
   // ---- maps
