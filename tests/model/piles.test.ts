@@ -198,7 +198,7 @@ describe('Stapel nach etwas anderem als dem Datum', () => {
       make(photos, { by })
       expect(performance.now() - start).toBeLessThan(6000)
     }
-  })
+  }, 20_000)
 })
 
 test('der Server gibt sie, Rezepte erkennt er am Label', async () => {

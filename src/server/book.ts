@@ -13,7 +13,7 @@ import { badOrigin, McpServer, signInAt } from './mcp'
 import { MCP_PATH, OAuth } from './oauth'
 import { randomText, Signer } from './signed'
 import { Sessions } from './sessions'
-import { Guesses, hashPassword, passwordOf } from './password'
+import { Guesses, hashPassword, netOf, passwordOf } from './password'
 import type { ServerIs } from '../model/session'
 import { AllowedServers } from './allowed'
 import { Usage, type UsageRow } from './usage'
@@ -214,11 +214,11 @@ export class AddressBook {
     })
     this.convertOldStorage()
 
-    this.sessions = new Sessions({ sql, signer, password: host.password, guesses: this.guesses, server: () => this.is(), ended: (id) => [...host.clients()].forEach((c) => c.state?.session === id && c.close?.()) })
-    // another password: whoever knew the old one has to sign in again
+    this.sessions = new Sessions({ sql, signer, password: host.password, guesses: this.guesses, server: () => this.is(), ...(host.leads ? { mails: async () => (await this.refreshDav(), this.mailUsers()) } : {}), ended: (id) => [...host.clients()].forEach((c) => c.state?.session === id && c.close?.()) })
+    // another shared password: whoever came in with the old one has to sign in again
     const before = this.getMeta('password'), now = host.password?.stored ?? ''
     if (before === undefined || !(now ? await passwordOf(before)?.is(now) : before === '')) {
-      this.sessions.endAll()
+      this.sessions.endShared()
       this.setMeta('password', now && (await hashPassword(now)))
     }
     const saved = this.getMeta('sv')
@@ -519,7 +519,7 @@ export class AddressBook {
 
   /** Requests from outside with an API key or a token that stands for one. */
   private async outside(request: Request, path: string): Promise<Response> {
-    const ip = this.host.ipOf(request)
+    const ip = netOf(this.host.ipOf(request))
     if (path !== MCP_PATH) return (await this.oauth.request(request, path, ip)) ?? new Response('Not found', { status: 404 })
     if (badOrigin(request)) return new Response('Forbidden', { status: 403 })
     const no = (error = '') => new Response(error ? 'The API key is not valid' : 'An API key is needed', { status: 401, headers: { 'www-authenticate': signInAt(request, error) } })
@@ -832,12 +832,13 @@ export class AddressBook {
     const password = this.host.davPassword
     if (!auth) return null
     if (password) {
-      const from = `iphone ${this.host.ipOf(request)}`
+      const from = `iphone ${netOf(this.host.ipOf(request))}`
       if (this.guesses.blocked(from)) return null
       if (!(await password.is(auth.password))) {
         await this.guesses.failed(from, auth.password)
         return null
       }
+      this.guesses.passed(from)
     }
     await this.refreshDav()
     const mail = auth.user.trim().toLowerCase()
@@ -857,7 +858,7 @@ export class AddressBook {
     if (url.pathname.startsWith(DAV_ROOT) || url.pathname === DAV_ROOT.slice(0, -1)) return this.iphone.dav(request)
     if (OUTSIDE.test(url.pathname)) return this.outside(request, url.pathname)
     if (url.pathname === '/api/who') return Response.json({ id: this.is().id, version: VERSION, /** iPhones and AI programs ask here */ leads: this.host.leads })
-    if (/^\/api\/sessions?(\/|$)/.test(url.pathname)) return (await this.sessions.request(request, url.pathname, this.host.ipOf(request))) ?? new Response('Not found', { status: 404 })
+    if (/^\/api\/(sessions?|accounts|invite)(\/|$)/.test(url.pathname)) return (await this.sessions.request(request, url.pathname, this.host.ipOf(request))) ?? new Response('Not found', { status: 404 })
     const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
     const sql = this.db()
 

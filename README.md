@@ -567,10 +567,16 @@ Die Account-ID steht in `wrangler.jsonc`.
 Das Passwort wird nur beim Anmelden gesagt und nirgends aufgehoben (`src/server/sessions.ts`, `src/model/session.ts`, im Browser `src/model/door.ts`).
 
 - Jeder Browser und jedes Archiv hat bei jedem Server eine eigene Sitzung: ein Schlüsselpaar, dessen privater Teil im Browser nicht ausgelesen werden kann (WebCrypto, IndexedDB). Damit unterschreibt er die Bitte um ein Token, das 30 Minuten gilt. Mit jedem Token wechseln die Schlüssel. Wird ein ersetzter Schlüssel noch einmal benutzt, hat jemand eine Kopie: Dann endet die Sitzung für beide.
-- 4 Wochen nach der letzten Benutzung ist sie zu Ende, ebenso nach einem neuen Passwort oder über „Server“, „Angemeldete Geräte“. Offene Verbindungen gehen dann zu. Daten im Browser bleiben, auch noch nicht gesendete.
-- Nach 10 verschiedenen falschen Passwörtern wartet eine IP-Adresse 10 Minuten, auch bei CardDAV und CalDAV.
+- **Eigene Konten** (`src/server/accounts.ts`, in der App „Server“, „Konten“): Wer mit dem gemeinsamen Passwort angemeldet ist, legt das erste an und ist Super-Admin. Er lädt andere aus dem Adressbuch mit einem Link ein (`/#einladung=…`), der einmal und 7 Tage gilt. Wer ihn öffnet, wählt E-Mail-Adresse und Passwort (mindestens 10 Zeichen) und ist angemeldet. Danach gilt jede E-Mail-Adresse, die auf der eigenen Karte steht. Vergessen: ein neuer Link.
+  - Konten hat nur der führende Server, die Cloud. Sie stehen in seiner Datenbank, nicht im Adressbuch: Das hat jedes Gerät und könnte es ändern. Von Passwort und Link kennt er nur Prüfsummen.
+  - Das gemeinsame Passwort gilt weiter, öffnet aber keine Kontenverwaltung mehr, sobald es einen Super-Admin gibt. Archive, CardDAV und CalDAV kennen die Konten noch nicht.
+  - Konten sind keine Rechte: Wer angemeldet ist, sieht und ändert das ganze Adressbuch.
+  - Wie API-Schlüssel und Sitzungen gibt es sie nicht in API und MCP. Geprüft in `tests/model/accounts.test.ts` und `tests/app/accounts.spec.ts`.
+- 4 Wochen nach der letzten Benutzung ist sie zu Ende, ebenso nach einem neuen gemeinsamen Passwort, wenn sie damit begann, oder über „Server“, „Angemeldete Geräte“. Offene Verbindungen gehen dann zu. Daten im Browser bleiben, auch noch nicht gesendete.
+- Nach 10 verschiedenen falschen Passwörtern wartet eine IP-Adresse 10 Minuten, auch bei CardDAV und CalDAV. Bei IPv6 zählt der ganze Anschluss (`/64`) als eine. Nach 100 falschen von überall zusammen gilt das Passwort für den Rest der 10 Minuten nur noch von Adressen, von denen es seit dem letzten Start schon einmal richtig kam (`Guesses` in `src/server/password.ts`). Wer angemeldet ist, merkt davon nichts.
+- Fehlt `ACCESS_KEY`, antwortet die Cloud unter ihrem Namen nichts (503). Offen ohne Passwort ist ein Server nur unter `localhost`, einer IP-Adresse oder `.local`, also beim Entwickeln (`openWithout` in `src/server/http.ts`).
 - Jeder Server hat eine feste ID (`/api/who`). Ist er unter seiner Adresse nicht da, wird er unter den anderen gesucht, die er der Cloud gesagt hat, und an der ID erkannt.
-- Als Kopfzeile `x-access-key` oder `?key=` geht vorerst auch das Passwort selbst, für ältere Versionen und Skripte.
+- Als Kopfzeile `x-access-key` oder `?key=` gilt nur das Token einer Sitzung, nie das Passwort: Das wird allein beim Anmelden gesagt (`POST /api/session`) und steht in keiner Adresse. Skripte holen sich ein Token mit `npm run -s token` (`scripts/token.mjs`, fragt nach dem Passwort, gilt 30 Minuten).
 - `safeHeaders` (`scripts/boot.ts`) schreibt die Regeln für den Browser: nur Skripte der App, kein Einbetten, nur HTTPS. Was sie verbieten und die App doch braucht, lässt jeden Klicktest scheitern.
 - Geprüft in `tests/model/sessions.test.ts` und `tests/app/session.spec.ts`. Sitzungen gibt es wie API-Schlüssel nicht in API und MCP.
 
@@ -578,7 +584,7 @@ Das App-Passwort `ACCESS_KEY` liegt als Secret direkt beim Worker (einmalig per 
 
 Manuell vom eigenen Rechner: `npx wrangler login && npm run deploy`
 
-Backup vom Server: `GET /parties/address-book/main/backup?key=<ACCESS_KEY>`
+Backup vom Server: `curl -o backup.yjs "https://contacts.thomasrosen.me/parties/address-book/main/backup?key=$(npm run -s token)"`
 
 ## Kontakte auf dem iPhone (CardDAV)
 

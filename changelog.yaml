@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.34.0
+- version: 1.35.0
   summary:
     de-DE: Stapel heißen nach dem, was darauf ist, und es gibt sie jetzt auch in „Dateien“. Du wählst, wonach gestapelt wird.
     en-GB: Stacks are named after what is in them, and “Files” has them now, too. You choose what they are made by.
@@ -35,6 +35,54 @@
       text:
         de-DE: Eine verbundene KI kann dieselben Stapel ansehen, auch die der Dateien.
         en-GB: A connected AI can look at the same stacks, those of the files, too.
+
+- version: 1.34.0
+  summary:
+    de-DE: Jede Person kann ein eigenes Konto mit eigenem Passwort bekommen. Dafür reicht ein Link, den die Person einmal öffnet.
+    en-GB: Everybody can get an account and password of their own. All it takes is a link the person opens once.
+  changes:
+    - area: security
+      text:
+        de-DE: Unter „Server“, „Konten“ legst du dein eigenes Konto an. Wer das erste anlegt, ist Super-Admin und lädt andere ein.
+        en-GB: Under “Servers”, “Accounts” you create your own account. Whoever creates the first one is the super admin and invites others.
+    - area: security
+      text:
+        de-DE: Ein Einladungslink gilt einmal und 7 Tage. Wer sein Passwort vergessen hat, bekommt einen neuen.
+        en-GB: An invitation link works once and for 7 days. Whoever forgot their password gets a new one.
+    - area: security
+      text:
+        de-DE: Wird ein Konto entfernt oder sein Passwort geändert, sind die anderen Geräte sofort abgemeldet.
+        en-GB: When an account is removed or its password changed, its other devices are signed out at once.
+    - area: security
+      text:
+        de-DE: Ein neues gemeinsames Passwort meldet nur noch ab, wer sich damit angemeldet hat.
+        en-GB: A new shared password only signs out those who signed in with it.
+    - area: general
+      text:
+        de-DE: Mit einem Konto fragt die App nicht mehr, wer du bist.
+        en-GB: With an account the app no longer asks who you are.
+
+- version: 1.33.2
+  summary:
+    de-DE: Das Passwort gilt nur noch beim Anmelden und nie mehr in einer Adresse. Es lässt sich außerdem schwerer erraten, und ein Server ohne Passwort bleibt im Internet zu.
+    en-GB: The password now only counts when signing in and never in an address. It is also harder to guess, and a server without a password stays closed on the internet.
+  changes:
+    - area: security
+      text:
+        de-DE: Das Passwort öffnet nichts mehr, wenn es in einer Adresse (`?key=`) oder Kopfzeile steht. Dort gilt nur noch die Sitzung eines angemeldeten Geräts.
+        en-GB: The password no longer opens anything when it stands in an address (`?key=`) or a header. Only the session of a signed-in device counts there.
+    - area: security
+      text:
+        de-DE: Falsche Passwörter werden bei IPv6 je Anschluss gezählt, nicht je Adresse. Vorher hatte ein einziger Anschluss beliebig viele Versuche.
+        en-GB: Wrong passwords are counted per connection with IPv6, not per address. Before, a single connection had as many tries as it liked.
+    - area: security
+      text:
+        de-DE: Nach 100 falschen Passwörtern von überall zusammen nimmt der Server 10 Minuten lang nur noch Anmeldungen von Orten an, die das richtige schon einmal gesagt haben. Wer angemeldet ist, merkt nichts.
+        en-GB: After 100 wrong passwords from everywhere together, the server takes sign-ins for 10 minutes only from places that said the right one before. Whoever is signed in notices nothing.
+    - area: security
+      text:
+        de-DE: Fehlt das Passwort der Cloud einmal, antwortet sie nichts mehr, statt alle hereinzulassen.
+        en-GB: If the cloud’s password is ever missing, it answers nothing instead of letting everybody in.
 
 - version: 1.33.1
   summary:

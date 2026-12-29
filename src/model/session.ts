@@ -1,4 +1,5 @@
 import type { ServerKind } from '../server/kinds'
+import type { Why } from '../server/accounts'
 import { compare, OTHER_VERSION, SAYS } from '../version'
 import { failed, refused, type SendError } from './sendError'
 
@@ -19,9 +20,9 @@ export const EARLY = 10 * 60_000
 
 /** Which server it is, whatever its address is at the moment. */
 export type ServerIs = { id: string; name: string; kind: ServerKind }
-export type SignIn = { password: string; name: string; kind: 'device' | 'archive'; key: string }
+export type SignIn = { password: string; /** of somebody with an account of their own; without it `password` is the shared one */ mail?: string; name: string; kind: 'device' | 'archive'; key: string }
 export type Renewal = { session: string; next: string; at: number; sig: string }
-export type Opened = { session: string; token: string; until: number; server: ServerIs }
+export type Opened = { session: string; token: string; until: number; server: ServerIs; /** whose account it is */ person?: string }
 
 const CURVE = { name: 'ECDSA', namedCurve: 'P-256' } as const, HOW = { name: 'ECDSA', hash: 'SHA-256' } as const
 const enc = new TextEncoder()
@@ -62,10 +63,20 @@ const post = (url: string, body: object, init: RequestInit) =>
 
 export type SignedIn = 'wrong' | 'offline' | 'often' | /** a version without sessions */ 'old' | /** the app has to be updated first */ 'newer' | Opened
 /** Says the password, once. `init`: what a request to that address needs besides. */
-export async function signIn(store: SessionStore, url: string, password: string, me: Pick<SignIn, 'name' | 'kind'>, init: RequestInit = {}): Promise<SignedIn> {
+export async function signIn(store: SessionStore, url: string, password: string, me: Pick<SignIn, 'name' | 'kind' | 'mail'>, init: RequestInit = {}): Promise<SignedIn> {
+  return open(store, url, '/api/session', { password, ...me }, init)
+}
+/** The same with the link somebody got (src/server/accounts.ts): it is good once, and `password` is the one from now on. 'wrong': the link is not good any more. */
+export const signUp = (store: SessionStore, url: string, token: string, mail: string, password: string, name: string, init: RequestInit = {}): Promise<SignedIn | Refusal> =>
+  open(store, url, '/api/invite/accept', { token, mail, password, name, kind: 'device' }, init)
+/** Why an account can't be made like that. */
+export type Refusal = { why: Why }
+async function open(store: SessionStore, url: string, path: '/api/session', say: object, init: RequestInit): Promise<SignedIn>
+async function open(store: SessionStore, url: string, path: string, say: object, init: RequestInit): Promise<SignedIn | Refusal>
+async function open(store: SessionStore, url: string, path: string, say: object, init: RequestInit): Promise<SignedIn | Refusal> {
   const keys = await newKeys(store)
-  // also as a header: an older version answers with 404 if it is right, not with 401
-  const res = await post(`${url}/api/session`, { password, ...me, key: await publicOf(keys) } satisfies SignIn, { ...init, headers: { 'x-access-key': encodeURIComponent(password) === password ? password : '' } })
+  const res = await post(url + path, { ...say, key: await publicOf(keys) }, init)
+  if (res?.status === 422) return (await res.json()) as Refusal
   if (res?.status === 401) return 'wrong'
   if (res?.status === 429) return 'often'
   if (res?.status === 404) return 'old'

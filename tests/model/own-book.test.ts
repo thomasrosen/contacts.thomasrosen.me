@@ -10,7 +10,7 @@ import { AddressBook } from '@/server/book'
 import { type Client, type ClientState } from '@/server/bookHost'
 import { Door, serve } from '@/server/http'
 import { passwordOf } from '@/server/password'
-import { memory } from './library'
+import { memory, tokenAt } from './library'
 
 /*
  * The whole server on this computer, without anything of Cloudflare: sync, sign-in, contacts for the
@@ -107,7 +107,9 @@ describe('the whole server without Cloudflare', () => {
       expect((await s.ask(path)).status, path).toBe(401)
       expect((await s.ask(path, { headers: { 'x-access-key': 'falsch' } })).status, path).toBe(401)
     }
-    expect((await s.ask('/api/check', { headers: { 'x-access-key': PASSWORD } })).status).toBe(204)
+    // the password opens a session; shown as a key it is worth nothing
+    for (const init of [{ headers: { 'x-access-key': PASSWORD } }, undefined]) expect((await s.ask(`/api/check${init ? '' : `?key=${PASSWORD}`}`, init)).status).toBe(401)
+    expect((await s.ask('/api/check', { headers: { 'x-access-key': String(await tokenAt(s.ask, PASSWORD)) } })).status).toBe(204)
     expect((await s.ask('/mcp', { method: 'POST', headers: { authorization: 'Bearer falsch' } })).status).toBe(401)
   })
 
@@ -125,7 +127,7 @@ describe('the whole server without Cloudflare', () => {
     const { doc } = s.connect(), id = anna(doc)
     expect(s.wake.at).toBeGreaterThan(Date.now())
     await s.book.daily()
-    const key = { headers: { 'x-access-key': PASSWORD } }
+    const key = { headers: { 'x-access-key': String(await tokenAt(s.ask, PASSWORD)) } }
     const [{ id: n }] = (await (await s.ask('/parties/address-book/test/backups', key)).json()) as { id: number }[]
     const copy = new Y.Doc()
     Y.applyUpdate(copy, new Uint8Array(await (await s.ask(`/parties/address-book/test/backups/${n}`, key)).arrayBuffer()))

@@ -13,7 +13,7 @@ import { topicNames } from './topics'
  * Places a fact can name without anybody adding them: everything that stands in an address (house,
  * street, part of town, town, district, state, country), all countries and the German states.
  * They are no things of the document. Their id says what they are, like that of a date (factDates.ts):
- * "adr:locality|DE|Hoyerswerda", "adr:street|DE|Köln|Hauptstraße". Their page is the one an address
+ * "adr:locality|DE|Berlin", "adr:street|DE|Köln|Hauptstraße". Their page is the one an address
  * opens (AddressPeople.tsx). A house that is a thing of its own (places.ts) is that thing.
  */
 const ADR = 'adr:'
@@ -76,7 +76,7 @@ const allFactPlaces = (doc: Y.Doc) =>
             // "Gasthaus Nolden": the address has a name
             if (text && !p.get('org') && kind !== KIND.place && found[0]?.facet === 'streetAddress') call(text, found[0])
           }
-          // only written down, like "Hoyerswerda"
+          // only written down, like "Berlin"
           else if (kind !== KIND.place && !p.get('org') && /^[\p{L} .'’-]{3,40}$/u.test(text)) {
             const country = countryCodeOf(text)
             add(country ? placeFrom('country', { country }) : placeFrom('locality', { locality: text }), 1)
