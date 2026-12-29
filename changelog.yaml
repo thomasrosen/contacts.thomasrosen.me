@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.25.0
+  summary:
+    de-DE: Wer und was in Fotos, Transkripten und Dokumenten genannt wird, ist jetzt verknüpft. Auch Dokumente verweisen aufeinander.
+    en-GB: Whoever and whatever is mentioned in photos, transcripts and documents is now linked. Documents refer to each other too.
+  changes:
+    - area: photos
+      text:
+        de-DE: Im Text eines Fotos sind Kontakte, Orte, Termine, Dinge, Telefonnummern, E-Mail-Adressen, Daten und Uhrzeiten verknüpft. Ein Klick öffnet sie, auch direkt im Bild.
+        en-GB: In the text of a photo, contacts, places, events, things, phone numbers, email addresses, dates and times are linked. A click opens them, right in the picture too.
+    - area: photos
+      text:
+        de-DE: Steht im Bild eine andere Zeit als die notierte, kannst du sie mit einem Klick übernehmen.
+        en-GB: If a picture shows another time than the one noted, you can use it with one click.
+    - area: documents
+      text:
+        de-DE: „Im Text genannt“ zeigt, wer gemeint sein kann. Ein Knopf verknüpft alle sicheren Treffer im Dokument, ohne ein Wort zu ändern.
+        en-GB: “Mentioned in the Text” shows who may be meant. One button links all sure matches in the document without changing a word.
+    - area: documents
+      text:
+        de-DE: Neue Transkripte sind von Anfang an verknüpft.
+        en-GB: New transcripts are linked from the start.
+    - area: documents
+      text:
+        de-DE: Nennt ein Text ein anderes Dokument, steht dort „Kommt vor in“.
+        en-GB: If a text mentions another document, that one shows “Appears In”.
+    - area: contacts
+      text:
+        de-DE: Neue Nummern und Adressen aus einem Text lassen sich direkt einem Kontakt hinzufügen, mit dem Bild oder Dokument als Quelle.
+        en-GB: New numbers and addresses from a text can be added to a contact directly, with the picture or document as their source.
+    - area: server
+      text:
+        de-DE: Über MCP verknüpft eine KI jetzt auch Protokolle und Transkripte. Der Wortlaut bleibt.
+        en-GB: Through MCP, an AI now links protocols and transcripts too. The wording stays.
+
 - version: 1.24.0
   summary:
     de-DE: Der eigene Computer kann jetzt aufschreiben, was in Aufnahmen und Videos gesagt wird, ganz ohne Cloud. Beim Abspielen leuchtet jedes Wort auf, das gerade fällt.

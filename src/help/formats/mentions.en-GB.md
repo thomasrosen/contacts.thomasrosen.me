@@ -1,7 +1,7 @@
 ---
 about: Linking people and anything else in texts, with @{ID} and @{ID|words}.
-words: mention, @, link, ID, name, reference, brackets
-tools: get_mentions, search
+words: mention, @, link, ID, name, reference, brackets, minutes, mentioned in the text, automatic
+tools: get_mentions, find_mentions, link_text, search
 see: markdown, facts, notes
 ---
 # Mentions
@@ -15,6 +15,15 @@ In texts, notes and facts you can link any person, organisation, place, event, t
 - `@{k7Rm2xP,m4Tq9wZ|her parents}` are words that mean several
 - `!@{k7Rm2xP}` at the start of a line shows a file right there, a picture for example in full
 
+## What the app finds by itself
+
+It recognises people, organisations, places, events, things, other files, phone numbers, email addresses, dates and times.
+
+- **Sure** are whole names. A first name alone is mostly just a suggestion to confirm
+- **Texts and minutes:** “Link All Sure Ones” under “Mentioned in the Text” sets the links. The wording stays
+- **New transcripts** and texts from a connected AI are linked right away
+- **Photos, videos and PDFs:** the text read in them is linked when you look at it, the file stays as it is
+
 ## Good to know
 
 - The ID is at the very bottom of each page with a button to copy it
@@ -24,4 +33,4 @@ In texts, notes and facts you can link any person, organisation, place, event, t
 
 If somebody is renamed, the name changes everywhere there is `@{ID}`. Your own words stay.
 
-Each page says in which texts somebody is mentioned.
+Each page says in which texts somebody or something is mentioned, files too.

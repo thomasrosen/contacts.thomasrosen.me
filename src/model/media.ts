@@ -144,6 +144,8 @@ export type MediaProps = {
   madeWith?: string
   /** whose name is in it, but who it has nothing to do with */
   notOn?: string[]
+  /** what words that were read in it mean, where somebody said so: folded → ids; none: nothing (textFind.ts). In a text that is written they stand in it as `@{ID|words}` */
+  means?: Record<string, string[]>
 }
 
 /** Tenths of a second. `voices`: of each the pause before it speaks and how long it does, again and again. `noises`: what (soundKinds.ts), from, to. `narrow`: sounds like a telephone. */

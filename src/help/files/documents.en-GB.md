@@ -2,7 +2,7 @@
 about: Which files the app shows, reads and searches.
 words: file, document, PDF, Excel, Word, ZIP, file type, format, upload, size, file extension
 tools: add_file, get_media, list_media, write_text, replace_text, get_mentions
-see: markdown, tables, transcripts
+see: markdown, tables, transcripts, mentions
 ---
 # Files
 
@@ -24,6 +24,7 @@ More about: [texts](help:markdown), [tables](help:tables), [recordings](help:rec
 ## Good to know
 
 - People whose whole name is in a document are linked with it by themselves. Others are under “Mentioned in the Text” to confirm
+- If a document mentions another, you can [link](help:mentions) them. The one mentioned then shows “Appears In”
 - Several people can edit texts and CSV tables at once. Earlier versions stay
 - A file can be the [source](help:sources) of a detail
 - A connected AI can add files of up to 5 MB
