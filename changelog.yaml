@@ -10,6 +10,16 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.11.1
+  summary:
+    de-DE: Die Alben von Personen sehen jetzt aus wie ein Stapel Fotos, mit dem Profilbild rund obenauf.
+    en-GB: People’s albums now look like a stack of photos, with the round profile picture on top.
+  changes:
+    - area: photos
+      text:
+        de-DE: Hinter dem Profilbild liegen bis zu drei Fotos der Person, vorne das, aus dem das Profilbild stammt.
+        en-GB: Up to three photos of the person lie behind the profile picture, in front the one the profile picture is from.
+
 - version: 1.11.0
   summary:
     de-DE: Fast gleiche Fotos liegen jetzt auf einem Stapel, und du kannst mit einem Bild suchen.
