@@ -1,4 +1,4 @@
-import { asShown, isVideo, openFaces, sortTime, takenAt, type Media } from '../model/media'
+import { askedMakers, asShown, isVideo, openFaces, sortTime, takenAt, type Media } from '../model/media'
 import { labelIds } from '../model/mediaLabels'
 import { FAR, stays, type Counts, type Find, type Found, type Rest, type Years } from '../model/mediaFar'
 import { parseGeo } from '../model/places'
@@ -14,13 +14,13 @@ import type { Sql, SqlValue } from './ports'
  * somebody asks, so a server nobody asks (the cloud) never has them.
  *
  * - find_media: when it was taken and where, its size, its words
- * - find_tags:  what it is found by: `on:` who is on it, `by:` who made it, `label:` and `hand:` its
+ * - find_tags:  what it is found by: `on:` who is on it, `by:` who made it, `ask:maker` when that is still asked, `label:` and `hand:` its
  *               labels (all, and those given by hand), `unnamed`, `todo:picture`, `todo:stream`. Only
  *               of those that are not in the trash. `as:somebody/nickname`: by which one they are on it. `faces:`, `video-faces:` and `unseen`: see `tagsOf`.
  */
 
 /** Counts up when something else is written into the tables. */
-const VERSION = 2
+const VERSION = 3
 const PAGE = 500
 
 type Host = { sql: Sql; transaction: <T>(f: () => T) => T; rows: (where: string, ...args: SqlValue[]) => Media[] }
@@ -33,6 +33,7 @@ function tagsOf(m: Media): string[] {
   const out = [...m.links.filter((l) => l.thing).map((l) => `on:${l.thing}`), ...(m.props.madeBy ?? []).map((id) => `by:${id}`)]
   for (const [id, by] of labelIds(m)) out.push(`label:${id}`, ...(by === '' ? [`hand:${id}`] : []))
   for (const l of m.links) if (l.thing && l.as) out.push(`as:${l.thing}/${l.as}`)
+  if (askedMakers(m).length) out.push('ask:maker')
   if (unnamedOn(m)) out.push('unnamed')
   if (m.ready && (m.preview === 'client' || m.preview === 'wait' || (m.preview === 'self' && !m.w) || (m.preview === 'none' && isVideo(m)))) out.push('todo:picture')
   if (m.ready && isVideo(m) && m.props.video?.stream === undefined) out.push('todo:stream')

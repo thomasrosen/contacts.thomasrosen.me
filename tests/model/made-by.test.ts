@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { addToken, EMPTY_FILTER, LOOSE, type Token } from '@/model/filter'
-import { applyPatch, type Media } from '@/model/media'
+import { answerMaker, applyPatch, askedMakers, type Media } from '@/model/media'
 import { filteredMedia, makersOf } from '@/model/mediaFilter'
 import { softDeleteThing } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -29,4 +29,16 @@ it('zeigt von einer Person, worauf sie ist und was sie gemacht hat', async () =>
   softDeleteThing(doc, ME, 'anna')
   expect(makersOf(doc, list[1])).toEqual(['ben'])
   expect(applyPatch(list[2], { by: ME, props: { madeBy: [] } }, 1).props.madeBy).toBeUndefined()
+})
+
+it('fragt, wer es wohl gemacht hat, bis jemand antwortet', () => {
+  const m = { ...photo('neu', []), props: { maybeBy: ['ben'] } } as Media
+  expect(askedMakers(m)).toEqual(['ben'])
+  expect(applyPatch(m, answerMaker(m, ME, true), 1).props).toEqual({ madeBy: ['ben'] })
+  expect(applyPatch(m, answerMaker(m, ME, false), 1).props).toEqual({})
+  // somebody else is named instead, also by a version that knows of no question
+  expect(applyPatch(m, { by: ME, props: { madeBy: ['anna'] } }, 1).props).toEqual({ madeBy: ['anna'] })
+  expect(askedMakers({ props: { maybeBy: ['ben'], madeBy: ['anna'] } })).toEqual([])
+  // anything else leaves it open
+  expect(applyPatch(m, { by: ME, props: { title: 'Neu' } }, 1).props.maybeBy).toEqual(['ben'])
 })

@@ -5,11 +5,11 @@ import { inArea, parseArea } from './area'
 import { photos } from './documents'
 import type { Box } from './eventArea'
 import { areasOf, filterActive, type Filter } from './filter'
-import { sortTime, type Media } from './media'
+import { askedMakers, sortTime, type Media } from './media'
 import { SLIM, SPOT, stays, type Counts, type Find } from './mediaFar'
 import { identityOfTag } from './identities'
 import { filteredMedia } from './mediaFilter'
-import { hasAll, libraryChanges, photoPages, photosOn, useLibraryChanges, useMediaVersion } from './mediaStore'
+import { hasAll, library, libraryChanges, photoPages, photosOn, useLibraryChanges, useMediaVersion } from './mediaStore'
 import { labelCounts } from './mediaLabels'
 import { docStamp, getThing, idsOf, kindOf } from './ops'
 import { orgCategories, parseGeo, type LngLat } from './places'
@@ -241,6 +241,18 @@ export function photosAs(doc: Y.Doc, thing: string, as: string | undefined, nick
 export function useFound(q: Find | null): string[] | undefined {
   const all = useAsked<(string | number)[]>(q ? '/media/find/slim' : '', q)
   return useMemo(() => all && unpack(all, !!q?.spots).map((m) => m.id), [all, q?.spots])
+}
+const ASKED: Find = { tags: [['ask:maker']] }
+/** Photos and videos somebody probably made, which nobody has confirmed yet (`askedMakers`), the newest first. */
+export function useAskedMakers(): string[] {
+  const media = useMediaVersion(), far = useFound(ASKED)
+  return useMemo(() => {
+    const { live, trash } = library(), here = live.filter((m) => askedMakers(m).length).map((m) => m.id)
+    // what is in memory is as it is now
+    const known = new Set(far?.length ? [...live, ...trash].map((m) => m.id) : [])
+    return [...here, ...(far ?? []).filter((id) => !known.has(id))]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [media, far])
 }
 /** How many fit. */
 export const usePhotoCount = (q: Find) => useAsked<{ total: number; unnamed: number; entries: Media[] }>('/media/find', { ...q, limit: 1, count: true })

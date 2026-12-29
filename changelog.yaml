@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.8.0
+- version: 1.9.0
   summary:
     de-DE: Der Ordner auf deinem Computer ist jetzt immer nach Jahr und Monat sortiert.
     en-GB: The folder on your computer is now always sorted by year and month.
@@ -31,6 +31,24 @@
       text:
         de-DE: Zwei Fotos mit gleichem Namen aus demselben Monat kommen sich beim Herunterladen nicht mehr in die Quere.
         en-GB: Two photos with the same name from the same month no longer get in each other’s way when downloaded.
+
+- version: 1.8.0
+  summary:
+    de-DE: Bei neuen Fotos fragt die App, ob sie von dir sind, statt dich einfach einzutragen.
+    en-GB: For new photos the app asks whether they are yours instead of just entering you.
+  changes:
+    - area: photos
+      text:
+        de-DE: Die Glocke bei den Fotos zeigt alle neuen Fotos und Videos, bei denen noch offen ist, wer sie gemacht hat. Einzeln oder alle zusammen beantworten.
+        en-GB: The bell in Photos shows all new photos and videos where it is still open who made them. Answer one by one or all at once.
+    - area: photos
+      text:
+        de-DE: Dieselbe Frage steht in den Angaben des Fotos unter „Erstellt von“.
+        en-GB: The same question is in the info of the photo under “Created By”.
+    - area: server
+      text:
+        de-DE: Auch bei neuen Fotos aus dem Ordner auf deinem Computer wird gefragt, wenn dort eingestellt ist, von wem sie sind.
+        en-GB: New photos from the folder on your computer are asked about too, if it is set there whom they are by.
 
 - version: 1.7.1
   summary:

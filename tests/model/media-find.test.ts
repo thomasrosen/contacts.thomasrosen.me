@@ -47,6 +47,17 @@ test('they come in parts, with how many there are', async () => {
   expect(second.next).toBeUndefined()
 })
 
+test('photos that are still asked who made them are found until somebody answers', async () => {
+  const { ask, add, find } = await book(), asked = async () => ids(await find({ tags: [['ask:maker']] }))
+  await add(7, { maybeBy: ['ben'] })
+  await add(8, { maybeBy: ['ben'] })
+  expect(await asked()).toEqual([id(8), id(7)])
+  await ask('PATCH', `/media/${id(7)}`, JSON.stringify({ by: 'me', props: { madeBy: ['ben'] } }))
+  await ask('PATCH', `/media/${id(8)}`, JSON.stringify({ by: 'me', props: { maybeBy: null } }))
+  expect(await asked()).toEqual([])
+  expect(ids(await find({ tags: [['by:ben']] }))).toEqual([id(3), id(7)])
+})
+
 test('a change is found at once, and what is gone no longer', async () => {
   const { ask, library, find, counts, add } = await book()
   expect((await counts('on:')).map(([who, n, newest]) => [who, n, newest])).toEqual([['anna', 2, id(2)], ['ben', 1, id(2)]])

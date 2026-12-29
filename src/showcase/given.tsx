@@ -225,6 +225,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'photo/LabelsGroup#LabelsGroup': () => ({ m: mediaOf('photo-1') }),
   'photo/MediaView#FileIcon': () => ({ m: mediaOf('doc-pdf'), className: 'size-8' }),
   'photo/MediaView#MediaCrop': () => ({ m: mediaOf('photo-1'), size: 140, className: 'size-36', shape: { t: 'circle', x: 45, y: 46, r: 22 } }),
+  'photo/MakerQuestions#MakerAnswer': () => ({ onAnswer: () => {} }),
+  'photo/MakerQuestions#MakersButton': null,
   'photo/PhotoPanel#PhotoPanel': () => ({ id: 'photo-1' }),
   'photo/PhotoRows#PhotoRows': () => { const photos = Array.from({ length: 12 }, (_, i) => mediaOf(`photo-${i + 1}`)!); return { photos, all: photos } },
   'photo/SheetEditor#SheetEditor': () => ({ m: mediaOf('photo-7') }),
