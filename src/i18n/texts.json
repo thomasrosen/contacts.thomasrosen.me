@@ -666,6 +666,10 @@
       "de-DE": "Stapel eines Fotos lesen",
       "en-GB": "Read the stack of a photo"
     },
+    "api.get-stacks": {
+      "de-DE": "Stapel der Galerie lesen",
+      "en-GB": "Read the stacks of the gallery"
+    },
     "api.get-suggestions": {
       "de-DE": "Vorschläge lesen",
       "en-GB": "Read suggestions"
@@ -8187,6 +8191,14 @@
       "de-DE": "Stapel",
       "en-GB": "Stacks"
     },
+    "photos.stacks-hide": {
+      "de-DE": "Alle nebeneinander zeigen",
+      "en-GB": "Show All Side by Side"
+    },
+    "photos.stacks-show": {
+      "de-DE": "Stapel zeigen",
+      "en-GB": "Show Stacks"
+    },
     "photos.unassigned": {
       "de-DE": "Ohne Zuordnung",
       "en-GB": "Unassigned"
@@ -8218,6 +8230,14 @@
     "pictureSearch.which": {
       "de-DE": "Welche Fotos",
       "en-GB": "Which photos"
+    },
+    "piles.guide": {
+      "de-DE": "Anleitung",
+      "en-GB": "Instructions"
+    },
+    "piles.trip": {
+      "de-DE": "Reise",
+      "en-GB": "Trip"
     },
     "placeAdd.clear": {
       "de-DE": "Leeren",

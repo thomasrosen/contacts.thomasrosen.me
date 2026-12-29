@@ -211,6 +211,15 @@ export class MediaStacks {
     const by = byRank(new Set(front))
     return { of, left, stacks: this.ranked().map((s) => [...s].sort(by).map((r) => r.id)) }
   }
+  /** Changes whenever `series` does. */
+  state = () => `${this.start} ${this.changes}`
+  series = () => this.ranked().map((s) => s.map((r) => r.id))
+  /** Which of any two photos lies on top, as within a stack. */
+  better(front: string[]): (a: string, b: string) => number {
+    const rank = new Map(this.host.sql.exec<{ id: string; at: number; info: number; labels: string }>('SELECT id, at, info, labels FROM find_look').toArray().map((r): [string, Rank] => [r.id, { ...r, labels: front.length && r.labels ? r.labels.split(' ') : [] }]))
+    const by = byRank(new Set(front)), none = (id: string): Rank => ({ id, labels: [], info: 0, at: 0 })
+    return (a, b) => by(rank.get(a) ?? none(a), rank.get(b) ?? none(b))
+  }
   private hinted?: { of: number; ids: string[][] }
   /** Photos of which another one in the stack knows the date better, and which one (`dateHint`). */
   async dated(): Promise<[string, string][]> {
