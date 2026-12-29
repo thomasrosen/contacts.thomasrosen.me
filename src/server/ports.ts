@@ -27,6 +27,21 @@ export type FileStore = {
   endParts(key: string, upload: string, parts: Part[]): Promise<{ size: number }>
 }
 
+/**
+ * A model of the computer the server runs on (a Mac: Apple's, src/archive/apple.ts). It costs nothing and
+ * nothing leaves the computer, so it is asked before any other.
+ */
+export type OwnModelState = 'ready' | 'license' | 'none'
+export type OwnModel = {
+  /** Whether it can be asked right now. license: somebody has to agree to its terms on that computer first. */
+  state(): Promise<OwnModelState>
+  /**
+   * What it says, as text; with a `schema` that is JSON of that form. Throws when it says nothing.
+   * `rewrites`: the answer only says again what it was given (labelled, translated), so it need not be as careful.
+   */
+  say(ask: { system: string; prompt: string; schema?: object; picture?: { mime: string; base64: string }; rewrites?: boolean }, signal?: AbortSignal): Promise<string>
+}
+
 /** What arrived is not what was sent. */
 export class WrongFile extends Error {}
 

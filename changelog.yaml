@@ -10,6 +10,28 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.13.0
+  summary:
+    de-DE: Auf einem Mac mit macOS 27 liest Apples eigenes Modell Fakten und Suchen, kostenlos und ohne dass etwas den Mac verlässt.
+    en-GB: On a Mac with macOS 27, Apple’s own model reads facts and searches, for free and without anything leaving the Mac.
+  changes:
+    - area: server
+      text:
+        de-DE: Die Desktop-App auf dem Mac fragt zuerst Apple Intelligence. Das geht auch ohne Internet und hat keine Tagesmenge.
+        en-GB: The desktop app on the Mac asks Apple Intelligence first. That also works without the internet and has no daily limit.
+    - area: server
+      text:
+        de-DE: Einmal nötig, im Terminal des Macs „sudo fm license“. Unter „KI“ steht, ob das noch fehlt.
+        en-GB: Needed once, in the Mac’s Terminal “sudo fm license”. “AI” says whether that is still missing.
+    - area: facts
+      text:
+        de-DE: Auch andere Geräte, die bei diesem Mac angemeldet sind, lassen ihn zuerst lesen. Was er nicht schafft, geht wie bisher an die Cloud.
+        en-GB: Other devices signed in to this Mac also let it read first. What it can’t do goes to the cloud as before.
+    - area: general
+      text:
+        de-DE: Im AI-Playground lässt sich Apples Modell einzeln ausprobieren.
+        en-GB: Apple’s model can be tried on its own in the AI playground.
+
 - version: 1.12.0
   summary:
     de-DE: Alle Vorschläge zum Aufräumen stehen jetzt unter „Benachrichtigungen“. Dieselbe Datei gibt es nur noch einmal, mit allen ihren Namen.

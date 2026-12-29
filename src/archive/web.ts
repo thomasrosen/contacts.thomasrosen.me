@@ -8,6 +8,7 @@ import type { Client } from '../server/book'
 import { Door, IP, serve } from '../server/http'
 import { shownBy } from '../server/sessions'
 import { tr } from '@/i18n'
+import { appleModel } from './apple'
 import type { Archive } from './archive'
 import type { Secure } from './certificate'
 import type { Config } from './config'
@@ -32,6 +33,8 @@ const front = (own: string, app = '') =>
 export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers' | 'clients'>, secure?: Secure) {
   const allowed = (origin: string | undefined) => !origin || config.apps.includes(origin) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
   const door = new Door(), outside = (path: string) => config.database === 'local' && OUTSIDE.test(path)
+  /** the model of this computer, if it is a Mac that has one */
+  const apple = appleModel()
   /** what it is asked for goes to the address book as if there were nothing in between */
   const toBook = (r: Request) => {
     const at = new URL(r.url)
@@ -53,7 +56,7 @@ export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers'
     if (!outside(path) && !/^\/(api\/(check|who|sessions?|geo|place-link|snapchat-photo|ai)|parties)(\/|$)/.test(path)) return new Response('Not found', { status: 404 })
     const body = ['GET', 'HEAD'].includes(req.method!) ? undefined : (Readable.toWeb(req) as unknown as ReadableStream)
     const request = new Request(url, { method: req.method, headers: headersOf(req), body, ...(body ? { duplex: 'half' } : {}) } as RequestInit)
-    return serve(request, { door, toBook, later: (work) => void work.catch((err) => console.error('later', err)), ai: { files: { get: async () => null } as never } })
+    return serve(request, { door, toBook, later: (work) => void work.catch((err) => console.error('later', err)), ai: { APPLE: apple, files: { get: async () => null } as never } })
   }
   const onRequest: RequestListener = (req: IncomingMessage, res: ServerResponse) => {
     const { origin } = req.headers

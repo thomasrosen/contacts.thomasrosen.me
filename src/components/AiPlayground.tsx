@@ -17,7 +17,7 @@ import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
  * take. Those in the cloud answer freely; those on this device only do the one thing they were made for.
  */
 
-type Which = 'cloudflare' | 'claude' | 'facts' | 'similar'
+type Which = 'cloudflare' | 'claude' | 'apple' | 'facts' | 'similar'
 /** `mark`: the part of the text to put one's own in place of */
 type Template = { name: string; system?: string; text: string; mark: string }
 type Model = { label: string; can: string; limits: [what: string, much: string][]; placeholder: string; templates: Template[] }
@@ -59,6 +59,18 @@ const MODELS: Record<Which, Model> = {
     label: 'Claude',
     can: tr('aiPlayground.claude-can'),
     limits: [[tr('aiPlayground.input-and-answer'), tr('aiPlayground.claude-context')], ...asked, [tr('aiPlayground.cost-per-million'), tr('aiPlayground.claude-cost')]],
+    placeholder: tr('aiPlayground.ask-something'),
+    templates: cloudTemplates,
+  },
+  apple: {
+    label: 'Apple',
+    can: tr('aiPlayground.apple-can'),
+    limits: [
+      [tr('aiPlayground.input-and-answer'), tr('aiPlayground.apple-context')],
+      [tr('aiPlayground.waiting-time'), tr('aiPlayground.max-seconds', { x: READ_TIMEOUT / 1000 })],
+      [tr('aiPlayground.amount'), tr('aiPlayground.unlimited')],
+      [tr('aiPlayground.device'), tr('aiPlayground.apple-needs')],
+    ],
     placeholder: tr('aiPlayground.ask-something'),
     templates: cloudTemplates,
   },
@@ -129,7 +141,7 @@ export function AiPlayground({ open, onOpenChange }: { open: boolean; onOpenChan
   const [busy, setBusy] = useState<AbortController | null>(null)
   const field = useRef<HTMLTextAreaElement>(null)
   const facts = factModel.use((s) => s.state), likes = similarModel.use((s) => s.state)
-  const model = MODELS[which], cloud = which === 'cloudflare' || which === 'claude'
+  const model = MODELS[which], cloud = which === 'cloudflare' || which === 'claude' || which === 'apple'
   const there = cloud || (which === 'facts' ? facts : likes) === 'ready'
   const slot = which === 'facts' || which === 'similar' ? which : 'cloud', text = texts[slot]
   const setText = (t: string) => setTexts((all) => ({ ...all, [slot]: t }))

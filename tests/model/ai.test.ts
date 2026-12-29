@@ -1,10 +1,13 @@
-import { readFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FACT_FILES, FILES } from '../../src/model/aiLocalFiles'
 import { pieces, RATE, wav } from '../../src/model/aiSound'
 import { readFormal } from '../../src/model/searchLanguage'
 import { checkFacts, checkSearch, EMBED_SIZE, factsTask, searchTask, wordsToParts, type FactToRead } from '../../src/model/aiTasks'
-import { ai, type AiEnv } from '../../src/server/ai'
+import { appleModel } from '../../src/archive/apple'
+import { ai, smallGroups, type AiEnv } from '../../src/server/ai'
 
 const items: FactToRead[] = [
   { id: 'f1', text: 'Thomas mag Erdbeermarmelade', writer: 'Anna', known: [{ id: 'p-thomas', name: 'Thomas Muster' }] },
@@ -84,6 +87,35 @@ describe('the worker', () => {
     expect(e.AI!.run).toHaveBeenCalledTimes(1)
     expect((await ask({ provider: 'claude', prompt: 'x'.repeat(200_001) }, e)).status).toBe(400)
   })
+  it('asks the model of its own computer first, a few sentences at a time', async () => {
+    const long = (id: string): FactToRead => ({ id, text: `Thomas mag ${'Tee und '.repeat(300)}Kaffee`, writer: 'Anna', known: [] })
+    const list = [long('a'), long('b'), items[0]]
+    expect(smallGroups(list).map((g) => g.map((f) => f.id))).toEqual([['a'], ['b', 'f1']])
+    const asked: { prompt: string; rewrites?: boolean }[] = []
+    const e = { ...env(() => chat(answer)), APPLE: { state: async () => 'ready', say: async (ask) => (asked.push(ask), ask.prompt.includes('Erdbeermarmelade') ? '1. [Thomas|person] [mag|like] Tee\n2. [thomas|person|1] [mag|like] [Erdbeermarmelade|thing]' : '1. [Thomas|person] [mag|like] Tee') } } as AiEnv
+    const res = await ai(post('facts', JSON.stringify({ items: list })), e)
+    expect(((await res.json()) as { facts: { id: string; by: string }[] }).facts.map((f) => `${f.id} ${f.by}`)).toEqual(['a Apple Intelligence', 'b Apple Intelligence', 'f1 Apple Intelligence'])
+    expect([asked.length, asked[0].rewrites]).toEqual([2, true])
+    expect(e.AI!.run).not.toHaveBeenCalled()
+    expect(await (await ai(new Request('https://app.test/api/ai/status'), e)).json()).toEqual({ cloudflare: 'ready', claude: 'none', apple: 'ready' })
+  })
+  it('keeps what the small model read when it chokes on one group, and passes it over when it is not there', async () => {
+    const long = (id: string, word: string): FactToRead => ({ id, text: `Thomas mag ${`${word} und `.repeat(300)}Kaffee`, writer: 'Anna', known: [] })
+    const say = vi.fn(async (ask: { prompt: string }) => {
+      if (ask.prompt.includes('Gift')) throw new Error('fm 1: The model\'s safety guardrails were triggered')
+      return '1. [Thomas|person] [mag|like] Tee'
+    })
+    const some = await ai(post('facts', JSON.stringify({ items: [long('a', 'Gift'), long('b', 'Tee')] })), { ...env(), APPLE: { state: async () => 'ready', say } } as AiEnv)
+    expect(((await some.json()) as { facts: { id: string }[] }).facts.map((f) => f.id)).toEqual(['b'])
+    // nobody agreed to its terms yet: the next one answers, and the app is told why
+    const e = { ...env(() => chat(answer)), APPLE: { state: async () => 'license', say } } as AiEnv
+    const res = await ai(post('facts', JSON.stringify({ items })), e)
+    expect(((await res.json()) as { facts: { by: string }[] }).facts[0].by).toBe('Cloudflare gemma-4-26b-a4b-it')
+    expect(say).toHaveBeenCalledTimes(2)
+    expect(((await (await ai(new Request('https://app.test/api/ai/status'), e)).json()) as { apple: string }).apple).toBe('license')
+    const plain = await ai(post('plain', JSON.stringify({ provider: 'apple', system: '', prompt: 'Hallo' })), e)
+    expect([plain.status, await plain.json()]).toEqual([502, { reason: 'unavailable', message: 'Run "sudo fm license" in the Terminal of the Mac once' }])
+  })
   // last: the worker remembers it until the next day
   it('waits for the next day when the free amount is used up', async () => {
     vi.useFakeTimers({ now: Date.UTC(2030, 0, 1, 12), toFake: ['Date'] })
@@ -94,6 +126,68 @@ describe('the worker', () => {
     expect([res.status, await res.json()]).toEqual([429, { reason: 'limit', retryAt: Date.UTC(2030, 0, 2) }])
     await ai(post('facts', JSON.stringify({ items })), e)
     expect(e.AI!.run).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the model of a Mac', () => {
+  /** Stands in for /usr/bin/fm: writes down how it was called and answers as the real one is documented to (`man fm`). */
+  const FAKE = `#!/bin/sh
+printf '%s\\n' "$*" >> "$FAKE_LOG"
+if [ "$FAKE_FM" = license ]; then printf '\\033[38;2;255;107;128mYOU HAVE NOT AGREED\\033[0m\\n' >&2; exit 69; fi
+case "$1" in
+  models) printf '\\033[32m✓\\033[0m system (AFM 3 Core)\\n✗ pcc  Using Private Cloud Compute requires an iCloud account.\\n';;
+  respond)
+    asked=$(cat)
+    for a in "$@"; do case "$a" in
+      --image=*) [ -f "\${a#--image=}" ] || exit 3;;
+      --schema=*) if [ "$FAKE_FM" = noschema ]; then echo 'Could not read the schema' >&2; exit 1; fi; printf '\\033[0m{"tags":["Hund"]}\\n'; exit 0;;
+    esac; done
+    printf 'heard: %s\\n' "$asked";;
+esac
+`
+  let dir = ''
+  const fake = () => {
+    dir = mkdtempSync(join(tmpdir(), 'fm-'))
+    writeFileSync(join(dir, 'fm'), FAKE)
+    chmodSync(join(dir, 'fm'), 0o755)
+    vi.stubEnv('FAKE_LOG', join(dir, 'log'))
+    return appleModel(join(dir, 'fm'))!
+  }
+  const calls = () => readFileSync(join(dir, 'log'), 'utf8').trim().split('\n')
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('is not there without the program', () => {
+    expect(appleModel('/nowhere/fm')).toBeUndefined()
+  })
+  it('gets the question over stdin, never among its arguments', async () => {
+    const model = fake()
+    expect(await model.state()).toBe('ready')
+    expect(await model.say({ system: 'Antworte kurz.', prompt: 'Wer ist Anna?', rewrites: true })).toBe('heard: Wer ist Anna?')
+    expect(calls()).toEqual(['models', 'respond --no-stream --greedy --instructions=Antworte kurz. --guardrails=permissive-content-transformations'])
+  })
+  it('says when nobody agreed to the terms yet', async () => {
+    vi.stubEnv('FAKE_FM', 'license')
+    const model = fake()
+    expect(await model.state()).toBe('license')
+    await expect(model.say({ system: '', prompt: 'x' })).rejects.toThrow('fm 69: YOU HAVE NOT AGREED')
+  })
+  it('fills in a form, and asks in words when it does not take the form', async () => {
+    const model = fake(), schema = { type: 'object', properties: { tags: { type: 'array' } } }
+    expect(await model.say({ system: 'Bilder', prompt: 'x', schema })).toBe('{"tags":["Hund"]}')
+    vi.stubEnv('FAKE_FM', 'noschema')
+    expect(await model.say({ system: 'Bilder', prompt: 'Was ist das?', schema })).toBe('heard: Was ist das?')
+    expect(calls().at(-1)).toBe(`respond --no-stream --greedy --instructions=Bilder\n\nAnswer with JSON only, exactly of this form:\n${JSON.stringify(schema)}`.split('\n').at(-1))
+  })
+  it('gives it a picture as a file that is gone afterwards, one question after the other', async () => {
+    const model = fake()
+    const both = await Promise.all([model.say({ system: '', prompt: 'a', picture: { mime: 'image/png', base64: 'AAAA' } }), model.say({ system: '', prompt: 'b' })])
+    expect(both).toEqual(['heard: a', 'heard: b'])
+    const [, file] = /--image=(\S+)/.exec(calls()[0]) ?? []
+    expect([file.endsWith('picture.png'), existsSync(file)]).toEqual([true, false])
+    await expect(model.say({ system: '', prompt: 'a', picture: { mime: 'image/heic', base64: 'AAAA' } })).rejects.toThrow('Not a picture')
   })
 })
 

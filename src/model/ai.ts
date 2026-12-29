@@ -3,11 +3,13 @@ import { tr } from '../i18n'
 import { EMBED_SIZE, EMBED_SPACE, embedText, MAX_EMBED, MAX_FACTS, type EmbedItem, type FactReading, type FactToRead, type ImageReading, type PlainAnswer, type SearchToRead, type Transcript, type TranscriptPart } from './aiTasks'
 import { localEmbed, offerLocal } from './aiLocal'
 import { decode, pieces, RATE, wav } from './aiSound'
-import { askMain } from './door'
+import { askAt, askMain } from './door'
+import { mainServer, sources } from './servers'
 
 /*
  * What the rest of the app asks an AI for. Which one answers is decided here and in src/server/ai.ts:
- * Workers AI, Claude or the model on this device (aiLocal.ts). Nothing in the app may depend on
+ * the model of a computer at home (a Mac with Apple's, see `ownServer`), Workers AI, Claude or the model
+ * on this device (aiLocal.ts). Nothing in the app may depend on
  * getting an answer: every function throws an AiError when there is none right now, and `catchUp`
  * does the work once there is.
  *
@@ -62,17 +64,71 @@ async function ask(job: Job, body: BodyInit, { params, type = 'application/json'
   throw new AiError(reason, until)
 }
 
-export type AiStatus = Record<'cloudflare' | 'claude', 'ready' | 'limit' | 'none'>
-/** Which providers the server has. */
+// ---------------------------------------------------------------- a model at home
+
+type OwnState = AiStatus['apple']
+/** which servers have a model of their own computer, and until when that is believed */
+const own = new Map<string, { state: Promise<OwnState>; until: number }>()
+const OWN_PATIENCE = 4000
+const believe = (url: string, state: Promise<OwnState>, minutes: number) => own.set(url, { state, until: Date.now() + minutes * MINUTE })
+
+/** What the servers somebody is signed in to besides the main one say about a model of their own. */
+function ownStates(): { url: string; state: Promise<OwnState> }[] {
+  return sources().map(({ url }) => {
+    const known = own.get(url)
+    if (known && known.until > Date.now()) return { url, state: known.state }
+    const asked = askAt(url, '/api/ai/status').then(async (res): Promise<OwnState> => (res.ok ? (((await res.json()) as Partial<AiStatus>).apple ?? 'none') : 'none'))
+    const state = Promise.race([asked, new Promise<OwnState>((done) => setTimeout(done, OWN_PATIENCE, 'none'))]).catch((): OwnState => 'none')
+    believe(url, state, 10)
+    // not there: it may only be asleep, or somebody is about to turn it on
+    void state.then((now) => now === 'ready' || believe(url, state, 1))
+    return { url, state }
+  })
+}
+
+/**
+ * A server somebody is signed in to besides the main one can have a model of its own computer: the app
+ * on a Mac has Apple's (src/archive/apple.ts). It reads first, before anything goes to the cloud: it
+ * costs nothing, has no limit, and what it reads stays at home. undefined: there is none right now.
+ */
+async function ownServer(): Promise<string | undefined> {
+  for (const { url, state } of ownStates()) if ((await state) === 'ready') return url
+  return undefined
+}
+
+/** undefined: there is no such server, or it has no answer. Then the main one is asked, as without it. */
+async function askOwn(job: 'facts' | 'search' | 'image', body: BodyInit, type: string, signal?: AbortSignal): Promise<Response | undefined> {
+  const url = await ownServer().catch(() => undefined)
+  signal?.throwIfAborted()
+  if (!url) return undefined
+  try {
+    const res = await askAt(url, `/api/ai/${job}`, { method: 'POST', body, headers: { 'content-type': type }, signal })
+    if (res.ok) return res
+    // its model is gone (turned off in the settings of the Mac)
+    if (res.status === 503) believe(url, Promise.resolve<OwnState>('none'), 1)
+  } catch (err) {
+    if (signal?.aborted) throw err
+  }
+  return undefined
+}
+
+/** license: on that Mac somebody has to agree to Apple's terms once (`sudo fm license`) */
+export type AiStatus = Record<'cloudflare' | 'claude', 'ready' | 'limit' | 'none'> & { apple: 'ready' | 'license' | 'none' }
+/** Which providers there are: those of the main server, and Apple's if any server at home has it. */
 export async function aiStatus(signal?: AbortSignal): Promise<AiStatus> {
   const res = await askMain('/api/ai/status', { signal })
   if (!res.ok) throw new AiError('failed')
-  return res.json()
+  // a server of an older version does not know all of them
+  const main = (await res.json()) as Partial<AiStatus>
+  const all = [main.apple ?? 'none', ...(await Promise.all(ownStates().map((o) => o.state)))]
+  return { cloudflare: main.cloudflare ?? 'none', claude: main.claude ?? 'none', apple: all.find((a) => a === 'ready') ?? all.find((a) => a === 'license') ?? 'none' }
 }
 
 /** Asks one provider and no other, also when it refused before: for trying it out (AiPlayground.tsx). Throws an Error with what went wrong. */
 export async function askPlain(provider: keyof AiStatus, system: string, prompt: string, signal?: AbortSignal): Promise<PlainAnswer> {
-  const res = await askMain('/api/ai/plain', { method: 'POST', body: JSON.stringify({ provider, system, prompt }), headers: { 'content-type': 'application/json' }, signal })
+  // Apple's is where a Mac is: at a server at home, or at the main one if that is the Mac
+  const at = (provider === 'apple' && (await ownServer().catch(() => undefined))) || mainServer().url
+  const res = await askAt(at, '/api/ai/plain', { method: 'POST', body: JSON.stringify({ provider, system, prompt }), headers: { 'content-type': 'application/json' }, signal })
   if (res.ok) return res.json()
   const { reason, message, retryAt } = (await res.json().catch(() => ({}))) as { reason?: AiReason; message?: string; retryAt?: number }
   const why = reason === 'limit' ? tr('ai.used-up', { x: retryAt ? tr('ai.until', { x: stampText(retryAt) }) : '' }) : reason === 'unavailable' ? tr('common.not-set-up') : tr('ai.error-status', { status: res.status })
@@ -87,15 +143,25 @@ const batches = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(l
 export async function readFacts(items: FactToRead[], signal?: AbortSignal): Promise<FactReading[]> {
   if (!items.length) return []
   if (items.length > MAX_FACTS) throw new Error(`At most ${MAX_FACTS} facts`)
-  const res = await ask('facts', JSON.stringify({ items }), { signal })
-  return ((await res.json()) as { facts: FactReading[] }).facts
+  const read = async (res: Response) => ((await res.json()) as { facts: FactReading[] }).facts
+  const home = await askOwn('facts', JSON.stringify({ items }), 'application/json', signal)
+  const first = home ? await read(home) : []
+  // what the model at home did not get goes on to the cloud
+  const rest = items.filter((i) => !first.some((f) => f.id === i.id))
+  if (!rest.length) return first
+  try {
+    return [...first, ...(await read(await ask('facts', JSON.stringify({ items: rest }), { signal })))]
+  } catch (err) {
+    if (!first.length || signal?.aborted) throw err
+    return first
+  }
 }
 
 // ---------------------------------------------------------------- searches
 
 /** One line of the search language, unchecked. Only the sentence goes there, and what labels and connections are called. */
 export async function readSearch(asked: SearchToRead, signal?: AbortSignal): Promise<string> {
-  const res = await ask('search', JSON.stringify(asked), { signal })
+  const res = (await askOwn('search', JSON.stringify(asked), 'application/json', signal)) ?? (await ask('search', JSON.stringify(asked), { signal }))
   return ((await res.json()) as { formal: string }).formal
 }
 
@@ -113,8 +179,9 @@ async function shrink(picture: Blob): Promise<Blob> {
 
 /** A picture of the library (by its id) or any other the browser can show. */
 export async function readImage(picture: { media: string } | Blob, signal?: AbortSignal): Promise<ImageReading> {
-  const res = picture instanceof Blob ? await ask('image', await shrink(picture), { type: 'image/jpeg', signal }) : await ask('image', '', { params: { media: picture.media }, signal })
-  return res.json()
+  if (!(picture instanceof Blob)) return (await ask('image', '', { params: { media: picture.media }, signal })).json()
+  const small = await shrink(picture)
+  return ((await askOwn('image', small, 'image/jpeg', signal)) ?? (await ask('image', small, { type: 'image/jpeg', signal }))).json()
 }
 
 // ---------------------------------------------------------------- sound

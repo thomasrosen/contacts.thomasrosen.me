@@ -436,13 +436,18 @@ Schnell bleiben bei vielen Kontakten: Verbindungen, Namen und Listen über das g
 Alles in der App funktioniert ohne KI, sie ergänzt nur. Was andere Teile der App aufrufen, steht in `src/model/ai.ts`: `readFacts` (Sätze lesen), `readSearch` (Suchen übersetzen), `readImage` (Bilder), `transcribe` (Ton, auf Wunsch mit Sprechern), `embed` und `similar` (Ähnliches finden). Ohne Antwort werfen sie einen `AiError` mit Grund und Zeitpunkt; `catchUp` holt Arbeit nach, sobald es wieder geht. Anweisungen, Formulare und Prüfung der Antworten sind für alle Anbieter gleich (`src/model/aiTasks.ts`).
 
 Anbieter, die Reihenfolge steht in `ORDER` in `src/server/ai.ts`:
+- **Apple auf einem Mac** (`src/archive/apple.ts`): Läuft der Server auf einem Mac mit macOS 27 und eingeschalteter Apple Intelligence (die Desktop-App oder das Archiv), liest dessen eigenes Modell Fakten, Suchen und Bilder, vor allen anderen. Kostenlos, ohne Tagesmenge, ohne Internet, und nichts davon verlässt den Mac. Gefragt wird es über `fm`, das zu macOS gehört (`man fm`); installiert wird nichts, und die App wird dafür nicht neu gebaut.
+  - Einmal je Mac im Terminal: `sudo fm license` (Apples Bedingungen für `fm`). Bis dahin steht unter „KI“ bei Apple, was fehlt, und die anderen Anbieter antworten.
+  - Jede App, die bei so einem Mac angemeldet ist, fragt ihn zuerst, auch ein iPhone im selben Netz (`ownServer` in `src/model/ai.ts`). Was er nicht liest oder wenn er nicht da ist, geht wie bisher an den Hauptserver.
+  - Das Modell ist klein: Anweisung, Frage und Antwort zusammen höchstens 8.192 Tokens. Sätze bekommt es deshalb in kleinen Gruppen (`smallGroups`), immer nur eine Frage zur selben Zeit. Die Frage geht über stdin hinein, nicht als Argument.
+  - Nicht für Ton und Ähnlichkeit. Mit dem echten `fm` noch nicht ausprobiert, nur nach `man fm` gebaut und mit einem Ersatzprogramm getestet (`tests/model/ai.test.ts`): Wie genau es deutsche Sätze liest, ist nicht gemessen.
 - **Cloudflare Workers AI** (Binding `AI`, ohne Schlüssel): 10.000 Neuronen am Tag kostenlos, danach im Free-Plan ein Fehler bis 0 Uhr UTC. Cloudflare speichert die Inhalte nicht, garantiert die Verarbeitung aber nicht in der EU.
 - **Claude**: nur wenn das Secret `ANTHROPIC_API_KEY` gesetzt ist (`npx wrangler secret put ANTHROPIC_API_KEY`), und nur wenn Cloudflare nicht kann. Kostet Geld. Nicht für Ton und Ähnlichkeit.
 - **Auf dem Gerät** (`src/model/aiLocal.ts`), nur in der installierten App und nur nach Nachfrage, beide getrennt zu laden:
   - Fakten lesen: GLiNER 2.5 (273 MB, auf jedem Gerät ohne Grafikkarte). Findet Personen, Organisationen, Orte und Dinge im Satz. Ist es geladen, geht kein Fakt mehr an Cloudflare oder Claude.
   - Ähnlichkeit von Texten: dasselbe Modell wie bei Cloudflare (235 MB), braucht WebGPU.
 
-Zum Ausprobieren gibt es das AI-Playground (Einstellungen, Entwickler-Tools; `src/components/AiPlayground.tsx`): jedes Modell einzeln fragen, auch mit genau der Anfrage eines Fakts, und seine Limits sehen. Es fragt über `/api/ai/plain` immer nur den gewählten Anbieter und zeigt dessen Fehler im Wortlaut.
+Zum Ausprobieren gibt es das AI-Playground (Einstellungen, Entwickler-Tools; `src/components/AiPlayground.tsx`): jedes Modell einzeln fragen, auch mit genau der Anfrage eines Fakts, und seine Limits sehen. Es fragt über `/api/ai/plain` immer nur den gewählten Anbieter und zeigt dessen Fehler im Wortlaut. „Apple“ fragt dort den Mac, bei dem die App angemeldet ist.
 
 Lokal läuft Workers AI nicht mit. Mit `wrangler login` und `CLOUDFLARE_AI=1 npm run dev` wird das echte benutzt, auf Kosten der Tagesmenge.
 
