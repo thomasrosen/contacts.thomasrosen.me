@@ -4,7 +4,7 @@ import { jsonBody, request } from '@/browser/page'
 import { inArea, parseArea } from './area'
 import { photos } from './documents'
 import type { Box } from './eventArea'
-import { areasOf, filterActive, isAbout, type Filter } from './filter'
+import { areasOf, filterActive, isAbout, pileIn, type Filter } from './filter'
 import { askedMakers, sortTime, type Media } from './media'
 import { SLIM, SPOT, stays, type Counts, type Find } from './mediaFar'
 import { useLikeThis } from './likeThis'
@@ -15,6 +15,7 @@ import { labelCounts } from './mediaLabels'
 import { docStamp, getThing, idsOf, kindOf } from './ops'
 import { orgCategories, parseGeo, type LngLat } from './places'
 import { KIND } from './schema'
+import { useInPile } from './stacked'
 import { fitOfMedia } from './sheetLaid'
 
 /*
@@ -141,8 +142,8 @@ export function joined(rows: Slim[], here: (Media | Slim)[], isHere: (id: string
 
 /** Everything the filter leaves. `busy`: older ones are still being looked at. `spots`: only what stands somewhere on the map, and where. null: nothing. */
 export function useManyPhotos(doc: Y.Doc, asked: Filter | null, trash: boolean, docVersion: number, spots = false): { list: Shown[]; busy: boolean } {
-  // a picture in the search: what else is asked for is found as always, then only those like it stay
-  const like = useLikeThis(doc, asked), filter = asked?.tokens.some(isAbout) ? { ...asked, tokens: asked.tokens.filter((t) => !isAbout(t)) } : asked
+  // a picture in the search, or a stack that is open: what else is asked for is found as always, then only those like it or in it stay
+  const like = useLikeThis(doc, asked), pile = asked ? pileIn(asked) : '', inside = useInPile(doc, pile), filter = asked?.tokens.some(isAbout) ? { ...asked, tokens: asked.tokens.filter((t) => !isAbout(t)) } : asked
   const media = useMediaVersion(), changes = useLibraryChanges(), all = hasAll()
   // only what stands in it counts, not which object it is
   const key = filter ? JSON.stringify([trash, spots, filter.query.trim(), filter.tokens, filter.categories, filter.coreOnly]) : ''
@@ -186,11 +187,12 @@ export function useManyPhotos(doc: Y.Doc, asked: Filter | null, trash: boolean, 
     return known ? joined(rows, fit, (id) => known.has(id)) : fit
   }, [known, fit, rows])
   const list = useMemo(() => {
-    if (!like) return shown
-    const by = new Map(shown.map((m) => [m.id, m]))
+    const all = pile ? shown.filter((m) => inside?.has(m.id)) : shown
+    if (!like) return all
+    const by = new Map(all.map((m) => [m.id, m]))
     return (like.ids ?? []).flatMap((id) => by.get(id) ?? [])
-  }, [shown, like])
-  return { list, busy: (!!like && !like.ids) || (!all && !!filter && (far.of < 0 || far.busy)) }
+  }, [shown, like, pile, inside])
+  return { list, busy: (!!like && !like.ids) || (!!pile && !inside) || (!all && !!filter && (far.of < 0 || far.busy)) }
 }
 
 // ---------------------------------------------------------------- how many there are of something

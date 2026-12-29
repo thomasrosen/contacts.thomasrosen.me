@@ -1,8 +1,8 @@
 ---
 about: Library, albums, stacks, videos and what the app recognises on photos.
 words: photo, picture, image, video, gallery, album, stack, similar, turn, colour, text in pictures, screenshot, original
-tools: list_media, get_media, change_media, remove_from_media, get_stack, change_stack, get_similar, remove_original
-see: faces, documents, labels, mentions
+tools: list_media, get_media, change_media, remove_from_media, get_similar, remove_original
+see: stacks, faces, documents, labels, mentions
 ---
 # Photos and Videos
 
@@ -16,7 +16,7 @@ Date, place, who is in it, who made it (“Created by”), [labels](help:labels)
 
 Albums come about by themselves, one for each person and organisation. “Unnamed” collects faces without a name.
 
-Photos that are almost the same lie on a stack: the same picture in several versions, or several tries in a row. Each stays a photo of its own. What belongs on a stack can be changed by hand.
+Photos stack themselves, by trips, events and days and because they are almost the same: [Stacks](help:stacks).
 
 The same file is only there once, even if you add it twice.
 

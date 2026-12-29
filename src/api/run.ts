@@ -1,6 +1,8 @@
 import type * as Y from 'yjs'
 import type { Key } from '../i18n'
 import { mediaKind, type ExifTag, type Media, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type TextPart } from '../model/media'
+import type { PilesOf } from '../model/mediaFar'
+import type { Pile } from '../model/piles'
 import { getThing, isDeleted, kindOf } from '../model/ops'
 import type { YThing } from '../model/schema'
 import type { TextVersion } from '../model/writtenText'
@@ -25,6 +27,8 @@ export type Library = {
   text(id: string): Promise<TextPart[] | null>
   /** photos whose stack knows a better date, each with the one that knows it (stacks.ts) */
   dated(): Promise<[string, string][]>
+  /** stacks in stacks, from the whole gallery on (piles.ts) */
+  piles(q: PilesOf): Promise<(string | Pile)[]>
   /** who and what is mentioned in which text (`@{ID}`) */
   mentions(): Promise<{ thing: string; media: string }[]>
   /** files in which one of these can be read: pictures, videos, PDFs. More than that may be among them */
