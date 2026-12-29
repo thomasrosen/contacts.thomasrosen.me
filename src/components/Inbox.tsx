@@ -9,6 +9,7 @@ import { stampText } from '@/i18n/when'
 import { cn } from '@/lib/utils'
 import { useAppUpdate } from '@/model/appUpdate'
 import { spare } from '@/model/copies'
+import { serverUpdateWaits } from '@/model/desktop'
 import { duplicates, keepApart, SURE_PAIR } from '@/model/duplicates'
 import { scanAllFaces, seeAll, stopFaceScan, stopSeeing, useFaceScan } from '@/model/faceScan'
 import { answer, endsOf, pastItems, SORTS, type Item, type Past, type Sort } from '@/model/inbox'
@@ -42,7 +43,7 @@ export const openInbox = () => useOpen.setState({ open: true })
 export const useInboxOpen = () => useOpen((s) => s.open)
 const close = () => {
   // whoever saw the update here need not be asked again right away
-  if (['ready', 'downloading'].includes(useAppUpdate.getState().phase)) useAppUpdate.setState({ snoozed: true })
+  if (['ready', 'downloading'].includes(useAppUpdate.getState().phase) || serverUpdateWaits()) useAppUpdate.setState({ snoozed: true })
   useOpen.setState({ open: false })
 }
 

@@ -105,6 +105,50 @@ test('Ein Update zeigt, was noch nicht übertragen ist, und behält es', async (
   await expect.poll(arrived, { timeout: 20_000 }).toBe(1)
 })
 
+test('App und Server auf dem Computer sind ein Update mit einem Knopf', async ({ page }) => {
+  version = ''
+  // what the app for the computer gives its window (src/desktop/bridge.ts); its server can't be loaded, so nothing starts anew and the page has to go on by itself
+  await page.addInitScript(() => {
+    const phase = () => localStorage.getItem('test-server') ?? 'none', heard: ((s: unknown) => void)[] = []
+    const state = () => ({ settings: { server: false, atLogin: false }, version: '0.8.0', commit: '', shell: 1, platform: 'darwin', update: { phase: phase(), version: phase() === 'ready' ? '98.1.0' : undefined, at: 1 } })
+    const say = (next: string) => (localStorage.setItem('test-server', next), heard.forEach((f) => f(state())))
+    Object.assign(globalThis, {
+      contactsDesktop: {
+        state: async () => state(),
+        onState: (f: (s: unknown) => void) => (heard.push(f), () => {}),
+        do: async (what: string) => {
+          // it is only found once somebody takes the update
+          if (what === 'search-update' && localStorage.getItem('test-out') && phase() === 'none') say('ready')
+          if (what !== 'take-update') return
+          localStorage.setItem('test-taken', String(Number(localStorage.getItem('test-taken') ?? 0) + 1))
+          say('loading')
+          await new Promise((r) => setTimeout(r, 500))
+          say('failed')
+        },
+      },
+    })
+  })
+  const { id } = await newPerson('Mira')
+  await openApp(page, id)
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  await page.reload()
+  await ready(page)
+  version = '\n// 2'
+  await page.evaluate(() => localStorage.setItem('test-out', '1'))
+  await page.reload()
+  await ready(page)
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog.getByRole('heading', { name: 'Version 98.1.0' })).toBeVisible({ timeout: 15_000 })
+  await expect(dialog.getByRole('button')).toHaveText(['Jetzt aktualisieren', 'Später'])
+  const reloaded = page.waitForEvent('load')
+  await dialog.getByRole('button', { name: 'Jetzt aktualisieren' }).click()
+  await reloaded
+  await ready(page)
+  expect(await page.evaluate(() => [localStorage.getItem('test-taken'), localStorage.getItem('test-server')])).toEqual(['1', 'failed'])
+  expect(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(false)
+  await expect(dialog).toHaveCount(0)
+})
+
 /** What the service worker kept of the program with the database in it. */
 const keptServer = (page: Page) =>
   page.evaluate(async () => {
