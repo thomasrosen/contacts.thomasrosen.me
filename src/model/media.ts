@@ -83,6 +83,15 @@ export type MediaProps = {
   colors?: PhotoColor[]
   /** photos that were taken somewhere else, though it looks the same */
   notAt?: string[]
+  /** its fingerprint (photoPrint.ts); '-': it has none */
+  dhash?: string
+  /** a camera took several in one go: the same for all of them (Apple's BurstUUID) */
+  burst?: string
+  /** said by hand: in one stack with these photos, and never with those (stacks.ts) */
+  with?: string[]
+  apart?: string[]
+  /** photos of its stack whose date is not that of this one */
+  notWhen?: string[]
   /** how long a video is, and how big its small version is (0: the file itself is good enough; missing: there is none yet) */
   video?: { seconds: number; stream?: number; /** pictures per second */ fps?: number }
   sheet?: Sheet
@@ -199,6 +208,9 @@ export type Media = {
   /** gone for good: the devices forget it */
   purged?: boolean
 }
+
+/** Its original was in an archive only and is not found there any more: whoever has the same file brings it back. */
+export const isLost = (m: Media) => m.ready && !!m.away && !m.homes?.length && !m.props.written
 
 /** What a device sends to change an entry. A prop set to null is removed. */
 export type MediaPatch = {
@@ -341,7 +353,7 @@ export const answerMaker = (m: { props: MediaProps }, by: string, yes: boolean):
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'dhash', 'burst'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>

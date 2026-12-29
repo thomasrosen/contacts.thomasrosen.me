@@ -85,7 +85,7 @@ test('a server nobody asks has none of these tables', async () => {
   expect(await (await ask('GET', '/media/many')).json()).toEqual({ entries: 5, until: 6, ids: 10 })
   expect(tables()).toEqual([])
   await find({})
-  expect(tables()).toHaveLength(3)
+  expect(tables()).toHaveLength(5)
 })
 
 test('who is on photos together, by which nickname, where and how many spots have no name is counted over all of them', async () => {

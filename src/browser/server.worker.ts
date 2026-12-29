@@ -2,6 +2,7 @@ import { AddressBook, type Client } from '../server/book'
 import type { ServerKind } from '../server/kinds'
 import type { MediaHost } from '../server/media'
 import { Peers, type Line, type Transport } from '../server/peers'
+import { isLost } from '../model/media'
 import { nearby } from '../model/servers'
 import { Access } from '../model/session'
 import { browserSessions } from '../model/sessionStore'
@@ -208,7 +209,7 @@ async function start(name: string, main: { url: string; name: string; kind: Serv
   async function finish() {
     for (const { key } of files.all()) {
       if (key.includes('/')) continue
-      const m = book.library.entry(key), file = m && !m.ready ? await files.blob(key) : null
+      const m = book.library.entry(key), file = m && (!m.ready || isLost(m)) ? await files.blob(key) : null
       if (!m) await files.delete([key])
       else if (file) await request({ ask: 0, path: `/media/${key}/file`, method: 'PUT', body: file }).catch((err) => console.error('finish', key, err))
     }
