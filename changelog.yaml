@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.7.0
+  summary:
+    de-DE: Das Profilbild legst du jetzt direkt am offenen Foto fest.
+    en-GB: You now set the profile picture right from the open photo.
+  changes:
+    - area: photos
+      text:
+        de-DE: Ist nur eine Person auf dem Foto markiert, steht „Als Profilbild verwenden“ im Menü mit den drei Punkten.
+        en-GB: If only one person is tagged on the photo, “Use as Profile Picture” is in the menu with the three dots.
+    - area: photos
+      text:
+        de-DE: Bei mehreren Personen findest du es per Rechtsklick oder langem Drücken auf die Person im Foto.
+        en-GB: With several people, right-click or hold the person on the photo to find it.
+    - area: photos
+      text:
+        de-DE: Ist es schon das Profilbild, steht dort „Profilbild automatisch wählen“.
+        en-GB: If it already is the profile picture, you see “Choose Profile Picture Automatically” there.
+
 - version: 1.6.0
   summary:
     de-DE: Die App findet Duplikate und führt sie zusammen. Server verbindest du nur noch an einer Seite, die andere bestätigt.

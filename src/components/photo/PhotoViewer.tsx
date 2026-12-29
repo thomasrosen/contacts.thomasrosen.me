@@ -16,6 +16,7 @@ import { dropSpot, isUnnamed } from '@/model/unnamed'
 import { useSelection, useUi } from '@/state/ui'
 import { DocumentPage } from '../doc/DocumentPage'
 import { MainNav } from '../SheetNav'
+import { Notice } from '../Notice'
 import { holdMenu, noCallout, personMenuBusy, pointOf } from '../PersonActions'
 import { bytes, clock, dayWords } from './format'
 import { CommentLayer } from '../comments/Comments'
@@ -25,6 +26,7 @@ import { HereDot, HerePill, useHere } from './Here'
 import { FileIcon, fileType } from './MediaView'
 import { originOf, revealPhoto, takeOrigin, tileOf, type Origin } from './open'
 import { PhotoPanel } from './PhotoPanel'
+import { ProfilePhotoItem } from './ProfilePhotoItem'
 import { fromHere, prepareShare, sendWay, useShare } from './share'
 import { VideoSlide } from './VideoSlide'
 import { usePhotos } from './Photos'
@@ -761,6 +763,13 @@ function Viewer({ id }: { id: string }) {
     setMenuOpen(on)
     if (on) prepareShare(m)
   }
+  /** why it could not become the profile picture */
+  const [failed, setFailed] = useState('')
+  useEffect(() => {
+    if (!failed) return
+    const gone = setTimeout(() => setFailed(''), 5000)
+    return () => clearTimeout(gone)
+  }, [failed])
   const [menuAt, setMenuAt] = useState<{ x: number; y: number; mark: string } | null>(null)
   const release = useRef<(() => void) | null>(null)
   useEffect(() => () => release.current?.(), [])
@@ -771,9 +780,12 @@ function Viewer({ id }: { id: string }) {
   const fade = cn('transition-opacity duration-200', hidden && 'pointer-events-none opacity-0')
   // glass fades layer by layer: inside something half transparent nothing shines through it
   const chrome = cn('glass-fades', hidden && 'glass-gone pointer-events-none')
+  // with several persons it would not be clear whose: then it is in the menu of each of them
+  const persons = new Set(m.links.filter((l) => isPersonLink(doc, l)).map((l) => resolveWho(doc, l.thing)))
+  const only = persons.size === 1 && hasPicture(m) && !m.deletedAt ? [...persons][0] : undefined
   const sends = sendWay(m), turns = !compact && isPicture(m) && !m.deletedAt
   const menu = (
-    <DropdownMenuContent align="end" sideOffset={8} className="w-52 pointer-coarse:w-64">
+    <DropdownMenuContent align="end" sideOffset={8} className={only ? 'w-64 pointer-coarse:w-72' : 'w-52 pointer-coarse:w-64'}>
       {sends === 'share' && (
         <MenuItem closeOnClick={false} disabled={busy} onClick={() => void share().then((done) => done && setMenuOpen(false))}>
           {busy ? <Loader className="animate-spin" /> : <Share />} {tr('common.share')}
@@ -795,7 +807,8 @@ function Viewer({ id }: { id: string }) {
           </MenuItem>
         </>
       )}
-      {(sends || turns) && <MenuSeparator />}
+      {only && <ProfilePhotoItem m={m} id={only} onFail={setFailed} />}
+      {(sends || turns || only) && <MenuSeparator />}
       <MenuItem variant={m.deletedAt ? 'default' : 'destructive'} onClick={remove}>
         {m.deletedAt ? <ArchiveRestore /> : <Trash />} {m.deletedAt ? tr('common.restore') : tr('common.delete')}
       </MenuItem>
@@ -855,6 +868,7 @@ function Viewer({ id }: { id: string }) {
                     <Tag /> {tr('photoViewer.name-it')}
                   </MenuItem>
                 )}
+                {!isUnnamed(marked) && <ProfilePhotoItem m={m} id={resolveWho(doc, marked.thing)} onFail={setFailed} />}
                 <MenuItem onClick={() => editSpot(m, user, marked, isPersonLink(doc, marked))}>
                   <Pencil /> {tr('common.location-change')}
                 </MenuItem>
@@ -897,6 +911,11 @@ function Viewer({ id }: { id: string }) {
           </MenuGroup>
         </ContextMenuContent>
       </ContextMenu>
+      {failed && (
+        <div role="status" className="pointer-events-none absolute inset-x-4 top-[calc(var(--safe-t)+4.5rem)] z-20 mx-auto w-fit max-w-sm rounded-2xl bg-background">
+          <Notice tone="danger">{failed}</Notice>
+        </div>
+      )}
       {compact && (info || rising) && (
         <div
           ref={sheet}

@@ -139,7 +139,7 @@ export function SocialPhotoImport({ thing, propId, prop, label, value }: { thing
             </span>
           ) : (
             <button className={cn(link, 'text-primary hover:text-primary/80')} onClick={() => void setProfilePhoto(doc, user, thingIdOf(thing)!, existing.id).catch(() => {})}>
-              {tr('socialPhoto.use')}
+              {tr('common.use-as-profile')}
             </button>
           )
         ) : loading ? (

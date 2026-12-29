@@ -2839,6 +2839,10 @@
       "de-DE": "Wird hochgeladen",
       "en-GB": "Uploading"
     },
+    "common.use-as-profile": {
+      "de-DE": "Als Profilbild verwenden",
+      "en-GB": "Use as Profile Picture"
+    },
     "common.username": {
       "de-DE": "Benutzername",
       "en-GB": "Username"
@@ -7639,10 +7643,6 @@
       "de-DE": "Anpassen",
       "en-GB": "Adjust"
     },
-    "photoPanel.as-profile": {
-      "de-DE": "Als Profilbild",
-      "en-GB": "As Profile Picture"
-    },
     "photoPanel.at-same-time": {
       "de-DE": "Gleichzeitig",
       "en-GB": "At the Same Time"
@@ -7746,10 +7746,6 @@
     "photoPanel.printed": {
       "de-DE": "Abgedruckt",
       "en-GB": "Printed"
-    },
-    "photoPanel.profile-automatic": {
-      "de-DE": "Profilbild automatisch wählen",
-      "en-GB": "Choose Profile Picture Automatically"
     },
     "photoPanel.same-place": {
       "de-DE": "Selber Ort?",
@@ -7884,6 +7880,10 @@
     "photoViewer.name-it": {
       "de-DE": "Benennen",
       "en-GB": "Name"
+    },
+    "photoViewer.profile-automatic": {
+      "de-DE": "Profilbild automatisch wählen",
+      "en-GB": "Choose Profile Picture Automatically"
     },
     "photoViewer.remove-from-photo": {
       "de-DE": "Vom Foto entfernen",
@@ -10390,10 +10390,6 @@
     "socialPhoto.unreachable-status": {
       "de-DE": "Dienst nicht erreichbar ({status}).",
       "en-GB": "Service can’t be reached ({status})."
-    },
-    "socialPhoto.use": {
-      "de-DE": "Als Profilbild verwenden",
-      "en-GB": "Use as Profile Picture"
     },
     "socialServices.about": {
       "de-DE": "Aus einem Namen wird damit ein Link und aus einem Link der Name.",
