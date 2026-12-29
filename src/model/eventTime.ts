@@ -78,5 +78,5 @@ export function eventSpans(doc: Y.Doc, areaOf = spotArea): Span[] {
 /** What a server can't know of the address book when it is asked for stacks (`PilesOf`). */
 export function pilesAsk(doc: Y.Doc, areaOf = spotArea): Pick<PilesOf, 'events' | 'labels' | 'now' | 'places'> {
   const all = orgCategories(doc), forUse = (u: LabelFor) => all.filter((c) => c.uses.includes(u)).map((c) => c.id)
-  return { events: eventSpans(doc, areaOf), labels: { all: all.map((c) => c.id), media: forUse('media'), file: forUse('file'), guides: [...guideLabels(doc).keys()] }, now: mergedIds(doc), places: livePlaces(doc).flatMap((p): [string, LngLat][] => (p.geo ? [[p.id, p.geo]] : [])) }
+  return { events: eventSpans(doc, areaOf), labels: { all: all.map((c) => c.id), media: forUse('media'), file: forUse('file'), guides: [...guideLabels(doc).keys()] }, now: mergedIds(doc), places: livePlaces(doc).flatMap((p): [string, LngLat][] => (p.geo && !p.part ? [[p.id, p.geo]] : [])) }
 }

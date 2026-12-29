@@ -30,7 +30,8 @@ function nearest<T>(at: LngLat, list: T[], spot: (x: T) => LngLat | undefined, w
   }
   return best
 }
-const placeAt = (doc: Y.Doc, at: LngLat, sees: (id: string) => boolean) => nearest(at, livePlaces(doc).filter((p) => sees(p.id)), (p) => p.geo, AT)
+/** A street or a town is no such place: its spot is only somewhere in it. */
+const placeAt = (doc: Y.Doc, at: LngLat, sees: (id: string) => boolean) => nearest(at, livePlaces(doc).filter((p) => !p.part && sees(p.id)), (p) => p.geo, AT)
 const townAt = (doc: Y.Doc, at: LngLat | undefined) => (at && nearest(at, towns(doc), (t) => t[1], TOWN)?.[0]) ?? ''
 function placeName(doc: Y.Doc, at: LngLat | undefined, { sees = () => true }: Knows) {
   const place = at && placeAt(doc, at, sees)

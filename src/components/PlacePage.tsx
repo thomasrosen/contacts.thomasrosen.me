@@ -2,12 +2,13 @@ import { tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
 import { placeIdOf } from '@/model/factPlaces'
 import { FactsSection } from './facts/FactsGroup'
-import { Loader, MapPin, Move, Trash, Undo, X } from '@/components/icons'
+import { Loader, MapPin, Move, Trash, Undo } from '@/components/icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useWide } from '@/hooks/useEditing'
-import { addressLines, FACET_TITLE, hasParts, linesToText, partsOf, type AddressParts } from '@/model/address'
+import { addressLines, FACET_TITLE, hasParts, linesToText, type AddressParts, type AdrFacet } from '@/model/address'
+import { addressMatches } from '@/model/addressSearch'
 import { kmBetween } from '@/model/eventArea'
 import { createEvent, eventOf, newestFirst } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
@@ -18,10 +19,12 @@ import { placeSpot } from '@/model/geoPeople'
 import { boxOf } from '@/model/mediaMany'
 import { hasPicture } from '@/model/media'
 import { library, mediaWith, photosOn, useMediaVersion, want } from '@/model/mediaStore'
-import { placeQuery } from '@/model/mapLinks'
+import { facetQuery, placeQuery } from '@/model/mapLinks'
 import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, propsOf, softDeleteThing, whoName } from '@/model/ops'
 import { aboutThing } from '@/model/listFind'
-import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, orgMark, parseGeo, partsText, labelChoices, placeInfo, placesAt, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
+import { partSub, partTitle, type Part } from '@/model/placeLevels'
+import { fullPart, insideOf, keepPlace, keptPlace, liesInOf, partOfThing, spotLiesIn } from '@/model/placeParts'
+import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, orgMark, parseGeo, partsText, labelChoices, placeInfo, placeMark, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { splitFullName } from '@/model/vcardImport'
 import { straight } from '@/model/sheetDraw'
@@ -34,11 +37,13 @@ import { AddressRow } from './AddressRow'
 import { Column, Columns, Hero, wideTitleClass } from './Columns'
 import { Notes } from './Notes'
 import { EventRow } from './EventRow'
-import { AddRow, addRowClass, fieldBox, Group } from './Grouped'
+import { AddRow, addRowClass, Group } from './Grouped'
 import { FindGroup } from './ListFind'
 import { Mark } from './Mark'
 import { MapButtons } from './MapLinks'
-import { SearchAgain, useLoading } from './PlacePanel'
+import { OrgCategoriesRow } from './OrgCategories'
+import { PlacePanel, SearchAgain, useLoading } from './PlacePanel'
+import { GeoRow, PlaceRow } from './PlaceParts'
 import { PersonPicker } from './PersonPicker'
 import { PhotoRows } from './photo/PhotoRows'
 import { PhotoStrip } from './photo/PhotoStrip'
@@ -52,6 +57,7 @@ const ADDRESS: FieldDef = { key: 'adr', label: tr('common.address'), input: 'tex
 /** A place: a house, or a spot somebody set. Without an id nobody has set anything about it yet; `set` makes it a thing then. */
 type Spot = Pick<PlaceInfo, 'parts' | 'geo' | 'name' | 'rough'> & { id?: string }
 type SetGeo = (geo: string) => void
+const levelTitle = (f: AdrFacet) => (f === 'locality' ? tr('placePage.town') : FACET_TITLE[f])
 
 /** The map of the place; its pin can be moved to the exact spot. */
 export function PlaceSpot({ place, mark, onGeo, fixed, sheet, onSheet }: { place: Spot; mark: string; onGeo: SetGeo; /** only to be looked at */ fixed?: boolean; /** a picture of a map, to be seen on it as well */ sheet?: Laid; onSheet?: (l: Laid) => void }) {
@@ -142,45 +148,6 @@ export function PlaceSpot({ place, mark, onGeo, fixed, sheet, onSheet }: { place
   )
 }
 
-/** "50.73743, 7.09820" typed or pasted from another map; saved when the field is left. */
-export function GeoRow({ place, onGeo }: { place: Spot; onGeo: SetGeo }) {
-  const saved = place.geo ? formatGeo(place.geo).replace(',', ', ') : ''
-  const [text, setText] = useState(saved)
-  const [known, setKnown] = useState(saved)
-  if (known !== saved) {
-    setKnown(saved)
-    setText(saved)
-  }
-  const bad = !!text.trim() && !parseGeo(text)
-  const save = () => {
-    const geo = parseGeo(text)
-    if (geo) onGeo(formatGeo(geo))
-    else setText(saved)
-  }
-  return (
-    <div className="px-3 py-2">
-      <div className="flex items-center gap-3">
-        <span className="shrink-0 text-sm text-muted-foreground">{tr('common.location')}</span>
-        <input
-          className={cn(fieldBox, 'h-8 min-w-0 flex-1 px-2 text-sm tabular-nums outline-none focus:ring-2 focus:ring-ring/40')}
-          aria-label={tr('placePage.coordinates')}
-          placeholder={hasParts(place.parts) ? tr('placePage.from-address') : '50.73743, 7.09820'}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onBlur={save}
-          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-        />
-        {place.geo && hasParts(place.parts) && (
-          <button className="shrink-0 text-muted-foreground hover:text-foreground" title={tr('placePage.use-address')} aria-label={tr('placePage.use-address')} onClick={() => onGeo('')}>
-            <X className="size-4" />
-          </button>
-        )}
-      </div>
-      {bad && <p className="mt-1 text-xs text-destructive">{tr('placePage.coordinates-example')}</p>}
-    </div>
-  )
-}
-
 /** Kilometres around a spot in which a photo was taken there. */
 const NEAR = 0.12
 /** How many events are listed until all are asked for. */
@@ -204,34 +171,45 @@ function InheritedCategories({ orgs }: { orgs: AddressEntry[] }) {
   )
 }
 
+/** How many places inside one are listed until all are asked for. */
+const FIRST_INSIDE = 5
+
 /**
- * A place in the sheet: where it is, and everything with this address. Opened by its id, or by the
- * address of a house, which becomes a thing only when something is set about it.
+ * A place of any size: a spot or a house, a street, a town, a country. Where it is and what it lies in,
+ * what is in it, and everyone with an address there. Opened by its id, or by the part of an address it
+ * is; that becomes a thing only when something is set about it (placeParts.ts).
  */
-export function PlacePage({ id, parts: house, from }: { id?: string; parts?: AddressParts; from?: string }) {
+export function PlacePage({ id, facet, parts: given, from }: { id?: string; facet?: AdrFacet; parts?: AddressParts; from?: string }) {
   const { doc, user, select, clickThing } = useApp(), wide = useWide()
   useMediaVersion()
   const [editName, setEditName] = useState(false)
   const [allEvents, setAllEvents] = useState(false)
+  const [allInside, setAllInside] = useState(false)
   const known = id ? getThing(doc, id) : undefined
-  if (id && !known) return <p className="p-4 text-sm text-muted-foreground">{tr('common.not-found')}</p>
-  const info = known ? placeInfo(doc, id!, known) : placesAt(doc, house ?? {})[0]
+  if ((id && !known) || (!id && !facet)) return <p className="p-4 text-sm text-muted-foreground">{tr('common.not-found')}</p>
+  // the part of addresses it is (a house, a street, a town …). None: a place of its own, with a name or only a spot.
+  // Without a key the address says too little to tell it from others (a street without a town): it can only be looked at.
+  const part: Part | undefined = known ? partOfThing(doc, id!) : (fullPart(doc, facet!, given ?? {}) ?? { facet: facet!, parts: given ?? {}, key: '' })
+  const info = known ? placeInfo(doc, id!, known) : part?.key ? keptPlace(doc, part) : undefined
   const t = info?.t
-  const here = addressesAt(doc, { id: info?.id, parts: info?.parts ?? house ?? {} })
-  // as much of the address as anybody there knows (country, part of town)
-  const fullest = here.map((e) => partsOf(e.prop)).sort((a, b) => Object.values(b).filter(Boolean).length - Object.values(a).filter(Boolean).length)[0]
-  const { extended: _, ...bare } = { ...(fullest ?? {}), ...house }
-  const place: Spot = info ?? { name: '', parts: bare }
+  /** a spot or a house: it has a pin, and who is there has this very address */
+  const exact = !part || part.facet === 'streetAddress'
+  const canKeep = !!t || !!part?.key
+  const place: Spot = info ? (part ? { ...info, parts: part.parts } : info) : { name: '', parts: part!.parts }
+  const found = exact ? undefined : addressMatches(doc, part!.facet, part!.parts, [KIND.person, KIND.org, KIND.event])
+  const here: AddressEntry[] = found ? found.exact : addressesAt(doc, { id: info?.id, parts: place.parts })
   /** the thing of this place, made now if there is none */
-  const thing = () => t ?? getThing(doc, createPlace(doc, user, { parts: place.parts }))!
+  const thing = () => t ?? getThing(doc, part?.key ? keepPlace(doc, user, part) : createPlace(doc, user, { parts: place.parts }))!
   const setGeo: SetGeo = (geo) => doc.transact(() => setSpot(doc, user, thing(), geo))
   const deleted = !!t?.get('deletedAt')
   const adr = propsOf(t, 'adr')[0]
   const of = (kind: string) => here.filter((v) => kindOf(v.t) === kind)
   const people = byPerson(of(KIND.person)), orgs = byPerson(of(KIND.org))
   const events = [...new Set(of(KIND.event).map((v) => v.id))].map((e) => eventOf(e, getThing(doc, e)!)).sort(newestFirst)
+  // only written down as text ("wohnt in Köln"): somebody listed above is not repeated
+  const mentioned = found ? byPerson(found.text.filter((m) => kindOf(m.t) !== KIND.event && !here.some((v) => v.id === m.id))) : []
   // big: also what was only taken there
-  const spot = placeSpot(place), near = wide && spot.kind === 'house' ? spot.center : undefined
+  const spot = placeSpot(place), near = wide && exact && spot.kind === 'house' ? spot.center : undefined
   if (near) want({ box: boxOf(near, NEAR * 1000) })
   if (wide && info) want(photosOn(doc, info.id))
   const linked = new Set(wide && info ? mediaWith(doc, info.id) : [])
@@ -239,22 +217,28 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
     const at = near && m.props.geo ? parseGeo(m.props.geo) : undefined
     return hasPicture(m) && (linked.has(m) || (!!at && kmBetween(near!, at) < NEAR))
   }) : []
-  const query = placeQuery(place)
-  // named: the whole address below; else street and number large, the rest below
+  const query = part && !exact ? facetQuery(part.facet, part.parts) : placeQuery(place)
+  // named: the whole address below; else what it is called large, where it lies below
   const [first, ...rest] = addressLines(place.parts)
-  const below = place.name ? partsText(place.parts) : linesToText(rest)
+  const title = place.name || (part ? partTitle(part) : first ? linesToText([first]) : '') || tr('common.place-no-name')
+  const below = place.name ? partsText(place.parts) : part ? partSub(part) : linesToText(rest)
+  const lies = part ? (part.key ? liesInOf(doc, part) : []) : spotLiesIn(doc, place.parts)
+  const inside = part?.key ? insideOf(doc, part) : []
+  const openPart = (p: Part) => () => select({ kind: 'adr', facet: p.facet, parts: p.parts })
   /** gives a person, an organisation or an event this place as an address */
-  const addTo = (other: string, label?: string) => addAddress(doc, user, other, linkTo(place), label)
+  const addTo = (other: string, label?: string) => addAddress(doc, user, other, exact ? linkTo(place) : { ...(part!.parts as Record<string, string>), value: '' }, label)
   const open = (ms: AddressEntry[]) => () => clickThing(ms[0].id, false)
   const about = (ms: AddressEntry[]) => aboutThing(doc, ms[0].id)
-  const rows = (list: AddressEntry[][]) => list.map((ms) => <PersonRow key={ms[0].id} matches={ms} where={false} onOpen={open(ms)} />)
+  const rows = (list: AddressEntry[][]) => list.map((ms) => <PersonRow key={ms[0].id} matches={ms} where={!exact} onOpen={open(ms)} />)
   const icons = [...new Set(orgs.map((ms) => orgMark(ms[0].t)).filter(Boolean))]
+  const mark = placeMark(t) || (icons.length === 1 ? icons[0] : '')
+  const factsOn = !canKeep || deleted || part?.facet === 'postalCode' ? '' : part && (!info || !exact) ? placeIdOf(part.facet, part.parts) : info!.id
   return (
     <div className="pb-8">
       <Hero
         picture={
           <span className={cn('flex items-center justify-center rounded-full bg-background text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10', wide ? 'size-24' : 'size-16')}>
-            <MapPin className={wide ? 'size-10' : 'size-7'} />
+            {placeMark(t) ? <Mark mark={placeMark(t)} className={cn('text-foreground', wide ? 'text-4xl' : 'text-3xl')} /> : <MapPin className={wide ? 'size-10' : 'size-7'} />}
           </span>
         }
         below={
@@ -264,16 +248,17 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
           </>
         }
       >
-        <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{hasParts(place.parts) ? FACET_TITLE.streetAddress : tr('common.place')}</p>
-        <h2 className={wide ? wideTitleClass : 'text-2xl font-semibold tracking-tight'}>{place.name || (first ? linesToText([first]) : tr('common.place-no-name'))}</h2>
+        <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{part ? levelTitle(part.facet) : tr('common.place')}</p>
+        <h2 className={wide ? wideTitleClass : 'text-2xl font-semibold tracking-tight'}>{title}</h2>
         {below && <p className="text-sm text-muted-foreground">{below}</p>}
         {query && <MapButtons query={query} className="mt-2" />}
-        <InheritedCategories orgs={of(KIND.org)} />
+        {canKeep && !deleted && <OrgCategoriesRow thing={t} make={thing} />}
+        {exact && <InheritedCategories orgs={of(KIND.org)} />}
       </Hero>
       {deleted && <Notice tone="danger" className="mx-3 mb-4">{tr('common.deleted-by', { t: whoName(doc, t?.get('deletedBy')) })}</Notice>}
       <Columns>
       <Column>
-      <PlaceSpot place={place} mark={icons.length === 1 ? icons[0] : ''} onGeo={setGeo} />
+      {exact || place.geo ? <PlaceSpot place={place} mark={mark} onGeo={setGeo} fixed={!canKeep} /> : <PlacePanel facet={part!.facet} parts={part!.parts} />}
       {wide && photos.length > 0 && (
         <div className="mx-3 mb-4">
           <PhotoRows photos={photos} all={photos} />
@@ -281,23 +266,45 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
       )}
       </Column>
       <Column>
-      <Group title={tr('common.where')}>
-        {t && adr ? (
-          <AddressRow key={`${adr[0]}${editName}`} thingId={info!.id} thing={t} def={ADDRESS} propId={adr[0]} prop={adr[1]} removable={!!place.geo} autoFocus={editName} place />
-        ) : (
-          <AddRow
-            label={hasParts(place.parts) ? tr('placePage.name-add') : tr('placePage.name-or-address-add')}
-            onClick={() => {
-              const it = thing()
-              if (!propsOf(it, 'adr').length) addProp(doc, user, it, 'adr')
-              setEditName(true)
-            }}
-          />
-        )}
-        <GeoRow place={place} onGeo={setGeo} />
-      </Group>
-      {!deleted && (info || house) && <FactsSection on={[info?.id ?? placeIdOf('streetAddress', house!)]} />}
-      <Notes thing={t} make={thing} />
+      {canKeep && (
+        <Group title={tr('common.where')}>
+          {exact &&
+            (t && adr ? (
+              <AddressRow key={`${adr[0]}${editName}`} thingId={info!.id} thing={t} def={ADDRESS} propId={adr[0]} prop={adr[1]} removable={!!place.geo} autoFocus={editName} place />
+            ) : (
+              <AddRow
+                label={hasParts(place.parts) ? tr('placePage.name-add') : tr('placePage.name-or-address-add')}
+                onClick={() => {
+                  const it = thing()
+                  if (!propsOf(it, 'adr').length) addProp(doc, user, it, 'adr')
+                  setEditName(true)
+                }}
+              />
+            ))}
+          <GeoRow place={place} onGeo={setGeo} />
+        </Group>
+      )}
+      {lies.length > 0 && (
+        <Group title={tr('placePage.lies-in')}>
+          {lies.map((p) => (
+            <PlaceRow key={p.key} place={keptPlace(doc, p)} title={partTitle(p)} sub={levelTitle(p.facet)} onOpen={openPart(p)} />
+          ))}
+        </Group>
+      )}
+      {factsOn && <FactsSection on={[factsOn]} />}
+      {canKeep && <Notes thing={t} make={thing} />}
+      {inside.length > 0 && (
+        <Group title={tr('placePage.inside-n', { n: inside.length })}>
+          {(allInside ? inside : inside.slice(0, FIRST_INSIDE)).map((x) => (
+            <PlaceRow key={x.part?.key ?? x.place!.id} place={x.place} title={x.title} sub={x.part ? levelTitle(x.part.facet) : tr('common.place')} onOpen={x.part && openPart(x.part)} />
+          ))}
+          {!allInside && inside.length > FIRST_INSIDE && (
+            <button className={cn(addRowClass, 'text-primary')} onClick={() => setAllInside(true)}>
+              {tr('common.show-all-n', { n: inside.length })}
+            </button>
+          )}
+        </Group>
+      )}
       <FindGroup title={orgs.length ? tr('placePage.orgs-n', { n: orgs.length }) : tr('common.orgs')} items={orgs} about={about} rows={rows}>
         <PersonPicker label={tr('common.org-add')} exclude={orgs.map((ms) => ms[0].id)} kinds={[KIND.org]} onPick={(o) => addTo(o)} onCreate={(name) => addTo(findOrCreateOrg(doc, user, name))} />
       </FindGroup>
@@ -322,11 +329,12 @@ export function PlacePage({ id, parts: house, from }: { id?: string; parts?: Add
           }}
         />
       </Group>
+      {mentioned.length > 0 && <Group title={tr('addressPeople.only-mentioned')}>{rows(mentioned)}</Group>}
       </Column>
       </Columns>
       {t && (
         <>
-          {/* a house stays as long as somebody has the address: deleting only takes away what was set about it */}
+          {/* a place stays as long as somebody has the address: deleting only takes away what was set about it */}
           <Group>
             <button
               className={cn('flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50', !deleted && 'text-destructive')}

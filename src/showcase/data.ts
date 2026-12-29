@@ -155,7 +155,8 @@ async function make() {
   for (const id of ['mira', 'amir', 'karl']) link(id, 'sternfreunde', 'member-of', { ...(id === 'mira' && { role: 'Vorsitz' }), start: '2014' })
 
   // ---- places
-  const hill = createPlace(doc, ME, { name: 'Aussichtspunkt', geo: [7.1688, 50.9655] })
+  const hill = createPlace(doc, ME, { name: 'Aussichtspunkt', parts: { street: 'Höhenweg', postalCode: '51429', locality: 'Bergisch Gladbach', region: 'Nordrhein-Westfalen', country: 'DE' }, geo: [7.1688, 50.9655] })
+  addOrgCategory(doc, ME, getThing(doc, hill)!, 'org-category-sightseeing')
   createPlace(doc, ME, { name: 'Bootssteg', geo: [6.9712, 50.9289] })
 
   // ---- events

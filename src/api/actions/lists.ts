@@ -22,7 +22,7 @@ const ADDRESS_TYPES = ['home', 'work', 'origin', 'visit', 'wish'] as const
 const settings = {
   icon: maybe(text('connection-category, label, address-label: the symbol it is shown with, by its name in Material Symbols, like "restaurant", "cake" or "music_note"; "none": none. Not all are there: one that is not is answered with all names. Connections usually have only a colour.', { maxLength: 40 })),
   emoji: maybe(text('label, address-label: an emoji, shown as the symbol that says the same. Better give "icon".', { maxLength: 20 })),
-  usedFor: maybe(list(oneOf(LABEL_FOR, 'what'), 'label: what it can be given to. org: organisations and places, media: photos and videos, file: documents and other files.', 4)),
+  usedFor: maybe(list(oneOf(LABEL_FOR, 'what'), 'label: what it can be given to. org: organisations, place: places, media: photos and videos, file: documents and other files.', 5)),
   front: maybe(yes('label: photos that have it lie in front in their stack of nearly equal photos (get_stack).')),
   type: maybe(text(`What it means. connection-category: ${CATEGORY_TYPES.join(', ')}. role: ${ROLE_TYPES.join(', ')}. address-label: ${ADDRESS_TYPES.join(', ')}. label: ${LABEL_TYPES.join(', ')} (texts with it are shown as a recipe or instructions; left out: its name decides). "none": nothing special.`, { minLength: 1 })),
   url: maybe(text('online-service: address of a profile, with {username} where the name goes, like "https://www.instagram.com/{username}".', { maxLength: 500 })),

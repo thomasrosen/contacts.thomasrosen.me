@@ -1,13 +1,15 @@
 import { tr } from '@/i18n'
 import { ListRow, RowText } from '@/components/ListRow'
-import { Check, MapPin, Plus, Settings2 } from '@/components/icons'
+import { Check, MapPin, Plus, Settings2, X } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { categoryMark } from '@/model/mark'
 import { getThing } from '@/model/ops'
-import { createOrgCategory, entryPeriod, labelKey, labelsFor, orgCategories, setLabelUses, partsText, placeTitle, type LabelFor, type OrgCategoryEntry, type PlaceInfo } from '@/model/places'
+import { hasParts } from '@/model/address'
+import { createOrgCategory, entryPeriod, formatGeo, labelKey, labelsFor, orgCategories, parseGeo, setLabelUses, partsText, placeMark, placeTitle, type LabelFor, type OrgCategoryEntry, type PlaceInfo } from '@/model/places'
 import { cn } from '@/lib/utils'
+import { fieldBox } from './Grouped'
 import { Mark } from './Mark'
 import { Input } from './ui/input'
 
@@ -43,14 +45,13 @@ export function CategoryBadges({ categories, className }: { categories: OrgCateg
   )
 }
 
-/** A place in a list: its name and address. */
-export function PlaceRow({ place }: { place: PlaceInfo }) {
+/** A place in a list: its name and address, with the symbol of what it is. Or a place nothing is kept about: what it is called, and how to open it. */
+export function PlaceRow({ place, title = place ? placeTitle(place) : '', sub = place?.name ? partsText(place.parts) : '', onOpen }: { place?: PlaceInfo; title?: string; sub?: string; onOpen?: () => void }) {
   const { select } = useApp()
-  const sub = place.name && partsText(place.parts)
   return (
-    <ListRow onClick={() => select({ kind: 'place', id: place.id })}>
-      <MarkTile />
-      <RowText title={placeTitle(place)} sub={sub} />
+    <ListRow onClick={onOpen ?? (() => place && select({ kind: 'place', id: place.id }))}>
+      <MarkTile mark={placeMark(place?.t)} />
+      <RowText title={title} sub={sub} />
     </ListRow>
   )
 }
@@ -102,5 +103,44 @@ export function CategoryPicker({ use, exclude, onPick, className, children }: { 
         </MenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/** The exact spot of a place or an address: "50.73743, 7.09820" typed or pasted from another map; saved when the field is left. */
+export function GeoRow({ place, onGeo, always }: { place: Pick<PlaceInfo, 'parts' | 'geo'> & { name?: string }; onGeo: (geo: string) => void; /** it can be taken away even when nothing else says where it is */ always?: boolean }) {
+  const saved = place.geo ? formatGeo(place.geo).replace(',', ', ') : ''
+  const [text, setText] = useState(saved)
+  const [known, setKnown] = useState(saved)
+  if (known !== saved) {
+    setKnown(saved)
+    setText(saved)
+  }
+  const bad = !!text.trim() && !parseGeo(text)
+  const save = () => {
+    const geo = parseGeo(text)
+    if (geo) onGeo(formatGeo(geo))
+    else setText(saved)
+  }
+  return (
+    <div className="px-3 py-2">
+      <div className="flex items-center gap-3">
+        <span className="shrink-0 text-sm text-muted-foreground">{tr('common.location')}</span>
+        <input
+          className={cn(fieldBox, 'h-8 min-w-0 flex-1 px-2 text-sm tabular-nums outline-none focus:ring-2 focus:ring-ring/40')}
+          aria-label={tr('placePage.coordinates')}
+          placeholder={hasParts(place.parts) ? tr('placePage.from-address') : '50.73743, 7.09820'}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={save}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
+        {place.geo && (always || hasParts(place.parts)) && (
+          <button className="shrink-0 text-muted-foreground hover:text-foreground" title={tr('placePage.use-address')} aria-label={tr('placePage.use-address')} onClick={() => onGeo('')}>
+            <X className="size-4" />
+          </button>
+        )}
+      </div>
+      {bad && <p className="mt-1 text-xs text-destructive">{tr('placePage.coordinates-example')}</p>}
+    </div>
   )
 }

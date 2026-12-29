@@ -13,6 +13,7 @@ import type { YProp } from './schema'
  *   street, houseNumber, extended, neighbourhood (Kiez/Veedel), sublocality (Stadtteil),
  *   cityDistrict (Stadtbezirk), postalCode, locality, county (Kreis), region, country (ISO code),
  *   start, end (ISO dates cut off after the known part, like on connections, see period.ts)
+ *   geo ("latitude,longitude"): the exact spot, where no place keeps it (places.ts)
  *
  * Each of these can carry a comment in `<key>Comment` ("ungefähr", "nicht sicher" …).
  *
@@ -355,7 +356,7 @@ export const addressPeriod = (p: YProp) =>
 /** Extra attributes of a prop worth copying (merge, restore, history). */
 export function extraOf(p: Y.Map<unknown>): Record<string, string> {
   const out: Record<string, string> = {}
-  for (const k of [...ADR_EXTRA_KEYS, 'approx', 'level', 'lang', 'place', 'org', 'as', 'radius', 'day']) {
+  for (const k of [...ADR_EXTRA_KEYS, 'approx', 'level', 'lang', 'place', 'org', 'geo', 'as', 'radius', 'day']) {
     const v = p.get(k)
     if (typeof v === 'string' && v) out[k] = v
   }

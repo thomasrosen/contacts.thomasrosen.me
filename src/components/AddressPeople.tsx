@@ -1,31 +1,17 @@
 import { wordText } from '@/model/words'
 import { locale, tr } from '@/i18n'
 import { ListRow } from '@/components/ListRow'
-import { PageTop } from '@/components/PageTop'
-import { MapPin } from '@/components/icons'
-import { useState } from 'react'
 import { useApp, type Selection } from '@/context'
-import { facetLabel, FACET_TITLE, type AddressParts, type AdrFacet } from '@/model/address'
-import { addressMatches, matchText, type AddressMatch } from '@/model/addressSearch'
+import type { AddressParts, AdrFacet } from '@/model/address'
+import { matchText, type AddressMatch } from '@/model/addressSearch'
 import { adrPeriod, displayName, getThing, kindOf, personSubInfo, val } from '@/model/ops'
-import { aboutThing } from '@/model/listFind'
-import { facetQuery } from '@/model/mapLinks'
 import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
-import { eventOf, newestFirst } from '@/model/events'
-import { categoriesOf, houseOf, placesWith } from '@/model/places'
+import { categoriesOf } from '@/model/places'
 import { KIND } from '@/model/schema'
-import { EventRow } from './EventRow'
-import { addRowClass, Group } from './Grouped'
-import { FindGroup } from './ListFind'
 import { PlacePage } from './PlacePage'
-import { CategoryBadges, PlaceRow } from './PlaceParts'
-import { MapButtons } from './MapLinks'
-import { placeIdOf } from '@/model/factPlaces'
-import { FactsSection } from './facts/FactsGroup'
-import { PlacePanel } from './PlacePanel'
+import { CategoryBadges } from './PlaceParts'
 import { ThingAvatar } from './ThingAvatar'
 import { noCallout, PersonContextMenu } from './PersonActions'
-import { cn } from '@/lib/utils'
 import { selectionKey } from '@/state/ui'
 
 const lineClass = 'block truncate text-xs text-muted-foreground'
@@ -92,30 +78,6 @@ export function byPerson(matches: AddressMatch[]) {
     .sort((a, b) => comparePeriods(periodOf(a[0]), periodOf(b[0])) || displayName(a[0].t).localeCompare(displayName(b[0].t), locale))
 }
 
-/** How many places of a street or town are listed until all are asked for. */
-const FIRST = 5
-
-/** The places with a name in this street, part of town, town … */
-function NamedPlaces({ facet, parts }: { facet: AdrFacet; parts: AddressParts }) {
-  const { doc } = useApp()
-  const [all, setAll] = useState(false)
-  const places = placesWith(doc, facet, parts)
-  if (!places.length) return null
-  const shown = all ? places : places.slice(0, FIRST)
-  return (
-    <Group title={tr('common.n-places', { n: places.length })}>
-      {shown.map((p) => (
-        <PlaceRow key={p.id} place={p} />
-      ))}
-      {shown.length < places.length && (
-        <button className={cn(addRowClass, 'text-primary')} onClick={() => setAll(true)}>
-          {tr('common.show-all-n', { n: places.length })}
-        </button>
-      )}
-    </Group>
-  )
-}
-
 /** The way back to whoever the address was opened from, only when the sheet's back button does not already lead there. */
 export function BackTo({ from }: { from?: string }) {
   const { doc, select, history } = useApp()
@@ -132,55 +94,7 @@ export function BackTo({ from }: { from?: string }) {
   )
 }
 
-/** A part of an address: a house is a place (PlacePage), anything less exact lists everyone there. */
+/** A part of an address is a place like any other: the house, the street, the town … */
 export function AddressPeople(props: { facet: AdrFacet; parts: AddressParts; from?: string }) {
-  if (props.facet === 'streetAddress' && houseOf(props.parts)) return <PlacePage key={houseOf(props.parts)} parts={props.parts} from={props.from} />
-  return <FacetPeople key={selectionKey({ kind: 'adr', facet: props.facet, parts: props.parts })} {...props} />
-}
-
-/** Everyone with an address that shares one part (street, street + number, town, postcode …). */
-function FacetPeople({ facet, parts, from }: { facet: AdrFacet; parts: AddressParts; from?: string }) {
-  const { doc, clickThing } = useApp()
-  const { exact, text } = addressMatches(doc, facet, parts)
-  const there = addressMatches(doc, facet, parts, [KIND.event])
-  const events = [...new Map([...there.exact, ...there.text].map((m) => [m.id, eventOf(m.id, m.t)])).values()].sort(newestFirst)
-  const all = byPerson(exact)
-  const isOrg = (ms: AddressMatch[]) => kindOf(ms[0].t) === KIND.org
-  const people = all.filter((ms) => !isOrg(ms)), orgs = all.filter(isOrg)
-  // someone already listed above is not repeated below
-  const rows = (list: AddressMatch[][]) => list.map((ms) => <PersonRow key={ms[0].id} matches={ms} onOpen={() => clickThing(ms[0].id, false)} />)
-  const textOnly = byPerson(text.filter((m) => !all.some((g) => g[0].id === m.id)))
-  return (
-    <div className="pb-8">
-      <PageTop icon={MapPin} kind={FACET_TITLE[facet]} title={facetLabel(facet, parts)}>
-        <MapButtons query={facetQuery(facet, parts)} className="mt-2" />
-        <BackTo from={from} />
-      </PageTop>
-      <PlacePanel facet={facet} parts={parts} />
-      <NamedPlaces facet={facet} parts={parts} />
-      {facet !== 'postalCode' && <FactsSection on={[placeIdOf(facet, parts)]} />}
-      {orgs.length > 0 && (
-        <FindGroup title={tr('common.n-orgs-count', { n: orgs.length })} items={orgs} about={(ms) => aboutThing(doc, ms[0].id)} rows={rows} />
-      )}
-      {(people.length > 0 || (!orgs.length && !events.length)) && (
-        <FindGroup title={tr('common.n-persons-count', { n: people.length })} items={people} about={(ms) => aboutThing(doc, ms[0].id)} rows={rows}>
-          {!people.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('common.nobody')}</p>}
-        </FindGroup>
-      )}
-      {events.length > 0 && (
-        <Group title={tr('addressPeople.n-events', { n: events.length })}>
-          {events.map((e) => (
-            <EventRow key={e.id} event={e} />
-          ))}
-        </Group>
-      )}
-      {textOnly.length > 0 && (
-        <Group title={tr('addressPeople.only-mentioned')}>
-          {textOnly.map((ms) => (
-            <PersonRow key={ms[0].id} matches={ms} onOpen={() => clickThing(ms[0].id, false)} />
-          ))}
-        </Group>
-      )}
-    </div>
-  )
+  return <PlacePage key={selectionKey({ kind: 'adr', facet: props.facet, parts: props.parts })} {...props} />
 }

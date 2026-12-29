@@ -24,6 +24,8 @@ const SCREEN: Record<string, (s: Seeded) => Partial<UiState>> = {
   person: () => ({ mainView: 'contacts', page: { kind: 'things', ids: ['mira'] } }),
   organisation: () => ({ mainView: 'contacts', page: { kind: 'things', ids: ['sternwarte'] } }),
   termin: (s) => ({ mainView: 'events', page: { kind: 'event', id: s.ids.night } }),
+  ort: (s) => ({ mainView: 'map', page: { kind: 'place', id: s.ids.hill } }),
+  stadt: () => ({ mainView: 'map', page: { kind: 'adr', facet: 'locality', parts: { locality: 'Bonn', country: 'DE' } } }),
   bearbeiten: () => ({ mainView: 'contacts', page: { kind: 'things', ids: ['mira'] }, history: [{ kind: 'things', ids: ['mira'] }], editThing: 'mira', sheetSnap: 'full' }),
   netzwerk: () => ({ mainView: 'graph' }),
   karte: () => ({ mainView: 'map', mapCamera: { center: [7.05, 50.93], zoom: 9.6, bearing: 0 } }),
