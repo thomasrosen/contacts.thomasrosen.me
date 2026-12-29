@@ -10,7 +10,7 @@ import { openInbox } from './Inbox'
 import { ListRow, RowText } from './ListRow'
 import { ServerList, ServerPage, SignedIn, useServers } from './ServerList'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
-import { DESKTOP_APP } from './Updates'
+import { desktopApp } from './Updates'
 
 /*
  * What this app is connected with, and which version of everything runs: a short list, and a page of its
@@ -44,7 +44,7 @@ export function ServerSettings({ page, onPage: open = go, onClose = close }: { p
           </ListRow>
           {mine && <SwitchRow label={tr('archive.login-start')} checked={mine.settings.atLogin} onChange={(atLogin) => void desktop!.setApp({ atLogin })} />}
           {!mine && (
-            <a href={DESKTOP_APP} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50">
+            <a href={desktopApp()} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50">
               <HardDrive className="size-5 text-muted-foreground" />
               <RowText title={tr('settings.desktop-app')} sub={tr('settings.desktop-app-about')} />
             </a>

@@ -4291,6 +4291,10 @@
       "de-DE": "Im Dock ablegen",
       "en-GB": "Minimise"
     },
+    "desktop.minimize-windows": {
+      "de-DE": "Minimieren",
+      "en-GB": "Minimise"
+    },
     "desktop.needs-here": {
       "de-DE": "Die Datenbank liegt nur hier. Dafür braucht es den Ordner.",
       "en-GB": "The database is only here. It needs the folder."
@@ -9784,8 +9788,8 @@
       "en-GB": "Download Desktop App"
     },
     "settings.desktop-app-about": {
-      "de-DE": "Für den Mac, auch mit eigenem Server",
-      "en-GB": "For the Mac, with an own server if you like"
+      "de-DE": "Für Mac und Windows, auch mit eigenem Server",
+      "en-GB": "For Mac and Windows, with an own server if you like"
     },
     "settings.developer": {
       "de-DE": "Entwickler-Tools",

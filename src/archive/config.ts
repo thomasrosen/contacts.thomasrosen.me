@@ -82,7 +82,9 @@ const IN_NETWORK = hostname().replace(/\.local$/, '')
 /** What its owner calls it (System Settings → General → About). '' when only the network has a name for a Mac. */
 export const COMPUTER = process.platform === 'darwin' ? quietly('scutil', ['--get', 'ComputerName']) : IN_NETWORK.replace(/\..*$/, '')
 
-export const configFile = (given = process.env.CONTACTS_ARCHIVE) => resolve(given || join(homedir(), process.platform === 'darwin' ? 'Library/Application Support/Contacts Archiv' : '.config/contacts-archiv', 'archiv.yaml'))
+/** Where the app for the computer has it, too (desktop/shell.cjs). */
+const SETTINGS = process.platform === 'darwin' ? join(homedir(), 'Library/Application Support/Contacts Archiv') : process.platform === 'win32' ? join(process.env.APPDATA || join(homedir(), 'AppData/Roaming'), 'Contacts Archiv') : join(homedir(), '.config/contacts-archiv')
+export const configFile = (given = process.env.CONTACTS_ARCHIVE) => resolve(given || join(SETTINGS, 'archiv.yaml'))
 
 export function readConfig(file: string): Config | undefined {
   if (!existsSync(file)) return undefined
