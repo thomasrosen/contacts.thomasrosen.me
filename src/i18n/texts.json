@@ -634,6 +634,10 @@
       "de-DE": "Stammbaum lesen",
       "en-GB": "Read family tree"
     },
+    "api.find-mentions": {
+      "de-DE": "Genannte im Text finden",
+      "en-GB": "Find who and what a text names"
+    },
     "api.get": {
       "de-DE": "Eintrag lesen",
       "en-GB": "Read entry"
@@ -666,9 +670,17 @@
       "de-DE": "Stapel eines Fotos lesen",
       "en-GB": "Read the stack of a photo"
     },
+    "api.get-stacks": {
+      "de-DE": "Stapel der Galerie lesen",
+      "en-GB": "Read the stacks of the gallery"
+    },
     "api.get-suggestions": {
       "de-DE": "Vorschläge lesen",
       "en-GB": "Read suggestions"
+    },
+    "api.link-text": {
+      "de-DE": "Im Text verknüpfen",
+      "en-GB": "Link in a text"
     },
     "api.list": {
       "de-DE": "Einträge auflisten",
@@ -1456,6 +1468,22 @@
       "de-DE": "Im Ordner liegen schon Dateien. Es geht nur weiter, wenn sie nach Datum sortiert werden dürfen (--sort true).",
       "en-GB": "There are files in the folder already. It only goes on if they may be sorted by date (--sort true)."
     },
+    "archive.speech-failed": {
+      "de-DE": "Das Modell für Transkripte ließ sich nicht laden. Der nächste Versuch kommt von selbst.",
+      "en-GB": "The transcription model could not be loaded. It will try again by itself."
+    },
+    "archive.speech-loading": {
+      "de-DE": "Lädt das Modell für Transkripte: {part} %",
+      "en-GB": "Loading the transcription model: {part}%"
+    },
+    "archive.speech-no-room": {
+      "de-DE": "Kein Platz für das Modell für Transkripte",
+      "en-GB": "No space for the transcription model"
+    },
+    "archive.speech-unknown": {
+      "de-DE": "Dieses Modell läuft auf diesem Computer nicht.",
+      "en-GB": "This model does not run on this computer."
+    },
     "archive.state-failed": {
       "de-DE": "Lässt sich nicht starten",
       "en-GB": "Can’t start"
@@ -1575,6 +1603,10 @@
     "audio.transcribe": {
       "de-DE": "Transkribieren",
       "en-GB": "Transcribe"
+    },
+    "audio.transcribing": {
+      "de-DE": "Schreibt mit … {part} %",
+      "en-GB": "Transcribing … {part}%"
     },
     "audio.transcript": {
       "de-DE": "Transkript",
@@ -2808,6 +2840,10 @@
     "common.social-templates": {
       "de-DE": "Vorlagen für Online-Profile",
       "en-GB": "Online Profile Templates"
+    },
+    "common.source": {
+      "de-DE": "Quelle",
+      "en-GB": "Source"
     },
     "common.start": {
       "de-DE": "Beginn",
@@ -4435,6 +4471,38 @@
       "de-DE": "Ja, ersetzen",
       "en-GB": "Yes, Replace"
     },
+    "desktop.speech": {
+      "de-DE": "Transkripte",
+      "en-GB": "Transcripts"
+    },
+    "desktop.speech-about": {
+      "de-DE": "Schreibt auf diesem Computer auf, was in Aufnahmen und Videos gesagt wird. Nichts davon geht ins Internet, und neue Transkripte entstehen von selbst.",
+      "en-GB": "Writes down on this computer what is said in recordings and videos. None of it goes to the internet, and new transcripts are made by themselves."
+    },
+    "desktop.speech-off": {
+      "de-DE": "Nicht auf diesem Computer",
+      "en-GB": "Not on this computer"
+    },
+    "desktop.speech-off-about": {
+      "de-DE": "Die Cloud schreibt Transkripte nur auf Wunsch.",
+      "en-GB": "The cloud only writes transcripts on request."
+    },
+    "desktop.speech-parakeet": {
+      "de-DE": "Empfohlen, weil schnell. Deutsch, Englisch und 23 weitere europäische Sprachen.",
+      "en-GB": "Recommended because it is fast. German, English and 23 other European languages."
+    },
+    "desktop.speech-ready": {
+      "de-DE": "Installiert.",
+      "en-GB": "Installed."
+    },
+    "desktop.speech-size": {
+      "de-DE": "Lädt einmal {size}.",
+      "en-GB": "Downloads {size} once."
+    },
+    "desktop.speech-whisper": {
+      "de-DE": "Etwas genauer, aber langsamer. Rund 100 Sprachen.",
+      "en-GB": "A little more accurate, but slower. About 100 languages."
+    },
     "desktop.status": {
       "de-DE": "Status",
       "en-GB": "Status"
@@ -4543,9 +4611,17 @@
       "de-DE": "Originalgröße",
       "en-GB": "Actual Size"
     },
+    "docAdd.howto-file": {
+      "de-DE": "Anleitung.md",
+      "en-GB": "Instructions.md"
+    },
     "docAdd.no-microphone": {
       "de-DE": "Kein Zugriff auf das Mikrofon",
       "en-GB": "No access to the microphone"
+    },
+    "docAdd.recipe-file": {
+      "de-DE": "Rezept.md",
+      "en-GB": "Recipe.md"
     },
     "docAdd.recording-file": {
       "de-DE": "Aufnahme {day} {time}.{end}",
@@ -4578,6 +4654,10 @@
     "docs.note-on": {
       "de-DE": "Notiz: {title}",
       "en-GB": "Note: {title}"
+    },
+    "docs.shown-in": {
+      "de-DE": "Kommt vor in",
+      "en-GB": "Appears In"
     },
     "docs.transcript-of": {
       "de-DE": "Transkript: {title}",
@@ -5385,6 +5465,50 @@
       "de-DE": "Mit {name}",
       "en-GB": "With {name}"
     },
+    "found.as": {
+      "de-DE": "Im Text: „{words}“",
+      "en-GB": "In the text: “{words}”"
+    },
+    "found.email": {
+      "de-DE": "E-Mail-Adresse",
+      "en-GB": "Email address"
+    },
+    "found.link": {
+      "de-DE": "Im Text verknüpfen",
+      "en-GB": "Link in the Text"
+    },
+    "found.link-all": {
+      "de-DE": "Alle sicheren verknüpfen",
+      "en-GB": "Link All Sure Ones"
+    },
+    "found.meant": {
+      "de-DE": "Ist gemeint",
+      "en-GB": "Is Meant"
+    },
+    "found.not-meant": {
+      "de-DE": "Ist nicht gemeint",
+      "en-GB": "Isn’t Meant"
+    },
+    "found.tel": {
+      "de-DE": "Telefonnummer",
+      "en-GB": "Phone number"
+    },
+    "found.time-not": {
+      "de-DE": "Zeit nicht übernehmen",
+      "en-GB": "Don’t Use This Time"
+    },
+    "found.time-on-it": {
+      "de-DE": "Steht im Bild",
+      "en-GB": "Written in the picture"
+    },
+    "found.time-use": {
+      "de-DE": "Zeit übernehmen",
+      "en-GB": "Use This Time"
+    },
+    "found.whose": {
+      "de-DE": "Zu Person oder Organisation hinzufügen",
+      "en-GB": "Add to Person or Organisation"
+    },
     "generations.about": {
       "de-DE": "Für Stammbaum und Statistik. Die Jahre dürfen sich überschneiden. Vorgabe nach Pew Research Center, ab Generation Alpha nach McCrindle.",
       "en-GB": "For the family tree and statistics. The years may overlap. Defaults follow Pew Research Center, from Generation Alpha on McCrindle."
@@ -5558,6 +5682,58 @@
     "graph.show-all-persons": {
       "de-DE": "Alle Personen zeigen",
       "en-GB": "Show All People"
+    },
+    "guide.cooking": {
+      "de-DE": "Kochen",
+      "en-GB": "Cooking"
+    },
+    "guide.duration": {
+      "de-DE": "Dauer",
+      "en-GB": "Duration"
+    },
+    "guide.hours": {
+      "de-DE": "{n} Std.",
+      "en-GB": "{n} hr"
+    },
+    "guide.howto": {
+      "de-DE": "Anleitung",
+      "en-GB": "Instructions"
+    },
+    "guide.ingredients": {
+      "de-DE": "Zutaten",
+      "en-GB": "Ingredients"
+    },
+    "guide.material": {
+      "de-DE": "Material",
+      "en-GB": "Materials"
+    },
+    "guide.method": {
+      "de-DE": "Zubereitung",
+      "en-GB": "Method"
+    },
+    "guide.minutes": {
+      "de-DE": "{n} Min.",
+      "en-GB": "{n} min"
+    },
+    "guide.preparation": {
+      "de-DE": "Vorbereitung",
+      "en-GB": "Preparation"
+    },
+    "guide.recipe": {
+      "de-DE": "Rezept",
+      "en-GB": "Recipe"
+    },
+    "guide.servings": {
+      "de-DE": "Portionen",
+      "en-GB": "Servings"
+    },
+    "guide.step": {
+      "de-DE": "Schritt {step}",
+      "en-GB": "Step {step}"
+    },
+    "guide.steps": {
+      "de-DE": "Schritte",
+      "en-GB": "Steps"
     },
     "help.about": {
       "de-DE": "Hilfe: {title}",
@@ -7318,6 +7494,14 @@
       "de-DE": "vCard: {card}",
       "en-GB": "vCard: {card}"
     },
+    "mediaPicker.add": {
+      "de-DE": "Foto oder Datei hinzufügen",
+      "en-GB": "Add Photo or File"
+    },
+    "mediaPicker.title": {
+      "de-DE": "Galerie",
+      "en-GB": "Gallery"
+    },
     "month.n-more": {
       "de-DE": "{x} weitere",
       "en-GB": "{x} more"
@@ -7881,10 +8065,6 @@
       "de-DE": "Gleichzeitig",
       "en-GB": "At the Same Time"
     },
-    "photoPanel.belongs": {
-      "de-DE": "Gehört dazu",
-      "en-GB": "Belongs"
-    },
     "photoPanel.calculated": {
       "de-DE": "Berechnet",
       "en-GB": "Calculated"
@@ -7904,10 +8084,6 @@
     "photoPanel.dimensions": {
       "de-DE": "Maße",
       "en-GB": "Dimensions"
-    },
-    "photoPanel.does-not-belong": {
-      "de-DE": "Gehört nicht dazu",
-      "en-GB": "Doesn’t Belong"
     },
     "photoPanel.flash": {
       "de-DE": "Blitz",
@@ -8191,6 +8367,14 @@
       "de-DE": "Stapel",
       "en-GB": "Stacks"
     },
+    "photos.stacks-hide": {
+      "de-DE": "Alle nebeneinander zeigen",
+      "en-GB": "Show All Side by Side"
+    },
+    "photos.stacks-show": {
+      "de-DE": "Stapel zeigen",
+      "en-GB": "Show Stacks"
+    },
     "photos.unassigned": {
       "de-DE": "Ohne Zuordnung",
       "en-GB": "Unassigned"
@@ -8222,6 +8406,14 @@
     "pictureSearch.which": {
       "de-DE": "Welche Fotos",
       "en-GB": "Which photos"
+    },
+    "piles.guide": {
+      "de-DE": "Anleitung",
+      "en-GB": "Instructions"
+    },
+    "piles.trip": {
+      "de-DE": "Reise",
+      "en-GB": "Trip"
     },
     "placeAdd.clear": {
       "de-DE": "Leeren",
@@ -11598,6 +11790,26 @@
     "thing.view-in-tree": {
       "de-DE": "Person im Stammbaum anschauen",
       "en-GB": "View Person in Family Tree"
+    },
+    "timers.end": {
+      "de-DE": "Timer beenden",
+      "en-GB": "End Timer"
+    },
+    "timers.go": {
+      "de-DE": "Zurück zu {name}",
+      "en-GB": "Back to {name}"
+    },
+    "timers.more": {
+      "de-DE": "1 Minute mehr",
+      "en-GB": "1 More Minute"
+    },
+    "timers.over": {
+      "de-DE": "Timer abgelaufen",
+      "en-GB": "Timer Finished"
+    },
+    "timers.start": {
+      "de-DE": "Timer starten",
+      "en-GB": "Start Timer"
     },
     "together.n-events": {
       "de-DE": {

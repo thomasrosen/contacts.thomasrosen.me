@@ -1,6 +1,6 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { BarChart, BookUser, Building, CalendarDays, CalendarPlus, Check, ChevronDown, Ellipsis, FilePlus, Files, FileUp, Globe, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, MessageSquareText, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, Search, StickyNote, Tree, UserPlus } from '@/components/icons'
+import { BarChart, BookUser, Building, CalendarDays, CalendarPlus, Check, ChefHat, ChevronDown, Ellipsis, FilePlus, Files, FileUp, Globe, Handyman, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, MessageSquareText, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, Search, StickyNote, Tree, UserPlus } from '@/components/icons'
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp, type MainView, type Selection } from '@/context'
@@ -13,7 +13,7 @@ import { useUi } from '@/state/ui'
 import { Segmented } from './calendar/segmented'
 import { StepsButton } from './photo/Steps'
 import { newComment } from './comments/commenting'
-import { newRecording, newText, pickDocuments } from './doc/add'
+import { newGuide, newRecording, newText, pickDocuments } from './doc/add'
 import { pickPhotos } from './pickPhotos'
 import { PlaceAddDialog } from './PlaceAdd'
 import { EditPageButton, MainNav, STEPS_WIDTH } from './SheetNav'
@@ -108,6 +108,8 @@ function AddMenu({ className, label }: { className?: string; /** says what it do
     { key: 'photos', label: tr('common.photos'), icon: ImagePlus, add: () => pickPhotos(user) },
     { key: 'documents', label: tr('common.file'), icon: FileUp, add: () => pickDocuments(user) },
     { key: 'documents', label: tr('common.text'), icon: FilePlus, add: () => void newText(user) },
+    { key: 'documents', label: tr('guide.recipe'), icon: ChefHat, add: () => void newGuide('recipe', user) },
+    { key: 'documents', label: tr('guide.howto'), icon: Handyman, add: () => void newGuide('howto', user) },
     { key: 'documents', label: tr('common.note'), icon: StickyNote, add: (e: React.MouseEvent) => newComment({ on: '' }, e.currentTarget.getBoundingClientRect()) },
     { key: 'documents', label: tr('common.recording'), icon: Mic, add: () => void newRecording(user) },
     { key: 'events', label: tr('common.event'), icon: CalendarPlus, add: () => select({ kind: 'event', id: createEvent(doc, user) }) },

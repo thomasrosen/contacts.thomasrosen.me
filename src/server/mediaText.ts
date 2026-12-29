@@ -65,6 +65,11 @@ export class MediaTexts {
     for (const { thing } of sql.exec<{ thing: string }>('SELECT thing FROM media_mentions WHERE media = ?', id).toArray()) if (!now.delete(thing)) sql.exec('DELETE FROM media_mentions WHERE media = ? AND thing = ?', id, thing)
     for (const thing of now) sql.exec('INSERT INTO media_mentions (thing, media) VALUES (?, ?)', thing, id)
   }
+  /** Where one of these was read. Only their longest part in plain letters is looked for, so there may be too many. */
+  reading(words: string[]) {
+    const parts = [...new Set(words.map((w) => (w.match(/[a-z0-9]+/gi) ?? []).sort((a, b) => b.length - a.length)[0] ?? ''))].filter((w) => w.length > 1).slice(0, 40)
+    return [...new Set(parts.flatMap((w) => this.host.sql.exec<{ media: string }>('SELECT media FROM media_text WHERE state IS NULL AND data LIKE ? LIMIT 300', `%${w}%`).toArray().map((r) => r.media)))]
+  }
   mentions = () => this.host.sql.exec<{ thing: string; media: string }>('SELECT thing, media FROM media_mentions').toArray()
 
   /** Puts one among the versions, as said at some time. */

@@ -1,6 +1,9 @@
 import { randomBytes } from 'node:crypto'
 import { expect, newName, newPerson, newPhoto, openApp, test } from './app'
 import { addPhotos, slowSending } from './photos'
+import { device } from './server'
+import { createThing, getThing, setVal } from '@/model/ops'
+import { KIND } from '@/model/schema'
 
 test('Während Fotos hochgeladen werden, lässt sich ruhig scrollen', async ({ page }) => {
   const { id } = await newPerson('Anna')
@@ -73,4 +76,33 @@ test('Fast gleiche Fotos liegen auf einem Stapel, im offenen Foto wechselt man z
   // said by hand it lies apart for good
   await page.getByText('Gehört nicht zum Stapel').click()
   await expect(page.getByText('Alle im Stapel anzeigen')).toHaveCount(0)
+})
+
+test('Stapel liegen in Stapeln: hinein, wieder zurück, und jeder lässt sich für sich ausblenden', async ({ page }) => {
+  // a name of its own kind: the search forgives typos and would find what other tests add
+  const { id } = await newPerson('Anna'), name = randomBytes(8).toString('hex'), d = await device()
+  const feier = createThing(d.doc, 'test', KIND.event, [{ key: 'title', value: `Feier ${name}` }, { key: 'date', label: 'Beginn', value: '2019-05-03T18:00' }])
+  const fest = createThing(d.doc, 'test', KIND.event, [{ key: 'title', value: `Fest ${name}` }, { key: 'date', label: 'Beginn', value: '2019-05-02' }, { key: 'date', label: 'Ende', value: '2019-05-04' }])
+  setVal(d.doc, 'test', getThing(d.doc, feier)!, 'partOf', fest)
+  await d.close()
+  const taken = (value: string) => ({ dates: [{ id: 'd', label: 'Aufgenommen', value }] })
+  for (const [i, when] of ['02T10:00', '02T10:20', '03T19:00', '03T19:30', '03T20:00', '09T10:00'].entries()) await newPhoto(`${name} ${i}`, [7, 50], undefined, undefined, taken(`2019-05-${when}`))
+  await openApp(page, id, { view: 'photos', ui: { photoPage: 'all', filter: { query: '', tokens: [{ k: 'text', id: name }], categories: [], coreOnly: false, showOrgs: true, sort: 'name' } as never } })
+  const pile = (of: string) => page.locator(`[data-pile="event:${of}"]`), photos = page.locator('[data-photo-grid] [data-media]')
+  await expect(pile(fest).locator('.map-count')).toHaveText('5')
+  await expect(photos).toHaveCount(1)
+  await pile(fest).click()
+  await expect(pile(feier).locator('.map-count')).toHaveText('3')
+  await expect(photos).toHaveCount(2)
+  // only this one is laid out flat, and one stays in it
+  await page.getByRole('button', { name: 'Alle nebeneinander zeigen' }).click()
+  await expect(photos).toHaveCount(5)
+  await page.getByRole('button', { name: 'Stapel zeigen' }).click()
+  await pile(feier).click()
+  await expect(photos).toHaveCount(3)
+  for (const [there, count] of [[feier, 2], [fest, 1]] as const) {
+    await page.getByRole('button', { name: /^Zurück/ }).first().click()
+    await expect(pile(there)).toBeVisible()
+    await expect(photos).toHaveCount(count)
+  }
 })

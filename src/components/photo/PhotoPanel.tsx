@@ -14,9 +14,11 @@ import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
 import { joinWhen, splitWhen } from '@/model/events'
 import { mediaPage } from '@/model/facts'
 import type { FieldDef } from '@/model/fields'
+import { withKind, type GuideKind } from '@/model/guide'
 import { setIdentity } from '@/model/identities'
-import { docTitle, namedIn, notOn, similarTo } from '@/model/documents'
-import { useMediaTexts, textNow } from '@/model/mediaText'
+import { docTitle, guideOf, similarTo } from '@/model/documents'
+import { setText, textNow, useMediaTexts } from '@/model/mediaText'
+import { takenThen, whenOn } from '@/model/textFind'
 import { useDocVersion } from '@/hooks/useY'
 import { answerMaker, askedMakers, docKind, hasPicture, isCode, isDocument, isPdf, isPicture, isVideo, TAKEN, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { makersOf, shownOn } from '@/model/mediaFilter'
@@ -33,6 +35,7 @@ import { DateInput, TimeInput } from '../DateInput'
 import { LabelInput } from '../Fields'
 import { openDocument } from '../doc/Documents'
 import { DocThumb } from '../doc/DocThumb'
+import { FoundText, inLine, NamedInText, useFound } from '../doc/Found'
 import { AddRow, appleGreen, fieldBox, Group, RemoveButton } from '../Grouped'
 import { FactsSection } from '../facts/FactsGroup'
 import { NicknameField, subWithout } from '../NicknameField'
@@ -44,9 +47,10 @@ import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
 import { ProfilePhotoItem } from './ProfilePhotoItem'
-import { SwitchRow } from '../calendar/setting-row'
+import { ChoiceRow, SwitchRow } from '../calendar/setting-row'
 import { Notes } from '../Notes'
-import { Inside, Linked } from '../doc/Inside'
+import { GuideSource } from '../doc/GuideView'
+import { Inside, Linked, ShownIn } from '../doc/Inside'
 import { Versions } from '../doc/Versions'
 import { Transcripts } from '../doc/AudioView'
 import { usePlayed } from '../doc/heard'
@@ -79,13 +83,16 @@ export function PhotoPanel({ id }: { id: string }) {
       <OriginalsGroup m={m} />
       <LabelsGroup m={m} />
       <OnIt m={m} />
+      <Written m={m} />
+      <NamedInText key={`named-${id}`} m={m} />
       <MadeBy m={m} />
       <Linked m={m} />
+      <FromWhere m={m} />
+      <ShownIn m={m} />
       <Notes on={id} onGo={(at) => useUi.getState().set({ docSpot: { media: id, ...at } })} />
       {!m.props.fact && <FactsSection on={[mediaPage(id)]} />}
-      <Named m={m} />
+      <Alike m={m} />
       <Where key={`where-${id}`} m={m} />
-      <Written m={m} />
       <Versions key={`versions-${id}`} m={m} />
       <Everything m={m} />
       <UsageFooter id={id} added={tr('common.added')} stamps={{ get: (key) => m[key as 'createdAt'] }} />
@@ -98,7 +105,7 @@ export function PhotoPanel({ id }: { id: string }) {
 /** Who speaks in a video, and what they say. */
 function Heard({ m }: { m: Media }) {
   const { id, at } = usePlayed(), now = id === m.id ? at : 0
-  const go = (start: number) => useUi.getState().set({ docSpot: { media: m.id, start } }), player = useRef({ play: go })
+  const go = (start: number) => useUi.getState().set({ docSpot: { media: m.id, start, play: true } }), player = useRef({ play: go })
   return (
     <>
       <VoiceList m={m} now={now} onGo={go} />
@@ -109,41 +116,21 @@ function Heard({ m }: { m: Media }) {
   )
 }
 
-/** Who is named in a document and may belong to it, and documents that are like it. */
-function Named({ m }: { m: Media }) {
-  const { doc, user } = useApp()
-  const texts = useMediaTexts(), version = useDocVersion(doc, { throttleMs: 1000 })
+/** Documents that are like it. */
+function Alike({ m }: { m: Media }) {
+  const texts = useMediaTexts()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const [names, alike] = useMemo(() => (isDocument(m) ? [namedIn(doc, m), similarTo(m.id)] : [[], []]), [doc, m, texts, version])
+  const alike = useMemo(() => (isDocument(m) ? similarTo(m.id) : []), [m, texts])
+  if (!alike.length) return null
   return (
-    <>
-      {names.length > 0 && (
-        <Group title={tr('photoPanel.named-in-text')}>
-          {names.map((id) => (
-            <div key={id} className="flex items-center gap-3 px-3 py-2">
-              <ThingIcon id={id} size={32} />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{thingTitle(doc, id)}</span>
-              <button className={cn(round, 'bg-muted text-muted-foreground hover:bg-foreground/10')} title={tr('photoPanel.does-not-belong')} aria-label={tr('photoPanel.does-not-belong')} onClick={() => notOn(m, user, id)}>
-                <X className="size-4" />
-              </button>
-              <button className={cn(round, appleGreen)} title={tr('photoPanel.belongs')} aria-label={tr('photoPanel.belongs')} onClick={() => linkMedia(m.id, user, { id: uid(), thing: id })}>
-                <Check className="size-4" />
-              </button>
-            </div>
-          ))}
-        </Group>
-      )}
-      {alike.length > 0 && (
-        <Group title={tr('photoPanel.similar')}>
-          {alike.map((x) => (
-            <ListRow key={x.id} onClick={() => openDocument(x)}>
-              <DocThumb m={x} className="size-8 shrink-0 rounded-md" />
-              <span className="min-w-0 truncate text-sm font-medium">{docTitle(x)}</span>
-            </ListRow>
-          ))}
-        </Group>
-      )}
-    </>
+    <Group title={tr('photoPanel.similar')}>
+      {alike.map((x) => (
+        <ListRow key={x.id} onClick={() => openDocument(x)}>
+          <DocThumb m={x} className="size-8 shrink-0 rounded-md" />
+          <span className="min-w-0 truncate text-sm font-medium">{docTitle(x)}</span>
+        </ListRow>
+      ))}
+    </Group>
   )
 }
 
@@ -164,6 +151,8 @@ const sizeNow = (m: Media) => (m.props.written && textNow(m.id) ? new TextEncode
 function Words({ m }: { m: Media }) {
   const { user } = useApp()
   const [title, setTitle] = useTyped(m.props.title ?? '', (title) => patchMedia(m.id, { by: user, props: { title } }))
+  useMediaTexts()
+  const text = docKind(m) === 'text' && !isCode(m) && !m.props.noteOf && !m.props.comment && !m.props.fact, plain = text && !m.props.sticky && !m.props.transcriptOf ? textNow(m.id) : undefined
   const row = 'flex cursor-text items-start gap-3 px-3 py-2.5 text-sm'
   return (
     <Group>
@@ -171,9 +160,24 @@ function Words({ m }: { m: Media }) {
         <span className="w-12 shrink-0 text-muted-foreground">{tr('common.title')}</span>
         <input className="min-w-0 flex-1 bg-transparent font-medium outline-none" value={title} onChange={(e) => setTitle(e.target.value)} />
       </label>
-      {docKind(m) === 'text' && !isCode(m) && !m.props.noteOf && !m.props.comment && !m.props.fact && <SwitchRow label={tr('common.note')} checked={!!m.props.sticky} onChange={(sticky) => patchMedia(m.id, { by: user, props: { sticky: sticky || null } })} />}
+      {plain && (
+        <ChoiceRow
+          label={tr('common.type')}
+          value={guideOf(m)?.kind ?? 'text'}
+          options={[{ value: 'text', label: tr('common.text') }, { value: 'recipe', label: tr('guide.recipe') }, { value: 'howto', label: tr('guide.howto') }]}
+          onChange={(v) => void setText(m.id, withKind(plain.parts.map((p) => p.text).join('\n'), v === 'text' ? null : (v as GuideKind), locale.startsWith('en')))}
+        />
+      )}
+      {text && !guideOf(m) && <SwitchRow label={tr('common.note')} checked={!!m.props.sticky} onChange={(sticky) => patchMedia(m.id, { by: user, props: { sticky: sticky || null } })} />}
     </Group>
   )
+}
+
+/** A recipe says itself where it is from. */
+function FromWhere({ m }: { m: Media }) {
+  useMediaTexts()
+  const guide = guideOf(m)
+  return guide ? <GuideSource guide={guide} /> : null
 }
 
 /** Persons, organisations, places and things in the picture. The pointer on a name lights up its spot. */
@@ -346,6 +350,7 @@ function Dates({ m }: { m: Media }) {
           <span className="truncate">{m.name}</span>
         </p>
         <WhereIs m={m} />
+        <WhenOnIt m={m} />
       </div>
     )
   }
@@ -396,10 +401,26 @@ function Dates({ m }: { m: Media }) {
   )
 }
 
+/** The picture says another time than the one noted: one click takes it over. */
+function WhenOnIt({ m }: { m: Media }) {
+  const { user } = useApp(), found = useFound(m), value = (isPicture(m) || isPdf(m)) && !m.deletedAt ? whenOn(m, found) : undefined
+  if (!value) return null
+  return (
+    <div className="mt-2 flex items-center gap-3">
+      <RowText title={[dayWords(value), clock(value)].filter(Boolean).join(' · ')} sub={tr('found.time-on-it')} />
+      <button className={cn(round, 'bg-muted text-muted-foreground hover:bg-foreground/10')} title={tr('found.time-not')} aria-label={tr('found.time-not')} onClick={() => patchMedia(m.id, { by: user, props: { means: { ...m.props.means, [value]: [] } } })}>
+        <X className="size-4" />
+      </button>
+      <button className={cn(round, appleGreen)} title={tr('found.time-use')} aria-label={tr('found.time-use')} onClick={() => patchMedia(m.id, { by: user, props: { dates: takenThen(m, value, uid) } })}>
+        <Check className="size-4" />
+      </button>
+    </div>
+  )
+}
+
 /** What is written on it. */
 function Written({ m }: { m: Media }) {
-  useMediaTexts()
-  const [whole, setWhole] = useState(false)
+  const found = useFound(m), [whole, setWhole] = useState(false)
   const parts = hasPicture(m) ? (textNow(m.id)?.parts ?? []) : [], text = parts.map((p) => p.text).join('\n')
   if (!text) return null
   return (
@@ -413,12 +434,16 @@ function Written({ m }: { m: Media }) {
                 <button className="w-10 shrink-0 text-left text-muted-foreground tabular-nums hover:text-foreground" title={tr('photoPanel.show-there')} onClick={() => useUi.getState().set({ docSpot: { media: m.id, start: p.start ?? 0 } })}>
                   {time(p.start ?? 0)}
                 </button>
-                <span className="min-w-0 break-words select-text" dir="auto">{p.text}</span>
+                <span className="min-w-0 break-words select-text" dir="auto">
+                  <FoundText m={m} text={p.text} found={inLine(found, parts.slice(0, i).reduce((n, x) => n + x.text.length + 1, 0), p.text)} />
+                </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p dir="auto" className={cn('leading-snug break-words whitespace-pre-line select-text', !whole && 'line-clamp-3')}>{text}</p>
+          <p dir="auto" className={cn('leading-snug break-words whitespace-pre-line select-text', !whole && 'line-clamp-3')}>
+            <FoundText m={m} text={text} found={found} />
+          </p>
         )}
         {text.split('\n').length > 3 && (
           <button className="mt-1 font-medium text-blue-600" onClick={() => setWhole(!whole)}>

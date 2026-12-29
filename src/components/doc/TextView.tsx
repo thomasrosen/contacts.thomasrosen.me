@@ -35,7 +35,7 @@ export function TextView({ m, side }: { m: Media; /** in the side pane */ side?:
         placeholder={tr('common.text')}
         seed={m.props.written ? undefined : seedOf(m)}
         transcript={!!m.props.transcriptOf}
-        {...(there && !heard ? { onPlay: (start: number) => (useUi.getState().set({ docSpot: { media: there.id, start } }), showPhoto(there.id, { list: [there.id] })) } : {})}
+        {...(there && !heard ? { onPlay: (start: number) => (useUi.getState().set({ docSpot: { media: there.id, start, play: true } }), showPhoto(there.id, { list: [there.id] })) } : {})}
         {...(heard ? { onPlay: (s: number) => player.current?.play(s), stamp: () => timeText(player.current?.now() ?? 0) } : {})}
         // the sign of a note would break the file
         onMark={code ? undefined : (mark, at, isNew) => {

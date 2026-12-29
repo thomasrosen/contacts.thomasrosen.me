@@ -9,7 +9,7 @@ see: import-export, tidy-up
 
 The whole address book is on every device. Viewing, searching, adding and changing always works. As soon as there is internet again, the app syncs. If two people changed the same field, one of the changes counts and the other is in the history.
 
-Internet is needed for originals of photos and videos that are not on the device, for satellite images and for transcribing.
+Internet is needed for originals of photos and videos that are not on the device, for satellite images and for transcribing without a server of your own.
 
 ## Who sees what
 
@@ -18,6 +18,11 @@ Whoever has the password sees everything. Settings > Servers shows the devices t
 ## A server of your own
 
 Besides the cloud, a computer of your own can keep the address book and the originals of all files. The desktop app is there for this. Servers are connected under Settings > Servers.
+
+It can also write down what is said in [recordings](help:recordings) and videos, without the cloud. The settings of the desktop app have “Transcripts” for this, with two models that are downloaded once (about 600 MB):
+
+- **Parakeet:** fast, 25 European languages, on Mac, Windows and Linux
+- **Whisper:** a little more accurate, about 100 languages, only on Macs with an Apple chip
 
 ## Backups
 

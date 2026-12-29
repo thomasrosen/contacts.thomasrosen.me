@@ -12,6 +12,7 @@ import { sheetsOf } from '@/model/journeySheets'
 import { noisesOf, voicesOf } from '@/model/voices'
 import { mediaOf, mediaWith } from '@/model/mediaStore'
 import { commentsOn } from '@/model/comments'
+import { guideOf } from '@/model/documents'
 import { addressMatches } from '@/model/addressSearch'
 import { partsOf } from '@/model/address'
 import { categoriesOf } from '@/model/places'
@@ -119,7 +120,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
     row: SERVER,
     state: {
       settings: { server: true, atLogin: true },
-      report: { state: 'running', id: 'archiv', database: 'cloud', port: 4748, folder: '/Volumes/Platte/Fotos', name: 'Mac', password: true, signedIn: true, network: true, cloud: 'https://contacts.thomasrosen.me', ips: ['192.168.178.20'], addresses: ['https://localhost:4748', 'http://localhost:4748', 'https://mac.local:4748', 'https://192.168.178.20:4748'], config: { kind: 'archive', copies: 1, files: 'folder', ignore: [], apps: [], deletes: false }, lines: [{ text: 'Mit der Cloud verbunden' }, { text: '1.204 Originale, 88 GB' }, { text: 'Liest noch 12 Dateien', part: 0.6 }] },
+      report: { state: 'running', id: 'archiv', database: 'cloud', port: 4748, folder: '/Volumes/Platte/Fotos', name: 'Mac', password: true, signedIn: true, network: true, cloud: 'https://contacts.thomasrosen.me', ips: ['192.168.178.20'], addresses: ['https://localhost:4748', 'http://localhost:4748', 'https://mac.local:4748', 'https://192.168.178.20:4748'], config: { kind: 'archive', copies: 1, files: 'folder', ignore: [], apps: [], deletes: false }, speech: { models: [{ id: 'parakeet', name: 'Parakeet TDT 0.6b v3', bytes: 671_607_391 }, { id: 'whisper', name: 'Whisper large-v3-turbo', bytes: 574_041_195 }], model: 'parakeet', now: { model: 'parakeet', state: 'loading', part: 0.43 } }, lines: [{ text: 'Mit der Cloud verbunden' }, { text: '1.204 Originale, 88 GB' }, { text: 'Liest noch 12 Dateien', part: 0.6 }] },
       version: '1.1.0',
       commit: '1acf780',
       shell: 1,
@@ -275,6 +276,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'doc/Voices#SoundMarks': () => ({ sounds: noisesOf(mediaOf('doc-audio')!), long: 24, onGo: () => {} }),
   'doc/Voices#VoiceList': () => ({ m: mediaOf('doc-audio'), now: 5, onGo: () => {} }),
   'doc/AudioView#Transcripts': () => ({ m: mediaOf('doc-audio'), now: 7 }),
+  'doc/Found#FoundText': () => ({ m: mediaOf('doc-pdf'), text: 'Mira kommt am 4. Juli.', found: [{ from: 0, to: 4, words: 'Mira', kind: 'thing', ids: ['mira'] }, { from: 14, to: 21, words: '4. Juli', kind: 'date', ids: ['date:day|2026-07-04|'] }] }),
+  'doc/Found#NamedInText': () => ({ m: mediaOf('doc-text') }),
   'doc/Inside#Inside': () => ({ m: mediaOf('doc-text') }),
   'doc/Inside#Linked': () => ({ m: mediaOf('doc-transcript') }),
   'doc/Versions#Versions': () => ({ m: mediaOf('doc-text') }),
@@ -299,6 +302,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'doc/EditorBar#EditorBar': null,
   'doc/TextEditor#TextEditor': null,
   'doc/PlainFile#PlainFile': () => ({ m: mediaOf('doc-code') }),
+  'doc/GuideView#GuideView': () => ({ m: mediaOf('doc-recipe'), guide: guideOf(mediaOf('doc-recipe')!) }),
+  'doc/GuideView#GuideSource': () => ({ guide: guideOf(mediaOf('doc-recipe')!) }),
   'doc/TextView#TextView': () => ({ m: mediaOf('doc-text') }),
 
   // ---- maps

@@ -30,7 +30,7 @@ const META = 'io.modelcontextprotocol/'
 
 const INSTRUCTIONS = `This is somebody's private address book: people, organisations, how they are connected, facts about them, events, places, photos and documents. Most of it is in German; write into it in the language the person uses with you, German if in doubt.
 
-How it all works stands in get_help: what can and can not be done, what belongs where, the formats of texts, mentions, transcripts, tables and dates, and the search language. Look there before you guess, and when the person asks how something works.
+How it all works stands in get_help: what can and can not be done, what belongs where, the formats of texts, recipes, mentions, transcripts, tables and dates, and the search language. Look there before you guess, and when the person asks how something works.
 
 Taking things in (a document, a transcript, somebody telling you a lot):
 1. Always begin with a protocol: before you add anything somebody told, dictated, wrote or gave you, put that into the library (add_file). It is the source of everything that follows.
@@ -41,7 +41,8 @@ Taking things in (a document, a transcript, somebody telling you a lot):
    - Give it a title, when it was said (taken), whose words they are (madeBy), everybody and everything it is about (shows; add those you create later with change_media), and your own name (ai). The protocol is the only place where you name yourself: everything else is the person's.
    - If it goes on, add to the same protocol (write_text).
    - Signs like %{c|a1b2c3} in a text mark where a note belongs (get_notes, add_note). Never remove, change or invent them; if you replace a text, keep each at its passage.
-   - Whoever or whatever a document, note or fact mentions can be linked in its text: @{ID} shows the name, @{ID|words of the text} keeps the words, like "@{k7Rm2xP|her brother} was there"; @{ID,ID|her parents} for several. IDs are those of people, organisations, places, events, things and files. Put a \\ before | } , inside. Use it wherever you know the ID, but not in protocols: there the words stay as they were said. Keep the links that are there.
+   - Whoever or whatever a document, note or fact mentions can be linked in its text: @{ID} shows the name, @{ID|words of the text} keeps the words, like "@{k7Rm2xP|her brother} was there"; @{ID,ID|her parents} for several. IDs are those of people, organisations, places, events, things and files. Put a \\ before | } , inside. Use it wherever you know the ID, in every document, also in protocols and transcripts: there with the words exactly as they were said (@{ID|words}). Link documents with each other too, wherever one mentions another. Keep the links that are there.
+   - Whole names, dates and known phone numbers in a new text are linked by themselves; the answer says what is "unclear". When everybody and everything is in the address book, call link_text for the protocol and every other document you added, with what words like "my sister" or a first name mean if you are sure.
    - Where somebody writes or speaks about their own life, or it begins like "Dear Diary", it is a diary entry: give it the label "Tagebuch".
    - Labels of photos and files: get_options lists them under "labels", with what each can be used for. Give their ids as "labels" to add_file or change_media, with your name as "labelsBy" if it was your idea. Use only labels that exist.
 2. Look up everybody and everything that is mentioned (search, all at once with batch) before you create anyone. The same person must never be there twice.
@@ -55,6 +56,8 @@ Taking things in (a document, a transcript, somebody telling you a lot):
 5. Connect facts as exactly as you can: everybody and everything a sentence names (names, or @{ID|words} in the sentence itself), and whose page it belongs to (about).
 6. Never invent, guess or complete anything. An incomplete date stays incomplete.
 7. Say in the end what you added, and what was unclear.
+
+Recipes and instructions (cooking, building, repairing) are Markdown documents the app shows step by step, with timers. How to write them stands in get_help, "recipes": read it first. Photographed or handed to you: add the photo or file (add_file), then the recipe as a text of its own (add_file with readAs), with the ID of the photo as "Quelle". Take over amounts, times and steps exactly as they are there, and say what you cannot read.
 
 Use batch whenever there is more than one thing to do: it takes any of these tools, does them in order and is much faster.
 

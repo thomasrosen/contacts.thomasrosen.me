@@ -4,18 +4,22 @@ import { commentsOn } from './comments'
 import { unzipText } from './unzip'
 import { docKind, isCode, isDocument, isNote, sortTime, type Media, type TextPart } from './media'
 import { library, linkMedia, mediaFile, videoSource, mediaOf, mediaWith, onMediaChange, patchMedia, uploadOf } from './mediaStore'
-import { hasText, loadTexts, pullTexts, setWriter, setMediaText, textNow, writtenText } from './mediaText'
+import { hasText, loadTexts, onTranscript, pullTexts, setWriter, setMediaText, textNow, writtenText } from './mediaText'
 import { labelFile } from './photoLook'
 import { OCR_VERSION, readPicture } from './ocr'
 import { displayName, getThing, isDeleted, kindOf, liveThings, resolveWho, uid, val } from './ops'
+import { mediaPage } from './facts'
+import { guideIn } from './guide'
 import { mentioning } from './mentions'
+import { fileNames, foundIn, isSure, linkSource } from './textFind'
+import { naming } from './textLinks'
 import { MONTHS_EVERYWHERE } from '../i18n/when'
 import { parseDateParts } from './period'
 import { readPdf } from './pdf'
 import { KIND } from './schema'
 import type { SourceSpot } from './sources'
 import { saidIn } from './transcript'
-import { decode, marksOut, readPlain, withoutMarks } from './writtenText'
+import { decode, marksOut, mentionsIn, readPlain, withoutMarks } from './writtenText'
 import { studyTable } from './tableFile'
 import { fold } from './text'
 import { WAVE_MOST, waveOf, waveOfLarge } from './wave'
@@ -42,8 +46,13 @@ export function notes(trash = false): Media[] {
   return [...live.filter((m) => isNote(m) && (!m.props.noteOf || there(m.props.noteOf))), ...comments.filter((m) => there(m.props.comment!.on))].sort((a, b) => sortTime(b) - sortTime(a))
 }
 export const documents = (trash = false): Media[] => (trash ? library().trash : library().live).filter(isDocument)
-/** Linked with something, or mentioning it. */
-export const documentsWith = (doc: Y.Doc, thing: string) => [...new Set([...mediaWith(doc, thing).filter(isDocument), ...mentioning(doc, thing).filter((m) => !isNote(m))])]
+/** Linked with something, mentioning it, or naming it in what can be read there: also pictures and videos, where they do not show it. */
+export function documentsWith(doc: Y.Doc, thing: string) {
+  const shown = mediaWith(doc, thing), shows = new Set(shown.map((m) => m.id))
+  return [...new Set([...shown.filter(isDocument), ...naming(doc, thing).filter((m) => !isNote(m) && (isDocument(m) || !shows.has(m.id)))])]
+}
+/** Documents that show or mention a file, or say that they are from it; also pictures in which its title can be read. */
+export const documentsShowing = (doc: Y.Doc, media: string) => naming(doc, mediaPage(media)).filter((m) => !isNote(m) && !m.props.fact)
 /** Notes somewhere else that mention something. */
 export const notesNaming = (doc: Y.Doc, thing: string) => mentioning(doc, thing).filter((m) => isNote(m) && m.props.noteOf !== thing && m.props.comment?.on !== thing)
 let book: Y.Doc | undefined
@@ -52,6 +61,8 @@ export function noteOn(m: Media) {
   const t = book && m.props.noteOf ? getThing(book, m.props.noteOf) : undefined
   return !t ? '' : kindOf(t) === KIND.link ? ['from', 'to'].map((k) => displayName(getThing(book!, val(t, k)))).join(' – ') : displayName(t)
 }
+/** What a text is, if it says that it is a recipe or instructions. */
+export const guideOf = (m: Media) => (docKind(m) !== 'text' || isNote(m) || m.props.transcriptOf || m.props.fact ? undefined : guideIn(textNow(m.id)?.parts[0]?.text ?? ''))
 export function docTitle(m: Media): string {
   if (m.props.fact && !m.props.title) return tr('docs.fact')
   const noted = m.props.title ? '' : noteOn(m)
@@ -62,7 +73,7 @@ export function docTitle(m: Media): string {
     return title ? tr('docs.note-on', { title }) : tr('common.note')
   }
   const of = !m.props.title && m.props.transcriptOf ? mediaOf(m.props.transcriptOf) : undefined
-  return m.props.title || (of ? tr('docs.transcript-of', { title: docTitle(of) }) : m.name.replace(/\.[a-z0-9]{1,5}$/i, '') || m.name)
+  return m.props.title || (of ? tr('docs.transcript-of', { title: docTitle(of) }) : guideOf(m)?.title || m.name.replace(/\.[a-z0-9]{1,5}$/i, '') || m.name)
 }
 /** A text as it leaves the app: exactly as it is kept, with what the notes in it say in their signs. Not in tables, where that would tear the cells apart. */
 export function exported(m: Media): string | undefined {
@@ -104,12 +115,6 @@ export function namesIn(doc: Y.Doc, text: string): { people: string[]; orgs: str
   return { people, orgs }
 }
 export const wholeText = (id: string) => withoutMarks((textNow(id)?.parts ?? []).map((p) => p.text).join('\n'))
-/** Who is named in a file and not linked with it. */
-export function namedIn(doc: Y.Doc, m: Media): string[] {
-  const { people, orgs } = namesIn(doc, wholeText(m.id))
-  const known = new Set([...m.links.map((l) => resolveWho(doc, l.thing)), ...(m.props.notOn ?? [])])
-  return [...people, ...orgs].filter((id) => !known.has(id)).slice(0, 12)
-}
 /** More names than this: a list, which is about nobody in particular. */
 const MANY = 8
 function linkNamed(doc: Y.Doc, user: string, id: string, text: string) {
@@ -170,6 +175,8 @@ let busy = false
 export function watchDocuments(doc: Y.Doc, user: string) {
   setWriter(user)
   book = doc
+  // a transcript names its people, places, days … from the beginning
+  onTranscript((m, text) => linkSource(text, foundIn(doc, m, [{ text }], fileNames(library().live)).filter(isSure)))
   let timer: ReturnType<typeof setTimeout> | undefined, on = true
   const next = () => {
     clearTimeout(timer)
@@ -240,8 +247,10 @@ function bare(text: string) {
   for (let i = 0; i < text.length; i++) for (const c of fold(text[i])) if (/[\p{L}\p{N}]/u.test(c)) (out += c), at.push(i)
   return { out, at }
 }
+/** The same text with blanks where a mention has its signs: they are no words of it. */
+const unsigned = (text: string) => mentionsIn(text).reduceRight((s, m) => (m.words === undefined ? s : s.slice(0, m.from) + ' '.repeat(m.start - m.from) + s.slice(m.start, m.end) + ' '.repeat(m.to - m.end) + s.slice(m.to)), text)
 export function findWords(text: string, words: string): { from: number; to: number } | null {
-  const t = bare(text), w = bare(words).out
+  const t = bare(unsigned(text)), w = bare(words).out
   if (!w) return null
   for (let i = t.out.indexOf(w); i >= 0; i = t.out.indexOf(w, i + 1)) {
     const from = t.at[i], to = t.at[i + w.length - 1] + 1
@@ -253,7 +262,7 @@ export function findWords(text: string, words: string): { from: number; to: numb
 /** Where a file says a value: the words there, with page, place or second. */
 export function findValue(id: string, value: string): { words: string; at?: SourceSpot } | null {
   const m = mediaOf(id), spoken = !!m && (!!m.props.transcriptOf || !isDocument(m) || docKind(m) === 'audio')
-  const parts = textNow(id)?.parts ?? transcriptsOf(id).flatMap((t) => textNow(t.id)?.parts ?? [])
+  const parts = (textNow(id)?.parts ?? transcriptsOf(id).flatMap((t) => textNow(t.id)?.parts ?? [])).map((p) => ({ ...p, text: withoutMarks(p.text) }))
   for (const w of writings(value))
     if (w.length > 1)
       for (const p of parts) {

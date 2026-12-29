@@ -22,6 +22,12 @@ Ein Transkript ist ein eigenes [Dokument](help:markdown), das zu einer Aufnahme 
 
 Neue Zeile, sobald jemand anderes spricht, sonst etwa alle 30 Sekunden.
 
+Wen ein neues Transkript mit ganzem Namen nennt, ist darin gleich [verknüpft](help:mentions). Bei älteren geht das mit „Alle sicheren verknüpfen“.
+
+## Wort für Wort mitlesen
+
+Hat ein Modell auf dem [eigenen Server](help:servers) das Transkript geschrieben, leuchtet beim Abspielen das Wort auf, das gerade fällt. Das geht auch noch, wenn Wörter verbessert wurden. Bei selbst geschriebenen Transkripten ist nur der Eintrag markiert.
+
 ## Unbekannte Sprecher
 
 „Sprecher 1“ und „Sprecher 2“ stehen für Stimmen ohne Namen. Über dem Transkript fragt die App, wer das ist, und ändert den Namen dann überall.

@@ -1,12 +1,15 @@
 import { useState, type CSSProperties } from 'react'
 import { useAnySrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
+import { guideOf } from '@/model/documents'
+import type { Guide } from '@/model/guide'
 import { docKind, isCode, isNote, isPacked, type Media } from '@/model/media'
 import { textNow } from '@/model/mediaText'
 import { readable } from '@/model/markdown'
 import { WAVE_BARS } from '@/model/wave'
 import { fileType } from '../photo/MediaView'
 import { PostIt, sheetCut } from '../PostIt'
+import { coverOf, GUIDE_ICONS } from './DocThumb'
 
 /*
  * How a file looks among all the others: each kind as the thing it is, in a square. `cqw` is a
@@ -256,12 +259,29 @@ function Box({ name }: { name: string }) {
   )
 }
 
+/** A recipe or instructions: the finished dish, or the sign for what it is on its colour. */
+function GuideTile({ guide }: { guide: Guide }) {
+  const cover = coverOf(guide), src = useAnySrc(cover, 400), Icon = GUIDE_ICONS[guide.kind]
+  return (
+    <span data-guide={guide.kind} className={cn(print, 'size-full bg-(--guide)')}>
+      {src ? <img src={src} alt="" draggable={false} className="size-full object-cover" /> : <span className="absolute inset-0 bg-linear-to-b from-white/25 to-transparent" />}
+      {src ? (
+        <span className="absolute bottom-[5cqw] left-[5cqw] flex size-[24cqw] items-center justify-center rounded-full bg-(--guide) text-white shadow-[0_1px_5px_rgb(0_0_0/0.35)]">
+          <Icon filled className="size-[14cqw]" />
+        </span>
+      ) : (
+        <Icon filled className="absolute inset-0 m-auto size-[52cqw] text-white drop-shadow-[0_2px_5px_rgb(0_0_0/0.18)]" />
+      )}
+    </span>
+  )
+}
+
 /** A tile as wide as its column. */
 export function FileTile({ m }: { m: Media }) {
-  const kind = docKind(m), name = fileType(m).slice(0, 5)
+  const kind = docKind(m), name = fileType(m).slice(0, 5), guide = guideOf(m)
   return (
     <span className="@container flex aspect-square w-full items-center justify-center">
-      {isNote(m) ? <Note m={m} /> : kind === 'image' || kind === 'video' ? <Picture m={m} film={kind === 'video'} /> : kind === 'pdf' ? <Pdf m={m} /> : kind === 'table' ? <Table m={m} /> : kind === 'audio' ? <Audio m={m} /> : isPacked(m) ? <Box name={name} /> : <Sheet m={m} name={kind === 'text' && !isCode(m) ? undefined : name} />}
+      {guide ? <GuideTile guide={guide} /> : isNote(m) ? <Note m={m} /> : kind === 'image' || kind === 'video' ? <Picture m={m} film={kind === 'video'} /> : kind === 'pdf' ? <Pdf m={m} /> : kind === 'table' ? <Table m={m} /> : kind === 'audio' ? <Audio m={m} /> : isPacked(m) ? <Box name={name} /> : <Sheet m={m} name={kind === 'text' && !isCode(m) ? undefined : name} />}
     </span>
   )
 }

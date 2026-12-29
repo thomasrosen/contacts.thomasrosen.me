@@ -123,17 +123,21 @@ export const newMark = () => [...crypto.getRandomValues(new Uint8Array(6))].map(
  * `@{ID,ID|her parents}`. With `\` before `|`, `}`, `,` and `\` where they belong to an ID or the words.
  * IDs are those of the address book and of files, places like `adr:locality\|DE\|Köln`, dates like
  * `date:…`. The same everywhere: in notes, documents and facts. By hand it can be written too.
+ *
+ * `!@{ID}` shows a file right there, like the `!` of Markdown before a link: a picture, video,
+ * recording or document of the library; `!@{ID|words}` with words below it. Only after a space or
+ * at the beginning of a line: "Danke!@{ID}" is a mention.
  */
-export const MENTION = /@\{((?:\\[^]|[^\\|}\n])+)(?:\|((?:\\[^]|[^\\}])*))?\}/g
+export const MENTION = /(?:(?<!\S)!)?@\{((?:\\[^]|[^\\|}\n])+)(?:\|((?:\\[^]|[^\\}])*))?\}/g
 const plainly = (s: string) => s.replace(/\\([^])/g, '$1')
 const escaped = (s: string, what: RegExp) => s.replace(what, '\\$&')
 export const mentionText = (ids: string[], words?: string) => `@{${ids.map((id) => escaped(id, /[\\|},]/g)).join(',')}${words === undefined ? '' : `|${escaped(words, /[\\|}]/g)}`}}`
-export type MentionSign = { from: number; to: number; ids: string[]; /** as it reads; missing: only who is meant */ words?: string; /** where the words stand */ start: number; end: number }
+export type MentionSign = { from: number; to: number; ids: string[]; /** as it reads; missing: only who is meant */ words?: string; /** where the words stand */ start: number; end: number; /** a file that is shown there, not only named */ shown?: true }
 /** Everybody and everything mentioned in a text. */
 export function mentionsIn(text: string): MentionSign[] {
   return [...text.matchAll(MENTION)].map((m) => {
     const from = m.index, to = from + m[0].length, end = to - 1
-    return { from, to, ids: (m[1].match(/(?:\\[^]|[^\\,])+/g) ?? []).map((x) => plainly(x).trim()).filter(Boolean), ...(m[2] === undefined ? {} : { words: plainly(m[2]) }), start: m[2] === undefined ? end : end - m[2].length, end }
+    return { from, to, ids: (m[1].match(/(?:\\[^]|[^\\,])+/g) ?? []).map((x) => plainly(x).trim()).filter(Boolean), ...(m[2] === undefined ? {} : { words: plainly(m[2]) }), start: m[2] === undefined ? end : end - m[2].length, end, ...(m[0][0] === '!' ? { shown: true as const } : {}) }
   })
 }
 type Named = (id: string) => string
