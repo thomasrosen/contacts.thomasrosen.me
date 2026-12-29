@@ -43,8 +43,6 @@ export type Taken = { id: string; at: number; day: boolean; spot?: LngLat }
 /** An event: its time and place, as `photoTest` (eventArea.ts) looks at them; without `from` only what is linked with it (`ids`) belongs to it. */
 export type Span = { id: string; /** the event it is a part of */ above?: string; from?: number; to?: number; /** its day is not known: only a photo that was taken there belongs to it */ rough?: boolean; area?: Area; ids?: string[] }
 export type GuidePhotos = { id: string; name: string; ids: string[] }
-/** Whether a text says at its top that it is a recipe or instructions ("Art: Rezept" between two lines of ---). */
-export const isGuide = (text: string) => /^\uFEFF?---/.test(text) && /^\s*(art|type|typ)\s*:\s*["']?(rezept|recipe|anleitung|instructions|guide|how-?to)["']?\s*$/im.test(text.slice(3, text.indexOf('\n---', 3)))
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
 /** An event longer than this says little about a single photo. */

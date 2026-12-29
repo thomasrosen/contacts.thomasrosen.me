@@ -2813,6 +2813,10 @@
       "de-DE": "Vorlagen für Online-Profile",
       "en-GB": "Online Profile Templates"
     },
+    "common.source": {
+      "de-DE": "Quelle",
+      "en-GB": "Source"
+    },
     "common.start": {
       "de-DE": "Beginn",
       "en-GB": "Start"
@@ -4547,9 +4551,17 @@
       "de-DE": "Originalgröße",
       "en-GB": "Actual Size"
     },
+    "docAdd.howto-file": {
+      "de-DE": "Anleitung.md",
+      "en-GB": "Instructions.md"
+    },
     "docAdd.no-microphone": {
       "de-DE": "Kein Zugriff auf das Mikrofon",
       "en-GB": "No access to the microphone"
+    },
+    "docAdd.recipe-file": {
+      "de-DE": "Rezept.md",
+      "en-GB": "Recipe.md"
     },
     "docAdd.recording-file": {
       "de-DE": "Aufnahme {day} {time}.{end}",
@@ -4582,6 +4594,10 @@
     "docs.note-on": {
       "de-DE": "Notiz: {title}",
       "en-GB": "Note: {title}"
+    },
+    "docs.shown-in": {
+      "de-DE": "Kommt vor in",
+      "en-GB": "Appears In"
     },
     "docs.transcript-of": {
       "de-DE": "Transkript: {title}",
@@ -5558,6 +5574,58 @@
     "graph.show-all-persons": {
       "de-DE": "Alle Personen zeigen",
       "en-GB": "Show All People"
+    },
+    "guide.cooking": {
+      "de-DE": "Kochen",
+      "en-GB": "Cooking"
+    },
+    "guide.duration": {
+      "de-DE": "Dauer",
+      "en-GB": "Duration"
+    },
+    "guide.hours": {
+      "de-DE": "{n} Std.",
+      "en-GB": "{n} hr"
+    },
+    "guide.howto": {
+      "de-DE": "Anleitung",
+      "en-GB": "Instructions"
+    },
+    "guide.ingredients": {
+      "de-DE": "Zutaten",
+      "en-GB": "Ingredients"
+    },
+    "guide.material": {
+      "de-DE": "Material",
+      "en-GB": "Materials"
+    },
+    "guide.method": {
+      "de-DE": "Zubereitung",
+      "en-GB": "Method"
+    },
+    "guide.minutes": {
+      "de-DE": "{n} Min.",
+      "en-GB": "{n} min"
+    },
+    "guide.preparation": {
+      "de-DE": "Vorbereitung",
+      "en-GB": "Preparation"
+    },
+    "guide.recipe": {
+      "de-DE": "Rezept",
+      "en-GB": "Recipe"
+    },
+    "guide.servings": {
+      "de-DE": "Portionen",
+      "en-GB": "Servings"
+    },
+    "guide.step": {
+      "de-DE": "Schritt {step}",
+      "en-GB": "Step {step}"
+    },
+    "guide.steps": {
+      "de-DE": "Schritte",
+      "en-GB": "Steps"
     },
     "help.about": {
       "de-DE": "Hilfe: {title}",
@@ -7317,6 +7385,14 @@
     "match.vcard": {
       "de-DE": "vCard: {card}",
       "en-GB": "vCard: {card}"
+    },
+    "mediaPicker.add": {
+      "de-DE": "Foto oder Datei hinzufügen",
+      "en-GB": "Add Photo or File"
+    },
+    "mediaPicker.title": {
+      "de-DE": "Galerie",
+      "en-GB": "Gallery"
     },
     "month.n-more": {
       "de-DE": "{x} weitere",
@@ -11618,6 +11694,26 @@
     "thing.view-in-tree": {
       "de-DE": "Person im Stammbaum anschauen",
       "en-GB": "View Person in Family Tree"
+    },
+    "timers.end": {
+      "de-DE": "Timer beenden",
+      "en-GB": "End Timer"
+    },
+    "timers.go": {
+      "de-DE": "Zurück zu {name}",
+      "en-GB": "Back to {name}"
+    },
+    "timers.more": {
+      "de-DE": "1 Minute mehr",
+      "en-GB": "1 More Minute"
+    },
+    "timers.over": {
+      "de-DE": "Timer abgelaufen",
+      "en-GB": "Timer Finished"
+    },
+    "timers.start": {
+      "de-DE": "Timer starten",
+      "en-GB": "Start Timer"
     },
     "together.n-events": {
       "de-DE": {

@@ -10,6 +10,36 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.23.0
+  summary:
+    de-DE: Rezepte und Anleitungen haben jetzt eine eigene, schöne Ansicht mit Zutaten, Schritten und Bildern. Ein Tipp auf eine Zeitangabe startet einen Timer.
+    en-GB: Recipes and instructions now have a beautiful view of their own with ingredients, steps and pictures. A tap on a time starts a timer.
+  changes:
+    - area: documents
+      text:
+        de-DE: Neu unter „Hinzufügen“ sind Rezept und Anleitung. Auch ein vorhandener Text wird dazu, in seinen Angaben unter „Art“.
+        en-GB: Recipe and Instructions are new under “Add”. An existing text can become one too, in its details under “Type”.
+    - area: documents
+      text:
+        de-DE: „Bearbeiten“ zeigt den Text, aus dem sie bestehen.
+        en-GB: “Edit” shows the text they are made of.
+    - area: documents
+      text:
+        de-DE: In jeden Text lassen sich Bilder, Videos und Dateien aus der Galerie einfügen. Neue kommen von selbst in die Galerie.
+        en-GB: Pictures, videos and files from the gallery can be put into any text. New ones are added to the gallery by themselves.
+    - area: general
+      text:
+        de-DE: Timer laufen überall weiter, auch mehrere zugleich, und stehen über der Suche. Ein Tipp führt zurück zum Rezept.
+        en-GB: Timers keep running everywhere, several at once, and stand above the search. A tap leads back to the recipe.
+    - area: general
+      text:
+        de-DE: Ist ein Timer abgelaufen, klingelt er, der Bildschirm blinkt, und er steht groß in der Mitte. Dafür muss die App offen sein.
+        en-GB: When a timer is over it rings, the screen flashes, and it stands big in the middle. The app has to be open for that.
+    - area: documents
+      text:
+        de-DE: Über MCP lässt sich aus einem abfotografierten Rezept ein richtiges machen, mit dem Foto als Quelle.
+        en-GB: Through MCP a photographed recipe can become a real one, with the photo as its source.
+
 - version: 1.22.0
   summary:
     de-DE: Die Galerie stapelt sich jetzt von selbst, und in Stapeln liegen wieder Stapel. Du gehst vom Groben ins Kleine, bis zum einzelnen Foto.

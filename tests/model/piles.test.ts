@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { Media, MediaCreate, MediaProps } from '@/model/media'
 import type { Piles } from '@/model/mediaFar'
-import { findPile, flat, heap, isGuide, pilesOf, type GuidePhotos, type Pile, type Span, type Taken } from '@/model/piles'
+import { findPile, flat, heap, pilesOf, type GuidePhotos, type Pile, type Span, type Taken } from '@/model/piles'
 import { memoryLibrary } from './library'
 
 /* Stacks in stacks (src/model/piles.ts): what lies together follows from events, guides, time and place. */
@@ -63,8 +63,6 @@ describe('Stapel in Stapeln', () => {
   test('die Fotos eines Rezepts liegen zusammen, wann auch immer sie entstanden', () => {
     const photos = [...row('a', '2025-05-03T10:00', 5), ...row('b', '2025-09-03T10:00', 1)]
     expect(say(make(photos, { guides: [{ id: 'brot', name: 'Brot', ids: ['a0', 'b0', 'gone'] }] }))).toEqual(['doc:brot(2)', 'day:a1(4)'])
-    expect(isGuide('---\nPortionen: 4\nArt: Rezept\n---\n# Brot')).toBe(true)
-    expect(isGuide('---\nPortionen: 4\n---\nArt: Rezept')).toBe(false)
   })
 
   test('was gezeigt wird: Stapel an der Stelle ihres neuesten Fotos, keiner um alles herum', () => {

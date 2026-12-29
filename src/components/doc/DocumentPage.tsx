@@ -1,11 +1,11 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { ArchiveRestore, CircleHelp, Download, ExternalLink, FileText, Info, Loader, Map as MapIcon, Markdown, PanelRight, Share, Trash } from '@/components/icons'
+import { ArchiveRestore, CircleHelp, Download, ExternalLink, FileText, Info, Loader, Map as MapIcon, Markdown, PanelRight, Pencil, Share, Trash } from '@/components/icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useApp } from '@/context'
 import { helpOf } from '@/help'
 import { cn } from '@/lib/utils'
-import { docTitle, exported } from '@/model/documents'
+import { docTitle, exported, guideOf } from '@/model/documents'
 import { docKind, isNote, type Media } from '@/model/media'
 import { downloadUrl, fileUrl, mediaOf, patchMedia } from '@/model/mediaStore'
 import { textNow, useMediaTexts } from '@/model/mediaText'
@@ -17,8 +17,9 @@ import { fromHere, sendWay, useShare } from '../photo/share'
 import { useDelete } from '../photo/useDelete'
 import { AudioView } from './AudioView'
 import { useSeenTop } from './EditorBar'
-import { toggleSigns, useWriting } from './writing'
+import { toggleSigns, useGuideEdit, useWriting } from './writing'
 import { DocIcon, docSub } from './DocThumb'
+import { GuideView } from './GuideView'
 import { PickSpot } from './PickSpot'
 import { TableView } from './TableView'
 import { TopFade } from '../TopFade'
@@ -64,6 +65,11 @@ export function DocumentPage({ m }: { m: Media }) {
     select({ kind: 'photo', id: m.id })
     if (compact) setSheetSnap('half')
   }
+  // a recipe is read as one; "Bearbeiten" shows the text it is made of
+  useMediaTexts()
+  const guide = guideOf(m), edits = useGuideEdit((e) => e.id === m.id), read = guide && !edits
+  // whoever comes back to it reads it again
+  useEffect(() => () => (useUi.getState().openPhoto === m.id ? undefined : useGuideEdit.setState((e) => (e.id === m.id ? { id: '' } : e))), [m.id])
   const writes = useWriting((w) => w.id === m.id), top = useSeenTop(compact && writes)
   const way = sendWay(m), { busy, share } = useShare(m)
   /** a text as it is now, not as it was uploaded */
@@ -82,23 +88,32 @@ export function DocumentPage({ m }: { m: Media }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
   return (
-    <div role="group" aria-label={tr('documentPage.document')} data-document className={cn('absolute inset-0 animate-in overflow-hidden bg-(--ground) text-foreground duration-200 fade-in-0', isNote(m) ? 'post-it-page' : kind === 'text' || kind === 'file' ? '[--ground:var(--background)]' : '[--ground:light-dark(var(--muted),var(--background))]', compact ? 'z-30' : 'z-16')}>
+    <div role="group" aria-label={tr('documentPage.document')} data-document className={cn('absolute inset-0 animate-in overflow-hidden bg-(--ground) text-foreground duration-200 fade-in-0', isNote(m) ? 'post-it-page' : (kind === 'text' && !read) || kind === 'file' ? '[--ground:var(--background)]' : '[--ground:light-dark(var(--muted),var(--background))]', compact ? 'z-30' : 'z-16')}>
       {isMap && asMap ? (
         <Suspense fallback={<Loading />}>
           <PdfMap key={m.id} m={m} />
         </Suspense>
       ) : (
         <div data-doc-scroll className={cn('absolute inset-0 overflow-auto overscroll-contain pb-[calc(var(--edge-b)+5rem)]', compact ? 'pt-[calc(var(--safe-t)+4rem)] pr-(--edge-r) pl-(--edge-l)' : 'pt-[calc(var(--edge-t)+4rem)] pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
-          <Suspense fallback={<Loading />}>{kind === 'pdf' ? <PdfView key={m.id} m={m} /> : kind === 'table' ? <TableView key={m.id} m={m} /> : kind === 'text' ? <TextView key={m.id} m={m} /> : kind === 'audio' ? <AudioView key={m.id} m={m} /> : <OtherFile m={m} />}</Suspense>
+          <Suspense fallback={<Loading />}>{kind === 'pdf' ? <PdfView key={m.id} m={m} /> : kind === 'table' ? <TableView key={m.id} m={m} /> : kind === 'text' ? read ? <GuideView key={m.id} m={m} guide={guide} /> : <TextView key={m.id} m={m} /> : kind === 'audio' ? <AudioView key={m.id} m={m} /> : <OtherFile m={m} />}</Suspense>
         </div>
       )}
       <TopFade style={top} className={cn('z-9', compact ? 'h-[calc(var(--safe-t)+4rem)]' : 'h-[calc(var(--edge-t)+3.75rem)]')} />
       <div style={top} className={cn('pointer-events-none absolute inset-x-0 z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
         <MainNav forward={!compact} onBack={close} />
-        <GlassGroup as="label" className="h-(--ctl) max-w-[28rem] min-w-16 shrink">
-          <input aria-label={tr('common.title')} className="field-sizing-content h-full max-w-full min-w-16 rounded-full bg-transparent px-4 text-center text-base font-semibold text-ellipsis outline-none select-text placeholder:text-foreground" placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
-        </GlassGroup>
-        {writes ? <WritingButtons /> : <GlassGroup className="h-(--ctl) justify-self-end px-1 [&_svg]:size-5 [&>:is(a,button)]:flex [&>:is(a,button)]:size-10 [&>:is(a,button)]:items-center [&>:is(a,button)]:justify-center [&>:is(a,button)]:rounded-full [&>:is(a,button):hover]:bg-sidebar-accent">
+        {read ? (
+          <span />
+        ) : (
+          <GlassGroup as="label" className="h-(--ctl) max-w-[28rem] min-w-16 shrink">
+            <input aria-label={tr('common.title')} className="field-sizing-content h-full max-w-full min-w-16 rounded-full bg-transparent px-4 text-center text-base font-semibold text-ellipsis outline-none select-text placeholder:text-foreground" placeholder={docTitle(m)} value={title} onChange={(e) => setTitle(e.target.value)} />
+          </GlassGroup>
+        )}
+        {writes || (guide && edits) ? <WritingButtons guide={!!guide} focused={writes} onDone={() => useGuideEdit.setState({ id: '' })} /> : <GlassGroup className="h-(--ctl) justify-self-end px-1 [&_svg]:size-5 [&>:is(a,button)]:flex [&>:is(a,button)]:size-10 [&>:is(a,button)]:items-center [&>:is(a,button)]:justify-center [&>:is(a,button)]:rounded-full [&>:is(a,button):hover]:bg-sidebar-accent">
+          {read && !m.deletedAt && (
+            <button title={tr('common.edit')} aria-label={tr('common.edit')} onClick={() => useGuideEdit.setState({ id: m.id })}>
+              <Pencil />
+            </button>
+          )}
           {isMap && (
             <button title={asMap ? tr('documentPage.as-document') : tr('documentPage.as-map')} aria-label={asMap ? tr('documentPage.as-document') : tr('documentPage.as-map')} onClick={() => setAsMap(!asMap)}>
               {asMap ? <FileText /> : <MapIcon />}
@@ -138,12 +153,12 @@ export function DocumentPage({ m }: { m: Media }) {
 }
 
 /** While somebody writes: all signs of Markdown, and done with it. The text keeps its cursor meanwhile. */
-function WritingButtons() {
+function WritingButtons({ guide, focused, onDone }: { /** it is a recipe or instructions */ guide: boolean; /** the cursor stands in the text */ focused: boolean; onDone: () => void }) {
   const { compact, select } = useApp(), { id, raw, signs, done } = useWriting(), stay = (e: React.SyntheticEvent) => e.preventDefault()
-  const help = raw ? 'tables' : mediaOf(id)?.props.transcriptOf ? 'transcripts' : 'markdown', title = tr('help.about', { title: helpOf(help)?.title })
+  const help = guide ? 'recipes' : raw ? 'tables' : mediaOf(id)?.props.transcriptOf ? 'transcripts' : 'markdown', title = tr('help.about', { title: helpOf(help)?.title })
   return (
     <div className="flex shrink-0 items-center gap-2 justify-self-end">
-      {!raw && (
+      {focused && !raw && (
         <GlassButton title={tr('textEditor.signs')} aria-label={tr('textEditor.signs')} aria-pressed={signs} className="size-(--ctl) [&_svg]:size-6" onPointerDown={stay} onMouseDown={stay} onClick={toggleSigns}>
           <span className={cn('flex size-9 items-center justify-center rounded-full', signs && 'bg-foreground/14')}>
             <Markdown />
@@ -156,7 +171,7 @@ function WritingButtons() {
           <CircleHelp />
         </GlassButton>
       )}
-      <button className="h-(--ctl) rounded-full bg-foreground px-4 text-base font-medium text-(--ground) transition active:scale-95" onPointerDown={stay} onMouseDown={stay} onClick={done}>
+      <button className="h-(--ctl) rounded-full bg-foreground px-4 text-base font-medium text-(--ground) transition active:scale-95" onPointerDown={stay} onMouseDown={stay} onClick={() => (focused && done(), onDone())}>
         {tr('common.done')}
       </button>
     </div>
