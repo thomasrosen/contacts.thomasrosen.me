@@ -102,7 +102,7 @@ export function PhotoPanel({ id }: { id: string }) {
 /** Who speaks in a video, and what they say. */
 function Heard({ m }: { m: Media }) {
   const { id, at } = usePlayed(), now = id === m.id ? at : 0
-  const go = (start: number) => useUi.getState().set({ docSpot: { media: m.id, start } }), player = useRef({ play: go })
+  const go = (start: number) => useUi.getState().set({ docSpot: { media: m.id, start, play: true } }), player = useRef({ play: go })
   return (
     <>
       <VoiceList m={m} now={now} onGo={go} />

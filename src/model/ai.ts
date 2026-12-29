@@ -8,8 +8,8 @@ import { mainServer, sources } from './servers'
 
 /*
  * What the rest of the app asks an AI for. Which one answers is decided here and in src/server/ai.ts:
- * the model of a computer at home (a Mac with Apple's, see `ownServer`), Workers AI, Claude or the model
- * on this device (aiLocal.ts). Nothing in the app may depend on
+ * a model on a computer at home (Apple's on a Mac, see `ownServer`, or one that listens, see `listener`),
+ * Workers AI, Claude or the model on this device (aiLocal.ts). Nothing in the app may depend on
  * getting an answer: every function throws an AiError when there is none right now, and `catchUp`
  * does the work once there is.
  *
@@ -66,33 +66,47 @@ async function ask(job: Job, body: BodyInit, { params, type = 'application/json'
 
 // ---------------------------------------------------------------- a model at home
 
-type OwnState = AiStatus['apple']
-/** which servers have a model of their own computer, and until when that is believed */
-const own = new Map<string, { state: Promise<OwnState>; until: number }>()
-const OWN_PATIENCE = 4000
-const believe = (url: string, state: Promise<OwnState>, minutes: number) => own.set(url, { state, until: Date.now() + minutes * MINUTE })
-
-/** What the servers somebody is signed in to besides the main one say about a model of their own. */
-function ownStates(): { url: string; state: Promise<OwnState> }[] {
-  return sources().map(({ url }) => {
-    const known = own.get(url)
-    if (known && known.until > Date.now()) return { url, state: known.state }
-    const asked = askAt(url, '/api/ai/status').then(async (res): Promise<OwnState> => (res.ok ? (((await res.json()) as Partial<AiStatus>).apple ?? 'none') : 'none'))
-    const state = Promise.race([asked, new Promise<OwnState>((done) => setTimeout(done, OWN_PATIENCE, 'none'))]).catch((): OwnState => 'none')
-    believe(url, state, 10)
-    // not there: it may only be asleep, or somebody is about to turn it on
-    void state.then((now) => now === 'ready' || believe(url, state, 1))
-    return { url, state }
+/** What a server has on its own computer: Apple's model (src/archive/apple.ts), and one that listens (src/archive/speech.ts). */
+type Home = { apple: AiStatus['apple']; speech: boolean }
+const NOTHING: Home = { apple: 'none', speech: false }
+/** what each server has, and until when that is believed */
+const homes = new Map<string, { has: Promise<Home>; until: number }>()
+const PATIENCE = 4000
+const believe = (url: string, has: Promise<Home>, minutes: number) => homes.set(url, { has, until: Date.now() + minutes * MINUTE })
+function homeAt(url: string): Promise<Home> {
+  const known = homes.get(url)
+  if (known && known.until > Date.now()) return known.has
+  const asked = askAt(url, '/api/ai/status').then(async (res): Promise<Home> => {
+    if (!res.ok) return NOTHING
+    const { apple = 'none', speech } = (await res.json()) as { apple?: Home['apple']; speech?: string }
+    return { apple, speech: speech === 'ready' }
   })
+  const has = Promise.race([asked, new Promise<Home>((done) => setTimeout(done, PATIENCE, NOTHING))]).catch(() => NOTHING)
+  believe(url, has, 10)
+  // not all there: it may only be asleep, a model is being loaded, or somebody is about to turn it on
+  void has.then((h) => (h.apple === 'ready' && h.speech) || believe(url, has, 1))
+  return has
+}
+/** One of them did not answer: asked again in a minute. */
+const gone = (url: string, what: Partial<Home>) => believe(url, homeAt(url).then((h) => ({ ...h, ...what })), 1)
+
+/**
+ * The server on which a model writes down what is said (src/archive/speech.ts): the main one or any other
+ * somebody is signed in to. It goes before the cloud: nothing leaves the house, and it has no limit.
+ */
+export async function listener(): Promise<string | undefined> {
+  if (!navigator.onLine && !mainServer().url) return undefined
+  for (const { url } of [mainServer(), ...sources()]) if ((await homeAt(url)).speech) return url
+  return undefined
 }
 
 /**
- * A server somebody is signed in to besides the main one can have a model of its own computer: the app
- * on a Mac has Apple's (src/archive/apple.ts). It reads first, before anything goes to the cloud: it
- * costs nothing, has no limit, and what it reads stays at home. undefined: there is none right now.
+ * A server somebody is signed in to besides the main one can run on a Mac with Apple's model. It reads
+ * first, before anything goes to the cloud. The main one asks its own by itself. undefined: there is none right now.
  */
 async function ownServer(): Promise<string | undefined> {
-  for (const { url, state } of ownStates()) if ((await state) === 'ready') return url
+  const all = sources().map(({ url }) => ({ url, has: homeAt(url) }))
+  for (const { url, has } of all) if ((await has).apple === 'ready') return url
   return undefined
 }
 
@@ -105,7 +119,7 @@ async function askOwn(job: 'facts' | 'search', body: string, signal?: AbortSigna
     const res = await askAt(url, `/api/ai/${job}`, { method: 'POST', body, headers: { 'content-type': 'application/json' }, signal })
     if (res.ok) return res
     // its model is gone (turned off in the settings of the Mac)
-    if (res.status === 503) believe(url, Promise.resolve<OwnState>('none'), 1)
+    if (res.status === 503) gone(url, { apple: 'none' })
   } catch (err) {
     if (signal?.aborted) throw err
   }
@@ -120,7 +134,7 @@ export async function aiStatus(signal?: AbortSignal): Promise<AiStatus> {
   if (!res.ok) throw new AiError('failed')
   // a server of an older version does not know all of them
   const main = (await res.json()) as Partial<AiStatus>
-  const all = [main.apple ?? 'none', ...(await Promise.all(ownStates().map((o) => o.state)))]
+  const all = [main.apple ?? 'none', ...(await Promise.all(sources().map(async ({ url }) => (await homeAt(url)).apple)))]
   return { cloudflare: main.cloudflare ?? 'none', claude: main.claude ?? 'none', apple: all.find((a) => a === 'ready') ?? all.find((a) => a === 'off') ?? 'none' }
 }
 
@@ -208,14 +222,17 @@ async function soundIn(source: Blob | string): Promise<Float32Array> {
 }
 
 /**
- * What is said in a recording or video (a file, or where it is on the server). With `speakers` the parts say who speaks ("1", "2", …), if possible;
+ * What is said in a recording or video (a file, or where it is on the server). A model on a computer of their
+ * own does it if there is one; with `home` nothing else may. With `speakers` the parts say who speaks ("1", "2", …), if possible;
  * that uses ten times as much of the free amount (about 20 minutes a day instead of 200).
  */
-export async function transcribe(audio: Blob | string, opts: { language?: string; signal?: AbortSignal; /** 0 to 1 */ onProgress?: (part: number) => void; speakers?: boolean } = {}): Promise<Transcript> {
+export async function transcribe(audio: Blob | string, opts: { language?: string; signal?: AbortSignal; /** 0 to 1 */ onProgress?: (part: number) => void; speakers?: boolean; home?: boolean } = {}): Promise<Transcript> {
   const { signal, onProgress } = opts
   const language: Record<string, string> = opts.language ? { language: opts.language } : {}
   onProgress?.(0)
-  if (opts.speakers && typeof audio !== 'string' && audio.size <= MAX_FILE) {
+  let own = await listener()
+  if (!own && opts.home) throw new AiError('unavailable')
+  if (!own && opts.speakers && typeof audio !== 'string' && audio.size <= MAX_FILE) {
     try {
       const res = await ask('audio', audio, { params: { ...language, speakers: '1' }, type: audio.type || 'audio/mp4', signal })
       const all = (await res.json()) as Transcript
@@ -236,12 +253,27 @@ export async function transcribe(audio: Blob | string, opts: { language?: string
   const todo = cut.filter((c) => !done.has(key(c)))
   const progress = () => onProgress?.(cut.length ? (cut.length - todo.length - busy) / cut.length : 1)
   let busy = 0
+  const hear = async (piece: Blob, params: Record<string, string>, signal?: AbortSignal): Promise<Transcript> => {
+    if (own) {
+      const at = own
+      try {
+        const res = await askAt(at, `/api/ai/audio?${new URLSearchParams(params)}`, { method: 'POST', body: piece, headers: { 'content-type': 'audio/wav' }, signal })
+        if (res.ok) return (await res.json()) as Transcript
+      } catch (err) {
+        if (signal?.aborted) throw err
+      }
+      // turned off meanwhile, or not there any more
+      gone(at, { speech: false })
+      if (opts.home) throw new AiError('unavailable')
+      own = undefined
+    }
+    return (await ask('audio', piece, { params, type: 'audio/wav', signal })).json()
+  }
   const work = async () => {
     for (let c = todo.shift(); c; c = todo.shift()) {
       busy++
       try {
-        const res = await ask('audio', wav(sound.subarray(...c)), { params: language, type: 'audio/wav', signal })
-        done.set(key(c), (await res.json()) as Transcript)
+        done.set(key(c), await hear(wav(sound.subarray(...c)), language, signal))
       } finally {
         busy--
       }
@@ -256,7 +288,8 @@ export async function transcribe(audio: Blob | string, opts: { language?: string
   }
   const all = cut.map((c) => ({ at: c[0] / RATE, ...done.get(key(c))! }))
   const parts: TranscriptPart[] = all.flatMap(({ at, parts }) => parts.map((p) => ({ ...p, start: p.start + at, end: p.end + at })))
-  return { by: all[0]?.by ?? '', language: opts.language ?? all.find((a) => a.parts.length)?.language, parts }
+  const words = all.flatMap(({ at, words = [] }) => words.map((w) => ({ ...w, start: w.start + at, end: w.end + at })))
+  return { by: all[0]?.by ?? '', language: opts.language ?? all.find((a) => a.parts.length)?.language, parts, ...(words.length ? { words } : {}) }
 }
 
 // ---------------------------------------------------------------- vectors

@@ -12,6 +12,7 @@ import { appleModel } from './apple'
 import type { Archive } from './archive'
 import type { Secure } from './certificate'
 import type { Config } from './config'
+import type { OwnSpeech } from '../server/ports'
 import { OTHER_VERSION, refusal } from '../version'
 
 /*
@@ -30,7 +31,7 @@ const safe = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 const front = (own: string, app = '') =>
   `<!doctype html><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Contacts</title><style>body{font:16px/1.5 system-ui;max-width:26rem;margin:20vh auto;padding:0 1rem}code{user-select:all}</style><h1>Contacts</h1><p>${safe(tr('archive.front'))}</p><p><code>${safe(own)}</code></p><p><a href="${safe(app)}">${safe(tr('archive.front-open'))}</a></p>`
 
-export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers' | 'clients'>, secure?: Secure) {
+export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers' | 'clients'>, secure?: Secure, speech?: OwnSpeech) {
   const allowed = (origin: string | undefined) => !origin || config.apps.includes(origin) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
   const door = new Door(), outside = (path: string) => config.database === 'local' && OUTSIDE.test(path)
   /** the model of this computer, if it is a Mac that has one */
@@ -56,7 +57,7 @@ export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers'
     if (!outside(path) && !/^\/(api\/(check|who|sessions?|geo|place-link|snapchat-photo|ai)|parties)(\/|$)/.test(path)) return new Response('Not found', { status: 404 })
     const body = ['GET', 'HEAD'].includes(req.method!) ? undefined : (Readable.toWeb(req) as unknown as ReadableStream)
     const request = new Request(url, { method: req.method, headers: headersOf(req), body, ...(body ? { duplex: 'half' } : {}) } as RequestInit)
-    return serve(request, { door, toBook, later: (work) => void work.catch((err) => console.error('later', err)), ai: { APPLE: apple, files: { get: async () => null } as never } })
+    return serve(request, { door, toBook, later: (work) => void work.catch((err) => console.error('later', err)), ai: { APPLE: apple, SPEECH: speech, files: { get: async () => null } as never } })
   }
   const onRequest: RequestListener = (req: IncomingMessage, res: ServerResponse) => {
     const { origin } = req.headers

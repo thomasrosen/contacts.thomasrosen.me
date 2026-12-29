@@ -2,7 +2,7 @@
 about: Aufnehmen, Sprecher und Geräusche erkennen, Transkripte bekommen.
 words: Aufnahme, Audio, Sprachmemo, Voicemail, Ton, Sprecher, Stimme, Geräusch, transkribieren, Abschrift, Mikrofon
 tools: get_media, add_transcript, name_speaker
-see: transcripts, notes
+see: transcripts, notes, servers
 ---
 # Aufnahmen und Stimmen
 
@@ -22,6 +22,10 @@ Musik, Klatschen, Hupen, Glocken, Hunde und anderes stehen mit ihrer Stelle dabe
 
 ## Transkripte
 
-„Transkript hinzufügen“ hat drei Wege: von der App schreiben lassen, selbst schreiben oder einen Text nehmen, der schon da ist. Fürs Transkribieren braucht es Internet, der Ton geht dafür an einen Dienst. Pro Tag geht nur eine bestimmte Menge.
+„Transkript hinzufügen“ hat drei Wege: von der App schreiben lassen, selbst schreiben oder einen Text nehmen, der schon da ist. Ohne eigenes Modell braucht das Transkribieren Internet, der Ton geht dafür an einen Dienst. Pro Tag geht nur eine bestimmte Menge.
+
+Mit einem Modell auf einem [eigenen Server](help:servers) bleibt der Ton zu Hause, ohne Tagesgrenze. Dann bekommt jede Aufnahme, in der jemand spricht, einmal von selbst ein Transkript, ein Video nur, wenn viel gesprochen wird. Wer es löscht, bekommt es nicht noch einmal von selbst. In diesen Transkripten leuchtet beim Abspielen jedes Wort auf, das gerade fällt.
+
+Von 100 deutschen Wörtern sind etwa 6 bis 7 falsch, bei undeutlicher Sprache mehr. Namen lohnt es sich nachzusehen.
 
 Wie ein Transkript aufgebaut ist: [Transkripte](help:transcripts).

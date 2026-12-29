@@ -21,7 +21,7 @@ Ist ein anderes Gerät bei diesem Mac angemeldet, zum Beispiel ein iPhone im sel
 
 ## Was es nicht kann
 
-- Aufnahmen aufschreiben
+- Aufnahmen aufschreiben, dafür gibt es ein [eigenes Modell](help:servers)
 - Bilder beschreiben
 - mehrere Fragen gleichzeitig beantworten, es liest eine nach der anderen
 

@@ -7,6 +7,7 @@ import { parse, stringify } from 'yaml'
 import { uid } from '../model/ids'
 import type { ServerKind } from '../server/kinds'
 import type { R2 } from './r2'
+import type { SpeechModel } from './speech'
 
 /*
  * What is set for an archive: one YAML file on this computer. The folder of the archive has a small
@@ -62,6 +63,8 @@ export type Config = {
   }
   /** who added what lies in the folder: the ID of a person */
   as?: string
+  /** the model that writes down here what is said in recordings (speech.ts); none: a cloud does it, if there is one */
+  speech?: SpeechModel
   /** names that are left out, "*" for anything */
   ignore: string[]
 }
@@ -112,6 +115,9 @@ const ABOUT = `# Contacts: das Archiv auf diesem Computer. Nach einer Änderung 
 #
 # network: false = hört nur auf 127.0.0.1, also nur für diesen Computer. true = auch für andere Geräte im
 # Netzwerk, auf allen Adressen (0.0.0.0) oder nur auf der in host. port: normal 4748.
+#
+# speech: parakeet oder whisper = schreibt auf diesem Computer auf, was in Aufnahmen gesagt wird. Das Modell (rund
+# 600 MB) lädt er einmal in den Ordner speech neben dieser Datei. Ohne Angabe macht es die Cloud, wenn es eine gibt.
 #
 # maxStorage: so viel darf alles zusammen belegen, zum Beispiel 500 GB. Ist es voll, holt es nichts mehr aus der
 # Cloud. Gelöscht wird deswegen nichts. Ohne Angabe zählt, was auf der Festplatte frei ist.

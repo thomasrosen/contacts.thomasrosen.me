@@ -4,6 +4,8 @@
  * brings them (at Cloudflare: worker/index.ts with worker/files.ts).
  */
 
+import type { Word } from '../model/aiTasks'
+
 export type SqlValue = string | number | null | ArrayBuffer
 /** SQLite, asked at once and without waiting. */
 export type Sql = { exec<T extends Record<string, SqlValue>>(query: string, ...values: (SqlValue | Uint8Array)[]): Iterable<T> & { toArray(): T[] } }
@@ -48,3 +50,8 @@ export function rangeOf(header: string | null): Range | undefined {
   if (from) return to && Number(to) < Number(from) ? undefined : { offset: Number(from), ...(to ? { length: Number(to) - Number(from) + 1 } : {}) }
   return Number(to) ? { suffix: Number(to) } : undefined
 }
+
+/** What a model on the computer of this server heard: every word, and when it was said. */
+export type Heard = { by: string; language?: string; words: Word[] }
+/** A model of this computer that writes down what is said (src/archive/speech.ts). Free, and nothing leaves the computer. */
+export type OwnSpeech = { ready(): boolean; /** 16-bit sound, one channel, 16,000 numbers a second */ hear(sound: ArrayBuffer, language?: string): Promise<Heard> }

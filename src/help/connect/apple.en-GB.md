@@ -21,7 +21,7 @@ If another device is signed in to this Mac, for example an iPhone in the same ne
 
 ## What it can’t do
 
-- transcribe recordings
+- transcribe recordings, there is a [model of its own](help:servers) for that
 - describe pictures
 - answer several questions at once, it reads one after the other
 

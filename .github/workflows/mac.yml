@@ -63,6 +63,8 @@ jobs:
       # files that are moved and disks that go are something else on a Mac
       - run: npx vitest run archive sessions
       - run: npx vite build
+      # the published one is for Apple chips (deploy.yml): that its Swift program can be built, too
+      - run: npm run build:desktop
       - run: npm run build:desktop -- x64 && node desktop/newer.mjs
       - name: Try it out
         env:
