@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.22.0
+- version: 1.23.0
   summary:
     de-DE: Rezepte und Anleitungen haben jetzt eine eigene, schöne Ansicht mit Zutaten, Schritten und Bildern. Ein Tipp auf eine Zeitangabe startet einen Timer.
     en-GB: Recipes and instructions now have a beautiful view of their own with ingredients, steps and pictures. A tap on a time starts a timer.
@@ -39,6 +39,28 @@
       text:
         de-DE: Über MCP lässt sich aus einem abfotografierten Rezept ein richtiges machen, mit dem Foto als Quelle.
         en-GB: Through MCP a photographed recipe can become a real one, with the photo as its source.
+
+- version: 1.22.0
+  summary:
+    de-DE: Die Galerie stapelt sich jetzt von selbst, und in Stapeln liegen wieder Stapel. Du gehst vom Groben ins Kleine, bis zum einzelnen Foto.
+    en-GB: The gallery now stacks itself, with stacks inside stacks. You go from the big picture down to the single photo.
+  changes:
+    - area: photos
+      text:
+        de-DE: Fotos einer Reise, eines Termins oder eines Tages liegen zusammen auf einem Stapel. Termine in einem größeren Termin liegen in dessen Stapel.
+        en-GB: Photos of a trip, an event or a day lie together on a stack. Events within a bigger event lie in its stack.
+    - area: photos
+      text:
+        de-DE: Die Fotos eines Rezepts oder einer Anleitung bilden einen eigenen Stapel.
+        en-GB: The photos of a recipe or of instructions form a stack of their own.
+    - area: photos
+      text:
+        de-DE: Stapel lassen sich für jeden Stapel einzeln ausblenden. Du bleibst darin und siehst alle Fotos nebeneinander.
+        en-GB: Stacks can be hidden for each stack on its own. You stay in it and see all photos side by side.
+    - area: server
+      text:
+        de-DE: API und MCP lesen die Stapel der Galerie.
+        en-GB: API and MCP read the stacks of the gallery.
 
 - version: 1.21.0
   summary:

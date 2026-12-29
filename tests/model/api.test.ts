@@ -12,7 +12,7 @@ import { getThing, isDeleted, softDeleteThing } from '@/model/ops'
 import { coupleCategory, date, ME, membership, newBook, org, parent, person, thing } from './book'
 
 const nothing = () => Promise.reject(new Error('no library here'))
-const library: Library = { all: () => [], change: nothing, add: nothing, text: nothing, versions: nothing, mentions: async () => [], dated: async () => [], write: nothing, exif: nothing, data: nothing, cut: nothing }
+const library: Library = { all: () => [], change: nothing, add: nothing, text: nothing, versions: nothing, mentions: async () => [], dated: async () => [], piles: async () => [], write: nothing, exif: nothing, data: nothing, cut: nothing }
 const as = (doc: Y.Doc, may: readonly Permission[] = ALL): Context => ({ doc, user: 'anna', library, may: (p) => may.includes(p) })
 type Any = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 const run = (c: Context, name: string, input: unknown = {}) => runAction(ACTIONS, c, name, input) as Promise<Any>

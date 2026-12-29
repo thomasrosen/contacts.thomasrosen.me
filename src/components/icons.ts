@@ -86,6 +86,7 @@ import framePersonSvg from '@material-symbols/svg-400/rounded/frame_person.svg?r
 import fullscreenSvg from '@material-symbols/svg-400/rounded/fullscreen.svg?raw'
 import graph2Svg from '@material-symbols/svg-400/rounded/graph_2.svg?raw'
 import graphicEqSvg from '@material-symbols/svg-400/rounded/graphic_eq.svg?raw'
+import gridViewSvg from '@material-symbols/svg-400/rounded/grid_view.svg?raw'
 import groupSvg from '@material-symbols/svg-400/rounded/group.svg?raw'
 import groupsSvg from '@material-symbols/svg-400/rounded/groups.svg?raw'
 import groupsSvgFill from '@material-symbols/svg-400/rounded/groups-fill.svg?raw'
@@ -289,6 +290,7 @@ export const Heading = /* @__PURE__ */ icon('format_h1', formatH1Svg)
 export const Heading2 = /* @__PURE__ */ icon('format_h2', formatH2Svg)
 export const Heart = /* @__PURE__ */ icon('favorite', favoriteSvg, favoriteSvgFill)
 export const Shield = /* @__PURE__ */ icon('shield', shieldSvg)
+export const GridView = /* @__PURE__ */ icon('grid_view', gridViewSvg)
 export const History = /* @__PURE__ */ icon('history', historySvg)
 export const House = /* @__PURE__ */ icon('home', homeSvg)
 export const IdCard = /* @__PURE__ */ icon('id_card', idCardSvg)
