@@ -172,6 +172,8 @@ export async function signOutAndWipe() {
   if (current) await wipeServer().catch(() => {})
   // what the faces in the library look like (faceMatch.ts)
   indexedDB.deleteDatabase('faceprints')
+  // and the voices (voicePrints.ts)
+  indexedDB.deleteDatabase('voiceprints')
   indexedDB.deleteDatabase(SESSIONS)
   await clearTiles().catch(() => {})
   for (const name of await caches.keys()) await caches.delete(name)

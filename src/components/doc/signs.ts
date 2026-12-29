@@ -1,8 +1,10 @@
 import { insertNewlineContinueMarkup } from '@codemirror/lang-markdown'
-import { syntaxTree } from '@codemirror/language'
+import { language, syntaxTree } from '@codemirror/language'
+import { NodeType, Tree } from '@lezer/common'
 import { type ChangeSpec, EditorSelection, EditorState, Prec, type Range, StateEffect, StateField, type Transaction } from '@codemirror/state'
 import { Decoration, EditorView, keymap, WidgetType } from '@codemirror/view'
-import { mentionsIn } from '@/model/writtenText'
+import { frontEnd } from '@/model/guide'
+import { mentionsOf } from './perText'
 
 /*
  * A text is written as it looks when it is read: the signs of Markdown are there, but not to be
@@ -25,11 +27,28 @@ export type Before = { from: number; to: number; shown?: 'bullet' | 'number' }
 export type Signs = { pairs: Pair[]; before: Before[]; rules: { from: number; to: number }[] }
 
 const LOOSE = [['strong', '**', /\*\*[^\s*][^*\n]*\s+$/], ['em', '_', /(?<![\p{L}\p{N}_])_[^\s_][^_\n]*\s+$/u]] as const
+/** So much around a place is read when all that is before it has not been yet. */
+const AROUND = 20_000
+const near = new WeakMap<object, { from: number; to: number; tree: Tree }>()
+/** What is Markdown between two places. In a very long text one may be there long before the parser is: then that piece is read on its own. */
+export function treeAt(state: EditorState, from: number, to: number): Tree {
+  const tree = syntaxTree(state), { doc } = state, parser = state.facet(language)?.parser
+  if (!parser || tree.length >= to || doc.length < 10 * AROUND) return tree
+  const known = near.get(doc)
+  if (known && known.from <= from && known.to >= to) return known.tree
+  // from the end of a paragraph on
+  let line = doc.lineAt(Math.max(0, from - AROUND))
+  while (line.from > 0 && line.to < from && line.text.trim()) line = doc.line(line.number + 1)
+  const start = Math.min(line.from, from), end = Math.min(doc.length, to + AROUND)
+  const own = new Tree(NodeType.none, [parser.parse(doc.sliceString(start, end))], [start], doc.length)
+  near.set(doc, { from: start, to: end, tree: own })
+  return own
+}
 /** The signs between two places, whole lines at least. */
 export function signsIn(state: EditorState, a: number, b = a): Signs {
   const out: Signs = { pairs: [], before: [], rules: [] }, { doc } = state
   const from = doc.lineAt(a).from, to = doc.lineAt(b).to, space = (at: number) => (doc.sliceString(at, at + 1) === ' ' ? at + 1 : at)
-  syntaxTree(state).iterate({
+  treeAt(state, from, to).iterate({
     from,
     to,
     enter: (n) => {
@@ -43,7 +62,8 @@ export function signsIn(state: EditorState, a: number, b = a): Signs {
         const url = n.node.getChild('URL')
         if (url) out.pairs.push({ from: n.from, start: url.from, end: url.to, to: n.to })
       } else if (n.name === 'Escape') out.pairs.push({ from: n.from, start: n.from + 1, end: n.to, to: n.to })
-      else if (n.name === 'HorizontalRule') out.rules.push({ from: n.from, to: n.to })
+      // the first line of what a recipe says about itself is none
+      else if (n.name === 'HorizontalRule') (n.from || !frontEnd(doc.sliceString(0, Math.min(doc.length, 5000)))) && out.rules.push({ from: n.from, to: n.to })
       else if (n.name === 'HeaderMark') {
         if (space(n.to) > n.to && n.node.parent?.from === n.from) out.before.push({ from: n.from, to: space(n.to) })
       } else if (n.name === 'QuoteMark') out.before.push({ from: n.from, to: space(n.to) })
@@ -62,8 +82,8 @@ export function signsIn(state: EditorState, a: number, b = a): Signs {
   }
   const text = doc.sliceString(from, to)
   // the words of a mention may go over lines before and after these
-  const all = text.includes('@{') || text.includes('}') ? mentionsIn(doc.toString()) : []
-  for (const m of all) if (m.words !== undefined && m.from <= to && m.to >= from) out.pairs.push({ from: m.from, start: m.start, end: m.end, to: m.to })
+  const all = text.includes('@{') || text.includes('}') ? mentionsOf(doc) : []
+  for (const m of all) if (m.words !== undefined && !m.shown && m.from <= to && m.to >= from) out.pairs.push({ from: m.from, start: m.start, end: m.end, to: m.to })
   return out
 }
 /** The same place, but all of whatever would be cut in two there. */

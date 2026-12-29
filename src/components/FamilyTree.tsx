@@ -293,7 +293,7 @@ export function FamilyTree() {
           {layout && <TreeExportMenu layout={layout} />}
         </div>
         <FilterOptions>
-          <FilterGroup title={tr('common.family-trees')}>
+          <FilterGroup>
             {option('step', tr('familyTree.step-parents'), tr('familyTree.step-parents-hint'))}
             {option('past', tr('familyTree.past-couples'), tr('familyTree.past-couples-hint'))}
             {option('dates', tr('familyTree.dates'), tr('familyTree.dates-hint'))}

@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.14.0
+- version: 1.31.0
   summary:
     de-DE: Die Desktop-App gibt es jetzt auch für Windows.
     en-GB: The desktop app is now available for Windows, too.
@@ -27,6 +27,436 @@
       text:
         de-DE: Auf Windows machen die Geräte die Vorschauen von HEIC, RAW und Filmen, nicht der Server.
         en-GB: On Windows the devices make the previews of HEIC, RAW and films, not the server.
+
+- version: 1.29.1
+  summary:
+    de-DE: Der Code der App ist aufgeräumt und besser aufgeteilt. Für dich sieht alles aus und verhält sich wie vorher.
+    en-GB: The code of the app is tidier and better divided. For you everything looks and works as before.
+  changes:
+    - area: general
+      text:
+        de-DE: Alles, was im Hintergrund rechnet, startet und endet jetzt auf dieselbe Weise und gibt seinen Speicher wieder frei.
+        en-GB: Everything that computes in the background now starts and ends in the same way and gives its memory back.
+
+- version: 1.29.0
+  summary:
+    de-DE: JSON, YAML und andere Textdateien zeigen jetzt ihren Text, farbig und in jeder Größe. Die Suche findet jedes Wort darin, auch ganz am Ende.
+    en-GB: JSON, YAML and other text files now show their text, in colour and at any size. The search finds every word in them, even at the very end.
+  changes:
+    - area: documents
+      text:
+        de-DE: JSON-Dateien werden nicht mehr als Tabelle gezeigt, sondern als Text mit fester Zeichenbreite. Er lässt sich ansehen und kopieren.
+        en-GB: JSON files are no longer shown as tables but as text with fixed-width letters. You can view and copy it.
+    - area: documents
+      text:
+        de-DE: Dasselbe gilt für YAML, XML, HTML, Logs, Einstellungen, Code und Dateien ohne bekannte Endung, wenn nur Text darin steht.
+        en-GB: The same goes for YAML, XML, HTML, logs, settings, code, and files with an unknown ending that hold only text.
+    - area: documents
+      text:
+        de-DE: Namen, Werte und Kommentare haben eigene Farben, hell und dunkel und auch in der Vorschau.
+        en-GB: Names, values and comments have their own colours, in light and dark and in the preview too.
+    - area: documents
+      text:
+        de-DE: Große Dateien sind ganz zu sehen, auch lange Markdown-Texte mit ihren Bildern.
+        en-GB: Large files are shown completely, including long Markdown texts with their pictures.
+    - area: documents
+      text:
+        de-DE: Texte, die du in der App schreibst, dürfen länger als 2 MB werden.
+        en-GB: Texts you write in the app may now grow longer than 2 MB.
+    - area: search
+      text:
+        de-DE: Die Suche findet, was irgendwo in einer langen Datei steht, auch in dicken PDFs, und springt dorthin.
+        en-GB: The search finds what is anywhere in a long file, thick PDFs included, and jumps there.
+
+- version: 1.28.0
+  summary:
+    de-DE: Rezepte und Anleitungen sehen jetzt schlicht aus wie ein Blatt Papier, eins unter dem anderen. Ob ein Dokument eines ist, entscheidet nur noch das Label.
+    en-GB: Recipes and instructions now look as plain as a sheet of paper, one thing below the other. Only the label decides whether a document is one.
+  changes:
+    - area: documents
+      text:
+        de-DE: Jedes Dokument mit dem Label „Rezept“ oder „Anleitung“ wird eines. Rezepte von vorher bekommen das Label von selbst.
+        en-GB: Any document with the label “Recipe” or “Instructions” becomes one. Earlier recipes get the label by themselves.
+    - area: documents
+      text:
+        de-DE: Oben schaltest du zwischen Rezept und Markdown um. Als Markdown schreibst du darin wie in jedem Dokument.
+        en-GB: At the top you switch between recipe and Markdown. As Markdown you write in it as in any document.
+    - area: documents
+      text:
+        de-DE: Jeder Schritt zeigt, welche Zutaten er braucht.
+        en-GB: Every step shows which ingredients it needs.
+    - area: documents
+      text:
+        de-DE: Zutaten sind mit ihrem Ding verknüpft. Fehlende legst du unter „Im Text genannt“ mit einem Tipp an.
+        en-GB: Ingredients are linked to their thing. Create missing ones with one tap under “Mentioned in the Text”.
+    - area: topics
+      text:
+        de-DE: Die Seite eines Dings zeigt jetzt die Dokumente, in denen es vorkommt, zum Beispiel alle Rezepte mit Ingwer.
+        en-GB: The page of a thing now shows the documents it appears in, for example all recipes with ginger.
+
+- version: 1.27.1
+  summary:
+    de-DE: Ein Update, das mitten in einer Veröffentlichung geladen wird, macht die App nicht mehr kaputt. Geht doch einmal nichts mehr, repariert das nächste Update sie von selbst.
+    en-GB: An update downloaded while a new version is being published no longer breaks the app. If nothing works anyway, the next update repairs it by itself.
+  changes:
+    - area: general
+      text:
+        de-DE: Die App prüft jede Datei eines Updates und übernimmt es erst, wenn alle stimmen.
+        en-GB: The app checks every file of an update and only takes it once all of them are right.
+    - area: general
+      text:
+        de-DE: Updates kommen auch an, wenn die App nicht mehr startet. Nach ihnen suchen kannst du dort jetzt auch selbst.
+        en-GB: Updates also arrive when the app no longer starts. You can now search for them there yourself, too.
+    - area: general
+      text:
+        de-DE: Ist nur die App unvollständig geladen, steht das da. Vorher klang es, als wären deine Daten kaputt.
+        en-GB: If only the app is incompletely loaded, it says so. Before, it sounded as if your data was broken.
+
+- version: 1.27.0
+  summary:
+    de-DE: Die App bleibt flüssig, während sie Videos und viele Fotos verarbeitet. Stürzt sie bei einer Datei zweimal ab, lässt sie diese in Ruhe.
+    en-GB: The app stays smooth while it works on videos and many photos. If it crashes on a file twice, it leaves that file alone.
+  changes:
+    - area: photos
+      text:
+        de-DE: Videos werden im Hintergrund verkleinert. Du kannst währenddessen normal weiterarbeiten.
+        en-GB: Videos are made smaller in the background. You can go on working normally meanwhile.
+    - area: photos
+      text:
+        de-DE: Ein geöffnetes Video startet schneller, wenn du auf Play tippst.
+        en-GB: An open video starts faster when you tap Play.
+    - area: photos
+      text:
+        de-DE: Große Dateien und RAW-Fotos brauchen beim Hinzufügen weniger Speicher und Zeit.
+        en-GB: Large files and RAW photos need less memory and time when you add them.
+    - area: server
+      text:
+        de-DE: Warten sehr viele Fotos auf den Abgleich, rechnet die App dafür viel weniger.
+        en-GB: When very many photos wait to be synced, the app has far less to compute for it.
+    - area: server
+      text:
+        de-DE: Neuer Schalter in der Mac-App, normal aus. Original-Videos liegen dann nur noch im Archiv, die kleine Version zum Ansehen und alle Fotos bleiben in der Cloud.
+        en-GB: New switch in the Mac app, off by default. Original videos are then only in the archive, the small version for watching and all photos stay in the cloud.
+    - area: server
+      text:
+        de-DE: Auch Videos über 256 MB vergleicht die App jetzt als ganze Datei, nicht nur an Anfang und Ende. So kann der Schalter auch für sie gelten.
+        en-GB: Videos over 256 MB are now compared as whole files too, not only by their beginning and end. So the switch can apply to them as well.
+    - area: general
+      text:
+        de-DE: Stürzt das Fenster der Mac-App ab, steht der Grund im Protokoll. Passiert das mehrmals hintereinander, lädt es nicht endlos neu.
+        en-GB: If the window of the Mac app crashes, the log says why. If that happens several times in a row, it does not reload endlessly.
+
+- version: 1.26.0
+  summary:
+    de-DE: Auf einem Mac mit macOS 27 liest Apple Intelligence Fakten und Suchen, kostenlos und ohne dass etwas den Mac verlässt. Dafür die Desktop-App einmal neu laden.
+    en-GB: On a Mac with macOS 27, Apple Intelligence reads facts and searches, for free and without anything leaving the Mac. Download the desktop app once more for it.
+  changes:
+    - area: server
+      text:
+        de-DE: Ist Apple Intelligence eingeschaltet, fragt die Desktop-App es zuerst. Einrichten musst du nichts, und es geht auch ohne Internet.
+        en-GB: If Apple Intelligence is turned on, the desktop app asks it first. There is nothing to set up, and it also works without the internet.
+    - area: facts
+      text:
+        de-DE: Auch andere Geräte, die bei diesem Mac angemeldet sind, lassen ihn zuerst lesen. Was er nicht schafft, geht wie bisher an die Cloud.
+        en-GB: Other devices signed in to this Mac also let it read first. What it can’t do goes to the cloud as before.
+    - area: general
+      text:
+        de-DE: Im AI-Playground lässt sich Apples Modell einzeln ausprobieren.
+        en-GB: Apple’s model can be tried on its own in the AI playground.
+
+- version: 1.25.0
+  summary:
+    de-DE: Wer und was in Fotos, Transkripten und Dokumenten genannt wird, ist jetzt verknüpft. Auch Dokumente verweisen aufeinander.
+    en-GB: Whoever and whatever is mentioned in photos, transcripts and documents is now linked. Documents refer to each other too.
+  changes:
+    - area: photos
+      text:
+        de-DE: Im Text eines Fotos sind Kontakte, Orte, Termine, Dinge, Telefonnummern, E-Mail-Adressen, Daten und Uhrzeiten verknüpft. Ein Klick öffnet sie, auch direkt im Bild.
+        en-GB: In the text of a photo, contacts, places, events, things, phone numbers, email addresses, dates and times are linked. A click opens them, right in the picture too.
+    - area: photos
+      text:
+        de-DE: Steht im Bild eine andere Zeit als die notierte, kannst du sie mit einem Klick übernehmen.
+        en-GB: If a picture shows another time than the one noted, you can use it with one click.
+    - area: documents
+      text:
+        de-DE: „Im Text genannt“ zeigt, wer gemeint sein kann. Ein Knopf verknüpft alle sicheren Treffer im Dokument, ohne ein Wort zu ändern.
+        en-GB: “Mentioned in the Text” shows who may be meant. One button links all sure matches in the document without changing a word.
+    - area: documents
+      text:
+        de-DE: Neue Transkripte sind von Anfang an verknüpft.
+        en-GB: New transcripts are linked from the start.
+    - area: documents
+      text:
+        de-DE: Nennt ein Text ein anderes Dokument, steht dort „Kommt vor in“.
+        en-GB: If a text mentions another document, that one shows “Appears In”.
+    - area: contacts
+      text:
+        de-DE: Neue Nummern und Adressen aus einem Text lassen sich direkt einem Kontakt hinzufügen, mit dem Bild oder Dokument als Quelle.
+        en-GB: New numbers and addresses from a text can be added to a contact directly, with the picture or document as their source.
+    - area: server
+      text:
+        de-DE: Über MCP verknüpft eine KI jetzt auch Protokolle und Transkripte. Der Wortlaut bleibt.
+        en-GB: Through MCP, an AI now links protocols and transcripts too. The wording stays.
+
+- version: 1.24.0
+  summary:
+    de-DE: Der eigene Computer kann jetzt aufschreiben, was in Aufnahmen und Videos gesagt wird, ganz ohne Cloud. Beim Abspielen leuchtet jedes Wort auf, das gerade fällt.
+    en-GB: Your own computer can now write down what is said in recordings and videos, entirely without the cloud. While playing, each word lights up as it is said.
+  changes:
+    - area: server
+      text:
+        de-DE: In den Einstellungen der Desktop-App wählst du unter „Transkripte“ zwischen Parakeet und Whisper. Das Modell wird einmal geladen.
+        en-GB: In the settings of the desktop app, choose between Parakeet and Whisper under “Transcripts”. The model is downloaded once.
+    - area: documents
+      text:
+        de-DE: Ist ein Modell installiert, bekommt jede Aufnahme, in der jemand spricht, ihr Transkript von selbst.
+        en-GB: Once a model is installed, every recording in which somebody speaks gets its transcript by itself.
+    - area: documents
+      text:
+        de-DE: Neue Transkripte vom eigenen Computer lassen sich Wort für Wort mitlesen, auch wenn du sie verbessert hast.
+        en-GB: You can read along word by word in new transcripts from your own computer, even after correcting them.
+    - area: photos
+      text:
+        de-DE: Das gilt auch für Videos, in denen viel gesprochen wird.
+        en-GB: The same goes for videos with a lot of talking.
+    - area: photos
+      text:
+        de-DE: Ein Klick auf eine Zeit im Transkript eines Videos spielt es ab dort ab.
+        en-GB: A click on a time in the transcript of a video plays it from there.
+
+- version: 1.23.0
+  summary:
+    de-DE: Rezepte und Anleitungen haben jetzt eine eigene, schöne Ansicht mit Zutaten, Schritten und Bildern. Ein Tipp auf eine Zeitangabe startet einen Timer.
+    en-GB: Recipes and instructions now have a beautiful view of their own with ingredients, steps and pictures. A tap on a time starts a timer.
+  changes:
+    - area: documents
+      text:
+        de-DE: Neu unter „Hinzufügen“ sind Rezept und Anleitung. Auch ein vorhandener Text wird dazu, in seinen Angaben unter „Art“.
+        en-GB: Recipe and Instructions are new under “Add”. An existing text can become one too, in its details under “Type”.
+    - area: documents
+      text:
+        de-DE: „Bearbeiten“ zeigt den Text, aus dem sie bestehen.
+        en-GB: “Edit” shows the text they are made of.
+    - area: documents
+      text:
+        de-DE: In jeden Text lassen sich Bilder, Videos und Dateien aus der Galerie einfügen. Neue kommen von selbst in die Galerie.
+        en-GB: Pictures, videos and files from the gallery can be put into any text. New ones are added to the gallery by themselves.
+    - area: general
+      text:
+        de-DE: Timer laufen überall weiter, auch mehrere zugleich, und stehen über der Suche. Ein Tipp führt zurück zum Rezept.
+        en-GB: Timers keep running everywhere, several at once, and stand above the search. A tap leads back to the recipe.
+    - area: general
+      text:
+        de-DE: Ist ein Timer abgelaufen, klingelt er, der Bildschirm blinkt, und er steht groß in der Mitte. Dafür muss die App offen sein.
+        en-GB: When a timer is over it rings, the screen flashes, and it stands big in the middle. The app has to be open for that.
+    - area: documents
+      text:
+        de-DE: Über MCP lässt sich aus einem abfotografierten Rezept ein richtiges machen, mit dem Foto als Quelle.
+        en-GB: Through MCP a photographed recipe can become a real one, with the photo as its source.
+
+- version: 1.22.0
+  summary:
+    de-DE: Die Galerie stapelt sich jetzt von selbst, und in Stapeln liegen wieder Stapel. Du gehst vom Groben ins Kleine, bis zum einzelnen Foto.
+    en-GB: The gallery now stacks itself, with stacks inside stacks. You go from the big picture down to the single photo.
+  changes:
+    - area: photos
+      text:
+        de-DE: Fotos einer Reise, eines Termins oder eines Tages liegen zusammen auf einem Stapel. Termine in einem größeren Termin liegen in dessen Stapel.
+        en-GB: Photos of a trip, an event or a day lie together on a stack. Events within a bigger event lie in its stack.
+    - area: photos
+      text:
+        de-DE: Die Fotos eines Rezepts oder einer Anleitung bilden einen eigenen Stapel.
+        en-GB: The photos of a recipe or of instructions form a stack of their own.
+    - area: photos
+      text:
+        de-DE: Stapel lassen sich für jeden Stapel einzeln ausblenden. Du bleibst darin und siehst alle Fotos nebeneinander.
+        en-GB: Stacks can be hidden for each stack on its own. You stay in it and see all photos side by side.
+    - area: server
+      text:
+        de-DE: API und MCP lesen die Stapel der Galerie.
+        en-GB: API and MCP read the stacks of the gallery.
+
+- version: 1.21.0
+  summary:
+    de-DE: In der App steht jetzt eine Hilfe, aufgeteilt in viele kurze Themen. Eine verbundene KI liest dieselben Texte.
+    en-GB: The app now has its own help, split into many short topics. A connected AI reads the same texts.
+  changes:
+    - area: general
+      text:
+        de-DE: Unter Einstellungen > Hilfe steht, was die App kann, was nicht und wie alles zusammenhängt.
+        en-GB: Settings > Help says what the app can do, what it can’t and how everything fits together.
+    - area: search
+      text:
+        de-DE: Die Suche findet auch Hilfethemen, zum Beispiel mit „Wie funktioniert die Suche“.
+        en-GB: Search finds help topics too, for example with “how does search work”.
+    - area: documents
+      text:
+        de-DE: Bei Texten, Tabellen, Aufnahmen und Transkripten erklärt ein Fragezeichen das Format.
+        en-GB: At texts, tables, recordings and transcripts, a question mark explains the format.
+    - area: server
+      text:
+        de-DE: Über API und MCP kann eine KI mit „get_help“ nachlesen, wie etwas geht, bevor sie etwas einträgt.
+        en-GB: Through the API and MCP, an AI can use “get_help” to read how something works before it adds anything.
+
+- version: 1.20.0
+  summary:
+    de-DE: Der Zurück-Knopf sagt jetzt, wohin er führt. In den Fotos ist er der einzige Weg zurück.
+    en-GB: The back button now says where it leads. In Photos it is the only way back.
+  changes:
+    - area: general
+      text:
+        de-DE: Zurück und Vor sind zwei einzelne Knöpfe. Auf Zurück steht das Ziel, wenn Platz dafür ist.
+        en-GB: Back and Forward are two separate buttons. Back shows where it leads when there is room.
+    - area: photos
+      text:
+        de-DE: Der Knopf „Alben“ ist weg. Zurück führt aus einem Album, einer Suche oder dem Papierkorb zu den Alben.
+        en-GB: The “Albums” button is gone. Back leads from an album, a search or the bin to the albums.
+    - area: photos
+      text:
+        de-DE: Ein Klick auf „Fotos“ führt aus den Fotos immer zu den Alben.
+        en-GB: A click on “Photos” while in Photos always leads to the albums.
+
+- version: 1.19.0
+  summary:
+    de-DE: Text in Bildern lässt sich jetzt in jeder Richtung markieren, auch auf dem Kopf oder senkrecht. Hebräisch wird auch gelesen.
+    en-GB: Text in pictures can now be selected in any direction, also upside down or vertical. Hebrew is read too.
+  changes:
+    - area: photos
+      text:
+        de-DE: Erkannt werden auch Zeilen, die auf dem Kopf stehen, nach oben laufen oder aus gestapelten Buchstaben bestehen.
+        en-GB: Lines that are upside down, run upwards or consist of stacked letters are recognised too.
+    - area: photos
+      text:
+        de-DE: Arabisch und Hebräisch markierst du von rechts nach links, wie man es liest.
+        en-GB: You select Arabic and Hebrew from right to left, the way they are read.
+    - area: photos
+      text:
+        de-DE: Das Markieren beginnt auch, wenn du etwas neben dem ersten Buchstaben ansetzt.
+        en-GB: Selecting also starts when you begin slightly beside the first letter.
+
+- version: 1.18.0
+  summary:
+    de-DE: Transkripte sind jetzt ganz normale Listen, mit der Zeit am Anfang jeder Zeile.
+    en-GB: Transcripts are now ordinary lists, with the time at the start of each line.
+  changes:
+    - area: documents
+      text:
+        de-DE: Neue Transkripte bestehen aus kurzen Einträgen mit Zeit, Sprecher und Text. Ältere bleiben, wie sie sind.
+        en-GB: New transcripts are made of short entries with time, speaker and text. Older ones stay as they are.
+    - area: documents
+      text:
+        de-DE: Wer spricht, ist im Transkript mit dem Kontakt verknüpft, sobald die Stimme einen Namen hat.
+        en-GB: Whoever speaks is linked to their contact in the transcript as soon as the voice has a name.
+    - area: photos
+      text:
+        de-DE: Im Transkript eines Videos springt ein Klick auf die Zeit an diese Stelle im Video.
+        en-GB: In the transcript of a video, a click on the time jumps to that point in the video.
+
+- version: 1.17.0
+  summary:
+    de-DE: Bei Aufnahmen und Videos siehst du jetzt, wer wann spricht. Benannte Stimmen werden in anderen Aufnahmen vorgeschlagen.
+    en-GB: Recordings and videos now show who speaks when. Named voices are suggested in other recordings.
+  changes:
+    - area: documents
+      text:
+        de-DE: Unter der Welle hat jeder Sprecher einen eigenen farbigen Balken. So siehst du auch, wer gleichzeitig redet.
+        en-GB: Below the wave, each speaker has a coloured bar of their own. So you also see who talks at the same time.
+    - area: documents
+      text:
+        de-DE: „Wer spricht?“ gibt einer Stimme einen Namen, auch im Transkript. Er lässt sich jederzeit ändern oder entfernen.
+        en-GB: “Who Is Speaking?” gives a voice a name, in the transcript too. You can change or remove it at any time.
+    - area: documents
+      text:
+        de-DE: Musik, Lachen, Applaus, Hupen, Glocken und andere Geräusche stehen an ihrer Stelle. Ein Klick springt dorthin.
+        en-GB: Music, laughter, applause, horns, bells and other sounds are marked where they are. A click jumps there.
+    - area: photos
+      text:
+        de-DE: In den Details eines Videos stehen seine Sprecher und Geräusche, und es kann ein Transkript bekommen.
+        en-GB: The details of a video show its speakers and sounds, and it can have a transcript.
+    - area: documents
+      text:
+        de-DE: Das Label „Voicemail“ ist neu. Aufnahmen, die danach klingen oder so heißen, bekommen es von selbst.
+        en-GB: The label “Voicemail” is new. Recordings that sound like one or are called so get it by themselves.
+    - area: security
+      text:
+        de-DE: Stimmen werden nur auf deinen Geräten verglichen. Ihre Merkmale verlassen das Gerät nie und verschwinden beim Abmelden.
+        en-GB: Voices are only compared on your devices. Their features never leave the device and are gone when you sign out.
+
+- version: 1.16.0
+  summary:
+    de-DE: Text in Bildern und Videos lässt sich direkt an seiner Stelle markieren und kopieren. Screenshots bekommen ein eigenes Label.
+    en-GB: Text in pictures and videos can be selected and copied right where it is. Screenshots get a label of their own.
+  changes:
+    - area: photos
+      text:
+        de-DE: Am Computer markierst du Text im Bild mit der Maus, am Handy nach einem Tipp auf „Text markieren“.
+        en-GB: On the computer you select text in a picture with the mouse, on the phone after a tap on “Select Text”.
+    - area: photos
+      text:
+        de-DE: Neben Latein und Chinesisch wird jetzt auch Arabisch gelesen. Ältere Fotos werden beim Öffnen neu gelesen.
+        en-GB: Besides Latin and Chinese, Arabic is now read too. Older photos are read again when you open them.
+    - area: photos
+      text:
+        de-DE: Was in einem Video zu lesen ist, steht mit der Zeit in den Angaben. Ein Klick springt dorthin, im angehaltenen Bild lässt es sich markieren.
+        en-GB: What can be read in a video is listed with its time in the details. A click jumps there, and you can select it in the paused picture.
+    - area: search
+      text:
+        de-DE: „Ohne Screenshots“ blendet sie in den Fotos aus, „#Screenshot“ zeigt nur sie.
+        en-GB: “No Screenshots” hides them in the photos, “#Screenshot” shows only them.
+    - area: server
+      text:
+        de-DE: Über API und MCP kommt der Text eines Bildes mit seiner Stelle, der eines Videos mit Anfang und Ende.
+        en-GB: Through the API and MCP, the text of a picture comes with its place, that of a video with start and end.
+
+- version: 1.15.1
+  summary:
+    de-DE: Im Update-Fenster und unter dem Suchfeld wird, was dahinter liegt, weich unscharf und damit besser lesbar.
+    en-GB: In the update window and under the search field, what lies behind is softly blurred and so easier to read.
+  changes:
+    - area: general
+      text:
+        de-DE: Im Update-Fenster laufen die Neuigkeiten weich unter Überschrift und Knöpfe, statt hart abgeschnitten zu sein.
+        en-GB: In the update window, the news runs softly under heading and buttons instead of being cut off hard.
+    - area: search
+      text:
+        de-DE: Unter dem Suchfeld ist jetzt eine weiche Unschärfe, am Handy über die ganze Breite, am Computer nur rund um das Feld.
+        en-GB: There is now a soft blur under the search field, across the whole width on the phone, only around the field on the computer.
+
+- version: 1.15.0
+  summary:
+    de-DE: Adressen stehen auch ohne Internet auf der Karte, wenigstens in ihrem Land oder ihrer Stadt.
+    en-GB: Addresses are on the map even without internet, at least in their country or city.
+  changes:
+    - area: map
+      text:
+        de-DE: Alle Länder, ihre Hauptstädte und viele große Städte sind jetzt fest in der App. Genauere Stellen gehen immer vor.
+        en-GB: All countries, their capitals and many big cities are now built into the app. More exact spots always come first.
+    - area: map
+      text:
+        de-DE: Steht eine Adresse nur ungefähr da, wird die genaue Stelle gesucht, sobald du sie mit Internet öffnest.
+        en-GB: If an address is only roughly placed, its exact spot is looked up once you open it with internet.
+
+- version: 1.14.0
+  summary:
+    de-DE: Suche und Filter sind jetzt eins. Ein Klick ins Suchfeld zeigt, wonach du hier filtern kannst.
+    en-GB: Search and filter are now one. A click in the search field shows what you can filter by here.
+  changes:
+    - area: search
+      text:
+        de-DE: Der Filterknopf ist weg. Im Suchfeld erscheint ein kleines Fenster, nur mit dem, was gerade etwas ändert.
+        en-GB: The filter button is gone. The search field opens a small window with only what makes a difference right now.
+    - area: search
+      text:
+        de-DE: Tippe „#“, um ein Label auszuwählen.
+        en-GB: Type “#” to choose a label.
+    - area: contacts
+      text:
+        de-DE: Verbindungen, Relevante Personen, Fakten und andere längere Listen haben neben dem Sortieren eine eigene Suche.
+        en-GB: Connections, Relevant People, facts and other longer lists have a search of their own next to the sorting.
+    - area: contacts
+      text:
+        de-DE: Die Kontaktliste sortierst du am Computer oben neben der Anzahl.
+        en-GB: On the computer you sort the contact list at the top, next to the count.
 
 - version: 1.13.0
   summary:

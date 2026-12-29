@@ -5,6 +5,7 @@ import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { EventEditor } from '@/components/EventEditor'
 import { EventPage } from '@/components/EventPage'
 import { TopicPage } from '@/components/facts/Topics'
+import { HelpPage } from '@/components/Help'
 import { LanguagePeople } from '@/components/LanguagePeople'
 import { OrgCategoryPage } from '@/components/OrgCategoryPage'
 import { PlacePage } from '@/components/PlacePage'
@@ -14,13 +15,13 @@ import { PhotoPanel } from '@/components/photo/PhotoPanel'
 import { PageHeader } from '@/components/SheetNav'
 import { MarkPicked } from '@/components/ThingAvatar'
 import { ThingEditor } from '@/components/ThingEditor'
-import { TopFade } from '@/components/TopFade'
+import { SearchFade, TopFade } from '@/components/TopFade'
 import { Ctx, useApp, type AppCtx, type Selection } from '@/context'
 import { editedId, isFresh, startEditing, useWide, Wide } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { getThing, isDeleted } from '@/model/ops'
-import { pastBelow, selectionKey, useUi } from '@/state/ui'
+import { below, selectionKey, useUi } from '@/state/ui'
 
 /** What stands on the page or in the panel of a selection. */
 export function SelectionBody({ selection }: { selection: Selection }) {
@@ -52,6 +53,8 @@ export function SelectionBody({ selection }: { selection: Selection }) {
       return <LanguagePeople tag={selection.tag} custom={selection.custom} from={selection.from} />
     case 'topic':
       return <TopicPage key={selection.id} id={selection.id} />
+    case 'help':
+      return <HelpPage key={selection.id} id={selection.id} />
     case 'places':
       return <PlacesList />
     case 'none':
@@ -94,7 +97,7 @@ export function PageView({ page }: { page: Selection }) {
   const app = useApp()
   const { doc, user, compact, select } = app
   useDocVersion(doc, { throttleMs: 150 })
-  const before = useUi((u) => pastBelow(u).at(-1)?.page), dir = useUi((u) => u.pageDir)
+  const before = useUi((u) => below(u).past.at(-1)?.page), dir = useUi((u) => u.pageDir)
   const key = selectionKey(page)
   const ref = useSelectionScroll('page|' + key)
   // whoever was just added has nothing to look at yet
@@ -119,6 +122,8 @@ export function PageView({ page }: { page: Selection }) {
         <SelectionDrop selection={page} className={cn('absolute! inset-0 bg-(--ground) pr-(--pane-r) pl-(--pane-l) transition-[padding] duration-200 [--head:calc(var(--safe-t)+3.75rem)]', page.kind === 'places' ? '[--ground:var(--sidebar)]' : '[--ground:var(--muted)]')}>
           {compact && <PageHeader page={page} className="pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pb-2 pl-(--edge-l)" />}
           {!compact && <TopFade className="z-9 h-(--toolbar-top)" />}
+          {/* the phone has no search on a page */}
+          {!compact && <SearchFade />}
           {page.kind === 'places' ? (
             <div className="relative min-h-0 flex-1">
               <SelectionBody selection={page} />
@@ -131,7 +136,7 @@ export function PageView({ page }: { page: Selection }) {
             data-page
             style={{ '--page-top': compact ? '0.75rem' : 'calc(var(--toolbar-top) + var(--row-h, 0px) + 1rem)' } as CSSProperties}
           >
-            <div className={cn('mx-auto', compact ? 'pr-(--safe-r) pb-(--edge-b) pl-(--safe-l)' : 'pt-(--page-top) pb-[calc(var(--edge-b)+5rem)]', page.kind === 'orgCategory' || page.kind === 'lang' || page.kind === 'topic' || (page.kind === 'adr' && page.facet !== 'streetAddress') ? 'max-w-2xl' : page.kind === 'event' ? 'max-w-7xl' : 'max-w-5xl')}>
+            <div className={cn('mx-auto', compact ? 'pr-(--safe-r) pb-(--edge-b) pl-(--safe-l)' : 'pt-(--page-top) pb-[calc(var(--edge-b)+5rem)]', page.kind === 'orgCategory' || page.kind === 'lang' || page.kind === 'topic' || page.kind === 'help' || (page.kind === 'adr' && page.facet !== 'streetAddress') ? 'max-w-2xl' : page.kind === 'event' ? 'max-w-7xl' : 'max-w-5xl')}>
               <SelectionBody selection={page} />
             </div>
           </div>

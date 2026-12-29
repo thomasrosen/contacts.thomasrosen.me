@@ -35,6 +35,8 @@ const emit = <K extends keyof On>(what: K, ...a: Parameters<On[K]>) => listeners
 
 export const serverReady = () => ready
 export const serverState = () => last
+/** Its program did not even load. What is stored here is not touched by that. */
+export const NOT_LOADED = 'worker'
 /** Why there is no server, '' if nothing is wrong. */
 export const serverTrouble = () => trouble
 
@@ -85,7 +87,7 @@ function serve() {
     w.onerror = (e) => {
       // one that did not even load says nothing more
       if (ready) return
-      emit('failed', (trouble = e.message || 'worker'))
+      emit('failed', (trouble = e.message || NOT_LOADED))
       end()
     }
     worker = w

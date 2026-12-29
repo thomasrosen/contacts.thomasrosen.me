@@ -1,7 +1,8 @@
 import { type EditorState, type Range, StateEffect } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view'
-import { mentionsIn, type MentionSign } from '@/model/writtenText'
+import type { MentionSign } from '@/model/writtenText'
 import type { MarkLook } from '../facts/marks'
+import { mentionsOf } from './perText'
 import { shownSigns, showSigns } from './signs'
 
 /*
@@ -45,15 +46,17 @@ const HIDDEN = Decoration.replace({})
 /** Signs that are shown are paler than the words. */
 export const SIGN = Decoration.mark({ class: 'md-sign opacity-45 font-normal not-italic' })
 
-function marks(state: EditorState, look: (m: MentionSign) => Look): DecorationSet {
+function marks(state: EditorState, look: (m: MentionSign) => Look, file: (m: MentionSign) => WidgetType | undefined): DecorationSet {
   const out: Range<Decoration>[] = [], text = state.doc.toString(), all = state.field(shownSigns, false)
-  for (const m of mentionsIn(text)) {
+  for (const m of mentionsOf(state.doc)) {
     const l = look(m)
     if (all) {
       out.push(SIGN.range(m.from, m.start), SIGN.range(m.end, m.to))
       continue
     }
-    if (m.words === undefined) out.push(Decoration.replace({ widget: new Chip(l) }).range(m.from, m.to))
+    const widget = m.shown && !state.sliceDoc(m.from, m.to).includes('\n') && file(m)
+    if (widget) out.push(Decoration.replace({ widget }).range(m.from, m.to))
+    else if (m.words === undefined) out.push(Decoration.replace({ widget: new Chip(l) }).range(m.from, m.to))
     else {
       out.push(HIDDEN.range(m.from, m.start), HIDDEN.range(m.end, m.to))
       if (m.end > m.start) out.push(Decoration.mark({ class: l.className, attributes: { ...l.data, title: l.title, style: styled(l.style), 'data-mention': l.ids[0] ?? '' } }).range(m.start, m.end))
@@ -64,17 +67,17 @@ function marks(state: EditorState, look: (m: MentionSign) => Look): DecorationSe
 }
 
 /** The mention a place in the text belongs to. */
-export const mentionAt = (state: EditorState, from: number, to = from) => mentionsIn(state.doc.toString()).find((m) => m.from < to + (from === to ? 1 : 0) && m.to > from)
+export const mentionAt = (state: EditorState, from: number, to = from) => mentionsOf(state.doc).find((m) => m.from < to + (from === to ? 1 : 0) && m.to > from)
 
-export function mentionMarks(look: (m: MentionSign) => Look) {
+export function mentionMarks(look: (m: MentionSign) => Look, file: (m: MentionSign) => WidgetType | undefined) {
   const plugin = ViewPlugin.fromClass(
     class {
       decorations: DecorationSet
       constructor(view: EditorView) {
-        this.decorations = marks(view.state, look)
+        this.decorations = marks(view.state, look, file)
       }
       update(u: ViewUpdate) {
-        if (u.docChanged || u.transactions.some((t) => t.effects.some((e) => e.is(redrawMentions) || e.is(showSigns)))) this.decorations = marks(u.state, look)
+        if (u.docChanged || u.transactions.some((t) => t.effects.some((e) => e.is(redrawMentions) || e.is(showSigns)))) this.decorations = marks(u.state, look, file)
       }
     },
     {

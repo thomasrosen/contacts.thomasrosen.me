@@ -4,11 +4,14 @@ import type { Media } from '@/model/media'
 import { createThing, displayName, getThing } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { failed, refused } from '@/model/transfer'
-import { textIn } from '@/model/writtenText'
-import { AddressBook, type Client } from '@/server/book'
+import { piecesOf } from '@/model/longText'
+import { seedUpdate, textIn } from '@/model/writtenText'
+import { AddressBook } from '@/server/book'
+import { type Client } from '@/server/bookHost'
 import { fromBase64 } from '@/server/mediaText'
 import { pack } from '@/server/pack'
-import { Peers, type Transport } from '@/server/peers'
+import { Peers } from '@/server/peers'
+import { type Transport } from '@/server/peerTypes'
 import { compare, VERSION } from '@/version'
 import { memory } from './library'
 import { deviceOf } from './peers'
@@ -261,4 +264,22 @@ test('Vorschauen kommen gebündelt und bleiben; gelöscht ist überall gelöscht
   await c.book.daily()
   await until(async () => (await entries(b)).find((m) => m.id === 'bild001')?.purged ?? true).toBe(true)
   await until(() => [...b.kept.files.keys()]).toEqual(['preview/64/bild002'])
+})
+
+test('Sehr lange Texte warten nicht als Ganzes in der Schlange und kommen doch ganz an', async () => {
+  const b = await browser(c), long = Array.from({ length: 120_000 }, (_, i) => `Zeile ${i} mit “Zeichen”`).join('\n')
+  await loaded(b)
+  c.net.up = false
+  await b.ask('/media/media01', add('lang.md', 'text/markdown', 'x', { text: 'Anfang' }))
+  await b.ask('/media/media02', add('gross.json', 'application/json', '{}'))
+  await b.ask('/media/media01/text?by=anna', { method: 'POST', body: seedUpdate('media01', long) as Uint8Array<ArrayBuffer>, headers: { 'content-type': 'application/octet-stream' } })
+  const parts = piecesOf(long).map((text) => ({ text }))
+  await b.ask('/media/media02/text', { method: 'PUT', body: JSON.stringify({ by: 'file', parts }), headers: { 'content-type': 'application/json' } })
+  const waiting = b.kept.all('SELECT kind, data FROM outbox') as { kind: string; data: string | Uint8Array | null }[]
+  expect(waiting.map((r) => r.kind)).toEqual(expect.arrayContaining(['text', 'parts']))
+  for (const r of waiting) expect(r.data?.length ?? 0).toBeLessThan(700_000)
+  c.net.up = true
+  b.cut()
+  await until(async () => (await written(c, 'media01').catch(() => '')).length).toBeGreaterThan(long.length - 1)
+  await until(async () => ((await (await c.ask('/media/media02/text')).json()) as { text?: { parts?: { text: string }[] } }).text?.parts?.map((p) => p.text).join('\n') === long).toBe(true)
 })

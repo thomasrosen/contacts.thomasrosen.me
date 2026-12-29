@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { cachedFrame, cachedMediaSrc, frameSrc, mediaSrc } from '@/model/mediaStore'
-import { turnOf, type Media, type PreviewSize } from '@/model/media'
+import { cachedFrame, cachedMediaSrc, frameSrc, mediaSrc } from '../model/mediaPictures'
+import { turnOf, type Media, type PreviewSize } from '../model/media'
 
 /** Object URL of a preview, undefined while it loads or when there is none. */
 export function useMediaSrc(m: Media | undefined, size: PreviewSize, on = true) {

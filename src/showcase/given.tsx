@@ -2,14 +2,17 @@ import { USUAL } from '@/api/permissions'
 import { Bell, HardDrive, Heart, MapPin, Star } from '@/components/icons'
 import type { ServerRow } from '@/components/ServerList'
 import { ThingAvatar } from '@/components/ThingAvatar'
+import { helpOf } from '@/help'
 import { liveFacts } from '@/model/facts'
 import { PERSON_FIELDS } from '@/model/fields'
 import { eventOf } from '@/model/events'
 import { targetOf } from '@/model/geoData'
 import { journeyOf } from '@/model/journey'
 import { sheetsOf } from '@/model/journeySheets'
+import { noisesOf, voicesOf } from '@/model/voices'
 import { mediaOf, mediaWith } from '@/model/mediaStore'
 import { commentsOn } from '@/model/comments'
+import { guideOf } from '@/model/documents'
 import { addressMatches } from '@/model/addressSearch'
 import { partsOf } from '@/model/address'
 import { categoriesOf } from '@/model/places'
@@ -117,7 +120,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
     row: SERVER,
     state: {
       settings: { server: true, atLogin: true },
-      report: { state: 'running', id: 'archiv', database: 'cloud', port: 4748, folder: '/Volumes/Platte/Fotos', name: 'Mac', password: true, signedIn: true, network: true, cloud: 'https://contacts.thomasrosen.me', ips: ['192.168.178.20'], addresses: ['https://localhost:4748', 'http://localhost:4748', 'https://mac.local:4748', 'https://192.168.178.20:4748'], config: { kind: 'archive', copies: 1, files: 'folder', ignore: [], apps: [], deletes: false }, lines: [{ text: 'Mit der Cloud verbunden' }, { text: '1.204 Originale, 88 GB' }, { text: 'Liest noch 12 Dateien', part: 0.6 }] },
+      report: { state: 'running', id: 'archiv', database: 'cloud', port: 4748, folder: '/Volumes/Platte/Fotos', name: 'Mac', password: true, signedIn: true, network: true, cloud: 'https://contacts.thomasrosen.me', ips: ['192.168.178.20'], addresses: ['https://localhost:4748', 'http://localhost:4748', 'https://mac.local:4748', 'https://192.168.178.20:4748'], config: { kind: 'archive', copies: 1, files: 'folder', ignore: [], apps: [], deletes: false }, speech: { models: [{ id: 'parakeet', name: 'Parakeet TDT 0.6b v3', bytes: 671_607_391 }, { id: 'whisper', name: 'Whisper large-v3-turbo', bytes: 574_041_195 }], model: 'parakeet', now: { model: 'parakeet', state: 'loading', part: 0.43 } }, lines: [{ text: 'Mit der Cloud verbunden' }, { text: '1.204 Originale, 88 GB' }, { text: 'Liest noch 12 Dateien', part: 0.6 }] },
       version: '1.1.0',
       commit: '1acf780',
       shell: 1,
@@ -185,6 +188,10 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'SheetPopup#SheetPopup': null,
 
   // ---- lines and groups
+  'Help#HelpButton': () => ({ id: 'transcripts' }),
+  'Help#HelpRow': () => ({ help: helpOf('transcripts')! }),
+  'Help#HelpPage': () => ({ id: 'transcripts' }),
+  'Help#HelpText': () => ({ text: helpOf('transcripts')!.text }),
   'ListRow#ListRow': () => ({ top: true, children: 'Mira Sommer' }),
   'ListRow#RowText': () => ({ title: 'Mira Sommer', sub: 'Köln' }),
   'ListRow#RowLine': () => ({ children: 'Köln' }),
@@ -265,13 +272,21 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'comments/Comments#CommentLayer': null,
   'comments/Comments#CommentWindow': null,
   'doc/WavePlayer#WavePlayer': () => ({ m: mediaOf('doc-audio') }),
+  'doc/Voices#VoiceLanes': () => ({ voices: voicesOf(mediaOf('doc-audio')!), long: 24 }),
+  'doc/Voices#SoundMarks': () => ({ sounds: noisesOf(mediaOf('doc-audio')!), long: 24, onGo: () => {} }),
+  'doc/Voices#VoiceList': () => ({ m: mediaOf('doc-audio'), now: 5, onGo: () => {} }),
   'doc/AudioView#Transcripts': () => ({ m: mediaOf('doc-audio'), now: 7 }),
+  'doc/Found#FoundText': () => ({ m: mediaOf('doc-pdf'), text: 'Mira kommt am 4. Juli.', found: [{ from: 0, to: 4, words: 'Mira', kind: 'thing', ids: ['mira'] }, { from: 14, to: 21, words: '4. Juli', kind: 'date', ids: ['date:day|2026-07-04|'] }] }),
+  'doc/Found#NamedInText': () => ({ m: mediaOf('doc-text') }),
   'doc/Inside#Inside': () => ({ m: mediaOf('doc-text') }),
   'doc/Inside#Linked': () => ({ m: mediaOf('doc-transcript') }),
   'doc/Versions#Versions': () => ({ m: mediaOf('doc-text') }),
   'doc/Recorder#Recorder': null,
   'photo/VideoSlide#VideoSlide': null,
   'photo/marks#MarksLayer': null,
+  'photo/PictureText#PhotoText': null,
+  'photo/PictureText#StillText': null,
+  'photo/PictureText#PictureText': () => ({ lines: [{ text: 'Eintritt frei', at: [10, 20, 60, 25] }, { text: 'مرحبا', at: [40, 55, 40, 25] }], ratio: 2, lit: true }),
   'doc/AudioView#AudioView': () => ({ m: mediaOf('doc-audio') }),
   'doc/DocThumb#DocIcon': () => ({ m: mediaOf('doc-pdf'), className: 'size-8' }),
   'doc/DocThumb#DocThumb': () => ({ m: mediaOf('doc-table'), className: 'h-40 w-32' }),
@@ -286,6 +301,9 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'PostIt#PostIt': () => ({ className: 'min-h-28 w-64 p-4 text-sm', children: 'Warm anziehen, die Kuppel ist offen.' }),
   'doc/EditorBar#EditorBar': null,
   'doc/TextEditor#TextEditor': null,
+  'doc/PlainFile#PlainFile': () => ({ m: mediaOf('doc-code') }),
+  'doc/GuideView#GuideView': () => ({ m: mediaOf('doc-recipe'), guide: guideOf(mediaOf('doc-recipe')!) }),
+  'doc/GuideView#GuideSource': () => ({ guide: guideOf(mediaOf('doc-recipe')!) }),
   'doc/TextView#TextView': () => ({ m: mediaOf('doc-text') }),
 
   // ---- maps
@@ -345,7 +363,6 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'facts/FactsOffer#FactsOffer': null,
   'Ai#LocalRow': null,
   'MainViewSwitch#TopBar': null,
-  'MainViewSwitch#AlbumsButton': null,
   'Ai#AiOffer': null,
   'doc/DocumentPage#Loading': null,
   'photo/PhotoStrip#PhotoStrip': (s) => ({ id: mediaWith(s.sync.doc, 'mira').length ? 'mira' : 'sofia' }),

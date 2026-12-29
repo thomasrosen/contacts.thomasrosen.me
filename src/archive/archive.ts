@@ -1,10 +1,10 @@
-import { timingSafeEqual } from 'node:crypto'
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statfsSync, statSync } from 'node:fs'
 import { readFile, rename, stat } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import * as Y from 'yjs'
 import { uid } from '../model/ids'
-import { hasPicture, hasPreview, PREVIEW_SIZES, type Media, type MediaCreate, type MediaPatch } from '../model/media'
+import { hasPicture, hasPreview, PREVIEW_SIZES, wholeSum, type Media, type MediaCreate, type MediaPatch } from '../model/media'
 import { readFileInfo } from '../model/mediaFile'
 import { ROOM } from '../model/room'
 import { getRoots } from '../model/schema'
@@ -12,11 +12,13 @@ import type { Access } from '../model/session'
 import type { SendError } from '../model/transfer'
 import { decode, isPlain, MAX_WRITTEN } from '../model/writtenText'
 import { decodeUpdates } from '../model/updates'
-import { AddressBook, type Client } from '../server/book'
-import type { Archived, Read } from '../server/homes'
+import { AddressBook } from '../server/book'
+import type { Client } from '../server/bookHost'
+import type { Archived, Frees, Read } from '../server/homes'
 import { IP } from '../server/http'
 import { pack, type Packed } from '../server/pack'
 import { Peers } from '../server/peers'
+import type { Transport } from '../server/peerTypes'
 import { WrongFile } from '../server/ports'
 import { databaseOf, isPassword, isTooMuch, OWN, readMark, stateOf, writeMark, type Config, type Server } from './config'
 import { openDatabase, type Database } from './database'
@@ -182,7 +184,8 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
   const count = (q: string, ...args: (string | number)[]) => sql.exec<{ n: number }>(q, ...args).toArray()[0].n
 
   let stopped = false
-  const bookAt = (url: string) => `${url}/parties/address-book/${ROOM}`, frees = (url: string) => config.cloud.deleteOriginals === true && url === bookAt(cloudUrl(config))
+  const bookAt = (url: string) => `${url}/parties/address-book/${ROOM}`, /** anything but a plain yes is a no */
+    frees = (url: string): Frees => url === bookAt(cloudUrl(config)) && (config.cloud.deleteOriginals === true || (config.cloud.deleteOriginals === 'videos' && 'videos'))
   const peers = new Peers(
     {
       sql,
@@ -233,7 +236,7 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
     const { props, exif, w, h } = plain ? { props: {}, exif: [], w: undefined, h: undefined } : await readFileInfo(new File([data ?? (await openAsBlob(at))], name, { type: mime, lastModified: mtime }))
     // as with everything that is added: asked, not taken for sure
     const maybeBy = config.as && hasPicture(what) ? { maybeBy: [config.as] } : {}
-    const body: MediaCreate = { by: config.as ?? '', at: Date.now(), name, mime, size, hash, w, h, props: { ...props, ...maybeBy }, links: [], exif, ...(plain ? { text: decode(new Uint8Array(data!)) } : {}) }
+    const body: MediaCreate = { by: config.as ?? '', at: Date.now(), name, mime, size, hash, w, h, props: { ...props, ...(sum === hash ? {} : { sum }), ...maybeBy }, links: [], exif, ...(plain ? { text: decode(new Uint8Array(data!)) } : {}) }
     const { entry } = (await (await ask(`/media/${id}`, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } })).json()) as { entry: Media }
     if (!plain) {
       // where it is has to be known before it is said that it is here
@@ -413,14 +416,18 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
 
   // ---------------------------------------------------------------- room in the cloud (only with `deleteOriginals`, see src/server/homes.ts)
 
+  /** reading everything can take longer than the time until the next one */
+  let freeing: Promise<void> | undefined
   /** Reads its own originals once more, whole, and says their checksums: only then may the cloud delete its own. */
   async function free() {
     const cloud = peers.all().find((p) => frees(p.url))
-    if (relay || config.cloud.deleteOriginals !== true || !cloud?.connected || !cloud.frees) return
+    if (relay || !cloud?.connected || !cloud.frees) return
+    const videos = frees(cloud.url) === 'videos'
+    await readWhole(cloud.server, videos)
     const ids = (await (await cloud.server.request(`/media/freeable?server=${me}`)).json()) as string[], read: Read[] = []
     for (const id of ids) {
       const path = await files.whereIs(id)
-      if (!path || stopped) continue
+      if (!path || stopped || (videos && !book.library.entry(id)?.mime.startsWith('video/'))) continue
       const { sum, size } = await sumsOf(path)
       // damaged on the disk: that is the moment to notice
       if (sum !== files.row('media = ? AND gone IS NULL', id)[0]?.sum) {
@@ -434,6 +441,32 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
     const { freed } = (await (await cloud.server.request('/media/free', { method: 'POST', body: JSON.stringify({ server: me, files: read }), headers: { 'content-type': 'application/json' } })).json()) as { freed: string[] }
     // there may be more: the cloud names only some at once
     if (freed.length && !stopped) await free()
+  }
+
+  /** Read in the cloud and not the same as here; not again until the next start. */
+  const others = new Set<string>()
+  /**
+   * Very big files that came before the checksum of all of a file was kept (`wholeSum`): what the cloud has is
+   * read from its first to its last byte. Only if it is exactly the one here that becomes known, and then it may go.
+   */
+  async function readWhole(cloud: Transport, videos: boolean) {
+    const ids = (await (await cloud.request(`/media/freeable?server=${me}&unread=1`)).json()) as string[]
+    for (const id of ids) {
+      const m = book.library.entry(id), row = files.row('media = ? AND gone IS NULL', id)[0]
+      // an older cloud names those it knows all about
+      if (!m || !row || wholeSum(m) || others.has(id) || (videos && !m.mime.startsWith('video/'))) continue
+      if (stopped || !there()) return
+      const sum = createHash('sha256')
+      for await (const piece of (await cloud.request(`/media/${id}/original`)).body as unknown as AsyncIterable<Uint8Array>) {
+        if (stopped) return
+        sum.update(piece)
+      }
+      if (sum.digest('hex') === row.sum) await ask(`/media/${id}`, { method: 'PATCH', body: JSON.stringify({ by: '', props: { sum: row.sum } } satisfies MediaPatch), headers: { 'content-type': 'application/json' } })
+      else {
+        others.add(id)
+        console.error('not the same in the cloud', id)
+      }
+    }
   }
 
   // ---------------------------------------------------------------- copies of the database
@@ -512,7 +545,7 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
     daily = Infinity
     void book.daily().catch((err) => console.error('daily', err))
   }
-  const timers = [setInterval(() => relay || watched.follow(), 2000), setInterval(tidy, 60_000), setInterval(hourly, 60 * 60_000), setTimeout(hourly, 60_000), setInterval(() => peers.greet(), TELLING), setInterval(() => void free().catch((err) => console.error('free', err)), Number(process.env.CONTACTS_FREE_EVERY) || 10 * 60_000)]
+  const timers = [setInterval(() => relay || watched.follow(), 2000), setInterval(tidy, 60_000), setInterval(hourly, 60 * 60_000), setTimeout(hourly, 60_000), setInterval(() => peers.greet(), TELLING), setInterval(() => void (freeing ??= free().catch((err) => console.error('free', err)).finally(() => (freeing = undefined))), Number(process.env.CONTACTS_FREE_EVERY) || 10 * 60_000)]
   said()
 
   return {

@@ -7,6 +7,7 @@ import { GEO_VERSION, targetsOf } from '@/model/geoData'
 import { runMigrations } from '@/model/migrations'
 import { createEvent, addToEvent } from '@/model/events'
 import { createFact } from '@/model/facts'
+import { topicFor } from '@/model/topics'
 import { parseCsvInfo } from './table'
 import type { Media, MediaProps } from '@/model/media'
 import { nameOf } from '@/components/facts/marks'
@@ -21,7 +22,9 @@ import { addOrgCategory, createPlace } from '@/model/places'
 import { getRoots, KIND } from '@/model/schema'
 import { addSource } from '@/model/sources'
 import { getSync } from '@/model/sync'
-import { LETTER, TABLE, TALK, TEXT } from './files'
+import { TIMED } from '../model/spoken'
+import { transcriptParts } from '../model/transcript'
+import { CODE, LETTER, RECIPE, TABLE, TALK, TEXT } from './files'
 
 /*
  * The address book of the examples: a family, their friends, an observatory. All of it is invented,
@@ -179,6 +182,7 @@ async function make() {
 
   // ---- facts
   for (const text of ['Mira mag Sternbilder', 'Jonas mag keine Rosinen', 'Emil und Lea mögen Pfannkuchen', 'Amir kennt Ben von der Sternwarte Bergheim', 'Sofia mag Sternbilder']) createFact(doc, ME, { text })
+  for (const name of ['Ingwer', 'Kokosmilch']) topicFor(doc, ME, name)
   const finn = createFact(doc, ME, { text: 'Mira hat ein Kind namens Finn' }), board = { url: 'https://sternfreunde.example/vorstand', text: 'Vorstand der Sternfreunde', words: 'Mira Sommer, Vorsitz' }
   for (const key of ['givenName', 'familyName']) addSource(doc, ME, propsOf(getThing(doc, 'mira'), key)[0][1], board)
   addSource(doc, ME, propsOf(getThing(doc, 'mira'), 'givenName')[0][1], { fact: finn })
@@ -218,7 +222,8 @@ async function make() {
   })
   const documents = [
     entry('doc-pdf', 'Einladung.pdf', 'application/pdf', now - 5 * DAY, { title: 'Einladung zur Nacht der Galaxien', pages: 1 }, ['mira', 'sternfreunde'], { size: 48_000, preview: 'none', w: undefined, h: undefined }),
-    entry('doc-audio', 'Interview.wav', 'audio/wav', now - 12 * DAY, { title: 'Interview mit Karl', seconds: 24, wave: [8, 20, 42, 60, 85, 70, 90, 64, 75, 50, 62, 38, 55, 30, 44, 22, 30, 12] }, ['karl'], { size: 192_044, preview: 'none', w: undefined, h: undefined }),
+    entry('doc-audio', 'Interview.wav', 'audio/wav', now - 12 * DAY, { title: 'Interview mit Karl', seconds: 24, wave: [8, 20, 42, 60, 85, 70, 90, 64, 75, 50, 62, 38, 55, 30, 44, 22, 30, 12], heardBy: 99, heard: { voices: [[2, 38, 62, 24, 30, 12], [36, 70, 14, 46, 8, 40], [118, 10, 60, 14]], noises: [['bells', 4, 30], ['laughter', 165, 185], ['music', 206, 240]] }, speakers: [{ at: 1, who: 'mira' }, { at: 6, who: 'karl' }] }, ['karl'], { size: 192_044, preview: 'none', w: undefined, h: undefined }),
+    entry('doc-code', 'teleskop.json', 'application/json', now - 20 * DAY, {}, ['sternwarte'], { size: CODE.length, preview: 'none', w: undefined, h: undefined }),
   ]
   await loadMedia()
   nameMentions((id) => nameOf(doc, meant(doc, id) || id))
@@ -226,7 +231,9 @@ async function make() {
   await setMediaText('doc-pdf', { by: 'beispiel', parts: LETTER.filter(Boolean).map((text, i) => ({ text, page: 1, at: [10, 8 + i * 4, 60, 3] })) })
   await addText({ id: 'doc-table', name: 'Beobachtungen.csv', mime: 'text/csv', by: ME, text: TABLE, props: { table: parseCsvInfo() }, links: [{ id: 'on-table', thing: 'sternwarte' }] })
   await addText({ id: 'doc-text', name: 'Packliste.md', by: ME, text: TEXT, links: [{ id: 'on-text', thing: ids.trip }] })
+  await addText({ id: 'doc-recipe', name: 'Kürbissuppe.md', by: ME, text: RECIPE, props: { labels: ['org-category-recipe'] }, links: [{ id: 'on-recipe', thing: 'karl' }] })
   await addText({ id: 'doc-transcript', name: 'Transkript.md', by: ME, text: TALK, props: { transcriptOf: 'doc-audio' }, links: [{ id: 'on-transcript', thing: 'karl' }] })
+  await setMediaText('doc-transcript', { by: TIMED, parts: transcriptParts(TALK).flatMap(({ text, start }) => (start === undefined ? [] : [{ text, start, words: text.split(' ').map((_, i) => i * 28) }])) })
   await addComment('mira', { on: 'doc-audio', start: 7 }, 'Das würde ich gern einmal sehen.', 'comment-1')
   await addComment('jonas', { on: 'doc-audio', start: 16.5 }, 'Hier lacht er **sehr** laut.', 'comment-2')
   await addComment('jonas', { on: 'doc-text', mark: 'decke1' }, 'Die rote liegt im Auto.', 'comment-3')

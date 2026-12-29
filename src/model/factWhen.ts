@@ -121,8 +121,8 @@ const RULES: [RegExp, (now: Now, g: string[]) => Period | undefined][] = [
   [re('(vorgestern|gestern|heute|ubermorgen|morgen)'), (now, [word]) => same(day(at(now, ['vorgestern', 'gestern', 'heute', 'morgen', 'ubermorgen'].indexOf(word) - 2)))],
 ]
 
-/** The first time a sentence names. */
-export function readWhen(text: string, today: Date): When | undefined {
+/** Every time a sentence names, in its order, each on its own. */
+function timesOf(text: string, today: Date) {
   // the same letters without accents, and where each stood
   let s = ''
   const pos: number[] = []
@@ -141,8 +141,16 @@ export function readWhen(text: string, today: Date): When | undefined {
       const p = found.some((f) => a < f.b && b > f.a) ? undefined : read(now, m.slice(1))
       if (p) found.push({ ...p, a, b })
     }
-  found.sort((x, y) => x.a - y.a)
-  const [one, two] = found
+  return { s, pos, found: found.sort((x, y) => x.a - y.a) }
+}
+/** The same with where the words stand (textFind.ts). */
+export const whensIn = (text: string, today: Date): When[] => {
+  const { pos, found } = timesOf(text, today)
+  return found.map(({ start, end, a, b }) => ({ start, end, from: pos[a], to: pos[b] }))
+}
+/** The first time a sentence names. */
+export function readWhen(text: string, today: Date): When | undefined {
+  const { s, pos, found } = timesOf(text, today), [one, two] = found
   if (!one) return undefined
   const till = two && /^ ?(?:bis|-|–|und) ?(?:zum |ende )?$/.test(s.slice(one.b, two.a))
   if (till) return { start: one.start, end: two.end, from: pos[one.a], to: pos[two.b] }

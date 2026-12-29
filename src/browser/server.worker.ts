@@ -1,7 +1,9 @@
-import { AddressBook, type Client } from '../server/book'
+import { AddressBook } from '../server/book'
+import type { Client } from '../server/bookHost'
 import type { ServerKind } from '../server/kinds'
 import type { MediaHost } from '../server/media'
-import { Peers, type Line, type Transport } from '../server/peers'
+import { Peers } from '../server/peers'
+import type { Line, Transport } from '../server/peerTypes'
 import { isLost } from '../model/media'
 import { nearby } from '../model/servers'
 import { Access } from '../model/session'
@@ -176,7 +178,7 @@ async function start(name: string, main: { url: string; name: string; kind: Serv
     wakeAt: { get: async () => Infinity, set: async () => {} },
     ipOf: () => '',
   })
-  let telling: ReturnType<typeof setTimeout> | undefined
+  let telling: ReturnType<typeof setTimeout> | undefined, pause = 60
   const peers = new Peers(
     {
       sql,
@@ -187,7 +189,7 @@ async function start(name: string, main: { url: string; name: string; kind: Serv
       transport: () => reach(to(main.url), at),
       sources: () => others.map((o) => ({ id: o.id ?? o.url, name: o.name, server: reach(to(o.url), at) })),
       online: () => navigator.onLine,
-      changed: () => void (stopped || (telling ??= setTimeout(tellState, 60))),
+      changed: () => void (stopped || (telling ??= setTimeout(tellState, pause))),
       progress: (id, part) => tell({ progress: [id, part] }),
       stays: room.laid,
     },
@@ -199,7 +201,10 @@ async function start(name: string, main: { url: string; name: string; kind: Serv
     clearTimeout(telling)
     telling = undefined
     if (stopped) return
+    const from = performance.now()
     tell({ state: state() })
+    // with thousands of files on their way it takes long to put together: then it is said less often
+    pause = Math.min(2000, Math.max(60, (performance.now() - from) * 20))
   }
   await book.start()
   await finish()
@@ -279,7 +284,7 @@ async function start(name: string, main: { url: string; name: string; kind: Serv
           files: files.all().reduce((n, f) => n + f.size, 0) + sum('SELECT COALESCE(SUM(size), 0) AS n FROM photos'),
           removable: room.removableBytes(),
           entries: sum('SELECT (SELECT COALESCE(SUM(LENGTH(props) + LENGTH(name) + 150), 0) FROM media) + (SELECT COALESCE(SUM(LENGTH(data)), 0) FROM media_exif) + (SELECT COUNT(*) * 80 FROM media_links) AS n'),
-          texts: sum('SELECT (SELECT COALESCE(SUM(COALESCE(LENGTH(data), 0) + COALESCE(LENGTH(state), 0)), 0) FROM media_text) + (SELECT COALESCE(SUM(LENGTH(text)), 0) FROM media_text_history) AS n'),
+          texts: sum('SELECT (SELECT COALESCE(SUM(COALESCE(LENGTH(data), 0) + COALESCE(LENGTH(state), 0)), 0) FROM media_text) + (SELECT COALESCE(SUM(LENGTH(text)), 0) FROM media_text_history) + (SELECT COALESCE(SUM(LENGTH(data)), 0) FROM media_text_more) AS n'),
           geo: sum('SELECT COALESCE(SUM(size), 0) AS n FROM geo'),
         } satisfies DeviceStorage)
       }

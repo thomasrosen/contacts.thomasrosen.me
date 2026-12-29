@@ -22,10 +22,11 @@ export function spotText(at: CommentSpot) {
 }
 
 /** Pins that would lie on each other stand together as one. */
-export function together(list: Comment[], near: (a: CommentSpot, b: CommentSpot) => boolean): Comment[][] {
-  const out: Comment[][] = []
+export const together = (list: Comment[], near: (a: CommentSpot, b: CommentSpot) => boolean) => grouped(list, (a, b) => near(a.at, b.at))
+export function grouped<T>(list: T[], near: (a: T, b: T) => boolean): T[][] {
+  const out: T[][] = []
   for (const c of list) {
-    const same = out.find((g) => near(g[0].at, c.at))
+    const same = out.find((g) => near(g[0], c))
     if (same) same.push(c)
     else out.push([c])
   }

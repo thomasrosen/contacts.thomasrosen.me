@@ -5,8 +5,10 @@ import { homedir, hostname } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { uid } from '../model/ids'
+import type { Frees } from '../server/homes'
 import type { ServerKind } from '../server/kinds'
 import type { R2 } from './r2'
+import type { SpeechModel } from './speech'
 
 /*
  * What is set for an archive: one YAML file on this computer. The folder of the archive has a small
@@ -57,11 +59,13 @@ export type Config = {
     url: string
     /** only until it was said once: then there is a session (sessions.ts), and it is gone from here */
     password?: string
-    /** The cloud deletes its original of a file as soon as it lies here, whole and read once more just now. */
-    deleteOriginals: boolean
+    /** The cloud deletes its original of a file as soon as it lies here, whole and read once more just now. `videos`: only those of videos, whose small version stays there. */
+    deleteOriginals: Frees
   }
   /** who added what lies in the folder: the ID of a person */
   as?: string
+  /** the model that writes down here what is said in recordings (speech.ts); none: a cloud does it, if there is one */
+  speech?: SpeechModel
   /** names that are left out, "*" for anything */
   ignore: string[]
 }
@@ -115,6 +119,9 @@ const ABOUT = `# Contacts: das Archiv auf diesem Computer. Nach einer Änderung 
 # network: false = hört nur auf 127.0.0.1, also nur für diesen Computer. true = auch für andere Geräte im
 # Netzwerk, auf allen Adressen (0.0.0.0) oder nur auf der in host. port: normal 4748.
 #
+# speech: parakeet oder whisper = schreibt auf diesem Computer auf, was in Aufnahmen gesagt wird. Das Modell (rund
+# 600 MB) lädt er einmal in den Ordner speech neben dieser Datei. Ohne Angabe macht es die Cloud, wenn es eine gibt.
+#
 # maxStorage: so viel darf alles zusammen belegen, zum Beispiel 500 GB. Ist es voll, holt es nichts mehr aus der
 # Cloud. Gelöscht wird deswegen nichts. Ohne Angabe zählt, was auf der Festplatte frei ist.
 #
@@ -123,6 +130,7 @@ const ABOUT = `# Contacts: das Archiv auf diesem Computer. Nach einer Änderung 
 #
 # cloud, deleteOriginals: Mit true löscht die Cloud ihr Original einer Datei, sobald es in diesem Ordner
 # liegt und gerade noch einmal ganz gelesen und verglichen wurde. Vorschauen und Einträge bleiben.
+# Mit videos gilt das nur für Videos: In der Cloud bleibt dann die kleine Version zum Ansehen.
 # Danach ist das Original nur noch hier: Geht die Platte kaputt, ist es weg. Normal ist false.
 `
 export const writeConfig = (file: string, c: Config) => writeWhole(file, ABOUT + stringify(c), 0o600)

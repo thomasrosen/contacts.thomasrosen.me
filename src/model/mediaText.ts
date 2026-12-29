@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import * as Y from 'yjs'
-import { beforeLeaving, jsonBody, onServer, request } from '@/browser/page'
-import type { MediaLink, MediaProps, MediaText, MediaTextRow, TextPart } from './media'
-import { addWritten, flushMedia, mediaOf, onMediaText, onWritten } from './mediaStore'
+import { beforeLeaving, jsonBody, onServer, request } from '../browser/page'
+import type { Media, MediaLink, MediaProps, MediaText, MediaTextRow, TextPart } from './media'
+import { addWritten, flushMedia, mediaOf, onMediaText } from './mediaStore'
+import { onWritten } from './mediaPictures'
 import { uid } from './ops'
 import { fold } from './text'
 import type { SendError } from './transfer'
@@ -84,6 +85,8 @@ export function textNow(id: string): MediaText | undefined {
 }
 /** Every text people write, with its id, and a number that changes with any of them. */
 export const writtenTexts = (): [string, string][] => [...rows.keys()].flatMap((id) => { const text = writtenText(id); return text === undefined ? [] : [[id, text]] })
+/** What a model read or heard in it, also when people wrote their own text. */
+export const partsOf = (id: string): MediaText | undefined => { const row = rows.get(id); return row?.parts && { by: row.by, parts: row.parts } }
 export const textsVersion = () => version
 export const mediaTextOf = (id: string) => loadTexts().then(() => textNow(id))
 /** Who or what read it, '' when nobody did yet. */
@@ -132,11 +135,17 @@ export const setWriter = (user: string) => void (writer = user)
 /** What a text said before, the newest first; only asked for when somebody wants to see it. */
 export const textVersions = async (id: string) => ((await (await request(`/media/${id}/history`)).json()) as { versions: TextVersion[] }).versions
 
+let linked = (_: Media, text: string) => text
+/** Links what a new transcript names (documents.ts). */
+export const onTranscript = (f: typeof linked) => void (linked = f)
+
 /** A new text, on this device at once. Gives its id. */
 export async function addText({ id = uid((x) => !!mediaOf(x)), name, text = '', mime = 'text/markdown', by, props = {}, links = [] }: { id?: string; name: string; text?: string; mime?: string; by: string; props?: MediaProps; links?: MediaLink[] }): Promise<string> {
   await loadTexts()
+  const at = Date.now(), all = { ...(by ? { madeBy: [by] } : {}), ...props }
+  if (props.transcriptOf) text = linked({ id, name, mime, size: 0, hash: id, createdAt: at, createdBy: by, props: all, links } as unknown as Media, text)
   keep({ id, seq: 0, by: '', state: seedUpdate(id, text) })
-  await addWritten(id, { by, at: Date.now(), name, mime, size: new TextEncoder().encode(text).byteLength, hash: id, props: { ...(by ? { madeBy: [by] } : {}), ...props }, links, text })
+  await addWritten(id, { by, at, name, mime, size: new TextEncoder().encode(text).byteLength, hash: id, props: all, links, text })
   return id
 }
 

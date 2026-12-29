@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { findWords, namesIn, writings } from '@/model/documents'
-import { isDocument } from '@/model/media'
+import { docKind, isCode, isDocument } from '@/model/media'
 import { createThing } from '@/model/ops'
 import { addSource, editSource, removeSource, sourcesOf, tidySource } from '@/model/sources'
 import { Counter, describe as study, readDate, readDuration, readNumber, Table } from '@/model/table'
+import { isPlain, readPlain } from '@/model/writtenText'
 
 describe('tables', () => {
   it('reads quotes and dates with the month first', () => {
@@ -36,6 +37,25 @@ describe('documents', () => {
   it('are told from pictures by the kind of file alone', () => {
     const files: [string, string][] = [['a.pdf', 'application/pdf'], ['b.csv', 'text/csv'], ['c.m4a', 'audio/mp4'], ['d.docx', ''], ['e.jpg', 'image/jpeg'], ['f.heic', ''], ['g.mov', 'video/quicktime']]
     expect(files.filter(([name, mime]) => isDocument({ name, mime })).map(([name]) => name)).toEqual(['a.pdf', 'b.csv', 'c.m4a', 'd.docx'])
+  })
+  it('shows JSON, YAML and the like as the text they are, never as a table', () => {
+    const files: [string, string][] = [['a.json', 'application/json'], ['b.JSON', ''], ['c.yaml', ''], ['d.yml', 'application/x-yaml'], ['e.toml', ''], ['f.log', 'text/plain'], ['g.py', 'text/x-python-script'], ['h.html', 'text/html'], ['route.gpx', 'application/gpx+xml'], ['ohne-endung', 'application/ld+json']]
+    for (const [name, mime] of files) expect([name, docKind({ name, mime }), isCode({ name, mime })]).toEqual([name, 'text', true])
+    // these stay what they were
+    const others: [string, string, string][] = [['a.csv', 'text/csv', 'table'], ['b.xlsx', '', 'table'], ['c.txt', 'text/plain', 'text'], ['d.md', '', 'text'], ['e.docx', '', 'file'], ['f.rtf', 'text/rtf', 'file'], ['g.svg', 'image/svg+xml', 'image'], ['h.zip', 'application/zip', 'file']]
+    for (const [name, mime, kind] of others) expect([name, docKind({ name, mime }), isCode({ name, mime })]).toEqual([name, kind, false])
+  })
+  it('leaves JSON and YAML the files they are; only what is said to be plain text can be written in', () => {
+    expect([['a.json', 'application/json'], ['b.yaml', ''], ['c.html', 'text/html'], ['d.log', 'text/plain'], ['e.txt', ''], ['f.csv', '']].map(([name, mime]) => isPlain({ name, mime }))).toEqual([false, false, false, true, true, true])
+  })
+  it('reads a file as text only if it is one, and never half a letter', () => {
+    const bytes = (s: string) => new TextEncoder().encode(s)
+    expect(readPlain(bytes('{ "ä": 1 }'))).toEqual({ text: '{ "ä": 1 }', cut: false })
+    expect(readPlain(bytes('abä'), 3)).toEqual({ text: 'ab', cut: true })
+    expect(readPlain(Uint8Array.of(0x47, 0x72, 0xfc, 0xdf, 0x65))).toEqual({ text: 'Grüße', cut: false })
+    expect(readPlain(Uint8Array.of(0xff, 0xfe, 0x61, 0, 0x62, 0))).toEqual({ text: 'ab', cut: false })
+    expect(readPlain(Uint8Array.of(0x50, 0x4b, 3, 4, 0, 0, 8))).toBe(null)
+    expect(readPlain(Uint8Array.from({ length: 256 }, (_, i) => i || 1))).toBe(null)
   })
   it('finds a date however it is written, but not inside another number', () => {
     expect(writings('1990-03-04').some((w) => findWords('geboren am 4. März 1990 in', w))).toBe(true)

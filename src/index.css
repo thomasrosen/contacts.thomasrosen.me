@@ -14,6 +14,7 @@
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
+    --font-serif: 'Literata Variable', Georgia, serif;
     /* below Tailwind's own sizes: every text of the app has one of its named sizes (all of them: /components/#schrift) */
     --text-2xs: 0.6875rem;
     --text-3xs: 0.625rem;
@@ -288,18 +289,23 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 /*
  * Under the bars at the top (TopFade.tsx): several blurs one above the other, each reaching less far
  * down and stronger, so it grows towards the edge; over them the colour of the background.
+ * Under a bar at the bottom the same upside down; data-round: it runs out to the sides as well.
  */
+.top-fade { --to: to bottom; --beyond: 0 0 -2rem; }
+.top-fade[data-from='bottom'] { --to: to top; --beyond: -2rem 0 0; }
 .top-fade::after,
 .top-fade > i {
   position: absolute;
   /* it reaches beyond the bar */
-  inset: 0 0 -2rem;
+  inset: var(--beyond);
+  mask-image: var(--fade);
 }
 .top-fade::after {
   content: '';
   background: var(--ground);
   /* an easing gradient (larsenwork.com/easing-gradients, "scrim"): it flattens out, so no edge shows where it ends */
-  mask-image: linear-gradient(
+  --fade: linear-gradient(
+    var(--to),
     #000,
     rgb(0 0 0 / 0.738) 19%,
     rgb(0 0 0 / 0.541) 34%,
@@ -315,9 +321,14 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
     transparent
   );
 }
-.top-fade > i { backdrop-filter: blur(1px); mask-image: linear-gradient(#000 50%, transparent 88%); }
-.top-fade > i:nth-child(2) { backdrop-filter: blur(2px); mask-image: linear-gradient(#000 30%, transparent 76%); }
-.top-fade > i:nth-child(3) { backdrop-filter: blur(4px); mask-image: linear-gradient(#000 10%, transparent 62%); }
+.top-fade > i { backdrop-filter: blur(1px); --fade: linear-gradient(var(--to), #000 50%, transparent 88%); }
+.top-fade > i:nth-child(2) { backdrop-filter: blur(2px); --fade: linear-gradient(var(--to), #000 30%, transparent 76%); }
+.top-fade > i:nth-child(3) { backdrop-filter: blur(4px); --fade: linear-gradient(var(--to), #000 10%, transparent 62%); }
+.top-fade[data-round]::after,
+.top-fade[data-round] > i {
+  mask-image: var(--fade), linear-gradient(to right, transparent, rgb(0 0 0 / 0.126) 1.25rem, rgb(0 0 0 / 0.541) 3rem, #000 5rem calc(100% - 5rem), rgb(0 0 0 / 0.541) calc(100% - 3rem), rgb(0 0 0 / 0.126) calc(100% - 1.25rem), transparent);
+  mask-composite: intersect;
+}
 
 /* ---------------------------------------------------------------- glass (glass/Glass.tsx) */
 
@@ -917,6 +928,24 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   box-shadow: 0 0 0 var(--find-width, 4px) #ff2d55;
   animation: find-flash 2s ease-out 0.35s both;
 }
+/* recipes and instructions (doc/GuideView.tsx): a page of paper with a little green in what heads it, both hardly to be seen in the dark */
+[data-guide] {
+  --guide-page: light-dark(#f9f7f2, #0c0b0a);
+  --guide-paper: light-dark(#fffefb, #171614);
+  --guide-line: light-dark(#e6e4d9, #2a2a26);
+  --guide-ink: light-dark(#38543f, #b9c6ba);
+}
+/* only the letters of Latin scripts: the files are kept on every device */
+@font-face { font-family: 'Literata Variable'; font-display: swap; font-weight: 200 900; src: url('@fontsource-variable/literata/files/literata-latin-wght-normal.woff2') format('woff2-variations'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Literata Variable'; font-display: swap; font-weight: 200 900; src: url('@fontsource-variable/literata/files/literata-latin-ext-wght-normal.woff2') format('woff2-variations'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* a timer is over (doc/Timers.tsx): the whole screen lights up, at most twice a second */
+@keyframes timer-flash { 0%, 100% { opacity: 0; } 50% { opacity: 0.85; } }
+.timer-flash { opacity: 0; animation: timer-flash 0.6s ease-in-out 3; }
+@keyframes timer-shake { 0%, 60%, 100% { rotate: 0deg; } 10%, 30%, 50% { rotate: -9deg; } 20%, 40% { rotate: 9deg; } }
+.timer-shake { animation: timer-shake 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .timer-flash, .timer-shake { animation: none; } }
+
 @keyframes find-flash {
   0% {
     opacity: 0;
@@ -965,6 +994,10 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 .textLayer .markedContent {
   display: contents;
 }
+/* the word that is said right now (components/doc/heard.ts) */
+::highlight(spoken) {
+  background-color: color-mix(in oklab, var(--color-comment) 65%, transparent);
+}
 [data-doc-text] ::selection {
   background: rgb(0 100 255 / 0.25);
 }
@@ -975,6 +1008,10 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   border-radius: 0.25em;
   font-weight: 500;
   cursor: pointer;
+}
+.font-bold .fact-mark,
+.font-semibold .fact-mark {
+  font-weight: inherit;
 }
 /* the line below says that words can be tapped, and nothing else does: links have no colour of their own, visited ones neither */
 .fact-mark,
@@ -1052,6 +1089,8 @@ a[x-apple-data-detectors] {
   height: 2.5em;
   overflow: hidden;
   border-radius: 50%;
+  /* in a list the lines begin further left */
+  text-indent: 0;
   background: var(--a, linear-gradient(#d4d4d8, #71717a)) center / cover;
   color: white;
   font-weight: 600;

@@ -150,9 +150,9 @@ export function Documents() {
           </Empty>
         )}
       </div>
-      {!sheets && <FilterOptions>
-        <FilterGroup title={tr('documents.file-types')}>
-          {KINDS.map(({ kind, label }) => (
+      {!sheets && counts.size + hidden.length > 1 && <FilterOptions title={tr('documents.file-types')}>
+        <FilterGroup>
+          {KINDS.filter(({ kind }) => counts.has(kind) || hidden.includes(kind)).map(({ kind, label }) => (
             <SwitchRow
               key={kind}
               label={label}

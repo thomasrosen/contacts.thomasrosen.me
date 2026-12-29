@@ -4,6 +4,8 @@
  * brings them (at Cloudflare: worker/index.ts with worker/files.ts).
  */
 
+import type { Word } from '../model/aiTasks'
+
 export type SqlValue = string | number | null | ArrayBuffer
 /** SQLite, asked at once and without waiting. */
 export type Sql = { exec<T extends Record<string, SqlValue>>(query: string, ...values: (SqlValue | Uint8Array)[]): Iterable<T> & { toArray(): T[] } }
@@ -27,6 +29,18 @@ export type FileStore = {
   endParts(key: string, upload: string, parts: Part[]): Promise<{ size: number }>
 }
 
+/**
+ * A model of the computer the server runs on (a Mac: Apple's, src/archive/apple.ts). It costs nothing and
+ * nothing leaves the computer, so it is asked before any other.
+ */
+export type OwnModelState = 'ready' | 'off' | 'none'
+export type OwnModel = {
+  /** Whether it can be asked right now. off: it is turned off in the settings of that computer. */
+  state(): Promise<OwnModelState>
+  /** What it says. Throws when it says nothing. */
+  say(ask: { system: string; prompt: string }, signal?: AbortSignal): Promise<string>
+}
+
 /** What arrived is not what was sent. */
 export class WrongFile extends Error {}
 
@@ -36,3 +50,8 @@ export function rangeOf(header: string | null): Range | undefined {
   if (from) return to && Number(to) < Number(from) ? undefined : { offset: Number(from), ...(to ? { length: Number(to) - Number(from) + 1 } : {}) }
   return Number(to) ? { suffix: Number(to) } : undefined
 }
+
+/** What a model on the computer of this server heard: every word, and when it was said. */
+export type Heard = { by: string; language?: string; words: Word[] }
+/** A model of this computer that writes down what is said (src/archive/speech.ts). Free, and nothing leaves the computer. */
+export type OwnSpeech = { ready(): boolean; /** 16-bit sound, one channel, 16,000 numbers a second */ hear(sound: ArrayBuffer, language?: string): Promise<Heard> }

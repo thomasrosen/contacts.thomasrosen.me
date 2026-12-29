@@ -1,0 +1,370 @@
+import { noteParser } from './markdown'
+import { fold } from './text'
+import { mentionsIn, withoutMarks, type MentionSign } from './writtenText'
+
+/*
+ * A recipe, or instructions for anything else: a Markdown document like any other that has the label
+ * "Rezept" or "Anleitung" (mediaLabels.ts). It can be read as Markdown or, a little prettier, as what
+ * it is (components/doc/GuideView.tsx). Nothing in the text has to say so.
+ *
+ *   # Kürbissuppe
+ *
+ *   Portionen: 4
+ *   Dauer: 1 Stunde
+ *
+ *   Ein paar Worte dazu.
+ *
+ *   !@{p4Tn8wQ}
+ *
+ *   ## Zutaten
+ *
+ *   - 500 g Mehl
+ *
+ *   ## Zubereitung
+ *
+ *   1. **Teig kneten:** 10 Minuten kneten, dann 1 Stunde ruhen lassen.
+ *      !@{b3Xk9mL|So soll er aussehen}
+ *   2. ...
+ *
+ *   Quelle: @{k7Rm2xP}
+ *
+ * - Lines of `name: value` before the first heading are details; "Quelle" (or "source"), anywhere, says
+ *   where it is from. Both can also stand between two `---` at the very top, as other apps write them.
+ * - Lists before the first step are what one needs. Each numbered entry is a step, with everything
+ *   that belongs to it: words, pictures (`!@{ID}`), lists. A heading like "### Schritt 1: Teig" is one too.
+ * - Every step knows which of the needed things it names (`needsOf`).
+ * - How long something takes ("20 Minuten") starts a timer (components/doc/Timers.tsx).
+ *
+ * Shared by the app and the server.
+ */
+
+export type GuideKind = 'recipe' | 'howto'
+export type Block = { t: 'text' | 'quote'; text: string } | { t: 'media'; ids: string[]; words?: string } | { t: 'list'; items: Block[][] }
+export type Step = { n: number; title?: string; blocks: Block[] }
+/** What stands below one heading. */
+export type Part = { title?: string; /** of the heading; 0: before the first one */ level: number; before: Block[]; steps: Step[]; after: Block[] }
+export type Detail = { label: string; value: string }
+export type Guide = {
+  kind: GuideKind
+  title?: string
+  details: Detail[]
+  /** as it is written: names, addresses, `@{ID}` */
+  source?: string
+  /** the first file shown before everything else */
+  cover?: string
+  /** everything before the first heading */
+  intro: Block[]
+  /** what one needs: ingredients, tools */
+  needs: Part[]
+  parts: Part[]
+}
+
+/** How texts from elsewhere say at their top what they are, for giving them the label. */
+const TYPE = ['art', 'type', 'typ'], SOURCE = ['quelle', 'quellen', 'source', 'sources']
+const KINDS: Record<GuideKind, string[]> = { recipe: ['Rezept', 'Recipe'], howto: ['Anleitung', 'Instructions', 'Guide', 'How-to', 'Howto'] }
+const FRONT = /^\uFEFF?---[^\S\n]*\n(?:([^]*?)\n)?---[^\S\n]*(?:\n|$)/
+const LINE = /^\s*([^:\n]{1,40}?)\s*:\s*(.*?)\s*$/
+
+const kindOf = (value: string) => (Object.keys(KINDS) as GuideKind[]).find((k) => KINDS[k].some((w) => w.toLowerCase() === value.replace(/^["']|["']$/g, '').toLowerCase()))
+/** The lines between the two `---` at the top of a text, and where what follows begins. */
+function frontOf(text: string) {
+  const m = FRONT.exec(text)
+  const lines = (m?.[1] ?? '').split('\n')
+  // two lines across a page with words between them are none
+  return m && lines.every((l) => !l.trim() || /^\s*-|^\s+\S/.test(l) || LINE.test(l)) ? { lines, end: m[0].length } : undefined
+}
+/** Where the lines at the top end; 0: there are none. */
+export const frontEnd = (text: string) => frontOf(text)?.end ?? 0
+/** What a text says it is at its top. Only the label counts; whoever finds this gives it (documents.ts). */
+export function guideKind(text: string): GuideKind | undefined {
+  // nearly all texts are none
+  if (!/^\uFEFF?---/.test(text)) return undefined
+  for (const l of frontOf(text)?.lines ?? []) {
+    const [, name, value] = LINE.exec(l) ?? []
+    if (name && TYPE.includes(name.toLowerCase())) return kindOf(value)
+  }
+}
+
+// ---------------------------------------------------------------- reading it
+
+type Node = ReturnType<typeof noteParser.parse>['topNode']
+const childrenOf = (n: Node) => {
+  const out: Node[] = []
+  for (let c = n.firstChild; c; c = c.nextSibling) out.push(c)
+  return out
+}
+
+/** Words, and the files that are shown between them. */
+function wordsAndMedia(text: string, t: 'text' | 'quote'): Block[] {
+  const out: Block[] = []
+  let at = 0
+  const put = (to: number) => {
+    const words = text.slice(at, to).trim()
+    if (words) out.push({ t, text: words })
+  }
+  for (const m of mentionsIn(text)) {
+    if (!m.shown) continue
+    put(m.from)
+    out.push({ t: 'media', ids: m.ids, ...(m.words?.trim() ? { words: m.words.trim() } : {}) })
+    at = m.to
+  }
+  put(text.length)
+  return out
+}
+function blocksOf(nodes: Node[], text: string): Block[] {
+  return nodes.flatMap((n): Block[] => {
+    if (n.name === 'BulletList' || n.name === 'OrderedList') return [{ t: 'list', items: childrenOf(n).filter((x) => x.name === 'ListItem').map((x) => blocksOf(childrenOf(x), text)) }]
+    if (/Mark$|^HorizontalRule$/.test(n.name)) return []
+    // lines of a list or quote begin with room or signs that are not part of the words
+    const words = text.slice(n.from, n.to).replace(n.name === 'Blockquote' ? /^[ \t]*>[ \t]?/gm : /\n[ \t]+/g, n.name === 'Blockquote' ? '' : '\n')
+    return wordsAndMedia(words, n.name === 'Blockquote' ? 'quote' : 'text')
+  })
+}
+/** "**Teig kneten:** 10 Minuten …": the bold words at the beginning are the name of the step, if they end with a colon or stand alone. */
+const NAMED = /^\*\*([^*\n]+?)(:?)\*\*(:?)[^\S\n]*(?:\n|$|(?=\S))/
+function stepOf(n: number, blocks: Block[]): Step {
+  const [first, ...rest] = blocks
+  const m = first?.t === 'text' ? NAMED.exec(first.text) : null
+  if (first?.t !== 'text' || !m) return { n, blocks }
+  const left = first.text.slice(m[0].length).trim(), alone = !left || first.text[m[0].length - 1] === '\n'
+  if (!m[2] && !m[3] && !alone) return { n, blocks }
+  return { n, title: m[1].trim(), blocks: [...(left ? [{ t: 'text' as const, text: left }] : []), ...rest] }
+}
+/** "### Schritt 2: Backen", "### 2. Backen" */
+const STEP = /^(?:(?:Schritt|Step)\s*(\d+)\s*[.):–-]?|(\d+)\s*[.):])\s*(.*)$/i
+const NEEDS = /zutat|ingredient|material|werkzeug|tool|equipment|zubehör|brauch|need/i
+
+const is = (names: string[]) => (d: Detail) => names.includes(d.label.toLowerCase())
+/** "Portionen: 4", also in bold; the value may still be missing. */
+const DETAIL = /^(?:\*\*)?([\p{L}\p{N}][^:*\n]{0,30}?)(?:\*\*:|:\*\*|:)(?:[^\S\n]+(\S[^\n]*?))?[\s\\]*$/u
+/** The details in a paragraph of nothing else. */
+function detailsIn(text: string): Detail[] | undefined {
+  const all = text.trim().split('\n').map((l) => DETAIL.exec(l.trim()))
+  if (!all.every((x) => x && x[1].split(' ').length < 4)) return undefined
+  const out = all.map((x) => ({ label: x![1].trim(), value: x![2] ?? '' }))
+  // "Für den Teig:" alone is a heading; several can be there to fill in
+  return out.length > 1 || out[0].value || is(SOURCE)(out[0]) ? out : undefined
+}
+/** Longer than this is a sentence ("Wichtig: Der Teig muss ..."). */
+const SHORT = 60
+
+const known = new Map<string, Guide>()
+/** Reads a text as a recipe or as instructions. */
+export function guideIn(text: string, kind: GuideKind): Guide {
+  const key = `${kind} ${text}`, before = known.get(key)
+  if (before) return before
+  const guide = read(text, kind)
+  if (known.size > 200) known.clear()
+  known.set(key, guide)
+  return guide
+}
+function read(raw: string, kind: GuideKind): Guide {
+  const front = frontOf(raw), text = raw.slice(front?.end ?? 0), guide: Guide = { kind, details: [], intro: [], needs: [], parts: [] }
+  const all = (front?.lines ?? []).flatMap((l) => {
+    const [, label, value] = LINE.exec(l) ?? []
+    return label && value ? [{ label, value }] : []
+  })
+
+  let part: Part = { level: 0, before: [], steps: [], after: [] }
+  const parts = [part]
+  /** what stands behind the last step: its own as long as another one follows, else what comes after all of them */
+  let open: Node[] = []
+  const settle = (more: boolean) => {
+    const last = part.steps.at(-1), blocks = blocksOf(open, text)
+    open = []
+    if (!last) return void part.before.push(...blocks)
+    // a picture right behind a step shows that step
+    const own = more ? blocks.length : blocks.findIndex((b) => b.t !== 'media')
+    last.blocks.push(...blocks.slice(0, own < 0 ? blocks.length : own))
+    if (own >= 0) part.after.push(...blocks.slice(own))
+  }
+  let inHeading = false
+  for (const n of childrenOf(noteParser.parse(text).topNode)) {
+    const heading = /^(?:ATX|Setext)Heading(\d)/.exec(n.name)
+    if (heading) {
+      const level = Number(heading[1]), marks = n.getChildren('HeaderMark'), atx = n.name.startsWith('ATX')
+      const words = text.slice(atx ? marks[0].to : n.from, atx ? (marks[1]?.from ?? n.to) : marks[0].from).trim()
+      settle(inHeading)
+      inHeading = false
+      if (level === 1 && !guide.title && words) {
+        guide.title = withoutMarks(words)
+        continue
+      }
+      const step = STEP.exec(words)
+      if (step) {
+        part.steps.push({ n: Number(step[1] ?? step[2]), ...(step[3] ? { title: step[3] } : {}), blocks: [] })
+        inHeading = true
+        continue
+      }
+      parts.push((part = { title: words, level, before: [], steps: [], after: [] }))
+    } else if (n.name === 'OrderedList' && !inHeading) {
+      settle(true)
+      for (const item of n.getChildren('ListItem')) {
+        const typed = Number.parseInt(text.slice(item.from, item.firstChild?.to), 10) || 1, before = part.steps.at(-1)?.n ?? 0
+        part.steps.push(stepOf(Math.max(typed, before + 1), blocksOf(childrenOf(item), text)))
+      }
+    } else {
+      // on top: how much, how long; anywhere: where it is from
+      const said = n.name === 'Paragraph' ? detailsIn(text.slice(n.from, n.to)) : undefined
+      if (said && (said.every(is(SOURCE)) || (parts.length < 2 && !part.steps.length && said.every((d) => is(SOURCE)(d) || withoutMarks(d.value).length <= SHORT)))) all.push(...said)
+      else open.push(n)
+    }
+  }
+  settle(inHeading)
+  guide.details = all.filter((d) => d.value && !is(TYPE)(d) && !is(SOURCE)(d))
+  const source = all.filter((d) => d.value && is(SOURCE)(d)).map((d) => d.value).join(', ')
+  if (source) guide.source = source
+
+  // sections with a list before the first step are what one needs, and a heading that only stands above such ones
+  const [top, ...rest] = parts, first = parts.findIndex((p) => p.steps.length), hasList = (p: Part) => p.before.some((b) => b.t === 'list')
+  const early = (p: Part, i: number) => (first < 0 ? NEEDS.test(p.title ?? '') : i + 1 < first), needed = rest.map((p, i) => early(p, i) && hasList(p))
+  for (let i = rest.length - 2; i >= 0; i--) if (!rest[i].before.length && early(rest[i], i) && needed[i + 1] && rest[i + 1].level > rest[i].level) needed[i] = true
+  // or lists right at the beginning, without any heading, with what stands above them ("Teig:")
+  const lists = top.before.flatMap((b, i) => (b.t === 'list' ? [i] : []))
+  if (parts.some((p) => p.title || p.steps.length) && !needed.includes(true) && lists.length) {
+    const above = top.before[lists[0] - 1], from = above?.t === 'text' && above.text.length < 40 && !/[.!?]$/.test(above.text) ? lists[0] - 1 : lists[0]
+    guide.needs.push({ level: 2, before: top.before.splice(from, lists.at(-1)! + 1 - from), steps: [], after: [] })
+  }
+  const cover = top.before.find((b) => b.t === 'media')
+  if (cover?.t === 'media') guide.cover = cover.ids[0]
+  guide.intro = top.before
+  if (top.steps.length) guide.parts.push({ ...top, before: [] })
+  rest.forEach((p, i) => (needed[i] ? guide.needs : guide.parts).push(p))
+  return guide
+}
+
+/** Every file shown in it, in order. */
+export function mediaInGuide(g: Guide): string[] {
+  const of = (blocks: Block[]): string[] => blocks.flatMap((b) => (b.t === 'media' ? b.ids : b.t === 'list' ? b.items.flatMap(of) : []))
+  const ofPart = (p: Part) => [...of(p.before), ...p.steps.flatMap((s) => of(s.blocks)), ...of(p.after)]
+  return [...new Set([...of(g.intro), ...g.needs.flatMap(ofPart), ...g.parts.flatMap(ofPart)])]
+}
+/** The files it was taken from, as "Quelle" names them. */
+export const sourcesInGuide = (g: Guide): MentionSign[] => mentionsIn(g.source ?? '')
+
+// ---------------------------------------------------------------- what a step needs
+
+const AMOUNT = /^\s*(?:ca\.?\s*|etwa\s+|about\s+)?(?:\d+(?:[.,/]\d+)?\s?[½¼¾⅓⅔]?|[½¼¾⅓⅔])(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?(?:\s?(?:kg|g|mg|ml|cl|dl|l|cm|mm|m|el|tl|tbsp|tsp|cups?|oz|lbs?|x|×)(?![\p{L}\p{N}])\.?)?/iu
+/** Words that say how much or which, never what. */
+const MEASURE = new Set('pck pkg pkt packchen packung stk stuck dose dosen glas glaser becher tasse tassen zehe zehen prise prisen bund bunde scheibe scheiben blatt blatter zweig zweige handvoll schuss spritzer msp messerspitze tropfen wurfel flasche tute essloffel essloffel teeloffel el tl type typ gr grosse liter gramm kilo cup cups clove cloves slice slices pinch handful bunch can cans tin tins piece pieces tablespoon tablespoons teaspoon teaspoons small medium large fresh dried chopped ground some a an of the etwas evtl eventuell nach belieben frische frischer frisches kleine kleiner grosser ein eine einige'.split(' '))
+/** What follows is no longer the name: "Mehl zum Bestäuben". */
+const ENDS = new Set('zum zur fur aus vom von mit in nach bei am auf ohne for to from with in without at'.split(' '))
+export type Need = { /** the line as it is written */ text: string; /** what it is called, once or twice ("Salz und Pfeffer") */ names: string[]; /** linked with */ ids: string[]; /** only what it is, without the amount, with its links */ short: string }
+
+/** What a line of ingredients or material names: "2 große Zwiebeln, gehackt" is "Zwiebeln". */
+export function namesOfNeed(line: string): string[] {
+  const [first, ...more] = line.replace(/\([^)]*\)?/g, ' ').split(/[,;:–]\s+/)
+  // "130 g Zucker, 1 Pck. Vanillezucker", but not "2 Zwiebeln, fein gehackt"
+  return [first, ...more.filter((x) => /^[\d½¼¾⅓⅔]/.test(x))].flatMap(namesIn)
+}
+function namesIn(line: string): string[] {
+  const plain = line.replace(AMOUNT, ' ')
+  // German writes them with a capital, other languages do not
+  const german = plain.split(/\s+/).some((w) => /^\p{Lu}/u.test(w) && !MEASURE.has(fold(w).replace(/\./g, '')))
+  return plain.split(/\s+(?:und|oder|and|or)\s+|\/|\+|&/).flatMap((part) => {
+    const out: string[] = []
+    for (const w of part.trim().split(/\s+/)) {
+      const key = fold(w).replace(/[^\p{L}\p{N}-]/gu, '')
+      if (!key || /^\d/.test(key) || MEASURE.has(key)) {
+        if (out.length) break
+        continue
+      }
+      if (out.length && ENDS.has(key)) break
+      // "Crème fraîche"
+      if (german && !/^\p{Lu}/u.test(w) && !(out.length && /[éèêîçâ]/.test(w))) {
+        if (out.length) break
+        continue
+      }
+      out.push(w.replace(/[.!?]+$/, ''))
+    }
+    const name = out.join(' ')
+    return name.length > 1 ? [name] : []
+  })
+}
+/** Everything that is needed, line by line. */
+export function needsIn(g: Guide): Need[] {
+  return g.needs.flatMap((p) => p.before).flatMap((b) => (b.t === 'list' ? b.items : [])).flatMap(([first]) => {
+    if (first?.t !== 'text') return []
+    const text = first.text.split('\n')[0]
+    const links = mentionsIn(text), names = namesOfNeed(withoutMarks(text))
+    return [{ text, names, ids: links.flatMap((m) => m.ids), short: links.map((m) => text.slice(m.from, m.to)).join(', ') || names.join(', ') || text }]
+  })
+}
+/** Without the ending: "Zwiebeln" is "Zwiebel". */
+const bare = (w: string) => fold(w).replace(/(?<=.{3})(?:en|er|n|e|s)$/, '')
+const WORDS_IN = /[\p{L}\p{N}]+/gu
+/** How well a word of a step fits a needed thing: 3 it is called exactly so, 2 one of its words, 1 the end of one ("Brühe" for "Gemüsebrühe"). */
+function fits(word: string, n: Need): number {
+  const w = bare(word)
+  let best = 0
+  for (const name of n.names) {
+    const parts = (name.match(WORDS_IN) ?? []).map(bare)
+    if (parts.length === 1 && parts[0] === w) return 3
+    if (parts.includes(w)) best = 2
+    else if (!best && (w.length > 3 || w === 'ol') && parts.some((p) => p.length > w.length + 1 && p.endsWith(w))) best = 1
+  }
+  return best
+}
+/** Which of the needed things a step names, in their order. */
+export function needsOf(step: Step, all: Need[]): Need[] {
+  const said = (blocks: Block[]): string => blocks.map((b) => (b.t === 'list' ? b.items.map(said).join(' ') : b.t === 'media' ? '' : b.text)).join(' ')
+  const raw = `${step.title ?? ''} ${said(step.blocks)}`, ids = new Set(mentionsIn(raw).flatMap((m) => m.ids)), text = withoutMarks(raw), found = new Set(all.filter((n) => n.ids.some((id) => ids.has(id))))
+  // where the names have a capital, "öl" in the middle of a sentence is no oil
+  const capital = all.some((n) => n.names.some((x) => /^\p{Lu}/u.test(x)))
+  for (const [word] of text.matchAll(WORDS_IN)) {
+    if (word.length < 2 || (capital && !/^\p{Lu}/u.test(word))) continue
+    const how = all.map((n) => fits(word, n)), best = Math.max(0, ...how)
+    if (best) all.forEach((n, i) => how[i] === best && found.add(n))
+  }
+  return all.filter((n) => found.has(n))
+}
+
+// ---------------------------------------------------------------- how long something takes
+
+/** "10 bis 15 Minuten" lasts `seconds` to `most`. */
+export type Duration = { from: number; to: number; seconds: number; most?: number }
+const HOUR = String.raw`(?:stunden?|std\.?|hours?|hrs?\.?|h)`, MIN = String.raw`(?:minuten?|min\.?|minutes?|mins?\.?)`, SEC = String.raw`(?:sekunden?|sek\.?|seconds?|secs?\.?)`
+const N = String.raw`(?:\d+[\s\u202f]?[½¼¾]|\d+(?:[.,]\d+)?|[½¼¾]|(?:eine?[rn]?|an?|one)(?=\s)|(?:zwei|drei|vier|fünf|zehn|two|three|four|five|ten)(?=\s)|anderthalb|eineinhalb)`
+const DURATION = new RegExp(
+  String.raw`(?<![\p{L}\p{N}:.,/])(?:(?<clock>\d{1,2}:[0-5]\d)\s*(?:stunden?|std\.?|hours?)|(?<half>(?:eine\s+|ein\s+)?(?:halbe[nr]?\s+stunde|dreiviertelstunde|viertelstunde)|half\s+an?\s+hour|(?:a\s+)?quarter\s+of\s+an\s+hour)|(?<a>${N})(?:\s*(?:-|–|—|bis(?:\s+zu)?|to|oder|or)\s*(?<b>${N}))?[\s\u202f-]*(?:(?<h>${HOUR})(?:\s*(?:und|and|,)?\s*(?<hm>${N})\s*${MIN})?|(?<m>${MIN})(?:\s*(?:und|and|,)?\s*(?<ms>${N})\s*${SEC})?|(?<s>${SEC})))(?![\p{L}\p{N}])`,
+  'giu',
+)
+const WORDS: Record<string, number> = { zwei: 2, two: 2, drei: 3, three: 3, vier: 4, four: 4, fünf: 5, five: 5, zehn: 10, ten: 10, anderthalb: 1.5, eineinhalb: 1.5, '½': 0.5, '¼': 0.25, '¾': 0.75 }
+const amount = (s: string): number => {
+  const w = s.toLowerCase()
+  if (WORDS[w]) return WORDS[w]
+  const part = WORDS[w.at(-1)!]
+  if (part) return Number.parseInt(w, 10) + part
+  return /^\d/.test(w) ? Number(w.replace(',', '.')) : 1
+}
+/** Longer than two days nobody waits for with a timer. */
+const LONGEST = 48 * 3600
+/** Every time span in a text. A time of day ("8 Uhr") or a spot in a recording ("1:12") is none. */
+export function durationsIn(text: string): Duration[] {
+  return [...text.matchAll(DURATION)].flatMap((m) => {
+    const g = m.groups!, half = g.half?.toLowerCase()
+    let seconds: number, most: number | undefined
+    if (g.clock) seconds = g.clock.split(':').reduce((n, x) => n * 60 + Number(x), 0) * 60
+    else if (half) seconds = (/dreiviertel/.test(half) ? 45 : /viertel|quarter/.test(half) ? 15 : 30) * 60
+    else {
+      const unit = g.h ? 3600 : g.m ? 60 : 1
+      const more = g.hm ? amount(g.hm) * 60 : g.ms ? amount(g.ms) : 0
+      seconds = amount(g.a) * unit + (g.b ? 0 : more)
+      if (g.b) most = amount(g.b) * unit + more
+    }
+    seconds = Math.round(seconds)
+    if (seconds <= 0 || seconds > LONGEST) return []
+    // the dot at the end of a sentence is not part of "Min."
+    const to = m.index + m[0].length
+    return [{ from: m.index, to, seconds, ...(most && most > seconds ? { most: Math.round(most) } : {}) }]
+  })
+}
+const TOTAL = /gesamt|insgesamt|^(?:zeit|dauer|time)$|total/i
+/** How long all of it takes, in seconds: as it says itself, else what its details say together. */
+export function guideTime(g: Guide): number | undefined {
+  const times = g.details.flatMap((d) => {
+    const [t] = durationsIn(d.value)
+    return t ? [{ all: TOTAL.test(d.label), seconds: t.most ?? t.seconds }] : []
+  })
+  return times.find((t) => t.all)?.seconds ?? (times.reduce((n, t) => n + t.seconds, 0) || undefined)
+}

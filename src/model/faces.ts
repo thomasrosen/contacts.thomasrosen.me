@@ -1,8 +1,12 @@
+import { askWorker } from './askWorker'
 import type { FaceAnswer, FaceJob } from './faces.worker'
 import { create } from 'zustand'
 import { isVideo, openFaces, sameSpot, turnOf, type Circle, type Face, type Media } from './media'
+
 export { openFaces, sameSpot }
-import { MAX_SECONDS, mediaBlob, mediaOf, patchMedia } from './mediaStore'
+import { mediaOf, patchMedia } from './mediaStore'
+import { MAX_SECONDS } from './mediaMend'
+import { mediaBlob } from './mediaPictures'
 
 /*
  * Where heads are in a picture. Found on this device (faces.worker.ts) and then known to all of
@@ -29,40 +33,8 @@ export const facesOpen = (m: Media) => (!m.props.faces || (m.props.facesBy ?? 1)
 
 // ---------------------------------------------------------------- the worker
 
-/** The models take a lot of memory: gone when nothing was asked for a while. */
-const IDLE = 45_000
-let worker: Worker | null = null
-let count = 0
-let idle: ReturnType<typeof setTimeout> | undefined
-const asked = new Map<number, { resolve: (a: FaceAnswer) => void; reject: (e: Error) => void }>()
-
-function stop(err?: Error) {
-  worker?.terminate()
-  worker = null
-  for (const { reject } of asked.values()) reject(err ?? new Error('stopped'))
-  asked.clear()
-}
-function start() {
-  const w = new Worker(new URL('./faces.worker.ts', import.meta.url), { type: 'module' })
-  w.onmessage = ({ data }: MessageEvent<FaceAnswer>) => {
-    const job = asked.get(data.n)
-    asked.delete(data.n)
-    if (data.error) job?.reject(new Error(data.error))
-    else job?.resolve(data)
-    if (!asked.size) idle = setTimeout(() => stop(), IDLE)
-  }
-  w.onerror = (e) => stop(new Error(e.message))
-  return w
-}
-function ask(blob: Blob, spots?: Circle[], rate?: boolean) {
-  clearTimeout(idle)
-  worker ??= start()
-  return new Promise<FaceAnswer>((resolve, reject) => {
-    const job: FaceJob = { n: ++count, blob, spots, rate }
-    asked.set(job.n, { resolve, reject })
-    worker!.postMessage(job)
-  })
-}
+const worker = askWorker<FaceJob, FaceAnswer>(() => new Worker(new URL('./faces.worker.ts', import.meta.url), { type: 'module' }))
+const ask = (blob: Blob, spots?: Circle[], rate?: boolean) => worker.ask({ blob, spots, rate })
 /** What the faces at these spots look like (facePrint.ts), null where none can be seen. */
 export const facePrints = async (blob: Blob, spots: Circle[]) => (await ask(blob, spots)).prints ?? []
 

@@ -25,7 +25,7 @@ import { PersonContextMenu } from '@/components/PersonActions'
 import { ThingAvatar } from '@/components/ThingAvatar'
 import { CalendarFilter } from '@/components/CalendarFilter'
 import { MapOptions } from '@/components/MapOptions'
-import { FilterMenu } from '@/components/Search'
+import { OptionsSlot } from '@/components/viewChoices'
 import { Column, Columns, Hero } from '@/components/Columns'
 import { mediaOf } from '@/model/mediaStore'
 import { getThing } from '@/model/ops'
@@ -296,9 +296,9 @@ export const EXAMPLES: Record<string, () => ReactNode> = {
       )}
     </People>
   ),
-  // what a view can hide and order stands in the menu of the filter
-  CalendarFilter: () => <><FilterMenu className="size-10 bg-muted" /><CalendarFilter onAdd={() => {}} /></>,
-  MapOptions: () => <><FilterMenu className="size-10 bg-muted" /><MapOptions /></>,
+  // what a view can show and hide stands in the window of its search
+  CalendarFilter: () => <div className="max-w-md"><OptionsSlot /><CalendarFilter onAdd={() => {}} /></div>,
+  MapOptions: () => <div className="max-w-md"><OptionsSlot /><MapOptions /></div>,
   Columns: () => (
     <People>
       {(t) => (

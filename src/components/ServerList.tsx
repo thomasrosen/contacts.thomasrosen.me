@@ -173,7 +173,7 @@ export function useServers() {
             icon: ICONS[kind],
             on: now ? !!now.there : (link?.connected ?? (!!link && !at?.signedIn)),
             ...waits(link),
-            ...(info?.frees ? { about: tr('servers.frees') } : {}),
+            ...(info?.frees ? { about: tr(info.frees === 'videos' ? 'servers.frees-videos' : 'servers.frees') } : {}),
             fault: misfit(now?.version) ?? (now?.there === false ? tr('transfer.password') : wanted ? tr('desktop.sync-not') : undefined),
             seen: info?.seenAt,
             addresses: every.filter((a, i) => every.findIndex((b) => hostOf(b) === hostOf(a)) === i),

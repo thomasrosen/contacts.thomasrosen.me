@@ -5,9 +5,9 @@ import { basename, dirname, extname, join, posix } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream as NodeStream } from 'node:stream/web'
-import type { PeersHost } from '../server/peers'
+import type { PeersHost } from '../server/peerTypes'
 import { WrongFile, type FileStore, type Sql } from '../server/ports'
-import { takenAt, type Media, type MediaProps } from '../model/media'
+import { differsInside, takenAt, type Media, type MediaProps } from '../model/media'
 import { OWN } from './config'
 import { MOST, type Bucket } from './r2'
 
@@ -197,6 +197,7 @@ export function archiveFiles(folder: string, sql: Sql, kept: (id: string, sums: 
       const m = entryOf(id), sums = await sumsOf(path)
       // what is not a checksum was given by somebody else: at least its size has to be right
       if (!m || (/^(\d+-)?[0-9a-f]{64}$/.test(m.hash) ? m.hash !== sums.hash : m.size !== sums.size)) throw new WrongFile(`not the file of ${id}`)
+      if (differsInside({ hash: sums.sum }, { hash: m.hash, props: JSON.parse(m.props) as MediaProps })) throw new WrongFile(`not the file of ${id}`)
       // as entries have it, also if that is none
       const mine = { ...sums, hash: m.hash }
       if (own_.on) {

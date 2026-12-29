@@ -1,6 +1,6 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, powerMonitor, session, shell as os, systemPreferences, Tray, type MenuItemConstructorOptions } from 'electron'
 import { createHash, X509Certificate } from 'node:crypto'
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { certificateFile } from '../archive/certificate'
@@ -58,12 +58,21 @@ export function start(shell: Shell) {
 
   let win: BrowserWindow | undefined, open: DesktopState['open'] = false, ending = false
   const helper = join(process.resourcesPath, 'helper')
+  const log = mac ? join(homedir(), 'Library/Logs/Contacts Archiv.log') : join(shell.home, 'archiv.log')
+  /** Into the same file as what the server says: why something ended is looked up there. */
+  const note = (text: string) => {
+    try {
+      appendFileSync(log, `${new Date().toISOString()} ${text}\n`)
+    } catch {
+      // nowhere to write it
+    }
+  }
   const server = new LocalServer({
     lang: locale,
     file: join(shell.dir, 'server.mjs'),
     helper: mac && existsSync(helper) ? helper : undefined,
     config,
-    log: mac ? join(homedir(), 'Library/Logs/Contacts Archiv.log') : join(shell.home, 'archiv.log'),
+    log,
     changed: () => changed(),
   })
   const updates = new Updates(shell, SITE, ((url: string, o: RequestInit) => session.defaultSession.fetch(url, o)) as typeof fetch, () => changed())
@@ -177,6 +186,11 @@ export function start(shell: Shell) {
   /** The first time without the internet: nothing is here yet. */
   const nothing = () =>
     `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html><meta name="color-scheme" content="light dark"><title>Contacts</title><style>body{font:15px system-ui;height:100vh;margin:0;display:grid;place-content:center;justify-items:center;gap:12px}</style><p>${tr('desktop.no-page')}</p><a href="${SITE}/">${tr('desktop.again')}</a><script>addEventListener('online',()=>location.href=${JSON.stringify(`${SITE}/`)})</script>`)}`
+  /** The page ended again and again: it is not started by itself any more. */
+  const ended = () =>
+    `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html><meta name="color-scheme" content="light dark"><title>Contacts</title><style>body{font:15px system-ui;height:100vh;margin:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center}p{margin:0;max-width:26em}small{opacity:.6}</style><p>${tr('desktop.ended')}</p><small>${log.replace(homedir(), '~')}</small><a href="${SITE}/">${tr('desktop.again')}</a>`)}`
+  /** when the page of the window ended by itself, the last times */
+  let endings: number[] = []
   function show() {
     if (win) {
       if (win.isMinimized()) win.restore()
@@ -204,7 +218,15 @@ export function start(shell: Shell) {
       outside(url)
       return { action: 'deny' }
     })
-    c.on('render-process-gone', (_, about) => about.reason !== 'clean-exit' && !w.isDestroyed() && c.reload())
+    c.on('render-process-gone', (_, about) => {
+      if (about.reason === 'clean-exit') return
+      note(`the window ended: ${about.reason} (${about.exitCode})`)
+      if (w.isDestroyed()) return
+      const now = Date.now()
+      endings = [...endings.filter((t) => now - t < 5 * 60_000), now]
+      // what it does by itself ends it: after the second time the page leaves that file alone (src/model/crashGuard.ts). If it still goes on, starting it again only does the same
+      void (endings.length > 4 ? c.loadURL(ended()) : c.reload())
+    })
     c.on('context-menu', (_, p) => {
       const items: MenuItemConstructorOptions[] = [
         ...p.dictionarySuggestions.map((word) => ({ label: word, click: () => c.replaceMisspelling(word) })),
@@ -269,6 +291,16 @@ export function start(shell: Shell) {
   // ---------------------------------------------------------------- from start to end
 
   process.on('uncaughtException', (err) => console.error(err))
+  // the one that draws, or one that plays a video
+  app.on('child-process-gone', (_, about) => about.reason !== 'clean-exit' && note(`${about.name ?? about.type} ended: ${about.reason} (${about.exitCode})`))
+  // much more memory than usual is written down before it is too much, with whose it is
+  let most = 2_000_000
+  const memory = setInterval(() => {
+    const all = app.getAppMetrics().map((p) => ({ what: p.name ?? p.type, kb: p.memory.workingSetSize })).sort((a, b) => b.kb - a.kb)
+    if (!all[0] || all[0].kb < most * 1.25) return
+    most = all[0].kb
+    note(`memory: ${all.slice(0, 3).map((p) => `${p.what} ${(p.kb / 1_048_576).toFixed(1)} GB`).join(', ')}`)
+  }, 30_000)
   app.on('window-all-closed', () => {})
   app.on('activate', () => show())
   app.on('second-instance', (_, argv) => (argv.includes('--quit') ? app.quit() : show()))
@@ -277,6 +309,7 @@ export function start(shell: Shell) {
     if (ending) return
     e.preventDefault()
     ending = true
+    clearInterval(memory)
     updates.stop()
     shell.ok()
     void server.stop().then(() => app.quit())

@@ -1,6 +1,6 @@
 import type { GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useRef } from 'react'
-import { geoEntry, onGeoChanged } from '@/model/geoCache'
+import { shownEntry, onGeoChanged } from '@/model/geoCache'
 import { focusBox } from '@/model/geoData'
 import { followTiles, maplibregl } from './mapEngine'
 import { followDark, mapStyle, placeData } from './mapStyle'
@@ -15,7 +15,7 @@ const POINT_ZOOM: Record<string, number> = { house: 17.5, street: 16, area: 13, 
 export default function PlaceMap({ placeKey, onMap }: { placeKey: string; onMap?: (map: maplibregl.Map | null) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const e = geoEntry(placeKey)
+    const e = shownEntry(placeKey)
     if (!e || !ref.current) return
     const map = new maplibregl.Map({
       container: ref.current,
@@ -29,7 +29,7 @@ export default function PlaceMap({ placeKey, onMap }: { placeKey: string; onMap?
       fadeDuration: 0,
     })
     const fit = () => {
-      const cur = geoEntry(placeKey)
+      const cur = shownEntry(placeKey)
       if (!cur) return
       const [w, s, east, n] = focusBox(cur)
       const tiny = Math.abs(east - w) < 0.0006 && Math.abs(n - s) < 0.0006
