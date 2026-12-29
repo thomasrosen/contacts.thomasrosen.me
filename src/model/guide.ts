@@ -49,6 +49,7 @@ export type Guide = {
   source?: string
   /** the first picture before everything else */
   cover?: string
+  coverWords?: string
   intro: Block[]
   /** what one needs: ingredients, tools */
   needs: Part[]
@@ -208,7 +209,10 @@ function read(raw: string, kind: GuideKind): Guide {
     top.before = top.before.filter((b) => b.t !== 'list')
   }
   const cover = top.before.find((b) => b.t === 'media')
-  if (cover?.t === 'media') guide.cover = cover.ids[0]
+  if (cover?.t === 'media') {
+    guide.cover = cover.ids[0]
+    if (cover.words) guide.coverWords = cover.words
+  }
   guide.intro = top.before.filter((b) => b !== cover)
   if (top.steps.length) guide.parts.push({ ...top, before: [] })
   rest.forEach((p, i) => (needed[i] ? guide.needs : guide.parts).push(p))

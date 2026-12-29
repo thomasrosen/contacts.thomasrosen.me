@@ -225,11 +225,20 @@ function StepCard({ step, place, ...at }: In & { step: Step; place: string }) {
 
 // ---------------------------------------------------------------- all of it
 
+/** What stands big at the top: the first picture before the rest; a table or a recording stays where it is. */
+function lead(g: Guide): { cover?: string; words?: string; intro: Block[] } {
+  if (!g.cover) return { intro: g.intro }
+  const intro: Block[] = [{ t: 'media', ids: [g.cover], words: g.coverWords }, ...g.intro], isPicture = (id: string) => !!mediaOf(id) && hasPicture(mediaOf(id)!)
+  // one that isn't there (yet) keeps its place
+  const at = isPicture(g.cover) || !mediaOf(g.cover) ? 0 : intro.findIndex((b) => b.t === 'media' && b.ids.length === 1 && isPicture(b.ids[0])), it = intro[at]
+  return it?.t === 'media' ? { cover: it.ids[0], words: it.words, intro: intro.filter((b) => b !== it) } : { intro }
+}
+
 const PEOPLE = /portion|person|serv/i
 export function GuideView({ m, guide, side }: { m: Media; guide: Guide; /** in the side pane */ side?: boolean }) {
   useMediaVersion()
   const root = useRef<HTMLElement>(null), Icon = GUIDE_ICONS[guide.kind], title = m.props.title || docTitle(m)
-  const at: In = { m, all: mediaInGuide(guide) }, needs = guide.kind === 'recipe' ? tr('guide.ingredients') : tr('guide.material')
+  const at: In = { m, all: mediaInGuide(guide) }, { cover, words, intro } = lead(guide), needs = guide.kind === 'recipe' ? tr('guide.ingredients') : tr('guide.material')
   // gone to from a timer, from the search or from a source
   const spot = useUi((u) => (u.docSpot?.media === m.id ? u.docSpot : null))
   useEffect(() => {
@@ -242,15 +251,15 @@ export function GuideView({ m, guide, side }: { m: Media; guide: Guide; /** in t
   }, [spot])
   return (
     <article ref={root} data-doc-text data-guide={guide.kind} className={cn('@container/guide mx-auto select-text', side ? 'grid gap-4' : 'max-w-6xl px-3 pb-24 sm:px-6')}>
-      {guide.cover && <Shown id={guide.cover} all={at.all} className={side ? 'aspect-video' : 'aspect-4/3 max-h-[60dvh] rounded-3xl @2xl/guide:aspect-21/9'} />}
+      {cover && <Shown id={cover} words={words} all={at.all} className={side ? 'aspect-video' : 'aspect-4/3 max-h-[60dvh] rounded-3xl @2xl/guide:aspect-21/9'} />}
       <header className={cn('grid gap-3', !side && 'py-6')} data-place="top">
         <p className="flex items-center gap-1.5 text-sm font-semibold text-(--guide-ink)">
           <Icon filled className="size-5" /> {guideName(guide.kind)}
         </p>
         <h1 className={cn('font-bold tracking-tight text-balance wrap-anywhere', side ? 'text-2xl' : 'text-3xl @2xl/guide:text-4xl')}>{title}</h1>
-        {guide.intro.length > 0 && (
+        {intro.length > 0 && (
           <div className="grid max-w-prose gap-3 text-base leading-relaxed text-foreground/85">
-            <Blocks {...at} place="top" label={title} blocks={guide.intro} />
+            <Blocks {...at} place="top" label={title} blocks={intro} />
           </div>
         )}
         {guide.details.length > 0 && (

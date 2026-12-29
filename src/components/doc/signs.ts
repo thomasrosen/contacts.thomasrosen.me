@@ -2,6 +2,7 @@ import { insertNewlineContinueMarkup } from '@codemirror/lang-markdown'
 import { syntaxTree } from '@codemirror/language'
 import { type ChangeSpec, EditorSelection, EditorState, Prec, type Range, StateEffect, StateField, type Transaction } from '@codemirror/state'
 import { Decoration, EditorView, keymap, WidgetType } from '@codemirror/view'
+import { frontEnd } from '@/model/guide'
 import { mentionsIn } from '@/model/writtenText'
 
 /*
@@ -43,7 +44,8 @@ export function signsIn(state: EditorState, a: number, b = a): Signs {
         const url = n.node.getChild('URL')
         if (url) out.pairs.push({ from: n.from, start: url.from, end: url.to, to: n.to })
       } else if (n.name === 'Escape') out.pairs.push({ from: n.from, start: n.from + 1, end: n.to, to: n.to })
-      else if (n.name === 'HorizontalRule') out.rules.push({ from: n.from, to: n.to })
+      // the first line of what a recipe says about itself is none
+      else if (n.name === 'HorizontalRule') (n.from || !frontEnd(doc.sliceString(0, Math.min(doc.length, 5000)))) && out.rules.push({ from: n.from, to: n.to })
       else if (n.name === 'HeaderMark') {
         if (space(n.to) > n.to && n.node.parent?.from === n.from) out.before.push({ from: n.from, to: space(n.to) })
       } else if (n.name === 'QuoteMark') out.before.push({ from: n.from, to: space(n.to) })

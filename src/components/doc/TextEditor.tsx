@@ -109,7 +109,7 @@ function looks(view: EditorView): DecorationSet {
   }
   // what a recipe says about itself stands at its top
   const front = isSpoken ? 0 : frontEnd(state.sliceDoc(0, Math.min(state.doc.length, 5000)))
-  for (let at = 0; at < front; at = state.doc.lineAt(at).to + 1) out.push(Decoration.line({ class: 'bg-foreground/5 px-3! text-sm text-muted-foreground first:rounded-t-xl' }).range(at))
+  for (let at = 0; at < front; at = state.doc.lineAt(at).to + 1) out.push(Decoration.line({ class: `bg-foreground/5 px-3! text-sm text-muted-foreground ${at === 0 ? 'rounded-t-xl pt-2!' : state.doc.lineAt(at).to + 1 >= front ? 'rounded-b-xl pb-2!' : ''}` }).range(at))
   const words = state.field(searched)
   for (const { from, to } of view.visibleRanges) {
     const text = state.sliceDoc(from, to)

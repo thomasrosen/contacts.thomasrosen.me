@@ -67,7 +67,8 @@ export function DocumentPage({ m }: { m: Media }) {
   // a recipe is read as one; "Bearbeiten" shows the text it is made of
   useMediaTexts()
   const guide = guideOf(m), edits = useGuideEdit((e) => e.id === m.id), read = guide && !edits
-  useEffect(() => () => useGuideEdit.setState((e) => (e.id === m.id ? { id: '' } : e)), [m.id])
+  // whoever comes back to it reads it again
+  useEffect(() => () => (useUi.getState().openPhoto === m.id ? undefined : useGuideEdit.setState((e) => (e.id === m.id ? { id: '' } : e))), [m.id])
   const writes = useWriting((w) => w.id === m.id), top = useSeenTop(compact && writes)
   const way = sendWay(m), { busy, share } = useShare(m)
   /** a text as it is now, not as it was uploaded */

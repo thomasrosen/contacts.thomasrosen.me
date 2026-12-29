@@ -1,6 +1,7 @@
 import { tr } from '../../i18n'
 import { dropPatch, originalsIn } from '../../model/copies'
-import { answerMaker, askedMakers, circleOf, hasPicture, isPicture, TAKEN, turnPatch, type Media, type MediaLink, type MediaPatch, type Shape } from '../../model/media'
+import { answerMaker, askedMakers, circleOf, docKind, hasPicture, isPicture, TAKEN, turnPatch, type Media, type MediaLink, type MediaPatch, type Shape } from '../../model/media'
+import { guideKind, withKind } from '../../model/guide'
 import { uid } from '../../model/ids'
 import { addPhoto, resolveWho } from '../../model/ops'
 import { labelPatch, labelsOn, mediaUse, unlabelPatch } from '../../model/mediaLabels'
@@ -32,6 +33,7 @@ const shows = maybe(
 const about = {
   title: maybe(text('Title.', { maxLength: 500 })),
   isNote: maybe(yes('Texts: true for a note (a yellow sheet, standing apart from the files), false for a document. For a note on a file, person or anything else use add_note.')),
+  readAs: maybe(oneOf(['text', 'recipe', 'instructions'], 'Markdown documents: shown as a recipe or as instructions, with what is needed, numbered steps, pictures and timers. It only sets the line "Art:" at the top of the text; how to write the rest stands in the instructions of this server.')),
   taken: maybe(moment('When it was taken, written or recorded.')),
   takenApprox: maybe(approx('For "taken".')),
   geo: maybe(geo),
@@ -86,6 +88,12 @@ const textNow = async (c: Context, m: Media) => {
   return file ? new TextDecoder().decode(file.data) : ''
 }
 
+/** The text as a recipe, as instructions or as neither. */
+const readAs = (text: string, as: NonNullable<About['readAs']>) => {
+  const kind = as === 'recipe' ? 'recipe' : as === 'instructions' ? 'howto' : null
+  return (guideKind(text) ?? null) === kind ? text : withKind(text, kind)
+}
+
 const MIMES = ['text/markdown', 'text/plain', 'text/csv', 'application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/wav', 'audio/ogg', 'audio/webm', 'video/mp4'] as const
 const MAX_FILE = 5_000_000
 const transcript = {
@@ -134,9 +142,10 @@ export const mediaActions = [
       const area = areaOfMedia({ name: i.name, mime: i.type })
       need(c, `${area}.write`, `${area}.read`)
       if ((i.text === undefined) === (i.base64 === undefined)) throw bad('Give either "text" or "base64"')
+      if (i.readAs && (i.type !== 'text/markdown' || i.text === undefined)) throw bad('Only the "text" of a Markdown document can be read as something')
       let data: Uint8Array
       try {
-        data = i.text !== undefined ? new TextEncoder().encode(i.text) : Uint8Array.from(atob(i.base64!.replace(/\s/g, '')), (x) => x.charCodeAt(0))
+        data = i.text !== undefined ? new TextEncoder().encode(i.readAs ? readAs(i.text, i.readAs) : i.text) : Uint8Array.from(atob(i.base64!.replace(/\s/g, '')), (x) => x.charCodeAt(0))
       } catch {
         throw bad('"base64" is not valid')
       }
@@ -199,6 +208,11 @@ export const mediaActions = [
       if (i.transcriptOf) await recording(c, i.transcriptOf)
       if (i.makerIs && i.madeBy) throw bad('Give either "madeBy" or "makerIs"')
       if (i.makerIs && !askedMakers(m).length) throw bad('There is no open question who made it')
+      if (i.readAs) {
+        if (docKind(await written(c, m.id)) !== 'text') throw bad('Only Markdown documents can be read as something')
+        const now = await textNow(c, m), then = readAs(now, i.readAs)
+        if (then !== now) await c.library.write(m.id, then)
+      }
       let out = await c.library.change(m.id, patchOf(c, i, m))
       if (i.makerIs) out = await c.library.change(m.id, answerMaker(m, c.user, i.makerIs === 'right'))
       if (i.turn) {
