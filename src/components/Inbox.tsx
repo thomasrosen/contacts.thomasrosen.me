@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { number, tr, type Key } from '@/i18n'
-import { Bell, Building, CalendarClock, ChevronDown, Files, Loader, Merge, Network, ScanFace, ScanSearch, Trash, Undo, X, type IconType } from '@/components/icons'
+import { Bell, Building, CalendarClock, ChevronDown, Files, Loader, MapPin, Merge, Network, ScanFace, ScanSearch, Trash, Undo, X, type IconType } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
@@ -15,8 +15,13 @@ import { scanAllFaces, seeAll, stopFaceScan, stopSeeing, useFaceScan } from '@/m
 import { answer, endsOf, pastItems, SORTS, type Item, type Past, type Sort } from '@/model/inbox'
 import { useInbox } from '@/model/inboxHere'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
-import { displayName, getThing, mergeThings, softDeleteThing, whoName } from '@/model/ops'
+import { displayName, getThing, kindOf, mergeThings, softDeleteThing, whoName } from '@/model/ops'
 import { redundantOrgLinks } from '@/model/orgCleanup'
+import { partSub, partTitle } from '@/model/placeLevels'
+import { keptPlace, type KnownPart } from '@/model/placeParts'
+import { mergePlaces, type Twins } from '@/model/placeTidy'
+import { partsText, placeInfo, placeTitle } from '@/model/places'
+import { KIND } from '@/model/schema'
 import { dateHint } from '@/model/stacks'
 import { useUi } from '@/state/ui'
 import { cleanupTile } from './CleanupParts'
@@ -30,6 +35,7 @@ import { IconButton } from './IconButton'
 import { KnownKin, VagueKin, whyKnown } from './KinshipCleanup'
 import { ListRow, RowText } from './ListRow'
 import { DoubleOrgLink, VagueOrgLink } from './OrgCleanup'
+import { PlaceRow } from './PlaceParts'
 import { DropOriginal, OriginalRows } from './photo/Originals'
 import { showPhoto } from './photo/open'
 import { MediaCrop } from './photo/MediaView'
@@ -51,6 +57,7 @@ const ABOUT: Record<Sort, { icon: IconType; title: Key }> = {
   double: { icon: Merge, title: 'duplicates.title' },
   kin: { icon: Network, title: 'settings.relatives' },
   org: { icon: Building, title: 'common.orgs' },
+  place: { icon: MapPin, title: 'common.places' },
   copies: { icon: Files, title: 'inbox.same-files' },
   date: { icon: CalendarClock, title: 'inbox.better-date' },
 }
@@ -173,8 +180,63 @@ function Body({ item, onAnswer }: Parameters<typeof InboxCard>[0]) {
     const double = item.twice && redundantOrgLinks(doc).find(({ l }) => l.id === id)
     return double ? <DoubleOrgLink {...double} onDone={done} /> : <VagueOrgLink linkId={id} onDone={choice} />
   }
+  if (item.sort === 'place') return item.twins ? <PlaceTwins twins={item.twins} onDone={done} /> : <LonelyPlace id={id} onDone={done} />
   if (item.sort === 'copies') return <SameFiles id={id} onDone={done} />
   return <OtherDate ids={item.ids} onDone={done} />
+}
+
+/** Two spellings of probably one place: whichever is kept, the addresses in the other are written like it from then on. */
+function PlaceTwins({ twins: { keep, other }, onDone }: { twins: Twins; onDone: () => void }) {
+  const { doc, user, select } = useApp()
+  const row = ({ part, n }: KnownPart) => (
+    <PlaceRow place={keptPlace(doc, part)} title={partTitle(part)} sub={[partSub(part), tr('placeCategories.n-addresses', { n })].filter(Boolean).join(' · ')} onOpen={() => select({ kind: 'adr', facet: part.facet, parts: part.parts })} />
+  )
+  const merge = (from: KnownPart, into: KnownPart) => {
+    mergePlaces(doc, user, from.part, into.part)
+    onDone()
+  }
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">{tr('inbox.places-same')}</p>
+      <div className="-mx-3 divide-y border-y">
+        {row(keep)}
+        {row(other)}
+      </div>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button size="sm" variant="secondary" className="max-w-full" onClick={() => merge(keep, other)}>
+          <span className="truncate">{tr('inbox.place-keep', { name: partTitle(other.part) })}</span>
+        </Button>
+        <Button size="sm" className="max-w-full" onClick={() => merge(other, keep)}>
+          <Merge /> <span className="truncate">{tr('inbox.place-keep', { name: partTitle(keep.part) })}</span>
+        </Button>
+      </div>
+    </>
+  )
+}
+
+/** A place something is kept about that no address lies in any more. */
+function LonelyPlace({ id, onDone }: { id: string; onDone: () => void }) {
+  const { doc, user } = useApp(), t = getThing(doc, id)
+  if (!t) return null
+  const place = placeInfo(doc, id, t)
+  return (
+    <>
+      <div className="-mx-3 border-y">
+        <PlaceRow place={place} sub={[partsText(place.parts), tr('inbox.place-empty')].filter((x) => x && x !== placeTitle(place)).join(' · ')} />
+      </div>
+      <Button
+        size="sm"
+        variant="secondary"
+        className="justify-self-end"
+        onClick={() => {
+          softDeleteThing(doc, user, id)
+          onDone()
+        }}
+      >
+        <Trash /> {tr('common.delete')}
+      </Button>
+    </>
+  )
 }
 
 /** One file with several originals: which one can go. */
@@ -298,7 +360,8 @@ function PastGroup() {
 
 function PastRow({ p }: { p: Past }) {
   const { doc, user } = useApp(), Icon = ABOUT[p.sort].icon
-  const names = [...new Set([...endsOf(doc, p.ids).map((id) => displayName(getThing(doc, id))), ...p.ids.slice(0, 1).map((id) => mediaOf(id)?.props.title || mediaOf(id)?.name)])].filter(Boolean).join(', ')
+  const nameOf = (id: string) => (kindOf(getThing(doc, id)) === KIND.place ? placeTitle(placeInfo(doc, id)) : displayName(getThing(doc, id)))
+  const names = [...new Set([...endsOf(doc, p.ids).map(nameOf), ...p.ids.slice(0, 1).map((id) => mediaOf(id)?.props.title || mediaOf(id)?.name)])].filter(Boolean).join(', ')
   const back = () => {
     if (p.sort === 'double') keepApart(doc, p.ids, false)
     answer(doc, user, p.key, undefined, p.since || Date.now())

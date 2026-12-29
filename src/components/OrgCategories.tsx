@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import { kindOf, removeProp } from '@/model/ops'
-import { addOrgCategory, categoriesOf, entryPeriod, labelsFor, orgsByCategory, peopleByCategory, type OrgCategoryEntry } from '@/model/places'
+import { addOrgCategory, categoriesOf, entryPeriod, labelsFor, orgsByCategory, peopleByCategory, placesByCategory, type LabelFor, type OrgCategoryEntry } from '@/model/places'
 import { KIND, type YThing } from '@/model/schema'
 import { useReadOnly } from './Grouped'
 import { cn } from '@/lib/utils'
@@ -13,13 +13,13 @@ import { Mark } from './Mark'
 import { PeriodFields } from './PeriodFields'
 import { CategoryPicker } from './PlaceParts'
 
-/** One label at the top of an organisation or person; a tap says from when to when, and leads to all that have it. */
+/** One label at the top of an organisation, person or place; a tap says from when to when, and leads to all that have it. */
 function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntry }) {
   const { doc, user, select } = useApp()
   const [open, setOpen] = useState(false)
   const { prop, propId } = entry
   const [span] = entryPeriod(entry).split(' · ')
-  const n = (orgsByCategory(doc).get(entry.id)?.length ?? 0) + (peopleByCategory(doc).get(entry.id)?.length ?? 0)
+  const n = [orgsByCategory, peopleByCategory, placesByCategory].reduce((sum, by) => sum + (by(doc).get(entry.id)?.length ?? 0), 0)
   const read = useReadOnly()
   const chip = (
     <>
@@ -62,23 +62,26 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
   )
 }
 
-/** What an organisation is, or a person, under the name. People only have this once there are labels for them. */
-export function OrgCategoriesRow({ thing }: { thing: YThing }) {
+/**
+ * What an organisation is, or a person or a place, under the name. People only have this once there are labels for them.
+ * A place nothing is kept about yet has no thing: `make` makes it when it gets its first label.
+ */
+export function OrgCategoriesRow({ thing, make }: { thing: YThing | undefined; make?: () => YThing }) {
   const { doc, user } = useApp()
   const categories = categoriesOf(doc, thing)
   const read = useReadOnly()
-  const use = kindOf(thing) === KIND.person ? 'person' : 'org'
+  const kind = kindOf(thing), use: LabelFor = !thing || kind === KIND.place ? 'place' : kind === KIND.person ? 'person' : 'org'
   if (!categories.length && (read || (use === 'person' && !labelsFor(doc, use).length))) return null
   return (
     <div className="mt-2 flex max-w-full flex-wrap items-start justify-center gap-2">
-      {categories.map((c) => (
+      {thing && categories.map((c) => (
         <CategoryBadge key={c.propId} thing={thing} entry={c} />
       ))}
       {!read && <CategoryPicker
         use={use}
         // one it had before can come back: only what it is now is taken
         exclude={categories.filter((c) => !c.past).map((c) => c.id)}
-        onPick={(c) => addOrgCategory(doc, user, thing, c)}
+        onPick={(c) => (thing ?? make) && addOrgCategory(doc, user, thing ?? make!(), c)}
         className={cn('flex h-8 items-center gap-1 rounded-full text-sm text-primary hover:bg-black/5 dark:hover:bg-white/10', categories.length ? 'w-8 justify-center' : 'px-3')}
       >
         <Plus className="size-4" aria-label={tr('common.category-add')} />

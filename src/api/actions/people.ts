@@ -9,7 +9,7 @@ import { copySources, editSource, removeSource, sourcesOf, tidySource, type NewS
 import { thingRank } from '../../model/fuzzy'
 import { extraOf } from '../../model/address'
 import { everything, field, link, nameOf, ref, sentence } from '../describe'
-import { addField, addSources, checkedSource, checkedValue, checkSaysWhere, extras, fieldChange, keptLabel, newField, SINGLE, source, sources } from '../given'
+import { addField, addSources, checkedSource, checkedValue, checkSaysWhere, extras, fieldChange, keptLabel, newField, setGeo, SINGLE, source, sources } from '../given'
 import { areaOfKind, type Permission } from '../permissions'
 import { action, ApiError, areaOf, bad, media, mediaName, need, thing, type Context } from '../run'
 import { approx, date, id, list, maybe, object, oneOf, text, yes } from '../schema'
@@ -129,6 +129,7 @@ export const people = [
       if (label !== undefined) setProp(c.doc, c.user, t, i.field, 'label', keptLabel(c, kindOf(t), stored, label))
       if (comment !== undefined) setProp(c.doc, c.user, t, i.field, 'comment', comment)
       for (const [k, v] of Object.entries(extra)) setProp(c.doc, c.user, t, i.field, k, v)
+      setGeo(c, t, i.field, i.change.geo)
       await addSources(c, p, i.sources)
       return field(c, i.field, p, true)
     },
@@ -335,7 +336,7 @@ export const people = [
     about: 'Skips a notification of get_notifications for everybody because nobody is interested in it, or says that it was done. Nothing else changes, and it can be brought back.',
     effect: 'change',
     needs: ['lists.write'],
-    input: object({ notification: text('"notification" from get_notifications.', { pattern: '^(double|kin|org|copies|date):.+$' }), answer: oneOf(['skipped', 'done', 'open'] as const, 'open: brings it back.') }),
+    input: object({ notification: text('"notification" from get_notifications.', { pattern: '^(double|kin|org|place|copies|date):.+$' }), answer: oneOf(['skipped', 'done', 'open'] as const, 'open: brings it back.') }),
     run: (c, i) => {
       answer(c.doc, c.user, i.notification, i.answer === 'open' ? undefined : i.answer)
       return { notification: i.notification, answer: i.answer }
