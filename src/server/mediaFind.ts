@@ -4,7 +4,6 @@ import { COLOR_LABELS, labelIds } from '../model/mediaLabels'
 import { FAR, stays, type Counts, type Find, type Found, type Piles, type PilesOf, type Rest, type Years } from '../model/mediaFar'
 import { pilesOf, scopeKey, type GuidePhotos, type Pile, type PileType } from '../model/piles'
 import { guessMakers, makerGroups, traitsOf, type MakerGroup, type MakersOf, type MakerTraits } from '../model/makers'
-import { telling } from '../model/pileUnits'
 import { parseGeo } from '../model/places'
 import { isShot } from '../model/screenshots'
 import { fold } from '../model/text'
@@ -37,7 +36,7 @@ const VERSION = 6
 const STACKS_SINCE = 5
 const PAGE = 500
 /** The same for `find_about` alone. */
-const ABOUT = 1
+const ABOUT = 2
 /** and for `find_maker`: when `traitsOf` says something else */
 const MAKER = 1
 
@@ -172,7 +171,7 @@ export class MediaFind {
     const { sql } = this.host
     return this.follow('about', ABOUT, 'id TEXT PRIMARY KEY, at INTEGER NOT NULL, dated INTEGER NOT NULL, lng REAL, lat REAL, type TEXT NOT NULL, title TEXT NOT NULL, about TEXT NOT NULL', (m) => {
       const type = m.purged || m.deletedAt ? '' : typeOf(m), spot = m.props.geo ? parseGeo(m.props.geo) : undefined
-      if (type) sql.exec('INSERT OR REPLACE INTO find_about (id, at, dated, lng, lat, type, title, about) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', m.id, sortTime(m), datedOf(m), spot?.[0] ?? null, spot?.[1] ?? null, type, telling(m), aboutText(m))
+      if (type) sql.exec('INSERT OR REPLACE INTO find_about (id, at, dated, lng, lat, type, title, about) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', m.id, sortTime(m), datedOf(m), spot?.[0] ?? null, spot?.[1] ?? null, type, m.props.title?.trim() ?? '', aboutText(m))
       else sql.exec('DELETE FROM find_about WHERE id = ?', m.id)
     })
   }
@@ -256,9 +255,9 @@ export class MediaFind {
   }
   private piled = new Map<string, { of: string; items: (string | Pile)[]; hash: string }>()
   /** Stacks in stacks (src/model/piles.ts), from the biggest on. `known`: what is asked for is only sent if it is something else. */
-  async piles({ events, front, labels, now = [], known, files = false, by = 'date' }: PilesOf): Promise<Piles> {
+  async piles({ events, front, labels, now = [], places = [], known, files = false, by = 'date' }: PilesOf): Promise<Piles> {
     await this.learn()
-    const { sql } = this.host, key = scopeKey({ files, by }), of = JSON.stringify([this.state('about-seq'), this.stacks.state(), front, labels, now, events])
+    const { sql } = this.host, key = scopeKey({ files, by }), of = JSON.stringify([this.state('about-seq'), this.stacks.state(), front, labels, now, places, events])
     if (this.piled.get(key)?.of !== of) {
       type Row = { id: string; at: number; dated: number; lng: number | null; lat: number | null; type: PileType; title: string; about: string }
       const who = new Map(now), all = labels && new Set(labels.all), found = labels && { media: new Set(labels.media), file: new Set(labels.file) }
@@ -293,6 +292,7 @@ export class MediaFind {
         events: events.map((e) => ({ ...e, ids: linked.get(e.id) ?? [] })),
         // the recipe lies with its photos
         guides: this.host.guides(labels?.guides).map((g) => (files ? { ...g, ids: [...g.ids, g.id] } : g)),
+        places,
         better: this.stacks.better(front),
         files,
         by,
