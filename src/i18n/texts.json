@@ -1460,6 +1460,22 @@
       "de-DE": "Im Ordner liegen schon Dateien. Es geht nur weiter, wenn sie nach Datum sortiert werden dürfen (--sort true).",
       "en-GB": "There are files in the folder already. It only goes on if they may be sorted by date (--sort true)."
     },
+    "archive.speech-failed": {
+      "de-DE": "Das Modell für Transkripte ließ sich nicht laden. Der nächste Versuch kommt von selbst.",
+      "en-GB": "The transcription model could not be loaded. It will try again by itself."
+    },
+    "archive.speech-loading": {
+      "de-DE": "Lädt das Modell für Transkripte: {part} %",
+      "en-GB": "Loading the transcription model: {part}%"
+    },
+    "archive.speech-no-room": {
+      "de-DE": "Kein Platz für das Modell für Transkripte",
+      "en-GB": "No space for the transcription model"
+    },
+    "archive.speech-unknown": {
+      "de-DE": "Dieses Modell läuft auf diesem Computer nicht.",
+      "en-GB": "This model does not run on this computer."
+    },
     "archive.state-failed": {
       "de-DE": "Lässt sich nicht starten",
       "en-GB": "Can’t start"
@@ -1579,6 +1595,10 @@
     "audio.transcribe": {
       "de-DE": "Transkribieren",
       "en-GB": "Transcribe"
+    },
+    "audio.transcribing": {
+      "de-DE": "Schreibt mit … {part} %",
+      "en-GB": "Transcribing … {part}%"
     },
     "audio.transcript": {
       "de-DE": "Transkript",
@@ -4442,6 +4462,38 @@
     "desktop.sort-yes": {
       "de-DE": "Ja, ersetzen",
       "en-GB": "Yes, Replace"
+    },
+    "desktop.speech": {
+      "de-DE": "Transkripte",
+      "en-GB": "Transcripts"
+    },
+    "desktop.speech-about": {
+      "de-DE": "Schreibt auf diesem Computer auf, was in Aufnahmen und Videos gesagt wird. Nichts davon geht ins Internet, und neue Transkripte entstehen von selbst.",
+      "en-GB": "Writes down on this computer what is said in recordings and videos. None of it goes to the internet, and new transcripts are made by themselves."
+    },
+    "desktop.speech-off": {
+      "de-DE": "Nicht auf diesem Computer",
+      "en-GB": "Not on this computer"
+    },
+    "desktop.speech-off-about": {
+      "de-DE": "Die Cloud schreibt Transkripte nur auf Wunsch.",
+      "en-GB": "The cloud only writes transcripts on request."
+    },
+    "desktop.speech-parakeet": {
+      "de-DE": "Empfohlen, weil schnell. Deutsch, Englisch und 23 weitere europäische Sprachen.",
+      "en-GB": "Recommended because it is fast. German, English and 23 other European languages."
+    },
+    "desktop.speech-ready": {
+      "de-DE": "Installiert.",
+      "en-GB": "Installed."
+    },
+    "desktop.speech-size": {
+      "de-DE": "Lädt einmal {size}.",
+      "en-GB": "Downloads {size} once."
+    },
+    "desktop.speech-whisper": {
+      "de-DE": "Etwas genauer, aber langsamer. Rund 100 Sprachen.",
+      "en-GB": "A little more accurate, but slower. About 100 languages."
     },
     "desktop.status": {
       "de-DE": "Status",

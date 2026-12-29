@@ -22,6 +22,10 @@ A transcript is a [document](help:markdown) of its own that belongs to a recordi
 
 Start a new line when somebody else speaks, otherwise about every 30 seconds.
 
+## Reading along word by word
+
+If a model on a [server of your own](help:servers) wrote the transcript, the word that is being said lights up while playing. This still works after words were corrected. In transcripts written by hand, only the entry is marked.
+
 ## Unknown speakers
 
 “Speaker 1” and “Speaker 2” are voices without a name. Above the transcript the app asks who they are and then changes the name everywhere.

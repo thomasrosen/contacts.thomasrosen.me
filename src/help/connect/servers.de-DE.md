@@ -9,7 +9,7 @@ see: import-export, tidy-up
 
 Das ganze Adressbuch liegt auf jedem Gerät. Ansehen, suchen, hinzufügen und ändern geht immer. Sobald wieder Internet da ist, gleicht die App ab. Haben zwei dasselbe Feld geändert, gilt eine der Änderungen, die andere steht im Verlauf.
 
-Internet braucht es für Originale von Fotos und Videos, die nicht auf dem Gerät liegen, für Satellitenbilder und fürs Transkribieren.
+Internet braucht es für Originale von Fotos und Videos, die nicht auf dem Gerät liegen, für Satellitenbilder und fürs Transkribieren ohne eigenen Server.
 
 ## Wer was sieht
 
@@ -18,6 +18,11 @@ Wer das Passwort hat, sieht alles. Einstellungen > Server zeigt die angemeldeten
 ## Eigener Server
 
 Neben der Cloud kann ein eigener Computer das Adressbuch und die Originale aller Dateien aufheben. Dafür gibt es die Desktop-App. Unter Einstellungen > Server werden Server verbunden.
+
+Er kann auch aufschreiben, was in [Aufnahmen](help:recordings) und Videos gesagt wird, ohne Cloud. In den Einstellungen der Desktop-App steht dafür „Transkripte“ mit zwei Modellen, die einmal geladen werden (etwa 600 MB):
+
+- **Parakeet:** schnell, 25 europäische Sprachen, auf Mac, Windows und Linux
+- **Whisper:** etwas genauer, rund 100 Sprachen, nur auf Macs mit Apple-Chip
 
 ## Sicherungen
 
