@@ -20,7 +20,7 @@ Bei „Stimmt nicht“ wird die Person für dieses Foto nicht mehr vorgeschlagen
 - **Gleiche Handys**: Die Nummer im Dateinamen hilft, sie zu unterscheiden.
 - **Selfies**: Wer darauf ist, hat es wahrscheinlich gemacht.
 - **Wer darauf ist**: Auf Fotos der eigenen Rückkamera ist man selten selbst. Wer das öfter macht und bestätigt, wird auch dabei vorgeschlagen.
-- **Art der Aufnahme**: Format, Objektiv, Blitz, Dateiname und [Labels](help:labels).
+- **Art der Aufnahme**: Format, Objektiv, Blitz, Dateiname und [Kategorien](help:labels).
 
 Jede Antwort verbessert die übrigen Vorschläge.
 

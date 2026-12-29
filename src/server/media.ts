@@ -12,7 +12,7 @@ import { transcriptText } from '../model/transcript'
 import { fromBase64, MediaTexts } from './mediaText'
 import { factsTable, matchFacts } from './facts'
 import type { Find, Many, PilesOf, Similar } from '../model/mediaFar'
-import { guideLabel } from '../model/mediaLabels'
+import { guideLabel, labelId } from '../model/mediaLabels'
 import type { MakersOf } from '../model/makers'
 import type { GuidePhotos } from '../model/piles'
 import { Homes, type ServerInfo } from './homes'
@@ -129,7 +129,7 @@ export class MediaLibrary {
   readonly homes: Homes
   constructor(host: MediaHost) {
     this.host = host
-    this.finder = new MediaFind({ sql: host.sql, transaction: host.transaction, rows: (where, ...args) => this.rows(where, ...args), guides: () => this.guides(), mentions: () => this.texts.mentions() })
+    this.finder = new MediaFind({ sql: host.sql, transaction: host.transaction, rows: (where, ...args) => this.rows(where, ...args), guides: (labels) => this.guides(labels), mentions: () => this.texts.mentions() })
     const { sql } = host
     sql.exec(`CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, seq INTEGER NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, hash TEXT NOT NULL,
       w INTEGER, h INTEGER, ready INTEGER NOT NULL DEFAULT 0, preview TEXT NOT NULL DEFAULT 'wait', props TEXT NOT NULL DEFAULT '{}',
@@ -303,12 +303,12 @@ export class MediaLibrary {
   }
   /** Another entry of the same file. A text is none: it may have been written on since. */
   sameFile = (m: Media): Media | undefined => (m.props.written || m.hash.length < 64 ? undefined : this.rows(`WHERE hash = ? AND id != ? AND purged = 0 AND props NOT LIKE '%"written":true%'`, m.hash, m.id).find((x) => !differsInside(m, x)))
-  /** Recipes and instructions with the photos in them, or they were taken from. */
-  private guides(): GuidePhotos[] {
-    const by = new Map<string, string[]>()
+  /** Recipes and instructions with the photos in them, or they were taken from; `labels`: those that make a text one, an app before 1.38.0 does not say. */
+  private guides(labels = [labelId('recipe'), labelId('howto')]): GuidePhotos[] {
+    const is = new Map(labels.map((id) => [id, 'recipe' as const])), by = new Map<string, string[]>()
     for (const { thing, media } of this.host.sql.exec<{ thing: string; media: string }>(`SELECT x.thing, x.media FROM media_mentions x CROSS JOIN media m ON m.id = x.thing WHERE m.purged = 0 AND m.deleted_at IS NULL`)) by.set(media, [...(by.get(media) ?? []), thing])
     return [...by].flatMap(([id, ids]) => {
-      const m = ids.length > 1 ? this.get(id) : undefined, text = m && !m.deletedAt && !m.purged && guideLabel(m) && this.texts.written(id)
+      const m = ids.length > 1 ? this.get(id) : undefined, text = m && !m.deletedAt && !m.purged && guideLabel(m, is) && this.texts.written(id)
       return text ? [{ id, name: m.props.title || /^#\s+(.+)$/m.exec(text)?.[1].trim() || m.name.replace(/\.[a-z0-9]{1,5}$/i, ''), ids }] : []
     })
   }

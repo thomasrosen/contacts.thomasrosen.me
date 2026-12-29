@@ -2,6 +2,7 @@ import type * as Y from 'yjs'
 import { guideIn, needsIn } from './guide'
 import type { Media } from './media'
 import { guideLabel } from './mediaLabels'
+import { guideLabels } from './places'
 import { foundIn, textOf, type FileName } from './textFind'
 import { stem, topicFor } from './topics'
 
@@ -12,7 +13,7 @@ import { stem, topicFor } from './topics'
 
 /** Names of ingredients or material that nothing in the address book has. */
 export function newNeeds(doc: Y.Doc, m: Media, parts: { text: string }[], files?: FileName[]): string[] {
-  const kind = guideLabel(m), needs = kind ? needsIn(guideIn(textOf(parts), kind)) : []
+  const kind = guideLabel(m, guideLabels(doc)), needs = kind ? needsIn(guideIn(textOf(parts), kind)) : []
   if (!needs.some((n) => n.names.length && !n.ids.length)) return []
   const known = foundIn(doc, m, parts, files).filter((f) => f.kind === 'thing').map((f) => stem(f.words)), out = new Map<string, string>()
   for (const n of needs) if (!n.ids.length) for (const name of n.names) if (!known.includes(stem(name)) && !out.has(stem(name))) out.set(stem(name), name)

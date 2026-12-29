@@ -125,7 +125,7 @@ function SyncBadge() {
 
 /** Round button with your own picture, left of the search: settings, import/export, sign out. */
 export function UserMenu({ onMessage, className }: { onMessage: (m: string) => void; className?: string }) {
-  const { doc, user, selection, select, openCategories, openRoles, openGenerations, openPlaceCategories, openSocialServices, switchUser } = useApp()
+  const { doc, user, selection, select, openCategories, openRoles, openGenerations, openSocialServices, switchUser } = useApp()
   const myId = resolveWho(doc, user)
   const me = getThing(doc, myId)
   const myName = whoName(doc, user)
@@ -178,11 +178,8 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
               <Tags /> {tr('common.categories')}
             </MenuSubTrigger>
             <MenuSubContent className="w-64">
-              <MenuItem onClick={openCategories}>
+              <MenuItem onClick={() => openCategories()}>
                 <Tags /> {tr('common.categories')}
-              </MenuItem>
-              <MenuItem onClick={() => openPlaceCategories()}>
-                <MapPinned /> {tr('common.labels')}
               </MenuItem>
               <MenuItem onClick={openRoles}>
                 <Briefcase /> {tr('common.roles')}

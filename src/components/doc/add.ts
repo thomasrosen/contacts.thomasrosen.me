@@ -1,7 +1,7 @@
 import { tr } from '@/i18n'
 import { create } from 'zustand'
 import type { GuideKind } from '@/model/guide'
-import { GUIDE_LABELS } from '@/model/mediaLabels'
+import { labelForGuide } from '@/model/documents'
 import { docKind, isNote } from '@/model/media'
 import { addFile, expectFiles, mediaOf } from '@/model/mediaStore'
 import { addText } from '@/model/mediaText'
@@ -62,11 +62,9 @@ export async function newText(user: string, things: string[] = []) {
   openNew(await addText({ name: tr('docAdd.text-file'), by: user, links: links(things) }))
 }
 
-/** A text with the label of a recipe or of instructions, and everything one usually says in them, to fill in. */
+/** An empty text with the label of a recipe or of instructions: how it is written is free (guide.ts). */
 export async function newGuide(kind: GuideKind, user: string, things: string[] = []) {
-  const recipe = kind === 'recipe', guideWord = recipe ? tr('guide.recipe') : tr('guide.howto'), details = recipe ? [tr('guide.servings'), tr('guide.preparation'), tr('guide.cooking')] : [tr('guide.duration')]
-  const text = `# ${guideWord}\n\n${details.map((d) => `${d}: `).join('\n')}\n\n## ${recipe ? tr('guide.ingredients') : tr('guide.material')}\n\n- \n\n## ${recipe ? tr('guide.method') : tr('guide.steps')}\n\n1. \n\n${tr('common.source')}: `
-  const id = await addText({ name: recipe ? tr('docAdd.recipe-file') : tr('docAdd.howto-file'), text, by: user, props: { labels: [GUIDE_LABELS[kind]] }, links: links(things) })
+  const id = await addText({ name: kind === 'recipe' ? tr('docAdd.recipe-file') : tr('docAdd.howto-file'), by: user, props: { labels: [labelForGuide(kind)] }, links: links(things) })
   useAsMarkdown.setState({ id })
   openNew(id)
 }

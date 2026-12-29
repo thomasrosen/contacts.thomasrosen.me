@@ -22,7 +22,7 @@ import { UsageFooter } from './Usage'
 const everyFile = () => library().live
 /** Everything with one label: people, organisations (or only those somebody has among their addresses), photos and files. */
 export function OrgCategoryPage({ id }: { id: string }) {
-  const { doc, filter, clickThing, openPlaceCategories, setMainView } = useApp()
+  const { doc, filter, clickThing, openCategories, setMainView } = useApp()
   const labels = useLabelCounts(doc, everyFile)
   const [who, setWho] = useState('')
   const t = getThing(doc, id)
@@ -65,7 +65,7 @@ export function OrgCategoryPage({ id }: { id: string }) {
               <Images /> {tr('orgCategoryPage.media', { n: media })}
             </Button>
           )}
-          <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={() => openPlaceCategories()}>
+          <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={() => openCategories(undefined, id)}>
             <Settings2 /> {tr('common.edit')}
           </Button>
         </div>

@@ -41,7 +41,7 @@ const ABOUT = 1
 /** and for `find_maker`: when `traitsOf` says something else */
 const MAKER = 1
 
-type Host = { sql: Sql; transaction: <T>(f: () => T) => T; rows: (where: string, ...args: SqlValue[]) => Media[]; /** the recipes and guides with their photos */ guides: () => GuidePhotos[]; /** who and what is mentioned in which text */ mentions: () => { thing: string; media: string }[] }
+type Host = { sql: Sql; transaction: <T>(f: () => T) => T; rows: (where: string, ...args: SqlValue[]) => Media[]; /** the recipes and guides with their photos */ guides: (labels?: string[]) => GuidePhotos[]; /** who and what is mentioned in which text */ mentions: () => { thing: string; media: string }[] }
 type Row = { id: string; at: number; w: number | null; h: number | null; ok: number; n: number; lng: number; lat: number }
 /** Spots on it nobody said yet who or what it is (as `unnamedIn`, model/unnamed.ts). */
 const unnamedOn = (m: Media) => openFaces(m).length + m.links.filter((l) => !l.thing && l.shape).length
@@ -292,7 +292,7 @@ export class MediaFind {
         series: [...this.stacks.series(), ...(by === 'type' ? [] : pairs)],
         events: events.map((e) => ({ ...e, ids: linked.get(e.id) ?? [] })),
         // the recipe lies with its photos
-        guides: this.host.guides().map((g) => (files ? { ...g, ids: [...g.ids, g.id] } : g)),
+        guides: this.host.guides(labels?.guides).map((g) => (files ? { ...g, ids: [...g.ids, g.id] } : g)),
         better: this.stacks.better(front),
         files,
         by,

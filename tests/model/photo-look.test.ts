@@ -3,12 +3,12 @@ import * as Y from 'yjs'
 import { filteredMedia, searchMedia } from '@/model/mediaFilter'
 import { EMPTY_FILTER, filteredIds } from '@/model/filter'
 import { applyPatch, type Media, type MediaProps } from '@/model/media'
-import { foundLabels, isReceipt, labelId, labelPatch, labelsOn, MODELS, unlabelPatch } from '@/model/mediaLabels'
+import { foundLabels, guideLabel, isReceipt, labelId, labelPatch, labelsOn, MODELS, unlabelPatch } from '@/model/mediaLabels'
 import { createThing } from '@/model/ops'
 import { colorName, colorNames, hasColor, mainColors, parseColor } from '@/model/photoColors'
 import { alike } from '@/model/photoLook'
 import { packVector, unpackVector } from '@/model/photoVector'
-import { createOrgCategory, ensurePlaceCategories, labelsFor, orgCategories, setLabelUses } from '@/model/places'
+import { createOrgCategory, ensurePlaceCategories, guideLabelId, guideLabels, labelsFor, needsPlaceCategories, orgCategories, renameOrgCategory, setLabelGuide, setLabelUses } from '@/model/places'
 
 const doc = new Y.Doc()
 ensurePlaceCategories(doc)
@@ -92,4 +92,25 @@ test('likeness counts equal bits, a vector stays nearly what it was', () => {
   expect(alike(btoa('\x00\xff'), btoa('\x0f\xff'))).toBe(0.75)
   const v = [0.6, -0.8, 0, 0.1], back = unpackVector(packVector(v))
   expect(v.reduce((s, x, i) => s + x * back[i], 0) / Math.hypot(...v)).toBeGreaterThan(0.99)
+})
+
+test('a label somebody made themselves turns texts into recipes, by its name or because it says so', () => {
+  const doc = new Y.Doc(), own = createOrgCategory(doc, 'me', 'Rezept', '🍲', ['media', 'file']), other = createOrgCategory(doc, 'me', 'Backen', '', ['file'])
+  ensurePlaceCategories(doc)
+  // no second one beside it; the one for instructions nobody had
+  expect(orgCategories(doc).filter((c) => c.guide).map((c) => [c.id, c.guide])).toEqual([['org-category-howto', 'howto'], [own, 'recipe']])
+  expect([guideLabelId(doc, 'recipe'), needsPlaceCategories(doc)]).toEqual([own, false])
+
+  const cake = photo({ auto: [{ id: own, by: 'Claude' }] }, { name: 'Kuchen.md', mime: 'text/markdown' }), bread = photo({ labels: [other] })
+  const kinds = () => [cake, bread].map((m) => guideLabel(m, guideLabels(doc)))
+  expect(kinds()).toEqual(['recipe', undefined])
+  setLabelGuide(doc, 'me', other, 'recipe')
+  // neither another name nor another use changes what it is for
+  renameOrgCategory(doc, 'me', own, 'Aus der Küche')
+  setLabelUses(doc, 'me', own, ['media'])
+  expect(kinds()).toEqual(['recipe', 'recipe'])
+  setLabelGuide(doc, 'me', own, '')
+  expect(kinds()).toEqual([undefined, 'recipe'])
+  // given by an app that does not know of any list
+  expect(guideLabel(photo({ labels: ['org-category-recipe'] }), guideLabels(doc))).toBe('recipe')
 })

@@ -10,9 +10,10 @@ import { labelFile } from './photoLook'
 import { OCR_VERSION, readPicture } from './ocr'
 import { collator, displayName, getThing, isDeleted, kindOf, liveThings, resolveWho, uid, val } from './ops'
 import { mediaPage } from './facts'
-import { guideIn, guideKind } from './guide'
-import { ALGORITHM, GUIDE_LABELS, guideLabel, labelPatch } from './mediaLabels'
+import { guideIn, guideKind, type GuideKind } from './guide'
+import { ALGORITHM, guideLabel, labelPatch } from './mediaLabels'
 import { mentioning } from './mentions'
+import { guideLabelId, guideLabels } from './places'
 import { fileNames, foundIn, isSure, linkSource } from './textFind'
 import { naming } from './textLinks'
 import { MONTHS_EVERYWHERE } from '../i18n/when'
@@ -59,6 +60,11 @@ export const documentsShowing = (doc: Y.Doc, media: string) => naming(doc, media
 /** Notes somewhere else that mention something. */
 export const notesNaming = (doc: Y.Doc, thing: string) => mentioning(doc, thing).filter((m) => isNote(m) && m.props.noteOf !== thing && m.props.comment?.on !== thing)
 let book: Y.Doc | undefined
+/** The address book that says what labels mean and whom notes are on. */
+export const setBook = (doc: Y.Doc) => void (book = doc)
+const kindBy = (m: Media) => (book ? guideLabel(m, guideLabels(book)) : undefined)
+/** The label a new recipe or new instructions get. */
+export const labelForGuide = (kind: GuideKind) => guideLabelId(book!, kind)
 /** What a note is on: a name, those of two for a connection. */
 export function noteOn(m: Media) {
   const t = book && m.props.noteOf ? getThing(book, m.props.noteOf) : undefined
@@ -71,17 +77,17 @@ const whole = (m: Media) => {
   const parts = textNow(m.id)?.parts ?? []
   return parts.length > 1 ? undefined : (parts[0]?.text ?? '')
 }
-/** A text with the label "Rezept" or "Anleitung", read as one. */
+/** A text with a label for recipes or instructions, read as one. */
 export function guideOf(m: Media) {
-  const kind = guideLabel(m), text = kind && plain(m) ? whole(m) : undefined
+  const kind = kindBy(m), text = kind && plain(m) ? whole(m) : undefined
   return text !== undefined ? guideIn(text, kind!) : undefined
 }
-/** Everything with the label "Rezept", by name: also a photo or PDF of one, if somebody gave it that. */
-export const recipes = (): Media[] => files().filter((m) => guideLabel(m) === 'recipe').map((m) => ({ m, title: docTitle(m) })).sort((a, b) => collator.compare(a.title, b.title)).map((x) => x.m)
+/** Everything with a label for recipes, by name: also a photo or PDF of one, if somebody gave it that. */
+export const recipes = (): Media[] => files().filter((m) => kindBy(m) === 'recipe').map((m) => ({ m, title: docTitle(m) })).sort((a, b) => collator.compare(a.title, b.title)).map((x) => x.m)
 /** What a text says it is without having the label: written so by another app, or before the label decided. Whoever took it off meant it. */
 function unlabelled(m: Media) {
-  const kind = plain(m) && !m.deletedAt && !guideLabel(m) ? guideKind(whole(m) ?? '') : undefined
-  return kind && !m.props.labelsOff?.includes(GUIDE_LABELS[kind]) ? kind : undefined
+  const kind = plain(m) && !m.deletedAt && !kindBy(m) ? guideKind(whole(m) ?? '') : undefined
+  return kind && !m.props.labelsOff?.some((id) => guideLabels(book!).get(id) === kind) ? kind : undefined
 }
 export function docTitle(m: Media): string {
   if (m.props.fact && !m.props.title) return tr('docs.fact')
@@ -208,7 +214,7 @@ let busy = false
 /** Reads whatever nobody read yet, one after the other, whenever something came. */
 export function watchDocuments(doc: Y.Doc, user: string) {
   setWriter(user)
-  book = doc
+  setBook(doc)
   // a transcript names its people, places, days … from the beginning
   onTranscript((m, text) => linkSource(text, foundIn(doc, m, [{ text }], fileNames(library().live)).filter(isSure)))
   let timer: ReturnType<typeof setTimeout> | undefined, on = true
@@ -220,7 +226,7 @@ export function watchDocuments(doc: Y.Doc, user: string) {
     if (busy || !on) return
     for (const m of library().live) {
       const kind = unlabelled(m)
-      if (kind) patchMedia(m.id, labelPatch(m, user, GUIDE_LABELS[kind], ALGORITHM))
+      if (kind) patchMedia(m.id, labelPatch(m, user, labelForGuide(kind), ALGORITHM))
     }
     const find = () => library().live.find((m) => here(m) && jobOf(m))
     if (!find()) return

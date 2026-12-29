@@ -1,6 +1,6 @@
 ---
 about: Wie sich Fotos und Dateien von selbst stapeln, wonach, wie die Stapel heißen und wie man sie ausblendet.
-words: Stapel, Unterstapel, gruppieren, sortieren, Reise, Ausflug, Tag, Monat, Jahr, Termin, Dateityp, Label, Zusammenhang, Serie, ähnlich, ausblenden, Galerie
+words: Stapel, Unterstapel, gruppieren, sortieren, Reise, Ausflug, Tag, Monat, Jahr, Termin, Dateityp, Kategorie, Zusammenhang, Serie, ähnlich, ausblenden, Galerie
 tools: get_stacks, get_stack, change_stack
 see: photos, documents, events
 ---
@@ -14,16 +14,16 @@ Der Knopf oben ändert, wonach gestapelt wird, für Fotos und Dateien getrennt:
 
 - **Datum:** Termine mit ihren Unterterminen, Reisen (ab 20 Stunden über 60 km von zu Hause), Tage und die Fotos eines Rezepts oder einer Anleitung. Bei vielen Dateien liegen sie in Monaten und Jahren.
 - **Dateityp:** Fotos, Videos, Screenshots, PDFs, Tabellen, Texte, Audio und andere.
-- **Labels:** ein Stapel je Label, ohne die Farben.
-- **Zusammenhang:** was am meisten gemeinsam hat. Verglichen werden Titel, Labels, Orte, Markierungen, Termine und Verknüpfungen.
+- **Kategorien:** ein Stapel je Kategorie, ohne die Farben.
+- **Zusammenhang:** was am meisten gemeinsam hat. Verglichen werden Titel, Kategorien, Orte, Markierungen, Termine und Verknüpfungen.
 
-Bei Labels und Zusammenhang kann etwas in mehreren Stapeln liegen. In „Dateien“ liegen alle Dateitypen zusammen.
+Bei Kategorien und Zusammenhang kann etwas in mehreren Stapeln liegen. In „Dateien“ liegen alle Dateitypen zusammen.
 
-Termine, Rezepte, Dateitypen und Labels bekommen ab 2 Dateien einen Stapel, alles andere ab 3.
+Termine, Rezepte, Dateitypen und Kategorien bekommen ab 2 Dateien einen Stapel, alles andere ab 3.
 
 ## Namen
 
-Ein Stapel heißt wie der Termin oder das Rezept, sonst nach dem, was mindestens die Hälfte darin gemeinsam hat: ein Titel oder bis zu drei Orte, Organisationen, Personen, Dinge oder Labels. Ist nichts davon bekannt, steht dort die Zeit.
+Ein Stapel heißt wie der Termin oder das Rezept, sonst nach dem, was mindestens die Hälfte darin gemeinsam hat: ein Titel oder bis zu drei Orte, Organisationen, Personen, Dinge oder Kategorien. Ist nichts davon bekannt, steht dort die Zeit.
 
 ## Fast gleiche Fotos
 
@@ -35,4 +35,4 @@ Fassungen und Serien desselben Bildes liegen in „Fotos“ auch auf einem Stape
 
 ## Was nicht geht
 
-Stapel lassen sich nicht von Hand anlegen oder umbenennen. Ändere dafür den Termin, die Labels oder die Verknüpfungen.
+Stapel lassen sich nicht von Hand anlegen oder umbenennen. Ändere dafür den Termin, die Kategorien oder die Verknüpfungen.

@@ -18,7 +18,7 @@ People have their role in the department or organisation, not towards each other
 
 ## Who is at the top
 
-Whether a role is part of the leadership is set by its type (Settings > Categories > Roles). It applies to everyone with that role.
+Whether a role is part of the leadership is set by its type (Settings > Labels > Roles). It applies to everyone with that role.
 
 ## When an organisation no longer exists
 

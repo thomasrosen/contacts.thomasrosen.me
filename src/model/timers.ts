@@ -50,10 +50,18 @@ const save = (list: Timer[]) => {
 globalThis.addEventListener?.('storage', (e) => (e as StorageEvent).key === KEY && useTimers.setState({ list: stored() }))
 
 const all = () => useTimers.getState().list
-export const startTimer = (t: Pick<Timer, 'media' | 'place' | 'key' | 'label' | 'seconds'>) => save([...all(), { ...t, id: uid(), ends: Date.now() + t.seconds * 1000 }])
+/** What a timer is started from: a time span in a text. */
+export type Spot = Pick<Timer, 'media' | 'place' | 'key' | 'label' | 'seconds'>
+/** The one whose window is open, also before it runs. */
+export const useTimerWindow = create<{ spot?: Spot }>(() => ({}))
+export const findTimer = (s: Spot, list = all()) => list.find((t) => t.media === s.media && t.key === s.key)
+export const startTimer = ({ media, place, key, label, seconds }: Spot) => save([...all(), { media, place, key, label, seconds, id: uid(), ends: Date.now() + seconds * 1000 }])
 export const endTimer = (id: string) => save(all().filter((t) => t.id !== id))
 /** Holds it, or lets it go on. */
 export const pauseTimer = (id: string) =>
   save(all().map((t) => (t.id !== id || isOver(t) ? t : t.ends === undefined ? { ...t, left: undefined, ends: Date.now() + (t.left ?? 0) } : { ...t, ends: undefined, left: leftOf(t) })))
-/** One that is over runs a little longer. */
-export const moreTime = (id: string, seconds: number) => save(all().map((t) => (t.id === id ? { ...t, ends: Date.now() + seconds * 1000 } : t)))
+/** A little longer; one that is over goes on for just that. */
+export const moreTime = (id: string, seconds: number) =>
+  save(all().map((t) => (t.id !== id ? t : t.ends === undefined ? { ...t, left: (t.left ?? 0) + seconds * 1000 } : { ...t, ends: Math.max(t.ends, Date.now()) + seconds * 1000 })))
+/** Once more from the beginning. */
+export const restartTimer = (id: string) => save(all().map((t) => (t.id === id ? { ...t, left: undefined, ends: Date.now() + t.seconds * 1000 } : t)))

@@ -10,7 +10,7 @@ Beide haben eine eigene Seite. Sie wird zuerst nur angezeigt, „Bearbeiten“ �
 
 ## Felder
 
-Namen, Spitznamen, Telefon, E-Mail, Webseite, Adresse, Online-Profile, Sprachen, wichtige Daten wie Geburtstag oder Gründung, Labels und Notizen. Fast jedes Feld kann es mehrmals geben, jedes mit eigener Bezeichnung („Arbeit“, „Privat“).
+Namen, Spitznamen, Telefon, E-Mail, Webseite, Adresse, Online-Profile, Sprachen, wichtige Daten wie Geburtstag oder Gründung, Kategorien und Notizen. Fast jedes Feld kann es mehrmals geben, jedes mit eigener Bezeichnung („Arbeit“, „Privat“).
 
 ## Wenn sich etwas ändert
 

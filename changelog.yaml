@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 1.37.4
+- version: 1.38.1
   summary:
     de-DE: App und Server auf dem Computer sind jetzt ein gemeinsames Update mit einem Knopf.
     en-GB: The app and the server on the computer are now one update with one button.
@@ -27,6 +27,44 @@
       text:
         de-DE: Einen eigenen Knopf gibt es nur noch, wenn die Desktop-App neu geladen werden muss.
         en-GB: There is a separate button only when the desktop app has to be downloaded again.
+
+- version: 1.38.0
+  summary:
+    de-DE: Rezepte schreibst du jetzt frei, Timer haben ein eigenes Fenster, und alle Kategorien stehen an einer Stelle.
+    en-GB: You can now write recipes freely, timers have a window of their own, and all labels are in one place.
+  changes:
+    - area: documents
+      text:
+        de-DE: Rezepte mit einer selbst angelegten Kategorie „Rezept“ stehen jetzt in der Ansicht „Rezepte“.
+        en-GB: Recipes with a label “Recipe” you created yourself now appear in the “Recipes” view.
+    - area: documents
+      text:
+        de-DE: Rezepte und Anleitungen schreibst du ganz frei, ohne Vorlage. Überschriften, Zutaten und Schritte erkennt die App auch ohne besondere Zeichen.
+        en-GB: Write recipes and instructions freely, without a template. The app recognises headings, ingredients and steps even without special characters.
+    - area: documents
+      text:
+        de-DE: Alles unter einem Schritt steht jetzt auch bei ihm, und Angaben bleiben dort, wo du sie hinschreibst.
+        en-GB: Everything below a step now belongs to it, and details stay where you write them.
+    - area: documents
+      text:
+        de-DE: Timer sind kräftig orange und rund. Der kleine Pfeil startet sie, ein Tipp daneben öffnet ein Fenster zum Starten, Anhalten, Stoppen und Verlängern.
+        en-GB: Timers are bright orange and round. The small arrow starts them, a tap next to it opens a window to start, pause, stop and extend them.
+    - area: general
+      text:
+        de-DE: 'Alle Kategorien stehen in einem Fenster unter Einstellungen > Kategorien: für Verbindungen, Personen, Organisationen, Fotos, Dateien und Adressen.'
+        en-GB: 'All labels are in one window under Settings > Labels: for connections, people, organisations, photos, files and addresses.'
+    - area: general
+      text:
+        de-DE: Die „Art der Kategorie“ sagt jetzt überall, was die App damit macht, etwa Dokumente als Rezept zeigen.
+        en-GB: The “Type of Label” now says everywhere what the app does with it, such as showing documents as a recipe.
+    - area: general
+      text:
+        de-DE: Auf Deutsch heißt es überall „Kategorie“, auf Englisch „Label“.
+        en-GB: The app now says “Label” everywhere in English, and “Kategorie” in German.
+    - area: server
+      text:
+        de-DE: Neue mitgelieferte Kategorien kommen jetzt auch in großen Adressbüchern an.
+        en-GB: New built-in labels now also arrive in large address books.
 
 - version: 1.37.3
   summary:
