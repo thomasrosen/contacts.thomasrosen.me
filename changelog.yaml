@@ -48,6 +48,16 @@
         de-DE: Neue mitgelieferte Kategorien kommen jetzt auch in großen Adressbüchern an.
         en-GB: New built-in labels now also arrive in large address books.
 
+- version: 1.37.3
+  summary:
+    de-DE: Die Desktop-Apps für Mac und Windows haben beim Herunterladen jetzt je eine eigene Seite.
+    en-GB: The desktop apps for Mac and Windows now each have a download page of their own.
+  changes:
+    - area: general
+      text:
+        de-DE: „App für Mac“ und „App für Windows“ unter „Server“ führen direkt zur passenden Seite. Installierte Apps laufen weiter, du musst nichts neu laden.
+        en-GB: “App for Mac” and “App for Windows” under “Servers” lead straight to the right page. Installed apps keep working, there is nothing to download again.
+
 - version: 1.37.2
   summary:
     de-DE: Die App lernt schneller, wer sich mit der Rückkamera selbst fotografiert.
