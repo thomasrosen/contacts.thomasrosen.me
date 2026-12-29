@@ -11,9 +11,10 @@ import { useDocVersion } from '@/hooks/useY'
 import { getThing, setVal, softDeleteThing, type AddressType } from '@/model/ops'
 import { useLabelCounts } from '@/model/mediaMany'
 import { library, useMediaVersion } from '@/model/mediaStore'
-import { createAddressLabel, createOrgCategory, deletePersonLabel, LABEL_FOR, labelKey, orgCategories, orgsByCategory, peopleByCategory, personLabels, renamePersonLabel, setLabelFront, setLabelUses, setPersonLabel, type CategoryAbout, type LabelFor, type OrgCategory, type PersonLabel } from '@/model/places'
+import { createAddressLabel, createOrgCategory, deletePersonLabel, LABEL_FOR, labelKey, orgCategories, orgsByCategory, peopleByCategory, personLabels, renameOrgCategory, renamePersonLabel, setLabelFront, setLabelGuide, setLabelUses, setPersonLabel, type CategoryAbout, type LabelFor, type OrgCategory, type PersonLabel } from '@/model/places'
+import type { GuideKind } from '@/model/guide'
 import { cn } from '@/lib/utils'
-import { SwitchRow } from './calendar/setting-row'
+import { ChoiceRow, SwitchRow } from './calendar/setting-row'
 import { Segmented } from './calendar/segmented'
 import { EmojiField } from './EmojiField'
 import { cardClass, selectClass } from './FormRows'
@@ -31,6 +32,12 @@ const TYPES: { key: AddressType; label: string; hint: string }[] = [
 
 /** What a label can be given to. */
 const USES: Record<LabelFor, string> = { person: tr('common.persons'), org: tr('placeCategories.orgs-places'), media: tr('placeCategories.media'), file: tr('common.files') }
+/** What a text with a label is shown as. */
+const GUIDES: { value: GuideKind | ''; label: string }[] = [
+  { value: '', label: tr('placeCategories.shows-as-text') },
+  { value: 'recipe', label: tr('guide.recipe') },
+  { value: 'howto', label: tr('guide.howto') },
+]
 const usesText = (n: number) => tr('placeCategories.n-uses', { n })
 const addressesText = (n: number) => tr('placeCategories.n-addresses', { n })
 
@@ -102,7 +109,7 @@ function LabelRow({ c, media, fresh, onShow }: { c: OrgCategory; /** photos and 
       emoji={c.emoji}
       onEmoji={set('emoji')}
       label={c.name}
-      onLabel={set('label')}
+      onLabel={(name) => renameOrgCategory(doc, user, c.id, name)}
       fresh={fresh}
       usage={usesText(n)}
       onUsage={n ? onShow : undefined}
@@ -112,6 +119,11 @@ function LabelRow({ c, media, fresh, onShow }: { c: OrgCategory; /** photos and 
       below={
         <>
           <Uses c={c} />
+          {(c.uses.includes('file') || c.guide) && (
+            <div className="-mt-2 pl-10">
+              <ChoiceRow label={tr('placeCategories.shows-as')} value={c.guide ?? ''} options={GUIDES} onChange={(kind) => setLabelGuide(doc, user, c.id, kind)} />
+            </div>
+          )}
           {c.uses.includes('media') && (
             <div className="-mt-2 pl-10">
               <SwitchRow label={tr('placeCategories.front')} checked={c.front} onChange={(on) => setLabelFront(doc, user, c.id, on)} />

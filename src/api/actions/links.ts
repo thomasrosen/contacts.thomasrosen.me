@@ -4,6 +4,7 @@ import { linkedName, mediaIn } from '../../model/facts'
 import { makeNeeds, newNeeds } from '../../model/ingredients'
 import { docKind, type Media } from '../../model/media'
 import { guideLabel } from '../../model/mediaLabels'
+import { guideLabels } from '../../model/places'
 import { getThing } from '../../model/ops'
 import { fold } from '../../model/text'
 import { fileNames, foundIn, isSure, linkSource, whenOn, type Found } from '../../model/textFind'
@@ -102,7 +103,7 @@ export const links = [
       let made: string[] = []
       if (i.ingredients) {
         need(c, 'facts.read', 'facts.write')
-        if (!guideLabel(m)) throw bad('Only a text with the label "Rezept" or "Anleitung" has ingredients')
+        if (!guideLabel(m, guideLabels(c.doc))) throw bad('Only a text with a label of the type "recipe" or "howto" (get_options) has ingredients')
         made = makeNeeds(c.doc, c.user, newNeeds(c.doc, m, [{ text: raw }]))
       }
       const known = { ...m, props: { ...m.props, means: { ...m.props.means, ...said } } }

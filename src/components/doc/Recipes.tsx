@@ -46,12 +46,12 @@ function Entry({ m, query }: { m: Media; query: string }) {
   )
 }
 
-/** Every recipe, by name, like the contents of a cookbook: whatever has the label for it. */
+/** Every recipe, by name, like the contents of a cookbook: whatever has a label for it. */
 export function Recipes() {
   const { doc, user, filter } = useApp()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), texts = useMediaTexts()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const all = useMemo(() => recipes(), [media, texts])
+  const all = useMemo(() => recipes(), [media, texts, version])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const shown = useMemo(() => filteredMedia(doc, filter, all), [doc, filter, all, version])
   const query = [filter.query, ...filter.tokens.filter((t) => t.k === 'text').map((t) => t.id)].join(' ').trim()

@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.38.0
+  summary:
+    de-DE: Die Ansicht „Rezepte“ zeigt jetzt auch Rezepte mit einem selbst angelegten Label.
+    en-GB: The “Recipes” view now also shows recipes with a label you created yourself.
+  changes:
+    - area: documents
+      text:
+        de-DE: Bei jedem Label siehst und änderst du unter Einstellungen > Kategorien > Labels, ob es Dokumente als Rezept oder als Anleitung zeigt.
+        en-GB: For every label, Settings > Categories > Labels shows whether it displays documents as a recipe or as instructions, and lets you change it.
+    - area: documents
+      text:
+        de-DE: Ein eigenes Label „Rezept“ oder „Anleitung“ wirkt von selbst.
+        en-GB: A label of your own called “Recipe” or “Instructions” works by itself.
+    - area: server
+      text:
+        de-DE: Neue mitgelieferte Labels kommen jetzt auch in großen Adressbüchern an.
+        en-GB: New built-in labels now also arrive in large address books.
+
 - version: 1.37.0
   summary:
     de-DE: Die App lernt, wer mit welcher Kamera fotografiert, und schlägt vor, von wem Fotos und Videos sind.

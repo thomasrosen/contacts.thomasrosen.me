@@ -53,7 +53,7 @@ import { prefetchPhotos } from '@/model/photos'
 import { nameOf } from '@/components/facts/marks'
 import { meant } from '@/model/mentions'
 import { nameMentions } from '@/model/writtenText'
-import { watchDocuments } from '@/model/documents'
+import { setBook, watchDocuments } from '@/model/documents'
 import { watchFaces } from '@/model/faceScan'
 import { watchVoices } from '@/model/voiceScan'
 import { isDocument } from '@/model/media'
@@ -637,6 +637,9 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   }).join('|')
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const picked = useMemo(() => (pickedKey ? pickedKey.split('|') : []), [pickedKey])
+
+  // before anything is drawn: labels say which texts are recipes
+  setBook(doc)
 
   // memoised, so list, graph and editor only re-render when something they use changes
   // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -9,7 +9,7 @@ import { hasCore, possible, possibleOnMedia, trashFull } from '@/model/filterCho
 import { liveFacts, topics } from '@/model/facts'
 import { isDocument, type Media } from '@/model/media'
 import { filteredMedia } from '@/model/mediaFilter'
-import { GUIDE_LABELS, labelId } from '@/model/mediaLabels'
+import { labelId } from '@/model/mediaLabels'
 import { useLabelCounts } from '@/model/mediaMany'
 import { recipes } from '@/model/documents'
 import { hasAll, library, useMediaVersion } from '@/model/mediaStore'
@@ -84,7 +84,7 @@ export function useViewChoices(): Entry[] {
 
   const labels = new Map(ofMedia || here === 'map' ? mediaLabels : ['list', 'contacts', 'graph'].includes(here) ? things?.labels : [])
   const listed: Choice[] = orgCategories(doc)
-    .filter((c) => labels.get(c.id) && !(here === 'recipes' && c.id === GUIDE_LABELS.recipe) && !has({ k: 'orgCategory', id: c.id }))
+    .filter((c) => labels.get(c.id) && !(here === 'recipes' && c.guide === 'recipe') && !has({ k: 'orgCategory', id: c.id }))
     .map((c) => ({ key: c.id, label: c.label, icon: <span className="text-base text-foreground">{c.emoji}</span>, n: labels.get(c.id), onPick: add({ k: 'orgCategory', id: c.id }) }))
   if (listed.length) out.push({ key: LABELS, label: tr('common.labels'), icon: <Tag />, list: listed })
 

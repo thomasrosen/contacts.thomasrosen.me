@@ -8825,6 +8825,14 @@
       "de-DE": "für alle gleich",
       "en-GB": "the same for everyone"
     },
+    "placeCategories.shows-as": {
+      "de-DE": "Zeigt Dokumente als",
+      "en-GB": "Shows Documents As"
+    },
+    "placeCategories.shows-as-text": {
+      "de-DE": "Normaler Text",
+      "en-GB": "Normal Text"
+    },
     "placeCategories.used-for": {
       "de-DE": "Verwendbar für",
       "en-GB": "Can Be Used For"

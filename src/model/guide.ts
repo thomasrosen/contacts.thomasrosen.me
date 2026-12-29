@@ -3,8 +3,8 @@ import { fold } from './text'
 import { mentionsIn, withoutMarks, type MentionSign } from './writtenText'
 
 /*
- * A recipe, or instructions for anything else: a Markdown document like any other that has the label
- * "Rezept" or "Anleitung" (mediaLabels.ts). It can be read as Markdown or, a little prettier, as what
+ * A recipe, or instructions for anything else: a Markdown document like any other that has a label
+ * for it, usually "Rezept" or "Anleitung" (`guide` in places.ts). It can be read as Markdown or, a little prettier, as what
  * it is (components/doc/GuideView.tsx). Nothing in the text has to say so.
  *
  *   # Kürbissuppe
@@ -59,13 +59,14 @@ export type Guide = {
   parts: Part[]
 }
 
-/** How texts from elsewhere say at their top what they are, for giving them the label. */
+/** How texts from elsewhere say at their top what they are, for giving them the label; and what labels for it are called. */
 const TYPE = ['art', 'type', 'typ'], SOURCE = ['quelle', 'quellen', 'source', 'sources']
-const KINDS: Record<GuideKind, string[]> = { recipe: ['Rezept', 'Recipe'], howto: ['Anleitung', 'Instructions', 'Guide', 'How-to', 'Howto'] }
+const KINDS: Record<GuideKind, string[]> = { recipe: ['Rezept', 'Rezepte', 'Recipe', 'Recipes'], howto: ['Anleitung', 'Anleitungen', 'Instructions', 'Guide', 'Guides', 'How-to', 'Howto'] }
 const FRONT = /^\uFEFF?---[^\S\n]*\n(?:([^]*?)\n)?---[^\S\n]*(?:\n|$)/
 const LINE = /^\s*([^:\n]{1,40}?)\s*:\s*(.*?)\s*$/
 
-const kindOf = (value: string) => (Object.keys(KINDS) as GuideKind[]).find((k) => KINDS[k].some((w) => w.toLowerCase() === value.replace(/^["']|["']$/g, '').toLowerCase()))
+/** What something with this name is: "Rezept", "Recipes" … */
+export const guideNamed = (value: string) => (Object.keys(KINDS) as GuideKind[]).find((k) => KINDS[k].some((w) => w.toLowerCase() === value.trim().replace(/^["']|["']$/g, '').toLowerCase()))
 /** The lines between the two `---` at the top of a text, and where what follows begins. */
 function frontOf(text: string) {
   const m = FRONT.exec(text)
@@ -81,7 +82,7 @@ export function guideKind(text: string): GuideKind | undefined {
   if (!/^\uFEFF?---/.test(text)) return undefined
   for (const l of frontOf(text)?.lines ?? []) {
     const [, name, value] = LINE.exec(l) ?? []
-    if (name && TYPE.includes(name.toLowerCase())) return kindOf(value)
+    if (name && TYPE.includes(name.toLowerCase())) return guideNamed(value)
   }
 }
 

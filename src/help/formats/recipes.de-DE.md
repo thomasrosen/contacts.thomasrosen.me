@@ -1,14 +1,14 @@
 ---
 about: Wie ein Dokument zum Rezept oder zur Anleitung wird und wie man es dafür schreibt.
-words: Rezept, Anleitung, kochen, backen, Zutaten, Material, Schritte, Portionen, Zubereitung, bauen, reparieren, abfotografieren
+words: Rezept, Rezeptseite leer, fehlt, Anleitung, kochen, backen, Zutaten, Material, Schritte, Portionen, Zubereitung, bauen, reparieren, abfotografieren
 tools: add_file, change_media, write_text, replace_text, link_text
 see: timers, markdown, mentions, labels
 ---
 # Rezepte und Anleitungen
 
-Ein Rezept ist ein Dokument wie jedes andere, mit dem Label „Rezept“ oder „Anleitung“. Nur das Label entscheidet. Über dem Text schaltest du zwischen der Ansicht als Rezept und dem Markdown um, in dem du schreibst.
+Ein Rezept ist ein Dokument wie jedes andere, mit einem Label dafür, meist „Rezept“ oder „Anleitung“. Nur das Label entscheidet. Welche Labels das sind, steht in Einstellungen > Kategorien > Labels unter „Zeigt Dokumente als“. Auch eigene wie „Backen“ können es. Über dem Text schaltest du zwischen der Ansicht als Rezept und dem Markdown um, in dem du schreibst.
 
-Alle Rezepte stehen nach Namen in der Ansicht „Rezepte“, die du oben in der Navigation auswählst. Auch ein PDF mit dem Label steht dort. Anleitungen findest du unter „Dateien“.
+Alle Rezepte stehen nach Namen in der Ansicht „Rezepte“, die du oben in der Navigation auswählst. Auch ein PDF mit so einem Label steht dort. Anleitungen findest du unter „Dateien“.
 
 ```
 # Kürbissuppe

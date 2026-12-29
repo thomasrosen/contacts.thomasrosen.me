@@ -27,7 +27,7 @@ export const MODELS = { look: 'ViTamin-S', heads: 'BlazeFace', text: 'PP-OCRv6' 
 const OWN: string[] = [ALGORITHM, ...Object.values(MODELS)]
 
 /** The labels the app gives by itself: their ids are fixed (DEFAULTS in places.ts). */
-export type AutoKey = 'inside' | 'outside' | 'day' | 'night' | 'nature' | 'city' | 'people' | 'portrait' | 'group' | 'document' | 'receipt' | 'poster' | 'screenshot' | 'voicemail' | 'recipe' | 'howto'
+export type AutoKey = 'inside' | 'outside' | 'day' | 'night' | 'nature' | 'city' | 'people' | 'portrait' | 'group' | 'document' | 'receipt' | 'poster' | 'screenshot' | 'voicemail'
 export const labelId = (key: string) => `org-category-${key}`
 
 /** Main colours are labels too, up to five of each picture. */
@@ -62,14 +62,12 @@ export function labelIds(m: Media): Map<string, string> {
   return by
 }
 
-/** The labels that make a text a recipe or instructions, whatever they are called by now. */
-export const GUIDE_LABELS: Record<GuideKind, string> = { recipe: labelId('recipe'), howto: labelId('howto') }
-/** Which of them it has. */
-export function guideLabel(m: Media): GuideKind | undefined {
+/** What it is by its labels; `by`: the labels that say so (guideLabels in places.ts). */
+export function guideLabel(m: Media, by: ReadonlyMap<string, GuideKind>): GuideKind | undefined {
   const { labels = [], auto = [] } = m.props
   if (!labels.length && !auto.length) return undefined
-  const all = labelIds(m)
-  return (['recipe', 'howto'] as const).find((k) => all.has(GUIDE_LABELS[k]))
+  const all = [...labelIds(m).keys()].map((id) => by.get(id))
+  return (['recipe', 'howto'] as const).find((k) => all.includes(k))
 }
 
 const kept = new WeakMap<Media, { all: OrgCategory[]; on: LabelOn[] }>()

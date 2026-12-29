@@ -1,8 +1,9 @@
-import { wordText } from './words'
+import { textsOf, wordText } from './words'
 import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { addressLines, addressText, approxKey, hasParts, linesToText, matchesFacet, norm, partsOf, type AddressParts, type AdrFacet } from './address'
 import { targetOf } from './geoData'
+import { guideNamed, type GuideKind } from './guide'
 import { newProp, newThing, setProps } from './migrate'
 import { addProp, addressTypeOf, collator, createThing, displayName, endedBy, getThing, isPassing, kindOf, liveThings, memoDoc, propsOf, propValue, resolveWho, setProp, setVal, softDeleteThing, val, type AddressType } from './ops'
 import { comparePeriods, formatPeriod, parseApprox, periodSortKey } from './period'
@@ -36,6 +37,8 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
  * sauna. The categories are things of kind 'orgCategory' (label, emoji, order, usedFor), the same for
  * everybody. The app calls them labels: `usedFor` says what one can be given to ("org,media"; missing:
  * only organisations). People have them like organisations do, photos and files as in mediaLabels.ts.
+ * `guide` says that texts with it are shown as a recipe or as instructions ("recipe", "howto", "none");
+ * missing: its name decides, so that one somebody made themselves works just the same.
  *
  * What an address is to a person ("Lived", "Visited"): its label, plain text there; what is known
  * about it is a thing of kind 'addressLabel' (label, emoji, addressType, order), matched by name,
@@ -47,7 +50,7 @@ export type CategoryAbout = 'label' | 'address'
 /** What a label can be given to. media: photos and videos, file: everything else in the library. */
 export const LABEL_FOR = ['person', 'org', 'media', 'file'] as const
 export type LabelFor = (typeof LABEL_FOR)[number]
-export type OrgCategory = { id: string; label: string; /** what it is kept as */ name: string; emoji: string; order: number; uses: LabelFor[]; /** photos that have it lie further in front in their stack (stacks.ts) */ front: boolean }
+export type OrgCategory = { id: string; label: string; /** what it is kept as */ name: string; emoji: string; order: number; uses: LabelFor[]; /** photos that have it lie further in front in their stack (stacks.ts) */ front: boolean; /** what a text that has it is shown as */ guide?: GuideKind }
 
 const DEFAULT_ORG_CATEGORIES = [
   ['cafes', '🍰', 'Cafés'],
@@ -114,7 +117,7 @@ const DEFAULT_MEDIA_LABELS: [string, string, string, LabelFor[]][] = [
   ['informative', '💡', 'Informativ', ['media']],
   ['screenshot', '📱', 'Screenshot', ['media']],
   ['voicemail', '📞', 'Voicemail', ['file']],
-  // they decide how a text is shown (`guideLabel` in mediaLabels.ts)
+  // they decide how a text is shown (`guide` below)
   ['recipe', '🍲', 'Rezept', ['file']],
   ['howto', '🛠️', 'Anleitung', ['file']],
 ]
@@ -128,7 +131,12 @@ const DEFAULTS: { id: string; kind: string; emoji: string; label: string; type?:
   ...DEFAULT_ADDRESS_LABELS.map(([id, emoji, label, type]) => ({ id: `address-label-${id}`, kind: KIND.addressLabel, emoji, label, type })),
   ...DEFAULT_MEDIA_LABELS.map(([id, emoji, label, uses]) => ({ id: `org-category-${id}`, kind: KIND.orgCategory, emoji, label, uses })),
 ]
-const missing = (doc: Y.Doc) => DEFAULTS.filter((c) => !getRoots(doc).things.has(c.id))
+/** Somebody made one for recipes before this one came: a second one would only confuse. */
+const hasOwn = (doc: Y.Doc, id: string) => {
+  const kind = GUIDES.get(id)
+  return !!kind && [...getRoots(doc).things].some(([x, t]) => kindOf(t) === KIND.orgCategory && guideFor(x, t) === kind)
+}
+const missing = (doc: Y.Doc) => DEFAULTS.filter((c) => !getRoots(doc).things.has(c.id) && !hasOwn(doc, c.id))
 export const needsPlaceCategories = (doc: Y.Doc) => missing(doc).length > 0
 
 export function ensurePlaceCategories(doc: Y.Doc) {
@@ -157,7 +165,7 @@ export const removeLike = (doc: Y.Doc) => softDeleteThing(doc, 'system', LIKE)
 
 // ---------------------------------------------------------------- labels: what organisations and others are
 
-const CATEGORY_KEYS = ['label', 'emoji', 'order', 'addressType', 'usedFor', 'front']
+const CATEGORY_KEYS = ['label', 'emoji', 'order', 'addressType', 'usedFor', 'front', 'guide']
 
 const categoryInfo = (id: string, t: YThing): OrgCategory => ({
   id,
@@ -167,13 +175,41 @@ const categoryInfo = (id: string, t: YThing): OrgCategory => ({
   order: Number(val(t, 'order')) || ((t.get('createdAt') as number) ?? 0),
   uses: usesOf(t),
   front: val(t, 'front') === '1',
+  guide: guideFor(id, t),
 })
+/** Those the app came with are meant for it, whatever they are called by now. */
+const GUIDES: ReadonlyMap<string, GuideKind> = new Map([['org-category-recipe', 'recipe'], ['org-category-howto', 'howto']])
+function guideFor(id: string, t: YThing): GuideKind | undefined {
+  const said = val(t, 'guide'), name = val(t, 'label').trim()
+  if (said) return said === 'recipe' || said === 'howto' ? said : undefined
+  return GUIDES.get(id) ?? (usesOf(t).includes('file') ? [name, ...(t.doc ? Object.values(textsOf(t.doc, name)) : [])].map(guideNamed).find(Boolean) : undefined)
+}
 const usesOf = (t: YThing): LabelFor[] => {
   const kept = val(t, 'usedFor')
   return kept ? LABEL_FOR.filter((x) => kept.split(',').includes(x)) : ['org']
 }
 /** Says what a label can be given to. Those who have it keep it. */
-export const setLabelUses = (doc: Y.Doc, user: string, id: string, uses: LabelFor[]) => setVal(doc, user, getThing(doc, id)!, 'usedFor', LABEL_FOR.filter((x) => uses.includes(x)).join(',') || 'none')
+export const setLabelUses = (doc: Y.Doc, user: string, id: string, uses: LabelFor[]) => keepGuide(doc, user, id, (t) => setVal(doc, user, t, 'usedFor', LABEL_FOR.filter((x) => uses.includes(x)).join(',') || 'none'))
+
+/** Says what texts with it are shown as; '': like any other. */
+export const setLabelGuide = (doc: Y.Doc, user: string, id: string, guide: GuideKind | '') => setVal(doc, user, getThing(doc, id)!, 'guide', guide || 'none')
+/** What texts with it are shown as stays, also where only its name said so. */
+function keepGuide(doc: Y.Doc, user: string, id: string, change: (t: YThing) => void) {
+  const t = getThing(doc, id)!, before = guideFor(id, t)
+  change(t)
+  if (before && guideFor(id, t) !== before) setLabelGuide(doc, user, id, before)
+}
+export const renameOrgCategory = (doc: Y.Doc, user: string, id: string, name: string) => keepGuide(doc, user, id, (t) => setVal(doc, user, t, 'label', name))
+/** The labels that make a text a recipe or instructions. Those the app came with do even where they are not in the list. */
+export const guideLabels = (doc: Y.Doc): ReadonlyMap<string, GuideKind> =>
+  memoDoc(doc, 'guideLabels', { keys: CATEGORY_KEYS }, () => {
+    const out = new Map(GUIDES)
+    for (const c of orgCategories(doc)) if (c.guide) out.set(c.id, c.guide)
+    else out.delete(c.id)
+    return out
+  })
+/** The one to give to a new recipe or new instructions. */
+export const guideLabelId = (doc: Y.Doc, kind: GuideKind) => orgCategories(doc).find((c) => c.guide === kind)?.id ?? `org-category-${kind}`
 
 /** Says whether it brings a photo to the front of its stack. */
 export const setLabelFront = (doc: Y.Doc, user: string, id: string, front: boolean) => setVal(doc, user, getThing(doc, id)!, 'front', front ? '1' : '0')

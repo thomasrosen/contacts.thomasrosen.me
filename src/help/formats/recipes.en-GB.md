@@ -1,14 +1,14 @@
 ---
 about: How a document becomes a recipe or instructions, and how to write it for that.
-words: recipe, instructions, cooking, baking, ingredients, materials, steps, servings, method, build, repair, photographed
+words: recipe, recipes empty, missing, instructions, cooking, baking, ingredients, materials, steps, servings, method, build, repair, photographed
 tools: add_file, change_media, write_text, replace_text, link_text
 see: timers, markdown, mentions, labels
 ---
 # Recipes and Instructions
 
-A recipe is a document like any other, with the label “Recipe” or “Instructions”. Only the label decides. Above the text you switch between the view as a recipe and the Markdown you write in.
+A recipe is a document like any other, with a label for it, usually “Recipe” or “Instructions”. Only the label decides. Which labels do that is set in Settings > Categories > Labels under “Shows Documents As”. Your own, such as “Baking”, can do it too. Above the text you switch between the view as a recipe and the Markdown you write in.
 
-All recipes stand by name in the view “Recipes”, which you choose in the navigation at the top. A PDF with the label is there too. Instructions are under “Files”.
+All recipes stand by name in the view “Recipes”, which you choose in the navigation at the top. A PDF with such a label is there too. Instructions are under “Files”.
 
 ```
 # Pumpkin Soup
