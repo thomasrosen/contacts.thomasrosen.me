@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
 import { isShortId } from './ids'
-import { docKind, type TextPart } from './media'
+import { docKind } from './media'
 
 /*
  * Texts and simple tables (Markdown, plain text, CSV) are not kept as files: what they say stands
@@ -63,18 +63,6 @@ export function stampSeconds(typed: string) {
   if (parts.length > 3 || !parts.every((p, i) => (i ? /^[0-5]?\d$/ : /^\d{1,6}$/).test(p))) return undefined
   return parts.reduce((s, p) => s * 60 + Number(p), 0)
 }
-/** A transcript as people read and write it: `[1:12 Anna] ...`, a paragraph for everybody who speaks. */
-export function transcriptText(parts: TextPart[]) {
-  const lines: TextPart[] = []
-  for (const p of parts) {
-    const last = lines.at(-1)
-    // a new paragraph when somebody else speaks, or after a while
-    if (last && last.speaker === p.speaker && (p.start === undefined || (last.start !== undefined && p.start - last.start < 60))) last.text += ` ${p.text.trim()}`
-    else lines.push({ ...p, text: p.text.trim() })
-  }
-  return lines.map((l) => (l.start !== undefined ? `[${[stampText(l.start), l.speaker].filter(Boolean).join(' ')}] ${l.text}` : l.speaker ? `**${l.speaker}:** ${l.text}` : l.text)).join('\n\n')
-}
-
 /** An earlier text of a file, as it was until somebody else or somebody later went on with it. */
 export type TextVersion = { n: number; at: number; by: string; text: string }
 

@@ -1,6 +1,7 @@
 import type { Heard, Media, MediaPatch, Speaker } from './media'
 import { docKind, isVideo } from './media'
 import { isSoundKey, type Noise } from './soundKinds'
+import { saidIn, speakerText } from './transcript'
 import type { Turn } from './voiceFind'
 
 /*
@@ -120,15 +121,13 @@ export function whoSpeaks(voices: Voice[], from: number, to: number): Voice | un
   return best
 }
 
-const LINE = /^\[(\d+(?::\d\d){1,2}) ([^\]\n]+)\]/gm
 /** What a speaker nobody knows is called in a transcript. */
 export const NUMBERED = /^(Sprecher|Person|Speaker) \d+$/
-const secondsOf = (t: string) => t.split(':').reduce((n, x) => n * 60 + Number(x), 0)
 /** Which voice is meant by each of the speakers of a transcript: the one that mostly speaks in these lines. `which`: only of these names, else of those who only have a number. */
-export function meantVoices(text: string, voices: Voice[], which = (name: string) => NUMBERED.test(name)): Map<string, Voice> {
-  const lines = [...text.matchAll(LINE)].map((x) => ({ at: secondsOf(x[1]), name: x[2] })), votes = new Map<string, Map<Voice, number>>()
-  lines.forEach(({ at, name }, i) => {
-    if (!which(name)) return
+export function meantVoices(text: string, voices: Voice[], which = (name: string, _id?: string) => NUMBERED.test(name)): Map<string, Voice> {
+  const lines = saidIn(text).flatMap((x) => (x.start !== undefined && x.name ? [{ at: x.start, name: x.name, id: x.id }] : [])), votes = new Map<string, Map<Voice, number>>()
+  lines.forEach(({ at, name, id }, i) => {
+    if (!which(name, id)) return
     // the time is cut to a whole second
     const v = whoSpeaks(voices, at + 0.5, Math.max(at + 1.5, Math.min(at + 15, lines[i + 1]?.at ?? at + 5)))
     if (!v) return
@@ -138,10 +137,12 @@ export function meantVoices(text: string, voices: Voice[], which = (name: string
   })
   return new Map([...votes].map(([name, of]) => [name, [...of].sort((a, b) => b[1] - a[1])[0][0]]))
 }
-/** Where in a transcript this voice has a name that is to become another one: from, to. `was`: what it was called before. */
-export function linesOf(text: string, voices: Voice[], n: number[], was: string[]): [from: number, to: number][] {
-  const names = meantVoices(text, voices, (name) => NUMBERED.test(name) || was.includes(name))
-  return [...text.matchAll(LINE)].flatMap((x) => (names.get(x[2])?.n.some((i) => n.includes(i)) ? [[x.index + x[1].length + 2, x.index + x[1].length + 2 + x[2].length] as [number, number]] : []))
+/** What has to be replaced in a transcript so that this voice is called `name` there, the last first. `was`: names and IDs it had before; `id`: whom the name links to. */
+export function renamed(text: string, voices: Voice[], n: number[], was: string[], name: string, id?: string): { from: number; to: number; insert: string }[] {
+  const names = meantVoices(text, voices, (x, who) => NUMBERED.test(x) || was.includes(x) || (!!who && was.includes(who)))
+  return saidIn(text)
+    .flatMap((x) => (x.who && names.get(x.name!)?.n.some((i) => n.includes(i)) ? [{ from: x.who[0], to: x.who[1], insert: x.old ? name : speakerText(name, id) }] : []))
+    .reverse()
 }
 
 /** A message on an answering machine: called so, or one voice that sounds like a telephone. */

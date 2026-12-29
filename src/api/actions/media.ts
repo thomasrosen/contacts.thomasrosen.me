@@ -7,8 +7,8 @@ import { labelPatch, labelsOn, mediaUse, unlabelPatch } from '../../model/mediaL
 import { joinPatches, partPatches, stackAround } from '../../model/stacks'
 import { orgCategories, parseGeo } from '../../model/places'
 import { KIND } from '../../model/schema'
-import { linesOf, sayVoice, voicesOf } from '../../model/voices'
-import { transcriptText } from '../../model/writtenText'
+import { renamed, sayVoice, voicesOf } from '../../model/voices'
+import { transcriptText } from '../../model/transcript'
 import { medium, nameOf, ref } from '../describe'
 import { geo, spot } from '../given'
 import { areaOfMedia } from '../permissions'
@@ -181,8 +181,8 @@ export const mediaActions = [
       const name = i.person ? nameOf(c, i.person) : tr('voices.numbered', { n: v.n[0] + 1 })
       for (const t of await c.library.all()) {
         if (t.props.transcriptOf !== m.id || t.deletedAt || t.purged) continue
-        const now = await textNow(c, t), places = linesOf(now, voices, v.n, v.who ? [nameOf(c, v.who)] : [])
-        if (places.length) await c.library.write(t.id, places.reduceRight((text, [from, to]) => text.slice(0, from) + name + text.slice(to), now))
+        const now = await textNow(c, t), places = renamed(now, voices, v.n, v.who ? [v.who, nameOf(c, v.who)] : [], name, i.person)
+        if (places.length) await c.library.write(t.id, places.reduce((text, p) => text.slice(0, p.from) + p.insert + text.slice(p.to), now))
       }
       return medium(c, out, true)
     },
