@@ -5,6 +5,7 @@ import { homedir, hostname } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { uid } from '../model/ids'
+import type { R2 } from './r2'
 
 /*
  * What is set for an archive: one YAML file on this computer. The folder of the archive has a small
@@ -16,6 +17,16 @@ export type Config = {
   /** the archive's own, for good; it stands in its folder, too */
   id: string
   name: string
+  /**
+   * archive: keeps every original for good, reads what lies in the folder, and gets what the cloud has.
+   * relay: a cloud. Takes what it is sent, and deletes its own copy as soon as enough others have it: with
+   * an address book of its own (`database: local`) `copies` archives that are set to that, else the cloud.
+   */
+  kind: 'archive' | 'relay'
+  copies: number
+  /** where the originals of a cloud lie: below `folder`, or in a bucket */
+  files: 'folder' | 'r2'
+  r2?: R2
   folder: string
   port: number
   /** of this server: only a hash of it */
@@ -46,7 +57,7 @@ export type Config = {
 }
 
 const APP = 'https://contacts.thomasrosen.me'
-export const DEFAULTS: Omit<Config, 'id' | 'folder' | 'password'> = { name: 'Archiv', port: 4748, network: false, apps: [APP], database: 'cloud', cloud: { url: APP, deleteOriginals: false }, ignore: [] }
+export const DEFAULTS: Omit<Config, 'id' | 'folder' | 'password'> = { name: 'Archiv', kind: 'archive', copies: 1, files: 'folder', port: 4748, network: false, apps: [APP], database: 'cloud', cloud: { url: APP, deleteOriginals: false }, ignore: [] }
 const quietly = (cmd: string, args: string[]) => {
   try {
     return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 20_000 }).trim()
@@ -80,6 +91,13 @@ const ABOUT = `# Contacts: das Archiv auf diesem Computer. Nach einer Änderung 
 #
 # database: cloud = das Adressbuch der Cloud, hier liegt eine Kopie. local = nur auf diesem Computer.
 #
+# kind: archive = behält jedes Original und liest, was im Ordner liegt. relay = arbeitet wie eine Cloud: nimmt
+# Dateien an und löscht die eigene Kopie wieder, sobald sie auf so vielen Archiven liegt, wie copies sagt, und
+# diese das erlauben (deleteOriginals dort). Was im Ordner schon lag, bleibt immer.
+#
+# files: folder = im Ordner. r2 = Originale einer Cloud (kind: relay) in einem Bucket bei Cloudflare R2, mit
+# r2: { account, bucket, key, secret }. Dort nur unter contacts/<id>/.
+#
 # cloud, deleteOriginals: Mit true löscht die Cloud ihr Original einer Datei, sobald es in diesem Ordner
 # liegt und gerade noch einmal ganz gelesen und verglichen wurde. Vorschauen und Einträge bleiben.
 # Danach ist das Original nur noch hier: Geht die Platte kaputt, ist es weg. Normal ist false.
@@ -103,7 +121,7 @@ export const OWN = '.contacts'
 export const markOf = (folder: string) => join(folder, OWN, 'archiv.json')
 export type Kept = Pick<Config, 'folder' | 'database'>
 export const databaseOf = ({ folder, database }: Kept) => join(folder, OWN, database === 'local' ? 'local.db' : 'archiv.db')
-export type Mark = { id: string; /** there was a database once: that of the cloud, */ started?: boolean; /** and the one that is only here */ local?: boolean }
+export type Mark = { id: string; /** there was a database once: that of the cloud, */ started?: boolean; /** at this address, */ of?: string; /** and the one that is only here */ local?: boolean }
 export function readMark(folder: string): Mark | undefined {
   try {
     return JSON.parse(readFileSync(markOf(folder), 'utf8')) as Mark

@@ -1,12 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { ask } from '@/browser/page'
-import { Check, ChevronDown, HardDrive, Plus, TriangleAlert, X } from '@/components/icons'
+import { Check, ChevronDown, HardDrive, Loader, Plus, TriangleAlert, X } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { tr } from '@/i18n'
 import { cn } from '@/lib/utils'
-import { enter } from '@/model/door'
+import { enter, usedAt } from '@/model/door'
 import type { Media } from '@/model/media'
 import { addressOf, forgetServer, HOME, knownServers, mainHas, mainServer, onServers, remember, sourceOf, type Known } from '@/model/servers'
 import type { ServerInfo, Used } from '@/server/homes'
@@ -76,17 +76,28 @@ export const UsedBy = ({ used: { free, ...parts } }: { used: Used }) => <Storage
 /** Why signing in did not work. */
 export const ENTER_ERRORS = { wrong: 'app.password-wrong', offline: 'servers.unreachable', often: 'app.password-often', old: 'servers.outdated', newer: 'servers.newer' } as const
 
-/** Address and password of a server that is asked for originals. */
-export function ServerForm({ first, onDone }: { first: string; onDone: () => void }) {
+/** The same, asked from there. */
+export function UsedAt({ url }: { url: string }) {
+  const [used, setUsed] = useState<Used>()
+  useEffect(() => {
+    let on = true
+    void usedAt(url).then((u) => on && setUsed(u), () => {})
+    return () => void (on = false)
+  }, [url])
+  return used ? <UsedBy used={used} /> : null
+}
+
+/** Address and password of another server, tried at once. What is wrong stays to be corrected. */
+export function ServerForm({ first, onDone, onFound = remember }: { first: string; /** instead of putting it on the list */ onFound?: (s: Known, password: string) => void; onDone: () => void }) {
   const [address, setAddress] = useState(first), [password, setPassword] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     const url = addressOf(address)
     if (!url) return setError(tr('servers.address-wrong'))
     setBusy(true)
-    const found = await enter(url, password).finally(() => setBusy(false))
+    const found = await enter(hostOf(url) === location.host ? '' : url, password).finally(() => setBusy(false))
     if (typeof found === 'string') return setError(tr(ENTER_ERRORS[found]))
-    remember(found)
+    onFound(found, password)
     onDone()
   }
   return (
@@ -103,7 +114,8 @@ export function ServerForm({ first, onDone }: { first: string; onDone: () => voi
           {tr('common.cancel')}
         </Button>
         <Button type="submit" disabled={busy}>
-          {tr('servers.connect')}
+          {busy && <Loader className="animate-spin" />}
+          {tr('servers.save-connect')}
         </Button>
       </div>
     </form>

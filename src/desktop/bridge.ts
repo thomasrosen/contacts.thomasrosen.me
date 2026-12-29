@@ -28,7 +28,7 @@ export type DesktopState = {
   /** the settings were asked for in a menu */
   open?: boolean
 }
-export type Doing = 'scan' | 'pause' | 'resume' | 'trust' | 'new-database' | 'show-folder' | 'search-update' | 'take-update' | /** the settings are open now */ 'opened'
+export type Doing = 'scan' | 'restart' | 'pause' | 'resume' | 'trust' | 'new-database' | 'show-folder' | 'search-update' | 'take-update' | /** the settings are open now */ 'opened'
 export type Desktop = {
   state(): Promise<DesktopState>
   onState(f: (s: DesktopState) => void): () => void

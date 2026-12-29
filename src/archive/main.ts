@@ -10,6 +10,7 @@ import { openArchive, type Status } from './archive'
 import { addressesOf, certificateFile, certificateOf, isTrusted, trust } from './certificate'
 import { claim, COMPUTER, configFile, databaseOf, DEFAULTS, hashed, readConfig, readMark, stateOf, writeConfig, writeMark, writeWhole, type Config, type FolderState, type Mark } from './config'
 import { cloudUrl, fileSessions, sessionFile } from './sessions'
+import { Bucket, type R2 } from './r2'
 import { openDoor } from './web'
 import { compare, VERSION } from '../version'
 
@@ -25,13 +26,13 @@ import { compare, VERSION } from '../version'
  */
 
 type State = 'setup' | 'running' | 'starting' | 'paused' | 'failed' | Exclude<FolderState, 'ok'>
-export type Report = { state: State; why?: string; id?: string; database?: Config['database']; port?: number; folder?: string; name?: string; /** it has one of its own */ password?: boolean; /** at the cloud */ signedIn?: boolean; /** where it can be reached */ addresses?: string[]; address?: string; /** browsers on this computer take its certificate; undefined: can't be told */ trusted?: boolean; cloud?: string; network?: boolean; /** the whole address book is here, and everything from here is in the cloud */ whole?: boolean; status?: Status; lines: Line[] }
+export type Report = { state: State; why?: string; id?: string; database?: Config['database']; port?: number; folder?: string; name?: string; /** it has one of its own */ password?: boolean; /** at the cloud */ signedIn?: boolean; /** where it can be reached */ addresses?: string[]; address?: string; /** browsers on this computer take its certificate; undefined: can't be told */ trusted?: boolean; cloud?: string; network?: boolean; /** the rest of the YAML file, without what is secret; since 1.3.0 */ config?: Pick<Config, 'kind' | 'copies' | 'files' | 'r2' | 'as' | 'ignore' | 'apps' | 'https'> & { deletes: boolean }; /** the whole address book is here, and everything from here is in the cloud */ whole?: boolean; status?: Status; lines: Line[] }
 /** What the app shows, already in words. */
 export type Line = { text: string; bad?: boolean; part?: number }
 
 const { values: given, positionals } = parseArgs({
   allowPositionals: true,
-  options: { config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, database: { type: 'string' }, as: { type: 'string' }, 'delete-in-cloud': { type: 'string' }, 'new-database': { type: 'boolean' } },
+  options: { config: { type: 'string' }, app: { type: 'boolean' }, folder: { type: 'string' }, name: { type: 'string' }, port: { type: 'string' }, password: { type: 'string' }, cloud: { type: 'string' }, 'cloud-password': { type: 'string' }, network: { type: 'string' }, database: { type: 'string' }, as: { type: 'string' }, 'delete-in-cloud': { type: 'string' }, 'new-database': { type: 'boolean' }, kind: { type: 'string' }, copies: { type: 'string' } },
 })
 const file = configFile(given.config), stateFile = file.replace(/\.ya?ml$/, '') + '.state.json'
 /** what a server is called as long as nobody says otherwise */
@@ -40,7 +41,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 // ---------------------------------------------------------------- settings
 
-export type Change = { folder?: string; name?: string; port?: string; database?: string; /** '': none */ password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string; 'delete-in-cloud'?: string }
+export type Change = { folder?: string; name?: string; port?: string; database?: string; /** '': none */ password?: string; cloud?: string; 'cloud-password'?: string; network?: string; as?: string; 'delete-in-cloud'?: string; kind?: string; copies?: string; files?: string; /** an empty `secret` stays as it is */ r2?: R2; ignore?: string[]; apps?: string[]; /** null: the one it makes itself */ https?: Config['https'] | null }
 /** What is not said stays as it is. Throws when the folder can't be used. */
 async function change(c: Change): Promise<Config> {
   const before = readConfig(file), folder = c.folder ? resolve(c.folder) : before?.folder
@@ -61,9 +62,32 @@ async function change(c: Change): Promise<Config> {
     ...(c.database ? { database: c.database as Config['database'] } : {}),
     ...(c.network !== undefined ? { network: c.network === 'true' } : {}),
     ...(c.as !== undefined ? { as: c.as } : {}),
+    ...(c.kind ? { kind: c.kind as Config['kind'] } : {}),
+    ...(c.copies ? { copies: Math.min(20, Math.max(1, Math.round(Number(c.copies)) || 1)) } : {}),
+    ...(c.files ? { files: c.files as Config['files'] } : {}),
+    ...(c.r2 ? { r2: { ...c.r2, secret: c.r2.secret || before?.r2?.secret || '' } } : {}),
+    ...(c.ignore ? { ignore: c.ignore } : {}),
+    ...(c.apps ? { apps: c.apps } : {}),
+    ...(c.https ? { https: c.https } : {}),
     // the yes to deleting was for that cloud, not for another one
     cloud: { url, ...(before?.cloud.password !== undefined && url === before.cloud.url && !c['cloud-password'] ? { password: before.cloud.password } : {}), deleteOriginals: c['delete-in-cloud'] !== undefined ? c['delete-in-cloud'] === 'true' : url === before?.cloud.url && before.cloud.deleteOriginals === true },
   }
+  if (c.https === null) delete next.https
+  if (!Number.isInteger(next.port) || next.port < 1 || next.port > 65535) throw new Error('port')
+  if (!['archive', 'relay'].includes(next.kind) || !['folder', 'r2'].includes(next.files)) throw new Error('kind')
+  if (next.https && !Object.values(next.https).every((f) => existsSync(f))) throw new Error('https')
+  // only a cloud has originals anywhere else than on its disk
+  if (next.kind === 'archive') next.files = 'folder'
+  if (next.files === 'r2' && (c.r2 || before?.files !== 'r2')) {
+    if (!next.r2?.bucket || !next.r2.key || !next.r2.secret) throw new Error('r2')
+    await new Bucket(next.r2, next.id).check().catch((err) => {
+      console.error(err)
+      throw new Error('r2')
+    })
+  }
+  // a database from before 1.3.0 does not say yet which cloud it belongs to
+  const mark = readMark(folder)
+  if (mark?.started && !mark.of && before?.cloud.url) writeMark(folder, { ...mark, of: cloudUrl(before) })
   // first the session: with a wrong password everything stays as it was
   if (c['cloud-password']) await enter(next, c['cloud-password'])
   writeConfig(file, next)
@@ -87,7 +111,7 @@ async function exchangeOld(c: Config): Promise<Config> {
 }
 const signedIn = (c: Config) => sessions.get(cloudUrl(c)).then((s) => !!s)
 /** What is said when settings can't be used. */
-const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated', 'cloud-newer': 'archive.cloud-newer' }
+const WHY: Record<string, Key> = { 'no-folder': 'archive.state-no-folder', 'cloud-wrong': 'archive.cloud-wrong', 'cloud-offline': 'archive.cloud-unreachable', 'cloud-often': 'archive.cloud-often', 'cloud-old': 'archive.cloud-outdated', 'cloud-newer': 'archive.cloud-newer', r2: 'archive.r2-refused', https: 'archive.https-refused', port: 'archive.port-wrong' }
 
 async function init() {
   const known = readConfig(file)
@@ -168,7 +192,7 @@ function start() {
       })
     }
     const addresses = c && addressesOf(c, !!c.https || existsSync(certificateFile(file)))
-    const r: Report = { state, ...(why ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? COMPUTER, password: !!c?.password, signedIn: isIn, addresses, address: addresses?.[0], trusted, cloud: c?.cloud.url, network: c?.network, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: linesOf(state, status) }
+    const r: Report = { state, ...(why ? { why } : {}), id: c?.id, database: c?.database, port: c?.port, folder: c?.folder, name: c?.name ?? COMPUTER, password: !!c?.password, signedIn: isIn, addresses, address: addresses?.[0], trusted, cloud: c?.cloud.url, network: c?.network, config: c && { kind: c.kind, copies: c.copies, files: c.files, ...(c.r2 ? { r2: { ...c.r2, secret: '' } } : {}), as: c.as, ignore: c.ignore, apps: c.apps, https: c.https, deletes: c.cloud.deleteOriginals }, whole: status?.cloud && status.cloud.loaded && status.cloud.connected && !status.waiting, status, lines: linesOf(state, status) }
     const text = JSON.stringify(r)
     if (text === last) return
     last = text
@@ -275,6 +299,7 @@ function start() {
       released = 0
     } else if (m.do === 'release') released = Date.now() + 60_000
     else if (m.do === 'scan' || m.do === 'wake') child?.send(m.do)
+    if (m.do === 'restart') await stop()
     if (m.do === 'new-database') renew()
     if (m.do === 'trust') {
       trust(file)
