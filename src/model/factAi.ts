@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { isEnglish } from '../i18n/detect'
 import { catchUp, factsAtHome, readFacts } from './ai'
 import { factModel } from './aiLocal'
-import { MAX_FACTS, type FactReading, type FactToRead } from './aiTasks'
+import { isSimple, MAX_FACTS, type FactReading, type FactToRead } from './aiTasks'
 import { joinLocal } from './factLocal'
 import { isDateId } from './factDates'
 import { isPlaceId } from './factPlaces'
@@ -19,7 +19,7 @@ import { KIND } from './schema'
  * to do with whom (tags and relations, aiTasks.ts). What follows from that is worked out here and in
  * suggestionsOf (facts.ts). Each person's own device does it for what they wrote, so nothing is asked
  * twice. The best one that is there reads a fact, and the next one what it had no answer for:
- *   1. Apple's model on a Mac at home, only English facts (factsAtHome in ai.ts)
+ *   1. Apple's model on a Mac at home, only simple facts in English (factsAtHome in ai.ts)
  *   2. the model on this device, if somebody loaded it (factModel in aiLocal.ts): then nothing goes to the cloud
  *   3. the cloud. Offline, or when the free amount is used up, it is caught up later (catchUp in ai.ts).
  *
@@ -136,21 +136,21 @@ const AT_HOME = 5
 
 /** One request at a time, until nothing is open. */
 export async function readOpen(doc: Y.Doc, user: string, signal: AbortSignal) {
-  /** not English, or the model at home had no answer: for the next one */
+  /** nothing for the model at home, or it had no answer: for the next one */
   const passed = new Set<string>()
   let home = true
   for (;;) {
     const open = openFacts(doc, user)
     if (!open.length) return
-    const english: Open[] = []
+    const simple: Open[] = []
     for (const o of home ? open : []) {
-      if (english.length === AT_HOME) break
+      if (simple.length === AT_HOME) break
       if (passed.has(o.fact.id)) continue
-      if (isEnglish(o.fact.text)) english.push(o)
+      if (isSimple(o.fact.text) && isEnglish(o.fact.text)) simple.push(o)
       else passed.add(o.fact.id)
     }
-    if (english.length) {
-      const left = await readTogether(doc, user, english, factsAtHome, signal)
+    if (simple.length) {
+      const left = await readTogether(doc, user, simple, factsAtHome, signal)
       if (left) left.forEach((id) => passed.add(id))
       else home = false
     } else if (factModel.use.getState().state === 'ready') {

@@ -466,15 +466,15 @@ Schnell bleiben bei vielen Kontakten: Verbindungen, Namen und Listen über das g
 
 Alles in der App funktioniert ohne KI, sie ergänzt nur. Was andere Teile der App aufrufen, steht in `src/model/ai.ts`: `readFacts` (Sätze lesen), `readSearch` (Suchen übersetzen), `readImage` (Bilder), `transcribe` (Ton, auf Wunsch mit Sprechern), `embed` und `similar` (Ähnliches finden). Ohne Antwort werfen sie einen `AiError` mit Grund und Zeitpunkt; `catchUp` holt Arbeit nach, sobald es wieder geht. Anweisungen, Formulare und Prüfung der Antworten sind für alle Anbieter gleich (`src/model/aiTasks.ts`).
 
-Einen Fakt liest das erste, das passt (`readOpen` in `src/model/factAi.ts`): Apples Modell auf einem Mac, wenn er Englisch ist, dann das Modell auf dem Gerät, wenn es geladen ist, sonst die Cloud. Suchen auf Englisch gehen an Apples Modell, alle anderen in die Cloud.
+Einen Fakt liest das erste, das passt (`readOpen` in `src/model/factAi.ts`): Apples Modell auf einem Mac, wenn er einfach und auf Englisch ist, dann das Modell auf dem Gerät, wenn es geladen ist, sonst die Cloud. Suchen gehen immer in die Cloud.
 
 Anbieter, die Reihenfolge in der Cloud steht in `ORDER` in `src/server/ai.ts`:
 - **Eigenes Modell** auf einem Computer mit dem Archiv (`speech` in seinen Einstellungen, `src/archive/speech.ts`): schreibt nur auf, was gesagt wird. Kostenlos, ohne Grenze, nichts verlässt den Computer. Die App fragt zuerst jeden angemeldeten Server danach (`listener` in `src/model/ai.ts`)
 - **Apple auf einem Mac** (`src/archive/apple.ts`, `desktop/mac/Model.swift`): Die Desktop-App auf einem Mac mit macOS 27 und eingeschalteter Apple Intelligence fragt dessen eigenes Modell. Kostenlos, ohne Tagesmenge, ohne Internet, und nichts davon verlässt den Mac. Niemand muss etwas einrichten.
-  - **Nur Englisch.** Aus „Mira mag keinen Koriander“ machte es `mag`, ließ Personen weg und verlor in einer Suche den Monat. Deshalb bekommt es nur, was sicher ganz Englisch ist (`isEnglish` in `src/i18n/detect.ts`, im Zweifel nein), mit einer eigenen englischen Anweisung (`factsTask`). MEASURED
-  - Es steht nicht in `ORDER`: Die App fragt mit `?at=home`, dann antwortet nur das Modell dieses Computers (`askHome` in `src/model/ai.ts`). Das geht bei jedem Mac, bei dem die App angemeldet ist, auch vom iPhone im selben Netz.
+  - **Nur einfache Fakten auf Englisch:** was jemand mag, nicht verträgt, will, kann oder hat (`isSimple` in `src/model/aiTasks.ts`, `isEnglish` in `src/i18n/detect.ts`, im Zweifel nein). MEASURED
+  - Es bekommt dafür eine eigene, viel kürzere Frage (`simpleTask`), einen Satz auf einmal. Steht etwas in der Antwort nicht im Satz, zählt sie gar nicht (`checkSimple`), und das nächste Modell liest ihn.
+  - Es steht nicht in `ORDER`: Die App fragt mit `?at=home`, dann antwortet nur das Modell dieses Computers (`factsAtHome` in `src/model/ai.ts`). Das geht bei jedem Mac, bei dem die App angemeldet ist, auch vom iPhone im selben Netz.
   - Gefragt wird es über das Swift-Programm in der App. Der Befehl `fm` von macOS 27 kann dasselbe, verlangt aber auf jedem Mac einmal `sudo fm license`, deshalb nicht der.
-  - Das Modell ist klein: Anweisung, Frage und Antwort zusammen höchstens 8.192 Tokens. Sätze bekommt es deshalb in kleinen Gruppen (`smallGroups`), immer nur eine Frage zur selben Zeit.
   - Nicht für Bilder, Ton und Ähnlichkeit. Bilder gingen erst mit Xcode 27, das GitHub nur auf den oft belegten Macs mit Apple-Chip hat.
 - **Cloudflare Workers AI** (Binding `AI`, ohne Schlüssel): 10.000 Neuronen am Tag kostenlos, danach im Free-Plan ein Fehler bis 0 Uhr UTC. Cloudflare speichert die Inhalte nicht, garantiert die Verarbeitung aber nicht in der EU.
 - **Claude**: nur wenn das Secret `ANTHROPIC_API_KEY` gesetzt ist (`npx wrangler secret put ANTHROPIC_API_KEY`), und nur wenn Cloudflare nicht kann. Kostet Geld. Nicht für Ton und Ähnlichkeit.

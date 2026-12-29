@@ -97,5 +97,5 @@ const GERMAN = split(
   'der die das den dem des ein eine einen einer eines ist sind war hat haben hatte mit von vom zu zum zur bei beim für und oder nicht kein keine keinen auf aus nach ich er sie wir mein meine sein seine ihr ihre im seit wer wo wie alle aber ' +
     'mag liebt hasst will möchte kann spielt spricht isst trinkt fährt geht macht kommt hört liest schaut sammelt lernt studiert heißt wohnt arbeitet kennt wurde gelesen gesehen gespielt gemacht gehört gewesen',
 )
-/** Certainly English, all of it: only then may a model read it that is good at nothing else (`readAtHome` in src/model/ai.ts). In doubt: no. */
+/** Certainly English, all of it: only then may a model read it that is good at nothing else (`factsAtHome` in src/model/ai.ts). In doubt: no. */
 export const isEnglish = (text: string) => languageOfText(text) === 'en' && !wordsIn(text).some((w) => GERMAN.has(w))

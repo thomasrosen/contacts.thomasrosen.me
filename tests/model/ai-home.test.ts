@@ -3,7 +3,7 @@ import type { FactToRead } from '../../src/model/aiTasks'
 import { ME, newBook, person } from './book'
 
 /*
- * Which model reads what: a Mac at home only English (askHome in src/model/ai.ts), then the model on this device,
+ * Which model reads what: a Mac at home only simple English (factsAtHome in src/model/ai.ts), then the model on this device,
  * then the cloud (readOpen in src/model/factAi.ts). The servers are made up: `at` says what each one answers.
  */
 
@@ -74,13 +74,11 @@ test('the main server can be the Mac itself', async () => {
   expect(await readAll()).toEqual({ [ENGLISH]: 'Apple', [GERMAN]: 'Cloudflare', [HARD]: 'Apple' })
 })
 
-test('an English search goes to the Mac, any other or one it can not read to the cloud', async () => {
-  const ai = await fresh(), search = (text: string) => ai.readSearch({ text, labels: [], relations: [] })
-  at = { [MAC]: server('ready', (path) => (path.startsWith('/api/ai/search') ? json({ formal: 'kind:person' }) : json({ by: 'Apple Intelligence', text: 'Hallo', cut: false }))), [CLOUD]: server('none', () => json({ formal: 'kind:place' })) }
-  expect(await search('who works at the school')).toBe('kind:person')
-  expect(await search('wer arbeitet bei der Schule')).toBe('kind:place')
+test('searches go to the cloud, the playground to the Mac', async () => {
+  const ai = await fresh()
+  at = { [MAC]: server('ready', () => json({ by: 'Apple Intelligence', text: 'Hallo', cut: false })), [CLOUD]: server('none', () => json({ formal: 'kind:person' })) }
+  expect(await ai.readSearch({ text: 'who works at the school', labels: [], relations: [] })).toBe('kind:person')
+  expect(asked).toEqual(['cloud /api/ai/search'])
   expect((await ai.askPlain('apple', '', 'Hallo')).text).toBe('Hallo')
   expect(await ai.aiStatus()).toMatchObject({ apple: 'ready' })
-  at[MAC] = server('ready', () => json({}, 502))
-  expect(await search('who works at the school')).toBe('kind:place')
 })

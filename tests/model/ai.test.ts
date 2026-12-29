@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FACT_FILES, FILES } from '../../src/model/aiLocalFiles'
 import { pieces, RATE, wav } from '../../src/model/aiSound'
 import { readFormal } from '../../src/model/searchLanguage'
-import { checkFacts, checkSearch, EMBED_SIZE, factsTask, searchTask, wordsToParts, type FactToRead } from '../../src/model/aiTasks'
+import { checkFacts, checkSearch, checkSimple, EMBED_SIZE, factsTask, isSimple, searchTask, wordsToParts, type FactToRead } from '../../src/model/aiTasks'
 import { appleModel } from '../../src/archive/apple'
-import { ai, smallGroups, type AiEnv } from '../../src/server/ai'
+import { ai, type AiEnv } from '../../src/server/ai'
 
 const items: FactToRead[] = [
   { id: 'f1', text: 'Thomas mag Erdbeermarmelade', writer: 'Anna', known: [{ id: 'p-thomas', name: 'Thomas Muster' }] },
@@ -48,6 +48,21 @@ describe('reading sentences', () => {
   })
 })
 
+describe('simple English sentences', () => {
+  it('are only those that say what somebody likes, has, can or wants', () => {
+    expect(["Mira doesn't like coriander.", 'Lea is allergic to nuts and loves matcha.', 'Speaks Spanish'].every(isSimple)).toBe(true)
+    expect(['Jonas has had a dog since 2019.', "Likes Anna's brother", 'Moved to Hamburg', 'Has two kids', 'Loves working at Siemens', 'Wants to visit in May'].filter(isSimple)).toEqual([])
+  })
+  it('are believed only when the answer fits them', () => {
+    const item: FactToRead = { id: 'x', text: 'Lea is allergic to nuts, but loves matcha and coffee.', writer: '', known: [{ id: 't', name: 'Coffee' }] }
+    expect(checkSimple('who: Lea\navoid: nuts\nlike: matcha\nlike: coffee', item, 'A')).toEqual({
+      id: 'x', by: 'A', stance: 'avoid', tags: [],
+      mentions: [{ words: 'Lea', at: 0, person: true, kind: 'person', name: 'Lea' }, { words: 'nuts', at: 19, thing: 'nuts' }, { words: 'matcha', at: 35, thing: 'matcha', stance: 'like' }, { words: 'coffee', at: 46, id: 't', stance: 'like' }],
+    })
+    for (const wrong of ['avoid: peanuts', 'Lea likes matcha', 'who: Lea', 'like: matcha\nlike: matcha', '']) expect(checkSimple(wrong, item, 'A')).toBeUndefined()
+  })
+})
+
 describe('the worker', () => {
   it('says so when no AI is set up', async () => {
     const res = await ai(post('facts', JSON.stringify({ items })), env())
@@ -85,30 +100,25 @@ describe('the worker', () => {
     expect(e.AI!.run).toHaveBeenCalledTimes(1)
     expect((await ask({ provider: 'claude', prompt: 'x'.repeat(200_001) }, e)).status).toBe(400)
   })
-  it('asks the model of its own computer only when told to, in English and a few sentences at a time', async () => {
-    const long = (id: string, word = 'tea'): FactToRead => ({ id, text: `Thomas likes ${`${word} and `.repeat(260)}coffee`, writer: 'Anna', known: [] })
-    const short: FactToRead = { id: 'c', text: 'Thomas likes jam', writer: 'Anna', known: items[0].known }
-    expect(smallGroups([long('a'), long('b'), short]).map((g) => g.map((f) => f.id))).toEqual([['a'], ['b', 'c']])
+  it('asks the model of its own computer only when told to, one simple sentence at a time', async () => {
+    const list = ['Thomas likes jam', 'Thomas hates poison', 'Thomas likes tea', 'Thomas moved to Bonn'].map((text, i): FactToRead => ({ id: `s${i}`, text, writer: 'Anna', known: [] }))
     const say = vi.fn(async (ask: { system: string; prompt: string }) => {
       if (ask.prompt.includes('poison')) throw new Error('guardrailViolation')
-      return '1. [Thomas|person] [likes|like] tea\n2. [Thomas|person|1] [likes|like] [jam|thing]'
+      // the last one is not in the sentence
+      return ask.prompt.includes('jam') ? 'who: Thomas\nlike: jam' : 'who: Thomas\nlike: coffee'
     })
     const e = (state: string) => ({ ...env(() => chat(answer)), APPLE: { state: async () => state, say } }) as AiEnv
-    const at = async (job: string, body: object, state = 'ready') => {
-      const res = await ai(post(job, JSON.stringify(body)), e(state))
-      return [res.status, await res.json()] as [number, { facts: { id: string; by: string }[]; formal: string; reason: string }]
+    const at = async (job: string, state = 'ready', of = list) => {
+      const res = await ai(post(job, JSON.stringify({ items: of })), e(state))
+      return [res.status, await res.json()] as [number, { facts: { id: string; by: string }[] }]
     }
-    expect((await at('facts?at=home', { items: [long('a'), long('b'), short] }))[1].facts.map((f) => `${f.id} ${f.by}`)).toEqual(['a Apple Intelligence', 'b Apple Intelligence', 'c Apple Intelligence'])
-    expect(say.mock.calls.map(([ask]) => ask.system.startsWith('You label words'))).toEqual([true, true])
-    // it chokes on one group: what it read of the others counts
-    expect((await at('facts?at=home', { items: [long('a', 'poison'), long('b')] }))[1].facts.map((f) => f.id)).toEqual(['b'])
+    expect((await at('facts?at=home'))[1].facts.map((f) => `${f.id} ${f.by}`)).toEqual(['s0 Apple Intelligence'])
+    expect(say).toHaveBeenCalledTimes(3)
     // turned off: nobody else answers, so that nothing goes to the cloud by itself
-    expect(await at('facts?at=home', { items: [short] }, 'off')).toEqual([503, { reason: 'unavailable' }])
+    expect(await at('facts?at=home', 'off')).toEqual([503, { reason: 'unavailable' }])
     say.mockClear()
-    expect((await at('facts', { items }))[1].facts[0].by).toBe('Cloudflare gemma-4-26b-a4b-it')
+    expect((await at('facts', 'ready', items))[1].facts[0].by).toBe('Cloudflare gemma-4-26b-a4b-it')
     expect(say).not.toHaveBeenCalled()
-    say.mockResolvedValue('kind:person')
-    expect((await at('search?at=home', { text: 'who', labels: [], relations: [] }))[1].formal).toBe('kind:person')
     const plain = await ai(post('plain', JSON.stringify({ provider: 'apple', system: '', prompt: 'Hallo' })), e('off'))
     expect([plain.status, await plain.json()]).toEqual([502, { reason: 'unavailable', message: 'Apple Intelligence is turned off on this Mac' }])
     expect(await (await ai(new Request('https://app.test/api/ai/status'), e('ready'))).json()).toEqual({ cloudflare: 'ready', claude: 'none', apple: 'ready', speech: 'none' })

@@ -1,6 +1,5 @@
 import { stampText } from '../i18n/when'
 import { tr } from '../i18n'
-import { isEnglish } from '../i18n/detect'
 import { EMBED_SIZE, EMBED_SPACE, embedText, MAX_EMBED, MAX_FACTS, type EmbedItem, type FactReading, type FactToRead, type ImageReading, type PlainAnswer, type SearchToRead, type Transcript, type TranscriptPart } from './aiTasks'
 import { localEmbed, offerLocal } from './aiLocal'
 import { pieces, RATE, wav } from './aiSound'
@@ -9,12 +8,12 @@ import { mainServer, sources } from './servers'
 
 /*
  * What the rest of the app asks an AI for. Which one answers is decided here and in src/server/ai.ts:
- * a model on a computer at home (Apple's on a Mac for English, see `askHome`, or one that listens, see `listener`),
+ * a model on a computer at home (Apple's on a Mac for simple English facts, see `factsAtHome`, or one that listens, see `listener`),
  * the model on this device (aiLocal.ts, factAi.ts), Workers AI or Claude. Nothing in the app may depend on
  * getting an answer: every function throws an AiError when there is none right now, and `catchUp`
  * does the work once there is.
  *
- *   factsAtHome what an English sentence says about whom, by the model of a Mac at home
+ *   factsAtHome what a simple English sentence says about whom, by the model of a Mac at home
  *   readFacts   the same for any sentence, in the cloud
  *   readSearch  a sentence typed into the search, in its formal language
  *   readImage   what is in a picture
@@ -109,27 +108,6 @@ async function ownServer(): Promise<string | undefined> {
   return undefined
 }
 
-/**
- * Asks Apple's model on a Mac at home and nobody else. It is quick, free, and nothing leaves the house, but it
- * only reads English well (German it got wrong most of the time), so nothing else goes there. `patience`: longer
- * than so many ms is not worth waiting for. undefined: there is no such Mac, or it has no answer.
- */
-async function askHome(job: 'facts' | 'search', body: string, patience: number, signal?: AbortSignal): Promise<Response | undefined> {
-  const url = await ownServer().catch(() => undefined)
-  signal?.throwIfAborted()
-  if (url === undefined) return undefined
-  const enough = AbortSignal.timeout(patience)
-  try {
-    const res = await askAt(url, `/api/ai/${job}?at=home`, { method: 'POST', body, headers: { 'content-type': 'application/json' }, signal: signal ? AbortSignal.any([signal, enough]) : enough })
-    if (res.ok) return res
-    // its model is gone (turned off in the settings of the Mac)
-    if (res.status === 503) gone(url, { apple: 'none' })
-  } catch {
-    signal?.throwIfAborted()
-  }
-  return undefined
-}
-
 /** off: Apple Intelligence is turned off on that Mac */
 export type AiStatus = Record<'cloudflare' | 'claude', 'ready' | 'limit' | 'none'> & { apple: 'ready' | 'off' | 'none' }
 /** Which providers there are: those of the main server, and Apple's if any server at home has it. */
@@ -159,10 +137,27 @@ const batches = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(l
 
 const factsIn = async (res: Response) => ((await res.json()) as { facts: FactReading[] }).facts
 
-/** What the model of a Mac at home makes of English sentences; one it made nothing of is missing. undefined: there is none, or it does not answer. */
+/** a sentence takes it about a second; after so long the next one is quicker */
+const PATIENCE_FACTS = 30_000
+/**
+ * Asks Apple's model on a Mac at home and nobody else: quick, free, and nothing leaves the house. It is only good
+ * at simple English sentences (`isSimple`, `isEnglish`); German, longer ones and searches it got wrong too often.
+ * One it made nothing of is missing. undefined: there is no such Mac, or it does not answer.
+ */
 export async function factsAtHome(items: FactToRead[], signal?: AbortSignal): Promise<FactReading[] | undefined> {
-  const res = await askHome('facts', JSON.stringify({ items }), 30_000, signal)
-  return res && (await factsIn(res)).filter((f) => f.mentions.length || f.tags.length)
+  const url = await ownServer().catch(() => undefined)
+  signal?.throwIfAborted()
+  if (url === undefined) return undefined
+  const enough = AbortSignal.timeout(PATIENCE_FACTS)
+  try {
+    const res = await askAt(url, '/api/ai/facts?at=home', { method: 'POST', body: JSON.stringify({ items }), headers: { 'content-type': 'application/json' }, signal: signal ? AbortSignal.any([signal, enough]) : enough })
+    if (res.ok) return await factsIn(res)
+    // its model is gone (turned off in the settings of the Mac)
+    if (res.status === 503) gone(url, { apple: 'none' })
+  } catch {
+    signal?.throwIfAborted()
+  }
+  return undefined
 }
 
 /** At most 20 at once. A sentence no usable answer came for is missing in the result. */
@@ -176,10 +171,8 @@ export async function readFacts(items: FactToRead[], signal?: AbortSignal): Prom
 
 /** One line of the search language, unchecked. Only the sentence goes there, and what labels and connections are called. */
 export async function readSearch(asked: SearchToRead, signal?: AbortSignal): Promise<string> {
-  const body = JSON.stringify(asked), said = async (res: Response) => ((await res.json()) as { formal: string }).formal
-  // somebody is waiting: after a few seconds the cloud is quicker
-  const home = isEnglish(asked.text) ? await askHome('search', body, 4000, signal) : undefined
-  return (home && (await said(home))) || said(await ask('search', body, { signal }))
+  const res = await ask('search', JSON.stringify(asked), { signal })
+  return ((await res.json()) as { formal: string }).formal
 }
 
 // ---------------------------------------------------------------- pictures
