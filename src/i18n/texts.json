@@ -3758,6 +3758,14 @@
       "fr-FR": "Ici, tu peux ajouter et modifier. Seule la personne qui l’a saisi ou qui modère l’espace peut le retirer.",
       "it-IT": "Qui puoi aggiungere e modificare. Può toglierlo chi l’ha inserito o chi modera l’area."
     },
+    "areas.note-file": {
+      "de-DE": "Herausnehmen oder löschen kannst du nur Fotos und Dateien, die du selbst hinzugefügt hast. Sonst kann das, wer die Bereiche moderiert.",
+      "en-GB": "You can only take out or delete photos and files that you added yourself. Otherwise whoever moderates the areas can do it.",
+      "cs-CZ": "Odebrat nebo smazat můžeš jen fotky a soubory, které pocházejí od tebe. Jinak to může ten, kdo oblasti moderuje.",
+      "es-ES": "Solo puedes quitar o eliminar las fotos y los archivos que añadiste tú. Si no, puede hacerlo quien modera las áreas.",
+      "fr-FR": "Tu ne peux retirer ou supprimer que les photos et fichiers que tu as ajoutés. Sinon, c’est possible pour qui modère les espaces.",
+      "it-IT": "Puoi togliere o eliminare solo le foto e i file che hai aggiunto tu. Altrimenti può farlo chi modera le aree."
+    },
     "areas.note-merge": {
       "de-DE": "Zusammenführen kann nur, wer das ganze Adressbuch verwaltet.",
       "en-GB": "Merging is only for whoever manages the whole address book.",
@@ -3765,6 +3773,14 @@
       "es-ES": "Solo puede combinar quien administra toda la agenda.",
       "fr-FR": "Seule la personne qui gère tout le carnet d’adresses peut fusionner.",
       "it-IT": "Può unire solo chi gestisce l’intera rubrica."
+    },
+    "areas.note-read": {
+      "de-DE": "Das kannst du lesen, aber nicht ändern. Ändern kann, wer in einem seiner Bereiche bearbeiten darf.",
+      "en-GB": "You can read this but not change it. Anyone who may edit in one of its areas can change it.",
+      "cs-CZ": "Tohle můžeš číst, ale ne měnit. Měnit může ten, kdo smí upravovat v některé z jeho oblastí.",
+      "es-ES": "Puedes leer esto, pero no cambiarlo. Puede cambiarlo quien pueda editar en una de sus áreas.",
+      "fr-FR": "Tu peux lire ceci, mais pas le modifier. Peut le modifier qui a le droit de modifier dans l’un de ses espaces.",
+      "it-IT": "Puoi leggere questo, ma non modificarlo. Può modificarlo chi può modificare in una delle sue aree."
     },
     "areas.note-refused": {
       "de-DE": "Der Server hat eine Änderung nicht angenommen. Bis dieses Gerät neu geladen ist, kommt von hier nichts mehr an.",

@@ -20,9 +20,11 @@ import { textNow, useMediaTexts } from '@/model/mediaText'
 import { takenThen, whenOn } from '@/model/textFind'
 import { useDocVersion } from '@/hooks/useY'
 import { useMakerOf } from '@/model/makersHere'
-import { answerMaker, docKind, hasPicture, isCode, isDocument, isPdf, isPicture, isVideo, TAKEN, wholeSum, type ExifTag, type Media, type MediaDate } from '@/model/media'
+import { answerMaker, areasOfFile, docKind, hasPicture, isCode, isDocument, isPdf, isPicture, isVideo, TAKEN, wholeSum, type ExifTag, type Media, type MediaDate } from '@/model/media'
 import { makersOf, shownOn } from '@/model/mediaFilter'
-import { linkMedia, mediaOf, patchMedia, unlinkMedia, useMediaVersion, want } from '@/model/mediaStore'
+import { linkMedia, mayPatch, mediaOf, patchMedia, unlinkMedia, useMediaVersion, want } from '@/model/mediaStore'
+import { areaName } from '@/model/areaNames'
+import { areasIn } from '@/model/areas/list'
 import { loadExif } from '@/model/mediaPictures'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
 import { parseApprox } from '@/model/period'
@@ -39,6 +41,7 @@ import { DocThumb } from '../doc/DocThumb'
 import { FoundText, inLine, NamedInText, useFound } from '../doc/Found'
 import { AddRow, appleGreen, fieldBox, Group, RemoveButton } from '../Grouped'
 import { FactsSection } from '../facts/FactsGroup'
+import { MediaAreas } from '../AreaPicker'
 import { NicknameField, subWithout } from '../NicknameField'
 import { PersonPicker } from '../PersonPicker'
 import { UsageFooter } from '../Usage'
@@ -155,13 +158,21 @@ function Words({ m }: { m: Media }) {
   const [title, setTitle] = useTyped(m.props.title ?? '', (title) => patchMedia(m.id, { by: user, props: { title } }))
   useMediaTexts()
   const text = docKind(m) === 'text' && !isCode(m) && !m.props.noteOf && !m.props.comment && !m.props.fact
+  const { doc } = useApp(), mine = areasIn(doc), inIt = mine.filter((a) => areasOfFile(m).includes(a.id))
   const row = 'flex cursor-text items-start gap-3 px-3 py-2.5 text-sm'
   return (
     <Group>
       <label className={row}>
-        <span className="w-12 shrink-0 text-muted-foreground">{tr('common.title')}</span>
-        <input className="min-w-0 flex-1 bg-transparent font-medium outline-none" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <span className="w-16 shrink-0 text-muted-foreground">{tr('common.title')}</span>
+        <input className="min-w-0 flex-1 bg-transparent font-medium outline-none" value={title} readOnly={!mayPatch(m)} onChange={(e) => setTitle(e.target.value)} />
       </label>
+      {mine.length > 1 && !m.deletedAt && (
+        <div className={cn(row, 'cursor-default items-center')}>
+          <span className="w-16 shrink-0 text-muted-foreground">{tr('areas.title')}</span>
+          <span className="min-w-0 flex-1 truncate font-medium">{inIt.map((a) => areaName(doc, a, user)).join(', ')}</span>
+          <MediaAreas media={m} />
+        </div>
+      )}
       {text && !guideOf(m) && <SwitchRow label={tr('common.note')} checked={!!m.props.sticky} onChange={(sticky) => patchMedia(m.id, { by: user, props: { sticky: sticky || null } })} />}
     </Group>
   )

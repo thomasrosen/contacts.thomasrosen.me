@@ -79,6 +79,6 @@ export async function facesInVideo(m: Media, onProgress: (part: number) => void)
   const answered = known.length ? ((await printsAt(now, known)) ?? []).filter((p) => p !== null) : []
   const found = onePerPerson(pictures).filter((s) => closest(answered, s.print) < SAME).map(({ face }): Face => ({ ...face, frame: number(face.at!) }))
   for (const at of new Set(found.map((f) => f.at!))) await keepFrame(m.id, at, blobs.get(at)!)
-  if (m.props.video.fps !== info.fps) patchMedia(m.id, { by: m.createdBy, props: { video: { ...(now.props.video ?? m.props.video), fps: info.fps } } })
+  if (m.props.video.fps !== info.fps) patchMedia(m.id, { by: m.createdBy, props: { video: { ...(now.props.video ?? m.props.video), fps: info.fps } } }, true)
   return found.sort((a, b) => a.at! - b.at!)
 }

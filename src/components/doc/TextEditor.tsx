@@ -17,6 +17,7 @@ import { addressOf, noteMarkdown } from '@/model/markdown'
 import type { Media } from '@/model/media'
 import { mediaFile } from '@/model/mediaPictures'
 import { meant, TYPED } from '@/model/mentions'
+import { mayPatch, mediaOf } from '@/model/mediaStore'
 import { openText } from '@/model/mediaText'
 import { fold } from '@/model/text'
 import { secondsOf } from '@/model/transcript'
@@ -217,7 +218,8 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null)
   const [ready, setReady] = useState(false), [on, setOn] = useState(''), [writing, setWriting] = useState(false)
   const [pick, setPick] = useState<Pick | null>(null), [choosing, setChoosing] = useState(false)
-  const start = useRef({ seed, autoFocus, raw, fixed, transcript, inks })
+  // in areas where whoever looks only reads, it is shown as the others write it, and not written in
+  const start = useRef({ seed, autoFocus, raw, fixed, transcript, inks, locked: ((m) => !!m && !mayPatch(m))(mediaOf(id)) })
   // who is mentioned: names and pictures as they are now
   const openLinked = useOpenLinked(), [mentioned, setMentioned] = useState('')
   const pic = usePics(doc, mentioned.split('\n').map((x) => ({ words: '', at: 0, ids: [meant(doc, x)], guess: false, many: false })))
@@ -255,6 +257,7 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
           doc: text,
           extensions: [
             o ? [Prec.high(keymap.of([{ key: 'Mod-b', run: toggleMark('strong') }, { key: 'Mod-i', run: toggleMark('em') }, ...yUndoManagerKeymap])), yCollab(o.text, cursorsIn(aw, id), { undoManager: undoManager! })] : STILL,
+            o && start.current.locked ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : [],
             signs,
             start.current.raw ? [] : markdown({ extensions: noteMarkdown }),
             searched,

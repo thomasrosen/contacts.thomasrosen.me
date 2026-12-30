@@ -9,9 +9,12 @@ import { useDocVersion } from '@/hooks/useY'
 import { tr } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { areasIn } from '@/model/areas/list'
+import { mayChangeFile, mayTakeFileOut } from '@/model/areas/files'
 import { mayWrite } from '@/model/areas/rights'
 import { NotYours } from '@/model/areas/takeOut'
 import { addThingToArea, addToArea, areasForNew, areasOf, areasOfEntry, displayName, meanAreas, getThing, mayTakeOutOf, mayTakeThingOutOf, takeOutOfArea, takeThingOutOfArea } from '@/model/ops'
+import { areasOfFile, type Media, type MediaPatch } from '@/model/media'
+import { patchMedia, useMediaVersion } from '@/model/mediaStore'
 import type { YProp, YThing } from '@/model/schema'
 import { openAreas } from './Areas'
 import { AreaSign } from './AreaSign'
@@ -28,6 +31,8 @@ type Choice = {
   takeOut: (area: string) => void
   /** whether whoever looks may take it out of an area it is in (out of its last one nobody can) */
   mayTakeOut: (area: string) => boolean
+  /** false: whoever looks can only read it, and so can not add it anywhere */
+  mayAdd?: boolean
   /** what all of it is, when that is more than the one line it stands at */
   about?: string
   size?: 'sm' | 'md'
@@ -35,7 +40,7 @@ type Choice = {
 }
 
 /** Nothing is shown to somebody who is in one area only: there is nothing to tell apart. */
-export function AreaPicker({ areas, add, takeOut, mayTakeOut, about, size = 'sm', className }: Choice) {
+export function AreaPicker({ areas, add, takeOut, mayTakeOut, mayAdd = true, about, size = 'sm', className }: Choice) {
   const { doc, user } = useApp()
   useDocVersion(doc)
   const mine = areasIn(doc)
@@ -50,7 +55,7 @@ export function AreaPicker({ areas, add, takeOut, mayTakeOut, about, size = 'sm'
     }
   }
   // what stands in the way of unticking
-  const why = inIt.some((a) => !mayTakeOut(a.id)) ? tr('areas.note-entry') : inIt.length < 2 ? tr('areas.pick-last') : ''
+  const why = !mayAdd ? tr('areas.note-read') : inIt.some((a) => !mayTakeOut(a.id)) ? tr('areas.note-entry') : inIt.length < 2 ? tr('areas.pick-last') : ''
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -67,7 +72,7 @@ export function AreaPicker({ areas, add, takeOut, mayTakeOut, about, size = 'sm'
           {mine.map((a) => {
             const on = areas.includes(a.id)
             return (
-              <MenuCheckboxItem key={a.id} checked={on} disabled={on ? inIt.length < 2 || !mayTakeOut(a.id) : !mayWrite(doc, a.id)} closeOnClick={false} onCheckedChange={(next) => tried(() => (next ? add(a.id) : takeOut(a.id)))}>
+              <MenuCheckboxItem key={a.id} checked={on} disabled={on ? inIt.length < 2 || !mayTakeOut(a.id) : !mayAdd || !mayWrite(doc, a.id)} closeOnClick={false} onCheckedChange={(next) => tried(() => (next ? add(a.id) : takeOut(a.id)))}>
                 <AreaSign colors={[a.color]} size="md" /> <span className="min-w-0 truncate">{areaName(doc, a, user)}</span>
               </MenuCheckboxItem>
             )
@@ -152,4 +157,13 @@ export function AddToAreaMenu({ ids }: { ids: string[] }) {
       </MenuSubContent>
     </MenuSub>
   )
+}
+
+/** The areas of a photo or file. */
+export function MediaAreas({ media: m, size = 'md', className }: { media: Media; size?: 'sm' | 'md'; className?: string }) {
+  const { doc, user } = useApp()
+  useMediaVersion()
+  if (m.deletedAt) return null
+  const may = mayChangeFile(doc, m), change = (areas: MediaPatch['areas']) => patchMedia(m.id, { by: user, areas })
+  return <AreaPicker areas={areasOfFile(m)} add={(area) => change({ add: [area] })} takeOut={(area) => change({ out: [area] })} mayAdd={may} mayTakeOut={(area) => may && mayTakeFileOut(doc, m, area)} size={size} className={className} />
 }

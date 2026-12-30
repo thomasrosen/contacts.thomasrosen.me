@@ -7,7 +7,7 @@ import * as Y from 'yjs'
 import { createArea, ensureOwnArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
 import { intoArea } from '@/model/areas/route'
-import { MAIN } from '@/model/areas/scope'
+import { MAIN, ownAreaId } from '@/model/areas/scope'
 import { addProp, createThing, displayName, getThing, isDeleted, propsOf, removeProp } from '@/model/ops'
 import { getRoots, KIND } from '@/model/schema'
 import { Access, signIn, signUp, type Kept, type SessionStore } from '@/model/session'
@@ -287,14 +287,14 @@ test('backups: only who may see everything. Profile pictures, map data and count
   for (const path of ['/backup', '/backups', '/backups/1', '/storage', '/photos/abc', '/media/meet', '/media/allowed']) expect((await max.call(at + path)).status, path).toBe(403)
   // what his devices ask for to keep up is answered, with nothing in it
   for (const path of ['/geo', '/usage']) expect(await (await max.call(`${at}${path}?since=0`)).json(), path).toEqual({ until: 0, more: false, entries: [], rows: [] })
-  expect(await (await max.call(`${at}/media?since=0`)).json()).toEqual({ until: 0, more: false, entries: [], sees: [] })
+  expect(await (await max.call(`${at}/media?since=0`)).json()).toEqual({ until: 0, more: false, entries: [], sees: ['own-max'] })
   expect(await (await max.call(`${at}/media/texts?since=0`)).json()).toEqual({ until: 0, more: false, texts: [] })
   expect((await max.call(`${at}/media/00000000-0000-4000-8000-000000000001/exif`)).status).toBe(404)
   expect((await ada.call(`${at}/media`)).status).toBe(200)
   const hers = await ada.device()
   setMember(hers.doc, MAIN, 'max', 'read')
   await settled()
-  expect(((await (await max.call(`${at}/media`)).json()) as { sees: string[] }).sees).toEqual([MAIN])
+  expect(((await (await max.call(`${at}/media`)).json()) as { sees: string[] }).sees).toEqual([MAIN, 'own-max'])
   expect((await max.call(`${at}/geo`)).status).toBe(200)
   expect((await max.call(`${at}/backup`)).status).toBe(403)
   // nobody: not even the shells
@@ -404,6 +404,20 @@ test('photos and files lie in areas: everybody gets and changes only what is in 
   await settled()
   expect((await ask(max, `/media/${id.infamily}`, 'PATCH', { by: 'max', deleted: true })).status).toBe(200)
   expect((await list(ada)).entries.find((m) => m.id === id.infamily)!.deletedAt).toBeGreaterThan(0)
+
+  // A file can come before the news that its area was made. Whoever would be the first in an area may put it
+  // there: into their own area, which they see from the start, and into a new one. Nobody into the own area of others
+  const hersOwn = ownAreaId('clara')!, early = uuid(20), fresh = 'a-new-area-of-max'
+  expect((await list(clara)).sees).toContain(hersOwn)
+  expect((await ask(max, `/media/${uuid(21)}`, 'POST', file(21, [hersOwn]))).status).toBe(403)
+  expect((await ask(clara, `/media/${early}`, 'POST', file(20, [hersOwn]))).status).toBe(200)
+  expect((await list(clara)).entries.map((m) => m.id)).toContain(early)
+  expect((await list(max)).entries.map((m) => m.id)).not.toContain(early)
+  expect((await ask(max, `/media/${id.samefile}`, 'PATCH', { by: 'max', areas: { add: [fresh] } })).status).toBe(200)
+  // once somebody else is in it, it is theirs to say
+  createArea(hers.doc, 'ada', { name: 'Neu' }, fresh)
+  await settled()
+  expect((await ask(max, `/media/${id.samefile}`, 'PATCH', { by: 'max', areas: { add: [fresh] } })).status).toBe(403)
 })
 
 /** The server in the browser of somebody who is signed in, as in src/browser/server.worker.ts: it keeps what the account gets from the other one. */

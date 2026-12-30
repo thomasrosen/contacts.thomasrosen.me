@@ -27,7 +27,7 @@ import { runMigrations } from '../model/migrations'
 import { isBeforeAreas, toAreas } from '../model/areas/move'
 import { ensureOwnArea } from '../model/areas/list'
 import { viewAs } from '../model/areas/rights'
-import { areaRoot, atLeast, MAIN, MEMBER, membersOf, OBJECTS, SHELL, type Right } from '../model/areas/scope'
+import { areaRoot, atLeast, MAIN, MEMBER, membersOf, OBJECTS, ownAreaId, SHELL, type Right } from '../model/areas/scope'
 import { Scopes, type Sender } from './scopes'
 import { idsIn } from '../model/ops'
 import { decodeUpdates, encodeUpdates } from '../model/updates'
@@ -311,8 +311,11 @@ export class AddressBook {
   /** What somebody sees and may change in the library (src/server/media.ts). undefined: everything. */
   private viewer(who: Sender | undefined | null): LibraryViewer | undefined {
     if (!who || who.admin) return undefined
-    const { person } = who
-    return { person, reads: this.scopes.areasOf(person), may: (area, right) => atLeast(this.scopes.rightOf(person, area), right) }
+    const { person } = who, own = ownAreaId(person)
+    // A file can come before the news that its area was made (they go different ways): whoever would be the first
+    // in an area may put it there. Their own area they also see before it is there, for what they add first.
+    const starts = (area: string) => this.scopes.mayStart(person, area)
+    return { person, reads: [...this.scopes.areasOf(person), ...(own && starts(own) ? [own] : [])], may: (area, right) => atLeast(this.scopes.rightOf(person, area), right) || starts(area) }
   }
   /** Of whoever asks and does not see everything: whether they see a photo or file. undefined: they see all. */
   async seeing(request: Request): Promise<((id: string) => boolean) | undefined> {

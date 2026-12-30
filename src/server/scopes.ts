@@ -140,7 +140,7 @@ export class Scopes {
     const r = this.members.getMap(areaRoot(area)).get(MEMBER + person)
     return isRight(r) ? r : undefined
   }
-  private hasMembers(area: string) {
+  hasMembers(area: string) {
     for (const k of this.members.getMap(areaRoot(area)).keys()) if (k.startsWith(MEMBER)) return true
     return false
   }
@@ -178,10 +178,13 @@ export class Scopes {
     const right = this.rightOf(who.person, s.area)
     if (s.kind === 'area') return atLeast(right, 'write')
     if (right === 'moderate') return true
-    // an area nobody is in yet: whoever comes first makes it. Not the first area, and one's own only oneself.
-    if (this.hasMembers(s.area) || s.area === MAIN) return false
-    const owner = ownerOf(s.area)
-    return owner === undefined || owner === who.person
+    return this.mayStart(who.person, s.area)
+  }
+  /** An area nobody is in yet: whoever comes first makes it. Not the first area, and one's own only oneself. */
+  mayStart(person: string, area: string): boolean {
+    if (this.hasMembers(area) || area === MAIN) return false
+    const owner = ownerOf(area)
+    return owner === undefined || owner === person
   }
   private moderates = (who: Sender, scope: string) => who.admin || (parseScope(scope)?.kind === 'area' && this.rightOf(who.person, scope) === 'moderate')
 
