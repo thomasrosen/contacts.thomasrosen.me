@@ -36,7 +36,7 @@ import { lifeTarget } from './lifeTarget'
 import { Controls, floatPill, toolbarRight } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
 import { Choosing } from './Choosing'
-import { openMenuFor, PersonContextMenu, pointOf } from './PersonActions'
+import { PersonContextMenu, pointOf } from './PersonActions'
 import { followTiles, maplibregl } from './mapEngine'
 import { MapOptions } from './MapOptions'
 import { globeLight } from './globeLight'
@@ -467,8 +467,7 @@ export default function WorldMap() {
 
   /** Right click or long press: the people of a pin, and for a stack the way to everything in it. */
   /**
-   * Shift and a drag draw a rectangle, and everybody and everything in it is chosen; letting go
-   * opens their menu. A drag alone moves the map, as on every map.
+   * Shift and a drag draw a rectangle, and everybody and everything in it is chosen. A drag alone moves the map, as on every map.
    */
   const markRef = useRef<HTMLDivElement>(null)
   const onMouseDownCapture = (down: React.MouseEvent) => {
@@ -499,7 +498,7 @@ export default function WorldMap() {
       }
       setPicked([...new Set([...had, ...inside])])
     }
-    const up = (e: MouseEvent) => {
+    const up = () => {
       removeEventListener('mousemove', move)
       removeEventListener('mouseup', up)
       markRef.current!.style.display = 'none'
@@ -508,8 +507,6 @@ export default function WorldMap() {
       const swallow = (c: MouseEvent) => (c.stopPropagation(), c.preventDefault())
       addEventListener('click', swallow, { capture: true, once: true })
       setTimeout(() => removeEventListener('click', swallow, { capture: true }))
-      const chosen = useUi.getState().picked
-      if (chosen.length) openMenuFor(chosen, e.clientX, e.clientY)
     }
     addEventListener('mousemove', move)
     addEventListener('mouseup', up)

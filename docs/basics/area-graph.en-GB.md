@@ -17,7 +17,7 @@ Under “View Options” > “Areas” every area can be switched off and on. Wh
 
 ## Selecting several
 
-Drag with the mouse on the background: all people, photos, files and other things in the rectangle are selected. On release the menu for all of them opens, with “Areas” to put them in or take them out. What else works is under [Selecting](help:select).
+Drag with the mouse on the background: all people, photos, files and other things in the rectangle are selected. A right click on one of them opens the menu for all, with “Areas” to put them in or take them out. What else works is under [Selecting](help:select).
 
 It works the same in family trees and org charts. There you move the view with two fingers, the mouse wheel or the middle mouse button. On the map the mouse moves the map: there you drag the rectangle while holding Shift.
 

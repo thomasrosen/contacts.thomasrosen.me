@@ -642,8 +642,8 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localReady])
 
-  // merged or deleted meanwhile (here or on another device): no longer chosen
-  const alive = livePicks(doc, pickedState, (id) => !!knownMedia(id)?.deletedAt), pickedKey = alive.length === pickedState.length ? '' : alive.join(' ')
+  // merged or deleted meanwhile (here or on another device): no longer chosen. Before the address book is there it is nobody, which must not look like all of them
+  const alive = livePicks(doc, pickedState, (id) => !!knownMedia(id)?.deletedAt), pickedKey = alive.length === pickedState.length ? 'all' : alive.join(' ')
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const picked = useMemo(() => alive, [pickedState, pickedKey])
 

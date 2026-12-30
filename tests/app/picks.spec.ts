@@ -41,8 +41,11 @@ test('Ein Rechteck nimmt ganze Stapel mit, Klick mit Steuerung nimmt sie heraus,
   await expect(page.locator('[data-slot=choosing]')).toBeVisible()
   await page.mouse.up()
   await expect(page.locator('[data-slot=choosing]')).toBeHidden()
-  // the menu is for all seven, and no word was marked on the way
-  await expect(page.getByText('7 ausgewählt').first()).toBeVisible()
+  // the menu comes only with a click on how much it is, for all seven, and no word was marked on the way
+  const count = page.getByRole('button', { name: '7 ausgewählt' })
+  await expect(count).toBeVisible()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await count.click()
   await expect(page.getByRole('menuitem', { name: 'Bereiche', exact: true })).toBeVisible()
   expect(await marked(page)).toBe('')
   await expect(chosen(page)).toHaveCount(2)

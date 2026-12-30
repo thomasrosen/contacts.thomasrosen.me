@@ -15,9 +15,12 @@ Vybrat jde skoro vše: osoby, organizace, místa, události, fakta, věci, fotky
 | Command nebo Ctrl a kliknutí | tento jeden se přidá nebo odebere |
 | Command nebo Ctrl a A | vše v zobrazení pod ukazatelem, i to, co je vidět až po posunutí |
 | Option (Alt) a kliknutí, nebo pravé tlačítko | nabídka s „Vybrat“ a „Oblasti“ |
-| Escape nebo obyčejné kliknutí | zruší výběr |
+| kliknutí na modrý počet dole | stejná nabídka pro vše vybrané |
+| Escape, obyčejné kliknutí nebo červené tlačítko vedle počtu | zruší výběr |
 
 Na telefonu: dlouze podrž, pak „Vybrat“.
+
+Na mapě Command nebo Ctrl a kliknutí na skupinu vybere vše, co v ní je. Když je z ní vybraný jen někdo, má modrý okraj jen jeho obrázek. Když nepatří ke třem viditelným, skupina okraj nemá.
 
 Když chvilku držíš Command nebo Ctrl, čárkovaná linka ukáže, o které zobrazení jde: seznam, velké zobrazení nebo pravá strana. Co skrývá hledání nebo „Možnosti zobrazení“, se nevybere.
 
@@ -35,7 +38,7 @@ Command nebo Ctrl a A v dokumentu nebo textovém poli označí celý jeho text. 
 ## Co s výběrem jde
 
 - Vložit vše do další oblasti, nebo vyjmout z oblasti: [fotky a soubory](help:area-files), [záznamy](help:area-entries), [graf](help:area-graph)
-- Osoby a organizace společně otevřít, propojit nebo sloučit
+- Osoby a organizace propojit, sloučit nebo společně upravit: v nabídce „Otevřít společně“
 
 ## Co nejde
 

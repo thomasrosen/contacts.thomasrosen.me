@@ -109,18 +109,14 @@ function pickName(doc: ReturnType<typeof useApp>['doc'], pick: string) {
   return prop ? propValue(prop) : displayName(getThing(doc, thing))
 }
 
-/** For what is chosen: into an area with all of it, and to choose it or no longer. `picks`: of any kind (model/picks.ts). */
+/** For what is chosen: into an area with all of it, and to choose it or no longer; the choice as a whole is only ended next to it (PickedBar). `picks`: of any kind (model/picks.ts). */
 export function PickItems({ picks }: { picks: string[] }) {
-  const { picked, togglePick, clearPicked } = useApp(), { things, files, entries } = sortPicks(picks), on = allPicked(picked, picks)
+  const { picked, togglePick } = useApp(), { things, files, entries } = sortPicks(picks), on = allPicked(picked, picks)
   return (
     <>
-      {on && picks.length === picked.length && picks.length > 1 ? (
-        <MenuItem onClick={clearPicked}>
-          <X /> {tr('common.clear-selection')}
-        </MenuItem>
-      ) : (
+      {!(on && picks.length > 1) && (
         <MenuItem onClick={() => togglePick(picks, !on)}>
-          {on ? <Circle /> : <CircleCheck />} {picks.length > 1 ? (on ? tr('personActions.deselect-all') : tr('personActions.select-all')) : on ? tr('personActions.deselect') : tr('common.select')}
+          {on ? <Circle /> : <CircleCheck />} {picks.length > 1 ? tr('personActions.select-all') : on ? tr('personActions.deselect') : tr('common.select')}
         </MenuItem>
       )}
       <AreasMenu ids={things} files={files} entries={entries} />
@@ -256,7 +252,7 @@ export function PersonContextMenu({
 }
 
 let openAt: ((ids: string[], x: number, y: number) => void) | null = null
-/** Opens the menu of what is chosen at a point of the window: after several were chosen by dragging. */
+/** Opens the menu of what is chosen at a point of the window. */
 export const openMenuFor = (picks: string[], x: number, y: number) => openAt?.(picks, x, y)
 
 /** Places with a menu of their own, or where one chooses from a list. */
@@ -381,13 +377,13 @@ export function BottomBar({ onMessage }: { onMessage: (m: string) => void }) {
 }
 
 /**
- * Above the search, only when something is chosen: how much it is. A tap opens the panel to connect, merge or edit
- * people together, and for everything else the menu. Part of the view: what opens over that covers it.
+ * Above the search, only when something is chosen: how much it is. A tap opens the menu a right click on it does, with the
+ * way to the panel to connect, merge or edit people together. Part of the view: what opens over that covers it.
  */
 export function PickedBar() {
-  const { doc, picked, clearPicked, compact, select, selection } = useApp()
+  const { doc, picked, clearPicked, compact, selection } = useApp()
   if (!picked.length) return null
-  const contacts = contactsIn(doc, picked), only = contacts.length === picked.length
+  const contacts = contactsIn(doc, picked)
   return (
     <div
       className={cn(
@@ -401,9 +397,8 @@ export function PickedBar() {
       <GlassButton
         tint="blue"
         className={cn('h-12 min-w-0 shrink animate-in gap-2 pr-4 text-base font-medium duration-200 zoom-in-90', contacts.length ? 'pl-1.5' : 'pl-4')}
-        title={only ? tr('personActions.work-on-selected') : undefined}
+        aria-haspopup="menu"
         onClick={(e) => {
-          if (only) return select({ kind: 'things', ids: picked })
           const r = e.currentTarget.getBoundingClientRect()
           openMenuFor(picked, r.left + 12, r.top - 4)
         }}

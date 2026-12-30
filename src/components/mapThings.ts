@@ -13,7 +13,7 @@ import { cachedMediaSrc, mediaSrc } from '@/model/mediaPictures'
 import { currentPhoto, displayName, getThing, initials, kindOf, linksOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { areaAround, areaId, type Area } from '@/model/area'
-import { filePick, setOf } from '@/model/picks'
+import { allPicked, filePick, setOf } from '@/model/picks'
 import { shadesOf, signOf, type Sign } from '@/model/sign'
 import type { Laid } from '@/model/sheetLaid'
 import { viewsTotal } from '@/model/usage'
@@ -115,6 +115,12 @@ function onesOf(doc: Y.Doc, items: MapItem[]): One[] {
   return [...out.values()]
 }
 
+/** What it is chosen as: photos and maps are files (model/picks.ts). */
+const pickOfOne = (x: One) => (x.k === 'photo' ? filePick(x.id) : x.id)
+/** Those of them whose place is open: all at that address or spot. */
+const openIn = (items: MapItem[], openKey: string | null) =>
+  new Set(items.flatMap((x) => (x.k === 'people' && x.p.key === openKey ? x.p.ids : x.k === 'spot' && x.s.selected ? (x.s.ids.length ? x.s.ids : [x.s.place ?? x.s.key]) : [])))
+
 function face(doc: Y.Doc, x: One, size: number) {
   if (x.sign) {
     const el = document.createElement('span')
@@ -147,10 +153,10 @@ function snap(m: Shown, size: number) {
 const FACE = 38, FACES = 32, SIGNS = 24
 const onlySigns = (shown: One[]) => shown.every((x) => x.sign)
 
-/** A row: up to three, the number of all, a name below. */
-function rowEl(doc: Y.Doc, shown: One[], count: number, label: string, selected: boolean) {
+/** A row: up to three, the number of all, a name below. Only those in `marked` are, never the row as a whole: somebody who is not among the three is not seen here. */
+function rowEl(doc: Y.Doc, shown: One[], count: number, label: string, marked: One[]) {
   const el = document.createElement('button'), small = onlySigns(shown)
-  el.className = 'map-pin' + (selected ? ' is-selected' : '') + (small ? ' is-small' : '')
+  el.className = 'map-pin' + (small ? ' is-small' : '')
   const faces = document.createElement('span')
   faces.className = 'map-faces'
   const grow = document.createElement('span')
@@ -158,6 +164,7 @@ function rowEl(doc: Y.Doc, shown: One[], count: number, label: string, selected:
   shown.forEach((x, i) => {
     const a = face(doc, x, small ? SIGNS : count === 1 ? FACE : FACES)
     a.style.zIndex = String(10 - i)
+    a.classList.toggle('is-selected', marked.includes(x))
     if (!x.l && !small) a.style.boxShadow = '0 0 0 2.5px #fff, 0 2px 6px rgba(0,0,0,.35)'
     faces.appendChild(a)
   })
@@ -519,7 +526,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
       return [{ at: left.length === 1 ? items[left[0]].at : at, inside: left, items: left.map((i) => items[i]), key: keys[lead] }]
     })
     const alone = groups.flatMap((g) => (g.items.length === 1 && g.items[0].k === 'spot' ? [g.items[0].s] : []))
-    icons.set(alone, new Set(alone.filter((s) => s.selected || picksOfSpot(s).some((p) => chosen.has(p))).map((s) => s.key)))
+    icons.set(alone, new Set(alone.filter((s) => s.selected || allPicked(ids, picksOfSpot(s))).map((s) => s.key)))
     const blocks: Block[] = []
 
     // some air around, so little is missing while the map moves
@@ -540,19 +547,25 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
       }
       // a click may come after others were set and before they are drawn: what it means is known by the ones that are in it
       const set = g.items.length > 1 ? `${made}/${g.inside.reduce((n, i) => (n * 31 + i + 1) | 0, 7)}` : ''
-      const picks = [...new Set(g.items.flatMap(picksOfItem))], isChosen = picks.length > 0 && picks.every((p) => chosen.has(p))
+      const picks = [...new Set(g.items.flatMap(picksOfItem))]
       let sig: string, make: () => HTMLElement
       if (alone && first.k === 'sheet') {
-        const { l } = first
-        sig = l.key
-        make = () => foldEl(l, (el) => on.sheet?.(l, el))
+        const { l } = first, isChosen = allPicked(ids, picks)
+        sig = `${l.key}|${isChosen}`
+        make = () => {
+          const el = foldEl(l, (el) => on.sheet?.(l, el))
+          el.classList.toggle('is-selected', isChosen)
+          return el
+        }
         blocks.push({ at: g.at, w: 40, h: 40 })
       } else if (photos) {
         blocks.push({ at: g.at, w: 68, h: 64 })
         photos.sort((a, b) => order.get(a.id)! - order.get(b.id)!)
-        sig = `${set}|${photos.length}|${photos.slice(0, 3).map(lookOf).join()}`
+        // those below look out on all sides: marked, they would look like the whole stack, so they only are together with it
+        const whole = allPicked(ids, picks), isChosen = (m: Shown) => whole || (m === photos[0] && chosen.has(filePick(m.id)))
+        sig = `${set}|${photos.length}|${photos.slice(0, 3).map((m) => `${lookOf(m)}${isChosen(m)}`).join()}`
         make = () => {
-          const el = printsEl(photos, photos.length, go)
+          const el = printsEl(photos, photos.length, go, undefined, isChosen)
           if (!alone) stack(el, g.items)
           return el
         }
@@ -560,14 +573,14 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
         const ones = onesOf(doc, g.items)
         const shown = ones.map((x) => ({ x, n: weigh(x) })).sort((a, b) => b.n - a.n).slice(0, 3).map(({ x }) => x)
         const places = g.items.flatMap((x) => (x.k === 'people' ? [x.p] : []))
-        const selected = places.some((p) => p.key === openKey) || g.items.some((x) => x.k === 'spot' && x.s.selected) || picks.some((p) => chosen.has(p))
+        const opened = openIn(g.items, openKey), marked = shown.filter((x) => chosen.has(pickOfOne(x)) || opened.has(x.id))
         const label = zoom < 9 ? '' : ones.length === 1 ? ones[0].name() : places.length === 1 && (alone || zoom === LAST_ZOOM) ? places[0].name : ''
-        sig = `${set}|${ones.length}|${shown.map((x) => `${x.id}${x.name()}${x.l ? x.l.key : x.k === 'photo' ? lookOf(x.m!) : ''}`).join()}|${label}|${selected}|${shown.some((x) => x.sign) ? `${dark}${shown.map((x) => x.sign && `${x.sign.mark}${pictureKey(x.sign)}`).join()}` : ''}`
+        sig = `${set}|${ones.length}|${shown.map((x) => `${x.id}${x.name()}${x.l ? x.l.key : x.k === 'photo' ? lookOf(x.m!) : ''}`).join()}|${label}|${marked.map((x) => x.id).join()}|${shown.some((x) => x.sign) ? `${dark}${shown.map((x) => x.sign && `${x.sign.mark}${pictureKey(x.sign)}`).join()}` : ''}`
         const side = onlySigns(shown) ? SIGNS : ones.length === 1 ? FACE : FACES
         blocks.push({ at: g.at, w: side + (shown.length - 1) * (side - 14) + (ones.length > 1 ? 14 : 0), h: side + 4 })
         if (label) blocks.push({ at: g.at, w: Math.min(140, label.length * 6.5), h: side / 2 + 18, where: 'below' })
         make = () => {
-          const el = rowEl(doc, shown, ones.length, label, selected)
+          const el = rowEl(doc, shown, ones.length, label, marked)
           el.title = ones.slice(0, 12).map((x) => x.name()).join(', ') + (ones.length > 12 ? ' …' : '') + (alone && places[0] ? ` – ${places[0].name}` : '')
           if (ones.length > 1) stack(el, g.items)
           el.dataset.people = ones.filter((x) => x.k === 'thing').map((x) => x.id).join(',')
@@ -579,7 +592,6 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
           return el
         }
       }
-      sig += isChosen
       const known = markers.get(g.key)
       if (known?.sig === sig) {
         known.m.setLngLat(g.at)
@@ -588,7 +600,6 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
       known?.m.remove()
       const el = make()
       holdPicks(el, picks)
-      if (isChosen) el.classList.add('is-selected')
       markers.set(g.key, { m: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(g.at).addTo(map), sig })
     }
     for (const [key, { m }] of markers)

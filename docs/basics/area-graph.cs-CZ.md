@@ -17,7 +17,7 @@ Pod „Možnosti zobrazení“ > „Oblasti“ lze každou oblast vypnout a zapn
 
 ## Výběr více najednou
 
-Táhni myší po pozadí: všechny osoby, fotky, soubory a další věci v obdélníku jsou vybrané. Po puštění se otevře nabídka pro všechny, s „Oblasti“ pro vložení i vyjmutí. Co ještě jde, je ve [Výběru](help:select).
+Táhni myší po pozadí: všechny osoby, fotky, soubory a další věci v obdélníku jsou vybrané. Kliknutí pravým tlačítkem na jednu z nich otevře nabídku pro všechny, s „Oblasti“ pro vložení i vyjmutí. Co ještě jde, je ve [Výběru](help:select).
 
 Stejně to jde v rodokmenech a organizačních schématech. Výřez tam posouváš dvěma prsty, kolečkem myši nebo prostředním tlačítkem. Na mapě myš posouvá mapu: tam táhneš obdélník se stisknutým Shiftem.
 

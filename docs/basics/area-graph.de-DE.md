@@ -17,7 +17,7 @@ Unter „Darstellung“ > „Bereiche“ lässt sich jeder Bereich aus- und eins
 
 ## Mehrere auswählen
 
-Mit der Maus auf dem Hintergrund ziehen: Alle Personen, Fotos, Dateien und anderen Dinge im Rechteck sind ausgewählt. Beim Loslassen öffnet sich das Menü für alle, mit „Bereiche“ zum Hineinlegen und Herausnehmen. Was sonst noch geht, steht unter [Auswählen](help:select).
+Mit der Maus auf dem Hintergrund ziehen: Alle Personen, Fotos, Dateien und anderen Dinge im Rechteck sind ausgewählt. Ein Rechtsklick auf eines davon öffnet das Menü für alle, mit „Bereiche“ zum Hineinlegen und Herausnehmen. Was sonst noch geht, steht unter [Auswählen](help:select).
 
 So geht es auch in Stammbäumen und Organigrammen. Den Ausschnitt verschiebst du dort mit zwei Fingern, dem Mausrad oder der mittleren Maustaste. Auf der Karte verschiebt die Maus die Karte: Dort ziehst du das Rechteck mit gedrückter Umschalttaste.
 

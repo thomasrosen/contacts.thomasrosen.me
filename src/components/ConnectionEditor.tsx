@@ -3,7 +3,7 @@ import { tr } from '@/i18n'
 import { trx } from '@/i18n/rich'
 import { Notice } from '@/components/Notice'
 import { ListRow, RowText } from '@/components/ListRow'
-import { ChevronDown, ChevronRight, ChevronUp, ListPlus, Merge, Trash, X } from '@/components/icons'
+import { ChevronDown, ChevronRight, ChevronUp, ListPlus, Merge, Trash } from '@/components/icons'
 import { Fragment, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -253,7 +253,6 @@ export function MultiPanel({ ids }: { ids: string[] }) {
   const dir = fitDir(cat, dirChoice, allowed)
   const [merging, setMerging] = useState(false)
   const [bulk, setBulk] = useState(false)
-  const unpick = () => (fromPicked ? clearPicked() : select({ kind: 'none' }))
   const pairs = (ids.length * (ids.length - 1)) / 2
   const two = ids.length === 2
   const oldest = [...ids].sort((x, y) => ((getThing(doc, x)?.get('createdAt') as number) ?? 0) - ((getThing(doc, y)?.get('createdAt') as number) ?? 0))[0]
@@ -275,13 +274,8 @@ export function MultiPanel({ ids }: { ids: string[] }) {
 
   return (
     <div className="pb-8">
-      <div className="px-3 pt-1 pb-3">
-        <Button variant="destructive" className="w-full bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700" onClick={unpick}>
-          <X /> {tr('common.clear-selection')}
-        </Button>
-      </div>
       {/* pictures, count and names are one button: it folds out the list of everyone chosen */}
-      <div className="px-3 pb-4">
+      <div className="px-3 pt-1 pb-4">
         <button
           className="w-full rounded-2xl px-2 pt-2 pb-3 text-center transition hover:bg-black/5 active:opacity-80 dark:hover:bg-white/10"
           aria-expanded={listOpen}

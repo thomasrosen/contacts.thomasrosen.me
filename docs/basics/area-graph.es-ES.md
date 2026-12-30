@@ -17,7 +17,7 @@ En “Visualización” > “Áreas”, cada área se puede desactivar y activar
 
 ## Seleccionar varias
 
-Arrastra con el ratón sobre el fondo: quedan seleccionadas todas las personas, fotos, archivos y demás cosas del rectángulo. Al soltar se abre el menú para todo, con “Áreas” para ponerlo dentro o sacarlo. Lo demás está en [Seleccionar](help:select).
+Arrastra con el ratón sobre el fondo: quedan seleccionadas todas las personas, fotos, archivos y demás cosas del rectángulo. Un clic derecho en una de ellas abre el menú para todo, con “Áreas” para ponerlo dentro o sacarlo. Lo demás está en [Seleccionar](help:select).
 
 Funciona igual en árboles genealógicos y organigramas. Allí mueves el encuadre con dos dedos, la rueda del ratón o el botón central. En el mapa el ratón mueve el mapa: allí arrastras el rectángulo manteniendo Mayúsculas.
 

@@ -15,9 +15,12 @@ Almost everything can be selected: people, organisations, places, events, facts,
 | Command or Ctrl and click | this one is added or taken out |
 | Command or Ctrl and A | everything in the view under the pointer, also what only shows when you scroll |
 | Option (Alt) and click, or a right click | the menu, with “Select” and “Areas” |
-| Escape or a plain click | clears the selection |
+| click on the blue count at the bottom | the same menu for everything selected |
+| Escape, a plain click or the red button next to the count | clears the selection |
 
 On a phone: press and hold, then “Select”.
+
+On the map, Command or Ctrl and a click on a group selects everything in it. If only one of them is selected, only that picture has a blue edge. If it is not among the three you see, the group has none.
 
 Hold Command or Ctrl for a moment and a dashed line shows which view it is about: the list, the large view or the right side. What the search or “View Options” hide is not selected.
 
@@ -35,7 +38,7 @@ Command or Ctrl and A in a document or a text field marks all of its text. Copie
 ## What you can do with it
 
 - Put all of it into a further area or take it out of one: [photos and files](help:area-files), [entries](help:area-entries), [graph](help:area-graph)
-- Open, connect or merge people and organisations together
+- Connect or merge people and organisations, or edit them together: “Open Together” in the menu
 
 ## What does not work
 

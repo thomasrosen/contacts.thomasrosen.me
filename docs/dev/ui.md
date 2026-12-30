@@ -39,7 +39,8 @@ Für Benutzer: [Auswählen](../basics/select.de-DE.md).
 - Ausgewähltes bekommt von selbst `data-picked` und damit seinen Rand (`src/index.css`). `data-pick-look`: Es zeigt es selbst
 - Text der Oberfläche lässt sich nicht markieren (`user-select: none` am `body`). Text zum Lesen bekommt `select-text`, ein ganzer Text `data-doc-text`. Kopiert wird er als Markdown (`src/lib/markdownOf.ts`), Erwähnungen über `data-ref`
 - Rechtsklick und langes Drücken öffnen überall dasselbe Menü (`PersonMenus` in `src/components/PersonActions.tsx`, gebaut mit `src/components/ui/menu.tsx`). Ein Menü mit eigenen Einträgen nimmt `PickItems` dazu: Auswählen und Bereich. Ein Tipp daneben schließt es nur
-- Mit der Maus endet die Auswahl beim nächsten einfachen Klick, mit dem Finger erst, wenn man sie aufhebt. Sie bleibt beim Wechsel der Ansicht und steht über dem Suchfeld (`PickedBar`)
+- Mit der Maus endet die Auswahl beim nächsten einfachen Klick, mit dem Finger erst, wenn man sie aufhebt. Sie bleibt beim Wechsel der Ansicht und steht über dem Suchfeld (`PickedBar`). Nur dort steht „Auswahl aufheben“, und ein Klick auf die Anzahl öffnet das Menü für alles Ausgewählte. Nach dem Rechteck geht es nicht von selbst auf
+- Auf der Karte zeichnet `rowEl` (`mapThings.ts`) die Gruppen: Jedes der drei Bilder ist für sich markiert, nie die Gruppe
 
 ## Hilfe an Ort und Stelle
 

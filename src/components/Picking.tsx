@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { setOf, touches, type Box } from '@/model/picks'
 import { useUi } from '@/state/ui'
 import { Choosing } from './Choosing'
-import { openMenuFor, personMenuBusy } from './PersonActions'
+import { personMenuBusy } from './PersonActions'
 import { areaOf, hitBox, pickAt, picksIn, picksOf, picksShown, seenOf, TEXT, WHOLE_TEXT } from './picks'
 
 /*
@@ -169,14 +169,12 @@ export function Picking() {
       setDrawing(true)
       p.frame = requestAnimationFrame(step)
     }
-    const onUp = (e: PointerEvent) => {
+    const onUp = () => {
       const p = press
       if (p?.moved) draw(p)
       if (!finish()) return
-      // the click that ends it opens nothing; what is chosen gets its menu where the mouse was let go
+      // the click that ends it opens nothing
       ended = Date.now()
-      const { picked } = useUi.getState()
-      if (picked.length) openMenuFor(picked, e.clientX, e.clientY)
     }
     const giveUp = () => {
       const p = finish()
