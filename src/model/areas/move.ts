@@ -7,7 +7,7 @@ import { areaRoot, BOOK, inArea, MAIN, MEMBER, membersOf, OBJECTS, OF, ownOf, ow
 
 /*
  * An address book from before there were areas (1.x) becomes one with areas, once: everything it holds moves
- * into one area, `main`, which from then on is the own area of whoever set the address book up (`OF`). The ids
+ * into one area, `MAIN`, which from then on is the own area of whoever set the address book up (`OF`). The ids
  * stay, and so does every value. What was deleted for good does not come along (the old one is kept as it is,
  * beside).
  *

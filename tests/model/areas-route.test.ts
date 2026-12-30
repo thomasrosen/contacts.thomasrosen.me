@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import * as Y from 'yjs'
 import { areaOfEntry, INSERTING, intoArea, routed, scopeOfClient, workIn } from '@/model/areas/route'
-import { areaRoot, inArea, membersOf, ownRoot, parseScope, scopeOfRoot, SHELL } from '@/model/areas/scope'
+import { areaRoot, inArea, MAIN, membersOf, ownRoot, parseScope, scopeOfRoot, SHELL } from '@/model/areas/scope'
 
 /** An object with its `props`, as the app makes one. */
 function object(doc: Y.Doc, id: string) {
@@ -96,7 +96,7 @@ test('a root nobody knows is refused, and other documents are left alone', () =>
   const doc = new Y.Doc()
   routed(doc)
   expect(() => doc.getMap('things').set('x', 1)).toThrow(/outside of the areas/)
-  expect(() => doc.getMap('clients').set('1', 'main')).toThrow()
+  expect(() => doc.getMap('clients').set('1', MAIN)).toThrow()
   expect(doc.store.clients.size).toBe(0)
   const plain = new Y.Doc(), id = plain.clientID
   plain.getMap('things').set('x', 1)

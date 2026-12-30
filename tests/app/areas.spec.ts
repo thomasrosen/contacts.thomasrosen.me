@@ -141,7 +141,7 @@ test('Im Graphen durch Ziehen auswählen und das Ausgewählte in einen neuen Ber
     .poll(async () => {
       const d = await device()
       const area = areasIn(d.doc).find((a) => a.name === name)?.id, t = getThing(d.doc, mira.id)!
-      const there = area ? [areasOf(t).includes(area), areasOf(t).includes('main'), propsOf(t, 'givenName').length] : []
+      const there = area ? [areasOf(t).includes(area), areasOf(t).includes(MAIN), propsOf(t, 'givenName').length] : []
       await d.close()
       return there
     }, { timeout: 20_000 })

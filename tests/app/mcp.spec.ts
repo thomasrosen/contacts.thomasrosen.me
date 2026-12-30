@@ -7,7 +7,7 @@ import { KIND } from '@/model/schema'
 import { newName, newPerson, newPhoto } from './app'
 import { keysMap } from '@/model/apiKeys'
 import { viewAs } from '@/model/areas/rights'
-import type { Right } from '@/model/areas/scope'
+import { MAIN, type Right } from '@/model/areas/scope'
 import { account, api, device, PASSWORD, tokenOf, URL as SERVER } from './server'
 
 /* What reaches the address book from outside: the MCP server and signing in to it. */
@@ -160,9 +160,9 @@ test.describe('MCP: was damit geht', () => {
     const label = (name: string) => options.json.labels.find((l: Any) => l.name === name)
     const diary = label('Tagebuch')
     // without areas it would be only for whoever added it: the other key below is somebody else's
-    const file = await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: 'Liebes Tagebuch', labels: [diary.id], ai: 'Claude', areas: ['main'] })
+    const file = await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: 'Liebes Tagebuch', labels: [diary.id], ai: 'Claude', areas: [MAIN] })
     expect(file.json.labels, file.text).toEqual([{ id: diary.id, name: 'Tagebuch', by: 'Claude' }])
-    expect(file.json.areas).toEqual(['main'])
+    expect(file.json.areas).toEqual([MAIN])
     expect((await call(request, secret, 'list_media', { label: diary.id })).text).toContain(file.json.id)
     // only for photos
     expect((await call(request, secret, 'change_media', { id: file.json.id, labels: [label('Nacht').id] })).error).toBe(true)
