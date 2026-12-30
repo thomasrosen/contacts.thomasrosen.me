@@ -57,7 +57,7 @@ function AreaForm({ name, color, placeholder, onName, onColor }: { name: string;
         <Input aria-label={tr('areas.name')} placeholder={placeholder} defaultValue={name} maxLength={60} onBlur={(e) => onName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
         <div role="radiogroup" aria-label={tr('areas.color')} className="flex flex-wrap gap-2">
           {AREA_COLORS.map((c) => (
-            <button key={c} type="button" role="radio" aria-checked={c === color} aria-label={c} onClick={() => onColor(c)} className="flex size-8 items-center justify-center rounded-lg text-white" style={{ background: c }}>
+            <button key={c} type="button" role="radio" aria-checked={c === color} aria-label={c} onClick={() => onColor(c)} className="flex size-8 items-center justify-center rounded-xs text-white" style={{ background: c }}>
               {c === color && <Check className="size-4" bold />}
             </button>
           ))}

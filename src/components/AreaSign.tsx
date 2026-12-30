@@ -1,9 +1,9 @@
 import { cn } from '@/lib/utils'
 
-const SIZES = { sm: { box: 8, step: 3, round: 2 }, md: { box: 12, step: 4, round: 3 }, lg: { box: 26, step: 7, round: 6 } }
+const SIZES = { sm: { box: 8, step: 3, round: 1 }, md: { box: 12, step: 4, round: 1.5 }, lg: { box: 26, step: 7, round: 2 } }
 
 /**
- * The sign of the areas something is in: one small rounded rectangle in the colour of each. Several lie over
+ * The sign of the areas something is in: one small square in the colour of each, its corners rounded by a pixel or two so that it never reads as a dot. Several lie over
  * each other, from the bottom left to the top right. None: an empty frame.
  */
 export function AreaSign({ colors, size = 'sm', title, className }: { /** the colour of each area, the first one lies at the bottom */ colors: string[]; size?: keyof typeof SIZES; title?: string; className?: string }) {
