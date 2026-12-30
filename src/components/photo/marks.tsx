@@ -7,7 +7,7 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { facesOpen, lookForFaces, openFaces } from '@/model/faces'
 import { canMatch, describeFaces, unseen, usePrintsVersion } from '@/model/faceMatch'
-import { circleOf, hasPicture, isVideo, roundShape, sameMoment, turnOf, type Media, type MediaLink, type Moment, type Shape } from '@/model/media'
+import { circleOf, hasPicture, isVideo, roundShape, sameMoment, turnOf, type Media, type MediaLink, type Moment, type Shape, areasOfFile } from '@/model/media'
 import { linkMedia, mediaOf } from '@/model/mediaStore'
 import { getThing, kindOf, resolveWho, uid } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -189,7 +189,7 @@ function Adding({ m, adding: { kind, shape, link, face } }: { m: Media; adding: 
           first={() => likelyOn(doc, m, kind, shape)}
           defaultOpen
           onPick={take}
-          onCreate={(name) => take(createNamed(doc, user, kind, name))}
+          onCreate={(name) => take(createNamed(doc, user, kind, name, areasOfFile(m)))}
           onClose={() => setTimeout(() => setMarks({ adding: null }))}
           action={
             link || face !== undefined

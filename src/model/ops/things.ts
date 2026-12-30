@@ -6,7 +6,7 @@ import { docIndex } from './links'
 import { handleOf } from './profiles'
 import { mayWrite, viewerOf } from '../areas/rights'
 import { addEntryToArea, areasOfEntry, copiesOf, copiesToChange, copiesToTakeOut, hasCopies, mayLeaveArea, mayTakeOutOf, mirrorCopies, OF, oneOfEach, takeEntryOutOfArea } from '../areas/copies'
-import { areaOfEntry, intoArea, onRouted, routed, workingAreas } from '../areas/route'
+import { areaOfEntry, intoArea, intoAreas, onRouted, routed, workingAreas } from '../areas/route'
 import { checkTakeOutThing, mayTakeOut, NotYours } from '../areas/takeOut'
 import { getRoots, KIND, type YThing, type YProp, type HistoryItem } from '../schema'
 import { wordText } from '../words'
@@ -190,6 +190,17 @@ export function areasForNew(t: YThing): string[] {
   if (there.length) return there
   const said = (r.all ?? meant.get(t))?.filter((a) => mayWrite(doc, a))
   return said?.length ? said : workingAreas(doc)
+}
+
+/**
+ * What `f` makes new out of the page of something else goes where that is: into the areas the entries of
+ * `ids` lie in, all of them together, and stays changeable. Where they are in no area, or other areas were
+ * said already (`intoAreas`), it is as always.
+ */
+export function nextTo<T>(doc: Y.Doc, ids: (string | undefined)[], f: () => T): T {
+  if (routed(doc).all) return f()
+  const areas = [...new Set(ids.flatMap((id) => areasOf(getThing(doc, id))))]
+  return areas.length ? intoAreas(doc, areas, f) : f()
 }
 
 export function addPropRaw(t: YThing, user: string, key: string, init: PropInit = {}) {

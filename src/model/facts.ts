@@ -8,7 +8,7 @@ import { POSSESSIVE, readFact, type Reading, type ReadMention, type ReadOptions,
 import type { End, NameKind, Relation, RelationKind } from './factRelations'
 import type { Token } from './token'
 import { familyMembers, kinName, relationOf } from './kinship'
-import { addLink, addProp, createThing, dateVal, dateWithLabel, displayName, getThing, isDeleted, kindOf, linksBetween, liveCategories, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setDate, setProp, setVal, UNSET_CATEGORY, val, type CategoryInfo } from './ops'
+import { addLink, addProp, createThing, nextTo, dateVal, dateWithLabel, displayName, getThing, isDeleted, kindOf, linksBetween, liveCategories, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setDate, setProp, setVal, UNSET_CATEGORY, val, type CategoryInfo } from './ops'
 import { readWhen, whenText, type When } from './factWhen'
 import { createPlace, placeInfo, placeTitle } from './places'
 import { KIND, type YThing } from './schema'
@@ -318,8 +318,10 @@ const SOURCED = ['givenName', 'familyName', 'name', 'title', 'adr', 'date']
 export function createFact(doc: Y.Doc, user: string, { text = '', about = [], draft }: { text?: string; /** whom it is about, where the sentence itself does not say it (their page) */ about?: string[]; draft?: Draft }): string {
   let id = ''
   const d = trimmed(draft ?? newDraft(text, about))
+  // it goes where the page it is written on is, else where those are it is about
+  const pages = d.on.filter((x) => !isDateId(x)), near = pages.length ? pages : readDraft(doc, user, d).about
   doc.transact(() => {
-    id = createThing(doc, user, KIND.fact, [{ key: 'text', value: d.text }])
+    id = nextTo(doc, near, () => createThing(doc, user, KIND.fact, [{ key: 'text', value: d.text }]))
     applyReading(doc, user, id, readDraft(doc, user, d, { id }), 'rules')
     sourceFor(doc, user, id, d.made)
   })

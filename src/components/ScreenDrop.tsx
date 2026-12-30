@@ -172,7 +172,7 @@ function WhereDialog({ files, onError }: { files: File[]; onError: (text: string
             </button>
           ))}
           {KINDS.map(({ kind, add }) => (
-            <PersonPicker key={kind} label={add} kinds={[kind]} exclude={things.map((id) => resolveWho(doc, id))} onPick={(id) => setThings([...things, id])} onCreate={(name) => setThings([...things, createNamed(doc, user, kind, name)])} />
+            <PersonPicker key={kind} label={add} kinds={[kind]} exclude={things.map((id) => resolveWho(doc, id))} onPick={(id) => setThings([...things, id])} onCreate={(name) => setThings([...things, createNamed(doc, user, kind, name, areas)])} />
           ))}
         </Group>
         {asks && (

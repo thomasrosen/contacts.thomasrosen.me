@@ -11,7 +11,7 @@ import { useApp } from '@/context'
 import { addDays, addToEvent, allSubEvents, assignGuestEmail, daysBetween, deleteEvent, endDate, endsBeforeStart, eventOf, eventPeople, eventPlace, eventsAbove, eventTitles, guestEmails, isFullDate, isUpcoming, isWithin, joinWhen, momentOf, moveEvents, removeFromEvent, restoreEvent, splitWhen, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
 import { RADII } from '@/model/eventArea'
 import type { FieldDef } from '@/model/fields'
-import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, removeProp, setProp, setVal, val, whoName, setDate } from '@/model/ops'
+import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, removeProp, setProp, setVal, val, whoName, setDate, nextTo } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
 import { isYearly } from '@/model/ownHolidays'
 import { KIND } from '@/model/schema'
@@ -155,7 +155,7 @@ function UnknownGuest({ event, propId, mail, name, exclude }: { event: EventInfo
         exclude={exclude}
         kinds={[KIND.person, KIND.org]}
         onPick={assign}
-        onCreate={(typed) => assign(createThing(doc, user, KIND.person, splitFullName(typed)))}
+        onCreate={(typed) => assign(nextTo(doc, [event.id], () => createThing(doc, user, KIND.person, splitFullName(typed))))}
       />
     </>
   )
@@ -197,8 +197,8 @@ function PeopleGroup({ event, above, role, title, add }: { event: EventInfo; abo
         exclude={people.map((p) => p.id)}
         kinds={[KIND.person, KIND.org]}
         onPick={put}
-        onCreate={(name) => put(createThing(doc, user, KIND.person, splitFullName(name)))}
-        onCreateOrg={role === 'host' ? (name) => put(findOrCreateOrg(doc, user, name)) : undefined}
+        onCreate={(name) => put(nextTo(doc, [event.id], () => createThing(doc, user, KIND.person, splitFullName(name))))}
+        onCreateOrg={role === 'host' ? (name) => put(nextTo(doc, [event.id], () => findOrCreateOrg(doc, user, name))) : undefined}
       />
     </Group>
   )

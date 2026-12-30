@@ -10,6 +10,7 @@ import { topicFor } from '@/model/topics'
 import { eventOf, whenText } from '@/model/events'
 import { splitFullName } from '@/model/vcardImport'
 import { ThingAvatar } from '../ThingAvatar'
+import { intoAreas } from '@/model/areas/route'
 
 /** What can be in a picture: how it is called and shown is the same everywhere. */
 export type TagKind = typeof KIND.person | typeof KIND.org | typeof KIND.place | typeof KIND.topic
@@ -45,10 +46,13 @@ export function ThingIcon({ id, size = 32 }: { id: string; size?: number }) {
     </span>
   )
 }
-/** Something new with that name; a thing that is there already is taken. */
-export function createNamed(doc: Y.Doc, user: string, kind: TagKind, name: string) {
-  if (kind === KIND.org) return findOrCreateOrg(doc, user, name)
-  if (kind === KIND.place) return createPlace(doc, user, { name })
-  if (kind === KIND.topic) return topicFor(doc, user, name)
-  return createThing(doc, user, KIND.person, splitFullName(name))
+/** Something new with that name; a thing that is there already is taken. `near`: the areas of the photo or file it is named on, where it goes then. */
+export function createNamed(doc: Y.Doc, user: string, kind: TagKind, name: string, near: string[] = []): string {
+  const make = () => {
+    if (kind === KIND.org) return findOrCreateOrg(doc, user, name)
+    if (kind === KIND.place) return createPlace(doc, user, { name })
+    if (kind === KIND.topic) return topicFor(doc, user, name)
+    return createThing(doc, user, KIND.person, splitFullName(name))
+  }
+  return near.length ? intoAreas(doc, near, make) : make()
 }

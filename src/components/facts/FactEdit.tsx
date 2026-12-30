@@ -8,7 +8,7 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { draftOf, likelyFor, linkWords, moveDraft, readDraft, saveFact, suggestionsOf, type Draft, type Fact } from '@/model/facts'
 import { numbersOf } from '@/model/factNumbers'
-import { getThing, kindOf } from '@/model/ops'
+import { getThing, kindOf, nextTo } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { appleGreen } from '../Grouped'
 import { createNamed } from '../photo/things'
@@ -181,7 +181,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
                 <button
                   className="flex h-[30px] items-center gap-1.5 rounded-full bg-muted px-3 text-sm hover:bg-muted-foreground/20"
                   onClick={() => {
-                    const id = createNamed(doc, user, l.kind!, l.name!)
+                    const id = nextTo(doc, [fact.id], () => createNamed(doc, user, l.kind!, l.name!))
                     made(id)
                     toggle(l, id)
                   }}

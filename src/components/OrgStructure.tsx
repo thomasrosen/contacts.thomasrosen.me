@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { orgKindInfo } from '@/model/legalForms'
-import { addLink, catSentence, categoryOf, collator, createThing, displayName, getThing, isDepartment, kindOf, linkApprox, linkEnded, linkPeriodKey, linksBetween, linksOf, liveCategories, propValue, sortByPeriod, val, type Link, dateVal } from '@/model/ops'
+import { addLink, catSentence, categoryOf, collator, createThing, displayName, getThing, isDepartment, kindOf, linkApprox, linkEnded, linkPeriodKey, linksBetween, linksOf, liveCategories, propValue, sortByPeriod, val, type Link, dateVal, nextTo } from '@/model/ops'
 import { orgCharts } from '@/model/orgChart'
 import { addPartOf, copyMembership, endOnDissolved, leadsOf, membershipIn, openAfterDissolved, orgOrder, orgsAbove, orgsBelow, orgStructure, parentMemberships } from '@/model/orgTree'
 import { comparePeriods, formatApproxDate, formatPeriod, parseApprox, parseDateParts } from '@/model/period'
@@ -117,7 +117,8 @@ export function OrgLinksGroup({ id, adding, onAdded }: { id: string; adding: boo
   const cats = liveCategories(doc)
   const loose = cats.find((c) => c.type === 'together') ?? cats.find((c) => !c.directed && c.fromKinds.length === 1 && c.fromKinds[0] === 'org')
   const structured = cats.some((c) => c.type === 'part-of' || c.type === 'umbrella')
-  const newOrg = (n: string) => createThing(doc, user, KIND.org, [{ key: 'name', value: n }])
+  // a part of this organisation, or what it is a part of: it goes where this one is
+  const newOrg = (n: string) => nextTo(doc, [id], () => createThing(doc, user, KIND.org, [{ key: 'name', value: n }]))
   // straight to the connection: what it is ("Landesverband") and since when
   const add = (connect: (other: string) => unknown) => ({
     kinds: [KIND.org],

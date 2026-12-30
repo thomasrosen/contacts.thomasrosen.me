@@ -254,7 +254,7 @@ function OnIt({ m }: { m: Media }) {
       ))}
       {failed && <p className="px-3 py-2 text-sm text-destructive">{failed}</p>}
       {TAG_KINDS.map(({ kind, add: label }) => (
-        <PersonPicker key={kind} label={label} kinds={[kind]} exclude={links.map((x) => x.id)} onPick={add} onCreate={(name) => add(createNamed(doc, user, kind, name))} />
+        <PersonPicker key={kind} label={label} kinds={[kind]} exclude={links.map((x) => x.id)} onPick={add} onCreate={(name) => add(createNamed(doc, user, kind, name, areasOfFile(m)))} />
       ))}
     </Group>
   )
@@ -304,8 +304,8 @@ function MadeBy({ m }: { m: Media }) {
         exclude={makers}
         first={() => [resolveWho(doc, user), ...shownOn(doc, m)]}
         onPick={add}
-        onCreate={(name) => add(createNamed(doc, user, KIND.person, name))}
-        onCreateOrg={(name) => add(createNamed(doc, user, KIND.org, name))}
+        onCreate={(name) => add(createNamed(doc, user, KIND.person, name, areasOfFile(m)))}
+        onCreateOrg={(name) => add(createNamed(doc, user, KIND.org, name, areasOfFile(m)))}
       />
     </Group>
   )

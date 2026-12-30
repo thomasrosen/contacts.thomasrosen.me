@@ -19,6 +19,7 @@ import { PersonPicker } from '../PersonPicker'
 import { createNamed, ThingIcon, thingTitle } from '../photo/things'
 import { timeText } from './format'
 import { soundName, useVoices } from './heard'
+import { areasOfFile } from '@/model/media'
 
 /*
  * Who speaks in a recording or video, and what else is to be heard in it: a bar in their colour for
@@ -111,7 +112,7 @@ export function VoiceList({ m, now = 0, onGo }: { m: Media; now?: number; onGo: 
                   triggerClass={v.who === undefined && !maybe ? 'h-8 shrink-0 rounded-full bg-muted px-3 text-sm font-medium hover:bg-foreground/10' : cn(round, '-mr-1.5 text-muted-foreground hover:bg-muted')}
                   trigger={v.who === undefined && !maybe ? tr('voices.who') : <Ellipsis className="size-4.5" />}
                   onPick={say}
-                  onCreate={(n) => say(createNamed(doc, user, KIND.person, n))}
+                  onCreate={(n) => say(createNamed(doc, user, KIND.person, n, areasOfFile(m)))}
                   action={v.who === undefined ? { label: tr('voices.nobody'), icon: <CircleOff />, run: () => say('') } : { label: tr('voices.name-remove'), icon: <X />, run: () => say(null) }}
                 />
               </div>

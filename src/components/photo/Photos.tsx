@@ -11,7 +11,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { inPile, LOOSE, pictureIn, pileIn, type Token } from '@/model/filter'
 import { photos } from '@/model/documents'
-import { hasPicture, isDocument, isPicture, isVideo, mediaKind, TRASH_DAYS, type Media, type Shape } from '@/model/media'
+import { hasPicture, isDocument, isPicture, isVideo, mediaKind, TRASH_DAYS, type Media, type Shape, areasOfFile } from '@/model/media'
 import { useManyPhotos, usePhotoCount, usePhotoCounts, type Shown } from '@/model/mediaMany'
 import { isLoose, monthTitle } from '@/model/mediaFilter'
 import { library, mediaOf, mediaWith, useMediaVersion, useUpload, want } from '@/model/mediaStore'
@@ -604,7 +604,7 @@ function UnnamedSpots() {
                       </>
                     }
                     onPick={name}
-                    onCreate={(text) => name(createNamed(doc, user, person ? KIND.person : KIND.org, text))}
+                    onCreate={(text) => name(createNamed(doc, user, person ? KIND.person : KIND.org, text, areasOfFile(s.m)))}
                   />
                 </div>
               )
