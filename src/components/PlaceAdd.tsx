@@ -3,7 +3,7 @@ import { tr } from '@/i18n'
 import { ChevronRight, ClipboardPaste, Loader, MapPin, Pencil, X } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader } from '@/components/ui/dialog'
 import { useApp } from '@/context'
 import { placeSpot } from '@/model/geoPeople'
 import { getThing, kindOf } from '@/model/ops'
@@ -13,6 +13,7 @@ import { createPlace, orgAddress, placeInfo, whereIs } from '@/model/places'
 import { addShared } from '@/model/placesImport'
 import { KIND } from '@/model/schema'
 import { requestMapCamera, requestPlacing } from './mapCamera'
+import { HelpTitle } from './Help'
 
 /** A new place that belongs to nobody yet: from a link of Google Maps or Apple Karten (what has a name there is an organisation), from a tap on the map, or empty. Its page opens. */
 export function PlaceAddDialog({ into, onClose }: { /** the areas it goes to; none: those that are worked in */ into?: string[]; onClose: () => void }) {
@@ -65,7 +66,7 @@ export function PlaceAddDialog({ into, onClose }: { /** the areas it goes to; no
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{tr('common.place-add')}</DialogTitle>
+          <HelpTitle id="places">{tr('common.place-add')}</HelpTitle>
         </DialogHeader>
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">

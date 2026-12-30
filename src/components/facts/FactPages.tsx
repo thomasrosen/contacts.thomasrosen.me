@@ -74,7 +74,7 @@ export function FactsView() {
             </div>
           )}
           {(facts.length > 0 || found.length > 0 || answer) && (
-            <Group title={answer ? tr('factPages.found') : tr('common.facts')} action={<FactSortButton />}>
+            <Group help="facts" title={answer ? tr('factPages.found') : tr('common.facts')} action={<FactSortButton />}>
               {facts.filter((f, i) => i < count || f.id === edited).map((f) => <FactRow key={f.id} fact={f} />)}
               {!facts.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{found.length && show === 'open' ? tr('factPages.all-linked') : tr('common.nothing-found')}</p>}
               {facts.length > count && (

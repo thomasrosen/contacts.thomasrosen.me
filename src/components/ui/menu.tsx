@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react'
 import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu'
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { cn } from 'cn'
-import { Check, ChevronRight } from '@/components/icons'
+import { Check, ChevronRight, Minus } from '@/components/icons'
 import { GlassPane, glassMenu } from '@/components/glass/Glass'
 import { useCollisionPadding } from '@/lib/safeArea'
 import { useMenuHome } from '@/lib/topLayer'
@@ -63,10 +63,12 @@ export function MenuItem({ className, variant = 'default', ...props }: MenuPrimi
   )
 }
 
-export function MenuCheckboxItem({ className, children, ...props }: MenuPrimitive.CheckboxItem.Props) {
+/** `mixed`: only some of what it stands for is chosen, a dash says so. */
+export function MenuCheckboxItem({ className, mixed, children, ...props }: MenuPrimitive.CheckboxItem.Props & { mixed?: boolean }) {
   return (
-    <MenuPrimitive.CheckboxItem data-slot="menu-checkbox-item" className={cn(menuRow, chosen, className)} {...props}>
+    <MenuPrimitive.CheckboxItem data-slot="menu-checkbox-item" className={cn(menuRow, chosen, className)} {...(mixed ? { 'aria-checked': 'mixed' } : {})} {...props}>
       <span className="pointer-events-none absolute right-2 flex items-center justify-center">
+        {mixed && <Minus />}
         <MenuPrimitive.CheckboxItemIndicator>
           <Check />
         </MenuPrimitive.CheckboxItemIndicator>

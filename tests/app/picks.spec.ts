@@ -46,7 +46,7 @@ test('Ein Rechteck nimmt ganze Stapel mit, Klick mit Steuerung nimmt sie heraus,
   await expect(count).toBeVisible()
   await expect(page.getByRole('menu')).toHaveCount(0)
   await count.click()
-  await expect(page.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Bereiche', exact: true })).toBeVisible()
   expect(await marked(page)).toBe('')
   await expect(chosen(page)).toHaveCount(2)
   await page.keyboard.press('Escape')
@@ -59,7 +59,7 @@ test('Ein Rechteck nimmt ganze Stapel mit, Klick mit Steuerung nimmt sie heraus,
   await stack.click({ modifiers: ['Control'] })
   await expect(chosen(page)).toHaveCount(2)
   await stack.click({ modifiers: ['Alt'] })
-  await expect(page.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Bereiche', exact: true })).toBeVisible()
   // nothing was opened by any of it
   await expect(stack).toBeVisible()
 })

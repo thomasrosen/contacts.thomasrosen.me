@@ -7,6 +7,7 @@ import { useApp } from '@/context'
 import { createSubEvent, linkSubEvent, linkableEvents, searchEvents, partsByDay, splitWhen, subEventLabels, subEvents, unlinkSubEvent, whenText, type EventInfo } from '@/model/events'
 import { cn } from '@/lib/utils'
 import { AddRowContent, addRowClass, fieldBox, Group, RemoveButton } from './Grouped'
+import { MenuHelp } from './Help'
 
 /**
  * The parts of an event as a timetable: per day the times one below the other and beside them the parts on
@@ -103,7 +104,7 @@ export function SubEventsGroup({ event }: { event: EventInfo }) {
   const used = new Set(subs.map((s) => s.title.toLowerCase()))
   const add = (title: string) => select({ kind: 'event', id: createSubEvent(doc, user, event, title) })
   return (
-    <Group title={subs.length ? tr('subEvents.title-n', { n: subs.length }) : tr('subEvents.title')}>
+    <Group help="events" title={subs.length ? tr('subEvents.title-n', { n: subs.length }) : tr('subEvents.title')}>
       {subs.length > 0 && <PartsTimeline main={event} parts={subs} />}
       {linking ? (
         <LinkExisting main={event} onDone={() => setLinking(false)} />
@@ -125,6 +126,7 @@ export function SubEventsGroup({ event }: { event: EventInfo }) {
             <MenuItem onClick={() => setLinking(true)}>
               <Link /> {tr('subEvents.existing')}
             </MenuItem>
+            <MenuHelp id="events" />
           </DropdownMenuContent>
         </DropdownMenu>
       )}

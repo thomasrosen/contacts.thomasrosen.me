@@ -3,7 +3,7 @@ import { tr } from '@/i18n'
 import { PickRow } from '@/components/ListRow'
 import { Plus } from '@/components/icons'
 import { useState } from 'react'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
@@ -18,6 +18,7 @@ import { DirectionRow } from './ConnectionDialog'
 import { appleGreen } from './Grouped'
 import { createNamed, thingSub } from './photo/things'
 import { ThingAvatar } from './ThingAvatar'
+import { HelpTitle } from './Help'
 
 /** One side of a new connection: who it is (an id), or what it may be, chosen in the dialog. */
 export type ConnectionEnd = string | EndKind[]
@@ -104,7 +105,7 @@ function AddForm({ ends, description, family, onClose }: Props & { onClose: () =
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{family ? tr('connectionAdd.family-title') : other.id ? TITLE[now.kind] : tr('common.connection-add')}</DialogTitle>
+        <HelpTitle id={family ? 'family' : 'connections'}>{family ? tr('connectionAdd.family-title') : other.id ? TITLE[now.kind] : tr('common.connection-add')}</HelpTitle>
         {text && <DialogDescription>{text}</DialogDescription>}
       </DialogHeader>
       <div className="flex items-center gap-2 text-sm">

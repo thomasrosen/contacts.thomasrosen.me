@@ -3654,14 +3654,6 @@
       "fr-FR": "Nouvel espace",
       "it-IT": "Nuova area"
     },
-    "areas.add-to": {
-      "de-DE": "Zu Bereich hinzufügen",
-      "en-GB": "Add to Area",
-      "cs-CZ": "Přidat do oblasti",
-      "es-ES": "Añadir a un área",
-      "fr-FR": "Ajouter à un espace",
-      "it-IT": "Aggiungi a un’area"
-    },
     "areas.admin-about": {
       "de-DE": "Du bist Super-Admin: Du siehst und moderierst alle Bereiche, auch ohne darin eingetragen zu sein.",
       "en-GB": "You are a super admin: you see and moderate all areas, even without being entered in them.",
@@ -3886,14 +3878,6 @@
       "fr-FR": "Emporter les relations",
       "it-IT": "Porta anche i collegamenti"
     },
-    "areas.links-along-about": {
-      "de-DE": "Zwischen allen, die dann im Bereich sind",
-      "en-GB": "Between everyone who is in the area then",
-      "cs-CZ": "Mezi všemi, kdo pak v oblasti budou",
-      "es-ES": "Entre quienes estén entonces en el área",
-      "fr-FR": "Entre toutes les personnes alors dans l’espace",
-      "it-IT": "Tra tutte le persone poi nell’area"
-    },
     "areas.list-about": {
       "de-DE": "Alles, was eingetragen ist, liegt in einem Bereich. Was darin steht, sehen die Personen des Bereichs.",
       "en-GB": "Everything that is entered lies in an area. What is in it is seen by the people of the area.",
@@ -4069,14 +4053,6 @@
       "es-ES": "Todo lo anotado sobre {name}",
       "fr-FR": "Tout ce qui est saisi sur {name}",
       "it-IT": "Tutto ciò che è inserito su {name}"
-    },
-    "areas.pick-last": {
-      "de-DE": "In einem Bereich bleibt es immer. Löschen nimmt es überall heraus.",
-      "en-GB": "It always stays in one area. Deleting takes it out everywhere.",
-      "cs-CZ": "V jedné oblasti zůstává vždy. Smazáním zmizí ze všech.",
-      "es-ES": "Siempre se queda en un área. Al eliminarlo sale de todas.",
-      "fr-FR": "Cela reste toujours dans un espace. Supprimer le retire partout.",
-      "it-IT": "Resta sempre in un’area. Eliminandolo esce da tutte."
     },
     "areas.pick-new": {
       "de-DE": "Die ersten Einträge kommen in",
@@ -20402,14 +20378,6 @@
       "es-ES": "Filtros",
       "fr-FR": "Filtres",
       "it-IT": "Filtri"
-    },
-    "search.help": {
-      "de-DE": "Suchhilfe",
-      "en-GB": "Search Tips",
-      "cs-CZ": "Tipy k hledání",
-      "es-ES": "Ayuda para buscar",
-      "fr-FR": "Aide à la recherche",
-      "it-IT": "Aiuto per la ricerca"
     },
     "search.hint-birthday": {
       "de-DE": "Auch „geboren vor 1990“ oder „über 30 Jahre“",

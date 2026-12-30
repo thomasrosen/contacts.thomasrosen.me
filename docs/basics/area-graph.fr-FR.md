@@ -5,11 +5,11 @@ see: areas, area-entries, area-files, graph, select
 ---
 # Espaces dans le graphe
 
-Ce que sont les [espaces](help:areas) est expliqué là. Qui est dans au moins deux espaces les voit dans le graphe.
+Qui est dans au moins deux [espaces](help:areas) avec du contenu les voit dans le graphe.
 
 ## Cadres
 
-Chaque espace est un cadre de sa couleur, avec son nom au milieu de la ligne du haut (ou du bas, si on ne la voit pas). On y trouve les personnes dont le nom est dans l’espace. Qui est dans deux espaces se trouve là où les cadres se chevauchent. Un espace vide a aussi un cadre. Les lignes entre personnes traversent les cadres. Le cadre d’un espace dont tu es l’unique membre et que tu modères est pâle.
+Chaque espace est un cadre de sa couleur, avec son nom au milieu de la ligne du haut (ou du bas, si on ne la voit pas). On y trouve les personnes dont le nom est dans l’espace. Qui est dans deux espaces se trouve là où les cadres se chevauchent. Un espace sans contenu n’a pas de cadre. Si une relation mène à une personne dont tu ne peux rien voir, un cercle vide s’y trouve ([Relations dans les espaces](help:area-links)). Les lignes entre personnes traversent les cadres. Le cadre d’un espace dont tu es l’unique membre et que tu modères est pâle.
 
 L’icône à gauche du nom dit ce que tu peux y faire : œil lire, crayon modifier, bouclier modérer. Pointe le nom avec la souris pour voir qui est dans l’espace. Un clic ouvre ses réglages.
 
@@ -17,7 +17,7 @@ Sous « Options d’affichage » > « Espaces », chaque espace peut être désa
 
 ## Sélectionner plusieurs
 
-Trace un rectangle avec la souris sur le fond : personnes, photos, fichiers et autres choses qui s’y trouvent sont sélectionnés. Un clic droit sur l’un d’eux ouvre le menu pour tous, avec « Ajouter à un espace » et « Nouvel espace ». Le reste est sous [Sélectionner](help:select).
+Trace un rectangle avec la souris sur le fond : personnes, photos, fichiers et autres choses qui s’y trouvent sont sélectionnés. Un clic droit sur l’un d’eux ouvre le menu pour tous, avec « Espaces » pour les y mettre ou les en retirer. Le reste est sous [Sélectionner](help:select).
 
 C’est pareil dans les arbres généalogiques et les organigrammes, où la vue se déplace avec deux doigts, la molette ou le bouton du milieu. Sur la carte, trace le rectangle en maintenant Maj.
 
@@ -27,7 +27,7 @@ Un clic droit sur le fond ouvre le menu « Ajouter ». Si des cadres s’y trouv
 
 ## Photos, événements et plus
 
-Ce que le [graphe](help:graph) montre en plus des personnes (photos, fichiers, notes, événements, lieux, faits, choses) se tient dans le cadre de ses espaces. Un clic droit sur une photo ou un fichier propose « Ajouter à un espace ».
+Ce que le [graphe](help:graph) montre en plus des personnes (photos, fichiers, notes, événements, lieux, faits, choses) se tient dans le cadre de ses espaces. Un clic droit sur une photo ou un fichier propose « Espaces ».
 
 ## Ce qui ne va pas
 

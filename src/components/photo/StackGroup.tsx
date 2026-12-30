@@ -106,7 +106,7 @@ export function SimilarGroup({ m }: { m: Media }) {
   if (!can || !list.length) return null
   const alone = isPicture(m) && !by.has(m.id)
   return (
-    <Group title={tr('filter.similar')}>
+    <Group help="stacks" title={tr('filter.similar')}>
       <div className={cn(grid, 'grid-cols-4')}>
         {list.slice(0, FEW).map(({ id }) => (
           <Thumb key={id} id={id} n={stacks.get(id)?.length} onClick={(e) => showPhoto(id, { from: e.currentTarget, list: list.map((x) => x.id) })} />
@@ -141,6 +141,7 @@ function AddDialog({ m, stack, onClose }: { m: Media; stack: Media[]; onClose: (
           </RoundButton>
         }
         title={tr('stack.add')}
+        help="stacks"
         right={
           <RoundButton
             green

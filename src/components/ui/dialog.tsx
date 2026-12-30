@@ -52,23 +52,28 @@ function DialogContent({
   children,
   showCloseButton = true,
   full,
+  over,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
   /** a lot is in it: fills the screen of a phone, behind the keyboard too (index.css, data-full) */
   full?: boolean
+  /** stands over everything there is, also over menus and the search */
+  over?: boolean
 }) {
   return (
     <DialogPortal>
       <OnTop on={false}>
-      <DialogOverlay />
+      <DialogOverlay className={over ? "z-115" : undefined} data-above={over || undefined} />
       <Closes />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
+        data-above={over || undefined}
         data-full={full ? "phone" : undefined}
         className={cn(
           // in the middle of what is free, never higher than that: status bar and keyboard are not (index.css)
           "fixed top-(--free-y) left-1/2 z-50 grid max-h-(--free-h) w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          over && "z-115",
           full && "max-sm:top-(--seen-t) max-sm:bottom-0 max-sm:left-0 max-sm:max-h-none max-sm:max-w-none max-sm:translate-0 max-sm:content-start max-sm:rounded-none max-sm:pt-(--full-t) max-sm:pb-(--full-b) max-sm:ring-0",
           className
         )}

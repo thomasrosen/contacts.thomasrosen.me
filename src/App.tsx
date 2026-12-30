@@ -50,7 +50,7 @@ import { personColor, personColorLight } from '@/model/colors'
 import type { Filter } from '@/model/filter'
 import { parseArea } from '@/model/area'
 import { countIds } from '@/model/ids'
-import { currentPhoto, idsIn, isDeleted, liveThings, resolveWho, whoName } from '@/model/ops'
+import { currentPhoto, idsIn, isDeleted, isShell, linksOf, liveThings, resolveWho, whoName } from '@/model/ops'
 import type { CategoryFor } from '@/model/places'
 import { prefetchPhotos } from '@/model/photos'
 import { nameOf } from '@/components/facts/marks'
@@ -635,7 +635,8 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     if (!localReady) return
     const alive = (id: string) => {
       const t = getRoots(doc).things.get(id)
-      return !!t && !isDeleted(t)
+      // somebody whoever looks has nothing of can be looked at as long as a connection leads there
+      return !!t && (!isDeleted(t) || (isShell(t) && linksOf(doc, id, true).length > 0))
     }
     useUi.getState().prune((s) => (s.kind === 'things' ? s.ids.every(alive) : s.kind === 'pair' ? alive(s.a) && alive(s.b) : s.kind === 'life' || s.kind === 'event' || s.kind === 'place' || s.kind === 'orgCategory' || s.kind === 'topic' ? alive(s.id) : true))
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -313,7 +313,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
 
       {two && <KinshipInfo a={ids[0]} b={ids[1]} />}
       {!hasOrg && (
-        <Group title={tr('connectionEditor.edit-together')}>
+        <Group help="connections" title={tr('connectionEditor.edit-together')}>
           <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('connectionEditor.edit-together-about', { n: ids.length })}</p>
           <div className="px-3 py-2.5">
             <Button variant="secondary" className="w-full" onClick={() => setBulk(true)}>
@@ -325,7 +325,7 @@ export function MultiPanel({ ids }: { ids: string[] }) {
 
       {two && <PathInfo a={ids[0]} b={ids[1]} />}
 
-      <Group title={tr('connectionEditor.connect')}>
+      <Group help="connections" title={tr('connectionEditor.connect')}>
         <div className="flex items-center gap-2 px-3 py-2.5">
           <CategoryPicker className="min-w-0 flex-1" ends={ends} value={category} onChange={setCategory} />
         </div>

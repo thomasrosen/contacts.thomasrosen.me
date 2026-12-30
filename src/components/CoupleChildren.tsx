@@ -22,7 +22,7 @@ export function CoupleChildren({ a, b }: { a: string; b: string }) {
   if (!couple && !shared.length) return null
   const parents = [a, b]
   return (
-    <Group title={shared.length ? tr('coupleChildren.title-n', { n: shared.length }) : tr('coupleChildren.title')}>
+    <Group help="family" title={shared.length ? tr('coupleChildren.title-n', { n: shared.length }) : tr('coupleChildren.title')}>
       {shared.map((id) => {
         const sub = personSubInfo(doc, id, getThing(doc, id))
         return (

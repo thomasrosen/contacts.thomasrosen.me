@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.13.0
+- version: 2.14.0
   summary:
     de-DE: Nach dem Auswählen geht das Menü nicht mehr von selbst auf. Es kommt mit einem Rechtsklick oder einem Klick auf die blaue Anzahl unten.
     en-GB: The menu no longer opens by itself after selecting. It comes with a right click or a click on the blue count at the bottom.
@@ -51,6 +51,64 @@
         es-ES: Al recargar se ve lo que sigue seleccionado.
         fr-FR: Après un rechargement, on voit ce qui est encore sélectionné.
         it-IT: Dopo un ricaricamento si vede che cosa è ancora selezionato.
+
+- version: 2.13.0
+  summary:
+    de-DE: Personen und alles andere lassen sich im Menü „Bereiche“ einfach an- und abwählen. Die Hilfe öffnet sich dort, wo du sie brauchst, über allem anderen.
+    en-GB: People and everything else can simply be ticked and unticked in the “Areas” menu. The help opens where you need it, above everything else.
+    cs-CZ: Osoby i vše ostatní jde v nabídce „Oblasti“ prostě zaškrtnout a zrušit. Nápověda se otevře tam, kde ji potřebuješ, nade vším ostatním.
+    es-ES: Las personas y todo lo demás se marcan y desmarcan sin más en el menú “Áreas”. La ayuda se abre donde la necesitas, por encima de todo.
+    fr-FR: Les personnes et tout le reste se cochent et se décochent simplement dans le menu « Espaces ». L’aide s’ouvre là où tu en as besoin, au-dessus de tout.
+    it-IT: Le persone e tutto il resto si spuntano e si tolgono semplicemente nel menu “Aree”. L’aiuto si apre dove ti serve, sopra tutto il resto.
+  changes:
+    - area: general
+      text:
+        de-DE: "Das Menü „Bereiche“ zeigt nur noch die Bereiche mit Haken. Ein Klick wählt an oder ab, auch bei mehreren Personen, ein Strich heißt: nur teilweise darin."
+        en-GB: "The “Areas” menu now shows just the areas with ticks. A click ticks or unticks, also for several people, a dash means: only partly in it."
+        cs-CZ: "Nabídka „Oblasti“ ukazuje už jen oblasti se zaškrtnutím. Kliknutí zaškrtne nebo zruší, i u více osob, čárka znamená: jen zčásti."
+        es-ES: "El menú “Áreas” muestra solo las áreas con marcas. Un clic marca o desmarca, también con varias personas, una raya significa: solo en parte."
+        fr-FR: "Le menu « Espaces » ne montre plus que les espaces avec leurs coches. Un clic coche ou décoche, aussi pour plusieurs personnes, un tiret veut dire : en partie seulement."
+        it-IT: "Il menu “Aree” mostra ora solo le aree con le spunte. Un clic mette o toglie la spunta, anche per più persone, un trattino significa: solo in parte."
+    - area: general
+      text:
+        de-DE: Ein Klick darin gilt erst nach einer Sekunde oder wenn das Menü zugeht. In mindestens einem Bereich bleibt alles immer.
+        en-GB: A click in it counts after one second or when the menu closes. Everything always stays in at least one area.
+        cs-CZ: Kliknutí v ní platí až po sekundě, nebo když se nabídka zavře. Vše zůstává vždy aspoň v jedné oblasti.
+        es-ES: Un clic en él vale tras un segundo o al cerrarse el menú. Todo sigue siempre en al menos un área.
+        fr-FR: Un clic y vaut après une seconde ou à la fermeture du menu. Tout reste toujours dans au moins un espace.
+        it-IT: Un clic lì vale dopo un secondo o quando il menu si chiude. Tutto resta sempre in almeno un’area.
+    - area: general
+      text:
+        de-DE: Verbindungen liegen in den Bereichen beider Seiten und bleiben dort, solange eine der beiden noch darin ist.
+        en-GB: Connections lie in the areas of both sides and stay there as long as one of the two is still in it.
+        cs-CZ: Vazby leží v oblastech obou stran a zůstávají tam, dokud je tam aspoň jedna z nich.
+        es-ES: Las conexiones están en las áreas de ambos lados y se quedan mientras uno de los dos siga allí.
+        fr-FR: Les relations sont dans les espaces des deux côtés et y restent tant que l’un des deux y est encore.
+        it-IT: I collegamenti stanno nelle aree di entrambi i lati e vi restano finché uno dei due è ancora lì.
+    - area: graph
+      text:
+        de-DE: Führt eine Verbindung zu jemandem, von dem du nichts sehen darfst, zeigt der Graph einen leeren Kreis.
+        en-GB: If a connection leads to somebody of whom you may see nothing, the graph shows an empty circle.
+        cs-CZ: Vede-li vazba k někomu, o kom nesmíš nic vidět, ukáže graf prázdný kruh.
+        es-ES: Si una conexión lleva a alguien de quien no puedes ver nada, el grafo muestra un círculo vacío.
+        fr-FR: Si une relation mène à une personne dont tu ne peux rien voir, le graphe montre un cercle vide.
+        it-IT: Se un collegamento porta a qualcuno di cui non puoi vedere nulla, il grafo mostra un cerchio vuoto.
+    - area: general
+      text:
+        de-DE: Bereiche, in denen du nichts siehst, werden nicht mehr angezeigt.
+        en-GB: Areas in which you see nothing are no longer shown.
+        cs-CZ: Oblasti, ve kterých nic nevidíš, se už nezobrazují.
+        es-ES: Las áreas en las que no ves nada ya no se muestran.
+        fr-FR: Les espaces où tu ne vois rien ne sont plus affichés.
+        it-IT: Le aree in cui non vedi nulla non vengono più mostrate.
+    - area: general
+      text:
+        de-DE: Das Fragezeichen öffnet die passende Hilfe in einem Fenster über allem, ohne Menüs oder Fenster zu schließen. Es steht jetzt fast überall, in Menüs als letzte Zeile „Hilfe“.
+        en-GB: The question mark opens the matching help in a window above everything, without closing menus or windows. It is now almost everywhere, in menus as the last row “Help”.
+        cs-CZ: Otazník otevře příslušnou nápovědu v okně nade vším a nezavře nabídky ani okna. Je teď skoro všude, v nabídkách jako poslední řádek „Nápověda“.
+        es-ES: El signo de interrogación abre la ayuda correspondiente en una ventana sobre todo lo demás, sin cerrar menús ni ventanas. Ahora está casi en todas partes, en los menús como última línea “Ayuda”.
+        fr-FR: Le point d’interrogation ouvre l’aide correspondante dans une fenêtre au-dessus de tout, sans fermer menus ni fenêtres. Il est maintenant presque partout, dans les menus comme dernière ligne « Aide ».
+        it-IT: Il punto interrogativo apre l’aiuto adatto in una finestra sopra tutto, senza chiudere menu o finestre. Ora è quasi ovunque, nei menu come ultima riga “Aiuto”.
 
 - version: 2.12.0
   summary:

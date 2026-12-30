@@ -14,7 +14,7 @@ Se puede seleccionar casi todo: personas, organizaciones, lugares, eventos, hech
 | arrastrar sobre el fondo o un objeto | un rectángulo selecciona todo lo que hay dentro |
 | Comando o Ctrl y clic | ese se añade o se quita |
 | Comando o Ctrl y A | todo en la vista bajo el puntero, también lo que solo se ve al desplazarse |
-| Opción (Alt) y clic, o clic derecho | el menú, con “Seleccionar” y “Añadir a un área” |
+| Opción (Alt) y clic, o clic derecho | el menú, con “Seleccionar” y “Áreas” |
 | clic en el número azul de abajo | el mismo menú para todo lo seleccionado |
 | Escape, un clic normal o el botón rojo junto al número | anula la selección |
 
@@ -37,12 +37,12 @@ Comando o Ctrl y A en un documento o campo de texto marca todo su texto. El text
 
 ## Qué puedes hacer con ello
 
-- Ponerlo todo en otra área: [fotos y archivos](help:area-files), [anotaciones](help:area-entries), [grafo](help:area-graph)
+- Ponerlo todo en otra área o sacarlo de una: [fotos y archivos](help:area-files), [anotaciones](help:area-entries), [grafo](help:area-graph)
 - Conectar, fusionar o editar juntas personas y organizaciones: en el menú, “Abrir juntos”
 
 ## Lo que no se puede
 
 - Copiar o pegar objetos seleccionados
-- Eliminar varios a la vez o sacarlos de un área
+- Eliminar varios a la vez
 - Seleccionar conexiones sueltas. Van a un área junto con las personas, ver [Conexiones en áreas](help:area-links)
 - Un rectángulo en la vista de semana y de día del calendario. Ahí funciona el clic con Comando o Ctrl

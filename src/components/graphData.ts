@@ -2,12 +2,11 @@ import type * as Y from 'yjs'
 import { categoryWeight, traitAnchors, ALL_TRAITS, graphAnchors } from '@/model/graphAnchors'
 import { areasAsked, filteredIds, filteredLinks, type Filter } from '@/model/filter'
 import type { CatMode, Grouping, GraphView } from './graphView'
-import { areasOf, areasOfName, categoryOf, currentPhoto, dirRelative, initials, displayName, linkEnded, personSubInfo, pairKey, type Link, kindOf } from '@/model/ops'
-import { KIND } from '@/model/schema'
+import { areasOf, areasOfName, isShell, kindOf, categoryOf, currentPhoto, dirRelative, initials, displayName, linkEnded, personSubInfo, pairKey, type Link } from '@/model/ops'
 import { signOf } from '@/model/sign'
 import { addressesAt, livePlaces, placeInfo, placeTitle } from '@/model/places'
 import { eventOf, eventPeople, liveEvents, mainEventOf, newestFirst, whenText } from '@/model/events'
-import { getRoots, type Direction } from '@/model/schema'
+import { getRoots, KIND, type Direction } from '@/model/schema'
 import { areasOfFile, type Media } from '@/model/media'
 import { factsOf, idsIn, liveFacts, mediaIn, topics } from '@/model/facts'
 import { tr } from '@/i18n'
@@ -61,8 +60,22 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     return there.length > 0 || !all.some((a) => mine.includes(a))
   })
   const visible = new Set(nodeIds), people = new Set(nodeIds)
+  // somebody whoever looks has nothing of, at the end of a connection they do have: an empty circle outside of the frames
+  const searching = !!filter.query.trim() || filter.tokens.length > 0 || filter.coreOnly
+  const links = filteredLinks(doc, filter, !searching), shells = new Set<string>()
+  for (const l of links) {
+    if ((gv.cats[l.category] ?? 'prominent') === 'hidden') continue
+    for (const [id, other] of [[l.from, l.to], [l.to, l.from]]) {
+      const t = things.get(id)
+      if (visible.has(id) || !people.has(other) || !isShell(t) || !(kindOf(t) === KIND.person || (filter.showOrgs && kindOf(t) === KIND.org))) continue
+      shells.add(id)
+      visible.add(id)
+      nodeIds.push(id)
+      if (mine.length) areas.set(id, [])
+    }
+  }
   const pairs = new Map<string, Pair>()
-  for (const l of filteredLinks(doc, filter)) {
+  for (const l of links) {
     if (!visible.has(l.from) || !visible.has(l.to) || (gv.cats[l.category] ?? 'prominent') === 'hidden') continue
     const key = pairKey(l.from, l.to)
     const [a, b] = key.split('|')
@@ -73,7 +86,6 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
   // events and places, when they are asked for: tied to who takes part, who lives or sits there, and to each other.
   // Without anybody who is shown they stand alone, and only as long as nothing is searched for.
   const sideOf = new Map<string, Side>()
-  const searching = !!filter.query.trim() || filter.tokens.length > 0 || filter.coreOnly
   const tie = (x: string, y: string) => {
     const key = pairKey(x, y), [a, b] = key.split('|')
     if (x !== y && !pairs.has(key)) pairs.set(key, { a, b, links: [], file: true })
@@ -158,13 +170,13 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     }
   }
   const label = {
-    name: lazy((id) => (fileOf.has(id) ? fileTitle(fileOf.get(id)!) : sideOf.get(id) === 'place' ? placeTitle(placeInfo(doc, id)) : sideOf.get(id) === 'fact' ? short(factOf.get(id)!.text) : displayName(things.get(id)))),
-    hint: lazy((id) => (fileOf.has(id) || (sideOf.has(id) && sideOf.get(id) !== 'event') ? '' : sideOf.has(id) ? whenText(eventOf(id, things.get(id)!)) : personSubInfo(doc, id, things.get(id), 'short'))),
-    mark: lazy((id) => (fileOf.has(id) ? '' : sideOf.get(id) === 'event' ? EVENT : sideOf.get(id) === 'fact' ? FACT : sideOf.get(id) === 'topic' ? TOPIC : '')),
+    name: lazy((id) => (shells.has(id) ? '' : fileOf.has(id) ? fileTitle(fileOf.get(id)!) : sideOf.get(id) === 'place' ? placeTitle(placeInfo(doc, id)) : sideOf.get(id) === 'fact' ? short(factOf.get(id)!.text) : displayName(things.get(id)))),
+    hint: lazy((id) => (shells.has(id) || fileOf.has(id) || (sideOf.has(id) && sideOf.get(id) !== 'event') ? '' : sideOf.has(id) ? whenText(eventOf(id, things.get(id)!)) : personSubInfo(doc, id, things.get(id), 'short'))),
+    mark: lazy((id) => (shells.has(id) || fileOf.has(id) ? '' : sideOf.get(id) === 'event' ? EVENT : sideOf.get(id) === 'fact' ? FACT : sideOf.get(id) === 'topic' ? TOPIC : '')),
     /** of a place, and of an organisation that has a category */
     sign: lazy((id) => {
       const place = sideOf.get(id) === 'place'
-      if (!place && (fileOf.has(id) || sideOf.has(id))) return undefined
+      if (shells.has(id) || (!place && (fileOf.has(id) || sideOf.has(id)))) return undefined
       const t = things.get(id)
       return place || kindOf(t) === KIND.org ? signOf(doc, id, t) : undefined
     }),

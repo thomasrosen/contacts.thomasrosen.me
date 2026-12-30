@@ -1,4 +1,4 @@
-import { Check, CircleHelp, X } from '@/components/icons'
+import { Check, QuestionMark, X } from '@/components/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { AddRowContent, addRowClass, Group, RemoveButton } from '@/components/Grouped'
@@ -10,7 +10,7 @@ import { useI18n } from './lib/i18n'
 import { spring } from './lib/motion'
 import type { CalendarPerson } from './lib/types'
 
-const STATUS = { yes: { icon: Check, look: 'bg-[#34C759]' }, maybe: { icon: CircleHelp, look: 'bg-amber-500' }, no: { icon: X, look: 'bg-red-500' } }
+const STATUS = { yes: { icon: Check, look: 'bg-[#34C759]' }, maybe: { icon: QuestionMark, look: 'bg-amber-500' }, no: { icon: X, look: 'bg-red-500' } }
 
 /** Someone in a list, with their answer as a mark on the picture. */
 export function PersonRow({ person, onRemove, detail }: { person: CalendarPerson; onRemove?: () => void; detail?: string }) {

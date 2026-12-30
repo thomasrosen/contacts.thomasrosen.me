@@ -98,7 +98,7 @@ export function OwnDates({ thing, def, lastAdded }: { thing: YThing; def: FieldD
     setEdit({ id, order: [...shown.map((d) => d.id), id] })
   }
   return (
-    <Group title={tr('ownDates.title')}>
+    <Group help="events" title={tr('ownDates.title')}>
       {shown.map((d) => (
         <DateRow key={d.id} thing={thing} def={def} date={d} all={all} prop={props.get(d.id)!} editing={editing?.id === d.id} onEdit={(open) => setEdit(open ? { id: d.id, order: shown.map((x) => x.id) } : null)} />
       ))}

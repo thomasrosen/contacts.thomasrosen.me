@@ -6,7 +6,7 @@ see: areas, area-entries, area-graph, ai
 ---
 # Mover y eliminar un área
 
-Qué son las [áreas](help:areas) se explica allí. Aquí se trata de todo lo que hay en un área a la vez.
+Aquí se trata de todo lo que hay en un [área](help:areas) a la vez.
 
 Ajustes > “Áreas” > abrir un área. En “Todo en esta área” está lo que se puede hacer. Después eliges a dónde. Antes ves cuánto es, quién lo verá también y quién dejará de verlo.
 

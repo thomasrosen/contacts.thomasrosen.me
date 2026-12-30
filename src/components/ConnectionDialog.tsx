@@ -209,6 +209,7 @@ export function ConnectionDialog({
             </RoundButton>
           }
           title={tr('connectionDialog.title', { from })}
+          help="connections"
           subtitle={tr('connectionDialog.to', { to })}
           right={
             <RoundButton green title={tr('common.done')} onClick={close}>

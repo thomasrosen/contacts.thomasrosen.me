@@ -124,7 +124,7 @@ export function AccountList() {
   }
   if (now.first) {
     return (
-      <Group title={tr('accounts.first-title')}>
+      <Group help="accounts" title={tr('accounts.first-title')}>
         <div className="grid gap-3 px-3 py-3">
           <p className="text-sm text-muted-foreground">{tr('accounts.first-about', { name: nameOf(user) })}</p>
           <AccountForm

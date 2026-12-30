@@ -14,7 +14,7 @@ Vybrat jde skoro vše: osoby, organizace, místa, události, fakta, věci, fotky
 | táhneš po pozadí nebo po objektu | obdélník vybere vše, co je v něm |
 | Command nebo Ctrl a kliknutí | tento jeden se přidá nebo odebere |
 | Command nebo Ctrl a A | vše v zobrazení pod ukazatelem, i to, co je vidět až po posunutí |
-| Option (Alt) a kliknutí, nebo pravé tlačítko | nabídka s „Vybrat“ a „Přidat do oblasti“ |
+| Option (Alt) a kliknutí, nebo pravé tlačítko | nabídka s „Vybrat“ a „Oblasti“ |
 | kliknutí na modrý počet dole | stejná nabídka pro vše vybrané |
 | Escape, obyčejné kliknutí nebo červené tlačítko vedle počtu | zruší výběr |
 
@@ -37,12 +37,12 @@ Command nebo Ctrl a A v dokumentu nebo textovém poli označí celý jeho text. 
 
 ## Co s výběrem jde
 
-- Vložit vše do další oblasti: [fotky a soubory](help:area-files), [záznamy](help:area-entries), [graf](help:area-graph)
+- Vložit vše do další oblasti, nebo vyjmout z oblasti: [fotky a soubory](help:area-files), [záznamy](help:area-entries), [graf](help:area-graph)
 - Osoby a organizace propojit, sloučit nebo společně upravit: v nabídce „Otevřít společně“
 
 ## Co nejde
 
 - Kopírovat nebo vkládat vybrané objekty
-- Smazat několik najednou nebo je vyjmout z oblasti
+- Smazat několik najednou
 - Vybrat jednotlivé vazby. Do oblasti jdou spolu s osobami, viz [Vazby v oblastech](help:area-links)
 - Obdélník v týdenním a denním zobrazení kalendáře. Tam funguje kliknutí s Command nebo Ctrl

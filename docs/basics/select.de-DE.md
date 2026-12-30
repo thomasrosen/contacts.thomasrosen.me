@@ -14,7 +14,7 @@ Auswählen lässt sich fast alles: Personen, Organisationen, Orte, Termine, Fakt
 | auf dem Hintergrund oder einem Objekt ziehen | ein Rechteck wählt alles darin aus |
 | Befehlstaste oder Strg und Klick | dieses eine kommt dazu oder fällt weg |
 | Befehlstaste oder Strg und A | alles in der Ansicht unter dem Zeiger, auch was erst beim Scrollen zu sehen ist |
-| Wahltaste (Alt) und Klick, oder Rechtsklick | das Menü, mit „Auswählen“ und „Zu Bereich hinzufügen“ |
+| Wahltaste (Alt) und Klick, oder Rechtsklick | das Menü, mit „Auswählen“ und „Bereiche“ |
 | Klick auf die blaue Anzahl unten | dasselbe Menü für alles Ausgewählte |
 | Escape, ein einfacher Klick oder der rote Knopf neben der Anzahl | hebt die Auswahl auf |
 
@@ -37,12 +37,12 @@ Befehlstaste oder Strg und A in einem Dokument oder Eingabefeld markiert dort de
 
 ## Was du damit tun kannst
 
-- Alles in einen weiteren Bereich legen: [Fotos und Dateien](help:area-files), [Einträge](help:area-entries), [Graph](help:area-graph)
+- Alles in einen weiteren Bereich legen oder aus einem herausnehmen: [Fotos und Dateien](help:area-files), [Einträge](help:area-entries), [Graph](help:area-graph)
 - Personen und Organisationen verbinden, zusammenführen oder gemeinsam bearbeiten: im Menü „Zusammen öffnen“
 
 ## Was nicht geht
 
 - Ausgewählte Objekte kopieren oder einfügen
-- Mehrere auf einmal löschen oder aus einem Bereich nehmen
+- Mehrere auf einmal löschen
 - Einzelne Verbindungen auswählen. In einen Bereich gehen sie mit den Personen mit, siehe [Verbindungen in Bereichen](help:area-links)
 - Ein Rechteck in der Wochen- und Tagesansicht des Kalenders. Dort geht der Klick mit Befehlstaste oder Strg

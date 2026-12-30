@@ -12,6 +12,7 @@ import { downloadUrl, fileUrl } from '@/model/mediaPictures'
 import { textNow, useMediaTexts } from '@/model/mediaText'
 import { fitOfMedia } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
+import { HelpWindow } from '../Help'
 import { MainNav } from '../SheetNav'
 import { useTyped } from '../photo/PhotoPanel'
 import { fromHere, sendWay, useShare } from '../photo/share'
@@ -154,7 +155,7 @@ export function DocumentPage({ m }: { m: Media }) {
 
 /** While somebody writes: all signs of Markdown, and done with it. The text keeps its cursor meanwhile. */
 function WritingButtons({ guide }: { /** it is a recipe or instructions */ guide: boolean }) {
-  const { compact, select } = useApp(), { id, raw, signs, done } = useWriting(), stay = (e: React.SyntheticEvent) => e.preventDefault()
+  const { compact } = useApp(), [reading, setReading] = useState(false), { id, raw, signs, done } = useWriting(), stay = (e: React.SyntheticEvent) => e.preventDefault()
   const help = guide ? 'recipes' : raw ? 'tables' : mediaOf(id)?.props.transcriptOf ? 'transcripts' : 'markdown', title = tr('help.about', { title: helpOf(help)?.title })
   return (
     <div className="flex shrink-0 items-center gap-2 justify-self-end">
@@ -167,9 +168,12 @@ function WritingButtons({ guide }: { /** it is a recipe or instructions */ guide
       )}
       {/* phone: there is only room for it next to the signs it explains */}
       {(signs || !compact) && (
-        <GlassButton title={title} aria-label={title} className="size-(--ctl) [&_svg]:size-6" onPointerDown={stay} onMouseDown={stay} onClick={() => select({ kind: 'help', id: help })}>
-          <CircleHelp />
-        </GlassButton>
+        <>
+          <GlassButton title={title} aria-label={title} className="size-(--ctl) [&_svg]:size-6" onPointerDown={stay} onMouseDown={stay} onClick={() => setReading(true)}>
+            <CircleHelp />
+          </GlassButton>
+          <HelpWindow id={help} open={reading} onOpenChange={setReading} />
+        </>
       )}
       <button className="h-(--ctl) rounded-full bg-foreground px-4 text-base font-medium text-(--ground) transition active:scale-95" onPointerDown={stay} onMouseDown={stay} onClick={done}>
         {tr('common.done')}

@@ -98,7 +98,7 @@ export function Notes({ thing, make, on, onGo, title = tr('common.notes'), place
   const place = on ? mediaPage(on) : (thingIdOf(thing) ?? ''), named = place ? notesNaming(doc, place) : []
   if (read && !own.length && !spots.length && !named.length) return null
   return (
-    <Group title={title} bare>
+    <Group help="notes" title={title} bare>
       {thing && own.map(([id, p]) => <ThingNote key={id} thing={thing} propId={id} prop={p} />)}
       {spots.map((c) => (
         <SpotNote key={c.m.id} c={c} onGo={onGo} />

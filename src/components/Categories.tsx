@@ -36,6 +36,7 @@ import { cardClass, FormRow, PickMany, PickOne, selectClass } from './FormRows'
 import { LinkMark } from './Mark'
 import { ColorField, SymbolField } from './MarkFields'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
+import { MenuHelp } from './Help'
 
 /** Small arrow after the dot: → a directed category, ↔ one that reads the same both ways. */
 const DirIcon = ({ directed }: { directed: boolean }) => {
@@ -87,6 +88,7 @@ export function CategoryPicker({ value, onChange, ends, only, className }: { val
           <MenuItem onClick={() => openCategories('link')}>
             <Settings2 /> {tr('common.categories-manage')}
           </MenuItem>
+          <MenuHelp id="labels" />
         </DropdownMenuContent>
       </DropdownMenu>
       <NewCategoryDialog
@@ -281,6 +283,7 @@ export function NewCategoryDialog({
             </RoundButton>
           }
           title={tr('common.category-new')}
+          help="labels"
           right={
             <RoundButton green title={tr('common.create')} onClick={create} disabled={!draft.label.trim()}>
               <Check className="size-5" bold />

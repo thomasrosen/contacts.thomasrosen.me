@@ -31,6 +31,7 @@ export function OwnLabelsDialog({ open, onOpenChange }: { open: boolean; onOpenC
             </RoundButton>
           }
           title={tr('ownLabels.title')}
+          help="labels"
           subtitle={tr('ownLabels.subtitle')}
         />
         <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-8 [&>*]:shrink-0">

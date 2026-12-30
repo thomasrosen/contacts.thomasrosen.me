@@ -6,10 +6,11 @@ import { useDocVersion } from '@/hooks/useY'
 import { tr, type Key } from '@/i18n'
 import { areaName } from '@/model/areaNames'
 import { ALL_WAYS, entriesIn, everything, filesToGo, refusesAll, targetsOf, whoSees, type AllWay } from '@/model/areas/all'
+import { areasToPick } from '@/model/areas/content'
 import { areaInfo } from '@/model/areas/list'
 import { MAIN } from '@/model/areas/scope'
 import type { Media } from '@/model/media'
-import { allMedia, bringMedia, patchMedia } from '@/model/mediaStore'
+import { allMedia, bringMedia, fileAreas, patchMedia } from '@/model/mediaStore'
 import { displayName, getThing } from '@/model/ops'
 import { AreaLine } from './AreaLine'
 import { Group } from './Grouped'
@@ -52,7 +53,7 @@ export function AreaAllRows({ id, onOpen }: { id: string; onOpen: (way: AllWay) 
 export function AreaAll({ id, way, onNew, onDone }: { id: string; way: AllWay; onNew: () => void; onDone: (said: string) => void }) {
   const { doc, user } = useApp()
   useDocVersion(doc)
-  const targets = targetsOf(doc, id), [picked, setPicked] = useState<string>(), [files, setFiles] = useState<Media[]>(), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false)
+  const pick = areasToPick(doc, fileAreas()).map((a) => a.id), targets = targetsOf(doc, id).filter((a) => pick.includes(a)), [picked, setPicked] = useState<string>(), [files, setFiles] = useState<Media[]>(), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false)
   // the only one there is needs no choice
   const to = picked && targets.includes(picked) ? picked : targets.length === 1 ? targets[0] : undefined
   useEffect(() => {

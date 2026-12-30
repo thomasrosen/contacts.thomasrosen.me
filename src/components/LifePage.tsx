@@ -106,6 +106,7 @@ export function LifePage({ id, of, area }: { id: string; of: string; area?: stri
   return (
     <div className="pt-2 pb-8">
       <FindGroup
+        help="life-story"
         title={of === CV ? tr('life.stations', { n: all.length }) : tr('common.n-places', { n: all.length })}
         sort={<MapButton id={id} of={of} />}
         least={6}
@@ -145,7 +146,7 @@ export function LifeGroup({ id, thing }: { id: string; thing: YThing }) {
   return (
     <>
       {(shown.length > 0 || rest.length > 0) && (
-        <Group title={tr('common.life-story')}>
+        <Group help="life-story" title={tr('common.life-story')}>
           {shown.map((e) =>
             e.kind === 'address' && e.adr ? <AddressRow key={e.id} thingId={id} thing={thing} def={PERSON_FIELDS.adr} propId={e.id} prop={e.adr} removable /> : <LifeRow key={e.id} e={e} person={id} onOpen={open} />,
           )}

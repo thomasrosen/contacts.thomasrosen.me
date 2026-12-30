@@ -13,11 +13,12 @@ import { KIND } from '@/model/schema'
 import { useOnlyPicture } from '@/lib/topLayer'
 import { cn } from '@/lib/utils'
 import { opensBeside, useUi } from '@/state/ui'
-import { AddToAreaMenu } from './AreaPicker'
+import { AreasMenu } from './AreaPicker'
 import { pickAt, picksOf, TEXT } from './picks'
 import { SearchField, SearchPill } from './Search'
 import { UserMenu } from './Settings'
 import { ThingAvatar } from './ThingAvatar'
+import { MenuHelp } from './Help'
 
 // ---------------------------------------------------------------- the menu
 
@@ -42,7 +43,7 @@ if (typeof document !== 'undefined')
     'click',
     (e) => {
       if (!personMenuBusy()) return
-      if ((e.target as Element | null)?.closest?.('[data-slot=menu-content],[data-slot=menu-sub-content]')) return
+      if ((e.target as Element | null)?.closest?.('[data-slot=menu-content],[data-slot=menu-sub-content],[data-above]')) return
       e.preventDefault()
       e.stopPropagation()
     },
@@ -118,7 +119,7 @@ export function PickItems({ picks }: { picks: string[] }) {
           {on ? <Circle /> : <CircleCheck />} {picks.length > 1 ? tr('personActions.select-all') : on ? tr('personActions.deselect') : tr('common.select')}
         </MenuItem>
       )}
-      <AddToAreaMenu ids={things} files={files} entries={entries} />
+      <AreasMenu ids={things} files={files} entries={entries} />
     </>
   )
 }
@@ -151,6 +152,7 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
             <span className="truncate">{displayName(getThing(doc, id))}</span>
           </MenuCheckboxItem>
         ))}
+        <MenuHelp id="select" />
       </>
     )
   const id = live[0], on = picked.includes(id)
@@ -181,13 +183,14 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
               </MenuItem>
             )
           ))}
-        <AddToAreaMenu ids={[id]} />
+        <AreasMenu ids={[id]} />
       </MenuGroup>
       {extra?.(id)}
       {(sms.length > 0 || tel.length > 0 || mail.length > 0) && <MenuSeparator />}
       <ReachItem icon={MessageCircle} title={tr('common.message')} entries={sms} />
       <ReachItem icon={Phone} title={tr('common.call')} entries={tel} />
       <ReachItem icon={Mail} title={tr('common.email')} entries={mail} />
+      <MenuHelp id="people" />
     </>
   )
 }

@@ -62,7 +62,7 @@ export function ExperienceGroup({ id, onAdd }: { id: string; onAdd: () => void }
   }
   if (useReadOnly() && !count) return null
   return (
-    <FindGroup title={tr('experience.title-n', { count })} items={groups} about={about} rows={(found) => found.map(({ org, entries }) => {
+    <FindGroup help="life-story" title={tr('experience.title-n', { count })} items={groups} about={about} rows={(found) => found.map(({ org, entries }) => {
         if (entries.length === 1)
           return (
             <div key={org} data-person-menu={org} className="flex gap-3 px-3 py-3">

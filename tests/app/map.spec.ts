@@ -160,7 +160,7 @@ test('Mit der Umschalttaste ein Rechteck ziehen wählt aus, was darin liegt, und
   await expect(menu.getByText(`Anna ${family}`)).toBeVisible()
   await expect(menu.getByText(`Ben ${family}`)).toBeVisible()
   await expect(menu.getByText(`Clara ${family}`)).toHaveCount(0)
-  await expect(menu.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: 'Bereiche', exact: true })).toBeVisible()
   expect(await page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('ui')!).state.mapCamera))).toBe(before)
 })
 

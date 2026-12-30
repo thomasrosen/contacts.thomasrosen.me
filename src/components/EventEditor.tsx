@@ -113,7 +113,7 @@ function WhenGroup({ event }: { event: EventInfo }) {
     setDate(doc, user, t, 'end', follows ? joinWhen(endDate(start, time), time) : v)
   }
   return (
-    <Group title={tr('eventEditor.when')}>
+    <Group help="dates" title={tr('eventEditor.when')}>
       <FixedDate label={tr('common.start')}>
         <WhenInput value={event.start} approx={event.startApprox} onValue={setStart} onApprox={(v) => setApprox('start', v)} />
       </FixedDate>

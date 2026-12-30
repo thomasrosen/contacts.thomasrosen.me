@@ -110,7 +110,7 @@ export function AiConnectDialog({ open, onOpenChange }: { open: boolean; onOpenC
         <div className="space-y-2 pr-8">
           <div className="flex items-center gap-1">
             <DialogTitle className="font-semibold">{tr('apiKeys.connect-title')}</DialogTitle>
-            <HelpButton id="ai" size="sm" onOpen={() => close(false)} />
+            <HelpButton id="ai" size="sm" />
           </div>
           {!secret && <DialogDescription>{tr('apiKeys.connect-about')}</DialogDescription>}
         </div>

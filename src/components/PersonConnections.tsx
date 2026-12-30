@@ -116,7 +116,7 @@ function FamilyGroup({ id, family, closer }: { id: string; family: (Tie & { kin:
   const first = inTree ? firstOf(all, FAMILY_FIRST) : all
   const rest = all.slice(first.length).map((t) => t.other)
   return (
-    <FindGroup title={tr('common.family')} least={FAMILY_FIRST + 2} items={all} about={about} rows={(found, finding) => (<>
+    <FindGroup help="family" title={tr('common.family')} least={FAMILY_FIRST + 2} items={all} about={about} rows={(found, finding) => (<>
       {(finding ? found : first).map((t) => <ConnectionRow key={t.other} id={id} tie={t} why={t.other === user ? 'me' : undefined} />)}
       {!finding && inTree && (
         <MoreRow
@@ -145,7 +145,7 @@ function FriendsGroup({ id, others, closer }: { id: string; others: Tie[]; close
   const all = sortPeople(byCloseness, sort, (t) => t.name)
   const shown = new Set(first.map((x) => x.tie))
   return (
-    <FindGroup title={tr('closest.others-title')} sort={(open || few) && others.length > 1 && <PeopleSortButton list="connectionSort" />} items={all} about={about} rows={(found, finding) => (<>
+    <FindGroup help="connections" title={tr('closest.others-title')} sort={(open || few) && others.length > 1 && <PeopleSortButton list="connectionSort" />} items={all} about={about} rows={(found, finding) => (<>
       {finding || open || few
         ? found.map((t) => <ConnectionRow key={t.other} id={id} tie={t} why={whyOf(doc, t, user)} />)
         : first.map(({ tie, why }) => <ConnectionRow key={tie.other} id={id} tie={tie} why={why} />)}

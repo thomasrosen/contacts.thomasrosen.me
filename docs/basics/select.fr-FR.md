@@ -14,7 +14,7 @@ Presque tout se sélectionne : personnes, organisations, lieux, événements, fa
 | glisser sur le fond ou sur un objet | un rectangle sélectionne tout ce qui s’y trouve |
 | Commande ou Ctrl et clic | celui-ci s’ajoute ou s’enlève |
 | Commande ou Ctrl et A | tout dans la vue sous le pointeur, même ce qui n’apparaît qu’en défilant |
-| Option (Alt) et clic, ou clic droit | le menu, avec « Sélectionner » et « Ajouter à un espace » |
+| Option (Alt) et clic, ou clic droit | le menu, avec « Sélectionner » et « Espaces » |
 | clic sur le nombre bleu en bas | le même menu pour toute la sélection |
 | Échap, un simple clic ou le bouton rouge à côté du nombre | annule la sélection |
 
@@ -37,12 +37,12 @@ Commande ou Ctrl et A marque tout le texte d’un document ou champ. Copié, c�
 
 ## Ce que tu peux en faire
 
-- Tout mettre dans un autre espace : [photos et fichiers](help:area-files), [saisies](help:area-entries), [graphe](help:area-graph)
+- Tout mettre dans un autre espace ou le retirer d’un espace : [photos et fichiers](help:area-files), [saisies](help:area-entries), [graphe](help:area-graph)
 - Relier, fusionner ou modifier ensemble des personnes et des organisations : « Ouvrir ensemble » dans le menu
 
 ## Ce qui ne marche pas
 
 - Copier ou coller des objets sélectionnés
-- En supprimer plusieurs à la fois ou les retirer d’un espace
+- En supprimer plusieurs à la fois
 - Sélectionner des relations une par une. Elles vont dans un espace avec les personnes, voir [Relations dans les espaces](help:area-links)
 - Un rectangle dans les vues semaine et jour du calendrier. Le clic avec Commande ou Ctrl y marche

@@ -111,6 +111,7 @@ function SyncOverview({ onClose }: { onClose: () => void }) {
           </RoundButton>
         }
         title={state.label}
+        help="servers"
         subtitle={tr('syncOverview.last-synced', { when: status.lastSyncAt ? fmtTime(status.lastSyncAt) : tr('syncOverview.never') })}
       />
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2">

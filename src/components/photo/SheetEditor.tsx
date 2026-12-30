@@ -23,6 +23,7 @@ import { RoundButton, SheetDialog } from '../SheetDialog'
 import { showSheets } from '../sheetTiles'
 import { follow, useWhere } from '../whereAmI'
 import { boundsOnTable, flatOf, offTable, onTable } from './table'
+import { HelpButton } from '../Help'
 
 /*
  * Laying a picture of a map on the real one by hand, step by step: first the outline of the map in
@@ -354,7 +355,7 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
             </button>
           ))}
         </nav>
-        <span className="w-10 shrink-0" />
+        <HelpButton id="map-sheets" size="lg" />
       </div>
       <p className="min-h-13 px-6 pb-2 text-center text-sm text-balance text-muted-foreground">
         <b className="block text-base font-semibold text-foreground">{shaping ? tr('sheetEditor.outline-title') : tr('sheetEditor.marker-n', { n: step + 1 })}</b>

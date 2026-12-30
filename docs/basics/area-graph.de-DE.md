@@ -5,11 +5,11 @@ see: areas, area-entries, area-files, graph, select
 ---
 # Bereiche im Graphen
 
-Was [Bereiche](help:areas) sind, steht dort. Wer in mindestens zwei Bereichen ist, sieht sie im Graphen.
+Wer in mindestens zwei [Bereichen](help:areas) mit Inhalt ist, sieht sie im Graphen.
 
 ## Rahmen
 
-Jeder Bereich ist ein Rahmen in seiner Farbe, mit seinem Namen oben in der Mitte (unten, wenn die obere Linie nicht zu sehen ist). Darin steht, wessen Name im Bereich liegt. Wer in zwei Bereichen steht, steht dort, wo sich die Rahmen überlappen. Auch ein leerer Bereich hat einen Rahmen. Linien zwischen Personen gehen über die Rahmen hinweg. Der Rahmen eines Bereichs, in dem nur du bist und den du moderierst, ist blass.
+Jeder Bereich ist ein Rahmen in seiner Farbe, mit seinem Namen oben in der Mitte (unten, wenn die obere Linie nicht zu sehen ist). Darin steht, wessen Name im Bereich liegt. Wer in zwei Bereichen steht, steht dort, wo sich die Rahmen überlappen. Ein Bereich ohne Inhalt hat keinen Rahmen. Führt eine Verbindung zu jemandem, von dem du nichts sehen darfst, steht dort ein leerer Kreis ([Verbindungen in Bereichen](help:area-links)). Linien zwischen Personen gehen über die Rahmen hinweg. Der Rahmen eines Bereichs, in dem nur du bist und den du moderierst, ist blass.
 
 Das Icon links neben dem Namen sagt, was du dort darfst: Auge lesen, Stift bearbeiten, Schild moderieren. Zeigst du mit der Maus auf den Namen, steht da, wer im Bereich ist. Ein Klick darauf öffnet seine Einstellungen.
 
@@ -17,7 +17,7 @@ Unter „Darstellung“ > „Bereiche“ lässt sich jeder Bereich aus- und eins
 
 ## Mehrere auswählen
 
-Mit der Maus auf dem Hintergrund ziehen: Alle Personen, Fotos, Dateien und anderen Dinge im Rechteck sind ausgewählt. Ein Rechtsklick auf eines davon öffnet das Menü für alle, mit „Zu Bereich hinzufügen“ und „Neuer Bereich“. Was sonst noch geht, steht unter [Auswählen](help:select).
+Mit der Maus auf dem Hintergrund ziehen: Alle Personen, Fotos, Dateien und anderen Dinge im Rechteck sind ausgewählt. Ein Rechtsklick auf eines davon öffnet das Menü für alle, mit „Bereiche“ zum Hineinlegen und Herausnehmen. Was sonst noch geht, steht unter [Auswählen](help:select).
 
 So geht es auch in Stammbäumen und Organigrammen. Den Ausschnitt verschiebst du dort mit zwei Fingern, dem Mausrad oder der mittleren Maustaste. Auf der Karte verschiebt die Maus die Karte: Dort ziehst du das Rechteck mit gedrückter Umschalttaste.
 
@@ -27,7 +27,7 @@ Ein Rechtsklick auf den Hintergrund öffnet das Menü „Hinzufügen“. Liegen 
 
 ## Fotos, Termine und mehr
 
-Was der [Graph](help:graph) außer Personen zeigt (Fotos, Dateien, Notizen, Termine, Orte, Fakten, Dinge), steht im Rahmen seiner Bereiche. Ein Rechtsklick auf ein Foto oder eine Datei bietet „Zu Bereich hinzufügen“ an.
+Was der [Graph](help:graph) außer Personen zeigt (Fotos, Dateien, Notizen, Termine, Orte, Fakten, Dinge), steht im Rahmen seiner Bereiche. Ein Rechtsklick auf ein Foto oder eine Datei bietet „Bereiche“ an.
 
 ## Was nicht geht
 

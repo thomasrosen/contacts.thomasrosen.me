@@ -137,7 +137,7 @@ export function OrgLinksGroup({ id, adding, onAdded }: { id: string; adding: boo
   const read = useReadOnly(), inChart = !!orgCharts(doc, useUi.getState().orgOptions.former).byOrg.get(id)
   return (
     <>
-      {(!read || inChart || above.length > 0) && <Group title={tr('common.belongs-to')}>
+      {(!read || inChart || above.length > 0) && <Group help="org-charts" title={tr('common.belongs-to')}>
         <ChartRow id={id} />
         <PathAbove id={id} />
         {above.map(([other, links]) => (
@@ -222,7 +222,7 @@ export function DissolvedRoles({ id }: { id: string }) {
   const { date, links } = open
   const day = formatApproxDate(parseDateParts(propValue(date)), parseApprox(String(date.get('approx') ?? ''), -1))
   return (
-    <Group title={tr('orgStructure.end-roles')}>
+    <Group help="org-charts" title={tr('orgStructure.end-roles')}>
       <p className="px-3 py-2.5 text-sm">
         {tr('orgStructure.end-roles-about', { id: displayName(getThing(doc, id)), day, x: links.length === 1 ? tr('orgStructure.one-role-runs') : tr('orgStructure.n-roles-run', { n: links.length }) })}
       </p>

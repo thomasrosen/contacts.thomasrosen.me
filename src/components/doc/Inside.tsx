@@ -19,6 +19,7 @@ import { showPhoto } from '../photo/open'
 import { DocThumb } from './DocThumb'
 import { openDocument } from './Documents'
 import { GuideView } from './GuideView'
+import { MenuHelp } from '../Help'
 
 const TextView = lazy(() => import('./TextView').then((m) => ({ default: m.TextView })))
 const AudioView = lazy(() => import('./AudioView').then((m) => ({ default: m.AudioView })))
@@ -91,6 +92,7 @@ export function Linked({ m }: { m: Media }) {
                 <DocThumb m={x} className="size-5 shrink-0 rounded-sm" /> <span className="truncate">{docTitle(x)}</span>
               </MenuItem>
             ))}
+            <MenuHelp id="transcripts" />
           </DropdownMenuContent>
         </DropdownMenu>
       )}

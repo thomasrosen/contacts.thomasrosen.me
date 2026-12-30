@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import type { TreeLayout } from '@/model/familyTree'
 import { download, fileSafe } from '@/lib/download'
 import { floatPill } from './MainViewSwitch'
+import { MenuHelp } from './Help'
 
 /** What there is to save, and what the file is called after the name of the family. */
 const FILES = {
@@ -52,6 +53,7 @@ export function TreeExportMenu({ layout }: { layout: TreeLayout }) {
             </MenuItem>
           )
         })}
+        <MenuHelp id="family" />
       </DropdownMenuContent>
     </DropdownMenu>
   )

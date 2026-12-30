@@ -6,7 +6,7 @@ import { orgLinksOf, memoDoc, type Link } from './links'
 import { handleOf } from './profiles'
 import { parsePartialDate, knownParts, formatApproxDate, parseApprox, periodSortKey, comparePeriods } from '../period'
 import { KIND, getRoots, type YThing, type YProp } from '../schema'
-import { propsOf, propValue, getThing, propById, addProp, setProp, displayName, val, dateVal, liveThings, kindOf, sameEntry } from './things'
+import { propsOf, propValue, getThing, propById, addProp, setProp, displayName, val, dateVal, liveThings, kindOf, isShell, sameEntry } from './things'
 
 // ---------------------------------------------------------------- nicknames somebody goes by
 
@@ -41,6 +41,7 @@ export function nickNamed(doc: Y.Doc, user: string, who: string, name: string): 
 }
 
 export function initials(t: YThing | undefined) {
+  if (isShell(t)) return ''
   const name = displayName(t).replace(/^@/, '')
   const parts = name.split(/\s+/).filter(Boolean)
   return ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()

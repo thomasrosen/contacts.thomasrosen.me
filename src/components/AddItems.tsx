@@ -17,6 +17,7 @@ import { newGuide, newRecording, newText, pickDocuments } from './doc/add'
 import { pickPhotos } from './pickPhotos'
 import { PlaceAddDialog } from './PlaceAdd'
 import { WorkingAreasMenu } from './WorkingAreas'
+import { MenuHelp } from './Help'
 
 /*
  * Everything that can be made new, as the lines of a menu: behind the plus, and on a right click on the
@@ -70,6 +71,7 @@ export function AddItems({ into }: { /** the areas what is new goes to; none: th
       <>
         {lines(items)}
         <WorkingAreasMenu />
+        <MenuHelp id="what-it-can" />
       </>
     )
   return (
@@ -83,6 +85,7 @@ export function AddItems({ into }: { /** the areas what is new goes to; none: th
       </MenuGroup>
       <MenuSeparator />
       {lines(items.filter((i) => !i.areas))}
+      <MenuHelp id="what-it-can" />
     </>
   )
 }

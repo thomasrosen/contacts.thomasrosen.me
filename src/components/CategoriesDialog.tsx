@@ -252,6 +252,7 @@ function Content({ about = 'all', id = '', onClose }: { about?: CategoryFor | 'a
           </RoundButton>
         }
         title={tr('common.categories')}
+        help="labels"
         subtitle={tr('common.whole-address-book')}
         right={
           use === 'all' ? (

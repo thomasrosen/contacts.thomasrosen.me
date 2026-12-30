@@ -10,6 +10,7 @@ import { Segmented } from './calendar/segmented'
 import { StepsButton } from './photo/Steps'
 import { AddItems } from './AddItems'
 import { EditPageButton, MainNav, STEPS_WIDTH } from './SheetNav'
+import { MenuHelp } from './Help'
 
 /**
  * In the order of the menu; neighbours of the same `part` stand together, under `group` if they have a name.
@@ -65,7 +66,7 @@ function ViewItems() {
     if (last && last[0].part === v.part) last.push(v)
     else groups.push([v])
   }
-  return groups.map((g, i) => (
+  return [...groups.map((g, i) => (
     <Fragment key={g[0].key}>
       {i > 0 && <MenuSeparator />}
       <MenuGroup>
@@ -79,7 +80,7 @@ function ViewItems() {
         ))}
       </MenuGroup>
     </Fragment>
-  ))
+  )), <MenuHelp key="help" id="views" />]
 }
 
 /** The name of the view that is open; a tap switches to another. */

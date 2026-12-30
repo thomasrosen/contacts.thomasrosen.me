@@ -7,6 +7,7 @@ import { fmtBytes } from '@/lib/bytes'
 import { aiStatus, type AiStatus } from '@/model/ai'
 import { factModel, installed, similarModel } from '@/model/aiLocal'
 import { modelState, setModel, useModelHomes } from './ModelOffer'
+import { HelpTitle } from './Help'
 
 const Row = ({ name, note, children }: { name: string; note: string; children: ReactNode }) => (
   <div className="flex min-h-14 items-center gap-3 py-2 not-last:border-b">
@@ -101,7 +102,7 @@ export function AiDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{tr('ai.title')}</DialogTitle>
+          <HelpTitle id="apple">{tr('ai.title')}</HelpTitle>
         </DialogHeader>
         <div>
           <Row name={tr('ai.apple')} note={tr('ai.apple-hint')}>

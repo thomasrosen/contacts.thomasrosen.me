@@ -14,7 +14,7 @@ Almost everything can be selected: people, organisations, places, events, facts,
 | drag on the background or on an object | a rectangle selects everything in it |
 | Command or Ctrl and click | this one is added or taken out |
 | Command or Ctrl and A | everything in the view under the pointer, also what only shows when you scroll |
-| Option (Alt) and click, or a right click | the menu, with “Select” and “Add to Area” |
+| Option (Alt) and click, or a right click | the menu, with “Select” and “Areas” |
 | click on the blue count at the bottom | the same menu for everything selected |
 | Escape, a plain click or the red button next to the count | clears the selection |
 
@@ -37,12 +37,12 @@ Command or Ctrl and A in a document or a text field marks all of its text. Copie
 
 ## What you can do with it
 
-- Put all of it into a further area: [photos and files](help:area-files), [entries](help:area-entries), [graph](help:area-graph)
+- Put all of it into a further area or take it out of one: [photos and files](help:area-files), [entries](help:area-entries), [graph](help:area-graph)
 - Connect or merge people and organisations, or edit them together: “Open Together” in the menu
 
 ## What does not work
 
 - Copying or pasting selected objects
-- Deleting several at once or taking them out of an area
+- Deleting several at once
 - Selecting single connections. They go into an area along with the people, see [Connections in Areas](help:area-links)
 - A rectangle in the week and day view of the calendar. A click with Command or Ctrl works there

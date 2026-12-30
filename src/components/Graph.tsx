@@ -24,7 +24,8 @@ import { Choosing } from './Choosing'
 import { PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { computeLayout, dragSimulation, fitView } from './graphLayout'
 import { FRAME_PAD, PART_GAP, radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
-import { areasIn, paleArea } from '@/model/areas/list'
+import { areasShown } from '@/model/areas/content'
+import { paleArea } from '@/model/areas/list'
 import { mayWrite } from '@/model/areas/rights'
 import { framesOf } from '@/model/areas/frames'
 import { dragEnd, dragKind, dragOver, hasFiles, isVCard } from './fileDrag'
@@ -40,7 +41,7 @@ import { graphData } from './graphData'
 import { useAllPicks } from './picks'
 import { showPhoto } from './photo/open'
 import { sortTime, type Media } from '@/model/media'
-import { library as mediaLibrary, useMediaVersion } from '@/model/mediaStore'
+import { fileAreas, library as mediaLibrary, useMediaVersion } from '@/model/mediaStore'
 import { mentionedBy } from '@/model/mentions'
 import { textsVersion } from '@/model/mediaText'
 import { openFact } from './Sources'
@@ -120,17 +121,16 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const traitsOff = gv.traitsOff ?? []
 
   // ---------------------------------------------------------------- data (only when the document or filters change)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   // frames of the areas, for whoever is in more than one
+  const library = useMediaVersion(), inFiles = fileAreas()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const mine = useMemo(() => areasIn(doc), [doc, version])
+  const mine = useMemo(() => areasShown(doc, inFiles), [doc, version, inFiles])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const lines = useMemo(() => usedCategories(doc), [doc, version])
   const framed = mine.length > 1, areasOff = gv.areasOff ?? []
   const mineKey = framed ? mine.map((a) => a.id).join('|') : ''
   // eslint-disable-next-line react-hooks/exhaustive-deps
   // photos and files, when they are asked for: the newest, without facts and what is written about another file
-  const library = useMediaVersion()
   const shownFiles = useMemo(
     () => (gv.files ? mediaLibrary().live.filter((m) => !m.props.fact && !m.props.transcriptOf).sort((a, b) => sortTime(b) - sortTime(a)).slice(0, FILES_MAX) : NO_FILES),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -750,6 +750,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       <Controls
         options={
           <ViewOptions
+            help="graph"
             beside
             changed={[filter.showOrgs !== EMPTY_FILTER.showOrgs, ...SHOWN.map(({ key }) => !!gv[key]), !together, groupNames, grouping === 'traits', grouping === 'traits' && traitsOff.length, framed && mine.filter((a) => areasOff.includes(a.id)).length, coreLines !== 'faint', lines.filter((c) => modeOf(c.id) !== 'prominent').length]}
             onReset={() => {
@@ -764,7 +765,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
               ))}
             </OptionGroup>
             {framed && (
-              <OptionGroup title={tr('areas.title')} badges>
+              <OptionGroup title={tr('areas.title')} help="area-graph" badges>
                 {mine.map((a) => (
                   <PickBadge
                     key={a.id}

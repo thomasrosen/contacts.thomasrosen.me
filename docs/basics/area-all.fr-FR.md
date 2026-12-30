@@ -6,7 +6,7 @@ see: areas, area-entries, area-graph, ai
 ---
 # Déplacer et supprimer un espace
 
-Ce que sont les [espaces](help:areas) est expliqué là-bas. Ici, il s’agit de tout le contenu d’un espace à la fois.
+Ici, il s’agit de tout le contenu d’un [espace](help:areas) à la fois.
 
 Réglages > « Espaces » > ouvrir un espace. « Tout dans cet espace » montre ce qui est possible. Ensuite, tu choisis où. Avant, tu vois combien cela fait, qui le verra aussi et qui ne le verra plus.
 

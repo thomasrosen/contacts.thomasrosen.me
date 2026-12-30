@@ -84,6 +84,7 @@ export function PlacesImportDialog({ onClose, onDone }: { onClose: () => void; o
             </RoundButton>
           }
           title={tr('placesImport.title')}
+          help="import-export"
           subtitle={lists && [tr('placesImport.n-new', { n: number(fresh) }), known > 0 && tr('placesImport.n-known', { known: known.toLocaleString(locale) })].filter(Boolean).join(' · ')}
           right={
             lists && (

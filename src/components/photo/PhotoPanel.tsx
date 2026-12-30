@@ -196,7 +196,7 @@ function OnIt({ m }: { m: Media }) {
   const add = (thing: string) => linkMedia(m.id, user, { id: uid(), thing })
   const [failed, setFailed] = useState('')
   return (
-    <Group title={picture ? isVideo(m) ? tr('photoPanel.in-video') : tr('photoPanel.on-photo') : tr('common.belongs-to')}>
+    <Group help={picture ? 'faces' : 'documents'} title={picture ? isVideo(m) ? tr('photoPanel.in-video') : tr('photoPanel.on-photo') : tr('common.belongs-to')}>
       {links.map(({ l, id }) => {
         const person = isPersonLink(doc, l), nick = nickOf(doc, l.thing, l.as), sub = subWithout(thingSub(doc, id), nick)
         const kind = kindOf(getThing(doc, id))
@@ -268,7 +268,7 @@ function MadeBy({ m }: { m: Media }) {
   const save = (madeBy: string[]) => patchMedia(m.id, { by: user, props: { madeBy } })
   const add = (id: string) => save([...makers, id])
   return (
-    <Group title={tr('photoPanel.made-by')}>
+    <Group help="makers" title={tr('photoPanel.made-by')}>
       {makers.map((id) => (
         <div key={id} className="flex items-center gap-3 px-3 py-2">
           <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => clickThing(id, false)}>
