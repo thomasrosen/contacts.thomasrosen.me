@@ -60,7 +60,7 @@ export function Picking() {
   const latest = useRef(app)
   useEffect(() => void (latest.current = app))
   const [drawing, setDrawing] = useState(false), rect = useRef<HTMLDivElement>(null)
-  const [frame, setFrame] = useState<Box & { on: boolean }>()
+  const [frame, setFrame] = useState<Box & { on: boolean; card: boolean }>()
 
   // what is chosen looks like it, also what a long list only now puts on the page
   useEffect(() => {
@@ -261,8 +261,8 @@ export function Picking() {
       if (area !== about) [about, has] = [area, !!area && ((area.dataset.picks !== 'file' && picksIn(area).length > 0) || !!area.querySelector(`${WHOLE_TEXT},${PIECES}`))]
       if (!area || !has) return hideFrame(true)
       framed = true
-      const box = seenOf(area)
-      setFrame((f) => (f?.on && f.l === box.l && f.t === box.t && f.r === box.r && f.b === box.b ? f : { ...box, on: true }))
+      const box = seenOf(area), card = ['list', 'panel'].includes(area.dataset.picks!)
+      setFrame((f) => (f?.on && f.l === box.l && f.t === box.t && f.r === box.r && f.b === box.b ? f : { ...box, card, on: true }))
     }
     const hideFrame = (stay = false) => {
       clearTimeout(hold)
@@ -322,21 +322,23 @@ export function Picking() {
   return createPortal(
     <>
       {drawing && <Choosing ref={rect} className="fixed z-50" />}
-      {frame && <AreaFrame box={frame} on={frame.on} />}
+      {frame && <AreaFrame box={frame} card={frame.card} on={frame.on} />}
     </>,
     document.body,
   )
 }
 
-/** A dashed line around the part of the window ⌘A chooses in: the opposite of the colours below it, so it shows on everything. */
-export function AreaFrame({ box: { l, t, r, b }, on }: { box: Box; on: boolean }) {
+/** So far inside the edge the dashed line runs, in px. */
+const INSET = 6
+/** A dashed line around the part of the window ⌘A chooses in: the opposite of the colours below it, so it shows on everything. Its corners have the same middle as the round buttons in them: 0.75rem from the edge, 3rem high, in a `card` (list and panel) 2.75rem. */
+export function AreaFrame({ box: { l, t, r, b }, card, on }: { box: Box; card?: boolean; on: boolean }) {
   return (
     <div
       aria-hidden
       data-slot="area-frame"
       data-on={on || undefined}
-      className={cn('pointer-events-none fixed z-50 rounded-2xl border-2 border-dashed border-white mix-blend-difference transition-opacity duration-150 motion-reduce:transition-none starting:opacity-0', on ? 'opacity-100' : 'opacity-0')}
-      style={{ left: l + 6, top: t + 6, width: Math.max(0, r - l - 12), height: Math.max(0, b - t - 12) }}
+      className={cn('pointer-events-none fixed z-50 border-2 border-dashed border-white mix-blend-difference transition-opacity duration-150 motion-reduce:transition-none starting:opacity-0', on ? 'opacity-100' : 'opacity-0')}
+      style={{ borderRadius: `calc(${card ? 0.75 + 1.375 : 0.75 + 1.5}rem - ${INSET}px)`, left: l + INSET, top: t + INSET, width: Math.max(0, r - l - 2 * INSET), height: Math.max(0, b - t - 2 * INSET) }}
     />
   )
 }

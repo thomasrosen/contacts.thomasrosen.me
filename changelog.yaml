@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.6.2
+  summary:
+    de-DE: Die gestrichelte Linie beim Halten von Command oder Strg ist jetzt so rund, dass sie zu den Knöpfen in ihren Ecken passt.
+    en-GB: The dashed line shown while you hold Command or Ctrl is now rounded to match the buttons in its corners.
+    cs-CZ: Čárkovaná linka při držení Command nebo Ctrl je teď zaoblená tak, aby ladila s tlačítky v rozích.
+    es-ES: La línea discontinua que aparece al mantener Comando o Ctrl ahora se redondea a juego con los botones de sus esquinas.
+    fr-FR: La ligne en tirets affichée quand tu maintiens Commande ou Ctrl suit maintenant l’arrondi des boutons dans ses coins.
+    it-IT: La linea tratteggiata che appare tenendo premuto Comando o Ctrl ora è arrotondata come i pulsanti nei suoi angoli.
+  changes:
+    - area: contacts
+      text:
+        de-DE: Der Knopf zum Einklappen der Liste sitzt oben und rechts gleich weit vom Rand.
+        en-GB: The button that folds the list has the same distance to the top and the right edge.
+        cs-CZ: Tlačítko pro sbalení seznamu je stejně daleko od horního i pravého okraje.
+        es-ES: El botón para plegar la lista está a la misma distancia del borde superior y del derecho.
+        fr-FR: Le bouton qui replie la liste est à la même distance du bord supérieur et du bord droit.
+        it-IT: Il pulsante che comprime l’elenco è alla stessa distanza dal bordo superiore e da quello destro.
+
 - version: 2.6.1
   summary:
     de-DE: Bereiche ohne Namen heißen jetzt nur noch nach den Vornamen.
