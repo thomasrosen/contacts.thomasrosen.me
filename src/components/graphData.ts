@@ -46,7 +46,7 @@ export const SIDE_MAX = 300
 const fileTitle = (m: Media) => m.props.title?.trim() || (m.props.noteOf || m.props.sticky ? tr('common.note') : m.name)
 
 /** What is shown: who, their connections, and what the layout needs to know about them. */
-export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the areas of whoever looks, if they get frames */ mine: string[] = [], /** photos and files to show, too */ files: Media[] = [], /** the area without a frame: all others stand on it */ ground?: string, more: { /** whom and what a text names (files with `media:`), as the device knows it */ named?: (file: string) => string[]; /** every photo and file the device knows: who is on them together stands closer */ media?: Media[] } = {}) {
+export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the areas of whoever looks, if they get frames */ mine: string[] = [], /** photos and files to show, too */ files: Media[] = [], more: { /** whom and what a text names (files with `media:`), as the device knows it */ named?: (file: string) => string[]; /** every photo and file the device knows: who is on them together stands closer */ media?: Media[] } = {}) {
   const { things, core } = getRoots(doc)
   // frames of areas: who stands in which, and nobody who is only in areas that are switched off
   // the search asks for areas: only these have frames, and who has anything in them stands there
@@ -56,7 +56,7 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     if (!mine.length) return true
     const t = things.get(id)!, all = areasOfName(t), byName = all.filter((a) => shown.includes(a))
     const there = byName.length || !asked.length ? byName : areasOf(t).filter((a) => shown.includes(a))
-    areas.set(id, there.filter((a) => a !== ground))
+    areas.set(id, there)
     return there.length > 0 || !all.some((a) => mine.includes(a))
   })
   const visible = new Set(nodeIds), people = new Set(nodeIds)
@@ -83,7 +83,7 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     if (mine.length) {
       const all = areasOfName(t), there = all.filter((a) => shown.includes(a))
       if (!there.length && all.some((a) => mine.includes(a))) return
-      areas.set(id, there.filter((a) => a !== ground))
+      areas.set(id, there)
     }
     sideOf.set(id, kind)
     nodeIds.push(id)
@@ -131,7 +131,7 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     if (mine.length ? !there.length : !shows.length) continue
     fileOf.set(m.id, m)
     fileTies.set(m.id, to)
-    areas.set(m.id, there.filter((a) => a !== ground))
+    areas.set(m.id, there)
     nodeIds.push(m.id)
     visible.add(m.id)
   }
@@ -175,6 +175,6 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     '|' + [...pairs.entries()].map(([key, p]) => key + ':' + weightOf(p)).join(',') +
     '|' + anchors.map((a) => a.id + ':' + a.members.join(',') + (a.id.startsWith('with:') ? ':' + a.weight.toFixed(1) : '')).join(';') +
     '|' + shown.join(',') + '|' + (mine.length ? nodeIds.map((id) => areas.get(id)!.join('+')).join(',') : '')
-  return { nodeIds, visible, pairs, lineMap, degree, signature, label, anchors, weightOf, mode, fileOf, sideOf, frames: mine.length ? { shown: shown.filter((a) => a !== ground), ground: ground && shown.includes(ground) ? ground : undefined, of: nodeIds.map((id) => areas.get(id) ?? []) } : undefined }
+  return { nodeIds, visible, pairs, lineMap, degree, signature, label, anchors, weightOf, mode, fileOf, sideOf, frames: mine.length ? { shown, of: nodeIds.map((id) => areas.get(id) ?? []) } : undefined }
 }
 export type GraphData = ReturnType<typeof graphData>

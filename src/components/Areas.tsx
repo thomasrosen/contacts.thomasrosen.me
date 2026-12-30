@@ -149,6 +149,7 @@ function NewArea({ add: { ids = [], files = [], entries = [] } = {}, onDone }: {
   // who is to be in it from the start; whoever makes it moderates it
   const [others, setOthers] = useState<Member[]>([])
   const give = (person: string, right: Right | undefined) => setOthers((o) => [...o.filter((m) => m.person !== person), ...(right ? [{ person, right }] : [])])
+  const members: Member[] = [{ person: user, right: 'moderate' }, ...others]
   const things = ids.filter((id) => getThing(doc, id)), values = entries.flatMap((e) => entryOf(doc, e) ?? []).map(propValue)
   const create = () =>
     doc.transact(() => {
@@ -160,8 +161,8 @@ function NewArea({ add: { ids = [], files = [], entries = [] } = {}, onDone }: {
   const with_ = [things.length > 3 ? countByKind(doc, things) : things.map((x) => displayName(getThing(doc, x))).join(', '), values.slice(0, 3).join(', ') + (values.length > 3 ? ' …' : ''), files.length === 1 && knownMedia(files[0]) ? docTitle(knownMedia(files[0])!) : files.length ? tr('screenDrop.n-files', { n: files.length }) : ''].filter(Boolean).join(', ')
   return (
     <>
-      <AreaForm names={names.texts} color={color} placeholder={tr('areas.name')} onNames={(texts, main) => (setNames({ texts, main }), texts[main] ?? '')} onColor={setColor} />
-      <Members members={[{ person: user, right: 'moderate' }, ...others]} fixed={user} give={give} />
+      <AreaForm names={names.texts} color={color} placeholder={areaName(doc, { id: '', name: '', members }, user)} onNames={(texts, main) => (setNames({ texts, main }), texts[main] ?? '')} onColor={setColor} />
+      <Members members={members} fixed={user} give={give} />
       <p className="mx-6 mb-4 text-sm text-muted-foreground">
         {tr('areas.new-about')} {with_ && tr('areas.new-with', { what: with_ })}
       </p>
@@ -187,7 +188,7 @@ function AreaPage({ id, onAll, onClose }: { id: string; onAll: (way: AllWay) => 
   return (
     <>
       {moderates ? (
-        <AreaForm key={id} names={a.names} color={a.color} placeholder={areaName(doc, { id, name: '', owner: a.owner }, user)} onNames={(names, lang) => (changeArea(doc, id, { names, lang }), areaInfo(doc, id).name)} onColor={(color) => changeArea(doc, id, { color })} />
+        <AreaForm key={id} names={a.names} color={a.color} placeholder={areaName(doc, { ...a, name: '' }, user)} onNames={(names, lang) => (changeArea(doc, id, { names, lang }), areaInfo(doc, id).name)} onColor={(color) => changeArea(doc, id, { color })} />
       ) : (
         <p className="mx-6 mb-4 text-sm text-muted-foreground">{tr('areas.yours', { role: tr(ROLE[a.right ?? 'read']) })}</p>
       )}

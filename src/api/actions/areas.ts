@@ -20,7 +20,7 @@ import { id, list, maybe, object, oneOf, text } from '../schema'
 const kindOfArea = (c: Context, a: AreaInfo) => (a.id === MAIN ? 'first' : ownerOf(a.id) === c.user ? 'own' : 'other')
 const told = (c: Context, a: AreaInfo) => ({
   id: a.id,
-  // the first area and one's own have no name of their own: the app has words for them
+  // one without a name is shown in the app with the names of who moderates or edits it: they are among the members
   ...(a.name ? { name: a.name } : {}),
   ...(Object.keys(a.names).length > 1 ? { names: a.names } : {}),
   kind: kindOfArea(c, a),
@@ -123,7 +123,7 @@ export const areas = [
   action({
     name: 'list_areas',
     title: 'api.list-areas',
-    about: 'The areas you are in: everything that is entered lies in an area, and only the people in it see it. Says your role in each (read, write, moderate), who else is in it, and where what you add goes. What the roles can: get_help, topic "areas".',
+    about: 'The areas you are in: everything that is entered lies in an area, and only the people in it see it. Says your role in each (read, write, moderate), who else is in it, and where what you add goes. One without a name is called after everybody who moderates or edits it ("Bereich von Anna Becker und Max Beispiel"). What the roles can: get_help, topic "areas".',
     effect: 'read',
     needs: ['areas.read'],
     input: object({}),

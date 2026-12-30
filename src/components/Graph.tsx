@@ -25,8 +25,8 @@ import { useUi } from '@/state/ui'
 import { Choosing } from './Choosing'
 import { openMenuFor, PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { computeLayout, dragSimulation, fitView } from './graphLayout'
-import { GROUND_PAD, PART_GAP, radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
-import { areasIn, groundArea } from '@/model/areas/list'
+import { PART_GAP, radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
+import { areasIn, paleArea } from '@/model/areas/list'
 import { mayWrite } from '@/model/areas/rights'
 import { framesOf } from '@/model/areas/frames'
 import { dragEnd, dragKind, dragOver, hasFiles, isVCard } from './fileDrag'
@@ -119,8 +119,6 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const mine = useMemo(() => areasIn(doc), [doc, version])
   const framed = mine.length > 1, areasOff = gv.areasOff ?? []
   const mineKey = framed ? mine.map((a) => a.id).join('|') : ''
-  // an area only oneself is in has no frame: it is the ground the others stand on
-  const ground = framed ? groundArea(mine, user)?.id : undefined
   // eslint-disable-next-line react-hooks/exhaustive-deps
   // photos and files, when they are asked for: the newest, without facts and what is written about another file
   const library = useMediaVersion()
@@ -135,7 +133,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const sharedMedia = useMemo(() => (together ? mediaLibrary().live : NO_FILES), [together, library])
   const texts = textsVersion()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const data = useMemo(() => graphData(doc, filter, gv, mineKey ? mineKey.split('|') : [], shownFiles, ground, { named: (id) => mentionedBy(doc, id), media: sharedMedia }), [doc, stamp, filter, gv, mineKey, shownFiles, ground, sharedMedia, texts])
+  const data = useMemo(() => graphData(doc, filter, gv, mineKey ? mineKey.split('|') : [], shownFiles, { named: (id) => mentionedBy(doc, id), media: sharedMedia }), [doc, stamp, filter, gv, mineKey, shownFiles, sharedMedia, texts])
 
   // ---------------------------------------------------------------- everything the canvas needs, outside React
   const st = useRef(graphState(data)).current
@@ -241,15 +239,13 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   /** The rectangles for the parts as they are laid out: the biggest area outermost, each with its name and colour. */
   const framesRef = useRef(() => {})
   framesRef.current = () => {
-    const frames = framesOf(st.parts, data.frames?.shown ?? [])
+    // the area only oneself is in is pale: like every other its frame holds only who is in it
+    const frames = framesOf(st.parts, data.frames?.shown ?? []), pale = paleArea(mine, user)?.id
     const order = [...new Set(frames.map((f) => f.area))], step = Math.min(22, (PART_GAP / 2 - 44) / Math.max(1, order.length - 1))
     st.frames = frames.map((f) => {
       const a = mine.find((x) => x.id === f.area)
-      return { ...f, name: a ? areaName(doc, a, user) : '', color: a?.color ?? '#64748b', pad: 26 + step * (order.length - 1 - order.indexOf(f.area)) }
+      return { ...f, name: a ? areaName(doc, a, user) : '', color: a?.color ?? '#64748b', pad: 26 + step * (order.length - 1 - order.indexOf(f.area)), pale: f.area === pale }
     })
-    // the ground: one very wide frame around everything, so far out and so pale that it is hardly seen
-    const g = mine.find((x) => x.id === data.frames?.ground)
-    if (g && st.parts.length) st.frames.unshift({ area: g.id, name: areaName(doc, g, user), color: g.color, parts: st.parts.map((_, i) => i), pad: GROUND_PAD, ground: true })
     kickRef.current()
   }
   // a new name or colour of an area

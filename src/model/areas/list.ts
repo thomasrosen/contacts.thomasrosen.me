@@ -14,7 +14,7 @@ import { atLeast, isAreaId, isRight, MAIN, MEMBER, OF, ownAreaId, ownerOf, type 
 export type Member = { person: string; right: Right }
 export type AreaInfo = {
   id: string
-  /** '' for the first area and for one's own: the app has words for those */
+  /** '' if nobody gave it one: the app names it after who is in it (areaNames.ts) */
   name: string
   /** the name in every language it has one in, by code; the one of `name` comes first */
   names: Record<string, string>
@@ -37,10 +37,10 @@ export const GROUND_COLOR = AREA_COLORS[AREA_COLORS.length - 1]
 export { ownAreaId, ownerOf }
 
 /**
- * The area that is the ground in pictures like the graph: one that only this person is in, and moderates.
- * It gets no frame of its own; everything else stands on it. Their own area first, else the oldest such one.
+ * The area whose frame is pale in the graph, so that it does not stand out: one that only this person is in,
+ * and moderates. Their own area first, else the oldest such one.
  */
-export function groundArea(areas: AreaInfo[], user: string): AreaInfo | undefined {
+export function paleArea(areas: AreaInfo[], user: string): AreaInfo | undefined {
   const alone = areas.filter((a) => a.members.length === 1 && a.members[0].person === user && a.members[0].right === 'moderate')
   return alone.find((a) => a.id === ownAreaId(user)) ?? alone.sort((a, b) => a.at - b.at)[0]
 }
@@ -102,7 +102,7 @@ export function createArea(doc: Y.Doc, user: string, s: Partial<AreaSettings> = 
   if (!isAreaId(id)) throw new Error('Not an id of an area')
   const m = areaMap(doc, id)
   if (m.size) return id
-  // one's own area is grey at first: it is the ground everything else stands on, so it does not stand out
+  // one's own area is grey at first, so that it does not stand out
   const used = areasIn(doc).map((a) => a.color), color = s.color ?? (id === ownAreaId(user) ? GROUND_COLOR : undefined) ?? [...AREA_COLORS].sort((a, b) => used.filter((c) => c === a).length - used.filter((c) => c === b).length)[0]
   doc.transact(() => {
     // who is in it first: only then the rest is taken (the server lets in whoever writes into an area nobody is in)

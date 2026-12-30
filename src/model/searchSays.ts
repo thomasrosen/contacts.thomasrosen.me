@@ -1,4 +1,4 @@
-import { areaName, areasCalled } from './areaNames'
+import { areaName, areaPeople, areasCalled } from './areaNames'
 import { areaInfo } from './areas/list'
 import type * as Y from 'yjs'
 import { number, tr } from '../i18n'
@@ -87,10 +87,14 @@ function leafText(doc: Y.Doc | undefined, { key, values }: Leaf): string {
     case 'size': case 'length': return or(values.map(measure))
     case 'label': return values.map((v) => `#${v}`).join(` ${tr('searchSays.or')} `)
     case 'color': return name()
-    case 'area': return tr('searchSays.area', { x: or(values.map((v) => {
-      const [id] = doc ? areasCalled(doc, v) : []
-      return doc && id ? areaName(doc, areaInfo(doc, id)) : v
-    })) })
+    case 'area': {
+      const areas = values.map((v) => {
+        const [id] = doc ? areasCalled(doc, v) : []
+        return doc && id ? areaInfo(doc, id) : v
+      })
+      const names = doc && areas.length === 1 && typeof areas[0] !== 'string' && areaPeople(doc, areas[0])
+      return names ? tr('searchSays.area-of', { names }) : tr('searchSays.area', { x: or(areas.map((a) => (doc && typeof a !== 'string' ? areaName(doc, a) : String(a)))) })
+    }
     case 'sort': return SORTS[values[0]] ?? values[0]
   }
 }

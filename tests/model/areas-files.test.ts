@@ -1,14 +1,16 @@
 import { expect, test } from 'vitest'
 import * as Y from 'yjs'
 import { areasForFile, mayChangeFile, mayTakeFileOut, refusesFileChange } from '@/model/areas/files'
-import { GROUND_COLOR, areaInfo, areasIn, createArea, ensureOwnArea, groundArea, setMember } from '@/model/areas/list'
+import { GROUND_COLOR, areaInfo, areasIn, createArea, ensureOwnArea, paleArea, setMember } from '@/model/areas/list'
+import { moveAll } from '@/model/areas/all'
+import { framesOf, partsOf } from '@/model/areas/frames'
 import { viewAs } from '@/model/areas/rights'
 import { toAreas } from '@/model/areas/move'
 import { intoArea, intoAreas, workIn } from '@/model/areas/route'
 import { MAIN, ownAreaId } from '@/model/areas/scope'
 import { ACTIONS, runAction, type Context, type Library } from '@/api'
 import { applyPatch, type Media, type MediaPatch } from '@/model/media'
-import { addProp, createThing, pairKey, propsOf, setVal } from '@/model/ops'
+import { addProp, addThingToArea, createThing, pairKey, propsOf, setVal } from '@/model/ops'
 import { createFact } from '@/model/facts'
 import { togetherAnchors } from '@/model/graphTogether'
 import { KIND } from '@/model/schema'
@@ -50,7 +52,7 @@ test('where everything from before there were areas was moved for somebody, that
   viewAs(doc, { user: 'anna', admin: true })
   expect(areasForFile(doc, 'anna', {})).toEqual([MAIN])
   expect(areasIn(doc).map((a) => a.id)).toEqual([MAIN])
-  expect(groundArea(areasIn(doc), 'anna')?.id).toBe(MAIN)
+  expect(paleArea(areasIn(doc), 'anna')?.id).toBe(MAIN)
   // somebody else is let in: what is only hers needs an area of its own again
   setMember(doc, MAIN, 'clara', 'read')
   expect(areasForFile(doc, 'anna', {})).toEqual([ownAreaId('anna')])
@@ -175,35 +177,40 @@ test('the graph: photos and files stand with who is on them, and alone only in t
   expect([...graphData(doc, EMPTY_FILTER, { ...gv, areasOff: [family] }, [MAIN, family, choir], files).fileOf.keys()]).toEqual(['a', 'b', 'd'])
 })
 
-test('the graph: an area only oneself is in is the ground, without a frame of its own', () => {
+test('the graph: the frame of an area only oneself is in holds only who is in it, too', () => {
   const { doc, family, choir } = book()
   // only one person is in it and moderates it: their own area first, else the oldest
   const mine = createArea(doc, 'anna', {}, ownAreaId('anna')), later = createArea(doc, 'anna', { name: 'Später' })
   setMember(doc, family, 'ben', 'read')
   setMember(doc, choir, 'ben', 'write')
-  expect(groundArea([areaInfo(doc, later), areaInfo(doc, mine), areaInfo(doc, family)], 'anna')?.id).toBe(mine)
-  expect(groundArea([areaInfo(doc, later), areaInfo(doc, family)], 'anna')?.id).toBe(later)
+  expect(paleArea([areaInfo(doc, later), areaInfo(doc, mine), areaInfo(doc, family)], 'anna')?.id).toBe(mine)
+  expect(paleArea([areaInfo(doc, later), areaInfo(doc, family)], 'anna')?.id).toBe(later)
   // an area with somebody else in it, or one of somebody else, never is
-  expect(groundArea([areaInfo(doc, family), areaInfo(doc, choir)], 'anna')).toBeUndefined()
-  expect(groundArea([areaInfo(doc, mine)], 'ben')).toBeUndefined()
+  expect(paleArea([areaInfo(doc, family), areaInfo(doc, choir)], 'anna')).toBeUndefined()
+  expect(paleArea([areaInfo(doc, mine)], 'ben')).toBeUndefined()
   // one's own area is grey at first
   const fresh = new Y.Doc()
   expect(areaInfo(fresh, ensureOwnArea(fresh, 'ben')!).color).toBe(GROUND_COLOR)
 
   intoArea(doc, mine, () => person(doc, 'Ada Stern', 'ada'))
   const on = (id: string, areas: string[]) => ({ id, name: id + '.jpg', mime: 'image/jpeg', links: [] as Media['links'], props: { areas } }) as Media
-  const g = graphData(doc, EMPTY_FILTER, { cats: {} }, [mine, family, choir], [on('x', [mine]), on('y', [mine, family])], mine)
+  const g = graphData(doc, EMPTY_FILTER, { cats: {} }, [mine, family, choir], [on('x', [mine]), on('y', [mine, family])])
   const of = (id: string) => g.frames!.of[g.nodeIds.indexOf(id)]
-  // who is only on the ground stands in no frame, and is still there
-  expect(g.frames).toMatchObject({ ground: mine, shown: [family, choir] })
-  expect(of('ada')).toEqual([])
-  expect(of('x')).toEqual([])
-  expect(of('y')).toEqual([family])
+  expect(g.frames!.shown).toEqual([mine, family, choir])
+  expect(of('ada')).toEqual([mine])
+  expect(of('x')).toEqual([mine])
+  expect(of('y')).toEqual([mine, family])
   // switched off: gone with all that is only in it
-  const off = graphData(doc, EMPTY_FILTER, { cats: {}, areasOff: [mine] }, [mine, family, choir], [on('x', [mine])], mine)
-  expect(off.frames?.ground).toBeUndefined()
+  const off = graphData(doc, EMPTY_FILTER, { cats: {}, areasOff: [mine] }, [mine, family, choir], [on('x', [mine])])
+  expect(off.frames!.shown).toEqual([family, choir])
   expect(off.nodeIds).not.toContain('ada')
   expect(off.nodeIds).not.toContain('x')
+  // everything went to another area, only Ada is in both: the frame of one's own is around her alone
+  moveAll(doc, 'anna', mine, choir)
+  addThingToArea(doc, 'anna', thing(doc, 'ada'), mine)
+  const after = graphData(doc, EMPTY_FILTER, { cats: {} }, [mine, choir])
+  const parts = partsOf(after.nodeIds.map((id, i) => ({ id, areas: after.frames!.of[i] })), after.frames!.shown)
+  expect(framesOf(parts, [mine]).flatMap((f) => f.parts.flatMap((i) => parts[i].ids))).toEqual(['ada'])
 })
 
 test('the graph: events and places stand with who takes part and who is there', () => {
@@ -247,7 +254,7 @@ test('the graph: facts and things stand with everybody and everything they name'
 
   // not asked for: not there
   expect(graphData(doc, EMPTY_FILTER, { cats: {} }).sideOf.size).toBe(0)
-  const g = graphData(doc, EMPTY_FILTER, { cats: {}, facts: true, topics: true }, [], [m], undefined, { named: () => [f, 'clara'] })
+  const g = graphData(doc, EMPTY_FILTER, { cats: {}, facts: true, topics: true }, [], [m], { named: () => [f, 'clara'] })
   expect(Object.fromEntries(g.sideOf)).toEqual({ [museum]: 'topic', [f]: 'fact' })
   // the fact hangs at whom it is about and at the thing; the thing only at the fact
   for (const other of ['laura', 'clara', museum]) expect(g.pairs.get(pairKey(f, other))?.file).toBe(true)

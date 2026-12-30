@@ -1,24 +1,49 @@
 import type * as Y from 'yjs'
 import { tr } from '../i18n'
-import { areasIn, nameIn, ownerOf, type AreaInfo } from './areas/list'
+import { locale } from '../i18n/locale'
+import { areasIn, nameIn, type AreaInfo, type Member } from './areas/list'
 import { viewerOf } from './areas/rights'
-import { MAIN } from './areas/scope'
+import { atLeast, MAIN } from './areas/scope'
 import { displayName, getThing } from './ops'
 import { fold } from './text'
 
-/* What areas are called, for whoever looks: the app has words for the first one and for somebody's own. */
+/*
+ * What areas are called, for whoever looks. One without a name of its own is named after those who moderate
+ * or edit it: worked out each time and never kept, so it follows who is in it.
+ */
 
-type Named = Pick<AreaInfo, 'id' | 'name'> & Partial<Pick<AreaInfo, 'names' | 'owner'>>
+type Named = Pick<AreaInfo, 'id' | 'name' | 'members'> & Partial<Pick<AreaInfo, 'names' | 'owner'>>
+
+const list = new Intl.ListFormat(locale, { type: 'conjunction' })
+
+/** The names of those who moderate or edit an area: whose own it is, who moderates, who edits. Only names whoever looks can see. */
+function peopleOf(doc: Y.Doc, a: Named): string[] {
+  const rank = (m: Member) => (m.person === a.owner ? 0 : m.right === 'moderate' ? 1 : 2)
+  return a.members
+    .filter((m) => atLeast(m.right, 'write') && getThing(doc, m.person))
+    .map((m) => ({ rank: rank(m), name: displayName(getThing(doc, m.person)) }))
+    .filter((x) => x.name !== tr('common.no-name'))
+    .sort((x, y) => x.rank - y.rank || x.name.localeCompare(y.name, locale))
+    .map((x) => x.name)
+}
+
+/** "Anna Becker und Max Beispiel", for an area that is named after its people; '' for any other. */
+export const areaPeople = (doc: Y.Doc, a: Named): string => (a.name ? '' : list.format(peopleOf(doc, a)))
 
 export function areaName(doc: Y.Doc, a: Named, me: string = viewerOf(doc)?.user ?? ''): string {
   if (a.name) return nameIn(a)
-  const owner = a.owner ?? ownerOf(a.id)
-  if (!owner) return a.id === MAIN ? tr('areas.first') : tr('areas.unnamed')
-  return owner === me ? tr('areas.own') : tr('areas.own-of', { name: displayName(getThing(doc, owner)) })
+  const names = areaPeople(doc, a)
+  if (names) return tr('areas.of', { names })
+  // somebody new may not see their own name yet
+  if (me && a.members.some((m) => m.person === me && m.right === 'moderate')) return tr('areas.own')
+  return a.id === MAIN ? tr('areas.first') : tr('areas.unnamed')
 }
 
-/** Everything an area is found by, folded: its names in every language, what the app calls it, its id. */
-export const areaWords = (doc: Y.Doc, a: Named): string[] => [...new Set([...Object.values(a.names ?? {}), a.name, areaName(doc, a), a.id].filter(Boolean).map(fold))]
+/** Everything an area is found by, folded: its names in every language, what the app calls it, its id. Without a name also only the people, and "my area" for one's own. */
+export function areaWords(doc: Y.Doc, a: Named): string[] {
+  const me = viewerOf(doc)?.user
+  return [...new Set([...Object.values(a.names ?? {}), a.name, areaName(doc, a), areaPeople(doc, a), !a.name && me && a.owner === me ? tr('areas.own') : '', a.id].filter(Boolean).map(fold))]
+}
 
 /** The ids of the areas that are called so, or whose id it is; none is called so: those that begin like it. */
 export function areasCalled(doc: Y.Doc, said: string): string[] {
