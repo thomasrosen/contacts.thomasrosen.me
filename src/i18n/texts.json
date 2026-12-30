@@ -3998,6 +3998,14 @@
       "fr-FR": "La suppression n’est possible que si tu peux retirer tout ce qui est saisi à ce sujet.",
       "it-IT": "Si può eliminare solo se puoi togliere tutto ciò che è inserito al riguardo."
     },
+    "areas.of": {
+      "de-DE": "Bereich von {names}",
+      "en-GB": "{names}’s Area",
+      "cs-CZ": "Oblast: {names}",
+      "es-ES": "Área de {names}",
+      "fr-FR": "Espace de {names}",
+      "it-IT": "Area di {names}"
+    },
     "areas.only-read": {
       "de-DE": "Nur lesen",
       "en-GB": "Read only",
@@ -4021,14 +4029,6 @@
       "es-ES": "Para lo que de momento no debe ver nadie más. A quien añadas también lo verá.",
       "fr-FR": "Pour ce que personne d’autre ne doit voir pour l’instant. Les personnes que tu ajoutes le voient aussi.",
       "it-IT": "Per ciò che per ora nessun altro deve vedere. Chi aggiungi lo vede a sua volta."
-    },
-    "areas.own-of": {
-      "de-DE": "Bereich von {name}",
-      "en-GB": "{name}’s Area",
-      "cs-CZ": "Oblast: {name}",
-      "es-ES": "Área de {name}",
-      "fr-FR": "Espace de {name}",
-      "it-IT": "Area di {name}"
     },
     "areas.people": {
       "de-DE": "Personen",
@@ -20715,6 +20715,14 @@
       "fr-FR": "dans l’espace {x}",
       "it-IT": "nell’area {x}"
     },
+    "searchSays.area-of": {
+      "de-DE": "im Bereich von {names}",
+      "en-GB": "in {names}’s area",
+      "cs-CZ": "v oblasti: {names}",
+      "es-ES": "en el área de {names}",
+      "fr-FR": "dans l’espace de {names}",
+      "it-IT": "nell’area di {names}"
+    },
     "searchSays.at-time": {
       "de-DE": "{day} {time} Uhr",
       "en-GB": "{day} {time}",
@@ -21156,12 +21164,12 @@
       "it-IT": "e, ed, &"
     },
     "searchWords.area": {
-      "de-DE": "bereich, im bereich, in bereich, aus bereich, aus dem bereich, in dem bereich",
+      "de-DE": "bereich, im bereich, in bereich, aus bereich, aus dem bereich, in dem bereich, bereich von, im bereich von, aus dem bereich von, in dem bereich von",
       "en-GB": "area, in area, in the area, from area, from the area",
       "cs-CZ": "oblast, v oblasti, z oblasti",
-      "es-ES": "área, en el área, del área",
-      "fr-FR": "espace, dans l’espace, de l’espace",
-      "it-IT": "area, nell’area, dell’area"
+      "es-ES": "área, en el área, del área, área de, en el área de, del área de",
+      "fr-FR": "espace, dans l’espace, de l’espace, espace de, dans l’espace de, de l’espace de",
+      "it-IT": "area, nell’area, dell’area, area di, nell’area di, dell’area di"
     },
     "searchWords.around": {
       "de-DE": "um, im umkreis von, rund um, von, entfernt von, um herum",

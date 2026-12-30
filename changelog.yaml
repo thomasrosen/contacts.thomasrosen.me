@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.4.0
+  summary:
+    de-DE: Bereiche ohne Namen heißen jetzt nach den Personen, die dort moderieren oder bearbeiten.
+    en-GB: Areas without a name are now called after the people who moderate or edit them.
+    cs-CZ: Oblasti bez názvu se teď jmenují podle osob, které je moderují nebo upravují.
+    es-ES: Las áreas sin nombre se llaman ahora como las personas que las moderan o editan.
+    fr-FR: Les espaces sans nom portent maintenant celui des personnes qui les modèrent ou les modifient.
+    it-IT: Le aree senza nome ora si chiamano come le persone che le moderano o le modificano.
+  changes:
+    - area: general
+      text:
+        de-DE: Statt „Mein Bereich“ steht zum Beispiel „Bereich von Anna Becker und Max Beispiel“ da. Kommt jemand dazu, ändert sich das von selbst.
+        en-GB: Instead of “My Area” it says for example “Anna Becker and Max Beispiel’s Area”. When somebody is added, it changes by itself.
+        cs-CZ: 'Místo „Moje oblast“ tam stojí například „Oblast: Anna Becker a Max Beispiel“. Když někdo přibude, změní se to samo.'
+        es-ES: En lugar de “Mi área” pone, por ejemplo, “Área de Anna Becker y Max Beispiel”. Si se añade a alguien, cambia por sí solo.
+        fr-FR: Au lieu de « Mon espace », on lit par exemple « Espace de Anna Becker et Max Beispiel ». Si une personne s’ajoute, cela change tout seul.
+        it-IT: Invece di “La mia area” c’è per esempio “Area di Anna Becker e Max Beispiel”. Se si aggiunge qualcuno, cambia da sola.
+    - area: search
+      text:
+        de-DE: Die Suche versteht auch „im Bereich von Anna Becker“.
+        en-GB: The search also finds such an area by the names of its people.
+        cs-CZ: Hledání najde takovou oblast i podle jmen jejích osob.
+        es-ES: La búsqueda también entiende “en el área de Anna Becker”.
+        fr-FR: La recherche comprend aussi « dans l’espace de Anna Becker ».
+        it-IT: La ricerca capisce anche “nell’area di Anna Becker”.
+
 - version: 2.3.1
   summary:
     de-DE: Im Graphen steht im Rahmen des eigenen Bereichs nur noch, was wirklich darin liegt.

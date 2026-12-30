@@ -159,7 +159,7 @@ test('at the first start with this version everything moves into one area, once,
   expect(mine.names()).toEqual(['Ada Stern', 'Clara Becker', 'Max Beispiel', 'Stadtchor'])
   // it is the super admin's own area now
   expect(areaInfo(mine.doc, MAIN)).toMatchObject({ owner: 'ada', members: [{ person: 'ada', right: 'moderate' }] })
-  expect(areaName(mine.doc, areaInfo(mine.doc, MAIN), 'ada')).toBe('Mein Bereich')
+  expect(areaName(mine.doc, areaInfo(mine.doc, MAIN), 'ada')).toBe('Bereich von Ada Stern')
   // the copy from before can be had by who may see everything, and is the address book as it was
   const backups = (await (await ada.call('/parties/address-book/test/backups')).json()) as { id: number }[], kinds: string[][] = []
   for (const { id } of backups) {
