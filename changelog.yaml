@@ -264,12 +264,12 @@
         it-IT: Le tue aree sono in Impostazioni > Aree. Lì ne crei di nuove, dai loro nome e colore e decidi chi ne fa parte.
     - area: general
       text:
-        de-DE: Alles, was es bisher gab, liegt im Bereich „Adressbuch“. Zuerst sind dort nur die Super-Admins, sie lassen die anderen hinein.
-        en-GB: Everything that was there so far is in the area “Address Book”. At first only the super admins are in it, they let the others in.
-        cs-CZ: Vše, co tu dosud bylo, je v oblasti „Adresář“. Nejdřív v ní jsou jen superadmini, ostatní do ní pustí oni.
-        es-ES: Todo lo que había hasta ahora está en el área “Agenda”. Al principio solo están en ella los superadmins, que dejan entrar al resto.
-        fr-FR: Tout ce qui existait jusqu’ici se trouve dans l’espace « Carnet d’adresses ». Au début, seuls les super-admins en font partie, ils y font entrer les autres.
-        it-IT: Tutto ciò che c’era finora è nell’area “Rubrica”. All’inizio ci sono solo i super admin, che fanno entrare gli altri.
+        de-DE: Alles, was es bisher gab, liegt im eigenen Bereich der Person, die das Adressbuch eingerichtet hat. Zuerst sieht es nur sie, sie lässt die anderen hinein.
+        en-GB: Everything that was there so far is in the own area of the person who set up the address book. At first only they see it, and they let the others in.
+        cs-CZ: Vše, co tu dosud bylo, je ve vlastní oblasti osoby, která adresář založila. Nejdřív to vidí jen ona, ostatní pustí dovnitř ona.
+        es-ES: Todo lo que había hasta ahora está en el área propia de la persona que configuró la agenda. Al principio solo lo ve ella, que deja entrar al resto.
+        fr-FR: Tout ce qui existait jusqu’ici se trouve dans l’espace personnel de la personne qui a mis en place le carnet d’adresses. Au début, elle seule le voit, et elle y fait entrer les autres.
+        it-IT: Tutto ciò che c’era finora è nell’area personale della persona che ha configurato la rubrica. All’inizio lo vede solo lei, che fa entrare gli altri.
     - area: general
       text:
         de-DE: Je Bereich gibt es die Rollen Lesen, Bearbeiten und Moderieren. Wer bearbeitet, nimmt nur heraus, was selbst eingetragen wurde.
@@ -392,12 +392,20 @@
         it-IT: I backup dell’intera rubrica li caricano solo i super admin.
     - area: server
       text:
-        de-DE: Fotos, Dateien, Karte und iPhone kennen Bereiche noch nicht. Sie sind für alle im Bereich „Adressbuch“.
-        en-GB: Photos, files, the map and the iPhone do not know areas yet. They are for everybody in the area “Address Book”.
-        cs-CZ: Fotky, soubory, mapa a iPhone oblasti zatím neznají. Jsou pro všechny v oblasti „Adresář“.
-        es-ES: Las fotos, los archivos, el mapa y el iPhone aún no conocen las áreas. Son para todas las personas del área “Agenda”.
-        fr-FR: Les photos, les fichiers, la carte et l’iPhone ne connaissent pas encore les espaces. Ils sont pour toutes les personnes de l’espace « Carnet d’adresses ».
-        it-IT: Foto, file, mappa e iPhone non conoscono ancora le aree. Sono per tutte le persone dell’area “Rubrica”.
+        de-DE: Die Cloud und jedes Archiv stellen das Adressbuch beim ersten Start selbst um und kommen dabei auf dasselbe. Was vorher gespeichert war, bleibt daneben liegen, und ein Archiv kopiert vorher seine ganze Datenbank.
+        en-GB: The cloud and every archive convert the address book by themselves at their first start and arrive at the same. What was stored before stays beside it, and an archive copies its whole database first.
+        cs-CZ: Cloud i každý archiv převedou adresář při prvním spuštění samy a dojdou ke stejnému výsledku. Co bylo uloženo dřív, zůstává vedle, a archiv si předtím zkopíruje celou databázi.
+        es-ES: La nube y cada archivo convierten la agenda por su cuenta en el primer inicio y llegan a lo mismo. Lo que había guardado antes se queda al lado, y un archivo copia antes toda su base de datos.
+        fr-FR: Le cloud et chaque archive convertissent eux-mêmes le carnet d’adresses au premier démarrage et arrivent au même résultat. Ce qui était enregistré avant reste à côté, et une archive copie d’abord toute sa base de données.
+        it-IT: Il cloud e ogni archivio convertono da soli la rubrica al primo avvio e arrivano allo stesso risultato. Ciò che era salvato prima resta accanto, e un archivio copia prima tutto il suo database.
+    - area: server
+      text:
+        de-DE: Fotos, Dateien, Karte und iPhone kennen Bereiche noch nicht. Sie sind für alle im ersten Bereich.
+        en-GB: Photos, files, the map and the iPhone do not know areas yet. They are for everybody in the first area.
+        cs-CZ: Fotky, soubory, mapa a iPhone oblasti zatím neznají. Jsou pro všechny v první oblasti.
+        es-ES: Las fotos, los archivos, el mapa y el iPhone aún no conocen las áreas. Son para todas las personas de la primera área.
+        fr-FR: Les photos, les fichiers, la carte et l’iPhone ne connaissent pas encore les espaces. Ils sont pour toutes les personnes du premier espace.
+        it-IT: Foto, file, mappa e iPhone non conoscono ancora le aree. Sono per tutte le persone della prima area.
     - area: server
       text:
         de-DE: Für KIs gibt es Werkzeuge für Bereiche. Ein Schlüssel braucht dafür das Recht „Bereiche“.
@@ -406,6 +414,32 @@
         es-ES: Hay herramientas de áreas para las IA. Una clave necesita para ellas el permiso “Áreas”.
         fr-FR: Il y a des outils pour les espaces destinés aux IA. Une clé a besoin pour cela du droit « Espaces ».
         it-IT: Ci sono strumenti per le aree destinati alle IA. Una chiave ha bisogno per questo del permesso “Aree”.
+
+- version: 1.48.0
+  summary:
+    de-DE: In den Einstellungen steht, wer gerade online ist und wann die anderen zuletzt online waren.
+    en-GB: The settings show who is online right now and when the others were last online.
+    cs-CZ: V nastavení je vidět, kdo je právě online a kdy byli ostatní online naposledy.
+    es-ES: Los ajustes muestran quién está en línea ahora y cuándo lo estuvieron los demás por última vez.
+    fr-FR: Les réglages montrent qui est en ligne en ce moment et quand les autres l’étaient pour la dernière fois.
+    it-IT: Le impostazioni mostrano chi è online adesso e quando gli altri lo sono stati l’ultima volta.
+  changes:
+    - area: server
+      text:
+        de-DE: Alle, die angemeldet sind, sehen das. Der Server teilt nur die ID der Person und die Zeit mit.
+        en-GB: Everybody who is signed in sees this. The server only tells the person’s ID and the time.
+        cs-CZ: Vidí to všichni přihlášení. Server sděluje jen ID osoby a čas.
+        es-ES: Lo ven todas las personas que han iniciado sesión. El servidor solo comunica el ID de la persona y la hora.
+        fr-FR: Toutes les personnes connectées le voient. Le serveur ne donne que l’ID de la personne et l’heure.
+        it-IT: Lo vede chiunque abbia effettuato l’accesso. Il server comunica solo l’ID della persona e l’ora.
+    - area: general
+      text:
+        de-DE: Neben „Online“ steht, wie viele gerade da sind. Dahinter stehen alle mit einem Konto, nach Zeit sortiert.
+        en-GB: Next to “Online” is how many are there right now. Behind it is everybody with an account, sorted by time.
+        cs-CZ: Vedle „Online“ je počet lidí, kteří tu právě jsou. Uvnitř jsou všichni s účtem, seřazení podle času.
+        es-ES: Junto a “En línea” está cuántas personas hay ahora. Dentro están todas las que tienen cuenta, por orden de tiempo.
+        fr-FR: À côté de « En ligne » figure le nombre de personnes présentes. Derrière, toutes celles qui ont un compte, triées par heure.
+        it-IT: Accanto a “Online” c’è quante persone ci sono adesso. Dentro ci sono tutte quelle con un account, in ordine di tempo.
 
 - version: 1.47.1
   summary:

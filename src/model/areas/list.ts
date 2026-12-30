@@ -3,7 +3,7 @@ import { ORDER } from '../../i18n'
 import { bestOf, FIRST_LOCALE } from '../../i18n/locale'
 import { uid } from '../ids'
 import { areaIds, areaMap, givenIn, rightIn, viewerOf } from './rights'
-import { atLeast, isAreaId, isRight, MAIN, MEMBER, ownAreaId, ownerOf, type Right } from './scope'
+import { atLeast, isAreaId, isRight, MAIN, MEMBER, OF, ownAreaId, ownerOf, type Right } from './scope'
 
 /*
  * The areas somebody is in, and changing them: what an area is called, its colour, who is in it with which
@@ -22,6 +22,8 @@ export type AreaInfo = {
   /** when it was made */
   at: number
   members: Member[]
+  /** whose own area it is: the one made for them, or the first one where all from before there were areas was moved into it for them */
+  owner?: string
   /** what whoever looks may do in it */
   right?: Right
 }
@@ -50,7 +52,8 @@ export function areaInfo(doc: Y.Doc, id: string): AreaInfo {
   members.sort((a, b) => order(a) - order(b) || a.person.localeCompare(b.person))
   const kept = m.get('name'), name = typeof kept === 'string' ? kept : '', color = m.get('color'), at = m.get('at'), lang = m.get('lang'), more = m.get('names')
   const names = name ? { [typeof lang === 'string' && lang ? lang : FIRST_LOCALE]: name, ...(more && typeof more === 'object' ? Object.fromEntries(Object.entries(more as Record<string, unknown>).filter(([l, t]) => typeof t === 'string' && t.trim() && l !== lang)) as Record<string, string> : {}) } : {}
-  return { id, name, names, color: isColor(color) ? color : AREA_COLORS[AREA_COLORS.length - 1], at: typeof at === 'number' ? at : 0, members, right: rightIn(doc, id) }
+  const of = id === MAIN ? m.get(OF) : undefined, owner = ownerOf(id) ?? (typeof of === 'string' && of ? of : undefined)
+  return { id, name, names, color: isColor(color) ? color : AREA_COLORS[AREA_COLORS.length - 1], at: typeof at === 'number' ? at : 0, members, ...(owner ? { owner } : {}), right: rightIn(doc, id) }
 }
 
 /** A colour as it is kept: "#2563eb". */

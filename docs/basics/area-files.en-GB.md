@@ -35,4 +35,4 @@ An AI names the areas in `areas` with `add_file` and changes them with `add_to_a
 ## What Does Not Work
 
 - Taking several out or deleting several at once. Selecting several works only in “Photos”, not in the Grid.
-- Profile pictures: everybody in the Address Book area sees them, wherever the photo lies.
+- Profile pictures: everybody in the first area sees them, wherever the photo lies.

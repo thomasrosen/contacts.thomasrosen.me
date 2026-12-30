@@ -8,8 +8,9 @@ see: area-entries, area-files, area-graph, accounts, ai
 
 Tutto ciò che viene inserito sta in un’area: ogni nome, ogni numero di telefono, ogni collegamento. Ciò che contiene lo vedono le persone dell’area. Non esiste un’area per tutti, si condivide sempre di proposito. I super admin vedono e moderano ogni area. Se lo sei, lo dice la finestra “Aree”.
 
-- **Rubrica** è il nome della prima area. Contiene tutto ciò che esisteva prima delle aree.
-- **La mia area** viene creata per chi non ne modera nessun’altra, per ciò che per ora nessun altro deve vedere. All’inizio è grigia.
+- Tutto ciò che esisteva prima delle aree è nell’area personale della persona che ha configurato la rubrica. Per lei si chiama **La mia area**, per tutti gli altri porta il suo nome. Gli altri rivedono qualcosa solo quando vengono aggiunti lì o a un’altra area.
+- **La mia area** viene creata anche per chi non ne modera nessun’altra, per ciò che per ora nessun altro deve vedere. All’inizio è grigia.
+- Una nuova rubrica inizia con l’area **Rubrica**.
 - Le altre le crea ognuno: Impostazioni > “Aree” > “Aggiungi area”. Indichi subito nome, colore e chi ne fa parte. Il nome può essere in più lingue, il colore può anche essere uno tuo. In fondo all’area c’è il suo ID.
 
 Ogni persona esiste una volta sola. Ma chi non vede nulla di inserito su di lei non la trova in nessun elenco.
@@ -32,5 +33,5 @@ Chi modera aggiunge persone senza che debbano accettare. Almeno una persona mode
 
 - Eliminare un’area.
 - Eliminare per intero qualcosa su cui altre persone hanno inserito qualcosa, senza moderare l’area. Solo i super admin possono unire.
-- Immagini del profilo, mappa e iPhone non conoscono ancora le aree. Sono per tutte le persone dell’area Rubrica.
+- Immagini del profilo, mappa e iPhone non conoscono ancora le aree. Sono per tutte le persone della prima area.
 - Chi viene tolto da un’area non riceve più nulla di nuovo. Ciò che un dispositivo ha già caricato resta lì finché non ricarica.

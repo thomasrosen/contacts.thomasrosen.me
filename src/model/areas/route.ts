@@ -113,6 +113,23 @@ function clientFor(doc: Y.Doc, r: Route, scope: string) {
   return client
 }
 
+/**
+ * From now on this document writes a scope under the client id that is given, and not under one it made up:
+ * for what has to come out the same wherever it is made (move.ts). `who`: whoever looks then (`viewAs`).
+ */
+export function writeAs(doc: Y.Doc, scope: string, client: number, who?: string) {
+  const known = doc.getMap<unknown>(CLIENTS)
+  route(doc).clients.set(who ? `${scope}\n${who}` : scope, client)
+  if (known.has(String(client))) return
+  const own = doc.clientID
+  doc.clientID = client
+  try {
+    set.call(known, String(client), who ? [scope, who] : scope)
+  } finally {
+    doc.clientID = own
+  }
+}
+
 function rootOf(type: Node) {
   let name = rootNames.get(type)
   if (name === undefined) rootNames.set(type, (name = Y.findRootTypeKey(type as Y.AbstractType<unknown>)))

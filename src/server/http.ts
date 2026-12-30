@@ -81,7 +81,7 @@ export async function serve(request: Request, place: Place): Promise<Response> {
   if (no) return new Response('Unauthorized', { status: no })
 
   // which server this is, for those that are in
-  if (path === '/api/sessions' || path === '/api/session/server') return place.toBook(request)
+  if (path === '/api/sessions' || path === '/api/online' || path === '/api/session/server') return place.toBook(request)
   if (path === '/api/accounts' && request.method === 'GET') return place.toBook(request)
   if (path === '/api/session/end' || path.startsWith('/api/accounts/')) return place.toBook(request).finally(place.door.forget)
 

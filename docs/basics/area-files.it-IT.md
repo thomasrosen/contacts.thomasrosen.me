@@ -35,4 +35,4 @@ Un’IA indica le aree in `areas` con `add_file` e le cambia con `add_to_area` e
 ## Cosa non si può
 
 - Toglierne o eliminarne più di una alla volta. Selezionarne più di una funziona solo in “Foto”, non nella Griglia.
-- Immagini del profilo: le vedono tutte le persone dell’area Rubrica, ovunque stia la foto.
+- Immagini del profilo: le vedono tutte le persone della prima area, ovunque stia la foto.

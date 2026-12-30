@@ -31,7 +31,7 @@ import { mimeOf } from './mimes'
 import { Pictures } from './pictures'
 import { reach } from './reach'
 import { cloudUrl, withToken } from './sessions'
-import { ownAreaId } from '../model/areas/scope'
+import { MAIN } from '../model/areas/scope'
 
 /*
  * The start script for an archive: the same server as in the cloud and in the browser
@@ -170,6 +170,7 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
   writeMark(folder, { ...readMark(folder), id: me, ...(sorted ? { sorted } : {}), ...(local ? { local: true } : { started: true, of: cloudUrl(config) }) })
   const files = archiveFiles(folder, sql, (id, sums) => relay || has(id, sums), { on: relay, bucket: config.r2 && new Bucket(config.r2, me), toBucket: config.files === 'r2' }), pictures = new Pictures()
   let daily: number | null = null
+  const COPIED = join(folder, OWN, 'copies')
   const book = new AddressBook({
     name: ROOM,
     leads: alone,
@@ -186,6 +187,7 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
     leader: askLeader(config, accessTo),
     sql,
     transaction: db.transaction,
+    aside: (why) => keepAside(why),
     databaseBytes: db.bytes,
     used: () => ({ ...(relay ? {} : { originals: here().bytes }), previews: files.made(), backups: copiesBytes(), free: freeBytes() }),
     limits: { database: Infinity, files: Infinity },
@@ -224,7 +226,7 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
       changed: () => said(),
       progress: () => {},
       stays: () => !relay,
-      merge: { me: { id: me, name: config.name, kind: config.kind }, before: keepAside },
+      merge: { me: { id: me, name: config.name, kind: config.kind }, before: () => keepAside() },
       // to the cloud a server that keeps nothing for good is like any device
       archive: relay ? undefined : { id: me, name: config.name, frees, used: () => book.used(), at },
     },
@@ -259,8 +261,9 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
   /** Where what turns up in the folder goes: the areas that are set, else only the own one of whose folder it is. None: there are no accounts to tell. */
   const areasOfNew = async () => {
     if (config.areas?.length) return config.areas
-    const own = ownAreaId(await owner())
-    return own ? [own] : []
+    const whose = await owner(), own = whose ? book.ownAreaOf(whose) : undefined
+    // the first area is where everything is that says nothing else
+    return own && own !== MAIN ? [own] : []
   }
   /** A file nobody knows gets an entry, as if somebody had added it in the app. */
   async function fresh(path: string, { size, sum, hash }: Sums, mtime: number): Promise<string> {
@@ -507,16 +510,15 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
 
   // ---------------------------------------------------------------- copies of the database
 
-  const COPIED = join(folder, OWN, 'copies')
   const copiesBytes = () => (existsSync(COPIED) ? readdirSync(COPIED).reduce((n, f) => n + statSync(join(COPIED, f)).size, 0) : 0)
   const freeBytes = () => {
     const { bavail, bsize } = statfsSync(folder)
     return bavail * bsize
   }
-  /** Before two address books become one. Never goes by itself, whatever comes later. */
-  function keepAside() {
+  /** Before two address books become one, or all of it is written anew. Never goes by itself, whatever comes later. */
+  function keepAside(why = 'vor-dem-abgleich') {
     mkdirSync(COPIED, { recursive: true })
-    db.copyTo(join(COPIED, `vor-dem-abgleich-${new Date().toISOString().replace(/\D/g, '').slice(0, 17)}.sqlite`))
+    db.copyTo(join(COPIED, `${why}-${new Date().toISOString().replace(/\D/g, '').slice(0, 17)}.sqlite`))
   }
   async function copy() {
     const dir = COPIED, name = `${new Date().toISOString().slice(0, 10)}${local ? '.local' : ''}.db`

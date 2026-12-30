@@ -27,7 +27,7 @@ import { runMigrations } from '../model/migrations'
 import { isBeforeAreas, toAreas } from '../model/areas/move'
 import { ensureOwnArea } from '../model/areas/list'
 import { viewAs } from '../model/areas/rights'
-import { areaRoot, atLeast, MAIN, MEMBER, membersOf, OBJECTS, ownAreaId, SHELL, type Right } from '../model/areas/scope'
+import { areaRoot, atLeast, MAIN, MEMBER, membersOf, OBJECTS, OF, ownAreaFor, ownAreaId, SHELL, type Right } from '../model/areas/scope'
 import { Scopes, type Sender } from './scopes'
 import { idsIn } from '../model/ops'
 import { decodeUpdates, encodeUpdates } from '../model/updates'
@@ -308,6 +308,11 @@ export class AddressBook {
     if (who === null) return false
     return !who || who.admin || atLeast(this.scopes.rightOf(who.person, MAIN), right)
   }
+  /** The area that is somebody's own, where what is only theirs goes (`ownAreaFor`). */
+  ownAreaOf(person: string): string | undefined {
+    const made = ownAreaId(person)
+    return ownAreaFor(person, !!made && this.scopes.hasMembers(made), { of: this.scopes.areas.getMap(areaRoot(MAIN)).get(OF), people: this.scopes.peopleOf(MAIN) })
+  }
   /** What somebody sees and may change in the library (src/server/media.ts). undefined: everything. */
   private viewer(who: Sender | undefined | null): LibraryViewer | undefined {
     if (!who || who.admin) return undefined
@@ -442,23 +447,32 @@ export class AddressBook {
   }
 
   /**
-   * Once: an address book from before there were areas moves into the first area (src/model/areas/move.ts).
-   * Only where the server leads: two that did it would have everything twice. The others begin empty and get
-   * it from theirs. What was stored before stays as it is, in its own tables, and nothing reads it any more.
+   * Once: an address book from before there were areas moves into its area (src/model/areas/move.ts). Every
+   * server that keeps all of it does that by itself, with what it has: the cloud and each archive. The same
+   * data becomes the very same changes wherever it is moved, so two that did it and then meet have nothing
+   * twice. A device keeps only what its account may see: it begins empty and gets that from its server.
+   * What was stored before stays as it is, in its own tables (`chunks`, `pending`): nothing reads or changes
+   * it any more, and a version from before would find the address book as it was.
    */
   private async moveToAreas() {
     if (this.getMeta('format')) return
     const sql = this.db(), old = sql.exec<{ n: number }>('SELECT (SELECT COUNT(*) FROM chunks) + (SELECT COUNT(*) FROM pending) AS n').toArray()[0].n
-    if (old && this.host.leads) {
+    if (old && (this.host.leads || this.host.kind === 'archive')) {
       const before = new Y.Doc()
       for (const u of this.oldUpdates()) Y.applyUpdate(before, u)
       if (isBeforeAreas(before)) {
-        // as it was, once more, in a place that is kept for long
-        const all = [...this.oldUpdates()], data = await gzip((all.length === 1 ? all[0] : encodeUpdates(all)) as Bytes)
-        sql.exec('INSERT INTO backups (created_at, state_vector, data, size) VALUES (?, ?, ?, ?)', Date.now(), Y.encodeStateVector(before), data, data.byteLength)
+        // the whole database once more, where it has a file of its own
+        this.host.aside?.('vor-den-bereichen')
+        // as it was, also where the copies of every day are: it can be loaded from there. The tables are what counts
+        try {
+          const all = [...this.oldUpdates()], data = await gzip((all.length === 1 ? all[0] : encodeUpdates(all)) as Bytes)
+          sql.exec('INSERT INTO backups (created_at, state_vector, data, size) VALUES (?, ?, ?, ?)', Date.now(), Y.encodeStateVector(before), data, data.byteLength)
+        } catch (err) {
+          console.error('server', err)
+        }
         // all of it or nothing: half of it would be made again with the next start
         this.host.transaction(() => {
-          toAreas(before, this.sessions.admins, Date.now(), (u) => this.append(u)).destroy()
+          toAreas(before, this.sessions.admins, (u) => this.append(u)).destroy()
           this.setMeta('format', FORMAT)
         })
         return
@@ -874,6 +888,8 @@ export class AddressBook {
   }
 
   disconnected(conn: Client) {
+    // the server stops, and its database is gone already
+    if (!this.closed && conn.state?.session) this.sessions.left(conn.state.session)
     const ids = conn.state?.awarenessIds ?? []
     if (ids.length) awarenessProtocol.removeAwarenessStates(this.getAwareness(), [...ids], null)
   }
@@ -1111,7 +1127,7 @@ export class AddressBook {
     if (url.pathname.startsWith(DAV_ROOT) || url.pathname === DAV_ROOT.slice(0, -1)) return this.iphone.dav(request)
     if (OUTSIDE.test(url.pathname)) return this.outside(request, url.pathname)
     if (url.pathname === '/api/who') return Response.json({ id: this.is().id, version: VERSION, /** iPhones and AI programs ask here */ leads: this.host.leads })
-    if (/^\/api\/(sessions?|accounts|invite)(\/|$)/.test(url.pathname)) return (await this.sessions.request(request, url.pathname, this.host.ipOf(request))) ?? new Response('Not found', { status: 404 })
+    if (/^\/api\/(sessions?|accounts|invite|online)(\/|$)/.test(url.pathname)) return (await this.sessions.request(request, url.pathname, this.host.ipOf(request))) ?? new Response('Not found', { status: 404 })
     const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
     const sql = this.db()
     const no = await this.refuses(request)

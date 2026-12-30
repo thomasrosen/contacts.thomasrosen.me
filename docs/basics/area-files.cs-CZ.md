@@ -35,4 +35,4 @@ AI uvede u `add_file` oblasti v `areas` a mění je pomocí `add_to_area` a `tak
 ## Co nejde
 
 - Vyjmout nebo smazat několik najednou. Vybrat několik jde jen ve „Fotky“, ne v Mřížce.
-- Profilové fotky: vidí je všichni v oblasti Adresář, ať fotka leží kdekoli.
+- Profilové fotky: vidí je všichni v první oblasti, ať fotka leží kdekoli.

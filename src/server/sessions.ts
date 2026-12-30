@@ -1,6 +1,6 @@
 import { uid } from '../model/ids'
 import { importPublic, SESSION_DAYS, signedText, TOKEN, verify, type Opened, type Renewal, type ServerIs, type SignIn } from '../model/session'
-import type { Accounts as List } from '../model/account'
+import type { Accounts as List, LastSeen } from '../model/account'
 import { Accounts, mailOf, Refused, type Entered, type First } from './accounts'
 import { DAY } from './backups'
 import { openWithout } from './openWithout'
@@ -157,6 +157,15 @@ export class Sessions {
   private row = (id: string) => {
     const r = this.host.sql.exec<Row>('SELECT * FROM sessions WHERE id = ?', id).toArray()[0]
     return r && r.used + SESSION_DAYS * DAY > Date.now() ? r : undefined
+  }
+  /** A device is gone: until then it was there. */
+  left = (id: string) => void this.host.sql.exec('UPDATE sessions SET used = ? WHERE id = ?', Date.now(), id)
+  /** Who has an account and when they were here last, on any of their devices. Only IDs: who that is stands in the address book, for whoever may see it. */
+  private async lastSeen(): Promise<LastSeen[]> {
+    const said = this.led && (await this.host.leader!('/api/online'))
+    if (said?.res.ok) return (await said.res.json()) as LastSeen[]
+    const at = new Map(this.host.sql.exec<{ person: string; at: number }>(`SELECT person, MAX(used) AS at FROM sessions WHERE person IS NOT NULL AND kind <> 'archive' GROUP BY person`).toArray().map((r) => [r.person, r.at]))
+    return (this.led ?? this.accounts.list(undefined)).accounts.filter((a) => a.ready).map(({ person }) => ({ person, ...(at.has(person) ? { at: at.get(person) } : {}) }))
   }
   private end(id: string) {
     this.host.sql.exec('DELETE FROM sessions WHERE id = ?', id)
@@ -341,6 +350,7 @@ export class Sessions {
       const own = await this.of(shownBy(request))
       return json(sql.exec<{ id: string; name: string; kind: string; at: number; used: number; person: string | null }>('SELECT id, name, kind, at, used, person FROM sessions WHERE used > ? ORDER BY used DESC', Date.now() - SESSION_DAYS * DAY).toArray().map(({ person, ...s }): SessionInfo => ({ ...s, ...(person ? { person } : {}), ...(s.id === own ? { own: true } : {}) })))
     }
+    if (path === '/api/online' && method === 'GET') return json(await this.lastSeen())
     if (path === '/api/session/end' && method === 'POST') {
       const { id = await this.of(shownBy(request)) } = body as { id?: string }
       if (id) this.end(id)
