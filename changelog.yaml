@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.11.0
+- version: 2.12.0
   summary:
     de-DE: Personen und alles andere lassen sich im Menü „Bereiche“ einfach an- und abwählen. Die Hilfe öffnet sich dort, wo du sie brauchst, über allem anderen.
     en-GB: People and everything else can simply be ticked and unticked in the “Areas” menu. The help opens where you need it, above everything else.
@@ -67,6 +67,32 @@
         es-ES: El signo de interrogación abre la ayuda correspondiente en una ventana sobre todo lo demás, sin cerrar menús ni ventanas. Ahora está casi en todas partes, en los menús como última línea “Ayuda”.
         fr-FR: Le point d’interrogation ouvre l’aide correspondante dans une fenêtre au-dessus de tout, sans fermer menus ni fenêtres. Il est maintenant presque partout, dans les menus comme dernière ligne « Aide ».
         it-IT: Il punto interrogativo apre l’aiuto adatto in una finestra sopra tutto, senza chiudere menu o finestre. Ora è quasi ovunque, nei menu come ultima riga “Aiuto”.
+
+- version: 2.11.0
+  summary:
+    de-DE: Mit der Umschalttaste und zwei Fingern auf dem Trackpad zoomt die Karte.
+    en-GB: With Shift and two fingers on the trackpad the map zooms.
+    cs-CZ: Se Shiftem a dvěma prsty na trackpadu se mapa přibližuje a oddaluje.
+    es-ES: Con Mayúsculas y dos dedos en el trackpad, el mapa se amplía y se reduce.
+    fr-FR: Avec Maj et deux doigts sur le trackpad, la carte zoome.
+    it-IT: Con Maiusc e due dita sul trackpad la mappa si ingrandisce e si riduce.
+  changes:
+    - area: map
+      text:
+        de-DE: Umschalttaste und zwei Finger auf oder ab zoomt an der Stelle unter dem Zeiger. Umschalttaste und Ziehen wählt weiter aus.
+        en-GB: Shift and two fingers up or down zooms at the spot under the pointer. Shift and dragging still selects.
+        cs-CZ: Shift a dva prsty nahoru nebo dolů mění přiblížení v místě pod ukazatelem. Shift a tažení dál vybírá.
+        es-ES: Mayúsculas y dos dedos arriba o abajo amplía en el punto bajo el puntero. Mayúsculas y arrastrar sigue seleccionando.
+        fr-FR: Maj et deux doigts vers le haut ou le bas zoome à l’endroit sous le pointeur. Maj et glisser sélectionne toujours.
+        it-IT: Maiusc e due dita su o giù ingrandisce nel punto sotto il puntatore. Maiusc e trascinare continua a selezionare.
+    - area: map
+      text:
+        de-DE: Wer die Taste loslässt, während die Karte noch ausrollt, dreht oder zoomt zu Ende, statt sie zu verschieben.
+        en-GB: If you let go of the key while the map still glides, it finishes turning or zooming instead of moving.
+        cs-CZ: Když klávesu pustíš, zatímco mapa ještě dojíždí, dokončí otáčení nebo přiblížení, místo aby se posunula.
+        es-ES: Si sueltas la tecla mientras el mapa aún se desliza, termina de girar o ampliar en vez de moverse.
+        fr-FR: Si tu lâches la touche pendant que la carte glisse encore, elle finit de tourner ou de zoomer au lieu de se déplacer.
+        it-IT: Se lasci il tasto mentre la mappa scorre ancora, finisce di ruotare o ingrandire invece di spostarsi.
 
 - version: 2.10.0
   summary:
