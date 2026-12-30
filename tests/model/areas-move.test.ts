@@ -77,8 +77,8 @@ test('an address book of 1.x moves into one area: every value is there, each ent
   // one area, what it is called, and who moderates it
   expect(areasIn(doc).map((a) => a.id)).toEqual([MAIN])
   expect(areaInfo(doc, MAIN)).toMatchObject({ name: '', owner: 'anna', at: 1700000000000, members: [{ person: 'anna', right: 'moderate' }] })
-  // it is her own area: called so for her, and hers for everybody else
-  expect(areaName(doc, areaInfo(doc, MAIN), 'anna')).toBe('Mein Bereich')
+  // it is her own area, and called after her, for her too
+  expect(areaName(doc, areaInfo(doc, MAIN), 'anna')).toBe('Bereich von Anna Becker')
   expect(areaName(doc, areaInfo(doc, MAIN), 'max')).toBe('Bereich von Anna Becker')
   viewAs(doc, { user: 'anna' })
   expect(rightIn(doc, MAIN)).toBe('moderate')
@@ -303,9 +303,9 @@ test('nobody said whose it is: the area belongs to whoever has the e-mail addres
   const max = toAreas(before(), [], undefined, mailMark(' Max@Example.org'))
   expect(areaInfo(max, MAIN).members).toEqual([{ person: 'max', right: 'moderate' }])
   expect(areaInfo(max, MAIN).owner).toBe('max')
-  // of several it is nobody's own, and of nobody: it is the first area, called as that
+  // of several it is nobody's own, and of nobody: it is called after all of them
   const two = toAreas(before(), ['anna', 'max'])
-  expect([areaInfo(two, MAIN).owner, areaName(two, areaInfo(two, MAIN), 'anna')]).toEqual([undefined, 'Adressbuch'])
+  expect([areaInfo(two, MAIN).owner, areaName(two, areaInfo(two, MAIN), 'anna')]).toEqual([undefined, 'Bereich von Anna Becker und Max'])
   // the super admins come first, and an address nobody has gives nobody
   expect(areaInfo(toAreas(before(), ['anna'], undefined, mailMark('max@example.org')), MAIN).members).toEqual([{ person: 'anna', right: 'moderate' }])
   expect(areaInfo(toAreas(before(), [], undefined, mailMark('niemand@example.org')), MAIN).members).toEqual([])

@@ -14,7 +14,7 @@ import { atLeast, isAreaId, isRight, MAIN, MEMBER, OF, ownAreaId, ownerOf, type 
 export type Member = { person: string; right: Right }
 export type AreaInfo = {
   id: string
-  /** '' for the first area and for one's own: the app has words for those */
+  /** '' if nobody gave it one: the app names it after who is in it (areaNames.ts) */
   name: string
   /** the name in every language it has one in, by code; the one of `name` comes first */
   names: Record<string, string>
