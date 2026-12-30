@@ -20,9 +20,8 @@ import { ChoiceRow, SwitchRow } from './calendar/setting-row'
 import { Controls } from './MainViewSwitch'
 import { OptionGroup, PickBadge, ViewOptions } from './ViewOptions'
 import { areaName, areaWho } from '@/model/areaNames'
-import { useUi } from '@/state/ui'
 import { Choosing } from './Choosing'
-import { openMenuFor, PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
+import { PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { computeLayout, dragSimulation, fitView } from './graphLayout'
 import { FRAME_PAD, PART_GAP, radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
 import { areasIn, paleArea } from '@/model/areas/list'
@@ -610,13 +609,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     }
     drag.current = null
     if (!d) return
-    if (d.mark && d.moved) {
-      // what is chosen gets its menu where the mouse was let go
-      markRef.current!.style.display = 'none'
-      const chosen = useUi.getState().picked
-      if (chosen.length) openMenuFor(chosen, e.clientX, e.clientY)
-      return
-    }
+    if (d.mark && d.moved) return void (markRef.current!.style.display = 'none')
     if (d.kind === 'node') {
       const n = st.nodes.get(d.id!)
       const sim = st.sim

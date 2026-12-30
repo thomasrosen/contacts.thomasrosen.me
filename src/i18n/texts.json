@@ -17939,14 +17939,6 @@
       "fr-FR": "Désélectionner",
       "it-IT": "Deseleziona"
     },
-    "personActions.deselect-all": {
-      "de-DE": "Alle abwählen",
-      "en-GB": "Deselect All",
-      "cs-CZ": "Zrušit výběr všech",
-      "es-ES": "Deseleccionar todo",
-      "fr-FR": "Tout désélectionner",
-      "it-IT": "Deseleziona tutto"
-    },
     "personActions.open-beside": {
       "de-DE": "Daneben öffnen",
       "en-GB": "Open Beside",
@@ -17970,14 +17962,6 @@
       "es-ES": "Seleccionar todo",
       "fr-FR": "Tout sélectionner",
       "it-IT": "Seleziona tutto"
-    },
-    "personActions.work-on-selected": {
-      "de-DE": "Ausgewählte verbinden, zusammenführen oder gemeinsam bearbeiten",
-      "en-GB": "Connect, merge or edit the selected ones together",
-      "cs-CZ": "Vybrané propojit, sloučit nebo upravit společně",
-      "es-ES": "Conectar, fusionar o editar juntos los seleccionados",
-      "fr-FR": "Relier, fusionner ou modifier ensemble la sélection",
-      "it-IT": "Collega, unisci o modifica insieme i selezionati"
     },
     "personHistory.about": {
       "de-DE": "Stände aus den täglichen Server-Backups. Wiederherstellen ersetzt die aktuellen Angaben. Einzelne Felder haben zusätzlich ihren eigenen Verlauf (ⓘ).",

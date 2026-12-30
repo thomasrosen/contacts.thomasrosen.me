@@ -17,7 +17,7 @@ Sous « Options d’affichage » > « Espaces », chaque espace peut être désa
 
 ## Sélectionner plusieurs
 
-Trace un rectangle avec la souris sur le fond : personnes, photos, fichiers et autres choses qui s’y trouvent sont sélectionnés. Au relâchement, leur menu s’ouvre, avec « Ajouter à un espace » et « Nouvel espace ». Le reste est sous [Sélectionner](help:select).
+Trace un rectangle avec la souris sur le fond : personnes, photos, fichiers et autres choses qui s’y trouvent sont sélectionnés. Un clic droit sur l’un d’eux ouvre le menu pour tous, avec « Ajouter à un espace » et « Nouvel espace ». Le reste est sous [Sélectionner](help:select).
 
 C’est pareil dans les arbres généalogiques et les organigrammes, où la vue se déplace avec deux doigts, la molette ou le bouton du milieu. Sur la carte, trace le rectangle en maintenant Maj.
 

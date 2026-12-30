@@ -10,6 +10,48 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.12.0
+  summary:
+    de-DE: Nach dem Auswählen geht das Menü nicht mehr von selbst auf. Es kommt mit einem Rechtsklick oder einem Klick auf die blaue Anzahl unten.
+    en-GB: The menu no longer opens by itself after selecting. It comes with a right click or a click on the blue count at the bottom.
+    cs-CZ: Po výběru se nabídka už neotevírá sama. Otevře ji pravé tlačítko nebo kliknutí na modrý počet dole.
+    es-ES: El menú ya no se abre solo después de seleccionar. Aparece con un clic derecho o con un clic en el número azul de abajo.
+    fr-FR: Le menu ne s’ouvre plus tout seul après une sélection. Il vient avec un clic droit ou un clic sur le nombre bleu en bas.
+    it-IT: Dopo la selezione il menu non si apre più da solo. Arriva con un clic destro o un clic sul numero blu in basso.
+  changes:
+    - area: general
+      text:
+        de-DE: Das Menü der blauen Anzahl gilt für alles Ausgewählte. „Zusammen öffnen“ zeigt Personen und Organisationen groß, zum Verbinden, Zusammenführen und Bearbeiten.
+        en-GB: The menu of the blue count is for everything selected. “Open Together” shows people and organisations large, to connect, merge and edit them.
+        cs-CZ: Nabídka modrého počtu platí pro vše vybrané. „Otevřít společně“ ukáže osoby a organizace ve velkém, k propojení, sloučení a úpravám.
+        es-ES: El menú del número azul vale para todo lo seleccionado. “Abrir juntos” muestra personas y organizaciones en grande, para conectarlas, fusionarlas y editarlas.
+        fr-FR: Le menu du nombre bleu vaut pour toute la sélection. « Ouvrir ensemble » montre personnes et organisations en grand, pour les relier, fusionner et modifier.
+        it-IT: Il menu del numero blu vale per tutta la selezione. “Apri insieme” mostra persone e organizzazioni in grande, per collegarle, unirle e modificarle.
+    - area: general
+      text:
+        de-DE: "„Auswahl aufheben“ gibt es nur noch an einer Stelle: als roten Knopf neben der Anzahl."
+        en-GB: "“Clear Selection” is now in one place only: the red button next to the count."
+        cs-CZ: "„Zrušit výběr“ je teď jen na jednom místě: červené tlačítko vedle počtu."
+        es-ES: "“Anular selección” está ahora en un solo sitio: el botón rojo junto al número."
+        fr-FR: "« Annuler la sélection » n’est plus qu’à un seul endroit : le bouton rouge à côté du nombre."
+        it-IT: "“Annulla selezione” ora è in un solo posto: il pulsante rosso accanto al numero."
+    - area: map
+      text:
+        de-DE: In einer Gruppe ist nur das Bild blau umrandet, das wirklich ausgewählt ist, nicht mehr die ganze Gruppe.
+        en-GB: In a group only the picture that is really selected has a blue edge, no longer the whole group.
+        cs-CZ: Ve skupině má modrý okraj jen obrázek, který je opravdu vybraný, už ne celá skupina.
+        es-ES: En un grupo solo tiene borde azul la imagen realmente seleccionada, ya no todo el grupo.
+        fr-FR: Dans un groupe, seule l’image vraiment sélectionnée a un bord bleu, et non plus tout le groupe.
+        it-IT: In un gruppo ha il bordo blu solo l’immagine davvero selezionata, non più tutto il gruppo.
+    - area: general
+      text:
+        de-DE: Nach dem Neuladen ist zu sehen, was noch ausgewählt ist.
+        en-GB: After a reload you see what is still selected.
+        cs-CZ: Po opětovném načtení je vidět, co je pořád vybrané.
+        es-ES: Al recargar se ve lo que sigue seleccionado.
+        fr-FR: Après un rechargement, on voit ce qui est encore sélectionné.
+        it-IT: Dopo un ricaricamento si vede che cosa è ancora selezionato.
+
 - version: 2.11.0
   summary:
     de-DE: Mit der Umschalttaste und zwei Fingern auf dem Trackpad zoomt die Karte.

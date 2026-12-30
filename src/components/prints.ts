@@ -28,10 +28,10 @@ function sizeOf(m: Shown, side: number) {
   return (m.h || 3) > (m.w || 4) ? { w: side, h: longer } : { w: longer, h: side }
 }
 
-function print(m: Shown, below: boolean, side: number) {
+function print(m: Shown, below: boolean, side: number, chosen: boolean) {
   const img = document.createElement('img')
   const { w, h } = sizeOf(m, side)
-  img.className = 'map-print'
+  img.className = 'map-print' + (chosen ? ' is-selected' : '')
   img.alt = ''
   img.draggable = false
   if (!below) img.dataset.media = m.id
@@ -43,8 +43,8 @@ function print(m: Shown, below: boolean, side: number) {
   return img
 }
 
-/** One photo, or a stack of them (newest first). */
-export function printsEl(list: Shown[], count: number, onClick: (img: HTMLElement) => void, side = SIDE) {
+/** One photo, or a stack of them (newest first). `chosen`: which of them are marked, each by itself. */
+export function printsEl(list: Shown[], count: number, onClick: (img: HTMLElement) => void, side = SIDE, chosen: (m: Shown) => boolean = () => false) {
   const top = list[0]
   const el = document.createElement('div')
   el.className = 'map-photo'
@@ -56,12 +56,12 @@ export function printsEl(list: Shown[], count: number, onClick: (img: HTMLElemen
   lift.style.setProperty('--size', String(pick([0.9, 1, 1.1], top.id, 5)))
   // two more look out from under the newest
   list.slice(1, 3).forEach((m, i) => {
-    const under = print(m, true, side)
+    const under = print(m, true, side, chosen(m))
     under.classList.add('is-under')
     under.style.setProperty('--fan', `${i ? 10 : -9}deg`)
     lift.appendChild(under)
   })
-  const img = print(top, false, side)
+  const img = print(top, false, side, chosen(top))
   lift.appendChild(img)
   if (count > 1) lift.appendChild(countEl(count))
   lift.addEventListener('click', (e) => {

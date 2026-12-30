@@ -15,9 +15,12 @@ Presque tout se sélectionne : personnes, organisations, lieux, événements, fa
 | Commande ou Ctrl et clic | celui-ci s’ajoute ou s’enlève |
 | Commande ou Ctrl et A | tout dans la vue sous le pointeur, même ce qui n’apparaît qu’en défilant |
 | Option (Alt) et clic, ou clic droit | le menu, avec « Sélectionner » et « Ajouter à un espace » |
-| Échap ou un simple clic | annule la sélection |
+| clic sur le nombre bleu en bas | le même menu pour toute la sélection |
+| Échap, un simple clic ou le bouton rouge à côté du nombre | annule la sélection |
 
 Sur le téléphone : appui long, puis « Sélectionner ».
+
+Sur la carte, Commande ou Ctrl et clic sur un groupe sélectionne tout ce groupe. Si une seule personne y est sélectionnée, seule son image a un bord bleu, si elle est parmi les trois visibles.
 
 Maintiens Commande ou Ctrl un instant : une ligne en tirets montre de quelle vue il s’agit, la liste, la grande vue ou le côté droit. Ce que la recherche ou les « Options d’affichage » masquent n’est pas sélectionné.
 
@@ -28,14 +31,14 @@ Maj, Commande ou Ctrl en glissant : le rectangle s’ajoute à la sélection. Su
 L’endroit où commence le glissement décide :
 
 - Dans un document, une note ou un fait, tu ne sélectionnes que du texte, et seulement dans ce texte.
-- Partout ailleurs, tu ne sélectionnes que des objets entiers. Les libellés, noms de villes et nombres de l’app ne se marquent pas.
+- Ailleurs, seulement des objets entiers. Les libellés, noms de villes et nombres de l’app ne se marquent pas.
 
-Commande ou Ctrl et A dans un document ou un champ marque tout son texte. Le texte copié est du Markdown, avec des [mentions](help:mentions) comme `@{ID|mots}`.
+Commande ou Ctrl et A marque tout le texte d’un document ou champ. Copié, c’est du Markdown, avec des [mentions](help:mentions) comme `@{ID|mots}`.
 
 ## Ce que tu peux en faire
 
 - Tout mettre dans un autre espace : [photos et fichiers](help:area-files), [saisies](help:area-entries), [graphe](help:area-graph)
-- Ouvrir ensemble, relier ou fusionner des personnes et des organisations
+- Relier, fusionner ou modifier ensemble des personnes et des organisations : « Ouvrir ensemble » dans le menu
 
 ## Ce qui ne marche pas
 

@@ -618,7 +618,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   cursor: pointer;
 }
 .map-pin:hover,
-.map-pin.is-selected {
+.map-pin:has(.is-selected) {
   z-index: 5;
 }
 /* the marker itself is moved by the map: what grows a little under the mouse is inside it */
@@ -706,8 +706,8 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
     0 0 2px #fff,
     0 0 3px #fff;
 }
-.map-pin.is-selected :is(.map-avatar, .map-snap),
-.map-photo.is-selected .map-print:not(.is-under),
+:is(.map-avatar, .map-snap, .map-print).is-selected,
+.map-fold.is-selected,
 .map-sheet.is-selected .map-fold {
   box-shadow:
     0 0 0 2.5px #fff,

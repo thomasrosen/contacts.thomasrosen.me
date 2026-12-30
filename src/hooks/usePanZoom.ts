@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { openMenuFor, personMenuBusy } from '@/components/PersonActions'
+import { personMenuBusy } from '@/components/PersonActions'
 import { useAllPicks } from '@/components/picks'
 import { useApp } from '@/context'
-import { useUi } from '@/state/ui'
 
 /*
  * Moving and zooming a drawing in the main area (family tree, org chart), as on Apple devices:
@@ -241,11 +240,8 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
     const at = pointers.current.get(e.pointerId)
     if (!at || !pointers.current.delete(e.pointerId)) return
     if (mark.current?.moved) {
-      // who is chosen gets their menu where the mouse was let go
       endMark()
       tap.current = lastTap.current = null
-      const chosen = useUi.getState().picked
-      if (chosen.length) openMenuFor(chosen, e.clientX, e.clientY)
       return
     }
     mark.current = null

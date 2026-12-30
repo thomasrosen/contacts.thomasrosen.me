@@ -15,9 +15,12 @@ Auswählen lässt sich fast alles: Personen, Organisationen, Orte, Termine, Fakt
 | Befehlstaste oder Strg und Klick | dieses eine kommt dazu oder fällt weg |
 | Befehlstaste oder Strg und A | alles in der Ansicht unter dem Zeiger, auch was erst beim Scrollen zu sehen ist |
 | Wahltaste (Alt) und Klick, oder Rechtsklick | das Menü, mit „Auswählen“ und „Zu Bereich hinzufügen“ |
-| Escape oder ein einfacher Klick | hebt die Auswahl auf |
+| Klick auf die blaue Anzahl unten | dasselbe Menü für alles Ausgewählte |
+| Escape, ein einfacher Klick oder der rote Knopf neben der Anzahl | hebt die Auswahl auf |
 
 Am Handy: lange drücken, dann „Auswählen“.
+
+Auf der Karte wählen Befehlstaste oder Strg und ein Klick auf eine Gruppe alle darin aus. Ist nur jemand daraus ausgewählt, ist auch nur dieses Bild blau umrandet. Gehört es nicht zu den drei sichtbaren, bleibt die Gruppe ohne Rand.
 
 Hältst du die Befehlstaste oder Strg kurz gedrückt, zeigt eine gestrichelte Linie, um welche Ansicht es geht: Liste, große Ansicht oder rechte Seite. Was Suche oder „Darstellung“ ausblenden, wird nicht ausgewählt.
 
@@ -35,7 +38,7 @@ Befehlstaste oder Strg und A in einem Dokument oder Eingabefeld markiert dort de
 ## Was du damit tun kannst
 
 - Alles in einen weiteren Bereich legen: [Fotos und Dateien](help:area-files), [Einträge](help:area-entries), [Graph](help:area-graph)
-- Personen und Organisationen zusammen öffnen, verbinden oder zusammenführen
+- Personen und Organisationen verbinden, zusammenführen oder gemeinsam bearbeiten: im Menü „Zusammen öffnen“
 
 ## Was nicht geht
 

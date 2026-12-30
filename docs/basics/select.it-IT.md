@@ -15,9 +15,12 @@ Si può selezionare quasi tutto: persone, organizzazioni, luoghi, eventi, fatti,
 | Comando o Ctrl e clic | questo si aggiunge o si toglie |
 | Comando o Ctrl e A | tutto nella vista sotto il puntatore, anche ciò che si vede solo scorrendo |
 | Opzione (Alt) e clic, o clic destro | il menu, con “Seleziona” e “Aggiungi a un’area” |
-| Esc o un semplice clic | annulla la selezione |
+| clic sul numero blu in basso | lo stesso menu per tutta la selezione |
+| Esc, un semplice clic o il pulsante rosso accanto al numero | annulla la selezione |
 
 Sul telefono: tieni premuto, poi “Seleziona”.
+
+Sulla mappa Comando o Ctrl e clic su un gruppo seleziona tutto ciò che contiene. Se è selezionata una sola persona, solo la sua immagine ha il bordo blu. Se non è tra le tre visibili, il gruppo non ha bordo.
 
 Tieni premuto un attimo Comando o Ctrl: una linea tratteggiata mostra di quale vista si tratta, l’elenco, la vista grande o il lato destro. Ciò che la ricerca o le “Opzioni di visualizzazione” nascondono non viene selezionato.
 
@@ -35,7 +38,7 @@ Comando o Ctrl e A in un documento o campo di testo evidenzia tutto il suo testo
 ## Che cosa puoi farne
 
 - Mettere tutto in un’altra area: [foto e file](help:area-files), [inserimenti](help:area-entries), [grafo](help:area-graph)
-- Aprire insieme, collegare o unire persone e organizzazioni
+- Collegare, unire o modificare insieme persone e organizzazioni: “Apri insieme” nel menu
 
 ## Cosa non si può
 

@@ -132,12 +132,45 @@ test('Mit der Umschalttaste ein Rechteck ziehen wählt aus, was darin liegt, und
   await page.mouse.up()
   await page.keyboard.up('Shift')
   await expect(page.locator('[data-slot=choosing]')).toBeHidden()
+  // the menu waits until it is asked for
   const menu = page.getByRole('menu')
+  await expect(page.getByRole('button', { name: '2 ausgewählt' })).toBeVisible()
+  await expect(menu).toHaveCount(0)
+  await page.getByRole('button', { name: '2 ausgewählt' }).click()
+  await expect(menu.getByRole('menuitem', { name: 'Zusammen öffnen' })).toBeVisible()
   await expect(menu.getByText(`Anna ${family}`)).toBeVisible()
   await expect(menu.getByText(`Ben ${family}`)).toBeVisible()
   await expect(menu.getByText(`Clara ${family}`)).toHaveCount(0)
   await expect(menu.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' })).toBeVisible()
   expect(await page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('ui')!).state.mapCamera))).toBe(before)
+})
+
+test('In einer Gruppe ist nur markiert, wer ausgewählt ist, und niemand, wenn man ihn dort nicht sieht', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'keine Tasten')
+  const at = somewhere()
+  const { ids } = await people(['Anna', 'Ben', 'Clara', 'David'].map((name, i) => ({ name, spot: metres(at, 6000 * (i - 1.5), 0) })))
+  const d = await device()
+  for (const id of ids) addAddress(d.doc, 'test', id, addressAtSpot(d.doc, 'test', { geo: metres(at, 0, 6000) }))
+  await d.close()
+  await openApp(page, ids[0], { view: 'map', ui: { mapCamera: { center: at, zoom: 11, bearing: 0, pitch: 0 } } })
+  const alone = (id: string) => page.locator(`.map-pin[data-people="${id}"]`), marked = '.map-avatar.is-selected'
+  const group = page.locator('.map-pin', { has: page.locator('.map-count') })
+  await expect(group.locator('.map-avatar')).toHaveCount(3)
+  let seen = 0
+  for (const id of ids) {
+    await alone(id).click({ modifiers: ['Control'] })
+    await expect(alone(id).locator(marked)).toHaveCount(1)
+    const n = await group.locator(marked).count()
+    expect(n).toBeLessThanOrEqual(1)
+    seen += n
+    await alone(id).click({ modifiers: ['Control'] })
+    await expect(page.locator(marked)).toHaveCount(0)
+  }
+  expect(seen).toBe(3)
+  // the group itself is chosen with everybody in it
+  await group.click({ modifiers: ['Control'] })
+  await expect(page.locator(marked)).toHaveCount(3 + 4)
+  await expect(page.getByRole('button', { name: '4 ausgewählt' })).toBeVisible()
 })
 
 test('Trackpad: zwei Finger schieben und drehen die Karte, mit Alt kippt sie, und Alt mit Klick bleibt das Menü', async ({ page, isMobile }) => {
