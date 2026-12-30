@@ -55,7 +55,7 @@ export type SignLook = {
   dark: boolean
   /** how wide the edge around it is */
   rim?: number
-  /** with a point below */
+  /** with a point below, all in one piece: never with an edge */
   needle?: boolean
   /** a picture is lightly tinted with the colour, so that a small one still belongs to the others */
   tint?: boolean
@@ -102,15 +102,19 @@ function glyph(c: Ctx, s: Sign, x: number, y: number, size: number, ink: string)
 export function drawSign(c: Ctx, s: Sign, x: number, y: number, size: number, look: SignLook, picture?: HTMLImageElement) {
   const { dark, rim = 0, needle, tint, rough, bare } = look, shades = shadesOf(s.mark, dark), side = size - 2 * rim
   c.save()
-  const fill = c.createLinearGradient(0, y - side / 2, 0, y + side / 2)
-  fill.addColorStop(0, shades.top)
-  fill.addColorStop(1, shades.bottom)
+  const from = (top: number, bottom: number) => {
+    const g = c.createLinearGradient(0, top, 0, bottom)
+    g.addColorStop(0, shades.top)
+    g.addColorStop(1, shades.bottom)
+    return g
+  }
+  const fill = from(y - side / 2, y + side / 2)
   if (needle) {
-    // the point has the colour of the edge
     c.save()
     c.translate(x, y)
     c.scale(size, size)
-    c.fillStyle = rim ? shades.rim : fill
+    // it is scaled along
+    c.fillStyle = from(-0.5, 0.5)
     c.fill(outline(s.org))
     c.restore()
   } else if (rim && !rough) {
@@ -121,7 +125,9 @@ export function drawSign(c: Ctx, s: Sign, x: number, y: number, size: number, lo
   // what follows lies on it, without a shadow of its own
   c.shadowColor = 'transparent'
   if (rough) c.globalAlpha *= 0.72
-  head(c, s.org, x, y, side)
+  // on a needle a picture leaves a ring in its colour, so that head and point stay one
+  const inner = needle && picture ? side * 0.88 : side
+  head(c, s.org, x, y, inner)
   if (picture) {
     c.save()
     c.clip()
@@ -129,7 +135,7 @@ export function drawSign(c: Ctx, s: Sign, x: number, y: number, size: number, lo
     c.fillRect(x - size, y - size, size * 2, size * 2)
     c.imageSmoothingQuality = 'high'
     // a logo is shown whole, a photo fills it
-    const { naturalWidth: w, naturalHeight: h } = picture, scale = (s.org ? Math.min : Math.max)(side / w, side / h)
+    const { naturalWidth: w, naturalHeight: h } = picture, scale = (s.org ? Math.min : Math.max)(inner / w, inner / h)
     c.drawImage(picture, x - (w * scale) / 2, y - (h * scale) / 2, w * scale, h * scale)
     if (tint) {
       c.globalAlpha *= 0.22
@@ -139,8 +145,8 @@ export function drawSign(c: Ctx, s: Sign, x: number, y: number, size: number, lo
     c.restore()
   } else {
     c.fillStyle = fill
-    c.fill()
-    if (!bare) glyph(c, s, x, y, side, shades.ink)
+    if (!needle) c.fill()
+    if (!bare) glyph(c, s, x, y, needle ? side * 0.92 : side, shades.ink)
   }
   if (rough) {
     // a dashed edge: somewhere around here
@@ -178,9 +184,9 @@ export function signFace(s: Sign, size: number, dark: boolean) {
 
 // ---------------------------------------------------------------- the needle on a map
 
-/** The side of its head, and the edge around it. */
-export const NEEDLE = 58
-const RIM = 3.2, ROOM = 10
+/** The side of its head, and the room for its shadow. */
+export const NEEDLE = 56
+const ROOM = 10
 /** From the middle of the spot up to the point: it stands on the edge of a small dot. */
 const DOT = 9
 /** So high is all of it above the spot. */
@@ -203,7 +209,7 @@ export function needleEl(s: Sign, dark: boolean, { name = '', tag = 'div' }: { n
     c.shadowColor = 'rgba(0,0,0,.38)'
     c.shadowBlur = 5 * 3
     c.shadowOffsetY = 1.5 * 3
-    drawSign(c, s, wide / 2, ROOM + NEEDLE / 2, NEEDLE, { dark, rim: RIM, needle: true }, pictureOf(s, draw))
+    drawSign(c, s, wide / 2, ROOM + NEEDLE / 2, NEEDLE, { dark, needle: true }, pictureOf(s, draw))
     c.restore()
   }
   draw()

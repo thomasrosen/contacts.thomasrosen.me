@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.15.1
+- version: 2.15.2
   summary:
     de-DE: Scrollen zoomt die Karte wieder, mit dem Mausrad und mit zwei Fingern auf dem Trackpad.
     en-GB: Scrolling zooms the map again, with the mouse wheel and with two fingers on the trackpad.
@@ -27,6 +27,24 @@
         es-ES: Para mover el mapa, arrástralo. Girar con dos dedos e inclinar con Opción (Alt) siguen igual.
         fr-FR: Pour déplacer la carte, fais-la glisser. Tourner avec deux doigts et incliner avec Option (Alt) restent.
         it-IT: Per spostare la mappa, trascinala. Ruotare con due dita e inclinare con Opzione (Alt) restano.
+
+- version: 2.15.1
+  summary:
+    de-DE: Die große Nadel auf der Karte ist jetzt aus einem Stück, in der vollen Farbe ihrer Kategorie.
+    en-GB: The large pin on the map is now one piece, in the full colour of its label.
+    cs-CZ: Velký špendlík na mapě je teď z jednoho kusu, v plné barvě své kategorie.
+    es-ES: El alfiler grande del mapa es ahora de una sola pieza, con todo el color de su categoría.
+    fr-FR: La grande épingle sur la carte est maintenant d’une seule pièce, dans la pleine couleur de sa catégorie.
+    it-IT: Il grande spillo sulla mappa è ora di un solo pezzo, nel colore pieno della sua categoria.
+  changes:
+    - area: map
+      text:
+        de-DE: Den hellen oder dunklen Rand haben nur noch die kleinen Zeichen. Die Nadel sieht aus wie auf der Seite eines Orts.
+        en-GB: Only the small signs still have the light or dark edge. The pin looks as it does on the page of a place.
+        cs-CZ: Světlý nebo tmavý okraj mají už jen malé značky. Špendlík vypadá jako na stránce místa.
+        es-ES: Solo los signos pequeños conservan el borde claro u oscuro. El alfiler se ve como en la página de un lugar.
+        fr-FR: Seuls les petits signes gardent le bord clair ou sombre. L’épingle est la même que sur la page d’un lieu.
+        it-IT: Solo i segni piccoli hanno ancora il bordo chiaro o scuro. Lo spillo è come nella pagina di un luogo.
 
 - version: 2.15.0
   summary:
