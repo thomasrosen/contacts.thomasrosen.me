@@ -4,6 +4,8 @@ import { extraOf, linesToText, addressLines, partsOf } from '../address'
 import { uid } from '../ids'
 import { docIndex } from './links'
 import { handleOf } from './profiles'
+import { mayWrite, viewerOf } from '../areas/rights'
+import { areaOfEntry, intoArea, routed } from '../areas/route'
 import { getRoots, KIND, type YThing, type YProp, type HistoryItem } from '../schema'
 import { wordText } from '../words'
 
@@ -22,7 +24,16 @@ export const getThing = (doc: Y.Doc, id: string | undefined) => (id ? getRoots(d
 /** The id of a thing: its key in the document. */
 export const thingIdOf = (t: YThing | undefined) => t?._item?.parentSub ?? undefined
 export const kindOf = (t: YThing | undefined) => (t?.get('kind') as string) ?? ''
-export const isDeleted = (t: YThing | undefined) => !t || !!t.get('deletedAt')
+/**
+ * Whether whoever looks has anything of it: an object all of whose entries are in areas they are not in is
+ * an empty shell, and for them it is not there. What they made themselves and have not filled yet is.
+ */
+export function isSeen(t: YThing): boolean {
+  if ((t.get('props') as Y.Map<YProp> | undefined)?._map.size) return true
+  const viewer = t.doc && viewerOf(t.doc)
+  return !viewer || t.get('createdBy') === viewer.user
+}
+export const isDeleted = (t: YThing | undefined) => !t || !!t.get('deletedAt') || !isSeen(t)
 
 /**
  * Edits by the same person within this window keep the first stamp: every overwritten value stays
@@ -53,11 +64,17 @@ export type PropInit = { value?: string; label?: string; comment?: string; text?
 
 export function createThing(doc: Y.Doc, user: string, kind: string, props: ({ key: string } & PropInit)[] = [], id: string = uid((x) => getRoots(doc).things.has(x))) {
   doc.transact(() => {
-    const t = new Y.Map<unknown>()
-    getRoots(doc).things.set(id, t)
-    t.set('kind', kind)
-    t.set('createdAt', Date.now())
-    t.set('createdBy', user)
+    const { things } = getRoots(doc)
+    // never a second shell under an id: it would take the place of the first, for everybody, with all that is in it
+    let t = things.get(id)
+    if (!t) {
+      t = new Y.Map<unknown>()
+      things.set(id, t)
+      t.set('kind', kind)
+      t.set('props', new Y.Map<YProp>())
+      t.set('createdAt', Date.now())
+      t.set('createdBy', user)
+    }
     stamp(t, user)
     for (const p of props) addPropRaw(t, user, p.key, p)
   })
@@ -137,9 +154,30 @@ export const val = (t: YThing | undefined, key: string) => {
   return best
 }
 
+/** The areas an object has live entries in, as far as whoever looks has them. */
+export function areasOf(t: YThing | undefined): string[] {
+  const out = new Set<string>()
+  for (const p of (t?.get('props') as Y.Map<YProp> | undefined)?.values() ?? []) {
+    if (p.get('deletedAt')) continue
+    const area = areaOfEntry(p)
+    if (area) out.add(area)
+  }
+  return [...out]
+}
+/**
+ * Where a new entry of an object goes: where the object is already and whoever looks may write, the area
+ * that is worked in first; nothing there yet: the area that is worked in.
+ */
+export function areaForNew(t: YThing): string {
+  const doc = t.doc!, r = routed(doc)
+  if (r.into) return r.into
+  const there = areasOf(t).filter((a) => mayWrite(doc, a))
+  return !there.length || there.includes(r.working) ? r.working : there[0]
+}
+
 export function addPropRaw(t: YThing, user: string, key: string, init: PropInit = {}) {
   const props = propsMap(t), id = uid((x) => props.has(x)), p = new Y.Map<unknown>()
-  props.set(id, p)
+  intoArea(t.doc!, areaForNew(t), () => props.set(id, p))
   p.set('key', key)
   p.set('value', init.text ? new Y.Text(init.value ?? '') : (init.value ?? ''))
   if (init.label) p.set('label', init.label)

@@ -1,15 +1,17 @@
 import * as Y from 'yjs'
 import { isPermission, type Permission } from '../api/permissions'
+import { ownRoot, scopeOfRoot } from './areas/scope'
 import { getThing, isDeleted, kindOf, resolveWho } from './ops'
 import { KIND } from './schema'
 
 /*
  * API keys: with one, a program (an AI over MCP, src/server/mcp.ts) acts in the address book as a person.
  *
- * They are kept in the address book (root `apiKeys`), so every signed-in device can manage them, but only
- * as a hash: the key itself is shown once, on the device that made it, and is nowhere after that. This file
- * only reads, for the server too. Making and changing them is in apiKeysEdit.ts, which only runs in the
- * browser, for whoever is signed in with the password. Neither the API nor the MCP server knows of them.
+ * They are kept in the address book, where only the account they belong to has them (root `@<person>/apiKeys`,
+ * src/model/areas/scope.ts): every device of that person can manage them, and the server reads them. A key
+ * always acts as the person whose it is. Only a hash is kept: the key itself is shown once, on the device that
+ * made it, and is nowhere after that. This file only reads, for the server too. Making and changing them is
+ * in apiKeysEdit.ts, which only runs in the browser. Neither the API nor the MCP server knows of them.
  */
 
 export const API_KEYS = 'apiKeys'
@@ -28,7 +30,7 @@ export type ApiKey = {
   hash: string
   /** its last letters, to tell them apart */
   hint: string
-  /** the person whose doing it is */
+  /** the person whose doing it is: always the one whose key it is */
   actsAs: string
   permissions: Permission[]
   expiresAt: number
@@ -41,11 +43,19 @@ export type ApiKey = {
   revokedBy?: string
 }
 
-export const keysMap = (doc: Y.Doc) => doc.getMap<Y.Map<unknown>>(API_KEYS)
+/** The keys of somebody. */
+export const keysMap = (doc: Y.Doc, person: string) => doc.getMap<Y.Map<unknown>>(ownRoot(person, API_KEYS))
+/** Whether a root holds keys, and whose. */
+export const keysOwner = (root: string) => (root.endsWith(`/${API_KEYS}`) ? scopeOfRoot(root)?.replace(/^@/, '') : undefined)
+/** All this document has: [whose, id, the key]. A device has only its own, a server those of everybody. */
+function keysIn(doc: Y.Doc): [string, string, unknown][] {
+  const owners = [...doc.share.keys()].flatMap((root) => keysOwner(root) ?? [])
+  return owners.flatMap((person) => [...keysMap(doc, person)].map(([id, m]): [string, string, unknown] => [person, id, m]))
+}
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
-function read(doc: Y.Doc, id: string, m: unknown): ApiKey | undefined {
+function read(doc: Y.Doc, owner: string, id: string, m: unknown): ApiKey | undefined {
   if (!(m instanceof Y.Map) || !/^[0-9a-f]{64}$/.test(str(m.get('hash')))) return undefined
   const createdAt = num(m.get('createdAt')), list = m.get('permissions')
   return {
@@ -54,7 +64,8 @@ function read(doc: Y.Doc, id: string, m: unknown): ApiKey | undefined {
     note: str(m.get('note')),
     hash: str(m.get('hash')),
     hint: str(m.get('hint')),
-    actsAs: resolveWho(doc, m.get('actsAs')),
+    // whatever was written into it: a key is its owner's
+    actsAs: resolveWho(doc, owner),
     permissions: Array.isArray(list) ? list.filter(isPermission) : [],
     expiresAt: Math.min(num(m.get('expiresAt')), createdAt + MAX_DAYS * DAY),
     createdAt,
@@ -66,7 +77,7 @@ function read(doc: Y.Doc, id: string, m: unknown): ApiKey | undefined {
   }
 }
 /** All of them, the newest first. */
-export const apiKeys = (doc: Y.Doc): ApiKey[] => [...keysMap(doc)].flatMap(([id, m]) => read(doc, id, m) ?? []).sort((a, b) => b.createdAt - a.createdAt)
+export const apiKeys = (doc: Y.Doc): ApiKey[] => keysIn(doc).flatMap(([owner, id, m]) => read(doc, owner, id, m) ?? []).sort((a, b) => b.createdAt - a.createdAt)
 
 /** Whether it still lets anybody in; whoever it acts as must be in the address book. */
 export function isLive(doc: Y.Doc, k: ApiKey, now = Date.now()) {

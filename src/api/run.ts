@@ -1,5 +1,6 @@
-import type * as Y from 'yjs'
+import * as Y from 'yjs'
 import type { Key } from '../i18n'
+import { keysOwner } from '../model/apiKeys'
 import { mediaKind, type ExifTag, type Media, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type TextPart } from '../model/media'
 import type { PilesOf } from '../model/mediaFar'
 import type { Pile } from '../model/piles'
@@ -137,14 +138,19 @@ export async function runAction(actions: Actions, c: Context, name: string, inpu
 }
 
 /** The last line of defence: an action that changed the API keys fails, and nothing it did is kept. */
-export const KEYS = 'apiKeys'
 function watchKeys(doc: Y.Doc) {
-  const keys = doc.getMap(KEYS)
   let touched = false
-  const see = (_: unknown, t: Y.Transaction) => void (touched ||= t.local)
-  keys.observeDeep(see)
+  const see = (t: Y.Transaction) => {
+    if (!t.local) return
+    for (const type of t.changed.keys()) {
+      let root = type as { _item: Y.Item | null }
+      while (root._item) root = root._item.parent as typeof root
+      if (keysOwner(Y.findRootTypeKey(root as Y.AbstractType<unknown>))) touched = true
+    }
+  }
+  doc.on('afterTransaction', see)
   return () => {
-    keys.unobserveDeep(see)
+    doc.off('afterTransaction', see)
     if (touched) throw new Error('An action changed the API keys')
   }
 }

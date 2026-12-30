@@ -205,7 +205,7 @@ async function make() {
   // what was made a moment ago would open to be filled in
   doc.transact(() => getRoots(doc).things.forEach((t) => t.set('createdAt', now - 400 * DAY)))
   // keys nobody has: only their hashes are kept
-  for (const [title, note, actsAs] of [['Claude auf dem Handy', 'Zum Diktieren', ME], ['Claude Code', '', ME], ['Claude für die Sternfreunde', '', 'jonas']]) await createApiKey(doc, ME, { title, note, actsAs, permissions: USUAL, expiresAt: now + 80 * DAY })
+  for (const [title, note] of [['Claude auf dem Handy', 'Zum Diktieren'], ['Claude Code', ''], ['Claude für die Sternfreunde', '']]) await createApiKey(doc, ME, { title, note, permissions: USUAL, expiresAt: now + 80 * DAY })
 
   // ---- the library: one picture for all photos
   let seq = 0

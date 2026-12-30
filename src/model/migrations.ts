@@ -33,7 +33,7 @@ export type Migration = {
 }
 
 export const MIGRATIONS: Migration[] = [
-  { id: 'v2-to-v3', since: '2026-12-12', needs: (doc) => needsMigration(doc) || getRoots(doc).meta.get('schemaVersion') !== SCHEMA_VERSION, run: migrate },
+  { id: 'v2-to-v3', since: '2026-12-12', needs: (doc) => needsMigration(doc) || getRoots(doc).book.get('schemaVersion') !== SCHEMA_VERSION, run: migrate },
   // early in the list: the steps below read a connection's dates
   { id: 'uniform-dates', since: '2026-12-22', needs: needsUniformDates, run: convertUniformDates },
   // not a conversion, but kept here so it runs at the same moment: missing default categories

@@ -13,7 +13,6 @@ import { numericDate, stampText } from '@/i18n/when'
 import { apiKeys, endingSoon, isLive, latestEnd, type ApiKey } from '@/model/apiKeys'
 import { changeApiKey, createApiKey, revokeApiKey, type KeySettings } from '@/model/apiKeysEdit'
 import { getThing, kindOf, whoName } from '@/model/ops'
-import { KIND } from '@/model/schema'
 import { apiKeyUse } from '@/model/sync'
 import { Segmented } from './calendar/segmented'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -24,7 +23,6 @@ import { Group } from './Grouped'
 import { HelpButton } from './Help'
 import { ListRow, RowText } from './ListRow'
 import { Notice } from './Notice'
-import { PersonPicker } from './PersonPicker'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -123,7 +121,7 @@ export function AiConnectDialog({ open, onOpenChange }: { open: boolean; onOpenC
               className="space-y-2"
               onSubmit={async (e) => {
                 e.preventDefault()
-                setSecret((await createApiKey(doc, user, { title, note, actsAs: user, permissions: USUAL, expiresAt: latestEnd() })).secret)
+                setSecret((await createApiKey(doc, user, { title, note, permissions: USUAL, expiresAt: latestEnd() })).secret)
               }}
             >
               <input className={inputClass} required aria-label={tr('common.title')} placeholder={tr('apiKeys.title-example')} value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -185,7 +183,7 @@ export function PermissionTable({ value, onChange }: { value: Permission[]; onCh
 
 /** What is said about a key; `createdAt` limits how long it can last. */
 function KeyForm({ value, createdAt, onChange }: { value: KeySettings; createdAt: number; onChange: (s: KeySettings) => void }) {
-  const { doc } = useApp()
+  const { doc, user } = useApp()
   const set = (s: Partial<KeySettings>) => onChange({ ...value, ...s })
   return (
     <>
@@ -197,7 +195,8 @@ function KeyForm({ value, createdAt, onChange }: { value: KeySettings; createdAt
           <input className={inputClass} aria-label={tr('apiKeys.note')} value={value.note} onChange={(e) => set({ note: e.target.value })} />
         </FormRow>
         <FormRow label={tr('apiKeys.acts-as')}>
-          <PersonPicker label={tr('apiKeys.acts-as')} exclude={[]} kinds={[KIND.person]} onPick={(id) => set({ actsAs: id })} triggerClass="flex min-w-0 items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-sm" trigger={<><ThingAvatar thing={getThing(doc, value.actsAs)} size={24} /> <span className="truncate">{whoName(doc, value.actsAs)}</span></>} />
+          {/* a key is always its owner's (src/model/apiKeys.ts) */}
+          <span className="flex min-w-0 items-center gap-2 px-3 py-1.5 text-sm"><ThingAvatar thing={getThing(doc, user)} size={24} /> <span className="truncate">{whoName(doc, user)}</span></span>
         </FormRow>
         <FormRow label={tr('apiKeys.until')}>
           <input type="date" className={inputClass} required aria-label={tr('apiKeys.until')} min={isoDay(Date.now())} max={isoDay(latestEnd(createdAt))} value={isoDay(value.expiresAt)} onChange={(e) => e.target.value && set({ expiresAt: endOfDay(e.target.value) })} />
@@ -212,7 +211,7 @@ function KeyForm({ value, createdAt, onChange }: { value: KeySettings; createdAt
 
 type Page = { at: 'list' } | { at: 'new' } | { at: 'edit'; id: string } | { at: 'made'; secret: string }
 
-const settingsOf = ({ title, note, actsAs, permissions, expiresAt }: KeySettings): KeySettings => ({ title, note, actsAs, permissions, expiresAt })
+const settingsOf = ({ title, note, permissions, expiresAt }: KeySettings): KeySettings => ({ title, note, permissions, expiresAt })
 
 /** Entwickler-Tools → "API-Schlüssel": all of them by whom they act as, to make, change and switch off. `first`: open this one. */
 export function ApiKeysDialog({ open, onOpenChange, first }: { open: boolean; onOpenChange: (o: boolean) => void; first?: string }) {
@@ -225,7 +224,7 @@ export function ApiKeysDialog({ open, onOpenChange, first }: { open: boolean; on
   const all = open ? apiKeys(doc) : [], k = page.at === 'edit' ? all.find((x) => x.id === page.id) : undefined
   const show = (to: Page) => {
     setPage(to)
-    setDraft(to.at === 'new' ? { title: '', note: '', actsAs: user, permissions: USUAL, expiresAt: latestEnd() } : to.at === 'edit' ? settingsOf(apiKeys(doc).find((x) => x.id === to.id)!) : null)
+    setDraft(to.at === 'new' ? { title: '', note: '', permissions: USUAL, expiresAt: latestEnd() } : to.at === 'edit' ? settingsOf(apiKeys(doc).find((x) => x.id === to.id)!) : null)
   }
   useEffect(() => {
     if (!open) return
