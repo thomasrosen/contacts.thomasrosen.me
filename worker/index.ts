@@ -106,6 +106,7 @@ export class AddressBook extends Server<Env> {
       leads: true,
       kind: 'relay',
       transaction: (f) => storage.transactionSync(f),
+      saved: () => storage.sync(),
       databaseBytes: () => storage.sql.databaseSize,
       // what is free: a Durable Object, and R2
       limits: { database: 1_000_000_000, files: 10_000_000_000 },

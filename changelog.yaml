@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.47.1
+  summary:
+    de-DE: Fakten lassen sich wieder über API und MCP anlegen. In großen Adressbüchern brauchte das so lange, dass der Server abbrach.
+    en-GB: Facts can be added through the API and MCP again. In large address books this took so long that the server gave up.
+    cs-CZ: Fakta jde zase přidávat přes API a MCP. Ve velkých adresářích to trvalo tak dlouho, že to server vzdal.
+    es-ES: Vuelve a ser posible añadir hechos por la API y MCP. En agendas grandes tardaba tanto que el servidor se rendía.
+    fr-FR: Les faits s’ajoutent de nouveau par l’API et MCP. Dans les grands carnets d’adresses, cela durait si longtemps que le serveur abandonnait.
+    it-IT: I fatti si possono di nuovo aggiungere tramite API e MCP. Nelle rubriche grandi ci voleva così tanto che il server rinunciava.
+  changes:
+    - area: facts
+      text:
+        de-DE: Ein neuer oder geänderter Fakt ist sofort gespeichert, auch in der App. Vorher dauerte das bei vielen Kontakten und Adressen eine halbe Minute.
+        en-GB: A new or changed fact is saved at once, in the app too. Before, this took half a minute with many contacts and addresses.
+        cs-CZ: Nový nebo změněný fakt se uloží hned, i v aplikaci. Dřív to při mnoha kontaktech a adresách trvalo půl minuty.
+        es-ES: Un hecho nuevo o cambiado se guarda al instante, también en la app. Antes tardaba medio minuto con muchos contactos y direcciones.
+        fr-FR: Un fait nouveau ou modifié est enregistré tout de suite, dans l’app aussi. Avant, cela prenait une demi-minute avec beaucoup de contacts et d’adresses.
+        it-IT: Un fatto nuovo o modificato viene salvato subito, anche nell’app. Prima ci voleva mezzo minuto con molti contatti e indirizzi.
+    - area: server
+      text:
+        de-DE: '„batch“ behält jeden fertigen Schritt, auch wenn ein späterer den Server zum Abbruch bringt.'
+        en-GB: '“batch” keeps every finished step, even if a later one makes the server give up.'
+        cs-CZ: '„batch“ si ponechá každý hotový krok, i když pozdější krok server shodí.'
+        es-ES: '“batch” conserva cada paso terminado, aunque uno posterior haga que el servidor se rinda.'
+        fr-FR: '« batch » garde chaque étape terminée, même si une étape suivante fait abandonner le serveur.'
+        it-IT: '“batch” conserva ogni passaggio concluso, anche se uno successivo fa rinunciare il server.'
+
 - version: 1.47.0
   summary:
     de-DE: Oben auf der Seite einer Person, Organisation oder eines Dings liegen Fotos und anderes rund um das Bild in der Mitte.

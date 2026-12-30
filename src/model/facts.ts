@@ -318,9 +318,11 @@ const SOURCED = ['givenName', 'familyName', 'name', 'title', 'adr', 'date']
 export function createFact(doc: Y.Doc, user: string, { text = '', about = [], draft }: { text?: string; /** whom it is about, where the sentence itself does not say it (their page) */ about?: string[]; draft?: Draft }): string {
   let id = ''
   const d = trimmed(draft ?? newDraft(text, about))
+  // read before anything is written: while something is being written, the lists of names, places and facts are made anew for every word (ops/links.ts)
+  const read = readDraft(doc, user, d)
   doc.transact(() => {
     id = createThing(doc, user, KIND.fact, [{ key: 'text', value: d.text }])
-    applyReading(doc, user, id, readDraft(doc, user, d, { id }), 'rules')
+    applyReading(doc, user, id, read, 'rules')
     sourceFor(doc, user, id, d.made)
   })
   return id

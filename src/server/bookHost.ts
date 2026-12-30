@@ -36,6 +36,11 @@ export type BookHost = {
   copies?: number
   /** all of it or nothing */
   transaction: <T>(f: () => T) => T
+  /**
+   * Done once everything written so far is safe, also if the server is stopped in the middle of the request. Only
+   * where that is not so by itself: Cloudflare keeps what a request writes together until it waits for something.
+   */
+  saved?: () => Promise<void>
   databaseBytes: () => number
   /** what takes space outside of the database, where this server can't know it */
   used?: () => Partial<Used>
