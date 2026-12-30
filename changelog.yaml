@@ -29,12 +29,12 @@
         it-IT: L’immagine del profilo è sempre al centro, nome e pulsanti sotto.
     - area: contacts
       text:
-        de-DE: Rundherum liegen Fotos, Dateien, Orte, Organisationen und nahe Personen, leicht schräg und immer am selben Platz. Ein Klick öffnet sie.
-        en-GB: Around it lie photos, files, places, organisations and close people, slightly askew and always in the same place. A click opens them.
-        cs-CZ: Kolem leží fotky, soubory, místa, organizace a blízcí lidé, lehce nakřivo a vždy na stejném místě. Kliknutí je otevře.
-        es-ES: Alrededor hay fotos, archivos, lugares, organizaciones y personas cercanas, algo inclinados y siempre en el mismo sitio. Un clic los abre.
-        fr-FR: Autour se trouvent des photos, des fichiers, des lieux, des organisations et des proches, légèrement de travers et toujours au même endroit. Un clic les ouvre.
-        it-IT: Intorno ci sono foto, file, luoghi, organizzazioni e persone vicine, leggermente storti e sempre nello stesso posto. Un clic li apre.
+        de-DE: Rundherum liegen Fotos im eigenen Format, Dateien mit Vorschau, Orte, Organisationen und nahe Personen, leicht schräg und immer am selben Platz. Ein Klick öffnet sie.
+        en-GB: Around it lie photos in their own format, files with a preview, places, organisations and close people, slightly askew and always in the same place. A click opens them.
+        cs-CZ: Kolem leží fotky ve svém formátu, soubory s náhledem, místa, organizace a blízcí lidé, lehce nakřivo a vždy na stejném místě. Kliknutí je otevře.
+        es-ES: Alrededor hay fotos en su formato, archivos con vista previa, lugares, organizaciones y personas cercanas, algo inclinados y siempre en el mismo sitio. Un clic los abre.
+        fr-FR: Autour se trouvent des photos dans leur format, des fichiers avec un aperçu, des lieux, des organisations et des proches, légèrement de travers et toujours au même endroit. Un clic les ouvre.
+        it-IT: Intorno ci sono foto nel loro formato, file con anteprima, luoghi, organizzazioni e persone vicine, leggermente storti e sempre nello stesso posto. Un clic li apre.
     - area: contacts
       text:
         de-DE: Fakten stehen am Computer in einer Spalte statt über die ganze Breite.

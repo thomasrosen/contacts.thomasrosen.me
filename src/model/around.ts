@@ -11,7 +11,7 @@ import { orgsAbove, orgsBelow } from './orgTree'
 import { KIND } from './schema'
 
 /*
- * What stands around the picture at the top of a page: photos first, then files, places, organisations
+ * What stands around the picture at the top of a page: photos first, whole and in their own format, then files, places, organisations
  * and people that belong to it, each at a place of its own. The places are thrown like cards on a table,
  * but by the id of whose page it is, so they are the same every time. Where there is little, up to three
  * grey shapes fill it up; where there is nothing, nothing does.
@@ -23,8 +23,6 @@ import { KIND } from './schema'
 export type Blank = 'photo' | 'person' | 'org' | 'file'
 export type AroundItem =
   | { kind: 'photo'; m: Media }
-  /** the way to all photos */
-  | { kind: 'photos' }
   | { kind: 'file'; m: Media }
   /** a person, an organisation, a place, an event or a thing */
   | { kind: 'thing'; id: string }
@@ -77,16 +75,19 @@ export function aroundOf(doc: Y.Doc, id: string, { as, shown, me = '' }: { /** o
   const photos = all.map((m): AroundItem => ({ kind: 'photo', m })), others = othersOf(doc, id, me)
   const real = [...photos.slice(0, PHOTOS_FIRST), ...inTurn([others, photos.slice(PHOTOS_FIRST)])]
   if (!real.length) return []
-  // the way to all of them stands right after the first photos, where also a phone still shows it
-  const at = Math.min(photos.length, PHOTOS_FIRST)
-  const list = photos.length ? [...real.slice(0, at), { kind: 'photos' as const }, ...real.slice(at)] : real
   const random = seeded(id + '|blank')
   const blanks = Array.from({ length: Math.min(BLANKS_MOST, Math.max(0, FULL - real.length)) }, (): AroundItem => ({ kind: 'blank', shape: BLANKS[Math.floor(random() * BLANKS.length)] }))
-  return [...list.slice(0, AROUND_MOST - blanks.length), ...blanks]
+  return [...real.slice(0, AROUND_MOST - blanks.length), ...blanks]
 }
 
-/** Photos are bigger than everything else. */
-export const isBig = (x: AroundItem) => x.kind === 'photo' || (x.kind === 'blank' && x.shape === 'photo')
+/**
+ * How much longer than a square of the same area the long side of a picture is: every photo gets as much room,
+ * whatever its format. Very long ones count as 2:1, one without a size as 3:2.
+ */
+export function longSide(m?: { w?: number; h?: number }) {
+  const ratio = m?.w && m.h ? m.w / m.h : 1.5
+  return Math.sqrt(Math.min(2, Math.max(ratio, 1 / ratio)))
+}
 
 // ---------------------------------------------------------------- where
 

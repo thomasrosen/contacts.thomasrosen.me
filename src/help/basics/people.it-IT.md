@@ -26,7 +26,7 @@ Non sovrascriverlo, concludilo: dai una fine al vecchio numero o indirizzo e agg
 
 L’app sceglie da sola la foto migliore in cui la persona è nominata. “Usa come immagine del profilo” su una foto ne fissa una.
 
-Intorno all’immagine del profilo ci sono foto e, più piccoli, file, luoghi, organizzazioni e persone vicine. Un clic li apre, il pulsante rotondo porta a tutte le foto. Su uno schermo stretto sono meno. Organizzazioni e cose hanno lo stesso.
+Intorno all’immagine del profilo ci sono foto e, più piccoli, file, luoghi, organizzazioni e persone vicine. Le foto si vedono intere e nel loro formato, i file con una piccola anteprima. Un clic li apre. Su uno schermo stretto sono meno. Organizzazioni e cose hanno lo stesso.
 
 ## Membri del nucleo
 
