@@ -1,0 +1,37 @@
+---
+about: Chi vede che cosa: le aree, i loro ruoli (leggere, modificare, moderare), dove vanno le novità e chi può togliere qualcosa.
+words: area, aree, privato, solo per me, condividere, condivisione, ruolo, ruoli, permessi, moderare, modificare, leggere, visibilità, togliere, accesso
+tools: list_areas, create_area, change_area, set_area_member, remove_area_member
+see: accounts, ai
+---
+# Aree
+
+Tutto ciò che viene inserito sta in un’area: ogni nome, ogni numero di telefono, ogni collegamento. Ciò che contiene lo vedono le persone dell’area. Non esiste un’area per tutti, si condivide sempre di proposito. I super admin vedono e moderano ogni area.
+
+- **Rubrica** è il nome della prima area. Contiene tutto ciò che esisteva prima delle aree.
+- **La mia area** viene creata per chi non ne modera nessun’altra, per ciò che per ora nessun altro deve vedere.
+- Le altre le crea ognuno: Impostazioni > “Aree” > “Aggiungi area”.
+
+Ogni persona esiste una volta sola. Ma chi non vede nulla di inserito su di lei non la trova in nessun elenco.
+
+## Ruoli
+
+| Ruolo | Può |
+| --- | --- |
+| Leggere | vedere tutto nell’area |
+| Modificare | in più aggiungere e modificare, e togliere ciò che ha inserito di persona |
+| Moderare | in più togliere ciò che hanno inserito altre persone, cambiare nome e colore, aggiungere e togliere persone, dare ruoli |
+
+Chi modera aggiunge persone senza che debbano accettare. Almeno una persona modera sempre. Il server controlla il ruolo a ogni modifica. Una [chiave API](help:ai) vede e può ciò che può la sua persona.
+
+## Dove vanno le novità
+
+Ciò che viene inserito su qualcuno che è già in un’area che modifichi va lì. Tutto il resto va nell’area scelta in “Le novità vanno in”: senza scelta nella Rubrica, se lì modifichi, altrimenti nella tua. Chi legge soltanto inserisce quindi nella propria area.
+
+## Cosa non è possibile
+
+- Vedere su un inserimento in quale area si trova, o metterlo anche in un’altra.
+- Eliminare un’area.
+- Eliminare per intero qualcosa su cui altre persone hanno inserito qualcosa, senza moderare l’area. Solo i super admin possono unire.
+- Foto, file, mappa e iPhone non conoscono ancora le aree. Sono per tutte le persone dell’area Rubrica.
+- Chi viene tolto da un’area non riceve più nulla di nuovo. Ciò che un dispositivo ha già caricato resta lì finché non ricarica.

@@ -4,7 +4,8 @@ import { areaInfo, areasIn, changeArea, createArea, ensureOwnArea, setMember } f
 import { homeArea, rightIn, viewAs } from '@/model/areas/rights'
 import { areaOfEntry, scopeOfClient, workIn } from '@/model/areas/route'
 import { MAIN } from '@/model/areas/scope'
-import { addProp, areasOf, createThing, getThing, isDeleted, liveThings, propsOf } from '@/model/ops'
+import { NotYours } from '@/model/areas/takeOut'
+import { addProp, areasOf, createThing, getThing, isDeleted, liveThings, mergeThings, propsOf, removeProp, softDeleteThing } from '@/model/ops'
 import { getRoots, KIND } from '@/model/schema'
 import { person, thing } from './book'
 
@@ -95,4 +96,36 @@ test('a shell nobody filled for me is not there, and never made twice', () => {
   // back at the cloud nothing of Anna is lost
   Y.applyUpdate(cloud, Y.encodeStateAsUpdate(mine, Y.encodeStateVector(cloud)))
   expect(propsOf(getThing(cloud, 'anna')).map(([, p]) => p.get('value'))).toEqual(['Anna', 'Becker', 'Anna'])
+})
+
+test('taking out: what one entered oneself, and everything where one moderates', () => {
+  const doc = new Y.Doc()
+  createArea(doc, 'anna', {}, MAIN)
+  viewAs(doc, { user: 'anna' })
+  setMember(doc, MAIN, 'max', 'write')
+  const id = createThing(doc, 'anna', KIND.person, [{ key: 'givenName', value: 'Erika' }]), t = getThing(doc, id)!
+  const given = propsOf(t, 'givenName')[0][0]
+
+  viewAs(doc, { user: 'max' })
+  const phone = addProp(doc, 'max', t, 'phone', { value: '+49 30 23125001' })
+  // not what somebody else entered, and so not the whole either
+  expect(() => removeProp(doc, 'max', t, given)).toThrow(NotYours)
+  expect(() => softDeleteThing(doc, 'max', id)).toThrow(NotYours)
+  expect(() => mergeThings(doc, 'max', [id, createThing(doc, 'max', KIND.person, [{ key: 'givenName', value: 'Erika' }])])).toThrow(NotYours)
+  expect(isDeleted(t)).toBe(false)
+  expect(propsOf(t, 'givenName')).toHaveLength(1)
+  // their own entry, and an object that only they entered anything about
+  removeProp(doc, 'max', t, phone)
+  expect(propsOf(t, 'phone')).toHaveLength(0)
+  const own = createThing(doc, 'max', KIND.person, [{ key: 'givenName', value: 'Sam' }])
+  softDeleteThing(doc, 'max', own)
+  expect(isDeleted(getThing(doc, own))).toBe(true)
+  softDeleteThing(doc, 'max', own, false)
+  expect(isDeleted(getThing(doc, own))).toBe(false)
+
+  // who moderates takes out everything in the area
+  viewAs(doc, { user: 'anna' })
+  softDeleteThing(doc, 'anna', own)
+  removeProp(doc, 'anna', t, given)
+  expect(propsOf(t, 'givenName')).toHaveLength(0)
 })

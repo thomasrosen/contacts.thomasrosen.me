@@ -1,6 +1,7 @@
 import * as Y from 'yjs'
 import type { Key } from '../i18n'
 import { keysOwner } from '../model/apiKeys'
+import { NotYours } from '../model/areas/takeOut'
 import { mediaKind, type ExifTag, type Media, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type TextPart } from '../model/media'
 import type { PilesOf } from '../model/mediaFar'
 import type { Pile } from '../model/piles'
@@ -132,6 +133,10 @@ export async function runAction(actions: Actions, c: Context, name: string, inpu
   const guard = watchKeys(c.doc)
   try {
     return await a.run(c, input as never)
+  } catch (err) {
+    // taking out what is not theirs: said like everything else an action can not do
+    if (err instanceof NotYours) throw new ApiError('permission', `${err.message} See get_help, topic "areas".`)
+    throw err
   } finally {
     guard()
   }

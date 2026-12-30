@@ -4,9 +4,10 @@ import { ChangelogDialog } from './Changelog'
 import { TextsDialog } from './TextsDialog'
 import { LanguageItem } from './LanguageSettings'
 import { locale, number, tr } from '@/i18n'
-import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Bell, Briefcase, Cable, CalendarDays, Check, CircleHelp, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, Key, Loader, LogOut, Map as MapIcon, MapPinned, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
+import { Areas, AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Bell, Briefcase, Cable, CalendarDays, Check, CircleHelp, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, Key, Loader, LogOut, Map as MapIcon, MapPinned, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { openServers, ServerSettingsDialog } from './ServerSettings'
+import { AreasDialog, openAreas } from './Areas'
 import { useUpdates } from './Updates'
 import { onServer, serverState } from '@/browser/page'
 import { compare } from '@/version'
@@ -170,6 +171,9 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           <InboxItem />
           <MenuItem onClick={openServers}>
             <HardDrive /> {tr('servers.window')}
+          </MenuItem>
+          <MenuItem onClick={() => openAreas()}>
+            <Areas /> {tr('areas.title')}
           </MenuItem>
           <LanguageItem />
           <MenuSeparator />
@@ -362,6 +366,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
       />
       <AiPlayground open={playOpen} onOpenChange={setPlayOpen} />
       <ServerSettingsDialog />
+      <AreasDialog />
       <ChangelogDialog open={changelogOpen} onOpenChange={setChangelogOpen} />
       <TextsDialog open={textsOpen} onOpenChange={setTextsOpen} />
       <OwnLabelsDialog open={labelsOpen} onOpenChange={setLabelsOpen} />

@@ -6,6 +6,7 @@ import { docIndex } from './links'
 import { handleOf } from './profiles'
 import { mayWrite, viewerOf } from '../areas/rights'
 import { areaOfEntry, intoArea, routed, workingArea } from '../areas/route'
+import { checkTakeOut, checkTakeOutThing } from '../areas/takeOut'
 import { getRoots, KIND, type YThing, type YProp, type HistoryItem } from '../schema'
 import { wordText } from '../words'
 
@@ -98,6 +99,7 @@ export function liveThings(doc: Y.Doc, kind?: string): [string, YThing][] {
 export function softDeleteThing(doc: Y.Doc, user: string, id: string, deleted = true) {
   const t = getThing(doc, id)
   if (!t) return
+  checkTakeOutThing(t)
   doc.transact(() => {
     if (deleted) {
       t.set('deletedAt', Date.now())
@@ -263,6 +265,7 @@ export function setVal(doc: Y.Doc, user: string, t: YThing, key: string, v: stri
 export function removeProp(doc: Y.Doc, user: string, t: YThing, propId: string) {
   const p = propById(t, propId)
   if (!p) return
+  checkTakeOut(p)
   doc.transact(() => {
     snapshotIfNeeded(p, user, undefined, true)
     p.set('deletedAt', Date.now())

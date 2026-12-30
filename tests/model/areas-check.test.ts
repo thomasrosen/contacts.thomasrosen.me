@@ -2,12 +2,23 @@ import { expect, test } from 'vitest'
 import * as Y from 'yjs'
 import { createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
+import { NotYours } from '@/model/areas/takeOut'
 import { intoArea, scopeOfClient, unrouted } from '@/model/areas/route'
 import { MAIN } from '@/model/areas/scope'
 import { addProp, createThing, getThing, propsOf, removeProp, setProp, softDeleteThing } from '@/model/ops'
 import { getRoots, KIND, type YProp } from '@/model/schema'
 import { only, Scopes, type Sender } from '@/server/scopes'
 import { memory } from './library'
+
+/** As a device that does not ask before it writes: the app itself would not do this (src/model/areas/takeOut.ts). */
+function unasked(doc: Y.Doc, user: string, f: () => void) {
+  viewAs(doc, { user, admin: true })
+  try {
+    f()
+  } finally {
+    viewAs(doc, { user })
+  }
+}
 
 /** A server: what it takes is in `doc`. */
 function server() {
@@ -115,7 +126,7 @@ test('taking out: who moderates, and everybody what they entered themselves', ()
   const first = (doc: Y.Doc, id: string) => propsOf(getThing(doc, id))[0][0]
   // Max marks what Anna entered as deleted
   let max = device(cloud, 'max')
-  removeProp(max.doc, 'max', getThing(max.doc, 'anna')!, first(max.doc, 'anna'))
+  unasked(max.doc, 'max', () => removeProp(max.doc, 'max', getThing(max.doc, 'anna')!, first(max.doc, 'anna')))
   expect(max.send()).toEqual([MAIN])
   // or deletes it for good
   max = device(cloud, 'max')
@@ -147,7 +158,7 @@ test('taking out: who moderates, and everybody what they entered themselves', ()
 test('a whole object: only who may take out everything in it', () => {
   const cloud = family()
   let max = device(cloud, 'max')
-  softDeleteThing(max.doc, 'max', 'anna')
+  unasked(max.doc, 'max', () => softDeleteThing(max.doc, 'max', 'anna'))
   expect(max.send()).toEqual(['*'])
   expect(getThing(cloud.doc, 'anna')!.get('deletedAt')).toBeUndefined()
   // his own he may
@@ -162,7 +173,9 @@ test('a whole object: only who may take out everything in it', () => {
   addProp(anna.doc, 'anna', getThing(anna.doc, 'max')!, 'note', { value: 'von Anna' })
   expect(anna.send()).toEqual([])
   max = device(cloud, 'max')
-  softDeleteThing(max.doc, 'max', 'max')
+  // the app says no before it writes, and the server would not take it either
+  expect(() => softDeleteThing(max.doc, 'max', 'max')).toThrow(NotYours)
+  unasked(max.doc, 'max', () => softDeleteThing(max.doc, 'max', 'max'))
   expect(max.send()).toEqual(['*'])
   softDeleteThing(anna.doc, 'anna', 'max')
   expect(anna.send()).toEqual([])
@@ -279,7 +292,7 @@ test('what the server has already is nothing new, and after something refused a 
 
   // Max does something he may not, and goes on with what he may
   const max = device(cloud, 'max')
-  removeProp(max.doc, 'max', getThing(max.doc, 'anna')!, propsOf(getThing(max.doc, 'anna'))[0][0])
+  unasked(max.doc, 'max', () => removeProp(max.doc, 'max', getThing(max.doc, 'anna')!, propsOf(getThing(max.doc, 'anna'))[0][0]))
   expect(max.send()).toEqual([MAIN])
   addProp(max.doc, 'max', getThing(max.doc, 'max')!, 'note', { value: 'danach' })
   createThing(max.doc, 'max', KIND.person, [{ key: 'givenName', value: 'Selma' }], 'selma')

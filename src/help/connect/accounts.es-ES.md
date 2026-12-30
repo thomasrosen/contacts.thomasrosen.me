@@ -31,6 +31,6 @@ Un superadministrador envía un enlace nuevo. Cambiar la contraseña cierra la s
 
 ## Qué no es posible
 
-- Mostrar solo una parte a una cuenta: quien inicia sesión ve y cambia toda la agenda.
+- Fijar para una cuenta lo que ve: eso lo deciden las [áreas](help:areas) en las que está la persona.
 - Códigos por correo o SMS, llaves de acceso y confirmar en un segundo dispositivo.
 - Gestionar cuentas con la API o una IA.

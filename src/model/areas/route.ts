@@ -1,5 +1,5 @@
 import * as Y from 'yjs'
-import { homeArea, viewerOf } from './rights'
+import { homeArea, mayWrite, viewerOf } from './rights'
 import { certOf, CLIENTS, OBJECTS, scopeOfRoot, SHELL } from './scope'
 
 /*
@@ -43,7 +43,11 @@ function route(doc: Y.Doc): Route {
 export const isRouted = (doc: Y.Doc) => routes.has(doc)
 
 /** The area new entries go to: the one that was chosen, else the first area for who may write there, else their own. */
-export const workingArea = (doc: Y.Doc) => routed(doc).working ?? homeArea(doc)
+export function workingArea(doc: Y.Doc): string {
+  const chosen = routed(doc).working
+  // what was chosen once may not be theirs to write in any more
+  return chosen && mayWrite(doc, chosen) ? chosen : homeArea(doc)
+}
 export function workIn(doc: Y.Doc, area: string | undefined) {
   route(doc).working = area
 }
@@ -122,7 +126,7 @@ function scopeOfWrite(type: Node, r: Route): string {
     return scope
   }
   // a new entry: the write is on `props` itself
-  if (path.length === 2 && path[0]._item!.parentSub === 'props') return r.into ?? r.working ?? homeArea(type.doc!)
+  if (path.length === 2 && path[0]._item!.parentSub === 'props') return r.into ?? workingArea(type.doc!)
   return SHELL
 }
 

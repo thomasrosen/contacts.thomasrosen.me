@@ -31,6 +31,6 @@ Ein Super-Admin schickt einen neuen Link. Ein geändertes Passwort meldet die an
 
 ## Was nicht geht
 
-- Mit einem Konto nur einen Teil sehen: Wer angemeldet ist, sieht und ändert das ganze Adressbuch.
+- Für ein Konto festlegen, was es sieht: Das bestimmen die [Bereiche](help:areas), in denen die Person ist.
 - Codes per E-Mail oder SMS, Passkeys und die Bestätigung auf einem zweiten Gerät.
 - Konten über die API oder eine KI verwalten.

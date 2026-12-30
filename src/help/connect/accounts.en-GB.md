@@ -31,6 +31,6 @@ A super admin sends a new link. Changing a password signs out the other devices 
 
 ## What it can’t do
 
-- Show only a part to an account: whoever is signed in sees and changes the whole address book.
+- Set for an account what it sees: that is decided by the [areas](help:areas) the person is in.
 - Codes by email or text message, passkeys, and confirming on a second device.
 - Managing accounts through the API or an AI.

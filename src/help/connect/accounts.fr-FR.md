@@ -31,6 +31,6 @@ Un super-administrateur envoie un nouveau lien. Changer un mot de passe déconne
 
 ## Ce qui n’est pas possible
 
-- Ne montrer qu’une partie à un compte : qui est connecté voit et modifie tout le carnet d’adresses.
+- Définir pour un compte ce qu’il voit : ce sont les [espaces](help:areas) de la personne qui le décident.
 - Codes par e-mail ou SMS, clés d’accès et confirmation sur un deuxième appareil.
 - Gérer les comptes avec l’API ou une IA.
