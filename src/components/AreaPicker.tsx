@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type * as Y from 'yjs'
-import { Plus } from '@/components/icons'
+import { Check, Plus } from '@/components/icons'
 import { areaName } from '@/model/areaNames'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
@@ -18,6 +18,7 @@ import { mayPatch, mediaOf, patchMedia, useMediaVersion } from '@/model/mediaSto
 import type { YProp, YThing } from '@/model/schema'
 import { openAreas } from './Areas'
 import { AreaSign } from './AreaSign'
+import { ListRow, RowText } from './ListRow'
 
 /*
  * The sign of the areas something is in, next to it. A tap opens the choice: every area whoever looks is in,
@@ -185,4 +186,22 @@ export function useFileSigns(): ((m: Media) => string[]) | undefined {
   useDocVersion(doc, { throttleMs: 500 })
   const mine = areasIn(doc)
   return mine.length < 2 ? undefined : (m) => mine.filter((a) => areasOfFile(m).includes(a.id)).map((a) => a.color)
+}
+
+/** Lines to tick in a `Group`: the areas something new goes to, of those whoever looks may write in. One always stays ticked. */
+export function AreaTicks({ value, onChange }: { value: string[]; onChange: (areas: string[]) => void }) {
+  const { doc, user } = useApp()
+  useDocVersion(doc)
+  return areasIn(doc)
+    .filter((a) => mayWrite(doc, a.id))
+    .map((a) => {
+      const on = value.includes(a.id)
+      return (
+        <ListRow key={a.id} role="checkbox" aria-checked={on} disabled={on && value.length < 2} className="min-h-11" onClick={() => onChange(on ? value.filter((x) => x !== a.id) : [...value, a.id])}>
+          <AreaSign colors={[a.color]} size="md" />
+          <RowText title={areaName(doc, a, user)} />
+          {on && <Check className="size-4.5 shrink-0 text-primary" />}
+        </ListRow>
+      )
+    })
 }

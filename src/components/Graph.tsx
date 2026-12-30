@@ -2,7 +2,7 @@ import { AddItems } from '@/components/AddItems'
 import { GlassGroup } from '@/components/glass/GlassButton'
 import { locale, tr } from '@/i18n'
 import { Loader, LocateFixed, Users, ZoomIn, ZoomOut } from '@/components/icons'
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
@@ -26,7 +26,10 @@ import { openMenuFor, PersonContextMenu, personMenuBusy, pointOf } from './Perso
 import { computeLayout, dragSimulation, fitView } from './graphLayout'
 import { PART_GAP, radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
 import { areasIn } from '@/model/areas/list'
+import { mayWrite } from '@/model/areas/rights'
 import { framesOf } from '@/model/areas/frames'
+import { dragEnd, dragKind, dragOver, hasFiles, isVCard } from './fileDrag'
+import { askWhere } from './ScreenDrop'
 import { AreaSign } from './AreaSign'
 import { loadGeo } from '@/model/geoCache'
 import { placeOf } from '@/model/geoPeople'
@@ -76,7 +79,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const stamp = useMemo(() => docStamp(doc, { links: true, keys: [...VISIBLE_KEYS, 'adr', 'date', 'lang'] }) ?? 'v' + version, [doc, version])
   const { things, core } = getRoots(doc)
-  const containerRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null), zone = useId()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [hover, setHover] = useState<{ node?: string; pair?: string } | null>(null)
   const [gv, setGv] = useState<GraphView>(loadView)
@@ -599,6 +602,45 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const at = toGraph(p.x, p.y), below = [...new Set(st.frameRects.filter((f) => at.x >= f.x0 && at.x <= f.x1 && at.y >= f.y0 && at.y <= f.y1).map((f) => f.area))]
     return { ids: [], top: <AddItems into={below} /> }
   }
+  /**
+   * Files from outside. On somebody: they are theirs, in their areas. On the frame of an area: into that area,
+   * belonging to nobody. Beside all of it, or with Alt held: only uploaded. Each time it asks first (ScreenDrop).
+   */
+  const dropAt = (e: React.DragEvent): { node?: string; area?: string } => {
+    if (e.altKey) return {}
+    const node = groupAt(e.clientX, e.clientY) < 0 ? hitTest(e.clientX, e.clientY)?.node : undefined
+    if (node) return { node }
+    // the innermost frame: the one that was drawn last
+    const at = toGraph(e.clientX, e.clientY), below = st.frameRects.filter((f) => at.x >= f.x0 && at.x <= f.x1 && at.y >= f.y0 && at.y <= f.y1)
+    const area = below.sort((a, b) => (a.x1 - a.x0) * (a.y1 - a.y0) - (b.x1 - b.x0) * (b.y1 - b.y0))[0]?.area
+    return area && mayWrite(doc, area) ? { area } : {}
+  }
+  const lightUp = (on: typeof st.dropOn) => {
+    if (st.dropOn?.node === on?.node && st.dropOn?.area === on?.area) return
+    st.dropOn = on
+    kickRef.current()
+  }
+  const onFilesOver = (e: React.DragEvent) => {
+    if (!hasFiles(e.dataTransfer) || !e.currentTarget.contains(e.target as Node)) return
+    const on = dropAt(e)
+    // beside everything the whole window takes them, with its own frame
+    if (!on.node && !on.area) return lightUp(null)
+    e.preventDefault()
+    e.stopPropagation()
+    e.dataTransfer.dropEffect = 'copy'
+    dragOver(zone, dragKind(e.dataTransfer))
+    lightUp(on)
+  }
+  const onFilesDrop = (e: React.DragEvent) => {
+    const on = hasFiles(e.dataTransfer) ? dropAt(e) : {}
+    lightUp(null)
+    // contacts to import are for the window as a whole
+    if ((!on.node && !on.area) || [...e.dataTransfer.files].some(isVCard)) return
+    e.preventDefault()
+    e.stopPropagation()
+    dragEnd()
+    askWhere([...e.dataTransfer.files], on.node ? [on.node] : [], on.area ? { areas: [on.area] } : {})
+  }
   // the held node does not start a drag or a click once its menu is open
   const onMenuOpen = () => {
     const d = drag.current
@@ -622,6 +664,10 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onDragEnter={onFilesOver}
+      onDragOver={onFilesOver}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && lightUp(null)}
+      onDrop={onFilesDrop}
       onPointerLeave={(e) => {
         if (e.pointerType !== 'mouse' || drag.current) return
         lastHover.current = ''

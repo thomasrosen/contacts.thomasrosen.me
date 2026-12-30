@@ -1,15 +1,21 @@
 import { tr } from '@/i18n'
 import { CircleUser, FileText, IdCard, ImageDown, Images, X } from '@/components/icons'
 import { useEffect, useState } from 'react'
+import type * as Y from 'yjs'
 import { create } from 'zustand'
+import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
-import { cn } from '@/lib/utils'
+import { useDocVersion } from '@/hooks/useY'
+import { areasForFile, ownArea } from '@/model/areas/files'
+import { areasIn } from '@/model/areas/list'
+import { mayWrite } from '@/model/areas/rights'
 import { getThing, kindOf, resolveWho } from '@/model/ops'
 import { addProfilePhoto } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
 import { readVCards, type ImportRequest } from '@/model/vcardImport'
 import { useUi } from '@/state/ui'
 import { addDocuments, showAdded } from './doc/add'
+import { AreaTicks } from './AreaPicker'
 import { CommentWindow } from './comments/Comments'
 import { Recorder } from './doc/Recorder'
 import { DropFrame, DropNote } from './DropFrame'
@@ -27,9 +33,12 @@ const ZONE = 'screen'
 /** a dialog is open: it has to be finished first */
 const inDialog = () => !!document.querySelector('[data-slot=dialog-overlay]')
 
-/** Files that were dropped and wait for an answer where they belong; `things`: over whose page. */
-const useDropped = create<{ files: File[]; things: string[] }>(() => ({ files: [], things: [] }))
-export const askWhere = (files: File[], things: string[] = []) => useDropped.setState({ files, things })
+type Where = { /** the areas they were dropped on; none: where what they belong to is, else only to whoever adds them */ areas?: string[]; /** dropped in a view that says what they are */ as?: 'photos' | 'files' }
+/** Files that were dropped and wait for an answer where they belong; `things`: on whom, or over whose page. */
+const useDropped = create<{ files: File[]; things: string[] } & Where>(() => ({ files: [], things: [] }))
+export const askWhere = (files: File[], things: string[] = [], where: Where = {}) => void (files.length && useDropped.setState({ files, things, areas: where.areas, as: where.as }))
+/** Whether there is anything to ask: somebody who can write in one area only has no choice. */
+export const asksAreas = (doc: Y.Doc) => areasIn(doc).filter((a) => mayWrite(doc, a.id)).length > 1
 
 /**
  * A file dropped anywhere but on a view or page that takes it itself: vCards are imported, for
@@ -105,10 +114,22 @@ const KINDS: { kind: TagKind; add: string }[] = [
   { kind: KIND.place, add: tr('common.place-add') },
 ]
 
+/**
+ * Asks before anything is uploaded: whom or what the files belong to, and which areas they go to. The areas
+ * are those they were dropped on, else those of what they belong to, else only one's own, until somebody
+ * ticks others. Then one button saves.
+ */
 function WhereDialog({ files, onError }: { files: File[]; onError: (text: string) => void }) {
   const { doc, user } = useApp()
+  useDocVersion(doc)
   const [things, setThings] = useState(useDropped.getState().things)
-  const pictures = files.every((f) => /^(image|video)\//.test(f.type)), one = files.length === 1
+  const [{ areas: said, as }] = useState(useDropped.getState)
+  // one's own area is there to be ticked
+  useEffect(() => void ownArea(doc, user), [doc, user])
+  const [ticked, setTicked] = useState<string[] | undefined>(said?.length ? said : undefined)
+  const areas = (ticked ?? areasForFile(doc, user, { things }, undefined, false)).filter((a) => mayWrite(doc, a))
+  const asks = asksAreas(doc)
+  const pictures = as ? as === 'photos' : files.every((f) => /^(image|video)\//.test(f.type)), one = files.length === 1
   const only = things.length === 1 ? things[0] : ''
   const faces = pictures && one && files[0].type.startsWith('image/') && !!only && ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, only)))
   const [src, setSrc] = useState('')
@@ -119,25 +140,18 @@ function WhereDialog({ files, onError }: { files: File[]; onError: (text: string
     setSrc(url)
     return () => URL.revokeObjectURL(url)
   }, [files])
-  const close = () => useDropped.setState({ files: [], things: [] })
+  const close = () => useDropped.setState({ files: [], things: [], areas: undefined, as: undefined })
   const put = (what: () => Promise<unknown>) => {
     close()
     void what().catch((err: Error) => onError(tr('screenDrop.unreadable', { message: err.message })))
   }
-  const targets = [
-    ...(faces ? [{ label: kindOf(getThing(doc, only)) === KIND.org ? tr('screenDrop.logo') : tr('screenDrop.profile-picture'), icon: CircleUser, run: () => addProfilePhoto(doc, user, only, files[0]) }] : []),
-    ...(pictures
-      ? [{
-          label: tr('common.photos'),
-          icon: Images,
-          run: async () => {
-            const ids = await addFiles(files, user, things)
-            if (one && ids[0]) showPhoto(ids[0], { list: ids })
-            else if (!things.length) useUi.getState().set({ mainView: 'photos', photoPage: 'all', photoScroll: 0 })
-          },
-        }]
-      : [{ label: tr('common.files'), icon: FileText, run: async () => showAdded(await addDocuments(files, user, things), things) }]),
-  ]
+  const save = pictures
+    ? async () => {
+        const ids = await addFiles(files, user, things, areas)
+        if (one && ids[0]) showPhoto(ids[0], { list: ids })
+        else if (!things.length) useUi.getState().set({ mainView: 'photos', photoPage: 'all', photoScroll: 0 })
+      }
+    : async () => showAdded(await addDocuments(files, user, things, areas), things)
   return (
     <SheetDialog open onOpenChange={(open) => !open && close()} label={tr('screenDrop.where-to')} className="h-auto sm:max-w-sm">
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -161,12 +175,23 @@ function WhereDialog({ files, onError }: { files: File[]; onError: (text: string
             <PersonPicker key={kind} label={add} kinds={[kind]} exclude={things.map((id) => resolveWho(doc, id))} onPick={(id) => setThings([...things, id])} onCreate={(name) => setThings([...things, createNamed(doc, user, kind, name)])} />
           ))}
         </Group>
-        <div className={cn('grid gap-2 px-3 pb-4', targets.length === 3 ? 'grid-cols-3' : targets.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
-          {targets.map((t) => (
-            <button key={t.label} className="flex flex-col items-center gap-1.5 rounded-2xl bg-primary px-3 py-3.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 active:scale-95" onClick={() => put(t.run)}>
-              <t.icon className="size-6" /> {t.label}
-            </button>
-          ))}
+        {asks && (
+          <>
+            <Group title={tr('areas.title')}>
+              <AreaTicks value={areas} onChange={setTicked} />
+            </Group>
+            <p className="mx-6 -mt-2 mb-4 text-xs text-muted-foreground">{tr('screenDrop.areas-about')}</p>
+          </>
+        )}
+        <div className="grid gap-2 px-3 pb-4">
+          <Button className="h-11 rounded-full text-base" disabled={!areas.length} onClick={() => put(save)}>
+            {pictures ? <Images /> : <FileText />} {tr('common.save')}
+          </Button>
+          {faces && (
+            <Button variant="secondary" className="h-11 rounded-full text-base" disabled={!areas.length} onClick={() => put(() => addProfilePhoto(doc, user, only, files[0], { areas }))}>
+              <CircleUser /> {kindOf(getThing(doc, only)) === KIND.org ? tr('screenDrop.logo') : tr('screenDrop.profile-picture')}
+            </Button>
+          )}
         </div>
       </div>
     </SheetDialog>

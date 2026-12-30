@@ -2,7 +2,7 @@ import type * as Y from 'yjs'
 import { areasOfFile, type Media, type MediaPatch, type MediaProps } from '../media'
 import { areasOf, areasOfEntry, getThing } from '../ops'
 import { createArea } from './list'
-import { mayWrite, rightIn, viewerOf } from './rights'
+import { areaIds, mayWrite, rightIn, viewerOf } from './rights'
 import { routed, saidAreas, workingAreas } from './route'
 import { ownAreaId } from './scope'
 import { NotYours } from './takeOut'
@@ -23,7 +23,7 @@ type Of = { /** the id it gets: of a note or a fact it is that of the entry or t
  * - everything else where whoever adds it said new things go, and if they never said: only in their own area.
  *   Own photos are for oneself first; sharing them is a decision. Whoever has no area of their own yet gets one.
  */
-export function areasForFile(doc: Y.Doc, user: string, { id, things = [], props = {} }: Of, file: (id: string) => Pick<Media, 'props'> | undefined = () => undefined): string[] {
+export function areasForFile(doc: Y.Doc, user: string, { id, things = [], props = {} }: Of, file: (id: string) => Pick<Media, 'props'> | undefined = () => undefined, /** false: only asked, nothing is made */ make = true): string[] {
   const mine = (areas: string[]) => [...new Set(areas)].filter((a) => mayWrite(doc, a))
   const said = mine(saidAreas(doc) ?? [])
   if (said.length) return said
@@ -38,17 +38,17 @@ export function areasForFile(doc: Y.Doc, user: string, { id, things = [], props 
   if (linked.length) return linked
   const chosen = mine(routed(doc).working ?? [])
   if (chosen.length) return chosen
-  const own = ownArea(doc, user)
+  const own = ownArea(doc, user, make)
   return own ? [own] : workingAreas(doc)
 }
 
 /** One's own area, made if there is none yet. undefined: there are no accounts, or the id does not fit. */
-export function ownArea(doc: Y.Doc, user: string): string | undefined {
+export function ownArea(doc: Y.Doc, user: string, make = true): string | undefined {
   const own = viewerOf(doc) && user ? ownAreaId(user) : undefined
   if (!own) return undefined
   // does nothing where it is there already
-  createArea(doc, user, {}, own)
-  return mayWrite(doc, own) ? own : undefined
+  if (make) createArea(doc, user, {}, own)
+  return !areaIds(doc).includes(own) || mayWrite(doc, own) ? own : undefined
 }
 
 /** Whether whoever looks may change a photo or file: with the right to write in one of its areas. */

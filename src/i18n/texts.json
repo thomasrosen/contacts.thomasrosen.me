@@ -19868,13 +19868,21 @@
       "fr-FR": "Déjà utilisés",
       "it-IT": "Già usati"
     },
+    "screenDrop.areas-about": {
+      "de-DE": "Wer in einem dieser Bereiche ist, sieht es.",
+      "en-GB": "Anyone in one of these areas can see it.",
+      "cs-CZ": "Uvidí to každý, kdo je v některé z těchto oblastí.",
+      "es-ES": "Lo ve quien está en una de estas áreas.",
+      "fr-FR": "Toute personne dans l’un de ces espaces le voit.",
+      "it-IT": "Lo vede chi fa parte di una di queste aree."
+    },
     "screenDrop.logo": {
-      "de-DE": "Logo",
-      "en-GB": "Logo",
-      "cs-CZ": "Logo",
-      "es-ES": "Logo",
-      "fr-FR": "Logo",
-      "it-IT": "Logo"
+      "de-DE": "Als Logo speichern",
+      "en-GB": "Save as Logo",
+      "cs-CZ": "Uložit jako logo",
+      "es-ES": "Guardar como logo",
+      "fr-FR": "Enregistrer comme logo",
+      "it-IT": "Salva come logo"
     },
     "screenDrop.n-files": {
       "de-DE": "{n} Dateien",
@@ -19895,12 +19903,12 @@
       "it-IT": "{n} file"
     },
     "screenDrop.profile-picture": {
-      "de-DE": "Profilbild",
-      "en-GB": "Profile Picture",
-      "cs-CZ": "Profilová fotka",
-      "es-ES": "Foto de perfil",
-      "fr-FR": "Photo de profil",
-      "it-IT": "Immagine del profilo"
+      "de-DE": "Als Profilbild speichern",
+      "en-GB": "Save as Profile Picture",
+      "cs-CZ": "Uložit jako profilovou fotku",
+      "es-ES": "Guardar como foto de perfil",
+      "fr-FR": "Enregistrer comme photo de profil",
+      "it-IT": "Salva come immagine del profilo"
     },
     "screenDrop.unreadable": {
       "de-DE": "Datei konnte nicht gelesen werden ({message})",

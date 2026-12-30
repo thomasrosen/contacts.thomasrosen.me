@@ -106,6 +106,8 @@ export const graphState = (data: GraphData) => ({
   frames: [] as { area: string; name: string; color: string; parts: number[]; pad: number }[],
   /** where the frames were drawn last, in the graph's own measure: for what lies below the pointer */
   frameRects: [] as { area: string; x0: number; y0: number; x1: number; y1: number }[],
+  /** files are dragged over it: who or which area they would go to lights up */
+  dropOn: null as { node?: string; area?: string } | null,
   coreLines: 'faint' as CoreLines,
   groupNames: false,
 })
@@ -221,14 +223,15 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       fy1 += f.pad
       st.frameRects.push({ area: f.area, x0: fx0, y0: fy0, x1: fx1, y1: fy1 })
       if (fx1 < x0 || fx0 > x1 || fy1 < y0 || fy0 > y1) continue
+      const lit = st.dropOn?.area === f.area && !st.dropOn.node
       c.beginPath()
       c.roundRect(fx0, fy0, fx1 - fx0, fy1 - fy0, 10)
-      c.globalAlpha = 0.07
+      c.globalAlpha = lit ? 0.2 : 0.07
       c.fillStyle = f.color
       c.fill()
       c.globalAlpha = 1
       c.strokeStyle = f.color
-      c.lineWidth = Math.max(3, 2.5 / k)
+      c.lineWidth = Math.max(3, 2.5 / k) * (lit ? 2 : 1)
       c.stroke()
       // its name, on the line at the top left
       const fs = Math.max(13, 12 / k)
@@ -359,6 +362,19 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
         c.strokeStyle = colors.selected
         c.lineWidth = 3 * screen
         c.stroke()
+      }
+      // files are held over them: a frame of dashes around
+      if (st.dropOn?.node === n.id) {
+        shapePath(c, n.org, d.x, d.y, r + 8 * screen)
+        c.globalAlpha = 0.15
+        c.fillStyle = colors.selected
+        c.fill()
+        c.globalAlpha = d.o
+        c.setLineDash([6 * screen, 4 * screen])
+        c.strokeStyle = colors.selected
+        c.lineWidth = 3 * screen
+        c.stroke()
+        c.setLineDash([])
       }
       // photos only once they are big enough on screen to be recognisable
       const photoId = r * k > 6 ? lab.photo(n.id) : undefined

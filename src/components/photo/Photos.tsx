@@ -44,6 +44,7 @@ import { setReveal, showPhoto } from './open'
 import { LikeChoice } from './pictureSearch'
 import { StacksButton, StacksBy, usePileNames, useStacked } from './Stacks'
 import { StepsButton, UploadRing } from './Steps'
+import { askWhere, asksAreas } from '../ScreenDrop'
 import { useFileSigns } from '../AreaPicker'
 import { AreaSign } from '../AreaSign'
 import { createNamed } from './things'
@@ -98,7 +99,9 @@ export function Photos() {
         e.preventDefault()
         e.stopPropagation()
         dragEnd()
-        void addFiles([...e.dataTransfer.files], user, things)
+        // where there are areas to choose from it asks first, else it is uploaded right away
+        if (asksAreas(doc)) askWhere([...e.dataTransfer.files], things, { as: 'photos' })
+        else void addFiles([...e.dataTransfer.files], user, things)
       }}
     >
       <h1 className="sr-only">{tr('common.photos')}</h1>

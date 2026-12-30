@@ -24,6 +24,7 @@ import { FilterGroup, FilterOptions } from '../Search'
 import { setReveal, showPhoto, tileOf } from '../photo/open'
 import { StacksBy, StacksButton, usePileNames, useStacked } from '../photo/Stacks'
 import { UploadRing } from '../photo/Steps'
+import { askWhere, asksAreas } from '../ScreenDrop'
 import { useFileSigns } from '../AreaPicker'
 import { AreaSign } from '../AreaSign'
 import { pick } from '../prints'
@@ -136,6 +137,8 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
         e.preventDefault()
         e.stopPropagation()
         dragEnd()
+        // where there are areas to choose from it asks first, else it is uploaded right away
+        if (asksAreas(doc)) return askWhere([...e.dataTransfer.files], things, { as: 'files' })
         void addDocuments([...e.dataTransfer.files], user, things).then((ids) => {
           unhide(ids)
           // they are not among the notes
