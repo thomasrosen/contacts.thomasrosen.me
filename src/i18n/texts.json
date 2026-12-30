@@ -3878,6 +3878,22 @@
       "fr-FR": "ID de l’espace",
       "it-IT": "ID dell’area"
     },
+    "areas.links-along": {
+      "de-DE": "Verbindungen mitnehmen",
+      "en-GB": "Take connections along",
+      "cs-CZ": "Vzít s sebou vazby",
+      "es-ES": "Llevar también las conexiones",
+      "fr-FR": "Emporter les relations",
+      "it-IT": "Porta anche i collegamenti"
+    },
+    "areas.links-along-about": {
+      "de-DE": "Zwischen allen, die dann im Bereich sind",
+      "en-GB": "Between everyone who is in the area then",
+      "cs-CZ": "Mezi všemi, kdo pak v oblasti budou",
+      "es-ES": "Entre quienes estén entonces en el área",
+      "fr-FR": "Entre toutes les personnes alors dans l’espace",
+      "it-IT": "Tra tutte le persone poi nell’area"
+    },
     "areas.list-about": {
       "de-DE": "Alles, was eingetragen ist, liegt in einem Bereich. Was darin steht, sehen die Personen des Bereichs.",
       "en-GB": "Everything that is entered lies in an area. What is in it is seen by the people of the area.",

@@ -2,7 +2,7 @@
 about: En qué áreas está una anotación: el cuadrado junto a ella, ponerla en otra área o sacarla, adónde va lo nuevo.
 words: área, áreas, cuadrado, signo, color, varias áreas, compartir, sacar, añadir, anotación, dos veces, lo nuevo va a, evento, lugar, hecho, conexión, categoría
 tools: get_areas_of, add_to_area, take_out_of_area
-see: areas, area-files, area-graph, ai
+see: areas, area-files, area-graph, area-links, ai
 ---
 # Anotaciones en áreas
 
@@ -14,7 +14,7 @@ Junto a cada anotación y junto al nombre hay un cuadrado pequeño del color de 
 - Quien ve varias áreas de una anotación la ve una vez, y un cambio vale en todas. Quien ve solo una la cambia solo allí. Entonces las demás personas la ven dos veces.
 - Un solo número de teléfono en un área donde no está el nombre muestra allí a la persona sin nombre.
 - Quien está en una sola área no ve cuadrados.
-- Varias a la vez: selecciona personas. Su menú tiene “Añadir a un área” con todas las áreas y “Área nueva”. Cómo se hace con el ratón: [Áreas en el grafo](help:area-graph).
+- Varias a la vez: selecciona personas. Su menú tiene “Añadir a un área” con todas las áreas y “Área nueva”. Cómo se hace con el ratón: [Áreas en el grafo](help:area-graph). Qué pasa con las conexiones: [Conexiones en áreas](help:area-links).
 
 Una IA pregunta con `get_areas_of` dónde está algo y lo cambia con `add_to_area` y `take_out_of_area`: sin `field` para todo lo anotado sobre ello, con `field` para una anotación.
 

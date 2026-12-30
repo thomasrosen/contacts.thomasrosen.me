@@ -41,5 +41,5 @@ Commande ou Ctrl et A dans un document ou un champ marque tout son texte. Le tex
 
 - Copier ou coller des objets sélectionnés
 - En supprimer plusieurs à la fois ou les retirer d’un espace
-- Sélectionner des relations : elles ne vont pas d’elles-mêmes dans un espace
+- Sélectionner des relations une par une. Elles vont dans un espace avec les personnes, voir [Relations dans les espaces](help:area-links)
 - Un rectangle dans les vues semaine et jour du calendrier. Le clic avec Commande ou Ctrl y marche

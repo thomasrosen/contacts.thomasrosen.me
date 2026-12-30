@@ -2,7 +2,7 @@
 about: In quali aree si trova un inserimento: il quadratino accanto, metterlo in un’altra area o toglierlo, dove vanno le novità.
 words: area, aree, quadratino, segno, colore, più aree, condividere, togliere, aggiungere, inserimento, due volte, le novità vanno in, evento, luogo, fatto, collegamento, categoria
 tools: get_areas_of, add_to_area, take_out_of_area
-see: areas, area-files, area-graph, ai
+see: areas, area-files, area-graph, area-links, ai
 ---
 # Inserimenti nelle aree
 
@@ -14,7 +14,7 @@ Accanto a ogni inserimento e accanto al nome c’è un quadratino del colore del
 - Chi vede più aree di un inserimento lo vede una volta, e una modifica vale in tutte. Chi ne vede una sola lo modifica solo lì. Allora le altre persone lo vedono due volte.
 - Un solo numero di telefono in un’area dove il nome non c’è mostra lì la persona senza nome.
 - Chi è in una sola area non vede quadratini.
-- Più di uno alla volta: seleziona le persone. Il loro menu ha “Aggiungi a un’area” con tutte le aree e “Nuova area”. Come si fa con il mouse: [Aree nel grafo](help:area-graph).
+- Più di uno alla volta: seleziona le persone. Il loro menu ha “Aggiungi a un’area” con tutte le aree e “Nuova area”. Come si fa con il mouse: [Aree nel grafo](help:area-graph). Cosa succede ai collegamenti: [Collegamenti nelle aree](help:area-links).
 
 Un’IA chiede con `get_areas_of` dove si trova qualcosa e lo cambia con `add_to_area` e `take_out_of_area`: senza `field` per tutto ciò che è inserito al riguardo, con `field` per un inserimento.
 

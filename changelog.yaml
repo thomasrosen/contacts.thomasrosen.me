@@ -10,6 +10,48 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.7.0
+  summary:
+    de-DE: Wer Personen in einen Bereich legt, nimmt jetzt auch ihre Verbindungen mit. Das ist angekreuzt und lässt sich abwählen.
+    en-GB: Putting people into an area now takes their connections along. This is ticked and can be switched off.
+    cs-CZ: Kdo vloží osoby do oblasti, vezme teď s sebou i jejich vazby. Je to zaškrtnuté a dá se to vypnout.
+    es-ES: Al poner personas en un área ahora van también sus conexiones. Viene marcado y se puede quitar.
+    fr-FR: Mettre des personnes dans un espace emporte maintenant aussi leurs relations. C’est coché et se décoche.
+    it-IT: Mettere persone in un’area ora porta con sé anche i loro collegamenti. È spuntato e si può togliere.
+  changes:
+    - area: general
+      text:
+        de-DE: „Verbindungen mitnehmen“ gilt für alle, die dann im Bereich sind. Wer herausgenommen wird, nimmt sie wieder mit.
+        en-GB: “Take connections along” is for everyone who is in the area then. Whoever is taken out takes theirs along again.
+        cs-CZ: „Vzít s sebou vazby“ platí pro všechny, kdo pak v oblasti budou. Kdo je vyjmut, vezme je zase s sebou.
+        es-ES: “Llevar también las conexiones” vale para quienes estén entonces en el área. A quien se saca le acompañan otra vez.
+        fr-FR: « Emporter les relations » vaut pour toutes les personnes alors dans l’espace. Qui en est retiré les remporte.
+        it-IT: “Porta anche i collegamenti” vale per tutte le persone poi nell’area. Chi viene tolto li porta via di nuovo.
+    - area: general
+      text:
+        de-DE: Liegt eine eigene Kategorie nicht im Bereich, steht dort „ist verbunden mit“. Vorher fehlte die Verbindung ganz.
+        en-GB: If a label of your own is not in the area, “is connected to” stands there. Before, the connection was missing altogether.
+        cs-CZ: Když vlastní kategorie v oblasti není, stojí tam „má vazbu na“. Dřív vazba úplně chyběla.
+        es-ES: Si una categoría propia no está en el área, allí pone “está conectado con”. Antes la conexión faltaba del todo.
+        fr-FR: Si une catégorie à toi n’est pas dans l’espace, il y est écrit « est en relation avec ». Avant, la relation manquait entièrement.
+        it-IT: Se una categoria tua non è nell’area, lì c’è scritto “è collegato a”. Prima il collegamento mancava del tutto.
+    - area: general
+      text:
+        de-DE: Die mitgelieferten Kategorien für Verbindungen sehen jetzt alle, auch wer nur in einem Bereich ist.
+        en-GB: Everyone now sees the connection labels that come with the app, also those who are in one area only.
+        cs-CZ: Dodané kategorie vazeb teď vidí všichni, i kdo je jen v jedné oblasti.
+        es-ES: Las categorías de conexiones incluidas las ven ahora todos, también quien solo está en un área.
+        fr-FR: Les catégories de relations fournies sont maintenant visibles pour tout le monde, même en n’étant que dans un seul espace.
+        it-IT: Le categorie di collegamenti incluse ora le vedono tutti, anche chi è in una sola area.
+    - area: server
+      text:
+        de-DE: "Für KIs: `add_to_area` nimmt Verbindungen mit und nennt sie. Mit `connections: false` bleiben sie, wo sie sind."
+        en-GB: "For AIs: `add_to_area` takes connections along and names them. With `connections: false` they stay where they are."
+        cs-CZ: "Pro AI: `add_to_area` bere vazby s sebou a vyjmenuje je. S `connections: false` zůstanou, kde jsou."
+        es-ES: "Para IA: `add_to_area` lleva las conexiones y las nombra. Con `connections: false` se quedan donde están."
+        fr-FR: "Pour les IA : `add_to_area` emporte les relations et les nomme. Avec `connections: false`, elles restent où elles sont."
+        it-IT: "Per le IA: `add_to_area` porta i collegamenti e li elenca. Con `connections: false` restano dove sono."
+
 - version: 2.6.2
   summary:
     de-DE: Die gestrichelte Linie beim Halten von Command oder Strg ist jetzt so rund, dass sie zu den Knöpfen in ihren Ecken passt.

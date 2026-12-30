@@ -2,7 +2,7 @@
 about: In welchen Bereichen ein Eintrag liegt: das Quadrat am Eintrag, ihn in einen weiteren Bereich legen oder herausnehmen, wohin Neues kommt.
 words: Bereich, Bereiche, Quadrat, Zeichen, Farbe, mehrere Bereiche, teilen, herausnehmen, hinzufügen, Eintrag, zweimal, Neues kommt in, Termin, Ort, Fakt, Verbindung, Kategorie
 tools: get_areas_of, add_to_area, take_out_of_area
-see: areas, area-files, area-graph, ai
+see: areas, area-files, area-graph, area-links, ai
 ---
 # Einträge in Bereichen
 
@@ -14,7 +14,7 @@ Neben jedem Eintrag und neben dem Namen steht ein kleines Quadrat in der Farbe s
 - Wer mehrere Bereiche eines Eintrags sieht, sieht ihn einmal, und eine Änderung gilt in allen. Wer nur einen sieht, ändert nur dort. Dann steht er für die anderen zweimal da.
 - Eine einzelne Telefonnummer in einem Bereich, in dem der Name nicht steht, zeigt die Person dort ohne Namen.
 - Wer nur in einem Bereich ist, sieht keine Quadrate.
-- Mehrere auf einmal: Personen auswählen. Ihr Menü hat „Zu Bereich hinzufügen“ mit allen Bereichen und „Neuer Bereich“. Wie das mit der Maus geht: [Bereiche im Graphen](help:area-graph).
+- Mehrere auf einmal: Personen auswählen. Ihr Menü hat „Zu Bereich hinzufügen“ mit allen Bereichen und „Neuer Bereich“. Wie das mit der Maus geht: [Bereiche im Graphen](help:area-graph). Was mit den Verbindungen passiert: [Verbindungen in Bereichen](help:area-links).
 
 Eine KI fragt mit `get_areas_of`, wo etwas liegt, und ändert es mit `add_to_area` und `take_out_of_area`: ohne `field` für alles, was dazu eingetragen ist, mit `field` für einen Eintrag.
 

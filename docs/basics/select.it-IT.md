@@ -41,5 +41,5 @@ Comando o Ctrl e A in un documento o campo di testo evidenzia tutto il suo testo
 
 - Copiare o incollare oggetti selezionati
 - Eliminarne più di uno alla volta o toglierli da un’area
-- Selezionare collegamenti: non vanno da soli in un’area
+- Selezionare singoli collegamenti. Vanno in un’area insieme alle persone, vedi [Collegamenti nelle aree](help:area-links)
 - Un rettangolo nella vista settimana e giorno del calendario. Lì funziona il clic con Comando o Ctrl

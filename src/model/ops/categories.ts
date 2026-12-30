@@ -3,7 +3,7 @@ import { tr } from '../../i18n'
 import { mutedOf } from '../colors'
 import { liveLinks, dirFor, type Link } from './links'
 import { parseApprox, type PeriodApprox } from '../period'
-import { KIND, PALETTE, getRoots, type YThing, type Direction, type YProp } from '../schema'
+import { DEFAULT_CATEGORIES, KIND, PALETTE, getRoots, type YThing, type Direction, type YProp } from '../schema'
 import { wordText } from '../words'
 import { val, getThing, isDeleted, kindOf, liveThings, createThing, setVal, dateVal, dateOf } from './things'
 
@@ -76,28 +76,43 @@ export type CategoryInfo = {
 
 const kindsOf = (s: string): EndKind[] => END_KINDS.filter((k) => s.split(',').map((x) => x.trim()).includes(k))
 
-const colorOfCat = (t: YThing | undefined) => (t && (val(t, 'colorProminent') || val(t, 'color'))) || '#94a3b8'
+const GREY = '#94a3b8'
+/** Those every address book has, as they are stored. */
+const STANDARD = new Map(DEFAULT_CATEGORIES.map((c, i) => [c.id, { label: c.label, color: c.color, order: String(100 + i), vcard: c.vcard, directed: c.directed ? '1' : '0', fromKinds: c.from.join(','), toKinds: (c.to ?? c.from).join(','), labelPast: c.labelPast, reverse: c.reverse, categoryType: c.type } as Record<string, string | undefined>]))
+/**
+ * What a category says. It lies in areas like everything else, so whoever looks may have only its empty shell:
+ * one every address book has then says what the code knows of it, of any other nothing is known (`hidden`).
+ */
+function readCat(id: string, t: YThing | undefined) {
+  const own = (key: string) => val(t, key), empty = !!t && !own('label') && !own('colorProminent') && !own('color')
+  const code = t && (empty || !own('directed')) ? STANDARD.get(id) : undefined
+  const of = (key: string) => own(key) || code?.[key] || ''
+  return { of, color: of('colorProminent') || of('color') || GREY, hidden: empty && !code, gone: !t || !!t.get('deletedAt') }
+}
 
 /**
  * Stands in a connection's `category` as long as nobody said what kind it is: it only says that
  * two people have to do with each other, so it counts for nothing (family tree, relations …).
  */
 export const UNSET_CATEGORY = 'unset'
+/** One nothing is known of: only that there is a connection. */
+const unknown = (id: string): CategoryInfo => ({ id, label: tr('thing.connected'), labelPast: tr('thing.connected-past'), name: '', namePast: '', color: GREY, muted: mutedOf(GREY), icon: '', directed: false, fromKinds: [], toKinds: [], deleted: false })
 
 export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
-  if (id === UNSET_CATEGORY) return { id, label: tr('thing.connected'), labelPast: tr('thing.connected-past'), name: '', namePast: '', color: '#94a3b8', muted: mutedOf('#94a3b8'), icon: '', directed: false, fromKinds: [], toKinds: [], deleted: false }
+  if (id === UNSET_CATEGORY) return unknown(id)
   const t = getThing(doc, id)
-  const color = colorOfCat(t)
+  const { of, color, hidden, gone } = readCat(id, t)
   if (!t) return { id, label: id, labelPast: '', name: id, namePast: '', color, muted: mutedOf(color), icon: '', directed: false, fromKinds: [], toKinds: [], deleted: true }
+  if (hidden) return { ...unknown(id), deleted: gone }
   // older categories got these fields written once (src/model/categoryFields.ts)
-  const directed = val(t, 'directed') === '1'
-  const fromKinds = kindsOf(val(t, 'fromKinds'))
-  const toKinds = kindsOf(val(t, 'toKinds'))
-  const rid = val(t, 'reverse')
-  const rt = rid && rid !== id ? getThing(doc, rid) : undefined
-  const reverse = directed && rt && !isDeleted(rt) ? { id: rid, label: wordText(doc, val(rt, 'label')) || rid, labelPast: wordText(doc, val(rt, 'labelPast').trim()), color: colorOfCat(rt), vcard: val(rt, 'vcard') || undefined } : undefined
-  const name = val(t, 'label'), namePast = val(t, 'labelPast').trim()
-  const typeRaw = val(t, 'categoryType').trim() as CategoryType
+  const directed = of('directed') === '1'
+  const fromKinds = kindsOf(of('fromKinds'))
+  const toKinds = kindsOf(of('toKinds'))
+  const rid = of('reverse')
+  const r = rid && rid !== id ? readCat(rid, getThing(doc, rid)) : undefined
+  const reverse = directed && r && !r.gone && !r.hidden ? { id: rid, label: wordText(doc, r.of('label')) || rid, labelPast: wordText(doc, r.of('labelPast').trim()), color: r.color, vcard: r.of('vcard') || undefined } : undefined
+  const name = of('label'), namePast = of('labelPast').trim()
+  const typeRaw = of('categoryType').trim() as CategoryType
   const type = typeRaw && CATEGORY_TYPES.includes(typeRaw) && categoryTypeFits(typeRaw, directed, fromKinds, directed ? toKinds : fromKinds) ? typeRaw : undefined
   return {
     id,
@@ -107,14 +122,14 @@ export function categoryOf(doc: Y.Doc, id: string): CategoryInfo {
     namePast,
     color,
     muted: mutedOf(color),
-    icon: val(t, 'icon').trim().replace('none', ''),
-    vcard: val(t, 'vcard') || undefined,
+    icon: of('icon').trim().replace('none', ''),
+    vcard: of('vcard') || undefined,
     directed,
     reverse,
     type,
     fromKinds,
     toKinds: directed ? toKinds : fromKinds,
-    deleted: isDeleted(t),
+    deleted: gone,
   }
 }
 
@@ -133,8 +148,11 @@ export const endKindOf = (t: YThing | undefined): EndKind => (kindOf(t) === KIND
 
 /** Live categories; with the kinds of both ends, those that fit them come first. */
 export function liveCategories(doc: Y.Doc, ends?: [EndKind, EndKind]): CategoryInfo[] {
-  const all = liveThings(doc, KIND.category)
-    .map(([id, t]) => ({ info: categoryOf(doc, id), sort: Number(val(t, 'order')) || ((t.get('createdAt') as number) ?? 0) }))
+  const seen = liveThings(doc, KIND.category)
+  // those of every address book are there for everybody, in whatever area their entries lie
+  const inCode = DEFAULT_CATEGORIES.flatMap(({ id }): [string, YThing][] => ((t) => (t && !t.get('deletedAt') && isDeleted(t) ? [[id, t]] : []))(getThing(doc, id)))
+  const all = [...seen, ...inCode]
+    .map(([id, t]) => ({ info: categoryOf(doc, id), sort: Number(readCat(id, t).of('order')) || ((t.get('createdAt') as number) ?? 0) }))
     .sort((a, b) => a.sort - b.sort)
     .map((x) => x.info)
   if (!ends) return all

@@ -1,5 +1,7 @@
 import * as Y from 'yjs'
 import { SAYS } from '@/version'
+import { viewAs } from '@/model/areas/rights'
+import { scopeOfClient } from '@/model/areas/route'
 import { addToEvent, createEvent } from '@/model/events'
 import { createFact } from '@/model/facts'
 import { runMigrations } from '@/model/migrations'
@@ -14,6 +16,15 @@ export const ME = 'ich'
 export async function newBook() {
   const doc = new Y.Doc()
   await runMigrations(doc)
+  return doc
+}
+
+/** What a device has that is only in these areas: the shells, and what is in them. */
+export function seenIn(from: Y.Doc, areas: string[], user: string) {
+  const doc = new Y.Doc(), wanted = new Set(['*', ...areas.flatMap((a) => [a, `${a}!`])])
+  const skip = new Map([...from.store.clients.keys()].map((c) => [c, wanted.has(scopeOfClient(from, c) ?? '') ? 0 : Y.getState(from.store, c)]))
+  Y.applyUpdate(doc, Y.encodeStateAsUpdate(from, Y.encodeStateVector(skip)))
+  viewAs(doc, { user })
   return doc
 }
 

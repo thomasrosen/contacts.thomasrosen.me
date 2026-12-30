@@ -3,24 +3,16 @@ import * as Y from 'yjs'
 import { ACTIONS, runAction, type Context, type Library } from '@/api'
 import { createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
-import { areaOfEntry, intoAreas, scopeOfClient, workIn, workingAreas } from '@/model/areas/route'
+import { areaOfEntry, intoAreas, workIn, workingAreas } from '@/model/areas/route'
 import { MAIN } from '@/model/areas/scope'
 import { NotYours } from '@/model/areas/takeOut'
 import { addLink, addProp, addThingToArea, addToArea, areasForNew, areasOf, areasOfEntry, createThing, getThing, meanAreas, mayLeaveArea, mayThingLeaveArea, propById, propsOf, propValue, removeProp, setProp, takeOutOfArea, takeThingOutOfArea } from '@/model/ops'
 import { addSource, sourcesOf } from '@/model/sources'
 import { KIND } from '@/model/schema'
-import { person, thing } from './book'
+import { person, seenIn, thing } from './book'
 
 /* An entry in several areas (src/model/areas/copies.ts): stored once in each, shown and changed as one. */
 
-/** What a device has that is only in these areas: the shells, and what is in them. */
-function seenIn(from: Y.Doc, areas: string[], user: string) {
-  const doc = new Y.Doc(), wanted = new Set(['*', ...areas.flatMap((a) => [a, `${a}!`])])
-  const skip = new Map([...from.store.clients.keys()].map((c) => [c, wanted.has(scopeOfClient(from, c) ?? '') ? 0 : Y.getState(from.store, c)]))
-  Y.applyUpdate(doc, Y.encodeStateAsUpdate(from, Y.encodeStateVector(skip)))
-  viewAs(doc, { user })
-  return doc
-}
 /** Brings what one device wrote to another. */
 const send = (from: Y.Doc, to: Y.Doc) => Y.applyUpdate(to, Y.encodeStateAsUpdate(from, Y.encodeStateVector(to)))
 const values = (doc: Y.Doc, id: string, key: string) => propsOf(thing(doc, id), key).map(([, p]) => propValue(p))

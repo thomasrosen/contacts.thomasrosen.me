@@ -41,5 +41,5 @@ Comando o Ctrl y A en un documento o campo de texto marca todo su texto. El text
 
 - Copiar o pegar objetos seleccionados
 - Eliminar varios a la vez o sacarlos de un área
-- Seleccionar conexiones: no van solas a un área
+- Seleccionar conexiones sueltas. Van a un área junto con las personas, ver [Conexiones en áreas](help:area-links)
 - Un rectángulo en la vista de semana y de día del calendario. Ahí funciona el clic con Comando o Ctrl
