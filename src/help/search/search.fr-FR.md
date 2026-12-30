@@ -6,7 +6,7 @@ see: search-language, labels
 ---
 # Comment marche la recherche
 
-Un champ cherche dans tout : noms, champs, notes, faits, événements, lieux, photos, fichiers et ce qu’ils contiennent. Aussi sans internet. Les fautes de frappe ne font rien.
+Un champ cherche dans tout : noms, champs, notes, faits, événements, lieux, photos, fichiers et ce qu’ils contiennent. Aussi sans internet. Les fautes de frappe ne font rien. Le champ est toujours en bas, à côté de ton image avec les réglages, même par-dessus les fenêtres ouvertes. Il ne manque que sur une photo sans rien autour.
 
 ## Phrases entières
 

@@ -10,11 +10,11 @@ import { timeText } from './format'
 /** While something is recorded: how long and how loud, over everything else, so that the app can be used meanwhile. */
 export function Recorder() {
   const { state, seconds, level, error } = useRecording()
-  if (error) return <DropNote error text={error} className="fixed bottom-[calc(1rem+var(--safe-b,0px))] left-1/2 w-max -translate-x-1/2" onClose={() => useRecording.setState({ error: '' })} />
+  if (error) return <DropNote error text={error} className="fixed bottom-[calc(var(--bar-room)+0.5rem)] left-1/2 w-max -translate-x-1/2" onClose={() => useRecording.setState({ error: '' })} />
   if (!state) return null
   const busy = state === 'asking' || state === 'saving'
   return (
-    <GlassGroup role="status" aria-label={tr('common.recording')} className="fixed bottom-[calc(5rem+var(--safe-b,0px))] left-1/2 z-60 -translate-x-1/2 gap-2 p-1.5">
+    <GlassGroup role="status" aria-label={tr('common.recording')} className="fixed bottom-[calc(var(--bar-room)+0.75rem)] left-1/2 z-60 -translate-x-1/2 gap-2 p-1.5">
       <GlassButton flat className={roundButton} title={tr('recorder.discard')} aria-label={tr('recorder.discard')} disabled={busy} onClick={() => stopRecording(false)}>
         <X className="size-5" />
       </GlassButton>

@@ -82,7 +82,7 @@ const More = ({ n }: { n: number }) => (n > 0 ? <p className="px-3 py-2.5 text-s
 /** Everything that is still on its way to the server, one by one, and what is wrong with it. Kept up to date. */
 export function SyncDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
-    <SheetDialog open={open} onOpenChange={onOpenChange} label={tr('syncOverview.title')}>
+    <SheetDialog open={open} onOpenChange={onOpenChange} label={tr('syncOverview.title')} foot>
       {open && <SyncOverview onClose={() => onOpenChange(false)} />}
     </SheetDialog>
   )

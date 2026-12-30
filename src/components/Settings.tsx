@@ -14,6 +14,7 @@ import * as Y from 'yjs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
+import { closeDialogs } from '@/lib/topLayer'
 import { useInbox } from '@/model/inboxHere'
 import { InboxDialog, openInbox } from './Inbox'
 import { cn } from '@/lib/utils'
@@ -159,7 +160,8 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           <ThingAvatar thing={me} size={40} />
           <SyncBadge />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-72">
+        {/* whatever is chosen here opens instead of a dialog that is open */}
+        <DropdownMenuContent align="start" className="w-72" onClickCapture={(e) => (e.target as Element).closest('[data-slot=menu-item]') && closeDialogs()}>
           <MenuItem className="gap-3" title={tr('settings.own-profile')} disabled={!me} onClick={showMe}>
             <ThingAvatar thing={me} size={44} />
             <span className="min-w-0 flex-1">
