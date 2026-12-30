@@ -73,6 +73,48 @@ function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: numbe
 
 // ------------------------------------------------------------------ animation
 
+/** So much of the canvas lies below the bars of the app, at the top and at the bottom (CSS pixels). */
+const BAR_TOP = 64, BAR_BOTTOM = 76
+
+/** A text that is no wider than `max`: cut at the end with … if it has to be, empty when not even two letters fit. The font is set before. */
+function fitText(c: CanvasRenderingContext2D, text: string, max: number): string {
+  if (c.measureText(text).width <= max) return text
+  const letters = [...text]
+  for (let n = letters.length - 1; n >= 2; n--) {
+    const cut = `${letters.slice(0, n).join('').trimEnd()}…`
+    if (c.measureText(cut).width <= max) return cut
+  }
+  return ''
+}
+
+/**
+ * The line around an area: a rectangle with round corners. `tab`: it swells around the name, upwards at the
+ * upper line or downwards at the lower one, with curves that leave and meet the line flat, so there is no corner.
+ */
+function framePath(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, r: number, tab?: { /** its middle */ cx: number; /** half of its flat part */ hw: number; /** how long each curve is */ run: number; h: number; bottom: boolean }) {
+  c.beginPath()
+  c.moveTo(x0 + r, y0)
+  if (tab && !tab.bottom) {
+    const { cx, hw, run, h } = tab
+    c.lineTo(cx - hw - run, y0)
+    c.bezierCurveTo(cx - hw - run / 2, y0, cx - hw - run / 2, y0 - h, cx - hw, y0 - h)
+    c.lineTo(cx + hw, y0 - h)
+    c.bezierCurveTo(cx + hw + run / 2, y0 - h, cx + hw + run / 2, y0, cx + hw + run, y0)
+  }
+  c.arcTo(x1, y0, x1, y1, r)
+  c.arcTo(x1, y1, x0, y1, r)
+  if (tab?.bottom) {
+    const { cx, hw, run, h } = tab
+    c.lineTo(cx + hw + run, y1)
+    c.bezierCurveTo(cx + hw + run / 2, y1, cx + hw + run / 2, y1 + h, cx + hw, y1 + h)
+    c.lineTo(cx - hw, y1 + h)
+    c.bezierCurveTo(cx - hw - run / 2, y1 + h, cx - hw - run / 2, y1, cx - hw - run, y1)
+  }
+  c.arcTo(x0, y1, x0, y0, r)
+  c.arcTo(x0, y0, x1, y0, r)
+  c.closePath()
+}
+
 /** displayed (animated) values; they follow their targets a bit every frame */
 type NA = { x: number; y: number; s: number; o: number }
 export type EA = { w: number; o: number; open: number }
@@ -252,8 +294,21 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       st.frameRects.push({ area: f.area, x0: fx0, y0: fy0, x1: fx1, y1: fy1 })
       if (fx1 < x0 || fx0 > x1 || fy1 < y0 || fy0 > y1) continue
       const lit = st.dropOn?.area === f.area && !st.dropOn.node
-      c.beginPath()
-      c.roundRect(fx0, fy0, fx1 - fx0, fy1 - fy0, 10)
+      // its name stands in the frame, in the middle of the upper line, which swells softly around it: no white below it, no line cut.
+      // It is never wider than the frame, and stands at the lower line when only that one can be seen.
+      const fs = Math.max(13, 12 / k), tabH = fs * 1.5, r = Math.min(10, (fx1 - fx0) / 2, (fy1 - fy0) / 2), room = fx1 - fx0 - 2 * r
+      c.font = `600 ${fs}px ${colors.font}`
+      const name = fitText(c, f.name, room - fs * 0.6), tw = name ? c.measureText(name).width : 0, hw = tw / 2 + fs * 0.1
+      // the curves take the room that is left beside the name; with too little of it the whole line moves out
+      const run = Math.min(tabH * 1.4, (room - 2 * hw) / 2), whole = run < tabH * 0.6
+      // what of the canvas is not below the bars at the top and the bottom
+      const seenTop = (BAR_TOP - h / 2 - vy) / k, seenBottom = (h / 2 - BAR_BOTTOM - vy) / k
+      const bottom = fy0 - tabH < seenTop && fy1 + tabH <= seenBottom && fy1 > seenTop
+      // in the middle of what can be seen of the line, so in the middle of the frame when all of it can
+      const reach = whole ? hw : run + hw, left = fx0 + r + reach, right = fx1 - r - reach
+      const cx = Math.min(right, Math.max(left, (Math.max(fx0, x0 + m) + Math.min(fx1, x1 - m)) / 2))
+      if (name && whole) framePath(c, fx0, bottom ? fy0 : fy0 - tabH, fx1, bottom ? fy1 + tabH : fy1, r)
+      else framePath(c, fx0, fy0, fx1, fy1, r, name ? { cx, hw, run, h: tabH, bottom } : undefined)
       c.globalAlpha = lit ? 0.2 : 0.07
       c.fillStyle = f.color
       c.fill()
@@ -261,16 +316,12 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       c.strokeStyle = f.color
       c.lineWidth = Math.max(3, 2.5 / k) * (lit ? 2 : 1)
       c.stroke()
-      // its name, on the line at the top left
-      const fs = Math.max(13, 12 / k)
-      c.font = `600 ${fs}px ${colors.font}`
-      const tw = c.measureText(f.name).width
-      c.fillStyle = colors.halo
-      c.fillRect(fx0 + 14, fy0 - fs * 0.7, tw + fs * 0.8, fs * 1.4)
-      c.fillStyle = f.color
-      c.textAlign = 'left'
-      c.textBaseline = 'middle'
-      c.fillText(f.name, fx0 + 14 + fs * 0.4, fy0)
+      if (name) {
+        c.fillStyle = f.color
+        c.textAlign = 'center'
+        c.textBaseline = 'middle'
+        c.fillText(name, cx, bottom ? fy1 + tabH * 0.42 : fy0 - tabH * 0.42)
+      }
     }
     c.textAlign = 'center'
     c.textBaseline = 'alphabetic'
