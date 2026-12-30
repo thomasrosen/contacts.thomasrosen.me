@@ -60,3 +60,6 @@ export type OwnSpeech = { ready(): boolean; /** 16-bit sound, one channel, 16,00
  * brings this: at Cloudflare there is none, so the server says no, and the app offers nothing.
  */
 export type OwnModels = { list(): HomeModel[]; /** loads it, instead of the one for the same job; done as soon as it has begun */ load(id: string): Promise<void>; remove(id: string): Promise<void> }
+
+/** What an account that does not see everything sees of the library (src/server/media.ts): a condition on the table `media` for the database, and a question about one entry. */
+export type Seen = { sql: string; args: SqlValue[]; /** the same for everybody who sees the same */ key: string; has: (id: string) => boolean }

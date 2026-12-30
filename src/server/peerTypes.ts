@@ -74,7 +74,7 @@ const BIG: Kind[] = ['preview', 'file', 'stream']
 export const isBig = (r: Out) => BIG.includes(r.kind)
 
 /** `met`: 0 not yet, 1 the address books are one here, 2 everything else was fetched once, too */
-export type Row = Omit<Peer, 'same'> & { met: number; /** 0: things are only fetched until somebody there says yes; 1: may bring something; 2: everything from here was put on its way */ ok: number; media: number; texts: number; geo: number; usage: number; has: ArrayBuffer | null; synced_at: number; loaded: number }
+export type Row = Omit<Peer, 'same'> & { met: number; /** 0: things are only fetched until somebody there says yes; 1: may bring something; 2: everything from here was put on its way */ ok: number; /** the areas the account saw there the last time, as JSON; 'null': everything; null: it never said */ sees: string | null; media: number; texts: number; geo: number; usage: number; has: ArrayBuffer | null; synced_at: number; loaded: number }
 export const SINCE = ['media', 'texts', 'geo', 'usage'] as const
 export type What = (typeof SINCE)[number]
 

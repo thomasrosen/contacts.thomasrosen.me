@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { afterEach, expect, test, vi } from 'vitest'
 import { said } from './book'
 import * as decoding from 'lib0/decoding'
@@ -17,6 +18,10 @@ import { passwordOf } from '@/server/password'
 import { Scopes } from '@/server/scopes'
 import { decodeUpdates } from '@/model/updates'
 import { memory } from './library'
+import { deviceOf } from './peers'
+import { Peers } from '@/server/peers'
+import type { Transport } from '@/server/peerTypes'
+import { refused } from '@/model/transfer'
 
 /* A whole server with areas, and several people at it. They are invented (tests/invented.json). */
 
@@ -274,21 +279,207 @@ test('what a server sends another comes with the objects first, so that the othe
   expect(his.told.at(-1)).toEqual({ refused: [MAIN] })
 })
 
-test('backups and the library: only who may see everything, or has the first area', async () => {
+test('backups: only who may see everything. Profile pictures, map data and counts: who has the first area. The library: everybody what lies in their areas', async () => {
   const { ada, max } = await moved()
   const at = '/parties/address-book/test'
   expect((await ada.call(`${at}/backup`)).status).toBe(200)
   expect((await ada.call(`${at}/backups`)).status).toBe(200)
-  for (const path of ['/backup', '/backups', '/backups/1', '/storage', '/photos/abc', '/media/abc', '/media/texts/abc']) expect((await max.call(at + path)).status, path).toBe(403)
+  for (const path of ['/backup', '/backups', '/backups/1', '/storage', '/photos/abc', '/media/meet', '/media/allowed']) expect((await max.call(at + path)).status, path).toBe(403)
   // what his devices ask for to keep up is answered, with nothing in it
-  for (const path of ['/media', '/media/texts', '/geo', '/usage']) expect(await (await max.call(`${at}${path}?since=0`)).json(), path).toEqual({ until: 0, more: false, entries: [], texts: [], rows: [] })
+  for (const path of ['/geo', '/usage']) expect(await (await max.call(`${at}${path}?since=0`)).json(), path).toEqual({ until: 0, more: false, entries: [], rows: [] })
+  expect(await (await max.call(`${at}/media?since=0`)).json()).toEqual({ until: 0, more: false, entries: [], sees: [] })
+  expect(await (await max.call(`${at}/media/texts?since=0`)).json()).toEqual({ until: 0, more: false, texts: [] })
+  expect((await max.call(`${at}/media/00000000-0000-4000-8000-000000000001/exif`)).status).toBe(404)
   expect((await ada.call(`${at}/media`)).status).toBe(200)
   const hers = await ada.device()
   setMember(hers.doc, MAIN, 'max', 'read')
   await settled()
-  expect((await max.call(`${at}/media`)).status).toBe(200)
+  expect(((await (await max.call(`${at}/media`)).json()) as { sees: string[] }).sees).toEqual([MAIN])
+  expect((await max.call(`${at}/geo`)).status).toBe(200)
   expect((await max.call(`${at}/backup`)).status).toBe(403)
   // nobody: not even the shells
   const nobody = person((await moved()).s, 'niemand')
   expect((await nobody.call(`${at}/media`)).status).toBe(401)
+})
+
+
+test('photos and files lie in areas: everybody gets and changes only what is in theirs', async () => {
+  const { s, ada, max, clara } = await moved()
+  const at = '/parties/address-book/test', HASH = (n: number) => String(n).padStart(64, '0')
+  type Entry = { id: string; seq: number; createdBy: string; props: { areas?: string[]; title?: string }; deletedAt?: number }
+  type Page = { entries: Entry[]; until: number; more: boolean; hidden?: string[]; sees: string[] | null }
+  const ask = async (who: typeof ada, path: string, method = 'GET', body?: unknown) => s.ask(at + path, { method, headers: { 'x-access-key': await who.token(), 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
+  const file = (n: number, areas?: string[], more: object = {}) => ({ by: 'somebody else', at: n, name: `${n}.jpg`, mime: 'image/jpeg', size: 3, hash: HASH(n), props: areas ? { areas } : {}, links: [], ...more })
+  const list = async (who: typeof ada, q = 'since=0') => (await (await ask(who, `/media?${q}`)).json()) as Page
+  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+  const id = { inmain: uuid(1), infamily: uuid(2), words: uuid(3), nowhere: uuid(4), more: uuid(5), hismine: uuid(6), samefile: uuid(7), nothere: uuid(8) }
+  const called = (list: { id: string }[] | string[]) => list.map((m) => Object.entries(id).find(([, v]) => v === (typeof m === 'string' ? m : m.id))?.[0] ?? '?').sort()
+  const ids = async (who: typeof ada) => called((await list(who)).entries)
+
+  const hers = await ada.device(), his = await max.device()
+  const family = createArea(hers.doc, 'ada', { name: 'Familie' }), own = ensureOwnArea(his.doc, 'max')!
+  await settled()
+  expect((await ask(ada, `/media/${id.inmain}`, 'POST', file(1))).status).toBe(200)
+  expect((await ask(ada, `/media/${id.infamily}`, 'POST', file(2, [family]))).status).toBe(200)
+  // a text only for the first area
+  expect((await ask(ada, `/media/${id.words}`, 'POST', file(3, undefined, { name: 'Notiz.md', mime: 'text/markdown', size: 0, text: 'nur für das Adressbuch' }))).status).toBe(200)
+  // no area that is none
+  expect((await ask(ada, `/media/${id.nowhere}`, 'POST', file(4, ['not an area']))).status).toBe(403)
+
+  // who is in no area of them sees nothing: no entry, no file, no text, no number
+  expect(await ids(max)).toEqual([])
+  for (const path of [`/media/${id.inmain}/exif`, `/media/${id.inmain}/original`, `/media/${id.infamily}/64`, `/media/${id.words}/text`, `/media/${id.words}/history`]) expect((await ask(max, path)).status, path).toBe(404)
+  expect(((await (await ask(max, '/media/texts?since=0')).json()) as { texts: unknown[] }).texts).toEqual([])
+  expect(await (await ask(max, '/media/many')).json()).toMatchObject({ entries: 0 })
+  expect(((await (await ask(max, '/media/find', 'POST', {})).json()) as Page).entries).toEqual([])
+  expect((await ask(max, `/media/${id.inmain}`, 'PATCH', { by: 'max', props: { title: 'meins' } })).status).toBe(404)
+  // and can't take the place of what they don't see
+  expect((await ask(max, `/media/${id.inmain}`, 'POST', file(9))).status).toBe(409)
+
+  // only to read: it is there, with what belongs to it, and stays as it is
+  setMember(hers.doc, family, 'max', 'read')
+  await settled()
+  expect(await ids(max)).toEqual(['infamily'])
+  expect([...(await list(max)).sees!].sort()).toEqual([family, own].sort())
+  expect((await ask(max, `/media/${id.infamily}/exif`)).status).toBe(200)
+  expect((await ask(max, `/media/${id.inmain}/exif`)).status).toBe(404)
+  expect((await ask(max, `/media/${id.infamily}`, 'PATCH', { by: 'max', props: { title: 'meins' } })).status).toBe(403)
+  expect((await ask(max, `/media/${id.infamily}`, 'PATCH', { by: 'max', deleted: true })).status).toBe(403)
+  expect((await ask(max, `/media/${id.more}`, 'POST', file(5, [family]))).status).toBe(403)
+  // what a device finds by itself everybody may say who sees it
+  expect((await ask(max, `/media/${id.infamily}`, 'PATCH', { by: '', props: { facesBy: 3 } })).status).toBe(200)
+
+  // something new without an area goes where they may write: their own. Who it is from says the account
+  const mine = ((await (await ask(max, `/media/${id.hismine}`, 'POST', file(6))).json()) as { entry: Entry }).entry
+  expect(mine.props.areas).toEqual([own])
+  expect(mine.createdBy).toBe('max')
+  expect(await ids(clara)).toEqual([])
+  expect(await ids(ada)).toEqual(['hismine', 'infamily', 'inmain', 'words'])
+  // the same file as one they don't see is one of their own, not the other
+  expect(((await (await ask(max, `/media/${id.samefile}`, 'POST', file(1))).json()) as { entry: Entry }).entry.id).toBe(id.samefile)
+
+  // with the right to write: into a further area, and out again what is one's own; not what others added
+  setMember(hers.doc, family, 'max', 'write')
+  setMember(hers.doc, family, 'clara', 'read')
+  await settled()
+  expect((await ask(max, `/media/${id.hismine}`, 'PATCH', { by: 'max', areas: { add: [MAIN] } })).status).toBe(403)
+  expect((await ask(max, `/media/${id.hismine}`, 'PATCH', { by: 'max', areas: { add: [family] } })).status).toBe(200)
+  expect(await ids(clara)).toEqual(['hismine', 'infamily'])
+  expect((await ask(max, `/media/${id.infamily}`, 'PATCH', { by: 'max', props: { title: 'Familie am See' } })).status).toBe(200)
+  expect((await ask(max, `/media/${id.infamily}`, 'PATCH', { by: 'max', areas: { out: [family] } })).status).toBe(403)
+  expect((await ask(max, `/media/${id.infamily}`, 'PATCH', { by: 'max', deleted: true })).status).toBe(403)
+  // the areas are never changed with the other props
+  expect((await ask(max, `/media/${id.infamily}`, 'PATCH', { by: 'max', props: { areas: [own] } })).status).toBe(200)
+  expect((await list(ada)).entries.find((m) => m.id === id.infamily)!.props.areas).toEqual([family])
+  // what lies in an area only once can't go out of it into nowhere
+  expect((await ask(max, `/media/${id.samefile}`, 'PATCH', { by: 'max', areas: { out: [own] } })).status).toBe(400)
+  expect((await list(max)).entries.find((m) => m.id === id.samefile)!.props.areas).toEqual([own])
+
+  // out of an area: whoever saw it only there is told, on the open connection and when asking later, only its id
+  const before = (await list(clara)).until, hers2 = await clara.device()
+  expect((await ask(max, `/media/${id.hismine}`, 'PATCH', { by: 'max', areas: { out: [family] } })).status).toBe(200)
+  await settled()
+  expect(hers2.told.filter((t) => 'media' in t || 'hidden' in t)).toEqual([{ media: [], hidden: [id.hismine] }])
+  const later = await list(clara, `since=${before}`)
+  expect(later.hidden).toEqual([id.hismine])
+  expect(later.entries).toEqual([])
+  expect(await ids(clara)).toEqual(['infamily'])
+  expect(await (await ask(clara, '/media/hidden', 'POST', [id.hismine, id.infamily, id.nothere])).json()).toEqual({ hidden: [id.hismine] })
+  // who sees everything is told nothing of that
+  expect((await list(ada, `since=${before}`)).hidden).toBeUndefined()
+
+  // an area that somebody sees since a moment ago: only what lies in it is asked for
+  setMember(hers.doc, MAIN, 'clara', 'read')
+  await settled()
+  expect(hers2.told.some((t) => t.areas)).toBe(true)
+  const gained = await list(clara, `since=0&only=${MAIN}`)
+  expect(called(gained.entries)).toEqual(['inmain', 'words'])
+  expect(((await (await ask(clara, `/media/texts?since=0&only=${MAIN}`)).json()) as { texts: { media: string }[] }).texts.map((t) => t.media)).toEqual([id.words])
+  expect(called(((await (await ask(clara, '/media/find', 'POST', {})).json()) as Page).entries)).toEqual(['infamily', 'inmain'])
+  expect(await (await ask(clara, '/media/many')).json()).toMatchObject({ entries: 3 })
+
+  // the trash: only who moderates all its areas, or whose own it is
+  expect((await ask(max, `/media/${id.hismine}`, 'PATCH', { by: 'max', deleted: true })).status).toBe(200)
+  setMember(hers.doc, family, 'max', 'moderate')
+  await settled()
+  expect((await ask(max, `/media/${id.infamily}`, 'PATCH', { by: 'max', deleted: true })).status).toBe(200)
+  expect((await list(ada)).entries.find((m) => m.id === id.infamily)!.deletedAt).toBeGreaterThan(0)
+})
+
+/** The server in the browser of somebody who is signed in, as in src/browser/server.worker.ts: it keeps what the account gets from the other one. */
+async function ownServer(s: Server, who: ReturnType<typeof person>) {
+  const kept = memory(), clients = new Set<Client>()
+  const book = new AddressBook({ name: 'test', sql: kept.sql, leads: false, transaction: (f) => f(), databaseBytes: () => 0, limits: { database: 1, files: 1 }, files: kept.store, cut: async () => new Uint8Array(), clients: () => clients, later: () => {}, wakeAt: { get: async () => 1, set: async () => {} }, ipOf: () => '' })
+  await book.start()
+  const request = async (path: string, init?: RequestInit) => {
+    const res = await s.ask(`/parties/address-book/test${path}`, { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), 'x-access-key': await who.token() } })
+    if (!res.ok) throw refused(res.status)
+    return res
+  }
+  const way: Transport = {
+    request,
+    put: async (path, body, type) => (await request(path, { method: 'PUT', body: await body.arrayBuffer(), headers: { 'content-type': type, 'content-length': String(body.size) } })).text(),
+    open(on) {
+      const client: Client = { state: null, setState: (st) => void (client.state = st), send: (m) => queueMicrotask(() => s.clients.has(client) && on.message(m)) }
+      void who.token().then((token) => {
+        s.clients.add(client)
+        on.open()
+        s.book.connected(client, token)
+      })
+      return { send: (m) => queueMicrotask(() => s.clients.has(client) && s.book.message(client, m)), close: () => s.clients.delete(client) && s.book.disconnected(client) }
+    },
+    welcome: async () => true,
+  }
+  const peers = new Peers({ sql: kept.sql, transaction: (f) => f(), book, files: deviceOf(kept), clients, transport: () => way, online: () => true, changed: () => {}, progress: () => {}, stays: () => false }, [{ id: 'cloud', name: 'Cloud', url: '', kind: 'relay' }])
+  peers.start()
+  stop.push(() => peers.stop())
+  const ask = (path: string, init?: RequestInit) => peers.request(new Request(`https://here${path}`, said(init)))
+  return { kept, peers, ask, has: async () => ((await (await ask('/media?since=0')).json()) as { entries: { id: string; props: { areas?: string[] }; createdBy: string }[] }).entries.map((m) => m.id).sort() }
+}
+const stop: (() => void)[] = []
+afterEach(() => stop.splice(0).forEach((f) => f()))
+
+test('a browser of somebody who sees a part of the library keeps that part: what is hidden goes from it and from nowhere else, what is shared later comes', async () => {
+  const { s, ada, max } = await moved()
+  const at = '/parties/address-book/test', A = '00000000-0000-4000-8000-00000000000a', B = '00000000-0000-4000-8000-00000000000b', C = '00000000-0000-4000-8000-00000000000c'
+  const asAda = async (path: string, method: string, body: unknown) => s.ask(at + path, { method, headers: { 'x-access-key': await ada.token(), 'content-type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) })
+  const file = (n: number, areas?: string[]) => ({ by: 'ada', at: n, name: `${n}.bin`, mime: 'application/octet-stream', size: 5, hash: n === 2 ? createHash('sha256').update('hallo').digest('hex') : String(n).padStart(64, '0'), props: areas ? { areas } : {}, links: [] })
+  const hers = await ada.device()
+  const family = createArea(hers.doc, 'ada', { name: 'Familie' })
+  setMember(hers.doc, family, 'max', 'write')
+  await settled()
+  await asAda(`/media/${A}`, 'POST', file(1))
+  await asAda(`/media/${B}`, 'POST', file(2, [family]))
+  await s.ask(`${at}/media/${B}/file`, { method: 'PUT', body: 'hallo', headers: { 'x-access-key': await ada.token(), 'content-length': '5' } })
+
+  const b = await ownServer(s, max)
+  const until = (f: () => unknown) => expect.poll(f, { timeout: 4000, interval: 10 })
+  await until(() => b.peers.state()[0]).toMatchObject({ loaded: true, synced: true })
+  await until(b.has).toEqual([B])
+  expect(await (await b.ask(`/media/${B}/original`)).text()).toBe('hallo')
+  expect([...b.kept.files.keys()]).toEqual([B])
+
+  // out of the area he sees: it goes from his browser with its file; the server and who still sees it keep everything
+  expect((await asAda(`/media/${B}`, 'PATCH', { by: 'ada', areas: { add: [MAIN], out: [family] } })).status).toBe(200)
+  await until(b.has).toEqual([])
+  expect(b.kept.files.has(B)).toBe(false)
+  const theirs = async () => ((await (await ada.call(`${at}/media?since=0`)).json()) as { entries: { id: string; purged?: boolean; ready: boolean }[] }).entries
+  expect((await theirs()).map((m) => [m.id, m.ready, !!m.purged])).toEqual([[A, false, false], [B, true, false]])
+  expect(s.kept.files.has(B)).toBe(true)
+
+  // an area he may see from now on: what lies in it comes, also what is older than all he has
+  setMember(hers.doc, MAIN, 'max', 'read')
+  await until(b.has).toEqual([A, B])
+
+  // what he adds in his browser lies where he said, and is his
+  const mine = ensureOwnArea((await max.device()).doc, 'max')!
+  await settled()
+  expect((await b.ask(`/media/${C}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...file(3, [mine]), by: 'max' }) })).status).toBe(200)
+  await until(async () => (await theirs()).map((m) => m.id)).toEqual([A, B, C])
+  expect(((await (await ada.call(`${at}/media?since=0`)).json()) as { entries: { id: string; createdBy: string; props: { areas?: string[] } }[] }).entries.find((m) => m.id === C)).toMatchObject({ createdBy: 'max', props: { areas: [mine] } })
+
+  // not in the area any more: what lay only there goes from his browser, what is his own stays, and the server has all of it
+  setMember(hers.doc, MAIN, 'max', undefined)
+  await until(b.has).toEqual([C])
+  expect((await theirs()).map((m) => [m.id, !!m.purged])).toEqual([[A, false], [B, false], [C, false]])
 })

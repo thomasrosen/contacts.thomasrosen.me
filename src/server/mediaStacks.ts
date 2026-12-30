@@ -5,7 +5,7 @@ import { NO_PRINT } from '../model/photoPrint'
 import { ones, wordsOf } from '../model/bits'
 import { bond, byRank, canStack, dateHint, edgesOfTwo, FAR, infoOf, lookOf, NEAR, SERIES, stacksOf, type Look, type Pictured, type Rank } from '../model/stacks'
 import { likeOf, similarIn, WORDS, type Like } from '../model/photoAlike'
-import type { Sql } from './ports'
+import type { Seen, Sql } from './ports'
 
 /*
  * Which photos belong together, for a whole library (what decides: src/model/stacks.ts), and which are
@@ -204,12 +204,13 @@ export class MediaStacks {
     return this.kept!.stacks
   }
   /** All stacks, in each the one that lies on top first. `front`: the labels that count for it. `known`: what is asked for is only sent if it is something else. */
-  stacks(front: string[], known?: string): Stacks {
+  stacks(front: string[], known?: string, seen?: Seen): Stacks {
     void this.work().catch((err) => console.error('stacks', err))
-    const of = `${this.start} ${this.changes} ${front.join(' ')}`, left = this.left()
+    const of = `${this.start} ${this.changes} ${front.join(' ')}${seen ? ` ${seen.key}` : ''}`, left = this.left()
     if (known === of) return { of, left }
     const by = byRank(new Set(front))
-    return { of, left, stacks: this.ranked().map((s) => [...s].sort(by).map((r) => r.id)) }
+    // a stack of which somebody sees only one is none for them
+    return { of, left, stacks: this.ranked().map((s) => [...s].sort(by).map((r) => r.id).filter((id) => !seen || seen.has(id))).filter((s) => s.length > 1) }
   }
   /** Changes whenever `series` does. */
   state = () => `${this.start} ${this.changes}`
@@ -222,9 +223,9 @@ export class MediaStacks {
   }
   private hinted?: { of: number; ids: string[][] }
   /** Photos of which another one in the stack knows the date better, and which one (`dateHint`). */
-  async dated(): Promise<[string, string][]> {
+  async dated(seen?: Seen): Promise<[string, string][]> {
     const hints = (stack: string[]) => {
-      const all = this.host.entries(stack)
+      const all = this.host.entries(seen ? stack.filter((id) => seen.has(id)) : stack)
       return all.flatMap((m): [string, string][] => {
         const hint = dateHint(m, all)
         return hint ? [[m.id, hint.photo.id]] : []
@@ -251,9 +252,10 @@ export class MediaStacks {
     return [...found]
   }
   /** All that are similar to a photo or to what is known of a picture; without itself. */
-  similar(q: Similar): Likes {
-    const stack = q.file ? this.stackOf(q.file) : []
-    return { stack, similar: this.alike(q, stack) }
+  similar(q: Similar, seen?: Seen): Likes {
+    if (seen && q.id && !seen.has(q.id)) return { stack: [], similar: [] }
+    const only = (ids: string[]) => (seen ? ids.filter((id) => seen.has(id)) : ids), stack = q.file ? this.stackOf(q.file) : []
+    return { stack: only(stack), similar: only(this.alike(q, stack)) }
   }
   private alike({ id, like }: Similar, stack: string[]): string[] {
     const [m] = id ? this.host.entries([id]) : [], what: Like | undefined = like ?? (m && likeOf(m)), all = this.all(), n = all.ids.length

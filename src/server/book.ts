@@ -6,7 +6,8 @@ import type { Viewer } from '../model/caldav'
 import { photoType } from '../model/carddav'
 import { ForIphone } from './iphone'
 import { MapData } from './mapData'
-import { MediaLibrary } from './media'
+import { MediaLibrary, type Viewer as LibraryViewer } from './media'
+import type { Media } from '../model/media'
 import { joining, renameIn, type NewIds } from './join'
 import { KeyRing, looksLikeKey } from './apiKeys'
 import { badOrigin, McpServer, signInAt } from './mcp'
@@ -218,7 +219,7 @@ export class AddressBook {
       transaction: host.transaction,
       changed: (id, by) => usage.add(id, by, 0, 1),
       // the prefix is how the provider in the browser knows messages that are not Yjs
-      broadcast: (data) => this.tell(data),
+      broadcast: (data) => this.tellLibrary(data as Parameters<AddressBook['tellLibrary']>[0]),
       noted: (writing) => this.noteSoon(writing ? FACT_WAIT : NOTE_WAIT),
     })
     this.allowed = new AllowedServers({ sql, backup: () => this.backupAll(), tell: () => this.tell({ allowed: true }) })
@@ -268,9 +269,31 @@ export class AddressBook {
   /** Which server this is: the id stays, wherever it can be reached. */
   is = (): ServerIs => ({ id: this.host.id ?? this.getMeta('server')!, name: this.host.label ?? 'Cloud', kind: this.host.kind ?? 'relay' })
 
-  /** Something for every device that is no change of the address book. What belongs to the library is only for who has the first area. */
+  /** Something for every device that is no change of the address book. Map data and the counts know no areas yet: they are only for who has the first one. */
   tell(data: unknown, all = false) {
     for (const c of this.host.clients()) if (!c.isServer && (all || this.inFirst(this.whose(c)))) this.send(c, `__YPS:${JSON.stringify(data)}`)
+  }
+  /**
+   * A change in the library, for every device: each hears only of what its account sees. `left`: entries that are
+   * in fewer areas now; whoever saw one and sees it no more is told that it is `hidden`.
+   */
+  private tellLibrary({ media, left = [], mediaText }: { media?: Media[]; left?: string[]; mediaText?: { media: string } }) {
+    for (const c of this.host.clients()) {
+      const who = c.isServer ? null : this.whose(c)
+      if (who === null) continue
+      const v = this.viewer(who), say = (data: unknown) => this.send(c, `__YPS:${JSON.stringify(data)}`)
+      if (mediaText) {
+        if (!v || this.media.sees(v, this.media.entry(mediaText.media))) say({ mediaText })
+        continue
+      }
+      if (!media) continue
+      if (!v) {
+        say({ media })
+        continue
+      }
+      const seen = media.filter((m) => this.media.sees(v, m)), hidden = media.filter((m) => left.includes(m.id) && !seen.includes(m)).map((m) => m.id)
+      if (seen.length || hidden.length) say({ media: seen, ...(hidden.length ? { hidden } : {}) })
+    }
   }
 
   // ---------------------------------------------------------------- who somebody is, and what they may
@@ -284,6 +307,17 @@ export class AddressBook {
   private inFirst(who: Sender | undefined | null, right: Right = 'read'): boolean {
     if (who === null) return false
     return !who || who.admin || atLeast(this.scopes.rightOf(who.person, MAIN), right)
+  }
+  /** What somebody sees and may change in the library (src/server/media.ts). undefined: everything. */
+  private viewer(who: Sender | undefined | null): LibraryViewer | undefined {
+    if (!who || who.admin) return undefined
+    const { person } = who
+    return { person, reads: this.scopes.areasOf(person), may: (area, right) => atLeast(this.scopes.rightOf(person, area), right) }
+  }
+  /** Of whoever asks and does not see everything: whether they see a photo or file. undefined: they see all. */
+  async seeing(request: Request): Promise<((id: string) => boolean) | undefined> {
+    const v = this.viewer(await this.sessions.asks(request))
+    return v && ((id) => this.media.sees(v, this.media.entry(id)))
   }
   /** Somebody of whom only the person is known (an API key, the iPhone). As long as nobody has an account there are no rights: everybody may everything. */
   private asPerson = (person: string): Sender | undefined => (this.sessions.any ? this.sessions.sender(person) : undefined)
@@ -639,7 +673,7 @@ export class AddressBook {
         const who = this.keys.find(doc, keyHash)
         if (!who) return undefined
         const { actsAs, permissions } = who.key
-        const value = await f({ doc, user: actsAs, may: (p) => permissions.includes(p), library: this.media.port(actsAs, this.storePhoto) })
+        const value = await f({ doc, user: actsAs, may: (p) => permissions.includes(p), library: this.media.port(actsAs, this.storePhoto, this.viewer(as)) })
         if (updates.length) {
           const refused = this.append(updates.length === 1 ? updates[0] : Y.mergeUpdates(updates), undefined, true, as)
           if (refused.length) throw new NotAllowed(refused)
@@ -1053,16 +1087,16 @@ export class AddressBook {
 
   /**
    * What somebody may not ask for: the answer to give then. Backups hold everything, so they are for who may
-   * see everything; the library, profile pictures, map data and the counts know no areas yet and are for who
-   * has the first one.
+   * see everything; profile pictures, map data and the counts know no areas yet and are for who has the first
+   * one. Of the library everybody gets what lies in their areas (`viewer`).
    */
   async refuses(request: Request): Promise<Response | undefined> {
     const path = new URL(request.url).pathname.replace(/^\/parties\/[^/]+\/[^/]+/, ''), who = await this.sessions.asks(request)
     if (who === null) return new Response('Unauthorized', { status: 401 })
-    const may = /^\/(backups?(\/|$)|media\/meet$)/.test(path) ? AddressBook.all(who) : /^\/(photos|media|geo|usage|storage)(\/|$)/.test(path) ? this.inFirst(who) : true
+    const may = /^\/(backups?(\/|$)|media\/meet$)/.test(path) ? AddressBook.all(who) : /^\/((photos|geo|usage|storage)(\/|$)|media\/allowed)/.test(path) ? this.inFirst(who) : true
     if (may) return undefined
     // what a device asks for again and again to keep up: nothing is there for them, which is no fault
-    if (request.method === 'GET' && /^\/(media|media\/texts|geo|usage)$/.test(path)) return json({ until: 0, more: false, entries: [], texts: [], rows: [] })
+    if (request.method === 'GET' && /^\/(geo|usage)$/.test(path)) return json({ until: 0, more: false, entries: [], rows: [] })
     return new Response('Not for this account', { status: 403 })
   }
 
@@ -1134,7 +1168,7 @@ export class AddressBook {
 
     if (path === '/media' || path.startsWith('/media/')) {
       if (path === '/media') this.host.later(this.adoptPhotos().then(() => this.tidyTexts()).then(() => this.matchNotes()))
-      return this.media.request(request, path)
+      return this.media.request(request, path, this.viewer(await this.sessions.asks(request)))
     }
 
     if (path === '/geo' || path.startsWith('/geo/')) return (await this.maps.request(request, path)) ?? new Response('Not found', { status: 404 })

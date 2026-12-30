@@ -1,7 +1,8 @@
-import { applyPatch, AT_ONCE_OF, asShown, asStored, cropSquare, differsInside, docKind, hasPreview, isLost, isVideo, onlyFound, PREVIEW_SIZES, TRASH_DAYS, wholeSum, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type MediaTextRow, type PreviewSize, type PreviewState, type Shape } from '../model/media'
-import type { Library } from '../api'
+import { applyPatch, areasOfFile, AT_ONCE_OF, asShown, asStored, cropSquare, differsInside, docKind, hasPreview, isLost, isVideo, onlyFound, PREVIEW_SIZES, TRASH_DAYS, wholeSum, type ExifTag, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type MediaTextRow, type PreviewSize, type PreviewState, type Shape } from '../model/media'
+import { ApiError, type Library } from '../api'
 import { withCopy } from '../model/copies'
 import { isId, isShortId, uid } from '../model/ids'
+import { isAreaId, MAIN, ownAreaId, type Right } from '../model/areas/scope'
 import { displayName } from '../model/ops'
 import * as Y from 'yjs'
 import { getRoots, type YThing } from '../model/schema'
@@ -21,7 +22,7 @@ import { matchNotes, notesTable, type Origin } from './notes'
 import { pack, unpack, type Packed } from './pack'
 import type { ServerKind } from './kinds'
 import { withIds, type NewIds } from './join'
-import { rangeOf, WrongFile, type FileStore, type Part, type Sql, type SqlValue } from './ports'
+import { rangeOf, WrongFile, type FileStore, type Part, type Seen, type Sql, type SqlValue } from './ports'
 
 /*
  * The library of photos and files (see src/model/media.ts): entries in tables of the database,
@@ -37,7 +38,19 @@ import { rangeOf, WrongFile, type FileStore, type Part, type Sql, type SqlValue 
  * - media_uploads: files that arrive in parts and are not complete yet
  * Every change gives the entry the next `seq`; a device asks for everything after the last one it
  * knows, and gets changes made meanwhile over its open connection.
+ *
+ * Every entry lies in areas (`props.areas`, src/model/areas): an account gets only those in an area it may
+ * read, with their files, previews, texts and stacks, and changes only where it may write (`Viewer`). An entry
+ * that left what somebody sees is told to their devices as `hidden`: only its id, and never as deleted, so that
+ * no server deletes for all what only one may not see any more.
  */
+
+/**
+ * Who asks, where it is an account that does not see everything. Servers, this computer itself and whoever may
+ * everything are asked for without one.
+ */
+export type Viewer = { person: string; /** the areas they may read */ reads: string[]; may: (area: string, right: Right) => boolean }
+export type { Seen }
 
 type Row = {
   id: string
@@ -60,6 +73,8 @@ type Row = {
   homes: string | null
   away: number
 }
+/** how the areas of an entry stand in the database: each between spaces, so that one is found without reading the props */
+const areasColumn = (m: Media) => (m.props.areas?.length ? ` ${m.props.areas.join(' ')} ` : null)
 type LinkRow = { id: string; media: string; thing: string; shape: string | null; identity: string | null }
 
 const PAGE = 500
@@ -144,6 +159,11 @@ export class MediaLibrary {
       sql.exec(`ALTER TABLE media ADD COLUMN homes TEXT`)
       sql.exec(`ALTER TABLE media ADD COLUMN away INTEGER NOT NULL DEFAULT 0`)
     }
+    // the areas it lies in (NULL: the first one), and the change with which it last left one
+    if (!sql.exec<{ name: string }>(`PRAGMA table_info(media)`).toArray().some((c) => c.name === 'areas')) {
+      sql.exec(`ALTER TABLE media ADD COLUMN areas TEXT`)
+      sql.exec(`ALTER TABLE media ADD COLUMN narrowed INTEGER NOT NULL DEFAULT 0`)
+    }
     // Cloudflare counts every row that is read, and stops the server for the day when it was too many
     sql.exec(`CREATE INDEX IF NOT EXISTS media_noted ON media (seq, id) WHERE ${NOTED}`)
     this.homes = new Homes({ sql, files: host.files, kind: host.kind, copies: host.copies, transaction: host.transaction, get: (id) => this.get(id), change: (id, f) => this.change(id, f) })
@@ -203,9 +223,10 @@ export class MediaLibrary {
   lastChange(): string {
     return ['media', 'media_text'].map((t) => this.host.sql.exec<{ n: number }>(`SELECT COALESCE(MAX(seq), 0) AS n FROM ${t}`).toArray()[0].n).join(' ')
   }
-  private many(): Many {
-    const n = (q: string) => this.host.sql.exec<{ n: number }>(q).toArray()[0].n, entries = n('SELECT COUNT(*) AS n FROM media WHERE purged = 0')
-    return { entries, until: n('SELECT COALESCE(MAX(seq), 0) AS n FROM media'), ids: entries + n('SELECT COUNT(*) AS n FROM media_links') }
+  private many(seen?: Seen): Many {
+    const n = (q: string, ...args: SqlValue[]) => this.host.sql.exec<{ n: number }>(q, ...args).toArray()[0].n, only = seen ? [`AND ${seen.sql}`, ...seen.args] as const : ([''] as const)
+    const entries = n(`SELECT COUNT(*) AS n FROM media WHERE purged = 0 ${only[0]}`, ...only.slice(1))
+    return { entries, until: n('SELECT COALESCE(MAX(seq), 0) AS n FROM media'), ids: entries + n(`SELECT COUNT(*) AS n FROM media_links WHERE media IN (SELECT id FROM media WHERE purged = 0 ${only[0]})`, ...only.slice(1)) }
   }
 
   /** For a new entry. */
@@ -216,12 +237,18 @@ export class MediaLibrary {
     const { sql } = this.host
     this.host.transaction(() => {
       m = { ...m, seq: sql.exec<{ n: number }>('SELECT COALESCE(MAX(seq), 0) + 1 AS n FROM media').toArray()[0].n }
+      const was = sql.exec<{ areas: string | null; narrowed: number }>('SELECT areas, narrowed FROM media WHERE id = ?', m.id).toArray()[0], now = areasOfFile(m)
+      // it left an area: whoever saw it only there is told that it is hidden now
+      const left = !!was && (was.areas?.trim().split(' ') ?? [MAIN]).some((a) => !now.includes(a))
+      if (left) this.left.add(m.id)
       sql.exec(
-        `INSERT INTO media (id, seq, name, mime, size, hash, w, h, ready, preview, props, created_at, created_by, updated_at, updated_by, deleted_at, purged, homes, away)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO media (id, seq, name, mime, size, hash, w, h, ready, preview, props, created_at, created_by, updated_at, updated_by, deleted_at, purged, homes, away, areas, narrowed)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET seq = excluded.seq, name = excluded.name, mime = excluded.mime, size = excluded.size, hash = excluded.hash, w = excluded.w, h = excluded.h,
-           ready = excluded.ready, preview = excluded.preview, props = excluded.props, updated_at = excluded.updated_at, updated_by = excluded.updated_by, deleted_at = excluded.deleted_at, purged = excluded.purged, homes = excluded.homes, away = excluded.away`,
+           ready = excluded.ready, preview = excluded.preview, props = excluded.props, updated_at = excluded.updated_at, updated_by = excluded.updated_by, deleted_at = excluded.deleted_at, purged = excluded.purged, homes = excluded.homes, away = excluded.away,
+           areas = excluded.areas, narrowed = excluded.narrowed`,
         m.id, m.seq, m.name, m.mime, m.size, m.hash, m.w ?? null, m.h ?? null, m.ready ? 1 : 0, m.preview, JSON.stringify(m.props), m.createdAt, m.createdBy, m.updatedAt, m.updatedBy, m.deletedAt ?? null, m.purged ? 1 : 0, m.homes?.length ? JSON.stringify(m.homes) : null, m.away ? 1 : 0,
+        areasColumn(m), left ? m.seq : (was?.narrowed ?? 0),
       )
       // a device can't see every link there is: one with the ID of another file's gets a new one
       const elsewhere = (id: string) => sql.exec('SELECT 1 FROM media_links WHERE id = ? AND media != ?', id, m.id).toArray().length > 0
@@ -234,11 +261,78 @@ export class MediaLibrary {
       for (const id of known) sql.exec('DELETE FROM media_links WHERE id = ?', id)
     })
     if (this.together) this.together.push(m)
-    else this.host.broadcast({ media: [m] })
+    else this.tell([m])
     return m
   }
   /** changes that are told in one message at the end */
   private together?: Media[]
+  /** entries that left an area with their last change */
+  private left = new Set<string>()
+  /** `left`: those of them that are in fewer areas than before. */
+  private tell(list: Media[]) {
+    const left = list.filter((m) => this.left.delete(m.id)).map((m) => m.id)
+    this.host.broadcast({ media: list, ...(left.length ? { left } : {}) })
+  }
+
+  // ---- who sees and changes what (src/model/areas)
+
+  sees = (v: Viewer | undefined, m: Media | undefined): m is Media => !!m && (!v || areasOfFile(m).some((a) => v.reads.includes(a)))
+  /** Whether somebody may change it: with the right to write in one of its areas. */
+  private writes = (v: Viewer | undefined, m: Media) => !v || areasOfFile(m).some((a) => v.may(a, 'write'))
+  /** Out of an area takes only who moderates it, and everybody what they added themselves. */
+  private takesOut = (v: Viewer | undefined, m: Media, areas = areasOfFile(m)) => !v || (!!m.createdBy && m.createdBy === v.person) || areas.every((a) => v.may(a, 'moderate'))
+  /** What a viewer sees, for questions to the database (the table `media`) and about single entries. */
+  seen(v: Viewer): Seen {
+    const { sql } = this.host, reads = JSON.stringify(v.reads), known = new Map<string, boolean>()
+    return {
+      sql: `(${v.reads.includes(MAIN) ? 'areas IS NULL OR ' : ''}EXISTS (SELECT 1 FROM json_each(?) AS seen WHERE instr(areas, ' ' || seen.value || ' ') > 0))`,
+      args: [reads],
+      key: [...v.reads].sort().join(' '),
+      has: (id) => {
+        if (!known.has(id)) known.set(id, sql.exec<{ areas: string | null }>('SELECT areas FROM media WHERE id = ?', id).toArray().some((r) => (r.areas?.trim().split(' ') ?? [MAIN]).some((a) => v.reads.includes(a))))
+        return known.get(id)!
+      },
+    }
+  }
+  /**
+   * The areas of something new. Whoever names none puts it into the first one, or into their own where they
+   * may not write there. undefined: one of them is not theirs to write in, or is no area.
+   */
+  private areasFor(v: Viewer | undefined, asked: unknown): string[] | undefined {
+    const areas = Array.isArray(asked) ? [...new Set(asked as unknown[])] : []
+    if (!areas.every(isAreaId) || areas.length > 50) return undefined
+    if (!v) return areas
+    if (!areas.length) {
+      const own = ownAreaId(v.person)
+      return v.may(MAIN, 'write') ? [] : own && v.may(own, 'write') ? [own] : undefined
+    }
+    return areas.every((a) => v.may(a, 'write')) ? areas : undefined
+  }
+  /** Whether somebody may bring a whole entry as another server has it: every change in it has to be theirs to make. */
+  private maySync(v: Viewer, m: Media): boolean {
+    const own = this.get(m.id)
+    if (!own || own.purged) return m.purged ? !!own : areasOfFile(m).every((a) => v.may(a, 'write'))
+    if (!this.sees(v, own) || !this.writes(v, own)) return false
+    if (m.purged || (m.deletedAt && !own.deletedAt)) return this.takesOut(v, own)
+    const was = areasOfFile(own), now = areasOfFile(m)
+    return now.filter((a) => !was.includes(a)).every((a) => v.may(a, 'write')) && this.takesOut(v, own, was.filter((a) => !now.includes(a)))
+  }
+  /** Why somebody may not make this change; undefined: they may. */
+  private refusesPatch(v: Viewer | undefined, m: Media, p: MediaPatch): string | undefined {
+    const { add = [], out = [] } = p.areas ?? {}
+    if (![...add, ...out].every(isAreaId)) return 'No area'
+    // in no area nobody would find it again
+    const stays = p.areas && ![...areasOfFile(m), ...add].some((a) => !out.includes(a)) ? 'It has to stay in one area' : undefined
+    if (!v) return stays
+    // what devices find by themselves (faces, colours, text) everybody may say who sees it
+    if (onlyFound(p)) return undefined
+    if (!this.writes(v, m)) return 'Only to be read'
+    if (!add.every((a) => v.may(a, 'write'))) return 'Not an area to write in'
+    if (!this.takesOut(v, m, out)) return 'Only who moderates an area takes out of it what others added'
+    // into the trash it goes out of all its areas
+    if (p.deleted === true && !this.takesOut(v, m)) return 'Only who moderates its areas deletes what others added'
+    return stays
+  }
 
   // ---- entries as another server has them (peers.ts)
 
@@ -252,7 +346,7 @@ export class MediaLibrary {
     } finally {
       this.together = undefined
     }
-    if (all.length) this.host.broadcast({ media: all })
+    if (all.length) this.tell(all)
   }
   private takeOne(m: Media, here?: { file: boolean; preview: boolean }) {
     const own = this.get(m.id)
@@ -298,7 +392,7 @@ export class MediaLibrary {
       )
     } finally {
       this.together = undefined
-      if (all.length) this.host.broadcast({ media: all })
+      if (all.length) this.tell(all)
     }
   }
   /** Another entry of the same file. A text is none: it may have been written on since. */
@@ -324,7 +418,7 @@ export class MediaLibrary {
     }
   }
 
-  /** Gone for good: only its number stays, so that everybody hears of it. */
+  /** Gone for good: only its number stays, and where it was, so that everybody who had it hears of it. */
   forget(id: string) {
     const m = this.get(id), { sql, files } = this.host
     if (!m) return
@@ -332,8 +426,26 @@ export class MediaLibrary {
     sql.exec('DELETE FROM media_exif WHERE media = ?', id)
     sql.exec('DELETE FROM media_previews WHERE media = ?', id)
     this.texts.drop(id)
-    this.save({ ...m, purged: true, props: {}, links: [], name: '', hash: '' })
+    this.save({ ...m, purged: true, props: m.props.areas ? { areas: m.props.areas } : {}, links: [], name: '', hash: '' })
   }
+  /**
+   * Not for this device to see any more, says the server it is signed in to: they go from here with their files.
+   * No other server hears of that from here (outbox.ts), so nothing is deleted for those who still see it.
+   */
+  hide(ids: string[]) {
+    const all: Media[] = (this.together = [])
+    try {
+      this.host.transaction(() => {
+        for (const id of ids) if (this.get(id) && !this.get(id)!.purged) this.forget(id)
+      })
+    } finally {
+      this.together = undefined
+      if (all.length) this.tell(all)
+    }
+  }
+  /** The entries here that lie in none of these areas. */
+  outside = (areas: string[]) =>
+    this.host.sql.exec<{ id: string }>(`SELECT id FROM media WHERE purged = 0 AND NOT (${areas.includes(MAIN) ? 'areas IS NULL OR ' : ''}EXISTS (SELECT 1 FROM json_each(?) AS a WHERE instr(areas, ' ' || a.value || ' ') > 0))`, JSON.stringify(areas)).toArray().map((r) => r.id)
   private keysOf = (id: string) => [id, streamKey(id), ...PREVIEW_SIZES.map((s) => previewKey(id, s))]
   entry = (id: string) => this.get(id)
   /** Under which name a file of an entry is kept: "original", "stream" or the size of a preview. */
@@ -548,60 +660,87 @@ export class MediaLibrary {
 
   // ---------------------------------------------------------------- requests: /media…
 
-  async request(request: Request, path: string): Promise<Response> {
+  /** `v`: who asks, where it is an account that does not see everything. */
+  async request(request: Request, path: string, v?: Viewer): Promise<Response> {
     const { sql, files } = this.host
-    const url = new URL(request.url), { method } = request
+    const url = new URL(request.url), { method } = request, seen = v && this.seen(v)
+    // `only`: just what lies in these areas, for a device that may see them since a moment ago
+    const only = (url.searchParams.get('only') ?? '').split(',').filter(isAreaId), within = only.length ? [`AND EXISTS (SELECT 1 FROM json_each(?) AS o WHERE (areas IS NULL AND o.value = '${MAIN}') OR instr(areas, ' ' || o.value || ' ') > 0)`, JSON.stringify(only)] : ['']
     if (path === '/media' && method === 'GET') {
       const since = Number(url.searchParams.get('since') ?? 0) || 0
       // a device that has nothing yet needs none of those that are gone
-      const entries = this.rows(`WHERE seq > ? ${since ? '' : 'AND purged = 0'} ORDER BY seq LIMIT ${PAGE}`, since)
+      const rows = this.rows(`WHERE seq > ? ${since ? '' : 'AND purged = 0'} ${within[0]} ORDER BY seq LIMIT ${PAGE}`, since, ...within.slice(1))
       const last = sql.exec<{ n: number }>('SELECT COALESCE(MAX(seq), 0) AS n FROM media').toArray()[0].n
-      const more = entries.length === PAGE
-      return json({ entries, until: more ? entries[entries.length - 1].seq : last, more })
+      const more = rows.length === PAGE, until = more ? rows[rows.length - 1].seq : last
+      // what left an area since, and is in none any more that this one sees
+      const hidden = seen && since && !only.length ? sql.exec<{ id: string }>(`SELECT id FROM media WHERE seq > ? AND seq <= ? AND narrowed > ? AND NOT ${seen.sql}`, since, until, since, ...seen.args).toArray().map((r) => r.id) : []
+      return json({ entries: rows.filter((m) => this.sees(v, m)), until, more, ...(hidden.length ? { hidden } : {}), sees: v ? v.reads : null })
     }
-    if (path === '/media/many') return json(this.many())
+    if (path === '/media/many') return json(this.many(seen))
     if (path.startsWith('/media/find')) {
       await this.finder.ready()
-      if (path === '/media/find' && method === 'POST') return json(this.finder.find((await request.json()) as Find))
-      if (path === '/media/find/slim' && method === 'POST') return json(this.finder.slimList((await request.json()) as Find))
-      if (path === '/media/find/counts') return json(this.finder.counts(url.searchParams.get('of') ?? '', method === 'POST' ? ((await request.json()) as Find) : undefined))
+      if (path === '/media/find' && method === 'POST') return json(this.finder.find((await request.json()) as Find, seen))
+      if (path === '/media/find/slim' && method === 'POST') return json(this.finder.slimList((await request.json()) as Find, seen))
+      if (path === '/media/find/counts') return json(this.finder.counts(url.searchParams.get('of') ?? '', method === 'POST' ? ((await request.json()) as Find) : undefined, seen))
       if (path === '/media/find/stacks' && method === 'POST') {
         const { front = [], known } = (await request.json()) as { front?: string[]; known?: string }
-        return json(this.finder.stacks.stacks(front, known))
+        return json(this.finder.stacks.stacks(front, known, seen))
       }
-      if (path === '/media/find/piles' && method === 'POST') return json(await this.finder.piles((await request.json()) as PilesOf))
-      if (path === '/media/find/similar' && method === 'POST') return json(this.finder.stacks.similar((await request.json()) as Similar))
-      if (path === '/media/find/makers' && method === 'POST') return json(await this.finder.makers((await request.json()) as MakersOf))
-      if (path === '/media/find/dates') return json(await this.finder.stacks.dated())
-      if (path === '/media/find/years') return json(this.finder.years())
-      if (path === '/media/find/rest') return json(this.finder.rest(url.searchParams.get('after') ?? ''))
+      if (path === '/media/find/piles' && method === 'POST') return json(await this.finder.piles((await request.json()) as PilesOf, seen))
+      if (path === '/media/find/similar' && method === 'POST') return json(this.finder.stacks.similar((await request.json()) as Similar, seen))
+      if (path === '/media/find/makers' && method === 'POST') return json(await this.finder.makers((await request.json()) as MakersOf, seen))
+      if (path === '/media/find/dates') return json(await this.finder.stacks.dated(seen))
+      if (path === '/media/find/years') return json(this.finder.years(seen))
+      if (path === '/media/find/rest') return json(this.finder.rest(url.searchParams.get('after') ?? '', seen))
       return fail(404, 'Not found')
     }
-    const elsewhere = await this.homes.request(request, path)
+    const elsewhere = await this.homes.request(request, path, seen?.has)
     if (elsewhere) return elsewhere
     if (path === '/media/sync' && method === 'POST') {
       const { entries = [], servers = [] } = (await request.json()) as { entries?: Synced[]; servers?: ServerInfo[] }
       if (!Array.isArray(entries) || entries.length > SYNCED || !entries.every(({ entry: m }) => m && isId(m.id) && (m.purged || (m.name && m.hash && m.props && Array.isArray(m.links))))) return fail(400, 'Bad list')
       for (const s of servers) if (s.id && s.name && ['archive', 'relay', 'device'].includes(s.kind) && Number.isFinite(s.seenAt)) this.homes.heard({ ...s, seenAt: Math.min(s.seenAt, Date.now()) })
-      return json({ entries: this.sync(entries) })
+      // whole entries of somebody who may not everything: only where they may make each change in them; the rest is answered as it is here
+      const [ok, no] = v ? [entries.filter((e) => this.maySync(v, e.entry)), entries.filter((e) => !this.maySync(v, e.entry))] : [entries, []]
+      return json({ entries: [...this.sync(v ? ok.map((e) => ({ ...e, entry: { ...e.entry, ...(this.get(e.entry.id) ? {} : { createdBy: v.person }) } })) : ok), ...no.flatMap((e) => (this.sees(v, this.get(e.entry.id)) ? [this.get(e.entry.id)!] : []))] })
     }
-    if (path === '/media/bulk' && method === 'POST') return this.bulk((await request.json()) as (MediaCreate & { id: string })[])
-    if (path === '/media/texts' && method === 'GET') return json(this.texts.since(Number(url.searchParams.get('since') ?? 0) || 0))
-    if (path === '/media/previews' && method === 'PUT') return this.takePreviews(await request.arrayBuffer())
-    if (path === '/media/previews' && method === 'POST') return this.previews(Number(url.searchParams.get('size') ?? 64), (await request.json()) as string[])
+    // which of these are here, and not for whoever asks to see
+    if (path === '/media/hidden' && method === 'POST') {
+      const ids = (await request.json()) as string[]
+      if (!Array.isArray(ids) || ids.length > PAGE || !ids.every((x) => typeof x === 'string' && isId(x))) return fail(400, 'Bad list')
+      return json({
+        hidden: ids.filter((x) => {
+          const m = this.get(x)
+          return !!v && !!m && !m.purged && !this.sees(v, m)
+        }),
+      })
+    }
+    if (path === '/media/bulk' && method === 'POST') return this.bulk((await request.json()) as (MediaCreate & { id: string })[], v)
+    if (path === '/media/texts' && method === 'GET') {
+      const among = only.length ? new Set(sql.exec<{ id: string }>(`SELECT id FROM media WHERE purged = 0 ${within[0]}`, ...within.slice(1)).toArray().map((r) => r.id)) : undefined
+      return json(this.texts.since(Number(url.searchParams.get('since') ?? 0) || 0, seen || among ? (id) => (!seen || seen.has(id)) && (!among || among.has(id)) : undefined))
+    }
+    if (path === '/media/previews' && method === 'PUT') return this.takePreviews(await request.arrayBuffer(), seen)
+    if (path === '/media/previews' && method === 'POST') return this.previews(Number(url.searchParams.get('size') ?? 64), (await request.json()) as string[], seen)
     const [, id, what, n] = path.match(/^\/media\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/) ?? []
     if (!id || !isId(id)) return fail(400, 'Bad id')
 
     if (!what && method === 'POST') {
-      const made = this.arrives(id, (await request.json()) as MediaCreate)
-      return typeof made === 'number' ? fail(made, made === 409 ? 'Another file has this id' : 'Bad entry') : json({ entry: made })
+      const made = this.arrives(id, (await request.json()) as MediaCreate, v)
+      return typeof made === 'number' ? fail(made, made === 409 ? 'Another file has this id' : made === 403 ? 'Not an area to write in' : 'Bad entry') : json({ entry: made })
     }
+    // what somebody does not see is not there for them
+    const m = this.get(id)
+    if (v && (!this.sees(v, m) || m.purged)) return fail(404, 'Not found')
     if (!what && method === 'PATCH') {
-      const patch = (await request.json()) as MediaPatch
-      const m = this.unfold(this.change(id, (x) => applyPatch(x, patch, Date.now())))
-      if (m?.props.noteOf || m?.props.fact) this.host.noted()
-      if (m && !onlyFound(patch)) this.host.changed(id, String(patch.by ?? '').slice(0, 60))
-      return m ? json({ entry: m }) : fail(404, 'Not found')
+      const patch = { ...((await request.json()) as MediaPatch), ...(v ? { by: v.person } : {}) }
+      if (!m || m.purged) return fail(404, 'Not found')
+      const no = this.refusesPatch(v, m, patch)
+      if (no) return fail(/area$/.test(no) ? 400 : 403, no)
+      const now = this.unfold(this.change(id, (x) => applyPatch(x, patch, Date.now())))
+      if (now?.props.noteOf || now?.props.fact) this.host.noted()
+      if (now && !onlyFound(patch)) this.host.changed(id, String(patch.by ?? '').slice(0, 60))
+      return now ? json({ entry: now }) : fail(404, 'Not found')
     }
     if (what === 'exif' && method === 'GET') {
       const row = sql.exec<{ data: string }>('SELECT data FROM media_exif WHERE media = ?', id).toArray()[0]
@@ -609,12 +748,14 @@ export class MediaLibrary {
     }
     if (what && !n && method === 'GET' && what !== 'parts' && what !== 'text') return this.serve(request, id, what)
 
-    const m = this.get(id)
     if (!m || m.purged) return fail(404, 'Not found')
     if (what === 'history' && method === 'GET') return json({ versions: this.texts.history(id) })
+    // what is read in a file devices find by themselves; writing in it, sending it and what follows only who may change it
+    const found = (what === 'text' && method === 'PUT') || what === 'preview' || (what === 'parts' && url.searchParams.get('of') === 'stream')
+    if (v && method !== 'GET' && !found && !this.writes(v, m)) return fail(403, 'Only to be read')
     if (what === 'text' && !n) {
       const res = await this.texts.request(request, id)
-      if (method === 'POST' && res.ok) this.wrote(id, (url.searchParams.get('by') ?? '').slice(0, 60))
+      if (method === 'POST' && res.ok) this.wrote(id, v?.person ?? (url.searchParams.get('by') ?? '').slice(0, 60))
       if (method === 'POST' && (m.props.noteOf || m.props.fact)) this.host.noted(!!m.props.fact)
       return res
     }
@@ -694,30 +835,36 @@ export class MediaLibrary {
   }
 
   /** A new entry from a device or another server; the known one if the same file is here. A number: refused. */
-  private arrives(id: string, c: MediaCreate): Media | number {
+  private arrives(id: string, c: MediaCreate, v?: Viewer): Media | number {
     if (!c.name || !c.hash) return 400
+    const areas = this.areasFor(v, c.props?.areas)
+    if (!areas) return 403
+    // who it is from says the account, not the device
+    if (v) c = { ...c, by: v.person }
+    c = { ...c, props: { ...c.props, areas: areas.length ? areas : undefined } }
     const known = this.get(id)
     // two devices that were offline came upon the same short ID: this file stays where it is, it must not take the place of the other
-    if (known && !known.purged && known.hash !== c.hash && isShortId(id)) return 409
+    if (known && !known.purged && ((known.hash !== c.hash && isShortId(id)) || !this.sees(v, known))) return 409
     if (known) return known
-    // the same file again: only what is in it is added
-    const same = this.rows('WHERE hash = ? AND purged = 0', c.hash).find((x) => !differsInside(c, x))
+    // the same file again: only what is in it is added, and it lies in the areas of both. What somebody may not change stays as it is, and theirs becomes one of its own
+    const same = this.rows('WHERE hash = ? AND purged = 0', c.hash).find((x) => !differsInside(c, x) && this.writes(v, x))
     if (same) {
       const links = (c.links ?? []).filter((l) => !same.links.some((x) => x.thing === l.thing)), copies = isLost(same) ? undefined : withCopy(same, c, uid())
-      return links.length || same.deletedAt || copies ? this.change(same.id, (m) => applyPatch(m, { by: c.by, links, ...(copies ? { props: { copies } } : {}), deleted: false }, Date.now()))! : same
+      const add = (areas.length ? areas : v ? [MAIN] : []).filter((a) => !areasOfFile(same).includes(a))
+      return links.length || same.deletedAt || copies || add.length ? this.change(same.id, (m) => applyPatch(m, { by: c.by, links, ...(copies ? { props: { copies } } : {}), ...(add.length ? { areas: { add } } : {}), deleted: false }, Date.now()))! : same
     }
     if (c.props?.noteOf || c.props?.fact) this.host.noted()
     return this.create(id, c)
   }
   /** Many new entries at once, from an archive that reads a folder. */
-  private bulk(list: (MediaCreate & { id: string })[]): Response {
+  private bulk(list: (MediaCreate & { id: string })[], v?: Viewer): Response {
     if (!Array.isArray(list) || list.length > BULK || !list.every((c) => isId(c.id))) return fail(400, 'Bad list')
     const all: Media[] = (this.together = [])
     try {
-      return json({ entries: this.host.transaction(() => list.map(({ id, ...c }) => this.arrives(id, c))) })
+      return json({ entries: this.host.transaction(() => list.map(({ id, ...c }) => this.arrives(id, c, v))) })
     } finally {
       this.together = undefined
-      if (all.length) this.host.broadcast({ media: all })
+      if (all.length) this.tell(all)
     }
   }
 
@@ -730,14 +877,14 @@ export class MediaLibrary {
   /** Made here, and stored already. */
   previewsMade = (id: string, w: number, h: number) => void this.change(id, (x) => ({ ...x, preview: 'ok', w, h }))
   /** Previews of several pictures at once, from an archive: each named "id/size/width/height", the biggest of a picture last. Gives the pictures that have all now. */
-  private async takePreviews(all: ArrayBuffer): Promise<Response> {
+  private async takePreviews(all: ArrayBuffer, seen?: Seen): Promise<Response> {
     const by = new Map<string, Packed[]>(), done: string[] = []
     for (const p of unpack(all)) by.set(p.id.split('/')[0], [...(by.get(p.id.split('/')[0]) ?? []), p])
     const left = [...by]
     const lane = async () => {
       for (let next = left.pop(); next; next = left.pop()) {
         const [id, mine] = next, m = this.get(id)
-        if (!m || m.purged) continue
+        if (!m || m.purged || seen?.has(id) === false) continue
         for (const { id: name, type, data } of mine) {
           const [, px, w, h] = name.split('/').map(Number)
           if (!PREVIEW_SIZES.includes(px as PreviewSize) || !/^image\/(webp|jpeg)$/.test(type) || data.byteLength > MAX_PREVIEW) continue
@@ -751,13 +898,13 @@ export class MediaLibrary {
   }
 
   /** Previews of many pictures in one answer. Those that are missing are left out. */
-  private async previews(size: number, ids: string[]): Promise<Response> {
+  private async previews(size: number, ids: string[], seen?: Seen): Promise<Response> {
     const most = AT_ONCE_OF[size as PreviewSize] ?? 0
     if (!Array.isArray(ids) || ids.length > most || !ids.every((id) => typeof id === 'string' && isId(id))) return fail(400, 'Bad list')
     const found: Packed[] = [], left = [...new Set(ids)]
     const lane = async () => {
       for (let id = left.pop(); id; id = left.pop()) {
-        const file = this.get(id)?.preview === 'ok' ? await this.host.files.get(previewKey(id, size as PreviewSize)) : null
+        const file = this.get(id)?.preview === 'ok' && seen?.has(id) !== false ? await this.host.files.get(previewKey(id, size as PreviewSize)) : null
         if (file) found.push({ id, type: file.type ?? 'image/webp', data: new Uint8Array(await file.arrayBuffer()) })
       }
     }
@@ -768,30 +915,43 @@ export class MediaLibrary {
   // ---------------------------------------------------------------- for the actions (src/api)
 
   /** The library as the actions see it: positions as in the picture people see. `store`: keeps a profile picture. */
-  port(by: string, store: (data: Uint8Array, mime: string) => string | null): Library {
+  /** `v`: the person the key acts as, where they don't see everything: only what lies in their areas, changed only where they may. */
+  port(by: string, store: (data: Uint8Array, mime: string) => string | null, v?: Viewer): Library {
+    const seen = v && this.seen(v)
     const there = (id: string) => {
       const m = this.get(id)
-      if (!m || m.purged) throw new Error(`no media ${id}`)
+      if (!m || m.purged || !this.sees(v, m)) throw new Error(`no media ${id}`)
+      return m
+    }
+    const mine = (m: Media) => {
+      if (!this.writes(v, m)) throw new ApiError('permission', `"${m.props.title || m.name}" lies in areas you may only read.`)
       return m
     }
     return {
-      all: () => this.rows('WHERE purged = 0').map(asShown),
+      all: () => this.rows('WHERE purged = 0').filter((m) => this.sees(v, m)).map(asShown),
       change: async (id, patch) => {
-        const m = there(id), out = this.change(id, (x) => applyPatch(x, { ...asStored(patch, m), by }, Date.now()))
+        const m = there(id), stored = { ...asStored(patch, m), by }, no = this.refusesPatch(v, m, stored)
+        if (no) throw new ApiError(/area$/.test(no) ? 'input' : 'permission', `${no}.`)
+        const out = this.change(id, (x) => applyPatch(x, stored, Date.now()))
         this.host.changed(id, by)
         return asShown(out!)
       },
       add: async ({ name, mime, data, props, links }) => {
+        const areas = this.areasFor(v, props?.areas)
+        if (!areas) throw new ApiError('permission', 'One of these areas is not there, or you may not write in it.')
+        props = { ...props, areas: areas.length ? areas : undefined }
         // the same words can be said twice: only files are known by what is in them
         const hash = props?.comment || props?.transcriptOf ? crypto.randomUUID() : hex(await crypto.subtle.digest('SHA-256', data as Uint8Array<ArrayBuffer>))
-        const same = this.rows('WHERE hash = ? AND purged = 0 LIMIT 1', hash)[0]
+        // the same file is there: it lies in the areas of both then; what somebody may only read stays as it is
+        const same = this.rows('WHERE hash = ? AND purged = 0', hash).find((x) => this.writes(v, x))
         if (same) {
           const more = links.filter((l) => !same.links.some((x) => x.thing === l.thing)), copies = isLost(same) ? undefined : withCopy(same, { name, at: Date.now(), by }, uid())
+          const add = (areas.length ? areas : v ? [MAIN] : []).filter((a) => !areasOfFile(same).includes(a))
           if (isLost(same)) {
             await this.host.files.put(same.id, data, same.mime)
             this.arrived(same.id, data.byteLength)
           }
-          return asShown(more.length || same.deletedAt || copies ? this.change(same.id, (m) => applyPatch(m, { by, links: more, ...(copies ? { props: { copies } } : {}), deleted: false }, Date.now()))! : this.get(same.id)!)
+          return asShown(more.length || same.deletedAt || copies || add.length ? this.change(same.id, (m) => applyPatch(m, { by, links: more, ...(copies ? { props: { copies } } : {}), ...(add.length ? { areas: { add } } : {}), deleted: false }, Date.now()))! : this.get(same.id)!)
         }
         const id = this.newId(), plain = isPlain({ name, mime }) && data.byteLength <= MAX_WRITTEN
         if (plain) {
@@ -805,6 +965,7 @@ export class MediaLibrary {
         return asShown(this.arrived(id, data.byteLength))
       },
       text: async (id) => {
+        if (seen?.has(id) === false) return null
         const row = this.texts.of(id)
         if (!row?.state) return row?.parts ?? null
         const doc = new Y.Doc()
@@ -813,20 +974,21 @@ export class MediaLibrary {
         doc.destroy()
         return [{ text }]
       },
-      dated: async () => (await this.finder.ready(), this.finder.stacks.dated()),
-      piles: async (q) => (await this.finder.ready(), (await this.finder.piles(q)).items!),
-      mentions: async () => this.texts.mentions(),
-      reading: async (words) => this.texts.reading(words),
+      dated: async () => (await this.finder.ready(), this.finder.stacks.dated(seen)),
+      piles: async (q) => (await this.finder.ready(), (await this.finder.piles(q, seen)).items!),
+      mentions: async () => this.texts.mentions().filter((x) => !seen || seen.has(x.media)),
+      reading: async (words) => this.texts.reading(words).filter((id) => !seen || seen.has(id)),
       versions: async (id) => this.texts.history(there(id).id),
       write: async (id, text) => {
-        there(id)
+        mine(there(id))
         const no = this.rewrite(id, text, by)
         if (no) throw new Error(await no.text())
         this.wrote(id, by, true)
         if (this.get(id)?.props.noteOf || this.get(id)?.props.fact) this.host.noted()
       },
-      exif: async (id) => JSON.parse(this.host.sql.exec<{ data: string }>('SELECT data FROM media_exif WHERE media = ?', id).toArray()[0]?.data ?? '[]') as ExifTag[],
+      exif: async (id) => JSON.parse(this.host.sql.exec<{ data: string }>('SELECT data FROM media_exif WHERE media = ?', there(id).id).toArray()[0]?.data ?? '[]') as ExifTag[],
       data: async (m, size) => {
+        there(m.id)
         if (size === 'original' && m.props.written) return { mime: m.mime, data: new TextEncoder().encode(this.texts.written(m.id) ?? '') }
         const preview = size !== 'original' && there(m.id).preview === 'ok'
         // no device has made a preview yet: the file itself, if it is a picture everybody can read
@@ -919,7 +1081,7 @@ export class MediaLibrary {
       sql.exec('DELETE FROM media_exif WHERE media = ?', m.id)
       sql.exec('DELETE FROM media_previews WHERE media = ?', m.id)
       this.texts.drop(m.id)
-      this.save({ ...m, purged: true, props: {}, links: [], name: '', hash: '' })
+      this.save({ ...m, purged: true, props: m.props.areas ? { areas: m.props.areas } : {}, links: [], name: '', hash: '' })
     }
     // pictures that once stood with the documents: only the kind of file says where something is shown now
     for (const m of this.rows(`WHERE purged = 0 AND props LIKE '%"doc":true%'`)) {

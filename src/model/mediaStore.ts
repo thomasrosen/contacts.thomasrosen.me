@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { ask, beforeLeaving, jsonBody, onServer, request } from '../browser/page'
 import { withCopy } from './copies'
-import { hasPicture, applyPatch, asShown, asStored, hasPreview, isHeic, isLost, isPicture, isVideo, mediaKind, PREVIEW_SIZES, sortTime, turnOf, turnPatch, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow } from './media'
+import { hasPicture, applyPatch, areasOfFile, asShown, asStored, hasPreview, isHeic, isLost, isPicture, isVideo, mediaKind, PREVIEW_SIZES, sortTime, turnOf, turnPatch, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow } from './media'
 import { stays, type Find, type Found, type Many, type Rest } from './mediaFar'
 import { printOfPicture } from './photoPrintOf'
 import { drawable, fileHash, readFileInfo, shrink, WHOLE } from './mediaFile'
@@ -556,6 +556,8 @@ export const retryHanding = () => [...handing].forEach(([id, { fault }]) => faul
 let pulling: Promise<void> | null = null
 /** up to where this page has everything */
 let since = 0
+/** the areas the account saw of the library the last time it asked, as the server said them */
+let seesBefore: string | undefined
 let known: () => void
 /** All entries of this browser are here. */
 export const libraryKnown = new Promise<void>((r) => (known = r))
@@ -579,8 +581,19 @@ export function pullMedia(): Promise<void> {
       since = many.until
     }
     for (let more = true; more; ) {
-      const page = (await (await request(`/media?since=${since}`)).json()) as { entries: Media[]; until: number; more: boolean }
-      if (page.entries.length) changed()
+      const page = (await (await request(`/media?since=${since}`)).json()) as { entries: Media[]; until: number; more: boolean; hidden?: string[]; sees?: string[] | null }
+      // without a server of its own in between: the account sees other areas than a moment ago, so everything is asked for anew
+      const now = page.sees === undefined ? undefined : JSON.stringify(page.sees)
+      if (seesBefore !== undefined && now !== undefined && now !== seesBefore) {
+        seesBefore = now
+        const sees = page.sees
+        if (sees) hide([...entries.values()].filter((m) => !areasOfFile(m).some((a) => sees.includes(a))).map((m) => m.id))
+        since = 0
+        continue
+      }
+      seesBefore = now
+      if (page.entries.length || page.hidden?.length) changed()
+      hide(page.hidden ?? [])
       put(page.entries)
       since = page.until
       more = page.more
@@ -601,10 +614,23 @@ onServer('ready', () => loaded && void pullMedia())
 let textListener: ((row: MediaTextRow) => void) | null = null
 export const onMediaText = (f: typeof textListener) => void (textListener = f)
 
-/** A change made on another device, sent over the open connection. */
+/** What the account sees no more; what is still on its way to the server stays. */
+function hide(ids: string[]) {
+  let any = false
+  for (const id of ids) if (!handing.has(id) && !ops.some((op) => op.id === id && op.kind !== 'patch')) any = entries.delete(id) || any
+  if (any) notify()
+}
+
+/** A change made on another device, sent over the open connection. `hidden`: entries the account sees no more. */
 export function onMediaMessage(text: string) {
-  const { media, mediaText } = JSON.parse(text) as { media?: Media[]; mediaText?: MediaTextRow }
+  const { media, hidden, mediaText, areas } = JSON.parse(text) as { media?: Media[]; hidden?: string[]; mediaText?: MediaTextRow; areas?: boolean }
   if (mediaText) textListener?.(mediaText)
+  // who may see what changed
+  if (areas && loaded) void pullMedia()
+  if (hidden?.length) {
+    changed()
+    hide(hidden)
+  }
   if (!media) return
   changed()
   put(media)
