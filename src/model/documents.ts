@@ -16,6 +16,7 @@ import { mentioning } from './mentions'
 import { guideLabelId, guideLabels } from './places'
 import { fileNames, foundIn, isSure, linkSource } from './textFind'
 import { naming } from './textLinks'
+import { LOCALES } from '../i18n/locale'
 import { MONTHS_EVERYWHERE } from '../i18n/when'
 import { parseDateParts } from './period'
 import { beginning, MOST_READ, piecesOf } from './longText'
@@ -279,7 +280,7 @@ export function writings(value: string): string[] {
     const { y, m, d } = parseDateParts(v)
     if (y && m && d) {
       const p = (n: number) => String(n).padStart(2, '0'), months = MONTHS_EVERYWHERE.map((names) => names[m - 1])
-      return [`${p(d)}.${p(m)}.${y}`, `${d}.${m}.${y}`, `${p(d)}. ${p(m)}. ${y}`, ...months.flatMap((month) => [`${d}. ${month} ${y}`, `${p(d)}. ${month} ${y}`, `${d}.${month} ${y}`, `${d} ${month} ${y}`, `${month} ${d}, ${y}`]), v, `${p(d)}/${p(m)}/${y}`, `${p(d)}.${p(m)}.${String(y).slice(2)}`]
+      return [`${p(d)}.${p(m)}.${y}`, `${d}.${m}.${y}`, `${p(d)}. ${p(m)}. ${y}`, ...months.flatMap((month) => [`${d}. ${month} ${y}`, `${p(d)}. ${month} ${y}`, `${d}.${month} ${y}`, `${d} ${month} ${y}`, `${month} ${d}, ${y}`]), `${d} de ${months[LOCALES.indexOf('es-ES')]} de ${y}`, ...(d === 1 ? [`1er ${months[LOCALES.indexOf('fr-FR')]} ${y}`] : []), v, `${p(d)}/${p(m)}/${y}`, `${p(d)}.${p(m)}.${String(y).slice(2)}`]
     }
     if (y && m) return [...MONTHS_EVERYWHERE.map((names) => `${names[m - 1]} ${y}`), `${String(m).padStart(2, '0')}/${y}`, `${String(m).padStart(2, '0')}.${y}`]
   }

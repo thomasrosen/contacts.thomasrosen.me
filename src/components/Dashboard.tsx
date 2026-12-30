@@ -311,7 +311,7 @@ function UpcomingCard({ d }: { d: ReturnType<typeof computeDashboard> }) {
                 <span className="min-w-0 flex-1">
                   <PersonLink id={u.id} className="block max-w-full" />
                   <span className="block text-xs text-muted-foreground">
-                    {WEEKDAY_NAMES[u.date.getDay()]}, {u.days === 0 ? tr('common.today-lower') : u.days === 1 ? tr('common.tomorrow-lower') : tr('common.in-days', { days: u.days })}
+                    {WEEKDAY_NAMES[u.date.getDay()]}, {u.days === 0 ? tr('common.today-lower') : u.days === 1 ? tr('common.tomorrow-lower') : tr('common.in-days', { days: u.days, n: u.days })}
                     {u.turns !== undefined && tr('dashboard.turns', { n: u.turns })}
                   </span>
                 </span>

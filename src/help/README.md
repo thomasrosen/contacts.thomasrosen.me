@@ -4,7 +4,7 @@ Kurze Dokumente über die App. Jedes erklärt eine Sache, und niemand kann sie i
 
 ## Neues Dokument
 
-Nur zwei Dateien, sonst nichts: `<Ordner>/<id>.de-DE.md` und `<Ordner>/<id>.en-GB.md`. Der Ordner ist die Gruppe (`basics`, `search`, `files`, `formats`, `connect`).
+Nur eine Datei je Sprache, sonst nichts: `<Ordner>/<id>.de-DE.md`, `<Ordner>/<id>.en-GB.md` und so weiter für alle Sprachen aus `src/i18n/texts.json`. Der Ordner ist die Gruppe (`basics`, `search`, `files`, `formats`, `connect`).
 
 ```
 ---

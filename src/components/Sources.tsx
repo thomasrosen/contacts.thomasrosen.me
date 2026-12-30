@@ -54,7 +54,7 @@ export function openSource(doc: Y.Doc, s: Source) {
 /** What a source without a file is called. */
 const nameOf = (doc: Y.Doc, s: Source) => factText(doc, s) || s.text || (s.url && urlText(s.url)) || tr('sources.deleted-document')
 const linkText = (s: Source) => s.url && s.text && urlText(s.url)
-const spotText = (s: Source) => [s.at?.page && tr('sources.page', { page: s.at.page }), s.at?.start !== undefined && timeText(s.at.start), s.words && `„${s.words}“`].filter(Boolean).join(' · ')
+const spotText = (s: Source) => [s.at?.page && tr('sources.page', { page: s.at.page }), s.at?.start !== undefined && timeText(s.at.start), s.words && tr('common.quoted', { x: s.words })].filter(Boolean).join(' · ')
 
 /** What kind of source it is: the file itself, small, or a sign. */
 function Sign({ s, m }: { s: NewSource; m?: Media }) {
@@ -127,7 +127,7 @@ function Finder({ value, taken, several, onPick }: { value: string; /** those th
           <Sign s={{ media: m.id }} m={m} />
           <span className="min-w-0 flex-1">
             <span className={wrapped}>{docTitle(m)}</span>
-            {says && <span className={cn(wrapped, 'text-xs text-muted-foreground')}>„{findValue(m.id, value)?.words}“</span>}
+            {says && <span className={cn(wrapped, 'text-xs text-muted-foreground')}>{tr('common.quoted', { x: findValue(m.id, value)?.words ?? '' })}</span>}
           </span>
         </button>
       ))}
@@ -138,7 +138,7 @@ function Finder({ value, taken, several, onPick }: { value: string; /** those th
       ))}
       {q.trim() && (
         <button className={rowClass} onClick={() => onPick([own])}>
-          <Sign s={own} /> <span className={cn(wrapped, 'min-w-0 flex-1')}>{url ? urlText(url) : `„${q.trim()}“`}</span>
+          <Sign s={own} /> <span className={cn(wrapped, 'min-w-0 flex-1')}>{url ? urlText(url) : tr('common.quoted', { x: q.trim() })}</span>
         </button>
       )}
       <button

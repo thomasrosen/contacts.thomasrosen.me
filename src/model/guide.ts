@@ -65,7 +65,7 @@ export type Guide = {
 }
 
 /** How texts from elsewhere say at their top what they are, for giving them the label; and what labels for it are called. */
-const TYPE = ['art', 'type', 'typ'], SOURCE = ['quelle', 'quellen', 'source', 'sources']
+const TYPE = ['art', 'type', 'typ', 'druh', 'tipo'], SOURCE = ['quelle', 'quellen', 'source', 'sources', 'zdroj', 'zdroje', 'fuente', 'fuentes', 'fonte', 'fonti']
 const KINDS: Record<GuideKind, string[]> = { recipe: ['Rezept', 'Rezepte', 'Recipe', 'Recipes'], howto: ['Anleitung', 'Anleitungen', 'Instructions', 'Guide', 'Guides', 'How-to', 'Howto'] }
 const FRONT = /^\uFEFF?---[^\S\n]*\n(?:([^]*?)\n)?---[^\S\n]*(?:\n|$)/
 const LINE = /^\s*([^:\n]{1,40}?)\s*:\s*(.*?)\s*$/
@@ -151,8 +151,8 @@ function stepOf(n: number, blocks: Block[]): Step {
   return { n, title: m[1].trim(), blocks: [...(left ? [{ t: 'text' as const, text: left }] : []), ...rest] }
 }
 /** "### Schritt 2: Backen", "### 2. Backen" */
-const STEP = /^(?:(?:Schritt|Step)\s*(\d+)\s*[.):–-]?|(\d+)\s*[.):])\s*(.*)$/i
-const NEEDS = /zutat|ingredient|material|werkzeug|tool|equipment|zubehör|brauch|need/i
+const STEP = /^(?:(?:Schritt|Step|Krok|Paso|Étape|Passo)\s*(\d+)\s*[.):–-]?|(\d+)\s*[.):])\s*(.*)$/i
+const NEEDS = /zutat|ingr[eé]dien|mat[eé]ri[aáe]l|werkzeug|tool|equipment|zubehör|brauch|need|suroviny|nářadí|utensil|ustensile|outil|herramienta|attrezz/i
 
 const is = (names: string[]) => (d: Detail) => names.includes(d.label.toLowerCase())
 /** "Portionen: 4", also in bold; the value may still be missing. */
@@ -170,7 +170,7 @@ function detailsIn(text: string): (Detail | string)[] {
   return all.map((d, i) => (typeof d === 'string' || is(SOURCE)(d) || (d.value ? withoutMarks(d.value).length <= SHORT : only) ? d : text.trim().split('\n')[i]))
 }
 /** What chapters are called: such a word alone in a line is a heading, also without any sign. */
-const CHAPTER = /^(?:\*\*)?((?:Zutaten|Material|Materialien|Werkzeug|Zubehör|Ingredients|Materials|Tools)(?: (?:für|for) [^\n:*]{1,30}| ?\([^\n:*]{1,30}\))?|Zubereitung|Schritte|Anleitung|Tipps?|Notizen|Method|Directions|Instructions|Steps|Tips?|Notes)(?:\*\*:|:\*\*|\*\*|:)?[^\S\n]*$/gimu
+const CHAPTER = /^(?:\*\*)?((?:Zutaten|Material|Materialien|Werkzeug|Zubehör|Ingredients|Materials|Tools|Ingredience|Suroviny|Materiál|Nářadí|Ingredientes|Materiales|Utensilios|Herramientas|Ingrédients|Matériel|Matériaux|Ustensiles|Outils|Ingredienti|Materiale|Materiali|Attrezzi)(?: (?:für|for|na|pro|para|pour|per) [^\n:*]{1,30}| ?\([^\n:*]{1,30}\))?|Zubereitung|Schritte|Anleitung|Tipps?|Notizen|Method|Directions|Instructions|Steps|Tips?|Notes|Postup|Příprava|Kroky|Návod|Tipy|Poznámky|Preparación|Elaboración|Pasos|Instrucciones|Consejos|Notas|Préparation|Étapes|Conseils?|Astuces?|Preparazione|Procedimento|Passaggi|Istruzioni|Consigli|Note)(?:\*\*:|:\*\*|\*\*|:)?[^\S\n]*$/gimu
 /** "500 g Mehl" */
 const COUNTED = /^\s*(?:\d|[½¼¾⅓⅔])/
 /** Ingredients that are written one below the other, without the signs of a list. */
@@ -374,13 +374,13 @@ export function needsOf(step: Step, all: Need[]): Need[] {
 
 /** "10 bis 15 Minuten" lasts `seconds` to `most`. */
 export type Duration = { from: number; to: number; seconds: number; most?: number }
-const HOUR = String.raw`(?:stunden?|std\.?|hours?|hrs?\.?|h)`, MIN = String.raw`(?:minuten?|min\.?|minutes?|mins?\.?)`, SEC = String.raw`(?:sekunden?|sek\.?|seconds?|secs?\.?)`
-const N = String.raw`(?:\d+[\s\u202f]?[½¼¾]|\d+(?:[.,]\d+)?|[½¼¾]|(?:eine?[rn]?|an?|one)(?=\s)|(?:zwei|drei|vier|fünf|zehn|two|three|four|five|ten)(?=\s)|anderthalb|eineinhalb)`
+const HOUR = String.raw`(?:stunden?|std\.?|hours?|hrs?\.?|hodin[auy]?|hod\.?|horas?|heures?|or[ae]|h)`, MIN = String.raw`(?:minuten?|min\.?|minutes?|mins?\.?|minut[auy]?|minutos?|minut[oi])`, SEC = String.raw`(?:sekunden?|sek\.?|seconds?|secs?\.?|sekund[auy]?|segundos?|secondes?|second[oi])`
+const N = String.raw`(?:\d+[\s\u202f]?[½¼¾]|\d+(?:[.,]\d+)?|[½¼¾]|(?:eine?[rn]?|an?|one|jedn[au]|una?|une)(?=\s)|(?:zwei|drei|vier|fünf|zehn|two|three|four|five|ten|dvě|tři|čtyři|pět|deset|dos|tres|cuatro|cinco|diez|deux|trois|quatre|cinq|dix|due|tre|quattro|cinque|dieci)(?=\s)|anderthalb|eineinhalb)`
 const DURATION = new RegExp(
-  String.raw`(?<![\p{L}\p{N}:.,/])(?:(?<clock>\d{1,2}:[0-5]\d)\s*(?:stunden?|std\.?|hours?)|(?<half>(?:eine\s+|ein\s+)?(?:halbe[nr]?\s+stunde|dreiviertelstunde|viertelstunde)|half\s+an?\s+hour|(?:a\s+)?quarter\s+of\s+an\s+hour)|(?<a>${N})(?:\s*(?:-|–|—|bis(?:\s+zu)?|to|oder|or)\s*(?<b>${N}))?[\s\u202f-]*(?:(?<h>${HOUR})(?:\s*(?:und|and|,)?\s*(?<hm>${N})\s*${MIN})?|(?<m>${MIN})(?:\s*(?:und|and|,)?\s*(?<ms>${N})\s*${SEC})?|(?<s>${SEC})))(?![\p{L}\p{N}])`,
+  String.raw`(?<![\p{L}\p{N}:.,/])(?:(?<clock>\d{1,2}:[0-5]\d)\s*(?:stunden?|std\.?|hours?|hodin[ay]?|horas?|heures?|ore)|(?<half>(?:eine\s+|ein\s+)?(?:halbe[nr]?\s+stunde|dreiviertelstunde|viertelstunde)|half\s+an?\s+hour|(?:a\s+)?quarter\s+of\s+an\s+hour|půl\s+hodiny|čtvrt\s*hodiny|media\s+hora|(?:un\s+)?cuarto\s+de\s+hora|(?:une\s+)?demi-heure|(?:un\s+)?quart\s+d['’]heure|mezz['’]?\s?ora|(?:un\s+)?quarto\s+d['’]ora)|(?<a>${N})(?:\s*(?:-|–|—|bis(?:\s+zu)?|to|oder|or|až|nebo|a|o|à|ou)\s*(?<b>${N}))?[\s\u202f-]*(?:(?<h>${HOUR})(?:\s*(?:und|and|et|a|y|e|,)?\s*(?<hm>${N})\s*${MIN})?|(?<m>${MIN})(?:\s*(?:und|and|et|a|y|e|,)?\s*(?<ms>${N})\s*${SEC})?|(?<s>${SEC})))(?![\p{L}\p{N}])`,
   'giu',
 )
-const WORDS: Record<string, number> = { zwei: 2, two: 2, drei: 3, three: 3, vier: 4, four: 4, fünf: 5, five: 5, zehn: 10, ten: 10, anderthalb: 1.5, eineinhalb: 1.5, '½': 0.5, '¼': 0.25, '¾': 0.75 }
+const WORDS: Record<string, number> = { zwei: 2, two: 2, drei: 3, three: 3, vier: 4, four: 4, fünf: 5, five: 5, zehn: 10, ten: 10, dvě: 2, tři: 3, čtyři: 4, pět: 5, deset: 10, dos: 2, tres: 3, cuatro: 4, cinco: 5, diez: 10, deux: 2, trois: 3, quatre: 4, cinq: 5, dix: 10, due: 2, tre: 3, quattro: 4, cinque: 5, dieci: 10, anderthalb: 1.5, eineinhalb: 1.5, '½': 0.5, '¼': 0.25, '¾': 0.75 }
 const amount = (s: string): number => {
   const w = s.toLowerCase()
   if (WORDS[w]) return WORDS[w]
@@ -396,7 +396,7 @@ export function durationsIn(text: string): Duration[] {
     const g = m.groups!, half = g.half?.toLowerCase()
     let seconds: number, most: number | undefined
     if (g.clock) seconds = g.clock.split(':').reduce((n, x) => n * 60 + Number(x), 0) * 60
-    else if (half) seconds = (/dreiviertel/.test(half) ? 45 : /viertel|quarter/.test(half) ? 15 : 30) * 60
+    else if (half) seconds = (/dreiviertel/.test(half) ? 45 : /viertel|quarter|čtvrt|cuarto|quart/.test(half) ? 15 : 30) * 60
     else {
       const unit = g.h ? 3600 : g.m ? 60 : 1
       const more = g.hm ? amount(g.hm) * 60 : g.ms ? amount(g.ms) : 0
@@ -410,7 +410,7 @@ export function durationsIn(text: string): Duration[] {
     return [{ from: m.index, to, seconds, ...(most && most > seconds ? { most: Math.round(most) } : {}) }]
   })
 }
-const TOTAL = /gesamt|insgesamt|^(?:zeit|dauer|time)$|total/i
+const TOTAL = /gesamt|insgesamt|^(?:zeit|dauer|time|čas|doba|tiempo|duración|temps|durée|tempo|durata)$|total|celkem|celkov|totale/i
 /** How long all of it takes, in seconds: as it says itself, else what its details say together. */
 export function guideTime(g: Guide): number | undefined {
   const times = g.details.flatMap((d) => {

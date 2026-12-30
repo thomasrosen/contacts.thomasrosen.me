@@ -10,7 +10,7 @@
  * - All others ("Umbenannt", own labels) appear once, when they were.
  */
 import { wordText } from './words'
-import { ordinal, tr } from '../i18n'
+import { locale, ordinal, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { addDays, type Dated } from './events'
 import { dateLabel, firstDay } from './dates'
@@ -47,7 +47,10 @@ const YEARLY: Record<string, { kind: DayKind; name: string; first?: string; unco
 /** "36. Geburtstag" as it is shown ("36th Birthday"). */
 export function dayText(doc: Y.Doc, what: string): string {
   const [, n, name] = /^(\d+)\. (.+)$/.exec(what) ?? []
-  return n ? `${ordinal(Number(n))} ${wordText(doc, name)}` : wordText(doc, what)
+  if (!n) return wordText(doc, what)
+  const text = wordText(doc, name)
+  // "35e anniversaire": only in German and English does it stay a capital letter
+  return `${ordinal(Number(n))} ${/^(de|en)/.test(locale) || text === name ? text : text[0].toLowerCase() + text.slice(1)}`
 }
 /** 1604 is Apple's marker for "year left out" */
 const NO_YEAR = 1604

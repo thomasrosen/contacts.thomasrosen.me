@@ -3,6 +3,7 @@ import { Loader } from '@/components/icons'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { bytes } from '@/components/photo/format'
 import { useApp } from '@/context'
 import { geoStats, useGeoVersion } from '@/model/geoCache'
 import { type GeoKind, type GeoTarget } from '@/model/geoData'
@@ -11,8 +12,6 @@ import { missingPlaces } from '@/model/geoPeople'
 
 /** Requests to OpenStreetMap per place (a street also asks for all its parts). */
 const requestsFor = (targets: GeoTarget[]) => targets.reduce((n, t) => n + (t.kind === 'street' ? 2 : 1), 0)
-
-export const fmtKB = (b: number) => (b < 1_000_000 ? `${Math.max(1, Math.round(b / 1000))} KB` : `${(b / 1_000_000).toFixed(1).replace('.', ',')} MB`)
 
 export function useGeoProgress() {
   const [p, setP] = useState<GeoProgress>({ done: 0, total: 0, failed: 0 })
@@ -56,7 +55,7 @@ export function LoadAllDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         </DialogHeader>
         <div className="grid gap-3 text-sm">
           <p className="text-muted-foreground">
-            {tr('geo.on-device', { x: stats.n - stats.missing, bytes: fmtKB(stats.bytes) })}
+            {tr('geo.on-device', { x: stats.n - stats.missing, bytes: bytes(stats.bytes) })}
             {stats.missing > 0 && tr('geo.n-not-found', { missing: stats.missing })}
           </p>
           {running ? (

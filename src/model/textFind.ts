@@ -198,7 +198,7 @@ const MONTHS = new Map<string, number>([
   ...['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].map((n, i): [string, number] => [n, i + 1]),
   ...([['mrz', 3], ['sept', 9], ['okt', 10], ['dez', 12]] as [string, number][]),
 ])
-const M = [...MONTHS.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/^marz$/, 'm(?:ä|a|ae)rz')).join('|'), YEAR = '((?:19|20)\\d\\d)'
+const M = [...new Set([...MONTHS.keys(), ...MONTHS_EVERYWHERE.flat().map((n) => n.toLowerCase())])].sort((a, b) => b.length - a.length).map((n) => n.replace(/^marz$/, 'm(?:ä|a|ae)rz')).join('|'), YEAR = '((?:19|20)\\d\\d)'
 const monthOf = (s: string) => MONTHS.get(fold(s).replace('maerz', 'marz')) ?? 0
 const rule = (src: string) => new RegExp(`(?<![\\p{L}\\d.,/:-])(?:${src})(?![\\p{L}\\d]|[-/:]\\d)`, 'giu')
 const DATES: [RegExp, (g: string[]) => [y: string, m: number, d: number]][] = [
@@ -207,9 +207,9 @@ const DATES: [RegExp, (g: string[]) => [y: string, m: number, d: number]][] = [
   [rule('(\\d{1,2})\\.(\\d{1,2})\\.(\\d\\d)'), ([d, m, y]) => [(Number(y) > (new Date().getFullYear() % 100) + 10 ? '19' : '20') + y, Number(m), Number(d)]],
   // 24/12/2026; the month first where it can't be anything else
   [rule(`(\\d{1,2})/(\\d{1,2})/${YEAR}`), ([a, b, y]) => (Number(b) > 12 ? [y, Number(a), Number(b)] : [y, Number(b), Number(a)])],
-  [rule(`(\\d{1,2})(?:\\.|st|nd|rd|th)? ?(?:of )?(${M})\\.?,? ${YEAR}`), ([d, m, y]) => [y, monthOf(m), Number(d)]],
+  [rule(`(\\d{1,2})(?:\\.|st|nd|rd|th|er|º|°)? ?(?:of |de )?(${M})\\.?,? (?:del? )?${YEAR}`), ([d, m, y]) => [y, monthOf(m), Number(d)]],
   [rule(`(${M})\\.? (\\d{1,2})(?:st|nd|rd|th)?,? ${YEAR}`), ([m, d, y]) => [y, monthOf(m), Number(d)]],
-  [rule(`(${M})\\.? ${YEAR}`), ([m, y]) => [y, monthOf(m), 0]],
+  [rule(`(${M})\\.? (?:del? )?${YEAR}`), ([m, y]) => [y, monthOf(m), 0]],
 ]
 const DAY_BEFORE = /(?:(?<!\p{L})(?:am|vom|bis|ab|seit|den|dem|zum)|\p{L}*tag,?|(?<!\p{L})(?:Mo|Di|Mi|Do|Fr|Sa|So)[.,]*)\s*$/iu
 /** The year in which a day without one is nearest to another. */

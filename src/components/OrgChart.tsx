@@ -27,7 +27,6 @@ import { orgFocus } from './treeFocus'
 
 const saveCamera = throttledSave('orgCamera')
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export function OrgChart() {
   const { doc, user, selection, picked, clickThing, compact, filter } = useApp()
@@ -160,7 +159,7 @@ export function OrgChart() {
               items={list.map((c) => ({
                 id: c.id,
                 title: c.root.name,
-                sub: `${plural(c.orgs.length, tr('common.org'), tr('common.orgs'))} · ${plural(c.people.length, tr('common.person'), tr('common.persons'))}`,
+                sub: `${tr('common.n-orgs-count', { n: c.orgs.length })} · ${tr('common.n-persons-count', { n: c.people.length })}`,
                 search: () => [...c.orgs, ...c.people].map((id) => displayName(getThing(doc, id))).join(' '),
               }))}
               onPick={(id) => set({ orgAnchor: id })}
@@ -262,7 +261,7 @@ function Card({ card: c, selected, onOpen, onMore }: { card: OrgCard; selected: 
       ))}
       {(c.more > 0 || (c.open && c.h > (c.rows.at(-1)?.y ?? 0) + (c.rows.at(-1)?.h ?? 0) + CARD.PAD)) && (
         <button className="absolute block w-full px-3 pl-[56px] text-left text-xs text-muted-foreground hover:text-foreground" style={{ height: CARD.MORE, bottom: CARD.PAD }} onClick={onMore}>
-          {c.more > 0 ? plural(c.more, tr('orgChart.more-person'), tr('orgChart.more-persons')) : tr('common.show-less')}
+          {c.more > 0 ? tr('orgChart.n-more-persons', { n: c.more }) : tr('common.show-less')}
         </button>
       )}
     </div>

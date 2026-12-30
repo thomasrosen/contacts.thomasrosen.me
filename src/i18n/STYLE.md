@@ -42,6 +42,16 @@ Alle Texte der App stehen in `src/i18n/texts.json`, sonst nirgends.
 - Anführungszeichen “so”, Datum 24/12/2026.
 - Nicht Wort für Wort übersetzen. So sagen, wie Apple es auf Englisch nennt: „Abmelden“ ist „Sign Out“.
 
+## Tschechisch (cs-CZ), Spanisch (es-ES), Französisch (fr-FR), Italienisch (it-IT)
+
+- Duzen, wie auf Deutsch. Knöpfe, Menüs und Titel klein wie im Satz, nur das erste Wort groß.
+- Knöpfe stehen im Infinitiv („Přidat“, „Añadir“, „Ajouter“), auf Italienisch in der Du-Form („Aggiungi“).
+- So sagen, wie Apple es in dieser Sprache nennt.
+- Keine Form, die ein Geschlecht festlegt. Wo es nicht anders geht, auf Tschechisch „Vytvořil/a“.
+- Anführungszeichen: cs „takto“, es “así”, fr « ainsi », it “così”. Auf Französisch steht vor : ; ? » und nach « ein geschütztes Leerzeichen.
+- Mehrzahl: Tschechisch braucht `one`, `few` und `other`, die anderen `one` und `other`.
+- Datum: cs 24. 12. 2026, die anderen 24/12/2026.
+
 ## App-Icon und Name
 
 - Die App heißt „Contacts“, in jeder Sprache.
@@ -64,10 +74,12 @@ Alle Texte der App stehen in `src/i18n/texts.json`, sonst nirgends.
 
 ## Neue Sprache
 
-- Das Kürzel in `locales` eintragen, etwa `de-CH`, `gsw` oder `ksh`, dann die Texte dazu. Was fehlt, kommt aus der nächstliegenden Sprache, dann Englisch, dann Deutsch.
+- Das Kürzel in `locales` eintragen, etwa `de-CH`, `gsw` oder `ksh`, dann die Texte dazu. Was fehlt, kommt aus der nächstliegenden Sprache, sonst aus dem Englischen.
 - Sie erscheint von selbst in den Einstellungen und in der Tabelle der Texte.
+- Dazu gehören die Hilfe (`src/help`), der Changelog, die Wörter der Suche (`searchWords.*`), die Überschriften und Zeiten der Rezepte (`src/model/guide.ts`) und ein paar Zeilen in `tests/model/languages.test.ts`.
 
 ## Bezeichnungen im Adressbuch
 
 - Eigene Namen von Kategorien, Rollen und Feldern stehen nicht in der Datei, sondern im Adressbuch, je Sprache einer (`src/model/words.ts`).
-- Mitgelieferte sind dort auf Deutsch gespeichert. Ihre Übersetzung steht in der Datei unter `data`.
+- Mitgelieferte sind dort auf Deutsch gespeichert. Ihre Übersetzung steht in der Datei unter `data`. Nur dort darf eine Sprache fehlen: Dann steht der englische Name da.
+- Welcher Name gezeigt wird, hängt nur an der Sprache der App, nie an der Person oder am Browser.

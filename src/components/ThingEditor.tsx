@@ -332,7 +332,7 @@ function TreeRow({ id }: { id: string }) {
         <span className="block">{tr('thing.view-in-tree')}</span>
         <span className="block truncate text-xs text-muted-foreground">
           {inTree.family.name}
-          {inTree.generations > 1 && ` · Generation ${generationName(inTree.gen)}`}
+          {inTree.generations > 1 && ` · ${tr('treeScene.generation-n', { gen: generationName(inTree.gen) })}`}
         </span>
       </span>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

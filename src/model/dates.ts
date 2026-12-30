@@ -87,7 +87,7 @@ export function dateInWords(d: OwnDate, all: OwnDate[], now = new Date()): DateI
     const { days, year } = daysUntil(p.m, p.d, today)
     const n = p.y ? year - p.y : 0
     if (days <= SOON_DAYS && (!p.y || n > 0)) {
-      const when = days === 0 ? tr('common.today-lower') : days === 1 ? tr('common.tomorrow-lower') : tr('common.in-days', { days })
+      const when = days === 0 ? tr('common.today-lower') : days === 1 ? tr('common.tomorrow-lower') : tr('common.in-days', { days, n: days })
       soon = !n ? when : key === 'geburtstag' ? tr('dates.turns', { when, n }) : tr('dates.anniversary', { when, n })
     }
   }

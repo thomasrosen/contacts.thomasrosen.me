@@ -1,6 +1,7 @@
 import { all, any, arrange, formalAt, isLeaf, isWord, leaf, SEARCH_KINDS, type Leaf, type Piece, type Query, type SearchKey } from './searchLanguage'
 import { everyYear, readDate } from './searchDates'
-import { says } from './searchWords'
+import { baseOf, locale } from '../i18n/locale'
+import { says, shortened } from './searchWords'
 import { fold } from './text'
 
 /*
@@ -32,7 +33,7 @@ function cut(text: string): Token[] {
   const out: Token[] = []
   const add = (t: Sign, from: number, to: number) => out.push({ ...t, from, to, raw: text.slice(from, to) })
   for (let i = 0; i < text.length; ) {
-    const c = text[i], rest = text.slice(i), starts = i === 0 || /[\s(|]/.test(text[i - 1])
+    const c = text[i], rest = text.slice(i), starts = i === 0 || /[\s(|]/.test(text[i - 1]) || (/['’]/.test(text[i - 1]) && out.at(-1)?.to === i)
     if (/\s/.test(c)) {
       i++
       continue
@@ -95,13 +96,28 @@ function cut(text: string): Token[] {
       i += measured[0].length
       continue
     }
-    const word = /^[^\s()|<>,;"„“”«»]+/.exec(rest)?.[0] ?? c
+    const whole = /^[^\s()|<>,;"„“”«»]+/.exec(rest)?.[0] ?? c, word = whole.slice(0, shortened(whole) || undefined)
     const clean = word.replace(/[?!:]+$/, ''), bare = /^\d{1,2}\.$|^\d{1,2}\.\d{1,2}\.$/.test(clean) ? clean : clean.replace(/\.+$/, '')
-    if (bare) add({ t: 'w', w: fold(bare) }, i, i + bare.length)
+    if (bare) add({ t: 'w', w: fold(bare).replace('’', "'") }, i, i + bare.length)
     i += word.length
   }
   return out
 }
+
+/** Czech endings of names and what may stand there without them. */
+const ENDINGS: [RegExp, string[]][] = [
+  [/ovou$|ové$/, ['ová']],
+  [/ou$/, ['a', 'á']],
+  [/ze$/, ['ha', 'z']],
+  [/ce$/, ['ka', 'k', 'c']],
+  [/ře$/, ['ra', 'r']],
+  [/ovi$|em$/, ['']],
+  [/ého$|ému$|ým$/, ['ý']],
+  [/[yuai]$/, ['a', '']],
+  [/[ěe]$/, ['a', '']],
+]
+/** The word itself, and every name it can be a form of. */
+const undeclined = (word: string) => [...new Set([word, ...ENDINGS.flatMap(([end, by]) => (end.test(word) && word.length > 2 ? by.map((x) => word.replace(end, x)) : []))])]
 
 /** What a sentence searches for. */
 export function readSearch(text: string, known: Known, today = new Date()): Understood {
@@ -130,8 +146,27 @@ export function readSearch(text: string, known: Known, today = new Date()): Unde
     const at = tokens[i]?.t === '@' ? 1 : 0, t = tokens[i + at]
     if (t?.t === 'q' && isWord(t.q)) return { value: t.q.word, n: at + 1 }
     const skip = !at && is(i, 'filler') && !known[what](words(i), false) ? is(i, 'filler') : 0, list = words(i + at + skip)
-    const n = list.length ? known[what](list, list.length < 6 && i + at + skip + list.length === tokens.length && begun(i)) : 0
+    const first = i + at + skip, open = list.length < 6 && first + list.length === tokens.length && begun(i)
+    const n = list.length ? known[what](list, open) : 0
+    if (!n && list.length) {
+      // "D'Angelo", taken apart
+      const one = /'$/.test(list[0]) && list[1] ? known[what]([list[0] + list[1], ...list.slice(2)], open) : 0
+      if (one) return { value: raw(first, one + 1), n: at + skip + one + 1 }
+      const said = declined(i + at + skip, list.length, what)
+      if (said) return { value: said.value, n: at + skip + said.n }
+    }
     return n ? { value: raw(i + at + skip, n), n: at + skip + n } : at && list.length ? { value: raw(i + 1, 1), n: 2 } : null
+  }
+  /** "s Annou", "v Berlíně": names have endings in Czech. The longest that is known without them. */
+  const declined = (i: number, most: number, what: 'who' | 'place' | 'label') => {
+    if (baseOf(locale) !== 'cs') return null
+    let tried: string[] = [''], best: { value: string; n: number } | null = null
+    for (let k = 0; k < Math.min(most, 3); k++) {
+      tried = tried.flatMap((x) => undeclined(raw(i + k, 1)).map((y) => (x ? `${x} ${y}` : y)))
+      const value = tried.find((x) => known[what](fold(x).split(' '), false) === k + 1)
+      if (value) best = { value, n: k + 1 }
+    }
+    return best
   }
   const whoOrPlace = (i: number) => named(i, 'who') ?? named(i, 'place')
 
@@ -258,6 +293,11 @@ export function readSearch(text: string, known: Known, today = new Date()): Unde
     }
 
     for (const x of ['is-unassigned', 'is-core', 'is-trash'] as const) if (is(i, x)) return put('is', [x.slice(3)], i, is(i, x))
+    // A bis G
+    if (/^\p{L}$/u.test(word) && is(i + 1, 'to') && /^\p{L}$/u.test(w(i + 1 + is(i + 1, 'to')))) {
+      const x = letters(i)!
+      return put('name', x.values, i, x.n)
+    }
     if (is(i, 'or') || is(i, 'and')) return items.push({ op: is(i, 'or') ? '|' : '&' }) && 1
 
     const when = date(i)
@@ -316,12 +356,6 @@ export function readSearch(text: string, known: Known, today = new Date()): Unde
       if (list && (begins || letters(j))) return put('name', list.values, i, j - i + list.n + begins)
       if (is(j, 'last-name') || is(j, 'first-name')) return j - i
     }
-    // A bis G
-    if (/^\p{L}$/u.test(word) && is(i + 1, 'to') && /^\p{L}$/u.test(w(i + 1 + is(i + 1, 'to')))) {
-      const x = letters(i)!
-      return put('name', x.values, i, x.n)
-    }
-
     // connections, as the address book calls them
     const list = words(i)
     for (let n = Math.min(list.length, 6); n > 0; n--) {

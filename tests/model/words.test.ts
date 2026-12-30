@@ -7,7 +7,9 @@ import { nameOfWord, setTexts, textsOf, wordText } from '../../src/model/words'
 
 describe('names in more than one language', () => {
   it('knows the translations of what the app came with', () => {
-    expect(textsOf(new Y.Doc(), 'Geburtstag')).toEqual({ 'de-DE': 'Geburtstag', 'en-GB': 'Birthday' })
+    expect(textsOf(new Y.Doc(), 'Geburtstag')).toEqual({ 'de-DE': 'Geburtstag', 'en-GB': 'Birthday', 'cs-CZ': 'Narozeniny', 'es-ES': 'Cumpleaños', 'fr-FR': 'Anniversaire', 'it-IT': 'Compleanno' })
+    // those only in German and English say so
+    expect(textsOf(new Y.Doc(), 'ist verheiratet mit')).toEqual({ 'de-DE': 'ist verheiratet mit', 'en-GB': 'is married to' })
   })
 
   it('shows the language of the app, else English, else what there is', () => {

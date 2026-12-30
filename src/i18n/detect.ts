@@ -33,6 +33,7 @@ const SMALL: Record<string, Set<string>> = {
   da: split('den det en et er var har med af fra til hos for og eller ikke i på min mit kender arbejder bor'),
   sv: split('den det en ett är var har med av från till hos för och eller inte i på min mitt känner arbetar bor'),
   pl: split('jest są był była ma z ze od do u dla i lub nie w na przy mój moja zna pracuje mieszka'),
+  cs: split('je jsou byl byla se si ve z ze od do u pro nebo na při podle můj moje jeho její zná pracuje bydlí'),
   tr: split('bir ve ile için değil bu var benim tanıyor çalışıyor eski'),
   gsw: split('isch hät vo zum bim und nöd mir min mini kännt schafft wohnt'),
 }
@@ -44,6 +45,7 @@ const LETTERS: [RegExp, string[]][] = [
   [/[œêëîïûù]/, ['fr']],
   [/ç/, ['fr', 'pt', 'tr']],
   [/[ąęłńśźż]/, ['pl']],
+  [/[ěřůťď]/, ['cs']],
   [/[ğış]/, ['tr']],
   [/å/, ['sv', 'da']],
   [/[æø]/, ['da']],

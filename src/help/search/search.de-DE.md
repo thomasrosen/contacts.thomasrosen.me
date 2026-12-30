@@ -19,6 +19,8 @@ Ein Feld sucht in allem: Namen, Feldern, Notizen, Fakten, Terminen, Orten, Fotos
 
 „Fotos von Mira“ findet beides: auf denen sie zu sehen ist und die sie gemacht hat. „Mit Mira“ ist nur das Erste, „erstellt von Mira“ nur das Zweite.
 
+Das geht in der Sprache der App, auf Englisch und auf Deutsch.
+
 ## Zeichen
 
 - `„alte Schule“` genau diese Wörter

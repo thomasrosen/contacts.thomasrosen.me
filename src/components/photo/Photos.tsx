@@ -304,7 +304,7 @@ function Tile({ m, stack, squares, style }: { m: Media; /** itself and what lies
         )}
       </span>
       {mediaKind(m) !== 'image' && <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-3xs leading-none font-semibold text-white">{isVideo(m) ? <span className="flex items-center gap-1 tabular-nums"><Play filled className="size-3" />{length(m.props.video?.seconds) || fileType(m)}</span> : fileType(m)}</span>}
-      {m.deletedAt && <span className="absolute right-1.5 bottom-1.5 rounded-md bg-black/55 px-1.5 py-1 text-3xs leading-none font-semibold text-white">{tr('photos.n-days', { Math: Math.max(1, TRASH_DAYS - Math.floor((Date.now() - m.deletedAt) / 864e5)) })}</span>}
+      {m.deletedAt && <span className="absolute right-1.5 bottom-1.5 rounded-md bg-black/55 px-1.5 py-1 text-3xs leading-none font-semibold text-white">{tr('photos.n-days', { n: Math.max(1, TRASH_DAYS - Math.floor((Date.now() - m.deletedAt) / 864e5)) })}</span>}
       <UploadRing id={m.id} className="absolute top-1.5 right-1.5" />
       {stack && <span className="map-count">{number(stack.length)}</span>}
     </button>

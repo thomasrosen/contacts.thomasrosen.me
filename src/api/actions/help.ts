@@ -14,7 +14,7 @@ export const help = [
     about: 'How this address book works: small documents, each about one thing, such as what the app and you can and can not do, the search language, how texts, mentions, transcripts, tables and dates are written, or when something is a fact, field, connection or event. Look here before you write in a format or use a feature you are not sure about, and when the person asks how something works. Without input: all documents with what each says. With "topics": the documents themselves. With "query": those that fit.',
     effect: 'read',
     needs: [],
-    input: object({ topics: maybe(list(id('Id of a document.'), 'Which documents to read, by id.', 10)), query: maybe(text('Words to look for, German or English.', { maxLength: 200 })), language: maybe(oneOf(LOCALES, 'Language of the documents; English unless given. Take the one the person speaks when you quote them.')) }),
+    input: object({ topics: maybe(list(id('Id of a document.'), 'Which documents to read, by id.', 10)), query: maybe(text('Words to look for, in any language of the app.', { maxLength: 200 })), language: maybe(oneOf(LOCALES, 'Language of the documents; English unless given. Take the one the person speaks when you quote them.')) }),
     run: (_, { topics, query, language = 'en-GB' }) => {
       if (topics?.length)
         return {

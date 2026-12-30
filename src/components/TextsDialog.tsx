@@ -8,6 +8,8 @@ import { Empty } from './Empty'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
 const KEYS = Object.keys(TEXTS) as Key[]
+/** The names of categories and the like may stay German and English; everybody else sees the English one. */
+const isMissing = (k: Key, l: string) => TEXTS[k][l] === undefined && !(k.startsWith('data.') && TEXTS[k]['de-DE'] && TEXTS[k]['en-GB'])
 /** Every form of a text; without one the language is missing. */
 const formsOf = (t: Text | undefined): [string, string][] => (t === undefined ? [] : typeof t === 'string' ? [['', t]] : Object.entries(t))
 
@@ -30,7 +32,7 @@ function Content({ onClose }: { onClose: () => void }) {
       return words.every((w) => all.includes(w))
     })
   }, [wanted])
-  const missing = useMemo(() => KEYS.filter((k) => LOCALES.some((l) => TEXTS[k][l] === undefined)).length, [])
+  const missing = useMemo(() => KEYS.filter((k) => LOCALES.some((l) => isMissing(k, l))).length, [])
   const cell = 'px-3 py-2 align-top whitespace-pre-wrap [overflow-wrap:anywhere]'
   return (
     <div className="flex min-w-0 flex-1 flex-col">
@@ -48,7 +50,7 @@ function Content({ onClose }: { onClose: () => void }) {
         <input className="h-9 w-full rounded-full bg-background pr-3 pl-9 text-sm shadow-xs ring-1 ring-black/5 outline-none dark:ring-white/10" placeholder={tr('common.search')} aria-label={tr('common.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
       <div className="min-h-0 flex-1 overflow-auto bg-background text-sm select-text">
-        <div role="table" className="min-w-160" style={{ '--columns': `minmax(0,1fr) repeat(${LOCALES.length}, minmax(0,1.4fr))` } as React.CSSProperties}>
+        <div role="table" style={{ minWidth: `${LOCALES.length * 12 + 12}rem`, '--columns': `minmax(0,1fr) repeat(${LOCALES.length}, minmax(0,1.4fr))` } as React.CSSProperties}>
           <div role="row" className="sticky top-0 z-10 grid grid-cols-(--columns) border-b bg-background text-xs font-medium text-muted-foreground">
             <span role="columnheader" className={cell}>
               {tr('texts.key')}
@@ -68,7 +70,7 @@ function Content({ onClose }: { onClose: () => void }) {
               {LOCALES.map((l) => {
                 const forms = formsOf(TEXTS[k][l])
                 return (
-                  <span key={l} role="cell" lang={l} className={cn(cell, !forms.length && 'bg-destructive/10 text-destructive')}>
+                  <span key={l} role="cell" lang={l} className={cn(cell, isMissing(k, l) && 'bg-destructive/10 text-destructive')}>
                     {forms.length
                       ? forms.map(([form, t]) => (
                           <span key={form} className="block">
@@ -76,7 +78,7 @@ function Content({ onClose }: { onClose: () => void }) {
                             {t}
                           </span>
                         ))
-                      : tr('texts.missing')}
+                      : isMissing(k, l) && tr('texts.missing')}
                   </span>
                 )
               })}

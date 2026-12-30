@@ -1,0 +1,31 @@
+---
+about: Qué campos hay y cómo se cambia lo que ya no es cierto.
+words: contacto, campos, nombre, teléfono, correo, e-mail, dirección, apodo, sitio web, perfil, idioma, mudanza, número nuevo, pasado
+tools: create_person, create_organisation, add_fields, change_field, remove_field, set_portrait, set_core_member
+see: connections, dates, sources
+---
+# Personas y organizaciones
+
+Ambas tienen su propia página. Al principio solo se muestra; “Editar” abre los campos.
+
+## Campos
+
+Nombres, apodos, teléfono, correo, sitio web, dirección, perfiles en línea, idiomas, fechas importantes como el nacimiento o la fundación, categorías y notas. Casi todos los campos pueden estar varias veces, cada uno con su propia etiqueta (“Trabajo”, “Particular”).
+
+## Cuando algo cambia
+
+No lo sobrescribas, termínalo: pon un final al número o la dirección antiguos y añade los nuevos. Así se sigue viendo qué era cierto y cuándo. Sobrescribir solo es correcto si era un error. Lo que decía un campo antes queda en su historial.
+
+## Qué no es un campo
+
+- trabajo, familia, amistad y pertenencia son [conexiones](help:connections)
+- gustos, historias y planes son [hechos](help:facts)
+- lo que pasó es un [evento](help:events)
+
+## Foto de perfil
+
+La app elige sola la mejor foto en la que está nombrada la persona. “Usar como foto de perfil” en una foto fija una.
+
+## Miembros del núcleo
+
+Las personas y organizaciones marcadas así se pueden ver por separado en la búsqueda y en las listas.

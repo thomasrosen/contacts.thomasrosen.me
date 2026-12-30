@@ -213,7 +213,7 @@ export function SuggestionRow({ s, numbers = numbersOf(s.fact, [s]) }: { s: Sugg
   const { doc, user, select } = useApp(), open = useOpenLinked()
   const { id, name, kind } = s.it, no = numbers.of(s), words = numbers.words(s)
   // where nothing else is known: how the sentence calls them ("Oma")
-  const sub = (id && subOf(doc, id)) || (id && words && words !== name && !s.note.includes(words) ? `„${words}“` : '')
+  const sub = (id && subOf(doc, id)) || (id && words && words !== name && !s.note.includes(words) ? tr('common.quoted', { x: words }) : '')
   const answer = 'size-9 rounded-full p-0 @md:w-auto @md:px-4'
   return (
     <div data-suggestion={s.key} className="@container">

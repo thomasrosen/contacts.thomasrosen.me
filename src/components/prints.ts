@@ -51,7 +51,7 @@ export function printsEl(list: Shown[], count: number, onClick: (img: HTMLElemen
   el.dataset.mediaRoot = ''
   const lift = document.createElement('button')
   lift.className = 'map-photo-lift'
-  lift.title = count > 1 ? tr('prints.n-photos', { count: count.toLocaleString(locale) }) : mediaOf(top.id)?.props.title || tr('common.photo-open')
+  lift.title = count > 1 ? tr('prints.n-photos', { count: count.toLocaleString(locale), n: count }) : mediaOf(top.id)?.props.title || tr('common.photo-open')
   lift.style.setProperty('--turn', `${pick([-12, -6, -3, 3, 6, 12], top.id, 3)}deg`)
   lift.style.setProperty('--size', String(pick([0.9, 1, 1.1], top.id, 5)))
   // two more look out from under the newest

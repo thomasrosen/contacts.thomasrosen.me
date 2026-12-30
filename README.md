@@ -478,7 +478,7 @@ Die Ansicht „Alle Dateien“ (`src/components/doc/`, `src/model/documents.ts`)
 
 ## Suche und Filter
 
-Eine Suche über alles: Personen, Organisationen, Orte (auch die nur in Adressen stehen), Termine, besondere Tage, Fakten, Dinge, Fotos und Dateien mit allem, was darin steht. Sie versteht Sätze auf Deutsch und Englisch („Personen in Berlin oder Hamburg“, „events with Anna in summer 2024“), läuft auf dem Gerät und offline.
+Eine Suche über alles: Personen, Organisationen, Orte (auch die nur in Adressen stehen), Termine, besondere Tage, Fakten, Dinge, Fotos und Dateien mit allem, was darin steht. Sie versteht Sätze in der Sprache der App, dazu immer auf Deutsch und Englisch („Personen in Berlin oder Hamburg“, „events with Anna in summer 2024“), läuft auf dem Gerät und offline.
 
 - **Sprache**: `searchRules.ts` liest den Satz, die Wörter dafür stehen je Sprache in `texts.json` (`searchWords.*`). Heraus kommt die formale Fassung (`searchLanguage.ts`), etwa `kind:photo with:"Anna" date:2024-06..2024-08`; auch sie lässt sich eintippen. Was nicht verstanden wird, bleibt ein Suchwort. `searchSays.ts` sagt eine Suche wieder in Worten, für die Chips.
 - **Bewertung** (`searchIndex.ts`, `searchRun.ts`): Jeder Treffer bekommt 0 bis 100 %. Ein ganzer Name zählt 100 %, ein Wort im Text 60 %, Tippfehler mal der Ähnlichkeit (Levenshtein). Was damit verknüpft ist, bekommt die Hälfte, was wiederum damit verknüpft ist, ein Viertel. Bei mehreren Wörtern zählt der Durchschnitt. Was die offene Ansicht zeigt, steht weiter oben.
@@ -533,7 +533,7 @@ Eine KI wie Claude kann über MCP im Adressbuch nachschlagen und eintragen: Eins
 
 ## Hilfe
 
-Kurze Dokumente über die App, jedes über eine Sache, in allen Sprachen und nicht bearbeitbar: `src/help`, zwei Dateien je Thema (wie, steht in `src/help/README.md`). Sie stehen unter Einstellungen > Hilfe, in der Suche und hinter den Knöpfen mit dem Fragezeichen (`HelpButton`). Eine KI liest dieselben über `get_help` (`src/api/actions/help.ts`); die Hinweise in `src/server/mcp.ts` verweisen darauf, damit sie kurz bleiben können.
+Kurze Dokumente über die App, jedes über eine Sache, in allen Sprachen und nicht bearbeitbar: `src/help`, je Thema eine Datei pro Sprache (wie, steht in `src/help/README.md`). Sie stehen unter Einstellungen > Hilfe, in der Suche und hinter den Knöpfen mit dem Fragezeichen (`HelpButton`). Eine KI liest dieselben über `get_help` (`src/api/actions/help.ts`); die Hinweise in `src/server/mcp.ts` verweisen darauf, damit sie kurz bleiben können.
 
 ## Lokal
 

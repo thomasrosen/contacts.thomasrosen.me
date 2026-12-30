@@ -47,7 +47,7 @@ export function bestOf(wants: readonly string[], have: readonly string[]): strin
 }
 
 export type DateStyle = 'de-DE' | 'en-GB' | 'iso'
-/** The ways to write a date: one for each language, and ISO 8601. */
+/** The ways to write a date: with dots, with slashes, and ISO 8601. */
 export const DATE_STYLES: readonly DateStyle[] = ['de-DE', 'en-GB', 'iso']
 
 /** Countries that write 24.12.2026, and those that write 24/12/2026. Others say nothing. */
@@ -99,7 +99,7 @@ const told = !page && typeof web.name === 'string' ? web.name : ''
 /** The language of the app. */
 export const locale: string = page ? chosenLocale() || autoLocale() : (LOCALES.find((l) => l === told) ?? FIRST_LOCALE)
 /** How dates are written. */
-export const dateStyle: DateStyle = page ? chosenDates() || autoDates(locale) : (DATE_STYLES.find((s) => s === locale) ?? 'de-DE')
+export const dateStyle: DateStyle = page ? chosenDates() || autoDates(locale) : (styleOfCountry(regionOf(locale)) ?? 'de-DE')
 if (web.document) web.document.documentElement.lang = locale
 
 function write(key: string, value: string) {

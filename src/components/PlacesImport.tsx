@@ -17,7 +17,7 @@ import { MarkTile } from './PlaceParts'
 import { useSyncStatus } from './Settings'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
-const count = (n: number, one = tr('common.place'), many = tr('common.places')) => `${n.toLocaleString(locale)} ${n === 1 ? one : many}`
+const count = (n: number) => tr('common.n-places', { n: number(n) })
 
 /** The saved places from Google Maps: pick the export, choose for every list what its places are, done. */
 export function PlacesImportDialog({ onClose, onDone }: { onClose: () => void; onDone: (message: string) => void }) {

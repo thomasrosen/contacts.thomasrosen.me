@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { defineConfig } from 'vite'
+
+const { locales } = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'src/i18n/texts.json'), 'utf8')) as { locales: string[] }
 
 /** The files the app for the computer loads (src/desktop): `vite build --config vite.desktop.ts --mode app | preload`, see scripts/desktop.ts. */
 export default defineConfig(({ mode }) => ({
@@ -19,7 +22,7 @@ export default defineConfig(({ mode }) => ({
         entryFileNames: mode === 'preload' ? 'preload.cjs' : 'app.cjs',
         codeSplitting: false,
         // as in vite.archive.ts
-        banner: mode === 'preload' ? '' : `globalThis.name = /^de/i.test(process.env.CONTACTS_LANG || require('electron').app.getPreferredSystemLanguages()[0] || '') ? 'de-DE' : 'en-GB'`,
+        banner: mode === 'preload' ? '' : `globalThis.name = ${JSON.stringify(locales)}.find((l) => (process.env.CONTACTS_LANG || require('electron').app.getPreferredSystemLanguages()[0] || '').toLowerCase().startsWith(l.slice(0, 2))) || 'en-GB'`,
       },
     },
   },
