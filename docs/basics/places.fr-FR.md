@@ -30,8 +30,10 @@ Une adresse aussi a un emplacement : « Modifier », puis « Ajouter un cham
 
 ## Sur la carte
 
-- Les personnes sont rondes, les organisations carrées, les photos là où elles ont été prises
-- Les lieux avec une catégorie montrent son symbole
+- Les personnes et les lieux sont ronds, les organisations carrées, les photos là où elles ont été prises
+- Les lieux et les organisations ont la couleur et le symbole de leur catégorie, ou leur image. Pour un lieu, c’est une photo liée sans personne
+- Le nom est à droite, si possible
+- Le toucher en fait une grande épingle dont la pointe montre l’endroit exact
 - Ce qui se superpose devient un groupe. Le toucher rapproche
 - Clic droit ou appui long > « Tout afficher » montre tout dans un rayon, aussi comme filtre
 - Dans le champ de recherche, tu choisis quoi voir

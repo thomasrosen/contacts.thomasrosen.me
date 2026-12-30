@@ -6,7 +6,7 @@ see: life-story, labels, tidy-up, map-sheets, map-move
 ---
 # Places and Map
 
-A place is a house, a street, a postcode, a town, a state or a country. Or a point with a name of its own, such as a viewpoint. The café there is an organisation with that address.
+A place is a house, a street, a postcode, a town, a state or a country. Or a point with its own name, like a viewpoint. The café there is an organisation with that address.
 
 ## From addresses
 
@@ -30,8 +30,10 @@ Every address has a location too: “Edit”, then “Add Field” > “Location
 
 ## On the map
 
-- People are round, organisations square, photos lie where they were taken
-- Places with a label show its symbol
+- People and places are round, organisations square, photos lie where they were taken
+- Places and organisations have the colour and symbol of their label, or their picture. For places: a linked photo without people
+- The name is to the right if there is room
+- A tap makes it a large pin whose tip shows the exact spot
 - What overlaps becomes a group. A tap moves closer
 - Right-click or long-press > “Show All” shows everything within a radius, also as a filter
 - Choose what to see in the search field

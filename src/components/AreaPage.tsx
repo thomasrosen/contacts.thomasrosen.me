@@ -20,7 +20,8 @@ import { Group } from './Grouped'
 import { FindGroup } from './ListFind'
 import { MediaCrop } from './photo/MediaView'
 import { showPhoto } from './photo/open'
-import { MarkTile, PlaceRow } from './PlaceParts'
+import { PlaceRow } from './PlaceParts'
+import { PlaceSign } from './PlaceSign'
 import { TextSuggest } from './TextSuggest'
 import { ThingAvatar } from './ThingAvatar'
 import { Button } from './ui/button'
@@ -146,7 +147,7 @@ export function AreaPage({ id }: { id: string }) {
           ))}
           {addresses.map((p) => (
             <ListRow key={p.key} onClick={() => select({ kind: 'adr', facet: p.target!.facet, parts: p.target!.parts })}>
-              <MarkTile />
+              <PlaceSign />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
             </ListRow>
           ))}

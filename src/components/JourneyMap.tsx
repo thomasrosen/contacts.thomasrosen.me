@@ -7,6 +7,7 @@ import { onGeoChanged } from '@/model/geoCache'
 import type { LngLat } from '@/model/geoData'
 import { WAY_COLORS, type Item, type Journey, type Leg } from '@/model/journey'
 import type { Shown } from '@/model/mediaMany'
+import { EVENT_MARK } from '@/model/mark'
 import type { Laid } from '@/model/sheetLaid'
 import { followTiles, maplibregl } from './mapEngine'
 import { mapThings, type MapItem } from './mapThings'
@@ -70,7 +71,6 @@ export default function JourneyMap({ journey, title, day, sheets, onEvent, onPho
         },
         marked: () => ({ key: null, ids: [] }),
         photos: (list, el) => on.current.onPhotos(list, el),
-        namesFrom: 6,
       })
       setReady(true)
     })
@@ -115,7 +115,7 @@ export default function JourneyMap({ journey, title, day, sheets, onEvent, onPho
     ;(map.getSource(WAY) as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: data.current })
     // one place, not a whole area: it is marked itself
     const { area } = journey, home = !day && area?.km ? [area.center] : []
-    things.current?.set([...home.map((at) => pin('', at, '📍', title)), ...items.flatMap(mapItem)])
+    things.current?.set([...home.map((at) => pin('', at, '', title)), ...items.flatMap(mapItem)])
     const spots = [...home, ...items.flatMap((x) => (x.spot ? [x.spot] : []))]
     // a day without a spot leaves the map where it is
     if (!spots.length && day) return
@@ -141,6 +141,6 @@ function boxOf(spots: LngLat[]) {
 function mapItem(x: Item): MapItem[] {
   if (!x.spot) return []
   if (x.k === 'photo') return [{ k: 'photo', at: x.spot, m: x.m }]
-  return [x.k === 'event' ? pin(x.key, x.spot, '📅', x.e.title) : pin(x.key, x.spot, '📍', x.name)]
+  return [x.k === 'event' ? pin(x.key, x.spot, EVENT_MARK, x.e.title) : pin(x.key, x.spot, '', x.name)]
 }
-const pin = (key: string, at: LngLat, mark: string, name: string): MapItem => ({ k: 'spot', at, s: { key, at, ids: [], place: key, marks: [mark], name, selected: false, past: false, rough: false } })
+const pin = (key: string, at: LngLat, mark: string, name: string): MapItem => ({ k: 'spot', at, s: { key, at, ids: [], place: key, signs: [{ org: false, mark }], name, selected: false, past: false, rough: false } })

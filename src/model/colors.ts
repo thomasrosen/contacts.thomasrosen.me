@@ -39,6 +39,11 @@ export const isNearWhite = (hex: string) => luminance(hex) > 0.82
 // ---------------------------------------------------------------- automatic muted variant
 
 const toHex = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')
+/** So much of `b` (0 to 1) mixed into `a`. */
+export function mix(a: string, b: string, part: number) {
+  const x = rgb(a), y = rgb(b)
+  return toHex(x[0] + (y[0] - x[0]) * part, x[1] + (y[1] - x[1]) * part, x[2] + (y[2] - x[2]) * part)
+}
 
 function hsl(hex: string) {
   const [r, g, b] = rgb(hex).map((v) => v / 255)

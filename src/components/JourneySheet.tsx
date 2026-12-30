@@ -7,6 +7,8 @@ import type { Shown } from '@/model/mediaMany'
 import { stacks, type JourneySheet as Sheet } from '@/model/journeySheets'
 import type { Media } from '@/model/media'
 import type { XY } from '@/model/sheetFit'
+import { EVENT_MARK } from '@/model/mark'
+import { PlaceSign } from './PlaceSign'
 import { foldsOf, knownOpened, lean, openedSize, openedSrc } from './openedMap'
 import { printsEl } from './prints'
 
@@ -107,9 +109,7 @@ function Pin({ at, item, names, onClick }: { at: XY; item: Exclude<Item, { k: 'p
   return (
     <div className={spotClass} style={{ left: pct(at[0]), top: pct(at[1]) }}>
       <button className="map-pin pointer-events-auto" title={name} onClick={onClick}>
-        <span className="map-avatar" style={{ width: 28, height: 28, fontSize: 15, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 4px rgb(0 0 0 / 0.4)' }}>
-          {item.k === 'event' ? '📅' : '📍'}
-        </span>
+        <PlaceSign mark={item.k === 'event' ? EVENT_MARK : ''} size={22} className="rounded-full bg-white p-[1.6px] shadow-[0_1px_4px_rgb(0_0_0/0.4)]" />
         {names && <span className="map-label is-on-paper">{name}</span>}
       </button>
     </div>

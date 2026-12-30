@@ -99,6 +99,25 @@ test('Orte wachsen auch, obwohl die Karte sie selbst zeichnet, und haben ihr Sym
   await expect(lifted).toHaveCount(0)
 })
 
+test('Ein Klick macht aus einem Ort eine Nadel, und ihre Spitze bleibt auch gedreht und gekippt auf der Stelle', async ({ page }) => {
+  const at = somewhere(), d = await device()
+  createPlace(d.doc, 'test', { name: 'Uferwiese', geo: at })
+  await d.close()
+  const { ids } = await people([{ name: 'Anna', spot: metres(at, 0, 30_000) }])
+  await openApp(page, ids[0], { view: 'map', ui: { mapCamera: { center: at, zoom: 15, bearing: 40, pitch: 60 } } })
+  const middle = await page.locator('.maplibregl-canvas').evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+  })
+  const dot = page.locator('.map-needle[title="Uferwiese"] .map-needle-dot')
+  await expect(async () => {
+    await page.mouse.click(middle.x, middle.y)
+    await expect(dot).toHaveCount(1, { timeout: 500 })
+  }).toPass()
+  const { x, y, width, height } = (await dot.boundingBox())!
+  expect(Math.hypot(x + width / 2 - middle.x, y + height / 2 - middle.y)).toBeLessThan(1.5)
+})
+
 test('Die Liste besuchter Orte liegt neben der Karte, nur diese sind darauf, und zurück geht es zur Person', async ({ page }) => {
   const at = somewhere(), d = await device(), family = newName()
   const id = createThing(d.doc, 'test', KIND.person, [{ key: 'givenName', value: 'Mira' }, { key: 'familyName', value: family }])

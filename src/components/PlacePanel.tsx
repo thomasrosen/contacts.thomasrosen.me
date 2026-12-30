@@ -27,7 +27,7 @@ export function SearchAgain({ target }: { target: GeoTarget }) {
 }
 
 /** The picture of a place above the list of who is there; it is looked up the first time somebody opens it. */
-export function PlacePanel({ facet, parts }: { facet: AdrFacet; parts: AddressParts }) {
+export function PlacePanel({ facet, parts, mark }: { facet: AdrFacet; parts: AddressParts; mark?: string }) {
   const { openMap } = useApp()
   const mapRef = useRef<MLMap | null>(null)
   useGeoVersion()
@@ -59,7 +59,7 @@ export function PlacePanel({ facet, parts }: { facet: AdrFacet; parts: AddressPa
             }}
           >
             <Suspense fallback={null}>
-              <PlaceMap key={`${target.key}|${entry.at}`} placeKey={target.key} onMap={(m) => (mapRef.current = m)} />
+              <PlaceMap key={`${target.key}|${entry.at}`} placeKey={target.key} mark={mark} onMap={(m) => (mapRef.current = m)} />
             </Suspense>
           </button>
         ) : (
