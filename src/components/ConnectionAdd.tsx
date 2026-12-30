@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { thingRank } from '@/model/fuzzy'
-import { categoryFits, categoryOf, catSentence, collator, defaultDir, displayName, type EndKind, endKindOf, fitDir, getThing, joinPair, kindOf, linksBetween, liveThings, val } from '@/model/ops'
+import { isFamilyCategory } from '@/model/closest'
+import { categoryFits, categoryOf, catSentence, collator, defaultDir, displayName, type EndKind, endKindOf, fitDir, fittingCategories, getThing, joinPair, kindOf, linksBetween, liveThings, UNSET_CATEGORY, val } from '@/model/ops'
 import { usualCategory } from '@/model/orgTree'
 import { KIND, type Direction } from '@/model/schema'
 import { Segmented } from './calendar/segmented'
@@ -19,7 +20,7 @@ import { ThingAvatar } from './ThingAvatar'
 
 /** One side of a new connection: who it is (an id), or what it may be, chosen in the dialog. */
 export type ConnectionEnd = string | EndKind[]
-type Props = { ends: [ConnectionEnd, ConnectionEnd]; description?: string }
+type Props = { ends: [ConnectionEnd, ConnectionEnd]; description?: string; /** a relative is added: only the categories of the family tree, and "related" until it is said how */ family?: boolean }
 
 const TITLE: Record<EndKind, string> = { person: tr('common.person-add'), org: tr('common.org-add') }
 const SEARCH: Record<EndKind, string> = { person: tr('connectionAdd.search-person'), org: tr('connectionAdd.search-org') }
@@ -41,7 +42,7 @@ export function ConnectionAddDialog({ open, onOpenChange, ...props }: Props & { 
 }
 
 /** Only there while the dialog is open, so it starts empty each time. */
-function AddForm({ ends, description, onClose }: Props & { onClose: () => void }) {
+function AddForm({ ends, description, family, onClose }: Props & { onClose: () => void }) {
   const { doc, user, select } = useApp()
   const [q, setQ] = useState('')
   const [picked, setPicked] = useState<(string | undefined)[]>([])
@@ -61,7 +62,8 @@ function AddForm({ ends, description, onClose }: Props & { onClose: () => void }
   const [a, b] = sides[0].kind === 'org' && sides[1].kind === 'person' ? [sides[1], sides[0]] : sides
 
   const fits = (id: string) => categoryFits(categoryOf(doc, id), a.kind, b.kind)
-  const category = categoryChoice && (fits(categoryChoice).ab || fits(categoryChoice).ba) ? categoryChoice : usualCategory(doc, a.kind, b.kind, b.id)
+  const kin = family ? fittingCategories(doc, a.kind, b.kind).filter(isFamilyCategory) : []
+  const category = categoryChoice && (fits(categoryChoice).ab || fits(categoryChoice).ba) ? categoryChoice : (kin.find((c) => c.type === 'relative')?.id ?? usualCategory(doc, a.kind, b.kind, b.id))
   const cat = categoryOf(doc, category), allowed = fits(category)
   const dir = fitDir(cat, dirChoice ?? defaultDir(cat, a.kind, b.kind), allowed)
 
@@ -89,6 +91,7 @@ function AddForm({ ends, description, onClose }: Props & { onClose: () => void }
   }
   const about = () => {
     if (!other.name) return undefined
+    if (family) return tr('connectionAdd.about-family', { name: other.name })
     if (other.kind === 'org') return now.kind === 'org' ? tr('connectionAdd.about-any', { name: other.name }) : tr('connectionAdd.about-org', { name: other.name })
     return now.kind === 'org' ? tr('connectionAdd.about-person', { name: other.name }) : tr('connectionAdd.about-any', { name: other.name })
   }
@@ -98,12 +101,12 @@ function AddForm({ ends, description, onClose }: Props & { onClose: () => void }
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{other.id ? TITLE[now.kind] : tr('common.connection-add')}</DialogTitle>
+        <DialogTitle>{family ? tr('connectionAdd.family-title') : other.id ? TITLE[now.kind] : tr('common.connection-add')}</DialogTitle>
         {text && <DialogDescription>{text}</DialogDescription>}
       </DialogHeader>
       <div className="flex items-center gap-2 text-sm">
         {end(a)}
-        <CategoryPicker className="min-w-0 flex-1" ends={[a.kind, b.kind]} value={category} onChange={setCategory} />
+        <CategoryPicker className="min-w-0 flex-1" ends={[a.kind, b.kind]} only={family ? isFamilyCategory : undefined} value={category} onChange={setCategory} />
         {end(b)}
       </div>
       {/* reads differently from the two sides, and the other way round is not a category to pick ("Kind von") */}
@@ -122,7 +125,8 @@ function AddForm({ ends, description, onClose }: Props & { onClose: () => void }
         />
       )}
       <Input key={now.i} autoFocus placeholder={SEARCH[now.kind]} value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="-mx-2 max-h-64 overflow-y-auto">
+      {/* a relative without saying how would not be one: the kind comes first */}
+      <div className={cn('-mx-2 max-h-64 overflow-y-auto', family && category === UNSET_CATEGORY && 'pointer-events-none opacity-40')} inert={family && category === UNSET_CATEGORY}>
         {name && !exact && (
           <PickRow onClick={() => pick(createNamed(doc, user, now.kind === 'org' ? KIND.org : KIND.person, name), true)}>
             <span className={cn('flex size-7 shrink-0 items-center justify-center', now.kind === 'org' ? 'rounded-[22%]' : 'rounded-full', appleGreen)}>

@@ -2,7 +2,7 @@ import { wordText } from '@/model/words'
 import { tr } from '@/i18n'
 import type * as Y from 'yjs'
 import { ChevronRight, History, MapPinned } from '@/components/icons'
-import { ListRow, RowLine, RowText } from '@/components/ListRow'
+import { ListRow, MoreRow, RowLine, RowText } from '@/components/ListRow'
 import { useState } from 'react'
 import { useApp } from '@/context'
 import { inArea, parseArea } from '@/model/area'
@@ -150,11 +150,7 @@ export function LifeGroup({ id, thing }: { id: string; thing: YThing }) {
             e.kind === 'address' && e.adr ? <AddressRow key={e.id} thingId={id} thing={thing} def={PERSON_FIELDS.adr} propId={e.id} prop={e.adr} removable /> : <LifeRow key={e.id} e={e} person={id} onOpen={open} />,
           )}
           {(rest.length > 0 || shown.length > 1) && (
-            <ListRow onClick={() => showLife(id, CV)}>
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><History className="size-4.5" /></span>
-              <RowText title={tr('life.all')} sub={more.join(', ')} />
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-            </ListRow>
+            <MoreRow icon={<History />} title={tr('life.all')} sub={more.join(', ')} onClick={() => showLife(id, CV)} />
           )}
         </Group>
       )}

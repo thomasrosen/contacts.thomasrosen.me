@@ -51,11 +51,11 @@ const DirIcon = ({ directed }: { directed: boolean }) => {
 const KINDS = END_KINDS.map((value) => ({ value, label: value === 'person' ? tr('common.persons') : tr('common.orgs') }))
 
 /** Dropdown to pick a category (with "new" and "manage" entries); only those that fit the two ends. */
-export function CategoryPicker({ value, onChange, ends, className }: { value: string; onChange: (id: string) => void; ends: [EndKind, EndKind]; className?: string }) {
+export function CategoryPicker({ value, onChange, ends, only, className }: { value: string; onChange: (id: string) => void; ends: [EndKind, EndKind]; /** of those that fit, only these are offered (e.g. those of the family) */ only?: (c: CategoryInfo) => boolean; className?: string }) {
   const { doc, user, openCategories } = useApp()
   const [creating, setCreating] = useState(false)
   const cat = categoryOf(doc, value)
-  const fitting = fittingCategories(doc, ends[0], ends[1])
+  const fitting = fittingCategories(doc, ends[0], ends[1]).filter((c) => !only || only(c))
   return (
     <>
       <DropdownMenu>

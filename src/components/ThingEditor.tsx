@@ -1,12 +1,11 @@
 import { wordText } from '@/model/words'
 import { locale, tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
-import { ChevronDown, ChevronRight, Download, History, Link as LinkIcon, Mail, MessageCircle, Phone, Star, Trash, Tree, Undo, Upload } from '@/components/icons'
+import { ChevronDown, Download, History, Link as LinkIcon, Mail, MessageCircle, Phone, Star, Trash, Undo, Upload } from '@/components/icons'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { generationName, personInTree } from '@/model/familyTree'
 import { useUi } from '@/state/ui'
 import {
   fieldsFor,
@@ -24,14 +23,12 @@ import {
 } from '@/model/fields'
 import {
   addProp,
-  categoryOf,
   displayName,
   endKindOf,
   getThing,
   isPlaceLink,
   kindOf,
   linkEnded,
-  linkLabel,
   linkOf,
   linksOf,
   liveSocialServices,
@@ -43,11 +40,9 @@ import {
   setLinkCategory,
   linkPeriodKey,
   softDeleteThing,
-  sortByPeriod,
   val,
   whoName,
   type Link,
-  dateVal,
 } from '@/model/ops'
 import type { AddressMatch } from '@/model/addressSearch'
 import { aboutThing } from '@/model/listFind'
@@ -55,21 +50,18 @@ import { oldTitle, type OldKey } from '@/model/cardNote'
 import { addressesByOrg } from '@/model/places'
 import { isLead, orgSubInfo } from '@/model/orgTree'
 import { getRoots, KIND, type YProp, type YThing } from '@/model/schema'
-import { byTogether, sortPeople, togetherWith } from '@/model/together'
 import { download, fileSafe } from '@/lib/download'
 import { exportVCards } from '@/model/vcard'
 import { cn } from '@/lib/utils'
 import { CategoryPicker } from './Categories'
-import { LinkMark } from './Mark'
 import { NameSources } from './Sources'
 import { Column, Columns, Hero, titleClass, wideTitleClass } from './Columns'
 import { AddressRow } from './AddressRow'
 import { MarkTile } from './PlaceParts'
 import { LifeGroup } from './LifePage'
 import { labelKey, personLabels } from '@/model/places'
-import { LinkSummary } from './LinkSummary'
 import { LanguageGroups } from './LanguageRow'
-import { comparePeriods, periodSortKey, totalSpan } from '@/model/period'
+import { comparePeriods, periodSortKey } from '@/model/period'
 import { EditThing, hasPeriod, PropRow } from './Fields'
 import { Notes } from './Notes'
 import { AddRow, AddRowContent, addRowClass, Group, ReadOnly, useReadOnly } from './Grouped'
@@ -83,8 +75,7 @@ import { FactsSection } from './facts/FactsGroup'
 import { PhotoStrip, useThingPhotos } from './photo/PhotoStrip'
 import { entriesOf, type Entry } from './PersonActions'
 import { choosePhotoAlone, isPinned, profileMedia } from '@/model/profilePhoto'
-import { useAlsoOn } from '@/model/mediaMany'
-import { mediaOf, mediaWith, useMediaVersion } from '@/model/mediaStore'
+import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { EventsGroup } from './EventRow'
 import { ExperienceGroup } from './Experience'
 import { FieldIcon } from './fieldIcons'
@@ -94,8 +85,9 @@ import { OrgCategoriesRow } from './OrgCategories'
 import { OrgDetails } from './OrgDetails'
 import { DissolvedRoles, OrgLinksGroup, ParentMemberships } from './OrgStructure'
 import { OwnDates } from './OwnDates'
-import { PeopleSortButton } from './SortButton'
+import { ConnectionRow, PersonConnections, useAboutTie } from './PersonConnections'
 import { RelevantPeople } from './RelevantPeople'
+import { tiesOf, type Tie } from '@/model/closest'
 import { pickedRing, ThingAvatar, usePicked } from './ThingAvatar'
 import { readVCards, type ImportRequest } from '@/model/vcardImport'
 import { ContactImport } from './VCardImport'
@@ -236,107 +228,26 @@ export function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: st
   )
 }
 
-/**
- * Connections to people, shown like the contact list (avatar, name, category badges, role and
- * period). On a person only people are listed – organisations have their own list (Experience).
- */
-function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
-  const { doc, select, clickThing } = useApp()
+/** Everybody in an organisation, shown like the contact list (avatar, name, category badges, role and period), and who was or would like to go there. */
+function OrgPeopleGroup({ id }: { id: string }) {
+  const { doc, clickThing } = useApp()
   const [adding, setAdding] = useState(false)
-  const leads = (links: Link[]) => kindOf(thing) === KIND.org && links.some((l) => isLead(doc, l) && !linkEnded(l))
-  const byOther = new Map<string, Link[]>()
-  for (const l of linksOf(doc, id)) {
-    const other = l.from === id ? l.to : l.from
-    if (kindOf(getThing(doc, other)) !== KIND.person) continue
-    byOther.set(other, [...(byOther.get(other) ?? []), l])
-  }
-  // whom a person has most to do with first; the same much, and in an organisation: newest
-  // connection first (ongoing on top), undated ones after, then by name
-  const isOrg = kindOf(thing) === KIND.org, alsoOn = useAlsoOn(doc, id)
-  const closer = isOrg ? () => 0 : byTogether(doc, id, togetherWith(doc, id, mediaWith(doc, id), alsoOn), [...byOther.keys()])
-  const sort = useUi((u) => u.connectionSort)
-  const byCloseness = [...byOther.entries()]
-    .map(([other, links]) => ({ other, links: sortByPeriod(links), name: displayName(getThing(doc, other)) }))
-    // in an organisation, who leads it comes first
-    .sort((a, b) => Number(leads(b.links)) - Number(leads(a.links)) || closer(a.other, b.other) || comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, locale))
-  const others = isOrg ? byCloseness : sortPeople(byCloseness, sort, (o) => o.name)
+  const about = useAboutTie(id)
+  const leads = (links: Link[]) => links.some((l) => isLead(doc, l) && !linkEnded(l))
+  const { family, others: rest } = tiesOf(doc, id)
+  // who leads it comes first, then the newest connection (ongoing on top), undated ones after, then by name
+  const others = [...family, ...rest].sort((a, b) => Number(leads(b.links)) - Number(leads(a.links)) || comparePeriods(linkPeriodKey(a.links[0]), linkPeriodKey(b.links[0])) || a.name.localeCompare(b.name, locale))
   // who has the organisation among their addresses: was there, lived there, would like to go
-  const visitors = isOrg ? byPerson((addressesByOrg(doc).get(id) ?? []).filter((e) => kindOf(e.t) === KIND.person)) : []
+  const visitors = byPerson((addressesByOrg(doc).get(id) ?? []).filter((e) => kindOf(e.t) === KIND.person))
   const count = new Set([...others.map((o) => o.other), ...visitors.map((ms) => ms[0].id)]).size
-  if (useReadOnly() && !count && !personInTree(doc, id, useUi.getState().treeOptions)) return null
-  const row = ({ other, links, name }: (typeof others)[number]) => {
-    const ot = getThing(doc, other)
-    const sub = personSubInfo(doc, other, ot)
-    const open = () => select({ kind: 'pair', a: id, b: other })
-    const span = links.length > 1 ? totalSpan(links.map((l) => ({ start: dateVal(l.t, 'start'), end: dateVal(l.t, 'end') }))) : ''
-    return (
-      <div key={other} data-person-menu={other} className={cn('flex gap-3 px-3 py-2 hover:bg-muted/50', links.length === 1 && 'items-center')}>
-        <button className="h-fit shrink-0 transition hover:scale-110" onClick={() => clickThing(other, false)} title={tr('common.open')}>
-          <ThingAvatar thing={ot} size={36} />
-        </button>
-        <div className="min-w-0 flex-1">
-          <button className="block w-full min-w-0 text-left" onClick={open}>
-            <span className="block truncate text-sm font-medium">{name}</span>
-            {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-            {links.length === 1 ? <LinkSummary l={links[0]} id={id} /> : span && <span className="block truncate text-xs text-muted-foreground">{span}</span>}
-          </button>
-          {links.length > 1 && (
-            // several connections to one person: a small timeline, each dot in its connection's colour
-            <ol className="mt-1.5">
-              {links.map((l, i) => (
-                <li key={l.id} className="relative pb-2 pl-4 last:pb-0">
-                  <LinkMark c={{ color: categoryOf(doc, l.category).color, icon: '' }} className="absolute top-2 left-0 size-2" />
-                  {i < links.length - 1 && <span className="absolute top-[18px] bottom-0 left-[3.5px] w-px bg-border" />}
-                  <button className="block w-full min-w-0 text-left" onClick={open}>
-                    <LinkSummary l={l} id={id} dot={false} />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-      </div>
-    )
-  }
+  if (useReadOnly() && !count) return null
   // who is both stands there twice, once for each
-  const items: ({ other: string; links: Link[]; name: string; at?: undefined } | { other: string; at: AddressMatch[] })[] = [...others, ...visitors.map((at) => ({ other: at[0].id, at }))]
-  const about = (x: (typeof items)[number]) => {
-    const it = aboutThing(doc, x.other)
-    if (x.at) return it
-    const kinds = x.links.map((l) => linkLabel(categoryOf(doc, l.category), l, id))
-    return { text: [it.text, ...kinds.map((k) => k.text), ...x.links.map((l) => wordText(doc, val(l.t, 'role')))].join('\n'), facets: [...kinds.map((k) => ({ of: 'links', key: k.text, label: k.text, color: k.color })), ...it.facets] }
-  }
+  const items: ((Tie & { at?: undefined }) | { other: string; at: AddressMatch[] })[] = [...others, ...visitors.map((at) => ({ other: at[0].id, at }))]
   return (
-    <FindGroup title={`${isOrg ? tr('common.persons') : tr('common.connections')} (${count})`} sort={!isOrg && others.length > 1 && <PeopleSortButton list="connectionSort" />} items={items} about={about} rows={(found, finding) => (<>
-      {!isOrg && !finding && <TreeRow id={id} />}
-      {found.map((x) => (x.at ? <PersonRow key={`address-${x.other}`} matches={x.at} where={false} onOpen={() => clickThing(x.other, false)} /> : row(x)))}
-    </>)}>
+    <FindGroup title={`${tr('common.persons')} (${count})`} items={items} about={(x) => (x.at ? aboutThing(doc, x.other) : about(x))} rows={(found) => found.map((x) => (x.at ? <PersonRow key={`address-${x.other}`} matches={x.at} where={false} onOpen={() => clickThing(x.other, false)} /> : <ConnectionRow key={x.other} id={id} tie={x} />))}>
       <AddRow label={tr('common.person-add')} onClick={() => setAdding(true)} />
       <ConnectionAddDialog ends={[id, ['person']]} open={adding} onOpenChange={setAdding} />
     </FindGroup>
-  )
-}
-
-/** Part of a family: jump to the person in the family tree, with their generation there. */
-function TreeRow({ id }: { id: string }) {
-  const { doc, openTree } = useApp()
-  const opts = useUi((u) => u.treeOptions)
-  const inTree = personInTree(doc, id, opts)
-  if (!inTree) return null
-  return (
-    <button className={cn(addRowClass, 'py-2')} onClick={() => openTree(id)}>
-      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#0a84ff] text-white">
-        <Tree className="size-3.5" bold />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block">{tr('thing.view-in-tree')}</span>
-        <span className="block truncate text-xs text-muted-foreground">
-          {inTree.family.name}
-          {inTree.generations > 1 && ` · ${tr('treeScene.generation-n', { gen: generationName(inTree.gen) })}`}
-        </span>
-      </span>
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-    </button>
   )
 }
 
@@ -625,7 +536,7 @@ export function ThingEditor({ id }: { id: string }) {
       {isOrg && <OrgLinksGroup id={id} adding={addingLoose === id} onAdded={() => setAddingLoose(null)} />}
       {/* to read, their organisations are part of their life story */}
       {!isOrg && editing && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
-      <ConnectionsGroup id={id} thing={t} />
+      {isOrg ? <OrgPeopleGroup id={id} /> : <PersonConnections id={id} />}
       {!isOrg && <RelevantPeople key={`relevant-${id}`} id={id} />}
       <EventsGroup id={id} role={isOrg ? 'host' : 'guest'} />
       </Column>
