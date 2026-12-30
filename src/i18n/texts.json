@@ -21777,6 +21777,14 @@
       "fr-FR": "Sauvegarde fusionnée",
       "it-IT": "Backup unito"
     },
+    "settings.backup-old": {
+      "de-DE": "Diese Sicherung ist aus einer Version vor den Bereichen. Sie lässt sich hier nicht einspielen.",
+      "en-GB": "This backup is from a version before there were areas. It can’t be put back in here.",
+      "cs-CZ": "Tato záloha je z verze před oblastmi. Tady ji nelze nahrát zpět.",
+      "es-ES": "Esta copia es de una versión anterior a las áreas. Aquí no se puede volver a cargar.",
+      "fr-FR": "Cette sauvegarde vient d’une version d’avant les espaces. Elle ne peut pas être réimportée ici.",
+      "it-IT": "Questo backup è di una versione precedente alle aree. Qui non si può reinserire."
+    },
     "settings.backups-about": {
       "de-DE": "Täglich ein Backup; behalten werden die letzten 7 Tage, 4 Wochen, 12 Monate und je eins pro Jahr. Backups können nicht gelöscht werden.",
       "en-GB": "A backup every day; the last 7 days, 4 weeks, 12 months and one per year are kept. Backups can’t be deleted.",

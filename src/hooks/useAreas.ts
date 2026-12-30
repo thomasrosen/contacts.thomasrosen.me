@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type * as Y from 'yjs'
 import { create } from 'zustand'
 import type { BookProvider } from '@/browser/provider'
@@ -43,11 +43,9 @@ export function useViewer(doc: Y.Doc, user: string, provider: BookProvider): str
       removeEventListener('online', look)
     }
   }, [user])
-  // while showing, not after it: what is shown may write in its own effects, which run first
-  useMemo(() => {
-    viewAs(doc, user ? { user, admin: who.admin } : undefined)
-    workIn(doc, localStorage.getItem(WORK) || undefined)
-  }, [doc, user, who.admin])
+  // while showing, not after it: what is shown may write in its own effects, which run first. Said again, it changes nothing
+  viewAs(doc, user ? { user, admin: who.admin } : undefined)
+  workIn(doc, localStorage.getItem(WORK) || undefined)
   useEffect(() => {
     if (!user || !who.known || who.admin) return
     const go = () => void (provider.synced && ensureOwnArea(doc, user))

@@ -10,6 +10,103 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.0.0
+  summary:
+    de-DE: Neu sind Bereiche. Alles, was eingetragen ist, liegt in einem Bereich, und was darin steht, sehen nur die Personen des Bereichs.
+    en-GB: New are areas. Everything that is entered lies in an area, and what is in it is seen only by the people of the area.
+    cs-CZ: Nově jsou tu oblasti. Vše, co je zapsáno, leží v nějaké oblasti, a co v ní je, vidí jen osoby této oblasti.
+    es-ES: Llegan las áreas. Todo lo que se anota está en un área, y lo que hay en ella solo lo ven las personas del área.
+    fr-FR: Voici les espaces. Tout ce qui est saisi se trouve dans un espace, et seules les personnes de l’espace voient ce qu’il contient.
+    it-IT: Arrivano le aree. Tutto ciò che viene inserito sta in un’area, e ciò che contiene lo vedono solo le persone dell’area.
+  breaking:
+    de-DE: Das Adressbuch wird anders gespeichert. Ältere Apps und Server tauschen mit dieser Version nichts mehr aus, bis sie aktualisiert sind. Was ein Gerät vor dem Update noch nicht gesendet hatte, kommt nicht mehr an.
+    en-GB: The address book is stored differently. Older apps and servers exchange nothing with this version until they are updated. What a device had not sent before the update no longer arrives.
+    cs-CZ: Adresář se ukládá jinak. Starší aplikace a servery si s touto verzí nic nevyměňují, dokud nejsou aktualizované. Co zařízení před aktualizací neodeslalo, už nedorazí.
+    es-ES: La agenda se guarda de otra forma. Las apps y los servidores más antiguos no intercambian nada con esta versión hasta que se actualicen. Lo que un dispositivo no había enviado antes de actualizar ya no llega.
+    fr-FR: Le carnet d’adresses est enregistré autrement. Les apps et les serveurs plus anciens n’échangent plus rien avec cette version tant qu’ils ne sont pas à jour. Ce qu’un appareil n’avait pas envoyé avant la mise à jour n’arrive plus.
+    it-IT: La rubrica viene salvata in un altro modo. Le app e i server più vecchi non scambiano nulla con questa versione finché non sono aggiornati. Ciò che un dispositivo non aveva inviato prima dell’aggiornamento non arriva più.
+  changes:
+    - area: general
+      text:
+        de-DE: Unter Einstellungen > Bereiche stehen deine Bereiche. Dort legst du neue an, gibst ihnen Name und Farbe und bestimmst, wer dabei ist.
+        en-GB: Your areas are under Settings > Areas. There you create new ones, give them a name and a colour and decide who is in them.
+        cs-CZ: Své oblasti najdeš v Nastavení > Oblasti. Tam vytvoříš nové, dáš jim název a barvu a určíš, kdo do nich patří.
+        es-ES: Tus áreas están en Ajustes > Áreas. Allí creas otras, les das nombre y color y decides quién está en ellas.
+        fr-FR: Tes espaces se trouvent sous Réglages > Espaces. Tu y crées les nouveaux, leur donnes un nom et une couleur et décides qui en fait partie.
+        it-IT: Le tue aree sono in Impostazioni > Aree. Lì ne crei di nuove, dai loro nome e colore e decidi chi ne fa parte.
+    - area: general
+      text:
+        de-DE: Alles, was es bisher gab, liegt im Bereich „Adressbuch“. Zuerst sind dort nur die Super-Admins, sie lassen die anderen hinein.
+        en-GB: Everything that was there so far is in the area “Address Book”. At first only the super admins are in it, they let the others in.
+        cs-CZ: Vše, co tu dosud bylo, je v oblasti „Adresář“. Nejdřív v ní jsou jen superadmini, ostatní do ní pustí oni.
+        es-ES: Todo lo que había hasta ahora está en el área “Agenda”. Al principio solo están en ella los superadmins, que dejan entrar al resto.
+        fr-FR: Tout ce qui existait jusqu’ici se trouve dans l’espace « Carnet d’adresses ». Au début, seuls les super-admins en font partie, ils y font entrer les autres.
+        it-IT: Tutto ciò che c’era finora è nell’area “Rubrica”. All’inizio ci sono solo i super admin, che fanno entrare gli altri.
+    - area: general
+      text:
+        de-DE: Je Bereich gibt es die Rollen Lesen, Bearbeiten und Moderieren. Wer bearbeitet, nimmt nur heraus, was selbst eingetragen wurde.
+        en-GB: Each area has the roles read, edit and moderate. Whoever edits only takes out what they entered themselves.
+        cs-CZ: Každá oblast má role číst, upravovat a moderovat. Kdo upravuje, odebírá jen to, co sám/sama zapsal/a.
+        es-ES: Cada área tiene los roles leer, editar y moderar. Quien edita solo quita lo que anotó por su cuenta.
+        fr-FR: Chaque espace a les rôles lire, modifier et modérer. Qui modifie ne retire que ce qu’il ou elle a saisi.
+        it-IT: Ogni area ha i ruoli leggere, modificare e moderare. Chi modifica toglie solo ciò che ha inserito di persona.
+    - area: general
+      text:
+        de-DE: Wer keinen Bereich moderiert, bekommt einen eigenen. Wer in einem Bereich nur liest, trägt dort ein.
+        en-GB: Whoever moderates no area gets one of their own. Whoever only reads in an area adds there.
+        cs-CZ: Kdo nemoderuje žádnou oblast, dostane vlastní. Kdo v nějaké oblasti jen čte, zapisuje do té vlastní.
+        es-ES: Quien no modera ninguna área recibe una propia. Quien solo lee en un área anota en la suya.
+        fr-FR: Qui ne modère aucun espace en reçoit un à soi. Qui ne fait que lire dans un espace saisit dans le sien.
+        it-IT: Chi non modera nessuna area ne riceve una propria. Chi in un’area legge soltanto inserisce nella propria.
+    - area: general
+      text:
+        de-DE: Die Hilfe erklärt Bereiche und Rollen. Das kleine Fragezeichen bei den Rollen führt dorthin.
+        en-GB: The help explains areas and roles. The small question mark at the roles leads there.
+        cs-CZ: Nápověda vysvětluje oblasti a role. Vede k ní malý otazník u rolí.
+        es-ES: La ayuda explica las áreas y los roles. El pequeño signo de interrogación junto a los roles lleva allí.
+        fr-FR: L’aide explique les espaces et les rôles. Le petit point d’interrogation près des rôles y mène.
+        it-IT: L’aiuto spiega aree e ruoli. Il piccolo punto interrogativo accanto ai ruoli porta lì.
+    - area: security
+      text:
+        de-DE: Der Server sendet jedem Gerät nur, was die Person sehen darf, und prüft bei jeder Änderung ihre Rolle.
+        en-GB: The server sends each device only what the person may see, and checks their role with every change.
+        cs-CZ: Server posílá každému zařízení jen to, co osoba smí vidět, a při každé změně kontroluje její roli.
+        es-ES: El servidor envía a cada dispositivo solo lo que la persona puede ver y comprueba su rol en cada cambio.
+        fr-FR: Le serveur n’envoie à chaque appareil que ce que la personne peut voir et vérifie son rôle à chaque modification.
+        it-IT: Il server invia a ogni dispositivo solo ciò che la persona può vedere e controlla il suo ruolo a ogni modifica.
+    - area: security
+      text:
+        de-DE: API-Schlüssel gehören zum eigenen Konto. Eine KI sieht und darf nur, was ihre Person darf.
+        en-GB: API keys belong to one’s own account. An AI sees and may do only what its person may.
+        cs-CZ: Klíče API patří k vlastnímu účtu. AI vidí a smí jen to, co její osoba.
+        es-ES: Las claves de API pertenecen a la cuenta propia. Una IA solo ve y puede lo que puede su persona.
+        fr-FR: Les clés d’API appartiennent au compte de chaque personne. Une IA ne voit et ne peut que ce que peut sa personne.
+        it-IT: Le chiavi API appartengono al proprio account. Un’IA vede e può solo ciò che può la sua persona.
+    - area: security
+      text:
+        de-DE: Sicherungen des ganzen Adressbuchs lädt nur noch, wer Super-Admin ist.
+        en-GB: Backups of the whole address book can only be loaded by super admins.
+        cs-CZ: Zálohy celého adresáře načítají už jen superadmini.
+        es-ES: Las copias de toda la agenda solo las cargan los superadmins.
+        fr-FR: Seuls les super-admins chargent encore les sauvegardes de tout le carnet d’adresses.
+        it-IT: I backup dell’intera rubrica li caricano solo i super admin.
+    - area: server
+      text:
+        de-DE: Fotos, Dateien, Karte und iPhone kennen Bereiche noch nicht. Sie sind für alle im Bereich „Adressbuch“.
+        en-GB: Photos, files, the map and the iPhone do not know areas yet. They are for everybody in the area “Address Book”.
+        cs-CZ: Fotky, soubory, mapa a iPhone oblasti zatím neznají. Jsou pro všechny v oblasti „Adresář“.
+        es-ES: Las fotos, los archivos, el mapa y el iPhone aún no conocen las áreas. Son para todas las personas del área “Agenda”.
+        fr-FR: Les photos, les fichiers, la carte et l’iPhone ne connaissent pas encore les espaces. Ils sont pour toutes les personnes de l’espace « Carnet d’adresses ».
+        it-IT: Foto, file, mappa e iPhone non conoscono ancora le aree. Sono per tutte le persone dell’area “Rubrica”.
+    - area: server
+      text:
+        de-DE: Für KIs gibt es Werkzeuge für Bereiche. Ein Schlüssel braucht dafür das Recht „Bereiche“.
+        en-GB: There are tools for areas for AIs. A key needs the permission “Areas” for them.
+        cs-CZ: Pro AI jsou tu nástroje pro oblasti. Klíč k nim potřebuje oprávnění „Oblasti“.
+        es-ES: Hay herramientas de áreas para las IA. Una clave necesita para ellas el permiso “Áreas”.
+        fr-FR: Il y a des outils pour les espaces destinés aux IA. Une clé a besoin pour cela du droit « Espaces ».
+        it-IT: Ci sono strumenti per le aree destinati alle IA. Una chiave ha bisogno per questo del permesso “Aree”.
+
 - version: 1.45.0
   summary:
     de-DE: Die App gibt es jetzt auch auf Tschechisch, Spanisch, Französisch und Italienisch, mit Hilfe, Suche und Datum.

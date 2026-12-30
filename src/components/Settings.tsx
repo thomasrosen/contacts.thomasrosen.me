@@ -8,6 +8,7 @@ import { Areas, AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Bell, Bri
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { openServers, ServerSettingsDialog } from './ServerSettings'
 import { AreasDialog, openAreas } from './Areas'
+import { isBeforeAreas } from '@/model/areas/move'
 import { useUpdates } from './Updates'
 import { onServer, serverState } from '@/browser/page'
 import { compare } from '@/version'
@@ -349,7 +350,13 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           const f = e.target.files?.[0]
           e.target.value = ''
           if (!f) return
-          Y.applyUpdate(doc, new Uint8Array(await f.arrayBuffer()))
+          const update = new Uint8Array(await f.arrayBuffer()), look = new Y.Doc()
+          Y.applyUpdate(look, update)
+          // from before there were areas: laid over what is here it would be in no area, and nobody would get it
+          const old = isBeforeAreas(look)
+          look.destroy()
+          if (old) return onMessage(tr('settings.backup-old'))
+          Y.applyUpdate(doc, update)
           onMessage(tr('settings.backup-merged'))
         }}
       />

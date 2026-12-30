@@ -3,6 +3,7 @@ import * as Y from 'yjs'
 import { ask, forgetAll, jsonBody, request, serverState } from '@/browser/page'
 import { BookProvider } from '@/browser/provider'
 import { download } from '../lib/download'
+import { isBeforeAreas, toAreas } from './areas/move'
 import { keepConflictLosers } from './conflicts'
 import { freshStart } from './freshStart'
 import { runMigrations } from './migrations'
@@ -91,9 +92,11 @@ export async function downloadBackup(b: BackupInfo) {
 /** Load a server backup into a separate, read-only Y.Doc. */
 export async function loadBackup(id: number): Promise<Y.Doc> {
   const res = await reached(`/backups/${id}`, (status) => tr('sync.backup-not-loadable', { status }))
-  const doc = new Y.Doc()
+  let doc = new Y.Doc()
   for (const u of decodeUpdates(new Uint8Array(await res.arrayBuffer()))) Y.applyUpdate(doc, u)
-  await runMigrations(doc) // older backups use an older schema; this is a throw-away copy
+  // from before there were areas: as it would look had it been moved then. A throw-away copy
+  if (isBeforeAreas(doc)) doc = toAreas(doc)
+  await runMigrations(doc) // older backups use an older schema
   return doc
 }
 
