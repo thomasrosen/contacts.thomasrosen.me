@@ -1,7 +1,7 @@
 import * as Y from 'yjs'
 import { isPermission, type Permission } from '../api/permissions'
 import { ownRoot, scopeOfRoot } from './areas/scope'
-import { getThing, isDeleted, kindOf, resolveWho } from './ops'
+import { getThing, kindOf, resolveWho } from './ops'
 import { KIND } from './schema'
 
 /*
@@ -81,8 +81,9 @@ export const apiKeys = (doc: Y.Doc): ApiKey[] => keysIn(doc).flatMap(([owner, id
 
 /** Whether it still lets anybody in; whoever it acts as must be in the address book. */
 export function isLive(doc: Y.Doc, k: ApiKey, now = Date.now()) {
+  // by the shell alone: whoever it is may see nothing that was entered about themselves
   const t = getThing(doc, k.actsAs)
-  return !k.revokedAt && k.expiresAt > now && kindOf(t) === KIND.person && !isDeleted(t)
+  return !k.revokedAt && k.expiresAt > now && kindOf(t) === KIND.person && !t?.get('deletedAt')
 }
 /** Those somebody made that end soon and have no successor that lasts longer. */
 export const endingSoon = (doc: Y.Doc, user: string, now = Date.now()) => {

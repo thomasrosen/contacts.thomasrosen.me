@@ -14,6 +14,8 @@ import type { Sql } from './ports'
 const CARDDAV_DELETES: boolean = false
 /** an event as the calendar app sends it (attachments are not kept in it) */
 const MAX_ICS = 500_000
+/** Whoever only reads the first area changes nothing from the iPhone either. */
+const readOnly = () => new Response('Read only', { status: 403 })
 
 /** What it needs of the address book (book.ts). */
 type Book = {
@@ -21,7 +23,10 @@ type Book = {
   transaction: <T>(f: () => T) => T
   getMeta: (key: string) => string | undefined
   setMeta: (key: string, value: string) => void
-  withDocument: (f: (doc: Y.Doc) => void | Promise<void>) => Promise<void>
+  /** on what is in the first area; `as`: in whose name it changes something */
+  withDocument: (f: (doc: Y.Doc) => void | Promise<void>, as?: string) => Promise<void>
+  /** whether somebody may change what is there */
+  writes: (person: string) => boolean
   /** brings cards and events up to date if the document changed */
   refreshDav: () => Promise<void>
   /** as of which change they are */
@@ -123,6 +128,7 @@ export class ForIphone {
    * No ETag in the answer: the server stores its own version, which the iPhone then fetches.
    */
   private async davPut(user: string, id: string, body: string, ifMatch: string | null, ifNoneMatch: string | null) {
+    if (!this.book.writes(user)) return readOnly()
     const sql = this.book.sql
     const row = sql.exec<{ etag: string; vcard: string; photo_id: string | null; deleted: number }>('SELECT etag, vcard, photo_id, deleted FROM cards WHERE id = ?', id).toArray()[0]
     if (row?.deleted) return new Response('Deleted in the app', { status: 412 })
@@ -139,14 +145,14 @@ export class ForIphone {
       if (!version) return new Response('Unknown version', { status: 412 })
       const base = parseVCard(version.vcard)
       base.photo = this.book.photoOf(version.photo_id)
-      await this.book.withDocument((doc) => applyCard(doc, user, id, base, next, this.book.storePhoto))
+      await this.book.withDocument((doc) => applyCard(doc, user, id, base, next, this.book.storePhoto), user)
     } else {
       if (!/^[A-Za-z0-9_.-]{1,128}$/.test(id)) return new Response('Invalid name', { status: 400 })
       let exists = false
       await this.book.withDocument((doc) => {
         exists = getRoots(doc).things.has(id)
         if (!exists) createFromCard(doc, user, id, next, this.book.storePhoto)
-      })
+      }, user)
       if (exists) return new Response('Exists', { status: 412 })
     }
     await this.book.refreshDav()
@@ -157,7 +163,8 @@ export class ForIphone {
     const row = this.book.sql.exec<{ deleted: number }>('SELECT deleted FROM cards WHERE id = ?', id).toArray()[0]
     if (!row || row.deleted) return new Response('Not found', { status: 404 })
     if (CARDDAV_DELETES) {
-      await this.book.withDocument((doc) => softDeleteThing(doc, user, id))
+      if (!this.book.writes(user)) return readOnly()
+      await this.book.withDocument((doc) => softDeleteThing(doc, user, id), user)
       await this.book.refreshDav()
       return new Response(null, { status: 204 })
     }
@@ -266,6 +273,7 @@ export class ForIphone {
    * had is applied, and there is no ETag in the answer: the iPhone then fetches what became of it.
    */
   private async calPut(user: Viewer, id: string, body: string, ifMatch: string | null, ifNoneMatch: string | null) {
+    if (!this.book.writes(user.id)) return readOnly()
     const sql = this.book.sql
     const row = sql.exec<{ etag: string; data: string; deleted: number }>('SELECT etag, data, deleted FROM events WHERE id = ?', id).toArray()[0]
     if (row?.deleted) return new Response('Deleted in the app', { status: 412 })
@@ -298,7 +306,7 @@ export class ForIphone {
       keep('', extras)
       keep(user.id, next.own)
       this.writeDav(doc)
-    })
+    }, user.id)
     if (exists) return new Response('Exists', { status: 412 })
     return new Response(null, { status: row ? 204 : 201 })
   }

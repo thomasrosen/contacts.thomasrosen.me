@@ -149,6 +149,8 @@ export class Peers {
 
   async request(request: Request): Promise<Response> {
     const url = new URL(request.url), path = url.pathname, { method } = request
+    const no = await this.host.book.refuses(request)
+    if (no) return no
     try {
       // who may bring something to the server that is signed in to
       if (path === '/media/allowed') return await (this.host.merge || !this.links.length ? this.host.book.request(request) : this.elsewhere(path, method === 'POST' ? { method, body: await request.text(), headers: JSON_TYPE } : undefined))

@@ -20,8 +20,12 @@ import { Usage, type UsageRow } from './usage'
 import type { Used } from './homes'
 import type { Context } from '../api'
 import { countIds, isId, uid } from '../model/ids'
-import { hashOf } from '../model/apiKeys'
+import { apiKeys, hashOf } from '../model/apiKeys'
 import { runMigrations } from '../model/migrations'
+import { isBeforeAreas, toAreas } from '../model/areas/move'
+import { viewAs } from '../model/areas/rights'
+import { atLeast, MAIN, membersOf, OBJECTS, SHELL, type Right } from '../model/areas/scope'
+import { Scopes, type Sender } from './scopes'
 import { idsIn } from '../model/ops'
 import { decodeUpdates, encodeUpdates } from '../model/updates'
 import { backupsToKeep, DAY } from './backups'
@@ -60,6 +64,12 @@ const STORED = 'stored'
 /** so long the document stays in memory after a request over MCP */
 const WARM_TIME = 30_000
 const EMPTY_UPDATE = new Uint8Array([0, 0])
+/** How the address book is stored: 2 since there are areas. */
+const FORMAT = '2'
+/** What only the first area has until the rest knows areas: the library, the iPhone, map data. */
+const FIRST_AREA = [SHELL, MAIN, membersOf(MAIN)]
+/** The session of a connection that is not known yet, and of one that showed nothing good. */
+const WAIT = '?', NONE = '-'
 
 type Bytes = Uint8Array<ArrayBuffer>
 async function gzip(data: Bytes) {
@@ -75,9 +85,18 @@ export const OUTSIDE = /^\/(mcp$|oauth\/|\.well-known\/oauth-)/
 
 const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } })
 
+/** Somebody tried what is not for them to do in an area. */
+export class NotAllowed extends Error {
+  scopes: string[]
+  constructor(scopes: string[]) {
+    super('This is not allowed in this area: who only reads can change nothing, and taking out what others entered is for who moderates')
+    this.scopes = scopes
+  }
+}
+
 /** Photo ids that are still in use in a document (deleted history entries don't count). */
 function photoRefs(doc: Y.Doc, into: Set<string>) {
-  for (const [, p] of [...doc.getMap<Y.Map<unknown>>('things'), ...doc.getMap<Y.Map<unknown>>('persons')]) {
+  for (const [, p] of [...doc.getMap<Y.Map<unknown>>(OBJECTS), ...doc.getMap<Y.Map<unknown>>('things'), ...doc.getMap<Y.Map<unknown>>('persons')]) {
     const photos = p.get('photos') as Y.Map<Y.Map<unknown>> | undefined
     for (const [id, m] of photos?.entries() ?? []) if (!m.get('deletedAt')) into.add(id)
   }
@@ -99,11 +118,15 @@ function syncMessage(type: number, data: Uint8Array) {
  *
  * The server never builds the Yjs document in memory for longer than it has to (a Y.Doc takes about
  * 20× its stored size; a Durable Object has 128 MB). It stores the updates and works on them in binary form:
- * - chunks:  the document as a list of merged Yjs updates of at most CHUNK_BYTES each
- * - pending: incoming updates, appended immediately; merged into chunks once edits settle
+ * - parts:   the document as a list of merged Yjs updates of at most CHUNK_BYTES each. Each holds what
+ *            belongs to one scope (src/model/areas/scope.ts): an account gets only those it may read
+ * - waiting: incoming updates, appended immediately; merged into parts once edits settle
  * - meta:    the state vector (which changes the server has), kept up to date from the updates
- * A device that connects tells what it has (state vector) and gets, chunk by chunk, only what it
- * is missing; then every change is passed on to the other devices as it comes.
+ * - known_clients, kept, gone: what is needed to tell which change belongs where, and who may make it (scopes.ts)
+ * A device that connects tells what it has (state vector) and gets, part by part, only what it
+ * is missing and may see; then every change is passed on to the other devices as it comes.
+ * - chunks, pending: the same before there were areas (1.x). They stay as they were when everything
+ *            moved (`moveToAreas`): a copy that nothing changes any more
  *
  * Further tables:
  * - backups: daily gzip'd snapshots, thinned out automatically (see backupsToKeep); there is no delete API
@@ -136,8 +159,11 @@ export class AddressBook {
   private maps!: MapData
   /** one at a time: whoever has the whole document in memory */
   private busy: Promise<unknown> = Promise.resolve()
-  /** the document as the last request over MCP left it: the next one usually follows within seconds */
-  private warm?: { doc: Y.Doc; timer?: ReturnType<typeof setTimeout> }
+  /** the document as the last request over MCP left it, as that person sees it: the next one usually follows within seconds */
+  private warm?: { doc: Y.Doc; person: string; who: Sender | undefined; timer?: ReturnType<typeof setTimeout> }
+  private scopes!: Scopes
+  /** connections of which it is not known yet whose they are: what they send waits */
+  private asked = new WeakMap<Client, Promise<void>>()
   /** nothing may change here any more */
   private closed = false
 
@@ -162,6 +188,8 @@ export class AddressBook {
     sql.exec(`CREATE TABLE IF NOT EXISTS chunks (seq INTEGER PRIMARY KEY AUTOINCREMENT, data BLOB NOT NULL, size INTEGER NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS pending (seq INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL, data BLOB NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`)
+    sql.exec(`CREATE TABLE IF NOT EXISTS parts (seq INTEGER PRIMARY KEY AUTOINCREMENT, scope TEXT NOT NULL, data BLOB NOT NULL, size INTEGER NOT NULL)`)
+    sql.exec(`CREATE TABLE IF NOT EXISTS waiting (seq INTEGER PRIMARY KEY AUTOINCREMENT, scope TEXT NOT NULL, created_at INTEGER NOT NULL, data BLOB NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS backups (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL, state_vector BLOB NOT NULL, data BLOB NOT NULL, size INTEGER NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, size INTEGER NOT NULL, created_at INTEGER NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS cards (id TEXT PRIMARY KEY, etag TEXT NOT NULL, vcard TEXT NOT NULL, photo_id TEXT, seq INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)`)
@@ -203,7 +231,8 @@ export class AddressBook {
       transaction: host.transaction,
       getMeta: (key) => this.getMeta(key),
       setMeta: (key, value) => this.setMeta(key, value),
-      withDocument: (f) => this.withDocument(f),
+      withDocument: (f, as) => this.withDocument(f, { first: true, as }),
+      writes: (person) => this.inFirst(this.asPerson(person), 'write'),
       refreshDav: () => this.refreshDav(),
       davState: () => this.davState(),
       photoOf: (id) => this.photoOf(id),
@@ -215,7 +244,7 @@ export class AddressBook {
 
     this.sessions = new Sessions({ sql, signer, getMeta: (key) => this.getMeta(key), setMeta: (key, value) => this.setMeta(key, value), password: host.password, first: host.first, ticket: host.ticket, closed: host.closed, leader: host.leader, guesses: this.guesses, server: () => this.is(), mails: async () => (host.leads ? (await this.refreshDav(), this.mailUsers()) : {}), ended: (id) => [...host.clients()].forEach((c) => c.state?.session === id && c.close?.()) })
     await this.sessions.start()
-    const saved = this.getMeta('sv')
+    const saved = this.getMeta('sv2')
     if (saved) {
       const { sv, gaps } = JSON.parse(saved) as { sv: [number, number][]; gaps: [number, [number, number][]][] }
       this.sv = new Map(sv)
@@ -224,6 +253,8 @@ export class AddressBook {
       for (const u of this.allUpdates()) this.absorb(u)
       this.saveSv()
     }
+    this.scopes = new Scopes(sql, (client) => this.sv.get(client) ?? 0, this.partsOf((scope) => scope.endsWith('!')))
+    await this.moveToAreas()
     if (this.pendingCount()) this.scheduleCompaction()
 
     if (!(await host.wakeAt.get())) await this.wakeTomorrow()
@@ -233,10 +264,27 @@ export class AddressBook {
   /** Which server this is: the id stays, wherever it can be reached. */
   is = (): ServerIs => ({ id: this.host.id ?? this.getMeta('server')!, name: this.host.label ?? 'Cloud', kind: this.host.kind ?? 'relay' })
 
-  /** Something for every device that is no change of the address book. */
-  tell(data: unknown) {
-    for (const c of this.host.clients()) if (!c.isServer) this.send(c, `__YPS:${JSON.stringify(data)}`)
+  /** Something for every device that is no change of the address book. What belongs to the library is only for who has the first area. */
+  tell(data: unknown, all = false) {
+    for (const c of this.host.clients()) if (!c.isServer && (all || this.inFirst(this.whose(c)))) this.send(c, `__YPS:${JSON.stringify(data)}`)
   }
+
+  // ---------------------------------------------------------------- who somebody is, and what they may
+
+  /** Whose connection it is. undefined: this computer's own, or a server's: it may everything. null: nobody's. */
+  private whose(conn: Client): Sender | undefined | null {
+    if (conn.isServer) return undefined
+    return this.sessions.senderOf(conn.state?.session)
+  }
+  /** Whether somebody has the first area, with at least this right. Everything that knows no areas yet belongs to it. */
+  private inFirst(who: Sender | undefined | null, right: Right = 'read'): boolean {
+    if (who === null) return false
+    return !who || who.admin || atLeast(this.scopes.rightOf(who.person, MAIN), right)
+  }
+  /** Somebody of whom only the person is known (an API key, the iPhone). As long as nobody has an account there are no rights: everybody may everything. */
+  private asPerson = (person: string): Sender | undefined => (this.sessions.any ? this.sessions.sender(person) : undefined)
+  /** Whether somebody may everything here: backups, and joining with another address book. */
+  private static all = (who: Sender | undefined | null) => who === undefined || !!who?.admin
 
   // ---------------------------------------------------------------- what another server has (peers.ts)
 
@@ -319,21 +367,57 @@ export class AddressBook {
     })
   }
 
-  /** All stored updates in order, read one at a time (never all in memory at once). */
-  private *allUpdates(): Generator<Uint8Array> {
+  /** All stored updates of the scopes asked for, in order, read one at a time (never all in memory at once). */
+  private *partsOf(wanted: (scope: string) => boolean): Generator<Uint8Array> {
+    for (const row of this.db().exec<{ scope: string; data: ArrayBuffer }>('SELECT scope, data FROM parts ORDER BY seq')) if (wanted(row.scope)) yield new Uint8Array(row.data)
+    for (const row of this.db().exec<{ scope: string; data: ArrayBuffer }>('SELECT scope, data FROM waiting ORDER BY seq')) if (wanted(row.scope)) yield new Uint8Array(row.data)
+  }
+  /** Everything, or what somebody may read. */
+  private allUpdates(who?: Sender): Generator<Uint8Array> {
+    return this.partsOf((scope) => this.scopes.mayRead(who, scope))
+  }
+  /** As it was stored before there were areas. */
+  private *oldUpdates(): Generator<Uint8Array> {
     for (const row of this.db().exec<{ data: ArrayBuffer }>('SELECT data FROM chunks ORDER BY seq')) yield new Uint8Array(row.data)
     for (const row of this.db().exec<{ data: ArrayBuffer }>('SELECT data FROM pending ORDER BY seq')) yield new Uint8Array(row.data)
   }
 
   private pendingCount() {
-    return this.db().exec<{ n: number }>('SELECT COUNT(*) AS n FROM pending').toArray()[0].n
+    return this.db().exec<{ n: number }>('SELECT COUNT(*) AS n FROM waiting').toArray()[0].n
   }
 
   private totalSize() {
     const sql = this.db()
-    const chunks = sql.exec<{ n: number }>('SELECT COALESCE(SUM(size), 0) AS n FROM chunks').toArray()[0].n
-    const pending = sql.exec<{ n: number }>('SELECT COALESCE(SUM(LENGTH(data)), 0) AS n FROM pending').toArray()[0].n
-    return chunks + pending
+    const parts = sql.exec<{ n: number }>('SELECT COALESCE(SUM(size), 0) AS n FROM parts').toArray()[0].n
+    const waiting = sql.exec<{ n: number }>('SELECT COALESCE(SUM(LENGTH(data)), 0) AS n FROM waiting').toArray()[0].n
+    return parts + waiting
+  }
+
+  /**
+   * Once: an address book from before there were areas moves into the first area (src/model/areas/move.ts).
+   * Only where the server leads: two that did it would have everything twice. The others begin empty and get
+   * it from theirs. What was stored before stays as it is, in its own tables, and nothing reads it any more.
+   */
+  private async moveToAreas() {
+    if (this.getMeta('format')) return
+    const sql = this.db(), old = sql.exec<{ n: number }>('SELECT (SELECT COUNT(*) FROM chunks) + (SELECT COUNT(*) FROM pending) AS n').toArray()[0].n
+    if (old && this.host.leads) {
+      const before = new Y.Doc()
+      for (const u of this.oldUpdates()) Y.applyUpdate(before, u)
+      if (isBeforeAreas(before)) {
+        // as it was, once more, in a place that is kept for long
+        const all = [...this.oldUpdates()], data = await gzip((all.length === 1 ? all[0] : encodeUpdates(all)) as Bytes)
+        sql.exec('INSERT INTO backups (created_at, state_vector, data, size) VALUES (?, ?, ?, ?)', Date.now(), Y.encodeStateVector(before), data, data.byteLength)
+        // all of it or nothing: half of it would be made again with the next start
+        this.host.transaction(() => {
+          toAreas(before, this.sessions.admins, Date.now(), (u) => this.append(u)).destroy()
+          this.setMeta('format', FORMAT)
+        })
+        return
+      }
+      before.destroy()
+    }
+    this.setMeta('format', FORMAT)
   }
 
   /** Track which changes are stored: only a gap-free run of a client's changes counts (never claims too much). */
@@ -354,7 +438,7 @@ export class AddressBook {
     }
   }
   private saveSv() {
-    this.setMeta('sv', JSON.stringify({ sv: [...this.sv], gaps: [...this.gaps] }))
+    this.setMeta('sv2', JSON.stringify({ sv: [...this.sv], gaps: [...this.gaps] }))
   }
   private stateVector() {
     return Y.encodeStateVector(this.sv)
@@ -365,36 +449,39 @@ export class AddressBook {
     return hash(JSON.stringify([...this.sv].sort((a, b) => a[0] - b[0])))
   }
 
-  /** changes that came lately, as they came */
-  private lately: Uint8Array[] = []
-  /** Servers can be connected in a ring: what is known already goes no further, or it would go round forever. */
-  private isKnown(update: Uint8Array): boolean {
-    const { to } = Y.parseUpdateMeta(update)
-    if (![...to].every(([client, clock]) => (this.sv.get(client) ?? 0) >= clock)) return false
-    if (this.lately.some((u) => bytesEqual(u, update))) return true
-    return !Y.decodeUpdate(update).ds.clients.size
-  }
-  private noteLately(update: Uint8Array) {
-    // only deletions have to be looked up here
-    if (update.byteLength > CHUNK_BYTES) return
-    this.lately.push(update.slice())
-    let bytes = this.lately.reduce((n, u) => n + u.byteLength, 0)
-    while (this.lately.length > 200 || bytes > 4 * CHUNK_BYTES) bytes -= this.lately.shift()!.byteLength
-  }
-
-  /** Store an incoming update and pass it on to the other devices. */
-  private append(update: Uint8Array, from?: Client, own = false) {
+  /**
+   * Stores an incoming update and passes it on to the other devices: each scope of it to whoever may read
+   * that. `from`: who sent it; what they may not do is left out, and they are told. Without: this server
+   * itself. `as`: whose doing it is though this server made it (a request with an API key).
+   */
+  private append(update: Uint8Array, from?: Client, own = false, as?: Sender): string[] {
     if (this.closed) throw new Error('This address book has moved')
-    if (bytesEqual(update, EMPTY_UPDATE) || this.isKnown(update)) return
-    this.noteLately(update)
-    this.db().exec('INSERT INTO pending (created_at, data) VALUES (?, ?)', Date.now(), update)
-    this.absorb(update)
+    if (bytesEqual(update, EMPTY_UPDATE)) return []
+    const who = from ? this.whose(from) : as
+    if (who === null) return []
+    // what is here already is left out: servers can be connected in a ring, and it would go round forever
+    const { parts, refused } = this.scopes.sort(update, who)
+    if (refused.length && from) this.send(from, `__YPS:${JSON.stringify({ refused })}`)
+    if (!parts.length) return refused
+    const now = Date.now(), clients = [...this.host.clients()].filter((c) => c !== from).map((c) => [c, this.whose(c)] as const)
+    let members = false
+    for (const { scope, update: part } of parts) {
+      this.db().exec('INSERT INTO waiting (scope, created_at, data) VALUES (?, ?, ?)', scope, now, part)
+      this.absorb(part)
+      members ||= scope.endsWith('!')
+      if (this.warm && !own && this.scopes.mayRead(this.warm.who, scope)) Y.applyUpdate(this.warm.doc, part, STORED)
+      const msg = syncMessage(SYNC_UPDATE, part)
+      for (const [c, reader] of clients) if (reader !== null && this.scopes.mayRead(reader, scope)) this.send(c, msg)
+    }
     this.saveSv()
     this.scheduleCompaction()
     this.noteSoon(own ? NOTE_WAIT : NOTE_WAIT_BOOK)
-    if (this.warm && !own) Y.applyUpdate(this.warm.doc, update, STORED)
-    const msg = syncMessage(SYNC_UPDATE, update)
-    for (const c of this.host.clients()) if (c !== from) this.send(c, msg)
+    if (members) {
+      // who may see what changed: every device asks again for what it is missing, and looks what it has too much
+      if (!own) this.cool()
+      this.tell({ areas: true }, true)
+    }
+    return refused
   }
 
   private scheduleCompaction() {
@@ -408,33 +495,36 @@ export class AddressBook {
     }, wait)
   }
 
-  /** Fold pending updates into chunks of at most CHUNK_BYTES (merging only small pieces at a time). */
+  /** Fold waiting updates into parts of at most CHUNK_BYTES (merging only small pieces at a time), each scope by itself. */
   private compact() {
     const sql = this.db()
-    const pending = sql.exec<{ seq: number; data: ArrayBuffer }>('SELECT seq, data FROM pending ORDER BY seq').toArray()
-    if (!pending.length) return
-    const last = sql.exec<{ seq: number; data: ArrayBuffer; size: number }>('SELECT seq, data, size FROM chunks ORDER BY seq DESC LIMIT 1').toArray()[0]
-    const groups: { replace?: number; parts: Uint8Array[]; size: number }[] = []
-    let cur: (typeof groups)[number] = last && last.size < CHUNK_BYTES ? { replace: last.seq, parts: [new Uint8Array(last.data)], size: last.size } : { parts: [], size: 0 }
-    for (const p of pending) {
-      const u = new Uint8Array(p.data)
-      if (cur.parts.length && cur.size + u.byteLength > CHUNK_BYTES) {
-        groups.push(cur)
-        cur = { parts: [], size: 0 }
+    const waiting = sql.exec<{ seq: number; scope: string; data: ArrayBuffer }>('SELECT seq, scope, data FROM waiting ORDER BY seq').toArray()
+    if (!waiting.length) return
+    const groups: { scope: string; replace?: number; parts: Uint8Array[]; size: number }[] = []
+    for (const scope of new Set(waiting.map((w) => w.scope))) {
+      const last = sql.exec<{ seq: number; data: ArrayBuffer; size: number }>('SELECT seq, data, size FROM parts WHERE scope = ? ORDER BY seq DESC LIMIT 1', scope).toArray()[0]
+      let cur: (typeof groups)[number] = last && last.size < CHUNK_BYTES ? { scope, replace: last.seq, parts: [new Uint8Array(last.data)], size: last.size } : { scope, parts: [], size: 0 }
+      for (const p of waiting) {
+        if (p.scope !== scope) continue
+        const u = new Uint8Array(p.data)
+        if (cur.parts.length && cur.size + u.byteLength > CHUNK_BYTES) {
+          groups.push(cur)
+          cur = { scope, parts: [], size: 0 }
+        }
+        cur.parts.push(u)
+        cur.size += u.byteLength
       }
-      cur.parts.push(u)
-      cur.size += u.byteLength
+      groups.push(cur)
     }
-    groups.push(cur)
-    const maxSeq = pending[pending.length - 1].seq
+    const maxSeq = waiting[waiting.length - 1].seq
     this.host.transaction(() => {
       for (const g of groups) {
         if (!g.parts.length) continue
         const merged = g.parts.length === 1 ? g.parts[0] : Y.mergeUpdates(g.parts)
-        if (g.replace !== undefined) sql.exec('UPDATE chunks SET data = ?, size = ? WHERE seq = ?', merged, merged.byteLength, g.replace)
-        else sql.exec('INSERT INTO chunks (data, size) VALUES (?, ?)', merged, merged.byteLength)
+        if (g.replace !== undefined) sql.exec('UPDATE parts SET data = ?, size = ? WHERE seq = ?', merged, merged.byteLength, g.replace)
+        else sql.exec('INSERT INTO parts (scope, data, size) VALUES (?, ?, ?)', g.scope, merged, merged.byteLength)
       }
-      sql.exec('DELETE FROM pending WHERE seq <= ?', maxSeq)
+      sql.exec('DELETE FROM waiting WHERE seq <= ?', maxSeq)
     })
   }
 
@@ -449,11 +539,14 @@ export class AddressBook {
   /**
    * Runs `f` on the whole document loaded into memory, and stores the changes it makes. Only for
    * small address books (or when the schema version changed); big ones would not fit.
+   * `first`: only what is in the first area, for what knows no areas yet. `as`: in whose name.
    */
-  private withDocument(f: (doc: Y.Doc) => void | Promise<void>) {
+  private withDocument(f: (doc: Y.Doc) => void | Promise<void>, o: { first?: boolean; as?: string } = {}) {
     return this.alone(async () => {
-      this.cool()
-      const doc = this.load()
+      if (!o.first && !o.as) this.cool()
+      const doc = this.load(o.first ? (scope) => FIRST_AREA.includes(scope) : () => true)
+      // it is this server that writes, in the name of somebody who may: what they make is theirs
+      if (o.as) viewAs(doc, { user: o.as, admin: true })
       doc.on('update', (u: Uint8Array) => this.append(u))
       try {
         await f(doc)
@@ -462,9 +555,9 @@ export class AddressBook {
       }
     })
   }
-  private load() {
+  private load(wanted: (scope: string) => boolean) {
     const doc = new Y.Doc()
-    for (const u of this.allUpdates()) Y.applyUpdate(doc, u, STORED)
+    for (const u of this.partsOf(wanted)) Y.applyUpdate(doc, u, STORED)
     countIds(idsIn(doc) + this.media.count())
     return doc
   }
@@ -482,13 +575,24 @@ export class AddressBook {
     this.warm = undefined
   }
   /**
-   * Does something with the whole document as the person a key acts as; undefined if the key is not valid (any
-   * more). What it changes is stored at the end, all of it, or nothing if it fails.
+   * Does something with the document as the person a key acts as sees it; undefined if the key is not valid
+   * (any more). What it changes is stored at the end, all of it, or nothing if it fails or is not for them to do.
    */
   private act<T>(keyHash: string, f: (c: Context) => Promise<T>): Promise<{ value: T } | undefined> {
     return this.alone(async () => {
       if (this.closed) return undefined
-      const warm = (this.warm ??= { doc: this.load() }), { doc } = warm, updates: Uint8Array[] = []
+      // whose key it is: only the keys are looked at for that, they are few
+      const keys = this.load((scope) => scope.startsWith('@')), person = apiKeys(keys).find((k) => k.hash === keyHash)?.actsAs
+      keys.destroy()
+      if (!person) return undefined
+      const as = this.asPerson(person)
+      if (this.warm && (this.warm.person !== person || this.warm.who?.admin !== as?.admin)) this.cool()
+      if (!this.warm) {
+        const doc = this.load((scope) => this.scopes.mayRead(as, scope))
+        viewAs(doc, { user: person, admin: !as || as.admin })
+        this.warm = { doc, person, who: as }
+      }
+      const warm = this.warm, { doc } = warm, updates: Uint8Array[] = []
       clearTimeout(warm.timer)
       const keep = (u: Uint8Array, origin: unknown) => void (origin === STORED || updates.push(u))
       doc.on('update', keep)
@@ -498,7 +602,10 @@ export class AddressBook {
         if (!who) return undefined
         const { actsAs, permissions } = who.key
         const value = await f({ doc, user: actsAs, may: (p) => permissions.includes(p), library: this.media.port(actsAs, this.storePhoto) })
-        if (updates.length) this.append(updates.length === 1 ? updates[0] : Y.mergeUpdates(updates), undefined, true)
+        if (updates.length) {
+          const refused = this.append(updates.length === 1 ? updates[0] : Y.mergeUpdates(updates), undefined, true, as)
+          if (refused.length) throw new NotAllowed(refused)
+        }
         return { value }
       } catch (err) {
         // nothing of what it did half is kept
@@ -589,18 +696,56 @@ export class AddressBook {
     return encoding.toUint8Array(e)
   }
 
+  /** The states of all that are there whom a connection may see: who shares an area with it. */
+  private seenBy(conn: Client): number[] {
+    const who = this.whose(conn)
+    if (who === null) return []
+    const known = this.getAwareness().getStates(), ids = new Set<number>()
+    for (const c of this.host.clients()) if (this.share(who, this.whose(c))) for (const id of c.state?.awarenessIds ?? []) if (known.has(id)) ids.add(id)
+    return [...ids]
+  }
+  /** Whether two see anything of each other. */
+  private share(a: Sender | undefined | null, b: Sender | undefined | null): boolean {
+    if (a === null || b === null) return false
+    if (!a || !b || a.admin || b.admin || a.person === b.person) return true
+    const mine = new Set(this.scopes.areasOf(a.person))
+    return this.scopes.areasOf(b.person).some((area) => mine.has(area))
+  }
+
   /** `shown`: what it came in with. */
   connected(conn: Client, shown = '') {
     if (this.closed) return
-    if (shown) void this.sessions.of(shown).then((session) => session && conn.setState({ ...conn.state, session }))
-    // ask the device what it has that the server is missing
-    this.send(conn, syncMessage(SYNC_STEP1, this.stateVector()))
-    const states = this.getAwareness().getStates()
-    if (states.size) this.send(conn, this.awarenessMessage([...states.keys()]))
+    if (!shown) return this.greet(conn)
+    // whose it is has to be known before anything goes in or out
+    conn.setState({ ...conn.state, session: WAIT })
+    this.asked.set(
+      conn,
+      this.sessions.of(shown).then(
+        (session) => {
+          this.asked.delete(conn)
+          conn.setState({ ...conn.state, session: session ?? NONE })
+          this.greet(conn)
+        },
+        () => void this.asked.delete(conn),
+      ),
+    )
+  }
+  private greet(conn: Client) {
+    const who = this.whose(conn)
+    if (who === null) return conn.close?.()
+    // ask the device what it has that the server is missing: of what it may see
+    const sv = who ? new Map([...this.sv].filter(([client]) => this.scopes.mayRead(who, this.scopes.scopeOf(client) ?? ''))) : this.sv
+    this.send(conn, syncMessage(SYNC_STEP1, Y.encodeStateVector(sv)))
+    const states = this.seenBy(conn)
+    if (states.length) this.send(conn, this.awarenessMessage(states))
   }
 
   message(conn: Client, message: string | ArrayBuffer | ArrayBufferView) {
     if (this.closed || typeof message === 'string') return // custom messages are not used
+    const wait = this.asked.get(conn)
+    if (wait) return void wait.then(() => this.message(conn, message))
+    const who = this.whose(conn)
+    if (who === null) return
     const data = message instanceof ArrayBuffer ? new Uint8Array(message) : new Uint8Array(message.buffer, message.byteOffset, message.byteLength)
     try {
       const d = decoding.createDecoder(data)
@@ -609,12 +754,12 @@ export class AddressBook {
         const sub = decoding.readVarUint(d)
         const payload = decoding.readVarUint8Array(d)
         if (sub === SYNC_STEP1) {
-          // What the device is missing, chunk by chunk (each message stays small), then "done".
-          // Chunks whose changes the device already has are skipped; only their deletions are
-          // collected and sent once, merged (otherwise every reconnect would resend them per chunk).
+          // What the device is missing of what it may see, part by part (each message stays small), then
+          // "done". Parts whose changes the device already has are skipped; only their deletions are
+          // collected and sent once, merged (otherwise every reconnect would resend them per part).
           const has = Y.decodeStateVector(payload)
           const deletions: Uint8Array[] = []
-          for (const u of this.allUpdates()) {
+          for (const u of this.allUpdates(who)) {
             const { to } = Y.parseUpdateMeta(u)
             const known = [...to].every(([client, clock]) => (has.get(client) ?? 0) >= clock)
             if (known) deletions.push(Y.diffUpdate(u, Y.encodeStateVector(to)))
@@ -633,9 +778,9 @@ export class AddressBook {
         encoding.writeVarUint(e, MSG_AWARENESS)
         encoding.writeVarUint8Array(e, update)
         const msg = encoding.toUint8Array(e)
-        for (const c of this.host.clients()) if (c !== conn || !c.isServer) this.send(c, msg)
+        for (const c of this.host.clients()) if ((c !== conn || !c.isServer) && this.share(who, this.whose(c))) this.send(c, msg)
       } else if (type === MSG_QUERY_AWARENESS) {
-        this.send(conn, this.awarenessMessage([...this.getAwareness().getStates().keys()]))
+        this.send(conn, this.awarenessMessage(this.seenBy(conn)))
       }
     } catch (err) {
       console.error('message failed', err)
@@ -797,7 +942,7 @@ export class AddressBook {
   /** Brings what the iPhone gets up to date, if the document changed since. */
   private async refreshDav() {
     if (this.getMeta('davState') === this.davState()) return
-    await this.withDocument((doc) => this.iphone.writeDav(doc))
+    await this.withDocument((doc) => this.iphone.writeDav(doc), { first: true })
   }
   /** The number changes when cards or events are written differently than before; the day, because something may be out of date by then. */
   private davState() {
@@ -823,6 +968,11 @@ export class AddressBook {
    * is an account, the password for setting up counts (`mayUseOld`).
    */
   private async signIn(request: Request): Promise<Viewer | null> {
+    const who = await this.signedIn(request)
+    // contacts and calendar know no areas yet: they are what is in the first one
+    return who && this.inFirst(this.asPerson(who.id)) ? who : null
+  }
+  private async signedIn(request: Request): Promise<Viewer | null> {
     const auth = basicAuth(request)
     if (!auth) return null
     await this.refreshDav()
@@ -852,6 +1002,18 @@ export class AddressBook {
     return JSON.parse(this.getMeta('cardUsers') ?? '{}') as Record<string, [string, string]>
   }
 
+  /**
+   * What somebody may not ask for: the answer to give then. Backups hold everything, so they are for who may
+   * see everything; the library, profile pictures, map data and the counts know no areas yet and are for who
+   * has the first one.
+   */
+  async refuses(request: Request): Promise<Response | undefined> {
+    const path = new URL(request.url).pathname.replace(/^\/parties\/[^/]+\/[^/]+/, ''), who = await this.sessions.asks(request)
+    if (who === null) return new Response('Unauthorized', { status: 401 })
+    const may = /^\/(backups?(\/|$)|media\/meet$)/.test(path) ? AddressBook.all(who) : /^\/(photos|media|geo|usage|storage)(\/|$)/.test(path) ? this.inFirst(who) : true
+    return may ? undefined : new Response('Not for this account', { status: 403 })
+  }
+
   /** Requests that belong to this address book. The caller has checked the password (http.ts), but for those that sign in themselves. */
   async request(request: Request): Promise<Response> {
     if (this.closed) return new Response('Moved', { status: 503, headers: { 'retry-after': '5' } })
@@ -863,6 +1025,8 @@ export class AddressBook {
     if (/^\/api\/(sessions?|accounts|invite)(\/|$)/.test(url.pathname)) return (await this.sessions.request(request, url.pathname, this.host.ipOf(request))) ?? new Response('Not found', { status: 404 })
     const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
     const sql = this.db()
+    const no = await this.refuses(request)
+    if (no) return no
 
     if (path === '/backup' && request.method === 'GET') {
       return new Response(this.wholeDocument(), {
@@ -929,7 +1093,7 @@ export class AddressBook {
         used: this.used(media),
         databaseBytes: this.host.databaseBytes(),
         document: this.totalSize(),
-        chunks: one<{ n: number }>('SELECT COUNT(*) AS n FROM chunks').n,
+        chunks: one<{ n: number }>('SELECT COUNT(*) AS n FROM parts').n,
         photos: one<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM photos'),
         media: { ...media, limitBytes: this.host.limits.files },
         backups: one<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM backups'),
