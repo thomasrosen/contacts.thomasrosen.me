@@ -134,8 +134,7 @@ export function drawSign(c: Ctx, s: Sign, x: number, y: number, size: number, lo
     c.fillStyle = s.org ? '#fff' : fill
     c.fillRect(x - size, y - size, size * 2, size * 2)
     c.imageSmoothingQuality = 'high'
-    // a logo is shown whole, a photo fills it
-    const { naturalWidth: w, naturalHeight: h } = picture, scale = (s.org ? Math.min : Math.max)(inner / w, inner / h)
+    const { naturalWidth: w, naturalHeight: h } = picture, scale = Math.max(inner / w, inner / h)
     c.drawImage(picture, x - (w * scale) / 2, y - (h * scale) / 2, w * scale, h * scale)
     if (tint) {
       c.globalAlpha *= 0.22

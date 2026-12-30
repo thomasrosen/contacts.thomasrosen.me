@@ -99,7 +99,7 @@ test('Orte wachsen auch, obwohl die Karte sie selbst zeichnet, und haben ihr Sym
   await expect(lifted).toHaveCount(0)
 })
 
-test('Ein Klick macht aus einem Ort eine Nadel, und ihre Spitze bleibt auch gedreht und gekippt auf der Stelle', async ({ page }) => {
+test('Ein Klick macht aus einem Ort eine Nadel, und ihre Spitze bleibt auch gedreht und gekippt auf der Stelle', async ({ page, isMobile }) => {
   const at = somewhere(), d = await device()
   createPlace(d.doc, 'test', { name: 'Uferwiese', geo: at })
   await d.close()
@@ -114,8 +114,14 @@ test('Ein Klick macht aus einem Ort eine Nadel, und ihre Spitze bleibt auch gedr
     await page.mouse.click(middle.x, middle.y)
     await expect(dot).toHaveCount(1, { timeout: 500 })
   }).toPass()
-  const { x, y, width, height } = (await dot.boundingBox())!
-  expect(Math.hypot(x + width / 2 - middle.x, y + height / 2 - middle.y)).toBeLessThan(1.5)
+  const off = async () => {
+    const { x, y, width, height } = (await dot.boundingBox())!
+    return [x + width / 2 - middle.x, y + height / 2 - middle.y]
+  }
+  if (!isMobile) return expect(Math.hypot(...(await off()) as Spot)).toBeLessThan(1.5)
+  // the sheet comes half up and would be over it: the map moves the spot above
+  await expect.poll(async () => (await off())[1]).toBeLessThan(-40)
+  expect(Math.abs((await off())[0])).toBeLessThan(1.5)
 })
 
 test('Die Liste besuchter Orte liegt neben der Karte, nur diese sind darauf, und zurück geht es zur Person', async ({ page }) => {
