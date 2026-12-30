@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 import { areasIn, createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
 import { MAIN } from '@/model/areas/scope'
+import { EMPTY_FILTER } from '@/model/filter'
 import { addProp, addThingToArea, areasOf, displayName, getThing, liveThings, propsOf } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { expect, newName, newPerson, openApp, test } from './app'
@@ -108,7 +109,8 @@ test('Einen Eintrag in einen weiteren Bereich legen: Wer nur dort ist, sieht ihn
 test('Im Graphen durch Ziehen auswählen und das Ausgewählte in einen neuen Bereich legen', async ({ page }) => {
   test.setTimeout(90_000)
   const mira = await newPerson('Mira'), name = `Fest ${newName()}`
-  await openApp(page, mira.id, { view: 'graph' })
+  // only she is in the graph: with everybody other tests made, somebody else could stand in the rectangle
+  await openApp(page, mira.id, { view: 'graph', ui: { filter: { ...EMPTY_FILTER, tokens: [{ k: 'text', id: mira.name.split(' ')[1] }] } } })
   await page.waitForFunction(() => 'contacts' in globalThis)
   const box = (await page.locator('canvas').first().boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2
   // a small rectangle around oneself, once the graph is laid out: whoever is in it is chosen
@@ -153,23 +155,25 @@ test('Im Suchfeld nur einen Bereich zeigen: gewählt oder getippt', async ({ pag
   addThingToArea(d.doc, mira.id, getThing(d.doc, mira.id)!, createArea(d.doc, mira.id, { name }))
   await d.close()
   await openApp(page, mira.id, { view: 'contacts' })
-  const field = page.getByPlaceholder('Suchen').last()
-  await expect(page.getByText(ben.name).first()).toBeVisible()
+  // the list only draws who is in sight, so it is counted: other tests left many more
+  const field = page.getByPlaceholder('Suchen').last(), count = page.getByRole('heading', { name: /^\d+ Kontakte?$/ }).first()
+  await expect(count).toHaveText(/^([2-9]|\d\d+) Kontakte$/)
   await field.click()
   await page.locator('[data-find]', { hasText: 'Bereiche' }).click()
   await page.locator('[data-find]', { hasText: name }).click()
   await expect(page.getByRole('button', { name: `im Bereich ${name} entfernen` })).toBeVisible()
   await page.keyboard.press('Escape')
+  await expect(count).toHaveText(/^1 Kontakte?$/)
   await expect(page.getByText(ben.name)).toHaveCount(0)
   await expect(page.getByText(mira.name).first()).toBeVisible()
   // without it everybody is back, and the same as a sentence
   await page.getByRole('button', { name: `im Bereich ${name} entfernen` }).click()
-  await expect(page.getByText(ben.name).first()).toBeVisible()
+  await expect(count).toHaveText(/^([2-9]|\d\d+) Kontakte$/)
   await field.fill(`im Bereich ${name}`)
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: `im Bereich ${name} entfernen` })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByText(ben.name)).toHaveCount(0)
+  await expect(count).toHaveText(/^1 Kontakte?$/)
 })
 
 test('In zwei Bereichen zugleich arbeiten: Neues steht in beiden, und vor dem ersten Eintrag lässt sich das noch ändern', async ({ page }) => {
