@@ -6,7 +6,9 @@ import { textOn } from '@/model/colors'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import type { CoreLines } from './graphView'
 import { markOf, readMark } from '@/model/mark'
+import { POINT } from '@/model/sign'
 import { drawMark, drawPath } from './markDraw'
+import { drawSign, pictureOf } from './signDraw'
 import { docKind, hasPreview, type DocKind, type Media } from '@/model/media'
 import { cachedMediaSrc, mediaSrc } from '@/model/mediaPictures'
 import { fitView } from './graphLayout'
@@ -500,6 +502,8 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       const photoId = r * k > 6 ? lab.photo(n.id) : undefined
       const img = photoId ? photo(photoId) : null
       const file = n.file ? data.fileOf.get(n.id) : undefined
+      // a place is a needle, as on the map, once there is room for the point
+      const sign = img || file ? undefined : lab.sign(n.id), needle = !!sign && !sign.org && r * k > 7
       if (file) {
         // its picture fills the square; without one, the sign of what it is on the grey of an organisation
         const pic = r * k > 3 && hasPreview(file) ? picture(file) : null
@@ -542,6 +546,8 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
           c.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, d.x - r, d.y - r, r * 2, r * 2)
           c.restore()
         }
+      } else if (sign && (!n.org || sign.mark)) {
+        drawSign(c, sign, d.x, d.y, r * 2, { dark: isDark(), needle, bare: r * k <= 5 }, r * k > 6 ? pictureOf(sign, () => kick.current()) : undefined)
       } else {
         c.save()
         c.translate(d.x, d.y)
@@ -567,7 +573,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
         c.font = `${emph ? 600 : 400} ${fs}px ${colors.font}`
         c.strokeStyle = colors.halo
         c.lineWidth = 3 * screen
-        const ny = d.y + r + 15 * screen
+        const ny = d.y + r * (needle ? 1 + 2 * POINT : 1) + 15 * screen
         const name = lab.name(n.id), hint = lab.hint(n.id)
         c.strokeText(name, d.x, ny)
         c.fillStyle = colors.fg

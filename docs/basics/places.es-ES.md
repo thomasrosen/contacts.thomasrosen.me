@@ -30,8 +30,10 @@ Las direcciones también tienen ubicación: “Editar”, luego “Añadir campo
 
 ## En el mapa
 
-- Las personas son redondas, las organizaciones cuadradas, las fotos están donde se hicieron
-- Los lugares con categoría muestran su símbolo
+- Las personas y los lugares son redondos, las organizaciones cuadradas, las fotos están donde se hicieron
+- Los lugares y las organizaciones tienen el color y el símbolo de su categoría, o su imagen. En los lugares es una foto vinculada sin personas
+- El nombre está a la derecha mientras haya sitio
+- Al tocarlo se convierte en un alfiler grande cuya punta señala el punto exacto
 - Lo que se solapa forma un grupo. Al tocarlo, se acerca
 - Clic derecho o pulsación larga > “Mostrar todo” muestra lo que hay en un radio, también como filtro
 - En el campo de búsqueda eliges qué ver

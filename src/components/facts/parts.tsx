@@ -1,6 +1,6 @@
 import { ThingAreas } from '@/components/AreaPicker'
 import { tr } from '@/i18n'
-import { Building, CalendarDays, Check, Ellipsis, Image as ImageIcon, Lightbulb, Link, MapPin, User, X } from '@/components/icons'
+import { Building, CalendarDays, Check, Ellipsis, Image as ImageIcon, Lightbulb, Link, User, X } from '@/components/icons'
 import { useEffect, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, MenuItem, MenuSeparator, DropdownMenuTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
@@ -18,6 +18,7 @@ import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { KIND } from '@/model/schema'
 import { MediaCrop } from '../photo/MediaView'
 import { ListRow, RowLine, RowText } from '../ListRow'
+import { PlaceSign } from '../PlaceSign'
 import { ThingAvatar } from '../ThingAvatar'
 import { selectionOf } from '@/state/ui'
 import { fmtTime } from '../Fields'
@@ -43,11 +44,13 @@ export function MentionIcon({ id, size }: { id: string; size: number }) {
   if (mediaIn(id)) return <MediaIcon id={mediaIn(id)} size={size} />
   const t = getThing(doc, id), kind = isDateId(id) ? KIND.event : isPlaceId(id) ? KIND.place : kindOf(t)
   if (kind === KIND.person || kind === KIND.org) return <ThingAvatar thing={t} size={size} mark={false} />
+  if (kind === KIND.place && t) return <PlaceSign id={id} size={size} />
   return <KindIcon kind={kind} size={size} />
 }
 /** What something is, where there is no picture of it. */
 function KindIcon({ kind, size }: { kind: string; size: number }) {
-  const Icon = kind === KIND.event ? CalendarDays : kind === KIND.place ? MapPin : kind === KIND.person ? User : kind === KIND.org ? Building : Lightbulb
+  if (kind === KIND.place) return <PlaceSign size={size} />
+  const Icon = kind === KIND.event ? CalendarDays : kind === KIND.person ? User : kind === KIND.org ? Building : Lightbulb
   return (
     <span className={cn('flex shrink-0 items-center justify-center bg-muted text-muted-foreground', kind === KIND.org ? 'rounded-[22%]' : 'rounded-full')} style={{ width: size, height: size }}>
       <Icon style={{ width: size * 0.55, height: size * 0.55 }} />

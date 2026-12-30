@@ -191,7 +191,7 @@ export function Picking() {
     /** Something that can be chosen; a drawing knows by itself what is there. */
     const isThing = (el: Element) => {
       const own = el.closest('[data-picks-own]')
-      if (own) return !!el.closest('canvas,[data-person],.map-pin,.map-photo,.map-sheet')
+      if (own) return !!el.closest('canvas,[data-person],.map-pin,.map-needle,.map-photo,.map-sheet')
       const pick = pickAt(el)
       return !!pick && picksOf(pick).length > 0 && !el.closest(`${WRITTEN},[aria-haspopup]`)
     }

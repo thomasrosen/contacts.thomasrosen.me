@@ -133,6 +133,8 @@ const MAX_LAT = 85.0511287798
 const SAT_IN: [number, number] = [2.2, 3.6]
 const SAT_OUT: [number, number] = [7, 8.5]
 export const FONT = ['system-ui', 'Geist Variable', 'sans-serif']
+/** MapLibre reads how bold it is out of the first name, which is no font: the next one is taken. */
+export const FONT_BOLD = ['semibold', 'system-ui', 'Geist Variable', 'sans-serif']
 
 // ---------------------------------------------------------------- data
 

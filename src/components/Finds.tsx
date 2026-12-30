@@ -38,6 +38,7 @@ import { showPhoto } from './photo/open'
 import { chooseFile, PictureIcon } from './photo/pictureSearch'
 import { thingSub } from './photo/things'
 import { SelectionMark } from './PlaceParts'
+import { PlaceSign } from './PlaceSign'
 import { ThingAvatar } from './ThingAvatar'
 import { useViewChoices } from './viewChoices'
 import { PickBadge } from './ViewOptions'
@@ -536,7 +537,7 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
         {areas.map((a) => (
           <Row
             key={a.id}
-            icon={<span className={tile}><MapPin /></span>}
+            icon={<PlaceSign size={32} />}
             title={a.name}
             sub={partsText(a.parts).replace(/\s*\n\s*/g, ', ')}
             onClick={() => {
