@@ -40,6 +40,30 @@ export type Sender = { person: string; admin: boolean }
 type Kind = 'thing' | 'kind' | 'props' | 'entry' | 'gone' | 'out'
 type Id = { client: number; clock: number }
 type Kept = { kind: Kind; up?: Id }
+/** The places among what a change brings, and what was asked of the database for it. */
+type Fresh = Map<string, Kept> & { came: (id: Id) => boolean; asked: Map<string, Kept | undefined> }
+/** Whether a change itself holds what stands at an ID. */
+function cameWith(structs: { id: Id; length: number }[]): (id: Id) => boolean {
+  const ranges = new Map<number, [number, number][]>()
+  for (const s of structs) {
+    const of = ranges.get(s.id.client) ?? ranges.set(s.id.client, []).get(s.id.client)!, last = of[of.length - 1]
+    if (last && last[1] === s.id.clock) last[1] += s.length
+    else of.push([s.id.clock, s.id.clock + s.length])
+  }
+  for (const of of ranges.values()) of.sort((a, b) => a[0] - b[0])
+  return ({ client, clock }) => {
+    const of = ranges.get(client)
+    if (!of) return false
+    let lo = 0, hi = of.length - 1
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1
+      if (clock < of[mid][0]) hi = mid - 1
+      else if (clock >= of[mid][1]) lo = mid + 1
+      else return true
+    }
+    return false
+  }
+}
 type Range = { clock: number; len: number }
 export type Part = { scope: string; update: Uint8Array }
 export type Sorted = { parts: Part[]; /** scopes that were against the rules */ refused: string[] }
@@ -163,13 +187,21 @@ export class Scopes {
 
   // ---------------------------------------------------------------- the places that matter
 
-  private keptAt(id: Id, fresh: Map<string, Kept>): Kept | undefined {
-    const f = fresh.get(key(id))
+  private keptAt(id: Id, fresh: Fresh): Kept | undefined {
+    const k = key(id), f = fresh.get(k)
     if (f) return f
+    // what came with this change is either placed by now or has no place: the database can't know it
+    if (fresh.came(id)) return undefined
+    if (fresh.asked.has(k)) return fresh.asked.get(k)
+    const found = this.stored(id)
+    fresh.asked.set(k, found)
+    return found
+  }
+  private stored(id: Id): Kept | undefined {
     const r = this.sql.exec<{ kind: string; up_client: number | null; up_clock: number | null }>('SELECT kind, up_client, up_clock FROM kept WHERE client = ? AND clock = ?', id.client, id.clock).toArray()[0]
     return r ? { kind: r.kind as Kind, ...(r.up_client === null ? {} : { up: { client: r.up_client, clock: r.up_clock! } }) } : undefined
   }
-  private keptIn(client: number, r: Range, fresh: Map<string, Kept>): [Id, Kept][] {
+  private keptIn(client: number, r: Range, fresh: Fresh): [Id, Kept][] {
     const out: [Id, Kept][] = []
     for (const row of this.sql.exec<{ clock: number; kind: string; up_client: number | null; up_clock: number | null }>('SELECT clock, kind, up_client, up_clock FROM kept WHERE client = ? AND clock >= ? AND clock < ?', client, r.clock, r.clock + r.len))
       out.push([{ client, clock: row.clock }, { kind: row.kind as Kind, ...(row.up_client === null ? {} : { up: { client: row.up_client, clock: row.up_clock! } }) }])
@@ -180,7 +212,7 @@ export class Scopes {
     return out
   }
   /** What hangs on a place. */
-  private below(up: Id, kind: Kind, fresh: Map<string, Kept>): Id[] {
+  private below(up: Id, kind: Kind, fresh: Fresh): Id[] {
     const out = this.sql.exec<{ client: number; clock: number }>('SELECT client, clock FROM kept WHERE up_client = ? AND up_clock = ? AND kind = ?', up.client, up.clock, kind).toArray().map(({ client, clock }) => ({ client, clock }))
     for (const [k, v] of fresh) {
       if (v.kind !== kind || !v.up || v.up.client !== up.client || v.up.clock !== up.clock) continue
@@ -238,7 +270,7 @@ export class Scopes {
     for (const client of late) bad.add(scopeOf(client))
 
     // the places that matter among what is new, from the shells down
-    const fresh = new Map<string, Kept>()
+    const fresh: Fresh = Object.assign(new Map<string, Kept>(), { came: cameWith(items), asked: new Map<string, Kept | undefined>() })
     const place = (s: Y.Item): Kept | undefined => {
       const scope = scopeOf(s.id.client), parent = parentOf(s)
       if (parent === OBJECTS) return scope === SHELL ? { kind: 'thing' } : undefined
@@ -256,12 +288,17 @@ export class Scopes {
       return undefined
     }
     // three times: an object, its props and an entry in them can come in one change, in any order
-    for (let round = 0; round < 3; round++)
-      for (const s of items) {
-        if (fresh.has(key(s.id))) continue
+    let open = items
+    for (let round = 0; round < 3 && open.length; round++) {
+      const still: Y.Item[] = []
+      for (const s of open) {
         const k = place(s)
         if (k) for (let i = 0; i < s.length; i++) fresh.set(key({ client: s.id.client, clock: s.id.clock + i }), k)
+        else still.push(s)
       }
+      if (still.length === open.length) break
+      open = still
+    }
 
     const scopes = new Set<string>()
     for (const s of structs) if (!(s instanceof Y.Skip)) scopes.add(scopeOf(s.id.client))
@@ -290,7 +327,7 @@ export class Scopes {
     return { parts, refused: [...bad, ...(who && scopes.has(UNKNOWN) && !bad.has(UNKNOWN) ? [UNKNOWN] : [])].sort() }
   }
 
-  private check(who: Sender, items: Y.Item[], deleted: Map<number, Range[]>, c: { scopeOf: (client: number) => string; personOf: (client: number) => string | undefined; fresh: Map<string, Kept>; bad: Set<string> }) {
+  private check(who: Sender, items: Y.Item[], deleted: Map<number, Range[]>, c: { scopeOf: (client: number) => string; personOf: (client: number) => string | undefined; fresh: Fresh; bad: Set<string> }) {
     const { scopeOf, personOf, fresh, bad } = c
     /** Whoever moderates the area an entry is in, and whoever made it, may take it out. */
     const mayTakeOut = (entry: Id) => this.moderates(who, scopeOf(entry.client)) || personOf(entry.client) === who.person

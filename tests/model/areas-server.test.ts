@@ -7,13 +7,14 @@ import { createArea, ensureOwnArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
 import { intoArea } from '@/model/areas/route'
 import { MAIN } from '@/model/areas/scope'
-import { addProp, createThing, displayName, getThing, isDeleted, propsOf } from '@/model/ops'
+import { addProp, createThing, displayName, getThing, isDeleted, propsOf, removeProp } from '@/model/ops'
 import { getRoots, KIND } from '@/model/schema'
 import { Access, signIn, signUp, type Kept, type SessionStore } from '@/model/session'
 import { AddressBook } from '@/server/book'
 import type { Client } from '@/server/bookHost'
 import { Door, serve } from '@/server/http'
 import { passwordOf } from '@/server/password'
+import { Scopes } from '@/server/scopes'
 import { decodeUpdates } from '@/model/updates'
 import { memory } from './library'
 
@@ -84,7 +85,7 @@ function person(s: Server, user: string, admin = false) {
     return { doc, told, client, isClosed: () => closed, /** the people and organisations it sees */
       names: () => [...getRoots(doc).things].filter(([, t]) => !isDeleted(t) && [KIND.person, KIND.org].includes(t.get('kind') as never)).map(([, t]) => displayName(t)).sort() }
   }
-  return { user, call, device, enter: (mail: string, password: string) => signIn(kept, URL_, password, { name: 'Test', kind: 'device', mail }), first: () => signIn(kept, URL_, SHARED, { name: 'Test', kind: 'device' }), open: (invite: string, mail: string) => signUp(kept, URL_, invite, mail, WORD, 'Test') }
+  return { user, call, token, device, enter: (mail: string, password: string) => signIn(kept, URL_, password, { name: 'Test', kind: 'device', mail }), first: () => signIn(kept, URL_, SHARED, { name: 'Test', kind: 'device' }), open: (invite: string, mail: string) => signUp(kept, URL_, invite, mail, WORD, 'Test') }
 }
 /** Everything that is under way has arrived. */
 const settled = async () => {
@@ -227,6 +228,50 @@ test('an area of one own: only its people get it, and the super admin', async ()
   addProp(third.doc, 'clara', getThing(third.doc, 'erika')!, 'familyName', { value: 'Muster' })
   await settled()
   expect(his.names()).toEqual(['Erika Muster', 'Selma'])
+})
+
+test('what a server sends another comes with the objects first, so that the other knows whose entries they are', async () => {
+  const { s, kept, ada, max } = await moved()
+  const hers = await ada.device()
+  setMember(hers.doc, MAIN, 'max', 'write')
+  await settled()
+  // as after a lot was stored: the objects lie behind what is in them
+  for (const table of ['parts', 'waiting']) kept.sql.exec(`UPDATE ${table} SET seq = seq + 100000 WHERE scope = '*'`)
+
+  // a server that has nothing yet asks for everything, and keeps what it gets as it comes
+  const copy = new Y.Doc(), other = new Scopes(memory().sql, (client) => Y.getState(copy.store, client))
+  const client: Client = {
+    state: null,
+    setState: (st) => void (client.state = st),
+    close: () => {},
+    send: (m) => {
+      if (typeof m === 'string') return
+      const d = decoding.createDecoder(m)
+      if (decoding.readVarUint(d) !== 0 || decoding.readVarUint(d) === 0) return
+      const update = decoding.readVarUint8Array(d)
+      other.sort(update)
+      Y.applyUpdate(copy, update)
+    },
+  }
+  s.clients.add(client)
+  s.book.connected(client, await ada.token())
+  const e = encoding.createEncoder()
+  encoding.writeVarUint(e, 0)
+  encoding.writeVarUint(e, 0)
+  encoding.writeVarUint8Array(e, Y.encodeStateVector(copy))
+  s.book.message(client, encoding.toUint8Array(e))
+  await settled()
+  expect(displayName(getThing(copy, 'ada')!)).toBe('Ada Stern')
+
+  // there, too, Max can't take out what Ada entered
+  const his = await max.device(), made: Uint8Array[] = []
+  his.doc.on('update', (u: Uint8Array) => made.push(u))
+  viewAs(his.doc, { user: 'max', admin: true }) // a device that does not ask before it writes
+  removeProp(his.doc, 'max', getThing(his.doc, 'ada')!, 'ada-givenName')
+  viewAs(his.doc, { user: 'max' })
+  expect(other.sort(Y.mergeUpdates(made), { person: 'max', admin: false }).refused).toEqual([MAIN])
+  await settled()
+  expect(his.told.at(-1)).toEqual({ refused: [MAIN] })
 })
 
 test('backups and the library: only who may see everything, or has the first area', async () => {

@@ -44,6 +44,8 @@ const PHOTO_GRACE_MS = 7 * DAY
 
 /** Stored pieces of the document are merged up to this size (also the most sent in one message). */
 const CHUNK_BYTES = 512 * 1024
+/** The scopes in the order they are sent in: as ORDER in scopes.ts. */
+const IN_ORDER = `CASE WHEN scope LIKE '%!' THEN 0 WHEN scope = '${SHELL}' THEN 1 WHEN scope LIKE '@%' THEN 3 ELSE 2 END`
 /** Below this size the server may load the whole document once (schema checks, photo clean-up). */
 const SMALL_DOC = 2 * 1024 * 1024
 /** Up to this size, downloads and backups are one plain Yjs update; above, a list of updates. */
@@ -369,10 +371,17 @@ export class AddressBook {
     })
   }
 
-  /** All stored updates of the scopes asked for, in order, read one at a time (never all in memory at once). */
+  /**
+   * All stored updates of the scopes asked for, read one at a time (never all in memory at once). Who is in
+   * an area comes first, then the objects, then what is in the areas: a server that gets an entry has to
+   * know the object it belongs to, or it can't tell later who may take the entry out (scopes.ts).
+   */
+  private *rowsOf(wanted: (scope: string) => boolean): Generator<{ scope: string; data: Uint8Array }> {
+    for (const table of ['parts', 'waiting'])
+      for (const row of this.db().exec<{ scope: string; data: ArrayBuffer }>(`SELECT scope, data FROM ${table} ORDER BY ${IN_ORDER}, seq`)) if (wanted(row.scope)) yield { scope: row.scope, data: new Uint8Array(row.data) }
+  }
   private *partsOf(wanted: (scope: string) => boolean): Generator<Uint8Array> {
-    for (const row of this.db().exec<{ scope: string; data: ArrayBuffer }>('SELECT scope, data FROM parts ORDER BY seq')) if (wanted(row.scope)) yield new Uint8Array(row.data)
-    for (const row of this.db().exec<{ scope: string; data: ArrayBuffer }>('SELECT scope, data FROM waiting ORDER BY seq')) if (wanted(row.scope)) yield new Uint8Array(row.data)
+    for (const row of this.rowsOf(wanted)) yield row.data
   }
   /** Everything, or what somebody may read. */
   private allUpdates(who?: Sender): Generator<Uint8Array> {
@@ -472,21 +481,27 @@ export class AddressBook {
     if (bytesEqual(update, EMPTY_UPDATE)) return []
     const who = from ? this.whose(from) : as
     if (who === null) return []
-    // what is here already is left out: servers can be connected in a ring, and it would go round forever
-    const { parts, refused } = this.scopes.sort(update, who)
+    // what is here already is left out: servers can be connected in a ring, and it would go round forever.
+    // All of it is written at once: one by one, every row would be a write to the disk of its own.
+    const { parts, refused } = this.host.transaction(() => {
+      const sorted = this.scopes.sort(update, who), now = Date.now()
+      for (const { scope, update: part } of sorted.parts) {
+        this.db().exec('INSERT INTO waiting (scope, created_at, data) VALUES (?, ?, ?)', scope, now, part)
+        this.absorb(part)
+      }
+      if (sorted.parts.length) this.saveSv()
+      return sorted
+    })
     if (refused.length && from) this.send(from, `__YPS:${JSON.stringify({ refused })}`)
     if (!parts.length) return refused
-    const now = Date.now(), clients = [...this.host.clients()].filter((c) => c !== from).map((c) => [c, this.whose(c)] as const)
+    const clients = [...this.host.clients()].filter((c) => c !== from).map((c) => [c, this.whose(c)] as const)
     let members = false
     for (const { scope, update: part } of parts) {
-      this.db().exec('INSERT INTO waiting (scope, created_at, data) VALUES (?, ?, ?)', scope, now, part)
-      this.absorb(part)
       members ||= scope.endsWith('!')
       if (this.warm && !own && this.scopes.mayRead(this.warm.who, scope)) Y.applyUpdate(this.warm.doc, part, STORED)
       const msg = syncMessage(SYNC_UPDATE, part)
       for (const [c, reader] of clients) if (reader !== null && this.scopes.mayRead(reader, scope)) this.send(c, msg)
     }
-    this.saveSv()
     this.scheduleCompaction()
     this.noteSoon(own ? NOTE_WAIT : NOTE_WAIT_BOOK)
     if (members) {
@@ -782,15 +797,26 @@ export class AddressBook {
           // collected and sent once, merged (otherwise every reconnect would resend them per part).
           const has = Y.decodeStateVector(payload)
           const deletions: Uint8Array[] = []
-          for (const u of this.allUpdates(who)) {
+          // many small changes of one scope go as one message: whoever gets them stores each message by itself
+          let group: { scope: string; updates: Uint8Array[]; size: number } | undefined
+          const flush = () => {
+            if (group) this.send(conn, syncMessage(SYNC_UPDATE, group.updates.length === 1 ? group.updates[0] : Y.mergeUpdates(group.updates)))
+            group = undefined
+          }
+          for (const { scope, data: u } of this.rowsOf((scope) => this.scopes.mayRead(who, scope))) {
             const { to } = Y.parseUpdateMeta(u)
             const known = [...to].every(([client, clock]) => (has.get(client) ?? 0) >= clock)
             if (known) deletions.push(Y.diffUpdate(u, Y.encodeStateVector(to)))
             else {
               const diff = Y.diffUpdate(u, payload)
-              if (diff.byteLength > 2) this.send(conn, syncMessage(SYNC_UPDATE, diff))
+              if (diff.byteLength <= 2) continue
+              if (group && (group.scope !== scope || group.size + diff.byteLength > CHUNK_BYTES)) flush()
+              group ??= { scope, updates: [], size: 0 }
+              group.updates.push(diff)
+              group.size += diff.byteLength
             }
           }
+          flush()
           const ds = deletions.length ? Y.mergeUpdates(deletions) : EMPTY_UPDATE
           this.send(conn, syncMessage(SYNC_STEP2, ds))
         } else if (sub === SYNC_STEP2 || sub === SYNC_UPDATE) this.append(payload, conn)

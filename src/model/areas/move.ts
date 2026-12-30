@@ -108,7 +108,8 @@ export function toAreas(old: Y.Doc, moderators: string[] = [], now = Date.now(),
     shell.set('props', props)
     for (const [key, entry] of entries(field(t, 'props'))) {
       const by = who(field(entry, 'createdBy')) ?? ''
-      made.set(by, [...(made.get(by) ?? []), [props, key, entry]])
+      const list = made.get(by) ?? made.set(by, []).get(by)!
+      list.push([props, key, entry])
     }
   })
   // what is in them, each under whoever made it
