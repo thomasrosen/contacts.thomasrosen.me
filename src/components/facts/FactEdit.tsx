@@ -1,3 +1,4 @@
+import { ThingAreas } from '@/components/AreaPicker'
 import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { Check, Plus, Search, X } from '@/components/icons'
@@ -146,6 +147,8 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
             />
           </Suspense>
         </div>
+        {/* the same sign as in the row, so that the sentence keeps its width */}
+        <ThingAreas thing={fact.t} about={tr('common.fact')} className="mt-1" />
         <IconButton size="sm" title={tr('common.cancel')} onClick={onClose}>
           <X className="size-4" />
         </IconButton>
