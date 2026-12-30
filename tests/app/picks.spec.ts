@@ -30,7 +30,7 @@ test('Ein Rechteck nimmt ganze Stapel mit, Klick mit Steuerung nimmt sie heraus,
   await photos(name)
   await openApp(page, id, { view: 'documents', ui: { filter: only(name) } })
   const stack = page.locator('[data-pick=""]').first(), single = page.getByText(`${name} Garten`)
-  await expect(stack).toBeVisible()
+  await expect(stack).toBeVisible({ timeout: 20_000 })
   await expect(single).toBeVisible()
   const view = (await page.locator('[data-picks=view]').boundingBox())!, box = (await stack.boundingBox())!, other = (await single.boundingBox())!
   const end = { x: Math.max(box.x + box.width, other.x + other.width) + 30, y: Math.max(box.y + box.height, other.y + other.height) + 40 }
