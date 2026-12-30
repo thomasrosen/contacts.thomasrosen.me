@@ -29,7 +29,7 @@ import { Notice } from './Notice'
 import { CopyRow } from './CopyRow'
 import { FormRow } from './FormRows'
 import { Group } from './Grouped'
-import { HelpButton } from './Help'
+import { HelpButton, MenuHelp } from './Help'
 import { LabelField } from './LabelField'
 import { ListRow, RowText } from './ListRow'
 import { ColorField } from './MarkFields'
@@ -245,6 +245,7 @@ function AreaList({ onOpen }: { onOpen: (page: string) => void }) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               <WorkingChoices />
+              <MenuHelp id="area-entries" />
             </DropdownMenuContent>
           </DropdownMenu>
           <p className="px-3 pb-2.5 text-xs text-muted-foreground">{tr('areas.work-in-about')}</p>
@@ -277,7 +278,7 @@ export function Areas({ page, add, onPage: open = go, onClose = close }: { page?
           )
         }
         title={way ? allTitle(way) : area ? areaName(doc, area, user) : page === 'new' ? tr('areas.add') : tr('areas.title')}
-        right={<HelpButton id={way ? 'area-all' : 'areas'} />}
+        help={way ? 'area-all' : 'areas'}
       />
       <div key={page} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2">
         {said && <p role="status" className="mx-3 mb-4 rounded-xl bg-primary/10 p-3 text-sm">{said}</p>}

@@ -194,7 +194,7 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
       <ReachItem icon={MessageCircle} title={tr('common.message')} entries={sms} />
       <ReachItem icon={Phone} title={tr('common.call')} entries={tel} />
       <ReachItem icon={Mail} title={tr('common.email')} entries={mail} />
-      <MenuHelp id="select" />
+      <MenuHelp id="people" />
     </>
   )
 }

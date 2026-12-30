@@ -158,6 +158,12 @@ export function HelpPage({ id }: { id: string }) {
   )
 }
 
+/** Whether the words of a link already say what the document is called: one of them begins like one of its title. */
+const alike = (said: string, title: string) => {
+  const stems = (x: string) => fold(x).split(/[^\p{L}]+/u).filter((w) => w.length > 3).map((w) => w.slice(0, 4))
+  const of = stems(title)
+  return stems(said).some((w) => of.includes(w))
+}
 const markdown = parser.configure(Table)
 type Node = ReturnType<typeof markdown.parse>['topNode']
 const childrenOf = (n: Node) => {
@@ -187,7 +193,7 @@ export function HelpText({ text, still }: { text: string; still?: boolean }) {
           const [open, close] = c.getChildren('LinkMark'), url = c.getChild('URL'), to = url ? text.slice(url.from, url.to) : ''
           const said = text.slice(open.to, close.from)
           const title = to.startsWith('help:') && helpOf(to.slice(5))?.title
-          out.push(still ? (title && !fold(title).includes(fold(said)) ? `${said} (${title})` : said) : to.startsWith('help:') ? <button key={key} type="button" className="text-link" onClick={() => select({ kind: 'help', id: to.slice(5) })}>{said}</button> : <a key={key} className="text-link" href={to} target="_blank" rel="noreferrer">{said}</a>)
+          out.push(still ? (title && !alike(said, title) ? `${said} (${title})` : said) : to.startsWith('help:') ? <button key={key} type="button" className="text-link" onClick={() => select({ kind: 'help', id: to.slice(5) })}>{said}</button> : <a key={key} className="text-link" href={to} target="_blank" rel="noreferrer">{said}</a>)
         } else if (c.name === 'Escape') out.push(text.slice(c.from + 1, c.to))
         else if (!c.name.endsWith('Mark')) out.push(...words(c))
       }

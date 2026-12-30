@@ -37,7 +37,7 @@ const WAIT = 1000
  * One line to tick for each area. What is clicked stands there at once and is done a moment later, or when the
  * menu closes. `apply` gets the areas to add to, and those to take out of after that.
  */
-function AreaRows({ chosen, all = true, links, apply }: { chosen: Item[]; /** whether connections go along: what was clicked before that changed is done as it was then */ links?: boolean; /** false: there are more of them than are known here */ all?: boolean; apply: (add: string[], out: string[]) => void | Promise<unknown> }) {
+function AreaRows({ chosen, all = true, links, open = true, apply }: { chosen: Item[]; /** false as soon as the menu begins to close, where that is known: it is still to be seen for a moment, and something may be typed by then */ open?: boolean; /** whether connections go along: what was clicked before that changed is done as it was then */ links?: boolean; /** false: there are more of them than are known here */ all?: boolean; apply: (add: string[], out: string[]) => void | Promise<unknown> }) {
   const { doc } = useApp(), [drafts, setDrafts] = useState<Draft[]>([])
   const mine = areasToPick(doc, fileAreas()), ids = mine.map((a) => a.id)
   const now = useRef({ drafts, links, apply, done: drafts })
@@ -54,6 +54,7 @@ function AreaRows({ chosen, all = true, links, apply }: { chosen: Item[]; /** wh
     if (now.current.links !== links) run()
     Object.assign(now.current, { drafts, links, apply })
   })
+  useLayoutEffect(() => void (open || run()), [open, run])
   useEffect(() => {
     if (!drafts.length) return
     const timer = setTimeout(run, WAIT)
@@ -92,13 +93,13 @@ type Choice = {
 
 /** Nothing is shown to somebody who has one area only: there is nothing to tell apart. */
 export function AreaPicker({ item, apply, about, links, along, help = 'area-entries', size = 'sm', className }: Choice) {
-  const { doc, user } = useApp()
+  const { doc, user } = useApp(), [open, setOpen] = useState(false)
   useDocVersion(doc)
   const mine = areasToPick(doc, fileAreas())
   if (mine.length < 2) return null
   const inIt = mine.filter((a) => item.areas.includes(a.id) || item.part?.includes(a.id)), names = inIt.map((a) => areaName(doc, a, user)).join(' · ')
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
         aria-label={tr('areas.pick', { names })}
         title={tr('areas.pick', { names })}
@@ -110,7 +111,7 @@ export function AreaPicker({ item, apply, about, links, along, help = 'area-entr
       <DropdownMenuContent align="end" className="w-64">
         <MenuGroup>
           <MenuLabel>{about ?? tr('areas.title')}</MenuLabel>
-          <AreaRows chosen={[item]} links={links} apply={apply} />
+          <AreaRows chosen={[item]} links={links} open={open} apply={apply} />
         </MenuGroup>
         <MenuSeparator />
         {along}
@@ -147,6 +148,8 @@ export function ThingAreas({ thing, about, size = 'md', className }: { thing: YT
   // nothing entered yet: where its first entries will go, which can still be changed
   if (!areasOf(thing).length && !thing.get('deletedAt')) {
     const apply = (add: string[], out: string[]) => {
+      // something was entered while the menu was open
+      if (areasOf(thing).length) return change(doc, user, add, out, { ids: [idOf(thing)] })
       meanAreas(thing, [...areasForNew(thing), ...add].filter((a) => !out.includes(a)))
       again((n) => n + 1)
     }

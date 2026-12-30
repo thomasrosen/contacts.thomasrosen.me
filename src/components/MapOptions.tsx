@@ -43,7 +43,7 @@ export function MapOptions() {
       changed={[...kinds.map(({ key }) => !shown[key]), orgs && categories.length > 0, shown.satellite]}
       onReset={() => useUi.getState().set({ mapShow: DEFAULT_MAP_SHOW })}
     >
-      <OptionGroup title={tr('viewOptions.map-type')}>
+      <OptionGroup title={tr('viewOptions.map-type')} help="map-move">
         <Segmented label={tr('viewOptions.map-type')} value={shown.satellite ? 'satellite' : 'map'} options={[{ value: 'map', label: tr('common.map') }, { value: 'satellite', label: tr('mapOptions.satellite') }]} onChange={(v) => set({ satellite: v === 'satellite' })} />
       </OptionGroup>
       <OptionGroup title={tr('viewOptions.show')} badges>

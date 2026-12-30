@@ -143,14 +143,15 @@ test('a whole object goes into a further area and out of it again', () => {
   expect(propsOf(selma).map(([, p]) => p.get('key'))).toEqual(['givenName', 'familyName', 'tel'])
   const max = seenIn(doc, [choir], 'max')
   expect(values(max, 'selma', 'familyName')).toEqual(['Vogt'])
-  // what is only in the choir goes with it
+  // what is only in the choir stays there: it is neither deleted nor shown to the others
   workIn(doc, choir)
   const only = addProp(doc, 'anna', selma, 'note', { value: 'Singt Alt', text: true })
   takeOutOfArea(doc, 'anna', selma, only, MAIN)
   expect(mayThingLeaveArea(selma, choir)).toBe(true)
   takeThingOutOfArea(doc, 'anna', selma, choir)
-  expect(areasOf(selma)).toEqual([MAIN])
-  expect(propsOf(selma).map(([, p]) => p.get('key'))).toEqual(['givenName', 'familyName', 'tel'])
+  expect(areasOf(selma).sort()).toEqual([choir, MAIN].sort())
+  expect(propsOf(selma).map(([, p]) => p.get('key'))).toEqual(['givenName', 'familyName', 'tel', 'note'])
+  expect(propsOf(selma).map(([id]) => areasOfEntry(selma, id))).toEqual([[MAIN], [MAIN], [MAIN], [choir]])
 })
 
 test('over the API: the areas of an entry, into a further one and out again, never what is not theirs', async () => {

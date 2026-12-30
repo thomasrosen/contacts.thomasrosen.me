@@ -315,7 +315,7 @@ export function KindOptions({ parts, files, grid, stacks, className }: { /** how
         </OptionGroup>
       )}
       {stacks && (
-        <OptionGroup title={tr('viewOptions.layout')}>
+        <OptionGroup title={tr('viewOptions.layout')} help="stacks">
           <StackRows files />
         </OptionGroup>
       )}
