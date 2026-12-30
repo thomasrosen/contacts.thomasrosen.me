@@ -29,7 +29,19 @@ export type AreaInfo = {
 /** The colours an area can have; the first one new areas get is the one least used. */
 export const AREA_COLORS = ['#2563eb', '#16a34a', '#d97706', '#db2777', '#7c3aed', '#0891b2', '#dc2626', '#ca8a04', '#0d9488', '#64748b']
 
+/** The colour an area of one's own has at first: grey, close to the background. */
+export const GROUND_COLOR = AREA_COLORS[AREA_COLORS.length - 1]
+
 export { ownAreaId, ownerOf }
+
+/**
+ * The area that is the ground in pictures like the graph: one that only this person is in, and moderates.
+ * It gets no frame of its own; everything else stands on it. Their own area first, else the oldest such one.
+ */
+export function groundArea(areas: AreaInfo[], user: string): AreaInfo | undefined {
+  const alone = areas.filter((a) => a.members.length === 1 && a.members[0].person === user && a.members[0].right === 'moderate')
+  return alone.find((a) => a.id === ownAreaId(user)) ?? alone.sort((a, b) => a.at - b.at)[0]
+}
 
 export function areaInfo(doc: Y.Doc, id: string): AreaInfo {
   const m = areaMap(doc, id), members: Member[] = []
@@ -87,7 +99,8 @@ export function createArea(doc: Y.Doc, user: string, s: Partial<AreaSettings> = 
   if (!isAreaId(id)) throw new Error('Not an id of an area')
   const m = areaMap(doc, id)
   if (m.size) return id
-  const used = areasIn(doc).map((a) => a.color), color = s.color ?? [...AREA_COLORS].sort((a, b) => used.filter((c) => c === a).length - used.filter((c) => c === b).length)[0]
+  // one's own area is grey at first: it is the ground everything else stands on, so it does not stand out
+  const used = areasIn(doc).map((a) => a.color), color = s.color ?? (id === ownAreaId(user) ? GROUND_COLOR : undefined) ?? [...AREA_COLORS].sort((a, b) => used.filter((c) => c === a).length - used.filter((c) => c === b).length)[0]
   doc.transact(() => {
     // who is in it first: only then the rest is taken (the server lets in whoever writes into an area nobody is in)
     m.set(MEMBER + user, 'moderate')

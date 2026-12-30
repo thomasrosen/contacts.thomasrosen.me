@@ -32,7 +32,7 @@ const FILE_WEIGHT = 0.4
 const fileTitle = (m: Media) => m.props.title?.trim() || m.name
 
 /** What is shown: who, their connections, and what the layout needs to know about them. */
-export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the areas of whoever looks, if they get frames */ mine: string[] = [], /** photos and files to show, too */ files: Media[] = []) {
+export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the areas of whoever looks, if they get frames */ mine: string[] = [], /** photos and files to show, too */ files: Media[] = [], /** the area without a frame: all others stand on it */ ground?: string) {
   const { things, core } = getRoots(doc)
   // frames of areas: who stands in which, and nobody who is only in areas that are switched off
   // the search asks for areas: only these have frames, and who has anything in them stands there
@@ -42,7 +42,7 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     if (!mine.length) return true
     const t = things.get(id)!, all = areasOfName(t), byName = all.filter((a) => shown.includes(a))
     const there = byName.length || !asked.length ? byName : areasOf(t).filter((a) => shown.includes(a))
-    areas.set(id, there)
+    areas.set(id, there.filter((a) => a !== ground))
     return there.length > 0 || !all.some((a) => mine.includes(a))
   })
   const visible = new Set(nodeIds), people = new Set(nodeIds)
@@ -63,7 +63,7 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     const there = mine.length ? areasOfFile(m).filter((a) => shown.includes(a)) : []
     if (mine.length ? !there.length : !shows.length) continue
     fileOf.set(m.id, m)
-    areas.set(m.id, there)
+    areas.set(m.id, there.filter((a) => a !== ground))
     nodeIds.push(m.id)
     visible.add(m.id)
     for (const id of shows) {
@@ -107,6 +107,6 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     '|' + [...pairs.entries()].map(([key, p]) => key + ':' + weightOf(p)).join(',') +
     '|' + anchors.map((a) => a.id + ':' + a.members.join(',')).join(';') +
     '|' + shown.join(',') + '|' + (mine.length ? nodeIds.map((id) => areas.get(id)!.join('+')).join(',') : '')
-  return { nodeIds, visible, pairs, lineMap, degree, signature, label, anchors, weightOf, mode, fileOf, frames: mine.length ? { shown, of: nodeIds.map((id) => areas.get(id) ?? []) } : undefined }
+  return { nodeIds, visible, pairs, lineMap, degree, signature, label, anchors, weightOf, mode, fileOf, frames: mine.length ? { shown: shown.filter((a) => a !== ground), ground: ground && shown.includes(ground) ? ground : undefined, of: nodeIds.map((id) => areas.get(id) ?? []) } : undefined }
 }
 export type GraphData = ReturnType<typeof graphData>

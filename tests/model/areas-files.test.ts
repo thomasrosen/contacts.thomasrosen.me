@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import * as Y from 'yjs'
 import { areasForFile, mayChangeFile, mayTakeFileOut, refusesFileChange } from '@/model/areas/files'
-import { areasIn, createArea, setMember } from '@/model/areas/list'
+import { GROUND_COLOR, areaInfo, areasIn, createArea, ensureOwnArea, groundArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
 import { intoArea, intoAreas, workIn } from '@/model/areas/route'
 import { MAIN, ownAreaId } from '@/model/areas/scope'
@@ -147,4 +147,35 @@ test('the graph: photos and files stand with who is on them, and alone only in t
   expect(of('c')).toEqual([family])
   // an area that is switched off takes its files along
   expect([...graphData(doc, EMPTY_FILTER, { ...gv, areasOff: [family] }, [MAIN, family, choir], files).fileOf.keys()]).toEqual(['a', 'b', 'd'])
+})
+
+test('the graph: an area only oneself is in is the ground, without a frame of its own', () => {
+  const { doc, family, choir } = book()
+  // only one person is in it and moderates it: their own area first, else the oldest
+  const mine = createArea(doc, 'anna', {}, ownAreaId('anna')), later = createArea(doc, 'anna', { name: 'Später' })
+  setMember(doc, family, 'ben', 'read')
+  setMember(doc, choir, 'ben', 'write')
+  expect(groundArea([areaInfo(doc, later), areaInfo(doc, mine), areaInfo(doc, family)], 'anna')?.id).toBe(mine)
+  expect(groundArea([areaInfo(doc, later), areaInfo(doc, family)], 'anna')?.id).toBe(later)
+  // an area with somebody else in it, or one of somebody else, never is
+  expect(groundArea([areaInfo(doc, family), areaInfo(doc, choir)], 'anna')).toBeUndefined()
+  expect(groundArea([areaInfo(doc, mine)], 'ben')).toBeUndefined()
+  // one's own area is grey at first
+  const fresh = new Y.Doc()
+  expect(areaInfo(fresh, ensureOwnArea(fresh, 'ben')!).color).toBe(GROUND_COLOR)
+
+  intoArea(doc, mine, () => person(doc, 'Ada Stern', 'ada'))
+  const on = (id: string, areas: string[]) => ({ id, name: id + '.jpg', mime: 'image/jpeg', links: [], props: { areas } }) as Media
+  const g = graphData(doc, EMPTY_FILTER, { cats: {} }, [mine, family, choir], [on('x', [mine]), on('y', [mine, family])], mine)
+  const of = (id: string) => g.frames!.of[g.nodeIds.indexOf(id)]
+  // who is only on the ground stands in no frame, and is still there
+  expect(g.frames).toMatchObject({ ground: mine, shown: [family, choir] })
+  expect(of('ada')).toEqual([])
+  expect(of('x')).toEqual([])
+  expect(of('y')).toEqual([family])
+  // switched off: gone with all that is only in it
+  const off = graphData(doc, EMPTY_FILTER, { cats: {}, areasOff: [mine] }, [mine, family, choir], [on('x', [mine])], mine)
+  expect(off.frames?.ground).toBeUndefined()
+  expect(off.nodeIds).not.toContain('ada')
+  expect(off.nodeIds).not.toContain('x')
 })

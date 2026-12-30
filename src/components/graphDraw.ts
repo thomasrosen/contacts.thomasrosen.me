@@ -152,7 +152,7 @@ export const graphState = (data: GraphData) => ({
   hoverGroup: -1,
   /** the parts the layout put together (who is in the same areas), and the frames of the areas around them */
   parts: [] as LayoutPart[],
-  frames: [] as { area: string; name: string; color: string; parts: number[]; pad: number }[],
+  frames: [] as { area: string; name: string; color: string; parts: number[]; pad: number; /** the ground: far out, pale, not to be hit */ ground?: boolean }[],
   /** where the frames were drawn last, in the graph's own measure: for what lies below the pointer */
   frameRects: [] as { area: string; x0: number; y0: number; x1: number; y1: number }[],
   /** files are dragged over it: who or which area they would go to lights up */
@@ -291,7 +291,8 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       fy0 -= f.pad
       fx1 += f.pad
       fy1 += f.pad
-      st.frameRects.push({ area: f.area, x0: fx0, y0: fy0, x1: fx1, y1: fy1 })
+      // the ground is everywhere: it is no place to click on or to drop something into
+      if (!f.ground) st.frameRects.push({ area: f.area, x0: fx0, y0: fy0, x1: fx1, y1: fy1 })
       if (fx1 < x0 || fx0 > x1 || fy1 < y0 || fy0 > y1) continue
       const lit = st.dropOn?.area === f.area && !st.dropOn.node
       // its name stands in the frame, in the middle of the upper line, which swells softly around it: no white below it, no line cut.
@@ -309,12 +310,12 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       const cx = Math.min(right, Math.max(left, (Math.max(fx0, x0 + m) + Math.min(fx1, x1 - m)) / 2))
       if (name && whole) framePath(c, fx0, bottom ? fy0 : fy0 - tabH, fx1, bottom ? fy1 + tabH : fy1, r)
       else framePath(c, fx0, fy0, fx1, fy1, r, name ? { cx, hw, run, h: tabH, bottom } : undefined)
-      c.globalAlpha = lit ? 0.2 : 0.07
+      c.globalAlpha = f.ground ? (isDark() ? 0.03 : 0.045) : lit ? 0.2 : 0.07
       c.fillStyle = f.color
       c.fill()
-      c.globalAlpha = 1
+      c.globalAlpha = f.ground ? 0.55 : 1
       c.strokeStyle = f.color
-      c.lineWidth = Math.max(3, 2.5 / k) * (lit ? 2 : 1)
+      c.lineWidth = f.ground ? Math.max(1.5, 1.5 / k) : Math.max(3, 2.5 / k) * (lit ? 2 : 1)
       c.stroke()
       if (name) {
         c.fillStyle = f.color
@@ -322,6 +323,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
         c.textBaseline = 'middle'
         c.fillText(name, cx, bottom ? fy1 + tabH * 0.42 : fy0 - tabH * 0.42)
       }
+      c.globalAlpha = 1
     }
     c.textAlign = 'center'
     c.textBaseline = 'alphabetic'

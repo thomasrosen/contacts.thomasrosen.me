@@ -90,11 +90,13 @@ export type LayoutRequest = {
   geo?: [string, number, number][]
   first: boolean
   /** frames of areas: which areas the name of each of `ids` lies in, and the areas that get a frame */
-  frames?: { of: string[][]; shown: string[] }
+  frames?: { of: string[][]; shown: string[]; /** the area that is the ground, if it is shown */ ground?: string }
 }
 
 /** Room between two parts: the frames of several areas stand in it, one inside the other. */
 export const PART_GAP = 240
+/** How far out the frame of the ground lies: far enough that it is out of sight as soon as one looks closer. */
+export const GROUND_PAD = 900
 /** A part nobody is in: an empty area is shown, too. */
 export const EMPTY_PART = { w: 220, h: 150 }
 
