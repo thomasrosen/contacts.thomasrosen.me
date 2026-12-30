@@ -254,6 +254,7 @@ export function FamilyTree() {
     >
       <div
         ref={ref}
+        data-picks-own
         className="relative h-full w-full touch-none overflow-clip select-none"
         {...handlers}
       >
@@ -371,7 +372,7 @@ const World = memo(function World({ layout, chosen, emphasis, gone, onAdd }: Wor
         </div>
       )}
       {[...layout.nodes.values()].map((n) => (
-        <Person key={n.id} n={n} dim={!!near && !near.has(n.id)} ring={selected.has(n.id) ? BLUE : pair.includes(n.id) ? PINK : undefined} onClick={(e) => clickThing(n.id, e.metaKey || e.ctrlKey || e.shiftKey)} onAdd={onAdd} />
+        <Person key={n.id} n={n} dim={!!near && !near.has(n.id)} ring={selected.has(n.id) ? BLUE : pair.includes(n.id) ? PINK : undefined} onClick={(e) => clickThing(n.id, e.metaKey || e.ctrlKey)} onAdd={onAdd} />
       ))}
     </>
   )

@@ -15,6 +15,7 @@ import { lookOf, nameOf, usePics, type MarkLook } from './facts/marks'
 import { GUIDE_ICONS } from './doc/DocThumb'
 import { useOpenLinked } from './facts/open'
 import { closeComments } from './comments/commenting'
+import { refOf } from './picks'
 import { Building, CalendarDays, FileText, Image, Lightbulb, MapPin, StickyNote, User, type IconType } from './icons'
 
 /** The sign for a kind of thing as a picture for CSS, for those without a picture of their own. */
@@ -53,6 +54,7 @@ export function Mention({ ids, words }: { ids: string[]; words?: string }) {
       className={look.className}
       style={look.style as CSSProperties}
       {...look.data}
+      {...refOf(doc, ids, words !== undefined)}
       onClick={(e) => to && (e.stopPropagation(), e.preventDefault(), open(to))}
       onKeyDown={(e) => to && e.key === 'Enter' && (e.stopPropagation(), e.preventDefault(), open(to))}
     >

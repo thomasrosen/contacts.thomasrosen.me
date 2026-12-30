@@ -66,12 +66,12 @@ export function SelectionBody({ selection }: { selection: Selection }) {
 }
 
 /** Takes files for the one person or organisation in it: a photo or a vCard. */
-export function SelectionDrop({ selection, className, children }: { selection: Selection; className: string; children: ReactNode }) {
+export function SelectionDrop({ selection, picks, className, children }: { selection: Selection; /** which part of the window it is, for choosing (picks.ts) */ picks: 'page' | 'panel'; className: string; children: ReactNode }) {
   const { doc } = useApp()
   const id = selection.kind === 'things' && selection.ids.length === 1 ? selection.ids[0] : undefined
   const t = id ? getThing(doc, id) : undefined
   return (
-    <PhotoDropArea thing={t} contactId={t && !isDeleted(t) ? id : undefined} className={cn('flex flex-col', className)}>
+    <PhotoDropArea thing={t} contactId={t && !isDeleted(t) ? id : undefined} picks={picks} className={cn('flex flex-col', className)}>
       {children}
     </PhotoDropArea>
   )
@@ -122,7 +122,7 @@ export function PageView({ page }: { page: Selection }) {
   return (
     <Ctx.Provider value={ctx}>
       <Wide.Provider value={true}>
-        <SelectionDrop selection={page} className={cn('absolute! inset-0 bg-(--ground) pr-(--pane-r) pl-(--pane-l) transition-[padding] duration-200 [--head:calc(var(--safe-t)+3.75rem)]', page.kind === 'places' ? '[--ground:var(--sidebar)]' : '[--ground:var(--muted)]')}>
+        <SelectionDrop selection={page} picks="page" className={cn('absolute! inset-0 bg-(--ground) pr-(--pane-r) pl-(--pane-l) transition-[padding] duration-200 [--head:calc(var(--safe-t)+3.75rem)]', page.kind === 'places' ? '[--ground:var(--sidebar)]' : '[--ground:var(--muted)]')}>
           {compact && <PageHeader page={page} className="pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pb-2 pl-(--edge-l)" />}
           {!compact && <TopFade className="z-9 h-(--toolbar-top)" />}
           <SearchFade />

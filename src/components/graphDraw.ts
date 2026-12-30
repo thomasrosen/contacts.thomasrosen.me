@@ -1,5 +1,6 @@
 import type { Simulation } from 'd3-force'
 import { useUi } from '@/state/ui'
+import { setOf } from '@/model/picks'
 import { cachedPhotoSrc, photoSrc, onPhotosChanged } from '@/model/photos'
 import { textOn } from '@/model/colors'
 import { isDark, onDarkChange } from '@/hooks/useDark'
@@ -444,7 +445,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       if (!d || d.o < 0.01 || d.x < x0 || d.x > x1 || d.y < y0 || d.y > y1) continue
       const r = rOf(n, d)
       if (r <= 0.01) continue
-      const sel = selected.includes(n.id)
+      const sel = setOf(selected).has(n.id)
       const other = focusColor.get(n.id)
       const emph = em?.nodes.has(n.id)
       const withName = showNames
@@ -595,12 +596,12 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       })
     }
     if (!showNames) {
-      const lab = data.label
+      const lab = data.label, /* with everybody chosen no name could be read */ few = setOf(selected).size <= 30
       const cand: { n: Node; d: NA; prio: number; must: boolean }[] = []
       for (const n of nodes.values()) {
         const d = disp(n.id)
         if (!d || n.file || d.o < 0.3 || d.x < x0 || d.x > x1 || d.y < y0 || d.y > y1) continue
-        const must = n.core || selected.includes(n.id) || !!em?.nodes.has(n.id)
+        const must = n.core || (few && setOf(selected).has(n.id)) || !!em?.nodes.has(n.id)
         if (!must && k < 0.12) continue
         cand.push({ n, d, must, prio: (must ? 1e6 : 0) + n.degree })
       }

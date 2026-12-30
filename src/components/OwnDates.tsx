@@ -17,6 +17,7 @@ import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput, labelSuggestions } from './Fields'
 import { AddRowContent, addRowClass, fieldBox, Group, RemoveButton, useReadOnly } from './Grouped'
 import { Markdown } from './Markdown'
+import { pickOf } from './picks'
 
 /** dates that end something: an approximation stored without a sign (older data) means "earlier" there */
 const ENDS = /^(todestag|aufgelöst)$/i
@@ -31,7 +32,7 @@ function DateRow({ thing, def, date, all, prop, editing, onEdit }: { thing: YThi
   const words = dateInWords(date, all), read = useReadOnly()
   if (read && !words.date) return null
   return (
-    <div className="group flex items-start gap-2 px-3 py-2" {...focus}>
+    <div data-pick={read ? pickOf(prop) : undefined} className="group flex items-start gap-2 px-3 py-2" {...focus}>
       <RemoveButton title={tr('common.date-remove')} onClick={() => removeProp(doc, user, thing, date.id)} />
       <div className={cn('relative min-w-0 flex-1 text-sm leading-snug', !editing && !read && 'pt-1')}>
         <FieldPeople field={date.id} />

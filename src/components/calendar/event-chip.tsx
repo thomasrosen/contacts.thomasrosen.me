@@ -17,6 +17,7 @@ export function EventChip({ o, selected, time, past, className, style, ...props 
     <button
       type="button"
       data-slot="event-chip"
+      data-pick={o.event.pick}
       data-morph={o.key}
       aria-pressed={selected}
       title={event.title}

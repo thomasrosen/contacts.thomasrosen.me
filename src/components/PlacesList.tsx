@@ -20,6 +20,7 @@ import { KIND } from '@/model/schema'
 import { selectionKey, useUi } from '@/state/ui'
 import { requestMapCamera } from './mapCamera'
 import { MediaCrop } from './photo/MediaView'
+import { useAllPicks } from './picks'
 import { MarkTile } from './PlaceParts'
 
 type Entry = { key: string; title: string; sub: string; town: string; mark: string; open: Selection; at?: LngLat }
@@ -103,6 +104,7 @@ function Places({ query, top, className }: { query: string; top?: ReactNode; cla
   const { rows } = useRows(query)
   const box = useRef<HTMLDivElement>(null)
   const list = useVirtualizer({ count: rows.length, getScrollElement: () => box.current, estimateSize: (i) => (rows[i].k === 'head' ? HEAD : ROW), overscan: 12 })
+  useAllPicks(box, () => rows.flatMap((r) => (r.k === 'place' && r.e.open.kind === 'place' ? [r.e.open.id] : [])))
   const openKey = selectionKey(selection)
   const show = (at: LngLat | undefined, open?: Selection) => {
     if (at) requestMapCamera({ center: at, zoom: 16 })
@@ -126,7 +128,7 @@ function Places({ query, top, className }: { query: string; top?: ReactNode; cla
             )
           const open = row.k === 'place' && selectionKey(row.e.open) === openKey
           return (
-            <div key={v.key} className={cn('absolute inset-x-1.5 top-0 flex items-center rounded-lg', open ? 'bg-blue-600 text-white' : 'hover:bg-sidebar-accent')} style={style}>
+            <div key={v.key} data-pick={row.k === 'place' && row.e.open.kind === 'place' ? row.e.open.id : undefined} className={cn('absolute inset-x-1.5 top-0 flex items-center rounded-lg', open ? 'bg-blue-600 text-white' : 'hover:bg-sidebar-accent')} style={style}>
               <button className="flex h-full min-w-0 flex-1 items-center gap-3 px-2 text-left text-base" onClick={() => (row.k === 'place' ? show(row.e.at, row.e.open) : show(row.s.at))}>
                 {row.k === 'place' ? <MarkTile mark={row.e.mark} size={38} /> : <MediaCrop m={row.s.photos[0]} size={38} className="size-[38px] shrink-0 rounded-lg" />}
                 <span className="min-w-0 flex-1">

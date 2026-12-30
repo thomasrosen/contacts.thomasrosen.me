@@ -1,7 +1,7 @@
 ---
 about: Les espaces dans le graphe : les cadres, désactiver et réactiver des espaces, sélectionner plusieurs personnes à la souris et les mettre dans un espace.
 words: espace, espaces, graphe, cadre, rectangle, sélectionner, marquer, tracer, masquer, options d’affichage, touche Option, clic droit, nouveau, créer, photo, photos, fichier, fichiers, événement, événements, lieu, lieux
-see: areas, area-entries, area-files, graph
+see: areas, area-entries, area-files, graph, select
 ---
 # Espaces dans le graphe
 
@@ -15,7 +15,7 @@ Dans le champ de recherche, sous « Options d’affichage » > « Espaces », ch
 
 ## Sélectionner plusieurs
 
-Trace un rectangle avec la souris sur le fond : tout ce qui s’y trouve est sélectionné. Avec Maj ou Commande, cela s’ajoute à la sélection. Au relâchement, leur menu s’ouvre, avec « Ajouter à un espace » et « Nouvel espace ». Sur le téléphone : appui long.
+Trace un rectangle avec la souris sur le fond : personnes, photos, fichiers et autres choses qui s’y trouvent sont sélectionnés. Au relâchement, leur menu s’ouvre, avec « Ajouter à un espace » et « Nouvel espace ». Le reste est sous [Sélectionner](help:select).
 
 C’est pareil dans les arbres généalogiques et les organigrammes, où la vue se déplace avec deux doigts, la molette ou le bouton du milieu. Sur la carte, trace le rectangle en maintenant Maj.
 
@@ -32,4 +32,4 @@ Ce que le [graphe](help:graph) montre en plus des personnes (photos, fichiers, n
 - Faire glisser quelqu’un dans un cadre. Le menu est là pour ça.
 - Disposer les cadres soi-même. Le graphe les place de sorte qu’aucun ne contienne quelqu’un d’extérieur. Si un rectangle ne suffit pas, un espace en a plusieurs.
 - Des cadres dans les arbres généalogiques, les organigrammes et sur la carte.
-- Sélectionner des photos et des fichiers avec le rectangle, ou faire glisser des fichiers dessus.
+- Faire glisser des fichiers sur des photos et des fichiers.

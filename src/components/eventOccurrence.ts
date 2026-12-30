@@ -34,14 +34,14 @@ export function occurrenceOf(e: EventInfo): Occurrence | undefined {
   if (!from) {
     const until = last.date && isFullDate(last.date) ? last.date : date
     const o = wholeDays(e.id, e.title, color, date, until)
-    return { ...o, event: { ...o.event, place: place ? { name: place } : undefined } }
+    return { ...o, event: { ...o.event, pick: e.id, place: place ? { name: place } : undefined } }
   }
   // of an end only the day may be known: then it goes on until that day is over
   const to = momentOf(endOf(e)) || (last.date > date && isFullDate(last.date) ? `${last.date}T23:59` : '')
   const start = minutesFrom(from), end = to ? Math.max(start + 5, minutesFrom(to)) : undefined
   return {
     key: e.id,
-    event: { id: e.id, calendar: '', title: e.title, start: from, end: end ? to : undefined, startApprox: e.startApprox, endApprox: e.endApprox, place: place ? { name: place } : undefined },
+    event: { id: e.id, pick: e.id, calendar: '', title: e.title, start: from, end: end ? to : undefined, startApprox: e.startApprox, endApprox: e.endApprox, place: place ? { name: place } : undefined },
     color,
     allDay: false,
     recurring: false,

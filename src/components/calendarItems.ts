@@ -89,7 +89,8 @@ export class CalendarItems {
     for (const f of [...this.facts.daysOf(year - 1), ...this.facts.daysOf(year)]) {
       if (f.start > to || (f.end || f.start) < from) continue
       this.items.set(f.id, { kind: 'fact', fact: f.fact })
-      list.push(wholeDays(f.id, f.title, COLORS.fact, f.start, f.end || f.start))
+      const o = wholeDays(f.id, f.title, COLORS.fact, f.start, f.end || f.start)
+      list.push({ ...o, event: { ...o.event, pick: f.fact.id } })
     }
     if (!this.keep.narrowed) {
       const found = wordSearch(this.query)
@@ -101,6 +102,11 @@ export class CalendarItems {
     }
     this.months.set(m, list)
     return list
+  }
+
+  /** All of it that can be chosen, of any time. */
+  picks() {
+    return [...this.keep.events().filter((e) => occurrenceOf(e)).map((e) => e.id), ...this.facts.onDays().map((f) => f.id)]
   }
 
   /** What is about whole months, by the first day of the month; what is about a year stands at its January. */

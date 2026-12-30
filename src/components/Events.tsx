@@ -23,6 +23,7 @@ import { FactRow } from './facts/parts'
 import { Group } from './Grouped'
 import { Button } from './ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
+import { useAllPicks } from './picks'
 
 type Entry = EventInfo | SpecialDay | FactDay
 type Month = { m: number; facts: Fact[]; entries: Entry[] }
@@ -135,6 +136,7 @@ export function Events({ views }: { views: ReactNode }) {
       any: events.length > 0 || known.length > 0 || (!searching && keep.days(specialDays(doc)).length > 0),
       narrowed: keep.narrowed,
       undated: undated.sort(newestFirst),
+      picks: () => [...events, ...keep.facts()].map((x) => x.id),
       known: [...new Set([...known, thisYear])].sort((a, b) => a - b),
       first,
       last,
@@ -156,6 +158,7 @@ export function Events({ views }: { views: ReactNode }) {
 
   // ---------------------------------------------------------------- how much of it is there
   const scroller = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null), today = useRef<HTMLDivElement>(null), spacer = useRef<HTMLDivElement>(null), content = useRef<HTMLDivElement>(null)
+  useAllPicks(scroller, list.picks)
   const around = (y: number) => ({ from: y - 1, to: y + 1 })
   const [range, setRange] = useState(() => around(day ? Number(day.slice(0, 4)) : thisYear))
   const years = (searching ? list.known : Array.from({ length: range.to - range.from + 1 }, (_, i) => range.from + i)).flatMap((y) => list.year(y) ?? [])

@@ -12,6 +12,7 @@ import { guideTime } from '@/model/guide'
 import { hasPicture, type Media } from '@/model/media'
 import { filteredMedia, makersOf } from '@/model/mediaFilter'
 import { useMediaVersion } from '@/model/mediaStore'
+import { filePick } from '@/model/picks'
 import { useMediaTexts } from '@/model/mediaText'
 import { displayName, getThing, resolveWho } from '@/model/ops'
 import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
@@ -31,7 +32,7 @@ function Entry({ m, query }: { m: Media; query: string }) {
   const { doc } = useApp()
   const guide = guideOf(m), time = guide && guideTime(guide), title = docTitle(m), cover = guide ? coverOf(guide) : hasPicture(m) ? m : undefined, src = useAnySrc(cover, 400)
   return (
-    <button className="group flex w-full items-center gap-4 py-2 text-left [contain-intrinsic-size:auto_5rem] [content-visibility:auto] md:gap-5 md:py-2.5" onClick={() => openDocument(m, query)}>
+    <button data-pick={filePick(m.id)} className="group flex w-full items-center gap-4 rounded-lg py-2 [--pick-gap:4px] text-left [contain-intrinsic-size:auto_5rem] [content-visibility:auto] md:gap-5 md:py-2.5" onClick={() => openDocument(m, query)}>
       <span className={cn('relative flex size-14 shrink-0 items-center justify-center text-(--guide-ink) md:size-16', cover && 'overflow-hidden rounded-lg border border-(--guide-line) bg-(--guide-page)')}>
         {cover ? src && <img src={src} alt="" draggable={false} className="size-full object-cover" /> : <ChefHat className="size-9 md:size-10" />}
         <UploadRing id={m.id} className="absolute top-1 right-1" />

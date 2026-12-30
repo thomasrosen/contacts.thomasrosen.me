@@ -50,7 +50,7 @@ function PersonLink({ id, children, className }: { id: string; children?: ReactN
       type="button"
       data-person-menu={id}
       className={cn('min-w-0 truncate text-left underline decoration-foreground/20 underline-offset-[3px] transition-colors hover:decoration-foreground', marked && 'rounded-full no-underline outline-2 outline-offset-3 outline-blue-600', className)}
-      onClick={(e) => clickThing(id, e.metaKey || e.ctrlKey || e.shiftKey)}
+      onClick={(e) => clickThing(id, e.metaKey || e.ctrlKey)}
     >
       {children ?? displayName(getThing(doc, id))}
     </button>
@@ -71,7 +71,7 @@ function PeoplePills({ ids, limit = 24 }: { ids: string[]; limit?: number }) {
           type="button"
           data-person-menu={id}
           className={cn('max-w-full truncate rounded-full bg-foreground/[0.06] px-2.5 py-1 text-xs transition-colors hover:bg-foreground/10', marked.has(id) && 'outline-2 outline-blue-600')}
-          onClick={(e) => clickThing(id, e.metaKey || e.ctrlKey || e.shiftKey)}
+          onClick={(e) => clickThing(id, e.metaKey || e.ctrlKey)}
         >
           {displayName(getThing(doc, id))}
         </button>

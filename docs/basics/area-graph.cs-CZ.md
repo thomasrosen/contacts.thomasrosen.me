@@ -1,7 +1,7 @@
 ---
 about: Oblasti v grafu: rámečky, vypínání a zapínání oblastí, výběr více osob myší a jejich vložení do oblasti.
 words: oblast, oblasti, graf, rámeček, obdélník, vybrat, označit, táhnout, skrýt, možnosti zobrazení, klávesa Option, pravé tlačítko, nový, vytvořit, fotka, fotky, soubor, soubory, událost, události, místo, místa
-see: areas, area-entries, area-files, graph
+see: areas, area-entries, area-files, graph, select
 ---
 # Oblasti v grafu
 
@@ -15,7 +15,7 @@ Ve vyhledávacím poli pod „Možnosti zobrazení“ > „Oblasti“ lze každo
 
 ## Výběr více najednou
 
-Táhni myší po pozadí: vznikne obdélník a všichni v něm jsou vybraní. S klávesou Shift nebo Command se k výběru přidají. Po puštění se otevře nabídka pro všechny, s „Přidat do oblasti“ a „Nová oblast“. Na telefonu: dlouze podrž.
+Táhni myší po pozadí: všechny osoby, fotky, soubory a další věci v obdélníku jsou vybrané. Po puštění se otevře nabídka pro všechny, s „Přidat do oblasti“ a „Nová oblast“. Co ještě jde, je ve [Výběru](help:select).
 
 Stejně to jde v rodokmenech a organizačních schématech. Výřez tam posouváš dvěma prsty, kolečkem myši nebo prostředním tlačítkem. Na mapě myš posouvá mapu: tam táhneš obdélník se stisknutým Shiftem.
 
@@ -32,4 +32,4 @@ Co [graf](help:graph) ukazuje kromě osob (fotky, soubory, poznámky, události,
 - Přetáhnout někoho do rámečku. K tomu je nabídka.
 - Uspořádat rámečky po svém. Graf je klade tak, aby v žádném nestál nikdo, kdo tam nepatří. Kde to s jedním obdélníkem nejde, má oblast víc rámečků.
 - Rámečky v rodokmenech, organizačních schématech a na mapě.
-- Vybrat fotky a soubory obdélníkem nebo na ně přetáhnout soubory.
+- Přetáhnout soubory na fotky a soubory.

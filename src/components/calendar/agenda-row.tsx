@@ -19,6 +19,7 @@ export function AgendaRow({ o, selected, className, ...props }: { o: Occurrence;
     <button
       type="button"
       data-slot="agenda-row"
+      data-pick={o.event.pick}
       data-morph={o.key}
       aria-pressed={selected}
       style={calColor(o.color)}

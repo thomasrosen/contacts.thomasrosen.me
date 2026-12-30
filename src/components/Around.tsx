@@ -8,6 +8,7 @@ import { aroundOf, fitsIn, longSide, roomOf, spotsAround, type AroundItem, type 
 import { docTitle } from '@/model/documents'
 import { lifeMark, lifeText } from '@/model/life'
 import { useMediaVersion } from '@/model/mediaStore'
+import { filePick } from '@/model/picks'
 import { displayName, getThing, kindOf } from '@/model/ops'
 import { placeMark } from '@/model/places'
 import { KIND } from '@/model/schema'
@@ -60,8 +61,8 @@ function Around({ of, placed, top }: { of: AroundOf; placed: Placed[]; top: numb
   const { doc, select } = useApp()
   const open = useThingPhotos(of.id), { list } = usePhotoList(of.id, of.as)
   const at = (s: Spot, round = false): CSSProperties => ({ left: `calc(50% + ${s.x}px)`, top: top + s.y, width: s.size, height: s.size, '--turn': `${round ? 0 : s.turn}deg` }) as CSSProperties
-  const button = (key: string, s: Spot, title: string, onClick: (el: HTMLElement) => void, children: ReactNode, round = false) => (
-    <button key={key} type="button" className={cn(tile, lively)} style={at(s, round)} title={title} aria-label={title} onClick={(e) => onClick(e.currentTarget)}>
+  const button = (key: string, s: Spot, title: string, onClick: (el: HTMLElement) => void, children: ReactNode, round = false, pick?: string) => (
+    <button key={key} type="button" data-pick={pick} className={cn(tile, lively, round ? 'rounded-full' : 'rounded-lg', '[--pick-gap:2px]')} style={at(s, round)} title={title} aria-label={title} onClick={(e) => onClick(e.currentTarget)}>
       {children}
     </button>
   )
@@ -71,8 +72,8 @@ function Around({ of, placed, top }: { of: AroundOf; placed: Placed[]; top: numb
       {placed.map(({ item: x, spot: s }, i) => {
         if (x.kind === 'blank') return <span key={`blank-${i}`} aria-hidden className={cn(tile)} style={at(s, x.shape === 'person')}><span className={cn('bg-foreground/6', BLANK[x.shape])} /></span>
         // whole and in its own format; the picture itself is where the opened photo comes from
-        if (x.kind === 'photo') return button(x.m.id, s, x.m.props.title || tr('common.photo-open'), (el) => open(x.m.id, el.querySelector<HTMLElement>('[data-media]') ?? el, of.as, list), <FileTile m={x.m} />)
-        if (x.kind === 'file') return button(x.m.id, s, docTitle(x.m), () => openDocument(x.m), <FileTile m={x.m} />)
+        if (x.kind === 'photo') return button(x.m.id, s, x.m.props.title || tr('common.photo-open'), (el) => open(x.m.id, el.querySelector<HTMLElement>('[data-media]') ?? el, of.as, list), <FileTile m={x.m} />, false, filePick(x.m.id))
+        if (x.kind === 'file') return button(x.m.id, s, docTitle(x.m), () => openDocument(x.m), <FileTile m={x.m} />, false, filePick(x.m.id))
         if (x.kind === 'spot') {
           const to = lifeTarget(doc, x.e, of.id), name = lifeText(doc, x.e).title
           return button(x.e.id, s, name, () => to && select(to), <MarkTile mark={lifeMark(doc, x.e)} size={s.size} className={card} />, true)
@@ -85,7 +86,7 @@ function Around({ of, placed, top }: { of: AroundOf; placed: Placed[]; top: numb
           <MarkTile mark={placeMark(t)} size={s.size} className={card} />
         ) : (
           <span className={cn('flex size-full items-center justify-center rounded-full text-muted-foreground', card)}><Icon className="size-1/2" /></span>
-        ), kind !== KIND.org)
+        ), kind !== KIND.org, x.id)
       })}
     </div>
   )

@@ -523,7 +523,7 @@ function Viewer({ id }: { id: string }) {
     </DropdownMenuContent>
   )
   return (
-    <div ref={root} role="group" aria-label={tr('common.photo')} data-photo-viewer style={{ '--bar-b': 'calc(var(--edge-b) + 3.5rem)' } as React.CSSProperties} className={cn('absolute inset-0 overflow-hidden select-none', compact ? 'z-30' : 'z-16', phase === 'leaving' && 'pointer-events-none')}>
+    <div ref={root} role="group" aria-label={tr('common.photo')} data-photo-viewer data-picks="file" style={{ '--bar-b': 'calc(var(--edge-b) + 3.5rem)' } as React.CSSProperties} className={cn('absolute inset-0 overflow-hidden select-none', compact ? 'z-30' : 'z-16', phase === 'leaving' && 'pointer-events-none')}>
       <div className={cn('absolute inset-0 transition-opacity duration-300', phase === 'here' ? 'opacity-100' : 'opacity-0')}>
         <div ref={ground} className={cn('absolute inset-0 transition-colors duration-300', bare ? 'bg-black' : compact ? 'bg-white dark:bg-black' : 'bg-background')} />
         {/* under it: what is known about the photo stands on this */}
