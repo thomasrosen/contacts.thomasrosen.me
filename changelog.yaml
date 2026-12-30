@@ -36,6 +36,32 @@
         fr-FR: La recherche comprend aussi « dans l’espace de Anna Becker ».
         it-IT: La ricerca capisce anche “nell’area di Anna Becker”.
 
+- version: 2.3.1
+  summary:
+    de-DE: Im Graphen steht im Rahmen des eigenen Bereichs nur noch, was wirklich darin liegt.
+    en-GB: In the graph, the frame of your own area now only holds what is really in it.
+    cs-CZ: V grafu je v rámečku vlastní oblasti už jen to, co v ní opravdu leží.
+    es-ES: En el grafo, el marco del área propia ya solo contiene lo que de verdad está en ella.
+    fr-FR: Dans le graphe, le cadre de ton propre espace ne contient plus que ce qui s’y trouve vraiment.
+    it-IT: Nel grafo la cornice della tua area contiene solo ciò che c’è davvero dentro.
+  changes:
+    - area: graph
+      text:
+        de-DE: Der Rahmen eines Bereichs, in dem nur du bist, lag um alles. Andere Bereiche sahen dadurch wie ein Teil davon aus.
+        en-GB: The frame of an area only you are in was drawn around everything, so other areas looked like a part of it.
+        cs-CZ: Rámeček oblasti, ve které jsi jen ty, byl kolem všeho. Ostatní oblasti pak vypadaly jako její část.
+        es-ES: El marco de un área en la que solo estás tú rodeaba todo, y las demás áreas parecían parte de ella.
+        fr-FR: Le cadre d’un espace dont tu es l’unique membre entourait tout, et les autres espaces semblaient en faire partie.
+        it-IT: La cornice di un’area in cui ci sei solo tu circondava tutto e le altre aree sembravano farne parte.
+    - area: graph
+      text:
+        de-DE: Kleine Rahmen sind größer, damit mehr vom Namen hineinpasst.
+        en-GB: Small frames are bigger, so that more of the name fits.
+        cs-CZ: Malé rámečky jsou větší, aby se vešlo víc z názvu.
+        es-ES: Los marcos pequeños son más grandes para que quepa más del nombre.
+        fr-FR: Les petits cadres sont plus grands, pour que le nom y tienne mieux.
+        it-IT: Le cornici piccole sono più grandi, così ci sta più nome.
+
 - version: 2.3.0
   summary:
     de-DE: Alles in einem Bereich lässt sich jetzt auf einmal in einen anderen legen oder verschieben. Bereiche kann man löschen.

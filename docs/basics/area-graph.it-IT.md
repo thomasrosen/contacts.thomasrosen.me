@@ -9,7 +9,7 @@ Che cosa sono le [aree](help:areas) è spiegato lì. Chi è in almeno due aree l
 
 ## Cornici
 
-Ogni area è una cornice del suo colore, con il nome al centro della linea superiore (di quella inferiore se la superiore non si vede). Dentro c’è chi ha il nome nell’area. Chi è in due aree sta dove le cornici si sovrappongono. Anche un’area vuota ha una cornice. Le linee tra le persone attraversano le cornici. Un’area in cui ci sei solo tu e che moderi non ha una cornice propria: tutto il resto ci sta sopra. Solo da molto lontano si vede la sua cornice pallida intorno a tutto.
+Ogni area è una cornice del suo colore, con il nome al centro della linea superiore (di quella inferiore se la superiore non si vede). Dentro c’è chi ha il nome nell’area. Chi è in due aree sta dove le cornici si sovrappongono. Anche un’area vuota ha una cornice. Le linee tra le persone attraversano le cornici. La cornice di un’area in cui ci sei solo tu e che moderi è pallida.
 
 Nel campo di ricerca, sotto “Opzioni di visualizzazione” > “Aree”, ogni area si può disattivare e riattivare. Chi è solo in aree disattivate scompare. Con il tasto Opzione: solo quest’area; ancora una volta: di nuovo tutte.
 
