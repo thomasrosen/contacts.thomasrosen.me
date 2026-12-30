@@ -7,6 +7,7 @@
  *   kind:org -in:"Berlin"                   -: not
  *   lives:"Berlin"|"Hamburg"                several values: either
  *   museum "alte Schule"                    words, and the exact words
+ *   area:"Familie"                          what has something in this area (src/model/areas), by name or id
  */
 
 /** What can stand before the colon. */
@@ -18,6 +19,7 @@ export const SEARCH_KEYS = [
   'date', 'born', 'died', 'added', 'changed',
   'age', 'size', 'length',
   'label', 'color', 'sort',
+  'area',
 ] as const
 export type SearchKey = (typeof SEARCH_KEYS)[number]
 export const SEARCH_KINDS = ['person', 'org', 'place', 'event', 'fact', 'topic', 'photo', 'video', 'audio', 'pdf', 'table', 'text', 'note', 'document', 'birthday', 'anniversary', 'death', 'holiday'] as const

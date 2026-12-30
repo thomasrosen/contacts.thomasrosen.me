@@ -93,6 +93,9 @@ export class Accounts {
     return this.rows().filter((r) => r.admin && r.password)
   }
   isAdmin = (person: string | undefined) => !!person && this.admins.some((r) => r.person === person)
+  get adminIds() {
+    return this.admins.map((r) => r.person)
+  }
 
   list(own: string | undefined): List {
     const now = Date.now()

@@ -280,7 +280,7 @@ async function start(name: string, main: { url: string; name: string; kind: Serv
       case '/device/storage': {
         const sum = (q: string) => sql.exec<{ n: number }>(q).toArray()[0].n
         return json({
-          document: sum('SELECT (SELECT COALESCE(SUM(size), 0) FROM chunks) + (SELECT COALESCE(SUM(LENGTH(data)), 0) FROM pending) AS n'),
+          document: sum('SELECT (SELECT COALESCE(SUM(size), 0) FROM parts) + (SELECT COALESCE(SUM(LENGTH(data)), 0) FROM waiting) AS n'),
           files: files.all().reduce((n, f) => n + f.size, 0) + sum('SELECT COALESCE(SUM(size), 0) AS n FROM photos'),
           removable: room.removableBytes(),
           entries: sum('SELECT (SELECT COALESCE(SUM(LENGTH(props) + LENGTH(name) + 150), 0) FROM media) + (SELECT COALESCE(SUM(LENGTH(data)), 0) FROM media_exif) + (SELECT COUNT(*) * 80 FROM media_links) AS n'),

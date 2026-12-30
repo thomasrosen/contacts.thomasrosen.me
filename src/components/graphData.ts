@@ -1,8 +1,8 @@
 import type * as Y from 'yjs'
 import { categoryWeight, traitAnchors, ALL_TRAITS, graphAnchors } from '@/model/graphAnchors'
-import { filteredIds, filteredLinks, type Filter } from '@/model/filter'
+import { areasAsked, filteredIds, filteredLinks, type Filter } from '@/model/filter'
 import type { CatMode, Grouping, GraphView } from './graphView'
-import { categoryOf, currentPhoto, dirRelative, initials, displayName, linkEnded, personSubInfo, pairKey, type Link } from '@/model/ops'
+import { areasOf, areasOfName, categoryOf, currentPhoto, dirRelative, initials, displayName, linkEnded, personSubInfo, pairKey, type Link } from '@/model/ops'
 import { orgMark } from '@/model/places'
 import { getRoots, type Direction } from '@/model/schema'
 
@@ -24,9 +24,19 @@ type Line = { category: string; color: string; label: string; dir: Direction | n
 type Pair = { a: string; b: string; links: Link[] }
 
 /** What is shown: who, their connections, and what the layout needs to know about them. */
-export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView) {
+export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the areas of whoever looks, if they get frames */ mine: string[] = []) {
   const { things, core } = getRoots(doc)
-  const nodeIds = filteredIds(doc, filter, { graph: true })
+  // frames of areas: who stands in which, and nobody who is only in areas that are switched off
+  // the search asks for areas: only these have frames, and who has anything in them stands there
+  const asked = mine.length ? areasAsked(doc, filter).filter((a) => mine.includes(a)) : []
+  const shown = asked.length ? asked : mine.filter((a) => !(gv.areasOff ?? []).includes(a)), areas = new Map<string, string[]>()
+  const nodeIds = filteredIds(doc, filter, { graph: true }).filter((id) => {
+    if (!mine.length) return true
+    const t = things.get(id)!, all = areasOfName(t), byName = all.filter((a) => shown.includes(a))
+    const there = byName.length || !asked.length ? byName : areasOf(t).filter((a) => shown.includes(a))
+    areas.set(id, there)
+    return there.length > 0 || !all.some((a) => mine.includes(a))
+  })
   const visible = new Set(nodeIds)
   const pairs = new Map<string, Pair>()
   for (const l of filteredLinks(doc, filter)) {
@@ -70,7 +80,8 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView) {
     mode + '|' +
     nodeIds.map((id) => id + (core.has(id) ? '*' : '') + ':' + label.name(id) + ':' + label.hint(id)).join(',') +
     '|' + [...pairs.entries()].map(([key, p]) => key + ':' + weightOf(p)).join(',') +
-    '|' + anchors.map((a) => a.id + ':' + a.members.join(',')).join(';')
-  return { nodeIds, visible, pairs, lineMap, degree, signature, label, anchors, weightOf, mode }
+    '|' + anchors.map((a) => a.id + ':' + a.members.join(',')).join(';') +
+    '|' + shown.join(',') + '|' + (mine.length ? nodeIds.map((id) => areas.get(id)!.join('+')).join(',') : '')
+  return { nodeIds, visible, pairs, lineMap, degree, signature, label, anchors, weightOf, mode, frames: mine.length ? { shown, of: nodeIds.map((id) => areas.get(id) ?? []) } : undefined }
 }
 export type GraphData = ReturnType<typeof graphData>

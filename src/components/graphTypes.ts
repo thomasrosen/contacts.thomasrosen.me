@@ -71,7 +71,9 @@ export type Anchor = { id: string; label: string; weight: number; members: strin
 export type LayoutGroup = { x: number; y: number; r: number; label: string; size: number }
 /** a top-level group as remembered for the next layout: stable key, fingerprint of its inside, its people */
 export type IslandMemory = [key: string, sig: string, ids: string[], full?: string]
-export type LayoutResult = { nodes: LayoutNode[]; groups: LayoutGroup[]; islands: IslandMemory[] }
+/** A part of the picture that is laid out on its own: who is in the same areas (model/areas/frames.ts), and the room it got. */
+export type LayoutPart = { areas: string[]; ids: string[]; col: number; row: number; x0: number; y0: number; x1: number; y1: number }
+export type LayoutResult = { nodes: LayoutNode[]; groups: LayoutGroup[]; islands: IslandMemory[]; parts?: LayoutPart[] }
 
 export type LayoutRequest = {
   ids: string[]
@@ -85,7 +87,14 @@ export type LayoutRequest = {
   /** where people live (longitude, latitude; mean of their current addresses): new groups are placed like on a map */
   geo?: [string, number, number][]
   first: boolean
+  /** frames of areas: which areas the name of each of `ids` lies in, and the areas that get a frame */
+  frames?: { of: string[][]; shown: string[] }
 }
+
+/** Room between two parts: the frames of several areas stand in it, one inside the other. */
+export const PART_GAP = 240
+/** A part nobody is in: an empty area is shown, too. */
+export const EMPTY_PART = { w: 220, h: 150 }
 
 /** base size by kind, plus a little more for well-connected people and organisations */
 export const radius = (n: { core: boolean; org: boolean; degree?: number }) =>

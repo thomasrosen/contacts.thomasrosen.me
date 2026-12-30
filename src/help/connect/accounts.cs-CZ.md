@@ -35,6 +35,6 @@ Nastavení > „Online“ ukazuje, kolik lidí má aplikaci právě otevřenou. 
 
 ## Co nejde
 
-- Ukázat účtu jen část: kdo je přihlášený, vidí a mění celý adresář.
+- Nastavit u účtu, co vidí: to určují [oblasti](help:areas), ve kterých osoba je.
 - Kódy e-mailem nebo SMS, přístupové klíče a potvrzení na druhém zařízení.
 - Spravovat účty přes API nebo AI.

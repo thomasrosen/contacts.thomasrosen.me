@@ -107,7 +107,7 @@ describe('Die Liste der Umstellungen', () => {
     // each may also run without need, e.g. when it was interrupted
     for (const m of MIGRATIONS) m.run(doc)
     expect(content(doc)).toEqual(before)
-    expect(getRoots(doc).meta.get('schemaVersion')).toBe(SCHEMA_VERSION)
+    expect(getRoots(doc).book.get('schemaVersion')).toBe(SCHEMA_VERSION)
   })
 
   it('macht vor jedem Schritt Platz für ein Backup', async () => {

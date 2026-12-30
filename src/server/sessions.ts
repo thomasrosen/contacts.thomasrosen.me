@@ -6,6 +6,7 @@ import { DAY } from './backups'
 import { openWithout } from './openWithout'
 import { hashPassword, netOf, passwordOf, type Guesses, type Password } from './password'
 import type { Sql } from './ports'
+import type { Sender } from './scopes'
 import { toUrl64, type Signer } from './signed'
 
 /*
@@ -187,6 +188,34 @@ export class Sessions {
     const until = Date.now() + TOKEN, person = this.row(id)?.person
     return { session: id, token: await this.host.signer.sign('session', { s: id, until } satisfies Token), until, server: this.host.server(), ...(person ? { person } : {}) }
   }
+  /**
+   * Whose session it is, and whether they are a super admin. undefined: nobody's, which is the app on this
+   * computer or a server without accounts: it may everything. null: there is no such session (any more).
+   */
+  senderOf(session: string | undefined): Sender | undefined | null {
+    if (session === undefined) return undefined
+    const row = this.row(session)
+    if (!row) return null
+    const person = row.person ?? undefined
+    // without an account a session is only good on this computer, or as long as nobody has one
+    if (!person) return row.kind === HERE || !this.any ? undefined : null
+    return { person, admin: this.accounts.isAdmin(person) || !!this.led?.accounts.find((a) => a.person === person)?.admin }
+  }
+  /**
+   * Whoever asks. Nothing shown: this server itself, or one everybody may ask (http.ts lets nobody else in
+   * from outside without a session).
+   */
+  async asks(request: Request): Promise<Sender | undefined | null> {
+    const shown = shownBy(request)
+    return shown ? this.senderOf((await this.of(shown)) ?? '') : undefined
+  }
+  /** Somebody as they are known here, whatever they came in with: for what is done in their name. */
+  sender = (person: string): Sender => ({ person, admin: this.accounts.isAdmin(person) || !!this.led?.accounts.find((a) => a.person === person)?.admin })
+  /** All super admins. */
+  get admins(): string[] {
+    return this.accounts.adminIds.length ? this.accounts.adminIds : (this.led?.accounts.filter((a) => a.admin).map((a) => a.person) ?? [])
+  }
+
   /** The session behind a token that is still good. */
   async of(shown: string): Promise<string | undefined> {
     const t = shown.includes('.') ? await this.host.signer.read<Token>('session', shown) : undefined

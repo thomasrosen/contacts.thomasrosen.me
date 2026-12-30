@@ -2,6 +2,8 @@ import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import type { MainView } from '@/context'
 import { areaText, inArea, parseArea } from './area'
+import { areasCalled } from './areaNames'
+import { isLeaf, partsOf, readFormal } from './searchLanguage'
 import { getRoots, KIND, type YThing } from './schema'
 import { displayName, getThing, isDeleted, kindOf, linksOf, liveLinks, liveThings, nickOf, propsOf, propValue, type Link } from './ops'
 import { eventPeople, wordSearch, type EventInfo } from './events'
@@ -87,6 +89,11 @@ const labelIds = (doc: Y.Doc, f: Filter) => {
   return chosen.length ? chosen.filter((id) => orgCategories(doc).find((c) => c.id === id)?.uses.some((u) => u === 'org' || u === 'person') ?? true) : chosen
 }
 export const areasOf = (f: Filter) => ids(f, 'area').map(parseArea)
+/** The areas of the address book (src/model/areas) the search asks for with `area:`, as it stands and not in an "or" or a "not". */
+export function areasAsked(doc: Y.Doc, f: Filter): string[] {
+  const parts = f.tokens.flatMap((t) => (t.k === 'query' ? partsOf(readFormal(t.id) ?? { and: [] }) : []))
+  return [...new Set(parts.flatMap((q) => (isLeaf(q) && q.key === 'area' ? q.values.flatMap((v) => areasCalled(doc, v)) : [])))]
+}
 
 /** The people and organisations one token of the search is about. */
 export function aboutToken(doc: Y.Doc, { k, id }: Token): string[] {

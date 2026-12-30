@@ -9,7 +9,8 @@ import { KIND } from '../model/schema'
 
 export const VERBS = ['read', 'write', 'delete'] as const
 export type Verb = (typeof VERBS)[number]
-export const AREAS = ['people', 'orgs', 'fields', 'links', 'facts', 'events', 'places', 'photos', 'videos', 'files', 'portraits', 'maps', 'lists', 'export'] as const
+/** `areas`: who sees what (src/model/areas). The others are kinds of things. */
+export const AREAS = ['people', 'orgs', 'fields', 'links', 'facts', 'events', 'places', 'photos', 'videos', 'files', 'portraits', 'maps', 'lists', 'areas', 'export'] as const
 export type Area = (typeof AREAS)[number]
 export type Permission = `${Area}.${Verb}`
 
@@ -17,8 +18,8 @@ export type Permission = `${Area}.${Verb}`
 export const verbsOf = (area: Area): readonly Verb[] => (area === 'export' ? ['read'] : VERBS)
 export const ALL: Permission[] = AREAS.flatMap((a) => verbsOf(a).map((v): Permission => `${a}.${v}`))
 export const isPermission = (s: unknown): s is Permission => (ALL as unknown[]).includes(s)
-/** What a new key may do: everything but deleting. */
-export const USUAL = ALL.filter((p) => !p.endsWith('.delete'))
+/** What a new key may do: everything but deleting, and but letting others into an area. */
+export const USUAL = ALL.filter((p) => !p.endsWith('.delete') && p !== 'areas.write')
 
 export const AREA_TITLES: Record<Area, Key> = {
   people: 'common.persons',
@@ -34,6 +35,7 @@ export const AREA_TITLES: Record<Area, Key> = {
   portraits: 'apiKeys.portraits',
   maps: 'apiKeys.maps',
   lists: 'apiKeys.lists',
+  areas: 'areas.title',
   export: 'common.export',
 }
 

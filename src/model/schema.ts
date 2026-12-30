@@ -1,7 +1,14 @@
 import * as Y from 'yjs'
+import { homeArea } from './areas/rights'
+import { routed } from './areas/route'
+import { BOOK, inArea, OBJECTS } from './areas/scope'
 
 /**
  * Data model (schema v3): one Y.Doc per address book, deliberately generic.
+ *
+ * Since 2.0 every entry lies in an area, and a device has only the areas its account may read
+ * (src/model/areas/scope.ts): the things themselves (root `objects`: kind, stamps, `props`, photos,
+ * mergedInto) are for everybody with an account, each prop is in the area of the client that made it.
  *
  * Everything is a "thing" in one map. A thing only has a `kind` (person, org, link, category, …)
  * and a bag of properties. Which properties exist is decided by the frontend, never by the
@@ -50,7 +57,7 @@ import * as Y from 'yjs'
  * organisation, place, event or thing they name; a thing is of kind 'topic' (Marmelade); see facts.ts.
  */
 
-export const SCHEMA_VERSION = 13
+export const SCHEMA_VERSION = 14
 
 export type YThing = Y.Map<unknown>
 export type YProp = Y.Map<unknown>
@@ -113,17 +120,36 @@ export type Word = { text: string; lang: string; more: Record<string, string> }
 /** Of a notification: when it came up, and who skipped it or did what it says, and when. `for`: whom it is for; missing: everybody. */
 export type Noted = { since: number; how?: 'skipped' | 'done'; by?: string; at?: number; for?: string[] }
 
+/**
+ * Where everything is. Since there are areas (src/model/areas): the objects and `book` are for everybody
+ * with an account; the others are those of the area somebody is at home in (`homeArea`).
+ */
 export function getRoots(doc: Y.Doc) {
+  routed(doc)
+  const home = <T>(name: string) => doc.getMap<T>(inArea(homeArea(doc), name))
   return {
-    meta: doc.getMap<unknown>('meta'),
+    /** the same for everybody, and only the server writes it: the version of the schema */
+    book: doc.getMap<unknown>(BOOK),
     /** id → thing (person, org, link, category, …) */
-    things: doc.getMap<YThing>('things'),
+    things: doc.getMap<YThing>(OBJECTS),
+    /** who was said not to be the same, and the names editors had before they were people */
+    get meta() {
+      return home<unknown>('meta')
+    },
     /** thingId → true: core members, pulled to the centre of the graph */
-    core: doc.getMap<boolean>('coreMembers'),
-    /** field key → (label text → addedAt): label suggestions shared by the whole address book */
-    labels: doc.getMap<Y.Map<number>>('labels'),
-    words: doc.getMap<Word>('words'),
+    get core() {
+      return home<boolean>('core')
+    },
+    /** field key → (label text → addedAt): label suggestions shared by the whole area */
+    get labels() {
+      return home<Y.Map<number>>('labels')
+    },
+    get words() {
+      return home<Word>('words')
+    },
     /** suggestion → since when it is known, and what somebody did about it (inbox.ts) */
-    inbox: doc.getMap<Noted>('inbox'),
+    get inbox() {
+      return home<Noted>('inbox')
+    },
   }
 }

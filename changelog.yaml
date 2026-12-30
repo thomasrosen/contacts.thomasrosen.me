@@ -10,6 +10,183 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.0.0
+  summary:
+    de-DE: Neu sind Bereiche. Alles, was eingetragen ist, liegt in einem Bereich, und was darin steht, sehen nur die Personen des Bereichs.
+    en-GB: New are areas. Everything that is entered lies in an area, and what is in it is seen only by the people of the area.
+    cs-CZ: Nově jsou tu oblasti. Vše, co je zapsáno, leží v nějaké oblasti, a co v ní je, vidí jen osoby této oblasti.
+    es-ES: Llegan las áreas. Todo lo que se anota está en un área, y lo que hay en ella solo lo ven las personas del área.
+    fr-FR: Voici les espaces. Tout ce qui est saisi se trouve dans un espace, et seules les personnes de l’espace voient ce qu’il contient.
+    it-IT: Arrivano le aree. Tutto ciò che viene inserito sta in un’area, e ciò che contiene lo vedono solo le persone dell’area.
+  breaking:
+    de-DE: Das Adressbuch wird anders gespeichert. Ältere Apps und Server tauschen mit dieser Version nichts mehr aus, bis sie aktualisiert sind. Was ein Gerät vor dem Update noch nicht gesendet hatte, kommt nicht mehr an.
+    en-GB: The address book is stored differently. Older apps and servers exchange nothing with this version until they are updated. What a device had not sent before the update no longer arrives.
+    cs-CZ: Adresář se ukládá jinak. Starší aplikace a servery si s touto verzí nic nevyměňují, dokud nejsou aktualizované. Co zařízení před aktualizací neodeslalo, už nedorazí.
+    es-ES: La agenda se guarda de otra forma. Las apps y los servidores más antiguos no intercambian nada con esta versión hasta que se actualicen. Lo que un dispositivo no había enviado antes de actualizar ya no llega.
+    fr-FR: Le carnet d’adresses est enregistré autrement. Les apps et les serveurs plus anciens n’échangent plus rien avec cette version tant qu’ils ne sont pas à jour. Ce qu’un appareil n’avait pas envoyé avant la mise à jour n’arrive plus.
+    it-IT: La rubrica viene salvata in un altro modo. Le app e i server più vecchi non scambiano nulla con questa versione finché non sono aggiornati. Ciò che un dispositivo non aveva inviato prima dell’aggiornamento non arriva più.
+  changes:
+    - area: general
+      text:
+        de-DE: Unter Einstellungen > Bereiche stehen deine Bereiche. Dort legst du neue an, gibst ihnen Name und Farbe und bestimmst, wer dabei ist.
+        en-GB: Your areas are under Settings > Areas. There you create new ones, give them a name and a colour and decide who is in them.
+        cs-CZ: Své oblasti najdeš v Nastavení > Oblasti. Tam vytvoříš nové, dáš jim název a barvu a určíš, kdo do nich patří.
+        es-ES: Tus áreas están en Ajustes > Áreas. Allí creas otras, les das nombre y color y decides quién está en ellas.
+        fr-FR: Tes espaces se trouvent sous Réglages > Espaces. Tu y crées les nouveaux, leur donnes un nom et une couleur et décides qui en fait partie.
+        it-IT: Le tue aree sono in Impostazioni > Aree. Lì ne crei di nuove, dai loro nome e colore e decidi chi ne fa parte.
+    - area: general
+      text:
+        de-DE: Alles, was es bisher gab, liegt im eigenen Bereich der Person, die das Adressbuch eingerichtet hat. Zuerst sieht es nur sie, sie lässt die anderen hinein.
+        en-GB: Everything that was there so far is in the own area of the person who set up the address book. At first only they see it, and they let the others in.
+        cs-CZ: Vše, co tu dosud bylo, je ve vlastní oblasti osoby, která adresář založila. Nejdřív to vidí jen ona, ostatní pustí dovnitř ona.
+        es-ES: Todo lo que había hasta ahora está en el área propia de la persona que configuró la agenda. Al principio solo lo ve ella, que deja entrar al resto.
+        fr-FR: Tout ce qui existait jusqu’ici se trouve dans l’espace personnel de la personne qui a mis en place le carnet d’adresses. Au début, elle seule le voit, et elle y fait entrer les autres.
+        it-IT: Tutto ciò che c’era finora è nell’area personale della persona che ha configurato la rubrica. All’inizio lo vede solo lei, che fa entrare gli altri.
+    - area: general
+      text:
+        de-DE: Je Bereich gibt es die Rollen Lesen, Bearbeiten und Moderieren. Wer bearbeitet, nimmt nur heraus, was selbst eingetragen wurde.
+        en-GB: Each area has the roles read, edit and moderate. Whoever edits only takes out what they entered themselves.
+        cs-CZ: Každá oblast má role číst, upravovat a moderovat. Kdo upravuje, odebírá jen to, co sám/sama zapsal/a.
+        es-ES: Cada área tiene los roles leer, editar y moderar. Quien edita solo quita lo que anotó por su cuenta.
+        fr-FR: Chaque espace a les rôles lire, modifier et modérer. Qui modifie ne retire que ce qu’il ou elle a saisi.
+        it-IT: Ogni area ha i ruoli leggere, modificare e moderare. Chi modifica toglie solo ciò che ha inserito di persona.
+    - area: general
+      text:
+        de-DE: Wer keinen Bereich moderiert, bekommt einen eigenen. Wer in einem Bereich nur liest, trägt in den eigenen ein.
+        en-GB: Whoever moderates no area gets one of their own. Whoever only reads in an area adds to their own.
+        cs-CZ: Kdo nemoderuje žádnou oblast, dostane vlastní. Kdo v nějaké oblasti jen čte, zapisuje do té vlastní.
+        es-ES: Quien no modera ninguna área recibe una propia. Quien solo lee en un área anota en la suya.
+        fr-FR: Qui ne modère aucun espace en reçoit un à soi. Qui ne fait que lire dans un espace saisit dans le sien.
+        it-IT: Chi non modera nessuna area ne riceve una propria. Chi in un’area legge soltanto inserisce nella propria.
+    - area: general
+      text:
+        de-DE: Der Name eines Bereichs kann in mehreren Sprachen stehen, und seine Farbe kann eine eigene sein. Wer dabei ist, gibst du schon beim Anlegen an.
+        en-GB: The name of an area can be given in several languages, and its colour can be one of your own. You say who is in it when you create it.
+        cs-CZ: Název oblasti může být ve více jazycích a její barva může být vlastní. Kdo do ní patří, zadáš už při vytvoření.
+        es-ES: El nombre de un área puede estar en varios idiomas y su color puede ser uno propio. Quién está en ella lo indicas ya al crearla.
+        fr-FR: Le nom d’un espace peut être donné en plusieurs langues et sa couleur peut être la tienne. Tu indiques qui en fait partie dès la création.
+        it-IT: Il nome di un’area può essere in più lingue e il suo colore può essere uno tuo. Chi ne fa parte lo indichi già alla creazione.
+    - area: contacts
+      text:
+        de-DE: Neben jedem Eintrag steht ein kleines Quadrat in der Farbe seines Bereichs. Ein Tipp darauf legt ihn in einen weiteren Bereich oder nimmt ihn dort heraus.
+        en-GB: Next to every entry there is a small square in the colour of its area. A tap on it puts the entry into a further area or takes it out there.
+        cs-CZ: U každého záznamu je malý čtvereček v barvě jeho oblasti. Klepnutím ho vložíš do další oblasti nebo ho z ní vyjmeš.
+        es-ES: Junto a cada anotación hay un cuadrado pequeño del color de su área. Al tocarlo la pones en otra área o la sacas de allí.
+        fr-FR: À côté de chaque saisie se trouve un petit carré de la couleur de son espace. Un appui dessus la met dans un autre espace ou l’en retire.
+        it-IT: Accanto a ogni inserimento c’è un quadratino del colore della sua area. Un tocco lo mette in un’altra area o lo toglie da lì.
+    - area: contacts
+      text:
+        de-DE: Ein Eintrag in mehreren Bereichen bleibt ein Eintrag. Neues zu jemandem kommt in alle Bereiche, in denen die Person schon steht.
+        en-GB: An entry in several areas stays one entry. New entries about somebody go to all areas the person is already in.
+        cs-CZ: Záznam ve více oblastech zůstává jedním záznamem. Nové záznamy o někom jdou do všech oblastí, ve kterých už osoba je.
+        es-ES: Una anotación en varias áreas sigue siendo una sola. Lo nuevo sobre alguien va a todas las áreas en las que ya está la persona.
+        fr-FR: Une saisie dans plusieurs espaces reste une seule saisie. Les nouveautés sur une personne vont dans tous les espaces où elle figure déjà.
+        it-IT: Un inserimento in più aree resta un solo inserimento. Le novità su qualcuno vanno in tutte le aree in cui la persona è già presente.
+    - area: contacts
+      text:
+        de-DE: Das Quadrat steht auch an Terminen, Orten, Fakten, Verbindungen und Kategorien.
+        en-GB: The square also stands at events, places, facts, connections and labels.
+        cs-CZ: Čtvereček je i u událostí, míst, faktů, vazeb a kategorií.
+        es-ES: El cuadrado también está en eventos, lugares, hechos, conexiones y categorías.
+        fr-FR: Le carré se trouve aussi sur les événements, les lieux, les faits, les relations et les catégories.
+        it-IT: Il quadratino c’è anche su eventi, luoghi, fatti, collegamenti e categorie.
+    - area: general
+      text:
+        de-DE: Unter „Neues kommt in“ kreuzt du mehrere Bereiche an, auch im Menü „Hinzufügen“. Vor dem ersten Eintrag zeigt das Quadrat, wohin er kommt, und lässt sich noch ändern.
+        en-GB: Under “New Entries Go To” you tick several areas, in the menu “Add”, too. Before the first entry the square shows where it will go and can still be changed.
+        cs-CZ: Pod „Nové záznamy jdou do“ zaškrtneš více oblastí, i v nabídce „Přidat“. Před prvním záznamem čtvereček ukazuje, kam půjde, a jde ještě změnit.
+        es-ES: En “Lo nuevo va a” marcas varias áreas, también en el menú “Añadir”. Antes de la primera anotación, el cuadrado muestra adónde irá y todavía se puede cambiar.
+        fr-FR: Sous « Les nouveautés vont dans », tu coches plusieurs espaces, aussi dans le menu « Ajouter ». Avant la première saisie, le carré montre où elle ira et peut encore être changé.
+        it-IT: In “Le novità vanno in” spunti più aree, anche nel menu “Aggiungi”. Prima del primo inserimento il quadratino mostra dove andrà e si può ancora cambiare.
+    - area: graph
+      text:
+        de-DE: Ein Rechtsklick auf den Hintergrund von Graph, Karte, Stammbaum und Organigramm öffnet das Menü „Hinzufügen“. Im Graphen kommt Neues in die Bereiche, deren Rahmen dort liegen.
+        en-GB: A right click on the background of graph, map, family tree and org chart opens the menu “Add”. In the graph, what is new goes to the areas whose frames lie there.
+        cs-CZ: Kliknutí pravým tlačítkem na pozadí grafu, mapy, rodokmenu a organizačního schématu otevře nabídku „Přidat“. V grafu jde nové do oblastí, jejichž rámečky tam leží.
+        es-ES: Un clic derecho en el fondo del grafo, el mapa, el árbol genealógico y el organigrama abre el menú “Añadir”. En el grafo, lo nuevo va a las áreas cuyos marcos están allí.
+        fr-FR: Un clic droit sur le fond du graphe, de la carte, de l’arbre généalogique et de l’organigramme ouvre le menu « Ajouter ». Dans le graphe, les nouveautés vont dans les espaces dont les cadres s’y trouvent.
+        it-IT: Un clic destro sullo sfondo di grafo, mappa, albero genealogico e organigramma apre il menu “Aggiungi”. Nel grafo le novità vanno nelle aree le cui cornici si trovano lì.
+    - area: graph
+      text:
+        de-DE: In Graph, Stammbaum und Organigramm wählst du mit der Maus mehrere aus, indem du ein Rechteck ziehst, auf der Karte mit der Umschalttaste. Ihr Menü legt alle in einen Bereich oder in einen neuen.
+        en-GB: In graph, family tree and org chart you select several with the mouse by dragging a rectangle, on the map with Shift. Their menu puts all of them into an area or into a new one.
+        cs-CZ: V grafu, rodokmenu a organizačním schématu vybereš myší víc najednou tažením obdélníku, na mapě se Shiftem. Jejich nabídka vloží všechny do oblasti nebo do nové.
+        es-ES: En el grafo, el árbol genealógico y el organigrama seleccionas varias cosas con el ratón arrastrando un rectángulo, en el mapa con Mayúsculas. Su menú las pone todas en un área o en una nueva.
+        fr-FR: Dans le graphe, l’arbre généalogique et l’organigramme, tu sélectionnes plusieurs éléments à la souris en traçant un rectangle, sur la carte avec Maj. Leur menu les met tous dans un espace ou dans un nouveau.
+        it-IT: Nel grafo, nell’albero genealogico e nell’organigramma selezioni più elementi con il mouse trascinando un rettangolo, sulla mappa con Maiusc. Il loro menu li mette tutti in un’area o in una nuova.
+    - area: graph
+      text:
+        de-DE: Der Graph zeigt jeden Bereich als Rahmen in seiner Farbe. Unter „Darstellung“ schaltest du Bereiche einzeln aus und ein.
+        en-GB: The graph shows every area as a frame in its colour. Under “View Options” you switch areas off and on one by one.
+        cs-CZ: Graf ukazuje každou oblast jako rámeček v její barvě. V „Možnostech zobrazení“ oblasti jednotlivě vypínáš a zapínáš.
+        es-ES: El grafo muestra cada área como un marco de su color. En “Visualización” desactivas y activas las áreas una a una.
+        fr-FR: Le graphe montre chaque espace comme un cadre de sa couleur. Sous « Options d’affichage », tu désactives et réactives les espaces un par un.
+        it-IT: Il grafo mostra ogni area come una cornice del suo colore. In “Opzioni di visualizzazione” disattivi e riattivi le aree una per una.
+    - area: search
+      text:
+        de-DE: Im Suchfeld zeigst du nur einen Bereich. Wähle ihn unter „Bereiche“ oder tippe „im Bereich Familie“.
+        en-GB: At the search field you show only one area. Choose it under “Areas” or type “in area Family”.
+        cs-CZ: Ve vyhledávacím poli zobrazíš jen jednu oblast. Vyber ji pod „Oblasti“ nebo napiš „v oblasti Rodina“.
+        es-ES: En el campo de búsqueda muestras solo un área. Elígela en “Áreas” o escribe “en el área Familia”.
+        fr-FR: Dans le champ de recherche, tu n’affiches qu’un espace. Choisis-le sous « Espaces » ou écris « dans l’espace Famille ».
+        it-IT: Nel campo di ricerca mostri solo un’area. Sceglila sotto “Aree” o scrivi “nell’area Famiglia”.
+    - area: general
+      text:
+        de-DE: Die Hilfe erklärt Bereiche und Rollen. Das kleine Fragezeichen bei den Rollen führt dorthin.
+        en-GB: The help explains areas and roles. The small question mark at the roles leads there.
+        cs-CZ: Nápověda vysvětluje oblasti a role. Vede k ní malý otazník u rolí.
+        es-ES: La ayuda explica las áreas y los roles. El pequeño signo de interrogación junto a los roles lleva allí.
+        fr-FR: L’aide explique les espaces et les rôles. Le petit point d’interrogation près des rôles y mène.
+        it-IT: L’aiuto spiega aree e ruoli. Il piccolo punto interrogativo accanto ai ruoli porta lì.
+    - area: security
+      text:
+        de-DE: Der Server sendet jedem Gerät nur, was die Person sehen darf, und prüft bei jeder Änderung ihre Rolle.
+        en-GB: The server sends each device only what the person may see, and checks their role with every change.
+        cs-CZ: Server posílá každému zařízení jen to, co osoba smí vidět, a při každé změně kontroluje její roli.
+        es-ES: El servidor envía a cada dispositivo solo lo que la persona puede ver y comprueba su rol en cada cambio.
+        fr-FR: Le serveur n’envoie à chaque appareil que ce que la personne peut voir et vérifie son rôle à chaque modification.
+        it-IT: Il server invia a ogni dispositivo solo ciò che la persona può vedere e controlla il suo ruolo a ogni modifica.
+    - area: security
+      text:
+        de-DE: API-Schlüssel gehören zum eigenen Konto. Eine KI sieht und darf nur, was ihre Person darf.
+        en-GB: API keys belong to one’s own account. An AI sees and may do only what its person may.
+        cs-CZ: Klíče API patří k vlastnímu účtu. AI vidí a smí jen to, co její osoba.
+        es-ES: Las claves de API pertenecen a la cuenta propia. Una IA solo ve y puede lo que puede su persona.
+        fr-FR: Les clés d’API appartiennent au compte de chaque personne. Une IA ne voit et ne peut que ce que peut sa personne.
+        it-IT: Le chiavi API appartengono al proprio account. Un’IA vede e può solo ciò che può la sua persona.
+    - area: security
+      text:
+        de-DE: Sicherungen des ganzen Adressbuchs lädt nur noch, wer Super-Admin ist.
+        en-GB: Backups of the whole address book can only be loaded by super admins.
+        cs-CZ: Zálohy celého adresáře načítají už jen superadmini.
+        es-ES: Las copias de toda la agenda solo las cargan los superadmins.
+        fr-FR: Seuls les super-admins chargent encore les sauvegardes de tout le carnet d’adresses.
+        it-IT: I backup dell’intera rubrica li caricano solo i super admin.
+    - area: server
+      text:
+        de-DE: Die Cloud und jedes Archiv stellen das Adressbuch beim ersten Start selbst um und kommen dabei auf dasselbe. Was vorher gespeichert war, bleibt daneben liegen, und ein Archiv kopiert vorher seine ganze Datenbank.
+        en-GB: The cloud and every archive convert the address book by themselves at their first start and arrive at the same. What was stored before stays beside it, and an archive copies its whole database first.
+        cs-CZ: Cloud i každý archiv převedou adresář při prvním spuštění samy a dojdou ke stejnému výsledku. Co bylo uloženo dřív, zůstává vedle, a archiv si předtím zkopíruje celou databázi.
+        es-ES: La nube y cada archivo convierten la agenda por su cuenta en el primer inicio y llegan a lo mismo. Lo que había guardado antes se queda al lado, y un archivo copia antes toda su base de datos.
+        fr-FR: Le cloud et chaque archive convertissent eux-mêmes le carnet d’adresses au premier démarrage et arrivent au même résultat. Ce qui était enregistré avant reste à côté, et une archive copie d’abord toute sa base de données.
+        it-IT: Il cloud e ogni archivio convertono da soli la rubrica al primo avvio e arrivano allo stesso risultato. Ciò che era salvato prima resta accanto, e un archivio copia prima tutto il suo database.
+    - area: server
+      text:
+        de-DE: Fotos, Dateien, Karte und iPhone kennen Bereiche noch nicht. Sie sind für alle im ersten Bereich.
+        en-GB: Photos, files, the map and the iPhone do not know areas yet. They are for everybody in the first area.
+        cs-CZ: Fotky, soubory, mapa a iPhone oblasti zatím neznají. Jsou pro všechny v první oblasti.
+        es-ES: Las fotos, los archivos, el mapa y el iPhone aún no conocen las áreas. Son para todas las personas de la primera área.
+        fr-FR: Les photos, les fichiers, la carte et l’iPhone ne connaissent pas encore les espaces. Ils sont pour toutes les personnes du premier espace.
+        it-IT: Foto, file, mappa e iPhone non conoscono ancora le aree. Sono per tutte le persone della prima area.
+    - area: server
+      text:
+        de-DE: Für KIs gibt es Werkzeuge für Bereiche. Ein Schlüssel braucht dafür das Recht „Bereiche“.
+        en-GB: There are tools for areas for AIs. A key needs the permission “Areas” for them.
+        cs-CZ: Pro AI jsou tu nástroje pro oblasti. Klíč k nim potřebuje oprávnění „Oblasti“.
+        es-ES: Hay herramientas de áreas para las IA. Una clave necesita para ellas el permiso “Áreas”.
+        fr-FR: Il y a des outils pour les espaces destinés aux IA. Une clé a besoin pour cela du droit « Espaces ».
+        it-IT: Ci sono strumenti per le aree destinati alle IA. Una chiave ha bisogno per questo del permesso “Aree”.
+
 - version: 1.49.0
   summary:
     de-DE: Suche und eigenes Bild sind immer da, über allem. Fenster füllen am Handy den Bildschirm bis ganz unten.

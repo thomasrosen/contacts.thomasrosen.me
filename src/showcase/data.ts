@@ -1,4 +1,6 @@
 import { labelId, MODELS } from '@/model/mediaLabels'
+import { AREA_COLORS, createArea, setMember } from '@/model/areas/list'
+import { MAIN } from '@/model/areas/scope'
 import { USUAL } from '@/api/permissions'
 import { createApiKey } from '@/model/apiKeysEdit'
 import { partsOf } from '@/model/address'
@@ -17,7 +19,7 @@ import { loadMedia, onMediaMessage } from '@/model/mediaStore'
 import { addComment } from '@/model/comments'
 import { noteDocument } from '@/model/notes'
 import { addText, setMediaText } from '@/model/mediaText'
-import { addLink, addPhoto, addProp, createCategory, createSocialService, createThing, getThing, propsOf, setCore, setDate, setDetail, setVal } from '@/model/ops'
+import { addLink, addPhoto, addProp, addThingToArea, addToArea, createCategory, createSocialService, createThing, getThing, propsOf, setCore, setDate, setDetail, setVal } from '@/model/ops'
 import { addOrgCategory, createPlace } from '@/model/places'
 import { getRoots, KIND } from '@/model/schema'
 import { addSource } from '@/model/sources'
@@ -202,10 +204,23 @@ async function make() {
   addSource(doc, ME, tel, { url: 'https://sternwarte.example.org/aktuelles/2026/oktober/ansprechpersonen-der-langen-nacht-der-sterne.html', text: 'Nachrichten der Sternwarte und des Fördervereins, KW 42/43, abgerufen am 24. Oktober 2026', words: 'Fragen zur Langen Nacht beantwortet Mira Sommer am Telefon' })
   addSource(doc, ME, tel, { text: 'Am Telefon erzählt' })
 
+  // ---- areas: the first one, which everything above is in, and two that are shared with some
+  createArea(doc, ME, {}, MAIN)
+  setMember(doc, MAIN, 'jonas', 'write')
+  createArea(doc, ME, { name: 'Familie', color: AREA_COLORS[1] }, 'familie')
+  setMember(doc, 'familie', 'jonas', 'moderate')
+  setMember(doc, 'familie', 'lea', 'read')
+  createArea(doc, ME, { name: 'Sternfreunde', color: AREA_COLORS[2] }, 'sternfreunde')
+  setMember(doc, 'sternfreunde', 'amir', 'write')
+  setMember(doc, 'sternfreunde', 'sofia', 'read')
+  // Mira is known to the family, too, and the star friends have her number
+  addThingToArea(doc, ME, getThing(doc, 'mira')!, 'familie')
+  addToArea(doc, ME, getThing(doc, 'mira')!, propsOf(getThing(doc, 'mira'), 'tel')[0][0], 'sternfreunde')
+
   // what was made a moment ago would open to be filled in
   doc.transact(() => getRoots(doc).things.forEach((t) => t.set('createdAt', now - 400 * DAY)))
   // keys nobody has: only their hashes are kept
-  for (const [title, note, actsAs] of [['Claude auf dem Handy', 'Zum Diktieren', ME], ['Claude Code', '', ME], ['Claude für die Sternfreunde', '', 'jonas']]) await createApiKey(doc, ME, { title, note, actsAs, permissions: USUAL, expiresAt: now + 80 * DAY })
+  for (const [title, note] of [['Claude auf dem Handy', 'Zum Diktieren'], ['Claude Code', ''], ['Claude für die Sternfreunde', '']]) await createApiKey(doc, ME, { title, note, permissions: USUAL, expiresAt: now + 80 * DAY })
 
   // ---- the library: one picture for all photos
   let seq = 0

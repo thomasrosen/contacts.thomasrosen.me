@@ -1,7 +1,8 @@
 import { unitOf, fullSignature, islands, alignTo } from './graphIslands'
 import { communities } from './graphGroups'
 import { enclose, removeOverlaps } from './graphPack'
-import { boxOf, GROUP_GAP, isReal, type Anchor, type Ctx, type IslandMemory, type LayoutResult, type LayoutRequest, type LayoutNode, type LayoutGroup, type P, type Placed } from './graphTypes'
+import { boxOf, EMPTY_PART, GROUP_GAP, isReal, PART_GAP, type Anchor, type Ctx, type IslandMemory, type LayoutPart, type LayoutResult, type LayoutRequest, type LayoutNode, type LayoutGroup, type P, type Placed } from './graphTypes'
+import { partsOf } from '@/model/areas/frames'
 import { tr } from '@/i18n'
 import { forceLink, forceSimulation } from 'd3-force'
 
@@ -214,7 +215,69 @@ function adoptLoners(c: Ctx, groups: number[][], loners: number[], anchors: Anch
 }
 
 /** Layout to rest: returns nodes with x/y and the top-level groups (for labels when zoomed out). */
+/**
+ * With frames of areas: whoever is in the same areas is laid out together, as a picture of its own, and
+ * these parts stand in the cells of a grid, so that the frame of an area is a rectangle with nobody else in it.
+ */
+function computeParts(req: LayoutRequest & { frames: NonNullable<LayoutRequest['frames']> }): LayoutResult {
+  const index = new Map(req.ids.map((id, i) => [id, i]))
+  const parts = partsOf(req.ids.map((id, i) => ({ id, areas: req.frames.of[i] ?? [] })), req.frames.shown)
+  const done = parts.map((p) => {
+    const mine = new Set(p.ids)
+    const res = computeLayout({
+      ...req,
+      frames: undefined,
+      ids: p.ids,
+      info: p.ids.map((id) => req.info[index.get(id)!]),
+      pairs: req.pairs.filter((x) => mine.has(x.a) && mine.has(x.b)),
+      anchors: req.anchors.map((a) => ({ ...a, members: a.members.filter((m) => mine.has(m)) })).filter((a) => a.members.length > 1),
+      previous: req.previous.filter(([id]) => mine.has(id)),
+      geo: req.geo?.filter(([id]) => mine.has(id)),
+    })
+    // the room it takes, names included
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+    for (const n of res.nodes) {
+      const b = boxOf(n)
+      x0 = Math.min(x0, (n.x ?? 0) - b.hw)
+      x1 = Math.max(x1, (n.x ?? 0) + b.hw)
+      y0 = Math.min(y0, (n.y ?? 0) - b.top)
+      y1 = Math.max(y1, (n.y ?? 0) + b.bottom)
+    }
+    if (!res.nodes.length) [x0, y0, x1, y1] = [-EMPTY_PART.w / 2, -EMPTY_PART.h / 2, EMPTY_PART.w / 2, EMPTY_PART.h / 2]
+    return { res, x0, y0, x1, y1 }
+  })
+  // columns and rows as wide and high as the biggest part in them
+  const span = (of: 'col' | 'row', size: (d: (typeof done)[number]) => number) => {
+    const sizes: number[] = []
+    parts.forEach((p, i) => (sizes[p[of]] = Math.max(sizes[p[of]] ?? 0, size(done[i]))))
+    const starts: number[] = []
+    let at = 0
+    for (let k = 0; k < sizes.length; k++) {
+      starts[k] = at
+      at += (sizes[k] ?? 0) + PART_GAP
+    }
+    return { sizes, starts, total: at - PART_GAP }
+  }
+  const cols = span('col', (d) => d.x1 - d.x0), rows = span('row', (d) => d.y1 - d.y0)
+  const nodes: LayoutNode[] = [], groups: LayoutResult['groups'] = [], islands: LayoutResult['islands'] = [], out: LayoutPart[] = []
+  parts.forEach((p, i) => {
+    const d = done[i]
+    // the middle of its cell, the whole picture around (0, 0)
+    const cx = cols.starts[p.col] + cols.sizes[p.col] / 2 - cols.total / 2, cy = rows.starts[p.row] + rows.sizes[p.row] / 2 - rows.total / 2
+    const dx = cx - (d.x0 + d.x1) / 2, dy = cy - (d.y0 + d.y1) / 2
+    const first = groups.length
+    for (const n of d.res.nodes) nodes.push({ ...n, x: (n.x ?? 0) + dx, y: (n.y ?? 0) + dy, group: n.group < 0 ? n.group : n.group + first })
+    for (const g of d.res.groups) groups.push({ ...g, x: g.x + dx, y: g.y + dy })
+    islands.push(...d.res.islands)
+    out.push({ ...p, x0: d.x0 + dx, y0: d.y0 + dy, x1: d.x1 + dx, y1: d.y1 + dy })
+  })
+  // in the order they came in: the canvas draws them so
+  const order = new Map(nodes.map((n) => [n.id, n]))
+  return { nodes: req.ids.map((id) => order.get(id)!).filter(Boolean), groups, islands, parts: out }
+}
+
 export function computeLayout(req: LayoutRequest): LayoutResult {
+  if (req.frames) return computeParts({ ...req, frames: req.frames })
   const n = req.ids.length
   const index = new Map(req.ids.map((id, i) => [id, i]))
   const nonCore = (a: Anchor) => a.members.map((m) => index.get(m)).filter((i): i is number => i != null && !req.info[i].core)
@@ -391,10 +454,16 @@ export function dragSimulation(all: LayoutNode[], edges: { a: string; b: string 
 }
 
 /** View transform that fits all nodes (and the names of the groups) into the viewport. */
-export function fitView(nodes: LayoutNode[], w: number, h: number, groups: LayoutGroup[] = []) {
-  if (!nodes.length) return { x: 0, y: 0, k: 1 }
+export function fitView(nodes: LayoutNode[], w: number, h: number, groups: LayoutGroup[] = [], /** frames of areas, which take room of their own */ parts: LayoutPart[] = []) {
+  if (!nodes.length && !parts.length) return { x: 0, y: 0, k: 1 }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
   for (const g of groups) y0 = Math.min(y0, g.y - g.r - 24)
+  for (const p of parts) {
+    x0 = Math.min(x0, p.x0 - PART_GAP / 2)
+    x1 = Math.max(x1, p.x1 + PART_GAP / 2)
+    y0 = Math.min(y0, p.y0 - PART_GAP / 2)
+    y1 = Math.max(y1, p.y1 + PART_GAP / 2)
+  }
   for (const n of nodes) {
     const b = boxOf(n)
     x0 = Math.min(x0, (n.x ?? 0) - b.hw)

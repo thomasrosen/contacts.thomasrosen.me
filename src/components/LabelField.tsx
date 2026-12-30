@@ -44,6 +44,8 @@ function LanguageMenu({ tag, tags, title, onPick, className, children }: { tag?:
 type Texts = Record<string, string>
 /** What is being changed: the texts it began with, and the language the name is kept in. */
 type Draft = { texts: Texts; main: string }
+/** The languages of a name that is kept elsewhere than in the words: all its texts, the one that stands for it first, and saving them, which returns that one. */
+export type Kept = { texts: Texts; set: (texts: Texts, main: string) => string }
 
 /**
  * A name in one or more languages (words.ts). The field shows the one of the app's language, the small
@@ -51,13 +53,13 @@ type Draft = { texts: Texts; main: string }
  * clicked. When a text looks like another language, a small button offers to change that.
  * `value` is the name that is kept; `onChange` gets it when it changed, with `live` while it is typed.
  */
-export function LabelField({ value, onChange, live, required, label, placeholder, autoFocus, note, className, inputClassName }: { value: string; onChange: (name: string) => void; live?: boolean; /** can't be emptied */ required?: boolean; label?: string; placeholder?: string; autoFocus?: boolean; /** said below while a name is typed */ note?: (name: string) => string | false; className?: string; inputClassName?: string }) {
+export function LabelField({ value, onChange, live, required, label, placeholder, autoFocus, note, kept, maxLength, className, inputClassName }: { value: string; onChange: (name: string) => void; live?: boolean; /** can't be emptied */ required?: boolean; label?: string; placeholder?: string; autoFocus?: boolean; /** said below while a name is typed */ note?: (name: string) => string | false; /** a name that is not one of the words of the address book: where its languages are kept instead */ kept?: Kept; maxLength?: number; className?: string; inputClassName?: string }) {
   const { doc } = useApp()
-  const stored = textsOf(doc, value)
+  const stored = kept ? kept.texts : textsOf(doc, value)
   // without a text in the language of the app the field is empty, and the others show what it is called there
   const [lang, setLang] = useState(() => closest(locale, Object.keys(stored)) ?? locale)
   const [draft, setDraft] = useState<Draft | null>(null)
-  const { texts, main } = draft ?? { texts: stored, main: value ? mainLanguage(doc, value) : lang }
+  const { texts, main } = draft ?? { texts: stored, main: kept ? (Object.keys(stored)[0] ?? lang) : value ? mainLanguage(doc, value) : lang }
   const text = texts[lang] ?? ''
 
   const save = (next: Draft | null) => {
@@ -65,7 +67,7 @@ export function LabelField({ value, onChange, live, required, label, placeholder
     const left = Object.values(next.texts).some((t) => t.trim())
     setDraft(null)
     if (!left && required) return
-    const name = left ? setTexts(doc, next.texts, next.main) : ''
+    const name = kept ? kept.set(left ? next.texts : {}, next.main) : left ? setTexts(doc, next.texts, next.main) : ''
     if (name !== value) onChange(name)
   }
   // closed while still typing (Escape, another tile): what was typed counts
@@ -115,6 +117,7 @@ export function LabelField({ value, onChange, live, required, label, placeholder
           aria-label={label}
           placeholder={placeholder}
           autoFocus={autoFocus}
+          maxLength={maxLength}
           onChange={(e) => type(e.target.value)}
           onBlur={() => save(draft)}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}

@@ -4,9 +4,11 @@ import { ChangelogDialog } from './Changelog'
 import { TextsDialog } from './TextsDialog'
 import { LanguageItem } from './LanguageSettings'
 import { locale, number, tr } from '@/i18n'
-import { AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Bell, Briefcase, Cable, CalendarDays, Check, CircleHelp, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, Key, Loader, LogOut, Map as MapIcon, MapPinned, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
+import { Areas, AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Bell, Briefcase, Cable, CalendarDays, Check, CircleHelp, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, Key, Loader, LogOut, Map as MapIcon, MapPinned, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { openServers, ServerSettingsDialog } from './ServerSettings'
+import { AreasDialog, openAreas } from './Areas'
+import { isBeforeAreas } from '@/model/areas/move'
 import { useUpdates } from './Updates'
 import { onServer, serverState } from '@/browser/page'
 import { compare } from '@/version'
@@ -175,6 +177,9 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           <InboxItem />
           <MenuItem onClick={openServers}>
             <HardDrive /> {tr('servers.window')}
+          </MenuItem>
+          <MenuItem onClick={() => openAreas()}>
+            <Areas /> {tr('areas.title')}
           </MenuItem>
           <LanguageItem />
           <MenuSeparator />
@@ -351,7 +356,13 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           const f = e.target.files?.[0]
           e.target.value = ''
           if (!f) return
-          Y.applyUpdate(doc, new Uint8Array(await f.arrayBuffer()))
+          const update = new Uint8Array(await f.arrayBuffer()), look = new Y.Doc()
+          Y.applyUpdate(look, update)
+          // from before there were areas: laid over what is here it would be in no area, and nobody would get it
+          const old = isBeforeAreas(look)
+          look.destroy()
+          if (old) return onMessage(tr('settings.backup-old'))
+          Y.applyUpdate(doc, update)
           onMessage(tr('settings.backup-merged'))
         }}
       />
@@ -368,6 +379,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
       />
       <AiPlayground open={playOpen} onOpenChange={setPlayOpen} />
       <ServerSettingsDialog />
+      <AreasDialog />
       <ChangelogDialog open={changelogOpen} onOpenChange={setChangelogOpen} />
       <TextsDialog open={textsOpen} onOpenChange={setTextsOpen} />
       <OwnLabelsDialog open={labelsOpen} onOpenChange={setLabelsOpen} />

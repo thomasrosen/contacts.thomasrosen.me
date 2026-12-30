@@ -1,3 +1,4 @@
+import { ThingAreas } from '@/components/AreaPicker'
 import { useState, type ReactNode } from 'react'
 import { ChevronDown, Plus, Tags, Trash, X } from '@/components/icons'
 import { Button } from '@/components/ui/button'
@@ -48,8 +49,8 @@ const nameOf = (options: { value: string; label: string }[], value?: string) => 
 const usesText = (n: number) => tr('placeCategories.n-uses', { n })
 
 /** One category: a header line, opened one at a time to edit. `ask`: asked before deleting; empty: deleted right away. */
-function CategoryTile({ mark, title, summary, usage, ask, open, onToggle, onDelete, children }: { mark: ReactNode; title: string; summary: string; usage: string; ask: string; open: boolean; onToggle: () => void; onDelete: () => void; children: ReactNode }) {
-  const [asking, setAsking] = useState(false)
+function CategoryTile({ id, mark, title, summary, usage, ask, open, onToggle, onDelete, children }: { /** its thing, where it has one: that lies in areas */ id?: string; mark: ReactNode; title: string; summary: string; usage: string; ask: string; open: boolean; onToggle: () => void; onDelete: () => void; children: ReactNode }) {
+  const [asking, setAsking] = useState(false), { doc } = useApp()
   return (
     <div className={cardClass}>
       <div className="flex items-center gap-2 py-1 pr-1.5 pl-3">
@@ -62,6 +63,7 @@ function CategoryTile({ mark, title, summary, usage, ask, open, onToggle, onDele
           <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums">{usage}</span>
           <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition', open && 'rotate-180')} />
         </button>
+        {id && <ThingAreas thing={getThing(doc, id)} about={tr('areas.title')} className="mx-0.5" />}
         <Button variant="ghost" size="icon-sm" title={tr('common.category-delete')} onClick={() => (ask ? setAsking(true) : onDelete())}>
           <Trash />
         </Button>
@@ -91,6 +93,7 @@ function LinkTile({ c, used, ...tile }: TileProps & { c: CategoryInfo; used: num
   return (
     <CategoryTile
       {...tile}
+      id={c.id}
       mark={<LinkMark c={c} className={c.icon ? 'text-lg' : 'size-3'} />}
       title={categoryTitle(c)}
       summary={join(c.directed ? (c.reverse ? tr('category.directed-reverse', { label: c.reverse.label }) : tr('category.directed')) : tr('category.both-ways'), c.type && CATEGORY_TYPE_LABELS[c.type])}
@@ -127,6 +130,7 @@ function LabelTile({ c, used, fresh, onShow, ...tile }: TileProps & { c: OrgCate
   return (
     <CategoryTile
       {...tile}
+      id={c.id}
       mark={<Mark mark={c.mark} />}
       title={c.label}
       summary={join(c.uses.map((u) => FOR[u]).join(', '), nameOf(GUIDES, c.guide))}
@@ -167,6 +171,7 @@ function AddressTile({ l, fresh, onKey, ...tile }: TileProps & { l: PersonLabel;
   return (
     <CategoryTile
       {...tile}
+      id={l.id}
       mark={<Mark mark={l.mark} />}
       title={title}
       summary={join(FOR.address, nameOf(ADDRESSES, l.type))}

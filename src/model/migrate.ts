@@ -112,13 +112,13 @@ export function needsMigration(doc: Y.Doc) {
 }
 
 export function migrate(doc: Y.Doc): boolean {
-  const { meta, things } = getRoots(doc)
+  const { book, things } = getRoots(doc)
   const persons = doc.getMap<Y.Map<unknown>>('persons')
   const connections = doc.getMap<Y.Map<unknown>>('connections')
   const categories = doc.getMap<Y.Map<unknown>>('categories')
   const now = Date.now()
   if (!needsMigration(doc)) {
-    if (meta.get('schemaVersion') !== SCHEMA_VERSION) doc.transact(() => meta.set('schemaVersion', SCHEMA_VERSION), ORIGIN)
+    if (book.get('schemaVersion') !== SCHEMA_VERSION) doc.transact(() => book.set('schemaVersion', SCHEMA_VERSION), ORIGIN)
     ensureDefaults(doc)
     return false
   }
@@ -204,7 +204,7 @@ export function migrate(doc: Y.Doc): boolean {
       }
     }
 
-    meta.set('schemaVersion', SCHEMA_VERSION)
+    book.set('schemaVersion', SCHEMA_VERSION)
   }, ORIGIN)
   ensureDefaults(doc)
   return true

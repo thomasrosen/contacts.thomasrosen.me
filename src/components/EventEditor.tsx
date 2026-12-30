@@ -1,3 +1,4 @@
+import { ThingAreas } from '@/components/AreaPicker'
 import { trx } from '@/i18n/rich'
 import { tr } from '@/i18n'
 import { PageTop } from '@/components/PageTop'
@@ -262,7 +263,7 @@ export function EventEditor({ id }: { id: string }) {
     <div className="pb-8">
       <PageTop picture={<span className="rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10 [&>span]:bg-transparent">
           <DateTile event={event} size={80} />
-        </span>} title={event.title}>
+        </span>} title={<>{event.title}<ThingAreas thing={t} className="ml-2" /></>}>
         <p className="text-sm text-muted-foreground">{whenText(event) || tr('common.no-date-yet')}</p>
         {main && <p className="text-sm text-muted-foreground">{tr('common.part-of', { title: main.title })}</p>}
         {place && <p className="text-sm text-muted-foreground">{place}</p>}

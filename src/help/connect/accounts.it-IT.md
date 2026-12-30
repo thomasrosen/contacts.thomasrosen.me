@@ -35,6 +35,6 @@ Impostazioni > “Online” mostra quante persone hanno l’app aperta adesso. D
 
 ## Cosa non è possibile
 
-- Mostrare solo una parte a un account: chi ha effettuato l’accesso vede e cambia tutta la rubrica.
+- Stabilire per un account che cosa vede: lo decidono le [aree](help:areas) in cui si trova la persona.
 - Codici via email o SMS, passkey e conferma su un secondo dispositivo.
 - Gestire gli account con l’API o un’IA.

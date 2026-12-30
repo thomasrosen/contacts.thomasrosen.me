@@ -3,6 +3,7 @@ import { Bell, HardDrive, Heart, MapPin, Star } from '@/components/icons'
 import type { ServerRow } from '@/components/ServerList'
 import { ThingAvatar } from '@/components/ThingAvatar'
 import { helpOf } from '@/help'
+import { MAIN } from '@/model/areas/scope'
 import { liveFacts } from '@/model/facts'
 import { PERSON_FIELDS } from '@/model/fields'
 import { eventOf } from '@/model/events'
@@ -202,6 +203,15 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'ListRow#PickRow': () => ({ children: 'Mira Sommer' }),
   'ListRow#MoreRow': () => ({ icon: <Star />, title: 'Alle 12 anzeigen', sub: 'Amir, Sofia, Ben' }),
   'Notice#Notice': () => ({ children: 'Ende liegt vor dem Beginn.' }),
+  'Areas#Areas': () => ({ page: 'familie' }),
+  'Areas#AreasDialog': null,
+  'AreaPicker#AreaPicker': () => ({ areas: [MAIN, 'familie'], add: () => {}, takeOut: () => {}, mayTakeOut: () => true }),
+  'AreaPicker#EntryAreas': (s) => ({ prop: propsOf(getThing(s.sync.doc, 'mira'), 'tel')[0][1] }),
+  'AreaPicker#ThingAreas': (s) => ({ thing: getThing(s.sync.doc, 'mira') }),
+  // shown and placed by who draws it: here as it looks while the mouse is down
+  'Choosing#Choosing': () => ({ ref: (el: HTMLDivElement | null) => void (el && Object.assign(el.style, { display: 'block', position: 'relative', width: '160px', height: '90px' })) }),
+  'AreaNotes#AreaNote': () => ({ note: 'refused' }),
+  'AreaNotes#AreaNotes': null,
   'Empty#Empty': () => ({ icon: Bell, title: 'Keine Termine', text: 'Hier stehen die nächsten Termine.' }),
   'PageTop#PageTop': (s) => ({ picture: <ThingAvatar thing={getThing(s.sync.doc, 'mira')} size={96} />, title: 'Mira Sommer', kind: 'Person' }),
   'Grouped#Group': () => ({ title: 'Kontakt', children: 'Inhalt' }),

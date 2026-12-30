@@ -51,6 +51,7 @@ import contentPasteSvg from '@material-symbols/svg-400/rounded/content_paste.svg
 import contrastSvg from '@material-symbols/svg-400/rounded/contrast.svg?raw'
 import cropSvg from '@material-symbols/svg-400/rounded/crop.svg?raw'
 import darkModeSvg from '@material-symbols/svg-400/rounded/dark_mode.svg?raw'
+import filterNoneSvg from '@material-symbols/svg-400/rounded/filter_none.svg?raw'
 import handymanSvg from '@material-symbols/svg-400/rounded/handyman.svg?raw'
 import handymanSvgFill from '@material-symbols/svg-400/rounded/handyman-fill.svg?raw'
 import hardDriveSvg from '@material-symbols/svg-400/rounded/hard_drive.svg?raw'
@@ -213,6 +214,7 @@ export type { IconType } from '@/components/icon'
 
 export const AddComment = /* @__PURE__ */ icon('add_comment', addCommentSvg)
 export const ArchiveRestore = /* @__PURE__ */ icon('restore_from_trash', restoreFromTrashSvg)
+export const Areas = /* @__PURE__ */ icon('filter_none', filterNoneSvg)
 export const ArrowDown = /* @__PURE__ */ icon('arrow_downward', arrowDownwardSvg)
 export const ArrowDownToLine = /* @__PURE__ */ icon('vertical_align_bottom', verticalAlignBottomSvg)
 export const ArrowLeft = /* @__PURE__ */ icon('arrow_back', arrowBackSvg)

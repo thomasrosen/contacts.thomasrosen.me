@@ -1,0 +1,184 @@
+import { AREA_COLORS, areaInfo, areasIn, changeArea, createArea, ownerOf, setMember, type AreaInfo } from '../../model/areas/list'
+import { areaIds, mayWrite } from '../../model/areas/rights'
+import { workingAreas } from '../../model/areas/route'
+import { MAIN, RIGHTS } from '../../model/areas/scope'
+import { addThingToArea, addToArea, areasOf, areasOfEntry, getThing, kindOf, mayLeaveArea, mayThingLeaveArea, propById, propsOf, takeOutOfArea, takeThingOutOfArea } from '../../model/ops'
+import { KIND } from '../../model/schema'
+import { nameOf, ref } from '../describe'
+import { action, ApiError, bad, thing, type Context } from '../run'
+import { id, list, maybe, object, oneOf, text } from '../schema'
+
+/*
+ * Areas: who sees what. Everything that is entered lies in an area, and a key sees and does what its person
+ * may in each (help document "areas"). Here: which areas there are, new ones, and who is in them with which role.
+ */
+
+const kindOfArea = (c: Context, a: AreaInfo) => (a.id === MAIN ? 'first' : ownerOf(a.id) === c.user ? 'own' : 'other')
+const told = (c: Context, a: AreaInfo) => ({
+  id: a.id,
+  // the first area and one's own have no name of their own: the app has words for them
+  ...(a.name ? { name: a.name } : {}),
+  ...(Object.keys(a.names).length > 1 ? { names: a.names } : {}),
+  kind: kindOfArea(c, a),
+  color: a.color,
+  yourRole: a.right,
+  ...(workingAreas(c.doc).includes(a.id) ? { newEntriesGoHere: true } : {}),
+  members: a.members.map((m) => ({ ...ref(c, m.person), role: m.right })),
+})
+const area = (c: Context, x: string, moderating = false): AreaInfo => {
+  if (!areaIds(c.doc).includes(x)) throw new ApiError('missing', `No area with id "${x}" that you are in. list_areas gives all of them.`)
+  const a = areaInfo(c.doc, x)
+  if (moderating && a.right !== 'moderate') throw new ApiError('permission', `Only who moderates the area can change it or who is in it. Your role there: ${a.right ?? 'none'}.`)
+  return a
+}
+const person = (c: Context, x: string) => {
+  if (kindOf(getThing(c.doc, x)) !== KIND.person) throw new ApiError('missing', `No person with id "${x}". Search for them first.`)
+  return x
+}
+const LANGUAGE = String.raw`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$`
+const color = (about: string) => maybe(text(`${about} As "#rrggbb". The usual ones: ${AREA_COLORS.join(', ')}.`, { pattern: '^#[0-9a-fA-F]{6}$', maxLength: 7 }))
+const language = maybe(text('The language "name" is in, as a code such as "de-DE" or "en-GB". Left out: German for a new area, else as it was.', { pattern: LANGUAGE, maxLength: 35 }))
+const names = maybe(list(object({ language: text('Language code such as "en-GB" or "de-DE".', { pattern: LANGUAGE, maxLength: 35 }), text: text('The name in it.', { minLength: 1, maxLength: 60 }) }), 'What it is called in other languages. Shown like that to those who use the app in that language.', 20))
+/** A name with its other languages, as the model takes it. */
+const named = (name: string, lang: string, more: { language: string; text: string }[]) => ({ names: { [lang]: name, ...Object.fromEntries(more.filter((x) => x.language !== lang).map((x) => [x.language, x.text])) }, lang })
+/** An area needs somebody who moderates it. */
+const give = (c: Context, a: AreaInfo, who: string, role: (typeof RIGHTS)[number] | undefined) => {
+  try {
+    setMember(c.doc, a.id, who, role)
+  } catch {
+    throw bad(`${nameOf(c, who)} is the only one who moderates this area. Make somebody else a moderator first.`)
+  }
+}
+
+/** One entry of a thing, by its id. */
+const entry = (c: Context, of: string, x: string) => {
+  const t = getThing(c.doc, of)!
+  if (!propById(t, x) || propById(t, x)!.get('deletedAt')) throw new ApiError('missing', `${nameOf(c, of)} has no field with id "${x}". get_areas_of lists the fields with their ids.`)
+  return x
+}
+const inAreas = (c: Context, of: string) => {
+  const t = getThing(c.doc, of)!
+  return { ...ref(c, of), areas: areasOf(t), fields: propsOf(t).map(([x, p]) => ({ id: x, key: String(p.get('key') ?? ''), areas: areasOfEntry(t, x) })) }
+}
+/** What is to leave an area, once it is sure that it can. */
+function leaving(c: Context, i: { id: string; area: string; field?: string }) {
+  const t = thing(c, i.id, 'write'), a = area(c, i.area), field = i.field && entry(c, i.id, i.field)
+  const areas = field ? areasOfEntry(t, field) : areasOf(t)
+  if (!areas.includes(a.id)) throw new ApiError('missing', `That is not in the area ${a.name ? `"${a.name}"` : a.id}.`)
+  if (areas.length < 2) throw bad('It is in no other area that you are in. Taking it out of its only area would delete it: use the action that removes or deletes it.')
+  if (field ? !mayLeaveArea(t, field, a.id) : !mayThingLeaveArea(t, a.id)) throw new ApiError('permission', 'You can only take out what you entered yourself, or everything where you moderate the area. get_help, topic "areas", says who can do what.')
+  return { t, a }
+}
+
+export const areas = [
+  action({
+    name: 'list_areas',
+    title: 'api.list-areas',
+    about: 'The areas you are in: everything that is entered lies in an area, and only the people in it see it. Says your role in each (read, write, moderate), who else is in it, and where what you add goes. What the roles can: get_help, topic "areas".',
+    effect: 'read',
+    needs: ['areas.read'],
+    input: object({}),
+    run: (c) => ({ areas: areasIn(c.doc).map((a) => told(c, a)) }),
+  }),
+  action({
+    name: 'create_area',
+    title: 'api.create-area',
+    about: 'Makes a new area. You moderate it and are the only one in it until you add others with set_area_member.',
+    effect: 'add',
+    needs: ['areas.write', 'areas.read'],
+    input: object({ name: text('What it is called, like "Family".', { minLength: 1, maxLength: 60 }), language, names, color: color('Its colour. Left out: one that is used least.') }),
+    run: (c, i) => {
+      if (!i.name.trim()) throw bad('An area needs a name')
+      return { created: told(c, areaInfo(c.doc, createArea(c.doc, c.user, { ...named(i.name, i.language ?? 'de-DE', i.names ?? []), color: i.color }))) }
+    },
+  }),
+  action({
+    name: 'change_area',
+    title: 'api.change-area',
+    about: 'Changes the name, what it is called in other languages, or the colour of an area you moderate.',
+    effect: 'change',
+    needs: ['areas.write', 'areas.read'],
+    input: object({ id: id('Id of the area, from list_areas.'), name: maybe(text('Its new name. Without "names", what it was called in other languages goes.', { maxLength: 60 })), language, names, color: color('Its new colour.') }),
+    run: (c, i) => {
+      const a = area(c, i.id, true), lang = i.language ?? Object.keys(a.names)[0] ?? 'de-DE'
+      // other languages alone are added to those that are there; a new name starts anew
+      const name = i.name ?? a.name, before = i.name === undefined ? Object.entries(a.names).map(([language, text]) => ({ language, text })) : []
+      const called = i.name === undefined && !i.names && !i.language ? {} : name.trim() ? named(name, lang, [...before, ...(i.names ?? [])]) : { name: '' }
+      changeArea(c.doc, a.id, { ...called, color: i.color })
+      return { changed: told(c, areaInfo(c.doc, a.id)) }
+    },
+  }),
+  action({
+    name: 'set_area_member',
+    title: 'api.set-area-member',
+    about: 'Lets a person into an area you moderate, or changes their role: "read" sees everything in it, "write" also adds and changes and takes out what they entered themselves, "moderate" also takes out what others entered and decides who is in it. They see everything in the area from then on, without having to agree: only do this when the person who uses the address book asked for exactly that.',
+    effect: 'change',
+    needs: ['areas.write', 'areas.read'],
+    input: object({ id: id('Id of the area, from list_areas.'), person: id('Id of the person.'), role: oneOf(RIGHTS, 'What they may do in it.') }),
+    run: (c, i) => {
+      const a = area(c, i.id, true)
+      give(c, a, person(c, i.person), i.role)
+      return { changed: told(c, areaInfo(c.doc, a.id)) }
+    },
+  }),
+  action({
+    name: 'remove_area_member',
+    title: 'api.remove-area-member',
+    about: 'Takes a person out of an area you moderate. They no longer get what is in it; what their devices have loaded already stays there until those load anew.',
+    effect: 'danger',
+    needs: ['areas.delete', 'areas.read'],
+    input: object({ id: id('Id of the area, from list_areas.'), person: id('Id of the person.') }),
+    preview: (c, i) => {
+      const a = area(c, i.id, true)
+      if (!a.members.some((m) => m.person === i.person)) throw new ApiError('missing', `${nameOf(c, i.person)} is not in this area.`)
+      return `Takes ${nameOf(c, i.person)} out of the area ${a.name ? `"${a.name}"` : a.id}: they no longer see what is in it`
+    },
+    run: (c, i) => {
+      const a = area(c, i.id, true)
+      give(c, a, i.person, undefined)
+      return { removed: ref(c, i.person), from: told(c, areaInfo(c.doc, a.id)) }
+    },
+  }),
+  action({
+    name: 'get_areas_of',
+    title: 'api.get-areas-of',
+    about: 'The areas a person, organisation, connection, event, place or fact is in, and for each of its fields (name, phone number, date, …) the areas that field is in. Only the people of an area see what is in it. Areas you are not in are not listed.',
+    effect: 'read',
+    needs: ['areas.read'],
+    input: object({ id: id('Id of the entry.') }),
+    run: (c, i) => (thing(c, i.id, 'read'), inAreas(c, i.id)),
+  }),
+  action({
+    name: 'add_to_area',
+    title: 'api.add-to-area',
+    about: 'Puts an entry into a further area, so that the people of that area see it too: all its fields, or one field. It stays in the areas it is in. You need to write in the area. A single field of a person in an area where their name is not shows them there without a name.',
+    effect: 'change',
+    needs: ['areas.write', 'areas.read'],
+    input: object({ id: id('Id of the entry.'), area: id('Id of the area, from list_areas.'), field: maybe(id('Id of one field, from get_areas_of. Left out: everything that is entered about it.')) }),
+    run: (c, i) => {
+      const t = thing(c, i.id, 'write'), a = area(c, i.area)
+      if (!mayWrite(c.doc, a.id)) throw new ApiError('permission', `You can only read in this area. Your role there: ${a.right ?? 'none'}.`)
+      if (i.field) addToArea(c.doc, c.user, t, entry(c, i.id, i.field), a.id)
+      else addThingToArea(c.doc, c.user, t, a.id)
+      return { changed: inAreas(c, i.id) }
+    },
+  }),
+  action({
+    name: 'take_out_of_area',
+    title: 'api.take-out-of-area',
+    about: 'Takes an entry out of one of its areas: all its fields that are there, or one field. The people of that area no longer see it; in its other areas it stays. Works for what you entered yourself and where you moderate. Out of its only area nothing is taken: that is deleting it.',
+    effect: 'danger',
+    needs: ['areas.delete', 'areas.read'],
+    input: object({ id: id('Id of the entry.'), area: id('Id of the area, from list_areas.'), field: maybe(id('Id of one field, from get_areas_of. Left out: everything of it that is in the area.')) }),
+    preview: (c, i) => {
+      const { a } = leaving(c, i)
+      return `Takes ${i.field ? `a field of ${nameOf(c, i.id)}` : nameOf(c, i.id)} out of the area ${a.name ? `"${a.name}"` : a.id}: its people no longer see it`
+    },
+    run: (c, i) => {
+      const { t, a } = leaving(c, i)
+      if (i.field) takeOutOfArea(c.doc, c.user, t, i.field, a.id)
+      else takeThingOutOfArea(c.doc, c.user, t, a.id)
+      return { changed: inAreas(c, i.id) }
+    },
+  }),
+]

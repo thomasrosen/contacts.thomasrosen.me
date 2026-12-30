@@ -1,3 +1,4 @@
+import { SAYS_IN_URL } from '@/version'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
@@ -301,15 +302,15 @@ test('Das eigene Passwort steht nirgends, und ohne kommt niemand herein', async 
   expect(stored).not.toContain('auf')
   expect([isPassword('auf', stored), isPassword('zu', stored), isPassword('', stored), isPassword('auf', '')]).toEqual([true, false, false, false])
   await cloud()
-  const at = `http://localhost:${PORT}`, media = `/parties/address-book/${ROOM}/media`
+  const at = `http://localhost:${PORT}`, media = `/parties/address-book/${ROOM}/media?${SAYS_IN_URL}`
   expect((await fetch(at + media)).status).toBe(401)
-  expect((await fetch(`${at + media}?key=falsch`)).status).toBe(401)
+  expect((await fetch(`${at + media}&key=falsch`)).status).toBe(401)
   // the password is said once, for a session: in an address it opens nothing
-  expect((await fetch(`${at + media}?key=${PASSWORD}`)).status).toBe(401)
+  expect((await fetch(`${at + media}&key=${PASSWORD}`)).status).toBe(401)
   const token = await tokenAt((path, init) => fetch(at + path, init), PASSWORD)
-  expect((await fetch(`${at + media}?key=${token}`)).status).toBe(200)
+  expect((await fetch(`${at + media}&key=${token}`)).status).toBe(200)
   // another website in the same browser
-  expect((await fetch(`${at + media}?key=${token}`, { headers: { origin: 'https://boese.example' } })).status).toBe(403)
+  expect((await fetch(`${at + media}&key=${token}`, { headers: { origin: 'https://boese.example' } })).status).toBe(403)
   for (const path of ['/dav/', '/mcp', '/oauth/token']) expect((await fetch(`${at}${path}?key=${token}`)).status).toBe(404)
   expect(existsSync(disk())).toBe(false)
 })
@@ -373,7 +374,7 @@ test('Ohne Cloud gibt es Abos und KI-Verbindung hier, mit Cloud nicht', async ()
   for (const g of ['window', 'document']) vi.stubGlobal(g, {})
   const { createApiKey } = await import('@/model/apiKeysEdit')
   vi.unstubAllGlobals()
-  const { secret } = await createApiKey(doc, 'anna', { title: 'Test', note: '', actsAs: 'anna', permissions: USUAL, expiresAt: Date.now() + 1e9 })
+  const { secret } = await createApiKey(doc, 'anna', { title: 'Test', note: '', permissions: USUAL, expiresAt: Date.now() + 1e9 })
   const update = encoding.createEncoder()
   for (const n of [0, 2]) encoding.writeVarUint(update, n)
   encoding.writeVarUint8Array(update, Y.encodeStateAsUpdate(doc))

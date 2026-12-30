@@ -82,9 +82,9 @@ test('Vor dem Verbinden wird nach der Version gefragt: mit einer anderen keine V
     expect([await heard(), upgrades]).toEqual(['99.0.0', 0])
     version = VERSION
     expect([await heard(), upgrades]).toEqual([VERSION, 1])
-    // a server from before there were versions
+    // a server from before there were versions counts as 1.0.0: with another first number than this one, so no connection either
     version = undefined
-    expect([await heard(), upgrades]).toEqual(['1.0.0', 2])
+    expect([await heard(), upgrades]).toEqual(['1.0.0', 1])
   } finally {
     server.close()
   }

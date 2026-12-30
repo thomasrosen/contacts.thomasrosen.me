@@ -5,7 +5,8 @@ import { getRoots, KIND, type YThing, type Direction, type YProp } from '../sche
 import { copySources } from '../sources'
 import { UNSET_CATEGORY, endKindOf, fittingCategories, categoryOf, defaultDir, categoryFits, type CategoryInfo } from './categories'
 import { nickOf } from './people'
-import { val, kindOf, isDeleted, createThing, isDateKey, dateOf, propsOf, dateVal, setDate, setVal, addProp, DATE_LABELS, propValue, setProp, getThing, displayName, collator, liveThings, type PropInit } from './things'
+import { intoAreas, isRouted, routed, saidAreas } from '../areas/route'
+import { areasOf, val, kindOf, isDeleted, createThing, isDateKey, dateOf, propsOf, dateVal, setDate, setVal, addProp, DATE_LABELS, propValue, setProp, getThing, displayName, collator, liveThings, type PropInit } from './things'
 
 // ---------------------------------------------------------------- links (connections)
 
@@ -186,7 +187,10 @@ function whileWriting<T>(doc: Y.Doc, name: string, fn: () => T): T {
   const at = () => {
     let gone = 0
     for (const d of t.deleteSet.clients.values()) gone += d.length
-    return `${Y.getState(doc.store, doc.clientID)}:${gone}`
+    // every area is written under a client id of its own (areas/route.ts)
+    let clock = Y.getState(doc.store, doc.clientID)
+    if (isRouted(doc)) for (const c of routed(doc).clients.values()) clock += Y.getState(doc.store, c)
+    return `${clock}:${gone}`
   }
   const now = at()
   let w = written.get(t)
@@ -246,14 +250,21 @@ export function dirRelative(l: Link, a: string): Direction {
   return l.dir === 'ab' ? 'ba' : 'ab'
 }
 
+/** The areas a new connection between two goes to: every area one of its two ends is in. */
+export const areasOfEnds = (doc: Y.Doc, from: string, to: string) => [...new Set([from, to].flatMap((id) => areasOf(getThing(doc, id))))]
+
+/** A new connection is in every area one of its two ends is in (and whoever looks may write), unless others were said (`intoAreas`). */
 export function addLink(doc: Y.Doc, user: string, from: string, to: string, category: string, dir: Direction = 'both') {
-  return createThing(doc, user, KIND.link, [
-    { key: 'from', value: from },
-    { key: 'to', value: to },
-    { key: 'category', value: category },
-    { key: 'dir', value: dir },
-    { key: 'note', value: '', text: true },
-  ])
+  const areas = saidAreas(doc) ?? areasOfEnds(doc, from, to)
+  return intoAreas(doc, areas, () =>
+    createThing(doc, user, KIND.link, [
+      { key: 'from', value: from },
+      { key: 'to', value: to },
+      { key: 'category', value: category },
+      { key: 'dir', value: dir },
+      { key: 'note', value: '', text: true },
+    ]),
+  )
 }
 
 /**

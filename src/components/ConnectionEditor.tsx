@@ -1,3 +1,4 @@
+import { ThingAreas } from '@/components/AreaPicker'
 import { tr } from '@/i18n'
 import { trx } from '@/i18n/rich'
 import { Notice } from '@/components/Notice'
@@ -80,6 +81,7 @@ function LinkCard({ l, a, b, aName, bName, single }: { l: Link; a: string; b: st
       <div className="flex items-center gap-2 px-3 py-2.5">
         <RemoveButton title={tr('connectionEditor.remove')} onClick={() => softDeleteThing(doc, user, l.id)} />
         <CategoryPicker className="min-w-0 flex-1" ends={[ka, kb]} value={l.category} onChange={(id) => setLinkCategory(doc, user, l, id)} />
+        <ThingAreas thing={getThing(doc, l.id)} about={tr('common.connection')} className="mx-0.5" />
       </div>
       {!single && (
         <DirectionRow

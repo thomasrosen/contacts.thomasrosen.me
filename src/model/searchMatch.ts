@@ -1,4 +1,6 @@
 import type * as Y from 'yjs'
+import { areaWords } from './areaNames'
+import { areasIn } from './areas/list'
 import { countryCodeOf } from './address'
 import { factPlaceNames, placeCalled } from './factPlaces'
 import type { Files, Inside, Node, SearchIndex } from './searchIndex'
@@ -65,7 +67,7 @@ export function knownNames(doc: Y.Doc, ix: SearchIndex): Known {
       return first && first.length > 3 && (list ??= [...names]).some((y) => Math.abs(y.length - first.length) < 3 && alikeness(first, y) > 0) ? 1 : 0
     }
   }
-  const known: Known = { who: longest(who), place: longest(places, (x) => x.length > 3 && !!(countryCodeOf(x) || placeCalled(doc, x))), label: longest(labels), relations }
+  const known: Known = { who: longest(who), place: longest(places, (x) => x.length > 3 && !!(countryCodeOf(x) || placeCalled(doc, x))), label: longest(labels), area: longest(new Set(areasIn(doc).flatMap((a) => areaWords(doc, a)))), relations }
   kept.set(ix, known)
   return known
 }

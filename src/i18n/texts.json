@@ -1328,6 +1328,14 @@
       "fr-FR": "Ajouter des sources",
       "it-IT": "Aggiungi fonti"
     },
+    "api.add-to-area": {
+      "de-DE": "Zu Bereich hinzufügen",
+      "en-GB": "Add to area",
+      "cs-CZ": "Přidat do oblasti",
+      "es-ES": "Añadir a un área",
+      "fr-FR": "Ajouter à un espace",
+      "it-IT": "Aggiungi a un’area"
+    },
     "api.add-transcript": {
       "de-DE": "Transkript hinzufügen",
       "en-GB": "Add transcript",
@@ -1375,6 +1383,14 @@
       "es-ES": "Leer calendario",
       "fr-FR": "Lire le calendrier",
       "it-IT": "Leggi calendario"
+    },
+    "api.change-area": {
+      "de-DE": "Bereich ändern",
+      "en-GB": "Change area",
+      "cs-CZ": "Změnit oblast",
+      "es-ES": "Cambiar área",
+      "fr-FR": "Modifier l’espace",
+      "it-IT": "Modifica area"
     },
     "api.change-connection": {
       "de-DE": "Verbindung ändern",
@@ -1488,6 +1504,14 @@
       "fr-FR": "Relier",
       "it-IT": "Collega"
     },
+    "api.create-area": {
+      "de-DE": "Bereich anlegen",
+      "en-GB": "Create area",
+      "cs-CZ": "Vytvořit oblast",
+      "es-ES": "Crear área",
+      "fr-FR": "Créer un espace",
+      "it-IT": "Crea area"
+    },
     "api.create-event": {
       "de-DE": "Event anlegen",
       "en-GB": "Create event",
@@ -1583,6 +1607,14 @@
       "es-ES": "Leer entrada",
       "fr-FR": "Lire l’entrée",
       "it-IT": "Leggi voce"
+    },
+    "api.get-areas-of": {
+      "de-DE": "Bereiche eines Eintrags ansehen",
+      "en-GB": "See the areas of an entry",
+      "cs-CZ": "Zobrazit oblasti záznamu",
+      "es-ES": "Ver las áreas de una entrada",
+      "fr-FR": "Voir les espaces d’une entrée",
+      "it-IT": "Vedi le aree di una voce"
     },
     "api.get-help": {
       "de-DE": "Hilfe lesen",
@@ -1680,6 +1712,14 @@
       "fr-FR": "Lister les entrées",
       "it-IT": "Elenca voci"
     },
+    "api.list-areas": {
+      "de-DE": "Bereiche auflisten",
+      "en-GB": "List areas",
+      "cs-CZ": "Vypsat oblasti",
+      "es-ES": "Listar áreas",
+      "fr-FR": "Lister les espaces",
+      "it-IT": "Elenca aree"
+    },
     "api.list-media": {
       "de-DE": "Fotos und Dateien auflisten",
       "en-GB": "List photos and files",
@@ -1759,6 +1799,14 @@
       "es-ES": "Leer parentesco",
       "fr-FR": "Lire le lien de parenté",
       "it-IT": "Leggi parentela"
+    },
+    "api.remove-area-member": {
+      "de-DE": "Aus dem Bereich nehmen",
+      "en-GB": "Remove from area",
+      "cs-CZ": "Odebrat z oblasti",
+      "es-ES": "Quitar del área",
+      "fr-FR": "Retirer de l’espace",
+      "it-IT": "Rimuovi dall’area"
     },
     "api.remove-field": {
       "de-DE": "Feld entfernen",
@@ -1848,6 +1896,14 @@
       "fr-FR": "Rechercher",
       "it-IT": "Cerca"
     },
+    "api.set-area-member": {
+      "de-DE": "Rolle im Bereich setzen",
+      "en-GB": "Set role in area",
+      "cs-CZ": "Nastavit roli v oblasti",
+      "es-ES": "Fijar rol en el área",
+      "fr-FR": "Définir le rôle dans l’espace",
+      "it-IT": "Imposta ruolo nell’area"
+    },
     "api.set-core": {
       "de-DE": "Zu den eigenen Leuten zählen",
       "en-GB": "Set core member",
@@ -1879,6 +1935,14 @@
       "es-ES": "Leer estadísticas",
       "fr-FR": "Lire les statistiques",
       "it-IT": "Leggi statistiche"
+    },
+    "api.take-out-of-area": {
+      "de-DE": "Aus Bereich herausnehmen",
+      "en-GB": "Take out of area",
+      "cs-CZ": "Vyjmout z oblasti",
+      "es-ES": "Sacar de un área",
+      "fr-FR": "Retirer d’un espace",
+      "it-IT": "Togli da un’area"
     },
     "api.translate-name": {
       "de-DE": "Bezeichnung übersetzen",
@@ -3541,6 +3605,393 @@
       "es-ES": "Número con m o km",
       "fr-FR": "Nombre avec m ou km",
       "it-IT": "Numero con m o km"
+    },
+    "areas.about": {
+      "de-DE": "Diese Personen sehen, was hier steht.",
+      "en-GB": "These people see what is here.",
+      "cs-CZ": "Co tu je, vidí tyto osoby.",
+      "es-ES": "Estas personas ven lo que hay aquí.",
+      "fr-FR": "Ces personnes voient ce qui est ici.",
+      "it-IT": "Queste persone vedono ciò che c’è qui."
+    },
+    "areas.add": {
+      "de-DE": "Bereich hinzufügen",
+      "en-GB": "Add Area",
+      "cs-CZ": "Přidat oblast",
+      "es-ES": "Añadir área",
+      "fr-FR": "Ajouter un espace",
+      "it-IT": "Aggiungi area"
+    },
+    "areas.add-new": {
+      "de-DE": "Neuer Bereich",
+      "en-GB": "New Area",
+      "cs-CZ": "Nová oblast",
+      "es-ES": "Área nueva",
+      "fr-FR": "Nouvel espace",
+      "it-IT": "Nuova area"
+    },
+    "areas.add-to": {
+      "de-DE": "Zu Bereich hinzufügen",
+      "en-GB": "Add to Area",
+      "cs-CZ": "Přidat do oblasti",
+      "es-ES": "Añadir a un área",
+      "fr-FR": "Ajouter à un espace",
+      "it-IT": "Aggiungi a un’area"
+    },
+    "areas.color": {
+      "de-DE": "Farbe",
+      "en-GB": "Colour",
+      "cs-CZ": "Barva",
+      "es-ES": "Color",
+      "fr-FR": "Couleur",
+      "it-IT": "Colore"
+    },
+    "areas.create": {
+      "de-DE": "Bereich anlegen",
+      "en-GB": "Create Area",
+      "cs-CZ": "Vytvořit oblast",
+      "es-ES": "Crear área",
+      "fr-FR": "Créer l’espace",
+      "it-IT": "Crea area"
+    },
+    "areas.first": {
+      "de-DE": "Adressbuch",
+      "en-GB": "Address Book",
+      "cs-CZ": "Adresář",
+      "es-ES": "Agenda",
+      "fr-FR": "Carnet d’adresses",
+      "it-IT": "Rubrica"
+    },
+    "areas.first-about": {
+      "de-DE": "Hier liegt alles, was es vor den Bereichen gab.",
+      "en-GB": "Everything from before there were areas is here.",
+      "cs-CZ": "Tady je vše, co existovalo před oblastmi.",
+      "es-ES": "Aquí está todo lo que había antes de las áreas.",
+      "fr-FR": "Tout ce qui existait avant les espaces se trouve ici.",
+      "it-IT": "Qui c’è tutto ciò che esisteva prima delle aree."
+    },
+    "areas.id": {
+      "de-DE": "ID des Bereichs",
+      "en-GB": "ID of the area",
+      "cs-CZ": "ID oblasti",
+      "es-ES": "ID del área",
+      "fr-FR": "ID de l’espace",
+      "it-IT": "ID dell’area"
+    },
+    "areas.list-about": {
+      "de-DE": "Alles, was eingetragen ist, liegt in einem Bereich. Was darin steht, sehen die Personen des Bereichs.",
+      "en-GB": "Everything that is entered lies in an area. What is in it is seen by the people of the area.",
+      "cs-CZ": "Vše, co je zapsáno, leží v nějaké oblasti. Co v ní je, vidí osoby této oblasti.",
+      "es-ES": "Todo lo que se anota está en un área. Lo que hay en ella lo ven las personas del área.",
+      "fr-FR": "Tout ce qui est saisi se trouve dans un espace. Ce qu’il contient est vu par les personnes de l’espace.",
+      "it-IT": "Tutto ciò che viene inserito sta in un’area. Solo le persone di un’area vedono che cosa contiene."
+    },
+    "areas.member-add": {
+      "de-DE": "Person hinzufügen",
+      "en-GB": "Add Person",
+      "cs-CZ": "Přidat osobu",
+      "es-ES": "Añadir persona",
+      "fr-FR": "Ajouter une personne",
+      "it-IT": "Aggiungi persona"
+    },
+    "areas.member-remove": {
+      "de-DE": "Aus dem Bereich nehmen",
+      "en-GB": "Remove from Area",
+      "cs-CZ": "Odebrat z oblasti",
+      "es-ES": "Quitar del área",
+      "fr-FR": "Retirer de l’espace",
+      "it-IT": "Rimuovi dall’area"
+    },
+    "areas.name": {
+      "de-DE": "Name",
+      "en-GB": "Name",
+      "cs-CZ": "Název",
+      "es-ES": "Nombre",
+      "fr-FR": "Nom",
+      "it-IT": "Nome"
+    },
+    "areas.needs-moderator": {
+      "de-DE": "Mindestens eine Person muss den Bereich moderieren.",
+      "en-GB": "At least one person has to moderate the area.",
+      "cs-CZ": "Oblast musí moderovat alespoň jedna osoba.",
+      "es-ES": "Al menos una persona tiene que moderar el área.",
+      "fr-FR": "Au moins une personne doit modérer l’espace.",
+      "it-IT": "Almeno una persona deve moderare l’area."
+    },
+    "areas.new-about": {
+      "de-DE": "Du moderierst den Bereich. Wen du hier hinzufügst, sieht von Anfang an, was darin steht.",
+      "en-GB": "You moderate the area. Whoever you add here sees what is in it from the start.",
+      "cs-CZ": "Oblast moderuješ ty. Koho sem přidáš, vidí od začátku, co v ní je.",
+      "es-ES": "Tú moderas el área. A quien añadas aquí ve desde el principio lo que hay en ella.",
+      "fr-FR": "Tu modères l’espace. Les personnes que tu ajoutes ici voient dès le début ce qu’il contient.",
+      "it-IT": "Sei tu a moderare l’area. Chi aggiungi qui vede fin dall’inizio ciò che contiene."
+    },
+    "areas.new-in": {
+      "de-DE": "Neu in {names}",
+      "en-GB": "New in {names}",
+      "cs-CZ": "Nové v: {names}",
+      "es-ES": "Nuevo en {names}",
+      "fr-FR": "Nouveau dans {names}",
+      "it-IT": "Nuovo in {names}"
+    },
+    "areas.new-with": {
+      "de-DE": "Kommt gleich mit hinein: {what}",
+      "en-GB": "Goes into it right away: {what}",
+      "cs-CZ": "Hned do ní přijde: {what}",
+      "es-ES": "Entra en ella enseguida: {what}",
+      "fr-FR": "Y entre tout de suite : {what}",
+      "it-IT": "Entra subito nell’area: {what}"
+    },
+    "areas.no-account": {
+      "de-DE": "Kein Konto",
+      "en-GB": "No account",
+      "cs-CZ": "Bez účtu",
+      "es-ES": "Sin cuenta",
+      "fr-FR": "Pas de compte",
+      "it-IT": "Nessun account"
+    },
+    "areas.note-entry": {
+      "de-DE": "Du kannst hier eintragen und ändern. Herausnehmen kann das, wer es eingetragen hat oder den Bereich moderiert.",
+      "en-GB": "You can add and change here. This can be taken out by whoever entered it or moderates the area.",
+      "cs-CZ": "Tady můžeš zapisovat a měnit. Odebrat to může ten, kdo to zapsal, nebo kdo oblast moderuje.",
+      "es-ES": "Aquí puedes añadir y cambiar. Esto lo puede quitar quien lo anotó o quien modera el área.",
+      "fr-FR": "Ici, tu peux ajouter et modifier. Seule la personne qui l’a saisi ou qui modère l’espace peut le retirer.",
+      "it-IT": "Qui puoi aggiungere e modificare. Può toglierlo chi l’ha inserito o chi modera l’area."
+    },
+    "areas.note-merge": {
+      "de-DE": "Zusammenführen kann nur, wer das ganze Adressbuch verwaltet.",
+      "en-GB": "Merging is only for whoever manages the whole address book.",
+      "cs-CZ": "Sloučit může jen ten, kdo spravuje celý adresář.",
+      "es-ES": "Solo puede combinar quien administra toda la agenda.",
+      "fr-FR": "Seule la personne qui gère tout le carnet d’adresses peut fusionner.",
+      "it-IT": "Può unire solo chi gestisce l’intera rubrica."
+    },
+    "areas.note-refused": {
+      "de-DE": "Der Server hat eine Änderung nicht angenommen. Bis dieses Gerät neu geladen ist, kommt von hier nichts mehr an.",
+      "en-GB": "The server did not accept a change. Until this device is reloaded, nothing more from here arrives.",
+      "cs-CZ": "Server jednu změnu nepřijal. Dokud se toto zařízení nenačte znovu, nic dalšího odsud nedorazí.",
+      "es-ES": "El servidor no ha aceptado un cambio. Hasta que este dispositivo se recargue, no llega nada más desde aquí.",
+      "fr-FR": "Le serveur n’a pas accepté une modification. Tant que cet appareil n’est pas rechargé, plus rien n’arrive d’ici.",
+      "it-IT": "Il server non ha accettato una modifica. Finché questo dispositivo non viene ricaricato, da qui non arriva più nulla."
+    },
+    "areas.note-thing": {
+      "de-DE": "Löschen geht nur, wenn du alles herausnehmen darfst, was dazu eingetragen ist.",
+      "en-GB": "This can only be deleted if you may take out everything that is entered about it.",
+      "cs-CZ": "Smazat to lze, jen když smíš odebrat vše, co je k tomu zapsáno.",
+      "es-ES": "Solo se puede eliminar si puedes quitar todo lo que hay anotado sobre ello.",
+      "fr-FR": "La suppression n’est possible que si tu peux retirer tout ce qui est saisi à ce sujet.",
+      "it-IT": "Si può eliminare solo se puoi togliere tutto ciò che è inserito al riguardo."
+    },
+    "areas.own": {
+      "de-DE": "Mein Bereich",
+      "en-GB": "My Area",
+      "cs-CZ": "Moje oblast",
+      "es-ES": "Mi área",
+      "fr-FR": "Mon espace",
+      "it-IT": "La mia area"
+    },
+    "areas.own-about": {
+      "de-DE": "Für das, was erst einmal niemand sonst sehen soll. Wen du hinzufügst, sieht es auch.",
+      "en-GB": "For what nobody else should see for now. Whoever you add sees it too.",
+      "cs-CZ": "Pro to, co zatím nemá vidět nikdo další. Koho přidáš, uvidí to také.",
+      "es-ES": "Para lo que de momento no debe ver nadie más. A quien añadas también lo verá.",
+      "fr-FR": "Pour ce que personne d’autre ne doit voir pour l’instant. Les personnes que tu ajoutes le voient aussi.",
+      "it-IT": "Per ciò che per ora nessun altro deve vedere. Chi aggiungi lo vede a sua volta."
+    },
+    "areas.own-of": {
+      "de-DE": "Bereich von {name}",
+      "en-GB": "{name}’s Area",
+      "cs-CZ": "Oblast: {name}",
+      "es-ES": "Área de {name}",
+      "fr-FR": "Espace de {name}",
+      "it-IT": "Area di {name}"
+    },
+    "areas.people": {
+      "de-DE": "Personen",
+      "en-GB": "People",
+      "cs-CZ": "Osoby",
+      "es-ES": "Personas",
+      "fr-FR": "Personnes",
+      "it-IT": "Persone"
+    },
+    "areas.pick": {
+      "de-DE": "Bereiche: {names}",
+      "en-GB": "Areas: {names}",
+      "cs-CZ": "Oblasti: {names}",
+      "es-ES": "Áreas: {names}",
+      "fr-FR": "Espaces : {names}",
+      "it-IT": "Aree: {names}"
+    },
+    "areas.pick-all": {
+      "de-DE": "Alles, was zu {name} eingetragen ist",
+      "en-GB": "Everything that is entered about {name}",
+      "cs-CZ": "Vše, co je zapsáno k: {name}",
+      "es-ES": "Todo lo anotado sobre {name}",
+      "fr-FR": "Tout ce qui est saisi sur {name}",
+      "it-IT": "Tutto ciò che è inserito su {name}"
+    },
+    "areas.pick-last": {
+      "de-DE": "In einem Bereich bleibt es immer. Löschen nimmt es überall heraus.",
+      "en-GB": "It always stays in one area. Deleting takes it out everywhere.",
+      "cs-CZ": "V jedné oblasti zůstává vždy. Smazáním zmizí ze všech.",
+      "es-ES": "Siempre se queda en un área. Al eliminarlo sale de todas.",
+      "fr-FR": "Cela reste toujours dans un espace. Supprimer le retire partout.",
+      "it-IT": "Resta sempre in un’area. Eliminandolo esce da tutte."
+    },
+    "areas.pick-new": {
+      "de-DE": "Die ersten Einträge kommen in",
+      "en-GB": "First Entries Go To",
+      "cs-CZ": "První záznamy jdou do",
+      "es-ES": "Lo primero va a",
+      "fr-FR": "Les premières saisies vont dans",
+      "it-IT": "Le prime voci vanno in"
+    },
+    "areas.role-moderate": {
+      "de-DE": "Moderieren",
+      "en-GB": "Moderate",
+      "cs-CZ": "Moderovat",
+      "es-ES": "Moderar",
+      "fr-FR": "Modérer",
+      "it-IT": "Moderare"
+    },
+    "areas.role-moderate-about": {
+      "de-DE": "Nimmt auch heraus, was andere eingetragen haben. Ändert Name und Farbe und bestimmt, wer dabei ist.",
+      "en-GB": "Also takes out what others entered. Changes name and colour and decides who is in the area.",
+      "cs-CZ": "Odebírá i to, co zapsali ostatní. Mění název a barvu a určuje, kdo do oblasti patří.",
+      "es-ES": "También quita lo que anotaron otras personas. Cambia el nombre y el color y decide quién está en el área.",
+      "fr-FR": "Retire aussi ce que d’autres ont saisi. Modifie le nom et la couleur et décide qui fait partie de l’espace.",
+      "it-IT": "Toglie anche ciò che hanno inserito altre persone. Cambia nome e colore e decide chi fa parte dell’area."
+    },
+    "areas.role-of": {
+      "de-DE": "Rolle von {name}",
+      "en-GB": "Role of {name}",
+      "cs-CZ": "Role: {name}",
+      "es-ES": "Rol de {name}",
+      "fr-FR": "Rôle de {name}",
+      "it-IT": "Ruolo di {name}"
+    },
+    "areas.role-read": {
+      "de-DE": "Lesen",
+      "en-GB": "Read",
+      "cs-CZ": "Číst",
+      "es-ES": "Leer",
+      "fr-FR": "Lire",
+      "it-IT": "Leggere"
+    },
+    "areas.role-read-about": {
+      "de-DE": "Sieht alles im Bereich, ändert nichts.",
+      "en-GB": "Sees everything in the area, changes nothing.",
+      "cs-CZ": "Vidí vše v oblasti, nic nemění.",
+      "es-ES": "Ve todo lo del área, no cambia nada.",
+      "fr-FR": "Voit tout dans l’espace, ne modifie rien.",
+      "it-IT": "Vede tutto nell’area, non modifica nulla."
+    },
+    "areas.role-write": {
+      "de-DE": "Bearbeiten",
+      "en-GB": "Edit",
+      "cs-CZ": "Upravovat",
+      "es-ES": "Editar",
+      "fr-FR": "Modifier",
+      "it-IT": "Modificare"
+    },
+    "areas.role-write-about": {
+      "de-DE": "Trägt ein und ändert. Nimmt nur heraus, was selbst eingetragen wurde.",
+      "en-GB": "Adds and changes. Only takes out what they entered themselves.",
+      "cs-CZ": "Zapisuje a mění. Odebírá jen to, co sám/sama zapsal/a.",
+      "es-ES": "Añade y cambia. Solo quita lo que anotó por su cuenta.",
+      "fr-FR": "Ajoute et modifie. Ne retire que ce qu’elle a saisi elle-même.",
+      "it-IT": "Aggiunge e modifica. Toglie solo ciò che ha inserito di persona."
+    },
+    "areas.roles": {
+      "de-DE": "Rollen",
+      "en-GB": "Roles",
+      "cs-CZ": "Role",
+      "es-ES": "Roles",
+      "fr-FR": "Rôles",
+      "it-IT": "Ruoli"
+    },
+    "areas.row": {
+      "de-DE": {
+        "one": "{role} · {n} Person",
+        "other": "{role} · {n} Personen"
+      },
+      "en-GB": {
+        "one": "{role} · {n} person",
+        "other": "{role} · {n} people"
+      },
+      "cs-CZ": {
+        "one": "{role} · {n} osoba",
+        "few": "{role} · {n} osoby",
+        "other": "{role} · {n} osob"
+      },
+      "es-ES": {
+        "one": "{role} · {n} persona",
+        "other": "{role} · {n} personas"
+      },
+      "fr-FR": {
+        "one": "{role} · {n} personne",
+        "other": "{role} · {n} personnes"
+      },
+      "it-IT": {
+        "one": "{role} · {n} persona",
+        "other": "{role} · {n} persone"
+      }
+    },
+    "areas.things-n": {
+      "de-DE": "Kontakte, Orte, Termine und anderes darin: {n}",
+      "en-GB": "Contacts, places, events and more in it: {n}",
+      "cs-CZ": "Kontakty, místa, události a další v ní: {n}",
+      "es-ES": "Contactos, lugares, eventos y más en ella: {n}",
+      "fr-FR": "Contacts, lieux, évènements et autres dans cet espace : {n}",
+      "it-IT": "Contatti, luoghi, eventi e altro al suo interno: {n}"
+    },
+    "areas.title": {
+      "de-DE": "Bereiche",
+      "en-GB": "Areas",
+      "cs-CZ": "Oblasti",
+      "es-ES": "Áreas",
+      "fr-FR": "Espaces",
+      "it-IT": "Aree"
+    },
+    "areas.unnamed": {
+      "de-DE": "Ohne Namen",
+      "en-GB": "Untitled",
+      "cs-CZ": "Bez názvu",
+      "es-ES": "Sin nombre",
+      "fr-FR": "Sans nom",
+      "it-IT": "Senza nome"
+    },
+    "areas.work-in": {
+      "de-DE": "Neues kommt in",
+      "en-GB": "New Entries Go To",
+      "cs-CZ": "Nové záznamy jdou do",
+      "es-ES": "Lo nuevo va a",
+      "fr-FR": "Les nouveautés vont dans",
+      "it-IT": "Le novità vanno in"
+    },
+    "areas.work-in-about": {
+      "de-DE": "Einträge zu jemandem, der schon in einem anderen Bereich steht, bleiben dort.",
+      "en-GB": "Entries about somebody who is in another area already stay there.",
+      "cs-CZ": "Záznamy o někom, kdo už je v jiné oblasti, zůstávají tam.",
+      "es-ES": "Lo que se anota sobre alguien que ya está en otra área se queda allí.",
+      "fr-FR": "Ce qui est saisi sur une personne déjà présente dans un autre espace y reste.",
+      "it-IT": "Ciò che viene inserito su qualcuno che è già in un’altra area resta lì."
+    },
+    "areas.you": {
+      "de-DE": "Du",
+      "en-GB": "You",
+      "cs-CZ": "Ty",
+      "es-ES": "Tú",
+      "fr-FR": "Toi",
+      "it-IT": "Tu"
+    },
+    "areas.yours": {
+      "de-DE": "Deine Rolle: {role}",
+      "en-GB": "Your role: {role}",
+      "cs-CZ": "Tvoje role: {role}",
+      "es-ES": "Tu rol: {role}",
+      "fr-FR": "Ton rôle : {role}",
+      "it-IT": "Il tuo ruolo: {role}"
     },
     "audio.back-15": {
       "de-DE": "15 Sekunden zurück",
@@ -11717,6 +12168,14 @@
       "fr-FR": "Rues",
       "it-IT": "Vie"
     },
+    "graph.area-only": {
+      "de-DE": "Mit der Wahltaste: nur dieser Bereich",
+      "en-GB": "With the Option key: only this area",
+      "cs-CZ": "S klávesou Option: jen tato oblast",
+      "es-ES": "Con la tecla Opción: solo esta área",
+      "fr-FR": "Avec la touche Option : seulement cet espace",
+      "it-IT": "Con il tasto Opzione: solo quest’area"
+    },
     "graph.around": {
       "de-DE": "rund um {x}",
       "en-GB": "around {x}",
@@ -17176,6 +17635,14 @@
       "fr-FR": "Ouvrir à côté",
       "it-IT": "Apri a fianco"
     },
+    "personActions.open-together": {
+      "de-DE": "Zusammen öffnen",
+      "en-GB": "Open Together",
+      "cs-CZ": "Otevřít společně",
+      "es-ES": "Abrir juntos",
+      "fr-FR": "Ouvrir ensemble",
+      "it-IT": "Apri insieme"
+    },
     "personActions.select-all": {
       "de-DE": "Alle auswählen",
       "en-GB": "Select All",
@@ -19955,6 +20422,14 @@
       "fr-FR": "{a} à {b} ans",
       "it-IT": "{a}-{b} anni"
     },
+    "searchSays.area": {
+      "de-DE": "im Bereich {x}",
+      "en-GB": "in area {x}",
+      "cs-CZ": "v oblasti {x}",
+      "es-ES": "en el área {x}",
+      "fr-FR": "dans l’espace {x}",
+      "it-IT": "nell’area {x}"
+    },
     "searchSays.at-time": {
       "de-DE": "{day} {time} Uhr",
       "en-GB": "{day} {time}",
@@ -20394,6 +20869,14 @@
       "es-ES": "y, e, &",
       "fr-FR": "et, &",
       "it-IT": "e, ed, &"
+    },
+    "searchWords.area": {
+      "de-DE": "bereich, im bereich, in bereich, aus bereich, aus dem bereich, in dem bereich",
+      "en-GB": "area, in area, in the area, from area, from the area",
+      "cs-CZ": "oblast, v oblasti, z oblasti",
+      "es-ES": "área, en el área, del área",
+      "fr-FR": "espace, dans l’espace, de l’espace",
+      "it-IT": "area, nell’area, dell’area"
     },
     "searchWords.around": {
       "de-DE": "um, im umkreis von, rund um, von, entfernt von, um herum",
@@ -21525,6 +22008,14 @@
       "es-ES": "Copia de seguridad fusionada",
       "fr-FR": "Sauvegarde fusionnée",
       "it-IT": "Backup unito"
+    },
+    "settings.backup-old": {
+      "de-DE": "Diese Sicherung ist aus einer Version vor den Bereichen. Sie lässt sich hier nicht einspielen.",
+      "en-GB": "This backup is from a version before there were areas. It can’t be put back in here.",
+      "cs-CZ": "Tato záloha je z verze před oblastmi. Tady ji nelze nahrát zpět.",
+      "es-ES": "Esta copia es de una versión anterior a las áreas. Aquí no se puede volver a cargar.",
+      "fr-FR": "Cette sauvegarde vient d’une version d’avant les espaces. Elle ne peut pas être réimportée ici.",
+      "it-IT": "Questo backup è di una versione precedente alle aree. Qui non si può reinserire."
     },
     "settings.backups-about": {
       "de-DE": "Täglich ein Backup; behalten werden die letzten 7 Tage, 4 Wochen, 12 Monate und je eins pro Jahr. Backups können nicht gelöscht werden.",

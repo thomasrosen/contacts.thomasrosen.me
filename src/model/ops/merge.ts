@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { checkTakeOutThing, managesAll, NotYours } from '../areas/takeOut'
 import { extraOf } from '../address'
 import { getRoots, KIND, type YThing, type YProp } from '../schema'
 import { copySources } from '../sources'
@@ -37,6 +38,7 @@ function copyProps(from: YThing, to: YThing, user: string) {
  * unioned (exact duplicates skipped), photos and links move over; the others go to the trash.
  */
 export function mergeThings(doc: Y.Doc, user: string, ids: string[]) {
+  if (!managesAll(doc)) throw new NotYours('merge')
   const { things, core } = getRoots(doc)
   const sorted = [...ids].sort((a, b) => ((things.get(a)?.get('createdAt') as number) ?? 0) - ((things.get(b)?.get('createdAt') as number) ?? 0))
   const target = sorted[0]
@@ -99,6 +101,7 @@ export function mergeThings(doc: Y.Doc, user: string, ids: string[]) {
 export function restoreThing(doc: Y.Doc, user: string, id: string, snapshot: YThing) {
   const t = getThing(doc, id)
   if (!t) return
+  checkTakeOutThing(t)
   doc.transact(() => {
     for (const [, p] of propsOf(t)) {
       p.set('deletedAt', Date.now())

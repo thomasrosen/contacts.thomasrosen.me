@@ -1,5 +1,7 @@
 import type * as Y from 'yjs'
 import { hasParts, matchesFacet, type AddressParts } from './address'
+import { areasCalled } from './areaNames'
+import { MAIN } from './areas/scope'
 import { alikeness, CLOSE, either, LEAST, scores, type Inside, type Node, type SearchIndex } from './searchIndex'
 import { endOf, eventOf, splitWhen } from './events'
 import { asPlace, factPlace, isPlaceId, placeCalled, type FactPlace } from './factPlaces'
@@ -7,7 +9,7 @@ import { idsIn, mediaIn } from './facts'
 import { familyMembers } from './kinship'
 import { docKind, isDocument, isNote, isPicture, isVideo, sortTime, takenAt, type Media } from './media'
 import { labelWords, labelsOn } from './mediaLabels'
-import { addressTypeOf, categoryOf, collator, dateWithLabel, getThing, isPassing, linkEnded, linksOf, nickOf, propsOf, propValue, resolveWho, val } from './ops'
+import { addressTypeOf, areasOf, categoryOf, collator, dateWithLabel, getThing, isPassing, linkEnded, linksOf, nickOf, propsOf, propValue, resolveWho, val } from './ops'
 import { parseDateParts, periodRange } from './period'
 import { hasColor, parseColor } from './photoColors'
 import { distance } from './geoData'
@@ -277,6 +279,11 @@ function condition(doc: Y.Doc, ix: SearchIndex, { key, values }: Leaf, at: ((t: 
     case 'color': return each((v) => {
       const hex = parseColor(v.startsWith('#') ? v : `#${v}`)
       return (n) => Number(!!hex && !!n.media && hasColor(n.media.props.colors, hex))
+    })
+    case 'area': return each((v) => {
+      // photos and files do not know areas yet: they are in the first one
+      const which = new Set(areasCalled(doc, v)), has = (t: YThing | undefined) => areasOf(t).some((a) => which.has(a))
+      return (n) => Number(n.media ? which.has(MAIN) : n.day ? n.day.who.some((id) => has(getThing(doc, id))) : has(n.t))
     })
     case 'sort': return () => YES
   }

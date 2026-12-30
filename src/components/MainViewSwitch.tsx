@@ -1,21 +1,14 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { BarChart, BookUser, Building, CalendarDays, CalendarPlus, Check, ChefHat, ChevronDown, Ellipsis, FilePlus, Files, FileUp, Globe, Handyman, ImagePlus, Images, Lightbulb, MapPinned, MapPinPlus, MessageSquareText, Mic, Network, PanelLeftClose, PanelLeftOpen, Plus, Search, StickyNote, Tree, UserPlus } from '@/components/icons'
+import { BarChart, BookUser, Building, CalendarDays, Check, ChefHat, ChevronDown, Ellipsis, Files, Globe, Images, Lightbulb, MapPinned, MessageSquareText, Network, PanelLeftClose, PanelLeftOpen, Plus, Search, StickyNote, Tree } from '@/components/icons'
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp, type MainView, type Selection } from '@/context'
 import { FONT_FAMILY, textWidth } from '@/lib/textWidth'
 import { cn } from '@/lib/utils'
-import { createEvent } from '@/model/events'
-import { createThing } from '@/model/ops'
-import { KIND } from '@/model/schema'
-import { useUi } from '@/state/ui'
 import { Segmented } from './calendar/segmented'
 import { StepsButton } from './photo/Steps'
-import { newComment } from './comments/commenting'
-import { newGuide, newRecording, newText, pickDocuments } from './doc/add'
-import { pickPhotos } from './pickPhotos'
-import { PlaceAddDialog } from './PlaceAdd'
+import { AddItems } from './AddItems'
 import { EditPageButton, MainNav, STEPS_WIDTH } from './SheetNav'
 
 /** In the order of the menu; neighbours with the same `group` stand together under its name. */
@@ -96,47 +89,16 @@ function ViewSwitch({ className }: { className?: string }) {
 
 /** Something new: what the open view is about comes first. */
 function AddMenu({ className, label }: { className?: string; /** says what it does, where there is room */ label?: boolean }) {
-  const { doc, user, select, mainView } = useApp()
-  const [placeOpen, setPlaceOpen] = useState(false)
-  const thing = (kind: string) => () => {
-    // a filtered list would not show it
-    useUi.getState().set({ view: 'all', listView: 'all' })
-    const id = createThing(doc, user, kind)
-    useUi.getState().set({ editThing: id })
-    select({ kind: 'things', ids: [id] })
-  }
-  const items = [
-    { key: '', label: tr('common.person'), icon: UserPlus, add: thing(KIND.person) },
-    { key: 'orgs', label: tr('common.org'), icon: Building, add: thing(KIND.org) },
-    { key: 'photos', label: tr('common.photos'), icon: ImagePlus, add: () => pickPhotos(user) },
-    { key: 'documents', label: tr('common.file'), icon: FileUp, add: () => pickDocuments(user) },
-    { key: 'documents', label: tr('common.text'), icon: FilePlus, add: () => void newText(user) },
-    { key: mainView === 'recipes' ? 'recipes' : 'documents', label: tr('guide.recipe'), icon: ChefHat, add: () => void newGuide('recipe', user) },
-    { key: 'documents', label: tr('guide.howto'), icon: Handyman, add: () => void newGuide('howto', user) },
-    { key: mainView === 'notes' ? 'notes' : 'documents', label: tr('common.note'), icon: StickyNote, add: (e: React.MouseEvent) => newComment({ on: '' }, e.currentTarget.getBoundingClientRect()) },
-    { key: 'documents', label: tr('common.recording'), icon: Mic, add: () => void newRecording(user) },
-    { key: 'events', label: tr('common.event'), icon: CalendarPlus, add: () => select({ kind: 'event', id: createEvent(doc, user) }) },
-    { key: 'places', label: tr('common.place'), icon: MapPinPlus, add: () => setPlaceOpen(true) },
-  ]
-  const here = mainView === 'map' ? 'places' : mainView
-  items.sort((a, b) => Number(b.key === here) - Number(a.key === here))
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<GlassButton />} className={cn('size-11', className)} title={tr('views.add')} aria-label={tr('views.add')}>
-          <Plus className="size-6" />
-          {label && <span className="ml-1.5 text-base font-medium @max-4xl/bar:hidden">{tr('views.add')}</span>}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52">
-          {items.map((i) => (
-            <MenuItem key={i.label} onClick={i.add}>
-              <i.icon /> {i.label}
-            </MenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {placeOpen && <PlaceAddDialog onClose={() => setPlaceOpen(false)} />}
-    </>
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<GlassButton />} className={cn('size-11', className)} title={tr('views.add')} aria-label={tr('views.add')}>
+        <Plus className="size-6" />
+        {label && <span className="ml-1.5 text-base font-medium @max-4xl/bar:hidden">{tr('views.add')}</span>}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <AddItems />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

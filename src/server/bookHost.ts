@@ -36,6 +36,8 @@ export type BookHost = {
   copies?: number
   /** all of it or nothing */
   transaction: <T>(f: () => T) => T
+  /** A copy of the whole database, kept for good, before something is done to all of it. Only where it is a file. `why`: for its name. */
+  aside?: (why: string) => void
   /**
    * Done once everything written so far is safe, also if the server is stopped in the middle of the request. Only
    * where that is not so by itself: Cloudflare keeps what a request writes together until it waits for something.

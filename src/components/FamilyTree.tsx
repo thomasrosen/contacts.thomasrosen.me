@@ -1,3 +1,4 @@
+import { AddItems } from '@/components/AddItems'
 import { GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
@@ -17,11 +18,12 @@ import { emphasisOf, isNear, type Emphasis } from '@/model/treeWay'
 import { throttledSave, useUi, type TreeCam } from '@/state/ui'
 import { DrawingPicker } from './DrawingPicker'
 import { SwitchRow } from './calendar/setting-row'
-import { filterActive, filteredIds } from '@/model/filter'
+import { areasAsked, filterActive, filteredIds } from '@/model/filter'
 import { controlColumn, toolbarRight } from './MainViewSwitch'
 import { FilterGroup, FilterOptions, OptionText } from './Search'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
+import { Choosing } from './Choosing'
 import { TreeExportMenu } from './TreeExportMenu'
 import { TreeAdd, type Adding } from './TreeAdd'
 import { treeFocus } from './treeFocus'
@@ -129,7 +131,7 @@ export function FamilyTree() {
     const { x, y } = shiftRef.current
     saveCamera({ k: c.k, x: c.x + x * c.k, y: c.y + y * c.k, family: familyId } satisfies TreeCam)
   }, [familyId])
-  const { ref, size, cam, camRef, animate, setCam, view, centre: focus, zoomAt, cancel, transform, handlers } = usePanZoom(useUi.getState().treeCamera, save)
+  const { ref, markRef, size, cam, camRef, animate, setCam, view, centre: focus, zoomAt, cancel, transform, handlers } = usePanZoom(useUi.getState().treeCamera, save)
 
   /** All of the family, however small; `readable`: only if one can read it then, else its top, or you if you're in it. */
   const fit = (animated = true, readable = false) => {
@@ -242,8 +244,10 @@ export function FamilyTree() {
   return (
     <PersonContextMenu
       resolve={(e) => {
-        const id = pointOf(e)?.target?.closest<HTMLElement>('[data-person]')?.dataset.person
-        return id ? [id] : null
+        const el = pointOf(e)?.target, id = el?.closest<HTMLElement>('[data-person]')?.dataset.person
+        if (id) return [id]
+        // the background: something new, in the areas that are asked for
+        return el && !el.closest('[data-tree-ui],button,a,input') ? { ids: [], top: <AddItems into={areasAsked(doc, filter)} /> } : null
       }}
       onOpen={cancel}
       extra={addItems}
@@ -253,6 +257,7 @@ export function FamilyTree() {
         className="relative h-full w-full touch-none overflow-clip select-none"
         {...handlers}
       >
+        <Choosing ref={markRef} />
         {layout ? (
           <>
             <div

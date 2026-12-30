@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { inArea, MAIN, OBJECTS } from '../model/areas/scope'
 import { getRoots, type Word, type YThing } from '../model/schema'
 
 /*
@@ -46,19 +47,19 @@ export function joining(own: Iterable<Uint8Array>, other: Uint8Array[]): Uint8Ar
       changed = true
     }
     all.transact(() => {
-      for (const id of apart('things', mine, theirs)) {
+      for (const id of apart(OBJECTS, mine, theirs)) {
         const x = a.things.get(id)!, y = b.things.get(id)!, keep = mineCounts(x, y) ? x : y
         if (!same(c.things.get(id)!.toJSON(), keep.toJSON())) set(c.things, id, keep.clone())
       }
-      for (const key of apart('labels', mine, theirs)) {
+      for (const key of apart(inArea(MAIN, 'labels'), mine, theirs)) {
         const now = c.labels.get(key)!
         for (const [label, at] of [...a.labels.get(key)!, ...b.labels.get(key)!]) if (!now.has(label)) set(now, label, at)
       }
-      for (const key of apart('words', mine, theirs)) {
+      for (const key of apart(inArea(MAIN, 'words'), mine, theirs)) {
         const x = a.words.get(key)!, y = b.words.get(key)!, word: Word = { ...y, more: { ...x.more, ...y.more } }
         if (!same(c.words.get(key), word)) set(c.words, key, word)
       }
-      for (const key of apart('meta', mine, theirs)) if (!same(c.meta.get(key), b.meta.get(key))) set(c.meta, key, b.meta.get(key))
+      for (const key of apart(inArea(MAIN, 'meta'), mine, theirs)) if (!same(c.meta.get(key), b.meta.get(key))) set(c.meta, key, b.meta.get(key))
     })
     return changed ? Y.encodeStateAsUpdate(all, before) : undefined
   } finally {

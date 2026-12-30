@@ -1,3 +1,4 @@
+import { AddDialogs } from '@/components/AddItems'
 import { localeOfPerson } from '@/model/personLocale'
 import { notePerson } from '@/i18n/locale'
 import { tr } from '@/i18n'
@@ -31,6 +32,8 @@ import { ScreenDrop } from '@/components/ScreenDrop'
 import { CountViews } from '@/components/Usage'
 import { WhoAmI } from '@/components/WhoAmI'
 import { InvitePage, linkOpened, MailOnCard, OwnAccount, useAccountTodo } from '@/components/Accounts'
+import { AreaNotes } from '@/components/AreaNotes'
+import { useViewer } from '@/hooks/useAreas'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -436,6 +439,13 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     setUserId(id)
   }
   const user = userId ?? ''
+  // who looks at the address book, for what the app offers and under whose name changes go
+  const signedInAs = useViewer(doc, user, provider)
+  useEffect(() => {
+    // only as the person the session belongs to anything arrives at the server
+    if (signedInAs && getRoots(doc).things.has(signedInAs)) pickUser(signedInAs)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedInAs])
 
   // the server of this browser says when the session is over (the password was changed, ended elsewhere, not used for 4 weeks)
   useEffect(() => {
@@ -704,7 +714,8 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     if (here && notePerson(localeOfPerson(getRoots(doc).things.get(me)))) location.reload()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me, here])
-  const meMissing = !!userId && localReady && synced && (!getRoots(doc).things.has(me) || isDeleted(getRoots(doc).things.get(me)))
+  // by the object alone: whoever it is may see nothing that is entered about themselves
+  const meMissing = !!userId && localReady && synced && (!getRoots(doc).things.has(me) || !!getRoots(doc).things.get(me)?.get('deletedAt'))
   const choosing = !userId || meMissing
   // whoever has no account yet makes it before anything else
   const [todo, setTodo] = useAccountTodo(doc, choosing ? '' : me)
@@ -823,6 +834,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
             {shown && <PageView page={shown} />}
             <PickedBar />
             <PersonMenus />
+            <AddDialogs />
             <PhotoViewer />
             <Timers />
             <CountViews shown={shown} />
@@ -848,6 +860,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
       <RolesDialog open={rolesOpen} onOpenChange={setRolesOpen} />
       <GenerationsDialog open={generationsOpen} onOpenChange={setGenerationsOpen} />
       {localReady && <PhotoSync />}
+      {localReady && <AreaNotes />}
       {localReady && !oldFormat && !choosing && <GeoSync />}
       {localReady && !oldFormat && !choosing && <ServerRequests />}
       {synced && !oldFormat && !choosing && !todo && <MailOnCard />}

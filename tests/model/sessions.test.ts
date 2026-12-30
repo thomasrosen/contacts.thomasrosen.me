@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { said } from './book'
 import { X509Certificate } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer, get } from 'node:https'
@@ -34,7 +35,7 @@ async function server(kept = memory(), password = PASSWORD) {
   const book = new AddressBook({ name: 'test', sql: kept.sql, leads: true, kind: 'relay', transaction: (f) => f(), databaseBytes: () => 0, limits: { database: 1, files: 1 }, files: kept.store, cut: async () => new Uint8Array(), clients: () => clients, later: () => {}, wakeAt: { get: async () => 1, set: async () => {} }, ipOf: (r) => r.headers.get('cf-connecting-ip') ?? '', password: passwordOf(password), davPassword: passwordOf(password) })
   await book.start()
   const net = { lose: false }
-  const ask = (path: string, init?: RequestInit, door = new Door()) => serve(new Request(URL_ + path, init), { door, toBook: (r) => book.request(r), later: () => {}, ai: { files: kept.store } })
+  const ask = (path: string, init?: RequestInit, door = new Door()) => serve(new Request(URL_ + path, said(init)), { door, toBook: (r) => book.request(r), later: () => {}, ai: { files: kept.store } })
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const res = await ask(url.slice(URL_.length), init)
     if (net.lose) throw new TypeError('lost')
@@ -262,7 +263,7 @@ test('Das Archiv: eigenes Zertifikat, über das Netzwerk nur mit HTTPS, die Sitz
   try {
     const who = await new Promise<string>((done, no) => get(`https://localhost:${port}/api/who`, { ca: secure.cert }, (r) => r.on('data', (d) => done(String(d)))).on('error', no))
     expect(JSON.parse(who)).toEqual({ id: s.book.is().id, version: VERSION, leads: true })
-    const plain = await new Promise<string>((done, no) => connect(port, 'localhost', function (this: import('node:net').Socket) { this.write('GET /api/check HTTP/1.1\r\nhost: x\r\n\r\n') }).on('data', (d) => done(String(d))).on('error', no))
+    const plain = await new Promise<string>((done, no) => connect(port, 'localhost', function (this: import('node:net').Socket) { this.write(`GET /api/check HTTP/1.1\r\nhost: x\r\nx-contacts-version: ${VERSION}\r\n\r\n`) }).on('data', (d) => done(String(d))).on('error', no))
     expect(plain).toMatch(/^HTTP\/1\.1 401/)
   } finally {
     door.close()

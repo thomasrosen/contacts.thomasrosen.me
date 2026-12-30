@@ -1,3 +1,4 @@
+import { ThingAreas } from '@/components/AreaPicker'
 import { tr } from '@/i18n'
 import { Building, CalendarDays, Check, Ellipsis, Image as ImageIcon, Lightbulb, Link, MapPin, User, X } from '@/components/icons'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -189,6 +190,7 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
           {reading && <span role="status" className="animate-pulse text-3xs">{tr('factParts.reading')}</span>}
         </div>
       </div>
+      <ThingAreas thing={fact.t} about={tr('common.fact')} className="mt-1" />
       <DropdownMenu>
         <DropdownMenuTrigger className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted" title={tr('common.more')} aria-label={tr('common.more')}>
           <Ellipsis className="size-4" />

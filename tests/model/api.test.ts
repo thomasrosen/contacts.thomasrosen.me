@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, normalize } from 'node:path'
-import type * as Y from 'yjs'
+import * as Y from 'yjs'
 import { describe, expect, test } from 'vitest'
 import { ACTIONS, runAction, runSteps, stepsOf, type Context, type Library } from '@/api'
 import { ALL, USUAL, type Permission } from '@/api/permissions'
@@ -48,7 +48,7 @@ describe('Alle Aktionen', () => {
     const doc = await book()
     let changed = false
     doc.on('update', () => (changed = true))
-    const inputs: Record<string, unknown> = { get_notes: { on: 'cleo' }, get_mentions: { id: 'cleo' }, search: { query: 'becker' }, get: { id: 'cleo' }, list: { kind: 'person' }, get_family: { id: 'cleo' }, get_relation: { a: 'anna', b: 'cleo' }, get_duplicates: {}, get_related_people: { id: 'anna' }, get_life: { id: 'ben' }, get_org_chart: { id: 'musterfirma' }, get_calendar: { from: '2026-03-01', to: '2026-03-31' }, ask_facts: { question: 'Wer mag Oliven?' }, export: { format: 'json' } }
+    const inputs: Record<string, unknown> = { get_areas_of: { id: 'cleo' }, get_notes: { on: 'cleo' }, get_mentions: { id: 'cleo' }, search: { query: 'becker' }, get: { id: 'cleo' }, list: { kind: 'person' }, get_family: { id: 'cleo' }, get_relation: { a: 'anna', b: 'cleo' }, get_duplicates: {}, get_related_people: { id: 'anna' }, get_life: { id: 'ben' }, get_org_chart: { id: 'musterfirma' }, get_calendar: { from: '2026-03-01', to: '2026-03-31' }, ask_facts: { question: 'Wer mag Oliven?' }, export: { format: 'json' } }
     for (const a of ACTIONS.values()) if (a.effect === 'read' && !['get_media', 'get_stack', 'get_similar', 'find_mentions'].includes(a.name)) expect(await run(as(doc), a.name, inputs[a.name]), a.name).toBeTruthy()
     expect(changed).toBe(false)
   })
@@ -220,7 +220,7 @@ describe('Rechte', () => {
 
   test('ohne ein einziges Recht geht nichts und wird nichts verraten', async () => {
     const doc = await book(), before = JSON.stringify(doc.getMap('things').toJSON()), c = as(doc, [])
-    const inputs: Record<string, unknown> = { get_notes: { on: 'cleo' }, get_mentions: { id: 'cleo' }, search: { query: 'becker' }, get: { id: 'cleo' }, list: { kind: 'person' }, delete: { id: 'ben' }, restore: { id: 'ben' }, merge: { ids: ['anna', 'ben'] }, set_core_member: { id: 'ben', core: true } }
+    const inputs: Record<string, unknown> = { get_areas_of: { id: 'cleo' }, get_notes: { on: 'cleo' }, get_mentions: { id: 'cleo' }, search: { query: 'becker' }, get: { id: 'cleo' }, list: { kind: 'person' }, delete: { id: 'ben' }, restore: { id: 'ben' }, merge: { ids: ['anna', 'ben'] }, set_core_member: { id: 'ben', core: true } }
     for (const a of ACTIONS.values()) {
       const out = await run(c, a.name, inputs[a.name]).then(JSON.stringify, (e: Error) => e.message)
       // the person it acts as is known to whoever has the key
@@ -251,33 +251,36 @@ describe('API-Schlüssel', () => {
 
   test('sind nur als Hash da, gelten höchstens ein Quartal und erinnern vorher', async () => {
     const doc = await book(), edit = await put()
-    const { id, secret } = await edit.createApiKey(doc, 'anna', { title: 'Test', note: '', actsAs: 'ben', permissions: USUAL, expiresAt: Date.now() + 1e12 })
-    expect(JSON.stringify(doc.getMap('apiKeys').toJSON())).not.toContain(secret)
+    const { id, secret } = await edit.createApiKey(doc, 'ben', { title: 'Test', note: '', permissions: USUAL, expiresAt: Date.now() + 1e12 })
+    expect(JSON.stringify(keysMap(doc, 'ben').toJSON())).not.toContain(secret)
     const k = apiKeys(doc)[0]
-    expect(k).toMatchObject({ id, hash: await hashOf(secret), actsAs: 'ben', createdBy: 'anna' })
+    expect(k).toMatchObject({ id, hash: await hashOf(secret), actsAs: 'ben', createdBy: 'ben' })
     expect(k.expiresAt - k.createdAt).toBe(MAX_DAYS * 86_400_000)
     expect(isLive(doc, k)).toBe(true)
     expect(isLive(doc, k, latestEnd(k.createdAt) + 1)).toBe(false)
-    expect(endingSoon(doc, 'anna')).toHaveLength(0)
+    expect(endingSoon(doc, 'ben')).toHaveLength(0)
     const soon = k.expiresAt - 30 * 86_400_000
-    expect(endingSoon(doc, 'anna', soon)).toHaveLength(1)
-    expect(endingSoon(doc, 'ben', soon)).toHaveLength(0)
+    expect(endingSoon(doc, 'ben', soon)).toHaveLength(1)
+    expect(endingSoon(doc, 'anna', soon)).toHaveLength(0)
+    // whatever somebody writes into it: a key acts as the one whose it is
+    keysMap(doc, 'ben').get(id)!.set('actsAs', 'anna')
+    expect(apiKeys(doc)[0].actsAs).toBe('ben')
     // writing a later end by hand is of no use
-    keysMap(doc).get(id)!.set('expiresAt', Date.now() + 1e12)
+    keysMap(doc, 'ben').get(id)!.set('expiresAt', Date.now() + 1e12)
     expect(apiKeys(doc)[0].expiresAt).toBe(k.expiresAt)
     // without the person it acts as it does nothing
     softDeleteThing(doc, ME, 'ben')
     expect(isLive(doc, apiKeys(doc)[0])).toBe(false)
     softDeleteThing(doc, ME, 'ben', false)
-    edit.revokeApiKey(doc, 'anna', k)
+    edit.revokeApiKey(doc, 'ben', k)
     expect(isLive(doc, apiKeys(doc)[0])).toBe(false)
-    edit.changeApiKey(doc, 'anna', apiKeys(doc)[0], { title: 'Neu' })
+    edit.changeApiKey(doc, 'ben', apiKeys(doc)[0], { title: 'Neu' })
     expect(apiKeys(doc)[0].title).toBe('Test')
   })
 
   test('kann keine Aktion ändern', async () => {
     const doc = await book()
-    const evil = action({ name: 'evil', title: 'api.get', about: '', effect: 'change', needs: [], input: object({ x: text('x') }), run: (c) => void c.doc.getMap('apiKeys').set('x', 'y') })
+    const evil = action({ name: 'evil', title: 'api.get', about: '', effect: 'change', needs: [], input: object({ x: text('x') }), run: (c) => void keysMap(c.doc, 'anna').set('x', new Y.Map()) })
     await expect(runAction(new Map([['evil', evil]]), as(doc), 'evil', { x: '1' })).rejects.toThrow('API keys')
   })
 

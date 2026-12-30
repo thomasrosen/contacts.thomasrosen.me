@@ -25,7 +25,7 @@ V této nápovědě si může přečíst, jak něco funguje.
 
 ## Oprávnění
 
-Každý klíč má vlastní oprávnění podle oblastí: číst, psát, mazat. Nový mazat nesmí. Platí nejvýše čtvrt roku a dá se kdykoli vypnout. Co změní, je uvedeno u osoby, za kterou jedná.
+Každý klíč má vlastní oprávnění podle druhu dat: číst, psát, mazat. Navíc vidí a smí jen to, co jeho osoba ve svých [oblastech](help:areas). Nový mazat nesmí. Platí nejvýše čtvrt roku a dá se kdykoli vypnout. Co změní, je uvedeno u osoby, za kterou jedná.
 
 Mazání a nahrazování jde jen ve dvou krocích: nejdřív server řekne, co by se stalo, pak se to musí potvrdit. Jen po jednom, nikdy pro víc věcí najednou.
 

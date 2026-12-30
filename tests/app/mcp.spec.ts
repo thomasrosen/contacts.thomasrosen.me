@@ -5,7 +5,10 @@ import { ALL, USUAL, type Permission } from '@/api/permissions'
 import { createThing, getThing, isDeleted } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { newName, newPerson, newPhoto } from './app'
-import { api, device, PASSWORD, URL as SERVER } from './server'
+import { keysMap } from '@/model/apiKeys'
+import { viewAs } from '@/model/areas/rights'
+import type { Right } from '@/model/areas/scope'
+import { account, api, device, PASSWORD, tokenOf, URL as SERVER } from './server'
 
 /* What reaches the address book from outside: the MCP server and signing in to it. */
 
@@ -13,21 +16,29 @@ const sha = (s: string) => createHash('sha256').update(s).digest()
 const DAY = 86_400_000
 type Any = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
-/** A key as the app makes it, for a new person. */
-async function newKey({ permissions = USUAL, created = 0, ends = 30 }: { permissions?: readonly Permission[]; /** days from now */ created?: number; ends?: number } = {}) {
-  const secret = `contacts_${randomBytes(32).toString('base64url')}`, id = crypto.randomUUID(), family = newName()
+/**
+ * A key as the app makes it, for a new person: with an account, because a key is somebody's own, and only
+ * they can make it. `right`: what they may do in the first area; null: they are not in it.
+ */
+async function newKey({ permissions = USUAL, created = 0, ends = 30, right = 'moderate' as Right | null }: { permissions?: readonly Permission[]; /** days from now */ created?: number; ends?: number; right?: Right | null } = {}) {
+  const secret = `contacts_${randomBytes(32).toString('base64url')}`, id = crypto.randomUUID(), family = newName(), mail = `${family.toLowerCase()}@example.org`
   const d = await device()
   const who = createThing(d.doc, 'test', KIND.person, [{ key: 'givenName', value: 'Anna' }, { key: 'familyName', value: family }])
-  const m = new Y.Map<unknown>()
-  for (const [k, v] of Object.entries({ title: 'Test', note: '', hash: sha(secret).toString('hex'), hint: secret.slice(-4), actsAs: who, permissions: [...permissions], createdAt: Date.now() + created * DAY, createdBy: who, expiresAt: Date.now() + ends * DAY })) m.set(k, v)
-  d.doc.getMap('apiKeys').set(id, m)
   await d.close()
+  await account(who, `Anna ${family}`, mail, right)
+  const own = await tokenOf(mail), mine = await device(own)
+  const m = new Y.Map<unknown>()
+  for (const [k, v] of Object.entries({ title: 'Test', note: '', hash: sha(secret).toString('hex'), hint: secret.slice(-4), permissions: [...permissions], createdAt: Date.now() + created * DAY, createdBy: who, expiresAt: Date.now() + ends * DAY })) m.set(k, v)
+  viewAs(mine.doc, { user: who })
+  keysMap(mine.doc, who).set(id, m)
+  await mine.close()
   const change = async (f: (m: Y.Map<unknown>) => void) => {
-    const e = await device()
-    f(e.doc.getMap<Y.Map<unknown>>('apiKeys').get(id)!)
+    const e = await device(own)
+    viewAs(e.doc, { user: who })
+    f(keysMap(e.doc, who).get(id)!)
     await e.close()
   }
-  return { id, secret, who, family, change }
+  return { id, secret, who, family, change, token: own }
 }
 
 const ask = (request: APIRequestContext, key: string | undefined, method: string, params: unknown = {}, headers: Record<string, string> = {}) =>
@@ -263,6 +274,42 @@ test.describe('MCP: was damit geht', () => {
     expect(no.text).toContain('people.write')
     await k.change((m) => m.set('permissions', ['people.read', 'people.write', 'fields.write', 'fields.read']))
     expect((await call(request, k.secret, 'create_person', { fields: [{ key: 'givenName', value: 'Dora' }] })).error).toBe(false)
+  })
+
+  test('ein Schlüssel sieht und darf, was seine Person in den Bereichen darf', async ({ request }) => {
+    const karl = await newPerson('Karl'), family = karl.name.split(' ')[1], nick = { id: karl.id, fields: [{ key: 'nickname', value: 'Kalle' }] }
+    const outside = await newKey({ right: null }), reader = await newKey({ right: 'read' }), writer = await newKey({ right: 'write', permissions: [...USUAL, 'people.delete', 'fields.delete'] })
+    // not in the area: nothing of what is in it, and nothing goes into it
+    expect((await call(request, outside.secret, 'search', { query: family })).text).not.toContain(karl.id)
+    expect((await call(request, outside.secret, 'get', { id: karl.id })).text).not.toContain(family)
+    expect((await call(request, outside.secret, 'add_fields', nick)).error).toBe(true)
+    // what it enters goes into the area of its own, which nobody else has
+    const own = await call(request, outside.secret, 'create_person', { fields: [{ key: 'givenName', value: 'Lotte' }, { key: 'familyName', value: family }] })
+    expect(own.error, own.text).toBe(false)
+    expect((await call(request, outside.secret, 'search', { query: family })).text).toContain(own.json.created.id)
+    expect((await call(request, reader.secret, 'search', { query: family })).text).not.toContain(own.json.created.id)
+
+    // reads only: what it adds stays its own, and what is in the area it can not change, and is told why
+    expect((await call(request, reader.secret, 'get', { id: karl.id })).text).toContain(family)
+    expect((await call(request, reader.secret, 'add_fields', { id: karl.id, fields: [{ key: 'nickname', value: 'Karlchen' }] })).error).toBe(false)
+    expect((await call(request, reader.secret, 'get', { id: karl.id })).text).toContain('Karlchen')
+    expect((await call(request, writer.secret, 'get', { id: karl.id })).text).not.toContain('Karlchen')
+    const d0 = await device(), given = [...(getThing(d0.doc, karl.id)!.get('props') as Y.Map<Y.Map<unknown>>)].find(([, p]) => p.get('key') === 'givenName')![0]
+    await d0.close()
+    const no = await call(request, reader.secret, 'change_field', { id: karl.id, field: given, change: { value: 'Kurt' } })
+    expect(no.error).toBe(true)
+    expect(no.text).toContain('not allowed')
+    expect((await call(request, writer.secret, 'get', { id: karl.id })).text).not.toContain('Kurt')
+
+    // writes: adds, but takes out nothing that others entered
+    const added = await call(request, writer.secret, 'add_fields', nick)
+    expect(added.error, added.text).toBe(false)
+    expect((await call(request, reader.secret, 'get', { id: karl.id })).text).toContain('Kalle')
+    const asked = await call(request, writer.secret, 'delete', { id: karl.id }), confirm = /"confirm": "([^"]+)"/.exec(asked.text)?.[1]
+    expect((await call(request, writer.secret, 'delete', { id: karl.id, confirm })).error).toBe(true)
+    const d = await device()
+    expect(isDeleted(getThing(d.doc, karl.id)!)).toBe(false)
+    await d.close()
   })
 
   test('an die Schlüssel selbst kommt nichts heran', async ({ request }) => {

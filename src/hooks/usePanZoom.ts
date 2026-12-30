@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { openMenuFor, personMenuBusy } from '@/components/PersonActions'
 import { useApp } from '@/context'
+import { useUi } from '@/state/ui'
 
 /*
  * Moving and zooming a drawing in the main area (family tree, org chart), as on Apple devices:
- * - move: drag, wheel or two fingers; let go of with a swing, a finger lets it glide on
+ * - move: a finger, the wheel, two fingers on a trackpad, the middle mouse button, or a drag that
+ *   begins on a person or a line; let go of with a swing, a finger lets it glide on
+ * - choose: the mouse draws a rectangle on the background, everybody in it (`data-person`) is
+ *   chosen, with Shift or Cmd added to who was; letting go opens their menu. The rectangle is
+ *   the `Choosing` that gets `markRef`.
  * - zoom: pinch (screen or trackpad), Ctrl/Cmd + wheel, zoomAt (buttons), double tap or double
  *   click beside people and lines (closer), tap with two fingers (further away)
  * What floats above the drawing (toolbar, buttons) carries `data-tree-ui` and is left alone.
@@ -24,7 +30,7 @@ const MIN_K = 0.03, MAX_K = 5
 export const clampK = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k))
 
 export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
-  const { selection, compact, sheetSnap, clickGround } = useApp()
+  const { selection, compact, sheetSnap, clickGround, picked, togglePick } = useApp()
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   useLayoutEffect(() => {
@@ -136,6 +142,27 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
   const lastTap = useRef<{ time: number; x: number; y: number } | null>(null)
   /** Where a single finger was in the last moments, for the speed it lets go with. */
   const trail = useRef<{ time: number; x: number; y: number }[]>([])
+  /** The rectangle the mouse draws: where it began on the page and who was chosen before. */
+  const markRef = useRef<HTMLDivElement>(null)
+  const mark = useRef<{ x: number; y: number; had: string[]; moved: boolean } | null>(null)
+  const markTo = (x: number, y: number) => {
+    const m = mark.current!, box = ref.current!.getBoundingClientRect()
+    const l = Math.min(m.x, x), t = Math.min(m.y, y), r = Math.max(m.x, x), b = Math.max(m.y, y)
+    if (markRef.current) Object.assign(markRef.current.style, { display: 'block', left: `${l - box.left}px`, top: `${t - box.top}px`, width: `${r - l}px`, height: `${b - t}px` })
+    const inside: string[] = []
+    for (const p of ref.current!.querySelectorAll<HTMLElement>('[data-person]')) {
+      const q = p.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2
+      if (p.dataset.person && cx >= l && cx <= r && cy >= t && cy <= b) inside.push(p.dataset.person)
+    }
+    const next = [...new Set([...m.had, ...inside])], now = useUi.getState().picked
+    const gone = now.filter((id) => !next.includes(id)), come = next.filter((id) => !now.includes(id))
+    if (gone.length) togglePick(gone, false)
+    if (come.length) togglePick(come, true)
+  }
+  const endMark = () => {
+    mark.current = null
+    if (markRef.current) markRef.current.style.display = 'none'
+  }
   const local = (e: { clientX: number; clientY: number }) => {
     const r = ref.current!.getBoundingClientRect()
     return { x: e.clientX - r.left, y: e.clientY - r.top }
@@ -150,7 +177,10 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
     // menus and popovers opened from here are elsewhere on the page, but their events come by
     if (!ref.current?.contains(e.target as Node)) return
     if ((e.target as HTMLElement).closest('[data-tree-ui]')) return
-    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) return
+    // the mouse draws a rectangle on the background; a tap that closes a menu does not begin one
+    if (e.pointerType === 'mouse' && e.button === 0 && !(e.target as Element).closest(CLICKABLE) && !personMenuBusy())
+      mark.current = { x: e.clientX, y: e.clientY, had: e.shiftKey || e.metaKey || e.ctrlKey ? picked : [], moved: false }
     const at = local(e), first = !pointers.current.size
     pointers.current.set(e.pointerId, at)
     setAnimate(false)
@@ -173,6 +203,15 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
     const from = tap.current?.from.get(e.pointerId)
     if (from && Math.hypot(at.x - from.x, at.y - from.y) > TAP_PX) tap.current!.still = false
     if (e.pointerType === 'touch' && pointers.current.size === 1) trail.current = [...trail.current.filter((p) => e.timeStamp - p.time < 100), { time: e.timeStamp, ...at }]
+    const m = mark.current
+    if (m) {
+      if (!m.moved) {
+        if (Math.hypot(e.clientX - m.x, e.clientY - m.y) < 5) return
+        m.moved = drag.current.moved = true
+        ref.current?.setPointerCapture(e.pointerId)
+      }
+      return markTo(e.clientX, e.clientY)
+    }
     const ps = [...pointers.current.values()]
     const cx = ps.reduce((s, p) => s + p.x, 0) / ps.length, cy = ps.reduce((s, p) => s + p.y, 0) / ps.length
     const d = drag.current
@@ -202,6 +241,15 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
   const onPointerUp = (e: React.PointerEvent) => {
     const at = pointers.current.get(e.pointerId)
     if (!at || !pointers.current.delete(e.pointerId)) return
+    if (mark.current?.moved) {
+      // who is chosen gets their menu where the mouse was let go
+      endMark()
+      tap.current = lastTap.current = null
+      const chosen = useUi.getState().picked
+      if (chosen.length) openMenuFor(chosen, e.clientX, e.clientY)
+      return
+    }
+    mark.current = null
     // one finger of two lifted: go on moving with the other
     if (pointers.current.size) return startGesture(true)
     const t = tap.current, before = lastTap.current
@@ -230,6 +278,7 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
   /** The browser took the finger away: neither a tap nor a swing. */
   const onPointerCancel = (e: React.PointerEvent) => {
     tap.current = lastTap.current = null
+    endMark()
     if (pointers.current.delete(e.pointerId) && pointers.current.size) startGesture(true)
   }
   const onClickCapture = (e: React.MouseEvent) => {
@@ -245,14 +294,20 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
     const el = e.target as Element
     if (ref.current?.contains(el) && !el.closest(CLICKABLE)) clickGround()
   }
+  /** The middle button moves the drawing and does not begin the browser's own scrolling. */
+  const onMouseDown = (e: React.MouseEvent) => {
+    if (e.button === 1) e.preventDefault()
+  }
   /** Forget the fingers that are down (a context menu took over). */
   const cancel = () => {
     pointers.current.clear()
     drag.current = null
+    endMark()
     tap.current = lastTap.current = null
   }
   return {
     ref,
+    markRef,
     size,
     cam,
     camRef,
@@ -264,6 +319,6 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
     zoomAt,
     cancel,
     transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`,
-    handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClickCapture, onClick },
+    handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClickCapture, onClick, onMouseDown },
   }
 }

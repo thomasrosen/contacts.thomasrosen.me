@@ -22,13 +22,23 @@ export function useUnsent(on: boolean): UnsentState {
     if (!on) return
     let alive = true, online: boolean | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
-    const sync = currentSync()
+    let heard: Y.Doc | undefined
     const read = () => {
-      const has = serverHas(), book = sync && has ? unsentIn(sync.doc, has) : []
+      const sync = currentSync(), has = serverHas(), book = sync && has ? unsentIn(sync.doc, has) : []
       if (alive) setState({ list: [...book, ...unsentFiles()], online, inBook: book.length > 0 })
     }
     const ask = async () => {
-      if (sync) online = await askServer()
+      const sync = currentSync()
+      // asked before the address book is open: again in a moment
+      if (!sync) soon()
+      else {
+        if (heard !== sync.doc) {
+          heard?.off('update', soon)
+          heard = sync.doc
+          heard.on('update', soon)
+        }
+        online = await askServer()
+      }
       read()
     }
     // sent or changed meanwhile
@@ -38,13 +48,12 @@ export function useUnsent(on: boolean): UnsentState {
     }
     void ask()
     const every = setInterval(() => void ask(), 10_000), off = onWaiting(soon)
-    sync?.doc.on('update', soon)
     return () => {
       alive = false
       clearTimeout(timer)
       clearInterval(every)
       off()
-      sync?.doc.off('update', soon)
+      heard?.off('update', soon)
     }
   }, [on])
   return state

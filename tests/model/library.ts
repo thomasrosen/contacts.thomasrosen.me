@@ -1,3 +1,4 @@
+import { SAYS } from '@/version'
 import { createHash, randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { MediaLibrary, type MediaHost } from '@/server/media'
@@ -14,7 +15,7 @@ type Any = any // eslint-disable-line @typescript-eslint/no-explicit-any
 export async function tokenAt(ask: (path: string, init: RequestInit) => Promise<Response>, password: string, headers: Record<string, string> = {}): Promise<string | number> {
   const keys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
   const key = Buffer.from((await crypto.subtle.exportKey('raw', keys.publicKey)) as ArrayBuffer).toString('base64url')
-  const res = await ask('/api/session', { method: 'POST', headers, body: JSON.stringify({ password, name: 'Test', kind: 'device', key }) })
+  const res = await ask('/api/session', { method: 'POST', headers: { ...SAYS, ...headers }, body: JSON.stringify({ password, name: 'Test', kind: 'device', key }) })
   return res.ok ? ((await res.json()) as { token: string }).token : res.status
 }
 

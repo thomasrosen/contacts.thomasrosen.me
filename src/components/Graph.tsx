@@ -1,3 +1,4 @@
+import { AddItems } from '@/components/AddItems'
 import { GlassGroup } from '@/components/glass/GlassButton'
 import { locale, tr } from '@/i18n'
 import { Loader, LocateFixed, Users, ZoomIn, ZoomOut } from '@/components/icons'
@@ -18,9 +19,15 @@ import { LinkMark } from './Mark'
 import { ChoiceRow, SwitchRow } from './calendar/setting-row'
 import { controlColumn } from './MainViewSwitch'
 import { FilterGroup, FilterOptions } from './Search'
-import { PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
+import { areaName } from '@/model/areaNames'
+import { useUi } from '@/state/ui'
+import { Choosing } from './Choosing'
+import { openMenuFor, PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { computeLayout, dragSimulation, fitView } from './graphLayout'
-import { radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
+import { PART_GAP, radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
+import { areasIn } from '@/model/areas/list'
+import { framesOf } from '@/model/areas/frames'
+import { AreaSign } from './AreaSign'
 import { loadGeo } from '@/model/geoCache'
 import { placeOf } from '@/model/geoPeople'
 import { partsOf } from '@/model/address'
@@ -55,13 +62,14 @@ function layoutWorker() {
  *   with several selected, the network between them. Everything else steps back.
  * - sizes, line widths, splitting of bundles and new nodes are animated
  * - Apple-style input: scroll/two-finger swipe pans, pinch (trackpad or touch) zooms,
- *   dragging a node moves it, dragging the background pans
+ *   dragging a node moves it; dragging the background with the mouse chooses what is in the
+ *   rectangle (Shift or Cmd: adds to the choice) and opens its menu, with a finger or the middle button it pans
  * - zooming in keeps lines and names at the same size on screen
  * - panning, zooming and animations only redraw the canvas (no React work); only what is on
  *   screen is drawn, and names, photos and arrows are left out while they would be tiny
  */
 export const Graph = memo(function Graph({ presence }: { presence: PresenceState[] }) {
-  const { doc, provider, status, user, selection, clickThing, clickGround, select, filter, setFilter, picked } = useApp()
+  const { doc, provider, status, user, selection, clickThing, clickGround, select, filter, setFilter, picked, togglePick } = useApp()
   // the graph follows changes once editing pauses for a second, and only recomputes when
   // something it shows changed (names, sub-info, photos, connections, categories, core members)
   const version = useDocVersion(doc, { debounceMs: 1000 })
@@ -90,7 +98,13 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
 
   // ---------------------------------------------------------------- data (only when the document or filters change)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const data = useMemo(() => graphData(doc, filter, gv), [doc, stamp, filter, gv])
+  // frames of the areas, for whoever is in more than one
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const mine = useMemo(() => areasIn(doc), [doc, version])
+  const framed = mine.length > 1, areasOff = gv.areasOff ?? []
+  const mineKey = framed ? mine.map((a) => a.id).join('|') : ''
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const data = useMemo(() => graphData(doc, filter, gv, mineKey ? mineKey.split('|') : []), [doc, stamp, filter, gv, mineKey])
 
   // ---------------------------------------------------------------- everything the canvas needs, outside React
   const st = useRef(graphState(data)).current
@@ -106,7 +120,9 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const lastIslands = useRef<{ mode: string; islands: IslandMemory[] } | null>(null)
   useEffect(() => {
     if (!geoReady) return
-    const { nodeIds, pairs, degree, label, anchors, weightOf, mode } = data
+    const { nodeIds, pairs, degree, label, anchors, weightOf, frames } = data
+    // with frames the picture is another one: it is remembered on its own
+    const mode = data.mode + (frames ? ':areas' : '')
     const font = st.colors.font
     // the last picture of this kind of grouping: the one on screen, else the one remembered,
     // else none (a new kind of grouping starts fresh, groups placed like on a map)
@@ -145,10 +161,13 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       previousIslands,
       geo,
       first: !previous.length,
+      frames,
     }
-    const mine = ++seq.current
-    const apply = ({ nodes, groups, islands }: LayoutResult) => {
-      if (mine !== seq.current) return // a newer layout is on its way
+    const turn = ++seq.current
+    const apply = ({ nodes, groups, islands, parts }: LayoutResult) => {
+      if (turn !== seq.current) return // a newer layout is on its way
+      st.parts = parts ?? []
+      framesRef.current()
       lastIslands.current = { mode, islands }
       saveMemory(mode, { positions: nodes.map((n) => [n.id, n.x ?? 0, n.y ?? 0]), islands })
       st.sim?.stop()
@@ -166,19 +185,35 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       setLaying(nodes.length === 0)
       if (!st.fitted && nodes.length && st.size.w >= 50) {
         st.fitted = true
-        st.view = fitView(nodes, st.size.w, st.size.h, st.groups)
+        st.view = fitView(nodes, st.size.w, st.size.h, st.groups, st.parts)
       }
       updateTargets()
       kickRef.current()
     }
     const w = layoutWorker()
     if (!w) return apply(computeLayout(req))
-    const onMessage = (e: MessageEvent<LayoutResult & { seq: number }>) => e.data.seq === mine && apply(e.data)
+    const onMessage = (e: MessageEvent<LayoutResult & { seq: number }>) => e.data.seq === turn && apply(e.data)
     w.addEventListener('message', onMessage)
-    w.postMessage({ ...req, seq: mine })
+    w.postMessage({ ...req, seq: turn })
     return () => w.removeEventListener('message', onMessage)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.signature, geoReady])
+
+  // ---------------------------------------------------------------- frames of the areas
+  /** The rectangles for the parts as they are laid out: the biggest area outermost, each with its name and colour. */
+  const framesRef = useRef(() => {})
+  framesRef.current = () => {
+    const frames = framesOf(st.parts, data.frames?.shown ?? [])
+    const order = [...new Set(frames.map((f) => f.area))], step = Math.min(22, (PART_GAP / 2 - 44) / Math.max(1, order.length - 1))
+    st.frames = frames.map((f) => {
+      const a = mine.find((x) => x.id === f.area)
+      return { ...f, name: a ? areaName(doc, a, user) : '', color: a?.color ?? '#64748b', pad: 26 + step * (order.length - 1 - order.indexOf(f.area)) }
+    })
+    kickRef.current()
+  }
+  // a new name or colour of an area
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => framesRef.current(), [mine])
 
   // ---------------------------------------------------------------- emphasis (selection / hover)
   // ringed: the open and the chosen people
@@ -417,14 +452,16 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   }
 
   const pointers = useRef(new Map<number, { x: number; y: number }>())
-  const drag = useRef<{ kind: 'pan' | 'node' | 'pinch'; id?: string; group?: number; sx: number; sy: number; ox: number; oy: number; moved: boolean; d0?: number; m0?: { x: number; y: number }; v0?: ViewT } | null>(null)
+  const drag = useRef<{ kind: 'pan' | 'node' | 'pinch'; /** a rectangle that chooses, instead of moving the view */ mark?: boolean; /** who was chosen before it */ had?: string[]; id?: string; group?: number; sx: number; sy: number; ox: number; oy: number; moved: boolean; d0?: number; m0?: { x: number; y: number }; v0?: ViewT } | null>(null)
   const pinchInfo = () => {
     const [a, b] = [...pointers.current.values()]
     return { d: Math.hypot(a.x - b.x, a.y - b.y), m: local((a.x + b.x) / 2, (a.y + b.y) / 2) }
   }
   const onPointerDown = (e: React.PointerEvent) => {
     // right click: the context menu, no pan or click; a tap that closes a menu does nothing else
-    if ((e.pointerType === 'mouse' && e.button !== 0) || personMenuBusy()) return
+    if ((e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) || personMenuBusy()) return
+    // the mouse draws a rectangle on the background; the view moves with two fingers, the wheel or the middle button
+    const mark = e.pointerType === 'mouse' && e.button === 0, had = e.shiftKey || e.metaKey || e.ctrlKey ? picked : []
     containerRef.current!.setPointerCapture?.(e.pointerId)
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (pointers.current.size === 2) {
@@ -441,14 +478,27 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     }
     const g = groupAt(e.clientX, e.clientY)
     if (g >= 0) {
-      drag.current = { kind: 'pan', group: g, sx: e.clientX, sy: e.clientY, ox: st.view.x, oy: st.view.y, moved: false }
+      drag.current = { kind: 'pan', mark, had, group: g, sx: e.clientX, sy: e.clientY, ox: st.view.x, oy: st.view.y, moved: false }
       return
     }
-    const h = hitTest(e.clientX, e.clientY)
+    const h = e.button === 1 ? null : hitTest(e.clientX, e.clientY)
     if (h?.node) {
       const n = st.nodes.get(h.node)!
       drag.current = { kind: 'node', id: h.node, sx: e.clientX, sy: e.clientY, ox: n.x ?? 0, oy: n.y ?? 0, moved: false }
-    } else drag.current = { kind: 'pan', id: h?.pair, sx: e.clientX, sy: e.clientY, ox: st.view.x, oy: st.view.y, moved: false }
+    } else drag.current = { kind: 'pan', mark, had, id: h?.pair, sx: e.clientX, sy: e.clientY, ox: st.view.x, oy: st.view.y, moved: false }
+  }
+  /** The rectangle that is being drawn, and who is in it: chosen while it is drawn. */
+  const markRef = useRef<HTMLDivElement>(null)
+  const markTo = (d: NonNullable<typeof drag.current>, x: number, y: number) => {
+    const box = containerRef.current!.getBoundingClientRect(), el = markRef.current!
+    const l = Math.min(d.sx, x), t = Math.min(d.sy, y), w = Math.abs(x - d.sx), h = Math.abs(y - d.sy)
+    Object.assign(el.style, { display: 'block', left: `${l - box.left}px`, top: `${t - box.top}px`, width: `${w}px`, height: `${h}px` })
+    const a = toGraph(l, t), b = toGraph(l + w, t + h)
+    const inside = [...st.nodes.values()].filter((n) => (st.anim.nodes.get(n.id)?.o ?? 0) > 0.05 && n.x != null && n.y != null && n.x >= a.x && n.x <= b.x && n.y >= a.y && n.y <= b.y).map((n) => n.id)
+    const next = [...new Set([...(d.had ?? []), ...inside])], now = useUi.getState().picked
+    const gone = now.filter((id) => !next.includes(id)), come = next.filter((id) => !now.includes(id))
+    if (gone.length) togglePick(gone, false)
+    if (come.length) togglePick(come, true)
   }
   const lastHover = useRef<string>('')
   const onPointerMove = (e: React.PointerEvent) => {
@@ -478,7 +528,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const dx = e.clientX - d.sx, dy = e.clientY - d.sy
     if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true
     if (d.kind === 'pan') {
-      if (d.moved) setView((v) => ({ ...v, x: d.ox + dx, y: d.oy + dy }))
+      if (d.moved && d.mark) markTo(d, e.clientX, e.clientY)
+      else if (d.moved) setView((v) => ({ ...v, x: d.ox + dx, y: d.oy + dy }))
     } else if (d.moved) {
       const n = st.nodes.get(d.id!)
       if (!n) return
@@ -500,6 +551,13 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     }
     drag.current = null
     if (!d) return
+    if (d.mark && d.moved) {
+      // what is chosen gets its menu where the mouse was let go
+      markRef.current!.style.display = 'none'
+      const chosen = useUi.getState().picked
+      if (chosen.length) openMenuFor(chosen, e.clientX, e.clientY)
+      return
+    }
     if (d.kind === 'node') {
       const n = st.nodes.get(d.id!)
       const sim = st.sim
@@ -535,7 +593,11 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const menuFor = (e: Event | undefined) => {
     const p = pointOf(e)
     const h = p && groupAt(p.x, p.y) < 0 ? hitTest(p.x, p.y) : null
-    return h?.node ? [h.node] : null
+    if (h?.node) return [h.node]
+    // the background: something new, in the areas whose frames lie below
+    if (!p || h || groupAt(p.x, p.y) >= 0) return null
+    const at = toGraph(p.x, p.y), below = [...new Set(st.frameRects.filter((f) => at.x >= f.x0 && at.x <= f.x1 && at.y >= f.y0 && at.y <= f.y1).map((f) => f.area))]
+    return { ids: [], top: <AddItems into={below} /> }
   }
   // the held node does not start a drag or a click once its menu is open
   const onMenuOpen = () => {
@@ -568,6 +630,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       }}
     >
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+      <Choosing ref={markRef} />
       {(empty || laying) && (
         <p className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           {!empty || !(provider.synced || status.lastSyncAt > 0) ? (
@@ -594,6 +657,26 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
               </div>
             ))}
         </FilterGroup>
+        {framed && (
+          <FilterGroup title={tr('areas.title')}>
+            {mine.map((a) => (
+              // Alt: only this one, and again: all
+              <div
+                key={a.id}
+                title={tr('graph.area-only')}
+                onClickCapture={(e) => {
+                  if (!e.altKey) return
+                  e.preventDefault()
+                  e.stopPropagation()
+                  const others = mine.filter((x) => x.id !== a.id).map((x) => x.id), only = !areasOff.includes(a.id) && others.every((x) => areasOff.includes(x))
+                  setGv((g) => ({ ...g, areasOff: only ? [] : others }))
+                }}
+              >
+                <SwitchRow icon={<AreaSign colors={[a.color]} size="md" />} label={areaName(doc, a, user)} checked={!areasOff.includes(a.id)} onChange={(v) => setGv((g) => ({ ...g, areasOff: v ? (g.areasOff ?? []).filter((x) => x !== a.id) : [...(g.areasOff ?? []), a.id] }))} />
+              </div>
+            ))}
+          </FilterGroup>
+        )}
         <FilterGroup title={tr('graph.lines')}>
           {usedCategories(doc).map((c) => (
             <ChoiceRow key={c.id} icon={<LinkMark c={{ color: modeOf(c.id) === 'prominent' ? c.color : c.muted, icon: c.icon }} />} label={c.label} value={modeOf(c.id)} options={CAT_MODES} onChange={(m) => setGv((g) => ({ ...g, cats: { ...g.cats, [c.id]: m } }))} />
@@ -613,7 +696,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.find-me')} onClick={showMe}>
           <LocateFixed />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title={tr('graph.show-all-persons')} onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups))}>
+        <Button variant="ghost" size="icon" className="rounded-none" title={tr('graph.show-all-persons')} onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups, st.parts))}>
           <Users />
         </Button>
       </GlassGroup>

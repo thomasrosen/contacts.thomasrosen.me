@@ -225,7 +225,7 @@ export class Link {
 
   private message(data: string | Uint8Array) {
     this.heard = Date.now()
-    if (typeof data === 'string') return void (data.startsWith(LIVE) && this.live(JSON.parse(data.slice(LIVE.length)) as { media?: Media[]; mediaText?: MediaTextRow; allowed?: boolean }))
+    if (typeof data === 'string') return void (data.startsWith(LIVE) && this.live(JSON.parse(data.slice(LIVE.length)) as { media?: Media[]; mediaText?: MediaTextRow; allowed?: boolean; refused?: string[]; areas?: boolean }))
     this.host.book.message(this.client!, data)
     if (data[0] !== 0) return
     // sync messages: what it has; everything that was missing here is there; a change
@@ -343,7 +343,11 @@ export class Link {
     })
     return page.more
   }
-  private live({ media, mediaText, allowed }: { media?: Media[]; mediaText?: MediaTextRow; allowed?: boolean }) {
+  private live({ media, mediaText, allowed, refused, areas }: { media?: Media[]; mediaText?: MediaTextRow; allowed?: boolean; refused?: string[]; areas?: boolean }) {
+    // the server there did not take something: whoever looks at this one hears of it
+    if (refused) this.host.book.tell({ refused }, true)
+    // who may see what changed there: it is asked again what is missing here
+    if (areas && this.client) this.host.book.connected(this.client)
     if (allowed) {
       void this.ask().catch(() => {})
       // a device: whoever looks at it hears of the question

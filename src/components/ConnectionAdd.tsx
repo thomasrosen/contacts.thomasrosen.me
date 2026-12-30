@@ -1,3 +1,4 @@
+import { intoAreas } from '@/model/areas/route'
 import { tr } from '@/i18n'
 import { PickRow } from '@/components/ListRow'
 import { Plus } from '@/components/icons'
@@ -8,7 +9,7 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { thingRank } from '@/model/fuzzy'
 import { isFamilyCategory } from '@/model/closest'
-import { categoryFits, categoryOf, catSentence, collator, defaultDir, displayName, type EndKind, endKindOf, fitDir, fittingCategories, getThing, joinPair, kindOf, linksBetween, liveThings, UNSET_CATEGORY, val } from '@/model/ops'
+import { areasOf, categoryFits, categoryOf, catSentence, collator, defaultDir, displayName, type EndKind, endKindOf, fitDir, fittingCategories, getThing, joinPair, kindOf, linksBetween, liveThings, UNSET_CATEGORY, val } from '@/model/ops'
 import { usualCategory } from '@/model/orgTree'
 import { KIND, type Direction } from '@/model/schema'
 import { Segmented } from './calendar/segmented'
@@ -95,6 +96,8 @@ function AddForm({ ends, description, family, onClose }: Props & { onClose: () =
     if (other.kind === 'org') return now.kind === 'org' ? tr('connectionAdd.about-any', { name: other.name }) : tr('connectionAdd.about-org', { name: other.name })
     return now.kind === 'org' ? tr('connectionAdd.about-person', { name: other.name }) : tr('connectionAdd.about-any', { name: other.name })
   }
+  // somebody new is made where the one they are connected with is
+  const near = areasOf(other.id ? getThing(doc, other.id) : undefined)
   const text = description ?? about()
   const end = (s: typeof a) => s.name && <span className="max-w-2/5 min-w-0 text-muted-foreground wrap-break-word">{s.name}</span>
 
@@ -128,7 +131,7 @@ function AddForm({ ends, description, family, onClose }: Props & { onClose: () =
       {/* a relative without saying how would not be one: the kind comes first */}
       <div className={cn('-mx-2 max-h-64 overflow-y-auto', family && category === UNSET_CATEGORY && 'pointer-events-none opacity-40')} inert={family && category === UNSET_CATEGORY}>
         {name && !exact && (
-          <PickRow onClick={() => pick(createNamed(doc, user, now.kind === 'org' ? KIND.org : KIND.person, name), true)}>
+          <PickRow onClick={() => pick(intoAreas(doc, near, () => createNamed(doc, user, now.kind === 'org' ? KIND.org : KIND.person, name)), true)}>
             <span className={cn('flex size-7 shrink-0 items-center justify-center', now.kind === 'org' ? 'rounded-[22%]' : 'rounded-full', appleGreen)}>
               <Plus className="size-4" />
             </span>

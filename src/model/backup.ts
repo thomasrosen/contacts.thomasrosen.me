@@ -1,4 +1,4 @@
-import { API_KEYS } from './apiKeys'
+import { keysOwner } from './apiKeys'
 import { tr } from '../i18n'
 import * as Y from 'yjs'
 import { download } from '../lib/download'
@@ -17,7 +17,7 @@ export const downloadChanges = (update: Uint8Array) => download(`aenderungen-${t
 export const downloadJson = (doc: Y.Doc) =>
   download(
     `${tr('backup.file')}-${today()}.json`,
-    JSON.stringify(Object.fromEntries([...new Set(['meta', 'things', 'coreMembers', 'labels', ...doc.share.keys()])].filter((k) => k !== API_KEYS).map((k) => [k, doc.getMap(k).toJSON()])), null, 2),
+    JSON.stringify(Object.fromEntries([...doc.share.keys()].filter((k) => !keysOwner(k)).sort().map((k) => [k, doc.getMap(k).toJSON()])), null, 2),
     'application/json',
   )
 

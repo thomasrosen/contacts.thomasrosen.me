@@ -1,9 +1,12 @@
 import { expect, newPerson, openApp, test } from './app'
+import { account } from './server'
 
 test.setTimeout(15_000)
 test('Mit KI verbinden: der neue Schlüssel gilt sofort und lässt sich abschalten', async ({ page, request }, info) => {
-  const { id, name } = await newPerson('Anna')
-  await openApp(page, id)
+  const { id, name } = await newPerson('Anna'), mail = `${name.split(' ')[1].toLowerCase()}@example.org`
+  // a key belongs to an account: Anna has one, and is in the first area
+  await account(id, name, mail)
+  await openApp(page, id, { mail })
   const menu = async (...items: string[]) => {
     await page.getByTitle(/Einstellungen$/).first().click()
     for (const x of items) await page.getByRole('menuitem', { name: x }).click()

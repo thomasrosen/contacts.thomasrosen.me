@@ -1,3 +1,4 @@
+import { AddItems } from '@/components/AddItems'
 import { GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
@@ -13,9 +14,10 @@ import { CARD, orgChartLayout, orgCharts, type OrgCard, type OrgChartOptions, ty
 import { throttledSave, useUi } from '@/state/ui'
 import { DrawingPicker } from './DrawingPicker'
 import { SwitchRow } from './calendar/setting-row'
-import { filterActive, filteredIds } from '@/model/filter'
+import { areasAsked, filterActive, filteredIds } from '@/model/filter'
 import { controlColumn, toolbarRight } from './MainViewSwitch'
 import { FilterGroup, FilterOptions, OptionText } from './Search'
+import { Choosing } from './Choosing'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
 import { orgFocus } from './treeFocus'
@@ -53,7 +55,7 @@ export function OrgChart() {
 
   const chartId = chart?.id ?? ''
   const save = useCallback((c: Cam) => saveCamera({ ...c, chart: chartId }), [chartId])
-  const { ref, size, animate, setCam, view, centre, showRect, zoomAt, cancel, transform, handlers } = usePanZoom(useUi.getState().orgCamera, save)
+  const { ref, markRef, size, animate, setCam, view, centre, showRect, zoomAt, cancel, transform, handlers } = usePanZoom(useUi.getState().orgCamera, save)
 
   /** All of it; `readable`: not smaller than can be read, then from the top. */
   const fit = (animated = true, readable = false) => {
@@ -110,12 +112,15 @@ export function OrgChart() {
   return (
     <PersonContextMenu
       resolve={(e) => {
-        const id = pointOf(e)?.target?.closest<HTMLElement>('[data-person]')?.dataset.person
-        return id ? [id] : null
+        const el = pointOf(e)?.target, id = el?.closest<HTMLElement>('[data-person]')?.dataset.person
+        if (id) return [id]
+        // the background: something new, in the areas that are asked for
+        return el && !el.closest('[data-tree-ui],button,a,input') ? { ids: [], top: <AddItems into={areasAsked(doc, filter)} /> } : null
       }}
       onOpen={cancel}
     >
       <div ref={ref} className="relative h-full w-full touch-none overflow-clip select-none" {...handlers}>
+        <Choosing ref={markRef} />
         {layout ? (
           <div className={cn('absolute top-0 left-0 origin-top-left', animate && 'transition-transform duration-500 ease-out')} style={{ transform, width: layout.width, height: layout.height }}>
             <Lines paths={layout.paths} width={layout.width} height={layout.height} />

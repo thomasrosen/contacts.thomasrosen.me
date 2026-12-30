@@ -1,6 +1,7 @@
 import { known, tr } from '../i18n'
 import * as Y from 'yjs'
 import { addressText, partsOf } from './address'
+import { CLIENTS, OBJECTS } from './areas/scope'
 import { fieldsFor } from './fields'
 import { languageLabel } from './languages'
 import { categoryOf, catSentence, displayName, getThing, kindOf, linkEnded, linkOf, propValue } from './ops'
@@ -74,7 +75,9 @@ export function unsentIn(doc: Y.Doc, has: Clocks): Unsent[] {
       const path = pathOf(doc, s)
       if (!path) continue
       const [root, id, part, sub] = path
-      if (root !== 'things') {
+      // which scope a client writes is no change of anybody
+      if (root === CLIENTS) continue
+      if (root !== OBJECTS) {
         others++
         continue
       }

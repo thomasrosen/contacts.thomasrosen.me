@@ -1,3 +1,4 @@
+import { SAYS } from '@/version'
 import type { Page } from '@playwright/test'
 import { asAnybody, expect, newPerson, openApp, test } from './app'
 import { MAIL, PASSWORD, token } from './server'
@@ -19,7 +20,7 @@ const kept = (page: Page) =>
     db.close()
     return { local: JSON.stringify({ ...localStorage }), sessions: rows.map((r) => r.session), canBeCopied: rows.some((r) => r.keys.privateKey.extractable) }
   })
-const headers = () => ({ 'x-access-key': token() })
+const headers = () => ({ 'x-access-key': token(), ...SAYS })
 
 test('Anmelden, neu laden, und nirgends steht das Passwort', async ({ page }) => {
   await asAnybody(page)

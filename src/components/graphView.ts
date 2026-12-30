@@ -2,7 +2,7 @@ import type { IslandMemory } from './graphTypes'
 import type { TraitKey } from '@/model/graphAnchors'
 import { throttledSave } from '@/state/ui'
 
-export type GraphView = { cats: Record<string, CatMode>; coreLines?: CoreLines; groupNames?: boolean; grouping?: Grouping; traitsOff?: TraitKey[]; v?: number }
+export type GraphView = { cats: Record<string, CatMode>; coreLines?: CoreLines; groupNames?: boolean; grouping?: Grouping; traitsOff?: TraitKey[]; /** areas that are not shown: neither their frame nor who is only in them */ areasOff?: string[]; v?: number }
 /** Bump to reset the saved per-category modes once (v2: everything "Hervor" by default). */
 const VIEW_VERSION = 2
 export const loadView = (): GraphView => {

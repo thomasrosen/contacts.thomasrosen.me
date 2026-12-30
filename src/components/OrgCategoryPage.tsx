@@ -1,3 +1,4 @@
+import { ThingAreas } from '@/components/AreaPicker'
 import { tr } from '@/i18n'
 import { PageTop } from '@/components/PageTop'
 import { ListRow, RowText } from '@/components/ListRow'
@@ -53,7 +54,7 @@ export function OrgCategoryPage({ id }: { id: string }) {
   const name = who && displayName(getThing(doc, who))
   return (
     <div className="pb-8">
-      <PageTop picture={<MarkTile mark={categoryMark(id, t)} size={80} className="bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10" />} title={displayName(t)}>
+      <PageTop picture={<MarkTile mark={categoryMark(id, t)} size={80} className="bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10" />} title={<>{displayName(t)}<ThingAreas thing={t} className="ml-2" /></>}>
         <p className="text-sm text-muted-foreground">{tr('placeCategories.n-uses', { n: all.length + labelled.length + places.length + media })}</p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           {all.length + places.length > 0 && (

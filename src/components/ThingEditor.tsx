@@ -1,3 +1,4 @@
+import { ThingAreas } from './AreaPicker'
 import { wordText } from '@/model/words'
 import { locale, tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
@@ -408,6 +409,7 @@ export function ThingEditor({ id }: { id: string }) {
         <h2 className={wide ? wideTitleClass : titleClass}>
           {name}
           <NameSources thing={t} fields={(isOrg ? ['name'] : layout.nameAlways).flatMap((key) => propsOf(t, key).map(([, p]): [string, YProp] => [fields[key].label, p]))} />
+          <ThingAreas thing={t} className="ml-2" />
         </h2>
         {sub && <p className="line-clamp-2 text-sm text-muted-foreground" title={sub}>{sub}</p>}
         <OrgCategoriesRow thing={t} />

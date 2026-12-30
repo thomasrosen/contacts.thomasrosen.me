@@ -16,6 +16,8 @@ export type Known = {
   who: (words: string[], begun: boolean) => number
   place: (words: string[], begun: boolean) => number
   label: (words: string[], begun: boolean) => number
+  /** an area of the address book (src/model/areas) */
+  area: (words: string[], begun: boolean) => number
   /** kinds of connections by how they are said ("mitglied von"): what they are called */
   relations: Map<string, string>
 }
@@ -266,6 +268,13 @@ export function readSearch(text: string, known: Known, today = new Date()): Unde
       return put('label', [raw(i, n || 1).slice(1)], i, n || 1)
     }
 
+    // "im Bereich Familie"
+    const inArea = is(i, 'area')
+    if (inArea) {
+      const list = words(i + inArea), n = list.length ? known.area(list, i + inArea + list.length === tokens.length && begun(i)) : 0
+      if (n) return put('area', [raw(i + inArea, n)], i, inArea + n)
+    }
+
     // the second of "in Berlin und Hamburg", "mit Anna oder Ben"
     const op = items.at(-1)?.op, joined = items.at(-2)
     if ((op === '&' || op === '|' || op === ',') && joined && !joined.op && isLeaf(joined.q)) {
@@ -281,6 +290,10 @@ export function readSearch(text: string, known: Known, today = new Date()): Unde
       if (key === 'name' || key === 'first' || key === 'last') {
         const x = letters(i)
         if (x) return put(key, x.values, i, x.n)
+      }
+      if (key === 'area') {
+        const list = words(i), n = list.length ? known.area(list, i + list.length === tokens.length && begun(i)) : 0
+        if (n) return put(key, [raw(i, n)], i, n)
       }
     }
 

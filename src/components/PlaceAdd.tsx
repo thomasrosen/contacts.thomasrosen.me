@@ -1,3 +1,4 @@
+import { intoAreas } from '@/model/areas/route'
 import { tr } from '@/i18n'
 import { ChevronRight, ClipboardPaste, Loader, MapPin, Pencil, X } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
@@ -14,7 +15,7 @@ import { KIND } from '@/model/schema'
 import { requestMapCamera, requestPlacing } from './mapCamera'
 
 /** A new place that belongs to nobody yet: from a link of Google Maps or Apple Karten (what has a name there is an organisation), from a tap on the map, or empty. Its page opens. */
-export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
+export function PlaceAddDialog({ into, onClose }: { /** the areas it goes to; none: those that are worked in */ into?: string[]; onClose: () => void }) {
   const { doc, user, select, setMainView } = useApp()
   const [text, setText] = useState('')
   const [state, setState] = useState<'' | 'loading' | string>('')
@@ -33,7 +34,7 @@ export function PlaceAddDialog({ onClose }: { onClose: () => void }) {
       if (n !== latest.current) return
       if (p?.list) return setState(tr('common.link-is-list'))
       if (!p || !(p.name || p.parts || p.geo)) return setState(tr('common.link-no-place'))
-      const id = addShared(doc, user, p), t = getThing(doc, id)
+      const id = into?.length ? intoAreas(doc, into, () => addShared(doc, user, p)) : addShared(doc, user, p), t = getThing(doc, id)
       const org = kindOf(t) === KIND.org, adr = org ? orgAddress(t) : undefined
       const { center, rough } = placeSpot(org ? (adr ? whereIs(doc, adr) : { parts: {} }) : t ? placeInfo(doc, id, t) : { parts: p.parts! })
       select(org ? { kind: 'things', ids: [id] } : t ? { kind: 'place', id } : { kind: 'adr', facet: 'streetAddress', parts: p.parts! })
