@@ -10,6 +10,7 @@ import { tr, type Key } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { areaName } from '@/model/areaNames'
 import { AREA_COLORS, areaInfo, areasIn, changeArea, createArea, ownerOf, setMember, type Member } from '@/model/areas/list'
+import { viewerOf } from '@/model/areas/rights'
 import { MAIN, RIGHTS, type Right } from '@/model/areas/scope'
 import { docTitle } from '@/model/documents'
 import { mediaOf, patchMedia } from '@/model/mediaStore'
@@ -18,6 +19,7 @@ import { KIND } from '@/model/schema'
 import { useAccounts } from './Accounts'
 import { RightIcon } from './AreaLine'
 import { AreaSign } from './AreaSign'
+import { Notice } from './Notice'
 import { CopyRow } from './CopyRow'
 import { FormRow } from './FormRows'
 import { Group } from './Grouped'
@@ -186,6 +188,7 @@ function AreaPage({ id, onClose }: { id: string; onClose: () => void }) {
       <p className="mx-6 mb-4 text-sm text-muted-foreground">
         {id === MAIN ? tr('areas.first-about') : ownerOf(id) === user && a.members.length < 2 ? tr('areas.own-about') : tr('areas.about')} {tr('areas.things-n', { n: count })}
       </p>
+      {!!viewerOf(doc)?.admin && !a.members.some((m) => m.person === user) && <Notice className="mx-3 mb-4">{tr('areas.admin-here')}</Notice>}
       <Members members={a.members} give={moderates ? give : undefined} />
       {why && <p role="alert" className="mx-6 mb-4 text-sm text-destructive">{why}</p>}
       <RolesAbout onOpen={onClose} />
@@ -199,17 +202,18 @@ function AreaPage({ id, onClose }: { id: string; onClose: () => void }) {
 function AreaList({ onOpen }: { onOpen: (page: string) => void }) {
   const { doc, user } = useApp()
   useDocVersion(doc)
-  const areas = areasIn(doc), { all: writable, chosen } = useWorkingAreas()
+  const areas = areasIn(doc), { all: writable, chosen } = useWorkingAreas(), admin = !!viewerOf(doc)?.admin
   return (
     <>
       <p className="mx-6 mb-4 text-sm text-muted-foreground">{tr('areas.list-about')}</p>
+      {admin && <Notice className="mx-3 mb-4">{tr('areas.admin-about')}</Notice>}
       <Group>
         {areas.map((a) => (
           <ListRow key={a.id} onClick={() => onOpen(a.id)} className="py-2.5">
             <span className="flex size-9 shrink-0 items-center justify-center">
               <AreaSign colors={[a.color]} size="lg" />
             </span>
-            <RowText title={areaName(doc, a, user)} sub={tr('areas.row', { role: tr(ROLE[a.right ?? 'read']), n: a.members.length })} />
+            <RowText title={areaName(doc, a, user)} sub={tr('areas.row', { role: admin && !a.members.some((m) => m.person === user) ? tr('accounts.admin') : tr(ROLE[a.right ?? 'read']), n: a.members.length })} />
             {a.right && <RightIcon right={a.right} />}
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
           </ListRow>

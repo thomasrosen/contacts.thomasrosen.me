@@ -3638,6 +3638,22 @@
       "fr-FR": "Ajouter à un espace",
       "it-IT": "Aggiungi a un’area"
     },
+    "areas.admin-about": {
+      "de-DE": "Du bist Super-Admin: Du siehst und moderierst alle Bereiche, auch ohne darin eingetragen zu sein.",
+      "en-GB": "You are a super admin: you see and moderate all areas, even without being entered in them.",
+      "cs-CZ": "Jsi superadmin: vidíš a moderuješ všechny oblasti, i když v nich nejsi zapsán/a.",
+      "es-ES": "Eres superadmin: ves y moderas todas las áreas, aunque no figures en ellas.",
+      "fr-FR": "Tu es super-admin : tu vois et modères tous les espaces, même sans y être inscrit·e.",
+      "it-IT": "Sei super admin: vedi e moderi tutte le aree, anche senza esservi iscritto/a."
+    },
+    "areas.admin-here": {
+      "de-DE": "Du bist hier nicht eingetragen. Du siehst diesen Bereich als Super-Admin.",
+      "en-GB": "You are not entered here. You see this area as a super admin.",
+      "cs-CZ": "Nejsi tu zapsán/a. Tuto oblast vidíš jako superadmin.",
+      "es-ES": "No figuras aquí. Ves esta área como superadmin.",
+      "fr-FR": "Tu n'es pas inscrit·e ici. Tu vois cet espace en tant que super-admin.",
+      "it-IT": "Non sei iscritto/a qui. Vedi quest'area come super admin."
+    },
     "areas.color": {
       "de-DE": "Farbe",
       "en-GB": "Colour",
@@ -9453,6 +9469,22 @@
       "fr-FR": "Les originaux sont là-bas, la base de données reste ici.",
       "it-IT": "Gli originali sono lì, il database resta qui."
     },
+    "desktop.folder-areas": {
+      "de-DE": "Neue Dateien im Ordner kommen in",
+      "en-GB": "New Files in the Folder Go Into",
+      "cs-CZ": "Nové soubory ve složce patří do",
+      "es-ES": "Los archivos nuevos de la carpeta van a",
+      "fr-FR": "Les nouveaux fichiers du dossier vont dans",
+      "it-IT": "I nuovi file nella cartella vanno in"
+    },
+    "desktop.folder-areas-about": {
+      "de-DE": "Gilt für alles, was ab jetzt im Ordner auftaucht. An jeder Datei lässt es sich später ändern.",
+      "en-GB": "Applies to everything that turns up in the folder from now on. You can change it later at each file.",
+      "cs-CZ": "Platí pro vše, co se ve složce objeví od teď. U každého souboru to jde později změnit.",
+      "es-ES": "Vale para todo lo que aparezca en la carpeta desde ahora. En cada archivo se puede cambiar después.",
+      "fr-FR": "Vaut pour tout ce qui apparaît dans le dossier à partir de maintenant. Chaque fichier peut être changé ensuite.",
+      "it-IT": "Vale per tutto ciò che compare nella cartella da ora. Su ogni file si può cambiare in seguito."
+    },
     "desktop.folder-change": {
       "de-DE": "Ändern …",
       "en-GB": "Change …",
@@ -12209,12 +12241,12 @@
       "it-IT": "Famiglia "
     },
     "graph.files": {
-      "de-DE": "Fotos und Dateien",
-      "en-GB": "Photos and Files",
-      "cs-CZ": "Fotky a soubory",
-      "es-ES": "Fotos y archivos",
-      "fr-FR": "Photos et fichiers",
-      "it-IT": "Foto e file"
+      "de-DE": "Fotos, Dateien, Notizen",
+      "en-GB": "Photos, Files, Notes",
+      "cs-CZ": "Fotky, soubory, poznámky",
+      "es-ES": "Fotos, archivos, notas",
+      "fr-FR": "Photos, fichiers, notes",
+      "it-IT": "Foto, file, note"
     },
     "graph.former": {
       "de-DE": " (früher)",
@@ -12335,6 +12367,22 @@
       "es-ES": "Mostrar todas las personas",
       "fr-FR": "Afficher toutes les personnes",
       "it-IT": "Mostra tutte le persone"
+    },
+    "graph.together": {
+      "de-DE": "Nähe durch Fotos, Termine, Fakten",
+      "en-GB": "Closeness From Photos, Events, Facts",
+      "cs-CZ": "Blízkost podle fotek, událostí, faktů",
+      "es-ES": "Cercanía por fotos, eventos, hechos",
+      "fr-FR": "Proximité par photos, événements, faits",
+      "it-IT": "Vicinanza da foto, eventi, fatti"
+    },
+    "graph.together-name": {
+      "de-DE": "Oft zusammen",
+      "en-GB": "Often Together",
+      "cs-CZ": "Často spolu",
+      "es-ES": "A menudo juntos",
+      "fr-FR": "Souvent ensemble",
+      "it-IT": "Spesso insieme"
     },
     "guide.added": {
       "de-DE": "Eingetragen am {date}",
