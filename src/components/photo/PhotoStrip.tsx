@@ -1,14 +1,13 @@
 import { tr } from '@/i18n'
-import type * as Y from 'yjs'
 import { Ellipsis } from '@/components/icons'
 import { useApp } from '@/context'
 import { useWide } from '@/hooks/useEditing'
 import { cn } from '@/lib/utils'
-import { isDocument, hasPicture } from '@/model/media'
+import { hasPicture } from '@/model/media'
 import { stays } from '@/model/mediaFar'
-import { identityOn } from '@/model/identities'
+import { photosWith } from '@/model/around'
 import { photosAs, useFound, useNicksOn } from '@/model/mediaMany'
-import { mediaWith, useMediaVersion } from '@/model/mediaStore'
+import { useMediaVersion } from '@/model/mediaStore'
 import { EMPTY_FILTER, type Filter } from '@/model/filter'
 import { getThing } from '@/model/ops'
 import { spotOn } from '@/model/faceOf'
@@ -18,8 +17,7 @@ import { identityPhoto } from '../Identities'
 import { MediaCrop } from './MediaView'
 import { showPhoto } from './open'
 
-/** The photos this person, organisation or place is on; `as`: only in this identity. */
-const showing = (doc: Y.Doc, id: string, as?: string) => mediaWith(doc, id).filter((m) => !isDocument(m) && (as === undefined || identityOn(doc, m, id) === as))
+const showing = photosWith
 
 /** Without `photo` the photos view with everything they are on; else that photo, over what is open. `all`: those that follow it. */
 export function useThingPhotos(id: string) {
@@ -33,15 +31,22 @@ export function useThingPhotos(id: string) {
   }
 }
 
+/** All photos they are on, also those that are not in memory when there are very many (`list` to page through them, `n` how many). */
+export function usePhotoList(id: string, as?: string) {
+  const { doc } = useApp()
+  useMediaVersion()
+  const all = showing(doc, id, as), far = useFound(photosAs(doc, id, as, useNicksOn(doc, id)))
+  const list = far ? [...all.filter((m) => stays(m)).map((m) => m.id), ...far] : undefined
+  return { all, list, n: list?.length ?? all.length }
+}
+
 /** One row over the whole width: up to three more pictures, cut to the face, and the way to all of them. */
 export function PhotoStrip({ id, as, className }: { id: string; /** only in this identity */ as?: string; className?: string }) {
   const { doc } = useApp()
   useMediaVersion()
   const open = useThingPhotos(id), wide = useWide()
-  const all = showing(doc, id, as), far = useFound(photosAs(doc, id, as, useNicksOn(doc, id)))
+  const { all, list, n } = usePhotoList(id, as)
   if (!all.length) return null
-  // not all of them are in memory when there are very many
-  const list = far ? [...all.filter((m) => stays(m)).map((m) => m.id), ...far] : undefined, n = list?.length ?? all.length
   const profile = as ? identityPhoto(doc, id, as)?.m.id : profileMedia(getThing(doc, id))
   const shown = all.filter((m) => m.id !== profile && hasPicture(m)).slice(0, wide ? 7 : 3)
   return (

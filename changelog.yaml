@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.47.0
+  summary:
+    de-DE: Oben auf der Seite einer Person, Organisation oder eines Dings liegen Fotos und anderes rund um das Bild in der Mitte.
+    en-GB: At the top of a person’s, an organisation’s or a thing’s page, photos and more now lie around the picture in the middle.
+    cs-CZ: Nahoře na stránce osoby, organizace nebo věci teď leží fotky a další věci kolem obrázku uprostřed.
+    es-ES: En la parte superior de la página de una persona, organización o cosa, las fotos y demás están ahora alrededor de la imagen central.
+    fr-FR: En haut de la page d’une personne, d’une organisation ou d’une chose, les photos et le reste se trouvent maintenant autour de l’image au centre.
+    it-IT: In cima alla pagina di una persona, organizzazione o cosa, foto e altro stanno ora intorno all’immagine al centro.
+  changes:
+    - area: contacts
+      text:
+        de-DE: Das Profilbild steht immer in der Mitte, Name und Knöpfe darunter.
+        en-GB: The profile picture is always in the middle, name and buttons below it.
+        cs-CZ: Profilová fotka je vždy uprostřed, jméno a tlačítka pod ní.
+        es-ES: La foto de perfil está siempre en el centro, con el nombre y los botones debajo.
+        fr-FR: La photo de profil est toujours au centre, le nom et les boutons en dessous.
+        it-IT: L’immagine del profilo è sempre al centro, nome e pulsanti sotto.
+    - area: contacts
+      text:
+        de-DE: Rundherum liegen Fotos im eigenen Format, Dateien mit Vorschau, Orte, Organisationen und nahe Personen, leicht schräg und immer am selben Platz. Ein Klick öffnet sie.
+        en-GB: Around it lie photos in their own format, files with a preview, places, organisations and close people, slightly askew and always in the same place. A click opens them.
+        cs-CZ: Kolem leží fotky ve svém formátu, soubory s náhledem, místa, organizace a blízcí lidé, lehce nakřivo a vždy na stejném místě. Kliknutí je otevře.
+        es-ES: Alrededor hay fotos en su formato, archivos con vista previa, lugares, organizaciones y personas cercanas, algo inclinados y siempre en el mismo sitio. Un clic los abre.
+        fr-FR: Autour se trouvent des photos dans leur format, des fichiers avec un aperçu, des lieux, des organisations et des proches, légèrement de travers et toujours au même endroit. Un clic les ouvre.
+        it-IT: Intorno ci sono foto nel loro formato, file con anteprima, luoghi, organizzazioni e persone vicine, leggermente storti e sempre nello stesso posto. Un clic li apre.
+    - area: contacts
+      text:
+        de-DE: Fakten stehen am Computer in einer Spalte statt über die ganze Breite.
+        en-GB: On a computer, facts are in one column instead of across the whole width.
+        cs-CZ: Na počítači jsou fakta v jednom sloupci místo přes celou šířku.
+        es-ES: En el ordenador, los hechos están en una columna en lugar de ocupar todo el ancho.
+        fr-FR: Sur ordinateur, les faits sont dans une colonne au lieu de toute la largeur.
+        it-IT: Al computer i fatti stanno in una colonna invece che su tutta la larghezza.
+
 - version: 1.46.0
   summary:
     de-DE: Die Seite einer Person nennt nur noch die wichtigsten Verbindungen, getrennt in Familie und Freunde. Alle anderen sind einen Klick entfernt.
