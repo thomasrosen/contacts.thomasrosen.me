@@ -16,6 +16,7 @@ import { areaAround, areaId, type Area } from '@/model/area'
 import { allPicked, filePick, setOf } from '@/model/picks'
 import { shadesOf, signOf, type Sign } from '@/model/sign'
 import type { Laid } from '@/model/sheetLaid'
+import { readMark } from '@/model/mark'
 import { viewsTotal } from '@/model/usage'
 import { goesOn } from './mapGestures'
 import { maplibregl } from './mapEngine'
@@ -30,7 +31,7 @@ import { canvasOf, drawSign, NEEDLE, NEEDLE_HEIGHT, needleEl, pictureKey, pictur
  * Everything that stands on the big map: people at their addresses, organisations and places by
  * their sign (model/sign.ts), photos. What would overlap becomes one small group in a row, whatever
  * it is: the three with the most connections and views, and the number of all. Signs are small, so
- * they are only grouped with each other when they are really close. A click on a group goes as close
+ * they are only grouped with each other when they overlap. A click on a group goes as close
  * as it takes to part it; when all of it is close together already, it is listed instead (AreaPage).
  *
  * Alone, each looks like itself:
@@ -38,6 +39,8 @@ import { canvasOf, drawSign, NEEDLE, NEEDLE_HEIGHT, needleEl, pictureKey, pictur
  * - organisations and places: small signs drawn by the map itself, there can be hundreds in view, with
  *   the name to the right of them where nothing is in its way. The one that is open is a needle
  *   (HTML), whatever is around it
+ * - other addresses (model/mapDots.ts): dots half as large as a sign, without a name. Those that
+ *   overlap are one dot, a bit larger; under a sign, a face or a photo there is none to be seen
  * - photos: little prints as on Thomas's own map (thomasrosen.me/map), each a bit turned and of a
  *   slightly different size; under the mouse one straightens and grows. Only photos together lie
  *   on a stack, the newest on top.
@@ -45,7 +48,7 @@ import { canvasOf, drawSign, NEEDLE, NEEDLE_HEIGHT, needleEl, pictureKey, pictur
  */
 
 /** Organisations at one spot, or a place nobody has an address at (`place`). */
-export type Spot = { key: string; at: LngLat; ids: string[]; place?: string; /** organisations at a street or town, not at a house */ town?: MapPlace; /** of the first ones, side by side */ signs: Sign[]; name: string; selected: boolean; past: boolean; /** only roughly there */ rough: boolean }
+export type Spot = { key: string; at: LngLat; ids: string[]; place?: string; /** organisations at a street or town, not at a house */ town?: MapPlace; /** of the first ones, side by side */ signs: Sign[]; name: string; selected: boolean; past: boolean; /** only roughly there */ rough: boolean; /** only a small dot, until it is open */ dot?: boolean; /** of a dot: where all are that it stands for */ around?: LngLat[]; /** marked, whatever is chosen */ ringed?: boolean }
 export type MapItem = { k: 'people'; at: LngLat; p: MapPlace } | { k: 'spot'; at: LngLat; s: Spot } | { k: 'photo'; at: LngLat; m: Shown } | { k: 'sheet'; at: LngLat; l: Laid }
 
 /** What is chosen with it: who is there; the place itself only where nobody is. */
@@ -53,7 +56,9 @@ export const picksOfItem = (x: MapItem) => (x.k === 'photo' ? [filePick(x.m.id)]
 export const picksOfSpot = (s: Spot) => (s.ids.length ? s.ids : s.place ? [s.place] : [])
 
 /** So close to each other (in px) people and photos are grouped, signs with signs, and signs with people and photos. */
-const RADIUS = 66, SIGNS_RADIUS = 24, JOIN = 38
+const RADIUS = 66, SIGNS_RADIUS = 24, DOTS_RADIUS = 11, JOIN = 38
+/** So close to the middle of a sign, or of anything larger, a dot is not seen. */
+const UNDER_SIGN = 13, UNDER = 24
 /** Beyond this they are not parted any more: about 10 m. */
 const LAST_ZOOM = 18
 /** A group in a circle this small (metres) is listed: going closer would only show the same street. */
@@ -210,6 +215,30 @@ function signsCanvas(signs: Sign[], dark: boolean, rough: boolean, ring: boolean
   return { el, c, ratio }
 }
 
+/** The side of a dot with its edge: alone, and where it stands for several. */
+const DOT = 10, DOTS = 13
+const dotSize = (s: Spot) => (s.around ? DOTS : DOT)
+/** Without a colour: a grey that stands out from houses and streets. */
+const GREY = { light: '#4b5058', dark: '#d6d9df' }
+function dotCanvas(s: Spot, dark: boolean, ring: boolean) {
+  const size = dotSize(s), full = size + 2 * PAD, { el, c, ratio } = canvasOf(full, full), { mark } = s.signs[0], shades = shadesOf(mark, dark)
+  const disc = (r: number, color: string) => {
+    c.fillStyle = color
+    c.beginPath()
+    c.arc(full / 2, full / 2, r, 0, Math.PI * 2)
+    c.fill()
+  }
+  if (ring) disc(size / 2 + 2.5, '#007aff')
+  c.save()
+  c.shadowColor = dark ? 'rgba(0,0,0,.5)' : 'rgba(0,0,0,.35)'
+  c.shadowBlur = 2 * ratio
+  disc(size / 2, shades.rim)
+  c.restore()
+  disc(size / 2 - 1.4, readMark(mark).color ? shades.bottom : dark ? GREY.dark : GREY.light)
+  return { el, c, ratio }
+}
+const canvasFor = (s: Spot, dark: boolean, ring: boolean) => (s.dot ? dotCanvas(s, dark, ring) : signsCanvas(s.signs, dark, s.rough, ring))
+
 /** How large the signs are at a zoom. */
 const SCALES = [[4, 0.8], [11, 0.9], [15, 1]]
 function scaleAt(zoom: number) {
@@ -239,7 +268,7 @@ function signLayer(map: MLMap, onOpen: (key: string) => void) {
       'icon-padding': 0,
       // what would overlap is in a group already
       'icon-overlap': 'always',
-      'symbol-sort-key': ['case', ['get', 'past'], 1, 0],
+      'symbol-sort-key': ['case', ['get', 'dot'], -1, ['get', 'past'], 1, 0],
       // always to the right, or not at all where something is in its way
       'text-field': ['get', 'name'],
       'text-font': FONT_BOLD,
@@ -272,11 +301,12 @@ function signLayer(map: MLMap, onOpen: (key: string) => void) {
     cancelAnimationFrame(raf)
     raf = requestAnimationFrame(draw)
   }
-  const image = ({ signs, rough }: Spot, dark: boolean, ring: boolean) => {
+  const image = (spot: Spot, dark: boolean, ring: boolean) => {
+    const { signs, rough, dot } = spot
     // one whose picture is still on its way is another one than with it
-    const name = `sign:${dark ? 'd' : 'l'}${rough ? '~' : ''}${ring ? 'o' : ''}:${signs.map((s) => `${s.org ? 'o' : 'p'}${s.mark}/${pictureOf(s, drawLater) ? pictureKey(s) : s.mark ? '' : (s.initials ?? '')}`).join('|')}`
+    const name = dot ? `dot:${dark ? 'd' : 'l'}${ring ? 'o' : ''}${dotSize(spot)}${readMark(signs[0].mark).color}` : `sign:${dark ? 'd' : 'l'}${rough ? '~' : ''}${ring ? 'o' : ''}:${signs.map((s) => `${s.org ? 'o' : 'p'}${s.mark}/${pictureOf(s, drawLater) ? pictureKey(s) : s.mark ? '' : (s.initials ?? '')}`).join('|')}`
     if (!map.hasImage(name)) {
-      const { el, c, ratio } = signsCanvas(signs, dark, rough, ring)
+      const { el, c, ratio } = canvasFor(spot, dark, ring)
       map.addImage(name, c.getImageData(0, 0, el.width, el.height), { pixelRatio: ratio })
     }
     return name
@@ -289,13 +319,13 @@ function signLayer(map: MLMap, onOpen: (key: string) => void) {
   }
   /** The sign or name at a point of the map (in px), or the nearest one so close that it was meant. */
   const at = (x: number, y: number) => {
-    const half = (SIZE * scaleAt(map.getZoom())) / 2
+    const scale = scaleAt(map.getZoom())
     let near: Spot | undefined, best = Infinity
     for (const s of shown) {
       const p = seen(s)
       if (!p) continue
       const dx = Math.max(0, Math.abs(p.x - x) - (STEP * (s.signs.length - 1)) / 2), dy = Math.abs(p.y - y), far = Math.hypot(dx, dy)
-      if (Math.max(dx, dy) <= half + NEAR && far < best) [near, best] = [s, far]
+      if (Math.max(dx, dy) <= ((s.dot ? dotSize(s) : SIZE) * scale) / 2 + NEAR && far < best) [near, best] = [s, far]
     }
     if (near) return near
     const key = map.queryRenderedFeatures([x, y], { layers: [LAYER] })[0]?.properties.key as string | undefined
@@ -315,7 +345,7 @@ function signLayer(map: MLMap, onOpen: (key: string) => void) {
    */
   let lifted: { key: string; look: string; marker: maplibregl.Marker; grow: HTMLElement } | null = null
   let ringed = new Set<string>()
-  const look = (s: Spot) => JSON.stringify([s.at, s.signs, s.past, s.rough, ringed.has(s.key)])
+  const look = (s: Spot) => JSON.stringify([s.at, s.signs, s.past, s.rough, s.dot, !!s.around, ringed.has(s.key)])
   const drop = () => {
     if (!lifted) return
     map.setFeatureState({ source: LAYER, id: lifted.key }, { lifted: false })
@@ -327,7 +357,7 @@ function signLayer(map: MLMap, onOpen: (key: string) => void) {
     drop()
     const s = shown.find((x) => x.key === key)
     if (!s) return
-    const { el: c, ratio } = signsCanvas(s.signs, isDark(), s.rough, ringed.has(key)), size = scaleAt(map.getZoom()) / ratio
+    const { el: c, ratio } = canvasFor(s, isDark(), ringed.has(key)), size = scaleAt(map.getZoom()) / ratio
     c.style.cssText = `display:block;width:${c.width * size}px;height:${c.height * size}px;opacity:${s.past ? PAST : 1}`
     const el = document.createElement('div'), grow = document.createElement('span')
     el.className = 'map-lifted'
@@ -343,10 +373,13 @@ function signLayer(map: MLMap, onOpen: (key: string) => void) {
   map.on('mousemove', LAYER, (e) => {
     map.getCanvas().style.cursor = 'pointer'
     const key = e.features?.[0]?.properties.key as string | undefined
+    // a dot says nowhere else what it is
+    map.getCanvas().title = shown.find((s) => s.key === key && s.dot)?.name ?? ''
     if (key && !map.isZooming()) lift(key)
   })
   map.on('mouseleave', LAYER, () => {
     map.getCanvas().style.cursor = ''
+    map.getCanvas().title = ''
     if (!lifted) return
     // without the movement nothing would say that it ended
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) drop()
@@ -361,7 +394,7 @@ function signLayer(map: MLMap, onOpen: (key: string) => void) {
       type: 'FeatureCollection',
       features: shown.map((s) => ({
         type: 'Feature',
-        properties: { key: s.key, name: s.name, past: s.past, n: Math.max(1, s.signs.length), icon: image(s, dark, ringed.has(s.key)), ink: shadesOf(s.signs[0]?.mark ?? '', dark).text, halo },
+        properties: { key: s.key, name: s.dot ? '' : s.name, dot: !!s.dot, past: s.past, n: Math.max(1, s.signs.length), icon: image(s, dark, ringed.has(s.key)), ink: shadesOf(s.signs[0]?.mark ?? '', dark).text, halo },
         geometry: { type: 'Point', coordinates: s.at },
       })),
     })
@@ -383,7 +416,7 @@ function signLayer(map: MLMap, onOpen: (key: string) => void) {
     },
     /** What else names have to keep clear of. */
     keepClear(others: Block[]) {
-      const all = [...shown.map((s): Block => ({ at: s.at, w: SIZE + STEP * (s.signs.length - 1), h: SIZE })), ...others]
+      const all = [...shown.map((s): Block => (s.dot ? { at: s.at, w: dotSize(s), h: dotSize(s) } : { at: s.at, w: SIZE + STEP * (s.signs.length - 1), h: SIZE })), ...others]
       const now = JSON.stringify(all)
       if (now === blocked) return
       blocked = now
@@ -432,6 +465,9 @@ type Handlers = {
 type Leaf = { i: number }
 /** Things that are shown as one, by their place in the list. */
 type Together = { at: LngLat; inside: number[] }
+/** Asked for at every whole and half zoom: between two whole ones things come apart by as much as they overlap. */
+type Index = { whole: Supercluster<Leaf>; half: Supercluster<Leaf> }
+const STEPS = 0.5
 /** More that are open at once are only ringed. */
 const NEEDLES = 12
 /** By what it is, not by its place in the list: else every new photo would build all markers anew. */
@@ -443,6 +479,9 @@ function stack(el: HTMLElement, items: MapItem[]) {
   el.dataset.photos = String(items.filter((x) => x.k === 'photo' || x.k === 'sheet').length)
 }
 
+/** The zoom things are grouped for. */
+const stepOf = (zoom: number) => Math.min(LAST_ZOOM, Math.floor(zoom / STEPS) * STEPS)
+
 export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
   let items: MapItem[] = []
   /** how often others were set */
@@ -451,11 +490,15 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
   /** of one thing: its connections and how often anybody opened it */
   let weight = new Map<string, number>()
   let keys: string[] = []
-  /** people, photos and maps; and the signs, which are smaller */
-  let index: { large: Supercluster<Leaf>; signs: Supercluster<Leaf> } | null = null
+  /** people, photos and maps; and the signs and dots, which are smaller */
+  let index: { large: Index; signs: Index; dots: Index } | null = null
   /** the photos as they were given: newest first */
   let order = new Map<string, number>()
+  /** the dots that stand for several, and what a click on one does */
+  const manyDots = new Map<string, () => void>()
   const icons = signLayer(map, (key) => {
+    const many = manyDots.get(key)
+    if (many) return many()
     const it = items.find((x) => x.k === 'spot' && x.s.key === key)
     if (it?.k === 'spot') on.open(it)
   })
@@ -469,56 +512,91 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
     return n
   }
 
-  const clustersAt = (of: Supercluster<Leaf>, zoom: number) =>
-    of.getClusters([-180, -90, 180, 90], zoom).map((f): Together => {
+  const clustersAt = ({ whole, half }: Index, zoom: number) => {
+    const of = Number.isInteger(zoom) ? whole : half
+    return of.getClusters([-180, -90, 180, 90], zoom).map((f): Together => {
       const p = f.properties as { cluster?: boolean; cluster_id?: number } & Leaf, at = (f.geometry as Point).coordinates as LngLat
       return { at, inside: p.cluster ? of.getLeaves(p.cluster_id!, Infinity).map((l) => (l.properties as Leaf).i) : [p.i] }
     })
+  }
   /** What is one at a zoom, all over the world: a sign that would lie under somebody or a photo belongs to them. */
   const togetherAt = (zoom: number) => {
-    if (!index) return []
+    if (!index) return { groups: [], dots: [] }
     const large = clustersAt(index.large, zoom), out = [...large]
     const px = 512 * 2 ** zoom, on = ([lng, lat]: LngLat) => [((lng + 180) / 360) * px, (0.5 - Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360)) / (2 * Math.PI)) * px]
     const cells = new Map<string, { g: Together; x: number; y: number }[]>(), cell = (x: number, y: number) => `${Math.floor(x / JOIN)}|${Math.floor(y / JOIN)}`
-    for (const g of large) {
+    const put = (g: Together) => {
       const [x, y] = on(g.at), key = cell(x, y)
       cells.set(key, [...(cells.get(key) ?? []), { g, x, y }])
     }
-    for (const s of clustersAt(index.signs, zoom)) {
-      const [x, y] = on(s.at)
+    const nearest = (at: LngLat) => {
+      const [x, y] = on(at)
       let near: Together | undefined, best = JOIN
       for (const dx of [-JOIN, 0, JOIN]) for (const dy of [-JOIN, 0, JOIN]) for (const c of cells.get(cell(x + dx, y + dy)) ?? []) {
         const far = Math.hypot(c.x - x, c.y - y)
         if (far < best) [near, best] = [c.g, far]
       }
-      if (near) near.inside.push(...s.inside)
-      else out.push(s)
+      return { near, far: best }
     }
-    return out
+    large.forEach(put)
+    const single: Together[] = []
+    for (const s of clustersAt(index.signs, zoom)) {
+      const { near } = nearest(s.at)
+      if (near) near.inside.push(...s.inside)
+      else single.push(s)
+    }
+    out.push(...single)
+    single.forEach(put)
+    // what lies over a dot stands for it, too: closer by it is there
+    const dots = clustersAt(index.dots, zoom).filter(({ at }) => {
+      const { near, far } = nearest(at)
+      return !near || far > (near.inside.length === 1 && items[near.inside[0]].k === 'spot' ? UNDER_SIGN : UNDER)
+    })
+    return { groups: out, dots }
   }
   /** From which zoom on they are no longer all together; Infinity: never. */
-  const partsAt = (inside: number[], from: number) => {
-    for (let zoom = from + 1; zoom <= LAST_ZOOM; zoom++) {
+  const partsAt = (inside: number[], from: number, dots = false) => {
+    for (let zoom = from + STEPS; zoom <= LAST_ZOOM; zoom += STEPS) {
       const all = new Set(inside)
-      if (!togetherAt(zoom).some((g) => g.inside.length >= all.size && g.inside.filter((i) => all.has(i)).length === all.size)) return zoom
+      if (!(dots && index ? clustersAt(index.dots, zoom) : togetherAt(zoom).groups).some((g) => g.inside.length >= all.size && g.inside.filter((i) => all.has(i)).length === all.size)) return zoom
     }
     return Infinity
   }
 
   /** Asked for again with every move. */
-  let cached: { zoom: number; groups: Together[] } | null = null
+  let cached: { zoom: number; groups: Together[]; dots: Spot[] } | null = null
   const groupsAt = (zoom: number) => {
-    if (cached?.zoom !== zoom) cached = { zoom, groups: togetherAt(zoom) }
-    return cached.groups
+    if (cached?.zoom !== zoom) {
+      const { groups, dots } = togetherAt(zoom)
+      manyDots.clear()
+      cached = { zoom, groups, dots: dots.map(({ at, inside }) => (inside.length === 1 ? spotAt(inside[0]) : dotOf(at, inside, zoom))) }
+    }
+    return cached
+  }
+  const spotAt = (i: number) => (items[i] as { s: Spot }).s
+  /** One dot for several, in their colour if it is the same. */
+  const dotOf = (at: LngLat, inside: number[], zoom: number): Spot => {
+    const all = inside.map(spotAt), around = all.map((s) => s.at), colors = new Set(all.map((s) => readMark(s.signs[0].mark).color))
+    const key = `dots:${all.map((s) => s.key).sort()[0]}`
+    manyDots.set(key, () => closer(at, inside, around, zoom, true) || on.list(inside.map((i) => items[i]), areaAround(around)))
+    return { ...all[0], key, at, around, place: undefined, town: undefined, ids: [...new Set(all.flatMap(picksOfSpot))], signs: colors.size === 1 ? all[0].signs : [{ org: false, mark: '' }], name: all.length > 3 ? `${all[0].name} +${all.length - 1}` : all.map((s) => s.name).join(', '), selected: false, ringed: all.some((s) => s.ringed) }
+  }
+  /** Goes as close as it takes to part them; false: they are close together already. */
+  const closer = (at: LngLat, inside: number[], spots: LngLat[], zoom: number, dots = false) => {
+    const z = areaAround(spots).m > CLOSE ? partsAt(inside, zoom, dots) : Infinity
+    if (z > LAST_ZOOM) return false
+    map.easeTo({ center: at, zoom: Math.min(z + 0.3, map.getMaxZoom()), duration: 700 })
+    return true
   }
 
   const sync = () => {
-    const zoom = Math.min(LAST_ZOOM, Math.floor(map.getZoom())), dark = isDark()
+    const zoom = stepOf(map.getZoom()), dark = isDark()
     const { key: openKey, ids } = on.marked(), chosen = setOf(ids)
     const isOpen = (x: MapItem) => x.k === 'spot' && x.s.selected
     // the open ones are needles, also where they would be in a group
     const pinned = items.filter(isOpen), pin = pinned.length <= NEEDLES
-    const groups = groupsAt(zoom).flatMap(({ at, inside }) => {
+    const together = groupsAt(zoom)
+    const groups = together.groups.flatMap(({ at, inside }) => {
       const left = pin && pinned.length ? inside.filter((i) => !isOpen(items[i])) : inside
       if (!left.length) return []
       // the same marker stays while the one that matters most is in it
@@ -526,7 +604,9 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
       return [{ at: left.length === 1 ? items[left[0]].at : at, inside: left, items: left.map((i) => items[i]), key: keys[lead] }]
     })
     const alone = groups.flatMap((g) => (g.items.length === 1 && g.items[0].k === 'spot' ? [g.items[0].s] : []))
-    icons.set(alone, new Set(alone.filter((s) => s.selected || allPicked(ids, picksOfSpot(s))).map((s) => s.key)))
+    // a dot that is open is a needle, whatever others are there
+    alone.push(...together.dots.filter((s) => !pin || !s.selected))
+    icons.set(alone, new Set(alone.filter((s) => s.selected || s.ringed || allPicked(ids, picksOfSpot(s))).map((s) => s.key)))
     const blocks: Block[] = []
 
     // some air around, so little is missing while the map moves
@@ -540,10 +620,10 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
       const photos = g.items.every((x) => x.k === 'photo') ? g.items.map((x) => (x as { m: Shown }).m) : null
       const go = (el: HTMLElement) => {
         if (photos?.length === 1) return showPhoto(photos[0].id, { from: el, list: [photos[0].id] })
-        const area = areaAround(g.items.map((x) => x.at)), z = area.m > CLOSE ? partsAt(g.inside, zoom) : Infinity
-        if (z <= LAST_ZOOM) return map.easeTo({ center: g.at, zoom: Math.min(z + 0.3, map.getMaxZoom()), duration: 700 })
+        const spots = g.items.map((x) => x.at)
+        if (closer(g.at, g.inside, spots, zoom)) return
         if (photos && on.photos) return on.photos(photos, el)
-        on.list(g.items, area)
+        on.list(g.items, areaAround(spots))
       }
       // a click may come after others were set and before they are drawn: what it means is known by the ones that are in it
       const set = g.items.length > 1 ? `${made}/${g.inside.reduce((n, i) => (n * 31 + i + 1) | 0, 7)}` : ''
@@ -648,7 +728,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
     raf = requestAnimationFrame(sync)
   }
   // while zooming: as soon as they would be grouped differently
-  const onZoom = () => cached && Math.min(LAST_ZOOM, Math.floor(map.getZoom())) !== cached.zoom && later()
+  const onZoom = () => cached && stepOf(map.getZoom()) !== cached.zoom && later()
   const onEnd = (e: object) => goesOn(e) || later()
   map.on('moveend', onEnd)
   map.on('zoom', onZoom)
@@ -659,11 +739,17 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
       keys = items.map(keyOf)
       made++
       weight = new Map()
-      weights = items.map((it) => Math.max(0, ...onesOf(doc, [it]).map(weigh)))
+      weights = items.map((it) => (it.k === 'spot' && it.s.dot) ? 0 : Math.max(0, ...onesOf(doc, [it]).map(weigh)))
       order = new Map(items.flatMap((it, i) => (it.k === 'photo' ? [[it.m.id, i] as const] : [])))
-      const load = (radius: number, signs: boolean) =>
-        new Supercluster<Leaf>({ radius, extent: 512, maxZoom: LAST_ZOOM }).load(items.flatMap(({ k, at }, i) => ((k === 'spot') === signs ? [{ type: 'Feature' as const, properties: { i }, geometry: { type: 'Point' as const, coordinates: at } }] : [])))
-      index = { large: load(RADIUS, false), signs: load(SIGNS_RADIUS, true) }
+      const sortOf = (x: MapItem) => (x.k !== 'spot' ? 'large' : x.s.dot ? 'dots' : 'signs')
+      const load = (sort: 'large' | 'signs' | 'dots', radius: number) => {
+        const points = items.flatMap((x, i) => (sortOf(x) === sort ? [{ type: 'Feature' as const, properties: { i }, geometry: { type: 'Point' as const, coordinates: x.at } }] : []))
+        return new Supercluster<Leaf>({ radius, extent: 512, maxZoom: LAST_ZOOM }).load(points)
+      }
+      // half a zoom closer everything is √2 further apart
+      const both = (sort: 'signs' | 'dots', radius: number): Index => ({ whole: load(sort, radius), half: load(sort, radius / Math.SQRT2) })
+      const large = load('large', RADIUS)
+      index = { large: { whole: large, half: large }, signs: both('signs', SIGNS_RADIUS), dots: both('dots', DOTS_RADIUS) }
       cached = null
       later()
     },

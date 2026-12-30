@@ -1,0 +1,20 @@
+---
+about: What stands on the map: pictures of people, signs of places and organisations, small dots, groups and a radius.
+words: map, dot, pin, sign, group, stack, radius, home, colour, label
+see: places, map-move, map-sheets, labels, life-story
+---
+# On the map
+
+The map shows everything the app knows the location of: people, organisations, places and photos.
+
+- People and places are round, organisations square, photos lie where they were taken
+- People stand with their picture where they live and work now
+- Every other address is a small dot in the colour of its label, else grey. So are places without a name. Where a sign stands for the same thing already, there is no dot
+- Places and organisations have the colour and symbol of their label, or their picture. For places: a linked photo without people
+- The name is to the right if there is room
+- A tap makes it a large pin whose tip shows the exact spot
+- What overlaps becomes a group. A tap moves closer
+- Right-click or long-press > “Show All” shows everything within a radius, also as a filter
+- Choose what to see in the search field
+
+Pale, dashed places are only roughly there. “Move” sets the exact spot.

@@ -1,10 +1,10 @@
 ---
-about: Ce qu’est un lieu, comment ils naissent des adresses, leurs catégories, leur emplacement et ce que montre la carte.
+about: Ce qu’est un lieu, comment ils naissent des adresses, leurs catégories et leur emplacement.
 words: carte, lieu, adresse, emplacement, rue, ville, code postal, région, département, pays, catégorie, sightseeing, rayon, position, coordonnées, Google Maps, OpenStreetMap
 tools: create_place, change_place, merge_places, get, add_fields, change_field
-see: types, life-story, labels, tidy-up, map-sheets, map-move
+see: map, types, life-story, labels, tidy-up
 ---
-# Lieux et carte
+# Lieux
 
 Un lieu est une maison, une rue, un code postal, une ville, une région ou un pays. Ou un point avec un nom à soi, comme un belvédère. Le café qui s’y trouve est une organisation avec cette adresse.
 
@@ -27,18 +27,6 @@ Changer une adresse ne renomme pas un lieu : l’adresse se trouve alors dans u
 Chaque lieu peut avoir des [catégories](help:labels), comme « Sightseeing », un emplacement et des notes. Ils restent au lieu, même sans adresse. Les notifications proposent alors de le supprimer.
 
 Une adresse aussi a un emplacement : « Modifier », puis « Ajouter un champ » > « Emplacement ». Avec un numéro, il vaut pour toute la maison.
-
-## Sur la carte
-
-- Les personnes et les lieux sont ronds, les organisations carrées, les photos là où elles ont été prises
-- Les lieux et les organisations ont la couleur et le symbole de leur catégorie, ou leur image. Pour un lieu, c’est une photo liée sans personne
-- Le nom est à droite, si possible
-- Le toucher en fait une grande épingle dont la pointe montre l’endroit exact
-- Ce qui se superpose devient un groupe. Le toucher rapproche
-- Clic droit ou appui long > « Tout afficher » montre tout dans un rayon, aussi comme filtre
-- Dans le champ de recherche, tu choisis quoi voir
-
-Les lieux pâles en tirets sont à peu près là. « Déplacer » fixe l’endroit exact.
 
 ## Ajouter des lieux
 

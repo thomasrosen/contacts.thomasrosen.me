@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.17.0
+  summary:
+    de-DE: Personen stehen auf der Karte nur noch dort mit Bild, wo sie jetzt wohnen und arbeiten. Alle anderen Adressen sind kleine Punkte.
+    en-GB: On the map, people only stand with their picture where they live and work now. All other addresses are small dots.
+    cs-CZ: Osoby jsou na mapě s obrázkem už jen tam, kde teď bydlí a pracují. Všechny ostatní adresy jsou malé tečky.
+    es-ES: En el mapa, las personas solo están con su imagen donde viven y trabajan ahora. Todas las demás direcciones son puntos pequeños.
+    fr-FR: Sur la carte, les personnes ne sont avec leur image que là où elles habitent et travaillent maintenant. Toutes les autres adresses sont de petits points.
+    it-IT: Sulla mappa le persone stanno con la loro immagine solo dove abitano e lavorano ora. Tutti gli altri indirizzi sono puntini.
+  changes:
+    - area: map
+      text:
+        de-DE: Ein Punkt hat die Farbe seiner Kategorie, sonst ist er grau. Ein Tipp darauf öffnet die Adresse.
+        en-GB: A dot has the colour of its label, else it is grey. A tap on it opens the address.
+        cs-CZ: Tečka má barvu své kategorie, jinak je šedá. Klepnutí na ni otevře adresu.
+        es-ES: Un punto tiene el color de su categoría, o es gris. Al tocarlo se abre la dirección.
+        fr-FR: Un point a la couleur de sa catégorie, sinon il est gris. Le toucher ouvre l’adresse.
+        it-IT: Un puntino ha il colore della sua categoria, altrimenti è grigio. Un tocco apre l’indirizzo.
+    - area: map
+      text:
+        de-DE: Steht an der Stelle schon eine Organisation oder ein Ort, kommt kein Punkt dazu.
+        en-GB: Where there is an organisation or a place already, no dot is added.
+        cs-CZ: Kde už stojí organizace nebo místo, žádná tečka nepřibude.
+        es-ES: Donde ya hay una organización o un lugar, no se añade ningún punto.
+        fr-FR: Là où il y a déjà une organisation ou un lieu, aucun point ne s’ajoute.
+        it-IT: Dove c’è già un’organizzazione o un luogo, non si aggiunge nessun puntino.
+    - area: map
+      text:
+        de-DE: Orte, Organisationen und Punkte werden erst eine Gruppe, wenn sie sich wirklich überlappen.
+        en-GB: Places, organisations and dots only become a group once they really overlap.
+        cs-CZ: Místa, organizace a tečky se spojí do skupiny, až když se opravdu překrývají.
+        es-ES: Los lugares, las organizaciones y los puntos solo forman un grupo cuando se solapan de verdad.
+        fr-FR: Les lieux, les organisations et les points ne forment un groupe que s’ils se superposent vraiment.
+        it-IT: Luoghi, organizzazioni e puntini diventano un gruppo solo quando si sovrappongono davvero.
+
 - version: 2.16.0
   summary:
     de-DE: Auf dem Handy geht eine Seite auf der Karte erst halb auf, damit die Nadel zu sehen bleibt.

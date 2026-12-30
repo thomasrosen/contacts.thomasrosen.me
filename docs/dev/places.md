@@ -1,6 +1,6 @@
 # Orte und Karte
 
-Für Benutzer: [Orte und Karte](../basics/places.de-DE.md), [Lebenslauf und Listen](../basics/life-story.de-DE.md), [Bilder von Karten](../files/map-sheets.de-DE.md), [Importieren und Exportieren](../connect/import-export.de-DE.md).
+Für Benutzer: [Orte](../basics/places.de-DE.md), [Auf der Karte](../basics/map.de-DE.md), [Lebenslauf und Listen](../basics/life-story.de-DE.md), [Bilder von Karten](../files/map-sheets.de-DE.md), [Importieren und Exportieren](../connect/import-export.de-DE.md).
 
 ## Orte
 
@@ -62,13 +62,14 @@ Bewegen ([Hilfe](../basics/map-move.de-DE.md)): Ziehen, Mausrad und Finger auf d
 - `moveend` kommt dabei mit jedem Bild. Wer nur am Ende etwas tun will, fragt `goesOn`
 - Alt und Ziehen wird für MapLibre ein Ziehen mit Strg (`WorldMap.tsx`). `data-alt-drag` sagt `Picking.tsx`, dass nur ein Klick mit Alt das Menü öffnet
 
-- Personen (rund) und Organisationen (eckig, mit Logo) stehen an jeder ihrer Adressen. Bei Organisationen heißen sie „Standorte“ (dasselbe Feld `adr`, eigene Label-Vorschläge in `src/model/fields.ts`). Fotos stehen als kleine Abzüge dort, wo sie aufgenommen wurden
+- Organisationen (eckig, mit Logo) stehen an jeder ihrer Adressen, Personen (rund) nur an jedem Wohnort und jeder Arbeit von heute (`currentAddresses` in `src/model/life.ts`). Bei Organisationen heißen sie „Standorte“ (dasselbe Feld `adr`, eigene Label-Vorschläge in `src/model/fields.ts`). Fotos stehen als kleine Abzüge dort, wo sie aufgenommen wurden
 - Orte und Organisationen haben überall dasselbe Zeichen (`src/model/sign.ts`): rund oder eckig, Verlauf in der Farbe ihrer Kategorie, Rand passend zur Karte, Symbol oder Bild. Farben für hell und dunkel macht `shadesOf`. Auf der Karte malt es `src/components/signDraw.ts`, sonst zeigt `PlaceSign.tsx` die Nadel eines Orts und `ThingAvatar.tsx` die eckige Fläche einer Organisation
+- Alle anderen Adressen und Orte ohne Namen sind Punkte (`src/model/mapDots.ts`): in der Farbe der Kategorie des Orts, sonst der Bezeichnung, wenn alle dort dieselbe haben, sonst grau. Kein Punkt kommt dazu, wo im selben Haus (bis 8 m) schon ein Zeichen oder Gesicht steht, oder wenn die Adresse eine Organisation meint, die höchstens 300 m weiter steht. Offen ist auch ein Punkt eine Nadel
 - Die kleinen Zeichen zeichnet MapLibre selbst (`signLayer` in `src/components/mapThings.ts`), damit auch Hunderte gehen. Der Name steht rechts oder gar nicht: Die unsichtbare Ebene `place-blocks` liegt darüber und wird deshalb zuerst gesetzt, so weicht er Zeichen, Personen und Fotos aus. Was angetippt wurde, wird gerechnet und nicht die Karte gefragt, denn die kennt nur, was schon gezeichnet ist
 - Was offen ist, ist eine Nadel aus HTML (`needleEl`), aus einem Stück und ohne Rand, den haben nur die kleinen Zeichen: Das Element ist 0 px groß und sitzt genau auf der Stelle, alles andere steht darum herum, auch der Drehpunkt des Wackelns. So bleibt die Spitze gekippt und gedreht dort. Auch was sonst in einer Gruppe läge, wird dafür herausgeholt
 - Läge die Nadel unter dem Sheet, dem Panel oder den Knöpfen, rückt die Karte sie gerade so weit ins Freie (`WorldMap.tsx`)
 - Mehrere Organisationen im selben Haus teilen sich ein Zeichen, das den Ort öffnet
-- Was sich überlappt, wird eine Gruppe (supercluster): die drei mit den meisten Verbindungen und Aufrufen und die Anzahl. Zeichen sind klein und werden miteinander erst eine, wenn sie sich fast berühren; Personen und Fotos früher. Ein Klick fährt heran, bis sie sich trennt. Liegt alles höchstens 100 m um eine Stelle, kommt es als Liste ins Panel (`AreaPage.tsx`)
+- Was sich überlappt, wird eine Gruppe (supercluster): die drei mit den meisten Verbindungen und Aufrufen und die Anzahl. Zeichen und Punkte werden miteinander erst eine, wenn sie sich überlappen, darum rechnet die Karte sie für jede halbe Zoomstufe; Personen und Fotos früher. Mehrere Punkte sind ein etwas größerer ohne Zahl. Ein Punkt unter etwas Größerem ist nicht zu sehen und zählt dort nicht mit. Ein Klick fährt heran, bis sie sich trennt. Liegt alles höchstens 100 m um eine Stelle, kommt es als Liste ins Panel (`AreaPage.tsx`)
 - „Alle anzeigen“ zeigt, was in einem Umkreis ist (`src/model/area.ts`), eine gestrichelte Linie zeigt ihn auf der Karte (`mapCircle.ts`). „Danach filtern“ macht daraus einen Filter für alle Ansichten
 - Was zu sehen ist (Personen, Organisationen je Kategorie, Orte, Fotos, Satellit), wählt man unter „Darstellung“ (`MapOptions.tsx`)
 

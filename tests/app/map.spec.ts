@@ -124,6 +124,31 @@ test('Ein Klick macht aus einem Ort eine Nadel, und ihre Spitze bleibt auch gedr
   expect(Math.abs((await off())[0])).toBeLessThan(1.5)
 })
 
+test('Wo jemand früher war, ist nur ein Punkt; ein Klick öffnet die Adresse, und auf dem Zeichen eines Orts liegt keiner', async ({ page }) => {
+  const at = somewhere(), d = await device(), family = newName(), past = { end: '2020' }
+  const id = createThing(d.doc, 'test', KIND.person, [{ key: 'givenName', value: 'Anna' }, { key: 'familyName', value: family }])
+  const address = (spot: Spot, label: string, more = {}) => addAddress(d.doc, 'test', id, { ...addressAtSpot(d.doc, 'test', { geo: spot }), ...more }, label)
+  address(metres(at, 0, 1500), 'Lived')
+  address(at, 'Lived', { ...past, value: 'Altes Haus' })
+  // visited, and a place with a name: only its sign
+  createPlace(d.doc, 'test', { name: 'Uferwiese', geo: metres(at, 1000, 0) })
+  address(metres(at, 1000, 0), 'Visited')
+  await d.close()
+  await openApp(page, id, { view: 'map', ui: { mapCamera: { center: at, zoom: 14, bearing: 0, pitch: 0 } } })
+  await expect(page.locator(`.map-pin[data-people="${id}"]`)).toHaveCount(1)
+  const middle = await page.locator('.maplibregl-canvas').evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+  })
+  const needle = page.locator('button.map-needle') // the small map on its page has one, too
+  await expect(async () => {
+    await page.mouse.click(middle.x, middle.y)
+    await expect(needle).toHaveCount(1, { timeout: 500 })
+  }).toPass()
+  await expect(needle).toHaveAttribute('title', 'Ort ohne Namen')
+  await expect(page.getByText(`Anna ${family}`).first()).toBeVisible()
+})
+
 test('Die Liste besuchter Orte liegt neben der Karte, nur diese sind darauf, und zurück geht es zur Person', async ({ page }) => {
   const at = somewhere(), d = await device(), family = newName()
   const id = createThing(d.doc, 'test', KIND.person, [{ key: 'givenName', value: 'Mira' }, { key: 'familyName', value: family }])
