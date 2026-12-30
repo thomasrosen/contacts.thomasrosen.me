@@ -39,9 +39,9 @@ export function NoteCard({ text, about, onChange }: { text: string; about: strin
             <span />
           </div>
           {onChange ? (
-            <textarea autoFocus aria-label={t.event.notes} placeholder={t.event.addNote} value={text} onChange={(e) => onChange(e.target.value)} className="mb-(--keys) min-h-0 flex-1 resize-none bg-transparent px-4 pt-3 pb-[calc(var(--seen-b,0px)+1.5rem)] text-base leading-relaxed outline-none placeholder:text-muted-foreground/60" />
+            <textarea autoFocus aria-label={t.event.notes} placeholder={t.event.addNote} value={text} onChange={(e) => onChange(e.target.value)} className="mb-(--keys) min-h-0 flex-1 resize-none bg-transparent px-4 pt-3 pb-6 max-sm:pb-[calc(var(--seen-bar,0px)+1.5rem)] text-base leading-relaxed outline-none placeholder:text-muted-foreground/60" />
           ) : (
-            <p className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-[calc(var(--seen-b,0px)+1.5rem)] text-base leading-relaxed break-words whitespace-pre-wrap">{text}</p>
+            <p className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-6 max-sm:pb-[calc(var(--seen-bar,0px)+1.5rem)] text-base leading-relaxed break-words whitespace-pre-wrap">{text}</p>
           )}
         </DialogContent>
       </Dialog>

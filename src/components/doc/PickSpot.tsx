@@ -58,7 +58,7 @@ export function PickSpot({ m }: { m: Media }) {
         </GlassGroup>
       )}
       {pick && !marked && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--edge-b)+0.5rem)] z-20 flex justify-center pr-(--pane-r) pl-(--pane-l)">
+        <div className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--edge-b)+3.75rem)] z-20 flex justify-center pr-(--pane-r) pl-(--pane-l)">
           <GlassGroup className="pointer-events-auto h-11 gap-2 pr-1.5 pl-4 text-sm font-medium">
             <Quote className="size-4" /> {tr('common.mark-spot')}
             <button className="h-8 rounded-full bg-foreground/10 px-3 hover:bg-foreground/15" onClick={() => useUi.getState().set({ docPick: null })}>

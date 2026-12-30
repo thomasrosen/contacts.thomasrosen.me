@@ -40,7 +40,7 @@ import { UpdatePrompt } from '@/components/UpdatePrompt'
 import { searchUpdate, useAppUpdate } from '@/model/appUpdate'
 import { Ctx, useApp, type AppCtx, type MainView, type Selection, type View } from '@/context'
 import { Timers } from '@/components/doc/Timers'
-import { BottomBar, PersonMenus } from '@/components/PersonActions'
+import { BottomBar, PickedBar, PersonMenus } from '@/components/PersonActions'
 import { useAroundMe } from '@/hooks/useAroundMe'
 import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
@@ -86,6 +86,7 @@ import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
 import { currentSelection, listShown, selectionKey, useSelection, useUi, type SheetSnap } from '@/state/ui'
 import { SheetHeader, useShownPage } from '@/components/SheetNav'
+import { TopLayer } from '@/lib/topLayer'
 import { SearchFade, TopFade, viewGround } from '@/components/TopFade'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
 import { useDark } from '@/hooks/useDark'
@@ -237,7 +238,8 @@ const EditorPanel = memo(function EditorPanel() {
   return (
     <SelectionDrop selection={selection} className="h-full bg-(--ground) [--ground:var(--muted)] [--head:4rem]">
       <SheetHeader className="px-3 pt-3 pb-2" />
-      <EditorBody />
+      {/* in a narrow window the search reaches over its end */}
+      <EditorBody className="pb-(--bar-room)" />
     </SelectionDrop>
   )
 })
@@ -266,10 +268,10 @@ function EditorSheet() {
   // what is known about a photo stands below it, not in here (a document has it in here)
   const m = photo ? mediaOf(photo) : undefined, below = selection.kind === 'photo' && !!m && !isDocument(m)
   const open = selection.kind !== 'none' && !below
-  // header: 12 + 44 + 12, and the home indicator
+  // header: 12 + 44 + 12, and the search with the home indicator
   // a list of places shows its first ones too, so that it is noticed next to the map
-  const peek = Math.round((selection.kind === 'life' ? 180 : 68) + useSafeBottom())
-  // „Neue Person“ sits just above the pulled-down sheet
+  const peek = Math.round((selection.kind === 'life' ? 180 : 68) + 48 + Math.max(12, useSafeBottom()))
+  // what floats over the view sits just above the pulled-down sheet
   useLayoutEffect(() => document.documentElement.style.setProperty('--sheet-peek', `${peek}px`), [peek])
   const snapPoints = useMemo(() => [peek, 0.5, 1], [peek])
   const snap = sheetSnap === 'peek' ? peek : sheetSnap === 'half' ? 0.5 : 1
@@ -295,11 +297,12 @@ function EditorSheet() {
     >
       <DrawerContent
         // corners concentric with the round header buttons: their radius (22) + the gap around them (12)
-        className="bg-muted pr-(--safe-r) pl-(--safe-l) shadow-[0_-4px_24px_rgba(0,0,0,0.18)]"
+        // --under-screen: how much of it is below the screen (what it is made of is not passed on to what is in it)
+        className="bg-muted pr-(--safe-r) pl-(--safe-l) shadow-[0_-4px_24px_rgba(0,0,0,0.18)] [--under-screen:calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))]"
         // full height leaves a little of the screen above it, like iOS
         style={
           {
-            '--drawer-content-height': 'calc(100dvh - var(--safe-t) - 0.75rem)',
+            '--drawer-content-height': 'calc(var(--screen-h) - var(--safe-t) - 0.75rem)',
             '--drawer-content-max-height': 'none',
             borderTopWidth: 0,
             borderTopLeftRadius: 34,
@@ -311,7 +314,9 @@ function EditorSheet() {
         <span aria-hidden className="pointer-events-none absolute top-1.5 left-1/2 z-10 h-1.5 w-9 -translate-x-1/2 rounded-full bg-foreground/25" />
         <SelectionDrop selection={selection} className="min-h-0 flex-1 [--ground:var(--muted)] [--head:4.25rem]">
           <SheetHeader className="p-3" />
-          <EditorBody className="pb-(--safe-b)" />
+          <EditorBody className="pb-[calc(var(--bar-room)+0.5rem)]" />
+          {/* at the end of the screen, however far the sheet is pulled up */}
+          <TopFade from="bottom" className="bottom-(--under-screen) z-9 h-(--bar-room) transition-[bottom] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-swiping/drawer-popup:duration-0" />
         </SelectionDrop>
       </DrawerContent>
     </Drawer>
@@ -818,7 +823,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
               <SearchFade />
             </div>
             {shown && <PageView page={shown} />}
-            <BottomBar onMessage={setNote} />
+            <PickedBar />
             <PersonMenus />
             <AddDialogs />
             <PhotoViewer />
@@ -835,6 +840,11 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
           <div className="app-corners" aria-hidden />
           <ScreenDrop />
         </div>
+      )}
+      {localReady && !oldFormat && !choosing && !todo && (
+        <TopLayer>
+          <BottomBar onMessage={setNote} />
+        </TopLayer>
       )}
       <CategoriesDialog {...categories} onOpenChange={(open) => setCategories((s) => ({ ...s, open }))} />
       <SocialServicesDialog open={socialOpen} onOpenChange={setSocialOpen} />

@@ -444,7 +444,7 @@ function DesktopForm({ state, first, who, between, onDone }: { state: DesktopSta
         </Notice>
       )}
       {changed && (
-        <div className="sticky bottom-0 z-10 bg-linear-to-t from-muted from-70% px-3 pt-4 pb-3">
+        <div className="sticky bottom-(--end,0px) z-10 bg-linear-to-t from-muted from-70% px-3 pt-4 pb-3">
           <Button type="submit" form={id} size="lg" className="h-11 w-full text-base" disabled={busy}>
             {busy && <Loader className="animate-spin" />}
             {tr('common.save')}

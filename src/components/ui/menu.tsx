@@ -5,6 +5,7 @@ import { cn } from 'cn'
 import { Check, ChevronRight } from '@/components/icons'
 import { GlassPane, glassMenu } from '@/components/glass/Glass'
 import { useCollisionPadding } from '@/lib/safeArea'
+import { useMenuHome } from '@/lib/topLayer'
 import { menuLabel, menuRow, menuSeparator } from './surface'
 
 /*
@@ -23,7 +24,7 @@ export const DropdownMenu = (props: MenuPrimitive.Root.Props) => <MenuPrimitive.
 export const DropdownMenuTrigger = (props: MenuPrimitive.Trigger.Props) => <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
 export function DropdownMenuContent({ align = 'start', alignOffset = 0, side = 'bottom', sideOffset = 6, className, children, ...props }: MenuPrimitive.Popup.Props & Place) {
   return (
-    <MenuPrimitive.Portal>
+    <MenuPrimitive.Portal container={useMenuHome()}>
       <MenuPrimitive.Positioner collisionPadding={useCollisionPadding()} className="isolate z-50 outline-none" align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset}>
         <MenuPrimitive.Popup data-slot="menu-content" className={box} {...props}>
           <GlassPane className={cn(surface, 'w-(--anchor-width)', className)}>{children}</GlassPane>
@@ -37,7 +38,7 @@ export const ContextMenu = (props: ContextMenuPrimitive.Root.Props) => <ContextM
 export const ContextMenuTrigger = (props: ContextMenuPrimitive.Trigger.Props) => <ContextMenuPrimitive.Trigger data-slot="context-menu-trigger" {...props} />
 export function ContextMenuContent({ align = 'start', alignOffset = 4, side = 'right', sideOffset = 0, className, children, ...props }: MenuPrimitive.Popup.Props & Place) {
   return (
-    <ContextMenuPrimitive.Portal>
+    <ContextMenuPrimitive.Portal container={useMenuHome()}>
       <ContextMenuPrimitive.Positioner collisionPadding={useCollisionPadding()} className="isolate z-50 outline-none" align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset}>
         <MenuPrimitive.Popup data-slot="menu-content" className={box} {...props}>
           <GlassPane className={cn(surface, className)}>{children}</GlassPane>

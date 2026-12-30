@@ -62,7 +62,7 @@ function Pages({ title, onBack, onClose, action, page, depth = 0, children }: Si
             animate="here"
             exit="leave"
             transition={spring}
-            className="absolute inset-0 overflow-y-auto overscroll-contain pb-[calc(var(--safe-b,0px)+1rem)]"
+            className="absolute inset-0 overflow-y-auto overscroll-contain pb-[calc(var(--bar-room,0px)+1rem)]"
           >
             {children}
           </motion.div>
@@ -85,7 +85,7 @@ export function SidePanel(props: SidePanelProps) {
       <Drawer open={open} modal={false} disablePointerDismissal snapPoints={SNAPS} snapPoint={snap} onSnapPointChange={(p) => setSnap(p)} onOpenChange={(next, d) => (next ? undefined : d.reason === 'escape-key' || d.reason === 'swipe' || d.reason === 'close-press' ? onClose() : d.cancel())}>
         <DrawerContent
           className="bg-muted pr-(--safe-r) pl-(--safe-l) shadow-[0_-4px_24px_rgba(0,0,0,0.18)]"
-          style={{ '--drawer-content-height': 'calc(100dvh - var(--safe-t, 0px) - 0.75rem)', '--drawer-content-max-height': 'none', borderTopWidth: 0, borderTopLeftRadius: 34, borderTopRightRadius: 34 } as React.CSSProperties}
+          style={{ '--drawer-content-height': 'calc(var(--screen-h, 100dvh) - var(--safe-t, 0px) - 0.75rem)', '--drawer-content-max-height': 'none', borderTopWidth: 0, borderTopLeftRadius: 34, borderTopRightRadius: 34 } as React.CSSProperties}
         >
           <span aria-hidden className="pointer-events-none absolute top-1.5 left-1/2 z-10 h-1.5 w-9 -translate-x-1/2 rounded-full bg-foreground/25" />
           {content}

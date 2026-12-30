@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
+import { closeDialogs, OnTop } from '@/lib/topLayer'
 import { useOverKeyboard, useSwipeDown } from '@/hooks/useSearchPlace'
 import { cn } from '@/lib/utils'
 import { dropToken, EMPTY_FILTER, filterActive, sameToken, tokenLabel, type MediaRole, type Token } from '@/model/filter'
@@ -244,12 +245,13 @@ const windowClass = cn(glassMenu, 'glass-opens absolute bottom-[calc(100%+0.5rem
 const paneClass = 'max-h-[min(36rem,calc(var(--seen-h)-9rem))] overflow-y-auto overscroll-contain py-1'
 const setOpen = (open: boolean) => useSlot.setState({ open })
 
-/** Desktop, at the bottom of every view, next to your picture (`children`). What it can be narrowed down by and what is found stands above it while it is used; the view behind is already filtered. */
+/** Desktop, at the bottom of everything, next to your picture (`children`). What it can be narrowed down by and what is found stands above it while it is used; the view behind is already filtered. */
 export function SearchField({ children }: { children?: ReactNode }) {
   const field = useId()
   const { mainView } = useApp()
   const page = useUi((u) => u.page), onPage = mainView === 'search' && !page
-  const commitText = useCommit(), open = useSlot((s) => s.open)
+  const commit = useCommit(), open = useSlot((s) => s.open)
+  const commitText = () => (commit(), closeDialogs())
   const { box, input, close, enter, onKeyDown } = useWindow(open, setOpen, commitText, () => (onPage ? document.querySelector('[data-finds]') : null))
   const { over, ...drop } = usePictureDrop(field)
   useEffect(() => () => setOpen(false), [])
@@ -257,7 +259,6 @@ export function SearchField({ children }: { children?: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || !['f', 'k'].includes(e.key.toLowerCase())) return
-      if (document.querySelector('[data-slot=dialog-overlay]')) return
       e.preventDefault()
       input.current?.focus()
       input.current?.select()
@@ -275,7 +276,7 @@ export function SearchField({ children }: { children?: ReactNode }) {
       {open && !onPage && (
         <div className={cn(windowClass, 'left-1/2 w-[max(100%,28rem)] max-w-[calc(100vw-2rem)] -translate-x-1/2')}>
           <GlassPane className={paneClass}>
-            <Finds onDone={close} onWrite={() => input.current?.focus()} />
+            <Finds onDone={() => (close(), closeDialogs())} onWrite={() => input.current?.focus()} />
           </GlassPane>
         </div>
       )}
@@ -289,7 +290,7 @@ const stopSearching = () => {
 }
 
 /**
- * Phone, at the bottom of every view. While one types, the field takes the place of what stands left of it
+ * Phone, at the bottom of everything. While one types, the field takes the place of what stands left of it
  * (`children`), the way out appears at its right, and what the view can be narrowed down by, or what is
  * found, stands above it in a window of glass, as high as it needs to be. Closing it, however that is done, leaves what was searched for.
  */
@@ -316,7 +317,7 @@ export function SearchPill({ bar, children }: { /** the box that is lifted above
           <GlassPane className="flex max-h-(--room,60dvh) flex-col overflow-hidden">
             <span aria-hidden className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-foreground/35" />
             <div data-scrolls className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pt-1 pb-1.5">
-              <Finds onDone={stopSearching} onWrite={() => document.getElementById(field)?.focus()} />
+              <Finds onDone={() => (stopSearching(), closeDialogs())} onWrite={() => document.getElementById(field)?.focus()} />
             </div>
           </GlassPane>
         </div>
@@ -331,6 +332,7 @@ export function SearchPill({ bar, children }: { /** the box that is lifted above
           onEnter={() => {
             commitText()
             stopSearching()
+            closeDialogs()
           }}
         />
       </GlassGroup>
@@ -363,7 +365,7 @@ export function FilterOptions({ title = tr('search.options'), children }: { titl
   const stop = (e: React.SyntheticEvent) => e.stopPropagation()
   return createPortal(
     <div className="contents" onPointerDown={stop} onPointerMove={stop} onPointerUp={stop} onContextMenu={stop} onTouchStart={stop} onClick={stop} onWheel={stop}>
-      {children}
+      <OnTop>{children}</OnTop>
     </div>,
     el,
   )

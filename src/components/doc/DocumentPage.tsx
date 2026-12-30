@@ -24,7 +24,7 @@ import { GuideSwitch } from './GuideSwitch'
 import { GuideView } from './GuideView'
 import { PickSpot } from './PickSpot'
 import { TableView } from './TableView'
-import { TopFade } from '../TopFade'
+import { SearchFade, TopFade } from '../TopFade'
 
 const PdfView = lazy(() => import('./PdfView').then((m) => ({ default: m.PdfView })))
 const PdfMap = lazy(() => import('./PdfMap').then((m) => ({ default: m.PdfMap })))
@@ -97,11 +97,12 @@ export function DocumentPage({ m }: { m: Media }) {
           <PdfMap key={m.id} m={m} />
         </Suspense>
       ) : (
-        <div data-doc-scroll className={cn('absolute inset-0 overflow-auto overscroll-contain pb-[calc(var(--edge-b)+5rem)]', compact ? 'pt-[calc(var(--safe-t)+4rem)] pr-(--edge-r) pl-(--edge-l)' : 'pt-[calc(var(--edge-t)+4rem)] pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
+        <div data-doc-scroll className={cn('absolute inset-0 overflow-auto overscroll-contain', /* the bar for writing stands above the search */ writes ? 'pb-[calc(var(--edge-b)+8.5rem)]' : 'pb-[calc(var(--edge-b)+5rem)]', compact ? 'pt-[calc(var(--safe-t)+4rem)] pr-(--edge-r) pl-(--edge-l)' : 'pt-[calc(var(--edge-t)+4rem)] pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
           {guide && !m.deletedAt && <GuideSwitch m={m} kind={guide.kind} />}
           <Suspense fallback={<Loading />}>{kind === 'pdf' ? <PdfView key={m.id} m={m} /> : kind === 'table' ? <TableView key={m.id} m={m} /> : kind === 'text' ? read ? <GuideView key={m.id} m={m} guide={guide} /> : <TextView key={m.id} m={m} /> : kind === 'audio' ? <AudioView key={m.id} m={m} /> : <OtherFile m={m} />}</Suspense>
         </div>
       )}
+      <SearchFade />
       <TopFade style={top} className={cn('z-9', compact ? 'h-[calc(var(--safe-t)+4rem)]' : 'h-[calc(var(--edge-t)+3.75rem)]')} />
       <div style={top} className={cn('pointer-events-none absolute inset-x-0 z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
         <MainNav forward={!compact} onBack={close} />

@@ -6,6 +6,7 @@ import { cn } from "cn"
 import { menuLabel, menuRow } from "./surface"
 import { GlassPane, glassMenu } from "@/components/glass/Glass"
 import { useCollisionPadding } from "@/lib/safeArea"
+import { useMenuHome } from "@/lib/topLayer"
 
 /*
  * Free-text input with suggestions (Base UI Autocomplete), styled like shadcn's Combobox
@@ -31,7 +32,7 @@ function AutocompleteContent({
 }: AutocompletePrimitive.Popup.Props &
   Pick<AutocompletePrimitive.Positioner.Props, "side" | "align" | "sideOffset" | "alignOffset" | "anchor">) {
   return (
-    <AutocompletePrimitive.Portal>
+    <AutocompletePrimitive.Portal container={useMenuHome()}>
       <AutocompletePrimitive.Positioner
         collisionPadding={useCollisionPadding()} side={side} sideOffset={sideOffset} align={align} alignOffset={alignOffset} anchor={anchor} className="isolate z-50">
         <AutocompletePrimitive.Popup
