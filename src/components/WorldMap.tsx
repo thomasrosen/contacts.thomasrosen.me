@@ -30,7 +30,7 @@ import { LoadAllDialog } from './GeoDialogs'
 import { onMapCamera, onMapFit, onPlacing, takeMapCamera } from './mapCamera'
 import { openLife, selectionKey, useUi, type SheetLies } from '@/state/ui'
 import { lifeTarget } from './lifeTarget'
-import { controlColumn, floatPill, toolbarRight } from './MainViewSwitch'
+import { Controls, floatPill, toolbarRight } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
 import { Choosing } from './Choosing'
 import { openMenuFor, PersonContextMenu, pointOf } from './PersonActions'
@@ -588,7 +588,7 @@ export default function WorldMap() {
           )
         )}
       </div>
-      <GlassGroup className={controlColumn}>
+      <Controls options={<MapOptions />}>
         <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-in')} onClick={() => zoomBy(1)}>
           <ZoomIn />
         </Button>
@@ -620,11 +620,10 @@ export default function WorldMap() {
             </span>
           </Button>
         )}
-      </GlassGroup>
+      </Controls>
       <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l))] rounded-full bg-background/60 px-1.5 text-3xs text-foreground/70" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
         {tr('worldMap.attribution', { x: satellite ? 'MapTiler' : 'Mapterhorn' })}
       </span>
-      <MapOptions />
       {asked && mapRef.current && sheets.some(({ l }) => l.key === asked.l.key) && <SheetPopup key={`${asked.l.key}${asked.at}`} map={mapRef.current} at={asked.at} icon={asked.el} title={asked.l.m.props.title} {...sheetActions(asked.l, asked.el)} onClose={() => setAsked(null)} />}
       <LoadAllDialog open={loadAll} onOpenChange={setLoadAll} />
     </div>

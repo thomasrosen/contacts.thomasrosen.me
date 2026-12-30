@@ -65,7 +65,7 @@ Bewegen ([Hilfe](../basics/map-move.de-DE.md)): Ziehen, Mausrad und Finger auf d
 - MapLibre zeichnet alles selbst (`src/components/mapThings.ts`), damit auch Tausende gehen. Mehrere Organisationen im selben Haus teilen sich ein Schild, das den Ort öffnet. Orte, an denen nichts ist, sind kleine Punkte, mit dem Symbol ihrer Kategorie
 - Was sich überlappt, wird eine Gruppe (supercluster): die drei mit den meisten Verbindungen und Aufrufen und die Anzahl. Ein Klick fährt heran, bis sie sich trennt. Liegt alles höchstens 100 m um eine Stelle, kommt es als Liste ins Panel (`AreaPage.tsx`)
 - „Alle anzeigen“ zeigt, was in einem Umkreis ist (`src/model/area.ts`), eine gestrichelte Linie zeigt ihn auf der Karte (`mapCircle.ts`). „Danach filtern“ macht daraus einen Filter für alle Ansichten
-- Was zu sehen ist (Personen, Organisationen je Kategorie, Orte, Fotos, Satellit), wählt man im Filter (`MapOptions.tsx`)
+- Was zu sehen ist (Personen, Organisationen je Kategorie, Orte, Fotos, Satellit), wählt man unter „Darstellung“ (`MapOptions.tsx`)
 
 ## Bilder von Karten
 

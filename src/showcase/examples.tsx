@@ -27,7 +27,7 @@ import { AREA_COLORS } from '@/model/areas/list'
 import { ThingAvatar } from '@/components/ThingAvatar'
 import { CalendarFilter } from '@/components/CalendarFilter'
 import { MapOptions } from '@/components/MapOptions'
-import { OptionsSlot } from '@/components/viewChoices'
+import { OptionGroup, PickBadge, ViewOptions } from '@/components/ViewOptions'
 import { Column, Columns, Hero } from '@/components/Columns'
 import { mediaOf } from '@/model/mediaStore'
 import { getThing } from '@/model/ops'
@@ -320,9 +320,25 @@ export const EXAMPLES: Record<string, () => ReactNode> = {
       )}
     </People>
   ),
-  // what a view can show and hide stands in the window of its search
-  CalendarFilter: () => <div className="max-w-md"><OptionsSlot /><CalendarFilter onAdd={() => {}} /></div>,
-  MapOptions: () => <div className="max-w-md"><OptionsSlot /><MapOptions /></div>,
+  CalendarFilter: () => <CalendarFilter onAdd={() => {}} />,
+  MapOptions: () => <MapOptions />,
+  ViewOptions: () => {
+    const badges = (
+      <OptionGroup title="PickBadge" badges>
+        <PickBadge icon={<Star />} label="on" n={3} on onClick={() => {}} />
+        <PickBadge icon={<Heart />} label="off" n={12} on={false} onClick={() => {}} />
+        <PickBadge icon={<Mail />} label="add" onClick={() => {}} />
+        <PickBadge small icon={<Mail />} label="small" onClick={() => {}} />
+      </OptionGroup>
+    )
+    return (
+      <Cases>
+        <Case name="ViewOptions"><ViewOptions changed={[]} onReset={() => {}}>{badges}</ViewOptions></Case>
+        <Case name="changed"><ViewOptions changed={[true, 2]} onReset={() => {}}>{badges}</ViewOptions></Case>
+        <Case name="PickBadge">{badges}</Case>
+      </Cases>
+    )
+  },
   Columns: () => (
     <People>
       {(t) => (

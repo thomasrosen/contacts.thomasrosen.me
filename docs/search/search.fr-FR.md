@@ -36,6 +36,8 @@ D’abord ce qui correspond par le nom, puis ce qui est trouvé dans le texte, p
 
 Entrée fait du texte un filtre pour la présentation. Il reste, même quand tu changes de présentation, jusqu’à ce que tu l’enlèves dans le champ. Un clic dans le champ vide montre par quoi on peut filtrer ici.
 
+Pendant que tu écris, quelques filtres qui conviennent sont au-dessus des résultats. « Plus de filtres » (sur le téléphone « Filtres ») les montre tous, « Tous les résultats » ouvre toute la recherche. La façon dont une vue montre les choses ne se choisit pas dans la recherche, mais sous « Options d’affichage » dans la [vue](help:views).
+
 Si l’app ne comprend pas tout à fait une phrase, elle demande « Tu veux dire … ? ». Seule la phrase va pour cela à une IA, avec les noms des catégories et des types de relations.
 
 Pour chercher au plus précis : [Langage de recherche](help:search-language).

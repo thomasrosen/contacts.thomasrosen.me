@@ -39,7 +39,7 @@ export type Desktop = {
   setServer(change: Change): Promise<string>
   setApp(change: Partial<AppSettings>): Promise<void>
   do(what: Doing): Promise<void>
-  /** Two fingers turn on the trackpad, which Chromium keeps from a page: by so many degrees, counter-clockwise; 0 when they are done. Only on a Mac, and not in an app before 2.9.0. */
+  /** Two fingers turn on the trackpad, which Chromium keeps from a page: by so many degrees, counter-clockwise; 0 when they are done. Only on a Mac, and not in an app before 2.10.0. */
   onRotate?(f: (degrees: number) => void): () => void
   /** Lets this page in to the server on this computer, without its password. */
   ticket(): Promise<string>

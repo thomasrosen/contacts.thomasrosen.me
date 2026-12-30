@@ -1,6 +1,6 @@
 ---
 about: Which views there are, what Address Book, Grid and Graph show, and where things open.
-words: view, grid, tiles, icons, list, sidebar, address book, graph, menu, preview, kinds, hide, fold
+words: view, grid, tiles, icons, list, sidebar, address book, graph, menu, preview, kinds, hide, fold, view options, sort, size, reset
 see: search, documents, stacks, graph, select
 ---
 # Views
@@ -18,7 +18,8 @@ On a phone everything opens as a page above the view.
 ## Good to know
 
 - The [search](help:search) narrows all three down alike. What is chosen stays when you change the view
-- “View Options” in the window of the search hides any kind in list and Grid, single types of files too
+- Almost every view has the “View Options” button with the two layers: what is shown, how large and in what order. The number on it says how much is changed, “Reset” takes all of it back
+- In list and Grid you hide any kind there, single types of files too
 - There you also choose how large the tiles of the Grid are: four sizes, on a phone 4, 3, 2 or 1 stand side by side. The device remembers it
 - In the Grid a click on a heading folds that kind
 - The list shows contacts first, everything else below

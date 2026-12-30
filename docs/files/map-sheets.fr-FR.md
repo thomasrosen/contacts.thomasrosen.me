@@ -23,4 +23,4 @@ Deux repères suffisent si la photo est prise de face. Quatre corrigent une phot
 
 ## Sur la grande carte
 
-Chacune y est pliée. Toucher la déplie, par-dessus tout ou sous les chemins. Toutes les images de cartes peuvent être masquées dans le champ de recherche.
+Chacune y est pliée. Toucher la déplie, par-dessus tout ou sous les chemins. Toutes les images de cartes peuvent être masquées sous « Options d’affichage ».

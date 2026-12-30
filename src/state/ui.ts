@@ -275,6 +275,8 @@ function legacy(): Partial<Persisted> {
 /** Desktop: only the address book has the list next to it, until it is put away there. */
 export const listShown = (u: Pick<Persisted, 'lists' | 'mainView'>) => u.mainView === 'contacts' && (u.lists.contacts ?? true)
 
+export const DEFAULT_MAP_SHOW: MapShow = { people: true, orgs: true, categories: [], photos: true, places: true, sheets: true, satellite: false }
+
 const defaults: Persisted = {
   mainView: 'contacts',
   page: null,
@@ -301,7 +303,7 @@ const defaults: Persisted = {
   eventsHidden: [],
   holidays: DEFAULT_HOLIDAYS,
   calendar: { mode: 'month', day: '', span: 'year' },
-  mapShow: { people: true, orgs: true, categories: [], photos: true, places: true, sheets: true, satellite: false },
+  mapShow: DEFAULT_MAP_SHOW,
   openSheets: {},
   photoSquares: false,
   photoStacks: true,

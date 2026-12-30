@@ -1,5 +1,4 @@
 import { AddItems } from '@/components/AddItems'
-import { GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { Building, LocateFixed, Maximize, ZoomIn, ZoomOut } from '@/components/icons'
@@ -10,13 +9,13 @@ import { clampK, usePanZoom, type Cam } from '@/hooks/usePanZoom'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { displayName, getThing } from '@/model/ops'
-import { CARD, orgChartLayout, orgCharts, type OrgCard, type OrgChartOptions, type OrgPath } from '@/model/orgChart'
+import { CARD, DEFAULT_ORG_CHART_OPTIONS, orgChartLayout, orgCharts, type OrgCard, type OrgChartOptions, type OrgPath } from '@/model/orgChart'
 import { throttledSave, useUi } from '@/state/ui'
 import { DrawingPicker } from './DrawingPicker'
 import { SwitchRow } from './calendar/setting-row'
 import { areasAsked, filterActive, filteredIds } from '@/model/filter'
-import { controlColumn, toolbarRight } from './MainViewSwitch'
-import { FilterGroup, FilterOptions, OptionText } from './Search'
+import { Controls, toolbarRight } from './MainViewSwitch'
+import { OptionGroup, OptionText, ViewOptions } from './ViewOptions'
 import { Choosing } from './Choosing'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
@@ -171,29 +170,34 @@ export function OrgChart() {
             />
           )}
         </div>
-        <FilterOptions>
-          <FilterGroup>
-            <SwitchRow label={tr('common.persons')} checked={opts.people} onChange={(v) => toggle('people', v)} />
-            <SwitchRow label={<OptionText title={tr('orgChart.former')} hint={tr('orgChart.former-hint')} />} checked={opts.former} onChange={(v) => toggle('former', v)} />
-            <SwitchRow label={<OptionText title={tr('orgChart.loose')} hint={tr('orgChart.loose-hint')} />} checked={opts.loose !== false} onChange={(v) => toggle('loose', v)} />
-          </FilterGroup>
-        </FilterOptions>
-        {layout && (
-          <GlassGroup data-tree-ui className={controlColumn}>
-            <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-in')} onClick={() => zoomAt(1.25, undefined, undefined, true)}>
-              <ZoomIn />
-            </Button>
-            <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-out')} onClick={() => zoomAt(0.8, undefined, undefined, true)}>
-              <ZoomOut />
-            </Button>
-            <Button variant="ghost" size="icon" className={cn('rounded-none', !mine.length && 'opacity-40')} disabled={!mine.length} title={mine.length ? tr('common.find-me') : tr('orgChart.not-in-org')} onClick={findMe}>
-              <LocateFixed />
-            </Button>
-            <Button variant="ghost" size="icon" className="rounded-none" title={tr('orgChart.show-everything')} onClick={() => fit()}>
-              <Maximize />
-            </Button>
-          </GlassGroup>
-        )}
+        <Controls
+          options={
+            <ViewOptions beside changed={(['people', 'former', 'loose'] as const).map((k) => (opts[k] !== false) !== (DEFAULT_ORG_CHART_OPTIONS[k] !== false))} onReset={() => set({ orgOptions: DEFAULT_ORG_CHART_OPTIONS })}>
+              <OptionGroup title={tr('viewOptions.show')}>
+                <SwitchRow label={tr('common.persons')} checked={opts.people} onChange={(v) => toggle('people', v)} />
+                <SwitchRow label={<OptionText title={tr('orgChart.former')} hint={tr('orgChart.former-hint')} />} checked={opts.former} onChange={(v) => toggle('former', v)} />
+                <SwitchRow label={<OptionText title={tr('orgChart.loose')} hint={tr('orgChart.loose-hint')} />} checked={opts.loose !== false} onChange={(v) => toggle('loose', v)} />
+              </OptionGroup>
+            </ViewOptions>
+          }
+        >
+          {layout && (
+            <>
+              <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-in')} onClick={() => zoomAt(1.25, undefined, undefined, true)}>
+                <ZoomIn />
+              </Button>
+              <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-out')} onClick={() => zoomAt(0.8, undefined, undefined, true)}>
+                <ZoomOut />
+              </Button>
+              <Button variant="ghost" size="icon" className={cn('rounded-none', !mine.length && 'opacity-40')} disabled={!mine.length} title={mine.length ? tr('common.find-me') : tr('orgChart.not-in-org')} onClick={findMe}>
+                <LocateFixed />
+              </Button>
+              <Button variant="ghost" size="icon" className="rounded-none" title={tr('orgChart.show-everything')} onClick={() => fit()}>
+                <Maximize />
+              </Button>
+            </>
+          )}
+        </Controls>
       </div>
     </PersonContextMenu>
   )

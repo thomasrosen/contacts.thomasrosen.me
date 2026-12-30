@@ -36,6 +36,8 @@ Zuerst, was dem Namen nach passt, dann Treffer im Text, dann was damit verknüpf
 
 Enter macht aus dem Text einen Filter für die Ansicht. Er bleibt, auch wenn du die Ansicht wechselst, bis du ihn im Feld wegnimmst. Ein Klick ins leere Feld zeigt, wonach sich hier filtern lässt.
 
+Während du tippst, stehen über den Treffern ein paar passende Filter. „Weitere Filter“ (am Handy „Filter“) zeigt alle, „Alle Treffer“ die ganze Suche. Wie eine Ansicht etwas zeigt, wählst du nicht in der Suche, sondern unter „Darstellung“ in der [Ansicht](help:views).
+
 Versteht die App einen Satz nicht ganz, fragt sie „Meinst du …?“. Dafür geht nur der Satz an eine KI, dazu die Namen der Kategorien.
 
 Wer es genau will: [Suchsprache](help:search-language).

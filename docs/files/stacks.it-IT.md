@@ -10,7 +10,7 @@ Foto e file si impilano da soli. In loro non cambia nulla, e una pila non viene 
 
 ## Impila per
 
-Il pulsante in alto cambia in base a cosa si formano le pile, separatamente per foto e file:
+Sotto “Opzioni di visualizzazione” scegli in base a cosa si formano le pile, separatamente per foto e file:
 
 - **Data:** eventi con gli eventi al loro interno, viaggi (almeno 20 ore a più di 60 km da casa), giorni e le foto di una ricetta o di istruzioni.
 - **Tipo di file:** foto, video, schermate, PDF, tabelle, testi, audio e altri.

@@ -13,7 +13,7 @@ Every area is a frame in its colour, with its name in the middle of the upper li
 
 The icon to the left of the name says what you may do there: eye read, pencil edit, shield moderate. Pointing at the name with the mouse shows who is in the area. A click on it opens its settings.
 
-In the search field under “View Options” > “Areas” every area can be switched off and on. Whoever is only in areas switched off disappears. With the Option key: only this area, once more: all again.
+Under “View Options” > “Areas” every area can be switched off and on. Whoever is only in areas switched off disappears. With the Option key: only this area, once more: all again.
 
 ## Selecting several
 

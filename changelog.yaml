@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.9.0
+- version: 2.10.0
   summary:
     de-DE: Die Karte lässt sich mit zwei Fingern drehen und mit der Wahltaste (Alt) frei drehen und kippen.
     en-GB: The map can be turned with two fingers, and freely turned and tilted with Option (Alt).
@@ -51,6 +51,48 @@
         es-ES: Si el mapa está girado, una flecha señala el norte. Un clic en ella lo devuelve.
         fr-FR: Quand la carte est tournée, une flèche indique le nord. Un clic dessus la remet droite.
         it-IT: Se la mappa è ruotata, una freccia indica il nord. Un clic la riporta dritta.
+
+- version: 2.9.0
+  summary:
+    de-DE: Jede Ansicht hat jetzt ihren eigenen Knopf „Darstellung“. Die Suche ist aufgeräumt und zeigt beim Tippen zuerst, was du suchst.
+    en-GB: Every view now has its own “View Options” button. The search is tidied up and shows what you are looking for first while you type.
+    cs-CZ: Každé zobrazení má teď vlastní tlačítko „Možnosti zobrazení“. Hledání je uklizené a při psaní ukazuje nejdřív to, co hledáš.
+    es-ES: Cada vista tiene ahora su propio botón “Visualización”. La búsqueda está ordenada y, mientras escribes, muestra primero lo que buscas.
+    fr-FR: Chaque vue a maintenant son propre bouton « Options d’affichage ». La recherche est plus claire et montre d’abord ce que tu cherches pendant que tu écris.
+    it-IT: Ogni vista ha ora il suo pulsante “Opzioni di visualizzazione”. La ricerca è più ordinata e mentre scrivi mostra prima ciò che cerchi.
+  changes:
+    - area: general
+      text:
+        de-DE: Der Knopf mit den Ebenen wählt, was zu sehen ist, wie groß und in welcher Reihenfolge. Eine Zahl sagt, wie viel geändert ist, „Zurücksetzen“ nimmt alles zurück.
+        en-GB: The button with the layers chooses what is shown, how large and in what order. A number says how much is changed, “Reset” takes all of it back.
+        cs-CZ: Tlačítko s vrstvami volí, co je vidět, jak velké a v jakém pořadí. Číslo říká, kolik je toho změněno, „Resetovat“ vrátí všechno zpět.
+        es-ES: El botón con las capas elige qué se ve, de qué tamaño y en qué orden. Un número indica cuánto ha cambiado, “Restablecer” lo deja como al principio.
+        fr-FR: Le bouton avec les calques choisit ce qui est visible, en quelle taille et dans quel ordre. Un chiffre dit combien a changé, « Réinitialiser » remet tout comme au début.
+        it-IT: Il pulsante con i livelli sceglie cosa si vede, quanto grande e in che ordine. Un numero dice quanto è cambiato, “Ripristina” riporta tutto com’era.
+    - area: search
+      text:
+        de-DE: Beim Tippen steht über den Treffern nur eine Zeile mit passenden Filtern. „Weitere Filter“ zeigt alle, „Alle Treffer“ die ganze Suche.
+        en-GB: While you type, only one line of fitting filters stands above the results. “More Filters” shows all of them, “All Results” the whole search.
+        cs-CZ: Při psaní stojí nad výsledky jen jeden řádek vhodných filtrů. „Další filtry“ ukáže všechny, „Všechny výsledky“ celé hledání.
+        es-ES: Mientras escribes, sobre los resultados hay solo una línea de filtros que encajan. “Más filtros” los muestra todos, “Todos los resultados” abre la búsqueda entera.
+        fr-FR: Pendant que tu écris, une seule ligne de filtres qui conviennent est au-dessus des résultats. « Plus de filtres » les montre tous, « Tous les résultats » ouvre toute la recherche.
+        it-IT: Mentre scrivi, sopra i risultati c’è solo una riga di filtri adatti. “Altri filtri” li mostra tutti, “Tutti i risultati” apre tutta la ricerca.
+    - area: search
+      text:
+        de-DE: Alle Filter stehen untereinander, auch in den Untermenüs, und jede Zeile lässt sich ganz antippen.
+        en-GB: All filters stand below each other, in the submenus too, and every row can be tapped anywhere.
+        cs-CZ: Všechny filtry stojí pod sebou, i v podnabídkách, a na každý řádek se dá klepnout kdekoli.
+        es-ES: Todos los filtros están uno debajo de otro, también en los submenús, y cada fila se puede tocar en cualquier punto.
+        fr-FR: Tous les filtres sont les uns sous les autres, aussi dans les sous-menus, et chaque ligne se touche n’importe où.
+        it-IT: Tutti i filtri stanno uno sotto l’altro, anche nei sottomenu, e ogni riga si può toccare in qualsiasi punto.
+    - area: search
+      text:
+        de-DE: Das Suchfeld ist am Computer etwas breiter und wächst mit langem Text auf bis zu acht Zeilen.
+        en-GB: The search field is a little wider on a computer and grows to up to eight lines with long text.
+        cs-CZ: Vyhledávací pole je na počítači o něco širší a s dlouhým textem vyroste až na osm řádků.
+        es-ES: El campo de búsqueda es algo más ancho en el ordenador y crece hasta ocho líneas con un texto largo.
+        fr-FR: Le champ de recherche est un peu plus large sur l’ordinateur et grandit jusqu’à huit lignes avec un long texte.
+        it-IT: Il campo di ricerca è un po’ più largo sul computer e con un testo lungo cresce fino a otto righe.
 
 - version: 2.8.1
   summary:

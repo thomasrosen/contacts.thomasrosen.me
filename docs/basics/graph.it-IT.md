@@ -9,7 +9,7 @@ Il grafo mostra persone e organizzazioni con i loro [collegamenti](help:connecti
 
 ## Cos’altro mostra
 
-Nel campo di ricerca, sotto “Opzioni di visualizzazione”, attivi cos’altro compare nel grafo. All’inizio è tutto spento.
+Sotto “Opzioni di visualizzazione”, in alto a destra, attivi cos’altro compare nel grafo. All’inizio è tutto spento.
 
 | Interruttore | Mostra | Collegato a |
 | --- | --- | --- |
