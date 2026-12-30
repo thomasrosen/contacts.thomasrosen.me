@@ -1,0 +1,66 @@
+# Oberfläche
+
+Wie die App aufgeteilt ist und woraus sie gebaut wird. Alle Bausteine zum Ansehen: https://contacts.thomasrosen.me/components/. Die Regeln für neue Bausteine stehen in [`CLAUDE.md`](../../CLAUDE.md).
+
+## Aufteilung
+
+- Der große Bereich zeigt eine Ansicht. In Zeichnungen (Karte, Graph, Stammbäume, Organigramme) steht, was man öffnet, im Panel daneben. In allen anderen öffnet es sich groß als Seite über der Ansicht (`src/components/PageView.tsx`), das Panel kommt nur kurz zum Bearbeiten
+- Der große Bereich und das Panel haben je einen eigenen Weg zurück und vor (`go`/`goBack`/`goForward` und `navigate`/`back`/`forward` in `src/state/ui.ts`). Ein Wechsel der Ansicht ist ein Schritt
+- Ganz unten stehen das eigene Bild (Einstellungen) und das Suchfeld (`BottomBar`), ganz oben nur Zurück und Vor, die Ansicht und Hinzufügen (`TopBar`). Am Computer liegt die untere Leiste in der Mitte, oben stehen feste Favoriten nebeneinander (`FAVOURITES`), das Menü daneben hat alle Ansichten
+- Neben der Karte steht auf Wunsch die Liste aller Orte (`src/components/PlacesList.tsx`)
+
+## Panel und Sheet
+
+- Was rechts (Computer) oder im Sheet (Handy) offen ist, liegt über der Ansicht, die darunter bleibt, wie sie ist
+- Am Handy ist es ein ziehbares Sheet (shadcn `Drawer` auf Base UI, `src/components/ui/drawer.tsx`) mit drei Höhen: nur Kopf, halb, ganz. Durch Ziehen verschwindet es nie, nur mit dem X
+- Kopf (`src/components/SheetNav.tsx`): links Schließen oder Zurück (lange drücken oder Rechtsklick: alle Schritte), in der Mitte der Titel, rechts „Bearbeiten“. Personen und Organisationen sieht man erst an (`src/hooks/useEditing.ts`), neue sind gleich zum Bearbeiten offen
+- Jeder Klick auf eine Person ist ein neuer Schritt, Schließen vergisst den Weg
+- Ein Tipp auf die kleine Karte eines Orts schiebt das Sheet nach unten und fährt die große Karte dorthin
+
+## Auswahl und Menü
+
+- Rechtsklick oder langes Drücken auf eine Person öffnet überall ihr Menü (`PersonMenus`, alles mit `data-person-menu`; Einträge in `src/components/PersonActions.tsx`, gebaut mit `src/components/ui/menu.tsx`): Auswählen, Öffnen, Nachricht, Anrufen, E-Mail. Ein Tipp daneben schließt es nur
+- Am Computer wählt auch Cmd- oder Shift-Klick aus. Mit der Maus endet die Auswahl beim nächsten einfachen Klick auf jemanden oder ins Leere, mit dem Finger erst, wenn man sie aufhebt
+- Die Auswahl bleibt beim Wechsel der Ansicht und steht unten links („3 ausgewählt“: verbinden, zusammenführen, zu Bereich hinzufügen)
+- Ausgewählte haben überall einen blauen Kreis um ihr Bild (`ThingAvatar`), in der Statistik um den Namen
+
+## Graph
+
+Für Benutzer: [Graph](../basics/graph.de-DE.md), [Bereiche im Graphen](../basics/area-graph.de-DE.md).
+
+- `src/components/Graph.tsx` zeichnet auf ein Canvas (`graphDraw.ts`). Was gezeigt wird, sammelt `graphData.ts`, die Schalter stehen in `graphView.ts`
+- Das Layout rechnet `graphLayout.ts` im Web Worker (`graphLayout.worker.ts`, d3-force). Gruppen behalten ihren Platz von einem Mal zum nächsten
+- Was Personen ohne Verbindung zusammenrückt, sind unsichtbare Anker: gemeinsame Organisationen, Adressen und Familiennamen (`src/model/graphAnchors.ts`), gemeinsame Fotos, Dokumente, Termine und Fakten (`src/model/graphTogether.ts`)
+- Rahmen der Bereiche: [Bereiche](areas.md)
+
+## App-Zustand
+
+Wo man in der App ist, steht in einem eigenen Store (Zustand, `src/state/ui.ts`), nur auf dem Gerät (localStorage `ui`), getrennt vom Adressbuch und nicht synchronisiert: Ansicht, Weg des Panels, Auswahl, Filter, Kamera von Karte, Graph, Stammbaum und Organigramm, gewählte Familie und Organisation, Scrollpositionen. Nach Neuladen oder Update ist alles wieder da.
+
+## Laden und Aktualisieren
+
+Der Ladebildschirm steht in der `index.html` selbst (`scripts/boot.ts`, `src/splash.css`); `scripts/boot-loader.js` lädt die Dateien der App und füllt dabei den Balken. Neue Versionen: `src/model/appUpdate.ts`, den Fortschritt meldet der Service Worker (`public/sw-progress.js`). Übernommen wird eine nur, wenn jede Datei wirklich ihre ist (`public/sw-check.js`): Während einer Veröffentlichung antwortet Cloudflare auf manche sonst mit der Startseite. Das App-Icon zeichnet `npm run app-icon` in allen Größen.
+
+## Components
+
+`/components/` (Einstellungen → Entwickler-Tools) zeigt alle Bausteine der App mit ihren Varianten, dazu Farben, Schrift, Icons, Animationen und ganze Ansichten. Öffentlich, ohne Passwort: Die Seite läuft mit einem erfundenen Adressbuch im Speicher und erreicht weder den Server noch das Adressbuch auf dem Gerät (`src/showcase/sandbox.ts`). Was sie zeigt, liest `scripts/scan.ts` beim Bauen aus dem Code; Beispiele, die sich nicht raten lassen, stehen in `src/showcase/given.tsx` und `examples.tsx`. Sie wird nach der App für sich gebaut (`vite build --mode components`). Beispielbild: Andromedagalaxie, NASA/JPL-Caltech.
+
+## Glas
+
+`src/components/glass/` ist der Grund für alle Knöpfe, Leisten und Suchfelder, die über einer Ansicht schweben: in Hell und Dunkel gleich, dunkel mit weißer Schrift. Auch Menüs, kleine Fenster und Vorschläge sind aus Glas, große Dialoge nicht. Alle Knöpfe stehen auf [/components/](https://contacts.thomasrosen.me/components/#glass/GlassButton). Auf der Testseite [/components/glass/](https://contacts.thomasrosen.me/components/glass/) hat jeder Wert einen Schieberegler, „Werte kopieren“ gibt sie als CSS aus.
+
+- `Glass.tsx` – nur das Material, in jedes Element mit `relative isolate` und einer Rundung in `--glass-round` zu legen. `clear` für Knöpfe und Leisten, `dense` für Menüs und Fenster: dasselbe Glas, nur stärker getönt. `flat` für alles, was schon auf Glas liegt oder fest in einer Seite steht: kein Schatten, kein Schein aus der Umgebung, nur eine Schicht. Glas liegt nie auf Glas. Nur `backdrop-filter`, kein SVG-Filter: Die Lichtbrechung damit geht in Safari nicht ([245510](https://bugs.webkit.org/show_bug.cgi?id=245510)).
+- Drei Schichten in `index.css`, alle Werte sind Variablen (`--glass-…`): ein Blur, der selbst etwas durchlässig ist, damit Kanten dahinter erkennbar bleiben, mit Sättigung, Kontrast und dunkler Tönung (`--glass-tone`: wie hell sie selbst ist, höher heißt heller auch auf Schwarz); ein weicher Schein, der vom Rand nach innen ausläuft; darüber eine sehr feine Linie. Schein und Linie sind unscharf und heller und leuchten in den Farben der Umgebung. Dafür sind sie größer als das Glas und mit `mask` auf den Rand zugeschnitten.
+- Sättigung, Kontrast und Tönung sind in einem Filter zusammengerechnet. Als einzelne Schritte sähen sie überall anders aus: Safari auf dem iPhone schneidet zu helle und zu dunkle Farben erst am Ende ab, Chrome nach jedem Schritt. „Davor“ und „danach“ werden deshalb miteinander malgenommen.
+- `rubber.ts` – wächst beim Drücken, kommt beim Ziehen ein kleines Stück mit, wird dabei breiter oder höher (nie schräg) und schwingt zurück.
+- `GlassButton` (auch als `render` eines Menüs) und `GlassGroup` (mehrere Knöpfe oder ein Feld) sind daraus gebaut und nehmen ihre Farben aus `.glass-float`. Andere Knöpfe gibt es in Leisten nicht. `tint` färbt sie: mit einem Namen, `#hex` oder `rgb()`. Was dahinter liegt, bleibt zu sehen, aber nur noch als hellere und dunklere Töne dieser Farbe, wie mit einer Ebene „Multiplizieren“. `tint.ts` rechnet dafür aus der Farbe die passenden Filter aus. Nicht mit `mix-blend-mode`, das ging zusammen mit `backdrop-filter` in Safari lange nicht ([176830](https://bugs.webkit.org/show_bug.cgi?id=176830)).
+- `GlassPane` in einem Element mit `glassMenu` ist jedes Menü und kleine Fenster (`ui/menu`, `ui/popover`, `ui/autocomplete`, `ui/combobox`). Darin gelten überall die dunklen Farben, auch `dark:`.
+- Kein Element um das Glas herum darf `opacity`, `filter`, `mask` oder `clip-path` haben, auch nicht beim Einblenden: Dann scheint nichts mehr durch.
+
+## Kalender-Bausteine
+
+- `src/components/calendar/` – die Bausteine und Ansichten (Monat, Woche, Tage, Tag, Liste, Zeitleiste), unabhängig von der App. Sie bekommen Termine und Aktionen über `CalendarContext`.
+- Zoomen (zwei Finger, Trackpad oder Strg und Mausrad) ändert nur eine CSS-Variable (`--row` im Monat, `--hour` in den Tagen); React zeichnet erst neu, wenn sich der Inhalt ändert. Die Seite selbst lässt sich dort nicht vergrößern (`lib/use-pinch.ts`).
+- `src/components/calendar/lib/i18n.ts` – alle Texte (bisher Englisch). Eine Sprache dazu: ein weiteres `Messages`-Objekt, `createI18n(locale, texte)` und `I18nContext`.
+- `src/showcase/calendar/` – die Beispiele für `/components/` und ihre erfundenen Daten (`data.json`).
+- `npm run registry` schreibt `registry.json` (Format der shadcn-Registry); `npx shadcn build` würde daraus die Dateien zum Veröffentlichen machen.

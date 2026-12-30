@@ -171,6 +171,14 @@
         es-ES: El cuadrado de las áreas está ahora también en eventos, temas, conexiones e invitados. Los superadmins ven en la ventana “Áreas” que lo ven todo.
         fr-FR: Le carré des espaces figure maintenant aussi aux événements, sujets, relations et invités. Les super-admins voient dans la fenêtre « Espaces » qu’ils voient tout.
         it-IT: Il quadrato delle aree sta ora anche su eventi, temi, collegamenti e ospiti. I super admin vedono nella finestra “Aree” che vedono tutto.
+    - area: general
+      text:
+        de-DE: Die Hilfe ist auf dem neuesten Stand und sagt nichts mehr doppelt. „Was die App kann“ nennt jetzt Konten und Bereiche.
+        en-GB: The help is up to date and no longer says things twice. “What the App Can Do” now names accounts and areas.
+        cs-CZ: Nápověda je aktuální a nic už neříká dvakrát. „Co aplikace umí“ teď jmenuje účty a oblasti.
+        es-ES: La ayuda está al día y ya no dice nada dos veces. “Qué puede hacer la app” nombra ahora cuentas y áreas.
+        fr-FR: L’aide est à jour et ne dit plus rien deux fois. « Ce que l’app sait faire » nomme maintenant les comptes et les espaces.
+        it-IT: L’aiuto è aggiornato e non dice più nulla due volte. “Cosa sa fare l’app” ora nomina account e aree.
 
 - version: 2.0.0
   summary:

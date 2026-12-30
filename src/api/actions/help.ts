@@ -3,7 +3,7 @@ import { LOCALES } from '../../i18n/locale'
 import { action, ApiError } from '../run'
 import { id, list, maybe, object, oneOf, text } from '../schema'
 
-/* How the app works, for whoever uses it from outside: the same documents people read in it (src/help). */
+/* How the app works, for whoever uses it from outside: the same documents people read in it (docs). */
 
 const row = (h: Help) => ({ id: h.id, title: h.title, about: h.about })
 

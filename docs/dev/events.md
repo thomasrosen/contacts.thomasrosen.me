@@ -1,0 +1,37 @@
+# Termine und Kalender
+
+Für Benutzer: [Termine und Kalender](../basics/events.de-DE.md), [Ungefähre Daten](../formats/dates.de-DE.md). Auf dem iPhone: [iPhone](iphone.md#termine-caldav).
+
+## Termine
+
+Ein Termin ist ein Ding der Art `event` (`src/model/events.ts`, Editor in `src/components/EventEditor.tsx`, Zeile in `src/components/EventRow.tsx`) mit Name, Beginn, Ende, Ort (dasselbe Feld `adr` wie bei Personen), Notizen, Veranstaltern (`host`) und denen, die da waren (`guest`), je ein Eintrag pro Person oder Organisation.
+
+- Beginn und Ende sind Daten wie alle anderen (Angabe `date` mit der Bezeichnung „Beginn“ oder „Ende“, `DATE_LABELS` in `src/model/ops.ts`). Frühere Daten hat `src/model/uniformDates.ts` einmalig umgewandelt, der alte Stand steht in `migrated`
+- Ein ganzes Datum kann eine Uhrzeit haben (`2026-12-22T21:00`, die Uhr vor Ort). Mit Uhrzeit gilt „≈“ in Stunden (`+2h/-1h`), und der Termin zeigt „An dem Tag“ (`EventDay.tsx`)
+- Steht beim Ende nur eine Uhrzeit, ergibt sich der Tag aus dem Beginn, auch nach Mitternacht. Verschiebt sich der Beginn, wandert das Ende mit
+- Subtermine sind eigene Termine, verknüpft mit `partOf` (`src/components/SubEvents.tsx`). Ort und Personen gelten vom Haupttermin, solange am Subtermin nichts Eigenes steht. Wird der Haupttermin verschoben, bietet die App an, sie mit zu verschieben
+- Ein Typ (`eventType`: Feiertag, Reise, leer ist ein normaler Termin) bestimmt die Farbe. Serien haben `rrule`
+- Zusammengeführte Kontakte zählen als der eine, der bleibt
+- Gelöschte Termine und solche ohne Datum stehen in der Liste hinter dem Knopf oben links
+
+## Was von selbst im Kalender steht
+
+- **Besondere Tage** (`src/model/specialDays.ts`), abgeleitet und nirgends gespeichert: Geburtstage, Hochzeits- und Jahrestage (auch aus dem Beginn einer Paar-Verbindung, für beide nur einmal), Todestage, Gründungstage und eigene Daten. Was jedes Jahr wiederkommt, steht zweimal da, das letzte und das nächste Mal, nur mit bekanntem Tag und Monat. Nach Tod, Auflösung oder Trennung nicht mehr. Jede Art lässt sich in der Suche unter „Kalender“ ausblenden (`eventsHidden`, nur auf dem Gerät)
+- **Feiertage** (`src/model/holidays.ts`) werden aus Regeln berechnet, für jedes Jahr und ohne etwas zu laden: Deutschland nach Bundesland samt DDR, Österreich, Frankreich, Bräuche und Welttage, jeweils mit den Jahren, in denen sie galten. Wird einer bearbeitet, speichert ein Ding der Art `holiday` nur den Unterschied (`src/model/ownHolidays.ts`). Eigene Feiertage sind Termine mit diesem Typ
+- **Fakten** mit einer Zeit (`src/model/factCalendar.ts`): bis zu sieben Tage an den Tagen, bis zu sechs Monate am Anfang jedes Monats, sonst beim Jahr
+
+## Ansichten
+
+- Monat, Woche, Tag, Liste und Rückblick (`src/components/Calendar.tsx`). Welche und an welchem Tag steht in `calendar` in `src/state/ui.ts` und gehört zum Weg zurück
+- Gebaut aus den [Kalender-Bausteinen](ui.md#kalender-bausteine), `calendarItems.ts` sammelt monatsweise ein, was sie zeigen
+- Termine lassen sich ziehen (Serien nicht), ein Doppelklick legt einen an. Bleibt er leer, ist er danach wieder weg
+- Liste (`src/components/Events.tsx`): Vergangenheit oben, Zukunft unten, sie beginnt bei heute. Jahre kommen beim Scrollen dazu, zurück bis zum ersten Eintrag, voraus 100 Jahre. Damit nichts springt, liegt über der Liste freier Platz, aus dem die neuen Jahre genommen werden
+- Rückblick (`src/components/Past.tsx`, `src/model/past.ts`): was in einem Jahr, Monat, einer Woche oder an einem Tag war, aus Fotos, Terminen, Verbindungen, Adressen und besonderen Tagen
+
+## Seite eines Termins
+
+`src/components/EventPage.tsx` zeigt alles aus seiner Zeit und seinem Gebiet Tag für Tag neben einer Karte mit dem Weg. Die Karte folgt dem Tag, den man gerade liest.
+
+- Was dazugehört, sagt `src/model/journey.ts`: Fotos, Subtermine, andere Termine, besuchte Orte und Notizen eines Tages (`day` an der Notiz)
+- Ein Tag endet in der längsten Pause der Nacht, nicht um Mitternacht
+- Das Gebiet folgt daraus, wie genau die Adresse ist (`src/model/eventArea.ts`): ein Land, eine Stadt mit Umgebung oder 5 km um ein Haus. `radius` an der Adresse („Umkreis“) legt es anders fest

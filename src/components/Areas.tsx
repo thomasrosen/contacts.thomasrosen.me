@@ -34,7 +34,7 @@ import { ThingIcon } from './photo/things'
 /*
  * The areas: everything that is entered lies in at least one, and only who is in an area sees what is in
  * it. Here is the list of those somebody is in, and for each its name, colour and people with what they
- * may do. What an area is and what the roles can: src/help (`areas`), which the small sign opens.
+ * may do. What an area is and what the roles can: docs (`areas`), which the small sign opens.
  */
 
 const ROLE: Record<Right, Key> = { moderate: 'areas.role-moderate', write: 'areas.role-write', read: 'areas.role-read' }
