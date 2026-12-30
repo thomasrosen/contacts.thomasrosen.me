@@ -13,11 +13,11 @@ Internet braucht es für Originale von Fotos und Videos, die nicht auf dem Gerä
 
 ## Wer was sieht
 
-Wer mit dem [eigenen Konto](help:accounts) angemeldet ist, sieht alles. Einstellungen > Server zeigt die angemeldeten Geräte und meldet einzelne ab.
+Wer mit dem [eigenen Konto](help:accounts) angemeldet ist, sieht, was in den eigenen [Bereichen](help:areas) liegt. Einstellungen > Server zeigt die angemeldeten Geräte und meldet einzelne ab.
 
 ## Eigener Server
 
-Neben der Cloud kann ein eigener Computer das Adressbuch und die Originale aller Dateien aufheben. Dafür gibt es die Desktop-App für Mac und Windows, zu laden unter Einstellungen > Server. Dort werden auch Server verbunden. Solange er nur auf diesem Computer erreichbar ist, braucht er kein Konto. Synchronisiert er mit der Cloud, gelten bei ihm deren Konten.
+Neben der Cloud kann ein eigener Computer das Adressbuch und die Originale aller Dateien aufheben. Dafür gibt es die Desktop-App für Mac und Windows, zu laden unter Einstellungen > Server. Dort werden auch Server verbunden. Solange er nur auf diesem Computer erreichbar ist, braucht er kein Konto. Synchronisiert er mit der Cloud, gelten bei ihm deren Konten. Was in seinem Ordner neu auftaucht, kommt nur in deinen eigenen Bereich. Unter „Neue Dateien im Ordner kommen in“ wählst du in seinen Einstellungen andere Bereiche, auch mehrere.
 
 Er kann auch aufschreiben, was in [Aufnahmen](help:recordings) und Videos gesagt wird, ohne Cloud. Dafür lädt er einmal ein KI-Modell mit etwa 600 MB. Solange er keines hat, bietet die App es bei jeder Aufnahme ohne Transkript an, auch im Browser oder am Handy. Dort angemeldet sein genügt. Geladen und entfernt wird es auch unter Einstellungen > Entwickler-Tools > KI oder in den Einstellungen der Desktop-App unter „Transkripte“. Immer nur eines von beiden:
 

@@ -6,7 +6,7 @@ see: area-entries, area-files, area-graph, accounts, ai
 ---
 # Bereiche
 
-Alles, was eingetragen ist, liegt in einem Bereich: jeder Name, jede Telefonnummer, jede Verbindung. Was darin steht, sehen die Personen des Bereichs. Einen Bereich für alle gibt es nicht, geteilt wird immer bewusst. Super-Admins sehen und moderieren jeden Bereich.
+Alles, was eingetragen ist, liegt in einem Bereich: jeder Name, jede Telefonnummer, jede Verbindung. Was darin steht, sehen die Personen des Bereichs. Einen Bereich für alle gibt es nicht, geteilt wird immer bewusst. Super-Admins sehen und moderieren jeden Bereich. Ob du einer bist, steht im Fenster „Bereiche“.
 
 - **Adressbuch** heißt der erste Bereich. Darin liegt alles, was es vor den Bereichen gab.
 - **Mein Bereich** bekommt, wer keinen anderen moderiert, für das, was erst einmal niemand sonst sehen soll. Er ist zuerst grau.

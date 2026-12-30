@@ -18,7 +18,7 @@ Contacts è una rubrica condivisa. Chi ha [effettuato l’accesso](help:accounts
 ## Cosa ne fa l’app
 
 - una [ricerca](help:search) su tutto che capisce frasi intere
-- mappa, calendario, [alberi genealogici](help:family), [organigrammi](help:org-charts), grafo e statistiche
+- mappa, calendario, [alberi genealogici](help:family), [organigrammi](help:org-charts), [grafo](help:graph) e statistiche
 - suggerimenti per [mettere in ordine](help:tidy-up)
 
 Tutto funziona anche [senza internet](help:servers). Un’IA come Claude può leggere e aggiungere cose quando la [colleghi](help:ai).

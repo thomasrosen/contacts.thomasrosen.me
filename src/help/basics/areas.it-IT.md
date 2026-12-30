@@ -6,7 +6,7 @@ see: area-entries, area-files, area-graph, accounts, ai
 ---
 # Aree
 
-Tutto ciò che viene inserito sta in un’area: ogni nome, ogni numero di telefono, ogni collegamento. Ciò che contiene lo vedono le persone dell’area. Non esiste un’area per tutti, si condivide sempre di proposito. I super admin vedono e moderano ogni area.
+Tutto ciò che viene inserito sta in un’area: ogni nome, ogni numero di telefono, ogni collegamento. Ciò che contiene lo vedono le persone dell’area. Non esiste un’area per tutti, si condivide sempre di proposito. I super admin vedono e moderano ogni area. Se lo sei, lo dice la finestra “Aree”.
 
 - **Rubrica** è il nome della prima area. Contiene tutto ciò che esisteva prima delle aree.
 - **La mia area** viene creata per chi non ne modera nessun’altra, per ciò che per ora nessun altro deve vedere. All’inizio è grigia.

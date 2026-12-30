@@ -6,7 +6,7 @@ see: area-entries, area-files, area-graph, accounts, ai
 ---
 # Espaces
 
-Tout ce qui est saisi se trouve dans un espace : chaque nom, chaque numéro de téléphone, chaque lien. Ce qu’il contient est vu par les personnes de l’espace. Il n’y a pas d’espace pour tout le monde, le partage est toujours voulu. Les super-admins voient et modèrent tous les espaces.
+Tout ce qui est saisi se trouve dans un espace : chaque nom, chaque numéro de téléphone, chaque lien. Ce qu’il contient est vu par les personnes de l’espace. Il n’y a pas d’espace pour tout le monde, le partage est toujours voulu. Les super-admins voient et modèrent tous les espaces. La fenêtre « Espaces » dit si tu en es un.
 
 - **Carnet d’adresses** est le nom du premier espace. Tout ce qui existait avant les espaces s’y trouve.
 - **Mon espace** est créé pour qui n’en modère aucun autre, pour ce que personne d’autre ne doit voir pour l’instant. Il est gris au départ.

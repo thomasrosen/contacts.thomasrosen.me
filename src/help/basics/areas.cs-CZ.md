@@ -6,7 +6,7 @@ see: area-entries, area-files, area-graph, accounts, ai
 ---
 # Oblasti
 
-Vše, co je zapsáno, leží v nějaké oblasti: každé jméno, každé telefonní číslo, každé spojení. Co v ní je, vidí osoby této oblasti. Oblast pro všechny neexistuje, sdílí se vždy vědomě. Superadmini vidí a moderují každou oblast.
+Vše, co je zapsáno, leží v nějaké oblasti: každé jméno, každé telefonní číslo, každé spojení. Co v ní je, vidí osoby této oblasti. Oblast pro všechny neexistuje, sdílí se vždy vědomě. Superadmini vidí a moderují každou oblast. Jestli jím jsi, stojí v okně „Oblasti“.
 
 - **Adresář** je název první oblasti. Je v ní vše, co existovalo před oblastmi.
 - **Moje oblast** vznikne tomu, kdo nemoderuje žádnou jinou, pro to, co zatím nemá vidět nikdo další. Zpočátku je šedá.

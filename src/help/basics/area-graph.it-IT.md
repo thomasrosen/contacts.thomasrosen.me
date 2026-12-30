@@ -1,7 +1,7 @@
 ---
 about: Le aree nel grafo: le cornici, disattivare e riattivare le aree, selezionare più persone con il mouse e metterle in un’area.
 words: area, aree, grafo, cornice, rettangolo, selezionare, segnare, trascinare, nascondere, opzioni di visualizzazione, tasto Opzione, clic destro, nuovo, creare, foto, file, evento, eventi, luogo, luoghi
-see: areas, area-entries, area-files
+see: areas, area-entries, area-files, graph
 ---
 # Aree nel grafo
 
@@ -23,9 +23,9 @@ Funziona allo stesso modo negli alberi genealogici e negli organigrammi. Lì l�
 
 Un clic destro sullo sfondo apre il menu “Aggiungi”. Se lì ci sono cornici, le nuove persone, organizzazioni, eventi e luoghi vanno in queste aree. Negli alberi genealogici, negli organigrammi e sulla mappa è l’area scelta nel campo di ricerca.
 
-## Foto e file
+## Foto, eventi e altro
 
-Con “Opzioni di visualizzazione” > “Foto e file” il grafo mostra anche loro, al massimo i 300 più recenti: piccoli quadrati accanto a chi vi compare, nella cornice delle loro aree. Un clic li apre, un clic destro offre “Aggiungi a un’area”. “Eventi” e “Luoghi” mostrano anche questi, al massimo 300 ciascuno: quadrati con un calendario o un segnaposto, collegati a chi partecipa o si trova lì. Un clic li apre.
+Ciò che il [grafo](help:graph) mostra oltre alle persone (foto, file, note, eventi, luoghi, fatti, cose) sta nella cornice delle sue aree. Un clic destro su una foto o un file offre “Aggiungi a un’area”.
 
 ## Cosa non si può fare
 

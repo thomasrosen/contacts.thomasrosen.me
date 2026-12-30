@@ -6,7 +6,7 @@ see: area-entries, area-files, area-graph, accounts, ai
 ---
 # Áreas
 
-Todo lo que se anota está en un área: cada nombre, cada número de teléfono, cada conexión. Lo que hay en ella lo ven las personas del área. No hay un área para todo el mundo, siempre se comparte a propósito. Los superadmins ven y moderan todas las áreas.
+Todo lo que se anota está en un área: cada nombre, cada número de teléfono, cada conexión. Lo que hay en ella lo ven las personas del área. No hay un área para todo el mundo, siempre se comparte a propósito. Los superadmins ven y moderan todas las áreas. Si lo eres, lo dice la ventana “Áreas”.
 
 - **Agenda** es el nombre de la primera área. En ella está todo lo que había antes de las áreas.
 - **Mi área** la recibe quien no modera ninguna otra, para lo que de momento no debe ver nadie más. Al principio es gris.

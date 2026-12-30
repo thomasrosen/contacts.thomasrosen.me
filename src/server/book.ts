@@ -1157,7 +1157,14 @@ export class AddressBook {
     }
 
     // when each API key was last used; the keys themselves are only in the address book
-    if (path === '/api-keys' && request.method === 'GET') return json(this.keys.usage())
+    if (path === '/api-keys' && request.method === 'GET') {
+      const who = await this.sessions.asks(request), used = this.keys.usage()
+      if (!who || who.admin) return json(used)
+      // everybody their own: when the keys of others were used is nothing for them
+      const own = this.load((scope) => scope === `@${who.person}`), mine = new Set(apiKeys(own).map((k) => k.id))
+      own.destroy()
+      return json(Object.fromEntries(Object.entries(used).filter(([id]) => mine.has(id))))
+    }
 
     if (path === '/usage') return this.usage.request(request)
 

@@ -18,7 +18,7 @@ Contacts ist ein gemeinsames Adressbuch. Alle, die [angemeldet](help:accounts) s
 ## Was die App daraus macht
 
 - eine [Suche](help:search) über alles, die ganze Sätze versteht
-- Karte, Kalender, [Stammbäume](help:family), [Organigramme](help:org-charts), Graph und Statistik
+- Karte, Kalender, [Stammbäume](help:family), [Organigramme](help:org-charts), [Graph](help:graph) und Statistik
 - Vorschläge zum [Aufräumen](help:tidy-up)
 
 Alles geht auch [ohne Internet](help:servers). Eine KI wie Claude kann mitlesen und eintragen, wenn du sie [verbindest](help:ai).

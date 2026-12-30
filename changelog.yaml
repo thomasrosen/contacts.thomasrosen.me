@@ -131,6 +131,46 @@
         es-ES: 'API y MCP: add_file acepta áreas, add_to_area y take_out_of_area valen también para fotos y archivos.'
         fr-FR: 'API et MCP : add_file accepte des espaces, add_to_area et take_out_of_area valent aussi pour les photos et les fichiers.'
         it-IT: 'API e MCP: add_file accetta aree, add_to_area e take_out_of_area valgono anche per foto e file.'
+    - area: graph
+      text:
+        de-DE: Der Graph zeigt auf Wunsch auch Fakten, Dinge und Notizen, verbunden mit allem, was sie nennen.
+        en-GB: On request the graph also shows facts, things and notes, tied to everything they name.
+        cs-CZ: Graf na přání ukáže i fakta, věci a poznámky, spojené se vším, co jmenují.
+        es-ES: Si quieres, el grafo muestra también hechos, cosas y notas, unidos a todo lo que nombran.
+        fr-FR: Sur demande, le graphe montre aussi les faits, les choses et les notes, reliés à tout ce qu’ils nomment.
+        it-IT: A richiesta il grafo mostra anche fatti, cose e note, collegati a tutto ciò che nominano.
+    - area: graph
+      text:
+        de-DE: Wer zusammen auf Fotos, in Dokumenten, bei Terminen oder in Fakten vorkommt, steht im Graphen näher beisammen. Das lässt sich ausschalten.
+        en-GB: Whoever appears together on photos, in documents, at events or in facts stands closer together in the graph. This can be switched off.
+        cs-CZ: Kdo je spolu na fotkách, v dokumentech, na událostech nebo ve faktech, stojí v grafu blíž. Dá se to vypnout.
+        es-ES: Quien aparece junto en fotos, documentos, eventos o hechos está más cerca en el grafo. Se puede apagar.
+        fr-FR: Qui figure ensemble sur des photos, dans des documents, à des événements ou dans des faits se tient plus près dans le graphe. Cela se désactive.
+        it-IT: Chi compare insieme in foto, documenti, eventi o fatti sta più vicino nel grafo. Si può spegnere.
+    - area: server
+      text:
+        de-DE: Was im Ordner eines eigenen Servers neu auftaucht, kommt nur in deinen eigenen Bereich. In seinen Einstellungen wählst du andere Bereiche, auch mehrere.
+        en-GB: What turns up in the folder of a server of your own goes only into your own area. In its settings you choose other areas, also several.
+        cs-CZ: Co se nově objeví ve složce vlastního serveru, přijde jen do tvé vlastní oblasti. V jeho nastavení vybereš jiné oblasti, i několik.
+        es-ES: Lo que aparece nuevo en la carpeta de un servidor propio va solo a tu propia área. En sus ajustes eliges otras áreas, también varias.
+        fr-FR: Ce qui apparaît dans le dossier d’un serveur à toi va seulement dans ton propre espace. Dans ses réglages, tu choisis d’autres espaces, même plusieurs.
+        it-IT: Ciò che compare di nuovo nella cartella di un server proprio va solo nella tua area. Nelle sue impostazioni scegli altre aree, anche più di una.
+    - area: security
+      text:
+        de-DE: Wann ein API-Schlüssel zuletzt benutzt wurde, erfährt nur noch, wem er gehört, und Super-Admins.
+        en-GB: When an API key was last used is told only to its owner and to super admins now.
+        cs-CZ: Kdy byl klíč API naposledy použit, se dozví už jen ten, komu patří, a superadmini.
+        es-ES: Cuándo se usó por última vez una clave de API lo sabe ya solo quien la tiene y los superadmins.
+        fr-FR: Quand une clé API a servi pour la dernière fois, seuls son propriétaire et les super-admins l’apprennent désormais.
+        it-IT: Quando una chiave API è stata usata l’ultima volta lo sa ormai solo chi la possiede e i super admin.
+    - area: general
+      text:
+        de-DE: Das Quadrat der Bereiche steht jetzt auch an Terminen, Themen, Verbindungen und Gästen. Super-Admins sehen im Fenster „Bereiche“, dass sie alles sehen.
+        en-GB: The square of the areas now also stands at events, topics, connections and guests. Super admins see in the window “Areas” that they see everything.
+        cs-CZ: Čtvereček oblastí je teď i u událostí, témat, vazeb a hostů. Superadmini vidí v okně „Oblasti“, že vidí všechno.
+        es-ES: El cuadrado de las áreas está ahora también en eventos, temas, conexiones e invitados. Los superadmins ven en la ventana “Áreas” que lo ven todo.
+        fr-FR: Le carré des espaces figure maintenant aussi aux événements, sujets, relations et invités. Les super-admins voient dans la fenêtre « Espaces » qu’ils voient tout.
+        it-IT: Il quadrato delle aree sta ora anche su eventi, temi, collegamenti e ospiti. I super admin vedono nella finestra “Aree” che vedono tutto.
 
 - version: 2.0.0
   summary:

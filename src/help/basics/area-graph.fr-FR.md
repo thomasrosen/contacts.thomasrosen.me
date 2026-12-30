@@ -1,7 +1,7 @@
 ---
 about: Les espaces dans le graphe : les cadres, désactiver et réactiver des espaces, sélectionner plusieurs personnes à la souris et les mettre dans un espace.
 words: espace, espaces, graphe, cadre, rectangle, sélectionner, marquer, tracer, masquer, options d’affichage, touche Option, clic droit, nouveau, créer, photo, photos, fichier, fichiers, événement, événements, lieu, lieux
-see: areas, area-entries, area-files
+see: areas, area-entries, area-files, graph
 ---
 # Espaces dans le graphe
 
@@ -23,9 +23,9 @@ C’est pareil dans les arbres généalogiques et les organigrammes, où la vue 
 
 Un clic droit sur le fond ouvre le menu « Ajouter ». Si des cadres s’y trouvent, les nouvelles personnes, organisations, événements et lieux vont dans ces espaces. Dans les arbres, les organigrammes et sur la carte, c’est l’espace choisi dans la recherche.
 
-## Photos et fichiers
+## Photos, événements et plus
 
-Avec « Options d’affichage » > « Photos et fichiers », le graphe les montre aussi, au plus les 300 plus récents : de petits carrés près de qui y figure, dans le cadre de leurs espaces. Un clic les ouvre, un clic droit propose « Ajouter à un espace ». Avec « Événements » et « Lieux », ils s’ajoutent aussi (300 au plus chacun), reliés à qui y participe ou s’y trouve. Un clic les ouvre.
+Ce que le [graphe](help:graph) montre en plus des personnes (photos, fichiers, notes, événements, lieux, faits, choses) se tient dans le cadre de ses espaces. Un clic droit sur une photo ou un fichier propose « Ajouter à un espace ».
 
 ## Ce qui ne va pas
 

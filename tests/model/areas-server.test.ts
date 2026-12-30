@@ -290,6 +290,8 @@ test('backups: only who may see everything. Profile pictures, map data and count
   expect(await (await max.call(`${at}/media?since=0`)).json()).toEqual({ until: 0, more: false, entries: [], sees: ['own-max'] })
   expect(await (await max.call(`${at}/media/texts?since=0`)).json()).toEqual({ until: 0, more: false, texts: [] })
   expect((await max.call(`${at}/media/00000000-0000-4000-8000-000000000001/exif`)).status).toBe(404)
+  // when API keys were used: everybody only their own
+  expect(await (await max.call(`${at}/api-keys`)).json()).toEqual({})
   expect((await ada.call(`${at}/media`)).status).toBe(200)
   const hers = await ada.device()
   setMember(hers.doc, MAIN, 'max', 'read')

@@ -6,7 +6,7 @@ see: area-entries, area-files, area-graph, accounts, ai
 ---
 # Areas
 
-Everything that is entered lies in an area: every name, every phone number, every connection. What is in it is seen by the people of the area. There is no area for everybody, sharing is always deliberate. Super admins see and moderate every area.
+Everything that is entered lies in an area: every name, every phone number, every connection. What is in it is seen by the people of the area. There is no area for everybody, sharing is always deliberate. Super admins see and moderate every area. Whether you are one stands in the window “Areas”.
 
 - **Address Book** is the name of the first area. Everything from before there were areas is in it.
 - **My Area** is given to whoever moderates no other, for what nobody else should see for now. It is grey at first.

@@ -1,7 +1,7 @@
 ---
 about: Oblasti v grafu: rámečky, vypínání a zapínání oblastí, výběr více osob myší a jejich vložení do oblasti.
 words: oblast, oblasti, graf, rámeček, obdélník, vybrat, označit, táhnout, skrýt, možnosti zobrazení, klávesa Option, pravé tlačítko, nový, vytvořit, fotka, fotky, soubor, soubory, událost, události, místo, místa
-see: areas, area-entries, area-files
+see: areas, area-entries, area-files, graph
 ---
 # Oblasti v grafu
 
@@ -23,9 +23,9 @@ Stejně to jde v rodokmenech a organizačních schématech. Výřez tam posouvá
 
 Kliknutí pravým tlačítkem na pozadí otevře nabídku „Přidat“. Leží-li tam rámečky, jdou nové osoby, organizace, události a místa do těchto oblastí. V rodokmenech, organizačních schématech a na mapě je to oblast zvolená ve vyhledávacím poli.
 
-## Fotky a soubory
+## Fotky, události a další
 
-S „Možnosti zobrazení“ > „Fotky a soubory“ ukáže graf i je, nejvýš 300 nejnovějších: malé čtverečky u těch, kdo na nich jsou, v rámečku jejich oblastí. Kliknutí je otevře, kliknutí pravým tlačítkem nabídne „Přidat do oblasti“. „Události“ a „Místa“ ukážou i je, od každého nejvýš 300: čtverečky s kalendářem nebo špendlíkem, spojené s těmi, kdo se účastní nebo tam jsou. Kliknutí je otevře.
+Co [graf](help:graph) ukazuje kromě osob (fotky, soubory, poznámky, události, místa, fakta, věci), stojí v rámečku svých oblastí. Kliknutí pravým tlačítkem na fotku nebo soubor nabídne „Přidat do oblasti“.
 
 ## Co nejde
 

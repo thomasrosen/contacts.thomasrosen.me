@@ -18,7 +18,7 @@ Contacts es una agenda compartida. Todos los que han [iniciado sesión](help:acc
 ## Qué hace la app con ello
 
 - una [búsqueda](help:search) en todo que entiende frases enteras
-- mapa, calendario, [árboles genealógicos](help:family), [organigramas](help:org-charts), grafo y estadísticas
+- mapa, calendario, [árboles genealógicos](help:family), [organigramas](help:org-charts), [grafo](help:graph) y estadísticas
 - sugerencias para [ordenar](help:tidy-up)
 
 Todo funciona también [sin internet](help:servers). Una IA como Claude puede leer y añadir cosas cuando la [conectas](help:ai).

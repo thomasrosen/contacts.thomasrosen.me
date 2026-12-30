@@ -13,11 +13,11 @@ Il faut internet pour les originaux de photos et vidéos qui ne sont pas sur l�
 
 ## Qui voit quoi
 
-Qui est connecté avec [son compte](help:accounts) voit tout. Réglages > Serveurs montre les appareils connectés et permet d’en déconnecter.
+Qui est connecté avec [son compte](help:accounts) voit ce qui se trouve dans ses [espaces](help:areas). Réglages > Serveurs montre les appareils connectés et permet d’en déconnecter.
 
 ## Un serveur à soi
 
-En plus du cloud, un ordinateur à soi peut garder le carnet d’adresses et les originaux de tous les fichiers. L’app pour Mac et Windows est là pour ça, à télécharger sous Réglages > Serveurs. C’est aussi là qu’on relie les serveurs. Tant qu’il n’est accessible que sur cet ordinateur, il n’a pas besoin de compte. S’il se synchronise avec le cloud, les comptes du cloud y valent.
+En plus du cloud, un ordinateur à soi peut garder le carnet d’adresses et les originaux de tous les fichiers. L’app pour Mac et Windows est là pour ça, à télécharger sous Réglages > Serveurs. C’est aussi là qu’on relie les serveurs. Tant qu’il n’est accessible que sur cet ordinateur, il n’a pas besoin de compte. S’il se synchronise avec le cloud, les comptes du cloud y valent. Ce qui apparaît dans son dossier va seulement dans ton propre espace. Sous « Les nouveaux fichiers du dossier vont dans », dans ses réglages, tu choisis d’autres espaces, même plusieurs.
 
 Il peut aussi écrire ce qui est dit dans les [enregistrements](help:recordings) et vidéos, sans le cloud. Pour cela, il télécharge une fois un modèle d’IA d’environ 600 Mo. Tant qu’il n’en a pas, l’app le propose à chaque enregistrement sans transcription, aussi dans le navigateur et sur le téléphone. Il suffit d’y être connecté. On peut aussi le télécharger et l’enlever sous Réglages > Outils de développement > IA, ou dans les réglages de l’app pour ordinateur sous « Transcriptions ». Un seul des deux à la fois :
 

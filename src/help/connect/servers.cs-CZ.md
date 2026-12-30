@@ -13,11 +13,11 @@ Internet je potřeba pro originály fotek a videí, které nejsou v zařízení,
 
 ## Kdo co vidí
 
-Kdo je přihlášený [svým účtem](help:accounts), vidí všechno. Nastavení > Servery ukazuje přihlášená zařízení a jednotlivá odhlásí.
+Kdo je přihlášený [svým účtem](help:accounts), vidí, co leží v jeho [oblastech](help:areas). Nastavení > Servery ukazuje přihlášená zařízení a jednotlivá odhlásí.
 
 ## Vlastní server
 
-Vedle cloudu může adresář a originály všech souborů uchovávat vlastní počítač. K tomu je aplikace pro Mac a Windows, ke stažení v Nastavení > Servery. Tam se servery i propojují. Dokud je dostupný jen na tomto počítači, účet nepotřebuje. Synchronizuje-li se s cloudem, platí na něm účty z cloudu.
+Vedle cloudu může adresář a originály všech souborů uchovávat vlastní počítač. K tomu je aplikace pro Mac a Windows, ke stažení v Nastavení > Servery. Tam se servery i propojují. Dokud je dostupný jen na tomto počítači, účet nepotřebuje. Synchronizuje-li se s cloudem, platí na něm účty z cloudu. Co se nově objeví v jeho složce, přijde jen do tvé vlastní oblasti. Pod „Nové soubory ve složce patří do“ v jeho nastavení vybereš jiné oblasti, i několik.
 
 Umí také zapsat, co se říká v [nahrávkách](help:recordings) a videích, bez cloudu. K tomu si jednou stáhne model AI o velikosti asi 600 MB. Dokud žádný nemá, aplikace ho nabídne u každé nahrávky bez přepisu, i v prohlížeči a v telefonu. Stačí tam být přihlášený. Dá se stáhnout a odebrat také v Nastavení > Nástroje pro vývojáře > AI nebo v nastavení aplikace pro počítač v části „Přepisy“. Vždy jen jeden ze dvou:
 

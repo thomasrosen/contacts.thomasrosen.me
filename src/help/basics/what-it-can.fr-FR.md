@@ -18,7 +18,7 @@ Contacts est un carnet d’adresses partagé. Tous ceux qui sont [connectés](he
 ## Ce que l’app en fait
 
 - une [recherche](help:search) dans tout qui comprend des phrases entières
-- carte, calendrier, [arbres généalogiques](help:family), [organigrammes](help:org-charts), graphe et statistiques
+- carte, calendrier, [arbres généalogiques](help:family), [organigrammes](help:org-charts), [graphe](help:graph) et statistiques
 - des suggestions de [rangement](help:tidy-up)
 
 Tout marche aussi [sans internet](help:servers). Une IA comme Claude peut lire et ajouter des choses une fois [connectée](help:ai).

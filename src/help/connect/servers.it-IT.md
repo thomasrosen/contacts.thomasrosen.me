@@ -13,11 +13,11 @@ Internet serve per gli originali di foto e video che non sono sul dispositivo, p
 
 ## Chi vede cosa
 
-Chi ha effettuato l’accesso con [il proprio account](help:accounts) vede tutto. Impostazioni > Server mostra i dispositivi collegati e permette di scollegarli singolarmente.
+Chi ha effettuato l’accesso con [il proprio account](help:accounts) vede ciò che sta nelle proprie [aree](help:areas). Impostazioni > Server mostra i dispositivi collegati e permette di scollegarli singolarmente.
 
 ## Un server proprio
 
-Oltre al cloud, un computer proprio può conservare la rubrica e gli originali di tutti i file. Per questo c’è l’app per Mac e Windows, da scaricare in Impostazioni > Server. Lì si collegano anche i server. Finché è raggiungibile solo su questo computer, non ha bisogno di un account. Se si sincronizza con il cloud, lì valgono gli account del cloud.
+Oltre al cloud, un computer proprio può conservare la rubrica e gli originali di tutti i file. Per questo c’è l’app per Mac e Windows, da scaricare in Impostazioni > Server. Lì si collegano anche i server. Finché è raggiungibile solo su questo computer, non ha bisogno di un account. Se si sincronizza con il cloud, lì valgono gli account del cloud. Ciò che compare di nuovo nella sua cartella va solo nella tua area. In “I nuovi file nella cartella vanno in”, nelle sue impostazioni, scegli altre aree, anche più di una.
 
 Può anche scrivere ciò che viene detto in [registrazioni](help:recordings) e video, senza il cloud. Per farlo scarica una volta un modello di IA di circa 600 MB. Finché non ne ha uno, l’app lo propone a ogni registrazione senza trascrizione, anche nel browser e sul telefono. Basta aver effettuato l’accesso. Si può anche scaricare e rimuovere in Impostazioni > Strumenti per sviluppatori > IA, o nelle impostazioni dell’app per computer in “Trascrizioni”. Sempre solo uno dei due:
 

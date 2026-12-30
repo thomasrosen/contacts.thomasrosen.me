@@ -18,7 +18,7 @@ Contacts is a shared address book. Everyone who is [signed in](help:accounts) se
 ## What the app makes of it
 
 - a [search](help:search) across everything that understands whole sentences
-- map, calendar, [family trees](help:family), [organisation charts](help:org-charts), graph and statistics
+- map, calendar, [family trees](help:family), [organisation charts](help:org-charts), [graph](help:graph) and statistics
 - suggestions for [tidying up](help:tidy-up)
 
 Everything also works [without internet](help:servers). An AI such as Claude can read and add things once you [connect it](help:ai).
