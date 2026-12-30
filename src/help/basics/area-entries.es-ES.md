@@ -1,0 +1,22 @@
+---
+about: En qué áreas está una anotación: el cuadrado junto a ella, ponerla en otra área o sacarla, adónde va lo nuevo.
+words: área, áreas, cuadrado, signo, color, varias áreas, compartir, sacar, añadir, anotación, dos veces
+tools: get_areas_of, add_to_area, take_out_of_area
+see: areas, ai
+---
+# Anotaciones en áreas
+
+Qué son las [áreas](help:areas) y quién puede hacer qué en ellas se explica allí. Aquí se trata de una sola anotación.
+
+Junto a cada anotación y junto al nombre hay un cuadrado pequeño del color de su área. Con varias áreas hay varios, uno sobre otro. Al tocarlo se abre la selección: marcar un área pone la anotación también allí, desmarcarla la saca de allí. El cuadrado junto al nombre vale para todo lo anotado sobre ello.
+
+- Una anotación siempre se queda en un área. Para sacarla de todas, elimínala.
+- Quien ve varias áreas de una anotación la ve una vez, y un cambio vale en todas. Quien ve solo una la cambia solo allí. Entonces las demás personas la ven dos veces.
+- Un solo número de teléfono en un área donde no está el nombre muestra allí a la persona sin nombre.
+- Quien está en una sola área no ve cuadrados.
+
+Una IA pregunta con `get_areas_of` dónde está algo y lo cambia con `add_to_area` y `take_out_of_area`: sin `field` para todo lo anotado sobre ello, con `field` para una anotación.
+
+## Adónde va lo nuevo
+
+Lo que se anota sobre alguien que ya está en áreas que editas va a todas esas áreas. Una conexión nueva va a las áreas de ambos lados. Todo lo demás va al área elegida en “Lo nuevo va a”: sin elegir, a la Agenda si editas allí, y si no, a la tuya. Así, quien solo lee anota en su propia área.

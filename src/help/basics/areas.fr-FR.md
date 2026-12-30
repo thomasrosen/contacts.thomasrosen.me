@@ -1,8 +1,8 @@
 ---
-about: Qui voit quoi : les espaces, leurs rôles (lire, modifier, modérer), où vont les nouveautés et qui peut retirer quelque chose.
+about: Qui voit quoi : les espaces, leurs rôles (lire, modifier, modérer) et qui peut retirer quelque chose.
 words: espace, espaces, privé, rien que pour moi, partager, partage, rôle, rôles, droits, modérer, modifier, lire, visibilité, retirer, accès
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: accounts, ai
+see: area-entries, accounts, ai
 ---
 # Espaces
 
@@ -10,9 +10,11 @@ Tout ce qui est saisi se trouve dans un espace : chaque nom, chaque numéro de 
 
 - **Carnet d’adresses** est le nom du premier espace. Tout ce qui existait avant les espaces s’y trouve.
 - **Mon espace** est créé pour qui n’en modère aucun autre, pour ce que personne d’autre ne doit voir pour l’instant.
-- Chaque personne en crée d’autres : Réglages > « Espaces » > « Ajouter un espace ».
+- Chaque personne en crée d’autres : Réglages > « Espaces » > « Ajouter un espace ». Tu indiques tout de suite le nom, la couleur et qui en fait partie. Le nom peut être donné en plusieurs langues, la couleur peut aussi être la tienne. L’ID de l’espace se trouve en bas de celui-ci.
 
 Chaque personne n’existe qu’une fois. Mais qui ne voit aucune saisie à son sujet ne la trouve dans aucune liste.
+
+Comment une seule saisie arrive dans un autre espace : [Saisies dans les espaces](help:area-entries).
 
 ## Rôles
 
@@ -24,13 +26,9 @@ Chaque personne n’existe qu’une fois. Mais qui ne voit aucune saisie à son 
 
 Qui modère ajoute des personnes sans qu’elles aient à accepter. Au moins une personne modère toujours. Le serveur vérifie le rôle à chaque modification. Une [clé d’API](help:ai) voit et peut ce que peut sa personne.
 
-## Où vont les nouveautés
-
-Ce qui est saisi sur une personne déjà présente dans un espace que tu modifies y va. Tout le reste va dans l’espace choisi sous « Les nouveautés vont dans » : sans choix, dans le Carnet d’adresses si tu y modifies, sinon dans le tien. Qui ne fait que lire saisit donc dans son propre espace.
-
 ## Ce qui n’est pas possible
 
-- Voir sur une saisie dans quel espace elle se trouve, ou la mettre aussi dans un autre.
+- En mettre plusieurs à la fois dans un espace, ou voir dans le graphe qui est dans quel espace.
 - Supprimer un espace.
 - Supprimer en entier quelque chose sur quoi d’autres ont saisi quelque chose, sans modérer l’espace. Seuls les super-admins peuvent fusionner.
 - Les photos, les fichiers, la carte et l’iPhone ne connaissent pas encore les espaces. Ils sont pour toutes les personnes de l’espace Carnet d’adresses.

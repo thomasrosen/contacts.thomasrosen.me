@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import * as Y from 'yjs'
+import { ACTIONS, runAction, type Context, type Library } from '@/api'
 import { createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
 import { areaOfEntry, scopeOfClient, workIn } from '@/model/areas/route'
@@ -157,4 +158,30 @@ test('a whole object goes into a further area and out of it again', () => {
   takeThingOutOfArea(doc, 'anna', selma, choir)
   expect(areasOf(selma)).toEqual([MAIN])
   expect(propsOf(selma).map(([, p]) => p.get('key'))).toEqual(['givenName', 'familyName', 'tel'])
+})
+
+test('over the API: the areas of an entry, into a further one and out again, never what is not theirs', async () => {
+  const { doc, choir, tel } = book()
+  const as = (who: Y.Doc, user: string) => {
+    const c: Context = { doc: who, user, library: {} as Library, may: () => true }
+    return (name: string, input: unknown) => runAction(ACTIONS, c, name, input) as Promise<{ areas: string[]; changed: { areas: string[]; fields: { id: string; areas: string[] }[] } }>
+  }
+  const anna = as(doc, 'anna')
+  expect((await anna('get_areas_of', { id: 'selma' })).areas).toEqual([MAIN])
+  const one = await anna('add_to_area', { id: 'selma', area: choir, field: tel })
+  expect(one.changed.fields.map((f) => f.areas.length)).toEqual([1, 1, 2])
+  const all = await anna('add_to_area', { id: 'selma', area: choir })
+  expect(all.changed.fields.every((f) => f.areas.length === 2)).toBe(true)
+  // Max writes in the choir: he adds what is his, but takes out nothing of Anna's
+  const max = seenIn(doc, [choir], 'max'), his = as(max, 'max')
+  // he has the number under the id it has in the choir, and for him it is in no other area
+  await expect(his('take_out_of_area', { id: 'selma', area: choir, field: tel })).rejects.toThrow(/no field/)
+  const mine = (await his('get_areas_of', { id: 'selma' })).changed
+  expect(mine).toBeUndefined()
+  const fields = ((await his('get_areas_of', { id: 'selma' })) as unknown as { fields: { id: string; key: string }[] }).fields
+  await expect(his('take_out_of_area', { id: 'selma', area: choir, field: fields.find((f) => f.key === 'tel')!.id })).rejects.toThrow(/no other area/)
+  await expect(his('add_to_area', { id: 'selma', area: MAIN })).rejects.toThrow(/No area/)
+  const back = await anna('take_out_of_area', { id: 'selma', area: choir })
+  expect(back.changed.areas).toEqual([MAIN])
+  await expect(anna('take_out_of_area', { id: 'selma', area: MAIN })).rejects.toThrow(/no other area/)
 })

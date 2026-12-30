@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import * as Y from 'yjs'
-import { areaInfo, areasIn, changeArea, createArea, ensureOwnArea, setMember } from '@/model/areas/list'
+import { ACTIONS, runAction, type Context, type Library } from '@/api'
+import { areaInfo, areasIn, changeArea, createArea, ensureOwnArea, nameIn, setMember } from '@/model/areas/list'
 import { homeArea, rightIn, viewAs } from '@/model/areas/rights'
 import { areaOfEntry, scopeOfClient, workIn } from '@/model/areas/route'
 import { MAIN } from '@/model/areas/scope'
@@ -128,4 +129,34 @@ test('taking out: what one entered oneself, and everything where one moderates',
   softDeleteThing(doc, 'anna', own)
   removeProp(doc, 'anna', t, given)
   expect(propsOf(t, 'givenName')).toHaveLength(0)
+})
+
+test('an area is called something in several languages, and has any colour', async () => {
+  const doc = new Y.Doc()
+  const id = createArea(doc, 'anna', { names: { 'de-DE': 'Stadtchor', 'en-GB': 'City Choir' }, lang: 'de-DE', color: '#AB12CD' })
+  // the name that stands for it is the one everything else goes by; the others belong to the area, nowhere else
+  expect(areaInfo(doc, id)).toMatchObject({ name: 'Stadtchor', names: { 'de-DE': 'Stadtchor', 'en-GB': 'City Choir' }, color: '#ab12cd' })
+  expect(nameIn(areaInfo(doc, id))).toBe('Stadtchor')
+  expect([...doc.store.clients.keys()].map((c) => scopeOfClient(doc, c))).toEqual([`${id}!`])
+  viewAs(doc, { user: 'anna' })
+  // a language more, the main one changed
+  changeArea(doc, id, { names: { 'de-DE': 'Stadtchor Nord', 'en-GB': 'City Choir', 'fr-FR': 'Chorale' }, lang: 'en-GB' })
+  expect(areaInfo(doc, id)).toMatchObject({ name: 'City Choir', names: { 'en-GB': 'City Choir', 'de-DE': 'Stadtchor Nord', 'fr-FR': 'Chorale' } })
+  expect(Object.keys(areaInfo(doc, id).names)[0]).toBe('en-GB')
+  // a new name alone: what it was called elsewhere said the old one
+  changeArea(doc, id, { name: 'Chor' })
+  expect(areaInfo(doc, id)).toMatchObject({ name: 'Chor', names: { 'en-GB': 'Chor' } })
+  // nothing that is no colour
+  changeArea(doc, id, { color: 'red' })
+  expect(areaInfo(doc, id).color).toBe('#ab12cd')
+
+  // over the API
+  const c: Context = { doc, user: 'anna', library: {} as Library, may: () => true }
+  const run = (name: string, input: unknown) => runAction(ACTIONS, c, name, input) as Promise<{ created: { id: string; name: string; names?: Record<string, string>; color: string }; changed: { name?: string; names?: Record<string, string>; color: string } }>
+  const made = (await run('create_area', { name: 'Familie', names: [{ language: 'en-GB', text: 'Family' }], color: '#123456' })).created
+  expect(made).toMatchObject({ name: 'Familie', names: { 'de-DE': 'Familie', 'en-GB': 'Family' }, color: '#123456' })
+  expect((await run('change_area', { id: made.id, names: [{ language: 'it-IT', text: 'Famiglia' }] })).changed.names).toEqual({ 'de-DE': 'Familie', 'en-GB': 'Family', 'it-IT': 'Famiglia' })
+  expect((await run('change_area', { id: made.id, color: '#00ff00' })).changed).toMatchObject({ names: { 'de-DE': 'Familie', 'en-GB': 'Family', 'it-IT': 'Famiglia' }, color: '#00ff00' })
+  expect((await run('change_area', { id: made.id, name: 'Verwandte' })).changed).toEqual(expect.not.objectContaining({ names: expect.anything() }))
+  await expect(run('change_area', { id: made.id, color: 'blue' })).rejects.toThrow()
 })

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
-import { areasIn } from '@/model/areas/list'
+import { areasIn, createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
+import { addProp, getThing, propsOf } from '@/model/ops'
 import { expect, newName, newPerson, openApp, test } from './app'
 import { account, device, tokenOf } from './server'
 
@@ -57,4 +58,47 @@ test('Einen Bereich anlegen und jemanden hineinlassen, der ihn dann bei sich sie
   await his.getByRole('button', { name: new RegExp(name) }).click()
   await expect(his.getByText('Deine Rolle: Bearbeiten')).toBeVisible()
   await expect(his.getByRole('button', { name: 'Person hinzufügen' })).toHaveCount(0)
+})
+
+test('Einen Eintrag in einen weiteren Bereich legen: Wer nur dort ist, sieht ihn dann, und sonst nichts', async ({ page }) => {
+  test.setTimeout(90_000)
+  const mira = await newPerson('Mira'), ben = await newPerson('Ben'), mail = `${ben.id.toLowerCase()}@example.org`, name = `Chor ${newName()}`, tel = '+49 30 23125001'
+  await account(ben.id, ben.name, mail, null)
+  // an area with Ben in it, and a number of Mira that so far only the first area has
+  const d = await device()
+  const choir = createArea(d.doc, mira.id, { name })
+  setMember(d.doc, choir, ben.id, 'read')
+  addProp(d.doc, mira.id, getThing(d.doc, mira.id)!, 'tel', { value: tel })
+  addProp(d.doc, mira.id, getThing(d.doc, mira.id)!, 'email', { value: 'mira@example.org' })
+  await d.close()
+  const seenByBen = async () => {
+    const his = await device(await tokenOf(mail))
+    viewAs(his.doc, { user: ben.id })
+    const t = getThing(his.doc, mira.id), all = t ? ['tel', 'email', 'givenName'].flatMap((k) => propsOf(t, k).map(([, p]) => String(p.get('value')))) : []
+    await his.close()
+    return all
+  }
+  expect(await seenByBen()).toEqual([])
+
+  await openApp(page, mira.id, { open: { kind: 'things', ids: [mira.id] } })
+  await page.waitForFunction(() => 'contacts' in globalThis)
+  // every entry says where it is
+  const signs = page.getByRole('button', { name: 'Bereiche: Adressbuch', exact: true })
+  await expect(signs.first()).toBeVisible()
+  await page.getByRole('button', { name: 'Bearbeiten', exact: true }).first().click()
+  await page.getByRole('textbox', { name: 'Telefon' }).locator('xpath=following::button[starts-with(@aria-label, "Bereiche:")][1]').click()
+  // it always stays in one area
+  await expect(page.getByRole('menuitemcheckbox', { name: 'Adressbuch' })).toBeDisabled()
+  await page.getByRole('menuitemcheckbox', { name }).click()
+  await page.keyboard.press('Escape')
+  const both = page.getByRole('button', { name: `Bereiche: Adressbuch, ${name}`, exact: true })
+  await expect(both.last()).toBeVisible()
+
+  // Ben gets the number, and neither her name nor her e-mail address
+  await expect.poll(seenByBen, { timeout: 20_000 }).toEqual([tel])
+
+  // and out again
+  await both.last().click()
+  await page.getByRole('menuitemcheckbox', { name }).click()
+  await expect.poll(seenByBen, { timeout: 20_000 }).toEqual([])
 })

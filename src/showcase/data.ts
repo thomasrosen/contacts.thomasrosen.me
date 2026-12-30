@@ -19,7 +19,7 @@ import { loadMedia, onMediaMessage } from '@/model/mediaStore'
 import { addComment } from '@/model/comments'
 import { noteDocument } from '@/model/notes'
 import { addText, setMediaText } from '@/model/mediaText'
-import { addLink, addPhoto, addProp, createCategory, createSocialService, createThing, getThing, propsOf, setCore, setDate, setDetail, setVal } from '@/model/ops'
+import { addLink, addPhoto, addProp, addThingToArea, addToArea, createCategory, createSocialService, createThing, getThing, propsOf, setCore, setDate, setDetail, setVal } from '@/model/ops'
 import { addOrgCategory, createPlace } from '@/model/places'
 import { getRoots, KIND } from '@/model/schema'
 import { addSource } from '@/model/sources'
@@ -213,6 +213,9 @@ async function make() {
   createArea(doc, ME, { name: 'Sternfreunde', color: AREA_COLORS[2] }, 'sternfreunde')
   setMember(doc, 'sternfreunde', 'amir', 'write')
   setMember(doc, 'sternfreunde', 'sofia', 'read')
+  // Mira is known to the family, too, and the star friends have her number
+  addThingToArea(doc, ME, getThing(doc, 'mira')!, 'familie')
+  addToArea(doc, ME, getThing(doc, 'mira')!, propsOf(getThing(doc, 'mira'), 'tel')[0][0], 'sternfreunde')
 
   // what was made a moment ago would open to be filled in
   doc.transact(() => getRoots(doc).things.forEach((t) => t.set('createdAt', now - 400 * DAY)))

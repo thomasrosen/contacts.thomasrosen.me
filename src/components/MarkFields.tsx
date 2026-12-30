@@ -73,8 +73,9 @@ export function SymbolField({ mark, onChange }: { mark: string; onChange: (icon:
   )
 }
 
-/** A colour: one of the usual ones, or any other. `optional`: it may also be taken away. */
-export function ColorField({ value, optional, onChange }: { value: string; optional?: boolean; onChange: (c: string) => void }) {
+/** A colour: one of the usual ones, or any other. `optional`: it may also be taken away. `colors`: other usual ones, as squares, like the signs of areas. */
+export function ColorField({ value, optional, colors, onChange }: { value: string; optional?: boolean; colors?: string[]; onChange: (c: string) => void }) {
+  const usual = colors ? colors.map((c) => ({ name: c, vivid: c })) : COLOR_PAIRS, round = colors ? 'rounded-xs' : 'rounded-full'
   const [text, setText] = useState(value)
   // a new colour from outside (picker, someone else) replaces what is typed
   const [seen, setSeen] = useState(value)
@@ -85,16 +86,16 @@ export function ColorField({ value, optional, onChange }: { value: string; optio
   return (
     <>
       <div className="flex w-full flex-wrap gap-1.5" role="group" aria-label={tr('category.colour')}>
-        {COLOR_PAIRS.map(({ name, vivid }) => {
+        {usual.map(({ name, vivid }) => {
           const on = vivid.toLowerCase() === value.toLowerCase()
           return (
-            <button key={vivid} type="button" title={name} aria-label={name} aria-pressed={on} className="flex size-6 items-center justify-center rounded-full ring-1 ring-black/10 transition hover:scale-110 dark:ring-white/15" style={{ background: vivid, color: textOn(vivid) }} onClick={() => onChange(vivid.toLowerCase())}>
+            <button key={vivid} type="button" title={name} aria-label={name} aria-pressed={on} className={cn('flex size-6 items-center justify-center ring-1 ring-black/10 transition hover:scale-110 dark:ring-white/15', round)} style={{ background: vivid, color: textOn(vivid) }} onClick={() => onChange(vivid.toLowerCase())}>
               {on && <Check className="size-4" bold />}
             </button>
           )
         })}
       </div>
-      <label className={cn('relative size-8 shrink-0 cursor-pointer rounded-full ring-1 ring-black/10 transition hover:scale-105 dark:ring-white/15', !value && 'bg-muted')} style={value ? { background: value } : undefined} title={tr('category.pick-colour')}>
+      <label className={cn('relative size-8 shrink-0 cursor-pointer ring-1 ring-black/10 transition hover:scale-105 dark:ring-white/15', round, !value && 'bg-muted')} style={value ? { background: value } : undefined} title={tr('category.pick-colour')}>
         <input type="color" className="absolute inset-0 size-full cursor-pointer opacity-0" value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#94a3b8'} onChange={(e) => onChange(e.target.value)} />
       </label>
       <input

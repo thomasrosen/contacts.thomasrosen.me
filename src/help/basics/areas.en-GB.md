@@ -1,8 +1,8 @@
 ---
-about: Who sees what: areas, their roles (read, edit, moderate), where new entries go and who may take something out.
+about: Who sees what: areas, their roles (read, edit, moderate) and who may take something out.
 words: area, areas, private, only for me, share, sharing, role, roles, permissions, moderate, edit, read, visibility, take out, access
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: accounts, ai
+see: area-entries, accounts, ai
 ---
 # Areas
 
@@ -10,9 +10,11 @@ Everything that is entered lies in an area: every name, every phone number, ever
 
 - **Address Book** is the name of the first area. Everything from before there were areas is in it.
 - **My Area** is given to whoever moderates no other, for what nobody else should see for now.
-- Everybody creates more themselves: Settings > “Areas” > “Add Area”.
+- Everybody creates more themselves: Settings > “Areas” > “Add Area”. You give name, colour and who is in it right away. The name can be given in several languages, the colour can also be one of your own. The ID of the area is at the bottom of it.
 
 Every person exists only once. But whoever sees no entry about them finds them in no list.
+
+How a single entry gets into a further area: [Entries in Areas](help:area-entries).
 
 ## Roles
 
@@ -24,13 +26,9 @@ Every person exists only once. But whoever sees no entry about them finds them i
 
 Whoever moderates adds people without them having to agree. At least one person always moderates. The server checks the role with every change. An [API key](help:ai) sees and may do what its person may.
 
-## Where new entries go
-
-An entry about somebody who is already in an area you edit goes there. Everything else goes to the area chosen under “New Entries Go To”: without a choice to the Address Book if you edit there, otherwise to your own. So whoever only reads adds to their own area.
-
 ## What it can’t do
 
-- See at an entry which area it is in, or put it into another one as well.
+- Put several into an area at once, or see in the graph who is in which area.
 - Delete an area.
 - Delete something as a whole that others entered something about, without moderating the area. Only super admins can merge.
 - Photos, files, the map and the iPhone do not know areas yet. They are for everybody in the Address Book area.

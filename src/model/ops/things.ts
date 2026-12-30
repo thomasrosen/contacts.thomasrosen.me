@@ -5,7 +5,7 @@ import { uid } from '../ids'
 import { docIndex } from './links'
 import { handleOf } from './profiles'
 import { mayWrite, viewerOf } from '../areas/rights'
-import { addEntryToArea, areasOfEntry, copiesOf, copiesToChange, copiesToTakeOut, hasCopies, mayLeaveArea, mirrorCopies, OF, oneOfEach, takeEntryOutOfArea } from '../areas/copies'
+import { addEntryToArea, areasOfEntry, copiesOf, copiesToChange, copiesToTakeOut, hasCopies, mayLeaveArea, mayTakeOutOf, mirrorCopies, OF, oneOfEach, takeEntryOutOfArea } from '../areas/copies'
 import { areaOfEntry, intoArea, onRouted, routed, workingArea } from '../areas/route'
 import { checkTakeOutThing, mayTakeOut, NotYours } from '../areas/takeOut'
 import { getRoots, KIND, type YThing, type YProp, type HistoryItem } from '../schema'
@@ -294,7 +294,7 @@ export function removeProp(doc: Y.Doc, user: string, t: YThing, propId: string) 
 
 // ---------------------------------------------------------------- areas of entries and of whole objects
 
-export { areasOfEntry, mayLeaveArea }
+export { areasOfEntry, mayLeaveArea, mayTakeOutOf }
 /** Puts an entry into a further area, where it then stands as well. */
 export const addToArea = (doc: Y.Doc, user: string, t: YThing, propId: string, area: string) => addEntryToArea(doc, user, t, propId, area, uid)
 /** Takes an entry out of one of its areas; in its last one it stays. */
@@ -308,6 +308,8 @@ export function addThingToArea(doc: Y.Doc, user: string, t: YThing, area: string
 }
 /** What of an object is stored in an area: every copy by itself. */
 const storedIn = (t: YThing, area: string) => [...((t.get('props') as Y.Map<YProp> | undefined)?.values() ?? [])].filter((p) => !p.get('deletedAt') && areaOfEntry(p) === area)
+/** Whether whoever looks may take out all of an object that is in this area, were it not its last. */
+export const mayTakeThingOutOf = (t: YThing, area: string) => storedIn(t, area).every(mayTakeOut)
 /** Whether an object can leave an area: something of it stays elsewhere, and whoever looks may take out all that is there. */
 export function mayThingLeaveArea(t: YThing, area: string) {
   const here = storedIn(t, area)

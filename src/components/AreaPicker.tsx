@@ -1,0 +1,116 @@
+import type * as Y from 'yjs'
+import { Plus } from '@/components/icons'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
+import { useApp } from '@/context'
+import { sayNote } from '@/hooks/useAreas'
+import { useDocVersion } from '@/hooks/useY'
+import { tr } from '@/i18n'
+import { cn } from '@/lib/utils'
+import { areasIn } from '@/model/areas/list'
+import { mayWrite } from '@/model/areas/rights'
+import { NotYours } from '@/model/areas/takeOut'
+import { addThingToArea, addToArea, areasOf, areasOfEntry, displayName, mayTakeOutOf, mayTakeThingOutOf, takeOutOfArea, takeThingOutOfArea } from '@/model/ops'
+import type { YProp, YThing } from '@/model/schema'
+import { areaName, openAreas } from './Areas'
+import { AreaSign } from './AreaSign'
+
+/*
+ * The sign of the areas something is in, next to it. A tap opens the choice: every area whoever looks is in,
+ * with a tick at those it is in. Ticking adds it there, unticking takes it out. It always stays in one.
+ */
+
+type Choice = {
+  /** the areas it is in */
+  areas: string[]
+  add: (area: string) => void
+  takeOut: (area: string) => void
+  /** whether whoever looks may take it out of an area it is in (out of its last one nobody can) */
+  mayTakeOut: (area: string) => boolean
+  /** what all of it is, when that is more than the one line it stands at */
+  about?: string
+  size?: 'sm' | 'md'
+  className?: string
+}
+
+/** Nothing is shown to somebody who is in one area only: there is nothing to tell apart. */
+export function AreaPicker({ areas, add, takeOut, mayTakeOut, about, size = 'sm', className }: Choice) {
+  const { doc, user } = useApp()
+  useDocVersion(doc)
+  const mine = areasIn(doc)
+  if (mine.length < 2) return null
+  const inIt = mine.filter((a) => areas.includes(a.id)), names = inIt.map((a) => areaName(doc, a, user)).join(', ')
+  const tried = (f: () => void) => {
+    try {
+      f()
+    } catch (err) {
+      if (!(err instanceof NotYours)) throw err
+      sayNote(err.what)
+    }
+  }
+  // what stands in the way of unticking
+  const why = inIt.some((a) => !mayTakeOut(a.id)) ? tr('areas.note-entry') : inIt.length < 2 ? tr('areas.pick-last') : ''
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={tr('areas.pick', { names })}
+        title={tr('areas.pick', { names })}
+        className={cn('-m-1 inline-flex shrink-0 items-center justify-center rounded-sm p-1 align-middle opacity-80 hover:bg-muted hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none', className)}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <AreaSign colors={inIt.map((a) => a.color)} size={size} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <MenuGroup>
+          <MenuLabel>{about ?? tr('areas.title')}</MenuLabel>
+          {mine.map((a) => {
+            const on = areas.includes(a.id)
+            return (
+              <MenuCheckboxItem key={a.id} checked={on} disabled={on ? inIt.length < 2 || !mayTakeOut(a.id) : !mayWrite(doc, a.id)} closeOnClick={false} onCheckedChange={(next) => tried(() => (next ? add(a.id) : takeOut(a.id)))}>
+                <AreaSign colors={[a.color]} size="md" /> <span className="min-w-0 truncate">{areaName(doc, a, user)}</span>
+              </MenuCheckboxItem>
+            )
+          })}
+        </MenuGroup>
+        {why && <p className="px-2 pt-1 pb-1.5 text-xs text-muted-foreground">{why}</p>}
+        <MenuSeparator />
+        <MenuItem onClick={() => openAreas('new')}>
+          <Plus /> {tr('areas.add')}
+        </MenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+const thingOf = (prop: YProp) => (prop._item?.parent as YProp | undefined)?._item?.parent as YThing | undefined
+const idOf = (prop: YProp) => prop._item?.parentSub ?? ''
+
+/** The areas of one entry: a phone number, a date, a note. */
+export function EntryAreas({ prop, className }: { prop: YProp | undefined; className?: string }) {
+  const { doc, user } = useApp(), thing = prop && thingOf(prop), id = prop ? idOf(prop) : ''
+  if (!thing || !id || prop?.get('deletedAt')) return null
+  return (
+    <AreaPicker
+      areas={areasOfEntry(thing, id)}
+      add={(area) => addToArea(doc as Y.Doc, user, thing, id, area)}
+      takeOut={(area) => takeOutOfArea(doc as Y.Doc, user, thing, id, area)}
+      mayTakeOut={(area) => mayTakeOutOf(thing, id, area)}
+      className={className}
+    />
+  )
+}
+
+/** The areas of everything that is entered about somebody or something. */
+export function ThingAreas({ thing, size = 'md', className }: { thing: YThing; size?: 'sm' | 'md'; className?: string }) {
+  const { doc, user } = useApp()
+  return (
+    <AreaPicker
+      areas={areasOf(thing)}
+      add={(area) => addThingToArea(doc as Y.Doc, user, thing, area)}
+      takeOut={(area) => takeThingOutOfArea(doc as Y.Doc, user, thing, area)}
+      mayTakeOut={(area) => mayTakeThingOutOf(thing, area)}
+      about={tr('areas.pick-all', { name: displayName(thing) })}
+      size={size}
+      className={className}
+    />
+  )
+}

@@ -1,8 +1,8 @@
 ---
-about: Kdo co vidí: oblasti, jejich role (číst, upravovat, moderovat), kam jdou nové záznamy a kdo smí něco odebrat.
+about: Kdo co vidí: oblasti, jejich role (číst, upravovat, moderovat) a kdo smí něco odebrat.
 words: oblast, oblasti, soukromé, jen pro mě, sdílet, sdílení, role, oprávnění, moderovat, upravovat, číst, viditelnost, odebrat, přístup
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: accounts, ai
+see: area-entries, accounts, ai
 ---
 # Oblasti
 
@@ -10,9 +10,11 @@ Vše, co je zapsáno, leží v nějaké oblasti: každé jméno, každé telefon
 
 - **Adresář** je název první oblasti. Je v ní vše, co existovalo před oblastmi.
 - **Moje oblast** vznikne tomu, kdo nemoderuje žádnou jinou, pro to, co zatím nemá vidět nikdo další.
-- Další si každý vytvoří sám: Nastavení > „Oblasti“ > „Přidat oblast“.
+- Další si každý vytvoří sám: Nastavení > „Oblasti“ > „Přidat oblast“. Název, barvu a kdo do ní patří, zadáš hned. Název může být ve více jazycích, barva může být i vlastní. Dole v oblasti je její ID.
 
 Každá osoba existuje jen jednou. Kdo o ní ale nevidí žádný záznam, nenajde ji v žádném seznamu.
+
+Jak se jednotlivý záznam dostane do další oblasti: [Záznamy v oblastech](help:area-entries).
 
 ## Role
 
@@ -24,13 +26,9 @@ Každá osoba existuje jen jednou. Kdo o ní ale nevidí žádný záznam, nenaj
 
 Kdo moderuje, přidává osoby, aniž by musely souhlasit. Vždy moderuje alespoň jedna osoba. Server kontroluje roli při každé změně. [Klíč API](help:ai) vidí a smí to, co jeho osoba.
 
-## Kam jdou nové záznamy
-
-Záznam o někom, kdo už je v oblasti, kterou upravuješ, jde tam. Vše ostatní jde do oblasti zvolené pod „Nové záznamy jdou do“: bez volby do Adresáře, pokud tam upravuješ, jinak do tvé vlastní. Kdo jen čte, zapisuje tedy do vlastní oblasti.
-
 ## Co nejde
 
-- Vidět u záznamu, ve které oblasti leží, nebo ho vložit i do další.
+- Vložit jich do oblasti více najednou nebo v grafu vidět, kdo je ve které oblasti.
 - Smazat oblast.
 - Smazat jako celek něco, k čemu něco zapsali ostatní, bez moderování oblasti. Slučovat mohou jen superadmini.
 - Fotky, soubory, mapa a iPhone oblasti zatím neznají. Jsou pro všechny v oblasti Adresář.

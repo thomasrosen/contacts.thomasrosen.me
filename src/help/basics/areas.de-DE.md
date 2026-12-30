@@ -1,8 +1,8 @@
 ---
-about: Wer was sieht: Bereiche, ihre Rollen (Lesen, Bearbeiten, Moderieren), wohin Neues kommt und wer etwas herausnehmen darf.
+about: Wer was sieht: Bereiche, ihre Rollen (Lesen, Bearbeiten, Moderieren) und wer etwas herausnehmen darf.
 words: Bereich, Bereiche, privat, nur für mich, teilen, freigeben, Rolle, Rollen, Rechte, Moderieren, Bearbeiten, Lesen, Sichtbarkeit, herausnehmen, Zugriff
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: accounts, ai
+see: area-entries, accounts, ai
 ---
 # Bereiche
 
@@ -10,9 +10,11 @@ Alles, was eingetragen ist, liegt in einem Bereich: jeder Name, jede Telefonnumm
 
 - **Adressbuch** heißt der erste Bereich. Darin liegt alles, was es vor den Bereichen gab.
 - **Mein Bereich** bekommt, wer keinen anderen moderiert, für das, was erst einmal niemand sonst sehen soll.
-- Weitere legen alle selbst an: Einstellungen > „Bereiche“ > „Bereich hinzufügen“.
+- Weitere legen alle selbst an: Einstellungen > „Bereiche“ > „Bereich hinzufügen“. Name, Farbe und wer dabei ist, gibst du gleich an. Der Name kann in mehreren Sprachen stehen, die Farbe auch eine eigene sein. Unten im Bereich steht seine ID.
 
 Jede Person gibt es nur einmal. Wer aber keinen Eintrag über sie sieht, findet sie in keiner Liste.
+
+Wie ein einzelner Eintrag in einen weiteren Bereich kommt: [Einträge in Bereichen](help:area-entries).
 
 ## Rollen
 
@@ -24,13 +26,9 @@ Jede Person gibt es nur einmal. Wer aber keinen Eintrag über sie sieht, findet 
 
 Wer moderiert, fügt Personen hinzu, ohne dass sie zustimmen müssen. Mindestens eine Person moderiert immer. Der Server prüft die Rolle bei jeder Änderung. Ein [API-Schlüssel](help:ai) sieht und darf, was seine Person darf.
 
-## Wohin Neues kommt
-
-Ein Eintrag zu jemandem, der schon in einem Bereich steht, in dem du bearbeitest, kommt dorthin. Alles andere kommt in den Bereich, der unter „Neues kommt in“ gewählt ist: ohne Auswahl ins Adressbuch, wenn du dort bearbeitest, sonst in deinen eigenen. Wer nur liest, trägt also in den eigenen Bereich ein.
-
 ## Was nicht geht
 
-- Am Eintrag sehen, in welchem Bereich er liegt, oder ihn in einen weiteren legen.
+- Mehrere auf einmal in einen Bereich legen, oder im Graphen sehen, wer in welchem Bereich steht.
 - Einen Bereich löschen.
 - Etwas als Ganzes löschen, zu dem andere etwas eingetragen haben, ohne den Bereich zu moderieren. Zusammenführen können nur Super-Admins.
 - Fotos, Dateien, die Karte und das iPhone kennen Bereiche noch nicht. Sie sind für alle im Adressbuch-Bereich.

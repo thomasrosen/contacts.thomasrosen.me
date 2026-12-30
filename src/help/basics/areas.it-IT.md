@@ -1,8 +1,8 @@
 ---
-about: Chi vede che cosa: le aree, i loro ruoli (leggere, modificare, moderare), dove vanno le novità e chi può togliere qualcosa.
+about: Chi vede che cosa: le aree, i loro ruoli (leggere, modificare, moderare) e chi può togliere qualcosa.
 words: area, aree, privato, solo per me, condividere, condivisione, ruolo, ruoli, permessi, moderare, modificare, leggere, visibilità, togliere, accesso
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: accounts, ai
+see: area-entries, accounts, ai
 ---
 # Aree
 
@@ -10,9 +10,11 @@ Tutto ciò che viene inserito sta in un’area: ogni nome, ogni numero di telefo
 
 - **Rubrica** è il nome della prima area. Contiene tutto ciò che esisteva prima delle aree.
 - **La mia area** viene creata per chi non ne modera nessun’altra, per ciò che per ora nessun altro deve vedere.
-- Le altre le crea ognuno: Impostazioni > “Aree” > “Aggiungi area”.
+- Le altre le crea ognuno: Impostazioni > “Aree” > “Aggiungi area”. Indichi subito nome, colore e chi ne fa parte. Il nome può essere in più lingue, il colore può anche essere uno tuo. In fondo all’area c’è il suo ID.
 
 Ogni persona esiste una volta sola. Ma chi non vede nulla di inserito su di lei non la trova in nessun elenco.
+
+Come un singolo inserimento arriva in un’altra area: [Inserimenti nelle aree](help:area-entries).
 
 ## Ruoli
 
@@ -24,13 +26,9 @@ Ogni persona esiste una volta sola. Ma chi non vede nulla di inserito su di lei 
 
 Chi modera aggiunge persone senza che debbano accettare. Almeno una persona modera sempre. Il server controlla il ruolo a ogni modifica. Una [chiave API](help:ai) vede e può ciò che può la sua persona.
 
-## Dove vanno le novità
-
-Ciò che viene inserito su qualcuno che è già in un’area che modifichi va lì. Tutto il resto va nell’area scelta in “Le novità vanno in”: senza scelta nella Rubrica, se lì modifichi, altrimenti nella tua. Chi legge soltanto inserisce quindi nella propria area.
-
 ## Cosa non è possibile
 
-- Vedere su un inserimento in quale area si trova, o metterlo anche in un’altra.
+- Metterne più di uno alla volta in un’area, o vedere nel grafo chi è in quale area.
 - Eliminare un’area.
 - Eliminare per intero qualcosa su cui altre persone hanno inserito qualcosa, senza moderare l’area. Solo i super admin possono unire.
 - Foto, file, mappa e iPhone non conoscono ancora le aree. Sono per tutte le persone dell’area Rubrica.

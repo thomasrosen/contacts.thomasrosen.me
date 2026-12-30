@@ -602,12 +602,14 @@ Backup vom Server: `curl -o backup.yjs "https://contacts.thomasrosen.me/parties/
 
 ### Bereiche
 
-Alles, was eingetragen ist, liegt in einem Bereich, und nur dessen Personen bekommen es (`src/model/areas`, in der App „Bereiche“, Hilfe `areas`).
+Alles, was eingetragen ist, liegt in einem Bereich, und nur dessen Personen bekommen es (`src/model/areas`, in der App „Bereiche“, Hilfe `areas` und `area-entries`).
 
 - Ein Dokument, viele Schreiber: Jedes Gerät schreibt jeden Bereich unter einer eigenen Yjs-Client-ID (`route.ts`). Ihr erster Eintrag sagt, wofür sie da ist (`clients`): `*` Objekte ohne Inhalt, die jedes Konto bekommt, `<Bereich>` Inhalt, `<Bereich>!` wer dabei ist (`area/<Bereich>`), `@<Person>` ihre API-Schlüssel (`scope.ts`).
 - Der Server baut das Dokument dafür nie zusammen: Er speichert und sendet je Client-ID (`parts`, `src/server/scopes.ts`) und prüft jede Änderung eines Kontos: wem die Client-ID gehört, ob die Person in dem Bereich schreiben darf, ob sie nur herausnimmt, was sie selbst eingetragen hat oder moderiert. Was nicht passt, lehnt er für den ganzen Bereich ab und sagt es dem Gerät. Von da an nimmt er von diesem Gerät in dem Bereich nichts mehr, bis es neu geladen hat. Deshalb fragt die App vorher selbst (`takeOut.ts`).
 - Rollen: Lesen, Bearbeiten, Moderieren (`rights.ts`, `list.ts`). Super-Admins gelten in jedem Bereich als Moderator:in. Wer keinen Bereich moderiert, bekommt `own-<Person>`.
 - Der erste Bereich heißt `main`. Beim ersten Start von 2.0 zieht der führende Server alles dorthin um (`move.ts`): vorher eine Sicherung, die alten Tabellen bleiben stehen. Andere Server und Browser fangen leer an und laden neu. Was sie vorher noch nicht gesendet hatten, bleibt in ihren alten Tabellen und kommt nicht an.
+- Ein Eintrag in mehreren Bereichen ist je Bereich einmal gespeichert (`copies.ts`): Die weiteren nennen den ersten (`of`). Wer mehrere sieht, bekommt die, die dasselbe sagen, als einen Eintrag (`propsOf`), und jede Änderung geht in alle, die die Person schreiben darf, auch Quellen, Details und getippter Text (`mirrorCopies`). Wer nur eine sieht, ändert nur die: Dann sagen sie Verschiedenes und stehen für die anderen als zwei Einträge da.
+- Neues kommt in alle Bereiche, in denen das Objekt schon steht und die Person schreibt (`areasForNew`), eine Verbindung in die beider Seiten, alles andere in „Neues kommt in“. Das Zeichen am Eintrag (`AreaPicker`) legt ihn in einen weiteren Bereich oder nimmt ihn dort heraus, nie aus dem letzten.
 - Bibliothek, Profilbilder, Kartendaten, Zähler und iPhone kennen Bereiche noch nicht: Sie sind für alle in `main`. Sicherungen lädt nur, wer Super-Admin ist.
 - API und MCP: `act` in `book.ts` lädt für einen Schlüssel nur, was seine Person sieht, und prüft, was er schreibt, wie bei ihrem Gerät. Die Aktionen stehen in `src/api/actions/areas.ts`.
 - Geprüft in `tests/model/areas*.test.ts` (Regeln, Angriffe, Umzug, ganzer Server), `tests/app/mcp.spec.ts` und `tests/app/areas.spec.ts`.

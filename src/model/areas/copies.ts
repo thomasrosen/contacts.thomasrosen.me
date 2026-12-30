@@ -91,6 +91,10 @@ export function addEntryToArea(doc: Y.Doc, user: string, t: Y.Map<unknown>, id: 
   return made
 }
 
+/** Whether whoever looks may take out what of an entry is in this area, were it not the last. */
+export function mayTakeOutOf(t: Y.Map<unknown> | undefined, id: string, area: string) {
+  return copiesOf(t, id).every(([, p]) => areaOfEntry(p) !== area || mayTakeOut(p))
+}
 /** Whether an entry can leave this area: it stays in another one, and whoever looks may take it out here. */
 export function mayLeaveArea(t: Y.Map<unknown> | undefined, id: string, area: string) {
   const copies = copiesOf(t, id), here = copies.filter(([, p]) => areaOfEntry(p) === area)

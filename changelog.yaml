@@ -60,6 +60,30 @@
         it-IT: Chi non modera nessuna area ne riceve una propria. Chi in un’area legge soltanto inserisce nella propria.
     - area: general
       text:
+        de-DE: Der Name eines Bereichs kann in mehreren Sprachen stehen, und seine Farbe kann eine eigene sein. Wer dabei ist, gibst du schon beim Anlegen an.
+        en-GB: The name of an area can be given in several languages, and its colour can be one of your own. You say who is in it when you create it.
+        cs-CZ: Název oblasti může být ve více jazycích a její barva může být vlastní. Kdo do ní patří, zadáš už při vytvoření.
+        es-ES: El nombre de un área puede estar en varios idiomas y su color puede ser uno propio. Quién está en ella lo indicas ya al crearla.
+        fr-FR: Le nom d’un espace peut être donné en plusieurs langues et sa couleur peut être la tienne. Tu indiques qui en fait partie dès la création.
+        it-IT: Il nome di un’area può essere in più lingue e il suo colore può essere uno tuo. Chi ne fa parte lo indichi già alla creazione.
+    - area: contacts
+      text:
+        de-DE: Neben jedem Eintrag steht ein kleines Quadrat in der Farbe seines Bereichs. Ein Tipp darauf legt ihn in einen weiteren Bereich oder nimmt ihn dort heraus.
+        en-GB: Next to every entry there is a small square in the colour of its area. A tap on it puts the entry into a further area or takes it out there.
+        cs-CZ: U každého záznamu je malý čtvereček v barvě jeho oblasti. Klepnutím ho vložíš do další oblasti nebo ho z ní vyjmeš.
+        es-ES: Junto a cada anotación hay un cuadrado pequeño del color de su área. Al tocarlo la pones en otra área o la sacas de allí.
+        fr-FR: À côté de chaque saisie se trouve un petit carré de la couleur de son espace. Un appui dessus la met dans un autre espace ou l’en retire.
+        it-IT: Accanto a ogni inserimento c’è un quadratino del colore della sua area. Un tocco lo mette in un’altra area o lo toglie da lì.
+    - area: contacts
+      text:
+        de-DE: Ein Eintrag in mehreren Bereichen bleibt ein Eintrag. Neues zu jemandem kommt in alle Bereiche, in denen die Person schon steht.
+        en-GB: An entry in several areas stays one entry. New entries about somebody go to all areas the person is already in.
+        cs-CZ: Záznam ve více oblastech zůstává jedním záznamem. Nové záznamy o někom jdou do všech oblastí, ve kterých už osoba je.
+        es-ES: Una anotación en varias áreas sigue siendo una sola. Lo nuevo sobre alguien va a todas las áreas en las que ya está la persona.
+        fr-FR: Une saisie dans plusieurs espaces reste une seule saisie. Les nouveautés sur une personne vont dans tous les espaces où elle figure déjà.
+        it-IT: Un inserimento in più aree resta un solo inserimento. Le novità su qualcuno vanno in tutte le aree in cui la persona è già presente.
+    - area: general
+      text:
         de-DE: Die Hilfe erklärt Bereiche und Rollen. Das kleine Fragezeichen bei den Rollen führt dorthin.
         en-GB: The help explains areas and roles. The small question mark at the roles leads there.
         cs-CZ: Nápověda vysvětluje oblasti a role. Vede k ní malý otazník u rolí.

@@ -1,3 +1,4 @@
+import { EntryAreas } from './AreaPicker'
 import { nameOfWord, noteLanguage, wordText } from '@/model/words'
 import { stampText } from '@/i18n/when'
 import { tr } from '@/i18n'
@@ -50,7 +51,12 @@ const shownText = (key: unknown, value: string, parts: Record<string, string> = 
 export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp; thing?: YThing; fieldKey?: string; className?: string }) {
   const { doc } = useApp()
   const read = useReadOnly()
-  const source = <SourceMark of={prop} value={prop ? propValue(prop) : ''} className="mt-1.5" />
+  const source = (
+    <>
+      <EntryAreas prop={prop} className="mt-1.5" />
+      <SourceMark of={prop} value={prop ? propValue(prop) : ''} className="mt-1.5" />
+    </>
+  )
   if (read) return source
   const history = prop ? historyOf(prop) : []
   const removed = thing && fieldKey ? deletedPropsOf(thing, fieldKey).slice(0, 10) : []
@@ -246,7 +252,10 @@ function ShownProp({ def, prop, label }: { def: FieldDef; prop: YProp; label: st
       ) : (
         <div className="px-3 py-2">{body}</div>
       )}
-      <SourceMark of={prop} className="absolute top-2 right-3" />
+      <span className="absolute top-2 right-3 flex items-center gap-2">
+        <EntryAreas prop={prop} />
+        <SourceMark of={prop} />
+      </span>
     </RowMenu>
   )
 }
