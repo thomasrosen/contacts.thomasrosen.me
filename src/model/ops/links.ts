@@ -1,7 +1,7 @@
 import * as Y from 'yjs'
 import { tr } from '../../i18n'
 import { periodSortKey, comparePeriods } from '../period'
-import { getRoots, KIND, type YThing, type Direction, type YProp } from '../schema'
+import { getRoots, isType, KIND, type YThing, type Direction, type YProp } from '../schema'
 import { copySources } from '../sources'
 import { UNSET_CATEGORY, endKindOf, fittingCategories, categoryOf, defaultDir, categoryFits, type CategoryInfo } from './categories'
 import { nickOf } from './people'
@@ -211,9 +211,13 @@ function whileWriting<T>(doc: Y.Doc, name: string, fn: () => T): T {
   return value
 }
 
+/** Only people and organisations are connected: anything else that is an end was one of them. */
+const hasLinks = (t: YThing | undefined) => !isType(kindOf(t)) || kindOf(t) === KIND.person || kindOf(t) === KIND.org
 /** Ends and category of a link are alive. A category whoever looks has nothing of is there all the same: they see that there is a connection, not which (`categoryOf`). */
 const linkAlive = (things: Y.Map<YThing>, l: Link, shells = false) => {
   const from = things.get(l.from), to = things.get(l.to), a = !isDeleted(from), b = !isDeleted(to)
+  // one end was made something that has no connections (changeKind.ts): it waits until that is changed back
+  if (!hasLinks(from) || !hasLinks(to)) return false
   if (!(a && b) && !(shells && ((a && isShell(to)) || (b && isShell(from))))) return false
   const c = things.get(l.category)
   return l.category === UNSET_CATEGORY || (!!c && !c.get('deletedAt'))

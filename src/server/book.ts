@@ -258,7 +258,7 @@ export class AddressBook {
       for (const u of this.allUpdates()) this.absorb(u)
       this.saveSv()
     }
-    this.scopes = new Scopes(sql, (client) => this.sv.get(client) ?? 0, this.partsOf((scope) => scope.endsWith('!')))
+    this.scopes = new Scopes(sql, (client) => this.sv.get(client) ?? 0, this.partsOf((scope) => scope.endsWith('!')), () => this.partsOf((scope) => scope === SHELL))
     await this.moveToAreas()
     if (this.pendingCount()) this.scheduleCompaction()
 

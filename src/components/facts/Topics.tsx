@@ -1,4 +1,5 @@
 import { ThingAreas } from '@/components/AreaPicker'
+import { TypePicker } from '@/components/TypePicker'
 import { FormRow } from '../FormRows'
 import { LabelField } from '../LabelField'
 import { tr } from '@/i18n'
@@ -115,6 +116,7 @@ export function TopicPage({ id }: { id: string }) {
         }
       >
         <h2 className={titleClass}>{displayName(t)}<ThingAreas thing={t} className="ml-2" /></h2>
+        <TypePicker thing={t} quiet className="text-sm text-muted-foreground" />
       </Hero>
       <Group>
         <FormRow label={tr('common.name')} top>

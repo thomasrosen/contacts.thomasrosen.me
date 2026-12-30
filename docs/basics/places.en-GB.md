@@ -2,7 +2,7 @@
 about: What a place is, how addresses become places, labels and location of places and what the map shows.
 words: map, place, address, location, street, town, city, postcode, state, country, label, sightseeing, radius, position, coordinates, Google Maps, OpenStreetMap
 tools: create_place, change_place, merge_places, get, add_fields, change_field
-see: life-story, labels, tidy-up, map-sheets, map-move
+see: types, life-story, labels, tidy-up, map-sheets, map-move
 ---
 # Places and Map
 

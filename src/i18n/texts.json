@@ -1488,6 +1488,14 @@
       "fr-FR": "Empiler ou séparer des photos",
       "it-IT": "Raggruppa o separa foto"
     },
+    "api.change-type": {
+      "de-DE": "Typ ändern",
+      "en-GB": "Change type",
+      "cs-CZ": "Změnit typ",
+      "es-ES": "Cambiar tipo",
+      "fr-FR": "Changer le type",
+      "it-IT": "Cambia tipo"
+    },
     "api.confirm": {
       "de-DE": "Wirklich ausführen?",
       "en-GB": "Do this?",
@@ -28017,6 +28025,14 @@
       "es-ES": "pareja de {partners}",
       "fr-FR": "en couple avec {partners}",
       "it-IT": "insieme a {partners}"
+    },
+    "type.change": {
+      "de-DE": "Typ ändern",
+      "en-GB": "Change Type",
+      "cs-CZ": "Změnit typ",
+      "es-ES": "Cambiar tipo",
+      "fr-FR": "Changer le type",
+      "it-IT": "Cambia tipo"
     },
     "unsent.deleted": {
       "de-DE": "Gelöscht",

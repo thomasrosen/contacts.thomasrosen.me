@@ -1,4 +1,5 @@
 import { ThingAreas } from '@/components/AreaPicker'
+import { TypePicker } from '@/components/TypePicker'
 import { tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
 import { placeIdOf } from '@/model/factPlaces'
@@ -21,12 +22,12 @@ import { boxOf } from '@/model/mediaMany'
 import { hasPicture } from '@/model/media'
 import { library, mediaWith, photosOn, useMediaVersion, want } from '@/model/mediaStore'
 import { facetQuery, placeQuery } from '@/model/mapLinks'
-import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, propsOf, softDeleteThing, whoName, nextTo } from '@/model/ops'
+import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, propsOf, softDeleteThing, val, whoName, nextTo } from '@/model/ops'
 import { aboutThing } from '@/model/listFind'
 import { partSub, partTitle, type Part } from '@/model/placeLevels'
 import { fullPart, insideOf, keepPlace, keptPlace, liesInOf, partOfThing, spotLiesIn } from '@/model/placeParts'
 import { signMark } from '@/model/sign'
-import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, parseGeo, partsText, labelChoices, placeInfo, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
+import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, parseGeo, partsText, labelChoices, placeAddress, placeInfo, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { splitFullName } from '@/model/vcardImport'
 import { straight } from '@/model/sheetDraw'
@@ -205,7 +206,7 @@ export function PlacePage({ id, facet, parts: given, from }: { id?: string; face
   const thing = () => t ?? getThing(doc, part?.key ? keepPlace(doc, user, part) : createPlace(doc, user, { parts: place.parts }))!
   const setGeo: SetGeo = (geo) => doc.transact(() => setSpot(doc, user, thing(), geo))
   const deleted = !!t?.get('deletedAt')
-  const adr = propsOf(t, 'adr')[0]
+  const adr = placeAddress(t), /** it has a name as a cafe has one, wherever it is */ named = !!val(t, 'name').trim()
   const of = (kind: string) => here.filter((v) => kindOf(v.t) === kind)
   const people = byPerson(of(KIND.person)), orgs = byPerson(of(KIND.org))
   const events = [...new Set(of(KIND.event).map((v) => v.id))].map((e) => eventOf(e, getThing(doc, e)!)).sort(newestFirst)
@@ -249,7 +250,7 @@ export function PlacePage({ id, facet, parts: given, from }: { id?: string; face
           </>
         }
       >
-        <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{part ? levelTitle(part.facet) : tr('common.place')}</p>
+        <TypePicker thing={t} className="mt-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{part && !named ? levelTitle(part.facet) : tr('common.place')}</TypePicker>
         <h2 className={wide ? wideTitleClass : 'text-2xl font-semibold tracking-tight'}>{title}<ThingAreas thing={t} className="ml-2" /></h2>
         {below && <p className="text-sm text-muted-foreground">{below}</p>}
         {query && <MapButtons query={query} className="mt-2" />}

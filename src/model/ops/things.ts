@@ -324,6 +324,8 @@ export function removeProp(doc: Y.Doc, user: string, t: YThing, propId: string) 
 export { areasOfEntry, liveEntry, mayLeaveArea, mayTakeOutOf, sameEntry }
 /** What an object is known by: its name, and of a connection whom it is between. */
 const NAMES = ['givenName', 'familyName', 'additionalName', 'nickname', 'name', 'title', 'label', 'text', 'from', 'to']
+/** Where the title of an event stays while it is something else: on a person `title` is a job. */
+export const EVENT_TITLE = 'eventTitle'
 /** The areas the name of a thing lies in: there it is somebody, elsewhere only an entry without a name. Without a name: all its areas. */
 export function areasOfName(t: YThing): string[] {
   const out = new Set<string>()
@@ -473,17 +475,17 @@ export function countByKind(doc: Y.Doc, ids: string[]): string {
 function computeDisplayName(t: YThing): string {
   const kind = kindOf(t)
   const word = () => wordText(t.doc, val(t, 'label').trim())
-  if (kind === KIND.org) return val(t, 'name') || tr('thing.org-unnamed')
+  if (kind === KIND.org) return val(t, 'name') || formerName(t) || tr('thing.org-unnamed')
   if (kind === KIND.category) return word() || tr('thing.category')
   if (kind === KIND.role) return word() || tr('common.role')
   if (kind === KIND.generation) return word() || tr('common.generation')
   if (kind === KIND.orgCategory || kind === KIND.addressLabel) return word() || tr('thing.category-unnamed')
   if (kind === KIND.place) {
     const adr = propsOf(t, 'adr')[0]?.[1]
-    return (adr && propValue(adr).trim()) || linesToText(addressLines(partsOf(adr)).slice(0, 1)) || tr('common.place-no-name')
+    return val(t, 'name').trim() || (adr && propValue(adr).trim()) || linesToText(addressLines(partsOf(adr)).slice(0, 1)) || formerName(t) || tr('common.place-no-name')
   }
-  if (kind === KIND.event) return val(t, 'title').trim() || tr('thing.event-unnamed')
-  if (kind === KIND.topic) return word() || tr('thing.thing-unnamed')
+  if (kind === KIND.event) return val(t, 'title').trim() || formerName(t) || tr('thing.event-unnamed')
+  if (kind === KIND.topic) return word() || formerName(t) || tr('thing.thing-unnamed')
   if (kind === KIND.fact) return val(t, 'text') || tr('thing.fact-unnamed')
   if (kind === KIND.socialService) return val(t, 'label') || tr('common.online-profile')
   const full = [val(t, 'givenName'), val(t, 'additionalName'), val(t, 'familyName')].filter(Boolean).join(' ')
@@ -492,5 +494,10 @@ function computeDisplayName(t: YThing): string {
   if (nick) return nick
   const handle = handleOf(t)
   if (handle) return handle
-  return val(t, 'org') || val(t, 'email') || val(t, 'tel') || tr('common.no-name')
+  return val(t, 'org') || val(t, 'email') || val(t, 'tel') || formerName(t) || tr('common.no-name')
+}
+/** What it was called as something else (changeKind.ts), where nobody could give it its name anew: better than none. */
+function formerName(t: YThing): string {
+  const person = [val(t, 'givenName'), val(t, 'additionalName'), val(t, 'familyName')].filter(Boolean).join(' ')
+  return val(t, 'name').trim() || person || val(t, 'nickname').trim() || val(t, EVENT_TITLE).trim() || wordText(t.doc, val(t, 'label').trim())
 }

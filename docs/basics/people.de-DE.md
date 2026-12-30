@@ -2,7 +2,7 @@
 about: Welche Felder es gibt und wie man richtig ändert, was nicht mehr stimmt.
 words: Kontakt, Felder, Name, Telefon, E-Mail, Adresse, Spitzname, Webseite, Profil, Sprache, umgezogen, neue Nummer, vorbei
 tools: create_person, create_organisation, add_fields, change_field, remove_field, set_portrait, set_core_member
-see: connections, dates, sources
+see: types, connections, dates, sources
 ---
 # Personen und Organisationen
 

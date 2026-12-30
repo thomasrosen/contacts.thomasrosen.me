@@ -5,7 +5,7 @@ import { changeHoliday, holidaysIn, setEventType, setYearly } from '../../model/
 import { LEVELS, partTitle } from '../../model/placeLevels'
 import { fullPart, keepPlace, keptPlace } from '../../model/placeParts'
 import { addressesToMove, mergePlaces } from '../../model/placeTidy'
-import { createPlace, linkTo, linkToOrg, parseGeo, placeInfo, placesAt, setSpot } from '../../model/places'
+import { createPlace, linkTo, linkToOrg, parseGeo, placeAddress, placeInfo, placesAt, setPlaceName, setSpot } from '../../model/places'
 import { KIND, type YThing } from '../../model/schema'
 import { event, everything } from '../describe'
 import { addPlaceLabels, address, addressParts, addSources, geo, setGeo, spot, sources } from '../given'
@@ -137,8 +137,8 @@ export const events = [
       if ((i.name || i.address) && placeInfo(c.doc, i.id, t).part) throw bad('A street, town or country keeps its name and address. Add a place for the other spelling (create_place with level)')
       addPlaceLabels(c, t, i.labels)
       if (i.name || i.address) {
-        const x = propsOf(t, 'adr')[0]?.[0] ?? addProp(c.doc, c.user, t, 'adr')
-        if (i.name) setProp(c.doc, c.user, t, x, 'value', i.name.trim())
+        const x = placeAddress(t)?.[0] ?? addProp(c.doc, c.user, t, 'adr')
+        if (i.name) setPlaceName(c.doc, c.user, t, x, i.name.trim())
         for (const [k, v] of Object.entries(i.address ? addressParts(i.address) : {})) setProp(c.doc, c.user, t, x, k, v)
       }
       if (i.geo) setSpot(c.doc, c.user, t, spot(i.geo))

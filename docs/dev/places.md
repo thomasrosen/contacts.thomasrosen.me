@@ -12,6 +12,7 @@ Ein Ort ist ein Teil einer Adresse oder ein Punkt auf der Karte (`src/model/plac
 | Eintrag am Ort | Bedeutung |
 | --- | --- |
 | `adr` | die Adresse. Ihr Wert ist der Name („Alte Post“), der auch ohne Adresse stehen kann |
+| `name` | der Name, wenn der Ort vorher etwas anderes war ([Typ ändern](../basics/types.de-DE.md), `src/model/changeKind.ts`). Er gilt vor dem der Adresse (`placeName`, `setPlaceName`) |
 | `part` | welcher Teil der Adresse der Ort ist (`street`, `postalCode`, `locality`, `region`, `country` …). Ohne ist er ein Haus oder ein Punkt mit Namen |
 | `geo` | die genaue Stelle („Breite,Länge“), ohne sie gilt die der Adresse. Mit `rough` nur ungefähr |
 | `orgCategory` | Kategorien, wie an Organisationen |

@@ -32,7 +32,7 @@ import { addProp, addressTypeOf, adrPeriod, displayName, getThing, kindOf, props
 import { readShared } from '@/model/placeFind'
 import { mapLinkIn } from '@/model/placeLinks'
 import { addShared, mapLabel } from '@/model/placesImport'
-import { addressAtSpot, categoriesOf, formatGeo, linkedPlace, linkTo, linkToOrg, orgOf, personLabels, placeInfo, placeTitle, setAddressSpot, setSpot, whereIs } from '@/model/places'
+import { addressAtSpot, categoriesOf, formatGeo, linkedPlace, linkTo, linkToOrg, orgOf, personLabels, placeInfo, placeName, placeTitle, setAddressSpot, setPlaceName, setSpot, whereIs } from '@/model/places'
 import { addressQuery, MAP_SERVICES, orgQuery, placeQuery, type MapQuery } from '@/model/mapLinks'
 import { useGeoVersion } from '@/model/geoCache'
 import { exactTarget } from '@/model/geoData'
@@ -285,7 +285,8 @@ function AddressPreview({ parts, from, query, children }: { parts: AddressParts;
 /** place: the place of an event, or the address of a place – only where it is, without a label and a period of its own */
 export function AddressRow({ thingId, thing, def, propId, prop, removable, autoFocus, place: placeOnly = false }: { thingId: string; thing: YThing; def: FieldDef; propId: string; prop: YProp; removable: boolean; autoFocus?: boolean; place?: boolean }) {
   const { doc, user, select, openMap } = useApp()
-  const text = propValue(prop)
+  const isPlace = kindOf(thing) === KIND.place
+  const text = isPlace ? placeName(thing) : propValue(prop)
   const parts = partsOf(prop)
   // the exact spot: of the house or the place it is at, else its own (a place says its own below its address)
   const at = whereIs(doc, prop)
@@ -308,7 +309,6 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
   /** as it was typed: for the fields, or the space after a word would be gone before the next one */
   const raw = (field: string) => (prop.get(field) as string | undefined) ?? ''
   const get = (field: string) => raw(field).trim()
-  const isPlace = kindOf(thing) === KIND.place
   const linked = isPlace ? undefined : linkedPlace(doc, prop)
   // what is meant at that address: somebody was at the café, not only in the house
   const org = isPlace || kindOf(thing) === KIND.org ? undefined : orgOf(doc, prop)
@@ -317,7 +317,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
     doc.transact(() => {
       if (get('org')) set('org', '')
       if (get('place') && text.trim() && (org || text.trim() === linked?.name)) set('place', '')
-      set('value', v)
+      if (isPlace) setPlaceName(doc, user, thing, propId, v)
+      else set('value', v)
     })
   const lines = addressLines(parts)
   const areas = areaParts(parts)
@@ -541,7 +542,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
     }
     if (field === 'name') for (const k of ['place', 'org']) if (get(k)) set(k, '')
     if (field === 'name') {
-      if (hit.name) set('value', hit.name)
+      if (hit.name) isPlace ? setPlaceName(doc, user, thing, propId, hit.name) : set('value', hit.name)
     } else set(field, hit.value)
     const apply = (p: AddressParts) =>
       doc.transact(() => {

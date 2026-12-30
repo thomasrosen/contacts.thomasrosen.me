@@ -1,3 +1,5 @@
+import { TypePicker } from '@/components/TypePicker'
+import { mayChangeKind } from '@/model/changeKind'
 import { ThingAreas } from './AreaPicker'
 import { wordText } from '@/model/words'
 import { locale, tr } from '@/i18n'
@@ -370,6 +372,7 @@ export function ThingEditor({ id }: { id: string }) {
     { label: tr('common.email'), icon: Mail, entries: entriesOf(doc, id, 'email', 'mailto') },
   ].filter((r) => r.entries.length)
   const sub = isOrg ? orgSubInfo(doc, id, t, false) : personSubInfo(doc, id, t)
+  const typed = mayChangeKind(t, user)
   const quickAdd = layout.quickAdd.filter((key) => !propsOf(t, key).length)
   const add = (key: string) => setLastAdded(addProp(doc, user, t, key, { label: firstLabel(doc, fields[key]) }))
 
@@ -411,7 +414,15 @@ export function ThingEditor({ id }: { id: string }) {
           <NameSources thing={t} fields={(isOrg ? ['name'] : layout.nameAlways).flatMap((key) => propsOf(t, key).map(([, p]): [string, YProp] => [fields[key].label, p]))} />
           <ThingAreas thing={t} className="ml-2" />
         </h2>
-        {sub && <p className="line-clamp-2 text-sm text-muted-foreground" title={sub}>{sub}</p>}
+        {isOrg ? (
+          <TypePicker thing={t} className="line-clamp-2 text-sm text-muted-foreground">{sub}</TypePicker>
+        ) : (typed || sub) && (
+          <p className="line-clamp-2 text-sm text-muted-foreground" title={sub}>
+            <TypePicker thing={t} quiet />
+            {typed && sub && ' • '}
+            {sub}
+          </p>
+        )}
         <OrgCategoriesRow thing={t} />
         {identity.as !== undefined && <IdentitySwitch id={id} names={identity.names} as={identity.as} onChange={identity.setAs} />}
         {(editing || deleted || reach.length > 0) && (

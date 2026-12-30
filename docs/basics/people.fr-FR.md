@@ -2,7 +2,7 @@
 about: Quels champs existent et comment changer ce qui n’est plus vrai.
 words: contact, champs, nom, téléphone, e-mail, courriel, adresse, surnom, site web, profil, langue, déménagement, nouveau numéro, passé
 tools: create_person, create_organisation, add_fields, change_field, remove_field, set_portrait, set_core_member
-see: connections, dates, sources
+see: types, connections, dates, sources
 ---
 # Personnes et organisations
 

@@ -1,4 +1,5 @@
 import { ThingAreas } from './AreaPicker'
+import { TypePicker } from '@/components/TypePicker'
 import { clockText, weekdayText } from '@/i18n/when'
 import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
@@ -209,6 +210,7 @@ function Head({ event, cover, place, onPhoto }: { event: EventInfo; cover?: Medi
         </span>
         <div className="min-w-0">
           <h2 className={cn(wideTitleClass, 'wrap-anywhere')}>{event.title}<ThingAreas thing={event.t} className="ml-2" /></h2>
+          <TypePicker thing={event.t} quiet className="mt-0.5 text-sm text-muted-foreground" />
           <p className="mt-1 text-sm text-muted-foreground">{when}</p>
           {place && <p className="text-sm text-muted-foreground">{place}</p>}
         </div>
@@ -217,7 +219,10 @@ function Head({ event, cover, place, onPhoto }: { event: EventInfo; cover?: Medi
   return (
     <div className="relative">
     {/* on the photo, where the tiles of photos have theirs */}
-    <ThingAreas thing={event.t} className="absolute top-3 left-6 z-10" />
+    <div className="absolute top-3 left-6 z-10 flex items-center gap-3">
+      <ThingAreas thing={event.t} />
+      <TypePicker thing={event.t} quiet className="mx-0 my-0 rounded-full bg-black/40 px-2.5 py-0.5 text-xs text-white backdrop-blur-sm hover:bg-black/55 data-popup-open:bg-black/55 dark:hover:bg-black/55 dark:data-popup-open:bg-black/55" />
+    </div>
     <button data-media={cover.id} className="relative mx-3 mb-4 block h-[clamp(15rem,36cqw,26rem)] w-[calc(100%-1.5rem)] overflow-hidden rounded-3xl bg-foreground/10 text-left text-white shadow-xs" title={tr('common.photo-open')} onClick={(e) => onPhoto(e.currentTarget)}>
       {(large ?? small) && <img src={large ?? small} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />}
       <span className="absolute inset-0 bg-linear-to-t from-black/70 via-black/15 to-transparent" />

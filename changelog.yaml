@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.15.0
+  summary:
+    de-DE: Der Typ eines Objekts lässt sich ändern, etwa von Organisation zu Ort. Alles bleibt gespeichert und ist wieder da, wenn du zurück wechselst.
+    en-GB: The type of an object can be changed, such as from organisation to place. Everything stays saved and is there again when you change back.
+    cs-CZ: Typ objektu jde změnit, třeba z organizace na místo. Všechno zůstane uložené a po změně zpět je to zase tady.
+    es-ES: El tipo de un objeto se puede cambiar, por ejemplo de organización a lugar. Todo queda guardado y vuelve a estar si lo cambias de nuevo.
+    fr-FR: Le type d’un objet peut être changé, par exemple d’organisation en lieu. Tout reste enregistré et revient si tu rechanges.
+    it-IT: Il tipo di un oggetto si può cambiare, ad esempio da organizzazione a luogo. Tutto resta salvato e torna se lo cambi di nuovo.
+  changes:
+    - area: general
+      text:
+        de-DE: "Ein Klick auf das Wort unter dem Namen öffnet alle Typen: Person, Organisation, Ort, Termin und Ding."
+        en-GB: "A click on the word below the name opens all types: person, organisation, place, event and thing."
+        cs-CZ: "Kliknutí na slovo pod názvem otevře všechny typy: osoba, organizace, místo, událost a věc."
+        es-ES: "Un clic en la palabra debajo del nombre abre todos los tipos: persona, organización, lugar, evento y cosa."
+        fr-FR: "Un clic sur le mot sous le nom ouvre tous les types : personne, organisation, lieu, événement et chose."
+        it-IT: "Un clic sulla parola sotto il nome apre tutti i tipi: persona, organizzazione, luogo, evento e cosa."
+    - area: general
+      text:
+        de-DE: Felder und Verbindungen, die der neue Typ nicht hat, werden so lange nicht gezeigt.
+        en-GB: Fields and connections the new type doesn’t have are not shown for that time.
+        cs-CZ: Pole a vazby, které nový typ nemá, se po tu dobu nezobrazují.
+        es-ES: Los campos y conexiones que el nuevo tipo no tiene no se muestran mientras tanto.
+        fr-FR: Les champs et relations que le nouveau type n’a pas ne sont pas affichés pendant ce temps.
+        it-IT: I campi e i collegamenti che il nuovo tipo non ha intanto non vengono mostrati.
+    - area: server
+      text:
+        de-DE: Auch eine verbundene KI kann den Typ ändern.
+        en-GB: A connected AI can change the type, too.
+        cs-CZ: Typ může změnit i připojená AI.
+        es-ES: Una IA conectada también puede cambiar el tipo.
+        fr-FR: Une IA connectée peut aussi changer le type.
+        it-IT: Anche un’IA collegata può cambiare il tipo.
+
 - version: 2.14.0
   summary:
     de-DE: Nach dem Auswählen geht das Menü nicht mehr von selbst auf. Es kommt mit einem Rechtsklick oder einem Klick auf die blaue Anzahl unten.

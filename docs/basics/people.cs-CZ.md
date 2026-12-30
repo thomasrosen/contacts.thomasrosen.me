@@ -2,7 +2,7 @@
 about: Která pole existují a jak změnit, co už neplatí.
 words: kontakt, pole, jméno, telefon, e-mail, adresa, přezdívka, web, profil, jazyk, stěhování, nové číslo, minulé
 tools: create_person, create_organisation, add_fields, change_field, remove_field, set_portrait, set_core_member
-see: connections, dates, sources
+see: types, connections, dates, sources
 ---
 # Osoby a organizace
 

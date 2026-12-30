@@ -4,7 +4,7 @@ import { createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
 import { NotYours } from '@/model/areas/takeOut'
 import { intoArea, scopeOfClient, unrouted } from '@/model/areas/route'
-import { areaRoot, MAIN, membersOf } from '@/model/areas/scope'
+import { areaRoot, MAIN, membersOf, SHELL } from '@/model/areas/scope'
 import { addProp, createThing, getThing, propsOf, removeProp, setProp, softDeleteThing } from '@/model/ops'
 import { getRoots, KIND, type YProp } from '@/model/schema'
 import { only, Scopes, type Sender } from '@/server/scopes'
@@ -22,10 +22,13 @@ function unasked(doc: Y.Doc, user: string, f: () => void) {
 
 /** A server: what it takes is in `doc`. */
 function server() {
-  const doc = new Y.Doc(), scopes = new Scopes(memory().sql, (client) => Y.getState(doc.store, client))
+  const doc = new Y.Doc(), shells: Uint8Array[] = [], scopes = new Scopes(memory().sql, (client) => Y.getState(doc.store, client), [], () => shells)
   const take = (update: Uint8Array, who?: Sender) => {
     const { parts, refused } = scopes.sort(update, who)
-    for (const p of parts) Y.applyUpdate(doc, p.update)
+    for (const p of parts) {
+      Y.applyUpdate(doc, p.update)
+      if (p.scope === SHELL) shells.push(p.update)
+    }
     return refused
   }
   return { scopes, doc, take }
@@ -316,4 +319,38 @@ test('nobody but who moderates puts another entry in the place of one, not even 
   const anna = device(cloud, 'anna')
   props(anna.doc, 'max').set(own, new Y.Map([['value', 'von Anna']]))
   expect(anna.send()).toEqual([])
+})
+
+test('what an object is can be changed by who may write about it, into another type and never into nothing', () => {
+  const cloud = family(), max = device(cloud, 'max'), kind = (id: string) => getThing(cloud.doc, id)!.get('kind')
+  createThing(max.doc, 'max', KIND.org, [{ key: 'name', value: 'Café Mokka' }], 'mokka')
+  createThing(max.doc, 'max', KIND.category, [{ key: 'label', value: 'kennt' }], 'knows-too')
+  expect(max.send()).toEqual([])
+
+  // reading is not enough
+  const clara = device(cloud, 'clara')
+  getThing(clara.doc, 'mokka')!.set('kind', KIND.place)
+  expect(clara.send()).toEqual(['*'])
+  // two at once: one of them wins, and nobody is held up by the other one going
+  const anna = device(cloud, 'anna'), again = device(cloud, 'max')
+  getThing(anna.doc, 'mokka')!.set('kind', KIND.place)
+  getThing(again.doc, 'mokka')!.set('kind', KIND.topic)
+  getThing(again.doc, 'mokka')!.set('kind', KIND.event)
+  expect([anna.send(), again.send()]).toEqual([[], []])
+  const reader = device(cloud, 'clara')
+  Y.applyUpdate(reader.doc, Y.encodeStateAsUpdate(anna.doc))
+  Y.applyUpdate(reader.doc, Y.encodeStateAsUpdate(again.doc))
+  expect(reader.send()).toEqual([])
+  expect([KIND.place, KIND.event]).toContain(kind('mokka'))
+
+  // not away, not into something the app does not know as a type, and no category
+  for (const f of [(t: Y.Map<unknown>) => t.delete('kind'), (t: Y.Map<unknown>) => void t.set('kind', KIND.category), (t: Y.Map<unknown>) => void t.set('kind', 'x')]) {
+    const d = device(cloud, 'anna')
+    f(getThing(d.doc, 'mokka')!)
+    expect(d.send()).toEqual(['*'])
+  }
+  const d = device(cloud, 'anna')
+  getThing(d.doc, 'knows-too')!.set('kind', KIND.org)
+  expect(d.send()).toEqual(['*'])
+  expect(kind('knows-too')).toBe(KIND.category)
 })

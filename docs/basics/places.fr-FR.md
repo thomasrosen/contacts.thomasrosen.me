@@ -2,7 +2,7 @@
 about: Ce qu’est un lieu, comment ils naissent des adresses, leurs catégories, leur emplacement et ce que montre la carte.
 words: carte, lieu, adresse, emplacement, rue, ville, code postal, région, département, pays, catégorie, sightseeing, rayon, position, coordonnées, Google Maps, OpenStreetMap
 tools: create_place, change_place, merge_places, get, add_fields, change_field
-see: life-story, labels, tidy-up, map-sheets, map-move
+see: types, life-story, labels, tidy-up, map-sheets, map-move
 ---
 # Lieux et carte
 

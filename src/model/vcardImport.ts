@@ -26,7 +26,10 @@ import {
 } from './ops'
 import { KIND, type Direction, type YThing } from './schema'
 import { addProfilePhoto } from './profilePhoto'
+import { splitFullName } from './fullName'
 import { nameScore, NORM, normName } from './similar'
+
+export { splitFullName }
 
 /*
  * vCard import into an existing contact (or as new contacts), as normal changes (ops.ts), so every
@@ -440,12 +443,6 @@ export const photoReplaces = (doc: Y.Doc, plan: Pick<Plan, 'card' | 'target'>) =
 // ------------------------------------------------------------------ apply
 
 export type Applied = { id: string; created: boolean; fields: number; links: number; photo?: { blob: Blob } }
-
-/** "Max Mustermann" → first and last name; a single word becomes the first name. */
-export const splitFullName = (name: string) => {
-  const [given, ...rest] = name.trim().split(/\s+/)
-  return [{ key: 'givenName', value: given }, ...(rest.length ? [{ key: 'familyName', value: rest.join(' ') }] : [])]
-}
 
 /**
  * Apply plans: first every contact's fields (so contacts made from the file exist), then the
