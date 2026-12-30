@@ -1,3 +1,4 @@
+import { SAYS, SAYS_IN_URL, VERSION } from '@/version'
 import YProvider from 'y-partyserver/provider'
 import * as Y from 'yjs'
 import { setMember } from '@/model/areas/list'
@@ -24,7 +25,7 @@ export const token = () => process.env.TEST_TOKEN ?? ''
 export async function signIn() {
   const first = await tokenFor(URL, SETUP, 'Tests').catch(() => undefined)
   if (first) {
-    const res = await fetch(`${URL}/api/accounts/first`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-key': first }, body: JSON.stringify({ person: 'test', name: 'Test', mail: MAIL, password: PASSWORD }) })
+    const res = await fetch(`${URL}/api/accounts/first`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-key': first, ...SAYS }, body: JSON.stringify({ person: 'test', name: 'Test', mail: MAIL, password: PASSWORD }) })
     if (!res.ok) throw new Error(`Account: ${res.status}`)
   }
   process.env.TEST_TOKEN = await tokenFor(URL, PASSWORD, 'Tests', MAIL)
@@ -37,7 +38,7 @@ export async function signIn() {
  */
 export async function account(person: string, name: string, mail: string, right: Right | null = 'moderate') {
   const say = async (path: string, body: object, key = '') => {
-    const res = await fetch(`${URL}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-key': key }, body: JSON.stringify(body) })
+    const res = await fetch(`${URL}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-key': key, ...SAYS }, body: JSON.stringify(body) })
     if (!res.ok) throw new Error(`${path}: ${res.status}`)
     return (await res.json()) as { token: string }
   }
@@ -54,7 +55,7 @@ export async function account(person: string, name: string, mail: string, right:
 export const tokenOf = (mail: string): Promise<string> => tokenFor(URL, PASSWORD, 'Tests', mail)
 
 /** Path of something of the address book, e.g. "/backup". */
-export const api = (path: string, key = token()) => `/parties/address-book/${ROOM}${path}?key=${encodeURIComponent(key)}`
+export const api = (path: string, key = token()) => `/parties/address-book/${ROOM}${path}?key=${encodeURIComponent(key)}&${SAYS_IN_URL}`
 
 /**
  * Another device without a screen: it has the address book and changes it as the app does. `key`: whose it is,
@@ -62,14 +63,14 @@ export const api = (path: string, key = token()) => `/parties/address-book/${ROO
  */
 export async function device(key = token()) {
   const doc = new Y.Doc()
-  const provider = new YProvider(`localhost:${PORT}`, ROOM, doc, { party: 'address-book', protocol: 'ws', params: { key }, disableBc: true })
+  const provider = new YProvider(`localhost:${PORT}`, ROOM, doc, { party: 'address-book', protocol: 'ws', params: { key, v: VERSION }, disableBc: true })
   await new Promise<void>((resolve) => provider.on('sync', (synced: boolean) => synced && resolve()))
   return {
     doc,
     /** Leaves once the server has everything: it answers with its state, which then holds this device's changes. */
     async close() {
       const other = new Y.Doc()
-      const check = new YProvider(`localhost:${PORT}`, ROOM, other, { party: 'address-book', protocol: 'ws', params: { key }, disableBc: true })
+      const check = new YProvider(`localhost:${PORT}`, ROOM, other, { party: 'address-book', protocol: 'ws', params: { key, v: VERSION }, disableBc: true })
       const mine = Y.encodeStateVector(doc)
       const complete = () => Y.encodeStateAsUpdate(doc, Y.encodeStateVector(other)).length <= Y.encodeStateAsUpdate(doc, mine).length
       while (!complete()) await new Promise((r) => setTimeout(r, 50))

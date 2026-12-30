@@ -1,3 +1,4 @@
+import { SAYS } from '@/version'
 import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -374,6 +375,6 @@ test('Was die Cloud gepackt schickt, kommt über einen anderen Server lesbar an'
   }
   const store = fileSessions(join(root, 'browser.session.json'))
   await signIn(store, m.at.url, PASSWORD, { name: 'Browser', kind: 'device' })
-  const token = await new Access(store, m.at.url).token(), res = await fetch(`${m.at.url}/parties/address-book/x/backups`, { headers: { 'x-access-key': token! } })
+  const token = await new Access(store, m.at.url).token(), res = await fetch(`${m.at.url}/parties/address-book/x/backups`, { headers: { 'x-access-key': token!, ...SAYS } })
   expect(await res.json()).toEqual(await (await real(new Request('https://x/backups'))).json())
 })

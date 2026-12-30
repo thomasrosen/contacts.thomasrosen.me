@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { said } from './book'
 import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import * as Y from 'yjs'
@@ -31,7 +32,7 @@ async function server(kept = memory(), more: Partial<Host> = {}) {
   const book = new AddressBook({ name: 'test', sql: kept.sql, leads: true, kind: 'relay', transaction: (f) => f(), databaseBytes: () => 0, limits: { database: 1, files: 1 }, files: kept.store, cut: async () => new Uint8Array(), clients: () => clients, later: () => {}, wakeAt: { get: async () => 1, set: async () => {} }, ipOf: () => '', password: passwordOf(SHARED), ...more })
   await book.start()
   const door = new Door()
-  const ask = (path: string, init?: RequestInit) => serve(new Request(URL_ + path, init), { door, toBook: (r) => book.request(r), later: () => {}, ai: { files: kept.store } })
+  const ask = (path: string, init?: RequestInit) => serve(new Request(URL_ + path, said(init)), { door, toBook: (r) => book.request(r), later: () => {}, ai: { files: kept.store } })
   servers.set(URL_, ask)
   vi.stubGlobal('fetch', (at: string, init?: RequestInit) => servers.get(URL_)!(at.slice(URL_.length), init))
   return { kept, book, ask, clients }

@@ -1,3 +1,4 @@
+import { SAYS } from './src/version'
 import { defineConfig, devices } from '@playwright/test'
 import { CARDDAV_PASSWORD, PORT, SETUP, URL } from './tests/app/server'
 
@@ -25,7 +26,8 @@ export default defineConfig({
     trace: process.env.CI ? 'retain-on-failure' : 'off',
   },
   projects: [
-    { name: 'server', testMatch: /(server|mcp)\.spec\.ts/ },
+    // these ask the server themselves, so they say the version as every app does
+    { name: 'server', testMatch: /(server|mcp)\.spec\.ts/, use: { extraHTTPHeaders: SAYS } },
     { name: 'computer', testIgnore: /(server|mcp)\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     // the size and touch of an iPhone, in Chromium
     { name: 'phone', testIgnore: /(server|mcp)\.spec\.ts/, use: { ...devices['iPhone 15'], defaultBrowserType: 'chromium' } },

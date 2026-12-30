@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { SAYS } from '@/version'
 import { addToEvent, createEvent } from '@/model/events'
 import { createFact } from '@/model/facts'
 import { runMigrations } from '@/model/migrations'
@@ -90,3 +91,6 @@ export function twoDevices(from: Y.Doc) {
 
 /** Everything in it, to compare two of them. */
 export const content = (doc: Y.Doc) => doc.getMap('things').toJSON()
+
+/** A request as every app sends it: with its version. */
+export const said = (init: RequestInit = {}): RequestInit => ({ ...init, headers: { ...SAYS, ...Object.fromEntries(new Headers(init.headers)) } })

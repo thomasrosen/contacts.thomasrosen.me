@@ -582,7 +582,7 @@ Das Passwort wird nur beim Anmelden gesagt und nirgends aufgehoben (`src/server/
   - Konten hat nur der führende Server, die Cloud. Sie stehen in seiner Datenbank, nicht im Adressbuch: Das hat jedes Gerät und könnte es ändern. Von Passwort und Link kennt er nur Prüfsummen.
   - Ein Archiv, das mit einer Cloud synchronisiert, fragt sie beim Anmelden (`/api/accounts/check`) und merkt sich die Prüfsumme für die Zeit ohne Internet. Alle 5 Minuten (`follow`) holt es, was dort geändert oder entfernt wurde, und meldet die Betroffenen ab. Ohne Cloud hat es eigene Konten.
   - Ein Archiv ist nie offen, auch nicht auf demselben Computer. Das Fenster der Desktop-App kommt mit dem Schlüssel von jedem Start hinein und braucht kein Konto. `network: true` geht erst, wenn es eines gibt.
-  - Konten sind keine Rechte: Wer angemeldet ist, sieht und ändert das ganze Adressbuch.
+  - Was ein Konto sieht und ändern darf, bestimmen die Bereiche (unten).
   - Wie API-Schlüssel und Sitzungen gibt es sie nicht in API und MCP. Geprüft in `tests/model/accounts.test.ts` und `tests/app/accounts.spec.ts`.
 - 4 Wochen nach der letzten Benutzung ist sie zu Ende, ebenso nach einem neuen Passwort des Kontos (außer dort, wo es geändert wurde), oder über „Server“, „Angemeldete Geräte“. Offene Verbindungen gehen dann zu. Daten im Browser bleiben, auch noch nicht gesendete.
 - Nach 10 verschiedenen falschen Passwörtern wartet eine IP-Adresse 10 Minuten, auch bei CardDAV und CalDAV. Bei IPv6 zählt der ganze Anschluss (`/64`) als eine. Nach 100 falschen von überall zusammen gilt das Passwort für den Rest der 10 Minuten nur noch von Adressen, von denen es seit dem letzten Start schon einmal richtig kam (`Guesses` in `src/server/password.ts`). Wer angemeldet ist, merkt davon nichts.
@@ -598,7 +598,19 @@ Das Passwort wird nur beim Anmelden gesagt und nirgends aufgehoben (`src/server/
 
 Manuell vom eigenen Rechner: `npx wrangler login && npm run deploy`
 
-Backup vom Server: `curl -o backup.yjs "https://contacts.thomasrosen.me/parties/address-book/main/backup?key=$(npm run -s token)"`
+Backup vom Server: `curl -o backup.yjs "https://contacts.thomasrosen.me/parties/address-book/main/backup?v=2&key=$(npm run -s token)"`
+
+### Bereiche
+
+Alles, was eingetragen ist, liegt in einem Bereich, und nur dessen Personen bekommen es (`src/model/areas`, in der App „Bereiche“, Hilfe `areas`).
+
+- Ein Dokument, viele Schreiber: Jedes Gerät schreibt jeden Bereich unter einer eigenen Yjs-Client-ID (`route.ts`). Ihr erster Eintrag sagt, wofür sie da ist (`clients`): `*` Objekte ohne Inhalt, die jedes Konto bekommt, `<Bereich>` Inhalt, `<Bereich>!` wer dabei ist (`area/<Bereich>`), `@<Person>` ihre API-Schlüssel (`scope.ts`).
+- Der Server baut das Dokument dafür nie zusammen: Er speichert und sendet je Client-ID (`parts`, `src/server/scopes.ts`) und prüft jede Änderung eines Kontos: wem die Client-ID gehört, ob die Person in dem Bereich schreiben darf, ob sie nur herausnimmt, was sie selbst eingetragen hat oder moderiert. Was nicht passt, lehnt er für den ganzen Bereich ab und sagt es dem Gerät. Von da an nimmt er von diesem Gerät in dem Bereich nichts mehr, bis es neu geladen hat. Deshalb fragt die App vorher selbst (`takeOut.ts`).
+- Rollen: Lesen, Bearbeiten, Moderieren (`rights.ts`, `list.ts`). Super-Admins gelten in jedem Bereich als Moderator:in. Wer keinen Bereich moderiert, bekommt `own-<Person>`.
+- Der erste Bereich heißt `main`. Beim ersten Start von 2.0 zieht der führende Server alles dorthin um (`move.ts`): vorher eine Sicherung, die alten Tabellen bleiben stehen. Andere Server und Browser fangen leer an und laden neu. Was sie vorher noch nicht gesendet hatten, bleibt in ihren alten Tabellen und kommt nicht an.
+- Bibliothek, Profilbilder, Kartendaten, Zähler und iPhone kennen Bereiche noch nicht: Sie sind für alle in `main`. Sicherungen lädt nur, wer Super-Admin ist.
+- API und MCP: `act` in `book.ts` lädt für einen Schlüssel nur, was seine Person sieht, und prüft, was er schreibt, wie bei ihrem Gerät. Die Aktionen stehen in `src/api/actions/areas.ts`.
+- Geprüft in `tests/model/areas*.test.ts` (Regeln, Angriffe, Umzug, ganzer Server), `tests/app/mcp.spec.ts` und `tests/app/areas.spec.ts`.
 
 ## Kontakte auf dem iPhone (CardDAV)
 

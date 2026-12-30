@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { said } from './book'
 import { Access, signIn, signUp, type Kept, type Opened, type SessionStore } from '@/model/session'
 import type { Account, Accounts, Invited } from '@/model/account'
 import { addProp, createThing, getThing } from '@/model/ops'
@@ -25,7 +26,7 @@ async function server({ kept = memory(), shared = SHARED, url = URL_, ...more }:
   await book.start()
   // one door for all requests, as in a server: what it remembers must not outlive a session
   const door = new Door()
-  const ask = (path: string, init?: RequestInit) => serve(new Request(url + path, init), { door, toBook: (r) => book.request(r), later: () => {}, ai: { files: kept.store } })
+  const ask = (path: string, init?: RequestInit) => serve(new Request(url + path, said(init)), { door, toBook: (r) => book.request(r), later: () => {}, ai: { files: kept.store } })
   servers.set(url, ask)
   vi.stubGlobal('fetch', (at: string, init?: RequestInit) => ([...servers].find(([u]) => at.startsWith(u)) ?? [])[1]!(at.slice(url.length), init))
   return { kept, book, ask, url }

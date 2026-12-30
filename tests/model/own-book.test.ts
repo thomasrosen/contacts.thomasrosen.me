@@ -1,4 +1,5 @@
 import * as decoding from 'lib0/decoding'
+import { said } from './book'
 import * as encoding from 'lib0/encoding'
 import * as syncProtocol from 'y-protocols/sync'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -39,7 +40,7 @@ async function server(kept = memory()) {
   })
   await book.start()
   const door = new Door()
-  const ask = (path: string, init?: RequestInit) => serve(new Request(`https://haus.test${path}`, init), { door, toBook: (r) => book.request(r), later: () => {}, ai: { files: kept.store } })
+  const ask = (path: string, init?: RequestInit) => serve(new Request(`https://haus.test${path}`, said(init)), { door, toBook: (r) => book.request(r), later: () => {}, ai: { files: kept.store } })
   /** A device that connects, as the browser does (y-protocols). */
   const connect = (doc = new Y.Doc()) => {
     const sent: (string | Uint8Array)[] = []
