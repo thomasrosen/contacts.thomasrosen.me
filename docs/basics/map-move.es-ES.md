@@ -8,12 +8,12 @@ see: places, select, map-sheets
 | Quieres | Trackpad | Ratón | Móvil |
 | --- | --- | --- | --- |
 | mover | dos dedos, o arrastrar | arrastrar | un dedo |
-| ampliar | separar dos dedos | rueda | separar dos dedos |
+| ampliar | separar dos dedos, o Mayúsculas y dos dedos arriba y abajo | rueda | separar dos dedos |
 | girar | girar dos dedos | Opción (Alt) y arrastrar a un lado | girar dos dedos |
-| inclinar (3D) | Opción (Alt) y arrastrar hacia arriba | igual | dos dedos hacia arriba |
+| inclinar (3D) | Opción (Alt) y dos dedos arriba y abajo | Opción (Alt) y arrastrar hacia arriba | dos dedos hacia arriba |
 | seleccionar | Mayúsculas y arrastrar | igual | mantener pulsado |
 
-- Con Opción giras e inclinas de una vez. También va con dos dedos sin pulsar, y con Ctrl en lugar de Opción
+- Con Opción giras e inclinas de una vez. En el trackpad bastan dos dedos, sin pulsar. Arrastrar también va con Ctrl en lugar de Opción
 - El botón “3D” inclina el mapa, “2D” lo muestra otra vez desde arriba
 - Si está girado, una flecha señala el norte. Un clic en ella lo devuelve. Casi al norte, encaja allí
 - Opción y clic, sin arrastrar, abre el menú como en todas partes

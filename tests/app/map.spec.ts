@@ -157,11 +157,22 @@ test('Trackpad: zwei Finger schieben und drehen die Karte, mit Alt kippt sie, un
   await page.mouse.move(x, y)
 
   // what a trackpad sends: 3 for each px
-  const wheel = (init: { deltaX: number; deltaY: number }) => page.evaluate(([x, y, init]) => document.elementFromPoint(x, y)!.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: x, clientY: y, ...init })), [x, y, init] as const)
+  const wheel = (init: { deltaX: number; deltaY: number; altKey?: boolean; shiftKey?: boolean }) => page.evaluate(([x, y, init]) => document.elementFromPoint(x, y)!.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: x, clientY: y, ...init })), [x, y, init] as const)
   await wheel({ deltaX: 30, deltaY: -20 })
   await expect.poll(async () => Math.round((await where()).x - start.x)).toBe(-30)
   expect(Math.round((await where()).y - start.y)).toBe(20)
   expect((await cam()).zoom).toBeCloseTo(11, 2)
+
+  // with Shift they zoom, also where the Mac makes sideways of it, and with Alt they turn and tilt
+  await wheel({ deltaX: 0, deltaY: -70, shiftKey: true })
+  await expect.poll(async () => (await cam()).zoom).toBeCloseTo(11.5, 1)
+  await wheel({ deltaX: 70, deltaY: 0, shiftKey: true })
+  await expect.poll(async () => (await cam()).zoom).toBeCloseTo(11, 1)
+  await wheel({ deltaX: -50, deltaY: 100, altKey: true })
+  await expect.poll(async () => (await cam()).pitch).toBeCloseTo(30, 0)
+  expect((await cam()).bearing).toBeCloseTo(20, 0)
+  await wheel({ deltaX: 50, deltaY: -100, altKey: true })
+  await expect.poll(async () => (await cam()).pitch).toBeCloseTo(0, 5)
 
   // Safari: a pinch that turns
   await page.evaluate(([x, y]) => {

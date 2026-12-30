@@ -3,7 +3,7 @@ import type { Desktop } from '@/desktop/bridge'
 
 /*
  * What a trackpad does on the big map, as in Apple Maps: two fingers move it, a pinch zooms, turning them turns the
- * map around the pointer. With Alt two fingers turn and tilt it. A mouse wheel zooms, as MapLibre does it.
+ * map around the pointer. With Alt two fingers turn and tilt it, with Shift they zoom. A mouse wheel zooms, as MapLibre does it.
  *
  * Browsers tell differently of a trackpad: Safari has events of its own for a pinch and for turning. All others send a
  * wheel with Ctrl for a pinch and nothing at all for turning; in the app for the Mac its window tells of it instead
@@ -30,6 +30,8 @@ export function isMouseWheel(e: Wheel) {
 const SLACK = 4
 /** How far two fingers with Alt turn and tilt, in degrees for each px. */
 const TURN = 0.4, TILT = 0.3
+/** How far a pinch, and two fingers with Shift, zoom for each px. */
+const PINCH = 0.01 / Math.LN2, ZOOM = 0.005 / Math.LN2
 /** So long after the last movement it is over, in ms. */
 const OVER = 160
 
@@ -90,14 +92,22 @@ export function mapGestures(map: MLMap, el: HTMLElement, desktop?: Desktop) {
     if (was) map.snapToNorth({ duration: 300 })
   }
 
+  /** What two fingers do. Letting go of the key does not change it while the map still glides. */
+  let does: 'move' | 'orbit' | 'zoom' = 'move'
   const wheel = (e: WheelEvent) => {
-    // the wheel of a mouse, and ⌘ with anything, zoom as MapLibre does it; what began on a trackpad goes on there
-    if ((!over && isMouseWheel(e)) || e.metaKey) return
+    // the wheel of a mouse, and ⌘ with anything, zoom as MapLibre does it; what began on a trackpad goes on there.
+    // With Shift a Mac says of a wheel that it went sideways, which MapLibre leaves alone
+    if ((!over && isMouseWheel(e) && !(e.shiftKey && !e.deltaY)) || e.metaKey) return
     e.preventDefault()
     e.stopPropagation()
     const { deltaX: x, deltaY: y, clientX, clientY } = e
-    orbits = e.altKey && !e.ctrlKey
-    if (e.ctrlKey) move({ zoom: (-y * 0.01) / Math.LN2 }, clientX, clientY)
+    if (e.ctrlKey) does = 'move'
+    else if (e.altKey) does = 'orbit'
+    else if (e.shiftKey) does = 'zoom'
+    else if (!over) does = 'move'
+    orbits = does === 'orbit'
+    if (e.ctrlKey) move({ zoom: -y * PINCH }, clientX, clientY)
+    else if (does === 'zoom') move({ zoom: -(Math.abs(x) > 2 * Math.abs(y) ? x : y) * ZOOM }, clientX, clientY)
     else if (orbits) move({ turn: -x * TURN, tilt: y * TILT }, clientX, clientY)
     else move({ x: -x, y: -y }, clientX, clientY)
   }
