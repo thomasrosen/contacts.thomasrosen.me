@@ -30,18 +30,18 @@ function device(cloud: Server, user: string, admin = false) {
 const entries = (doc: Y.Doc, id: string) => propsOf(getThing(doc, id)).map(([, p]) => String(p.get('value')))
 const props = (doc: Y.Doc, id: string) => getThing(doc, id)!.get('props') as Y.Map<YProp>
 
-/** Thea is the super admin; in `main` Anna moderates, Ben writes, Carl reads. Anna and Ben each entered somebody. */
+/** Ada is the super admin; in `main` Anna moderates, Max writes, Clara reads. Anna and Max each entered somebody. */
 function family() {
-  const cloud = server(), thea = device(cloud, 'thea', true)
-  createArea(thea.doc, 'thea', {}, MAIN)
-  for (const [who, right] of [['anna', 'moderate'], ['ben', 'write'], ['carl', 'read']] as const) setMember(thea.doc, MAIN, who, right)
-  expect(thea.send()).toEqual([])
+  const cloud = server(), ada = device(cloud, 'ada', true)
+  createArea(ada.doc, 'ada', {}, MAIN)
+  for (const [who, right] of [['anna', 'moderate'], ['max', 'write'], ['clara', 'read']] as const) setMember(ada.doc, MAIN, who, right)
+  expect(ada.send()).toEqual([])
   const anna = device(cloud, 'anna')
   createThing(anna.doc, 'anna', KIND.person, [{ key: 'givenName', value: 'Anna' }, { key: 'familyName', value: 'Becker' }], 'anna')
   expect(anna.send()).toEqual([])
-  const ben = device(cloud, 'ben')
-  createThing(ben.doc, 'ben', KIND.person, [{ key: 'givenName', value: 'Ben' }], 'ben')
-  expect(ben.send()).toEqual([])
+  const max = device(cloud, 'max')
+  createThing(max.doc, 'max', KIND.person, [{ key: 'givenName', value: 'Max' }], 'max')
+  expect(max.send()).toEqual([])
   return cloud
 }
 
@@ -80,20 +80,20 @@ test('a change is cut by scope: each part holds only its own, together they are 
 
 test('who writes may enter and change, who reads may not, and nobody gives themselves a right', () => {
   const cloud = family()
-  const ben = device(cloud, 'ben')
-  addProp(ben.doc, 'ben', getThing(ben.doc, 'anna')!, 'email', { value: 'anna@example.org' })
-  setProp(ben.doc, 'ben', getThing(ben.doc, 'anna')!, propsOf(getThing(ben.doc, 'anna'))[0][0], 'value', 'Anne')
-  expect(ben.send()).toEqual([])
+  const max = device(cloud, 'max')
+  addProp(max.doc, 'max', getThing(max.doc, 'anna')!, 'email', { value: 'anna@example.org' })
+  setProp(max.doc, 'max', getThing(max.doc, 'anna')!, propsOf(getThing(max.doc, 'anna'))[0][0], 'value', 'Anne')
+  expect(max.send()).toEqual([])
   expect(entries(cloud.doc, 'anna')).toEqual(['Anne', 'Becker', 'anna@example.org'])
   // the same once more changes nothing and is no offence
-  expect(cloud.take(Y.encodeStateAsUpdate(ben.doc), { person: 'ben', admin: false })).toEqual([])
+  expect(cloud.take(Y.encodeStateAsUpdate(max.doc), { person: 'max', admin: false })).toEqual([])
 
-  const carl = device(cloud, 'carl')
-  addProp(carl.doc, 'carl', getThing(carl.doc, 'anna')!, 'tel', { value: '030 1234567' })
-  expect(carl.send()).toEqual([MAIN])
+  const clara = device(cloud, 'clara')
+  addProp(clara.doc, 'clara', getThing(clara.doc, 'anna')!, 'tel', { value: '+49 30 23125001' })
+  expect(clara.send()).toEqual([MAIN])
   expect(entries(cloud.doc, 'anna')).toHaveLength(3)
 
-  for (const who of ['ben', 'carl', 'dora']) {
+  for (const who of ['max', 'clara', 'selma']) {
     const d = device(cloud, who)
     // not through the app, which would not let them
     d.doc.getMap('area/main').set(`m/${who}`, 'moderate')
@@ -102,71 +102,71 @@ test('who writes may enter and change, who reads may not, and nobody gives thems
   }
   // the moderator can
   const anna = device(cloud, 'anna')
-  setMember(anna.doc, MAIN, 'dora', 'read')
+  setMember(anna.doc, MAIN, 'selma', 'read')
   expect(anna.send()).toEqual([])
-  expect(cloud.scopes.rightOf('dora', MAIN)).toBe('read')
-  expect(cloud.scopes.mayRead({ person: 'dora', admin: false }, MAIN)).toBe(true)
-  expect(cloud.scopes.mayRead({ person: 'emil', admin: false }, MAIN)).toBe(false)
-  expect(cloud.scopes.mayRead({ person: 'emil', admin: false }, '*')).toBe(true)
+  expect(cloud.scopes.rightOf('selma', MAIN)).toBe('read')
+  expect(cloud.scopes.mayRead({ person: 'selma', admin: false }, MAIN)).toBe(true)
+  expect(cloud.scopes.mayRead({ person: 'erika', admin: false }, MAIN)).toBe(false)
+  expect(cloud.scopes.mayRead({ person: 'erika', admin: false }, '*')).toBe(true)
 })
 
 test('taking out: who moderates, and everybody what they entered themselves', () => {
   const cloud = family()
   const first = (doc: Y.Doc, id: string) => propsOf(getThing(doc, id))[0][0]
-  // Ben marks what Anna entered as deleted
-  let ben = device(cloud, 'ben')
-  removeProp(ben.doc, 'ben', getThing(ben.doc, 'anna')!, first(ben.doc, 'anna'))
-  expect(ben.send()).toEqual([MAIN])
+  // Max marks what Anna entered as deleted
+  let max = device(cloud, 'max')
+  removeProp(max.doc, 'max', getThing(max.doc, 'anna')!, first(max.doc, 'anna'))
+  expect(max.send()).toEqual([MAIN])
   // or deletes it for good
-  ben = device(cloud, 'ben')
-  props(ben.doc, 'anna').delete(first(ben.doc, 'anna'))
-  expect(ben.send()).toEqual([MAIN])
+  max = device(cloud, 'max')
+  props(max.doc, 'anna').delete(first(max.doc, 'anna'))
+  expect(max.send()).toEqual([MAIN])
   // or puts another entry in its place
-  ben = device(cloud, 'ben')
-  props(ben.doc, 'anna').set(first(ben.doc, 'anna'), new Y.Map())
-  expect(ben.send()).toEqual([MAIN])
+  max = device(cloud, 'max')
+  props(max.doc, 'anna').set(first(max.doc, 'anna'), new Y.Map())
+  expect(max.send()).toEqual([MAIN])
   expect(entries(cloud.doc, 'anna')).toEqual(['Anna', 'Becker'])
   // what he entered himself he takes out again, and puts back
-  ben = device(cloud, 'ben')
-  const own = addProp(ben.doc, 'ben', getThing(ben.doc, 'anna')!, 'tel', { value: '030 1234567' })
-  expect(ben.send()).toEqual([])
-  removeProp(ben.doc, 'ben', getThing(ben.doc, 'anna')!, own)
-  expect(ben.send()).toEqual([])
+  max = device(cloud, 'max')
+  const own = addProp(max.doc, 'max', getThing(max.doc, 'anna')!, 'tel', { value: '+49 30 23125001' })
+  expect(max.send()).toEqual([])
+  removeProp(max.doc, 'max', getThing(max.doc, 'anna')!, own)
+  expect(max.send()).toEqual([])
   expect(entries(cloud.doc, 'anna')).toEqual(['Anna', 'Becker'])
-  props(ben.doc, 'anna').get(own)!.delete('deletedAt')
-  expect(ben.send()).toEqual([])
+  props(max.doc, 'anna').get(own)!.delete('deletedAt')
+  expect(max.send()).toEqual([])
   expect(entries(cloud.doc, 'anna')).toHaveLength(3)
-  // Anna moderates: she takes out what Ben entered
+  // Anna moderates: she takes out what Max entered
   const anna = device(cloud, 'anna')
   removeProp(anna.doc, 'anna', getThing(anna.doc, 'anna')!, own)
-  removeProp(anna.doc, 'anna', getThing(anna.doc, 'ben')!, first(anna.doc, 'ben'))
+  removeProp(anna.doc, 'anna', getThing(anna.doc, 'max')!, first(anna.doc, 'max'))
   expect(anna.send()).toEqual([])
-  expect(entries(cloud.doc, 'ben')).toEqual([])
+  expect(entries(cloud.doc, 'max')).toEqual([])
 })
 
 test('a whole object: only who may take out everything in it', () => {
   const cloud = family()
-  let ben = device(cloud, 'ben')
-  softDeleteThing(ben.doc, 'ben', 'anna')
-  expect(ben.send()).toEqual(['*'])
+  let max = device(cloud, 'max')
+  softDeleteThing(max.doc, 'max', 'anna')
+  expect(max.send()).toEqual(['*'])
   expect(getThing(cloud.doc, 'anna')!.get('deletedAt')).toBeUndefined()
   // his own he may
-  ben = device(cloud, 'ben')
-  softDeleteThing(ben.doc, 'ben', 'ben')
-  expect(ben.send()).toEqual([])
-  softDeleteThing(ben.doc, 'ben', 'ben', false)
-  expect(ben.send()).toEqual([])
-  expect(getThing(cloud.doc, 'ben')!.get('deletedAt')).toBeUndefined()
+  max = device(cloud, 'max')
+  softDeleteThing(max.doc, 'max', 'max')
+  expect(max.send()).toEqual([])
+  softDeleteThing(max.doc, 'max', 'max', false)
+  expect(max.send()).toEqual([])
+  expect(getThing(cloud.doc, 'max')!.get('deletedAt')).toBeUndefined()
   // not once somebody else entered something there
   const anna = device(cloud, 'anna')
-  addProp(anna.doc, 'anna', getThing(anna.doc, 'ben')!, 'note', { value: 'von Anna' })
+  addProp(anna.doc, 'anna', getThing(anna.doc, 'max')!, 'note', { value: 'von Anna' })
   expect(anna.send()).toEqual([])
-  ben = device(cloud, 'ben')
-  softDeleteThing(ben.doc, 'ben', 'ben')
-  expect(ben.send()).toEqual(['*'])
-  softDeleteThing(anna.doc, 'anna', 'ben')
+  max = device(cloud, 'max')
+  softDeleteThing(max.doc, 'max', 'max')
+  expect(max.send()).toEqual(['*'])
+  softDeleteThing(anna.doc, 'anna', 'max')
   expect(anna.send()).toEqual([])
-  expect(getThing(cloud.doc, 'ben')!.get('deletedAt')).toBeTruthy()
+  expect(getThing(cloud.doc, 'max')!.get('deletedAt')).toBeTruthy()
 })
 
 test('the shells stay: nobody but the super admin deletes or replaces one, or says it is something else', () => {
@@ -180,10 +180,10 @@ test('the shells stay: nobody but the super admin deletes or replaces one, or sa
     ['book', (doc) => getRoots(doc).book.set('schemaVersion', 1)],
   ]
   for (const [name, f] of tries) {
-    // Anna moderates the area, but the shells are not hers. Ben can't even take out what is in them.
-    const anna = device(cloud, 'anna'), ben = device(cloud, 'ben')
-    f(ben.doc)
-    expect(ben.send(), name).toContain('*')
+    // Anna moderates the area, but the shells are not hers. Max can't even take out what is in them.
+    const anna = device(cloud, 'anna'), max = device(cloud, 'max')
+    f(max.doc)
+    expect(max.send(), name).toContain('*')
     expect(entries(cloud.doc, 'anna'), name).toEqual(['Anna', 'Becker'])
     if (name !== 'kind' && name !== 'book') continue // with the others her own entries would go, which she may
     f(anna.doc)
@@ -191,36 +191,36 @@ test('the shells stay: nobody but the super admin deletes or replaces one, or sa
   }
   expect(entries(cloud.doc, 'anna')).toEqual(['Anna', 'Becker'])
   expect(getThing(cloud.doc, 'anna')!.get('kind')).toBe(KIND.person)
-  const thea = device(cloud, 'thea', true)
-  getRoots(thea.doc).things.delete('ben')
-  expect(thea.send()).toEqual([])
-  expect(getThing(cloud.doc, 'ben')).toBeUndefined()
+  const ada = device(cloud, 'ada', true)
+  getRoots(ada.doc).things.delete('max')
+  expect(ada.send()).toEqual([])
+  expect(getThing(cloud.doc, 'max')).toBeUndefined()
 })
 
 test('an area of one own is made and filled at once, and nobody makes that of somebody else', () => {
   const cloud = family()
-  const dora = device(cloud, 'dora')
-  createArea(dora.doc, 'dora', {}, 'own-dora')
-  intoArea(dora.doc, 'own-dora', () => createThing(dora.doc, 'dora', KIND.person, [{ key: 'givenName', value: 'Emil' }], 'emil'))
-  createArea(dora.doc, 'dora', { name: 'Chor' }, 'chor')
-  expect(dora.send()).toEqual([])
-  expect(entries(cloud.doc, 'emil')).toEqual(['Emil'])
-  expect(cloud.scopes.areasOf('dora').sort()).toEqual(['chor', 'own-dora'])
-  // Ben reads nothing of it and writes nothing into it
-  expect(cloud.scopes.mayRead({ person: 'ben', admin: false }, 'own-dora')).toBe(false)
-  const ben = device(cloud, 'ben')
-  intoArea(ben.doc, 'own-dora', () => addProp(ben.doc, 'ben', getThing(ben.doc, 'emil')!, 'note', { value: 'von Ben' }))
-  createArea(ben.doc, 'ben', {}, 'own-carl')
-  expect(ben.send()).toEqual(['own-carl!', 'own-dora'])
+  const selma = device(cloud, 'selma')
+  createArea(selma.doc, 'selma', {}, 'own-selma')
+  intoArea(selma.doc, 'own-selma', () => createThing(selma.doc, 'selma', KIND.person, [{ key: 'givenName', value: 'Erika' }], 'erika'))
+  createArea(selma.doc, 'selma', { name: 'Stadtchor' }, 'stadtchor')
+  expect(selma.send()).toEqual([])
+  expect(entries(cloud.doc, 'erika')).toEqual(['Erika'])
+  expect(cloud.scopes.areasOf('selma').sort()).toEqual(['own-selma', 'stadtchor'])
+  // Max reads nothing of it and writes nothing into it
+  expect(cloud.scopes.mayRead({ person: 'max', admin: false }, 'own-selma')).toBe(false)
+  const max = device(cloud, 'max')
+  intoArea(max.doc, 'own-selma', () => addProp(max.doc, 'max', getThing(max.doc, 'erika')!, 'note', { value: 'von Max' }))
+  createArea(max.doc, 'max', {}, 'own-clara')
+  expect(max.send()).toEqual(['own-clara!', 'own-selma'])
   // the first area is never made by an account
-  const fresh = server(), carl = device(fresh, 'carl')
-  createArea(carl.doc, 'carl', {}, MAIN)
-  expect(carl.send()).toEqual(['main!'])
+  const fresh = server(), clara = device(fresh, 'clara')
+  createArea(clara.doc, 'clara', {}, MAIN)
+  expect(clara.send()).toEqual(['main!'])
 })
 
 test('changes no app would make: under the client of somebody else, into an entry of another area, after what a client said first', () => {
   const cloud = family()
-  const benClient = [...cloud.scopes.known].find(([, c]) => c.person === 'ben' && c.scope === MAIN)![0]
+  const maxClient = [...cloud.scopes.known].find(([, c]) => c.person === 'max' && c.scope === MAIN)![0]
   const state = () => Y.encodeStateAsUpdate(cloud.doc)
   const from = (make: (doc: Y.Doc) => void, client?: number) => {
     const doc = new Y.Doc()
@@ -229,14 +229,14 @@ test('changes no app would make: under the client of somebody else, into an entr
     unrouted(doc, () => make(doc))
     return Y.encodeStateAsUpdate(doc, Y.encodeStateVector(cloud.doc))
   }
-  const dora: Sender = { person: 'dora', admin: false }, anna: Sender = { person: 'anna', admin: false }
-  // goes on writing as Ben
-  expect(cloud.take(from((doc) => props(doc, 'anna').set('x1', new Y.Map()), benClient), dora)).toEqual([MAIN])
-  expect(cloud.take(from((doc) => props(doc, 'anna').set('x1', new Y.Map()), benClient), anna)).toEqual([MAIN])
+  const selma: Sender = { person: 'selma', admin: false }, anna: Sender = { person: 'anna', admin: false }
+  // goes on writing as Max
+  expect(cloud.take(from((doc) => props(doc, 'anna').set('x1', new Y.Map()), maxClient), selma)).toEqual([MAIN])
+  expect(cloud.take(from((doc) => props(doc, 'anna').set('x1', new Y.Map()), maxClient), anna)).toEqual([MAIN])
   // without saying what the client is for, or saying it is somebody else's
   expect(cloud.take(from((doc) => props(doc, 'anna').set('x2', new Y.Map())), anna)).toEqual(['?'])
   expect(cloud.take(from((doc) => {
-    doc.getMap('clients').set(String(doc.clientID), [MAIN, 'thea'])
+    doc.getMap('clients').set(String(doc.clientID), [MAIN, 'ada'])
     props(doc, 'anna').set('x3', new Y.Map())
   }), anna)).toEqual([MAIN])
   // a client of the shells that writes an entry: it would be for everybody
@@ -246,19 +246,19 @@ test('changes no app would make: under the client of somebody else, into an entr
   }), anna)).toEqual(['*'])
   // an entry of an area of one's own, hung into an entry of another
   expect(cloud.take(from((doc) => {
-    doc.getMap('clients').set(String(doc.clientID), ['own-dora!', 'dora'])
-    doc.getMap('area/own-dora').set('m/dora', 'moderate')
-  }), dora)).toEqual([])
+    doc.getMap('clients').set(String(doc.clientID), ['own-selma!', 'selma'])
+    doc.getMap('area/own-selma').set('m/selma', 'moderate')
+  }), selma)).toEqual([])
   expect(cloud.take(from((doc) => {
-    doc.getMap('clients').set(String(doc.clientID), ['own-dora', 'dora'])
-    propsOf(getThing(doc, 'anna'))[0][1].set('value', 'von Dora')
-  }), dora)).toEqual([MAIN, 'own-dora'])
+    doc.getMap('clients').set(String(doc.clientID), ['own-selma', 'selma'])
+    propsOf(getThing(doc, 'anna'))[0][1].set('value', 'von Selma')
+  }), selma)).toEqual([MAIN, 'own-selma'])
   // what a client said first is never written over or deleted
   expect(cloud.take(from((doc) => {
     doc.getMap('clients').set(String(doc.clientID), [MAIN, 'anna'])
-    doc.getMap('clients').set(String(benClient), ['own-dora', 'dora'])
+    doc.getMap('clients').set(String(maxClient), ['own-selma', 'selma'])
   }), anna)).toEqual([MAIN])
-  expect(cloud.take(from((doc) => doc.getMap('clients').delete(String(benClient))), anna)).toEqual([MAIN])
+  expect(cloud.take(from((doc) => doc.getMap('clients').delete(String(maxClient))), anna)).toEqual([MAIN])
   // a root from before there were areas
   expect(cloud.take(from((doc) => doc.getMap('things').set('x', 1)), anna)).toEqual(['?'])
   expect(entries(cloud.doc, 'anna')).toEqual(['Anna', 'Becker'])
@@ -271,36 +271,36 @@ test('what the server has already is nothing new, and after something refused a 
   const cloud = family()
   // who only reads sends all they know as deleted with every connection: that is no change
   const anna = device(cloud, 'anna')
-  setProp(anna.doc, 'anna', getThing(anna.doc, 'anna')!, propsOf(getThing(anna.doc, 'anna'))[1][0], 'value', 'Bauer')
+  setProp(anna.doc, 'anna', getThing(anna.doc, 'anna')!, propsOf(getThing(anna.doc, 'anna'))[1][0], 'value', 'Stern')
   expect(anna.send()).toEqual([])
-  const carl = device(cloud, 'carl')
-  expect(Y.decodeUpdate(Y.encodeStateAsUpdate(carl.doc)).ds.clients.size).toBeGreaterThan(0)
-  expect(cloud.scopes.sort(Y.encodeStateAsUpdate(carl.doc), { person: 'carl', admin: false })).toEqual({ parts: [], refused: [] })
+  const clara = device(cloud, 'clara')
+  expect(Y.decodeUpdate(Y.encodeStateAsUpdate(clara.doc)).ds.clients.size).toBeGreaterThan(0)
+  expect(cloud.scopes.sort(Y.encodeStateAsUpdate(clara.doc), { person: 'clara', admin: false })).toEqual({ parts: [], refused: [] })
 
-  // Ben does something he may not, and goes on with what he may
-  const ben = device(cloud, 'ben')
-  removeProp(ben.doc, 'ben', getThing(ben.doc, 'anna')!, propsOf(getThing(ben.doc, 'anna'))[0][0])
-  expect(ben.send()).toEqual([MAIN])
-  addProp(ben.doc, 'ben', getThing(ben.doc, 'ben')!, 'note', { value: 'danach' })
-  createThing(ben.doc, 'ben', KIND.person, [{ key: 'givenName', value: 'Dora' }], 'dora')
-  expect(ben.send()).toEqual([MAIN])
-  expect(getThing(cloud.doc, 'dora')).toBeTruthy() // the shell is there, what is in it is not
-  expect(entries(cloud.doc, 'dora')).toEqual([])
+  // Max does something he may not, and goes on with what he may
+  const max = device(cloud, 'max')
+  removeProp(max.doc, 'max', getThing(max.doc, 'anna')!, propsOf(getThing(max.doc, 'anna'))[0][0])
+  expect(max.send()).toEqual([MAIN])
+  addProp(max.doc, 'max', getThing(max.doc, 'max')!, 'note', { value: 'danach' })
+  createThing(max.doc, 'max', KIND.person, [{ key: 'givenName', value: 'Selma' }], 'selma')
+  expect(max.send()).toEqual([MAIN])
+  expect(getThing(cloud.doc, 'selma')).toBeTruthy() // the shell is there, what is in it is not
+  expect(entries(cloud.doc, 'selma')).toEqual([])
   // a new start with what the server has: he can write again
-  const again = device(cloud, 'ben')
-  addProp(again.doc, 'ben', getThing(again.doc, 'dora')!, 'givenName', { value: 'Dora' })
+  const again = device(cloud, 'max')
+  addProp(again.doc, 'max', getThing(again.doc, 'selma')!, 'givenName', { value: 'Selma' })
   expect(again.send()).toEqual([])
-  expect(entries(cloud.doc, 'dora')).toEqual(['Dora'])
+  expect(entries(cloud.doc, 'selma')).toEqual(['Selma'])
 })
 
 test('nobody but who moderates puts another entry in the place of one, not even of their own', () => {
   const cloud = family()
-  const ben = device(cloud, 'ben')
-  const own = addProp(ben.doc, 'ben', getThing(ben.doc, 'ben')!, 'note', { value: 'von Ben' })
-  expect(ben.send()).toEqual([])
-  props(ben.doc, 'ben').set(own, new Y.Map([['value', 'anders']]))
-  expect(ben.send()).toEqual([MAIN])
+  const max = device(cloud, 'max')
+  const own = addProp(max.doc, 'max', getThing(max.doc, 'max')!, 'note', { value: 'von Max' })
+  expect(max.send()).toEqual([])
+  props(max.doc, 'max').set(own, new Y.Map([['value', 'anders']]))
+  expect(max.send()).toEqual([MAIN])
   const anna = device(cloud, 'anna')
-  props(anna.doc, 'ben').set(own, new Y.Map([['value', 'von Anna']]))
+  props(anna.doc, 'max').set(own, new Y.Map([['value', 'von Anna']]))
   expect(anna.send()).toEqual([])
 })

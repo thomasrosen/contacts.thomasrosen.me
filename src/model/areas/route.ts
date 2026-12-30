@@ -20,7 +20,7 @@ import { certOf, CLIENTS, MAIN, OBJECTS, scopeOfRoot, SHELL } from './scope'
  */
 
 type Route = {
-  /** scope → the client id this document writes it under */
+  /** scope, and who looks → the client id this document writes it under */
   clients: Map<string, number>
   /** where new entries go that are not told otherwise */
   working: string
@@ -64,12 +64,14 @@ export const scopeOfClient = (doc: Y.Doc, client: number) => certOf(doc.getMap<u
 export const personOfClient = (doc: Y.Doc, client: number) => certOf(doc.getMap<unknown>(CLIENTS).get(String(client)))?.person
 
 function clientFor(doc: Y.Doc, r: Route, scope: string) {
-  let client = r.clients.get(scope)
+  // somebody else signed in: what they write is theirs
+  const who = viewerOf(doc)?.user, at = who ? `${scope}\n${who}` : scope
+  let client = r.clients.get(at)
   if (client !== undefined) return client
-  const known = doc.getMap<unknown>(CLIENTS), who = viewerOf(doc)?.user
+  const known = doc.getMap<unknown>(CLIENTS)
   do client = crypto.getRandomValues(new Uint32Array(1))[0]
   while (!client || doc.store.clients.has(client) || known.has(String(client)))
-  r.clients.set(scope, client)
+  r.clients.set(at, client)
   doc.clientID = client
   // with who it is: what somebody entered themselves they may take out again
   set.call(known, String(client), who ? [scope, who] : scope)
