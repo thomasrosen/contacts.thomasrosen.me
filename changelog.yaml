@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.8.1
+  summary:
+    de-DE: Fotos von Karten sind auf der Karte auch von nah richtig ausgeschnitten.
+    en-GB: Photos of maps are now cut out properly on the map from close up too.
+    cs-CZ: Fotky map jsou teď na mapě správně oříznuté i zblízka.
+    es-ES: Las fotos de mapas ahora también se ven bien recortadas de cerca en el mapa.
+    fr-FR: Les photos de cartes sont désormais bien découpées sur la carte, même de près.
+    it-IT: Le foto di mappe ora sono ritagliate bene sulla mappa anche da vicino.
+  changes:
+    - area: map
+      text:
+        de-DE: Pfosten, Himmel und andere Ränder eines Kartenfotos erscheinen beim Heranzoomen nicht mehr neben der Karte.
+        en-GB: Posts, sky and other surroundings in a photo of a map no longer appear next to it when you zoom in.
+        cs-CZ: Sloupky, obloha a další okolí na fotce mapy se při přiblížení už neobjevují vedle ní.
+        es-ES: Los postes, el cielo y otros alrededores de la foto de un mapa ya no aparecen junto a él al acercar.
+        fr-FR: Les poteaux, le ciel et ce qui entoure la carte sur une photo n’apparaissent plus à côté d’elle quand on zoome.
+        it-IT: Pali, cielo e altri dintorni nella foto di una mappa non compaiono più accanto a essa quando ingrandisci.
+
 - version: 2.8.0
   summary:
     de-DE: Wer Personen in einen Bereich legt, nimmt jetzt auch ihre Verbindungen mit. Das ist angekreuzt und lässt sich abwählen.
