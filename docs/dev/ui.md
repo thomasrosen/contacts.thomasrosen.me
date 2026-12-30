@@ -32,7 +32,7 @@ Für Benutzer: [Auswählen](../basics/select.de-DE.md).
 
 - Alles Ausgewählte steht in einer Liste (`picked` in `src/state/ui.ts`): die ID für alles aus dem Adressbuch, `file:` und ID für Fotos und Dateien, `entry:` mit Objekt und Eintrag für eine Telefonnummer oder ein Datum. Gelesen wird sie nur mit `src/model/picks.ts`. Nach dem Neuladen fehlen darin die Dateien
 - Was sich auswählen lässt, sagt es an seinem Element: `data-pick`, für einen Stapel `{...pickAll(picks)}` (`src/components/picks.ts`). Bilder von Personen (`data-person-menu`) und Fotos (`button[data-media]`) zählen von selbst. Beim Rechteck und bei allem zählt das äußerste davon, beim Klick das innerste
-- Bereiche des Fensters tragen `data-picks` (`list`, `view`, `page`, `panel`, `file`). Eine Zeichnung mit eigenem Rechteck hat `data-picks-own` (Graph, Karte, Stammbaum, Organigramm). Wo Ziehen schon etwas anderes tut, steht `data-no-pick`
+- Bereiche des Fensters tragen `data-picks` (`list`, `view`, `page`, `panel`, `file`). Eine Zeichnung mit eigenem Rechteck hat `data-picks-own` (Graph, Karte, Stammbaum, Organigramm). Wo Ziehen schon etwas anderes tut, steht `data-no-pick`, wo Ziehen mit Alt etwas tut, `data-alt-drag`
 - Das Rechteck, ⌘ und Strg mit Klick oder A, Alt mit Klick und der gestrichelte Rahmen stehen in `src/components/Picking.tsx`. Auf dem Mac macht der Browser aus Strg und Klick einen Rechtsklick, der hier wieder zum Klick wird
 - Eine Ansicht, die nicht alles auf der Seite hat (lange Listen, Canvas), nennt mit `useAllPicks`, was ⌘A auswählt
 - Ausgewähltes bekommt von selbst `data-picked` und damit seinen Rand (`src/index.css`). `data-pick-look`: Es zeigt es selbst

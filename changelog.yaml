@@ -10,6 +10,48 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.9.0
+  summary:
+    de-DE: Die Karte lässt sich mit zwei Fingern drehen und mit der Wahltaste (Alt) frei drehen und kippen.
+    en-GB: The map can be turned with two fingers, and freely turned and tilted with Option (Alt).
+    cs-CZ: Mapu jde otáčet dvěma prsty a s klávesou Option (Alt) volně otáčet i naklánět.
+    es-ES: El mapa se puede girar con dos dedos, y girar e inclinar libremente con Opción (Alt).
+    fr-FR: La carte se tourne avec deux doigts, et se tourne et s’incline librement avec Option (Alt).
+    it-IT: La mappa si può ruotare con due dita, e ruotare e inclinare liberamente con Opzione (Alt).
+  changes:
+    - area: map
+      text:
+        de-DE: Zwei Finger drehen die Karte, auf dem Handy und auf dem Trackpad am Mac. Dort geht es in der Desktop-App und in Safari, Chrome meldet die Geste nicht.
+        en-GB: Two fingers turn the map, on a phone and on a Mac trackpad. There it works in the desktop app and in Safari, Chrome does not report the gesture.
+        cs-CZ: Dva prsty otáčejí mapu na telefonu i na trackpadu Macu. Tam to jde v aplikaci pro počítač a v Safari, Chrome gesto nehlásí.
+        es-ES: Dos dedos giran el mapa, en el móvil y en el trackpad del Mac. Allí va en la app de escritorio y en Safari, Chrome no comunica el gesto.
+        fr-FR: Deux doigts tournent la carte, sur le téléphone et sur le trackpad du Mac. Là, cela marche dans l’app de bureau et dans Safari, Chrome ne signale pas ce geste.
+        it-IT: Due dita ruotano la mappa, sul telefono e sul trackpad del Mac. Lì funziona nell’app desktop e in Safari, Chrome non comunica il gesto.
+    - area: map
+      text:
+        de-DE: Wahltaste (Alt) und Ziehen dreht und kippt sie in einem Zug, auch mit zwei Fingern auf dem Trackpad. Wahltaste und Klick bleibt das Menü.
+        en-GB: Option (Alt) and dragging turns and tilts it in one go, also with two fingers on the trackpad. Option and a click is still the menu.
+        cs-CZ: Option (Alt) a tažení ji otočí a nakloní najednou, i dvěma prsty na trackpadu. Option a kliknutí zůstává nabídkou.
+        es-ES: Opción (Alt) y arrastrar lo gira e inclina de una vez, también con dos dedos en el trackpad. Opción y clic sigue siendo el menú.
+        fr-FR: Option (Alt) et glisser la tourne et l’incline d’un seul geste, aussi avec deux doigts sur le trackpad. Option et un clic reste le menu.
+        it-IT: Opzione (Alt) e trascinare la ruota e la inclina insieme, anche con due dita sul trackpad. Opzione e clic resta il menu.
+    - area: map
+      text:
+        de-DE: Zwei Finger auf dem Trackpad schieben die Karte jetzt, statt zu zoomen. Gezoomt wird, indem du sie auseinanderziehst, oder mit dem Mausrad.
+        en-GB: Two fingers on the trackpad now move the map instead of zooming. To zoom, spread them, or use the mouse wheel.
+        cs-CZ: Dva prsty na trackpadu teď mapu posouvají místo přibližování. Přiblížíš ji jejich roztažením nebo kolečkem myši.
+        es-ES: Dos dedos en el trackpad ahora mueven el mapa en vez de ampliarlo. Para ampliar, sepáralos o usa la rueda del ratón.
+        fr-FR: Deux doigts sur le trackpad déplacent maintenant la carte au lieu de zoomer. Pour zoomer, écarte-les ou utilise la molette.
+        it-IT: Due dita sul trackpad ora spostano la mappa invece di ingrandirla. Per ingrandire, allargale o usa la rotella del mouse.
+    - area: map
+      text:
+        de-DE: Ist die Karte gedreht, zeigt ein Pfeil nach Norden. Ein Klick darauf dreht sie zurück.
+        en-GB: When the map is turned, an arrow points north. Click it to turn back.
+        cs-CZ: Když je mapa otočená, šipka ukazuje na sever. Kliknutí na ni mapu vrátí.
+        es-ES: Si el mapa está girado, una flecha señala el norte. Un clic en ella lo devuelve.
+        fr-FR: Quand la carte est tournée, une flèche indique le nord. Un clic dessus la remet droite.
+        it-IT: Se la mappa è ruotata, una freccia indica il nord. Un clic la riporta dritta.
+
 - version: 2.8.1
   summary:
     de-DE: Fotos von Karten sind auf der Karte auch von nah richtig ausgeschnitten.

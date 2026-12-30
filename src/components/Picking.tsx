@@ -11,7 +11,7 @@ import { areaOf, hitBox, pickAt, picksIn, picksOf, picksShown, seenOf, TEXT, WHO
 
 /*
  * Choosing everywhere: a rectangle drawn with the mouse, ⌘ or Ctrl with a click, and ⌘A or Ctrl+A for the part of the window
- * the pointer is in. Alt with a click opens the menu a right click or a long press does. Where a drag begins decides: in a text only that text is marked, anywhere else only whole things are chosen.
+ * the pointer is in. Alt with a click opens the menu a right click or a long press does; on the map Alt with a drag turns it (`data-alt-drag`). Where a drag begins decides: in a text only that text is marked, anywhere else only whole things are chosen.
  */
 
 /** So far the mouse moves before it draws, in px. */
@@ -121,8 +121,11 @@ export function Picking() {
     const onDown = (e: PointerEvent) => {
       byAlt = e.pointerType === 'mouse' && e.button === 0 && e.altKey && !personMenuBusy() && isThing(e.target as Element)
       byCtrl = e.pointerType === 'mouse' && e.button === 0 && e.ctrlKey && !e.altKey
-      // nothing below takes it for a click or the begin of a drag
-      if (byAlt) return e.stopPropagation()
+      turned = false
+      from = { x: e.clientX, y: e.clientY }
+      // nothing below takes it for a click or the begin of a drag; the map turns with one
+      drags = !!(e.target as Element).closest('[data-alt-drag]')
+      if (byAlt) return drags ? undefined : e.stopPropagation()
       pointer = { x: e.clientX, y: e.clientY }
       byMouse = e.pointerType === 'mouse'
       finish()
@@ -154,6 +157,7 @@ export function Picking() {
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'mouse') pointer = { x: e.clientX, y: e.clientY }
       if (framed) (e.metaKey || e.ctrlKey ? showFrame : hideFrame)()
+      if (byAlt && drags && Math.hypot(e.clientX - from.x, e.clientY - from.y) >= SLOP) [byAlt, turned] = [false, true]
       const p = press
       if (!p) return
       const begins = !p.moved
@@ -184,6 +188,8 @@ export function Picking() {
     // ---- clicks
     /** This press is one with Alt on something, or one with Ctrl: a Mac makes a right click of that. */
     let byAlt = false, byCtrl = false
+    /** Where it began, whether a drag with Alt does something there, and whether it was one: then its end is no click. */
+    let from = { x: 0, y: 0 }, drags = false, turned = false
     /** Something that can be chosen; a drawing knows by itself what is there. */
     const isThing = (el: Element) => {
       const own = el.closest('[data-picks-own]')
@@ -207,6 +213,7 @@ export function Picking() {
     const onClick = (e: MouseEvent) => {
       if (Date.now() - ended < 300) return void ((ended = 0), swallow(e))
       if (e.isTrusted && ctrlDone) return void ((ctrlDone = false), swallow(e))
+      if (e.isTrusted && turned) return void ((turned = false), swallow(e))
       if (e.isTrusted && byAlt) {
         byAlt = false
         swallow(e)
@@ -303,7 +310,7 @@ export function Picking() {
     document.addEventListener('pointercancel', giveUp, first)
     window.addEventListener('contextmenu', onMenu, first)
     // what goes with a press with Alt that opens the menu
-    for (const type of ['pointerup', 'mousedown', 'mouseup'] as const) window.addEventListener(type, (e) => byAlt && e.stopPropagation(), first)
+    for (const type of ['pointerup', 'mousedown', 'mouseup'] as const) window.addEventListener(type, (e) => byAlt && !drags && e.stopPropagation(), first)
     document.addEventListener('selectstart', onStart, first)
     document.addEventListener('dragstart', onStart, first)
     window.addEventListener('click', onClick, first)
