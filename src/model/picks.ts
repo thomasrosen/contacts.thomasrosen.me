@@ -1,5 +1,5 @@
 import type * as Y from 'yjs'
-import { getThing, isDeleted, kindOf } from './ops'
+import { getThing, isDeleted, isShell, kindOf } from './ops'
 import { KIND, type YProp, type YThing } from './schema'
 
 /*
@@ -46,7 +46,7 @@ export function livePicks(doc: Y.Doc, picks: string[], gone: (file: string) => b
     const { things: [thing], files: [file], entries: [entry] } = sortPicks([pick])
     if (file) return !gone(file)
     const t = getThing(doc, thing ?? entry?.thing)
-    return !!t && !isDeleted(t) && (!entry || !!entryOf(doc, entry))
+    return !!t && (!isDeleted(t) || isShell(t)) && (!entry || !!entryOf(doc, entry))
   })
 }
 

@@ -1,6 +1,6 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import * as Y from 'yjs'
-import { areasIn, createArea, setMember } from '@/model/areas/list'
+import { areasIn, changeArea, createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
 import { intoArea } from '@/model/areas/route'
 import { MAIN } from '@/model/areas/scope'
@@ -71,6 +71,8 @@ test('Einen Eintrag in einen weiteren Bereich legen: Wer nur dort ist, sieht ihn
   await account(ben.id, ben.name, mail, null)
   // an area with Ben in it, and a number of Mira that so far only the first area has
   const d = await device()
+  // without a name of its own it is called after whoever moderates it, which other tests change
+  changeArea(d.doc, MAIN, { name: 'Adressbuch' })
   const choir = createArea(d.doc, mira.id, { name })
   setMember(d.doc, choir, ben.id, 'read')
   addProp(d.doc, mira.id, getThing(d.doc, mira.id)!, 'tel', { value: tel })
@@ -96,7 +98,7 @@ test('Einen Eintrag in einen weiteren Bereich legen: Wer nur dort ist, sieht ihn
   await expect(page.getByRole('menuitemcheckbox', { name: 'Adressbuch' })).toBeDisabled()
   await page.getByRole('menuitemcheckbox', { name }).click()
   await page.keyboard.press('Escape')
-  const both = page.getByRole('button', { name: `Bereiche: Adressbuch, ${name}`, exact: true })
+  const both = page.getByRole('button', { name: `Bereiche: Adressbuch · ${name}`, exact: true })
   await expect(both.last()).toBeVisible()
 
   // Ben gets the number, and neither her name nor her e-mail address
@@ -127,10 +129,10 @@ test('Im Graphen durch Ziehen auswählen und das Ausgewählte in einen neuen Ber
     await expect(page.locator('[data-slot=choosing]')).toBeVisible()
     await page.mouse.up()
     // the menu of what was chosen opens where the mouse was let go
-    await expect(page.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' })).toBeVisible({ timeout: 2000 })
+    await expect(page.getByRole('menuitem', { name: 'Bereiche', exact: true })).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 40_000 })
   await expect(page.locator('[data-slot=choosing]')).toBeHidden()
-  await page.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' }).click()
+  await page.getByRole('menuitem', { name: 'Bereiche', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Neuer Bereich' }).click()
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name)
   // for a moment after a menu closed, taps do nothing (PersonActions.tsx)
@@ -156,11 +158,12 @@ test('Zwei Verbundene in einen Bereich legen: Die Verbindung kommt mit, außer m
   const mira = await newPerson('Mira'), ben = await newPerson('Ben'), names = [`Chor ${newName()}`, `Fest ${newName()}`]
   const d = await device(), [choir, party] = names.map((name) => createArea(d.doc, mira.id, { name })), link = addLink(d.doc, mira.id, mira.id, ben.id, 'knows')
   await d.close()
-  await openApp(page, mira.id, { open: { kind: 'things', ids: [mira.id] }})
+  // the newest first, so that both are in sight however many other tests made
+  await openApp(page, mira.id, { open: { kind: 'things', ids: [mira.id] }, ui: { filter: { ...EMPTY_FILTER, sort: 'created' } } })
   const row = (name: string) => page.locator('[data-picks=list]').getByText(name).last()
   for (const { name } of [mira, ben]) await row(name).click({ modifiers: ['Control'] })
   await row(ben.name).click({ button: 'right' })
-  await page.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' }).click()
+  await page.getByRole('menuitem', { name: 'Bereiche', exact: true }).click()
   const tick = page.getByRole('menuitemcheckbox', { name: /Verbindungen mitnehmen/ })
   await expect(tick).toBeChecked()
   // the menu stays open: with it into one area, without it into the other
@@ -175,6 +178,62 @@ test('Zwei Verbundene in einen Bereich legen: Die Verbindung kommt mit, außer m
       return at
     }, { timeout: 20_000 })
     .toEqual([[true, true], [true, false]])
+})
+
+test('Die Bereiche von mehreren: an- und abwählen, erst nach einem Moment oder beim Schließen gilt es, und die Hilfe steht darüber', async ({ page, isMobile }) => {
+  test.skip(isMobile)
+  test.setTimeout(60_000)
+  const mira = await newPerson('Mira'), ben = await newPerson('Ben'), names = [`Chor ${newName()}`, `Fest ${newName()}`]
+  const d = await device(), [choir, party] = names.map((name) => createArea(d.doc, mira.id, { name })), link = addLink(d.doc, mira.id, mira.id, ben.id, 'knows')
+  for (const id of [mira.id, ben.id, link]) addThingToArea(d.doc, mira.id, getThing(d.doc, id)!, choir)
+  addThingToArea(d.doc, mira.id, getThing(d.doc, ben.id)!, party)
+  await d.close()
+  const there = async () => {
+    const d = await device(), at = [mira.id, ben.id, link].map((id) => [choir, party].map((a) => Number(areasOf(getThing(d.doc, id)!).includes(a))).join(''))
+    await d.close()
+    return at.join(' ')
+  }
+  // the newest first, so that both are in sight however many other tests made
+  await openApp(page, mira.id, { open: { kind: 'things', ids: [mira.id] }, ui: { filter: { ...EMPTY_FILTER, sort: 'created' } } })
+  const row = (name: string) => page.locator('[data-picks=list]').getByText(name).last()
+  for (const { name } of [mira, ben]) await row(name).click({ modifiers: ['Control'] })
+  await row(ben.name).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Bereiche', exact: true }).click()
+  const [all, some] = names.map((name) => page.getByRole('menuitemcheckbox', { name })), is = (row: Locator, to: string) => expect(row).toHaveAttribute('aria-checked', to)
+  await is(all, 'true')
+  await is(some, 'mixed')
+  // a third click leaves it as it was, and nobody ever got anything of the clicks before
+  for (const to of ['true', 'false', 'mixed']) {
+    await some.click()
+    await is(some, to)
+  }
+  await page.waitForTimeout(1500)
+  expect(await there()).toBe('10 11 10')
+  // the help over the menu, which is still there when it is closed
+  await page.getByRole('menuitem', { name: 'Hilfe' }).last().click()
+  const help = page.getByRole('dialog', { name: 'Einträge in Bereichen' })
+  await expect(help).toBeVisible()
+  await help.getByRole('button', { name: 'Schließen' }).click()
+  await expect(help).toBeHidden()
+  await is(some, 'mixed')
+  // beside it closes only the help as well
+  await page.getByRole('menuitem', { name: 'Hilfe' }).last().click()
+  await page.mouse.click(5, 5)
+  await expect(help).toBeHidden()
+  await is(some, 'mixed')
+  await page.getByRole('menuitem', { name: 'Hilfe' }).last().click()
+  await page.keyboard.press('Escape')
+  await expect(help).toBeHidden()
+  await is(some, 'mixed')
+  // the first one after a moment, the second one as soon as the menu closes
+  await all.click()
+  await is(all, 'false')
+  await expect.poll(there, { timeout: 20_000 }).toBe('00 01 00')
+  await some.click()
+  await is(some, 'true')
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape')
+  await expect(some).toBeHidden()
+  await expect.poll(there, { timeout: 20_000 }).toBe('01 01 01')
 })
 
 test('Im Suchfeld nur einen Bereich zeigen: gewählt oder getippt', async ({ page, isMobile }) => {
@@ -213,6 +272,7 @@ test('In zwei Bereichen zugleich arbeiten: Neues steht in beiden, und vor dem er
   const mira = await newPerson('Mira'), name = `Chor ${newName()}`, given = `Neu${newName()}`
   const d = await device()
   setMember(d.doc, MAIN, mira.id, 'moderate')
+  changeArea(d.doc, MAIN, { name: 'Adressbuch' })
   const choir = createArea(d.doc, mira.id, { name })
   await d.close()
   await openApp(page, mira.id, { view: 'contacts' })
@@ -226,7 +286,7 @@ test('In zwei Bereichen zugleich arbeiten: Neues steht in beiden, und vor dem er
   await plus.click()
   await page.getByRole('menuitem', { name: 'Person', exact: true }).click()
   // nothing is entered yet: the sign says where it will go, and that can be changed
-  const sign = page.getByRole('button', { name: `Bereiche: Adressbuch, ${name}` }).last()
+  const sign = page.getByRole('button', { name: `Bereiche: Adressbuch · ${name}` }).last()
   await sign.click()
   await page.getByRole('menuitemcheckbox', { name: 'Adressbuch' }).click()
   await page.keyboard.press('Escape')
@@ -248,7 +308,7 @@ test('In zwei Bereichen zugleich arbeiten: Neues steht in beiden, und vor dem er
   await page.getByRole('menuitem', { name: 'Person', exact: true }).click()
   await page.getByPlaceholder('Vorname').fill(`${given}zwei`)
   await page.getByPlaceholder('Vorname').blur()
-  await expect(page.getByRole('button', { name: `Bereiche: Adressbuch, ${name}` }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: `Bereiche: Adressbuch · ${name}` }).first()).toBeVisible()
 })
 
 test('Einen Bereich löschen: Alles daraus liegt danach im anderen, auch das Foto und was offline noch dazukam', async ({ page }) => {

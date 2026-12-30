@@ -12,7 +12,7 @@ import { areasOfFile, askedMakers, docKind, isNote, mediaKind, sortTime, takenAt
 import { noisesOf, voicesOf } from '../model/voices'
 import { readMark } from '../model/mark'
 import { labelsOn } from '../model/mediaLabels'
-import { categoryOf, currentPhoto, dateVal, detailOf, dirRelative, displayName, getThing, historyOf, isDeleted, kindOf, linkEnded, linksOf, personSubInfo, propsOf, propValue, resolveWho, sortByPeriod, val, whoName, type Link } from '../model/ops'
+import { categoryOf, currentPhoto, dateVal, detailOf, dirRelative, displayName, getThing, historyOf, isDeleted, isShell, kindOf, linkEnded, linksOf, personSubInfo, propsOf, propValue, resolveWho, sortByPeriod, val, whoName, type Link } from '../model/ops'
 import { eventType, isYearly } from '../model/ownHolidays'
 import { partTitle, type Part } from '../model/placeLevels'
 import { addressesIn, insideOf, keptPlace, liesInOf, partOfThing, spotLiesIn } from '../model/placeParts'
@@ -196,7 +196,7 @@ export const mediaFor = async (c: Context, id: string) => (await c.library.all()
 
 /** Everything about one person, organisation, event, place, fact, thing or connection. */
 export async function everything(c: Context, id: string, t: YThing) {
-  const { doc } = c, kind = kindOf(t), stamp = { created: iso(t.get('createdAt')), createdBy: whoName(doc, t.get('createdBy')), changed: iso(t.get('updatedAt')), changedBy: whoName(doc, t.get('updatedBy')), trashed: isDeleted(t) }
+  const { doc } = c, kind = kindOf(t), stamp = { created: iso(t.get('createdAt')), createdBy: whoName(doc, t.get('createdBy')), changed: iso(t.get('updatedAt')), changedBy: whoName(doc, t.get('updatedBy')), trashed: isDeleted(t) && !isShell(t) }
   const facts = () => (reads(c, 'facts') ? factsOf(doc, id).map((f) => fact(c, f)) : undefined)
   if (kind === KIND.link) return { ...link(c, linkAt(id, t)), ...stamp }
   if (kind === KIND.event) return { ...event(c, id, t, true), sources: sources(c, t), facts: facts(), media: (await mediaFor(c, id)).map((m) => medium(c, m)), ...stamp }
@@ -235,7 +235,7 @@ export async function everything(c: Context, id: string, t: YThing) {
     portrait: reads(c, 'portraits') ? currentPhoto(t) : undefined,
     fields: reads(c, 'fields') ? propsOf(t).filter(([, p]) => str(p, 'key') in known).map(([pid, p]) => field(c, pid, p)) : undefined,
     labels: reads(c, 'fields') ? categoriesOf(doc, t).map((x) => filled({ field: x.propId, id: x.id, name: x.label, ...looks(x), from: x.start, to: x.end })) : undefined,
-    connections: reads(c, 'links') ? sortByPeriod(linksOf(doc, id)).filter((l) => nameOf(c, l.from === id ? l.to : l.from)).map((l) => link(c, l, id)) : undefined,
+    connections: reads(c, 'links') ? sortByPeriod(linksOf(doc, id, true)).filter((l) => nameOf(c, l.from === id ? l.to : l.from)).map((l) => link(c, l, id)) : undefined,
     experience: kind === KIND.person && reads(c, 'links') && reads(c, 'orgs') ? experienceGroups(doc, id).map((g) => ({ org: ref(c, g.org), entries: g.entries.map((e) => link(c, e.l, id)) })) : undefined,
     events: reads(c, 'events') ? eventsOf(doc, id).map(({ event: e, roles }) => filled({ id: e.id, name: val(e.t, 'title'), when: whenText(e), roles })) : undefined,
     facts: facts(),

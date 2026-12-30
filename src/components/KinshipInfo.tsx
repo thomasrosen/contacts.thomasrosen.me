@@ -47,7 +47,7 @@ export function KinshipInfo({ a, b }: { a: string; b: string }) {
   const ab = relationOf(doc, a, b), ba = relationOf(doc, b, a)
   const named = (r: Relation) => (r.kind === 'blood' || r.kind === 'inlaw' ? r.name : '')
   return (
-    <Group title={tr('kinship.title')}>
+    <Group help="family" title={tr('kinship.title')}>
       <div className="grid gap-1 px-3 py-2.5 text-sm">
         {ab.kind === 'partner' && <Both a={a} b={b} are={tr('kinship.couple')} />}
         {ab.kind === 'ex' && <Both a={a} b={b} are={tr('kinship.were-couple')} />}

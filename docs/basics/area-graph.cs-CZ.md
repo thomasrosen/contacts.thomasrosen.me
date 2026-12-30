@@ -5,11 +5,11 @@ see: areas, area-entries, area-files, graph, select
 ---
 # Oblasti v grafu
 
-Co jsou [oblasti](help:areas), stojí tam. Kdo je aspoň ve dvou oblastech, vidí je v grafu.
+Kdo je aspoň ve dvou [oblastech](help:areas) s obsahem, vidí je v grafu.
 
 ## Rámečky
 
-Každá oblast je rámeček ve své barvě, s názvem uprostřed horní čáry (dolní, když horní není vidět). V něm stojí ti, jejichž jméno v oblasti leží. Kdo je ve dvou oblastech, stojí tam, kde se rámečky překrývají. Rámeček má i prázdná oblast. Čáry mezi osobami vedou přes rámečky. Rámeček oblasti, ve které jsi jen ty a kterou moderuješ, je bledý.
+Každá oblast je rámeček ve své barvě, s názvem uprostřed horní čáry (dolní, když horní není vidět). V něm stojí ti, jejichž jméno v oblasti leží. Kdo je ve dvou oblastech, stojí tam, kde se rámečky překrývají. Oblast bez obsahu rámeček nemá. Vede-li vazba k někomu, o kom nesmíš nic vidět, stojí tam prázdný kruh ([Vazby v oblastech](help:area-links)). Čáry mezi osobami vedou přes rámečky. Rámeček oblasti, ve které jsi jen ty a kterou moderuješ, je bledý.
 
 Ikona vlevo od názvu říká, co tam smíš: oko číst, tužka upravovat, štít moderovat. Když na název ukážeš myší, uvidíš, kdo v oblasti je. Kliknutí na něj otevře její nastavení.
 
@@ -17,7 +17,7 @@ Pod „Možnosti zobrazení“ > „Oblasti“ lze každou oblast vypnout a zapn
 
 ## Výběr více najednou
 
-Táhni myší po pozadí: všechny osoby, fotky, soubory a další věci v obdélníku jsou vybrané. Po puštění se otevře nabídka pro všechny, s „Přidat do oblasti“ a „Nová oblast“. Co ještě jde, je ve [Výběru](help:select).
+Táhni myší po pozadí: všechny osoby, fotky, soubory a další věci v obdélníku jsou vybrané. Po puštění se otevře nabídka pro všechny, s „Oblasti“ pro vložení i vyjmutí. Co ještě jde, je ve [Výběru](help:select).
 
 Stejně to jde v rodokmenech a organizačních schématech. Výřez tam posouváš dvěma prsty, kolečkem myši nebo prostředním tlačítkem. Na mapě myš posouvá mapu: tam táhneš obdélník se stisknutým Shiftem.
 
@@ -27,7 +27,7 @@ Kliknutí pravým tlačítkem na pozadí otevře nabídku „Přidat“. Leží-
 
 ## Fotky, události a další
 
-Co [graf](help:graph) ukazuje kromě osob (fotky, soubory, poznámky, události, místa, fakta, věci), stojí v rámečku svých oblastí. Kliknutí pravým tlačítkem na fotku nebo soubor nabídne „Přidat do oblasti“.
+Co [graf](help:graph) ukazuje kromě osob (fotky, soubory, poznámky, události, místa, fakta, věci), stojí v rámečku svých oblastí. Kliknutí pravým tlačítkem na fotku nebo soubor nabídne „Oblasti“.
 
 ## Co nejde
 

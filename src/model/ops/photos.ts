@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
 import type { YThing } from '../schema'
-import { stamp } from './things'
+import { isShell, stamp } from './things'
 
 // ---------------------------------------------------------------- photos
 
@@ -27,6 +27,8 @@ export function photosOf(t: YThing | undefined): PhotoInfo[] {
     .sort((a, b) => b.addedAt - a.addedAt)
 }
 export const currentPhoto = (t: YThing | undefined) => {
+  // the picture stands at the object itself, which everybody has
+  if (isShell(t)) return undefined
   const id = t?.get('photo') as string | undefined
   const m = (t?.get('photos') as Y.Map<Y.Map<unknown>> | undefined)?.get(id ?? '')
   return id && m && !m.get('deletedAt') ? id : undefined

@@ -244,7 +244,7 @@ function Grid({ things }: { things: string[] }) {
 function PhotoOptions() {
   const squares = useUi((u) => u.photoSquares), stacks = useStackChanges()
   return (
-    <ViewOptions changed={[squares, ...stacks.changed]} onReset={() => (stacks.reset(), useUi.getState().set({ photoSquares: false }))}>
+    <ViewOptions help="photos" changed={[squares, ...stacks.changed]} onReset={() => (stacks.reset(), useUi.getState().set({ photoSquares: false }))}>
       <OptionGroup>
         <SwitchRow label={tr('photos.crop-square')} checked={squares} onChange={(photoSquares) => useUi.getState().set({ photoSquares })} />
         <StackRows />

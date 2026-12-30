@@ -254,7 +254,7 @@ export function ServerList({ servers, again, onOpen }: { servers: Servers; /** w
   // it stays open when it is not signed out any more, to say so
   useEffect(() => void (wanted && setAsking(wanted)), [wanted])
   return (
-    <Group title={tr('syncOverview.servers')}>
+    <Group help="servers" title={tr('syncOverview.servers')}>
       {rows.map((r) => {
         const Icon = r.icon, full = total(r.space)
         const sub = [r.own === 'computer' && r.name !== tr('desktop.this-computer') && tr('desktop.this-computer'), !r.fault && (r.note ?? tr(r.own === 'computer' ? 'desktop.running' : r.on ? 'servers.on' : 'servers.off')), r.seen && tr('servers.last-there', { when: fmtTime(r.seen) })].filter(Boolean).join(' · ')

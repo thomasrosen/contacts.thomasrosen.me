@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { GlassButton } from './glass/GlassButton'
 import { roundButton } from './MainViewSwitch'
 import { TopFade } from './TopFade'
+import { HelpButton } from './Help'
 
 /**
  * A big dialog in the style of iOS sheets (Mail, Shortcuts): a header with round buttons left and
@@ -36,15 +37,18 @@ export function SheetDialog({ open = true, onOpenChange, label, foot, className,
 }
 
 /** X · title and subtitle · action. The title can open something (e.g. the list on phones). */
-export function SheetHeader({ left, title, subtitle, onTitleClick, right }: { left?: ReactNode; title: ReactNode; subtitle?: ReactNode; onTitleClick?: () => void; right?: ReactNode }) {
+export function SheetHeader({ left, title, subtitle, help, onTitleClick, right }: { /** the document that explains it: at the right if there is nothing else, or next to the title */ help?: string; left?: ReactNode; title: ReactNode; subtitle?: ReactNode; onTitleClick?: () => void; right?: ReactNode }) {
   return (
     <div className="grid h-17 shrink-0 grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2 px-3">
       {left ?? <span />}
-      <button className="min-w-0 text-center" onClick={onTitleClick} disabled={!onTitleClick}>
-        <span className="block truncate text-lg/6 font-semibold">{title}</span>
-        {subtitle && <span className="block truncate text-xs text-muted-foreground">{subtitle}</span>}
-      </button>
-      {right ?? <span />}
+      <div className="flex min-w-0 items-center justify-center gap-1">
+        <button className="min-w-0 text-center" onClick={onTitleClick} disabled={!onTitleClick}>
+          <span className="block truncate text-lg/6 font-semibold">{title}</span>
+          {subtitle && <span className="block truncate text-xs text-muted-foreground">{subtitle}</span>}
+        </button>
+        {help && right && <HelpButton id={help} />}
+      </div>
+      {right || (help ? <HelpButton id={help} size="lg" className="justify-self-end" /> : <span />)}
     </div>
   )
 }

@@ -96,6 +96,7 @@ function InboxPage() {
           </RoundButton>
         }
         title={tr('inbox.title')}
+        help="tidy-up"
       />
       <div className="min-h-0 flex-1 overflow-y-auto pb-8">
         <SignedOutGroup />

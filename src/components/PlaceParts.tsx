@@ -14,6 +14,7 @@ import { fieldBox } from './Grouped'
 import { Mark } from './Mark'
 import { PlaceSign } from './PlaceSign'
 import { Input } from './ui/input'
+import { MenuHelp } from './Help'
 
 /** What a category is shown with (Mark.tsx), as large as an avatar; a pin while there is none. A place itself: PlaceSign. */
 export function MarkTile({ mark = '', size = 36, className }: { mark?: string; size?: number; className?: string }) {
@@ -104,6 +105,7 @@ export function CategoryPicker({ use, exclude, onPick, className, children }: { 
         <MenuItem onClick={() => openCategories(use)}>
           <Settings2 /> {tr('placeParts.labels-manage')}
         </MenuItem>
+        <MenuHelp id="labels" />
       </DropdownMenuContent>
     </DropdownMenu>
   )

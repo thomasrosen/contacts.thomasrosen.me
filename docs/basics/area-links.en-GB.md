@@ -6,9 +6,13 @@ see: area-entries, areas, connections, labels
 ---
 # Connections in Areas
 
-Putting people or organisations into an area takes their [connections](help:connections) along: between everyone who is in the area then. “Take connections along” stands above the areas and is always ticked. Without the tick they stay where they are. Whoever is taken out of an area takes their connections there with them.
+A [connection](help:connections) belongs to two sides. With everything entered about it, it lies in the areas of both sides.
 
-An AI takes them along with `add_to_area` as well, unless it says `connections: false`, and is told which they were. It puts several people in one after the other.
+- Putting a person or organisation into an area takes all of their connections along. “Take connections along” stands below the areas and is always ticked. Without the tick they stay where they are.
+- If the other side is not in the area, the connection reaches into it: one sees that it is there and what is entered about it, but not to whom it leads. In the graph it ends at an empty circle.
+- When somebody is taken out, the connection stays as long as the other side is still in the area. Only what is entered about the person taken out is gone. When somebody enters something about them there again, the empty circle fills.
+
+An AI takes them along with `add_to_area` as well, unless it says `connections: false`, and is told which they were.
 
 ## Labels
 

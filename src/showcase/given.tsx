@@ -199,6 +199,10 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
 
   // ---- lines and groups
   'Help#HelpButton': () => ({ id: 'transcripts' }),
+  'Help#HelpFoot': () => ({ id: 'search' }),
+  'Help#HelpTitle': null,
+  'Help#HelpWindow': null,
+  'Help#MenuHelp': null,
   'Help#HelpRow': () => ({ help: helpOf('transcripts')! }),
   'Help#HelpPage': () => ({ id: 'transcripts' }),
   'Help#HelpText': () => ({ text: helpOf('transcripts')!.text }),
@@ -212,7 +216,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'Areas#AreasDialog': null,
   'AreaAll#AreaAll': () => ({ id: 'familie', way: 'move' as const, onNew: () => {}, onDone: () => {} }),
   'AreaAll#AreaAllRows': () => ({ id: 'familie', onOpen: () => {} }),
-  'AreaPicker#AreaPicker': () => ({ areas: [MAIN, 'familie'], add: () => {}, takeOut: () => {}, mayTakeOut: () => true }),
+  'AreaPicker#AreaPicker': () => ({ item: { areas: [MAIN, 'familie'], mayTakeOut: () => true }, apply: () => {} }),
   'AreaPicker#EntryAreas': (s) => ({ prop: propsOf(getThing(s.sync.doc, 'mira'), 'tel')[0][1] }),
   'AreaPicker#ThingAreas': (s) => ({ thing: getThing(s.sync.doc, 'mira') }),
   'AreaPicker#MediaAreas': () => ({ media: { ...mediaOf('photo-1')!, props: { ...mediaOf('photo-1')!.props, areas: [MAIN, 'familie'] } } }),

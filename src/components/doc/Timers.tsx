@@ -16,6 +16,7 @@ import { showPhoto } from '../photo/open'
 import { allowSound, ring, stopRinging } from './ring'
 import { TimerPill, toggleTimer } from './TimerPill'
 import { useWriting } from './writing'
+import { HelpButton } from '../Help'
 
 /*
  * The timers that run, above the search, whatever is open: the same pills as in the text (TimerPill). A tap
@@ -78,6 +79,7 @@ function TimerWindow({ spot, now }: { spot: Spot; now: number }) {
             <X />
           </RoundButton>
         </span>
+        <HelpButton id="timers" size="lg" className="absolute top-3 right-3" />
         <span className="relative mt-3 flex size-48 items-center justify-center">
           <Ring part={Math.min(1, Math.max(0, left / (t ?? spot).seconds / 1000))} className="absolute inset-0 size-full" />
           <span role="timer" className={cn('text-4xl font-semibold tabular-nums', t && !runs && 'opacity-50')}>{t ? leftText(t, now) : stampText(spot.seconds)}</span>

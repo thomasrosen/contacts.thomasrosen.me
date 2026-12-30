@@ -327,7 +327,7 @@ export function GuideSource({ guide }: { guide: Guide }) {
   // what is not a file of the library, as it is written
   const words = sourcesInGuide(guide).reduceRight((text, s) => (s.ids.every((id) => mediaOf(id)) ? text.slice(0, s.from) + text.slice(s.to) : text), guide.source).replace(/^[\s,;]+|[\s,;]+$/g, '')
   return (
-    <Group title={tr('common.source')}>
+    <Group help="recipes" title={tr('common.source')}>
       {files.map((x) => (
         <ListRow key={x.id} onClick={(e) => open(x.id, files.map((f) => f.id), e.currentTarget.querySelector<HTMLElement>('[data-media]') ?? undefined)}>
           <span data-media={x.id} className="shrink-0 overflow-hidden rounded-md">

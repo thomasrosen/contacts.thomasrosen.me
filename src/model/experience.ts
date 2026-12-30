@@ -33,7 +33,7 @@ const byStart = (a: Link, b: Link) => {
  * without another next to it stays on its own. A group stands where its newest entry does.
  */
 export function experienceGroups(doc: Y.Doc, person: string): ExperienceGroup[] {
-  const entries = linksOf(doc, person).flatMap((l): ExperienceEntry[] => {
+  const entries = linksOf(doc, person, true).flatMap((l): ExperienceEntry[] => {
     const org = l.from === person ? l.to : l.from
     return kindOf(getThing(doc, org)) === KIND.org ? [{ org, l }] : []
   })

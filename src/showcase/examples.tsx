@@ -24,6 +24,7 @@ import { IconButton } from '@/components/IconButton'
 import { PersonContextMenu } from '@/components/PersonActions'
 import { AreaSign } from '@/components/AreaSign'
 import { AREA_COLORS } from '@/model/areas/list'
+import { MenuHelp } from '@/components/Help'
 import { ThingAvatar } from '@/components/ThingAvatar'
 import { CalendarFilter } from '@/components/CalendarFilter'
 import { MapOptions } from '@/components/MapOptions'
@@ -89,6 +90,7 @@ function Items() {
       <MenuCheckboxItem checked={on} onCheckedChange={setOn}><Heart /> Favorit</MenuCheckboxItem>
       <MenuSeparator />
       <MenuItem variant="destructive"><Trash /> Löschen</MenuItem>
+      <MenuHelp id="select" />
     </>
   )
 }
@@ -333,8 +335,8 @@ export const EXAMPLES: Record<string, () => ReactNode> = {
     )
     return (
       <Cases>
-        <Case name="ViewOptions"><ViewOptions changed={[]} onReset={() => {}}>{badges}</ViewOptions></Case>
-        <Case name="changed"><ViewOptions changed={[true, 2]} onReset={() => {}}>{badges}</ViewOptions></Case>
+        <Case name="ViewOptions"><ViewOptions help="graph" changed={[]} onReset={() => {}}>{badges}</ViewOptions></Case>
+        <Case name="changed"><ViewOptions help="graph" changed={[true, 2]} onReset={() => {}}>{badges}</ViewOptions></Case>
         <Case name="PickBadge">{badges}</Case>
       </Cases>
     )

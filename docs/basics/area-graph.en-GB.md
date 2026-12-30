@@ -5,11 +5,11 @@ see: areas, area-entries, area-files, graph, select
 ---
 # Areas in the Graph
 
-What [areas](help:areas) are is said there. Whoever is in at least two areas sees them in the graph.
+Whoever is in at least two [areas](help:areas) with something in them sees them in the graph.
 
 ## Frames
 
-Every area is a frame in its colour, with its name in the middle of the upper line (of the lower one when the upper one is out of sight). In it stand those whose name lies in the area. Whoever is in two areas stands where the frames overlap. An empty area has a frame, too. Lines between people cross the frames. The frame of an area that only you are in and that you moderate is pale.
+Every area is a frame in its colour, with its name in the middle of the upper line (of the lower one when the upper one is out of sight). In it stand those whose name lies in the area. Whoever is in two areas stands where the frames overlap. An area with nothing in it has no frame. If a connection leads to somebody of whom you may see nothing, an empty circle stands there ([connections in areas](help:area-links)). Lines between people cross the frames. The frame of an area that only you are in and that you moderate is pale.
 
 The icon to the left of the name says what you may do there: eye read, pencil edit, shield moderate. Pointing at the name with the mouse shows who is in the area. A click on it opens its settings.
 
@@ -17,7 +17,7 @@ Under “View Options” > “Areas” every area can be switched off and on. Wh
 
 ## Selecting several
 
-Drag with the mouse on the background: all people, photos, files and other things in the rectangle are selected. On release the menu for all of them opens, with “Add to Area” and “New Area”. What else works is under [Selecting](help:select).
+Drag with the mouse on the background: all people, photos, files and other things in the rectangle are selected. On release the menu for all of them opens, with “Areas” to put them in or take them out. What else works is under [Selecting](help:select).
 
 It works the same in family trees and org charts. There you move the view with two fingers, the mouse wheel or the middle mouse button. On the map the mouse moves the map: there you drag the rectangle while holding Shift.
 
@@ -27,7 +27,7 @@ A right click on the background opens the menu “Add”. If frames lie there, n
 
 ## Photos, Events and More
 
-What the [graph](help:graph) shows besides people (photos, files, notes, events, places, facts, things) stands in the frame of its areas. A right click on a photo or file offers “Add to Area”.
+What the [graph](help:graph) shows besides people (photos, files, notes, events, places, facts, things) stands in the frame of its areas. A right click on a photo or file offers “Areas”.
 
 ## What does not work
 

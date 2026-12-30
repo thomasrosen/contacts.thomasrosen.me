@@ -6,7 +6,7 @@ see: areas, area-entries, area-graph, ai
 ---
 # Bereich verschieben und löschen
 
-Was [Bereiche](help:areas) sind, steht dort. Hier geht es um alles, was in einem Bereich liegt, auf einmal.
+Hier geht es um alles, was in einem [Bereich](help:areas) liegt, auf einmal.
 
 Einstellungen > „Bereiche“ > einen Bereich öffnen. Unter „Alles in diesem Bereich“ steht, was geht. Danach wählst du, wohin. Vorher ist zu sehen, wie viel es ist, wer es danach auch sieht und wer nicht mehr.
 

@@ -5,6 +5,7 @@ import { useState, type MouseEvent, type ReactNode, type SyntheticEvent } from '
 import { GlassButton } from '@/components/glass/GlassButton'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
+import { HelpButton, HelpFoot } from './Help'
 
 /*
  * How a view shows what it has: which kinds, in what order, how large. Each view has the button for it where its
@@ -19,7 +20,7 @@ const own = { onPointerDown: stop, onPointerMove: stop, onPointerUp: stop, onCon
  * The button with the layers, and its window. `changed`: what is not as it was at first, each `true` or how many of a
  * kind; the button says how much that is, and `onReset` takes all of it back. `beside`: it stands in a column at the right.
  */
-export function ViewOptions({ changed, onReset, beside, className, children }: { changed: (boolean | number)[]; onReset: () => void; beside?: boolean; className?: string; children: ReactNode | ((close: () => void) => ReactNode) }) {
+export function ViewOptions({ changed, onReset, beside, help, className, children }: { /** the document that explains the view */ help: string; changed: (boolean | number)[]; onReset: () => void; beside?: boolean; className?: string; children: ReactNode | ((close: () => void) => ReactNode) }) {
   const [open, setOpen] = useState(false), { compact } = useApp()
   // a phone has no room for it next to the column
   const left = beside && !compact
@@ -46,6 +47,7 @@ export function ViewOptions({ changed, onReset, beside, className, children }: {
             )}
           </div>
           <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain px-2.5 pb-3">{typeof children === 'function' ? children(() => setOpen(false)) : children}</div>
+          <HelpFoot id={help} />
         </div>
       </PopoverContent>
     </Popover>
@@ -55,10 +57,15 @@ export function ViewOptions({ changed, onReset, beside, className, children }: {
 /** Rows that can be pressed anywhere, each on a ground of its own, so that one sees it. */
 export const pressRows = 'grid gap-1 [&>*]:rounded-xl [&>*]:bg-foreground/[0.07] [&>*]:transition-colors [&>*]:hover:bg-foreground/[0.13]'
 /** Some that belong together. `badges`: a cloud of PickBadge instead of rows. */
-export function OptionGroup({ title, badges, children }: { title?: string; badges?: boolean; children: ReactNode }) {
+export function OptionGroup({ title, help, badges, children }: { title?: string; /** the document that explains just this */ help?: string; badges?: boolean; children: ReactNode }) {
   return (
     <section>
-      {title && <h3 className="px-1.5 pb-1.5 text-xs font-medium text-muted-foreground">{title}</h3>}
+      {title && (
+        <div className="flex items-center gap-1 px-1.5 pb-1.5">
+          <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+          {help && <HelpButton id={help} size="sm" className="-my-1" />}
+        </div>
+      )}
       <div className={badges ? 'flex flex-wrap gap-1.5' : pressRows}>{children}</div>
     </section>
   )

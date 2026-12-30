@@ -20,7 +20,7 @@ export function DocumentsGroup({ id }: { id: string }) {
   const list = documentsWith(doc, id)
   if (!list.length && read) return null
   return (
-    <Group title={tr('common.documents')}>
+    <Group help="documents" title={tr('common.documents')}>
       {list.slice(0, all ? undefined : 5).map((m) => (
         <button key={m.id} data-pick={filePick(m.id)} className={addRowClass} onClick={() => openDocument(m)}>
           <DocThumb m={m} className="size-9 shrink-0 rounded-md" />

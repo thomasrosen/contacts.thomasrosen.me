@@ -11,12 +11,13 @@ import { getThing, kindOf } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { useUsageLoaded } from '@/model/usage'
 import { useUi } from '@/state/ui'
-import { Group } from '../Grouped'
+import { Group, useReadOnly } from '../Grouped'
 import { useListFind } from '../ListFind'
 import { FactSortButton } from '../SortButton'
 import { FactInput } from './FactInput'
 import { useFactEdit } from './FactEdit'
 import { FactRow, useNewFact } from './parts'
+import { HelpButton } from '../Help'
 
 const FIRST = 5
 /** What the facts can be narrowed down by, when they name it. */
@@ -25,7 +26,7 @@ const SEARCHED: string[] = [KIND.person, KIND.org, KIND.place, KIND.event, KIND.
 
 /** Writing a fact down on the page of somebody or something, and those that matter most now; the others are in the list of all. */
 export function FactsSection({ on }: { /** its id; two of them: what is about both */ on: string[] }) {
-  const { doc, user } = useApp()
+  const { doc, user } = useApp(), read = useReadOnly()
   const { add, fresh, onTop } = useNewFact(), edited = useFactEdit((s) => s.id), sort = useUi((u) => u.factOrder)
   const version = useDocVersion(doc, { throttleMs: 150 }), usage = useUsageLoaded()
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -39,7 +40,10 @@ export function FactsSection({ on }: { /** its id; two of them: what is about bo
     <>
       <div className="mx-6 mb-1 flex items-center justify-between gap-3">
         <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{tr('common.facts')}</h3>
-        {facts.length > 1 && <span className="flex shrink-0 items-center gap-2"><FactSortButton />{find.button}</span>}
+        <span className="flex shrink-0 items-center gap-2">
+          {facts.length > 1 && <><FactSortButton />{find.button}</>}
+          {!read && <HelpButton id="facts" size="sm" />}
+        </span>
       </div>
       {/* one field at a time */}
       {find.open ? <div className="mx-3">{find.field}</div> : <FactInput placeholder={tr('common.fact-add')} onSubmit={(d) => add({ ...d, on })} />}

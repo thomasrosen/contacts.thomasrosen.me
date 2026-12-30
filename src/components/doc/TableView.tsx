@@ -19,7 +19,7 @@ import { Segmented } from '../calendar/segmented'
 import { useComments } from '../comments/spots'
 import { newComment, showComments } from '../comments/commenting'
 import { useReadOnly } from '../Grouped'
-import { HelpButton } from '../Help'
+import { HelpButton, MenuHelp } from '../Help'
 import { ThingIcon } from '../photo/things'
 import { Loading } from './DocumentPage'
 import type { TextEditorProps } from './TextEditor'
@@ -360,6 +360,7 @@ function Rows({ m, table, info, filters, span, setColumn, setHeader, onChanged, 
               <MenuCheckboxItem checked={info.header} onCheckedChange={setHeader}>
                 {tr('tableView.first-row-names')}
               </MenuCheckboxItem>
+              <MenuHelp id="tables" />
             </DropdownMenuContent>
           </DropdownMenu>
         ))}

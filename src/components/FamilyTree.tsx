@@ -300,7 +300,7 @@ export function FamilyTree() {
         </div>
         <Controls
           options={
-            <ViewOptions beside changed={TREE_OPTIONS.map((k) => shows(k) !== (DEFAULT_TREE_OPTIONS[k] !== false))} onReset={() => set({ treeOptions: DEFAULT_TREE_OPTIONS })}>
+            <ViewOptions help="family" beside changed={TREE_OPTIONS.map((k) => shows(k) !== (DEFAULT_TREE_OPTIONS[k] !== false))} onReset={() => set({ treeOptions: DEFAULT_TREE_OPTIONS })}>
               {(close) => (
                 <>
                   <OptionGroup title={tr('viewOptions.show')}>

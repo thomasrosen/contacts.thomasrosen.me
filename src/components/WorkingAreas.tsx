@@ -3,11 +3,13 @@ import { useApp } from '@/context'
 import { chooseWorking, useWorking, working } from '@/hooks/useAreas'
 import { useDocVersion } from '@/hooks/useY'
 import { tr } from '@/i18n'
-import { areasIn } from '@/model/areas/list'
+import { areasToPick } from '@/model/areas/content'
 import { mayWrite } from '@/model/areas/rights'
 import { atLeast } from '@/model/areas/scope'
+import { fileAreas } from '@/model/mediaStore'
 import { AreaLine, readNote } from './AreaLine'
 import { AreaSign } from './AreaSign'
+import { MenuHelp } from './Help'
 
 /*
  * "Neues kommt in": the areas whoever looks is working in. What is made new and belongs to nobody yet goes to
@@ -19,7 +21,7 @@ export function useWorkingAreas() {
   const { doc } = useApp()
   useDocVersion(doc)
   useWorking()
-  const mine = areasIn(doc), all = mine.filter((a) => mayWrite(doc, a.id) && atLeast(a.right, 'write')), now = working(doc)
+  const mine = areasToPick(doc, fileAreas()), all = mine.filter((a) => mayWrite(doc, a.id) && atLeast(a.right, 'write')), now = working(doc)
   return { all, now, chosen: all.filter((a) => now.includes(a.id)), /** those that are only read: listed, never chosen */ rest: mine.filter((a) => !all.includes(a)) }
 }
 
@@ -47,6 +49,7 @@ export function WorkingAreasMenu() {
       </MenuSubTrigger>
       <MenuSubContent className="w-60">
         <WorkingChoices />
+        <MenuHelp id="area-entries" />
       </MenuSubContent>
     </MenuSub>
   )

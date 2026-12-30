@@ -63,7 +63,7 @@ export function mergeThings(doc: Y.Doc, user: string, ids: string[]) {
         core.set(target, true)
         core.delete(sid)
       }
-      for (const l of linksOf(doc, sid)) {
+      for (const l of linksOf(doc, sid, true)) {
         const other = l.from === sid ? l.to : l.from
         softDeleteThing(doc, user, l.id)
         if (other === target || sources.includes(other)) continue

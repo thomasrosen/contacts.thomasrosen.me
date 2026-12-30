@@ -78,8 +78,8 @@ export function matchesName(t: YThing, query: string) {
   return propsOf(t).some(([, p]) => NAME_KEYS.includes(p.get('key') as string) && propValue(p).toLowerCase().includes(q))
 }
 
-export const filteredLinks = (doc: Y.Doc, filter: Filter): Link[] =>
-  liveLinks(doc).filter((l) => !filter.categories.length || filter.categories.includes(l.category))
+export const filteredLinks = (doc: Y.Doc, filter: Filter, shells = false): Link[] =>
+  liveLinks(doc, shells).filter((l) => !filter.categories.length || filter.categories.includes(l.category))
 
 const ids = (f: Filter, k: TokenKind) => f.tokens.filter((t) => t.k === k).map((t) => t.id)
 /** The chosen labels people and organisations can have; those for photos only narrow down photos. */

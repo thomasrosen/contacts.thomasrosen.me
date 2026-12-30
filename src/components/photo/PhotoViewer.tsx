@@ -24,7 +24,7 @@ import { newComment } from '../comments/commenting'
 import { clearMarks, editSpot, isPersonLink, markUnnamed, nameLink, setMarks, spotAt, useMarks } from './marks'
 import { HerePill, useHere } from './Here'
 import { originOf, revealPhoto, takeOrigin, tileOf } from './open'
-import { AddToAreaMenu } from '../AreaPicker'
+import { AreasMenu } from '../AreaPicker'
 import { PhotoPanel } from './PhotoPanel'
 import { useWords, withFingers } from './PictureText'
 import { ProfilePhotoItem } from './ProfilePhotoItem'
@@ -38,6 +38,7 @@ import { REST, SMALL, LARGE, fitWidth, fly, rectOf, frames, calm, HERO, EASE, ty
 import { Slide } from './PhotoSlide'
 import { ViewerStrip } from './ViewerStrip'
 import { photoGestures } from './photoGestures'
+import { MenuHelp } from '../Help'
 
 /*
  * One photo, big, over whatever view it was opened from: it grows out of where it was small and
@@ -515,11 +516,12 @@ function Viewer({ id }: { id: string }) {
         </>
       )}
       {only && <ProfilePhotoItem m={m} id={only} onFail={setFailed} />}
-      {!m.deletedAt && <AddToAreaMenu files={[id]} />}
+      {!m.deletedAt && <AreasMenu files={[id]} />}
       {(sends || turns || only) && <MenuSeparator />}
       <MenuItem variant={m.deletedAt ? 'default' : 'destructive'} onClick={remove}>
         {m.deletedAt ? <ArchiveRestore /> : <Trash />} {m.deletedAt ? tr('common.restore') : tr('common.delete')}
       </MenuItem>
+      <MenuHelp id="photos" />
     </DropdownMenuContent>
   )
   return (
@@ -627,6 +629,7 @@ function Viewer({ id }: { id: string }) {
               </>
             )}
           </MenuGroup>
+          <MenuHelp id="faces" />
         </ContextMenuContent>
       </ContextMenu>
       {failed && (

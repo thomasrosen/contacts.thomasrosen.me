@@ -6,9 +6,13 @@ see: area-entries, areas, connections, labels
 ---
 # Conexiones en áreas
 
-Al poner personas u organizaciones en un área se llevan sus [conexiones](help:connections): entre quienes estén entonces en el área. “Llevar también las conexiones” está encima de las áreas y siempre viene marcado. Sin la marca se quedan donde están. A quien se saca de un área le acompañan sus conexiones de allí.
+Una [conexión](help:connections) pertenece a dos lados. Con todo lo anotado en ella, está en las áreas de ambos lados.
 
-Una IA también las lleva con `add_to_area`, salvo con `connections: false`, y se le dice cuáles fueron. A varias personas las pone una tras otra.
+- Al poner una persona u organización en un área se llevan todas sus conexiones. “Llevar también las conexiones” está debajo de las áreas y siempre viene marcado. Sin la marca se quedan donde están.
+- Si el otro lado no está en el área, la conexión asoma en ella: se ve que existe y qué hay anotado en ella, pero no a quién lleva. En el grafo termina en un círculo vacío.
+- Al sacar a alguien, la conexión se queda mientras el otro lado siga en el área. Solo desaparece lo anotado sobre la persona sacada. Si alguien vuelve a anotar algo sobre ella allí, el círculo vacío se llena.
+
+Una IA también las lleva con `add_to_area`, salvo con `connections: false`, y se le dice cuáles fueron.
 
 ## Categorías
 

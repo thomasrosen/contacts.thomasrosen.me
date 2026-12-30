@@ -5,11 +5,11 @@ see: areas, area-entries, area-files, graph, select
 ---
 # Áreas en el grafo
 
-Qué son las [áreas](help:areas) se explica allí. Quien está en al menos dos áreas las ve en el grafo.
+Quien está en al menos dos [áreas](help:areas) con contenido las ve en el grafo.
 
 ## Marcos
 
-Cada área es un marco de su color, con su nombre en el centro de la línea superior (de la inferior si la superior no se ve). Dentro están aquellas personas cuyo nombre está en el área. Quien está en dos áreas aparece donde los marcos se solapan. Un área vacía también tiene marco. Las líneas entre personas cruzan los marcos. El marco de un área en la que solo estás tú y que moderas es pálido.
+Cada área es un marco de su color, con su nombre en el centro de la línea superior (de la inferior si la superior no se ve). Dentro están aquellas personas cuyo nombre está en el área. Quien está en dos áreas aparece donde los marcos se solapan. Un área sin contenido no tiene marco. Si una conexión lleva a alguien de quien no puedes ver nada, hay allí un círculo vacío ([Conexiones en áreas](help:area-links)). Las líneas entre personas cruzan los marcos. El marco de un área en la que solo estás tú y que moderas es pálido.
 
 El icono a la izquierda del nombre dice qué puedes hacer allí: ojo leer, lápiz editar, escudo moderar. Al señalar el nombre con el ratón se ve quién está en el área. Un clic en él abre sus ajustes.
 
@@ -17,7 +17,7 @@ En “Visualización” > “Áreas”, cada área se puede desactivar y activar
 
 ## Seleccionar varias
 
-Arrastra con el ratón sobre el fondo: quedan seleccionadas todas las personas, fotos, archivos y demás cosas del rectángulo. Al soltar se abre el menú para todo, con “Añadir a un área” y “Área nueva”. Lo demás está en [Seleccionar](help:select).
+Arrastra con el ratón sobre el fondo: quedan seleccionadas todas las personas, fotos, archivos y demás cosas del rectángulo. Al soltar se abre el menú para todo, con “Áreas” para ponerlo dentro o sacarlo. Lo demás está en [Seleccionar](help:select).
 
 Funciona igual en árboles genealógicos y organigramas. Allí mueves el encuadre con dos dedos, la rueda del ratón o el botón central. En el mapa el ratón mueve el mapa: allí arrastras el rectángulo manteniendo Mayúsculas.
 
@@ -27,7 +27,7 @@ Un clic derecho en el fondo abre el menú “Añadir”. Si allí hay marcos, la
 
 ## Fotos, eventos y más
 
-Lo que el [grafo](help:graph) muestra además de personas (fotos, archivos, notas, eventos, lugares, hechos, cosas) está en el marco de sus áreas. Un clic derecho en una foto o un archivo ofrece “Añadir a un área”.
+Lo que el [grafo](help:graph) muestra además de personas (fotos, archivos, notas, eventos, lugares, hechos, cosas) está en el marco de sus áreas. Un clic derecho en una foto o un archivo ofrece “Áreas”.
 
 ## Lo que no se puede
 

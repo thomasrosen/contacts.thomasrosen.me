@@ -2,13 +2,14 @@ import { tr } from '@/i18n'
 import { Loader } from '@/components/icons'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader } from '@/components/ui/dialog'
 import { bytes } from '@/components/photo/format'
 import { useApp } from '@/context'
 import { geoStats, useGeoVersion } from '@/model/geoCache'
 import { type GeoKind, type GeoTarget } from '@/model/geoData'
 import { cancelGeoLoading, loadPlaces, onGeoProgress, type GeoProgress } from '@/model/geoFetch'
 import { missingPlaces } from '@/model/geoPeople'
+import { HelpTitle } from './Help'
 
 /** Requests to OpenStreetMap per place (a street also asks for all its parts). */
 const requestsFor = (targets: GeoTarget[]) => targets.reduce((n, t) => n + (t.kind === 'street' ? 2 : 1), 0)
@@ -48,7 +49,7 @@ export function LoadAllDialog({ open, onOpenChange }: { open: boolean; onOpenCha
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{tr('common.addresses-on-map')}</DialogTitle>
+          <HelpTitle id="places">{tr('common.addresses-on-map')}</HelpTitle>
           <DialogDescription>
             {tr('geo.load-about')}
           </DialogDescription>

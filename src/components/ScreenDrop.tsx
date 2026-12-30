@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { areasForFile, ownArea } from '@/model/areas/files'
-import { areasIn } from '@/model/areas/list'
+import { fileAreas } from '@/model/mediaStore'
+import { areasToPick } from '@/model/areas/content'
 import { mayWrite } from '@/model/areas/rights'
 import { getThing, kindOf, resolveWho } from '@/model/ops'
 import { addProfilePhoto } from '@/model/profilePhoto'
@@ -38,7 +39,7 @@ type Where = { /** the areas they were dropped on; none: where what they belong 
 const useDropped = create<{ files: File[]; things: string[] } & Where>(() => ({ files: [], things: [] }))
 export const askWhere = (files: File[], things: string[] = [], where: Where = {}) => void (files.length && useDropped.setState({ files, things, areas: where.areas, as: where.as }))
 /** Whether there is anything to ask: somebody who can write in one area only has no choice. */
-export const asksAreas = (doc: Y.Doc) => areasIn(doc).filter((a) => mayWrite(doc, a.id)).length > 1
+export const asksAreas = (doc: Y.Doc) => areasToPick(doc, fileAreas()).filter((a) => mayWrite(doc, a.id)).length > 1
 
 /**
  * A file dropped anywhere but on a view or page that takes it itself: vCards are imported, for
@@ -162,6 +163,7 @@ function WhereDialog({ files, onError }: { files: File[]; onError: (text: string
             </RoundButton>
           }
           title={tr('screenDrop.where-to')}
+          help="area-files"
           subtitle={one ? files[0].name : tr('screenDrop.n-files', { n: files.length })}
         />
         {src && one && <img src={src} alt="" className="mx-auto mb-4 max-h-40 max-w-[70%] rounded-xl object-contain" />}

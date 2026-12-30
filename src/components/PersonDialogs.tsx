@@ -5,7 +5,7 @@ import { Loader } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import type * as Y from 'yjs'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog'
 import { useApp } from '@/context'
 import { usePhotoSrc } from '@/hooks/usePhoto'
 import { currentPhoto, displayName, getThing, kindOf, propsOf, propValue, restoreThing } from '@/model/ops'
@@ -15,6 +15,7 @@ import type { YThing } from '@/model/schema'
 import { listBackups, loadBackup, type BackupInfo } from '@/model/sync'
 import { cn } from '@/lib/utils'
 import { Markdown } from './Markdown'
+import { HelpTitle } from './Help'
 
 function Thumb({ id, className }: { id: string; className?: string }) {
   const src = usePhotoSrc(id)
@@ -86,7 +87,7 @@ export function HistoryDialog({ thingId: personId, open, onOpenChange }: { thing
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent full className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{tr('common.history')}</DialogTitle>
+          <HelpTitle id="tidy-up">{tr('common.history')}</HelpTitle>
           <DialogDescription>{tr('personHistory.about')}</DialogDescription>
         </DialogHeader>
         {error && <p className="text-sm text-destructive">{tr('personHistory.online-only', { error })}</p>}

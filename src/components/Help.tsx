@@ -1,9 +1,14 @@
 import { parser, Table } from '@lezer/markdown'
-import { useMemo, type ReactNode } from 'react'
-import { ChevronRight, CircleHelp, Code, FileText, Files, HardDrive, Search, Users, type IconType } from '@/components/icons'
+import { useMemo, useState, type KeyboardEvent, type ReactNode, type SyntheticEvent } from 'react'
+import { ChevronRight, CircleHelp, Code, FileText, Files, HardDrive, Search, Users, X, type IconType } from '@/components/icons'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { MenuItem, MenuSeparator } from '@/components/ui/menu'
+import { menuRow } from '@/components/ui/surface'
 import { useApp } from '@/context'
 import { HELP_GROUPS, helpAll, helpOf, type Help, type HelpGroup } from '@/help'
 import { tr } from '@/i18n'
+import { cn } from '@/lib/utils'
+import { fold } from '@/model/text'
 import { Group } from './Grouped'
 import { IconButton } from './IconButton'
 import { ListRow, RowText } from './ListRow'
@@ -17,13 +22,86 @@ import { PageTop } from './PageTop'
 export const HELP_TITLES: Record<HelpGroup, string> = { basics: tr('help.group-basics'), search: tr('help.group-search'), files: tr('help.group-files'), formats: tr('help.group-formats'), connect: tr('help.group-connect') }
 const ICONS: Record<HelpGroup, IconType> = { basics: Users, search: Search, files: Files, formats: Code, connect: HardDrive }
 
-/** Opens a document of the help, from where it is needed. `onOpen`: closes the window it stands in. */
-export function HelpButton({ id, size, onOpen }: { id: string; size?: 'sm' | 'default'; onOpen?: () => void }) {
-  const { select } = useApp()
+/*
+ * Where something is shown that a document explains, a question mark opens it in a window over all else. What
+ * was open below stays as it is, menus too, and nothing in the window leads anywhere: one reads, closes it, and
+ * goes on. A small button where there is room (HelpButton), else a line at the very end: of a menu (MenuHelp) or
+ * of a small window (HelpFoot).
+ */
+
+const about = (id: string) => tr('help.about', { title: helpOf(id)?.title })
+// what happens in the window is nothing to the menu or drawing it was opened from
+const stop = (e: SyntheticEvent) => e.stopPropagation()
+const own = { onPointerDown: stop, onPointerMove: stop, onPointerUp: stop, onMouseDown: stop, onMouseMove: stop, onMouseOver: stop, onContextMenu: stop, onTouchStart: stop, onClick: stop, onWheel: stop, onKeyDown: (e: KeyboardEvent) => e.key !== 'Escape' && e.stopPropagation() }
+
+/** The window with one document. It has to be rendered inside of what it was opened from: so that stays open. */
+export function HelpWindow({ id, open, onOpenChange }: { id: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const help = helpOf(id)
+  if (!help) return null
   return (
-    <IconButton title={tr('help.about', { title: helpOf(id)?.title })} size={size} onClick={() => (onOpen?.(), select({ kind: 'help', id }))}>
-      <CircleHelp className="size-5" />
-    </IconButton>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent over showCloseButton={false} data-help-window={id} className="flex flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-xl" {...own}>
+        <div className="flex shrink-0 items-start gap-3 border-b border-border/70 py-3 pr-3 pl-4 sm:pl-6">
+          <DialogTitle className="min-w-0 flex-1 pt-1.5 text-lg leading-6 font-semibold">{help.title}</DialogTitle>
+          <IconButton title={tr('common.close')} size="lg" onClick={() => onOpenChange(false)}>
+            <X className="size-6" />
+          </IconButton>
+        </div>
+        <article className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 text-base leading-relaxed select-text sm:px-6">
+          <HelpText text={help.text} still />
+        </article>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** The question mark at what a document explains. */
+export function HelpButton({ id, size, className }: { id: string; size?: 'sm' | 'default' | 'lg'; className?: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <IconButton title={about(id)} size={size} className={className} onClick={(e) => (e.stopPropagation(), setOpen(true))}>
+        <CircleHelp className="size-5" />
+      </IconButton>
+      <HelpWindow id={id} open={open} onOpenChange={setOpen} />
+    </>
+  )
+}
+
+/** The title of a dialog that a document explains. */
+export function HelpTitle({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-1.5 pr-8">
+      <DialogTitle className="min-w-0">{children}</DialogTitle>
+      <HelpButton id={id} size="sm" />
+    </div>
+  )
+}
+
+/** The last line of a menu, below a line of its own. */
+export function MenuHelp({ id }: { id: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <MenuSeparator />
+      <MenuItem data-help-line closeOnClick={false} title={about(id)} onClick={() => setOpen(true)}>
+        <CircleHelp /> {tr('help.title')}
+      </MenuItem>
+      <HelpWindow id={id} open={open} onOpenChange={setOpen} />
+    </>
+  )
+}
+
+/** The same at the end of a small window that is no menu: it stays there while the rest scrolls. */
+export function HelpFoot({ id }: { id: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="shrink-0 border-t border-border/70 p-1.5">
+      <button type="button" title={about(id)} className={cn(menuRow, 'hover:bg-foreground/10')} onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(true)}>
+        <CircleHelp /> {tr('help.title')}
+      </button>
+      <HelpWindow id={id} open={open} onOpenChange={setOpen} />
+    </div>
   )
 }
 
@@ -80,6 +158,12 @@ export function HelpPage({ id }: { id: string }) {
   )
 }
 
+/** Whether the words of a link already say what the document is called: one of them begins like one of its title. */
+const alike = (said: string, title: string) => {
+  const stems = (x: string) => fold(x).split(/[^\p{L}]+/u).filter((w) => w.length > 3).map((w) => w.slice(0, 4))
+  const of = stems(title)
+  return stems(said).some((w) => of.includes(w))
+}
 const markdown = parser.configure(Table)
 type Node = ReturnType<typeof markdown.parse>['topNode']
 const childrenOf = (n: Node) => {
@@ -89,8 +173,8 @@ const childrenOf = (n: Node) => {
 }
 const code = 'rounded-md bg-muted px-1 py-0.5 font-mono text-sm wrap-anywhere'
 
-/** Markdown with headings, lists, tables and code; `[words](help:id)` leads to another document. */
-export function HelpText({ text }: { text: string }) {
+/** Markdown with headings, lists, tables and code; `[words](help:id)` leads to another document. `still`: nothing in it leads anywhere. */
+export function HelpText({ text, still }: { text: string; still?: boolean }) {
   const { select } = useApp()
   return useMemo(() => {
     /** what stands in a line */
@@ -108,7 +192,8 @@ export function HelpText({ text }: { text: string }) {
         else if (c.name === 'Link') {
           const [open, close] = c.getChildren('LinkMark'), url = c.getChild('URL'), to = url ? text.slice(url.from, url.to) : ''
           const said = text.slice(open.to, close.from)
-          out.push(to.startsWith('help:') ? <button key={key} type="button" className="text-link" onClick={() => select({ kind: 'help', id: to.slice(5) })}>{said}</button> : <a key={key} className="text-link" href={to} target="_blank" rel="noreferrer">{said}</a>)
+          const title = to.startsWith('help:') && helpOf(to.slice(5))?.title
+          out.push(still ? (title && !alike(said, title) ? `${said} (${title})` : said) : to.startsWith('help:') ? <button key={key} type="button" className="text-link" onClick={() => select({ kind: 'help', id: to.slice(5) })}>{said}</button> : <a key={key} className="text-link" href={to} target="_blank" rel="noreferrer">{said}</a>)
         } else if (c.name === 'Escape') out.push(text.slice(c.from + 1, c.to))
         else if (!c.name.endsWith('Mark')) out.push(...words(c))
       }
@@ -142,5 +227,5 @@ export function HelpText({ text }: { text: string }) {
       return <p key={key} className="my-3">{words(n)}</p>
     }
     return childrenOf(markdown.parse(text).topNode).map(block)
-  }, [text, select])
+  }, [text, select, still])
 }

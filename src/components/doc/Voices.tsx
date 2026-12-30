@@ -86,7 +86,7 @@ export function VoiceList({ m, now = 0, onGo }: { m: Media; now?: number; onGo: 
   return (
     <>
       {voices.length > 0 && (
-        <Group title={tr('voices.title')}>
+        <Group help="recordings" title={tr('voices.title')}>
           {voices.map((v) => {
             const [maybe] = likely.get(v) ?? [], speaking = v.spans.some((s) => now >= s.from && now < s.to)
             const name = maybe ? tr('voices.maybe', { name: thingTitle(doc, maybe) }) : voiceName(doc, v), say = (who: string | null) => void nameVoice(doc, user, m, v, who)

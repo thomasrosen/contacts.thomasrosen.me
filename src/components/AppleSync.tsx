@@ -69,7 +69,7 @@ export function AppleSyncDialog({ which, onClose, doc, user }: { which: AppleSyn
         <DialogHeader className="pr-8">
           <div className="flex items-center gap-1">
             <DialogTitle>{text.title}</DialogTitle>
-            <HelpButton id="iphone" size="sm" onOpen={onClose} />
+            <HelpButton id="iphone" size="sm" />
           </div>
           <DialogDescription>{text.about}</DialogDescription>
         </DialogHeader>

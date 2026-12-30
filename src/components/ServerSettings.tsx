@@ -81,6 +81,7 @@ export function ServerSettings({ page, again, onPage: open = go, onClose = close
           )
         }
         title={page === 'devices' ? tr('servers.signed-in') : page === 'accounts' ? tr('accounts.title') : (row?.name ?? tr('servers.window'))}
+        help={page === 'accounts' ? 'accounts' : 'servers'}
         subtitle={row?.own === 'computer' && row.name !== tr('desktop.this-computer') ? tr('desktop.this-computer') : undefined}
       />
       {/* every page begins at its top */}

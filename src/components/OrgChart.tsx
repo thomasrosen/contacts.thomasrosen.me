@@ -172,7 +172,7 @@ export function OrgChart() {
         </div>
         <Controls
           options={
-            <ViewOptions beside changed={(['people', 'former', 'loose'] as const).map((k) => (opts[k] !== false) !== (DEFAULT_ORG_CHART_OPTIONS[k] !== false))} onReset={() => set({ orgOptions: DEFAULT_ORG_CHART_OPTIONS })}>
+            <ViewOptions help="org-charts" beside changed={(['people', 'former', 'loose'] as const).map((k) => (opts[k] !== false) !== (DEFAULT_ORG_CHART_OPTIONS[k] !== false))} onReset={() => set({ orgOptions: DEFAULT_ORG_CHART_OPTIONS })}>
               <OptionGroup title={tr('viewOptions.show')}>
                 <SwitchRow label={tr('common.persons')} checked={opts.people} onChange={(v) => toggle('people', v)} />
                 <SwitchRow label={<OptionText title={tr('orgChart.former')} hint={tr('orgChart.former-hint')} />} checked={opts.former} onChange={(v) => toggle('former', v)} />

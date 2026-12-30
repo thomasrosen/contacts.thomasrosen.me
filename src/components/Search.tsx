@@ -199,7 +199,7 @@ function useWindow(open: boolean, setOpen: (open: boolean) => void, onEnter?: ()
   }
   useEffect(() => {
     if (!open) return
-    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && !document.querySelector('[data-slot=menu-content]') && setOpen(false)
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && !document.querySelector('[data-slot=menu-content],[data-above]') && setOpen(false)
     window.addEventListener('pointerdown', away, true)
     return () => window.removeEventListener('pointerdown', away, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -219,6 +219,8 @@ function useWindow(open: boolean, setOpen: (open: boolean) => void, onEnter?: ()
     close()
   }
   const onKeyDown = (e: React.KeyboardEvent) => {
+    // the help lies over it and closes first
+    if (document.querySelector('[data-above]')) return
     if (e.key === 'Escape' && open) {
       e.preventDefault()
       e.stopPropagation()
@@ -298,7 +300,7 @@ export function SearchPill({ bar, children }: { /** the box that is lifted above
   useSwipeDown(finds, stopSearching, shown)
   useEffect(() => {
     if (!searching) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && stopSearching()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[data-above]') && stopSearching()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [searching])

@@ -41,6 +41,11 @@ Für Benutzer: [Auswählen](../basics/select.de-DE.md).
 - Rechtsklick und langes Drücken öffnen überall dasselbe Menü (`PersonMenus` in `src/components/PersonActions.tsx`, gebaut mit `src/components/ui/menu.tsx`). Ein Menü mit eigenen Einträgen nimmt `PickItems` dazu: Auswählen und Bereich. Ein Tipp daneben schließt es nur
 - Mit der Maus endet die Auswahl beim nächsten einfachen Klick, mit dem Finger erst, wenn man sie aufhebt. Sie bleibt beim Wechsel der Ansicht und steht über dem Suchfeld (`PickedBar`)
 
+## Hilfe an Ort und Stelle
+
+- Was ein Dokument der Hilfe erklärt, öffnet es in einem Fenster über allem (`HelpWindow` in `src/components/Help.tsx`, `over` an `DialogContent`). Was darunter offen war, bleibt offen, auch Menüs. Dafür muss das Fenster innerhalb dessen stehen, woraus es geöffnet wird. Wer selbst auf Klicks oder Escape am Fenster des Browsers hört, lässt `[data-above]` aus. Links im Text sind dort nur Wörter
+- Vier Formen: `HelpButton` neben einer Überschrift (`help` an `Group`, `FindGroup`, `SheetHeader`, `OptionGroup`), `HelpTitle` für den Titel eines Dialogs, `MenuHelp` als letzte Zeile eines Menüs und `HelpFoot` als letzte Zeile eines kleinen Fensters, beide mit Trennlinie. Auf einer Seite, die man nur ansieht, fehlen die Knöpfe an den Gruppen
+
 ## Graph
 
 Für Benutzer: [Graph](../basics/graph.de-DE.md), [Bereiche im Graphen](../basics/area-graph.de-DE.md).
