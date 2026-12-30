@@ -116,6 +116,22 @@ test('Was im Ordner liegt, bekommt einen Eintrag; das Original geht nie in die C
   expect(await (await a.peers.request(new Request(`https://x/media/${id}/original`))).text()).toBe('zwei')
 })
 
+test('Was im Ordner auftaucht, kommt nur in den eigenen Bereich, solange nichts anderes eingestellt ist', async () => {
+  const c = await cloud()
+  file('eins.bin', 'eins')
+  const a = await archive({ as: 'anna' })
+  await settled(a)
+  expect((await c.one('eins.bin'))!.props.areas).toEqual(['own-anna'])
+})
+
+test('Für den Ordner lassen sich Bereiche einstellen, auch mehrere', async () => {
+  const c = await cloud()
+  file('eins.bin', 'eins')
+  const a = await archive({ as: 'anna', areas: ['fam', 'chor'] })
+  await settled(a)
+  expect((await c.one('eins.bin'))!.props.areas).toEqual(['fam', 'chor'])
+})
+
 test('Verschoben und umbenannt bleibt es dieselbe Datei, auch wenn niemand zusah; gelöscht wird gemeldet, der Eintrag bleibt', async () => {
   const c = await cloud()
   for (const n of ['a', 'b', 'c']) file(`${n}.bin`, `Datei ${n}`)

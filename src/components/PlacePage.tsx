@@ -21,7 +21,7 @@ import { boxOf } from '@/model/mediaMany'
 import { hasPicture } from '@/model/media'
 import { library, mediaWith, photosOn, useMediaVersion, want } from '@/model/mediaStore'
 import { facetQuery, placeQuery } from '@/model/mapLinks'
-import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, propsOf, softDeleteThing, whoName } from '@/model/ops'
+import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, propsOf, softDeleteThing, whoName, nextTo } from '@/model/ops'
 import { aboutThing } from '@/model/listFind'
 import { partSub, partTitle, type Part } from '@/model/placeLevels'
 import { fullPart, insideOf, keepPlace, keptPlace, liesInOf, partOfThing, spotLiesIn } from '@/model/placeParts'
@@ -307,10 +307,10 @@ export function PlacePage({ id, facet, parts: given, from }: { id?: string; face
         </Group>
       )}
       <FindGroup title={orgs.length ? tr('placePage.orgs-n', { n: orgs.length }) : tr('common.orgs')} items={orgs} about={about} rows={rows}>
-        <PersonPicker label={tr('common.org-add')} exclude={orgs.map((ms) => ms[0].id)} kinds={[KIND.org]} onPick={(o) => addTo(o)} onCreate={(name) => addTo(findOrCreateOrg(doc, user, name))} />
+        <PersonPicker label={tr('common.org-add')} exclude={orgs.map((ms) => ms[0].id)} kinds={[KIND.org]} onPick={(o) => addTo(o)} onCreate={(name) => addTo(nextTo(doc, [info?.id], () => findOrCreateOrg(doc, user, name)))} />
       </FindGroup>
       <FindGroup title={people.length ? tr('placePage.persons-n', { n: people.length }) : tr('common.persons')} items={people} about={about} rows={rows}>
-        <PersonPicker label={tr('common.person-add')} exclude={[]} kinds={[KIND.person]} choices={labelChoices(doc)} onPick={addTo} onCreate={(name, label) => addTo(createThing(doc, user, KIND.person, splitFullName(name)), label)} />
+        <PersonPicker label={tr('common.person-add')} exclude={[]} kinds={[KIND.person]} choices={labelChoices(doc)} onPick={addTo} onCreate={(name, label) => addTo(nextTo(doc, [info?.id], () => createThing(doc, user, KIND.person, splitFullName(name))), label)} />
       </FindGroup>
       <Group title={events.length ? tr('common.events-n', { n: events.length }) : tr('common.events')}>
         {(allEvents ? events : events.slice(0, FIRST_EVENTS)).map((e) => (
@@ -324,7 +324,7 @@ export function PlacePage({ id, facet, parts: given, from }: { id?: string; face
         <AddRow
           label={tr('common.event-add')}
           onClick={() => {
-            const event = createEvent(doc, user)
+            const event = nextTo(doc, [info?.id], () => createEvent(doc, user))
             addTo(event)
             select({ kind: 'event', id: event })
           }}

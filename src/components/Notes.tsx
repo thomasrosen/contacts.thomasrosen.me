@@ -1,3 +1,4 @@
+import { EntryAreas } from './AreaPicker'
 import { tr } from '@/i18n'
 import { AddComment, Play } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
@@ -28,6 +29,7 @@ export function ThingNote({ thing, propId, prop }: { thing: YThing; propId: stri
       text={text}
       by={String(prop.get('createdBy') ?? '')}
       at={Number(prop.get('createdAt')) || Date.now()}
+      sign={<EntryAreas prop={prop} className="mx-0" />}
       onOpen={() => void noteDocument(user, thing, propId, prop).then(openNote)}
       onChange={(now) => void changeNote(user, thing, propId, prop, now)}
       onRemove={() => removeProp(doc, user, thing, propId)}

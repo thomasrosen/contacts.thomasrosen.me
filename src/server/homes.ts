@@ -143,7 +143,8 @@ export class Homes {
     return out
   }
 
-  async request(request: Request, path: string): Promise<Response | undefined> {
+  /** `seen`: of an account that does not see everything, whether it sees an entry; what it says of others is not taken. */
+  async request(request: Request, path: string, seen?: (id: string) => boolean): Promise<Response | undefined> {
     const read = async <T>() => (await request.json()) as T, { method } = request
     if (path === '/media/servers' && method === 'GET') return json(this.servers())
     if (path === '/media/servers' && method === 'POST') {
@@ -155,15 +156,16 @@ export class Homes {
     if (path === '/media/archived' && method === 'GET') return json(this.archived())
     if (path === '/media/freeable' && method === 'GET') {
       const asked = new URL(request.url).searchParams
-      return json(this.freeable(asked.get('server') ?? '', asked.has('unread')))
+      return json(this.freeable(asked.get('server') ?? '', asked.has('unread')).filter((id) => !seen || seen(id)))
     }
     if (method !== 'POST' || !['/media/held', '/media/gone', '/media/free'].includes(path)) return undefined
     const { server, files = [], ids = [] } = await read<{ server: string; files?: (Held & Read)[]; ids?: string[] }>()
     if (!this.archive(server)) return fail(403, 'Not an archive that is known here')
     if (files.length > HELD || ids.length > HELD) return fail(400, 'Too many')
-    if (path === '/media/held') return json({ refused: this.held(server, files) })
-    if (path === '/media/free') return json({ freed: await this.free(server, files.slice(0, FREE)) })
-    this.gone(server, ids)
+    const mine = <T extends { id: string }>(list: T[]) => (seen ? list.filter((f) => seen(f.id)) : list)
+    if (path === '/media/held') return json({ refused: [...this.held(server, mine(files)), ...files.filter((f) => seen && !seen(f.id)).map((f) => f.id)] })
+    if (path === '/media/free') return json({ freed: await this.free(server, mine(files).slice(0, FREE)) })
+    this.gone(server, seen ? ids.filter(seen) : ids)
     return json({})
   }
 }

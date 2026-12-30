@@ -7,7 +7,7 @@ import { NotYours, type Refusal } from '@/model/areas/takeOut'
 import { Notice } from './Notice'
 import { ResetDialog } from './Recovery'
 
-const SAYS: Record<'refused' | Refusal, Key> = { refused: 'areas.note-refused', entry: 'areas.note-entry', thing: 'areas.note-thing', merge: 'areas.note-merge' }
+const SAYS: Record<'refused' | Refusal, Key> = { refused: 'areas.note-refused', entry: 'areas.note-entry', thing: 'areas.note-thing', merge: 'areas.note-merge', read: 'areas.note-read', file: 'areas.note-file' }
 
 /** What stands in the note: for the server's refusal with the way out, loading this device anew. */
 export function AreaNote({ note, onReload }: { note: 'refused' | Refusal; onReload?: () => void }) {

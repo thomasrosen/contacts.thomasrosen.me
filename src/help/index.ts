@@ -8,11 +8,13 @@ import { distance, fold } from '../model/text'
  * are read in it (components/Help.tsx), found by its search, and looked up by an AI (`get_help`,
  * api/actions/help.ts).
  *
- * A new one needs nothing but its files, one for each language: `<group>/<id>.<locale>.md`. How they
- * are written stands in README.md next to this file; `npx vitest run help` checks them.
+ * They lie in `docs/`, next to everything else that is written about the app. A new one needs nothing
+ * but its files, one for each language: `docs/<group>/<id>.<locale>.md`. How they are written stands in
+ * `docs/README.md`; `npx vitest run help` checks them. `docs/dev` is for people who work on the code
+ * and is not part of the help.
  */
 
-const FILES = import.meta.glob<string>('./*/*.md', { query: '?raw', import: 'default', eager: true })
+const FILES = import.meta.glob<string>(['../../docs/*/*.md', '!../../docs/dev/*.md'], { query: '?raw', import: 'default', eager: true })
 
 /** The folders, in the order they are listed in. */
 export const HELP_GROUPS = ['basics', 'search', 'files', 'formats', 'connect'] as const

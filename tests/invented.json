@@ -40,6 +40,11 @@
     { "id": "marmelade", "text": "Laura Neumann mag Marmelade", "about": "laura" }
   ],
   "events": [
-    { "id": "sommerfest", "title": "Sommerfest", "start": "2024-07-05", "guests": ["clara"] }
+    { "id": "sommerfest", "title": "Sommerfest", "start": "2024-07-05", "guests": ["clara"] },
+    { "id": "chorprobe", "title": "Chorprobe", "start": "2024-09-12", "guests": ["selma", "yuki", "sam"] }
+  ],
+  "places": [
+    { "id": "probenraum", "name": "Probenraum", "town": "berlin" },
+    { "id": "vereinsheim", "name": "Vereinsheim", "town": "köln" }
   ]
 }

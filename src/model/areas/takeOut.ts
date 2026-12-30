@@ -9,11 +9,13 @@ import { areaOfEntry, personOfClient } from './route'
  * app asks here before it writes.
  */
 
-export type Refusal = 'entry' | 'thing' | 'merge'
+export type Refusal = 'entry' | 'thing' | 'merge' | 'read' | 'file'
 const SAYS: Record<Refusal, string> = {
   entry: 'You can add and change here, but only take out what you entered yourself. A moderator of the area can take this out.',
   thing: 'You can only delete or restore this as a whole if you may take out everything that is entered about it: what you entered yourself, and everything in the areas you moderate.',
   merge: 'Merging two into one is for who manages the whole address book.',
+  read: 'You can read this, not change it: for that you have to be able to write in one of its areas.',
+  file: 'You can only take out or delete a photo or file that you added yourself. A moderator of its areas can do it.',
 }
 /** Something was to be taken out by somebody who may not. Nothing was changed. */
 export class NotYours extends Error {

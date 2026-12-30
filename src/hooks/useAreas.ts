@@ -3,8 +3,11 @@ import type * as Y from 'yjs'
 import { create } from 'zustand'
 import type { BookProvider } from '@/browser/provider'
 import type { Accounts } from '@/model/account'
+import { ownArea } from '@/model/areas/files'
 import { ensureOwnArea } from '@/model/areas/list'
-import { viewAs } from '@/model/areas/rights'
+import { ownAreaId } from '@/model/areas/scope'
+import { library, useMediaVersion } from '@/model/mediaStore'
+import { areaIds, viewAs } from '@/model/areas/rights'
 import { workIn, workingAreas } from '@/model/areas/route'
 import type { Refusal } from '@/model/areas/takeOut'
 import { askMain } from '@/model/door'
@@ -64,6 +67,14 @@ export function useViewer(doc: Y.Doc, user: string, provider: BookProvider): str
     provider.on('sync', go)
     return () => provider.off('sync', go)
   }, [doc, provider, user, who.known, who.admin])
+  // a server may have put files into somebody's own area before there is one (what turns up in the folder of an
+  // archive goes there): it is made as soon as such a file is seen, so that it has a name and can be chosen
+  const media = useMediaVersion()
+  useEffect(() => {
+    const own = user && who.known ? ownAreaId(user) : undefined
+    if (!own || !provider.synced || areaIds(doc).includes(own) || !library().live.some((m) => m.props.areas?.includes(own))) return
+    ownArea(doc, user)
+  }, [doc, provider, user, who.known, media])
   return who.known && !who.admin && who.own && who.own !== user ? who.own : undefined
 }
 

@@ -48,24 +48,26 @@ const shownText = (key: unknown, value: string, parts: Record<string, string> = 
   key === 'note' ? value && <Markdown text={value} /> : addressText(shownValue(key, value), parts)
 
 /** Tiny, unobtrusive "i": who changed this field when, and its earlier values. */
-export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp; thing?: YThing; fieldKey?: string; className?: string }) {
+export function InfoButton({ prop, thing, fieldKey, className, floating }: { prop?: YProp; thing?: YThing; fieldKey?: string; className?: string; /** the button alone lies somewhere else (over a map): its class there */ floating?: string }) {
   const { doc } = useApp()
   const read = useReadOnly()
+  // one box for all the small signs of a row, so that their middles lie on one line, as high as the buttons next to them
+  const box = cn('mt-1.5 flex h-3.5 shrink-0 items-center gap-2 empty:hidden', className)
   const source = (
     <>
-      <EntryAreas prop={prop} className="mt-1.5" />
-      <SourceMark of={prop} value={prop ? propValue(prop) : ''} className="mt-1.5" />
+      <EntryAreas prop={prop} />
+      <SourceMark of={prop} value={prop ? propValue(prop) : ''} />
     </>
   )
-  if (read) return source
+  if (read) return <span className={box}>{source}</span>
   const history = prop ? historyOf(prop) : []
   const removed = thing && fieldKey ? deletedPropsOf(thing, fieldKey).slice(0, 10) : []
   return (
-    <>
-    {source}
+    <span className={cn(box, floating && 'contents')}>
+    {floating ? <span className={box}>{source}</span> : source}
     <Popover>
       <PopoverTrigger
-        className={cn('mt-1.5 shrink-0 text-muted-foreground/40 hover:text-muted-foreground', className)}
+        className={cn('shrink-0 text-muted-foreground/40 hover:text-muted-foreground', floating)}
         title={tr('common.changes')}
         disabled={!prop && !removed.length}
       >
@@ -130,7 +132,7 @@ export function InfoButton({ prop, thing, fieldKey, className }: { prop?: YProp;
         )}
       </PopoverContent>
     </Popover>
-    </>
+    </span>
   )
 }
 

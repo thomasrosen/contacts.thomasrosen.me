@@ -380,7 +380,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       if ('sep' in tok || !facetOfField(tok.field) || menuParts.some((m) => facetOfField(m.field) === facetOfField(tok.field))) continue
       menuParts.push({ field: tok.field, value: tok.value })
     }
-    const info = <InfoButton prop={prop} thing={thing} fieldKey={def.key} className={hasParts(parts) && !isPlace ? 'absolute top-1 right-1 mt-0 flex size-5 items-center justify-center rounded-full bg-white/85 dark:bg-black/70 text-muted-foreground shadow-sm' : undefined} />
+    const info = <InfoButton prop={prop} thing={thing} fieldKey={def.key} floating={hasParts(parts) && !isPlace ? 'absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-white/85 dark:bg-black/70 text-muted-foreground shadow-sm' : undefined} />
     return (
       // with the map the right edge is as narrow as top and bottom, so it sits in the corner
       <div className={cn('group flex items-start gap-2 py-2 pl-3', (hasParts(parts) && !isPlace) || linked ? 'pr-2' : 'pr-3')} {...focus}>

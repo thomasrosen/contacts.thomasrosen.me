@@ -2,7 +2,7 @@ import { AddItems } from '@/components/AddItems'
 import { GlassGroup } from '@/components/glass/GlassButton'
 import { locale, tr } from '@/i18n'
 import { Loader, LocateFixed, Users, ZoomIn, ZoomOut } from '@/components/icons'
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
@@ -10,7 +10,7 @@ import { addressMatchIds } from '@/model/addressSearch'
 import { personColor } from '@/model/colors'
 import { filterActive } from '@/model/filter'
 import { usedCategories } from '@/model/filterChoices'
-import { addressTypeOf, isPassing, propsOf, docStamp, kindOf, pairKey, VISIBLE_KEYS } from '@/model/ops'
+import { addressTypeOf, isPassing, propsOf, docStamp, kindOf, pairKey, val, VISIBLE_KEYS } from '@/model/ops'
 import { getRoots, KIND } from '@/model/schema'
 import { languageSpeakers } from '@/model/languagePeople'
 import { TRAITS } from '@/model/graphAnchors'
@@ -24,15 +24,26 @@ import { useUi } from '@/state/ui'
 import { Choosing } from './Choosing'
 import { openMenuFor, PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { computeLayout, dragSimulation, fitView } from './graphLayout'
-import { PART_GAP, radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
-import { areasIn } from '@/model/areas/list'
+import { GROUND_PAD, PART_GAP, radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
+import { areasIn, groundArea } from '@/model/areas/list'
+import { mayWrite } from '@/model/areas/rights'
 import { framesOf } from '@/model/areas/frames'
+import { dragEnd, dragKind, dragOver, hasFiles, isVCard } from './fileDrag'
+import { askWhere } from './ScreenDrop'
+import { RightIcon } from './AreaLine'
 import { AreaSign } from './AreaSign'
 import { loadGeo } from '@/model/geoCache'
 import { placeOf } from '@/model/geoPeople'
 import { partsOf } from '@/model/address'
 import { loadView, loadMemory, saveMemory, saveCamera, type GraphView, type Grouping, type CoreLines, type CatMode } from './graphView'
 import { graphData } from './graphData'
+import { AddToAreaMenu } from './AreaPicker'
+import { showPhoto } from './photo/open'
+import { sortTime, type Media } from '@/model/media'
+import { library as mediaLibrary, useMediaVersion } from '@/model/mediaStore'
+import { mentionedBy } from '@/model/mentions'
+import { textsVersion } from '@/model/mediaText'
+import { openFact } from './Sources'
 import { textWidth, graphState, drawGraph, type EA, type ViewT, type Emphasis } from './graphDraw'
 
 /** far enough out to see a few thousand people at once */
@@ -44,6 +55,10 @@ const CAT_MODES: { value: CatMode; label: string }[] = [{ value: 'hidden', label
 
 let worker: Worker | null | undefined
 /** One layout worker per page; null if workers aren't available (then the layout runs here). */
+/** So many photos and files at most, the newest: more would hide who it is about. */
+const FILES_MAX = 300
+const NO_FILES: Media[] = []
+
 function layoutWorker() {
   if (worker === undefined) {
     try {
@@ -76,7 +91,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const stamp = useMemo(() => docStamp(doc, { links: true, keys: [...VISIBLE_KEYS, 'adr', 'date', 'lang'] }) ?? 'v' + version, [doc, version])
   const { things, core } = getRoots(doc)
-  const containerRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null), zone = useId()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [hover, setHover] = useState<{ node?: string; pair?: string } | null>(null)
   const [gv, setGv] = useState<GraphView>(loadView)
@@ -103,8 +118,23 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const mine = useMemo(() => areasIn(doc), [doc, version])
   const framed = mine.length > 1, areasOff = gv.areasOff ?? []
   const mineKey = framed ? mine.map((a) => a.id).join('|') : ''
+  // an area only oneself is in has no frame: it is the ground the others stand on
+  const ground = framed ? groundArea(mine, user)?.id : undefined
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const data = useMemo(() => graphData(doc, filter, gv, mineKey ? mineKey.split('|') : []), [doc, stamp, filter, gv, mineKey])
+  // photos and files, when they are asked for: the newest, without facts and what is written about another file
+  const library = useMediaVersion()
+  const shownFiles = useMemo(
+    () => (gv.files ? mediaLibrary().live.filter((m) => !m.props.fact && !m.props.transcriptOf).sort((a, b) => sortTime(b) - sortTime(a)).slice(0, FILES_MAX) : NO_FILES),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [gv.files, library],
+  )
+  // who is on photos and in documents together stands closer: every one the device knows, shown or not
+  const together = gv.together !== false
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const sharedMedia = useMemo(() => (together ? mediaLibrary().live : NO_FILES), [together, library])
+  const texts = textsVersion()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const data = useMemo(() => graphData(doc, filter, gv, mineKey ? mineKey.split('|') : [], shownFiles, ground, { named: (id) => mentionedBy(doc, id), media: sharedMedia }), [doc, stamp, filter, gv, mineKey, shownFiles, ground, sharedMedia, texts])
 
   // ---------------------------------------------------------------- everything the canvas needs, outside React
   const st = useRef(graphState(data)).current
@@ -133,6 +163,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     // where people live: mean of their current addresses on the map (if the map knows them)
     const geo: [string, number, number][] = []
     for (const id of nodeIds) {
+      if (data.fileOf.has(id)) continue
       let lon = 0, lat = 0, k = 0
       for (const [, p] of propsOf(things.get(id), 'adr')) {
         if (String(p.get('end') ?? '').trim() || isPassing(addressTypeOf(doc, p.get('label')))) continue
@@ -147,14 +178,20 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const req: LayoutRequest = {
       ids: nodeIds,
       // names are measured as drawn (bold when emphasised: a little wider)
-      info: nodeIds.map((id) => ({
-        core: core.has(id),
-        org: kindOf(things.get(id)) === KIND.org,
-        label: label.name(id),
-        degree: degree.get(id) ?? 0,
-        nameW: textWidth(label.name(id), `600 12px ${font}`),
-        hintW: textWidth(label.hint(id), `400 10px ${font}`),
-      })),
+      info: nodeIds.map((id) =>
+        // a file takes the room of its square: its name shows only when the pointer is on it
+        data.fileOf.has(id)
+          ? { core: false, org: false, file: true, label: '', degree: 0, nameW: 0, hintW: 0 }
+          : {
+              core: core.has(id),
+              // an event or a place: a square like an organisation, with its sign
+              org: kindOf(things.get(id)) === KIND.org || data.sideOf.has(id),
+              label: label.name(id),
+              degree: degree.get(id) ?? 0,
+              nameW: textWidth(label.name(id), `600 12px ${font}`),
+              hintW: textWidth(label.hint(id), `400 10px ${font}`),
+            },
+      ),
       pairs: [...pairs.entries()].map(([key, p]) => ({ key, a: p.a, b: p.b, weight: weightOf(p) })),
       anchors,
       previous,
@@ -209,6 +246,9 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       const a = mine.find((x) => x.id === f.area)
       return { ...f, name: a ? areaName(doc, a, user) : '', color: a?.color ?? '#64748b', pad: 26 + step * (order.length - 1 - order.indexOf(f.area)) }
     })
+    // the ground: one very wide frame around everything, so far out and so pale that it is hardly seen
+    const g = mine.find((x) => x.id === data.frames?.ground)
+    if (g && st.parts.length) st.frames.unshift({ area: g.id, name: areaName(doc, g, user), color: g.color, parts: st.parts.map((_, i) => i), pad: GROUND_PAD, ground: true })
     kickRef.current()
   }
   // a new name or colour of an area
@@ -217,7 +257,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
 
   // ---------------------------------------------------------------- emphasis (selection / hover)
   // ringed: the open and the chosen people
-  const selectedIds = useMemo(() => [...new Set([...(selection.kind === 'things' ? selection.ids : []), ...picked])], [selection, picked])
+  const selectedIds = useMemo(() => [...new Set([...(selection.kind === 'things' ? selection.ids : selection.kind === 'event' || selection.kind === 'place' || selection.kind === 'topic' ? [selection.id] : []), ...picked])], [selection, picked])
   const emphasis: Emphasis = useMemo(() => {
     const { pairs, visible } = data
     const pairList = [...pairs.entries()]
@@ -353,7 +393,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       if (!d || d.o < 0.05) continue
       const r = radius(n) * nodeScale * d.s
       const dx = p.x - d.x, dy = p.y - d.y
-      if (n.org ? Math.max(Math.abs(dx), Math.abs(dy)) <= r : dx * dx + dy * dy <= r * r) return { node: n.id }
+      if (n.org || n.file ? Math.max(Math.abs(dx), Math.abs(dy)) <= r : dx * dx + dy * dy <= r * r) return { node: n.id }
     }
     let best: string | undefined, bestD = Infinity
     for (const e of st.edges) {
@@ -494,7 +534,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const l = Math.min(d.sx, x), t = Math.min(d.sy, y), w = Math.abs(x - d.sx), h = Math.abs(y - d.sy)
     Object.assign(el.style, { display: 'block', left: `${l - box.left}px`, top: `${t - box.top}px`, width: `${w}px`, height: `${h}px` })
     const a = toGraph(l, t), b = toGraph(l + w, t + h)
-    const inside = [...st.nodes.values()].filter((n) => (st.anim.nodes.get(n.id)?.o ?? 0) > 0.05 && n.x != null && n.y != null && n.x >= a.x && n.x <= b.x && n.y >= a.y && n.y <= b.y).map((n) => n.id)
+    const inside = [...st.nodes.values()].filter((n) => !n.file && !st.data.sideOf.has(n.id) && (st.anim.nodes.get(n.id)?.o ?? 0) > 0.05 && n.x != null && n.y != null && n.x >= a.x && n.x <= b.x && n.y >= a.y && n.y <= b.y).map((n) => n.id)
     const next = [...new Set([...(d.had ?? []), ...inside])], now = useUi.getState().picked
     const gone = now.filter((id) => !next.includes(id)), come = next.filter((id) => !now.includes(id))
     if (gone.length) togglePick(gone, false)
@@ -577,11 +617,15 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       if (d.moved) setTimeout(release, 900)
       else {
         release()
-        clickThing(d.id!, e.metaKey || e.ctrlKey || e.shiftKey)
+        const side = st.data.sideOf.get(d.id!)
+        if (n?.file) showPhoto(d.id!)
+        else if (side === 'fact') openFact(val(things.get(d.id!), 'text'))
+        else if (side) select({ kind: side, id: d.id! })
+        else clickThing(d.id!, e.metaKey || e.ctrlKey || e.shiftKey)
       }
     } else if (!d.moved) {
       if (d.group != null) showGroup(d.group)
-      else if (d.id) {
+      else if (d.id && !st.data.pairs.get(d.id)?.file) {
         const [a, b] = d.id.split('|')
         select({ kind: 'pair', a, b })
       } else clickGround()
@@ -593,11 +637,53 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const menuFor = (e: Event | undefined) => {
     const p = pointOf(e)
     const h = p && groupAt(p.x, p.y) < 0 ? hitTest(p.x, p.y) : null
+    if (h?.node && st.data.fileOf.has(h.node)) return { ids: [], top: <AddToAreaMenu files={[h.node]} /> }
+    // an event or a place has its menu on its own page
+    if (h?.node && st.data.sideOf.has(h.node)) return null
     if (h?.node) return [h.node]
     // the background: something new, in the areas whose frames lie below
     if (!p || h || groupAt(p.x, p.y) >= 0) return null
     const at = toGraph(p.x, p.y), below = [...new Set(st.frameRects.filter((f) => at.x >= f.x0 && at.x <= f.x1 && at.y >= f.y0 && at.y <= f.y1).map((f) => f.area))]
     return { ids: [], top: <AddItems into={below} /> }
+  }
+  /**
+   * Files from outside. On somebody: they are theirs, in their areas. On the frame of an area: into that area,
+   * belonging to nobody. Beside all of it, or with Alt held: only uploaded. Each time it asks first (ScreenDrop).
+   */
+  const dropAt = (e: React.DragEvent): { node?: string; area?: string } => {
+    if (e.altKey) return {}
+    const node = groupAt(e.clientX, e.clientY) < 0 ? hitTest(e.clientX, e.clientY)?.node : undefined
+    if (node && !st.data.fileOf.has(node) && !st.data.sideOf.has(node)) return { node }
+    // the innermost frame: the one that was drawn last
+    const at = toGraph(e.clientX, e.clientY), below = st.frameRects.filter((f) => at.x >= f.x0 && at.x <= f.x1 && at.y >= f.y0 && at.y <= f.y1)
+    const area = below.sort((a, b) => (a.x1 - a.x0) * (a.y1 - a.y0) - (b.x1 - b.x0) * (b.y1 - b.y0))[0]?.area
+    return area && mayWrite(doc, area) ? { area } : {}
+  }
+  const lightUp = (on: typeof st.dropOn) => {
+    if (st.dropOn?.node === on?.node && st.dropOn?.area === on?.area) return
+    st.dropOn = on
+    kickRef.current()
+  }
+  const onFilesOver = (e: React.DragEvent) => {
+    if (!hasFiles(e.dataTransfer) || !e.currentTarget.contains(e.target as Node)) return
+    const on = dropAt(e)
+    // beside everything the whole window takes them, with its own frame
+    if (!on.node && !on.area) return lightUp(null)
+    e.preventDefault()
+    e.stopPropagation()
+    e.dataTransfer.dropEffect = 'copy'
+    dragOver(zone, dragKind(e.dataTransfer))
+    lightUp(on)
+  }
+  const onFilesDrop = (e: React.DragEvent) => {
+    const on = hasFiles(e.dataTransfer) ? dropAt(e) : {}
+    lightUp(null)
+    // contacts to import are for the window as a whole
+    if ((!on.node && !on.area) || [...e.dataTransfer.files].some(isVCard)) return
+    e.preventDefault()
+    e.stopPropagation()
+    dragEnd()
+    askWhere([...e.dataTransfer.files], on.node ? [on.node] : [], on.area ? { areas: [on.area] } : {})
   }
   // the held node does not start a drag or a click once its menu is open
   const onMenuOpen = () => {
@@ -622,6 +708,10 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onDragEnter={onFilesOver}
+      onDragOver={onFilesOver}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && lightUp(null)}
+      onDrop={onFilesDrop}
       onPointerLeave={(e) => {
         if (e.pointerType !== 'mouse' || drag.current) return
         lastHover.current = ''
@@ -647,6 +737,12 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       <FilterOptions>
         <FilterGroup>
           <SwitchRow label={tr('common.orgs')} checked={filter.showOrgs} onChange={(v) => setFilter({ ...filter, showOrgs: v })} />
+          <SwitchRow label={tr('graph.files')} checked={!!gv.files} onChange={(v) => setGv((g) => ({ ...g, files: v }))} />
+          <SwitchRow label={tr('common.events')} checked={!!gv.events} onChange={(v) => setGv((g) => ({ ...g, events: v }))} />
+          <SwitchRow label={tr('common.places')} checked={!!gv.places} onChange={(v) => setGv((g) => ({ ...g, places: v }))} />
+          <SwitchRow label={tr('common.facts')} checked={!!gv.facts} onChange={(v) => setGv((g) => ({ ...g, facts: v }))} />
+          <SwitchRow label={tr('common.things')} checked={!!gv.topics} onChange={(v) => setGv((g) => ({ ...g, topics: v }))} />
+          <SwitchRow label={tr('graph.together')} checked={together} onChange={(v) => setGv((g) => ({ ...g, together: v }))} />
           <SwitchRow label={tr('graph.group-names')} checked={groupNames} onChange={(v) => setGv((g) => ({ ...g, groupNames: v }))} />
           <ChoiceRow label={tr('graph.core-lines')} value={coreLines} options={CORE_LINES} onChange={(m) => setGv((g) => ({ ...g, coreLines: m }))} />
           <SwitchRow label={tr('graph.group-by-traits')} checked={grouping === 'traits'} onChange={(v) => setGv((g) => ({ ...g, grouping: v ? 'traits' : 'links' }))} />
@@ -672,7 +768,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
                   setGv((g) => ({ ...g, areasOff: only ? [] : others }))
                 }}
               >
-                <SwitchRow icon={<AreaSign colors={[a.color]} size="md" />} label={areaName(doc, a, user)} checked={!areasOff.includes(a.id)} onChange={(v) => setGv((g) => ({ ...g, areasOff: v ? (g.areasOff ?? []).filter((x) => x !== a.id) : [...(g.areasOff ?? []), a.id] }))} />
+                <SwitchRow icon={<AreaSign colors={[a.color]} size="md" />} label={areaName(doc, a, user)} extra={a.right && <RightIcon right={a.right} />} checked={!areasOff.includes(a.id)} onChange={(v) => setGv((g) => ({ ...g, areasOff: v ? (g.areasOff ?? []).filter((x) => x !== a.id) : [...(g.areasOff ?? []), a.id] }))} />
               </div>
             ))}
           </FilterGroup>

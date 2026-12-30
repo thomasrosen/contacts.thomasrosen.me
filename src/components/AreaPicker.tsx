@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type * as Y from 'yjs'
-import { Plus } from '@/components/icons'
+import { Check, Plus } from '@/components/icons'
 import { areaName } from '@/model/areaNames'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
@@ -9,12 +9,17 @@ import { useDocVersion } from '@/hooks/useY'
 import { tr } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { areasIn } from '@/model/areas/list'
+import { mayChangeFile, mayTakeFileOut } from '@/model/areas/files'
 import { mayWrite } from '@/model/areas/rights'
 import { NotYours } from '@/model/areas/takeOut'
 import { addThingToArea, addToArea, areasForNew, areasOf, areasOfEntry, displayName, meanAreas, getThing, mayTakeOutOf, mayTakeThingOutOf, takeOutOfArea, takeThingOutOfArea } from '@/model/ops'
+import { areasOfFile, type Media, type MediaPatch } from '@/model/media'
+import { mayPatch, mediaOf, patchMedia, useMediaVersion } from '@/model/mediaStore'
 import type { YProp, YThing } from '@/model/schema'
 import { openAreas } from './Areas'
+import { AreaLine, readNote, RightIcon } from './AreaLine'
 import { AreaSign } from './AreaSign'
+import { ListRow, RowText } from './ListRow'
 
 /*
  * The sign of the areas something is in, next to it. A tap opens the choice: every area whoever looks is in,
@@ -28,6 +33,8 @@ type Choice = {
   takeOut: (area: string) => void
   /** whether whoever looks may take it out of an area it is in (out of its last one nobody can) */
   mayTakeOut: (area: string) => boolean
+  /** false: whoever looks can only read it, and so can not add it anywhere */
+  mayAdd?: boolean
   /** what all of it is, when that is more than the one line it stands at */
   about?: string
   size?: 'sm' | 'md'
@@ -35,7 +42,7 @@ type Choice = {
 }
 
 /** Nothing is shown to somebody who is in one area only: there is nothing to tell apart. */
-export function AreaPicker({ areas, add, takeOut, mayTakeOut, about, size = 'sm', className }: Choice) {
+export function AreaPicker({ areas, add, takeOut, mayTakeOut, mayAdd = true, about, size = 'sm', className }: Choice) {
   const { doc, user } = useApp()
   useDocVersion(doc)
   const mine = areasIn(doc)
@@ -50,7 +57,7 @@ export function AreaPicker({ areas, add, takeOut, mayTakeOut, about, size = 'sm'
     }
   }
   // what stands in the way of unticking
-  const why = inIt.some((a) => !mayTakeOut(a.id)) ? tr('areas.note-entry') : inIt.length < 2 ? tr('areas.pick-last') : ''
+  const why = !mayAdd ? tr('areas.note-read') : inIt.some((a) => !mayTakeOut(a.id)) ? tr('areas.note-entry') : inIt.length < 2 ? tr('areas.pick-last') : ''
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -67,8 +74,8 @@ export function AreaPicker({ areas, add, takeOut, mayTakeOut, about, size = 'sm'
           {mine.map((a) => {
             const on = areas.includes(a.id)
             return (
-              <MenuCheckboxItem key={a.id} checked={on} disabled={on ? inIt.length < 2 || !mayTakeOut(a.id) : !mayWrite(doc, a.id)} closeOnClick={false} onCheckedChange={(next) => tried(() => (next ? add(a.id) : takeOut(a.id)))}>
-                <AreaSign colors={[a.color]} size="md" /> <span className="min-w-0 truncate">{areaName(doc, a, user)}</span>
+              <MenuCheckboxItem key={a.id} checked={on} disabled={on ? inIt.length < 2 || !mayTakeOut(a.id) : !mayAdd || !mayWrite(doc, a.id)} closeOnClick={false} onCheckedChange={(next) => tried(() => (next ? add(a.id) : takeOut(a.id)))}>
+                <AreaLine area={a} note={readNote(a)} />
               </MenuCheckboxItem>
             )
           })}
@@ -101,6 +108,15 @@ export function EntryAreas({ prop, className }: { prop: YProp | undefined; class
   )
 }
 
+/** Only the sign, in a row that is a button itself: the areas of everything that is entered about somebody or something. */
+export function ThingSign({ thing, size = 'sm', className }: { thing: YThing | undefined; size?: 'sm' | 'md'; className?: string }) {
+  const { doc } = useApp()
+  useDocVersion(doc)
+  const mine = areasIn(doc), there = thing ? areasOf(thing) : []
+  const colors = mine.filter((a) => there.includes(a.id)).map((a) => a.color)
+  return mine.length < 2 || !colors.length ? null : <AreaSign colors={colors} size={size} className={className} />
+}
+
 /** The areas of everything that is entered about somebody or something. */
 export function ThingAreas({ thing, about, size = 'md', className }: { thing: YThing | undefined; /** what it is, where it has no name of its own: a connection, a fact */ about?: string; size?: 'sm' | 'md'; className?: string }) {
   const { doc, user } = useApp(), [, again] = useState(0)
@@ -127,29 +143,74 @@ export function ThingAreas({ thing, about, size = 'md', className }: { thing: YT
  * In the menu of one or several chosen things: puts all that is entered about them into an area, or into a new
  * one. A tick says that all of them are in it already. Taking out is done at the sign of each.
  */
-export function AddToAreaMenu({ ids }: { ids: string[] }) {
+export function AddToAreaMenu({ ids = [], files: fileIds = [] }: { ids?: string[]; /** photos and files */ files?: string[] }) {
   const { doc, user } = useApp()
-  const things = ids.map((id) => getThing(doc, id)).filter((t): t is YThing => !!t), areas = areasIn(doc).filter((a) => mayWrite(doc, a.id))
-  if (!things.length) return null
+  useMediaVersion()
+  const things = ids.map((id) => getThing(doc, id)).filter((t): t is YThing => !!t), areas = areasIn(doc)
+  // what is only to be read stays where it is
+  const files = fileIds.map(mediaOf).filter((m): m is Media => !!m && !m.deletedAt && mayPatch(m))
+  if (!things.length && !files.length) return null
+  const inIt = [...things.map((t) => areasOf(t)), ...files.map(areasOfFile)]
+  const add = (area: string) => {
+    doc.transact(() => things.forEach((t) => addThingToArea(doc, user, t, area)))
+    for (const m of files) if (!areasOfFile(m).includes(area)) patchMedia(m.id, { by: user, areas: { add: [area] } })
+  }
   return (
     <MenuSub>
       <MenuSubTrigger>
-        <AreaSign colors={[...new Set(things.flatMap((t) => areasOf(t)))].map((id) => areasIn(doc).find((a) => a.id === id)?.color).filter((c): c is string => !!c)} size="md" /> {tr('areas.add-to')}
+        <AreaSign colors={[...new Set(inIt.flat())].map((id) => areasIn(doc).find((a) => a.id === id)?.color).filter((c): c is string => !!c)} size="md" /> {tr('areas.add-to')}
       </MenuSubTrigger>
       <MenuSubContent className="w-60">
         {areas.map((a) => {
-          const on = things.every((t) => areasOf(t).includes(a.id))
+          const on = inIt.every((x) => x.includes(a.id))
           return (
-            <MenuCheckboxItem key={a.id} checked={on} disabled={on} onCheckedChange={() => doc.transact(() => things.forEach((t) => addThingToArea(doc, user, t, a.id)))}>
-              <AreaSign colors={[a.color]} size="md" /> <span className="min-w-0 truncate">{areaName(doc, a, user)}</span>
+            <MenuCheckboxItem key={a.id} checked={on} disabled={on || !mayWrite(doc, a.id)} onCheckedChange={() => add(a.id)}>
+              <AreaLine area={a} note={readNote(a)} />
             </MenuCheckboxItem>
           )
         })}
         {areas.length > 0 && <MenuSeparator />}
-        <MenuItem onClick={() => openAreas('new', ids)}>
+        <MenuItem onClick={() => openAreas('new', ids, files.map((m) => m.id))}>
           <Plus /> {tr('areas.add-new')}
         </MenuItem>
       </MenuSubContent>
     </MenuSub>
   )
+}
+
+/** The areas of a photo or file. */
+export function MediaAreas({ media: m, size = 'md', className }: { media: Media; size?: 'sm' | 'md'; className?: string }) {
+  const { doc, user } = useApp()
+  useMediaVersion()
+  if (m.deletedAt) return null
+  const may = mayChangeFile(doc, m), change = (areas: MediaPatch['areas']) => patchMedia(m.id, { by: user, areas })
+  return <AreaPicker areas={areasOfFile(m)} add={(area) => change({ add: [area] })} takeOut={(area) => change({ out: [area] })} mayAdd={may} mayTakeOut={(area) => may && mayTakeFileOut(doc, m, area)} size={size} className={className} />
+}
+
+/**
+ * For the tiles of a grid: the colours of the areas a photo or file is in, for its sign. Nothing where whoever
+ * looks is in one area only. Changed where the photo or file is open.
+ */
+export function useFileSigns(): ((m: Media) => string[]) | undefined {
+  const { doc } = useApp()
+  useDocVersion(doc, { throttleMs: 500 })
+  const mine = areasIn(doc)
+  return mine.length < 2 ? undefined : (m) => mine.filter((a) => areasOfFile(m).includes(a.id)).map((a) => a.color)
+}
+
+/** Lines to tick in a `Group`: the areas something new goes to. Those whoever looks only reads are listed, too, and can not be ticked. One always stays ticked. */
+export function AreaTicks({ value, onChange }: { value: string[]; onChange: (areas: string[]) => void }) {
+  const { doc, user } = useApp()
+  useDocVersion(doc)
+  return areasIn(doc).map((a) => {
+    const on = value.includes(a.id), may = mayWrite(doc, a.id)
+    return (
+      <ListRow key={a.id} role="checkbox" aria-checked={on} disabled={!may || (on && value.length < 2)} className="min-h-11" onClick={() => onChange(on ? value.filter((x) => x !== a.id) : [...value, a.id])}>
+        <AreaSign colors={[a.color]} size="md" />
+        <RowText title={areaName(doc, a, user)} sub={readNote(a)} />
+        {a.right && <RightIcon right={a.right} />}
+        <Check className={cn('size-4.5 shrink-0 text-primary', !on && 'invisible')} />
+      </ListRow>
+    )
+  })
 }

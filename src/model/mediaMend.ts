@@ -117,7 +117,7 @@ export function makeStream(m: Media, file?: File): Promise<void> {
     const small = await smallVideo(file ?? (await originalOf(m)), m.size)
     // another device may be able to
     if (!small) return void unreadable.add(m.id)
-    if (small === 'same') return patchMedia(m.id, { by: m.createdBy, props: { video: { seconds: 0, ...entries.get(m.id)?.props.video, stream: 0 } } })
+    if (small === 'same') return patchMedia(m.id, { by: m.createdBy, props: { video: { seconds: 0, ...entries.get(m.id)?.props.video, stream: 0 } } }, true)
     const run = `of=stream&run=${uid()}`
     for (let n = 1; (n - 1) * PART_BYTES < small.size; n++) await request(`/media/${m.id}/parts/${n}?${run}`, { method: 'PUT', body: small.slice((n - 1) * PART_BYTES, n * PART_BYTES) })
     put([await answer(await request(`/media/${m.id}/parts?${run}`, { method: 'POST' }))])
@@ -144,7 +144,7 @@ async function mendVideos() {
         continue
       }
       // what somebody wrote stays
-      patchMedia(m.id, { by: m.createdBy, props: { ...info.props, ...(m.props.dates ? { dates: m.props.dates } : {}), ...(m.props.geo ? { geo: m.props.geo } : {}) } })
+      patchMedia(m.id, { by: m.createdBy, props: { ...info.props, ...(m.props.dates ? { dates: m.props.dates } : {}), ...(m.props.geo ? { geo: m.props.geo } : {}) } }, true)
     }
     if (m.preview !== 'ok') {
       const bitmap = await guarded(`stream:${m.id}`, async () => (await import('./videoWork')).videoPicture(await originalOf(m)))

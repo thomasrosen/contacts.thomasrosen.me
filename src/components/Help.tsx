@@ -10,7 +10,7 @@ import { ListRow, RowText } from './ListRow'
 import { PageTop } from './PageTop'
 
 /*
- * The help in the app: small documents (src/help) that are only read here. They open like everything
+ * The help in the app: small documents (docs) that are only read here. They open like everything
  * else: big, or next to the photo, file or drawing one is looking at.
  */
 

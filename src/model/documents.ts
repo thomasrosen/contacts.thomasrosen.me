@@ -227,7 +227,7 @@ export function watchDocuments(doc: Y.Doc, user: string) {
     if (busy || !on) return
     for (const m of library().live) {
       const kind = unlabelled(m)
-      if (kind) patchMedia(m.id, labelPatch(m, user, labelForGuide(kind), ALGORITHM))
+      if (kind) patchMedia(m.id, labelPatch(m, user, labelForGuide(kind), ALGORITHM), true)
     }
     const find = () => library().live.find((m) => here(m) && jobOf(m))
     if (!find()) return

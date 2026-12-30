@@ -74,6 +74,8 @@ export class Peers {
       sql.exec('ALTER TABLE peers ADD COLUMN ok INTEGER NOT NULL DEFAULT 0')
       sql.exec('UPDATE peers SET ok = met')
     }
+    // what the account sees of the library there, to notice when that changes
+    if (!sql.exec<{ name: string }>('PRAGMA table_info(peers)').toArray().some((c) => c.name === 'sees')) sql.exec('ALTER TABLE peers ADD COLUMN sees TEXT')
     sql.exec('CREATE TABLE IF NOT EXISTS renamed (old TEXT PRIMARY KEY, now TEXT NOT NULL)')
     for (const p of first) sql.exec('INSERT INTO peers (id, name, url, kind) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, url = excluded.url, kind = excluded.kind', p.id, p.name, p.url, p.kind)
     for (const p of first.filter((x) => x.same)) sql.exec('UPDATE peers SET ok = 1 WHERE id = ? AND ok = 0', p.id)
@@ -159,12 +161,15 @@ export class Peers {
       if (path === '/storage' && this.host.merge) return await this.host.book.request(request)
       // what only the others have: daily backups, when API keys were used, how much room they have
       if (/^\/(backups?|api-keys|storage)(\/|$)/.test(path)) return await (this.links.length ? this.elsewhere(path) : this.host.book.request(request))
+      // what an account does not see is not fetched for it from the others either
+      const seeing = await this.host.book.seeing(request), one = /^\/media\/([^/]+)\/[^/]+/.exec(path)?.[1]
+      if (seeing && one && !['find', 'allowed', 'previews'].includes(one) && !seeing(one)) return new Response('Not found', { status: 404 })
       if (method === 'GET') return await this.read(request, path, url)
       // a question, not a change: this server knows all entries
-      if (path.startsWith('/media/find')) return await this.host.book.request(request)
+      if (path.startsWith('/media/find') || path === '/media/hidden') return await this.host.book.request(request)
       // an archive says what it has (homes.ts): this server is its cloud
       if (/^\/media\/(servers|held|gone|free|meet|sync|bulk)$/.test(path) || (path === '/media/previews' && method === 'PUT')) return await this.fromServer(request, path)
-      if (path === '/media/previews') return await this.previews(Number(url.searchParams.get('size')), (await request.json()) as string[], url.searchParams.has('fetch'))
+      if (path === '/media/previews') return await this.previews(Number(url.searchParams.get('size')), ((await request.json()) as string[]).filter((id) => !seeing || seeing(id)), url.searchParams.has('fetch'))
       return await this.write(request, path, url)
     } catch (err) {
       if (!(err as SendError).status && !(err as SendError).kind) throw err

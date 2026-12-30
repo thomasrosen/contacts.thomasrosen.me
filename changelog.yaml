@@ -10,6 +10,176 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.1.0
+  summary:
+    de-DE: Fotos und Dateien liegen jetzt auch in Bereichen. Eigene sind zuerst nur für dich, bis du sie teilst.
+    en-GB: Photos and files now lie in areas too. Your own are for you alone at first, until you share them.
+    cs-CZ: Fotky a soubory teď také leží v oblastech. Vlastní jsou nejdřív jen pro tebe, dokud je nesdílíš.
+    es-ES: Las fotos y los archivos ahora también están en áreas. Los tuyos son primero solo para ti, hasta que los compartes.
+    fr-FR: Les photos et les fichiers sont maintenant aussi dans des espaces. Les tiens sont d’abord pour toi, jusqu’à ce que tu les partages.
+    it-IT: Ora anche foto e file stanno nelle aree. I tuoi sono prima solo per te, finché non li condividi.
+  changes:
+    - area: photos
+      text:
+        de-DE: Neue Fotos und Dateien kommen in die Bereiche dessen, wozu sie gehören. Gehören sie zu nichts, kommen sie nur in deinen eigenen Bereich.
+        en-GB: New photos and files go into the areas of what they belong to. If they belong to nothing, they go only into your own area.
+        cs-CZ: Nové fotky a soubory jdou do oblastí toho, k čemu patří. Když nepatří k ničemu, jdou jen do tvé vlastní oblasti.
+        es-ES: Las fotos y los archivos nuevos van a las áreas de aquello a lo que pertenecen. Si no pertenecen a nada, van solo a tu propia área.
+        fr-FR: Les nouvelles photos et les nouveaux fichiers vont dans les espaces de ce à quoi ils appartiennent. S’ils n’appartiennent à rien, ils vont seulement dans ton propre espace.
+        it-IT: Le nuove foto e i nuovi file vanno nelle aree di ciò a cui appartengono. Se non appartengono a nulla, vanno solo nella tua area.
+    - area: photos
+      text:
+        de-DE: Auf jeder Kachel steht das Quadrat der Bereiche. In der Info eines Fotos oder einer Datei legst du es in einen weiteren Bereich oder nimmst es heraus.
+        en-GB: Every tile shows the square of its areas. In the info of a photo or file you put it into a further area or take it out.
+        cs-CZ: Na každé dlaždici je čtvereček oblastí. V informacích o fotce nebo souboru ho vložíš do další oblasti nebo ho vyjmeš.
+        es-ES: Cada mosaico lleva el cuadrado de sus áreas. En la información de una foto o un archivo lo pones en otra área o lo sacas.
+        fr-FR: Chaque vignette porte le carré de ses espaces. Dans les infos d’une photo ou d’un fichier, tu le mets dans un autre espace ou tu le retires.
+        it-IT: Ogni riquadro porta il quadrato delle sue aree. Nelle informazioni di una foto o di un file lo metti in un’altra area o lo togli.
+    - area: documents
+      text:
+        de-DE: Wer Dateien in die App zieht, wird erst gefragt, wozu sie gehören und in welche Bereiche sie kommen. Dann speichert ein Knopf.
+        en-GB: Whoever drags files into the app is first asked what they belong to and which areas they go to. Then one button saves.
+        cs-CZ: Kdo přetáhne soubory do aplikace, je nejdřív dotázán, k čemu patří a do kterých oblastí jdou. Pak uloží jedno tlačítko.
+        es-ES: Al arrastrar archivos a la app, primero se pregunta a qué pertenecen y a qué áreas van. Después, un botón guarda.
+        fr-FR: Quand on glisse des fichiers dans l’app, elle demande d’abord à quoi ils appartiennent et dans quels espaces ils vont. Ensuite, un bouton enregistre.
+        it-IT: Chi trascina file nell’app riceve prima la domanda a che cosa appartengono e in quali aree vanno. Poi un pulsante salva.
+    - area: graph
+      text:
+        de-DE: Dateien lassen sich auf eine Person, eine Organisation oder den Rahmen eines Bereichs ziehen, auch auf eine Zeile der Liste. Das Ziel leuchtet mit einem Rahmen auf.
+        en-GB: Files can be dragged onto a person, an organisation or the frame of an area, also onto a row of the list. The target lights up with a frame.
+        cs-CZ: Soubory lze přetáhnout na osobu, organizaci nebo rámeček oblasti, také na řádek seznamu. Cíl se rozsvítí rámečkem.
+        es-ES: Los archivos se pueden arrastrar sobre una persona, una organización o el marco de un área, también sobre una fila de la lista. El destino se ilumina con un marco.
+        fr-FR: Les fichiers se glissent sur une personne, une organisation ou le cadre d’un espace, aussi sur une ligne de la liste. La cible s’éclaire d’un cadre.
+        it-IT: I file si trascinano su una persona, un’organizzazione o la cornice di un’area, anche su una riga dell’elenco. La destinazione si illumina con una cornice.
+    - area: photos
+      text:
+        de-DE: Mehrere Fotos lassen sich mit der Maus durch Ziehen auswählen und zusammen in einen Bereich legen.
+        en-GB: Several photos can be selected by dragging with the mouse and put into an area together.
+        cs-CZ: Několik fotek lze vybrat tažením myši a vložit je do oblasti společně.
+        es-ES: Varias fotos se pueden seleccionar arrastrando con el ratón y poner juntas en un área.
+        fr-FR: Plusieurs photos se sélectionnent en traçant à la souris et se mettent ensemble dans un espace.
+        it-IT: Più foto si selezionano trascinando con il mouse e si mettono insieme in un’area.
+    - area: graph
+      text:
+        de-DE: Der Graph zeigt auf Wunsch auch Fotos und Dateien, als kleine Quadrate bei denen, die darauf sind, im Rahmen ihrer Bereiche.
+        en-GB: The graph can also show photos and files, as small squares next to those who are on them, in the frame of their areas.
+        cs-CZ: Graf umí ukázat i fotky a soubory, jako malé čtverečky u těch, kdo na nich jsou, v rámečku jejich oblastí.
+        es-ES: El grafo también puede mostrar fotos y archivos, como cuadrados pequeños junto a quienes aparecen en ellos, en el marco de sus áreas.
+        fr-FR: Le graphe peut aussi montrer les photos et les fichiers, en petits carrés près de celles et ceux qui y figurent, dans le cadre de leurs espaces.
+        it-IT: Il grafo può mostrare anche foto e file, come piccoli quadrati accanto a chi vi compare, nella cornice delle loro aree.
+    - area: graph
+      text:
+        de-DE: Der Graph zeigt auf Wunsch auch Termine und Orte, verbunden mit denen, die dabei oder dort sind.
+        en-GB: The graph can also show events and places, tied to who takes part or is there.
+        cs-CZ: Graf umí ukázat i události a místa, spojené s těmi, kdo se účastní nebo tam jsou.
+        es-ES: El grafo también puede mostrar eventos y lugares, unidos a quienes participan o están allí.
+        fr-FR: Le graphe peut aussi montrer les événements et les lieux, reliés à qui y participe ou s’y trouve.
+        it-IT: Il grafo può mostrare anche eventi e luoghi, collegati a chi partecipa o si trova lì.
+    - area: graph
+      text:
+        de-DE: Der Name eines Bereichs steht auf der Linie seines Rahmens, oben in der Mitte. Die Linie wird dort dicker. Ein Bereich nur für dich ist zuerst grau und hat im Graphen keinen eigenen Rahmen mehr.
+        en-GB: The name of an area stands on the line of its frame, in the middle at the top. The line grows thicker there. An area only for you is grey at first and no longer has a frame of its own in the graph.
+        cs-CZ: Název oblasti stojí na čáře jejího rámečku, nahoře uprostřed. Čára je tam silnější. Oblast jen pro tebe je zpočátku šedá a v grafu už nemá vlastní rámeček.
+        es-ES: El nombre de un área está sobre la línea de su marco, arriba en el centro. Ahí la línea es más gruesa. Un área solo para ti es gris al principio y ya no tiene marco propio en el grafo.
+        fr-FR: Le nom d’un espace est sur la ligne de son cadre, en haut au milieu. La ligne y est plus épaisse. Un espace rien que pour toi est gris au départ et n’a plus de cadre à lui dans le graphe.
+        it-IT: Il nome di un’area sta sulla linea della sua cornice, in alto al centro. Lì la linea è più spessa. Un’area solo per te all’inizio è grigia e nel grafo non ha più una cornice propria.
+    - area: general
+      text:
+        de-DE: 'An jedem Bereich steht, was du dort darfst: lesen, bearbeiten oder moderieren. Bereiche, in denen du nur liest, sind in der Auswahl grau.'
+        en-GB: 'Every area shows what you may do there: read, edit or moderate. Areas you only read are grey in the choice.'
+        cs-CZ: 'U každé oblasti je vidět, co v ní smíš: číst, upravovat nebo moderovat. Oblasti, které jen čteš, jsou ve výběru šedé.'
+        es-ES: 'En cada área se ve qué puedes hacer allí: leer, editar o moderar. Las áreas que solo lees aparecen en gris en la selección.'
+        fr-FR: 'Chaque espace montre ce que tu peux y faire : lire, modifier ou modérer. Les espaces que tu ne fais que lire sont gris dans le choix.'
+        it-IT: 'Ogni area mostra che cosa puoi fare lì: leggere, modificare o moderare. Le aree che leggi soltanto sono grigie nella scelta.'
+    - area: general
+      text:
+        de-DE: Was du aus der Seite von jemandem heraus anlegst, kommt in deren Bereiche. Auch Notizen tragen jetzt das Quadrat ihrer Bereiche.
+        en-GB: What you create from within somebody’s page goes to their areas. Notes now carry the square of their areas too.
+        cs-CZ: Co vytvoříš přímo ze stránky někoho, jde do jeho oblastí. I poznámky teď nesou čtvereček svých oblastí.
+        es-ES: Lo que creas desde la página de alguien va a sus áreas. Las notas ahora también llevan el cuadrado de sus áreas.
+        fr-FR: Ce que tu crées depuis la page de quelqu’un va dans ses espaces. Les notes portent maintenant aussi le carré de leurs espaces.
+        it-IT: Ciò che crei dalla pagina di qualcuno va nelle sue aree. Ora anche le note portano il quadrato delle loro aree.
+    - area: photos
+      text:
+        de-DE: Auf einem neuen Gerät blieb die Suche in Fotos manchmal leer, bis sich etwas änderte. Das ist behoben.
+        en-GB: On a new device the search in photos sometimes stayed empty until something changed. That is fixed.
+        cs-CZ: Na novém zařízení zůstalo hledání ve fotkách někdy prázdné, dokud se něco nezměnilo. To je opraveno.
+        es-ES: En un dispositivo nuevo, la búsqueda en fotos a veces se quedaba vacía hasta que algo cambiaba. Está corregido.
+        fr-FR: Sur un nouvel appareil, la recherche dans les photos restait parfois vide jusqu’à ce que quelque chose change. C’est corrigé.
+        it-IT: Su un dispositivo nuovo la ricerca nelle foto a volte restava vuota finché qualcosa non cambiava. È stato corretto.
+    - area: search
+      text:
+        de-DE: '„im Bereich Familie“ zeigt auch bei Fotos und Dateien nur, was dort liegt.'
+        en-GB: '“in area Family” shows only what lies there for photos and files too.'
+        cs-CZ: '„v oblasti Rodina“ ukáže i u fotek a souborů jen to, co tam leží.'
+        es-ES: '“en el área Familia” muestra también en fotos y archivos solo lo que está allí.'
+        fr-FR: '« dans l’espace Famille » ne montre, pour les photos et les fichiers aussi, que ce qui s’y trouve.'
+        it-IT: '“nell’area Famiglia” mostra anche per foto e file solo ciò che sta lì.'
+    - area: security
+      text:
+        de-DE: Der Server gibt Fotos, Dateien, Vorschauen und erkannten Text nur an Personen ihrer Bereiche und prüft jede Änderung daran.
+        en-GB: The server gives photos, files, previews and recognised text only to people of their areas and checks every change to them.
+        cs-CZ: Server dává fotky, soubory, náhledy a rozpoznaný text jen osobám jejich oblastí a kontroluje každou jejich změnu.
+        es-ES: El servidor entrega fotos, archivos, vistas previas y texto reconocido solo a las personas de sus áreas y comprueba cada cambio.
+        fr-FR: Le serveur ne donne les photos, les fichiers, les aperçus et le texte reconnu qu’aux personnes de leurs espaces et vérifie chaque modification.
+        it-IT: Il server dà foto, file, anteprime e testo riconosciuto solo alle persone delle loro aree e controlla ogni modifica.
+    - area: server
+      text:
+        de-DE: 'API und MCP: add_file nimmt Bereiche an, add_to_area und take_out_of_area gelten auch für Fotos und Dateien.'
+        en-GB: 'API and MCP: add_file takes areas, add_to_area and take_out_of_area also work for photos and files.'
+        cs-CZ: 'API a MCP: add_file přijímá oblasti, add_to_area a take_out_of_area platí i pro fotky a soubory.'
+        es-ES: 'API y MCP: add_file acepta áreas, add_to_area y take_out_of_area valen también para fotos y archivos.'
+        fr-FR: 'API et MCP : add_file accepte des espaces, add_to_area et take_out_of_area valent aussi pour les photos et les fichiers.'
+        it-IT: 'API e MCP: add_file accetta aree, add_to_area e take_out_of_area valgono anche per foto e file.'
+    - area: graph
+      text:
+        de-DE: Der Graph zeigt auf Wunsch auch Fakten, Dinge und Notizen, verbunden mit allem, was sie nennen.
+        en-GB: On request the graph also shows facts, things and notes, tied to everything they name.
+        cs-CZ: Graf na přání ukáže i fakta, věci a poznámky, spojené se vším, co jmenují.
+        es-ES: Si quieres, el grafo muestra también hechos, cosas y notas, unidos a todo lo que nombran.
+        fr-FR: Sur demande, le graphe montre aussi les faits, les choses et les notes, reliés à tout ce qu’ils nomment.
+        it-IT: A richiesta il grafo mostra anche fatti, cose e note, collegati a tutto ciò che nominano.
+    - area: graph
+      text:
+        de-DE: Wer zusammen auf Fotos, in Dokumenten, bei Terminen oder in Fakten vorkommt, steht im Graphen näher beisammen. Das lässt sich ausschalten.
+        en-GB: Whoever appears together on photos, in documents, at events or in facts stands closer together in the graph. This can be switched off.
+        cs-CZ: Kdo je spolu na fotkách, v dokumentech, na událostech nebo ve faktech, stojí v grafu blíž. Dá se to vypnout.
+        es-ES: Quien aparece junto en fotos, documentos, eventos o hechos está más cerca en el grafo. Se puede apagar.
+        fr-FR: Qui figure ensemble sur des photos, dans des documents, à des événements ou dans des faits se tient plus près dans le graphe. Cela se désactive.
+        it-IT: Chi compare insieme in foto, documenti, eventi o fatti sta più vicino nel grafo. Si può spegnere.
+    - area: server
+      text:
+        de-DE: Was im Ordner eines eigenen Servers neu auftaucht, kommt nur in deinen eigenen Bereich. In seinen Einstellungen wählst du andere Bereiche, auch mehrere.
+        en-GB: What turns up in the folder of a server of your own goes only into your own area. In its settings you choose other areas, also several.
+        cs-CZ: Co se nově objeví ve složce vlastního serveru, přijde jen do tvé vlastní oblasti. V jeho nastavení vybereš jiné oblasti, i několik.
+        es-ES: Lo que aparece nuevo en la carpeta de un servidor propio va solo a tu propia área. En sus ajustes eliges otras áreas, también varias.
+        fr-FR: Ce qui apparaît dans le dossier d’un serveur à toi va seulement dans ton propre espace. Dans ses réglages, tu choisis d’autres espaces, même plusieurs.
+        it-IT: Ciò che compare di nuovo nella cartella di un server proprio va solo nella tua area. Nelle sue impostazioni scegli altre aree, anche più di una.
+    - area: security
+      text:
+        de-DE: Wann ein API-Schlüssel zuletzt benutzt wurde, erfährt nur noch, wem er gehört, und Super-Admins.
+        en-GB: When an API key was last used is told only to its owner and to super admins now.
+        cs-CZ: Kdy byl klíč API naposledy použit, se dozví už jen ten, komu patří, a superadmini.
+        es-ES: Cuándo se usó por última vez una clave de API lo sabe ya solo quien la tiene y los superadmins.
+        fr-FR: Quand une clé API a servi pour la dernière fois, seuls son propriétaire et les super-admins l’apprennent désormais.
+        it-IT: Quando una chiave API è stata usata l’ultima volta lo sa ormai solo chi la possiede e i super admin.
+    - area: general
+      text:
+        de-DE: Das Quadrat der Bereiche steht jetzt auch an Terminen, Themen, Verbindungen und Gästen. Super-Admins sehen im Fenster „Bereiche“, dass sie alles sehen.
+        en-GB: The square of the areas now also stands at events, topics, connections and guests. Super admins see in the window “Areas” that they see everything.
+        cs-CZ: Čtvereček oblastí je teď i u událostí, témat, vazeb a hostů. Superadmini vidí v okně „Oblasti“, že vidí všechno.
+        es-ES: El cuadrado de las áreas está ahora también en eventos, temas, conexiones e invitados. Los superadmins ven en la ventana “Áreas” que lo ven todo.
+        fr-FR: Le carré des espaces figure maintenant aussi aux événements, sujets, relations et invités. Les super-admins voient dans la fenêtre « Espaces » qu’ils voient tout.
+        it-IT: Il quadrato delle aree sta ora anche su eventi, temi, collegamenti e ospiti. I super admin vedono nella finestra “Aree” che vedono tutto.
+    - area: general
+      text:
+        de-DE: Die Hilfe ist auf dem neuesten Stand und sagt nichts mehr doppelt. „Was die App kann“ nennt jetzt Konten und Bereiche.
+        en-GB: The help is up to date and no longer says things twice. “What the App Can Do” now names accounts and areas.
+        cs-CZ: Nápověda je aktuální a nic už neříká dvakrát. „Co aplikace umí“ teď jmenuje účty a oblasti.
+        es-ES: La ayuda está al día y ya no dice nada dos veces. “Qué puede hacer la app” nombra ahora cuentas y áreas.
+        fr-FR: L’aide est à jour et ne dit plus rien deux fois. « Ce que l’app sait faire » nomme maintenant les comptes et les espaces.
+        it-IT: L’aiuto è aggiornato e non dice più nulla due volte. “Cosa sa fare l’app” ora nomina account e aree.
+
 - version: 2.0.0
   summary:
     de-DE: Neu sind Bereiche. Alles, was eingetragen ist, liegt in einem Bereich, und was darin steht, sehen nur die Personen des Bereichs.

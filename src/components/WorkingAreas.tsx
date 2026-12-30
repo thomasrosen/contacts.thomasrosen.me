@@ -3,10 +3,10 @@ import { useApp } from '@/context'
 import { chooseWorking, useWorking, working } from '@/hooks/useAreas'
 import { useDocVersion } from '@/hooks/useY'
 import { tr } from '@/i18n'
-import { areaName } from '@/model/areaNames'
 import { areasIn } from '@/model/areas/list'
 import { mayWrite } from '@/model/areas/rights'
 import { atLeast } from '@/model/areas/scope'
+import { AreaLine, readNote } from './AreaLine'
 import { AreaSign } from './AreaSign'
 
 /*
@@ -19,18 +19,18 @@ export function useWorkingAreas() {
   const { doc } = useApp()
   useDocVersion(doc)
   useWorking()
-  const all = areasIn(doc).filter((a) => mayWrite(doc, a.id) && atLeast(a.right, 'write')), now = working(doc)
-  return { all, now, chosen: all.filter((a) => now.includes(a.id)) }
+  const mine = areasIn(doc), all = mine.filter((a) => mayWrite(doc, a.id) && atLeast(a.right, 'write')), now = working(doc)
+  return { all, now, chosen: all.filter((a) => now.includes(a.id)), /** those that are only read: listed, never chosen */ rest: mine.filter((a) => !all.includes(a)) }
 }
 
 /** One line to tick for each area, for any menu. */
 export function WorkingChoices() {
-  const { doc, user } = useApp(), { all, now } = useWorkingAreas()
-  return all.map((a) => {
-    const on = now.includes(a.id)
+  const { doc } = useApp(), { all, now, rest } = useWorkingAreas()
+  return [...all, ...rest].map((a) => {
+    const on = now.includes(a.id), may = all.includes(a)
     return (
-      <MenuCheckboxItem key={a.id} checked={on} disabled={on && now.length < 2} closeOnClick={false} onCheckedChange={(next) => chooseWorking(doc, next ? [...now, a.id] : now.filter((x) => x !== a.id))}>
-        <AreaSign colors={[a.color]} size="md" /> <span className="min-w-0 truncate">{areaName(doc, a, user)}</span>
+      <MenuCheckboxItem key={a.id} checked={on} disabled={!may || (on && now.length < 2)} closeOnClick={false} onCheckedChange={(next) => chooseWorking(doc, next ? [...now, a.id] : now.filter((x) => x !== a.id))}>
+        <AreaLine area={a} note={may ? undefined : readNote(a)} />
       </MenuCheckboxItem>
     )
   })

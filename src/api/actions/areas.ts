@@ -4,8 +4,10 @@ import { workingAreas } from '../../model/areas/route'
 import { MAIN, RIGHTS } from '../../model/areas/scope'
 import { addThingToArea, addToArea, areasOf, areasOfEntry, getThing, kindOf, mayLeaveArea, mayThingLeaveArea, propById, propsOf, takeOutOfArea, takeThingOutOfArea } from '../../model/ops'
 import { KIND } from '../../model/schema'
+import { mayChangeFile, mayTakeFileOut } from '../../model/areas/files'
+import { areasOfFile, type Media } from '../../model/media'
 import { nameOf, ref } from '../describe'
-import { action, ApiError, bad, thing, type Context } from '../run'
+import { action, ApiError, bad, media, mediaName, thing, type Context } from '../run'
 import { id, list, maybe, object, oneOf, text } from '../schema'
 
 /*
@@ -60,6 +62,16 @@ const inAreas = (c: Context, of: string) => {
   const t = getThing(c.doc, of)!
   return { ...ref(c, of), areas: areasOf(t), fields: propsOf(t).map(([x, p]) => ({ id: x, key: String(p.get('key') ?? ''), areas: areasOfEntry(t, x) })) }
 }
+/** A photo or file is in its areas as a whole. */
+const fileInAreas = (c: Context, m: Media) => ({ id: m.id, name: mediaName(m), areas: areasOfFile(m).filter((a) => areaIds(c.doc).includes(a)) })
+/** The photo or file an id is of, if it is of none of the address book. */
+const fileOf = async (c: Context, x: string, verb: 'read' | 'write' | 'delete', field?: string): Promise<Media | undefined> => {
+  if (getThing(c.doc, x)) return undefined
+  const m = await media(c, x, verb).catch(() => undefined)
+  if (m && field) throw bad('Photos and files have no fields: they are in their areas as a whole.')
+  return m
+}
+const CAN_ONLY_READ = 'You can read this photo or file, not change it: for that you need to write in one of its areas.'
 /** What is to leave an area, once it is sure that it can. */
 function leaving(c: Context, i: { id: string; area: string; field?: string }) {
   const t = thing(c, i.id, 'write'), a = area(c, i.area), field = i.field && entry(c, i.id, i.field)
@@ -68,6 +80,18 @@ function leaving(c: Context, i: { id: string; area: string; field?: string }) {
   if (areas.length < 2) throw bad('It is in no other area that you are in. Taking it out of its only area would delete it: use the action that removes or deletes it.')
   if (field ? !mayLeaveArea(t, field, a.id) : !mayThingLeaveArea(t, a.id)) throw new ApiError('permission', 'You can only take out what you entered yourself, or everything where you moderate the area. get_help, topic "areas", says who can do what.')
   return { t, a }
+}
+
+/** The same for a photo or file; undefined: the id is not of one. */
+async function fileLeaving(c: Context, i: { id: string; area: string; field?: string }) {
+  const m = await fileOf(c, i.id, 'delete', i.field)
+  if (!m) return undefined
+  const a = area(c, i.area)
+  if (!areasOfFile(m).includes(a.id)) throw new ApiError('missing', `That is not in the area ${a.name ? `"${a.name}"` : a.id}.`)
+  if (areasOfFile(m).length < 2) throw bad('It is in no other area. Taking it out of its only area would delete it: use the action that deletes it.')
+  if (!mayChangeFile(c.doc, m)) throw new ApiError('permission', CAN_ONLY_READ)
+  if (!mayTakeFileOut(c.doc, m, a.id)) throw new ApiError('permission', 'You can only take out a photo or file that you added yourself, or any where you moderate the area. get_help, topic "areas", says who can do what.')
+  return { m, a }
 }
 
 export const areas = [
@@ -142,22 +166,31 @@ export const areas = [
   action({
     name: 'get_areas_of',
     title: 'api.get-areas-of',
-    about: 'The areas a person, organisation, connection, event, place or fact is in, and for each of its fields (name, phone number, date, …) the areas that field is in. Only the people of an area see what is in it. Areas you are not in are not listed.',
+    about: 'The areas a person, organisation, connection, event, place or fact is in, and for each of its fields (name, phone number, date, …) the areas that field is in. For a photo or file: the areas it is in as a whole. Only the people of an area see what is in it. Areas you are not in are not listed.',
     effect: 'read',
     needs: ['areas.read'],
-    input: object({ id: id('Id of the entry.') }),
-    run: (c, i) => (thing(c, i.id, 'read'), inAreas(c, i.id)),
+    input: object({ id: id('Id of the entry, photo or file.') }),
+    run: async (c, i) => {
+      const m = await fileOf(c, i.id, 'read')
+      return m ? fileInAreas(c, m) : (thing(c, i.id, 'read'), inAreas(c, i.id))
+    },
   }),
   action({
     name: 'add_to_area',
     title: 'api.add-to-area',
-    about: 'Puts an entry into a further area, so that the people of that area see it too: all its fields, or one field. It stays in the areas it is in. You need to write in the area. A single field of a person in an area where their name is not shows them there without a name.',
+    about: 'Puts an entry, photo or file into a further area, so that the people of that area see it too: all its fields, or one field; a photo or file as a whole. It stays in the areas it is in. You need to write in the area. A single field of a person in an area where their name is not shows them there without a name.',
     effect: 'change',
     needs: ['areas.write', 'areas.read'],
-    input: object({ id: id('Id of the entry.'), area: id('Id of the area, from list_areas.'), field: maybe(id('Id of one field, from get_areas_of. Left out: everything that is entered about it.')) }),
-    run: (c, i) => {
-      const t = thing(c, i.id, 'write'), a = area(c, i.area)
-      if (!mayWrite(c.doc, a.id)) throw new ApiError('permission', `You can only read in this area. Your role there: ${a.right ?? 'none'}.`)
+    input: object({ id: id('Id of the entry, photo or file.'), area: id('Id of the area, from list_areas.'), field: maybe(id('Id of one field, from get_areas_of. Left out: everything that is entered about it.')) }),
+    run: async (c, i) => {
+      const m = await fileOf(c, i.id, 'write', i.field), a = area(c, i.area), readOnly = new ApiError('permission', `You can only read in this area. Your role there: ${a.right ?? 'none'}.`)
+      if (m) {
+        if (!mayWrite(c.doc, a.id)) throw readOnly
+        if (!mayChangeFile(c.doc, m)) throw new ApiError('permission', CAN_ONLY_READ)
+        return { changed: fileInAreas(c, areasOfFile(m).includes(a.id) ? m : await c.library.change(m.id, { by: c.user, areas: { add: [a.id] } })) }
+      }
+      const t = thing(c, i.id, 'write')
+      if (!mayWrite(c.doc, a.id)) throw readOnly
       if (i.field) addToArea(c.doc, c.user, t, entry(c, i.id, i.field), a.id)
       else addThingToArea(c.doc, c.user, t, a.id)
       return { changed: inAreas(c, i.id) }
@@ -166,15 +199,19 @@ export const areas = [
   action({
     name: 'take_out_of_area',
     title: 'api.take-out-of-area',
-    about: 'Takes an entry out of one of its areas: all its fields that are there, or one field. The people of that area no longer see it; in its other areas it stays. Works for what you entered yourself and where you moderate. Out of its only area nothing is taken: that is deleting it.',
+    about: 'Takes an entry, photo or file out of one of its areas: all its fields that are there, or one field; a photo or file as a whole. The people of that area no longer see it; in its other areas it stays. Works for what you entered or added yourself and where you moderate. Out of its only area nothing is taken: that is deleting it.',
     effect: 'danger',
     needs: ['areas.delete', 'areas.read'],
-    input: object({ id: id('Id of the entry.'), area: id('Id of the area, from list_areas.'), field: maybe(id('Id of one field, from get_areas_of. Left out: everything of it that is in the area.')) }),
-    preview: (c, i) => {
+    input: object({ id: id('Id of the entry, photo or file.'), area: id('Id of the area, from list_areas.'), field: maybe(id('Id of one field, from get_areas_of. Left out: everything of it that is in the area.')) }),
+    preview: async (c, i) => {
+      const m = await fileLeaving(c, i)
+      if (m) return `Takes "${mediaName(m.m)}" out of the area ${m.a.name ? `"${m.a.name}"` : m.a.id}: its people no longer see it`
       const { a } = leaving(c, i)
       return `Takes ${i.field ? `a field of ${nameOf(c, i.id)}` : nameOf(c, i.id)} out of the area ${a.name ? `"${a.name}"` : a.id}: its people no longer see it`
     },
-    run: (c, i) => {
+    run: async (c, i) => {
+      const m = await fileLeaving(c, i)
+      if (m) return { changed: fileInAreas(c, await c.library.change(m.m.id, { by: c.user, areas: { out: [m.a.id] } })) }
       const { t, a } = leaving(c, i)
       if (i.field) takeOutOfArea(c.doc, c.user, t, i.field, a.id)
       else takeThingOutOfArea(c.doc, c.user, t, a.id)

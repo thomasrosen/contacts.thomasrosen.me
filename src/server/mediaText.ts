@@ -199,20 +199,29 @@ export class MediaTexts {
     return true
   }
 
-  since(since: number) {
+  /** `seen`: only the texts of these files (what somebody may see, src/server/media.ts). */
+  since(since: number, seen?: (media: string) => boolean) {
     const texts: MediaTextRow[] = [], last = this.last()
-    let bytes = 0
+    let bytes = 0, full = false
     // one row after the other: all of them together can be very much
     for (const { media } of this.host.sql.exec<{ media: string }>('SELECT media FROM media_text WHERE seq > ? ORDER BY seq', since).toArray()) {
+      if (seen && !seen(media)) continue
       const r = this.host.sql.exec<Row>('SELECT * FROM media_text WHERE media = ?', media).toArray()[0], size = (r.data?.length ?? 0) + (r.state?.byteLength ?? 0)
       const more = size < ROW_LETTERS / 2 ? 0 : this.host.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM media_text_more WHERE id = ? AND what IN ('data', 'state')`, media).toArray()[0].n
       bytes += size + more * ROW_LETTERS
       // a very long one goes on its own
-      if (texts.length && more && bytes > PAGE_BYTES) break
+      if (texts.length && more && bytes > PAGE_BYTES) {
+        full = true
+        break
+      }
       texts.push(this.row(this.whole(r)))
-      if (bytes > PAGE_BYTES) break
+      if (bytes > PAGE_BYTES) {
+        full = true
+        break
+      }
     }
-    const until = texts.at(-1)?.seq ?? last
+    // texts that were left out are passed, too
+    const until = full ? texts.at(-1)!.seq : last
     return { texts, until, more: until < last }
   }
 

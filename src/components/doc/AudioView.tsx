@@ -8,7 +8,7 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { listener } from '@/model/ai'
 import { docTitle, documents, transcriptsOf } from '@/model/documents'
-import { docKind, isCode, isVideo, type Media } from '@/model/media'
+import { docKind, isCode, isVideo, type Media, areasOfFile } from '@/model/media'
 import { linkMedia, mediaOf, patchMedia, useMediaVersion } from '@/model/mediaStore'
 import { openText, useMediaTexts, writtenText } from '@/model/mediaText'
 import { displayName, getThing, uid } from '@/model/ops'
@@ -128,7 +128,7 @@ function Speakers({ t, known }: { t: Media; /** those are asked about where the 
   }
   return (
     <div className="flex flex-wrap gap-2 px-3 pt-3">
-      {unknown.map((s) => <PersonPicker key={s} label={s} kinds={[KIND.person]} exclude={[]} triggerClass="h-9 rounded-full bg-muted px-3.5 text-sm font-medium" trigger={tr('audio.who-is', { s })} onPick={(id) => void name(s, id)} onCreate={(n) => void name(s, createNamed(doc, user, KIND.person, n))} />)}
+      {unknown.map((s) => <PersonPicker key={s} label={s} kinds={[KIND.person]} exclude={[]} triggerClass="h-9 rounded-full bg-muted px-3.5 text-sm font-medium" trigger={tr('audio.who-is', { s })} onPick={(id) => void name(s, id)} onCreate={(n) => void name(s, createNamed(doc, user, KIND.person, n, areasOfFile(t)))} />)}
     </div>
   )
 }

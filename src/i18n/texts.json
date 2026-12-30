@@ -3638,6 +3638,22 @@
       "fr-FR": "Ajouter à un espace",
       "it-IT": "Aggiungi a un’area"
     },
+    "areas.admin-about": {
+      "de-DE": "Du bist Super-Admin: Du siehst und moderierst alle Bereiche, auch ohne darin eingetragen zu sein.",
+      "en-GB": "You are a super admin: you see and moderate all areas, even without being entered in them.",
+      "cs-CZ": "Jsi superadmin: vidíš a moderuješ všechny oblasti, i když v nich nejsi zapsán/a.",
+      "es-ES": "Eres superadmin: ves y moderas todas las áreas, aunque no figures en ellas.",
+      "fr-FR": "Tu es super-admin : tu vois et modères tous les espaces, même sans y être inscrit·e.",
+      "it-IT": "Sei super admin: vedi e moderi tutte le aree, anche senza esservi iscritto/a."
+    },
+    "areas.admin-here": {
+      "de-DE": "Du bist hier nicht eingetragen. Du siehst diesen Bereich als Super-Admin.",
+      "en-GB": "You are not entered here. You see this area as a super admin.",
+      "cs-CZ": "Nejsi tu zapsán/a. Tuto oblast vidíš jako superadmin.",
+      "es-ES": "No figuras aquí. Ves esta área como superadmin.",
+      "fr-FR": "Tu n'es pas inscrit·e ici. Tu vois cet espace en tant que super-admin.",
+      "it-IT": "Non sei iscritto/a qui. Vedi quest'area come super admin."
+    },
     "areas.color": {
       "de-DE": "Farbe",
       "en-GB": "Colour",
@@ -3758,6 +3774,14 @@
       "fr-FR": "Ici, tu peux ajouter et modifier. Seule la personne qui l’a saisi ou qui modère l’espace peut le retirer.",
       "it-IT": "Qui puoi aggiungere e modificare. Può toglierlo chi l’ha inserito o chi modera l’area."
     },
+    "areas.note-file": {
+      "de-DE": "Herausnehmen oder löschen kannst du nur Fotos und Dateien, die du selbst hinzugefügt hast. Sonst kann das, wer die Bereiche moderiert.",
+      "en-GB": "You can only take out or delete photos and files that you added yourself. Otherwise whoever moderates the areas can do it.",
+      "cs-CZ": "Odebrat nebo smazat můžeš jen fotky a soubory, které pocházejí od tebe. Jinak to může ten, kdo oblasti moderuje.",
+      "es-ES": "Solo puedes quitar o eliminar las fotos y los archivos que añadiste tú. Si no, puede hacerlo quien modera las áreas.",
+      "fr-FR": "Tu ne peux retirer ou supprimer que les photos et fichiers que tu as ajoutés. Sinon, c’est possible pour qui modère les espaces.",
+      "it-IT": "Puoi togliere o eliminare solo le foto e i file che hai aggiunto tu. Altrimenti può farlo chi modera le aree."
+    },
     "areas.note-merge": {
       "de-DE": "Zusammenführen kann nur, wer das ganze Adressbuch verwaltet.",
       "en-GB": "Merging is only for whoever manages the whole address book.",
@@ -3765,6 +3789,14 @@
       "es-ES": "Solo puede combinar quien administra toda la agenda.",
       "fr-FR": "Seule la personne qui gère tout le carnet d’adresses peut fusionner.",
       "it-IT": "Può unire solo chi gestisce l’intera rubrica."
+    },
+    "areas.note-read": {
+      "de-DE": "Das kannst du lesen, aber nicht ändern. Ändern kann, wer in einem seiner Bereiche bearbeiten darf.",
+      "en-GB": "You can read this but not change it. Anyone who may edit in one of its areas can change it.",
+      "cs-CZ": "Tohle můžeš číst, ale ne měnit. Měnit může ten, kdo smí upravovat v některé z jeho oblastí.",
+      "es-ES": "Puedes leer esto, pero no cambiarlo. Puede cambiarlo quien pueda editar en una de sus áreas.",
+      "fr-FR": "Tu peux lire ceci, mais pas le modifier. Peut le modifier qui a le droit de modifier dans l’un de ses espaces.",
+      "it-IT": "Puoi leggere questo, ma non modificarlo. Può modificarlo chi può modificare in una delle sue aree."
     },
     "areas.note-refused": {
       "de-DE": "Der Server hat eine Änderung nicht angenommen. Bis dieses Gerät neu geladen ist, kommt von hier nichts mehr an.",
@@ -3781,6 +3813,14 @@
       "es-ES": "Solo se puede eliminar si puedes quitar todo lo que hay anotado sobre ello.",
       "fr-FR": "La suppression n’est possible que si tu peux retirer tout ce qui est saisi à ce sujet.",
       "it-IT": "Si può eliminare solo se puoi togliere tutto ciò che è inserito al riguardo."
+    },
+    "areas.only-read": {
+      "de-DE": "Nur lesen",
+      "en-GB": "Read only",
+      "cs-CZ": "Jen ke čtení",
+      "es-ES": "Solo lectura",
+      "fr-FR": "Lecture seule",
+      "it-IT": "Sola lettura"
     },
     "areas.own": {
       "de-DE": "Mein Bereich",
@@ -9493,6 +9533,22 @@
       "fr-FR": "Les originaux sont là-bas, la base de données reste ici.",
       "it-IT": "Gli originali sono lì, il database resta qui."
     },
+    "desktop.folder-areas": {
+      "de-DE": "Neue Dateien im Ordner kommen in",
+      "en-GB": "New Files in the Folder Go Into",
+      "cs-CZ": "Nové soubory ve složce patří do",
+      "es-ES": "Los archivos nuevos de la carpeta van a",
+      "fr-FR": "Les nouveaux fichiers du dossier vont dans",
+      "it-IT": "I nuovi file nella cartella vanno in"
+    },
+    "desktop.folder-areas-about": {
+      "de-DE": "Gilt für alles, was ab jetzt im Ordner auftaucht. An jeder Datei lässt es sich später ändern.",
+      "en-GB": "Applies to everything that turns up in the folder from now on. You can change it later at each file.",
+      "cs-CZ": "Platí pro vše, co se ve složce objeví od teď. U každého souboru to jde později změnit.",
+      "es-ES": "Vale para todo lo que aparezca en la carpeta desde ahora. En cada archivo se puede cambiar después.",
+      "fr-FR": "Vaut pour tout ce qui apparaît dans le dossier à partir de maintenant. Chaque fichier peut être changé ensuite.",
+      "it-IT": "Vale per tutto ciò che compare nella cartella da ora. Su ogni file si può cambiare in seguito."
+    },
     "desktop.folder-change": {
       "de-DE": "Ändern …",
       "en-GB": "Change …",
@@ -12248,6 +12304,14 @@
       "fr-FR": "Famille ",
       "it-IT": "Famiglia "
     },
+    "graph.files": {
+      "de-DE": "Fotos, Dateien, Notizen",
+      "en-GB": "Photos, Files, Notes",
+      "cs-CZ": "Fotky, soubory, poznámky",
+      "es-ES": "Fotos, archivos, notas",
+      "fr-FR": "Photos, fichiers, notes",
+      "it-IT": "Foto, file, note"
+    },
     "graph.former": {
       "de-DE": " (früher)",
       "en-GB": " (former)",
@@ -12367,6 +12431,22 @@
       "es-ES": "Mostrar todas las personas",
       "fr-FR": "Afficher toutes les personnes",
       "it-IT": "Mostra tutte le persone"
+    },
+    "graph.together": {
+      "de-DE": "Nähe durch Fotos, Termine, Fakten",
+      "en-GB": "Closeness From Photos, Events, Facts",
+      "cs-CZ": "Blízkost podle fotek, událostí, faktů",
+      "es-ES": "Cercanía por fotos, eventos, hechos",
+      "fr-FR": "Proximité par photos, événements, faits",
+      "it-IT": "Vicinanza da foto, eventi, fatti"
+    },
+    "graph.together-name": {
+      "de-DE": "Oft zusammen",
+      "en-GB": "Often Together",
+      "cs-CZ": "Často spolu",
+      "es-ES": "A menudo juntos",
+      "fr-FR": "Souvent ensemble",
+      "it-IT": "Spesso insieme"
     },
     "guide.added": {
       "de-DE": "Eingetragen am {date}",
@@ -19948,13 +20028,21 @@
       "fr-FR": "Déjà utilisés",
       "it-IT": "Già usati"
     },
+    "screenDrop.areas-about": {
+      "de-DE": "Wer in einem dieser Bereiche ist, sieht es.",
+      "en-GB": "Anyone in one of these areas can see it.",
+      "cs-CZ": "Uvidí to každý, kdo je v některé z těchto oblastí.",
+      "es-ES": "Lo ve quien está en una de estas áreas.",
+      "fr-FR": "Toute personne dans l’un de ces espaces le voit.",
+      "it-IT": "Lo vede chi fa parte di una di queste aree."
+    },
     "screenDrop.logo": {
-      "de-DE": "Logo",
-      "en-GB": "Logo",
-      "cs-CZ": "Logo",
-      "es-ES": "Logo",
-      "fr-FR": "Logo",
-      "it-IT": "Logo"
+      "de-DE": "Als Logo speichern",
+      "en-GB": "Save as Logo",
+      "cs-CZ": "Uložit jako logo",
+      "es-ES": "Guardar como logo",
+      "fr-FR": "Enregistrer comme logo",
+      "it-IT": "Salva come logo"
     },
     "screenDrop.n-files": {
       "de-DE": "{n} Dateien",
@@ -19975,12 +20063,12 @@
       "it-IT": "{n} file"
     },
     "screenDrop.profile-picture": {
-      "de-DE": "Profilbild",
-      "en-GB": "Profile Picture",
-      "cs-CZ": "Profilová fotka",
-      "es-ES": "Foto de perfil",
-      "fr-FR": "Photo de profil",
-      "it-IT": "Immagine del profilo"
+      "de-DE": "Als Profilbild speichern",
+      "en-GB": "Save as Profile Picture",
+      "cs-CZ": "Uložit jako profilovou fotku",
+      "es-ES": "Guardar como foto de perfil",
+      "fr-FR": "Enregistrer comme photo de profil",
+      "it-IT": "Salva come immagine del profilo"
     },
     "screenDrop.unreadable": {
       "de-DE": "Datei konnte nicht gelesen werden ({message})",

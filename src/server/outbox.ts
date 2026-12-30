@@ -265,6 +265,18 @@ export class Outbox {
       }),
     )
   }
+  /**
+   * Entries the server that is signed in to has, and does not show this account any more: they go from here, and
+   * nothing of them is sent there. Not what still has its file to bring there, and nothing on a computer that
+   * keeps the files itself: there nothing is deleted because of what another server says.
+   */
+  hide(ids: string[]) {
+    if (this.host.archive || this.host.merge || !ids.length) return
+    const { sql } = this.host, waits = new Set(sql.exec<{ id: string }>(`SELECT DISTINCT id FROM outbox WHERE kind IN ('create', 'file', 'held') AND id IN (SELECT value FROM json_each(?))`, JSON.stringify(ids)).toArray().map((r) => r.id))
+    const gone = ids.filter((id) => !waits.has(id))
+    sql.exec('DELETE FROM outbox WHERE id IN (SELECT value FROM json_each(?))', JSON.stringify(gone))
+    this.host.book.library.hide(gone)
+  }
   takeText(peer: string, t: MediaTextRow) {
     const mine = this.rows('peer = ? AND id = ?', peer, t.media), { texts } = this.host.book.library, before = texts.seqOf(t.media), { merge } = this.host
     const dirty = !!merge && (mine.some((r) => r.kind === 'sync') || this.links.some((l) => l.row.id === peer && (l.row.met < 2 || l.row.ok < 2))), own = dirty ? texts.of(t.media) : undefined

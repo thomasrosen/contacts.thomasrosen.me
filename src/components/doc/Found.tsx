@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { notOn } from '@/model/documents'
 import { mediaIn } from '@/model/facts'
 import { addressOf } from '@/model/markdown'
-import { takenAt, type Media } from '@/model/media'
+import { takenAt, type Media, areasOfFile } from '@/model/media'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { textNow, useMediaTexts } from '@/model/mediaText'
 import { addProp, getThing, propsOf, resolveWho } from '@/model/ops'
@@ -187,7 +187,7 @@ function Reach({ m, f }: { m: Media; f: Found }) {
         exclude={[]}
         first={() => m.links.map((l) => resolveWho(doc, l.thing))}
         onPick={give}
-        onCreate={(name) => give(createNamed(doc, user, KIND.person, name))}
+        onCreate={(name) => give(createNamed(doc, user, KIND.person, name, areasOfFile(m)))}
         triggerClass={cn(round, 'text-muted-foreground hover:bg-muted')}
         trigger={<UserPlus className="size-4.5" aria-label={tr('found.whose')} />}
       />

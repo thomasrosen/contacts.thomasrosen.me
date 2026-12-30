@@ -13,6 +13,7 @@ import { useAsMarkdown } from './writing'
 /* New documents: files, an empty text, a recording. `things`: who or what they belong to. */
 
 const links = (things: string[]) => things.map((thing) => ({ id: uid(), thing }))
+const into = (areas?: string[]) => (areas?.length ? { areas } : {})
 /** What was just added is not left out by the filter of the files. */
 export function unhide(ids: string[]) {
   const { docsHidden, set } = useUi.getState(), kinds = ids.flatMap((id) => mediaOf(id) ?? []).map(docKind)
@@ -24,12 +25,13 @@ export function openNew(id: string) {
   showPhoto(id, { list: [id] })
 }
 
-export async function addDocuments(files: File[], user: string, things: string[] = []): Promise<string[]> {
+/** `areas`: where they go; not said: where those things are, else only to whoever adds them (src/model/areas/files.ts). */
+export async function addDocuments(files: File[], user: string, things: string[] = [], areas?: string[]): Promise<string[]> {
   const ids: string[] = []
   expectFiles(files.length)
   for (const f of files) {
     try {
-      ids.push(await addFile(f, user, links(things)))
+      ids.push(await addFile(f, user, links(things), into(areas)))
     } catch (err) {
       console.error(f.name, err)
     }
@@ -48,8 +50,8 @@ export function pickFiles(accept = ''): Promise<File[]> {
     input.click()
   })
 }
-export async function pickDocuments(user: string, things: string[] = []) {
-  const ids = await addDocuments(await pickFiles(), user, things)
+export async function pickDocuments(user: string, things: string[] = [], areas?: string[]) {
+  const ids = await addDocuments(await pickFiles(), user, things, areas)
   showAdded(ids, things)
 }
 /** One is opened; of several, the view with all files. */
@@ -57,13 +59,13 @@ export function showAdded(ids: string[], things: string[]) {
   if (ids.length === 1) return openNew(ids[0])
   if (ids.length && !things.length) useUi.getState().set({ mainView: 'documents', docsHidden: [], docScroll: 0 })
 }
-export async function newText(user: string, things: string[] = []) {
-  openNew(await addText({ name: tr('docAdd.text-file'), by: user, links: links(things) }))
+export async function newText(user: string, things: string[] = [], areas?: string[]) {
+  openNew(await addText({ name: tr('docAdd.text-file'), by: user, props: into(areas), links: links(things) }))
 }
 
 /** An empty text with the label of a recipe or of instructions: how it is written is free (guide.ts). */
-export async function newGuide(kind: GuideKind, user: string, things: string[] = []) {
-  const id = await addText({ name: kind === 'recipe' ? tr('docAdd.recipe-file') : tr('docAdd.howto-file'), by: user, props: { labels: [labelForGuide(kind)] }, links: links(things) })
+export async function newGuide(kind: GuideKind, user: string, things: string[] = [], areas?: string[]) {
+  const id = await addText({ name: kind === 'recipe' ? tr('docAdd.recipe-file') : tr('docAdd.howto-file'), by: user, props: { labels: [labelForGuide(kind)], ...into(areas) }, links: links(things) })
   useAsMarkdown.setState({ id })
   openNew(id)
 }
@@ -79,7 +81,7 @@ const TYPES: [mime: string, end: string][] = [['audio/mp4', 'm4a'], ['audio/webm
 let recorder: MediaRecorder | null = null
 let finish: ((keep: boolean) => void) | null = null
 
-export async function newRecording(user: string, things: string[] = []) {
+export async function newRecording(user: string, things: string[] = [], areas?: string[]) {
   if (useRecording.getState().state) return
   set({ state: 'asking', seconds: 0, level: 0, error: '' })
   let stream: MediaStream
@@ -119,7 +121,7 @@ export async function newRecording(user: string, things: string[] = []) {
         const p = (n: number) => String(n).padStart(2, '0')
         const day = `${began.getFullYear()}-${p(began.getMonth() + 1)}-${p(began.getDate())}`, time = `${p(began.getHours())}:${p(began.getMinutes())}`
         const type = (rec.mimeType || mime || 'audio/webm').split(';')[0]
-        const id = await addFile(new File(chunks, tr('docAdd.recording-file', { day, time: time.replace(':', '.'), end }), { type }), user, links(things), { seconds: Math.round(seconds * 10) / 10, title: tr('docAdd.recording-title', { time }), dates: [{ id: uid(), label: tr('common.taken'), value: `${day}T${time}` }] }, { fresh: true })
+        const id = await addFile(new File(chunks, tr('docAdd.recording-file', { day, time: time.replace(':', '.'), end }), { type }), user, links(things), { ...into(areas), seconds: Math.round(seconds * 10) / 10, title: tr('docAdd.recording-title', { time }), dates: [{ id: uid(), label: tr('common.taken'), value: `${day}T${time}` }] }, { fresh: true })
         openNew(id)
       }
       set({ state: '' })

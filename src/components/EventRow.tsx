@@ -1,3 +1,4 @@
+import { ThingSign } from './AreaPicker'
 import { MONTHS_TINY } from '@/i18n/when'
 import { tr } from '@/i18n'
 import { ListRow } from '@/components/ListRow'
@@ -54,7 +55,7 @@ export function EventRow({ event, roles, who, people, parts }: { event: EventInf
     <ListRow top current={open} onClick={() => select({ kind: 'event', id: event.id })}>
       <DateTile event={event} />
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium wrap-anywhere">{event.title}</span>
+        <span className="block text-sm font-medium wrap-anywhere">{event.title}<ThingSign thing={event.t} className="ml-1.5" /></span>
         {lines.map((l) => (
           <span key={l} className="block truncate text-xs text-muted-foreground">
             {l}

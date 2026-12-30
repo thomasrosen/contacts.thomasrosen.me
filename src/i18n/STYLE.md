@@ -76,7 +76,7 @@ Alle Texte der App stehen in `src/i18n/texts.json`, sonst nirgends.
 
 - Das Kürzel in `locales` eintragen, etwa `de-CH`, `gsw` oder `ksh`, dann die Texte dazu. Was fehlt, kommt aus der nächstliegenden Sprache, sonst aus dem Englischen.
 - Sie erscheint von selbst in den Einstellungen und in der Tabelle der Texte.
-- Dazu gehören die Hilfe (`src/help`), der Changelog, die Wörter der Suche (`searchWords.*`), die Überschriften und Zeiten der Rezepte (`src/model/guide.ts`) und ein paar Zeilen in `tests/model/languages.test.ts`.
+- Dazu gehören die Hilfe (`docs`), der Changelog, die Wörter der Suche (`searchWords.*`), die Überschriften und Zeiten der Rezepte (`src/model/guide.ts`) und ein paar Zeilen in `tests/model/languages.test.ts`.
 
 ## Bezeichnungen im Adressbuch
 

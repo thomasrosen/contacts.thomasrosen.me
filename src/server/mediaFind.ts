@@ -8,7 +8,7 @@ import { parseGeo } from '../model/places'
 import { isShot } from '../model/screenshots'
 import { fold } from '../model/text'
 import { MediaStacks } from './mediaStacks'
-import type { Sql, SqlValue } from './ports'
+import type { Seen, Sql, SqlValue } from './ports'
 
 /*
  * Finds photos and videos without having all of them in memory: a page only holds the newest ones and
@@ -80,6 +80,9 @@ function aboutText(m: Media) {
   return [...new Set(out)].join('\n')
 }
 const typeOf = (m: Media): PileType | '' => (isNote(m) || m.props.fact ? '' : isShot(m) ? 'shot' : docKind(m))
+
+/** Only what somebody sees, as a condition on a table of the search. */
+const among = (seen: Seen) => `id IN (SELECT id FROM media WHERE ${seen.sql})`
 
 export class MediaFind {
   private host: Host
@@ -178,7 +181,7 @@ export class MediaFind {
 
   private guessed?: { of: string; groups: MakerGroup[] }
   /** Who probably took what (src/model/makers.ts), one group for each question. */
-  async makers({ now = [] }: MakersOf): Promise<MakerGroup[]> {
+  async makers({ now = [] }: MakersOf, seen?: Seen): Promise<MakerGroup[]> {
     const { sql } = this.host
     await this.follow('maker', MAKER, 'id TEXT PRIMARY KEY, data TEXT NOT NULL', (m) => {
       const traits = traitsOf(asShown(m)), data = traits && JSON.stringify(traits)
@@ -188,17 +191,20 @@ export class MediaFind {
       else sql.exec('DELETE FROM find_maker WHERE id = ?', m.id)
     })
     const of = JSON.stringify(now)
+    // of what only some see nothing is guessed from what the others have
+    if (seen) return makerGroups(guessMakers([...sql.exec<{ id: string; data: string }>('SELECT id, data FROM find_maker')].filter((r) => seen.has(r.id)).map((r) => JSON.parse(r.data) as MakerTraits), new Map(now)))
     if (this.guessed?.of !== of) this.guessed = { of, groups: makerGroups(guessMakers([...sql.exec<{ data: string }>('SELECT data FROM find_maker')].map((r) => JSON.parse(r.data) as MakerTraits), new Map(now))) }
     return this.guessed.groups
   }
 
   /** The conditions of a question, and what stands in them. */
-  private where(q: Find): { sql: string; args: SqlValue[] } {
+  private where(q: Find, seen?: Seen): { sql: string; args: SqlValue[] } {
     const parts = ['stays = 0', ...(q.ids && q.trash === undefined ? [] : [`trash = ${q.trash ? 1 : 0}`])], args: SqlValue[] = []
     const add = (part: string, ...a: SqlValue[]) => {
       parts.push(part)
       args.push(...a)
     }
+    if (seen) add(among(seen), ...seen.args)
     const tagged = 'id IN (SELECT id FROM find_tags WHERE tag IN (SELECT value FROM json_each(?)))'
     for (const any of q.tags ?? []) add(tagged, JSON.stringify(any))
     if (q.without) add(`NOT ${tagged}`, JSON.stringify(q.without))
@@ -213,8 +219,8 @@ export class MediaFind {
     if (q.before) add('(at < ? OR (at = ? AND id > ?))', q.before[0], q.before[0], q.before[1])
     return { sql: `FROM find_media WHERE ${parts.join(' AND ')}`, args }
   }
-  private slim(q: Find, most: number): Row[] {
-    const { sql, args } = this.where(q)
+  private slim(q: Find, most: number, seen?: Seen): Row[] {
+    const { sql, args } = this.where(q, seen)
     return this.host.sql.exec<Row>(`SELECT id, at, w, h, ok, n, lng, lat ${sql} ORDER BY at DESC, id LIMIT ?`, ...args, most).toArray()
   }
   private entries(ids: string[]): Media[] {
@@ -224,10 +230,10 @@ export class MediaFind {
   }
 
   /** The newest that fit. */
-  find(q: Find): Found {
-    const most = Math.min(q.limit ?? PAGE, FAR), rows = this.slim(q, most + 1), more = rows.length > most
+  find(q: Find, seen?: Seen): Found {
+    const most = Math.min(q.limit ?? PAGE, FAR), rows = this.slim(q, most + 1, seen), more = rows.length > most
     if (more) rows.pop()
-    const last = rows.at(-1), { sql, args } = this.where(q)
+    const last = rows.at(-1), { sql, args } = this.where(q, seen)
     const all = q.count ? this.host.sql.exec<{ n: number; unnamed: number | null }>(`SELECT COUNT(*) AS n, SUM(unnamed) AS unnamed ${sql}`, ...args).toArray()[0] : undefined
     return {
       entries: this.entries(rows.map((r) => r.id)),
@@ -236,35 +242,36 @@ export class MediaFind {
     }
   }
   /** All that fit, only what a grid needs to know (`SLIM`, mediaFar.ts) or a map (also `SPOT`), one after the other. */
-  slimList(q: Find): (string | number)[] {
+  slimList(q: Find, seen?: Seen): (string | number)[] {
     const out: (string | number)[] = []
-    for (const r of this.slim(q, 10_000_000)) {
+    for (const r of this.slim(q, 10_000_000, seen)) {
       out.push(r.id, r.at, r.w ?? 0, r.h ?? 0, r.ok)
       if (q.spots) out.push(r.n, r.lng, r.lat)
     }
     return out
   }
   /** Of everything found by something that begins like this: how many there are, and the newest one. `q`: only among those that fit (who is on photos together with somebody). */
-  counts(begins: string, q?: Find): Counts {
-    const { sql, args } = q ? this.where(q) : { sql: '', args: [] }
-    return this.host.sql.exec<{ tag: string; n: number; id: string; at: number }>(`SELECT tag, COUNT(*) AS n, id, MAX(at) AS at FROM find_tags WHERE ${q ? `id IN (SELECT id ${sql}) AND ` : ''}tag >= ? AND tag < ? GROUP BY tag`, ...args, begins, `${begins}\uffff`).toArray().map((r): Counts[number] => [r.tag.slice(begins.length), r.n, r.id])
+  counts(begins: string, q?: Find, seen?: Seen): Counts {
+    const { sql, args } = q ? this.where(q, seen) : seen ? { sql: `FROM media WHERE ${seen.sql}`, args: seen.args } : { sql: '', args: [] }
+    return this.host.sql.exec<{ tag: string; n: number; id: string; at: number }>(`SELECT tag, COUNT(*) AS n, id, MAX(at) AS at FROM find_tags WHERE ${sql ? `id IN (SELECT id ${sql}) AND ` : ''}tag >= ? AND tag < ? GROUP BY tag`, ...args, begins, `${begins}\uffff`).toArray().map((r): Counts[number] => [r.tag.slice(begins.length), r.n, r.id])
   }
   /** The years something was taken in. */
-  years(): Years {
-    return this.host.sql.exec<{ y: string }>(`SELECT DISTINCT strftime('%Y', at / 1000, 'unixepoch') AS y FROM find_media WHERE stays = 0 AND trash = 0 AND dated > 0`).toArray().map((r) => Number(r.y)).sort((a, b) => a - b)
+  years(seen?: Seen): Years {
+    return this.host.sql.exec<{ y: string }>(`SELECT DISTINCT strftime('%Y', at / 1000, 'unixepoch') AS y FROM find_media WHERE stays = 0 AND trash = 0 AND dated > 0${seen ? ` AND ${among(seen)}` : ''}`, ...(seen?.args ?? [])).toArray().map((r) => Number(r.y)).sort((a, b) => a - b)
   }
   private piled = new Map<string, { of: string; items: (string | Pile)[]; hash: string }>()
   /** Stacks in stacks (src/model/piles.ts), from the biggest on. `known`: what is asked for is only sent if it is something else. */
-  async piles({ events, front, labels, now = [], places = [], known, files = false, by = 'date' }: PilesOf): Promise<Piles> {
+  async piles({ events, front, labels, now = [], places = [], known, files = false, by = 'date' }: PilesOf, seen?: Seen): Promise<Piles> {
     await this.learn()
-    const { sql } = this.host, key = scopeKey({ files, by }), of = JSON.stringify([this.state('about-seq'), this.stacks.state(), front, labels, now, places, events])
+    // whoever sees the same gets the same
+    const { sql } = this.host, key = `${scopeKey({ files, by })}${seen ? ` ${seen.key}` : ''}`, of = JSON.stringify([this.state('about-seq'), this.stacks.state(), front, labels, now, places, events])
     if (this.piled.get(key)?.of !== of) {
       type Row = { id: string; at: number; dated: number; lng: number | null; lat: number | null; type: PileType; title: string; about: string }
       const who = new Map(now), all = labels && new Set(labels.all), found = labels && { media: new Set(labels.media), file: new Set(labels.file) }
       const mentioned = new Map<string, string[]>(), linked = new Map<string, string[]>(), pairs: string[][] = [], ids = new Set<string>()
       // a file is of whatever is mentioned in it
       const put = (to: Map<string, string[]>, id: string, tag: string) => (to.get(id)?.push(tag) ?? to.set(id, [tag]))
-      const rows = [...sql.exec<Row>(`SELECT id, at, dated, lng, lat, type, title, about FROM find_about${files ? '' : " WHERE type IN ('image', 'video', 'shot')"}`)]
+      const rows = [...sql.exec<Row>(`SELECT id, at, dated, lng, lat, type, title, about FROM find_about${files ? '' : " WHERE type IN ('image', 'video', 'shot')"}`)].filter((r) => !seen || seen.has(r.id))
       for (const r of rows) ids.add(r.id)
       if (files) for (const { thing, media } of this.host.mentions()) if (ids.has(media)) {
         if (!ids.has(thing)) put(mentioned, media, `on:${who.get(thing) ?? thing}`)
@@ -288,10 +295,10 @@ export class MediaFind {
       const items = pilesOf({
         photos,
         // a recording and what is said in it are one, but not of one kind
-        series: [...this.stacks.series(), ...(by === 'type' ? [] : pairs)],
+        series: [...this.stacks.series(), ...(by === 'type' ? [] : pairs)].map((ids) => (seen ? ids.filter((id) => seen.has(id)) : ids)),
         events: events.map((e) => ({ ...e, ids: linked.get(e.id) ?? [] })),
         // the recipe lies with its photos
-        guides: this.host.guides(labels?.guides).map((g) => (files ? { ...g, ids: [...g.ids, g.id] } : g)),
+        guides: this.host.guides(labels?.guides).filter((g) => !seen || seen.has(g.id)).map((g) => (files ? { ...g, ids: [...g.ids, g.id] } : g)).map((g) => (seen ? { ...g, ids: g.ids.filter((id) => seen.has(id)) } : g)),
         places,
         better: this.stacks.better(front),
         files,
@@ -305,8 +312,8 @@ export class MediaFind {
     return known === hash ? { of: hash } : { of: hash, items }
   }
   /** What every page has: all that is no photo, and the pictures of maps. */
-  rest(after: string): Rest {
-    const ids = this.host.sql.exec<{ id: string }>('SELECT id FROM find_media WHERE stays = 1 AND id > ? ORDER BY id LIMIT ?', after, PAGE).toArray().map((r) => r.id)
+  rest(after: string, seen?: Seen): Rest {
+    const ids = this.host.sql.exec<{ id: string }>(`SELECT id FROM find_media WHERE stays = 1 AND id > ?${seen ? ` AND ${among(seen)}` : ''} ORDER BY id LIMIT ?`, after, ...(seen?.args ?? []), PAGE).toArray().map((r) => r.id)
     return { entries: this.entries(ids), ...(ids.length === PAGE ? { next: ids.at(-1)! } : {}) }
   }
 }

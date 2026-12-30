@@ -9,6 +9,7 @@
  * had is only stored here.
  */
 
+import { MAIN } from './areas/scope'
 import type { PhotoColor } from './photoColors'
 
 /** Positions and sizes in percent: x and widths of the picture's width, y and heights of its height; the radius of its width. */
@@ -56,6 +57,8 @@ export type Sheet = {
 export type Copy = { id: string; name: string; at: number; by: string; on?: string; gone?: { by: string; at: number } }
 
 export type MediaProps = {
+  /** the areas it lies in (src/model/areas); missing: only the first one. Changed with `MediaPatch.areas`, never with the other props */
+  areas?: string[]
   edits?: Edits
   title?: string
   /** SHA-256 of the whole file, where `hash` covers only its ends (`wholeSum`). Missing: nobody read it whole yet */
@@ -252,6 +255,8 @@ export type MediaPatch = {
   deleted?: boolean
   /** another file name: only when the original of that name goes and others stay (copies.ts) */
   name?: string
+  /** into further areas, or out of some; it always stays in one */
+  areas?: { add?: string[]; out?: string[] }
 }
 export type MediaCreate = {
   by: string
@@ -398,11 +403,12 @@ export const notMaker = (m: { props: MediaProps }, by: string, who: string[]): M
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'copies' && !p.by) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'heard', 'heardBy', 'saidBy', 'dhash', 'burst', 'sum'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && !p.areas && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'copies' && !p.by) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'heard', 'heardBy', 'saidBy', 'dhash', 'burst', 'sum'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>
   for (const [k, v] of Object.entries(p.props ?? {})) {
+    if (k === 'areas') continue
     if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length && !['faces', 'colors'].includes(k))) delete props[k]
     else props[k] = v
   }
@@ -421,10 +427,18 @@ export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   }
   const next: Media = { ...m, props: props as MediaProps, links, ...(onlyFound(p) ? {} : { updatedAt: now, updatedBy: p.by }) }
   if (p.name) next.name = p.name
+  if (p.areas) {
+    const out = new Set(p.areas.out ?? []), now = [...new Set([...areasOfFile(m), ...(p.areas.add ?? [])])].filter((a) => !out.has(a))
+    // what is in no area nobody would find again
+    if (now.length) next.props = { ...next.props, areas: now }
+  }
   if (p.deleted === true) next.deletedAt = m.deletedAt ?? now
   if (p.deleted === false) delete next.deletedAt
   return next
 }
+
+/** The areas a photo or file lies in. What was there before there were areas lies in the first one. */
+export const areasOfFile = (m: { props?: Pick<MediaProps, 'areas'> }): string[] => (m.props?.areas?.length ? m.props.areas : [MAIN])
 
 /** When it was taken: the first date with that name, else the first one. */
 export const takenAt = (m: Media) => (m.props.dates?.find((d) => d.label === TAKEN) ?? m.props.dates?.[0])?.value ?? ''

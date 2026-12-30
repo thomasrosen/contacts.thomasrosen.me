@@ -60,7 +60,8 @@ import { watchFaces } from '@/model/faceScan'
 import { watchVoices } from '@/model/voiceScan'
 import { isDocument } from '@/model/media'
 import { goOnWithAll } from '@/model/mediaSoon'
-import { loadMedia, mediaOf, onMediaMessage } from '@/model/mediaStore'
+import { filesAsk, loadMedia, mediaOf, newFilesGo, onMediaMessage } from '@/model/mediaStore'
+import { areasForFile, refusesFileChange } from '@/model/areas/files'
 import { justArrived } from '@/model/newHere'
 import { retryAll } from '@/model/sending'
 import { loadTexts } from '@/model/mediaText'
@@ -328,6 +329,9 @@ function PhotoSync() {
   const { doc, provider, user } = useApp()
   const { online } = useSyncStatus()
   useEffect(() => watchDocuments(doc, user), [doc, user])
+  // where new photos and files go when nobody says
+  useEffect(() => newFilesGo((f) => areasForFile(doc, user, f, mediaOf)), [doc, user])
+  useEffect(() => filesAsk((m, p) => refusesFileChange(doc, m, p)), [doc])
   useEffect(() => nameMentions((id) => nameOf(doc, meant(doc, id) || id)), [doc])
   useEffect(() => watchFaces(doc, user), [doc, user])
   useEffect(() => watchVoices(doc, user), [doc, user])

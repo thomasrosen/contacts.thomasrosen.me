@@ -3,7 +3,7 @@ name: Checks
 # Which tests run when, and why: CLAUDE.md
 on:
   pull_request:
-    paths: ['src/**', 'worker/**', 'public/**', 'changelog.yaml', 'tests/**', 'package-lock.json', 'tsconfig*.json', 'vitest.config.ts', '.github/workflows/checks.yml']
+    paths: ['src/**', 'worker/**', 'public/**', 'docs/**', 'README.md', 'changelog.yaml', 'tests/**', 'package-lock.json', 'tsconfig*.json', 'vitest.config.ts', '.github/workflows/checks.yml']
   # all click tests, only by hand
   workflow_dispatch:
 
@@ -33,7 +33,8 @@ jobs:
           BASE: ${{ github.base_ref }}
         run: |
           git fetch -q --depth 1 origin "$BASE"
-          if git diff --quiet FETCH_HEAD HEAD -- src worker public index.html; then exit 0; fi
+          # the help in docs is part of the app, docs/dev is not
+          if git diff --quiet FETCH_HEAD HEAD -- src worker public index.html docs ':!docs/dev' ':!docs/README.md'; then exit 0; fi
           number() { sed -n "s/^export const VERSION = '\(.*\)'$/\1/p"; }
           old=$(git show FETCH_HEAD:src/version.ts 2>/dev/null | number || true) new=$(number < src/version.ts)
           echo "$BASE: ${old:-none}, here: $new"

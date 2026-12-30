@@ -148,7 +148,7 @@ test('Im Graphen durch Ziehen auswählen und das Ausgewählte in einen neuen Ber
     .toEqual([true, true, 1])
 })
 
-test('Im Suchfeld nur einen Bereich zeigen: gewählt oder getippt', async ({ page }) => {
+test('Im Suchfeld nur einen Bereich zeigen: gewählt oder getippt', async ({ page, isMobile }) => {
   test.setTimeout(90_000)
   const mira = await newPerson('Mira'), ben = await newPerson('Ben'), name = `Chor ${newName()}`
   const d = await device()
@@ -156,27 +156,30 @@ test('Im Suchfeld nur einen Bereich zeigen: gewählt oder getippt', async ({ pag
   await d.close()
   await openApp(page, mira.id, { view: 'contacts' })
   // the list only draws who is in sight, so it is counted: other tests left many more
-  const field = page.getByPlaceholder('Suchen').last(), count = page.getByRole('heading', { name: /^\d+ Kontakte?$/ }).first()
-  await expect(count).toHaveText(/^([2-9]|\d\d+) Kontakte$/)
+  // on the phone there is no number: there the own card stands at the top only while nothing is filtered
+  const field = page.getByPlaceholder('Suchen').last(), count = page.getByRole('heading', { name: /^\d+ Kontakte?$/ }).first(), card = page.getByText('Meine Karte')
+  const all = () => (isMobile ? expect(card).toBeVisible() : expect(count).toHaveText(/^([2-9]|\d\d+) Kontakte$/))
+  const one = () => (isMobile ? expect(card).toHaveCount(0) : expect(count).toHaveText(/^1 Kontakte?$/))
+  await all()
   await field.click()
   await page.locator('[data-find]', { hasText: 'Bereiche' }).click()
   await page.locator('[data-find]', { hasText: name }).click()
   await expect(page.getByRole('button', { name: `im Bereich ${name} entfernen` })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(count).toHaveText(/^1 Kontakte?$/)
+  await one()
   await expect(page.getByText(ben.name)).toHaveCount(0)
   await expect(page.getByText(mira.name).first()).toBeVisible()
   // without it everybody is back, and the same as a sentence
   await page.getByRole('button', { name: `im Bereich ${name} entfernen` }).click()
-  await expect(count).toHaveText(/^([2-9]|\d\d+) Kontakte$/)
+  await all()
   await field.fill(`im Bereich ${name}`)
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: `im Bereich ${name} entfernen` })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(count).toHaveText(/^1 Kontakte?$/)
+  await one()
 })
 
-test('In zwei Bereichen zugleich arbeiten: Neues steht in beiden, und vor dem ersten Eintrag lässt sich das noch ändern', async ({ page }) => {
+test('In zwei Bereichen zugleich arbeiten: Neues steht in beiden, und vor dem ersten Eintrag lässt sich das noch ändern', async ({ page, isMobile }) => {
   test.setTimeout(90_000)
   const mira = await newPerson('Mira'), name = `Chor ${newName()}`, given = `Neu${newName()}`
   const d = await device()
@@ -207,7 +210,11 @@ test('In zwei Bereichen zugleich arbeiten: Neues steht in beiden, und vor dem er
     await now.close()
     return areas
   }).toEqual([choir])
-  // the next one is in both
+  // the next one is in both (on the phone the first one's page lies over the list)
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Fertig', exact: true }).click()
+    await page.getByRole('button', { name: /^Zurück/ }).filter({ visible: true }).first().click()
+  }
   await plus.click()
   await page.getByRole('menuitem', { name: 'Person', exact: true }).click()
   await page.getByPlaceholder('Vorname').fill(`${given}zwei`)

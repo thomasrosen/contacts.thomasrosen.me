@@ -6,6 +6,8 @@ import { isDark, onDarkChange } from '@/hooks/useDark'
 import type { CoreLines } from './graphView'
 import { markOf, readMark } from '@/model/mark'
 import { drawMark } from './markDraw'
+import { docKind, hasPreview, type DocKind, type Media } from '@/model/media'
+import { cachedMediaSrc, mediaSrc } from '@/model/mediaPictures'
 import { fitView } from './graphLayout'
 import type { GraphData } from './graphData'
 import { radius, boxOf, type LayoutGroup, type LayoutNode, type LayoutPart } from './graphTypes'
@@ -42,11 +44,16 @@ function hull(points: { x: number; y: number }[]) {
 type Ctx2D = CanvasRenderingContext2D
 type Colors = { fg: string; muted: string; font: string; halo: string; hull: string; orgBg: string; orgLine: string; selected: string }
 
-function shapePath(c: Ctx2D, org: boolean, x: number, y: number, r: number) {
+/** A circle for somebody, a rounded square for an organisation, a nearly square one for a photo or file. */
+function shapePath(c: Ctx2D, n: { org: boolean; file?: boolean }, x: number, y: number, r: number) {
   c.beginPath()
-  if (org) c.roundRect(x - r, y - r, r * 2, r * 2, r * 0.45)
+  if (n.file) c.roundRect(x - r, y - r, r * 2, r * 2, r * 0.18)
+  else if (n.org) c.roundRect(x - r, y - r, r * 2, r * 2, r * 0.45)
   else c.arc(x, y, r, 0, Math.PI * 2)
 }
+const ORG = { org: true }, PERSON = { org: false }
+/** The sign of a file without a picture, by what it is. */
+const FILE_SIGNS: Record<DocKind, string> = { pdf: 'description', table: 'description', text: 'article', audio: 'mic', image: 'image', video: 'movie', file: 'description' }
 
 /** Arrow head like the SVG marker (viewBox 10, refX 9, size 4.5 × stroke width). */
 function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: number, color: string) {
@@ -65,6 +72,54 @@ function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: numbe
 }
 
 // ------------------------------------------------------------------ animation
+
+/** So much of the canvas lies below the bars of the app, at the top and at the bottom (CSS pixels). */
+const BAR_TOP = 64, BAR_BOTTOM = 76
+
+/** A text that is no wider than `max`: cut at the end with … if it has to be, empty when not even two letters fit. The font is set before. */
+function fitText(c: CanvasRenderingContext2D, text: string, max: number): string {
+  if (c.measureText(text).width <= max) return text
+  const letters = [...text]
+  for (let n = letters.length - 1; n >= 2; n--) {
+    const cut = `${letters.slice(0, n).join('').trimEnd()}…`
+    if (c.measureText(cut).width <= max) return cut
+  }
+  return ''
+}
+
+/** The line around an area: a rectangle with round corners. */
+function framePath(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, r: number) {
+  c.beginPath()
+  c.moveTo(x0 + r, y0)
+  c.arcTo(x1, y0, x1, y1, r)
+  c.arcTo(x1, y1, x0, y1, r)
+  c.arcTo(x0, y1, x0, y0, r)
+  c.arcTo(x0, y0, x1, y0, r)
+  c.closePath()
+}
+
+/**
+ * Where the line of a frame carries the name: it grows thicker there, evenly to both sides of the line, as a pill with
+ * half circles at its ends, and a hollow curve leads from the line into each of them, so there is no corner.
+ * `hw`: half of the straight part, `u`: half of its height, `f`: the radius of the hollow curves, `t`: half of the line elsewhere.
+ */
+function swellPath(c: CanvasRenderingContext2D, cx: number, y: number, hw: number, u: number, f: number, t: number) {
+  // so far beside the half circle the hollow curve leaves the line, and at this angle the two meet
+  const dx = Math.sqrt(Math.max(0, (u + f) ** 2 - (t + f) ** 2)), at = Math.atan2(t + f, dx)
+  const l = cx - hw, r = cx + hw, q = Math.PI / 2
+  c.beginPath()
+  c.moveTo(l - dx, y - t)
+  c.arc(l - dx, y - t - f, f, q, at, true)
+  c.arc(l, y, u, at + Math.PI, -q)
+  c.arc(r, y, u, -q, -at)
+  c.arc(r + dx, y - t - f, f, Math.PI - at, q, true)
+  c.lineTo(r + dx, y + t)
+  c.arc(r + dx, y + t + f, f, -q, at - Math.PI, true)
+  c.arc(r, y, u, at, q)
+  c.arc(l, y, u, q, Math.PI - at)
+  c.arc(l - dx, y + t + f, f, -at, -q, true)
+  c.closePath()
+}
 
 /** displayed (animated) values; they follow their targets a bit every frame */
 type NA = { x: number; y: number; s: number; o: number }
@@ -103,9 +158,11 @@ export const graphState = (data: GraphData) => ({
   hoverGroup: -1,
   /** the parts the layout put together (who is in the same areas), and the frames of the areas around them */
   parts: [] as LayoutPart[],
-  frames: [] as { area: string; name: string; color: string; parts: number[]; pad: number }[],
+  frames: [] as { area: string; name: string; color: string; parts: number[]; pad: number; /** the ground: far out, pale, not to be hit */ ground?: boolean }[],
   /** where the frames were drawn last, in the graph's own measure: for what lies below the pointer */
   frameRects: [] as { area: string; x0: number; y0: number; x1: number; y1: number }[],
+  /** files are dragged over it: who or which area they would go to lights up */
+  dropOn: null as { node?: string; area?: string } | null,
   coreLines: 'faint' as CoreLines,
   groupNames: false,
 })
@@ -169,6 +226,27 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
     return null
   }
 
+  /** The small picture of a photo or file, loaded once it is drawn. */
+  const picture = (m: Media) => {
+    const p = st.photos.get(m.id)
+    if (p) return typeof p === 'object' ? p : null
+    st.photos.set(m.id, 'loading')
+    const load = (src: string | null | undefined) => {
+      if (!src) return st.photos.set(m.id, 'missing')
+      const img = new Image()
+      img.onload = () => {
+        st.photos.set(m.id, img)
+        kick.current()
+      }
+      img.onerror = () => st.photos.set(m.id, 'missing')
+      img.src = src
+    }
+    const cached = cachedMediaSrc(m, 64)
+    if (cached) load(cached)
+    else void mediaSrc(m, 64).then(load)
+    return null
+  }
+
   const draw = () => {
     const { w, h } = st.size
     const dpr = window.devicePixelRatio || 1
@@ -219,27 +297,53 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       fy0 -= f.pad
       fx1 += f.pad
       fy1 += f.pad
-      st.frameRects.push({ area: f.area, x0: fx0, y0: fy0, x1: fx1, y1: fy1 })
+      // the ground is everywhere: it is no place to click on or to drop something into
+      if (!f.ground) st.frameRects.push({ area: f.area, x0: fx0, y0: fy0, x1: fx1, y1: fy1 })
       if (fx1 < x0 || fx0 > x1 || fy1 < y0 || fy0 > y1) continue
-      c.beginPath()
-      c.roundRect(fx0, fy0, fx1 - fx0, fy1 - fy0, 10)
-      c.globalAlpha = 0.07
+      const lit = st.dropOn?.area === f.area && !st.dropOn.node
+      // its name stands on the line itself, in the middle of the upper one, which grows thicker there so that the name fits into it.
+      // It is never wider than the frame, and stands on the lower line when only that one can be seen.
+      const fs = Math.max(13, 12 / k), high = fs * 1.8, u = high / 2, r = Math.min(10, (fx1 - fx0) / 2, (fy1 - fy0) / 2), room = fx1 - fx0 - 2 * r
+      const lw = f.ground ? Math.max(1.5, 1.5 / k) : Math.max(3, 2.5 / k) * (lit ? 2 : 1), t = lw / 2
+      c.font = `600 ${fs}px ${colors.font}`
+      // the name reaches into the half circles at the ends; beside them there is always room for a curve
+      const name = fitText(c, f.name, room - high * 1.2 + fs * 0.5), tw = name ? c.measureText(name).width : 0, hw = Math.max(0, tw / 2 - fs * 0.25)
+      // the hollow curves are as wide as the half circles, and tighter where the frame is narrow
+      const free = (room - 2 * hw) / 2, hollow = Math.max(0, Math.min(u, (free * free - u * u + t * t) / (2 * (u - t))))
+      const run = Math.sqrt(Math.max(0, (u + hollow) ** 2 - (t + hollow) ** 2))
+      // what of the canvas is not below the bars at the top and the bottom
+      const seenTop = (BAR_TOP - h / 2 - vy) / k, seenBottom = (h / 2 - BAR_BOTTOM - vy) / k
+      const bottom = fy0 - high / 2 < seenTop && fy1 + high / 2 <= seenBottom && fy1 > seenTop
+      // in the middle of what can be seen of the line, so in the middle of the frame when all of it can
+      const left = fx0 + r + run + hw, right = fx1 - r - run - hw
+      const cx = Math.min(right, Math.max(left, (Math.max(fx0, x0 + m) + Math.min(fx1, x1 - m)) / 2)), cy = bottom ? fy1 : fy0
+      framePath(c, fx0, fy0, fx1, fy1, r)
+      c.globalAlpha = f.ground ? (isDark() ? 0.03 : 0.045) : lit ? 0.2 : 0.07
       c.fillStyle = f.color
       c.fill()
-      c.globalAlpha = 1
+      c.globalAlpha = f.ground ? 0.55 : 1
       c.strokeStyle = f.color
-      c.lineWidth = Math.max(3, 2.5 / k)
+      c.lineWidth = lw
       c.stroke()
-      // its name, on the line at the top left
-      const fs = Math.max(13, 12 / k)
-      c.font = `600 ${fs}px ${colors.font}`
-      const tw = c.measureText(f.name).width
-      c.fillStyle = colors.halo
-      c.fillRect(fx0 + 14, fy0 - fs * 0.7, tw + fs * 0.8, fs * 1.4)
-      c.fillStyle = f.color
-      c.textAlign = 'left'
-      c.textBaseline = 'middle'
-      c.fillText(f.name, fx0 + 14 + fs * 0.4, fy0)
+      if (name) {
+        // the ground's line is pale: below its name the canvas comes first, else the line would show through
+        if (f.ground) {
+          swellPath(c, cx, cy, hw, u, hollow, t)
+          c.globalAlpha = 1
+          c.fillStyle = colors.halo
+          c.fill()
+          c.globalAlpha = 0.55
+          c.fillStyle = f.color
+        }
+        swellPath(c, cx, cy, hw, u, hollow, t)
+        c.fill()
+        c.globalAlpha = 1
+        c.fillStyle = textOn(f.color)
+        c.textAlign = 'center'
+        c.textBaseline = 'middle'
+        c.fillText(name, cx, cy + fs * 0.04)
+      }
+      c.globalAlpha = 1
     }
     c.textAlign = 'center'
     c.textBaseline = 'alphabetic'
@@ -347,7 +451,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       const lab = data.label
       c.globalAlpha = d.o
       if (other) {
-        shapePath(c, n.org, d.x, d.y, r + 7 * screen)
+        shapePath(c, n, d.x, d.y, r + 7 * screen)
         c.setLineDash([4 * screen, 3 * screen])
         c.strokeStyle = other
         c.lineWidth = 3 * screen
@@ -355,17 +459,55 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
         c.setLineDash([])
       }
       if (sel) {
-        shapePath(c, n.org, d.x, d.y, r + 4 * screen)
+        shapePath(c, n, d.x, d.y, r + 4 * screen)
         c.strokeStyle = colors.selected
         c.lineWidth = 3 * screen
         c.stroke()
       }
+      // files are held over them: a frame of dashes around
+      if (st.dropOn?.node === n.id) {
+        shapePath(c, n, d.x, d.y, r + 8 * screen)
+        c.globalAlpha = 0.15
+        c.fillStyle = colors.selected
+        c.fill()
+        c.globalAlpha = d.o
+        c.setLineDash([6 * screen, 4 * screen])
+        c.strokeStyle = colors.selected
+        c.lineWidth = 3 * screen
+        c.stroke()
+        c.setLineDash([])
+      }
       // photos only once they are big enough on screen to be recognisable
       const photoId = r * k > 6 ? lab.photo(n.id) : undefined
       const img = photoId ? photo(photoId) : null
-      if (img) {
+      const file = n.file ? data.fileOf.get(n.id) : undefined
+      if (file) {
+        // its picture fills the square; without one, the sign of what it is on the grey of an organisation
+        const pic = r * k > 3 && hasPreview(file) ? picture(file) : null
+        if (pic) {
+          c.save()
+          shapePath(c, n, d.x, d.y, r)
+          c.clip()
+          const side = Math.min(pic.width, pic.height)
+          c.drawImage(pic, (pic.width - side) / 2, (pic.height - side) / 2, side, side, d.x - r, d.y - r, r * 2, r * 2)
+          c.restore()
+          shapePath(c, n, d.x, d.y, r)
+          c.strokeStyle = colors.orgLine
+          c.lineWidth = screen
+          c.stroke()
+        } else {
+          c.save()
+          c.translate(d.x, d.y)
+          c.scale(r, r)
+          shapePath(c, n, 0, 0, 1)
+          c.fillStyle = st.grad!.org
+          c.fill()
+          c.restore()
+          if (r * k > 5) drawMark(c, markOf(FILE_SIGNS[docKind(file)], ''), d.x, d.y, r * 1.2, 'white', colors.font)
+        }
+      } else if (img) {
         if (n.org) {
-          shapePath(c, true, d.x, d.y, r)
+          shapePath(c, ORG, d.x, d.y, r)
           c.fillStyle = colors.orgBg
           c.fill()
           c.strokeStyle = colors.orgLine
@@ -375,7 +517,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
           c.drawImage(img, d.x - (img.width * scale) / 2, d.y - (img.height * scale) / 2, img.width * scale, img.height * scale)
         } else {
           c.save()
-          shapePath(c, false, d.x, d.y, r)
+          shapePath(c, PERSON, d.x, d.y, r)
           c.clip()
           const side = Math.min(img.width, img.height)
           c.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, d.x - r, d.y - r, r * 2, r * 2)
@@ -385,7 +527,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
         c.save()
         c.translate(d.x, d.y)
         c.scale(r, r)
-        shapePath(c, n.org, 0, 0, 1)
+        shapePath(c, n, 0, 0, 1)
         c.fillStyle = n.org ? st.grad!.org : st.grad!.person
         c.fill()
         c.restore()
@@ -401,7 +543,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
           }
         }
       }
-      if (withName) {
+      if (n.file ? emph && em?.primary.has(n.id) : withName) {
         const fs = 12 * screen
         c.font = `${emph ? 600 : 400} ${fs}px ${colors.font}`
         c.strokeStyle = colors.halo
@@ -457,7 +599,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       const cand: { n: Node; d: NA; prio: number; must: boolean }[] = []
       for (const n of nodes.values()) {
         const d = disp(n.id)
-        if (!d || d.o < 0.3 || d.x < x0 || d.x > x1 || d.y < y0 || d.y > y1) continue
+        if (!d || n.file || d.o < 0.3 || d.x < x0 || d.x > x1 || d.y < y0 || d.y > y1) continue
         const must = n.core || selected.includes(n.id) || !!em?.nodes.has(n.id)
         if (!must && k < 0.12) continue
         cand.push({ n, d, must, prio: (must ? 1e6 : 0) + n.degree })

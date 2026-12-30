@@ -1,3 +1,5 @@
+import { dragEnd, dragKind, dragOver, hasFiles, isVCard, useDragOver } from './fileDrag'
+import { askWhere } from './ScreenDrop'
 import { locale, tr } from '@/i18n'
 import { CircleCheck, Star } from '@/components/icons'
 import { useKeptScroll } from '@/state/ui'
@@ -140,6 +142,23 @@ function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; 
   const { doc, clickThing } = useApp()
   const org = kindOf(t) === KIND.org
   const sub = mine ? tr('list.my-card') : org ? orgSubInfo(doc, id, t) : personSubInfo(doc, id, t)
+  // files held over the row are theirs; with Alt, and contacts to import, they are for the window as a whole (ScreenDrop)
+  const zone = `list-${id}`, over = useDragOver(zone)
+  const takes = (e: React.DragEvent) => hasFiles(e.dataTransfer) && !e.altKey
+  const onFiles = (e: React.DragEvent) => {
+    if (!takes(e)) return
+    e.preventDefault()
+    e.stopPropagation()
+    e.dataTransfer.dropEffect = 'copy'
+    dragOver(zone, dragKind(e.dataTransfer))
+  }
+  const onDrop = (e: React.DragEvent) => {
+    if (!takes(e) || [...e.dataTransfer.files].some(isVCard)) return
+    e.preventDefault()
+    e.stopPropagation()
+    dragEnd()
+    askWhere([...e.dataTransfer.files], [id])
+  }
   return (
     <PersonContextMenu
       ids={[id]}
@@ -149,7 +168,12 @@ function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; 
         'mx-1.5 flex h-[54px] w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 text-left text-base',
         noCallout,
         open ? 'bg-blue-600 text-white' : picked ? 'bg-blue-600/10 hover:bg-blue-600/15' : 'hover:bg-sidebar-accent',
+        over && over !== 'vcard' && 'outline-2 -outline-offset-2 outline-primary outline-dashed',
+        over && over !== 'vcard' && !open && 'bg-primary/10',
       )}
+      onDragEnter={onFiles}
+      onDragOver={onFiles}
+      onDrop={onDrop}
       aria-pressed={picked}
       onClick={(e) => clickThing(id, e.metaKey || e.ctrlKey || e.shiftKey)}
     />

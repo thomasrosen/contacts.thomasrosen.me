@@ -29,6 +29,8 @@ import type { Unsent } from '@/model/unsentIn'
 import picture from './example.webp'
 import type { Seeded } from './data'
 import type { Props } from './fill'
+import { areaInfo } from '@/model/areas/list'
+import { tr } from '@/i18n'
 
 /*
  * What fill.tsx can't guess, by "file#Component". null: it is only shown as a part of something else.
@@ -208,6 +210,10 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'AreaPicker#AreaPicker': () => ({ areas: [MAIN, 'familie'], add: () => {}, takeOut: () => {}, mayTakeOut: () => true }),
   'AreaPicker#EntryAreas': (s) => ({ prop: propsOf(getThing(s.sync.doc, 'mira'), 'tel')[0][1] }),
   'AreaPicker#ThingAreas': (s) => ({ thing: getThing(s.sync.doc, 'mira') }),
+  'AreaPicker#MediaAreas': () => ({ media: { ...mediaOf('photo-1')!, props: { ...mediaOf('photo-1')!.props, areas: [MAIN, 'familie'] } } }),
+  'AreaPicker#AreaTicks': () => ({ value: [MAIN, 'familie'], onChange: () => {} }),
+  'AreaLine#AreaLine': (s) => ({ area: { ...areaInfo(s.sync.doc, 'familie'), right: 'read' as const }, note: tr('areas.only-read') }),
+  'AreaLine#RightIcon': () => ({ right: 'write' as const }),
   // shown and placed by who draws it: here as it looks while the mouse is down
   'Choosing#Choosing': () => ({ ref: (el: HTMLDivElement | null) => void (el && Object.assign(el.style, { display: 'block', position: 'relative', width: '160px', height: '90px' })) }),
   'AreaNotes#AreaNote': () => ({ note: 'refused' }),

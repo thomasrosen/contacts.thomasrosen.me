@@ -9,7 +9,8 @@ Vor jedem Test fragen: Kann diese Änderung das kaputt machen, was er prüft? We
 | Was beim Klicken, Wischen oder Tippen passiert | dazu nur der Klicktest für genau diese Sache: `npx playwright test <datei> -g "<name>" --project=computer` (oder `phone`, wenn es ums Handy geht) |
 | Server (`worker`, `src/server`), Anmeldung, Passwort, API-Schlüssel, MCP, Freigaben, Sicherungen, Abgleich, CardDAV/CalDAV | `npm run test:server`. Das hat Vorrang und wird nie ausgelassen |
 | Nur `changelog.yaml` und `src/version.ts` | `npx vitest run version` |
-| Nur Texte wie README | nichts |
+| Nur Hilfe (`docs` ohne `docs/dev`) | `npx vitest run help` |
+| Nur `README.md` und `docs/dev` | `npx vitest run help` (prüft Links und genannte Dateien) |
 
 - Alle Klicktests (`npm run test:app`) nur bei großen Umbauten, die viele Ansichten betreffen, oder wenn es ausdrücklich gewünscht ist.
 - Neue Klicktests nur für Abläufe, die leicht unbemerkt kaputtgehen. Nicht für Aussehen.
@@ -27,17 +28,22 @@ Jeder Text der App steht in `src/i18n/texts.json`, nie im Code: `tr('ort.aufgabe
 - Eigene Bezeichnungen aus dem Adressbuch zeigt `wordText`, geändert werden sie mit `LabelField`.
 - `npx vitest run texts` prüft das (auch nach reinen Textänderungen, dauert Sekunden).
 
-# Hilfe
+# Hilfe und Dokumentation
 
-Was die App kann, was nicht und wie Formate aussehen, steht in `src/help`: je Thema ein kurzes Dokument, in allen Sprachen. Menschen lesen es in der App, KIs über `get_help`. Wie man eines schreibt: `src/help/README.md`.
+Alles Geschriebene liegt in `docs`, jede Sache nur an einer Stelle. Übersicht und wie man schreibt: `docs/README.md`.
+
+- **Hilfe** (`docs/basics`, `search`, `files`, `formats`, `connect`): was die App kann, was nicht und wie Formate aussehen. Je Thema ein kurzes Dokument, in allen Sprachen. Menschen lesen es in der App, KIs über `get_help`.
+- **Technik** (`docs/dev`, nur Deutsch, nicht in der App): wo etwas im Code steht und was man ihm nicht ansieht. Was die App für Menschen tut, steht dort nicht noch einmal, sondern als Link zur Hilfe.
+- `README.md` bleibt kurz und verlinkt nur.
 
 - Etwas Neues oder anderes in der App: im selben Pull Request das passende Dokument ändern oder ein neues anlegen. Nur beschreiben, was es dann wirklich gibt.
 - Was eine KI über ein Format wissen muss, steht dort und nicht noch einmal lang in `INSTRUCTIONS` (`src/server/mcp.ts`).
-- `npx vitest run help` prüft Sprachen, Links und Form.
+- Ändert sich, wie etwas gebaut ist, ändert sich im selben Pull Request das Dokument in `docs/dev`. Ein neues kommt in die Liste in `docs/README.md`.
+- `npx vitest run help` prüft Sprachen, Links, Form und ob es die genannten Dateien gibt.
 
 # Versionen
 
-App und Server haben eine gemeinsame Nummer (`src/version.ts`, Semantic Versioning). Jeder Pull Request, der an App oder Server etwas ändert, bekommt eine neue: dort und als neuer Eintrag ganz oben in `changelog.yaml` (wie, steht oben in der Datei).
+App und Server haben eine gemeinsame Nummer (`src/version.ts`, Semantic Versioning). Jeder Pull Request, der an App, Server oder Hilfe (`docs` ohne `docs/dev`) etwas ändert, bekommt eine neue: dort und als neuer Eintrag ganz oben in `changelog.yaml` (wie, steht oben in der Datei).
 
 | Was sich ändert | Beispiel |
 | --- | --- |
@@ -70,7 +76,7 @@ Bei jeder Änderung an Components:
 
 # API und MCP
 
-Alles, was man in der App von Hand tun kann, gibt es auch als Aktion in `src/api/actions` und damit von selbst als MCP-Werkzeug (README, „API und MCP“).
+Alles, was man in der App von Hand tun kann, gibt es auch als Aktion in `src/api/actions` und damit von selbst als MCP-Werkzeug (`docs/dev/api.md`).
 
 - Neue oder geänderte Fähigkeit: im selben Zug die Aktion anlegen oder anpassen. Die Logik steht in `src/model`, Ansicht und Aktion rufen dieselbe Funktion auf.
 - Jede Aktion nennt ihre Rechte (`needs`, `thing`, `media`). Was etwas wegnimmt oder unwiederbringlich ersetzt, ist `danger` und hat `preview`.

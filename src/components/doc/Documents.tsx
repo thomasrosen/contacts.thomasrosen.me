@@ -24,6 +24,9 @@ import { FilterGroup, FilterOptions } from '../Search'
 import { setReveal, showPhoto, tileOf } from '../photo/open'
 import { StacksBy, StacksButton, usePileNames, useStacked } from '../photo/Stacks'
 import { UploadRing } from '../photo/Steps'
+import { askWhere, asksAreas } from '../ScreenDrop'
+import { useFileSigns } from '../AreaPicker'
+import { AreaSign } from '../AreaSign'
 import { pick } from '../prints'
 import { addDocuments, pickDocuments, unhide } from './add'
 import { docFacts } from './DocThumb'
@@ -63,7 +66,7 @@ const NONE: Shown[] = [], NO_HEAPS = new Map<string, Heap<Shown>>(), NO_STACKS =
 /** `pile`: the stack that is open, '' for everything; `sheets`: the notes, not the files. */
 function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
   const { doc, user, filter, view } = useApp()
-  const hidden = useUi((u) => u.docsHidden)
+  const hidden = useUi((u) => u.docsHidden), signs = useFileSigns()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), texts = useMediaTexts()
   const trash = view === 'trash', by = useUi((u) => u.docsBy)
   // older photos are not in memory: the server of this browser knows them
@@ -134,6 +137,8 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
         e.preventDefault()
         e.stopPropagation()
         dragEnd()
+        // where there are areas to choose from it asks first, else it is uploaded right away
+        if (asksAreas(doc)) return askWhere([...e.dataTransfer.files], things, { as: 'files' })
         void addDocuments([...e.dataTransfer.files], user, things).then((ids) => {
           unhide(ids)
           // they are not among the notes
@@ -167,6 +172,7 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
                       <span className="relative block">
                         <FileTile m={m} />
                         <UploadRing id={m.id} className="absolute top-2 right-2" />
+                        {signs && <AreaSign colors={signs(m)} className="absolute top-2 left-2" />}
                       </span>
                       <TileName name={docTitle(m)} facts={docFacts(m)} />
                     </button>

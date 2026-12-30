@@ -3,7 +3,8 @@ import { useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
 import { ask, beforeLeaving, jsonBody, onServer, request } from '../browser/page'
 import { withCopy } from './copies'
-import { hasPicture, applyPatch, asShown, asStored, hasPreview, isHeic, isLost, isPicture, isVideo, mediaKind, PREVIEW_SIZES, sortTime, turnOf, turnPatch, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaTextRow } from './media'
+import { MAIN } from './areas/scope'
+import { hasPicture, applyPatch, areasOfFile, asShown, asStored, hasPreview, isHeic, isLost, isPicture, isVideo, mediaKind, onlyFound, PREVIEW_SIZES, sortTime, turnOf, turnPatch, type Media, type MediaCreate, type MediaLink, type MediaPatch, type MediaProps, type MediaTextRow } from './media'
 import { stays, type Find, type Found, type Many, type Rest } from './mediaFar'
 import { printOfPicture } from './photoPrintOf'
 import { drawable, fileHash, readFileInfo, shrink, WHOLE } from './mediaFile'
@@ -379,10 +380,23 @@ export function put(list: Media[]) {
 }
 
 /** Changes an entry; positions are those in the picture as it is shown. */
-export function patchMedia(id: string, change: MediaPatch) {
+/**
+ * Why whoever uses this device may not make a change (src/model/areas/files.ts, set in App.tsx). The server
+ * would refuse it, so it is asked before anything is written.
+ */
+let refuses: (m: Media, p: MediaPatch) => Error | undefined = () => undefined
+export const filesAsk = (f: typeof refuses) => void (refuses = f)
+/** Whether they may change it at all, or make this change. */
+export const mayPatch = (m: Media, change: Omit<MediaPatch, 'by'> = {}) => !refuses(m, asStored({ by: '', ...change }, m))
+
+/** `quiet`: the app does this by itself, so nobody is told when it is not theirs to do. */
+export function patchMedia(id: string, change: MediaPatch, quiet = false) {
   const m = entries.get(id)
   if (!m) return
   const patch = asStored(change, m)
+  const no = onlyFound(patch) ? undefined : refuses(m, patch)
+  if (no && quiet) return
+  if (no) throw no
   const now = Date.now()
   // typing: the last change of the same fields that was not sent yet is replaced
   const last = ops[ops.length - 1]
@@ -405,6 +419,16 @@ export const turnedMedia = (m: Media, degrees: number) => {
   const now = entries.get(m.id) ?? m
   return asShown(applyPatch(now, turnPatch(now, '', degrees), 0))
 }
+/**
+ * The areas of something new, where whoever adds it names none: asked of the address book, which knows them
+ * (src/model/areas/files.ts, set in App.tsx). Without it everything lies in the first one.
+ */
+let areasOfNew: (f: { id: string; things: string[]; props: MediaProps }) => string[] = () => []
+export const newFilesGo = (f: typeof areasOfNew) => void (areasOfNew = f)
+/** As they are kept: the first area alone is not written down, as with everything from before there were areas. */
+const keptAreas = (areas: string[]) => (areas.length && !(areas.length === 1 && areas[0] === MAIN) ? areas : undefined)
+const areasFor = (id: string, links: MediaLink[], props: MediaProps) => keptAreas(props.areas?.length ? props.areas : areasOfNew({ id, things: links.map((l) => l.thing), props }))
+
 export const linkMedia = (id: string, by: string, link: MediaLink) => patchMedia(id, { by, links: [link] })
 export const unlinkMedia = (id: string, by: string, linkId: string) => patchMedia(id, { by, links: [{ id: linkId, gone: true }] })
 
@@ -416,9 +440,12 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
   // of a very big one only the ends were compared: read it whole before it is taken for one that is here
   const sum = file.size > WHOLE && alike.some((m) => m.props.sum) ? await sumAside(file) : undefined
   const same = alike.find((m) => !sum || !m.props.sum || m.props.sum === sum)
+  const areas = areasFor(id, links, extra)
   if (same) {
     const fresh = links.filter((l) => !same.links.some((x) => x.thing === l.thing)), copies = isLost(same) ? undefined : withCopy(same, { name: file.name, at: Date.now(), by }, uid())
-    if (fresh.length || same.deletedAt || copies) patchMedia(same.id, { by, links: fresh, ...(copies ? { props: { copies } } : {}), ...(same.deletedAt ? { deleted: false } : {}) })
+    // the same file again, for others: it lies in the areas of both then
+    const more = (areas ?? [MAIN]).filter((a) => !areasOfFile(same).includes(a))
+    if (fresh.length || same.deletedAt || copies || more.length) patchMedia(same.id, { by, links: fresh, ...(copies ? { props: { copies } } : {}), ...(more.length ? { areas: { add: more } } : {}), ...(same.deletedAt ? { deleted: false } : {}) })
     // known, but the file never arrived or got lost: here it is
     if ((!same.ready || isLost(same)) && !handing.has(same.id)) {
       handing.set(same.id, { file, previews: [], w: 0, h: 0 })
@@ -437,7 +464,7 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
     }
   const print = bitmap && isPicture({ name: file.name, mime: file.type }) ? { dhash: printOfPicture(bitmap) } : {}
   const now = Date.now()
-  const body: MediaCreate = { by, at: now, name: file.name || tr('photos.file-name'), mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : info.w ? { w: info.w, h: info.h } : {}), props: { ...info.props, ...print, ...(sum ? { sum } : {}), ...(by && !extra.source && !('madeBy' in extra) ? { [hasPicture({ name: file.name, mime: file.type }) ? 'maybeBy' : 'madeBy']: [by] } : {}), ...extra }, links, exif: info.exif }
+  const body: MediaCreate = { by, at: now, name: file.name || tr('photos.file-name'), mime: file.type || guessMime(file.name), size: file.size, hash, ...(bitmap ? { w: bitmap.width, h: bitmap.height } : info.w ? { w: info.w, h: info.h } : {}), props: { ...info.props, ...print, ...(sum ? { sum } : {}), ...(by && !extra.source && !('madeBy' in extra) ? { [hasPicture({ name: file.name, mime: file.type }) ? 'maybeBy' : 'madeBy']: [by] } : {}), ...extra, areas }, links, exif: info.exif }
   handing.set(id, { file, previews, w: bitmap?.width ?? 0, h: bitmap?.height ?? 0 })
   bitmap?.close()
   const { exif: _exif, by: _by, at: _at, ...shown } = body
@@ -455,6 +482,7 @@ export async function addFile(file: File, by: string, links: MediaLink[] = [], e
 }
 /** Adds a text written here (mediaText.ts, `addText`): there is no file, its first words go with the entry. */
 export async function addWritten(id: string, body: MediaCreate & { text: string }) {
+  body = { ...body, props: { ...body.props, areas: areasFor(id, body.links, body.props) } }
   const { exif: _exif, by, at, text: _text, ...rest } = body
   const entry: Media = { ...rest, props: { ...rest.props, written: true }, id, seq: 0, ready: true, preview: 'none', createdAt: at, createdBy: by, updatedAt: at, updatedBy: by }
   const op: Op = { n: nextOp(), id, kind: 'create', body }
@@ -556,6 +584,8 @@ export const retryHanding = () => [...handing].forEach(([id, { fault }]) => faul
 let pulling: Promise<void> | null = null
 /** up to where this page has everything */
 let since = 0
+/** the areas the account saw of the library the last time it asked, as the server said them */
+let seesBefore: string | undefined
 let known: () => void
 /** All entries of this browser are here. */
 export const libraryKnown = new Promise<void>((r) => (known = r))
@@ -577,10 +607,23 @@ export function pullMedia(): Promise<void> {
         after = rest.next
       }
       since = many.until
+      // a view may have asked the database before it had them (a device that is new): it asks again
+      if (many.entries) changed()
     }
     for (let more = true; more; ) {
-      const page = (await (await request(`/media?since=${since}`)).json()) as { entries: Media[]; until: number; more: boolean }
-      if (page.entries.length) changed()
+      const page = (await (await request(`/media?since=${since}`)).json()) as { entries: Media[]; until: number; more: boolean; hidden?: string[]; sees?: string[] | null }
+      // without a server of its own in between: the account sees other areas than a moment ago, so everything is asked for anew
+      const now = page.sees === undefined ? undefined : JSON.stringify(page.sees)
+      if (seesBefore !== undefined && now !== undefined && now !== seesBefore) {
+        seesBefore = now
+        const sees = page.sees
+        if (sees) hide([...entries.values()].filter((m) => !areasOfFile(m).some((a) => sees.includes(a))).map((m) => m.id))
+        since = 0
+        continue
+      }
+      seesBefore = now
+      if (page.entries.length || page.hidden?.length) changed()
+      hide(page.hidden ?? [])
       put(page.entries)
       since = page.until
       more = page.more
@@ -601,10 +644,23 @@ onServer('ready', () => loaded && void pullMedia())
 let textListener: ((row: MediaTextRow) => void) | null = null
 export const onMediaText = (f: typeof textListener) => void (textListener = f)
 
-/** A change made on another device, sent over the open connection. */
+/** What the account sees no more; what is still on its way to the server stays. */
+function hide(ids: string[]) {
+  let any = false
+  for (const id of ids) if (!handing.has(id) && !ops.some((op) => op.id === id && op.kind !== 'patch')) any = entries.delete(id) || any
+  if (any) notify()
+}
+
+/** A change made on another device, sent over the open connection. `hidden`: entries the account sees no more. */
 export function onMediaMessage(text: string) {
-  const { media, mediaText } = JSON.parse(text) as { media?: Media[]; mediaText?: MediaTextRow }
+  const { media, hidden, mediaText, areas } = JSON.parse(text) as { media?: Media[]; hidden?: string[]; mediaText?: MediaTextRow; areas?: boolean }
   if (mediaText) textListener?.(mediaText)
+  // who may see what changed
+  if (areas && loaded) void pullMedia()
+  if (hidden?.length) {
+    changed()
+    hide(hidden)
+  }
   if (!media) return
   changed()
   put(media)

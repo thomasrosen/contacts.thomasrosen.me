@@ -1,7 +1,7 @@
 import { locale, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { addressText, hasParts, partsOf } from './address'
-import { addProp, createThing, DATE_LABELS, dateOf, displayName, getThing, isDeleted, kindOf, liveThings, memoDoc, nickOf, propsOf, propValue, removeProp, resolveWho, setDate, setVal, softDeleteThing, val, type Nick } from './ops'
+import { addProp, createThing, nextTo, DATE_LABELS, dateOf, displayName, getThing, isDeleted, kindOf, liveThings, memoDoc, nickOf, propsOf, propValue, removeProp, resolveWho, setDate, setVal, softDeleteThing, val, type Nick } from './ops'
 import { dropYear, monthText, WEEKDAYS_SHORT } from '../i18n/when'
 import { EXACT, formatApproxDate, isApprox, knownParts, parseApprox, parseDateParts, type Approx, type PartialDate } from './period'
 import { getRoots, KIND, type YProp, type YThing } from './schema'
@@ -504,11 +504,14 @@ export const eventTitles = (doc: Y.Doc) =>
 export function createEvent(doc: Y.Doc, user: string, who?: { id: string; role: EventRole }, at?: { start: string; end: string }) {
   const now = new Date()
   const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-  return createThing(doc, user, KIND.event, [
-    { key: 'date', label: DATE_LABELS.start, value: at?.start ?? today },
-    ...(at?.end ? [{ key: 'date', label: DATE_LABELS.end, value: at.end }] : []),
-    ...(who ? [{ key: who.role, value: who.id }] : []),
-  ])
+  // made on somebody's page: it goes where they are
+  return nextTo(doc, [who?.id], () =>
+    createThing(doc, user, KIND.event, [
+      { key: 'date', label: DATE_LABELS.start, value: at?.start ?? today },
+      ...(at?.end ? [{ key: 'date', label: DATE_LABELS.end, value: at.end }] : []),
+      ...(who ? [{ key: who.role, value: who.id }] : []),
+    ]),
+  )
 }
 /** Nothing was entered but when it is. */
 export const isEmptyEvent = (t: YThing | undefined) => !!t && kindOf(t) === KIND.event && !isDeleted(t) && !['title', 'host', 'guest', 'adr', 'note', 'partOf', 'guestEmail'].some((k) => propsOf(t, k).some(([, p]) => propValue(p).trim() || hasParts(partsOf(p))))

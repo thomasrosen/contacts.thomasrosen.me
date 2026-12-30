@@ -2,6 +2,7 @@ import * as decoding from 'lib0/decoding'
 import type { Media, MediaTextRow } from '../model/media'
 import type { SendError } from '../model/sendError'
 import { decodeUpdates } from '../model/updates'
+import { MAIN } from '../model/areas/scope'
 import type { Client } from './bookHost'
 import type { ServerInfo } from './homes'
 import type { Outbox } from './outbox'
@@ -16,6 +17,9 @@ const AGAIN = 10 * 60_000
 const PROBE_AFTER = 4000
 const LIVE = '__YPS:'
 const QUERY_AWARENESS = new Uint8Array([3])
+
+/** What a server says over the open connection that is no change of the address book. `hidden`: entries of the library the account sees no more. */
+type Live = { media?: Media[]; hidden?: string[]; mediaText?: MediaTextRow; allowed?: boolean; refused?: string[]; areas?: boolean }
 
 /** The connection with one other server. */
 export class Link {
@@ -225,7 +229,7 @@ export class Link {
 
   private message(data: string | Uint8Array) {
     this.heard = Date.now()
-    if (typeof data === 'string') return void (data.startsWith(LIVE) && this.live(JSON.parse(data.slice(LIVE.length)) as { media?: Media[]; mediaText?: MediaTextRow; allowed?: boolean; refused?: string[]; areas?: boolean }))
+    if (typeof data === 'string') return void (data.startsWith(LIVE) && this.live(JSON.parse(data.slice(LIVE.length)) as Live))
     this.host.book.message(this.client!, data)
     if (data[0] !== 0) return
     // sync messages: what it has; everything that was missing here is there; a change
@@ -325,8 +329,10 @@ export class Link {
   private async page(what: What): Promise<boolean> {
     const { book, transaction } = this.host, since = this.row[what]
     const path = { media: '/media', texts: '/media/texts', geo: '/geo', usage: '/usage' }[what]
-    const page = (await (await this.server.request(`${path}?since=${since}`)).json()) as { until: number; more: boolean; entries?: unknown[]; texts?: MediaTextRow[]; rows?: UsageRow[] }
+    const page = (await (await this.server.request(`${path}?since=${since}`)).json()) as { until: number; more: boolean; entries?: unknown[]; texts?: MediaTextRow[]; rows?: UsageRow[]; hidden?: string[]; sees?: string[] | null }
+    if (what === 'media') await this.seesNow(page.sees)
     transaction(() => {
+      if (what === 'media') this.outbox.hide(page.hidden ?? [])
       if (what === 'media') this.outbox.take(this.row.id, page.entries as Media[])
       else if (what === 'texts') for (const t of page.texts!) this.outbox.takeText(this.row.id, t)
       else if (what === 'geo') {
@@ -343,11 +349,51 @@ export class Link {
     })
     return page.more
   }
-  private live({ media, mediaText, allowed, refused, areas }: { media?: Media[]; mediaText?: MediaTextRow; allowed?: boolean; refused?: string[]; areas?: boolean }) {
+  /**
+   * The areas the account sees of the library there are others than the last time: what lies in those that were
+   * added is fetched, texts too, and what it does not see any more goes from here. Only what that server says
+   * it has and hides: what is only here stays.
+   */
+  private async seesNow(sees: string[] | null | undefined) {
+    // an older server does not say
+    if (sees === undefined) return
+    const now = JSON.stringify(sees && [...sees].sort()), { library } = this.host.book
+    if (now === this.row.sees) return
+    // before it said so, a device had what lies in the first area, or nothing
+    const was = this.row.sees ? (JSON.parse(this.row.sees) as string[] | null) : this.row.media ? [MAIN] : []
+    if (sees === null) {
+      // everything from now on: from the beginning
+      if (was !== null && this.row.media) this.set({ media: 0, texts: 0 })
+    } else {
+      const outside = library.outside(sees)
+      for (let i = 0; i < outside.length; i += 500) {
+        const { hidden } = (await (await this.server.request('/media/hidden', { method: 'POST', body: JSON.stringify(outside.slice(i, i + 500)), headers: JSON_TYPE })).json()) as { hidden: string[] }
+        this.host.transaction(() => this.outbox.hide(hidden))
+      }
+      const more = was === null ? [] : sees.filter((a) => !was.includes(a))
+      if (more.length && this.row.media)
+        for (const what of ['media', 'texts'] as const) {
+          for (let since = 0; ; ) {
+            const page = (await (await this.server.request(`${{ media: '/media', texts: '/media/texts' }[what]}?since=${since}&only=${more.join(',')}`)).json()) as { until: number; more: boolean; entries?: Media[]; texts?: MediaTextRow[] }
+            this.host.transaction(() => {
+              if (page.entries) this.outbox.take(this.row.id, page.entries)
+              for (const t of page.texts ?? []) this.outbox.takeText(this.row.id, t)
+            })
+            if (!page.more) break
+            since = page.until
+          }
+        }
+    }
+    this.set({ sees: now })
+    this.host.changed()
+  }
+  private live({ media, hidden, mediaText, allowed, refused, areas }: Live) {
     // the server there did not take something: whoever looks at this one hears of it
     if (refused) this.host.book.tell({ refused }, true)
-    // who may see what changed there: it is asked again what is missing here
+    // who may see what changed there: it is asked again what is missing here, of the library too
     if (areas && this.client) this.host.book.connected(this.client)
+    if (areas) void this.pull()
+    if (hidden?.length) this.host.transaction(() => this.outbox.hide(hidden))
     if (allowed) {
       void this.ask().catch(() => {})
       // a device: whoever looks at it hears of the question

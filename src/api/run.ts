@@ -1,6 +1,8 @@
 import * as Y from 'yjs'
 import type { Key } from '../i18n'
 import { keysOwner } from '../model/apiKeys'
+import { areasForFile } from '../model/areas/files'
+import { MAIN } from '../model/areas/scope'
 import { NotYours } from '../model/areas/takeOut'
 import { mediaKind, type ExifTag, type Media, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type TextPart } from '../model/media'
 import type { PilesOf } from '../model/mediaFar'
@@ -109,6 +111,18 @@ export function sees(c: Context, m: Media): boolean {
   if (m.props.comment || m.props.fact || !c.may(`${areaOfMedia(m)}.read`)) return false
   const t = m.props.noteOf ? getThing(c.doc, m.props.noteOf) : undefined
   return !m.props.noteOf || (!!t && !isDeleted(t) && c.may(`${areaOf(t)}.read`))
+}
+/**
+ * Puts a file into the library. No areas named: where what it belongs to is (a comment or transcript where its
+ * file is), else only in the own area of whoever adds it (model/areas/files.ts).
+ */
+export async function addMedia(c: Context, file: Parameters<Library['add']>[0]): Promise<Media> {
+  if (file.props.areas?.length) return c.library.add(file)
+  const on = file.props.comment?.on ?? file.props.transcriptOf
+  const other = on && !getThing(c.doc, on) ? (await c.library.all()).find((m) => m.id === on) : undefined
+  const areas = areasForFile(c.doc, c.user, { things: file.links.map((l) => l.thing), props: file.props }, (id) => (id === other?.id ? other : undefined))
+  // the first area alone is not written down
+  return c.library.add({ ...file, props: { ...file.props, areas: areas.length === 1 && areas[0] === MAIN ? undefined : areas } })
 }
 export async function media(c: Context, id: string, verb: Verb): Promise<Media> {
   const m = (await c.library.all()).find((x) => x.id === id && !x.purged)
