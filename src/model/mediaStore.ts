@@ -607,6 +607,8 @@ export function pullMedia(): Promise<void> {
         after = rest.next
       }
       since = many.until
+      // a view may have asked the database before it had them (a device that is new): it asks again
+      if (many.entries) changed()
     }
     for (let more = true; more; ) {
       const page = (await (await request(`/media?since=${since}`)).json()) as { entries: Media[]; until: number; more: boolean; hidden?: string[]; sees?: string[] | null }

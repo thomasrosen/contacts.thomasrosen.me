@@ -67,6 +67,14 @@
         es-ES: El grafo también puede mostrar fotos y archivos, como cuadrados pequeños junto a quienes aparecen en ellos, en el marco de sus áreas.
         fr-FR: Le graphe peut aussi montrer les photos et les fichiers, en petits carrés près de celles et ceux qui y figurent, dans le cadre de leurs espaces.
         it-IT: Il grafo può mostrare anche foto e file, come piccoli quadrati accanto a chi vi compare, nella cornice delle loro aree.
+    - area: photos
+      text:
+        de-DE: Auf einem neuen Gerät blieb die Suche in Fotos manchmal leer, bis sich etwas änderte. Das ist behoben.
+        en-GB: On a new device the search in photos sometimes stayed empty until something changed. That is fixed.
+        cs-CZ: Na novém zařízení zůstalo hledání ve fotkách někdy prázdné, dokud se něco nezměnilo. To je opraveno.
+        es-ES: En un dispositivo nuevo, la búsqueda en fotos a veces se quedaba vacía hasta que algo cambiaba. Está corregido.
+        fr-FR: Sur un nouvel appareil, la recherche dans les photos restait parfois vide jusqu’à ce que quelque chose change. C’est corrigé.
+        it-IT: Su un dispositivo nuovo la ricerca nelle foto a volte restava vuota finché qualcosa non cambiava. È stato corretto.
     - area: search
       text:
         de-DE: '„im Bereich Familie“ zeigt auch bei Fotos und Dateien nur, was dort liegt.'
