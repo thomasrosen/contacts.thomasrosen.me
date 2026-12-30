@@ -2869,8 +2869,8 @@
       "en-GB": "Signed out of {name}. Sign in again.",
       "cs-CZ": "Odhlášeno od {name}. Přihlas se znovu.",
       "es-ES": "Sesión cerrada en {name}. Vuelve a iniciarla.",
-      "fr-FR": "Déconnecté de {name}. Reconnecte-toi.",
-      "it-IT": "Disconnesso da {name}. Accedi di nuovo."
+      "fr-FR": "Session terminée sur {name}. Reconnecte-toi.",
+      "it-IT": "Sessione terminata su {name}. Accedi di nuovo."
     },
     "archive.cloud-unreachable": {
       "de-DE": "Die Cloud ist nicht erreichbar. Zum Anmelden wird sie gebraucht.",
@@ -21891,14 +21891,6 @@
       "fr-FR": "plus jeune que, plus jeunes que",
       "it-IT": "più giovane di, più giovani di"
     },
-    "servers.about": {
-      "de-DE": "Info",
-      "en-GB": "Info",
-      "cs-CZ": "Informace",
-      "es-ES": "Información",
-      "fr-FR": "Infos",
-      "it-IT": "Info"
-    },
     "servers.add": {
       "de-DE": "Server hinzufügen",
       "en-GB": "Add Server",
@@ -21986,6 +21978,14 @@
       "es-ES": "Conectar",
       "fr-FR": "Connecter",
       "it-IT": "Collega"
+    },
+    "servers.connecting": {
+      "de-DE": "Verbindet …",
+      "en-GB": "Connecting …",
+      "cs-CZ": "Připojuje se…",
+      "es-ES": "Conectando…",
+      "fr-FR": "Connexion…",
+      "it-IT": "Connessione…"
     },
     "servers.disconnect": {
       "de-DE": "{name} trennen",
@@ -22131,14 +22131,6 @@
       "fr-FR": "Enregistrer et connecter",
       "it-IT": "Salva e collega"
     },
-    "servers.seen": {
-      "de-DE": "Zuletzt da",
-      "en-GB": "Last Seen",
-      "cs-CZ": "Naposledy k dispozici",
-      "es-ES": "Última vez",
-      "fr-FR": "Dernière fois",
-      "it-IT": "Ultima volta"
-    },
     "servers.server": {
       "de-DE": "Server",
       "en-GB": "Server",
@@ -22162,6 +22154,22 @@
       "es-ES": "Dispositivos con sesión iniciada",
       "fr-FR": "Appareils connectés",
       "it-IT": "Dispositivi connessi"
+    },
+    "servers.signed-out": {
+      "de-DE": "Bei {name} abgemeldet",
+      "en-GB": "Signed out of {name}",
+      "cs-CZ": "Odhlášeno z {name}",
+      "es-ES": "Sesión cerrada en {name}",
+      "fr-FR": "Session terminée sur {name}",
+      "it-IT": "Sessione terminata su {name}"
+    },
+    "servers.signed-out-about": {
+      "de-DE": "Bis du dich anmeldest, wird damit nichts abgeglichen.",
+      "en-GB": "Nothing syncs with it until you sign in.",
+      "cs-CZ": "Dokud se nepřihlásíš, nic se nesynchronizuje.",
+      "es-ES": "No se sincroniza nada hasta que inicies sesión.",
+      "fr-FR": "Rien n’est synchronisé d’ici la prochaine connexion.",
+      "it-IT": "Finché non accedi, non si sincronizza nulla."
     },
     "servers.space": {
       "de-DE": "Speicherplatz",

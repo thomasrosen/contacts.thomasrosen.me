@@ -9,7 +9,7 @@ import { fmtBytes } from '@/lib/bytes'
 import { cn } from '@/lib/utils'
 import { enter, lastMail, usedAt, type Login } from '@/model/door'
 import type { Media } from '@/model/media'
-import { addressOf, forgetServer, HOME, knownServers, mainHas, mainServer, onServers, remember, sourceOf, type Known } from '@/model/servers'
+import { addressOf, forgetServer, HOME, knownServers, mainHas, mainServer, onServers, sourceOf, type Known } from '@/model/servers'
 import type { ServerInfo, Used } from '@/server/homes'
 import { ChoiceRow } from './calendar/setting-row'
 import { ListRow, RowText } from './ListRow'
@@ -115,26 +115,52 @@ export function UsedAt({ url }: { url: string }) {
   return used ? <UsedBy used={used} /> : null
 }
 
-/** Address of another server, and the account there, tried at once. What is wrong stays to be corrected. */
-export function ServerForm({ first, onDone, onFound = remember }: { first: string; /** instead of putting it on the list */ onFound?: (s: Known, login: Login) => void; onDone: () => void }) {
-  const [address, setAddress] = useState(first), [mail, setMail] = useState(lastMail), [password, setPassword] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false)
+/** Signs in at a typed address. What is wrong comes back in words. `setup`: nobody is signed in anywhere yet. */
+export async function enterAt(address: string, { mail, password }: Login, setup = false): Promise<Known | string> {
+  const url = addressOf(address)
+  if (!url) return tr('servers.address-wrong')
+  // where the app comes from goes without its address only as long as that is the one signed in to: the session
+  // has to lie under the same address as the server in the list
+  const found = await enter(hostOf(url) === location.host && (setup || !mainServer().url) ? '' : url, password, mail)
+  return typeof found === 'string' ? enterError(found, mail) : found
+}
+
+/**
+ * The account at a server, tried at once. What is wrong stays to be corrected. `address`: what stands in the field
+ * for it; without one it is known already. `go` gives '' when it is connected, which is then said for a moment;
+ * why not, in words; or nothing, when something else goes on from there.
+ */
+export function LoginForm({ address: first, name, label, go, onDone }: { address?: string; /** of the server, if it is known */ name?: string; /** on the button */ label: string; go: (login: Login, address: string) => Promise<string | void>; onDone: () => void }) {
+  const [address, setAddress] = useState(first ?? ''), [mail, setMail] = useState(lastMail), [password, setPassword] = useState(''), [error, setError] = useState(''), [is, setIs] = useState<'asking' | 'busy' | 'done'>('asking')
+  const known = first === undefined, busy = is === 'busy'
+  useEffect(() => {
+    if (is !== 'done') return
+    const timer = setTimeout(onDone, 8000)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [is])
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const url = addressOf(address)
-    if (!url) return setError(tr('servers.address-wrong'))
-    setBusy(true)
-    const found = await enter(hostOf(url) === location.host ? '' : url, password, mail.trim()).finally(() => setBusy(false))
-    if (typeof found === 'string') return setError(enterError(found, mail))
-    onFound(found, { mail: mail.trim(), password })
-    onDone()
+    setIs('busy')
+    setError('')
+    const why = await go({ mail: mail.trim(), password }, address).catch((err: Error) => err.message || tr('servers.unreachable'))
+    if (why === undefined) return onDone()
+    setIs(why ? 'asking' : 'done')
+    setError(why)
   }
+  if (is === 'done')
+    return (
+      <p role="status" className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-green-700 dark:text-green-400">
+        <Check className="size-5 shrink-0" /> {name ? tr('archive.cloud-connected', { name }) : tr('servers.on')}
+      </p>
+    )
   return (
     <form onSubmit={submit} className="grid gap-2 px-3 py-2.5">
-      <Address value={address} onChange={(a) => (setAddress(a), setError(''))} />
-      <Input type="email" autoComplete="off" autoCapitalize="none" aria-label={tr('common.email')} placeholder={tr('common.email')} className="h-10 text-base" value={mail} onChange={(e) => (setMail(e.target.value), setError(''))} />
-      <Input type="password" autoComplete="off" aria-label={tr('common.password')} placeholder={tr('common.password')} className="h-10 text-base" value={password} onChange={(e) => (setPassword(e.target.value), setError(''))} />
+      {!known && <Address value={address} onChange={(a) => (setAddress(a), setError(''))} />}
+      <Input type="email" autoComplete="off" autoCapitalize="none" autoFocus={known && !mail} disabled={busy} aria-label={tr('common.email')} placeholder={tr('common.email')} className="h-10 text-base" value={mail} onChange={(e) => (setMail(e.target.value), setError(''))} />
+      <Input type="password" autoComplete="off" autoFocus={known && !!mail} disabled={busy} aria-label={tr('common.password')} placeholder={tr('common.password')} className="h-10 text-base" value={password} onChange={(e) => (setPassword(e.target.value), setError(''))} />
       {error && (
-        <p className="flex items-start gap-1 text-xs text-amber-700 dark:text-amber-400">
+        <p role="alert" className="flex items-start gap-1 text-xs text-amber-700 dark:text-amber-400">
           <TriangleAlert className="mt-px size-3.5 shrink-0" /> {error}
         </p>
       )}
@@ -144,11 +170,21 @@ export function ServerForm({ first, onDone, onFound = remember }: { first: strin
         </Button>
         <Button type="submit" disabled={busy}>
           {busy && <Loader className="animate-spin" />}
-          {tr('servers.save-connect')}
+          {busy ? tr('servers.connecting') : label}
         </Button>
       </div>
     </form>
   )
+}
+
+/** Another server while everything is set up: it is only put on the list. */
+export function ServerForm({ first, onDone, onFound }: { first: string; onFound: (s: Known, login: Login) => void; onDone: () => void }) {
+  const go = async (login: Login, address: string) => {
+    const found = await enterAt(address, login, true)
+    if (typeof found === 'string') return found
+    onFound(found, login)
+  }
+  return <LoginForm address={first} label={tr('servers.save-connect')} go={go} onDone={onDone} />
 }
 
 let names: Promise<Map<string, string>> | undefined

@@ -18,6 +18,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, Menu
 import { useApp } from '@/context'
 import { closeDialogs } from '@/lib/topLayer'
 import { useInbox } from '@/model/inboxHere'
+import { useSignedOut } from '@/model/signedOut'
 import { InboxDialog, openInbox } from './Inbox'
 import { cn } from '@/lib/utils'
 import { useDocVersion } from '@/hooks/useY'
@@ -60,9 +61,9 @@ function AutoPhotosItem() {
   )
 }
 
-/** Everything the app suggests to tidy up, and new versions. Its number stands only here, never at the button of the menu. */
+/** Everything the app suggests to tidy up, new versions, and where somebody is signed out. Its number stands only here, never at the button of the menu. */
 function InboxItem() {
-  const { any } = useUpdates(), n = useInbox().length + (any ? 1 : 0)
+  const { any } = useUpdates(), n = useInbox().length + useSignedOut().length + (any ? 1 : 0)
   return (
     <MenuItem onClick={openInbox}>
       <Bell /> {tr('inbox.title')}
@@ -95,11 +96,12 @@ export function useSyncStatus() {
 /** The connection and everything that still has to be sent (address book, files, texts, pictures), in one word. */
 export function useSyncState(): { is: 'offline' | 'stuck' | 'busy' | 'done'; label: string } {
   const { synced, online } = useSyncStatus()
-  const { files, stuck, other } = useSendingNow()
+  const { files, stuck, other } = useSendingNow(), [out] = useSignedOut()
   const state = useSyncExternalStore(onServerState, serverState)
   // not offline: one of the two has to be updated
   if (state?.peers.some((p) => p.version && compare(p.version) !== 'fits')) return { is: 'stuck', label: tr('settings.update-needed') }
   if (!online) return { is: 'offline', label: tr('common.offline') }
+  if (out) return { is: 'stuck', label: tr('servers.signed-out', { name: out.name }) }
   if (stuck) return { is: 'stuck', label: tr('settings.n-files-stuck', { n: number(stuck) }) }
   if (files) return { is: 'busy', label: tr('settings.n-files-uploading', { n: number(files) }) }
   return synced && !other ? { is: 'done', label: tr('settings.synced') } : { is: 'busy', label: tr('common.syncing') }
@@ -175,7 +177,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           <SyncItem onClick={() => setSyncOpen(true)} />
           <OnlineItem onClick={() => setOnlineOpen(true)} />
           <InboxItem />
-          <MenuItem onClick={openServers}>
+          <MenuItem onClick={() => openServers()}>
             <HardDrive /> {tr('servers.window')}
           </MenuItem>
           <MenuItem onClick={() => openAreas()}>

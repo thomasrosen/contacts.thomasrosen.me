@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { number, tr, type Key } from '@/i18n'
-import { Bell, Building, CalendarClock, ChevronDown, Files, Loader, MapPin, Merge, Network, ScanFace, ScanSearch, Trash, Undo, X, type IconType } from '@/components/icons'
+import { Bell, Building, CalendarClock, ChevronDown, Database, Files, Loader, MapPin, Merge, Network, ScanFace, ScanSearch, Trash, Undo, X, type IconType } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
@@ -14,6 +14,7 @@ import { duplicates, keepApart, SURE_PAIR } from '@/model/duplicates'
 import { scanAllFaces, seeAll, stopFaceScan, stopSeeing, useFaceScan } from '@/model/faceScan'
 import { answer, endsOf, pastItems, SORTS, type Item, type Past, type Sort } from '@/model/inbox'
 import { useInbox } from '@/model/inboxHere'
+import { useSignedOut } from '@/model/signedOut'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { displayName, getThing, kindOf, mergeThings, softDeleteThing, whoName } from '@/model/ops'
 import { redundantOrgLinks } from '@/model/orgCleanup'
@@ -40,7 +41,9 @@ import { DropOriginal, OriginalRows } from './photo/Originals'
 import { showPhoto } from './photo/open'
 import { MediaCrop } from './photo/MediaView'
 import { BetterDate } from './photo/StackGroup'
+import { openServers } from './ServerSettings'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
+import { SyncRow } from './SyncRow'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
 import { UpdateGroup } from './Updates'
 
@@ -95,6 +98,7 @@ function InboxPage() {
         title={tr('inbox.title')}
       />
       <div className="min-h-0 flex-1 overflow-y-auto pb-8">
+        <SignedOutGroup />
         <UpdateGroup />
         {all.length > 1 && (
           <div className="mx-3 mb-4">
@@ -149,6 +153,37 @@ function InboxPage() {
         <PastGroup />
       </div>
     </div>
+  )
+}
+
+/** Servers nothing gets to until somebody says the password there once more: leads straight to that. Goes only by signing in. */
+export function SignedOutGroup() {
+  const all = useSignedOut()
+  if (!all.length) return null
+  return (
+    <Group>
+      {all.map((s) => (
+        <SyncRow
+          key={s.url}
+          on={false}
+          picture={<Database className="size-5" />}
+          title={tr('servers.signed-out', { name: s.name })}
+          sub={tr('servers.signed-out-about')}
+          action={
+            <Button
+              size="sm"
+              className="self-center"
+              onClick={() => {
+                close()
+                openServers(s.url)
+              }}
+            >
+              {tr('syncOverview.reconnect')}
+            </Button>
+          }
+        />
+      ))}
+    </Group>
   )
 }
 
