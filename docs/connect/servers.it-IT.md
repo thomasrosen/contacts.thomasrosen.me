@@ -1,6 +1,6 @@
 ---
 about: Cosa funziona senza internet, dove sta tutto e come viene salvato.
-words: offline, server, sincronizzare, cloud, backup, spazio, archivio, password, server proprio
+words: offline, server, sincronizzare, cloud, backup, spazio, archivio, password, server proprio, disconnesso, riconnettere
 see: accounts, import-export, tidy-up
 ---
 # Offline, server e backup
@@ -14,6 +14,10 @@ Internet serve per gli originali di foto e video che non sono sul dispositivo, p
 ## Chi vede cosa
 
 Chi ha effettuato l’accesso con [il proprio account](help:accounts) vede ciò che sta nelle proprie [aree](help:areas). Impostazioni > Server mostra i dispositivi collegati e permette di scollegarli singolarmente.
+
+## Riconnettersi
+
+Impostazioni > Server mostra connessione, spazio, indirizzo, versione e ID di ogni server. Se un accesso termina, dopo quattro settimane senza connessione o con una nuova password, lo dicono le notifiche. “Ricollega” chiede la password una volta, nell’app per computer per finestra e server insieme.
 
 ## Un server proprio
 

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Desktop, DesktopState } from '../desktop/bridge'
+import { textOfLine } from '../archive/lines'
 import { tr } from '../i18n'
 import { ask } from '../browser/page'
 import { enter, nowSignedIn, type Entered, type Login } from './door'
@@ -96,6 +97,34 @@ export async function syncWith(server: Known, { mail, password }: Login): Promis
   const why = await desktop!.setServer({ folder: now!.report!.folder, server: urlOf(server), 'server-mail': mail, 'server-password': password })
   if (!why) remember(server)
   return why
+}
+type Link = NonNullable<ReturnType<typeof linkedOf>>[number]
+/** The one of them the server on this computer is signed out at: a page signs in for itself, that server has a session of its own. */
+export function signedOutHere(s: DesktopState | undefined): Link | undefined {
+  const r = s?.report, linked = linkedOf(s)
+  if (!r || !linked) return undefined
+  const cloud = linked.find((l) => r.database === 'cloud' && l.url === r.cloud)
+  // after it started again it does not even try
+  if (cloud && r.signedIn === false) return cloud
+  // it names only one, the worst
+  const said = r.lines.find((l) => l.key === 'archive.cloud-rejected'), off = said ? linked.filter((l) => !l.connected) : []
+  return off.find((l) => l.name === said!.values?.name) ?? off[0]
+}
+/** Signs the server on this computer in there again, and waits until it is connected. '' or why not, in words. */
+export async function signInFromHere(link: Link, { mail, password }: Login): Promise<string> {
+  const { folder, database, cloud } = now!.report!
+  const why = await desktop!.setServer({ folder, ...(database === 'cloud' && link.url === cloud ? { cloud, 'cloud-mail': mail, 'cloud-password': password } : { server: link.url, 'server-mail': mail, 'server-password': password }) })
+  if (why) return why
+  // it starts again for that, which takes a moment. Before it did, it can't be connected there
+  const there = () => !!now?.report?.servers?.some((l) => isSame(l, link) && l.connected)
+  await new Promise<void>((done) => {
+    const end = () => (clearTimeout(timer), void listeners.delete(look), done()), look = () => there() && end(), timer = setTimeout(end, 45_000)
+    listeners.add(look)
+    look()
+  })
+  if (there()) return ''
+  const bad = now?.report?.lines.find((l) => l.bad)
+  return bad ? textOfLine(bad) : tr('archive.cloud-offline', { name: link.name })
 }
 /** Nothing is exchanged with it any more; both keep what they have. */
 export const unlink = ({ url }: { url: string }) => desktop!.setServer({ folder: now!.report!.folder, 'remove-server': urlOf({ url }) })

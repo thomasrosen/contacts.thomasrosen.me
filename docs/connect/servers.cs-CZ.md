@@ -1,6 +1,6 @@
 ---
 about: Co funguje bez internetu, kde všechno leží a jak se to zálohuje.
-words: offline, server, synchronizace, cloud, záloha, úložiště, archiv, heslo, vlastní server
+words: offline, server, synchronizace, cloud, záloha, úložiště, archiv, heslo, vlastní server, odhlášeno, připojit znovu
 see: accounts, import-export, tidy-up
 ---
 # Offline, servery a zálohy
@@ -14,6 +14,10 @@ Internet je potřeba pro originály fotek a videí, které nejsou v zařízení,
 ## Kdo co vidí
 
 Kdo je přihlášený [svým účtem](help:accounts), vidí, co leží v jeho [oblastech](help:areas). Nastavení > Servery ukazuje přihlášená zařízení a jednotlivá odhlásí.
+
+## Nové připojení
+
+Nastavení > Servery ukazuje u každého serveru připojení, úložiště, adresu, verzi a ID. Když přihlášení skončí, třeba po čtyřech týdnech bez spojení nebo s novým heslem, stojí to tam i v oznámeních. „Znovu připojit“ se jednou zeptá na heslo, v aplikaci pro počítač pro okno i server najednou.
 
 ## Vlastní server
 

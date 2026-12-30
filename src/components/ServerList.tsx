@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ask, onServer, serverState } from '@/browser/page'
 import { AppWindow, ArrowDown, ArrowUp, ChevronRight, Database, HardDrive, Info, Loader, type IconType } from '@/components/icons'
 import { textOfLine } from '@/archive/lines'
@@ -6,10 +6,11 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { number, tr } from '@/i18n'
 import { fmtBytes } from '@/lib/bytes'
-import { desktop, isLocal, isSame, linkedOf, stopSync, syncWith, unlink, useDesktop } from '@/model/desktop'
+import { desktop, isLocal, isSame, linkedOf, signInFromHere, stopSync, syncWith, unlink, useDesktop } from '@/model/desktop'
 import { askMain, leave, usedAt, type Login } from '@/model/door'
 import { LIMITS } from '@/model/mediaKeep'
 import { forgetServer, knownServers, mainServer, onServers, remember, strip, type Known } from '@/model/servers'
+import { lookThere, useSignedOut, useThere, watchThere, type SignedOut } from '@/model/signedOut'
 import { localStorageUse, serverStorageUse, type LocalStorage } from '@/model/storage'
 import { setStorageLimit, storageLimit } from '@/model/storageLimit'
 import { bytesOf } from '@/server/size'
@@ -19,9 +20,8 @@ import { compare, VERSION } from '@/version'
 import { fmtTime } from './Fields'
 import { AddRow, Group } from './Grouped'
 import { Notice } from './Notice'
-import { SettingRow } from './calendar/setting-row'
-import { ListRow, RowText } from './ListRow'
-import { Addresses, BIG_LIMITS, hostOf, LimitRow, ServerForm } from './Servers'
+import { ListRow, RowLine, RowText } from './ListRow'
+import { Addresses, BIG_LIMITS, enterAt, hostOf, LimitRow, LoginForm } from './Servers'
 import { useAllowed } from './ServerRequests'
 import { StorageUse, type StoragePart } from './StorageBar'
 import { SyncPicture, SyncRow } from './SyncRow'
@@ -49,7 +49,6 @@ const json = async <T,>(path: string): Promise<T | undefined> => {
   return res.ok ? ((await res.json()) as T) : undefined
 }
 
-type There = Record<string, { there?: boolean; url: string; version?: string }>
 /** Why nothing is exchanged with a server of this version. */
 export const misfit = (version: string | undefined) => {
   const fit = version ? compare(version) : 'fits'
@@ -90,8 +89,10 @@ export type ServerRow = {
   space?: Space
   /** how much it may take */
   limit?: { most?: number; limits: number[]; set: (bytes: number) => void }
-  /** what is still to be done: `sync` with it, or `connect` to it. Both ask for the address and the account there */
-  todo?: 'sync' | 'connect'
+  /** what is still to be done: `sync` with it, or `connect` to it. Both ask for the address and the account there. `again`: only for the account */
+  todo?: 'sync' | 'connect' | 'again'
+  /** signed out there: who, and at which address */
+  out?: SignedOut
   /** nothing is exchanged any more */
   leave?: () => void
 }
@@ -120,13 +121,15 @@ export function useServers() {
   }, [])
   const [used] = useAsked(async () => (await serverStorageUse())?.used, 60_000)
   const [told] = useAsked(() => json<ServerInfo[]>('/media/servers'))
-  const [there] = useAsked(() => json<There>('/device/sources'), 15_000, known)
-  const main = mainServer(), mainId = state?.main ?? main.id, others = known.filter((s) => s.url !== main.url)
-  const spaces = useSpaces(others.filter((s) => s.signedIn).map((s) => s.url))
+  const there = useThere(), signedOut = useSignedOut()
+  useEffect(() => watchThere(15_000), [])
+  const main = mainServer(), mainId = state?.main ?? main.id, others = known.filter((s) => !isSame(s, { url: main.url, id: mainId }))
+  const spaces = useSpaces(others.filter((s) => s.signedIn && there[s.url]?.there !== false).map((s) => s.url))
   const linkOf = (s: { url: string; id?: string }) => linked?.find((l) => isSame(l, s))
   /** Another server than the one on this computer, and not kept the same with it yet. */
   const apart = (s: { url: string; id?: string }) => !!linked && s.id !== report?.id && !linkOf(s)
   const mainAt = { url: main.url, id: mainId }
+  const outAt = (s: { url: string; id?: string }) => signedOut.find((o) => isSame(o, s))
   const archives = (told ?? []).filter((s) => s.kind === 'archive' && s.id !== mainId)
   const all: { id: string; info?: ServerInfo; at?: Known }[] = [
     ...archives.map((info) => ({ id: info.id, info, at: others.find((o) => o.id === info.id) })),
@@ -146,49 +149,70 @@ export function useServers() {
     : [
         { key: 'browser', own: 'browser', id: state.own, name: tr('syncOverview.this-browser'), icon: AppWindow, on: true, addresses: [], version: VERSION, space: local, limit: { most: storageLimit(), limits: LIMITS, set: (n) => void setStorageLimit(n).then(() => localStorageUse()).then(setLocal, () => {}) } },
         ...state.peers.map((p): ServerRow => {
-          const link = linkOf(mainAt), todo = apart(mainAt)
+          const link = linkOf(mainAt), todo = apart(mainAt), out = outAt(mainAt)
           return {
             key: p.id,
             id: mainId,
             name: p.name,
             icon: ICONS[p.kind],
-            on: p.connected,
+            on: p.connected && !out,
             ...(p.connected && !p.loaded ? { note: tr('syncOverview.server-loading', { part: Math.round(p.part * 100) }) } : waits(link)),
-            fault: misfit(p.version) ?? (p.rejected ? tr('transfer.password') : todo ? tr('desktop.sync-not') : undefined),
+            fault: misfit(p.version) ?? (p.rejected || out ? tr('transfer.password') : todo ? tr('desktop.sync-not') : undefined),
             seen: p.lastSyncAt ?? undefined,
             addresses: [main.url || location.origin],
             version: p.version,
             space: spaceOf(used),
-            ...(todo ? { todo: 'sync' } : link ? { leave: () => setJoining({ stop: { ...main, ...mainAt, name: p.name }, main: !isLocal(mine!) }) } : {}),
+            ...(out ? { todo: 'again', out } : todo ? { todo: 'sync' } : {}),
+            ...(link ? { leave: () => setJoining({ stop: { ...main, ...mainAt, name: p.name }, main: !isLocal(mine!) }) } : {}),
           }
         }),
         ...all.map(({ id, info, at }): ServerRow => {
-          const kind = info?.kind ?? at!.kind, name = info?.name ?? at!.name, now = at?.signedIn ? there?.[at.url] : undefined
-          const link = linkOf({ id, url: at?.url ?? id }), wanted = apart({ id, url: at?.url ?? id }), own = !!report?.id && id === report.id
+          const kind = info?.kind ?? at!.kind, name = info?.name ?? at!.name, now = at?.signedIn ? there[at.url] : undefined
+          const link = linkOf({ id, url: at?.url ?? id }), wanted = apart({ id, url: at?.url ?? id }), own = !!report?.id && id === report.id, out = own ? undefined : outAt({ id, url: at?.url ?? id })
           const every = [...(at ? [now?.url ?? at.url] : []), ...(info?.at ?? [])]
           return {
             key: id,
             id: info?.id ?? at?.id,
             name,
             icon: ICONS[kind],
-            on: now ? !!now.there : (link?.connected ?? (!!link && !at?.signedIn)),
+            on: out ? false : now ? !!now.there : (link?.connected ?? (!!link && !at?.signedIn)),
             ...waits(link),
             ...(info?.frees ? { about: tr(info.frees === 'videos' ? 'servers.frees-videos' : 'servers.frees') } : {}),
-            fault: misfit(now?.version) ?? (now?.there === false ? tr('transfer.password') : wanted ? tr('desktop.sync-not') : undefined),
+            fault: misfit(now?.version) ?? (now?.there === false || out ? tr('transfer.password') : wanted ? tr('desktop.sync-not') : undefined),
             seen: info?.seenAt,
             addresses: every.filter((a, i) => every.findIndex((b) => hostOf(b) === hostOf(a)) === i),
             version: now?.version,
             // what it says itself is newer than what the cloud has heard
             space: spaceOf((at && spaces[at.url]) ?? info?.used),
-            ...(own ? {} : wanted ? { todo: 'sync' } : link && now?.there !== false ? { leave: () => setJoining({ stop: { name, kind, id, ...at, url: link.url } }) } : at?.signedIn && now?.there !== false ? { leave: () => disconnect(at) } : { todo: 'connect' }),
+            ...(own ? {} : out ? { todo: 'again', out } : wanted ? { todo: 'sync' } : link || (at?.signedIn && now?.there !== false) ? {} : { todo: 'connect' }),
+            // also while it is signed out: then this is the other way to end that
+            ...(own ? {} : link ? { leave: () => setJoining({ stop: { name, kind, id, ...at, url: link.url } }) } : at?.signedIn ? { leave: () => disconnect(at) } : {}),
           }
         }),
       ]
+  /**
+   * Signs in at a server, wherever that is missing: in this window, and in the server on this computer. `out`: it was
+   * signed out there, so its address is known. '' when it is connected, or why not; nothing when more is asked first.
+   */
+  const connect = async (login: Login, address: string, out?: SignedOut): Promise<string | void> => {
+    let link = out?.link
+    if (!out || out.page) {
+      const found = await enterAt(out?.url ?? address, login)
+      if (typeof found === 'string') return found
+      if (apart(found)) return setJoining({ server: found, login })
+      remember(found)
+      link ??= outAt(found)?.link
+    }
+    const why = link ? await signInFromHere(link, login) : ''
+    await lookThere()
+    return why
+  }
   if (mine) {
     // always first, also while nothing runs there
     const i = report?.id ? rows.findIndex((r) => r.id === report.id) : -1, [found] = i < 0 ? [] : rows.splice(i, 1)
     const counted = report?.lines.find((l) => l.key === 'archive.n-files-all' || l.key === 'archive.n-files')?.values?.size
-    const bad = report?.lines.find((l) => l.bad)
+    // where it is signed out stands at that server
+    const bad = report?.lines.find((l) => l.bad && l.key !== 'archive.cloud-rejected')
     rows.unshift({
       ...found,
       key: 'computer',
@@ -210,32 +234,55 @@ export function useServers() {
     rows,
     /** the first one a server on this computer could be kept the same with */
     first: linked && !linked.length ? location.host : '',
-    /** a server was found and its password is right */
-    found: (server: Known, login: Login) => (apart(server) ? setJoining({ server, login }) : remember(server)),
+    connect,
     /** what is asked before anything is joined or ended */
     dialog: joining && <JoinDialog what={joining} onStopped={disconnect} onClose={() => setJoining(undefined)} />,
   }
 }
 type Servers = ReturnType<typeof useServers>
 
-/** One line for each: what it is called, whether it is connected, and how much it holds. The rest is on its page. */
-export function ServerList({ servers: { rows, first, found }, onOpen }: { servers: Servers; onOpen: (key: string) => void }) {
-  const [allowed, answer] = useAllowed(), [adding, setAdding] = useState(false)
+/** The account at a server that is not connected (yet), or signed out. */
+const Connect = ({ row: r, servers, onDone }: { row: ServerRow; servers: Servers; onDone: () => void }) => (
+  <LoginForm address={r.todo === 'sync' || r.todo === 'connect' ? hostOf(r.addresses[0] ?? '') : undefined} name={r.name} label={todoLabel(r)} go={(login, address) => servers.connect(login, address, r.out)} onDone={onDone} />
+)
+const todoLabel = (r: ServerRow) => tr(r.todo === 'sync' ? 'desktop.sync' : r.todo === 'connect' ? 'servers.connect' : 'syncOverview.reconnect')
+
+/** Everything about each: whether it is connected, how much it holds, what tells it apart, and what is to be done right there. Settings are on its page. */
+export function ServerList({ servers, again, onOpen }: { servers: Servers; /** where somebody is signed out: asks for the password at once */ again?: string; onOpen: (key: string) => void }) {
+  const { rows, first, connect } = servers, [allowed, answer] = useAllowed(), [adding, setAdding] = useState(false)
+  const [asking, setAsking] = useState(''), wanted = again && rows.find((r) => r.out?.url === again)?.key
+  // it stays open when it is not signed out any more, to say so
+  useEffect(() => void (wanted && setAsking(wanted)), [wanted])
   return (
     <Group title={tr('syncOverview.servers')}>
       {rows.map((r) => {
-        const Icon = r.icon, bytes = total(r.space)
-        const sub = [r.own === 'computer' && r.name !== tr('desktop.this-computer') && tr('desktop.this-computer'), r.note, !r.fault && bytes > 0 && tr('storage.total', { size: fmtBytes(bytes) })].filter(Boolean).join(' · ')
+        const Icon = r.icon, full = total(r.space)
+        const sub = [r.own === 'computer' && r.name !== tr('desktop.this-computer') && tr('desktop.this-computer'), !r.fault && (r.note ?? tr(r.own === 'computer' ? 'desktop.running' : r.on ? 'servers.on' : 'servers.off')), r.seen && tr('servers.last-there', { when: fmtTime(r.seen) })].filter(Boolean).join(' · ')
         return (
-          <ListRow key={r.key} onClick={() => onOpen(r.key)} className="py-2.5">
-            <SyncPicture on={r.on}>
-              <Icon className="size-5" />
-            </SyncPicture>
-            <RowText title={r.name} sub={sub}>
-              {r.fault && <span className="block text-xs text-amber-700 dark:text-amber-400">{r.fault}</span>}
-            </RowText>
-            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-          </ListRow>
+          <div key={r.key} data-server={r.key}>
+            <div className="flex items-center gap-2 pr-3">
+              <ListRow onClick={() => onOpen(r.key)} className="min-w-0 flex-1 py-2.5 pr-0">
+                <SyncPicture on={r.on}>
+                  <Icon className="size-5" />
+                </SyncPicture>
+                <RowText title={r.name}>
+                  {r.fault && <span className="block text-xs text-amber-700 dark:text-amber-400">{r.fault}</span>}
+                  <RowLine wrap>{sub}</RowLine>
+                </RowText>
+                {!r.todo && <ChevronRight className="size-4 shrink-0 text-muted-foreground" />}
+              </ListRow>
+              {r.todo && asking !== r.key && (
+                <Button size="sm" onClick={() => setAsking(r.key)}>
+                  {todoLabel(r)}
+                </Button>
+              )}
+            </div>
+            {asking === r.key && <Connect row={r} servers={servers} onDone={() => setAsking('')} />}
+            <div className="grid gap-2 pr-3 pb-3 pl-16 text-xs">
+              {!!full && <StorageUse brief {...r.space!} />}
+              <ServerIs row={r} />
+            </div>
+          </div>
         )
       })}
       {allowed.filter((a) => !a.ok).map((a) => {
@@ -261,7 +308,7 @@ export function ServerList({ servers: { rows, first, found }, onOpen }: { server
           />
         )
       })}
-      {adding ? <ServerForm first={first} onFound={found} onDone={() => setAdding(false)} /> : <AddRow label={tr('servers.add')} onClick={() => setAdding(true)} />}
+      {adding ? <LoginForm address={first} label={tr('servers.save-connect')} go={connect} onDone={() => setAdding(false)} /> : <AddRow label={tr('servers.add')} onClick={() => setAdding(true)} />}
     </Group>
   )
 }
@@ -280,27 +327,27 @@ export const ServerSpace = ({ row: { space, limit } }: { row: Pick<ServerRow, 's
   )
 
 /** What tells it apart from others: address, version, ID. */
-export function ServerFacts({ row: r }: { row: ServerRow }) {
-  const value = (text: string) => <span className="min-w-0 truncate text-muted-foreground tabular-nums">{text}</span>
+export function ServerIs({ row: r }: { row: Pick<ServerRow, 'addresses' | 'version' | 'id'> }) {
+  // with and without https it is the same address
+  const addresses = r.addresses.filter((a) => !(a.startsWith('http:') && r.addresses.includes(a.replace(/^http:/, 'https:'))))
+  const facts: [string, ReactNode][] = [
+    ...(addresses.length ? [[tr('common.address'), <Addresses list={addresses} />] as [string, ReactNode]] : []),
+    ...(r.version ? [[tr('servers.version'), <span className="tabular-nums select-text">{r.version}</span>] as [string, ReactNode]] : []),
+    ...(r.id ? [['ID', <span className="font-mono select-text">{r.id}</span>] as [string, ReactNode]] : []),
+  ]
   return (
-    <Group title={tr('servers.about')}>
-      {!!r.addresses.length && r.own !== 'computer' && (
-        <SettingRow label={tr('common.address')} className="items-start py-3">
-          <Addresses list={r.addresses} />
-        </SettingRow>
-      )}
-      {!!r.seen && <SettingRow label={tr('servers.seen')}>{value(fmtTime(r.seen))}</SettingRow>}
-      {r.version && <SettingRow label={tr('servers.version')}>{value(r.version)}</SettingRow>}
-      {r.id && (
-        <SettingRow label="ID">
-          <span className="font-mono text-xs text-muted-foreground select-text">{r.id}</span>
-        </SettingRow>
-      )}
-    </Group>
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      {facts.map(([label, value]) => (
+        <div key={label} className="contents">
+          <dt>{label}</dt>
+          <dd className="flex min-w-0">{value}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
-/** Everything about one server but the one on this computer, which has settings of its own (DesktopSettings.tsx). */
+/** What can be set for one server but the one on this computer, which has settings of its own (DesktopSettings.tsx). */
 export function ServerPage({ row: r, servers }: { row: ServerRow; servers: Servers }) {
   const [asking, setAsking] = useState(false)
   return (
@@ -313,14 +360,13 @@ export function ServerPage({ row: r, servers }: { row: ServerRow; servers: Serve
           </span>
           {r.todo && !asking && (
             <Button size="sm" onClick={() => setAsking(true)}>
-              {tr(r.todo === 'sync' ? 'desktop.sync' : 'servers.connect')}
+              {todoLabel(r)}
             </Button>
           )}
         </div>
-        {asking && <ServerForm first={hostOf(r.addresses[0] ?? '')} onFound={servers.found} onDone={() => setAsking(false)} />}
+        {asking && <Connect row={r} servers={servers} onDone={() => setAsking(false)} />}
       </Group>
       <ServerSpace row={r} />
-      <ServerFacts row={r} />
       {r.leave && (
         <Group>
           <ListRow className="py-3 text-sm text-destructive" onClick={r.leave}>

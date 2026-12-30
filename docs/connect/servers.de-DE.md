@@ -1,6 +1,6 @@
 ---
 about: Was ohne Internet geht, wo alles liegt und wie es gesichert wird.
-words: offline, Server, Synchronisieren, Abgleich, Cloud, Sicherung, Backup, Speicherplatz, Archiv, Passwort, eigener Server
+words: offline, Server, Synchronisieren, Abgleich, Cloud, Sicherung, Backup, Speicherplatz, Archiv, Passwort, eigener Server, abgemeldet, neu verbinden
 see: accounts, import-export, tidy-up
 ---
 # Offline, Server und Sicherungen
@@ -14,6 +14,10 @@ Internet braucht es für Originale von Fotos und Videos, die nicht auf dem Gerä
 ## Wer was sieht
 
 Wer mit dem [eigenen Konto](help:accounts) angemeldet ist, sieht, was in den eigenen [Bereichen](help:areas) liegt. Einstellungen > Server zeigt die angemeldeten Geräte und meldet einzelne ab.
+
+## Neu verbinden
+
+Einstellungen > Server zeigt zu jedem Server Verbindung, Speicherplatz, Adresse, Version und ID. Endet eine Anmeldung, etwa nach vier Wochen ohne Verbindung oder mit einem neuen Passwort, steht das dort und in den Benachrichtigungen. „Neu verbinden“ fragt einmal nach dem Passwort, in der Desktop-App für Fenster und Server zusammen.
 
 ## Eigener Server
 
