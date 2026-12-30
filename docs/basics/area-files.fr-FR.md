@@ -35,4 +35,4 @@ Une IA indique les espaces dans `areas` avec `add_file` et les change avec `add_
 ## Ce qui ne marche pas
 
 - En retirer ou en supprimer plusieurs à la fois. Sélectionner plusieurs ne marche que dans « Photos », pas dans « Tous les fichiers ».
-- Photos de profil : toutes les personnes de l’espace Carnet d’adresses les voient, où que soit la photo.
+- Photos de profil : toutes les personnes du premier espace les voient, où que soit la photo.

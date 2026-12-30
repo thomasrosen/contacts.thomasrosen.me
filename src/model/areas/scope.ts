@@ -79,6 +79,20 @@ export const ownAreaId = (person: string) => (isAreaId(`own-${person}`) ? `own-$
 /** Whose own area it is: nobody else can make it. */
 export const ownerOf = (area: string) => (area.startsWith('own-') ? area.slice(4) : undefined)
 
+/**
+ * The key in the root of the first area that says whose own area it is: what was there before there were
+ * areas was moved into it for them (move.ts). It is called like anybody's own area then.
+ */
+export const OF = 'of'
+
+/**
+ * The area that is somebody's own, where what is only theirs goes: the one made for them (`has`: it is there).
+ * Without one, the first area as long as it is theirs and only they are in it; else the one that will be made.
+ */
+export function ownAreaFor(person: string, has: boolean, first: { of?: unknown; people: string[] }): string | undefined {
+  return !has && first.of === person && first.people.length === 1 && first.people[0] === person ? MAIN : ownAreaId(person)
+}
+
 /** What a client says first: its scope, or [scope, whose device it is]. */
 export function certOf(said: unknown): { scope: string; person?: string } | undefined {
   if (typeof said === 'string') return parseScope(said) ? { scope: said } : undefined

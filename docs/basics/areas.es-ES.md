@@ -8,8 +8,9 @@ see: area-entries, area-files, area-graph, accounts, ai
 
 Todo lo que se anota está en un área: cada nombre, cada número de teléfono, cada conexión. Lo que hay en ella lo ven las personas del área. No hay un área para todo el mundo, siempre se comparte a propósito. Los superadmins ven y moderan todas las áreas. Si lo eres, lo dice la ventana “Áreas”.
 
-- **Agenda** es el nombre de la primera área. En ella está todo lo que había antes de las áreas.
-- **Mi área** la recibe quien no modera ninguna otra, para lo que de momento no debe ver nadie más. Al principio es gris.
+- Todo lo que había antes de las áreas está en el área propia de la persona que configuró la agenda. Para ella se llama **Mi área**, para las demás lleva su nombre. Las demás vuelven a ver algo cuando se las añade allí o a otra área.
+- **Mi área** la recibe también quien no modera ninguna otra, para lo que de momento no debe ver nadie más. Al principio es gris.
+- Una agenda nueva empieza con el área **Agenda**.
 - Las demás las crea cada cual: Ajustes > “Áreas” > “Añadir área”. Indicas enseguida el nombre, el color y quién está en ella. El nombre puede estar en varios idiomas y el color también puede ser uno propio. Abajo en el área está su ID.
 
 Cada persona existe una sola vez. Pero quien no ve ninguna anotación sobre ella no la encuentra en ninguna lista.
@@ -32,5 +33,5 @@ Quien modera añade personas sin que tengan que aceptar. Siempre modera al menos
 
 - Eliminar un área.
 - Eliminar por completo algo sobre lo que otras personas anotaron algo, sin moderar el área. Solo los superadmins pueden combinar.
-- Las fotos de perfil, el mapa y el iPhone aún no conocen las áreas. Son para todas las personas del área Agenda.
+- Las fotos de perfil, el mapa y el iPhone aún no conocen las áreas. Son para todas las personas de la primera área.
 - Quien sale de un área no recibe nada nuevo. Lo que un dispositivo ya cargó se queda allí hasta que vuelva a cargar.

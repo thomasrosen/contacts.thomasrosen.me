@@ -3,6 +3,7 @@ import * as Y from 'yjs'
 import { areasForFile, mayChangeFile, mayTakeFileOut, refusesFileChange } from '@/model/areas/files'
 import { GROUND_COLOR, areaInfo, areasIn, createArea, ensureOwnArea, groundArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
+import { toAreas } from '@/model/areas/move'
 import { intoArea, intoAreas, workIn } from '@/model/areas/route'
 import { MAIN, ownAreaId } from '@/model/areas/scope'
 import { ACTIONS, runAction, type Context, type Library } from '@/api'
@@ -37,6 +38,26 @@ test('something new that belongs to nothing is only for whoever adds it: their o
   expect(areasIn(doc).map((a) => a.id)).not.toContain(own)
   expect(areasForFile(doc, 'anna', {})).toEqual([own])
   expect(areasIn(doc).map((a) => a.id)).toContain(own)
+})
+
+test('where everything from before there were areas was moved for somebody, that is their own area, as long as only they are in it', () => {
+  const old = new Y.Doc(), t = new Y.Map<unknown>()
+  old.getMap('things').set('anna', t)
+  t.set('kind', KIND.person)
+  t.set('createdAt', 1700000000000)
+  t.set('props', new Y.Map([['a1', new Y.Map<unknown>([['key', 'givenName'], ['value', 'Anna'], ['createdBy', 'anna']])]]))
+  const doc = toAreas(old, ['anna'])
+  viewAs(doc, { user: 'anna', admin: true })
+  expect(areasForFile(doc, 'anna', {})).toEqual([MAIN])
+  expect(areasIn(doc).map((a) => a.id)).toEqual([MAIN])
+  expect(groundArea(areasIn(doc), 'anna')?.id).toBe(MAIN)
+  // somebody else is let in: what is only hers needs an area of its own again
+  setMember(doc, MAIN, 'clara', 'read')
+  expect(areasForFile(doc, 'anna', {})).toEqual([ownAreaId('anna')])
+  expect(areasIn(doc).map((a) => a.id)).toEqual([MAIN, ownAreaId('anna')])
+  // and she stays there, also when she is alone in the first one again
+  setMember(doc, MAIN, 'clara', undefined)
+  expect(areasForFile(doc, 'anna', {})).toEqual([ownAreaId('anna')])
 })
 
 test('added to somebody it lies in all the areas they are in; a note, a comment and a transcript where theirs is', () => {

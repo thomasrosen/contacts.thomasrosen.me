@@ -8,8 +8,9 @@ see: area-entries, area-files, area-graph, accounts, ai
 
 Vše, co je zapsáno, leží v nějaké oblasti: každé jméno, každé telefonní číslo, každé spojení. Co v ní je, vidí osoby této oblasti. Oblast pro všechny neexistuje, sdílí se vždy vědomě. Superadmini vidí a moderují každou oblast. Jestli jím jsi, stojí v okně „Oblasti“.
 
-- **Adresář** je název první oblasti. Je v ní vše, co existovalo před oblastmi.
-- **Moje oblast** vznikne tomu, kdo nemoderuje žádnou jinou, pro to, co zatím nemá vidět nikdo další. Zpočátku je šedá.
+- Vše, co existovalo před oblastmi, je ve vlastní oblasti osoby, která adresář založila. U ní se jmenuje **Moje oblast**, u všech ostatních nese její jméno. Ostatní zase něco uvidí, až je někdo přidá tam nebo do jiné oblasti.
+- **Moje oblast** vznikne také tomu, kdo nemoderuje žádnou jinou, pro to, co zatím nemá vidět nikdo další. Zpočátku je šedá.
+- Nový adresář začíná oblastí **Adresář**.
 - Další si každý vytvoří sám: Nastavení > „Oblasti“ > „Přidat oblast“. Název, barvu a kdo do ní patří, zadáš hned. Název může být ve více jazycích, barva může být i vlastní. Dole v oblasti je její ID.
 
 Každá osoba existuje jen jednou. Kdo o ní ale nevidí žádný záznam, nenajde ji v žádném seznamu.
@@ -32,5 +33,5 @@ Kdo moderuje, přidává osoby, aniž by musely souhlasit. Vždy moderuje alespo
 
 - Smazat oblast.
 - Smazat jako celek něco, k čemu něco zapsali ostatní, bez moderování oblasti. Slučovat mohou jen superadmini.
-- Profilové fotky, mapa a iPhone oblasti zatím neznají. Jsou pro všechny v oblasti Adresář.
+- Profilové fotky, mapa a iPhone oblasti zatím neznají. Jsou pro všechny v první oblasti.
 - Kdo je z oblasti odebrán, nedostává nic nového. Co už zařízení načetlo, v něm zůstane, dokud se nenačte znovu.

@@ -8,8 +8,9 @@ see: area-entries, area-files, area-graph, accounts, ai
 
 Alles, was eingetragen ist, liegt in einem Bereich: jeder Name, jede Telefonnummer, jede Verbindung. Was darin steht, sehen die Personen des Bereichs. Einen Bereich für alle gibt es nicht, geteilt wird immer bewusst. Super-Admins sehen und moderieren jeden Bereich. Ob du einer bist, steht im Fenster „Bereiche“.
 
-- **Adressbuch** heißt der erste Bereich. Darin liegt alles, was es vor den Bereichen gab.
-- **Mein Bereich** bekommt, wer keinen anderen moderiert, für das, was erst einmal niemand sonst sehen soll. Er ist zuerst grau.
+- Alles, was es vor den Bereichen gab, liegt im eigenen Bereich der Person, die das Adressbuch eingerichtet hat. Bei ihr heißt er **Mein Bereich**, bei allen anderen „Bereich von“ mit ihrem Namen. Die anderen sehen erst wieder etwas, wenn sie dort oder in einem anderen Bereich hinzugefügt werden.
+- **Mein Bereich** bekommt auch, wer keinen anderen moderiert, für das, was erst einmal niemand sonst sehen soll. Er ist zuerst grau.
+- Ein neues Adressbuch beginnt mit dem Bereich **Adressbuch**.
 - Weitere legen alle selbst an: Einstellungen > „Bereiche“ > „Bereich hinzufügen“. Name, Farbe und wer dabei ist, gibst du gleich an. Der Name kann in mehreren Sprachen stehen, die Farbe auch eine eigene sein. Unten im Bereich steht seine ID.
 
 Jede Person gibt es nur einmal. Wer aber keinen Eintrag über sie sieht, findet sie in keiner Liste.
@@ -32,5 +33,5 @@ Wer moderiert, fügt Personen hinzu, ohne dass sie zustimmen müssen. Mindestens
 
 - Einen Bereich löschen.
 - Etwas als Ganzes löschen, zu dem andere etwas eingetragen haben, ohne den Bereich zu moderieren. Zusammenführen können nur Super-Admins.
-- Profilbilder, die Karte und das iPhone kennen Bereiche noch nicht. Sie sind für alle im Adressbuch-Bereich.
+- Profilbilder, die Karte und das iPhone kennen Bereiche noch nicht. Sie sind für alle im ersten Bereich.
 - Wer aus einem Bereich genommen wird, bekommt nichts Neues mehr. Was ein Gerät schon geladen hat, bleibt dort, bis es neu lädt.

@@ -1,10 +1,10 @@
 import type * as Y from 'yjs'
 import { areasOfFile, type Media, type MediaPatch, type MediaProps } from '../media'
 import { areasOf, areasOfEntry, getThing } from '../ops'
-import { createArea } from './list'
+import { areaInfo, createArea } from './list'
 import { areaIds, mayWrite, rightIn, viewerOf } from './rights'
 import { routed, saidAreas, workingAreas } from './route'
-import { ownAreaId } from './scope'
+import { MAIN, ownAreaFor, ownAreaId } from './scope'
 import { NotYours } from './takeOut'
 
 /*
@@ -42,12 +42,17 @@ export function areasForFile(doc: Y.Doc, user: string, { id, things = [], props 
   return own ? [own] : workingAreas(doc)
 }
 
-/** One's own area, made if there is none yet. undefined: there are no accounts, or the id does not fit. */
+/**
+ * One's own area, made if there is none yet (the first area, where it was made theirs and nobody else is in it:
+ * `ownAreaFor`). undefined: there are no accounts, or the id does not fit.
+ */
 export function ownArea(doc: Y.Doc, user: string, make = true): string | undefined {
-  const own = viewerOf(doc) && user ? ownAreaId(user) : undefined
+  if (!viewerOf(doc) || !user) return undefined
+  const made = ownAreaId(user), first = areaInfo(doc, MAIN)
+  const own = ownAreaFor(user, !!made && areaIds(doc).includes(made), { of: first.owner, people: first.members.map((m) => m.person) })
   if (!own) return undefined
   // does nothing where it is there already
-  if (make) createArea(doc, user, {}, own)
+  if (make && own !== MAIN) createArea(doc, user, {}, own)
   return !areaIds(doc).includes(own) || mayWrite(doc, own) ? own : undefined
 }
 

@@ -181,7 +181,7 @@ function AreaPage({ id, onClose }: { id: string; onClose: () => void }) {
   return (
     <>
       {moderates ? (
-        <AreaForm key={id} names={a.names} color={a.color} placeholder={areaName(doc, { id, name: '' }, user)} onNames={(names, lang) => (changeArea(doc, id, { names, lang }), areaInfo(doc, id).name)} onColor={(color) => changeArea(doc, id, { color })} />
+        <AreaForm key={id} names={a.names} color={a.color} placeholder={areaName(doc, { id, name: '', owner: a.owner }, user)} onNames={(names, lang) => (changeArea(doc, id, { names, lang }), areaInfo(doc, id).name)} onColor={(color) => changeArea(doc, id, { color })} />
       ) : (
         <p className="mx-6 mb-4 text-sm text-muted-foreground">{tr('areas.yours', { role: tr(ROLE[a.right ?? 'read']) })}</p>
       )}

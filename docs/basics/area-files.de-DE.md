@@ -35,4 +35,4 @@ Eine KI nennt bei `add_file` die Bereiche in `areas` und ändert sie mit `add_to
 ## Was nicht geht
 
 - Mehrere auf einmal herausnehmen oder löschen. Mehrere auswählen geht nur in „Fotos“, nicht in „Alle Dateien“.
-- Profilbilder: Sie sehen alle, die im Adressbuch-Bereich sind, gleich wo das Foto liegt.
+- Profilbilder: Sie sehen alle, die im ersten Bereich sind, gleich wo das Foto liegt.
