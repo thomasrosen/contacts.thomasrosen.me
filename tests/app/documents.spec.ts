@@ -20,7 +20,7 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
 
   const field = page.locator('[data-search-field]').filter({ visible: true })
   await field.click()
-  await page.getByRole('button', { name: /^Arten(?! entfernen)/ }).click()
+  await page.getByRole('button', { name: 'Darstellung' }).click()
   await page.getByRole('switch', { name: 'Audio' }).click()
   await expect(sound).toHaveCount(0)
   await expect(paper).toBeVisible()
@@ -45,7 +45,7 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
   await expect(paper).toBeVisible()
 })
 
-test('Das Raster zeigt alles, was die Suche findet; ein Klick öffnet es daneben, und „Arten“ lässt weg', async ({ page, isMobile }) => {
+test('Das Raster zeigt alles, was die Suche findet; ein Klick öffnet es daneben, und was ausgeblendet ist, kommt zurück', async ({ page, isMobile }) => {
   test.skip(isMobile) // there everything opens as a page, as everywhere
   const { id, name, family } = await newFamily()
   await openApp(page, id, { view: 'documents', ui: { partsHidden: ['org'], filter: { query: family } as UiState['filter'] } })

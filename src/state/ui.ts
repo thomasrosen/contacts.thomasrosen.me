@@ -126,6 +126,8 @@ type Persisted = {
   docsBy: PilesBy
   /** files lie on stacks */
   docStacks: boolean
+  /** the grid: so many tiles stand side by side on a phone; wider screens have more (`columnsIn`) */
+  gridAcross: 1 | 2 | 3 | 4
   /** stacks (by id, piles.ts) in which all photos lie side by side, the last ones that were asked for */
   pilesFlat: string[]
   /** photos: all of them, the albums, or the spots without a name */
@@ -305,6 +307,7 @@ const defaults: Persisted = {
   photosBy: 'date',
   docsBy: 'date',
   docStacks: true,
+  gridAcross: 3,
   pilesFlat: [],
   photoPage: 'albums',
   albumSort: 'name',
@@ -490,7 +493,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, pilesFlat, photoPage, albumSort, recipeSort, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, pilesFlat, photoPage, albumSort, recipeSort, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -525,6 +528,7 @@ export const useUi = create<UiState>()(
         photosBy,
         docsBy,
         docStacks,
+        gridAcross,
         pilesFlat,
         photoPage,
         albumSort,

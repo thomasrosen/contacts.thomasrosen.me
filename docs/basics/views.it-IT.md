@@ -18,7 +18,8 @@ Sul telefono tutto si apre come pagina sopra la vista.
 ## Buono a sapersi
 
 - La [ricerca](help:search) restringe tutte e tre allo stesso modo. Ciò che è scelto resta quando cambi vista
-- Sotto “Tipi”, nella finestra della ricerca, nascondi ogni tipo nell’elenco e nella Griglia, anche singoli tipi di file
+- Sotto “Opzioni di visualizzazione”, nella finestra della ricerca, nascondi ogni tipo nell’elenco e nella Griglia, anche singoli tipi di file
+- Lì scegli anche quanto sono grandi i riquadri della Griglia: quattro dimensioni, sul telefono ne stanno 4, 3, 2 o 1 affiancati. Il dispositivo lo ricorda
 - Nella Griglia un clic su un titolo comprime quel tipo
 - Nell’elenco vengono prima i contatti, sotto tutto il resto
 - Foto e file si aprono sempre in grande, un fatto in una piccola finestra

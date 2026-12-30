@@ -18,7 +18,8 @@ Sur le téléphone, tout s’ouvre comme une page au-dessus de la vue.
 ## Bon à savoir
 
 - La [recherche](help:search) restreint les trois de la même façon. Ce qui est choisi reste quand tu changes de vue
-- Sous « Types », dans la fenêtre de la recherche, tu masques chaque type dans la liste et dans la Grille, y compris des types de fichier
+- Sous « Options d’affichage », dans la fenêtre de la recherche, tu masques chaque type dans la liste et dans la Grille, y compris des types de fichier
+- Tu y choisis aussi la taille des vignettes de la Grille : quatre tailles, sur le téléphone 4, 3, 2 ou 1 côte à côte. L’appareil s’en souvient
 - Dans la Grille, un clic sur un titre replie ce type
 - Dans la liste, les contacts viennent d’abord, tout le reste en dessous
 - Les photos et les fichiers s’ouvrent toujours en grand, un fait dans une petite fenêtre

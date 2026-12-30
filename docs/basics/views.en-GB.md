@@ -18,7 +18,8 @@ On a phone everything opens as a page above the view.
 ## Good to know
 
 - The [search](help:search) narrows all three down alike. What is chosen stays when you change the view
-- “Kinds” in the window of the search hides any kind in list and Grid, single types of files too
+- “View Options” in the window of the search hides any kind in list and Grid, single types of files too
+- There you also choose how large the tiles of the Grid are: four sizes, on a phone 4, 3, 2 or 1 stand side by side. The device remembers it
 - In the Grid a click on a heading folds that kind
 - The list shows contacts first, everything else below
 - Photos and files always open large, a fact in a small window

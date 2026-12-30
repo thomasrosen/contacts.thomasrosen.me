@@ -10925,6 +10925,14 @@
       "fr-FR": "Aujourd’hui, {today}",
       "it-IT": "Oggi, {today}"
     },
+    "everything.huge": {
+      "de-DE": "Riesig",
+      "en-GB": "Huge",
+      "cs-CZ": "Obří",
+      "es-ES": "Enorme",
+      "fr-FR": "Géant",
+      "it-IT": "Enorme"
+    },
     "everything.kinds": {
       "de-DE": "Arten",
       "en-GB": "Kinds",
@@ -10932,6 +10940,38 @@
       "es-ES": "Tipos",
       "fr-FR": "Types",
       "it-IT": "Tipi"
+    },
+    "everything.large": {
+      "de-DE": "Groß",
+      "en-GB": "Large",
+      "cs-CZ": "Velké",
+      "es-ES": "Grande",
+      "fr-FR": "Grand",
+      "it-IT": "Grande"
+    },
+    "everything.medium": {
+      "de-DE": "Mittel",
+      "en-GB": "Medium",
+      "cs-CZ": "Střední",
+      "es-ES": "Mediano",
+      "fr-FR": "Moyen",
+      "it-IT": "Medio"
+    },
+    "everything.size": {
+      "de-DE": "Größe",
+      "en-GB": "Size",
+      "cs-CZ": "Velikost",
+      "es-ES": "Tamaño",
+      "fr-FR": "Taille",
+      "it-IT": "Dimensione"
+    },
+    "everything.small": {
+      "de-DE": "Klein",
+      "en-GB": "Small",
+      "cs-CZ": "Malé",
+      "es-ES": "Pequeño",
+      "fr-FR": "Petit",
+      "it-IT": "Piccolo"
     },
     "experience.connection-open": {
       "de-DE": "Verbindung öffnen",

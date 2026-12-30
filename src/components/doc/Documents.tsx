@@ -25,6 +25,7 @@ import { searchTexts, textNow } from '@/model/mediaText'
 import { forgetScroll, useKeptScroll, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
+import { Segmented } from '../calendar/segmented'
 import { SwitchRow } from '../calendar/setting-row'
 import { FilterGroup, FilterOptions } from '../Search'
 import { setReveal, showPhoto, tileOf } from '../photo/open'
@@ -57,11 +58,17 @@ export function openDocument(m: Media, query = '') {
   showPhoto(m.id, { list: [m.id] })
 }
 
-/** How many stand next to each other in a width. */
-const columnsIn = (w: number) => (w >= 1152 ? 7 : w >= 896 ? 5 : w >= 672 ? 4 : w >= 512 ? 3 : 2)
+/** The width of the grid on a phone, in px: there `across` tiles stand side by side. */
+const PHONE = 358
+/** How many stand next to each other in a width: more on a wider screen, but less than it is wider, so that tiles are larger there. */
+export const columnsIn = (w: number, across: number) => Math.max(across, Math.round(across * (w / PHONE) ** 0.8))
 const GAP = 20
-/** the name in up to two lines, what is below it in up to two, and room */
-const WORDS = 118
+/** Tiles narrower than this have smaller words below them, in px. */
+const DENSE = 120
+/** the name in up to two lines, what is below it in up to two, and room: below large tiles and below small ones */
+const WORDS = 118, WORDS_DENSE = 88
+/** The sizes to choose from, by how many fit on a phone. */
+const SIZES = [4, 3, 2, 1] as const
 
 /** A row of the grid: the name of a part with how many there are, or tiles side by side. */
 type Line = { head: Part; n: number; folded: boolean } | { tiles: Entry[] }
@@ -106,7 +113,8 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const columns = columnsIn(width), side = (width - GAP * (columns - 1)) / columns
+  const across = useUi((u) => u.gridAcross), columns = columnsIn(width, across), gap = columns > 1 && (width - GAP * (columns - 1)) / columns < DENSE ? GAP * 0.6 : GAP
+  const side = (width - gap * (columns - 1)) / columns, dense = side < DENSE, words = dense ? WORDS_DENSE : WORDS
   /** All rows from top to bottom, and where those of the files begin. */
   const { lines, filesAt } = useMemo(() => {
     const lines: Line[] = [], rowsOf = (tiles: Entry[]) => {
@@ -129,8 +137,8 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
     return { lines, filesAt }
   }, [shown, list.length, parts, out, folded, columns, whole])
   // there can be tens of thousands: only the rows to be seen are there
-  const rows = useVirtualizer({ count: width ? lines.length : 0, getScrollElement: () => box.current, estimateSize: (i) => ('head' in lines[i] ? HEAD : side + WORDS), overscan: 3 })
-  useEffect(() => rows.measure(), [rows, side, lines])
+  const rows = useVirtualizer({ count: width ? lines.length : 0, getScrollElement: () => box.current, estimateSize: (i) => ('head' in lines[i] ? HEAD : side + words), overscan: 3 })
+  useEffect(() => rows.measure(), [rows, side, words, lines])
   useKeptScroll(box, sheets ? 'noteScroll' : 'docScroll', pile)
   // a picture that was paged to flies back to its own place
   const look = useRef({ shown, heaps, columns, rows, filesAt })
@@ -184,7 +192,7 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
               </>
             )}
           </div>
-          <div ref={grid} className="relative" style={{ height: rows.getTotalSize() }}>
+          <div ref={grid} className="group/grid relative" data-dense={dense || undefined} style={{ height: rows.getTotalSize() }}>
             {rows.getVirtualItems().map((row) => {
               const line = lines[row.index]
               if (!line) return null
@@ -203,7 +211,7 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
                   </button>
                 )
               return (
-                <div key={row.key} className="absolute inset-x-0 top-0 grid" style={{ transform: `translateY(${row.start}px)`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, columnGap: GAP }}>
+                <div key={row.key} className="absolute inset-x-0 top-0 grid" style={{ transform: `translateY(${row.start}px)`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, columnGap: gap }}>
                   {line.tiles.map((x) => {
                     if (x.part === 'person' || x.part === 'org') {
                       const open = selection.kind === 'things' && selection.ids.includes(x.id)
@@ -252,31 +260,52 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
           </Empty>
         )}
       </div>
-      {!sheets && (whole || counts.size + hidden.length > 1) && <KindOptions parts={whole ? new Map(PARTS.map((p) => [p, parts.get(p)?.length ?? 0])) : undefined} files={counts} />}
+      <KindOptions size parts={whole ? new Map(PARTS.map((p) => [p, parts.get(p)?.length ?? 0])) : undefined} files={!sheets && (whole || counts.size + hidden.length > 1) ? counts : undefined} />
       <DropFrame label={over ? tr('common.drop-here') : ''} icon={<FilesIcon />} className="z-30" />
       {fact && <FactSheet title={tr('common.fact')} ids={[fact]} onClose={() => setFact('')} />}
     </div>
   )
 }
 
-/** What list and grid leave out, in the window of the search: a switch for each part that is there, and for each kind of file. `parts`: none where only files are shown. */
-export function KindOptions({ parts, files }: { /** how many there are of each */ parts?: Map<Part, number>; files: Map<DocKind, number> }) {
-  const out = useUi((u) => u.partsHidden), hidden = useUi((u) => u.docsHidden)
+const SIZE_NAMES: Record<(typeof SIZES)[number], string> = { 4: tr('everything.small'), 3: tr('everything.medium'), 2: tr('everything.large'), 1: tr('everything.huge') }
+
+/**
+ * How list and grid show what they have, in the window of the search: a switch for each part that is there and for each kind
+ * of file, to leave it out. `parts`: none where only files are shown; `files`: none where there is nothing to choose;
+ * `size`: the grid, with how large its tiles are.
+ */
+export function KindOptions({ parts, files, size }: { /** how many there are of each */ parts?: Map<Part, number>; files?: Map<DocKind, number>; size?: boolean }) {
+  const out = useUi((u) => u.partsHidden), hidden = useUi((u) => u.docsHidden), across = useUi((u) => u.gridAcross)
   const count = (n: number) => <span className="text-xs text-muted-foreground tabular-nums">{number(n)}</span>
   return (
-    <FilterOptions title={tr('everything.kinds')}>
+    <FilterOptions>
+      {size && (
+        <FilterGroup title={tr('everything.size')}>
+          <div className="px-1.5 pt-1 pb-1.5">
+            <Segmented
+              label={tr('everything.size')}
+              className="w-full"
+              value={String(across)}
+              options={SIZES.map((n) => ({ value: String(n), label: SIZE_NAMES[n] }))}
+              onChange={(n) => useUi.getState().set({ gridAcross: Number(n) as (typeof SIZES)[number] })}
+            />
+          </div>
+        </FilterGroup>
+      )}
       {parts && (
-        <FilterGroup>
+        <FilterGroup title={tr('everything.kinds')}>
           {PARTS.filter((p) => p !== 'file' && (parts.get(p) || out.includes(p))).map((p) => (
             <SwitchRow key={p} label={PART_NAMES[p]} extra={count(parts.get(p) ?? 0)} checked={!out.includes(p)} onChange={(on) => useUi.getState().set({ partsHidden: on ? out.filter((x) => x !== p) : [...out, p] })} />
           ))}
         </FilterGroup>
       )}
-      <FilterGroup title={parts ? tr('common.files') : undefined}>
-        {KINDS.filter(({ kind }) => files.has(kind) || hidden.includes(kind)).map(({ kind, label }) => (
-          <SwitchRow key={kind} label={label} extra={count(files.get(kind) ?? 0)} checked={!hidden.includes(kind)} onChange={(on) => useUi.getState().set({ docsHidden: on ? hidden.filter((k) => k !== kind) : [...hidden, kind], docScroll: 0 })} />
-        ))}
-      </FilterGroup>
+      {files && (
+        <FilterGroup title={parts ? tr('common.files') : tr('everything.kinds')}>
+          {KINDS.filter(({ kind }) => files.has(kind) || hidden.includes(kind)).map(({ kind, label }) => (
+            <SwitchRow key={kind} label={label} extra={count(files.get(kind) ?? 0)} checked={!hidden.includes(kind)} onChange={(on) => useUi.getState().set({ docsHidden: on ? hidden.filter((k) => k !== kind) : [...hidden, kind], docScroll: 0 })} />
+          ))}
+        </FilterGroup>
+      )}
     </FilterOptions>
   )
 }
@@ -295,9 +324,9 @@ function ThingButton({ tile, name, facts, open, onClick }: { tile: ReactNode; na
 function TileName({ name, facts, open }: { name: string; facts: string[]; /** it is what the panel shows */ open?: boolean }) {
   return (
     <>
-      <span className="mt-2.5 line-clamp-2 text-center text-base leading-5 font-medium break-words">{open ? <span className="rounded-md bg-blue-600 box-decoration-clone px-1.5 py-0.5 text-white">{name}</span> : name}</span>
+      <span className="mt-2.5 line-clamp-2 text-center text-base leading-5 font-medium break-words group-data-dense/grid:mt-1.5 group-data-dense/grid:text-sm group-data-dense/grid:leading-4">{open ? <span className="rounded-md bg-blue-600 box-decoration-clone px-1.5 py-0.5 text-white">{name}</span> : name}</span>
       {/* what does not fit goes to the next line as a whole. The dot is painted on the space between: at the end of a line that has no width, so the dot is gone too */}
-      <span className="block text-center text-sm text-muted-foreground">
+      <span className="block text-center text-sm text-muted-foreground group-data-dense/grid:text-xs">
         {facts.map((fact, i) => (
           <Fragment key={fact}>
             {i > 0 && <span className="bg-[radial-gradient(circle,currentColor_0.7px,transparent_1.2px)] [word-spacing:0.5em]"> </span>}

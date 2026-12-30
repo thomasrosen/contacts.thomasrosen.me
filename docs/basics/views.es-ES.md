@@ -18,7 +18,8 @@ En el móvil todo se abre como página sobre la vista.
 ## Conviene saber
 
 - La [búsqueda](help:search) acota las tres por igual. Lo elegido se mantiene al cambiar de vista
-- En “Tipos”, en la ventana de la búsqueda, se oculta cualquier tipo en la lista y en la Cuadrícula, también tipos de archivo sueltos
+- En “Visualización”, en la ventana de la búsqueda, se oculta cualquier tipo en la lista y en la Cuadrícula, también tipos de archivo sueltos
+- Ahí eliges también el tamaño de los mosaicos de la Cuadrícula: cuatro tamaños, en el móvil caben 4, 3, 2 o 1 en una fila. El dispositivo lo recuerda
 - En la Cuadrícula, un clic en un título pliega ese tipo
 - En la lista van primero los contactos y debajo todo lo demás
 - Las fotos y los archivos se abren siempre en grande, un hecho en una ventana pequeña

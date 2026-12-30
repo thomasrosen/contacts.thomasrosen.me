@@ -27,6 +27,14 @@
         es-ES: La Cuadrícula muestra personas, organizaciones, lugares, eventos, hechos, cosas, recetas, notas y archivos como mosaicos. Un clic abre la vista previa a la derecha.
         fr-FR: La Grille montre personnes, organisations, lieux, événements, faits, choses, recettes, notes et fichiers en vignettes. Un clic ouvre l’aperçu à droite.
         it-IT: La Griglia mostra persone, organizzazioni, luoghi, eventi, fatti, cose, ricette, note e file come riquadri. Un clic apre l’anteprima a destra.
+    - area: documents
+      text:
+        de-DE: Die Kacheln im Raster gibt es in vier Größen, zu wählen unter „Darstellung“. Am Handy stehen bis zu vier nebeneinander, und sie sind zuerst etwas kleiner als bisher.
+        en-GB: The tiles of the Grid come in four sizes, chosen under “View Options”. On a phone up to four stand side by side, and they start a little smaller than before.
+        cs-CZ: Dlaždice v Mřížce mají čtyři velikosti, volí se pod „Možnosti zobrazení“. Na telefonu jsou až čtyři vedle sebe a zpočátku jsou o něco menší než dřív.
+        es-ES: Los mosaicos de la Cuadrícula tienen cuatro tamaños, que eliges en “Visualización”. En el móvil caben hasta cuatro en una fila, y al principio son algo más pequeños que antes.
+        fr-FR: Les vignettes de la Grille ont quatre tailles, à choisir sous « Options d’affichage ». Sur le téléphone, jusqu’à quatre tiennent côte à côte, et elles sont d’abord un peu plus petites qu’avant.
+        it-IT: I riquadri della Griglia hanno quattro dimensioni, da scegliere sotto “Opzioni di visualizzazione”. Sul telefono ne stanno fino a quattro affiancati, e all’inizio sono un po’ più piccoli di prima.
     - area: contacts
       text:
         de-DE: Die Liste im Adressbuch zeigt unter den Kontakten auch alles andere. Sie folgt jetzt der Suche unten und hat kein eigenes Suchfeld mehr.
@@ -37,12 +45,12 @@
         it-IT: L’elenco della Rubrica mostra anche tutto il resto sotto i contatti. Ora segue la ricerca in basso e non ha più un campo proprio.
     - area: search
       text:
-        de-DE: Unter „Arten“ blendest du in Liste und Raster aus, was du nicht sehen willst.
-        en-GB: Under “Kinds” you hide in list and Grid what you do not want to see.
-        cs-CZ: Pod „Druhy“ skryješ v seznamu i v Mřížce, co nechceš vidět.
-        es-ES: En “Tipos” ocultas en la lista y en la Cuadrícula lo que no quieres ver.
-        fr-FR: Sous « Types », tu masques dans la liste et dans la Grille ce que tu ne veux pas voir.
-        it-IT: Sotto “Tipi” nascondi nell’elenco e nella Griglia ciò che non vuoi vedere.
+        de-DE: Unter „Darstellung“ blendest du in Liste und Raster aus, was du nicht sehen willst.
+        en-GB: Under “View Options” you hide in list and Grid what you do not want to see.
+        cs-CZ: Pod „Možnosti zobrazení“ skryješ v seznamu i v Mřížce, co nechceš vidět.
+        es-ES: En “Visualización” ocultas en la lista y en la Cuadrícula lo que no quieres ver.
+        fr-FR: Sous « Options d’affichage », tu masques dans la liste et dans la Grille ce que tu ne veux pas voir.
+        it-IT: Sotto “Opzioni di visualizzazione” nascondi nell’elenco e nella Griglia ciò che non vuoi vedere.
     - area: general
       text:
         de-DE: Die Liste an der Seite gibt es nur noch im Adressbuch. Graph und Karte haben den ganzen Platz, die Karte zeigt ihre Orte über „Orte“.

@@ -18,7 +18,8 @@ Na telefonu se vše otevře jako stránka nad zobrazením.
 ## Dobré vědět
 
 - [Hledání](help:search) zužuje všechna tři stejně. Co je zvoleno, zůstane i po změně zobrazení
-- Pod „Druhy“ v okně hledání skryješ v seznamu i v Mřížce každý druh, i jednotlivé typy souborů
+- Pod „Možnosti zobrazení“ v okně hledání skryješ v seznamu i v Mřížce každý druh, i jednotlivé typy souborů
+- Tam také zvolíš, jak velké jsou dlaždice v Mřížce: čtyři velikosti, na telefonu jsou vedle sebe 4, 3, 2 nebo 1. Zařízení si to pamatuje
 - V Mřížce kliknutí na nadpis tento druh sbalí
 - V seznamu jsou nejdřív kontakty, pod nimi vše ostatní
 - Fotky a soubory se vždy otevřou velké, fakt v malém okně
