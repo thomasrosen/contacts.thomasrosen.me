@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { said } from './book'
 import { Access, signIn, signUp, type Kept, type Opened, type SessionStore } from '@/model/session'
-import type { Account, Accounts, Invited } from '@/model/account'
+import type { Account, Accounts, Invited, LastSeen } from '@/model/account'
 import { addProp, createThing, getThing } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { AddressBook } from '@/server/book'
@@ -253,6 +253,24 @@ test('Raten: Nach 10 falschen muss man warten, bei Passwörtern und bei Links; o
   const from = { 'cf-connecting-ip': '2.2.2.2' }, look = (token: string) => s.ask('/api/invite', { method: 'POST', headers: from, body: JSON.stringify({ token }) })
   for (let i = 0; i < 10; i++) expect((await look(`falsch${i}`)).status).toBe(401)
   expect((await look('noch einer')).status).toBe(429)
+})
+
+test('Wer angemeldet ist, sieht von allen mit Konto nur die ID und wann sie zuletzt da waren', async () => {
+  const s = await server(), mira = await withMira(s), ben = browser(s)
+  const online = async (by = ben) => (await (await by.call('/api/online')).json()) as LastSeen[]
+  const link = await mira.invite('ben', 'Ben')
+  expect((await s.ask('/api/online')).status).toBe(401)
+  // whoever did not choose a password yet has no account
+  expect(await online(mira)).toEqual([{ person: 'mira', at: expect.any(Number) }])
+  await ben.open(link, 'ben@example.org', YOURS)
+  expect(await online()).toEqual([{ person: 'mira', at: expect.any(Number) }, { person: 'ben', at: expect.any(Number) }])
+  // the app is closed: it was there until now
+  const later = Date.now() + 600_000, session = s.kept.sql.exec<{ id: string }>(`SELECT id FROM sessions WHERE person = 'mira'`).toArray()[0].id
+  vi.useFakeTimers({ now: later, toFake: ['Date'] })
+  s.book.disconnected({ state: { session }, setState() {}, send() {}, close() {} })
+  expect(await online()).toMatchObject([{ person: 'mira', at: later }, { person: 'ben' }])
+  await mira.call('/api/session/end', {})
+  expect((await online())[0]).toEqual({ person: 'mira' })
 })
 
 test('Die Konten der Cloud gelten auch auf einem eigenen Server, auch wenn sie gerade nicht da ist', async () => {

@@ -1,6 +1,6 @@
 ---
 about: Comment chacun reçoit son compte, où il vaut et que faire si le mot de passe est oublié.
-words: compte, se connecter, connexion, mot de passe oublié, mot de passe commun, invitation, lien d’invitation, super-administrateur, configuration
+words: compte, se connecter, connexion, mot de passe oublié, mot de passe commun, invitation, lien d’invitation, super-administrateur, configuration, en ligne, dernière fois
 see: servers, iphone
 ---
 # Comptes et mots de passe
@@ -28,6 +28,10 @@ Il ne vaut plus, sur l’iPhone non plus. Qui était connecté avec est déconne
 ## Mot de passe oublié
 
 Un super-administrateur envoie un nouveau lien. Changer un mot de passe déconnecte les autres appareils de ce compte. Si le seul super-administrateur a oublié le sien, seule la personne qui a configuré le serveur peut aider.
+
+## Qui est en ligne
+
+Réglages > « En ligne » montre combien de personnes ont l’app ouverte en ce moment. Derrière, qui elles sont et quand les autres étaient en ligne pour la dernière fois. « Non connecté » veut dire sur aucun appareil. Toutes les personnes avec un compte le voient.
 
 ## Ce qui n’est pas possible
 

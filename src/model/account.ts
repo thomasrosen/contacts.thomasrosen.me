@@ -30,6 +30,8 @@ export type Accounts = {
   first: boolean
   accounts: Account[]
 }
+/** Somebody with an account, and when they used the app last; without `at` they are signed in nowhere. Since 1.48.0 */
+export type LastSeen = { person: string; at?: number }
 /** What a link tells before it is used. */
 export type Invited = { name: string; mail?: string }
 export const MIN_PASSWORD = 10

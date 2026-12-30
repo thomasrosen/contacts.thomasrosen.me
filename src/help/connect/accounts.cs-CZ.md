@@ -1,6 +1,6 @@
 ---
 about: Jak každý dostane vlastní účet, kde platí a co dělat při zapomenutém hesle.
-words: účet, přihlášení, přihlásit se, zapomenuté heslo, společné heslo, pozvánka, odkaz s pozvánkou, superadmin, zřízení
+words: účet, přihlášení, přihlásit se, zapomenuté heslo, společné heslo, pozvánka, odkaz s pozvánkou, superadmin, zřízení, online, naposledy online
 see: servers, iphone
 ---
 # Účty a hesla
@@ -28,6 +28,10 @@ Už neplatí, ani na iPhonu. Kdo s ním byl přihlášený, je odhlášený a po
 ## Zapomenuté heslo
 
 Superadmin pošle nový odkaz. Změna hesla odhlásí ostatní zařízení toho účtu. Zapomene-li heslo jediný superadmin, pomůže jen ten, kdo server zřídil.
+
+## Kdo je online
+
+Nastavení > „Online“ ukazuje, kolik lidí má aplikaci právě otevřenou. Uvnitř je, kdo to je a kdy byli ostatní online naposledy. „Není přihlášen(a)“ znamená na žádném zařízení. Vidí to všichni s účtem.
 
 ## Co nejde
 
