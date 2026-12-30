@@ -1,6 +1,6 @@
 ---
 about: Cómo recibe cada persona su cuenta, dónde vale y qué hacer si se olvida la contraseña.
-words: cuenta, iniciar sesión, acceso, contraseña olvidada, contraseña común, invitación, enlace de invitación, superadministrador, configurar
+words: cuenta, iniciar sesión, acceso, contraseña olvidada, contraseña común, invitación, enlace de invitación, superadministrador, configurar, en línea, última vez
 see: servers, iphone
 ---
 # Cuentas y contraseñas
@@ -28,6 +28,10 @@ Ya no vale, tampoco en el iPhone. Quien había iniciado sesión con ella ya no l
 ## Contraseña olvidada
 
 Un superadministrador envía un enlace nuevo. Cambiar la contraseña cierra la sesión en los demás dispositivos de esa cuenta. Si el único superadministrador olvidó la suya, solo puede ayudar quien configuró el servidor.
+
+## Quién está en línea
+
+Ajustes > “En línea” muestra cuántas personas tienen la app abierta ahora. Dentro está quiénes son y cuándo estuvieron en línea las demás por última vez. “Sin sesión iniciada” significa en ningún dispositivo. Lo ven todas las personas con cuenta.
 
 ## Qué no es posible
 

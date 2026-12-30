@@ -1,6 +1,6 @@
 ---
 about: Come ognuno riceve il proprio account, dove vale e cosa fare se si dimentica la password.
-words: account, accedere, accesso, password dimenticata, password comune, invito, link di invito, super admin, configurazione
+words: account, accedere, accesso, password dimenticata, password comune, invito, link di invito, super admin, configurazione, online, ultima volta
 see: servers, iphone
 ---
 # Account e password
@@ -28,6 +28,10 @@ Non vale più, nemmeno sull’iPhone. Chi aveva effettuato l’accesso con quell
 ## Password dimenticata
 
 Un super admin invia un nuovo link. Cambiare la password scollega gli altri dispositivi di quell’account. Se l’unico super admin ha dimenticato la sua, può aiutare solo chi ha configurato il server.
+
+## Chi è online
+
+Impostazioni > “Online” mostra quante persone hanno l’app aperta adesso. Dentro c’è chi sono e quando le altre sono state online l’ultima volta. “Accesso non effettuato” significa su nessun dispositivo. Lo vede chiunque abbia un account.
 
 ## Cosa non è possibile
 

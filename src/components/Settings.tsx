@@ -36,6 +36,7 @@ import { AppleSyncDialog, type AppleSync } from './AppleSync'
 import { ResetDialog, type ResetMode } from './Recovery'
 import { LoadAllDialog } from './GeoDialogs'
 import { ThingAvatar } from './ThingAvatar'
+import { OnlineDialog, OnlineItem } from './Online'
 import { SyncDialog } from './SyncOverview'
 
 /** Lets go of the profile pictures somebody chose, all at once. Not there when there are none. */
@@ -135,6 +136,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
   const yjsRef = useRef<HTMLInputElement>(null)
   const [serverOpen, setServerOpen] = useState(false)
   const [syncOpen, setSyncOpen] = useState(false)
+  const [onlineOpen, setOnlineOpen] = useState(false)
   const [placesOpen, setPlacesOpen] = useState(false)
   const [mapsOpen, setMapsOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
@@ -167,6 +169,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           </MenuItem>
           <MenuSeparator />
           <SyncItem onClick={() => setSyncOpen(true)} />
+          <OnlineItem onClick={() => setOnlineOpen(true)} />
           <InboxItem />
           <MenuItem onClick={openServers}>
             <HardDrive /> {tr('servers.window')}
@@ -321,6 +324,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
         </DropdownMenuContent>
       </DropdownMenu>
       <SyncDialog open={syncOpen} onOpenChange={setSyncOpen} />
+      <OnlineDialog open={onlineOpen} onOpenChange={setOnlineOpen} />
 
       <input
         ref={vcfRef}

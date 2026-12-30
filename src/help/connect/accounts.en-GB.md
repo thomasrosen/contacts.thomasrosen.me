@@ -1,6 +1,6 @@
 ---
 about: How everybody gets an account of their own, where it works, and what to do when the password is forgotten.
-words: account, sign in, login, forgot password, shared password, invitation, invitation link, super admin, access, setup
+words: account, sign in, login, forgot password, shared password, invitation, invitation link, super admin, access, setup, online, last online
 see: servers, iphone
 ---
 # Accounts and Passwords
@@ -28,6 +28,10 @@ It no longer works, on the iPhone neither. Whoever was signed in with it is sign
 ## Forgotten password
 
 A super admin sends a new link. Changing a password signs out the other devices of that account. If the only super admin forgot theirs, only whoever set up the server can help.
+
+## Who is online
+
+Settings > “Online” shows how many have the app open right now. Behind it is who they are and when the others were last online. “Not signed in” means on no device. Everybody with an account sees this.
 
 ## What it can’t do
 
