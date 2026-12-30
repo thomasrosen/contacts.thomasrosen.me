@@ -102,7 +102,7 @@ function Chips({ fixed }: { /** they can only be taken away */ fixed?: boolean }
   )
   const all = [
     ...(view === 'trash' ? [chip('trash', null, tr('search.trash'), () => setView('all'))] : []),
-    ...(fewer ? [chip('files', null, tr('documents.file-types'), showAllFiles)] : []),
+    ...(fewer ? [chip('files', null, tr('everything.kinds'), showAllFiles)] : []),
     ...(filter.coreOnly ? [chip('core', null, tr('search.core'), () => setFilter({ ...filter, coreOnly: false }))] : []),
     ...filter.categories.map((id) => {
       const c = categoryOf(doc, id)
@@ -118,11 +118,11 @@ function Chips({ fixed }: { /** they can only be taken away */ fixed?: boolean }
   return <>{all}</>
 }
 
-const showAllFiles = () => useUi.getState().set({ docsHidden: [] })
-/** Whether the open view leaves out some types of files. */
+const showAllFiles = () => useUi.getState().set({ docsHidden: [], partsHidden: [] })
+/** Whether the open view leaves out some kinds of what it could show: the grid and the list of the address book. */
 function useFewerFiles() {
   const { side, mainView } = useApp()
-  return useUi((u) => u.docsHidden.length > 0) && side === 'main' && mainView === 'documents'
+  return useUi((u) => u.docsHidden.length + u.partsHidden.length > 0) && side === 'main' && (mainView === 'documents' || mainView === 'contacts')
 }
 const narrowed = (f: ReturnType<typeof useApp>['filter'], view: string) => filterActive(f) || view === 'trash'
 
@@ -184,7 +184,7 @@ function useClearAll() {
   return () => {
     setFilter({ ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs })
     setView('all')
-    if (mainView === 'documents') showAllFiles()
+    if (mainView === 'documents' || mainView === 'contacts') showAllFiles()
   }
 }
 

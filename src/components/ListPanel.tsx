@@ -34,10 +34,10 @@ const initialOf = (name: string) => {
   return /[A-Z]/.test(c) ? c : '#'
 }
 
-type Item = { id: string; t: YThing; name: string; letter?: string; mine?: boolean }
+export type Item = { id: string; t: YThing; name: string; letter?: string; mine?: boolean }
 
 /** By what one has most to do with; by name: A–Z with a letter per section; by date: newest first, without sections. */
-function sortItems(doc: Y.Doc, items: Item[], sort: Sort, me: string): Item[] {
+export function sortItems(doc: Y.Doc, items: Item[], sort: Sort, me: string): Item[] {
   if (sort === 'relevant') return byRelevance(items, (it) => relevance(doc, it.id, me), (it) => it.name)
   if (sort === 'updated' || sort === 'created') {
     const at = (t: YThing) => ((sort === 'updated' ? t.get('updatedAt') : t.get('createdAt')) as number | undefined) ?? 0

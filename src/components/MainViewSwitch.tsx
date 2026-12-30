@@ -1,6 +1,6 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { BarChart, BookUser, Building, CalendarDays, Check, ChefHat, ChevronDown, Ellipsis, Files, Globe, Images, Lightbulb, MapPinned, MessageSquareText, Network, PanelLeftClose, PanelLeftOpen, Plus, Search, StickyNote, Tree } from '@/components/icons'
+import { BarChart, BookUser, Building, CalendarDays, Check, ChefHat, ChevronDown, Ellipsis, Globe, Graph, GridView, Images, Lightbulb, MessageSquareText, PanelLeftClose, PanelLeftOpen, Plus, Search, StickyNote, Tree } from '@/components/icons'
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp, type MainView, type Selection } from '@/context'
@@ -11,22 +11,26 @@ import { StepsButton } from './photo/Steps'
 import { AddItems } from './AddItems'
 import { EditPageButton, MainNav, STEPS_WIDTH } from './SheetNav'
 
-/** In the order of the menu; neighbours with the same `group` stand together under its name. */
-export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Network; group?: string }[] = [
-  { key: 'contacts', title: tr('views.address-book'), icon: BookUser },
-  { key: 'search', title: tr('views.search'), icon: Search },
-  { key: 'graph', title: tr('common.graph'), icon: Network, group: tr('common.connections') },
-  { key: 'tree', title: tr('common.family-trees'), icon: Tree, group: tr('common.connections') },
-  { key: 'orgs', title: tr('common.org-charts'), icon: Building, group: tr('common.connections') },
-  { key: 'documents', title: tr('views.files'), icon: Files, group: tr('common.files') },
-  { key: 'photos', title: tr('common.photos'), icon: Images, group: tr('common.files') },
-  { key: 'recipes', title: tr('views.recipes'), icon: ChefHat, group: tr('common.files') },
-  { key: 'notes', title: tr('common.notes'), icon: StickyNote, group: tr('common.files') },
-  { key: 'map', title: tr('common.map'), icon: Globe },
-  { key: 'events', title: tr('common.calendar'), icon: CalendarDays },
-  { key: 'facts', title: tr('common.facts'), icon: MessageSquareText },
-  { key: 'topics', title: tr('common.things'), icon: Lightbulb },
-  { key: 'stats', title: tr('common.statistics'), icon: BarChart },
+/**
+ * In the order of the menu; neighbours of the same `part` stand together, under `group` if they have a name.
+ * The first three show everything there is, each in its way: as a list with a page next to it, as a grid, as a graph.
+ * `documents` is that grid: it began as the view of the files and kept its key, so that nobody loses where they were.
+ */
+export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Graph; part: string; group?: string }[] = [
+  { key: 'contacts', title: tr('views.address-book'), icon: BookUser, part: 'all' },
+  { key: 'documents', title: tr('views.grid'), icon: GridView, part: 'all' },
+  { key: 'graph', title: tr('common.graph'), icon: Graph, part: 'all' },
+  { key: 'search', title: tr('views.search'), icon: Search, part: 'find' },
+  { key: 'map', title: tr('common.map'), icon: Globe, part: 'find' },
+  { key: 'events', title: tr('common.calendar'), icon: CalendarDays, part: 'find' },
+  { key: 'tree', title: tr('common.family-trees'), icon: Tree, part: 'links', group: tr('common.connections') },
+  { key: 'orgs', title: tr('common.org-charts'), icon: Building, part: 'links', group: tr('common.connections') },
+  { key: 'photos', title: tr('common.photos'), icon: Images, part: 'files', group: tr('common.files') },
+  { key: 'recipes', title: tr('views.recipes'), icon: ChefHat, part: 'files', group: tr('common.files') },
+  { key: 'notes', title: tr('common.notes'), icon: StickyNote, part: 'files', group: tr('common.files') },
+  { key: 'facts', title: tr('common.facts'), icon: MessageSquareText, part: 'more' },
+  { key: 'topics', title: tr('common.things'), icon: Lightbulb, part: 'more' },
+  { key: 'stats', title: tr('common.statistics'), icon: BarChart, part: 'more' },
 ]
 
 /** Round, slightly see-through button of the header (like the buttons in iOS). */
@@ -49,7 +53,7 @@ function ViewItems() {
   const groups: (typeof MAIN_VIEWS)[] = []
   for (const v of MAIN_VIEWS) {
     const last = groups[groups.length - 1]
-    if (last && last[0].group === v.group) last.push(v)
+    if (last && last[0].part === v.part) last.push(v)
     else groups.push([v])
   }
   return groups.map((g, i) => (
@@ -131,10 +135,10 @@ export function ListHeader({ title, action }: { title: string; /** small, at the
   )
 }
 
-/** The views that always stand side by side, in this order. */
-const FAVOURITES: MainView[] = ['contacts', 'map', 'photos', 'graph', 'facts', 'search']
+/** The views that always stand side by side, in this order: first the three that show everything. */
+const FAVOURITES: MainView[] = ['contacts', 'documents', 'graph', 'map', 'photos', 'search']
 /** Without room for all of them, these go one after the other. */
-const LEAVE: MainView[] = ['facts', 'graph', 'photos', 'map', 'search']
+const LEAVE: MainView[] = ['photos', 'map', 'search', 'graph', 'documents']
 /** Fewer than this many are no choice: then the button of the phone. */
 const LEAST_TABS = 3
 /** Room around the words of a tab, and what is there besides the tabs: the menu and the edges, in px. */
@@ -217,9 +221,10 @@ export function TopBar({ page }: { /** what is open over the view */ page: Selec
       </div>
       <div className="absolute inset-x-0 top-15 flex items-start justify-between gap-2">
         <div ref={row} className="flex gap-2 [&>*]:pointer-events-auto">
-          {!listOpen && (
-            <GlassButton className="size-12" title={mainView === 'map' ? tr('views.all-places') : tr('views.show-contacts')} onClick={() => setListOpen(true)}>
-              {mainView === 'map' ? <MapPinned className="size-5" /> : <PanelLeftOpen className="size-5" />}
+          {/* only the address book has the list */}
+          {mainView === 'contacts' && !listOpen && (
+            <GlassButton className="size-12" title={tr('views.show-contacts')} onClick={() => setListOpen(true)}>
+              <PanelLeftOpen className="size-5" />
             </GlassButton>
           )}
           {/* the photos have it in their own row */}

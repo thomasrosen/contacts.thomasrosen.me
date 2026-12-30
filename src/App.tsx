@@ -17,7 +17,6 @@ import { ListPanel } from '@/components/ListPanel'
 import { FactsView } from '@/components/facts/FactPages'
 import { TopicsView } from '@/components/facts/Topics'
 import { PageView, SelectionBody, SelectionDrop, useSelectionScroll } from '@/components/PageView'
-import { PlacesPanel } from '@/components/PlacesList'
 import { AppHeader, TopBar } from '@/components/MainViewSwitch'
 import { SearchPage } from '@/components/SearchPage'
 import { Documents, Notes } from '@/components/doc/Documents'
@@ -479,8 +478,6 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   const pickedState = useUi((u) => u.picked)
   const view = useUi((u) => u.view)
   const filter = useUi((u) => u.filter)
-  const listView = useUi((u) => u.listView)
-  const listFilter = useUi((u) => u.listFilter)
   // phone: the list is a view like the others
   const listOpen = useUi(listShown) && !compact
   const page = useUi((u) => u.page)
@@ -489,7 +486,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   const sheetSnap = useUi((u) => u.sheetSnap)
   const setView = (v: View) => setUi({ view: v })
   const setFilter = (f: Filter) => setUi({ filter: f })
-  const setListOpen = (open: boolean) => setUi({ lists: { ...useUi.getState().lists, [useUi.getState().mainView]: open } })
+  const setListOpen = (open: boolean) => setUi({ lists: { ...useUi.getState().lists, contacts: open } })
   const setMainView = (view: MainView) => {
     const u = useUi.getState()
     if (view === 'photos' && u.mainView === 'photos' && !u.page && !u.openPhoto) toAlbums()
@@ -691,13 +688,9 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
       if (lastPointer === 'mouse' && useUi.getState().picked.length) setPicked([])
     },
   }), [doc, provider, status, user, selection, history, sheetSnap, view, filter, compact, listOpen, mainView, picked])
-  // the list next to another view is searched and filtered on its own; in the address book it is what the search is about
-  const listCtx = useMemo<AppCtx>(() => {
-    if (mainView !== 'contacts') return { ...ctx, side: 'list', selection: selection.kind === 'none' && page ? page : selection, view: listView, setView: (v) => setUi({ listView: v }), filter: listFilter, setFilter: (f) => setUi({ listFilter: f }) }
-    // what is chosen there is the page, whatever lies over it
-    return { ...ctx, selection: page ?? NONE, clickThing: (id, additive) => clickThing(id, additive, 'page') }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctx, mainView, page, selection, listView, listFilter])
+  // the list is only there in the address book, and is what the search is about; what is chosen in it is the page, whatever lies over it
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const listCtx = useMemo<AppCtx>(() => ({ ...ctx, selection: page ?? NONE, clickThing: (id, additive) => clickThing(id, additive, 'page') }), [ctx, page])
   const shown = useShownPage(ctx)
 
   // the chosen person may have been merged into another one (follow it) or deleted (choose again)
@@ -747,13 +740,9 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
             // desktop: a card like the panel on the right (margin, rounded, shadow), above the map
             <aside className="absolute inset-y-0 left-0 z-20 w-(--list-w) py-3 pl-3">
               <div className="h-full overflow-hidden rounded-2xl shadow-lg">
-                {mainView === 'map' ? (
-                  <PlacesPanel />
-                ) : (
-                  <Ctx.Provider value={listCtx}>
-                    <ListPanel presence={presence} />
-                  </Ctx.Provider>
-                )}
+                <Ctx.Provider value={listCtx}>
+                  <ListPanel presence={presence} />
+                </Ctx.Provider>
               </div>
             </aside>
           )}
@@ -821,7 +810,6 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
                   <OrgChart />
                 </div>
               ) : (
-                // the graph only uses the space next to the list (the map reaches under it)
                 <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
                   <Graph presence={presence} />
                 </div>

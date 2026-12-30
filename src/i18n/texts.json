@@ -10319,14 +10319,6 @@
       "fr-FR": "Ajouter un fichier",
       "it-IT": "Aggiungi file"
     },
-    "documents.file-types": {
-      "de-DE": "Dateitypen",
-      "en-GB": "File Types",
-      "cs-CZ": "Typy souborů",
-      "es-ES": "Tipos de archivo",
-      "fr-FR": "Types de fichier",
-      "it-IT": "Tipi di file"
-    },
     "documents.others": {
       "de-DE": "Andere",
       "en-GB": "Other",
@@ -10932,6 +10924,14 @@
       "es-ES": "Hoy, {today}",
       "fr-FR": "Aujourd’hui, {today}",
       "it-IT": "Oggi, {today}"
+    },
+    "everything.kinds": {
+      "de-DE": "Arten",
+      "en-GB": "Kinds",
+      "cs-CZ": "Druhy",
+      "es-ES": "Tipos",
+      "fr-FR": "Types",
+      "it-IT": "Tipi"
     },
     "experience.connection-open": {
       "de-DE": "Verbindung öffnen",
@@ -29150,21 +29150,13 @@
       "fr-FR": "Toutes les présentations",
       "it-IT": "Tutte le viste"
     },
-    "views.all-places": {
-      "de-DE": "Alle Orte",
-      "en-GB": "All Places",
-      "cs-CZ": "Všechna místa",
-      "es-ES": "Todos los lugares",
-      "fr-FR": "Tous les lieux",
-      "it-IT": "Tutti i luoghi"
-    },
-    "views.files": {
-      "de-DE": "Alle Dateien",
-      "en-GB": "All Files",
-      "cs-CZ": "Všechny soubory",
-      "es-ES": "Todos los archivos",
-      "fr-FR": "Tous les fichiers",
-      "it-IT": "Tutti i file"
+    "views.grid": {
+      "de-DE": "Raster",
+      "en-GB": "Grid",
+      "cs-CZ": "Mřížka",
+      "es-ES": "Cuadrícula",
+      "fr-FR": "Grille",
+      "it-IT": "Griglia"
     },
     "views.hide-sidebar": {
       "de-DE": "Seitenleiste ausblenden",
