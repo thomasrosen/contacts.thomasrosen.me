@@ -123,3 +123,34 @@ test('Eine Liste auf einer Seite hat neben dem Sortieren ihre eigene Suche', asy
   await list.getByRole('button', { name: 'Suche schließen' }).click()
   await expect(row('Nele')).toBeVisible()
 })
+
+test('Suche und eigenes Bild liegen über allem, auch über einem offenen Fenster, und führen von dort weg', async ({ page }) => {
+  const me = await newPerson('Mira'), other = await newPerson('Nora')
+  await openApp(page, me.id, { view: 'contacts' })
+  const layer = page.locator('[data-top-layer]'), field = layer.locator('[data-search-field]'), picture = layer.locator('[data-slot=dropdown-menu-trigger]')
+  const onTop = () => expect.poll(() => layer.evaluate((el) => ['[data-search-field]', '[data-slot=dropdown-menu-trigger]'].every((what) => {
+    const { x, y, width, height } = el.querySelector(what)!.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+  }))).toBe(true)
+  await onTop()
+  const online = page.getByRole('dialog', { name: 'Online' }), sync = page.getByRole('dialog', { name: 'Synchronisierung' })
+  await picture.click()
+  await page.getByRole('menuitem', { name: 'Online' }).click()
+  await expect(online).toBeVisible()
+  await onTop()
+
+  // the menu opens above the dialog, and what is chosen there takes its place
+  await picture.click()
+  await page.getByRole('menuitem', { name: 'Synchron' }).click()
+  await expect(sync).toBeVisible()
+  await expect(online).toHaveCount(0)
+  await onTop()
+
+  // so does what is found
+  await field.fill(other.name)
+  await expect(sync).toBeVisible()
+  await layer.getByRole('button', { name: other.name }).last().click()
+  await expect(sync).toHaveCount(0)
+  await expect(page.locator('[data-page]').getByText(other.name).first()).toBeVisible()
+  await onTop()
+})

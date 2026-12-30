@@ -6,6 +6,7 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { X } from "@/components/icons"
+import { dialogOpen, OnTop } from "@/lib/topLayer"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -39,6 +40,13 @@ function DialogOverlay({
   )
 }
 
+/** Lets the search close it, which stands over it (lib/topLayer.tsx). */
+function Closes() {
+  const button = React.useRef<HTMLButtonElement>(null)
+  React.useEffect(() => dialogOpen(() => button.current?.click()), [])
+  return <DialogPrimitive.Close ref={button} hidden tabIndex={-1} />
+}
+
 function DialogContent({
   className,
   children,
@@ -52,14 +60,16 @@ function DialogContent({
 }) {
   return (
     <DialogPortal>
+      <OnTop on={false}>
       <DialogOverlay />
+      <Closes />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         data-full={full ? "phone" : undefined}
         className={cn(
           // in the middle of what is free, never higher than that: status bar and keyboard are not (index.css)
           "fixed top-(--free-y) left-1/2 z-50 grid max-h-(--free-h) w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-          full && "max-sm:top-(--seen-t) max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-0 max-sm:content-start max-sm:rounded-none max-sm:pt-(--full-t) max-sm:pb-(--full-b) max-sm:ring-0",
+          full && "max-sm:top-(--seen-t) max-sm:bottom-0 max-sm:left-0 max-sm:max-h-none max-sm:max-w-none max-sm:translate-0 max-sm:content-start max-sm:rounded-none max-sm:pt-(--full-t) max-sm:pb-(--full-b) max-sm:ring-0",
           className
         )}
         {...props}
@@ -82,6 +92,7 @@ function DialogContent({
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>
+      </OnTop>
     </DialogPortal>
   )
 }

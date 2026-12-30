@@ -586,7 +586,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
   )
 
   const list = (
-    <div className={cn('relative flex min-h-0 flex-col bg-sidebar', compact ? 'absolute inset-0 z-10 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]' : 'w-80 shrink-0 border-r')}>
+    <div className={cn('relative flex min-h-0 flex-col bg-sidebar', compact ? 'absolute inset-0 z-10 pt-[env(safe-area-inset-top)] pb-(--bar-room)' : 'w-80 shrink-0 border-r')}>
       <div className="flex shrink-0 items-center gap-3 px-3 pt-3">
         {close}
         <DropdownMenu>
@@ -670,14 +670,14 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
           )
         })}
       </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] flex justify-center [&>*]:pointer-events-auto">{importButton(true)}</div>
+      <div className={cn('pointer-events-none absolute inset-x-0 flex justify-center [&>*]:pointer-events-auto', compact ? 'bottom-[calc(var(--bar-room)+0.5rem)]' : 'bottom-4')}>{importButton(true)}</div>
     </div>
   )
 
   const position = tr('common.n-of', { a: index + 1, b: plans.length })
 
   return (
-    <SheetDialog onOpenChange={(o) => !o && !busy && onClose()} label={tr('common.vcard-import')} className={multi ? 'sm:max-w-5xl' : undefined}>
+    <SheetDialog onOpenChange={(o) => !o && !busy && onClose()} label={tr('common.vcard-import')} foot={multi && compact} className={multi ? 'sm:max-w-5xl' : undefined}>
       {multi && (!compact || listOpen) && list}
       <div className="relative flex min-w-0 flex-1 flex-col">
         {!multi ? (
@@ -744,7 +744,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
           </div>
         </div>
         {multi && compact && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-muted via-muted/80 to-transparent pt-10 pb-[calc(1rem+env(safe-area-inset-bottom))] dark:from-background dark:via-background/80 [&>*]:pointer-events-auto">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-muted via-muted/80 to-transparent pt-10 pb-3 dark:from-background dark:via-background/80 [&>*]:pointer-events-auto">
             <DecisionButtons value={decisions[index]} onChange={(d) => decide(index, d)} />
           </div>
         )}

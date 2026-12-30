@@ -187,6 +187,40 @@
         fr-FR: Il y a des outils pour les espaces destinés aux IA. Une clé a besoin pour cela du droit « Espaces ».
         it-IT: Ci sono strumenti per le aree destinati alle IA. Una chiave ha bisogno per questo del permesso “Aree”.
 
+- version: 1.49.0
+  summary:
+    de-DE: Suche und eigenes Bild sind immer da, über allem. Fenster füllen am Handy den Bildschirm bis ganz unten.
+    en-GB: Search and your own picture are always there, over everything. On the phone, windows fill the screen right to the bottom.
+    cs-CZ: Hledání a tvůj obrázek jsou pořád po ruce, nade vším. Okna na mobilu vyplní obrazovku až úplně dolů.
+    es-ES: La búsqueda y tu imagen están siempre ahí, por encima de todo. En el móvil, las ventanas llenan la pantalla hasta abajo del todo.
+    fr-FR: La recherche et ton image sont toujours là, par-dessus tout. Sur le téléphone, les fenêtres remplissent l’écran jusqu’en bas.
+    it-IT: La ricerca e la tua immagine ci sono sempre, sopra a tutto. Sul telefono le finestre riempiono lo schermo fino in fondo.
+  changes:
+    - area: general
+      text:
+        de-DE: Beide stehen unten in der Mitte des Bildschirms, auch auf Seiten am Handy, bei Fotos und über offenen Fenstern. Nur ein Foto ohne alles drumherum hat sie nicht.
+        en-GB: Both are at the bottom in the middle of the screen, also on pages on the phone, with photos and over open windows. Only a photo with nothing around it does without.
+        cs-CZ: Obojí je dole uprostřed obrazovky, i na stránkách v mobilu, u fotek a nad otevřenými okny. Chybí jen u fotky, kolem které nic není.
+        es-ES: Ambas están abajo, en el centro de la pantalla, también en las páginas del móvil, en las fotos y sobre las ventanas abiertas. Solo faltan en una foto sin nada alrededor.
+        fr-FR: Les deux sont en bas, au milieu de l’écran, même sur les pages du téléphone, avec les photos et par-dessus les fenêtres ouvertes. Elles ne manquent que sur une photo sans rien autour.
+        it-IT: Entrambe sono in basso al centro dello schermo, anche nelle pagine sul telefono, con le foto e sopra le finestre aperte. Mancano solo in una foto senza niente intorno.
+    - area: general
+      text:
+        de-DE: Was du dort suchst oder wählst, öffnet sich anstelle des offenen Fensters.
+        en-GB: What you search for or choose there opens instead of the open window.
+        cs-CZ: Co tam najdeš nebo vybereš, se otevře místo otevřeného okna.
+        es-ES: Lo que buscas o eliges ahí se abre en lugar de la ventana abierta.
+        fr-FR: Ce que tu y cherches ou choisis s’ouvre à la place de la fenêtre ouverte.
+        it-IT: Quello che cerchi o scegli lì si apre al posto della finestra aperta.
+    - area: general
+      text:
+        de-DE: Am iPhone sind Fenster unten nicht mehr abgeschnitten.
+        en-GB: On the iPhone, windows are no longer cut off at the bottom.
+        cs-CZ: Na iPhonu už okna nejsou dole uříznutá.
+        es-ES: En el iPhone, las ventanas ya no se cortan por abajo.
+        fr-FR: Sur l’iPhone, les fenêtres ne sont plus coupées en bas.
+        it-IT: Sull’iPhone le finestre non sono più tagliate in basso.
+
 - version: 1.48.0
   summary:
     de-DE: In den Einstellungen steht, wer gerade online ist und wann die anderen zuletzt online waren.

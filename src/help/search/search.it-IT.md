@@ -6,7 +6,7 @@ see: search-language, labels
 ---
 # Come funziona la ricerca
 
-Un campo cerca in tutto: nomi, campi, note, fatti, eventi, luoghi, foto, file e ciò che contengono. Anche senza internet. Gli errori di battitura non contano.
+Un campo cerca in tutto: nomi, campi, note, fatti, eventi, luoghi, foto, file e ciò che contengono. Anche senza internet. Gli errori di battitura non contano. Il campo è sempre in basso, accanto alla tua immagine con le impostazioni, anche sopra le finestre aperte. Manca solo in una foto senza niente intorno.
 
 ## Frasi intere
 

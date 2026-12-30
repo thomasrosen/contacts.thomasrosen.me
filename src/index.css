@@ -199,32 +199,46 @@ html, body, #root { height: 100%; }
   --safe-l: env(safe-area-inset-left, 0px);
   /* what is to be seen of the screen: while a screen keyboard is open, only what is above it (lib/seen.ts) */
   --seen-t: 0px;
-  --seen-h: 100dvh;
+  --seen-h: var(--screen-h);
   --seen-b: env(safe-area-inset-bottom, 0px);
+  /* all of the screen. On an iPhone 100dvh is at times one status bar too short: what fills the screen goes by top and bottom instead */
+  --screen-h: 100dvh;
+  /* at the bottom of the screen the search and the own picture stand over everything (lib/topLayer.tsx): that much is covered */
+  --bar-room: calc(max(0.75rem, env(safe-area-inset-bottom, 0px)) + 3.5rem);
+  /* the same of what is to be seen: a keyboard covers them */
+  --seen-bar: var(--bar-room);
   /* how much the keyboard covers */
-  --keys: calc(100dvh - var(--seen-h));
+  --keys: calc(var(--screen-h) - var(--seen-h));
   /* inner distance at the top and bottom of a dialog that fills the screen */
   --full-t: calc(var(--safe-t) + 1rem);
-  --full-b: max(1rem, var(--safe-b));
+  --full-b: calc(var(--bar-room) + 0.5rem);
   /* and what of that a dialog may fill: not under the status bar, not up to the edges */
   --free-t: max(1rem, calc(var(--safe-t) + 0.5rem));
-  --free-h: calc(var(--seen-h) - var(--free-t) - max(1rem, var(--seen-b)));
+  --free-h: calc(var(--seen-h) - var(--free-t) - max(1rem, var(--seen-bar)));
   --free-y: calc(var(--seen-t) + var(--free-t) + var(--free-h) / 2);
   --edge-t: max(0.75rem, var(--safe-t));
   --edge-r: max(0.75rem, var(--safe-r));
   --edge-b: max(0.75rem, var(--safe-b));
   --edge-l: max(0.75rem, var(--safe-l));
 }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    :root { --screen-h: 100vh; }
+  }
+}
 
 /*
  * A dialog that fills the screen (ui/dialog.tsx, SheetDialog.tsx) also does so behind a keyboard. What
- * scrolls in it gets as much room at its end as the keyboard covers, so that all of it can be seen.
+ * scrolls in it gets as much room at its end as the keyboard or the search covers, so that all of it can be seen.
+ * With data-foot something stands below what scrolls; then all of the dialog ends above the search.
  */
 @utility over-keys {
-  scroll-padding-bottom: var(--keys);
+  scroll-padding-bottom: max(var(--keys), var(--end, 0px));
   overscroll-behavior: contain;
-  &::after { content: ''; display: block; flex: none; height: var(--keys); }
+  &::after { content: ''; display: block; flex: none; height: max(var(--keys), var(--end, 0px)); }
 }
+[data-full='']:not([data-foot]) { --end: calc(var(--bar-room) + 0.5rem); }
+[data-full=''][data-foot] { padding-bottom: var(--bar-room); }
 [data-full=''] .flex-1:is(.overflow-y-auto, .overflow-auto) { @apply over-keys; }
 @media (width < 40rem) {
   [data-full='phone'] .flex-1:is(.overflow-y-auto, .overflow-auto) { @apply over-keys; }

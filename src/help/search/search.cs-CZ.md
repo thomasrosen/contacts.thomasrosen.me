@@ -6,7 +6,7 @@ see: search-language, labels
 ---
 # Jak funguje hledání
 
-Jedno pole prohledá všechno: jména, pole, poznámky, fakta, události, místa, fotky, soubory a co v nich je. I bez internetu. Překlepy nevadí.
+Jedno pole prohledá všechno: jména, pole, poznámky, fakta, události, místa, fotky, soubory a co v nich je. I bez internetu. Překlepy nevadí. Pole je vždy dole, vedle tvého obrázku s nastavením, i nad otevřenými okny. Chybí jen u fotky, kolem které nic není.
 
 ## Celé věty
 

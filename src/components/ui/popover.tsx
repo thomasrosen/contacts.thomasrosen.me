@@ -4,6 +4,7 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { cn } from "cn"
 import { GlassPane, glassMenu } from "@/components/glass/Glass"
 import { useCollisionPadding } from "@/lib/safeArea"
+import { useMenuHome } from "@/lib/topLayer"
 import { hasKeys, onKeys } from "@/lib/seen"
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
@@ -33,7 +34,7 @@ function PopoverContent({
   // keyboard, even over its button, which the keyboard may cover. Not where one types beside it (@ in a text).
   const typing = useSyncExternalStore(onKeys, hasKeys, () => false) && props.initialFocus !== false
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal container={useMenuHome()}>
       <PopoverPrimitive.Positioner
         collisionPadding={useCollisionPadding()}
         collisionAvoidance={typing ? { side: "shift" } : undefined}

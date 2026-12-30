@@ -105,7 +105,7 @@ export function UpdatePrompt() {
   if (recording) return null
   if (wanted || (forced && phase !== 'failed'))
     return (
-      <div className="relative z-[100]">
+      <div className="relative z-[120]">
         <LoadingScreen progress={progress} label={tr('update.title')}>
           <Amount />
         </LoadingScreen>

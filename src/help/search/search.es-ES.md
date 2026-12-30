@@ -6,7 +6,7 @@ see: search-language, labels
 ---
 # Cómo funciona la búsqueda
 
-Un campo lo busca todo: nombres, campos, notas, hechos, eventos, lugares, fotos, archivos y lo que hay en ellos. También sin internet. Las erratas no importan.
+Un campo lo busca todo: nombres, campos, notas, hechos, eventos, lugares, fotos, archivos y lo que hay en ellos. También sin internet. Las erratas no importan. El campo está siempre abajo, junto a tu imagen con los ajustes, también sobre las ventanas abiertas. Solo falta en una foto sin nada alrededor.
 
 ## Frases enteras
 
