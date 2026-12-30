@@ -19,11 +19,11 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
 
   const field = page.locator('[data-search-field]').filter({ visible: true })
   await field.click()
-  await page.getByRole('button', { name: 'Dateitypen' }).click()
+  await page.getByRole('button', { name: 'Arten' }).click()
   await page.getByRole('switch', { name: 'Audio' }).click()
   await expect(sound).toHaveCount(0)
   await expect(paper).toBeVisible()
-  await page.getByRole('button', { name: 'Dateitypen entfernen' }).click()
+  await page.getByRole('button', { name: 'Arten entfernen' }).click()
   await expect(sound).toBeVisible()
   await page.keyboard.press('Escape')
 
@@ -31,7 +31,7 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
   await expect(page.locator('[data-frame][data-now]')).toBeVisible()
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state)).toMatchObject({ mainView: 'documents', openPhoto: photo })
   const viewer = page.locator('[data-photo-viewer]')
-  await viewer.getByRole('button', { name: 'Zurück zu Dateien' }).click()
+  await viewer.getByRole('button', { name: 'Zurück zu Raster' }).click()
   await expect(viewer).toHaveCount(0)
   await expect(paper).toBeVisible()
   await page.getByRole('button', { name: `Vor zu ${name} Bild` }).click()
@@ -244,7 +244,7 @@ test('Eine Zeitangabe im Rezept öffnet einen Timer, der woanders weiterläuft, 
   await expect(box).toHaveCount(0)
   // the small button in front of it starts right away
   await timer.getByRole('button', { name: 'Timer starten' }).click()
-  await page.getByRole('button', { name: 'Zurück zu Dateien' }).click()
+  await page.getByRole('button', { name: 'Zurück zu Raster' }).click()
   await expect(time).toHaveCount(0)
   await expect(timer.getByRole('timer')).toHaveText(/^(20:00|19:5\d)$/)
   await timer.getByRole('button', { name: 'Pause' }).click()

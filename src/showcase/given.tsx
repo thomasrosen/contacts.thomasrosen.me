@@ -311,6 +311,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'doc/DocThumb#DocThumb': () => ({ m: mediaOf('doc-table'), className: 'h-40 w-32' }),
   'doc/FileTile#TileDefs': null,
   'doc/FileTile#FileTile': () => ({ m: mediaOf('doc-pdf') }),
+  'doc/FileTile#EventTile': (s) => ({ event: night(s) }),
+  'doc/Documents#KindOptions': null,
   'doc/PdfMap#PdfMap': null,
   'doc/PdfView#PdfView': () => ({ m: mediaOf('doc-pdf') }),
   'doc/PickSpot#PickSpot': null,

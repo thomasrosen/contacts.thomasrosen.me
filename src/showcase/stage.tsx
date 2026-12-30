@@ -24,7 +24,7 @@ export function Stage({ selection = { kind: 'none' }, children }: { selection?: 
   const ctx = useMemo<AppCtx>(
     () => ({
       doc: sync.doc, provider: sync.provider, status: sync.status, user: ME,
-      selection, select: nothing, history: selection.kind === 'none' ? [] : [selection], sheetSnap: 'half', setSheetSnap: nothing, clickThing: nothing, side: 'main',
+      selection, select: nothing, history: selection.kind === 'none' ? [] : [selection], sheetSnap: 'half', setSheetSnap: nothing, clickThing: nothing,
       view: 'all', setView: nothing, filter, setFilter,
       openCategories: nothing, openSocialServices: nothing, openRoles: nothing, openGenerations: nothing, switchUser: nothing,
       compact, listOpen: false, setListOpen: nothing, mainView: 'contacts', setMainView: nothing, openMap: nothing, openTree: nothing, openOrgChart: nothing,

@@ -89,8 +89,6 @@ type Persisted = {
   view: View
   filter: Filter
   /** desktop: the list next to the view has a search and filter of its own */
-  listView: View
-  listFilter: Filter
   /** the panel's way here, oldest first; the last entry is what it shows. Empty: closed. */
   history: Selection[]
   /** where the panel came back from, nearest first */
@@ -283,8 +281,6 @@ const defaults: Persisted = {
   lists: {},
   view: 'all',
   filter: EMPTY_FILTER,
-  listView: 'all',
-  listFilter: EMPTY_FILTER,
   history: [],
   ahead: [],
   sheetSnap: 'full',
@@ -494,7 +490,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, pilesFlat, photoPage, albumSort, recipeSort, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, pilesFlat, photoPage, albumSort, recipeSort, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -505,8 +501,6 @@ export const useUi = create<UiState>()(
         lists,
         view,
         filter: withoutFiles(filter),
-        listView,
-        listFilter,
         history,
         ahead,
         sheetSnap,
@@ -566,7 +560,7 @@ export const useUi = create<UiState>()(
         if (s.openPhoto && !s.past?.some((x) => x.photo !== undefined)) {
           s.past = [...(s.past ?? []), stepOf({ ...now, ...s, openPhoto: '' })]
         }
-        return { ...now, ...s, mapShow: { ...now.mapShow, ...s.mapShow }, filter: { ...now.filter, ...s.filter }, listFilter: { ...now.listFilter, sort: s.filter?.sort ?? 'name', ...s.listFilter } }
+        return { ...now, ...s, mapShow: { ...now.mapShow, ...s.mapShow }, filter: { ...now.filter, ...s.filter } }
       },
     },
   ),

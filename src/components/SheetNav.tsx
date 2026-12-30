@@ -334,7 +334,6 @@ export function SheetHeader({ className }: { className?: string }) {
 export function useShownPage({ doc, user, compact, mainView }: Pick<AppCtx, 'doc' | 'user' | 'compact' | 'mainView'>): Selection | null {
   const page = useUi((u) => u.page), id = resolveWho(doc, user)
   if (compact) return page
-  if (page?.kind === 'places') return null
   return page ?? (mainView === 'contacts' && id ? own(id) : null)
 }
 const owns = new Map<string, Selection>()

@@ -37,11 +37,11 @@ const KINDS: [SearchKind, ReactNode][] = [['person', <Users />], ['org', <Buildi
 const isPhoto = (m: Media) => !isDocument(m)
 const NONE: Media[] = []
 
-/** What the open view, or the list next to it, can be narrowed down by right now, for the window at the search. */
+/** What the open view can be narrowed down by right now, for the window at the search. */
 export function useViewChoices(): Entry[] {
-  const { doc, filter, setFilter, view, setView, side, mainView, compact } = useApp()
+  const { doc, filter, setFilter, view, setView, mainView, compact } = useApp()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
-  const here = side === 'list' ? 'list' : mainView, can = (f: ViewFilter) => VIEW_FILTERS[here].includes(f)
+  const here = mainView, can = (f: ViewFilter) => VIEW_FILTERS[here].includes(f)
   const trash = view === 'trash', options = useSlot((s) => s.options)
   const ofMedia = here === 'photos' || here === 'documents' || here === 'recipes' || here === 'notes'
   // what is typed has no say in it
@@ -117,8 +117,8 @@ export function useViewChoices(): Entry[] {
     out.push({ key: 'links', label: tr('common.connections'), icon: <Link />, list })
   }
   // on desktop it stands at the top of the list (ListPanel)
-  if (can('sort') && compact && side === 'main') out.push({ key: 'sort', label: tr('search.list-by'), icon: <ArrowUpDown />, list: (Object.keys(SORTS) as Sort[]).map((x) => ({ key: x, label: SORTS[x], on: x === sort, onPick: () => setFilter({ ...filter, sort: x }) })) })
-  if (side === 'main' && options) out.push({ key: 'options', label: options, icon: <Settings2 />, content: <OptionsSlot /> })
+  if (can('sort') && compact) out.push({ key: 'sort', label: tr('search.list-by'), icon: <ArrowUpDown />, list: (Object.keys(SORTS) as Sort[]).map((x) => ({ key: x, label: SORTS[x], on: x === sort, onPick: () => setFilter({ ...filter, sort: x }) })) })
+  if (options) out.push({ key: 'options', label: options, icon: <Settings2 />, content: <OptionsSlot /> })
   if (can('trash') && !trash && (ofMedia ? library().trash.length > 0 : trashFull(doc))) out.push({ key: 'trash', label: tr('search.trash'), icon: <Trash />, onPick: () => setView('trash') })
   return out
 }

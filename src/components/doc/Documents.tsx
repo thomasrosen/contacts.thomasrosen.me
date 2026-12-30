@@ -1,30 +1,27 @@
-import { locale, number, tr } from '@/i18n'
+import { number, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ChevronDown, ChevronRight, Files as FilesIcon, GridView, Loader, StickyNote } from '@/components/icons'
-import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
-import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
-import { docTitle, documents, guideOf, notes } from '@/model/documents'
-import { whenText, type EventInfo } from '@/model/events'
-import { others as othersOf, PARTS, type Part, type Topic } from '@/model/everything'
-import { idsIn, type Fact } from '@/model/facts'
-import { filteredIds, inPile, pictureIn, pileIn } from '@/model/filter'
-import { displayName, getThing, kindOf as thingKind, personSubInfo, resolveWho } from '@/model/ops'
+import { docTitle } from '@/model/documents'
+import { whenText } from '@/model/events'
+import { PARTS, type Part } from '@/model/everything'
+import { idsIn } from '@/model/facts'
+import { inPile, pictureIn, pileIn } from '@/model/filter'
+import { displayName, getThing, personSubInfo } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
-import { partsText, placeTitle, type PlaceInfo } from '@/model/places'
-import { getRoots, KIND, type YThing } from '@/model/schema'
-import { useUsageLoaded } from '@/model/usage'
+import { partsText, placeTitle } from '@/model/places'
 import { dayText } from '@/i18n/when'
-import { docKind, hasPicture, isNote, type DocKind, type Media } from '@/model/media'
-import { filteredMedia } from '@/model/mediaFilter'
-import { useManyPhotos, useVideos, withPhotos, type Shown } from '@/model/mediaMany'
-import { mediaOf, useMediaVersion } from '@/model/mediaStore'
+import { PART_NAMES, useFiles, useParts, type Entry } from '../everything'
+import { hasPicture, type DocKind, type Media } from '@/model/media'
+import type { Shown } from '@/model/mediaMany'
+import { mediaOf } from '@/model/mediaStore'
 import { heap, type Heap } from '@/model/piles'
-import { useInPile, usePile } from '@/model/stacked'
-import { searchTexts, textNow, useMediaTexts } from '@/model/mediaText'
+import { usePile } from '@/model/stacked'
+import { searchTexts, textNow } from '@/model/mediaText'
 import { forgetScroll, useKeptScroll, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
@@ -40,7 +37,6 @@ import { pick } from '../prints'
 import { addDocuments, pickDocuments, unhide } from './add'
 import { docFacts } from './DocThumb'
 import { FactSheet } from '../facts/FactSheet'
-import { sortItems } from '../ListPanel'
 import { noCallout, PersonContextMenu } from '../PersonActions'
 import { EventTile, FactTile, FileTile, PersonTile, PlaceTile, TileDefs, TopicTile } from './FileTile'
 
@@ -67,19 +63,8 @@ const GAP = 20
 /** the name in up to two lines, what is below it in up to two, and room */
 const WORDS = 118
 
-/** What each part of everything is called, over its tiles and at its switch. */
-export const PART_NAMES: Record<Part, string> = { person: tr('common.persons'), org: tr('common.orgs'), place: tr('common.places'), event: tr('common.events'), fact: tr('common.facts'), topic: tr('common.things'), recipe: tr('views.recipes'), note: tr('common.notes'), file: tr('common.files') }
-
-/** One tile of the grid: something of the address book, or a file (also on a stack). */
-type Tile =
-  | { part: 'person' | 'org'; id: string; t: YThing; name: string }
-  | { part: 'place'; id: string; place: PlaceInfo }
-  | { part: 'event'; id: string; event: EventInfo }
-  | { part: 'fact'; id: string; fact: Fact }
-  | { part: 'topic'; id: string; topic: Topic }
-  | { part: 'recipe' | 'note' | 'file'; id: string }
 /** A row of the grid: the name of a part with how many there are, or tiles side by side. */
-type Line = { head: Part; n: number; folded: boolean } | { tiles: Tile[] }
+type Line = { head: Part; n: number; folded: boolean } | { tiles: Entry[] }
 const HEAD = 60
 
 /**
@@ -98,51 +83,17 @@ const NONE: Shown[] = [], NO_HEAPS = new Map<string, Heap<Shown>>(), NO_STACKS =
 function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
   const { doc, user, filter, view } = useApp()
   const hidden = useUi((u) => u.docsHidden), signs = useFileSigns()
-  const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), texts = useMediaTexts()
   const trash = view === 'trash', by = useUi((u) => u.docsBy)
   // everything else there is: not among the notes, and not in a stack of files
-  const whole = !sheets && !pile, out = useUi((u) => u.partsHidden), folded = useUi((u) => u.partsFolded), counted = useUsageLoaded()
+  const whole = !sheets && !pile, out = useUi((u) => u.partsHidden), folded = useUi((u) => u.partsFolded)
   const { select, clickThing, selection } = useApp(), [fact, setFact] = useState('')
-  // older photos are not in memory: the server of this browser knows them
-  const photos = useManyPhotos(doc, sheets ? null : filter, trash, version), inside = useInPile(doc, pile)
-  const others = useMemo(() => {
-    // recipes have tiles of their own above the files
-    const list = filteredMedia(doc, filter, sheets ? notes(trash) : documents(trash).filter((m) => !isNote(m) && !(whole && guideOf(m)?.kind === 'recipe')))
-    return pile && !sheets ? list.filter((m) => inside?.has(m.id)) : list
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, filter, trash, version, media, texts, sheets, pile, inside, whole])
-  const all = useMemo(() => (sheets ? others : withPhotos(photos.list, others)), [sheets, others, photos.list])
-  const videos = useVideos(!sheets)
-  const kindOf = useCallback((m: Shown): DocKind => ('mime' in m ? docKind(m as Media) : videos?.has(m.id) ? 'video' : 'image'), [videos])
-  const list = useMemo(() => (hidden.length && !sheets ? all.filter((m) => !hidden.includes(kindOf(m))) : all), [all, hidden, sheets, kindOf])
-  const counts = useMemo(() => {
-    const n = new Map<DocKind, number>()
-    for (const m of all) n.set(kindOf(m), (n.get(kindOf(m)) ?? 0) + 1)
-    return n
-  }, [all, kindOf])
+  const { all, list, counts, inside, loading } = useFiles({ pile, sheets, whole })
   // a picture or words that are looked for have an order of their own, or few results
   const stacked = useStacked(true)[0] && !sheets && !trash && !pictureIn(filter), items = usePile(doc, pile, stacked, { files: true, by })
-  const wait = stacked && !items, busy = !sheets && (photos.busy || wait || (!!pile && !inside))
+  const wait = stacked && !items, busy = !sheets && (loading || wait || (!!pile && !inside))
   const { list: shown, heaps } = useMemo(() => (wait ? { list: NONE, heaps: NO_HEAPS } : items ? heap(list, items, NO_STACKS) : { list, heaps: NO_HEAPS }), [list, items, wait])
   const names = usePileNames(heaps)
-  /** What there is besides the files, as the search leaves it. */
-  const parts = useMemo(() => {
-    const found = new Map<Part, Tile[]>()
-    if (!whole) return found
-    const things = getRoots(doc).things, me = resolveWho(doc, user)
-    const contacts = sortItems(doc, filteredIds(doc, { ...filter, showOrgs: true }, { trash }).map((id) => ({ id, t: things.get(id)!, name: displayName(things.get(id)) })), filter.sort, me)
-    found.set('person', contacts.filter((x) => thingKind(x.t) === KIND.person).map((x) => ({ part: 'person', id: x.id, t: x.t, name: x.name })))
-    found.set('org', contacts.filter((x) => thingKind(x.t) === KIND.org).map((x) => ({ part: 'org', id: x.id, t: x.t, name: x.name })))
-    const { places, events, facts, topics } = othersOf(doc, filter, { trash })
-    found.set('place', places.map((place) => ({ part: 'place', id: place.id, place })))
-    found.set('event', events.map((event) => ({ part: 'event', id: event.id, event })))
-    found.set('fact', facts.map((fact) => ({ part: 'fact', id: fact.id, fact })))
-    found.set('topic', topics.map((topic) => ({ part: 'topic', id: topic.id, topic })))
-    found.set('recipe', filteredMedia(doc, filter, documents(trash).filter((m) => guideOf(m)?.kind === 'recipe')).map((m) => ({ part: 'recipe', id: m.id })))
-    found.set('note', filteredMedia(doc, filter, notes(trash)).map((m) => ({ part: 'note', id: m.id })))
-    return found
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, user, filter, trash, version, media, texts, whole, counted])
+  const parts = useParts(whole)
   const pictures = useMemo(() => list.filter((m) => !('mime' in m) || hasPicture(m as Media)).map((m) => m.id), [list])
   const things = filter.tokens.filter((t) => t.k === 'thing').map((t) => t.id)
   const query = [filter.query, ...filter.tokens.filter((t) => t.k === 'text').map((t) => t.id)].join(' ').trim()
@@ -158,10 +109,10 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
   const columns = columnsIn(width), side = (width - GAP * (columns - 1)) / columns
   /** All rows from top to bottom, and where those of the files begin. */
   const { lines, filesAt } = useMemo(() => {
-    const lines: Line[] = [], rowsOf = (tiles: Tile[]) => {
+    const lines: Line[] = [], rowsOf = (tiles: Entry[]) => {
       for (let i = 0; i < tiles.length; i += columns) lines.push({ tiles: tiles.slice(i, i + columns) })
     }
-    const files: Tile[] = shown.map((x) => ({ part: 'file', id: x.id }))
+    const files: Entry[] = shown.map((x) => ({ part: 'file', id: x.id }))
     if (!whole) {
       rowsOf(files)
       return { lines, filesAt: 0 }
@@ -301,41 +252,32 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
           </Empty>
         )}
       </div>
-      {!sheets && (whole || counts.size + hidden.length > 1) && <FilterOptions title={tr('everything.kinds')}>
-        {whole && <PartSwitches counts={new Map(PARTS.map((p) => [p, parts.get(p)?.length ?? 0]))} />}
-        <FilterGroup title={whole ? tr('common.files') : undefined}>
-          {KINDS.filter(({ kind }) => counts.has(kind) || hidden.includes(kind)).map(({ kind, label }) => (
-            <SwitchRow
-              key={kind}
-              label={label}
-              extra={<span className="text-xs text-muted-foreground tabular-nums">{(counts.get(kind) ?? 0).toLocaleString(locale)}</span>}
-              checked={!hidden.includes(kind)}
-              onChange={(on) => useUi.getState().set({ docsHidden: on ? hidden.filter((k) => k !== kind) : [...hidden, kind], docScroll: 0 })}
-            />
-          ))}
-        </FilterGroup>
-      </FilterOptions>}
+      {!sheets && (whole || counts.size + hidden.length > 1) && <KindOptions parts={whole ? new Map(PARTS.map((p) => [p, parts.get(p)?.length ?? 0])) : undefined} files={counts} />}
       <DropFrame label={over ? tr('common.drop-here') : ''} icon={<FilesIcon />} className="z-30" />
       {fact && <FactSheet title={tr('common.fact')} ids={[fact]} onClose={() => setFact('')} />}
     </div>
   )
 }
 
-/** What list and grid show besides files: one switch each, for what there is or what is left out. */
-export function PartSwitches({ counts }: { counts: Map<Part, number> }) {
-  const out = useUi((u) => u.partsHidden)
+/** What list and grid leave out, in the window of the search: a switch for each part that is there, and for each kind of file. `parts`: none where only files are shown. */
+export function KindOptions({ parts, files }: { /** how many there are of each */ parts?: Map<Part, number>; files: Map<DocKind, number> }) {
+  const out = useUi((u) => u.partsHidden), hidden = useUi((u) => u.docsHidden)
+  const count = (n: number) => <span className="text-xs text-muted-foreground tabular-nums">{number(n)}</span>
   return (
-    <FilterGroup>
-      {PARTS.filter((p) => p !== 'file' && (counts.get(p) || out.includes(p))).map((p) => (
-        <SwitchRow
-          key={p}
-          label={PART_NAMES[p]}
-          extra={<span className="text-xs text-muted-foreground tabular-nums">{number(counts.get(p) ?? 0)}</span>}
-          checked={!out.includes(p)}
-          onChange={(on) => useUi.getState().set({ partsHidden: on ? out.filter((x) => x !== p) : [...out, p] })}
-        />
-      ))}
-    </FilterGroup>
+    <FilterOptions title={tr('everything.kinds')}>
+      {parts && (
+        <FilterGroup>
+          {PARTS.filter((p) => p !== 'file' && (parts.get(p) || out.includes(p))).map((p) => (
+            <SwitchRow key={p} label={PART_NAMES[p]} extra={count(parts.get(p) ?? 0)} checked={!out.includes(p)} onChange={(on) => useUi.getState().set({ partsHidden: on ? out.filter((x) => x !== p) : [...out, p] })} />
+          ))}
+        </FilterGroup>
+      )}
+      <FilterGroup title={parts ? tr('common.files') : undefined}>
+        {KINDS.filter(({ kind }) => files.has(kind) || hidden.includes(kind)).map(({ kind, label }) => (
+          <SwitchRow key={kind} label={label} extra={count(files.get(kind) ?? 0)} checked={!hidden.includes(kind)} onChange={(on) => useUi.getState().set({ docsHidden: on ? hidden.filter((k) => k !== kind) : [...hidden, kind], docScroll: 0 })} />
+        ))}
+      </FilterGroup>
+    </FilterOptions>
   )
 }
 

@@ -39,7 +39,7 @@ export function AddItems({ into }: { /** the areas what is new goes to; none: th
   const inAreas = <T,>(f: () => T) => (ids.length ? intoAreas(doc, ids, f) : f())
   const thing = (kind: string) => () => {
     // a filtered list would not show it
-    useUi.getState().set({ view: 'all', listView: 'all' })
+    useUi.getState().set({ view: 'all' })
     const id = inAreas(() => createThing(doc, user, kind))
     useUi.getState().set({ editThing: id })
     select({ kind: 'things', ids: [id] })

@@ -19260,33 +19260,6 @@
       "fr-FR": "Pas encore de lieux",
       "it-IT": "Ancora nessun luogo"
     },
-    "placesList.n-places": {
-      "de-DE": {
-        "one": "{n} Ort",
-        "other": "{n} Orte"
-      },
-      "en-GB": {
-        "one": "{n} place",
-        "other": "{n} places"
-      },
-      "cs-CZ": {
-        "one": "{n} místo",
-        "few": "{n} místa",
-        "other": "{n} míst"
-      },
-      "es-ES": {
-        "one": "{n} lugar",
-        "other": "{n} lugares"
-      },
-      "fr-FR": {
-        "one": "{n} lieu",
-        "other": "{n} lieux"
-      },
-      "it-IT": {
-        "one": "{n} luogo",
-        "other": "{n} luoghi"
-      }
-    },
     "placesList.save-as-place": {
       "de-DE": "Als Ort speichern",
       "en-GB": "Save as Place",

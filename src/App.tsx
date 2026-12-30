@@ -663,7 +663,6 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     sheetSnap,
     setSheetSnap,
     clickThing,
-    side: 'main',
     view,
     setView,
     filter,

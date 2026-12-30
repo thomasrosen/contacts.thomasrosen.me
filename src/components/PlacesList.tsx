@@ -1,5 +1,5 @@
 import { GlassGroup } from '@/components/glass/GlassButton'
-import { locale, number, tr } from '@/i18n'
+import { number, tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { CircleX, MapPinPlus, Search } from '@/components/icons'
@@ -18,11 +18,9 @@ import { collator, displayName, kindOf } from '@/model/ops'
 import { allPlaces, createPlace, orgMark, parseGeo, partsText, placeMark, placeTitle } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { selectionKey, useUi } from '@/state/ui'
-import { ListHeader } from './MainViewSwitch'
 import { requestMapCamera } from './mapCamera'
 import { MediaCrop } from './photo/MediaView'
 import { MarkTile } from './PlaceParts'
-import { TopFade } from './TopFade'
 
 type Entry = { key: string; title: string; sub: string; town: string; mark: string; open: Selection; at?: LngLat }
 type Suggestion = { key: string; at: LngLat; photos: Media[] }
@@ -160,25 +158,6 @@ function Field({ query, onChange, flat, className }: { /** in a page, not above 
         </button>
       )}
     </GlassGroup>
-  )
-}
-
-/** Desktop: next to the map, where the other views have the contacts. */
-export function PlacesPanel() {
-  const { doc } = useApp()
-  const [query, setQuery] = useState('')
-  useDocVersion(doc, { throttleMs: 1000 })
-  const n = allPlaces(doc).length
-  return (
-    <div className="relative flex h-full flex-col bg-(--ground) text-sidebar-foreground [--ground:var(--sidebar)] [--head:4rem]">
-      <div className="absolute inset-x-0 top-0 z-30 grid gap-2.5 px-3 pt-2 pb-3">
-        <TopFade className="-z-1 h-full" />
-        <ListHeader title={tr('placesList.n-places', { n: n.toLocaleString(locale) })} />
-      </div>
-      <Places query={query} className="pt-(--head) pb-20" />
-      <TopFade from="bottom" className="z-10 h-14" />
-      <Field query={query} onChange={setQuery} className="absolute inset-x-3 bottom-3 z-20" />
-    </div>
   )
 }
 
