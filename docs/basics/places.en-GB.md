@@ -1,10 +1,10 @@
 ---
-about: What a place is, how addresses become places, labels and location of places and what the map shows.
+about: What a place is, how addresses become places, and their labels and location.
 words: map, place, address, location, street, town, city, postcode, state, country, label, sightseeing, radius, position, coordinates, Google Maps, OpenStreetMap
 tools: create_place, change_place, merge_places, get, add_fields, change_field
-see: types, life-story, labels, tidy-up, map-sheets, map-move
+see: map, types, life-story, labels, tidy-up
 ---
-# Places and Map
+# Places
 
 A place is a house, a street, a postcode, a town, a state or a country. Or a point with its own name, like a viewpoint. The café there is an organisation with that address.
 
@@ -27,18 +27,6 @@ Changing an address doesn’t rename a place: the address then lies in another o
 Every place can have [labels](help:labels), such as “Sightseeing”, plus a location and notes. They stay with the place, even when no address lies in it any more. The notifications then offer to delete it.
 
 Every address has a location too: “Edit”, then “Add Field” > “Location” on the address. For an address with a house number it holds for everyone in that house.
-
-## On the map
-
-- People and places are round, organisations square, photos lie where they were taken
-- Places and organisations have the colour and symbol of their label, or their picture. For places: a linked photo without people
-- The name is to the right if there is room
-- A tap makes it a large pin whose tip shows the exact spot
-- What overlaps becomes a group. A tap moves closer
-- Right-click or long-press > “Show All” shows everything within a radius, also as a filter
-- Choose what to see in the search field
-
-Pale, dashed places are only roughly there. “Move” sets the exact spot.
 
 ## Adding places
 

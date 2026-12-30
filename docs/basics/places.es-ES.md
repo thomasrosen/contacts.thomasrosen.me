@@ -1,10 +1,10 @@
 ---
-about: Qué es un lugar, cómo surgen de las direcciones, sus categorías y ubicación y qué muestra el mapa.
+about: Qué es un lugar, cómo surgen de las direcciones, sus categorías y su ubicación.
 words: mapa, lugar, dirección, ubicación, calle, ciudad, pueblo, código postal, estado, región, país, categoría, sightseeing, radio, posición, coordenadas, Google Maps, OpenStreetMap
 tools: create_place, change_place, merge_places, get, add_fields, change_field
-see: types, life-story, labels, tidy-up, map-sheets, map-move
+see: map, types, life-story, labels, tidy-up
 ---
-# Lugares y mapa
+# Lugares
 
 Un lugar es una casa, una calle, un código postal, una ciudad, una región o un país. O un punto con nombre propio, como un mirador. El café que hay ahí es una organización con esa dirección.
 
@@ -27,18 +27,6 @@ Cambiar una dirección no renombra un lugar: la dirección pasa a estar en otro.
 Cada lugar puede tener [categorías](help:labels), como “Sightseeing”, además de ubicación y notas. Se quedan en el lugar aunque ya no haya ninguna dirección. Las notificaciones ofrecen entonces eliminarlo.
 
 Las direcciones también tienen ubicación: “Editar”, luego “Añadir campo” > “Ubicación”. Con número de casa, vale para todos los de esa casa.
-
-## En el mapa
-
-- Las personas y los lugares son redondos, las organizaciones cuadradas, las fotos están donde se hicieron
-- Los lugares y las organizaciones tienen el color y el símbolo de su categoría, o su imagen. En los lugares es una foto vinculada sin personas
-- El nombre está a la derecha mientras haya sitio
-- Al tocarlo se convierte en un alfiler grande cuya punta señala el punto exacto
-- Lo que se solapa forma un grupo. Al tocarlo, se acerca
-- Clic derecho o pulsación larga > “Mostrar todo” muestra lo que hay en un radio, también como filtro
-- En el campo de búsqueda eliges qué ver
-
-Los lugares pálidos y discontinuos solo están ahí aproximadamente. “Mover” fija el punto exacto.
 
 ## Añadir lugares
 

@@ -22,12 +22,13 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Fakten](basics/facts.de-DE.md): Kurze Sätze über jemanden oder etwas, für alles ohne eigenes Feld.
 - [Fotos und Dateien in Bereichen](basics/area-files.de-DE.md): Fotos und Dateien in Bereichen: wohin neue kommen, das Quadrat daran, in einen weiteren Bereich legen, Dateien hineinziehen.
 - [Graph](basics/graph.de-DE.md): Der Graph: was er außer Personen zeigt (Fotos, Dateien, Notizen, Termine, Orte, Fakten, Dinge), wie es verbunden ist und was Personen näher zusammenrückt.
+- [Auf der Karte](basics/map.de-DE.md): Was auf der Karte steht: Bilder von Personen, Zeichen von Orten und Organisationen, kleine Punkte, Gruppen und Umkreis.
 - [Karte bewegen](basics/map-move.de-DE.md): Die Karte schieben, zoomen, drehen und kippen, mit Trackpad, Maus und Fingern, und darauf auswählen.
 - [Kategorien](basics/labels.de-DE.md): Eigene Kategorien für Verbindungen, Personen, Organisationen, Orte, Fotos, Dateien und Adressen, und was sie bewirken.
 - [Lebenslauf und Listen](basics/life-story.de-DE.md): Was die Adressen einer Person bedeuten, ihr Lebenslauf und ihre Listen von Orten neben der Karte.
 - [Notizen](basics/notes.de-DE.md): Notizen an allem, auch an einer einzelnen Stelle in einem Bild, Text oder Ton.
 - [Organigramme](basics/org-charts.de-DE.md): Wie Organisationen zusammengehören, mit Unterorganisationen, Abteilungen und Leitung.
-- [Orte und Karte](basics/places.de-DE.md): Was ein Ort ist, wie aus Adressen Orte werden, Kategorien und Standort von Orten und was die Karte zeigt.
+- [Orte](basics/places.de-DE.md): Was ein Ort ist, wie aus Adressen Orte werden, dazu ihre Kategorien und ihr Standort.
 - [Personen und Organisationen](basics/people.de-DE.md): Welche Felder es gibt und wie man richtig ändert, was nicht mehr stimmt.
 - [Quellen](basics/sources.de-DE.md): Woher eine Angabe stammt und wie man das festhält.
 - [Stammbaum und Verwandtschaft](basics/family.de-DE.md): Wie Stammbäume entstehen und woher die App weiß, wer wie verwandt ist.

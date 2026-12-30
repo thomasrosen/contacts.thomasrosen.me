@@ -6,7 +6,7 @@ import { addressTypeOf, adrPeriod, categoryOf, collator, dateVal, dateWithLabel,
 import { orgsAbove } from './orgTree'
 import { comparePeriods, formatPeriod, parseApprox, parsePartialDate, periodSortKey, type PartialDate } from './period'
 import { linkedPlace, labelKey, orgAddress, orgOf, personLabels } from './places'
-import { KIND, type YProp } from './schema'
+import { KIND, type YProp, type YThing } from './schema'
 import { wordText } from './words'
 
 /*
@@ -96,15 +96,26 @@ const HOME = /^(privat|home|zu ?hause|wohnung)$/i
 /** An address without a label, or with one of a phone's, is where they live. */
 const isHome = (type: AddressType, label: string) => type === 'home' || (!type && (!label || HOME.test(label)))
 
-/** Of a person's addresses the one where they live and the one where they work now; the latest when there are several. */
-export function homeAndWork(doc: Y.Doc, all: YProp[]): { home?: YProp; work?: YProp } {
+/** Those that hold now, the latest first. */
+function holding(doc: Y.Doc, all: YProp[]) {
   const today = new Date().toISOString().slice(0, 10)
-  const now = all
+  return all
     .map((p, i) => ({ p, i, type: addressTypeOf(doc, p.get('label')), start: str(p, 'start').replace(/-XX.*$/, '') }))
     .filter((x) => !propEnded(x.p) && !(x.start > today.slice(0, x.start.length)))
     .sort((a, b) => (a.start === b.start ? b.i - a.i : a.start < b.start ? 1 : -1))
+}
+/** Of a person's addresses the one where they live and the one where they work now; the latest when there are several. */
+export function homeAndWork(doc: Y.Doc, all: YProp[]): { home?: YProp; work?: YProp } {
+  const now = holding(doc, all)
   const home = now.find((x) => isHome(x.type, str(x.p, 'label'))) ?? now.find((x) => !x.type)
   return { home: home?.p, work: now.find((x) => x.type === 'work')?.p }
+}
+/** Every address where a person lives or works now; none once they have died. */
+export function currentAddresses(doc: Y.Doc, person: YThing | undefined): Set<YProp> {
+  const died = dateWithLabel(person, 'Todestag')?.[1], all = propsOf(person, 'adr').map(([, p]) => p)
+  if (died && propValue(died).trim()) return new Set()
+  const { home } = homeAndWork(doc, all)
+  return new Set([...holding(doc, all).filter((x) => x.type === 'work' || isHome(x.type, str(x.p, 'label'))).map((x) => x.p), ...(home ? [home] : [])])
 }
 
 // ---------------------------------------------------------------- all of it

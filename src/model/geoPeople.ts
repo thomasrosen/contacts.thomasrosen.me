@@ -4,14 +4,15 @@ import { builtIn } from './countries'
 import { geoEntry } from './geoCache'
 import { exactTarget, PLACE_FACETS, targetOf, targetsOf, type GeoEntry, type GeoKind, type GeoTarget, type LngLat } from './geoData'
 import { hasPlace } from './geoFetch'
+import { currentAddresses } from './life'
 import { addressTypeOf, displayName, endedBy, getThing, isPlaceLink, kindOf, liveThings, propsOf, propValue, val } from './ops'
 import { categoriesOf, formatGeo, linkedPlace, parseGeo, partsText, placeTitle, whereIs, type PlaceInfo } from './places'
 import { KIND, type YProp, type YThing } from './schema'
 
 /** A spot on the map with the people (and organisations) whose addresses are there. `place`: set by somebody, else `target` is what it shows. */
-export type MapPlace = { key: string; at: LngLat; name: string; place?: string; target?: GeoTarget; ids: string[] }
+export type MapPlace = { key: string; at: LngLat; name: string; place?: string; target?: GeoTarget; ids: string[]; /** the addresses of people that are there; `now`: they live or work there */ adrs: { id: string; prop: YProp; now: boolean }[] }
 /** An organisation, exactly where it is. */
-export type OrgSpot = { id: string; at: LngLat; name: string; /** only roughly there */ rough: boolean; past: boolean }
+export type OrgSpot = { id: string; /** as of a MapPlace */ key: string; at: LngLat; name: string; /** only roughly there */ rough: boolean; past: boolean }
 
 /**
  * The most exact place of an address that the map knows (house, street, area, town, country).
@@ -65,7 +66,7 @@ export function peoplePlaces(doc: Y.Doc, ids: Iterable<string>) {
   let unplaced = 0
   for (const id of ids) {
     const t = getThing(doc, id), org = kindOf(t) === KIND.org
-    const categories = org ? categoriesOf(doc, t) : []
+    const categories = org ? categoriesOf(doc, t) : [], current = org ? undefined : currentAddresses(doc, t)
     for (const [, prop] of propsOf(t, 'adr')) {
       // hundreds of places somebody was at would bury the map under one face: the organisation is there itself
       if (addressTypeOf(doc, prop.get('label')) === 'wish' || (!org && prop.get('org') && isPlaceLink(doc, prop))) continue
@@ -74,11 +75,12 @@ export function peoplePlaces(doc: Y.Doc, ids: Iterable<string>) {
       if (!spot || spot === 'unknown') continue
       const { key, at, name, place, target } = spot
       if (org && spot.kind === 'house') {
-        spots.push({ id, at, name: displayName(t), rough: spot.rough, past: endedBy(String(prop.get('end') ?? '')) || (categories.length > 0 && categories.every((c) => c.past)) })
+        spots.push({ id, key, at, name: displayName(t), rough: spot.rough, past: endedBy(String(prop.get('end') ?? '')) || (categories.length > 0 && categories.every((c) => c.past)) })
         continue
       }
-      const p = places.get(key) ?? { key, at, name, ...(place ? { place } : { target }), ids: [] }
+      const p = places.get(key) ?? { key, at, name, ...(place ? { place } : { target }), ids: [], adrs: [] }
       if (!p.ids.includes(id)) p.ids.push(id)
+      if (current) p.adrs.push({ id, prop, now: current.has(prop) })
       places.set(key, p)
     }
   }
