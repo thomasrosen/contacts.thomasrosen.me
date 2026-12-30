@@ -7,8 +7,8 @@ see: places, select, map-sheets
 
 | Chceš | Trackpad | Myš | Telefon |
 | --- | --- | --- | --- |
-| posunout | dva prsty, nebo táhnout | táhnout | jeden prst |
-| přiblížit | dva prsty od sebe, nebo Shift a dva prsty nahoru a dolů | kolečko | dva prsty od sebe |
+| posunout | táhnout | táhnout | jeden prst |
+| přiblížit | dva prsty nahoru a dolů, nebo od sebe | kolečko | dva prsty od sebe |
 | otočit | otočit dvěma prsty | Option (Alt) a táhnout do strany | otočit dvěma prsty |
 | naklonit (3D) | Option (Alt) a dva prsty nahoru a dolů | Option (Alt) a táhnout nahoru | dva prsty nahoru |
 | vybrat | Shift a táhnout | stejně | dlouze podržet |

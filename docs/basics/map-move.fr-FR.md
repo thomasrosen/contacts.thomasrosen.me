@@ -7,8 +7,8 @@ see: places, select, map-sheets
 
 | Tu veux | Trackpad | Souris | Téléphone |
 | --- | --- | --- | --- |
-| déplacer | deux doigts, ou glisser | glisser | un doigt |
-| zoomer | écarter deux doigts, ou Maj et deux doigts de haut en bas | molette | écarter deux doigts |
+| déplacer | glisser | glisser | un doigt |
+| zoomer | deux doigts de haut en bas, ou les écarter | molette | écarter deux doigts |
 | tourner | tourner deux doigts | Option (Alt) et glisser de côté | tourner deux doigts |
 | incliner (3D) | Option (Alt) et deux doigts de haut en bas | Option (Alt) et glisser vers le haut | deux doigts vers le haut |
 | sélectionner | Maj et glisser | pareil | appui long |

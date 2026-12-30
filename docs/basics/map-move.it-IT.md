@@ -7,8 +7,8 @@ see: places, select, map-sheets
 
 | Vuoi | Trackpad | Mouse | Telefono |
 | --- | --- | --- | --- |
-| spostare | due dita, o trascinare | trascinare | un dito |
-| ingrandire | allargare due dita, o Maiusc e due dita su e giù | rotella | allargare due dita |
+| spostare | trascinare | trascinare | un dito |
+| ingrandire | due dita su e giù, o allargarle | rotella | allargare due dita |
 | ruotare | ruotare due dita | Opzione (Alt) e trascinare di lato | ruotare due dita |
 | inclinare (3D) | Opzione (Alt) e due dita su e giù | Opzione (Alt) e trascinare in alto | due dita in alto |
 | selezionare | Maiusc e trascinare | uguale | tenere premuto |

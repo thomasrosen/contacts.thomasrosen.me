@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.15.2
+  summary:
+    de-DE: Scrollen zoomt die Karte wieder, mit dem Mausrad und mit zwei Fingern auf dem Trackpad.
+    en-GB: Scrolling zooms the map again, with the mouse wheel and with two fingers on the trackpad.
+    cs-CZ: Posouvání kolečkem myši i dvěma prsty na trackpadu mapu zase přibližuje a oddaluje.
+    es-ES: Desplazarse con la rueda del ratón o con dos dedos en el trackpad vuelve a ampliar y reducir el mapa.
+    fr-FR: Faire défiler avec la molette ou avec deux doigts sur le trackpad zoome de nouveau sur la carte.
+    it-IT: Scorrere con la rotella del mouse o con due dita sul trackpad ingrandisce e riduce di nuovo la mappa.
+  changes:
+    - area: map
+      text:
+        de-DE: Zum Verschieben ziehst du die Karte. Drehen mit zwei Fingern und Kippen mit der Wahltaste (Alt) bleiben.
+        en-GB: To move the map, drag it. Turning with two fingers and tilting with Option (Alt) stay.
+        cs-CZ: Mapu posuneš tažením. Otáčení dvěma prsty a naklánění s klávesou Option (Alt) zůstávají.
+        es-ES: Para mover el mapa, arrástralo. Girar con dos dedos e inclinar con Opción (Alt) siguen igual.
+        fr-FR: Pour déplacer la carte, fais-la glisser. Tourner avec deux doigts et incliner avec Option (Alt) restent.
+        it-IT: Per spostare la mappa, trascinala. Ruotare con due dita e inclinare con Opzione (Alt) restano.
+
 - version: 2.15.1
   summary:
     de-DE: Die große Nadel auf der Karte ist jetzt aus einem Stück, in der vollen Farbe ihrer Kategorie.

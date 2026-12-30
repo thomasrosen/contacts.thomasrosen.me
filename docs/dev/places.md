@@ -57,7 +57,7 @@ Umrisse und Stellen von Adressen (Land, Ort, Straße, Haus) kommen von OpenStree
 Was noch nicht gesucht wurde, steht ungefähr da, auch ganz ohne Netz: `src/model/countries.json` (Natural Earth, 30 KB, gebaut mit `scripts/countries.py`) hat die Mitte jedes Landes, die Hauptstädte und einige große Städte, mit ihren Namen auf Deutsch, Englisch und in der Landessprache. `placeOf` (`geoPeople.ts`) nimmt sie nur, wenn die Karte nichts Genaueres weiß (`rough`); solche Adressen zählt der Knopf auf der Karte weiter als „ohne genaue Stelle“. Steht kein Land dabei, zählen nur deutsche Städte.
 
 Bewegen ([Hilfe](../basics/map-move.de-DE.md)): Ziehen, Mausrad und Finger auf dem Bildschirm macht MapLibre, das Trackpad `src/components/mapGestures.ts`:
-- Ein Trackpad schickt dieselben Ereignisse wie ein Mausrad. `isMouseWheel` unterscheidet sie an der Größe der Schritte
+- Ein Trackpad schickt dieselben Ereignisse wie ein Mausrad. `isMouseWheel` unterscheidet sie an der Größe der Schritte. Beide zoomen, aber nur auf dem Trackpad dreht und kippt Scrollen mit Alt
 - Drehen mit zwei Fingern meldet nur Safari einer Seite (`gesturechange`). In der Desktop-App erfährt es das Fenster (`rotate-gesture` von Electron) und gibt es weiter (`onRotate` in `src/desktop/bridge.ts`)
 - `moveend` kommt dabei mit jedem Bild. Wer nur am Ende etwas tun will, fragt `goesOn`
 - Alt und Ziehen wird für MapLibre ein Ziehen mit Strg (`WorldMap.tsx`). `data-alt-drag` sagt `Picking.tsx`, dass nur ein Klick mit Alt das Menü öffnet

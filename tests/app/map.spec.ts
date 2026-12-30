@@ -192,7 +192,7 @@ test('In einer Gruppe ist nur markiert, wer ausgewählt ist, und niemand, wenn m
   await expect(page.getByRole('button', { name: '4 ausgewählt' })).toBeVisible()
 })
 
-test('Trackpad: zwei Finger schieben und drehen die Karte, mit Alt kippt sie, und Alt mit Klick bleibt das Menü', async ({ page, isMobile }) => {
+test('Trackpad: Scrollen zoomt, zwei Finger drehen die Karte, Ziehen schiebt sie, mit Alt kippt sie, und Alt mit Klick bleibt das Menü', async ({ page, isMobile }) => {
   test.skip(isMobile, 'kein Trackpad')
   const at = somewhere()
   const { ids } = await people([{ name: 'Anna', spot: at }])
@@ -210,12 +210,21 @@ test('Trackpad: zwei Finger schieben und drehen die Karte, mit Alt kippt sie, un
 
   // what a trackpad sends: 3 for each px
   const wheel = (init: { deltaX: number; deltaY: number; altKey?: boolean; shiftKey?: boolean }) => page.evaluate(([x, y, init]) => document.elementFromPoint(x, y)!.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: x, clientY: y, ...init })), [x, y, init] as const)
-  await wheel({ deltaX: 30, deltaY: -20 })
+  await wheel({ deltaX: 0, deltaY: -70 })
+  await expect.poll(async () => (await cam()).zoom).toBeCloseTo(11.5, 1)
+  await wheel({ deltaX: 0, deltaY: 70 })
+  await expect.poll(async () => (await cam()).zoom).toBeCloseTo(11, 1)
+  // what is below the pointer stays there
+  await expect.poll(async () => Math.round((await where()).x - start.x)).toBe(0)
+  await page.mouse.down()
+  await page.mouse.move(x - 30, y + 20, { steps: 4 })
+  await page.waitForTimeout(200) // held still, so that it does not glide on
+  await page.mouse.up()
   await expect.poll(async () => Math.round((await where()).x - start.x)).toBe(-30)
   expect(Math.round((await where()).y - start.y)).toBe(20)
-  expect((await cam()).zoom).toBeCloseTo(11, 2)
+  expect((await cam()).zoom).toBeCloseTo(11, 1)
 
-  // with Shift they zoom, also where the Mac makes sideways of it, and with Alt they turn and tilt
+  // with Shift too, also where the Mac makes sideways of it, and with Alt they turn and tilt
   await wheel({ deltaX: 0, deltaY: -70, shiftKey: true })
   await expect.poll(async () => (await cam()).zoom).toBeCloseTo(11.5, 1)
   await wheel({ deltaX: 70, deltaY: 0, shiftKey: true })
