@@ -14,7 +14,7 @@ Accanto a ogni inserimento e accanto al nome c’è un quadratino del colore del
 - Chi vede più aree di un inserimento lo vede una volta, e una modifica vale in tutte. Chi ne vede una sola lo modifica solo lì. Allora le altre persone lo vedono due volte.
 - Un solo numero di telefono in un’area dove il nome non c’è mostra lì la persona senza nome.
 - Chi è in una sola area non vede quadratini.
-- Più di uno alla volta: seleziona le persone (pressione prolungata, Comando e clic, oppure trascina un rettangolo con il mouse nel grafo). Il loro menu ha “Aggiungi a un’area” con tutte le aree e “Nuova area”.
+- Più di uno alla volta: seleziona le persone (pressione prolungata, Comando e clic, oppure trascina un rettangolo con il mouse nel grafo, nell’albero genealogico e nell’organigramma, sulla mappa con Maiusc). Il loro menu ha “Aggiungi a un’area” con tutte le aree e “Nuova area”.
 
 Un’IA chiede con `get_areas_of` dove si trova qualcosa e lo cambia con `add_to_area` e `take_out_of_area`: senza `field` per tutto ciò che è inserito al riguardo, con `field` per un inserimento.
 

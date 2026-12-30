@@ -16,6 +16,7 @@ import { SwitchRow } from './calendar/setting-row'
 import { filterActive, filteredIds } from '@/model/filter'
 import { controlColumn, toolbarRight } from './MainViewSwitch'
 import { FilterGroup, FilterOptions, OptionText } from './Search'
+import { Choosing } from './Choosing'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
 import { orgFocus } from './treeFocus'
@@ -53,7 +54,7 @@ export function OrgChart() {
 
   const chartId = chart?.id ?? ''
   const save = useCallback((c: Cam) => saveCamera({ ...c, chart: chartId }), [chartId])
-  const { ref, size, animate, setCam, view, centre, showRect, zoomAt, cancel, transform, handlers } = usePanZoom(useUi.getState().orgCamera, save)
+  const { ref, markRef, size, animate, setCam, view, centre, showRect, zoomAt, cancel, transform, handlers } = usePanZoom(useUi.getState().orgCamera, save)
 
   /** All of it; `readable`: not smaller than can be read, then from the top. */
   const fit = (animated = true, readable = false) => {
@@ -116,6 +117,7 @@ export function OrgChart() {
       onOpen={cancel}
     >
       <div ref={ref} className="relative h-full w-full touch-none overflow-clip select-none" {...handlers}>
+        <Choosing ref={markRef} />
         {layout ? (
           <div className={cn('absolute top-0 left-0 origin-top-left', animate && 'transition-transform duration-500 ease-out')} style={{ transform, width: layout.width, height: layout.height }}>
             <Lines paths={layout.paths} width={layout.width} height={layout.height} />

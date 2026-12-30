@@ -17,7 +17,7 @@ En el campo de búsqueda, en “Visualización” > “Áreas”, cada área se 
 
 Arrastra con el ratón sobre el fondo: aparece un rectángulo y queda seleccionado todo lo que hay dentro. Con Mayúsculas o Comando se añade a la selección. Al soltar se abre el menú para todo, con “Añadir a un área” y “Área nueva”. En el móvil: mantén pulsado.
 
-El encuadre lo mueves con dos dedos, la rueda del ratón o el botón central.
+Funciona igual en árboles genealógicos y organigramas. Allí mueves el encuadre con dos dedos, la rueda del ratón o el botón central. En el mapa el ratón mueve el mapa: allí arrastras el rectángulo manteniendo Mayúsculas.
 
 ## Lo que no se puede
 

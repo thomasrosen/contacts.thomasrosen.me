@@ -17,7 +17,7 @@ Ve vyhledávacím poli pod „Možnosti zobrazení“ > „Oblasti“ lze každo
 
 Táhni myší po pozadí: vznikne obdélník a všichni v něm jsou vybraní. S klávesou Shift nebo Command se k výběru přidají. Po puštění se otevře nabídka pro všechny, s „Přidat do oblasti“ a „Nová oblast“. Na telefonu: dlouze podrž.
 
-Výřez posouváš dvěma prsty, kolečkem myši nebo prostředním tlačítkem.
+Stejně to jde v rodokmenech a organizačních schématech. Výřez tam posouváš dvěma prsty, kolečkem myši nebo prostředním tlačítkem. Na mapě myš posouvá mapu: tam táhneš obdélník se stisknutým Shiftem.
 
 ## Co nejde
 

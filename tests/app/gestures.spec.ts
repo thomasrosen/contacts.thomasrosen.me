@@ -87,6 +87,32 @@ for (const view of ['tree', 'orgs'] as const)
       await zoomed(moved, 2)
     })
 
+    test('Maus: Ein Rechteck auf dem Hintergrund wählt aus, die mittlere Taste schiebt', async ({ page, isMobile }) => {
+      test.skip(isMobile)
+      const { area, at, still } = await open(page)
+      const before = await still()
+      const who = (await area.locator('[data-person]').first().boundingBox())!
+      await page.mouse.move(at.x, at.y)
+      await page.mouse.down()
+      await page.mouse.move(who.x + who.width / 2 + (who.x > at.x ? 8 : -8), who.y + who.height / 2 + (who.y > at.y ? 8 : -8), { steps: 6 })
+      await expect(page.locator('[data-slot=choosing]')).toBeVisible()
+      await page.mouse.up()
+      await expect(page.locator('[data-slot=choosing]')).toBeHidden()
+      await expect(page.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' })).toBeVisible()
+      await expect(page.getByText(/^\d+ ausgewählt$/)).toBeVisible()
+      expect(await still()).toEqual(before)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('menu')).toHaveCount(0)
+
+      await page.mouse.move(at.x, at.y)
+      await page.mouse.down({ button: 'middle' })
+      await page.mouse.move(at.x + 40, at.y + 25, { steps: 4 })
+      await page.mouse.up({ button: 'middle' })
+      const moved = await still()
+      expect(moved.x).toBeCloseTo(before.x + 40, 0)
+      expect(moved.y).toBeCloseTo(before.y + 25, 0)
+    })
+
     test('Finger: Pinch, Doppeltipp, Tipp mit zwei Fingern, Nachgleiten', async ({ page, isMobile }) => {
       test.skip(!isMobile)
       const { at, cam, still, zoomed } = await open(page)

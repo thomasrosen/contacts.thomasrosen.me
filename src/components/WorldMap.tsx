@@ -29,7 +29,8 @@ import { openLife, selectionKey, useUi, type SheetLies } from '@/state/ui'
 import { lifeTarget } from './lifeTarget'
 import { controlColumn, floatPill, toolbarRight } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
-import { PersonContextMenu, pointOf } from './PersonActions'
+import { Choosing } from './Choosing'
+import { openMenuFor, PersonContextMenu, pointOf } from './PersonActions'
 import { followTiles, maplibregl } from './mapEngine'
 import { MapOptions } from './MapOptions'
 import { globeLight } from './globeLight'
@@ -69,7 +70,7 @@ const underLayer = (satellite: boolean) => (satellite ? 'region-border' : 'tunne
  * While somebody's CV or a list of their places is open (LifePage), only that stands on it.
  */
 export default function WorldMap() {
-  const { doc, user, filter, select, selection, history, compact, picked, listOpen } = useApp()
+  const { doc, user, filter, select, selection, history, compact, picked, togglePick, listOpen } = useApp()
   const version = useDocVersion(doc, { debounceMs: 800 })
   const geoVersion = useGeoVersion()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -232,6 +233,8 @@ export default function WorldMap() {
       fadeDuration: 150,
     })
     map.touchZoomRotate.disableRotation()
+    // Shift and a drag choose here (below)
+    map.boxZoom.disable()
     mapRef.current = map
     const save = () => {
       const c = map.getCenter()
@@ -427,6 +430,49 @@ export default function WorldMap() {
   }
 
   /** Right click or long press: the people of a pin, and for a stack the way to everything in it. */
+  /**
+   * Shift and a drag draw a rectangle, and everybody and everything in it is chosen; letting go
+   * opens their menu. A drag alone moves the map, as on every map.
+   */
+  const markRef = useRef<HTMLDivElement>(null)
+  const onMouseDownCapture = (down: React.MouseEvent) => {
+    const map = mapRef.current, box = containerRef.current?.getBoundingClientRect()
+    if (!down.shiftKey || down.button !== 0 || placing || !map || !box || !(down.target as Element).closest('.maplibregl-canvas-container')) return
+    // the map does not get it
+    down.stopPropagation()
+    down.preventDefault()
+    const sx = down.clientX, sy = down.clientY, had = down.metaKey || down.ctrlKey ? picked : []
+    let moved = false
+    const move = (e: MouseEvent) => {
+      if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) < 5) return
+      moved = true
+      const l = Math.min(sx, e.clientX), t = Math.min(sy, e.clientY), r = Math.max(sx, e.clientX), b = Math.max(sy, e.clientY)
+      Object.assign(markRef.current!.style, { display: 'block', left: `${l - box.left}px`, top: `${t - box.top}px`, width: `${r - l}px`, height: `${b - t}px` })
+      const inside = (thingsRef.current?.iconsIn([l - box.left, t - box.top], [r - box.left, b - box.top]) ?? []).flatMap((s) => s.ids)
+      for (const pin of containerRef.current!.querySelectorAll<HTMLElement>('.map-pin, .map-photo')) {
+        const q = pin.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2
+        if (cx >= l && cx <= r && cy >= t && cy <= b) inside.push(...(pin.dataset.people?.split(',').filter(Boolean) ?? []))
+      }
+      const next = [...new Set([...had, ...inside])], now = useUi.getState().picked
+      const gone = now.filter((id) => !next.includes(id)), come = next.filter((id) => !now.includes(id))
+      if (gone.length) togglePick(gone, false)
+      if (come.length) togglePick(come, true)
+    }
+    const up = (e: MouseEvent) => {
+      removeEventListener('mousemove', move)
+      removeEventListener('mouseup', up)
+      markRef.current!.style.display = 'none'
+      if (!moved) return
+      // the click that ends it is not one on the map
+      const swallow = (c: MouseEvent) => (c.stopPropagation(), c.preventDefault())
+      addEventListener('click', swallow, { capture: true, once: true })
+      setTimeout(() => removeEventListener('click', swallow, { capture: true }))
+      const chosen = useUi.getState().picked
+      if (chosen.length) openMenuFor(chosen, e.clientX, e.clientY)
+    }
+    addEventListener('mousemove', move)
+    addEventListener('mouseup', up)
+  }
   const menuAt = (e: Event | undefined) => {
     const point = pointOf(e), el = point?.target
     if (!point || !el || placing) return null
@@ -469,8 +515,9 @@ export default function WorldMap() {
     <div className="world-map relative h-full w-full overflow-hidden" style={{ background: `radial-gradient(ellipse at 50% 40%, #0a1024 0%, ${COLORS.space} 70%)` }}>
       <div className="map-stars pointer-events-none absolute inset-0" />
       {/* MapLibre makes its container position: relative, so it gets a wrapper */}
-      <div className="absolute inset-0">
+      <div className="absolute inset-0" onMouseDownCapture={onMouseDownCapture}>
         <div ref={containerRef} className="h-full w-full" />
+        <Choosing ref={markRef} />
       </div>
       <div className={cn('pointer-events-none absolute top-3 left-[calc(var(--pane-l,0px)+var(--row-l,var(--edge-l)))] z-10 flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
         {/* phone: all places, one level above the map; on desktop the button in the top bar shows them next to it */}

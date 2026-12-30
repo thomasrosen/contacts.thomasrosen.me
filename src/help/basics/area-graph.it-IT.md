@@ -17,7 +17,7 @@ Nel campo di ricerca, sotto “Opzioni di visualizzazione” > “Aree”, ogni 
 
 Trascina con il mouse sullo sfondo: compare un rettangolo e tutto ciò che contiene è selezionato. Con Maiusc o Comando si aggiunge alla selezione. Al rilascio si apre il menu per tutti, con “Aggiungi a un’area” e “Nuova area”. Sul telefono: tieni premuto.
 
-L’inquadratura si sposta con due dita, la rotellina o il tasto centrale.
+Funziona allo stesso modo negli alberi genealogici e negli organigrammi. Lì l’inquadratura si sposta con due dita, la rotellina o il tasto centrale. Sulla mappa il mouse sposta la mappa: lì trascini il rettangolo tenendo premuto Maiusc.
 
 ## Cosa non si può fare
 

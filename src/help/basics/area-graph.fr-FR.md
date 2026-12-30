@@ -17,7 +17,7 @@ Dans le champ de recherche, sous « Options d’affichage » > « Espaces », ch
 
 Trace avec la souris sur le fond : un rectangle apparaît, et tout ce qui s’y trouve est sélectionné. Avec Maj ou Commande, cela s’ajoute à la sélection. Au relâchement, le menu pour l’ensemble s’ouvre, avec « Ajouter à un espace » et « Nouvel espace ». Sur le téléphone : appui long.
 
-Tu déplaces la vue avec deux doigts, la molette ou le bouton du milieu.
+C’est pareil dans les arbres généalogiques et les organigrammes. Là, tu déplaces la vue avec deux doigts, la molette ou le bouton du milieu. Sur la carte, la souris déplace la carte : là, tu traces le rectangle en maintenant Maj.
 
 ## Ce qui ne va pas
 

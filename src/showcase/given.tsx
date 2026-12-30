@@ -205,6 +205,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'AreaPicker#AreaPicker': () => ({ areas: ['main', 'familie'], add: () => {}, takeOut: () => {}, mayTakeOut: () => true }),
   'AreaPicker#EntryAreas': (s) => ({ prop: propsOf(getThing(s.sync.doc, 'mira'), 'tel')[0][1] }),
   'AreaPicker#ThingAreas': (s) => ({ thing: getThing(s.sync.doc, 'mira') }),
+  // shown and placed by who draws it: here as it looks while the mouse is down
+  'Choosing#Choosing': () => ({ ref: (el: HTMLDivElement | null) => void (el && Object.assign(el.style, { display: 'block', position: 'relative', width: '160px', height: '90px' })) }),
   'AreaNotes#AreaNote': () => ({ note: 'refused' }),
   'AreaNotes#AreaNotes': null,
   'Empty#Empty': () => ({ icon: Bell, title: 'Keine Termine', text: 'Hier stehen die nächsten Termine.' }),

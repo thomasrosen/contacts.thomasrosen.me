@@ -17,7 +17,7 @@ In the search field under “View Options” > “Areas” every area can be swi
 
 Drag with the mouse on the background: a rectangle appears, and everybody in it is selected. With Shift or Command they are added to the selection. On release the menu for all of them opens, with “Add to Area” and “New Area”. On the phone: press and hold.
 
-You move the view with two fingers, the mouse wheel or the middle mouse button.
+It works the same in family trees and org charts. There you move the view with two fingers, the mouse wheel or the middle mouse button. On the map the mouse moves the map: there you drag the rectangle while holding Shift.
 
 ## What does not work
 

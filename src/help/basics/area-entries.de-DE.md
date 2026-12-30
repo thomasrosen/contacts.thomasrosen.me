@@ -14,7 +14,7 @@ Neben jedem Eintrag und neben dem Namen steht ein kleines Quadrat in der Farbe s
 - Wer mehrere Bereiche eines Eintrags sieht, sieht ihn einmal, und eine Änderung gilt in allen. Wer nur einen sieht, ändert nur dort. Dann steht er für die anderen zweimal da.
 - Eine einzelne Telefonnummer in einem Bereich, in dem der Name nicht steht, zeigt die Person dort ohne Namen.
 - Wer nur in einem Bereich ist, sieht keine Quadrate.
-- Mehrere auf einmal: Personen auswählen (lange drücken, Befehlstaste und Klick, oder im Graphen mit der Maus ein Rechteck ziehen). Ihr Menü hat „Zu Bereich hinzufügen“ mit allen Bereichen und „Neuer Bereich“.
+- Mehrere auf einmal: Personen auswählen (lange drücken, Befehlstaste und Klick, oder in Graph, Stammbaum und Organigramm mit der Maus ein Rechteck ziehen, auf der Karte mit der Umschalttaste). Ihr Menü hat „Zu Bereich hinzufügen“ mit allen Bereichen und „Neuer Bereich“.
 
 Eine KI fragt mit `get_areas_of`, wo etwas liegt, und ändert es mit `add_to_area` und `take_out_of_area`: ohne `field` für alles, was dazu eingetragen ist, mit `field` für einen Eintrag.
 

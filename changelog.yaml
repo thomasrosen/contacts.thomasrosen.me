@@ -84,12 +84,12 @@
         it-IT: Un inserimento in più aree resta un solo inserimento. Le novità su qualcuno vanno in tutte le aree in cui la persona è già presente.
     - area: contacts
       text:
-        de-DE: Im Graphen wählst du mit der Maus mehrere aus, indem du ein Rechteck ziehst. Ihr Menü legt alle in einen Bereich oder in einen neuen.
-        en-GB: In the graph you select several with the mouse by dragging a rectangle. Their menu puts all of them into an area or into a new one.
-        cs-CZ: V grafu vybereš myší víc najednou tažením obdélníku. Jejich nabídka vloží všechny do oblasti nebo do nové.
-        es-ES: En el grafo seleccionas varias cosas con el ratón arrastrando un rectángulo. Su menú las pone todas en un área o en una nueva.
-        fr-FR: Dans le graphe, tu sélectionnes plusieurs éléments à la souris en traçant un rectangle. Leur menu les met tous dans un espace ou dans un nouveau.
-        it-IT: Nel grafo selezioni più elementi con il mouse trascinando un rettangolo. Il loro menu li mette tutti in un’area o in una nuova.
+        de-DE: In Graph, Stammbaum und Organigramm wählst du mit der Maus mehrere aus, indem du ein Rechteck ziehst, auf der Karte mit der Umschalttaste. Ihr Menü legt alle in einen Bereich oder in einen neuen.
+        en-GB: In graph, family tree and org chart you select several with the mouse by dragging a rectangle, on the map with Shift. Their menu puts all of them into an area or into a new one.
+        cs-CZ: V grafu, rodokmenu a organizačním schématu vybereš myší víc najednou tažením obdélníku, na mapě se Shiftem. Jejich nabídka vloží všechny do oblasti nebo do nové.
+        es-ES: En el grafo, el árbol genealógico y el organigrama seleccionas varias cosas con el ratón arrastrando un rectángulo, en el mapa con Mayúsculas. Su menú las pone todas en un área o en una nueva.
+        fr-FR: Dans le graphe, l’arbre généalogique et l’organigramme, tu sélectionnes plusieurs éléments à la souris en traçant un rectangle, sur la carte avec Maj. Leur menu les met tous dans un espace ou dans un nouveau.
+        it-IT: Nel grafo, nell’albero genealogico e nell’organigramma selezioni più elementi con il mouse trascinando un rettangolo, sulla mappa con Maiusc. Il loro menu li mette tutti in un’area o in una nuova.
     - area: contacts
       text:
         de-DE: Der Graph zeigt jeden Bereich als Rahmen in seiner Farbe. Unter „Darstellung“ schaltest du Bereiche einzeln aus und ein.

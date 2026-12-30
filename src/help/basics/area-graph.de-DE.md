@@ -17,7 +17,7 @@ Im Suchfeld unter „Darstellung“ > „Bereiche“ lässt sich jeder Bereich a
 
 Mit der Maus auf dem Hintergrund ziehen: Es entsteht ein Rechteck, und alle darin sind ausgewählt. Mit Umschalt- oder Befehlstaste kommen sie zur Auswahl dazu. Beim Loslassen öffnet sich das Menü für alle, mit „Zu Bereich hinzufügen“ und „Neuer Bereich“. Am Handy: lange drücken.
 
-Den Ausschnitt verschiebst du mit zwei Fingern, dem Mausrad oder der mittleren Maustaste.
+So geht es auch in Stammbäumen und Organigrammen. Den Ausschnitt verschiebst du dort mit zwei Fingern, dem Mausrad oder der mittleren Maustaste. Auf der Karte verschiebt die Maus die Karte: Dort ziehst du das Rechteck mit gedrückter Umschalttaste.
 
 ## Was nicht geht
 

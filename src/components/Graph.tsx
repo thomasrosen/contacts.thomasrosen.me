@@ -19,6 +19,7 @@ import { ChoiceRow, SwitchRow } from './calendar/setting-row'
 import { controlColumn } from './MainViewSwitch'
 import { FilterGroup, FilterOptions } from './Search'
 import { useUi } from '@/state/ui'
+import { Choosing } from './Choosing'
 import { openMenuFor, PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { computeLayout, dragSimulation, fitView } from './graphLayout'
 import { PART_GAP, radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
@@ -624,7 +625,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       }}
     >
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-      <div ref={markRef} data-slot="choosing" className="pointer-events-none absolute hidden rounded-xs border border-blue-600/70 bg-blue-600/10" />
+      <Choosing ref={markRef} />
       {(empty || laying) && (
         <p className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           {!empty || !(provider.synced || status.lastSyncAt > 0) ? (

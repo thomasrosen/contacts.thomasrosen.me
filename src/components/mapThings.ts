@@ -329,6 +329,11 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
       const key = map.queryRenderedFeatures([x, y], { layers: [LAYER] })[0]?.properties.key as string | undefined
       return shown.find((s) => s.key === key)
     },
+    /** The icons in a rectangle of the map (in px). */
+    within: (a: [number, number], b: [number, number]) => {
+      const keys = new Set(map.queryRenderedFeatures([a, b], { layers: [LAYER] }).map((f) => f.properties.key as string))
+      return shown.filter((s) => keys.has(s.key))
+    },
     stop() {
       drop()
       offDark()
@@ -494,6 +499,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
       later()
     },
     iconAt: icons.at,
+    iconsIn: icons.within,
     /** something else is open or chosen */
     refresh: later,
     stop() {
