@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.6.1
+  summary:
+    de-DE: Bereiche ohne Namen heißen jetzt nur noch nach den Vornamen.
+    en-GB: Areas without a name are now called after first names only.
+    cs-CZ: Oblasti bez názvu se teď jmenují jen podle křestních jmen.
+    es-ES: Las áreas sin nombre ahora solo llevan los nombres de pila.
+    fr-FR: Les espaces sans nom ne portent plus que les prénoms.
+    it-IT: Le aree senza nome ora portano solo i nomi di battesimo.
+  changes:
+    - area: general
+      text:
+        de-DE: Statt „Bereich von Anna Becker und Max Beispiel“ steht „Bereich von Anna und Max“ da. Nur bei gleichen Vornamen in einem Bereich bleibt der ganze Name.
+        en-GB: Instead of “Anna Becker and Max Beispiel’s Area” it says “Anna and Max’s Area”. The whole name only stays when two in an area have the same first name.
+        cs-CZ: 'Místo „Oblast: Anna Becker a Max Beispiel“ tam stojí „Oblast: Anna a Max“. Celé jméno zůstává jen při stejných křestních jménech v jedné oblasti.'
+        es-ES: En lugar de “Área de Anna Becker y Max Beispiel” pone “Área de Anna y Max”. El nombre completo solo queda si dos en un área se llaman igual.
+        fr-FR: Au lieu de « Espace de Anna Becker et Max Beispiel », on lit « Espace de Anna et Max ». Le nom complet ne reste que si deux prénoms sont identiques dans un espace.
+        it-IT: Invece di “Area di Anna Becker e Max Beispiel” c’è “Area di Anna e Max”. Il nome completo resta solo se due in un’area hanno lo stesso nome.
+
 - version: 2.6.0
   summary:
     de-DE: Abgemeldete Server lassen sich mit einem Passwort neu verbinden. Alle Server stehen mit Speicherplatz, Adresse, Version und ID in einer Übersicht.
