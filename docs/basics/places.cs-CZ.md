@@ -30,8 +30,10 @@ I adresa má polohu: „Upravit“, pak „Přidat pole“ > „Poloha“. U adr
 
 ## Na mapě
 
-- Osoby jsou kulaté, organizace hranaté, fotky leží tam, kde vznikly
-- Místa s kategorií ukazují její symbol
+- Osoby a místa jsou kulaté, organizace hranaté, fotky leží tam, kde vznikly
+- Místa a organizace mají barvu a symbol své kategorie, nebo svůj obrázek. U míst je to propojená fotka bez osob
+- Název stojí vpravo vedle, dokud je tam místo
+- Klepnutí z ní udělá velký špendlík, jehož hrot ukazuje přesné místo
 - Co se překrývá, stane se skupinou. Klepnutí přiblíží
 - Pravé kliknutí nebo dlouhý stisk > „Zobrazit vše“ ukáže vše v okolí, i jako filtr
 - Ve vyhledávacím poli vybereš, co chceš vidět

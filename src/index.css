@@ -644,6 +644,96 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 .map-faces > * + * {
   margin-left: -14px;
 }
+/* only signs of places and organisations: as small as those that stand alone */
+.map-pin.is-small {
+  --rim: #fff;
+}
+.map-pin.is-small .map-avatar {
+  box-shadow: 0 0 0 1.6px var(--rim), 0 1px 3px rgb(0 0 0 / 0.4);
+}
+.map-pin.is-small .map-faces > * + * {
+  margin-left: -9px;
+}
+.map-pin.is-small .map-count {
+  top: -8px;
+  right: -10px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  font-size: var(--text-3xs);
+  line-height: 17px;
+  box-shadow: 0 0 0 1.6px var(--rim);
+}
+/* what is open (signDraw.ts): a needle with its point at the spot, which is where the element is. It swings around that point */
+.map-needle {
+  position: relative;
+  z-index: 7;
+  width: 0;
+  height: 0;
+  cursor: pointer;
+}
+.map-needle-pin {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  translate: -50% 0;
+  transform-origin: 50% calc(100% + 4px);
+}
+.map-needle-pin > canvas {
+  max-width: none;
+}
+.map-needle-dot {
+  position: absolute;
+  top: -4.5px;
+  left: -4.5px;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border: 1.8px solid;
+  border-radius: 50%;
+}
+.map-needle > .map-needle-name {
+  top: 6px;
+  left: 0;
+  width: max-content;
+  max-width: 180px;
+  translate: -50% 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+  font-size: var(--text-sm);
+  line-height: 1.15;
+}
+.map-needle.is-new > .map-needle-pin {
+  animation: map-needle-in 0.85s linear;
+}
+.map-needle.is-new > .map-needle-name {
+  animation: map-things 0.2s 0.1s ease-out backwards;
+}
+.map-needle.is-leaving {
+  pointer-events: none;
+}
+.map-needle.is-leaving > .map-needle-pin {
+  scale: 0.2;
+  opacity: 0;
+  transition: scale 0.17s ease-in, opacity 0.17s ease-in;
+}
+.map-needle.is-leaving > :not(.map-needle-pin) {
+  display: none;
+}
+.map-needle.is-moving { cursor: grab; }
+.map-needle.is-moving:active { cursor: grabbing; }
+@keyframes map-needle-in {
+  0% { transform: scale(0.25) rotate(0deg); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  24% { transform: scale(1.1) rotate(-11deg); animation-timing-function: ease-in-out; }
+  44% { transform: scale(0.98) rotate(8deg); animation-timing-function: ease-in-out; }
+  62% { transform: scale(1) rotate(-4.5deg); animation-timing-function: ease-in-out; }
+  80% { transform: scale(1) rotate(2deg); animation-timing-function: ease-in-out; }
+  100% { transform: scale(1) rotate(0deg); }
+}
 .map-snap {
   max-width: none;
   border-radius: 3px;
@@ -714,7 +804,13 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
     0 0 0 5px #007aff,
     0 2px 8px rgba(0, 0, 0, 0.35) !important;
 }
+.map-needle:is(.is-selected, :focus-visible) > .map-needle-pin {
+  filter: drop-shadow(0 0 1.5px #007aff) drop-shadow(0 0 1.5px #007aff);
+}
 @media (prefers-color-scheme: dark) {
+  .map-pin.is-small {
+    --rim: #24262c;
+  }
   .map-label {
     color: #f5f5f7;
     text-shadow:
@@ -916,17 +1012,32 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   .map-snap {
     transition: none;
   }
+  .map-needle > *,
   .journey-sheet > button,
   .journey-things {
-    animation: none;
+    animation: none !important;
   }
 }
 
 /* the next tap on the big map says where a new place is */
 .maplibregl-canvas-container.is-placing { cursor: crosshair; }
-.is-placing :is(.map-pin, .map-photo-lift) { pointer-events: none; }
+.is-placing :is(.map-pin, .map-needle, .map-photo-lift) { pointer-events: none; }
 
-/* the pin of a place on its own small map (SpotMap.tsx): the point is at the spot */
+/* the sign of a place where there is no map (PlaceSign.tsx); its colours for both modes come with it */
+.place-sign {
+  --top: var(--light-top);
+  --bottom: var(--light-bottom);
+  --ink: var(--light-ink);
+}
+@media (prefers-color-scheme: dark) {
+  .place-sign {
+    --top: var(--dark-top);
+    --bottom: var(--dark-bottom);
+    --ink: var(--dark-ink);
+  }
+}
+
+/* a numbered pin (SheetEditor.tsx): the point is at the spot */
 .place-pin {
   display: flex;
   align-items: center;

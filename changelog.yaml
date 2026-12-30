@@ -10,6 +10,48 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.12.0
+  summary:
+    de-DE: Orte und Organisationen haben auf der Karte kleine farbige Zeichen mit Namen daneben. Angetippt werden sie zur großen Nadel.
+    en-GB: Places and organisations have small coloured signs on the map with their names beside them. Tapped, they become a large pin.
+    cs-CZ: Místa a organizace mají na mapě malé barevné značky s názvem vedle. Po klepnutí se z nich stane velký špendlík.
+    es-ES: Los lugares y las organizaciones tienen en el mapa signos pequeños de color con el nombre al lado. Al tocarlos se convierten en un alfiler grande.
+    fr-FR: Les lieux et les organisations ont sur la carte de petits signes colorés avec leur nom à côté. Touchés, ils deviennent une grande épingle.
+    it-IT: Luoghi e organizzazioni hanno sulla mappa piccoli segni colorati con il nome accanto. Toccandoli diventano un grande spillo.
+  changes:
+    - area: map
+      text:
+        de-DE: Die Zeichen sind kleiner, haben die Farbe ihrer Kategorie und einen Rand passend zur hellen oder dunklen Karte. So passen viel mehr nebeneinander.
+        en-GB: The signs are smaller, have the colour of their label and an edge that suits the light or dark map. So many more fit side by side.
+        cs-CZ: Značky jsou menší, mají barvu své kategorie a okraj podle světlé nebo tmavé mapy. Vejde se jich tak vedle sebe mnohem víc.
+        es-ES: Los signos son más pequeños, tienen el color de su categoría y un borde a juego con el mapa claro u oscuro. Así caben muchos más.
+        fr-FR: Les signes sont plus petits, ont la couleur de leur catégorie et un bord assorti à la carte claire ou sombre. Il en tient ainsi bien plus.
+        it-IT: I segni sono più piccoli, hanno il colore della loro categoria e un bordo adatto alla mappa chiara o scura. Così ce ne stanno molti di più.
+    - area: map
+      text:
+        de-DE: Die Spitze der Nadel bleibt genau auf der Stelle, auch wenn die Karte gedreht oder gekippt ist.
+        en-GB: The tip of the pin stays exactly on the spot, also when the map is turned or tilted.
+        cs-CZ: Hrot špendlíku zůstává přesně na místě, i když je mapa otočená nebo nakloněná.
+        es-ES: La punta del alfiler se queda en el punto exacto, también con el mapa girado o inclinado.
+        fr-FR: La pointe de l’épingle reste exactement sur l’endroit, même carte tournée ou inclinée.
+        it-IT: La punta dello spillo resta esattamente sul punto, anche con la mappa ruotata o inclinata.
+    - area: map
+      text:
+        de-DE: Orte zeigen ein mit ihnen verknüpftes Foto, wenn darauf keine Personen sind.
+        en-GB: Places show a photo linked with them if there are no people on it.
+        cs-CZ: Místa ukazují propojenou fotku, pokud na ní nejsou osoby.
+        es-ES: Los lugares muestran una foto vinculada si no hay personas en ella.
+        fr-FR: Les lieux montrent une photo liée si personne n’est dessus.
+        it-IT: I luoghi mostrano una foto collegata se non ci sono persone.
+    - area: general
+      text:
+        de-DE: Auch in Listen, im Raster, im Graph und auf den Seiten sind Orte jetzt Nadeln und Organisationen Rechtecke in der Farbe ihrer Kategorie.
+        en-GB: In lists, the grid, the graph and on pages too, places are now pins and organisations squares in the colour of their label.
+        cs-CZ: I v seznamech, mřížce, grafu a na stránkách jsou místa teď špendlíky a organizace čtverce v barvě své kategorie.
+        es-ES: También en listas, en la cuadrícula, en el grafo y en las páginas los lugares son ahora alfileres y las organizaciones cuadrados con el color de su categoría.
+        fr-FR: Dans les listes, la grille, le graphe et sur les pages aussi, les lieux sont maintenant des épingles et les organisations des carrés de la couleur de leur catégorie.
+        it-IT: Anche negli elenchi, nella griglia, nel grafo e nelle pagine i luoghi sono ora spilli e le organizzazioni quadrati nel colore della loro categoria.
+
 - version: 2.11.0
   summary:
     de-DE: Mit der Umschalttaste und zwei Fingern auf dem Trackpad zoomt die Karte.

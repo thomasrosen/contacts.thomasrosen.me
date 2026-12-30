@@ -235,7 +235,8 @@ test('the graph: events and places stand with who takes part and who is there', 
   expect(g.label.name(e)).toBe('Chorprobe')
   expect(g.label.name(p)).toBe('Probenraum')
   expect(g.label.mark(e)).toBe(':event')
-  expect(g.label.mark(p)).toBe(':location_on')
+  expect(g.label.sign(p)).toMatchObject({ org: false, mark: '' })
+  expect(g.label.sign(e)).toBeUndefined()
   // while something is searched for, only what belongs to who is found
   const found = graphData(doc, { ...EMPTY_FILTER, query: 'Clara' }, { cats: {}, events: true, places: true })
   expect([...found.sideOf.keys()]).toEqual([e, p])

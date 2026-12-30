@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { CalendarDays, Lightbulb, MapPin } from '@/components/icons'
+import { CalendarDays, Lightbulb } from '@/components/icons'
 import type * as Y from 'yjs'
 import { useApp } from '@/context'
 import { createThing, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo } from '@/model/ops'
@@ -9,6 +9,7 @@ import { KIND } from '@/model/schema'
 import { topicFor } from '@/model/topics'
 import { eventOf, whenText } from '@/model/events'
 import { splitFullName } from '@/model/vcardImport'
+import { PlaceSign } from '../PlaceSign'
 import { ThingAvatar } from '../ThingAvatar'
 import { intoAreas } from '@/model/areas/route'
 
@@ -40,9 +41,10 @@ export function ThingIcon({ id, size = 32 }: { id: string; size?: number }) {
   const { doc } = useApp()
   const t = getThing(doc, id), kind = kindOf(t)
   if (kind === KIND.person || kind === KIND.org) return <ThingAvatar thing={t} size={size} />
+  if (kind === KIND.place) return <PlaceSign id={id} size={size} />
   return (
     <span className="flex shrink-0 items-center justify-center rounded-[22%] bg-muted ring-1 ring-black/5 ring-inset dark:ring-white/10" style={{ width: size, height: size, fontSize: size * 0.55 }}>
-      {kind === KIND.place ? <MapPin filled className="size-1/2 text-muted-foreground" /> : kind === KIND.event ? <CalendarDays className="size-1/2 text-muted-foreground" /> : <Lightbulb className="size-1/2 text-muted-foreground" />}
+      {kind === KIND.event ? <CalendarDays className="size-1/2 text-muted-foreground" /> : <Lightbulb className="size-1/2 text-muted-foreground" />}
     </span>
   )
 }

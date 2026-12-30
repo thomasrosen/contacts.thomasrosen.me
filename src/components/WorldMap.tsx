@@ -21,9 +21,12 @@ import { sheetsAt, type Laid } from '@/model/sheetLaid'
 import { onGeoChanged, useGeoVersion } from '@/model/geoCache'
 import { onGeoProgress, type GeoProgress } from '@/model/geoFetch'
 import { stopPlaceQueue, usePlaceQueue } from '@/model/placeQueue'
-import { placeOf, placeSpot } from '@/model/geoPeople'
-import { createPlace, placeInfo, placeMark, placesAt, placeTitle, whereIs } from '@/model/places'
-import { getThing, propsOf } from '@/model/ops'
+import { placeOf, placeSpot, type MapPlace } from '@/model/geoPeople'
+import { createPlace, placeInfo, placesAt, placeTitle, whereIs } from '@/model/places'
+import { displayName, getThing, kindOf, propsOf } from '@/model/ops'
+import { KIND } from '@/model/schema'
+import { PIN } from '@/model/mark'
+import { signOf } from '@/model/sign'
 import { targetOf, type LngLat } from '@/model/geoData'
 import { useAreaPhotos } from './AreaPage'
 import { LoadAllDialog } from './GeoDialogs'
@@ -49,7 +52,7 @@ import { SheetActions, SheetPopup } from './SheetPopup'
 import { showSheets } from './sheetTiles'
 
 /** What stands on the map as an element of its own. */
-const PINS = '.map-pin, .map-photo, .map-sheet'
+const PINS = '.map-pin, .map-needle, .map-photo, .map-sheet'
 /** The page of the place where an organisation has its address. */
 function spotPlace(doc: ReturnType<typeof useApp>['doc'], org: string, key: string): Selection | undefined {
   const [lng, lat] = key.split(',').map(Number)
@@ -114,18 +117,26 @@ export default function WorldMap() {
   /** on their way to their place: not to be seen there yet */
   const [coming, setComing] = useState<string[]>([])
 
-  // organisations by their icon, those at the same spot together; and the place that is open, when nobody is there
+  // where there are only organisations, their signs stand there
+  const [persons, towns] = useMemo(() => {
+    const some = (p: MapPlace) => p.ids.some((id) => kindOf(getThing(doc, id)) !== KIND.org)
+    return [places.filter(some), places.filter((p) => !some(p))]
+  }, [doc, places])
+  // organisations by their sign, those at the same spot together; and the place that is open, when nobody is there
   const openPlace = selection.kind === 'place' ? selection.id : selection.kind === 'adr' && selection.facet === 'streetAddress' ? (placesAt(doc, selection.parts)[0]?.id ?? '') : ''
   const openThings = selection.kind === 'things' ? selection.ids.join(',') : ''
+  const openSet = openPlace && placeInfo(doc, openPlace)
+  const selectedKey = openSet && openSet.geo ? `place:${openSet.id}` : openSet ? (targetOf('streetAddress', openSet.parts)?.key ?? null) : selection.kind === 'adr' ? (targetOf(selection.facet, selection.parts)?.key ?? null) : null
   const spots = useMemo(() => {
     // the same spot: about 2 m; where people are already: about 20 m
     const cell = ([x, y]: LngLat, digits: number) => `${x.toFixed(digits)},${y.toFixed(digits)}`
-    const people = new Set(places.map((p) => cell(p.at, 4)))
+    const people = new Set(persons.map((p) => cell(p.at, 4)))
     const groups = new Map<string, typeof orgSpots>()
     for (const o of orgSpots) groups.set(cell(o.at, 5), [...(groups.get(cell(o.at, 5)) ?? []), o])
     const open = openPlace ? placeInfo(doc, openPlace) : undefined, openAt = open && placeSpot(open)
     const at = openAt?.kind === 'house' ? openAt.center : undefined
     const chosen = openThings.split(',')
+    const nameOf = (names: string[]) => (names.length > 2 ? `${names[0]} +${names.length - 1}` : names.join(', '))
     const spots = [...groups].map(([key, list]): Spot => {
       const sorted = [...list].sort((a, b) => Number(a.past) - Number(b.past)), now = sorted.filter((o) => !o.past)
       const shown = [...new Map((now.length ? now : sorted).map((o) => [o.id, o])).values()]
@@ -133,22 +144,24 @@ export default function WorldMap() {
         key,
         at: list[0].at,
         ids: [...new Set(list.map((o) => o.id))],
-        marks: shown.slice(0, 3).map((o) => o.mark),
-        name: shown.length > 2 ? `${shown[0].name} +${shown.length - 1}` : shown.map((o) => o.name).join(', '),
+        signs: shown.slice(0, 3).map((o) => signOf(doc, o.id)),
+        name: nameOf(shown.map((o) => o.name)),
         selected: list.some((o) => chosen.includes(o.id)) || (!!at && cell(at, 5) === key),
         past: !now.length,
         rough: list.every((o) => o.rough),
       }
     })
-    if (open && at && !groups.has(cell(at, 5)) && !people.has(cell(at, 4))) spots.push({ key: `place:${open.id}`, at, ids: [], place: open.id, marks: [placeMark(open.t)].filter(Boolean), name: placeTitle(open), selected: true, past: false, rough: !!open.rough })
+    // only known by their street or town
+    for (const p of towns) spots.push({ key: p.key, at: p.at, ids: p.ids, town: p, signs: p.ids.slice(0, 3).map((id) => signOf(doc, id)), name: nameOf(p.ids.map((id) => displayName(getThing(doc, id)))), selected: p.key === selectedKey || p.ids.some((id) => chosen.includes(id)), past: false, rough: false })
+    if (open && at && !groups.has(cell(at, 5)) && !people.has(cell(at, 4))) spots.push({ key: `place:${open.id}`, at, ids: [], place: open.id, signs: [signOf(doc, open.id, open.t)], name: placeTitle(open), selected: true, past: false, rough: !!open.rough })
     // places nobody has an address at stand for themselves
-    for (const { p, at, title, mark } of mapSpots(doc, filter, mapShow)) {
+    for (const { p, at, title } of mapSpots(doc, filter, mapShow)) {
       if (p.id === openPlace || groups.has(cell(at, 5)) || people.has(cell(at, 4))) continue
-      spots.push({ key: `place:${p.id}`, at, ids: [], place: p.id, marks: mark ? [mark] : [], name: title, selected: false, past: false, rough: !!p.rough })
+      spots.push({ key: `place:${p.id}`, at, ids: [], place: p.id, signs: [signOf(doc, p.id, p.t)], name: title, selected: false, past: false, rough: !!p.rough })
     }
     return spots
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, version, geoVersion, openPlace, openThings, places, orgSpots, filter, mapShow])
+  }, [doc, version, geoVersion, openPlace, openThings, persons, towns, orgSpots, selectedKey, filter, mapShow])
   const openKey = selectionKey(selection)
   const livedItems = useMemo(() => {
     const seen = new Set<string>()
@@ -158,9 +171,8 @@ export default function WorldMap() {
       if (e.org && seen.has(twice)) return []
       seen.add(twice)
       const ids = e.org ? [e.org] : []
-      if (!mark) return [{ k: 'people', at, p: { key: e.id, at, name, place, ids } }]
       const to = lifeTarget(doc, e, lifeId!)
-      return [{ k: 'spot', at, s: { key: e.id, at, ids, place, marks: [mark], name, selected: !!to && selectionKey(to) === openKey, past: false, rough } }]
+      return [{ k: 'spot', at, s: { key: e.id, at, ids, place, signs: [e.org ? signOf(doc, e.org) : { org: false, mark: mark === PIN ? '' : mark }], name, selected: !!to && selectionKey(to) === openKey, past: false, rough } }]
     })
   }, [doc, lived, lifeId, openKey])
   // one organisation opens itself, several the place they share
@@ -173,6 +185,7 @@ export default function WorldMap() {
     const { place, ids, key } = it.s
     if (place) return select({ kind: 'place', id: place })
     if (ids.length === 1) return select({ kind: 'things', ids })
+    if (it.s.town) return it.s.town.place ? select({ kind: 'place', id: it.s.town.place }) : it.s.town.target && select({ kind: 'adr', facet: it.s.town.target.facet, parts: it.s.town.target.parts })
     const adr = spotPlace(doc, ids[0], key)
     if (adr) select(adr)
   }
@@ -203,8 +216,6 @@ export default function WorldMap() {
   const selectRef = useRef(select)
   selectRef.current = select
 
-  const openSet = openPlace && placeInfo(doc, openPlace)
-  const selectedKey = openSet && openSet.geo ? `place:${openSet.id}` : openSet ? (targetOf('streetAddress', openSet.parts)?.key ?? null) : selection.kind === 'adr' ? (targetOf(selection.facet, selection.parts)?.key ?? null) : null
   const selectedIds = selection.kind === 'things' ? selection.ids : []
   // pins of the open and of the chosen people are marked
   const markedIds = [...selectedIds, ...picked]
@@ -343,7 +354,7 @@ export default function WorldMap() {
   useEffect(() => {
     if (!ready) return
     const items = lived ? livedItems : [
-      ...places.map((p): MapItem => ({ k: 'people', at: p.at, p })),
+      ...persons.map((p): MapItem => ({ k: 'people', at: p.at, p })),
       ...spots.map((s): MapItem => ({ k: 'spot', at: s.at, s })),
       ...photos.map((m): MapItem => ({ k: 'photo', at: m.spot!, m })),
       ...folded.map(({ l, at }): MapItem => ({ k: 'sheet', at, l })),
@@ -351,7 +362,7 @@ export default function WorldMap() {
     // a map over everything covers it
     all.current = covers.length ? items.filter(({ at }) => !sheetsAt(covers, at).length) : items
     thingsRef.current?.set(all.current)
-  }, [places, spots, photos, folded, covers, lived, livedItems, ready])
+  }, [persons, spots, photos, folded, covers, lived, livedItems, ready])
   useEffect(() => {
     if (!ready || !mapRef.current) return
     showSheets(mapRef.current, unfolded, ({ m }) => ({ before: openSheets[m.id] === 'under' ? underLayer(satellite) : undefined, opacity: coming.includes(m.id) ? 0 : 1 }))
@@ -447,7 +458,7 @@ export default function WorldMap() {
   const showAll = () => {
     if (lived?.spots.length) return fitLife()
     const map = mapRef.current
-    const all = [...places.map((p) => p.at), ...spots.map((s) => s.at), ...photos.map((m) => m.spot!), ...sheets.map((p) => p.at)]
+    const all = [...persons.map((p) => p.at), ...spots.map((s) => s.at), ...photos.map((m) => m.spot!), ...sheets.map((p) => p.at)]
     if (!map || !all.length) return map?.easeTo({ zoom: 1.6, bearing: 0 })
     const b = new maplibregl.LngLatBounds(all[0], all[0])
     for (const at of all) b.extend(at)

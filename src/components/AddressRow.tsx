@@ -45,7 +45,9 @@ import { FieldComments, FieldNotes, MiniNote } from './comments/Comments'
 import { fieldComments } from './comments/commenting'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton, LabelInput } from './Fields'
-import { CategoryBadges, GeoRow, MarkTile } from './PlaceParts'
+import { CategoryBadges, GeoRow } from './PlaceParts'
+import { PlaceSign } from './PlaceSign'
+import { signMark } from '@/model/sign'
 import { RemoveButton, useReadOnly } from './Grouped'
 import { ThingAvatar } from './ThingAvatar'
 import { MapLink, MapMenu } from './MapLinks'
@@ -207,7 +209,7 @@ function PlaceField({
             <AutocompleteList>
               {(h: PlaceHit) => (
                 <AutocompleteItem key={h.key} value={h} onClick={() => onPick?.(h)}>
-                  {h.thing && (kindOf(getThing(doc, h.thing)) === KIND.org ? <ThingAvatar thing={getThing(doc, h.thing)} size={28} mark={false} /> : <MarkTile size={28} />)}
+                  {h.thing && (kindOf(getThing(doc, h.thing)) === KIND.org ? <ThingAvatar thing={getThing(doc, h.thing)} size={28} mark={false} /> : <PlaceSign id={h.thing} size={28} />)}
                   <span className="min-w-0">
                     <span className="block truncate">{h.value}</span>
                     {h.detail && <span className="block truncate text-xs text-muted-foreground">{h.detail}</span>}
@@ -495,7 +497,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                   </span>
                 </Suspense>
               )}
-              <MapPin filled={!!at.geo} className={cn('relative size-5', at.geo && '-translate-y-1/2 text-[#ff9f0a] drop-shadow-sm')} />
+              {at.geo ? <PlaceSign id={linked?.id} mark={kindOf(thing) === KIND.org ? signMark(doc, thing) : ''} size={30} className="relative -translate-y-[calc(50%-1px)] drop-shadow-sm" /> : <MapPin className="relative size-5" />}
             </button>
           )}
         </div>

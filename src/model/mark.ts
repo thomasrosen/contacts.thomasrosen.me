@@ -23,6 +23,8 @@ export function readMark(mark: string | undefined): { icon: string; color: strin
 }
 /** A place that is nothing in particular. */
 export const PIN = ':location_on'
+/** A stop of a journey that is an event. */
+export const EVENT_MARK = ':event#ff3b30'
 
 /** Every emoji by the symbol that says the same. */
 const SAME: Record<string, string> = {

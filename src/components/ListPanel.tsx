@@ -17,7 +17,7 @@ import { PARTS, type Part } from '@/model/everything'
 import { idsIn } from '@/model/facts'
 import { hasPicture, type Media } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
-import { partsText, placeMark, placeTitle } from '@/model/places'
+import { partsText, placeTitle } from '@/model/places'
 import { dayText } from '@/i18n/when'
 import type { YThing } from '@/model/schema'
 import { getRoots, KIND } from '@/model/schema'
@@ -36,7 +36,7 @@ import { AppHeader, ListHeader } from './MainViewSwitch'
 import { noCallout, PersonContextMenu } from './PersonActions'
 import { PresenceDots } from './PresenceDots'
 import { showPhoto } from './photo/open'
-import { MarkTile } from './PlaceParts'
+import { PlaceSign } from './PlaceSign'
 import { useAllPicks } from './picks'
 import { ThingAvatar } from './ThingAvatar'
 import { TopFade } from './TopFade'
@@ -233,7 +233,7 @@ function EntryRow({ entry: e, open, onOpen }: { entry: Entry; open: boolean; onO
   const { doc } = useApp()
   const m = e.part === 'recipe' || e.part === 'note' || e.part === 'file' ? mediaOf(e.id) : undefined
   let icon: ReactNode = <span className={roundIcon} />, title = '', sub = ''
-  if (e.part === 'place') [icon, title, sub] = [<MarkTile mark={placeMark(e.place.t)} size={38} />, placeTitle(e.place), e.place.name ? partsText(e.place.parts).replace(/\s*\n\s*/g, ', ') : '']
+  if (e.part === 'place') [icon, title, sub] = [<PlaceSign id={e.place.id} size={38} />, placeTitle(e.place), e.place.name ? partsText(e.place.parts).replace(/\s*\n\s*/g, ', ') : '']
   else if (e.part === 'event') [icon, title, sub] = [<DateTile event={e.event} size={38} />, e.event.title || tr('common.event'), whenText(e.event)]
   else if (e.part === 'topic') [icon, title, sub] = [<span className={roundIcon}><Lightbulb /></span>, e.topic.name, e.topic.facts ? tr('topics.n-facts', { n: e.topic.facts }) : '']
   else if (e.part === 'fact') [icon, title, sub] = [<span className={roundIcon}><MessageSquareText /></span>, e.fact.text, [[...new Set(idsIn(e.fact))].map((id) => displayName(getThing(doc, id))).filter(Boolean).slice(0, 2).join(', '), dayText(e.fact.at)].filter(Boolean).join(' · ')]

@@ -91,6 +91,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'fieldIcons#FieldIcon': () => ({ field: 'tel' }),
   'SortButton#SortButton': () => ({ labels: { relevant: 'Relevanz', name: 'Alphabet' }, up: 'name', value: { by: 'relevant', desc: true } }),
   'MatchBadge#MatchBadge': () => ({ c: { id: 'mira', name: 'Mira Sommer', sub: '', score: 0.9, evidence: [{ kind: 'name', text: 'Name' }] } }),
+  'PlaceSign#PlaceSign': () => ({ mark: ':museum', size: 48 }),
   'PlaceParts#MarkTile': () => ({ mark: ':museum', size: 48 }),
   'Mark#Mark': () => ({ mark: ':cake#ff8a00', className: 'text-3xl' }),
   'Mark#LinkMark': () => ({ c: { color: '#2962ff', icon: 'favorite' } }),
