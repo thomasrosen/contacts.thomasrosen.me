@@ -11229,14 +11229,6 @@
       "fr-FR": "Géant",
       "it-IT": "Enorme"
     },
-    "everything.kinds": {
-      "de-DE": "Arten",
-      "en-GB": "Kinds",
-      "cs-CZ": "Druhy",
-      "es-ES": "Tipos",
-      "fr-FR": "Types",
-      "it-IT": "Tipi"
-    },
     "everything.large": {
       "de-DE": "Groß",
       "en-GB": "Large",
@@ -12719,6 +12711,14 @@
       "es-ES": "A menudo juntos",
       "fr-FR": "Souvent ensemble",
       "it-IT": "Spesso insieme"
+    },
+    "graph.traits": {
+      "de-DE": "Merkmale",
+      "en-GB": "Traits",
+      "cs-CZ": "Znaky",
+      "es-ES": "Características",
+      "fr-FR": "Caractéristiques",
+      "it-IT": "Caratteristiche"
     },
     "guide.added": {
       "de-DE": "Eingetragen am {date}",
@@ -16749,14 +16749,6 @@
       "fr-FR": "Images de cartes",
       "it-IT": "Immagini di mappe"
     },
-    "mapOptions.on-map": {
-      "de-DE": "Auf der Karte",
-      "en-GB": "On the Map",
-      "cs-CZ": "Na mapě",
-      "es-ES": "En el mapa",
-      "fr-FR": "Sur la carte",
-      "it-IT": "Sulla mappa"
-    },
     "mapOptions.satellite": {
       "de-DE": "Satellit",
       "en-GB": "Satellite",
@@ -20445,11 +20437,11 @@
     },
     "search.filter": {
       "de-DE": "Filter",
-      "en-GB": "Filter",
-      "cs-CZ": "Filtr",
-      "es-ES": "Filtro",
-      "fr-FR": "Filtre",
-      "it-IT": "Filtro"
+      "en-GB": "Filters",
+      "cs-CZ": "Filtry",
+      "es-ES": "Filtros",
+      "fr-FR": "Filtres",
+      "it-IT": "Filtri"
     },
     "search.help": {
       "de-DE": "Suchhilfe",
@@ -20539,6 +20531,14 @@
       "fr-FR": "Trier",
       "it-IT": "Ordina"
     },
+    "search.more-filters": {
+      "de-DE": "Weitere Filter",
+      "en-GB": "More Filters",
+      "cs-CZ": "Další filtry",
+      "es-ES": "Más filtros",
+      "fr-FR": "Plus de filtres",
+      "it-IT": "Altri filtri"
+    },
     "search.on-photos": {
       "de-DE": "Auf Fotos",
       "en-GB": "On Photos",
@@ -20570,14 +20570,6 @@
       "es-ES": "Solo aparece",
       "fr-FR": "Seulement visible",
       "it-IT": "Solo visibile"
-    },
-    "search.options": {
-      "de-DE": "Darstellung",
-      "en-GB": "View Options",
-      "cs-CZ": "Možnosti zobrazení",
-      "es-ES": "Visualización",
-      "fr-FR": "Options d’affichage",
-      "it-IT": "Opzioni di visualizzazione"
     },
     "search.recent": {
       "de-DE": "Zuletzt",
@@ -29482,6 +29474,46 @@
       "es-ES": "Activar sonido",
       "fr-FR": "Activer le son",
       "it-IT": "Audio acceso"
+    },
+    "viewOptions.layout": {
+      "de-DE": "Anordnung",
+      "en-GB": "Layout",
+      "cs-CZ": "Rozložení",
+      "es-ES": "Disposición",
+      "fr-FR": "Disposition",
+      "it-IT": "Disposizione"
+    },
+    "viewOptions.map-type": {
+      "de-DE": "Kartentyp",
+      "en-GB": "Map Type",
+      "cs-CZ": "Typ mapy",
+      "es-ES": "Tipo de mapa",
+      "fr-FR": "Type de carte",
+      "it-IT": "Tipo di mappa"
+    },
+    "viewOptions.show": {
+      "de-DE": "Anzeigen",
+      "en-GB": "Show",
+      "cs-CZ": "Zobrazit",
+      "es-ES": "Mostrar",
+      "fr-FR": "Afficher",
+      "it-IT": "Mostra"
+    },
+    "viewOptions.title": {
+      "de-DE": "Darstellung",
+      "en-GB": "View Options",
+      "cs-CZ": "Možnosti zobrazení",
+      "es-ES": "Visualización",
+      "fr-FR": "Options d’affichage",
+      "it-IT": "Opzioni di visualizzazione"
+    },
+    "viewOptions.title-changed": {
+      "de-DE": "Darstellung, {n} geändert",
+      "en-GB": "View Options, {n} changed",
+      "cs-CZ": "Možnosti zobrazení, změněno: {n}",
+      "es-ES": "Visualización, {n} con cambios",
+      "fr-FR": "Options d’affichage, {n} modifiées",
+      "it-IT": "Opzioni di visualizzazione, modificate: {n}"
     },
     "views.add": {
       "de-DE": "Hinzufügen",

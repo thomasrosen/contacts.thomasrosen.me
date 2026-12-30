@@ -1,8 +1,7 @@
 import { AddItems } from '@/components/AddItems'
-import { GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
-import { Baby, Heart, LocateFixed, Plus, Tree, UserPlus, Users, ZoomIn, ZoomOut } from '@/components/icons'
+import { Baby, ChevronRight, Heart, LocateFixed, Plus, Tree, UserPlus, Users, ZoomIn, ZoomOut } from '@/components/icons'
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -11,7 +10,7 @@ import { useApp } from '@/context'
 import { clampK, usePanZoom, type Cam } from '@/hooks/usePanZoom'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
-import { familiesOf, generationName, pathData, TREE, treeLayout, type Point, type TreeLayout, type TreeNode, type TreePath, type TreeOptions, type TreeText } from '@/model/familyTree'
+import { DEFAULT_TREE_OPTIONS, familiesOf, generationName, pathData, TREE, treeLayout, type Point, type TreeLayout, type TreeNode, type TreePath, type TreeOptions, type TreeText } from '@/model/familyTree'
 import { displayName, getThing } from '@/model/ops'
 import { canAdd, childrenOf, parentsOf, partnersNow, siblingsOf, type Relative } from '@/model/relatives'
 import { emphasisOf, isNear, type Emphasis } from '@/model/treeWay'
@@ -19,8 +18,8 @@ import { throttledSave, useUi, type TreeCam } from '@/state/ui'
 import { DrawingPicker } from './DrawingPicker'
 import { SwitchRow } from './calendar/setting-row'
 import { areasAsked, filterActive, filteredIds } from '@/model/filter'
-import { controlColumn, toolbarRight } from './MainViewSwitch'
-import { FilterGroup, FilterOptions, OptionText } from './Search'
+import { Controls, toolbarRight } from './MainViewSwitch'
+import { OptionGroup, OptionText, ViewOptions } from './ViewOptions'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
 import { Choosing } from './Choosing'
@@ -125,7 +124,8 @@ export function FamilyTree() {
 
   // always from the store's latest state, so two quick toggles don't undo each other
   const setOpt = (k: keyof TreeOptions, v: boolean) => set({ treeOptions: { ...useUi.getState().treeOptions, [k]: v } })
-  const option = (k: keyof TreeOptions, title: string, sub: string) => <SwitchRow label={<OptionText title={title} hint={sub} />} checked={opts[k] !== false} onChange={(v) => setOpt(k, v)} />
+  const shows = (k: keyof TreeOptions) => opts[k] !== false
+  const option = (k: keyof TreeOptions, title: string, sub: string) => <SwitchRow label={<OptionText title={title} hint={sub} />} checked={shows(k)} onChange={(v) => setOpt(k, v)} />
   const familyId = family?.id ?? ''
   const save = useCallback((c: Cam) => {
     const { x, y } = shiftRef.current
@@ -298,37 +298,51 @@ export function FamilyTree() {
           )}
           {layout && <TreeExportMenu layout={layout} />}
         </div>
-        <FilterOptions>
-          <FilterGroup>
-            {option('step', tr('familyTree.step-parents'), tr('familyTree.step-parents-hint'))}
-            {option('past', tr('familyTree.past-couples'), tr('familyTree.past-couples-hint'))}
-            {option('dates', tr('familyTree.dates'), tr('familyTree.dates-hint'))}
-            {option('fade', tr('familyTree.highlight-close'), tr('familyTree.highlight-close-hint'))}
-            <button className="flex min-h-11 w-full items-center px-3 text-left text-sm hover:bg-muted/50" onClick={openGenerations}>
-              {tr('familyTree.generations')}
-            </button>
-          </FilterGroup>
-        </FilterOptions>
-        {layout && (
-          <GlassGroup data-tree-ui className={controlColumn}>
-            <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-in')} onClick={() => zoomAt(1.25, undefined, undefined, true)}>
-              <ZoomIn />
-            </Button>
-            <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-out')} onClick={() => zoomAt(0.8, undefined, undefined, true)}>
-              <ZoomOut />
-            </Button>
-            <Button variant="ghost" size="icon" className={cn('rounded-none', !me && 'opacity-40')} disabled={!me} title={me ? tr('common.find-me') : tr('familyTree.not-in-family')} onClick={() => me && focus(me)}>
-              <LocateFixed />
-            </Button>
-            <Button variant="ghost" size="icon" className="rounded-none" title={tr('familyTree.show-whole')} onClick={() => fit()}>
-              <Users />
-            </Button>
-          </GlassGroup>
-        )}
+        <Controls
+          options={
+            <ViewOptions beside changed={TREE_OPTIONS.map((k) => shows(k) !== (DEFAULT_TREE_OPTIONS[k] !== false))} onReset={() => set({ treeOptions: DEFAULT_TREE_OPTIONS })}>
+              {(close) => (
+                <>
+                  <OptionGroup title={tr('viewOptions.show')}>
+                    {option('step', tr('familyTree.step-parents'), tr('familyTree.step-parents-hint'))}
+                    {option('past', tr('familyTree.past-couples'), tr('familyTree.past-couples-hint'))}
+                    {option('dates', tr('familyTree.dates'), tr('familyTree.dates-hint'))}
+                    {option('fade', tr('familyTree.highlight-close'), tr('familyTree.highlight-close-hint'))}
+                  </OptionGroup>
+                  <OptionGroup>
+                    <button className="flex min-h-11 w-full items-center gap-3 px-3 text-left text-sm" onClick={() => (close(), openGenerations())}>
+                      <span className="flex-1">{tr('familyTree.generations')}</span>
+                      <ChevronRight className="size-4 text-muted-foreground" />
+                    </button>
+                  </OptionGroup>
+                </>
+              )}
+            </ViewOptions>
+          }
+        >
+          {layout && (
+            <>
+              <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-in')} onClick={() => zoomAt(1.25, undefined, undefined, true)}>
+                <ZoomIn />
+              </Button>
+              <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-out')} onClick={() => zoomAt(0.8, undefined, undefined, true)}>
+                <ZoomOut />
+              </Button>
+              <Button variant="ghost" size="icon" className={cn('rounded-none', !me && 'opacity-40')} disabled={!me} title={me ? tr('common.find-me') : tr('familyTree.not-in-family')} onClick={() => me && focus(me)}>
+                <LocateFixed />
+              </Button>
+              <Button variant="ghost" size="icon" className="rounded-none" title={tr('familyTree.show-whole')} onClick={() => fit()}>
+                <Users />
+              </Button>
+            </>
+          )}
+        </Controls>
       </div>
     </PersonContextMenu>
   )
 }
+
+const TREE_OPTIONS = ['step', 'past', 'dates', 'fade'] as const satisfies (keyof TreeOptions)[]
 
 /** Who isn't closely related to the chosen person steps back a little. */
 const fading = 'transition-opacity duration-300'

@@ -142,6 +142,7 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
       </div>
       <div className="pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--row-l,var(--edge-l)))] z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto">
         <Segmented glass label={tr('past.period')} value={span} options={SPANS} onChange={(s) => open(s, day)} className="h-(--ctl) max-w-88 min-w-0 flex-1 p-1" />
+        <span className="pointer-events-none! max-sm:hidden sm:flex-1" />
         {views}
       </div>
     </div>

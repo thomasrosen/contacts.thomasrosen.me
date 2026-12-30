@@ -9,7 +9,7 @@ Graf ukazuje osoby a organizace s jejich [vazbami](help:connections). Kdo má sp
 
 ## Co ještě ukazuje
 
-Ve vyhledávacím poli pod „Možnosti zobrazení“ zapneš, co dalšího v grafu stojí. Nejdřív je to všechno vypnuté.
+Pod „Možnosti zobrazení“ vpravo nahoře zapneš, co dalšího v grafu stojí. Nejdřív je to všechno vypnuté.
 
 | Přepínač | Ukáže | Spojeno s |
 | --- | --- | --- |

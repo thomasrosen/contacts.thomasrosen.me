@@ -54,17 +54,17 @@ test('Handy: Die Suche bleibt unten und geht auf drei Wegen zu, ohne den Text zu
   await expect(finds(page)).toHaveCount(0)
 })
 
-test('Das Suchfeld wächst mit Filtern und Text bis zu drei Zeilen, und Enter sucht', async ({ page }) => {
+test('Das Suchfeld wächst mit Filtern und Text bis zu acht Zeilen, und Enter sucht', async ({ page }) => {
   const me = await newPerson('Mira')
   await openApp(page, me.id, { view: 'contacts' })
   const field = page.locator('[data-search-field]').filter({ visible: true }), words = 'Personen 10 km um mich sortiert nach Namen '
   const height = () => field.evaluate((el) => (el.closest('label') as HTMLElement).offsetHeight)
   await field.fill('Mira')
   expect(await height()).toBe(48)
-  await field.fill(`${words}und Orte`)
+  await field.fill(words.repeat(2))
   expect(await height()).toBeGreaterThan(48)
-  await field.fill(words.repeat(8))
-  expect(await height()).toBe(96)
+  await field.fill(words.repeat(20))
+  expect(await height()).toBe(48 + 7 * 24)
   await field.fill('Mira')
   expect(await height()).toBe(48)
   await field.press('Enter')
@@ -79,7 +79,7 @@ test('Das Suchfeld wächst mit Filtern und Text bis zu drei Zeilen, und Enter su
   expect(at.down).toBe(0)
   expect(await height()).toBe(48)
   // a first word that does not fit behind it begins a line of its own
-  await field.fill('Donaudampfschifffahrtsgesellschaftsk')
+  await field.fill('Donaudampfschifffahrtsgesellschaftskapitänsmütze')
   expect(await starts()).toEqual({ right: 0, down: 24 })
   await field.fill('')
   await field.press('Backspace')
@@ -98,6 +98,13 @@ test('Im leeren Suchfeld steht, wonach sich filtern lässt; ein Tipp setzt es hi
   await expect(page.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveCount(0)
   await field.press('Backspace')
   await expect(page.getByRole('button', { name: 'Organisationen entfernen' })).toHaveCount(0)
+
+  // while one types, all filters are one tap away and lead back to what is found
+  await field.fill(name)
+  await page.getByRole('button', { name: 'Weitere Filter' }).click()
+  await expect(page.getByRole('button', { name: 'Alle Treffer' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Filter', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Alle Treffer' })).toBeVisible()
 })
 
 test('Eine Liste auf einer Seite hat neben dem Sortieren ihre eigene Suche', async ({ page }) => {

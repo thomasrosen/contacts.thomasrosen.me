@@ -23,4 +23,4 @@ Bastan dos marcadores si la foto se hizo de frente. Cuatro corrigen una foto en 
 
 ## En el mapa grande
 
-Cada uno está ahí plegado. Un toque lo despliega, por encima de todo o por debajo de los caminos. Todas las imágenes de mapas se pueden ocultar en el campo de búsqueda.
+Cada uno está ahí plegado. Un toque lo despliega, por encima de todo o por debajo de los caminos. Todas las imágenes de mapas se pueden ocultar en “Visualización”.

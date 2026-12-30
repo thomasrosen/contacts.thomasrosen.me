@@ -36,6 +36,8 @@ Primero lo que encaja por nombre, luego lo que se encuentra en el texto, despué
 
 Intro convierte el texto en un filtro para la vista. Se queda, también al cambiar de vista, hasta que lo quitas en el campo. Un clic en el campo vacío muestra por qué se puede filtrar aquí.
 
+Mientras escribes, sobre los resultados hay unos cuantos filtros que encajan. “Más filtros” (en el móvil “Filtros”) los muestra todos, “Todos los resultados” abre la búsqueda entera. Cómo muestra las cosas una vista no se elige en la búsqueda, sino en “Visualización” en la [vista](help:views).
+
 Si la app no entiende del todo una frase, pregunta “¿Quieres decir …?”. Para eso solo va a una IA la frase, con los nombres de categorías y tipos de conexiones.
 
 Si lo quieres exacto: [Lenguaje de búsqueda](help:search-language).

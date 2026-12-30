@@ -1,5 +1,6 @@
 import { tr } from '@/i18n'
 import { CalendarDays, Contact, Ellipsis, History, Images, ScanSearch, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, QuestionMark, Search, Stacks, Users } from '@/components/icons'
+import type { Doc } from 'yjs'
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/IconButton'
 import { useApp, type MainView } from '@/context'
@@ -24,7 +25,7 @@ import { printQuery, type Query, type SearchKind } from '@/model/searchLanguage'
 import { sayQuery } from '@/model/searchSays'
 import { selectionOf, useUi, type Recent } from '@/state/ui'
 import { LinkMark } from './Mark'
-import { ChoiceCell, ChoiceGrid, Choices, likeTyped, tagIn } from './Choices'
+import { ChoiceList, ChoiceLine, Choices, ChoiceTitle, likeTyped, tagIn, type Choice, type Entry } from './Choices'
 import { docSub, DocThumb } from './doc/DocThumb'
 import { openDocument } from './doc/Documents'
 import { goDay, useOpenLinked } from './facts/open'
@@ -39,6 +40,7 @@ import { thingSub } from './photo/things'
 import { SelectionMark } from './PlaceParts'
 import { ThingAvatar } from './ThingAvatar'
 import { useViewChoices } from './viewChoices'
+import { PickBadge } from './ViewOptions'
 
 /*
  * What the search finds (model/search.ts): under the field a part of it, on the page of the search
@@ -296,48 +298,196 @@ function useFound(whole?: Group) {
 /** So many of the last searches stand under the field; the page of the search has all of them. */
 const FEW = 3
 
+/** So many filters are offered while one types: who looks for somebody wants to see them, not the filters. */
+const SUGGESTED = 3
+/** Under the field so many of a kind: of the best one, and of each other when there are several. */
+const BEST = 4, OTHERS = 2
+
+/** What scrolls in the window at the field. */
+const Scrolls = ({ children }: { children: ReactNode }) => <div data-scrolls className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
+
 /** Under the field: what the view can be narrowed down by and the last searches, or a part of what is found. */
 export function Finds({ onDone, onWrite }: { onDone: () => void; /** the field has another text now */ onWrite: () => void }) {
-  const { doc, filter, setFilter } = useApp()
+  const { doc, filter, setFilter, compact } = useApp()
   const { text, found, ai } = useFound()
-  const choices = useViewChoices(), tags = likeTyped(choices, tagIn(filter.query))
+  const choices = useViewChoices(), tag = tagIn(filter.query), tags = tag ? likeTyped(choices, tag) : []
+  const suggested = useSuggested(text, found, choices, onDone)
+  /** only filters are shown, although something is typed */
+  const [all, setAll] = useState(false)
+  if (all && !filter.query.trim()) setAll(false)
   const write = (query: string) => {
     setFilter({ ...filter, query })
     onWrite()
   }
   // a # was typed: the labels there are
-  if (tags.length) return <div className="py-1.5"><ChoiceGrid>{tags.map(({ key, onPick, ...c }) => <ChoiceCell key={key} {...c} onClick={onPick} />)}</ChoiceGrid></div>
-  if (found) return <Results text={text} found={found} ai={ai} onDone={onDone} onWrite={write} />
+  if (tags.length)
+    return (
+      <Scrolls>
+        <div className="grid gap-1 pt-1.5 pb-2.5">
+          <ChoiceTitle>{tr('common.labels')}</ChoiceTitle>
+          <ChoiceList>{tags.map(({ key, onPick, ...c }) => <ChoiceLine key={key} {...c} onClick={onPick} />)}</ChoiceList>
+        </div>
+      </Scrolls>
+    )
+  if (found && all)
+    return (
+      <Scrolls>
+        <Choices entries={choices} onBack={() => setAll(false)} before={suggested.length > 0 && <ChoiceList>{suggested.map(({ key, onPick, ...c }) => <ChoiceLine key={key} {...c} onClick={onPick} />)}</ChoiceList>} />
+      </Scrolls>
+    )
+  if (found)
+    return (
+      <>
+        <Scrolls>
+          {(suggested.length > 0 || choices.length > 0) && (
+            // the arrow keys go straight to what is found
+            <div data-suggested className="flex gap-1.5 px-2.5 pt-2.5 pb-1" onMouseDown={(e) => e.preventDefault()}>
+              {/* one line, so that who is looked for stands right below; more of it to the side */}
+              <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto overscroll-x-contain rounded-full pr-4 [mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)] [scrollbar-width:none]">
+                {suggested.slice(0, SUGGESTED).map(({ key, icon, label, onPick }) => (
+                  <PickBadge key={key} small icon={icon} label={label} onClick={onPick} />
+                ))}
+              </div>
+              <PickBadge small icon={<ListFilter />} title={tr('search.more-filters')} label={compact ? tr('search.filter') : tr('search.more-filters')} onClick={() => setAll(true)} />
+            </div>
+          )}
+          <Results text={text} found={found} ai={ai} onDone={onDone} onWrite={write} />
+        </Scrolls>
+        <Everywhere text={text} found={found} onDone={onDone} />
+      </>
+    )
   return (
-    <Choices
-      entries={choices}
-      after={
-        <>
-          <RecentFinds max={FEW} onDone={onDone} onWrite={write} />
-          <div className="border-t border-foreground/10 py-1.5">
-            <ChoiceGrid>
-              <ChoiceCell
-                icon={<ScanSearch />}
-                label={tr('pictureSearch.start')}
-                onClick={() => {
-                  chooseFile(doc, filter)
-                  onDone()
-                }}
-              />
-              <ChoiceCell
-                icon={<Lightbulb />}
-                label={tr('search.help')}
-                onClick={() => {
-                  useUi.getState().go({ view: 'search', filter: { ...filter, query: '', tokens: [] } })
-                  onDone()
-                }}
-              />
-            </ChoiceGrid>
-          </div>
-        </>
-      }
-    />
+    <Scrolls>
+      <Choices
+        entries={choices}
+        after={
+          <>
+            <RecentFinds max={FEW} onDone={onDone} onWrite={write} />
+            <div className="pb-2.5">
+              <ChoiceList>
+                <ChoiceLine
+                  icon={<ScanSearch />}
+                  label={tr('pictureSearch.start')}
+                  onClick={() => {
+                    chooseFile(doc, filter)
+                    onDone()
+                  }}
+                />
+                <ChoiceLine
+                  icon={<Lightbulb />}
+                  label={tr('search.help')}
+                  onClick={() => {
+                    useUi.getState().go({ view: 'search', filter: { ...filter, query: '', tokens: [] } })
+                    onDone()
+                  }}
+                />
+              </ChoiceList>
+            </div>
+          </>
+        }
+      />
+    </Scrolls>
   )
+}
+
+/** Always at the end of the window, in one line: the open view with only what fits (Enter does the same), or everything that was found, on the page of the search. */
+function Everywhere({ text, found: { read }, onDone }: { text: string; found: Found; onDone: () => void }) {
+  const { filter, mainView } = useApp(), narrowTo = useNarrow()
+  const button = 'flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors [&_svg]:size-4.5 [&_svg]:shrink-0 max-sm:[&_svg]:hidden'
+  return (
+    <div className="flex shrink-0 gap-1.5 border-t border-foreground/10 p-2.5" onMouseDown={(e) => e.preventDefault()}>
+      <button
+        type="button"
+        className={cn(button, 'bg-foreground/20 hover:bg-foreground/28')}
+        onClick={() => {
+          rememberText(text)
+          narrowTo(read.q, read.plain)
+          onDone()
+        }}
+      >
+        <Search /> <span className="truncate">{tr('search.search-in', { view: MAIN_VIEWS.find((v) => v.key === mainView)?.title ?? '' })}</span>
+      </button>
+      <button
+        type="button"
+        className={cn(button, 'bg-foreground/[0.09] hover:bg-foreground/[0.16]')}
+        onClick={() => {
+          rememberText(text)
+          useUi.getState().go({ view: 'search', filter: { ...filter, tokens: [], query: text } })
+          onDone()
+        }}
+      >
+        <Ellipsis /> <span className="truncate">{tr('search.all-results')}</span>
+      </button>
+    </div>
+  )
+}
+
+/** People and organisations can't have it. */
+const onlyMedia = (doc: Doc, t: Token) => t.k === 'color' || (t.k === 'orgCategory' && !orgCategories(doc).some((c) => c.id === t.id && c.uses.some((u) => u === 'person' || u === 'org')))
+/** Of somebody, in this order: first what helps in every view, or what it says of photos. */
+const ABOUT = ['thing', 'family', 'links', 'thing:on', 'thing:made'], ABOUT_MEDIA = ['thing', 'thing:on', 'thing:made', 'family', 'links']
+
+/** What is typed, as filters: what it was understood as, then what begins like it, then whoever is meant most likely. */
+function useSuggested(text: string, found: Found | null, choices: Entry[], onDone: () => void): (Choice & { sub?: string })[] {
+  const { doc, filter, setFilter } = useApp()
+  const { narrow } = useFind(onDone), narrowTo = useNarrow(), showsMedia = useShowsMedia()
+  if (!text || !found) return []
+  const { read, filters } = found, out: (Choice & { sub?: string })[] = []
+  if (read.parts.length && read.q)
+    out.push({
+      key: 'read',
+      label: sayQuery(doc, read.q),
+      icon: <ListFilter />,
+      onPick: () => {
+        rememberText(text)
+        narrowTo(read.q, read.plain)
+        onDone()
+      },
+    })
+  const order = showsMedia ? ABOUT_MEDIA : ABOUT, place = (f: Found['filters'][number]) => ('token' in f ? order.indexOf([f.token.k, f.token.role].filter(Boolean).join(':')) : -1)
+  for (const f of [...filters].sort((a, b) => place(a) - place(b)))
+    out.push(
+      'token' in f
+        ? {
+            key: tokenKey(f.token),
+            icon: <TokenIcon token={f.token} size={20} />,
+            label: f.token.k === 'thing' && !f.token.role ? tr('search.only', { token: tokenLabel(doc, f.token) }) : tokenLabel(doc, f.token),
+            sub: onlyMedia(doc, f.token) ? tr('search.on-photos') : f.token.role ? ROLES.find((r) => r.role === f.token.role)!.label : undefined,
+            onPick: () => {
+              if (f.token.k === 'query' || (f.token.k === 'kind' && f.token.id !== LOOSE)) {
+                // a kind leads to the view that shows it
+                narrowTo(understand(doc, tokenLabel(doc, f.token)).q, '')
+                onDone()
+              } else if (onlyMedia(doc, f.token) && !showsMedia) {
+                remember({ token: f.token })
+                useUi.getState().go({ view: 'photos', photoPage: 'all', filter: addToken(filter, f.token) })
+                onDone()
+              } else narrow(f.token)
+            },
+          }
+        : {
+            key: f.category.id,
+            icon: <LinkMark c={f.category} />,
+            label: f.category.label,
+            sub: tr('common.connection'),
+            onPick: () => {
+              setFilter({ ...filter, query: '', categories: [...new Set([...filter.categories, f.category.id])] })
+              onDone()
+            },
+          },
+    )
+  // what the open view offers besides, in place of what was typed for it
+  const known = new Set(out.map((c) => c.label))
+  for (const c of likeTyped(choices, text))
+    if (!known.has(c.label))
+      out.push({
+        ...c,
+        onPick: () => {
+          c.onPick()
+          setFilter({ ...useUi.getState().filter, query: '' })
+        },
+      })
+  return out
 }
 /** On the page of the search: everything. */
 export function AllFinds({ onWrite, children }: { onWrite: () => void; /** while nothing is searched for */ children: ReactNode }) {
@@ -354,15 +504,17 @@ export function AllFinds({ onWrite, children }: { onWrite: () => void; /** while
 }
 
 function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: string; found: Found; ai: Query | null; whole?: Group; /** only on the page: shows all of a group */ onWhole?: (g: Group) => void; onDone: () => void; onWrite: (text: string) => void }) {
-  const { doc, filter, setFilter, mainView } = useApp()
-  const { narrow, leave } = useFind(onDone), showsMedia = useShowsMedia(), narrowTo = useNarrow(), openLinked = useOpenLinked()
+  const { doc, filter } = useApp()
+  const { narrow, leave } = useFind(onDone), openLinked = useOpenLinked()
   const more = useMemo(() => completions(doc, text), [doc, text])
   // older photos that are not in memory: the photos view has all of them
   const page = !!onWhole, far = !hasAll(), every = useManyPhotos(doc, page && far ? filter : null, false, useDocVersion(doc, { throttleMs: 500 }))
   const count = (g: Group) => (g === 'photos' && far ? every.list.length : found.count[g])
-  const { read, filters, people, orgs, places, areas, events, days, topics, facts, photos, documents } = found
-  /** People and organisations can't have it. */
-  const onlyMedia = (t: Token) => t.k === 'color' || (t.k === 'orgCategory' && !orgCategories(doc).some((c) => c.id === t.id && c.uses.some((u) => u === 'person' || u === 'org')))
+  const { read, photos } = found
+  // under the field everything is to be seen at a glance
+  const few = <T,>(g: Group, list: T[]) => (page || found.order.length < 3 ? list : list.slice(0, g === found.order[0] ? BEST : OTHERS))
+  const people = few('people', found.people), orgs = few('orgs', found.orgs), events = few('events', found.events), days = few('days', found.days), topics = few('topics', found.topics), facts = few('facts', found.facts), documents = few('documents', found.documents)
+  const places = few('places', found.places), areas = few('places', found.areas).slice(0, page ? undefined : Math.max(0, BEST - places.length))
   const toSearch = () => {
     rememberText(text)
     useUi.getState().go({ view: 'search', filter: { ...filter, tokens: [], query: text } })
@@ -414,9 +566,9 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
       )),
     facts: () => (page ? <div className="divide-y divide-border/70">{facts.map((f) => <FactRow key={f.id} fact={f} />)}</div> : facts.map((f) => <Row key={f.id} pick={f.id} icon={<span className={tile}><MessageSquareText /></span>} title={f.text} onClick={() => openFact(f.text)} />)),
     photos: () => (
-      // one or two rows of eight; the last one leads to all of them
+      // one row of eight, on the page two; the last one leads to all of them
       <div className={cn('grid gap-1.5 px-2.5 pt-1 pb-1', page ? 'grid-cols-6 md:grid-cols-8' : 'grid-cols-8')}>
-        {(whole === 'photos' ? photos : photos.slice(0, photos.length > 7 ? (page ? 16 : 15) : 7)).map((m) => (
+        {(whole === 'photos' ? photos : photos.slice(0, page && photos.length > 7 ? 16 : 7)).map((m) => (
           <button
             key={m.id}
             data-pick={filePick(m.id)}
@@ -455,7 +607,7 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
   const shown: Record<Group, number> = { people: people.length, orgs: orgs.length, events: events.length, topics: topics.length, places: places.length + areas.length, days: days.length, facts: facts.length, photos: Math.min(photos.length, 16), documents: documents.length }
   // the help: under the field only what is about just that, on the page also where it is only mentioned
   const help = useMemo(() => findHelp(text).filter((x) => x.score >= (page ? 0.3 : 0.6)).slice(0, page ? 6 : 3), [text, page]), helpFirst = !!help.length && help[0].score > Math.max(0.85, found.best)
-  const nothing = !filters.length && !found.order.length && !help.length
+  const nothing = !found.order.length && !help.length
   const helpRows = help.length > 0 && (
     <Section title={tr('help.title')}>
       {help.map((x) => (
@@ -472,64 +624,12 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
   )
   return (
     <>
-      {!page && (
-        <div className="grid grid-cols-1 gap-0.5 px-1.5 pt-1.5">
-          <Row
-            icon={<span className={cn(tile, 'bg-primary text-primary-foreground')}><Search /></span>}
-            title={tr('search.search-in', { view: MAIN_VIEWS.find((v) => v.key === mainView)?.title ?? '' })}
-            sub={read.parts.length && read.q ? sayQuery(doc, read.q) : tr('common.quoted', { x: text })}
-            active
-            onClick={() => {
-              rememberText(text)
-              narrowTo(read.q, read.plain)
-              onDone()
-            }}
-          />
-          {!nothing && <Row icon={<span className={tile}><Ellipsis /></span>} title={tr('search.all-results')} onClick={toSearch} />}
-        </div>
-      )}
       {(more.length > 0 || ai || (page && read.parts.length > 0)) && (
         <div className="px-1.5 pt-1.5">
           {page && read.parts.length > 0 && read.q && <p className="px-2.5 pb-1 text-sm text-muted-foreground">{sayQuery(doc, read.q)}</p>}
           {ai && <Row icon={<span className={tile}><QuestionMark /></span>} title={tr('search.ai-reads', { x: sayQuery(doc, ai) })} onClick={() => onWrite(sayQuery(doc, ai))} />}
           {more.map((x) => <Row key={x} icon={<span className={tile}><Search /></span>} title={x} onClick={() => onWrite(`${x} `)} />)}
         </div>
-      )}
-      {filters.length > 0 && !page && (
-        <Section title={tr('search.filter')}>
-          {filters.map((f) =>
-            'token' in f ? (
-              <Row
-                key={tokenKey(f.token)}
-                icon={<TokenIcon token={f.token} />}
-                title={f.token.k === 'thing' && !f.token.role ? tr('search.only', { token: tokenLabel(doc, f.token) }) : tokenLabel(doc, f.token)}
-                sub={onlyMedia(f.token) ? tr('search.on-photos') : f.token.role ? ROLES.find((r) => r.role === f.token.role)!.label : undefined}
-                onClick={() => {
-                  if (f.token.k === 'query' || (f.token.k === 'kind' && f.token.id !== LOOSE)) {
-                    // a kind leads to the view that shows it
-                    narrowTo(understand(doc, tokenLabel(doc, f.token)).q, '')
-                    onDone()
-                  } else if (onlyMedia(f.token) && !showsMedia) {
-                    remember({ token: f.token })
-                    useUi.getState().go({ view: 'photos', photoPage: 'all', filter: addToken(filter, f.token) })
-                    onDone()
-                  } else narrow(f.token)
-                }}
-              />
-            ) : (
-              <Row
-                key={f.category.id}
-                icon={<span className={tile}><LinkMark c={f.category} /></span>}
-                title={f.category.label}
-                sub={tr('common.connection')}
-                onClick={() => {
-                  setFilter({ ...filter, query: '', categories: [...new Set([...filter.categories, f.category.id])] })
-                  onDone()
-                }}
-              />
-            ),
-          )}
-        </Section>
       )}
       {helpFirst && helpRows}
       {found.order.map((g) => (

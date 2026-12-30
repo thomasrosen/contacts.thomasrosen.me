@@ -36,6 +36,8 @@ Prima ciò che corrisponde per nome, poi ciò che si trova nel testo, poi ciò c
 
 Invio fa del testo un filtro per la vista. Resta, anche cambiando vista, finché non lo togli nel campo. Un clic nel campo vuoto mostra per cosa si può filtrare qui.
 
+Mentre scrivi, sopra i risultati ci sono alcuni filtri adatti. “Altri filtri” (sul telefono “Filtri”) li mostra tutti, “Tutti i risultati” apre tutta la ricerca. Come una vista mostra le cose non si sceglie nella ricerca, ma sotto “Opzioni di visualizzazione” nella [vista](help:views).
+
 Se l’app non capisce del tutto una frase, chiede “Intendi …?”. Per questo va a un’IA solo la frase, con i nomi delle categorie e dei tipi di collegamento.
 
 Se lo vuoi esatto: [Linguaggio di ricerca](help:search-language).

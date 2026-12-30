@@ -13,7 +13,7 @@ Chaque espace est un cadre de sa couleur, avec son nom au milieu de la ligne du 
 
 L’icône à gauche du nom dit ce que tu peux y faire : œil lire, crayon modifier, bouclier modérer. Pointe le nom avec la souris pour voir qui est dans l’espace. Un clic ouvre ses réglages.
 
-Dans le champ de recherche, sous « Options d’affichage » > « Espaces », chaque espace peut être désactivé et réactivé. Qui n’est que dans des espaces désactivés disparaît. Avec la touche Option : cet espace seul, puis de nouveau tous.
+Sous « Options d’affichage » > « Espaces », chaque espace peut être désactivé et réactivé. Qui n’est que dans des espaces désactivés disparaît. Avec la touche Option : cet espace seul, puis de nouveau tous.
 
 ## Sélectionner plusieurs
 

@@ -10,7 +10,7 @@ Fotky a soubory se skládají do skupin samy. Nic se na nich tím nemění a sku
 
 ## Seskupit podle
 
-Tlačítko nahoře mění, podle čeho skupiny vznikají, zvlášť pro fotky a soubory:
+Pod „Možnosti zobrazení“ zvolíš, podle čeho skupiny vznikají, zvlášť pro fotky a soubory:
 
 - **Datum:** události s událostmi v nich, cesty (nejméně 20 hodin víc než 60 km od domova), dny a fotky receptu nebo návodu.
 - **Typ souboru:** fotky, videa, snímky obrazovky, PDF, tabulky, texty, zvuk a další.

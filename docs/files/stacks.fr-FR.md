@@ -10,7 +10,7 @@ Photos et fichiers s’empilent tout seuls. Cela n’y change rien, et une pile 
 
 ## Empiler par
 
-Le bouton du haut change d’après quoi se font les piles, séparément pour photos et fichiers :
+Sous « Options d’affichage », tu choisis d’après quoi se font les piles, séparément pour photos et fichiers :
 
 - **Date :** événements avec ceux qu’ils contiennent, voyages (au moins 20 heures à plus de 60 km de la maison), jours et les photos d’une recette ou d’un mode d’emploi.
 - **Type de fichier :** photos, vidéos, captures d’écran, PDF, tableaux, textes, audio et autres.

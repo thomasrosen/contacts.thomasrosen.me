@@ -10,7 +10,7 @@ Las fotos y los archivos se apilan solos. Eso no cambia nada en ellos, y una pil
 
 ## Apilar por
 
-El botón de arriba cambia según qué se forman las pilas, por separado para fotos y archivos:
+En “Visualización” eliges según qué se forman las pilas, por separado para fotos y archivos:
 
 - **Fecha:** eventos con los eventos que contienen, viajes (al menos 20 horas a más de 60 km de casa), días y las fotos de una receta o unas instrucciones.
 - **Tipo de archivo:** fotos, vídeos, capturas de pantalla, PDF, tablas, textos, audio y otros.

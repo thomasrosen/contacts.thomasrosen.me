@@ -13,7 +13,7 @@ Každá oblast je rámeček ve své barvě, s názvem uprostřed horní čáry (
 
 Ikona vlevo od názvu říká, co tam smíš: oko číst, tužka upravovat, štít moderovat. Když na název ukážeš myší, uvidíš, kdo v oblasti je. Kliknutí na něj otevře její nastavení.
 
-Ve vyhledávacím poli pod „Možnosti zobrazení“ > „Oblasti“ lze každou oblast vypnout a zapnout. Kdo je jen ve vypnutých oblastech, zmizí. S klávesou Option: jen tato oblast, ještě jednou: zase všechny.
+Pod „Možnosti zobrazení“ > „Oblasti“ lze každou oblast vypnout a zapnout. Kdo je jen ve vypnutých oblastech, zmizí. S klávesou Option: jen tato oblast, ještě jednou: zase všechny.
 
 ## Výběr více najednou
 

@@ -1,14 +1,13 @@
 import { AddItems } from '@/components/AddItems'
-import { GlassGroup } from '@/components/glass/GlassButton'
 import { locale, tr } from '@/i18n'
-import { Loader, LocateFixed, Users, ZoomIn, ZoomOut } from '@/components/icons'
+import { Building, CalendarDays, Images, Lightbulb, Loader, LocateFixed, MapPin, MessageSquareText, Users, ZoomIn, ZoomOut } from '@/components/icons'
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { addressMatchIds } from '@/model/addressSearch'
 import { personColor } from '@/model/colors'
-import { filterActive } from '@/model/filter'
+import { EMPTY_FILTER, filterActive } from '@/model/filter'
 import { usedCategories } from '@/model/filterChoices'
 import { addressTypeOf, isPassing, propsOf, docStamp, kindOf, pairKey, val, VISIBLE_KEYS } from '@/model/ops'
 import { filePick, isFilePick } from '@/model/picks'
@@ -18,8 +17,8 @@ import { TRAITS } from '@/model/graphAnchors'
 import { adjacency, shortestPath } from '@/model/stats'
 import { LinkMark } from './Mark'
 import { ChoiceRow, SwitchRow } from './calendar/setting-row'
-import { controlColumn } from './MainViewSwitch'
-import { FilterGroup, FilterOptions } from './Search'
+import { Controls } from './MainViewSwitch'
+import { OptionGroup, PickBadge, ViewOptions } from './ViewOptions'
 import { areaName, areaWho } from '@/model/areaNames'
 import { useUi } from '@/state/ui'
 import { Choosing } from './Choosing'
@@ -50,6 +49,14 @@ import { textWidth, graphState, drawGraph, type EA, type ViewT, type Emphasis } 
 
 /** far enough out to see a few thousand people at once */
 const MIN_ZOOM = 0.03
+/** What else can stand in the graph besides people. */
+const SHOWN = [
+  { key: 'files', label: tr('graph.files'), icon: Images },
+  { key: 'events', label: tr('common.events'), icon: CalendarDays },
+  { key: 'places', label: tr('common.places'), icon: MapPin },
+  { key: 'facts', label: tr('common.facts'), icon: MessageSquareText },
+  { key: 'topics', label: tr('common.things'), icon: Lightbulb },
+] as const
 const CORE_LINES: { value: CoreLines; label: string }[] = [{ value: 'hidden', label: tr('graph.off') }, { value: 'faint', label: tr('graph.pale') }, { value: 'normal', label: tr('graph.normal') }]
 const CAT_MODES: { value: CatMode; label: string }[] = [{ value: 'hidden', label: tr('graph.off') }, { value: 'normal', label: tr('graph.normal') }, { value: 'prominent', label: tr('graph.highlighted') }]
 
@@ -118,6 +125,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   // frames of the areas, for whoever is in more than one
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const mine = useMemo(() => areasIn(doc), [doc, version])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const lines = useMemo(() => usedCategories(doc), [doc, version])
   const framed = mine.length > 1, areasOff = gv.areasOff ?? []
   const mineKey = framed ? mine.map((a) => a.id).join('|') : ''
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -745,54 +754,62 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           )}
         </p>
       )}
-      <FilterOptions>
-        <FilterGroup>
-          <SwitchRow label={tr('common.orgs')} checked={filter.showOrgs} onChange={(v) => setFilter({ ...filter, showOrgs: v })} />
-          <SwitchRow label={tr('graph.files')} checked={!!gv.files} onChange={(v) => setGv((g) => ({ ...g, files: v }))} />
-          <SwitchRow label={tr('common.events')} checked={!!gv.events} onChange={(v) => setGv((g) => ({ ...g, events: v }))} />
-          <SwitchRow label={tr('common.places')} checked={!!gv.places} onChange={(v) => setGv((g) => ({ ...g, places: v }))} />
-          <SwitchRow label={tr('common.facts')} checked={!!gv.facts} onChange={(v) => setGv((g) => ({ ...g, facts: v }))} />
-          <SwitchRow label={tr('common.things')} checked={!!gv.topics} onChange={(v) => setGv((g) => ({ ...g, topics: v }))} />
-          <SwitchRow label={tr('graph.together')} checked={together} onChange={(v) => setGv((g) => ({ ...g, together: v }))} />
-          <SwitchRow label={tr('graph.group-names')} checked={groupNames} onChange={(v) => setGv((g) => ({ ...g, groupNames: v }))} />
-          <ChoiceRow label={tr('graph.core-lines')} value={coreLines} options={CORE_LINES} onChange={(m) => setGv((g) => ({ ...g, coreLines: m }))} />
-          <SwitchRow label={tr('graph.group-by-traits')} checked={grouping === 'traits'} onChange={(v) => setGv((g) => ({ ...g, grouping: v ? 'traits' : 'links' }))} />
-          {grouping === 'traits' &&
-            TRAITS.map((t) => (
-              <div key={t.key} className="pl-4">
-                <SwitchRow label={t.label} checked={!traitsOff.includes(t.key)} onChange={(v) => setGv((g) => ({ ...g, traitsOff: v ? (g.traitsOff ?? []).filter((x) => x !== t.key) : [...(g.traitsOff ?? []), t.key] }))} />
-              </div>
-            ))}
-        </FilterGroup>
-        {framed && (
-          <FilterGroup title={tr('areas.title')}>
-            {mine.map((a) => (
-              // Alt: only this one, and again: all
-              <div
-                key={a.id}
-                title={tr('graph.area-only')}
-                onClickCapture={(e) => {
-                  if (!e.altKey) return
-                  e.preventDefault()
-                  e.stopPropagation()
-                  const others = mine.filter((x) => x.id !== a.id).map((x) => x.id), only = !areasOff.includes(a.id) && others.every((x) => areasOff.includes(x))
-                  setGv((g) => ({ ...g, areasOff: only ? [] : others }))
-                }}
-              >
-                <SwitchRow icon={<AreaSign colors={[a.color]} size="md" />} label={<AreaName area={a} />} extra={a.right && <RightIcon right={a.right} />} checked={!areasOff.includes(a.id)} onChange={(v) => setGv((g) => ({ ...g, areasOff: v ? (g.areasOff ?? []).filter((x) => x !== a.id) : [...(g.areasOff ?? []), a.id] }))} />
-              </div>
-            ))}
-          </FilterGroup>
-        )}
-        <FilterGroup title={tr('graph.lines')}>
-          {usedCategories(doc).map((c) => (
-            <ChoiceRow key={c.id} icon={<LinkMark c={{ color: modeOf(c.id) === 'prominent' ? c.color : c.muted, icon: c.icon }} />} label={c.label} value={modeOf(c.id)} options={CAT_MODES} onChange={(m) => setGv((g) => ({ ...g, cats: { ...g.cats, [c.id]: m } }))} />
-          ))}
-        </FilterGroup>
-      </FilterOptions>
-      <GlassGroup
-        className={controlColumn}
-        onPointerDown={(e) => e.stopPropagation()}
+      <Controls
+        options={
+          <ViewOptions
+            beside
+            changed={[filter.showOrgs !== EMPTY_FILTER.showOrgs, ...SHOWN.map(({ key }) => !!gv[key]), !together, groupNames, grouping === 'traits', grouping === 'traits' && traitsOff.length, framed && mine.filter((a) => areasOff.includes(a.id)).length, coreLines !== 'faint', lines.filter((c) => modeOf(c.id) !== 'prominent').length]}
+            onReset={() => {
+              setGv((g) => ({ cats: {}, v: g.v }))
+              setFilter({ ...filter, showOrgs: EMPTY_FILTER.showOrgs })
+            }}
+          >
+            <OptionGroup title={tr('viewOptions.show')} badges>
+              <PickBadge icon={<Building />} label={tr('common.orgs')} on={filter.showOrgs} onClick={() => setFilter({ ...filter, showOrgs: !filter.showOrgs })} />
+              {SHOWN.map(({ key, label, icon: Icon }) => (
+                <PickBadge key={key} icon={<Icon />} label={label} on={!!gv[key]} onClick={() => setGv((g) => ({ ...g, [key]: !g[key] }))} />
+              ))}
+            </OptionGroup>
+            {framed && (
+              <OptionGroup title={tr('areas.title')} badges>
+                {mine.map((a) => (
+                  <PickBadge
+                    key={a.id}
+                    title={tr('graph.area-only')}
+                    icon={<AreaSign colors={[a.color]} size="md" />}
+                    label={<AreaName area={a} />}
+                    extra={a.right && <RightIcon right={a.right} />}
+                    on={!areasOff.includes(a.id)}
+                    onClick={(e) => {
+                      if (!e.altKey) return setGv((g) => ({ ...g, areasOff: areasOff.includes(a.id) ? areasOff.filter((x) => x !== a.id) : [...areasOff, a.id] }))
+                      // Alt: only this one, and again: all
+                      const others = mine.filter((x) => x.id !== a.id).map((x) => x.id), only = !areasOff.includes(a.id) && others.every((x) => areasOff.includes(x))
+                      setGv((g) => ({ ...g, areasOff: only ? [] : others }))
+                    }}
+                  />
+                ))}
+              </OptionGroup>
+            )}
+            <OptionGroup title={tr('viewOptions.layout')}>
+              <SwitchRow label={tr('graph.together')} checked={together} onChange={(v) => setGv((g) => ({ ...g, together: v }))} />
+              <SwitchRow label={tr('graph.group-names')} checked={groupNames} onChange={(v) => setGv((g) => ({ ...g, groupNames: v }))} />
+              <SwitchRow label={tr('graph.group-by-traits')} checked={grouping === 'traits'} onChange={(v) => setGv((g) => ({ ...g, grouping: v ? 'traits' : 'links' }))} />
+            </OptionGroup>
+            {grouping === 'traits' && (
+              <OptionGroup title={tr('graph.traits')} badges>
+                {TRAITS.map((t) => (
+                  <PickBadge key={t.key} label={t.label} on={!traitsOff.includes(t.key)} onClick={() => setGv((g) => ({ ...g, traitsOff: traitsOff.includes(t.key) ? traitsOff.filter((x) => x !== t.key) : [...traitsOff, t.key] }))} />
+                ))}
+              </OptionGroup>
+            )}
+            <OptionGroup title={tr('graph.lines')}>
+              <ChoiceRow label={tr('graph.core-lines')} value={coreLines} options={CORE_LINES} onChange={(m) => setGv((g) => ({ ...g, coreLines: m }))} />
+              {lines.map((c) => (
+                <ChoiceRow key={c.id} icon={<LinkMark c={{ color: modeOf(c.id) === 'prominent' ? c.color : c.muted, icon: c.icon }} />} label={c.label} value={modeOf(c.id)} options={CAT_MODES} onChange={(m) => setGv((g) => ({ ...g, cats: { ...g.cats, [c.id]: m } }))} />
+              ))}
+            </OptionGroup>
+          </ViewOptions>
+        }
       >
         <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-in')} onClick={() => zoomAt(1.25)}>
           <ZoomIn />
@@ -806,7 +823,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         <Button variant="ghost" size="icon" className="rounded-none" title={tr('graph.show-all-persons')} onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups, st.parts))}>
           <Users />
         </Button>
-      </GlassGroup>
+      </Controls>
     </div>
     </PersonContextMenu>
   )

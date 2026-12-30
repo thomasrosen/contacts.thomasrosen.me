@@ -13,7 +13,7 @@ Cada área es un marco de su color, con su nombre en el centro de la línea supe
 
 El icono a la izquierda del nombre dice qué puedes hacer allí: ojo leer, lápiz editar, escudo moderar. Al señalar el nombre con el ratón se ve quién está en el área. Un clic en él abre sus ajustes.
 
-En el campo de búsqueda, en “Visualización” > “Áreas”, cada área se puede desactivar y activar. Quien solo está en áreas desactivadas desaparece. Con la tecla Opción: solo esta área; otra vez: todas de nuevo.
+En “Visualización” > “Áreas”, cada área se puede desactivar y activar. Quien solo está en áreas desactivadas desaparece. Con la tecla Opción: solo esta área; otra vez: todas de nuevo.
 
 ## Seleccionar varias
 
