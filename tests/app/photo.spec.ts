@@ -99,7 +99,7 @@ test('Ein Foto wird erst nach einer Rückfrage gelöscht', async ({ page }) => {
 })
 
 test.describe('Teilen oder Laden', () => {
-  /** What is in the menu of the open photo, on a device that can share files or not, in the browser or installed. */
+  /** What is in the menu of the open photo, on a device that can share files or not, in the browser or installed. Turning it and its areas are not what this is about. */
   const menu = async (page: Page, { shares, app }: { shares: boolean; app: boolean }) => {
     await page.addInitScript(
       ({ shares, app }) => {
@@ -116,7 +116,7 @@ test.describe('Teilen oder Laden', () => {
     await page.locator(`[data-media="${m.id}"]`).first().click()
     await page.getByRole('group', { name: 'Foto', exact: true }).getByRole('button', { name: 'Mehr' }).click()
     await expect(page.getByRole('menuitem', { name: 'Löschen' })).toBeVisible()
-    return (await page.getByRole('menuitem').allInnerTexts()).map((t) => t.trim()).filter((t) => !t.includes('drehen'))
+    return (await page.getByRole('menuitem').allInnerTexts()).map((t) => t.trim()).filter((t) => !t.includes('drehen') && !t.includes('Bereich'))
   }
   test('Handy, das teilen kann: nur Teilen', async ({ page, isMobile }) => {
     test.skip(!isMobile)
