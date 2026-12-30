@@ -8,8 +8,8 @@ see: area-entries, area-graph, accounts, ai
 
 Tout ce qui est saisi se trouve dans un espace : chaque nom, chaque numéro de téléphone, chaque lien. Ce qu’il contient est vu par les personnes de l’espace. Il n’y a pas d’espace pour tout le monde, le partage est toujours voulu. Les super-admins voient et modèrent tous les espaces.
 
-- **Mon espace** est le nom de l’espace où se trouve tout ce qui existait avant les espaces. Au début, il n’appartient qu’à la personne qui a mis en place le carnet d’adresses. Les autres ne revoient quelque chose qu’une fois ajoutés à cet espace.
-- Un espace de ce nom est aussi créé pour qui n’en modère aucun autre, pour ce que personne d’autre ne doit voir pour l’instant.
+- Tout ce qui existait avant les espaces se trouve dans l’espace personnel de la personne qui a mis en place le carnet d’adresses. Pour elle, il s’appelle **Mon espace**, pour les autres il porte son nom. Les autres ne revoient quelque chose qu’une fois ajoutés à cet espace ou à un autre.
+- **Mon espace** est aussi créé pour qui n’en modère aucun autre, pour ce que personne d’autre ne doit voir pour l’instant.
 - Un nouveau carnet d’adresses commence par l’espace **Carnet d’adresses**.
 - Chaque personne en crée d’autres : Réglages > « Espaces » > « Ajouter un espace ». Tu indiques tout de suite le nom, la couleur et qui en fait partie. Le nom peut être donné en plusieurs langues, la couleur peut aussi être la tienne. L’ID de l’espace se trouve en bas de celui-ci.
 

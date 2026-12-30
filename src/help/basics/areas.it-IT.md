@@ -8,8 +8,8 @@ see: area-entries, area-graph, accounts, ai
 
 Tutto ciò che viene inserito sta in un’area: ogni nome, ogni numero di telefono, ogni collegamento. Ciò che contiene lo vedono le persone dell’area. Non esiste un’area per tutti, si condivide sempre di proposito. I super admin vedono e moderano ogni area.
 
-- **La mia area** è il nome dell’area che contiene tutto ciò che esisteva prima delle aree. All’inizio appartiene solo alla persona che ha configurato la rubrica. Tutti gli altri rivedono qualcosa solo quando vengono aggiunti lì.
-- Un’area con questo nome viene creata anche per chi non ne modera nessun’altra, per ciò che per ora nessun altro deve vedere.
+- Tutto ciò che esisteva prima delle aree è nell’area personale della persona che ha configurato la rubrica. Per lei si chiama **La mia area**, per tutti gli altri porta il suo nome. Gli altri rivedono qualcosa solo quando vengono aggiunti lì o a un’altra area.
+- **La mia area** viene creata anche per chi non ne modera nessun’altra, per ciò che per ora nessun altro deve vedere.
 - Una nuova rubrica inizia con l’area **Rubrica**.
 - Le altre le crea ognuno: Impostazioni > “Aree” > “Aggiungi area”. Indichi subito nome, colore e chi ne fa parte. Il nome può essere in più lingue, il colore può anche essere uno tuo. In fondo all’area c’è il suo ID.
 

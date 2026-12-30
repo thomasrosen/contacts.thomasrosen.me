@@ -5,6 +5,7 @@ import * as encoding from 'lib0/encoding'
 import * as Y from 'yjs'
 import { areaInfo, createArea, ensureOwnArea, setMember } from '@/model/areas/list'
 import { toAreas } from '@/model/areas/move'
+import { areaName } from '@/model/areaNames'
 import { viewAs } from '@/model/areas/rights'
 import { intoArea } from '@/model/areas/route'
 import { MAIN } from '@/model/areas/scope'
@@ -151,6 +152,9 @@ test('at the first start with this version everything moves into one area, once,
   expect(scopes()).toEqual(['*', 'main', 'main!'])
   const mine = await ada.device()
   expect(mine.names()).toEqual(['Ada Stern', 'Clara Becker', 'Max Beispiel', 'Stadtchor'])
+  // it is the super admin's own area now
+  expect(areaInfo(mine.doc, MAIN)).toMatchObject({ owner: 'ada', members: [{ person: 'ada', right: 'moderate' }] })
+  expect(areaName(mine.doc, areaInfo(mine.doc, MAIN), 'ada')).toBe('Mein Bereich')
   // the copy from before can be had by who may see everything, and is the address book as it was
   const backups = (await (await ada.call('/parties/address-book/test/backups')).json()) as { id: number }[], kinds: string[][] = []
   for (const { id } of backups) {
@@ -191,7 +195,7 @@ test('the cloud and an archive each move what they have by themselves and end wi
   expect(archive.state.size).toBeGreaterThan(5)
   expect(moved(archive.state)).toEqual(archive.state)
   expect(moved(cloud.state)).toEqual(archive.state)
-  expect(areaInfo(archive.doc, MAIN).name).toBe('Mein Bereich')
+  expect(areaInfo(archive.doc, MAIN).at).toBe(areaInfo(cloud.doc, MAIN).at)
   expect([...getRoots(archive.doc).things.keys()].sort()).toEqual(['ada', 'clara', 'max', 'stadtchor'])
   // they meet: the archive has nothing the cloud lacks
   expect(Y.diffUpdate(Y.encodeStateAsUpdate(archive.doc), Y.encodeStateVector(cloud.doc)).byteLength).toBeLessThanOrEqual(2)

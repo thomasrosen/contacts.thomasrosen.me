@@ -8,8 +8,8 @@ see: area-entries, area-graph, accounts, ai
 
 Everything that is entered lies in an area: every name, every phone number, every connection. What is in it is seen by the people of the area. There is no area for everybody, sharing is always deliberate. Super admins see and moderate every area.
 
-- **My Area** is the name of the area with everything from before there were areas. At first it belongs only to the person who set up the address book. Everybody else sees something again once they are added there.
-- An area of this name is also given to whoever moderates no other, for what nobody else should see for now.
+- Everything from before there were areas is in the own area of the person who set up the address book. For them it is called **My Area**, for everybody else it carries their name. The others see something again once they are added there or to another area.
+- **My Area** is also given to whoever moderates no other, for what nobody else should see for now.
 - A new address book begins with the area **Address Book**.
 - Everybody creates more themselves: Settings > “Areas” > “Add Area”. You give name, colour and who is in it right away. The name can be given in several languages, the colour can also be one of your own. The ID of the area is at the bottom of it.
 

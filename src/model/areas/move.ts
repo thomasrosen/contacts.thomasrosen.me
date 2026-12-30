@@ -1,16 +1,15 @@
 import * as Y from 'yjs'
-import { TEXTS } from '../../i18n'
-import { FIRST_LOCALE } from '../../i18n/locale'
 import { API_KEYS } from '../apiKeys'
 import { getRoots } from '../schema'
 import { areaMap, viewAs } from './rights'
 import { writeAs } from './route'
-import { areaRoot, BOOK, inArea, MAIN, MEMBER, membersOf, OBJECTS, ownOf, ownRoot, SHELL } from './scope'
+import { areaRoot, BOOK, inArea, MAIN, MEMBER, membersOf, OBJECTS, OF, ownOf, ownRoot, SHELL } from './scope'
 
 /*
  * An address book from before there were areas (1.x) becomes one with areas, once: everything it holds moves
- * into one area, `main`, which belongs to whoever set the address book up. The ids stay, and so does every
- * value. What was deleted for good does not come along (the old one is kept as it is, beside).
+ * into one area, `main`, which from then on is the own area of whoever set the address book up (`OF`). The ids
+ * stay, and so does every value. What was deleted for good does not come along (the old one is kept as it is,
+ * beside).
  *
  * It can't be done in place: an object and what was entered about it were written in one go, so nobody could
  * be given the one without the other. Everything is written anew: the objects as shells, and each entry in the
@@ -217,16 +216,14 @@ export function toAreas(old: Y.Doc, moderators: string[] = [], take?: (update: U
     const made = field(t, 'createdAt')
     return typeof made === 'number' && (!least || made < least) ? made : least
   }, 0)
-  const names = Object.entries(TEXTS['areas.own']).filter((x): x is [string, string] => typeof x[1] === 'string').sort(byKey)
-  const name = names.find(([lang]) => lang === FIRST_LOCALE)?.[1] ?? '', more = Object.fromEntries(names.filter(([lang]) => lang !== FIRST_LOCALE))
-  piece(membersOf(MAIN), undefined, ['area', mine, at, name, more])
+  // of one person it is their own area, and is called so
+  const whose = mine.length === 1 ? mine[0] : undefined
+  piece(membersOf(MAIN), undefined, ['area', mine, at, whose])
   doc.transact(() => {
     const area = areaMap(doc, MAIN)
     for (const person of mine) area.set(MEMBER + person, 'moderate')
     area.set('at', at)
-    area.set('name', name)
-    if (name) area.set('lang', FIRST_LOCALE)
-    if (name && Object.keys(more).length) area.set('names', more)
+    if (whose) area.set(OF, whose)
   })
   const version = field(was[OLD.meta], 'schemaVersion')
   if (version !== undefined) {

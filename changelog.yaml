@@ -36,12 +36,12 @@
         it-IT: Le tue aree sono in Impostazioni > Aree. Lì ne crei di nuove, dai loro nome e colore e decidi chi ne fa parte.
     - area: general
       text:
-        de-DE: Alles, was es bisher gab, liegt im Bereich „Mein Bereich“. Er gehört zuerst nur der Person, die das Adressbuch eingerichtet hat, sie lässt die anderen hinein.
-        en-GB: Everything that was there so far is in the area “My Area”. At first it belongs only to the person who set up the address book, who lets the others in.
-        cs-CZ: Vše, co tu dosud bylo, je v oblasti „Moje oblast“. Nejdřív patří jen osobě, která adresář založila, ostatní do ní pustí ona.
-        es-ES: Todo lo que había hasta ahora está en el área “Mi área”. Al principio pertenece solo a la persona que configuró la agenda, que deja entrar al resto.
-        fr-FR: Tout ce qui existait jusqu’ici se trouve dans l’espace « Mon espace ». Au début, il n’appartient qu’à la personne qui a mis en place le carnet d’adresses, elle y fait entrer les autres.
-        it-IT: Tutto ciò che c’era finora è nell’area “La mia area”. All’inizio appartiene solo alla persona che ha configurato la rubrica, che fa entrare gli altri.
+        de-DE: Alles, was es bisher gab, liegt im eigenen Bereich der Person, die das Adressbuch eingerichtet hat. Zuerst sieht es nur sie, sie lässt die anderen hinein.
+        en-GB: Everything that was there so far is in the own area of the person who set up the address book. At first only they see it, and they let the others in.
+        cs-CZ: Vše, co tu dosud bylo, je ve vlastní oblasti osoby, která adresář založila. Nejdřív to vidí jen ona, ostatní pustí dovnitř ona.
+        es-ES: Todo lo que había hasta ahora está en el área propia de la persona que configuró la agenda. Al principio solo lo ve ella, que deja entrar al resto.
+        fr-FR: Tout ce qui existait jusqu’ici se trouve dans l’espace personnel de la personne qui a mis en place le carnet d’adresses. Au début, elle seule le voit, et elle y fait entrer les autres.
+        it-IT: Tutto ciò che c’era finora è nell’area personale della persona che ha configurato la rubrica. All’inizio lo vede solo lei, che fa entrare gli altri.
     - area: general
       text:
         de-DE: Je Bereich gibt es die Rollen Lesen, Bearbeiten und Moderieren. Wer bearbeitet, nimmt nur heraus, was selbst eingetragen wurde.

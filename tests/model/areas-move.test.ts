@@ -3,6 +3,7 @@ import * as Y from 'yjs'
 import { apiKeys } from '@/model/apiKeys'
 import { areaInfo, areasIn } from '@/model/areas/list'
 import { isBeforeAreas, mailMark, toAreas } from '@/model/areas/move'
+import { areaName } from '@/model/areaNames'
 import { rightIn, viewAs } from '@/model/areas/rights'
 import { personOfClient, scopeOfClient } from '@/model/areas/route'
 import { MAIN } from '@/model/areas/scope'
@@ -75,7 +76,10 @@ test('an address book of 1.x moves into one area: every value is there, each ent
 
   // one area, what it is called, and who moderates it
   expect(areasIn(doc).map((a) => a.id)).toEqual([MAIN])
-  expect(areaInfo(doc, MAIN)).toMatchObject({ name: 'Mein Bereich', names: { 'de-DE': 'Mein Bereich', 'en-GB': 'My Area' }, at: 1700000000000, members: [{ person: 'anna', right: 'moderate' }] })
+  expect(areaInfo(doc, MAIN)).toMatchObject({ name: '', owner: 'anna', at: 1700000000000, members: [{ person: 'anna', right: 'moderate' }] })
+  // it is her own area: called so for her, and hers for everybody else
+  expect(areaName(doc, areaInfo(doc, MAIN), 'anna')).toBe('Mein Bereich')
+  expect(areaName(doc, areaInfo(doc, MAIN), 'max')).toBe('Bereich von Anna Becker')
   viewAs(doc, { user: 'anna' })
   expect(rightIn(doc, MAIN)).toBe('moderate')
   viewAs(doc, { user: 'max' })
@@ -166,7 +170,7 @@ test('what comes out for an address book stays what it is: whoever changes it co
   const print = structs(doc).join('\n')
   let n = 0
   for (let i = 0; i < print.length; i++) n = (Math.imul(n, 31) + print.charCodeAt(i)) >>> 0
-  expect([structs(doc).length, n]).toEqual([122, 3825865393])
+  expect([structs(doc).length, n]).toEqual([120, 2123072943])
 })
 
 test.each(['cloud', 'archive'] as const)('two servers that were not at the same state: what was changed last stays, what only one had is there (%s ahead)', (ahead) => {
@@ -298,6 +302,10 @@ test('one server far ahead of the other: together they have exactly what the one
 test('nobody said whose it is: the area belongs to whoever has the e-mail address', () => {
   const max = toAreas(before(), [], undefined, mailMark(' Max@Example.org'))
   expect(areaInfo(max, MAIN).members).toEqual([{ person: 'max', right: 'moderate' }])
+  expect(areaInfo(max, MAIN).owner).toBe('max')
+  // of several it is nobody's own, and of nobody: it is the first area, called as that
+  const two = toAreas(before(), ['anna', 'max'])
+  expect([areaInfo(two, MAIN).owner, areaName(two, areaInfo(two, MAIN), 'anna')]).toEqual([undefined, 'Adressbuch'])
   // the super admins come first, and an address nobody has gives nobody
   expect(areaInfo(toAreas(before(), ['anna'], undefined, mailMark('max@example.org')), MAIN).members).toEqual([{ person: 'anna', right: 'moderate' }])
   expect(areaInfo(toAreas(before(), [], undefined, mailMark('niemand@example.org')), MAIN).members).toEqual([])
