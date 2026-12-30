@@ -10,8 +10,9 @@
  * - `@<person>`  only for that account: root `@<person>/apiKeys`.
  *
  * Yjs can only leave out whole clients, so every device writes each scope under a client id of its own
- * (route.ts). The first thing such a client writes is which scope it is for (root `clients`): by that every
- * server knows where a change belongs without building the document (src/server/scopes.ts).
+ * (route.ts). The first thing such a client writes is which scope it is for, and whose device it is (root
+ * `clients`, `certOf`): by that every server knows where a change belongs and who made it, without building
+ * the document (src/server/scopes.ts).
  *
  * This file runs everywhere, so it imports nothing.
  */
@@ -72,3 +73,15 @@ export const isRight = (x: unknown): x is Right => RIGHTS.includes(x as Right)
 export const atLeast = (has: Right | undefined, needs: Right) => !!has && RIGHTS.indexOf(has) >= RIGHTS.indexOf(needs)
 /** The key of somebody in the root of an area. */
 export const MEMBER = 'm/'
+
+/** The area somebody gets by themselves; undefined for whoever's id would not fit into the id of an area. */
+export const ownAreaId = (person: string) => (isAreaId(`own-${person}`) ? `own-${person}` : undefined)
+/** Whose own area it is: nobody else can make it. */
+export const ownerOf = (area: string) => (area.startsWith('own-') ? area.slice(4) : undefined)
+
+/** What a client says first: its scope, or [scope, whose device it is]. */
+export function certOf(said: unknown): { scope: string; person?: string } | undefined {
+  if (typeof said === 'string') return parseScope(said) ? { scope: said } : undefined
+  if (!Array.isArray(said) || said.length !== 2 || typeof said[0] !== 'string' || typeof said[1] !== 'string' || !said[1] || !parseScope(said[0])) return undefined
+  return { scope: said[0], person: said[1] }
+}

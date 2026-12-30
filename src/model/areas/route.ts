@@ -1,5 +1,6 @@
 import * as Y from 'yjs'
-import { CLIENTS, MAIN, OBJECTS, scopeOfRoot, SHELL } from './scope'
+import { viewerOf } from './rights'
+import { certOf, CLIENTS, MAIN, OBJECTS, scopeOfRoot, SHELL } from './scope'
 
 /*
  * Every write lands under the client id of its scope (scope.ts). Yjs takes the id from `doc.clientID` at the
@@ -14,8 +15,8 @@ import { CLIENTS, MAIN, OBJECTS, scopeOfRoot, SHELL } from './scope'
  * - any other root: by its name (scopeOfRoot)
  * A root nobody knows is an error: such a change would reach no one.
  *
- * Only documents that were made an address book (`routed`, which `getRoots` does) are looked at. Deleting
- * inserts nothing and needs no id.
+ * Only address books are looked at: a document becomes one when `getRoots` is asked for it, or with the first
+ * write into one of these roots. Deleting inserts nothing and needs no id.
  */
 
 type Route = {
@@ -58,17 +59,20 @@ export function intoArea<T>(doc: Y.Doc, area: string, f: () => T): T {
 }
 
 /** The scope a client writes: what it said first. */
-export const scopeOfClient = (doc: Y.Doc, client: number) => doc.getMap<string>(CLIENTS).get(String(client))
+export const scopeOfClient = (doc: Y.Doc, client: number) => certOf(doc.getMap<unknown>(CLIENTS).get(String(client)))?.scope
+/** Whose device a client is; undefined: a server's, or nobody said. */
+export const personOfClient = (doc: Y.Doc, client: number) => certOf(doc.getMap<unknown>(CLIENTS).get(String(client)))?.person
 
 function clientFor(doc: Y.Doc, r: Route, scope: string) {
   let client = r.clients.get(scope)
   if (client !== undefined) return client
-  const known = doc.getMap<string>(CLIENTS)
+  const known = doc.getMap<unknown>(CLIENTS), who = viewerOf(doc)?.user
   do client = crypto.getRandomValues(new Uint32Array(1))[0]
   while (!client || doc.store.clients.has(client) || known.has(String(client)))
   r.clients.set(scope, client)
   doc.clientID = client
-  set.call(known, String(client), scope)
+  // with who it is: what somebody entered themselves they may take out again
+  set.call(known, String(client), who ? [scope, who] : scope)
   return client
 }
 
@@ -116,9 +120,31 @@ function scopeOfWrite(type: Node, r: Route): string {
 }
 
 function before(type: Node) {
-  const doc = type.doc, r = doc && routes.get(doc)
-  if (!r) return
+  const doc = type.doc
+  if (!doc || plain.has(doc)) return
+  // Yjs calls these itself while it takes in what others wrote (an array that arrives inserts its, empty, content)
+  if (doc._transaction && !doc._transaction.local) return
+  let r = routes.get(doc)
+  if (!r) {
+    // not an address book yet: it becomes one with the first write into a root of one
+    const { root } = placeOf(type)
+    if (root !== OBJECTS && root !== CLIENTS && !scopeOfRoot(root)) return
+    r = route(doc)
+  }
   doc.clientID = clientFor(doc, r, scopeOfWrite(type, r))
+}
+
+/**
+ * Writes as Yjs does by itself, under whatever client id the document has. Only for trying out what a server
+ * does with changes no app would make (tests/model/areas-check.test.ts).
+ */
+export function unrouted<T>(doc: Y.Doc, f: () => T): T {
+  plain.add(doc)
+  try {
+    return f()
+  } finally {
+    plain.delete(doc)
+  }
 }
 
 /** The functions of Yjs that insert something. `tests/model/areas-route.test.ts` checks that none is missing. */
@@ -132,12 +158,12 @@ export const INSERTING = {
  * Wrapped once for each copy of Yjs, however often this file is loaded (tests load it anew): what belongs to
  * it is kept at Yjs itself.
  */
-type Shared = { routes: WeakMap<Y.Doc, Route>; /** as it was before: for saying which scope a client is for */ set: typeof Y.Map.prototype.set }
+type Shared = { routes: WeakMap<Y.Doc, Route>; plain: WeakSet<Y.Doc>; /** as it was before: for saying which scope a client is for */ set: typeof Y.Map.prototype.set }
 const KEPT = Symbol.for('contacts.areas.route')
 function wrap(): Shared {
   const at = Y.Map.prototype as unknown as Record<symbol, Shared | undefined>
   if (at[KEPT]) return at[KEPT]
-  const shared: Shared = (at[KEPT] = { routes: new WeakMap(), set: Y.Map.prototype.set })
+  const shared: Shared = (at[KEPT] = { routes: new WeakMap(), plain: new WeakSet(), set: Y.Map.prototype.set })
   for (const [name, methods] of Object.entries(INSERTING)) {
     const proto = (Y as unknown as Record<string, { prototype: Record<string, (...args: unknown[]) => unknown> }>)[name].prototype
     for (const m of methods) {
@@ -150,4 +176,4 @@ function wrap(): Shared {
   }
   return shared
 }
-const { routes, set } = wrap()
+const { routes, plain, set } = wrap()

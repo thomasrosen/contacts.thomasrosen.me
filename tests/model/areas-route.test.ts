@@ -104,6 +104,18 @@ test('a root nobody knows is refused, and other documents are left alone', () =>
   expect([...plain.store.clients.keys()]).toEqual([id])
 })
 
+test('what arrives from others is taken in as it is: nothing is routed meanwhile', () => {
+  const from = new Y.Doc()
+  // an array that arrives: Yjs inserts its (empty) content with the same function the app uses
+  ;(object(from, 'anna').get('props') as Y.Map<unknown>).set('e1', new Y.Map([['list', new Y.Array()]]))
+  const doc = new Y.Doc(), id = doc.clientID
+  routed(doc)
+  Y.applyUpdate(doc, Y.encodeStateAsUpdate(from))
+  expect(doc.clientID).toBe(id)
+  expect(doc.store.clients.has(id)).toBe(false)
+  expect(Y.encodeStateAsUpdate(doc, Y.encodeStateVector(from))).toEqual(new Uint8Array([0, 0]))
+})
+
 test('no function of Yjs that inserts is left out', () => {
   // what a Y.Map, Y.Array and Y.Text can be told; all that is not listed here inserts nothing
   const harmless = {
