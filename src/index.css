@@ -163,6 +163,44 @@
   -webkit-touch-callout: none;
 }
 
+/*
+ * The words of the app itself can't be marked, only texts (TEXT in components/picks.ts has the same list): something to be
+ * read says so with .select-text. What is chosen instead are whole things (Picking.tsx).
+ */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+:is(input, textarea, [contenteditable='true'], [contenteditable='plaintext-only'], .select-text, [data-doc-text], .textLayer, pre:not(button *), code:not(button *)) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+/* somebody meant in a text belongs to it */
+.select-text [data-ref] {
+  user-select: auto;
+  -webkit-user-select: auto;
+}
+/* a drag that began in a text stays in it, one that began anywhere else marks no text at all */
+html[data-marking='text'] :is(.select-text, [data-doc-text], .textLayer):not([data-marked-text], [data-marked-text] *, :has([data-marked-text])),
+html[data-marking='things'] * {
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* what is chosen: a line around it and a light blue over it. --pick-gap: how far the line stands outside. data-pick-look: it shows it itself */
+[data-pick],
+button[data-media] {
+  -webkit-touch-callout: none;
+}
+[data-picked]:not([data-pick-look]) {
+  outline: 2px solid var(--color-blue-600) !important;
+  outline-offset: var(--pick-gap, -2px) !important;
+  background-image: linear-gradient(color-mix(in oklab, var(--color-blue-600) 14%, transparent), color-mix(in oklab, var(--color-blue-600) 14%, transparent));
+}
+/* a row of a card, whose corners would cut it off */
+[data-picked]:not([data-pick-look], [class*='rounded']) {
+  border-radius: var(--radius-2xl);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -668,7 +706,9 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
     0 0 2px #fff,
     0 0 3px #fff;
 }
-.map-pin.is-selected :is(.map-avatar, .map-snap) {
+.map-pin.is-selected :is(.map-avatar, .map-snap),
+.map-photo.is-selected .map-print:not(.is-under),
+.map-sheet.is-selected .map-fold {
   box-shadow:
     0 0 0 2.5px #fff,
     0 0 0 5px #007aff,

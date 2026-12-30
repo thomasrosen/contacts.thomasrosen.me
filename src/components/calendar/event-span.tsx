@@ -13,6 +13,7 @@ export function EventSpan({ o, selected, before, after, past, sticky, className,
     <button
       type="button"
       data-slot="event-span"
+      data-pick={o.event.pick}
       data-morph={o.key}
       aria-pressed={selected}
       title={event.title}

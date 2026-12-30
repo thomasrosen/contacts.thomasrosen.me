@@ -12,6 +12,8 @@ export type EventPhase = { title: string; start: string; end?: string }
 
 export type CalendarEvent = {
   id: string
+  /** What it stands for, to choose it (data-pick). */
+  pick?: string
   calendar: string
   title: string
   /** "2026-12-24", "2026-12-24T19:00"; in the timeline also only "2019" or "2019-04" */

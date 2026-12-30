@@ -19,6 +19,7 @@ import { PART_NAMES, useFiles, useParts, type Entry } from '../everything'
 import { hasPicture, type DocKind, type Media } from '@/model/media'
 import type { Shown } from '@/model/mediaMany'
 import { mediaOf } from '@/model/mediaStore'
+import { filePick } from '@/model/picks'
 import { heap, type Heap } from '@/model/piles'
 import { usePile } from '@/model/stacked'
 import { searchTexts, textNow } from '@/model/mediaText'
@@ -39,6 +40,7 @@ import { addDocuments, pickDocuments, unhide } from './add'
 import { docFacts } from './DocThumb'
 import { FactSheet } from '../facts/FactSheet'
 import { noCallout, PersonContextMenu } from '../PersonActions'
+import { pickAll, useAllPicks } from '../picks'
 import { EventTile, FactTile, FileTile, PersonTile, PlaceTile, TileDefs, TopicTile } from './FileTile'
 
 const KINDS: { kind: DocKind; label: string }[] = [
@@ -85,6 +87,7 @@ export function Documents() {
 }
 /** Every note, also those on something. */
 export const Notes = () => <Files pile="" sheets />
+const FILES = new Set<Part>(['recipe', 'note', 'file'])
 const NONE: Shown[] = [], NO_HEAPS = new Map<string, Heap<Shown>>(), NO_STACKS = new Map<string, string[]>()
 /** `pile`: the stack that is open, '' for everything; `sheets`: the notes, not the files. */
 function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
@@ -140,6 +143,8 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
   const rows = useVirtualizer({ count: width ? lines.length : 0, getScrollElement: () => box.current, estimateSize: (i) => ('head' in lines[i] ? HEAD : side + words), overscan: 3 })
   useEffect(() => rows.measure(), [rows, side, words, lines])
   useKeptScroll(box, sheets ? 'noteScroll' : 'docScroll', pile)
+  // all of it can be chosen, also what is scrolled out of sight; nothing in the trash
+  useAllPicks(box, () => (trash ? [] : lines.flatMap((l) => ('head' in l ? [] : l.tiles)).flatMap((x) => (FILES.has(x.part) ? (heaps.get(x.id)?.list.map((m) => m.id) ?? [x.id]).map(filePick) : [x.id]))))
   // a picture that was paged to flies back to its own place
   const look = useRef({ shown, heaps, columns, rows, filesAt })
   useEffect(() => {
@@ -216,25 +221,25 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
                     if (x.part === 'person' || x.part === 'org') {
                       const open = selection.kind === 'things' && selection.ids.includes(x.id)
                       return (
-                        <PersonContextMenu key={x.id} ids={[x.id]} render={<button className={cn('min-w-0 self-start text-left', noCallout)} onClick={(e) => clickThing(x.id, e.metaKey || e.ctrlKey || e.shiftKey)} />}>
+                        <PersonContextMenu key={x.id} ids={[x.id]} render={<button data-pick={x.id} className={cn(tileClass, noCallout)} onClick={(e) => clickThing(x.id, e.metaKey || e.ctrlKey)} />}>
                           <PersonTile thing={x.t} side={side} />
                           <TileName name={x.name} facts={[x.part === 'org' ? orgSubInfo(doc, x.id, x.t) : personSubInfo(doc, x.id, x.t)].filter(Boolean)} open={open} />
                         </PersonContextMenu>
                       )
                     }
-                    if (x.part === 'place') return <ThingButton key={x.id} tile={<PlaceTile place={x.place} />} name={placeTitle(x.place)} facts={x.place.name ? [partsText(x.place.parts).replace(/\s*\n\s*/g, ', ')].filter(Boolean) : []} open={selection.kind === 'place' && selection.id === x.id} onClick={() => select({ kind: 'place', id: x.id })} />
-                    if (x.part === 'event') return <ThingButton key={x.id} tile={<EventTile event={x.event} />} name={x.event.title || tr('common.event')} facts={[whenText(x.event)].filter(Boolean)} open={selection.kind === 'event' && selection.id === x.id} onClick={() => select({ kind: 'event', id: x.id })} />
-                    if (x.part === 'topic') return <ThingButton key={x.id} tile={<TopicTile />} name={x.topic.name} facts={x.topic.facts ? [tr('topics.n-facts', { n: x.topic.facts })] : []} open={selection.kind === 'topic' && selection.id === x.id} onClick={() => select({ kind: 'topic', id: x.id })} />
+                    if (x.part === 'place') return <ThingButton key={x.id} pick={x.id} tile={<PlaceTile place={x.place} />} name={placeTitle(x.place)} facts={x.place.name ? [partsText(x.place.parts).replace(/\s*\n\s*/g, ', ')].filter(Boolean) : []} open={selection.kind === 'place' && selection.id === x.id} onClick={() => select({ kind: 'place', id: x.id })} />
+                    if (x.part === 'event') return <ThingButton key={x.id} pick={x.id} tile={<EventTile event={x.event} />} name={x.event.title || tr('common.event')} facts={[whenText(x.event)].filter(Boolean)} open={selection.kind === 'event' && selection.id === x.id} onClick={() => select({ kind: 'event', id: x.id })} />
+                    if (x.part === 'topic') return <ThingButton key={x.id} pick={x.id} tile={<TopicTile />} name={x.topic.name} facts={x.topic.facts ? [tr('topics.n-facts', { n: x.topic.facts })] : []} open={selection.kind === 'topic' && selection.id === x.id} onClick={() => select({ kind: 'topic', id: x.id })} />
                     if (x.part === 'fact') {
                       const about = [...new Set(idsIn(x.fact))].map((id) => displayName(getThing(doc, id))).filter(Boolean)
-                      return <ThingButton key={x.id} tile={<FactTile fact={x.fact} />} name={about.slice(0, 2).join(', ') || tr('common.fact')} facts={[dayText(x.fact.at)]} onClick={() => setFact(x.id)} />
+                      return <ThingButton key={x.id} pick={x.id} tile={<FactTile fact={x.fact} />} name={about.slice(0, 2).join(', ') || tr('common.fact')} facts={[dayText(x.fact.at)]} onClick={() => setFact(x.id)} />
                     }
                     const m = mediaOf(x.id), heap = heaps.get(x.id)
                     // its entry comes in a moment
                     if (!m) return <span key={x.id} className="m-[4%] aspect-square rounded-md bg-foreground/[0.06]" />
                     if (heap) return <FileStack key={heap.pile.id} m={m} heap={heap} name={names.get(heap.pile.id)!} />
                     return (
-                      <button key={m.id} className="min-w-0 self-start text-left" onClick={(e) => (hasPicture(m) ? showPhoto(m.id, { list: pictures, from: e.currentTarget.querySelector<HTMLElement>('[data-media]') ?? undefined }) : openDocument(m, query))}>
+                      <button key={m.id} data-pick={m.deletedAt ? undefined : filePick(m.id)} className={tileClass} onClick={(e) => (hasPicture(m) ? showPhoto(m.id, { list: pictures, from: e.currentTarget.querySelector<HTMLElement>('[data-media]') ?? undefined }) : openDocument(m, query))}>
                         <span className="relative block">
                           <FileTile m={m} />
                           <UploadRing id={m.id} className="absolute top-2 right-2" />
@@ -310,10 +315,12 @@ export function KindOptions({ parts, files, size }: { /** how many there are of 
   )
 }
 
+/** A tile with its name; chosen it has a line around both. */
+const tileClass = 'min-w-0 self-start rounded-xl text-left [--pick-gap:4px]'
 /** Something that is no file: its tile and its name, to open it next to the grid. */
-function ThingButton({ tile, name, facts, open, onClick }: { tile: ReactNode; name: string; facts: string[]; open?: boolean; onClick: () => void }) {
+function ThingButton({ pick, tile, name, facts, open, onClick }: { /** its id, to choose it by */ pick: string; tile: ReactNode; name: string; facts: string[]; open?: boolean; onClick: () => void }) {
   return (
-    <button className="min-w-0 self-start text-left" onClick={onClick}>
+    <button data-pick={pick} className={tileClass} onClick={onClick}>
       {tile}
       <TileName name={name} facts={facts} open={open} />
     </button>
@@ -344,7 +351,8 @@ function FileStack({ m, heap: { pile, list }, name: { title, sub } }: { m: Media
   const under = [...new Set([...pile.cover.filter((id) => here.has(id)), ...list.slice(0, 3).map((x) => x.id)])].filter((id) => id !== m.id).slice(0, 2)
   return (
     <button
-      className="file-stack group min-w-0 self-start text-left"
+      {...pickAll(list.map((x) => filePick(x.id)))}
+      className={cn('file-stack group', tileClass)}
       title={[title, sub, tr('documents.stack-n', { n })].filter(Boolean).join(' · ')}
       data-pile={pile.id}
       onClick={() => {

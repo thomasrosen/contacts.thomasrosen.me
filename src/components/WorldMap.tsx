@@ -40,11 +40,14 @@ import { myLocation, type LocationState } from './myLocation'
 import { COLORS, followDark, mapStyle, placeData, setLook } from './mapStyle'
 import { unfold, wellSeen } from './mapSheets'
 import { mapCircle } from './mapCircle'
-import { mapThings, type MapItem, type Spot } from './mapThings'
+import { mapThings, picksOfItem, picksOfSpot, type MapItem, type Spot } from './mapThings'
+import { heldBy, useAllPicks } from './picks'
 import { showPhoto } from './photo/open'
 import { SheetActions, SheetPopup } from './SheetPopup'
 import { showSheets } from './sheetTiles'
 
+/** What stands on the map as an element of its own. */
+const PINS = '.map-pin, .map-photo, .map-sheet'
 /** The page of the place where an organisation has its address. */
 function spotPlace(doc: ReturnType<typeof useApp>['doc'], org: string, key: string): Selection | undefined {
   const [lng, lat] = key.split(',').map(Number)
@@ -72,7 +75,7 @@ const underLayer = (satellite: boolean) => (satellite ? 'region-border' : 'tunne
  * While somebody's CV or a list of their places is open (LifePage), only that stands on it.
  */
 export default function WorldMap() {
-  const { doc, user, filter, select, selection, history, compact, picked, togglePick, listOpen } = useApp()
+  const { doc, user, filter, select, selection, history, compact, picked, setPicked, togglePick, listOpen } = useApp()
   const version = useDocVersion(doc, { debounceMs: 800 })
   const geoVersion = useGeoVersion()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -178,6 +181,9 @@ export default function WorldMap() {
   const openRef = useRef(open)
   openRef.current = open
   const thingsRef = useRef<ReturnType<typeof mapThings> | null>(null)
+  // everything there is on it, near and far
+  const all = useRef<MapItem[]>([])
+  useAllPicks(containerRef, () => all.current.flatMap(picksOfItem))
   const circleRef = useRef<ReturnType<typeof mapCircle> | null>(null)
   const satellite = mapShow.satellite
   const satelliteRef = useRef(satellite)
@@ -327,7 +333,8 @@ export default function WorldMap() {
       ...folded.map(({ l, at }): MapItem => ({ k: 'sheet', at, l })),
     ]
     // a map over everything covers it
-    thingsRef.current?.set(covers.length ? items.filter(({ at }) => !sheetsAt(covers, at).length) : items)
+    all.current = covers.length ? items.filter(({ at }) => !sheetsAt(covers, at).length) : items
+    thingsRef.current?.set(all.current)
   }, [places, spots, photos, folded, covers, lived, livedItems, ready])
   useEffect(() => {
     if (!ready || !mapRef.current) return
@@ -450,15 +457,12 @@ export default function WorldMap() {
       moved = true
       const l = Math.min(sx, e.clientX), t = Math.min(sy, e.clientY), r = Math.max(sx, e.clientX), b = Math.max(sy, e.clientY)
       Object.assign(markRef.current!.style, { display: 'block', left: `${l - box.left}px`, top: `${t - box.top}px`, width: `${r - l}px`, height: `${b - t}px` })
-      const inside = (thingsRef.current?.iconsIn([l - box.left, t - box.top], [r - box.left, b - box.top]) ?? []).flatMap((s) => s.ids)
-      for (const pin of containerRef.current!.querySelectorAll<HTMLElement>('.map-pin, .map-photo')) {
+      const inside = (thingsRef.current?.iconsIn([l - box.left, t - box.top], [r - box.left, b - box.top]) ?? []).flatMap(picksOfSpot)
+      for (const pin of containerRef.current!.querySelectorAll<HTMLElement>(PINS)) {
         const q = pin.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2
-        if (cx >= l && cx <= r && cy >= t && cy <= b) inside.push(...(pin.dataset.people?.split(',').filter(Boolean) ?? []))
+        if (cx >= l && cx <= r && cy >= t && cy <= b) inside.push(...heldBy(pin))
       }
-      const next = [...new Set([...had, ...inside])], now = useUi.getState().picked
-      const gone = now.filter((id) => !next.includes(id)), come = next.filter((id) => !now.includes(id))
-      if (gone.length) togglePick(gone, false)
-      if (come.length) togglePick(come, true)
+      setPicked([...new Set([...had, ...inside])])
     }
     const up = (e: MouseEvent) => {
       removeEventListener('mousemove', move)
@@ -475,17 +479,27 @@ export default function WorldMap() {
     addEventListener('mousemove', move)
     addEventListener('mouseup', up)
   }
+  /** ⌘ or Ctrl with a click chooses what is there, or no longer. */
+  const onClickCapture = (e: React.MouseEvent) => {
+    const el = e.target as Element, box = containerRef.current?.getBoundingClientRect()
+    if (!(e.metaKey || e.ctrlKey) || placing || !box || !el.closest('.maplibregl-canvas-container')) return
+    const pin = el.closest<HTMLElement>(PINS), spot = pin ? undefined : thingsRef.current?.iconAt(e.clientX - box.left, e.clientY - box.top), picks = pin ? heldBy(pin) : spot ? picksOfSpot(spot) : []
+    if (!picks.length) return
+    e.stopPropagation()
+    e.preventDefault()
+    togglePick(picks)
+  }
   const menuAt = (e: Event | undefined) => {
     const point = pointOf(e), el = point?.target
     if (!point || !el || placing) return null
     const fold = el.closest<HTMLElement>('.map-sheet'), own = fold && sheets.find(({ l }) => l.m.id === fold.dataset.sheet)
-    if (own) return { ids: [], top: sheetMenu(own.l, fold.querySelector<HTMLElement>('.map-fold') ?? undefined) }
-    const pin = el.closest<HTMLElement>('.map-pin, .map-photo')
-    if (pin) return { ids: pin.dataset.people?.split(',').filter(Boolean) ?? [], top: pin.dataset.area && stackMenu(pin.dataset.area, Number(pin.dataset.photos)) }
+    if (own) return { ids: heldBy(fold), top: sheetMenu(own.l, fold.querySelector<HTMLElement>('.map-fold') ?? undefined) }
+    const pin = el.closest<HTMLElement>(PINS)
+    if (pin) return { ids: heldBy(pin), top: pin.dataset.area && stackMenu(pin.dataset.area, Number(pin.dataset.photos)) }
     if (!el.classList.contains('maplibregl-canvas')) return null
     // organisations and places are drawn by the map
     const box = el.getBoundingClientRect(), spot = thingsRef.current?.iconAt(point.x - box.left, point.y - box.top)
-    if (spot) return { ids: spot.ids, top: spot.ids.length > 1 && stackMenu(areaId(areaAround([spot.at])), 0) }
+    if (spot) return { ids: picksOfSpot(spot), top: spot.ids.length > 1 && stackMenu(areaId(areaAround([spot.at])), 0) }
     const at = mapRef.current?.unproject([point.x - box.left, point.y - box.top]), [l] = at ? sheetsAt(unfolded, [at.lng, at.lat]) : []
     // the bare map: something new, in the areas that are asked for
     return { ids: [], top: l ? sheetMenu(l) : <AddItems into={areasAsked(doc, filter)} /> }
@@ -518,7 +532,7 @@ export default function WorldMap() {
     <div className="world-map relative h-full w-full overflow-hidden" style={{ background: `radial-gradient(ellipse at 50% 40%, #0a1024 0%, ${COLORS.space} 70%)` }}>
       <div className="map-stars pointer-events-none absolute inset-0" />
       {/* MapLibre makes its container position: relative, so it gets a wrapper */}
-      <div className="absolute inset-0" onMouseDownCapture={onMouseDownCapture}>
+      <div data-picks-own className="absolute inset-0" onMouseDownCapture={onMouseDownCapture} onClickCapture={onClickCapture}>
         <div ref={containerRef} className="h-full w-full" />
         <Choosing ref={markRef} />
       </div>

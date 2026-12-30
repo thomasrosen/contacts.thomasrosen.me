@@ -1,7 +1,7 @@
 ---
 about: Bereiche im Graphen: die Rahmen, Bereiche aus- und einschalten, mehrere mit der Maus auswählen und in einen Bereich legen.
 words: Bereich, Bereiche, Graph, Rahmen, Rechteck, auswählen, markieren, ziehen, ausblenden, Darstellung, Wahltaste, Rechtsklick, neu, anlegen, Foto, Fotos, Datei, Dateien, Termin, Termine, Ort, Orte
-see: areas, area-entries, area-files, graph
+see: areas, area-entries, area-files, graph, select
 ---
 # Bereiche im Graphen
 
@@ -15,7 +15,7 @@ Im Suchfeld unter „Darstellung“ > „Bereiche“ lässt sich jeder Bereich a
 
 ## Mehrere auswählen
 
-Mit der Maus auf dem Hintergrund ziehen: Es entsteht ein Rechteck, und alle darin sind ausgewählt. Mit Umschalt- oder Befehlstaste kommen sie zur Auswahl dazu. Beim Loslassen öffnet sich das Menü für alle, mit „Zu Bereich hinzufügen“ und „Neuer Bereich“. Am Handy: lange drücken.
+Mit der Maus auf dem Hintergrund ziehen: Alle Personen, Fotos, Dateien und anderen Dinge im Rechteck sind ausgewählt. Beim Loslassen öffnet sich das Menü für alle, mit „Zu Bereich hinzufügen“ und „Neuer Bereich“. Was sonst noch geht, steht unter [Auswählen](help:select).
 
 So geht es auch in Stammbäumen und Organigrammen. Den Ausschnitt verschiebst du dort mit zwei Fingern, dem Mausrad oder der mittleren Maustaste. Auf der Karte verschiebt die Maus die Karte: Dort ziehst du das Rechteck mit gedrückter Umschalttaste.
 
@@ -32,4 +32,4 @@ Was der [Graph](help:graph) außer Personen zeigt (Fotos, Dateien, Notizen, Term
 - Jemanden in einen Rahmen ziehen. Dafür ist das Menü da.
 - Die Rahmen selbst anordnen. Der Graph legt sie so, dass in keinem jemand steht, der nicht dazugehört. Geht das nicht mit einem Rechteck, hat ein Bereich mehrere.
 - Rahmen in Stammbäumen, Organigrammen und auf der Karte.
-- Fotos und Dateien mit dem Rechteck auswählen oder Dateien auf sie ziehen.
+- Dateien im Graphen auf Fotos und Dateien ziehen.

@@ -1,7 +1,7 @@
 ---
 about: Jaká zobrazení existují, co ukazují Adresář, Mřížka a Graf a kde se co otevře.
 words: zobrazení, mřížka, dlaždice, ikony, seznam, postranní panel, adresář, graf, nabídka, náhled, druhy, skrýt, sbalit
-see: search, documents, stacks, graph
+see: search, documents, stacks, graph, select
 ---
 # Zobrazení
 

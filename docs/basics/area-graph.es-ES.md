@@ -1,7 +1,7 @@
 ---
 about: Las áreas en el grafo: los marcos, activar y desactivar áreas, seleccionar varias personas con el ratón y ponerlas en un área.
 words: área, áreas, grafo, marco, rectángulo, seleccionar, marcar, arrastrar, ocultar, visualización, tecla Opción, clic derecho, nuevo, crear, foto, fotos, archivo, archivos, evento, eventos, lugar, lugares
-see: areas, area-entries, area-files, graph
+see: areas, area-entries, area-files, graph, select
 ---
 # Áreas en el grafo
 
@@ -15,7 +15,7 @@ En el campo de búsqueda, en “Visualización” > “Áreas”, cada área se 
 
 ## Seleccionar varias
 
-Arrastra con el ratón sobre el fondo: aparece un rectángulo y queda seleccionado todo lo que hay dentro. Con Mayúsculas o Comando se añade a la selección. Al soltar se abre el menú para todo, con “Añadir a un área” y “Área nueva”. En el móvil: mantén pulsado.
+Arrastra con el ratón sobre el fondo: quedan seleccionadas todas las personas, fotos, archivos y demás cosas del rectángulo. Al soltar se abre el menú para todo, con “Añadir a un área” y “Área nueva”. Lo demás está en [Seleccionar](help:select).
 
 Funciona igual en árboles genealógicos y organigramas. Allí mueves el encuadre con dos dedos, la rueda del ratón o el botón central. En el mapa el ratón mueve el mapa: allí arrastras el rectángulo manteniendo Mayúsculas.
 
@@ -32,4 +32,4 @@ Lo que el [grafo](help:graph) muestra además de personas (fotos, archivos, nota
 - Arrastrar a alguien dentro de un marco. Para eso está el menú.
 - Ordenar los marcos por tu cuenta. El grafo los coloca de modo que en ninguno haya alguien que no pertenece a él. Donde no basta un rectángulo, un área tiene varios.
 - Marcos en árboles genealógicos, organigramas y en el mapa.
-- Seleccionar fotos y archivos con el rectángulo o arrastrar archivos sobre ellos.
+- Arrastrar archivos sobre fotos y archivos.

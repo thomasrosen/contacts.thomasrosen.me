@@ -11,6 +11,7 @@ import { patchMedia } from '@/model/mediaStore'
 import { setText, useMediaTexts, writtenText } from '@/model/mediaText'
 import { addNote, changeNote, noteDocument, noteText } from '@/model/notes'
 import { getThing, propsOf, propValue, removeProp, resolveWho, thingIdOf } from '@/model/ops'
+import { entryPick, filePick } from '@/model/picks'
 import type { YProp, YThing } from '@/model/schema'
 import { spotText, useComments } from './comments/spots'
 import { Group, useReadOnly } from './Grouped'
@@ -26,6 +27,7 @@ export function ThingNote({ thing, propId, prop }: { thing: YThing; propId: stri
   return (
     <NoteCard
       id={propId}
+      pick={entryPick(thingIdOf(thing) ?? '', propId)}
       text={text}
       by={String(prop.get('createdBy') ?? '')}
       at={Number(prop.get('createdAt')) || Date.now()}
@@ -45,6 +47,7 @@ export function SpotNote({ c, onGo }: { c: Comment; /** goes to its spot */ onGo
   return (
     <NoteCard
       id={c.m.id}
+      pick={filePick(c.m.id)}
       text={c.text}
       by={c.m.createdBy}
       at={c.m.createdAt}
@@ -104,6 +107,7 @@ export function Notes({ thing, make, on, onGo, title = tr('common.notes'), place
         <NoteCard
           key={m.id}
           id={m.id}
+          pick={filePick(m.id)}
           text={writtenText(m.id) ?? ''}
           by={m.createdBy}
           at={m.createdAt}

@@ -57,7 +57,7 @@ export function TopicsView() {
           {seen.length > 0 && (
           <div className="mb-6 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-3 gap-y-4 px-3 md:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]">
             {seen.map((x) => (
-              <button key={x.id} className="group min-w-0 text-left" onClick={() => select({ kind: 'topic', id: x.id })}>
+              <button key={x.id} data-pick={x.id} className="group min-w-0 rounded-2xl text-left [--pick-gap:4px]" onClick={() => select({ kind: 'topic', id: x.id })}>
                 <span className="block aspect-square overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-black/5 transition group-hover:scale-[1.02] group-active:scale-95 dark:ring-white/10">
                   <MediaCrop m={x.m} shape={spotOn(doc, x.m, x.id)} size={160} className="size-full" />
                 </span>

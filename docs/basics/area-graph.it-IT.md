@@ -1,7 +1,7 @@
 ---
 about: Le aree nel grafo: le cornici, disattivare e riattivare le aree, selezionare più persone con il mouse e metterle in un’area.
 words: area, aree, grafo, cornice, rettangolo, selezionare, segnare, trascinare, nascondere, opzioni di visualizzazione, tasto Opzione, clic destro, nuovo, creare, foto, file, evento, eventi, luogo, luoghi
-see: areas, area-entries, area-files, graph
+see: areas, area-entries, area-files, graph, select
 ---
 # Aree nel grafo
 
@@ -15,7 +15,7 @@ Nel campo di ricerca, sotto “Opzioni di visualizzazione” > “Aree”, ogni 
 
 ## Selezionare più elementi
 
-Trascina con il mouse sullo sfondo: compare un rettangolo e tutto ciò che contiene è selezionato. Con Maiusc o Comando si aggiunge alla selezione. Al rilascio si apre il menu per tutti, con “Aggiungi a un’area” e “Nuova area”. Sul telefono: tieni premuto.
+Trascina con il mouse sullo sfondo: persone, foto, file e altre cose nel rettangolo sono selezionati. Al rilascio si apre il menu per tutti, con “Aggiungi a un’area” e “Nuova area”. Il resto è in [Selezionare](help:select).
 
 Funziona allo stesso modo negli alberi genealogici e negli organigrammi. Lì l’inquadratura si sposta con due dita, la rotellina o il tasto centrale. Sulla mappa il mouse sposta la mappa: lì trascini il rettangolo tenendo premuto Maiusc.
 
@@ -32,4 +32,4 @@ Ciò che il [grafo](help:graph) mostra oltre alle persone (foto, file, note, eve
 - Trascinare qualcuno dentro una cornice. Per questo c’è il menu.
 - Disporre le cornici a mano. Il grafo le colloca in modo che in nessuna stia qualcuno che non ne fa parte. Dove un rettangolo non basta, un’area ne ha più di uno.
 - Cornici negli alberi genealogici, negli organigrammi e sulla mappa.
-- Selezionare foto e file con il rettangolo o trascinarvi sopra dei file.
+- Trascinare file su foto e file.

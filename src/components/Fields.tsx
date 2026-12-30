@@ -20,7 +20,8 @@ import { whoName, addProp, deletedPropsOf, historyOf, propValue, rememberLabel, 
 import type { HistoryItem, YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { RemoveButton, useReadOnly } from './Grouped'
-import { noCallout } from './PersonActions'
+import { noCallout, PickItems } from './PersonActions'
+import { pickOf } from './picks'
 import { Markdown } from './Markdown'
 import { ProfileValue } from './ProfileValue'
 import { SourceMark } from './Sources'
@@ -204,11 +205,11 @@ function linkFor(key: string, value: string): string | null {
 }
 
 /** What a right click or long press on a row that is only looked at offers. */
-export function RowMenu({ copy, children }: { copy: string; children: ReactNode }) {
-  const editThing = useEditThing()
+export function RowMenu({ copy, pick, children }: { copy: string; /** what the row is, to choose it (model/picks.ts) */ pick?: string; children: ReactNode }) {
+  const editThing = useEditThing(), { picked } = useApp()
   return (
     <ContextMenu>
-      <ContextMenuTrigger render={<div className={cn('relative', noCallout)} />}>{children}</ContextMenuTrigger>
+      <ContextMenuTrigger render={<div data-pick={pick} className={cn('relative', noCallout)} />}>{children}</ContextMenuTrigger>
       <ContextMenuContent className="w-52">
         {copy && (
           <MenuItem onClick={() => void navigator.clipboard?.writeText(copy)}>
@@ -220,6 +221,7 @@ export function RowMenu({ copy, children }: { copy: string; children: ReactNode 
             <Pencil /> {tr('common.edit')}
           </MenuItem>
         )}
+        {pick && <PickItems picks={picked.includes(pick) ? picked : [pick]} />}
       </ContextMenuContent>
     </ContextMenu>
   )
@@ -246,7 +248,7 @@ function ShownProp({ def, prop, label }: { def: FieldDef; prop: YProp; label: st
     </>
   )
   return (
-    <RowMenu copy={profile?.url ?? value}>
+    <RowMenu copy={profile?.url ?? value} pick={pickOf(prop)}>
       {href ? (
         <a href={href} {...(/^https?:/.test(href) ? { target: '_blank', rel: 'noreferrer' } : {})} className="block px-3 py-2 hover:bg-muted/50">
           {body}

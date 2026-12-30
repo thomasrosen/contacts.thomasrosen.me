@@ -26,6 +26,7 @@ export function EventBlock({ o, room, selected, past, fadeTop = 0, fadeBottom = 
     <button
       type="button"
       data-slot="event-block"
+      data-pick={o.event.pick}
       data-morph={o.key}
       aria-pressed={selected}
       style={{ ...calColor(o.color), ...style }}
