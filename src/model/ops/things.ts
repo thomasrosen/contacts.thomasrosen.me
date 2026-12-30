@@ -5,7 +5,7 @@ import { uid } from '../ids'
 import { docIndex } from './links'
 import { handleOf } from './profiles'
 import { mayWrite, viewerOf } from '../areas/rights'
-import { areaOfEntry, intoArea, routed } from '../areas/route'
+import { areaOfEntry, intoArea, routed, workingArea } from '../areas/route'
 import { getRoots, KIND, type YThing, type YProp, type HistoryItem } from '../schema'
 import { wordText } from '../words'
 
@@ -171,8 +171,8 @@ export function areasOf(t: YThing | undefined): string[] {
 export function areaForNew(t: YThing): string {
   const doc = t.doc!, r = routed(doc)
   if (r.into) return r.into
-  const there = areasOf(t).filter((a) => mayWrite(doc, a))
-  return !there.length || there.includes(r.working) ? r.working : there[0]
+  const working = workingArea(doc), there = areasOf(t).filter((a) => mayWrite(doc, a))
+  return !there.length || there.includes(working) ? working : there[0]
 }
 
 export function addPropRaw(t: YThing, user: string, key: string, init: PropInit = {}) {

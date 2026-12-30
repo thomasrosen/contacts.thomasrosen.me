@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
-import { viewerOf } from './rights'
-import { certOf, CLIENTS, MAIN, OBJECTS, scopeOfRoot, SHELL } from './scope'
+import { homeArea, viewerOf } from './rights'
+import { certOf, CLIENTS, OBJECTS, scopeOfRoot, SHELL } from './scope'
 
 /*
  * Every write lands under the client id of its scope (scope.ts). Yjs takes the id from `doc.clientID` at the
@@ -22,8 +22,8 @@ import { certOf, CLIENTS, MAIN, OBJECTS, scopeOfRoot, SHELL } from './scope'
 type Route = {
   /** scope, and who looks → the client id this document writes it under */
   clients: Map<string, number>
-  /** where new entries go that are not told otherwise */
-  working: string
+  /** where new entries go that are not told otherwise, if somebody chose; else where they are at home */
+  working?: string
   /** set while `intoArea` runs */
   into?: string
 }
@@ -37,14 +37,14 @@ export function routed(doc: Y.Doc): Readonly<Route> {
 }
 function route(doc: Y.Doc): Route {
   let r = routes.get(doc)
-  if (!r) routes.set(doc, (r = { clients: new Map(), working: MAIN }))
+  if (!r) routes.set(doc, (r = { clients: new Map() }))
   return r
 }
 export const isRouted = (doc: Y.Doc) => routes.has(doc)
 
-/** The area new entries go to. */
-export const workingArea = (doc: Y.Doc) => routed(doc).working
-export function workIn(doc: Y.Doc, area: string) {
+/** The area new entries go to: the one that was chosen, else the first area for who may write there, else their own. */
+export const workingArea = (doc: Y.Doc) => routed(doc).working ?? homeArea(doc)
+export function workIn(doc: Y.Doc, area: string | undefined) {
   route(doc).working = area
 }
 /** New entries made by `f` go to this area. */
@@ -122,7 +122,7 @@ function scopeOfWrite(type: Node, r: Route): string {
     return scope
   }
   // a new entry: the write is on `props` itself
-  if (path.length === 2 && path[0]._item!.parentSub === 'props') return r.into ?? r.working
+  if (path.length === 2 && path[0]._item!.parentSub === 'props') return r.into ?? r.working ?? homeArea(type.doc!)
   return SHELL
 }
 

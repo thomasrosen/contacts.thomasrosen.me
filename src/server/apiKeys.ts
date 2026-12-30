@@ -59,14 +59,19 @@ export class KeyRing {
     return true
   }
 
-  /** The key with this hash if it may be used now. */
-  find(doc: Y.Doc, hash: string): Who | undefined {
-    const now = Date.now(), all = apiKeys(doc)
-    // all of them, not only this one: their time runs from the first request the server gets after they were made
+  /** Notes every key of a document: their time runs from the first request the server gets after they were made. */
+  meet(doc: Y.Doc, now = Date.now()) {
+    const all = apiKeys(doc)
     for (const k of all) {
       this.sql.exec('INSERT OR IGNORE INTO api_keys (hash, id, seen) VALUES (?, ?, ?)', k.hash, k.id, now)
       if (k.revokedAt) this.sql.exec('UPDATE api_keys SET revoked = 1 WHERE hash = ? AND revoked = 0', k.hash)
     }
+    return all
+  }
+
+  /** The key with this hash if it may be used now. `doc`: what its person sees, so only their keys. */
+  find(doc: Y.Doc, hash: string): Who | undefined {
+    const now = Date.now(), all = this.meet(doc, now)
     const key = all.find((k) => k.hash === hash), row = this.row(hash)
     if (!key || !row || row.revoked || row.seen + MAX_DAYS * DAY < now || !isLive(doc, key, now)) return undefined
     if (now - row.used > 60_000) this.sql.exec('UPDATE api_keys SET used = ? WHERE hash = ?', now, hash)

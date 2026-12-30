@@ -19,10 +19,12 @@ import { AllowedServers } from './allowed'
 import { Usage, type UsageRow } from './usage'
 import type { Used } from './homes'
 import type { Context } from '../api'
+import { ApiError } from '../api/run'
 import { countIds, isId, uid } from '../model/ids'
 import { apiKeys, hashOf } from '../model/apiKeys'
 import { runMigrations } from '../model/migrations'
 import { isBeforeAreas, toAreas } from '../model/areas/move'
+import { ensureOwnArea } from '../model/areas/list'
 import { viewAs } from '../model/areas/rights'
 import { areaRoot, atLeast, MAIN, MEMBER, membersOf, OBJECTS, SHELL, type Right } from '../model/areas/scope'
 import { Scopes, type Sender } from './scopes'
@@ -85,11 +87,11 @@ export const OUTSIDE = /^\/(mcp$|oauth\/|\.well-known\/oauth-)/
 
 const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } })
 
-/** Somebody tried what is not for them to do in an area. */
-export class NotAllowed extends Error {
+/** Somebody tried what is not for them to do in an area. Nothing of it was kept. */
+export class NotAllowed extends ApiError {
   scopes: string[]
   constructor(scopes: string[]) {
-    super('This is not allowed in this area: who only reads can change nothing, and taking out what others entered is for who moderates')
+    super('permission', 'This is not allowed in this area, nothing was changed. Who only reads an area can change nothing in it. Who writes can add, change, and take out what they entered themselves; taking out what others entered is for a moderator of the area. See get_help, topic "areas".')
     this.scopes = scopes
   }
 }
@@ -594,6 +596,8 @@ export class AddressBook {
       if (this.closed) return undefined
       // whose key it is: only the keys are looked at for that, they are few
       const keys = this.load((scope) => scope.startsWith('@')), person = apiKeys(keys).find((k) => k.hash === keyHash)?.actsAs
+      // all of them are met now, not only this one: an unknown key is looked for only once as long as nothing changes
+      this.keys.meet(keys)
       keys.destroy()
       if (!person) return undefined
       const as = this.asPerson(person)
@@ -602,6 +606,14 @@ export class AddressBook {
         const doc = this.load((scope) => this.scopes.mayRead(as, scope))
         viewAs(doc, { user: person, admin: !as || as.admin })
         this.warm = { doc, person, who: as }
+        // as in the app: whoever moderates no area has one of their own, so that there is a place for what they enter
+        if (as && !as.admin) {
+          const made: Uint8Array[] = [], note = (u: Uint8Array) => void made.push(u)
+          doc.on('update', note)
+          ensureOwnArea(doc, person)
+          doc.off('update', note)
+          if (made.length) this.append(Y.mergeUpdates(made), undefined, true, as)
+        }
       }
       const warm = this.warm, { doc } = warm, updates: Uint8Array[] = []
       clearTimeout(warm.timer)
