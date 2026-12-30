@@ -22,6 +22,8 @@ import { FormRow } from '@/components/FormRows'
 import { ListRow, PickRow, RowLine, RowText } from '@/components/ListRow'
 import { IconButton } from '@/components/IconButton'
 import { PersonContextMenu } from '@/components/PersonActions'
+import { AreaSign } from '@/components/AreaSign'
+import { AREA_COLORS } from '@/model/areas/list'
 import { ThingAvatar } from '@/components/ThingAvatar'
 import { CalendarFilter } from '@/components/CalendarFilter'
 import { MapOptions } from '@/components/MapOptions'
@@ -279,6 +281,28 @@ export const EXAMPLES: Record<string, () => ReactNode> = {
         <AddRow label="Adresse hinzufügen" onClick={() => {}} />
       </Group>
     </div>
+  ),
+  AreaSign: () => (
+    <Cases>
+      <Case name="ein Bereich">
+        <AreaSign colors={[AREA_COLORS[0]]} />
+      </Case>
+      <Case name="zwei">
+        <AreaSign colors={AREA_COLORS.slice(0, 2)} />
+      </Case>
+      <Case name="drei">
+        <AreaSign colors={AREA_COLORS.slice(0, 3)} />
+      </Case>
+      <Case name="keiner">
+        <AreaSign colors={[]} />
+      </Case>
+      <Case name="md">
+        <AreaSign colors={AREA_COLORS.slice(0, 3)} size="md" />
+      </Case>
+      <Case name="lg">
+        <AreaSign colors={AREA_COLORS.slice(0, 2)} size="lg" />
+      </Case>
+    </Cases>
   ),
   IconButton: () => (
     <Cases>

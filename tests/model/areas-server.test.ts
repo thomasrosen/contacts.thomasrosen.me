@@ -233,7 +233,9 @@ test('backups and the library: only who may see everything, or has the first are
   const at = '/parties/address-book/test'
   expect((await ada.call(`${at}/backup`)).status).toBe(200)
   expect((await ada.call(`${at}/backups`)).status).toBe(200)
-  for (const path of ['/backup', '/backups', '/backups/1', '/media', '/storage', '/geo', '/usage', '/photos/abc']) expect((await max.call(at + path)).status, path).toBe(403)
+  for (const path of ['/backup', '/backups', '/backups/1', '/storage', '/photos/abc', '/media/abc', '/media/texts/abc']) expect((await max.call(at + path)).status, path).toBe(403)
+  // what his devices ask for to keep up is answered, with nothing in it
+  for (const path of ['/media', '/media/texts', '/geo', '/usage']) expect(await (await max.call(`${at}${path}?since=0`)).json(), path).toEqual({ until: 0, more: false, entries: [], texts: [], rows: [] })
   expect((await ada.call(`${at}/media`)).status).toBe(200)
   const hers = await ada.device()
   setMember(hers.doc, MAIN, 'max', 'read')

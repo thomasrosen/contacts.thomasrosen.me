@@ -88,7 +88,7 @@ export const asAnybody = (page: Page) =>
   })
 
 /** Opens the app signed in as `who` (empty: nobody yet), at a view or with something in the panel, without clicking there. */
-export async function openApp(page: Page, who: string, at: { view?: MainView; open?: Selection; /** anything else of state/ui.ts */ ui?: Partial<UiState> } = {}) {
+export async function openApp(page: Page, who: string, at: { view?: MainView; open?: Selection; /** anything else of state/ui.ts */ ui?: Partial<UiState>; /** whose account, if not the one of all tests (`account` in server.ts) */ mail?: string } = {}) {
   const ui = { version: 1, state: { ...(at.view && { mainView: at.view, listOpen: false }), ...(at.open && { history: [at.open] }), ...at.ui } }
   await asAnybody(page)
   await page.addInitScript(
@@ -99,7 +99,7 @@ export async function openApp(page: Page, who: string, at: { view?: MainView; op
       if (userId) localStorage.setItem('userId', userId)
       localStorage.setItem('ui', ui)
     },
-    [PASSWORD, MAIL, who, JSON.stringify(ui)] as const,
+    [PASSWORD, at.mail ?? MAIL, who, JSON.stringify(ui)] as const,
   )
   await page.goto('/')
 }

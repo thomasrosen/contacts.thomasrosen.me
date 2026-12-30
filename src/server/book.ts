@@ -1034,7 +1034,10 @@ export class AddressBook {
     const path = new URL(request.url).pathname.replace(/^\/parties\/[^/]+\/[^/]+/, ''), who = await this.sessions.asks(request)
     if (who === null) return new Response('Unauthorized', { status: 401 })
     const may = /^\/(backups?(\/|$)|media\/meet$)/.test(path) ? AddressBook.all(who) : /^\/(photos|media|geo|usage|storage)(\/|$)/.test(path) ? this.inFirst(who) : true
-    return may ? undefined : new Response('Not for this account', { status: 403 })
+    if (may) return undefined
+    // what a device asks for again and again to keep up: nothing is there for them, which is no fault
+    if (request.method === 'GET' && /^\/(media|media\/texts|geo|usage)$/.test(path)) return json({ until: 0, more: false, entries: [], texts: [], rows: [] })
+    return new Response('Not for this account', { status: 403 })
   }
 
   /** Requests that belong to this address book. The caller has checked the password (http.ts), but for those that sign in themselves. */
