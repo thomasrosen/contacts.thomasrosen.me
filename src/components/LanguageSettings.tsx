@@ -3,10 +3,14 @@ import { MenuGroup, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, Men
 import { tr } from '@/i18n'
 import { autoDates, autoLocale, chooseDates, chooseLocale, chosenDates, chosenLocale, DATE_STYLES, locale, LOCALES, type DateStyle } from '@/i18n/locale'
 
-/** "Deutsch", "English": every language by its own name; the country only where there are two of a kind. */
-const ownName = (tag: string) => new Intl.DisplayNames([tag], { type: 'language' }).of(LOCALES.filter((l) => l.split('-')[0] === tag.split('-')[0]).length > 1 ? tag : tag.split('-')[0]) ?? tag
+/** "Deutsch", "Français": every language by its own name; the country only where there are two of a kind. */
+const ownName = (tag: string) => {
+  const name = new Intl.DisplayNames([tag], { type: 'language' }).of(LOCALES.filter((l) => l.split('-')[0] === tag.split('-')[0]).length > 1 ? tag : tag.split('-')[0]) ?? tag
+  // "français", "čeština": alone in a list it begins with a capital
+  return name.charAt(0).toLocaleUpperCase(tag) + name.slice(1)
+}
 const EXAMPLES: Record<DateStyle, string> = { 'de-DE': '24.12.2026', 'en-GB': '24/12/2026', iso: '2026-12-24' }
-const NAMES: Record<DateStyle, string> = { 'de-DE': tr('languageSettings.dates-german'), 'en-GB': tr('languageSettings.dates-british'), iso: 'ISO 8601' }
+const NAMES: Record<DateStyle, string> = { 'de-DE': tr('languageSettings.dates-dots'), 'en-GB': tr('languageSettings.dates-slashes'), iso: 'ISO 8601' }
 
 const Note = ({ children }: { children: string }) => <span className="ml-auto pl-3 text-xs text-muted-foreground tabular-nums">{children}</span>
 

@@ -1,4 +1,4 @@
-import { locale, tr } from '@/i18n'
+import { number, tr } from '@/i18n'
 import { trx } from '@/i18n/rich'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy } from '@/components/icons'
@@ -17,7 +17,6 @@ import { ThingAvatar } from './ThingAvatar'
 const pairKey = (a: string, b: string) => [a, b].sort().join('|')
 
 const total = (m: Counts) => [...m.values()].reduce((a, b) => a + b, 0)
-const amount = (n: number, one: string, many: string) => `${n.toLocaleString(locale)} ${n === 1 ? one : many}`
 
 type Stamps = { get: (key: string) => unknown }
 
@@ -49,8 +48,8 @@ export function UsageFooter({ id, stamps, changes = [id], added = tr('usage.crea
         </p>
       )}
       <div className="mt-1.5 flex justify-center gap-1">
-        {button('views', amount(total(views), tr('usage.view'), tr('usage.views')))}
-        {button('changes', amount(total(changed), tr('usage.change'), tr('usage.changes')))}
+        {button('views', tr('usage.n-views', { n: number(total(views)) }))}
+        {button('changes', tr('usage.n-changes', { n: number(total(changed)) }))}
       </div>
       <CopyId id={changes.length === 1 ? changes[0] : id} />
       {list && list.size > 0 && <Who counts={list} />}
@@ -97,7 +96,7 @@ function Who({ counts }: { counts: Counts }) {
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-2">
                 <span className="truncate">{t ? displayName(t) : whoName(doc, id)}</span>
-                <span className="shrink-0 text-muted-foreground tabular-nums">{n.toLocaleString(locale)}</span>
+                <span className="shrink-0 text-muted-foreground tabular-nums">{number(n)}</span>
               </span>
               <span className="mt-0.5 block h-1 overflow-hidden rounded-full bg-foreground/10">
                 <span className="block h-full rounded-full bg-[#0a84ff]" style={{ width: `${(n / most) * 100}%` }} />

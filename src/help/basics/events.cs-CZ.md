@@ -1,0 +1,25 @@
+---
+about: Události, dílčí události, zvláštní dny a svátky v kalendáři.
+words: kalendář, událost, termín, oslava, výlet, schůzka, narozeniny, výročí, svátek, ohlédnutí, dílčí událost, kdo tam byl
+tools: create_event, change_event, get_calendar, change_holiday
+see: dates, iphone
+---
+# Události a kalendář
+
+Událost je něco, co bylo nebo bude: oslava, výlet, schůzka. Má název, začátek, konec, místo, poznámky, pořádající a všechny, kdo tam byli.
+
+- Části data mohou chybět a funguje i „≈“ ([Přibližná data](help:dates))
+- Kdo událost přidá, na ní automaticky nebyl: „Já tam byl/a“
+- **Dílčí události** jsou části události, například jeden koncert. Místo a osoby přebírají z hlavní události, dokud nemají vlastní
+
+## Co je v kalendáři samo
+
+- Narozeniny, svatby a jiná výročí, dny úmrtí a založení. Pocházejí z dat osob, organizací a vazeb a mění se tam, nikdy se nepřidávají jako událost
+- Svátky. Každý se dá přejmenovat, přesunout nebo skrýt
+- [Fakta](help:facts), která zmiňují nějaký čas
+
+## Zobrazení
+
+Měsíc, týden, den, seznam a ohlédnutí. Ohlédnutí ukazuje, co se stalo v roce, měsíci nebo dni, s fotkami.
+
+Na iPhonu jsou události [v Kalendáři od Applu](help:iphone).

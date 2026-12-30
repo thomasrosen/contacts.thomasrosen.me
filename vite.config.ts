@@ -121,8 +121,9 @@ export default defineConfig(({ command, mode }) => mode === 'components' && comm
         navigateFallback: '/index.html',
         importScripts: ['/sw-transition.js', '/sw-check.js', '/sw-progress.js'],
         manifestTransforms: [(manifest) => (writeSizes(manifest), { manifest: exactly(manifest) })],
-        // the app itself is one file of about 2.6 MB; the limit is 2 MB unless said otherwise
-        maximumFileSizeToCacheInBytes: 5_000_000,
+        // the app itself, with the texts and help of all languages, is one file of about 4.6 MB; the limit is
+        // 2 MB unless said otherwise, and a file over it would be missing offline
+        maximumFileSizeToCacheInBytes: 8_000_000,
         // what finds faces is big and loaded when needed
         globIgnores: ['pdf/**', '**/vision_*'],
         // reading PDFs: kept once it was needed, so documents open offline too

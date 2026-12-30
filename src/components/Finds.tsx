@@ -474,7 +474,7 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
           <Row
             icon={<span className={cn(tile, 'bg-primary text-primary-foreground')}><Search /></span>}
             title={tr('search.search-in', { view: MAIN_VIEWS.find((v) => v.key === mainView)?.title ?? '' })}
-            sub={read.parts.length && read.q ? sayQuery(doc, read.q) : `„${text}“`}
+            sub={read.parts.length && read.q ? sayQuery(doc, read.q) : tr('common.quoted', { x: text })}
             active
             onClick={() => {
               rememberText(text)

@@ -18,12 +18,14 @@ const code = files.map((f) => ({ f, text: readFileSync(f, 'utf8') }))
 
 describe('texts', () => {
   it('are there in every language', () => {
-    expect(KEYS.flatMap((k) => file.locales.filter((l) => TEXTS[k][l] === undefined).map((l) => `${k}: ${l}`))).toEqual([])
+    // what categories, connections and labels of photos are called may stay German and English: everybody else sees the English one
+    const both = (k: string) => areaOf(k) === 'data' && TEXTS[k]['de-DE'] !== undefined && TEXTS[k]['en-GB'] !== undefined
+    expect(KEYS.flatMap((k) => file.locales.filter((l) => TEXTS[k][l] === undefined && !both(k)).map((l) => `${k}: ${l}`))).toEqual([])
   })
 
   it('have the same gaps in every language', () => {
     const gaps = (t: Text | undefined) => [...new Set(formsOf(t).flatMap((x) => x.match(/\{\w+\}/g) ?? []))].sort().join(' ')
-    expect(KEYS.filter((k) => new Set(file.locales.map((l) => gaps(TEXTS[k][l]))).size > 1)).toEqual([])
+    expect(KEYS.filter((k) => new Set(file.locales.flatMap((l) => (TEXTS[k][l] === undefined ? [] : [gaps(TEXTS[k][l])]))).size > 1)).toEqual([])
   })
 
   it('have the plural forms their language needs', () => {

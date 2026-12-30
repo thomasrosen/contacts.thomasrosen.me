@@ -58,7 +58,7 @@ function ago({ span, from, to }: Period) {
   if (Math.abs(years) > 1 || (span === 'year' && years)) return years > 0 ? tr('past.years-ago', { n: years }) : tr('past.in-years', { n: -years })
   if (span !== 'day') return ''
   const days = dayFrom(today) - dayFrom(from)
-  return days === 1 ? tr('common.yesterday') : days === -1 ? tr('common.tomorrow') : days > 0 ? tr('past.days-ago', { days }) : tr('past.in-days', { x: -days })
+  return days === 1 ? tr('common.yesterday') : days === -1 ? tr('common.tomorrow') : days > 0 ? tr('past.days-ago', { days, n: days }) : tr('past.in-days', { x: -days, n: -days })
 }
 
 /** What was in a year, a month, a week or on a day; from the year one goes on into its months and their days. */
@@ -84,7 +84,7 @@ export function Past({ views, onHoliday }: { views: ReactNode; onHoliday: (h: An
   const open = (next: CalendarSpan, to: string) => goCalendar({ mode: 'past', span: next, day: to })
 
   const age = ageIn(doc, me, period)
-  const line = [span === 'day' && weekdayName(day), ago(period), age && tr('past.years-old', { age })].filter(Boolean).join(' · ')
+  const line = [span === 'day' && weekdayName(day), ago(period), age && tr('past.years-old', { age, n: age })].filter(Boolean).join(' · ')
   const key = `${span}${period.from}`
   const nothing = !facts.length && !past.photos.length && !past.events.length && !past.connections.length && !past.moves.length && !past.lives.length
   return (

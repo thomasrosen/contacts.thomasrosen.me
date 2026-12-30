@@ -26,4 +26,4 @@ The type says what the app does with it. The name doesn’t matter.
 
 ## In several languages
 
-Labels and roles can have a name of their own in each language. Everyone sees the one in their language.
+Labels and roles can have a name of their own in each language. Everyone sees the one in their language. If it is missing, the English one. The labels that come with the app are in German and English for now.

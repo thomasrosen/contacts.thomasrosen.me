@@ -1,22 +1,38 @@
-import { TEXTS, type Key } from '../i18n'
+import { locale, LOCALES, TEXTS, type Key } from '../i18n'
+import { baseOf } from '../i18n/locale'
 import { fold } from './text'
 
 /*
- * The words the search understands, in every language of the app at once: they stand in texts.json as
+ * The words the search understands: in the language of the app, in English and in German, all at once. More
+ * would get in each other's way ("a" is "and" in Czech and "to" in Spanish). They stand in texts.json as
  * "searchWords.…", each with the ways to say it, separated by commas. A new language only has to add its own.
  */
+
+/** The languages that are understood, that of the app first. */
+export const SPOKEN = [locale, ...LOCALES.filter((l) => l !== locale && ['en', 'de'].includes(baseOf(l)))]
+/** Where words lose their end before a vowel: "l'été", "d'Anna", "dell'anno" are two words each. */
+const SHORTENED = { fr: /^(?:l|d|qu|jusqu|j|n|s|c|m|t)'(?=\p{L})/iu, it: /^(?:l|un|d|dell|all|nell|dall|sull|quest|quell|c)'(?=\p{L})/iu }[baseOf(locale)]
+/** How many letters of a word stand before such an end, with the apostrophe; 0: it is one word. */
+export const shortened = (word: string) => SHORTENED?.exec(word.replace('’', "'"))?.[0].length ?? 0
+/** The words of a way to say something, as the search takes a text apart. */
+const wordsOf = (way: string) => way.replace(/’/g, "'").split(' ').flatMap((x) => (shortened(x) ? [x.slice(0, shortened(x)), x.slice(shortened(x))] : [x]))
 
 /** What a word can stand for: "with", "kind-photo", "last" … */
 const said = new Map<string, Map<string, string[][]>>()
 const NUMBERS: string[][] = []
+const waysOf = (text: string) => text.split(',').map((x) => fold(x.trim())).filter((x) => /[\p{L}\p{N}]/u.test(x))
+/** What the language of the app says is never something else because of English or German. */
+const mine = new Set<string>()
+if (!['en', 'de'].includes(baseOf(locale))) for (const [key, texts] of Object.entries(TEXTS)) if (key.startsWith('searchWords.')) for (const way of waysOf(String(texts[locale] ?? ''))) mine.add(way)
 for (const [key, texts] of Object.entries(TEXTS)) {
   if (!key.startsWith('searchWords.')) continue
   const what = key.slice('searchWords.'.length), byFirst = new Map<string, string[][]>()
-  for (const text of Object.values(texts) as string[]) {
-    const ways = text.split(',').map((x) => fold(x.trim())).filter((x) => /[\p{L}\p{N}]/u.test(x))
+  for (const l of SPOKEN) {
+    const ways = waysOf(String(texts[l] ?? ''))
     if (what === 'numbers') NUMBERS.push(ways)
     for (const way of ways) {
-      const words = way.split(' ')
+      if (l !== locale && mine.has(way)) continue
+      const words = wordsOf(way)
       byFirst.set(words[0], [...(byFirst.get(words[0]) ?? []), words].sort((a, b) => b.length - a.length))
     }
   }

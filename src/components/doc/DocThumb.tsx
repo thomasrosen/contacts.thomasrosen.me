@@ -27,8 +27,8 @@ export function docFacts(m: Media): [when: string, what: string] {
   const { pages, table, seconds = m.props.video?.seconds } = m.props, kind = docKind(m), guide = guideOf(m), time = guide && guideTime(guide)
   const what = [
     isNote(m) ? tr('common.note') : guide ? guideName(guide.kind) : ((!isCode(m) && WORDS[kind]) || fileType(m)),
-    pages && pages > 1 && tr('docThumb.n-pages', { pages }),
-    kind === 'table' && table && tr('docThumb.n-rows', { rows: table.rows.toLocaleString(locale) }),
+    pages && pages > 1 && tr('docThumb.n-pages', { pages, n: pages }),
+    kind === 'table' && table && tr('docThumb.n-rows', { rows: table.rows.toLocaleString(locale), n: table.rows }),
     seconds && timeText(seconds),
     time && spanText(time),
   ]

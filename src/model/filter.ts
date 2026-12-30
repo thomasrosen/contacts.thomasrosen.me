@@ -181,7 +181,7 @@ export function filteredEvents(doc: Y.Doc, filter: Filter, events: EventInfo[]):
 
 /** What a chip says. */
 export function tokenLabel(doc: Y.Doc, { k, id, as, role }: Token): string {
-  if (k === 'text') return `„${id}“`
+  if (k === 'text') return tr('common.quoted', { x: id })
   if (k === 'query') return describe(doc, id)
   if (k === 'color') return id
   if (k === 'like' || k === 'stack') return k === 'like' ? tr('filter.similar') : tr('filter.stack')

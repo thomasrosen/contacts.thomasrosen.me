@@ -1,4 +1,4 @@
-import { locale, number, tr } from '@/i18n'
+import { number, tr } from '@/i18n'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -132,8 +132,6 @@ function EmptyCacheDialog({ open, onOpenChange, onDone }: { open: boolean; onOpe
   )
 }
 
-const count = (n: number, one: string, many: string) => `${n.toLocaleString(locale)} ${n === 1 ? one : many}`
-
 export function Storage() {
   const [server, setServer] = useState<StorageInfo | null>(null)
   const [local, setLocal] = useState<LocalStorage | null>(null)
@@ -158,7 +156,7 @@ export function Storage() {
         of={server ? fmtBytes(server.limitBytes) : undefined}
         segments={[{ key: 'db', color: 'bg-blue-500 dark:bg-blue-400', share: server ? server.databaseBytes / server.limitBytes : 0 }]}
       >
-        {server ? count(server.backups.n, tr('storage.backup'), tr('storage.backups')) : ' '}
+        {server ? tr('storage.n-backups', { n: number(server.backups.n) }) : ' '}
       </StorageCard>
       <StorageCard
         title={tr('storage.photos-cloud')}
@@ -166,7 +164,7 @@ export function Storage() {
         of={media ? fmtBytes(media.limitBytes) : undefined}
         segments={[{ key: 'media', color: PARTS.photos.color, share: media ? media.bytes / media.limitBytes : 0 }]}
       >
-        {media ? [count(media.pictures, tr('storage.photo'), tr('storage.photos')), other > 0 && count(other, tr('storage.file'), tr('storage.files'))].filter(Boolean).join(' · ') : ' '}
+        {media ? [tr('common.n-photos-count', { n: number(media.pictures) }), other > 0 && tr('common.n-files', { n: number(other) })].filter(Boolean).join(' · ') : ' '}
       </StorageCard>
       <StorageCard
         className="@2xl:col-span-2"

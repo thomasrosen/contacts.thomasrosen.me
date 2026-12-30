@@ -1,6 +1,6 @@
 import type { Sql } from './ports'
 import { TEXTS, type Key } from '../i18n'
-import { bestOf } from '../i18n/locale'
+import { bestOf, LOCALES } from '../i18n/locale'
 import { hashOf } from '../model/apiKeys'
 import { looksLikeKey } from './apiKeys'
 import { DAY } from './backups'
@@ -225,7 +225,7 @@ async function small(request: Request): Promise<string | undefined> {
 type Say = ((key: Key) => string) & { lang: string }
 function sayer(request: Request): Say {
   const wanted = (request.headers.get('accept-language') ?? '').split(',').map((x) => x.split(';')[0].trim()).filter(Boolean)
-  const lang = bestOf([...wanted, 'en-GB'], ['de-DE', 'en-GB']) ?? 'en-GB'
+  const lang = bestOf([...wanted, 'en-GB'], LOCALES) ?? 'en-GB'
   return Object.assign((key: Key) => String(TEXTS[key][lang]), { lang })
 }
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)

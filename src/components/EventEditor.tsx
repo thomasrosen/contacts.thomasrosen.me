@@ -77,7 +77,7 @@ function MovePartsRow({ event }: { event: EventInfo }) {
         setFrom({ date, ids: from.ids })
       }}
     >
-      {tr('eventEditor.move-too', { x: parts.length === 1 ? `„${parts[0].title}“` : tr('eventEditor.n-parts', { n: parts.length }), by })}
+      {tr('eventEditor.move-too', { x: parts.length === 1 ? tr('common.quoted', { x: parts[0].title }) : tr('eventEditor.n-parts', { n: parts.length }), by })}
     </button>
   )
 }

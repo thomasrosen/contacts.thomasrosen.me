@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { number, tr } from '../i18n'
-import { MONTH_NAMES, WEEKDAYS } from '../i18n/when'
+import { MONTH_NAMES, MONTHS_IN, WEEKDAYS } from '../i18n/when'
 import { formatPartialDate, parseDateParts } from './period'
 import { isLeaf, isWord, nearOf, readFormal, type Leaf, type Query, type SearchKind } from './searchLanguage'
 import { WEEK } from './searchDates'
@@ -31,7 +31,7 @@ export function dateText(v: string): string {
   const weekday = WEEK.indexOf(v)
   if (weekday >= 0) return tr('searchSays.every', { x: WEEKDAYS[weekday] })
   const [a, b] = v.split('..')
-  if (b === undefined) return /^--\d\d$/.test(a) ? tr('searchSays.in-month', { x: pointText(a) }) : a.startsWith('--') ? tr('searchSays.on-day', { x: pointText(a) }) : pointText(a)
+  if (b === undefined) return /^--\d\d$/.test(a) ? tr('searchSays.in-month', { x: MONTHS_IN[Number(a.slice(2)) - 1] }) : a.startsWith('--') ? tr('searchSays.on-day', { x: pointText(a) }) : pointText(a)
   const same = a.slice(0, 4) === b.slice(0, 4) || (a.slice(5) === '12' && Number(b.slice(0, 4)) === Number(a.slice(0, 4)) + 1), months = a.startsWith('--') ? `${a.slice(2)}..${b.slice(2)}` : a.length === 7 && b.length === 7 && same ? `${a.slice(5)}..${b.slice(5)}` : ''
   const season = seasons.find(([m]) => m === months)
   if (season) return a.startsWith('--') ? tr('searchSays.every-season', { x: season[1] }) : tr('searchSays.season-of', { x: season[1], year: a.slice(0, 4) })
@@ -49,7 +49,7 @@ const nameText = (v: string) => (v.includes('..') ? tr('searchSays.letters', { a
 
 function leafText(doc: Y.Doc | undefined, { key, values }: Leaf): string {
   const or = (list: string[]) => list.join(` ${tr('searchSays.or')} `), name = () => or(values)
-  const quote = (v: string) => (/^\p{Lu}/u.test(v) ? v : `„${v}“`)
+  const quote = (v: string) => (/^\p{Lu}/u.test(v) ? v : tr('common.quoted', { x: v }))
   const names = () => or(values.map(quote))
   const dates = () => or(values.map(dateText))
   switch (key) {
@@ -89,7 +89,7 @@ function leafText(doc: Y.Doc | undefined, { key, values }: Leaf): string {
   }
 }
 export function sayQuery(doc: Y.Doc | undefined, q: Query, inside = false): string {
-  if (isWord(q)) return q.exact ? `„${q.word}“` : q.word
+  if (isWord(q)) return q.exact ? tr('common.quoted', { x: q.word }) : q.word
   if (isLeaf(q)) return leafText(doc, q)
   if ('not' in q) return tr('searchSays.not', { x: sayQuery(doc, q.not, true) })
   const s = 'and' in q ? q.and.map((x) => sayQuery(doc, x, true)).join(' ') : q.or.map((x) => sayQuery(doc, x, true)).join(` ${tr('searchSays.or')} `)

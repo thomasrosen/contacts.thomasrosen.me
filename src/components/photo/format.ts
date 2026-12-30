@@ -1,12 +1,13 @@
 import { WEEKDAYS } from '@/i18n/when'
 import { locale, tr } from '@/i18n'
+import { unit } from '@/lib/bytes'
 import { splitWhen } from '@/model/events'
 import { formatPartialDate, parseDateParts } from '@/model/period'
 
 const NUMBER = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
 /** "3,4 MB" */
 export function bytes(n: number) {
-  const units = [tr('photoFormat.byte'), 'KB', 'MB', 'GB', 'TB']
+  const units = [tr('photoFormat.byte'), unit('KB'), unit('MB'), unit('GB'), unit('TB')]
   let i = 0
   while (n >= 1000 && i < units.length - 1) {
     n /= 1000

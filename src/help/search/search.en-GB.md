@@ -19,6 +19,8 @@ One field searches everything: names, fields, notes, facts, events, places, phot
 
 “Photos of Mira” finds both: those Mira is in and those Mira made. “With Mira” is only the first, “made by Mira” only the second.
 
+It works in the language of the app, in English and in German.
+
 ## Signs
 
 - `“old school”` exactly these words

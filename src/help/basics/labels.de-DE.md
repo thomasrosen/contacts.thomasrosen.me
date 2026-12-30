@@ -26,4 +26,4 @@ Die Art sagt, was die App damit macht. Der Name ist egal.
 
 ## In mehreren Sprachen
 
-Kategorien und Rollen können in jeder Sprache einen eigenen Namen haben. Jede Person sieht den in ihrer Sprache.
+Kategorien und Rollen können in jeder Sprache einen eigenen Namen haben. Jede Person sieht den in ihrer Sprache. Fehlt er, den englischen. Die mitgelieferten Kategorien gibt es vorerst auf Deutsch und Englisch.

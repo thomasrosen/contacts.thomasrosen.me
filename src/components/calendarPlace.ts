@@ -70,5 +70,6 @@ export function periodTitle({ span, from, to }: Period): string {
 export function calendarTitle(place: CalendarPlace): string {
   const day = dayIn(place)
   if (place.mode === 'list') return tr('common.events')
-  return periodTitle(periodOf(place.mode === 'past' ? place.span : place.mode, day))
+  const title = periodTitle(periodOf(place.mode === 'past' ? place.span : place.mode, day))
+  return title.charAt(0).toUpperCase() + title.slice(1)
 }

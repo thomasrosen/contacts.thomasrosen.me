@@ -1,11 +1,12 @@
 import { LOCALES } from '../i18n'
+import { baseOf, locale } from '../i18n/locale'
 import { MONTHS_EVERYWHERE } from '../i18n/when'
 import { daysInMonth } from './period'
-import type { Says } from './searchWords'
+import { SPOKEN, type Says } from './searchWords'
 import { fold } from './text'
 
 /*
- * Times in what is searched for, in every language of the app at once: "3. Mai 2024", "May 3, 2024",
+ * Times in what is searched for, in the language of the app, in English and in German at once: "3. Mai 2024", "May 3, 2024",
  * "letzte 3 Monate", "Sommer 2024", "im Mai", "jeden Montag", "vor 2020". They come out as the formal
  * version has them: "2024-05-03", "2024-06..2024-08", "--05" (every year), "mon", "..2019".
  */
@@ -13,20 +14,25 @@ import { fold } from './text'
 const pad = (n: number) => String(n).padStart(2, '0')
 const day = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const month = (y: number, m: number) => day(new Date(y, m - 1, 1)).slice(0, 7)
-const names = (f: Intl.DateTimeFormatOptions, dates: Date[]) => LOCALES.map((l) => dates.map((d) => fold(new Intl.DateTimeFormat(l, { ...f, timeZone: 'UTC' }).format(d)).replace(/\./g, '')))
+const names = (f: Intl.DateTimeFormatOptions, dates: Date[]) => SPOKEN.map((l) => dates.map((d) => fold(new Intl.DateTimeFormat(l, { ...f, timeZone: 'UTC' }).format(d)).replace(/\./g, '')))
 const twelve = Array.from({ length: 12 }, (_, m) => new Date(Date.UTC(2024, m, 1)))
-const LONG = MONTHS_EVERYWHERE.map((l) => l.map(fold)), SHORT = names({ month: 'short' }, twelve)
+const LONG = MONTHS_EVERYWHERE.filter((_, i) => (LOCALES[i] ? SPOKEN.includes(LOCALES[i]) : baseOf(locale) === 'cs')).map((l) => l.map(fold)), SHORT = names({ month: 'short' }, twelve)
 const monthOf = (w: string, short = true) => {
   for (const list of short ? [...LONG, ...SHORT] : LONG) if (list.includes(w)) return list.indexOf(w) + 1
   return 0
 }
 export const WEEK = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
 /** Sunday first; the 1st of September 2024 is one. */
-const DAYS = names({ weekday: 'long' }, Array.from({ length: 7 }, (_, d) => new Date(Date.UTC(2024, 8, 1 + d))))
+const DAYS = [...names({ weekday: 'long' }, Array.from({ length: 7 }, (_, d) => new Date(Date.UTC(2024, 8, 1 + d)))), ...(baseOf(locale) === 'cs' ? ['neděli pondělí úterý středu čtvrtek pátek sobotu'.split(' ').map(fold)] : [])]
+/** "la semana pasada", "l'anno scorso": what is said about it comes after it. */
+const AFTERWARDS = ['es', 'fr', 'it'].includes(baseOf(locale))
+/** Between day, month and year: "3 de mayo de 2024" */
+const OF = /^(?:of|de|del|di|d')$/
 const weekdayOf = (w: string) => Math.max(...DAYS.map((l) => l.indexOf(w)))
 /** "montags", "Mondays" */
 const everyWeekday = (w: string) => (w.endsWith('s') ? weekdayOf(w.slice(0, -1)) : -1)
 
+const TURNS = [['last', -1], ['this', 0], ['next', 1]] as const
 /** First and last month of each. */
 const SEASONS = [['spring', 3], ['summer', 6], ['autumn', 9], ['winter', 12]] as const
 
@@ -49,8 +55,10 @@ function after(v: string) {
 export function readDate(s: Says, at: number, today: Date): FoundDate | null {
   const { is, w } = s, Y = today.getFullYear(), M = today.getMonth() + 1, D = today.getDate()
   const year = (i: number) => (/^(?:19|20)\d\d$/.test(w(i)) ? Number(w(i)) : 0)
+  /** The same after "de"; `n`: how many words that is */
+  const yearAfter = (i: number) => (year(i) ? { y: year(i), n: 1 } : OF.test(w(i)) && year(i + 1) ? { y: year(i + 1), n: 2 } : { y: 0, n: 0 })
   const small = (i: number, max: number) => {
-    const n = /^(\d{1,2})(?:\.|st|nd|rd|th)?$/.exec(w(i))?.[1]
+    const n = /^(\d{1,2})(?:\.|st|nd|rd|th|er|º|°)?$/.exec(w(i))?.[1]
     return n && Number(n) > 0 && Number(n) <= max ? Number(n) : 0
   }
   const unit = (i: number) => (['day', 'week', 'month', 'year'] as const).map((u) => ({ u, n: is(i, u) })).find((x) => x.n)
@@ -64,6 +72,35 @@ export function readDate(s: Says, at: number, today: Date): FoundDate | null {
     for (const [k, m] of SEASONS) {
       const n = is(i, k)
       if (n) return { m, n }
+    }
+    return null
+  }
+
+  /** What is at `j` of the last (-1), this (0) or next (1) time: "Woche", "Montag", "Mai", "Sommer" */
+  const turned = (j: number, step: number): Point | null => {
+    const u = unit(j)
+    if (u) {
+      const [a, b] = u.u === 'year' ? [String(Y + step), String(Y + step)] : u.u === 'month' ? [month(Y, M + step), month(Y, M + step)] : u.u === 'week' ? week(step) : [day(new Date(Y, M - 1, D + step)), day(new Date(Y, M - 1, D + step))]
+      return { a, b, n: u.n }
+    }
+    const end = is(j, 'weekend')
+    if (end) {
+      const monday = new Date(`${week(step < 0 || (step > 0 && [0, 6].includes(today.getDay())) ? step : 0)[0]}T12:00`)
+      return { a: day(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 5)), b: day(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)), n: end }
+    }
+    const wd = weekdayOf(w(j))
+    if (wd >= 0) {
+      const by = (wd - today.getDay() + 7) % 7, off = step < 0 ? by - 7 : step > 0 ? by || 7 : by
+      return { a: day(new Date(Y, M - 1, D + off)), b: day(new Date(Y, M - 1, D + off)), n: 1 }
+    }
+    const mm = monthOf(w(j)), se = seasonAt(j)
+    if (mm) {
+      const y = Y + (step < 0 ? (mm >= M ? -1 : 0) : step > 0 ? (mm <= M ? 1 : 0) : 0)
+      return { a: month(y, mm), b: month(y, mm), n: 1 }
+    }
+    if (se) {
+      const over = se.m + 2 < M, y = Y + (step < 0 ? (over ? 0 : -1) : step > 0 ? (se.m <= M ? 1 : 0) : 0)
+      return season(se.m, y, se.n)
     }
     return null
   }
@@ -86,15 +123,32 @@ export function readDate(s: Says, at: number, today: Date): FoundDate | null {
     // 3. Mai 2024, 3rd of May, May 3, 2024
     const d = small(i, 31)
     if (d) {
-      const of = w(i + 1) === 'of' ? 1 : 0, m = monthOf(w(i + 1 + of))
+      // 3. 5. 2024
+      const number = /\.$/.test(w(i)) && /^\d{1,2}\.$/.test(w(i + 1)) ? small(i + 1, 12) : 0
+      if (number) {
+        const y = year(i + 2), v = `${y || '-'}-${pad(number)}-${pad(d)}`
+        return { a: v, b: v, n: y ? 3 : 2, round: !y }
+      }
+      const of = OF.test(w(i + 1)) ? 1 : 0, m = monthOf(w(i + 1 + of))
       if (m) {
-        const y = year(i + 2 + of), v = `${y || '-'}-${pad(m)}-${pad(d)}`
-        return { a: v, b: v, n: 2 + of + (y ? 1 : 0), round: !y }
+        const { y, n } = yearAfter(i + 2 + of), v = `${y || '-'}-${pad(m)}-${pad(d)}`
+        return { a: v, b: v, n: 2 + of + n, round: !y }
+      }
+    }
+    // la semana pasada, 3 derniers mois
+    if (AFTERWARDS) {
+      const count = s.count(i)
+      for (const [k, step] of TURNS) {
+        const p = turned(i, step), n = p ? is(i + p.n, k) : 0
+        if (p && n) return { ...p, n: p.n + n }
+        const m = count && step ? is(i + 1, k) : 0, u = m ? unit(i + 1 + m) : undefined
+        if (u) return step < 0 ? { a: day(back(u.u, count)), b: day(today), n: 1 + m + u.n } : { a: day(today), b: day(back(u.u, -count)), n: 1 + m + u.n }
       }
     }
     const m = monthOf(w(i))
     if (m) {
-      if (year(i + 1)) return { a: month(year(i + 1), m), b: month(year(i + 1), m), n: 2 }
+      const { y, n } = yearAfter(i + 1)
+      if (y) return { a: month(y, m), b: month(y, m), n: 1 + n }
       const dd = small(i + 1, 31)
       if (dd && !s.unitAt(i + 2)) {
         const y = year(i + 2), v = `${y || '-'}-${pad(m)}-${pad(dd)}`
@@ -105,10 +159,11 @@ export function readDate(s: Says, at: number, today: Date): FoundDate | null {
     }
     const sea = seasonAt(i)
     if (sea) {
-      if (year(i + sea.n)) return season(sea.m, year(i + sea.n), sea.n + 1)
+      const { y, n } = yearAfter(i + sea.n)
+      if (y) return season(sea.m, y, sea.n + n)
       return loose ? { a: `--${pad(sea.m)}`, b: `--${pad(((sea.m + 1) % 12) + 1)}`, n: sea.n, round: true } : null
     }
-    for (const [k, step] of [['last', -1], ['this', 0], ['next', 1]] as const) {
+    for (const [k, step] of TURNS) {
       const n = is(i, k)
       if (!n) continue
       const j = i + n, count = s.count(j)
@@ -116,34 +171,11 @@ export function readDate(s: Says, at: number, today: Date): FoundDate | null {
         const u = unit(j + 1)
         if (u) return step < 0 ? { a: day(back(u.u, count)), b: day(today), n: n + 1 + u.n } : { a: day(today), b: day(back(u.u, -count)), n: n + 1 + u.n }
       }
-      const u = unit(j)
-      if (u) {
-        const [a, b] = u.u === 'year' ? [String(Y + step), String(Y + step)] : u.u === 'month' ? [month(Y, M + step), month(Y, M + step)] : u.u === 'week' ? week(step) : [day(new Date(Y, M - 1, D + step)), day(new Date(Y, M - 1, D + step))]
-        return { a, b, n: n + u.n }
-      }
-      const end = is(j, 'weekend')
-      if (end) {
-        const monday = new Date(`${week(step < 0 || (step > 0 && [0, 6].includes(today.getDay())) ? step : 0)[0]}T12:00`)
-        return { a: day(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 5)), b: day(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)), n: n + end }
-      }
-      const wd = weekdayOf(w(j))
-      if (wd >= 0) {
-        const by = (wd - today.getDay() + 7) % 7, off = step < 0 ? by - 7 : step > 0 ? by || 7 : by
-        return { a: day(new Date(Y, M - 1, D + off)), b: day(new Date(Y, M - 1, D + off)), n: n + 1 }
-      }
-      const mm = monthOf(w(j)), se = seasonAt(j)
-      if (mm) {
-        const y = Y + (step < 0 ? (mm >= M ? -1 : 0) : step > 0 ? (mm <= M ? 1 : 0) : 0)
-        return { a: month(y, mm), b: month(y, mm), n: n + 1 }
-      }
-      if (se) {
-        const over = se.m + 2 < M, y = Y + (step < 0 ? (over ? 0 : -1) : step > 0 ? (se.m <= M ? 1 : 0) : 0)
-        return season(se.m, y, n + se.n)
-      }
-      return null
+      const p = turned(j, step)
+      return p && { ...p, n: n + p.n }
     }
     // vor 3 Monaten, 3 months ago
-    const ago = is(i, 'before'), n = s.count(i + ago), u = n ? unit(i + ago + 1) : undefined
+    const ago = is(i, 'before') || is(i, 'ago'), n = s.count(i + ago), u = n ? unit(i + ago + 1) : undefined
     if (u) {
       const far = is(i + ago + 1 + u.n, 'ago')
       if (ago || far) {
