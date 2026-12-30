@@ -22,6 +22,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Fakten](basics/facts.de-DE.md): Kurze Sätze über jemanden oder etwas, für alles ohne eigenes Feld.
 - [Fotos und Dateien in Bereichen](basics/area-files.de-DE.md): Fotos und Dateien in Bereichen: wohin neue kommen, das Quadrat daran, in einen weiteren Bereich legen, Dateien hineinziehen.
 - [Graph](basics/graph.de-DE.md): Der Graph: was er außer Personen zeigt (Fotos, Dateien, Notizen, Termine, Orte, Fakten, Dinge), wie es verbunden ist und was Personen näher zusammenrückt.
+- [Karte bewegen](basics/map-move.de-DE.md): Die Karte schieben, zoomen, drehen und kippen, mit Trackpad, Maus und Fingern, und darauf auswählen.
 - [Kategorien](basics/labels.de-DE.md): Eigene Kategorien für Verbindungen, Personen, Organisationen, Orte, Fotos, Dateien und Adressen, und was sie bewirken.
 - [Lebenslauf und Listen](basics/life-story.de-DE.md): Was die Adressen einer Person bedeuten, ihr Lebenslauf und ihre Listen von Orten neben der Karte.
 - [Notizen](basics/notes.de-DE.md): Notizen an allem, auch an einer einzelnen Stelle in einem Bild, Text oder Ton.

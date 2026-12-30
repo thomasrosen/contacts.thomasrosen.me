@@ -2,7 +2,7 @@
 about: Co je místo, jak místa vznikají z adres, jejich kategorie, poloha a co ukazuje mapa.
 words: mapa, místo, adresa, poloha, ulice, město, obec, PSČ, kraj, země, stát, kategorie, sightseeing, okolí, souřadnice, Google Maps, OpenStreetMap
 tools: create_place, change_place, merge_places, get, add_fields, change_field
-see: life-story, labels, tidy-up, map-sheets
+see: life-story, labels, tidy-up, map-sheets, map-move
 ---
 # Místa a mapa
 

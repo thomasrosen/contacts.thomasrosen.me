@@ -2,7 +2,7 @@
 about: Cos’è un luogo, come nasce dagli indirizzi, le sue categorie, la sua posizione e cosa mostra la mappa.
 words: mappa, luogo, indirizzo, posizione, via, strada, città, CAP, regione, provincia, paese, categoria, sightseeing, raggio, coordinate, Google Maps, OpenStreetMap
 tools: create_place, change_place, merge_places, get, add_fields, change_field
-see: life-story, labels, tidy-up, map-sheets
+see: life-story, labels, tidy-up, map-sheets, map-move
 ---
 # Luoghi e mappa
 

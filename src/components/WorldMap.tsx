@@ -3,12 +3,13 @@ import { AddItems } from '@/components/AddItems'
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
-import { Download, Images, List, Loader, LocateFixed, MapPinned, Users, X, ZoomIn, ZoomOut } from '@/components/icons'
+import { Download, Images, List, Loader, LocateFixed, MapPinned, North, Users, X, ZoomIn, ZoomOut } from '@/components/icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { MenuGroup, MenuItem } from '@/components/ui/menu'
 import { useApp, type Selection } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
+import { desktop } from '@/model/desktop'
 import { areaAround, areaId, parseArea } from '@/model/area'
 import { lifeSpots, mapPeople, mapSheets, mapSpots } from '@/model/onMap'
 import { isPdf } from '@/model/media'
@@ -40,6 +41,7 @@ import { myLocation, type LocationState } from './myLocation'
 import { COLORS, followDark, mapStyle, placeData, setLook } from './mapStyle'
 import { unfold, wellSeen } from './mapSheets'
 import { mapCircle } from './mapCircle'
+import { goesOn, mapGestures } from './mapGestures'
 import { mapThings, picksOfItem, picksOfSpot, type MapItem, type Spot } from './mapThings'
 import { heldBy, useAllPicks } from './picks'
 import { showPhoto } from './photo/open'
@@ -189,6 +191,9 @@ export default function WorldMap() {
   const satelliteRef = useRef(satellite)
   satelliteRef.current = satellite
   const [tilted, setTilted] = useState(false)
+  /** north is not at the top */
+  const [turned, setTurned] = useState(false)
+  const northRef = useRef<HTMLSpanElement>(null)
   // adding one: the next tap on the map says where
   const [placing, setPlacing] = useState(false)
   const search = usePlaceQueue(), areaPhotos = useAreaPhotos()
@@ -240,11 +245,14 @@ export default function WorldMap() {
       minZoom: 0.6,
       fadeDuration: 150,
     })
-    map.touchZoomRotate.disableRotation()
+    // Ctrl or Alt (below) and a drag: to the side turns it, everywhere the same way, up tilts it
+    map.dragRotate.disable()
+    map.dragRotate.enable({ around: 'center', movement: 'linear' })
     // Shift and a drag choose here (below)
     map.boxZoom.disable()
     mapRef.current = map
-    const save = () => {
+    const save = (e: object) => {
+      if (goesOn(e)) return
       const c = map.getCenter()
       useUi.getState().set({ mapCamera: { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() } })
     }
@@ -274,6 +282,13 @@ export default function WorldMap() {
     const onPitch = () => setTilted(map.getPitch() > 20)
     onPitch()
     map.on('pitchend', onPitch)
+    const onTurn = () => {
+      setTurned(Math.abs(map.getBearing()) > 0.5)
+      if (northRef.current) northRef.current.style.rotate = `${-map.getBearing()}deg`
+    }
+    onTurn()
+    map.on('rotate', onTurn)
+    const offGestures = mapGestures(map, containerRef.current!, desktop)
 
     const ro = new ResizeObserver(() => map.resize())
     ro.observe(containerRef.current!)
@@ -290,6 +305,7 @@ export default function WorldMap() {
       thingsRef.current = null
       circleRef.current?.stop()
       circleRef.current = null
+      offGestures()
       offDark()
       offTiles()
       offLight()
@@ -446,6 +462,14 @@ export default function WorldMap() {
   const markRef = useRef<HTMLDivElement>(null)
   const onMouseDownCapture = (down: React.MouseEvent) => {
     const map = mapRef.current, box = containerRef.current?.getBoundingClientRect()
+    if (down.altKey && !down.shiftKey && down.button === 0 && (down.target as Element).closest('.maplibregl-canvas-container')) {
+      // Alt and a drag turn and tilt it: what MapLibre does with Ctrl
+      down.stopPropagation()
+      down.preventDefault()
+      const { clientX, clientY, buttons } = down
+      down.target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX, clientY, buttons, ctrlKey: true }))
+      return
+    }
     if (!down.shiftKey || down.button !== 0 || placing || !map || !box || !(down.target as Element).closest('.maplibregl-canvas-container')) return
     // the map does not get it
     down.stopPropagation()
@@ -532,7 +556,7 @@ export default function WorldMap() {
     <div className="world-map relative h-full w-full overflow-hidden" style={{ background: `radial-gradient(ellipse at 50% 40%, #0a1024 0%, ${COLORS.space} 70%)` }}>
       <div className="map-stars pointer-events-none absolute inset-0" />
       {/* MapLibre makes its container position: relative, so it gets a wrapper */}
-      <div data-picks-own className="absolute inset-0" onMouseDownCapture={onMouseDownCapture} onClickCapture={onClickCapture}>
+      <div data-picks-own data-alt-drag className="absolute inset-0" onMouseDownCapture={onMouseDownCapture} onClickCapture={onClickCapture}>
         <div ref={containerRef} className="h-full w-full" />
         <Choosing ref={markRef} />
       </div>
@@ -586,6 +610,16 @@ export default function WorldMap() {
         <Button variant="ghost" size="icon" className="rounded-none" title={tr('worldMap.show-all')} onClick={showAll}>
           <Users />
         </Button>
+        {turned && (
+          <Button variant="ghost" size="icon" className="rounded-none" title={tr('worldMap.north-up')} onClick={() => mapRef.current?.resetNorth({ duration: 400 })}>
+            <span ref={(el) => {
+              northRef.current = el
+              if (el) el.style.rotate = `${-(mapRef.current?.getBearing() ?? 0)}deg`
+            }}>
+              <North />
+            </span>
+          </Button>
+        )}
       </Controls>
       <span className="pointer-events-none absolute bottom-1 left-[calc(var(--pane-l,0px)+var(--edge-l))] rounded-full bg-background/60 px-1.5 text-3xs text-foreground/70" style={{ bottom: 'max(0.25rem, var(--safe-b))' }}>
         {tr('worldMap.attribution', { x: satellite ? 'MapTiler' : 'Mapterhorn' })}

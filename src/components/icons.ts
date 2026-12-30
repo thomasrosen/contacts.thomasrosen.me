@@ -125,6 +125,7 @@ import moreHorizSvg from '@material-symbols/svg-400/rounded/more_horiz.svg?raw'
 import movieSvg from '@material-symbols/svg-400/rounded/movie.svg?raw'
 import musicNoteSvg from '@material-symbols/svg-400/rounded/music_note.svg?raw'
 import myLocationSvg from '@material-symbols/svg-400/rounded/my_location.svg?raw'
+import navigationSvgFill from '@material-symbols/svg-400/rounded/navigation-fill.svg?raw'
 import neurologySvg from '@material-symbols/svg-400/rounded/neurology.svg?raw'
 import noteAddSvg from '@material-symbols/svg-400/rounded/note_add.svg?raw'
 import notificationsSvg from '@material-symbols/svg-400/rounded/notifications.svg?raw'
@@ -318,6 +319,7 @@ export const Loader = /* @__PURE__ */ icon('progress_activity', progressActivity
 export const LocateFixed = /* @__PURE__ */ icon('my_location', myLocationSvg)
 export const LogOut = /* @__PURE__ */ icon('logout', logoutSvg)
 export const Mail = /* @__PURE__ */ icon('mail', mailSvg, mailSvgFill)
+export const North = /* @__PURE__ */ icon('navigation', navigationSvgFill)
 export const Map = /* @__PURE__ */ icon('map', mapSvg)
 export const Markdown = /* @__PURE__ */ icon('markdown', markdownSvg)
 export const MapPin = /* @__PURE__ */ icon('location_on', locationOnSvg, locationOnSvgFill)
