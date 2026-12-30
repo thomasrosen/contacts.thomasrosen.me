@@ -14,7 +14,8 @@ import { mayWrite } from '@/model/areas/rights'
 import { NotYours } from '@/model/areas/takeOut'
 import { addThingToArea, addToArea, areasForNew, areasOf, areasOfEntry, displayName, meanAreas, getThing, mayTakeOutOf, mayTakeThingOutOf, takeOutOfArea, takeThingOutOfArea } from '@/model/ops'
 import { areasOfFile, type Media, type MediaPatch } from '@/model/media'
-import { mayPatch, mediaOf, patchMedia, useMediaVersion } from '@/model/mediaStore'
+import { bringMedia, knownMedia, mayPatch, patchMedia, useMediaVersion } from '@/model/mediaStore'
+import { entryOf, idOf, thingOf, type Entry } from '@/model/picks'
 import type { YProp, YThing } from '@/model/schema'
 import { openAreas } from './Areas'
 import { AreaLine, readNote, RightIcon } from './AreaLine'
@@ -90,8 +91,6 @@ export function AreaPicker({ areas, add, takeOut, mayTakeOut, mayAdd = true, abo
   )
 }
 
-const thingOf = (prop: YProp) => (prop._item?.parent as YProp | undefined)?._item?.parent as YThing | undefined
-const idOf = (prop: YProp) => prop._item?.parentSub ?? ''
 
 /** The areas of one entry: a phone number, a date, a note. */
 export function EntryAreas({ prop, className }: { prop: YProp | undefined; className?: string }) {
@@ -139,22 +138,48 @@ export function ThingAreas({ thing, about, size = 'md', className }: { thing: YT
   )
 }
 
+/** So many photos and files are asked for at once. */
+const PART = 500
+/** Puts all of it into an area; photos and files that are not in memory are brought here first, and what is only to be read stays where it is. */
+export async function putIntoArea(doc: Y.Doc, user: string, area: string, { ids = [], files = [], entries = [] }: { ids?: string[]; files?: string[]; entries?: Entry[] }) {
+  // one that is only to be read does not keep the others from going there
+  let no: NotYours | undefined
+  const tried = (f: () => void) => {
+    try {
+      f()
+    } catch (err) {
+      if (!(err instanceof NotYours)) throw err
+      no = err
+    }
+  }
+  doc.transact(() => {
+    for (const id of ids) if (getThing(doc, id)) tried(() => addThingToArea(doc, user, getThing(doc, id)!, area))
+    for (const e of entries) if (entryOf(doc, e)) tried(() => addToArea(doc, user, getThing(doc, e.thing)!, e.prop, area))
+  })
+  for (let i = 0; i < files.length; i += PART) {
+    const some = files.slice(i, i + PART)
+    await bringMedia(some)
+    for (const id of some) {
+      const m = knownMedia(id)
+      if (m && !m.deletedAt && mayPatch(m) && !areasOfFile(m).includes(area)) patchMedia(id, { by: user, areas: { add: [area] } }, true)
+    }
+  }
+  if (no) throw no
+}
+
 /**
  * In the menu of one or several chosen things: puts all that is entered about them into an area, or into a new
  * one. A tick says that all of them are in it already. Taking out is done at the sign of each.
  */
-export function AddToAreaMenu({ ids = [], files: fileIds = [] }: { ids?: string[]; /** photos and files */ files?: string[] }) {
+export function AddToAreaMenu({ ids = [], files: fileIds = [], entries: given = [] }: { ids?: string[]; /** photos and files */ files?: string[]; /** single entries: a phone number, a date */ entries?: Entry[] }) {
   const { doc, user } = useApp()
   useMediaVersion()
-  const things = ids.map((id) => getThing(doc, id)).filter((t): t is YThing => !!t), areas = areasIn(doc)
-  // what is only to be read stays where it is
-  const files = fileIds.map(mediaOf).filter((m): m is Media => !!m && !m.deletedAt && mayPatch(m))
-  if (!things.length && !files.length) return null
-  const inIt = [...things.map((t) => areasOf(t)), ...files.map(areasOfFile)]
-  const add = (area: string) => {
-    doc.transact(() => things.forEach((t) => addThingToArea(doc, user, t, area)))
-    for (const m of files) if (!areasOfFile(m).includes(area)) patchMedia(m.id, { by: user, areas: { add: [area] } })
-  }
+  const things = ids.map((id) => getThing(doc, id)).filter((t): t is YThing => !!t), areas = areasIn(doc), entries = given.filter((e) => entryOf(doc, e))
+  // what is only to be read stays where it is; what is not in memory is looked at when it is its turn
+  const files = fileIds.filter((id) => ((m) => !m || (!m.deletedAt && mayPatch(m)))(knownMedia(id))), known = files.flatMap((id) => knownMedia(id) ?? [])
+  if (!things.length && !files.length && !entries.length) return null
+  const inIt = [...things.map((t) => areasOf(t)), ...entries.map((e) => areasOfEntry(getThing(doc, e.thing)!, e.prop)), ...known.map(areasOfFile)], all = known.length === files.length
+  const add = (area: string) => void putIntoArea(doc, user, area, { ids, files, entries }).catch((err) => sayNote(err instanceof NotYours ? err.what : 'failed'))
   return (
     <MenuSub>
       <MenuSubTrigger>
@@ -162,7 +187,7 @@ export function AddToAreaMenu({ ids = [], files: fileIds = [] }: { ids?: string[
       </MenuSubTrigger>
       <MenuSubContent className="w-60">
         {areas.map((a) => {
-          const on = inIt.every((x) => x.includes(a.id))
+          const on = all && inIt.every((x) => x.includes(a.id))
           return (
             <MenuCheckboxItem key={a.id} checked={on} disabled={on || !mayWrite(doc, a.id)} onCheckedChange={() => add(a.id)}>
               <AreaLine area={a} note={readNote(a)} />
@@ -170,7 +195,7 @@ export function AddToAreaMenu({ ids = [], files: fileIds = [] }: { ids?: string[
           )
         })}
         {areas.length > 0 && <MenuSeparator />}
-        <MenuItem onClick={() => openAreas('new', ids, files.map((m) => m.id))}>
+        <MenuItem onClick={() => openAreas('new', { ids, files, entries })}>
           <Plus /> {tr('areas.add-new')}
         </MenuItem>
       </MenuSubContent>

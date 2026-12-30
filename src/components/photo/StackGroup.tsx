@@ -7,6 +7,7 @@ import { hasPicture, isDocument, isPicture, sortTime, type Media } from '@/model
 import { useFound } from '@/model/mediaMany'
 import { useLikes } from '@/model/likeThis'
 import { library, mediaOf, patchMedia, useMediaVersion } from '@/model/mediaStore'
+import { filePick } from '@/model/picks'
 import { fold, useStacks } from '@/model/stacked'
 import { canStack, dateHint, datePatch, joinPatches, partPatches } from '@/model/stacks'
 import type { DateHint } from '@/model/stacks'
@@ -26,7 +27,7 @@ const grid = 'grid grid-cols-5 gap-1.5 p-3'
 function Thumb({ id, on, onClick, n }: { id: string; /** the open one */ on?: boolean; onClick: (e: React.MouseEvent<HTMLElement>) => void; /** so many lie on one stack */ n?: number }) {
   const m = mediaOf(id)
   return (
-    <button className={cn('relative aspect-square rounded-lg transition active:scale-95', on ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : 'hover:brightness-95', !m && 'bg-foreground/5')} title={m?.props.title || tr('common.photo-open')} aria-current={on} onClick={onClick}>
+    <button data-pick={filePick(id)} className={cn('relative aspect-square rounded-lg transition active:scale-95', on ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : 'hover:brightness-95', !m && 'bg-foreground/5')} title={m?.props.title || tr('common.photo-open')} aria-current={on} onClick={onClick}>
       {m && <MediaCrop m={m} size={90} className="size-full rounded-lg" />}
       {!!n && n > 1 && <span className="map-count">{n}</span>}
     </button>

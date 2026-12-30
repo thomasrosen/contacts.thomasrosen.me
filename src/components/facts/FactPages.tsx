@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { sortFacts } from '@/model/factOrder'
@@ -8,6 +8,7 @@ import { useUsageLoaded } from '@/model/usage'
 import { useUi, type FactShow } from '@/state/ui'
 import { Segmented } from '../calendar/segmented'
 import { Group } from '../Grouped'
+import { useAllPicks } from '../picks'
 import { FactSortButton } from '../SortButton'
 import { useFactEdit } from './FactEdit'
 import { FactInput } from './FactInput'
@@ -45,13 +46,16 @@ export function FactsView() {
   const listed = onTop(show === 'all' ? found : found.filter((f) => f.id === edited || isOpen(f) === (show === 'open')))
   const added = sent.place === place && !listed.some((f) => f.id === sent.id) ? liveFacts(doc).filter((f) => f.id === sent.id) : []
   const facts = [...added, ...listed]
+  // also those below 'show more'
+  const box = useRef<HTMLDivElement>(null)
+  useAllPicks(box, () => [...(answer?.people ?? []), ...facts.map((f) => f.id)])
   const tabs: { value: FactShow; label: string }[] = [
     { value: 'all', label: tr('common.all-n', { n: found.length }) },
     { value: 'linked', label: tr('factPages.linked-n', { x: found.length - open.length }) },
     { value: 'open', label: tr('factPages.open-n', { n: open.length }) },
   ]
   return (
-    <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
+    <div ref={box} className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
       <div className="h-full overflow-y-auto overscroll-contain" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--row-h, 0px) + 0.75rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}>
         <div className="mx-auto max-w-2xl">
           <h3 className="mx-6 mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{tr('common.fact-add')}</h3>

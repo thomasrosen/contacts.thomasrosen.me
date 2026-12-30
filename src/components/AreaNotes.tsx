@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
-import { sayNote, useSaid } from '@/hooks/useAreas'
+import { sayNote, useSaid, type Note } from '@/hooks/useAreas'
 import { tr, type Key } from '@/i18n'
-import { NotYours, type Refusal } from '@/model/areas/takeOut'
+import { NotYours } from '@/model/areas/takeOut'
 import { Notice } from './Notice'
 import { ResetDialog } from './Recovery'
 
-const SAYS: Record<'refused' | Refusal, Key> = { refused: 'areas.note-refused', entry: 'areas.note-entry', thing: 'areas.note-thing', merge: 'areas.note-merge', read: 'areas.note-read', file: 'areas.note-file' }
+const SAYS: Record<Note, Key> = { refused: 'areas.note-refused', failed: 'areas.all-failed', entry: 'areas.note-entry', thing: 'areas.note-thing', merge: 'areas.note-merge', read: 'areas.note-read', file: 'areas.note-file' }
 
 /** What stands in the note: for the server's refusal with the way out, loading this device anew. */
-export function AreaNote({ note, onReload }: { note: 'refused' | Refusal; onReload?: () => void }) {
+export function AreaNote({ note, onReload }: { note: Note; onReload?: () => void }) {
   return (
     <Notice tone={note === 'refused' ? 'danger' : 'warning'} className="pointer-events-auto flex max-w-md items-center gap-3 bg-background shadow-lg ring-1 ring-black/10 dark:ring-white/15">
       <span className="min-w-0 flex-1">{tr(SAYS[note])}</span>

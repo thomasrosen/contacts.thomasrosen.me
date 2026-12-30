@@ -11,6 +11,7 @@ import { personColor } from '@/model/colors'
 import { filterActive } from '@/model/filter'
 import { usedCategories } from '@/model/filterChoices'
 import { addressTypeOf, isPassing, propsOf, docStamp, kindOf, pairKey, val, VISIBLE_KEYS } from '@/model/ops'
+import { filePick, isFilePick } from '@/model/picks'
 import { getRoots, KIND } from '@/model/schema'
 import { languageSpeakers } from '@/model/languagePeople'
 import { TRAITS } from '@/model/graphAnchors'
@@ -37,7 +38,7 @@ import { placeOf } from '@/model/geoPeople'
 import { partsOf } from '@/model/address'
 import { loadView, loadMemory, saveMemory, saveCamera, type GraphView, type Grouping, type CoreLines, type CatMode } from './graphView'
 import { graphData } from './graphData'
-import { AddToAreaMenu } from './AreaPicker'
+import { useAllPicks } from './picks'
 import { showPhoto } from './photo/open'
 import { sortTime, type Media } from '@/model/media'
 import { library as mediaLibrary, useMediaVersion } from '@/model/mediaStore'
@@ -84,7 +85,7 @@ function layoutWorker() {
  *   screen is drawn, and names, photos and arrows are left out while they would be tiny
  */
 export const Graph = memo(function Graph({ presence }: { presence: PresenceState[] }) {
-  const { doc, provider, status, user, selection, clickThing, clickGround, select, filter, setFilter, picked, togglePick } = useApp()
+  const { doc, provider, status, user, selection, clickThing, clickGround, select, filter, setFilter, picked, setPicked, togglePick } = useApp()
   // the graph follows changes once editing pauses for a second, and only recomputes when
   // something it shows changed (names, sub-info, photos, connections, categories, core members)
   const version = useDocVersion(doc, { debounceMs: 1000 })
@@ -253,7 +254,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
 
   // ---------------------------------------------------------------- emphasis (selection / hover)
   // ringed: the open and the chosen people
-  const selectedIds = useMemo(() => [...new Set([...(selection.kind === 'things' ? selection.ids : selection.kind === 'event' || selection.kind === 'place' || selection.kind === 'topic' ? [selection.id] : []), ...picked])], [selection, picked])
+  const selectedIds = useMemo(() => [...new Set([...(selection.kind === 'things' ? selection.ids : selection.kind === 'event' || selection.kind === 'place' || selection.kind === 'topic' ? [selection.id] : []), ...picked.map((p) => (isFilePick(p) ? p.slice(5) : p))])], [selection, picked])
   const emphasis: Emphasis = useMemo(() => {
     const { pairs, visible } = data
     const pairList = [...pairs.entries()]
@@ -525,16 +526,15 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   }
   /** The rectangle that is being drawn, and who is in it: chosen while it is drawn. */
   const markRef = useRef<HTMLDivElement>(null)
+  const pickOfNode = (id: string) => (st.data.fileOf.has(id) ? filePick(id) : id)
+  useAllPicks(containerRef, () => data.nodeIds.map(pickOfNode))
   const markTo = (d: NonNullable<typeof drag.current>, x: number, y: number) => {
     const box = containerRef.current!.getBoundingClientRect(), el = markRef.current!
     const l = Math.min(d.sx, x), t = Math.min(d.sy, y), w = Math.abs(x - d.sx), h = Math.abs(y - d.sy)
     Object.assign(el.style, { display: 'block', left: `${l - box.left}px`, top: `${t - box.top}px`, width: `${w}px`, height: `${h}px` })
     const a = toGraph(l, t), b = toGraph(l + w, t + h)
-    const inside = [...st.nodes.values()].filter((n) => !n.file && !st.data.sideOf.has(n.id) && (st.anim.nodes.get(n.id)?.o ?? 0) > 0.05 && n.x != null && n.y != null && n.x >= a.x && n.x <= b.x && n.y >= a.y && n.y <= b.y).map((n) => n.id)
-    const next = [...new Set([...(d.had ?? []), ...inside])], now = useUi.getState().picked
-    const gone = now.filter((id) => !next.includes(id)), come = next.filter((id) => !now.includes(id))
-    if (gone.length) togglePick(gone, false)
-    if (come.length) togglePick(come, true)
+    const inside = [...st.nodes.values()].filter((n) => (st.anim.nodes.get(n.id)?.o ?? 0) > 0.05 && n.x != null && n.y != null && n.x >= a.x && n.x <= b.x && n.y >= a.y && n.y <= b.y).map((n) => pickOfNode(n.id))
+    setPicked([...new Set([...(d.had ?? []), ...inside])])
   }
   const lastHover = useRef<string>('')
   const onPointerMove = (e: React.PointerEvent) => {
@@ -614,10 +614,11 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       else {
         release()
         const side = st.data.sideOf.get(d.id!)
-        if (n?.file) showPhoto(d.id!)
+        if ((side || n?.file) && (e.metaKey || e.ctrlKey)) togglePick([pickOfNode(d.id!)])
+        else if (n?.file) showPhoto(d.id!)
         else if (side === 'fact') openFact(val(things.get(d.id!), 'text'))
         else if (side) select({ kind: side, id: d.id! })
-        else clickThing(d.id!, e.metaKey || e.ctrlKey || e.shiftKey)
+        else clickThing(d.id!, e.metaKey || e.ctrlKey)
       }
     } else if (!d.moved) {
       if (d.group != null) showGroup(d.group)
@@ -633,10 +634,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const menuFor = (e: Event | undefined) => {
     const p = pointOf(e)
     const h = p && groupAt(p.x, p.y) < 0 ? hitTest(p.x, p.y) : null
-    if (h?.node && st.data.fileOf.has(h.node)) return { ids: [], top: <AddToAreaMenu files={[h.node]} /> }
-    // an event or a place has its menu on its own page
-    if (h?.node && st.data.sideOf.has(h.node)) return null
-    if (h?.node) return [h.node]
+    if (h?.node) return [pickOfNode(h.node)]
     // the background: something new, in the areas whose frames lie below
     if (!p || h || groupAt(p.x, p.y) >= 0) return null
     const at = toGraph(p.x, p.y), below = [...new Set(st.frameRects.filter((f) => at.x >= f.x0 && at.x <= f.x1 && at.y >= f.y0 && at.y <= f.y1).map((f) => f.area))]
@@ -699,6 +697,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     <PersonContextMenu resolve={menuFor} onOpen={onMenuOpen}>
     <div
       ref={containerRef}
+      data-picks-own
       className="relative h-full w-full touch-none overflow-hidden text-foreground select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

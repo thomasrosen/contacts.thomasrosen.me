@@ -114,5 +114,7 @@ export const useWorking = create<{ n: number }>(() => ({ n: 0 }))
 export const working = (doc: Y.Doc) => workingAreas(doc)
 
 /** What was not done or not taken, shown until it is read (AreaNotes). */
-export const useSaid = create<{ note?: 'refused' | Refusal }>(() => ({}))
-export const sayNote = (note: 'refused' | Refusal | undefined) => useSaid.setState({ note })
+/** `failed`: something of it did not arrive, for want of a connection. */
+export type Note = 'refused' | 'failed' | Refusal
+export const useSaid = create<{ note?: Note }>(() => ({}))
+export const sayNote = (note: Note | undefined) => useSaid.setState({ note })

@@ -12,6 +12,7 @@ import { eventOf, eventPlace, whenText } from '@/model/events'
 import { addToken, LOOSE, tokenLabel, type Filter, type MediaRole, type Sort, type Token } from '@/model/filter'
 import { useManyPhotos } from '@/model/mediaMany'
 import { hasAll, useMediaVersion, want } from '@/model/mediaStore'
+import { filePick } from '@/model/picks'
 import { displayName, getThing, idsOf, isDeleted, kindOf, personSubInfo } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
 import { formatPartialDate, parseDateParts } from '@/model/period'
@@ -155,9 +156,9 @@ export function TokenIcon({ token, size = 36 }: { token: Token; size?: number })
 }
 
 /** One line of the finds. `onNarrow`: a button at its end makes a filter of it. */
-function Row({ icon, title, sub, active, onClick, onNarrow }: { icon: ReactNode; title: ReactNode; sub?: ReactNode; active?: boolean; onClick: () => void; onNarrow?: () => void }) {
+function Row({ pick, icon, title, sub, active, onClick, onNarrow }: { /** what it stands for, to choose it (model/picks.ts) */ pick?: string; icon: ReactNode; title: ReactNode; sub?: ReactNode; active?: boolean; onClick: () => void; onNarrow?: () => void }) {
   return (
-    <div className={cn('group/find flex items-center rounded-xl', active ? 'bg-foreground/[0.07]' : 'hover:bg-foreground/[0.04]')} data-find>
+    <div data-pick={pick} className={cn('group/find flex items-center rounded-xl', active ? 'bg-foreground/[0.07]' : 'hover:bg-foreground/[0.04]')} data-find>
       <button className="flex min-w-0 flex-1 items-center gap-3 px-2.5 py-2 text-left" onClick={onClick}>
         {icon}
         <span className="min-w-0 flex-1">
@@ -195,7 +196,7 @@ function ThingRow({ id, active, onDone }: { id: string; active?: boolean; onDone
   if (!t || isDeleted(t)) return null
   const event = kind === KIND.event ? eventOf(id, t) : undefined
   const sub = event ? [whenText(event), eventPlace(t)].filter(Boolean).join(' · ') : kind === KIND.place ? partsText(placeInfo(doc, id, t).parts).replace(/\s*\n\s*/g, ', ') : kind === KIND.topic ? thingSub(doc, id) : kind === KIND.org ? orgSubInfo(doc, id, t) : personSubInfo(doc, id, t)
-  return <Row active={active} icon={<TokenIcon token={{ k: 'thing', id }} />} title={kind === KIND.place ? placeTitle(placeInfo(doc, id, t)) : displayName(t)} sub={sub} onClick={() => open(id)} onNarrow={() => narrow({ k: 'thing', id })} />
+  return <Row pick={id} active={active} icon={<TokenIcon token={{ k: 'thing', id }} />} title={kind === KIND.place ? placeTitle(placeInfo(doc, id, t)) : displayName(t)} sub={sub} onClick={() => open(id)} onNarrow={() => narrow({ k: 'thing', id })} />
 }
 
 export const tokenKey = (t: Token) => [t.k, t.id, t.role].join()
@@ -411,13 +412,14 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
           }}
         />
       )),
-    facts: () => (page ? <div className="divide-y divide-border/70">{facts.map((f) => <FactRow key={f.id} fact={f} />)}</div> : facts.map((f) => <Row key={f.id} icon={<span className={tile}><MessageSquareText /></span>} title={f.text} onClick={() => openFact(f.text)} />)),
+    facts: () => (page ? <div className="divide-y divide-border/70">{facts.map((f) => <FactRow key={f.id} fact={f} />)}</div> : facts.map((f) => <Row key={f.id} pick={f.id} icon={<span className={tile}><MessageSquareText /></span>} title={f.text} onClick={() => openFact(f.text)} />)),
     photos: () => (
       // one or two rows of eight; the last one leads to all of them
       <div className={cn('grid gap-1.5 px-2.5 pt-1 pb-1', page ? 'grid-cols-6 md:grid-cols-8' : 'grid-cols-8')}>
         {(whole === 'photos' ? photos : photos.slice(0, photos.length > 7 ? (page ? 16 : 15) : 7)).map((m) => (
           <button
             key={m.id}
+            data-pick={filePick(m.id)}
             className="transition hover:scale-105"
             title={m.props.title || m.name}
             onClick={(e) => {
@@ -439,6 +441,7 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
       documents.map((m) => (
         <Row
           key={m.id}
+          pick={filePick(m.id)}
           icon={<DocThumb m={m} className="size-9 rounded-md" />}
           title={docTitle(m)}
           sub={docSub(m)}

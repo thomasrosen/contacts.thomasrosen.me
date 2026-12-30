@@ -27,6 +27,7 @@ import { Events } from './Events'
 import { FactSheet } from './facts/FactSheet'
 import { HolidaySheet } from './HolidaySheet'
 import { Past } from './Past'
+import { useAllPicks } from './picks'
 import { TimePicker } from './TimePicker'
 
 /** Moves on once a minute. */
@@ -54,6 +55,9 @@ export function Calendar() {
   const { width: room } = useSize(frame)
   const narrow = room < 700
   const days = mode === 'day' ? 1 : narrow ? Math.max(2, Math.floor(room / 160)) : 7
+  // the months go on without an end: all of them; else what is on these days
+  const box = useRef<HTMLDivElement>(null)
+  useAllPicks(box, () => (mode === 'month' ? items.picks() : [...new Set(items.days(days === 7 ? weekStart(day) : day, (days === 7 ? weekStart(day) : day) + days - 1).flatMap((o) => o.event.pick ?? []))]))
   const grid = useRef<{ goTo: (day: number, smooth?: boolean) => void; zoom: (factor: number) => void }>(null)
   /** How far the views were zoomed; they come back like that. */
   const zoomed = useRef<{ hour?: number; row?: number }>({})
@@ -194,7 +198,7 @@ export function Calendar() {
         ) : mode === 'past' ? (
           <Past views={views} onHoliday={setHoliday} />
         ) : (
-          <div className="absolute inset-0 bg-(--ground) pr-(--pane-r) pl-(--pane-l)">
+          <div ref={box} className="absolute inset-0 bg-(--ground) pr-(--pane-r) pl-(--pane-l)">
             <h1 className="sr-only">{tr('common.calendar')}</h1>
             <div className="h-full pr-(--safe-r) pl-(--safe-l)" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--ctl) + 0.5rem)' } as CSSProperties}>
               {/* keyed by kind: views of the same kind change in place */}

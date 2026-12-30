@@ -1,4 +1,5 @@
 import type { DesktopState } from '@/desktop/bridge'
+import { VERSION } from '@/version'
 import { expect, openApp, newPerson, test } from './app'
 import { MAIL, PASSWORD } from './server'
 
@@ -8,7 +9,7 @@ test('Neu verbinden meldet auch den Server auf dem Computer an', async ({ page }
   const mira = await newPerson('Mira'), other = 'http://localhost:4799'
   const said: object[] = []
   let connected = false, ready = false
-  const state = () => ({ settings: { server: true, atLogin: false }, version: '2.5.0', commit: 'x', shell: 1, platform: 'darwin', update: { phase: 'none' }, report: { state: ready ? 'running' : 'starting', id: 'rechner', name: 'Testrechner', database: 'local', port: 4798, folder: '/Fotos', signedIn: false, cloud: other, servers: [{ url: other, id: 'andere', name: 'Cloud', kind: 'relay', connected }], lines: connected ? [{ text: '', key: 'archive.cloud-connected', values: { name: 'Cloud' } }] : [{ text: '', key: 'archive.cloud-rejected', values: { name: 'Cloud' }, bad: true }] } }) as unknown as DesktopState
+  const state = () => ({ settings: { server: true, atLogin: false }, version: VERSION, commit: 'x', shell: 1, platform: 'darwin', update: { phase: 'none' }, report: { state: ready ? 'running' : 'starting', id: 'rechner', name: 'Testrechner', database: 'local', port: 4798, folder: '/Fotos', signedIn: false, cloud: other, servers: [{ url: other, id: 'andere', name: 'Cloud', kind: 'relay', connected }], lines: connected ? [{ text: '', key: 'archive.cloud-connected', values: { name: 'Cloud' } }] : [{ text: '', key: 'archive.cloud-rejected', values: { name: 'Cloud' }, bad: true }] } }) as unknown as DesktopState
   await page.exposeFunction('__state', state)
   await page.exposeFunction('__set', (change: object) => {
     said.push(change)

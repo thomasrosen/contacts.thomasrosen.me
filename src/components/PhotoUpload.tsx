@@ -73,6 +73,7 @@ export function PhotoDropArea({
   className,
   children,
   dark,
+  picks,
 }: {
   thing: YThing | undefined
   contactId?: string
@@ -80,6 +81,8 @@ export function PhotoDropArea({
   children: ReactNode
   /** gallery style (black background) */
   dark?: boolean
+  /** which part of the window it is, for choosing (picks.ts) */
+  picks?: string
 }) {
   const { doc } = useApp()
   const zone = useId()
@@ -116,7 +119,7 @@ export function PhotoDropArea({
   const label = !over ? '' : !contactId ? tr('photoUpload.drop-picture') : over === 'vcard' ? tr('photoUpload.import-vcard', { thing: displayName(thing) }) : tr('common.drop-here')
 
   return (
-    <div className={cn('relative', className)} onDragEnter={onDrag} onDragOver={onDrag} onDrop={onDrop}>
+    <div data-picks={picks} className={cn('relative', className)} onDragEnter={onDrag} onDragOver={onDrag} onDrop={onDrop}>
       {children}
       <DropFrame dark={dark} label={label} icon={over === 'vcard' && contactId ? <IdCard /> : <ImageDown />} />
       {shown?.kind === 'note' && <DropNote text={shown.text} error={shown.error} onClose={() => setDrop(null)} />}

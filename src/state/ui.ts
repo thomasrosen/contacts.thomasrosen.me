@@ -9,6 +9,7 @@ import { DEFAULT_HOLIDAYS, type HolidayChoice } from '@/model/holidays'
 import type { DocKind } from '@/model/media'
 import type { CommentSpot } from '@/model/media'
 import type { PilesBy } from '@/model/piles'
+import { isFilePick } from '@/model/picks'
 import type { SourceSpot } from '@/model/sources'
 import type { ListKind } from '@/model/specialDays'
 import { KIND } from '@/model/schema'
@@ -507,7 +508,8 @@ export const useUi = create<UiState>()(
         history,
         ahead,
         sheetSnap,
-        picked,
+        // which photos there are is only known when they are asked for
+        picked: picked.filter((p) => !isFilePick(p)),
         mapCamera,
         graphCamera,
         statsScroll,

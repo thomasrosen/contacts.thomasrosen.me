@@ -84,8 +84,8 @@ export const MonthWeek = memo(function MonthWeek({ start, first = start, last = 
       {bars
         .filter((b) => b.lane < rows)
         .map((b) => {
-          const past = b.o.end < now, open = selected === b.o.key
-          const props = { o: b.o, selected: open, past, onClick: () => onOpen?.(b.o), ...(grip?.(b.o) ?? {}) }
+          const held = grip && ((g) => (Object.keys(g).length ? g : undefined))(grip(b.o)), past = b.o.end < now, open = selected === b.o.key
+          const props = { o: b.o, selected: open, past, onClick: () => onOpen?.(b.o), ...(held ? { ...held, 'data-no-pick': true } : {}) }
           const look = cn(roomy && 'text-xs', grip && 'touch-manipulation select-none [-webkit-touch-callout:none]')
           return (
             <div key={b.o.key} className={cn('cal-pop absolute px-px transition-[top,opacity] duration-300 ease-(--cal-ease)', carried === b.o.key && 'opacity-40')} style={{ top: top(b.lane), left: left(b.first), width: `${((b.last - b.first + 1) / 7) * 100}%` }}>

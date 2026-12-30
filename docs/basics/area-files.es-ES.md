@@ -2,7 +2,7 @@
 about: Fotos y archivos en áreas: adónde van los nuevos, el cuadrado que llevan, ponerlos en otra área, arrastrar archivos.
 words: área, áreas, foto, fotos, archivo, archivos, documento, nota, privado, solo para mí, compartir, subir, arrastrar, soltar, cuadrado, sacar, varias, seleccionar
 tools: add_file, get_areas_of, add_to_area, take_out_of_area
-see: areas, area-entries, photos, documents, area-graph
+see: areas, area-entries, photos, documents, area-graph, select
 ---
 # Fotos y archivos en áreas
 
@@ -18,7 +18,7 @@ También las fotos, los archivos, los textos y las notas están en [áreas](help
 
 Cada mosaico lleva el cuadrado de sus áreas. Con una foto o un archivo abierto, la información tiene la línea “Áreas”: un toque en el cuadrado lo pone en otra área o lo saca. El menú de los tres puntos tiene “Añadir a un área” y “Área nueva”. “en el área Familia” en el campo de búsqueda muestra solo lo que está allí.
 
-Varias fotos a la vez: en “Fotos”, arrastra un rectángulo con el ratón. Mayúsculas o Comando y un clic añade o quita una sola. Al soltar se abre el menú con “Añadir a un área”. Un clic derecho en una foto ofrece lo mismo.
+Varias a la vez: [selecciona](help:select) fotos, archivos y pilas enteras, después “Añadir a un área” en el menú. Una pila cuenta con todo lo que contiene.
 
 Puede cambiarlo quien edita en una de las áreas. Puede sacarlo o eliminarlo quien lo añadió o quien modera las áreas. Siempre se queda en un área.
 
@@ -34,5 +34,5 @@ Una IA indica las áreas en `areas` con `add_file` y las cambia con `add_to_area
 
 ## Lo que no se puede
 
-- Sacar o eliminar varias de una vez. Seleccionar varias solo funciona en “Fotos”, no en la Cuadrícula.
+- Sacar o eliminar varias de una vez.
 - Fotos de perfil: las ven todas las personas de la primera área, esté donde esté la foto.

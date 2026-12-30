@@ -41,6 +41,8 @@ import { searchUpdate, useAppUpdate } from '@/model/appUpdate'
 import { Ctx, useApp, type AppCtx, type MainView, type Selection, type View } from '@/context'
 import { Timers } from '@/components/doc/Timers'
 import { BottomBar, PickedBar, PersonMenus } from '@/components/PersonActions'
+import { Picking } from '@/components/Picking'
+import { contactsIn, livePicks, toggled } from '@/model/picks'
 import { useAroundMe } from '@/hooks/useAroundMe'
 import { useCompact } from '@/hooks/useCompact'
 import { useDocVersion, usePresence, type PresenceState } from '@/hooks/useY'
@@ -59,7 +61,7 @@ import { watchFaces } from '@/model/faceScan'
 import { watchVoices } from '@/model/voiceScan'
 import { isDocument } from '@/model/media'
 import { goOnWithAll } from '@/model/mediaSoon'
-import { filesAsk, loadMedia, mediaOf, newFilesGo, onMediaMessage } from '@/model/mediaStore'
+import { filesAsk, knownMedia, loadMedia, mediaOf, newFilesGo, onMediaMessage } from '@/model/mediaStore'
 import { areasForFile, refusesFileChange } from '@/model/areas/files'
 import { justArrived } from '@/model/newHere'
 import { retryAll } from '@/model/sending'
@@ -237,7 +239,7 @@ const EditorPanel = memo(function EditorPanel() {
   const { selection } = useApp()
   if (selection.kind === 'none') return null
   return (
-    <SelectionDrop selection={selection} className="h-full bg-(--ground) [--ground:var(--muted)] [--head:4rem]">
+    <SelectionDrop selection={selection} picks="panel" className="h-full bg-(--ground) [--ground:var(--muted)] [--head:4rem]">
       <SheetHeader className="px-3 pt-3 pb-2" />
       {/* in a narrow window the search reaches over its end */}
       <EditorBody className="pb-(--bar-room)" />
@@ -313,7 +315,7 @@ function EditorSheet() {
       >
         {/* the grip, drawn over the header so the buttons keep the same distance to top and sides */}
         <span aria-hidden className="pointer-events-none absolute top-1.5 left-1/2 z-10 h-1.5 w-9 -translate-x-1/2 rounded-full bg-foreground/25" />
-        <SelectionDrop selection={selection} className="min-h-0 flex-1 [--ground:var(--muted)] [--head:4.25rem]">
+        <SelectionDrop selection={selection} picks="panel" className="min-h-0 flex-1 [--ground:var(--muted)] [--head:4.25rem]">
           <SheetHeader className="p-3" />
           <EditorBody className="pb-[calc(var(--bar-room)+0.5rem)]" />
           {/* at the end of the screen, however far the sheet is pulled up */}
@@ -501,18 +503,19 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   }
   useAroundMe(doc, filter, () => setUi({ filter: { ...useUi.getState().filter } }))
   const setSheetSnap = (snap: SheetSnap) => setUi({ sheetSnap: snap })
+  /** The panel for several: people and organisations, whatever else is chosen. */
+  const together = (picks: string[]): Selection => ((ids) => (ids.length ? { kind: 'things', ids } : NONE))(contactsIn(doc, picks))
   const setPicked = (next: string[]) => {
-    const prev = useUi.getState().picked
+    const prev = contactsIn(doc, useUi.getState().picked)
     setUi({ picked: next })
     // while the panel shows exactly the chosen people, it follows the choice
     const cur = currentSelection(useUi.getState().history)
-    if (cur.kind === 'things' && prev.length > 0 && sameIds(cur.ids, prev)) replace(next.length ? { kind: 'things', ids: next } : { kind: 'none' })
+    if (cur.kind === 'things' && prev.length > 0 && sameIds(cur.ids, prev)) {
+      const now = together(next)
+      if (now.kind !== 'things' || !sameIds(now.ids, prev)) replace(now)
+    }
   }
-  const togglePick = (ids: string[], on?: boolean) => {
-    const cur = useUi.getState().picked
-    const add = on ?? !ids.every((id) => cur.includes(id))
-    setPicked(add ? [...cur, ...ids.filter((id) => !cur.includes(id))] : cur.filter((id) => !ids.includes(id)))
-  }
+  const togglePick = (picks: string[], on?: boolean) => setPicked(toggled(useUi.getState().picked, picks, on))
   /**
    * A small place map was tapped: the big map turns to that spot, and the sheet (phone) slides
    * down so it can be seen; it stays there to be pulled up again.
@@ -615,24 +618,16 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
 
   /**
    * With a mouse the choice ends with the next plain click, as in a file manager (it is made with
-   * Cmd/Shift click); with a finger it stays until it is ended on purpose.
+   * Cmd or Ctrl click); with a finger it stays until it is ended on purpose.
    */
   const endPickByMouse = () => {
     if (lastPointer === 'mouse' && useUi.getState().picked.length) setUi({ picked: [] })
   }
-  // Cmd/Ctrl/Shift click adds to the chosen people (starting with the one that is open) and shows them
+  // a click with ⌘ or Ctrl does what "select" in the menu does
   const clickThing = (id: string, additive: boolean, where?: 'page') => {
-    if (!additive) {
-      endPickByMouse()
-      return open({ kind: 'things', ids: [id] }, where)
-    }
-    const panel = currentSelection(useUi.getState().history), cur = panel.kind === 'none' ? (useUi.getState().page ?? panel) : panel
-    const picked = useUi.getState().picked
-    const base = picked.length ? picked : cur.kind === 'things' ? cur.ids : []
-    const next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id]
-    setUi({ picked: next })
-    if (panel.kind === 'things' && panel.ids.length > 1) replace(next.length ? { kind: 'things', ids: next } : { kind: 'none' })
-    else navigate(next.length ? { kind: 'things', ids: next } : { kind: 'none' })
+    if (additive) return togglePick([id])
+    endPickByMouse()
+    open({ kind: 'things', ids: [id] }, where)
   }
 
   // the way here after a reload: steps to people that were deleted meanwhile are left out
@@ -647,12 +642,9 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   }, [localReady])
 
   // merged or deleted meanwhile (here or on another device): no longer chosen
-  const pickedKey = pickedState.filter((id) => {
-    const t = getRoots(doc).things.get(id)
-    return t && !isDeleted(t)
-  }).join('|')
+  const alive = livePicks(doc, pickedState, (id) => !!knownMedia(id)?.deletedAt), pickedKey = alive.length === pickedState.length ? '' : alive.join(' ')
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const picked = useMemo(() => (pickedKey ? pickedKey.split('|') : []), [pickedKey])
+  const picked = useMemo(() => alive, [pickedState, pickedKey])
 
   // before anything is drawn: labels say which texts are recipes
   setBook(doc)
@@ -689,6 +681,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     openOrgChart,
     picked,
     togglePick,
+    setPicked,
     clearPicked: () => setPicked([]),
     clickGround: () => {
       if (lastPointer === 'mouse' && useUi.getState().picked.length) setPicked([])
@@ -745,7 +738,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
           {listOpen && (
             // desktop: a card like the panel on the right (margin, rounded, shadow), above the map
             <aside className="absolute inset-y-0 left-0 z-20 w-(--list-w) py-3 pl-3">
-              <div className="h-full overflow-hidden rounded-2xl shadow-lg">
+              <div data-picks="list" className="h-full overflow-hidden rounded-2xl shadow-lg">
                 <Ctx.Provider value={listCtx}>
                   <ListPanel presence={presence} />
                 </Ctx.Provider>
@@ -776,7 +769,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
             {!compact && <TopBar page={shown} />}
             {note && <p className="absolute top-(--toolbar-top) left-1/2 z-15 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
             {/* what lies under a page stays as it is, for the way back */}
-            <div className={cn('absolute inset-0 isolate', shown && 'invisible')} inert={!!shown}>
+            <div className={cn('absolute inset-0 isolate', shown && 'invisible')} inert={!!shown} data-picks={shown ? undefined : 'view'}>
               {mainView === 'contacts' ? (
                 compact && (
                   <Ctx.Provider value={listCtx}>
@@ -827,6 +820,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
             {shown && <PageView page={shown} />}
             <PickedBar />
             <PersonMenus />
+            <Picking />
             <AddDialogs />
             <PhotoViewer />
             <Timers />

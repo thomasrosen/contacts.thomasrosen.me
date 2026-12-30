@@ -219,6 +219,9 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'AreaLine#AreaLine': (s) => ({ area: { ...areaInfo(s.sync.doc, 'familie'), right: 'read' as const }, note: tr('areas.only-read') }),
   'AreaLine#RightIcon': () => ({ right: 'write' as const }),
   // shown and placed by who draws it: here as it looks while the mouse is down
+  'Picking#Picking': null,
+  'Picking#AreaFrame': () => ({ box: { l: 0, t: 0, r: 200, b: 120 }, on: true }),
+  'PersonActions#PickItems': () => ({ picks: ['mira'] }),
   'Choosing#Choosing': () => ({ ref: (el: HTMLDivElement | null) => void (el && Object.assign(el.style, { display: 'block', position: 'relative', width: '160px', height: '90px' })) }),
   'AreaNotes#AreaNote': () => ({ note: 'refused' }),
   'AreaNotes#AreaNotes': null,
@@ -257,7 +260,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'Notes#Notes': () => ({ on: 'doc-audio' }),
   'Notes#NewNote': () => ({ onDone: () => {} }),
   'Notes#AddNote': () => ({ onAdd: () => {} }),
-  'NoteCard#NoteCard': () => ({ id: 'mira', text: 'Die rote Decke liegt im Auto.', by: 'mira', at: 1766700000000, spot: '0:07' }),
+  'NoteCard#NoteCard': () => ({ id: 'mira', pick: 'entry:mira/note', text: 'Die rote Decke liegt im Auto.', by: 'mira', at: 1766700000000, spot: '0:07' }),
   'NoteCard#NoteInput': () => ({ onDone: () => {} }),
   'OwnDates#OwnDates': (s) => ({ ...on(s, 'mira', 'date'), lastAdded: null }),
   'ThingEditor#ListGroup': null,

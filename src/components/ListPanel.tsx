@@ -11,6 +11,7 @@ import { orgSubInfo } from '@/model/orgTree'
 import { filteredIds, filterActive } from '@/model/filter'
 import { docStamp, VISIBLE_KEYS, displayName, getThing, isDeleted, kindOf, liveThings, personSubInfo, resolveWho, seedExample } from '@/model/ops'
 import { docTitle } from '@/model/documents'
+import { filePick } from '@/model/picks'
 import { whenText } from '@/model/events'
 import { PARTS, type Part } from '@/model/everything'
 import { idsIn } from '@/model/facts'
@@ -36,6 +37,7 @@ import { noCallout, PersonContextMenu } from './PersonActions'
 import { PresenceDots } from './PresenceDots'
 import { showPhoto } from './photo/open'
 import { MarkTile } from './PlaceParts'
+import { useAllPicks } from './picks'
 import { SortButton } from './SortButton'
 import { ThingAvatar } from './ThingAvatar'
 import { TopFade } from './TopFade'
@@ -78,7 +80,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
     }
     return PARTS.flatMap((part) => {
       const entries: Entry[] = part === 'file' ? files.list.map((x) => ({ part, id: x.id })) : part === 'person' || part === 'org' || out.includes(part) ? [] : (parts.get(part) ?? [])
-      return entries.length ? [{ part, rows: entries.map((e) => ({ key: `${part}:${e.id}`, render: () => <EntryRow entry={e} open={isOpen(e)} onOpen={(m) => open(e, m)} /> })) }] : []
+      return entries.length ? [{ part, rows: entries.map((e) => ({ key: `${part}:${e.id}`, pick: FILES.has(part) ? filePick(e.id) : e.id, render: () => <EntryRow entry={e} open={isOpen(e)} onOpen={(m) => open(e, m)} /> })) }] : []
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parts, files.list, out, selection, filter.query, filter.tokens])
@@ -151,7 +153,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
 })
 
 /**
- * One contact. Open: blue. Chosen (long press → Auswählen, or Cmd/Shift click): a blue check on the
+ * One contact. Open: blue. Chosen (long press → Auswählen, or Cmd/Ctrl click): a blue check on the
  * picture and a light blue row. Right click or holding it opens its context menu.
  */
 function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; t: YThing; name: string; mine?: boolean; core: boolean; open: boolean; picked: boolean; presence: PresenceState[] }) {
@@ -180,6 +182,8 @@ function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; 
       ids={[id]}
       render={
     <button
+      data-pick={id}
+      data-pick-look
       className={cn(
         'mx-1.5 flex h-[54px] w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 text-left text-base',
         noCallout,
@@ -191,7 +195,7 @@ function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; 
       onDragOver={onFiles}
       onDrop={onDrop}
       aria-pressed={picked}
-      onClick={(e) => clickThing(id, e.metaKey || e.ctrlKey || e.shiftKey)}
+      onClick={(e) => clickThing(id, e.metaKey || e.ctrlKey)}
     />
       }
     >
@@ -213,6 +217,7 @@ function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; 
   )
 }
 
+const FILES = new Set<Part>(['recipe', 'note', 'file'])
 const roundIcon = 'flex size-[38px] shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:size-5'
 
 /** Something that is no contact, in the same kind of row: a place, an event, a fact, a thing or a file. A file is handed to `onOpen`. */
@@ -226,7 +231,7 @@ function EntryRow({ entry: e, open, onOpen }: { entry: Entry; open: boolean; onO
   else if (e.part === 'fact') [icon, title, sub] = [<span className={roundIcon}><MessageSquareText /></span>, e.fact.text, [[...new Set(idsIn(e.fact))].map((id) => displayName(getThing(doc, id))).filter(Boolean).slice(0, 2).join(', '), dayText(e.fact.at)].filter(Boolean).join(' · ')]
   else if (m) [icon, title, sub] = [<DocThumb m={m} className="size-[38px] shrink-0 rounded-md" />, docTitle(m), docSub(m)]
   return (
-    <button className={cn('mx-1.5 flex h-[54px] w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 text-left text-base', open ? 'bg-blue-600 text-white' : 'hover:bg-sidebar-accent')} onClick={() => onOpen(m)}>
+    <button data-pick={FILES.has(e.part) ? filePick(e.id) : e.id} className={cn('mx-1.5 flex h-[54px] w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 text-left text-base', open ? 'bg-blue-600 text-white' : 'hover:bg-sidebar-accent')} onClick={() => onOpen(m)}>
       {icon}
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{title}</span>
@@ -249,9 +254,10 @@ const OVERSCAN = 600 // px drawn above and below the visible part
  * Rows have a fixed height. The letter of the section at the top stops below the header, on glass, until the
  * next one takes its place. All letters stand at the right, to jump to them (LetterIndex).
  */
-function VirtualList({ items, mine, more, top: first, sections, renderItem, footer }: { items: Item[]; mine?: Item; /** what comes below the contacts, each part under its name */ more: { part: Part; rows: { key: string; render: () => ReactNode }[] }[]; /** one row above all */ top?: React.ReactNode; sections: boolean; renderItem: (item: Item) => React.ReactNode; footer: React.ReactNode }) {
+function VirtualList({ items, mine, more, top: first, sections, renderItem, footer }: { items: Item[]; mine?: Item; /** what comes below the contacts, each part under its name */ more: { part: Part; rows: { key: string; pick: string; render: () => ReactNode }[] }[]; /** one row above all */ top?: React.ReactNode; sections: boolean; renderItem: (item: Item) => React.ReactNode; footer: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useKeptScroll(ref, 'listScroll')
+  useAllPicks(ref, () => [...items.map((x) => x.id), ...more.flatMap((m) => m.rows.map((r) => r.pick))])
   const [scroll, setScroll] = useState({ top: 0, height: 800 })
   const [held, setHeld] = useState(false)
   // the last letters can't reach the top: the one that was picked counts until one scrolls on

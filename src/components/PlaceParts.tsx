@@ -49,7 +49,7 @@ export function CategoryBadges({ categories, className }: { categories: OrgCateg
 export function PlaceRow({ place, title = place ? placeTitle(place) : '', sub = place?.name ? partsText(place.parts) : '', onOpen }: { place?: PlaceInfo; title?: string; sub?: string; onOpen?: () => void }) {
   const { select } = useApp()
   return (
-    <ListRow onClick={onOpen ?? (() => place && select({ kind: 'place', id: place.id }))}>
+    <ListRow data-pick={place?.id} onClick={onOpen ?? (() => place && select({ kind: 'place', id: place.id }))}>
       <MarkTile mark={placeMark(place?.t)} />
       <RowText title={title} sub={sub} />
     </ListRow>

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useApp } from '@/context'
 import { docTitle, documentsWith } from '@/model/documents'
 import { useMediaVersion } from '@/model/mediaStore'
+import { filePick } from '@/model/picks'
 import { useMediaTexts } from '@/model/mediaText'
 import { AddRow, addRowClass, Group, useReadOnly } from '../Grouped'
 import { pickDocuments } from './add'
@@ -21,7 +22,7 @@ export function DocumentsGroup({ id }: { id: string }) {
   return (
     <Group title={tr('common.documents')}>
       {list.slice(0, all ? undefined : 5).map((m) => (
-        <button key={m.id} className={addRowClass} onClick={() => openDocument(m)}>
+        <button key={m.id} data-pick={filePick(m.id)} className={addRowClass} onClick={() => openDocument(m)}>
           <DocThumb m={m} className="size-9 shrink-0 rounded-md" />
           <span className="min-w-0">
             <span className="block truncate font-medium">{docTitle(m)}</span>

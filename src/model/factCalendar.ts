@@ -64,6 +64,11 @@ export class FactCalendar {
     return [...(this.days.get(year) ?? []), ...this.yearly.flatMap(({ fact, day }) => (isFullDate(`${year}-${day}`) ? [dayOf(fact, `${year}-${day}`, `${year}-${day}`)] : []))]
   }
 
+  /** Those that are about certain days, in any year. */
+  onDays(): Fact[] {
+    return [...new Set([...[...this.days.values()].flat(), ...this.yearly].map((d) => d.fact))]
+  }
+
   /** The years that have some, without those that come round. */
   years(): number[] {
     return [...new Set([...this.days.keys(), ...this.byYear.keys(), ...[...this.byMonth.keys()].map((m) => Number(m.slice(0, 4)))])]
