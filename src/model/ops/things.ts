@@ -5,10 +5,14 @@ import { uid } from '../ids'
 import { docIndex } from './links'
 import { handleOf } from './profiles'
 import { mayWrite, viewerOf } from '../areas/rights'
-import { areaOfEntry, intoArea, routed, workingArea } from '../areas/route'
-import { checkTakeOut, checkTakeOutThing } from '../areas/takeOut'
+import { addEntryToArea, areasOfEntry, copiesOf, copiesToChange, copiesToTakeOut, hasCopies, mayLeaveArea, mirrorCopies, OF, oneOfEach, takeEntryOutOfArea } from '../areas/copies'
+import { areaOfEntry, intoArea, onRouted, routed, workingArea } from '../areas/route'
+import { checkTakeOutThing, mayTakeOut, NotYours } from '../areas/takeOut'
 import { getRoots, KIND, type YThing, type YProp, type HistoryItem } from '../schema'
 import { wordText } from '../words'
+
+// what is written into an entry directly reaches its copies in other areas
+onRouted(mirrorCopies)
 
 /** Sorting names (German rules); much faster than localeCompare for long lists. */
 export const collator = new Intl.Collator(locale)
@@ -127,13 +131,12 @@ export const propValue = (p: YProp) => {
   return v instanceof Y.Text ? v.toString() : String(v ?? '')
 }
 
-/** Live props, optionally of one key, in display order. */
+/** Live props, optionally of one key, in display order. One that is in several areas comes once (areas/copies.ts). */
 export function propsOf(t: YThing | undefined, key?: string): [string, YProp][] {
   const m = t?.get('props') as Y.Map<YProp> | undefined
   if (!m) return []
-  return [...m.entries()]
-    .filter(([, p]) => !p.get('deletedAt') && (!key || p.get('key') === key))
-    .sort((a, b) => ((a[1].get('order') as number) ?? 0) - ((b[1].get('order') as number) ?? 0))
+  const live = [...m.entries()].filter(([, p]) => !p.get('deletedAt') && (!key || p.get('key') === key))
+  return (hasCopies(live) ? oneOfEach(live) : live).sort((a, b) => ((a[1].get('order') as number) ?? 0) - ((b[1].get('order') as number) ?? 0))
 }
 
 /**
@@ -167,29 +170,37 @@ export function areasOf(t: YThing | undefined): string[] {
   return [...out]
 }
 /**
- * Where a new entry of an object goes: where the object is already and whoever looks may write, the area
- * that is worked in first; nothing there yet: the area that is worked in.
+ * Where a new entry of an object goes: into every area the object is in already and whoever looks may write.
+ * Nothing there yet: where it was said (`intoAreas`), else the area that is worked in.
  */
-export function areaForNew(t: YThing): string {
+export function areasForNew(t: YThing): string[] {
   const doc = t.doc!, r = routed(doc)
-  if (r.into) return r.into
-  const working = workingArea(doc), there = areasOf(t).filter((a) => mayWrite(doc, a))
-  return !there.length || there.includes(working) ? working : there[0]
+  if (r.into) return [r.into]
+  const there = areasOf(t).filter((a) => mayWrite(doc, a))
+  return there.length ? there : (r.all?.filter((a) => mayWrite(doc, a)).length ? r.all.filter((a) => mayWrite(doc, a)) : [workingArea(doc)])
 }
 
 export function addPropRaw(t: YThing, user: string, key: string, init: PropInit = {}) {
-  const props = propsMap(t), id = uid((x) => props.has(x)), p = new Y.Map<unknown>()
-  intoArea(t.doc!, areaForNew(t), () => props.set(id, p))
-  p.set('key', key)
-  p.set('value', init.text ? new Y.Text(init.value ?? '') : (init.value ?? ''))
-  if (init.label) p.set('label', init.label)
-  if (init.comment) p.set('comment', init.comment)
-  for (const [k, v] of Object.entries(init.extra ?? {})) if (v) p.set(k, v)
-  p.set('order', order())
-  p.set('createdAt', Date.now())
-  p.set('createdBy', user)
-  stamp(p, user)
-  return id
+  const props = propsMap(t), at = order(), now = Date.now()
+  let first = ''
+  for (const area of areasForNew(t)) {
+    const id = uid((x) => props.has(x)), p = new Y.Map<unknown>()
+    intoArea(t.doc!, area, () => props.set(id, p))
+    p.set('key', key)
+    p.set('value', init.text ? new Y.Text(init.value ?? '') : (init.value ?? ''))
+    if (init.label) p.set('label', init.label)
+    if (init.comment) p.set('comment', init.comment)
+    for (const [k, v] of Object.entries(init.extra ?? {})) if (v) p.set(k, v)
+    // the same entry in a further area
+    if (first) p.set(OF, first)
+    p.set('order', at)
+    p.set('createdAt', now)
+    p.set('createdBy', user)
+    p.set('updatedAt', now)
+    p.set('updatedBy', user)
+    first ||= id
+  }
+  return first
 }
 
 export function addProp(doc: Y.Doc, user: string, t: YThing, key: string, init: PropInit = {}) {
@@ -231,15 +242,19 @@ export function setProp(doc: Y.Doc, user: string, t: YThing, propId: string, fie
   const p = propById(t, propId)
   if (!p) return
   if ((field === 'value' ? propValue(p) : ((p.get(field) as string) ?? '')) === v) return
+  // in every area the entry is in
+  const copies = copiesToChange(t, propId)
   doc.transact(() => {
-    snapshotIfNeeded(p, user)
-    if (field === 'value' && p.get('value') instanceof Y.Text) {
-      const text = p.get('value') as Y.Text
-      text.delete(0, text.length)
-      text.insert(0, v)
-    } else if (v || field === 'value') p.set(field, v)
-    else p.delete(field)
-    stamp(p, user)
+    for (const q of copies.length ? copies.map(([, q]) => q) : [p]) {
+      snapshotIfNeeded(q, user)
+      if (field === 'value' && q.get('value') instanceof Y.Text) {
+        const text = q.get('value') as Y.Text
+        text.delete(0, text.length)
+        text.insert(0, v)
+      } else if (v || field === 'value') q.set(field, v)
+      else q.delete(field)
+      stamp(q, user)
+    }
     stamp(t, user)
   })
 }
@@ -262,14 +277,50 @@ export function setVal(doc: Y.Doc, user: string, t: YThing, key: string, v: stri
   else addProp(doc, user, t, key, { value: v })
 }
 
+/** Takes an entry away: out of every area whoever looks may take it out of. In the others it stays, and that is said. */
 export function removeProp(doc: Y.Doc, user: string, t: YThing, propId: string) {
-  const p = propById(t, propId)
-  if (!p) return
-  checkTakeOut(p)
+  if (!propById(t, propId)) return
+  const all = copiesOf(t, propId), mine = copiesToTakeOut(t, propId)
   doc.transact(() => {
-    snapshotIfNeeded(p, user, undefined, true)
-    p.set('deletedAt', Date.now())
-    p.set('deletedBy', user)
+    for (const [, p] of mine) {
+      snapshotIfNeeded(p, user, undefined, true)
+      p.set('deletedAt', Date.now())
+      p.set('deletedBy', user)
+    }
+    stamp(t, user)
+  })
+  if (mine.length < all.length) throw new NotYours('entry')
+}
+
+// ---------------------------------------------------------------- areas of entries and of whole objects
+
+export { areasOfEntry, mayLeaveArea }
+/** Puts an entry into a further area, where it then stands as well. */
+export const addToArea = (doc: Y.Doc, user: string, t: YThing, propId: string, area: string) => addEntryToArea(doc, user, t, propId, area, uid)
+/** Takes an entry out of one of its areas; in its last one it stays. */
+export const takeOutOfArea = (doc: Y.Doc, user: string, t: YThing, propId: string, area: string) => takeEntryOutOfArea(doc, user, t, propId, area)
+/** Everything that is entered about an object, into a further area. */
+export function addThingToArea(doc: Y.Doc, user: string, t: YThing, area: string) {
+  doc.transact(() => {
+    for (const [id] of propsOf(t)) addEntryToArea(doc, user, t, id, area, uid)
+    stamp(t, user)
+  })
+}
+/** What of an object is stored in an area: every copy by itself. */
+const storedIn = (t: YThing, area: string) => [...((t.get('props') as Y.Map<YProp> | undefined)?.values() ?? [])].filter((p) => !p.get('deletedAt') && areaOfEntry(p) === area)
+/** Whether an object can leave an area: something of it stays elsewhere, and whoever looks may take out all that is there. */
+export function mayThingLeaveArea(t: YThing, area: string) {
+  const here = storedIn(t, area)
+  return here.length > 0 && areasOf(t).some((a) => a !== area) && here.every(mayTakeOut)
+}
+/** Takes an object out of an area: every entry of it that is there. What is only there is gone with it. */
+export function takeThingOutOfArea(doc: Y.Doc, user: string, t: YThing, area: string) {
+  if (!mayThingLeaveArea(t, area)) throw new NotYours('entry')
+  doc.transact(() => {
+    for (const p of storedIn(t, area)) {
+      p.set('deletedAt', Date.now())
+      p.set('deletedBy', user)
+    }
     stamp(t, user)
   })
 }

@@ -26,6 +26,8 @@ type Route = {
   working?: string
   /** set while `intoArea` runs */
   into?: string
+  /** set while `intoAreas` runs */
+  all?: string[]
 }
 /** Any shared type, whatever is in it. */
 type Node = Pick<Y.AbstractType<unknown>, 'doc' | '_item'>
@@ -37,9 +39,15 @@ export function routed(doc: Y.Doc): Readonly<Route> {
 }
 function route(doc: Y.Doc): Route {
   let r = routes.get(doc)
-  if (!r) routes.set(doc, (r = { clients: new Map() }))
+  if (!r) {
+    routes.set(doc, (r = { clients: new Map() }))
+    for (const f of whenRouted) f(doc)
+  }
   return r
 }
+const whenRouted: ((doc: Y.Doc) => void)[] = []
+/** Called once for every document that becomes an address book. */
+export const onRouted = (f: (doc: Y.Doc) => void) => void whenRouted.push(f)
 export const isRouted = (doc: Y.Doc) => routes.has(doc)
 
 /** The area new entries go to: the one that was chosen, else the first area for who may write there, else their own. */
@@ -50,6 +58,16 @@ export function workingArea(doc: Y.Doc): string {
 }
 export function workIn(doc: Y.Doc, area: string | undefined) {
   route(doc).working = area
+}
+/** What is made new by `f` and is nowhere yet goes to these areas, to each of them. */
+export function intoAreas<T>(doc: Y.Doc, areas: string[], f: () => T): T {
+  const r = route(doc), before = r.all
+  r.all = areas.length ? areas : undefined
+  try {
+    return f()
+  } finally {
+    r.all = before
+  }
 }
 /** New entries made by `f` go to this area. */
 export function intoArea<T>(doc: Y.Doc, area: string, f: () => T): T {

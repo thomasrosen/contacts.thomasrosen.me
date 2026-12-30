@@ -5,7 +5,8 @@ import { getRoots, KIND, type YThing, type Direction, type YProp } from '../sche
 import { copySources } from '../sources'
 import { UNSET_CATEGORY, endKindOf, fittingCategories, categoryOf, defaultDir, categoryFits, type CategoryInfo } from './categories'
 import { nickOf } from './people'
-import { val, kindOf, isDeleted, createThing, isDateKey, dateOf, propsOf, dateVal, setDate, setVal, addProp, DATE_LABELS, propValue, setProp, getThing, displayName, collator, liveThings, type PropInit } from './things'
+import { intoAreas } from '../areas/route'
+import { areasOf, val, kindOf, isDeleted, createThing, isDateKey, dateOf, propsOf, dateVal, setDate, setVal, addProp, DATE_LABELS, propValue, setProp, getThing, displayName, collator, liveThings, type PropInit } from './things'
 
 // ---------------------------------------------------------------- links (connections)
 
@@ -219,14 +220,18 @@ export function dirRelative(l: Link, a: string): Direction {
   return l.dir === 'ab' ? 'ba' : 'ab'
 }
 
+/** A new connection is in every area one of its two ends is in (and whoever looks may write). */
 export function addLink(doc: Y.Doc, user: string, from: string, to: string, category: string, dir: Direction = 'both') {
-  return createThing(doc, user, KIND.link, [
-    { key: 'from', value: from },
-    { key: 'to', value: to },
-    { key: 'category', value: category },
-    { key: 'dir', value: dir },
-    { key: 'note', value: '', text: true },
-  ])
+  const areas = [...new Set([from, to].flatMap((id) => areasOf(getThing(doc, id))))]
+  return intoAreas(doc, areas, () =>
+    createThing(doc, user, KIND.link, [
+      { key: 'from', value: from },
+      { key: 'to', value: to },
+      { key: 'category', value: category },
+      { key: 'dir', value: dir },
+      { key: 'note', value: '', text: true },
+    ]),
+  )
 }
 
 /**
