@@ -29,6 +29,7 @@ export function FactSheet({ title, ids, onClose }: { title: string; ids: string[
             </RoundButton>
           }
           title={title}
+          help="facts"
           subtitle={tr('common.facts')}
         />
         <div className="min-h-0 flex-1 overflow-y-auto pt-2 pb-4">

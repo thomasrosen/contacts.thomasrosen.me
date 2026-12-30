@@ -1,6 +1,7 @@
 import { tr } from '@/i18n'
 import { Minus, Plus } from '@/components/icons'
 import { createContext, useContext, type ReactNode } from 'react'
+import { HelpButton } from './Help'
 
 /** Apple's system green (light/dark), for every add and confirm button. */
 export const appleGreen = 'bg-[#34C759] text-white hover:bg-[#2DB14F] dark:bg-[#30D158] dark:hover:bg-[#2BBD4F]'
@@ -16,13 +17,15 @@ export const ReadOnly = createContext(false)
 export const useReadOnly = () => useContext(ReadOnly)
 
 /** Inset grouped card, like iOS Settings/Contacts. */
-export function Group({ title, action, field, bare, children }: { title?: ReactNode; /** between the title and the card */ field?: ReactNode; /** what is in it are cards of their own */ bare?: boolean; /** small, at the right of the title */ action?: ReactNode; children: ReactNode }) {
+export function Group({ title, action, help, field, bare, children }: { title?: ReactNode; /** between the title and the card */ field?: ReactNode; /** what is in it are cards of their own */ bare?: boolean; /** small, at the right of the title */ action?: ReactNode; /** the document that explains it; a page that is only looked at goes without */ help?: string; children: ReactNode }) {
+  const read = useReadOnly()
   return (
     <section className="mx-3 mb-4">
       {title && (
         <div className="mb-1 flex items-center justify-between gap-3 px-3">
           <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h3>
           {action}
+          {help && !read && <HelpButton id={help} size="sm" className={action ? '-ml-1' : undefined} />}
         </div>
       )}
       {field}

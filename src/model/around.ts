@@ -6,7 +6,7 @@ import { identityOn } from './identities'
 import { lifeOf, type LifeEntry } from './life'
 import { hasPicture, isDocument, type Media } from './media'
 import { mediaWith } from './mediaStore'
-import { getThing, kindOf } from './ops'
+import { getThing, isShell, kindOf } from './ops'
 import { orgsAbove, orgsBelow } from './orgTree'
 import { KIND } from './schema'
 
@@ -52,7 +52,7 @@ function inTurn<T>(lists: T[][]): T[] {
 function othersOf(doc: Y.Doc, id: string, me: string): AroundItem[] {
   const kind = kindOf(getThing(doc, id))
   const files = documentsWith(doc, id).map((m): AroundItem => ({ kind: 'file', m }))
-  const things = (ids: string[]) => [...new Set(ids)].filter((x) => x !== id && !!getThing(doc, x) && !getThing(doc, x)!.get('deletedAt')).map((x): AroundItem => ({ kind: 'thing', id: x }))
+  const things = (ids: string[]) => [...new Set(ids)].filter((x) => x !== id && !!getThing(doc, x) && !getThing(doc, x)!.get('deletedAt') && !isShell(getThing(doc, x))).map((x): AroundItem => ({ kind: 'thing', id: x }))
   if (kind === KIND.person) {
     const life = lifeOf(doc, id), { family, others } = tiesOf(doc, id)
     const stations = [...new Set([life.home, ...life.work, life.born, ...life.cv].filter((e) => !!e))]

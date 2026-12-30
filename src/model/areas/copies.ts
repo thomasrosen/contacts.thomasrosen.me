@@ -82,16 +82,6 @@ export function areasOfEntry(t: Y.Map<unknown> | undefined, id: string): string[
   return [...out]
 }
 
-/** The areas that have an entry of an object that no other one has: taking the object out of them deletes that entry. */
-export function areasWithOwn(t: Y.Map<unknown> | undefined): string[] {
-  const at = new Map<string, Set<string>>()
-  for (const [id, p] of entriesOf(t) ?? []) {
-    const area = !p.get('deletedAt') && areaOfEntry(p), key = `${groupOf(id, p)}\n${says(p)}`
-    if (area) at.set(key, (at.get(key) ?? new Set()).add(area))
-  }
-  return [...new Set([...at.values()].filter((areas) => areas.size === 1).flatMap((areas) => [...areas]))]
-}
-
 /**
  * Puts an entry into a further area: a copy of what it says now, without its history. Gives the copy's id.
  * `whole`: it is to take the place of the entry (`moveEntry`), so who made it, when, and its history go along.

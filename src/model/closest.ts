@@ -52,7 +52,7 @@ const KIN_ORDER: Kin[] = ['partner', 'parent', 'child', 'sibling', 'relative']
 /** The people a person is connected with: their family, closest kind first, and everybody else. */
 export function tiesOf(doc: Y.Doc, id: string): { family: (Tie & { kin: Kin })[]; others: Tie[] } {
   const byOther = new Map<string, Link[]>()
-  for (const l of linksOf(doc, id)) {
+  for (const l of linksOf(doc, id, true)) {
     const other = l.from === id ? l.to : l.from
     if (other === id || kindOf(getThing(doc, other)) !== KIND.person) continue
     byOther.set(other, [...(byOther.get(other) ?? []), l])

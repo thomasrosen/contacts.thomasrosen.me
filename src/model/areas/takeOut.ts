@@ -40,6 +40,8 @@ export function mayTakeOutThing(t: Y.Map<unknown>): boolean {
   const doc = t.doc, viewer = doc && viewerOf(doc)
   if (!doc || !viewer || viewer.admin) return true
   const props = t.get('props') as Y.Map<Entry> | undefined
+  // an object they have nothing of: somebody else does
+  if (![...(props?.values() ?? [])].some((p) => !p.get('deletedAt')) && t.get('createdBy') !== viewer.user) return false
   for (const p of props?.values() ?? []) if (!mayTakeOut(p)) return false
   return true
 }

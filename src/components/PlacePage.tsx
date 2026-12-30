@@ -268,7 +268,7 @@ export function PlacePage({ id, facet, parts: given, from }: { id?: string; face
       </Column>
       <Column>
       {canKeep && (
-        <Group title={tr('common.where')}>
+        <Group help="places" title={tr('common.where')}>
           {exact &&
             (t && adr ? (
               <AddressRow key={`${adr[0]}${editName}`} thingId={info!.id} thing={t} def={ADDRESS} propId={adr[0]} prop={adr[1]} removable={!!place.geo} autoFocus={editName} place />

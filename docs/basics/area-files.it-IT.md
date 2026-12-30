@@ -34,5 +34,5 @@ Un’IA indica le aree in `areas` con `add_file` e le cambia con `add_to_area` e
 
 ## Cosa non si può
 
-- Toglierne o eliminarne più di una alla volta.
+- Eliminarne più di una alla volta.
 - Immagini del profilo: le vedono tutte le persone della prima area, ovunque stia la foto.

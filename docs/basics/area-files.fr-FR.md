@@ -34,5 +34,5 @@ Une IA indique les espaces dans `areas` avec `add_file` et les change avec `add_
 
 ## Ce qui ne marche pas
 
-- En retirer ou en supprimer plusieurs à la fois.
+- En supprimer plusieurs à la fois.
 - Photos de profil : toutes les personnes du premier espace les voient, où que soit la photo.

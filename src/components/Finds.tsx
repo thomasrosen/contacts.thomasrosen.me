@@ -30,7 +30,7 @@ import { docSub, DocThumb } from './doc/DocThumb'
 import { openDocument } from './doc/Documents'
 import { goDay, useOpenLinked } from './facts/open'
 import { FactRow } from './facts/parts'
-import { HelpRow } from './Help'
+import { HelpFoot, HelpRow } from './Help'
 import { ListRow, RowText } from './ListRow'
 import { MAIN_VIEWS } from './MainViewSwitch'
 import { MediaCrop } from './photo/MediaView'
@@ -331,9 +331,12 @@ export function Finds({ onDone, onWrite }: { onDone: () => void; /** the field h
     )
   if (found && all)
     return (
-      <Scrolls>
-        <Choices entries={choices} onBack={() => setAll(false)} before={suggested.length > 0 && <ChoiceList>{suggested.map(({ key, onPick, ...c }) => <ChoiceLine key={key} {...c} onClick={onPick} />)}</ChoiceList>} />
-      </Scrolls>
+      <>
+        <Scrolls>
+          <Choices entries={choices} onBack={() => setAll(false)} before={suggested.length > 0 && <ChoiceList>{suggested.map(({ key, onPick, ...c }) => <ChoiceLine key={key} {...c} onClick={onPick} />)}</ChoiceList>} />
+        </Scrolls>
+        <HelpFoot id="search" />
+      </>
     )
   if (found)
     return (
@@ -357,36 +360,31 @@ export function Finds({ onDone, onWrite }: { onDone: () => void; /** the field h
       </>
     )
   return (
-    <Scrolls>
-      <Choices
-        entries={choices}
-        after={
-          <>
-            <RecentFinds max={FEW} onDone={onDone} onWrite={write} />
-            <div className="pb-2.5">
-              <ChoiceList>
-                <ChoiceLine
-                  icon={<ScanSearch />}
-                  label={tr('pictureSearch.start')}
-                  onClick={() => {
-                    chooseFile(doc, filter)
-                    onDone()
-                  }}
-                />
-                <ChoiceLine
-                  icon={<Lightbulb />}
-                  label={tr('search.help')}
-                  onClick={() => {
-                    useUi.getState().go({ view: 'search', filter: { ...filter, query: '', tokens: [] } })
-                    onDone()
-                  }}
-                />
-              </ChoiceList>
-            </div>
-          </>
-        }
-      />
-    </Scrolls>
+    <>
+      <Scrolls>
+        <Choices
+          entries={choices}
+          after={
+            <>
+              <RecentFinds max={FEW} onDone={onDone} onWrite={write} />
+              <div className="pb-2.5">
+                <ChoiceList>
+                  <ChoiceLine
+                    icon={<ScanSearch />}
+                    label={tr('pictureSearch.start')}
+                    onClick={() => {
+                      chooseFile(doc, filter)
+                      onDone()
+                    }}
+                  />
+                </ChoiceList>
+              </div>
+            </>
+          }
+        />
+      </Scrolls>
+      <HelpFoot id="search" />
+    </>
   )
 }
 

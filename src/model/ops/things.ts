@@ -5,9 +5,9 @@ import { uid } from '../ids'
 import { docIndex } from './links'
 import { handleOf } from './profiles'
 import { mayWrite, viewerOf } from '../areas/rights'
-import { addEntryToArea, areasOfEntry, areasWithOwn, copiesOf, copiesToChange, copiesToTakeOut, groupOf, hasCopies, liveEntry, mayLeaveArea, mayTakeOutOf, mirrorCopies, OF, oneOfEach, sameEntry, takeEntryOutOfArea } from '../areas/copies'
+import { addEntryToArea, areasOfEntry, copiesOf, copiesToChange, copiesToTakeOut, groupOf, hasCopies, liveEntry, mayLeaveArea, mayTakeOutOf, mirrorCopies, OF, oneOfEach, sameEntry, takeEntryOutOfArea } from '../areas/copies'
 import { areaOfEntry, intoArea, intoAreas, onRouted, routed, workingAreas } from '../areas/route'
-import { checkTakeOutThing, mayTakeOut, NotYours } from '../areas/takeOut'
+import { checkTakeOutThing, NotYours } from '../areas/takeOut'
 import { getRoots, KIND, type YThing, type YProp, type HistoryItem } from '../schema'
 import { wordText } from '../words'
 
@@ -31,14 +31,18 @@ export const thingIdOf = (t: YThing | undefined) => t?._item?.parentSub ?? undef
 export const kindOf = (t: YThing | undefined) => (t?.get('kind') as string) ?? ''
 /**
  * Whether whoever looks has anything of it: an object all of whose entries are in areas they are not in is
- * an empty shell, and for them it is not there. What they made themselves and have not filled yet is.
+ * an empty shell, and for them it is not there. What was taken out of their areas counts as nothing. What they
+ * made themselves and have not filled yet is there, and so is what has been emptied for who sees everything.
  */
 export function isSeen(t: YThing): boolean {
-  if ((t.get('props') as Y.Map<YProp> | undefined)?._map.size) return true
+  const props = t.get('props') as Y.Map<YProp> | undefined
+  for (const p of props?.values() ?? []) if (!p.get('deletedAt')) return true
   const viewer = t.doc && viewerOf(t.doc)
-  return !viewer || t.get('createdBy') === viewer.user
+  return !viewer || t.get('createdBy') === viewer.user || (!!viewer.admin && !!props?.size)
 }
 export const isDeleted = (t: YThing | undefined) => !t || !!t.get('deletedAt') || !isSeen(t)
+/** One whoever looks has nothing of, but which is there: a connection can lead to it (`linksOf` with `shells`). They can enter something about it. */
+export const isShell = (t: YThing | undefined): boolean => !!t && !t.get('deletedAt') && !isSeen(t)
 
 /**
  * Edits by the same person within this window keep the first stamp: every overwritten value stays
@@ -317,9 +321,9 @@ export function removeProp(doc: Y.Doc, user: string, t: YThing, propId: string) 
 
 // ---------------------------------------------------------------- areas of entries and of whole objects
 
-export { areasOfEntry, areasWithOwn, liveEntry, mayLeaveArea, mayTakeOutOf, sameEntry }
-/** Puts an entry into a further area, where it then stands as well. */
-const NAMES = ['givenName', 'familyName', 'additionalName', 'nickname', 'name']
+export { areasOfEntry, liveEntry, mayLeaveArea, mayTakeOutOf, sameEntry }
+/** What an object is known by: its name, and of a connection whom it is between. */
+const NAMES = ['givenName', 'familyName', 'additionalName', 'nickname', 'name', 'title', 'label', 'text', 'from', 'to']
 /** The areas the name of a thing lies in: there it is somebody, elsewhere only an entry without a name. Without a name: all its areas. */
 export function areasOfName(t: YThing): string[] {
   const out = new Set<string>()
@@ -327,6 +331,7 @@ export function areasOfName(t: YThing): string[] {
   return out.size ? [...out] : areasOf(t)
 }
 
+/** Puts an entry into a further area, where it then stands as well. */
 export const addToArea = (doc: Y.Doc, user: string, t: YThing, propId: string, area: string) => addEntryToArea(doc, user, t, propId, area, uid)
 /** Takes an entry out of one of its areas; in its last one it stays. */
 export const takeOutOfArea = (doc: Y.Doc, user: string, t: YThing, propId: string, area: string) => takeEntryOutOfArea(doc, user, t, propId, area)
@@ -337,23 +342,29 @@ export function addThingToArea(doc: Y.Doc, user: string, t: YThing, area: string
     stamp(t, user)
   })
 }
-/** What of an object is stored in an area: every copy by itself. */
-const storedIn = (t: YThing, area: string) => [...((t.get('props') as Y.Map<YProp> | undefined)?.values() ?? [])].filter((p) => !p.get('deletedAt') && areaOfEntry(p) === area)
-/** Whether whoever looks may take out all of an object that is in this area, were it not its last. */
-export const mayTakeThingOutOf = (t: YThing, area: string) => storedIn(t, area).every(mayTakeOut)
-/** Whether an object can leave an area: something of it stays elsewhere, and whoever looks may take out all that is there. */
-export function mayThingLeaveArea(t: YThing, area: string) {
-  const here = storedIn(t, area)
-  return here.length > 0 && areasOf(t).some((a) => a !== area) && here.every(mayTakeOut)
+/** The entries of an object in an area, those that are in another one as well and those that are only there. */
+function entriesAt(t: YThing, area: string) {
+  const here = propsOf(t).filter(([id]) => areasOfEntry(t, id).includes(area)), both = here.filter(([id]) => areasOfEntry(t, id).length > 1)
+  return { both, only: here.filter((e) => !both.includes(e)) }
 }
-/** Takes an object out of an area: every entry of it that is there. What is only there is gone with it. */
+/** What of an object is only in this area: it stays there when the object leaves. */
+export const onlyIn = (t: YThing, area: string) => entriesAt(t, area).only.map(([id]) => id)
+/** Whether whoever looks may take an object out of this area, were it not its last. */
+export const mayTakeThingOutOf = (t: YThing, area: string) => propsOf(t).every(([id]) => mayTakeOutOf(t, id, area))
+/** Whether an object can leave an area: its name stays in another one, and whoever looks may take out what goes. */
+export function mayThingLeaveArea(t: YThing, area: string) {
+  const { both, only } = entriesAt(t, area)
+  return both.length > 0 && !only.some(([, p]) => NAMES.includes(String(p.get('key'))) && propValue(p).trim()) && both.every(([id]) => mayLeaveArea(t, id, area))
+}
+/**
+ * Takes an object out of an area: every entry of it that is in another one, too. What is only there stays, as
+ * nothing is ever without an area; to bring it to others is for whoever can say that they may see it.
+ */
 export function takeThingOutOfArea(doc: Y.Doc, user: string, t: YThing, area: string) {
   if (!mayThingLeaveArea(t, area)) throw new NotYours('entry')
+  const going = entriesAt(t, area).both
   doc.transact(() => {
-    for (const p of storedIn(t, area)) {
-      p.set('deletedAt', Date.now())
-      p.set('deletedBy', user)
-    }
+    for (const [id] of going) takeEntryOutOfArea(doc, user, t, id, area)
     stamp(t, user)
   })
 }

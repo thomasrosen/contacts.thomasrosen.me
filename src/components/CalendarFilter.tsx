@@ -21,6 +21,7 @@ export function CalendarFilter({ onAdd }: { /** a holiday of one's own */ onAdd:
   const turn = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x])
   return (
     <ViewOptions
+      help="events"
       changed={[hidden.length, holidays.off.length, holidays.state !== DEFAULT_HOLIDAYS.state]}
       onReset={() => set({ eventsHidden: [], holidays: DEFAULT_HOLIDAYS })}
     >

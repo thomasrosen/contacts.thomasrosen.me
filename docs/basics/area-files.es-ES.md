@@ -34,5 +34,5 @@ Una IA indica las áreas en `areas` con `add_file` y las cambia con `add_to_area
 
 ## Lo que no se puede
 
-- Sacar o eliminar varias de una vez.
+- Eliminar varias de una vez.
 - Fotos de perfil: las ven todas las personas de la primera área, esté donde esté la foto.

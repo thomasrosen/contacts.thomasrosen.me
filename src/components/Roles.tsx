@@ -111,6 +111,7 @@ export function RolesDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             </RoundButton>
           }
           title={tr('common.roles')}
+          help="connections"
           subtitle={tr('roles.subtitle')}
           right={
             <RoundButton green title={tr('roles.new')} onClick={add}>

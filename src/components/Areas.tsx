@@ -10,11 +10,12 @@ import { useDocVersion } from '@/hooks/useY'
 import { tr, type Key } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { areaName } from '@/model/areaNames'
+import { areasToPick } from '@/model/areas/content'
 import { AREA_COLORS, areaInfo, areasIn, changeArea, createArea, ownerOf, setMember, type Member } from '@/model/areas/list'
 import { viewerOf } from '@/model/areas/rights'
 import { MAIN, RIGHTS, type Right } from '@/model/areas/scope'
 import { docTitle } from '@/model/documents'
-import { knownMedia } from '@/model/mediaStore'
+import { fileAreas, knownMedia } from '@/model/mediaStore'
 import { areasOf, countByKind, displayName, getThing, linksInto, liveThings, propValue } from '@/model/ops'
 import { entryOf } from '@/model/picks'
 import { KIND } from '@/model/schema'
@@ -77,9 +78,9 @@ function AreaForm({ names, color, placeholder, onNames, onColor }: { names: Reco
 }
 
 /** What each role can, where roles are given: from the least to the most. The sign opens the whole explanation. */
-export function RolesAbout({ onOpen }: { onOpen?: () => void }) {
+export function RolesAbout() {
   return (
-    <Group title={tr('areas.roles')} action={<HelpButton id="areas" size="sm" onOpen={onOpen} />}>
+    <Group title={tr('areas.roles')} action={<HelpButton id="areas" size="sm" />}>
       {RIGHTS.map((r) => {
         const Icon = ROLE_ICON[r]
         return (
@@ -171,7 +172,7 @@ function NewArea({ add: { ids = [], files = [], entries = [], links } = {}, onDo
   )
 }
 
-function AreaPage({ id, onAll, onClose }: { id: string; onAll: (way: AllWay) => void; onClose: () => void }) {
+function AreaPage({ id, onAll }: { id: string; onAll: (way: AllWay) => void }) {
   const { doc, user } = useApp(), [why, setWhy] = useState('')
   useDocVersion(doc)
   const a = areaInfo(doc, id), moderates = a.right === 'moderate', count = liveThings(doc).filter(([, t]) => areasOf(t).includes(id)).length
@@ -197,7 +198,7 @@ function AreaPage({ id, onAll, onClose }: { id: string; onAll: (way: AllWay) => 
       <Members members={a.members} give={moderates ? give : undefined} />
       {why && <p role="alert" className="mx-6 mb-4 text-sm text-destructive">{why}</p>}
       <AreaAllRows id={id} onOpen={onAll} />
-      <RolesAbout onOpen={onClose} />
+      <RolesAbout />
       <div className="mx-3 mb-4">
         <CopyRow label={tr('areas.id')} value={id} />
       </div>
@@ -208,7 +209,7 @@ function AreaPage({ id, onAll, onClose }: { id: string; onAll: (way: AllWay) => 
 function AreaList({ onOpen }: { onOpen: (page: string) => void }) {
   const { doc, user } = useApp()
   useDocVersion(doc)
-  const areas = areasIn(doc), { all: writable, chosen } = useWorkingAreas(), admin = !!viewerOf(doc)?.admin
+  const areas = areasToPick(doc, fileAreas()), { all: writable, chosen } = useWorkingAreas(), admin = !!viewerOf(doc)?.admin
   return (
     <>
       <p className="mx-6 mb-4 text-sm text-muted-foreground">{tr('areas.list-about')}</p>
@@ -276,14 +277,14 @@ export function Areas({ page, add, onPage: open = go, onClose = close }: { page?
           )
         }
         title={way ? allTitle(way) : area ? areaName(doc, area, user) : page === 'new' ? tr('areas.add') : tr('areas.title')}
-        right={!page && <HelpButton id="areas" onOpen={onClose} />}
+        right={<HelpButton id={way ? 'area-all' : 'areas'} />}
       />
       <div key={page} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2">
         {said && <p role="status" className="mx-3 mb-4 rounded-xl bg-primary/10 p-3 text-sm">{said}</p>}
         {area && way ? (
           <AreaAll id={area.id} way={way} onNew={() => go('new')} onDone={(what) => (open(way === 'delete' ? undefined : area.id), setSaid(what))} />
         ) : area ? (
-          <AreaPage id={area.id} onAll={(w) => go(`${area.id}/${w}`)} onClose={onClose} />
+          <AreaPage id={area.id} onAll={(w) => go(`${area.id}/${w}`)} />
         ) : page === 'new' ? (
           <NewArea add={add} onDone={go} />
         ) : (

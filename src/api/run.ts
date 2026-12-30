@@ -7,7 +7,7 @@ import { NotYours } from '../model/areas/takeOut'
 import { mediaKind, type ExifTag, type Media, type MediaLink, type MediaPatch, type MediaProps, type PreviewSize, type TextPart } from '../model/media'
 import type { PilesOf } from '../model/mediaFar'
 import type { Pile } from '../model/piles'
-import { getThing, isDeleted, kindOf } from '../model/ops'
+import { getThing, isDeleted, isShell, kindOf, linksOf } from '../model/ops'
 import type { YThing } from '../model/schema'
 import type { TextVersion } from '../model/writtenText'
 import { areaOfKind, areaOfMedia, type Area, type Permission, type Verb } from './permissions'
@@ -101,8 +101,9 @@ export const areaOf = (t: YThing): Area => areaOfKind(kindOf(t))
 /** A thing that is there and of one of these kinds; asks for the permission for it. */
 export function thing(c: Context, id: string, verb: Verb, kinds?: readonly string[], deleted = false): YThing {
   const t = getThing(c.doc, id)
+  // one they have nothing of is there as long as a connection leads to it: something can be entered about it
   // what may not be read is said to be missing: otherwise ids could be tried
-  if (!t || (!deleted && isDeleted(t)) || (kinds && !kinds.includes(kindOf(t))) || !c.may(`${areaOf(t)}.read` as Permission)) throw new ApiError('missing', `Nothing${kinds ? ` of kind ${kinds.join('/')}` : ''} with id "${id}". Use "search" to find ids.`)
+  if (!t || (!deleted && isDeleted(t) && !(isShell(t) && linksOf(c.doc, id, true).length)) || (kinds && !kinds.includes(kindOf(t))) || !c.may(`${areaOf(t)}.read` as Permission)) throw new ApiError('missing', `Nothing${kinds ? ` of kind ${kinds.join('/')}` : ''} with id "${id}". Use "search" to find ids.`)
   need(c, `${areaOf(t)}.${verb}` as Permission)
   return t
 }

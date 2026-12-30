@@ -6,9 +6,13 @@ see: area-entries, areas, connections, labels
 ---
 # Collegamenti nelle aree
 
-Mettere persone o organizzazioni in un’area porta con sé i loro [collegamenti](help:connections): tra tutte le persone poi nell’area. “Porta anche i collegamenti” sta sopra le aree ed è sempre spuntato. Senza la spunta restano dove sono. Chi viene tolto da un’area porta via i suoi collegamenti da lì.
+Un [collegamento](help:connections) appartiene a due lati. Con tutto ciò che vi è inserito, sta nelle aree di entrambi i lati.
 
-Anche un’IA li porta con `add_to_area`, a meno che non indichi `connections: false`, e viene a sapere quali erano. Più persone le inserisce una dopo l’altra.
+- Mettere una persona o un’organizzazione in un’area porta con sé tutti i suoi collegamenti. “Porta anche i collegamenti” sta sotto le aree ed è sempre spuntato. Senza la spunta restano dove sono.
+- Se l’altro lato non è nell’area, il collegamento vi sporge: si vede che esiste e che cosa vi è inserito, ma non a chi porta. Nel grafo finisce in un cerchio vuoto.
+- Quando si toglie qualcuno, il collegamento resta finché l’altro lato è ancora nell’area. Sparisce solo ciò che è inserito sulla persona tolta. Se lì qualcuno inserisce di nuovo qualcosa su di lei, il cerchio vuoto si riempie.
+
+Anche un’IA li porta con `add_to_area`, a meno che non indichi `connections: false`, e viene a sapere quali erano.
 
 ## Categorie
 

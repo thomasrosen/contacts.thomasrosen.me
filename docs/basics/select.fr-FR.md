@@ -34,12 +34,12 @@ Commande ou Ctrl et A dans un document ou un champ marque tout son texte. Le tex
 
 ## Ce que tu peux en faire
 
-- Tout mettre dans un autre espace : [photos et fichiers](help:area-files), [saisies](help:area-entries), [graphe](help:area-graph)
+- Tout mettre dans un autre espace ou le retirer d’un espace : [photos et fichiers](help:area-files), [saisies](help:area-entries), [graphe](help:area-graph)
 - Ouvrir ensemble, relier ou fusionner des personnes et des organisations
 
 ## Ce qui ne marche pas
 
 - Copier ou coller des objets sélectionnés
-- En supprimer plusieurs à la fois ou les retirer d’un espace
+- En supprimer plusieurs à la fois
 - Sélectionner des relations une par une. Elles vont dans un espace avec les personnes, voir [Relations dans les espaces](help:area-links)
 - Un rectangle dans les vues semaine et jour du calendrier. Le clic avec Commande ou Ctrl y marche

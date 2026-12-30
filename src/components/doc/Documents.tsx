@@ -290,7 +290,7 @@ export function KindOptions({ parts, files, grid, stacks, className }: { /** how
     if (files) set({ docsHidden: [], docScroll: 0 })
   }
   return (
-    <ViewOptions className={className} changed={[grid ? across !== DEFAULT_ACROSS : filter.sort !== EMPTY_FILTER.sort, ...(stacks ? piles.changed : []), parts ? out.length : 0, files ? hidden.length : 0]} onReset={reset}>
+    <ViewOptions help={parts ? 'views' : 'documents'} className={className} changed={[grid ? across !== DEFAULT_ACROSS : filter.sort !== EMPTY_FILTER.sort, ...(stacks ? piles.changed : []), parts ? out.length : 0, files ? hidden.length : 0]} onReset={reset}>
       {grid ? (
         <OptionGroup title={tr('everything.size')}>
           <Segmented label={tr('everything.size')} value={String(across)} options={SIZES.map((n) => ({ value: String(n), label: SIZE_NAMES[n] }))} onChange={(n) => set({ gridAcross: Number(n) as (typeof SIZES)[number] })} />

@@ -122,6 +122,15 @@ export function library() {
   }
   return sorted
 }
+let areas: { version: number; all: ReadonlySet<string> } | null = null
+/** The areas the photos and files this browser knows lie in. */
+export function fileAreas(): ReadonlySet<string> {
+  if (areas?.version === version) return areas.all
+  const all = new Set(library().live.flatMap(areasOfFile)), before = areas?.all
+  // the same one as long as nothing is different, for whoever only looks again when it is another
+  areas = { version, all: before?.size === all.size && [...all].every((a) => before.has(a)) ? before : all }
+  return areas.all
+}
 let index: { version: number; map: Map<string, Media[]> } | null = null
 /** What shows this person, organisation or place (also under the ids of those merged into it). `quiet`: only what is in memory (for many things at once). */
 export function mediaWith(doc: Y.Doc, thing: string, quiet = false): Media[] {

@@ -3,7 +3,7 @@ import { AREA_COLORS, areaInfo, areasIn, changeArea, createArea, ownerOf, setMem
 import { areaIds, mayWrite } from '../../model/areas/rights'
 import { workingAreas } from '../../model/areas/route'
 import { MAIN, RIGHTS } from '../../model/areas/scope'
-import { addThingToArea, addToArea, areasOf, areasOfEntry, getThing, kindOf, mayLeaveArea, linksInto, linksLeaving, mayThingLeaveArea, propById, propsOf, takeOutOfArea, takeOutWithLinks, takeThingOutOfArea, type Link } from '../../model/ops'
+import { addThingToArea, addToArea, areasOf, areasOfEntry, areasOfName, getThing, kindOf, mayLeaveArea, linksInto, linksLeaving, mayThingLeaveArea, onlyIn, propById, propsOf, takeOutOfArea, takeOutWithLinks, takeThingOutOfArea, type Link } from '../../model/ops'
 import { KIND } from '../../model/schema'
 import { mayChangeFile, mayTakeFileOut } from '../../model/areas/files'
 import { areasOfFile, type Media } from '../../model/media'
@@ -83,7 +83,7 @@ function leaving(c: Context, i: { id: string; area: string; field?: string }) {
   const t = thing(c, i.id, 'write'), a = area(c, i.area), field = i.field && entry(c, i.id, i.field)
   const areas = field ? areasOfEntry(t, field) : areasOf(t)
   if (!areas.includes(a.id)) throw new ApiError('missing', `That is not in the area ${a.name ? `"${a.name}"` : a.id}.`)
-  if (areas.length < 2) throw bad('It is in no other area that you are in. Taking it out of its only area would delete it: use the action that removes or deletes it.')
+  if (areas.length < 2 || (!field && areasOfName(t).every((x) => x === a.id))) throw bad('It is in no other area that you are in. Taking it out of its only area would delete it: use the action that removes or deletes it.')
   if (field ? !mayLeaveArea(t, field, a.id) : !mayThingLeaveArea(t, a.id)) throw new ApiError('permission', 'You can only take out what you entered yourself, or everything where you moderate the area. get_help, topic "areas", says who can do what.')
   return { t, a }
 }
@@ -207,10 +207,10 @@ export const areas = [
   action({
     name: 'add_to_area',
     title: 'api.add-to-area',
-    about: 'Puts an entry, photo or file into a further area, so that the people of that area see it too: all its fields, or one field; a photo or file as a whole. It stays in the areas it is in. With a person or organisation go their connections to everybody who is in the area already ("connections": false leaves them out; the answer lists them); to put several people in with the connections between them, add one after the other. You need to write in the area. A single field of a person in an area where their name is not shows them there without a name.',
+    about: 'Puts an entry, photo or file into a further area, so that the people of that area see it too: all its fields, or one field; a photo or file as a whole. It stays in the areas it is in. With a person or organisation go all their connections with everything that is said about them, whether or not the other end is in the area ("connections": false leaves them out; the answer lists them): whoever is not in the areas of the other end sees that there is somebody, not who. You need to write in the area. A single field of a person in an area where their name is not shows them there without a name.',
     effect: 'change',
     needs: ['areas.write', 'areas.read'],
-    input: object({ id: id('Id of the entry, photo or file.'), area: id('Id of the area, from list_areas.'), field: maybe(id('Id of one field, from get_areas_of. Left out: everything that is entered about it.')), connections: maybe(yes('Whether their connections to those who are in the area already go along. Left out: yes. Without meaning for a single field.')) }),
+    input: object({ id: id('Id of the entry, photo or file.'), area: id('Id of the area, from list_areas.'), field: maybe(id('Id of one field, from get_areas_of. Left out: everything that is entered about it.')), connections: maybe(yes('Whether their connections go along. Left out: yes. Without meaning for a single field.')) }),
     run: async (c, i) => {
       const m = await fileOf(c, i.id, 'write', i.field), a = area(c, i.area), readOnly = new ApiError('permission', `You can only read in this area. Your role there: ${a.right ?? 'none'}.`)
       if (m) {
@@ -233,14 +233,14 @@ export const areas = [
   action({
     name: 'take_out_of_area',
     title: 'api.take-out-of-area',
-    about: 'Takes an entry, photo or file out of one of its areas: all its fields that are there, or one field; a photo or file as a whole. The people of that area no longer see it; in its other areas it stays. The connections of a person or organisation leave that area with them, where they are in another one, too. Works for what you entered or added yourself and where you moderate. Out of its only area nothing is taken: that is deleting it.',
+    about: 'Takes an entry, photo or file out of one of its areas: all its fields that are there, or one field; a photo or file as a whole. The people of that area no longer see it; in its other areas it stays. What of it is in this area only stays there ("onlyThere" in the answer): put it into another area first, or remove it. The connections of a person or organisation stay as long as their other end is in the area. Works for what you entered or added yourself and where you moderate. Out of its only area nothing is taken: that is deleting it.',
     effect: 'danger',
     needs: ['areas.delete', 'areas.read'],
     input: object({ id: id('Id of the entry, photo or file.'), area: id('Id of the area, from list_areas.'), field: maybe(id('Id of one field, from get_areas_of. Left out: everything of it that is in the area.')) }),
     preview: async (c, i) => {
       const m = await fileLeaving(c, i)
       if (m) return `Takes "${mediaName(m.m)}" out of the area ${m.a.name ? `"${m.a.name}"` : m.a.id}: its people no longer see it`
-      const { a } = leaving(c, i), links = i.field ? 0 : alongWith(c, () => linksLeaving(c.doc, i.id, a.id)).length
+      const { a } = leaving(c, i), links = i.field ? 0 : alongWith(c, () => linksLeaving(c.doc, [i.id], a.id)).length
       return `Takes ${i.field ? `a field of ${nameOf(c, i.id)}` : nameOf(c, i.id)}${links ? ` and ${links} of their connections` : ''} out of the area ${a.name ? `"${a.name}"` : a.id}: its people no longer see it`
     },
     run: async (c, i) => {
@@ -250,7 +250,8 @@ export const areas = [
       if (i.field) takeOutOfArea(c.doc, c.user, t, i.field, a.id)
       else if (c.may('links.read') && c.may('links.write')) takeOutWithLinks(c.doc, c.user, [i.id], a.id)
       else takeThingOutOfArea(c.doc, c.user, t, a.id)
-      return { changed: inAreas(c, i.id) }
+      const stays = i.field ? [] : onlyIn(t, a.id)
+      return { changed: inAreas(c, i.id), ...(stays.length ? { onlyThere: stays } : {}) }
     },
   }),
   action({

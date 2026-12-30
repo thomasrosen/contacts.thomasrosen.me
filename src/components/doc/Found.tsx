@@ -141,7 +141,7 @@ export function NamedInText({ m }: { m: Media }) {
   ]
   if (!rows.length && !linkable.length && !needs.length) return null
   return (
-    <Group title={tr('photoPanel.named-in-text')}>
+    <Group help="mentions" title={tr('photoPanel.named-in-text')}>
       {rows.slice(0, all ? undefined : MOST)}
       {!all && rows.length > MOST && (
         <button className={addRowClass} onClick={() => setAll(true)}>

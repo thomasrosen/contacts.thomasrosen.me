@@ -6,7 +6,7 @@ see: areas, area-entries, area-graph, ai
 ---
 # Moving and Deleting an Area
 
-What [areas](help:areas) are is explained there. This is about everything in an area at once.
+This is about everything in an [area](help:areas) at once.
 
 Settings > “Areas” > open an area. “Everything in This Area” shows what is possible. Then you choose where to. Before anything happens you see how much it is, who will see it too, and who no longer will.
 

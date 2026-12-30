@@ -34,12 +34,12 @@ Command or Ctrl and A in a document or a text field marks all of its text. Copie
 
 ## What you can do with it
 
-- Put all of it into a further area: [photos and files](help:area-files), [entries](help:area-entries), [graph](help:area-graph)
+- Put all of it into a further area or take it out of one: [photos and files](help:area-files), [entries](help:area-entries), [graph](help:area-graph)
 - Open, connect or merge people and organisations together
 
 ## What does not work
 
 - Copying or pasting selected objects
-- Deleting several at once or taking them out of an area
+- Deleting several at once
 - Selecting single connections. They go into an area along with the people, see [Connections in Areas](help:area-links)
 - A rectangle in the week and day view of the calendar. A click with Command or Ctrl works there

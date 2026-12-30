@@ -26,6 +26,7 @@ import { DocThumb } from './doc/DocThumb'
 import { timeText } from './doc/format'
 import { useReadOnly } from './Grouped'
 import { showPhoto } from './photo/open'
+import { HelpFoot } from './Help'
 
 /*
  * Where a statement comes from. `of` is its entry (a prop, or a whole thing), `value` what it says:
@@ -330,8 +331,9 @@ function SourcePopover({ panel, className, children }: { panel: (close: () => vo
       <PopoverTrigger className={className} title={tr('sources.title')} aria-label={tr('sources.title')} onClick={(e) => e.stopPropagation()}>
         {children}
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-2" align="end">
-        {panel(() => setOpen(false))}
+      <PopoverContent className="w-80 gap-0 p-0" align="end">
+        <div className="min-h-0 overflow-y-auto p-2">{panel(() => setOpen(false))}</div>
+        <HelpFoot id="sources" />
       </PopoverContent>
     </Popover>
   )

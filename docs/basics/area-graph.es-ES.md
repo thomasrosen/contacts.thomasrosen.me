@@ -5,11 +5,11 @@ see: areas, area-entries, area-files, graph, select
 ---
 # Áreas en el grafo
 
-Qué son las [áreas](help:areas) se explica allí. Quien está en al menos dos áreas las ve en el grafo.
+Quien está en al menos dos [áreas](help:areas) con contenido las ve en el grafo.
 
 ## Marcos
 
-Cada área es un marco de su color, con su nombre en el centro de la línea superior (de la inferior si la superior no se ve). Dentro están aquellas personas cuyo nombre está en el área. Quien está en dos áreas aparece donde los marcos se solapan. Un área vacía también tiene marco. Las líneas entre personas cruzan los marcos. El marco de un área en la que solo estás tú y que moderas es pálido.
+Cada área es un marco de su color, con su nombre en el centro de la línea superior (de la inferior si la superior no se ve). Dentro están aquellas personas cuyo nombre está en el área. Quien está en dos áreas aparece donde los marcos se solapan. Un área sin contenido no tiene marco. Si una conexión lleva a alguien de quien no puedes ver nada, hay allí un círculo vacío ([Conexiones en áreas](help:area-links)). Las líneas entre personas cruzan los marcos. El marco de un área en la que solo estás tú y que moderas es pálido.
 
 El icono a la izquierda del nombre dice qué puedes hacer allí: ojo leer, lápiz editar, escudo moderar. Al señalar el nombre con el ratón se ve quién está en el área. Un clic en él abre sus ajustes.
 

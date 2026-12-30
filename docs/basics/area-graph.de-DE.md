@@ -5,11 +5,11 @@ see: areas, area-entries, area-files, graph, select
 ---
 # Bereiche im Graphen
 
-Was [Bereiche](help:areas) sind, steht dort. Wer in mindestens zwei Bereichen ist, sieht sie im Graphen.
+Wer in mindestens zwei [Bereichen](help:areas) mit Inhalt ist, sieht sie im Graphen.
 
 ## Rahmen
 
-Jeder Bereich ist ein Rahmen in seiner Farbe, mit seinem Namen oben in der Mitte (unten, wenn die obere Linie nicht zu sehen ist). Darin steht, wessen Name im Bereich liegt. Wer in zwei Bereichen steht, steht dort, wo sich die Rahmen überlappen. Auch ein leerer Bereich hat einen Rahmen. Linien zwischen Personen gehen über die Rahmen hinweg. Der Rahmen eines Bereichs, in dem nur du bist und den du moderierst, ist blass.
+Jeder Bereich ist ein Rahmen in seiner Farbe, mit seinem Namen oben in der Mitte (unten, wenn die obere Linie nicht zu sehen ist). Darin steht, wessen Name im Bereich liegt. Wer in zwei Bereichen steht, steht dort, wo sich die Rahmen überlappen. Ein Bereich ohne Inhalt hat keinen Rahmen. Führt eine Verbindung zu jemandem, von dem du nichts sehen darfst, steht dort ein leerer Kreis ([Verbindungen in Bereichen](help:area-links)). Linien zwischen Personen gehen über die Rahmen hinweg. Der Rahmen eines Bereichs, in dem nur du bist und den du moderierst, ist blass.
 
 Das Icon links neben dem Namen sagt, was du dort darfst: Auge lesen, Stift bearbeiten, Schild moderieren. Zeigst du mit der Maus auf den Namen, steht da, wer im Bereich ist. Ein Klick darauf öffnet seine Einstellungen.
 

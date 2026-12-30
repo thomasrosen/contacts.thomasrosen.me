@@ -6,7 +6,7 @@ see: areas, area-entries, area-graph, ai
 ---
 # Spostare ed eliminare un’area
 
-Che cosa sono le [aree](help:areas) è spiegato lì. Qui si tratta di tutto ciò che c’è in un’area in una volta.
+Qui si tratta di tutto ciò che c’è in un’[area](help:areas) in una volta.
 
 Impostazioni > “Aree” > apri un’area. In “Tutto in quest’area” c’è ciò che si può fare. Poi scegli dove. Prima vedi quanto è, chi lo vedrà anche e chi non lo vedrà più.
 

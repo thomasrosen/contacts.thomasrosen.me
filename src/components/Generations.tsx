@@ -68,6 +68,7 @@ export function GenerationsDialog({ open, onOpenChange }: { open: boolean; onOpe
             </RoundButton>
           }
           title={tr('common.generations')}
+          help="family"
           subtitle={tr('generations.by-birth-year')}
           right={
             <RoundButton green title={tr('generations.new')} onClick={() => setFresh(createGeneration(doc, user))}>

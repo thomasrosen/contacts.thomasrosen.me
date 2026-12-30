@@ -18,6 +18,8 @@ import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { areaName } from '@/model/areaNames'
 import { ownArea } from '@/model/areas/files'
+import { fileAreas } from '@/model/mediaStore'
+import { areasToPick } from '@/model/areas/content'
 import { areasIn } from '@/model/areas/list'
 import { mayWrite } from '@/model/areas/rights'
 import { RightIcon } from './AreaLine'
@@ -90,11 +92,11 @@ function FolderAreas({ form, set }: { form: Form; set: (more: Partial<Form>) => 
   useDocVersion(doc)
   // one's own area is there from now on: it is the first choice
   useEffect(() => void ownArea(doc, user), [doc, user])
-  const own = ownArea(doc, user, false), all = areasIn(doc).filter((a) => mayWrite(doc, a.id) || form.areas.includes(a.id))
+  const own = ownArea(doc, user, false), all = areasIn(doc).filter((a) => (mayWrite(doc, a.id) && areasToPick(doc, fileAreas()).some((x) => x.id === a.id)) || form.areas.includes(a.id))
   if (!own || all.length < 2) return null
   const now = form.areas.length ? form.areas : [own]
   return (
-    <Group title={tr('desktop.folder-areas')}>
+    <Group help="area-files" title={tr('desktop.folder-areas')}>
       {all.map((a) => {
         const on = now.includes(a.id)
         return <SwitchRow key={a.id} icon={<AreaSign colors={[a.color]} size="md" />} label={areaName(doc, a, user)} extra={a.right && <RightIcon right={a.right} />} checked={on} disabled={on && now.length < 2} onChange={(next) => set({ areas: next ? [...now, a.id] : now.filter((x) => x !== a.id) })} />
@@ -143,7 +145,7 @@ function SpeechChoice({ chosen, speech: { models, now }, onChange }: { chosen: s
   if (!models.length) return null
   const state = (id: string) => (now?.model !== id ? tr('desktop.speech-size', { size: fmtBytes(models.find((m) => m.id === id)!.bytes) }) : now.state === 'ready' ? tr('desktop.speech-ready') : now.state === 'loading' ? tr('archive.speech-loading', { part: Math.round((now.part ?? 0) * 100) }) : tr(now.room ? 'archive.speech-no-room' : 'archive.speech-failed'))
   return (
-    <Group title={tr('desktop.speech')}>
+    <Group help="recordings" title={tr('desktop.speech')}>
       <About>{tr('desktop.speech-about')}</About>
       <Way on={!chosen} title={tr('desktop.speech-off')} about={tr('desktop.speech-off-about')} onClick={() => onChange('')} />
       {models.map(({ id, name }) => (
@@ -219,7 +221,7 @@ type Added = Known & { login: Login }
 function Servers({ list, onChange }: { list: Added[]; onChange: (list: Added[]) => void }) {
   const [adding, setAdding] = useState(false)
   return (
-    <Group title={tr('syncOverview.servers')}>
+    <Group help="servers" title={tr('syncOverview.servers')}>
       {list.map((s) => (
         <SyncRow
           key={s.url}

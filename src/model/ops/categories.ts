@@ -262,7 +262,7 @@ export function setCategoryDirected(doc: Y.Doc, user: string, id: string, direct
   const t = getThing(doc, id)
   if (!t) return
   const before = categoryOf(doc, id)
-  const links = liveLinks(doc).filter((l) => l.category === id)
+  const links = liveLinks(doc, true).filter((l) => l.category === id)
   doc.transact(() => {
     setVal(doc, user, t, 'directed', directed ? '1' : '0')
     setVal(doc, user, t, 'fromKinds', before.fromKinds.join(','))

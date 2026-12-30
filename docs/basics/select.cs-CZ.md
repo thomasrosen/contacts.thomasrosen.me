@@ -34,12 +34,12 @@ Command nebo Ctrl a A v dokumentu nebo textovém poli označí celý jeho text. 
 
 ## Co s výběrem jde
 
-- Vložit vše do další oblasti: [fotky a soubory](help:area-files), [záznamy](help:area-entries), [graf](help:area-graph)
+- Vložit vše do další oblasti, nebo vyjmout z oblasti: [fotky a soubory](help:area-files), [záznamy](help:area-entries), [graf](help:area-graph)
 - Osoby a organizace společně otevřít, propojit nebo sloučit
 
 ## Co nejde
 
 - Kopírovat nebo vkládat vybrané objekty
-- Smazat několik najednou nebo je vyjmout z oblasti
+- Smazat několik najednou
 - Vybrat jednotlivé vazby. Do oblasti jdou spolu s osobami, viz [Vazby v oblastech](help:area-links)
 - Obdélník v týdenním a denním zobrazení kalendáře. Tam funguje kliknutí s Command nebo Ctrl

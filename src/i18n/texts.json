@@ -3878,22 +3878,6 @@
       "fr-FR": "Emporter les relations",
       "it-IT": "Porta anche i collegamenti"
     },
-    "areas.links-along-about": {
-      "de-DE": "Zwischen allen, die dann im Bereich sind",
-      "en-GB": "Between everyone who is in the area then",
-      "cs-CZ": "Mezi všemi, kdo pak v oblasti budou",
-      "es-ES": "Entre quienes estén entonces en el área",
-      "fr-FR": "Entre toutes les personnes alors dans l’espace",
-      "it-IT": "Tra tutte le persone poi nell’area"
-    },
-    "areas.links-missing": {
-      "de-DE": "Verbindungen fehlen dort noch",
-      "en-GB": "Connections still missing there",
-      "cs-CZ": "Vazby tam ještě chybí",
-      "es-ES": "Allí aún faltan conexiones",
-      "fr-FR": "Des relations y manquent encore",
-      "it-IT": "Lì mancano ancora collegamenti"
-    },
     "areas.list-about": {
       "de-DE": "Alles, was eingetragen ist, liegt in einem Bereich. Was darin steht, sehen die Personen des Bereichs.",
       "en-GB": "Everything that is entered lies in an area. What is in it is seen by the people of the area.",
@@ -4030,14 +4014,6 @@
       "fr-FR": "Lecture seule",
       "it-IT": "Sola lettura"
     },
-    "areas.only-there": {
-      "de-DE": "Manches steht nur in einem dieser Bereiche. Beim Herausnehmen dort wird es gelöscht.",
-      "en-GB": "Some of it is only in one of these areas. Taking it out there deletes it.",
-      "cs-CZ": "Něco je jen v jedné z těchto oblastí. Vyjmutím odtud se to smaže.",
-      "es-ES": "Algo está solo en una de estas áreas. Al sacarlo de allí se elimina.",
-      "fr-FR": "Certaines choses ne sont que dans un de ces espaces. Les en retirer les supprime.",
-      "it-IT": "Qualcosa è solo in una di queste aree. Togliendolo da lì si elimina."
-    },
     "areas.own": {
       "de-DE": "Mein Bereich",
       "en-GB": "My Area",
@@ -4077,14 +4053,6 @@
       "es-ES": "Todo lo anotado sobre {name}",
       "fr-FR": "Tout ce qui est saisi sur {name}",
       "it-IT": "Tutto ciò che è inserito su {name}"
-    },
-    "areas.pick-last": {
-      "de-DE": "In einem Bereich bleibt es immer. Löschen nimmt es überall heraus.",
-      "en-GB": "It always stays in one area. Deleting takes it out everywhere.",
-      "cs-CZ": "V jedné oblasti zůstává vždy. Smazáním zmizí ze všech.",
-      "es-ES": "Siempre se queda en un área. Al eliminarlo sale de todas.",
-      "fr-FR": "Cela reste toujours dans un espace. Supprimer le retire partout.",
-      "it-IT": "Resta sempre in un’area. Eliminandolo esce da tutte."
     },
     "areas.pick-new": {
       "de-DE": "Die ersten Einträge kommen in",
@@ -4184,22 +4152,6 @@
         "one": "{role} · {n} persona",
         "other": "{role} · {n} persone"
       }
-    },
-    "areas.some-in": {
-      "de-DE": "{n} von {all} sind darin",
-      "en-GB": "{n} of {all} are in it",
-      "cs-CZ": "Je v ní {n} z {all}",
-      "es-ES": "{n} de {all} están dentro",
-      "fr-FR": "{n} sur {all} y sont",
-      "it-IT": "{n} di {all} sono dentro"
-    },
-    "areas.take-out": {
-      "de-DE": "Herausnehmen",
-      "en-GB": "Take Out",
-      "cs-CZ": "Vyjmout",
-      "es-ES": "Sacar",
-      "fr-FR": "Retirer",
-      "it-IT": "Togli"
     },
     "areas.things-n": {
       "de-DE": "Kontakte, Orte, Termine und anderes darin: {n}",
@@ -20442,14 +20394,6 @@
       "es-ES": "Filtros",
       "fr-FR": "Filtres",
       "it-IT": "Filtri"
-    },
-    "search.help": {
-      "de-DE": "Suchhilfe",
-      "en-GB": "Search Tips",
-      "cs-CZ": "Tipy k hledání",
-      "es-ES": "Ayuda para buscar",
-      "fr-FR": "Aide à la recherche",
-      "it-IT": "Aiuto per la ricerca"
     },
     "search.hint-birthday": {
       "de-DE": "Auch „geboren vor 1990“ oder „über 30 Jahre“",

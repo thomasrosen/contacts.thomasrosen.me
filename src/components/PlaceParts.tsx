@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { fieldBox } from './Grouped'
 import { Mark } from './Mark'
 import { Input } from './ui/input'
+import { MenuHelp } from './Help'
 
 /** What a category is shown with (Mark.tsx), as large as an avatar; a pin while there is none. */
 export function MarkTile({ mark = '', size = 36, className }: { mark?: string; size?: number; className?: string }) {
@@ -101,6 +102,7 @@ export function CategoryPicker({ use, exclude, onPick, className, children }: { 
         <MenuItem onClick={() => openCategories(use)}>
           <Settings2 /> {tr('placeParts.labels-manage')}
         </MenuItem>
+        <MenuHelp id="labels" />
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -5,11 +5,11 @@ see: areas, area-entries, area-files, graph, select
 ---
 # Areas in the Graph
 
-What [areas](help:areas) are is said there. Whoever is in at least two areas sees them in the graph.
+Whoever is in at least two [areas](help:areas) with something in them sees them in the graph.
 
 ## Frames
 
-Every area is a frame in its colour, with its name in the middle of the upper line (of the lower one when the upper one is out of sight). In it stand those whose name lies in the area. Whoever is in two areas stands where the frames overlap. An empty area has a frame, too. Lines between people cross the frames. The frame of an area that only you are in and that you moderate is pale.
+Every area is a frame in its colour, with its name in the middle of the upper line (of the lower one when the upper one is out of sight). In it stand those whose name lies in the area. Whoever is in two areas stands where the frames overlap. An area with nothing in it has no frame. If a connection leads to somebody of whom you may see nothing, an empty circle stands there ([connections in areas](help:area-links)). Lines between people cross the frames. The frame of an area that only you are in and that you moderate is pale.
 
 The icon to the left of the name says what you may do there: eye read, pencil edit, shield moderate. Pointing at the name with the mouse shows who is in the area. A click on it opens its settings.
 

@@ -10,6 +10,7 @@ import { useUi } from '@/state/ui'
 import { Group } from '../Grouped'
 import { Mark } from '../Mark'
 import { CategoryPicker } from '../PlaceParts'
+import { MenuHelp } from '../Help'
 
 const chip = 'flex h-7 max-w-full items-center gap-1.5 rounded-full bg-foreground/[0.07] px-2.5 text-sm transition hover:bg-foreground/[0.12]'
 const percent = (share: number) => `${Math.max(1, Math.round(share * 100))} %`
@@ -21,7 +22,7 @@ export function LabelsGroup({ m }: { m: Media }) {
   const all = (t: Token) => useUi.getState().go({ ...(isDocument(m) ? { view: 'documents' as const } : { view: 'photos' as const, photoPage: 'all' as const }), filter: addToken(filter, t) })
   const by = (l: LabelOn) => (!l.by ? tr('labels.by-hand') : l.by === ALGORITHM ? tr('labels.by-algorithm') : l.by)
   return (
-    <Group title={tr('common.labels')}>
+    <Group title={tr('common.labels')} help="labels">
       <div className="flex flex-wrap gap-1.5 px-3 py-2.5">
         {on.map((l) => (
           <DropdownMenu key={l.id}>
@@ -39,6 +40,7 @@ export function LabelsGroup({ m }: { m: Media }) {
                   <X /> {tr('common.remove')}
                 </MenuItem>
               </MenuGroup>
+              <MenuHelp id="labels" />
             </DropdownMenuContent>
           </DropdownMenu>
         ))}

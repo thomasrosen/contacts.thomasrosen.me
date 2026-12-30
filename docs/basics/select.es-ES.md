@@ -34,12 +34,12 @@ Comando o Ctrl y A en un documento o campo de texto marca todo su texto. El text
 
 ## Qué puedes hacer con ello
 
-- Ponerlo todo en otra área: [fotos y archivos](help:area-files), [anotaciones](help:area-entries), [grafo](help:area-graph)
+- Ponerlo todo en otra área o sacarlo de una: [fotos y archivos](help:area-files), [anotaciones](help:area-entries), [grafo](help:area-graph)
 - Abrir juntas, conectar o fusionar personas y organizaciones
 
 ## Lo que no se puede
 
 - Copiar o pegar objetos seleccionados
-- Eliminar varios a la vez o sacarlos de un área
+- Eliminar varios a la vez
 - Seleccionar conexiones sueltas. Van a un área junto con las personas, ver [Conexiones en áreas](help:area-links)
 - Un rectángulo en la vista de semana y de día del calendario. Ahí funciona el clic con Comando o Ctrl

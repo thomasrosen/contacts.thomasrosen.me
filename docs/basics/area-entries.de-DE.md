@@ -6,16 +6,18 @@ see: areas, area-files, area-graph, area-links, ai
 ---
 # Einträge in Bereichen
 
-Was [Bereiche](help:areas) sind und wer darin was darf, steht dort. Hier geht es um den einzelnen Eintrag.
+Alles liegt in [Bereichen](help:areas). Hier geht es um den einzelnen Eintrag.
 
 Neben jedem Eintrag und neben dem Namen steht ein kleines Quadrat in der Farbe seines Bereichs. Bei mehreren Bereichen liegen mehrere übereinander. Ein Tipp darauf öffnet die Auswahl: Ankreuzen legt den Eintrag auch in diesen Bereich, das Kreuz wegnehmen nimmt ihn dort heraus. Das Quadrat neben dem Namen gilt für alles, was dazu eingetragen ist. Es steht auch an Terminen, Orten, Fakten, Verbindungen und Kategorien. In der Auswahl zeigt ein Symbol, was du im Bereich darfst: lesen, bearbeiten oder moderieren. Wo du nur liest, ist er grau.
 
-- In einem Bereich bleibt ein Eintrag immer. Wer ihn überall heraushaben will, löscht ihn.
-- Wer jemanden aus einem Bereich nimmt, löscht damit, was nur dort eingetragen ist.
+- Ein Eintrag liegt immer in mindestens einem Bereich. Zum Umziehen kreuzt du erst den neuen an und wählst dann den alten ab. Ganz weg ist er nur, wenn du ihn löschst.
+- Was zu jemandem nur in dem Bereich eingetragen ist, aus dem du die Person nimmst, bleibt dort. Statt des Hakens steht dann ein Strich.
 - Wer mehrere Bereiche eines Eintrags sieht, sieht ihn einmal, und eine Änderung gilt in allen. Wer nur einen sieht, ändert nur dort. Dann steht er für die anderen zweimal da.
 - Eine einzelne Telefonnummer in einem Bereich, in dem der Name nicht steht, zeigt die Person dort ohne Namen.
 - Wer nur in einem Bereich ist, sieht keine Quadrate.
-- Mehrere auf einmal: Personen auswählen. Ihr Menü hat „Bereiche“, mit „Neuer Bereich“ am Ende. Ein Haken heißt, dass alle darin sind. Haken setzen legt alle hinein, Haken wegnehmen nimmt alle heraus. Sind nur einige darin, steht das dabei, und „Herausnehmen“ gilt für diese. Wie das mit der Maus geht: [Bereiche im Graphen](help:area-graph). Was mit den Verbindungen passiert: [Verbindungen in Bereichen](help:area-links).
+- Mehrere auf einmal: Personen auswählen, im Menü „Bereiche“ öffnen. Haken: alle sind darin, Strich: nur einige oder nur ein Teil. Ein Klick legt alle hinein oder nimmt alle heraus.
+- Ein Klick gilt erst nach einer Sekunde oder wenn das Menü zugeht. Bis dahin nimmst du ihn mit einem weiteren zurück.
+- Ein Bereich, in dem du nichts siehst, steht nicht in der Liste, außer du gehörst dazu.
 
 Eine KI fragt mit `get_areas_of`, wo etwas liegt, und ändert es mit `add_to_area` und `take_out_of_area`: ohne `field` für alles, was dazu eingetragen ist, mit `field` für einen Eintrag.
 

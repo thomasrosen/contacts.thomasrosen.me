@@ -8,12 +8,13 @@ import { Areas, AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Bell, Bri
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { openServers, ServerSettingsDialog } from './ServerSettings'
 import { AreasDialog, openAreas } from './Areas'
+import { HelpTitle, MenuHelp } from './Help'
 import { isBeforeAreas } from '@/model/areas/move'
 import { useUpdates } from './Updates'
 import { onServer, serverState } from '@/browser/page'
 import { compare } from '@/version'
 import * as Y from 'yjs'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { closeDialogs } from '@/lib/topLayer'
@@ -165,7 +166,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           <SyncBadge />
         </DropdownMenuTrigger>
         {/* whatever is chosen here opens instead of a dialog that is open */}
-        <DropdownMenuContent align="start" className="w-72" onClickCapture={(e) => (e.target as Element).closest('[data-slot=menu-item]') && closeDialogs()}>
+        <DropdownMenuContent align="start" className="w-72" onClickCapture={(e) => (e.target as Element).closest('[data-slot=menu-item]:not([data-help-line])') && closeDialogs()}>
           <MenuItem className="gap-3" title={tr('settings.own-profile')} disabled={!me} onClick={showMe}>
             <ThingAvatar thing={me} size={44} />
             <span className="min-w-0 flex-1">
@@ -205,6 +206,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
               <MenuItem onClick={openSocialServices}>
                 <AtSign /> {tr('common.social-templates')}
               </MenuItem>
+              <MenuHelp id="labels" />
             </MenuSubContent>
           </MenuSub>
           <MenuSub>
@@ -234,6 +236,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
                   <CloudDownload /> {tr('settings.data-again')}
                 </MenuItem>
               </MenuGroup>
+              <MenuHelp id="import-export" />
             </MenuSubContent>
           </MenuSub>
           <MenuSub>
@@ -280,13 +283,11 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
               <MenuItem onClick={() => setServerOpen(true)}>
                 <Database /> {tr('settings.server-backups')}
               </MenuItem>
+              <MenuHelp id="import-export" />
             </MenuSubContent>
           </MenuSub>
           <MenuItem onClick={() => setConnectOpen(true)}>
             <Cable /> {tr('settings.connect-ai')}
-          </MenuItem>
-          <MenuItem onClick={() => select({ kind: 'help', id: '' })}>
-            <CircleHelp /> {tr('help.title')}
           </MenuItem>
           <MenuSub>
             <MenuSubTrigger>
@@ -329,6 +330,10 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           <MenuSeparator />
           <MenuItem variant="destructive" onClick={() => setReset('logout')}>
             <LogOut /> {tr('settings.sign-out')}
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem onClick={() => select({ kind: 'help', id: '' })}>
+            <CircleHelp /> {tr('help.title')}
           </MenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -413,7 +418,7 @@ function ServerDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{tr('settings.server-backups-title')}</DialogTitle>
+          <HelpTitle id="servers">{tr('settings.server-backups-title')}</HelpTitle>
           <DialogDescription>
             {tr('settings.backups-about')}
           </DialogDescription>

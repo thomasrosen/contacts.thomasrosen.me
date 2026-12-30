@@ -20,6 +20,7 @@ import { MatchBadge } from './MatchBadge'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 import { SocialServicePicker } from './SocialServices'
 import { ThingAvatar } from './ThingAvatar'
+import { HelpTitle } from './Help'
 
 /*
  * vCard import: every card of the file is shown like the contact editor, with only what it adds.
@@ -685,6 +686,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
             left={close}
             title={plan.card.name}
             subtitle={tr('common.vcard-import')}
+            help="import-export"
             right={
               <RoundButton green title={tr('common.apply')} onClick={run} disabled={busy}>
                 {busy ? <Loader className="size-5 animate-spin" /> : <Check className="size-5" bold />}
@@ -817,7 +819,7 @@ function CardChooserDialog({ request, contactId, onPick, onAll, onClose }: { req
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="px-2 sm:max-w-sm">
         <DialogHeader className="px-2">
-          <DialogTitle>{tr('vcardImport.n-in-file', { n: request.cards.length })}</DialogTitle>
+          <HelpTitle id="import-export">{tr('vcardImport.n-in-file', { n: request.cards.length })}</HelpTitle>
           <DialogDescription>{tr('vcardImport.which-belongs', { contact: displayName(contact) })}</DialogDescription>
         </DialogHeader>
         <div className="grid">

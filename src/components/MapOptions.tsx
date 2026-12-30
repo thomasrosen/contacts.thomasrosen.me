@@ -38,6 +38,7 @@ export function MapOptions() {
   ] as const
   return (
     <ViewOptions
+      help="places"
       beside
       changed={[...kinds.map(({ key }) => !shown[key]), orgs && categories.length > 0, shown.satellite]}
       onReset={() => useUi.getState().set({ mapShow: DEFAULT_MAP_SHOW })}

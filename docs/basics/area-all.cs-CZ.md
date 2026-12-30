@@ -6,7 +6,7 @@ see: areas, area-entries, area-graph, ai
 ---
 # Přesunutí a smazání oblasti
 
-Co jsou [oblasti](help:areas), stojí tam. Tady jde o vše, co v oblasti je, najednou.
+Tady jde o vše, co v [oblasti](help:areas) je, najednou.
 
 Nastavení > „Oblasti“ > otevřít oblast. Pod „Vše v této oblasti“ je, co jde udělat. Pak vybereš, kam. Předem vidíš, kolik toho je, kdo to pak uvidí také a kdo už ne.
 

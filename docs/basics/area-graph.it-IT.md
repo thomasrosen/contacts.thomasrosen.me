@@ -5,11 +5,11 @@ see: areas, area-entries, area-files, graph, select
 ---
 # Aree nel grafo
 
-Che cosa sono le [aree](help:areas) è spiegato lì. Chi è in almeno due aree le vede nel grafo.
+Chi è in almeno due [aree](help:areas) con contenuto le vede nel grafo.
 
 ## Cornici
 
-Ogni area è una cornice del suo colore, con il nome al centro della linea superiore (di quella inferiore se la superiore non si vede). Dentro c’è chi ha il nome nell’area. Chi è in due aree sta dove le cornici si sovrappongono. Anche un’area vuota ha una cornice. Le linee tra le persone attraversano le cornici. La cornice di un’area in cui ci sei solo tu e che moderi è pallida.
+Ogni area è una cornice del suo colore, con il nome al centro della linea superiore (di quella inferiore se la superiore non si vede). Dentro c’è chi ha il nome nell’area. Chi è in due aree sta dove le cornici si sovrappongono. Un’area senza contenuto non ha cornice. Se un collegamento porta a qualcuno di cui non puoi vedere nulla, lì c’è un cerchio vuoto ([Collegamenti nelle aree](help:area-links)). Le linee tra le persone attraversano le cornici. La cornice di un’area in cui ci sei solo tu e che moderi è pallida.
 
 L’icona a sinistra del nome dice che cosa puoi fare lì: occhio leggere, matita modificare, scudo moderare. Indicando il nome con il mouse vedi chi è nell’area. Un clic apre le sue impostazioni.
 

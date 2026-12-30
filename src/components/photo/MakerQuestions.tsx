@@ -94,6 +94,7 @@ function Questions({ groups }: { groups: MakerGroup[] }) {
           </RoundButton>
         }
         title={tr('makers.title')}
+        help="makers"
       />
       <div className="min-h-0 flex-1 overflow-y-auto pb-8">
         {(groups.length > 1 || groups[0]?.ids.length > 1) && (

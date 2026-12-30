@@ -2,6 +2,7 @@ import { Check } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { cn } from '@/lib/utils'
+import { MenuHelp } from '../Help'
 
 export type ApproxStep = { value: number; label: string; /** A little gap above: another unit begins. */ apart?: boolean }
 
@@ -68,6 +69,7 @@ export function ApproxMenu({ before, after, steps, onChange, end, color = 'var(-
             {column('before')}
             {column('after')}
           </div>
+          <MenuHelp id="dates" />
         </div>
       </DropdownMenuContent>
     </DropdownMenu>

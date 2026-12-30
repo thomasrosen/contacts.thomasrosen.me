@@ -34,5 +34,5 @@ An AI names the areas in `areas` with `add_file` and changes them with `add_to_a
 
 ## What Does Not Work
 
-- Taking several out or deleting several at once.
+- Deleting several at once.
 - Profile pictures: everybody in the first area sees them, wherever the photo lies.

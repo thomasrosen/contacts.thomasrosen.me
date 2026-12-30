@@ -6,9 +6,13 @@ see: area-entries, areas, connections, labels
 ---
 # Relations dans les espaces
 
-Mettre des personnes ou des organisations dans un espace emporte leurs [relations](help:connections) : entre toutes les personnes alors dans l’espace. « Emporter les relations » se trouve au-dessus des espaces et est toujours coché. Sans la coche, elles restent où elles sont. Qui est retiré d’un espace en emporte ses relations.
+Une [relation](help:connections) appartient à deux côtés. Avec tout ce qui y est saisi, elle est dans les espaces des deux côtés.
 
-Une IA les emporte aussi avec `add_to_area`, sauf avec `connections: false`, et apprend lesquelles c’étaient. Elle ajoute plusieurs personnes l’une après l’autre.
+- Mettre une personne ou une organisation dans un espace emporte toutes ses relations. « Emporter les relations » se trouve sous les espaces et est toujours coché. Sans la coche, elles restent où elles sont.
+- Si l’autre côté n’est pas dans l’espace, la relation y dépasse : on voit qu’elle existe et ce qui y est saisi, mais pas vers qui elle mène. Dans le graphe, elle finit sur un cercle vide.
+- Quand on retire quelqu’un, la relation reste tant que l’autre côté est encore dans l’espace. Seul disparaît ce qui est saisi sur la personne retirée. Si quelqu’un y saisit de nouveau quelque chose sur elle, le cercle vide se remplit.
+
+Une IA les emporte aussi avec `add_to_area`, sauf avec `connections: false`, et apprend lesquelles c’étaient.
 
 ## Catégories
 

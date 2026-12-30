@@ -5,11 +5,11 @@ see: areas, area-entries, area-files, graph, select
 ---
 # Oblasti v grafu
 
-Co jsou [oblasti](help:areas), stojí tam. Kdo je aspoň ve dvou oblastech, vidí je v grafu.
+Kdo je aspoň ve dvou [oblastech](help:areas) s obsahem, vidí je v grafu.
 
 ## Rámečky
 
-Každá oblast je rámeček ve své barvě, s názvem uprostřed horní čáry (dolní, když horní není vidět). V něm stojí ti, jejichž jméno v oblasti leží. Kdo je ve dvou oblastech, stojí tam, kde se rámečky překrývají. Rámeček má i prázdná oblast. Čáry mezi osobami vedou přes rámečky. Rámeček oblasti, ve které jsi jen ty a kterou moderuješ, je bledý.
+Každá oblast je rámeček ve své barvě, s názvem uprostřed horní čáry (dolní, když horní není vidět). V něm stojí ti, jejichž jméno v oblasti leží. Kdo je ve dvou oblastech, stojí tam, kde se rámečky překrývají. Oblast bez obsahu rámeček nemá. Vede-li vazba k někomu, o kom nesmíš nic vidět, stojí tam prázdný kruh ([Vazby v oblastech](help:area-links)). Čáry mezi osobami vedou přes rámečky. Rámeček oblasti, ve které jsi jen ty a kterou moderuješ, je bledý.
 
 Ikona vlevo od názvu říká, co tam smíš: oko číst, tužka upravovat, štít moderovat. Když na název ukážeš myší, uvidíš, kdo v oblasti je. Kliknutí na něj otevře její nastavení.
 

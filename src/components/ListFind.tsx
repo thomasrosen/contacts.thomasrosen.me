@@ -12,6 +12,7 @@ import { Group } from './Grouped'
 import { LinkMark, Mark } from './Mark'
 import { ThingAvatar } from './ThingAvatar'
 import { WrapInput } from './WrapInput'
+import { HelpFoot } from './Help'
 
 /** So many stand next to each other; more are put together by what they are. */
 const FLAT = 8
@@ -122,6 +123,7 @@ export function useListFind<T>(items: T[], about: (x: T) => About, least = LEAST
         </label>
         <PopoverContent align="start" side="bottom" anchor={box} initialFocus={false} finalFocus={false} className="w-(--anchor-width) max-w-96 min-w-72 gap-0 p-0">
           <Choices entries={entries} />
+          <HelpFoot id="search" />
         </PopoverContent>
       </Popover>
     ),
@@ -137,10 +139,10 @@ const FindButton = ({ on, onClick }: { on?: boolean; onClick: () => void }) => (
 )
 
 /** A list of a page with its own search. `rows`: draws those that are left. */
-export function FindGroup<T>({ title, sort, items, about, least = sort ? 2 : LEAST, rows, children }: { title: ReactNode; /** the button it is sorted with */ sort?: ReactNode; items: T[]; about: (x: T) => About; least?: number; rows: (shown: T[], finding: boolean) => ReactNode; /** what always stands at its end */ children?: ReactNode }) {
+export function FindGroup<T>({ title, help, sort, items, about, least = sort ? 2 : LEAST, rows, children }: { title: ReactNode; /** the document that explains it */ help?: string; /** the button it is sorted with */ sort?: ReactNode; items: T[]; about: (x: T) => About; least?: number; rows: (shown: T[], finding: boolean) => ReactNode; /** what always stands at its end */ children?: ReactNode }) {
   const { shown, finding, button, field } = useListFind(items, about, least)
   return (
-    <Group title={title} action={(sort || button) && <span className="flex shrink-0 items-center gap-2">{sort}{button}</span>} field={field}>
+    <Group title={title} help={help} action={(sort || button) && <span className="flex shrink-0 items-center gap-2">{sort}{button}</span>} field={field}>
       {rows(shown, finding)}
       {finding && !shown.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('common.nothing-found')}</p>}
       {children}

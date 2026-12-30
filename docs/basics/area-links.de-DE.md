@@ -6,9 +6,13 @@ see: area-entries, areas, connections, labels
 ---
 # Verbindungen in Bereichen
 
-Wer Personen oder Organisationen in einen Bereich legt, nimmt ihre [Verbindungen](help:connections) mit: zwischen allen, die dann im Bereich sind. „Verbindungen mitnehmen“ steht über den Bereichen und ist immer angekreuzt. Ohne das Kreuz bleiben sie, wo sie sind. Wer aus einem Bereich genommen wird, nimmt die Verbindungen dort wieder mit.
+Eine [Verbindung](help:connections) gehört zu zwei Seiten. Sie liegt mit allem, was an ihr steht, in den Bereichen beider Seiten.
 
-Eine KI nimmt sie mit `add_to_area` ebenso mit, außer mit `connections: false`, und bekommt gesagt, welche es waren. Mehrere Personen gibt sie nacheinander hinein.
+- Wer eine Person oder Organisation in einen Bereich legt, nimmt alle ihre Verbindungen mit. „Verbindungen mitnehmen“ steht unter den Bereichen und ist immer angekreuzt. Ohne den Haken bleiben sie, wo sie sind.
+- Ist die andere Seite nicht im Bereich, ragt die Verbindung hinein: Man sieht, dass es sie gibt und was an ihr steht, aber nicht, zu wem sie führt. Im Graphen endet sie an einem leeren Kreis.
+- Wird jemand herausgenommen, bleibt die Verbindung, solange die andere Seite noch im Bereich ist. Weg ist nur, was über die herausgenommene Person dasteht. Trägt dort wieder jemand etwas zu ihr ein, füllt sich der leere Kreis.
+
+Eine KI nimmt sie mit `add_to_area` ebenso mit, außer mit `connections: false`, und bekommt gesagt, welche es waren.
 
 ## Kategorien
 

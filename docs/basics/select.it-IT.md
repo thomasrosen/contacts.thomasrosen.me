@@ -34,12 +34,12 @@ Comando o Ctrl e A in un documento o campo di testo evidenzia tutto il suo testo
 
 ## Che cosa puoi farne
 
-- Mettere tutto in un’altra area: [foto e file](help:area-files), [inserimenti](help:area-entries), [grafo](help:area-graph)
+- Mettere tutto in un’altra area o toglierlo da una: [foto e file](help:area-files), [inserimenti](help:area-entries), [grafo](help:area-graph)
 - Aprire insieme, collegare o unire persone e organizzazioni
 
 ## Cosa non si può
 
 - Copiare o incollare oggetti selezionati
-- Eliminarne più di uno alla volta o toglierli da un’area
+- Eliminarne più di uno alla volta
 - Selezionare singoli collegamenti. Vanno in un’area insieme alle persone, vedi [Collegamenti nelle aree](help:area-links)
 - Un rettangolo nella vista settimana e giorno del calendario. Lì funziona il clic con Comando o Ctrl

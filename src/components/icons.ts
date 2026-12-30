@@ -91,7 +91,7 @@ import gridViewSvg from '@material-symbols/svg-400/rounded/grid_view.svg?raw'
 import groupSvg from '@material-symbols/svg-400/rounded/group.svg?raw'
 import groupsSvg from '@material-symbols/svg-400/rounded/groups.svg?raw'
 import groupsSvgFill from '@material-symbols/svg-400/rounded/groups-fill.svg?raw'
-import helpSvg from '@material-symbols/svg-400/rounded/help.svg?raw'
+import helpSvgFill from '@material-symbols/svg-400/rounded/help-fill.svg?raw'
 import historySvg from '@material-symbols/svg-400/rounded/history.svg?raw'
 import homeSvg from '@material-symbols/svg-400/rounded/home.svg?raw'
 import idCardSvg from '@material-symbols/svg-400/rounded/id_card.svg?raw'
@@ -252,7 +252,8 @@ export const ChevronsUpDown = /* @__PURE__ */ icon('unfold_more', unfoldMoreSvg)
 export const ChevronUp = /* @__PURE__ */ icon('keyboard_arrow_up', keyboardArrowUpSvg)
 export const Circle = /* @__PURE__ */ icon('radio_button_unchecked', radioButtonUncheckedSvg)
 export const CircleCheck = /* @__PURE__ */ icon('check_circle', checkCircleSvg)
-export const CircleHelp = /* @__PURE__ */ icon('help', helpSvg)
+/** Always filled, with the question mark cut out: the sign of the help everywhere. */
+export const CircleHelp = /* @__PURE__ */ icon('help', helpSvgFill)
 export const CircleOff = /* @__PURE__ */ icon('block', blockSvg)
 export const CircleUser = /* @__PURE__ */ icon('account_circle', accountCircleSvg)
 export const CircleX = /* @__PURE__ */ icon('cancel', cancelSvg, cancelSvgFill)

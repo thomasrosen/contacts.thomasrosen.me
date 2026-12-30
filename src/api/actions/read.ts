@@ -141,7 +141,7 @@ export const reading = [
       const { doc } = c
       if (i.about) thing(c, i.about, 'read')
       if (i.kind === 'link') {
-        const out = page((i.about ? linksOf(doc, i.about) : liveLinks(doc)).filter((l) => (!i.category || l.category === i.category) && nameOf(c, l.from) && nameOf(c, l.to)), i)
+        const out = page((i.about ? linksOf(doc, i.about, true) : liveLinks(doc, true)).filter((l) => (!i.category || l.category === i.category) && nameOf(c, l.from) && nameOf(c, l.to)), i)
         return { ...out, items: out.items.map((l) => link(c, l)) }
       }
       if (i.kind === 'fact') {
