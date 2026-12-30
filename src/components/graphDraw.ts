@@ -87,31 +87,35 @@ function fitText(c: CanvasRenderingContext2D, text: string, max: number): string
   return ''
 }
 
-/**
- * The line around an area: a rectangle with round corners. `tab`: it swells around the name, upwards at the
- * upper line or downwards at the lower one, with curves that leave and meet the line flat, so there is no corner.
- */
-function framePath(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, r: number, tab?: { /** its middle */ cx: number; /** half of its flat part */ hw: number; /** how long each curve is */ run: number; h: number; bottom: boolean }) {
+/** The line around an area: a rectangle with round corners. */
+function framePath(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, r: number) {
   c.beginPath()
   c.moveTo(x0 + r, y0)
-  if (tab && !tab.bottom) {
-    const { cx, hw, run, h } = tab
-    c.lineTo(cx - hw - run, y0)
-    c.bezierCurveTo(cx - hw - run / 2, y0, cx - hw - run / 2, y0 - h, cx - hw, y0 - h)
-    c.lineTo(cx + hw, y0 - h)
-    c.bezierCurveTo(cx + hw + run / 2, y0 - h, cx + hw + run / 2, y0, cx + hw + run, y0)
-  }
   c.arcTo(x1, y0, x1, y1, r)
   c.arcTo(x1, y1, x0, y1, r)
-  if (tab?.bottom) {
-    const { cx, hw, run, h } = tab
-    c.lineTo(cx + hw + run, y1)
-    c.bezierCurveTo(cx + hw + run / 2, y1, cx + hw + run / 2, y1 + h, cx + hw, y1 + h)
-    c.lineTo(cx - hw, y1 + h)
-    c.bezierCurveTo(cx - hw - run / 2, y1 + h, cx - hw - run / 2, y1, cx - hw - run, y1)
-  }
   c.arcTo(x0, y1, x0, y0, r)
   c.arcTo(x0, y0, x1, y0, r)
+  c.closePath()
+}
+
+/**
+ * Where the line of a frame carries the name: it grows thicker there, evenly to both sides of the line, and thin again,
+ * with curves that leave and meet the line flat. `hw`: half of the part that has the full height `h`, `run`: how long each curve is,
+ * `lw`: how thick the line is elsewhere.
+ */
+function swellPath(c: CanvasRenderingContext2D, cx: number, y: number, hw: number, run: number, h: number, lw: number) {
+  const t = lw / 2, u = h / 2, a = cx - hw - run, b = cx + hw + run
+  // the round shoulder next to the name is longer than the hollow at the line
+  const near = run * 0.72, far = run * 0.28
+  c.beginPath()
+  c.moveTo(a, y - t)
+  c.bezierCurveTo(a + far, y - t, cx - hw - near, y - u, cx - hw, y - u)
+  c.lineTo(cx + hw, y - u)
+  c.bezierCurveTo(cx + hw + near, y - u, b - far, y - t, b, y - t)
+  c.lineTo(b, y + t)
+  c.bezierCurveTo(b - far, y + t, cx + hw + near, y + u, cx + hw, y + u)
+  c.lineTo(cx - hw, y + u)
+  c.bezierCurveTo(cx - hw - near, y + u, a + far, y + t, a, y + t)
   c.closePath()
 }
 
@@ -295,33 +299,45 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       if (!f.ground) st.frameRects.push({ area: f.area, x0: fx0, y0: fy0, x1: fx1, y1: fy1 })
       if (fx1 < x0 || fx0 > x1 || fy1 < y0 || fy0 > y1) continue
       const lit = st.dropOn?.area === f.area && !st.dropOn.node
-      // its name stands in the frame, in the middle of the upper line, which swells softly around it: no white below it, no line cut.
-      // It is never wider than the frame, and stands at the lower line when only that one can be seen.
-      const fs = Math.max(13, 12 / k), tabH = fs * 1.5, r = Math.min(10, (fx1 - fx0) / 2, (fy1 - fy0) / 2), room = fx1 - fx0 - 2 * r
+      // its name stands on the line itself, in the middle of the upper one, which grows thicker there so that the name fits into it.
+      // It is never wider than the frame, and stands on the lower line when only that one can be seen.
+      const fs = Math.max(13, 12 / k), high = fs * 1.7, r = Math.min(10, (fx1 - fx0) / 2, (fy1 - fy0) / 2), room = fx1 - fx0 - 2 * r
+      const lw = f.ground ? Math.max(1.5, 1.5 / k) : Math.max(3, 2.5 / k) * (lit ? 2 : 1)
       c.font = `600 ${fs}px ${colors.font}`
-      const name = fitText(c, f.name, room - fs * 0.6), tw = name ? c.measureText(name).width : 0, hw = tw / 2 + fs * 0.1
-      // the curves take the room that is left beside the name; with too little of it the whole line moves out
-      const run = Math.min(tabH * 1.4, (room - 2 * hw) / 2), whole = run < tabH * 0.6
+      // beside the name there is always room for a curve that is still round
+      const name = fitText(c, f.name, room - high * 1.1), tw = name ? c.measureText(name).width : 0, hw = Math.max(0, tw / 2 - fs * 0.1)
+      const run = Math.min(high * 1.05, (room - 2 * hw) / 2)
       // what of the canvas is not below the bars at the top and the bottom
       const seenTop = (BAR_TOP - h / 2 - vy) / k, seenBottom = (h / 2 - BAR_BOTTOM - vy) / k
-      const bottom = fy0 - tabH < seenTop && fy1 + tabH <= seenBottom && fy1 > seenTop
+      const bottom = fy0 - high / 2 < seenTop && fy1 + high / 2 <= seenBottom && fy1 > seenTop
       // in the middle of what can be seen of the line, so in the middle of the frame when all of it can
-      const reach = whole ? hw : run + hw, left = fx0 + r + reach, right = fx1 - r - reach
-      const cx = Math.min(right, Math.max(left, (Math.max(fx0, x0 + m) + Math.min(fx1, x1 - m)) / 2))
-      if (name && whole) framePath(c, fx0, bottom ? fy0 : fy0 - tabH, fx1, bottom ? fy1 + tabH : fy1, r)
-      else framePath(c, fx0, fy0, fx1, fy1, r, name ? { cx, hw, run, h: tabH, bottom } : undefined)
+      const left = fx0 + r + run + hw, right = fx1 - r - run - hw
+      const cx = Math.min(right, Math.max(left, (Math.max(fx0, x0 + m) + Math.min(fx1, x1 - m)) / 2)), cy = bottom ? fy1 : fy0
+      framePath(c, fx0, fy0, fx1, fy1, r)
       c.globalAlpha = f.ground ? (isDark() ? 0.03 : 0.045) : lit ? 0.2 : 0.07
       c.fillStyle = f.color
       c.fill()
       c.globalAlpha = f.ground ? 0.55 : 1
       c.strokeStyle = f.color
-      c.lineWidth = f.ground ? Math.max(1.5, 1.5 / k) : Math.max(3, 2.5 / k) * (lit ? 2 : 1)
+      c.lineWidth = lw
       c.stroke()
       if (name) {
-        c.fillStyle = f.color
+        // the ground's line is pale: below its name the canvas comes first, else the line would show through
+        if (f.ground) {
+          swellPath(c, cx, cy, hw, run, high, lw)
+          c.globalAlpha = 1
+          c.fillStyle = colors.halo
+          c.fill()
+          c.globalAlpha = 0.55
+          c.fillStyle = f.color
+        }
+        swellPath(c, cx, cy, hw, run, high, lw)
+        c.fill()
+        c.globalAlpha = 1
+        c.fillStyle = textOn(f.color)
         c.textAlign = 'center'
         c.textBaseline = 'middle'
-        c.fillText(name, cx, bottom ? fy1 + tabH * 0.42 : fy0 - tabH * 0.42)
+        c.fillText(name, cx, cy + fs * 0.04)
       }
       c.globalAlpha = 1
     }

@@ -77,12 +77,12 @@
         it-IT: Il grafo può mostrare anche eventi e luoghi, collegati a chi partecipa o si trova lì.
     - area: graph
       text:
-        de-DE: Der Name eines Bereichs steht im Rahmen, oben in der Mitte. Ein Bereich nur für dich ist zuerst grau und hat im Graphen keinen eigenen Rahmen mehr.
-        en-GB: The name of an area stands in its frame, in the middle at the top. An area only for you is grey at first and no longer has a frame of its own in the graph.
-        cs-CZ: Název oblasti stojí v rámečku, nahoře uprostřed. Oblast jen pro tebe je zpočátku šedá a v grafu už nemá vlastní rámeček.
-        es-ES: El nombre de un área está en el marco, arriba en el centro. Un área solo para ti es gris al principio y ya no tiene marco propio en el grafo.
-        fr-FR: Le nom d’un espace est dans le cadre, en haut au milieu. Un espace rien que pour toi est gris au départ et n’a plus de cadre à lui dans le graphe.
-        it-IT: Il nome di un’area sta nella cornice, in alto al centro. Un’area solo per te all’inizio è grigia e nel grafo non ha più una cornice propria.
+        de-DE: Der Name eines Bereichs steht auf der Linie seines Rahmens, oben in der Mitte. Die Linie wird dort dicker. Ein Bereich nur für dich ist zuerst grau und hat im Graphen keinen eigenen Rahmen mehr.
+        en-GB: The name of an area stands on the line of its frame, in the middle at the top. The line grows thicker there. An area only for you is grey at first and no longer has a frame of its own in the graph.
+        cs-CZ: Název oblasti stojí na čáře jejího rámečku, nahoře uprostřed. Čára je tam silnější. Oblast jen pro tebe je zpočátku šedá a v grafu už nemá vlastní rámeček.
+        es-ES: El nombre de un área está sobre la línea de su marco, arriba en el centro. Ahí la línea es más gruesa. Un área solo para ti es gris al principio y ya no tiene marco propio en el grafo.
+        fr-FR: Le nom d’un espace est sur la ligne de son cadre, en haut au milieu. La ligne y est plus épaisse. Un espace rien que pour toi est gris au départ et n’a plus de cadre à lui dans le graphe.
+        it-IT: Il nome di un’area sta sulla linea della sua cornice, in alto al centro. Lì la linea è più spessa. Un’area solo per te all’inizio è grigia e nel grafo non ha più una cornice propria.
     - area: general
       text:
         de-DE: 'An jedem Bereich steht, was du dort darfst: lesen, bearbeiten oder moderieren. Bereiche, in denen du nur liest, sind in der Auswahl grau.'
