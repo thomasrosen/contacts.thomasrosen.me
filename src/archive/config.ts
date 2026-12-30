@@ -67,6 +67,11 @@ export type Config = {
   }
   /** who added what lies in the folder: the ID of a person */
   as?: string
+  /**
+   * The areas (src/model/areas) what turns up in the folder goes into. None said: only the own area of `as`, else of
+   * whoever this server is signed in as, so that nobody else sees it before somebody decides so.
+   */
+  areas?: string[]
   /** the model that writes down here what is said in recordings (speech.ts); none: a cloud does it, if there is one */
   speech?: SpeechModel
   /** names that are left out, "*" for anything */

@@ -31,6 +31,7 @@ import { mimeOf } from './mimes'
 import { Pictures } from './pictures'
 import { reach } from './reach'
 import { cloudUrl, withToken } from './sessions'
+import { ownAreaId } from '../model/areas/scope'
 
 /*
  * The start script for an archive: the same server as in the cloud and in the browser
@@ -252,6 +253,15 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
 
   // ---------------------------------------------------------------- what lies in the folder
 
+  // whose folder it is: who is said to have added what lies in it, else whoever this server is signed in as, else its first account
+  const signedIn = local ? undefined : accessTo(cloudUrl(config))
+  const owner = async () => config.as || (signedIn ? (await signedIn.token().catch(() => undefined), signedIn.now?.person) : config.first?.person) || ''
+  /** Where what turns up in the folder goes: the areas that are set, else only the own one of whose folder it is. None: there are no accounts to tell. */
+  const areasOfNew = async () => {
+    if (config.areas?.length) return config.areas
+    const own = ownAreaId(await owner())
+    return own ? [own] : []
+  }
   /** A file nobody knows gets an entry, as if somebody had added it in the app. */
   async function fresh(path: string, { size, sum, hash }: Sums, mtime: number): Promise<string> {
     const name = basename(path).normalize('NFC'), mime = mimeOf(name), at = join(folder, path), id = uid((x) => !!book.library.entry(x))
@@ -261,7 +271,8 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
     const { props, exif, w, h } = plain ? { props: {}, exif: [], w: undefined, h: undefined } : await readFileInfo(new File([data ?? (await openAsBlob(at))], name, { type: mime, lastModified: mtime }))
     // as with everything that is added: asked, not taken for sure
     const maybeBy = config.as && hasPicture(what) ? { maybeBy: [config.as] } : {}
-    const body: MediaCreate = { by: config.as ?? '', at: Date.now(), name, mime, size, hash, w, h, props: { ...props, ...(sum === hash ? {} : { sum }), ...maybeBy }, links: [], exif, ...(plain ? { text: decode(new Uint8Array(data!)) } : {}) }
+    const areas = await areasOfNew()
+    const body: MediaCreate = { by: config.as ?? '', at: Date.now(), name, mime, size, hash, w, h, props: { ...props, ...(sum === hash ? {} : { sum }), ...maybeBy, ...(areas.length ? { areas } : {}) }, links: [], exif, ...(plain ? { text: decode(new Uint8Array(data!)) } : {}) }
     const { entry } = (await (await ask(`/media/${id}`, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } })).json()) as { entry: Media }
     if (!plain) {
       // where it is has to be known before it is said that it is here

@@ -14,6 +14,13 @@ import { lastMail, leave, nowSignedIn, type Login } from '@/model/door'
 import { displayName, getThing } from '@/model/ops'
 import { remember, signInTo, strip, type Known } from '@/model/servers'
 import { useApp } from '@/context'
+import { useDocVersion } from '@/hooks/useY'
+import { areaName } from '@/model/areaNames'
+import { ownArea } from '@/model/areas/files'
+import { areasIn } from '@/model/areas/list'
+import { mayWrite } from '@/model/areas/rights'
+import { RightIcon } from './AreaLine'
+import { AreaSign } from './AreaSign'
 import { ChoiceRow, SettingRow, SwitchRow } from './calendar/setting-row'
 import { AddRow, Group } from './Grouped'
 import { ListRow, RowText } from './ListRow'
@@ -42,7 +49,7 @@ const About = ({ children }: { children: ReactNode }) => <p className="px-3 py-2
 const field = 'h-9 min-w-0 flex-1 text-base md:text-sm'
 
 type R2 = { account: string; bucket: string; key: string; secret: string; endpoint?: string }
-type Form = { files: 'here' | 'cloud'; folder: string; database: 'cloud' | 'local'; /** the account at the cloud */ cloudMail: string; cloudPassword: string; name: string; /** the first account of this server */ mail: string; password: string; /** 'here', 'all' or one of the addresses of this computer */ host: string; kind: 'archive' | 'relay'; copies: string; r2On: boolean; r2: R2; port: string; ignore: string; apps: string; as: string; cert: string; key: string; deletes: boolean; /** only videos */ deletesVideos: boolean; /** the model that writes down what is said; '': none; undefined: as it is, it can also be changed under "KI" */ speech?: string }
+type Form = { files: 'here' | 'cloud'; folder: string; database: 'cloud' | 'local'; /** the account at the cloud */ cloudMail: string; cloudPassword: string; name: string; /** the first account of this server */ mail: string; password: string; /** 'here', 'all' or one of the addresses of this computer */ host: string; kind: 'archive' | 'relay'; copies: string; r2On: boolean; r2: R2; port: string; ignore: string; apps: string; as: string; cert: string; key: string; deletes: boolean; /** only videos */ deletesVideos: boolean; /** the model that writes down what is said; '': none; undefined: as it is, it can also be changed under "KI" */ speech?: string; /** where what turns up in the folder goes; none: one's own area */ areas: string[] }
 const formOf = ({ settings, report: r }: DesktopState): Form => ({
   files: settings.server ? 'here' : 'cloud',
   folder: r?.folder ?? '',
@@ -61,6 +68,7 @@ const formOf = ({ settings, report: r }: DesktopState): Form => ({
   ignore: (r?.config?.ignore ?? []).join(', '),
   apps: (r?.config?.apps ?? []).join(', '),
   as: r?.config?.as ?? '',
+  areas: r?.config?.areas ?? [],
   cert: r?.config?.https?.cert ?? '',
   key: r?.config?.https?.key ?? '',
   deletes: !!r?.config?.deletes,
@@ -73,6 +81,26 @@ const TextRow = ({ label, value, onChange, ...more }: { label: string; value: st
     <Input autoComplete="off" autoCapitalize="none" spellCheck={false} aria-label={label} className={field} value={value} onChange={(e) => onChange(e.target.value)} {...more} />
   </SettingRow>
 )
+
+/** Where what turns up in the folder goes: only one's own area, until others are ticked. Nothing where there are no areas to choose from. */
+function FolderAreas({ form, set }: { form: Form; set: (more: Partial<Form>) => void }) {
+  const { doc, user } = useApp()
+  useDocVersion(doc)
+  // one's own area is there from now on: it is the first choice
+  useEffect(() => void ownArea(doc, user), [doc, user])
+  const own = ownArea(doc, user, false), all = areasIn(doc).filter((a) => mayWrite(doc, a.id) || form.areas.includes(a.id))
+  if (!own || all.length < 2) return null
+  const now = form.areas.length ? form.areas : [own]
+  return (
+    <Group title={tr('desktop.folder-areas')}>
+      {all.map((a) => {
+        const on = now.includes(a.id)
+        return <SwitchRow key={a.id} icon={<AreaSign colors={[a.color]} size="md" />} label={areaName(doc, a, user)} extra={a.right && <RightIcon right={a.right} />} checked={on} disabled={on && now.length < 2} onChange={(next) => set({ areas: next ? [...now, a.id] : now.filter((x) => x !== a.id) })} />
+      })}
+      <About>{tr('desktop.folder-areas-about')}</About>
+    </Group>
+  )
+}
 
 /** What it does with originals, and where it puts them. */
 function Role({ form, set, stored }: { form: Form; set: (more: Partial<Form>) => void; /** there is a secret already */ stored: boolean }) {
@@ -301,7 +329,7 @@ function DesktopForm({ state, first, who, between, onDone }: { state: DesktopSta
         ...(main ? { cloud: main.url || location.origin } : {}),
         ...(login ? { 'cloud-mail': login.mail, 'cloud-password': login.password } : {}),
         // an older server does not say them
-        ...(!first && r?.config ? { as: form.as, ignore: listOf(form.ignore), apps: [...new Set([location.origin, ...listOf(form.apps)])], https: form.cert ? { cert: form.cert, key: form.key } : null, 'delete-in-cloud': form.deletes ? 'true' : form.deletesVideos ? 'videos' : 'false' } : {}),
+        ...(!first && r?.config ? { as: form.as, areas: form.areas, ignore: listOf(form.ignore), apps: [...new Set([location.origin, ...listOf(form.apps)])], https: form.cert ? { cert: form.cert, key: form.key } : null, 'delete-in-cloud': form.deletes ? 'true' : form.deletesVideos ? 'videos' : 'false' } : {}),
         ...(r?.speech && form.speech !== undefined ? { speech: form.speech } : {}),
       }
       const why = await desktop!.setServer(change)
@@ -404,6 +432,7 @@ function DesktopForm({ state, first, who, between, onDone }: { state: DesktopSta
           <>
             <Role form={form} set={set} stored={!!r?.config?.r2} />
             {!first && r?.speech && <SpeechChoice chosen={form.speech ?? r.speech.model ?? ''} speech={r.speech} onChange={(speech) => set({ speech: speech === (r.speech!.model ?? '') ? undefined : speech })} />}
+            {!first && r?.config && form.kind === 'archive' && <FolderAreas form={form} set={set} />}
             {!first && r?.config && <Advanced form={form} set={set} local={local && !linkedOf(state)?.some((x) => x.url === r.cloud)} running={r.state === 'running'} />}
           </>
         )}
