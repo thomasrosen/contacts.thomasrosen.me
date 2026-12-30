@@ -1,5 +1,6 @@
 import type * as Y from 'yjs'
 import { Plus } from '@/components/icons'
+import { areaName } from '@/model/areaNames'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { sayNote } from '@/hooks/useAreas'
@@ -11,7 +12,7 @@ import { mayWrite } from '@/model/areas/rights'
 import { NotYours } from '@/model/areas/takeOut'
 import { addThingToArea, addToArea, areasOf, areasOfEntry, displayName, getThing, mayTakeOutOf, mayTakeThingOutOf, takeOutOfArea, takeThingOutOfArea } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
-import { areaName, openAreas } from './Areas'
+import { openAreas } from './Areas'
 import { AreaSign } from './AreaSign'
 
 /*

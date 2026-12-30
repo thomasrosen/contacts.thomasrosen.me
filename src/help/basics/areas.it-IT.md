@@ -16,6 +16,8 @@ Ogni persona esiste una volta sola. Ma chi non vede nulla di inserito su di lei 
 
 Come un singolo inserimento arriva in un’altra area: [Inserimenti nelle aree](help:area-entries).
 
+Mostrare solo un’area: tocca “Aree” nel campo di ricerca e scegline una, oppure scrivi “nell’area Famiglia”. Vale in ogni vista. Nel grafo: [Aree nel grafo](help:area-graph).
+
 ## Ruoli
 
 | Ruolo | Può |

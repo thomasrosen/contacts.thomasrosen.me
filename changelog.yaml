@@ -82,7 +82,7 @@
         es-ES: Una anotación en varias áreas sigue siendo una sola. Lo nuevo sobre alguien va a todas las áreas en las que ya está la persona.
         fr-FR: Une saisie dans plusieurs espaces reste une seule saisie. Les nouveautés sur une personne vont dans tous les espaces où elle figure déjà.
         it-IT: Un inserimento in più aree resta un solo inserimento. Le novità su qualcuno vanno in tutte le aree in cui la persona è già presente.
-    - area: contacts
+    - area: graph
       text:
         de-DE: In Graph, Stammbaum und Organigramm wählst du mit der Maus mehrere aus, indem du ein Rechteck ziehst, auf der Karte mit der Umschalttaste. Ihr Menü legt alle in einen Bereich oder in einen neuen.
         en-GB: In graph, family tree and org chart you select several with the mouse by dragging a rectangle, on the map with Shift. Their menu puts all of them into an area or into a new one.
@@ -90,7 +90,7 @@
         es-ES: En el grafo, el árbol genealógico y el organigrama seleccionas varias cosas con el ratón arrastrando un rectángulo, en el mapa con Mayúsculas. Su menú las pone todas en un área o en una nueva.
         fr-FR: Dans le graphe, l’arbre généalogique et l’organigramme, tu sélectionnes plusieurs éléments à la souris en traçant un rectangle, sur la carte avec Maj. Leur menu les met tous dans un espace ou dans un nouveau.
         it-IT: Nel grafo, nell’albero genealogico e nell’organigramma selezioni più elementi con il mouse trascinando un rettangolo, sulla mappa con Maiusc. Il loro menu li mette tutti in un’area o in una nuova.
-    - area: contacts
+    - area: graph
       text:
         de-DE: Der Graph zeigt jeden Bereich als Rahmen in seiner Farbe. Unter „Darstellung“ schaltest du Bereiche einzeln aus und ein.
         en-GB: The graph shows every area as a frame in its colour. Under “View Options” you switch areas off and on one by one.
@@ -98,6 +98,14 @@
         es-ES: El grafo muestra cada área como un marco de su color. En “Visualización” desactivas y activas las áreas una a una.
         fr-FR: Le graphe montre chaque espace comme un cadre de sa couleur. Sous « Options d’affichage », tu désactives et réactives les espaces un par un.
         it-IT: Il grafo mostra ogni area come una cornice del suo colore. In “Opzioni di visualizzazione” disattivi e riattivi le aree una per una.
+    - area: search
+      text:
+        de-DE: Im Suchfeld zeigst du nur einen Bereich. Wähle ihn unter „Bereiche“ oder tippe „im Bereich Familie“.
+        en-GB: At the search field you show only one area. Choose it under “Areas” or type “in area Family”.
+        cs-CZ: Ve vyhledávacím poli zobrazíš jen jednu oblast. Vyber ji pod „Oblasti“ nebo napiš „v oblasti Rodina“.
+        es-ES: En el campo de búsqueda muestras solo un área. Elígela en “Áreas” o escribe “en el área Familia”.
+        fr-FR: Dans le champ de recherche, tu n’affiches qu’un espace. Choisis-le sous « Espaces » ou écris « dans l’espace Famille ».
+        it-IT: Nel campo di ricerca mostri solo un’area. Sceglila sotto “Aree” o scrivi “nell’area Famiglia”.
     - area: general
       text:
         de-DE: Die Hilfe erklärt Bereiche und Rollen. Das kleine Fragezeichen bei den Rollen führt dorthin.

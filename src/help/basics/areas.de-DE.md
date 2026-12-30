@@ -16,6 +16,8 @@ Jede Person gibt es nur einmal. Wer aber keinen Eintrag über sie sieht, findet 
 
 Wie ein einzelner Eintrag in einen weiteren Bereich kommt: [Einträge in Bereichen](help:area-entries).
 
+Nur einen Bereich zeigen: Im Suchfeld „Bereiche“ antippen und einen wählen, oder „im Bereich Familie“ tippen. Das gilt in jeder Ansicht. Im Graphen: [Bereiche im Graphen](help:area-graph).
+
 ## Rollen
 
 | Rolle | Kann |

@@ -58,7 +58,7 @@ const longest = (all: string[]) => (words: string[]) => {
   for (let n = words.length; n > 0; n--) if (all.includes(words.slice(0, n).join(' '))) return n
   return 0
 }
-const known: Known = { who: longest(PEOPLE), place: longest(PLACES), label: () => 0, relations: new Map() }
+const known: Known = { who: longest(PEOPLE), place: longest(PLACES), label: () => 0, area: () => 0, relations: new Map() }
 /** A Sunday. */
 const TODAY = new Date(2026, 11, 27, 12)
 const reader = async () => {

@@ -5,7 +5,7 @@ import { readSearch, type Known } from '@/model/searchRules'
 
 /* What is typed, and what it means in the formal version: the examples of the plan, in both languages. */
 
-const PEOPLE = ['anna', 'anna becker', 'ben', 'clara', 'stadtchor', 'jo'], PLACES = ['berlin', 'hamburg', 'köln', 'koln', 'bayern', 'deutschland', 'germany', 'new york', 'baden-wurttemberg'], LABELS = ['freunde', 'enge freunde', 'reise']
+const PEOPLE = ['anna', 'anna becker', 'ben', 'clara', 'stadtchor', 'jo'], PLACES = ['berlin', 'hamburg', 'köln', 'koln', 'bayern', 'deutschland', 'germany', 'new york', 'baden-wurttemberg'], LABELS = ['freunde', 'enge freunde', 'reise'], AREAS = ['familie', 'stadtchor', 'mein bereich']
 const longest = (all: string[]) => (words: string[], begun: boolean) => {
   for (let n = words.length; n > 0; n--) {
     const x = words.slice(0, n).join(' ')
@@ -13,7 +13,7 @@ const longest = (all: string[]) => (words: string[], begun: boolean) => {
   }
   return 0
 }
-const known: Known = { who: longest(PEOPLE), place: longest(PLACES), label: longest(LABELS), relations: new Map([['mitglied von', 'ist Mitglied von'], ['ist mitglied von', 'ist Mitglied von'], ['arbeitet bei', 'arbeitet bei'], ['member of', 'ist Mitglied von']]) }
+const known: Known = { who: longest(PEOPLE), place: longest(PLACES), label: longest(LABELS), area: longest(AREAS), relations: new Map([['mitglied von', 'ist Mitglied von'], ['ist mitglied von', 'ist Mitglied von'], ['arbeitet bei', 'arbeitet bei'], ['member of', 'ist Mitglied von']]) }
 /** A Sunday. */
 const TODAY = new Date(2026, 11, 27, 12)
 const read = (text: string) => {
@@ -36,6 +36,14 @@ const EXAMPLES: Record<string, string> = {
   'H&M': 'H&M',
   'Baden-Württemberg': 'Baden-Württemberg',
   '0171 234567': '"0171 234567"',
+  // areas of the address book
+  'im Bereich Familie': 'area:"Familie"',
+  'Personen im Bereich Familie': 'kind:person area:"Familie"',
+  'Bereich Stadtchor oder Familie': 'area:"Stadtchor"|"Familie"',
+  'in area Mein Bereich': 'area:"Mein Bereich"',
+  'area:"Familie" Berlin': 'area:"Familie" Berlin',
+  // no area is called so: words
+  'Bereich Garten': 'Bereich Garten',
   // kinds
   'Fotos': 'kind:photo',
   'photos and videos': 'kind:photo|video',

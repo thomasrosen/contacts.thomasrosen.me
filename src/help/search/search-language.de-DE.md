@@ -27,6 +27,7 @@ Jeder Satz im Suchfeld wird in diese Schreibweise übersetzt. Du kannst sie auch
 | `age:` | Alter | `age:20..30`, `age:>65` |
 | `size:` `length:` | Größe, Dauer | `size:>5mb`, `length:<30s` |
 | `label:` | Kategorie | `label:"Verein"` |
+| `area:` | Bereich, mit Name oder ID | `area:"Familie"` |
 | `color:` | Farbe | `color:ffcc00` |
 | `format:` | Dateiendung | `format:"pdf"` |
 | `is:` | Zustand | `is:core`, `is:trash`, `is:unassigned` |

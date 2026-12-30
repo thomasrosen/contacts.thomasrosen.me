@@ -27,6 +27,7 @@ Cada frase del campo de búsqueda se traduce a esta notación. También puedes e
 | `age:` | edad | `age:20..30`, `age:>65` |
 | `size:` `length:` | tamaño, duración | `size:>5mb`, `length:<30s` |
 | `label:` | categoría | `label:"Club"` |
+| `area:` | área, por nombre o ID | `area:"Familia"` |
 | `color:` | color | `color:ffcc00` |
 | `format:` | extensión | `format:"pdf"` |
 | `is:` | estado | `is:core`, `is:trash`, `is:unassigned` |

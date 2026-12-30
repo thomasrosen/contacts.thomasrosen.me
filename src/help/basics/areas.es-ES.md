@@ -16,6 +16,8 @@ Cada persona existe una sola vez. Pero quien no ve ninguna anotación sobre ella
 
 Cómo llega una sola anotación a otra área: [Anotaciones en áreas](help:area-entries).
 
+Mostrar solo un área: toca “Áreas” en el campo de búsqueda y elige una, o escribe “en el área Familia”. Vale en todas las vistas. En el grafo: [Áreas en el grafo](help:area-graph).
+
 ## Roles
 
 | Rol | Puede |

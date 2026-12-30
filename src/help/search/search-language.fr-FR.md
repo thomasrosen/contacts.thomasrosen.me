@@ -27,6 +27,7 @@ Chaque phrase dans le champ de recherche est traduite dans cette écriture. Tu p
 | `age:` | âge | `age:20..30`, `age:>65` |
 | `size:` `length:` | taille, durée | `size:>5mb`, `length:<30s` |
 | `label:` | catégorie | `label:"Club"` |
+| `area:` | espace, par nom ou ID | `area:"Famille"` |
 | `color:` | couleur | `color:ffcc00` |
 | `format:` | extension | `format:"pdf"` |
 | `is:` | état | `is:core`, `is:trash`, `is:unassigned` |

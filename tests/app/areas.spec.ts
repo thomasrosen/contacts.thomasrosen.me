@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { areasIn, createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
-import { addProp, areasOf, getThing, propsOf } from '@/model/ops'
+import { addProp, addThingToArea, areasOf, getThing, propsOf } from '@/model/ops'
 import { expect, newName, newPerson, openApp, test } from './app'
 import { account, device, tokenOf } from './server'
 
@@ -142,4 +142,30 @@ test('Im Graphen durch Ziehen auswählen und das Ausgewählte in einen neuen Ber
       return there
     }, { timeout: 20_000 })
     .toEqual([true, true, 1])
+})
+
+test('Im Suchfeld nur einen Bereich zeigen: gewählt oder getippt', async ({ page }) => {
+  test.setTimeout(90_000)
+  const mira = await newPerson('Mira'), ben = await newPerson('Ben'), name = `Chor ${newName()}`
+  const d = await device()
+  addThingToArea(d.doc, mira.id, getThing(d.doc, mira.id)!, createArea(d.doc, mira.id, { name }))
+  await d.close()
+  await openApp(page, mira.id, { view: 'contacts' })
+  const field = page.getByPlaceholder('Suchen').last()
+  await expect(page.getByText(ben.name).first()).toBeVisible()
+  await field.click()
+  await page.locator('[data-find]', { hasText: 'Bereiche' }).click()
+  await page.locator('[data-find]', { hasText: name }).click()
+  await expect(page.getByRole('button', { name: `im Bereich ${name} entfernen` })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText(ben.name)).toHaveCount(0)
+  await expect(page.getByText(mira.name).first()).toBeVisible()
+  // without it everybody is back, and the same as a sentence
+  await page.getByRole('button', { name: `im Bereich ${name} entfernen` }).click()
+  await expect(page.getByText(ben.name).first()).toBeVisible()
+  await field.fill(`im Bereich ${name}`)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: `im Bereich ${name} entfernen` })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText(ben.name)).toHaveCount(0)
 })

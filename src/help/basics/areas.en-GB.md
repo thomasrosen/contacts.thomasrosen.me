@@ -16,6 +16,8 @@ Every person exists only once. But whoever sees no entry about them finds them i
 
 How a single entry gets into a further area: [Entries in Areas](help:area-entries).
 
+Showing only one area: tap “Areas” at the search field and choose one, or type “in area Family”. This holds in every view. In the graph: [Areas in the Graph](help:area-graph).
+
 ## Roles
 
 | Role | Can |

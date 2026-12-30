@@ -27,6 +27,7 @@ Každá věta ve vyhledávacím poli se překládá do tohoto zápisu. Můžeš 
 | `age:` | věk | `age:20..30`, `age:>65` |
 | `size:` `length:` | velikost, délka | `size:>5mb`, `length:<30s` |
 | `label:` | kategorie | `label:"Club"` |
+| `area:` | oblast, názvem nebo ID | `area:"Rodina"` |
 | `color:` | barva | `color:ffcc00` |
 | `format:` | přípona | `format:"pdf"` |
 | `is:` | stav | `is:core`, `is:trash`, `is:unassigned` |

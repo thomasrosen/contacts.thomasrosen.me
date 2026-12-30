@@ -27,6 +27,7 @@ Every sentence in the search field is translated into this notation. You can als
 | `age:` | age | `age:20..30`, `age:>65` |
 | `size:` `length:` | size, duration | `size:>5mb`, `length:<30s` |
 | `label:` | label | `label:"Club"` |
+| `area:` | area, by name or ID | `area:"Family"` |
 | `color:` | colour | `color:ffcc00` |
 | `format:` | file extension | `format:"pdf"` |
 | `is:` | state | `is:core`, `is:trash`, `is:unassigned` |

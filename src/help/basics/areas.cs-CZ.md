@@ -16,6 +16,8 @@ Každá osoba existuje jen jednou. Kdo o ní ale nevidí žádný záznam, nenaj
 
 Jak se jednotlivý záznam dostane do další oblasti: [Záznamy v oblastech](help:area-entries).
 
+Zobrazit jen jednu oblast: ve vyhledávacím poli klepni na „Oblasti“ a jednu vyber, nebo napiš „v oblasti Rodina“. Platí to v každém zobrazení. V grafu: [Oblasti v grafu](help:area-graph).
+
 ## Role
 
 | Role | Může |

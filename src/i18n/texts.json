@@ -20310,6 +20310,14 @@
       "fr-FR": "{a} à {b} ans",
       "it-IT": "{a}-{b} anni"
     },
+    "searchSays.area": {
+      "de-DE": "im Bereich {x}",
+      "en-GB": "in area {x}",
+      "cs-CZ": "v oblasti {x}",
+      "es-ES": "en el área {x}",
+      "fr-FR": "dans l’espace {x}",
+      "it-IT": "nell’area {x}"
+    },
     "searchSays.at-time": {
       "de-DE": "{day} {time} Uhr",
       "en-GB": "{day} {time}",
@@ -20749,6 +20757,14 @@
       "es-ES": "y, e, &",
       "fr-FR": "et, &",
       "it-IT": "e, ed, &"
+    },
+    "searchWords.area": {
+      "de-DE": "bereich, im bereich, in bereich, aus bereich, aus dem bereich, in dem bereich",
+      "en-GB": "area, in area, in the area, from area, from the area",
+      "cs-CZ": "oblast, v oblasti, z oblasti",
+      "es-ES": "área, en el área, del área",
+      "fr-FR": "espace, dans l’espace, de l’espace",
+      "it-IT": "area, nell’area, dell’area"
     },
     "searchWords.around": {
       "de-DE": "um, im umkreis von, rund um, von, entfernt von, um herum",

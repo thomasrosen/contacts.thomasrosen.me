@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import type * as Y from 'yjs'
 import { create } from 'zustand'
 import { ChevronDown, ChevronLeft, ChevronRight, Eye, Pencil, Plus, Shield, X } from '@/components/icons'
 import { Button } from '@/components/ui/button'
@@ -9,7 +8,8 @@ import { chooseWorking, working } from '@/hooks/useAreas'
 import { useDocVersion } from '@/hooks/useY'
 import { tr, type Key } from '@/i18n'
 import { cn } from '@/lib/utils'
-import { AREA_COLORS, areaInfo, areasIn, changeArea, createArea, nameIn, ownerOf, setMember, type AreaInfo, type Member } from '@/model/areas/list'
+import { areaName } from '@/model/areaNames'
+import { AREA_COLORS, areaInfo, areasIn, changeArea, createArea, ownerOf, setMember, type Member } from '@/model/areas/list'
 import { mayWrite } from '@/model/areas/rights'
 import { atLeast, MAIN, RIGHTS, type Right } from '@/model/areas/scope'
 import { addThingToArea, areasOf, countByKind, displayName, getThing, liveThings } from '@/model/ops'
@@ -47,14 +47,6 @@ function Role({ right, className }: { right: Right; className?: string }) {
 }
 
 /** What an area is called: its name, or the words the app has for the first one and for one's own. */
-export function areaName(doc: Y.Doc, a: Pick<AreaInfo, 'id' | 'name'> & Partial<Pick<AreaInfo, 'names'>>, me: string): string {
-  if (a.name) return nameIn(a)
-  if (a.id === MAIN) return tr('areas.first')
-  const owner = ownerOf(a.id)
-  if (!owner) return tr('areas.unnamed')
-  return owner === me ? tr('areas.own') : tr('areas.own-of', { name: displayName(getThing(doc, owner)) })
-}
-
 /** `page`: an area (its id), 'new', or nothing for the list. `add`: what a new area gets right away (ids of things). */
 const useOpen = create<{ open: boolean; page?: string; add?: string[] }>(() => ({ open: false }))
 export const openAreas = (page?: string, add?: string[]) => useOpen.setState({ open: true, page, add })

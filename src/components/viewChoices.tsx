@@ -13,12 +13,15 @@ import { labelId } from '@/model/mediaLabels'
 import { useLabelCounts } from '@/model/mediaMany'
 import { files as allFiles, notes, recipes } from '@/model/documents'
 import { hasAll, library, useMediaVersion } from '@/model/mediaStore'
-import { liveCategories, liveThings } from '@/model/ops'
+import { areaName } from '@/model/areaNames'
+import { areasIn } from '@/model/areas/list'
+import { areasOf, liveCategories, liveThings } from '@/model/ops'
 import { livePlaces, orgCategories } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { tokenFor } from '@/model/search'
 import type { SearchKind } from '@/model/searchLanguage'
 import { KIND_NAMES } from '@/model/searchSays'
+import { AreaSign } from './AreaSign'
 import { LABELS, withoutTag, type Choice, type Entry } from './Choices'
 import { LinkMark, Mark } from './Mark'
 
@@ -58,14 +61,29 @@ export function useViewChoices(): Entry[] {
   const on = useMemo(() => (ofMedia ? possibleOnMedia(doc, files) : null), [doc, files, ofMedia])
   const mediaLabels = useLabelCounts(doc, useCallback(() => files, [files]), files !== NONE && !trash && here !== 'recipes' && here !== 'notes')
 
+  // the areas of the address book that have something in them, when there are several
+  const areas = useMemo(() => {
+    const mine = areasIn(doc), full = new Set<string>()
+    if (mine.length > 1) for (const [, t] of liveThings(doc)) for (const a of areasOf(t)) full.add(a)
+    return full.size > 1 ? mine.filter((a) => full.has(a.id)) : []
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, version])
+
   const add = (t: Token) => () => setFilter({ ...addToken(filter, t), query: withoutTag(filter.query) })
   const has = (t: Token) => tokens.some((x) => x.k === t.k && x.id === t.id)
   const kind = (id: string, label: string, icon: ReactNode, n?: number): Entry[] => (has({ k: 'kind', id }) ? [] : [{ key: id, label, icon, n, onPick: add({ k: 'kind', id }) }])
   const out: Entry[] = []
+  /** Only this area: one at a time. Photos and files do not know areas yet. */
+  const inAreas = (): Entry[] => {
+    const isArea = (t: Token) => t.k === 'query' && /^area:\S+$/.test(t.id)
+    const list = areas.map((a) => ({ a, t: tokenFor(doc, { key: 'area', values: [a.id] }) })).filter(({ t }) => !has(t))
+    if (ofMedia || !list.length) return []
+    return [{ key: 'areas', label: tr('areas.title'), icon: <AreaSign colors={areas.slice(0, 3).map((a) => a.color)} size="md" />, list: list.map(({ a, t }) => ({ key: a.id, label: areaName(doc, a), icon: <AreaSign colors={[a.color]} size="md" />, onPick: () => setFilter({ ...addToken({ ...filter, tokens: tokens.filter((x) => !isArea(x)) }, t), query: withoutTag(filter.query) }) })) }]
+  }
 
   if (here === 'search') {
     const there: Partial<Record<SearchKind, boolean>> = { person: !!liveThings(doc, KIND.person).length, org: !!liveThings(doc, KIND.org).length, place: !!livePlaces(doc).length, photo: library().live.some(isPhoto), document: library().live.some(isDocument), event: !!liveThings(doc, KIND.event).length, fact: !!liveFacts(doc).length, topic: !!topics(doc).length }
-    return KINDS.filter(([k]) => there[k]).map(([k, icon]) => ({ key: k, label: KIND_NAMES[k], icon, onPick: add(tokenFor(doc, { key: 'kind', values: [k] })) }))
+    return [...KINDS.filter(([k]) => there[k]).map(([k, icon]) => ({ key: k, label: KIND_NAMES[k], icon, onPick: add(tokenFor(doc, { key: 'kind', values: [k] })) })), ...inAreas()]
   }
 
   // the graph has organisations only when they are switched on, or asked for
@@ -87,6 +105,8 @@ export function useViewChoices(): Entry[] {
     .filter((c) => labels.get(c.id) && !(here === 'recipes' && c.guide === 'recipe') && !has({ k: 'orgCategory', id: c.id }))
     .map((c) => ({ key: c.id, label: c.label, icon: <Mark mark={c.mark} className="text-base text-foreground" />, n: labels.get(c.id), onPick: add({ k: 'orgCategory', id: c.id }) }))
   if (listed.length) out.push({ key: LABELS, label: tr('common.labels'), icon: <Tag />, list: listed })
+
+  out.push(...inAreas())
 
   if (can('links') && things?.links.size) {
     const list = liveCategories(doc).filter((c) => things.links.has(c.id)).map((c): Choice => ({ key: c.id, label: c.label, icon: <LinkMark c={c} />, n: things.links.get(c.id), onPick: () => setFilter({ ...filter, categories: [...categories, c.id] }) }))

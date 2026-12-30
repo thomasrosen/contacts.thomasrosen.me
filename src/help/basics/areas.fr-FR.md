@@ -16,6 +16,8 @@ Chaque personne n’existe qu’une fois. Mais qui ne voit aucune saisie à son 
 
 Comment une seule saisie arrive dans un autre espace : [Saisies dans les espaces](help:area-entries).
 
+N’afficher qu’un espace : touche « Espaces » dans le champ de recherche et choisis-en un, ou écris « dans l’espace Famille ». Cela vaut dans chaque vue. Dans le graphe : [Espaces dans le graphe](help:area-graph).
+
 ## Rôles
 
 | Rôle | Peut |
