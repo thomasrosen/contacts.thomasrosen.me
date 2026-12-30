@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/input-group"
 import { ChevronDown, X, Check } from "@/components/icons"
 import { useCollisionPadding } from "@/lib/safeArea"
+import { useMenuHome } from "@/lib/topLayer"
 
 const Combobox = ComboboxPrimitive.Root
 
@@ -102,7 +103,7 @@ function ComboboxContent({
     "side" | "align" | "sideOffset" | "alignOffset" | "anchor"
   >) {
   return (
-    <ComboboxPrimitive.Portal>
+    <ComboboxPrimitive.Portal container={useMenuHome()}>
       <ComboboxPrimitive.Positioner
         collisionPadding={useCollisionPadding()}
         side={side}

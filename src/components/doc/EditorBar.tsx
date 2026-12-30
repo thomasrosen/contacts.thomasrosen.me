@@ -89,7 +89,7 @@ export function EditorBar({ view, over, children }: { view: RefObject<EditorView
           // the text keeps its cursor and the keyboard stays
           onPointerDown={(e) => e.preventDefault()}
           onMouseDown={(e) => e.preventDefault()}
-          className="fixed top-0 left-0 z-60 h-13 scroll-mb-(--edge-b) items-stretch px-1.5"
+          className="fixed top-0 left-0 z-60 h-13 scroll-mb-(--bar-room) items-stretch px-1.5"
         >
           {children}
         </GlassGroup>,

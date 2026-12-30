@@ -56,7 +56,8 @@ export function watchSeen() {
       root.style.setProperty('--seen-t', `${s.top}px`)
       root.style.setProperty('--seen-h', `${s.bottom - s.top}px`)
       root.style.setProperty('--seen-b', '0px')
-    } else if (keys) for (const name of ['--seen-t', '--seen-h', '--seen-b']) root.style.removeProperty(name)
+      root.style.setProperty('--seen-bar', '0px')
+    } else if (keys) for (const name of ['--seen-t', '--seen-h', '--seen-b', '--seen-bar']) root.style.removeProperty(name)
     if (s.keys !== keys) {
       keys = s.keys
       listeners.forEach((fn) => fn())

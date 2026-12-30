@@ -4,28 +4,32 @@ import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { GlassButton } from './glass/GlassButton'
 import { roundButton } from './MainViewSwitch'
+import { TopFade } from './TopFade'
 
 /**
  * A big dialog in the style of iOS sheets (Mail, Shortcuts): a header with round buttons left and
- * right and a title in the middle, the content scrolling below. Full screen on phones.
+ * right and a title in the middle, the content scrolling below. Full screen on phones, where what scrolls
+ * goes on under the search; `foot`: something stands below what scrolls, so all of it ends above the search.
  */
-export function SheetDialog({ open = true, onOpenChange, label, className, children }: { open?: boolean; onOpenChange: (open: boolean) => void; label: string; className?: string; children: ReactNode }) {
+export function SheetDialog({ open = true, onOpenChange, label, foot, className, children }: { open?: boolean; onOpenChange: (open: boolean) => void; label: string; foot?: boolean; className?: string; children: ReactNode }) {
   const { compact } = useApp()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
         data-full={compact ? '' : undefined}
+        data-foot={foot ? '' : undefined}
         className={cn(
-          'flex gap-0 overflow-hidden bg-muted p-0',
+          'flex gap-0 overflow-hidden bg-muted p-0 [--ground:var(--muted)]',
           compact
-            ? 'top-(--seen-t) left-0 h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 rounded-none pt-[env(safe-area-inset-top)] pb-(--safe-b) ring-0 sm:max-w-none'
+            ? 'top-(--seen-t) bottom-0 left-0 max-h-none w-screen max-w-none translate-x-0 translate-y-0 rounded-none pt-[env(safe-area-inset-top)] ring-0 sm:max-w-none'
             : 'h-[min(860px,var(--free-h))] sm:max-w-lg',
           !compact && className,
         )}
       >
         <DialogTitle className="sr-only">{label}</DialogTitle>
         {children}
+        {compact && !foot && <TopFade from="bottom" className="z-9 h-(--bar-room)" />}
       </DialogContent>
     </Dialog>
   )

@@ -6,7 +6,7 @@ see: search-language, labels
 ---
 # How the Search Works
 
-One field searches everything: names, fields, notes, facts, events, places, photos, files and what is in them. Also without internet. Typing mistakes don’t matter.
+One field searches everything: names, fields, notes, facts, events, places, photos, files and what is in them. Also without internet. Typing mistakes don’t matter. The field is always at the bottom, next to your picture with the settings, also over open windows. Only a photo with nothing around it does without.
 
 ## Whole sentences
 

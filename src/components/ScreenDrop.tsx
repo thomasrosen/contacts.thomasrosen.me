@@ -89,8 +89,8 @@ export function ScreenDrop() {
   return (
     <>
       <DropFrame className="fixed" icon={over === 'vcard' ? <IdCard /> : <ImageDown />} label={over === 'vcard' ? tr('common.vcard-import') : over ? tr('common.drop-here') : ''} />
-      {fault && <DropNote text={fault} error className="fixed bottom-[calc(1rem+var(--safe-b,0px))] left-1/2 w-max max-w-[calc(100%-2rem)] -translate-x-1/2" onClose={() => useReading.setState({ fault: '' })} />}
-      {note && <DropNote {...note} className="fixed bottom-[calc(1rem+var(--safe-b,0px))] left-1/2 w-max max-w-[calc(100%-2rem)] -translate-x-1/2" onClose={() => setNote(null)} />}
+      {fault && <DropNote text={fault} error className="fixed bottom-[calc(var(--bar-room)+0.5rem)] left-1/2 w-max max-w-[calc(100%-2rem)] -translate-x-1/2" onClose={() => useReading.setState({ fault: '' })} />}
+      {note && <DropNote {...note} className="fixed bottom-[calc(var(--bar-room)+0.5rem)] left-1/2 w-max max-w-[calc(100%-2rem)] -translate-x-1/2" onClose={() => setNote(null)} />}
       {request && <VCardImportDialog request={request} onClose={() => setRequest(null)} onDone={(text) => setNote({ text })} />}
       {files.length > 0 && <WhereDialog key={files[0].name + files.length} files={files} onError={(text) => setNote({ text, error: true })} />}
       <Recorder />
