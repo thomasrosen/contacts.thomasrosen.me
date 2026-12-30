@@ -99,23 +99,25 @@ function framePath(c: CanvasRenderingContext2D, x0: number, y0: number, x1: numb
 }
 
 /**
- * Where the line of a frame carries the name: it grows thicker there, evenly to both sides of the line, and thin again,
- * with curves that leave and meet the line flat. `hw`: half of the part that has the full height `h`, `run`: how long each curve is,
- * `lw`: how thick the line is elsewhere.
+ * Where the line of a frame carries the name: it grows thicker there, evenly to both sides of the line, as a pill with
+ * half circles at its ends, and a hollow curve leads from the line into each of them, so there is no corner.
+ * `hw`: half of the straight part, `u`: half of its height, `f`: the radius of the hollow curves, `t`: half of the line elsewhere.
  */
-function swellPath(c: CanvasRenderingContext2D, cx: number, y: number, hw: number, run: number, h: number, lw: number) {
-  const t = lw / 2, u = h / 2, a = cx - hw - run, b = cx + hw + run
-  // the round shoulder next to the name is longer than the hollow at the line
-  const near = run * 0.72, far = run * 0.28
+function swellPath(c: CanvasRenderingContext2D, cx: number, y: number, hw: number, u: number, f: number, t: number) {
+  // so far beside the half circle the hollow curve leaves the line, and at this angle the two meet
+  const dx = Math.sqrt(Math.max(0, (u + f) ** 2 - (t + f) ** 2)), at = Math.atan2(t + f, dx)
+  const l = cx - hw, r = cx + hw, q = Math.PI / 2
   c.beginPath()
-  c.moveTo(a, y - t)
-  c.bezierCurveTo(a + far, y - t, cx - hw - near, y - u, cx - hw, y - u)
-  c.lineTo(cx + hw, y - u)
-  c.bezierCurveTo(cx + hw + near, y - u, b - far, y - t, b, y - t)
-  c.lineTo(b, y + t)
-  c.bezierCurveTo(b - far, y + t, cx + hw + near, y + u, cx + hw, y + u)
-  c.lineTo(cx - hw, y + u)
-  c.bezierCurveTo(cx - hw - near, y + u, a + far, y + t, a, y + t)
+  c.moveTo(l - dx, y - t)
+  c.arc(l - dx, y - t - f, f, q, at, true)
+  c.arc(l, y, u, at + Math.PI, -q)
+  c.arc(r, y, u, -q, -at)
+  c.arc(r + dx, y - t - f, f, Math.PI - at, q, true)
+  c.lineTo(r + dx, y + t)
+  c.arc(r + dx, y + t + f, f, -q, at - Math.PI, true)
+  c.arc(r, y, u, at, q)
+  c.arc(l, y, u, q, Math.PI - at)
+  c.arc(l - dx, y + t + f, f, -at, -q, true)
   c.closePath()
 }
 
@@ -301,12 +303,14 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       const lit = st.dropOn?.area === f.area && !st.dropOn.node
       // its name stands on the line itself, in the middle of the upper one, which grows thicker there so that the name fits into it.
       // It is never wider than the frame, and stands on the lower line when only that one can be seen.
-      const fs = Math.max(13, 12 / k), high = fs * 1.7, r = Math.min(10, (fx1 - fx0) / 2, (fy1 - fy0) / 2), room = fx1 - fx0 - 2 * r
-      const lw = f.ground ? Math.max(1.5, 1.5 / k) : Math.max(3, 2.5 / k) * (lit ? 2 : 1)
+      const fs = Math.max(13, 12 / k), high = fs * 1.8, u = high / 2, r = Math.min(10, (fx1 - fx0) / 2, (fy1 - fy0) / 2), room = fx1 - fx0 - 2 * r
+      const lw = f.ground ? Math.max(1.5, 1.5 / k) : Math.max(3, 2.5 / k) * (lit ? 2 : 1), t = lw / 2
       c.font = `600 ${fs}px ${colors.font}`
-      // beside the name there is always room for a curve that is still round
-      const name = fitText(c, f.name, room - high * 1.1), tw = name ? c.measureText(name).width : 0, hw = Math.max(0, tw / 2 - fs * 0.1)
-      const run = Math.min(high * 1.05, (room - 2 * hw) / 2)
+      // the name reaches into the half circles at the ends; beside them there is always room for a curve
+      const name = fitText(c, f.name, room - high * 1.2 + fs * 0.5), tw = name ? c.measureText(name).width : 0, hw = Math.max(0, tw / 2 - fs * 0.25)
+      // the hollow curves are as wide as the half circles, and tighter where the frame is narrow
+      const free = (room - 2 * hw) / 2, hollow = Math.max(0, Math.min(u, (free * free - u * u + t * t) / (2 * (u - t))))
+      const run = Math.sqrt(Math.max(0, (u + hollow) ** 2 - (t + hollow) ** 2))
       // what of the canvas is not below the bars at the top and the bottom
       const seenTop = (BAR_TOP - h / 2 - vy) / k, seenBottom = (h / 2 - BAR_BOTTOM - vy) / k
       const bottom = fy0 - high / 2 < seenTop && fy1 + high / 2 <= seenBottom && fy1 > seenTop
@@ -324,14 +328,14 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       if (name) {
         // the ground's line is pale: below its name the canvas comes first, else the line would show through
         if (f.ground) {
-          swellPath(c, cx, cy, hw, run, high, lw)
+          swellPath(c, cx, cy, hw, u, hollow, t)
           c.globalAlpha = 1
           c.fillStyle = colors.halo
           c.fill()
           c.globalAlpha = 0.55
           c.fillStyle = f.color
         }
-        swellPath(c, cx, cy, hw, run, high, lw)
+        swellPath(c, cx, cy, hw, u, hollow, t)
         c.fill()
         c.globalAlpha = 1
         c.fillStyle = textOn(f.color)
