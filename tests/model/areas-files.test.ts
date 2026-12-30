@@ -7,7 +7,9 @@ import { intoArea, intoAreas, workIn } from '@/model/areas/route'
 import { MAIN, ownAreaId } from '@/model/areas/scope'
 import { ACTIONS, runAction, type Context, type Library } from '@/api'
 import { applyPatch, type Media, type MediaPatch } from '@/model/media'
-import { addProp, propsOf } from '@/model/ops'
+import { addProp, pairKey, propsOf, setVal } from '@/model/ops'
+import { addToEvent, createEvent } from '@/model/events'
+import { addAddress, createPlace, linkTo } from '@/model/places'
 import { person, thing } from './book'
 import { graphData } from '@/components/graphData'
 import { EMPTY_FILTER } from '@/model/filter'
@@ -165,7 +167,7 @@ test('the graph: an area only oneself is in is the ground, without a frame of it
   expect(areaInfo(fresh, ensureOwnArea(fresh, 'ben')!).color).toBe(GROUND_COLOR)
 
   intoArea(doc, mine, () => person(doc, 'Ada Stern', 'ada'))
-  const on = (id: string, areas: string[]) => ({ id, name: id + '.jpg', mime: 'image/jpeg', links: [], props: { areas } }) as Media
+  const on = (id: string, areas: string[]) => ({ id, name: id + '.jpg', mime: 'image/jpeg', links: [] as Media['links'], props: { areas } }) as Media
   const g = graphData(doc, EMPTY_FILTER, { cats: {} }, [mine, family, choir], [on('x', [mine]), on('y', [mine, family])], mine)
   const of = (id: string) => g.frames!.of[g.nodeIds.indexOf(id)]
   // who is only on the ground stands in no frame, and is still there
@@ -178,4 +180,37 @@ test('the graph: an area only oneself is in is the ground, without a frame of it
   expect(off.frames?.ground).toBeUndefined()
   expect(off.nodeIds).not.toContain('ada')
   expect(off.nodeIds).not.toContain('x')
+})
+
+test('the graph: events and places stand with who takes part and who is there', () => {
+  const { doc, family } = book()
+  const laura = 'laura'
+  const e = createEvent(doc, 'anna', { id: 'clara', role: 'guest' })
+  setVal(doc, 'anna', thing(doc, e), 'title', 'Chorprobe')
+  addToEvent(doc, 'anna', thing(doc, e), 'host', laura)
+  const alone = createEvent(doc, 'anna')
+  setVal(doc, 'anna', thing(doc, alone), 'title', 'Sommerfest')
+  const p = createPlace(doc, 'anna', { name: 'Probenraum' })
+  addAddress(doc, 'anna', laura, linkTo({ id: p, name: 'Probenraum', parts: {} }))
+  addAddress(doc, 'anna', e, linkTo({ id: p, name: 'Probenraum', parts: {} }))
+
+  // not asked for: not there
+  expect(graphData(doc, EMPTY_FILTER, { cats: {} }).sideOf.size).toBe(0)
+  const g = graphData(doc, EMPTY_FILTER, { cats: {}, events: true, places: true })
+  expect(Object.fromEntries(g.sideOf)).toEqual({ [e]: 'event', [alone]: 'event', [p]: 'place' })
+  // tied to who takes part, who is there, and the event to its place; none of it is a connection
+  for (const [a, b] of [[e, 'clara'], [e, laura], [p, laura], [p, e]]) expect(g.pairs.get(pairKey(a, b))?.file).toBe(true)
+  expect(g.degree.get(laura) ?? 0).toBe(0)
+  expect(g.label.name(e)).toBe('Chorprobe')
+  expect(g.label.name(p)).toBe('Probenraum')
+  expect(g.label.mark(e)).toBe(':event')
+  expect(g.label.mark(p)).toBe(':location_on')
+  // while something is searched for, only what belongs to who is found
+  const found = graphData(doc, { ...EMPTY_FILTER, query: 'Clara' }, { cats: {}, events: true, places: true })
+  expect([...found.sideOf.keys()]).toEqual([e, p])
+  // with frames each stands in its areas
+  const framed = graphData(doc, EMPTY_FILTER, { cats: {}, events: true }, [MAIN, family])
+  // made out of somebody of the family, so it lies there
+  expect(framed.frames!.of[framed.nodeIds.indexOf(e)]).toEqual([family])
+  expect(framed.frames!.of[framed.nodeIds.indexOf(alone)]).toEqual([MAIN])
 })

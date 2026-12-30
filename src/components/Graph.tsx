@@ -177,7 +177,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           ? { core: false, org: false, file: true, label: '', degree: 0, nameW: 0, hintW: 0 }
           : {
               core: core.has(id),
-              org: kindOf(things.get(id)) === KIND.org,
+              // an event or a place: a square like an organisation, with its sign
+              org: kindOf(things.get(id)) === KIND.org || data.sideOf.has(id),
               label: label.name(id),
               degree: degree.get(id) ?? 0,
               nameW: textWidth(label.name(id), `600 12px ${font}`),
@@ -249,7 +250,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
 
   // ---------------------------------------------------------------- emphasis (selection / hover)
   // ringed: the open and the chosen people
-  const selectedIds = useMemo(() => [...new Set([...(selection.kind === 'things' ? selection.ids : []), ...picked])], [selection, picked])
+  const selectedIds = useMemo(() => [...new Set([...(selection.kind === 'things' ? selection.ids : selection.kind === 'event' || selection.kind === 'place' ? [selection.id] : []), ...picked])], [selection, picked])
   const emphasis: Emphasis = useMemo(() => {
     const { pairs, visible } = data
     const pairList = [...pairs.entries()]
@@ -526,7 +527,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const l = Math.min(d.sx, x), t = Math.min(d.sy, y), w = Math.abs(x - d.sx), h = Math.abs(y - d.sy)
     Object.assign(el.style, { display: 'block', left: `${l - box.left}px`, top: `${t - box.top}px`, width: `${w}px`, height: `${h}px` })
     const a = toGraph(l, t), b = toGraph(l + w, t + h)
-    const inside = [...st.nodes.values()].filter((n) => !n.file && (st.anim.nodes.get(n.id)?.o ?? 0) > 0.05 && n.x != null && n.y != null && n.x >= a.x && n.x <= b.x && n.y >= a.y && n.y <= b.y).map((n) => n.id)
+    const inside = [...st.nodes.values()].filter((n) => !n.file && !st.data.sideOf.has(n.id) && (st.anim.nodes.get(n.id)?.o ?? 0) > 0.05 && n.x != null && n.y != null && n.x >= a.x && n.x <= b.x && n.y >= a.y && n.y <= b.y).map((n) => n.id)
     const next = [...new Set([...(d.had ?? []), ...inside])], now = useUi.getState().picked
     const gone = now.filter((id) => !next.includes(id)), come = next.filter((id) => !now.includes(id))
     if (gone.length) togglePick(gone, false)
@@ -609,7 +610,9 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       if (d.moved) setTimeout(release, 900)
       else {
         release()
+        const side = st.data.sideOf.get(d.id!)
         if (n?.file) showPhoto(d.id!)
+        else if (side) select({ kind: side, id: d.id! })
         else clickThing(d.id!, e.metaKey || e.ctrlKey || e.shiftKey)
       }
     } else if (!d.moved) {
@@ -627,6 +630,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const p = pointOf(e)
     const h = p && groupAt(p.x, p.y) < 0 ? hitTest(p.x, p.y) : null
     if (h?.node && st.data.fileOf.has(h.node)) return { ids: [], top: <AddToAreaMenu files={[h.node]} /> }
+    // an event or a place has its menu on its own page
+    if (h?.node && st.data.sideOf.has(h.node)) return null
     if (h?.node) return [h.node]
     // the background: something new, in the areas whose frames lie below
     if (!p || h || groupAt(p.x, p.y) >= 0) return null
@@ -640,7 +645,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const dropAt = (e: React.DragEvent): { node?: string; area?: string } => {
     if (e.altKey) return {}
     const node = groupAt(e.clientX, e.clientY) < 0 ? hitTest(e.clientX, e.clientY)?.node : undefined
-    if (node && !st.data.fileOf.has(node)) return { node }
+    if (node && !st.data.fileOf.has(node) && !st.data.sideOf.has(node)) return { node }
     // the innermost frame: the one that was drawn last
     const at = toGraph(e.clientX, e.clientY), below = st.frameRects.filter((f) => at.x >= f.x0 && at.x <= f.x1 && at.y >= f.y0 && at.y <= f.y1)
     const area = below.sort((a, b) => (a.x1 - a.x0) * (a.y1 - a.y0) - (b.x1 - b.x0) * (b.y1 - b.y0))[0]?.area
@@ -725,6 +730,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         <FilterGroup>
           <SwitchRow label={tr('common.orgs')} checked={filter.showOrgs} onChange={(v) => setFilter({ ...filter, showOrgs: v })} />
           <SwitchRow label={tr('graph.files')} checked={!!gv.files} onChange={(v) => setGv((g) => ({ ...g, files: v }))} />
+          <SwitchRow label={tr('common.events')} checked={!!gv.events} onChange={(v) => setGv((g) => ({ ...g, events: v }))} />
+          <SwitchRow label={tr('common.places')} checked={!!gv.places} onChange={(v) => setGv((g) => ({ ...g, places: v }))} />
           <SwitchRow label={tr('graph.group-names')} checked={groupNames} onChange={(v) => setGv((g) => ({ ...g, groupNames: v }))} />
           <ChoiceRow label={tr('graph.core-lines')} value={coreLines} options={CORE_LINES} onChange={(m) => setGv((g) => ({ ...g, coreLines: m }))} />
           <SwitchRow label={tr('graph.group-by-traits')} checked={grouping === 'traits'} onChange={(v) => setGv((g) => ({ ...g, grouping: v ? 'traits' : 'links' }))} />

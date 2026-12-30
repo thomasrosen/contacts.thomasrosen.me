@@ -3,7 +3,9 @@ import { categoryWeight, traitAnchors, ALL_TRAITS, graphAnchors } from '@/model/
 import { areasAsked, filteredIds, filteredLinks, type Filter } from '@/model/filter'
 import type { CatMode, Grouping, GraphView } from './graphView'
 import { areasOf, areasOfName, categoryOf, currentPhoto, dirRelative, initials, displayName, linkEnded, personSubInfo, pairKey, type Link } from '@/model/ops'
-import { orgMark } from '@/model/places'
+import { addressesAt, livePlaces, orgMark, placeInfo, placeMark, placeTitle } from '@/model/places'
+import { eventOf, eventPeople, liveEvents, mainEventOf, newestFirst, whenText } from '@/model/events'
+import { PIN } from '@/model/mark'
 import { getRoots, type Direction } from '@/model/schema'
 import { areasOfFile, type Media } from '@/model/media'
 
@@ -22,12 +24,16 @@ function linesFor(cat: (id: string) => ReturnType<typeof categoryOf>, a: string,
 /** One drawn line per category between two nodes (direction relative to a → b). */
 /** dir null: an undirected category (no arrows); past: every connection of it here has ended (dashed) */
 type Line = { category: string; color: string; label: string; dir: Direction | null; past: boolean }
-type Pair = { a: string; b: string; links: Link[]; /** a file and somebody on it: no connection of the address book */ file?: boolean }
+type Pair = { a: string; b: string; links: Link[]; /** a file and somebody on it, an event and who takes part, a place and who is there: no connection of the address book */ file?: boolean }
 /** From a photo or file to who is on it: thin and grey, no word. */
 const FILE_LINE: Line = { category: '', color: '#94a3b8', label: '', dir: null, past: false }
 
+/** What an event is shown with. */
+const EVENT = ':event'
 /** How much a file pulls at who is on it: less than any connection. */
 const FILE_WEIGHT = 0.4
+/** How many events and how many places stand in the graph at most: the newest events, the places with the most at them. */
+export const SIDE_MAX = 300
 /** What a file is called: its title, else the name of the file. */
 const fileTitle = (m: Media) => m.props.title?.trim() || m.name
 
@@ -71,6 +77,40 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
       pairs.set(key, { a, b, links: [], file: true })
     }
   }
+  // events and places, when they are asked for: tied to who takes part, who lives or sits there, and to each other.
+  // Without anybody who is shown they stand alone, and only as long as nothing is searched for.
+  const sideOf = new Map<string, 'event' | 'place'>()
+  const searching = !!filter.query.trim() || filter.tokens.length > 0 || filter.coreOnly
+  const tie = (x: string, y: string) => {
+    const key = pairKey(x, y), [a, b] = key.split('|')
+    if (x !== y && !pairs.has(key)) pairs.set(key, { a, b, links: [], file: true })
+  }
+  const side = (kind: 'event' | 'place', id: string, to: string[]) => {
+    if (visible.has(id) || (!to.length && searching)) return
+    const t = things.get(id)!
+    if (mine.length) {
+      const all = areasOfName(t), there = all.filter((a) => shown.includes(a))
+      if (!there.length && all.some((a) => mine.includes(a))) return
+      areas.set(id, there.filter((a) => a !== ground))
+    }
+    sideOf.set(id, kind)
+    nodeIds.push(id)
+    visible.add(id)
+    for (const other of to) tie(id, other)
+  }
+  if (gv.events) {
+    const events = liveEvents(doc).sort(newestFirst).map((e) => ({ e, to: [...new Set((['host', 'guest'] as const).flatMap((role) => eventPeople(doc, e.t, role).map((p) => p.id)))].filter((id) => people.has(id)) }))
+    for (const { e, to } of events.filter((x) => x.to.length || !searching).slice(0, SIDE_MAX)) side('event', e.id, to)
+    // a part of an event hangs at the event it belongs to
+    for (const [id, kind] of [...sideOf]) {
+      const main = kind === 'event' ? mainEventOf(doc, eventOf(id, things.get(id)!)) : undefined
+      if (main && sideOf.has(main.id)) tie(id, main.id)
+    }
+  }
+  if (gv.places) {
+    const places = livePlaces(doc).map((p) => ({ p, to: [...new Set(addressesAt(doc, p).map((a) => a.id))].filter((id) => people.has(id) || sideOf.has(id)) }))
+    for (const { p, to } of places.filter((x) => x.to.length || !searching).sort((a, b) => b.to.length - a.to.length).slice(0, SIDE_MAX)) side('place', p.id, to)
+  }
   const cats = new Map<string, ReturnType<typeof categoryOf>>()
   const cat = (id: string) => {
     let c = cats.get(id)
@@ -90,9 +130,9 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     }
   }
   const label = {
-    name: lazy((id) => (fileOf.has(id) ? fileTitle(fileOf.get(id)!) : displayName(things.get(id)))),
-    hint: lazy((id) => (fileOf.has(id) ? '' : personSubInfo(doc, id, things.get(id), 'short'))),
-    mark: lazy((id) => (fileOf.has(id) ? '' : orgMark(things.get(id)))),
+    name: lazy((id) => (fileOf.has(id) ? fileTitle(fileOf.get(id)!) : sideOf.get(id) === 'place' ? placeTitle(placeInfo(doc, id)) : displayName(things.get(id)))),
+    hint: lazy((id) => (fileOf.has(id) || sideOf.get(id) === 'place' ? '' : sideOf.has(id) ? whenText(eventOf(id, things.get(id)!)) : personSubInfo(doc, id, things.get(id), 'short'))),
+    mark: lazy((id) => (fileOf.has(id) ? '' : sideOf.get(id) === 'event' ? EVENT : sideOf.has(id) ? placeMark(things.get(id)) || PIN : orgMark(things.get(id)))),
     initials: lazy((id) => (fileOf.has(id) ? '' : initials(things.get(id)))),
     photo: lazy((id) => (fileOf.has(id) ? undefined : currentPhoto(things.get(id)))),
   }
@@ -107,6 +147,6 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     '|' + [...pairs.entries()].map(([key, p]) => key + ':' + weightOf(p)).join(',') +
     '|' + anchors.map((a) => a.id + ':' + a.members.join(',')).join(';') +
     '|' + shown.join(',') + '|' + (mine.length ? nodeIds.map((id) => areas.get(id)!.join('+')).join(',') : '')
-  return { nodeIds, visible, pairs, lineMap, degree, signature, label, anchors, weightOf, mode, fileOf, frames: mine.length ? { shown: shown.filter((a) => a !== ground), ground: ground && shown.includes(ground) ? ground : undefined, of: nodeIds.map((id) => areas.get(id) ?? []) } : undefined }
+  return { nodeIds, visible, pairs, lineMap, degree, signature, label, anchors, weightOf, mode, fileOf, sideOf, frames: mine.length ? { shown: shown.filter((a) => a !== ground), ground: ground && shown.includes(ground) ? ground : undefined, of: nodeIds.map((id) => areas.get(id) ?? []) } : undefined }
 }
 export type GraphData = ReturnType<typeof graphData>
