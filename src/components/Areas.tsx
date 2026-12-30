@@ -21,7 +21,7 @@ import { KIND } from '@/model/schema'
 import type { AllWay } from '@/model/areas/all'
 import { useAccounts } from './Accounts'
 import { AreaAll, AreaAllRows, allTitle } from './AreaAll'
-import { RightIcon } from './AreaLine'
+import { AreaName, RightIcon } from './AreaLine'
 import { putIntoArea } from './AreaPicker'
 import { AreaSign } from './AreaSign'
 import { Notice } from './Notice'
@@ -221,7 +221,7 @@ function AreaList({ onOpen }: { onOpen: (page: string) => void }) {
             <span className="flex size-9 shrink-0 items-center justify-center">
               <AreaSign colors={[a.color]} size="lg" />
             </span>
-            <RowText title={areaName(doc, a, user)} sub={tr('areas.row', { role: admin && !a.members.some((m) => m.person === user) ? tr('accounts.admin') : tr(ROLE[a.right ?? 'read']), n: a.members.length })} />
+            <RowText title={<AreaName area={a} />} sub={tr('areas.row', { role: admin && !a.members.some((m) => m.person === user) ? tr('accounts.admin') : tr(ROLE[a.right ?? 'read']), n: a.members.length })} />
             {a.right && <RightIcon right={a.right} />}
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
           </ListRow>
@@ -240,7 +240,7 @@ function AreaList({ onOpen }: { onOpen: (page: string) => void }) {
               <span className="shrink-0 font-medium">{tr('areas.work-in')}</span>
               <span className="flex min-w-0 flex-1 items-center justify-end gap-2 text-muted-foreground">
                 <AreaSign colors={chosen.map((a) => a.color)} size="md" />
-                <span className="truncate">{chosen.map((a) => areaName(doc, a, user)).join(', ')}</span>
+                <span className="truncate">{chosen.map((a) => areaName(doc, a, user)).join(' · ')}</span>
               </span>
               <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
             </DropdownMenuTrigger>

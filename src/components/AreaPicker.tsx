@@ -18,7 +18,7 @@ import { bringMedia, knownMedia, mayPatch, patchMedia, useMediaVersion } from '@
 import { entryOf, idOf, thingOf, type Entry } from '@/model/picks'
 import type { YProp, YThing } from '@/model/schema'
 import { openAreas } from './Areas'
-import { AreaLine, readNote, RightIcon } from './AreaLine'
+import { AreaLine, AreaName, readNote, RightIcon } from './AreaLine'
 import { AreaSign } from './AreaSign'
 import { ListRow, RowText } from './ListRow'
 
@@ -48,7 +48,7 @@ export function AreaPicker({ areas, add, takeOut, mayTakeOut, mayAdd = true, abo
   useDocVersion(doc)
   const mine = areasIn(doc)
   if (mine.length < 2) return null
-  const inIt = mine.filter((a) => areas.includes(a.id)), names = inIt.map((a) => areaName(doc, a, user)).join(', ')
+  const inIt = mine.filter((a) => areas.includes(a.id)), names = inIt.map((a) => areaName(doc, a, user)).join(' · ')
   const tried = (f: () => void) => {
     try {
       f()
@@ -225,14 +225,14 @@ export function useFileSigns(): ((m: Media) => string[]) | undefined {
 
 /** Lines to tick in a `Group`: the areas something new goes to. Those whoever looks only reads are listed, too, and can not be ticked. One always stays ticked. */
 export function AreaTicks({ value, onChange }: { value: string[]; onChange: (areas: string[]) => void }) {
-  const { doc, user } = useApp()
+  const { doc } = useApp()
   useDocVersion(doc)
   return areasIn(doc).map((a) => {
     const on = value.includes(a.id), may = mayWrite(doc, a.id)
     return (
       <ListRow key={a.id} role="checkbox" aria-checked={on} disabled={!may || (on && value.length < 2)} className="min-h-11" onClick={() => onChange(on ? value.filter((x) => x !== a.id) : [...value, a.id])}>
         <AreaSign colors={[a.color]} size="md" />
-        <RowText title={areaName(doc, a, user)} sub={readNote(a)} />
+        <RowText title={<AreaName area={a} />} sub={readNote(a)} />
         {a.right && <RightIcon right={a.right} />}
         <Check className={cn('size-4.5 shrink-0 text-primary', !on && 'invisible')} />
       </ListRow>

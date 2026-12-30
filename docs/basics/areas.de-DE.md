@@ -10,7 +10,7 @@ Alles, was eingetragen ist, liegt in einem Bereich: jeder Name, jede Telefonnumm
 
 - Alles, was es vor den Bereichen gab, liegt im eigenen Bereich der Person, die das Adressbuch eingerichtet hat. Die anderen sehen erst wieder etwas, wenn sie dort oder in einem anderen Bereich hinzugefügt werden.
 - Einen eigenen Bereich bekommt auch, wer keinen anderen moderiert, für das, was erst einmal niemand sonst sehen soll. Er ist zuerst grau.
-- Ein Bereich ohne Namen heißt nach den Vornamen aller, die dort moderieren oder bearbeiten: „Bereich von Anna und Max“. Das ändert sich von selbst mit. Wer nur liest, steht nicht dabei.
+- Ein Bereich ohne Namen heißt nach den Vornamen aller, die dort moderieren oder bearbeiten: „Anna und Max“. Das ändert sich von selbst mit. Wer nur liest, steht nicht dabei.
 - Weitere legen alle selbst an: Einstellungen > „Bereiche“ > „Bereich hinzufügen“. Name, Farbe und wer dabei ist, gibst du gleich an. Der Name kann in mehreren Sprachen stehen, die Farbe auch eine eigene sein. Unten im Bereich steht seine ID.
 
 Jede Person gibt es nur einmal. Wer aber keinen Eintrag über sie sieht, findet sie in keiner Liste.

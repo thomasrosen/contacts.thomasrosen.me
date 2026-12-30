@@ -10,7 +10,7 @@ Everything that is entered lies in an area: every name, every phone number, ever
 
 - Everything from before there were areas is in the own area of the person who set up the address book. The others see something again once they are added there or to another area.
 - An own area is also given to whoever moderates no other, for what nobody else should see for now. It is grey at first.
-- An area without a name is called after the first names of everybody who moderates or edits it: “Anna and Max’s Area”. This changes by itself. Whoever only reads is not named.
+- An area without a name is called after the first names of everybody who moderates or edits it: “Anna and Max”. This changes by itself. Whoever only reads is not named.
 - Everybody creates more themselves: Settings > “Areas” > “Add Area”. You give name, colour and who is in it right away. The name can be given in several languages, the colour can also be one of your own. The ID of the area is at the bottom of it.
 
 Every person exists only once. But whoever sees no entry about them finds them in no list.

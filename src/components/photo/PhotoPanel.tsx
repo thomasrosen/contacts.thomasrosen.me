@@ -169,7 +169,7 @@ function Words({ m }: { m: Media }) {
       {mine.length > 1 && !m.deletedAt && (
         <div className={cn(row, 'cursor-default items-center')}>
           <span className="w-16 shrink-0 text-muted-foreground">{tr('areas.title')}</span>
-          <span className="min-w-0 flex-1 truncate font-medium">{inIt.map((a) => areaName(doc, a, user)).join(', ')}</span>
+          <span className="min-w-0 flex-1 truncate font-medium">{inIt.map((a) => areaName(doc, a, user)).join(' · ')}</span>
           <MediaAreas media={m} />
         </div>
       )}

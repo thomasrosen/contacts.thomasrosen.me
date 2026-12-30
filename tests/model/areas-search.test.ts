@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import * as Y from 'yjs'
-import { areaName, areasCalled } from '@/model/areaNames'
+import { areaName, areasCalled, areaWho } from '@/model/areaNames'
 import { areaInfo, changeArea, createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
 import { intoArea } from '@/model/areas/route'
@@ -60,14 +60,17 @@ test('an area without a name is called after those who moderate or edit it, and 
   // Anna is in no list yet: there is only the word for one's own
   expect([called(MAIN), called(family)]).toEqual(['Mein Bereich', 'Familie'])
   person(doc, 'Anna Becker')
-  expect(called(MAIN)).toBe('Bereich von Anna')
+  expect(called(MAIN)).toBe('Anna')
   // who only reads is not named, who edits comes after who moderates
   setMember(doc, MAIN, 'laura', 'read')
-  expect(called(MAIN)).toBe('Bereich von Anna')
+  expect(called(MAIN)).toBe('Anna')
   setMember(doc, MAIN, 'clara', 'write')
   setMember(doc, MAIN, 'laura', 'moderate')
-  expect(called(MAIN)).toBe('Bereich von Anna, Laura und Clara')
+  expect(called(MAIN)).toBe('Anna, Laura und Clara')
   expect(tokenLabel(doc, tokenFor(doc, { key: 'area', values: [MAIN] }))).toBe('im Bereich von Anna, Laura und Clara')
+  // the pointer on it: everybody, with their roles
+  expect(areaWho(doc, areaInfo(doc, MAIN))).toBe('Moderieren: Anna Becker, Laura Müller\nBearbeiten: Clara Becker')
+  expect(areaWho(doc, areaInfo(doc, family))).toBe('Familie\nModerieren: Anna Becker')
   setMember(doc, MAIN, 'clara', undefined)
   setMember(doc, MAIN, 'laura', undefined)
   for (const said of ['Bereich von Anna', 'Anna', 'Bereich von Anna Becker', 'Anna Becker']) expect(areasCalled(doc, said)).toEqual([MAIN])
@@ -76,14 +79,14 @@ test('an area without a name is called after those who moderate or edit it, and 
   // two with the same first name are told apart by the whole one
   setMember(doc, MAIN, person(doc, 'Anna Vogt', 'anna-vogt'), 'write')
   setMember(doc, MAIN, 'clara', 'write')
-  expect(called(MAIN)).toBe('Bereich von Anna Becker, Anna Vogt und Clara')
+  expect(called(MAIN)).toBe('Anna Becker, Anna Vogt und Clara')
   setMember(doc, MAIN, 'anna-vogt', undefined)
   setMember(doc, MAIN, 'clara', undefined)
   // a name of its own always wins, and without it the people are back
   changeArea(doc, MAIN, { name: 'Alle' })
   expect(called(MAIN)).toBe('Alle')
   changeArea(doc, MAIN, { name: '' })
-  expect(called(MAIN)).toBe('Bereich von Anna')
+  expect(called(MAIN)).toBe('Anna')
 })
 
 test('photos and files are left by the areas they lie in; without one they are in the first', () => {

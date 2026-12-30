@@ -27,20 +27,25 @@ export function markElement(mark: string, ink = '#3a3a3c'): HTMLElement | SVGEle
 }
 
 const paths = new Map<string, Path2D>()
+/** The drawing of a symbol (`d`, in a box of 960 above the line) as large as `size`, with its middle at x, y, in the colour that is set. */
+export function drawPath(c: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, d: string, x: number, y: number, size: number) {
+  let path = paths.get(d)
+  if (!path) paths.set(d, (path = new Path2D(d)))
+  c.save()
+  c.translate(x, y)
+  c.scale(size / 960, size / 960)
+  c.translate(-480, 480)
+  c.fill(path)
+  c.restore()
+}
 /** Into a canvas, with its middle at x, y. */
 export function drawMark(c: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, mark: string, x: number, y: number, size: number, ink: string, font: string) {
   const { icon, color, emoji } = readMark(mark)
   const d = icon && symbolPath(icon)
   c.save()
   if (d) {
-    let path = paths.get(icon)
-    if (!path) paths.set(icon, (path = new Path2D(d)))
-    const scale = (size * 1.2) / 960
-    c.translate(x, y)
-    c.scale(scale, scale)
-    c.translate(-480, 480)
     c.fillStyle = color || ink
-    c.fill(path)
+    drawPath(c, d, x, y, size * 1.2)
   } else if (color) {
     c.beginPath()
     c.arc(x, y, (size * DOT) / 2, 0, Math.PI * 2)

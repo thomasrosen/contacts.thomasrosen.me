@@ -218,6 +218,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'AreaPicker#AreaTicks': () => ({ value: [MAIN, 'familie'], onChange: () => {} }),
   'AreaLine#AreaLine': (s) => ({ area: { ...areaInfo(s.sync.doc, 'familie'), right: 'read' as const }, note: tr('areas.only-read') }),
   'AreaLine#RightIcon': () => ({ right: 'write' as const }),
+  'AreaLine#AreaName': (s) => ({ area: areaInfo(s.sync.doc, 'familie') }),
   // shown and placed by who draws it: here as it looks while the mouse is down
   'Picking#Picking': null,
   'Picking#AreaFrame': () => ({ box: { l: 0, t: 0, r: 200, b: 120 }, on: true }),

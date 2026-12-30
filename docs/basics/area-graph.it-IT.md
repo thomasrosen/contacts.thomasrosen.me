@@ -11,6 +11,8 @@ Che cosa sono le [aree](help:areas) è spiegato lì. Chi è in almeno due aree l
 
 Ogni area è una cornice del suo colore, con il nome al centro della linea superiore (di quella inferiore se la superiore non si vede). Dentro c’è chi ha il nome nell’area. Chi è in due aree sta dove le cornici si sovrappongono. Anche un’area vuota ha una cornice. Le linee tra le persone attraversano le cornici. La cornice di un’area in cui ci sei solo tu e che moderi è pallida.
 
+L’icona a sinistra del nome dice che cosa puoi fare lì: occhio leggere, matita modificare, scudo moderare. Indicando il nome con il mouse vedi chi è nell’area. Un clic apre le sue impostazioni.
+
 Nel campo di ricerca, sotto “Opzioni di visualizzazione” > “Aree”, ogni area si può disattivare e riattivare. Chi è solo in aree disattivate scompare. Con il tasto Opzione: solo quest’area; ancora una volta: di nuovo tutte.
 
 ## Selezionare più elementi

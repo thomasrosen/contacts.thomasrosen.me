@@ -268,3 +268,32 @@ test('Einen Bereich löschen: Alles daraus liegt danach im anderen, auch das Fot
     .toEqual([['+49 30 23125001', to], ['mira@example.org', to], [true, false]])
   await expect.poll(async () => (await libraryThere()).find((m) => m.id === photo)?.props.areas, { timeout: 20_000 }).toEqual([to])
 })
+
+test('Im Graphen auf den Namen eines Bereichs tippen: Das öffnet seine Einstellungen', async ({ page }) => {
+  const mira = await newPerson('Mira'), ben = await newPerson('Ben'), mail = `${mira.id.toLowerCase()}@example.org`
+  await account(mira.id, mira.name, mail, 'read')
+  const d = await device(await tokenOf(mail))
+  viewAs(d.doc, { user: mira.id })
+  // one without a name of its own, with somebody in it
+  const id = createArea(d.doc, mira.id, { color: '#dc2626' })
+  setMember(d.doc, id, ben.id, 'write')
+  addThingToArea(d.doc, mira.id, getThing(d.doc, mira.id)!, id)
+  await d.close()
+
+  // only this one has a frame then, in the middle of the picture
+  await page.addInitScript((off) => localStorage.setItem('graphView', JSON.stringify({ cats: {}, v: 2, areasOff: [off] })), MAIN)
+  await openApp(page, mira.id, { view: 'graph', mail })
+  const canvas = page.locator('canvas').first(), box = (await canvas.boundingBox())!, about = canvas.locator('xpath=..')
+  // the pointer on the name says who is in it
+  let who: string | null = ''
+  await expect(async () => {
+    for (let y = box.y + 70; y < box.y + box.height - 80; y += 8) {
+      await page.mouse.move(box.x + box.width / 2, y)
+      who = await about.getAttribute('title')
+      if (who) return page.mouse.down().then(() => page.mouse.up())
+    }
+    throw new Error('No name there')
+  }).toPass({ timeout: 20_000 })
+  expect(who).toBe(`Moderieren: ${mira.name}\nBearbeiten: ${ben.name}`)
+  await expect(page.getByRole('button', { name: `Rolle von ${ben.name}` })).toHaveText(/Bearbeiten/)
+})

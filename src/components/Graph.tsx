@@ -20,18 +20,19 @@ import { LinkMark } from './Mark'
 import { ChoiceRow, SwitchRow } from './calendar/setting-row'
 import { controlColumn } from './MainViewSwitch'
 import { FilterGroup, FilterOptions } from './Search'
-import { areaName } from '@/model/areaNames'
+import { areaName, areaWho } from '@/model/areaNames'
 import { useUi } from '@/state/ui'
 import { Choosing } from './Choosing'
 import { openMenuFor, PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { computeLayout, dragSimulation, fitView } from './graphLayout'
-import { PART_GAP, radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
+import { FRAME_PAD, PART_GAP, radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
 import { areasIn, paleArea } from '@/model/areas/list'
 import { mayWrite } from '@/model/areas/rights'
 import { framesOf } from '@/model/areas/frames'
 import { dragEnd, dragKind, dragOver, hasFiles, isVCard } from './fileDrag'
 import { askWhere } from './ScreenDrop'
-import { RightIcon } from './AreaLine'
+import { AreaName, RIGHT_ICON, RightIcon } from './AreaLine'
+import { openAreas } from './Areas'
 import { AreaSign } from './AreaSign'
 import { loadGeo } from '@/model/geoCache'
 import { placeOf } from '@/model/geoPeople'
@@ -222,6 +223,9 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       if (!st.fitted && nodes.length && st.size.w >= 50) {
         st.fitted = true
         st.view = fitView(nodes, st.size.w, st.size.h, st.groups, st.parts)
+      } else if (nodes.length && st.size.w >= 50 && !nodes.some((n) => Math.abs((n.x ?? 0) * st.view.k + st.view.x) < st.size.w / 2 && Math.abs((n.y ?? 0) * st.view.k + st.view.y) < st.size.h / 2)) {
+        // the picture was drawn together, and nobody is left where one was looking
+        setView(() => fitView(nodes, st.size.w, st.size.h, st.groups, st.parts))
       }
       updateTargets()
       kickRef.current()
@@ -241,10 +245,10 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   framesRef.current = () => {
     // the area only oneself is in is pale: like every other its frame holds only who is in it
     const frames = framesOf(st.parts, data.frames?.shown ?? []), pale = paleArea(mine, user)?.id
-    const order = [...new Set(frames.map((f) => f.area))], step = Math.min(22, (PART_GAP / 2 - 44) / Math.max(1, order.length - 1))
+    const order = [...new Set(frames.map((f) => f.area))], step = Math.min(22, (PART_GAP / 2 - FRAME_PAD - 18) / Math.max(1, order.length - 1))
     st.frames = frames.map((f) => {
       const a = mine.find((x) => x.id === f.area)
-      return { ...f, name: a ? areaName(doc, a, user) : '', color: a?.color ?? '#64748b', pad: 26 + step * (order.length - 1 - order.indexOf(f.area)), pale: f.area === pale }
+      return { ...f, name: a ? areaName(doc, a, user) : '', icon: a?.right && RIGHT_ICON[a.right].path, color: a?.color ?? '#64748b', pad: FRAME_PAD + step * (order.length - 1 - order.indexOf(f.area)), pale: f.area === pale }
     })
     kickRef.current()
   }
@@ -448,6 +452,11 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const x = clientX - r.left, y = clientY - r.top
     return st.groupRects.find((g) => x >= g.x0 && x <= g.x1 && y >= g.y0 && y <= g.y1)?.g ?? -1
   }
+  /** The area whose name on its frame is under the pointer: the one drawn last, if several are. */
+  const titleAt = (clientX: number, clientY: number) => {
+    const p = toGraph(clientX, clientY)
+    return st.titleRects.findLast((t) => p.x >= t.x0 && p.x <= t.x1 && p.y >= t.y0 && p.y <= t.y1)?.area
+  }
   const setHoverGroup = (g: number) => {
     if (st.hoverGroup === g) return
     st.hoverGroup = g
@@ -489,7 +498,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   }
 
   const pointers = useRef(new Map<number, { x: number; y: number }>())
-  const drag = useRef<{ kind: 'pan' | 'node' | 'pinch'; /** a rectangle that chooses, instead of moving the view */ mark?: boolean; /** who was chosen before it */ had?: string[]; id?: string; group?: number; sx: number; sy: number; ox: number; oy: number; moved: boolean; d0?: number; m0?: { x: number; y: number }; v0?: ViewT } | null>(null)
+  const drag = useRef<{ kind: 'pan' | 'node' | 'pinch'; /** a rectangle that chooses, instead of moving the view */ mark?: boolean; /** who was chosen before it */ had?: string[]; id?: string; group?: number; /** begun on the name of this area */ area?: string; sx: number; sy: number; ox: number; oy: number; moved: boolean; d0?: number; m0?: { x: number; y: number }; v0?: ViewT } | null>(null)
   const pinchInfo = () => {
     const [a, b] = [...pointers.current.values()]
     return { d: Math.hypot(a.x - b.x, a.y - b.y), m: local((a.x + b.x) / 2, (a.y + b.y) / 2) }
@@ -522,7 +531,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     if (h?.node) {
       const n = st.nodes.get(h.node)!
       drag.current = { kind: 'node', id: h.node, sx: e.clientX, sy: e.clientY, ox: n.x ?? 0, oy: n.y ?? 0, moved: false }
-    } else drag.current = { kind: 'pan', mark, had, id: h?.pair, sx: e.clientX, sy: e.clientY, ox: st.view.x, oy: st.view.y, moved: false }
+    } else drag.current = { kind: 'pan', mark, had, id: h?.pair, area: e.button === 1 ? undefined : titleAt(e.clientX, e.clientY), sx: e.clientX, sy: e.clientY, ox: st.view.x, oy: st.view.y, moved: false }
   }
   /** The rectangle that is being drawn, and who is in it: chosen while it is drawn. */
   const markRef = useRef<HTMLDivElement>(null)
@@ -544,9 +553,14 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       if (e.pointerType !== 'mouse') return
       const g = groupAt(e.clientX, e.clientY)
       setHoverGroup(g)
-      const h = g >= 0 ? null : hitTest(e.clientX, e.clientY)
+      let h = g >= 0 ? null : hitTest(e.clientX, e.clientY)
+      // the name of an area lies over the lines, and says who is in it
+      const area = g >= 0 || h?.node ? undefined : titleAt(e.clientX, e.clientY)
+      if (area) h = null
+      const about = mine.find((a) => a.id === area), el = containerRef.current!, title = about ? areaWho(doc, about) : ''
+      if (el.title !== title) el.title = title
       const key = h?.node ? 'n' + h.node : h?.pair ? 'p' + h.pair : ''
-      containerRef.current!.style.cursor = key || g >= 0 ? 'pointer' : ''
+      containerRef.current!.style.cursor = key || area || g >= 0 ? 'pointer' : ''
       if (key !== lastHover.current) {
         lastHover.current = key
         setHover(h)
@@ -622,6 +636,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       }
     } else if (!d.moved) {
       if (d.group != null) showGroup(d.group)
+      else if (d.area) openAreas(d.area)
       else if (d.id && !st.data.pairs.get(d.id)?.file) {
         const [a, b] = d.id.split('|')
         select({ kind: 'pair', a, b })
@@ -710,6 +725,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       onPointerLeave={(e) => {
         if (e.pointerType !== 'mouse' || drag.current) return
         lastHover.current = ''
+        containerRef.current!.title = ''
         setHover(null)
         setHoverGroup(-1)
       }}
@@ -763,7 +779,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
                   setGv((g) => ({ ...g, areasOff: only ? [] : others }))
                 }}
               >
-                <SwitchRow icon={<AreaSign colors={[a.color]} size="md" />} label={areaName(doc, a, user)} extra={a.right && <RightIcon right={a.right} />} checked={!areasOff.includes(a.id)} onChange={(v) => setGv((g) => ({ ...g, areasOff: v ? (g.areasOff ?? []).filter((x) => x !== a.id) : [...(g.areasOff ?? []), a.id] }))} />
+                <SwitchRow icon={<AreaSign colors={[a.color]} size="md" />} label={<AreaName area={a} />} extra={a.right && <RightIcon right={a.right} />} checked={!areasOff.includes(a.id)} onChange={(v) => setGv((g) => ({ ...g, areasOff: v ? (g.areasOff ?? []).filter((x) => x !== a.id) : [...(g.areasOff ?? []), a.id] }))} />
               </div>
             ))}
           </FilterGroup>
