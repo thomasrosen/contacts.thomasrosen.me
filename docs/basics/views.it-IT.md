@@ -1,6 +1,6 @@
 ---
 about: Quali viste ci sono, cosa mostrano Rubrica, Griglia e Grafo e dove si apre ogni cosa.
-words: vista, griglia, riquadri, icone, elenco, barra laterale, rubrica, grafo, menu, anteprima, tipi, nascondere, comprimere
+words: vista, griglia, riquadri, icone, elenco, barra laterale, rubrica, grafo, menu, anteprima, tipi, nascondere, comprimere, opzioni di visualizzazione, ordinare, dimensione, ripristinare
 see: search, documents, stacks, graph, select
 ---
 # Viste
@@ -18,7 +18,8 @@ Sul telefono tutto si apre come pagina sopra la vista.
 ## Buono a sapersi
 
 - La [ricerca](help:search) restringe tutte e tre allo stesso modo. Ciò che è scelto resta quando cambi vista
-- Sotto “Opzioni di visualizzazione”, nella finestra della ricerca, nascondi ogni tipo nell’elenco e nella Griglia, anche singoli tipi di file
+- Quasi ogni vista ha il pulsante “Opzioni di visualizzazione” con i due livelli: cosa si vede, quanto grande e in che ordine. Il numero dice quanto è cambiato, “Ripristina” riporta tutto com’era all’inizio
+- Nell’elenco e nella Griglia lì nascondi ogni tipo, anche singoli tipi di file
 - Lì scegli anche quanto sono grandi i riquadri della Griglia: quattro dimensioni, sul telefono ne stanno 4, 3, 2 o 1 affiancati. Il dispositivo lo ricorda
 - Nella Griglia un clic su un titolo comprime quel tipo
 - Nell’elenco vengono prima i contatti, sotto tutto il resto

@@ -1,6 +1,6 @@
 ---
 about: Jaká zobrazení existují, co ukazují Adresář, Mřížka a Graf a kde se co otevře.
-words: zobrazení, mřížka, dlaždice, ikony, seznam, postranní panel, adresář, graf, nabídka, náhled, druhy, skrýt, sbalit
+words: zobrazení, mřížka, dlaždice, ikony, seznam, postranní panel, adresář, graf, nabídka, náhled, druhy, skrýt, sbalit, možnosti zobrazení, řadit, velikost, resetovat
 see: search, documents, stacks, graph, select
 ---
 # Zobrazení
@@ -18,7 +18,8 @@ Na telefonu se vše otevře jako stránka nad zobrazením.
 ## Dobré vědět
 
 - [Hledání](help:search) zužuje všechna tři stejně. Co je zvoleno, zůstane i po změně zobrazení
-- Pod „Možnosti zobrazení“ v okně hledání skryješ v seznamu i v Mřížce každý druh, i jednotlivé typy souborů
+- Skoro každé zobrazení má tlačítko „Možnosti zobrazení“ se dvěma vrstvami: co je vidět, jak velké a v jakém pořadí. Číslo na něm říká, kolik je toho změněno, „Resetovat“ vrátí všechno zpět
+- V seznamu i v Mřížce tam skryješ každý druh, i jednotlivé typy souborů
 - Tam také zvolíš, jak velké jsou dlaždice v Mřížce: čtyři velikosti, na telefonu jsou vedle sebe 4, 3, 2 nebo 1. Zařízení si to pamatuje
 - V Mřížce kliknutí na nadpis tento druh sbalí
 - V seznamu jsou nejdřív kontakty, pod nimi vše ostatní

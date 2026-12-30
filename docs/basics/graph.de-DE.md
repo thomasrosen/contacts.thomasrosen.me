@@ -9,7 +9,7 @@ Der Graph zeigt Personen und Organisationen mit ihren [Verbindungen](help:connec
 
 ## Was er noch zeigt
 
-Im Suchfeld unter „Darstellung“ lässt sich einschalten, was außerdem im Graphen steht. Zuerst ist alles davon aus.
+Unter „Darstellung“ oben rechts lässt sich einschalten, was außerdem im Graphen steht. Zuerst ist alles davon aus.
 
 | Schalter | Zeigt | Verbunden mit |
 | --- | --- | --- |

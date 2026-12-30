@@ -176,21 +176,23 @@ export function Calendar() {
   // ---------------------------------------------------------------- the page
   const week: CalendarView = narrow ? 'days' : 'week'
   const views = (
-    <ViewSwitch
-      views={['month', week, 'day', 'list', 'past']}
-      view={mode === 'week' ? week : mode}
-      onView={(v) => show(v === 'days' ? 'week' : (v as CalendarMode))}
-      menu={room < 980}
-      iconOnly={narrow}
-      className={cn(room < 980 && 'h-(--ctl)', narrow && 'size-(--ctl)')}
-    />
+    <>
+      <CalendarFilter onAdd={addHoliday} />
+      <ViewSwitch
+        views={['month', week, 'day', 'list', 'past']}
+        view={mode === 'week' ? week : mode}
+        onView={(v) => show(v === 'days' ? 'week' : (v as CalendarMode))}
+        menu={room < 980}
+        iconOnly={narrow}
+        className={cn(room < 980 && 'h-(--ctl)', narrow && 'size-(--ctl)')}
+      />
+    </>
   )
   // the search stands there
   const bottom = 88
   return (
     <I18nContext value={CALENDAR_TEXTS}>
       <CalendarContext value={state}>
-        <CalendarFilter onAdd={addHoliday} />
         {holiday && <HolidaySheet key={holiday.id} holiday={holiday} onClose={() => setHoliday(undefined)} />}
         {facts && <FactSheet {...facts} onClose={() => setFacts(undefined)} />}
         {mode === 'list' ? (

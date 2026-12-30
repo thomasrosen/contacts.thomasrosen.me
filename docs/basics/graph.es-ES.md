@@ -9,7 +9,7 @@ El grafo muestra personas y organizaciones con sus [conexiones](help:connections
 
 ## Qué más muestra
 
-En el campo de búsqueda, en “Visualización”, activas qué más aparece en el grafo. Al principio todo eso está apagado.
+En “Visualización”, arriba a la derecha, activas qué más aparece en el grafo. Al principio todo eso está apagado.
 
 | Interruptor | Muestra | Unido a |
 | --- | --- | --- |

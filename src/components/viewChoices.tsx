@@ -1,10 +1,9 @@
 import { tr } from '@/i18n'
-import { ArrowUpDown, Building, CalendarDays, EyeOff, Files, Images, Lightbulb, Link, MapPin, MessageSquareText, Settings2, Star, Tag, Trash, UserX, Users } from '@/components/icons'
+import { Building, CalendarDays, EyeOff, Files, Images, Lightbulb, Link, MapPin, MessageSquareText, Star, Tag, Trash, UserX, Users } from '@/components/icons'
 import { useCallback, useMemo, type ReactNode } from 'react'
-import { create } from 'zustand'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { addToken, LOOSE, VIEW_FILTERS, type Filter, type Sort, type Token, type ViewFilter } from '@/model/filter'
+import { addToken, LOOSE, VIEW_FILTERS, type Filter, type Token, type ViewFilter } from '@/model/filter'
 import { hasCore, possible, possibleOnMedia, trashFull } from '@/model/filterChoices'
 import { liveFacts, topics } from '@/model/facts'
 import { areasOfFile, isDocument, type Media } from '@/model/media'
@@ -26,23 +25,16 @@ import { LABELS, withoutTag, type Choice, type Entry } from './Choices'
 import { RightIcon } from './AreaLine'
 import { LinkMark, Mark } from './Mark'
 
-/** Where a view puts what it can show and hide (FilterOptions, Search.tsx). `options`: there is a view that has some, and what they are called. */
-export const useSlot = create<{ el: HTMLElement | null; options: string | null; /** desktop: the window at the search of the view is open */ open: boolean }>(() => ({ el: null, options: null, open: false }))
-const setSlot = (el: HTMLElement | null) => useSlot.setState({ el })
-export const OptionsSlot = () => <div ref={setSlot} className="grid gap-3 px-1.5 pb-1.5 empty:hidden" />
-
-export const SORTS: Record<Sort, string> = { relevant: tr('search.relevant'), name: tr('common.first-name'), familyName: tr('common.last-name'), updated: tr('search.last-changed'), created: tr('search.last-added') }
-
 const KINDS: [SearchKind, ReactNode][] = [['person', <Users />], ['org', <Building />], ['place', <MapPin />], ['photo', <Images />], ['document', <Files />], ['event', <CalendarDays />], ['fact', <MessageSquareText />], ['topic', <Lightbulb />]]
 const isPhoto = (m: Media) => !isDocument(m)
 const NONE: Media[] = []
 
 /** What the open view can be narrowed down by right now, for the window at the search. */
 export function useViewChoices(): Entry[] {
-  const { doc, filter, setFilter, view, setView, mainView, compact } = useApp()
+  const { doc, filter, setFilter, view, setView, mainView } = useApp()
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
   const here = mainView, can = (f: ViewFilter) => VIEW_FILTERS[here].includes(f)
-  const trash = view === 'trash', options = useSlot((s) => s.options)
+  const trash = view === 'trash'
   const ofMedia = here === 'photos' || here === 'documents' || here === 'recipes' || here === 'notes'
   // what is typed has no say in it
   const { tokens, categories, coreOnly, showOrgs, sort } = filter
@@ -116,9 +108,6 @@ export function useViewChoices(): Entry[] {
     const list = liveCategories(doc).filter((c) => things.links.has(c.id)).map((c): Choice => ({ key: c.id, label: c.label, icon: <LinkMark c={c} />, n: things.links.get(c.id), onPick: () => setFilter({ ...filter, categories: [...categories, c.id] }) }))
     out.push({ key: 'links', label: tr('common.connections'), icon: <Link />, list })
   }
-  // on desktop it stands at the top of the list (ListPanel)
-  if (can('sort') && compact) out.push({ key: 'sort', label: tr('search.list-by'), icon: <ArrowUpDown />, list: (Object.keys(SORTS) as Sort[]).map((x) => ({ key: x, label: SORTS[x], on: x === sort, onPick: () => setFilter({ ...filter, sort: x }) })) })
-  if (options) out.push({ key: 'options', label: options, icon: <Settings2 />, content: <OptionsSlot /> })
   if (can('trash') && !trash && (ofMedia ? library().trash.length > 0 : trashFull(doc))) out.push({ key: 'trash', label: tr('search.trash'), icon: <Trash />, onPick: () => setView('trash') })
   return out
 }

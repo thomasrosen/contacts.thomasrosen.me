@@ -36,6 +36,8 @@ Nejdřív, co odpovídá jménem, pak nálezy v textu, potom co je s tím propoj
 
 Enter udělá z textu filtr pro zobrazení. Zůstává i při změně zobrazení, dokud ho v poli neodebereš. Kliknutí do prázdného pole ukáže, podle čeho se tu dá filtrovat.
 
+Když píšeš, stojí nad výsledky pár vhodných filtrů. „Další filtry“ (na telefonu „Filtry“) ukáže všechny, „Všechny výsledky“ celé hledání. Jak zobrazení věci ukazuje, se nevolí v hledání, ale pod „Možnosti zobrazení“ v [zobrazení](help:views).
+
 Když aplikace větě úplně nerozumí, zeptá se „Myslíš …?“. K AI kvůli tomu jde jen věta s názvy kategorií a druhů vazeb.
 
 Když to chceš přesně: [Vyhledávací jazyk](help:search-language).

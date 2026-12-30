@@ -10,7 +10,7 @@ Fotos und Dateien stapeln sich von selbst. An ihnen ändert sich dadurch nichts,
 
 ## Stapeln nach
 
-Der Knopf oben ändert, wonach gestapelt wird, für Fotos und Dateien getrennt:
+Unter „Darstellung“ wählst du, wonach gestapelt wird, für Fotos und Dateien getrennt:
 
 - **Datum:** Termine mit ihren Unterterminen, Reisen (ab 20 Stunden über 60 km von zu Hause), Tage und die Fotos eines Rezepts oder einer Anleitung.
 - **Dateityp:** Fotos, Videos, Screenshots, PDFs, Tabellen, Texte, Audio und andere.

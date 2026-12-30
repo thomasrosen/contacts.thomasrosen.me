@@ -1,6 +1,6 @@
 ---
 about: Quelles vues existent, ce que montrent Carnet d’adresses, Grille et Graphe, et où les choses s’ouvrent.
-words: vue, grille, vignettes, icônes, liste, barre latérale, carnet d’adresses, graphe, menu, aperçu, types, masquer, replier
+words: vue, grille, vignettes, icônes, liste, barre latérale, carnet d’adresses, graphe, menu, aperçu, types, masquer, replier, options d’affichage, trier, taille, réinitialiser
 see: search, documents, stacks, graph, select
 ---
 # Vues
@@ -18,7 +18,8 @@ Sur le téléphone, tout s’ouvre comme une page au-dessus de la vue.
 ## Bon à savoir
 
 - La [recherche](help:search) restreint les trois de la même façon. Ce qui est choisi reste quand tu changes de vue
-- Sous « Options d’affichage », dans la fenêtre de la recherche, tu masques chaque type dans la liste et dans la Grille, y compris des types de fichier
+- Presque chaque vue a le bouton « Options d’affichage » avec les deux calques : ce qui est visible, en quelle taille et dans quel ordre. Le chiffre dit combien a changé, « Réinitialiser » remet tout comme au début
+- Dans la liste et dans la Grille, tu y masques chaque type, y compris des types de fichier
 - Tu y choisis aussi la taille des vignettes de la Grille : quatre tailles, sur le téléphone 4, 3, 2 ou 1 côte à côte. L’appareil s’en souvient
 - Dans la Grille, un clic sur un titre replie ce type
 - Dans la liste, les contacts viennent d’abord, tout le reste en dessous

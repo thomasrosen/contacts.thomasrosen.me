@@ -47,9 +47,9 @@ export const EMPTY_FILTER: Filter = { query: '', categories: [], coreOnly: false
 export const filterActive = (f: Filter) => !!f.categories.length || f.coreOnly || !!f.tokens.length
 
 /** What a view can be narrowed down by, besides the search and what it has of its own. */
-export type ViewFilter = 'person' | 'org' | 'core' | 'links' | 'trash' | 'sort'
+export type ViewFilter = 'person' | 'org' | 'core' | 'links' | 'trash'
 export const VIEW_FILTERS: Record<MainView, ViewFilter[]> = {
-  contacts: ['person', 'org', 'core', 'links', 'trash', 'sort'],
+  contacts: ['person', 'org', 'core', 'links', 'trash'],
   graph: ['person', 'org', 'core', 'links'],
   // people and organisations have switches of their own there
   map: ['core', 'links'],

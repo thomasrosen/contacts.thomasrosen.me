@@ -68,7 +68,7 @@ export function useListFind<T>(items: T[], about: (x: T) => About, least = LEAST
   }))
   const kinds = [...new Set(all.map((c) => c.of))].map((of): Entry => ({ key: of, ...(GROUPS[of] ?? GROUPS.links), list: all.filter((c) => c.of === of) }))
   // a kind of its own stands there with each of its entries
-  const entries = text.trim() ? likeTyped(kinds, tag || text) : all.length <= FLAT ? all : kinds.flatMap((k) => ('list' in k && (!GROUPS[k.key] || k.list!.length === 1) ? k.list! : [k]))
+  const entries = text.trim() ? likeTyped(kinds, tag || text) : all.length <= FLAT ? all : kinds.flatMap((k) => ('list' in k && (!GROUPS[k.key] || k.list.length === 1) ? k.list : [k]))
   const shown = offers && entries.length > 0
   return {
     shown: findIn(list, words, chosen).map((i) => items[i]),

@@ -1,6 +1,6 @@
 ---
 about: Welche Ansichten es gibt, was Adressbuch, Raster und Graph zeigen und wo sich etwas öffnet.
-words: Ansicht, Raster, Grid, Kacheln, Icons, Liste, Seitenleiste, Adressbuch, Graph, Menü, Vorschau, Arten, ausblenden, einklappen
+words: Ansicht, Raster, Grid, Kacheln, Icons, Liste, Seitenleiste, Adressbuch, Graph, Menü, Vorschau, Arten, ausblenden, einklappen, Darstellung, sortieren, Größe, zurücksetzen
 see: search, documents, stacks, graph, select
 ---
 # Ansichten
@@ -18,7 +18,8 @@ Auf dem Handy öffnet sich alles als Seite über der Ansicht.
 ## Gut zu wissen
 
 - Die [Suche](help:search) grenzt alle drei gleich ein. Was gewählt ist, bleibt beim Wechsel der Ansicht
-- Unter „Darstellung“ im Fenster der Suche lässt sich in Liste und Raster jede Art ausblenden, auch einzelne Dateitypen
+- Fast jede Ansicht hat den Knopf „Darstellung“ mit den zwei Ebenen: was zu sehen ist, wie groß und in welcher Reihenfolge. Die Zahl daran sagt, wie viel geändert ist, „Zurücksetzen“ nimmt alles zurück
+- In Liste und Raster blendest du dort jede Art aus, auch einzelne Dateitypen
 - Dort wählst du auch, wie groß die Kacheln im Raster sind: vier Größen, am Handy stehen 4, 3, 2 oder 1 nebeneinander. Das Gerät merkt es sich
 - Im Raster klappt ein Klick auf eine Überschrift diese Art ein
 - In der Liste stehen zuerst die Kontakte, darunter alles andere
