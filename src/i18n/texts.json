@@ -3798,6 +3798,14 @@
       "fr-FR": "La suppression n’est possible que si tu peux retirer tout ce qui est saisi à ce sujet.",
       "it-IT": "Si può eliminare solo se puoi togliere tutto ciò che è inserito al riguardo."
     },
+    "areas.only-read": {
+      "de-DE": "Nur lesen",
+      "en-GB": "Read only",
+      "cs-CZ": "Jen ke čtení",
+      "es-ES": "Solo lectura",
+      "fr-FR": "Lecture seule",
+      "it-IT": "Sola lettura"
+    },
     "areas.own": {
       "de-DE": "Mein Bereich",
       "en-GB": "My Area",

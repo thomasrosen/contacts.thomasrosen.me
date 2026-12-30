@@ -17,6 +17,7 @@ import { areasOfFile, type Media, type MediaPatch } from '@/model/media'
 import { mayPatch, mediaOf, patchMedia, useMediaVersion } from '@/model/mediaStore'
 import type { YProp, YThing } from '@/model/schema'
 import { openAreas } from './Areas'
+import { AreaLine, readNote, RightIcon } from './AreaLine'
 import { AreaSign } from './AreaSign'
 import { ListRow, RowText } from './ListRow'
 
@@ -74,7 +75,7 @@ export function AreaPicker({ areas, add, takeOut, mayTakeOut, mayAdd = true, abo
             const on = areas.includes(a.id)
             return (
               <MenuCheckboxItem key={a.id} checked={on} disabled={on ? inIt.length < 2 || !mayTakeOut(a.id) : !mayAdd || !mayWrite(doc, a.id)} closeOnClick={false} onCheckedChange={(next) => tried(() => (next ? add(a.id) : takeOut(a.id)))}>
-                <AreaSign colors={[a.color]} size="md" /> <span className="min-w-0 truncate">{areaName(doc, a, user)}</span>
+                <AreaLine area={a} note={readNote(a)} />
               </MenuCheckboxItem>
             )
           })}
@@ -136,7 +137,7 @@ export function ThingAreas({ thing, about, size = 'md', className }: { thing: YT
 export function AddToAreaMenu({ ids = [], files: fileIds = [] }: { ids?: string[]; /** photos and files */ files?: string[] }) {
   const { doc, user } = useApp()
   useMediaVersion()
-  const things = ids.map((id) => getThing(doc, id)).filter((t): t is YThing => !!t), areas = areasIn(doc).filter((a) => mayWrite(doc, a.id))
+  const things = ids.map((id) => getThing(doc, id)).filter((t): t is YThing => !!t), areas = areasIn(doc)
   // what is only to be read stays where it is
   const files = fileIds.map(mediaOf).filter((m): m is Media => !!m && !m.deletedAt && mayPatch(m))
   if (!things.length && !files.length) return null
@@ -154,8 +155,8 @@ export function AddToAreaMenu({ ids = [], files: fileIds = [] }: { ids?: string[
         {areas.map((a) => {
           const on = inIt.every((x) => x.includes(a.id))
           return (
-            <MenuCheckboxItem key={a.id} checked={on} disabled={on} onCheckedChange={() => add(a.id)}>
-              <AreaSign colors={[a.color]} size="md" /> <span className="min-w-0 truncate">{areaName(doc, a, user)}</span>
+            <MenuCheckboxItem key={a.id} checked={on} disabled={on || !mayWrite(doc, a.id)} onCheckedChange={() => add(a.id)}>
+              <AreaLine area={a} note={readNote(a)} />
             </MenuCheckboxItem>
           )
         })}
@@ -188,20 +189,19 @@ export function useFileSigns(): ((m: Media) => string[]) | undefined {
   return mine.length < 2 ? undefined : (m) => mine.filter((a) => areasOfFile(m).includes(a.id)).map((a) => a.color)
 }
 
-/** Lines to tick in a `Group`: the areas something new goes to, of those whoever looks may write in. One always stays ticked. */
+/** Lines to tick in a `Group`: the areas something new goes to. Those whoever looks only reads are listed, too, and can not be ticked. One always stays ticked. */
 export function AreaTicks({ value, onChange }: { value: string[]; onChange: (areas: string[]) => void }) {
   const { doc, user } = useApp()
   useDocVersion(doc)
-  return areasIn(doc)
-    .filter((a) => mayWrite(doc, a.id))
-    .map((a) => {
-      const on = value.includes(a.id)
-      return (
-        <ListRow key={a.id} role="checkbox" aria-checked={on} disabled={on && value.length < 2} className="min-h-11" onClick={() => onChange(on ? value.filter((x) => x !== a.id) : [...value, a.id])}>
-          <AreaSign colors={[a.color]} size="md" />
-          <RowText title={areaName(doc, a, user)} />
-          {on && <Check className="size-4.5 shrink-0 text-primary" />}
-        </ListRow>
-      )
-    })
+  return areasIn(doc).map((a) => {
+    const on = value.includes(a.id), may = mayWrite(doc, a.id)
+    return (
+      <ListRow key={a.id} role="checkbox" aria-checked={on} disabled={!may || (on && value.length < 2)} className="min-h-11" onClick={() => onChange(on ? value.filter((x) => x !== a.id) : [...value, a.id])}>
+        <AreaSign colors={[a.color]} size="md" />
+        <RowText title={areaName(doc, a, user)} sub={readNote(a)} />
+        {a.right && <RightIcon right={a.right} />}
+        <Check className={cn('size-4.5 shrink-0 text-primary', !on && 'invisible')} />
+      </ListRow>
+    )
+  })
 }

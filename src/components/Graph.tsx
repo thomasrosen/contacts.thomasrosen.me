@@ -30,6 +30,7 @@ import { mayWrite } from '@/model/areas/rights'
 import { framesOf } from '@/model/areas/frames'
 import { dragEnd, dragKind, dragOver, hasFiles, isVCard } from './fileDrag'
 import { askWhere } from './ScreenDrop'
+import { RightIcon } from './AreaLine'
 import { AreaSign } from './AreaSign'
 import { loadGeo } from '@/model/geoCache'
 import { placeOf } from '@/model/geoPeople'
@@ -744,7 +745,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
                   setGv((g) => ({ ...g, areasOff: only ? [] : others }))
                 }}
               >
-                <SwitchRow icon={<AreaSign colors={[a.color]} size="md" />} label={areaName(doc, a, user)} checked={!areasOff.includes(a.id)} onChange={(v) => setGv((g) => ({ ...g, areasOff: v ? (g.areasOff ?? []).filter((x) => x !== a.id) : [...(g.areasOff ?? []), a.id] }))} />
+                <SwitchRow icon={<AreaSign colors={[a.color]} size="md" />} label={areaName(doc, a, user)} extra={a.right && <RightIcon right={a.right} />} checked={!areasOff.includes(a.id)} onChange={(v) => setGv((g) => ({ ...g, areasOff: v ? (g.areasOff ?? []).filter((x) => x !== a.id) : [...(g.areasOff ?? []), a.id] }))} />
               </div>
             ))}
           </FilterGroup>

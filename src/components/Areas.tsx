@@ -16,6 +16,7 @@ import { mediaOf, patchMedia } from '@/model/mediaStore'
 import { addThingToArea, areasOf, countByKind, displayName, getThing, liveThings } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { useAccounts } from './Accounts'
+import { RightIcon } from './AreaLine'
 import { AreaSign } from './AreaSign'
 import { CopyRow } from './CopyRow'
 import { FormRow } from './FormRows'
@@ -209,6 +210,7 @@ function AreaList({ onOpen }: { onOpen: (page: string) => void }) {
               <AreaSign colors={[a.color]} size="lg" />
             </span>
             <RowText title={areaName(doc, a, user)} sub={tr('areas.row', { role: tr(ROLE[a.right ?? 'read']), n: a.members.length })} />
+            {a.right && <RightIcon right={a.right} />}
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
           </ListRow>
         ))}
