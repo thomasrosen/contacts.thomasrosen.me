@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { certificateFile } from '../archive/certificate'
 import { asksToSort } from '../archive/config'
 import { locale, tr } from '../i18n'
-import { CHANNEL, STATE, type AppSettings, type Change, type DesktopState, type Doing } from './bridge'
+import { CHANNEL, ROTATE, STATE, type AppSettings, type Change, type DesktopState, type Doing } from './bridge'
 import { LocalServer } from './server'
 import tray1 from './tray.png?inline'
 import tray2 from './tray@2x.png?inline'
@@ -207,6 +207,8 @@ export function start(shell: Shell) {
       changed()
     })
     const c = w.webContents
+    // the page only hears of it from here (src/components/mapGestures.ts)
+    w.on('rotate-gesture', (_, degrees) => isSite(c.getURL()) && c.send(ROTATE, degrees))
     c.on('did-fail-load', (_, code, __, url, isMain) => isMain && code !== -3 && isSite(url) && void c.loadURL(nothing()))
     c.on('will-navigate', (e, url) => {
       if (isSite(url)) return

@@ -18,6 +18,7 @@ import { filePick, setOf } from '@/model/picks'
 import { orgMark } from '@/model/places'
 import type { Laid } from '@/model/sheetLaid'
 import { viewsTotal } from '@/model/usage'
+import { goesOn } from './mapGestures'
 import { drawMark, markElement } from './markDraw'
 import { maplibregl } from './mapEngine'
 import { foldEl, foldSnap } from './foldedMap'
@@ -503,7 +504,8 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
   }
   // while zooming: as soon as they would be grouped differently
   const onZoom = () => cached && Math.min(LAST_ZOOM, Math.floor(map.getZoom())) !== cached.zoom && later()
-  map.on('moveend', later)
+  const onEnd = (e: object) => goesOn(e) || later()
+  map.on('moveend', onEnd)
   map.on('zoom', onZoom)
   return {
     set(next: MapItem[]) {

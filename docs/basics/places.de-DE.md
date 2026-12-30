@@ -2,7 +2,7 @@
 about: Was ein Ort ist, wie aus Adressen Orte werden, Kategorien und Standort von Orten und was die Karte zeigt.
 words: Karte, Ort, Adresse, Standort, Straße, Stadt, Postleitzahl, Bundesland, Land, Kategorie, Sightseeing, Umkreis, Position, Koordinaten, Google Maps, OpenStreetMap
 tools: create_place, change_place, merge_places, get, add_fields, change_field
-see: life-story, labels, tidy-up, map-sheets
+see: life-story, labels, tidy-up, map-sheets, map-move
 ---
 # Orte und Karte
 

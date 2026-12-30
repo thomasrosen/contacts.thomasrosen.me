@@ -29766,6 +29766,14 @@
         "other": "{n} indirizzi senza punto esatto"
       }
     },
+    "worldMap.north-up": {
+      "de-DE": "Norden nach oben",
+      "en-GB": "North Up",
+      "cs-CZ": "Sever nahoru",
+      "es-ES": "Norte arriba",
+      "fr-FR": "Nord en haut",
+      "it-IT": "Nord in alto"
+    },
     "worldMap.places-searching": {
       "de-DE": "Orte werden gesucht … {done}/{total}",
       "en-GB": "Searching places… {done}/{total}",

@@ -139,3 +139,54 @@ test('Mit der Umschalttaste ein Rechteck ziehen wählt aus, was darin liegt, und
   await expect(menu.getByRole('menuitem', { name: 'Bereiche', exact: true })).toBeVisible()
   expect(await page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('ui')!).state.mapCamera))).toBe(before)
 })
+
+test('Trackpad: zwei Finger schieben und drehen die Karte, mit Alt kippt sie, und Alt mit Klick bleibt das Menü', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'kein Trackpad')
+  const at = somewhere()
+  const { ids } = await people([{ name: 'Anna', spot: at }])
+  await openApp(page, ids[0], { view: 'map', ui: { mapCamera: { center: at, zoom: 11, bearing: 0, pitch: 0 } } })
+  const pin = page.locator(`.map-pin[data-people="${ids[0]}"]`)
+  await expect(pin).toBeVisible()
+  type Cam = { center: Spot; zoom: number; bearing: number; pitch: number }
+  const cam = () => page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state.mapCamera as Cam)
+  const where = async () => {
+    const b = (await pin.boundingBox())!
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+  }
+  const start = await where(), x = start.x + 120, y = start.y + 90
+  await page.mouse.move(x, y)
+
+  // what a trackpad sends: 3 for each px
+  const wheel = (init: { deltaX: number; deltaY: number }) => page.evaluate(([x, y, init]) => document.elementFromPoint(x, y)!.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: x, clientY: y, ...init })), [x, y, init] as const)
+  await wheel({ deltaX: 30, deltaY: -20 })
+  await expect.poll(async () => Math.round((await where()).x - start.x)).toBe(-30)
+  expect(Math.round((await where()).y - start.y)).toBe(20)
+  expect((await cam()).zoom).toBeCloseTo(11, 2)
+
+  // Safari: a pinch that turns
+  await page.evaluate(([x, y]) => {
+    const el = document.elementFromPoint(x, y)!
+    const send = (type: string, scale: number, rotation: number) => el.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { scale, rotation, clientX: x, clientY: y }))
+    send('gesturestart', 1, 0)
+    for (const i of [1, 2, 3, 4]) send('gesturechange', 1 + i / 4, i * 10)
+    send('gestureend', 2, 40)
+  }, [x, y])
+  await expect.poll(async () => (await cam()).zoom).toBeCloseTo(12, 1)
+  // the first bit does not count
+  expect((await cam()).bearing).toBeCloseTo(-30, 0)
+  await page.getByRole('button', { name: 'Norden nach oben' }).click()
+  await expect.poll(async () => (await cam()).bearing).toBeCloseTo(0, 5)
+  await expect(page.getByRole('button', { name: 'Norden nach oben' })).toHaveCount(0)
+
+  await page.mouse.move(x, y)
+  await page.keyboard.down('Alt')
+  await page.mouse.down()
+  await page.mouse.move(x + 50, y - 60, { steps: 6 })
+  await page.mouse.up()
+  await expect.poll(async () => (await cam()).pitch).toBeGreaterThan(20)
+  await expect.poll(async () => (await cam()).bearing).toBeGreaterThan(20)
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await page.mouse.click(x, y)
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.keyboard.up('Alt')
+})
