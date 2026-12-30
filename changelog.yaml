@@ -10,6 +10,48 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.46.0
+  summary:
+    de-DE: Die Seite einer Person nennt nur noch die wichtigsten Verbindungen, getrennt in Familie und Freunde. Alle anderen sind einen Klick entfernt.
+    en-GB: A person’s page now names only the most important connections, split into family and friends. All others are one click away.
+    cs-CZ: Stránka osoby teď ukazuje jen nejdůležitější vazby, rozdělené na rodinu a přátele. Ostatní jsou o jedno kliknutí dál.
+    es-ES: La página de una persona muestra ahora solo las conexiones más importantes, separadas en familia y amistades. Las demás quedan a un clic.
+    fr-FR: La page d’une personne ne montre plus que les relations les plus importantes, séparées en famille et amis. Toutes les autres sont à un clic.
+    it-IT: La pagina di una persona mostra ora solo i collegamenti più importanti, divisi in famiglia e amici. Tutti gli altri sono a un clic.
+  changes:
+    - area: contacts
+      text:
+        de-DE: '„Familie“ zeigt bis zu drei: Paar, Eltern, Kinder, Geschwister. „Stammbaum anzeigen“ führt zu allen.'
+        en-GB: '“Family” shows up to three: couple, parents, children, siblings. “Show Family Tree” leads to everyone.'
+        cs-CZ: '„Rodina“ ukazuje nejvýš tři: pár, rodiče, děti, sourozence. „Zobrazit rodokmen“ vede ke všem.'
+        es-ES: '“Familia” muestra hasta tres: pareja, padres, hijos, hermanos. “Mostrar árbol genealógico” lleva a todos.'
+        fr-FR: '« Famille » en montre jusqu’à trois : couple, parents, enfants, frères et sœurs. « Afficher l’arbre généalogique » mène à tout le monde.'
+        it-IT: '“Famiglia” ne mostra fino a tre: coppia, genitori, figli, fratelli e sorelle. “Mostra albero genealogico” porta a tutti.'
+    - area: contacts
+      text:
+        de-DE: '„Freunde und weitere Verbindungen“ zeigt bis zu sechs: dich selbst, beste Freund:innen, mit wem am meisten gemeinsam ist, die neuesten Freundschaften und die älteste.'
+        en-GB: '“Friends and Other Connections” shows up to six: yourself, best friends, those with most in common, the newest friendships and the oldest one.'
+        cs-CZ: '„Přátelé a další vazby“ ukazuje nejvýš šest: tebe, nejlepší přátele, ty, s kým má nejvíc společného, nejnovější přátelství a to nejstarší.'
+        es-ES: '“Amistades y otras conexiones” muestra hasta seis: tú, mejores amistades, con quién tiene más en común, las amistades más recientes y la más antigua.'
+        fr-FR: '« Amis et autres relations » en montre jusqu’à six : toi, meilleurs amis, ceux avec qui il y a le plus en commun, les amitiés les plus récentes et la plus ancienne.'
+        it-IT: '“Amici e altri collegamenti” ne mostra fino a sei: te, migliori amici, chi ha più cose in comune, le amicizie più recenti e la più vecchia.'
+    - area: contacts
+      text:
+        de-DE: „Relevante Personen“ zeigt zuerst drei.
+        en-GB: “Relevant People” shows three at first.
+        cs-CZ: „Důležité osoby“ ukazují nejdřív tři.
+        es-ES: “Personas relevantes” muestra tres al principio.
+        fr-FR: « Personnes pertinentes » en montre trois d’abord.
+        it-IT: “Persone rilevanti” ne mostra tre all’inizio.
+    - area: contacts
+      text:
+        de-DE: „Verwandtschaft hinzufügen“ bietet nur die Kategorien der Familie an. Aus „Person hinzufügen“ wurde „Personen verbinden“.
+        en-GB: “Add Relative” offers only the family labels. “Add Person” is now “Connect People”.
+        cs-CZ: „Přidat příbuzné“ nabízí jen kategorie rodiny. Z „Přidat osobu“ je „Propojit osoby“.
+        es-ES: “Añadir pariente” ofrece solo las categorías de la familia. “Añadir persona” es ahora “Conectar personas”.
+        fr-FR: « Ajouter un membre de la famille » ne propose que les catégories de la famille. « Ajouter une personne » devient « Relier des personnes ».
+        it-IT: “Aggiungi parente” offre solo le categorie della famiglia. “Aggiungi persona” è ora “Collega persone”.
+
 - version: 1.45.0
   summary:
     de-DE: Die App gibt es jetzt auch auf Tschechisch, Spanisch, Französisch und Italienisch, mit Hilfe, Suche und Datum.

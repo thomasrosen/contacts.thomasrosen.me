@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
+import { ChevronDown, ChevronRight } from '@/components/icons'
 import { cn } from '@/lib/utils'
 
 /**
@@ -22,6 +23,18 @@ export function RowText({ title, sub, wrap, children }: { title: ReactNode; sub?
 }
 /** One small line below the name. */
 export const RowLine = ({ wrap, children }: { wrap?: boolean; children: ReactNode }) => <span className={cn('block text-xs text-muted-foreground', wrap ? 'wrap-anywhere' : 'truncate')}>{children}</span>
+
+/** The last line of a list that names only its beginning: leads to all of it. `sub`: what is left, in a few words. `down`: it opens right here. */
+export function MoreRow({ icon, title, sub, down, onClick }: { icon: ReactNode; title: ReactNode; sub?: ReactNode; down?: boolean; onClick: () => void }) {
+  const Arrow = down ? ChevronDown : ChevronRight
+  return (
+    <ListRow onClick={onClick}>
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground [&>svg]:size-4.5">{icon}</span>
+      <RowText title={title} sub={sub} />
+      <Arrow className="size-4 shrink-0 text-muted-foreground" />
+    </ListRow>
+  )
+}
 
 /** One line to choose in a small window (a search for people, organisations …). */
 export function PickRow({ className, ...props }: ComponentProps<'button'>) {
