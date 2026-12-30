@@ -13,6 +13,7 @@ import { MIN_PASSWORD } from '@/model/account'
 import { lastMail, leave, nowSignedIn, type Login } from '@/model/door'
 import { displayName, getThing } from '@/model/ops'
 import { remember, signInTo, strip, type Known } from '@/model/servers'
+import { useSignedOut } from '@/model/signedOut'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { areaName } from '@/model/areaNames'
@@ -25,8 +26,9 @@ import { ChoiceRow, SettingRow, SwitchRow } from './calendar/setting-row'
 import { AddRow, Group } from './Grouped'
 import { ListRow, RowText } from './ListRow'
 import { Notice } from './Notice'
-import { ServerFacts, ServerSpace, type ServerRow } from './ServerList'
+import { ServerSpace, type ServerRow } from './ServerList'
 import { Addresses, ServerForm, UsedAt } from './Servers'
+import { openServers } from './ServerSettings'
 import { SortDialog } from './SortDialog'
 import { SyncRow } from './SyncRow'
 
@@ -247,6 +249,7 @@ function Servers({ list, onChange }: { list: Added[]; onChange: (list: Added[]) 
 
 /** How the server on this computer stands, in one word if all is well, and what can be done about it. */
 function Running({ r }: { r: Report }) {
+  const out = useSignedOut().find((s) => s.link)
   const line = r.lines.find((l) => l.bad) ?? (r.state === 'running' ? undefined : r.lines[0]), bad = !!line?.bad
   return (
     <div className="flex min-h-11 flex-wrap items-center gap-2 px-3 py-1.5 text-sm">
@@ -256,6 +259,11 @@ function Running({ r }: { r: Report }) {
         {r.why && <span className="block text-xs wrap-anywhere text-muted-foreground">{r.why}</span>}
       </span>
       <span className="flex flex-wrap gap-2">
+        {out && (
+          <Button type="button" size="sm" onClick={() => openServers(out.url)}>
+            {tr('syncOverview.reconnect')}
+          </Button>
+        )}
         {r.state === 'running' && <Act label={tr('archive.pause')} what="pause" />}
         {r.state === 'paused' && <Act label={tr('archive.resume')} what="resume" />}
         {r.state === 'failed' && <Act label={tr('archive.restart')} what="restart" />}
@@ -476,11 +484,8 @@ function DesktopForm({ state, first, who, between, onDone }: { state: DesktopSta
 export function ComputerPage({ state, row }: { state: DesktopState; row: ServerRow }) {
   const [saved, setSaved] = useState(0), { doc, user } = useApp(), who = user ? { person: user, name: displayName(getThing(doc, user)) } : undefined
   return (
-    <>
-      {/* begins anew with what is set once the server said it */}
-      <DesktopForm key={`${saved} ${state.settings.server} ${state.report?.folder} ${state.report?.database} ${state.report?.name} ${state.report?.network} ${JSON.stringify(state.report?.config)}`} state={state} who={who} between={state.settings.server && <ServerSpace row={row} />} onDone={() => setSaved((n) => n + 1)} />
-      {state.settings.server && <ServerFacts row={row} />}
-    </>
+    // begins anew with what is set once the server said it
+    <DesktopForm key={`${saved} ${state.settings.server} ${state.report?.folder} ${state.report?.database} ${state.report?.name} ${state.report?.network} ${JSON.stringify(state.report?.config)}`} state={state} who={who} between={state.settings.server && <ServerSpace row={row} />} onDone={() => setSaved((n) => n + 1)} />
   )
 }
 

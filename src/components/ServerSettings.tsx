@@ -19,12 +19,13 @@ import { DESKTOP_APPS } from './Updates'
  */
 
 /** `page`: a server (its key), 'devices', 'accounts', or nothing for the list. */
-const useOpen = create<{ open: boolean; page?: string }>(() => ({ open: false }))
-export const openServers = () => useOpen.setState({ open: true, page: undefined })
-const go = (page?: string) => useOpen.setState({ page })
+const useOpen = create<{ open: boolean; page?: string; /** in the list: where to ask for the password at once */ again?: string }>(() => ({ open: false }))
+/** `again`: the address of a server somebody is signed out at. */
+export const openServers = (again?: string) => useOpen.setState({ open: true, page: undefined, again })
+const go = (page?: string) => useOpen.setState({ page, again: undefined })
 const close = () => useOpen.setState({ open: false })
 
-export function ServerSettings({ page, onPage: open = go, onClose = close }: { page?: string; onPage?: (page?: string) => void; onClose?: () => void }) {
+export function ServerSettings({ page, again, onPage: open = go, onClose = close }: { page?: string; again?: string; onPage?: (page?: string) => void; onClose?: () => void }) {
   const servers = useServers(), mine = useDesktop(), [accounts] = useAccounts(), row = servers.rows.find((r) => r.key === page)
   const inside = page === 'devices' || page === 'accounts' || !!row
   const content: ReactNode =
@@ -38,7 +39,7 @@ export function ServerSettings({ page, onPage: open = go, onClose = close }: { p
       <ServerPage key={row.key} row={row} servers={servers} />
     ) : (
       <>
-        <ServerList servers={servers} onOpen={open} />
+        <ServerList servers={servers} again={again} onOpen={open} />
         <Group>
           {accounts && (
             <ListRow onClick={() => open('accounts')} className="py-2.5">
@@ -93,7 +94,7 @@ export function ServerSettings({ page, onPage: open = go, onClose = close }: { p
 
 /** Opened in the settings and by the menu of the app for the computer. There it also lets the window in to the files on this computer. */
 export function ServerSettingsDialog() {
-  const state = useDesktop(), { open, page } = useOpen(), wanted = state?.open, { state: running, id, database } = state?.report ?? {}
+  const state = useDesktop(), { open, page, again } = useOpen(), wanted = state?.open, { state: running, id, database } = state?.report ?? {}
   useEffect(() => {
     if (!wanted) return
     if (wanted === 'updates') openInbox()
@@ -109,7 +110,7 @@ export function ServerSettingsDialog() {
   }, [running, id, database])
   return (
     <SheetDialog open={open} onOpenChange={(o) => (o ? openServers() : close())} label={tr('servers.window')}>
-      {open && <ServerSettings page={page} />}
+      {open && <ServerSettings page={page} again={again} />}
     </SheetDialog>
   )
 }

@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.5.1
+- version: 2.6.1
   summary:
     de-DE: Bereiche ohne Namen heißen jetzt nur noch nach den Vornamen.
     en-GB: Areas without a name are now called after first names only.
@@ -27,6 +27,48 @@
         es-ES: En lugar de “Área de Anna Becker y Max Beispiel” pone “Área de Anna y Max”. El nombre completo solo queda si dos en un área se llaman igual.
         fr-FR: Au lieu de « Espace de Anna Becker et Max Beispiel », on lit « Espace de Anna et Max ». Le nom complet ne reste que si deux prénoms sont identiques dans un espace.
         it-IT: Invece di “Area di Anna Becker e Max Beispiel” c’è “Area di Anna e Max”. Il nome completo resta solo se due in un’area hanno lo stesso nome.
+
+- version: 2.6.0
+  summary:
+    de-DE: Abgemeldete Server lassen sich mit einem Passwort neu verbinden. Alle Server stehen mit Speicherplatz, Adresse, Version und ID in einer Übersicht.
+    en-GB: Servers you are signed out of can be reconnected with one password. All servers are in one overview with storage, address, version and ID.
+    cs-CZ: Odhlášené servery jde znovu připojit jedním heslem. Všechny servery jsou v jednom přehledu s úložištěm, adresou, verzí a ID.
+    es-ES: Los servidores con la sesión cerrada se vuelven a conectar con una contraseña. Todos están en una vista con almacenamiento, dirección, versión e ID.
+    fr-FR: Les serveurs déconnectés se reconnectent avec un seul mot de passe. Tous sont réunis dans une vue avec stockage, adresse, version et ID.
+    it-IT: I server disconnessi si ricollegano con una sola password. Tutti sono in un’unica panoramica con spazio, indirizzo, versione e ID.
+  changes:
+    - area: server
+      text:
+        de-DE: „Neu verbinden“ meldet in der Desktop-App das Fenster und den Server auf dem Computer zusammen an. Vorher blieb der Server trotz richtigem Passwort abgemeldet.
+        en-GB: In the desktop app, “Reconnect” signs in the window and the server on the computer together. Before, the server stayed signed out despite the right password.
+        cs-CZ: „Znovu připojit“ v aplikaci pro počítač přihlásí okno i server na počítači najednou. Dřív server zůstal i se správným heslem odhlášený.
+        es-ES: En la app de escritorio, “Volver a conectar” inicia sesión a la vez en la ventana y en el servidor del ordenador. Antes, el servidor seguía sin sesión aunque la contraseña fuera correcta.
+        fr-FR: Dans l’app de bureau, « Reconnecter » connecte ensemble la fenêtre et le serveur de l’ordinateur. Avant, le serveur restait déconnecté malgré le bon mot de passe.
+        it-IT: Nell’app per computer “Ricollega” fa accedere insieme la finestra e il server sul computer. Prima il server restava disconnesso anche con la password giusta.
+    - area: server
+      text:
+        de-DE: Danach steht da, ob es verbunden ist oder warum nicht.
+        en-GB: Afterwards it says whether it is connected, or why not.
+        cs-CZ: Potom je vidět, zda je připojeno, nebo proč ne.
+        es-ES: Después se ve si está conectado o por qué no.
+        fr-FR: Ensuite, on voit si la connexion est établie, ou pourquoi elle ne l’est pas.
+        it-IT: Poi si vede se è connesso o perché no.
+    - area: server
+      text:
+        de-DE: Ist ein Server abgemeldet, steht das in den Benachrichtigungen. Von dort geht es direkt zum Passwort.
+        en-GB: If a server is signed out, the notifications say so and lead straight to the password.
+        cs-CZ: Když je server odhlášený, je to v oznámeních. Odtud se jde rovnou k heslu.
+        es-ES: Si un servidor tiene la sesión cerrada, aparece en las notificaciones, que llevan directamente a la contraseña.
+        fr-FR: Si un serveur est déconnecté, les notifications l’indiquent et mènent directement au mot de passe.
+        it-IT: Se un server è disconnesso, lo dicono le notifiche, che portano direttamente alla password.
+    - area: server
+      text:
+        de-DE: Einstellungen > Server zeigt alles auf einen Blick. Die Seite dahinter ist nur noch für Einstellungen.
+        en-GB: Settings > Servers shows everything at a glance. The page behind it is only for settings now.
+        cs-CZ: Nastavení > Servery ukazuje vše na jeden pohled. Stránka za tím je už jen pro nastavení.
+        es-ES: Ajustes > Servidores lo muestra todo de un vistazo. La página detrás ya es solo para ajustes.
+        fr-FR: Réglages > Serveurs montre tout d’un coup d’œil. La page derrière ne sert plus qu’aux réglages.
+        it-IT: Impostazioni > Server mostra tutto a colpo d’occhio. La pagina dietro serve solo per le impostazioni.
 
 - version: 2.5.0
   summary:

@@ -9,6 +9,7 @@ import type { Line } from '@/desktop/bridge'
 import { fmtBytes } from '@/lib/bytes'
 import { updateProgress, useAppUpdate } from '@/model/appUpdate'
 import { useDesktop } from '@/model/desktop'
+import { useSignedOut } from '@/model/signedOut'
 import { useFaceScan } from '@/model/faceScan'
 import { hasPicture } from '@/model/media'
 import { mediaOf, readingFiles, transfers, type Transfer } from '@/model/mediaStore'
@@ -92,6 +93,7 @@ function SyncOverview({ onClose }: { onClose: () => void }) {
   const { provider, status } = useApp()
   const state = useSyncState(), running = useRunning(), computer = useComputer(), missing = useMissing()
   const server = useSyncExternalStore(onState, serverState), wrong = server?.peers.map((p) => misfit(p.version) ?? (p.rejected ? tr('transfer.password') : undefined)).find(Boolean)
+  const [out] = useSignedOut(), trouble = wrong ?? (out && tr('servers.signed-out', { name: out.name }))
   useSendingNow()
   const files = transfers(), reading = readingFiles(), { list } = useUnsent(true)
   const sending = new Set(files.map((t) => t.id))
@@ -113,24 +115,24 @@ function SyncOverview({ onClose }: { onClose: () => void }) {
       />
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2">
         {server?.temporary && <Notice className="mx-3 mb-4">{tr('syncOverview.temporary')}</Notice>}
-        {wrong && (
+        {trouble && (
           <Group>
             <div className="flex items-center gap-3 px-3 py-2.5 text-sm">
               <TriangleAlert className="size-5 shrink-0 text-amber-600" />
-              <span className="min-w-0 flex-1">{wrong}</span>
+              <span className="min-w-0 flex-1">{trouble}</span>
               <Button
                 size="sm"
                 onClick={() => {
                   onClose()
-                  openServers()
+                  openServers(wrong ? undefined : out?.url)
                 }}
               >
-                {tr('servers.window')}
+                {tr(wrong ? 'servers.window' : 'syncOverview.reconnect')}
               </Button>
             </div>
           </Group>
         )}
-        {state.is === 'offline' && !wrong && <Notice className="mx-3 mb-4">{tr('syncOverview.offline-about')}</Notice>}
+        {state.is === 'offline' && !trouble && <Notice className="mx-3 mb-4">{tr('syncOverview.offline-about')}</Notice>}
         {files.length + reading > 0 && (
           <Group title={<Title n={files.length + reading}>{tr('syncOverview.files')}</Title>}>
             {files.slice(0, SHOWN).map((t) => (
@@ -164,7 +166,7 @@ function SyncOverview({ onClose }: { onClose: () => void }) {
             {elsewhere && <SyncRow picture={<HardDrive className="size-5" />} title={elsewhere} />}
           </Group>
         )}
-        {nothing && state.is !== 'offline' && !wrong && !archive.length && !elsewhere && <Empty icon={CloudCheck} title={tr('syncOverview.all-sent')} text={computer.whole} />}
+        {nothing && state.is !== 'offline' && !trouble && !archive.length && !elsewhere && <Empty icon={CloudCheck} title={tr('syncOverview.all-sent')} text={computer.whole} />}
       </div>
       <div className="p-3">
         <Button
