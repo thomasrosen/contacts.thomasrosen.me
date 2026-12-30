@@ -26,6 +26,8 @@ No lo sobrescribas, termínalo: pon un final al número o la dirección antiguos
 
 La app elige sola la mejor foto en la que está nombrada la persona. “Usar como foto de perfil” en una foto fija una.
 
+Alrededor de la foto de perfil hay fotos y, más pequeños, archivos, lugares, organizaciones y personas cercanas. Un clic los abre, el botón redondo lleva a todas las fotos. En una pantalla estrecha hay menos. Las organizaciones y las cosas tienen lo mismo.
+
 ## Miembros del núcleo
 
 Las personas y organizaciones marcadas así se pueden ver por separado en la búsqueda y en las listas.

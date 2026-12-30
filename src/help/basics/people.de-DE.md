@@ -26,6 +26,8 @@ Nicht überschreiben, sondern beenden: Der alten Nummer oder Adresse ein „Bis�
 
 Die App nimmt von selbst das beste Foto, auf dem die Person benannt ist. „Als Profilbild verwenden“ an einem Foto legt eines fest.
 
+Rund um das Profilbild liegen Fotos und, kleiner, Dateien, Orte, Organisationen und nahe Personen. Ein Klick öffnet sie, der runde Knopf führt zu allen Fotos. Auf einem schmalen Bildschirm sind es weniger. Organisationen und Dinge haben dasselbe.
+
 ## Kernmitglieder
 
 So markierte Personen und Organisationen lassen sich in Suche und Listen für sich ansehen.

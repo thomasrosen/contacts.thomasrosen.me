@@ -26,6 +26,8 @@ Nepřepisuj, ukonči: starému číslu nebo adrese dej konec a přidej nové. Ta
 
 Aplikace sama vybere nejlepší fotku, na které je osoba pojmenovaná. „Použít jako profilovou fotku“ u fotky jednu určí napevno.
 
+Kolem profilové fotky leží fotky a menší soubory, místa, organizace a blízcí lidé. Kliknutí je otevře, kulaté tlačítko vede ke všem fotkám. Na úzké obrazovce jich je méně. Organizace a věci to mají stejně.
+
 ## Členové jádra
 
 Takto označené osoby a organizace si v hledání a seznamech můžeš prohlédnout zvlášť.

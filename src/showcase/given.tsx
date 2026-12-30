@@ -335,7 +335,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'KinshipInfo#KinshipInfo': () => ({ a: 'ruth', b: 'lea' }),
   'Columns#Columns': null,
   'Columns#Column': null,
-  'Columns#Hero': () => ({ picture: <ThingAvatar thing={undefined} size={96} />, children: <h2 className="text-2xl font-semibold">Mira Sommer</h2> }),
+  'Columns#Hero': (s) => ({ picture: <ThingAvatar thing={getThing(s.sync.doc, 'mira')} size={96} />, around: { id: 'mira' }, children: <h2 className="text-2xl font-semibold">Mira Sommer</h2> }),
   'ConnectionDialog#ConnectionFields': () => ({ value: { category: 'works-at', dir: 'ab', role: 'Leitung', start: '2017-08' }, a: 'Mira', b: 'Sternwarte', target: 'org' }),
   'ConnectionDialog#ConnectionDialog': () => ({ from: 'Mira', to: 'Sternwarte', target: 'org', value: { category: 'works-at', dir: 'ab', role: 'Leitung', start: '2017-08' } }),
   'ConnectionDialog#DirectionRow': (s) => ({ a: 'Ruth', b: 'Mira', cat: liveCategories(s.sync.doc).find((c) => c.id === 'parent'), value: 'ab' }),

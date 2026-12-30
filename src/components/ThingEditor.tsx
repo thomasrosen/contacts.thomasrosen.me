@@ -72,7 +72,7 @@ import { usePhotoUpload } from './PhotoUpload'
 import { IdentitySwitch, identityPhoto, useIdentity } from './Identities'
 import { MediaCrop } from './photo/MediaView'
 import { FactsSection } from './facts/FactsGroup'
-import { PhotoStrip, useThingPhotos } from './photo/PhotoStrip'
+import { useThingPhotos } from './photo/PhotoStrip'
 import { entriesOf, type Entry } from './PersonActions'
 import { choosePhotoAlone, isPinned, profileMedia } from '@/model/profilePhoto'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
@@ -377,7 +377,8 @@ export function ThingEditor({ id }: { id: string }) {
     <EditThing value={deleted ? null : () => startEditing(id, wide)}>
     <div className="pb-8">
       <Hero
-        below={<PhotoStrip id={id} as={identity.as} className={wide ? 'mt-5' : 'mt-3'} />}
+        face={face}
+        around={editing || deleted ? undefined : { id, as: identity.as, shown: hero, square: isOrg }}
         picture={
           <>
         <button
@@ -412,7 +413,7 @@ export function ThingEditor({ id }: { id: string }) {
         <OrgCategoriesRow thing={t} />
         {identity.as !== undefined && <IdentitySwitch id={id} names={identity.names} as={identity.as} onChange={identity.setAs} />}
         {(editing || deleted || reach.length > 0) && (
-          <div className={cn('mt-3 flex gap-1 sm:gap-2', wide && '@2xl/page:-ml-3')}>
+          <div className="mt-3 flex gap-1 sm:gap-2">
             {!editing && !deleted && reach.map((r) => <Reach key={r.label} {...r} />)}
             {editing && (
               <>
@@ -476,9 +477,9 @@ export function ThingEditor({ id }: { id: string }) {
 
       {origin && <OriginBanner id={id} origin={origin} />}
       {origin && !isOrg && <ParentMemberships person={id} org={origin.id} />}
-      {!deleted && !editing && <FactsSection on={[id]} />}
       <Columns>
       <Column>
+      {!deleted && !editing && <FactsSection on={[id]} />}
       <NameGroup thing={t} layout={layout} fields={fields} lastAdded={lastAdded} />
       {isOrg && <OrgDetails thing={t} />}
       {layout.listKeys.map((key) =>

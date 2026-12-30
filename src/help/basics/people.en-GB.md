@@ -26,6 +26,8 @@ Don’t overwrite it, end it: give the old number or address an end and add the 
 
 The app picks the best photo the person is named on by itself. “Use as Profile Picture” on a photo fixes one.
 
+Around the profile picture lie photos and, smaller, files, places, organisations and close people. A click opens them, the round button leads to all photos. A narrow screen shows fewer. Organisations and things have the same.
+
 ## Core members
 
 People and organisations marked like this can be looked at on their own in the search and in lists.
