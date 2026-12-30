@@ -23,4 +23,4 @@ Dvě značky stačí, je-li fotka pořízená zpříma. Čtyři vyrovnají šikm
 
 ## Na velké mapě
 
-Každá tam leží složená. Klepnutí ji rozloží, nade vším nebo pod cestami. Všechny obrázky map se dají skrýt ve vyhledávacím poli.
+Každá tam leží složená. Klepnutí ji rozloží, nade vším nebo pod cestami. Všechny obrázky map se dají skrýt pod „Možnosti zobrazení“.

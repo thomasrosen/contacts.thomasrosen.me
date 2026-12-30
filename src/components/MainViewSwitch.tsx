@@ -44,6 +44,15 @@ export const floatPill = 'h-12 gap-2 px-5 text-base font-medium whitespace-nowra
 export const controlColumn =
   // as wide as the round buttons next to it: the header's on the phone (2.75rem), those on desktop (3rem), see --ctl
   'absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] z-10 flex w-(--ctl) flex-col transition-[right] duration-200 [&>button]:size-(--ctl)! [&>button]:rounded-full [&>button]:hover:bg-sidebar-accent [&_svg]:size-5!'
+/** That column with the view's options above it (ViewOptions), as buttons of their own. */
+export function Controls({ options, children }: { options: ReactNode; /** the buttons on the glass; none while there is nothing to see */ children?: ReactNode }) {
+  return (
+    <div data-tree-ui className="pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] z-10 grid justify-items-end gap-2 transition-[right] duration-200 [&>*]:pointer-events-auto" onPointerDown={(e) => e.stopPropagation()}>
+      {options}
+      {children && <GlassGroup className={cn(controlColumn, 'relative top-auto right-auto')}>{children}</GlassGroup>}
+    </div>
+  )
+}
 /** The toolbar row at the top of graph and map leaves room for that column on the right. */
 export const toolbarRight = 'right-[calc(var(--pane-r,0px)+var(--edge-r)+var(--ctl)+0.5rem)]'
 
@@ -122,12 +131,12 @@ export function AppHeader() {
 }
 
 /** Desktop: the top of the list card, with how much is in it as its heading. */
-export function ListHeader({ title, action }: { title: string; /** small, at the right of it */ action?: ReactNode }) {
+export function ListHeader({ title, action }: { title: string; /** a button at the right of it */ action?: ReactNode }) {
   const { setListOpen } = useApp()
   return (
     <div className="flex items-center justify-between gap-2 pl-1.5">
       <h2 className="min-w-0 truncate text-2xl font-bold tracking-tight tabular-nums">{title}</h2>
-      <span className="mr-2 ml-auto shrink-0">{action}</span>
+      <span className="ml-auto shrink-0">{action}</span>
       <GlassButton className={roundButton} title={tr('views.hide-sidebar')} onClick={() => setListOpen(false)}>
         <PanelLeftClose className="size-5" />
       </GlassButton>

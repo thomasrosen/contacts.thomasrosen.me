@@ -18,13 +18,11 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
   await expect(sound).toBeVisible()
   await expect(page.getByText(`${name} Bild`)).toBeVisible()
 
-  const field = page.locator('[data-search-field]').filter({ visible: true })
-  await field.click()
-  await page.getByRole('button', { name: 'Darstellung' }).click()
-  await page.getByRole('switch', { name: 'Audio' }).click()
+  await page.getByRole('button', { name: /^Darstellung/ }).click()
+  await page.getByRole('button', { name: /^Audio/ }).click()
   await expect(sound).toHaveCount(0)
   await expect(paper).toBeVisible()
-  await page.getByRole('switch', { name: 'Audio' }).click()
+  await page.getByRole('button', { name: /^Audio/ }).click()
   await expect(sound).toBeVisible()
   await page.keyboard.press('Escape')
 
@@ -51,10 +49,14 @@ test('Das Raster zeigt alles, was die Suche findet; ein Klick öffnet es daneben
   await openApp(page, id, { view: 'documents', ui: { partsHidden: ['org'], filter: { query: family } as UiState['filter'] } })
   const part = (title: string) => page.getByRole('button', { name: new RegExp(`^${title}`), expanded: true })
   for (const title of ['Personen', 'Termine']) await expect(part(title)).toBeVisible()
-  // what is left out comes back with the cross in the field
+  // the button says how much is not as at first, and all of it comes back at once
   await expect(page.getByText(`Firma ${family}`)).toHaveCount(0)
-  await page.getByRole('button', { name: 'Arten entfernen' }).click()
+  const options = page.getByRole('button', { name: /^Darstellung/ })
+  await options.click()
+  await page.getByRole('button', { name: 'Zurücksetzen' }).click()
+  await page.keyboard.press('Escape')
   await expect(page.getByText(`Firma ${family}`)).toBeVisible()
+  await expect(options).toHaveAccessibleName('Darstellung')
 
   // beside the grid, which stays
   await page.getByRole('button', { name: `Feier ${family}` }).click()
@@ -104,8 +106,10 @@ test('Dateien liegen in Stapeln, Fotos und Texte zusammen, und die Auswahl ände
   await expect(file('Text 1')).toBeVisible()
   await expect(file('Bild 2')).toBeVisible()
   for (const _ of [1, 2]) await page.getByRole('button', { name: /^Zurück/ }).first().click()
+  await page.getByRole('button', { name: /^Darstellung/ }).click()
   await page.getByRole('button', { name: /^Stapeln nach/ }).click()
-  await page.getByRole('menuitem', { name: 'Dateityp' }).click()
+  await page.getByRole('menuitemradio', { name: 'Dateityp' }).click()
+  await page.keyboard.press('Escape')
   await expect(pile('f.type/type:image').locator('.map-count')).toHaveText('3')
   await pile('f.type/type:text').click()
   await expect(file('Bild 1')).toHaveCount(0)

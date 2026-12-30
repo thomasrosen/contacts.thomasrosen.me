@@ -38,13 +38,11 @@ import { PresenceDots } from './PresenceDots'
 import { showPhoto } from './photo/open'
 import { MarkTile } from './PlaceParts'
 import { useAllPicks } from './picks'
-import { SortButton } from './SortButton'
 import { ThingAvatar } from './ThingAvatar'
 import { TopFade } from './TopFade'
-import { SORTS } from './viewChoices'
 
 export const ListPanel = memo(function ListPanel({ presence }: { presence: PresenceState[] }) {
-  const { doc, user, view, filter, setFilter, selection, picked, compact, select } = useApp()
+  const { doc, user, view, filter, selection, picked, compact, select } = useApp()
   // changes show up a moment later, never in the way of typing
   const version = useDocVersion(doc, { throttleMs: 150 })
   // the rows only change when something they show changed (not e.g. a typed note)
@@ -58,7 +56,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
   const counted = useUsageLoaded()
   const relevant = filter.sort === 'relevant'
   const byDate = filter.sort === 'updated' || filter.sort === 'created'
-  // what is switched off in the window of the search is left out, here and in the grid
+  // what is switched off in its options is left out, here and in the grid
   const out = useUi((u) => u.partsHidden)
   const items = useMemo(
     () => sortItems(doc, filteredIds(doc, filter, { trash }).filter((id) => !out.includes(kindOf(things.get(id)))).map((id) => ({ id, t: things.get(id)!, name: displayName(things.get(id)) })), filter.sort, resolveWho(doc, user)),
@@ -105,20 +103,31 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
   )
 
   const doubles = useDuplicateCount(!!mine)
+  const title = `${items.length.toLocaleString(locale)} ${trash ? tr('list.in-trash') : tr('list.contact', { n: items.length })}`
+  const options = <KindOptions className="size-11" parts={counts} files={files.counts} />
 
   return (
     <div className="relative flex h-full flex-col bg-(--ground) pr-(--safe-r) pl-(--safe-l) text-sidebar-foreground [--ground:var(--sidebar)] [--head:calc(var(--safe-t)+4rem)]">
       {/* under the pinned letter */}
       <TopFade className="z-10 h-(--head)" />
       <div className="absolute inset-x-0 top-0 z-30 grid gap-2.5 pr-[calc(var(--safe-r)+0.75rem)] pl-[calc(var(--safe-l)+0.75rem)] pt-[calc(var(--safe-t)+0.5rem)] pb-3 lg:pt-[calc(var(--safe-t)+0.75rem)]">
-        {compact ? <AppHeader /> : <ListHeader title={`${items.length.toLocaleString(locale)} ${trash ? tr('list.in-trash') : tr('list.contact', { n: items.length })}`} action={items.length > 1 && <SortButton labels={SORTS} value={{ by: filter.sort }} onChange={({ by }) => setFilter({ ...filter, sort: by })} />} />}
+        {compact ? <AppHeader /> : <ListHeader title={title} action={options} />}
       </div>
 
       <VirtualList
         items={items}
         mine={mine}
         more={more}
-        top={doubles > 0 && <DuplicatesRow n={doubles} />}
+        top={[
+          // desktop: it stands in the header
+          compact && (
+            <div key="title" className="flex h-[54px] items-center justify-between gap-2 pr-3 pl-4.5">
+              <h2 className="min-w-0 truncate text-2xl font-bold tracking-tight tabular-nums">{title}</h2>
+              {options}
+            </div>
+          ),
+          doubles > 0 && <DuplicatesRow key="doubles" n={doubles} />,
+        ].filter(Boolean)}
         sections={!byDate && !relevant}
         footer={
           <>
@@ -146,7 +155,6 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
           />
         )}
       />
-      <KindOptions parts={counts} files={files.counts} />
       {fact && <FactSheet title={tr('common.fact')} ids={[fact]} onClose={() => setFact('')} />}
     </div>
   )
@@ -254,7 +262,7 @@ const OVERSCAN = 600 // px drawn above and below the visible part
  * Rows have a fixed height. The letter of the section at the top stops below the header, on glass, until the
  * next one takes its place. All letters stand at the right, to jump to them (LetterIndex).
  */
-function VirtualList({ items, mine, more, top: first, sections, renderItem, footer }: { items: Item[]; mine?: Item; /** what comes below the contacts, each part under its name */ more: { part: Part; rows: { key: string; pick: string; render: () => ReactNode }[] }[]; /** one row above all */ top?: React.ReactNode; sections: boolean; renderItem: (item: Item) => React.ReactNode; footer: React.ReactNode }) {
+function VirtualList({ items, mine, more, top: first, sections, renderItem, footer }: { items: Item[]; mine?: Item; /** what comes below the contacts, each part under its name */ more: { part: Part; rows: { key: string; pick: string; render: () => ReactNode }[] }[]; /** rows above all */ top: React.ReactNode[]; sections: boolean; renderItem: (item: Item) => React.ReactNode; footer: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useKeptScroll(ref, 'listScroll')
   useAllPicks(ref, () => [...items.map((x) => x.id), ...more.flatMap((m) => m.rows.map((r) => r.pick))])
@@ -286,7 +294,7 @@ function VirtualList({ items, mine, more, top: first, sections, renderItem, foot
     const rows: ({ kind: 'header'; letter: string; top: number; wide?: boolean } | { kind: 'item'; item: Item; top: number } | { kind: 'other'; key: string; render: () => ReactNode; top: number })[] = []
     // `wide`: the name of a part, not a letter
     const headers: { letter: string; top: number; wide?: boolean }[] = []
-    let top = first ? ROW_H : 0, prev = ''
+    let top = first.length * ROW_H, prev = ''
     // your own card on top, above the first letter (it also stays at its place in the list)
     if (mine) {
       rows.push({ kind: 'item', item: mine, top })
@@ -315,7 +323,7 @@ function VirtualList({ items, mine, more, top: first, sections, renderItem, foot
       }
     }
     return { rows, headers, letters: headers.filter((h) => !h.wide), height: top }
-  }, [items, mine, more, sections, !!first])
+  }, [items, mine, more, sections, first.length])
 
   // binary search for the first row that reaches into the drawn area
   const from = scroll.top - OVERSCAN, to = scroll.top + scroll.height + OVERSCAN
@@ -353,7 +361,7 @@ function VirtualList({ items, mine, more, top: first, sections, renderItem, foot
           </div>
         )}
         <div className={cn('relative', jumps && 'mr-4')} style={{ height: layout.height }}>
-          {first && <div className="absolute inset-x-0 top-0">{first}</div>}
+          {first.length > 0 && <div className={cn('absolute inset-x-0 top-0', jumps && '-right-4')}>{first}</div>}
           {visible.map((row) =>
             row.kind === 'header' ? (
               // from the top edge on, the one on glass stands for it

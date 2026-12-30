@@ -9,7 +9,7 @@ The graph shows people and organisations with their [connections](help:connectio
 
 ## What else it shows
 
-In the search field under “View Options” you switch on what else stands in the graph. At first all of it is off.
+Under “View Options” at the top right you switch on what else stands in the graph. At first all of it is off.
 
 | Switch | Shows | Tied to |
 | --- | --- | --- |

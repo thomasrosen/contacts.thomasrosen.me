@@ -354,6 +354,13 @@ export function BottomBar({ onMessage }: { onMessage: (m: string) => void }) {
   const searching = useUi((u) => u.searching) && compact, away = useOnlyPicture((s) => s.on)
   const bar = useRef<HTMLDivElement>(null)
   const me = <UserMenu onMessage={onMessage} className="size-12" />
+  // the field grows with its text: what stands above it moves up
+  useEffect(() => {
+    const el = bar.current!, root = document.documentElement
+    const watch = new ResizeObserver(() => root.style.setProperty('--search-h', `${el.offsetHeight}px`))
+    watch.observe(el)
+    return () => (watch.disconnect(), void root.style.removeProperty('--search-h'))
+  }, [])
   return (
     <>
     {/* a tap beside the search closes it and does nothing else */}
@@ -361,7 +368,7 @@ export function BottomBar({ onMessage }: { onMessage: (m: string) => void }) {
     <div
       ref={bar}
       inert={away}
-      className={cn('glass-fades absolute right-(--edge-r) bottom-(--edge-b) left-(--edge-l) scroll-mt-(--safe-t)', !compact && 'mx-auto max-w-120', away ? 'glass-gone' : '[&>*]:pointer-events-auto')}
+      className={cn('glass-fades absolute right-(--edge-r) bottom-(--edge-b) left-(--edge-l) scroll-mt-(--safe-t)', !compact && 'mx-auto max-w-144', away ? 'glass-gone' : '[&>*]:pointer-events-auto')}
       onPointerDown={(e) => e.stopPropagation()}
     >
       {compact ? <SearchPill bar={bar}>{me}</SearchPill> : <SearchField>{me}</SearchField>}
@@ -383,8 +390,8 @@ export function PickedBar() {
       className={cn(
         // phone: just above the pulled-down sheet, which covers it when pulled up
         'pointer-events-none absolute right-(--edge-r) left-(--edge-l) z-10 flex items-center gap-1.5 transition-[bottom] duration-200 [&>*]:pointer-events-auto',
-        !compact && 'mx-auto max-w-120',
-        compact && selection.kind !== 'none' ? 'bottom-[calc(var(--sheet-peek)+0.75rem)]' : 'bottom-[calc(var(--edge-b)+3.5rem)]',
+        !compact && 'mx-auto max-w-144',
+        compact && selection.kind !== 'none' ? 'bottom-[calc(var(--sheet-peek)+0.75rem)]' : 'bottom-[calc(var(--edge-b)+var(--search-h,3rem)+0.5rem)]',
       )}
       onPointerDown={(e) => e.stopPropagation()}
     >

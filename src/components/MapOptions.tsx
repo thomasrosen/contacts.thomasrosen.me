@@ -1,4 +1,5 @@
-import { locale, tr } from '@/i18n'
+import { tr } from '@/i18n'
+import { Building, Images, Map as MapIcon, MapPin, Users } from '@/components/icons'
 import { useApp } from '@/context'
 import { liveThings } from '@/model/ops'
 import { photos as allPhotos } from '@/model/documents'
@@ -6,12 +7,12 @@ import { usePhotoCount } from '@/model/mediaMany'
 import { library, useMediaVersion } from '@/model/mediaStore'
 import { livePlaces, orgCategories, orgsByCategory } from '@/model/places'
 import { KIND } from '@/model/schema'
-import { useUi } from '@/state/ui'
-import { FilterGroup, FilterOptions } from './Search'
+import { DEFAULT_MAP_SHOW, useUi } from '@/state/ui'
+import { Segmented } from './calendar/segmented'
 import { Mark } from './Mark'
-import { SwitchRow } from './calendar/setting-row'
+import { OptionGroup, PickBadge, ViewOptions } from './ViewOptions'
 
-/** What the big map shows, on top of its filter menu. */
+/** What the big map shows, and on what ground. */
 export function MapOptions() {
   const { doc } = useApp()
   useMediaVersion()
@@ -28,23 +29,34 @@ export function MapOptions() {
   }
   const onMap = usePhotoCount({ box: [-180, -90, 180, 90] })
   const sheets = library().live.filter((m) => m.props.sheet).length
-  const count = (n: number) => <span className="text-xs text-muted-foreground tabular-nums">{n.toLocaleString(locale)}</span>
+  const kinds = [
+    { key: 'people', label: tr('common.persons'), icon: <Users />, n: liveThings(doc, KIND.person).length },
+    { key: 'orgs', label: tr('common.orgs'), icon: <Building />, n: liveThings(doc, KIND.org).length },
+    { key: 'places', label: tr('common.places'), icon: <MapPin />, n: livePlaces(doc).length },
+    { key: 'photos', label: tr('common.photos'), icon: <Images />, n: onMap?.total ?? allPhotos().filter((m) => m.props.geo).length },
+    ...(sheets ? [{ key: 'sheets' as const, label: tr('mapOptions.map-pictures'), icon: <MapIcon />, n: sheets }] : []),
+  ] as const
   return (
-    <FilterOptions title={tr('mapOptions.on-map')}>
-      <FilterGroup>
-        <SwitchRow label={tr('common.persons')} extra={count(liveThings(doc, KIND.person).length)} checked={shown.people} onChange={(people) => set({ people })} />
-        <SwitchRow label={tr('common.orgs')} extra={count(liveThings(doc, KIND.org).length)} checked={orgs} onChange={(on) => set({ orgs: on, categories: [] })} />
-        {orgs &&
-          used.map((c) => (
-            <SwitchRow key={c.id} indent icon={<Mark mark={c.mark} className="flex w-5 justify-center text-base leading-none" />} label={c.label} extra={count(by.get(c.id)!.length)} checked={isOn(c.id)} onChange={() => toggle(c.id)} />
+    <ViewOptions
+      beside
+      changed={[...kinds.map(({ key }) => !shown[key]), orgs && categories.length > 0, shown.satellite]}
+      onReset={() => useUi.getState().set({ mapShow: DEFAULT_MAP_SHOW })}
+    >
+      <OptionGroup title={tr('viewOptions.map-type')}>
+        <Segmented label={tr('viewOptions.map-type')} value={shown.satellite ? 'satellite' : 'map'} options={[{ value: 'map', label: tr('common.map') }, { value: 'satellite', label: tr('mapOptions.satellite') }]} onChange={(v) => set({ satellite: v === 'satellite' })} />
+      </OptionGroup>
+      <OptionGroup title={tr('viewOptions.show')} badges>
+        {kinds.map(({ key, ...k }) => (
+          <PickBadge key={key} {...k} on={shown[key]} onClick={() => set({ [key]: !shown[key], ...(key === 'orgs' && { categories: [] }) })} />
+        ))}
+      </OptionGroup>
+      {orgs && used.length > 0 && (
+        <OptionGroup title={tr('common.orgs')} badges>
+          {used.map((c) => (
+            <PickBadge key={c.id} icon={<Mark mark={c.mark} className="text-base leading-none text-foreground" />} label={c.label} n={by.get(c.id)!.length} on={isOn(c.id)} onClick={() => toggle(c.id)} />
           ))}
-        <SwitchRow label={tr('common.places')} extra={count(livePlaces(doc).length)} checked={shown.places} onChange={(places) => set({ places })} />
-        <SwitchRow label={tr('common.photos')} extra={count(onMap?.total ?? allPhotos().filter((m) => m.props.geo).length)} checked={shown.photos} onChange={(photos) => set({ photos })} />
-        {sheets > 0 && <SwitchRow label={tr('mapOptions.map-pictures')} extra={count(sheets)} checked={shown.sheets} onChange={(sheets) => set({ sheets })} />}
-      </FilterGroup>
-      <FilterGroup>
-        <SwitchRow label={tr('mapOptions.satellite')} checked={shown.satellite} onChange={(satellite) => set({ satellite })} />
-      </FilterGroup>
-    </FilterOptions>
+        </OptionGroup>
+      )}
+    </ViewOptions>
   )
 }

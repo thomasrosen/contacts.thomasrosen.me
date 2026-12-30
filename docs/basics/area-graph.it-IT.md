@@ -13,7 +13,7 @@ Ogni area è una cornice del suo colore, con il nome al centro della linea super
 
 L’icona a sinistra del nome dice che cosa puoi fare lì: occhio leggere, matita modificare, scudo moderare. Indicando il nome con il mouse vedi chi è nell’area. Un clic apre le sue impostazioni.
 
-Nel campo di ricerca, sotto “Opzioni di visualizzazione” > “Aree”, ogni area si può disattivare e riattivare. Chi è solo in aree disattivate scompare. Con il tasto Opzione: solo quest’area; ancora una volta: di nuovo tutte.
+Sotto “Opzioni di visualizzazione” > “Aree”, ogni area si può disattivare e riattivare. Chi è solo in aree disattivate scompare. Con il tasto Opzione: solo quest’area; ancora una volta: di nuovo tutte.
 
 ## Selezionare più elementi
 

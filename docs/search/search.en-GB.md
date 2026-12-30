@@ -36,6 +36,8 @@ First what fits by name, then finds in the text, then what is linked with it. Wh
 
 Enter turns the text into a filter for the view. It stays, even when you switch views, until you remove it in the field. A click into the empty field shows what can be filtered by here.
 
+While you type, a few fitting filters stand above the results. “More Filters” (on a phone “Filters”) shows all of them, “All Results” the whole search. How a view shows things is not chosen in the search but under “View Options” in the [view](help:views).
+
 If the app doesn’t quite understand a sentence, it asks “Did you mean …?”. Only the sentence goes to an AI for this, with the names of labels and kinds of connections.
 
 If you want it exact: [Search Language](help:search-language).

@@ -10,7 +10,7 @@ Photos and files stack themselves. This changes nothing on them, and a stack is 
 
 ## Stack by
 
-The button at the top changes what the stacks are made by, separately for photos and files:
+Under “View Options” you choose what the stacks are made by, separately for photos and files:
 
 - **Date:** events with the events inside them, trips (at least 20 hours more than 60 km from home), days, and the photos of a recipe or instructions.
 - **File type:** photos, videos, screenshots, PDFs, tables, texts, audio and others.

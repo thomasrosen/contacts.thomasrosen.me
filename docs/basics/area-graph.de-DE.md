@@ -13,7 +13,7 @@ Jeder Bereich ist ein Rahmen in seiner Farbe, mit seinem Namen oben in der Mitte
 
 Das Icon links neben dem Namen sagt, was du dort darfst: Auge lesen, Stift bearbeiten, Schild moderieren. Zeigst du mit der Maus auf den Namen, steht da, wer im Bereich ist. Ein Klick darauf öffnet seine Einstellungen.
 
-Im Suchfeld unter „Darstellung“ > „Bereiche“ lässt sich jeder Bereich aus- und einschalten. Wer nur in ausgeschalteten Bereichen steht, verschwindet. Mit der Wahltaste: nur dieser Bereich, noch einmal: wieder alle.
+Unter „Darstellung“ > „Bereiche“ lässt sich jeder Bereich aus- und einschalten. Wer nur in ausgeschalteten Bereichen steht, verschwindet. Mit der Wahltaste: nur dieser Bereich, noch einmal: wieder alle.
 
 ## Mehrere auswählen
 

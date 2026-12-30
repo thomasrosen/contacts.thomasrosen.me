@@ -35,7 +35,7 @@ import { ThingAvatar } from '../ThingAvatar'
 import { PersonPicker } from '../PersonPicker'
 import { addFiles, pickPhotos } from '../pickPhotos'
 import { pick } from '../prints'
-import { FilterGroup, FilterOptions } from '../Search'
+import { OptionGroup, ViewOptions } from '../ViewOptions'
 import { useOpenAlbum, usePhotoPage } from './albums'
 import { length } from './format'
 import { fits, photoRows, type PhotoRow } from './layout'
@@ -43,7 +43,7 @@ import { FileIcon, fileType, MediaCrop } from './MediaView'
 import { MakersButton } from './MakerQuestions'
 import { setReveal, showPhoto } from './open'
 import { LikeChoice } from './pictureSearch'
-import { StacksButton, StacksBy, usePileNames, useStacked } from './Stacks'
+import { StackRows, StacksButton, usePileNames, useStackChanges, useStacked } from './Stacks'
 import { StepsButton, UploadRing } from './Steps'
 import { askWhere, asksAreas } from '../ScreenDrop'
 import { useFileSigns } from '../AreaPicker'
@@ -231,25 +231,26 @@ function Grid({ things }: { things: string[] }) {
         <LikeChoice />
         {first && <GlassGroup className="h-(--ctl) px-4 text-sm font-medium">{monthTitle(first)}</GlassGroup>}
         <div className="ml-auto flex gap-2">
-          <StacksBy />
           <StacksButton shown={!!heaps.size || !!stacks.size} />
           <MakersButton />
           <StepsButton />
+          <PhotoOptions />
         </div>
       </div>
-      <FilterOptions>
-        <FilterGroup>
-          <StacksRow />
-          <SwitchRow label={tr('photos.crop-square')} checked={squares} onChange={(photoSquares) => useUi.getState().set({ photoSquares })} />
-        </FilterGroup>
-      </FilterOptions>
     </>
   )
 }
 
-function StacksRow() {
-  const [on, set] = useStacked()
-  return <SwitchRow label={tr('photos.stacks')} checked={on} onChange={set} />
+function PhotoOptions() {
+  const squares = useUi((u) => u.photoSquares), stacks = useStackChanges()
+  return (
+    <ViewOptions changed={[squares, ...stacks.changed]} onReset={() => (stacks.reset(), useUi.getState().set({ photoSquares: false }))}>
+      <OptionGroup>
+        <SwitchRow label={tr('photos.crop-square')} checked={squares} onChange={(photoSquares) => useUi.getState().set({ photoSquares })} />
+        <StackRows />
+      </OptionGroup>
+    </ViewOptions>
+  )
 }
 
 /** The top one flies to its place in it when a photo is closed; more than these would only fill the page. */

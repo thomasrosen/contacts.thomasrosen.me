@@ -1,7 +1,7 @@
 import { number, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ChevronDown, ChevronRight, Files as FilesIcon, GridView, Loader, StickyNote } from '@/components/icons'
+import { Building, CalendarDays, ChefHat, ChevronDown, ChevronRight, Files as FilesIcon, GridView, Lightbulb, Loader, MapPin, MessageSquareText, StickyNote, Users } from '@/components/icons'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -10,7 +10,7 @@ import { docTitle } from '@/model/documents'
 import { whenText } from '@/model/events'
 import { PARTS, type Part } from '@/model/everything'
 import { idsIn } from '@/model/facts'
-import { inPile, pictureIn, pileIn } from '@/model/filter'
+import { EMPTY_FILTER, inPile, pictureIn, pileIn, type Sort } from '@/model/filter'
 import { displayName, getThing, personSubInfo } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
 import { partsText, placeTitle } from '@/model/places'
@@ -27,10 +27,10 @@ import { forgetScroll, useKeptScroll, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
 import { Segmented } from '../calendar/segmented'
-import { SwitchRow } from '../calendar/setting-row'
-import { FilterGroup, FilterOptions } from '../Search'
+import { ChoiceRow } from '../calendar/setting-row'
+import { OptionGroup, PickBadge, ViewOptions } from '../ViewOptions'
 import { setReveal, showPhoto, tileOf } from '../photo/open'
-import { StacksBy, StacksButton, usePileNames, useStacked } from '../photo/Stacks'
+import { StackRows, StacksButton, usePileNames, useStackChanges, useStacked } from '../photo/Stacks'
 import { UploadRing } from '../photo/Steps'
 import { askWhere, asksAreas } from '../ScreenDrop'
 import { useFileSigns } from '../AreaPicker'
@@ -71,6 +71,7 @@ const DENSE = 120
 const WORDS = 118, WORDS_DENSE = 88
 /** The sizes to choose from, by how many fit on a phone. */
 const SIZES = [4, 3, 2, 1] as const
+const DEFAULT_ACROSS = 3
 
 /** A row of the grid: the name of a part with how many there are, or tiles side by side. */
 type Line = { head: Part; n: number; folded: boolean } | { tiles: Entry[] }
@@ -188,14 +189,10 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
       <TileDefs />
       <div ref={box} className="h-full overflow-y-auto overscroll-contain pt-[calc(var(--toolbar-top)+0.5rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]">
         <div className="mx-auto max-w-[90rem] px-1">
-          {/* desktop: the button for the list stands at the left of this row, also over the notes */}
-          <div className={cn('mb-5 flex min-h-(--ctl) items-center justify-end gap-2 sm:-mt-2 sm:-mr-1', sheets && 'max-lg:hidden')}>
-            {!sheets && (
-              <>
-                <StacksBy files />
-                <StacksButton files shown={!!heaps.size} />
-              </>
-            )}
+          {/* stays while the tiles scroll below it (counted from the padding above); next to the first heading if there is one */}
+          <div className={cn('pointer-events-none sticky -top-2 z-10 -mt-2 -mr-1 flex h-(--ctl) items-center justify-end gap-2 [&>*]:pointer-events-auto', !(lines[0] && 'head' in lines[0]) && 'mb-5')} style={lines[0] && 'head' in lines[0] ? { marginBottom: `calc(var(--ctl) / -2 - ${HEAD - 28}px)` } : undefined}>
+            {!sheets && <StacksButton files shown={!!heaps.size} />}
+            <KindOptions grid stacks={!sheets && !trash && !pictureIn(filter)} parts={whole ? new Map(PARTS.map((p) => [p, parts.get(p)?.length ?? 0])) : undefined} files={!sheets && (whole || counts.size + hidden.length > 1) ? counts : undefined} />
           </div>
           <div ref={grid} className="group/grid relative" data-dense={dense || undefined} style={{ height: rows.getTotalSize() }}>
             {rows.getVirtualItems().map((row) => {
@@ -265,53 +262,64 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
           </Empty>
         )}
       </div>
-      <KindOptions size parts={whole ? new Map(PARTS.map((p) => [p, parts.get(p)?.length ?? 0])) : undefined} files={!sheets && (whole || counts.size + hidden.length > 1) ? counts : undefined} />
       <DropFrame label={over ? tr('common.drop-here') : ''} icon={<FilesIcon />} className="z-30" />
       {fact && <FactSheet title={tr('common.fact')} ids={[fact]} onClose={() => setFact('')} />}
     </div>
   )
 }
 
+const SORTS: { value: Sort; label: string }[] = [{ value: 'relevant', label: tr('search.relevant') }, { value: 'name', label: tr('common.first-name') }, { value: 'familyName', label: tr('common.last-name') }, { value: 'updated', label: tr('search.last-changed') }, { value: 'created', label: tr('search.last-added') }]
 const SIZE_NAMES: Record<(typeof SIZES)[number], string> = { 4: tr('everything.small'), 3: tr('everything.medium'), 2: tr('everything.large'), 1: tr('everything.huge') }
 
+const PART_ICONS: Record<Part, ReactNode> = { person: <Users />, org: <Building />, place: <MapPin />, event: <CalendarDays />, fact: <MessageSquareText />, topic: <Lightbulb />, recipe: <ChefHat />, note: <StickyNote />, file: <FilesIcon /> }
+
 /**
- * How list and grid show what they have, in the window of the search: a switch for each part that is there and for each kind
- * of file, to leave it out. `parts`: none where only files are shown; `files`: none where there is nothing to choose;
- * `size`: the grid, with how large its tiles are.
+ * How list and grid show what they have: a badge for each part that is there and for each kind of file, to leave it
+ * out. `parts`: none where only files are shown; `files`: none where there is nothing to choose; `grid`: also how
+ * large its tiles are and, with `stacks`, whether files lie on stacks; else what the list is sorted by.
  */
-export function KindOptions({ parts, files, size }: { /** how many there are of each */ parts?: Map<Part, number>; files?: Map<DocKind, number>; size?: boolean }) {
+export function KindOptions({ parts, files, grid, stacks, className }: { /** how many there are of each */ parts?: Map<Part, number>; files?: Map<DocKind, number>; grid?: boolean; stacks?: boolean; className?: string }) {
+  const { filter, setFilter } = useApp()
   const out = useUi((u) => u.partsHidden), hidden = useUi((u) => u.docsHidden), across = useUi((u) => u.gridAcross)
-  const count = (n: number) => <span className="text-xs text-muted-foreground tabular-nums">{number(n)}</span>
+  const piles = useStackChanges(true), { set } = useUi.getState()
+  const reset = () => {
+    if (grid) set({ gridAcross: DEFAULT_ACROSS })
+    else setFilter({ ...filter, sort: EMPTY_FILTER.sort })
+    if (stacks) piles.reset()
+    if (parts) set({ partsHidden: [] })
+    if (files) set({ docsHidden: [], docScroll: 0 })
+  }
   return (
-    <FilterOptions>
-      {size && (
-        <FilterGroup title={tr('everything.size')}>
-          <div className="px-1.5 pt-1 pb-1.5">
-            <Segmented
-              label={tr('everything.size')}
-              className="w-full"
-              value={String(across)}
-              options={SIZES.map((n) => ({ value: String(n), label: SIZE_NAMES[n] }))}
-              onChange={(n) => useUi.getState().set({ gridAcross: Number(n) as (typeof SIZES)[number] })}
-            />
-          </div>
-        </FilterGroup>
+    <ViewOptions className={className} changed={[grid ? across !== DEFAULT_ACROSS : filter.sort !== EMPTY_FILTER.sort, ...(stacks ? piles.changed : []), parts ? out.length : 0, files ? hidden.length : 0]} onReset={reset}>
+      {grid ? (
+        <OptionGroup title={tr('everything.size')}>
+          <Segmented label={tr('everything.size')} value={String(across)} options={SIZES.map((n) => ({ value: String(n), label: SIZE_NAMES[n] }))} onChange={(n) => set({ gridAcross: Number(n) as (typeof SIZES)[number] })} />
+        </OptionGroup>
+      ) : (
+        <OptionGroup>
+          <ChoiceRow label={tr('search.list-by')} value={filter.sort} options={SORTS} onChange={(sort) => setFilter({ ...filter, sort })} />
+        </OptionGroup>
       )}
       {parts && (
-        <FilterGroup title={tr('everything.kinds')}>
+        <OptionGroup title={tr('viewOptions.show')} badges>
           {PARTS.filter((p) => p !== 'file' && (parts.get(p) || out.includes(p))).map((p) => (
-            <SwitchRow key={p} label={PART_NAMES[p]} extra={count(parts.get(p) ?? 0)} checked={!out.includes(p)} onChange={(on) => useUi.getState().set({ partsHidden: on ? out.filter((x) => x !== p) : [...out, p] })} />
+            <PickBadge key={p} icon={PART_ICONS[p]} label={PART_NAMES[p]} n={parts.get(p) ?? 0} on={!out.includes(p)} onClick={() => set({ partsHidden: out.includes(p) ? out.filter((x) => x !== p) : [...out, p] })} />
           ))}
-        </FilterGroup>
+        </OptionGroup>
       )}
       {files && (
-        <FilterGroup title={parts ? tr('common.files') : tr('everything.kinds')}>
+        <OptionGroup title={parts ? tr('common.files') : tr('viewOptions.show')} badges>
           {KINDS.filter(({ kind }) => files.has(kind) || hidden.includes(kind)).map(({ kind, label }) => (
-            <SwitchRow key={kind} label={label} extra={count(files.get(kind) ?? 0)} checked={!hidden.includes(kind)} onChange={(on) => useUi.getState().set({ docsHidden: on ? hidden.filter((k) => k !== kind) : [...hidden, kind], docScroll: 0 })} />
+            <PickBadge key={kind} label={label} n={files.get(kind) ?? 0} on={!hidden.includes(kind)} onClick={() => set({ docsHidden: hidden.includes(kind) ? hidden.filter((k) => k !== kind) : [...hidden, kind], docScroll: 0 })} />
           ))}
-        </FilterGroup>
+        </OptionGroup>
       )}
-    </FilterOptions>
+      {stacks && (
+        <OptionGroup title={tr('viewOptions.layout')}>
+          <StackRows files />
+        </OptionGroup>
+      )}
+    </ViewOptions>
   )
 }
 

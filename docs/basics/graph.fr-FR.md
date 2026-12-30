@@ -9,7 +9,7 @@ Le graphe montre les personnes et les organisations avec leurs [relations](help:
 
 ## Ce qu’il montre en plus
 
-Dans le champ de recherche, sous « Options d’affichage », tu actives ce qui figure en plus dans le graphe. Au début, tout cela est éteint.
+Sous « Options d’affichage », en haut à droite, tu actives ce qui figure en plus dans le graphe. Au début, tout cela est éteint.
 
 | Interrupteur | Montre | Relié à |
 | --- | --- | --- |
