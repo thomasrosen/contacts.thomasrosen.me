@@ -1,0 +1,31 @@
+---
+about: Jaká zobrazení existují, co ukazují Adresář, Mřížka a Graf a kde se co otevře.
+words: zobrazení, mřížka, dlaždice, ikony, seznam, postranní panel, adresář, graf, nabídka, náhled, druhy, skrýt, sbalit
+see: search, documents, stacks, area-graph
+---
+# Zobrazení
+
+Nahoře jsou nejdůležitější zobrazení, v nabídce vedle nich všechna. První tři ukazují vše, každé po svém: osoby, organizace, místa, události, fakta, věci a témata, recepty, poznámky a soubory.
+
+| Zobrazení | Ukazuje | Kliknutí otevře |
+| --- | --- | --- |
+| Adresář | vlevo seznam, vedle něj velké to, co je otevřené | celou stránku |
+| Mřížka | vše jako dlaždice, seřazené podle druhu | náhled vpravo |
+| Graf | kdo je s kým propojený | náhled vpravo |
+
+Na telefonu se vše otevře jako stránka nad zobrazením.
+
+## Dobré vědět
+
+- [Hledání](help:search) zužuje všechna tři stejně. Co je zvoleno, zůstane i po změně zobrazení
+- Pod „Druhy“ v okně hledání skryješ v seznamu i v Mřížce každý druh, i jednotlivé typy souborů
+- V Mřížce kliknutí na nadpis tento druh sbalí
+- V seznamu jsou nejdřív kontakty, pod nimi vše ostatní
+- Fotky a soubory se vždy otevřou velké, fakt v malém okně
+- V Grafu jsou místa, události a soubory vidět až po zapnutí
+
+## Co nejde
+
+- Seznam je jen v Adresáři, ne vedle Grafu nebo Mapy. Mapa ukazuje svá místa tlačítkem „Místa“
+- Čáry mezi propojenými ukazuje jen Graf
+- Pořadí zobrazení změnit nejde

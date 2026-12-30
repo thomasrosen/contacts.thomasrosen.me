@@ -12,6 +12,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 ### Adressbuch
 
 - [Was die App kann](basics/what-it-can.de-DE.md): Was im Adressbuch Platz hat, was die App damit macht und was sie nicht kann.
+- [Ansichten](basics/views.de-DE.md): Welche Ansichten es gibt, was Adressbuch, Raster und Graph zeigen und wo sich etwas öffnet.
 - [Aufräumen und Zurückholen](basics/tidy-up.de-DE.md): Duplikate, Vorschläge zum Aufräumen, Papierkorb und was früher dastand.
 - [Bereiche](basics/areas.de-DE.md): Wer was sieht: Bereiche, ihre Rollen (Lesen, Bearbeiten, Moderieren) und wer etwas herausnehmen darf.
 - [Bereiche im Graphen](basics/area-graph.de-DE.md): Bereiche im Graphen: die Rahmen, Bereiche aus- und einschalten, mehrere mit der Maus auswählen und in einen Bereich legen.

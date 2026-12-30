@@ -17,7 +17,7 @@ Le bouton du haut change d’après quoi se font les piles, séparément pour ph
 - **Catégories :** une pile par catégorie, sans les couleurs.
 - **Ce qui va ensemble :** ce qui a le plus en commun. Sont comparés titres, catégories, lieux, personnes marquées, événements et liens.
 
-Par catégories et par ce qui va ensemble, une chose peut être sur plusieurs piles. Dans « Tous les fichiers », tous les types sont ensemble. Ce qui serait trop côte à côte se trouve dans des mois et des années.
+Par catégories et par ce qui va ensemble, une chose peut être sur plusieurs piles. Dans la Grille, tous les types sont ensemble. Ce qui serait trop côte à côte se trouve dans des mois et des années.
 
 Événements, recettes, types de fichier et catégories ont une pile dès 2 fichiers, tout le reste dès 3.
 

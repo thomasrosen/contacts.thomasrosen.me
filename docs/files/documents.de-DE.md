@@ -2,11 +2,11 @@
 about: Welche Dateien die App zeigt, liest und durchsucht.
 words: Syntax, Farben, Datei, Dokument, PDF, Excel, Word, ZIP, JSON, YAML, XML, HTML, Log, Code, Dateityp, Format, hochladen, Upload, Größe, Dateiendung
 tools: add_file, get_media, list_media, write_text, replace_text, get_mentions
-see: stacks, markdown, tables, transcripts, mentions
+see: views, stacks, markdown, tables, transcripts, mentions
 ---
 # Dateien
 
-„Alle Dateien“ zeigt alles, was in der Bibliothek liegt, auch Fotos und Videos. Sie liegen in [Stapeln](help:stacks). Hinzufügen geht über das Plus oder mit Ziehen ins Fenster. Jeder Dateityp lässt sich aufheben. Was die App damit kann:
+Im [Raster](help:views) liegt unter „Dateien“ alles aus der Bibliothek, auch Fotos und Videos. Sie liegen in [Stapeln](help:stacks). Hinzufügen geht über das Plus oder mit Ziehen ins Fenster. Jeder Dateityp lässt sich aufheben. Was die App damit kann:
 
 | Dateityp | Ansehen | Suchen im Inhalt | Ändern |
 | --- | --- | --- | --- |

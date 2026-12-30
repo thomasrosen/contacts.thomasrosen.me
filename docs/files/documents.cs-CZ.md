@@ -2,11 +2,11 @@
 about: Které soubory aplikace ukazuje, čte a prohledává.
 words: barvy, soubor, dokument, PDF, Excel, Word, ZIP, JSON, YAML, XML, HTML, log, kód, typ souboru, formát, nahrát, velikost, přípona
 tools: add_file, get_media, list_media, write_text, replace_text, get_mentions
-see: stacks, markdown, tables, transcripts, mentions
+see: views, stacks, markdown, tables, transcripts, mentions
 ---
 # Soubory
 
-„Všechny soubory“ ukazují vše v knihovně, i fotky a videa. Leží ve [skupinách](help:stacks). Soubory přidáš tlačítkem plus nebo přetažením do okna. Uchovat se dá každý typ souboru. Co s ním aplikace umí:
+V [Mřížce](help:views) je pod „Soubory“ vše z knihovny, i fotky a videa. Leží ve [skupinách](help:stacks). Soubory přidáš tlačítkem plus nebo přetažením do okna. Uchovat se dá každý typ souboru. Co s ním aplikace umí:
 
 | Typ souboru | Prohlížet | Hledat uvnitř | Měnit |
 | --- | --- | --- | --- |

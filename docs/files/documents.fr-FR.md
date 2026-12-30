@@ -2,11 +2,11 @@
 about: Quels fichiers l’app affiche, lit et fouille.
 words: couleurs, fichier, document, PDF, Excel, Word, ZIP, JSON, YAML, XML, HTML, journal, code, type de fichier, format, envoyer, taille, extension
 tools: add_file, get_media, list_media, write_text, replace_text, get_mentions
-see: stacks, markdown, tables, transcripts, mentions
+see: views, stacks, markdown, tables, transcripts, mentions
 ---
 # Fichiers
 
-« Tous les fichiers » montre tout ce qui est dans la bibliothèque, photos et vidéos comprises. Ils sont sur des [piles](help:stacks). Ajoute des fichiers avec le plus ou glisse-les dans la fenêtre. Tout type de fichier peut être gardé. Ce que l’app peut en faire :
+Dans la [Grille](help:views), « Fichiers » montre tout ce qui est dans la bibliothèque, photos et vidéos comprises. Ils sont sur des [piles](help:stacks). Ajoute des fichiers avec le plus ou glisse-les dans la fenêtre. Tout type de fichier peut être gardé. Ce que l’app peut en faire :
 
 | Type de fichier | Voir | Chercher dedans | Modifier |
 | --- | --- | --- | --- |

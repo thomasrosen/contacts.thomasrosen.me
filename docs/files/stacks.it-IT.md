@@ -17,7 +17,7 @@ Il pulsante in alto cambia in base a cosa si formano le pile, separatamente per 
 - **Categorie:** una pila per ogni categoria, senza i colori.
 - **Ciò che sta insieme:** ciò che ha più in comune. Si confrontano titoli, categorie, luoghi, persone segnate, eventi e collegamenti.
 
-Per categorie e per ciò che sta insieme, qualcosa può stare in più pile. In “Tutti i file” tutti i tipi stanno insieme. Ciò che sarebbe troppo affiancato sta in mesi e anni.
+Per categorie e per ciò che sta insieme, qualcosa può stare in più pile. Nella Griglia tutti i tipi stanno insieme. Ciò che sarebbe troppo affiancato sta in mesi e anni.
 
 Eventi, ricette, tipi di file e categorie hanno una pila da 2 file in su, tutto il resto da 3.
 

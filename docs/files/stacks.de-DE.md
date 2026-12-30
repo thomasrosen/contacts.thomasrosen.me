@@ -17,7 +17,7 @@ Der Knopf oben ändert, wonach gestapelt wird, für Fotos und Dateien getrennt:
 - **Kategorien:** ein Stapel je Kategorie, ohne die Farben.
 - **Zusammenhang:** was am meisten gemeinsam hat. Verglichen werden Titel, Kategorien, Orte, Markierungen, Termine und Verknüpfungen.
 
-Bei Kategorien und Zusammenhang kann etwas in mehreren Stapeln liegen. In „Alle Dateien“ liegen alle Dateitypen zusammen. Was zu viel wäre, um es nebeneinander zu zeigen, liegt in Monaten und Jahren.
+Bei Kategorien und Zusammenhang kann etwas in mehreren Stapeln liegen. Im Raster liegen alle Dateitypen zusammen. Was zu viel wäre, um es nebeneinander zu zeigen, liegt in Monaten und Jahren.
 
 Termine, Rezepte, Dateitypen und Kategorien bekommen ab 2 Dateien einen Stapel, alles andere ab 3.
 

@@ -34,5 +34,5 @@ Una IA indica las áreas en `areas` con `add_file` y las cambia con `add_to_area
 
 ## Lo que no se puede
 
-- Sacar o eliminar varias de una vez. Seleccionar varias solo funciona en “Fotos”, no en “Todos los archivos”.
+- Sacar o eliminar varias de una vez. Seleccionar varias solo funciona en “Fotos”, no en la Cuadrícula.
 - Fotos de perfil: las ven todas las personas del área Agenda, esté donde esté la foto.

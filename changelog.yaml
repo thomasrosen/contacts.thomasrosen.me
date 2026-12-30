@@ -10,6 +10,56 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.2.0
+  summary:
+    de-DE: Adressbuch, Raster und Graph zeigen jetzt alles, jede Ansicht auf ihre Art. Aus „Alle Dateien“ wird das Raster.
+    en-GB: Address Book, Grid and Graph now show everything, each in its own way. “All Files” becomes the Grid.
+    cs-CZ: Adresář, Mřížka a Graf teď ukazují vše, každé po svém. Ze „Všech souborů“ je Mřížka.
+    es-ES: Agenda, Cuadrícula y Grafo ahora lo muestran todo, cada una a su manera. “Todos los archivos” pasa a ser la Cuadrícula.
+    fr-FR: Carnet d’adresses, Grille et Graphe montrent maintenant tout, chacun à sa façon. « Tous les fichiers » devient la Grille.
+    it-IT: Rubrica, Griglia e Grafo ora mostrano tutto, ognuna a modo suo. “Tutti i file” diventa la Griglia.
+  changes:
+    - area: documents
+      text:
+        de-DE: Das Raster zeigt Personen, Organisationen, Orte, Termine, Fakten, Dinge, Rezepte, Notizen und Dateien als Kacheln. Ein Klick öffnet die Vorschau rechts.
+        en-GB: The Grid shows people, organisations, places, events, facts, things, recipes, notes and files as tiles. A click opens the preview on the right.
+        cs-CZ: Mřížka ukazuje osoby, organizace, místa, události, fakta, věci, recepty, poznámky a soubory jako dlaždice. Kliknutí otevře náhled vpravo.
+        es-ES: La Cuadrícula muestra personas, organizaciones, lugares, eventos, hechos, cosas, recetas, notas y archivos como mosaicos. Un clic abre la vista previa a la derecha.
+        fr-FR: La Grille montre personnes, organisations, lieux, événements, faits, choses, recettes, notes et fichiers en vignettes. Un clic ouvre l’aperçu à droite.
+        it-IT: La Griglia mostra persone, organizzazioni, luoghi, eventi, fatti, cose, ricette, note e file come riquadri. Un clic apre l’anteprima a destra.
+    - area: contacts
+      text:
+        de-DE: Die Liste im Adressbuch zeigt unter den Kontakten auch alles andere. Sie folgt jetzt der Suche unten und hat kein eigenes Suchfeld mehr.
+        en-GB: The list in the Address Book shows everything else below the contacts. It now follows the search at the bottom and has no search field of its own any more.
+        cs-CZ: Seznam v Adresáři ukazuje pod kontakty i vše ostatní. Řídí se teď hledáním dole a nemá už vlastní pole.
+        es-ES: La lista de la Agenda muestra también todo lo demás debajo de los contactos. Ahora sigue la búsqueda de abajo y ya no tiene campo propio.
+        fr-FR: La liste du Carnet d’adresses montre aussi tout le reste sous les contacts. Elle suit maintenant la recherche du bas et n’a plus son propre champ.
+        it-IT: L’elenco della Rubrica mostra anche tutto il resto sotto i contatti. Ora segue la ricerca in basso e non ha più un campo proprio.
+    - area: search
+      text:
+        de-DE: Unter „Arten“ blendest du in Liste und Raster aus, was du nicht sehen willst.
+        en-GB: Under “Kinds” you hide in list and Grid what you do not want to see.
+        cs-CZ: Pod „Druhy“ skryješ v seznamu i v Mřížce, co nechceš vidět.
+        es-ES: En “Tipos” ocultas en la lista y en la Cuadrícula lo que no quieres ver.
+        fr-FR: Sous « Types », tu masques dans la liste et dans la Grille ce que tu ne veux pas voir.
+        it-IT: Sotto “Tipi” nascondi nell’elenco e nella Griglia ciò che non vuoi vedere.
+    - area: general
+      text:
+        de-DE: Die Liste an der Seite gibt es nur noch im Adressbuch. Graph und Karte haben den ganzen Platz, die Karte zeigt ihre Orte über „Orte“.
+        en-GB: The list at the side is only in the Address Book now. Graph and Map have all the room, the Map shows its places with “Places”.
+        cs-CZ: Seznam na straně je už jen v Adresáři. Graf a Mapa mají celé místo, Mapa ukazuje svá místa přes „Místa“.
+        es-ES: La lista lateral ya solo está en la Agenda. Grafo y Mapa tienen todo el espacio, el Mapa muestra sus lugares con “Lugares”.
+        fr-FR: La liste sur le côté n’existe plus que dans le Carnet d’adresses. Graphe et Carte ont toute la place, la Carte montre ses lieux avec « Lieux ».
+        it-IT: L’elenco a lato c’è ormai solo nella Rubrica. Grafo e Mappa hanno tutto lo spazio, la Mappa mostra i suoi luoghi con “Luoghi”.
+    - area: general
+      text:
+        de-DE: Im Menü der Ansichten stehen Adressbuch, Raster und Graph zusammen ganz oben. Raster und Graph haben neue Icons.
+        en-GB: In the menu of views, Address Book, Grid and Graph stand together at the very top. Grid and Graph have new icons.
+        cs-CZ: V nabídce zobrazení jsou Adresář, Mřížka a Graf spolu úplně nahoře. Mřížka a Graf mají nové ikony.
+        es-ES: En el menú de vistas, Agenda, Cuadrícula y Grafo están juntas arriba del todo. Cuadrícula y Grafo tienen iconos nuevos.
+        fr-FR: Dans le menu des vues, Carnet d’adresses, Grille et Graphe sont ensemble tout en haut. Grille et Graphe ont de nouvelles icônes.
+        it-IT: Nel menu delle viste, Rubrica, Griglia e Grafo stanno insieme in cima. Griglia e Grafo hanno nuove icone.
+
 - version: 2.1.0
   summary:
     de-DE: Fotos und Dateien liegen jetzt auch in Bereichen. Eigene sind zuerst nur für dich, bis du sie teilst.
