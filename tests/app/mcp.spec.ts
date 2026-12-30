@@ -5,7 +5,10 @@ import { ALL, USUAL, type Permission } from '@/api/permissions'
 import { createThing, getThing, isDeleted } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { newName, newPerson, newPhoto } from './app'
-import { api, device, PASSWORD, URL as SERVER } from './server'
+import { keysMap } from '@/model/apiKeys'
+import { viewAs } from '@/model/areas/rights'
+import type { Right } from '@/model/areas/scope'
+import { account, api, device, PASSWORD, tokenOf, URL as SERVER } from './server'
 
 /* What reaches the address book from outside: the MCP server and signing in to it. */
 
@@ -13,21 +16,29 @@ const sha = (s: string) => createHash('sha256').update(s).digest()
 const DAY = 86_400_000
 type Any = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
-/** A key as the app makes it, for a new person. */
-async function newKey({ permissions = USUAL, created = 0, ends = 30 }: { permissions?: readonly Permission[]; /** days from now */ created?: number; ends?: number } = {}) {
-  const secret = `contacts_${randomBytes(32).toString('base64url')}`, id = crypto.randomUUID(), family = newName()
+/**
+ * A key as the app makes it, for a new person: with an account, because a key is somebody's own, and only
+ * they can make it. `right`: what they may do in the first area; null: they are not in it.
+ */
+async function newKey({ permissions = USUAL, created = 0, ends = 30, right = 'moderate' as Right | null }: { permissions?: readonly Permission[]; /** days from now */ created?: number; ends?: number; right?: Right | null } = {}) {
+  const secret = `contacts_${randomBytes(32).toString('base64url')}`, id = crypto.randomUUID(), family = newName(), mail = `${family.toLowerCase()}@example.org`
   const d = await device()
   const who = createThing(d.doc, 'test', KIND.person, [{ key: 'givenName', value: 'Anna' }, { key: 'familyName', value: family }])
-  const m = new Y.Map<unknown>()
-  for (const [k, v] of Object.entries({ title: 'Test', note: '', hash: sha(secret).toString('hex'), hint: secret.slice(-4), actsAs: who, permissions: [...permissions], createdAt: Date.now() + created * DAY, createdBy: who, expiresAt: Date.now() + ends * DAY })) m.set(k, v)
-  d.doc.getMap('apiKeys').set(id, m)
   await d.close()
+  await account(who, `Anna ${family}`, mail, right)
+  const own = await tokenOf(mail), mine = await device(own)
+  const m = new Y.Map<unknown>()
+  for (const [k, v] of Object.entries({ title: 'Test', note: '', hash: sha(secret).toString('hex'), hint: secret.slice(-4), permissions: [...permissions], createdAt: Date.now() + created * DAY, createdBy: who, expiresAt: Date.now() + ends * DAY })) m.set(k, v)
+  viewAs(mine.doc, { user: who })
+  keysMap(mine.doc, who).set(id, m)
+  await mine.close()
   const change = async (f: (m: Y.Map<unknown>) => void) => {
-    const e = await device()
-    f(e.doc.getMap<Y.Map<unknown>>('apiKeys').get(id)!)
+    const e = await device(own)
+    viewAs(e.doc, { user: who })
+    f(keysMap(e.doc, who).get(id)!)
     await e.close()
   }
-  return { id, secret, who, family, change }
+  return { id, secret, who, family, change, token: own }
 }
 
 const ask = (request: APIRequestContext, key: string | undefined, method: string, params: unknown = {}, headers: Record<string, string> = {}) =>

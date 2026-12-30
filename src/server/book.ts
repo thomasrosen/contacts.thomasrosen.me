@@ -24,7 +24,7 @@ import { apiKeys, hashOf } from '../model/apiKeys'
 import { runMigrations } from '../model/migrations'
 import { isBeforeAreas, toAreas } from '../model/areas/move'
 import { viewAs } from '../model/areas/rights'
-import { atLeast, MAIN, membersOf, OBJECTS, SHELL, type Right } from '../model/areas/scope'
+import { areaRoot, atLeast, MAIN, MEMBER, membersOf, OBJECTS, SHELL, type Right } from '../model/areas/scope'
 import { Scopes, type Sender } from './scopes'
 import { idsIn } from '../model/ops'
 import { decodeUpdates, encodeUpdates } from '../model/updates'
@@ -418,6 +418,17 @@ export class AddressBook {
       before.destroy()
     }
     this.setMeta('format', FORMAT)
+    // an address book that begins: it has its first area from the start
+    if (this.host.leads && !this.scopes.areas.getMap(areaRoot(MAIN)).size) {
+      const doc = new Y.Doc()
+      doc.on('update', (u: Uint8Array) => this.append(u))
+      doc.transact(() => {
+        const area = doc.getMap(areaRoot(MAIN))
+        for (const person of this.sessions.admins) area.set(MEMBER + person, 'moderate')
+        area.set('at', Date.now())
+      })
+      doc.destroy()
+    }
   }
 
   /** Track which changes are stored: only a gap-free run of a client's changes counts (never claims too much). */

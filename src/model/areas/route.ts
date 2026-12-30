@@ -4,9 +4,9 @@ import { certOf, CLIENTS, MAIN, OBJECTS, scopeOfRoot, SHELL } from './scope'
 
 /*
  * Every write lands under the client id of its scope (scope.ts). Yjs takes the id from `doc.clientID` at the
- * moment something is inserted, so the functions that insert are wrapped once, here: before each of them the
- * document gets the id that belongs to where the write goes. Nothing else has to think about it, and one
- * transaction may write into several scopes.
+ * moment something is inserted, so the functions that insert are wrapped once, here: for the time of each of
+ * them the document has the id that belongs to where the write goes. Nothing else has to think about it, and
+ * one transaction may write into several scopes. The document's own id is never written under.
  *
  * Where a write goes is decided by its place alone:
  * - `objects`, an object and what stands directly in it: the shells
@@ -72,9 +72,14 @@ function clientFor(doc: Y.Doc, r: Route, scope: string) {
   do client = crypto.getRandomValues(new Uint32Array(1))[0]
   while (!client || doc.store.clients.has(client) || known.has(String(client)))
   r.clients.set(at, client)
+  const own = doc.clientID
   doc.clientID = client
-  // with who it is: what somebody entered themselves they may take out again
-  set.call(known, String(client), who ? [scope, who] : scope)
+  try {
+    // with who it is: what somebody entered themselves they may take out again
+    set.call(known, String(client), who ? [scope, who] : scope)
+  } finally {
+    doc.clientID = own
+  }
   return client
 }
 
@@ -121,19 +126,20 @@ function scopeOfWrite(type: Node, r: Route): string {
   return SHELL
 }
 
-function before(type: Node) {
+/** The client id a write has to be made under; undefined: the document's own, as it is. */
+function before(type: Node): number | undefined {
   const doc = type.doc
-  if (!doc || plain.has(doc)) return
+  if (!doc || plain.has(doc)) return undefined
   // Yjs calls these itself while it takes in what others wrote (an array that arrives inserts its, empty, content)
-  if (doc._transaction && !doc._transaction.local) return
+  if (doc._transaction && !doc._transaction.local) return undefined
   let r = routes.get(doc)
   if (!r) {
     // not an address book yet: it becomes one with the first write into a root of one
     const { root } = placeOf(type)
-    if (root !== OBJECTS && root !== CLIENTS && !scopeOfRoot(root)) return
+    if (root !== OBJECTS && root !== CLIENTS && !scopeOfRoot(root)) return undefined
     r = route(doc)
   }
-  doc.clientID = clientFor(doc, r, scopeOfWrite(type, r))
+  return clientFor(doc, r, scopeOfWrite(type, r))
 }
 
 /**
@@ -171,8 +177,17 @@ function wrap(): Shared {
     for (const m of methods) {
       const inner = proto[m]
       proto[m] = function (this: Node, ...args: unknown[]) {
-        before(this)
-        return inner.apply(this, args)
+        const client = before(this), doc = this.doc
+        if (client === undefined || !doc) return inner.apply(this, args)
+        // only for this one write: everything else that asks the document who it is (who is present, other
+        // libraries) gets the id it always had
+        const own = doc.clientID
+        doc.clientID = client
+        try {
+          return inner.apply(this, args)
+        } finally {
+          doc.clientID = own
+        }
       }
     }
   }

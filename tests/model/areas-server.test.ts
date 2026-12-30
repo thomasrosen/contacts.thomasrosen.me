@@ -40,7 +40,7 @@ type Server = Awaited<ReturnType<typeof server>>
 
 /** Somebody signed in, with a device that keeps the same as the server. */
 function person(s: Server, user: string, admin = false) {
-  const all = new Map<string, Kept>(), kept: SessionStore = { get: async (u) => all.get(u), set: async (u, k) => void (k ? all.set(u, k) : all.delete(u)), alone: (_, f) => f() }
+  const all = new Map<string, Kept>(), kept: SessionStore = { open: true, get: async (u) => all.get(u), set: async (u, k) => void (k ? all.set(u, k) : all.delete(u)), alone: (_, f) => f() }
   const access = new Access(kept, URL_)
   const token = async () => (await access.token().catch(() => '')) ?? ''
   const call = async (path: string, body?: object) => s.ask(path, { headers: { 'x-access-key': await token() }, ...(body && { method: 'POST', body: JSON.stringify(body) }) })
@@ -145,10 +145,13 @@ test('at the first start with this version everything moves into the first area,
   const mine = await ada.device()
   expect(mine.names()).toEqual(['Ada Stern', 'Clara Becker', 'Max Beispiel', 'Stadtchor'])
   // the copy from before can be had by who may see everything, and is the address book as it was
-  const backups = (await (await ada.call('/parties/address-book/test/backups')).json()) as { id: number }[]
-  const first = new Y.Doc()
-  for (const u of decodeUpdates(new Uint8Array(await (await ada.call(`/parties/address-book/test/backups/${backups.at(-1)!.id}`)).arrayBuffer()))) Y.applyUpdate(first, u)
-  expect(Object.keys(first.getMap('things').toJSON()).sort()).toEqual(['ada', 'clara', 'max', 'stadtchor'])
+  const backups = (await (await ada.call('/parties/address-book/test/backups')).json()) as { id: number }[], kinds: string[][] = []
+  for (const { id } of backups) {
+    const copy = new Y.Doc()
+    for (const u of decodeUpdates(new Uint8Array(await (await ada.call(`/parties/address-book/test/backups/${id}`)).arrayBuffer()))) Y.applyUpdate(copy, u)
+    kinds.push(Object.keys(copy.getMap('things').toJSON()).sort())
+  }
+  expect(kinds).toContainEqual(['ada', 'clara', 'max', 'stadtchor'])
 
   // a second start moves nothing again
   await settled()

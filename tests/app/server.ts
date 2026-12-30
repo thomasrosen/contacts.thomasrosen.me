@@ -1,5 +1,7 @@
 import YProvider from 'y-partyserver/provider'
 import * as Y from 'yjs'
+import { setMember } from '@/model/areas/list'
+import { MAIN, type Right } from '@/model/areas/scope'
 import { ROOM } from '@/model/room'
 import { tokenFor } from '../../scripts/token.mjs'
 
@@ -28,8 +30,12 @@ export async function signIn() {
   process.env.TEST_TOKEN = await tokenFor(URL, PASSWORD, 'Tests', MAIL)
 }
 
-/** An account for somebody in the address book, as the super admin invites and they accept. Their password is the one of all tests. */
-export async function account(person: string, name: string, mail: string) {
+/**
+ * An account for somebody in the address book, as the super admin invites and they accept. Their password is the
+ * one of all tests. `right`: what the super admin lets them do in the first area, where everything is that the
+ * tests enter; null: nothing, they are not in it.
+ */
+export async function account(person: string, name: string, mail: string, right: Right | null = 'moderate') {
   const say = async (path: string, body: object, key = '') => {
     const res = await fetch(`${URL}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-key': key }, body: JSON.stringify(body) })
     if (!res.ok) throw new Error(`${path}: ${res.status}`)
@@ -39,22 +45,31 @@ export async function account(person: string, name: string, mail: string) {
   const key = Buffer.from(await crypto.subtle.exportKey('raw', keys.publicKey)).toString('base64url')
   const { token: link } = await say('/api/accounts/invite', { person, name }, token())
   await say('/api/invite/accept', { token: link, mail, password: PASSWORD, name: 'Tests', kind: 'device', key })
+  if (!right) return
+  const d = await device()
+  setMember(d.doc, MAIN, person, right)
+  await d.close()
 }
+/** What somebody with an account gets in with. */
+export const tokenOf = (mail: string): Promise<string> => tokenFor(URL, PASSWORD, 'Tests', mail)
 
 /** Path of something of the address book, e.g. "/backup". */
 export const api = (path: string, key = token()) => `/parties/address-book/${ROOM}${path}?key=${encodeURIComponent(key)}`
 
-/** Another device without a screen: it has the whole address book and changes it as the app does. */
-export async function device() {
+/**
+ * Another device without a screen: it has the address book and changes it as the app does. `key`: whose it is,
+ * the super admin's if nothing is said; it then has what that account may see.
+ */
+export async function device(key = token()) {
   const doc = new Y.Doc()
-  const provider = new YProvider(`localhost:${PORT}`, ROOM, doc, { party: 'address-book', protocol: 'ws', params: { key: token() }, disableBc: true })
+  const provider = new YProvider(`localhost:${PORT}`, ROOM, doc, { party: 'address-book', protocol: 'ws', params: { key }, disableBc: true })
   await new Promise<void>((resolve) => provider.on('sync', (synced: boolean) => synced && resolve()))
   return {
     doc,
     /** Leaves once the server has everything: it answers with its state, which then holds this device's changes. */
     async close() {
       const other = new Y.Doc()
-      const check = new YProvider(`localhost:${PORT}`, ROOM, other, { party: 'address-book', protocol: 'ws', params: { key: token() }, disableBc: true })
+      const check = new YProvider(`localhost:${PORT}`, ROOM, other, { party: 'address-book', protocol: 'ws', params: { key }, disableBc: true })
       const mine = Y.encodeStateVector(doc)
       const complete = () => Y.encodeStateAsUpdate(doc, Y.encodeStateVector(other)).length <= Y.encodeStateAsUpdate(doc, mine).length
       while (!complete()) await new Promise((r) => setTimeout(r, 50))
