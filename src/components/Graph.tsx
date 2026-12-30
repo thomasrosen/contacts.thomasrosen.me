@@ -18,7 +18,8 @@ import { LinkMark } from './Mark'
 import { ChoiceRow, SwitchRow } from './calendar/setting-row'
 import { controlColumn } from './MainViewSwitch'
 import { FilterGroup, FilterOptions } from './Search'
-import { PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
+import { useUi } from '@/state/ui'
+import { openMenuFor, PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { computeLayout, dragSimulation, fitView } from './graphLayout'
 import { radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
 import { loadGeo } from '@/model/geoCache'
@@ -55,13 +56,14 @@ function layoutWorker() {
  *   with several selected, the network between them. Everything else steps back.
  * - sizes, line widths, splitting of bundles and new nodes are animated
  * - Apple-style input: scroll/two-finger swipe pans, pinch (trackpad or touch) zooms,
- *   dragging a node moves it, dragging the background pans
+ *   dragging a node moves it; dragging the background with the mouse chooses what is in the
+ *   rectangle (Shift or Cmd: adds to the choice) and opens its menu, with a finger or the middle button it pans
  * - zooming in keeps lines and names at the same size on screen
  * - panning, zooming and animations only redraw the canvas (no React work); only what is on
  *   screen is drawn, and names, photos and arrows are left out while they would be tiny
  */
 export const Graph = memo(function Graph({ presence }: { presence: PresenceState[] }) {
-  const { doc, provider, status, user, selection, clickThing, clickGround, select, filter, setFilter, picked } = useApp()
+  const { doc, provider, status, user, selection, clickThing, clickGround, select, filter, setFilter, picked, togglePick } = useApp()
   // the graph follows changes once editing pauses for a second, and only recomputes when
   // something it shows changed (names, sub-info, photos, connections, categories, core members)
   const version = useDocVersion(doc, { debounceMs: 1000 })
@@ -417,14 +419,16 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   }
 
   const pointers = useRef(new Map<number, { x: number; y: number }>())
-  const drag = useRef<{ kind: 'pan' | 'node' | 'pinch'; id?: string; group?: number; sx: number; sy: number; ox: number; oy: number; moved: boolean; d0?: number; m0?: { x: number; y: number }; v0?: ViewT } | null>(null)
+  const drag = useRef<{ kind: 'pan' | 'node' | 'pinch'; /** a rectangle that chooses, instead of moving the view */ mark?: boolean; /** who was chosen before it */ had?: string[]; id?: string; group?: number; sx: number; sy: number; ox: number; oy: number; moved: boolean; d0?: number; m0?: { x: number; y: number }; v0?: ViewT } | null>(null)
   const pinchInfo = () => {
     const [a, b] = [...pointers.current.values()]
     return { d: Math.hypot(a.x - b.x, a.y - b.y), m: local((a.x + b.x) / 2, (a.y + b.y) / 2) }
   }
   const onPointerDown = (e: React.PointerEvent) => {
     // right click: the context menu, no pan or click; a tap that closes a menu does nothing else
-    if ((e.pointerType === 'mouse' && e.button !== 0) || personMenuBusy()) return
+    if ((e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) || personMenuBusy()) return
+    // the mouse draws a rectangle on the background; the view moves with two fingers, the wheel or the middle button
+    const mark = e.pointerType === 'mouse' && e.button === 0, had = e.shiftKey || e.metaKey || e.ctrlKey ? picked : []
     containerRef.current!.setPointerCapture?.(e.pointerId)
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (pointers.current.size === 2) {
@@ -441,14 +445,27 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     }
     const g = groupAt(e.clientX, e.clientY)
     if (g >= 0) {
-      drag.current = { kind: 'pan', group: g, sx: e.clientX, sy: e.clientY, ox: st.view.x, oy: st.view.y, moved: false }
+      drag.current = { kind: 'pan', mark, had, group: g, sx: e.clientX, sy: e.clientY, ox: st.view.x, oy: st.view.y, moved: false }
       return
     }
-    const h = hitTest(e.clientX, e.clientY)
+    const h = e.button === 1 ? null : hitTest(e.clientX, e.clientY)
     if (h?.node) {
       const n = st.nodes.get(h.node)!
       drag.current = { kind: 'node', id: h.node, sx: e.clientX, sy: e.clientY, ox: n.x ?? 0, oy: n.y ?? 0, moved: false }
-    } else drag.current = { kind: 'pan', id: h?.pair, sx: e.clientX, sy: e.clientY, ox: st.view.x, oy: st.view.y, moved: false }
+    } else drag.current = { kind: 'pan', mark, had, id: h?.pair, sx: e.clientX, sy: e.clientY, ox: st.view.x, oy: st.view.y, moved: false }
+  }
+  /** The rectangle that is being drawn, and who is in it: chosen while it is drawn. */
+  const markRef = useRef<HTMLDivElement>(null)
+  const markTo = (d: NonNullable<typeof drag.current>, x: number, y: number) => {
+    const box = containerRef.current!.getBoundingClientRect(), el = markRef.current!
+    const l = Math.min(d.sx, x), t = Math.min(d.sy, y), w = Math.abs(x - d.sx), h = Math.abs(y - d.sy)
+    Object.assign(el.style, { display: 'block', left: `${l - box.left}px`, top: `${t - box.top}px`, width: `${w}px`, height: `${h}px` })
+    const a = toGraph(l, t), b = toGraph(l + w, t + h)
+    const inside = [...st.nodes.values()].filter((n) => (st.anim.nodes.get(n.id)?.o ?? 0) > 0.05 && n.x != null && n.y != null && n.x >= a.x && n.x <= b.x && n.y >= a.y && n.y <= b.y).map((n) => n.id)
+    const next = [...new Set([...(d.had ?? []), ...inside])], now = useUi.getState().picked
+    const gone = now.filter((id) => !next.includes(id)), come = next.filter((id) => !now.includes(id))
+    if (gone.length) togglePick(gone, false)
+    if (come.length) togglePick(come, true)
   }
   const lastHover = useRef<string>('')
   const onPointerMove = (e: React.PointerEvent) => {
@@ -478,7 +495,8 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const dx = e.clientX - d.sx, dy = e.clientY - d.sy
     if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true
     if (d.kind === 'pan') {
-      if (d.moved) setView((v) => ({ ...v, x: d.ox + dx, y: d.oy + dy }))
+      if (d.moved && d.mark) markTo(d, e.clientX, e.clientY)
+      else if (d.moved) setView((v) => ({ ...v, x: d.ox + dx, y: d.oy + dy }))
     } else if (d.moved) {
       const n = st.nodes.get(d.id!)
       if (!n) return
@@ -500,6 +518,13 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     }
     drag.current = null
     if (!d) return
+    if (d.mark && d.moved) {
+      // what is chosen gets its menu where the mouse was let go
+      markRef.current!.style.display = 'none'
+      const chosen = useUi.getState().picked
+      if (chosen.length) openMenuFor(chosen, e.clientX, e.clientY)
+      return
+    }
     if (d.kind === 'node') {
       const n = st.nodes.get(d.id!)
       const sim = st.sim
@@ -568,6 +593,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       }}
     >
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+      <div ref={markRef} data-slot="choosing" className="pointer-events-none absolute hidden rounded-xs border border-blue-600/70 bg-blue-600/10" />
       {(empty || laying) && (
         <p className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           {!empty || !(provider.synced || status.lastSyncAt > 0) ? (

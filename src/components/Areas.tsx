@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { AREA_COLORS, areaInfo, areasIn, changeArea, createArea, nameIn, ownerOf, setMember, type AreaInfo, type Member } from '@/model/areas/list'
 import { mayWrite } from '@/model/areas/rights'
 import { atLeast, MAIN, RIGHTS, type Right } from '@/model/areas/scope'
-import { areasOf, displayName, getThing, liveThings } from '@/model/ops'
+import { addThingToArea, areasOf, countByKind, displayName, getThing, liveThings } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { useAccounts } from './Accounts'
 import { AreaSign } from './AreaSign'
@@ -55,10 +55,10 @@ export function areaName(doc: Y.Doc, a: Pick<AreaInfo, 'id' | 'name'> & Partial<
   return owner === me ? tr('areas.own') : tr('areas.own-of', { name: displayName(getThing(doc, owner)) })
 }
 
-/** `page`: an area (its id), 'new', or nothing for the list. */
-const useOpen = create<{ open: boolean; page?: string }>(() => ({ open: false }))
-export const openAreas = (page?: string) => useOpen.setState({ open: true, page })
-const go = (page?: string) => useOpen.setState({ page })
+/** `page`: an area (its id), 'new', or nothing for the list. `add`: what a new area gets right away (ids of things). */
+const useOpen = create<{ open: boolean; page?: string; add?: string[] }>(() => ({ open: false }))
+export const openAreas = (page?: string, add?: string[]) => useOpen.setState({ open: true, page, add })
+const go = (page?: string) => useOpen.setState({ page, add: undefined })
 const close = () => useOpen.setState({ open: false })
 
 /** Name and colour, for a new area and for one that is there. The name can be given in several languages. */
@@ -139,24 +139,28 @@ function Members({ members, fixed, give }: { members: Member[]; /** whose role s
   )
 }
 
-function NewArea({ onDone }: { onDone: (id: string) => void }) {
+function NewArea({ add = [], onDone }: { /** things that go into it right away */ add?: string[]; onDone: (id: string) => void }) {
   const { doc, user } = useApp(), used = areasIn(doc).map((a) => a.color)
   const [names, setNames] = useState<{ texts: Record<string, string>; main: string }>({ texts: {}, main: '' })
   const [color, setColor] = useState(() => [...AREA_COLORS].sort((a, b) => used.filter((c) => c === a).length - used.filter((c) => c === b).length)[0])
   // who is to be in it from the start; whoever makes it moderates it
   const [others, setOthers] = useState<Member[]>([])
   const give = (person: string, right: Right | undefined) => setOthers((o) => [...o.filter((m) => m.person !== person), ...(right ? [{ person, right }] : [])])
+  const things = add.filter((id) => getThing(doc, id))
   const create = () =>
     doc.transact(() => {
       const id = createArea(doc, user, { names: names.texts, lang: names.main, color })
       for (const m of others) setMember(doc, id, m.person, m.right)
+      for (const x of things) addThingToArea(doc, user, getThing(doc, x)!, id)
       onDone(id)
     })
   return (
     <>
       <AreaForm names={names.texts} color={color} placeholder={tr('areas.name')} onNames={(texts, main) => (setNames({ texts, main }), texts[main] ?? '')} onColor={setColor} />
       <Members members={[{ person: user, right: 'moderate' }, ...others]} fixed={user} give={give} />
-      <p className="mx-6 mb-4 text-sm text-muted-foreground">{tr('areas.new-about')}</p>
+      <p className="mx-6 mb-4 text-sm text-muted-foreground">
+        {tr('areas.new-about')} {things.length > 0 && tr('areas.new-with', { what: things.length > 3 ? countByKind(doc, things) : things.map((x) => displayName(getThing(doc, x))).join(', ') })}
+      </p>
       <div className="mx-3 mb-4 grid">
         <Button onClick={create}>{tr('areas.create')}</Button>
       </div>
@@ -249,7 +253,7 @@ function AreaList({ onOpen }: { onOpen: (page: string) => void }) {
 }
 
 /** The list of areas, or one of them. */
-export function Areas({ page, onPage: open = go, onClose = close }: { page?: string; onPage?: (page?: string) => void; onClose?: () => void }) {
+export function Areas({ page, add, onPage: open = go, onClose = close }: { page?: string; /** what a new area gets right away */ add?: string[]; onPage?: (page?: string) => void; onClose?: () => void }) {
   const { doc, user } = useApp()
   useDocVersion(doc)
   const area = page && page !== 'new' ? areaInfo(doc, page) : undefined
@@ -271,7 +275,7 @@ export function Areas({ page, onPage: open = go, onClose = close }: { page?: str
         right={!page && <HelpButton id="areas" onOpen={onClose} />}
       />
       <div key={page} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2">
-        {area ? <AreaPage id={area.id} onClose={onClose} /> : page === 'new' ? <NewArea onDone={open} /> : <AreaList onOpen={open} />}
+        {area ? <AreaPage id={area.id} onClose={onClose} /> : page === 'new' ? <NewArea add={add} onDone={open} /> : <AreaList onOpen={open} />}
       </div>
     </div>
   )
@@ -279,10 +283,10 @@ export function Areas({ page, onPage: open = go, onClose = close }: { page?: str
 
 /** Opened in the settings. */
 export function AreasDialog() {
-  const { open, page } = useOpen()
+  const { open, page, add } = useOpen()
   return (
     <SheetDialog open={open} onOpenChange={(o) => (o ? openAreas() : close())} label={tr('areas.title')}>
-      {open && <Areas page={page} />}
+      {open && <Areas page={page} add={add} />}
     </SheetDialog>
   )
 }

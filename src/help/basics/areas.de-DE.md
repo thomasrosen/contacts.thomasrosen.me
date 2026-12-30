@@ -28,7 +28,7 @@ Wer moderiert, fügt Personen hinzu, ohne dass sie zustimmen müssen. Mindestens
 
 ## Was nicht geht
 
-- Mehrere auf einmal in einen Bereich legen, oder im Graphen sehen, wer in welchem Bereich steht.
+- Im Graphen sehen, wer in welchem Bereich steht.
 - Einen Bereich löschen.
 - Etwas als Ganzes löschen, zu dem andere etwas eingetragen haben, ohne den Bereich zu moderieren. Zusammenführen können nur Super-Admins.
 - Fotos, Dateien, die Karte und das iPhone kennen Bereiche noch nicht. Sie sind für alle im Adressbuch-Bereich.

@@ -14,6 +14,7 @@ U každého záznamu a u jména je malý čtvereček v barvě jeho oblasti. Při
 - Kdo vidí více oblastí záznamu, vidí ho jednou a změna platí ve všech. Kdo vidí jen jednu, mění ho jen tam. Ostatní ho pak vidí dvakrát.
 - Jediné telefonní číslo v oblasti, kde není jméno, tam ukáže osobu bez jména.
 - Kdo je jen v jedné oblasti, čtverečky nevidí.
+- Více najednou: vyber osoby (dlouhé stisknutí, Command a kliknutí, nebo v grafu táhni myší obdélník). Jejich nabídka má „Přidat do oblasti“ se všemi oblastmi a „Nová oblast“.
 
 AI se ptá pomocí `get_areas_of`, kde něco leží, a mění to pomocí `add_to_area` a `take_out_of_area`: bez `field` pro vše, co je k tomu zapsáno, s `field` pro jeden záznam.
 

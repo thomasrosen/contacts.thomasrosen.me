@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { Plus } from '@/components/icons'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { sayNote } from '@/hooks/useAreas'
 import { useDocVersion } from '@/hooks/useY'
@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { areasIn } from '@/model/areas/list'
 import { mayWrite } from '@/model/areas/rights'
 import { NotYours } from '@/model/areas/takeOut'
-import { addThingToArea, addToArea, areasOf, areasOfEntry, displayName, mayTakeOutOf, mayTakeThingOutOf, takeOutOfArea, takeThingOutOfArea } from '@/model/ops'
+import { addThingToArea, addToArea, areasOf, areasOfEntry, displayName, getThing, mayTakeOutOf, mayTakeThingOutOf, takeOutOfArea, takeThingOutOfArea } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
 import { areaName, openAreas } from './Areas'
 import { AreaSign } from './AreaSign'
@@ -112,5 +112,36 @@ export function ThingAreas({ thing, size = 'md', className }: { thing: YThing; s
       size={size}
       className={className}
     />
+  )
+}
+
+/**
+ * In the menu of one or several chosen things: puts all that is entered about them into an area, or into a new
+ * one. A tick says that all of them are in it already. Taking out is done at the sign of each.
+ */
+export function AddToAreaMenu({ ids }: { ids: string[] }) {
+  const { doc, user } = useApp()
+  const things = ids.map((id) => getThing(doc, id)).filter((t): t is YThing => !!t), areas = areasIn(doc).filter((a) => mayWrite(doc, a.id))
+  if (!things.length) return null
+  return (
+    <MenuSub>
+      <MenuSubTrigger>
+        <AreaSign colors={[...new Set(things.flatMap((t) => areasOf(t)))].map((id) => areasIn(doc).find((a) => a.id === id)?.color).filter((c): c is string => !!c)} size="md" /> {tr('areas.add-to')}
+      </MenuSubTrigger>
+      <MenuSubContent className="w-60">
+        {areas.map((a) => {
+          const on = things.every((t) => areasOf(t).includes(a.id))
+          return (
+            <MenuCheckboxItem key={a.id} checked={on} disabled={on} onCheckedChange={() => doc.transact(() => things.forEach((t) => addThingToArea(doc, user, t, a.id)))}>
+              <AreaSign colors={[a.color]} size="md" /> <span className="min-w-0 truncate">{areaName(doc, a, user)}</span>
+            </MenuCheckboxItem>
+          )
+        })}
+        {areas.length > 0 && <MenuSeparator />}
+        <MenuItem onClick={() => openAreas('new', ids)}>
+          <Plus /> {tr('areas.add-new')}
+        </MenuItem>
+      </MenuSubContent>
+    </MenuSub>
   )
 }

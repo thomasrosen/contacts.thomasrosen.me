@@ -28,7 +28,7 @@ Qui modère ajoute des personnes sans qu’elles aient à accepter. Au moins une
 
 ## Ce qui n’est pas possible
 
-- En mettre plusieurs à la fois dans un espace, ou voir dans le graphe qui est dans quel espace.
+- Voir dans le graphe qui est dans quel espace.
 - Supprimer un espace.
 - Supprimer en entier quelque chose sur quoi d’autres ont saisi quelque chose, sans modérer l’espace. Seuls les super-admins peuvent fusionner.
 - Les photos, les fichiers, la carte et l’iPhone ne connaissent pas encore les espaces. Ils sont pour toutes les personnes de l’espace Carnet d’adresses.

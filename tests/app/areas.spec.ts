@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { areasIn, createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
-import { addProp, getThing, propsOf } from '@/model/ops'
+import { addProp, areasOf, getThing, propsOf } from '@/model/ops'
 import { expect, newName, newPerson, openApp, test } from './app'
 import { account, device, tokenOf } from './server'
 
@@ -101,4 +101,45 @@ test('Einen Eintrag in einen weiteren Bereich legen: Wer nur dort ist, sieht ihn
   await both.last().click()
   await page.getByRole('menuitemcheckbox', { name }).click()
   await expect.poll(seenByBen, { timeout: 20_000 }).toEqual([])
+})
+
+test('Im Graphen durch Ziehen auswählen und das Ausgewählte in einen neuen Bereich legen', async ({ page }) => {
+  test.setTimeout(90_000)
+  const mira = await newPerson('Mira'), name = `Fest ${newName()}`
+  await openApp(page, mira.id, { view: 'graph' })
+  await page.waitForFunction(() => 'contacts' in globalThis)
+  const box = (await page.locator('canvas').first().boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2
+  // a small rectangle around oneself, once the graph is laid out: whoever is in it is chosen
+  await expect(async () => {
+    await page.keyboard.press('Escape')
+    await page.getByTitle('Mich finden').click()
+    await page.waitForTimeout(600)
+    await page.mouse.move(x - 45, y - 45)
+    await page.mouse.down()
+    await page.mouse.move(x, y, { steps: 4 })
+    await page.mouse.move(x + 45, y + 45, { steps: 4 })
+    await expect(page.locator('[data-slot=choosing]')).toBeVisible()
+    await page.mouse.up()
+    // the menu of what was chosen opens where the mouse was let go
+    await expect(page.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' })).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 40_000 })
+  await expect(page.locator('[data-slot=choosing]')).toBeHidden()
+  await page.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' }).click()
+  await page.getByRole('menuitem', { name: 'Neuer Bereich' }).click()
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name)
+  // for a moment after a menu closed, taps do nothing (PersonActions.tsx)
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Bereich anlegen' }).click({ timeout: 1000 })
+    await expect(page.getByRole('button', { name: `Rolle von ${mira.name}` })).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 10_000 })
+  // on the server: she is in the new area with her name, and still in the first one
+  await expect
+    .poll(async () => {
+      const d = await device()
+      const area = areasIn(d.doc).find((a) => a.name === name)?.id, t = getThing(d.doc, mira.id)!
+      const there = area ? [areasOf(t).includes(area), areasOf(t).includes('main'), propsOf(t, 'givenName').length] : []
+      await d.close()
+      return there
+    }, { timeout: 20_000 })
+    .toEqual([true, true, 1])
 })

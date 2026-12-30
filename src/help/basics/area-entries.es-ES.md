@@ -14,6 +14,7 @@ Junto a cada anotación y junto al nombre hay un cuadrado pequeño del color de 
 - Quien ve varias áreas de una anotación la ve una vez, y un cambio vale en todas. Quien ve solo una la cambia solo allí. Entonces las demás personas la ven dos veces.
 - Un solo número de teléfono en un área donde no está el nombre muestra allí a la persona sin nombre.
 - Quien está en una sola área no ve cuadrados.
+- Varias a la vez: selecciona personas (pulsación larga, Comando y clic, o arrastra un rectángulo con el ratón en el grafo). Su menú tiene “Añadir a un área” con todas las áreas y “Área nueva”.
 
 Una IA pregunta con `get_areas_of` dónde está algo y lo cambia con `add_to_area` y `take_out_of_area`: sin `field` para todo lo anotado sobre ello, con `field` para una anotación.
 

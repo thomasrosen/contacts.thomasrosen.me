@@ -3622,6 +3622,22 @@
       "fr-FR": "Ajouter un espace",
       "it-IT": "Aggiungi area"
     },
+    "areas.add-new": {
+      "de-DE": "Neuer Bereich",
+      "en-GB": "New Area",
+      "cs-CZ": "Nová oblast",
+      "es-ES": "Área nueva",
+      "fr-FR": "Nouvel espace",
+      "it-IT": "Nuova area"
+    },
+    "areas.add-to": {
+      "de-DE": "Zu Bereich hinzufügen",
+      "en-GB": "Add to Area",
+      "cs-CZ": "Přidat do oblasti",
+      "es-ES": "Añadir a un área",
+      "fr-FR": "Ajouter à un espace",
+      "it-IT": "Aggiungi a un’area"
+    },
     "areas.color": {
       "de-DE": "Farbe",
       "en-GB": "Colour",
@@ -3709,6 +3725,14 @@
       "es-ES": "Tú moderas el área. A quien añadas aquí ve desde el principio lo que hay en ella.",
       "fr-FR": "Tu modères l’espace. Les personnes que tu ajoutes ici voient dès le début ce qu’il contient.",
       "it-IT": "Sei tu a moderare l’area. Chi aggiungi qui vede fin dall’inizio ciò che contiene."
+    },
+    "areas.new-with": {
+      "de-DE": "Kommt gleich mit hinein: {what}",
+      "en-GB": "Goes into it right away: {what}",
+      "cs-CZ": "Hned do ní přijde: {what}",
+      "es-ES": "Entra en ella enseguida: {what}",
+      "fr-FR": "Y entre tout de suite : {what}",
+      "it-IT": "Entra subito nell’area: {what}"
     },
     "areas.no-account": {
       "de-DE": "Kein Konto",
@@ -17490,6 +17514,14 @@
       "es-ES": "Abrir al lado",
       "fr-FR": "Ouvrir à côté",
       "it-IT": "Apri a fianco"
+    },
+    "personActions.open-together": {
+      "de-DE": "Zusammen öffnen",
+      "en-GB": "Open Together",
+      "cs-CZ": "Otevřít společně",
+      "es-ES": "Abrir juntos",
+      "fr-FR": "Ouvrir ensemble",
+      "it-IT": "Apri insieme"
     },
     "personActions.select-all": {
       "de-DE": "Alle auswählen",

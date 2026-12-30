@@ -28,7 +28,7 @@ Whoever moderates adds people without them having to agree. At least one person 
 
 ## What it can’t do
 
-- Put several into an area at once, or see in the graph who is in which area.
+- See in the graph who is in which area.
 - Delete an area.
 - Delete something as a whole that others entered something about, without moderating the area. Only super admins can merge.
 - Photos, files, the map and the iPhone do not know areas yet. They are for everybody in the Address Book area.

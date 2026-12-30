@@ -9,6 +9,7 @@ import { countByKind, displayName, getThing, kindOf, propEnded, propsOf, propVal
 import { KIND } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { isDrawing, useUi } from '@/state/ui'
+import { AddToAreaMenu } from './AreaPicker'
 import { SearchField, SearchPill } from './Search'
 import { UserMenu } from './Settings'
 import { ThingAvatar } from './ThingAvatar'
@@ -93,9 +94,11 @@ function ReachItem({ icon: Icon, title, entries }: { icon: typeof Phone; title: 
 
 /** What the menu offers for one person (or organisation), or for the several people of a map pin. */
 function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) => React.ReactNode }) {
-  const { doc, picked, togglePick, clickThing, compact, mainView } = useApp()
+  const { doc, picked, togglePick, clickThing, compact, mainView, select } = useApp()
   const { page, openPhoto } = useUi()
-  const live = ids.filter((id) => getThing(doc, id))
+  const asked = ids.filter((id) => getThing(doc, id))
+  // one of several chosen ones: the menu is for all of them
+  const live = asked.length === 1 && picked.length > 1 && picked.includes(asked[0]) ? picked.filter((id) => getThing(doc, id)) : asked
   if (!live.length) return null
   const allPicked = live.every((id) => picked.includes(id))
   if (live.length > 1)
@@ -106,6 +109,10 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
           <MenuItem onClick={() => togglePick(live, !allPicked)}>
             {allPicked ? <Circle /> : <CircleCheck />} {allPicked ? tr('personActions.deselect-all') : tr('personActions.select-all')}
           </MenuItem>
+          <MenuItem onClick={() => select({ kind: 'things', ids: live })}>
+            <Eye /> {tr('personActions.open-together')}
+          </MenuItem>
+          <AddToAreaMenu ids={live} />
         </MenuGroup>
         <MenuSeparator />
         {live.map((id) => (
@@ -144,6 +151,7 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
               </MenuItem>
             )
           ))}
+        <AddToAreaMenu ids={[id]} />
       </MenuGroup>
       {extra?.(id)}
       {(sms.length > 0 || tel.length > 0 || mail.length > 0) && <MenuSeparator />}
@@ -210,6 +218,10 @@ export function PersonContextMenu({
   )
 }
 
+let openAt: ((ids: string[], x: number, y: number) => void) | null = null
+/** Opens the menu of these people at a point of the window: after several were chosen by dragging. */
+export const openMenuFor = (ids: string[], x: number, y: number) => openAt?.(ids, x, y)
+
 /** Places with a menu of their own, or where one chooses from a list. */
 const NO_MENU = '[data-slot=context-menu-trigger],[data-slot=popover-content],[data-slot=dialog-content],[data-slot=menu-content],[data-slot=menu-sub-content],'
 const HOLD_MS = 500
@@ -221,14 +233,23 @@ const HOLD_MS = 500
  */
 export function PersonMenus() {
   const trigger = useRef<HTMLDivElement>(null)
-  const who = useRef('')
+  const who = useRef<string[]>([])
+  useEffect(() => {
+    openAt = (ids, x, y) => {
+      who.current = ids
+      trigger.current?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 }))
+    }
+    return () => {
+      openAt = null
+    }
+  }, [])
   useEffect(() => {
     const at = (e: Event) => {
       const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-person-menu]') : null
       return el && !el.closest(NO_MENU) ? el.dataset.personMenu : undefined
     }
     const open = (id: string, x: number, y: number) => {
-      who.current = id
+      who.current = [id]
       trigger.current?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 }))
     }
     let hold: ReturnType<typeof setTimeout> | undefined
@@ -280,7 +301,7 @@ export function PersonMenus() {
       document.removeEventListener('touchcancel', stop, on)
     }
   }, [])
-  return <PersonContextMenu resolve={() => (who.current ? [who.current] : null)} render={<div ref={trigger} className="hidden" />} />
+  return <PersonContextMenu resolve={() => (who.current.length ? who.current : null)} render={<div ref={trigger} className="hidden" />} />
 }
 
 /** Keeps iOS from selecting text while a row is held. */

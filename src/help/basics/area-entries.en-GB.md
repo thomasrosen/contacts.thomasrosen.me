@@ -14,6 +14,7 @@ Next to every entry and next to the name there is a small square in the colour o
 - Whoever sees several areas of an entry sees it once, and a change counts in all of them. Whoever sees only one changes it only there. Then the others see it twice.
 - A single phone number in an area where the name is not shows the person there without a name.
 - Whoever is in one area only sees no squares.
+- Several at once: select people (long press, Command and click, or drag a rectangle with the mouse in the graph). Their menu has “Add to Area” with all areas and “New Area”.
 
 An AI asks with `get_areas_of` where something is, and changes it with `add_to_area` and `take_out_of_area`: without `field` for everything entered about it, with `field` for one entry.
 

@@ -28,7 +28,7 @@ Chi modera aggiunge persone senza che debbano accettare. Almeno una persona mode
 
 ## Cosa non è possibile
 
-- Metterne più di uno alla volta in un’area, o vedere nel grafo chi è in quale area.
+- Vedere nel grafo chi è in quale area.
 - Eliminare un’area.
 - Eliminare per intero qualcosa su cui altre persone hanno inserito qualcosa, senza moderare l’area. Solo i super admin possono unire.
 - Foto, file, mappa e iPhone non conoscono ancora le aree. Sono per tutte le persone dell’area Rubrica.

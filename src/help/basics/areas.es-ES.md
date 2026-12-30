@@ -28,7 +28,7 @@ Quien modera añade personas sin que tengan que aceptar. Siempre modera al menos
 
 ## Qué no es posible
 
-- Poner varias a la vez en un área, o ver en el grafo quién está en qué área.
+- Ver en el grafo quién está en qué área.
 - Eliminar un área.
 - Eliminar por completo algo sobre lo que otras personas anotaron algo, sin moderar el área. Solo los superadmins pueden combinar.
 - Las fotos, los archivos, el mapa y el iPhone aún no conocen las áreas. Son para todas las personas del área Agenda.
