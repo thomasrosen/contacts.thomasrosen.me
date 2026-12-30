@@ -17,7 +17,7 @@ Nel campo di ricerca, sotto “Opzioni di visualizzazione” > “Aree”, ogni 
 
 ## Selezionare più elementi
 
-Trascina con il mouse sullo sfondo: persone, foto, file e altre cose nel rettangolo sono selezionati. Al rilascio si apre il menu per tutti, con “Aggiungi a un’area” e “Nuova area”. Il resto è in [Selezionare](help:select).
+Trascina con il mouse sullo sfondo: persone, foto, file e altre cose nel rettangolo sono selezionati. Al rilascio si apre il menu per tutti, con “Aree” per inserirli o toglierli. Il resto è in [Selezionare](help:select).
 
 Funziona allo stesso modo negli alberi genealogici e negli organigrammi. Lì l’inquadratura si sposta con due dita, la rotellina o il tasto centrale. Sulla mappa il mouse sposta la mappa: lì trascini il rettangolo tenendo premuto Maiusc.
 
@@ -27,7 +27,7 @@ Un clic destro sullo sfondo apre il menu “Aggiungi”. Se lì ci sono cornici,
 
 ## Foto, eventi e altro
 
-Ciò che il [grafo](help:graph) mostra oltre alle persone (foto, file, note, eventi, luoghi, fatti, cose) sta nella cornice delle sue aree. Un clic destro su una foto o un file offre “Aggiungi a un’area”.
+Ciò che il [grafo](help:graph) mostra oltre alle persone (foto, file, note, eventi, luoghi, fatti, cose) sta nella cornice delle sue aree. Un clic destro su una foto o un file offre “Aree”.
 
 ## Cosa non si può fare
 

@@ -3654,14 +3654,6 @@
       "fr-FR": "Nouvel espace",
       "it-IT": "Nuova area"
     },
-    "areas.add-to": {
-      "de-DE": "Zu Bereich hinzufügen",
-      "en-GB": "Add to Area",
-      "cs-CZ": "Přidat do oblasti",
-      "es-ES": "Añadir a un área",
-      "fr-FR": "Ajouter à un espace",
-      "it-IT": "Aggiungi a un’area"
-    },
     "areas.admin-about": {
       "de-DE": "Du bist Super-Admin: Du siehst und moderierst alle Bereiche, auch ohne darin eingetragen zu sein.",
       "en-GB": "You are a super admin: you see and moderate all areas, even without being entered in them.",
@@ -3894,6 +3886,14 @@
       "fr-FR": "Entre toutes les personnes alors dans l’espace",
       "it-IT": "Tra tutte le persone poi nell’area"
     },
+    "areas.links-missing": {
+      "de-DE": "Verbindungen fehlen dort noch",
+      "en-GB": "Connections still missing there",
+      "cs-CZ": "Vazby tam ještě chybí",
+      "es-ES": "Allí aún faltan conexiones",
+      "fr-FR": "Des relations y manquent encore",
+      "it-IT": "Lì mancano ancora collegamenti"
+    },
     "areas.list-about": {
       "de-DE": "Alles, was eingetragen ist, liegt in einem Bereich. Was darin steht, sehen die Personen des Bereichs.",
       "en-GB": "Everything that is entered lies in an area. What is in it is seen by the people of the area.",
@@ -4029,6 +4029,14 @@
       "es-ES": "Solo lectura",
       "fr-FR": "Lecture seule",
       "it-IT": "Sola lettura"
+    },
+    "areas.only-there": {
+      "de-DE": "Manches steht nur in einem dieser Bereiche. Beim Herausnehmen dort wird es gelöscht.",
+      "en-GB": "Some of it is only in one of these areas. Taking it out there deletes it.",
+      "cs-CZ": "Něco je jen v jedné z těchto oblastí. Vyjmutím odtud se to smaže.",
+      "es-ES": "Algo está solo en una de estas áreas. Al sacarlo de allí se elimina.",
+      "fr-FR": "Certaines choses ne sont que dans un de ces espaces. Les en retirer les supprime.",
+      "it-IT": "Qualcosa è solo in una di queste aree. Togliendolo da lì si elimina."
     },
     "areas.own": {
       "de-DE": "Mein Bereich",
@@ -4176,6 +4184,22 @@
         "one": "{role} · {n} persona",
         "other": "{role} · {n} persone"
       }
+    },
+    "areas.some-in": {
+      "de-DE": "{n} von {all} sind darin",
+      "en-GB": "{n} of {all} are in it",
+      "cs-CZ": "Je v ní {n} z {all}",
+      "es-ES": "{n} de {all} están dentro",
+      "fr-FR": "{n} sur {all} y sont",
+      "it-IT": "{n} di {all} sono dentro"
+    },
+    "areas.take-out": {
+      "de-DE": "Herausnehmen",
+      "en-GB": "Take Out",
+      "cs-CZ": "Vyjmout",
+      "es-ES": "Sacar",
+      "fr-FR": "Retirer",
+      "it-IT": "Togli"
     },
     "areas.things-n": {
       "de-DE": "Kontakte, Orte, Termine und anderes darin: {n}",

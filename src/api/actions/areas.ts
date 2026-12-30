@@ -248,7 +248,7 @@ export const areas = [
       if (m) return { changed: fileInAreas(c, await c.library.change(m.m.id, { by: c.user, areas: { out: [m.a.id] } })) }
       const { t, a } = leaving(c, i)
       if (i.field) takeOutOfArea(c.doc, c.user, t, i.field, a.id)
-      else if (c.may('links.read') && c.may('links.write')) takeOutWithLinks(c.doc, c.user, i.id, a.id)
+      else if (c.may('links.read') && c.may('links.write')) takeOutWithLinks(c.doc, c.user, [i.id], a.id)
       else takeThingOutOfArea(c.doc, c.user, t, a.id)
       return { changed: inAreas(c, i.id) }
     },

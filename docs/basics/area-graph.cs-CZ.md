@@ -17,7 +17,7 @@ Ve vyhledávacím poli pod „Možnosti zobrazení“ > „Oblasti“ lze každo
 
 ## Výběr více najednou
 
-Táhni myší po pozadí: všechny osoby, fotky, soubory a další věci v obdélníku jsou vybrané. Po puštění se otevře nabídka pro všechny, s „Přidat do oblasti“ a „Nová oblast“. Co ještě jde, je ve [Výběru](help:select).
+Táhni myší po pozadí: všechny osoby, fotky, soubory a další věci v obdélníku jsou vybrané. Po puštění se otevře nabídka pro všechny, s „Oblasti“ pro vložení i vyjmutí. Co ještě jde, je ve [Výběru](help:select).
 
 Stejně to jde v rodokmenech a organizačních schématech. Výřez tam posouváš dvěma prsty, kolečkem myši nebo prostředním tlačítkem. Na mapě myš posouvá mapu: tam táhneš obdélník se stisknutým Shiftem.
 
@@ -27,7 +27,7 @@ Kliknutí pravým tlačítkem na pozadí otevře nabídku „Přidat“. Leží-
 
 ## Fotky, události a další
 
-Co [graf](help:graph) ukazuje kromě osob (fotky, soubory, poznámky, události, místa, fakta, věci), stojí v rámečku svých oblastí. Kliknutí pravým tlačítkem na fotku nebo soubor nabídne „Přidat do oblasti“.
+Co [graf](help:graph) ukazuje kromě osob (fotky, soubory, poznámky, události, místa, fakta, věci), stojí v rámečku svých oblastí. Kliknutí pravým tlačítkem na fotku nebo soubor nabídne „Oblasti“.
 
 ## Co nejde
 

@@ -16,9 +16,9 @@ También las fotos, los archivos, los textos y las notas están en [áreas](help
 
 ## Ver y cambiar
 
-Cada mosaico lleva el cuadrado de sus áreas. Con una foto o un archivo abierto, la información tiene la línea “Áreas”: un toque en el cuadrado lo pone en otra área o lo saca. El menú de los tres puntos tiene “Añadir a un área” y “Área nueva”. “en el área Familia” en el campo de búsqueda muestra solo lo que está allí.
+Cada mosaico lleva el cuadrado de sus áreas. Con una foto o un archivo abierto, la información tiene la línea “Áreas”: un toque en el cuadrado lo pone en otra área o lo saca. El menú de los tres puntos tiene “Áreas” con la misma selección. “en el área Familia” en el campo de búsqueda muestra solo lo que está allí.
 
-Varias a la vez: [selecciona](help:select) fotos, archivos y pilas enteras, después “Añadir a un área” en el menú. Una pila cuenta con todo lo que contiene.
+Varias a la vez: [selecciona](help:select) fotos, archivos y pilas enteras, después marca o desmarca en “Áreas” del menú. Una pila cuenta con todo lo que contiene.
 
 Puede cambiarlo quien edita en una de las áreas. Puede sacarlo o eliminarlo quien lo añadió o quien modera las áreas. Siempre se queda en un área.
 

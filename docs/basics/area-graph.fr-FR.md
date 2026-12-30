@@ -17,7 +17,7 @@ Dans le champ de recherche, sous « Options d’affichage » > « Espaces », ch
 
 ## Sélectionner plusieurs
 
-Trace un rectangle avec la souris sur le fond : personnes, photos, fichiers et autres choses qui s’y trouvent sont sélectionnés. Au relâchement, leur menu s’ouvre, avec « Ajouter à un espace » et « Nouvel espace ». Le reste est sous [Sélectionner](help:select).
+Trace un rectangle avec la souris sur le fond : personnes, photos, fichiers et autres choses qui s’y trouvent sont sélectionnés. Au relâchement, leur menu s’ouvre, avec « Espaces » pour les y mettre ou les en retirer. Le reste est sous [Sélectionner](help:select).
 
 C’est pareil dans les arbres généalogiques et les organigrammes, où la vue se déplace avec deux doigts, la molette ou le bouton du milieu. Sur la carte, trace le rectangle en maintenant Maj.
 
@@ -27,7 +27,7 @@ Un clic droit sur le fond ouvre le menu « Ajouter ». Si des cadres s’y trouv
 
 ## Photos, événements et plus
 
-Ce que le [graphe](help:graph) montre en plus des personnes (photos, fichiers, notes, événements, lieux, faits, choses) se tient dans le cadre de ses espaces. Un clic droit sur une photo ou un fichier propose « Ajouter à un espace ».
+Ce que le [graphe](help:graph) montre en plus des personnes (photos, fichiers, notes, événements, lieux, faits, choses) se tient dans le cadre de ses espaces. Un clic droit sur une photo ou un fichier propose « Espaces ».
 
 ## Ce qui ne va pas
 

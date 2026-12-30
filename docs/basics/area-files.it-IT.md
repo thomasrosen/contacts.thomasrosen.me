@@ -16,9 +16,9 @@ Anche foto, file, testi e note stanno nelle [aree](help:areas), sempre per inter
 
 ## Guardare e modificare
 
-Ogni riquadro porta il quadrato delle sue aree. Con una foto o un file aperto, le informazioni hanno la riga “Aree”: un tocco sul quadrato lo mette in un’altra area o lo toglie. Il menu con i tre puntini ha “Aggiungi a un’area” e “Nuova area”. “nell’area Famiglia” nel campo di ricerca mostra solo ciò che sta lì.
+Ogni riquadro porta il quadrato delle sue aree. Con una foto o un file aperto, le informazioni hanno la riga “Aree”: un tocco sul quadrato lo mette in un’altra area o lo toglie. Il menu con i tre puntini ha “Aree” con la stessa scelta. “nell’area Famiglia” nel campo di ricerca mostra solo ciò che sta lì.
 
-Più di una alla volta: [seleziona](help:select) foto, file e pile intere, poi “Aggiungi a un’area” nel menu. Una pila conta con tutto ciò che contiene.
+Più di una alla volta: [seleziona](help:select) foto, file e pile intere, poi metti o togli la spunta sotto “Aree” nel menu. Una pila conta con tutto ciò che contiene.
 
 Può modificarlo chi modifica in una delle aree. Può toglierlo o eliminarlo chi l’ha aggiunto o chi modera le aree. Resta sempre in un’area.
 

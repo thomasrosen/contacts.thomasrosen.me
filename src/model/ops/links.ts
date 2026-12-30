@@ -5,6 +5,7 @@ import { getRoots, KIND, type YThing, type Direction, type YProp } from '../sche
 import { copySources } from '../sources'
 import { UNSET_CATEGORY, endKindOf, fittingCategories, categoryOf, defaultDir, categoryFits, type CategoryInfo } from './categories'
 import { nickOf } from './people'
+import { NotYours } from '../areas/takeOut'
 import { intoAreas, isRouted, routed, saidAreas } from '../areas/route'
 import { areasOf, areasOfName, mayThingLeaveArea, takeThingOutOfArea, val, kindOf, isDeleted, createThing, isDateKey, dateOf, propsOf, dateVal, setDate, setVal, addProp, DATE_LABELS, propValue, setProp, getThing, displayName, collator, liveThings, type PropInit } from './things'
 
@@ -257,14 +258,21 @@ export function linksInto(doc: Y.Doc, ids: string[]): (area: string) => Link[] {
   })
   return (area) => all.filter((x) => !x.in.includes(area) && (!x.with || x.with.includes(area))).map((x) => x.l)
 }
-/** An object out of an area, and with it its connections there: they would lead to nobody. One that is nowhere else stays, as does what whoever looks may not take out. */
-export function takeOutWithLinks(doc: Y.Doc, user: string, id: string, area: string) {
-  const t = getThing(doc, id)
-  if (!t) return
-  const links = linksLeaving(doc, id, area)
+/**
+ * Objects out of an area, and with them their connections there: they would lead to nobody. What is nowhere else
+ * stays, as does what whoever looks may not take out. If that is all of them, it says so.
+ */
+export function takeOutWithLinks(doc: Y.Doc, user: string, ids: string[], area: string) {
+  const going = new Map<string, YThing>()
+  for (const id of ids) {
+    const t = getThing(doc, id)
+    if (t && mayThingLeaveArea(t, area)) going.set(id, t)
+  }
+  if (!going.size) throw new NotYours('entry')
+  // looked up before anything is written: while writing, every look at the connections goes through all of them
+  for (const id of [...going.keys()]) for (const l of linksLeaving(doc, id, area)) going.set(l.id, l.t)
   doc.transact(() => {
-    takeThingOutOfArea(doc, user, t, area)
-    for (const l of links) takeThingOutOfArea(doc, user, l.t, area)
+    for (const t of going.values()) takeThingOutOfArea(doc, user, t, area)
   })
 }
 export const linksLeaving = (doc: Y.Doc, id: string, area: string) => linksOf(doc, id).filter((l) => mayThingLeaveArea(l.t, area))

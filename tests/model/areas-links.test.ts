@@ -3,9 +3,10 @@ import * as Y from 'yjs'
 import { ACTIONS, runAction, type Context, type Library } from '@/api'
 import { createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
+import { intoArea } from '@/model/areas/route'
 import { MAIN } from '@/model/areas/scope'
 import { ensureDefaults } from '@/model/migrate'
-import { addLink, addThingToArea, areasOf, categoryOf, createCategory, fittingCategories, linkLabel, linksInto, linksOf, liveCategories, softDeleteThing, takeOutWithLinks, takeThingOutOfArea } from '@/model/ops'
+import { addLink, addProp, addThingToArea, areasOf, areasWithOwn, categoryOf, createCategory, fittingCategories, linkLabel, linksInto, linksOf, liveCategories, propsOf, softDeleteThing, takeOutOfArea, takeOutWithLinks, takeThingOutOfArea } from '@/model/ops'
 import { org, person, seenIn, thing } from './book'
 
 /* Connections and their categories in areas: what goes along, and what is seen of it (src/model/ops/links.ts, categories.ts). */
@@ -67,7 +68,7 @@ test('who leaves an area takes their connections there along; one that is nowher
   const { doc, choir, known, dates } = book()
   for (const id of ['yuki', 'laura', known, dates]) addThingToArea(doc, 'anna', thing(doc, id), choir)
   takeThingOutOfArea(doc, 'anna', thing(doc, dates), MAIN)
-  takeOutWithLinks(doc, 'anna', 'yuki', choir)
+  takeOutWithLinks(doc, 'anna', ['yuki'], choir)
   expect([areasOf(thing(doc, 'yuki')), areasOf(thing(doc, known)), areasOf(thing(doc, dates))]).toEqual([[MAIN], [MAIN], [choir]])
 })
 
@@ -84,4 +85,24 @@ test('over the API connections go along unless told otherwise, and only with a k
   expect(areasOf(thing(doc, known)).sort()).toEqual([choir, MAIN].sort())
   await run({ id: 'yuki' }, undefined, 'take_out_of_area')
   expect(areasOf(thing(doc, known))).toEqual([MAIN])
+})
+
+test('several are taken out at once, each with its connections; whoever is nowhere else stays', () => {
+  const { doc, choir, known, dates } = book()
+  for (const id of ['selma', 'yuki', 'laura', known, dates]) addThingToArea(doc, 'anna', thing(doc, id), choir)
+  takeThingOutOfArea(doc, 'anna', thing(doc, 'laura'), MAIN)
+  takeOutWithLinks(doc, 'anna', ['selma', 'yuki', 'laura'], choir)
+  expect(['selma', 'yuki', 'laura', known, dates].map((id) => areasOf(thing(doc, id)))).toEqual([[MAIN], [MAIN], [choir], [MAIN], [MAIN]])
+  // nobody of them can leave: that is said, nothing is changed
+  expect(() => takeOutWithLinks(doc, 'anna', ['laura'], choir)).toThrow(/take out/)
+  expect(areasOf(thing(doc, 'laura'))).toEqual([choir])
+})
+
+test('an area knows whether it has something of somebody that is in no other one', () => {
+  const { doc, choir } = book(), selma = thing(doc, 'selma')
+  addThingToArea(doc, 'anna', selma, choir)
+  expect(areasWithOwn(selma)).toEqual([])
+  intoArea(doc, choir, () => addProp(doc, 'anna', selma, 'tel', { value: '+49 30 23125001' }))
+  takeOutOfArea(doc, 'anna', selma, propsOf(selma, 'tel')[0][0], MAIN)
+  expect(areasWithOwn(selma)).toEqual([choir])
 })

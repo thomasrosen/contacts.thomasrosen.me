@@ -16,9 +16,9 @@ Les photos, les fichiers, les textes et les notes sont aussi dans des [espaces](
 
 ## Voir et modifier
 
-Chaque vignette porte le carré de ses espaces. Quand une photo ou un fichier est ouvert, les infos ont la ligne « Espaces » : toucher le carré le met dans un autre espace ou le retire. Le menu aux trois points propose « Ajouter à un espace » et « Nouvel espace ». « dans l’espace Famille » dans le champ de recherche ne montre que ce qui s’y trouve.
+Chaque vignette porte le carré de ses espaces. Quand une photo ou un fichier est ouvert, les infos ont la ligne « Espaces » : toucher le carré le met dans un autre espace ou le retire. Le menu aux trois points propose « Espaces » avec le même choix. « dans l’espace Famille » dans le champ de recherche ne montre que ce qui s’y trouve.
 
-Plusieurs à la fois : [sélectionne](help:select) photos, fichiers et piles entières, puis « Ajouter à un espace » dans le menu. Une pile compte avec tout ce qu’elle contient.
+Plusieurs à la fois : [sélectionne](help:select) photos, fichiers et piles entières, puis coche ou décoche sous « Espaces » dans le menu. Une pile compte avec tout ce qu’elle contient.
 
 Peut le modifier qui modifie dans l’un des espaces. Peut le retirer ou le supprimer qui l’a ajouté ou qui modère les espaces. Cela reste toujours dans un espace.
 

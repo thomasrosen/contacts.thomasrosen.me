@@ -13,7 +13,7 @@ import { KIND } from '@/model/schema'
 import { useOnlyPicture } from '@/lib/topLayer'
 import { cn } from '@/lib/utils'
 import { opensBeside, useUi } from '@/state/ui'
-import { AddToAreaMenu } from './AreaPicker'
+import { AreasMenu } from './AreaPicker'
 import { pickAt, picksOf, TEXT } from './picks'
 import { SearchField, SearchPill } from './Search'
 import { UserMenu } from './Settings'
@@ -122,7 +122,7 @@ export function PickItems({ picks }: { picks: string[] }) {
           {on ? <Circle /> : <CircleCheck />} {picks.length > 1 ? (on ? tr('personActions.deselect-all') : tr('personActions.select-all')) : on ? tr('personActions.deselect') : tr('common.select')}
         </MenuItem>
       )}
-      <AddToAreaMenu ids={things} files={files} entries={entries} />
+      <AreasMenu ids={things} files={files} entries={entries} />
     </>
   )
 }
@@ -185,7 +185,7 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
               </MenuItem>
             )
           ))}
-        <AddToAreaMenu ids={[id]} />
+        <AreasMenu ids={[id]} />
       </MenuGroup>
       {extra?.(id)}
       {(sms.length > 0 || tel.length > 0 || mail.length > 0) && <MenuSeparator />}

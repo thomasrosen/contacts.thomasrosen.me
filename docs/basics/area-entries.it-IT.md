@@ -11,10 +11,11 @@ Che cosa sono le [aree](help:areas) e chi può fare cosa al loro interno è spie
 Accanto a ogni inserimento e accanto al nome c’è un quadratino del colore della sua area. Con più aree ce ne sono diversi, uno sull’altro. Un tocco apre la scelta: spuntare un’area mette l’inserimento anche lì, togliere la spunta lo toglie da lì. Il quadratino accanto al nome vale per tutto ciò che è inserito al riguardo. C’è anche su eventi, luoghi, fatti, collegamenti e categorie. Nella scelta un simbolo mostra che cosa puoi fare nell’area: leggere, modificare o moderare. Dove leggi soltanto, è grigia.
 
 - Un inserimento resta sempre in un’area. Per toglierlo ovunque, eliminalo.
+- Togliendo una persona da un’area si elimina ciò che è inserito solo lì.
 - Chi vede più aree di un inserimento lo vede una volta, e una modifica vale in tutte. Chi ne vede una sola lo modifica solo lì. Allora le altre persone lo vedono due volte.
 - Un solo numero di telefono in un’area dove il nome non c’è mostra lì la persona senza nome.
 - Chi è in una sola area non vede quadratini.
-- Più di uno alla volta: seleziona le persone. Il loro menu ha “Aggiungi a un’area” con tutte le aree e “Nuova area”. Come si fa con il mouse: [Aree nel grafo](help:area-graph). Cosa succede ai collegamenti: [Collegamenti nelle aree](help:area-links).
+- Più di uno alla volta: seleziona le persone. Il loro menu ha “Aree”, con “Nuova area” alla fine. Una spunta significa che ci sono tutte. Mettere la spunta le inserisce tutte, toglierla le toglie tutte. Se ce ne sono solo alcune, è indicato, e “Togli” vale per quelle. Come si fa con il mouse: [Aree nel grafo](help:area-graph). Cosa succede ai collegamenti: [Collegamenti nelle aree](help:area-links).
 
 Un’IA chiede con `get_areas_of` dove si trova qualcosa e lo cambia con `add_to_area` e `take_out_of_area`: senza `field` per tutto ciò che è inserito al riguardo, con `field` per un inserimento.
 

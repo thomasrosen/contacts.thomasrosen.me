@@ -16,9 +16,9 @@ Také fotky, soubory, texty a poznámky leží v [oblastech](help:areas), vždy 
 
 ## Prohlížení a změny
 
-Na každé dlaždici je čtvereček oblastí. Je-li fotka nebo soubor otevřený, je v informacích řádek „Oblasti“: klepnutí na čtvereček ho vloží do další oblasti nebo ho vyjme. V nabídce se třemi tečkami je „Přidat do oblasti“ a „Nová oblast“. „v oblasti Rodina“ ve vyhledávacím poli ukáže jen to, co tam leží.
+Na každé dlaždici je čtvereček oblastí. Je-li fotka nebo soubor otevřený, je v informacích řádek „Oblasti“: klepnutí na čtvereček ho vloží do další oblasti nebo ho vyjme. V nabídce se třemi tečkami jsou „Oblasti“ se stejným výběrem. „v oblasti Rodina“ ve vyhledávacím poli ukáže jen to, co tam leží.
 
-Několik najednou: [vyber](help:select) fotky, soubory i celé skupiny, pak v nabídce „Přidat do oblasti“. Skupina se počítá se vším, co v ní leží.
+Několik najednou: [vyber](help:select) fotky, soubory i celé skupiny, pak v nabídce „Oblasti“ zaškrtni, nebo zaškrtnutí zruš. Skupina se počítá se vším, co v ní leží.
 
 Měnit může ten, kdo v některé z oblastí upravuje. Vyjmout nebo smazat může ten, kdo to přidal nebo kdo oblasti moderuje. V jedné oblasti to zůstává vždy.
 

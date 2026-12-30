@@ -5,7 +5,7 @@ import { uid } from '../ids'
 import { docIndex } from './links'
 import { handleOf } from './profiles'
 import { mayWrite, viewerOf } from '../areas/rights'
-import { addEntryToArea, areasOfEntry, copiesOf, copiesToChange, copiesToTakeOut, groupOf, hasCopies, liveEntry, mayLeaveArea, mayTakeOutOf, mirrorCopies, OF, oneOfEach, sameEntry, takeEntryOutOfArea } from '../areas/copies'
+import { addEntryToArea, areasOfEntry, areasWithOwn, copiesOf, copiesToChange, copiesToTakeOut, groupOf, hasCopies, liveEntry, mayLeaveArea, mayTakeOutOf, mirrorCopies, OF, oneOfEach, sameEntry, takeEntryOutOfArea } from '../areas/copies'
 import { areaOfEntry, intoArea, intoAreas, onRouted, routed, workingAreas } from '../areas/route'
 import { checkTakeOutThing, mayTakeOut, NotYours } from '../areas/takeOut'
 import { getRoots, KIND, type YThing, type YProp, type HistoryItem } from '../schema'
@@ -317,7 +317,7 @@ export function removeProp(doc: Y.Doc, user: string, t: YThing, propId: string) 
 
 // ---------------------------------------------------------------- areas of entries and of whole objects
 
-export { areasOfEntry, liveEntry, mayLeaveArea, mayTakeOutOf, sameEntry }
+export { areasOfEntry, areasWithOwn, liveEntry, mayLeaveArea, mayTakeOutOf, sameEntry }
 /** Puts an entry into a further area, where it then stands as well. */
 const NAMES = ['givenName', 'familyName', 'additionalName', 'nickname', 'name']
 /** The areas the name of a thing lies in: there it is somebody, elsewhere only an entry without a name. Without a name: all its areas. */

@@ -17,7 +17,7 @@ En el campo de búsqueda, en “Visualización” > “Áreas”, cada área se 
 
 ## Seleccionar varias
 
-Arrastra con el ratón sobre el fondo: quedan seleccionadas todas las personas, fotos, archivos y demás cosas del rectángulo. Al soltar se abre el menú para todo, con “Añadir a un área” y “Área nueva”. Lo demás está en [Seleccionar](help:select).
+Arrastra con el ratón sobre el fondo: quedan seleccionadas todas las personas, fotos, archivos y demás cosas del rectángulo. Al soltar se abre el menú para todo, con “Áreas” para ponerlo dentro o sacarlo. Lo demás está en [Seleccionar](help:select).
 
 Funciona igual en árboles genealógicos y organigramas. Allí mueves el encuadre con dos dedos, la rueda del ratón o el botón central. En el mapa el ratón mueve el mapa: allí arrastras el rectángulo manteniendo Mayúsculas.
 
@@ -27,7 +27,7 @@ Un clic derecho en el fondo abre el menú “Añadir”. Si allí hay marcos, la
 
 ## Fotos, eventos y más
 
-Lo que el [grafo](help:graph) muestra además de personas (fotos, archivos, notas, eventos, lugares, hechos, cosas) está en el marco de sus áreas. Un clic derecho en una foto o un archivo ofrece “Añadir a un área”.
+Lo que el [grafo](help:graph) muestra además de personas (fotos, archivos, notas, eventos, lugares, hechos, cosas) está en el marco de sus áreas. Un clic derecho en una foto o un archivo ofrece “Áreas”.
 
 ## Lo que no se puede
 

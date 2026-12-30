@@ -127,10 +127,10 @@ test('Im Graphen durch Ziehen auswählen und das Ausgewählte in einen neuen Ber
     await expect(page.locator('[data-slot=choosing]')).toBeVisible()
     await page.mouse.up()
     // the menu of what was chosen opens where the mouse was let go
-    await expect(page.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' })).toBeVisible({ timeout: 2000 })
+    await expect(page.getByRole('menuitem', { name: 'Bereiche', exact: true })).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 40_000 })
   await expect(page.locator('[data-slot=choosing]')).toBeHidden()
-  await page.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' }).click()
+  await page.getByRole('menuitem', { name: 'Bereiche', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Neuer Bereich' }).click()
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name)
   // for a moment after a menu closed, taps do nothing (PersonActions.tsx)
@@ -160,7 +160,7 @@ test('Zwei Verbundene in einen Bereich legen: Die Verbindung kommt mit, außer m
   const row = (name: string) => page.locator('[data-picks=list]').getByText(name).last()
   for (const { name } of [mira, ben]) await row(name).click({ modifiers: ['Control'] })
   await row(ben.name).click({ button: 'right' })
-  await page.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' }).click()
+  await page.getByRole('menuitem', { name: 'Bereiche', exact: true }).click()
   const tick = page.getByRole('menuitemcheckbox', { name: /Verbindungen mitnehmen/ })
   await expect(tick).toBeChecked()
   // the menu stays open: with it into one area, without it into the other
@@ -175,6 +175,39 @@ test('Zwei Verbundene in einen Bereich legen: Die Verbindung kommt mit, außer m
       return at
     }, { timeout: 20_000 })
     .toEqual([[true, true], [true, false]])
+})
+
+test('Mehrere zusammen aus einem Bereich nehmen: Haken weg, und wo nur einige darin sind, eigens', async ({ page, isMobile }) => {
+  test.skip(isMobile)
+  test.setTimeout(60_000)
+  const mira = await newPerson('Mira'), ben = await newPerson('Ben'), names = [`Chor ${newName()}`, `Fest ${newName()}`]
+  const d = await device(), [choir, party] = names.map((name) => createArea(d.doc, mira.id, { name })), link = addLink(d.doc, mira.id, mira.id, ben.id, 'knows')
+  for (const id of [mira.id, ben.id, link]) addThingToArea(d.doc, mira.id, getThing(d.doc, id)!, choir)
+  addThingToArea(d.doc, mira.id, getThing(d.doc, ben.id)!, party)
+  await d.close()
+  await openApp(page, mira.id, { open: { kind: 'things', ids: [mira.id] }})
+  const row = (name: string) => page.locator('[data-picks=list]').getByText(name).last()
+  for (const { name } of [mira, ben]) await row(name).click({ modifiers: ['Control'] })
+  await row(ben.name).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Bereiche', exact: true }).click()
+  const [all, some] = names.map((name) => page.getByRole('menuitemcheckbox', { name }))
+  await expect(all).toBeChecked()
+  await expect(some).not.toBeChecked()
+  await expect(some).toContainText('1 von 2 sind darin')
+  // only Ben is in the second one: taken out without putting Mira in first
+  await page.getByRole('menuitem', { name: 'Herausnehmen' }).click()
+  await expect(some).not.toContainText('sind darin')
+  await all.click()
+  await expect(all).not.toBeChecked()
+  // the area they are in now is their only one
+  await expect(page.getByText('In einem Bereich bleibt es immer.')).toBeVisible()
+  await expect
+    .poll(async () => {
+      const there = await device(), at = [mira.id, ben.id, link].map((id) => areasOf(getThing(there.doc, id)!))
+      await there.close()
+      return at
+    }, { timeout: 20_000 })
+    .toEqual([[MAIN], [MAIN], [MAIN]])
 })
 
 test('Im Suchfeld nur einen Bereich zeigen: gewählt oder getippt', async ({ page, isMobile }) => {

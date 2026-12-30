@@ -8,13 +8,14 @@ see: areas, area-files, area-graph, area-links, ai
 
 Ce que sont les [espaces](help:areas) et qui peut y faire quoi est expliqué là. Ici, il s’agit d’une seule saisie.
 
-À côté de chaque saisie et à côté du nom se trouve un petit carré de la couleur de son espace. Avec plusieurs espaces, plusieurs carrés se superposent. Un appui dessus ouvre le choix : cocher un espace y met aussi la saisie, le décocher l’en retire. Le carré à côté du nom vaut pour tout ce qui est saisi à ce sujet. Il se trouve aussi sur les événements, les lieux, les faits, les relations et les catégories. Dans le choix, un symbole montre ce que tu peux faire dans l’espace : lire, modifier ou modérer. Là où tu ne fais que lire, il est gris.
+À côté de chaque saisie et du nom se trouve un petit carré de la couleur de son espace. Avec plusieurs espaces, plusieurs carrés se superposent. Un appui dessus ouvre le choix : cocher un espace y met aussi la saisie, le décocher l’en retire. Le carré à côté du nom vaut pour tout ce qui est saisi à ce sujet. Il se trouve aussi sur les événements, les lieux, les faits, les relations et les catégories. Dans le choix, un symbole montre ce que tu peux faire dans l’espace : lire, modifier ou modérer. Là où tu ne fais que lire, il est gris.
 
 - Une saisie reste toujours dans un espace. Pour la retirer partout, supprime-la.
+- Retirer une personne d’un espace supprime ce qui n’est saisi que là.
 - Qui voit plusieurs espaces d’une saisie la voit une fois, et une modification vaut dans tous. Qui n’en voit qu’un ne la modifie que là. Les autres la voient alors deux fois.
 - Un seul numéro de téléphone dans un espace où le nom ne figure pas y montre la personne sans nom.
 - Qui n’est que dans un espace ne voit pas de carrés.
-- Plusieurs à la fois : sélectionne des personnes. Leur menu propose « Ajouter à un espace » avec tous les espaces et « Nouvel espace ». Comment le faire à la souris : [Espaces dans le graphe](help:area-graph). Ce que deviennent les relations : [Relations dans les espaces](help:area-links).
+- Plusieurs à la fois : sélectionne des personnes. Leur menu propose « Espaces ». Cocher les y met toutes, décocher les retire. Si seules certaines y sont, « Retirer » vaut pour elles. Comment le faire à la souris : [Espaces dans le graphe](help:area-graph). Ce que deviennent les relations : [Relations dans les espaces](help:area-links).
 
 Une IA demande avec `get_areas_of` où se trouve quelque chose et le change avec `add_to_area` et `take_out_of_area` : sans `field` pour tout ce qui est saisi à ce sujet, avec `field` pour une saisie.
 

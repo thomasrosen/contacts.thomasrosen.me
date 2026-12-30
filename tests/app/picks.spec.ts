@@ -43,7 +43,7 @@ test('Ein Rechteck nimmt ganze Stapel mit, Klick mit Steuerung nimmt sie heraus,
   await expect(page.locator('[data-slot=choosing]')).toBeHidden()
   // the menu is for all seven, and no word was marked on the way
   await expect(page.getByText('7 ausgewählt').first()).toBeVisible()
-  await expect(page.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Bereiche', exact: true })).toBeVisible()
   expect(await marked(page)).toBe('')
   await expect(chosen(page)).toHaveCount(2)
   await page.keyboard.press('Escape')
@@ -56,7 +56,7 @@ test('Ein Rechteck nimmt ganze Stapel mit, Klick mit Steuerung nimmt sie heraus,
   await stack.click({ modifiers: ['Control'] })
   await expect(chosen(page)).toHaveCount(2)
   await stack.click({ modifiers: ['Alt'] })
-  await expect(page.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Bereiche', exact: true })).toBeVisible()
   // nothing was opened by any of it
   await expect(stack).toBeVisible()
 })

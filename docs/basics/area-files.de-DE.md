@@ -16,9 +16,9 @@ Auch Fotos, Dateien, Texte und Notizen liegen in [Bereichen](help:areas), immer 
 
 ## Ansehen und ändern
 
-Auf jeder Kachel steht das Quadrat der Bereiche. Ist ein Foto oder eine Datei offen, steht in der Info die Zeile „Bereiche“: Ein Tipp auf das Quadrat legt es in einen weiteren Bereich oder nimmt es heraus. Im Menü mit den drei Punkten stehen „Zu Bereich hinzufügen“ und „Neuer Bereich“. „im Bereich Familie“ im Suchfeld zeigt nur, was dort liegt.
+Auf jeder Kachel steht das Quadrat der Bereiche. Ist ein Foto oder eine Datei offen, steht in der Info die Zeile „Bereiche“: Ein Tipp auf das Quadrat legt es in einen weiteren Bereich oder nimmt es heraus. Im Menü mit den drei Punkten steht „Bereiche“ mit derselben Auswahl. „im Bereich Familie“ im Suchfeld zeigt nur, was dort liegt.
 
-Mehrere auf einmal: Fotos, Dateien und ganze Stapel [auswählen](help:select), dann im Menü „Zu Bereich hinzufügen“. Ein Stapel zählt mit allem, was darin liegt.
+Mehrere auf einmal: Fotos, Dateien und ganze Stapel [auswählen](help:select), dann im Menü „Bereiche“ ankreuzen oder den Haken wegnehmen. Ein Stapel zählt mit allem, was darin liegt.
 
 Ändern kann, wer in einem der Bereiche bearbeitet. Herausnehmen oder löschen kann, wer es hinzugefügt hat oder die Bereiche moderiert. In einem Bereich bleibt es immer.
 

@@ -11,10 +11,11 @@ Qué son las [áreas](help:areas) y quién puede hacer qué en ellas se explica 
 Junto a cada anotación y junto al nombre hay un cuadrado pequeño del color de su área. Con varias áreas hay varios, uno sobre otro. Al tocarlo se abre la selección: marcar un área pone la anotación también allí, desmarcarla la saca de allí. El cuadrado junto al nombre vale para todo lo anotado sobre ello. También está en eventos, lugares, hechos, conexiones y categorías. En la selección un símbolo muestra qué puedes hacer en el área: leer, editar o moderar. Donde solo lees, aparece en gris.
 
 - Una anotación siempre se queda en un área. Para sacarla de todas, elimínala.
+- Al sacar a alguien de un área se elimina lo que solo está anotado allí.
 - Quien ve varias áreas de una anotación la ve una vez, y un cambio vale en todas. Quien ve solo una la cambia solo allí. Entonces las demás personas la ven dos veces.
 - Un solo número de teléfono en un área donde no está el nombre muestra allí a la persona sin nombre.
 - Quien está en una sola área no ve cuadrados.
-- Varias a la vez: selecciona personas. Su menú tiene “Añadir a un área” con todas las áreas y “Área nueva”. Cómo se hace con el ratón: [Áreas en el grafo](help:area-graph). Qué pasa con las conexiones: [Conexiones en áreas](help:area-links).
+- Varias a la vez: selecciona personas. Su menú tiene “Áreas”, con “Área nueva” al final. Una marca significa que todas están dentro. Marcar las pone a todas, quitar la marca las saca a todas. Si solo están algunas, lo indica, y “Sacar” vale para esas. Cómo se hace con el ratón: [Áreas en el grafo](help:area-graph). Qué pasa con las conexiones: [Conexiones en áreas](help:area-links).
 
 Una IA pregunta con `get_areas_of` dónde está algo y lo cambia con `add_to_area` y `take_out_of_area`: sin `field` para todo lo anotado sobre ello, con `field` para una anotación.
 

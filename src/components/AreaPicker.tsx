@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { Check, Plus } from '@/components/icons'
 import { areaName } from '@/model/areaNames'
@@ -12,7 +12,7 @@ import { areasIn } from '@/model/areas/list'
 import { mayChangeFile, mayTakeFileOut } from '@/model/areas/files'
 import { mayWrite } from '@/model/areas/rights'
 import { NotYours } from '@/model/areas/takeOut'
-import { addThingToArea, addToArea, areasForNew, areasOf, areasOfEntry, displayName, meanAreas, getThing, mayTakeOutOf, mayTakeThingOutOf, linksInto, takeOutOfArea, takeOutWithLinks } from '@/model/ops'
+import { addThingToArea, addToArea, areasForNew, areasOf, areasOfEntry, displayName, meanAreas, getThing, areasWithOwn, mayLeaveArea, mayTakeOutOf, mayTakeThingOutOf, mayThingLeaveArea, linksInto, takeOutOfArea, takeOutWithLinks } from '@/model/ops'
 import { areasOfFile, type Media, type MediaPatch } from '@/model/media'
 import { bringMedia, knownMedia, mayPatch, patchMedia, useMediaVersion } from '@/model/mediaStore'
 import { entryOf, idOf, thingOf, type Entry } from '@/model/picks'
@@ -132,7 +132,7 @@ export function ThingAreas({ thing, about, size = 'md', className }: { thing: YT
     <AreaPicker
       areas={areasOf(thing)}
       add={(area) => void putIntoArea(doc, user, area, { ids: [idOf(thing)], links }).catch(refusedOr)}
-      takeOut={(area) => takeOutWithLinks(doc, user, idOf(thing), area)}
+      takeOut={(area) => takeOutWithLinks(doc, user, [idOf(thing)], area)}
       mayTakeOut={(area) => mayTakeThingOutOf(thing, area)}
       along={<LinksAlong ids={[idOf(thing)]} on={links} change={setLinks} />}
       about={about ?? tr('areas.pick-all', { name: displayName(thing) })}
@@ -194,41 +194,92 @@ export async function putIntoArea(doc: Y.Doc, user: string, area: string, { ids 
   if (no) throw no
 }
 
+/** The other way round: out of an area, as far as whoever looks may, and never out of the last one. Connections there go with those they belong to. */
+async function takeFromArea(doc: Y.Doc, user: string, area: string, { ids = [], files = [], entries = [] }: Into) {
+  const going = ids.filter((id) => ((t) => t && mayThingLeaveArea(t, area))(getThing(doc, id)))
+  doc.transact(() => {
+    if (going.length) takeOutWithLinks(doc, user, going, area)
+    for (const e of entries) if (entryOf(doc, e) && mayLeaveArea(getThing(doc, e.thing), e.prop, area)) takeOutOfArea(doc, user, getThing(doc, e.thing)!, e.prop, area)
+  })
+  for (let i = 0; i < files.length; i += PART) {
+    const some = files.slice(i, i + PART)
+    await bringMedia(some)
+    for (const id of some) {
+      const m = knownMedia(id)
+      if (m && !m.deletedAt && mayFileLeave(doc, m, area)) patchMedia(id, { by: user, areas: { out: [area] } }, true)
+    }
+  }
+}
+const mayFileLeave = (doc: Y.Doc, m: Media, area: string) => areasOfFile(m).includes(area) && areasOfFile(m).length > 1 && mayChangeFile(doc, m) && mayTakeFileOut(doc, m, area)
+
+/** One of the chosen things, for the menu: the areas it is in, and whether it can leave one of them. */
+type Chosen = { areas: string[]; leaves: (area: string) => boolean }
+
 /**
- * In the menu of one or several chosen things: puts all that is entered about them into an area, or into a new
- * one. A tick says that all of them are in it already. Taking out is done at the sign of each.
+ * In the menu of one or several chosen things: the areas of all that is entered about them, or a new one. A tick
+ * says that all of them are in it; taking it away takes them out again. Where only some of them are in, ticking
+ * brings the others along, so those that are in can be taken out by an item of its own.
  */
-export function AddToAreaMenu({ ids = [], files: fileIds = [], entries: given = [] }: { ids?: string[]; /** photos and files */ files?: string[]; /** single entries: a phone number, a date */ entries?: Entry[] }) {
-  const { doc, user } = useApp(), [links, setLinks] = useState(true)
+export function AreasMenu({ ids = [], files: fileIds = [], entries: given = [] }: { ids?: string[]; /** photos and files */ files?: string[]; /** single entries: a phone number, a date */ entries?: Entry[] }) {
+  const { doc } = useApp()
   useMediaVersion()
-  const things = ids.map((id) => getThing(doc, id)).filter((t): t is YThing => !!t), areas = areasIn(doc), entries = given.filter((e) => entryOf(doc, e))
+  const things = ids.map((id) => getThing(doc, id)).filter((t): t is YThing => !!t), entries = given.filter((e) => entryOf(doc, e))
   // what is only to be read stays where it is; what is not in memory is looked at when it is its turn
   const files = fileIds.filter((id) => ((m) => !m || (!m.deletedAt && mayPatch(m)))(knownMedia(id))), known = files.flatMap((id) => knownMedia(id) ?? [])
   if (!things.length && !files.length && !entries.length) return null
-  const inIt = [...things.map((t) => areasOf(t)), ...entries.map((e) => areasOfEntry(getThing(doc, e.thing)!, e.prop)), ...known.map(areasOfFile)], all = known.length === files.length
-  const add = (area: string) => void putIntoArea(doc, user, area, { ids, files, entries, links }).catch(refusedOr), into = linksInto(doc, ids)
+  const chosen: Chosen[] = [
+    ...things.map((t) => ({ areas: areasOf(t), leaves: (a: string) => mayThingLeaveArea(t, a) })),
+    ...entries.map((e) => ((t) => ({ areas: areasOfEntry(t, e.prop), leaves: (a: string) => mayLeaveArea(t, e.prop, a) }))(getThing(doc, e.thing)!)),
+    ...known.map((m) => ({ areas: areasOfFile(m), leaves: (a: string) => mayFileLeave(doc, m, a) })),
+  ]
+  const there = new Set(chosen.flatMap((c) => c.areas))
   return (
     <MenuSub>
       <MenuSubTrigger>
-        <AreaSign colors={[...new Set(inIt.flat())].map((id) => areasIn(doc).find((a) => a.id === id)?.color).filter((c): c is string => !!c)} size="md" /> {tr('areas.add-to')}
+        <AreaSign colors={areasIn(doc).filter((a) => there.has(a.id)).map((a) => a.color)} size="md" /> {tr('areas.title')}
       </MenuSubTrigger>
-      <MenuSubContent className="w-60">
-        <LinksAlong ids={ids} on={links} change={setLinks} />
-        {areas.map((a) => {
-          // all of it is there, or only connections are missing
-          const on = all && inIt.every((x) => x.includes(a.id)) && !(links && into(a.id).length)
-          return (
-            <MenuCheckboxItem key={a.id} checked={on} disabled={on || !mayWrite(doc, a.id)} onCheckedChange={() => add(a.id)}>
-              <AreaLine area={a} note={readNote(a)} />
-            </MenuCheckboxItem>
-          )
-        })}
-        {areas.length > 0 && <MenuSeparator />}
-        <MenuItem onClick={() => openAreas('new', { ids, files, entries, links })}>
-          <Plus /> {tr('areas.add-new')}
-        </MenuItem>
+      <MenuSubContent className="w-64">
+        <AreaItems into={{ ids, files, entries }} things={things} chosen={chosen} all={known.length === files.length} />
       </MenuSubContent>
     </MenuSub>
+  )
+}
+
+/** What is in that menu. `all`: false while some of the photos are not in memory, so nobody can say where all of them are. */
+function AreaItems({ into, things, chosen, all }: { into: Into; things: YThing[]; chosen: Chosen[]; all: boolean }) {
+  const { doc, user } = useApp(), [links, setLinks] = useState(true), ids = into.ids ?? []
+  const missing = linksInto(doc, ids), rows = areasIn(doc).map((a) => {
+    const here = chosen.filter((c) => c.areas.includes(a.id)), going = here.filter((c) => c.leaves(a.id))
+    const some = here.length > 0 && here.length < chosen.length, full = all && here.length === chosen.length
+    // all of them are there, but not every connection that would go along
+    const lacks = full && links && missing(a.id).length > 0
+    return { a, here, going, on: full && !lacks, note: some && all ? tr('areas.some-in', { n: here.length, all: chosen.length }) : lacks ? tr('areas.links-missing') : undefined }
+  })
+  const stuck = rows.flatMap((r) => r.here.filter((c) => !r.going.includes(c)))
+  const why = stuck.some((c) => c.areas.length < 2) ? tr('areas.pick-last') : stuck.length ? tr('areas.note-entry') : ''
+  const loses = things.some((t) => areasOf(t).length > 1 && areasWithOwn(t).some((a) => mayThingLeaveArea(t, a)))
+  const add = (area: string) => void putIntoArea(doc, user, area, { ...into, links }).catch(refusedOr), out = (area: string) => void takeFromArea(doc, user, area, into).catch(refusedOr)
+  return (
+    <>
+      <LinksAlong ids={ids} on={links} change={setLinks} />
+      {rows.map(({ a, going, on, note }) => (
+        <Fragment key={a.id}>
+          <MenuCheckboxItem checked={on} disabled={on ? !going.length : !mayWrite(doc, a.id)} closeOnClick={false} onCheckedChange={(next) => (next ? add(a.id) : out(a.id))}>
+            <AreaLine area={a} note={readNote(a) ?? note} />
+          </MenuCheckboxItem>
+          {!on && going.length > 0 && (
+            <MenuItem className="pl-7 text-muted-foreground" closeOnClick={false} onClick={() => out(a.id)}>
+              {tr('areas.take-out')}
+            </MenuItem>
+          )}
+        </Fragment>
+      ))}
+      {[why, loses && tr('areas.only-there')].map((text) => text && <p key={text} className="px-2 pt-1 pb-1.5 text-xs text-muted-foreground">{text}</p>)}
+      {rows.length > 0 && <MenuSeparator />}
+      <MenuItem onClick={() => openAreas('new', { ...into, links })}>
+        <Plus /> {tr('areas.add-new')}
+      </MenuItem>
+    </>
   )
 }
 

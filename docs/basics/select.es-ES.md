@@ -14,7 +14,7 @@ Se puede seleccionar casi todo: personas, organizaciones, lugares, eventos, hech
 | arrastrar sobre el fondo o un objeto | un rectángulo selecciona todo lo que hay dentro |
 | Comando o Ctrl y clic | ese se añade o se quita |
 | Comando o Ctrl y A | todo en la vista bajo el puntero, también lo que solo se ve al desplazarse |
-| Opción (Alt) y clic, o clic derecho | el menú, con “Seleccionar” y “Añadir a un área” |
+| Opción (Alt) y clic, o clic derecho | el menú, con “Seleccionar” y “Áreas” |
 | Escape o un clic normal | anula la selección |
 
 En el móvil: mantén pulsado y después “Seleccionar”.

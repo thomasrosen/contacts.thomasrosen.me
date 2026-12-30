@@ -14,7 +14,7 @@ Almost everything can be selected: people, organisations, places, events, facts,
 | drag on the background or on an object | a rectangle selects everything in it |
 | Command or Ctrl and click | this one is added or taken out |
 | Command or Ctrl and A | everything in the view under the pointer, also what only shows when you scroll |
-| Option (Alt) and click, or a right click | the menu, with “Select” and “Add to Area” |
+| Option (Alt) and click, or a right click | the menu, with “Select” and “Areas” |
 | Escape or a plain click | clears the selection |
 
 On a phone: press and hold, then “Select”.

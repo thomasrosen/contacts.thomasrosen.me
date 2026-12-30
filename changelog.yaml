@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.9.0
+  summary:
+    de-DE: Ausgewählte Personen, Fotos und andere Einträge lassen sich jetzt auch zusammen aus einem Bereich nehmen. Dafür im Menü den Haken wegnehmen.
+    en-GB: Selected people, photos and other entries can now also be taken out of an area together. Just untick it in the menu.
+    cs-CZ: Vybrané osoby, fotky a další záznamy jde teď z oblasti také společně vyjmout. Stačí v nabídce zrušit zaškrtnutí.
+    es-ES: Las personas, fotos y demás entradas seleccionadas ahora también se pueden sacar juntas de un área. Basta con quitar la marca en el menú.
+    fr-FR: Les personnes, photos et autres entrées sélectionnées peuvent maintenant aussi être retirées ensemble d’un espace. Il suffit de décocher dans le menu.
+    it-IT: Persone, foto e altre voci selezionate ora si possono anche togliere insieme da un’area. Basta togliere la spunta nel menu.
+  changes:
+    - area: general
+      text:
+        de-DE: „Zu Bereich hinzufügen“ heißt jetzt „Bereiche“. Ein Haken heißt, dass alle Ausgewählten darin sind.
+        en-GB: “Add to Area” is now called “Areas”. A tick means that everything selected is in it.
+        cs-CZ: „Přidat do oblasti“ se teď jmenuje „Oblasti“. Zaškrtnutí znamená, že je v ní vše vybrané.
+        es-ES: “Añadir a un área” ahora se llama “Áreas”. Una marca significa que todo lo seleccionado está dentro.
+        fr-FR: « Ajouter à un espace » s’appelle maintenant « Espaces ». Une coche veut dire que toute la sélection y est.
+        it-IT: “Aggiungi a un’area” ora si chiama “Aree”. Una spunta significa che tutta la selezione è dentro.
+    - area: general
+      text:
+        de-DE: Sind nur einige darin, steht dort, wie viele. „Herausnehmen“ nimmt dann genau diese heraus.
+        en-GB: If only some are in it, it says how many. “Take Out” then takes out exactly those.
+        cs-CZ: Když jsou v ní jen některé, je tam napsáno kolik. „Vyjmout“ pak vyjme právě ty.
+        es-ES: Si solo están algunas, pone cuántas. “Sacar” saca entonces justo esas.
+        fr-FR: Si seule une partie y est, le nombre est indiqué. « Retirer » retire alors exactement celle-là.
+        it-IT: Se ce n’è solo una parte, è indicato quante. “Togli” toglie allora proprio quelle.
+    - area: general
+      text:
+        de-DE: Lässt sich etwas nicht herausnehmen, steht der Grund darunter, etwa weil es sonst in keinem Bereich mehr wäre.
+        en-GB: If something can’t be taken out, the reason stands below, for example because it would be in no area any more.
+        cs-CZ: Když něco vyjmout nejde, je pod tím důvod, třeba že by to pak nebylo v žádné oblasti.
+        es-ES: Si algo no se puede sacar, debajo pone por qué, por ejemplo porque ya no estaría en ninguna área.
+        fr-FR: Si quelque chose ne peut pas être retiré, la raison est écrite dessous, par exemple parce que ce ne serait plus dans aucun espace.
+        it-IT: Se qualcosa non si può togliere, sotto c’è il motivo, per esempio perché non sarebbe più in nessuna area.
+
 - version: 2.8.0
   summary:
     de-DE: Wer Personen in einen Bereich legt, nimmt jetzt auch ihre Verbindungen mit. Das ist angekreuzt und lässt sich abwählen.

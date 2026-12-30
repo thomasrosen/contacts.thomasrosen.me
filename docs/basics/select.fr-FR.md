@@ -14,7 +14,7 @@ Presque tout se sélectionne : personnes, organisations, lieux, événements, fa
 | glisser sur le fond ou sur un objet | un rectangle sélectionne tout ce qui s’y trouve |
 | Commande ou Ctrl et clic | celui-ci s’ajoute ou s’enlève |
 | Commande ou Ctrl et A | tout dans la vue sous le pointeur, même ce qui n’apparaît qu’en défilant |
-| Option (Alt) et clic, ou clic droit | le menu, avec « Sélectionner » et « Ajouter à un espace » |
+| Option (Alt) et clic, ou clic droit | le menu, avec « Sélectionner » et « Espaces » |
 | Échap ou un simple clic | annule la sélection |
 
 Sur le téléphone : appui long, puis « Sélectionner ».

@@ -14,7 +14,7 @@ Vybrat jde skoro vše: osoby, organizace, místa, události, fakta, věci, fotky
 | táhneš po pozadí nebo po objektu | obdélník vybere vše, co je v něm |
 | Command nebo Ctrl a kliknutí | tento jeden se přidá nebo odebere |
 | Command nebo Ctrl a A | vše v zobrazení pod ukazatelem, i to, co je vidět až po posunutí |
-| Option (Alt) a kliknutí, nebo pravé tlačítko | nabídka s „Vybrat“ a „Přidat do oblasti“ |
+| Option (Alt) a kliknutí, nebo pravé tlačítko | nabídka s „Vybrat“ a „Oblasti“ |
 | Escape nebo obyčejné kliknutí | zruší výběr |
 
 Na telefonu: dlouze podrž, pak „Vybrat“.

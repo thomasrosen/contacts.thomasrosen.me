@@ -14,7 +14,7 @@ Auswählen lässt sich fast alles: Personen, Organisationen, Orte, Termine, Fakt
 | auf dem Hintergrund oder einem Objekt ziehen | ein Rechteck wählt alles darin aus |
 | Befehlstaste oder Strg und Klick | dieses eine kommt dazu oder fällt weg |
 | Befehlstaste oder Strg und A | alles in der Ansicht unter dem Zeiger, auch was erst beim Scrollen zu sehen ist |
-| Wahltaste (Alt) und Klick, oder Rechtsklick | das Menü, mit „Auswählen“ und „Zu Bereich hinzufügen“ |
+| Wahltaste (Alt) und Klick, oder Rechtsklick | das Menü, mit „Auswählen“ und „Bereiche“ |
 | Escape oder ein einfacher Klick | hebt die Auswahl auf |
 
 Am Handy: lange drücken, dann „Auswählen“.

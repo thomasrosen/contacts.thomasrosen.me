@@ -17,7 +17,7 @@ Im Suchfeld unter „Darstellung“ > „Bereiche“ lässt sich jeder Bereich a
 
 ## Mehrere auswählen
 
-Mit der Maus auf dem Hintergrund ziehen: Alle Personen, Fotos, Dateien und anderen Dinge im Rechteck sind ausgewählt. Beim Loslassen öffnet sich das Menü für alle, mit „Zu Bereich hinzufügen“ und „Neuer Bereich“. Was sonst noch geht, steht unter [Auswählen](help:select).
+Mit der Maus auf dem Hintergrund ziehen: Alle Personen, Fotos, Dateien und anderen Dinge im Rechteck sind ausgewählt. Beim Loslassen öffnet sich das Menü für alle, mit „Bereiche“ zum Hineinlegen und Herausnehmen. Was sonst noch geht, steht unter [Auswählen](help:select).
 
 So geht es auch in Stammbäumen und Organigrammen. Den Ausschnitt verschiebst du dort mit zwei Fingern, dem Mausrad oder der mittleren Maustaste. Auf der Karte verschiebt die Maus die Karte: Dort ziehst du das Rechteck mit gedrückter Umschalttaste.
 
@@ -27,7 +27,7 @@ Ein Rechtsklick auf den Hintergrund öffnet das Menü „Hinzufügen“. Liegen 
 
 ## Fotos, Termine und mehr
 
-Was der [Graph](help:graph) außer Personen zeigt (Fotos, Dateien, Notizen, Termine, Orte, Fakten, Dinge), steht im Rahmen seiner Bereiche. Ein Rechtsklick auf ein Foto oder eine Datei bietet „Zu Bereich hinzufügen“ an.
+Was der [Graph](help:graph) außer Personen zeigt (Fotos, Dateien, Notizen, Termine, Orte, Fakten, Dinge), steht im Rahmen seiner Bereiche. Ein Rechtsklick auf ein Foto oder eine Datei bietet „Bereiche“ an.
 
 ## Was nicht geht
 

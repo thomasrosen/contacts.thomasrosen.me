@@ -14,7 +14,7 @@ Si può selezionare quasi tutto: persone, organizzazioni, luoghi, eventi, fatti,
 | trascinare sullo sfondo o su un oggetto | un rettangolo seleziona tutto ciò che contiene |
 | Comando o Ctrl e clic | questo si aggiunge o si toglie |
 | Comando o Ctrl e A | tutto nella vista sotto il puntatore, anche ciò che si vede solo scorrendo |
-| Opzione (Alt) e clic, o clic destro | il menu, con “Seleziona” e “Aggiungi a un’area” |
+| Opzione (Alt) e clic, o clic destro | il menu, con “Seleziona” e “Aree” |
 | Esc o un semplice clic | annulla la selezione |
 
 Sul telefono: tieni premuto, poi “Seleziona”.

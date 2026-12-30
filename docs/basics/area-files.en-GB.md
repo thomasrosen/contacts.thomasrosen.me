@@ -16,9 +16,9 @@ Photos, files, texts and notes lie in [areas](help:areas) too, always as a whole
 
 ## Looking and Changing
 
-Every tile shows the square of its areas. When a photo or file is open, its info has the line “Areas”: a tap on the square puts it into a further area or takes it out. The menu with the three dots has “Add to Area” and “New Area”. “in area Family” in the search field shows only what lies there.
+Every tile shows the square of its areas. When a photo or file is open, its info has the line “Areas”: a tap on the square puts it into a further area or takes it out. The menu with the three dots has “Areas” with the same choice. “in area Family” in the search field shows only what lies there.
 
-Several at once: [select](help:select) photos, files and whole stacks, then “Add to Area” in the menu. A stack counts with everything in it.
+Several at once: [select](help:select) photos, files and whole stacks, then tick or untick under “Areas” in the menu. A stack counts with everything in it.
 
 Whoever edits in one of the areas can change it. Whoever added it, or moderates the areas, can take it out or delete it. It always stays in one area.
 

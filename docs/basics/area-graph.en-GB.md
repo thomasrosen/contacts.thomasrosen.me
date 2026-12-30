@@ -17,7 +17,7 @@ In the search field under “View Options” > “Areas” every area can be swi
 
 ## Selecting several
 
-Drag with the mouse on the background: all people, photos, files and other things in the rectangle are selected. On release the menu for all of them opens, with “Add to Area” and “New Area”. What else works is under [Selecting](help:select).
+Drag with the mouse on the background: all people, photos, files and other things in the rectangle are selected. On release the menu for all of them opens, with “Areas” to put them in or take them out. What else works is under [Selecting](help:select).
 
 It works the same in family trees and org charts. There you move the view with two fingers, the mouse wheel or the middle mouse button. On the map the mouse moves the map: there you drag the rectangle while holding Shift.
 
@@ -27,7 +27,7 @@ A right click on the background opens the menu “Add”. If frames lie there, n
 
 ## Photos, Events and More
 
-What the [graph](help:graph) shows besides people (photos, files, notes, events, places, facts, things) stands in the frame of its areas. A right click on a photo or file offers “Add to Area”.
+What the [graph](help:graph) shows besides people (photos, files, notes, events, places, facts, things) stands in the frame of its areas. A right click on a photo or file offers “Areas”.
 
 ## What does not work
 
