@@ -643,7 +643,8 @@ export class AddressBook {
   }
 
   disconnected(conn: Client) {
-    if (conn.state?.session) this.sessions.left(conn.state.session)
+    // the server stops, and its database is gone already
+    if (!this.closed && conn.state?.session) this.sessions.left(conn.state.session)
     const ids = conn.state?.awarenessIds ?? []
     if (ids.length) awarenessProtocol.removeAwarenessStates(this.getAwareness(), [...ids], null)
   }
