@@ -9,7 +9,7 @@ see: area-entries, area-files, area-graph, accounts, ai
 Tutto ciò che viene inserito sta in un’area: ogni nome, ogni numero di telefono, ogni collegamento. Ciò che contiene lo vedono le persone dell’area. Non esiste un’area per tutti, si condivide sempre di proposito. I super admin vedono e moderano ogni area.
 
 - **Rubrica** è il nome della prima area. Contiene tutto ciò che esisteva prima delle aree.
-- **La mia area** viene creata per chi non ne modera nessun’altra, per ciò che per ora nessun altro deve vedere.
+- **La mia area** viene creata per chi non ne modera nessun’altra, per ciò che per ora nessun altro deve vedere. All’inizio è grigia.
 - Le altre le crea ognuno: Impostazioni > “Aree” > “Aggiungi area”. Indichi subito nome, colore e chi ne fa parte. Il nome può essere in più lingue, il colore può anche essere uno tuo. In fondo all’area c’è il suo ID.
 
 Ogni persona esiste una volta sola. Ma chi non vede nulla di inserito su di lei non la trova in nessun elenco.

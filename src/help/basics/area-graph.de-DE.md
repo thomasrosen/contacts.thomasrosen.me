@@ -1,6 +1,6 @@
 ---
 about: Bereiche im Graphen: die Rahmen, Bereiche aus- und einschalten, mehrere mit der Maus auswählen und in einen Bereich legen.
-words: Bereich, Bereiche, Graph, Rahmen, Rechteck, auswählen, markieren, ziehen, ausblenden, Darstellung, Wahltaste, Rechtsklick, neu, anlegen, Foto, Fotos, Datei, Dateien
+words: Bereich, Bereiche, Graph, Rahmen, Rechteck, auswählen, markieren, ziehen, ausblenden, Darstellung, Wahltaste, Rechtsklick, neu, anlegen, Foto, Fotos, Datei, Dateien, Termin, Termine, Ort, Orte
 see: areas, area-entries, area-files
 ---
 # Bereiche im Graphen
@@ -9,7 +9,7 @@ Was [Bereiche](help:areas) sind, steht dort. Wer in mindestens zwei Bereichen is
 
 ## Rahmen
 
-Jeder Bereich ist ein Rahmen in seiner Farbe, mit seinem Namen oben links. Darin steht, wessen Name im Bereich liegt. Wer in zwei Bereichen steht, steht dort, wo sich die Rahmen überlappen. Auch ein leerer Bereich hat einen Rahmen. Linien zwischen Personen gehen über die Rahmen hinweg.
+Jeder Bereich ist ein Rahmen in seiner Farbe, mit seinem Namen oben in der Mitte (unten, wenn die obere Linie nicht zu sehen ist). Darin steht, wessen Name im Bereich liegt. Wer in zwei Bereichen steht, steht dort, wo sich die Rahmen überlappen. Auch ein leerer Bereich hat einen Rahmen. Linien zwischen Personen gehen über die Rahmen hinweg. Ein Bereich, in dem nur du bist und den du moderierst, hat keinen eigenen Rahmen: Alles andere steht darauf. Erst von weit weg zeigt sich sein blasser Rahmen um alles.
 
 Im Suchfeld unter „Darstellung“ > „Bereiche“ lässt sich jeder Bereich aus- und einschalten. Wer nur in ausgeschalteten Bereichen steht, verschwindet. Mit der Wahltaste: nur dieser Bereich, noch einmal: wieder alle.
 
@@ -25,7 +25,7 @@ Ein Rechtsklick auf den Hintergrund öffnet das Menü „Hinzufügen“. Liegen 
 
 ## Fotos und Dateien
 
-Mit „Darstellung“ > „Fotos und Dateien“ zeigt der Graph auch sie, höchstens die 300 neuesten: kleine Quadrate bei denen, die darauf sind, im Rahmen ihrer Bereiche. Ein Klick öffnet sie, ein Rechtsklick bietet „Zu Bereich hinzufügen“ an.
+Mit „Darstellung“ > „Fotos und Dateien“ zeigt der Graph auch sie, höchstens die 300 neuesten: kleine Quadrate bei denen, die darauf sind, im Rahmen ihrer Bereiche. Ein Klick öffnet sie, ein Rechtsklick bietet „Zu Bereich hinzufügen“ an. „Termine“ und „Orte“ zeigen auch diese, je höchstens 300: Quadrate mit Kalender oder Nadel, verbunden mit denen, die dabei oder dort sind. Ein Klick öffnet sie.
 
 ## Was nicht geht
 

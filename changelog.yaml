@@ -67,6 +67,38 @@
         es-ES: El grafo también puede mostrar fotos y archivos, como cuadrados pequeños junto a quienes aparecen en ellos, en el marco de sus áreas.
         fr-FR: Le graphe peut aussi montrer les photos et les fichiers, en petits carrés près de celles et ceux qui y figurent, dans le cadre de leurs espaces.
         it-IT: Il grafo può mostrare anche foto e file, come piccoli quadrati accanto a chi vi compare, nella cornice delle loro aree.
+    - area: graph
+      text:
+        de-DE: Der Graph zeigt auf Wunsch auch Termine und Orte, verbunden mit denen, die dabei oder dort sind.
+        en-GB: The graph can also show events and places, tied to who takes part or is there.
+        cs-CZ: Graf umí ukázat i události a místa, spojené s těmi, kdo se účastní nebo tam jsou.
+        es-ES: El grafo también puede mostrar eventos y lugares, unidos a quienes participan o están allí.
+        fr-FR: Le graphe peut aussi montrer les événements et les lieux, reliés à qui y participe ou s’y trouve.
+        it-IT: Il grafo può mostrare anche eventi e luoghi, collegati a chi partecipa o si trova lì.
+    - area: graph
+      text:
+        de-DE: Der Name eines Bereichs steht im Rahmen, oben in der Mitte. Ein Bereich nur für dich ist zuerst grau und hat im Graphen keinen eigenen Rahmen mehr.
+        en-GB: The name of an area stands in its frame, in the middle at the top. An area only for you is grey at first and no longer has a frame of its own in the graph.
+        cs-CZ: Název oblasti stojí v rámečku, nahoře uprostřed. Oblast jen pro tebe je zpočátku šedá a v grafu už nemá vlastní rámeček.
+        es-ES: El nombre de un área está en el marco, arriba en el centro. Un área solo para ti es gris al principio y ya no tiene marco propio en el grafo.
+        fr-FR: Le nom d’un espace est dans le cadre, en haut au milieu. Un espace rien que pour toi est gris au départ et n’a plus de cadre à lui dans le graphe.
+        it-IT: Il nome di un’area sta nella cornice, in alto al centro. Un’area solo per te all’inizio è grigia e nel grafo non ha più una cornice propria.
+    - area: general
+      text:
+        de-DE: 'An jedem Bereich steht, was du dort darfst: lesen, bearbeiten oder moderieren. Bereiche, in denen du nur liest, sind in der Auswahl grau.'
+        en-GB: 'Every area shows what you may do there: read, edit or moderate. Areas you only read are grey in the choice.'
+        cs-CZ: 'U každé oblasti je vidět, co v ní smíš: číst, upravovat nebo moderovat. Oblasti, které jen čteš, jsou ve výběru šedé.'
+        es-ES: 'En cada área se ve qué puedes hacer allí: leer, editar o moderar. Las áreas que solo lees aparecen en gris en la selección.'
+        fr-FR: 'Chaque espace montre ce que tu peux y faire : lire, modifier ou modérer. Les espaces que tu ne fais que lire sont gris dans le choix.'
+        it-IT: 'Ogni area mostra che cosa puoi fare lì: leggere, modificare o moderare. Le aree che leggi soltanto sono grigie nella scelta.'
+    - area: general
+      text:
+        de-DE: Was du aus der Seite von jemandem heraus anlegst, kommt in deren Bereiche. Auch Notizen tragen jetzt das Quadrat ihrer Bereiche.
+        en-GB: What you create from within somebody’s page goes to their areas. Notes now carry the square of their areas too.
+        cs-CZ: Co vytvoříš přímo ze stránky někoho, jde do jeho oblastí. I poznámky teď nesou čtvereček svých oblastí.
+        es-ES: Lo que creas desde la página de alguien va a sus áreas. Las notas ahora también llevan el cuadrado de sus áreas.
+        fr-FR: Ce que tu crées depuis la page de quelqu’un va dans ses espaces. Les notes portent maintenant aussi le carré de leurs espaces.
+        it-IT: Ciò che crei dalla pagina di qualcuno va nelle sue aree. Ora anche le note portano il quadrato delle loro aree.
     - area: photos
       text:
         de-DE: Auf einem neuen Gerät blieb die Suche in Fotos manchmal leer, bis sich etwas änderte. Das ist behoben.

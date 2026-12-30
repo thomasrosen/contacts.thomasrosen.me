@@ -1,6 +1,6 @@
 ---
 about: Le aree nel grafo: le cornici, disattivare e riattivare le aree, selezionare più persone con il mouse e metterle in un’area.
-words: area, aree, grafo, cornice, rettangolo, selezionare, segnare, trascinare, nascondere, opzioni di visualizzazione, tasto Opzione, clic destro, nuovo, creare, foto, file
+words: area, aree, grafo, cornice, rettangolo, selezionare, segnare, trascinare, nascondere, opzioni di visualizzazione, tasto Opzione, clic destro, nuovo, creare, foto, file, evento, eventi, luogo, luoghi
 see: areas, area-entries, area-files
 ---
 # Aree nel grafo
@@ -9,7 +9,7 @@ Che cosa sono le [aree](help:areas) è spiegato lì. Chi è in almeno due aree l
 
 ## Cornici
 
-Ogni area è una cornice del suo colore, con il nome in alto a sinistra. Dentro c’è chi ha il nome nell’area. Chi è in due aree sta dove le cornici si sovrappongono. Anche un’area vuota ha una cornice. Le linee tra le persone attraversano le cornici.
+Ogni area è una cornice del suo colore, con il nome al centro della linea superiore (di quella inferiore se la superiore non si vede). Dentro c’è chi ha il nome nell’area. Chi è in due aree sta dove le cornici si sovrappongono. Anche un’area vuota ha una cornice. Le linee tra le persone attraversano le cornici. Un’area in cui ci sei solo tu e che moderi non ha una cornice propria: tutto il resto ci sta sopra. Solo da molto lontano si vede la sua cornice pallida intorno a tutto.
 
 Nel campo di ricerca, sotto “Opzioni di visualizzazione” > “Aree”, ogni area si può disattivare e riattivare. Chi è solo in aree disattivate scompare. Con il tasto Opzione: solo quest’area; ancora una volta: di nuovo tutte.
 
@@ -25,7 +25,7 @@ Un clic destro sullo sfondo apre il menu “Aggiungi”. Se lì ci sono cornici,
 
 ## Foto e file
 
-Con “Opzioni di visualizzazione” > “Foto e file” il grafo mostra anche loro, al massimo i 300 più recenti: piccoli quadrati accanto a chi vi compare, nella cornice delle loro aree. Un clic li apre, un clic destro offre “Aggiungi a un’area”.
+Con “Opzioni di visualizzazione” > “Foto e file” il grafo mostra anche loro, al massimo i 300 più recenti: piccoli quadrati accanto a chi vi compare, nella cornice delle loro aree. Un clic li apre, un clic destro offre “Aggiungi a un’area”. “Eventi” e “Luoghi” mostrano anche questi, al massimo 300 ciascuno: quadrati con un calendario o un segnaposto, collegati a chi partecipa o si trova lì. Un clic li apre.
 
 ## Cosa non si può fare
 

@@ -82,7 +82,7 @@ export const notePad = 'px-3.5 pt-3 pb-3.5'
  * A note as a yellow sheet, wherever there is room for one: its first lines, who wrote it and when.
  * A click opens it as the document it is. `spot`: what it is on, where that can't be seen; `onSpot` goes there.
  */
-export function NoteCard({ id, text, by, at, spot, onSpot, onOpen = () => openNote(id), onChange, onRemove, className }: { id: string; text: string; by: string; at: number; spot?: ReactNode; onSpot?: () => void; onOpen?: () => void; onChange: (text: string) => void; onRemove: () => void; className?: string }) {
+export function NoteCard({ id, text, by, at, spot, sign, onSpot, onOpen = () => openNote(id), onChange, onRemove, className }: { id: string; text: string; by: string; at: number; spot?: ReactNode; /** the sign of its areas, at its foot */ sign?: ReactNode; onSpot?: () => void; onOpen?: () => void; onChange: (text: string) => void; onRemove: () => void; className?: string }) {
   const { doc } = useApp(), read = useReadOnly()
   const [editing, setEditing] = useState(false), [cut, setCut] = useState(false)
   const box = useRef<HTMLSpanElement>(null)
@@ -116,6 +116,7 @@ export function NoteCard({ id, text, by, at, spot, onSpot, onOpen = () => openNo
             {by && <ThingIcon id={by} size={18} />}
             <span className="truncate">{whoName(doc, by)}</span>
             <span className="shrink-0 tabular-nums">{when(at)}</span>
+            {sign}
             <DropdownMenu>
               <DropdownMenuTrigger className="-my-1 flex size-7 shrink-0 items-center justify-center rounded-full hover:bg-foreground/10" aria-label={tr('common.more')}>
                 <Ellipsis className="size-4" />

@@ -9,7 +9,7 @@ see: area-entries, area-files, area-graph, accounts, ai
 Tout ce qui est saisi se trouve dans un espace : chaque nom, chaque numéro de téléphone, chaque lien. Ce qu’il contient est vu par les personnes de l’espace. Il n’y a pas d’espace pour tout le monde, le partage est toujours voulu. Les super-admins voient et modèrent tous les espaces.
 
 - **Carnet d’adresses** est le nom du premier espace. Tout ce qui existait avant les espaces s’y trouve.
-- **Mon espace** est créé pour qui n’en modère aucun autre, pour ce que personne d’autre ne doit voir pour l’instant.
+- **Mon espace** est créé pour qui n’en modère aucun autre, pour ce que personne d’autre ne doit voir pour l’instant. Il est gris au départ.
 - Chaque personne en crée d’autres : Réglages > « Espaces » > « Ajouter un espace ». Tu indiques tout de suite le nom, la couleur et qui en fait partie. Le nom peut être donné en plusieurs langues, la couleur peut aussi être la tienne. L’ID de l’espace se trouve en bas de celui-ci.
 
 Chaque personne n’existe qu’une fois. Mais qui ne voit aucune saisie à son sujet ne la trouve dans aucune liste.

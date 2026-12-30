@@ -9,7 +9,7 @@ see: area-entries, area-files, area-graph, accounts, ai
 Vše, co je zapsáno, leží v nějaké oblasti: každé jméno, každé telefonní číslo, každé spojení. Co v ní je, vidí osoby této oblasti. Oblast pro všechny neexistuje, sdílí se vždy vědomě. Superadmini vidí a moderují každou oblast.
 
 - **Adresář** je název první oblasti. Je v ní vše, co existovalo před oblastmi.
-- **Moje oblast** vznikne tomu, kdo nemoderuje žádnou jinou, pro to, co zatím nemá vidět nikdo další.
+- **Moje oblast** vznikne tomu, kdo nemoderuje žádnou jinou, pro to, co zatím nemá vidět nikdo další. Zpočátku je šedá.
 - Další si každý vytvoří sám: Nastavení > „Oblasti“ > „Přidat oblast“. Název, barvu a kdo do ní patří, zadáš hned. Název může být ve více jazycích, barva může být i vlastní. Dole v oblasti je její ID.
 
 Každá osoba existuje jen jednou. Kdo o ní ale nevidí žádný záznam, nenajde ji v žádném seznamu.

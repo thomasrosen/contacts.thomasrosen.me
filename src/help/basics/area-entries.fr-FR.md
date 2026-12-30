@@ -8,7 +8,7 @@ see: areas, area-files, area-graph, ai
 
 Ce que sont les [espaces](help:areas) et qui peut y faire quoi est expliqué là. Ici, il s’agit d’une seule saisie.
 
-À côté de chaque saisie et à côté du nom se trouve un petit carré de la couleur de son espace. Avec plusieurs espaces, plusieurs carrés se superposent. Un appui dessus ouvre le choix : cocher un espace y met aussi la saisie, le décocher l’en retire. Le carré à côté du nom vaut pour tout ce qui est saisi à ce sujet. Il se trouve aussi sur les événements, les lieux, les faits, les relations et les catégories.
+À côté de chaque saisie et à côté du nom se trouve un petit carré de la couleur de son espace. Avec plusieurs espaces, plusieurs carrés se superposent. Un appui dessus ouvre le choix : cocher un espace y met aussi la saisie, le décocher l’en retire. Le carré à côté du nom vaut pour tout ce qui est saisi à ce sujet. Il se trouve aussi sur les événements, les lieux, les faits, les relations et les catégories. Dans le choix, un symbole montre ce que tu peux faire dans l’espace : lire, modifier ou modérer. Là où tu ne fais que lire, il est gris.
 
 - Une saisie reste toujours dans un espace. Pour la retirer partout, supprime-la.
 - Qui voit plusieurs espaces d’une saisie la voit une fois, et une modification vaut dans tous. Qui n’en voit qu’un ne la modifie que là. Les autres la voient alors deux fois.
@@ -20,6 +20,6 @@ Une IA demande avec `get_areas_of` où se trouve quelque chose et le change avec
 
 ## Où vont les nouveautés
 
-Ce qui est saisi sur une personne déjà présente dans des espaces que tu modifies va dans tous ces espaces. Une nouvelle relation va dans les espaces des deux côtés, et qui est créé avec elle va dans ceux de l’autre côté. Tout le reste va dans les espaces cochés sous « Les nouveautés vont dans », un ou plusieurs. C’est dans le menu « Ajouter » et sous Réglages > Espaces. Sans choix, c’est le Carnet d’adresses si tu y modifies, sinon ton propre espace. Qui ne fait que lire saisit donc dans son propre espace.
+Ce qui est saisi sur une personne déjà présente dans des espaces que tu modifies va dans tous ces espaces. Une nouvelle relation va dans les espaces des deux côtés, et qui est créé avec elle va dans ceux de l’autre côté. Ce que tu crées depuis une page, par exemple un événement chez une personne ou quelqu’un sur une photo, va dans ses espaces. Tout le reste va dans les espaces cochés sous « Les nouveautés vont dans », un ou plusieurs. C’est dans le menu « Ajouter » et sous Réglages > Espaces. Sans choix, c’est le Carnet d’adresses si tu y modifies, sinon ton propre espace. Qui ne fait que lire saisit donc dans son propre espace.
 
 Tant que rien n’est saisi sur une nouveauté, son carré montre où iront les premières saisies. Cela peut encore y être changé.
