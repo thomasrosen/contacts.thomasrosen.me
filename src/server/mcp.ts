@@ -76,6 +76,8 @@ export type McpHost = {
   signer: Signer
   /** does something with the address book as the person the key acts as; undefined: the key is not valid */
   act: <T>(keyHash: string, f: (c: Context) => Promise<T>) => Promise<{ value: T } | undefined>
+  /** done once what was written so far stays, whatever happens to the rest of the request */
+  saved: () => Promise<void>
 }
 
 const wrong = (id: Id | null, code: number, message: string, status: number, data?: unknown): Answer => ({ status, body: { jsonrpc: '2.0', id, error: { code, message, ...(data ? { data } : {}) } } })
@@ -211,6 +213,8 @@ export class McpServer {
       if (!valid) return { error: 'Not done: the API key is not valid any more' }
       try {
         const r = await this.host.act(keyHash, (c) => runAction(ACTIONS, c, s.tool, s.input))
+        // a step that is done stays done, also if a later one takes the server down
+        await this.host.saved()
         if (!r) {
           valid = false
           return { error: 'Not done: the API key is not valid any more' }

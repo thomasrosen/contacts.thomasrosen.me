@@ -21,6 +21,14 @@ So a relationship that ended or an old job gets an end and is not deleted.
 
 Settings > Labels. You can add your own there and rename them. A new name applies wherever they are used.
 
+## On a person’s page
+
+Only the most important ones are there, all others are one click away.
+
+- **Family:** up to three, first the couple, then parents, children, siblings. “Show Family Tree” shows everyone
+- **Friends and Other Connections:** up to six: best friends (the label or role says so), those with most in common, the newest friendships and the oldest one. This goes by “From”, not by when it was entered. “Show All” opens the rest
+- Whoever uses the app always comes first
+
 ## Relevant people
 
-Below the connections is everyone who has something in common without being connected: the same organisation, the same photos, the same events. The app works this out; nothing is entered.
+Below the connections is everyone who has something in common without being connected: the same organisation, the same photos, the same events. The app works this out; nothing is entered. Three are shown at first.
