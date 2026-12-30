@@ -3,7 +3,8 @@ import { said } from './book'
 import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import * as Y from 'yjs'
-import { createArea, ensureOwnArea, setMember } from '@/model/areas/list'
+import { areaInfo, createArea, ensureOwnArea, setMember } from '@/model/areas/list'
+import { toAreas } from '@/model/areas/move'
 import { viewAs } from '@/model/areas/rights'
 import { intoArea } from '@/model/areas/route'
 import { MAIN } from '@/model/areas/scope'
@@ -57,7 +58,9 @@ function person(s: Server, user: string, admin = false) {
   const device = async () => {
     const doc = new Y.Doc(), told: { refused?: string[]; areas?: boolean }[] = []
     viewAs(doc, { user, admin })
-    let closed = false
+    let closed = false, loaded = () => {}
+    // the server first finds out who it is, which takes as long as it takes: until it said that this was all
+    const all = new Promise<void>((done) => (loaded = done))
     const client: Client = {
       state: null,
       setState: (st) => void (client.state = st),
@@ -75,12 +78,14 @@ function person(s: Server, user: string, admin = false) {
         const sub = decoding.readVarUint(d), data = decoding.readVarUint8Array(d)
         if (sub === 0) s.book.message(client, message(1, Y.encodeStateAsUpdate(doc, data)))
         else Y.applyUpdate(doc, data, client)
+        if (sub === 1) loaded()
       },
     }
     doc.on('update', (u: Uint8Array, origin: unknown) => origin !== client && s.book.message(client, message(2, u)))
     s.clients.add(client)
     s.book.connected(client, await token())
     s.book.message(client, message(0, Y.encodeStateVector(doc)))
+    await Promise.race([all, new Promise((r) => setTimeout(r, 2000))])
     await settled()
     return { doc, told, client, isClosed: () => closed, /** the people and organisations it sees */
       names: () => [...getRoots(doc).things].filter(([, t]) => !isDeleted(t) && [KIND.person, KIND.org].includes(t.get('kind') as never)).map(([, t]) => displayName(t)).sort() }
@@ -135,7 +140,7 @@ async function moved() {
   return { s, kept, old, ada: again, max, clara }
 }
 
-test('at the first start with this version everything moves into the first area, once, and the old stays beside', async () => {
+test('at the first start with this version everything moves into one area, once, and the old stays beside', async () => {
   const { s, kept, old, ada } = await moved()
   const count = (table: string) => kept.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`).toArray()[0].n
   expect(count('chunks')).toBe(1)
@@ -164,6 +169,73 @@ test('at the first start with this version everything moves into the first area,
   const there = person(next, 'ada', true)
   await there.enter('ada@example.org', WORD)
   expect((await there.device()).names()).toEqual(['Ada Stern', 'Clara Becker', 'Max Beispiel', 'Stadtchor'])
+})
+
+test('the cloud and an archive each move what they have by themselves and end with the very same; a device begins empty', async () => {
+  const old = Y.encodeStateAsUpdate(before())
+  const start = async (more: Partial<Host>) => {
+    const kept = memory(), copies: string[] = []
+    kept.sql.exec('CREATE TABLE chunks (seq INTEGER PRIMARY KEY AUTOINCREMENT, data BLOB NOT NULL, size INTEGER NOT NULL)')
+    kept.sql.exec('INSERT INTO chunks (data, size) VALUES (?, ?)', old, old.byteLength)
+    const s = await server(kept, { ...more, aside: (why) => void copies.push(why) })
+    await settled()
+    const doc = new Y.Doc()
+    for (const table of ['parts', 'waiting']) for (const row of kept.sql.exec<{ data: ArrayBuffer }>(`SELECT data FROM ${table} ORDER BY seq`)) Y.applyUpdate(doc, new Uint8Array(row.data))
+    const state = new Map([...Y.decodeStateVector(Y.encodeStateVector(doc))].sort((a, b) => a[0] - b[0]))
+    s.book.close()
+    return { doc, state, copies, format: kept.sql.exec<{ value: string }>(`SELECT value FROM meta WHERE key = 'format'`).toArray()[0].value, chunks: kept.sql.exec<{ data: ArrayBuffer }>('SELECT data FROM chunks').toArray() }
+  }
+  const cloud = await start({ leads: true, kind: 'relay' }), archive = await start({ leads: false, kind: 'archive' }), device = await start({ leads: false, kind: 'device' })
+  // what was moved has ids of its own kind; the cloud, which leads, brought the old data up to date after that, under ids it made up
+  const moved = (state: Map<number, number>) => new Map([...state].filter(([client]) => client >= 2 ** 32))
+  expect(archive.state.size).toBeGreaterThan(5)
+  expect(moved(archive.state)).toEqual(archive.state)
+  expect(moved(cloud.state)).toEqual(archive.state)
+  expect(areaInfo(archive.doc, MAIN).name).toBe('Mein Bereich')
+  expect([...getRoots(archive.doc).things.keys()].sort()).toEqual(['ada', 'clara', 'max', 'stadtchor'])
+  // they meet: the archive has nothing the cloud lacks
+  expect(Y.diffUpdate(Y.encodeStateAsUpdate(archive.doc), Y.encodeStateVector(cloud.doc)).byteLength).toBeLessThanOrEqual(2)
+  // an archive copied its whole database before; and everywhere the old is still as it was
+  expect([cloud.copies, archive.copies, device.copies]).toEqual([['vor-den-bereichen'], ['vor-den-bereichen'], []])
+  for (const s of [cloud, archive, device]) {
+    expect(s.format).toBe('2')
+    expect(s.chunks.map((r) => new Uint8Array(r.data))).toEqual([old])
+  }
+  expect(device.state.size).toBe(0)
+})
+
+test('an archive that moved another state brings it along: the cloud takes it from the super admin, and what was changed last stays', async () => {
+  const { s, kept, ada, max } = await moved()
+  // the archive had been changed while it could not reach the cloud: a new name, a new entry, somebody new
+  const T = 1790000000000, was = before(), things = was.getMap<Y.Map<unknown>>('things')
+  was.transact(() => {
+    const clara = things.get('clara')!, props = clara.get('props') as Y.Map<Y.Map<unknown>>
+    props.get('clara-familyName')!.set('value', 'Stern')
+    props.get('clara-familyName')!.set('updatedAt', T)
+    props.set('clara-nick', new Y.Map<unknown>([['key', 'nickname'], ['value', 'Clärchen'], ['order', 2], ['createdAt', T], ['createdBy', 'ada']]))
+    clara.set('updatedAt', T)
+    const t = new Y.Map<unknown>()
+    things.set('selma', t)
+    t.set('kind', KIND.person)
+    t.set('createdAt', T)
+    t.set('props', new Y.Map([['selma-givenName', new Y.Map<unknown>([['key', 'givenName'], ['value', 'Selma'], ['order', 1], ['createdAt', T], ['createdBy', 'ada']])]]))
+  })
+  const archive = toAreas(was, ['ada'])
+  // it is signed in as the super admin: what it has reaches the cloud as her changes
+  const hers = await ada.device(), his = await max.device()
+  Y.applyUpdate(hers.doc, Y.encodeStateAsUpdate(archive))
+  await settled()
+  expect(hers.told.filter((t) => t.refused)).toEqual([])
+  s.book.close()
+  const next = await server(kept), there = person(next, 'ada', true)
+  await there.enter('ada@example.org', WORD)
+  const anew = await there.device()
+  expect(anew.names()).toEqual(['Ada Stern', 'Clara Stern', 'Max Beispiel', 'Selma', 'Stadtchor'])
+  expect(propsOf(getThing(anew.doc, 'clara')).map(([, p]) => p.get('value')).sort()).toEqual(['Clara', 'Clärchen', 'Stern'])
+  expect(anew.doc.store.pendingStructs).toBeNull()
+  // and who is not in the area still gets none of it
+  expect(his.names()).toEqual([])
+  expect(JSON.stringify(his.doc.toJSON())).not.toMatch(/Stern|Selma|Clärchen/)
 })
 
 test('who has no right in an area gets the shells and nothing in them; with a right, what is in it, at once', async () => {

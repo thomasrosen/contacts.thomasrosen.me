@@ -8,8 +8,9 @@ see: area-entries, area-graph, accounts, ai
 
 Todo lo que se anota está en un área: cada nombre, cada número de teléfono, cada conexión. Lo que hay en ella lo ven las personas del área. No hay un área para todo el mundo, siempre se comparte a propósito. Los superadmins ven y moderan todas las áreas.
 
-- **Agenda** es el nombre de la primera área. En ella está todo lo que había antes de las áreas.
-- **Mi área** la recibe quien no modera ninguna otra, para lo que de momento no debe ver nadie más.
+- **Mi área** se llama el área donde está todo lo que había antes de las áreas. Al principio pertenece solo a la persona que configuró la agenda. Las demás vuelven a ver algo cuando se las añade allí.
+- Un área con este nombre la recibe también quien no modera ninguna otra, para lo que de momento no debe ver nadie más.
+- Una agenda nueva empieza con el área **Agenda**.
 - Las demás las crea cada cual: Ajustes > “Áreas” > “Añadir área”. Indicas enseguida el nombre, el color y quién está en ella. El nombre puede estar en varios idiomas y el color también puede ser uno propio. Abajo en el área está su ID.
 
 Cada persona existe una sola vez. Pero quien no ve ninguna anotación sobre ella no la encuentra en ninguna lista.

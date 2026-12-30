@@ -405,23 +405,32 @@ export class AddressBook {
   }
 
   /**
-   * Once: an address book from before there were areas moves into the first area (src/model/areas/move.ts).
-   * Only where the server leads: two that did it would have everything twice. The others begin empty and get
-   * it from theirs. What was stored before stays as it is, in its own tables, and nothing reads it any more.
+   * Once: an address book from before there were areas moves into its area (src/model/areas/move.ts). Every
+   * server that keeps all of it does that by itself, with what it has: the cloud and each archive. The same
+   * data becomes the very same changes wherever it is moved, so two that did it and then meet have nothing
+   * twice. A device keeps only what its account may see: it begins empty and gets that from its server.
+   * What was stored before stays as it is, in its own tables (`chunks`, `pending`): nothing reads or changes
+   * it any more, and a version from before would find the address book as it was.
    */
   private async moveToAreas() {
     if (this.getMeta('format')) return
     const sql = this.db(), old = sql.exec<{ n: number }>('SELECT (SELECT COUNT(*) FROM chunks) + (SELECT COUNT(*) FROM pending) AS n').toArray()[0].n
-    if (old && this.host.leads) {
+    if (old && (this.host.leads || this.host.kind === 'archive')) {
       const before = new Y.Doc()
       for (const u of this.oldUpdates()) Y.applyUpdate(before, u)
       if (isBeforeAreas(before)) {
-        // as it was, once more, in a place that is kept for long
-        const all = [...this.oldUpdates()], data = await gzip((all.length === 1 ? all[0] : encodeUpdates(all)) as Bytes)
-        sql.exec('INSERT INTO backups (created_at, state_vector, data, size) VALUES (?, ?, ?, ?)', Date.now(), Y.encodeStateVector(before), data, data.byteLength)
+        // the whole database once more, where it has a file of its own
+        this.host.aside?.('vor-den-bereichen')
+        // as it was, also where the copies of every day are: it can be loaded from there. The tables are what counts
+        try {
+          const all = [...this.oldUpdates()], data = await gzip((all.length === 1 ? all[0] : encodeUpdates(all)) as Bytes)
+          sql.exec('INSERT INTO backups (created_at, state_vector, data, size) VALUES (?, ?, ?, ?)', Date.now(), Y.encodeStateVector(before), data, data.byteLength)
+        } catch (err) {
+          console.error('server', err)
+        }
         // all of it or nothing: half of it would be made again with the next start
         this.host.transaction(() => {
-          toAreas(before, this.sessions.admins, Date.now(), (u) => this.append(u)).destroy()
+          toAreas(before, this.sessions.admins, (u) => this.append(u)).destroy()
           this.setMeta('format', FORMAT)
         })
         return

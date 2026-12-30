@@ -8,8 +8,9 @@ see: area-entries, area-graph, accounts, ai
 
 Alles, was eingetragen ist, liegt in einem Bereich: jeder Name, jede Telefonnummer, jede Verbindung. Was darin steht, sehen die Personen des Bereichs. Einen Bereich für alle gibt es nicht, geteilt wird immer bewusst. Super-Admins sehen und moderieren jeden Bereich.
 
-- **Adressbuch** heißt der erste Bereich. Darin liegt alles, was es vor den Bereichen gab.
-- **Mein Bereich** bekommt, wer keinen anderen moderiert, für das, was erst einmal niemand sonst sehen soll.
+- **Mein Bereich** heißt der Bereich, in dem alles liegt, was es vor den Bereichen gab. Er gehört zuerst nur der Person, die das Adressbuch eingerichtet hat. Alle anderen sehen erst wieder etwas, wenn sie dort hinzugefügt werden.
+- Einen Bereich mit diesem Namen bekommt auch, wer keinen anderen moderiert, für das, was erst einmal niemand sonst sehen soll.
+- Ein neues Adressbuch beginnt mit dem Bereich **Adressbuch**.
 - Weitere legen alle selbst an: Einstellungen > „Bereiche“ > „Bereich hinzufügen“. Name, Farbe und wer dabei ist, gibst du gleich an. Der Name kann in mehreren Sprachen stehen, die Farbe auch eine eigene sein. Unten im Bereich steht seine ID.
 
 Jede Person gibt es nur einmal. Wer aber keinen Eintrag über sie sieht, findet sie in keiner Liste.

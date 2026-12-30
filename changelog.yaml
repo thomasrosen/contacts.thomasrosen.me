@@ -36,12 +36,12 @@
         it-IT: Le tue aree sono in Impostazioni > Aree. Lì ne crei di nuove, dai loro nome e colore e decidi chi ne fa parte.
     - area: general
       text:
-        de-DE: Alles, was es bisher gab, liegt im Bereich „Adressbuch“. Zuerst sind dort nur die Super-Admins, sie lassen die anderen hinein.
-        en-GB: Everything that was there so far is in the area “Address Book”. At first only the super admins are in it, they let the others in.
-        cs-CZ: Vše, co tu dosud bylo, je v oblasti „Adresář“. Nejdřív v ní jsou jen superadmini, ostatní do ní pustí oni.
-        es-ES: Todo lo que había hasta ahora está en el área “Agenda”. Al principio solo están en ella los superadmins, que dejan entrar al resto.
-        fr-FR: Tout ce qui existait jusqu’ici se trouve dans l’espace « Carnet d’adresses ». Au début, seuls les super-admins en font partie, ils y font entrer les autres.
-        it-IT: Tutto ciò che c’era finora è nell’area “Rubrica”. All’inizio ci sono solo i super admin, che fanno entrare gli altri.
+        de-DE: Alles, was es bisher gab, liegt im Bereich „Mein Bereich“. Er gehört zuerst nur der Person, die das Adressbuch eingerichtet hat, sie lässt die anderen hinein.
+        en-GB: Everything that was there so far is in the area “My Area”. At first it belongs only to the person who set up the address book, who lets the others in.
+        cs-CZ: Vše, co tu dosud bylo, je v oblasti „Moje oblast“. Nejdřív patří jen osobě, která adresář založila, ostatní do ní pustí ona.
+        es-ES: Todo lo que había hasta ahora está en el área “Mi área”. Al principio pertenece solo a la persona que configuró la agenda, que deja entrar al resto.
+        fr-FR: Tout ce qui existait jusqu’ici se trouve dans l’espace « Mon espace ». Au début, il n’appartient qu’à la personne qui a mis en place le carnet d’adresses, elle y fait entrer les autres.
+        it-IT: Tutto ciò che c’era finora è nell’area “La mia area”. All’inizio appartiene solo alla persona che ha configurato la rubrica, che fa entrare gli altri.
     - area: general
       text:
         de-DE: Je Bereich gibt es die Rollen Lesen, Bearbeiten und Moderieren. Wer bearbeitet, nimmt nur heraus, was selbst eingetragen wurde.
@@ -164,12 +164,20 @@
         it-IT: I backup dell’intera rubrica li caricano solo i super admin.
     - area: server
       text:
-        de-DE: Fotos, Dateien, Karte und iPhone kennen Bereiche noch nicht. Sie sind für alle im Bereich „Adressbuch“.
-        en-GB: Photos, files, the map and the iPhone do not know areas yet. They are for everybody in the area “Address Book”.
-        cs-CZ: Fotky, soubory, mapa a iPhone oblasti zatím neznají. Jsou pro všechny v oblasti „Adresář“.
-        es-ES: Las fotos, los archivos, el mapa y el iPhone aún no conocen las áreas. Son para todas las personas del área “Agenda”.
-        fr-FR: Les photos, les fichiers, la carte et l’iPhone ne connaissent pas encore les espaces. Ils sont pour toutes les personnes de l’espace « Carnet d’adresses ».
-        it-IT: Foto, file, mappa e iPhone non conoscono ancora le aree. Sono per tutte le persone dell’area “Rubrica”.
+        de-DE: Die Cloud und jedes Archiv stellen das Adressbuch beim ersten Start selbst um und kommen dabei auf dasselbe. Was vorher gespeichert war, bleibt daneben liegen, und ein Archiv kopiert vorher seine ganze Datenbank.
+        en-GB: The cloud and every archive convert the address book by themselves at their first start and arrive at the same. What was stored before stays beside it, and an archive copies its whole database first.
+        cs-CZ: Cloud i každý archiv převedou adresář při prvním spuštění samy a dojdou ke stejnému výsledku. Co bylo uloženo dřív, zůstává vedle, a archiv si předtím zkopíruje celou databázi.
+        es-ES: La nube y cada archivo convierten la agenda por su cuenta en el primer inicio y llegan a lo mismo. Lo que había guardado antes se queda al lado, y un archivo copia antes toda su base de datos.
+        fr-FR: Le cloud et chaque archive convertissent eux-mêmes le carnet d’adresses au premier démarrage et arrivent au même résultat. Ce qui était enregistré avant reste à côté, et une archive copie d’abord toute sa base de données.
+        it-IT: Il cloud e ogni archivio convertono da soli la rubrica al primo avvio e arrivano allo stesso risultato. Ciò che era salvato prima resta accanto, e un archivio copia prima tutto il suo database.
+    - area: server
+      text:
+        de-DE: Fotos, Dateien, Karte und iPhone kennen Bereiche noch nicht. Sie sind für alle im ersten Bereich.
+        en-GB: Photos, files, the map and the iPhone do not know areas yet. They are for everybody in the first area.
+        cs-CZ: Fotky, soubory, mapa a iPhone oblasti zatím neznají. Jsou pro všechny v první oblasti.
+        es-ES: Las fotos, los archivos, el mapa y el iPhone aún no conocen las áreas. Son para todas las personas de la primera área.
+        fr-FR: Les photos, les fichiers, la carte et l’iPhone ne connaissent pas encore les espaces. Ils sont pour toutes les personnes du premier espace.
+        it-IT: Foto, file, mappa e iPhone non conoscono ancora le aree. Sono per tutte le persone della prima area.
     - area: server
       text:
         de-DE: Für KIs gibt es Werkzeuge für Bereiche. Ein Schlüssel braucht dafür das Recht „Bereiche“.
