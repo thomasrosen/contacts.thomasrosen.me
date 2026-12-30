@@ -2,7 +2,7 @@
 about: In quali aree si trova un inserimento: il quadratino accanto, metterlo in un’altra area o toglierlo, dove vanno le novità.
 words: area, aree, quadratino, segno, colore, più aree, condividere, togliere, aggiungere, inserimento, due volte, le novità vanno in, evento, luogo, fatto, collegamento, categoria
 tools: get_areas_of, add_to_area, take_out_of_area
-see: areas, area-graph, ai
+see: areas, area-files, area-graph, ai
 ---
 # Inserimenti nelle aree
 

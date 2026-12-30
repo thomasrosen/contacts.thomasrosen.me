@@ -2,7 +2,7 @@
 about: Qui voit quoi : les espaces, leurs rôles (lire, modifier, modérer) et qui peut retirer quelque chose.
 words: espace, espaces, privé, rien que pour moi, partager, partage, rôle, rôles, droits, modérer, modifier, lire, visibilité, retirer, accès
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: area-entries, area-graph, accounts, ai
+see: area-entries, area-files, area-graph, accounts, ai
 ---
 # Espaces
 
@@ -14,7 +14,7 @@ Tout ce qui est saisi se trouve dans un espace : chaque nom, chaque numéro de 
 
 Chaque personne n’existe qu’une fois. Mais qui ne voit aucune saisie à son sujet ne la trouve dans aucune liste.
 
-Comment une seule saisie arrive dans un autre espace : [Saisies dans les espaces](help:area-entries).
+Comment une seule saisie arrive dans un autre espace : [Saisies dans les espaces](help:area-entries). Photos et fichiers : [Photos et fichiers dans les espaces](help:area-files).
 
 N’afficher qu’un espace : touche « Espaces » dans le champ de recherche et choisis-en un, ou écris « dans l’espace Famille ». Cela vaut dans chaque vue. Dans le graphe : [Espaces dans le graphe](help:area-graph).
 
@@ -32,5 +32,5 @@ Qui modère ajoute des personnes sans qu’elles aient à accepter. Au moins une
 
 - Supprimer un espace.
 - Supprimer en entier quelque chose sur quoi d’autres ont saisi quelque chose, sans modérer l’espace. Seuls les super-admins peuvent fusionner.
-- Les photos, les fichiers, la carte et l’iPhone ne connaissent pas encore les espaces. Ils sont pour toutes les personnes de l’espace Carnet d’adresses.
+- Les photos de profil, la carte et l’iPhone ne connaissent pas encore les espaces. Ils sont pour toutes les personnes de l’espace Carnet d’adresses.
 - Qui est retiré d’un espace ne reçoit plus rien de nouveau. Ce qu’un appareil a déjà chargé y reste jusqu’à ce qu’il recharge.

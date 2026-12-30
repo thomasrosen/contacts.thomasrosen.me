@@ -7,7 +7,8 @@ import { factSource } from '../model/factText'
 import { factsOf, idsIn, isOpen, mediaPage, type Fact } from '../model/facts'
 import { ORG_FIELDS, PERSON_FIELDS } from '../model/fields'
 import type { MakerGuess } from '../model/makers'
-import { askedMakers, docKind, isNote, mediaKind, sortTime, takenAt, type Media } from '../model/media'
+import { areaIds } from '../model/areas/rights'
+import { areasOfFile, askedMakers, docKind, isNote, mediaKind, sortTime, takenAt, type Media } from '../model/media'
 import { noisesOf, voicesOf } from '../model/voices'
 import { readMark } from '../model/mark'
 import { labelsOn } from '../model/mediaLabels'
@@ -186,6 +187,8 @@ export function medium(c: Context, m: Media, full = false, guess?: MakerGuess) {
     isNote: isNote(m) || undefined,
     geo: m.props.geo,
     trashed: iso(m.deletedAt),
+    // only those whoever asks is in
+    areas: full ? areasOfFile(m).filter((a) => areaIds(c.doc).includes(a)) : undefined,
     ...(full ? { width: m.w, height: m.h, camera: m.props.camera, turned: m.props.edits?.turn, colors: m.props.colors, pages: m.props.pages, seconds: m.props.seconds ?? m.props.video?.seconds, table: docKind(m) === 'table' && m.props.table ? { columns: m.props.table.columns, rows: m.props.table.rows, sample: m.props.table.sample } : undefined, ...heard(c, m), sheet: reads(c, 'maps') ? m.props.sheet : undefined, facts: reads(c, 'facts') ? factsOf(c.doc, mediaPage(m.id)).map((f) => fact(c, f)) : undefined } : {}),
   })
 }

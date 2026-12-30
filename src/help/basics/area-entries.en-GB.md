@@ -2,7 +2,7 @@
 about: Which areas an entry is in: the square at the entry, putting it into a further area or taking it out, where new entries go.
 words: area, areas, square, sign, colour, several areas, share, take out, add, entry, twice, new entries go to, event, place, fact, connection, label
 tools: get_areas_of, add_to_area, take_out_of_area
-see: areas, area-graph, ai
+see: areas, area-files, area-graph, ai
 ---
 # Entries in Areas
 

@@ -1,3 +1,4 @@
+import { areaIds, mayWrite } from '../../model/areas/rights'
 import { tr } from '../../i18n'
 import { dropPatch, originalsIn } from '../../model/copies'
 import { answerMaker, circleOf, docKind, hasPicture, isPicture, notMaker, TAKEN, turnPatch, type Media, type MediaLink, type MediaPatch, type Shape } from '../../model/media'
@@ -12,7 +13,7 @@ import { transcriptText } from '../../model/transcript'
 import { medium, nameOf, ref } from '../describe'
 import { geo, spot } from '../given'
 import { areaOfMedia } from '../permissions'
-import { action, ApiError, bad, media, mediaName, need, thing, type Context } from '../run'
+import { action, addMedia, ApiError, bad, media, mediaName, need, thing, type Context } from '../run'
 import { linkClear, linkNew } from './links'
 import { guessesFor } from './read'
 import { approx, id, list, maybe, moment, number, object, oneOf, text, whole, yes, type Of } from '../schema'
@@ -103,6 +104,12 @@ const transcript = {
   ),
   minItems: 1,
 }
+/** An area whoever asks may put something into. */
+function writable(c: Context, x: string) {
+  if (!areaIds(c.doc).includes(x)) throw new ApiError('missing', `No area with id "${x}" that you are in. list_areas gives all of them.`)
+  if (!mayWrite(c.doc, x)) throw new ApiError('permission', `You can only read in the area "${x}".`)
+  return x
+}
 /** Whether it can have a transcript. */
 async function recording(c: Context, x: string) {
   const m = await media(c, x, 'read')
@@ -113,7 +120,7 @@ async function recording(c: Context, x: string) {
 async function transcribed(c: Context, m: Media, parts: Of<typeof transcript>, ai?: string) {
   need(c, 'files.write', 'files.read')
   const { madeBy, dates } = m.props, raw = transcriptText(parts)
-  const said = await c.library.add({ name: 'Transkript.md', mime: 'text/markdown', data: new TextEncoder().encode(raw), props: { transcriptOf: m.id, ...(madeBy ? { madeBy } : {}), ...(dates ? { dates } : {}), ...(ai?.trim() ? { madeWith: ai.trim() } : {}) }, links: m.links.map((l) => ({ id: uid(), thing: l.thing })) })
+  const said = await addMedia(c, { name: 'Transkript.md', mime: 'text/markdown', data: new TextEncoder().encode(raw), props: { transcriptOf: m.id, ...(madeBy ? { madeBy } : {}), ...(dates ? { dates } : {}), ...(ai?.trim() ? { madeWith: ai.trim() } : {}) }, links: m.links.map((l) => ({ id: uid(), thing: l.thing })) })
   return { said, names: await linkNew(c, said, raw) }
 }
 
@@ -132,7 +139,7 @@ export const mediaActions = [
     about: 'Puts a document, photo or recording into the library: as text (a transcript or protocol of what you were told, notes, a table as CSV) or as base64, up to 5 MB. Always do this first, before you add anything you were told or given, then name it as the source of everything you take from it. If you have the recording itself and it is not over 5 MB, add that with its transcript (which becomes a document of its own, linked with it); if it is bigger or you only have the words, add the transcript alone as a Markdown document: when the recording is added later, name it as transcriptOf. Never shorten or improve what was said. Name who is in it (shows), who said or wrote it (madeBy), when (taken), and yourself (ai). In a text, everybody and everything whose whole name stands there is linked by itself, the words stay as they are; for what is "unclear", and for those you create later, use link_text.',
     effect: 'add',
     needs: [],
-    input: object({ name: text('File name with ending, like "Brief.pdf".', { minLength: 1, maxLength: 300 }), type: oneOf(MIMES, 'What kind of file.'), text: maybe(text('What is in it, for text files.', { maxLength: 1_500_000 })), base64: maybe(text('The file, for all others.', { maxLength: 7_000_000 })), transcript: maybe(transcript), ...about }),
+    input: object({ name: text('File name with ending, like "Brief.pdf".', { minLength: 1, maxLength: 300 }), type: oneOf(MIMES, 'What kind of file.'), text: maybe(text('What is in it, for text files.', { maxLength: 1_500_000 })), base64: maybe(text('The file, for all others.', { maxLength: 7_000_000 })), transcript: maybe(transcript), areas: maybe(list(id('Id of an area, from list_areas.'), 'The areas it goes to: only their people see it. Left out: the areas of whom or what it shows, a transcript where its recording is, else only your own area.', 20)), ...about }),
     run: async (c, i) => {
       const area = areaOfMedia({ name: i.name, mime: i.type })
       need(c, `${area}.write`, `${area}.read`)
@@ -151,7 +158,7 @@ export const mediaActions = [
       const patch = patchOf(c, i.ai && !i.madeBy ? { ...i, madeBy: [c.user] } : i, undefined, { name: i.name, mime: i.type })
       // like in the app: whoever adds a picture has probably made it, which they are asked
       const maybeBy = !patch.props?.madeBy && hasPicture({ name: i.name, mime: i.type }) ? { maybeBy: [c.user] } : {}
-      const m = await c.library.add({ name: i.name, mime: i.type, data, props: { ...patch.props, ...maybeBy } as Media['props'], links: (patch.links ?? []) as MediaLink[] })
+      const m = await addMedia(c, { name: i.name, mime: i.type, data, props: { ...patch.props, ...maybeBy, ...(i.areas?.length ? { areas: [...new Set(i.areas)].map((x) => writable(c, x)) } : {}) } as Media['props'], links: (patch.links ?? []) as MediaLink[] })
       const said = i.transcript && (await transcribed(c, m, i.transcript, i.ai))
       return { ...medium(c, m, true), ...(said ? { transcript: said.said.id, ...said.names } : i.text !== undefined ? await linkNew(c, m, i.text) : {}) }
     },
@@ -245,7 +252,7 @@ export const mediaActions = [
     },
     run: async (c, i) => {
       const m = await media(c, i.id, 'delete'), it = original(m, i.original), now = await c.library.change(m.id, dropPatch(m, it.id, c.user, Date.now())!)
-      if (i.keepName) await c.library.add({ name: 'Notiz.md', mime: 'text/markdown', data: new TextEncoder().encode(tr('originals.was-called', { name: it.name })), props: { comment: { on: m.id }, madeBy: [c.user] }, links: [] })
+      if (i.keepName) await addMedia(c, { name: 'Notiz.md', mime: 'text/markdown', data: new TextEncoder().encode(tr('originals.was-called', { name: it.name })), props: { comment: { on: m.id }, madeBy: [c.user] }, links: [] })
       return medium(c, now, true)
     },
   }),

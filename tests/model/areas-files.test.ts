@@ -5,7 +5,8 @@ import { areasIn, createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
 import { intoArea, intoAreas, workIn } from '@/model/areas/route'
 import { MAIN, ownAreaId } from '@/model/areas/scope'
-import type { Media } from '@/model/media'
+import { ACTIONS, runAction, type Context, type Library } from '@/api'
+import { applyPatch, type Media, type MediaPatch } from '@/model/media'
 import { addProp, propsOf } from '@/model/ops'
 import { person, thing } from './book'
 
@@ -78,4 +79,46 @@ test('only where they may write: reading an area does not put anything there', (
   expect(refusesFileChange(doc, file([family]), { by: 'ben', deleted: true })).toBeUndefined()
   viewAs(doc, { user: 'anna', admin: true })
   expect(refusesFileChange(doc, file([own]), { by: 'anna', deleted: true })).toBeUndefined()
+})
+
+test('over the API: a new file goes where what it shows is, else to one\'s own area; into a further area and out again', async () => {
+  const { doc, family, choir, own } = book()
+  const files: Media[] = []
+  const library = {
+    all: () => files,
+    add: async (f: { name: string; mime: string; props: Media['props']; links: Media['links'] }) => {
+      const m = { id: `file-${files.length + 1}`, name: f.name, mime: f.mime, size: 1, hash: 'x', createdAt: 1, createdBy: 'anna', updatedAt: 1, ready: true, props: f.props, links: f.links } as unknown as Media
+      files.push(m)
+      return m
+    },
+    change: async (id: string, patch: MediaPatch) => {
+      const i = files.findIndex((m) => m.id === id)
+      return (files[i] = applyPatch(files[i], patch, 2))
+    },
+  } as unknown as Library
+  const c: Context = { doc, user: 'anna', library, may: () => true }
+  const run = (name: string, input: unknown) => runAction(ACTIONS, c, name, input) as Promise<{ id: string; areas: string[]; changed: { areas: string[] } }>
+  const picture = { type: 'image/jpeg', base64: btoa('not really a picture') }
+
+  expect((await run('add_file', { name: 'a.jpg', ...picture, shows: [{ id: 'clara' }] })).areas).toEqual([family])
+  expect((await run('add_file', { name: 'b.jpg', ...picture })).areas).toEqual([own])
+  const third = await run('add_file', { name: 'c.jpg', ...picture, areas: [choir] })
+  expect(third.areas).toEqual([choir])
+  await expect(run('add_file', { name: 'd.jpg', ...picture, areas: ['nowhere'] })).rejects.toThrow(/No area/)
+
+  expect((await run('get_areas_of', { id: third.id })).areas).toEqual([choir])
+  expect((await run('add_to_area', { id: third.id, area: family })).changed.areas.sort()).toEqual([choir, family].sort())
+  await expect(run('add_to_area', { id: third.id, area: family, field: 'x' })).rejects.toThrow(/no fields/)
+  expect((await run('take_out_of_area', { id: third.id, area: choir })).changed.areas).toEqual([family])
+  await expect(run('take_out_of_area', { id: third.id, area: family })).rejects.toThrow(/no other area/)
+
+  // somebody who writes in the family's area adds to it, and takes out only what is theirs
+  setMember(doc, family, 'ben', 'write')
+  setMember(doc, choir, 'ben', 'write')
+  viewAs(doc, { user: 'ben' })
+  const his = (name: string, input: unknown) => runAction(ACTIONS, { ...c, user: 'ben' }, name, input) as ReturnType<typeof run>
+  expect((await his('add_to_area', { id: third.id, area: choir })).changed.areas.sort()).toEqual([choir, family].sort())
+  await expect(his('take_out_of_area', { id: third.id, area: choir })).rejects.toThrow(/added yourself/)
+  // and not into an area he is not in
+  await expect(his('add_to_area', { id: third.id, area: own })).rejects.toThrow(/only read in this area/)
 })

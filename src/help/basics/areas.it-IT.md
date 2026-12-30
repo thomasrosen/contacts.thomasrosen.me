@@ -2,7 +2,7 @@
 about: Chi vede che cosa: le aree, i loro ruoli (leggere, modificare, moderare) e chi può togliere qualcosa.
 words: area, aree, privato, solo per me, condividere, condivisione, ruolo, ruoli, permessi, moderare, modificare, leggere, visibilità, togliere, accesso
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: area-entries, area-graph, accounts, ai
+see: area-entries, area-files, area-graph, accounts, ai
 ---
 # Aree
 
@@ -14,7 +14,7 @@ Tutto ciò che viene inserito sta in un’area: ogni nome, ogni numero di telefo
 
 Ogni persona esiste una volta sola. Ma chi non vede nulla di inserito su di lei non la trova in nessun elenco.
 
-Come un singolo inserimento arriva in un’altra area: [Inserimenti nelle aree](help:area-entries).
+Come un singolo inserimento arriva in un’altra area: [Inserimenti nelle aree](help:area-entries). Foto e file: [Foto e file nelle aree](help:area-files).
 
 Mostrare solo un’area: tocca “Aree” nel campo di ricerca e scegline una, oppure scrivi “nell’area Famiglia”. Vale in ogni vista. Nel grafo: [Aree nel grafo](help:area-graph).
 
@@ -32,5 +32,5 @@ Chi modera aggiunge persone senza che debbano accettare. Almeno una persona mode
 
 - Eliminare un’area.
 - Eliminare per intero qualcosa su cui altre persone hanno inserito qualcosa, senza moderare l’area. Solo i super admin possono unire.
-- Foto, file, mappa e iPhone non conoscono ancora le aree. Sono per tutte le persone dell’area Rubrica.
+- Immagini del profilo, mappa e iPhone non conoscono ancora le aree. Sono per tutte le persone dell’area Rubrica.
 - Chi viene tolto da un’area non riceve più nulla di nuovo. Ciò che un dispositivo ha già caricato resta lì finché non ricarica.

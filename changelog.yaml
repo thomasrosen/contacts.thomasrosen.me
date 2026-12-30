@@ -10,6 +10,72 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.1.0
+  summary:
+    de-DE: Fotos und Dateien liegen jetzt auch in Bereichen. Eigene sind zuerst nur für dich, bis du sie teilst.
+    en-GB: Photos and files now lie in areas too. Your own are for you alone at first, until you share them.
+    cs-CZ: Fotky a soubory teď také leží v oblastech. Vlastní jsou nejdřív jen pro tebe, dokud je nesdílíš.
+    es-ES: Las fotos y los archivos ahora también están en áreas. Los tuyos son primero solo para ti, hasta que los compartes.
+    fr-FR: Les photos et les fichiers sont maintenant aussi dans des espaces. Les tiens sont d’abord pour toi, jusqu’à ce que tu les partages.
+    it-IT: Ora anche foto e file stanno nelle aree. I tuoi sono prima solo per te, finché non li condividi.
+  changes:
+    - area: photos
+      text:
+        de-DE: Neue Fotos und Dateien kommen in die Bereiche dessen, wozu sie gehören. Gehören sie zu nichts, kommen sie nur in deinen eigenen Bereich.
+        en-GB: New photos and files go into the areas of what they belong to. If they belong to nothing, they go only into your own area.
+        cs-CZ: Nové fotky a soubory jdou do oblastí toho, k čemu patří. Když nepatří k ničemu, jdou jen do tvé vlastní oblasti.
+        es-ES: Las fotos y los archivos nuevos van a las áreas de aquello a lo que pertenecen. Si no pertenecen a nada, van solo a tu propia área.
+        fr-FR: Les nouvelles photos et les nouveaux fichiers vont dans les espaces de ce à quoi ils appartiennent. S’ils n’appartiennent à rien, ils vont seulement dans ton propre espace.
+        it-IT: Le nuove foto e i nuovi file vanno nelle aree di ciò a cui appartengono. Se non appartengono a nulla, vanno solo nella tua area.
+    - area: photos
+      text:
+        de-DE: Auf jeder Kachel steht das Quadrat der Bereiche. In der Info eines Fotos oder einer Datei legst du es in einen weiteren Bereich oder nimmst es heraus.
+        en-GB: Every tile shows the square of its areas. In the info of a photo or file you put it into a further area or take it out.
+        cs-CZ: Na každé dlaždici je čtvereček oblastí. V informacích o fotce nebo souboru ho vložíš do další oblasti nebo ho vyjmeš.
+        es-ES: Cada mosaico lleva el cuadrado de sus áreas. En la información de una foto o un archivo lo pones en otra área o lo sacas.
+        fr-FR: Chaque vignette porte le carré de ses espaces. Dans les infos d’une photo ou d’un fichier, tu le mets dans un autre espace ou tu le retires.
+        it-IT: Ogni riquadro porta il quadrato delle sue aree. Nelle informazioni di una foto o di un file lo metti in un’altra area o lo togli.
+    - area: documents
+      text:
+        de-DE: Wer Dateien in die App zieht, wird erst gefragt, wozu sie gehören und in welche Bereiche sie kommen. Dann speichert ein Knopf.
+        en-GB: Whoever drags files into the app is first asked what they belong to and which areas they go to. Then one button saves.
+        cs-CZ: Kdo přetáhne soubory do aplikace, je nejdřív dotázán, k čemu patří a do kterých oblastí jdou. Pak uloží jedno tlačítko.
+        es-ES: Al arrastrar archivos a la app, primero se pregunta a qué pertenecen y a qué áreas van. Después, un botón guarda.
+        fr-FR: Quand on glisse des fichiers dans l’app, elle demande d’abord à quoi ils appartiennent et dans quels espaces ils vont. Ensuite, un bouton enregistre.
+        it-IT: Chi trascina file nell’app riceve prima la domanda a che cosa appartengono e in quali aree vanno. Poi un pulsante salva.
+    - area: graph
+      text:
+        de-DE: Dateien lassen sich auf eine Person, eine Organisation oder den Rahmen eines Bereichs ziehen, auch auf eine Zeile der Liste. Das Ziel leuchtet mit einem Rahmen auf.
+        en-GB: Files can be dragged onto a person, an organisation or the frame of an area, also onto a row of the list. The target lights up with a frame.
+        cs-CZ: Soubory lze přetáhnout na osobu, organizaci nebo rámeček oblasti, také na řádek seznamu. Cíl se rozsvítí rámečkem.
+        es-ES: Los archivos se pueden arrastrar sobre una persona, una organización o el marco de un área, también sobre una fila de la lista. El destino se ilumina con un marco.
+        fr-FR: Les fichiers se glissent sur une personne, une organisation ou le cadre d’un espace, aussi sur une ligne de la liste. La cible s’éclaire d’un cadre.
+        it-IT: I file si trascinano su una persona, un’organizzazione o la cornice di un’area, anche su una riga dell’elenco. La destinazione si illumina con una cornice.
+    - area: search
+      text:
+        de-DE: '„im Bereich Familie“ zeigt auch bei Fotos und Dateien nur, was dort liegt.'
+        en-GB: '“in area Family” shows only what lies there for photos and files too.'
+        cs-CZ: '„v oblasti Rodina“ ukáže i u fotek a souborů jen to, co tam leží.'
+        es-ES: '“en el área Familia” muestra también en fotos y archivos solo lo que está allí.'
+        fr-FR: '« dans l’espace Famille » ne montre, pour les photos et les fichiers aussi, que ce qui s’y trouve.'
+        it-IT: '“nell’area Famiglia” mostra anche per foto e file solo ciò che sta lì.'
+    - area: security
+      text:
+        de-DE: Der Server gibt Fotos, Dateien, Vorschauen und erkannten Text nur an Personen ihrer Bereiche und prüft jede Änderung daran.
+        en-GB: The server gives photos, files, previews and recognised text only to people of their areas and checks every change to them.
+        cs-CZ: Server dává fotky, soubory, náhledy a rozpoznaný text jen osobám jejich oblastí a kontroluje každou jejich změnu.
+        es-ES: El servidor entrega fotos, archivos, vistas previas y texto reconocido solo a las personas de sus áreas y comprueba cada cambio.
+        fr-FR: Le serveur ne donne les photos, les fichiers, les aperçus et le texte reconnu qu’aux personnes de leurs espaces et vérifie chaque modification.
+        it-IT: Il server dà foto, file, anteprime e testo riconosciuto solo alle persone delle loro aree e controlla ogni modifica.
+    - area: server
+      text:
+        de-DE: 'API und MCP: add_file nimmt Bereiche an, add_to_area und take_out_of_area gelten auch für Fotos und Dateien.'
+        en-GB: 'API and MCP: add_file takes areas, add_to_area and take_out_of_area also work for photos and files.'
+        cs-CZ: 'API a MCP: add_file přijímá oblasti, add_to_area a take_out_of_area platí i pro fotky a soubory.'
+        es-ES: 'API y MCP: add_file acepta áreas, add_to_area y take_out_of_area valen también para fotos y archivos.'
+        fr-FR: 'API et MCP : add_file accepte des espaces, add_to_area et take_out_of_area valent aussi pour les photos et les fichiers.'
+        it-IT: 'API e MCP: add_file accetta aree, add_to_area e take_out_of_area valgono anche per foto e file.'
+
 - version: 2.0.0
   summary:
     de-DE: Neu sind Bereiche. Alles, was eingetragen ist, liegt in einem Bereich, und was darin steht, sehen nur die Personen des Bereichs.

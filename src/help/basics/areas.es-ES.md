@@ -2,7 +2,7 @@
 about: Quién ve qué: las áreas, sus roles (leer, editar, moderar) y quién puede quitar algo.
 words: área, áreas, privado, solo para mí, compartir, rol, roles, permisos, moderar, editar, leer, visibilidad, quitar, acceso
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: area-entries, area-graph, accounts, ai
+see: area-entries, area-files, area-graph, accounts, ai
 ---
 # Áreas
 
@@ -14,7 +14,7 @@ Todo lo que se anota está en un área: cada nombre, cada número de teléfono, 
 
 Cada persona existe una sola vez. Pero quien no ve ninguna anotación sobre ella no la encuentra en ninguna lista.
 
-Cómo llega una sola anotación a otra área: [Anotaciones en áreas](help:area-entries).
+Cómo llega una sola anotación a otra área: [Anotaciones en áreas](help:area-entries). Fotos y archivos: [Fotos y archivos en áreas](help:area-files).
 
 Mostrar solo un área: toca “Áreas” en el campo de búsqueda y elige una, o escribe “en el área Familia”. Vale en todas las vistas. En el grafo: [Áreas en el grafo](help:area-graph).
 
@@ -32,5 +32,5 @@ Quien modera añade personas sin que tengan que aceptar. Siempre modera al menos
 
 - Eliminar un área.
 - Eliminar por completo algo sobre lo que otras personas anotaron algo, sin moderar el área. Solo los superadmins pueden combinar.
-- Las fotos, los archivos, el mapa y el iPhone aún no conocen las áreas. Son para todas las personas del área Agenda.
+- Las fotos de perfil, el mapa y el iPhone aún no conocen las áreas. Son para todas las personas del área Agenda.
 - Quien sale de un área no recibe nada nuevo. Lo que un dispositivo ya cargó se queda allí hasta que vuelva a cargar.

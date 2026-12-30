@@ -2,7 +2,7 @@
 about: En qué áreas está una anotación: el cuadrado junto a ella, ponerla en otra área o sacarla, adónde va lo nuevo.
 words: área, áreas, cuadrado, signo, color, varias áreas, compartir, sacar, añadir, anotación, dos veces, lo nuevo va a, evento, lugar, hecho, conexión, categoría
 tools: get_areas_of, add_to_area, take_out_of_area
-see: areas, area-graph, ai
+see: areas, area-files, area-graph, ai
 ---
 # Anotaciones en áreas
 

@@ -5,7 +5,7 @@ import { isNote, type CommentSpot, type Media } from '../../model/media'
 import { addProp, getThing, liveThings, propsOf, propValue, removeProp, setProp, whoName } from '../../model/ops'
 import type { YProp, YThing } from '../../model/schema'
 import { filled, iso, nameOf } from '../describe'
-import { action, ApiError, bad, media, mediaName, need, sees, thing, type Context } from '../run'
+import { action, addMedia, ApiError, bad, media, mediaName, need, sees, thing, type Context } from '../run'
 import { id, maybe, number, object, text, whole } from '../schema'
 import type { Verb } from '../permissions'
 
@@ -119,7 +119,7 @@ export const notes = [
         const at = now.indexOf(i.after) + i.after.length
         await c.library.write(m.id, now.slice(0, at) + markText(spot.mark) + now.slice(at))
       }
-      return described(c, await c.library.add({ name: 'Notiz.md', mime: 'text/markdown', data: new TextEncoder().encode(i.text.trim()), props: { comment: spot, madeBy: [c.user] }, links: [] }))
+      return described(c, await addMedia(c, { name: 'Notiz.md', mime: 'text/markdown', data: new TextEncoder().encode(i.text.trim()), props: { comment: spot, madeBy: [c.user] }, links: [] }))
     },
   }),
   action({

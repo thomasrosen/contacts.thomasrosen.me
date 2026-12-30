@@ -2,7 +2,7 @@
 about: Kdo co vidí: oblasti, jejich role (číst, upravovat, moderovat) a kdo smí něco odebrat.
 words: oblast, oblasti, soukromé, jen pro mě, sdílet, sdílení, role, oprávnění, moderovat, upravovat, číst, viditelnost, odebrat, přístup
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: area-entries, area-graph, accounts, ai
+see: area-entries, area-files, area-graph, accounts, ai
 ---
 # Oblasti
 
@@ -14,7 +14,7 @@ Vše, co je zapsáno, leží v nějaké oblasti: každé jméno, každé telefon
 
 Každá osoba existuje jen jednou. Kdo o ní ale nevidí žádný záznam, nenajde ji v žádném seznamu.
 
-Jak se jednotlivý záznam dostane do další oblasti: [Záznamy v oblastech](help:area-entries).
+Jak se jednotlivý záznam dostane do další oblasti: [Záznamy v oblastech](help:area-entries). Fotky a soubory: [Fotky a soubory v oblastech](help:area-files).
 
 Zobrazit jen jednu oblast: ve vyhledávacím poli klepni na „Oblasti“ a jednu vyber, nebo napiš „v oblasti Rodina“. Platí to v každém zobrazení. V grafu: [Oblasti v grafu](help:area-graph).
 
@@ -32,5 +32,5 @@ Kdo moderuje, přidává osoby, aniž by musely souhlasit. Vždy moderuje alespo
 
 - Smazat oblast.
 - Smazat jako celek něco, k čemu něco zapsali ostatní, bez moderování oblasti. Slučovat mohou jen superadmini.
-- Fotky, soubory, mapa a iPhone oblasti zatím neznají. Jsou pro všechny v oblasti Adresář.
+- Profilové fotky, mapa a iPhone oblasti zatím neznají. Jsou pro všechny v oblasti Adresář.
 - Kdo je z oblasti odebrán, nedostává nic nového. Co už zařízení načetlo, v něm zůstane, dokud se nenačte znovu.

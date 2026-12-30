@@ -2,7 +2,7 @@
 about: Who sees what: areas, their roles (read, edit, moderate) and who may take something out.
 words: area, areas, private, only for me, share, sharing, role, roles, permissions, moderate, edit, read, visibility, take out, access
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: area-entries, area-graph, accounts, ai
+see: area-entries, area-files, area-graph, accounts, ai
 ---
 # Areas
 
@@ -14,7 +14,7 @@ Everything that is entered lies in an area: every name, every phone number, ever
 
 Every person exists only once. But whoever sees no entry about them finds them in no list.
 
-How a single entry gets into a further area: [Entries in Areas](help:area-entries).
+How a single entry gets into a further area: [Entries in Areas](help:area-entries). Photos and files: [Photos and Files in Areas](help:area-files).
 
 Showing only one area: tap “Areas” at the search field and choose one, or type “in area Family”. This holds in every view. In the graph: [Areas in the Graph](help:area-graph).
 
@@ -32,5 +32,5 @@ Whoever moderates adds people without them having to agree. At least one person 
 
 - Delete an area.
 - Delete something as a whole that others entered something about, without moderating the area. Only super admins can merge.
-- Photos, files, the map and the iPhone do not know areas yet. They are for everybody in the Address Book area.
+- Profile pictures, the map and the iPhone do not know areas yet. They are for everybody in the Address Book area.
 - Whoever is taken out of an area gets nothing new. What a device has already loaded stays there until it loads anew.

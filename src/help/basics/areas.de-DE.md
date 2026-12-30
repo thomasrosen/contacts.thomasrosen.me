@@ -2,7 +2,7 @@
 about: Wer was sieht: Bereiche, ihre Rollen (Lesen, Bearbeiten, Moderieren) und wer etwas herausnehmen darf.
 words: Bereich, Bereiche, privat, nur für mich, teilen, freigeben, Rolle, Rollen, Rechte, Moderieren, Bearbeiten, Lesen, Sichtbarkeit, herausnehmen, Zugriff
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: area-entries, area-graph, accounts, ai
+see: area-entries, area-files, area-graph, accounts, ai
 ---
 # Bereiche
 
@@ -14,7 +14,7 @@ Alles, was eingetragen ist, liegt in einem Bereich: jeder Name, jede Telefonnumm
 
 Jede Person gibt es nur einmal. Wer aber keinen Eintrag über sie sieht, findet sie in keiner Liste.
 
-Wie ein einzelner Eintrag in einen weiteren Bereich kommt: [Einträge in Bereichen](help:area-entries).
+Wie ein einzelner Eintrag in einen weiteren Bereich kommt: [Einträge in Bereichen](help:area-entries). Fotos und Dateien: [Fotos und Dateien in Bereichen](help:area-files).
 
 Nur einen Bereich zeigen: Im Suchfeld „Bereiche“ antippen und einen wählen, oder „im Bereich Familie“ tippen. Das gilt in jeder Ansicht. Im Graphen: [Bereiche im Graphen](help:area-graph).
 
@@ -32,5 +32,5 @@ Wer moderiert, fügt Personen hinzu, ohne dass sie zustimmen müssen. Mindestens
 
 - Einen Bereich löschen.
 - Etwas als Ganzes löschen, zu dem andere etwas eingetragen haben, ohne den Bereich zu moderieren. Zusammenführen können nur Super-Admins.
-- Fotos, Dateien, die Karte und das iPhone kennen Bereiche noch nicht. Sie sind für alle im Adressbuch-Bereich.
+- Profilbilder, die Karte und das iPhone kennen Bereiche noch nicht. Sie sind für alle im Adressbuch-Bereich.
 - Wer aus einem Bereich genommen wird, bekommt nichts Neues mehr. Was ein Gerät schon geladen hat, bleibt dort, bis es neu lädt.
