@@ -2,7 +2,7 @@
 about: Ve kterých oblastech záznam leží: čtvereček u záznamu, vložení do další oblasti nebo vyjmutí, kam jdou nové záznamy.
 words: oblast, oblasti, čtvereček, značka, barva, více oblastí, sdílet, vyjmout, přidat, záznam, dvakrát
 tools: get_areas_of, add_to_area, take_out_of_area
-see: areas, ai
+see: areas, area-graph, ai
 ---
 # Záznamy v oblastech
 

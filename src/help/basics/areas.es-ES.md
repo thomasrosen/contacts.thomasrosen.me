@@ -2,7 +2,7 @@
 about: Quién ve qué: las áreas, sus roles (leer, editar, moderar) y quién puede quitar algo.
 words: área, áreas, privado, solo para mí, compartir, rol, roles, permisos, moderar, editar, leer, visibilidad, quitar, acceso
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: area-entries, accounts, ai
+see: area-entries, area-graph, accounts, ai
 ---
 # Áreas
 
@@ -28,7 +28,6 @@ Quien modera añade personas sin que tengan que aceptar. Siempre modera al menos
 
 ## Qué no es posible
 
-- Ver en el grafo quién está en qué área.
 - Eliminar un área.
 - Eliminar por completo algo sobre lo que otras personas anotaron algo, sin moderar el área. Solo los superadmins pueden combinar.
 - Las fotos, los archivos, el mapa y el iPhone aún no conocen las áreas. Son para todas las personas del área Agenda.

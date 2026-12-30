@@ -2,7 +2,7 @@
 about: Who sees what: areas, their roles (read, edit, moderate) and who may take something out.
 words: area, areas, private, only for me, share, sharing, role, roles, permissions, moderate, edit, read, visibility, take out, access
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: area-entries, accounts, ai
+see: area-entries, area-graph, accounts, ai
 ---
 # Areas
 
@@ -28,7 +28,6 @@ Whoever moderates adds people without them having to agree. At least one person 
 
 ## What it can’t do
 
-- See in the graph who is in which area.
 - Delete an area.
 - Delete something as a whole that others entered something about, without moderating the area. Only super admins can merge.
 - Photos, files, the map and the iPhone do not know areas yet. They are for everybody in the Address Book area.

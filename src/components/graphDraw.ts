@@ -8,7 +8,7 @@ import { markOf, readMark } from '@/model/mark'
 import { drawMark } from './markDraw'
 import { fitView } from './graphLayout'
 import type { GraphData } from './graphData'
-import { radius, boxOf, type LayoutGroup, type LayoutNode } from './graphTypes'
+import { radius, boxOf, type LayoutGroup, type LayoutNode, type LayoutPart } from './graphTypes'
 
 // ------------------------------------------------------------------ drawing helpers
 
@@ -101,6 +101,9 @@ export const graphState = (data: GraphData) => ({
   groups: [] as LayoutGroup[],
   groupRects: [] as { g: number; x0: number; y0: number; x1: number; y1: number }[],
   hoverGroup: -1,
+  /** the parts the layout put together (who is in the same areas), and the frames of the areas around them */
+  parts: [] as LayoutPart[],
+  frames: [] as { area: string; name: string; color: string; parts: number[]; pad: number }[],
   coreLines: 'faint' as CoreLines,
   groupNames: false,
 })
@@ -186,6 +189,56 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
     const { anim, nodes, data, emphasis: em, selected, focusColor, colors } = st
     const disp = (id: string) => anim.nodes.get(id)
     const rOf = (n: Node, d: NA) => radius(n) * nodeScale * d.s
+
+    // the frames of the areas: a rectangle around the parts of each, the biggest area outermost
+    for (const f of st.frames) {
+      let fx0 = Infinity, fy0 = Infinity, fx1 = -Infinity, fy1 = -Infinity
+      for (const i of f.parts) {
+        const p = st.parts[i]
+        if (!p) continue
+        fx0 = Math.min(fx0, p.x0)
+        fy0 = Math.min(fy0, p.y0)
+        fx1 = Math.max(fx1, p.x1)
+        fy1 = Math.max(fy1, p.y1)
+        // whoever was dragged out of their place takes the frame along
+        for (const id of p.ids) {
+          const n = nodes.get(id), d = disp(id)
+          if (!n || !d) continue
+          const b = boxOf(n)
+          fx0 = Math.min(fx0, d.x - b.hw)
+          fx1 = Math.max(fx1, d.x + b.hw)
+          fy0 = Math.min(fy0, d.y - b.top)
+          fy1 = Math.max(fy1, d.y + b.bottom)
+        }
+      }
+      if (fx0 > fx1) continue
+      fx0 -= f.pad
+      fy0 -= f.pad
+      fx1 += f.pad
+      fy1 += f.pad
+      if (fx1 < x0 || fx0 > x1 || fy1 < y0 || fy0 > y1) continue
+      c.beginPath()
+      c.roundRect(fx0, fy0, fx1 - fx0, fy1 - fy0, 10)
+      c.globalAlpha = 0.07
+      c.fillStyle = f.color
+      c.fill()
+      c.globalAlpha = 1
+      c.strokeStyle = f.color
+      c.lineWidth = Math.max(3, 2.5 / k)
+      c.stroke()
+      // its name, on the line at the top left
+      const fs = Math.max(13, 12 / k)
+      c.font = `600 ${fs}px ${colors.font}`
+      const tw = c.measureText(f.name).width
+      c.fillStyle = colors.halo
+      c.fillRect(fx0 + 14, fy0 - fs * 0.7, tw + fs * 0.8, fs * 1.4)
+      c.fillStyle = f.color
+      c.textAlign = 'left'
+      c.textBaseline = 'middle'
+      c.fillText(f.name, fx0 + 14 + fs * 0.4, fy0)
+    }
+    c.textAlign = 'center'
+    c.textBaseline = 'alphabetic'
 
     // the group whose name is under the pointer: a soft area around its members
     if (st.hoverGroup >= 0) {
@@ -481,7 +534,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
     st.size = { w: e.contentRect.width, h: e.contentRect.height }
     if (!st.fitted && st.nodes.size && st.size.w >= 50) {
       st.fitted = true
-      st.view = fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups)
+      st.view = fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups, st.parts)
     }
     draw()
     kick.current()

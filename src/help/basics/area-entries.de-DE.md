@@ -2,7 +2,7 @@
 about: In welchen Bereichen ein Eintrag liegt: das Quadrat am Eintrag, ihn in einen weiteren Bereich legen oder herausnehmen, wohin Neues kommt.
 words: Bereich, Bereiche, Quadrat, Zeichen, Farbe, mehrere Bereiche, teilen, herausnehmen, hinzufügen, Eintrag, zweimal
 tools: get_areas_of, add_to_area, take_out_of_area
-see: areas, ai
+see: areas, area-graph, ai
 ---
 # Einträge in Bereichen
 

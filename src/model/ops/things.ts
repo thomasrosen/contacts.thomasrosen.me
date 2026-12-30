@@ -296,6 +296,14 @@ export function removeProp(doc: Y.Doc, user: string, t: YThing, propId: string) 
 
 export { areasOfEntry, mayLeaveArea, mayTakeOutOf }
 /** Puts an entry into a further area, where it then stands as well. */
+const NAMES = ['givenName', 'familyName', 'additionalName', 'nickname', 'name']
+/** The areas the name of a thing lies in: there it is somebody, elsewhere only an entry without a name. Without a name: all its areas. */
+export function areasOfName(t: YThing): string[] {
+  const out = new Set<string>()
+  for (const [id, p] of propsOf(t)) if (NAMES.includes(String(p.get('key')))) for (const a of areasOfEntry(t, id)) out.add(a)
+  return out.size ? [...out] : areasOf(t)
+}
+
 export const addToArea = (doc: Y.Doc, user: string, t: YThing, propId: string, area: string) => addEntryToArea(doc, user, t, propId, area, uid)
 /** Takes an entry out of one of its areas; in its last one it stays. */
 export const takeOutOfArea = (doc: Y.Doc, user: string, t: YThing, propId: string, area: string) => takeEntryOutOfArea(doc, user, t, propId, area)

@@ -52,8 +52,8 @@
         it-IT: Ogni area ha i ruoli leggere, modificare e moderare. Chi modifica toglie solo ciò che ha inserito di persona.
     - area: general
       text:
-        de-DE: Wer keinen Bereich moderiert, bekommt einen eigenen. Wer in einem Bereich nur liest, trägt dort ein.
-        en-GB: Whoever moderates no area gets one of their own. Whoever only reads in an area adds there.
+        de-DE: Wer keinen Bereich moderiert, bekommt einen eigenen. Wer in einem Bereich nur liest, trägt in den eigenen ein.
+        en-GB: Whoever moderates no area gets one of their own. Whoever only reads in an area adds to their own.
         cs-CZ: Kdo nemoderuje žádnou oblast, dostane vlastní. Kdo v nějaké oblasti jen čte, zapisuje do té vlastní.
         es-ES: Quien no modera ninguna área recibe una propia. Quien solo lee en un área anota en la suya.
         fr-FR: Qui ne modère aucun espace en reçoit un à soi. Qui ne fait que lire dans un espace saisit dans le sien.
@@ -82,6 +82,22 @@
         es-ES: Una anotación en varias áreas sigue siendo una sola. Lo nuevo sobre alguien va a todas las áreas en las que ya está la persona.
         fr-FR: Une saisie dans plusieurs espaces reste une seule saisie. Les nouveautés sur une personne vont dans tous les espaces où elle figure déjà.
         it-IT: Un inserimento in più aree resta un solo inserimento. Le novità su qualcuno vanno in tutte le aree in cui la persona è già presente.
+    - area: contacts
+      text:
+        de-DE: Im Graphen wählst du mit der Maus mehrere aus, indem du ein Rechteck ziehst. Ihr Menü legt alle in einen Bereich oder in einen neuen.
+        en-GB: In the graph you select several with the mouse by dragging a rectangle. Their menu puts all of them into an area or into a new one.
+        cs-CZ: V grafu vybereš myší víc najednou tažením obdélníku. Jejich nabídka vloží všechny do oblasti nebo do nové.
+        es-ES: En el grafo seleccionas varias cosas con el ratón arrastrando un rectángulo. Su menú las pone todas en un área o en una nueva.
+        fr-FR: Dans le graphe, tu sélectionnes plusieurs éléments à la souris en traçant un rectangle. Leur menu les met tous dans un espace ou dans un nouveau.
+        it-IT: Nel grafo selezioni più elementi con il mouse trascinando un rettangolo. Il loro menu li mette tutti in un’area o in una nuova.
+    - area: contacts
+      text:
+        de-DE: Der Graph zeigt jeden Bereich als Rahmen in seiner Farbe. Unter „Darstellung“ schaltest du Bereiche einzeln aus und ein.
+        en-GB: The graph shows every area as a frame in its colour. Under “View Options” you switch areas off and on one by one.
+        cs-CZ: Graf ukazuje každou oblast jako rámeček v její barvě. V „Možnostech zobrazení“ oblasti jednotlivě vypínáš a zapínáš.
+        es-ES: El grafo muestra cada área como un marco de su color. En “Visualización” desactivas y activas las áreas una a una.
+        fr-FR: Le graphe montre chaque espace comme un cadre de sa couleur. Sous « Options d’affichage », tu désactives et réactives les espaces un par un.
+        it-IT: Il grafo mostra ogni area come una cornice del suo colore. In “Opzioni di visualizzazione” disattivi e riattivi le aree una per una.
     - area: general
       text:
         de-DE: Die Hilfe erklärt Bereiche und Rollen. Das kleine Fragezeichen bei den Rollen führt dorthin.

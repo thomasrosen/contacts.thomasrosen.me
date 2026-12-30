@@ -1,0 +1,26 @@
+---
+about: Oblasti v grafu: rámečky, vypínání a zapínání oblastí, výběr více osob myší a jejich vložení do oblasti.
+words: oblast, oblasti, graf, rámeček, obdélník, vybrat, označit, táhnout, skrýt, možnosti zobrazení, klávesa Option
+see: areas, area-entries
+---
+# Oblasti v grafu
+
+Co jsou [oblasti](help:areas), stojí tam. Kdo je aspoň ve dvou oblastech, vidí je v grafu.
+
+## Rámečky
+
+Každá oblast je rámeček ve své barvě, s názvem vlevo nahoře. V něm stojí ti, jejichž jméno v oblasti leží. Kdo je ve dvou oblastech, stojí tam, kde se rámečky překrývají. Rámeček má i prázdná oblast. Čáry mezi osobami vedou přes rámečky.
+
+Ve vyhledávacím poli pod „Možnosti zobrazení“ > „Oblasti“ lze každou oblast vypnout a zapnout. Kdo je jen ve vypnutých oblastech, zmizí. S klávesou Option: jen tato oblast, ještě jednou: zase všechny.
+
+## Výběr více najednou
+
+Táhni myší po pozadí: vznikne obdélník a všichni v něm jsou vybraní. S klávesou Shift nebo Command se k výběru přidají. Po puštění se otevře nabídka pro všechny, s „Přidat do oblasti“ a „Nová oblast“. Na telefonu: dlouze podrž.
+
+Výřez posouváš dvěma prsty, kolečkem myši nebo prostředním tlačítkem.
+
+## Co nejde
+
+- Přetáhnout někoho do rámečku. K tomu je nabídka.
+- Uspořádat rámečky po svém. Graf je klade tak, aby v žádném nestál nikdo, kdo tam nepatří. Kde to s jedním obdélníkem nejde, má oblast víc rámečků.
+- Rámečky v rodokmenech, organizačních schématech a na mapě.

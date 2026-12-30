@@ -2,7 +2,7 @@
 about: Dans quels espaces se trouve une saisie : le carré à côté d’elle, la mettre dans un autre espace ou l’en retirer, où vont les nouveautés.
 words: espace, espaces, carré, signe, couleur, plusieurs espaces, partager, retirer, ajouter, saisie, deux fois
 tools: get_areas_of, add_to_area, take_out_of_area
-see: areas, ai
+see: areas, area-graph, ai
 ---
 # Saisies dans les espaces
 

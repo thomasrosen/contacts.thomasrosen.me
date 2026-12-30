@@ -2,7 +2,7 @@
 about: Chi vede che cosa: le aree, i loro ruoli (leggere, modificare, moderare) e chi può togliere qualcosa.
 words: area, aree, privato, solo per me, condividere, condivisione, ruolo, ruoli, permessi, moderare, modificare, leggere, visibilità, togliere, accesso
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: area-entries, accounts, ai
+see: area-entries, area-graph, accounts, ai
 ---
 # Aree
 
@@ -28,7 +28,6 @@ Chi modera aggiunge persone senza che debbano accettare. Almeno una persona mode
 
 ## Cosa non è possibile
 
-- Vedere nel grafo chi è in quale area.
 - Eliminare un’area.
 - Eliminare per intero qualcosa su cui altre persone hanno inserito qualcosa, senza moderare l’area. Solo i super admin possono unire.
 - Foto, file, mappa e iPhone non conoscono ancora le aree. Sono per tutte le persone dell’area Rubrica.

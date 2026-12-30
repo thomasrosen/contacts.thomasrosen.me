@@ -2,7 +2,7 @@
 about: Kdo co vidí: oblasti, jejich role (číst, upravovat, moderovat) a kdo smí něco odebrat.
 words: oblast, oblasti, soukromé, jen pro mě, sdílet, sdílení, role, oprávnění, moderovat, upravovat, číst, viditelnost, odebrat, přístup
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: area-entries, accounts, ai
+see: area-entries, area-graph, accounts, ai
 ---
 # Oblasti
 
@@ -28,7 +28,6 @@ Kdo moderuje, přidává osoby, aniž by musely souhlasit. Vždy moderuje alespo
 
 ## Co nejde
 
-- V grafu vidět, kdo je ve které oblasti.
 - Smazat oblast.
 - Smazat jako celek něco, k čemu něco zapsali ostatní, bez moderování oblasti. Slučovat mohou jen superadmini.
 - Fotky, soubory, mapa a iPhone oblasti zatím neznají. Jsou pro všechny v oblasti Adresář.

@@ -2,7 +2,7 @@
 about: Wer was sieht: Bereiche, ihre Rollen (Lesen, Bearbeiten, Moderieren) und wer etwas herausnehmen darf.
 words: Bereich, Bereiche, privat, nur für mich, teilen, freigeben, Rolle, Rollen, Rechte, Moderieren, Bearbeiten, Lesen, Sichtbarkeit, herausnehmen, Zugriff
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: area-entries, accounts, ai
+see: area-entries, area-graph, accounts, ai
 ---
 # Bereiche
 
@@ -28,7 +28,6 @@ Wer moderiert, fügt Personen hinzu, ohne dass sie zustimmen müssen. Mindestens
 
 ## Was nicht geht
 
-- Im Graphen sehen, wer in welchem Bereich steht.
 - Einen Bereich löschen.
 - Etwas als Ganzes löschen, zu dem andere etwas eingetragen haben, ohne den Bereich zu moderieren. Zusammenführen können nur Super-Admins.
 - Fotos, Dateien, die Karte und das iPhone kennen Bereiche noch nicht. Sie sind für alle im Adressbuch-Bereich.

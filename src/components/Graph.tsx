@@ -21,7 +21,11 @@ import { FilterGroup, FilterOptions } from './Search'
 import { useUi } from '@/state/ui'
 import { openMenuFor, PersonContextMenu, personMenuBusy, pointOf } from './PersonActions'
 import { computeLayout, dragSimulation, fitView } from './graphLayout'
-import { radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
+import { PART_GAP, radius, type IslandMemory, type LayoutRequest, type LayoutResult } from './graphTypes'
+import { areasIn } from '@/model/areas/list'
+import { framesOf } from '@/model/areas/frames'
+import { areaName } from './Areas'
+import { AreaSign } from './AreaSign'
 import { loadGeo } from '@/model/geoCache'
 import { placeOf } from '@/model/geoPeople'
 import { partsOf } from '@/model/address'
@@ -92,7 +96,13 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
 
   // ---------------------------------------------------------------- data (only when the document or filters change)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const data = useMemo(() => graphData(doc, filter, gv), [doc, stamp, filter, gv])
+  // frames of the areas, for whoever is in more than one
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const mine = useMemo(() => areasIn(doc), [doc, version])
+  const framed = mine.length > 1, areasOff = gv.areasOff ?? []
+  const mineKey = framed ? mine.map((a) => a.id).join('|') : ''
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const data = useMemo(() => graphData(doc, filter, gv, mineKey ? mineKey.split('|') : []), [doc, stamp, filter, gv, mineKey])
 
   // ---------------------------------------------------------------- everything the canvas needs, outside React
   const st = useRef(graphState(data)).current
@@ -108,7 +118,9 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const lastIslands = useRef<{ mode: string; islands: IslandMemory[] } | null>(null)
   useEffect(() => {
     if (!geoReady) return
-    const { nodeIds, pairs, degree, label, anchors, weightOf, mode } = data
+    const { nodeIds, pairs, degree, label, anchors, weightOf, frames } = data
+    // with frames the picture is another one: it is remembered on its own
+    const mode = data.mode + (frames ? ':areas' : '')
     const font = st.colors.font
     // the last picture of this kind of grouping: the one on screen, else the one remembered,
     // else none (a new kind of grouping starts fresh, groups placed like on a map)
@@ -147,10 +159,13 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       previousIslands,
       geo,
       first: !previous.length,
+      frames,
     }
-    const mine = ++seq.current
-    const apply = ({ nodes, groups, islands }: LayoutResult) => {
-      if (mine !== seq.current) return // a newer layout is on its way
+    const turn = ++seq.current
+    const apply = ({ nodes, groups, islands, parts }: LayoutResult) => {
+      if (turn !== seq.current) return // a newer layout is on its way
+      st.parts = parts ?? []
+      framesRef.current()
       lastIslands.current = { mode, islands }
       saveMemory(mode, { positions: nodes.map((n) => [n.id, n.x ?? 0, n.y ?? 0]), islands })
       st.sim?.stop()
@@ -168,19 +183,35 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       setLaying(nodes.length === 0)
       if (!st.fitted && nodes.length && st.size.w >= 50) {
         st.fitted = true
-        st.view = fitView(nodes, st.size.w, st.size.h, st.groups)
+        st.view = fitView(nodes, st.size.w, st.size.h, st.groups, st.parts)
       }
       updateTargets()
       kickRef.current()
     }
     const w = layoutWorker()
     if (!w) return apply(computeLayout(req))
-    const onMessage = (e: MessageEvent<LayoutResult & { seq: number }>) => e.data.seq === mine && apply(e.data)
+    const onMessage = (e: MessageEvent<LayoutResult & { seq: number }>) => e.data.seq === turn && apply(e.data)
     w.addEventListener('message', onMessage)
-    w.postMessage({ ...req, seq: mine })
+    w.postMessage({ ...req, seq: turn })
     return () => w.removeEventListener('message', onMessage)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.signature, geoReady])
+
+  // ---------------------------------------------------------------- frames of the areas
+  /** The rectangles for the parts as they are laid out: the biggest area outermost, each with its name and colour. */
+  const framesRef = useRef(() => {})
+  framesRef.current = () => {
+    const frames = framesOf(st.parts, data.frames?.shown ?? [])
+    const order = [...new Set(frames.map((f) => f.area))], step = Math.min(22, (PART_GAP / 2 - 44) / Math.max(1, order.length - 1))
+    st.frames = frames.map((f) => {
+      const a = mine.find((x) => x.id === f.area)
+      return { ...f, name: a ? areaName(doc, a, user) : '', color: a?.color ?? '#64748b', pad: 26 + step * (order.length - 1 - order.indexOf(f.area)) }
+    })
+    kickRef.current()
+  }
+  // a new name or colour of an area
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => framesRef.current(), [mine])
 
   // ---------------------------------------------------------------- emphasis (selection / hover)
   // ringed: the open and the chosen people
@@ -620,6 +651,26 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
               </div>
             ))}
         </FilterGroup>
+        {framed && (
+          <FilterGroup title={tr('areas.title')}>
+            {mine.map((a) => (
+              // Alt: only this one, and again: all
+              <div
+                key={a.id}
+                title={tr('graph.area-only')}
+                onClickCapture={(e) => {
+                  if (!e.altKey) return
+                  e.preventDefault()
+                  e.stopPropagation()
+                  const others = mine.filter((x) => x.id !== a.id).map((x) => x.id), only = !areasOff.includes(a.id) && others.every((x) => areasOff.includes(x))
+                  setGv((g) => ({ ...g, areasOff: only ? [] : others }))
+                }}
+              >
+                <SwitchRow icon={<AreaSign colors={[a.color]} size="md" />} label={areaName(doc, a, user)} checked={!areasOff.includes(a.id)} onChange={(v) => setGv((g) => ({ ...g, areasOff: v ? (g.areasOff ?? []).filter((x) => x !== a.id) : [...(g.areasOff ?? []), a.id] }))} />
+              </div>
+            ))}
+          </FilterGroup>
+        )}
         <FilterGroup title={tr('graph.lines')}>
           {usedCategories(doc).map((c) => (
             <ChoiceRow key={c.id} icon={<LinkMark c={{ color: modeOf(c.id) === 'prominent' ? c.color : c.muted, icon: c.icon }} />} label={c.label} value={modeOf(c.id)} options={CAT_MODES} onChange={(m) => setGv((g) => ({ ...g, cats: { ...g.cats, [c.id]: m } }))} />
@@ -639,7 +690,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.find-me')} onClick={showMe}>
           <LocateFixed />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-none" title={tr('graph.show-all-persons')} onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups))}>
+        <Button variant="ghost" size="icon" className="rounded-none" title={tr('graph.show-all-persons')} onClick={() => setView(() => fitView([...st.nodes.values()], st.size.w, st.size.h, st.groups, st.parts))}>
           <Users />
         </Button>
       </GlassGroup>

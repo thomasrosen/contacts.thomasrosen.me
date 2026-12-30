@@ -1,0 +1,26 @@
+---
+about: Areas in the graph: the frames, switching areas off and on, selecting several with the mouse and putting them into an area.
+words: area, areas, graph, frame, rectangle, select, mark, drag, hide, view options, Option key
+see: areas, area-entries
+---
+# Areas in the Graph
+
+What [areas](help:areas) are is said there. Whoever is in at least two areas sees them in the graph.
+
+## Frames
+
+Every area is a frame in its colour, with its name at the top left. In it stand those whose name lies in the area. Whoever is in two areas stands where the frames overlap. An empty area has a frame, too. Lines between people cross the frames.
+
+In the search field under “View Options” > “Areas” every area can be switched off and on. Whoever is only in areas switched off disappears. With the Option key: only this area, once more: all again.
+
+## Selecting several
+
+Drag with the mouse on the background: a rectangle appears, and everybody in it is selected. With Shift or Command they are added to the selection. On release the menu for all of them opens, with “Add to Area” and “New Area”. On the phone: press and hold.
+
+You move the view with two fingers, the mouse wheel or the middle mouse button.
+
+## What does not work
+
+- Dragging somebody into a frame. The menu is for that.
+- Arranging the frames yourself. The graph places them so that nobody stands in a frame they do not belong to. Where one rectangle can not do that, an area has several.
+- Frames in family trees, org charts and on the map.

@@ -12088,6 +12088,14 @@
       "fr-FR": "Rues",
       "it-IT": "Vie"
     },
+    "graph.area-only": {
+      "de-DE": "Mit der Wahltaste: nur dieser Bereich",
+      "en-GB": "With the Option key: only this area",
+      "cs-CZ": "S klávesou Option: jen tato oblast",
+      "es-ES": "Con la tecla Opción: solo esta área",
+      "fr-FR": "Avec la touche Option : seulement cet espace",
+      "it-IT": "Con il tasto Opzione: solo quest’area"
+    },
     "graph.around": {
       "de-DE": "rund um {x}",
       "en-GB": "around {x}",

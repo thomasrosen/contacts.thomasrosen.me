@@ -1,0 +1,26 @@
+---
+about: Las áreas en el grafo: los marcos, activar y desactivar áreas, seleccionar varias personas con el ratón y ponerlas en un área.
+words: área, áreas, grafo, marco, rectángulo, seleccionar, marcar, arrastrar, ocultar, visualización, tecla Opción
+see: areas, area-entries
+---
+# Áreas en el grafo
+
+Qué son las [áreas](help:areas) se explica allí. Quien está en al menos dos áreas las ve en el grafo.
+
+## Marcos
+
+Cada área es un marco de su color, con su nombre arriba a la izquierda. Dentro están aquellas personas cuyo nombre está en el área. Quien está en dos áreas aparece donde los marcos se solapan. Un área vacía también tiene marco. Las líneas entre personas cruzan los marcos.
+
+En el campo de búsqueda, en “Visualización” > “Áreas”, cada área se puede desactivar y activar. Quien solo está en áreas desactivadas desaparece. Con la tecla Opción: solo esta área; otra vez: todas de nuevo.
+
+## Seleccionar varias
+
+Arrastra con el ratón sobre el fondo: aparece un rectángulo y queda seleccionado todo lo que hay dentro. Con Mayúsculas o Comando se añade a la selección. Al soltar se abre el menú para todo, con “Añadir a un área” y “Área nueva”. En el móvil: mantén pulsado.
+
+El encuadre lo mueves con dos dedos, la rueda del ratón o el botón central.
+
+## Lo que no se puede
+
+- Arrastrar a alguien dentro de un marco. Para eso está el menú.
+- Ordenar los marcos por tu cuenta. El grafo los coloca de modo que en ninguno haya alguien que no pertenece a él. Donde no basta un rectángulo, un área tiene varios.
+- Marcos en árboles genealógicos, organigramas y en el mapa.
