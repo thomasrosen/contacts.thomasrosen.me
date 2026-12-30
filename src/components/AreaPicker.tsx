@@ -14,7 +14,7 @@ import { mayWrite } from '@/model/areas/rights'
 import { NotYours } from '@/model/areas/takeOut'
 import { addThingToArea, addToArea, areasForNew, areasOf, areasOfEntry, displayName, meanAreas, getThing, mayTakeOutOf, mayTakeThingOutOf, takeOutOfArea, takeThingOutOfArea } from '@/model/ops'
 import { areasOfFile, type Media, type MediaPatch } from '@/model/media'
-import { patchMedia, useMediaVersion } from '@/model/mediaStore'
+import { mayPatch, mediaOf, patchMedia, useMediaVersion } from '@/model/mediaStore'
 import type { YProp, YThing } from '@/model/schema'
 import { openAreas } from './Areas'
 import { AreaSign } from './AreaSign'
@@ -132,26 +132,34 @@ export function ThingAreas({ thing, about, size = 'md', className }: { thing: YT
  * In the menu of one or several chosen things: puts all that is entered about them into an area, or into a new
  * one. A tick says that all of them are in it already. Taking out is done at the sign of each.
  */
-export function AddToAreaMenu({ ids }: { ids: string[] }) {
+export function AddToAreaMenu({ ids = [], files: fileIds = [] }: { ids?: string[]; /** photos and files */ files?: string[] }) {
   const { doc, user } = useApp()
+  useMediaVersion()
   const things = ids.map((id) => getThing(doc, id)).filter((t): t is YThing => !!t), areas = areasIn(doc).filter((a) => mayWrite(doc, a.id))
-  if (!things.length) return null
+  // what is only to be read stays where it is
+  const files = fileIds.map(mediaOf).filter((m): m is Media => !!m && !m.deletedAt && mayPatch(m))
+  if (!things.length && !files.length) return null
+  const inIt = [...things.map((t) => areasOf(t)), ...files.map(areasOfFile)]
+  const add = (area: string) => {
+    doc.transact(() => things.forEach((t) => addThingToArea(doc, user, t, area)))
+    for (const m of files) if (!areasOfFile(m).includes(area)) patchMedia(m.id, { by: user, areas: { add: [area] } })
+  }
   return (
     <MenuSub>
       <MenuSubTrigger>
-        <AreaSign colors={[...new Set(things.flatMap((t) => areasOf(t)))].map((id) => areasIn(doc).find((a) => a.id === id)?.color).filter((c): c is string => !!c)} size="md" /> {tr('areas.add-to')}
+        <AreaSign colors={[...new Set(inIt.flat())].map((id) => areasIn(doc).find((a) => a.id === id)?.color).filter((c): c is string => !!c)} size="md" /> {tr('areas.add-to')}
       </MenuSubTrigger>
       <MenuSubContent className="w-60">
         {areas.map((a) => {
-          const on = things.every((t) => areasOf(t).includes(a.id))
+          const on = inIt.every((x) => x.includes(a.id))
           return (
-            <MenuCheckboxItem key={a.id} checked={on} disabled={on} onCheckedChange={() => doc.transact(() => things.forEach((t) => addThingToArea(doc, user, t, a.id)))}>
+            <MenuCheckboxItem key={a.id} checked={on} disabled={on} onCheckedChange={() => add(a.id)}>
               <AreaSign colors={[a.color]} size="md" /> <span className="min-w-0 truncate">{areaName(doc, a, user)}</span>
             </MenuCheckboxItem>
           )
         })}
         {areas.length > 0 && <MenuSeparator />}
-        <MenuItem onClick={() => openAreas('new', ids)}>
+        <MenuItem onClick={() => openAreas('new', ids, files.map((m) => m.id))}>
           <Plus /> {tr('areas.add-new')}
         </MenuItem>
       </MenuSubContent>
@@ -166,4 +174,15 @@ export function MediaAreas({ media: m, size = 'md', className }: { media: Media;
   if (m.deletedAt) return null
   const may = mayChangeFile(doc, m), change = (areas: MediaPatch['areas']) => patchMedia(m.id, { by: user, areas })
   return <AreaPicker areas={areasOfFile(m)} add={(area) => change({ add: [area] })} takeOut={(area) => change({ out: [area] })} mayAdd={may} mayTakeOut={(area) => may && mayTakeFileOut(doc, m, area)} size={size} className={className} />
+}
+
+/**
+ * For the tiles of a grid: the colours of the areas a photo or file is in, for its sign. Nothing where whoever
+ * looks is in one area only. Changed where the photo or file is open.
+ */
+export function useFileSigns(): ((m: Media) => string[]) | undefined {
+  const { doc } = useApp()
+  useDocVersion(doc, { throttleMs: 500 })
+  const mine = areasIn(doc)
+  return mine.length < 2 ? undefined : (m) => mine.filter((a) => areasOfFile(m).includes(a.id)).map((a) => a.color)
 }

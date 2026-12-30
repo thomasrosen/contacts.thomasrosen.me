@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils'
 import { areaName } from '@/model/areaNames'
 import { AREA_COLORS, areaInfo, areasIn, changeArea, createArea, ownerOf, setMember, type Member } from '@/model/areas/list'
 import { MAIN, RIGHTS, type Right } from '@/model/areas/scope'
+import { docTitle } from '@/model/documents'
+import { mediaOf, patchMedia } from '@/model/mediaStore'
 import { addThingToArea, areasOf, countByKind, displayName, getThing, liveThings } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { useAccounts } from './Accounts'
@@ -46,10 +48,10 @@ function Role({ right, className }: { right: Right; className?: string }) {
 }
 
 /** What an area is called: its name, or the words the app has for the first one and for one's own. */
-/** `page`: an area (its id), 'new', or nothing for the list. `add`: what a new area gets right away (ids of things). */
-const useOpen = create<{ open: boolean; page?: string; add?: string[] }>(() => ({ open: false }))
-export const openAreas = (page?: string, add?: string[]) => useOpen.setState({ open: true, page, add })
-const go = (page?: string) => useOpen.setState({ page, add: undefined })
+/** `page`: an area (its id), 'new', or nothing for the list. `add`, `files`: what a new area gets right away (ids of things, of photos and files). */
+const useOpen = create<{ open: boolean; page?: string; add?: string[]; files?: string[] }>(() => ({ open: false }))
+export const openAreas = (page?: string, add?: string[], files?: string[]) => useOpen.setState({ open: true, page, add, files })
+const go = (page?: string) => useOpen.setState({ page, add: undefined, files: undefined })
 const close = () => useOpen.setState({ open: false })
 
 /** Name and colour, for a new area and for one that is there. The name can be given in several languages. */
@@ -130,7 +132,7 @@ function Members({ members, fixed, give }: { members: Member[]; /** whose role s
   )
 }
 
-function NewArea({ add = [], onDone }: { /** things that go into it right away */ add?: string[]; onDone: (id: string) => void }) {
+function NewArea({ add = [], files = [], onDone }: { /** things that go into it right away */ add?: string[]; /** photos and files that do */ files?: string[]; onDone: (id: string) => void }) {
   const { doc, user } = useApp(), used = areasIn(doc).map((a) => a.color)
   const [names, setNames] = useState<{ texts: Record<string, string>; main: string }>({ texts: {}, main: '' })
   const [color, setColor] = useState(() => [...AREA_COLORS].sort((a, b) => used.filter((c) => c === a).length - used.filter((c) => c === b).length)[0])
@@ -143,14 +145,16 @@ function NewArea({ add = [], onDone }: { /** things that go into it right away *
       const id = createArea(doc, user, { names: names.texts, lang: names.main, color })
       for (const m of others) setMember(doc, id, m.person, m.right)
       for (const x of things) addThingToArea(doc, user, getThing(doc, x)!, id)
+      for (const x of files) patchMedia(x, { by: user, areas: { add: [id] } }, true)
       onDone(id)
     })
+  const with_ = [things.length > 3 ? countByKind(doc, things) : things.map((x) => displayName(getThing(doc, x))).join(', '), files.length === 1 ? docTitle(mediaOf(files[0])!) : files.length ? tr('screenDrop.n-files', { n: files.length }) : ''].filter(Boolean).join(', ')
   return (
     <>
       <AreaForm names={names.texts} color={color} placeholder={tr('areas.name')} onNames={(texts, main) => (setNames({ texts, main }), texts[main] ?? '')} onColor={setColor} />
       <Members members={[{ person: user, right: 'moderate' }, ...others]} fixed={user} give={give} />
       <p className="mx-6 mb-4 text-sm text-muted-foreground">
-        {tr('areas.new-about')} {things.length > 0 && tr('areas.new-with', { what: things.length > 3 ? countByKind(doc, things) : things.map((x) => displayName(getThing(doc, x))).join(', ') })}
+        {tr('areas.new-about')} {with_ && tr('areas.new-with', { what: with_ })}
       </p>
       <div className="mx-3 mb-4 grid">
         <Button onClick={create}>{tr('areas.create')}</Button>
@@ -238,7 +242,7 @@ function AreaList({ onOpen }: { onOpen: (page: string) => void }) {
 }
 
 /** The list of areas, or one of them. */
-export function Areas({ page, add, onPage: open = go, onClose = close }: { page?: string; /** what a new area gets right away */ add?: string[]; onPage?: (page?: string) => void; onClose?: () => void }) {
+export function Areas({ page, add, files, onPage: open = go, onClose = close }: { page?: string; /** what a new area gets right away */ add?: string[]; /** and which photos and files */ files?: string[]; onPage?: (page?: string) => void; onClose?: () => void }) {
   const { doc, user } = useApp()
   useDocVersion(doc)
   const area = page && page !== 'new' ? areaInfo(doc, page) : undefined
@@ -260,7 +264,7 @@ export function Areas({ page, add, onPage: open = go, onClose = close }: { page?
         right={!page && <HelpButton id="areas" onOpen={onClose} />}
       />
       <div key={page} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2">
-        {area ? <AreaPage id={area.id} onClose={onClose} /> : page === 'new' ? <NewArea add={add} onDone={open} /> : <AreaList onOpen={open} />}
+        {area ? <AreaPage id={area.id} onClose={onClose} /> : page === 'new' ? <NewArea add={add} files={files} onDone={open} /> : <AreaList onOpen={open} />}
       </div>
     </div>
   )
@@ -268,10 +272,10 @@ export function Areas({ page, add, onPage: open = go, onClose = close }: { page?
 
 /** Opened in the settings. */
 export function AreasDialog() {
-  const { open, page, add } = useOpen()
+  const { open, page, add, files } = useOpen()
   return (
     <SheetDialog open={open} onOpenChange={(o) => (o ? openAreas() : close())} label={tr('areas.title')}>
-      {open && <Areas page={page} add={add} />}
+      {open && <Areas page={page} add={add} files={files} />}
     </SheetDialog>
   )
 }

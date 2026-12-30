@@ -18,7 +18,7 @@ import { pickFiles } from './add'
 const SOME = 90
 
 /** Chooses something of the library to show in a text: a picture, video, recording or document. What is uploaded here is in the library like everything else. */
-export function MediaPicker({ onPick, onClose }: { onPick: (ids: string[]) => void; onClose: () => void }) {
+export function MediaPicker({ areas, onPick, onClose }: { /** where what is uploaded here goes: the areas of the text it is for */ areas?: string[]; onPick: (ids: string[]) => void; onClose: () => void }) {
   const { doc, user } = useApp()
   const [query, setQuery] = useState(''), asked = useDeferredValue(query), [most, setMost] = useState(SOME)
   const version = useMediaVersion(), texts = useMediaTexts()
@@ -29,7 +29,7 @@ export function MediaPicker({ onPick, onClose }: { onPick: (ids: string[]) => vo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, asked, version, texts])
   const upload = async () => {
-    const ids = await addFiles(await pickFiles(), user)
+    const ids = await addFiles(await pickFiles(), user, [], areas)
     if (ids.length) onPick(ids)
   }
   return (

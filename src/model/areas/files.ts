@@ -18,7 +18,7 @@ type Of = { /** the id it gets: of a note or a fact it is that of the entry or t
 /**
  * The areas of a new photo or file, where nobody chose them:
  * - what belongs to another file (a comment, a transcript) lies where that one lies,
- * - the document of a note or fact where the note or the fact is,
+ * - the document of a note or fact where the note or the fact is, a comment on an entry where the entry is,
  * - what is added to somebody or something in all the areas they are in,
  * - everything else where whoever adds it said new things go, and if they never said: only in their own area.
  *   Own photos are for oneself first; sharing them is a decision. Whoever has no area of their own yet gets one.
@@ -29,8 +29,10 @@ export function areasForFile(doc: Y.Doc, user: string, { id, things = [], props 
   if (said.length) return said
   const on = props.comment?.on ?? props.transcriptOf, other = on ? file(on) : undefined
   if (other && mine(areasOfFile(other)).length) return mine(areasOfFile(other))
-  const t = props.noteOf ? getThing(doc, props.noteOf) : props.fact && id ? getThing(doc, id) : undefined
-  const there = t ? mine(props.noteOf && id ? areasOfEntry(t, id) : areasOf(t)) : []
+  // a note is one entry of somebody, a comment can be on one; a fact is something of its own
+  const entry = props.noteOf ? id : props.comment?.prop
+  const t = getThing(doc, props.noteOf ?? (props.fact ? id : props.comment?.on) ?? '')
+  const there = t ? mine(entry && areasOfEntry(t, entry).length ? areasOfEntry(t, entry) : areasOf(t)) : []
   if (there.length) return there
   const linked = mine(things.flatMap((x) => ((thing) => (thing ? areasOf(thing) : []))(getThing(doc, x))))
   if (linked.length) return linked

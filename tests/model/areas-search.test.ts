@@ -6,6 +6,8 @@ import { viewAs } from '@/model/areas/rights'
 import { intoArea } from '@/model/areas/route'
 import { MAIN } from '@/model/areas/scope'
 import { EMPTY_FILTER, filteredIds, tokenLabel } from '@/model/filter'
+import type { Media } from '@/model/media'
+import { filteredMedia } from '@/model/mediaFilter'
 import { addProp } from '@/model/ops'
 import { tokenFor } from '@/model/search'
 import { understand } from '@/model/searchMatch'
@@ -52,4 +54,14 @@ test('it is understood as a sentence and said with the name the area has now', (
   expect(areasCalled(doc, 'verw')).toEqual([family])
   // the first area is called by the app
   expect(areasCalled(doc, 'Adressbuch')).toEqual([MAIN])
+})
+
+test('photos and files are left by the areas they lie in; without one they are in the first', () => {
+  const { doc, family } = book()
+  const file = (id: string, areas?: string[]) => ({ id, name: `${id}.jpg`, mime: 'image/jpeg', size: 1, hash: id, createdAt: 1, createdBy: 'anna', updatedAt: 1, ready: true, props: areas ? { areas } : {}, links: [] }) as unknown as Media
+  const list = [file('a'), file('b', [family]), file('c', [MAIN, family])]
+  const ids = (formal: string) => filteredMedia(doc, { ...EMPTY_FILTER, tokens: [{ k: 'query', id: formal }] }, list).map((m) => m.id)
+  expect(ids('area:fam')).toEqual(['b', 'c'])
+  expect(ids(`area:${MAIN}`)).toEqual(['a', 'c'])
+  expect(ids('-area:fam')).toEqual(['a'])
 })

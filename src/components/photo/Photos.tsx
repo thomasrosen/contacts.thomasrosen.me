@@ -44,6 +44,8 @@ import { setReveal, showPhoto } from './open'
 import { LikeChoice } from './pictureSearch'
 import { StacksButton, StacksBy, usePileNames, useStacked } from './Stacks'
 import { StepsButton, UploadRing } from './Steps'
+import { useFileSigns } from '../AreaPicker'
+import { AreaSign } from '../AreaSign'
 import { createNamed } from './things'
 
 /** The photos the view shows now, also what the open one is paged through with; of nearly equal ones only the one on top, with all of them in `stacks`. */
@@ -113,7 +115,7 @@ const NONE: Shown[] = []
 
 function Grid({ things }: { things: string[] }) {
   const { user, compact, view, filter } = useApp()
-  const like = pictureIn(filter)
+  const like = pictureIn(filter), signs = useFileSigns()
   const { list, stacks, heaps, busy, wait } = useHeaps(), photos = wait ? NONE : list
   const names = usePileNames(heaps)
   const squares = useUi((u) => u.photoSquares)
@@ -199,7 +201,7 @@ function Grid({ things }: { things: string[] }) {
                 const m = mediaOf(t.m.id), style = { left: t.left, top: r.top, width: t.w, height: r.h }, heap = heaps.get(t.m.id)
                 if (m && heap) return <PileTile key={heap.pile.id} m={m} heap={heap} name={names.get(heap.pile.id)!} style={style} />
                 // its entry comes in a moment
-                return m ? <Tile key={t.m.id} m={m} stack={stacks.get(t.m.id)} squares={squares} style={style} /> : <span key={t.m.id} className={cn('absolute bg-foreground/[0.06]', !squares && 'rounded-md')} style={style} />
+                return m ? <Tile key={t.m.id} m={m} stack={stacks.get(t.m.id)} squares={squares} areas={signs?.(m)} style={style} /> : <span key={t.m.id} className={cn('absolute bg-foreground/[0.06]', !squares && 'rounded-md')} style={style} />
               }),
             )}
         </div>
@@ -271,7 +273,7 @@ function PileTile({ m, heap: { pile, list }, name: { title, sub }, style }: { m:
 }
 
 /** One photo: whole, in a tile of its own shape, or cut to a square. */
-function Tile({ m, stack, squares, style }: { m: Media; /** itself and what lies under it */ stack?: string[]; squares: boolean; style: React.CSSProperties }) {
+function Tile({ m, stack, squares, areas, style }: { m: Media; /** itself and what lies under it */ stack?: string[]; squares: boolean; /** the colours of the areas it is in */ areas?: string[]; style: React.CSSProperties }) {
   const src = useAnySrc(m, 400, hasPicture(m))
   const sent = useUpload(m.id)
   const [broken, setBroken] = useState(false)
@@ -306,6 +308,7 @@ function Tile({ m, stack, squares, style }: { m: Media; /** itself and what lies
       {mediaKind(m) !== 'image' && <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-3xs leading-none font-semibold text-white">{isVideo(m) ? <span className="flex items-center gap-1 tabular-nums"><Play filled className="size-3" />{length(m.props.video?.seconds) || fileType(m)}</span> : fileType(m)}</span>}
       {m.deletedAt && <span className="absolute right-1.5 bottom-1.5 rounded-md bg-black/55 px-1.5 py-1 text-3xs leading-none font-semibold text-white">{tr('photos.n-days', { n: Math.max(1, TRASH_DAYS - Math.floor((Date.now() - m.deletedAt) / 864e5)) })}</span>}
       <UploadRing id={m.id} className="absolute top-1.5 right-1.5" />
+      {areas && !stack && <AreaSign colors={areas} className="absolute top-1.5 left-1.5" />}
       {stack && <span className="map-count">{number(stack.length)}</span>}
     </button>
   )

@@ -1,3 +1,4 @@
+import { areaOfEntry } from '@/model/areas/route'
 import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { ChevronLeft, ExternalLink, FileUp, Lightbulb, Pencil, Plus, Quote, Search, Trash } from '@/components/icons'
@@ -101,7 +102,7 @@ function Row({ item: { s, under }, onEdit, onDone }: { item: Item; onEdit: () =>
 
 const rowClass = 'flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted/60'
 /** Looks for a source: a file that is there, a new one, a fact, a web page, or own words. */
-function Finder({ value, taken, several, onPick }: { value: string; /** those that are there already */ taken: Source[]; /** more than one file at once */ several?: boolean; onPick: (s: NewSource[]) => void }) {
+function Finder({ value, taken, several, of, onPick }: { value: string; /** those that are there already */ taken: Source[]; /** more than one file at once */ several?: boolean; /** the entries it is a source of: a file that is uploaded here lies where they are */ of: Entry[]; onPick: (s: NewSource[]) => void }) {
   const { doc, user } = useApp()
   const [q, setQ] = useState('')
   const version = useMediaVersion()
@@ -145,7 +146,7 @@ function Finder({ value, taken, several, onPick }: { value: string; /** those th
         className={rowClass}
         onClick={() =>
           void pickFiles()
-            .then((files) => addDocuments(several ? files : [...files].slice(0, 1), user))
+            .then((files) => addDocuments(several ? files : [...files].slice(0, 1), user, [], [...new Set(of.flatMap((y) => areaOfEntry(y) ?? []))]))
             .then((ids) => ids.length && onPick(ids.map((id) => ({ media: id }))))
         }
       >
@@ -204,7 +205,7 @@ function SourceForm({ item, value, onBack, onDone }: { item: Item; value: string
         <button className={rowClass} onClick={() => setFinding(false)}>
           <ChevronLeft className="mx-1.5 size-5 shrink-0 text-muted-foreground" /> {tr('common.back')}
         </button>
-        <Finder value={value} taken={[]} onPick={pick} />
+        <Finder value={value} taken={[]} of={item.copies.map((c) => c.y)} onPick={pick} />
       </>
     )
   const box = 'min-h-9 resize-none bg-muted/60'
@@ -305,6 +306,7 @@ function Panel({ items, to, onDone }: { items: Item[]; to: Target[]; onDone: () 
         (adding ? (
           <Finder
             several
+            of={to.map((t) => t.y)}
             value={value}
             taken={items.map((i) => i.s)}
             onPick={(all) => {
