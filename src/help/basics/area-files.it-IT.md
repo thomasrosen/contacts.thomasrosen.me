@@ -1,8 +1,8 @@
 ---
 about: Foto e file nelle aree: dove vanno quelli nuovi, il quadrato che portano, metterli in un’altra area, trascinare file.
-words: area, aree, foto, file, documento, nota, privato, solo per me, condividere, caricare, trascinare, rilasciare, quadrato, togliere
+words: area, aree, foto, file, documento, nota, privato, solo per me, condividere, caricare, trascinare, rilasciare, quadrato, togliere, più, selezionare
 tools: add_file, get_areas_of, add_to_area, take_out_of_area
-see: areas, area-entries, photos, documents
+see: areas, area-entries, photos, documents, area-graph
 ---
 # Foto e file nelle aree
 
@@ -18,6 +18,8 @@ Anche foto, file, testi e note stanno nelle [aree](help:areas), sempre per inter
 
 Ogni riquadro porta il quadrato delle sue aree. Con una foto o un file aperto, le informazioni hanno la riga “Aree”: un tocco sul quadrato lo mette in un’altra area o lo toglie. Il menu con i tre puntini ha “Aggiungi a un’area” e “Nuova area”. “nell’area Famiglia” nel campo di ricerca mostra solo ciò che sta lì.
 
+Più foto insieme: in “Foto”, trascina un rettangolo con il mouse. Maiusc o Comando e un clic ne aggiunge o ne toglie una. Al rilascio si apre il menu con “Aggiungi a un’area”. Lo offre anche un clic destro su una foto.
+
 Può modificarlo chi modifica in una delle aree. Può toglierlo o eliminarlo chi l’ha aggiunto o chi modera le aree. Resta sempre in un’area.
 
 ## Trascinare file
@@ -32,5 +34,5 @@ Un’IA indica le aree in `areas` con `add_file` e le cambia con `add_to_area` e
 
 ## Cosa non si può
 
-- Mettere più foto in un’area in una volta.
+- Toglierne o eliminarne più di una alla volta. Selezionarne più di una funziona solo in “Foto”, non in “Tutti i file”.
 - Immagini del profilo: le vedono tutte le persone dell’area Rubrica, ovunque stia la foto.

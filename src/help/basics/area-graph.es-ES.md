@@ -1,7 +1,7 @@
 ---
 about: Las áreas en el grafo: los marcos, activar y desactivar áreas, seleccionar varias personas con el ratón y ponerlas en un área.
-words: área, áreas, grafo, marco, rectángulo, seleccionar, marcar, arrastrar, ocultar, visualización, tecla Opción, clic derecho, nuevo, crear
-see: areas, area-entries
+words: área, áreas, grafo, marco, rectángulo, seleccionar, marcar, arrastrar, ocultar, visualización, tecla Opción, clic derecho, nuevo, crear, foto, fotos, archivo, archivos
+see: areas, area-entries, area-files
 ---
 # Áreas en el grafo
 
@@ -23,8 +23,13 @@ Funciona igual en árboles genealógicos y organigramas. Allí mueves el encuadr
 
 Un clic derecho en el fondo abre el menú “Añadir”. Si allí hay marcos, las personas, organizaciones, eventos y lugares nuevos van a esas áreas. En árboles genealógicos, organigramas y en el mapa es el área elegida en el campo de búsqueda.
 
+## Fotos y archivos
+
+Con “Visualización” > “Fotos y archivos” el grafo también los muestra, como mucho los 300 más recientes: cuadrados pequeños junto a quienes aparecen en ellos, en el marco de sus áreas. Un clic los abre, un clic derecho ofrece “Añadir a un área”.
+
 ## Lo que no se puede
 
 - Arrastrar a alguien dentro de un marco. Para eso está el menú.
 - Ordenar los marcos por tu cuenta. El grafo los coloca de modo que en ninguno haya alguien que no pertenece a él. Donde no basta un rectángulo, un área tiene varios.
 - Marcos en árboles genealógicos, organigramas y en el mapa.
+- Seleccionar fotos y archivos con el rectángulo o arrastrar archivos sobre ellos.

@@ -1,8 +1,8 @@
 ---
 about: Photos and files in areas: where new ones go, the square on them, putting one into a further area, dragging files in.
-words: area, areas, photo, photos, file, files, document, note, private, only for me, share, upload, drag in, drop, square, take out
+words: area, areas, photo, photos, file, files, document, note, private, only for me, share, upload, drag in, drop, square, take out, several, select
 tools: add_file, get_areas_of, add_to_area, take_out_of_area
-see: areas, area-entries, photos, documents
+see: areas, area-entries, photos, documents, area-graph
 ---
 # Photos and Files in Areas
 
@@ -18,6 +18,8 @@ Photos, files, texts and notes lie in [areas](help:areas) too, always as a whole
 
 Every tile shows the square of its areas. When a photo or file is open, its info has the line “Areas”: a tap on the square puts it into a further area or takes it out. The menu with the three dots has “Add to Area” and “New Area”. “in area Family” in the search field shows only what lies there.
 
+Several photos at once: in “Photos”, drag a rectangle with the mouse. Shift or Command and a click adds single ones or takes them away. On release the menu opens with “Add to Area”. A right click on one photo offers that too.
+
 Whoever edits in one of the areas can change it. Whoever added it, or moderates the areas, can take it out or delete it. It always stays in one area.
 
 ## Dragging Files In
@@ -32,5 +34,5 @@ An AI names the areas in `areas` with `add_file` and changes them with `add_to_a
 
 ## What Does Not Work
 
-- Putting several photos into an area at once.
+- Taking several out or deleting several at once. Selecting several works only in “Photos”, not in “All Files”.
 - Profile pictures: everybody in the Address Book area sees them, wherever the photo lies.

@@ -1,7 +1,7 @@
 ---
 about: Areas in the graph: the frames, switching areas off and on, selecting several with the mouse and putting them into an area.
-words: area, areas, graph, frame, rectangle, select, mark, drag, hide, view options, Option key, right click, new, create
-see: areas, area-entries
+words: area, areas, graph, frame, rectangle, select, mark, drag, hide, view options, Option key, right click, new, create, photo, photos, file, files
+see: areas, area-entries, area-files
 ---
 # Areas in the Graph
 
@@ -23,8 +23,13 @@ It works the same in family trees and org charts. There you move the view with t
 
 A right click on the background opens the menu “Add”. If frames lie there, new people, organisations, events and places go to these areas. In family trees, org charts and on the map it is the area chosen in the search field.
 
+## Photos and Files
+
+With “View Options” > “Photos and Files” the graph shows them too, at most the 300 newest: small squares next to those who are on them, in the frame of their areas. A click opens one, a right click offers “Add to Area”.
+
 ## What does not work
 
 - Dragging somebody into a frame. The menu is for that.
 - Arranging the frames yourself. The graph places them so that nobody stands in a frame they do not belong to. Where one rectangle can not do that, an area has several.
 - Frames in family trees, org charts and on the map.
+- Selecting photos and files with the rectangle, or dragging files onto them.

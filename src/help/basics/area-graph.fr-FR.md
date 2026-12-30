@@ -1,7 +1,7 @@
 ---
 about: Les espaces dans le graphe : les cadres, désactiver et réactiver des espaces, sélectionner plusieurs personnes à la souris et les mettre dans un espace.
-words: espace, espaces, graphe, cadre, rectangle, sélectionner, marquer, tracer, masquer, options d’affichage, touche Option, clic droit, nouveau, créer
-see: areas, area-entries
+words: espace, espaces, graphe, cadre, rectangle, sélectionner, marquer, tracer, masquer, options d’affichage, touche Option, clic droit, nouveau, créer, photo, photos, fichier, fichiers
+see: areas, area-entries, area-files
 ---
 # Espaces dans le graphe
 
@@ -23,8 +23,13 @@ C’est pareil dans les arbres généalogiques et les organigrammes. Là, tu dé
 
 Un clic droit sur le fond ouvre le menu « Ajouter ». Si des cadres s’y trouvent, les nouvelles personnes, organisations, événements et lieux vont dans ces espaces. Dans les arbres généalogiques, les organigrammes et sur la carte, c’est l’espace choisi dans le champ de recherche.
 
+## Photos et fichiers
+
+Avec « Options d’affichage » > « Photos et fichiers », le graphe les montre aussi, au plus les 300 plus récents : de petits carrés près de celles et ceux qui y figurent, dans le cadre de leurs espaces. Un clic les ouvre, un clic droit propose « Ajouter à un espace ».
+
 ## Ce qui ne va pas
 
 - Faire glisser quelqu’un dans un cadre. Le menu est là pour ça.
 - Disposer les cadres soi-même. Le graphe les place de sorte qu’aucun ne contienne quelqu’un qui n’en fait pas partie. Là où un rectangle ne suffit pas, un espace en a plusieurs.
 - Des cadres dans les arbres généalogiques, les organigrammes et sur la carte.
+- Sélectionner des photos et des fichiers avec le rectangle, ou faire glisser des fichiers dessus.

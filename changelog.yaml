@@ -51,6 +51,22 @@
         es-ES: Los archivos se pueden arrastrar sobre una persona, una organización o el marco de un área, también sobre una fila de la lista. El destino se ilumina con un marco.
         fr-FR: Les fichiers se glissent sur une personne, une organisation ou le cadre d’un espace, aussi sur une ligne de la liste. La cible s’éclaire d’un cadre.
         it-IT: I file si trascinano su una persona, un’organizzazione o la cornice di un’area, anche su una riga dell’elenco. La destinazione si illumina con una cornice.
+    - area: photos
+      text:
+        de-DE: Mehrere Fotos lassen sich mit der Maus durch Ziehen auswählen und zusammen in einen Bereich legen.
+        en-GB: Several photos can be selected by dragging with the mouse and put into an area together.
+        cs-CZ: Několik fotek lze vybrat tažením myši a vložit je do oblasti společně.
+        es-ES: Varias fotos se pueden seleccionar arrastrando con el ratón y poner juntas en un área.
+        fr-FR: Plusieurs photos se sélectionnent en traçant à la souris et se mettent ensemble dans un espace.
+        it-IT: Più foto si selezionano trascinando con il mouse e si mettono insieme in un’area.
+    - area: graph
+      text:
+        de-DE: Der Graph zeigt auf Wunsch auch Fotos und Dateien, als kleine Quadrate bei denen, die darauf sind, im Rahmen ihrer Bereiche.
+        en-GB: The graph can also show photos and files, as small squares next to those who are on them, in the frame of their areas.
+        cs-CZ: Graf umí ukázat i fotky a soubory, jako malé čtverečky u těch, kdo na nich jsou, v rámečku jejich oblastí.
+        es-ES: El grafo también puede mostrar fotos y archivos, como cuadrados pequeños junto a quienes aparecen en ellos, en el marco de sus áreas.
+        fr-FR: Le graphe peut aussi montrer les photos et les fichiers, en petits carrés près de celles et ceux qui y figurent, dans le cadre de leurs espaces.
+        it-IT: Il grafo può mostrare anche foto e file, come piccoli quadrati accanto a chi vi compare, nella cornice delle loro aree.
     - area: search
       text:
         de-DE: '„im Bereich Familie“ zeigt auch bei Fotos und Dateien nur, was dort liegt.'

@@ -1,7 +1,7 @@
 ---
 about: Bereiche im Graphen: die Rahmen, Bereiche aus- und einschalten, mehrere mit der Maus auswählen und in einen Bereich legen.
-words: Bereich, Bereiche, Graph, Rahmen, Rechteck, auswählen, markieren, ziehen, ausblenden, Darstellung, Wahltaste, Rechtsklick, neu, anlegen
-see: areas, area-entries
+words: Bereich, Bereiche, Graph, Rahmen, Rechteck, auswählen, markieren, ziehen, ausblenden, Darstellung, Wahltaste, Rechtsklick, neu, anlegen, Foto, Fotos, Datei, Dateien
+see: areas, area-entries, area-files
 ---
 # Bereiche im Graphen
 
@@ -23,8 +23,13 @@ So geht es auch in Stammbäumen und Organigrammen. Den Ausschnitt verschiebst du
 
 Ein Rechtsklick auf den Hintergrund öffnet das Menü „Hinzufügen“. Liegen dort Rahmen, kommen neue Personen, Organisationen, Termine und Orte in diese Bereiche. In Stammbäumen, Organigrammen und auf der Karte ist es der Bereich, der im Suchfeld gewählt ist.
 
+## Fotos und Dateien
+
+Mit „Darstellung“ > „Fotos und Dateien“ zeigt der Graph auch sie, höchstens die 300 neuesten: kleine Quadrate bei denen, die darauf sind, im Rahmen ihrer Bereiche. Ein Klick öffnet sie, ein Rechtsklick bietet „Zu Bereich hinzufügen“ an.
+
 ## Was nicht geht
 
 - Jemanden in einen Rahmen ziehen. Dafür ist das Menü da.
 - Die Rahmen selbst anordnen. Der Graph legt sie so, dass in keinem jemand steht, der nicht dazugehört. Geht das nicht mit einem Rechteck, hat ein Bereich mehrere.
 - Rahmen in Stammbäumen, Organigrammen und auf der Karte.
+- Fotos und Dateien mit dem Rechteck auswählen oder Dateien auf sie ziehen.
