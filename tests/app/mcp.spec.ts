@@ -159,8 +159,10 @@ test.describe('MCP: was damit geht', () => {
     const { secret } = await newKey(), options = await call(request, secret, 'get_options')
     const label = (name: string) => options.json.labels.find((l: Any) => l.name === name)
     const diary = label('Tagebuch')
-    const file = await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: 'Liebes Tagebuch', labels: [diary.id], ai: 'Claude' })
+    // without areas it would be only for whoever added it: the other key below is somebody else's
+    const file = await call(request, secret, 'add_file', { name: `${newName()}.md`, type: 'text/markdown', text: 'Liebes Tagebuch', labels: [diary.id], ai: 'Claude', areas: ['main'] })
     expect(file.json.labels, file.text).toEqual([{ id: diary.id, name: 'Tagebuch', by: 'Claude' }])
+    expect(file.json.areas).toEqual(['main'])
     expect((await call(request, secret, 'list_media', { label: diary.id })).text).toContain(file.json.id)
     // only for photos
     expect((await call(request, secret, 'change_media', { id: file.json.id, labels: [label('Nacht').id] })).error).toBe(true)
