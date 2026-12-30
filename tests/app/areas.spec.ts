@@ -5,7 +5,7 @@ import { viewAs } from '@/model/areas/rights'
 import { intoArea } from '@/model/areas/route'
 import { MAIN } from '@/model/areas/scope'
 import { EMPTY_FILTER } from '@/model/filter'
-import { addProp, addThingToArea, areasOf, areasOfEntry, displayName, getThing, liveEntry, liveThings, propsOf } from '@/model/ops'
+import { addLink, addProp, addThingToArea, areasOf, areasOfEntry, displayName, getThing, liveEntry, liveThings, propsOf } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { expect, libraryThere, newName, newPerson, newPhoto, openApp, test } from './app'
 import { account, device, tokenOf } from './server'
@@ -148,6 +148,33 @@ test('Im Graphen durch Ziehen auswählen und das Ausgewählte in einen neuen Ber
       return there
     }, { timeout: 20_000 })
     .toEqual([true, true, 1])
+})
+
+test('Zwei Verbundene in einen Bereich legen: Die Verbindung kommt mit, außer man wählt sie ab', async ({ page, isMobile }) => {
+  test.skip(isMobile)
+  test.setTimeout(60_000)
+  const mira = await newPerson('Mira'), ben = await newPerson('Ben'), names = [`Chor ${newName()}`, `Fest ${newName()}`]
+  const d = await device(), [choir, party] = names.map((name) => createArea(d.doc, mira.id, { name })), link = addLink(d.doc, mira.id, mira.id, ben.id, 'knows')
+  await d.close()
+  await openApp(page, mira.id, { open: { kind: 'things', ids: [mira.id] }})
+  const row = (name: string) => page.locator('[data-picks=list]').getByText(name).last()
+  for (const { name } of [mira, ben]) await row(name).click({ modifiers: ['Control'] })
+  await row(ben.name).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Zu Bereich hinzufügen' }).click()
+  const tick = page.getByRole('menuitemcheckbox', { name: /Verbindungen mitnehmen/ })
+  await expect(tick).toBeChecked()
+  // the menu stays open: with it into one area, without it into the other
+  await page.getByRole('menuitemcheckbox', { name: names[0] }).click()
+  await tick.click()
+  await expect(tick).not.toBeChecked()
+  await page.getByRole('menuitemcheckbox', { name: names[1] }).click()
+  await expect
+    .poll(async () => {
+      const there = await device(), at = [ben.id, link].map((id) => ((areas) => [areas.includes(choir), areas.includes(party)])(areasOf(getThing(there.doc, id)!)))
+      await there.close()
+      return at
+    }, { timeout: 20_000 })
+    .toEqual([[true, true], [true, false]])
 })
 
 test('Im Suchfeld nur einen Bereich zeigen: gewählt oder getippt', async ({ page, isMobile }) => {

@@ -3,14 +3,14 @@ import { AREA_COLORS, areaInfo, areasIn, changeArea, createArea, ownerOf, setMem
 import { areaIds, mayWrite } from '../../model/areas/rights'
 import { workingAreas } from '../../model/areas/route'
 import { MAIN, RIGHTS } from '../../model/areas/scope'
-import { addThingToArea, addToArea, areasOf, areasOfEntry, getThing, kindOf, mayLeaveArea, mayThingLeaveArea, propById, propsOf, takeOutOfArea, takeThingOutOfArea } from '../../model/ops'
+import { addThingToArea, addToArea, areasOf, areasOfEntry, getThing, kindOf, mayLeaveArea, linksInto, linksLeaving, mayThingLeaveArea, propById, propsOf, takeOutOfArea, takeOutWithLinks, takeThingOutOfArea, type Link } from '../../model/ops'
 import { KIND } from '../../model/schema'
 import { mayChangeFile, mayTakeFileOut } from '../../model/areas/files'
 import { areasOfFile, type Media } from '../../model/media'
-import { nameOf, ref } from '../describe'
+import { nameOf, ref, sentence } from '../describe'
 import { areaOfMedia, type Permission } from '../permissions'
 import { action, ApiError, areaOf, bad, media, mediaName, need, thing, type Context } from '../run'
-import { id, list, maybe, object, oneOf, text } from '../schema'
+import { id, list, maybe, object, oneOf, text, yes } from '../schema'
 
 /*
  * Areas: who sees what. Everything that is entered lies in an area, and a key sees and does what its person
@@ -74,6 +74,10 @@ const fileOf = async (c: Context, x: string, verb: 'read' | 'write' | 'delete', 
   return m
 }
 const CAN_ONLY_READ = 'You can read this photo or file, not change it: for that you need to write in one of its areas.'
+/** The connections that go along with somebody: only with a key that may change connections. */
+const alongWith = (c: Context, links: () => Link[]) => (c.may('links.read') && c.may('links.write') ? links() : [])
+const saidOf = (c: Context, links: Link[]) => (links.length ? { connections: links.map((l) => ({ id: l.id, says: sentence(c, l) })) } : {})
+
 /** What is to leave an area, once it is sure that it can. */
 function leaving(c: Context, i: { id: string; area: string; field?: string }) {
   const t = thing(c, i.id, 'write'), a = area(c, i.area), field = i.field && entry(c, i.id, i.field)
@@ -203,10 +207,10 @@ export const areas = [
   action({
     name: 'add_to_area',
     title: 'api.add-to-area',
-    about: 'Puts an entry, photo or file into a further area, so that the people of that area see it too: all its fields, or one field; a photo or file as a whole. It stays in the areas it is in. You need to write in the area. A single field of a person in an area where their name is not shows them there without a name.',
+    about: 'Puts an entry, photo or file into a further area, so that the people of that area see it too: all its fields, or one field; a photo or file as a whole. It stays in the areas it is in. With a person or organisation go their connections to everybody who is in the area already ("connections": false leaves them out; the answer lists them); to put several people in with the connections between them, add one after the other. You need to write in the area. A single field of a person in an area where their name is not shows them there without a name.',
     effect: 'change',
     needs: ['areas.write', 'areas.read'],
-    input: object({ id: id('Id of the entry, photo or file.'), area: id('Id of the area, from list_areas.'), field: maybe(id('Id of one field, from get_areas_of. Left out: everything that is entered about it.')) }),
+    input: object({ id: id('Id of the entry, photo or file.'), area: id('Id of the area, from list_areas.'), field: maybe(id('Id of one field, from get_areas_of. Left out: everything that is entered about it.')), connections: maybe(yes('Whether their connections to those who are in the area already go along. Left out: yes. Without meaning for a single field.')) }),
     run: async (c, i) => {
       const m = await fileOf(c, i.id, 'write', i.field), a = area(c, i.area), readOnly = new ApiError('permission', `You can only read in this area. Your role there: ${a.right ?? 'none'}.`)
       if (m) {
@@ -216,29 +220,35 @@ export const areas = [
       }
       const t = thing(c, i.id, 'write')
       if (!mayWrite(c.doc, a.id)) throw readOnly
-      if (i.field) addToArea(c.doc, c.user, t, entry(c, i.id, i.field), a.id)
-      else addThingToArea(c.doc, c.user, t, a.id)
-      return { changed: inAreas(c, i.id) }
+      if (i.field) {
+        addToArea(c.doc, c.user, t, entry(c, i.id, i.field), a.id)
+        return { changed: inAreas(c, i.id) }
+      }
+      if (i.connections) need(c, 'links.read', 'links.write')
+      const links = i.connections === false ? [] : alongWith(c, () => linksInto(c.doc, [i.id])(a.id))
+      for (const x of [t, ...links.map((l) => l.t)]) addThingToArea(c.doc, c.user, x, a.id)
+      return { changed: inAreas(c, i.id), ...saidOf(c, links) }
     },
   }),
   action({
     name: 'take_out_of_area',
     title: 'api.take-out-of-area',
-    about: 'Takes an entry, photo or file out of one of its areas: all its fields that are there, or one field; a photo or file as a whole. The people of that area no longer see it; in its other areas it stays. Works for what you entered or added yourself and where you moderate. Out of its only area nothing is taken: that is deleting it.',
+    about: 'Takes an entry, photo or file out of one of its areas: all its fields that are there, or one field; a photo or file as a whole. The people of that area no longer see it; in its other areas it stays. The connections of a person or organisation leave that area with them, where they are in another one, too. Works for what you entered or added yourself and where you moderate. Out of its only area nothing is taken: that is deleting it.',
     effect: 'danger',
     needs: ['areas.delete', 'areas.read'],
     input: object({ id: id('Id of the entry, photo or file.'), area: id('Id of the area, from list_areas.'), field: maybe(id('Id of one field, from get_areas_of. Left out: everything of it that is in the area.')) }),
     preview: async (c, i) => {
       const m = await fileLeaving(c, i)
       if (m) return `Takes "${mediaName(m.m)}" out of the area ${m.a.name ? `"${m.a.name}"` : m.a.id}: its people no longer see it`
-      const { a } = leaving(c, i)
-      return `Takes ${i.field ? `a field of ${nameOf(c, i.id)}` : nameOf(c, i.id)} out of the area ${a.name ? `"${a.name}"` : a.id}: its people no longer see it`
+      const { a } = leaving(c, i), links = i.field ? 0 : alongWith(c, () => linksLeaving(c.doc, i.id, a.id)).length
+      return `Takes ${i.field ? `a field of ${nameOf(c, i.id)}` : nameOf(c, i.id)}${links ? ` and ${links} of their connections` : ''} out of the area ${a.name ? `"${a.name}"` : a.id}: its people no longer see it`
     },
     run: async (c, i) => {
       const m = await fileLeaving(c, i)
       if (m) return { changed: fileInAreas(c, await c.library.change(m.m.id, { by: c.user, areas: { out: [m.a.id] } })) }
       const { t, a } = leaving(c, i)
       if (i.field) takeOutOfArea(c.doc, c.user, t, i.field, a.id)
+      else if (c.may('links.read') && c.may('links.write')) takeOutWithLinks(c.doc, c.user, i.id, a.id)
       else takeThingOutOfArea(c.doc, c.user, t, a.id)
       return { changed: inAreas(c, i.id) }
     },

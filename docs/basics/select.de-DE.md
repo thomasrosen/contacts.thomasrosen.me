@@ -41,5 +41,5 @@ Befehlstaste oder Strg und A in einem Dokument oder Eingabefeld markiert dort de
 
 - Ausgewählte Objekte kopieren oder einfügen
 - Mehrere auf einmal löschen oder aus einem Bereich nehmen
-- Verbindungen auswählen: Sie kommen nicht von selbst mit in einen Bereich
+- Einzelne Verbindungen auswählen. In einen Bereich gehen sie mit den Personen mit, siehe [Verbindungen in Bereichen](help:area-links)
 - Ein Rechteck in der Wochen- und Tagesansicht des Kalenders. Dort geht der Klick mit Befehlstaste oder Strg
