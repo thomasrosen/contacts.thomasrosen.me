@@ -87,7 +87,7 @@ function Row({ thing, label, fieldKey, entry, children }: { thing: YThing; label
         <FieldPeople field={entry?.[0]} />
         {children}
       </div>
-      <InfoButton prop={entry?.[1]} thing={thing} fieldKey={fieldKey} className="mt-3" />
+      <InfoButton prop={entry?.[1]} thing={thing} fieldKey={fieldKey} className="mt-2.75" />
     </div>
   )
 }
