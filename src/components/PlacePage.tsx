@@ -1,3 +1,4 @@
+import { ThingAreas } from '@/components/AreaPicker'
 import { tr } from '@/i18n'
 import { Notice } from '@/components/Notice'
 import { placeIdOf } from '@/model/factPlaces'
@@ -249,7 +250,7 @@ export function PlacePage({ id, facet, parts: given, from }: { id?: string; face
         }
       >
         <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{part ? levelTitle(part.facet) : tr('common.place')}</p>
-        <h2 className={wide ? wideTitleClass : 'text-2xl font-semibold tracking-tight'}>{title}</h2>
+        <h2 className={wide ? wideTitleClass : 'text-2xl font-semibold tracking-tight'}>{title}<ThingAreas thing={t} className="ml-2" /></h2>
         {below && <p className="text-sm text-muted-foreground">{below}</p>}
         {query && <MapButtons query={query} className="mt-2" />}
         {canKeep && !deleted && <OrgCategoriesRow thing={t} make={thing} />}

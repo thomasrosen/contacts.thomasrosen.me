@@ -3,15 +3,14 @@ import { create } from 'zustand'
 import { ChevronDown, ChevronLeft, ChevronRight, Eye, Pencil, Plus, Shield, X } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuRadioGroup, MenuRadioItem, MenuSeparator } from '@/components/ui/menu'
+import { useWorkingAreas, WorkingChoices } from '@/components/WorkingAreas'
 import { useApp } from '@/context'
-import { chooseWorking, working } from '@/hooks/useAreas'
 import { useDocVersion } from '@/hooks/useY'
 import { tr, type Key } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { areaName } from '@/model/areaNames'
 import { AREA_COLORS, areaInfo, areasIn, changeArea, createArea, ownerOf, setMember, type Member } from '@/model/areas/list'
-import { mayWrite } from '@/model/areas/rights'
-import { atLeast, MAIN, RIGHTS, type Right } from '@/model/areas/scope'
+import { MAIN, RIGHTS, type Right } from '@/model/areas/scope'
 import { addThingToArea, areasOf, countByKind, displayName, getThing, liveThings } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { useAccounts } from './Accounts'
@@ -195,7 +194,7 @@ function AreaPage({ id, onClose }: { id: string; onClose: () => void }) {
 function AreaList({ onOpen }: { onOpen: (page: string) => void }) {
   const { doc, user } = useApp()
   useDocVersion(doc)
-  const areas = areasIn(doc), now = working(doc), writable = areas.filter((a) => mayWrite(doc, a.id) && atLeast(a.right, 'write'))
+  const areas = areasIn(doc), { all: writable, chosen } = useWorkingAreas()
   return (
     <>
       <p className="mx-6 mb-4 text-sm text-muted-foreground">{tr('areas.list-about')}</p>
@@ -220,21 +219,15 @@ function AreaList({ onOpen }: { onOpen: (page: string) => void }) {
         <Group>
           <DropdownMenu>
             <DropdownMenuTrigger className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50">
-              <span className="min-w-0 flex-1 font-medium">{tr('areas.work-in')}</span>
-              <span className={cn('flex min-w-0 items-center gap-2 text-muted-foreground')}>
-                <AreaSign colors={[areaInfo(doc, now).color]} size="md" />
-                <span className="truncate">{areaName(doc, areaInfo(doc, now), user)}</span>
+              <span className="shrink-0 font-medium">{tr('areas.work-in')}</span>
+              <span className="flex min-w-0 flex-1 items-center justify-end gap-2 text-muted-foreground">
+                <AreaSign colors={chosen.map((a) => a.color)} size="md" />
+                <span className="truncate">{chosen.map((a) => areaName(doc, a, user)).join(', ')}</span>
               </span>
               <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
-              <MenuRadioGroup value={now} onValueChange={(id) => chooseWorking(doc, String(id))}>
-                {writable.map((a) => (
-                  <MenuRadioItem key={a.id} value={a.id}>
-                    <AreaSign colors={[a.color]} size="md" /> {areaName(doc, a, user)}
-                  </MenuRadioItem>
-                ))}
-              </MenuRadioGroup>
+              <WorkingChoices />
             </DropdownMenuContent>
           </DropdownMenu>
           <p className="px-3 pb-2.5 text-xs text-muted-foreground">{tr('areas.work-in-about')}</p>

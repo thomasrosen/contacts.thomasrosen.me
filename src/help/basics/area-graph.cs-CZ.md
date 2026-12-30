@@ -1,6 +1,6 @@
 ---
 about: Oblasti v grafu: rámečky, vypínání a zapínání oblastí, výběr více osob myší a jejich vložení do oblasti.
-words: oblast, oblasti, graf, rámeček, obdélník, vybrat, označit, táhnout, skrýt, možnosti zobrazení, klávesa Option
+words: oblast, oblasti, graf, rámeček, obdélník, vybrat, označit, táhnout, skrýt, možnosti zobrazení, klávesa Option, pravé tlačítko, nový, vytvořit
 see: areas, area-entries
 ---
 # Oblasti v grafu
@@ -18,6 +18,10 @@ Ve vyhledávacím poli pod „Možnosti zobrazení“ > „Oblasti“ lze každo
 Táhni myší po pozadí: vznikne obdélník a všichni v něm jsou vybraní. S klávesou Shift nebo Command se k výběru přidají. Po puštění se otevře nabídka pro všechny, s „Přidat do oblasti“ a „Nová oblast“. Na telefonu: dlouze podrž.
 
 Stejně to jde v rodokmenech a organizačních schématech. Výřez tam posouváš dvěma prsty, kolečkem myši nebo prostředním tlačítkem. Na mapě myš posouvá mapu: tam táhneš obdélník se stisknutým Shiftem.
+
+## Vytvořit něco nového
+
+Kliknutí pravým tlačítkem na pozadí otevře nabídku „Přidat“. Leží-li tam rámečky, jdou nové osoby, organizace, události a místa do těchto oblastí. V rodokmenech, organizačních schématech a na mapě je to oblast zvolená ve vyhledávacím poli.
 
 ## Co nejde
 

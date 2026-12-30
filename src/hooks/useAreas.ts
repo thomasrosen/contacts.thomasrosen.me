@@ -5,7 +5,7 @@ import type { BookProvider } from '@/browser/provider'
 import type { Accounts } from '@/model/account'
 import { ensureOwnArea } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
-import { workIn, workingArea } from '@/model/areas/route'
+import { workIn, workingAreas } from '@/model/areas/route'
 import type { Refusal } from '@/model/areas/takeOut'
 import { askMain } from '@/model/door'
 
@@ -56,7 +56,7 @@ export function useViewer(doc: Y.Doc, user: string, provider: BookProvider): str
   }, [user])
   // while showing, not after it: what is shown may write in its own effects, which run first. Said again, it changes nothing
   viewAs(doc, user ? { user, admin: who.admin } : undefined)
-  workIn(doc, localStorage.getItem(WORK) || undefined)
+  workIn(doc, kept())
   useEffect(() => {
     if (!user || !who.known || who.admin) return
     const go = () => void (provider.synced && ensureOwnArea(doc, user))
@@ -67,13 +67,18 @@ export function useViewer(doc: Y.Doc, user: string, provider: BookProvider): str
   return who.known && !who.admin && who.own && who.own !== user ? who.own : undefined
 }
 
-/** Where new entries go on this device, and choosing it. undefined: wherever they are at home. */
-export function chooseWorking(doc: Y.Doc, area: string | undefined) {
-  if (area) localStorage.setItem(WORK, area)
+/** One id in a line: what an older version kept was a single one. */
+const kept = () => localStorage.getItem(WORK)?.split('\n').filter(Boolean)
+/** Where what is new goes on this device, and choosing it: one area or several. None: wherever they are at home. */
+export function chooseWorking(doc: Y.Doc, areas: string[]) {
+  if (areas.length) localStorage.setItem(WORK, areas.join('\n'))
   else localStorage.removeItem(WORK)
-  workIn(doc, area)
+  workIn(doc, areas)
+  useWorking.setState({ n: useWorking.getState().n + 1 })
 }
-export const working = (doc: Y.Doc) => workingArea(doc)
+/** Counts the choices, so that what shows them is drawn again. */
+export const useWorking = create<{ n: number }>(() => ({ n: 0 }))
+export const working = (doc: Y.Doc) => workingAreas(doc)
 
 /** What was not done or not taken, shown until it is read (AreaNotes). */
 export const useSaid = create<{ note?: 'refused' | Refusal }>(() => ({}))

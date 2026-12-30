@@ -104,6 +104,8 @@ export const graphState = (data: GraphData) => ({
   /** the parts the layout put together (who is in the same areas), and the frames of the areas around them */
   parts: [] as LayoutPart[],
   frames: [] as { area: string; name: string; color: string; parts: number[]; pad: number }[],
+  /** where the frames were drawn last, in the graph's own measure: for what lies below the pointer */
+  frameRects: [] as { area: string; x0: number; y0: number; x1: number; y1: number }[],
   coreLines: 'faint' as CoreLines,
   groupNames: false,
 })
@@ -191,6 +193,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
     const rOf = (n: Node, d: NA) => radius(n) * nodeScale * d.s
 
     // the frames of the areas: a rectangle around the parts of each, the biggest area outermost
+    st.frameRects = []
     for (const f of st.frames) {
       let fx0 = Infinity, fy0 = Infinity, fx1 = -Infinity, fy1 = -Infinity
       for (const i of f.parts) {
@@ -216,6 +219,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       fy0 -= f.pad
       fx1 += f.pad
       fy1 += f.pad
+      st.frameRects.push({ area: f.area, x0: fx0, y0: fy0, x1: fx1, y1: fy1 })
       if (fx1 < x0 || fx0 > x1 || fy1 < y0 || fy0 > y1) continue
       c.beginPath()
       c.roundRect(fx0, fy0, fx1 - fx0, fy1 - fy0, 10)

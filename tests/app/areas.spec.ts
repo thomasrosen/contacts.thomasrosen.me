@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test'
 import { areasIn, createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
-import { addProp, addThingToArea, areasOf, getThing, propsOf } from '@/model/ops'
+import { MAIN } from '@/model/areas/scope'
+import { addProp, addThingToArea, areasOf, displayName, getThing, liveThings, propsOf } from '@/model/ops'
+import { KIND } from '@/model/schema'
 import { expect, newName, newPerson, openApp, test } from './app'
 import { account, device, tokenOf } from './server'
 
@@ -168,4 +170,43 @@ test('Im Suchfeld nur einen Bereich zeigen: gewählt oder getippt', async ({ pag
   await expect(page.getByRole('button', { name: `im Bereich ${name} entfernen` })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByText(ben.name)).toHaveCount(0)
+})
+
+test('In zwei Bereichen zugleich arbeiten: Neues steht in beiden, und vor dem ersten Eintrag lässt sich das noch ändern', async ({ page }) => {
+  test.setTimeout(90_000)
+  const mira = await newPerson('Mira'), name = `Chor ${newName()}`, given = `Neu${newName()}`
+  const d = await device()
+  setMember(d.doc, MAIN, mira.id, 'moderate')
+  const choir = createArea(d.doc, mira.id, { name })
+  await d.close()
+  await openApp(page, mira.id, { view: 'contacts' })
+  const plus = page.getByRole('button', { name: 'Hinzufügen', exact: true }).first()
+  await plus.click()
+  await page.getByRole('menuitem', { name: /Neues kommt in/ }).click()
+  await page.getByRole('menuitemcheckbox', { name }).click()
+  await expect(page.getByRole('menuitemcheckbox', { name })).toBeChecked()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await plus.click()
+  await page.getByRole('menuitem', { name: 'Person', exact: true }).click()
+  // nothing is entered yet: the sign says where it will go, and that can be changed
+  const sign = page.getByRole('button', { name: `Bereiche: Adressbuch, ${name}` }).last()
+  await sign.click()
+  await page.getByRole('menuitemcheckbox', { name: 'Adressbuch' }).click()
+  await page.keyboard.press('Escape')
+  await page.getByPlaceholder('Vorname').fill(given)
+  await page.getByPlaceholder('Vorname').blur()
+  await expect(page.getByRole('button', { name: `Bereiche: ${name}` }).first()).toBeVisible()
+  await expect.poll(async () => {
+    const now = await device(), made = liveThings(now.doc, KIND.person).find(([, t]) => displayName(t) === given)
+    const areas = made ? areasOf(made[1]) : undefined
+    await now.close()
+    return areas
+  }).toEqual([choir])
+  // the next one is in both
+  await plus.click()
+  await page.getByRole('menuitem', { name: 'Person', exact: true }).click()
+  await page.getByPlaceholder('Vorname').fill(`${given}zwei`)
+  await page.getByPlaceholder('Vorname').blur()
+  await expect(page.getByRole('button', { name: `Bereiche: Adressbuch, ${name}` }).first()).toBeVisible()
 })

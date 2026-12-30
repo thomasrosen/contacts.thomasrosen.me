@@ -1,6 +1,6 @@
 ---
 about: Las áreas en el grafo: los marcos, activar y desactivar áreas, seleccionar varias personas con el ratón y ponerlas en un área.
-words: área, áreas, grafo, marco, rectángulo, seleccionar, marcar, arrastrar, ocultar, visualización, tecla Opción
+words: área, áreas, grafo, marco, rectángulo, seleccionar, marcar, arrastrar, ocultar, visualización, tecla Opción, clic derecho, nuevo, crear
 see: areas, area-entries
 ---
 # Áreas en el grafo
@@ -18,6 +18,10 @@ En el campo de búsqueda, en “Visualización” > “Áreas”, cada área se 
 Arrastra con el ratón sobre el fondo: aparece un rectángulo y queda seleccionado todo lo que hay dentro. Con Mayúsculas o Comando se añade a la selección. Al soltar se abre el menú para todo, con “Añadir a un área” y “Área nueva”. En el móvil: mantén pulsado.
 
 Funciona igual en árboles genealógicos y organigramas. Allí mueves el encuadre con dos dedos, la rueda del ratón o el botón central. En el mapa el ratón mueve el mapa: allí arrastras el rectángulo manteniendo Mayúsculas.
+
+## Crear algo nuevo
+
+Un clic derecho en el fondo abre el menú “Añadir”. Si allí hay marcos, las personas, organizaciones, eventos y lugares nuevos van a esas áreas. En árboles genealógicos, organigramas y en el mapa es el área elegida en el campo de búsqueda.
 
 ## Lo que no se puede
 

@@ -3726,6 +3726,14 @@
       "fr-FR": "Tu modères l’espace. Les personnes que tu ajoutes ici voient dès le début ce qu’il contient.",
       "it-IT": "Sei tu a moderare l’area. Chi aggiungi qui vede fin dall’inizio ciò che contiene."
     },
+    "areas.new-in": {
+      "de-DE": "Neu in {names}",
+      "en-GB": "New in {names}",
+      "cs-CZ": "Nové v: {names}",
+      "es-ES": "Nuevo en {names}",
+      "fr-FR": "Nouveau dans {names}",
+      "it-IT": "Nuovo in {names}"
+    },
     "areas.new-with": {
       "de-DE": "Kommt gleich mit hinein: {what}",
       "en-GB": "Goes into it right away: {what}",
@@ -3829,6 +3837,14 @@
       "es-ES": "Siempre se queda en un área. Al eliminarlo sale de todas.",
       "fr-FR": "Cela reste toujours dans un espace. Supprimer le retire partout.",
       "it-IT": "Resta sempre in un’area. Eliminandolo esce da tutte."
+    },
+    "areas.pick-new": {
+      "de-DE": "Die ersten Einträge kommen in",
+      "en-GB": "First Entries Go To",
+      "cs-CZ": "První záznamy jdou do",
+      "es-ES": "Lo primero va a",
+      "fr-FR": "Les premières saisies vont dans",
+      "it-IT": "Le prime voci vanno in"
     },
     "areas.role-moderate": {
       "de-DE": "Moderieren",

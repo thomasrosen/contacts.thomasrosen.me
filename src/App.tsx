@@ -1,3 +1,4 @@
+import { AddDialogs } from '@/components/AddItems'
 import { localeOfPerson } from '@/model/personLocale'
 import { notePerson } from '@/i18n/locale'
 import { tr } from '@/i18n'
@@ -828,6 +829,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
             {shown && <PageView page={shown} />}
             <BottomBar onMessage={setNote} />
             <PersonMenus />
+            <AddDialogs />
             <PhotoViewer />
             <Timers />
             <CountViews shown={shown} />

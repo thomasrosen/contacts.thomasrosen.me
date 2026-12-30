@@ -1,3 +1,4 @@
+import { AddItems } from '@/components/AddItems'
 import { GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
@@ -13,7 +14,7 @@ import { CARD, orgChartLayout, orgCharts, type OrgCard, type OrgChartOptions, ty
 import { throttledSave, useUi } from '@/state/ui'
 import { DrawingPicker } from './DrawingPicker'
 import { SwitchRow } from './calendar/setting-row'
-import { filterActive, filteredIds } from '@/model/filter'
+import { areasAsked, filterActive, filteredIds } from '@/model/filter'
 import { controlColumn, toolbarRight } from './MainViewSwitch'
 import { FilterGroup, FilterOptions, OptionText } from './Search'
 import { Choosing } from './Choosing'
@@ -111,8 +112,10 @@ export function OrgChart() {
   return (
     <PersonContextMenu
       resolve={(e) => {
-        const id = pointOf(e)?.target?.closest<HTMLElement>('[data-person]')?.dataset.person
-        return id ? [id] : null
+        const el = pointOf(e)?.target, id = el?.closest<HTMLElement>('[data-person]')?.dataset.person
+        if (id) return [id]
+        // the background: something new, in the areas that are asked for
+        return el && !el.closest('[data-tree-ui],button,a,input') ? { ids: [], top: <AddItems into={areasAsked(doc, filter)} /> } : null
       }}
       onOpen={cancel}
     >

@@ -1,3 +1,4 @@
+import { AddItems } from '@/components/AddItems'
 import { GlassGroup } from '@/components/glass/GlassButton'
 import { locale, tr } from '@/i18n'
 import { Loader, LocateFixed, Users, ZoomIn, ZoomOut } from '@/components/icons'
@@ -592,7 +593,11 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const menuFor = (e: Event | undefined) => {
     const p = pointOf(e)
     const h = p && groupAt(p.x, p.y) < 0 ? hitTest(p.x, p.y) : null
-    return h?.node ? [h.node] : null
+    if (h?.node) return [h.node]
+    // the background: something new, in the areas whose frames lie below
+    if (!p || h || groupAt(p.x, p.y) >= 0) return null
+    const at = toGraph(p.x, p.y), below = [...new Set(st.frameRects.filter((f) => at.x >= f.x0 && at.x <= f.x1 && at.y >= f.y0 && at.y <= f.y1).map((f) => f.area))]
+    return { ids: [], top: <AddItems into={below} /> }
   }
   // the held node does not start a drag or a click once its menu is open
   const onMenuOpen = () => {

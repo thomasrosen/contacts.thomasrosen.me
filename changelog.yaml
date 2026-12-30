@@ -82,6 +82,30 @@
         es-ES: Una anotación en varias áreas sigue siendo una sola. Lo nuevo sobre alguien va a todas las áreas en las que ya está la persona.
         fr-FR: Une saisie dans plusieurs espaces reste une seule saisie. Les nouveautés sur une personne vont dans tous les espaces où elle figure déjà.
         it-IT: Un inserimento in più aree resta un solo inserimento. Le novità su qualcuno vanno in tutte le aree in cui la persona è già presente.
+    - area: contacts
+      text:
+        de-DE: Das Quadrat steht auch an Terminen, Orten, Fakten, Verbindungen und Kategorien.
+        en-GB: The square also stands at events, places, facts, connections and labels.
+        cs-CZ: Čtvereček je i u událostí, míst, faktů, vazeb a kategorií.
+        es-ES: El cuadrado también está en eventos, lugares, hechos, conexiones y categorías.
+        fr-FR: Le carré se trouve aussi sur les événements, les lieux, les faits, les relations et les catégories.
+        it-IT: Il quadratino c’è anche su eventi, luoghi, fatti, collegamenti e categorie.
+    - area: general
+      text:
+        de-DE: Unter „Neues kommt in“ kreuzt du mehrere Bereiche an, auch im Menü „Hinzufügen“. Vor dem ersten Eintrag zeigt das Quadrat, wohin er kommt, und lässt sich noch ändern.
+        en-GB: Under “New Entries Go To” you tick several areas, in the menu “Add”, too. Before the first entry the square shows where it will go and can still be changed.
+        cs-CZ: Pod „Nové záznamy jdou do“ zaškrtneš více oblastí, i v nabídce „Přidat“. Před prvním záznamem čtvereček ukazuje, kam půjde, a jde ještě změnit.
+        es-ES: En “Lo nuevo va a” marcas varias áreas, también en el menú “Añadir”. Antes de la primera anotación, el cuadrado muestra adónde irá y todavía se puede cambiar.
+        fr-FR: Sous « Les nouveautés vont dans », tu coches plusieurs espaces, aussi dans le menu « Ajouter ». Avant la première saisie, le carré montre où elle ira et peut encore être changé.
+        it-IT: In “Le novità vanno in” spunti più aree, anche nel menu “Aggiungi”. Prima del primo inserimento il quadratino mostra dove andrà e si può ancora cambiare.
+    - area: graph
+      text:
+        de-DE: Ein Rechtsklick auf den Hintergrund von Graph, Karte, Stammbaum und Organigramm öffnet das Menü „Hinzufügen“. Im Graphen kommt Neues in die Bereiche, deren Rahmen dort liegen.
+        en-GB: A right click on the background of graph, map, family tree and org chart opens the menu “Add”. In the graph, what is new goes to the areas whose frames lie there.
+        cs-CZ: Kliknutí pravým tlačítkem na pozadí grafu, mapy, rodokmenu a organizačního schématu otevře nabídku „Přidat“. V grafu jde nové do oblastí, jejichž rámečky tam leží.
+        es-ES: Un clic derecho en el fondo del grafo, el mapa, el árbol genealógico y el organigrama abre el menú “Añadir”. En el grafo, lo nuevo va a las áreas cuyos marcos están allí.
+        fr-FR: Un clic droit sur le fond du graphe, de la carte, de l’arbre généalogique et de l’organigramme ouvre le menu « Ajouter ». Dans le graphe, les nouveautés vont dans les espaces dont les cadres s’y trouvent.
+        it-IT: Un clic destro sullo sfondo di grafo, mappa, albero genealogico e organigramma apre il menu “Aggiungi”. Nel grafo le novità vanno nelle aree le cui cornici si trovano lì.
     - area: graph
       text:
         de-DE: In Graph, Stammbaum und Organigramm wählst du mit der Maus mehrere aus, indem du ein Rechteck ziehst, auf der Karte mit der Umschalttaste. Ihr Menü legt alle in einen Bereich oder in einen neuen.

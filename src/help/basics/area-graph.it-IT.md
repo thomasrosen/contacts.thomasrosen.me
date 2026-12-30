@@ -1,6 +1,6 @@
 ---
 about: Le aree nel grafo: le cornici, disattivare e riattivare le aree, selezionare più persone con il mouse e metterle in un’area.
-words: area, aree, grafo, cornice, rettangolo, selezionare, segnare, trascinare, nascondere, opzioni di visualizzazione, tasto Opzione
+words: area, aree, grafo, cornice, rettangolo, selezionare, segnare, trascinare, nascondere, opzioni di visualizzazione, tasto Opzione, clic destro, nuovo, creare
 see: areas, area-entries
 ---
 # Aree nel grafo
@@ -18,6 +18,10 @@ Nel campo di ricerca, sotto “Opzioni di visualizzazione” > “Aree”, ogni 
 Trascina con il mouse sullo sfondo: compare un rettangolo e tutto ciò che contiene è selezionato. Con Maiusc o Comando si aggiunge alla selezione. Al rilascio si apre il menu per tutti, con “Aggiungi a un’area” e “Nuova area”. Sul telefono: tieni premuto.
 
 Funziona allo stesso modo negli alberi genealogici e negli organigrammi. Lì l’inquadratura si sposta con due dita, la rotellina o il tasto centrale. Sulla mappa il mouse sposta la mappa: lì trascini il rettangolo tenendo premuto Maiusc.
+
+## Creare qualcosa di nuovo
+
+Un clic destro sullo sfondo apre il menu “Aggiungi”. Se lì ci sono cornici, le nuove persone, organizzazioni, eventi e luoghi vanno in queste aree. Negli alberi genealogici, negli organigrammi e sulla mappa è l’area scelta nel campo di ricerca.
 
 ## Cosa non si può fare
 

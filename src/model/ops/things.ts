@@ -6,7 +6,7 @@ import { docIndex } from './links'
 import { handleOf } from './profiles'
 import { mayWrite, viewerOf } from '../areas/rights'
 import { addEntryToArea, areasOfEntry, copiesOf, copiesToChange, copiesToTakeOut, hasCopies, mayLeaveArea, mayTakeOutOf, mirrorCopies, OF, oneOfEach, takeEntryOutOfArea } from '../areas/copies'
-import { areaOfEntry, intoArea, onRouted, routed, workingArea } from '../areas/route'
+import { areaOfEntry, intoArea, onRouted, routed, workingAreas } from '../areas/route'
 import { checkTakeOutThing, mayTakeOut, NotYours } from '../areas/takeOut'
 import { getRoots, KIND, type YThing, type YProp, type HistoryItem } from '../schema'
 import { wordText } from '../words'
@@ -81,10 +81,20 @@ export function createThing(doc: Y.Doc, user: string, kind: string, props: ({ ke
       t.set('createdBy', user)
     }
     stamp(t, user)
+    // made empty for certain areas: its first entries go there
+    const said = routed(doc).all
+    if (said && !props.length) meant.set(t, said)
     for (const p of props) addPropRaw(t, user, p.key, p)
   })
   return id
 }
+
+/**
+ * Where the first entries of something that has none yet are meant to go, as long as this device remembers:
+ * said when it was made, or chosen at its sign before anything was typed.
+ */
+const meant = new WeakMap<YThing, string[]>()
+export const meanAreas = (t: YThing, areas: string[]) => void (areas.length ? meant.set(t, [...new Set(areas)]) : meant.delete(t))
 
 export function liveThings(doc: Y.Doc, kind?: string): [string, YThing][] {
   const { things } = getRoots(doc)
@@ -171,13 +181,15 @@ export function areasOf(t: YThing | undefined): string[] {
 }
 /**
  * Where a new entry of an object goes: into every area the object is in already and whoever looks may write.
- * Nothing there yet: where it was said (`intoAreas`), else the area that is worked in.
+ * Nothing there yet: where it was said (`intoAreas`), else the areas that are worked in.
  */
 export function areasForNew(t: YThing): string[] {
   const doc = t.doc!, r = routed(doc)
   if (r.into) return [r.into]
   const there = areasOf(t).filter((a) => mayWrite(doc, a))
-  return there.length ? there : (r.all?.filter((a) => mayWrite(doc, a)).length ? r.all.filter((a) => mayWrite(doc, a)) : [workingArea(doc)])
+  if (there.length) return there
+  const said = (r.all ?? meant.get(t))?.filter((a) => mayWrite(doc, a))
+  return said?.length ? said : workingAreas(doc)
 }
 
 export function addPropRaw(t: YThing, user: string, key: string, init: PropInit = {}) {

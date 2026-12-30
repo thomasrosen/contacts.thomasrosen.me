@@ -1,6 +1,6 @@
 ---
 about: Areas in the graph: the frames, switching areas off and on, selecting several with the mouse and putting them into an area.
-words: area, areas, graph, frame, rectangle, select, mark, drag, hide, view options, Option key
+words: area, areas, graph, frame, rectangle, select, mark, drag, hide, view options, Option key, right click, new, create
 see: areas, area-entries
 ---
 # Areas in the Graph
@@ -18,6 +18,10 @@ In the search field under “View Options” > “Areas” every area can be swi
 Drag with the mouse on the background: a rectangle appears, and everybody in it is selected. With Shift or Command they are added to the selection. On release the menu for all of them opens, with “Add to Area” and “New Area”. On the phone: press and hold.
 
 It works the same in family trees and org charts. There you move the view with two fingers, the mouse wheel or the middle mouse button. On the map the mouse moves the map: there you drag the rectangle while holding Shift.
+
+## Creating something new
+
+A right click on the background opens the menu “Add”. If frames lie there, new people, organisations, events and places go to these areas. In family trees, org charts and on the map it is the area chosen in the search field.
 
 ## What does not work
 

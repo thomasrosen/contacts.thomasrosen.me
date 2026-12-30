@@ -1,3 +1,5 @@
+import { areasAsked } from '@/model/filter'
+import { AddItems } from '@/components/AddItems'
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
@@ -485,7 +487,8 @@ export default function WorldMap() {
     const box = el.getBoundingClientRect(), spot = thingsRef.current?.iconAt(point.x - box.left, point.y - box.top)
     if (spot) return { ids: spot.ids, top: spot.ids.length > 1 && stackMenu(areaId(areaAround([spot.at])), 0) }
     const at = mapRef.current?.unproject([point.x - box.left, point.y - box.top]), [l] = at ? sheetsAt(unfolded, [at.lng, at.lat]) : []
-    return l ? { ids: [], top: sheetMenu(l) } : null
+    // the bare map: something new, in the areas that are asked for
+    return { ids: [], top: l ? sheetMenu(l) : <AddItems into={areasAsked(doc, filter)} /> }
   }
   const sheetActions = (l: Laid, el?: HTMLElement) => ({ pdf: isPdf(l.m), lies: openSheets[l.m.id] ?? null, onPhoto: () => (setAsked(null), showPhoto(l.m.id, { from: el, list: [l.m.id] })), onLay: (lies: SheetLies | null) => void turnSheet(l, lies, el) })
   const sheetMenu = (l: Laid, el?: HTMLElement) => (

@@ -1,6 +1,6 @@
 import { AREA_COLORS, areaInfo, areasIn, changeArea, createArea, ownerOf, setMember, type AreaInfo } from '../../model/areas/list'
 import { areaIds, mayWrite } from '../../model/areas/rights'
-import { workingArea } from '../../model/areas/route'
+import { workingAreas } from '../../model/areas/route'
 import { MAIN, RIGHTS } from '../../model/areas/scope'
 import { addThingToArea, addToArea, areasOf, areasOfEntry, getThing, kindOf, mayLeaveArea, mayThingLeaveArea, propById, propsOf, takeOutOfArea, takeThingOutOfArea } from '../../model/ops'
 import { KIND } from '../../model/schema'
@@ -22,7 +22,7 @@ const told = (c: Context, a: AreaInfo) => ({
   kind: kindOfArea(c, a),
   color: a.color,
   yourRole: a.right,
-  ...(workingArea(c.doc) === a.id ? { newEntriesGoHere: true } : {}),
+  ...(workingAreas(c.doc).includes(a.id) ? { newEntriesGoHere: true } : {}),
   members: a.members.map((m) => ({ ...ref(c, m.person), role: m.right })),
 })
 const area = (c: Context, x: string, moderating = false): AreaInfo => {

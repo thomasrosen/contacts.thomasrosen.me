@@ -3,11 +3,12 @@ import * as Y from 'yjs'
 import { ACTIONS, runAction, type Context, type Library } from '@/api'
 import { createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
-import { areaOfEntry, scopeOfClient, workIn } from '@/model/areas/route'
+import { areaOfEntry, intoAreas, scopeOfClient, workIn, workingAreas } from '@/model/areas/route'
 import { MAIN } from '@/model/areas/scope'
 import { NotYours } from '@/model/areas/takeOut'
-import { addLink, addProp, addThingToArea, addToArea, areasOf, areasOfEntry, getThing, mayLeaveArea, mayThingLeaveArea, propById, propsOf, propValue, removeProp, setProp, takeOutOfArea, takeThingOutOfArea } from '@/model/ops'
+import { addLink, addProp, addThingToArea, addToArea, areasForNew, areasOf, areasOfEntry, createThing, getThing, meanAreas, mayLeaveArea, mayThingLeaveArea, propById, propsOf, propValue, removeProp, setProp, takeOutOfArea, takeThingOutOfArea } from '@/model/ops'
 import { addSource, sourcesOf } from '@/model/sources'
+import { KIND } from '@/model/schema'
 import { person, thing } from './book'
 
 /* An entry in several areas (src/model/areas/copies.ts): stored once in each, shown and changed as one. */
@@ -184,4 +185,45 @@ test('over the API: the areas of an entry, into a further one and out again, nev
   const back = await anna('take_out_of_area', { id: 'selma', area: choir })
   expect(back.changed.areas).toEqual([MAIN])
   await expect(anna('take_out_of_area', { id: 'selma', area: MAIN })).rejects.toThrow(/no other area/)
+})
+
+test('working in several areas: what is new is one entry in each of them', () => {
+  const { doc, choir } = book()
+  workIn(doc, [MAIN, choir])
+  expect(workingAreas(doc)).toEqual([MAIN, choir])
+  person(doc, 'Yuki Tanaka')
+  expect(areasOf(thing(doc, 'yuki')).sort()).toEqual([choir, MAIN].sort())
+  expect(values(doc, 'yuki', 'givenName')).toEqual(['Yuki'])
+  // an area that is not theirs to write in is left out
+  const max = seenIn(doc, [choir], 'max')
+  workIn(max, [MAIN, choir])
+  expect(workingAreas(max)).toEqual([choir])
+  workIn(doc, undefined)
+  expect(workingAreas(doc)).toEqual([MAIN])
+})
+
+test('something made empty for certain areas gets its first entries there, and that can still be changed', () => {
+  const { doc, choir } = book()
+  const family = createArea(doc, 'anna', { name: 'Familie' }, 'familie')
+  const id = intoAreas(doc, [choir], () => createThing(doc, 'anna', KIND.person)), t = thing(doc, id)
+  expect(areasOf(t)).toEqual([])
+  expect(areasForNew(t)).toEqual([choir])
+  // chosen at its sign before anything is typed
+  meanAreas(t, [choir, family])
+  addProp(doc, 'anna', t, 'givenName', { value: 'Nele' })
+  expect(areasOf(t).sort()).toEqual([choir, family].sort())
+  expect(values(doc, id, 'givenName')).toEqual(['Nele'])
+  // once it is somewhere, what is new follows where it is
+  meanAreas(t, [MAIN])
+  expect(areasForNew(t).sort()).toEqual([choir, family].sort())
+})
+
+test('a new connection goes where it is said, else where its two ends are', () => {
+  const { doc, choir } = book()
+  workIn(doc, choir)
+  person(doc, 'Yuki Tanaka')
+  const said = getThing(doc, intoAreas(doc, [choir], () => addLink(doc, 'anna', 'yuki', 'selma', 'knows')))!
+  expect(areasOf(said)).toEqual([choir])
+  const usual = getThing(doc, addLink(doc, 'anna', 'selma', 'yuki', 'knows'))!
+  expect(areasOf(usual).sort()).toEqual([choir, MAIN].sort())
 })

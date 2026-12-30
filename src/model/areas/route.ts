@@ -22,8 +22,8 @@ import { certOf, CLIENTS, OBJECTS, scopeOfRoot, SHELL } from './scope'
 type Route = {
   /** scope, and who looks → the client id this document writes it under */
   clients: Map<string, number>
-  /** where new entries go that are not told otherwise, if somebody chose; else where they are at home */
-  working?: string
+  /** where what is new goes that is not told otherwise, if somebody chose: one area or several; else where they are at home */
+  working?: string[]
   /** set while `intoArea` runs */
   into?: string
   /** set while `intoAreas` runs */
@@ -50,15 +50,23 @@ const whenRouted: ((doc: Y.Doc) => void)[] = []
 export const onRouted = (f: (doc: Y.Doc) => void) => void whenRouted.push(f)
 export const isRouted = (doc: Y.Doc) => routes.has(doc)
 
-/** The area new entries go to: the one that was chosen, else the first area for who may write there, else their own. */
-export function workingArea(doc: Y.Doc): string {
-  const chosen = routed(doc).working
+/**
+ * The areas what is new goes to, to each of them: those that were chosen, else the first area for who may write
+ * there, else their own.
+ */
+export function workingAreas(doc: Y.Doc): string[] {
   // what was chosen once may not be theirs to write in any more
-  return chosen && mayWrite(doc, chosen) ? chosen : homeArea(doc)
+  const chosen = routed(doc).working?.filter((a) => mayWrite(doc, a))
+  return chosen?.length ? chosen : [homeArea(doc)]
 }
-export function workIn(doc: Y.Doc, area: string | undefined) {
-  route(doc).working = area
+/** The first of them: where a write goes that can only be in one. */
+export const workingArea = (doc: Y.Doc) => workingAreas(doc)[0]
+export function workIn(doc: Y.Doc, areas: string | string[] | undefined) {
+  const all = typeof areas === 'string' ? [areas] : areas
+  route(doc).working = all?.length ? [...new Set(all)] : undefined
 }
+/** What `intoAreas` was told, while it runs. */
+export const saidAreas = (doc: Y.Doc) => routed(doc).all
 /** What is made new by `f` and is nowhere yet goes to these areas, to each of them. */
 export function intoAreas<T>(doc: Y.Doc, areas: string[], f: () => T): T {
   const r = route(doc), before = r.all

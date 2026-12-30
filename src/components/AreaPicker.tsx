@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type * as Y from 'yjs'
 import { Plus } from '@/components/icons'
 import { areaName } from '@/model/areaNames'
@@ -10,7 +11,7 @@ import { cn } from '@/lib/utils'
 import { areasIn } from '@/model/areas/list'
 import { mayWrite } from '@/model/areas/rights'
 import { NotYours } from '@/model/areas/takeOut'
-import { addThingToArea, addToArea, areasOf, areasOfEntry, displayName, getThing, mayTakeOutOf, mayTakeThingOutOf, takeOutOfArea, takeThingOutOfArea } from '@/model/ops'
+import { addThingToArea, addToArea, areasForNew, areasOf, areasOfEntry, displayName, meanAreas, getThing, mayTakeOutOf, mayTakeThingOutOf, takeOutOfArea, takeThingOutOfArea } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
 import { openAreas } from './Areas'
 import { AreaSign } from './AreaSign'
@@ -101,15 +102,21 @@ export function EntryAreas({ prop, className }: { prop: YProp | undefined; class
 }
 
 /** The areas of everything that is entered about somebody or something. */
-export function ThingAreas({ thing, size = 'md', className }: { thing: YThing; size?: 'sm' | 'md'; className?: string }) {
-  const { doc, user } = useApp()
+export function ThingAreas({ thing, about, size = 'md', className }: { thing: YThing | undefined; /** what it is, where it has no name of its own: a connection, a fact */ about?: string; size?: 'sm' | 'md'; className?: string }) {
+  const { doc, user } = useApp(), [, again] = useState(0)
+  if (!thing) return null
+  // nothing entered yet: where its first entries will go, which can still be changed
+  if (!areasOf(thing).length && !thing.get('deletedAt')) {
+    const next = areasForNew(thing), mean = (areas: string[]) => (meanAreas(thing, areas), again((n) => n + 1))
+    return <AreaPicker areas={next} add={(area) => mean([...next, area])} takeOut={(area) => mean(next.filter((a) => a !== area))} mayTakeOut={() => true} about={tr('areas.pick-new')} size={size} className={className} />
+  }
   return (
     <AreaPicker
       areas={areasOf(thing)}
       add={(area) => addThingToArea(doc as Y.Doc, user, thing, area)}
       takeOut={(area) => takeThingOutOfArea(doc as Y.Doc, user, thing, area)}
       mayTakeOut={(area) => mayTakeThingOutOf(thing, area)}
-      about={tr('areas.pick-all', { name: displayName(thing) })}
+      about={about ?? tr('areas.pick-all', { name: displayName(thing) })}
       size={size}
       className={className}
     />

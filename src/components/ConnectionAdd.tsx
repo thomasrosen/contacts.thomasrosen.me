@@ -1,3 +1,4 @@
+import { intoAreas } from '@/model/areas/route'
 import { tr } from '@/i18n'
 import { PickRow } from '@/components/ListRow'
 import { Plus } from '@/components/icons'
@@ -7,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { thingRank } from '@/model/fuzzy'
-import { categoryFits, categoryOf, catSentence, collator, defaultDir, displayName, type EndKind, endKindOf, fitDir, getThing, joinPair, kindOf, linksBetween, liveThings, val } from '@/model/ops'
+import { areasOf, categoryFits, categoryOf, catSentence, collator, defaultDir, displayName, type EndKind, endKindOf, fitDir, getThing, joinPair, kindOf, linksBetween, liveThings, val } from '@/model/ops'
 import { usualCategory } from '@/model/orgTree'
 import { KIND, type Direction } from '@/model/schema'
 import { Segmented } from './calendar/segmented'
@@ -92,6 +93,8 @@ function AddForm({ ends, description, onClose }: Props & { onClose: () => void }
     if (other.kind === 'org') return now.kind === 'org' ? tr('connectionAdd.about-any', { name: other.name }) : tr('connectionAdd.about-org', { name: other.name })
     return now.kind === 'org' ? tr('connectionAdd.about-person', { name: other.name }) : tr('connectionAdd.about-any', { name: other.name })
   }
+  // somebody new is made where the one they are connected with is
+  const near = areasOf(other.id ? getThing(doc, other.id) : undefined)
   const text = description ?? about()
   const end = (s: typeof a) => s.name && <span className="max-w-2/5 min-w-0 text-muted-foreground wrap-break-word">{s.name}</span>
 
@@ -124,7 +127,7 @@ function AddForm({ ends, description, onClose }: Props & { onClose: () => void }
       <Input key={now.i} autoFocus placeholder={SEARCH[now.kind]} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="-mx-2 max-h-64 overflow-y-auto">
         {name && !exact && (
-          <PickRow onClick={() => pick(createNamed(doc, user, now.kind === 'org' ? KIND.org : KIND.person, name), true)}>
+          <PickRow onClick={() => pick(intoAreas(doc, near, () => createNamed(doc, user, now.kind === 'org' ? KIND.org : KIND.person, name)), true)}>
             <span className={cn('flex size-7 shrink-0 items-center justify-center', now.kind === 'org' ? 'rounded-[22%]' : 'rounded-full', appleGreen)}>
               <Plus className="size-4" />
             </span>
