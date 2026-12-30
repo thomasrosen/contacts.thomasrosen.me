@@ -15,14 +15,14 @@ import { viewerOf } from '@/model/areas/rights'
 import { MAIN, RIGHTS, type Right } from '@/model/areas/scope'
 import { docTitle } from '@/model/documents'
 import { knownMedia } from '@/model/mediaStore'
-import { areasOf, countByKind, displayName, getThing, liveThings, propValue } from '@/model/ops'
-import { entryOf, type Entry } from '@/model/picks'
+import { areasOf, countByKind, displayName, getThing, linksInto, liveThings, propValue } from '@/model/ops'
+import { entryOf } from '@/model/picks'
 import { KIND } from '@/model/schema'
 import type { AllWay } from '@/model/areas/all'
 import { useAccounts } from './Accounts'
 import { AreaAll, AreaAllRows, allTitle } from './AreaAll'
 import { AreaName, RightIcon } from './AreaLine'
-import { putIntoArea } from './AreaPicker'
+import { putIntoArea, type Into } from './AreaPicker'
 import { AreaSign } from './AreaSign'
 import { Notice } from './Notice'
 import { CopyRow } from './CopyRow'
@@ -56,8 +56,6 @@ function Role({ right, className }: { right: Right; className?: string }) {
 }
 
 /** What an area is called: its name, or the words the app has for the first one and for one's own. */
-/** What a new area gets right away: things, photos and files by their id, and single entries. */
-type Into = { ids?: string[]; files?: string[]; entries?: Entry[] }
 /** `page`: an area (its id), 'new', or nothing for the list. */
 const useOpen = create<{ open: boolean; page?: string; add?: Into }>(() => ({ open: false }))
 export const openAreas = (page?: string, add?: Into) => useOpen.setState({ open: true, page, add })
@@ -142,7 +140,7 @@ function Members({ members, fixed, give }: { members: Member[]; /** whose role s
   )
 }
 
-function NewArea({ add: { ids = [], files = [], entries = [] } = {}, onDone }: { add?: Into; onDone: (id: string) => void }) {
+function NewArea({ add: { ids = [], files = [], entries = [], links } = {}, onDone }: { add?: Into; onDone: (id: string) => void }) {
   const { doc, user } = useApp(), used = areasIn(doc).map((a) => a.color)
   const [names, setNames] = useState<{ texts: Record<string, string>; main: string }>({ texts: {}, main: '' })
   const [color, setColor] = useState(() => [...AREA_COLORS].sort((a, b) => used.filter((c) => c === a).length - used.filter((c) => c === b).length)[0])
@@ -150,15 +148,15 @@ function NewArea({ add: { ids = [], files = [], entries = [] } = {}, onDone }: {
   const [others, setOthers] = useState<Member[]>([])
   const give = (person: string, right: Right | undefined) => setOthers((o) => [...o.filter((m) => m.person !== person), ...(right ? [{ person, right }] : [])])
   const members: Member[] = [{ person: user, right: 'moderate' }, ...others]
-  const things = ids.filter((id) => getThing(doc, id)), values = entries.flatMap((e) => entryOf(doc, e) ?? []).map(propValue)
+  const things = ids.filter((id) => getThing(doc, id)), along = links ? linksInto(doc, things)('').length : 0, values = entries.flatMap((e) => entryOf(doc, e) ?? []).map(propValue)
   const create = () =>
     doc.transact(() => {
       const id = createArea(doc, user, { names: names.texts, lang: names.main, color })
       for (const m of others) setMember(doc, id, m.person, m.right)
-      void putIntoArea(doc, user, id, { ids: things, files, entries }).catch(() => sayNote('failed'))
+      void putIntoArea(doc, user, id, { ids: things, files, entries, links }).catch(() => sayNote('failed'))
       onDone(id)
     })
-  const with_ = [things.length > 3 ? countByKind(doc, things) : things.map((x) => displayName(getThing(doc, x))).join(', '), values.slice(0, 3).join(', ') + (values.length > 3 ? ' …' : ''), files.length === 1 && knownMedia(files[0]) ? docTitle(knownMedia(files[0])!) : files.length ? tr('screenDrop.n-files', { n: files.length }) : ''].filter(Boolean).join(', ')
+  const with_ = [things.length > 3 ? countByKind(doc, things) : things.map((x) => displayName(getThing(doc, x))).join(', '), values.slice(0, 3).join(', ') + (values.length > 3 ? ' …' : ''), files.length === 1 && knownMedia(files[0]) ? docTitle(knownMedia(files[0])!) : files.length ? tr('screenDrop.n-files', { n: files.length }) : '', along && tr('common.n-connections', { n: along })].filter(Boolean).join(', ')
   return (
     <>
       <AreaForm names={names.texts} color={color} placeholder={areaName(doc, { id: '', name: '', members }, user)} onNames={(texts, main) => (setNames({ texts, main }), texts[main] ?? '')} onColor={setColor} />

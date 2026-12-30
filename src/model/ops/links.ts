@@ -6,7 +6,7 @@ import { copySources } from '../sources'
 import { UNSET_CATEGORY, endKindOf, fittingCategories, categoryOf, defaultDir, categoryFits, type CategoryInfo } from './categories'
 import { nickOf } from './people'
 import { intoAreas, isRouted, routed, saidAreas } from '../areas/route'
-import { areasOf, val, kindOf, isDeleted, createThing, isDateKey, dateOf, propsOf, dateVal, setDate, setVal, addProp, DATE_LABELS, propValue, setProp, getThing, displayName, collator, liveThings, type PropInit } from './things'
+import { areasOf, areasOfName, mayThingLeaveArea, takeThingOutOfArea, val, kindOf, isDeleted, createThing, isDateKey, dateOf, propsOf, dateVal, setDate, setVal, addProp, DATE_LABELS, propValue, setProp, getThing, displayName, collator, liveThings, type PropInit } from './things'
 
 // ---------------------------------------------------------------- links (connections)
 
@@ -202,8 +202,12 @@ function whileWriting<T>(doc: Y.Doc, name: string, fn: () => T): T {
   return value
 }
 
-/** Ends and category of a link are alive. */
-const linkAlive = (things: Y.Map<YThing>, l: Link) => !isDeleted(things.get(l.from)) && !isDeleted(things.get(l.to)) && (l.category === UNSET_CATEGORY || !isDeleted(things.get(l.category)))
+/** Ends and category of a link are alive. A category whoever looks has nothing of is there all the same: they see that there is a connection, not which (`categoryOf`). */
+const linkAlive = (things: Y.Map<YThing>, l: Link) => {
+  if (isDeleted(things.get(l.from)) || isDeleted(things.get(l.to))) return false
+  const c = things.get(l.category)
+  return l.category === UNSET_CATEGORY || (!!c && !c.get('deletedAt'))
+}
 
 /** Links whose ends and category are alive. */
 export function liveLinks(doc: Y.Doc): Link[] {
@@ -237,6 +241,33 @@ export function linksOf(doc: Y.Doc, id: string): Link[] {
   }
   return out
 }
+
+// ---------------------------------------------------------------- connections in areas
+
+/**
+ * The connections that go along when these are put into an area: those between them, and those to whoever's name is
+ * there already. A connection is of use only where both its ends are. Without those that are in the area.
+ * Gives a function to ask for one area after the other; `''` is one that is still empty.
+ */
+export function linksInto(doc: Y.Doc, ids: string[]): (area: string) => Link[] {
+  const these = new Set(ids), some = ids.length === 1 ? linksOf(doc, ids[0]) : liveLinks(doc).filter((l) => these.has(l.from) || these.has(l.to))
+  const all = some.map((l) => {
+    const other = [l.from, l.to].find((x) => !these.has(x)), t = other && getThing(doc, other)
+    return { l, in: areasOf(l.t), with: t ? areasOfName(t) : undefined }
+  })
+  return (area) => all.filter((x) => !x.in.includes(area) && (!x.with || x.with.includes(area))).map((x) => x.l)
+}
+/** An object out of an area, and with it its connections there: they would lead to nobody. One that is nowhere else stays, as does what whoever looks may not take out. */
+export function takeOutWithLinks(doc: Y.Doc, user: string, id: string, area: string) {
+  const t = getThing(doc, id)
+  if (!t) return
+  const links = linksLeaving(doc, id, area)
+  doc.transact(() => {
+    takeThingOutOfArea(doc, user, t, area)
+    for (const l of links) takeThingOutOfArea(doc, user, l.t, area)
+  })
+}
+export const linksLeaving = (doc: Y.Doc, id: string, area: string) => linksOf(doc, id).filter((l) => mayThingLeaveArea(l.t, area))
 
 /** Direction of a link as seen from one of its ends. */
 export function dirFor(l: Link, viewer: string): 'out' | 'in' | 'both' {

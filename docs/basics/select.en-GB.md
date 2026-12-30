@@ -41,5 +41,5 @@ Command or Ctrl and A in a document or a text field marks all of its text. Copie
 
 - Copying or pasting selected objects
 - Deleting several at once or taking them out of an area
-- Selecting connections: they do not go along into an area by themselves
+- Selecting single connections. They go into an area along with the people, see [Connections in Areas](help:area-links)
 - A rectangle in the week and day view of the calendar. A click with Command or Ctrl works there

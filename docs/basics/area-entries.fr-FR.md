@@ -2,7 +2,7 @@
 about: Dans quels espaces se trouve une saisie : le carré à côté d’elle, la mettre dans un autre espace ou l’en retirer, où vont les nouveautés.
 words: espace, espaces, carré, signe, couleur, plusieurs espaces, partager, retirer, ajouter, saisie, deux fois, les nouveautés vont dans, événement, lieu, fait, relation, catégorie
 tools: get_areas_of, add_to_area, take_out_of_area
-see: areas, area-files, area-graph, ai
+see: areas, area-files, area-graph, area-links, ai
 ---
 # Saisies dans les espaces
 
@@ -14,7 +14,7 @@ Ce que sont les [espaces](help:areas) et qui peut y faire quoi est expliqué là
 - Qui voit plusieurs espaces d’une saisie la voit une fois, et une modification vaut dans tous. Qui n’en voit qu’un ne la modifie que là. Les autres la voient alors deux fois.
 - Un seul numéro de téléphone dans un espace où le nom ne figure pas y montre la personne sans nom.
 - Qui n’est que dans un espace ne voit pas de carrés.
-- Plusieurs à la fois : sélectionne des personnes. Leur menu propose « Ajouter à un espace » avec tous les espaces et « Nouvel espace ». Comment le faire à la souris : [Espaces dans le graphe](help:area-graph).
+- Plusieurs à la fois : sélectionne des personnes. Leur menu propose « Ajouter à un espace » avec tous les espaces et « Nouvel espace ». Comment le faire à la souris : [Espaces dans le graphe](help:area-graph). Ce que deviennent les relations : [Relations dans les espaces](help:area-links).
 
 Une IA demande avec `get_areas_of` où se trouve quelque chose et le change avec `add_to_area` et `take_out_of_area` : sans `field` pour tout ce qui est saisi à ce sujet, avec `field` pour une saisie.
 

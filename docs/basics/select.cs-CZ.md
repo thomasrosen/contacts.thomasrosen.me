@@ -41,5 +41,5 @@ Command nebo Ctrl a A v dokumentu nebo textovém poli označí celý jeho text. 
 
 - Kopírovat nebo vkládat vybrané objekty
 - Smazat několik najednou nebo je vyjmout z oblasti
-- Vybrat vazby: samy do oblasti nejdou
+- Vybrat jednotlivé vazby. Do oblasti jdou spolu s osobami, viz [Vazby v oblastech](help:area-links)
 - Obdélník v týdenním a denním zobrazení kalendáře. Tam funguje kliknutí s Command nebo Ctrl
