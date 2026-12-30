@@ -45,6 +45,7 @@ import { COLORS, followDark, mapStyle, placeData, setLook } from './mapStyle'
 import { unfold, wellSeen } from './mapSheets'
 import { mapCircle } from './mapCircle'
 import { goesOn, mapGestures } from './mapGestures'
+import { NEEDLE_HEIGHT } from './signDraw'
 import { mapThings, picksOfItem, picksOfSpot, type MapItem, type Spot } from './mapThings'
 import { heldBy, useAllPicks } from './picks'
 import { showPhoto } from './photo/open'
@@ -441,6 +442,26 @@ export default function WorldMap() {
       window.removeEventListener('keydown', onKey)
     }
   }, [placing])
+
+  // what was opened stands where the panel or the sheet is now: the map moves just so far that its needle is seen
+  const sheetSnap = useUi((x) => x.sheetSnap)
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready || selection.kind === 'none' || (compact && sheetSnap !== 'half')) return
+    const { clientWidth: w, clientHeight: h } = map.getContainer(), free = room()
+    const [left, right] = [free.left + (map.getPadding().left ?? 0) + 34, w - free.right - (compact ? 4 * free.left : 0) - 34], [top, bottom] = [free.top + NEEDLE_HEIGHT, h - free.bottom - 24]
+    const open = all.current.flatMap((x) => {
+      if (!(x.k === 'spot' ? x.s.selected : x.k === 'people' && x.p.key === selectedKey)) return []
+      const { x: px, y: py } = map.project(x.at)
+      return px >= 0 && px <= w && py >= 0 && py <= h ? [{ at: x.at, px, py, to: [Math.min(right, Math.max(left, px)), Math.min(bottom, Math.max(top, py))] }] : []
+    })
+    const far = ({ px, py, to }: (typeof open)[number]) => Math.hypot(to[0] - px, to[1] - py)
+    const nearest = open.sort((a, b) => far(a) - far(b))[0]
+    if (!nearest || far(nearest) < 1 || map.isMoving()) return
+    const middle = map.project(map.getCenter())
+    map.easeTo({ center: nearest.at, offset: [nearest.to[0] - middle.x, nearest.to[1] - middle.y], duration: 450, essential: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [marked, sheetSnap, compact, ready])
 
   // a small place map was tapped: look where it looked
   useEffect(() => {

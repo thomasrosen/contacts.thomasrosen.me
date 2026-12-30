@@ -37,7 +37,8 @@ export function useEditing(id: string) {
 export function startEditing(id: string, wide: boolean) {
   fresh.set(id, false)
   const ui = useUi.getState()
-  if (!wide) return ui.set({ editThing: id })
+  // on the phone all of the sheet: the keyboard takes half of the screen
+  if (!wide) return ui.set({ editThing: id, sheetSnap: 'full' })
   const page = pageIs(id) ? ui.page! : { kind: 'things' as const, ids: [id] }
   ui.set({ page, history: [], ahead: [], editThing: id })
   ui.navigate(page)

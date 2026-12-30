@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.16.0
+  summary:
+    de-DE: Auf dem Handy geht eine Seite auf der Karte erst halb auf, damit die Nadel zu sehen bleibt.
+    en-GB: On the phone a page opens only half on the map, so the pin stays in view.
+    cs-CZ: Na telefonu se stránka na mapě otevře nejdřív jen do půlky, aby byl špendlík vidět.
+    es-ES: En el móvil, una página se abre primero solo a medias sobre el mapa, para que se siga viendo el alfiler.
+    fr-FR: Sur le téléphone, une page ne s’ouvre d’abord qu’à moitié sur la carte, pour que l’épingle reste visible.
+    it-IT: Sul telefono una pagina sulla mappa si apre prima solo a metà, così lo spillo resta visibile.
+  changes:
+    - area: map
+      text:
+        de-DE: Läge die Nadel unter der Seite oder den Knöpfen, rückt die Karte sie ins Freie, auch am Computer.
+        en-GB: If the pin would lie under the page or the buttons, the map moves it into view, on a computer too.
+        cs-CZ: Kdyby špendlík ležel pod stránkou nebo tlačítky, mapa ho posune do volna, i na počítači.
+        es-ES: Si el alfiler quedara debajo de la página o de los botones, el mapa lo mueve a la vista, también en el ordenador.
+        fr-FR: Si l’épingle se trouvait sous la page ou les boutons, la carte la déplace pour la montrer, aussi sur ordinateur.
+        it-IT: Se lo spillo finisse sotto la pagina o i pulsanti, la mappa lo sposta in vista, anche sul computer.
+    - area: map
+      text:
+        de-DE: Bilder von Organisationen füllen ihr Zeichen auf der Karte aus. Ihre Nadel geht weicher in die Spitze über.
+        en-GB: Pictures of organisations fill their sign on the map. Their pin runs more softly into its tip.
+        cs-CZ: Obrázky organizací vyplňují svou značku na mapě. Jejich špendlík přechází do hrotu měkčeji.
+        es-ES: Las imágenes de las organizaciones llenan su signo en el mapa. Su alfiler pasa con más suavidad a la punta.
+        fr-FR: Les images des organisations remplissent leur signe sur la carte. Leur épingle passe plus doucement à la pointe.
+        it-IT: Le immagini delle organizzazioni riempiono il loro segno sulla mappa. Il loro spillo sfuma più dolcemente nella punta.
+
 - version: 2.15.2
   summary:
     de-DE: Scrollen zoomt die Karte wieder, mit dem Mausrad und mit zwei Fingern auf dem Trackpad.

@@ -104,8 +104,11 @@ export function needlePath(org: boolean, k = 1): string {
   const end = (side: 1 | -1) => ({ near: p(side * 0.02, tip - 0.012), low: p(side * 0.045, tip - 0.055) })
   const r = end(1), l = end(-1), point = `${r.near}Q${p(0, tip + 0.004)} ${l.near}`
   if (org) {
-    const c = CORNER, x = 0.19
-    return `M${p(x, 0.5)}C${p(x - 0.09, 0.5)} ${r.low} ${point}C${l.low} ${p(0.09 - x, 0.5)} ${p(-x, 0.5)}L${p(c - 0.5, 0.5)}A${n(c * k)} ${n(c * k)} 0 0 1 ${p(-0.5, 0.5 - c)}L${p(-0.5, c - 0.5)}A${n(c * k)} ${n(c * k)} 0 0 1 ${p(c - 0.5, -0.5)}L${p(0.5 - c, -0.5)}A${n(c * k)} ${n(c * k)} 0 0 1 ${p(0.5, c - 0.5)}L${p(0.5, 0.5 - c)}A${n(c * k)} ${n(c * k)} 0 0 1 ${p(0.5 - c, 0.5)}Z`
+    // the square softly runs out into the point: its bottom hangs a little (`slope`), as with the round one
+    const c = CORNER + 0.04, x = 0.2, y = 0.498, slope = 0.18, on = 0.11, back = 0.18, round = 0.5 - c * 0.3925, arc = `A${n(c * k)} ${n(c * k)} 0 0 1`
+    const down = (side: 1 | -1) => ({ start: p(side * 0.5, 0.5 - c), corner: p(side * 0.5, round), before: p(side * (x + back), y - back * slope), at: p(side * x, y), after: p(side * (x - on), y + on * slope) })
+    const a = down(1), b = down(-1)
+    return `M${a.start}C${a.corner} ${a.before} ${a.at}C${a.after} ${r.low} ${point}C${l.low} ${b.after} ${b.at}C${b.before} ${b.corner} ${b.start}L${p(-0.5, c - 0.5)}${arc} ${p(c - 0.5, -0.5)}L${p(0.5 - c, -0.5)}${arc} ${p(0.5, c - 0.5)}Z`
   }
   // it leaves the circle along its edge, so there is no corner
   const a = 0.4, x = Math.sin(a) / 2, y = Math.cos(a) / 2, on = 0.11

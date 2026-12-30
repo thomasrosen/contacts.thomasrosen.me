@@ -73,6 +73,9 @@ export const opensBeside = (v: MainView) => isDrawing(v) || v === 'documents'
 /** What can be a page of its own; everything else is only edited in the panel. */
 export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'places', 'topic', 'orgCategory', 'adr', 'lang', 'help'].includes(s.kind))
 
+/** What stands on the map as a needle while it is open. */
+const NEEDLED: Selection['kind'][] = ['things', 'place', 'adr']
+
 /** Where something opens, by its kind. */
 export const selectionOf = (kind: string, id: string): Selection =>
   kind === KIND.topic ? { kind: 'topic', id } : kind === KIND.event ? { kind: 'event', id } : kind === KIND.place ? { kind: 'place', id } : kind === KIND.orgCategory ? { kind: 'orgCategory', id } : { kind: 'things', ids: [id] }
@@ -475,7 +478,7 @@ export const useUi = create<UiState>()(
         set({ page: now(u.page), history: u.history.map(now), ahead: u.ahead.map(now), past: steps(u.past), future: steps(u.future) })
       },
       navigate: (s) => {
-        const { history, ahead, sheetSnap } = get()
+        const { history, ahead, sheetSnap, mainView, editThing } = get()
         if (s.kind === 'none') return set({ history: [], ahead: [], dir: -1, editThing: '' })
         const key = selectionKey(s)
         const cur = history[history.length - 1]
@@ -487,8 +490,8 @@ export const useUi = create<UiState>()(
           history: [...history, s].slice(-MAX_HISTORY),
           ahead: [],
           dir: 1,
-          // a closed sheet opens fully; a pulled-down one comes half up to show what was tapped
-          sheetSnap: !history.length ? 'full' : sheetSnap === 'peek' ? 'half' : sheetSnap,
+          // a closed sheet opens fully, but only half up over a needle on the map; a pulled-down one comes half up to show what was tapped
+          sheetSnap: !history.length ? (mainView === 'map' && !editThing && NEEDLED.includes(s.kind) ? 'half' : 'full') : sheetSnap === 'peek' ? 'half' : sheetSnap,
         })
       },
       replace: (s) => {
