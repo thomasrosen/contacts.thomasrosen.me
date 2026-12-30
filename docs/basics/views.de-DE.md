@@ -1,7 +1,7 @@
 ---
 about: Welche Ansichten es gibt, was Adressbuch, Raster und Graph zeigen und wo sich etwas öffnet.
 words: Ansicht, Raster, Grid, Kacheln, Icons, Liste, Seitenleiste, Adressbuch, Graph, Menü, Vorschau, Arten, ausblenden, einklappen
-see: search, documents, stacks, area-graph
+see: search, documents, stacks, graph
 ---
 # Ansichten
 
@@ -22,7 +22,7 @@ Auf dem Handy öffnet sich alles als Seite über der Ansicht.
 - Im Raster klappt ein Klick auf eine Überschrift diese Art ein
 - In der Liste stehen zuerst die Kontakte, darunter alles andere
 - Fotos und Dateien öffnen sich immer groß, ein Fakt in einem kleinen Fenster
-- Im Graphen sind Orte, Termine und Dateien erst zu sehen, wenn du sie einschaltest
+- Im [Graphen](help:graph) ist außer Personen und Organisationen alles erst zu sehen, wenn du es einschaltest
 
 ## Was nicht geht
 

@@ -1,7 +1,7 @@
 ---
 about: Which views there are, what Address Book, Grid and Graph show, and where things open.
 words: view, grid, tiles, icons, list, sidebar, address book, graph, menu, preview, kinds, hide, fold
-see: search, documents, stacks, area-graph
+see: search, documents, stacks, graph
 ---
 # Views
 
@@ -22,7 +22,7 @@ On a phone everything opens as a page above the view.
 - In the Grid a click on a heading folds that kind
 - The list shows contacts first, everything else below
 - Photos and files always open large, a fact in a small window
-- In the Graph, places, events and files only show once you switch them on
+- In the [Graph](help:graph), everything but people and organisations only shows once you switch it on
 
 ## What does not work
 

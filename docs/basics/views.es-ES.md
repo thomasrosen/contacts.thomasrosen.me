@@ -1,7 +1,7 @@
 ---
 about: Qué vistas hay, qué muestran Agenda, Cuadrícula y Grafo y dónde se abre cada cosa.
 words: vista, cuadrícula, mosaicos, iconos, lista, barra lateral, agenda, grafo, menú, vista previa, tipos, ocultar, plegar
-see: search, documents, stacks, area-graph
+see: search, documents, stacks, graph
 ---
 # Vistas
 
@@ -22,7 +22,7 @@ En el móvil todo se abre como página sobre la vista.
 - En la Cuadrícula, un clic en un título pliega ese tipo
 - En la lista van primero los contactos y debajo todo lo demás
 - Las fotos y los archivos se abren siempre en grande, un hecho en una ventana pequeña
-- En el Grafo, lugares, eventos y archivos solo se ven al activarlos
+- En el [Grafo](help:graph), todo salvo personas y organizaciones solo se ve al activarlo
 
 ## Lo que no se puede
 

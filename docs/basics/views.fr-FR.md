@@ -1,7 +1,7 @@
 ---
 about: Quelles vues existent, ce que montrent Carnet d’adresses, Grille et Graphe, et où les choses s’ouvrent.
 words: vue, grille, vignettes, icônes, liste, barre latérale, carnet d’adresses, graphe, menu, aperçu, types, masquer, replier
-see: search, documents, stacks, area-graph
+see: search, documents, stacks, graph
 ---
 # Vues
 
@@ -22,7 +22,7 @@ Sur le téléphone, tout s’ouvre comme une page au-dessus de la vue.
 - Dans la Grille, un clic sur un titre replie ce type
 - Dans la liste, les contacts viennent d’abord, tout le reste en dessous
 - Les photos et les fichiers s’ouvrent toujours en grand, un fait dans une petite fenêtre
-- Dans le Graphe, lieux, événements et fichiers n’apparaissent qu’une fois activés
+- Dans le [Graphe](help:graph), tout sauf les personnes et les organisations n’apparaît qu’une fois activé
 
 ## Ce qui ne marche pas
 

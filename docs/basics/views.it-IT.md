@@ -1,7 +1,7 @@
 ---
 about: Quali viste ci sono, cosa mostrano Rubrica, Griglia e Grafo e dove si apre ogni cosa.
 words: vista, griglia, riquadri, icone, elenco, barra laterale, rubrica, grafo, menu, anteprima, tipi, nascondere, comprimere
-see: search, documents, stacks, area-graph
+see: search, documents, stacks, graph
 ---
 # Viste
 
@@ -22,7 +22,7 @@ Sul telefono tutto si apre come pagina sopra la vista.
 - Nella Griglia un clic su un titolo comprime quel tipo
 - Nell’elenco vengono prima i contatti, sotto tutto il resto
 - Foto e file si aprono sempre in grande, un fatto in una piccola finestra
-- Nel Grafo luoghi, eventi e file si vedono solo dopo averli attivati
+- Nel [Grafo](help:graph) tutto, tranne persone e organizzazioni, si vede solo dopo averlo attivato
 
 ## Cosa non si può
 
