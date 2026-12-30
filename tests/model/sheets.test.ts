@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { asShown, asStored, onlyFound, type Media, type Sheet } from '@/model/media'
 import { align } from '@/model/sheetAlign'
 import { mapArea } from '@/model/sheetCut'
+import { drawTile, type Picture } from '@/model/sheetDraw'
 import { apply, fitOf, fromWorld, matrixFor, onSheet, outlineOf, toWorld, type LngLat, type XY } from '@/model/sheetFit'
 import { sheetsAt, laid } from '@/model/sheetLaid'
 import { matchNames, SURE, type Named } from '@/model/sheetMatch'
@@ -200,5 +201,38 @@ describe('Der Ausschnitt eines Kartenbilds', () => {
 
   it('ist das ganze Bild, wenn nichts anderes darauf ist', () => {
     expect(mapArea(photo(null), one, names).map((c) => c.map(Math.round))).toEqual([[0, 0], [W, 0], [W, H], [0, H]])
+  })
+})
+
+describe('Eine Kachel eines Kartenbilds', () => {
+  /** Remembers the outline that is filled, and how far its shadow is from it. */
+  class Canvas {
+    static outlines: { xs: number[]; offset: number }[] = []
+    xs: number[] = []
+    getContext() {
+      const own = {
+        beginPath: () => (this.xs = []),
+        moveTo: (x: number) => this.xs.push(x),
+        lineTo: (x: number) => this.xs.push(x),
+        fill: () => Canvas.outlines.push({ xs: this.xs, offset: (ctx as unknown as { shadowOffsetX: number }).shadowOffsetX }),
+      }
+      const ctx: object = new Proxy(own, { get: (o, k) => Reflect.get(o, k) ?? (() => {}) })
+      return ctx
+    }
+    transferToImageBitmap = () => ({})
+  }
+  // more than about four tiles wide, the outline itself was seen too, and with it what is around the map
+  it.each([11, 13, 15, 17])('zeigt auch nah nur die Karte (Zoom %i)', async (z) => {
+    vi.stubGlobal('OffscreenCanvas', Canvas)
+    Canvas.outlines = []
+    const fit = fitOf({ points: [{ x: 0, y: 0, at: [13.2, 52.6] }, { x: 100, y: 0, at: [13.6, 52.6] }, { x: 0, y: 100, at: [13.2, 52.4] }], area: [[10, 10], [90, 10], [90, 90], [10, 90]] }, 1.5)!
+    const picture = { w: 300, h: 200, use: async (_, __, draw) => draw({ w: 300, h: 200, parts: [] }), close: () => {} } as Picture
+    const n = 2 ** z, left = Math.floor(fit.box[0] * n), size = 256
+    await drawTile(picture, fit, z, left, Math.floor(((fit.box[1] + fit.box[3]) / 2) * n), size)
+    vi.unstubAllGlobals()
+    const [{ xs, offset }] = Canvas.outlines
+    expect(Math.max(...xs)).toBeLessThan(0)
+    // the shadow is where the map is
+    expect(Math.min(...xs) + offset).toBeCloseTo((fit.box[0] * n - left) * size, 3)
   })
 })
