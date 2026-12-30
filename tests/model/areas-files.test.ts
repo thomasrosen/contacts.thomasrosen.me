@@ -7,7 +7,10 @@ import { intoArea, intoAreas, workIn } from '@/model/areas/route'
 import { MAIN, ownAreaId } from '@/model/areas/scope'
 import { ACTIONS, runAction, type Context, type Library } from '@/api'
 import { applyPatch, type Media, type MediaPatch } from '@/model/media'
-import { addProp, pairKey, propsOf, setVal } from '@/model/ops'
+import { addProp, createThing, pairKey, propsOf, setVal } from '@/model/ops'
+import { createFact } from '@/model/facts'
+import { togetherAnchors } from '@/model/graphTogether'
+import { KIND } from '@/model/schema'
 import { addToEvent, createEvent } from '@/model/events'
 import { addAddress, createPlace, linkTo } from '@/model/places'
 import { person, thing } from './book'
@@ -213,4 +216,54 @@ test('the graph: events and places stand with who takes part and who is there', 
   // made out of somebody of the family, so it lies there
   expect(framed.frames!.of[framed.nodeIds.indexOf(e)]).toEqual([family])
   expect(framed.frames!.of[framed.nodeIds.indexOf(alone)]).toEqual([MAIN])
+})
+
+test('the graph: facts and things stand with everybody and everything they name', () => {
+  const { doc, family } = book()
+  const museum = createThing(doc, 'anna', KIND.topic, [{ key: 'label', value: 'Museum' }], 'museum')
+  const f = createFact(doc, 'anna', { text: 'Dort gibt es ein tolles Museum', about: ['laura', 'clara', museum] })
+  const m = { id: 'scan', name: 'Notiz.md', mime: 'text/markdown', links: [] as Media['links'], props: { noteOf: 'laura' }, createdBy: 'anna' } as unknown as Media
+
+  // not asked for: not there
+  expect(graphData(doc, EMPTY_FILTER, { cats: {} }).sideOf.size).toBe(0)
+  const g = graphData(doc, EMPTY_FILTER, { cats: {}, facts: true, topics: true }, [], [m], undefined, { named: () => [f, 'clara'] })
+  expect(Object.fromEntries(g.sideOf)).toEqual({ [museum]: 'topic', [f]: 'fact' })
+  // the fact hangs at whom it is about and at the thing; the thing only at the fact
+  for (const other of ['laura', 'clara', museum]) expect(g.pairs.get(pairKey(f, other))?.file).toBe(true)
+  expect(g.pairs.has(pairKey(museum, 'laura'))).toBe(false)
+  expect(g.label.name(f)).toBe('Dort gibt es ein tolles Museum')
+  expect(g.label.mark(f)).toBe(':chat')
+  expect(g.label.mark(museum)).toBe(':lightbulb')
+  // a note stands at what it is on, and at whom and what its text names
+  for (const other of ['laura', 'clara', f]) expect(g.pairs.get(pairKey('scan', other))?.file).toBe(true)
+  expect(g.label.name('scan')).toBe('Notiz')
+  // without the facts a thing hangs at whom it is named with
+  const only = graphData(doc, EMPTY_FILTER, { cats: {}, topics: true })
+  for (const other of ['laura', 'clara']) expect(only.pairs.get(pairKey(museum, other))?.file).toBe(true)
+  // with frames a fact stands where it was written: with those it is about
+  const framed = graphData(doc, EMPTY_FILTER, { cats: {}, facts: true }, [MAIN, family])
+  expect(framed.frames!.of[framed.nodeIds.indexOf(f)].length).toBeGreaterThan(0)
+})
+
+test('the graph: who went through something together stands closer, never more than by a connection', () => {
+  const { doc } = book()
+  const people = new Set(['laura', 'clara', 'selma'])
+  const photo = (id: string, on: string[], name = 'a.jpg') => ({ id, name, mime: name.endsWith('.jpg') ? 'image/jpeg' : 'text/markdown', links: on.map((thing) => ({ thing })), props: {}, createdBy: 'anna' }) as unknown as Media
+  expect(togetherAnchors(doc, people, [])).toEqual([])
+  // one photo counts little, many count more, a crowd does not count
+  const one = togetherAnchors(doc, people, [photo('1', ['laura', 'clara'])])
+  expect(one).toEqual([{ id: 'with:clara,laura', label: 'Oft zusammen', weight: 0.2, members: ['clara', 'laura'] }])
+  const many = togetherAnchors(doc, people, Array.from({ length: 200 }, (_, i) => photo(String(i), ['laura', 'clara'])))
+  expect(many[0].weight).toBe(1)
+  expect(togetherAnchors(doc, people, [photo('1', ['laura'])])).toEqual([])
+  // an event and a fact count, too, and the group is called like the event
+  const e = createEvent(doc, 'anna', { id: 'clara', role: 'guest' })
+  setVal(doc, 'anna', thing(doc, e), 'title', 'Chorprobe')
+  addToEvent(doc, 'anna', thing(doc, e), 'guest', 'selma')
+  createFact(doc, 'anna', { text: 'Dort gibt es ein tolles Museum', about: ['clara', 'selma'] })
+  const both = togetherAnchors(doc, people, [])
+  expect(both).toEqual([{ id: 'with:clara,selma', label: 'Chorprobe', weight: 0.65, members: ['clara', 'selma'] }])
+  // in the graph it is one more thing that pulls, and it can be switched off
+  expect(graphData(doc, EMPTY_FILTER, { cats: {} }).anchors.some((a) => a.id === 'with:clara,selma')).toBe(true)
+  expect(graphData(doc, EMPTY_FILTER, { cats: {}, together: false }).anchors.some((a) => a.id.startsWith('with:'))).toBe(false)
 })

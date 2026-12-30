@@ -10,7 +10,7 @@ import { addressMatchIds } from '@/model/addressSearch'
 import { personColor } from '@/model/colors'
 import { filterActive } from '@/model/filter'
 import { usedCategories } from '@/model/filterChoices'
-import { addressTypeOf, isPassing, propsOf, docStamp, kindOf, pairKey, VISIBLE_KEYS } from '@/model/ops'
+import { addressTypeOf, isPassing, propsOf, docStamp, kindOf, pairKey, val, VISIBLE_KEYS } from '@/model/ops'
 import { getRoots, KIND } from '@/model/schema'
 import { languageSpeakers } from '@/model/languagePeople'
 import { TRAITS } from '@/model/graphAnchors'
@@ -39,9 +39,11 @@ import { loadView, loadMemory, saveMemory, saveCamera, type GraphView, type Grou
 import { graphData } from './graphData'
 import { AddToAreaMenu } from './AreaPicker'
 import { showPhoto } from './photo/open'
-import { files as allFiles } from '@/model/documents'
 import { sortTime, type Media } from '@/model/media'
-import { useMediaVersion } from '@/model/mediaStore'
+import { library as mediaLibrary, useMediaVersion } from '@/model/mediaStore'
+import { mentionedBy } from '@/model/mentions'
+import { textsVersion } from '@/model/mediaText'
+import { openFact } from './Sources'
 import { textWidth, graphState, drawGraph, type EA, type ViewT, type Emphasis } from './graphDraw'
 
 /** far enough out to see a few thousand people at once */
@@ -122,12 +124,17 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   // photos and files, when they are asked for: the newest, without facts and what is written about another file
   const library = useMediaVersion()
   const shownFiles = useMemo(
-    () => (gv.files ? allFiles().filter((m) => !m.props.fact && !m.props.transcriptOf).sort((a, b) => sortTime(b) - sortTime(a)).slice(0, FILES_MAX) : NO_FILES),
+    () => (gv.files ? mediaLibrary().live.filter((m) => !m.props.fact && !m.props.transcriptOf).sort((a, b) => sortTime(b) - sortTime(a)).slice(0, FILES_MAX) : NO_FILES),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [gv.files, library],
   )
+  // who is on photos and in documents together stands closer: every one the device knows, shown or not
+  const together = gv.together !== false
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const data = useMemo(() => graphData(doc, filter, gv, mineKey ? mineKey.split('|') : [], shownFiles, ground), [doc, stamp, filter, gv, mineKey, shownFiles, ground])
+  const sharedMedia = useMemo(() => (together ? mediaLibrary().live : NO_FILES), [together, library])
+  const texts = textsVersion()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const data = useMemo(() => graphData(doc, filter, gv, mineKey ? mineKey.split('|') : [], shownFiles, ground, { named: (id) => mentionedBy(doc, id), media: sharedMedia }), [doc, stamp, filter, gv, mineKey, shownFiles, ground, sharedMedia, texts])
 
   // ---------------------------------------------------------------- everything the canvas needs, outside React
   const st = useRef(graphState(data)).current
@@ -250,7 +257,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
 
   // ---------------------------------------------------------------- emphasis (selection / hover)
   // ringed: the open and the chosen people
-  const selectedIds = useMemo(() => [...new Set([...(selection.kind === 'things' ? selection.ids : selection.kind === 'event' || selection.kind === 'place' ? [selection.id] : []), ...picked])], [selection, picked])
+  const selectedIds = useMemo(() => [...new Set([...(selection.kind === 'things' ? selection.ids : selection.kind === 'event' || selection.kind === 'place' || selection.kind === 'topic' ? [selection.id] : []), ...picked])], [selection, picked])
   const emphasis: Emphasis = useMemo(() => {
     const { pairs, visible } = data
     const pairList = [...pairs.entries()]
@@ -612,6 +619,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
         release()
         const side = st.data.sideOf.get(d.id!)
         if (n?.file) showPhoto(d.id!)
+        else if (side === 'fact') openFact(val(things.get(d.id!), 'text'))
         else if (side) select({ kind: side, id: d.id! })
         else clickThing(d.id!, e.metaKey || e.ctrlKey || e.shiftKey)
       }
@@ -732,6 +740,9 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
           <SwitchRow label={tr('graph.files')} checked={!!gv.files} onChange={(v) => setGv((g) => ({ ...g, files: v }))} />
           <SwitchRow label={tr('common.events')} checked={!!gv.events} onChange={(v) => setGv((g) => ({ ...g, events: v }))} />
           <SwitchRow label={tr('common.places')} checked={!!gv.places} onChange={(v) => setGv((g) => ({ ...g, places: v }))} />
+          <SwitchRow label={tr('common.facts')} checked={!!gv.facts} onChange={(v) => setGv((g) => ({ ...g, facts: v }))} />
+          <SwitchRow label={tr('common.things')} checked={!!gv.topics} onChange={(v) => setGv((g) => ({ ...g, topics: v }))} />
+          <SwitchRow label={tr('graph.together')} checked={together} onChange={(v) => setGv((g) => ({ ...g, together: v }))} />
           <SwitchRow label={tr('graph.group-names')} checked={groupNames} onChange={(v) => setGv((g) => ({ ...g, groupNames: v }))} />
           <ChoiceRow label={tr('graph.core-lines')} value={coreLines} options={CORE_LINES} onChange={(m) => setGv((g) => ({ ...g, coreLines: m }))} />
           <SwitchRow label={tr('graph.group-by-traits')} checked={grouping === 'traits'} onChange={(v) => setGv((g) => ({ ...g, grouping: v ? 'traits' : 'links' }))} />

@@ -38,7 +38,7 @@ type Entry = Y.Map<unknown>
 /** The text of the fact a source is, '' for any other. */
 const factText = (doc: Y.Doc, s: Source) => (s.fact ? (liveFacts(doc).find((f) => f.id === s.fact)?.text ?? tr('sources.deleted-fact')) : '')
 /** Shows a fact in the list of all, on its own. */
-function openFact(text: string) {
+export function openFact(text: string) {
   const u = useUi.getState()
   u.set({ factShow: 'all' })
   u.go({ view: 'facts', filter: addToken(EMPTY_FILTER, { k: 'text', id: text }) })

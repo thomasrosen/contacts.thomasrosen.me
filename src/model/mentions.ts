@@ -29,6 +29,11 @@ function written() {
   index = { version, by }
   return by
 }
+/** Everybody and everything a text of this device mentions, as facts say it: files with `media:`. */
+export function mentionedBy(doc: Y.Doc, text: string): string[] {
+  written()
+  return [...new Set((known.get(text)?.ids ?? []).map((id) => meant(doc, id)).filter(Boolean))]
+}
 /** The texts that mention somebody or something, the newest first. */
 export function mentioning(doc: Y.Doc, id: string): Media[] {
   const live = new Set([...library().live, ...library().comments])
