@@ -21,6 +21,14 @@ Skončený vztah nebo stará práce tedy dostane konec a nemaže se.
 
 Nastavení > Kategorie. Můžeš tam přidat vlastní a přejmenovat je. Nový název platí všude, kde se používají.
 
+## Na stránce osoby
+
+Jsou tam jen ti nejdůležitější, ostatní jsou o jedno kliknutí dál.
+
+- **Rodina:** nejvýš tři, nejdřív pár, pak rodiče, děti, sourozenci. „Zobrazit rodokmen“ ukáže všechny
+- **Přátelé a další vazby:** nejvýš šest: nejlepší přátelé (říká to kategorie nebo role), ti, s kým má nejvíc společného, nejnovější přátelství a to nejstarší. Rozhoduje „Od“, ne kdy to bylo zapsáno. „Zobrazit všech“ otevře zbytek
+- Kdo aplikaci používá, je vždy první
+
 ## Relevantní osoby
 
-Pod vazbami jsou všichni, kdo mají něco společného, aniž by byli propojeni: stejnou organizaci, stejné fotky, stejné události. Aplikace to odvodí, nic se nezapisuje.
+Pod vazbami jsou všichni, kdo mají něco společného, aniž by byli propojeni: stejnou organizaci, stejné fotky, stejné události. Aplikace to odvodí, nic se nezapisuje. Nejdřív jsou vidět tři.

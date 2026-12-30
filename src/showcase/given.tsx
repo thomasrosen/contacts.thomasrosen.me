@@ -12,6 +12,7 @@ import { sheetsOf } from '@/model/journeySheets'
 import { noisesOf, voicesOf } from '@/model/voices'
 import { mediaOf, mediaWith } from '@/model/mediaStore'
 import { commentsOn } from '@/model/comments'
+import { tiesOf } from '@/model/closest'
 import { guideOf } from '@/model/documents'
 import { addressMatches } from '@/model/addressSearch'
 import { partsOf } from '@/model/address'
@@ -201,6 +202,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'ListRow#RowText': () => ({ title: 'Mira Sommer', sub: 'Köln' }),
   'ListRow#RowLine': () => ({ children: 'Köln' }),
   'ListRow#PickRow': () => ({ children: 'Mira Sommer' }),
+  'ListRow#MoreRow': () => ({ icon: <Star />, title: 'Alle 12 anzeigen', sub: 'Amir, Sofia, Ben' }),
   'Notice#Notice': () => ({ children: 'Ende liegt vor dem Beginn.' }),
   'Areas#Areas': () => ({ page: 'familie' }),
   'Areas#AreasDialog': null,
@@ -225,6 +227,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'EventRow#DateTile': (s) => ({ event: night(s) }),
   'EventRow#EventRow': () => ({ who: true, people: true }),
   'LinkSummary#LinkSummary': (s) => ({ l: link(s), id: 'mira' }),
+  'PersonConnections#ConnectionRow': (s) => ({ id: 'mira', tie: tiesOf(s.sync.doc, 'mira').others[0], why: 'newest' }),
   'LinkDetails#LinkDetailRows': (s) => ({ l: link(s, 'mira', 'fuehrungen'), target: 'org' }),
   'AddressRow#AddressRow': (s) => on(s, 'mira', 'adr'),
   'AddressPeople#PersonRow': (s) => ({ matches: addressMatches(s.sync.doc, 'streetAddress', address(s)).exact.slice(0, 1) }),
@@ -347,7 +350,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'KinshipInfo#KinshipInfo': () => ({ a: 'ruth', b: 'lea' }),
   'Columns#Columns': null,
   'Columns#Column': null,
-  'Columns#Hero': () => ({ picture: <ThingAvatar thing={undefined} size={96} />, children: <h2 className="text-2xl font-semibold">Mira Sommer</h2> }),
+  'Columns#Hero': (s) => ({ picture: <ThingAvatar thing={getThing(s.sync.doc, 'mira')} size={96} />, around: { id: 'mira' }, children: <h2 className="text-2xl font-semibold">Mira Sommer</h2> }),
   'ConnectionDialog#ConnectionFields': () => ({ value: { category: 'works-at', dir: 'ab', role: 'Leitung', start: '2017-08' }, a: 'Mira', b: 'Sternwarte', target: 'org' }),
   'ConnectionDialog#ConnectionDialog': () => ({ from: 'Mira', to: 'Sternwarte', target: 'org', value: { category: 'works-at', dir: 'ab', role: 'Leitung', start: '2017-08' } }),
   'ConnectionDialog#DirectionRow': (s) => ({ a: 'Ruth', b: 'Mira', cat: liveCategories(s.sync.doc).find((c) => c.id === 'parent'), value: 'ab' }),

@@ -48,12 +48,20 @@ Auf Deutsch heißen alle in der App Kategorien, auf Englisch Labels. Alle stehen
 
 **Symbol und Farbe:** Jede Kategorie kann ein Symbol haben (`icon`), eine Farbe (`color`), beides oder nichts. Verbindungen haben immer eine Farbe. Zur Auswahl stehen die Material Symbols aus `src/model/symbolNames.ts`, gezeichnet aus `src/components/symbols.ts`. Ein neues kommt in beide und mit Namen und Suchwörtern als `symbols.…` in die Texte. Das frühere `emoji` bleibt für ältere Apps gespeichert und erscheint als das Symbol oder die Farbe, für die es steht (`src/model/mark.ts`).
 
+## Verbindungen auf der Seite einer Person
+
+Für Benutzer: [Verbindungen](../basics/connections.de-DE.md). Die Seite nennt nur die wichtigsten (`src/components/PersonConnections.tsx`, Auswahl in `src/model/closest.ts`), in zwei Listen.
+
+- **Familie:** wer über eine Kategorie der Familie verbunden ist (`isFamilyCategory`, wie im Stammbaum: ein Paar zählt nur, wenn es noch besteht und kein Date ist). „Verwandtschaft hinzufügen“ öffnet `ConnectionAddDialog` mit `family`: Der bietet nur Kategorien der Familie an und beginnt mit „verwandt“, wenn es die gibt
+- **Freunde und weitere Verbindungen:** alle anderen Personen. Was Freundschaft ist, sagt der Name der Kategorie („befreundet“, „friend“ …), „beste“ steht in Kategorie oder Rolle. Kennt ein Adressbuch kein solches Wort, zählt jede Verbindung
+- Bleibt nur eine einzige Person übrig, steht sie gleich mit da. Die Suche in einer Liste findet immer in allen
+
 ## Relevante Personen
 
 Unter den Verbindungen einer Person (`src/components/RelevantPeople.tsx`, `src/model/together.ts`): alle, mit denen sie etwas gemeinsam hat, ohne verbunden zu sein. Abgeleitet und nirgends gespeichert.
 
 - Es zählen gemeinsame Organisationen (nicht, wenn sich die Zeiträume sicher nicht überschneiden), Fotos, auf denen beide verknüpft sind, und Termine, bei denen beide waren (ein Termin mit seinen Teilen einmal), jedes gleich viel
-- Beide Listen sind gleich sortiert: das aktuelle Paar, dann Familie, dann die mit den meisten Gemeinsamkeiten. Bei Verbindungen danach die neueste zuerst
+- Zuerst stehen drei da, „Alle anzeigen“ öffnet den Rest. Sortiert ist wie bei den Verbindungen: das aktuelle Paar, dann Familie, dann die mit den meisten Gemeinsamkeiten. Bei Verbindungen danach die neueste zuerst
 - Der Knopf neben der Überschrift (`src/components/SortButton.tsx`) sortiert nach Relevanz oder Alphabet. Jede Liste merkt sich das für sich, nur auf dem Gerät
 
 ## Benachrichtigungen

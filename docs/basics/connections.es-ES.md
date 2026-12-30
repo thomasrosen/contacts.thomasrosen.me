@@ -21,6 +21,14 @@ Por eso, una relación terminada o un trabajo antiguo recibe un final y no se el
 
 Ajustes > Categorías. Ahí puedes añadir los tuyos y cambiarles el nombre. Un nombre nuevo vale en todos los sitios donde se usan.
 
+## En la página de una persona
+
+Allí solo están los más importantes, los demás quedan a un clic.
+
+- **Familia:** hasta tres, primero la pareja, luego padres, hijos, hermanos. “Mostrar árbol genealógico” muestra a todos
+- **Amistades y otras conexiones:** hasta seis: mejores amistades (lo dice la categoría o el rol), con quién tiene más en común, las amistades más recientes y la más antigua. Cuenta el “Desde”, no cuándo se anotó. “Mostrar los …” abre el resto
+- Quien usa la app aparece siempre primero
+
 ## Personas relevantes
 
-Debajo de las conexiones están todos los que tienen algo en común sin estar conectados: la misma organización, las mismas fotos, los mismos eventos. La app lo calcula, no se anota nada.
+Debajo de las conexiones están todos los que tienen algo en común sin estar conectados: la misma organización, las mismas fotos, los mismos eventos. La app lo calcula, no se anota nada. Al principio se ven tres.

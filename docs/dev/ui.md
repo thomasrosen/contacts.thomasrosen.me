@@ -9,6 +9,14 @@ Wie die App aufgeteilt ist und woraus sie gebaut wird. Alle Bausteine zum Ansehe
 - Ganz unten stehen das eigene Bild (Einstellungen) und das Suchfeld (`BottomBar`), ganz oben nur Zurück und Vor, die Ansicht und Hinzufügen (`TopBar`). Am Computer liegt die untere Leiste in der Mitte, oben stehen feste Favoriten nebeneinander (`FAVOURITES`), das Menü daneben hat alle Ansichten
 - Neben der Karte steht auf Wunsch die Liste aller Orte (`src/components/PlacesList.tsx`)
 
+## Oben auf einer Seite
+
+Für Benutzer: [Personen und Organisationen](../basics/people.de-DE.md). Das Bild einer Person, einer Organisation oder eines Dings steht in der Mitte, Name und Knöpfe darunter (`Hero` in `src/components/Columns.tsx`). Rundherum liegt, was dazugehört (`src/components/Around.tsx`, `src/model/around.ts`).
+
+- Jedes hat einen festen Platz neben oder über dem Bild, nie unter dem Namen, keines auf einem anderen. Die Plätze sind gewürfelt, mit der ID als Startwert, also jedes Mal gleich
+- Die ersten liegen am nächsten: Wird die Seite schmaler, fallen nur die äußeren weg. Bis zu 18, unter 560 px Breite bis zu 12 und kleiner
+- Sind es weniger als fünf, füllen bis zu drei graue Flächen auf. Gibt es gar nichts, bleibt es leer. Beim Bearbeiten steht nichts um das Bild
+
 ## Panel und Sheet
 
 - Was rechts (Computer) oder im Sheet (Handy) offen ist, liegt über der Ansicht, die darunter bleibt, wie sie ist

@@ -21,6 +21,14 @@ Une relation finie ou un ancien emploi reçoit donc une fin et n’est pas suppr
 
 Réglages > Catégories. Tu peux y ajouter les tiens et les renommer. Un nouveau nom vaut partout où ils sont utilisés.
 
+## Sur la page d’une personne
+
+Seuls les plus importants s’y trouvent, tous les autres sont à un clic.
+
+- **Famille :** jusqu’à trois, d’abord le couple, puis parents, enfants, frères et sœurs. « Afficher l’arbre généalogique » montre tout le monde
+- **Amis et autres relations :** jusqu’à six : meilleurs amis (la catégorie ou le rôle le dit), ceux avec qui il y a le plus en commun, les amitiés les plus récentes et la plus ancienne. C’est « De » qui compte, pas le moment de la saisie. « Afficher les … » ouvre le reste
+- La personne qui utilise l’app vient toujours en premier
+
 ## Personnes pertinentes
 
-Sous les relations se trouvent tous ceux qui ont quelque chose en commun sans être en relation : la même organisation, les mêmes photos, les mêmes événements. L’app le déduit, rien n’est noté.
+Sous les relations se trouvent tous ceux qui ont quelque chose en commun sans être en relation : la même organisation, les mêmes photos, les mêmes événements. L’app le déduit, rien n’est noté. Trois sont affichées d’abord.

@@ -4602,6 +4602,46 @@
       "fr-FR": "Version {version}",
       "it-IT": "Versione {version}"
     },
+    "closest.me": {
+      "de-DE": "Du",
+      "en-GB": "You",
+      "cs-CZ": "Ty",
+      "es-ES": "Tú",
+      "fr-FR": "Toi",
+      "it-IT": "Tu"
+    },
+    "closest.newest": {
+      "de-DE": "Zuletzt kennengelernt",
+      "en-GB": "Met most recently",
+      "cs-CZ": "Poslední seznámení",
+      "es-ES": "Amistad más reciente",
+      "fr-FR": "Amitié la plus récente",
+      "it-IT": "Amicizia più recente"
+    },
+    "closest.oldest": {
+      "de-DE": "Am längsten bekannt",
+      "en-GB": "Known longest",
+      "cs-CZ": "Nejdelší známost",
+      "es-ES": "Amistad más antigua",
+      "fr-FR": "Amitié la plus ancienne",
+      "it-IT": "Amicizia più vecchia"
+    },
+    "closest.others-add": {
+      "de-DE": "Personen verbinden",
+      "en-GB": "Connect People",
+      "cs-CZ": "Propojit osoby",
+      "es-ES": "Conectar personas",
+      "fr-FR": "Relier des personnes",
+      "it-IT": "Collega persone"
+    },
+    "closest.others-title": {
+      "de-DE": "Freunde und weitere Verbindungen",
+      "en-GB": "Friends and Other Connections",
+      "cs-CZ": "Přátelé a další vazby",
+      "es-ES": "Amistades y otras conexiones",
+      "fr-FR": "Amis et autres relations",
+      "it-IT": "Amici e altri collegamenti"
+    },
     "color.blue": {
       "de-DE": "Blau",
       "en-GB": "Blue",
@@ -5473,6 +5513,14 @@
       "es-ES": "Hechos",
       "fr-FR": "Faits",
       "it-IT": "Fatti"
+    },
+    "common.family": {
+      "de-DE": "Familie",
+      "en-GB": "Family",
+      "cs-CZ": "Rodina",
+      "es-ES": "Familia",
+      "fr-FR": "Famille",
+      "it-IT": "Famiglia"
     },
     "common.family-trees": {
       "de-DE": "Stammbäume",
@@ -7092,6 +7140,14 @@
       "fr-FR": "Avec qui {name} est en relation ? Tu ajoutes le rôle et la période ensuite.",
       "it-IT": "Con chi è collegato {name}? Ruolo e periodo li aggiungi dopo."
     },
+    "connectionAdd.about-family": {
+      "de-DE": "Mit wem ist {name} verwandt?",
+      "en-GB": "Who is {name} related to?",
+      "cs-CZ": "S kým má {name} příbuzenskou vazbu?",
+      "es-ES": "¿Quién es de la familia de {name}?",
+      "fr-FR": "Qui est de la famille de {name} ?",
+      "it-IT": "Chi è della famiglia di {name}?"
+    },
     "connectionAdd.about-org": {
       "de-DE": "Wer ist oder war bei {name} dabei? Rolle und Zeitraum trägst du danach ein.",
       "en-GB": "Who is or was involved in {name}? You add the role and period afterwards.",
@@ -7123,6 +7179,14 @@
       "es-ES": "Escribe un nombre para crear una entrada.",
       "fr-FR": "Saisis un nom pour créer une entrée.",
       "it-IT": "Scrivi un nome per creare una voce."
+    },
+    "connectionAdd.family-title": {
+      "de-DE": "Verwandtschaft hinzufügen",
+      "en-GB": "Add Relative",
+      "cs-CZ": "Přidat příbuzné",
+      "es-ES": "Añadir pariente",
+      "fr-FR": "Ajouter un membre de la famille",
+      "it-IT": "Aggiungi parente"
     },
     "connectionAdd.search-org": {
       "de-DE": "Organisation suchen oder neu anlegen…",
@@ -27243,12 +27307,12 @@
       "it-IT": "vCard"
     },
     "thing.view-in-tree": {
-      "de-DE": "Person im Stammbaum anschauen",
-      "en-GB": "View Person in Family Tree",
-      "cs-CZ": "Zobrazit osobu v rodokmenu",
-      "es-ES": "Ver persona en el árbol genealógico",
-      "fr-FR": "Voir la personne dans l’arbre généalogique",
-      "it-IT": "Vedi persona nell’albero genealogico"
+      "de-DE": "Stammbaum anzeigen",
+      "en-GB": "Show Family Tree",
+      "cs-CZ": "Zobrazit rodokmen",
+      "es-ES": "Mostrar árbol genealógico",
+      "fr-FR": "Afficher l’arbre généalogique",
+      "it-IT": "Mostra albero genealogico"
     },
     "timers.again": {
       "de-DE": "Nochmal",

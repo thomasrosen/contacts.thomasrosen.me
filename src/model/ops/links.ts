@@ -5,7 +5,7 @@ import { getRoots, KIND, type YThing, type Direction, type YProp } from '../sche
 import { copySources } from '../sources'
 import { UNSET_CATEGORY, endKindOf, fittingCategories, categoryOf, defaultDir, categoryFits, type CategoryInfo } from './categories'
 import { nickOf } from './people'
-import { intoAreas, saidAreas } from '../areas/route'
+import { intoAreas, isRouted, routed, saidAreas } from '../areas/route'
 import { areasOf, val, kindOf, isDeleted, createThing, isDateKey, dateOf, propsOf, dateVal, setDate, setVal, addProp, DATE_LABELS, propValue, setProp, getThing, displayName, collator, liveThings, type PropInit } from './things'
 
 // ---------------------------------------------------------------- links (connections)
@@ -164,11 +164,41 @@ export const VISIBLE_KEYS = ['givenName', 'additionalName', 'familyName', 'nickn
 export function memoDoc<T>(doc: Y.Doc, name: string, deps: { keys?: string[]; links?: boolean }, fn: () => T): T {
   const ix = docIndex(doc)
   const stamp = docStamp(doc, deps)
-  if (!ix || stamp === null) return fn()
+  if (!ix || stamp === null) return whileWriting(doc, name, fn)
   const hit = ix.memo.get(name)
   if (hit?.stamp === stamp) return hit.value as T
   const value = fn()
   ix.memo.set(name, { stamp, value })
+  return value
+}
+
+/**
+ * While something is being written (inside a transaction) the index above is not up to date, so nothing is taken
+ * from it. What was worked out there is still kept until the next thing is written: otherwise whatever reads a
+ * lot in between, like a sentence of a fact, makes every list anew for every word, and that takes longer than a
+ * server may work on one request (tests/model/writing.test.ts).
+ */
+const written = new WeakMap<Y.Transaction, { at: string; memo: Map<string, unknown> }>()
+function whileWriting<T>(doc: Y.Doc, name: string, fn: () => T): T {
+  const t = (doc as unknown as { _transaction: Y.Transaction | null })._transaction
+  // what comes from elsewhere is not counted below
+  if (!t?.local) return fn()
+  // everything written here is either new (the clock of this device goes on) or taken away
+  const at = () => {
+    let gone = 0
+    for (const d of t.deleteSet.clients.values()) gone += d.length
+    // every area is written under a client id of its own (areas/route.ts)
+    let clock = Y.getState(doc.store, doc.clientID)
+    if (isRouted(doc)) for (const c of routed(doc).clients.values()) clock += Y.getState(doc.store, c)
+    return `${clock}:${gone}`
+  }
+  const now = at()
+  let w = written.get(t)
+  if (w?.at !== now) written.set(t, (w = { at: now, memo: new Map() }))
+  if (w.memo.has(name)) return w.memo.get(name) as T
+  const value = fn()
+  // not if it wrote something itself
+  if (at() === now) w.memo.set(name, value)
   return value
 }
 
