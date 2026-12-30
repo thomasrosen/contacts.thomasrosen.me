@@ -265,8 +265,8 @@ test('what a server sends another comes with the objects first, so that the othe
   encoding.writeVarUint(e, 0)
   encoding.writeVarUint8Array(e, Y.encodeStateVector(copy))
   s.book.message(client, encoding.toUint8Array(e))
-  await settled()
-  expect(displayName(getThing(copy, 'ada')!)).toBe('Ada Stern')
+  // the answer comes when the server gets to it, which takes longer while many tests run
+  await expect.poll(() => displayName(getThing(copy, 'ada')!)).toBe('Ada Stern')
 
   // there, too, Max can't take out what Ada entered
   const his = await max.device(), made: Uint8Array[] = []

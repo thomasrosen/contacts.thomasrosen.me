@@ -407,6 +407,108 @@
         fr-FR: Il y a des outils pour les espaces destinés aux IA. Une clé a besoin pour cela du droit « Espaces ».
         it-IT: Ci sono strumenti per le aree destinati alle IA. Una chiave ha bisogno per questo del permesso “Aree”.
 
+- version: 1.47.1
+  summary:
+    de-DE: Fakten lassen sich wieder über API und MCP anlegen. In großen Adressbüchern brauchte das so lange, dass der Server abbrach.
+    en-GB: Facts can be added through the API and MCP again. In large address books this took so long that the server gave up.
+    cs-CZ: Fakta jde zase přidávat přes API a MCP. Ve velkých adresářích to trvalo tak dlouho, že to server vzdal.
+    es-ES: Vuelve a ser posible añadir hechos por la API y MCP. En agendas grandes tardaba tanto que el servidor se rendía.
+    fr-FR: Les faits s’ajoutent de nouveau par l’API et MCP. Dans les grands carnets d’adresses, cela durait si longtemps que le serveur abandonnait.
+    it-IT: I fatti si possono di nuovo aggiungere tramite API e MCP. Nelle rubriche grandi ci voleva così tanto che il server rinunciava.
+  changes:
+    - area: facts
+      text:
+        de-DE: Ein neuer oder geänderter Fakt ist sofort gespeichert, auch in der App. Vorher dauerte das bei vielen Kontakten und Adressen eine halbe Minute.
+        en-GB: A new or changed fact is saved at once, in the app too. Before, this took half a minute with many contacts and addresses.
+        cs-CZ: Nový nebo změněný fakt se uloží hned, i v aplikaci. Dřív to při mnoha kontaktech a adresách trvalo půl minuty.
+        es-ES: Un hecho nuevo o cambiado se guarda al instante, también en la app. Antes tardaba medio minuto con muchos contactos y direcciones.
+        fr-FR: Un fait nouveau ou modifié est enregistré tout de suite, dans l’app aussi. Avant, cela prenait une demi-minute avec beaucoup de contacts et d’adresses.
+        it-IT: Un fatto nuovo o modificato viene salvato subito, anche nell’app. Prima ci voleva mezzo minuto con molti contatti e indirizzi.
+    - area: server
+      text:
+        de-DE: '„batch“ behält jeden fertigen Schritt, auch wenn ein späterer den Server zum Abbruch bringt.'
+        en-GB: '“batch” keeps every finished step, even if a later one makes the server give up.'
+        cs-CZ: '„batch“ si ponechá každý hotový krok, i když pozdější krok server shodí.'
+        es-ES: '“batch” conserva cada paso terminado, aunque uno posterior haga que el servidor se rinda.'
+        fr-FR: '« batch » garde chaque étape terminée, même si une étape suivante fait abandonner le serveur.'
+        it-IT: '“batch” conserva ogni passaggio concluso, anche se uno successivo fa rinunciare il server.'
+
+- version: 1.47.0
+  summary:
+    de-DE: Oben auf der Seite einer Person, Organisation oder eines Dings liegen Fotos und anderes rund um das Bild in der Mitte.
+    en-GB: At the top of a person’s, an organisation’s or a thing’s page, photos and more now lie around the picture in the middle.
+    cs-CZ: Nahoře na stránce osoby, organizace nebo věci teď leží fotky a další věci kolem obrázku uprostřed.
+    es-ES: En la parte superior de la página de una persona, organización o cosa, las fotos y demás están ahora alrededor de la imagen central.
+    fr-FR: En haut de la page d’une personne, d’une organisation ou d’une chose, les photos et le reste se trouvent maintenant autour de l’image au centre.
+    it-IT: In cima alla pagina di una persona, organizzazione o cosa, foto e altro stanno ora intorno all’immagine al centro.
+  changes:
+    - area: contacts
+      text:
+        de-DE: Das Profilbild steht immer in der Mitte, Name und Knöpfe darunter.
+        en-GB: The profile picture is always in the middle, name and buttons below it.
+        cs-CZ: Profilová fotka je vždy uprostřed, jméno a tlačítka pod ní.
+        es-ES: La foto de perfil está siempre en el centro, con el nombre y los botones debajo.
+        fr-FR: La photo de profil est toujours au centre, le nom et les boutons en dessous.
+        it-IT: L’immagine del profilo è sempre al centro, nome e pulsanti sotto.
+    - area: contacts
+      text:
+        de-DE: Rundherum liegen Fotos im eigenen Format, Dateien mit Vorschau, Orte, Organisationen und nahe Personen, leicht schräg und immer am selben Platz. Ein Klick öffnet sie.
+        en-GB: Around it lie photos in their own format, files with a preview, places, organisations and close people, slightly askew and always in the same place. A click opens them.
+        cs-CZ: Kolem leží fotky ve svém formátu, soubory s náhledem, místa, organizace a blízcí lidé, lehce nakřivo a vždy na stejném místě. Kliknutí je otevře.
+        es-ES: Alrededor hay fotos en su formato, archivos con vista previa, lugares, organizaciones y personas cercanas, algo inclinados y siempre en el mismo sitio. Un clic los abre.
+        fr-FR: Autour se trouvent des photos dans leur format, des fichiers avec un aperçu, des lieux, des organisations et des proches, légèrement de travers et toujours au même endroit. Un clic les ouvre.
+        it-IT: Intorno ci sono foto nel loro formato, file con anteprima, luoghi, organizzazioni e persone vicine, leggermente storti e sempre nello stesso posto. Un clic li apre.
+    - area: contacts
+      text:
+        de-DE: Fakten stehen am Computer in einer Spalte statt über die ganze Breite.
+        en-GB: On a computer, facts are in one column instead of across the whole width.
+        cs-CZ: Na počítači jsou fakta v jednom sloupci místo přes celou šířku.
+        es-ES: En el ordenador, los hechos están en una columna en lugar de ocupar todo el ancho.
+        fr-FR: Sur ordinateur, les faits sont dans une colonne au lieu de toute la largeur.
+        it-IT: Al computer i fatti stanno in una colonna invece che su tutta la larghezza.
+
+- version: 1.46.0
+  summary:
+    de-DE: Die Seite einer Person nennt nur noch die wichtigsten Verbindungen, getrennt in Familie und Freunde. Alle anderen sind einen Klick entfernt.
+    en-GB: A person’s page now names only the most important connections, split into family and friends. All others are one click away.
+    cs-CZ: Stránka osoby teď ukazuje jen nejdůležitější vazby, rozdělené na rodinu a přátele. Ostatní jsou o jedno kliknutí dál.
+    es-ES: La página de una persona muestra ahora solo las conexiones más importantes, separadas en familia y amistades. Las demás quedan a un clic.
+    fr-FR: La page d’une personne ne montre plus que les relations les plus importantes, séparées en famille et amis. Toutes les autres sont à un clic.
+    it-IT: La pagina di una persona mostra ora solo i collegamenti più importanti, divisi in famiglia e amici. Tutti gli altri sono a un clic.
+  changes:
+    - area: contacts
+      text:
+        de-DE: '„Familie“ zeigt bis zu drei: Paar, Eltern, Kinder, Geschwister. „Stammbaum anzeigen“ führt zu allen.'
+        en-GB: '“Family” shows up to three: couple, parents, children, siblings. “Show Family Tree” leads to everyone.'
+        cs-CZ: '„Rodina“ ukazuje nejvýš tři: pár, rodiče, děti, sourozence. „Zobrazit rodokmen“ vede ke všem.'
+        es-ES: '“Familia” muestra hasta tres: pareja, padres, hijos, hermanos. “Mostrar árbol genealógico” lleva a todos.'
+        fr-FR: '« Famille » en montre jusqu’à trois : couple, parents, enfants, frères et sœurs. « Afficher l’arbre généalogique » mène à tout le monde.'
+        it-IT: '“Famiglia” ne mostra fino a tre: coppia, genitori, figli, fratelli e sorelle. “Mostra albero genealogico” porta a tutti.'
+    - area: contacts
+      text:
+        de-DE: '„Freunde und weitere Verbindungen“ zeigt bis zu sechs: dich selbst, beste Freund:innen, mit wem am meisten gemeinsam ist, die neuesten Freundschaften und die älteste.'
+        en-GB: '“Friends and Other Connections” shows up to six: yourself, best friends, those with most in common, the newest friendships and the oldest one.'
+        cs-CZ: '„Přátelé a další vazby“ ukazuje nejvýš šest: tebe, nejlepší přátele, ty, s kým má nejvíc společného, nejnovější přátelství a to nejstarší.'
+        es-ES: '“Amistades y otras conexiones” muestra hasta seis: tú, mejores amistades, con quién tiene más en común, las amistades más recientes y la más antigua.'
+        fr-FR: '« Amis et autres relations » en montre jusqu’à six : toi, meilleurs amis, ceux avec qui il y a le plus en commun, les amitiés les plus récentes et la plus ancienne.'
+        it-IT: '“Amici e altri collegamenti” ne mostra fino a sei: te, migliori amici, chi ha più cose in comune, le amicizie più recenti e la più vecchia.'
+    - area: contacts
+      text:
+        de-DE: „Relevante Personen“ zeigt zuerst drei.
+        en-GB: “Relevant People” shows three at first.
+        cs-CZ: „Důležité osoby“ ukazují nejdřív tři.
+        es-ES: “Personas relevantes” muestra tres al principio.
+        fr-FR: « Personnes pertinentes » en montre trois d’abord.
+        it-IT: “Persone rilevanti” ne mostra tre all’inizio.
+    - area: contacts
+      text:
+        de-DE: „Verwandtschaft hinzufügen“ bietet nur die Kategorien der Familie an. Aus „Person hinzufügen“ wurde „Personen verbinden“.
+        en-GB: “Add Relative” offers only the family labels. “Add Person” is now “Connect People”.
+        cs-CZ: „Přidat příbuzné“ nabízí jen kategorie rodiny. Z „Přidat osobu“ je „Propojit osoby“.
+        es-ES: “Añadir pariente” ofrece solo las categorías de la familia. “Añadir persona” es ahora “Conectar personas”.
+        fr-FR: « Ajouter un membre de la famille » ne propose que les catégories de la famille. « Ajouter une personne » devient « Relier des personnes ».
+        it-IT: “Aggiungi parente” offre solo le categorie della famiglia. “Aggiungi persona” è ora “Collega persone”.
+
 - version: 1.45.0
   summary:
     de-DE: Die App gibt es jetzt auch auf Tschechisch, Spanisch, Französisch und Italienisch, mit Hilfe, Suche und Datum.

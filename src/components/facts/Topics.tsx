@@ -2,7 +2,7 @@ import { ThingAreas } from '@/components/AreaPicker'
 import { FormRow } from '../FormRows'
 import { LabelField } from '../LabelField'
 import { tr } from '@/i18n'
-import { Merge, Trash } from '@/components/icons'
+import { Lightbulb, Merge, Trash } from '@/components/icons'
 import { useMemo } from 'react'
 import type * as Y from 'yjs'
 import { useApp } from '@/context'
@@ -19,11 +19,11 @@ import { spotOn } from '@/model/faceOf'
 import { collator, displayName, getThing, liveThings, mergeThings, setVal, softDeleteThing, val, propsOf, propValue } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { matching } from '@/model/searchMatch'
-import { titleClass } from '../Columns'
+import { Hero, titleClass } from '../Columns'
 import { Group } from '../Grouped'
 import { PersonPicker } from '../PersonPicker'
 import { MediaCrop } from '../photo/MediaView'
-import { PhotoStrip } from '../photo/PhotoStrip'
+import { useThingPhotos } from '../photo/PhotoStrip'
 import { UsageFooter } from '../Usage'
 import { DocumentsGroup } from '../doc/DocumentsGroup'
 import { FactsSection } from './FactsGroup'
@@ -97,15 +97,25 @@ export function TopicPage({ id }: { id: string }) {
   const t = getThing(doc, id)!
   const photos = mediaWith(doc, id)
   const name = val(t, 'label'), other = propsOf(t, 'label').map(([, p]) => propValue(p)).filter((n) => n.trim() && n !== name)
-  const cover = photos.find(hasPicture)
+  const cover = photos.find(hasPicture), face = 112, openPhotos = useThingPhotos(id)
   const used = new Set(usedTopics(doc).map((x) => x.id))
   return (
     <div className="pb-8">
-      <div className="flex flex-col items-center gap-3 px-4 pt-4 pb-5 text-center">
-        {cover && <MediaCrop m={cover} shape={spotOn(doc, cover, id)} size={wide ? 320 : 224} className="size-28 rounded-3xl shadow-sm" />}
+      <Hero
+        face={face}
+        around={{ id, shown: cover?.id, square: true }}
+        picture={
+          cover ? (
+            <button className="rounded-3xl transition hover:scale-105 active:scale-95" data-media={cover.id} title={tr('common.photo-open')} onClick={(e) => openPhotos(cover.id, e.currentTarget)}>
+              <MediaCrop m={cover} shape={spotOn(doc, cover, id)} size={wide ? 320 : 224} className="size-28 rounded-3xl shadow-sm" />
+            </button>
+          ) : (
+            <span className="flex size-28 items-center justify-center rounded-3xl bg-background text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10"><Lightbulb className="size-12" /></span>
+          )
+        }
+      >
         <h2 className={titleClass}>{displayName(t)}<ThingAreas thing={t} className="ml-2" /></h2>
-        {photos.length > 1 && <PhotoStrip id={id} />}
-      </div>
+      </Hero>
       <Group>
         <FormRow label={tr('common.name')} top>
           <LabelField required label={tr('common.name')} value={name} onChange={(v) => setVal(doc, user, t, 'label', v)} inputClassName="font-medium" />

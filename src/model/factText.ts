@@ -61,12 +61,14 @@ export function writeSource(doc: Y.Doc, user: string, f: Fact, was: string, now:
   const settled = next.fixed.map((s) => ({ ...s, ...(f.links.some((l) => l.many && l.words === next.text.slice(s.from, s.to)) ? { many: true } : {}) }))
   const d = trimmed({ text: next.text, fixed: settled, skip: off.filter((s) => !settled.some((x) => x.from < s.to && x.to > s.from)), on })
   const same = (a: Draft, b: Draft) => JSON.stringify(a.fixed.map((s) => [s.from, s.to, s.ids])) === JSON.stringify(b.fixed.map((s) => [s.from, s.to, s.ids]))
-  if (d.text !== f.text)
+  if (d.text !== f.text) {
+    // read first, see createFact
+    const read = readDraft(doc, f.by, d, f)
     doc.transact(() => {
       setVal(doc, user, f.t, 'text', d.text)
-      applyReading(doc, user, f.id, readDraft(doc, f.by, d, f), 'rules')
+      applyReading(doc, user, f.id, read, 'rules')
     })
-  else if (!same(before, next) || factPages(doc, f).join() !== [...pages].sort().join()) saveFact(doc, user, f, { ...d, fixed: [...d.fixed, ...old.fixed.filter((s) => ![...d.fixed, ...d.skip].some((x) => x.from < s.to && x.to > s.from))] })
+  } else if (!same(before, next) || factPages(doc, f).join() !== [...pages].sort().join()) saveFact(doc, user, f, { ...d, fixed: [...d.fixed, ...old.fixed.filter((s) => ![...d.fixed, ...d.skip].some((x) => x.from < s.to && x.to > s.from))] })
   return val(f.t, 'text') === d.text
 }
 

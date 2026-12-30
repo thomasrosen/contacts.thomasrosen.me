@@ -229,7 +229,7 @@ export class AddressBook {
     if (!secret) this.setMeta('signing', (secret = randomText()))
     const signer = new Signer(secret)
     this.oauth = new OAuth({ sql, signer, valid: async (h) => !!(await this.act(h, async () => true)), blocked: (ip) => this.keys.blocked(ip), failed: (ip) => this.keys.failed(ip) })
-    this.mcp = new McpServer({ signer, act: (h, f) => this.act(h, f) })
+    this.mcp = new McpServer({ signer, act: (h, f) => this.act(h, f), saved: async () => host.saved?.() })
     this.maps = new MapData({ sql, transaction: host.transaction, tell: (data) => this.tell(data) })
     this.iphone = new ForIphone({
       sql,

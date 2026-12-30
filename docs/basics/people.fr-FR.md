@@ -26,6 +26,8 @@ Ne le remplace pas, termine-le : donne une fin à l’ancien numéro ou à l’
 
 L’app choisit elle-même la meilleure photo où la personne est nommée. « Utiliser comme photo de profil » sur une photo en fixe une.
 
+Autour de la photo de profil se trouvent des photos et, plus petits, des fichiers, des lieux, des organisations et des proches. Les photos sont entières et dans leur format, les fichiers avec un petit aperçu. Un clic les ouvre. Sur un écran étroit, il y en a moins. Les organisations et les choses ont la même chose.
+
 ## Membres du noyau
 
 Les personnes et organisations marquées ainsi peuvent être vues à part dans la recherche et les listes.

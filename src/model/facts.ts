@@ -318,11 +318,13 @@ const SOURCED = ['givenName', 'familyName', 'name', 'title', 'adr', 'date']
 export function createFact(doc: Y.Doc, user: string, { text = '', about = [], draft }: { text?: string; /** whom it is about, where the sentence itself does not say it (their page) */ about?: string[]; draft?: Draft }): string {
   let id = ''
   const d = trimmed(draft ?? newDraft(text, about))
+  // read before anything is written: while something is being written, the lists of names, places and facts are made anew for every word (ops/links.ts)
+  const read = readDraft(doc, user, d)
   // it goes where the page it is written on is, else where those are it is about
-  const pages = d.on.filter((x) => !isDateId(x)), near = pages.length ? pages : readDraft(doc, user, d).about
+  const pages = d.on.filter((x) => !isDateId(x)), near = pages.length ? pages : read.about
   doc.transact(() => {
     id = nextTo(doc, near, () => createThing(doc, user, KIND.fact, [{ key: 'text', value: d.text }]))
-    applyReading(doc, user, id, readDraft(doc, user, d, { id }), 'rules')
+    applyReading(doc, user, id, read, 'rules')
     sourceFor(doc, user, id, d.made)
   })
   return id

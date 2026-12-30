@@ -21,6 +21,14 @@ Una relazione finita o un vecchio lavoro riceve quindi una fine e non viene elim
 
 Impostazioni > Categorie. Lì puoi aggiungere i tuoi e rinominarli. Un nome nuovo vale ovunque siano usati.
 
+## Nella pagina di una persona
+
+Lì ci sono solo i più importanti, tutti gli altri sono a un clic.
+
+- **Famiglia:** fino a tre, prima la coppia, poi genitori, figli, fratelli e sorelle. “Mostra albero genealogico” mostra tutti
+- **Amici e altri collegamenti:** fino a sei: migliori amici (lo dice la categoria o il ruolo), chi ha più cose in comune, le amicizie più recenti e la più vecchia. Conta il “Da”, non quando è stato annotato. “Mostra tutti” apre il resto
+- Chi usa l’app viene sempre per primo
+
 ## Persone rilevanti
 
-Sotto i collegamenti c’è chi ha qualcosa in comune senza essere collegato: la stessa organizzazione, le stesse foto, gli stessi eventi. L’app lo ricava da sola, non viene annotato nulla.
+Sotto i collegamenti c’è chi ha qualcosa in comune senza essere collegato: la stessa organizzazione, le stesse foto, gli stessi eventi. L’app lo ricava da sola, non viene annotato nulla. All’inizio se ne vedono tre.
