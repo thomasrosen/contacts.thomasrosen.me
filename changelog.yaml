@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 1.48.0
+  summary:
+    de-DE: In den Einstellungen steht, wer gerade online ist und wann die anderen zuletzt online waren.
+    en-GB: The settings show who is online right now and when the others were last online.
+    cs-CZ: V nastavení je vidět, kdo je právě online a kdy byli ostatní online naposledy.
+    es-ES: Los ajustes muestran quién está en línea ahora y cuándo lo estuvieron los demás por última vez.
+    fr-FR: Les réglages montrent qui est en ligne en ce moment et quand les autres l’étaient pour la dernière fois.
+    it-IT: Le impostazioni mostrano chi è online adesso e quando gli altri lo sono stati l’ultima volta.
+  changes:
+    - area: server
+      text:
+        de-DE: Alle, die angemeldet sind, sehen das. Der Server teilt nur die ID der Person und die Zeit mit.
+        en-GB: Everybody who is signed in sees this. The server only tells the person’s ID and the time.
+        cs-CZ: Vidí to všichni přihlášení. Server sděluje jen ID osoby a čas.
+        es-ES: Lo ven todas las personas que han iniciado sesión. El servidor solo comunica el ID de la persona y la hora.
+        fr-FR: Toutes les personnes connectées le voient. Le serveur ne donne que l’ID de la personne et l’heure.
+        it-IT: Lo vede chiunque abbia effettuato l’accesso. Il server comunica solo l’ID della persona e l’ora.
+    - area: general
+      text:
+        de-DE: Neben „Online“ steht, wie viele gerade da sind. Dahinter stehen alle mit einem Konto, nach Zeit sortiert.
+        en-GB: Next to “Online” is how many are there right now. Behind it is everybody with an account, sorted by time.
+        cs-CZ: Vedle „Online“ je počet lidí, kteří tu právě jsou. Uvnitř jsou všichni s účtem, seřazení podle času.
+        es-ES: Junto a “En línea” está cuántas personas hay ahora. Dentro están todas las que tienen cuenta, por orden de tiempo.
+        fr-FR: À côté de « En ligne » figure le nombre de personnes présentes. Derrière, toutes celles qui ont un compte, triées par heure.
+        it-IT: Accanto a “Online” c’è quante persone ci sono adesso. Dentro ci sono tutte quelle con un account, in ordine di tempo.
+
 - version: 1.47.1
   summary:
     de-DE: Fakten lassen sich wieder über API und MCP anlegen. In großen Adressbüchern brauchte das so lange, dass der Server abbrach.

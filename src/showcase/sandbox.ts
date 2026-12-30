@@ -1,4 +1,4 @@
-import type { Accounts, Invited } from '@/model/account'
+import type { Accounts, Invited, LastSeen } from '@/model/account'
 import type { Likes, Piles, PilesOf, Stacks } from '@/model/mediaFar'
 import type { Allowed } from '@/server/allowed'
 import 'fake-indexeddb/auto'
@@ -134,6 +134,10 @@ async function answer(url: URL, method: string, body?: unknown): Promise<Respons
     { id: 'b', name: 'Archiv', kind: 'archive', at: Date.now() - 9e8, used: Date.now() - 600_000 },
     { id: 'c', name: 'Chrome, Mac', kind: 'device', at: Date.now() - 9e8, used: Date.now() - 86_400_000 },
   ] satisfies SessionInfo[])
+  if (path === '/api/online') return Response.json([
+    { person: 'mira', at: Date.now() },
+    { person: 'jonas', at: Date.now() - 86_400_000 },
+  ] satisfies LastSeen[])
   if (path === '/api/accounts') return Response.json({
     own: 'mira',
     admin: true,

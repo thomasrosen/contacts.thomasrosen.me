@@ -16242,6 +16242,38 @@
       "fr-FR": "Ce lien n’est pas valable. Relance la connexion.",
       "it-IT": "Questo link non è valido. Riavvia il collegamento."
     },
+    "online.last": {
+      "de-DE": "Zuletzt online: {when}",
+      "en-GB": "Last online: {when}",
+      "cs-CZ": "Naposledy online: {when}",
+      "es-ES": "Última vez en línea: {when}",
+      "fr-FR": "Dernière fois en ligne : {when}",
+      "it-IT": "Ultima volta online: {when}"
+    },
+    "online.never": {
+      "de-DE": "Nicht angemeldet",
+      "en-GB": "Not signed in",
+      "cs-CZ": "Není přihlášen(a)",
+      "es-ES": "Sin sesión iniciada",
+      "fr-FR": "Non connecté",
+      "it-IT": "Accesso non effettuato"
+    },
+    "online.now": {
+      "de-DE": "Gerade online",
+      "en-GB": "Online now",
+      "cs-CZ": "Právě online",
+      "es-ES": "En línea ahora",
+      "fr-FR": "En ligne maintenant",
+      "it-IT": "Online adesso"
+    },
+    "online.title": {
+      "de-DE": "Online",
+      "en-GB": "Online",
+      "cs-CZ": "Online",
+      "es-ES": "En línea",
+      "fr-FR": "En ligne",
+      "it-IT": "Online"
+    },
     "orgCategories.show-all": {
       "de-DE": "Alle anzeigen ({n})",
       "en-GB": "Show All ({n})",

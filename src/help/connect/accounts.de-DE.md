@@ -1,6 +1,6 @@
 ---
 about: Wie jede Person ihr eigenes Konto bekommt, wo es gilt und was gilt, wenn das Passwort vergessen ist.
-words: Konto, Anmeldung, anmelden, Passwort vergessen, gemeinsames Passwort, Einladung, Einladungslink, Super-Admin, Zugang, einrichten
+words: Konto, Anmeldung, anmelden, Passwort vergessen, gemeinsames Passwort, Einladung, Einladungslink, Super-Admin, Zugang, einrichten, online, zuletzt online
 see: servers, iphone
 ---
 # Konten und Passwörter
@@ -28,6 +28,10 @@ Das gilt nicht mehr, auch nicht auf dem iPhone. Wer damit angemeldet war, ist ab
 ## Passwort vergessen
 
 Ein Super-Admin schickt einen neuen Link. Ein geändertes Passwort meldet die anderen Geräte dieses Kontos ab. Hat der einzige Super-Admin seines vergessen, hilft nur, wer den Server eingerichtet hat.
+
+## Wer online ist
+
+Einstellungen > „Online“ zeigt, wie viele die App gerade offen haben. Dahinter steht, wer das ist und wann die anderen zuletzt online waren. „Nicht angemeldet“ heißt: auf keinem Gerät. Alle mit einem Konto sehen das.
 
 ## Was nicht geht
 
