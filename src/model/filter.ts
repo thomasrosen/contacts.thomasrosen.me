@@ -48,8 +48,7 @@ export const filterActive = (f: Filter) => !!f.categories.length || f.coreOnly |
 
 /** What a view can be narrowed down by, besides the search and what it has of its own. */
 export type ViewFilter = 'person' | 'org' | 'core' | 'links' | 'trash' | 'sort'
-export const VIEW_FILTERS: Record<MainView | 'list', ViewFilter[]> = {
-  list: ['person', 'org', 'core', 'links', 'trash', 'sort'],
+export const VIEW_FILTERS: Record<MainView, ViewFilter[]> = {
   contacts: ['person', 'org', 'core', 'links', 'trash', 'sort'],
   graph: ['person', 'org', 'core', 'links'],
   // people and organisations have switches of their own there

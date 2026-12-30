@@ -4,10 +4,11 @@ Wie die App aufgeteilt ist und woraus sie gebaut wird. Alle Bausteine zum Ansehe
 
 ## Aufteilung
 
-- Der große Bereich zeigt eine Ansicht. In Zeichnungen (Karte, Graph, Stammbäume, Organigramme) steht, was man öffnet, im Panel daneben. In allen anderen öffnet es sich groß als Seite über der Ansicht (`src/components/PageView.tsx`), das Panel kommt nur kurz zum Bearbeiten
+- Der große Bereich zeigt eine Ansicht. Drei zeigen alles, was es im Adressbuch gibt (Personen, Organisationen, Orte, Termine, Fakten, Dinge und Themen, Rezepte, Notizen, Dateien; `src/model/everything.ts`, `src/components/everything.ts`): das Adressbuch als Liste links mit der großen Seite daneben (`ListPanel.tsx`; die Liste gibt es nur dort), das Raster als Kacheln (`doc/Documents.tsx`) und der Graph. „Darstellung“ in der Suche blendet in Liste und Raster einzelne Arten aus und legt fest, wie groß die Kacheln im Raster sind (`KindOptions`; `gridAcross` sagt, wie viele am Handy nebeneinander stehen, `columnsIn` macht daraus die Spalten für jede Breite)
+- In Zeichnungen (Karte, Graph, Stammbäume, Organigramme) und im Raster steht, was man öffnet, im Panel daneben (`opensBeside`). In allen anderen öffnet es sich groß als Seite über der Ansicht (`src/components/PageView.tsx`), das Panel kommt nur kurz zum Bearbeiten
 - Der große Bereich und das Panel haben je einen eigenen Weg zurück und vor (`go`/`goBack`/`goForward` und `navigate`/`back`/`forward` in `src/state/ui.ts`). Ein Wechsel der Ansicht ist ein Schritt
 - Ganz unten stehen das eigene Bild (Einstellungen) und das Suchfeld (`BottomBar`), nie verdeckt: Sie gehören zu keiner Ansicht, sondern liegen über allem (`src/lib/topLayer.tsx`). `--bar-room` sagt, wie viel sie verdecken; ein `SheetDialog` mit Knöpfen unter dem, was scrollt, braucht `foot`. Ganz oben nur Zurück und Vor, die Ansicht und Hinzufügen (`TopBar`). Am Computer liegt die untere Leiste in der Mitte des Bildschirms, oben stehen feste Favoriten nebeneinander (`FAVOURITES`), das Menü daneben hat alle Ansichten
-- Neben der Karte steht auf Wunsch die Liste aller Orte (`src/components/PlacesList.tsx`)
+- Die Karte zeigt die Liste aller Orte über den Knopf „Orte“ im Panel (`src/components/PlacesList.tsx`)
 
 ## Oben auf einer Seite
 

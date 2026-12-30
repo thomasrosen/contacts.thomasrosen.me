@@ -9,7 +9,7 @@ import { countByKind, displayName, getThing, kindOf, propEnded, propsOf, propVal
 import { KIND } from '@/model/schema'
 import { useOnlyPicture } from '@/lib/topLayer'
 import { cn } from '@/lib/utils'
-import { isDrawing, useUi } from '@/state/ui'
+import { opensBeside, useUi } from '@/state/ui'
 import { AddToAreaMenu } from './AreaPicker'
 import { SearchField, SearchPill } from './Search'
 import { UserMenu } from './Settings'
@@ -141,7 +141,7 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
         </MenuItem>
         {/* desktop: the other way round than a click does it */}
         {!compact &&
-          (isDrawing(mainView) || openPhoto ? (
+          (opensBeside(mainView) || openPhoto ? (
             <MenuItem onClick={() => useUi.getState().open({ kind: 'things', ids: [id] }, 'page')}>
               <Expand /> {tr('common.open-large')}
             </MenuItem>

@@ -1,0 +1,32 @@
+---
+about: Which views there are, what Address Book, Grid and Graph show, and where things open.
+words: view, grid, tiles, icons, list, sidebar, address book, graph, menu, preview, kinds, hide, fold
+see: search, documents, stacks, graph
+---
+# Views
+
+The most important views stand at the top, all of them in the menu next to them. The first three show everything, each in its own way: people, organisations, places, events, facts, things and topics, recipes, notes and files.
+
+| View | Shows | A click opens |
+| --- | --- | --- |
+| Address Book | a list on the left, next to it what is open, large | the whole page |
+| Grid | everything as tiles, ordered by kind | a preview on the right |
+| Graph | who is connected with whom | a preview on the right |
+
+On a phone everything opens as a page above the view.
+
+## Good to know
+
+- The [search](help:search) narrows all three down alike. What is chosen stays when you change the view
+- “View Options” in the window of the search hides any kind in list and Grid, single types of files too
+- There you also choose how large the tiles of the Grid are: four sizes, on a phone 4, 3, 2 or 1 stand side by side. The device remembers it
+- In the Grid a click on a heading folds that kind
+- The list shows contacts first, everything else below
+- Photos and files always open large, a fact in a small window
+- In the [Graph](help:graph), everything but people and organisations only shows once you switch it on
+
+## What does not work
+
+- The list is only in the Address Book, not next to Graph or Map. The Map shows its places with the button “Places”
+- Lines between those connected are shown only by the Graph
+- The order of the views cannot be changed

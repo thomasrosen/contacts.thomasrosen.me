@@ -9,13 +9,24 @@ import { beginning } from '@/model/longText'
 import { textNow } from '@/model/mediaText'
 import { readable } from '@/model/markdown'
 import { WAVE_BARS } from '@/model/wave'
+import { Lightbulb, MapPin } from '@/components/icons'
+import { MONTHS_TINY } from '@/i18n/when'
+import { splitWhen, weekday, type Dated } from '@/model/events'
+import type { Fact } from '@/model/facts'
+import { parseDateParts } from '@/model/period'
+import { placeMark, type PlaceInfo } from '@/model/places'
+import type { YThing } from '@/model/schema'
+import { Mark } from '../Mark'
 import { fileType } from '../photo/MediaView'
 import { PostIt, sheetCut } from '../PostIt'
+import { ThingAvatar } from '../ThingAvatar'
 import { coverOf, GUIDE_ICONS } from './DocThumb'
 
 /*
  * How a file looks among all the others: each kind as the thing it is, in a square. `cqw` is a
  * hundredth of that square's width. The drawings share the shades in `TileDefs`.
+ * The grid shows everything else in the same squares (at the end of this file): people and organisations
+ * with their picture, a place as a spot, an event as a leaf of a calendar, a fact as what somebody said, a thing as an idea.
  */
 
 /** As large as fits into the square. */
@@ -309,3 +320,63 @@ export function FileTile({ m }: { m: Media }) {
     </span>
   )
 }
+
+// ---------------------------------------------------------------- what is no file
+
+const square = '@container flex aspect-square w-full items-center justify-center'
+
+/** A person or organisation: their picture as everywhere, only large. `side`: the width of the column in px. */
+export const PersonTile = ({ thing, side }: { thing: YThing; side: number }) => (
+  <span className={square}>
+    <ThingAvatar thing={thing} size={Math.round(side * 0.8)} className={boxShadow} />
+  </span>
+)
+
+/** A place: the sign of what it is, or a pin, on a piece of land. */
+export function PlaceTile({ place }: { place: PlaceInfo }) {
+  const mark = placeMark(place.t)
+  return (
+    <span className={square}>
+      <span className={cn(print, 'flex size-[78%] items-center justify-center rounded-[22%] bg-[#dcefd3] text-[34cqw] leading-none text-emerald-700')}>{mark ? <Mark mark={mark} className="text-neutral-800" /> : <MapPin filled className="size-[38cqw]" />}</span>
+    </span>
+  )
+}
+
+/** An event: the leaf of a calendar with its day; what is not known is left out. */
+export function EventTile({ event }: { event: Dated }) {
+  const p = parseDateParts(splitWhen(event.start || event.end).date)
+  return (
+    <span className={square}>
+      <span className={cn(paper, 'flex size-[78%] flex-col rounded-[14%] text-neutral-900')}>
+        <span className="flex h-[25%] shrink-0 items-center justify-center bg-red-500 text-[8.6cqw] leading-none font-semibold tracking-wide text-white uppercase">{[p.m ? MONTHS_TINY[p.m - 1].replace('.', '') : '', p.y].filter(Boolean).join(' ')}</span>
+        <span className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[2cqw] leading-none">
+          <span className="text-[30cqw] font-semibold tabular-nums">{p.d ?? (p.m || p.y ? '' : '?')}</span>
+          {weekday(p) && <span className="text-[8cqw] text-neutral-500">{weekday(p).replace('.', '')}</span>}
+        </span>
+      </span>
+    </span>
+  )
+}
+
+/** A fact: what somebody said, in a bubble. */
+export const FactTile = ({ fact }: { fact: Fact }) => (
+  <span className={square}>
+    <span className="relative block size-[86%]">
+      <span aria-hidden className={cn('absolute bottom-[6.5%] left-[13%] size-[13cqw] rotate-45 rounded-[2.4cqw] bg-white', boxShadow)} />
+      <span className={cn(paper, 'absolute inset-x-0 top-0 bottom-[12%] rounded-[13%] after:hidden')}>
+        <span className="absolute inset-0 overflow-hidden p-[8cqw] text-[8.4cqw] leading-[1.35] break-words text-neutral-800 [mask-image:linear-gradient(black_76%,transparent_94%)]">{fact.text}</span>
+      </span>
+      {/* the bubble covers the upper half of its tip */}
+      <span aria-hidden className="absolute bottom-[12%] left-[10%] h-[8cqw] w-[20cqw] bg-white" />
+    </span>
+  </span>
+)
+
+/** A thing or subject that facts and photos name. */
+export const TopicTile = () => (
+  <span className={square}>
+    <span className={cn(print, 'flex size-[78%] items-center justify-center rounded-[22%] bg-[#fdecc0] text-amber-600')}>
+      <Lightbulb className="size-[40cqw]" />
+    </span>
+  </span>
+)

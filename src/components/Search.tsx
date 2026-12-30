@@ -3,7 +3,7 @@ import { GlassPane, glassMenu } from '@/components/glass/Glass'
 import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { ChevronDown, CircleX, Loader, Search, X } from '@/components/icons'
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
@@ -16,14 +16,14 @@ import { KIND } from '@/model/schema'
 import { describe } from '@/model/searchSays'
 import { useUi } from '@/state/ui'
 import { LinkMark } from './Mark'
-import { Choices, FieldChip, likeTyped, tagIn } from './Choices'
+import { FieldChip } from './Choices'
 import { Finds, ROLES, TokenIcon, tokenKey, useCommit, useShowsMedia } from './Finds'
 import { usePictureDrop, useReading } from './photo/pictureSearch'
-import { useSlot, useViewChoices } from './viewChoices'
+import { useSlot } from './viewChoices'
 import { WrapInput } from './WrapInput'
 
 /*
- * One search for every view, which is its filter too; on desktop the list next to it has its own (`side`).
+ * One search for every view, which is its filter too.
  * What was chosen stands as chips in the field and stays when the view changes. The window at the field offers
  * what the open view can be narrowed down by right now (viewChoices.tsx), and leads to what it can show or
  * hide (FilterOptions).
@@ -103,7 +103,7 @@ function Chips({ fixed }: { /** they can only be taken away */ fixed?: boolean }
   )
   const all = [
     ...(view === 'trash' ? [chip('trash', null, tr('search.trash'), () => setView('all'))] : []),
-    ...(fewer ? [chip('files', null, tr('documents.file-types'), showAllFiles)] : []),
+    ...(fewer ? [chip('files', null, tr('everything.kinds'), showAllFiles)] : []),
     ...(filter.coreOnly ? [chip('core', null, tr('search.core'), () => setFilter({ ...filter, coreOnly: false }))] : []),
     ...filter.categories.map((id) => {
       const c = categoryOf(doc, id)
@@ -119,11 +119,11 @@ function Chips({ fixed }: { /** they can only be taken away */ fixed?: boolean }
   return <>{all}</>
 }
 
-const showAllFiles = () => useUi.getState().set({ docsHidden: [] })
-/** Whether the open view leaves out some types of files. */
+const showAllFiles = () => useUi.getState().set({ docsHidden: [], partsHidden: [] })
+/** Whether the open view leaves out some kinds of what it could show: the grid and the list of the address book. */
 function useFewerFiles() {
-  const { side, mainView } = useApp()
-  return useUi((u) => u.docsHidden.length > 0) && side === 'main' && mainView === 'documents'
+  const { mainView } = useApp()
+  return useUi((u) => u.docsHidden.length + u.partsHidden.length > 0) && (mainView === 'documents' || mainView === 'contacts')
 }
 const narrowed = (f: ReturnType<typeof useApp>['filter'], view: string) => filterActive(f) || view === 'trash'
 
@@ -132,7 +132,7 @@ const glassField = 'h-auto min-h-(--line) min-w-0 flex-1 items-end gap-2 rounded
 
 /** Chips and text wrap together up to three lines, then they scroll; Enter searches. Its label names it (`id`): else a press beside the field would press the first button in it. */
 function Input({ id, onEnter, autoFocus, onFocus, inputRef, fixed }: { id: string; /** of the chips */ fixed?: boolean; onEnter?: () => void; autoFocus?: boolean; onFocus?: () => void; inputRef?: React.Ref<HTMLTextAreaElement> }) {
-  const { filter, setFilter, view, mainView, side } = useApp()
+  const { filter, setFilter, view, mainView } = useApp()
   const clearAll = useClearAll(), full = useFewerFiles() || narrowed(filter, view)
   const last = filter.tokens.at(-1)
   const lines = useRef<HTMLDivElement>(null)
@@ -146,7 +146,7 @@ function Input({ id, onEnter, autoFocus, onFocus, inputRef, fixed }: { id: strin
       <div ref={lines} className="my-[calc((var(--line)-1.5rem)/2)] max-h-18 min-w-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]">
         <WrapInput
           id={id}
-          data-search-field={side === 'main' ? '' : undefined}
+          data-search-field=""
           inputRef={inputRef}
           autoFocus={autoFocus}
           before={<Chips fixed={fixed} />}
@@ -160,7 +160,7 @@ function Input({ id, onEnter, autoFocus, onFocus, inputRef, fixed }: { id: strin
           onFocus={onFocus}
           onValue={(query) => {
             // the finds stand under what was opened from them
-            if (side === 'main' && mainView === 'search' && useUi.getState().page) useUi.getState().go({ view: 'search' })
+            if (mainView === 'search' && useUi.getState().page) useUi.getState().go({ view: 'search' })
             setFilter({ ...filter, query })
           }}
           onKeyDown={(e) => {
@@ -185,7 +185,7 @@ function useClearAll() {
   return () => {
     setFilter({ ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs })
     setView('all')
-    if (mainView === 'documents') showAllFiles()
+    if (mainView === 'documents' || mainView === 'contacts') showAllFiles()
   }
 }
 
@@ -280,33 +280,6 @@ export function SearchField({ children }: { children?: ReactNode }) {
           </GlassPane>
         </div>
       )}
-    </div>
-  )
-}
-
-/** Desktop, at the bottom of the list: narrows down only the list, right while typing. What it can be narrowed down by stands above it. */
-export function ListSearch() {
-  const field = useId(), { filter } = useApp()
-  const [open, setOpen] = useState(false)
-  const { box, input, enter, onKeyDown } = useWindow(open, setOpen)
-  return (
-    <div ref={box} className="pointer-events-none absolute inset-x-3 bottom-3 z-20 max-xl:bottom-18 [&>*]:pointer-events-auto" onKeyDown={onKeyDown}>
-      <GlassGroup as="label" htmlFor={field} onClick={() => setOpen(true)} className={cn(glassField, 'pr-1.5 pl-3.5 [--line:2.75rem]')}>
-        <Search className="h-(--line) w-4.5 shrink-0 self-start text-muted-foreground" />
-        <Input id={field} inputRef={input} onFocus={() => setOpen(true)} onEnter={enter} />
-      </GlassGroup>
-      {open && <ListChoices typed={filter.query} />}
-    </div>
-  )
-}
-function ListChoices({ typed }: { typed: string }) {
-  const all = useViewChoices(), entries = typed.trim() ? likeTyped(all, tagIn(typed) || typed) : all
-  if (!entries.length) return null
-  return (
-    <div className={cn(windowClass, 'inset-x-0')}>
-      <GlassPane className={paneClass}>
-        <Choices entries={entries} />
-      </GlassPane>
     </div>
   )
 }

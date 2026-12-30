@@ -17,7 +17,7 @@ El botón de arriba cambia según qué se forman las pilas, por separado para fo
 - **Categorías:** una pila por categoría, sin los colores.
 - **Relación:** lo que más tiene en común. Se comparan títulos, categorías, lugares, personas marcadas, eventos y vínculos.
 
-Por categorías y por relación, algo puede estar en varias pilas. En “Todos los archivos” están juntos todos los tipos. Lo que sería demasiado en paralelo está en meses y años.
+Por categorías y por relación, algo puede estar en varias pilas. En la Cuadrícula están juntos todos los tipos. Lo que sería demasiado en paralelo está en meses y años.
 
 Eventos, recetas, tipos de archivo y categorías tienen pila a partir de 2 archivos, todo lo demás a partir de 3.
 

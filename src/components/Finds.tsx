@@ -46,8 +46,8 @@ import { useViewChoices } from './viewChoices'
 
 /** Whether there are photos or files in the view this search belongs to. */
 export function useShowsMedia() {
-  const { side, mainView } = useApp()
-  return side !== 'list' && ['photos', 'documents', 'recipes', 'notes', 'map'].includes(mainView)
+  const { mainView } = useApp()
+  return ['photos', 'documents', 'recipes', 'notes', 'map'].includes(mainView)
 }
 
 /** What a view is about: stands higher in the finds while it is open. */
@@ -70,11 +70,11 @@ export const rememberText = (text: string) => text.trim() && remember({ text: te
 
 /** Makes filters of a search: for the open view, or the one that shows what is asked for. */
 export function useNarrow() {
-  const { doc, filter, setFilter, setView, mainView, side } = useApp()
+  const { doc, filter, setFilter, setView, mainView } = useApp()
   return (q: Query | null, plain: string) => {
     const { tokens, sort, trash, core, kinds } = asTokens(doc, q, plain)
     if (trash) setView('trash')
-    const views = side === 'list' ? [] : [...new Set(kinds.map((k) => VIEW_OF[k]))]
+    const views = [...new Set(kinds.map((k) => VIEW_OF[k]))]
     const fits = !views.length || views.every((v) => v === mainView) || (kinds.every((k) => k === KIND.person || k === KIND.org) && WITH_PEOPLE.includes(mainView))
     const view = fits ? mainView : views.length === 1 ? views[0] : 'search'
     // the view shows nothing else anyway
@@ -88,13 +88,13 @@ export function useNarrow() {
 }
 /** Enter: what is typed becomes filters; on the page of the search it stays as it is. */
 export function useCommit() {
-  const { doc, filter, mainView, side } = useApp()
+  const { doc, filter, mainView } = useApp()
   const narrow = useNarrow()
   return () => {
     const text = filter.query.trim()
     if (!text) return
     rememberText(text)
-    if (mainView === 'search' && side === 'main') return
+    if (mainView === 'search') return
     const { q, plain } = understand(doc, text)
     narrow(q, plain)
   }

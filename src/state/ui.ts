@@ -67,6 +67,8 @@ export type CalendarPlace = { mode: CalendarMode; day: string; span: CalendarSpa
 /** Views where something is drawn: what is opened there stands next to it. */
 const DRAWINGS: MainView[] = ['graph', 'map', 'tree', 'orgs']
 export const isDrawing = (v: MainView) => DRAWINGS.includes(v)
+/** Views that stay as they are while something is open: it stands in the panel next to them. The drawings, and the grid of everything. */
+export const opensBeside = (v: MainView) => isDrawing(v) || v === 'documents'
 /** What can be a page of its own; everything else is only edited in the panel. */
 export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'places', 'topic', 'orgCategory', 'adr', 'lang', 'help'].includes(s.kind))
 
@@ -82,13 +84,11 @@ type Persisted = {
   past: Step[]
   future: Step[]
   narrowed: boolean
-  /** desktop: the list next to the view, where it differs from LIST_OPEN */
+  /** desktop: the list of the address book is put away (from before 2.2 there can be other views in it, which have no list any more) */
   lists: Partial<Record<MainView, boolean>>
   view: View
   filter: Filter
   /** desktop: the list next to the view has a search and filter of its own */
-  listView: View
-  listFilter: Filter
   /** the panel's way here, oldest first; the last entry is what it shows. Empty: closed. */
   history: Selection[]
   /** where the panel came back from, nearest first */
@@ -126,6 +126,8 @@ type Persisted = {
   docsBy: PilesBy
   /** files lie on stacks */
   docStacks: boolean
+  /** the grid: so many tiles stand side by side on a phone; wider screens have more (`columnsIn`) */
+  gridAcross: 1 | 2 | 3 | 4
   /** stacks (by id, piles.ts) in which all photos lie side by side, the last ones that were asked for */
   pilesFlat: string[]
   /** photos: all of them, the albums, or the spots without a name */
@@ -140,6 +142,9 @@ type Persisted = {
   photoScroll: number
   /** documents: kinds that are left out */
   docsHidden: DocKind[]
+  /** list and grid of everything: what is left out besides (`Part`, model/everything.ts), and the grid's sections that are folded */
+  partsHidden: string[]
+  partsFolded: string[]
   /** the notifications stand under what they are about, not by date */
   inboxGrouped: boolean
   docScroll: number
@@ -266,9 +271,8 @@ function legacy(): Partial<Persisted> {
   return out
 }
 
-/** Desktop: the list stands next to these views from the start, elsewhere when it is asked for. */
-const LIST_OPEN: MainView[] = ['contacts', 'graph']
-export const listShown = (u: Pick<Persisted, 'lists' | 'mainView'>) => u.lists[u.mainView] ?? LIST_OPEN.includes(u.mainView)
+/** Desktop: only the address book has the list next to it, until it is put away there. */
+export const listShown = (u: Pick<Persisted, 'lists' | 'mainView'>) => u.mainView === 'contacts' && (u.lists.contacts ?? true)
 
 const defaults: Persisted = {
   mainView: 'contacts',
@@ -279,8 +283,6 @@ const defaults: Persisted = {
   lists: {},
   view: 'all',
   filter: EMPTY_FILTER,
-  listView: 'all',
-  listFilter: EMPTY_FILTER,
   history: [],
   ahead: [],
   sheetSnap: 'full',
@@ -305,6 +307,7 @@ const defaults: Persisted = {
   photosBy: 'date',
   docsBy: 'date',
   docStacks: true,
+  gridAcross: 3,
   pilesFlat: [],
   photoPage: 'albums',
   albumSort: 'name',
@@ -313,6 +316,8 @@ const defaults: Persisted = {
   relevantSort: { by: 'relevant', desc: true },
   photoScroll: 0,
   docsHidden: [],
+  partsHidden: [],
+  partsFolded: [],
   inboxGrouped: false,
   docScroll: 0,
   recipeScroll: 0,
@@ -391,7 +396,7 @@ export const useUi = create<UiState>()(
         const next: Step = { view, page: to.page ?? null, panel: to.panel ?? [], photoPage: to.photoPage ?? u.photoPage, photoScroll: to.photoPage ? 0 : u.photoScroll, calendar: to.calendar ?? u.calendar, filter: to.filter ?? u.filter, trash: u.view === 'trash', narrowed: !!to.filter }
         if (to.page === undefined && !to.panel) {
           const one = [top, u.page].find((s) => s && s.kind !== 'places' && isPage(s))
-          if (isDrawing(view)) next.panel = panel.length ? panel : one ? [one] : []
+          if (opensBeside(view)) next.panel = panel.length ? panel : one ? [one] : []
           else if (view === 'contacts' && one?.kind === 'things') next.page = one
         }
         const same = !u.openPhoto && view === u.mainView && samePage(next.page, u.page) && next.photoPage === u.photoPage && sameCalendar(next.calendar, u.calendar) && !to.filter
@@ -441,10 +446,10 @@ export const useUi = create<UiState>()(
       },
       open: (s, where) => {
         const u = get()
-        const big = isPage(s) && (where === 'page' || (!where && !isDrawing(u.mainView) && !u.openPhoto))
+        const big = isPage(s) && (where === 'page' || (!where && !opensBeside(u.mainView) && !u.openPhoto))
         if (!big) return u.navigate(s)
         if (u.page && samePage(u.page, s) && !u.openPhoto) return set({ page: s, history: [], ahead: [], editThing: '' })
-        u.go({ view: isDrawing(u.mainView) ? (s.kind === 'event' ? 'events' : 'contacts') : u.mainView, page: s })
+        u.go({ view: opensBeside(u.mainView) ? (s.kind === 'event' ? 'events' : 'contacts') : u.mainView, page: s })
       },
       prune: (ok) => {
         const u = get()
@@ -488,7 +493,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, listView, listFilter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, pilesFlat, photoPage, albumSort, recipeSort, connectionSort, relevantSort, photoScroll, docsHidden, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, pilesFlat, photoPage, albumSort, recipeSort, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -499,8 +504,6 @@ export const useUi = create<UiState>()(
         lists,
         view,
         filter: withoutFiles(filter),
-        listView,
-        listFilter,
         history,
         ahead,
         sheetSnap,
@@ -525,6 +528,7 @@ export const useUi = create<UiState>()(
         photosBy,
         docsBy,
         docStacks,
+        gridAcross,
         pilesFlat,
         photoPage,
         albumSort,
@@ -533,6 +537,8 @@ export const useUi = create<UiState>()(
         relevantSort,
         photoScroll,
         docsHidden,
+        partsHidden,
+        partsFolded,
         inboxGrouped,
         docScroll,
         recipeScroll,
@@ -558,7 +564,7 @@ export const useUi = create<UiState>()(
         if (s.openPhoto && !s.past?.some((x) => x.photo !== undefined)) {
           s.past = [...(s.past ?? []), stepOf({ ...now, ...s, openPhoto: '' })]
         }
-        return { ...now, ...s, mapShow: { ...now.mapShow, ...s.mapShow }, filter: { ...now.filter, ...s.filter }, listFilter: { ...now.listFilter, sort: s.filter?.sort ?? 'name', ...s.listFilter } }
+        return { ...now, ...s, mapShow: { ...now.mapShow, ...s.mapShow }, filter: { ...now.filter, ...s.filter } }
       },
     },
   ),

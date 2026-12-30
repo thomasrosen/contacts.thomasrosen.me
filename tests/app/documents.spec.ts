@@ -1,8 +1,9 @@
+import type { UiState } from '@/state/ui'
 import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { createThing, getThing, propsOf, propValue, setVal } from '@/model/ops'
 import { KIND } from '@/model/schema'
-import { expect, newName, newPerson, newPhoto, openApp, test } from './app'
+import { expect, newFamily, newName, newPerson, newPhoto, openApp, test } from './app'
 import { device } from './server'
 
 test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem Foto geht es zurück zu den Dateien und wieder vor', async ({ page }) => {
@@ -19,11 +20,11 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
 
   const field = page.locator('[data-search-field]').filter({ visible: true })
   await field.click()
-  await page.getByRole('button', { name: 'Dateitypen' }).click()
+  await page.getByRole('button', { name: 'Darstellung' }).click()
   await page.getByRole('switch', { name: 'Audio' }).click()
   await expect(sound).toHaveCount(0)
   await expect(paper).toBeVisible()
-  await page.getByRole('button', { name: 'Dateitypen entfernen' }).click()
+  await page.getByRole('switch', { name: 'Audio' }).click()
   await expect(sound).toBeVisible()
   await page.keyboard.press('Escape')
 
@@ -31,7 +32,7 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
   await expect(page.locator('[data-frame][data-now]')).toBeVisible()
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state)).toMatchObject({ mainView: 'documents', openPhoto: photo })
   const viewer = page.locator('[data-photo-viewer]')
-  await viewer.getByRole('button', { name: 'Zurück zu Dateien' }).click()
+  await viewer.getByRole('button', { name: 'Zurück zu Raster' }).click()
   await expect(viewer).toHaveCount(0)
   await expect(paper).toBeVisible()
   await page.getByRole('button', { name: `Vor zu ${name} Bild` }).click()
@@ -42,6 +43,32 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
   await expect(paper).toBeVisible()
+})
+
+test('Das Raster zeigt alles, was die Suche findet; ein Klick öffnet es daneben, und was ausgeblendet ist, kommt zurück', async ({ page, isMobile }) => {
+  test.skip(isMobile) // there everything opens as a page, as everywhere
+  const { id, name, family } = await newFamily()
+  await openApp(page, id, { view: 'documents', ui: { partsHidden: ['org'], filter: { query: family } as UiState['filter'] } })
+  const part = (title: string) => page.getByRole('button', { name: new RegExp(`^${title}`), expanded: true })
+  for (const title of ['Personen', 'Termine']) await expect(part(title)).toBeVisible()
+  // what is left out comes back with the cross in the field
+  await expect(page.getByText(`Firma ${family}`)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Arten entfernen' }).click()
+  await expect(page.getByText(`Firma ${family}`)).toBeVisible()
+
+  // beside the grid, which stays
+  await page.getByRole('button', { name: `Feier ${family}` }).click()
+  const panel = page.locator('aside').last()
+  await expect(panel.getByText(`Feier ${family}`).first()).toBeVisible()
+  await page.getByText(name, { exact: true }).first().click()
+  await expect(panel.getByText(name).first()).toBeVisible()
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state.mainView)).toBe('documents')
+  await expect(part('Personen')).toBeVisible()
+
+  // a part folds
+  await part('Organisationen').click()
+  await expect(page.getByText(`Firma ${family}`)).toHaveCount(0)
+  await expect(part('Termine')).toBeVisible()
 })
 
 test('Von sehr vielen Dateien sind nur die zu sehenden da, und das Ende ist erreichbar', async ({ page }) => {
@@ -229,7 +256,7 @@ test('Eine Notiz an einer Person ist ein Dokument, und beides sagt dasselbe', as
 test('Eine Zeitangabe im Rezept öffnet einen Timer, der woanders weiterläuft, klingelt und zurückführt', async ({ page }) => {
   const name = newName(), more = Array.from({ length: 12 }, (_, i) => `${i + 1}. **Schritt ${i + 1}:** Rühren und warten.`).join('\n')
   await newPhoto(name, [7, 51], Buffer.from(`# ${name}\n\n## Zubereitung\n\n${more}\n13. **Kochen:** Dann 20 Minuten köcheln.\n`), { w: 0, h: 0 }, { labels: ['org-category-recipe'] }, 'text/markdown')
-  await openApp(page, (await newPerson('Otto')).id, { view: 'documents' })
+  await openApp(page, (await newPerson('Otto')).id, { view: 'recipes' })
   await page.getByText(name).first().click()
   const time = page.getByRole('button', { name: /20 Minuten/ })
   // a tap only opens the window, nothing runs yet
@@ -244,7 +271,7 @@ test('Eine Zeitangabe im Rezept öffnet einen Timer, der woanders weiterläuft, 
   await expect(box).toHaveCount(0)
   // the small button in front of it starts right away
   await timer.getByRole('button', { name: 'Timer starten' }).click()
-  await page.getByRole('button', { name: 'Zurück zu Dateien' }).click()
+  await page.getByRole('button', { name: 'Zurück zu Rezepte' }).click()
   await expect(time).toHaveCount(0)
   await expect(timer.getByRole('timer')).toHaveText(/^(20:00|19:5\d)$/)
   await timer.getByRole('button', { name: 'Pause' }).click()

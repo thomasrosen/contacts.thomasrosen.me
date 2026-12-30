@@ -3,7 +3,7 @@ import { StrictMode, Suspense, useEffect, useMemo, useRef, useState, useSyncExte
 import { createRoot } from 'react-dom/client'
 import '../index.css'
 import '../components/calendar/calendar.css'
-import { CalendarDays, CircleUser, Contact, Contrast, Files, Images, Languages, Lightbulb, List, Map, Network, Pencil, Play, Search, Table, Tags, Tree, Type, Blocks, Smile, Star, UsersThree, X, type IconType } from '@/components/icons'
+import { CalendarDays, CircleUser, Contact, Contrast, Graph, GridView, Images, Languages, Lightbulb, List, Map, Pencil, Play, Search, Table, Tags, Tree, Type, Blocks, Smile, Star, UsersThree, X, type IconType } from '@/components/icons'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { noAutofill } from '@/lib/noAutofill'
 import { cn } from '@/lib/utils'
@@ -25,7 +25,7 @@ const SHAPES: Record<Shape, ReactNode> = {
   tall: <rect x="4" y="1.5" width="8" height="13" rx="2" />,
   rows: <path d="M2 4h12M2 8h12M2 12h12" />,
 }
-const SCREEN_ICONS: Record<string, IconType> = { ListPanel: List, PageView: Contact, Graph: Network, WorldMap: Map, FamilyTree: Tree, OrgChart: Blocks, Calendar: CalendarDays, Past: CalendarDays, Events: List, 'photo/Photos': Images, 'photo/PhotoViewer': Images, 'doc/Documents': Files, 'facts/FactPages': Lightbulb, 'facts/Topics': Tags, Dashboard: Table, Search, WhoAmI: CircleUser, ThingEditor: Pencil }
+const SCREEN_ICONS: Record<string, IconType> = { ListPanel: List, PageView: Contact, Graph, WorldMap: Map, FamilyTree: Tree, OrgChart: Blocks, Calendar: CalendarDays, Past: CalendarDays, Events: List, 'photo/Photos': Images, 'photo/PhotoViewer': Images, 'doc/Documents': GridView, 'facts/FactPages': Lightbulb, 'facts/Topics': Tags, Dashboard: Table, Search, WhoAmI: CircleUser, ThingEditor: Pencil }
 function EntryIcon({ entry }: { entry: Entry }) {
   const Icon = SCREEN_ICONS[entry.id]
   if (Icon && entry.group === 'Screens') return <Icon className="size-4 shrink-0" />

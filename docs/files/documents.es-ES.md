@@ -2,11 +2,11 @@
 about: Qué archivos muestra, lee y busca la app.
 words: colores, archivo, documento, PDF, Excel, Word, ZIP, JSON, YAML, XML, HTML, registro, código, tipo de archivo, formato, subir, tamaño, extensión
 tools: add_file, get_media, list_media, write_text, replace_text, get_mentions
-see: stacks, markdown, tables, transcripts, mentions
+see: views, stacks, markdown, tables, transcripts, mentions
 ---
 # Archivos
 
-“Todos los archivos” muestra todo lo que hay en la biblioteca, también fotos y vídeos. Están en [pilas](help:stacks). Añade archivos con el signo más o arrástralos a la ventana. Se puede guardar cualquier tipo de archivo. Qué puede hacer la app con cada uno:
+En la [Cuadrícula](help:views), “Archivos” muestra todo lo que hay en la biblioteca, también fotos y vídeos. Están en [pilas](help:stacks). Añade archivos con el signo más o arrástralos a la ventana. Se puede guardar cualquier tipo de archivo. Qué puede hacer la app con cada uno:
 
 | Tipo de archivo | Ver | Buscar dentro | Cambiar |
 | --- | --- | --- | --- |

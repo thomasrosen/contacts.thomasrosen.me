@@ -1,62 +1,48 @@
 import { dragEnd, dragKind, dragOver, hasFiles, isVCard, useDragOver } from './fileDrag'
 import { askWhere } from './ScreenDrop'
 import { locale, tr } from '@/i18n'
-import { CircleCheck, Star } from '@/components/icons'
-import { useKeptScroll } from '@/state/ui'
-import type * as Y from 'yjs'
-import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { CircleCheck, Lightbulb, MessageSquareText, Star } from '@/components/icons'
+import { useKeptScroll, useUi } from '@/state/ui'
+import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { orgSubInfo } from '@/model/orgTree'
-import { filteredIds, filterActive, type Sort } from '@/model/filter'
-import { collator, docStamp, VISIBLE_KEYS, displayName, isDeleted, kindOf, liveThings, personSubInfo, resolveWho, seedExample, val } from '@/model/ops'
+import { filteredIds, filterActive } from '@/model/filter'
+import { docStamp, VISIBLE_KEYS, displayName, getThing, isDeleted, kindOf, liveThings, personSubInfo, resolveWho, seedExample } from '@/model/ops'
+import { docTitle } from '@/model/documents'
+import { whenText } from '@/model/events'
+import { PARTS, type Part } from '@/model/everything'
+import { idsIn } from '@/model/facts'
+import { hasPicture, type Media } from '@/model/media'
+import { mediaOf } from '@/model/mediaStore'
+import { partsText, placeMark, placeTitle } from '@/model/places'
+import { dayText } from '@/i18n/when'
 import type { YThing } from '@/model/schema'
 import { getRoots, KIND } from '@/model/schema'
-import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
+import { useUsageLoaded } from '@/model/usage'
 import { cn } from '@/lib/utils'
 import { useDuplicateCount } from '@/model/inboxHere'
+import { docSub, DocThumb } from './doc/DocThumb'
+import { KindOptions, openDocument } from './doc/Documents'
 import { DuplicatesRow } from './Duplicates'
+import { DateTile } from './EventRow'
+import { PART_NAMES, sortItems, useFiles, useParts, type Entry, type Item } from './everything'
+import { FactSheet } from './facts/FactSheet'
 import { Glass } from './glass/Glass'
 import { LetterIndex } from './LetterIndex'
 import { AppHeader, ListHeader } from './MainViewSwitch'
 import { noCallout, PersonContextMenu } from './PersonActions'
 import { PresenceDots } from './PresenceDots'
-import { ListSearch } from './Search'
+import { showPhoto } from './photo/open'
+import { MarkTile } from './PlaceParts'
 import { SortButton } from './SortButton'
 import { ThingAvatar } from './ThingAvatar'
 import { TopFade } from './TopFade'
 import { SORTS } from './viewChoices'
 
-/** first letter for the A–Z sections (accents folded, other characters under #) */
-const initialOf = (name: string) => {
-  const c = name.replace(/^@/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').charAt(0).toUpperCase()
-  return /[A-Z]/.test(c) ? c : '#'
-}
-
-type Item = { id: string; t: YThing; name: string; letter?: string; mine?: boolean }
-
-/** By what one has most to do with; by name: A–Z with a letter per section; by date: newest first, without sections. */
-function sortItems(doc: Y.Doc, items: Item[], sort: Sort, me: string): Item[] {
-  if (sort === 'relevant') return byRelevance(items, (it) => relevance(doc, it.id, me), (it) => it.name)
-  if (sort === 'updated' || sort === 'created') {
-    const at = (t: YThing) => ((sort === 'updated' ? t.get('updatedAt') : t.get('createdAt')) as number | undefined) ?? 0
-    return items.sort((a, b) => at(b.t) - at(a.t) || collator.compare(a.name, b.name))
-  }
-  if (sort === 'familyName') {
-    // people by last name (then first name), organisations by their name
-    const keyed = items.map((it) => {
-      const family = kindOf(it.t) === KIND.person ? val(it.t, 'familyName') : ''
-      return { it, key: family ? `${family} ${it.name}` : it.name }
-    })
-    keyed.sort((a, b) => collator.compare(a.key, b.key))
-    return keyed.map(({ it, key }) => ({ ...it, letter: initialOf(key) }))
-  }
-  return items.sort((a, b) => collator.compare(a.name, b.name)).map((it) => ({ ...it, letter: initialOf(it.name) }))
-}
-
 export const ListPanel = memo(function ListPanel({ presence }: { presence: PresenceState[] }) {
-  const { doc, user, view, filter, setFilter, selection, picked, compact, side } = useApp()
+  const { doc, user, view, filter, setFilter, selection, picked, compact, select } = useApp()
   // changes show up a moment later, never in the way of typing
   const version = useDocVersion(doc, { throttleMs: 150 })
   // the rows only change when something they show changed (not e.g. a typed note)
@@ -70,12 +56,41 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
   const counted = useUsageLoaded()
   const relevant = filter.sort === 'relevant'
   const byDate = filter.sort === 'updated' || filter.sort === 'created'
+  // what is switched off in the window of the search is left out, here and in the grid
+  const out = useUi((u) => u.partsHidden)
   const items = useMemo(
-    () => sortItems(doc, filteredIds(doc, filter, { trash }).map((id) => ({ id, t: things.get(id)!, name: displayName(things.get(id)) })), filter.sort, resolveWho(doc, user)),
+    () => sortItems(doc, filteredIds(doc, filter, { trash }).filter((id) => !out.includes(kindOf(things.get(id)))).map((id) => ({ id, t: things.get(id)!, name: displayName(things.get(id)) })), filter.sort, resolveWho(doc, user)),
     // the dates change with every edit, the names only with visible ones
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [doc, byDate ? version : stamp, filter, trash, relevant && counted],
+    [doc, byDate ? version : stamp, filter, trash, relevant && counted, out],
   )
+  // everything else there is comes below the contacts, by what it is
+  const parts = useParts(true, false), files = useFiles({ whole: true })
+  const [fact, setFact] = useState('')
+  const more = useMemo(() => {
+    const pictures = files.list.filter((x) => !('mime' in x) || hasPicture(x as Media)).map((x) => x.id)
+    const query = [filter.query, ...filter.tokens.filter((t) => t.k === 'text').map((t) => t.id)].join(' ').trim()
+    const isOpen = (e: Entry) => (e.part === 'place' || e.part === 'event' || e.part === 'topic') && selection.kind === e.part && selection.id === e.id
+    const open = (e: Entry, m?: Media) => {
+      if (e.part === 'place' || e.part === 'event' || e.part === 'topic') return select({ kind: e.part, id: e.id })
+      if (e.part === 'fact') return setFact(e.id)
+      if (m) return hasPicture(m) ? showPhoto(m.id, { list: pictures }) : openDocument(m, query)
+    }
+    return PARTS.flatMap((part) => {
+      const entries: Entry[] = part === 'file' ? files.list.map((x) => ({ part, id: x.id })) : part === 'person' || part === 'org' || out.includes(part) ? [] : (parts.get(part) ?? [])
+      return entries.length ? [{ part, rows: entries.map((e) => ({ key: `${part}:${e.id}`, render: () => <EntryRow entry={e} open={isOpen(e)} onOpen={(m) => open(e, m)} /> })) }] : []
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parts, files.list, out, selection, filter.query, filter.tokens])
+  const counts = useMemo(() => {
+    const n = new Map<Part, number>(PARTS.map((p) => [p, parts.get(p)?.length ?? 0]))
+    for (const id of filteredIds(doc, filter, { trash })) {
+      const kind = kindOf(things.get(id)) as 'person' | 'org'
+      n.set(kind, n.get(kind)! + 1)
+    }
+    return n
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parts, doc, stamp, filter, trash])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const hasAny = useMemo(() => liveThings(doc).some(([, t]) => [KIND.person, KIND.org].includes(kindOf(t) as 'person')), [doc, stamp])
   // like Apple Contacts: your own card first, whatever the sort (not while searching, filtering or in the trash)
@@ -100,6 +115,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
       <VirtualList
         items={items}
         mine={mine}
+        more={more}
         top={doubles > 0 && <DuplicatesRow n={doubles} />}
         sections={!byDate && !relevant}
         footer={
@@ -112,7 +128,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
             </Button>
           </div>
         )}
-        {(hasAny || trash) && items.length === 0 && <p className="p-4 text-sm text-muted-foreground">{trash ? tr('list.trash-empty') : tr('common.no-results-dot')}</p>}
+        {(hasAny || trash) && items.length === 0 && !more.length && <p className="p-4 text-sm text-muted-foreground">{trash ? tr('list.trash-empty') : tr('common.no-results-dot')}</p>}
           </>
         }
         renderItem={({ id, t, name, mine }) => (
@@ -128,8 +144,8 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
           />
         )}
       />
-      {side === 'list' && <TopFade from="bottom" className="z-10 h-14" />}
-      {side === 'list' && <ListSearch />}
+      <KindOptions parts={counts} files={files.counts} />
+      {fact && <FactSheet title={tr('common.fact')} ids={[fact]} onClose={() => setFact('')} />}
     </div>
   )
 })
@@ -197,10 +213,35 @@ function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; 
   )
 }
 
+const roundIcon = 'flex size-[38px] shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:size-5'
+
+/** Something that is no contact, in the same kind of row: a place, an event, a fact, a thing or a file. A file is handed to `onOpen`. */
+function EntryRow({ entry: e, open, onOpen }: { entry: Entry; open: boolean; onOpen: (m?: Media) => void }) {
+  const { doc } = useApp()
+  const m = e.part === 'recipe' || e.part === 'note' || e.part === 'file' ? mediaOf(e.id) : undefined
+  let icon: ReactNode = <span className={roundIcon} />, title = '', sub = ''
+  if (e.part === 'place') [icon, title, sub] = [<MarkTile mark={placeMark(e.place.t)} size={38} />, placeTitle(e.place), e.place.name ? partsText(e.place.parts).replace(/\s*\n\s*/g, ', ') : '']
+  else if (e.part === 'event') [icon, title, sub] = [<DateTile event={e.event} size={38} />, e.event.title || tr('common.event'), whenText(e.event)]
+  else if (e.part === 'topic') [icon, title, sub] = [<span className={roundIcon}><Lightbulb /></span>, e.topic.name, e.topic.facts ? tr('topics.n-facts', { n: e.topic.facts }) : '']
+  else if (e.part === 'fact') [icon, title, sub] = [<span className={roundIcon}><MessageSquareText /></span>, e.fact.text, [[...new Set(idsIn(e.fact))].map((id) => displayName(getThing(doc, id))).filter(Boolean).slice(0, 2).join(', '), dayText(e.fact.at)].filter(Boolean).join(' · ')]
+  else if (m) [icon, title, sub] = [<DocThumb m={m} className="size-[38px] shrink-0 rounded-md" />, docTitle(m), docSub(m)]
+  return (
+    <button className={cn('mx-1.5 flex h-[54px] w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 text-left text-base', open ? 'bg-blue-600 text-white' : 'hover:bg-sidebar-accent')} onClick={() => onOpen(m)}>
+      {icon}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium">{title}</span>
+        {sub && <span className={cn('block truncate text-xs', open ? 'text-white/80' : 'text-muted-foreground')}>{sub}</span>}
+      </span>
+    </button>
+  )
+}
+
 const ROW_H = 54
 const HEADER_H = 28
 /** A letter, in the middle above the pictures. */
 const letterMark = 'left-[19px] flex size-7 items-center justify-center text-xs font-semibold'
+/** The name of what follows the contacts, at the same place. */
+const partMark = 'left-3.5 flex h-7 w-fit items-center px-2.5 text-xs font-semibold tracking-wide whitespace-nowrap uppercase'
 const OVERSCAN = 600 // px drawn above and below the visible part
 
 /**
@@ -208,7 +249,7 @@ const OVERSCAN = 600 // px drawn above and below the visible part
  * Rows have a fixed height. The letter of the section at the top stops below the header, on glass, until the
  * next one takes its place. All letters stand at the right, to jump to them (LetterIndex).
  */
-function VirtualList({ items, mine, top: first, sections, renderItem, footer }: { items: Item[]; mine?: Item; /** one row above all */ top?: React.ReactNode; sections: boolean; renderItem: (item: Item) => React.ReactNode; footer: React.ReactNode }) {
+function VirtualList({ items, mine, more, top: first, sections, renderItem, footer }: { items: Item[]; mine?: Item; /** what comes below the contacts, each part under its name */ more: { part: Part; rows: { key: string; render: () => ReactNode }[] }[]; /** one row above all */ top?: React.ReactNode; sections: boolean; renderItem: (item: Item) => React.ReactNode; footer: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useKeptScroll(ref, 'listScroll')
   const [scroll, setScroll] = useState({ top: 0, height: 800 })
@@ -236,8 +277,9 @@ function VirtualList({ items, mine, top: first, sections, renderItem, footer }: 
 
   // flat rows (section headers + entries) with their offsets
   const layout = useMemo(() => {
-    const rows: ({ kind: 'header'; letter: string; top: number } | { kind: 'item'; item: Item; top: number })[] = []
-    const headers: { letter: string; top: number }[] = []
+    const rows: ({ kind: 'header'; letter: string; top: number; wide?: boolean } | { kind: 'item'; item: Item; top: number } | { kind: 'other'; key: string; render: () => ReactNode; top: number })[] = []
+    // `wide`: the name of a part, not a letter
+    const headers: { letter: string; top: number; wide?: boolean }[] = []
     let top = first ? ROW_H : 0, prev = ''
     // your own card on top, above the first letter (it also stays at its place in the list)
     if (mine) {
@@ -255,8 +297,19 @@ function VirtualList({ items, mine, top: first, sections, renderItem, footer }: 
       rows.push({ kind: 'item', item, top })
       top += ROW_H
     }
-    return { rows, headers, height: top }
-  }, [items, mine, sections, !!first])
+    for (const { part, rows: entries } of more) {
+      top += rows.length ? 12 : 0
+      const head = { letter: PART_NAMES[part], top, wide: true }
+      rows.push({ kind: 'header', ...head })
+      headers.push(head)
+      top += HEADER_H
+      for (const { key, render } of entries) {
+        rows.push({ kind: 'other', key, render, top })
+        top += ROW_H
+      }
+    }
+    return { rows, headers, letters: headers.filter((h) => !h.wide), height: top }
+  }, [items, mine, more, sections, !!first])
 
   // binary search for the first row that reaches into the drawn area
   const from = scroll.top - OVERSCAN, to = scroll.top + scroll.height + OVERSCAN
@@ -274,10 +327,10 @@ function VirtualList({ items, mine, top: first, sections, renderItem, footer }: 
   // it shrinks as the next one comes, so the two never overlap
   const next = layout.headers[at + 1]
   const size = next ? Math.min(1, (next.top - scroll.top) / HEADER_H) : 1
-  const jumps = layout.headers.length > 1 && layout.height > scroll.height
+  const jumps = layout.letters.length > 1 && layout.height > scroll.height
   const jump = (i: number) => {
     const el = ref.current!
-    el.scrollTop = layout.headers[i].top
+    el.scrollTop = layout.letters[i].top
     setChosen({ i, top: el.scrollTop })
     setScroll({ top: el.scrollTop, height: el.clientHeight })
   }
@@ -287,7 +340,7 @@ function VirtualList({ items, mine, top: first, sections, renderItem, footer }: 
       <div ref={ref} className={cn('relative min-h-0 flex-1 overflow-y-auto pt-(--head) pb-[calc(var(--safe-b)+5rem)]', jumps && '[scrollbar-width:none]')}>
         {pinned && (
           <div className="pointer-events-none sticky top-0 z-20 h-0">
-            <div key={pinned.letter} className={cn(letterMark, 'glass-float relative isolate origin-top rounded-full', !held && '[&>.glass]:transition-opacity starting:[&>.glass]:opacity-0')} style={{ scale: size }}>
+            <div key={pinned.letter} className={cn(pinned.wide ? partMark : letterMark, 'glass-float relative isolate origin-top rounded-full', !held && '[&>.glass]:transition-opacity starting:[&>.glass]:opacity-0')} style={{ scale: size }}>
               <Glass />
               {pinned.letter}
             </div>
@@ -299,10 +352,14 @@ function VirtualList({ items, mine, top: first, sections, renderItem, footer }: 
             row.kind === 'header' ? (
               // from the top edge on, the one on glass stands for it
               !(pinned && row.top <= pinned.top) && (
-                <div key={'h' + row.letter} className={cn(letterMark, 'absolute text-muted-foreground')} style={{ top: row.top }}>
+                <div key={'h' + row.letter} className={cn(row.wide ? partMark : letterMark, 'absolute text-muted-foreground')} style={{ top: row.top }}>
                   {row.letter}
                 </div>
               )
+            ) : row.kind === 'other' ? (
+              <div key={row.key} className="absolute inset-x-0" style={{ top: row.top, height: ROW_H }}>
+                {row.render()}
+              </div>
             ) : (
               <div key={(row.item.mine ? 'mine:' : '') + row.item.id} className="absolute inset-x-0" style={{ top: row.top, height: ROW_H }}>
                 {renderItem(row.item)}
@@ -315,8 +372,8 @@ function VirtualList({ items, mine, top: first, sections, renderItem, footer }: 
       {jumps && (
         <LetterIndex
           className="absolute top-(--head) right-(--safe-r) bottom-[calc(var(--safe-b)+4.5rem)] z-20"
-          letters={layout.headers.map((h) => h.letter)}
-          active={chosen.top === scroll.top ? chosen.i : at}
+          letters={layout.letters.map((h) => h.letter)}
+          active={chosen.top === scroll.top ? chosen.i : layout.letters.findLastIndex((h) => h.top <= scroll.top)}
           onPick={jump}
           onHeld={setHeld}
         />
