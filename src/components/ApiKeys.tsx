@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/context'
+import { useKeyOwner } from '@/hooks/useAreas'
 import { useOutside } from '@/hooks/useOutside'
 import { useDocVersion } from '@/hooks/useY'
 import { tr } from '@/i18n'
@@ -97,7 +98,7 @@ function NewKey({ secret }: { secret: string }) {
 
 /** Settings → "Mit KI verbinden": makes a key with a title and says where it goes. */
 export function AiConnectDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { doc, user } = useApp()
+  const { doc, user: shown } = useApp(), user = useKeyOwner(shown)
   const [title, setTitle] = useState(''), [note, setNote] = useState(''), [secret, setSecret] = useState('')
   const close = (o: boolean) => {
     onOpenChange(o)
@@ -183,7 +184,7 @@ export function PermissionTable({ value, onChange }: { value: Permission[]; onCh
 
 /** What is said about a key; `createdAt` limits how long it can last. */
 function KeyForm({ value, createdAt, onChange }: { value: KeySettings; createdAt: number; onChange: (s: KeySettings) => void }) {
-  const { doc, user } = useApp()
+  const { doc, user: shown } = useApp(), user = useKeyOwner(shown)
   const set = (s: Partial<KeySettings>) => onChange({ ...value, ...s })
   return (
     <>
@@ -215,7 +216,7 @@ const settingsOf = ({ title, note, permissions, expiresAt }: KeySettings): KeySe
 
 /** Entwickler-Tools → "API-Schlüssel": all of them by whom they act as, to make, change and switch off. `first`: open this one. */
 export function ApiKeysDialog({ open, onOpenChange, first }: { open: boolean; onOpenChange: (o: boolean) => void; first?: string }) {
-  const { doc, user } = useApp()
+  const { doc, user: shown } = useApp(), user = useKeyOwner(shown)
   useDocVersion(doc, { enabled: open })
   const [page, setPage] = useState<Page>({ at: 'list' })
   const [draft, setDraft] = useState<KeySettings | null>(null)
@@ -363,7 +364,7 @@ export function ApiKeyEndingDialog({ k, onLater, onRenew }: { k?: Pick<ApiKey, '
 
 /** Shows it to whoever made the key; "Später" hides it for a week. */
 export function ApiKeyEnding({ onRenew }: { onRenew: (id: string) => void }) {
-  const { doc, user } = useApp()
+  const { doc, user: shown } = useApp(), user = useKeyOwner(shown)
   useDocVersion(doc)
   const [later, setLater] = useState(() => Number(localStorage.getItem(SNOOZE) ?? 0))
   const k = later > Date.now() ? undefined : endingSoon(doc, user)[0]

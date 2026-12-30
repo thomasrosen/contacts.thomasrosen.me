@@ -37,8 +37,10 @@ const test = base.extend({
     server.on('connection', (s: Socket) => open.add(s))
     server.on('upgrade', (req, socket: Socket) => {
       ask(req)
-        .on('upgrade', (res, to: Socket) => {
+        .on('upgrade', (res, to: Socket, first: Buffer) => {
           socket.write(`HTTP/1.1 101 Switching Protocols\r\n${Object.entries(res.headers).map(([k, v]) => `${k}: ${String(v)}`).join('\r\n')}\r\n\r\n`)
+          // what the server said right away came along with its yes
+          if (first.length) socket.write(first)
           to.pipe(socket).pipe(to)
           for (const s of [to, socket]) s.on('error', () => (to.destroy(), socket.destroy()))
         })

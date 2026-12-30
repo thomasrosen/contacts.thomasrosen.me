@@ -14,7 +14,15 @@ import { askMain } from '@/model/door'
  * may do, and every change goes under their name), where new entries go, and what was not taken.
  */
 
-const ADMIN = 'areas.admin', WORK = 'areas.working'
+const ADMIN = 'areas.admin', WORK = 'areas.working', OWN = 'areas.own'
+
+/** Whose account is signed in here, as the server said it last. Nobody: there is none (the app on the server's own computer). */
+const useAccount = create<{ own?: string }>(() => ({ own: localStorage.getItem(OWN) || undefined }))
+/**
+ * Whom the API keys made here belong to: the account, also while a super admin looks at the app as somebody
+ * else. A key is only ever sent to its own account.
+ */
+export const useKeyOwner = (user: string) => useAccount((s) => s.own) || user
 
 /**
  * Says who uses the app before anything is written. Whether they manage the whole address book is what the
@@ -34,6 +42,9 @@ export function useViewer(doc: Y.Doc, user: string, provider: BookProvider): str
       const data = (await res.json()) as Accounts, admin = data.admin || data.first
       if (admin) localStorage.setItem(ADMIN, user)
       else localStorage.removeItem(ADMIN)
+      if (data.own) localStorage.setItem(OWN, data.own)
+      else localStorage.removeItem(OWN)
+      useAccount.setState({ own: data.own })
       setWho({ admin, known: true, own: data.own })
     }
     void look()
