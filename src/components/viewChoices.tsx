@@ -7,7 +7,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { addToken, LOOSE, VIEW_FILTERS, type Filter, type Sort, type Token, type ViewFilter } from '@/model/filter'
 import { hasCore, possible, possibleOnMedia, trashFull } from '@/model/filterChoices'
 import { liveFacts, topics } from '@/model/facts'
-import { isDocument, type Media } from '@/model/media'
+import { areasOfFile, isDocument, type Media } from '@/model/media'
 import { filteredMedia } from '@/model/mediaFilter'
 import { labelId } from '@/model/mediaLabels'
 import { useLabelCounts } from '@/model/mediaMany'
@@ -61,23 +61,26 @@ export function useViewChoices(): Entry[] {
   const on = useMemo(() => (ofMedia ? possibleOnMedia(doc, files) : null), [doc, files, ofMedia])
   const mediaLabels = useLabelCounts(doc, useCallback(() => files, [files]), files !== NONE && !trash && here !== 'recipes' && here !== 'notes')
 
-  // the areas of the address book that have something in them, when there are several
+  // the areas that have something in them (in the library: of what is listed), when there are several
   const areas = useMemo(() => {
     const mine = areasIn(doc), full = new Set<string>()
-    if (mine.length > 1) for (const [, t] of liveThings(doc)) for (const a of areasOf(t)) full.add(a)
+    if (mine.length > 1) {
+      if (ofMedia) for (const m of files) for (const a of areasOfFile(m)) full.add(a)
+      else for (const [, t] of liveThings(doc)) for (const a of areasOf(t)) full.add(a)
+    }
     return full.size > 1 ? mine.filter((a) => full.has(a.id)) : []
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, version])
+  }, [doc, version, ofMedia, files])
 
   const add = (t: Token) => () => setFilter({ ...addToken(filter, t), query: withoutTag(filter.query) })
   const has = (t: Token) => tokens.some((x) => x.k === t.k && x.id === t.id)
   const kind = (id: string, label: string, icon: ReactNode, n?: number): Entry[] => (has({ k: 'kind', id }) ? [] : [{ key: id, label, icon, n, onPick: add({ k: 'kind', id }) }])
   const out: Entry[] = []
-  /** Only this area: one at a time. Photos and files do not know areas yet. */
+  /** Only this area: one at a time. */
   const inAreas = (): Entry[] => {
     const isArea = (t: Token) => t.k === 'query' && /^area:\S+$/.test(t.id)
     const list = areas.map((a) => ({ a, t: tokenFor(doc, { key: 'area', values: [a.id] }) })).filter(({ t }) => !has(t))
-    if (ofMedia || !list.length) return []
+    if (!list.length) return []
     return [{ key: 'areas', label: tr('areas.title'), icon: <AreaSign colors={areas.slice(0, 3).map((a) => a.color)} size="md" />, list: list.map(({ a, t }) => ({ key: a.id, label: areaName(doc, a), icon: <AreaSign colors={[a.color]} size="md" />, onPick: () => setFilter({ ...addToken({ ...filter, tokens: tokens.filter((x) => !isArea(x)) }, t), query: withoutTag(filter.query) }) })) }]
   }
 
