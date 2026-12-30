@@ -3,7 +3,7 @@ import { ApiError, type Library } from '../api'
 import { withCopy } from '../model/copies'
 import { isId, isShortId, uid } from '../model/ids'
 import { isAreaId, MAIN, ownAreaId, type Right } from '../model/areas/scope'
-import { areasOf, areasOfEntry, displayName, getThing } from '../model/ops'
+import { areasOf, areasOfEntry, displayName, getThing, liveEntry } from '../model/ops'
 import * as Y from 'yjs'
 import { getRoots, type YThing } from '../model/schema'
 import { backupsToKeep, DAY } from './backups'
@@ -542,7 +542,7 @@ export class MediaLibrary {
     })
     // the document of a note or fact lies where the note or the fact is, and goes along when that changes
     for (const m of this.rows(`WHERE purged = 0 AND (props LIKE '%"noteOf":%' OR props LIKE '%"fact":true%')`)) {
-      const areas = (m.props.noteOf ? areasOfEntry(getThing(doc, m.props.noteOf), m.id) : areasOf(getThing(doc, m.id))).sort()
+      const areas = (m.props.noteOf ? ((t) => areasOfEntry(t, liveEntry(t, m.id) ?? m.id))(getThing(doc, m.props.noteOf)) : areasOf(getThing(doc, m.id))).sort()
       if (areas.length && areas.join() !== [...areasOfFile(m)].sort().join()) this.change(m.id, (x) => ({ ...x, props: { ...x.props, areas } }))
     }
   }

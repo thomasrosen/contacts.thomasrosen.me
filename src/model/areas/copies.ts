@@ -32,6 +32,18 @@ function says(p: Entry, but?: Set<string>) {
   for (const [k, v] of p) if (!OWN.has(k) && !but?.has(k)) out.push([k, plain(v)])
   return JSON.stringify(out.sort((a, b) => (a[0] < b[0] ? -1 : 1)))
 }
+/** The same for an id alone, which may be of an entry whoever looks does not have. */
+const groupOfId = (t: Y.Map<unknown> | undefined, id: string) => ((p) => (p ? groupOf(id, p) : id))(entriesOf(t)?.get(id))
+/** Whether two ids mean the same entry, in whatever area: what belongs to an entry names it by the id it had first. */
+export const sameEntry = (t: Y.Map<unknown> | undefined, a: string, b: string) => a === b || groupOfId(t, a) === groupOfId(t, b)
+/** The entry an id means now: itself, or once it was taken out of its area a copy of it that is there. undefined: none is. */
+export function liveEntry(t: Y.Map<unknown> | undefined, id: string): string | undefined {
+  const all = entriesOf(t), p = all?.get(id)
+  if (p && !p.get('deletedAt')) return id
+  const group = groupOfId(t, id)
+  for (const [i, q] of all ?? []) if (!q.get('deletedAt') && groupOf(i, q) === group) return i
+  return undefined
+}
 const entriesOf = (t: Y.Map<unknown> | undefined) => t?.get('props') as Entries | undefined
 const idOf = (p: Entry) => p._item?.parentSub ?? ''
 
@@ -70,8 +82,11 @@ export function areasOfEntry(t: Y.Map<unknown> | undefined, id: string): string[
   return [...out]
 }
 
-/** Puts an entry into a further area: a copy of what it says now, without its history. Gives the copy's id. */
-export function addEntryToArea(doc: Y.Doc, user: string, t: Y.Map<unknown>, id: string, area: string, newId: (taken: (x: string) => boolean) => string): string | undefined {
+/**
+ * Puts an entry into a further area: a copy of what it says now, without its history. Gives the copy's id.
+ * `whole`: it is to take the place of the entry (`moveEntry`), so who made it, when, and its history go along.
+ */
+export function addEntryToArea(doc: Y.Doc, user: string, t: Y.Map<unknown>, id: string, area: string, newId: (taken: (x: string) => boolean) => string, whole = false): string | undefined {
   const all = entriesOf(t), from = all?.get(id)
   if (!all || !from || from.get('deletedAt')) return undefined
   const there = copiesOf(t, id).find(([, p]) => areaOfEntry(p) === area)
@@ -83,12 +98,36 @@ export function addEntryToArea(doc: Y.Doc, user: string, t: Y.Map<unknown>, id: 
     intoArea(doc, area, () => all.set(made!, copy))
     for (const [k, v] of from) if (!STAYS.has(k)) copy.set(k, v instanceof Y.Text ? new Y.Text(v.toString()) : v)
     copy.set(OF, groupOf(id, from))
+    if (whole) {
+      for (const k of ['createdAt', 'createdBy']) if (from.has(k)) copy.set(k, from.get(k))
+      takeHistory(from, copy)
+      return
+    }
     copy.set('createdAt', now)
     copy.set('createdBy', user)
     copy.set('updatedAt', now)
     copy.set('updatedBy', user)
   })
   return made
+}
+
+/** What an entry said before, onto one that stands for it and knows nothing of that. */
+function takeHistory(from: Entry, to: Entry) {
+  const h = from.get('history')
+  if (h instanceof Y.Array && h.length && !to.get('history')) to.set('history', Y.Array.from(h.toArray()))
+}
+/** Moves an entry into another area. Where it is already, it only leaves its own. */
+export function moveEntry(doc: Y.Doc, user: string, t: Y.Map<unknown>, id: string, area: string, newId: (taken: (x: string) => boolean) => string) {
+  const from = entriesOf(t)?.get(id)
+  if (!from || from.get('deletedAt') || areaOfEntry(from) === area) return
+  checkTakeOut(from)
+  doc.transact(() => {
+    const at = addEntryToArea(doc, user, t, id, area, newId, true), to = at && entriesOf(t)!.get(at)
+    if (!to) return
+    takeHistory(from, to)
+    from.set('deletedAt', Date.now())
+    from.set('deletedBy', user)
+  })
 }
 
 /** Whether whoever looks may take out what of an entry is in this area, were it not the last. */

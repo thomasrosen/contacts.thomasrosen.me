@@ -2,7 +2,7 @@
 about: Qui voit quoi : les espaces, leurs rôles (lire, modifier, modérer) et qui peut retirer quelque chose.
 words: espace, espaces, privé, rien que pour moi, partager, partage, rôle, rôles, droits, modérer, modifier, lire, visibilité, retirer, accès
 tools: list_areas, create_area, change_area, set_area_member, remove_area_member
-see: area-entries, area-files, area-graph, accounts, ai
+see: area-all, area-entries, area-files, area-graph, accounts, ai
 ---
 # Espaces
 
@@ -31,7 +31,6 @@ Qui modère ajoute des personnes sans qu’elles aient à accepter. Au moins une
 
 ## Ce qui n’est pas possible
 
-- Supprimer un espace.
 - Supprimer en entier quelque chose sur quoi d’autres ont saisi quelque chose, sans modérer l’espace. Seuls les super-admins peuvent fusionner.
 - Les photos de profil, la carte et l’iPhone ne connaissent pas encore les espaces. Ils sont pour toutes les personnes du premier espace.
 - Qui est retiré d’un espace ne reçoit plus rien de nouveau. Ce qu’un appareil a déjà chargé y reste jusqu’à ce qu’il recharge.

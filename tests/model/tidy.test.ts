@@ -2,7 +2,10 @@ import type { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { factSource } from '@/model/factText'
 import { createFact, draftOf, factsOf, liveFacts, saveFact, type Fact } from '@/model/facts'
-import { addProp, displayName, getThing, propsOf, propValue, removeProp, setProp, softDeleteThing } from '@/model/ops'
+import { moveAll } from '@/model/areas/all'
+import { createArea } from '@/model/areas/list'
+import { MAIN } from '@/model/areas/scope'
+import { addProp, areasOf, displayName, getThing, propsOf, propValue, removeProp, setProp, softDeleteThing } from '@/model/ops'
 import { marksOut, seedUpdate, textIn, withoutMarks } from '@/model/writtenText'
 import { newBook, person } from './book'
 import { memoryLibrary } from './library'
@@ -145,6 +148,36 @@ describe('Notizen sind Dokumente', () => {
     const seq = row().seq
     match()
     expect(row().seq).toBe(seq)
+  })
+
+  test('zieht sie in einen anderen Bereich um, bleibt es ihr Dokument', async () => {
+    const { doc, anna, id, note, row, match } = await setup()
+    createArea(doc, 'ben', { name: 'Familie' }, 'familie')
+    await write(id, 'Mag @{ben} und Tee')
+    match()
+    const before = all('SELECT id FROM media').length
+    moveAll(doc, 'ben', MAIN, 'familie')
+    match()
+    expect(all('SELECT id FROM media')).toHaveLength(before)
+    expect(row().deleted_at).toBeNull()
+    expect(entry(id)).toMatchObject({ noteOf: 'anna', areas: ['familie'] })
+    // both still say the same, whichever is changed
+    await write(id, 'Mag Kaffee')
+    match()
+    expect(note()).toEqual(['Mag Kaffee'])
+    const [[now]] = propsOf(anna, 'note')
+    expect(now).not.toBe(id)
+    setProp(doc, 'ben', anna, now, 'value', 'Mag Kakao')
+    match()
+    expect(said(id)).toBe('Mag Kakao')
+    // deleted and brought back
+    removeProp(doc, 'ben', anna, now)
+    match()
+    expect(row().deleted_at).not.toBeNull()
+    library.change(id, (m: Any) => ({ ...m, deletedAt: undefined }))
+    match()
+    expect(note()).toEqual(['Mag Kakao'])
+    expect(areasOf(anna)).toEqual(['familie'])
   })
 
   test('Erwähnungen stehen mit ID im Dokument, im Adressbuch mit Namen, und sind gleich zu finden', async () => {

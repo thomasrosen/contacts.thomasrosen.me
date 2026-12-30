@@ -207,6 +207,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'Notice#Notice': () => ({ children: 'Ende liegt vor dem Beginn.' }),
   'Areas#Areas': () => ({ page: 'familie' }),
   'Areas#AreasDialog': null,
+  'AreaAll#AreaAll': () => ({ id: 'familie', way: 'move' as const, onNew: () => {}, onDone: () => {} }),
+  'AreaAll#AreaAllRows': () => ({ id: 'familie', onOpen: () => {} }),
   'AreaPicker#AreaPicker': () => ({ areas: [MAIN, 'familie'], add: () => {}, takeOut: () => {}, mayTakeOut: () => true }),
   'AreaPicker#EntryAreas': (s) => ({ prop: propsOf(getThing(s.sync.doc, 'mira'), 'tel')[0][1] }),
   'AreaPicker#ThingAreas': (s) => ({ thing: getThing(s.sync.doc, 'mira') }),

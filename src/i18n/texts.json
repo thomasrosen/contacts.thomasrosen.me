@@ -1296,6 +1296,14 @@
       "fr-FR": "souhaite",
       "it-IT": "desidera"
     },
+    "api.add-all-to-area": {
+      "de-DE": "Anderem Bereich Zugriff auf alles geben",
+      "en-GB": "Give another area access to everything",
+      "cs-CZ": "Dát jiné oblasti přístup ke všemu",
+      "es-ES": "Dar a otra área acceso a todo",
+      "fr-FR": "Donner à un autre espace accès à tout",
+      "it-IT": "Dai a un’altra area accesso a tutto"
+    },
     "api.add-fields": {
       "de-DE": "Felder hinzufügen",
       "en-GB": "Add fields",
@@ -1568,6 +1576,14 @@
       "fr-FR": "Supprimer",
       "it-IT": "Elimina"
     },
+    "api.delete-area": {
+      "de-DE": "Bereich löschen",
+      "en-GB": "Delete area",
+      "cs-CZ": "Smazat oblast",
+      "es-ES": "Eliminar área",
+      "fr-FR": "Supprimer un espace",
+      "it-IT": "Elimina area"
+    },
     "api.duplicates": {
       "de-DE": "Duplikate lesen",
       "en-GB": "Read duplicates",
@@ -1743,6 +1759,14 @@
       "es-ES": "Fusionar lugares",
       "fr-FR": "Fusionner les lieux",
       "it-IT": "Unisci luoghi"
+    },
+    "api.move-all-to-area": {
+      "de-DE": "Alles in anderen Bereich verschieben",
+      "en-GB": "Move everything to another area",
+      "cs-CZ": "Přesunout vše do jiné oblasti",
+      "es-ES": "Mover todo a otra área",
+      "fr-FR": "Tout déplacer vers un autre espace",
+      "it-IT": "Sposta tutto in un’altra area"
     },
     "api.name-speaker": {
       "de-DE": "Sprecher benennen",
@@ -3654,6 +3678,134 @@
       "fr-FR": "Tu n'es pas inscrit·e ici. Tu vois cet espace en tant que super-admin.",
       "it-IT": "Non sei iscritto/a qui. Vedi quest'area come super admin."
     },
+    "areas.all": {
+      "de-DE": "Alles in diesem Bereich",
+      "en-GB": "Everything in This Area",
+      "cs-CZ": "Vše v této oblasti",
+      "es-ES": "Todo en esta área",
+      "fr-FR": "Tout dans cet espace",
+      "it-IT": "Tutto in quest’area"
+    },
+    "areas.all-busy": {
+      "de-DE": "Wird gemacht …",
+      "en-GB": "Working …",
+      "cs-CZ": "Probíhá …",
+      "es-ES": "En curso …",
+      "fr-FR": "En cours …",
+      "it-IT": "In corso …"
+    },
+    "areas.all-failed": {
+      "de-DE": "Das hat nicht ganz geklappt. Was fehlt, ist noch hier. Bitte noch einmal versuchen.",
+      "en-GB": "That did not work completely. What is missing is still here. Please try again.",
+      "cs-CZ": "Úplně to nevyšlo. Co chybí, je pořád tady. Zkus to znovu.",
+      "es-ES": "No ha funcionado del todo. Lo que falta sigue aquí. Inténtalo de nuevo.",
+      "fr-FR": "Tout n’a pas fonctionné. Ce qui manque est encore ici. Réessaie.",
+      "it-IT": "Non è riuscito del tutto. Ciò che manca è ancora qui. Riprova."
+    },
+    "areas.all-iphone": {
+      "de-DE": "Kontakte und Kalender auf dem iPhone zeigen nur, was in diesem Bereich liegt. Nach dem Verschieben sind sie leer.",
+      "en-GB": "Contacts and Calendar on the iPhone only show what is in this area. They are empty after moving.",
+      "cs-CZ": "Kontakty a Kalendář v iPhonu ukazují jen to, co je v této oblasti. Po přesunutí budou prázdné.",
+      "es-ES": "Contactos y Calendario en el iPhone solo muestran lo que hay en esta área. Después de mover quedan vacíos.",
+      "fr-FR": "Contacts et Calendrier sur l’iPhone ne montrent que ce qui est dans cet espace. Ils sont vides après le déplacement.",
+      "it-IT": "Contatti e Calendario su iPhone mostrano solo ciò che è in quest’area. Dopo lo spostamento sono vuoti."
+    },
+    "areas.all-less": {
+      "de-DE": "Danach sehen es nur noch in ihren anderen Bereichen: {names}",
+      "en-GB": "These people then see it only in their other areas: {names}",
+      "cs-CZ": "Pak to uvidí už jen ve svých jiných oblastech: {names}",
+      "es-ES": "Después solo lo verán en sus otras áreas: {names}",
+      "fr-FR": "Ne le verront plus que dans leurs autres espaces : {names}",
+      "it-IT": "Poi lo vedranno solo nelle loro altre aree: {names}"
+    },
+    "areas.all-more": {
+      "de-DE": "Danach sehen es auch: {names}",
+      "en-GB": "These people see it too then: {names}",
+      "cs-CZ": "Pak to uvidí také: {names}",
+      "es-ES": "Después también lo verán: {names}",
+      "fr-FR": "Le verront aussi ensuite : {names}",
+      "it-IT": "Poi lo vedranno anche: {names}"
+    },
+    "areas.all-move": {
+      "de-DE": "In anderen Bereich verschieben",
+      "en-GB": "Move to Another Area",
+      "cs-CZ": "Přesunout do jiné oblasti",
+      "es-ES": "Mover a otra área",
+      "fr-FR": "Déplacer vers un autre espace",
+      "it-IT": "Sposta in un’altra area"
+    },
+    "areas.all-move-about": {
+      "de-DE": "Alles kommt in einen anderen Bereich, auch frühere Werte und der Papierkorb. Dieser ist danach leer.",
+      "en-GB": "Everything goes to another area, earlier values and the bin included. This one is empty afterwards.",
+      "cs-CZ": "Vše se přesune do jiné oblasti, i dřívější hodnoty a koš. Tato pak bude prázdná.",
+      "es-ES": "Todo pasa a otra área, también los valores anteriores y la papelera. Esta queda vacía.",
+      "fr-FR": "Tout passe dans un autre espace, y compris les anciennes valeurs et la corbeille. Celui-ci est vide ensuite.",
+      "it-IT": "Tutto passa in un’altra area, compresi i valori precedenti e il cestino. Questa poi è vuota."
+    },
+    "areas.all-move-button": {
+      "de-DE": "Alles verschieben",
+      "en-GB": "Move Everything",
+      "cs-CZ": "Přesunout vše",
+      "es-ES": "Mover todo",
+      "fr-FR": "Tout déplacer",
+      "it-IT": "Sposta tutto"
+    },
+    "areas.all-move-done": {
+      "de-DE": "Alles aus „{from}“ ist jetzt in „{to}“.",
+      "en-GB": "Everything from “{from}” is now in “{to}”.",
+      "cs-CZ": "Vše z „{from}“ je teď v „{to}“.",
+      "es-ES": "Todo lo de “{from}” está ahora en “{to}”.",
+      "fr-FR": "Tout ce qui était dans « {from} » est maintenant dans « {to} ».",
+      "it-IT": "Tutto ciò che era in “{from}” ora è in “{to}”."
+    },
+    "areas.all-share": {
+      "de-DE": "Anderem Bereich Zugriff geben",
+      "en-GB": "Give Another Area Access",
+      "cs-CZ": "Dát přístup jiné oblasti",
+      "es-ES": "Dar acceso a otra área",
+      "fr-FR": "Donner accès à un autre espace",
+      "it-IT": "Dai accesso a un’altra area"
+    },
+    "areas.all-share-about": {
+      "de-DE": "Alles bleibt hier und ist auch dort zu sehen. Was dort schon ist, bleibt, wie es ist.",
+      "en-GB": "Everything stays here and is seen there too. What is there already stays as it is.",
+      "cs-CZ": "Vše zůstane tady a bude vidět i tam. Co tam už je, zůstane, jak je.",
+      "es-ES": "Todo se queda aquí y también se ve allí. Lo que ya está allí sigue igual.",
+      "fr-FR": "Tout reste ici et se voit aussi là-bas. Ce qui s’y trouve déjà ne change pas.",
+      "it-IT": "Tutto resta qui e si vede anche lì. Ciò che c’è già resta com’è."
+    },
+    "areas.all-share-button": {
+      "de-DE": "Zugriff geben",
+      "en-GB": "Give Access",
+      "cs-CZ": "Dát přístup",
+      "es-ES": "Dar acceso",
+      "fr-FR": "Donner accès",
+      "it-IT": "Dai accesso"
+    },
+    "areas.all-share-done": {
+      "de-DE": "Alles aus „{from}“ ist jetzt auch in „{to}“.",
+      "en-GB": "Everything in “{from}” is now in “{to}” too.",
+      "cs-CZ": "Vše z „{from}“ je teď i v „{to}“.",
+      "es-ES": "Todo lo de “{from}” está ahora también en “{to}”.",
+      "fr-FR": "Tout ce qui est dans « {from} » est maintenant aussi dans « {to} ».",
+      "it-IT": "Tutto ciò che è in “{from}” ora è anche in “{to}”."
+    },
+    "areas.all-to": {
+      "de-DE": "Wohin",
+      "en-GB": "Where To",
+      "cs-CZ": "Kam",
+      "es-ES": "A dónde",
+      "fr-FR": "Vers",
+      "it-IT": "Dove"
+    },
+    "areas.all-what": {
+      "de-DE": "Kontakte, Orte, Termine und anderes: {things}, Fotos und Dateien: {files}",
+      "en-GB": "Contacts, places, events and more: {things}, photos and files: {files}",
+      "cs-CZ": "Kontakty, místa, události a další: {things}, fotky a soubory: {files}",
+      "es-ES": "Contactos, lugares, eventos y más: {things}, fotos y archivos: {files}",
+      "fr-FR": "Contacts, lieux, évènements et autres : {things}, photos et fichiers : {files}",
+      "it-IT": "Contatti, luoghi, eventi e altro: {things}, foto e file: {files}"
+    },
     "areas.color": {
       "de-DE": "Farbe",
       "en-GB": "Colour",
@@ -3669,6 +3821,38 @@
       "es-ES": "Crear área",
       "fr-FR": "Créer l’espace",
       "it-IT": "Crea area"
+    },
+    "areas.delete": {
+      "de-DE": "Bereich löschen",
+      "en-GB": "Delete Area",
+      "cs-CZ": "Smazat oblast",
+      "es-ES": "Eliminar área",
+      "fr-FR": "Supprimer l’espace",
+      "it-IT": "Elimina area"
+    },
+    "areas.delete-about": {
+      "de-DE": "Alles daraus kommt vorher in einen anderen Bereich. Das Löschen lässt sich nicht zurücknehmen.",
+      "en-GB": "Everything in it goes to another area first. Deleting can’t be undone.",
+      "cs-CZ": "Vše z ní se předtím přesune do jiné oblasti. Smazání nejde vrátit.",
+      "es-ES": "Antes, todo pasa a otra área. No se puede deshacer.",
+      "fr-FR": "Tout passe d’abord dans un autre espace. La suppression est définitive.",
+      "it-IT": "Prima tutto passa in un’altra area. L’eliminazione non si può annullare."
+    },
+    "areas.delete-done": {
+      "de-DE": "„{from}“ ist gelöscht. Alles daraus ist jetzt in „{to}“.",
+      "en-GB": "“{from}” is deleted. Everything from it is now in “{to}”.",
+      "cs-CZ": "Oblast „{from}“ je smazaná. Vše z ní je teď v „{to}“.",
+      "es-ES": "“{from}” se ha eliminado. Todo lo que tenía está ahora en “{to}”.",
+      "fr-FR": "« {from} » est supprimé. Tout son contenu est maintenant dans « {to} ».",
+      "it-IT": "“{from}” è stata eliminata. Tutto il contenuto ora è in “{to}”."
+    },
+    "areas.delete-stays": {
+      "de-DE": "Der erste und der eigene Bereich bleiben immer. Leeren geht mit „In anderen Bereich verschieben“.",
+      "en-GB": "The first area and your own always stay. “Move to Another Area” empties them.",
+      "cs-CZ": "První a vlastní oblast zůstávají vždy. Vyprázdní je „Přesunout do jiné oblasti“.",
+      "es-ES": "La primera área y la propia se quedan siempre. Se vacían con “Mover a otra área”.",
+      "fr-FR": "Le premier espace et le tien restent toujours. « Déplacer vers un autre espace » les vide.",
+      "it-IT": "La prima area e la propria restano sempre. Si svuotano con “Sposta in un’altra area”."
     },
     "areas.first": {
       "de-DE": "Adressbuch",

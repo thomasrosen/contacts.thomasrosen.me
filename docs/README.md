@@ -15,6 +15,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Ansichten](basics/views.de-DE.md): Welche Ansichten es gibt, was Adressbuch, Raster und Graph zeigen und wo sich etwas öffnet.
 - [Aufräumen und Zurückholen](basics/tidy-up.de-DE.md): Duplikate, Vorschläge zum Aufräumen, Papierkorb und was früher dastand.
 - [Bereiche](basics/areas.de-DE.md): Wer was sieht: Bereiche, ihre Rollen (Lesen, Bearbeiten, Moderieren) und wer etwas herausnehmen darf.
+- [Bereich verschieben und löschen](basics/area-all.de-DE.md): Alles in einem Bereich auf einmal: einem anderen Bereich Zugriff geben, alles verschieben, einen Bereich löschen.
 - [Bereiche im Graphen](basics/area-graph.de-DE.md): Bereiche im Graphen: die Rahmen, Bereiche aus- und einschalten, mehrere mit der Maus auswählen und in einen Bereich legen.
 - [Einträge in Bereichen](basics/area-entries.de-DE.md): In welchen Bereichen ein Eintrag liegt: das Quadrat am Eintrag, ihn in einen weiteren Bereich legen oder herausnehmen, wohin Neues kommt.
 - [Fakten](basics/facts.de-DE.md): Kurze Sätze über jemanden oder etwas, für alles ohne eigenes Feld.

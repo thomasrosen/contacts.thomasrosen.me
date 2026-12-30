@@ -1,11 +1,13 @@
 import type { Page } from '@playwright/test'
+import * as Y from 'yjs'
 import { areasIn, createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
+import { intoArea } from '@/model/areas/route'
 import { MAIN } from '@/model/areas/scope'
 import { EMPTY_FILTER } from '@/model/filter'
-import { addProp, addThingToArea, areasOf, displayName, getThing, liveThings, propsOf } from '@/model/ops'
+import { addProp, addThingToArea, areasOf, areasOfEntry, displayName, getThing, liveEntry, liveThings, propsOf } from '@/model/ops'
 import { KIND } from '@/model/schema'
-import { expect, newName, newPerson, openApp, test } from './app'
+import { expect, libraryThere, newName, newPerson, newPhoto, openApp, test } from './app'
 import { account, device, tokenOf } from './server'
 
 /* Areas (src/components/Areas.tsx). The rules are in tests/model/areas*.test.ts, what the server lets through in server.spec.ts and mcp.spec.ts. */
@@ -220,4 +222,49 @@ test('In zwei Bereichen zugleich arbeiten: Neues steht in beiden, und vor dem er
   await page.getByPlaceholder('Vorname').fill(`${given}zwei`)
   await page.getByPlaceholder('Vorname').blur()
   await expect(page.getByRole('button', { name: `Bereiche: Adressbuch, ${name}` }).first()).toBeVisible()
+})
+
+test('Einen Bereich löschen: Alles daraus liegt danach im anderen, auch das Foto und was offline noch dazukam', async ({ page }) => {
+  test.setTimeout(90_000)
+  const mira = await newPerson('Mira'), ben = await newPerson('Ben'), mail = `${ben.id.toLowerCase()}@example.org`, old = `Chor ${newName()}`, next = `Fest ${newName()}`
+  await account(ben.id, ben.name, mail, null)
+  const d = await device()
+  setMember(d.doc, MAIN, mira.id, 'moderate')
+  const from = createArea(d.doc, mira.id, { name: old }), to = createArea(d.doc, mira.id, { name: next })
+  setMember(d.doc, from, ben.id, 'write')
+  const tel = intoArea(d.doc, from, () => addProp(d.doc, mira.id, getThing(d.doc, mira.id)!, 'tel', { value: '+49 30 23125001' }))
+  await d.close()
+  const photo = await newPhoto(`Probe ${newName()}`, [13.4, 52.5], undefined, undefined, { areas: [from] })
+  // Ben has the area and is offline from now on
+  const his = await device(await tokenOf(mail)), offline = new Y.Doc()
+  Y.applyUpdate(offline, Y.encodeStateAsUpdate(his.doc))
+  await his.close()
+  viewAs(offline, { user: ben.id })
+
+  await openApp(page, mira.id)
+  await page.waitForFunction(() => 'contacts' in globalThis)
+  await openAreas(page)
+  await page.getByRole('button', { name: new RegExp(old) }).click()
+  await page.getByRole('button', { name: /^Bereich löschen/ }).click()
+  await page.getByRole('radio', { name: new RegExp(next) }).click()
+  await expect(page.getByText(/Kontakte, Orte, Termine und anderes: 1, Fotos und Dateien: 1/)).toBeVisible()
+  await expect(page.getByText(`Danach sehen es nur noch in ihren anderen Bereichen: ${ben.name}`)).toBeVisible()
+  await page.getByRole('button', { name: 'Bereich löschen', exact: true }).last().click()
+  await expect(page.getByRole('status').filter({ hasText: 'ist gelöscht' })).toBeVisible()
+  await expect(page.getByRole('button', { name: new RegExp(next) })).toBeVisible()
+  await expect(page.getByRole('button', { name: new RegExp(old) })).toHaveCount(0)
+
+  addProp(offline, ben.id, getThing(offline, mira.id)!, 'email', { value: 'mira@example.org' })
+  const back = await device(await tokenOf(mail))
+  Y.applyUpdate(back.doc, Y.encodeStateAsUpdate(offline, Y.encodeStateVector(back.doc)))
+  await back.close()
+  await expect
+    .poll(async () => {
+      const s = await device(), t = getThing(s.doc, mira.id)!, of = (key: string) => propsOf(t, key).map(([x, p]) => [String(p.get('value')), areasOfEntry(t, x).join()])
+      const all = [...of('tel'), ...of('email'), [liveEntry(t, tel) !== undefined, areasIn(s.doc).some((a) => a.id === from)]]
+      await s.close()
+      return all
+    }, { timeout: 30_000 })
+    .toEqual([['+49 30 23125001', to], ['mira@example.org', to], [true, false]])
+  await expect.poll(async () => (await libraryThere()).find((m) => m.id === photo)?.props.areas, { timeout: 20_000 }).toEqual([to])
 })

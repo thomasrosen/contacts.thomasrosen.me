@@ -1,3 +1,4 @@
+import { entriesIn, everything, filesToGo, refusesAll, targetsOf, whoSees, type AllWay } from '../../model/areas/all'
 import { AREA_COLORS, areaInfo, areasIn, changeArea, createArea, ownerOf, setMember, type AreaInfo } from '../../model/areas/list'
 import { areaIds, mayWrite } from '../../model/areas/rights'
 import { workingAreas } from '../../model/areas/route'
@@ -7,7 +8,8 @@ import { KIND } from '../../model/schema'
 import { mayChangeFile, mayTakeFileOut } from '../../model/areas/files'
 import { areasOfFile, type Media } from '../../model/media'
 import { nameOf, ref } from '../describe'
-import { action, ApiError, bad, media, mediaName, thing, type Context } from '../run'
+import { areaOfMedia, type Permission } from '../permissions'
+import { action, ApiError, areaOf, bad, media, mediaName, need, thing, type Context } from '../run'
 import { id, list, maybe, object, oneOf, text } from '../schema'
 
 /*
@@ -92,6 +94,29 @@ async function fileLeaving(c: Context, i: { id: string; area: string; field?: st
   if (!mayChangeFile(c.doc, m)) throw new ApiError('permission', CAN_ONLY_READ)
   if (!mayTakeFileOut(c.doc, m, a.id)) throw new ApiError('permission', 'You can only take out a photo or file that you added yourself, or any where you moderate the area. get_help, topic "areas", says who can do what.')
   return { m, a }
+}
+
+/** Everything of an area at once (src/model/areas/all.ts): who may, and what goes. */
+async function allOf(c: Context, way: AllWay, from: string, to: string) {
+  const a = area(c, from), b = area(c, to), no = refusesAll(c.doc, way, a.id)
+  if (no === 'stays') throw bad('The first area and somebody\'s own always stay. move_all_to_area empties them.')
+  if (no) throw new ApiError('permission', `Your role in the area everything is in is not enough: ${a.right ?? 'none'}.`)
+  if (a.id === b.id) throw bad('These are the same area.')
+  if (!targetsOf(c.doc, a.id).includes(b.id)) throw new ApiError('permission', `You can only read in the area it is to go to. Your role there: ${b.right ?? 'none'}.`)
+  // all of it or nothing: the key has to be allowed to change every kind of thing that is in there
+  const things = entriesIn(c.doc, a.id, way !== 'share'), files = await c.library.all(), go = filesToGo(c.doc, files, way, a.id, b.id)
+  need(c, ...new Set([...things.map(([, t]): Permission => `${areaOf(t)}.write`), ...go.map(([m]): Permission => `${areaOfMedia(m)}.write`)]))
+  return { a, b, things: things.length, files, go: go.length }
+}
+const called = (a: AreaInfo) => (a.name ? `"${a.name}"` : a.id)
+async function whatHappens(c: Context, way: AllWay, from: string, to: string) {
+  const { a, b, things, go } = await allOf(c, way, from, to), { more, less } = whoSees(c.doc, way, a.id, b.id), names = (ids: string[]) => ids.map((x) => nameOf(c, x)).join(', ')
+  return `${way === 'delete' ? `Deletes the area ${called(a)} for good, after moving` : 'Moves'} everything in ${way === 'delete' ? 'it' : `the area ${called(a)}`} to ${called(b)}: ${things} entries (people, connections, events and more), ${go} photos and files.${more.length ? ` They see it then: ${names(more)}.` : ''}${less.length ? ` They no longer do, except in other areas of theirs: ${names(less)}.` : ''}${way === 'move' && a.id === MAIN ? ' Contacts and calendar on an iPhone only show what is in this area and are empty then.' : ''}`
+}
+async function all(c: Context, way: AllWay, from: string, to: string) {
+  const { a, b, things, files, go } = await allOf(c, way, from, to)
+  await everything(c.doc, c.user, way, a.id, b.id, files, (x, patch) => c.library.change(x, patch))
+  return { [{ share: 'added', move: 'moved', delete: 'moved' }[way]]: { entries: things, files: go }, ...(way === 'delete' ? { deleted: a.id } : {}), to: told(c, areaInfo(c.doc, b.id)) }
 }
 
 export const areas = [
@@ -217,5 +242,34 @@ export const areas = [
       else takeThingOutOfArea(c.doc, c.user, t, a.id)
       return { changed: inAreas(c, i.id) }
     },
+  }),
+  action({
+    name: 'add_all_to_area',
+    title: 'api.add-all-to-area',
+    about: 'Gives another area access to everything in an area: every entry, connection, photo and file in it is in both areas then, and the people of the other area see it. What is there already stays as it is. You need to write in both.',
+    effect: 'change',
+    needs: ['areas.write', 'areas.read'],
+    input: object({ from: id('Id of the area everything is in now, from list_areas.'), to: id('Id of the area that gets it as well.') }),
+    run: (c, i) => all(c, 'share', i.from, i.to),
+  }),
+  action({
+    name: 'move_all_to_area',
+    title: 'api.move-all-to-area',
+    about: 'Moves everything in an area you moderate into another one: entries with their history, connections, photos, files and the trash. The area is empty then and stays. The people of the old area who are not in the other one no longer see it.',
+    effect: 'danger',
+    needs: ['areas.write', 'areas.read', 'areas.delete'],
+    input: object({ from: id('Id of the area everything is in now, from list_areas.'), to: id('Id of the area it goes to.') }),
+    preview: (c, i) => whatHappens(c, 'move', i.from, i.to),
+    run: (c, i) => all(c, 'move', i.from, i.to),
+  }),
+  action({
+    name: 'delete_area',
+    title: 'api.delete-area',
+    about: 'Deletes an area you moderate. Everything in it moves to another area first, as with move_all_to_area. This can not be undone. The first area and somebody\'s own can not be deleted, only emptied.',
+    effect: 'danger',
+    needs: ['areas.write', 'areas.read', 'areas.delete'],
+    input: object({ id: id('Id of the area to delete, from list_areas.'), into: id('Id of the area everything goes to.') }),
+    preview: (c, i) => whatHappens(c, 'delete', i.id, i.into),
+    run: (c, i) => all(c, 'delete', i.id, i.into),
   }),
 ]
