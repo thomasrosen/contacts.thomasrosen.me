@@ -6,7 +6,7 @@ import { textOn } from '@/model/colors'
 import { isDark, onDarkChange } from '@/hooks/useDark'
 import type { CoreLines } from './graphView'
 import { markOf, readMark } from '@/model/mark'
-import { drawMark } from './markDraw'
+import { drawMark, drawPath } from './markDraw'
 import { docKind, hasPreview, type DocKind, type Media } from '@/model/media'
 import { cachedMediaSrc, mediaSrc } from '@/model/mediaPictures'
 import { fitView } from './graphLayout'
@@ -159,9 +159,11 @@ export const graphState = (data: GraphData) => ({
   hoverGroup: -1,
   /** the parts the layout put together (who is in the same areas), and the frames of the areas around them */
   parts: [] as LayoutPart[],
-  frames: [] as { area: string; name: string; color: string; parts: number[]; pad: number; /** the area only oneself is in */ pale?: boolean }[],
+  frames: [] as { area: string; name: string; /** the drawing of what one may do there oneself, in a box of 960 above the line */ icon?: string; color: string; parts: number[]; pad: number; /** the area only oneself is in */ pale?: boolean }[],
   /** where the frames were drawn last, in the graph's own measure: for what lies below the pointer */
   frameRects: [] as { area: string; x0: number; y0: number; x1: number; y1: number }[],
+  /** where their names were drawn last, in the same measure: a click opens the area */
+  titleRects: [] as { area: string; x0: number; y0: number; x1: number; y1: number }[],
   /** files are dragged over it: who or which area they would go to lights up */
   dropOn: null as { node?: string; area?: string } | null,
   coreLines: 'faint' as CoreLines,
@@ -273,6 +275,9 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
 
     // the frames of the areas: a rectangle around the parts of each, the biggest area outermost
     st.frameRects = []
+    st.titleRects = []
+    // the names come after all lines, so that the line of a frame further in never runs through one
+    const names: (() => void)[] = []
     for (const f of st.frames) {
       let fx0 = Infinity, fy0 = Infinity, fx1 = -Infinity, fy1 = -Infinity
       for (const i of f.parts) {
@@ -306,8 +311,10 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       const fs = Math.max(13, 12 / k), high = fs * 1.8, u = high / 2, r = Math.min(10, (fx1 - fx0) / 2, (fy1 - fy0) / 2), room = fx1 - fx0 - 2 * r
       const lw = pale ? Math.max(1.5, 1.5 / k) : Math.max(3, 2.5 / k) * (lit ? 2 : 1), t = lw / 2
       c.font = `600 ${fs}px ${colors.font}`
-      // the name reaches into the half circles at the ends; beside them there is always room for a curve
-      const name = fitText(c, f.name, room - high * 1.2 + fs * 0.5), tw = name ? c.measureText(name).width : 0, hw = Math.max(0, tw / 2 - fs * 0.25)
+      // the name reaches into the half circles at the ends; beside them there is always room for a curve.
+      // Left of it stands what one may do in the area
+      const sign = f.icon ? fs * 1.2 : 0, before = sign && sign + fs * 0.3
+      const name = fitText(c, f.name, room - high * 1.2 + fs * 0.5 - before), tw = name ? before + c.measureText(name).width : 0, hw = Math.max(0, tw / 2 - fs * 0.25)
       // the hollow curves are as wide as the half circles, and tighter where the frame is narrow
       const free = (room - 2 * hw) / 2, hollow = Math.max(0, Math.min(u, (free * free - u * u + t * t) / (2 * (u - t))))
       const run = Math.sqrt(Math.max(0, (u + hollow) ** 2 - (t + hollow) ** 2))
@@ -316,16 +323,26 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       const bottom = fy0 - high / 2 < seenTop && fy1 + high / 2 <= seenBottom && fy1 > seenTop
       // in the middle of what can be seen of the line, so in the middle of the frame when all of it can
       const left = fx0 + r + run + hw, right = fx1 - r - run - hw
-      const cx = Math.min(right, Math.max(left, (Math.max(fx0, x0 + m) + Math.min(fx1, x1 - m)) / 2)), cy = bottom ? fy1 : fy0
+      const mid = Math.min(right, Math.max(left, (Math.max(fx0, x0 + m) + Math.min(fx1, x1 - m)) / 2)), cy = bottom ? fy1 : fy0
+      // where the name of a frame around this one stands there already: beside it, as close to the middle as there is room
+      const half = hw + u, near = st.titleRects.filter((q) => cy - u < q.y1 && cy + u > q.y0), clear = (x: number) => near.every((q) => x + half <= q.x0 || x - half >= q.x1)
+      const cx = [mid, ...near.flatMap((q) => [q.x0 - half - run, q.x1 + half + run])].filter((x) => x >= left && x <= right && clear(x)).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0] ?? mid
       framePath(c, fx0, fy0, fx1, fy1, r)
-      c.globalAlpha = pale ? (isDark() ? 0.03 : 0.045) : lit ? 0.2 : 0.07
+      // hardly any colour inside: the line says which area it is, and coloured lines between people stay readable
+      c.globalAlpha = lit ? 0.2 : pale ? 0.015 : 0.025
       c.fillStyle = f.color
       c.fill()
       c.globalAlpha = pale ? 0.55 : 1
       c.strokeStyle = f.color
       c.lineWidth = lw
       c.stroke()
-      if (name) {
+      c.globalAlpha = 1
+      if (!name) continue
+      st.titleRects.push({ area: f.area, x0: cx - half, y0: cy - u, x1: cx + half, y1: cy + u })
+      names.push(() => {
+        c.font = `600 ${fs}px ${colors.font}`
+        c.fillStyle = f.color
+        c.globalAlpha = pale ? 0.55 : 1
         // this line is pale: below its name the canvas comes first, else the line would show through
         if (pale) {
           swellPath(c, cx, cy, hw, u, hollow, t)
@@ -341,10 +358,12 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
         c.fillStyle = textOn(f.color)
         c.textAlign = 'center'
         c.textBaseline = 'middle'
-        c.fillText(name, cx, cy + fs * 0.04)
-      }
-      c.globalAlpha = 1
+        c.fillText(name, cx + before / 2, cy + fs * 0.04)
+        if (f.icon) drawPath(c, f.icon, cx - tw / 2 + sign / 2, cy, sign)
+      })
     }
+    for (const draw of names) draw()
+    c.globalAlpha = 1
     c.textAlign = 'center'
     c.textBaseline = 'alphabetic'
 

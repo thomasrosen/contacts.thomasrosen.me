@@ -3,13 +3,14 @@ import { tr } from '../i18n'
 import { locale } from '../i18n/locale'
 import { areasIn, nameIn, type AreaInfo, type Member } from './areas/list'
 import { viewerOf } from './areas/rights'
-import { atLeast, MAIN } from './areas/scope'
+import { atLeast, MAIN, type Right } from './areas/scope'
 import { displayName, getThing, shortName } from './ops'
 import { fold } from './text'
 
 /*
  * What areas are called, for whoever looks. One without a name of its own is named after those who moderate
- * or edit it: worked out each time and never kept, so it follows who is in it.
+ * or edit it, by their first names and nothing else, so that a narrow list shows whose it is: worked out each time
+ * and never kept, so it follows who is in it.
  */
 
 type Named = Pick<AreaInfo, 'id' | 'name' | 'members'> & Partial<Pick<AreaInfo, 'names' | 'owner'>>
@@ -35,16 +36,27 @@ export function areaPeople(doc: Y.Doc, a: Named): string {
 export function areaName(doc: Y.Doc, a: Named, me: string = viewerOf(doc)?.user ?? ''): string {
   if (a.name) return nameIn(a)
   const names = areaPeople(doc, a)
-  if (names) return tr('areas.of', { names })
+  if (names) return names
   // somebody new may not see their own name yet
   if (me && a.members.some((m) => m.person === me && m.right === 'moderate')) return tr('areas.own')
   return a.id === MAIN ? tr('areas.first') : tr('areas.unnamed')
 }
 
-/** Everything an area is found by, folded: its names in every language, what the app calls it, its id. Without a name also its people, with first and with whole names, and "my area" for one's own. */
+const ROLES = [['moderate', 'areas.role-moderate'], ['write', 'areas.role-write'], ['read', 'areas.role-read']] as const satisfies [Right, string][]
+
+/** Everybody in an area whose name whoever looks can see, a line for each role: "Moderieren: Anna Becker". Above it the name, if it has one of its own. */
+export function areaWho(doc: Y.Doc, a: Named): string {
+  const lines = ROLES.flatMap(([right, role]) => {
+    const names = a.members.filter((m) => m.right === right && getThing(doc, m.person)).map((m) => displayName(getThing(doc, m.person))).filter((n) => n !== tr('common.no-name'))
+    return names.length ? [tr('areas.who', { role: tr(role), names: names.sort((x, y) => x.localeCompare(y, locale)).join(', ') })] : []
+  })
+  return [...(a.name ? [nameIn(a)] : []), ...lines].join('\n')
+}
+
+/** Everything an area is found by, folded: its names in every language, what the app calls it, its id. Without a name also its people, with first and with whole names, "area of" them, and "my area" for one's own. */
 export function areaWords(doc: Y.Doc, a: Named): string[] {
-  const me = viewerOf(doc)?.user, whole = a.name ? '' : list.format(peopleOf(doc, a).map((x) => x.full))
-  return [...new Set([...Object.values(a.names ?? {}), a.name, areaName(doc, a), areaPeople(doc, a), whole, whole && tr('areas.of', { names: whole }), !a.name && me && a.owner === me ? tr('areas.own') : '', a.id].filter(Boolean).map(fold))]
+  const me = viewerOf(doc)?.user, short = areaPeople(doc, a), whole = a.name ? '' : list.format(peopleOf(doc, a).map((x) => x.full))
+  return [...new Set([...Object.values(a.names ?? {}), a.name, areaName(doc, a), short, whole, ...[short, whole].filter(Boolean).map((names) => tr('areas.of', { names })), !a.name && me && a.owner === me ? tr('areas.own') : '', a.id].filter(Boolean).map(fold))]
 }
 
 /** The ids of the areas that are called so, or whose id it is; none is called so: those that begin like it. */

@@ -11,6 +11,8 @@ Co jsou [oblasti](help:areas), stojí tam. Kdo je aspoň ve dvou oblastech, vid�
 
 Každá oblast je rámeček ve své barvě, s názvem uprostřed horní čáry (dolní, když horní není vidět). V něm stojí ti, jejichž jméno v oblasti leží. Kdo je ve dvou oblastech, stojí tam, kde se rámečky překrývají. Rámeček má i prázdná oblast. Čáry mezi osobami vedou přes rámečky. Rámeček oblasti, ve které jsi jen ty a kterou moderuješ, je bledý.
 
+Ikona vlevo od názvu říká, co tam smíš: oko číst, tužka upravovat, štít moderovat. Když na název ukážeš myší, uvidíš, kdo v oblasti je. Kliknutí na něj otevře její nastavení.
+
 Ve vyhledávacím poli pod „Možnosti zobrazení“ > „Oblasti“ lze každou oblast vypnout a zapnout. Kdo je jen ve vypnutých oblastech, zmizí. S klávesou Option: jen tato oblast, ještě jednou: zase všechny.
 
 ## Výběr více najednou

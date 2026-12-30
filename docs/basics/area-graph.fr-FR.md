@@ -11,6 +11,8 @@ Ce que sont les [espaces](help:areas) est expliqué là. Qui est dans au moins d
 
 Chaque espace est un cadre de sa couleur, avec son nom au milieu de la ligne du haut (ou du bas, si on ne la voit pas). On y trouve les personnes dont le nom est dans l’espace. Qui est dans deux espaces se trouve là où les cadres se chevauchent. Un espace vide a aussi un cadre. Les lignes entre personnes traversent les cadres. Le cadre d’un espace dont tu es l’unique membre et que tu modères est pâle.
 
+L’icône à gauche du nom dit ce que tu peux y faire : œil lire, crayon modifier, bouclier modérer. Pointe le nom avec la souris pour voir qui est dans l’espace. Un clic ouvre ses réglages.
+
 Dans le champ de recherche, sous « Options d’affichage » > « Espaces », chaque espace peut être désactivé et réactivé. Qui n’est que dans des espaces désactivés disparaît. Avec la touche Option : cet espace seul, puis de nouveau tous.
 
 ## Sélectionner plusieurs

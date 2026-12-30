@@ -10,7 +10,7 @@ Todo lo que se anota está en un área: cada nombre, cada número de teléfono, 
 
 - Todo lo que había antes de las áreas está en el área propia de la persona que configuró la agenda. Las demás vuelven a ver algo cuando se las añade allí o a otra área.
 - Un área propia la recibe también quien no modera ninguna otra, para lo que de momento no debe ver nadie más. Al principio es gris.
-- Un área sin nombre lleva los nombres de pila de quienes la moderan o editan: “Área de Anna y Max”. Cambia por sí sola. Quien solo lee no aparece.
+- Un área sin nombre lleva los nombres de pila de quienes la moderan o editan: “Anna y Max”. Cambia por sí sola. Quien solo lee no aparece.
 - Las demás las crea cada cual: Ajustes > “Áreas” > “Añadir área”. Indicas enseguida el nombre, el color y quién está en ella. El nombre puede estar en varios idiomas y el color también puede ser uno propio. Abajo en el área está su ID.
 
 Cada persona existe una sola vez. Pero quien no ve ninguna anotación sobre ella no la encuentra en ninguna lista.

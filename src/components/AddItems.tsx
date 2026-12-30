@@ -77,7 +77,7 @@ export function AddItems({ into }: { /** the areas what is new goes to; none: th
       <MenuGroup>
         <MenuLabel className="flex items-center gap-2">
           <AreaSign colors={there.map((a) => a.color)} size="md" />
-          <span className="min-w-0 truncate">{tr('areas.new-in', { names: there.map((a) => areaName(doc, a, user)).join(', ') })}</span>
+          <span className="min-w-0 truncate">{tr('areas.new-in', { names: there.map((a) => areaName(doc, a, user)).join(' · ') })}</span>
         </MenuLabel>
         {lines(items.filter((i) => i.areas))}
       </MenuGroup>

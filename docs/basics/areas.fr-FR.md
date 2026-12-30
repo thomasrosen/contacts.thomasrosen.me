@@ -10,7 +10,7 @@ Tout ce qui est saisi se trouve dans un espace : chaque nom, chaque numéro de 
 
 - Tout ce qui existait avant les espaces est dans l’espace personnel de qui a mis en place le carnet d’adresses. Les autres n’y voient rien avant d’être ajoutés.
 - Un espace personnel est aussi créé pour qui n’en modère aucun autre, pour ce qui ne regarde encore personne d’autre. Il est gris au départ.
-- Un espace sans nom porte le prénom des personnes qui le modèrent ou le modifient (« Espace de Max »), et change avec elles.
+- Un espace sans nom porte le prénom des personnes qui le modèrent ou le modifient (« Anna et Max »), et change avec elles.
 - Chaque personne en crée d’autres : Réglages > « Espaces » > « Ajouter un espace ». Tu indiques tout de suite le nom (aussi en plusieurs langues), la couleur (aussi la tienne) et qui en fait partie. L’ID de l’espace se trouve en bas de celui-ci.
 
 Chaque personne n’existe qu’une fois. Mais qui ne voit aucune saisie à son sujet ne la trouve dans aucune liste.

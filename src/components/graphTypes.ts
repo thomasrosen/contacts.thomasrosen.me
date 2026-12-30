@@ -94,7 +94,9 @@ export type LayoutRequest = {
 }
 
 /** Room between two parts: the frames of several areas stand in it, one inside the other. */
-export const PART_GAP = 240
+export const PART_GAP = 300
+/** Room between the frame of an area and who stands in it; frames around it have more. */
+export const FRAME_PAD = 48
 /** A part nobody is in: an empty area is shown, too. No part is smaller, so that there is room for the name on its frame. */
 export const EMPTY_PART = { w: 280, h: 150 }
 

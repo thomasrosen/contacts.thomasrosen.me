@@ -11,6 +11,8 @@ Was [Bereiche](help:areas) sind, steht dort. Wer in mindestens zwei Bereichen is
 
 Jeder Bereich ist ein Rahmen in seiner Farbe, mit seinem Namen oben in der Mitte (unten, wenn die obere Linie nicht zu sehen ist). Darin steht, wessen Name im Bereich liegt. Wer in zwei Bereichen steht, steht dort, wo sich die Rahmen überlappen. Auch ein leerer Bereich hat einen Rahmen. Linien zwischen Personen gehen über die Rahmen hinweg. Der Rahmen eines Bereichs, in dem nur du bist und den du moderierst, ist blass.
 
+Das Icon links neben dem Namen sagt, was du dort darfst: Auge lesen, Stift bearbeiten, Schild moderieren. Zeigst du mit der Maus auf den Namen, steht da, wer im Bereich ist. Ein Klick darauf öffnet seine Einstellungen.
+
 Im Suchfeld unter „Darstellung“ > „Bereiche“ lässt sich jeder Bereich aus- und einschalten. Wer nur in ausgeschalteten Bereichen steht, verschwindet. Mit der Wahltaste: nur dieser Bereich, noch einmal: wieder alle.
 
 ## Mehrere auswählen
