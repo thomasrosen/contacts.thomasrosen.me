@@ -45,7 +45,7 @@ Für Benutzer: [Auswählen](../basics/select.de-DE.md).
 Für Benutzer: [Graph](../basics/graph.de-DE.md), [Bereiche im Graphen](../basics/area-graph.de-DE.md).
 
 - `src/components/Graph.tsx` zeichnet auf ein Canvas (`graphDraw.ts`). Was gezeigt wird, sammelt `graphData.ts`, die Schalter stehen in `graphView.ts`
-- Das Layout rechnet `graphLayout.ts` im Web Worker (`graphLayout.worker.ts`, d3-force). Gruppen behalten ihren Platz von einem Mal zum nächsten
+- Das Layout rechnet `graphLayout.ts` im Web Worker (`graphLayout.worker.ts`, d3-force). Gruppen behalten ihren Platz von einem Mal zum nächsten. Brauchen sie mehr Platz, rücken sie nur auseinander, deshalb zieht `drawIn` (`graphIslands.ts`) sie wieder zusammen, sobald sie viel weiter auseinander stehen als nötig. Sonst wächst das Bild mit jedem Umschalten
 - Was Personen ohne Verbindung zusammenrückt, sind unsichtbare Anker: gemeinsame Organisationen, Adressen und Familiennamen (`src/model/graphAnchors.ts`), gemeinsame Fotos, Dokumente, Termine und Fakten (`src/model/graphTogether.ts`)
 - Rahmen der Bereiche: [Bereiche](areas.md)
 

@@ -127,7 +127,7 @@ export const areas = [
   action({
     name: 'list_areas',
     title: 'api.list-areas',
-    about: 'The areas you are in: everything that is entered lies in an area, and only the people in it see it. Says your role in each (read, write, moderate), who else is in it, and where what you add goes. One without a name is called after the first names of everybody who moderates or edits it ("Bereich von Anna und Max"). What the roles can: get_help, topic "areas".',
+    about: 'The areas you are in: everything that is entered lies in an area, and only the people in it see it. Says your role in each (read, write, moderate), who else is in it, and where what you add goes. One without a name is called after the first names of everybody who moderates or edits it ("Anna und Max"). What the roles can: get_help, topic "areas".',
     effect: 'read',
     needs: ['areas.read'],
     input: object({}),

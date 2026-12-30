@@ -3839,12 +3839,12 @@
       "it-IT": "Prima tutto passa in un’altra area. L’eliminazione non si può annullare."
     },
     "areas.delete-done": {
-      "de-DE": "„{from}“ ist gelöscht. Alles daraus ist jetzt in „{to}“.",
-      "en-GB": "“{from}” is deleted. Everything from it is now in “{to}”.",
+      "de-DE": "Der Bereich „{from}“ ist gelöscht. Alles daraus ist jetzt in „{to}“.",
+      "en-GB": "The area “{from}” is deleted. Everything from it is now in “{to}”.",
       "cs-CZ": "Oblast „{from}“ je smazaná. Vše z ní je teď v „{to}“.",
-      "es-ES": "“{from}” se ha eliminado. Todo lo que tenía está ahora en “{to}”.",
-      "fr-FR": "« {from} » est supprimé. Tout son contenu est maintenant dans « {to} ».",
-      "it-IT": "“{from}” è stata eliminata. Tutto il contenuto ora è in “{to}”."
+      "es-ES": "El área “{from}” se ha eliminado. Todo lo que tenía está ahora en “{to}”.",
+      "fr-FR": "L’espace « {from} » est supprimé. Tout son contenu est maintenant dans « {to} ».",
+      "it-IT": "L’area “{from}” è stata eliminata. Tutto il contenuto ora è in “{to}”."
     },
     "areas.delete-stays": {
       "de-DE": "Der erste und der eigene Bereich bleiben immer. Leeren geht mit „In anderen Bereich verschieben“.",
@@ -3943,12 +3943,12 @@
       "it-IT": "Sei tu a moderare l’area. Chi aggiungi qui vede fin dall’inizio ciò che contiene."
     },
     "areas.new-in": {
-      "de-DE": "Neu in {names}",
-      "en-GB": "New in {names}",
+      "de-DE": "Neu in: {names}",
+      "en-GB": "New in: {names}",
       "cs-CZ": "Nové v: {names}",
-      "es-ES": "Nuevo en {names}",
-      "fr-FR": "Nouveau dans {names}",
-      "it-IT": "Nuovo in {names}"
+      "es-ES": "Nuevo en: {names}",
+      "fr-FR": "Nouveau dans : {names}",
+      "it-IT": "Nuovo in: {names}"
     },
     "areas.new-with": {
       "de-DE": "Kommt gleich mit hinein: {what}",
@@ -4200,6 +4200,14 @@
       "es-ES": "Sin nombre",
       "fr-FR": "Sans nom",
       "it-IT": "Senza nome"
+    },
+    "areas.who": {
+      "de-DE": "{role}: {names}",
+      "en-GB": "{role}: {names}",
+      "cs-CZ": "{role}: {names}",
+      "es-ES": "{role}: {names}",
+      "fr-FR": "{role} : {names}",
+      "it-IT": "{role}: {names}"
     },
     "areas.work-in": {
       "de-DE": "Neues kommt in",

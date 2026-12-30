@@ -21,14 +21,33 @@ function layoutCluster(c: Ctx, members: number[], depth: number, prev?: Map<numb
   return islands(c, groups, depth, SUB_GAP, { previous: prev })
 }
 
+/** Old places may lie this much further apart than what stands there needs. */
+const LOOSE = 1.6
+/**
+ * How much old places have to be drawn together (1: not at all). Groups are only ever pushed apart where they
+ * need more room, so without this the picture would grow with every switch that is turned off and on again, and
+ * never shrink. `need`: the radius of a circle with room for all of it.
+ */
+export function drawIn(at: P[], need: number): number {
+  if (at.length < 2) return 1
+  const mx = at.reduce((s, p) => s + p.x, 0) / at.length, my = at.reduce((s, p) => s + p.y, 0) / at.length
+  // the radius of a disk they would fill evenly
+  const far = Math.sqrt((2 * at.reduce((s, p) => s + (p.x - mx) ** 2 + (p.y - my) ** 2, 0)) / at.length)
+  return far > need * LOOSE ? need / far : 1
+}
+
+/** The radius people take who are laid out as one group: their names, and as much air again. */
+const roomOf = (c: Ctx, ids: number[]) => 1.5 * Math.sqrt(ids.reduce((s, i) => s + c.box[i].hw * (c.box[i].top + c.box[i].bottom), 0))
+
 /** Previous positions of a group's people relative to their middle (if at least half of them were there). */
-function relativeTo(prev: Map<number, P> | undefined, real: number[]): Map<number, P> | undefined {
+function relativeTo(c: Ctx, prev: Map<number, P> | undefined, real: number[]): Map<number, P> | undefined {
   if (!prev) return undefined
   const known = real.filter((i) => prev.has(i))
   if (!known.length || known.length < real.length / 2) return undefined
   const mx = known.reduce((s, i) => s + prev.get(i)!.x, 0) / known.length
   const my = known.reduce((s, i) => s + prev.get(i)!.y, 0) / known.length
-  return new Map(known.map((i) => [i, { x: prev.get(i)!.x - mx, y: prev.get(i)!.y - my }]))
+  const k = drawIn(known.map((i) => prev.get(i)!), roomOf(c, known))
+  return new Map(known.map((i) => [i, { x: (prev.get(i)!.x - mx) * k, y: (prev.get(i)!.y - my) * k }]))
 }
 
 /** Fingerprint of a group with everything it is connected to (also outside): did anything change around it? */
@@ -208,14 +227,14 @@ export function islands(c: Ctx, groups: number[][], depth: number, gap: number, 
   const laid = kept.map(({ g, key }) => {
     const real = g.filter((i) => isReal(c, i))
     const sig = key != null ? signature(c, g) : undefined
-    if (key != null && prev && opts.prevSig?.get(key) === sig && real.every((i) => prev.has(i))) {
+    if (key != null && prev && opts.prevSig?.get(key) === sig && real.every((i) => prev.has(i)) && drawIn(real.map((i) => prev.get(i)!), roomOf(c, real)) === 1) {
       // unchanged: exactly the old picture, around its old middle
       for (const i of real) c.pos[i] = { ...prev.get(i)! }
       const { cx, cy, r } = enclose(real, c.pos, c.box)
       for (const i of g) c.pos[i] = isReal(c, i) ? { x: c.pos[i].x - cx, y: c.pos[i].y - cy } : { x: 0, y: 0 }
       return { ids: real, r, all: g, key, sig, keep: { x: cx, y: cy } as P | null }
     }
-    const p = layoutCluster(c, g, depth + 1, relativeTo(prev, real))
+    const p = layoutCluster(c, g, depth + 1, relativeTo(c, prev, real))
     return { ...p, all: g, key, sig, keep: null as P | null }
   })
   // links between islands (sum of connection weights)
@@ -263,6 +282,9 @@ export function islands(c: Ctx, groups: number[][], depth: number, gap: number, 
     const at = was && was.length >= p.ids.length / 2 ? { x: was.reduce((s, q) => s + q.x, 0) / was.length, y: was.reduce((s, q) => s + q.y, 0) / was.length } : {}
     return { r: p.r, ...at, home: 'x' in at }
   })
+  // groups that stood far apart come closer again, each on its side of the picture
+  const old = items.filter((it) => it.home), k = drawIn(old.map((it) => ({ x: it.x!, y: it.y! })), Math.sqrt(old.reduce((s, it) => s + (it.r + gap / 2) ** 2, 0)))
+  if (k < 1) for (const it of old) Object.assign(it, { x: it.x! * k, y: it.y! * k, fixed: false })
   // top level: groups that are new get a spot of their own (map-like, or between their relatives)
   if (opts.arrange && !opts.centre) placeTargets(c, laid, items, links, gap)
   const anchored = items.some((it) => it.home)

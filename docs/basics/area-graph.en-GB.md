@@ -11,6 +11,8 @@ What [areas](help:areas) are is said there. Whoever is in at least two areas see
 
 Every area is a frame in its colour, with its name in the middle of the upper line (of the lower one when the upper one is out of sight). In it stand those whose name lies in the area. Whoever is in two areas stands where the frames overlap. An empty area has a frame, too. Lines between people cross the frames. The frame of an area that only you are in and that you moderate is pale.
 
+The icon to the left of the name says what you may do there: eye read, pencil edit, shield moderate. Pointing at the name with the mouse shows who is in the area. A click on it opens its settings.
+
 In the search field under “View Options” > “Areas” every area can be switched off and on. Whoever is only in areas switched off disappears. With the Option key: only this area, once more: all again.
 
 ## Selecting several

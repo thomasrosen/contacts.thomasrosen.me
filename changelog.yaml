@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.7.0
+- version: 2.8.0
   summary:
     de-DE: Wer Personen in einen Bereich legt, nimmt jetzt auch ihre Verbindungen mit. Das ist angekreuzt und lässt sich abwählen.
     en-GB: Putting people into an area now takes their connections along. This is ticked and can be switched off.
@@ -51,6 +51,40 @@
         es-ES: "Para IA: `add_to_area` lleva las conexiones y las nombra. Con `connections: false` se quedan donde están."
         fr-FR: "Pour les IA : `add_to_area` emporte les relations et les nomme. Avec `connections: false`, elles restent où elles sont."
         it-IT: "Per le IA: `add_to_area` porta i collegamenti e li elenca. Con `connections: false` restano dove sono."
+
+- version: 2.7.0
+  summary:
+    de-DE: Bereiche ohne Namen heißen nur noch nach den Vornamen, ohne „Bereich von“. Im Graphen zeigt ein Icon am Namen, was du dort darfst, und ein Klick öffnet die Einstellungen.
+    en-GB: Areas without a name are now just called by the first names, without “Area”. In the graph an icon at the name shows what you may do there, and a click opens the settings.
+    cs-CZ: Oblasti bez názvu se teď jmenují jen křestními jmény, bez slova „Oblast“. V grafu ikona u názvu ukazuje, co tam smíš, a kliknutí otevře nastavení.
+    es-ES: Las áreas sin nombre llevan solo los nombres de pila, sin “Área de”. En el grafo, un icono junto al nombre muestra qué puedes hacer allí y un clic abre los ajustes.
+    fr-FR: Les espaces sans nom ne portent que les prénoms, sans « Espace de ». Dans le graphe, une icône près du nom montre ce que tu peux y faire, et un clic ouvre les réglages.
+    it-IT: Le aree senza nome portano solo i nomi di battesimo, senza “Area di”. Nel grafo un’icona accanto al nome mostra che cosa puoi fare lì e un clic apre le impostazioni.
+  changes:
+    - area: graph
+      text:
+        de-DE: Organisationen oder anderes aus- und wieder einschalten schiebt die Personen nicht mehr immer weiter auseinander. Was schon so auseinandergezogen ist, rückt von selbst wieder zusammen.
+        en-GB: Switching organisations or other things off and on again no longer pushes people further and further apart. What is already stretched like that comes together again by itself.
+        cs-CZ: Vypnutí a zapnutí organizací nebo jiných věcí už neodsouvá osoby pořád dál od sebe. Co už je takto roztažené, se samo zase stáhne.
+        es-ES: Desactivar y volver a activar organizaciones u otras cosas ya no separa cada vez más a las personas. Lo que ya estaba tan separado se junta solo.
+        fr-FR: Désactiver puis réactiver les organisations ou autre chose n’écarte plus les personnes toujours davantage. Ce qui est déjà étiré se resserre tout seul.
+        it-IT: Disattivare e riattivare organizzazioni o altro non allontana più sempre di più le persone. Ciò che è già così allargato si restringe da solo.
+    - area: graph
+      text:
+        de-DE: Rahmen von Bereichen haben innen mehr Platz und kaum noch Farbe, so bleiben farbige Linien gut zu sehen. Ihre Namen verdecken einander seltener.
+        en-GB: Frames of areas have more room and hardly any colour inside, so coloured lines stay easy to see. Their names cover each other less often.
+        cs-CZ: Rámečky oblastí mají uvnitř víc místa a skoro žádnou barvu, takže barevné čáry zůstávají dobře vidět. Jejich názvy se méně překrývají.
+        es-ES: Los marcos de las áreas tienen más espacio y casi nada de color por dentro, así las líneas de color se ven bien. Sus nombres se tapan menos.
+        fr-FR: Les cadres des espaces ont plus de place et presque plus de couleur à l’intérieur, les lignes colorées restent donc bien visibles. Leurs noms se cachent moins souvent.
+        it-IT: Le cornici delle aree hanno più spazio e quasi nessun colore all’interno, così le linee colorate restano ben visibili. I loro nomi si coprono meno spesso.
+    - area: general
+      text:
+        de-DE: Zeigst du mit der Maus auf den Namen eines Bereichs, steht da, wer ihn moderiert, bearbeitet und liest.
+        en-GB: Pointing at the name of an area with the mouse shows who moderates, edits and reads it.
+        cs-CZ: Když ukážeš myší na název oblasti, uvidíš, kdo ji moderuje, upravuje a čte.
+        es-ES: Al señalar el nombre de un área con el ratón se ve quién la modera, la edita y la lee.
+        fr-FR: Pointe le nom d’un espace avec la souris pour voir qui le modère, le modifie et le lit.
+        it-IT: Indicando il nome di un’area con il mouse vedi chi la modera, la modifica e la legge.
 
 - version: 2.6.2
   summary:
