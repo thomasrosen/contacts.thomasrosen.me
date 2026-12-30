@@ -243,7 +243,12 @@ function computeParts(req: LayoutRequest & { frames: NonNullable<LayoutRequest['
       y0 = Math.min(y0, (n.y ?? 0) - b.top)
       y1 = Math.max(y1, (n.y ?? 0) + b.bottom)
     }
-    if (!res.nodes.length) [x0, y0, x1, y1] = [-EMPTY_PART.w / 2, -EMPTY_PART.h / 2, EMPTY_PART.w / 2, EMPTY_PART.h / 2]
+    if (!res.nodes.length) x0 = y0 = x1 = y1 = 0
+    const wider = Math.max(0, EMPTY_PART.w - (x1 - x0)) / 2, higher = Math.max(0, EMPTY_PART.h - (y1 - y0)) / 2
+    x0 -= wider
+    x1 += wider
+    y0 -= higher
+    y1 += higher
     return { res, x0, y0, x1, y1 }
   })
   // columns and rows as wide and high as the biggest part in them
