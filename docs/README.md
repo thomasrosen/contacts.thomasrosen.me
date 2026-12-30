@@ -32,6 +32,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Quellen](basics/sources.de-DE.md): Woher eine Angabe stammt und wie man das festhält.
 - [Stammbaum und Verwandtschaft](basics/family.de-DE.md): Wie Stammbäume entstehen und woher die App weiß, wer wie verwandt ist.
 - [Termine und Kalender](basics/events.de-DE.md): Termine, Subtermine, besondere Tage und Feiertage im Kalender.
+- [Typ ändern](basics/types.de-DE.md): Aus einer Organisation einen Ort machen oder umgekehrt: was dabei bleibt und was so lange nicht zu sehen ist.
 - [Verbindungen](basics/connections.de-DE.md): Wie Personen und Organisationen verbunden werden, mit Kategorie, Rolle und Zeitraum.
 - [Verbindungen in Bereichen](basics/area-links.de-DE.md): Was mit Verbindungen passiert, wenn Personen in einen Bereich kommen, und wer ihre Kategorie sieht.
 

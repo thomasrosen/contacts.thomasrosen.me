@@ -2,7 +2,7 @@
 about: Qué campos hay y cómo se cambia lo que ya no es cierto.
 words: contacto, campos, nombre, teléfono, correo, e-mail, dirección, apodo, sitio web, perfil, idioma, mudanza, número nuevo, pasado
 tools: create_person, create_organisation, add_fields, change_field, remove_field, set_portrait, set_core_member
-see: connections, dates, sources
+see: types, connections, dates, sources
 ---
 # Personas y organizaciones
 

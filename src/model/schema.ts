@@ -44,7 +44,7 @@ import { BOOK, inArea, OBJECTS } from './areas/scope'
  * Holidays are calculated (holidays.ts). What was changed about one is a thing of kind 'holiday' with only
  * the difference, for all years: title, shift (days), note, hidden; see ownHolidays.ts.
  *
- * Places are things of kind 'place' with props adr (its value is the name), geo, note, orgCategory
+ * Places are things of kind 'place' with props adr (its value is the name, unless there is a `name`), geo, note, orgCategory
  * and part (which part of an address it is: a street, a town, a country; see placeParts.ts): only
  * where something is kept about one. What is there are the people, organisations and events with that
  * address (`adr` with `place`, on people and events also `org`, and `geo` where somebody said the
@@ -78,6 +78,10 @@ export type HistoryItem = {
 }
 
 export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role', event: 'event', generation: 'generation', place: 'place', orgCategory: 'orgCategory', addressLabel: 'addressLabel', holiday: 'holiday', fact: 'fact', topic: 'topic' } as const
+/** What an object can be changed into, and back (changeKind.ts): it stays the same object. All others are made for one thing only. */
+export const TYPES = [KIND.person, KIND.org, KIND.place, KIND.event, KIND.topic] as const
+export type ThingType = (typeof TYPES)[number]
+export const isType = (kind: unknown): kind is ThingType => (TYPES as readonly unknown[]).includes(kind)
 
 /**
  * Default relation categories. Labels read "A <label> B". Directed ones say what may stand at the

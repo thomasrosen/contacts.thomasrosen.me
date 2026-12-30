@@ -1,6 +1,7 @@
 import * as encoding from 'lib0/encoding'
 import * as Y from 'yjs'
 import { areaRoot, atLeast, BOOK, certOf, CLIENTS, isRight, MAIN, MEMBER, OBJECTS, ownerOf, parseScope, scopeOfRoot, SHELL, UNKNOWN, type Right } from '../model/areas/scope'
+import { isType } from '../model/schema'
 import type { Sql } from './ports'
 
 /*
@@ -26,7 +27,11 @@ import type { Sql } from './ports'
  * 5. Taking out (a mark, or deleting an entry): whoever moderates the area, and whoever made the entry.
  *    Putting another entry in its place: only who moderates. An object as a whole: who may take out every
  *    entry it has, also those in areas they do not see.
- * 6. The shell of an object, its kind and its `props` are never deleted or replaced, but by the super admin.
+ * 6. The shell of an object and its `props` are never deleted or replaced, but by the super admin. What it is
+ *    (`kind`) can be changed by whoever may write in one of the areas it has an entry in, and by whoever made
+ *    it: from one of the `TYPES` into another one, never into nothing. Somebody who is in one of the sender's
+ *    areas stays a person. The shells that are stored say what it is, with the change and without it, so it does
+ *    not matter in which way it is written.
  * 7. A client's changes come in order. What comes after something that was refused is refused, too: the
  *    device has to load anew (it keeps what the server did not take).
  * A scope in which anything is against the rules is left out as a whole; the others are taken. What the
@@ -116,10 +121,14 @@ export class Scopes {
   /** up to where the changes of a client are stored, without a gap */
   private has: (client: number) => number
 
+  /** the changes of the shells that are stored */
+  private shells: () => Iterable<Uint8Array>
+
   /** `stored`: the changes of the scopes `<area>!` that are kept already. */
-  constructor(sql: Sql, has: (client: number) => number, stored: Iterable<Uint8Array> = []) {
+  constructor(sql: Sql, has: (client: number) => number, stored: Iterable<Uint8Array> = [], shells: () => Iterable<Uint8Array> = () => []) {
     this.sql = sql
     this.has = has
+    this.shells = shells
     sql.exec('CREATE TABLE IF NOT EXISTS gone (client INTEGER NOT NULL, clock INTEGER NOT NULL, len INTEGER NOT NULL, PRIMARY KEY (client, clock))')
     sql.exec('CREATE TABLE IF NOT EXISTS known_clients (client INTEGER PRIMARY KEY, scope TEXT NOT NULL, person TEXT)')
     sql.exec('CREATE TABLE IF NOT EXISTS kept (client INTEGER NOT NULL, clock INTEGER NOT NULL, kind TEXT NOT NULL, up_client INTEGER, up_clock INTEGER, PRIMARY KEY (client, clock))')
@@ -307,7 +316,7 @@ export class Scopes {
     for (const s of structs) if (!(s instanceof Y.Skip)) scopes.add(scopeOf(s.id.client))
     for (const client of deleted.keys()) scopes.add(scopeOf(client))
     // from a server that is trusted, what can't be placed is kept, and goes only to others that are trusted
-    if (who) this.check(who, items, deleted, { scopeOf, personOf, fresh, bad })
+    if (who) this.check(who, items, deleted, { scopeOf, personOf, fresh, bad, shells: () => only(update, (client) => scopeOf(client) === SHELL, deleted) })
 
     const parts: Part[] = []
     for (const scope of [...scopes].sort((a, b) => ORDER(a) - ORDER(b))) {
@@ -330,14 +339,16 @@ export class Scopes {
     return { parts, refused: [...bad, ...(who && scopes.has(UNKNOWN) && !bad.has(UNKNOWN) ? [UNKNOWN] : [])].sort() }
   }
 
-  private check(who: Sender, items: Y.Item[], deleted: Map<number, Range[]>, c: { scopeOf: (client: number) => string; personOf: (client: number) => string | undefined; fresh: Fresh; bad: Set<string> }) {
+  private check(who: Sender, items: Y.Item[], deleted: Map<number, Range[]>, c: { scopeOf: (client: number) => string; personOf: (client: number) => string | undefined; fresh: Fresh; bad: Set<string>; shells: () => Uint8Array }) {
     const { scopeOf, personOf, fresh, bad } = c
+    /** Objects that were there already, and are to be something else. */
+    const retyped = new Map<string, Id>(), retype = (thing: Id) => void (fresh.came(thing) || retyped.set(key(thing), thing))
     /** Whoever moderates the area an entry is in, and whoever made it, may take it out. */
     const mayTakeOut = (entry: Id) => this.moderates(who, scopeOf(entry.client)) || personOf(entry.client) === who.person
     /** An object as a whole: every entry it has. */
     const mayTakeAll = (thing: Id) => who.admin || this.below(thing, 'props', fresh).every((props) => this.below(props, 'entry', fresh).every((entry) => mayTakeOut(entry) || this.isGone(entry)))
     /** Whether a place may be taken away. */
-    const mayRemove = (at: Id, k: Kept) => (k.kind === 'entry' ? mayTakeOut(at) : k.kind === 'gone' ? mayTakeOut(k.up!) : k.kind === 'out' ? mayTakeAll(k.up!) : who.admin)
+    const mayRemove = (at: Id, k: Kept) => (k.kind === 'entry' ? mayTakeOut(at) : k.kind === 'gone' ? mayTakeOut(k.up!) : k.kind === 'out' ? mayTakeAll(k.up!) : k.kind === 'kind' ? (retype(k.up!), true) : who.admin)
     /** Whether something else may stand in its place. An entry by somebody else could go with it unseen, so only who moderates. */
     const mayReplace = (at: Id, k: Kept) => (k.kind === 'entry' ? this.moderates(who, scopeOf(at.client)) : mayRemove(at, k))
 
@@ -381,6 +392,7 @@ export class Scopes {
       }
       // a mark that takes out, on a place that was empty
       const k = fresh.get(key(s.id))
+      if (k?.kind === 'kind') retype(k.up!)
       if (k && !s.origin && !s.rightOrigin && (k.kind === 'gone' || k.kind === 'out') && !mayRemove(s.id, k)) no()
     }
     for (const [client, ranges] of deleted) {
@@ -391,6 +403,28 @@ export class Scopes {
         else for (const [at, k] of this.keptIn(client, r, fresh)) if (!mayRemove(at, k)) bad.add(scope)
       }
     }
+    if (who.admin || !retyped.size || bad.has(SHELL)) return
+    /** Whether they have a say in it: an entry in an area they may write in, or they made it. */
+    const theirs = (thing: Id) => personOf(thing.client) === who.person || this.below(thing, 'props', fresh).some((props) => this.below(props, 'entry', fresh).some((entry) => parseScope(scopeOf(entry.client))?.kind === 'area' && this.mayWrite(who, scopeOf(entry.client)) && !this.isGone(entry) && !this.below(entry, 'gone', fresh).some((mark) => !this.isGone(mark))))
+    const doc = new Y.Doc(), objects = doc.getMap<Y.Map<unknown>>(OBJECTS)
+    for (const u of this.shells()) Y.applyUpdate(doc, u)
+    /** each by its piece: which object it is, and what it is */
+    const kinds = () => {
+      const out = new Map<string, { id: string; kind: unknown }>()
+      for (const [id, item] of objects._map) if (!item.deleted && retyped.has(key(item.id))) out.set(key(item.id), { id, kind: ((item.content as Y.ContentType).type as Y.Map<unknown>).get('kind') })
+      return out
+    }
+    /** Somebody with an account, as far as the sender can know: they stay a person. */
+    const member = (id: string) => id === who.person || this.areasOf(who.person).some((area) => this.rightOf(id, area))
+    const before = kinds()
+    Y.applyUpdate(doc, c.shells())
+    const after = kinds()
+    for (const [k, thing] of retyped) {
+      const was = before.get(k), is = after.get(k)
+      // the same as before: two devices changed it at once, and what lost is taken away
+      if (!was || (was.kind !== is?.kind && !(isType(was.kind) && isType(is?.kind) && theirs(thing) && !member(was.id)))) bad.add(SHELL)
+    }
+    doc.destroy()
   }
 
   /** Makes known what a document holds that was built here (the first area, an address book that moved). */

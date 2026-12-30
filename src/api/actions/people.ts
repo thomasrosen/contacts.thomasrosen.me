@@ -1,10 +1,11 @@
 import { answer } from '../../model/inbox'
+import { changeKind, whyNoChange } from '../../model/changeKind'
 import { keepApart } from '../../model/duplicates'
 import { deleteEvent, restoreEvent } from '../../model/events'
 import { addLink, addProp, categoryFits, categoryOf, createThing, currentPhoto, defaultDir, deletedPropsOf, detailOf, displayName, endKindOf, getThing, historyOf, kindOf, LINK_DETAIL_KEYS, linksBetween, linkOf, linksOf, liveCategories, liveThings, mergeThings, propsOf, propValue, removeProp, selectPhoto, setCore, setDetail, setLinkCategory, setLinkDir, setProp, softDeleteThing, type LinkDetailKey } from '../../model/ops'
 import { deletePersonLabel, personLabels } from '../../model/places'
 import { deleteRole, orgRoles } from '../../model/roles'
-import { KIND, type YProp, type YThing } from '../../model/schema'
+import { KIND, TYPES, type YProp, type YThing } from '../../model/schema'
 import { copySources, editSource, removeSource, sourcesOf, tidySource, type NewSource } from '../../model/sources'
 import { thingRank } from '../../model/fuzzy'
 import { extraOf } from '../../model/address'
@@ -53,6 +54,7 @@ const what = async (c: Context, x: string) => {
   const m = await media(c, x, 'delete')
   return { m, name: mediaName(m) }
 }
+const NO_CHANGE = { kind: 'This has no type that can be changed', part: 'A street, town or country is there because addresses lie in it, and stays a place', account: 'Whoever has an account stays a person' }
 const DELETABLE: string[] = Object.values(KIND).filter((k) => k !== KIND.holiday)
 
 /** The entry behind "role", "start" … of a connection, or an id. */
@@ -340,6 +342,21 @@ export const people = [
     run: (c, i) => {
       answer(c.doc, c.user, i.notification, i.answer === 'open' ? undefined : i.answer)
       return { notification: i.notification, answer: i.answer }
+    },
+  }),
+  action({
+    name: 'change_type',
+    title: 'api.change-type',
+    about: 'Makes a person, organisation, place, event or thing one of the others, such as an organisation a place. It stays the same object with the same id, and its name goes along. Nothing is lost: fields and connections the new type does not use are not shown, and there again once it is changed back. Everybody who sees anything of it sees its type. Read get_help "types" first.',
+    effect: 'change',
+    needs: [],
+    input: object({ id: id('Id of the object.'), type: oneOf(TYPES, 'What it is to be. topic: a thing or subject.') }),
+    run: async (c, i) => {
+      const t = thing(c, i.id, 'write', TYPES), why = whyNoChange(t, c.user)
+      need(c, `${areaOfKind(i.type)}.write` as Permission, `${areaOfKind(i.type)}.read` as Permission)
+      if (why && why !== 'right') throw bad(NO_CHANGE[why])
+      changeKind(c.doc, c.user, i.id, i.type)
+      return everything(c, i.id, t)
     },
   }),
   action({

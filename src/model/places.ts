@@ -21,6 +21,7 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
  *
  *   adr    its address (parts as on a person). The value is its name, if it has one ("Alte Post",
  *          "Liegewiese"); a place without an address may have only that
+ *   name   its name instead, if it was something else before (changeKind.ts)
  *   geo    "50.73743,7.09820" (latitude, longitude): the exact spot. Without it the spot comes
  *          from the address. `rough`: "1" when it is only about there (imported, see placeQueue.ts)
  *   note   as on a person
@@ -372,12 +373,33 @@ export function parseGeo(s: string): LngLat | undefined {
 export const formatGeo = ([lng, lat]: LngLat) => `${lat.toFixed(5)},${lng.toFixed(5)}`
 
 export const placeInfo = (doc: Y.Doc, id: string, t = getThing(doc, id)!): PlaceInfo => {
-  const adr = propsOf(t, 'adr')[0]?.[1]
+  const adr = placeAddress(t)?.[1]
   const part = val(t, 'part')
-  return { id, t, name: adr ? propValue(adr).trim() : '', parts: partsOf(adr), geo: parseGeo(val(t, 'geo')), rough: propsOf(t, 'geo')[0]?.[1].get('rough') === '1', ...(isLevel(part) ? { part } : {}) }
+  return { id, t, name: placeName(t), parts: partsOf(adr), geo: parseGeo(val(t, 'geo')) ?? (adr && spotOfAddress(doc, adr)), rough: propsOf(t, 'geo')[0]?.[1].get('rough') === '1', ...(isLevel(part) ? { part } : {}) }
 }
 
-export const PLACE_KEYS = ['adr', 'geo', 'part']
+export const PLACE_KEYS = ['adr', 'geo', 'part', 'name']
+
+/** The address of a place: its only one, or the one it is at now if it was an organisation before. */
+export function placeAddress(t: YThing | undefined): [string, YProp] | undefined {
+  const all = propsOf(t, 'adr'), now = all.length > 1 ? orgAddress(t) : undefined
+  return all.find(([, p]) => p === now) ?? all[0]
+}
+/** What it is called, '' without a name: `name` if it was something else before (changeKind.ts), else what its address says. */
+export function placeName(t: YThing | undefined): string {
+  const adr = placeAddress(t)?.[1]
+  return val(t, 'name').trim() || (adr ? propValue(adr).trim() : '')
+}
+/** Gives it a name where it keeps it. `propId`: its address. */
+export function setPlaceName(doc: Y.Doc, user: string, t: YThing, propId: string, name: string) {
+  doc.transact(() => {
+    const own = propsOf(t, 'name').find(([, p]) => propValue(p).trim())
+    if (own) setProp(doc, user, t, own[0], 'value', name)
+    if (!own || !name.trim()) setProp(doc, user, t, propId, 'value', name)
+  })
+}
+/** Where an address was put exactly: at itself, or by the place it is linked to. Not asked of that place in turn, or two could ask each other. */
+const spotOfAddress = (doc: Y.Doc, adr: YProp) => parseGeo(str(adr, 'geo')) ?? parseGeo(val(getThing(doc, str(adr, 'place')), 'geo'))
 
 export const livePlaces = (doc: Y.Doc): PlaceInfo[] => memoDoc(doc, 'livePlaces', { keys: PLACE_KEYS }, () => liveThings(doc, KIND.place).map(([id, t]) => placeInfo(doc, id, t)))
 
@@ -405,10 +427,18 @@ export function placesAt(doc: Y.Doc, parts: AddressParts): PlaceInfo[] {
   return byHouse.get(key) ?? []
 }
 
+/** One of the things an address is linked to, if it is of this kind now: a place can have become an organisation, and the other way round (changeKind.ts). */
+function linkedAs(doc: Y.Doc, prop: YProp, kinds: readonly string[], keys: readonly string[]): string | undefined {
+  return keys.map((k) => resolveWho(doc, str(prop, k))).find((id) => {
+    const t = id ? getThing(doc, id) : undefined
+    return !!t && !t.get('deletedAt') && kinds.includes(kindOf(t))
+  })
+}
 /** The place somebody picked for an address. */
 export function linkedPlace(doc: Y.Doc, prop: YProp): PlaceInfo | undefined {
-  const id = str(prop, 'place'), t = id ? getThing(doc, id) : undefined
-  return t && !t.get('deletedAt') ? placeInfo(doc, id, t) : undefined
+  // an organisation that was a place still says where it is
+  const id = linkedAs(doc, prop, [KIND.place], ['org', 'place']) ?? linkedAs(doc, prop, [KIND.org], ['place'])
+  return id ? placeInfo(doc, id) : undefined
 }
 
 /** Where an address is: its parts (those of its place when it has none), and the exact spot somebody set there, or at the address itself (`own`). */
@@ -454,11 +484,11 @@ export function linkToOrg(doc: Y.Doc, id: string): Record<string, string> {
 
 /** The organisation an address means: the one it is linked to, else the one in the same house that is called like the address. */
 export function orgOf(doc: Y.Doc, prop: YProp): string | undefined {
-  const id = resolveWho(doc, str(prop, 'org')), t = id ? getThing(doc, id) : undefined
-  if (t && !t.get('deletedAt')) return id
+  const id = linkedAs(doc, prop, [KIND.org], ['org', 'place'])
+  if (id) return id
   const name = norm(propValue(prop)), key = name && houseOf(whereIs(doc, prop).parts)
   if (!key) return undefined
-  const byName = memoDoc(doc, 'orgsByHouseName', { keys: ['name', ...PLACE_KEYS] }, () => {
+  const byName = memoDoc(doc, 'orgsByHouseName', { keys: PLACE_KEYS }, () => {
     const out = new Map<string, string>()
     for (const [org, o] of liveThings(doc, KIND.org))
       for (const [, p] of propsOf(o, 'adr')) {
@@ -497,7 +527,7 @@ export function addressesAt(doc: Y.Doc, p: { id?: string; parts: AddressParts })
 export type KnownPlace = { key: string; /** with an id: somebody set something about it */ place?: PlaceInfo; parts: AddressParts; name: string; here: AddressEntry[] }
 /** Every place there is, once: those somebody set, also where nothing is, and every house somebody has the address of. */
 export const allPlaces = (doc: Y.Doc) =>
-  memoDoc(doc, 'allPlaces', { keys: ['name', ...PLACE_KEYS] }, () => {
+  memoDoc(doc, 'allPlaces', { keys: PLACE_KEYS }, () => {
     const out: KnownPlace[] = [], houses = new Set<string>()
     for (const p of livePlaces(doc)) {
       const house = houseOf(p.parts)
@@ -514,7 +544,7 @@ export const allPlaces = (doc: Y.Doc) =>
 
 /** Addresses of people and events that mean an organisation, by organisation. */
 export const addressesByOrg = (doc: Y.Doc) =>
-  memoDoc(doc, 'addressesByOrg', { keys: ['name', ...PLACE_KEYS] }, () => {
+  memoDoc(doc, 'addressesByOrg', { keys: PLACE_KEYS }, () => {
     const out = new Map<string, AddressEntry[]>()
     for (const kind of [KIND.person, KIND.event])
       for (const [id, t] of liveThings(doc, kind))

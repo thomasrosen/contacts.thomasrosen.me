@@ -135,3 +135,22 @@ test('Beim Tippen bleiben die Leerzeichen zwischen den Wörtern', async ({ page 
   await expect.poll(() => saved(adr, 'streetComment')).toBe('In der Nähe vom Platz')
   await expect.poll(() => saved(date, 'label')).toBe('Umzug nach Berlin')
 })
+
+test('Eine Organisation wird ein Ort und wieder eine Organisation, mit allem, was sie hatte', async ({ page }) => {
+  const me = await newPerson('Max'), d = await device(), name = `Café ${newName()}`
+  const id = createThing(d.doc, 'test', KIND.org, [{ key: 'name', value: name }, { key: 'tel', value: '+49 30 23125001' }, { key: 'adr', extra: { street: 'Hauptstraße', houseNumber: '5a', postalCode: '50667', locality: 'Köln', country: 'DE' } }])
+  await d.close()
+  await openApp(page, me.id, { ui: { page: { kind: 'things', ids: [id] } } })
+  const type = page.locator('[data-type-picker]'), pick = async (to: string) => (await type.click(), page.getByRole('menuitemradio', { name: to, exact: true }).click())
+  await expect(type).toHaveText('Organisation')
+  await pick('Ort')
+  await expect(type).toHaveText('Ort')
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+  await expect(page.getByText('+49 30 23125001')).toHaveCount(0)
+  for (const to of ['Ding', 'Termin', 'Person', 'Organisation']) {
+    await pick(to)
+    await expect(type).toHaveText(to)
+    await expect(page.getByRole('heading', { name })).toBeVisible()
+  }
+  await expect(page.getByText('+49 30 23125001')).toBeVisible()
+})

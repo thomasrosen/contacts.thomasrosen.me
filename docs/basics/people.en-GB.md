@@ -2,7 +2,7 @@
 about: Which fields there are, and how to change what is no longer true.
 words: contact, fields, name, phone, email, address, nickname, website, profile, language, moved, new number, over
 tools: create_person, create_organisation, add_fields, change_field, remove_field, set_portrait, set_core_member
-see: connections, dates, sources
+see: types, connections, dates, sources
 ---
 # People and Organisations
 

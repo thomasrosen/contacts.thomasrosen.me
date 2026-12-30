@@ -2,7 +2,7 @@
 about: Qué es un lugar, cómo surgen de las direcciones, sus categorías y ubicación y qué muestra el mapa.
 words: mapa, lugar, dirección, ubicación, calle, ciudad, pueblo, código postal, estado, región, país, categoría, sightseeing, radio, posición, coordenadas, Google Maps, OpenStreetMap
 tools: create_place, change_place, merge_places, get, add_fields, change_field
-see: life-story, labels, tidy-up, map-sheets, map-move
+see: types, life-story, labels, tidy-up, map-sheets, map-move
 ---
 # Lugares y mapa
 

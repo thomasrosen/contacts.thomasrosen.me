@@ -12,7 +12,7 @@ import type { PilesBy } from '@/model/piles'
 import { isFilePick } from '@/model/picks'
 import type { SourceSpot } from '@/model/sources'
 import type { ListKind } from '@/model/specialDays'
-import { KIND } from '@/model/schema'
+import { isType, KIND } from '@/model/schema'
 import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
 
 /*
@@ -76,6 +76,14 @@ export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 
 /** Where something opens, by its kind. */
 export const selectionOf = (kind: string, id: string): Selection =>
   kind === KIND.topic ? { kind: 'topic', id } : kind === KIND.event ? { kind: 'event', id } : kind === KIND.place ? { kind: 'place', id } : kind === KIND.orgCategory ? { kind: 'orgCategory', id } : { kind: 'things', ids: [id] }
+
+/** The one person, organisation, place, event or thing that is open in it. */
+export const shownIn = (s: Selection): string => (s.kind === 'things' ? (s.ids.length === 1 ? s.ids[0] : '') : s.kind === 'topic' || s.kind === 'event' || s.kind === 'place' ? s.id : '')
+/** With the page of what it is now: it can have become another type meanwhile, here or on another device (changeKind.ts). */
+export const settled = (s: Selection, kindOf: (id: string) => string): Selection => {
+  const id = shownIn(s), kind = id && kindOf(id)
+  return isType(kind) && selectionOf(kind, id).kind !== s.kind ? selectionOf(kind, id) : s
+}
 
 type Persisted = {
   mainView: MainView
@@ -211,6 +219,8 @@ export type UiState = Persisted & Session & {
   open: (s: Selection, where?: 'page' | 'panel') => void
   /** forgets all steps to something that is gone */
   prune: (ok: (s: Selection) => boolean) => void
+  /** something is of another type now: wherever it is open, or was on the way, stands its page of that type */
+  retype: (id: string, kind: string) => void
   /** opens `s` in the panel (a step forward); `none` closes it and forgets the way */
   navigate: (s: Selection) => void
   /** shows `s` in place of what is open, without a new step */
@@ -458,6 +468,11 @@ export const useUi = create<UiState>()(
         const u = get()
         const steps = (list: Step[]) => list.filter((s) => !s.page || ok(s.page)).map((s) => (s.panel.every(ok) ? s : { ...s, panel: s.panel.filter(ok) }))
         set({ past: steps(u.past), future: steps(u.future), history: u.history.filter(ok), ahead: u.ahead.filter(ok), page: u.page && ok(u.page) ? u.page : null })
+      },
+      retype: (id, kind) => {
+        const u = get(), now = <S extends Selection | null>(s: S) => (s && shownIn(s) === id ? (selectionOf(kind, id) as S) : s)
+        const steps = (list: Step[]) => list.map((s) => ({ ...s, page: now(s.page), panel: s.panel.map(now) }))
+        set({ page: now(u.page), history: u.history.map(now), ahead: u.ahead.map(now), past: steps(u.past), future: steps(u.future) })
       },
       navigate: (s) => {
         const { history, ahead, sheetSnap } = get()

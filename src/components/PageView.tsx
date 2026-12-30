@@ -21,12 +21,12 @@ import { Ctx, useApp, type AppCtx, type Selection } from '@/context'
 import { editedId, isFresh, startEditing, useWide, Wide } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
-import { getThing, isDeleted } from '@/model/ops'
-import { below, selectionKey, useUi } from '@/state/ui'
+import { getThing, isDeleted, kindOf } from '@/model/ops'
+import { below, selectionKey, settled, useUi } from '@/state/ui'
 
 /** What stands on the page or in the panel of a selection. */
-export function SelectionBody({ selection }: { selection: Selection }) {
-  const wide = useWide()
+export function SelectionBody({ selection: chosen }: { selection: Selection }) {
+  const wide = useWide(), { doc } = useApp(), selection = settled(chosen, (id) => kindOf(getThing(doc, id)))
   switch (selection.kind) {
     case 'things':
       if (selection.ids.length === 1) return <ThingEditor key={selection.ids[0]} id={selection.ids[0]} />
