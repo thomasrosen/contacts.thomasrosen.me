@@ -30,8 +30,10 @@ Anche un indirizzo ha una posizione: “Modifica”, poi “Aggiungi campo” > 
 
 ## Sulla mappa
 
-- Le persone sono tonde, le organizzazioni quadrate, le foto stanno dove sono state scattate
-- I luoghi con una categoria mostrano il suo simbolo
+- Le persone e i luoghi sono tondi, le organizzazioni quadrate, le foto stanno dove sono state scattate
+- Luoghi e organizzazioni hanno il colore e il simbolo della loro categoria, o la loro immagine. Per i luoghi è una foto collegata senza persone
+- Il nome sta a destra finché c’è posto
+- Un tocco ne fa un grande spillo la cui punta indica il punto esatto
 - Ciò che si sovrappone diventa un gruppo. Un tocco avvicina
 - Clic destro o pressione lunga > “Mostra tutto” mostra ciò che c’è in un raggio, anche come filtro
 - Nel campo di ricerca scegli cosa vedere

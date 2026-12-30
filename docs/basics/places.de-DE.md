@@ -30,8 +30,10 @@ Den Standort gibt es auch an jeder Adresse: „Bearbeiten“, dann an der Adress
 
 ## Auf der Karte
 
-- Personen sind rund, Organisationen eckig, Fotos liegen dort, wo sie entstanden sind
-- Orte mit Kategorie zeigen deren Symbol
+- Personen und Orte sind rund, Organisationen eckig, Fotos liegen dort, wo sie entstanden sind
+- Orte und Organisationen haben Farbe und Symbol ihrer Kategorie, oder ihr Bild. Bei Orten ist das ein verknüpftes Foto ohne Personen
+- Der Name steht rechts daneben, solange dort Platz ist
+- Ein Tipp macht daraus eine große Nadel, deren Spitze die genaue Stelle zeigt
 - Was sich überlappt, wird eine Gruppe. Ein Tipp fährt heran
 - Rechtsklick oder langes Drücken > „Alle anzeigen“ zeigt alles in einem Umkreis, auch als Filter
 - Was zu sehen ist, wählst du im Suchfeld

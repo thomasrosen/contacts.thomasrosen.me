@@ -3,9 +3,9 @@ import { categoryWeight, traitAnchors, ALL_TRAITS, graphAnchors } from '@/model/
 import { areasAsked, filteredIds, filteredLinks, type Filter } from '@/model/filter'
 import type { CatMode, Grouping, GraphView } from './graphView'
 import { areasOf, areasOfName, isShell, kindOf, categoryOf, currentPhoto, dirRelative, initials, displayName, linkEnded, personSubInfo, pairKey, type Link } from '@/model/ops'
-import { addressesAt, livePlaces, orgMark, placeInfo, placeMark, placeTitle } from '@/model/places'
+import { signOf } from '@/model/sign'
+import { addressesAt, livePlaces, placeInfo, placeTitle } from '@/model/places'
 import { eventOf, eventPeople, liveEvents, mainEventOf, newestFirst, whenText } from '@/model/events'
-import { PIN } from '@/model/mark'
 import { getRoots, KIND, type Direction } from '@/model/schema'
 import { areasOfFile, type Media } from '@/model/media'
 import { factsOf, idsIn, liveFacts, mediaIn, topics } from '@/model/facts'
@@ -172,7 +172,14 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
   const label = {
     name: lazy((id) => (shells.has(id) ? '' : fileOf.has(id) ? fileTitle(fileOf.get(id)!) : sideOf.get(id) === 'place' ? placeTitle(placeInfo(doc, id)) : sideOf.get(id) === 'fact' ? short(factOf.get(id)!.text) : displayName(things.get(id)))),
     hint: lazy((id) => (shells.has(id) || fileOf.has(id) || (sideOf.has(id) && sideOf.get(id) !== 'event') ? '' : sideOf.has(id) ? whenText(eventOf(id, things.get(id)!)) : personSubInfo(doc, id, things.get(id), 'short'))),
-    mark: lazy((id) => (shells.has(id) || fileOf.has(id) ? '' : sideOf.get(id) === 'event' ? EVENT : sideOf.get(id) === 'fact' ? FACT : sideOf.get(id) === 'topic' ? TOPIC : sideOf.has(id) ? placeMark(things.get(id)) || PIN : orgMark(things.get(id)))),
+    mark: lazy((id) => (shells.has(id) || fileOf.has(id) ? '' : sideOf.get(id) === 'event' ? EVENT : sideOf.get(id) === 'fact' ? FACT : sideOf.get(id) === 'topic' ? TOPIC : '')),
+    /** of a place, and of an organisation that has a category */
+    sign: lazy((id) => {
+      const place = sideOf.get(id) === 'place'
+      if (shells.has(id) || (!place && (fileOf.has(id) || sideOf.has(id)))) return undefined
+      const t = things.get(id)
+      return place || kindOf(t) === KIND.org ? signOf(doc, id, t) : undefined
+    }),
     initials: lazy((id) => (fileOf.has(id) ? '' : initials(things.get(id)))),
     photo: lazy((id) => (fileOf.has(id) ? undefined : currentPhoto(things.get(id)))),
   }

@@ -15,13 +15,14 @@ import { monthTitle } from '@/model/mediaFilter'
 import { photos } from '@/model/documents'
 import { useMediaVersion } from '@/model/mediaStore'
 import { collator, displayName, kindOf } from '@/model/ops'
-import { allPlaces, createPlace, orgMark, parseGeo, partsText, placeMark, placeTitle } from '@/model/places'
+import { allPlaces, createPlace, parseGeo, partsText, placeTitle } from '@/model/places'
+import { signMark } from '@/model/sign'
 import { KIND } from '@/model/schema'
 import { selectionKey, useUi } from '@/state/ui'
 import { requestMapCamera } from './mapCamera'
 import { MediaCrop } from './photo/MediaView'
 import { useAllPicks } from './picks'
-import { MarkTile } from './PlaceParts'
+import { PlaceSign } from './PlaceSign'
 
 type Entry = { key: string; title: string; sub: string; town: string; mark: string; open: Selection; at?: LngLat }
 type Suggestion = { key: string; at: LngLat; photos: Media[] }
@@ -70,7 +71,7 @@ function useRows(query: string) {
         title,
         sub: names.length ? names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2}` : '') : p.name ? partsText(p.parts).replace(/\s*\n\s*/g, ', ') : '',
         town: p.parts.locality?.trim() || NO_TOWN,
-        mark: placeMark(p.place?.t) || (orgs.map((o) => orgMark(o.t)).find(Boolean) ?? ''),
+        mark: orgs.map((o) => signMark(doc, o.t)).find(Boolean) ?? '',
         open: p.place ? { kind: 'place', id: p.place.id } : { kind: 'adr', facet: 'streetAddress', parts: p.parts },
         at: placeSpot(p.place ?? p).center,
       }
@@ -130,7 +131,7 @@ function Places({ query, top, className }: { query: string; top?: ReactNode; cla
           return (
             <div key={v.key} data-pick={row.k === 'place' && row.e.open.kind === 'place' ? row.e.open.id : undefined} className={cn('absolute inset-x-1.5 top-0 flex items-center rounded-lg', open ? 'bg-blue-600 text-white' : 'hover:bg-sidebar-accent')} style={style}>
               <button className="flex h-full min-w-0 flex-1 items-center gap-3 px-2 text-left text-base" onClick={() => (row.k === 'place' ? show(row.e.at, row.e.open) : show(row.s.at))}>
-                {row.k === 'place' ? <MarkTile mark={row.e.mark} size={38} /> : <MediaCrop m={row.s.photos[0]} size={38} className="size-[38px] shrink-0 rounded-lg" />}
+                {row.k === 'place' ? <PlaceSign id={row.e.open.kind === 'place' ? row.e.open.id : undefined} mark={row.e.mark} size={38} /> : <MediaCrop m={row.s.photos[0]} size={38} className="size-[38px] shrink-0 rounded-lg" />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{row.k === 'place' ? row.e.title : tr('places.n-photos', { n: number(row.s.photos.length) })}</span>
                   {(row.k === 'photos' || row.e.sub) && <span className={cn('block truncate text-xs', open ? 'text-white/80' : 'text-muted-foreground')}>{row.k === 'place' ? row.e.sub : monthTitle(row.s.photos[0])}</span>}

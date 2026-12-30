@@ -5,16 +5,18 @@ import { useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { categoryMark } from '@/model/mark'
-import { getThing } from '@/model/ops'
+import { getThing, kindOf } from '@/model/ops'
+import { KIND } from '@/model/schema'
 import { hasParts } from '@/model/address'
-import { createOrgCategory, entryPeriod, formatGeo, labelKey, labelsFor, orgCategories, parseGeo, setLabelUses, partsText, placeMark, placeTitle, type LabelFor, type OrgCategoryEntry, type PlaceInfo } from '@/model/places'
+import { createOrgCategory, entryPeriod, formatGeo, labelKey, labelsFor, orgCategories, parseGeo, setLabelUses, partsText, placeTitle, type LabelFor, type OrgCategoryEntry, type PlaceInfo } from '@/model/places'
 import { cn } from '@/lib/utils'
 import { fieldBox } from './Grouped'
 import { Mark } from './Mark'
+import { PlaceSign } from './PlaceSign'
 import { Input } from './ui/input'
 import { MenuHelp } from './Help'
 
-/** What a category is shown with (Mark.tsx), as large as an avatar; a pin while there is none. */
+/** What a category is shown with (Mark.tsx), as large as an avatar; a pin while there is none. A place itself: PlaceSign. */
 export function MarkTile({ mark = '', size = 36, className }: { mark?: string; size?: number; className?: string }) {
   return (
     <span className={cn('flex shrink-0 items-center justify-center rounded-full bg-muted leading-none text-muted-foreground', className)} style={{ width: size, height: size, fontSize: size * 0.52 }} aria-hidden>
@@ -23,10 +25,11 @@ export function MarkTile({ mark = '', size = 36, className }: { mark?: string; s
   )
 }
 
-/** In the sheet's list of steps: a category by its mark, a place by a pin. */
+/** In the sheet's list of steps: a category by its mark, a place by its sign. */
 export function SelectionMark({ id }: { id: string }) {
   const { doc } = useApp()
-  return <MarkTile mark={categoryMark(id, getThing(doc, id))} size={24} />
+  const t = getThing(doc, id)
+  return kindOf(t) === KIND.place ? <PlaceSign id={id} size={24} /> : <MarkTile mark={categoryMark(id, t)} size={24} />
 }
 
 const badge = 'inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs whitespace-nowrap text-foreground'
@@ -51,7 +54,7 @@ export function PlaceRow({ place, title = place ? placeTitle(place) : '', sub = 
   const { select } = useApp()
   return (
     <ListRow data-pick={place?.id} onClick={onOpen ?? (() => place && select({ kind: 'place', id: place.id }))}>
-      <MarkTile mark={placeMark(place?.t)} />
+      <PlaceSign id={place?.id} />
       <RowText title={title} sub={sub} />
     </ListRow>
   )

@@ -25,7 +25,8 @@ import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, props
 import { aboutThing } from '@/model/listFind'
 import { partSub, partTitle, type Part } from '@/model/placeLevels'
 import { fullPart, insideOf, keepPlace, keptPlace, liesInOf, partOfThing, spotLiesIn } from '@/model/placeParts'
-import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, orgMark, parseGeo, partsText, labelChoices, placeInfo, placeMark, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
+import { signMark } from '@/model/sign'
+import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, parseGeo, partsText, labelChoices, placeInfo, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { splitFullName } from '@/model/vcardImport'
 import { straight } from '@/model/sheetDraw'
@@ -40,9 +41,10 @@ import { Notes } from './Notes'
 import { EventRow } from './EventRow'
 import { AddRow, addRowClass, Group } from './Grouped'
 import { FindGroup } from './ListFind'
-import { Mark } from './Mark'
 import { MapButtons } from './MapLinks'
 import { OrgCategoriesRow } from './OrgCategories'
+import { Mark } from './Mark'
+import { PlaceSign } from './PlaceSign'
 import { PlacePanel, SearchAgain, useLoading } from './PlacePanel'
 import { GeoRow, PlaceRow } from './PlaceParts'
 import { PersonPicker } from './PersonPicker'
@@ -231,16 +233,14 @@ export function PlacePage({ id, facet, parts: given, from }: { id?: string; face
   const open = (ms: AddressEntry[]) => () => clickThing(ms[0].id, false)
   const about = (ms: AddressEntry[]) => aboutThing(doc, ms[0].id)
   const rows = (list: AddressEntry[][]) => list.map((ms) => <PersonRow key={ms[0].id} matches={ms} where={!exact} onOpen={open(ms)} />)
-  const icons = [...new Set(orgs.map((ms) => orgMark(ms[0].t)).filter(Boolean))]
-  const mark = placeMark(t) || (icons.length === 1 ? icons[0] : '')
+  const icons = [...new Set(orgs.map((ms) => signMark(doc, ms[0].t)).filter(Boolean))]
+  const mark = (t && signMark(doc, t)) || (icons.length === 1 ? icons[0] : '')
   const factsOn = !canKeep || deleted || part?.facet === 'postalCode' ? '' : part && (!info || !exact) ? placeIdOf(part.facet, part.parts) : info!.id
   return (
     <div className="pb-8">
       <Hero
         picture={
-          <span className={cn('flex items-center justify-center rounded-full bg-background text-muted-foreground shadow-xs ring-1 ring-black/5 dark:ring-white/10', wide ? 'size-24' : 'size-16')}>
-            {placeMark(t) ? <Mark mark={placeMark(t)} className={cn('text-foreground', wide ? 'text-4xl' : 'text-3xl')} /> : <MapPin className={wide ? 'size-10' : 'size-7'} />}
-          </span>
+          <PlaceSign id={info?.id} mark={mark} size={wide ? 112 : 76} className="drop-shadow-sm" />
         }
         below={
           <>
@@ -259,7 +259,7 @@ export function PlacePage({ id, facet, parts: given, from }: { id?: string; face
       {deleted && <Notice tone="danger" className="mx-3 mb-4">{tr('common.deleted-by', { t: whoName(doc, t?.get('deletedBy')) })}</Notice>}
       <Columns>
       <Column>
-      {exact || place.geo ? <PlaceSpot place={place} mark={mark} onGeo={setGeo} fixed={!canKeep} /> : <PlacePanel facet={part!.facet} parts={part!.parts} />}
+      {exact || place.geo ? <PlaceSpot place={place} mark={mark} onGeo={setGeo} fixed={!canKeep} /> : <PlacePanel facet={part!.facet} parts={part!.parts} mark={mark} />}
       {wide && photos.length > 0 && (
         <div className="mx-3 mb-4">
           <PhotoRows photos={photos} all={photos} />

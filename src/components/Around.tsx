@@ -10,14 +10,13 @@ import { lifeMark, lifeText } from '@/model/life'
 import { useMediaVersion } from '@/model/mediaStore'
 import { filePick } from '@/model/picks'
 import { displayName, getThing, kindOf } from '@/model/ops'
-import { placeMark } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { selectionOf } from '@/state/ui'
 import { openDocument } from './doc/Documents'
 import { lifeTarget } from './lifeTarget'
 import { FileTile, TileDefs } from './doc/FileTile'
 import { usePhotoList, useThingPhotos } from './photo/PhotoStrip'
-import { MarkTile } from './PlaceParts'
+import { PlaceSign } from './PlaceSign'
 import { ThingAvatar } from './ThingAvatar'
 
 /** Whose page it is and which picture is in its middle. */
@@ -76,14 +75,14 @@ function Around({ of, placed, top }: { of: AroundOf; placed: Placed[]; top: numb
         if (x.kind === 'file') return button(x.m.id, s, docTitle(x.m), () => openDocument(x.m), <FileTile m={x.m} />, false, filePick(x.m.id))
         if (x.kind === 'spot') {
           const to = lifeTarget(doc, x.e, of.id), name = lifeText(doc, x.e).title
-          return button(x.e.id, s, name, () => to && select(to), <MarkTile mark={lifeMark(doc, x.e)} size={s.size} className={card} />, true)
+          return button(x.e.id, s, name, () => to && select(to), <PlaceSign mark={lifeMark(doc, x.e)} size={s.size} className="drop-shadow-sm" />, true)
         }
         const t = getThing(doc, x.id), kind = kindOf(t), avatar = kind === KIND.person || kind === KIND.org
         const Icon = kind === KIND.event ? CalendarDays : Lightbulb
         return button(x.id, s, displayName(t), () => select(selectionOf(kind, x.id)), avatar ? (
           <ThingAvatar thing={t} size={s.size} mark={false} className="shadow-sm" />
         ) : kind === KIND.place ? (
-          <MarkTile mark={placeMark(t)} size={s.size} className={card} />
+          <PlaceSign id={x.id} size={s.size} className="drop-shadow-sm" />
         ) : (
           <span className={cn('flex size-full items-center justify-center rounded-full text-muted-foreground', card)}><Icon className="size-1/2" /></span>
         ), kind !== KIND.org, x.id)

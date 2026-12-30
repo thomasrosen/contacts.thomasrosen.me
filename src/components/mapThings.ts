@@ -1,6 +1,6 @@
 import { tr } from '@/i18n'
 import type { ExpressionSpecification, GeoJSONSource, Map as MLMap } from 'maplibre-gl'
-import type { Point } from 'geojson'
+import type { FeatureCollection, Point } from 'geojson'
 import Supercluster from 'supercluster'
 import type * as Y from 'yjs'
 import { isDark, onDarkChange } from '@/hooks/useDark'
@@ -10,32 +10,34 @@ import { isVideo, turnOf } from '@/model/media'
 import type { Shown } from '@/model/mediaMany'
 import { mediaOf } from '@/model/mediaStore'
 import { cachedMediaSrc, mediaSrc } from '@/model/mediaPictures'
-import { PIN } from '@/model/mark'
 import { currentPhoto, displayName, getThing, initials, kindOf, linksOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { areaAround, areaId, type Area } from '@/model/area'
 import { filePick, setOf } from '@/model/picks'
-import { orgMark } from '@/model/places'
+import { shadesOf, signOf, type Sign } from '@/model/sign'
 import type { Laid } from '@/model/sheetLaid'
 import { viewsTotal } from '@/model/usage'
 import { goesOn } from './mapGestures'
-import { drawMark, markElement } from './markDraw'
 import { maplibregl } from './mapEngine'
 import { foldEl, foldSnap } from './foldedMap'
-import { COLORS, DARK_COLORS, FONT } from './mapStyle'
+import { COLORS, DARK_COLORS, FONT_BOLD } from './mapStyle'
 import { showPhoto } from './photo/open'
 import { holdPicks } from './picks'
 import { countEl, pick, printsEl } from './prints'
+import { canvasOf, drawSign, NEEDLE, NEEDLE_HEIGHT, needleEl, pictureKey, pictureOf, signFace } from './signDraw'
 
 /*
- * Everything that stands on the big map: people at their addresses, organisations by their icon,
- * places, photos. What would overlap becomes one small group in a row, whatever it is: the three
- * with the most connections and views, and the number of all. A click on a group goes as close as
- * it takes to part it; when all of it is close together already, it is listed instead (AreaPage).
+ * Everything that stands on the big map: people at their addresses, organisations and places by
+ * their sign (model/sign.ts), photos. What would overlap becomes one small group in a row, whatever
+ * it is: the three with the most connections and views, and the number of all. Signs are small, so
+ * they are only grouped with each other when they are really close. A click on a group goes as close
+ * as it takes to part it; when all of it is close together already, it is listed instead (AreaPage).
  *
  * Alone, each looks like itself:
  * - people: their faces (HTML), with the name below when zoomed in
- * - organisations and places: icons drawn by the map itself, there can be hundreds in view
+ * - organisations and places: small signs drawn by the map itself, there can be hundreds in view, with
+ *   the name to the right of them where nothing is in its way. The one that is open is a needle
+ *   (HTML), whatever is around it
  * - photos: little prints as on Thomas's own map (thomasrosen.me/map), each a bit turned and of a
  *   slightly different size; under the mouse one straightens and grows. Only photos together lie
  *   on a stack, the newest on top.
@@ -43,15 +45,15 @@ import { countEl, pick, printsEl } from './prints'
  */
 
 /** Organisations at one spot, or a place nobody has an address at (`place`). */
-export type Spot = { key: string; at: LngLat; ids: string[]; place?: string; /** the icons of the first ones, side by side */ marks: string[]; name: string; selected: boolean; past: boolean; /** only roughly there */ rough: boolean }
+export type Spot = { key: string; at: LngLat; ids: string[]; place?: string; /** organisations at a street or town, not at a house */ town?: MapPlace; /** of the first ones, side by side */ signs: Sign[]; name: string; selected: boolean; past: boolean; /** only roughly there */ rough: boolean }
 export type MapItem = { k: 'people'; at: LngLat; p: MapPlace } | { k: 'spot'; at: LngLat; s: Spot } | { k: 'photo'; at: LngLat; m: Shown } | { k: 'sheet'; at: LngLat; l: Laid }
 
 /** What is chosen with it: who is there; the place itself only where nobody is. */
 export const picksOfItem = (x: MapItem) => (x.k === 'photo' ? [filePick(x.m.id)] : x.k === 'sheet' ? [filePick(x.l.m.id)] : x.k === 'people' ? x.p.ids : picksOfSpot(x.s))
 export const picksOfSpot = (s: Spot) => (s.ids.length ? s.ids : s.place ? [s.place] : [])
 
-const RADIUS = 66
-const EMOJI_FONT = 'system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
+/** So close to each other (in px) people and photos are grouped, signs with signs, and signs with people and photos. */
+const RADIUS = 66, SIGNS_RADIUS = 24, JOIN = 38
 /** Beyond this they are not parted any more: about 10 m. */
 const LAST_ZOOM = 18
 /** A group in a circle this small (metres) is listed: going closer would only show the same street. */
@@ -65,12 +67,8 @@ export const ICONS = LAYER
 function avatar(doc: Y.Doc, id: string, size: number) {
   const t = getThing(doc, id)
   const el = document.createElement('span')
-  const org = kindOf(t) === 'org'
-  const mark = org ? orgMark(t) : ''
   el.className = 'map-avatar'
-  el.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * (mark ? 0.55 : 0.38))}px;border-radius:${org ? '24%' : '50%'}`
-  // the same slate as in the list (ThingAvatar)
-  if (org) el.style.background = mark ? '#fff' : 'linear-gradient(#94a3b8, #475569)'
+  el.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.38)}px;border-radius:50%`
   const photo = currentPhoto(t)
   const show = (src: string) => {
     el.textContent = ''
@@ -78,20 +76,18 @@ function avatar(doc: Y.Doc, id: string, size: number) {
     img.src = src
     img.alt = ''
     img.draggable = false
-    img.style.objectFit = org ? 'contain' : 'cover'
-    el.style.background = org ? '#fff' : ''
+    img.style.objectFit = 'cover'
     el.appendChild(img)
   }
-  if (mark) el.appendChild(markElement(mark))
-  else el.textContent = initials(t)
+  el.textContent = initials(t)
   const cached = photo && cachedPhotoSrc(photo)
   if (cached) show(cached)
   else if (photo) void photoSrc(photo).then((s) => s && show(s))
   return el
 }
 
-/** One thing on the map: a person, an organisation, a place (`mark`: its own icon) or a photo. There can be very many photos: their entry is only asked for (`mediaOf`) when they are drawn. */
-type One = { id: string; k: 'thing' | 'place' | 'photo'; mark?: string; m?: Shown; l?: Laid; name: () => string }
+/** One thing on the map: a person, an organisation or a place (`sign`) or a photo. There can be very many photos: their entry is only asked for (`mediaOf`) when they are drawn. */
+type One = { id: string; k: 'thing' | 'photo'; sign?: Sign; m?: Shown; l?: Laid; name: () => string }
 
 /** What a photo looks like now: another one is drawn anew. */
 const lookOf = ({ id }: Shown) => {
@@ -105,25 +101,31 @@ const nameOf = ({ id }: Shown) => {
 
 function onesOf(doc: Y.Doc, items: MapItem[]): One[] {
   const out = new Map<string, One>()
-  const thing = (id: string) => out.has(id) || out.set(id, { id, k: 'thing', name: () => displayName(getThing(doc, id)) })
+  const thing = (id: string) => {
+    if (out.has(id)) return
+    const t = getThing(doc, id)
+    out.set(id, { id, k: 'thing', sign: kindOf(t) === 'org' ? signOf(doc, id, t) : undefined, name: () => displayName(t) })
+  }
   for (const it of items)
     if (it.k === 'photo') out.set(it.m.id, { id: it.m.id, k: 'photo', m: it.m, name: () => nameOf(it.m) })
     else if (it.k === 'sheet') out.set(it.l.m.id, { id: it.l.m.id, k: 'photo', m: it.l.m, l: it.l, name: () => it.l.m.props.title || tr('common.map') })
     else if (it.k === 'people') it.p.ids.forEach(thing)
     else if (it.s.ids.length) it.s.ids.forEach(thing)
-    else out.set(it.s.place ?? it.s.key, { id: it.s.place ?? it.s.key, k: 'place', mark: it.s.marks[0], name: () => it.s.name })
+    else out.set(it.s.place ?? it.s.key, { id: it.s.place ?? it.s.key, k: 'thing', sign: it.s.signs[0], name: () => it.s.name })
   return [...out.values()]
 }
 
 function face(doc: Y.Doc, x: One, size: number) {
-  if (x.k === 'thing') return avatar(doc, x.id, size)
+  if (x.sign) {
+    const el = document.createElement('span')
+    el.className = 'map-avatar'
+    el.style.cssText = `width:${size}px;height:${size}px;border-radius:${x.sign.org ? '26%' : '50%'}`
+    el.appendChild(signFace(x.sign, size, isDark()))
+    return el
+  }
   if (x.l) return foldSnap(x.l, size)
   if (x.k === 'photo') return snap(x.m!, size)
-  const el = document.createElement('span')
-  el.className = 'map-avatar'
-  el.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.5)}px;border-radius:50%;background:#fff`
-  el.appendChild(markElement(x.mark || PIN))
-  return el
+  return avatar(doc, x.id, size)
 }
 
 /** A photo in a row: a tiny print in its own shape and a bit turned, so nobody takes it for an organisation. It covers as much as the others. */
@@ -141,18 +143,22 @@ function snap(m: Shown, size: number) {
   return el
 }
 
+/** How large the faces in a row are: alone, several, and where there are only signs. */
+const FACE = 38, FACES = 32, SIGNS = 24
+const onlySigns = (shown: One[]) => shown.every((x) => x.sign)
+
 /** A row: up to three, the number of all, a name below. */
 function rowEl(doc: Y.Doc, shown: One[], count: number, label: string, selected: boolean) {
-  const el = document.createElement('button')
-  el.className = 'map-pin' + (selected ? ' is-selected' : '')
+  const el = document.createElement('button'), small = onlySigns(shown)
+  el.className = 'map-pin' + (selected ? ' is-selected' : '') + (small ? ' is-small' : '')
   const faces = document.createElement('span')
   faces.className = 'map-faces'
   const grow = document.createElement('span')
   grow.className = 'map-grow'
   shown.forEach((x, i) => {
-    const a = face(doc, x, count === 1 ? 38 : 32)
+    const a = face(doc, x, small ? SIGNS : count === 1 ? FACE : FACES)
     a.style.zIndex = String(10 - i)
-    if (!x.l) a.style.boxShadow = '0 0 0 2.5px #fff, 0 2px 6px rgba(0,0,0,.35)'
+    if (!x.l && !small) a.style.boxShadow = '0 0 0 2.5px #fff, 0 2px 6px rgba(0,0,0,.35)'
     faces.appendChild(a)
   })
   grow.appendChild(faces)
@@ -167,105 +173,142 @@ function rowEl(doc: Y.Doc, shown: One[], count: number, label: string, selected:
   return el
 }
 
-// ---- icons drawn by the map
+// ---- signs drawn by the map
 
-const SIZE = 30
+/** The side of a sign with its edge, the room around it, and how far the next one at the same spot is. */
+const SIZE = 22, EDGE = 1.6, PAD = 5, STEP = 14
+/** So many px beside a sign still count as it: fingers are wider than a mouse. */
+const NEAR = matchMedia('(pointer: coarse)').matches ? 14 : 5
+const TEXT = 12
 
-/** What one or more categories are shown with, on a white (dark mode: grey) disc, as a picture for the map. */
-function disc(marks: string[], dark: boolean, rough: boolean) {
-  const ratio = 3, r = SIZE / 2, pad = 4, full = SIZE + 2 * pad, step = SIZE * 0.72
-  const width = full + step * (marks.length - 1)
-  const c = document.createElement('canvas')
-  c.width = width * ratio
-  c.height = full * ratio
-  const x = c.getContext('2d')!
-  x.scale(ratio, ratio)
-  if (!rough) {
-    x.shadowColor = 'rgba(0,0,0,.35)'
-    x.shadowBlur = 3 * ratio
-    x.shadowOffsetY = ratio
+/** One or more signs side by side, the first on top. `ring`: chosen. */
+function signsCanvas(signs: Sign[], dark: boolean, rough: boolean, ring: boolean, then?: () => void) {
+  const full = SIZE + 2 * PAD, width = full + STEP * (signs.length - 1), { el, c, ratio } = canvasOf(width, full)
+  for (let i = signs.length - 1; i >= 0; i--) {
+    const x = full / 2 + STEP * i, y = full / 2, s = signs[i]
+    if (ring) {
+      c.fillStyle = '#007aff'
+      c.beginPath()
+      if (s.org) c.roundRect(x - SIZE / 2 - 2.5, y - SIZE / 2 - 2.5, SIZE + 5, SIZE + 5, SIZE * 0.26 + 2.5)
+      else c.arc(x, y, SIZE / 2 + 2.5, 0, Math.PI * 2)
+      c.fill()
+    }
+    c.save()
+    c.shadowColor = dark ? 'rgba(0,0,0,.5)' : 'rgba(0,0,0,.35)'
+    c.shadowBlur = 2.5 * ratio
+    c.shadowOffsetY = 0.7 * ratio
+    drawSign(c, s, x, y, SIZE, { dark, rim: EDGE, tint: true, rough }, pictureOf(s, then))
+    c.restore()
   }
-  x.fillStyle = rough ? (dark ? 'rgba(72,72,74,.6)' : 'rgba(255,255,255,.6)') : dark ? '#48484a' : '#fff'
-  x.beginPath()
-  x.roundRect(pad, pad, width - 2 * pad, SIZE, r)
-  x.fill()
-  x.shadowColor = 'transparent'
-  if (rough) {
-    // a dashed edge: somewhere around here
-    x.strokeStyle = dark ? '#aeaeb2' : '#8e8e93'
-    x.lineWidth = 1.5
-    x.setLineDash([3.5, 3])
-    x.stroke()
-    x.setLineDash([])
-    x.globalAlpha = 0.75
-  }
-  marks.forEach((mark, i) => drawMark(x, mark, full / 2 + step * i, full / 2, SIZE * 0.56, dark ? '#f5f5f7' : '#3a3a3c', EMOJI_FONT))
-  return { canvas: c, ratio }
+  return { el, c, ratio }
 }
 
-/** Where the name of `n` icons may go: below, or to the side (in em). */
-const names = (n: number): ExpressionSpecification => {
-  const x = 1.6 + 0.9 * (n - 1)
-  return ['literal', ['top', [0, 1.5], 'left', [x, 0], 'right', [-x, 0]]]
-}
-
-/** How large the icons are: zoom, alone, chosen. */
-const SCALES = [[4, 0.75, 1], [13, 0.85, 1.3], [16, 1, 1.4]]
-const LAST_SCALE = SCALES.length - 1
-function scaleAt(zoom: number, selected: boolean) {
-  const i = selected ? 2 : 1, next = SCALES.findIndex(([z]) => z > zoom)
-  if (next < 1) return SCALES[next < 0 ? LAST_SCALE : 0][i]
+/** How large the signs are at a zoom. */
+const SCALES = [[4, 0.8], [11, 0.9], [15, 1]]
+function scaleAt(zoom: number) {
+  const next = SCALES.findIndex(([z]) => z > zoom)
+  if (next < 1) return SCALES[next < 0 ? SCALES.length - 1 : 0][1]
   const a = SCALES[next - 1], b = SCALES[next]
-  return a[i] + ((b[i] - a[i]) * (zoom - a[0])) / (b[0] - a[0])
+  return a[1] + ((b[1] - a[1]) * (zoom - a[0])) / (b[0] - a[0])
 }
 const PAST = 0.55
 
+/** Something names may not cover, around a spot or below it (`gap`: from how far). */
+type Block = { at: LngLat; w: number; h: number; where?: 'above' | 'below' }
+const BLOCKS = 'place-blocks'
+
 /** Organisations and places that stand alone. */
-function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number) {
-  map.addSource(LAYER, { type: 'geojson', promoteId: 'key', data: { type: 'FeatureCollection', features: [] } })
-  const colors = () => (isDark() ? DARK_COLORS : COLORS)
+function signLayer(map: MLMap, onOpen: (key: string) => void) {
+  const nothing: FeatureCollection = { type: 'FeatureCollection', features: [] }
+  map.addSource(LAYER, { type: 'geojson', promoteId: 'key', data: nothing })
+  map.addSource(BLOCKS, { type: 'geojson', data: nothing })
   map.addLayer({
     id: LAYER,
     type: 'symbol',
     source: LAYER,
     layout: {
       'icon-image': ['get', 'icon'],
-      'icon-size': ['interpolate', ['linear'], ['zoom'], ...SCALES.flatMap(([zoom, plain, chosen]) => [zoom, ['case', ['get', 'selected'], chosen, plain]])] as unknown as ExpressionSpecification,
-      'icon-padding': 1,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], ...SCALES.flat()] as unknown as ExpressionSpecification,
+      'icon-padding': 0,
       // what would overlap is in a group already
       'icon-overlap': 'always',
-      'symbol-sort-key': ['case', ['get', 'selected'], 0, ['get', 'past'], 2, 1],
-      'text-field': ['step', ['zoom'], '', namesFrom, ['get', 'name']],
-      'text-font': FONT,
-      'text-size': 12,
-      'text-max-width': 9,
+      'symbol-sort-key': ['case', ['get', 'past'], 1, 0],
+      // always to the right, or not at all where something is in its way
+      'text-field': ['get', 'name'],
+      'text-font': FONT_BOLD,
+      'text-size': TEXT,
+      'text-line-height': 1.1,
+      'text-max-width': 10,
+      'text-anchor': 'left',
+      'text-justify': 'left',
+      'text-offset': ['match', ['get', 'n'], 1, ['literal', nameFrom(1)], 2, ['literal', nameFrom(2)], ['literal', nameFrom(3)]],
       'text-optional': true,
-      // to the side when there is no room below
-      'text-variable-anchor-offset': ['match', ['get', 'n'], 1, names(1), 2, names(2), names(3)],
-      'text-justify': 'auto',
+      'text-padding': 1,
     },
-    paint: { 'text-color': colors().text, 'text-halo-color': colors().halo, 'text-halo-width': 1.5, 'icon-opacity': ['case', ['boolean', ['feature-state', 'lifted'], false], 0, ['all', ['get', 'past'], ['!', ['get', 'selected']]], PAST, 1] },
+    paint: {
+      'text-color': ['to-color', ['get', 'ink']],
+      'text-halo-color': ['to-color', ['get', 'halo']],
+      'text-halo-width': 1.4,
+      'text-opacity': ['case', ['get', 'past'], PAST + 0.15, 1],
+      'icon-opacity': ['case', ['boolean', ['feature-state', 'lifted'], false], 0, ['get', 'past'], PAST, 1],
+    },
   })
-  const icon = (marks: string[], dark: boolean, rough: boolean) => {
-    const name = `place:${dark ? 'd' : 'l'}${rough ? '~' : ''}:${marks.join('|')}`
+  // where signs, people and photos are: invisible, but what lies above is placed first, so every name keeps clear of it
+  map.addLayer({
+    id: BLOCKS,
+    type: 'symbol',
+    source: BLOCKS,
+    layout: { 'icon-image': ['get', 'icon'], 'icon-anchor': ['get', 'anchor'] as unknown as ExpressionSpecification, 'icon-overlap': 'always', 'icon-padding': 0 },
+  })
+  let shown: Spot[] = [], raf = 0
+  const drawLater = () => {
+    cancelAnimationFrame(raf)
+    raf = requestAnimationFrame(draw)
+  }
+  const image = ({ signs, rough }: Spot, dark: boolean, ring: boolean) => {
+    // one whose picture is still on its way is another one than with it
+    const name = `sign:${dark ? 'd' : 'l'}${rough ? '~' : ''}${ring ? 'o' : ''}:${signs.map((s) => `${s.org ? 'o' : 'p'}${s.mark}/${pictureOf(s, drawLater) ? pictureKey(s) : s.mark ? '' : (s.initials ?? '')}`).join('|')}`
     if (!map.hasImage(name)) {
-      const { canvas: c, ratio } = disc(marks, dark, rough)
-      map.addImage(name, c.getContext('2d')!.getImageData(0, 0, c.width, c.height), { pixelRatio: ratio })
+      const { el, c, ratio } = signsCanvas(signs, dark, rough, ring)
+      map.addImage(name, c.getImageData(0, 0, el.width, el.height), { pixelRatio: ratio })
     }
     return name
   }
-  map.on('click', LAYER, (e) => {
-    const key = e.features?.[0]?.properties.key as string | undefined
-    if (key && !e.defaultPrevented) onOpen(key)
-  })
+  /** Where a sign is now (in px), also while the map has not drawn it yet; nothing behind the globe. */
+  const seen = (s: Spot) => {
+    const p = map.project(s.at)
+    // one behind it would be found in front, at another spot
+    return map.getZoom() < 6 && map.unproject(p).distanceTo(maplibregl.LngLat.convert(s.at)) > 300_000 ? undefined : p
+  }
+  /** The sign or name at a point of the map (in px), or the nearest one so close that it was meant. */
+  const at = (x: number, y: number) => {
+    const half = (SIZE * scaleAt(map.getZoom())) / 2
+    let near: Spot | undefined, best = Infinity
+    for (const s of shown) {
+      const p = seen(s)
+      if (!p) continue
+      const dx = Math.max(0, Math.abs(p.x - x) - (STEP * (s.signs.length - 1)) / 2), dy = Math.abs(p.y - y), far = Math.hypot(dx, dy)
+      if (Math.max(dx, dy) <= half + NEAR && far < best) [near, best] = [s, far]
+    }
+    if (near) return near
+    const key = map.queryRenderedFeatures([x, y], { layers: [LAYER] })[0]?.properties.key as string | undefined
+    return shown.find((s) => s.key === key)
+  }
+  const onClick = (e: { point: { x: number; y: number }; defaultPrevented?: boolean; originalEvent: MouseEvent }) => {
+    // not one on somebody or a photo, which lie above
+    if (e.defaultPrevented || !(e.originalEvent.target as Element).classList.contains('maplibregl-canvas')) return
+    const s = at(e.point.x, e.point.y)
+    if (s) onOpen(s.key)
+  }
+  map.on('click', onClick)
 
-  let shown: Spot[] = []
   /**
    * The one under the mouse grows a little, like the people: the map can't move single icons
    * smoothly, so a picture of it stands in its place meanwhile.
    */
   let lifted: { key: string; look: string; marker: maplibregl.Marker; grow: HTMLElement } | null = null
-  const look = (s: Spot) => JSON.stringify([s.at, s.marks, s.selected, s.past, s.rough])
+  let ringed = new Set<string>()
+  const look = (s: Spot) => JSON.stringify([s.at, s.signs, s.past, s.rough, ringed.has(s.key)])
   const drop = () => {
     if (!lifted) return
     map.setFeatureState({ source: LAYER, id: lifted.key }, { lifted: false })
@@ -277,9 +320,8 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
     drop()
     const s = shown.find((x) => x.key === key)
     if (!s) return
-    const { canvas: c, ratio } = disc(s.marks.length ? s.marks : [PIN], isDark(), s.rough)
-    const size = scaleAt(map.getZoom(), s.selected) / ratio
-    c.style.cssText = `display:block;width:${c.width * size}px;height:${c.height * size}px;opacity:${s.past && !s.selected ? PAST : 1}`
+    const { el: c, ratio } = signsCanvas(s.signs, isDark(), s.rough, ringed.has(key)), size = scaleAt(map.getZoom()) / ratio
+    c.style.cssText = `display:block;width:${c.width * size}px;height:${c.height * size}px;opacity:${s.past ? PAST : 1}`
     const el = document.createElement('div'), grow = document.createElement('span')
     el.className = 'map-lifted'
     grow.className = 'map-grow'
@@ -307,46 +349,64 @@ function iconLayer(map: MLMap, onOpen: (key: string) => void, namesFrom: number)
   map.on('zoomstart', drop)
 
   const draw = () => {
-    const dark = isDark()
-    ;(map.getSource(LAYER) as GeoJSONSource).setData({
+    const dark = isDark(), halo = (dark ? DARK_COLORS : COLORS).halo
+    ;(map.getSource(LAYER) as GeoJSONSource | undefined)?.setData({
       type: 'FeatureCollection',
-      features: shown.map(({ key, at, marks, name, selected, past, rough }) => ({
+      features: shown.map((s) => ({
         type: 'Feature',
-        properties: { key, name, selected, past, n: Math.max(1, marks.length), icon: icon(marks.length ? marks : [PIN], dark, rough) },
-        geometry: { type: 'Point', coordinates: at },
+        properties: { key: s.key, name: s.name, past: s.past, n: Math.max(1, s.signs.length), icon: image(s, dark, ringed.has(s.key)), ink: shadesOf(s.signs[0]?.mark ?? '', dark).text, halo },
+        geometry: { type: 'Point', coordinates: s.at },
       })),
     })
   }
   const offDark = onDarkChange(() => {
     drop()
-    map.setPaintProperty(LAYER, 'text-color', colors().text)
-    map.setPaintProperty(LAYER, 'text-halo-color', colors().halo)
     draw()
   })
+  let blocked = ''
   return {
-    set(spots: Spot[]) {
-      if (spots.length === shown.length && spots.every((s, i) => s === shown[i])) return
+    /** `rings`: the keys of the chosen ones. */
+    set(spots: Spot[], rings: Set<string>) {
+      if (spots.length === shown.length && spots.every((s, i) => s === shown[i]) && rings.size === ringed.size && [...rings].every((k) => ringed.has(k))) return
+      ringed = rings
       // it stays while only others changed
       if (lifted && !spots.some((s) => s.key === lifted!.key && look(s) === lifted!.look)) drop()
       shown = spots
       draw()
     },
-    /** The icon at a point of the map (in px). */
-    at: (x: number, y: number) => {
-      const key = map.queryRenderedFeatures([x, y], { layers: [LAYER] })[0]?.properties.key as string | undefined
-      return shown.find((s) => s.key === key)
+    /** What else names have to keep clear of. */
+    keepClear(others: Block[]) {
+      const all = [...shown.map((s): Block => ({ at: s.at, w: SIZE + STEP * (s.signs.length - 1), h: SIZE })), ...others]
+      const now = JSON.stringify(all)
+      if (now === blocked) return
+      blocked = now
+      const even = (n: number) => Math.max(4, Math.round(n / 4) * 4)
+      ;(map.getSource(BLOCKS) as GeoJSONSource | undefined)?.setData({
+        type: 'FeatureCollection',
+        features: all.map(({ at, w, h, where }) => {
+          const [x, y] = [even(w), even(h)], icon = `block:${x}x${y}`
+          if (!map.hasImage(icon)) map.addImage(icon, { width: x, height: y, data: new Uint8Array(x * y * 4) })
+          return { type: 'Feature', properties: { icon, anchor: where === 'above' ? 'bottom' : where === 'below' ? 'top' : 'center' }, geometry: { type: 'Point', coordinates: at } }
+        }),
+      })
     },
+    at,
     /** The icons in a rectangle of the map (in px). */
-    within: (a: [number, number], b: [number, number]) => {
-      const keys = new Set(map.queryRenderedFeatures([a, b], { layers: [LAYER] }).map((f) => f.properties.key as string))
-      return shown.filter((s) => keys.has(s.key))
-    },
+    within: ([x0, y0]: [number, number], [x1, y1]: [number, number]) =>
+      shown.filter((s) => {
+        const p = seen(s)
+        return p && p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1
+      }),
     stop() {
+      cancelAnimationFrame(raf)
+      map.off('click', onClick)
       drop()
       offDark()
     },
   }
 }
+/** Where the name beside `n` signs begins, in em. */
+const nameFrom = (n: number) => [(SIZE / 2 + (STEP * (n - 1)) / 2 + 3) / TEXT, 0]
 
 // ---------------------------------------------------------------- all of it
 
@@ -361,10 +421,12 @@ type Handlers = {
   marked: () => { key: string | null; ids: string[] }
   /** photos that are close together (default: `list`) */
   photos?: (list: Shown[], el: HTMLElement) => void
-  /** the zoom from which icons have their name next to them */
-  namesFrom?: number
 }
 type Leaf = { i: number }
+/** Things that are shown as one, by their place in the list. */
+type Together = { at: LngLat; inside: number[] }
+/** More that are open at once are only ringed. */
+const NEEDLES = 12
 /** By what it is, not by its place in the list: else every new photo would build all markers anew. */
 const keyOf = (x: MapItem) => `${x.k}:${x.k === 'photo' ? x.m.id : x.k === 'sheet' ? x.l.m.id : x.k === 'people' ? x.p.key : x.s.key}`
 
@@ -374,27 +436,25 @@ function stack(el: HTMLElement, items: MapItem[]) {
   el.dataset.photos = String(items.filter((x) => x.k === 'photo' || x.k === 'sheet').length)
 }
 
-const markedSpots = new WeakMap<Spot, Spot>()
-/** The same one each time: only what is another one is drawn anew. */
-function markedSpot(s: Spot) {
-  const known = markedSpots.get(s) ?? { ...s, selected: true }
-  markedSpots.set(s, known)
-  return known
-}
-
 export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
   let items: MapItem[] = []
+  /** how often others were set */
+  let made = 0
   let weights: number[] = []
   /** of one thing: its connections and how often anybody opened it */
   let weight = new Map<string, number>()
-  let index: Supercluster<Leaf> | null = null
+  let keys: string[] = []
+  /** people, photos and maps; and the signs, which are smaller */
+  let index: { large: Supercluster<Leaf>; signs: Supercluster<Leaf> } | null = null
   /** the photos as they were given: newest first */
   let order = new Map<string, number>()
-  const icons = iconLayer(map, (key) => {
+  const icons = signLayer(map, (key) => {
     const it = items.find((x) => x.k === 'spot' && x.s.key === key)
     if (it?.k === 'spot') on.open(it)
-  }, on.namesFrom ?? 14)
+  })
   const markers = new Map<string, { m: maplibregl.Marker; sig: string }>()
+  /** the open ones */
+  const needles = new Map<string, { m: maplibregl.Marker; sig: string }>()
 
   const weigh = (x: One) => {
     let n = weight.get(x.id)
@@ -402,30 +462,65 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
     return n
   }
 
-  /** Groups at a zoom, all over the world; asked for again with every move. */
-  let cached: { zoom: number; groups: { at: LngLat; cluster?: number; items: MapItem[]; key: string }[] } | null = null
-  const groupsAt = (zoom: number) => {
-    if (cached?.zoom === zoom) return cached.groups
-    const groups = (index?.getClusters([-180, -90, 180, 90], zoom) ?? []).map((f) => {
-      const p = f.properties as { cluster?: boolean; cluster_id?: number } & Leaf
-      const at = (f.geometry as Point).coordinates as LngLat
-      if (!p.cluster) return { at, items: [items[p.i]], key: keyOf(items[p.i]) }
-      const inside = index!.getLeaves(p.cluster_id!, Infinity).map((l) => (l.properties as Leaf).i)
-      // the same marker stays while the one that matters most is in it
-      const lead = inside.reduce((a, b) => (weights[b] > weights[a] ? b : a))
-      return { at, cluster: p.cluster_id!, items: inside.map((i) => items[i]), key: keyOf(items[lead]) }
+  const clustersAt = (of: Supercluster<Leaf>, zoom: number) =>
+    of.getClusters([-180, -90, 180, 90], zoom).map((f): Together => {
+      const p = f.properties as { cluster?: boolean; cluster_id?: number } & Leaf, at = (f.geometry as Point).coordinates as LngLat
+      return { at, inside: p.cluster ? of.getLeaves(p.cluster_id!, Infinity).map((l) => (l.properties as Leaf).i) : [p.i] }
     })
-    cached = { zoom, groups }
-    return groups
+  /** What is one at a zoom, all over the world: a sign that would lie under somebody or a photo belongs to them. */
+  const togetherAt = (zoom: number) => {
+    if (!index) return []
+    const large = clustersAt(index.large, zoom), out = [...large]
+    const px = 512 * 2 ** zoom, on = ([lng, lat]: LngLat) => [((lng + 180) / 360) * px, (0.5 - Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360)) / (2 * Math.PI)) * px]
+    const cells = new Map<string, { g: Together; x: number; y: number }[]>(), cell = (x: number, y: number) => `${Math.floor(x / JOIN)}|${Math.floor(y / JOIN)}`
+    for (const g of large) {
+      const [x, y] = on(g.at), key = cell(x, y)
+      cells.set(key, [...(cells.get(key) ?? []), { g, x, y }])
+    }
+    for (const s of clustersAt(index.signs, zoom)) {
+      const [x, y] = on(s.at)
+      let near: Together | undefined, best = JOIN
+      for (const dx of [-JOIN, 0, JOIN]) for (const dy of [-JOIN, 0, JOIN]) for (const c of cells.get(cell(x + dx, y + dy)) ?? []) {
+        const far = Math.hypot(c.x - x, c.y - y)
+        if (far < best) [near, best] = [c.g, far]
+      }
+      if (near) near.inside.push(...s.inside)
+      else out.push(s)
+    }
+    return out
+  }
+  /** From which zoom on they are no longer all together; Infinity: never. */
+  const partsAt = (inside: number[], from: number) => {
+    for (let zoom = from + 1; zoom <= LAST_ZOOM; zoom++) {
+      const all = new Set(inside)
+      if (!togetherAt(zoom).some((g) => g.inside.length >= all.size && g.inside.filter((i) => all.has(i)).length === all.size)) return zoom
+    }
+    return Infinity
+  }
+
+  /** Asked for again with every move. */
+  let cached: { zoom: number; groups: Together[] } | null = null
+  const groupsAt = (zoom: number) => {
+    if (cached?.zoom !== zoom) cached = { zoom, groups: togetherAt(zoom) }
+    return cached.groups
   }
 
   const sync = () => {
-    const zoom = Math.min(LAST_ZOOM, Math.floor(map.getZoom()))
-    const groups = groupsAt(zoom)
-    // a click may come after the next ones were set and before they are drawn: groups are known only to their own index
-    const from = index
+    const zoom = Math.min(LAST_ZOOM, Math.floor(map.getZoom())), dark = isDark()
     const { key: openKey, ids } = on.marked(), chosen = setOf(ids)
-    icons.set(groups.flatMap((g) => (g.items.length === 1 && g.items[0].k === 'spot' ? [picksOfSpot(g.items[0].s).some((p) => chosen.has(p)) ? markedSpot(g.items[0].s) : g.items[0].s] : [])))
+    const isOpen = (x: MapItem) => x.k === 'spot' && x.s.selected
+    // the open ones are needles, also where they would be in a group
+    const pinned = items.filter(isOpen), pin = pinned.length <= NEEDLES
+    const groups = groupsAt(zoom).flatMap(({ at, inside }) => {
+      const left = pin && pinned.length ? inside.filter((i) => !isOpen(items[i])) : inside
+      if (!left.length) return []
+      // the same marker stays while the one that matters most is in it
+      const lead = left.reduce((a, b) => (weights[b] > weights[a] ? b : a))
+      return [{ at: left.length === 1 ? items[left[0]].at : at, inside: left, items: left.map((i) => items[i]), key: keys[lead] }]
+    })
+    const alone = groups.flatMap((g) => (g.items.length === 1 && g.items[0].k === 'spot' ? [g.items[0].s] : []))
+    icons.set(alone, new Set(alone.filter((s) => s.selected || picksOfSpot(s).some((p) => chosen.has(p))).map((s) => s.key)))
+    const blocks: Block[] = []
 
     // some air around, so little is missing while the map moves
     const b = map.getBounds(), dx = (b.getEast() - b.getWest()) * 0.3, dy = (b.getNorth() - b.getSouth()) * 0.3
@@ -438,21 +533,24 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
       const photos = g.items.every((x) => x.k === 'photo') ? g.items.map((x) => (x as { m: Shown }).m) : null
       const go = (el: HTMLElement) => {
         if (photos?.length === 1) return showPhoto(photos[0].id, { from: el, list: [photos[0].id] })
-        const z = g.cluster === undefined ? Infinity : from!.getClusterExpansionZoom(g.cluster)
-        const area = areaAround(g.items.map((x) => x.at))
-        if (z <= LAST_ZOOM && area.m > CLOSE) return map.easeTo({ center: g.at, zoom: Math.min(z + 0.3, map.getMaxZoom()), duration: 700 })
+        const area = areaAround(g.items.map((x) => x.at)), z = area.m > CLOSE ? partsAt(g.inside, zoom) : Infinity
+        if (z <= LAST_ZOOM) return map.easeTo({ center: g.at, zoom: Math.min(z + 0.3, map.getMaxZoom()), duration: 700 })
         if (photos && on.photos) return on.photos(photos, el)
         on.list(g.items, area)
       }
+      // a click may come after others were set and before they are drawn: what it means is known by the ones that are in it
+      const set = g.items.length > 1 ? `${made}/${g.inside.reduce((n, i) => (n * 31 + i + 1) | 0, 7)}` : ''
       const picks = [...new Set(g.items.flatMap(picksOfItem))], isChosen = picks.length > 0 && picks.every((p) => chosen.has(p))
       let sig: string, make: () => HTMLElement
       if (alone && first.k === 'sheet') {
         const { l } = first
         sig = l.key
         make = () => foldEl(l, (el) => on.sheet?.(l, el))
+        blocks.push({ at: g.at, w: 40, h: 40 })
       } else if (photos) {
+        blocks.push({ at: g.at, w: 68, h: 64 })
         photos.sort((a, b) => order.get(a.id)! - order.get(b.id)!)
-        sig = `${g.cluster ?? ''}|${photos.length}|${photos.slice(0, 3).map(lookOf).join()}`
+        sig = `${set}|${photos.length}|${photos.slice(0, 3).map(lookOf).join()}`
         make = () => {
           const el = printsEl(photos, photos.length, go)
           if (!alone) stack(el, g.items)
@@ -464,7 +562,10 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
         const places = g.items.flatMap((x) => (x.k === 'people' ? [x.p] : []))
         const selected = places.some((p) => p.key === openKey) || g.items.some((x) => x.k === 'spot' && x.s.selected) || picks.some((p) => chosen.has(p))
         const label = zoom < 9 ? '' : ones.length === 1 ? ones[0].name() : places.length === 1 && (alone || zoom === LAST_ZOOM) ? places[0].name : ''
-        sig = `${g.cluster ?? ''}|${ones.length}|${shown.map((x) => `${x.id}${x.name()}${x.l ? x.l.key : x.k === 'photo' ? lookOf(x.m!) : ''}`).join()}|${label}|${selected}`
+        sig = `${set}|${ones.length}|${shown.map((x) => `${x.id}${x.name()}${x.l ? x.l.key : x.k === 'photo' ? lookOf(x.m!) : ''}`).join()}|${label}|${selected}|${shown.some((x) => x.sign) ? `${dark}${shown.map((x) => x.sign && `${x.sign.mark}${pictureKey(x.sign)}`).join()}` : ''}`
+        const side = onlySigns(shown) ? SIGNS : ones.length === 1 ? FACE : FACES
+        blocks.push({ at: g.at, w: side + (shown.length - 1) * (side - 14) + (ones.length > 1 ? 14 : 0), h: side + 4 })
+        if (label) blocks.push({ at: g.at, w: Math.min(140, label.length * 6.5), h: side / 2 + 18, where: 'below' })
         make = () => {
           const el = rowEl(doc, shown, ones.length, label, selected)
           el.title = ones.slice(0, 12).map((x) => x.name()).join(', ') + (ones.length > 12 ? ' …' : '') + (alone && places[0] ? ` – ${places[0].name}` : '')
@@ -495,6 +596,39 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
         m.remove()
         markers.delete(key)
       }
+
+    const open = new Set<string>()
+    for (const x of pin ? pinned : []) {
+      if (x.k !== 'spot') continue
+      const { s } = x, sign = s.signs[0] ?? { org: false, mark: '' }, picks = picksOfSpot(s)
+      const sig = JSON.stringify([sign, s.name, dark]), known = needles.get(s.key)
+      open.add(s.key)
+      blocks.push({ at: s.at, w: NEEDLE, h: NEEDLE_HEIGHT, where: 'above' }, { at: s.at, w: Math.min(180, s.name.length * 7.5), h: s.name.length > 24 ? 44 : 28, where: 'below' })
+      if (known?.sig === sig) {
+        known.m.setLngLat(s.at)
+        continue
+      }
+      const el = needleEl(sign, dark, { name: s.name, tag: 'button' })
+      // stuck in anew, not only drawn anew
+      if (known) known.m.remove()
+      else el.classList.add('is-new')
+      el.title = s.name
+      el.dataset.people = s.ids.join(',')
+      el.addEventListener('click', (e) => {
+        e.stopPropagation()
+        on.open(x)
+      })
+      holdPicks(el, picks)
+      needles.set(s.key, { m: new maplibregl.Marker({ element: el, anchor: 'center', subpixelPositioning: true }).setLngLat(s.at).addTo(map), sig })
+    }
+    for (const [key, { m }] of needles)
+      if (!open.has(key)) {
+        needles.delete(key)
+        // it goes down into its spot, where the small sign is again
+        m.getElement().classList.add('is-leaving')
+        setTimeout(() => m.remove(), 170)
+      }
+    icons.keepClear(blocks)
   }
 
   let raf = 0
@@ -507,14 +641,18 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
   const onEnd = (e: object) => goesOn(e) || later()
   map.on('moveend', onEnd)
   map.on('zoom', onZoom)
+  const offDark = onDarkChange(later)
   return {
     set(next: MapItem[]) {
       items = next
+      keys = items.map(keyOf)
+      made++
       weight = new Map()
       weights = items.map((it) => Math.max(0, ...onesOf(doc, [it]).map(weigh)))
       order = new Map(items.flatMap((it, i) => (it.k === 'photo' ? [[it.m.id, i] as const] : [])))
-      index = new Supercluster<Leaf>({ radius: RADIUS, extent: 512, maxZoom: LAST_ZOOM })
-      index.load(items.map(({ at }, i) => ({ type: 'Feature', properties: { i }, geometry: { type: 'Point', coordinates: at } })))
+      const load = (radius: number, signs: boolean) =>
+        new Supercluster<Leaf>({ radius, extent: 512, maxZoom: LAST_ZOOM }).load(items.flatMap(({ k, at }, i) => ((k === 'spot') === signs ? [{ type: 'Feature' as const, properties: { i }, geometry: { type: 'Point' as const, coordinates: at } }] : [])))
+      index = { large: load(RADIUS, false), signs: load(SIGNS_RADIUS, true) }
       cached = null
       later()
     },
@@ -525,7 +663,8 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
     stop() {
       cancelAnimationFrame(raf)
       icons.stop()
-      for (const { m } of markers.values()) m.remove()
+      offDark()
+      for (const { m } of [...markers.values(), ...needles.values()]) m.remove()
       markers.clear()
     },
   }

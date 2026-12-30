@@ -9,14 +9,14 @@ import { beginning } from '@/model/longText'
 import { textNow } from '@/model/mediaText'
 import { readable } from '@/model/markdown'
 import { WAVE_BARS } from '@/model/wave'
-import { Lightbulb, MapPin } from '@/components/icons'
+import { Lightbulb } from '@/components/icons'
 import { MONTHS_TINY } from '@/i18n/when'
 import { splitWhen, weekday, type Dated } from '@/model/events'
 import type { Fact } from '@/model/facts'
 import { parseDateParts } from '@/model/period'
-import { placeMark, type PlaceInfo } from '@/model/places'
+import type { PlaceInfo } from '@/model/places'
 import type { YThing } from '@/model/schema'
-import { Mark } from '../Mark'
+import { PlaceSign } from '../PlaceSign'
 import { fileType } from '../photo/MediaView'
 import { PostIt, sheetCut } from '../PostIt'
 import { ThingAvatar } from '../ThingAvatar'
@@ -332,15 +332,12 @@ export const PersonTile = ({ thing, side }: { thing: YThing; side: number }) => 
   </span>
 )
 
-/** A place: the sign of what it is, or a pin, on a piece of land. */
-export function PlaceTile({ place }: { place: PlaceInfo }) {
-  const mark = placeMark(place.t)
-  return (
-    <span className={square}>
-      <span className={cn(print, 'flex size-[78%] items-center justify-center rounded-[22%] bg-[#dcefd3] text-[34cqw] leading-none text-emerald-700')}>{mark ? <Mark mark={mark} className="text-neutral-800" /> : <MapPin filled className="size-[38cqw]" />}</span>
-    </span>
-  )
-}
+/** A place: its needle, as on the map. */
+export const PlaceTile = ({ place }: { place: PlaceInfo }) => (
+  <span className={square}>
+    <PlaceSign id={place.id} size="88%" className={drawnShadow} />
+  </span>
+)
 
 /** An event: the leaf of a calendar with its day; what is not known is left out. */
 export function EventTile({ event }: { event: Dated }) {

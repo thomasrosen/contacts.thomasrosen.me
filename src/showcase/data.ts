@@ -8,6 +8,7 @@ import { saveGeo } from '@/model/geoCache'
 import { GEO_VERSION, targetsOf } from '@/model/geoData'
 import { runMigrations } from '@/model/migrations'
 import { createEvent, addToEvent } from '@/model/events'
+import { setMark } from '@/model/mark'
 import { createFact } from '@/model/facts'
 import { topicFor } from '@/model/topics'
 import { parseCsvInfo } from './table'
@@ -133,6 +134,7 @@ async function make() {
   addProp(doc, ME, getThing(doc, 'mira')!, 'note', { text: true, value: 'Baut gerade ein **Teleskop** aus alten Linsen.\n\nMag Tee lieber als Kaffee.' })
 
   // ---- organisations
+  for (const [category, color] of [['cafes', '#ff1f7a'], ['museum', '#b9772e'], ['sightseeing', '#b9772e'], ['parks', '#00c853'], ['restaurant', '#ff8a00']]) setMark(doc, ME, getThing(doc, `org-category-${category}`)!, { color })
   org('sternwarte', 'Sternwarte Bergheim', 'museum', true)
   org('technik', 'Technik', '')
   org('fuehrungen', 'Führungen', '')
