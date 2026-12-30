@@ -14,6 +14,7 @@ import { PIN } from '@/model/mark'
 import { currentPhoto, displayName, getThing, initials, kindOf, linksOf } from '@/model/ops'
 import { cachedPhotoSrc, photoSrc } from '@/model/photos'
 import { areaAround, areaId, type Area } from '@/model/area'
+import { filePick, setOf } from '@/model/picks'
 import { orgMark } from '@/model/places'
 import type { Laid } from '@/model/sheetLaid'
 import { viewsTotal } from '@/model/usage'
@@ -22,6 +23,7 @@ import { maplibregl } from './mapEngine'
 import { foldEl, foldSnap } from './foldedMap'
 import { COLORS, DARK_COLORS, FONT } from './mapStyle'
 import { showPhoto } from './photo/open'
+import { holdPicks } from './picks'
 import { countEl, pick, printsEl } from './prints'
 
 /*
@@ -42,6 +44,10 @@ import { countEl, pick, printsEl } from './prints'
 /** Organisations at one spot, or a place nobody has an address at (`place`). */
 export type Spot = { key: string; at: LngLat; ids: string[]; place?: string; /** the icons of the first ones, side by side */ marks: string[]; name: string; selected: boolean; past: boolean; /** only roughly there */ rough: boolean }
 export type MapItem = { k: 'people'; at: LngLat; p: MapPlace } | { k: 'spot'; at: LngLat; s: Spot } | { k: 'photo'; at: LngLat; m: Shown } | { k: 'sheet'; at: LngLat; l: Laid }
+
+/** What is chosen with it: who is there; the place itself only where nobody is. */
+export const picksOfItem = (x: MapItem) => (x.k === 'photo' ? [filePick(x.m.id)] : x.k === 'sheet' ? [filePick(x.l.m.id)] : x.k === 'people' ? x.p.ids : picksOfSpot(x.s))
+export const picksOfSpot = (s: Spot) => (s.ids.length ? s.ids : s.place ? [s.place] : [])
 
 const RADIUS = 66
 const EMOJI_FONT = 'system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
@@ -367,6 +373,14 @@ function stack(el: HTMLElement, items: MapItem[]) {
   el.dataset.photos = String(items.filter((x) => x.k === 'photo' || x.k === 'sheet').length)
 }
 
+const markedSpots = new WeakMap<Spot, Spot>()
+/** The same one each time: only what is another one is drawn anew. */
+function markedSpot(s: Spot) {
+  const known = markedSpots.get(s) ?? { ...s, selected: true }
+  markedSpots.set(s, known)
+  return known
+}
+
 export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
   let items: MapItem[] = []
   let weights: number[] = []
@@ -409,12 +423,12 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
     const groups = groupsAt(zoom)
     // a click may come after the next ones were set and before they are drawn: groups are known only to their own index
     const from = index
-    icons.set(groups.flatMap((g) => (g.items.length === 1 && g.items[0].k === 'spot' ? [g.items[0].s] : [])))
+    const { key: openKey, ids } = on.marked(), chosen = setOf(ids)
+    icons.set(groups.flatMap((g) => (g.items.length === 1 && g.items[0].k === 'spot' ? [picksOfSpot(g.items[0].s).some((p) => chosen.has(p)) ? markedSpot(g.items[0].s) : g.items[0].s] : [])))
 
     // some air around, so little is missing while the map moves
     const b = map.getBounds(), dx = (b.getEast() - b.getWest()) * 0.3, dy = (b.getNorth() - b.getSouth()) * 0.3
     const near = ([x, y]: LngLat) => zoom < 4 || (x > b.getWest() - dx && x < b.getEast() + dx && y > b.getSouth() - dy && y < b.getNorth() + dy)
-    const { key: openKey, ids: chosen } = on.marked()
     const seen = new Set<string>()
     for (const g of groups) {
       const [first] = g.items, alone = g.items.length === 1
@@ -429,6 +443,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
         if (photos && on.photos) return on.photos(photos, el)
         on.list(g.items, area)
       }
+      const picks = [...new Set(g.items.flatMap(picksOfItem))], isChosen = picks.length > 0 && picks.every((p) => chosen.has(p))
       let sig: string, make: () => HTMLElement
       if (alone && first.k === 'sheet') {
         const { l } = first
@@ -446,13 +461,12 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
         const ones = onesOf(doc, g.items)
         const shown = ones.map((x) => ({ x, n: weigh(x) })).sort((a, b) => b.n - a.n).slice(0, 3).map(({ x }) => x)
         const places = g.items.flatMap((x) => (x.k === 'people' ? [x.p] : []))
-        const selected = places.some((p) => p.key === openKey) || g.items.some((x) => x.k === 'spot' && x.s.selected) || ones.some((x) => x.k === 'thing' && chosen.includes(x.id))
+        const selected = places.some((p) => p.key === openKey) || g.items.some((x) => x.k === 'spot' && x.s.selected) || picks.some((p) => chosen.has(p))
         const label = zoom < 9 ? '' : ones.length === 1 ? ones[0].name() : places.length === 1 && (alone || zoom === LAST_ZOOM) ? places[0].name : ''
         sig = `${g.cluster ?? ''}|${ones.length}|${shown.map((x) => `${x.id}${x.name()}${x.l ? x.l.key : x.k === 'photo' ? lookOf(x.m!) : ''}`).join()}|${label}|${selected}`
         make = () => {
           const el = rowEl(doc, shown, ones.length, label, selected)
           el.title = ones.slice(0, 12).map((x) => x.name()).join(', ') + (ones.length > 12 ? ' …' : '') + (alone && places[0] ? ` – ${places[0].name}` : '')
-          // for the context menu (right click / long press): who is on this pin
           if (ones.length > 1) stack(el, g.items)
           el.dataset.people = ones.filter((x) => x.k === 'thing').map((x) => x.id).join(',')
           el.addEventListener('click', (e) => {
@@ -463,13 +477,17 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
           return el
         }
       }
+      sig += isChosen
       const known = markers.get(g.key)
       if (known?.sig === sig) {
         known.m.setLngLat(g.at)
         continue
       }
       known?.m.remove()
-      markers.set(g.key, { m: new maplibregl.Marker({ element: make(), anchor: 'center' }).setLngLat(g.at).addTo(map), sig })
+      const el = make()
+      holdPicks(el, picks)
+      if (isChosen) el.classList.add('is-selected')
+      markers.set(g.key, { m: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(g.at).addTo(map), sig })
     }
     for (const [key, { m }] of markers)
       if (!seen.has(key)) {

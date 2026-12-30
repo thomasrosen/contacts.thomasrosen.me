@@ -79,6 +79,11 @@ export const mediaOf = (id: string) => {
   if (!complete) single(id, m)
   return m && shown(m)
 }
+/** The same without asking for it when it is not in memory: for very many at once. */
+export const knownMedia = (id: string) => {
+  const m = entries.get(id)
+  return m && shown(m)
+}
 /** The newest of a list of entries that were just asked for: what is changed here already counts. */
 const asNow = (m: Media) => shown(entries.get(m.id) ?? m)
 /** How much of a file the cloud has, 0 to 1; undefined: all of it. Doesn't re-render anything: `useUpload` does. */

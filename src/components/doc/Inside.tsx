@@ -7,6 +7,7 @@ import { useApp } from '@/context'
 import { docTitle, documentsShowing, files, guideOf, noteOn, transcriptsOf } from '@/model/documents'
 import { docKind, isCode, isDocument, isNote, type Media } from '@/model/media'
 import { mediaOf, patchMedia } from '@/model/mediaStore'
+import { filePick } from '@/model/picks'
 import { useMediaTexts } from '@/model/mediaText'
 import { displayName, getThing, kindOf, val } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -46,7 +47,7 @@ export function Linked({ m }: { m: Media }) {
   if (file)
     return (
       <Group title={tr('docs.note-of')}>
-        <ListRow onClick={() => (useUi.getState().set({ docSpot: { media: file.id, ...at } }), showPhoto(file.id, { list: [file.id] }))}>
+        <ListRow data-pick={filePick(file.id)} onClick={() => (useUi.getState().set({ docSpot: { media: file.id, ...at } }), showPhoto(file.id, { list: [file.id] }))}>
           <DocThumb m={file} className="size-8 shrink-0 rounded-md" />
           <RowText title={docTitle(file)} sub={spotText(at) || undefined} />
         </ListRow>
@@ -111,7 +112,7 @@ export function ShownIn({ m }: { m: Media }) {
   )
 }
 const Row = ({ m, onRemove }: { m: Media; onRemove?: () => void }) => (
-  <div className="flex items-center">
+  <div data-pick={filePick(m.id)} className="flex items-center">
     <ListRow className="min-w-0 flex-1" onClick={() => open(m)}>
       <DocThumb m={m} className="size-8 shrink-0 rounded-md" />
       <RowText title={docTitle(m)} />

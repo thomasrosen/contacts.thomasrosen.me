@@ -5,12 +5,16 @@ import { CircleCheck, Circle, Eye, Mail, Expand, MessageCircle, PanelRight, Phon
 import { useEffect, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
+import { docTitle } from '@/model/documents'
+import { knownMedia } from '@/model/mediaStore'
 import { countByKind, displayName, getThing, kindOf, propEnded, propsOf, propValue } from '@/model/ops'
+import { allPicked, contactsIn, entryOf, livePicks, sortPicks } from '@/model/picks'
 import { KIND } from '@/model/schema'
 import { useOnlyPicture } from '@/lib/topLayer'
 import { cn } from '@/lib/utils'
 import { opensBeside, useUi } from '@/state/ui'
 import { AddToAreaMenu } from './AreaPicker'
+import { pickAt, picksOf, TEXT } from './picks'
 import { SearchField, SearchPill } from './Search'
 import { UserMenu } from './Settings'
 import { ThingAvatar } from './ThingAvatar'
@@ -93,30 +97,59 @@ function ReachItem({ icon: Icon, title, entries }: { icon: typeof Phone; title: 
   )
 }
 
-/** What the menu offers for one person (or organisation), or for the several people of a map pin. */
+/** So many people are named in the menu, to take single ones out of it. */
+const NAMED = 12
+
+/** What one thing is called that is chosen: a file, an event, an entry. */
+function pickName(doc: ReturnType<typeof useApp>['doc'], pick: string) {
+  const { things: [thing], files: [file], entries: [entry] } = sortPicks([pick])
+  if (file) return ((m) => (m ? docTitle(m) : ''))(knownMedia(file))
+  const prop = entry && entryOf(doc, entry)
+  return prop ? propValue(prop) : displayName(getThing(doc, thing))
+}
+
+/** For what is chosen: into an area with all of it, and to choose it or no longer. `picks`: of any kind (model/picks.ts). */
+export function PickItems({ picks }: { picks: string[] }) {
+  const { picked, togglePick, clearPicked } = useApp(), { things, files, entries } = sortPicks(picks), on = allPicked(picked, picks)
+  return (
+    <>
+      {on && picks.length === picked.length && picks.length > 1 ? (
+        <MenuItem onClick={clearPicked}>
+          <X /> {tr('common.clear-selection')}
+        </MenuItem>
+      ) : (
+        <MenuItem onClick={() => togglePick(picks, !on)}>
+          {on ? <Circle /> : <CircleCheck />} {picks.length > 1 ? (on ? tr('personActions.deselect-all') : tr('personActions.select-all')) : on ? tr('personActions.deselect') : tr('common.select')}
+        </MenuItem>
+      )}
+      <AddToAreaMenu ids={things} files={files} entries={entries} />
+    </>
+  )
+}
+
+/** What the menu offers for one person (or organisation), for the several people of a map pin, or for whatever else is chosen. */
 function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) => React.ReactNode }) {
   const { doc, picked, togglePick, clickThing, compact, mainView, select } = useApp()
   const { page, openPhoto } = useUi()
-  const asked = ids.filter((id) => getThing(doc, id))
+  const asked = livePicks(doc, ids, () => false)
   // one of several chosen ones: the menu is for all of them
-  const live = asked.length === 1 && picked.length > 1 && picked.includes(asked[0]) ? picked.filter((id) => getThing(doc, id)) : asked
+  const live = picked.length > asked.length && allPicked(picked, asked) ? picked : asked
   if (!live.length) return null
-  const allPicked = live.every((id) => picked.includes(id))
-  if (live.length > 1)
+  const contacts = contactsIn(doc, live)
+  if (live.length > 1 || !contacts.length)
     return (
       <>
         <MenuGroup>
-          <MenuLabel>{countByKind(doc, live)}</MenuLabel>
-          <MenuItem onClick={() => togglePick(live, !allPicked)}>
-            {allPicked ? <Circle /> : <CircleCheck />} {allPicked ? tr('personActions.deselect-all') : tr('personActions.select-all')}
-          </MenuItem>
-          <MenuItem onClick={() => select({ kind: 'things', ids: live })}>
-            <Eye /> {tr('personActions.open-together')}
-          </MenuItem>
-          <AddToAreaMenu ids={live} />
+          <MenuLabel className="truncate">{live.length === 1 ? pickName(doc, live[0]) : contacts.length === live.length ? countByKind(doc, live) : tr('common.n-selected', { n: live.length })}</MenuLabel>
+          {contacts.length > 1 && (
+            <MenuItem onClick={() => select({ kind: 'things', ids: contacts })}>
+              <Eye /> {tr('personActions.open-together')}
+            </MenuItem>
+          )}
+          <PickItems picks={live} />
         </MenuGroup>
-        <MenuSeparator />
-        {live.map((id) => (
+        {contacts.length === live.length && live.length <= NAMED && <MenuSeparator />}
+        {contacts.length === live.length && live.length <= NAMED && live.map((id) => (
           <MenuCheckboxItem key={id} checked={picked.includes(id)} closeOnClick={false} onCheckedChange={(on) => togglePick([id], on)}>
             <ThingAvatar thing={getThing(doc, id)} size={20} />
             <span className="truncate">{displayName(getThing(doc, id))}</span>
@@ -124,7 +157,7 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
         ))}
       </>
     )
-  const id = live[0]
+  const id = live[0], on = picked.includes(id)
   const t = getThing(doc, id)
   const tel = entriesOf(doc, id, 'tel', 'tel')
   const sms = kindOf(t) === KIND.person ? entriesOf(doc, id, 'tel', 'sms') : []
@@ -133,8 +166,8 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
     <>
       <MenuGroup>
         <MenuLabel className="truncate">{displayName(t)}</MenuLabel>
-        <MenuItem onClick={() => togglePick([id], !allPicked)}>
-          {allPicked ? <Circle /> : <CircleCheck />} {allPicked ? tr('personActions.deselect') : tr('common.select')}
+        <MenuItem onClick={() => togglePick([id], !on)}>
+          {on ? <Circle /> : <CircleCheck />} {on ? tr('personActions.deselect') : tr('common.select')}
         </MenuItem>
         <MenuItem onClick={() => clickThing(id, false)}>
           <Eye /> {tr('common.open')}
@@ -220,16 +253,16 @@ export function PersonContextMenu({
 }
 
 let openAt: ((ids: string[], x: number, y: number) => void) | null = null
-/** Opens the menu of these people at a point of the window: after several were chosen by dragging. */
-export const openMenuFor = (ids: string[], x: number, y: number) => openAt?.(ids, x, y)
+/** Opens the menu of what is chosen at a point of the window: after several were chosen by dragging. */
+export const openMenuFor = (picks: string[], x: number, y: number) => openAt?.(picks, x, y)
 
 /** Places with a menu of their own, or where one chooses from a list. */
-const NO_MENU = '[data-slot=context-menu-trigger],[data-slot=popover-content],[data-slot=dialog-content],[data-slot=menu-content],[data-slot=menu-sub-content],'
+const NO_MENU = '[data-slot=context-menu-trigger],[data-slot=popover-content],[data-slot=dialog-content],[data-slot=menu-content],[data-slot=menu-sub-content]'
 const HOLD_MS = 500
 
 /**
- * The menu of everyone shown anywhere else (panels, statistics, events): whatever carries
- * data-person-menu="<id>", which every picture does by itself. One menu for all of them, so a
+ * The menu of everybody and everything shown anywhere else (panels, statistics, events, photos): whatever
+ * can be chosen (picks.ts), as every picture of somebody does by itself. One menu for all of them, so a
  * name costs nothing; text fields around them keep the browser's own menu.
  */
 export function PersonMenus() {
@@ -246,11 +279,13 @@ export function PersonMenus() {
   }, [])
   useEffect(() => {
     const at = (e: Event) => {
-      const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-person-menu]') : null
-      return el && !el.closest(NO_MENU) ? el.dataset.personMenu : undefined
+      const t = e.target instanceof Element ? e.target : null, el = pickAt(t), picks = el ? picksOf(el) : []
+      // in a text that is marked, and where a link is meant, the browser's own is of more use
+      if (!el || !picks.length || el.closest(NO_MENU) || (t!.closest(TEXT) && !getSelection()?.isCollapsed)) return
+      return picks
     }
-    const open = (id: string, x: number, y: number) => {
-      who.current = [id]
+    const open = (picks: string[], x: number, y: number) => {
+      who.current = picks
       trigger.current?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 }))
     }
     let hold: ReturnType<typeof setTimeout> | undefined
@@ -335,10 +370,14 @@ export function BottomBar({ onMessage }: { onMessage: (m: string) => void }) {
   )
 }
 
-/** Above the search, only when someone is chosen: the chosen people (tap: connect or merge them). Part of the view: what opens over that covers it. */
+/**
+ * Above the search, only when something is chosen: how much it is. A tap opens the panel to connect, merge or edit
+ * people together, and for everything else the menu. Part of the view: what opens over that covers it.
+ */
 export function PickedBar() {
   const { doc, picked, clearPicked, compact, select, selection } = useApp()
   if (!picked.length) return null
+  const contacts = contactsIn(doc, picked), only = contacts.length === picked.length
   return (
     <div
       className={cn(
@@ -351,13 +390,18 @@ export function PickedBar() {
     >
       <GlassButton
         tint="blue"
-        className="h-12 min-w-0 shrink animate-in gap-2 pr-4 pl-1.5 text-base font-medium duration-200 zoom-in-90"
-        title={tr('personActions.work-on-selected')}
-        onClick={() => select({ kind: 'things', ids: picked })}
+        className={cn('h-12 min-w-0 shrink animate-in gap-2 pr-4 text-base font-medium duration-200 zoom-in-90', contacts.length ? 'pl-1.5' : 'pl-4')}
+        title={only ? tr('personActions.work-on-selected') : undefined}
+        onClick={(e) => {
+          if (only) return select({ kind: 'things', ids: picked })
+          const r = e.currentTarget.getBoundingClientRect()
+          openMenuFor(picked, r.left + 12, r.top - 4)
+        }}
       >
-        <span className="flex shrink-0 -space-x-3">
+        {!contacts.length && <CircleCheck className="size-5 shrink-0" />}
+        <span className={cn('flex shrink-0 -space-x-3', !contacts.length && 'hidden')}>
           {/* everyone here is chosen: no rings */}
-          {picked.slice(0, 3).map((id) => (
+          {contacts.slice(0, 3).map((id) => (
             <ThingAvatar key={id} thing={getThing(doc, id)} size={36} className="ring-2 ring-blue-600" mark={false} />
           ))}
         </span>

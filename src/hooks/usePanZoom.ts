@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { openMenuFor, personMenuBusy } from '@/components/PersonActions'
+import { useAllPicks } from '@/components/picks'
 import { useApp } from '@/context'
 import { useUi } from '@/state/ui'
 
@@ -30,8 +31,9 @@ const MIN_K = 0.03, MAX_K = 5
 export const clampK = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k))
 
 export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
-  const { selection, compact, sheetSnap, clickGround, picked, togglePick } = useApp()
+  const { selection, compact, sheetSnap, clickGround, picked, setPicked } = useApp()
   const ref = useRef<HTMLDivElement>(null)
+  useAllPicks(ref, () => [...ref.current!.querySelectorAll<HTMLElement>('[data-person]')].flatMap((p) => p.dataset.person || []))
   const [size, setSize] = useState({ w: 0, h: 0 })
   useLayoutEffect(() => {
     const el = ref.current
@@ -154,10 +156,7 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
       const q = p.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2
       if (p.dataset.person && cx >= l && cx <= r && cy >= t && cy <= b) inside.push(p.dataset.person)
     }
-    const next = [...new Set([...m.had, ...inside])], now = useUi.getState().picked
-    const gone = now.filter((id) => !next.includes(id)), come = next.filter((id) => !now.includes(id))
-    if (gone.length) togglePick(gone, false)
-    if (come.length) togglePick(come, true)
+    setPicked([...new Set([...m.had, ...inside])])
   }
   const endMark = () => {
     mark.current = null

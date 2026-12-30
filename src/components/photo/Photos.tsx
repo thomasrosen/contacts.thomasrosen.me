@@ -4,7 +4,7 @@ import { Empty } from '@/components/Empty'
 import { ArrowUpDown, Check, ChevronsUpDown, Images, Loader, Play, ScanFace, TriangleAlert, X } from '@/components/icons'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel } from '@/components/ui/menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { useAnySrc } from '@/hooks/useMedia'
 import { useDocVersion } from '@/hooks/useY'
@@ -25,6 +25,7 @@ import { dropSpot, nameSpot, placedOn, unnamedIn, type Unnamed } from '@/model/u
 import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
 import { wordSearch } from '@/model/events'
 import { heap, type Heap } from '@/model/piles'
+import { filePick, setOf } from '@/model/picks'
 import { fold, usePile, useStacks } from '@/model/stacked'
 import { throttledSave, useUi } from '@/state/ui'
 import { SwitchRow } from '../calendar/setting-row'
@@ -45,9 +46,8 @@ import { LikeChoice } from './pictureSearch'
 import { StacksButton, StacksBy, usePileNames, useStacked } from './Stacks'
 import { StepsButton, UploadRing } from './Steps'
 import { askWhere, asksAreas } from '../ScreenDrop'
-import { AddToAreaMenu, useFileSigns } from '../AreaPicker'
-import { Choosing } from '../Choosing'
-import { PersonContextMenu, pointOf } from '../PersonActions'
+import { useFileSigns } from '../AreaPicker'
+import { pickAll, useAllPicks } from '../picks'
 import { AreaSign } from '../AreaSign'
 import { createNamed } from './things'
 
@@ -117,10 +117,9 @@ const bar = 'pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--
 
 const saveScroll = throttledSave('photoScroll')
 const NONE: Shown[] = []
-const NO_IDS: string[] = []
 
 function Grid({ things }: { things: string[] }) {
-  const { user, compact, view, filter } = useApp()
+  const { user, compact, view, filter, picked } = useApp()
   const like = pictureIn(filter), signs = useFileSigns()
   const { list, stacks, heaps, busy, wait } = useHeaps(), photos = wait ? NONE : list
   const names = usePileNames(heaps)
@@ -191,113 +190,27 @@ function Grid({ things }: { things: string[] }) {
     return () => setReveal(null)
   }, [])
 
-  // ---- choosing several: the mouse draws a rectangle over them, ⌘ or Shift with a click adds or takes one
-  const [chosen, setChosen] = useState<string[]>(NO_IDS)
-  const inner = useRef<HTMLDivElement>(null), markRef = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ x: number; y: number; had: string[]; moved: boolean } | null>(null), justDrew = useRef(false)
-  /** a photo and what lies under it */
-  const withStack = (id: string) => stacks.get(id) ?? [id]
-  const toggle = (id: string) => setChosen((now) => (now.includes(id) ? now.filter((x) => !withStack(id).includes(x)) : [...now, ...withStack(id)]))
-  const place = (e: { clientX: number; clientY: number }) => {
-    const r = inner.current!.getBoundingClientRect()
-    return { x: e.clientX - r.left, y: e.clientY - r.top }
-  }
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (e.pointerType !== 'mouse' || e.button !== 0 || view === 'trash') return
-    drag.current = { ...place(e), had: e.shiftKey || e.metaKey || e.ctrlKey ? chosen : [], moved: false }
-  }
-  const onPointerMove = (e: React.PointerEvent) => {
-    const d = drag.current
-    if (!d) return
-    const at = place(e), x0 = Math.min(d.x, at.x), y0 = Math.min(d.y, at.y), x1 = Math.max(d.x, at.x), y1 = Math.max(d.y, at.y)
-    if (!d.moved && x1 - x0 + y1 - y0 < 6) return
-    if (!d.moved) box.current!.setPointerCapture?.(e.pointerId)
-    d.moved = true
-    Object.assign(markRef.current!.style, { display: 'block', left: `${x0}px`, top: `${y0}px`, width: `${x1 - x0}px`, height: `${y1 - y0}px` })
-    // every photo the rectangle touches; a stack of stacks is opened first
-    const hit = rows.filter((r) => r.top < y1 && r.top + r.h > y0).flatMap((r) => r.tiles.filter((t) => t.left < x1 && t.left + t.w > x0 && !heaps.has(t.m.id)).flatMap((t) => withStack(t.m.id)))
-    const next = [...new Set([...d.had, ...hit])]
-    setChosen((now) => (now.length === next.length && now.every((id, i) => id === next[i]) ? now : next))
-  }
-  const onPointerUp = (e: React.PointerEvent) => {
-    const d = drag.current
-    drag.current = null
-    if (!d?.moved) return
-    markRef.current!.style.display = 'none'
-    // the click that ends it opens nothing
-    justDrew.current = true
-    setTimeout(() => (justDrew.current = false))
-    // what is chosen gets its menu where the mouse was let go
-    if (chosenNow.current.length) box.current!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, button: 2 }))
-  }
-  const chosenNow = useRef(chosen)
-  useEffect(() => {
-    chosenNow.current = chosen
-  })
-  // what is gone (deleted, another search) is chosen no longer
-  const there = useMemo(() => new Set(photos.flatMap((m) => stacks.get(m.id) ?? [m.id])), [photos, stacks])
-  useEffect(() => {
-    if (chosen.some((id) => !there.has(id))) setChosen(chosen.filter((id) => there.has(id)))
-  }, [chosen, there])
-  useEffect(() => {
-    if (!chosen.length) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[data-slot=menu-content],[data-slot=dialog-content]') && setChosen(NO_IDS)
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [chosen.length])
-  /** Right click: all that are chosen if it is one of them, else the one it is on. */
-  const menuFor = (e: Event | undefined) => {
-    const id = pointOf(e)?.target?.closest<HTMLElement>('[data-tile]')?.dataset.tile
-    const all = chosenNow.current, ids = !e?.isTrusted || (id && all.includes(id)) ? all : id ? withStack(id) : []
-    if (!ids.length || view === 'trash') return null
-    return {
-      ids: [],
-      top: (
-        <>
-          {ids.length > 1 && (
-            <MenuGroup>
-              <MenuLabel>{tr('common.n-selected', { n: ids.length })}</MenuLabel>
-            </MenuGroup>
-          )}
-          <AddToAreaMenu files={ids} />
-          {ids === all && (
-            <MenuItem onClick={() => setChosen(NO_IDS)}>
-              <X /> {tr('common.clear-selection')}
-            </MenuItem>
-          )}
-        </>
-      ),
-    }
-  }
+  // all of it can be chosen, also what is scrolled out of sight; nothing in the trash
+  const trash = view === 'trash', chosen = setOf(picked)
+  useAllPicks(box, () => (trash ? [] : photos.flatMap((m) => heaps.get(m.id)?.list.map((x) => x.id) ?? stacks.get(m.id) ?? [m.id]).map(filePick)))
 
   return (
     <>
       {/* room around them, so that the first and the last row can be seen whole */}
-      <PersonContextMenu resolve={menuFor}>
       <div
         ref={box}
         className={cn('h-full overflow-y-auto overscroll-contain pt-[calc(var(--toolbar-top)+var(--ctl)+0.75rem)] [scrollbar-width:none]', squares ? 'pr-(--pane-r) pl-(--pane-l)' : 'pr-[calc(var(--pane-r)+var(--edge-r))] pl-[calc(var(--pane-l)+var(--edge-l))]')}
         data-photo-grid
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onClickCapture={(e) => {
-          if (!justDrew.current) return
-          e.preventDefault()
-          e.stopPropagation()
-        }}
       >
-        <div ref={inner} className="relative" style={{ height }}>
-          <Choosing ref={markRef} />
+        <div className="relative" style={{ height }}>
           {rows
             .filter((r) => r.top + r.h > size.top - 800 && r.top < size.top + size.h + 600)
             .flatMap((r) =>
               r.tiles.map((t) => {
                 const m = mediaOf(t.m.id), style = { left: t.left, top: r.top, width: t.w, height: r.h }, heap = heaps.get(t.m.id)
-                if (m && heap) return <PileTile key={heap.pile.id} m={m} heap={heap} name={names.get(heap.pile.id)!} style={style} />
+                if (m && heap) return <PileTile key={heap.pile.id} m={m} heap={heap} chosen={!trash && heap.list.every((x) => chosen.has(filePick(x.id)))} name={names.get(heap.pile.id)!} style={style} />
                 // its entry comes in a moment
-                return m ? <Tile key={t.m.id} m={m} stack={stacks.get(t.m.id)} squares={squares} areas={signs?.(m)} chosen={chosen.includes(m.id)} onPick={view === 'trash' ? undefined : () => toggle(m.id)} style={style} /> : <span key={t.m.id} className={cn('absolute bg-foreground/[0.06]', !squares && 'rounded-md')} style={style} />
+                return m ? <Tile key={t.m.id} m={m} stack={stacks.get(t.m.id)} squares={squares} areas={signs?.(m)} chosen={!trash && (stacks.get(m.id) ?? [m.id]).every((id) => chosen.has(filePick(id)))} style={style} /> : <span key={t.m.id} className={cn('absolute bg-foreground/[0.06]', !squares && 'rounded-md')} style={style} />
               }),
             )}
         </div>
@@ -314,7 +227,6 @@ function Grid({ things }: { things: string[] }) {
           </Empty>
         )}
       </div>
-      </PersonContextMenu>
       <div className={bar}>
         <LikeChoice />
         {first && <GlassGroup className="h-(--ctl) px-4 text-sm font-medium">{monthTitle(first)}</GlassGroup>}
@@ -343,13 +255,15 @@ function StacksRow() {
 /** The top one flies to its place in it when a photo is closed; more than these would only fill the page. */
 const FLY = 300
 /** A stack with others in it: what it is called stands on it, a tap opens it. */
-function PileTile({ m, heap: { pile, list }, name: { title, sub }, style }: { m: Media; heap: Heap<Shown>; name: { title: string; sub: string }; style: React.CSSProperties }) {
+function PileTile({ m, heap: { pile, list }, name: { title, sub }, chosen, style }: { m: Media; heap: Heap<Shown>; name: { title: string; sub: string }; chosen: boolean; style: React.CSSProperties }) {
   const { filter } = useApp()
   const src = useAnySrc(m, 400), n = list.length
   const here = new Set(list.map((x) => x.id))
   const under = [...new Set([...pile.cover.filter((id) => here.has(id)), ...list.map((x) => x.id)])].filter((id) => id !== m.id).slice(0, 2)
   return (
     <button
+      {...pickAll(list.map((x) => filePick(x.id)))}
+      data-pick-look
       className="photo-stack map-photo-lift absolute! bg-transparent outline-offset-[-3px]"
       style={style}
       title={[title, sub, tr('photos.stack-n', { n })].filter(Boolean).join(' · ')}
@@ -364,25 +278,28 @@ function PileTile({ m, heap: { pile, list }, name: { title, sub }, style }: { m:
           {sub && <span className="block truncate text-2xs">{sub}</span>}
         </span>
       </span>
+      {chosen && <Chosen />}
       <span className="map-count">{number(n)}</span>
     </button>
   )
 }
 
 /** One photo: whole, in a tile of its own shape, or cut to a square. */
-function Tile({ m, stack, squares, areas, chosen, onPick, style }: { m: Media; /** itself and what lies under it */ stack?: string[]; squares: boolean; /** the colours of the areas it is in */ areas?: string[]; /** one of several that were chosen */ chosen?: boolean; /** ⌘ or Shift with a click: chosen, or no longer */ onPick?: () => void; style: React.CSSProperties }) {
+function Tile({ m, stack, squares, areas, chosen, style }: { m: Media; /** itself and what lies under it */ stack?: string[]; squares: boolean; /** the colours of the areas it is in */ areas?: string[]; /** one of several that were chosen */ chosen?: boolean; style: React.CSSProperties }) {
   const src = useAnySrc(m, 400, hasPicture(m))
   const sent = useUpload(m.id)
   const [broken, setBroken] = useState(false)
   return (
     <button
+      {...(m.deletedAt ? {} : pickAll((stack ?? [m.id]).map(filePick)))}
+      data-pick-look
       // !: .map-photo-lift is relative, and each stack would push the next one down
       className={cn('absolute! bg-transparent outline-offset-[-3px]', stack ? 'photo-stack map-photo-lift' : 'overflow-hidden', !squares && 'rounded-md')}
       style={style}
       title={stack ? tr('photos.stack-n', { n: stack.length }) : m.props.title || m.name}
       data-tile={m.id}
       aria-pressed={chosen || undefined}
-      onClick={(e) => (onPick && (e.metaKey || e.ctrlKey || e.shiftKey) ? onPick() : showPhoto(m.id, { from: e.currentTarget.querySelector<HTMLElement>('[data-media]')! }))}
+      onClick={(e) => showPhoto(m.id, { from: e.currentTarget.querySelector<HTMLElement>('[data-media]')! })}
     >
       {stack?.slice(1, 3).map((id, i) => <Under key={id} id={id} i={i} />)}
       <span
@@ -408,18 +325,20 @@ function Tile({ m, stack, squares, areas, chosen, onPick, style }: { m: Media; /
       {m.deletedAt && <span className="absolute right-1.5 bottom-1.5 rounded-md bg-black/55 px-1.5 py-1 text-3xs leading-none font-semibold text-white">{tr('photos.n-days', { n: Math.max(1, TRASH_DAYS - Math.floor((Date.now() - m.deletedAt) / 864e5)) })}</span>}
       <UploadRing id={m.id} className="absolute top-1.5 right-1.5" />
       {areas && !stack && <AreaSign colors={areas} className="absolute top-1.5 left-1.5" />}
-      {chosen && (
-        <>
-          <span className={cn('pointer-events-none absolute inset-0 border-3 border-blue-600 bg-blue-600/15', !squares && !stack && 'rounded-md')} />
-          <span className="pointer-events-none absolute right-1.5 bottom-1.5 flex size-5 items-center justify-center rounded-full bg-blue-600 text-white">
-            <Check className="size-3.5" />
-          </span>
-        </>
-      )}
+      {chosen && <Chosen className={cn(!squares && !stack && 'rounded-md')} />}
       {stack && <span className="map-count">{number(stack.length)}</span>}
     </button>
   )
 }
+/** Over a photo or a stack that is chosen. */
+const Chosen = ({ className }: { className?: string }) => (
+  <>
+    <span className={cn('pointer-events-none absolute inset-0 border-3 border-blue-600 bg-blue-600/15', className)} />
+    <span className="pointer-events-none absolute right-1.5 bottom-1.5 flex size-5 items-center justify-center rounded-full bg-blue-600 text-white">
+      <Check className="size-3.5" />
+    </span>
+  </>
+)
 /** Looks out from under the one on top, like on the map (prints.ts). */
 function Under({ id, i }: { id: string; i: number }) {
   const m = mediaOf(id), src = useAnySrc(m, 400)

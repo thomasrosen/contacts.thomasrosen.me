@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.4.1
+- version: 2.5.1
   summary:
     de-DE: Bereiche ohne Namen heißen jetzt nur noch nach den Vornamen.
     en-GB: Areas without a name are now called after first names only.
@@ -27,6 +27,48 @@
         es-ES: En lugar de “Área de Anna Becker y Max Beispiel” pone “Área de Anna y Max”. El nombre completo solo queda si dos en un área se llaman igual.
         fr-FR: Au lieu de « Espace de Anna Becker et Max Beispiel », on lit « Espace de Anna et Max ». Le nom complet ne reste que si deux prénoms sont identiques dans un espace.
         it-IT: Invece di “Area di Anna Becker e Max Beispiel” c’è “Area di Anna e Max”. Il nome completo resta solo se due in un’area hanno lo stesso nome.
+
+- version: 2.5.0
+  summary:
+    de-DE: "Auswählen geht jetzt überall: Stapel, Dateien, Termine, Orte, Fakten und einzelne Einträge, auch zusammen und über Ansichten hinweg."
+    en-GB: "Selecting now works everywhere: stacks, files, events, places, facts and single entries, together and across views too."
+    cs-CZ: "Vybírat teď jde všude: skupiny, soubory, události, místa, fakta i jednotlivé záznamy, také dohromady a napříč zobrazeními."
+    es-ES: "Seleccionar ya funciona en todas partes: pilas, archivos, eventos, lugares, hechos y anotaciones sueltas, también juntos y en varias vistas."
+    fr-FR: "La sélection marche maintenant partout : piles, fichiers, événements, lieux, faits et saisies seules, ensemble aussi et à travers les vues."
+    it-IT: "Ora si può selezionare ovunque: pile, file, eventi, luoghi, fatti e singoli inserimenti, anche insieme e in più viste."
+  changes:
+    - area: general
+      text:
+        de-DE: Mit der Maus ziehen wählt alles im Rechteck aus, ganze Stapel eingeschlossen. Im Menü danach kommt alles auf einmal in einen Bereich.
+        en-GB: Dragging with the mouse selects everything in the rectangle, whole stacks included. The menu then puts all of it into an area at once.
+        cs-CZ: Tažení myší vybere vše v obdélníku, i celé skupiny. Nabídka pak vše najednou vloží do oblasti.
+        es-ES: Arrastrar con el ratón selecciona todo lo que hay en el rectángulo, también pilas enteras. El menú lo pone todo de una vez en un área.
+        fr-FR: Glisser avec la souris sélectionne tout dans le rectangle, piles entières comprises. Le menu met ensuite le tout dans un espace.
+        it-IT: Trascinare con il mouse seleziona tutto nel rettangolo, pile intere comprese. Il menu poi mette tutto insieme in un’area.
+    - area: general
+      text:
+        de-DE: Command oder Strg und Klick wählt eines aus, mit A alles in der Ansicht unter dem Zeiger. Eine gestrichelte Linie zeigt, welche das ist.
+        en-GB: Command or Ctrl and click selects one, with A everything in the view under the pointer. A dashed line shows which one that is.
+        cs-CZ: Command nebo Ctrl a kliknutí vybere jedno, s A vše v zobrazení pod ukazatelem. Čárkovaná linka ukáže, které to je.
+        es-ES: Comando o Ctrl y clic selecciona uno, con A todo en la vista bajo el puntero. Una línea discontinua muestra cuál es.
+        fr-FR: Commande ou Ctrl et clic en sélectionne un, avec A tout dans la vue sous le pointeur. Une ligne en tirets montre laquelle.
+        it-IT: Comando o Ctrl e clic ne seleziona uno, con A tutto nella vista sotto il puntatore. Una linea tratteggiata mostra quale.
+    - area: general
+      text:
+        de-DE: Wahltaste (Alt) und Klick öffnet das Menü. Umschalttaste und Klick wählt nicht mehr aus.
+        en-GB: Option (Alt) and click opens the menu. Shift and click no longer selects.
+        cs-CZ: Option (Alt) a kliknutí otevře nabídku. Shift a kliknutí už nevybírá.
+        es-ES: Opción (Alt) y clic abre el menú. Mayúsculas y clic ya no selecciona.
+        fr-FR: Option (Alt) et clic ouvre le menu. Maj et clic ne sélectionne plus.
+        it-IT: Opzione (Alt) e clic apre il menu. Maiusc e clic non seleziona più.
+    - area: general
+      text:
+        de-DE: Text lässt sich nur noch in Texten markieren, nicht mehr in Beschriftungen, Ortsnamen und Zahlen der App. Kopiert wird er als Markdown, mit Erwähnungen.
+        en-GB: Text can only be marked in texts, no longer in labels, names of towns and numbers of the app. It is copied as Markdown, with mentions.
+        cs-CZ: Text jde označit už jen v textech, ne v popiscích, názvech měst a číslech aplikace. Kopíruje se jako Markdown, i se zmínkami.
+        es-ES: El texto solo se puede marcar en textos, ya no en rótulos, nombres de ciudades y números de la app. Se copia como Markdown, con menciones.
+        fr-FR: Le texte ne se marque plus que dans les textes, plus dans les libellés, noms de villes et nombres de l’app. Il est copié en Markdown, avec les mentions.
+        it-IT: Il testo si evidenzia solo nei testi, non più in etichette, nomi di città e numeri dell’app. Viene copiato come Markdown, con le menzioni.
 
 - version: 2.4.0
   summary:

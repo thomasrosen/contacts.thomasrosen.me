@@ -32,6 +32,7 @@ export function PartsTimeline({ main, parts, compact }: { main: EventInfo; parts
                 return (
                   <li key={e.id}>
                     <button
+                      data-pick={e.id}
                       className={cn('group/part flex w-full items-start rounded-lg px-2 text-left hover:bg-muted', compact ? 'gap-2 py-0.5 text-xs' : 'gap-3 py-1.5 text-sm', open && 'bg-primary/5')}
                       aria-current={open || undefined}
                       onClick={() => select({ kind: 'event', id: e.id })}
@@ -136,7 +137,7 @@ export function MainEventGroup({ event, main }: { event: EventInfo; main: EventI
   const { doc, user, select } = useApp()
   return (
     <Group title={tr('common.belongs-to')}>
-      <div className="flex items-center gap-2 px-3 py-2 hover:bg-muted/50 [&>button:first-child]:mt-0">
+      <div data-pick={main.id} className="flex items-center gap-2 px-3 py-2 hover:bg-muted/50 [&>button:first-child]:mt-0">
         <RemoveButton title={tr('subEvents.unlink')} onClick={() => unlinkSubEvent(doc, user, event.t)} />
         <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => select({ kind: 'event', id: main.id })}>
           <CalendarClock className="size-5 shrink-0 text-muted-foreground" />

@@ -53,6 +53,7 @@ import { Markdown } from './Markdown'
 import { noCallout } from './PersonActions'
 import { CommentToggle, FieldComment, PeriodFields } from './PeriodFields'
 import { useSyncStatus } from './Settings'
+import { pickOf } from './picks'
 
 /** Is the name just the parts written out (old entries kept the whole address as text)? Then it is not shown twice. */
 const sameText = (text: string, lines: ReturnType<typeof addressLines>) => {
@@ -383,7 +384,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
     const info = <InfoButton prop={prop} thing={thing} fieldKey={def.key} floating={hasParts(parts) && !isPlace ? 'absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-white/85 dark:bg-black/70 text-muted-foreground shadow-sm' : undefined} />
     return (
       // with the map the right edge is as narrow as top and bottom, so it sits in the corner
-      <div className={cn('group flex items-start gap-2 py-2 pl-3', (hasParts(parts) && !isPlace) || linked ? 'pr-2' : 'pr-3')} {...focus}>
+      <div data-pick={read ? pickOf(prop) : undefined} className={cn('group flex items-start gap-2 py-2 pl-3', (hasParts(parts) && !isPlace) || linked ? 'pr-2' : 'pr-3')} {...focus}>
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
         <div className="flex min-w-0 flex-1 items-stretch gap-3">
           {/* like Apple Contacts: the label above the address, all in one size */}

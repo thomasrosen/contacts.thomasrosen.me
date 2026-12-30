@@ -119,7 +119,7 @@ export function OrgChart() {
       }}
       onOpen={cancel}
     >
-      <div ref={ref} className="relative h-full w-full touch-none overflow-clip select-none" {...handlers}>
+      <div ref={ref} data-picks-own className="relative h-full w-full touch-none overflow-clip select-none" {...handlers}>
         <Choosing ref={markRef} />
         {layout ? (
           <div className={cn('absolute top-0 left-0 origin-top-left', animate && 'transition-transform duration-500 ease-out')} style={{ transform, width: layout.width, height: layout.height }}>
@@ -129,7 +129,7 @@ export function OrgChart() {
                 key={c.node.id}
                 card={c}
                 selected={selected}
-                onOpen={(id, e) => clickThing(id, e.metaKey || e.ctrlKey || e.shiftKey)}
+                onOpen={(id, e) => clickThing(id, e.metaKey || e.ctrlKey)}
                 onMore={() =>
                   setOpenPeople((s) => {
                     const next = new Set(s)

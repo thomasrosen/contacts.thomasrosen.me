@@ -52,7 +52,7 @@ export type AppCtx = {
   /** phone: how far the sheet is pulled up */
   sheetSnap: SheetSnap
   setSheetSnap: (s: SheetSnap) => void
-  /** plain click selects one, Cmd/Ctrl/Shift click toggles */
+  /** plain click opens one, Cmd/Ctrl click chooses it or takes it out again */
   clickThing: (id: string, additive: boolean) => void
   view: View
   setView: (v: View) => void
@@ -79,12 +79,14 @@ export type AppCtx = {
   /** the organisation chart that shows this organisation, scrolled to it */
   openOrgChart: (id: string) => void
   /**
-   * The chosen people (Auswahl): picked by long press or Cmd/Shift click, kept across list, graph
-   * and map until they are connected, merged or unpicked. Shown bottom left.
+   * What is chosen (Auswahl), of every kind (model/picks.ts): by long press, Cmd/Ctrl click, a rectangle or
+   * Cmd+A, kept across all views until it is ended. Shown above the search.
    */
   picked: string[]
   /** add or remove one or more; ids already picked are removed when `on` is left out */
   togglePick: (ids: string[], on?: boolean) => void
+  /** exactly these */
+  setPicked: (picks: string[]) => void
   clearPicked: () => void
   /** a click on nobody in a drawing: with a mouse it ends the choice */
   clickGround: () => void

@@ -1,7 +1,7 @@
 ---
 about: Qué vistas hay, qué muestran Agenda, Cuadrícula y Grafo y dónde se abre cada cosa.
 words: vista, cuadrícula, mosaicos, iconos, lista, barra lateral, agenda, grafo, menú, vista previa, tipos, ocultar, plegar
-see: search, documents, stacks, graph
+see: search, documents, stacks, graph, select
 ---
 # Vistas
 

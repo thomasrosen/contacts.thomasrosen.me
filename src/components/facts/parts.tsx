@@ -24,6 +24,7 @@ import { fmtTime } from '../Fields'
 import { Button } from '../ui/button'
 import { editFact, FactEdit, loadFactEditor, useFactEdit } from './FactEdit'
 import { goDay, useOpenLinked } from './open'
+import { refOf } from '../picks'
 import { factTextClass, isAsked, lookOf, lookOfWhen, nameOf, signOf, subOf, usePics, type MarkLink } from './marks'
 
 /** A photo or a file, small. */
@@ -59,7 +60,7 @@ export function Chip({ id, children }: { id: string; /** right of the name */ ch
   const { doc, select } = useApp()
   const t = getThing(doc, id), kind = kindOf(t)
   return (
-    <button className="flex max-w-full items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm hover:bg-muted-foreground/20" onClick={() => select(selectionOf(kind, id))}>
+    <button data-pick={id} className="flex max-w-full items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm hover:bg-muted-foreground/20" onClick={() => select(selectionOf(kind, id))}>
       {kind !== KIND.topic && <span className="-ml-2 flex"><MentionIcon id={id} size={20} /></span>}
       <span className="truncate">{displayName(t)}</span>
       {children}
@@ -80,6 +81,7 @@ function Mark({ fact, link, pic }: { fact: Fact; link: MarkLink; pic: ReturnType
       title={look.title}
       style={look.style}
       {...look.data}
+      {...(link.ids.length > 0 && refOf(doc, link.ids, true))}
       onClick={onClick}
       onKeyDown={onClick && ((e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onClick()))}
     >
@@ -161,10 +163,10 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
   const firstName = (id: string) => val(getThing(doc, id), 'givenName') || whoName(doc, id)
   const loose = !fact.links.some((l) => l.words) && !fact.about.length && !pagesOf(fact).length
   return (
-    <div data-fact={fact.id}>
+    <div data-fact={fact.id} data-pick={fact.id}>
     <div className="flex items-start gap-2 py-2 pr-2 pl-3">
       <div className="min-w-0 flex-1">
-        <p className={factTextClass}>
+        <p className={cn(factTextClass, 'w-fit select-text')}>
           <FactText fact={fact} numbers={numbers} />
         </p>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">

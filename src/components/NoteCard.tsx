@@ -82,7 +82,7 @@ export const notePad = 'px-3.5 pt-3 pb-3.5'
  * A note as a yellow sheet, wherever there is room for one: its first lines, who wrote it and when.
  * A click opens it as the document it is. `spot`: what it is on, where that can't be seen; `onSpot` goes there.
  */
-export function NoteCard({ id, text, by, at, spot, sign, onSpot, onOpen = () => openNote(id), onChange, onRemove, className }: { id: string; text: string; by: string; at: number; spot?: ReactNode; /** the sign of its areas, at its foot */ sign?: ReactNode; onSpot?: () => void; onOpen?: () => void; onChange: (text: string) => void; onRemove: () => void; className?: string }) {
+export function NoteCard({ id, pick, text, by, at, spot, sign, onSpot, onOpen = () => openNote(id), onChange, onRemove, className }: { id: string; /** what it is, to choose it (model/picks.ts) */ pick: string; text: string; by: string; at: number; spot?: ReactNode; /** the sign of its areas, at its foot */ sign?: ReactNode; onSpot?: () => void; onOpen?: () => void; onChange: (text: string) => void; onRemove: () => void; className?: string }) {
   const { doc } = useApp(), read = useReadOnly()
   const [editing, setEditing] = useState(false), [cut, setCut] = useState(false)
   const box = useRef<HTMLSpanElement>(null)
@@ -96,7 +96,7 @@ export function NoteCard({ id, text, by, at, spot, sign, onSpot, onOpen = () => 
     return () => ro.disconnect()
   }, [text, editing])
   return (
-    <PostIt data-note className={cn('group/note', notePad, className)}>
+    <PostIt data-note data-pick={pick} className={cn('group/note', notePad, className)}>
       {spot && (
         <button className="mb-1.5 flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums enabled:hover:bg-foreground/15 [&_svg]:size-3.5 [&_svg]:shrink-0" disabled={!onSpot} onClick={onSpot}>
           {spot}

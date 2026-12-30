@@ -239,6 +239,18 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
   })
   // drawn again with every render: what did not change stays as it is
   useDocVersion(doc, { throttleMs: 500 })
+  // ⌘A also when nobody writes in it (Picking.tsx): all of it, not only the lines that are drawn
+  useEffect(() => {
+    const el = host.current!, all = (e: Event) => {
+      const v = view.current
+      if (!v) return
+      e.preventDefault()
+      v.focus()
+      v.dispatch({ selection: { anchor: 0, head: v.state.doc.length } })
+    }
+    el.addEventListener('mark-all', all)
+    return () => el.removeEventListener('mark-all', all)
+  }, [])
   useEffect(() => {
     if (mentioned) view.current?.dispatch({ effects: redrawMentions.of(null) })
   })
