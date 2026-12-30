@@ -158,7 +158,7 @@ export const graphState = (data: GraphData) => ({
   hoverGroup: -1,
   /** the parts the layout put together (who is in the same areas), and the frames of the areas around them */
   parts: [] as LayoutPart[],
-  frames: [] as { area: string; name: string; color: string; parts: number[]; pad: number; /** the ground: far out, pale, not to be hit */ ground?: boolean }[],
+  frames: [] as { area: string; name: string; color: string; parts: number[]; pad: number; /** the area only oneself is in */ pale?: boolean }[],
   /** where the frames were drawn last, in the graph's own measure: for what lies below the pointer */
   frameRects: [] as { area: string; x0: number; y0: number; x1: number; y1: number }[],
   /** files are dragged over it: who or which area they would go to lights up */
@@ -297,14 +297,13 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       fy0 -= f.pad
       fx1 += f.pad
       fy1 += f.pad
-      // the ground is everywhere: it is no place to click on or to drop something into
-      if (!f.ground) st.frameRects.push({ area: f.area, x0: fx0, y0: fy0, x1: fx1, y1: fy1 })
+      st.frameRects.push({ area: f.area, x0: fx0, y0: fy0, x1: fx1, y1: fy1 })
       if (fx1 < x0 || fx0 > x1 || fy1 < y0 || fy0 > y1) continue
-      const lit = st.dropOn?.area === f.area && !st.dropOn.node
+      const lit = st.dropOn?.area === f.area && !st.dropOn.node, pale = f.pale && !lit
       // its name stands on the line itself, in the middle of the upper one, which grows thicker there so that the name fits into it.
       // It is never wider than the frame, and stands on the lower line when only that one can be seen.
       const fs = Math.max(13, 12 / k), high = fs * 1.8, u = high / 2, r = Math.min(10, (fx1 - fx0) / 2, (fy1 - fy0) / 2), room = fx1 - fx0 - 2 * r
-      const lw = f.ground ? Math.max(1.5, 1.5 / k) : Math.max(3, 2.5 / k) * (lit ? 2 : 1), t = lw / 2
+      const lw = pale ? Math.max(1.5, 1.5 / k) : Math.max(3, 2.5 / k) * (lit ? 2 : 1), t = lw / 2
       c.font = `600 ${fs}px ${colors.font}`
       // the name reaches into the half circles at the ends; beside them there is always room for a curve
       const name = fitText(c, f.name, room - high * 1.2 + fs * 0.5), tw = name ? c.measureText(name).width : 0, hw = Math.max(0, tw / 2 - fs * 0.25)
@@ -318,16 +317,16 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       const left = fx0 + r + run + hw, right = fx1 - r - run - hw
       const cx = Math.min(right, Math.max(left, (Math.max(fx0, x0 + m) + Math.min(fx1, x1 - m)) / 2)), cy = bottom ? fy1 : fy0
       framePath(c, fx0, fy0, fx1, fy1, r)
-      c.globalAlpha = f.ground ? (isDark() ? 0.03 : 0.045) : lit ? 0.2 : 0.07
+      c.globalAlpha = pale ? (isDark() ? 0.03 : 0.045) : lit ? 0.2 : 0.07
       c.fillStyle = f.color
       c.fill()
-      c.globalAlpha = f.ground ? 0.55 : 1
+      c.globalAlpha = pale ? 0.55 : 1
       c.strokeStyle = f.color
       c.lineWidth = lw
       c.stroke()
       if (name) {
-        // the ground's line is pale: below its name the canvas comes first, else the line would show through
-        if (f.ground) {
+        // this line is pale: below its name the canvas comes first, else the line would show through
+        if (pale) {
           swellPath(c, cx, cy, hw, u, hollow, t)
           c.globalAlpha = 1
           c.fillStyle = colors.halo
