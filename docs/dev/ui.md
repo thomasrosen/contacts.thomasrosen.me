@@ -6,7 +6,7 @@ Wie die App aufgeteilt ist und woraus sie gebaut wird. Alle Bausteine zum Ansehe
 
 - Der große Bereich zeigt eine Ansicht. In Zeichnungen (Karte, Graph, Stammbäume, Organigramme) steht, was man öffnet, im Panel daneben. In allen anderen öffnet es sich groß als Seite über der Ansicht (`src/components/PageView.tsx`), das Panel kommt nur kurz zum Bearbeiten
 - Der große Bereich und das Panel haben je einen eigenen Weg zurück und vor (`go`/`goBack`/`goForward` und `navigate`/`back`/`forward` in `src/state/ui.ts`). Ein Wechsel der Ansicht ist ein Schritt
-- Ganz unten stehen das eigene Bild (Einstellungen) und das Suchfeld (`BottomBar`), ganz oben nur Zurück und Vor, die Ansicht und Hinzufügen (`TopBar`). Am Computer liegt die untere Leiste in der Mitte, oben stehen feste Favoriten nebeneinander (`FAVOURITES`), das Menü daneben hat alle Ansichten
+- Ganz unten stehen das eigene Bild (Einstellungen) und das Suchfeld (`BottomBar`), nie verdeckt: Sie gehören zu keiner Ansicht, sondern liegen über allem (`src/lib/topLayer.tsx`). `--bar-room` sagt, wie viel sie verdecken; ein `SheetDialog` mit Knöpfen unter dem, was scrollt, braucht `foot`. Ganz oben nur Zurück und Vor, die Ansicht und Hinzufügen (`TopBar`). Am Computer liegt die untere Leiste in der Mitte des Bildschirms, oben stehen feste Favoriten nebeneinander (`FAVOURITES`), das Menü daneben hat alle Ansichten
 - Neben der Karte steht auf Wunsch die Liste aller Orte (`src/components/PlacesList.tsx`)
 
 ## Oben auf einer Seite
@@ -29,7 +29,7 @@ Für Benutzer: [Personen und Organisationen](../basics/people.de-DE.md). Das Bil
 
 - Rechtsklick oder langes Drücken auf eine Person öffnet überall ihr Menü (`PersonMenus`, alles mit `data-person-menu`; Einträge in `src/components/PersonActions.tsx`, gebaut mit `src/components/ui/menu.tsx`): Auswählen, Öffnen, Nachricht, Anrufen, E-Mail. Ein Tipp daneben schließt es nur
 - Am Computer wählt auch Cmd- oder Shift-Klick aus. Mit der Maus endet die Auswahl beim nächsten einfachen Klick auf jemanden oder ins Leere, mit dem Finger erst, wenn man sie aufhebt
-- Die Auswahl bleibt beim Wechsel der Ansicht und steht unten links („3 ausgewählt“: verbinden, zusammenführen, zu Bereich hinzufügen)
+- Die Auswahl bleibt beim Wechsel der Ansicht und steht über dem Suchfeld (`PickedBar`, „3 ausgewählt“: verbinden, zusammenführen, zu Bereich hinzufügen)
 - Ausgewählte haben überall einen blauen Kreis um ihr Bild (`ThingAvatar`), in der Statistik um den Namen
 
 ## Graph

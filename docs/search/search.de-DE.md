@@ -6,7 +6,7 @@ see: search-language, labels
 ---
 # So funktioniert die Suche
 
-Ein Feld sucht in allem: Namen, Feldern, Notizen, Fakten, Terminen, Orten, Fotos, Dateien und dem, was darin steht. Auch ohne Internet. Tippfehler machen nichts.
+Ein Feld sucht in allem: Namen, Feldern, Notizen, Fakten, Terminen, Orten, Fotos, Dateien und dem, was darin steht. Auch ohne Internet. Tippfehler machen nichts. Das Feld steht immer unten, neben deinem Bild mit den Einstellungen, auch über offenen Fenstern. Nur ein Foto ohne alles drumherum hat es nicht.
 
 ## Ganze Sätze
 

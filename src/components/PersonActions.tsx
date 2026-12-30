@@ -7,6 +7,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuCheckboxItem, 
 import { useApp } from '@/context'
 import { countByKind, displayName, getThing, kindOf, propEnded, propsOf, propValue } from '@/model/ops'
 import { KIND } from '@/model/schema'
+import { useOnlyPicture } from '@/lib/topLayer'
 import { cn } from '@/lib/utils'
 import { isDrawing, useUi } from '@/state/ui'
 import { AddToAreaMenu } from './AreaPicker'
@@ -310,71 +311,68 @@ export const noCallout = 'select-none [-webkit-touch-callout:none]'
 // ---------------------------------------------------------------- bottom corners
 
 /**
- * At the bottom, whatever is shown: the chosen people (only when someone is chosen; tap: connect or
- * merge them), your picture (settings, sync) and the search with the filter: on the phone from edge to edge,
- * on desktop in the middle of the room between list and panel.
+ * Over everything there is, whatever is shown (lib/topLayer.tsx): your picture (settings, sync) and the search
+ * with the filter, in the middle of the screen: on the phone from edge to edge. Only a photo without anything over it is without them.
  */
 export function BottomBar({ onMessage }: { onMessage: (m: string) => void }) {
-  const { doc, picked, clearPicked, compact, select, selection } = useApp()
-  const page = useUi((u) => u.page)
-  // phone: sits just above the pulled-down sheet, which covers it when pulled up
-  const aboveSheet = compact && selection.kind !== 'none'
-  const searching = useUi((u) => u.searching) && compact && !page
+  const { compact } = useApp()
+  const searching = useUi((u) => u.searching) && compact, away = useOnlyPicture((s) => s.on)
   const bar = useRef<HTMLDivElement>(null)
+  const me = <UserMenu onMessage={onMessage} className="size-12" />
   return (
     <>
     {/* a tap beside the search closes it and does nothing else */}
-    {searching && <div className="absolute inset-0 z-40 animate-in bg-black/20 duration-200 fade-in-0" onPointerDown={(e) => e.stopPropagation()} onClick={() => useUi.getState().set({ searching: false })} />}
+    {searching && <div className="pointer-events-auto absolute inset-0 animate-in bg-black/20 duration-200 fade-in-0" onPointerDown={(e) => e.stopPropagation()} onClick={() => useUi.getState().set({ searching: false })} />}
     <div
       ref={bar}
+      inert={away}
+      className={cn('glass-fades absolute right-(--edge-r) bottom-(--edge-b) left-(--edge-l) scroll-mt-(--safe-t)', !compact && 'mx-auto max-w-120', away ? 'glass-gone' : '[&>*]:pointer-events-auto')}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      {compact ? <SearchPill bar={bar}>{me}</SearchPill> : <SearchField>{me}</SearchField>}
+    </div>
+    </>
+  )
+}
+
+/** Above the search, only when someone is chosen: the chosen people (tap: connect or merge them). Part of the view: what opens over that covers it. */
+export function PickedBar() {
+  const { doc, picked, clearPicked, compact, select, selection } = useApp()
+  if (!picked.length) return null
+  return (
+    <div
       className={cn(
-        'pointer-events-none absolute right-[calc(var(--pane-r,0px)+var(--edge-r))] flex scroll-mt-(--safe-t) flex-col items-start gap-2 transition-[right,bottom] duration-200 [&>*]:pointer-events-auto',
+        // phone: just above the pulled-down sheet, which covers it when pulled up
+        'pointer-events-none absolute right-(--edge-r) left-(--edge-l) z-10 flex items-center gap-1.5 transition-[bottom] duration-200 [&>*]:pointer-events-auto',
         !compact && 'mx-auto max-w-120',
-        aboveSheet ? 'bottom-[calc(var(--sheet-peek)+0.75rem)]' : 'bottom-(--edge-b)',
-        'left-[calc(var(--pane-l,0px)+var(--edge-l))]',
-        searching ? 'z-40' : 'z-10',
+        compact && selection.kind !== 'none' ? 'bottom-[calc(var(--sheet-peek)+0.75rem)]' : 'bottom-[calc(var(--edge-b)+3.5rem)]',
       )}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      {picked.length > 0 && !searching && (
-        // the red button right next to it ends the choice
-        <div className="flex max-w-full min-w-0 items-center gap-1.5">
-          <GlassButton
-            tint="blue"
-            className="h-12 min-w-0 shrink animate-in gap-2 pr-4 pl-1.5 text-base font-medium duration-200 zoom-in-90"
-            title={tr('personActions.work-on-selected')}
-            onClick={() => select({ kind: 'things', ids: picked })}
-          >
-            <span className="flex shrink-0 -space-x-3">
-              {/* everyone here is chosen: no rings */}
-              {picked.slice(0, 3).map((id) => (
-                <ThingAvatar key={id} thing={getThing(doc, id)} size={36} className="ring-2 ring-blue-600" mark={false} />
-              ))}
-            </span>
-            <span className="truncate whitespace-nowrap">{tr('common.n-selected', { n: picked.length })}</span>
-          </GlassButton>
-          <GlassButton
-            tint="red"
-            className="size-9 animate-in duration-200 zoom-in-90"
-            title={tr('common.clear-selection')}
-            aria-label={tr('common.clear-selection')}
-            onClick={clearPicked}
-          >
-            <X className="size-4.5" bold />
-          </GlassButton>
-        </div>
-      )}
-      {compact && !page && (
-        <SearchPill bar={bar}>
-          <UserMenu onMessage={onMessage} className="size-12" />
-        </SearchPill>
-      )}
-      {!compact && (
-        <SearchField>
-          <UserMenu onMessage={onMessage} className="size-12" />
-        </SearchField>
-      )}
+      <GlassButton
+        tint="blue"
+        className="h-12 min-w-0 shrink animate-in gap-2 pr-4 pl-1.5 text-base font-medium duration-200 zoom-in-90"
+        title={tr('personActions.work-on-selected')}
+        onClick={() => select({ kind: 'things', ids: picked })}
+      >
+        <span className="flex shrink-0 -space-x-3">
+          {/* everyone here is chosen: no rings */}
+          {picked.slice(0, 3).map((id) => (
+            <ThingAvatar key={id} thing={getThing(doc, id)} size={36} className="ring-2 ring-blue-600" mark={false} />
+          ))}
+        </span>
+        <span className="truncate whitespace-nowrap">{tr('common.n-selected', { n: picked.length })}</span>
+      </GlassButton>
+      {/* right next to it: ends the choice */}
+      <GlassButton
+        tint="red"
+        className="size-9 animate-in duration-200 zoom-in-90"
+        title={tr('common.clear-selection')}
+        aria-label={tr('common.clear-selection')}
+        onClick={clearPicked}
+      >
+        <X className="size-4.5" bold />
+      </GlassButton>
     </div>
-    </>
   )
 }

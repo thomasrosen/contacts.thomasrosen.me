@@ -152,7 +152,7 @@ function Over({ list }: { list: Timer[] }) {
 
 export function Timers() {
   const { compact, selection } = useApp()
-  const list = useTimers((s) => s.list), page = useUi((u) => u.page), photo = useUi((u) => u.openPhoto), searching = useUi((u) => u.searching), writes = useWriting((w) => !!w.id), spot = useTimerWindow((w) => w.spot)
+  const list = useTimers((s) => s.list), searching = useUi((u) => u.searching), writes = useWriting((w) => !!w.id), spot = useTimerWindow((w) => w.spot)
   useMediaVersion()
   const running = list.filter((t) => t.ends !== undefined), now = useNow(running.length > 0)
   // on time also where nothing is drawn, because the app is in the background
@@ -191,14 +191,14 @@ export function Timers() {
   }, [any])
   const over = list.filter((t) => isOver(t, Math.max(now, Date.now()))), shown = list.filter((t) => !over.includes(t))
   const sheet = compact && selection.kind !== 'none'
-  /** the search, or the bar of whoever writes, stands below them */
-  const above = writes || (!photo && !(compact && page))
+  /** the bar of whoever writes stands below them, above the search */
+  const above = writes && !sheet
   return (
     <>
       {shown.length > 0 && !(searching && compact) && (
         <div
           className={cn('pointer-events-none absolute z-35 flex flex-wrap items-end justify-center gap-2 transition-[right,bottom] duration-200 [&>*]:pointer-events-auto', 'right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))]')}
-          style={{ bottom: `calc(${sheet ? 'var(--sheet-peek) + 0.75rem' : 'var(--edge-b)'} + ${above ? '3.5rem' : '0rem'})` }}
+          style={{ bottom: `calc(${sheet ? 'var(--sheet-peek) + 0.75rem' : 'var(--edge-b) + 3.5rem'} + ${above ? '3.5rem' : '0rem'})` }}
           onPointerDown={(e) => e.stopPropagation()}
         >
           {shown.map((t) => (

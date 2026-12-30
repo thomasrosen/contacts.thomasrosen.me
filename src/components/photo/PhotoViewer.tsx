@@ -5,6 +5,7 @@ import { AddComment, ArchiveRestore, FaceUnknown, Download, Ellipsis, Info, Load
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
+import { useOnlyPicture } from '@/lib/topLayer'
 import { cn } from '@/lib/utils'
 import { circleOf, hasPicture, isDocument, isPicture, isVideo, sameMoment, takenAt, turnOf, type Media } from '@/model/media'
 import { mediaOf, turnedMedia, turnMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
@@ -90,6 +91,10 @@ function Viewer({ id }: { id: string }) {
   const [phase, setPhase] = useState<'coming' | 'here' | 'leaving'>('coming')
   /** phone: only the picture, nothing over it */
   const [bare, setBare] = useState(false)
+  useEffect(() => {
+    useOnlyPicture.setState({ on: bare && phase === 'here' })
+    return () => useOnlyPicture.setState({ on: false })
+  }, [bare, phase])
   const [zoomed, setZoomed] = useState(false)
   /** phone: what is known about it is being pulled up */
   const [rising, setRising] = useState(false)
@@ -518,7 +523,7 @@ function Viewer({ id }: { id: string }) {
     </DropdownMenuContent>
   )
   return (
-    <div ref={root} role="group" aria-label={tr('common.photo')} data-photo-viewer style={{ '--bar-b': 'max(0.75rem, calc(var(--safe-b) - 0.4rem))' } as React.CSSProperties} className={cn('absolute inset-0 overflow-hidden select-none', compact ? 'z-30' : 'z-16', phase === 'leaving' && 'pointer-events-none')}>
+    <div ref={root} role="group" aria-label={tr('common.photo')} data-photo-viewer style={{ '--bar-b': 'calc(var(--edge-b) + 3.5rem)' } as React.CSSProperties} className={cn('absolute inset-0 overflow-hidden select-none', compact ? 'z-30' : 'z-16', phase === 'leaving' && 'pointer-events-none')}>
       <div className={cn('absolute inset-0 transition-opacity duration-300', phase === 'here' ? 'opacity-100' : 'opacity-0')}>
         <div ref={ground} className={cn('absolute inset-0 transition-colors duration-300', bare ? 'bg-black' : compact ? 'bg-white dark:bg-black' : 'bg-background')} />
         {/* under it: what is known about the photo stands on this */}
@@ -549,7 +554,7 @@ function Viewer({ id }: { id: string }) {
           render={
             <div
               ref={stage}
-              className={cn('absolute', open ? 'touch-pan-y' : 'touch-none', noCallout, compact ? 'inset-x-0 top-0 h-[100cqh]' : 'top-[calc(var(--edge-t)+3.75rem)] right-[calc(var(--pane-r,0px)+1.5rem)] bottom-[calc(var(--edge-b)+4rem)] left-[calc(var(--pane-l,0px)+1.5rem)]')}
+              className={cn('absolute', open ? 'touch-pan-y' : 'touch-none', noCallout, compact ? 'inset-x-0 top-0 h-[100cqh]' : 'top-[calc(var(--edge-t)+3.75rem)] right-[calc(var(--pane-r,0px)+1.5rem)] bottom-[calc(var(--bar-b)+3.75rem)] left-[calc(var(--pane-l,0px)+1.5rem)]')}
               onClick={tap}
             />
           }
@@ -721,7 +726,7 @@ function Viewer({ id }: { id: string }) {
       )}
 
       {list.length > 1 && (
-        <div data-fades={compact || undefined} className={cn('absolute z-10', compact ? 'inset-x-0 bottom-[calc(var(--bar-b)+3.9rem)] h-9' : 'right-(--pane-r) bottom-(--edge-b) left-(--pane-l) h-11')}>
+        <div data-fades={compact || undefined} className={cn('absolute z-10', compact ? 'inset-x-0 bottom-[calc(var(--bar-b)+3.9rem)] h-9' : 'right-(--pane-r) bottom-(--bar-b) left-(--pane-l) h-11')}>
           <div className={cn('absolute inset-0', fade, (adding || !!edit) && 'pointer-events-none')}>
             <ViewerStrip list={list} idx={idx} go={go} {...(compact ? SMALL : LARGE)} />
           </div>
