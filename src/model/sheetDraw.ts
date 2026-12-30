@@ -170,7 +170,9 @@ function paint({ w: W, h: H, parts }: Piece, fit: Fit, { w, h, at, soft, on, dar
   // only the map itself, not what is around the board: a shadow of its outline is the one blur every browser can draw
   const rim = edge(fit.area, 6).map((p) => at(fit.to(p))), near = 4 + soft * 3
   if (!rim.some(([x, y], i) => crosses([x, y], rim[(i + 1) % rim.length], near, w, h)) && onSheet(fit.area, grid[mid][mid])) return canvas
-  const mask = on?.[1] ?? new OffscreenCanvas(w, h), m = mask.getContext('2d')!, aside = soft ? w * 4 : 0
+  const mask = on?.[1] ?? new OffscreenCanvas(w, h), m = mask.getContext('2d')!
+  // the outline itself is drawn left of the tile, however many tiles wide it is: only its shadow may be seen
+  const aside = soft ? Math.max(0, ...rim.map(([x]) => x)) + near : 0
   m.clearRect(0, 0, w, h)
   m.beginPath()
   rim.forEach(([x, y], i) => m[i ? 'lineTo' : 'moveTo'](x - aside, y))
