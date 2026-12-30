@@ -4,7 +4,7 @@ import { createArea, setMember } from '@/model/areas/list'
 import { viewAs } from '@/model/areas/rights'
 import { NotYours } from '@/model/areas/takeOut'
 import { intoArea, scopeOfClient, unrouted } from '@/model/areas/route'
-import { MAIN } from '@/model/areas/scope'
+import { areaRoot, MAIN, membersOf } from '@/model/areas/scope'
 import { addProp, createThing, getThing, propsOf, removeProp, setProp, softDeleteThing } from '@/model/ops'
 import { getRoots, KIND, type YProp } from '@/model/schema'
 import { only, Scopes, type Sender } from '@/server/scopes'
@@ -41,7 +41,7 @@ function device(cloud: Server, user: string, admin = false) {
 const entries = (doc: Y.Doc, id: string) => propsOf(getThing(doc, id)).map(([, p]) => String(p.get('value')))
 const props = (doc: Y.Doc, id: string) => getThing(doc, id)!.get('props') as Y.Map<YProp>
 
-/** Ada is the super admin; in `main` Anna moderates, Max writes, Clara reads. Anna and Max each entered somebody. */
+/** Ada is the super admin; in `MAIN` Anna moderates, Max writes, Clara reads. Anna and Max each entered somebody. */
 function family() {
   const cloud = server(), ada = device(cloud, 'ada', true)
   createArea(ada.doc, 'ada', {}, MAIN)
@@ -69,10 +69,10 @@ test('a change is cut by scope: each part holds only its own, together they are 
     const scope = scopeOfClient(doc, client)!
     by.set(scope, only(whole, (c) => scopeOfClient(doc, c) === scope))
   }
-  expect([...by.keys()].sort()).toEqual(['*', 'familie', 'familie!', 'main'])
+  expect([...by.keys()].sort()).toEqual(['*', 'familie', 'familie!', MAIN].sort())
   const text = (u: Uint8Array) => Buffer.from(u).toString('latin1')
   expect(text(by.get('familie')!)).toContain('Nur-Familie')
-  for (const scope of ['*', 'main', 'familie!']) expect(text(by.get(scope)!), scope).not.toContain('Nur-Familie')
+  for (const scope of ['*', MAIN, 'familie!']) expect(text(by.get(scope)!), scope).not.toContain('Nur-Familie')
   for (const scope of ['*', 'familie', 'familie!']) expect(text(by.get(scope)!), scope).not.toMatch(/in-main/)
   expect(text(by.get('*')!)).not.toContain('Geheim')
   // what was deleted in an area is only said to that area
@@ -80,7 +80,7 @@ test('a change is cut by scope: each part holds only its own, together they are 
   for (const [scope, u] of by) expect(deleted(u).every((s) => s === scope), scope).toBe(true)
   // somebody without the family: nothing waits for what they did not get
   const outside = new Y.Doc()
-  for (const scope of ['*', 'main']) Y.applyUpdate(outside, by.get(scope)!)
+  for (const scope of ['*', MAIN]) Y.applyUpdate(outside, by.get(scope)!)
   expect(outside.store.pendingStructs).toBeNull()
   expect(outside.store.pendingDs).toBeNull()
   expect(entries(outside, 'anna')).toEqual(['Neu-in-main'])
@@ -107,8 +107,8 @@ test('who writes may enter and change, who reads may not, and nobody gives thems
   for (const who of ['max', 'clara', 'selma']) {
     const d = device(cloud, who)
     // not through the app, which would not let them
-    d.doc.getMap('area/main').set(`m/${who}`, 'moderate')
-    expect(d.send(), who).toEqual(['main!'])
+    d.doc.getMap(areaRoot(MAIN)).set(`m/${who}`, 'moderate')
+    expect(d.send(), who).toEqual([membersOf(MAIN)])
     expect(cloud.scopes.rightOf(who, MAIN)).not.toBe('moderate')
   }
   // the moderator can
@@ -228,7 +228,7 @@ test('an area of one own is made and filled at once, and nobody makes that of so
   // the first area is never made by an account
   const fresh = server(), clara = device(fresh, 'clara')
   createArea(clara.doc, 'clara', {}, MAIN)
-  expect(clara.send()).toEqual(['main!'])
+  expect(clara.send()).toEqual([membersOf(MAIN)])
 })
 
 test('changes no app would make: under the client of somebody else, into an entry of another area, after what a client said first', () => {

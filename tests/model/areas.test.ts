@@ -4,7 +4,7 @@ import { ACTIONS, runAction, type Context, type Library } from '@/api'
 import { areaInfo, areasIn, changeArea, createArea, ensureOwnArea, nameIn, setMember } from '@/model/areas/list'
 import { homeArea, rightIn, viewAs } from '@/model/areas/rights'
 import { areaOfEntry, scopeOfClient, workIn } from '@/model/areas/route'
-import { MAIN } from '@/model/areas/scope'
+import { inArea, MAIN } from '@/model/areas/scope'
 import { NotYours } from '@/model/areas/takeOut'
 import { addProp, areasOf, createThing, getThing, isDeleted, liveThings, mergeThings, propsOf, removeProp, softDeleteThing } from '@/model/ops'
 import { getRoots, KIND } from '@/model/schema'
@@ -70,7 +70,7 @@ test('new entries go where the object is, else where somebody works', () => {
   expect(areasOf(thing(doc, 'max'))).toEqual([uni])
   // labels and the like are those of the area somebody is at home in
   getRoots(doc).core.set('anna', true)
-  expect(doc.getMap('main/core').get('anna')).toBe(true)
+  expect(doc.getMap(inArea(MAIN, 'core')).get('anna')).toBe(true)
 })
 
 test('a shell nobody filled for me is not there, and never made twice', () => {

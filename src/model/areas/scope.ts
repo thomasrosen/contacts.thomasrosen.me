@@ -17,8 +17,12 @@
  * This file runs everywhere, so it imports nothing.
  */
 
-/** The area every address book begins with: what was there before there were areas lies in it. */
-export const MAIN = 'main'
+/**
+ * The area every address book begins with: what was there before there were areas lies in it (move.ts). Made up
+ * once like any other id, and the same everywhere: every server moves by itself and has to arrive at the same one.
+ * It is stored, and what says no area means this one, so it never changes and stays when the move is gone.
+ */
+export const MAIN = 'NNQj73u'
 export const SHELL = '*'
 /** Trusted servers keep what they can't place under this one; it goes to nobody who is only an account. */
 export const UNKNOWN = '?'

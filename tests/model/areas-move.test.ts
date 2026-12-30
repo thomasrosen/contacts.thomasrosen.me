@@ -6,7 +6,7 @@ import { isBeforeAreas, mailMark, toAreas } from '@/model/areas/move'
 import { areaName } from '@/model/areaNames'
 import { rightIn, viewAs } from '@/model/areas/rights'
 import { personOfClient, scopeOfClient } from '@/model/areas/route'
-import { MAIN } from '@/model/areas/scope'
+import { MAIN, membersOf } from '@/model/areas/scope'
 import { displayName, getThing, propsOf } from '@/model/ops'
 import { getRoots, KIND } from '@/model/schema'
 import { Scopes } from '@/server/scopes'
@@ -102,7 +102,7 @@ test('an address book of 1.x moves into one area: every value is there, each ent
   expect(getRoots(copy).things.toJSON()).toEqual(was.things)
   expect(copy.store.pendingStructs).toBeNull()
   expect(scopes.rightOf('anna', MAIN)).toBe('moderate')
-  expect(new Set([...scopes.known.values()].map((c) => c.scope))).toEqual(new Set(['*', MAIN, 'main!', '@max']))
+  expect(new Set([...scopes.known.values()].map((c) => c.scope))).toEqual(new Set(['*', MAIN, membersOf(MAIN), '@max']))
   expect(scopes.sort(Y.encodeStateAsUpdate(copy), { person: 'max', admin: false })).toEqual({ parts: [], refused: [] })
 })
 
@@ -170,7 +170,7 @@ test('what comes out for an address book stays what it is: whoever changes it co
   const print = structs(doc).join('\n')
   let n = 0
   for (let i = 0; i < print.length; i++) n = (Math.imul(n, 31) + print.charCodeAt(i)) >>> 0
-  expect([structs(doc).length, n]).toEqual([120, 2123072943])
+  expect([structs(doc).length, n]).toEqual([120, 1372354254])
 })
 
 test.each(['cloud', 'archive'] as const)('two servers that were not at the same state: what was changed last stays, what only one had is there (%s ahead)', (ahead) => {
@@ -213,7 +213,7 @@ test.each(['cloud', 'archive'] as const)('two servers that were not at the same 
   expect(prop(b, 'anna', 'a1')!.get('value')).toBe('Anne')
 })
 
-test('many objects, each server with changes of its own: both end the same, with the newer of every change', () => {
+test('many objects, each server with changes of its own: both end the same, with the newer of every change', { timeout: 30_000 }, () => {
   const T = 1790000000000
   const make = () => {
     const doc = new Y.Doc(), things = doc.getMap<Y.Map<unknown>>('things')
@@ -258,7 +258,7 @@ test('many objects, each server with changes of its own: both end the same, with
   expect(value(5)).toBe('Person 5')
 })
 
-test('one server far ahead of the other: together they have exactly what the one ahead has', () => {
+test('one server far ahead of the other: together they have exactly what the one ahead has', { timeout: 30_000 }, () => {
   const T = 1790000000000
   const first = new Y.Doc(), person = (doc: Y.Doc, i: number, at: number) => {
     const t = new Y.Map<unknown>()

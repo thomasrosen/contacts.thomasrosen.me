@@ -44,7 +44,7 @@ export function rightIn(doc: Y.Doc, area: string, viewer = viewerOf(doc)): Right
 export const mayWrite = (doc: Y.Doc, area: string) => atLeast(rightIn(doc, area), 'write')
 
 /**
- * The area whose labels, names in other languages, core members and notifications somebody has: `main` for
+ * The area whose labels, names in other languages, core members and notifications somebody has: `MAIN` for
  * whoever may write there, else the first one they moderate (their own).
  */
 export function homeArea(doc: Y.Doc): string {
