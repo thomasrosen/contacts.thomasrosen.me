@@ -10,7 +10,7 @@ Tutto ciò che viene inserito sta in un’area: ogni nome, ogni numero di telefo
 
 - Tutto ciò che esisteva prima delle aree è nell’area personale della persona che ha configurato la rubrica. Gli altri rivedono qualcosa solo quando vengono aggiunti lì o a un’altra area.
 - Un’area personale viene creata anche per chi non ne modera nessun’altra, per ciò che per ora nessun altro deve vedere. All’inizio è grigia.
-- Un’area senza nome si chiama come chi la modera o la modifica: “Area di Anna Becker e Max Beispiel”. Cambia da sola. Chi legge soltanto non compare.
+- Un’area senza nome porta i nomi di battesimo di chi la modera o la modifica: “Area di Anna e Max”. Cambia da sola. Chi legge soltanto non compare.
 - Le altre le crea ognuno: Impostazioni > “Aree” > “Aggiungi area”. Indichi subito nome, colore e chi ne fa parte. Il nome può essere in più lingue, il colore può anche essere uno tuo. In fondo all’area c’è il suo ID.
 
 Ogni persona esiste una volta sola. Ma chi non vede nulla di inserito su di lei non la trova in nessun elenco.

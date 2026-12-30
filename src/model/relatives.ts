@@ -1,7 +1,7 @@
 import { tr } from '../i18n'
 import type * as Y from 'yjs'
 import { categoriesOfType, datingName, makeParent, parentCategories, parentIn, parentsByChild } from './kinship'
-import { addLink, collator, createThing, displayName, getThing, linkEnded, linksBetween, linksOf, categoryOf, memoDoc, setLinkCategory, UNSET_CATEGORY, val, type CategoryInfo, type Link } from './ops'
+import { addLink, collator, createThing, displayName, getThing, linkEnded, linksBetween, linksOf, categoryOf, memoDoc, setLinkCategory, shortName, UNSET_CATEGORY, type CategoryInfo, type Link } from './ops'
 import { KIND } from './schema'
 import { splitFullName } from './vcardImport'
 
@@ -97,7 +97,5 @@ export function childrenOfPair(doc: Y.Doc, a: string, b: string): { shared: stri
   return { shared: shared.sort(by), only: only.sort((x, y) => by(x.child, y.child)) }
 }
 
-/** First name, or whatever there is. */
-export const shortName = (doc: Y.Doc, id: string) => val(getThing(doc, id), 'givenName').trim() || displayName(getThing(doc, id))
 /** "Anna, Ben und Clara" */
 export const nameList = (doc: Y.Doc, ids: string[]) => ids.map((id) => shortName(doc, id)).join(', ').replace(/, ([^,]*)$/, `${tr('common.and')}$1`)
