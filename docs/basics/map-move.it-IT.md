@@ -8,12 +8,12 @@ see: places, select, map-sheets
 | Vuoi | Trackpad | Mouse | Telefono |
 | --- | --- | --- | --- |
 | spostare | due dita, o trascinare | trascinare | un dito |
-| ingrandire | allargare due dita | rotella | allargare due dita |
+| ingrandire | allargare due dita, o Maiusc e due dita su e giù | rotella | allargare due dita |
 | ruotare | ruotare due dita | Opzione (Alt) e trascinare di lato | ruotare due dita |
-| inclinare (3D) | Opzione (Alt) e trascinare in alto | uguale | due dita in alto |
+| inclinare (3D) | Opzione (Alt) e due dita su e giù | Opzione (Alt) e trascinare in alto | due dita in alto |
 | selezionare | Maiusc e trascinare | uguale | tenere premuto |
 
-- Con Opzione ruoti e inclini in un solo gesto. Funziona anche con due dita senza premere, e con Ctrl al posto di Opzione
+- Con Opzione ruoti e inclini in un solo gesto. Sul trackpad bastano due dita, senza premere. Trascinare funziona anche con Ctrl al posto di Opzione
 - Il pulsante “3D” inclina la mappa, “2D” la mostra di nuovo dall’alto
 - Se è ruotata, una freccia indica il nord. Un clic la riporta dritta. Quasi a nord, si aggancia lì
 - Opzione e clic, senza trascinare, apre il menu come ovunque
