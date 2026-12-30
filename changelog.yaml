@@ -10,6 +10,48 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.3.0
+  summary:
+    de-DE: Alles in einem Bereich lässt sich jetzt auf einmal in einen anderen legen oder verschieben. Bereiche kann man löschen.
+    en-GB: Everything in an area can now be put into or moved to another one at once. Areas can be deleted.
+    cs-CZ: Vše v oblasti jde teď najednou vložit nebo přesunout do jiné. Oblasti jde smazat.
+    es-ES: Todo lo de un área se puede poner en otra o mover de una vez. Las áreas se pueden eliminar.
+    fr-FR: Tout le contenu d’un espace peut maintenant être ajouté ou déplacé dans un autre en une fois. Les espaces peuvent être supprimés.
+    it-IT: Tutto il contenuto di un’area ora si può mettere o spostare in un’altra in una volta. Le aree si possono eliminare.
+  changes:
+    - area: general
+      text:
+        de-DE: Einstellungen > „Bereiche“ > ein Bereich, dann „Anderem Bereich Zugriff geben“, „In anderen Bereich verschieben“ und „Bereich löschen“, mit Verbindungen, Notizen, Fotos und Dateien.
+        en-GB: Settings > “Areas” > an area, then “Give Another Area Access”, “Move to Another Area” and “Delete Area”, with connections, notes, photos and files.
+        cs-CZ: Nastavení > „Oblasti“ > oblast, pak „Dát přístup jiné oblasti“, „Přesunout do jiné oblasti“ a „Smazat oblast“, i s vazbami, poznámkami, fotkami a soubory.
+        es-ES: Ajustes > “Áreas” > un área, después “Dar acceso a otra área”, “Mover a otra área” y “Eliminar área”, con conexiones, notas, fotos y archivos.
+        fr-FR: Réglages > « Espaces » > un espace, puis « Donner accès à un autre espace », « Déplacer vers un autre espace » et « Supprimer l’espace », avec relations, notes, photos et fichiers.
+        it-IT: Impostazioni > “Aree” > un’area, poi “Dai accesso a un’altra area”, “Sposta in un’altra area” ed “Elimina area”, con collegamenti, note, foto e file.
+    - area: general
+      text:
+        de-DE: Vorher steht da, wie viel es ist, wer es danach auch sieht und wer nicht mehr.
+        en-GB: Beforehand it says how much it is, who will see it too and who no longer will.
+        cs-CZ: Předem je vidět, kolik toho je, kdo to pak uvidí také a kdo už ne.
+        es-ES: Antes se ve cuánto es, quién lo verá también y quién dejará de verlo.
+        fr-FR: Avant, tu vois combien cela fait, qui le verra aussi et qui ne le verra plus.
+        it-IT: Prima vedi quanto è, chi lo vedrà anche e chi non lo vedrà più.
+    - area: general
+      text:
+        de-DE: Notizen und Kommentare bleiben an einem Eintrag, wenn er in einen anderen Bereich kommt.
+        en-GB: Notes and comments stay with an entry when it goes to another area.
+        cs-CZ: Poznámky a komentáře zůstanou u záznamu, i když se dostane do jiné oblasti.
+        es-ES: Las notas y los comentarios se quedan en una anotación cuando pasa a otra área.
+        fr-FR: Les notes et commentaires restent sur une saisie quand elle passe dans un autre espace.
+        it-IT: Note e commenti restano su un inserimento quando passa in un’altra area.
+    - area: documents
+      text:
+        de-DE: Wer ein Foto offline schnell nacheinander in mehrere Bereiche legt, verliert keinen davon mehr.
+        en-GB: Putting a photo into several areas in quick succession while offline no longer loses any of them.
+        cs-CZ: Když offline rychle po sobě vložíš fotku do více oblastí, žádná se už neztratí.
+        es-ES: Al poner sin conexión una foto en varias áreas seguidas ya no se pierde ninguna.
+        fr-FR: Mettre hors connexion une photo dans plusieurs espaces à la suite n’en perd plus aucun.
+        it-IT: Mettendo offline una foto in più aree di seguito non se ne perde più nessuna.
+
 - version: 2.2.0
   summary:
     de-DE: Adressbuch, Raster und Graph zeigen jetzt alles, jede Ansicht auf ihre Art. Aus „Alle Dateien“ wird das Raster.

@@ -1,10 +1,10 @@
 import type * as Y from 'yjs'
 import { areasOfFile, type Media, type MediaPatch, type MediaProps } from '../media'
-import { areasOf, areasOfEntry, getThing } from '../ops'
+import { areasOf, areasOfEntry, getThing, liveEntry } from '../ops'
 import { areaInfo, createArea } from './list'
-import { areaIds, mayWrite, rightIn, viewerOf } from './rights'
+import { areaIds, mayWrite, rightIn, standsFor, viewerOf } from './rights'
 import { routed, saidAreas, workingAreas } from './route'
-import { MAIN, ownAreaFor, ownAreaId } from './scope'
+import { atLeast, MAIN, ownAreaFor, ownAreaId } from './scope'
 import { NotYours } from './takeOut'
 
 /*
@@ -30,13 +30,13 @@ export function areasForFile(doc: Y.Doc, user: string, { id, things = [], props 
   const on = props.comment?.on ?? props.transcriptOf, other = on ? file(on) : undefined
   if (other && mine(areasOfFile(other)).length) return mine(areasOfFile(other))
   // a note is one entry of somebody, a comment can be on one; a fact is something of its own
-  const entry = props.noteOf ? id : props.comment?.prop
-  const t = getThing(doc, props.noteOf ?? (props.fact ? id : props.comment?.on) ?? '')
+  const t = getThing(doc, props.noteOf ?? (props.fact ? id : props.comment?.on) ?? ''), first = props.noteOf ? id : props.comment?.prop
+  const entry = first && (liveEntry(t, first) ?? first)
   const there = t ? mine(entry && areasOfEntry(t, entry).length ? areasOfEntry(t, entry) : areasOf(t)) : []
   if (there.length) return there
   const linked = mine(things.flatMap((x) => ((thing) => (thing ? areasOf(thing) : []))(getThing(doc, x))))
   if (linked.length) return linked
-  const chosen = mine(routed(doc).working ?? [])
+  const chosen = mine((routed(doc).working ?? []).map((a) => standsFor(doc, a)))
   if (chosen.length) return chosen
   const own = ownArea(doc, user, make)
   return own ? [own] : workingAreas(doc)
@@ -57,7 +57,7 @@ export function ownArea(doc: Y.Doc, user: string, make = true): string | undefin
 }
 
 /** Whether whoever looks may change a photo or file: with the right to write in one of its areas. */
-export const mayChangeFile = (doc: Y.Doc, m: Pick<Media, 'props'>) => areasOfFile(m).some((a) => mayWrite(doc, a))
+export const mayChangeFile = (doc: Y.Doc, m: Pick<Media, 'props'>) => areasOfFile(m).some((a) => atLeast(rightIn(doc, a), 'write'))
 /** Out of an area takes only who moderates it, and everybody what they added themselves. */
 export function mayTakeFileOut(doc: Y.Doc, m: Pick<Media, 'props' | 'createdBy'>, area: string): boolean {
   const viewer = viewerOf(doc)

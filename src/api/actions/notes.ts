@@ -3,6 +3,7 @@ import { fileNames, foundIn, isSure, wordsFor } from '../../model/textFind'
 import { markText, newMark, withoutMark, withoutMarks } from '../../model/writtenText'
 import { isNote, type CommentSpot, type Media } from '../../model/media'
 import { addProp, getThing, liveThings, propsOf, propValue, removeProp, setProp, whoName } from '../../model/ops'
+import { groupOf } from '../../model/areas/copies'
 import type { YProp, YThing } from '../../model/schema'
 import { filled, iso, nameOf } from '../describe'
 import { action, addMedia, ApiError, bad, media, mediaName, need, sees, thing, type Context } from '../run'
@@ -17,13 +18,13 @@ async function target(c: Context, on: string, verb: Verb): Promise<Media | undef
   thing(c, on, verb)
 }
 /** A note by its id: one on a file, field or spot (`m`), or one of a person, event, place ... (`t`, `p`). */
-async function note(c: Context, x: string, verb: Verb): Promise<{ m: Media } | { on: string; t: YThing; p: YProp }> {
+async function note(c: Context, x: string, verb: Verb): Promise<{ m: Media } | { on: string; t: YThing; p: YProp; entry: string }> {
   const m = (await c.library.all()).find((y) => y.id === x && y.props.comment && !y.purged && !y.deletedAt)
   if (m) {
     await target(c, m.props.comment!.on, verb)
     return { m }
   }
-  for (const [on, t] of liveThings(c.doc)) for (const [id, p] of propsOf(t, 'note')) if (id === x) return { on, t: thing(c, on, verb), p }
+  for (const [on, t] of liveThings(c.doc)) for (const [id, p] of propsOf(t, 'note')) if (id === x || groupOf(id, p) === x) return { on, t: thing(c, on, verb), p, entry: id }
   throw new ApiError('missing', `No note with id "${x}". get_notes lists them.`)
 }
 const textOf = async (c: Context, m: Media) => ((await c.library.text(m.id)) ?? []).map((p) => p.text).join('\n')
@@ -36,7 +37,8 @@ async function described(c: Context, m: Media) {
 const own = async (c: Context, id: string, p: YProp) => filled({ id, text: await ownText(c, id, p), by: whoName(c.doc, p.get('createdBy')), written: iso(p.get('createdAt')), day: p.get('day') })
 
 async function ownText(c: Context, id: string, p: YProp) {
-  const m = (await c.library.all()).find((x) => x.id === id && x.props.noteOf), raw = m && (await textOf(c, m)), said = propValue(p)
+  // one that moved into another area goes on with the document it had
+  const all = await c.library.all(), at = (x: string) => all.find((m) => m.id === x && m.props.noteOf), m = at(id) ?? at(groupOf(id, p)), raw = m && (await textOf(c, m)), said = propValue(p)
   return raw && withoutMarks(raw, (x) => linkedName(c.doc, x)) === said ? raw : said
 }
 
@@ -132,8 +134,8 @@ export const notes = [
     run: async (c, i) => {
       const n = await note(c, i.id, 'write')
       if ('p' in n) {
-        setProp(c.doc, c.user, n.t, i.id, 'value', i.text.trim())
-        return own(c, i.id, n.p)
+        setProp(c.doc, c.user, n.t, n.entry, 'value', i.text.trim())
+        return own(c, n.entry, n.p)
       }
       await c.library.write(n.m.id, i.text.trim())
       return described(c, n.m)
@@ -154,7 +156,7 @@ export const notes = [
     run: async (c, i) => {
       const n = await note(c, i.id, 'delete')
       if ('p' in n) {
-        removeProp(c.doc, c.user, n.t, i.id)
+        removeProp(c.doc, c.user, n.t, n.entry)
         return { id: i.id, removed: true }
       }
       const { m } = n, { on, mark } = m.props.comment!

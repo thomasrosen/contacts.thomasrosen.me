@@ -88,6 +88,8 @@ export const ownerOf = (area: string) => (area.startsWith('own-') ? area.slice(4
  * areas was moved into it for them (move.ts). It is called like anybody's own area then.
  */
 export const OF = 'of'
+/** The key in the root of an area that is deleted: the area everything went to (all.ts). */
+export const INTO = 'into'
 
 /**
  * The area that is somebody's own, where what is only theirs goes: the one made for them (`has`: it is there).

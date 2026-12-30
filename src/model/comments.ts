@@ -1,5 +1,5 @@
 import type * as Y from 'yjs'
-import { resolveWho } from './ops'
+import { getThing, resolveWho, sameEntry } from './ops'
 import { turnBy, turnOf, turnSpot, type CommentSpot, type Media } from './media'
 import { library, mediaOf, patchMedia } from './mediaStore'
 import { addText, openText, setText, writtenText } from './mediaText'
@@ -32,7 +32,7 @@ export function commentsOn(on: string, prop?: string, doc?: Y.Doc): Comment[] {
   // also those on somebody who was merged into this one
   const merged = doc ? [...known.by.keys()].filter((k) => k !== on && resolveWho(doc, k) === on) : []
   return [on, ...merged].flatMap((k) => known!.by.get(k) ?? [])
-    .filter((m) => prop === undefined || m.props.comment!.prop === prop)
+    .filter((m) => prop === undefined || (m.props.comment!.prop !== undefined && sameEntry(doc && getThing(doc, m.props.comment!.on), m.props.comment!.prop, prop)))
     .map((m) => ({ m, at: turned(m.props.comment!), text: writtenText(m.id) ?? '' }))
     .sort((a, b) => order(a.at, b.at) || a.m.createdAt - b.m.createdAt)
 }

@@ -16,7 +16,9 @@ import { docTitle } from '@/model/documents'
 import { mediaOf, patchMedia } from '@/model/mediaStore'
 import { addThingToArea, areasOf, countByKind, displayName, getThing, liveThings } from '@/model/ops'
 import { KIND } from '@/model/schema'
+import type { AllWay } from '@/model/areas/all'
 import { useAccounts } from './Accounts'
+import { AreaAll, AreaAllRows, allTitle } from './AreaAll'
 import { RightIcon } from './AreaLine'
 import { AreaSign } from './AreaSign'
 import { Notice } from './Notice'
@@ -166,7 +168,7 @@ function NewArea({ add = [], files = [], onDone }: { /** things that go into it 
   )
 }
 
-function AreaPage({ id, onClose }: { id: string; onClose: () => void }) {
+function AreaPage({ id, onAll, onClose }: { id: string; onAll: (way: AllWay) => void; onClose: () => void }) {
   const { doc, user } = useApp(), [why, setWhy] = useState('')
   useDocVersion(doc)
   const a = areaInfo(doc, id), moderates = a.right === 'moderate', count = liveThings(doc).filter(([, t]) => areasOf(t).includes(id)).length
@@ -191,6 +193,7 @@ function AreaPage({ id, onClose }: { id: string; onClose: () => void }) {
       {!!viewerOf(doc)?.admin && !a.members.some((m) => m.person === user) && <Notice className="mx-3 mb-4">{tr('areas.admin-here')}</Notice>}
       <Members members={a.members} give={moderates ? give : undefined} />
       {why && <p role="alert" className="mx-6 mb-4 text-sm text-destructive">{why}</p>}
+      <AreaAllRows id={id} onOpen={onAll} />
       <RolesAbout onOpen={onClose} />
       <div className="mx-3 mb-4">
         <CopyRow label={tr('areas.id')} value={id} />
@@ -251,13 +254,16 @@ function AreaList({ onOpen }: { onOpen: (page: string) => void }) {
 export function Areas({ page, add, files, onPage: open = go, onClose = close }: { page?: string; /** what a new area gets right away */ add?: string[]; /** and which photos and files */ files?: string[]; onPage?: (page?: string) => void; onClose?: () => void }) {
   const { doc, user } = useApp()
   useDocVersion(doc)
-  const area = page && page !== 'new' ? areaInfo(doc, page) : undefined
+  // "familie/move": what is done with everything in an area is a page behind the one of the area
+  const [at, way] = (page?.split('/') ?? []) as [string?, AllWay?], area = at && at !== 'new' ? areaInfo(doc, at) : undefined
+  const [said, setSaid] = useState('')
+  const go = (to?: string) => (setSaid(''), open(to))
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <SheetHeader
         left={
           page ? (
-            <RoundButton title={tr('common.back')} onClick={() => open()}>
+            <RoundButton title={tr('common.back')} onClick={() => go(way && at)}>
               <ChevronLeft />
             </RoundButton>
           ) : (
@@ -266,11 +272,20 @@ export function Areas({ page, add, files, onPage: open = go, onClose = close }: 
             </RoundButton>
           )
         }
-        title={area ? areaName(doc, area, user) : page === 'new' ? tr('areas.add') : tr('areas.title')}
+        title={way ? allTitle(way) : area ? areaName(doc, area, user) : page === 'new' ? tr('areas.add') : tr('areas.title')}
         right={!page && <HelpButton id="areas" onOpen={onClose} />}
       />
       <div key={page} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2">
-        {area ? <AreaPage id={area.id} onClose={onClose} /> : page === 'new' ? <NewArea add={add} files={files} onDone={open} /> : <AreaList onOpen={open} />}
+        {said && <p role="status" className="mx-3 mb-4 rounded-xl bg-primary/10 p-3 text-sm">{said}</p>}
+        {area && way ? (
+          <AreaAll id={area.id} way={way} onNew={() => go('new')} onDone={(what) => (open(way === 'delete' ? undefined : area.id), setSaid(what))} />
+        ) : area ? (
+          <AreaPage id={area.id} onAll={(w) => go(`${area.id}/${w}`)} onClose={onClose} />
+        ) : page === 'new' ? (
+          <NewArea add={add} files={files} onDone={go} />
+        ) : (
+          <AreaList onOpen={go} />
+        )}
       </div>
     </div>
   )

@@ -1,5 +1,6 @@
 import * as Y from 'yjs'
 import { isId } from '../model/ids'
+import { groupOf } from '../model/areas/copies'
 import { getThing, isDeleted, liveThings, propsOf, propValue, removeProp, setProp } from '../model/ops'
 import { type HistoryItem, type YProp, type YThing } from '../model/schema'
 import type { Media } from '../model/media'
@@ -48,27 +49,35 @@ export function matchNotes(doc: Y.Doc, host: NoteHost) {
     sql.exec('INSERT OR REPLACE INTO media_notes (id, thing, text, seq, live) VALUES (?, ?, ?, ?, ?)', id, thing, text, seq, live ? 1 : 0)
   }
   /** Both say the same now; here without the signs of mentions (`@{ID}`), which only the document has. */
-  const same = (id: string, on: string, t: YThing, by: string) => {
-    const text = host.read(id), p = propsOf(t, 'note').find(([x]) => x === id)?.[1]
-    if (p && propValue(p) !== text) setProp(doc, by, t, id, 'value', text)
+  const same = (id: string, on: string, t: YThing, by: string, entry = id) => {
+    const text = host.read(id), p = propsOf(t, 'note').find(([x]) => x === entry)?.[1]
+    if (p && propValue(p) !== text) setProp(doc, by, t, entry, 'value', text)
     keep(id, on, text, true)
   }
-  const found = new Map<string, { on: string; t: YThing; p: YProp }>()
-  for (const [on, t] of liveThings(doc)) for (const [id, p] of propsOf(t, 'note')) if (isId(id)) found.set(id, { on, t, p })
+  // by the id of their document: a note that moved into another area is an entry with an id of its own there, and
+  // goes on with the document it had (`noteId` in src/model/notes.ts says the same on the devices)
+  const found = new Map<string, { on: string; t: YThing; p: YProp; entry: string }>()
+  for (const [on, t] of liveThings(doc)) {
+    const notes = propsOf(t, 'note'), ids = new Set(notes.map(([id]) => id))
+    for (const [entry, p] of notes) {
+      const first = groupOf(entry, p), id = first !== entry && !media.has(entry) && media.has(first) && !ids.has(first) && !found.has(first) ? first : entry
+      if (isId(id)) found.set(id, { on, t, p, entry })
+    }
+  }
 
-  for (const [id, { on, t, p }] of found) {
+  for (const [id, { on, t, p, entry }] of found) {
     const k = known.get(id), said = propValue(p), by = str(p.get('updatedBy')) || str(p.get('createdBy')), at = Number(p.get('updatedAt')) || Date.now()
     let m = media.get(id)
     if (!m) {
       if (!said.trim()) continue
       host.create(id, on, said, { by: str(p.get('createdBy')), at: Number(p.get('createdAt')) || at, changedBy: by, changedAt: at, before: (p.get('history') as Y.Array<HistoryItem> | undefined)?.toArray() ?? [] })
-      same(id, on, t, by)
+      same(id, on, t, by, entry)
       continue
     }
     if (m.deletedAt) {
       if (k?.live) {
         // the document was put into the trash
-        removeProp(doc, m.updatedBy, t, id)
+        removeProp(doc, m.updatedBy, t, entry)
         keep(id, on, said, false)
         continue
       }
@@ -79,7 +88,7 @@ export function matchNotes(doc: Y.Doc, host: NoteHost) {
     if (k && k.text === said && k.seq === host.seqOf(id)) {
       keep(id, on, said, true)
       if (!said.trim() && Date.now() - Math.max(m.updatedAt, at) > EMPTY_TIME) {
-        removeProp(doc, by, t, id)
+        removeProp(doc, by, t, entry)
         host.change(id, (x) => ({ ...x, deletedAt: Date.now() }))
         keep(id, on, said, false)
       }
@@ -91,10 +100,10 @@ export function matchNotes(doc: Y.Doc, host: NoteHost) {
       else {
         if (said.trim() && k && said !== k.text) host.remember(id, said, by, at)
         m = host.all().find((x) => x.id === id) ?? m
-        setProp(doc, m.updatedBy || by, t, id, 'value', text)
+        setProp(doc, m.updatedBy || by, t, entry, 'value', text)
       }
     }
-    same(id, on, t, by)
+    same(id, on, t, by, entry)
   }
 
   for (const k of known.values()) {
@@ -102,18 +111,19 @@ export function matchNotes(doc: Y.Doc, host: NoteHost) {
     const t = getThing(doc, k.thing), m = media.get(k.id)
     // with a person in the trash everything stays as it is, for when they come back
     if (!t || isDeleted(t) || !m) continue
-    const p = (t.get('props') as Y.Map<YProp> | undefined)?.get(k.id)
+    // it may have been in another area than at first when it was deleted: the last one counts
+    const [entry, p] = [...((t.get('props') as Y.Map<YProp> | undefined) ?? [])].filter(([x, q]) => groupOf(x, q) === k.id || x === k.id).sort((a, b) => (Number(b[1].get('deletedAt')) || 0) - (Number(a[1].get('deletedAt')) || 0))[0] ?? []
     if (k.live) {
       if (!m.deletedAt) host.change(k.id, (x) => ({ ...x, deletedAt: Date.now(), updatedAt: Date.now(), updatedBy: str(p?.get('deletedBy')) || x.updatedBy }))
       keep(k.id, k.thing, k.text, false)
-    } else if (!m.deletedAt && p?.get('deletedAt')) {
+    } else if (!m.deletedAt && entry && p?.get('deletedAt')) {
       // the document was taken out of the trash
       const text = host.read(k.id)
       doc.transact(() => {
         p.delete('deletedAt')
         p.delete('deletedBy')
       })
-      setProp(doc, m.updatedBy, t, k.id, 'value', text)
+      setProp(doc, m.updatedBy, t, entry, 'value', text)
       keep(k.id, k.thing, text, true)
     }
   }

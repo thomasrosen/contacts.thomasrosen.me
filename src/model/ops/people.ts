@@ -6,7 +6,7 @@ import { orgLinksOf, memoDoc, type Link } from './links'
 import { handleOf } from './profiles'
 import { parsePartialDate, knownParts, formatApproxDate, parseApprox, periodSortKey, comparePeriods } from '../period'
 import { KIND, getRoots, type YThing, type YProp } from '../schema'
-import { propsOf, propValue, getThing, propById, addProp, setProp, displayName, val, dateVal, liveThings, kindOf } from './things'
+import { propsOf, propValue, getThing, propById, addProp, setProp, displayName, val, dateVal, liveThings, kindOf, sameEntry } from './things'
 
 // ---------------------------------------------------------------- nicknames somebody goes by
 
@@ -22,7 +22,7 @@ export const sameNick = (a: string, b: string) => a.trim().toLowerCase() === b.t
  */
 export function nickOf(doc: Y.Doc, who: string, as: string | undefined): Nick | undefined {
   if (!as) return
-  const all = nicknamesOf(getThing(doc, resolveWho(doc, who))), own = all.find((n) => n.id === as)
+  const there = getThing(doc, resolveWho(doc, who)), all = nicknamesOf(there), own = all.find((n) => sameEntry(there, n.id, as))
   if (own) return own
   const from = getThing(doc, who), old = from && propById(from, as)
   const name = old ? propValue(old).trim() : isId(as) ? '' : as

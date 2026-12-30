@@ -5,7 +5,7 @@ import { uid } from '../ids'
 import { docIndex } from './links'
 import { handleOf } from './profiles'
 import { mayWrite, viewerOf } from '../areas/rights'
-import { addEntryToArea, areasOfEntry, copiesOf, copiesToChange, copiesToTakeOut, hasCopies, mayLeaveArea, mayTakeOutOf, mirrorCopies, OF, oneOfEach, takeEntryOutOfArea } from '../areas/copies'
+import { addEntryToArea, areasOfEntry, copiesOf, copiesToChange, copiesToTakeOut, groupOf, hasCopies, liveEntry, mayLeaveArea, mayTakeOutOf, mirrorCopies, OF, oneOfEach, sameEntry, takeEntryOutOfArea } from '../areas/copies'
 import { areaOfEntry, intoArea, intoAreas, onRouted, routed, workingAreas } from '../areas/route'
 import { checkTakeOutThing, mayTakeOut, NotYours } from '../areas/takeOut'
 import { getRoots, KIND, type YThing, type YProp, type HistoryItem } from '../schema'
@@ -317,7 +317,7 @@ export function removeProp(doc: Y.Doc, user: string, t: YThing, propId: string) 
 
 // ---------------------------------------------------------------- areas of entries and of whole objects
 
-export { areasOfEntry, mayLeaveArea, mayTakeOutOf }
+export { areasOfEntry, liveEntry, mayLeaveArea, mayTakeOutOf, sameEntry }
 /** Puts an entry into a further area, where it then stands as well. */
 const NAMES = ['givenName', 'familyName', 'additionalName', 'nickname', 'name']
 /** The areas the name of a thing lies in: there it is somebody, elsewhere only an entry without a name. Without a name: all its areas. */
@@ -369,12 +369,13 @@ export function historyOf(p: YProp): HistoryItem[] {
     .reverse()
 }
 
-/** Props of a key that were deleted (newest first), to show in a field's history. */
+/** Props of a key that were deleted (newest first), to show in a field's history. One that only left an area is still there, and one that was in several is one. */
 export function deletedPropsOf(t: YThing | undefined, key: string): [string, YProp][] {
-  const m = t?.get('props') as Y.Map<YProp> | undefined
+  const m = t?.get('props') as Y.Map<YProp> | undefined, known = new Set<string>()
   return [...(m?.entries() ?? [])]
-    .filter(([, p]) => p.get('deletedAt') && p.get('key') === key)
+    .filter(([id, p]) => p.get('deletedAt') && p.get('key') === key && !liveEntry(t, id))
     .sort((a, b) => (b[1].get('deletedAt') as number) - (a[1].get('deletedAt') as number))
+    .filter(([id, p]) => !known.has(groupOf(id, p)) && known.add(groupOf(id, p)))
 }
 
 // ---------------------------------------------------------------- labels (address-book wide suggestions)

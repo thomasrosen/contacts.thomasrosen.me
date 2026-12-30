@@ -400,7 +400,7 @@ export function patchMedia(id: string, change: MediaPatch, quiet = false) {
   const now = Date.now()
   // typing: the last change of the same fields that was not sent yet is replaced
   const last = ops[ops.length - 1]
-  const same = last?.kind === 'patch' && last.id === id && last !== sending && !patch.links && !last.body.links && patch.deleted === undefined && last.body.deleted === undefined && !patch.name && !last.body.name
+  const same = last?.kind === 'patch' && last.id === id && last !== sending && !patch.links && !last.body.links && !patch.areas && !last.body.areas && patch.deleted === undefined && last.body.deleted === undefined && !patch.name && !last.body.name
   const op: Op = same ? { ...last, body: { ...patch, props: { ...last.body.props, ...patch.props } } } : { n: nextOp(), id, kind: 'patch', body: patch }
   ops = same ? [...ops.slice(0, -1), op] : [...ops, op]
   entries.set(id, applyPatch(m, patch, now))

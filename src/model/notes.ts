@@ -3,7 +3,8 @@ import type { Fact } from './facts'
 import { factPages, factSource } from './factText'
 import { mediaOf } from './mediaStore'
 import { addText, setText, writtenText } from './mediaText'
-import { addProp, propValue, thingIdOf, uid } from './ops'
+import { OF } from './areas/copies'
+import { addProp, liveEntry, propValue, thingIdOf, uid } from './ops'
 import type { YProp, YThing } from './schema'
 
 /*
@@ -11,16 +12,24 @@ import type { YProp, YThing } from './schema'
  * has at the person, event, place or connection it is on.
  */
 
+/**
+ * The id of a note's document: its own, or that of the entry it was copied from into another area, once that
+ * one is gone (or is not for whoever looks). The server sees it the same way (src/server/notes.ts).
+ */
+export function noteId(propId: string, prop: YProp | undefined): string {
+  const of = prop?.get(OF) as string | undefined
+  return !of || mediaOf(propId) || !mediaOf(of)?.props.noteOf || liveEntry((prop?._item?.parent as YProp | undefined)?._item?.parent as YThing | undefined, of) === of ? propId : of
+}
 /** What a note says, with its signs; the address book hears a moment later what is written in its document. */
 export const noteText = (propId: string, prop: YProp | undefined) => {
-  const written = mediaOf(propId)?.props.noteOf ? writtenText(propId) : undefined
+  const id = noteId(propId, prop), written = mediaOf(id)?.props.noteOf ? writtenText(id) : undefined
   return written === undefined ? (prop ? propValue(prop) : '') : written
 }
 /** The document of a note; made if the server did not do it yet. Gives its id. */
 export async function noteDocument(user: string, t: YThing, propId: string, prop: YProp): Promise<string> {
-  const on = thingIdOf(t)
-  if (on && !mediaOf(propId)) await addText({ id: propId, name: 'Notiz.md', text: propValue(prop), by: (prop.get('createdBy') as string) || user, props: { noteOf: on } })
-  return propId
+  const on = thingIdOf(t), id = noteId(propId, prop)
+  if (on && !mediaOf(id)) await addText({ id, name: 'Notiz.md', text: propValue(prop), by: (prop.get('createdBy') as string) || user, props: { noteOf: on } })
+  return id
 }
 /** The document of a fact, made if the server did not do it yet (src/server/facts.ts). Gives its id. */
 export async function factDocument(doc: Y.Doc, user: string, f: Fact): Promise<string> {

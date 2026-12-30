@@ -1,5 +1,5 @@
 import * as Y from 'yjs'
-import { homeArea, mayWrite, viewerOf } from './rights'
+import { homeArea, mayWrite, standsFor, viewerOf } from './rights'
 import { certOf, CLIENTS, OBJECTS, scopeOfRoot, SHELL } from './scope'
 
 /*
@@ -55,9 +55,9 @@ export const isRouted = (doc: Y.Doc) => routes.has(doc)
  * there, else their own.
  */
 export function workingAreas(doc: Y.Doc): string[] {
-  // what was chosen once may not be theirs to write in any more
-  const chosen = routed(doc).working?.filter((a) => mayWrite(doc, a))
-  return chosen?.length ? chosen : [homeArea(doc)]
+  // what was chosen once may be deleted by now, or not theirs to write in any more
+  const chosen = [...new Set(routed(doc).working?.map((a) => standsFor(doc, a)))].filter((a) => mayWrite(doc, a))
+  return chosen.length ? chosen : [homeArea(doc)]
 }
 /** The first of them: where a write goes that can only be in one. */
 export const workingArea = (doc: Y.Doc) => workingAreas(doc)[0]

@@ -3,10 +3,11 @@ import type * as Y from 'yjs'
 import { create } from 'zustand'
 import type { BookProvider } from '@/browser/provider'
 import type { Accounts } from '@/model/account'
+import { bringLate, filesToGo, lateWays } from '@/model/areas/all'
 import { ownArea } from '@/model/areas/files'
 import { ensureOwnArea } from '@/model/areas/list'
 import { ownAreaId } from '@/model/areas/scope'
-import { library, useMediaVersion } from '@/model/mediaStore'
+import { library, patchMedia, useMediaVersion } from '@/model/mediaStore'
 import { areaIds, viewAs } from '@/model/areas/rights'
 import { workIn, workingAreas } from '@/model/areas/route'
 import type { Refusal } from '@/model/areas/takeOut'
@@ -67,6 +68,27 @@ export function useViewer(doc: Y.Doc, user: string, provider: BookProvider): str
     provider.on('sync', go)
     return () => provider.off('sync', go)
   }, [doc, provider, user, who.known, who.admin])
+  // what a device wrote into an area it did not know was deleted goes after the rest, a moment after it arrives
+  useEffect(() => {
+    if (!user || !who.known) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const go = () => {
+      timer = undefined
+      if (!provider.synced) return
+      const { live, trash, comments } = library()
+      for (const [from, to] of lateWays(doc)) for (const [m, areas] of filesToGo(doc, [...live, ...trash, ...comments], 'move', from, to)) patchMedia(m.id, { by: user, areas }, true)
+      bringLate(doc, user)
+    }
+    const soon = () => void (timer ??= setTimeout(go, 3000))
+    soon()
+    provider.on('sync', soon)
+    doc.on('update', soon)
+    return () => {
+      clearTimeout(timer)
+      provider.off('sync', soon)
+      doc.off('update', soon)
+    }
+  }, [doc, provider, user, who.known])
   // a server may have put files into somebody's own area before there is one (what turns up in the folder of an
   // archive goes there): it is made as soon as such a file is seen, so that it has a name and can be chosen
   const media = useMediaVersion()

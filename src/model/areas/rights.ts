@@ -1,5 +1,5 @@
 import type * as Y from 'yjs'
-import { areaRoot, atLeast, isAreaId, isRight, MAIN, MEMBER, type Right } from './scope'
+import { areaRoot, atLeast, INTO, isAreaId, isRight, MAIN, MEMBER, type Right } from './scope'
 
 /*
  * Who looks at a document, and what they may do in which area. The page says who is signed in (`viewAs`), the
@@ -18,8 +18,11 @@ export function viewAs(doc: Y.Doc, viewer: Viewer | undefined) {
 }
 export const viewerOf = (doc: Y.Doc) => viewers.get(doc)
 
-/** The ids of all areas this document knows somebody in. */
-export function areaIds(doc: Y.Doc): string[] {
+/** The ids of all areas this document knows somebody in, without the deleted ones. */
+export const areaIds = (doc: Y.Doc): string[] => knownAreas(doc).filter((a) => standsFor(doc, a) === a)
+/** Those that were deleted: nobody is offered them any more, only what arrives late can still be in them. */
+export const deletedAreas = (doc: Y.Doc): string[] => knownAreas(doc).filter((a) => standsFor(doc, a) !== a)
+function knownAreas(doc: Y.Doc): string[] {
   const out: string[] = []
   for (const [name, root] of doc.share) {
     if (!name.startsWith('area/') || !isAreaId(name.slice(5))) continue
@@ -27,6 +30,20 @@ export function areaIds(doc: Y.Doc): string[] {
     if ((root as Y.AbstractType<unknown>)._map.size) out.push(name.slice(5))
   }
   return out.sort()
+}
+
+/**
+ * The area that took over everything from a deleted one, also over several deleted ones; any other area is
+ * itself. Two people can delete two areas into each other at the same time: then one of them stays.
+ */
+export function standsFor(doc: Y.Doc, area: string): string {
+  const way = [area]
+  for (;;) {
+    const next = areaMap(doc, way[way.length - 1]).get(INTO)
+    if (!isAreaId(next)) return way[way.length - 1]
+    if (way.includes(next)) return way.slice(way.indexOf(next)).sort()[0]
+    way.push(next)
+  }
 }
 
 export const areaMap = (doc: Y.Doc, area: string) => doc.getMap<unknown>(areaRoot(area))
@@ -41,7 +58,8 @@ export function rightIn(doc: Y.Doc, area: string, viewer = viewerOf(doc)): Right
   if (!viewer || viewer.admin) return 'moderate'
   return givenIn(doc, area, viewer.user)
 }
-export const mayWrite = (doc: Y.Doc, area: string) => atLeast(rightIn(doc, area), 'write')
+/** Whether they may put something into it: into a deleted one nobody may. */
+export const mayWrite = (doc: Y.Doc, area: string) => atLeast(rightIn(doc, area), 'write') && standsFor(doc, area) === area
 
 /**
  * The area whose labels, names in other languages, core members and notifications somebody has: `MAIN` for
