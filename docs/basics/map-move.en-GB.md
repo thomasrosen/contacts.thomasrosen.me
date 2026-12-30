@@ -7,8 +7,8 @@ see: places, select, map-sheets
 
 | You want to | Trackpad | Mouse | Phone |
 | --- | --- | --- | --- |
-| move | two fingers, or drag | drag | one finger |
-| zoom | two fingers apart, or Shift and two fingers up and down | wheel | two fingers apart |
+| move | drag | drag | one finger |
+| zoom | two fingers up and down, or apart | wheel | two fingers apart |
 | turn | turn two fingers | Option (Alt) and drag sideways | turn two fingers |
 | tilt (3D) | Option (Alt) and two fingers up and down | Option (Alt) and drag up | two fingers up |
 | select | Shift and drag | the same | press and hold |

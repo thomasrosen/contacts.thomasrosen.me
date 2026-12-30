@@ -2,8 +2,8 @@ import type { Map as MLMap } from 'maplibre-gl'
 import type { Desktop } from '@/desktop/bridge'
 
 /*
- * What a trackpad does on the big map, as in Apple Maps: two fingers move it, a pinch zooms, turning them turns the
- * map around the pointer. With Alt two fingers turn and tilt it, with Shift they zoom. A mouse wheel zooms, as MapLibre does it.
+ * What a trackpad does on the big map: scrolling with two fingers zooms, like a mouse wheel, and so does a pinch. Turning
+ * them turns the map around the pointer, with Alt they turn and tilt it. A drag moves it, and a mouse wheel is MapLibre's.
  *
  * Browsers tell differently of a trackpad: Safari has events of its own for a pinch and for turning. All others send a
  * wheel with Ctrl for a pinch and nothing at all for turning; in the app for the Mac its window tells of it instead
@@ -30,7 +30,7 @@ export function isMouseWheel(e: Wheel) {
 const SLACK = 4
 /** How far two fingers with Alt turn and tilt, in degrees for each px. */
 const TURN = 0.4, TILT = 0.3
-/** How far a pinch, and two fingers with Shift, zoom for each px. */
+/** How far a pinch, and scrolling with two fingers, zoom for each px. */
 const PINCH = 0.01 / Math.LN2, ZOOM = 0.005 / Math.LN2
 /** So long after the last movement it is over, in ms. */
 const OVER = 160
@@ -41,22 +41,22 @@ export const goesOn = (e: object) => 'goesOn' in e
 export function mapGestures(map: MLMap, el: HTMLElement, desktop?: Desktop) {
   const canvas = map.getCanvas()
   /** what came since the last frame */
-  let sum = { x: 0, y: 0, zoom: 0, turn: 0, tilt: 0 }, at = { x: 0, y: 0 }
+  let sum = { zoom: 0, turn: 0, tilt: 0 }, at = { x: 0, y: 0 }
   /** turned around the middle, as with Alt and a drag */
   let orbits = false
   let frame = 0, over: ReturnType<typeof setTimeout> | undefined
 
   const draw = () => {
     frame = 0
-    const { x, y, zoom, turn, tilt } = sum
-    sum = { x: 0, y: 0, zoom: 0, turn: 0, tilt: 0 }
+    const { zoom, turn, tilt } = sum
+    sum = { zoom: 0, turn: 0, tilt: 0 }
     const data = { goesOn: true }
     // what is below the pointer stays there; for a pointer in the sky it is the middle
     const under = map.unproject([at.x, at.y]), there = map.project(under), middle = map.getCenter()
     const holds = !orbits && Math.hypot(there.x - at.x, there.y - at.y) < 2
     const anchor = holds ? under : middle, spot = holds ? at : map.project(middle)
     if (turn || tilt) map.jumpTo({ bearing: map.getBearing() + turn, pitch: Math.min(map.getMaxPitch(), Math.max(map.getMinPitch(), map.getPitch() + tilt)) }, data)
-    if (holds || x || y || zoom) map.jumpTo(map.calculateAnchoredCameraOptions({ anchorLocation: anchor, anchorScreenPoint: [spot.x + x, spot.y + y], zoom: Math.min(map.getMaxZoom(), Math.max(map.getMinZoom(), map.getZoom() + zoom)) }), data)
+    if (holds || zoom) map.jumpTo(map.calculateAnchoredCameraOptions({ anchorLocation: anchor, anchorScreenPoint: [spot.x, spot.y], zoom: Math.min(map.getMaxZoom(), Math.max(map.getMinZoom(), map.getZoom() + zoom)) }), data)
   }
   const end = () => {
     clearTimeout(over)
@@ -92,8 +92,6 @@ export function mapGestures(map: MLMap, el: HTMLElement, desktop?: Desktop) {
     if (was) map.snapToNorth({ duration: 300 })
   }
 
-  /** What two fingers do. Letting go of the key does not change it while the map still glides. */
-  let does: 'move' | 'orbit' | 'zoom' = 'move'
   const wheel = (e: WheelEvent) => {
     // the wheel of a mouse, and ⌘ with anything, zoom as MapLibre does it; what began on a trackpad goes on there.
     // With Shift a Mac says of a wheel that it went sideways, which MapLibre leaves alone
@@ -101,15 +99,11 @@ export function mapGestures(map: MLMap, el: HTMLElement, desktop?: Desktop) {
     e.preventDefault()
     e.stopPropagation()
     const { deltaX: x, deltaY: y, clientX, clientY } = e
-    if (e.ctrlKey) does = 'move'
-    else if (e.altKey) does = 'orbit'
-    else if (e.shiftKey) does = 'zoom'
-    else if (!over) does = 'move'
-    orbits = does === 'orbit'
+    // letting go of Alt does not make it zoom while the map still glides
+    orbits = !e.ctrlKey && (e.altKey || (orbits && !!over && !e.shiftKey))
     if (e.ctrlKey) move({ zoom: -y * PINCH }, clientX, clientY)
-    else if (does === 'zoom') move({ zoom: -(Math.abs(x) > 2 * Math.abs(y) ? x : y) * ZOOM }, clientX, clientY)
     else if (orbits) move({ turn: -x * TURN, tilt: y * TILT }, clientX, clientY)
-    else move({ x: -x, y: -y }, clientX, clientY)
+    else move({ zoom: -(e.shiftKey && Math.abs(x) > 2 * Math.abs(y) ? x : y) * ZOOM }, clientX, clientY)
   }
 
   // ---- Safari; for fingers on a screen it sends these too

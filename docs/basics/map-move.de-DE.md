@@ -7,8 +7,8 @@ see: places, select, map-sheets
 
 | Du willst | Trackpad | Maus | Handy |
 | --- | --- | --- | --- |
-| schieben | zwei Finger, oder ziehen | ziehen | ein Finger |
-| zoomen | zwei Finger auseinander, oder Umschalttaste und zwei Finger auf und ab | Rad | zwei Finger auseinander |
+| schieben | ziehen | ziehen | ein Finger |
+| zoomen | zwei Finger auf und ab, oder auseinander | Rad | zwei Finger auseinander |
 | drehen | zwei Finger drehen | Wahltaste (Alt) und zur Seite ziehen | zwei Finger drehen |
 | kippen (3D) | Wahltaste (Alt) und zwei Finger auf und ab | Wahltaste (Alt) und nach oben ziehen | zwei Finger nach oben |
 | auswählen | Umschalttaste und ziehen | ebenso | lange drücken |

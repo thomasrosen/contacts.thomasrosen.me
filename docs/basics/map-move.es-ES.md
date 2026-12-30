@@ -7,8 +7,8 @@ see: places, select, map-sheets
 
 | Quieres | Trackpad | Ratón | Móvil |
 | --- | --- | --- | --- |
-| mover | dos dedos, o arrastrar | arrastrar | un dedo |
-| ampliar | separar dos dedos, o Mayúsculas y dos dedos arriba y abajo | rueda | separar dos dedos |
+| mover | arrastrar | arrastrar | un dedo |
+| ampliar | dos dedos arriba y abajo, o separarlos | rueda | separar dos dedos |
 | girar | girar dos dedos | Opción (Alt) y arrastrar a un lado | girar dos dedos |
 | inclinar (3D) | Opción (Alt) y dos dedos arriba y abajo | Opción (Alt) y arrastrar hacia arriba | dos dedos hacia arriba |
 | seleccionar | Mayúsculas y arrastrar | igual | mantener pulsado |
