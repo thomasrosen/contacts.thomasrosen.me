@@ -10,7 +10,7 @@ Vše, co je zapsáno, leží v nějaké oblasti: každé jméno, každé telefon
 
 - Vše, co existovalo před oblastmi, je ve vlastní oblasti osoby, která adresář založila. Ostatní zase něco uvidí, až je někdo přidá tam nebo do jiné oblasti.
 - Vlastní oblast vznikne také tomu, kdo nemoderuje žádnou jinou, pro to, co zatím nemá vidět nikdo další. Zpočátku je šedá.
-- Oblast bez názvu se jmenuje podle všech, kdo ji moderují nebo upravují: „Oblast: Anna Becker a Max Beispiel“. Mění se to samo. Kdo jen čte, uveden není.
+- Oblast bez názvu se jmenuje podle křestních jmen všech, kdo ji moderují nebo upravují: „Oblast: Anna a Max“. Mění se to samo. Kdo jen čte, uveden není.
 - Další si každý vytvoří sám: Nastavení > „Oblasti“ > „Přidat oblast“. Název, barvu a kdo do ní patří, zadáš hned. Název může být ve více jazycích, barva může být i vlastní. Dole v oblasti je její ID.
 
 Každá osoba existuje jen jednou. Kdo o ní ale nevidí žádný záznam, nenajde ji v žádném seznamu.

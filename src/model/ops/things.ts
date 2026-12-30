@@ -410,6 +410,8 @@ export function displayName(t: YThing | undefined): string {
   if (name === undefined) ix.names.set(t, (name = computeDisplayName(t)))
   return name
 }
+/** First name, or whatever there is. */
+export const shortName = (doc: Y.Doc, id: string) => val(getThing(doc, id), 'givenName').trim() || displayName(getThing(doc, id))
 
 /**
  * The date with a certain label ("Geburtstag", "Gegründet"): dates of people and organisations
