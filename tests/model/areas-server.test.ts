@@ -9,7 +9,7 @@ import { toAreas } from '@/model/areas/move'
 import { areaName } from '@/model/areaNames'
 import { viewAs } from '@/model/areas/rights'
 import { intoArea } from '@/model/areas/route'
-import { MAIN, ownAreaId } from '@/model/areas/scope'
+import { MAIN, membersOf, ownAreaId } from '@/model/areas/scope'
 import { addProp, createThing, displayName, getThing, isDeleted, propsOf, removeProp } from '@/model/ops'
 import { getRoots, KIND } from '@/model/schema'
 import { Access, signIn, signUp, type Kept, type SessionStore } from '@/model/session'
@@ -154,7 +154,7 @@ test('at the first start with this version everything moves into one area, once,
   expect(count('backups')).toBeGreaterThanOrEqual(1)
   expect(kept.sql.exec<{ value: string }>(`SELECT value FROM meta WHERE key = 'format'`).toArray()[0].value).toBe('2')
   const scopes = () => kept.sql.exec<{ scope: string }>('SELECT DISTINCT scope FROM parts UNION SELECT DISTINCT scope FROM waiting').toArray().map((r) => r.scope).sort()
-  expect(scopes()).toEqual(['*', 'main', 'main!'])
+  expect(scopes()).toEqual(['*', MAIN, membersOf(MAIN)])
   const mine = await ada.device()
   expect(mine.names()).toEqual(['Ada Stern', 'Clara Becker', 'Max Beispiel', 'Stadtchor'])
   // it is the super admin's own area now
@@ -266,7 +266,7 @@ test('who has no right in an area gets the shells and nothing in them; with a ri
   // what he writes as a reader is not taken, and he is told
   addProp(his.doc, 'max', getThing(his.doc, 'ada')!, 'note', { value: 'von Max' })
   await settled()
-  expect(his.told).toContainEqual({ refused: ['main'] })
+  expect(his.told).toContainEqual({ refused: [MAIN] })
   expect(propsOf(getThing(hers.doc, 'ada')).some(([, p]) => p.get('value') === 'von Max')).toBe(false)
 
   // with the right to write, from a device that begins anew

@@ -3,6 +3,7 @@ import { Bell, HardDrive, Heart, MapPin, Star } from '@/components/icons'
 import type { ServerRow } from '@/components/ServerList'
 import { ThingAvatar } from '@/components/ThingAvatar'
 import { helpOf } from '@/help'
+import { MAIN } from '@/model/areas/scope'
 import { liveFacts } from '@/model/facts'
 import { PERSON_FIELDS } from '@/model/fields'
 import { eventOf } from '@/model/events'
@@ -206,11 +207,11 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'Notice#Notice': () => ({ children: 'Ende liegt vor dem Beginn.' }),
   'Areas#Areas': () => ({ page: 'familie' }),
   'Areas#AreasDialog': null,
-  'AreaPicker#AreaPicker': () => ({ areas: ['main', 'familie'], add: () => {}, takeOut: () => {}, mayTakeOut: () => true }),
+  'AreaPicker#AreaPicker': () => ({ areas: [MAIN, 'familie'], add: () => {}, takeOut: () => {}, mayTakeOut: () => true }),
   'AreaPicker#EntryAreas': (s) => ({ prop: propsOf(getThing(s.sync.doc, 'mira'), 'tel')[0][1] }),
   'AreaPicker#ThingAreas': (s) => ({ thing: getThing(s.sync.doc, 'mira') }),
-  'AreaPicker#MediaAreas': () => ({ media: { ...mediaOf('photo-1')!, props: { ...mediaOf('photo-1')!.props, areas: ['main', 'familie'] } } }),
-  'AreaPicker#AreaTicks': () => ({ value: ['main', 'familie'], onChange: () => {} }),
+  'AreaPicker#MediaAreas': () => ({ media: { ...mediaOf('photo-1')!, props: { ...mediaOf('photo-1')!.props, areas: [MAIN, 'familie'] } } }),
+  'AreaPicker#AreaTicks': () => ({ value: [MAIN, 'familie'], onChange: () => {} }),
   'AreaLine#AreaLine': (s) => ({ area: { ...areaInfo(s.sync.doc, 'familie'), right: 'read' as const }, note: tr('areas.only-read') }),
   'AreaLine#RightIcon': () => ({ right: 'write' as const }),
   // shown and placed by who draws it: here as it looks while the mouse is down
