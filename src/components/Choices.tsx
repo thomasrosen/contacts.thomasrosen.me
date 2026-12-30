@@ -10,7 +10,7 @@ import { fold } from '@/model/text'
  */
 
 /** Adds something to the field, or switches it. */
-export type Choice = { key: string; label: string; icon?: ReactNode; /** how many have it */ n?: number; /** the one that is chosen */ on?: boolean; onPick: () => void }
+export type Choice = { key: string; label: string; icon?: ReactNode; /** something small after its name */ extra?: ReactNode; /** how many have it */ n?: number; /** the one that is chosen */ on?: boolean; onPick: () => void }
 /** Several of a kind behind one entry; `content`: something else than a list. */
 export type ChoiceGroup = { key: string; label: string; icon: ReactNode; list?: Choice[]; content?: ReactNode }
 export type Entry = Choice | ChoiceGroup
@@ -33,12 +33,13 @@ export function likeTyped(entries: Entry[], typed: string, max = 6): Choice[] {
 
 const cell = 'flex h-10 w-full min-w-0 items-center gap-2.5 rounded-xl px-2.5 text-left text-sm transition-colors hover:bg-foreground/[0.08] pointer-coarse:h-11'
 /** One entry of the window. `data-find`: the arrow keys reach it too. */
-export function ChoiceCell({ icon, label, n, on, more, onClick }: { icon?: ReactNode; label: string; n?: number; on?: boolean; /** it opens something */ more?: boolean; onClick: () => void }) {
+export function ChoiceCell({ icon, label, extra, n, on, more, onClick }: { icon?: ReactNode; label: string; extra?: ReactNode; n?: number; on?: boolean; /** it opens something */ more?: boolean; onClick: () => void }) {
   return (
     <div data-find className="min-w-0 rounded-xl">
       <button type="button" className={cell} aria-pressed={on} onClick={onClick}>
         {icon && <span className="flex w-5 shrink-0 justify-center leading-none text-muted-foreground [&_svg]:size-4.5">{icon}</span>}
         <span className="min-w-0 flex-1 truncate">{label}</span>
+        {extra}
         {n !== undefined && <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{number(n)}</span>}
         {on && <Check className="size-4 shrink-0" />}
         {more && <ChevronRight className="size-4 shrink-0 text-muted-foreground" />}
@@ -77,7 +78,7 @@ export function Choices({ entries, after }: { entries: Entry[]; after?: ReactNod
       {entries.length > 0 && (
         <div className="py-1.5">
           <ChoiceGrid long={anyLong(entries)}>
-            {entries.map((e) => ('onPick' in e ? <ChoiceCell key={e.key} icon={e.icon} label={e.label} n={e.n} onClick={e.onPick} /> : <ChoiceCell key={e.key} icon={e.icon} label={e.label} more onClick={() => setOpen(e.key)} />))}
+            {entries.map((e) => ('onPick' in e ? <ChoiceCell key={e.key} icon={e.icon} label={e.label} extra={e.extra} n={e.n} onClick={e.onPick} /> : <ChoiceCell key={e.key} icon={e.icon} label={e.label} more onClick={() => setOpen(e.key)} />))}
           </ChoiceGrid>
         </div>
       )}

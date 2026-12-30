@@ -1,3 +1,4 @@
+import { ThingAreas } from '@/components/AreaPicker'
 import { FormRow } from '../FormRows'
 import { LabelField } from '../LabelField'
 import { tr } from '@/i18n'
@@ -102,7 +103,7 @@ export function TopicPage({ id }: { id: string }) {
     <div className="pb-8">
       <div className="flex flex-col items-center gap-3 px-4 pt-4 pb-5 text-center">
         {cover && <MediaCrop m={cover} shape={spotOn(doc, cover, id)} size={wide ? 320 : 224} className="size-28 rounded-3xl shadow-sm" />}
-        <h2 className={titleClass}>{displayName(t)}</h2>
+        <h2 className={titleClass}>{displayName(t)}<ThingAreas thing={t} className="ml-2" /></h2>
         {photos.length > 1 && <PhotoStrip id={id} />}
       </div>
       <Group>

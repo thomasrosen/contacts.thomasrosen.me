@@ -1,3 +1,4 @@
+import { ThingAreas } from './AreaPicker'
 import { wordText } from '@/model/words'
 import { tr } from '@/i18n'
 import { Check, ChevronRight, Network } from '@/components/icons'
@@ -45,6 +46,7 @@ function OrgRow({ id, other, links }: { id: string; other: string; links: Link[]
           ) : null
         })}
       </button>
+      {links.map((l) => <ThingAreas key={l.id} thing={l.t} about={tr('common.connection')} size="sm" />)}
     </div>
   )
 }

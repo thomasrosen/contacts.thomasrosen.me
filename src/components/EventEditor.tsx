@@ -1,4 +1,4 @@
-import { ThingAreas } from '@/components/AreaPicker'
+import { EntryAreas, ThingAreas } from '@/components/AreaPicker'
 import { trx } from '@/i18n/rich'
 import { tr } from '@/i18n'
 import { PageTop } from '@/components/PageTop'
@@ -11,7 +11,7 @@ import { useApp } from '@/context'
 import { addDays, addToEvent, allSubEvents, assignGuestEmail, daysBetween, deleteEvent, endDate, endsBeforeStart, eventOf, eventPeople, eventPlace, eventsAbove, eventTitles, guestEmails, isFullDate, isUpcoming, isWithin, joinWhen, momentOf, moveEvents, removeFromEvent, restoreEvent, splitWhen, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
 import { RADII } from '@/model/eventArea'
 import type { FieldDef } from '@/model/fields'
-import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propsOf, removeProp, setProp, setVal, val, whoName, setDate, nextTo } from '@/model/ops'
+import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propById, propsOf, removeProp, setProp, setVal, val, whoName, setDate, nextTo } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
 import { isYearly } from '@/model/ownHolidays'
 import { KIND } from '@/model/schema'
@@ -185,6 +185,7 @@ function PeopleGroup({ event, above, role, title, add }: { event: EventInfo; abo
               </button>
               {kindOf(p) === KIND.person && <NicknameField className="pl-12" who={id} nick={nick} onChange={(as) => setProp(doc, user, event.t, propId, 'as', as)} />}
             </div>
+            <EntryAreas prop={propById(event.t, propId)} />
           </div>
         )
       })}

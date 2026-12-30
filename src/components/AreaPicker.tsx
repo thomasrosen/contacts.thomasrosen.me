@@ -108,6 +108,15 @@ export function EntryAreas({ prop, className }: { prop: YProp | undefined; class
   )
 }
 
+/** Only the sign, in a row that is a button itself: the areas of everything that is entered about somebody or something. */
+export function ThingSign({ thing, size = 'sm', className }: { thing: YThing | undefined; size?: 'sm' | 'md'; className?: string }) {
+  const { doc } = useApp()
+  useDocVersion(doc)
+  const mine = areasIn(doc), there = thing ? areasOf(thing) : []
+  const colors = mine.filter((a) => there.includes(a.id)).map((a) => a.color)
+  return mine.length < 2 || !colors.length ? null : <AreaSign colors={colors} size={size} className={className} />
+}
+
 /** The areas of everything that is entered about somebody or something. */
 export function ThingAreas({ thing, about, size = 'md', className }: { thing: YThing | undefined; /** what it is, where it has no name of its own: a connection, a fact */ about?: string; size?: 'sm' | 'md'; className?: string }) {
   const { doc, user } = useApp(), [, again] = useState(0)

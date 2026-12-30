@@ -288,14 +288,18 @@ function ConnectionsGroup({ id, thing }: { id: string; thing: YThing }) {
                 <li key={l.id} className="relative pb-2 pl-4 last:pb-0">
                   <LinkMark c={{ color: categoryOf(doc, l.category).color, icon: '' }} className="absolute top-2 left-0 size-2" />
                   {i < links.length - 1 && <span className="absolute top-[18px] bottom-0 left-[3.5px] w-px bg-border" />}
-                  <button className="block w-full min-w-0 text-left" onClick={open}>
-                    <LinkSummary l={l} id={id} dot={false} />
-                  </button>
+                  <span className="flex items-center gap-2">
+                    <button className="block min-w-0 flex-1 text-left" onClick={open}>
+                      <LinkSummary l={l} id={id} dot={false} />
+                    </button>
+                    <ThingAreas thing={l.t} about={tr('common.connection')} size="sm" />
+                  </span>
                 </li>
               ))}
             </ol>
           )}
         </div>
+        {links.length === 1 && <ThingAreas thing={links[0].t} about={tr('common.connection')} size="sm" />}
       </div>
     )
   }

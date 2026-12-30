@@ -23,6 +23,7 @@ import type { SearchKind } from '@/model/searchLanguage'
 import { KIND_NAMES } from '@/model/searchSays'
 import { AreaSign } from './AreaSign'
 import { LABELS, withoutTag, type Choice, type Entry } from './Choices'
+import { RightIcon } from './AreaLine'
 import { LinkMark, Mark } from './Mark'
 
 /** Where a view puts what it can show and hide (FilterOptions, Search.tsx). `options`: there is a view that has some, and what they are called. */
@@ -81,7 +82,7 @@ export function useViewChoices(): Entry[] {
     const isArea = (t: Token) => t.k === 'query' && /^area:\S+$/.test(t.id)
     const list = areas.map((a) => ({ a, t: tokenFor(doc, { key: 'area', values: [a.id] }) })).filter(({ t }) => !has(t))
     if (!list.length) return []
-    return [{ key: 'areas', label: tr('areas.title'), icon: <AreaSign colors={areas.slice(0, 3).map((a) => a.color)} size="md" />, list: list.map(({ a, t }) => ({ key: a.id, label: areaName(doc, a), icon: <AreaSign colors={[a.color]} size="md" />, onPick: () => setFilter({ ...addToken({ ...filter, tokens: tokens.filter((x) => !isArea(x)) }, t), query: withoutTag(filter.query) }) })) }]
+    return [{ key: 'areas', label: tr('areas.title'), icon: <AreaSign colors={areas.slice(0, 3).map((a) => a.color)} size="md" />, list: list.map(({ a, t }) => ({ key: a.id, label: areaName(doc, a), icon: <AreaSign colors={[a.color]} size="md" />, extra: a.right && <RightIcon right={a.right} />, onPick: () => setFilter({ ...addToken({ ...filter, tokens: tokens.filter((x) => !isArea(x)) }, t), query: withoutTag(filter.query) }) })) }]
   }
 
   if (here === 'search') {
