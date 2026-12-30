@@ -58,6 +58,8 @@ export type Adj = [number, number][][] // node → [neighbour, weight]
 type NodeInfo = {
   core: boolean
   org: boolean
+  /** a photo or a file: a small square with its picture or the sign of what it is, its name only when asked for */
+  file?: boolean
   label: string
   degree: number
   /** width of the name / sub-info line in px (12px / 10px font); 0 = no sub-info */
@@ -97,8 +99,8 @@ export const PART_GAP = 240
 export const EMPTY_PART = { w: 220, h: 150 }
 
 /** base size by kind, plus a little more for well-connected people and organisations */
-export const radius = (n: { core: boolean; org: boolean; degree?: number }) =>
-  (n.core ? 22 : n.org ? 17 : 15) + Math.min(12, Math.max(0, Math.sqrt(n.degree ?? 0) - 1) * 4)
+export const radius = (n: { core: boolean; org: boolean; file?: boolean; degree?: number }) =>
+  n.file ? 12 : (n.core ? 22 : n.org ? 17 : 15) + Math.min(12, Math.max(0, Math.sqrt(n.degree ?? 0) - 1) * 4)
 
 /** Room a node takes: circle plus name (and sub-info) below it, with a little air. */
 export type Box = { hw: number; top: number; bottom: number }

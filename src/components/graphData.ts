@@ -5,6 +5,7 @@ import type { CatMode, Grouping, GraphView } from './graphView'
 import { areasOf, areasOfName, categoryOf, currentPhoto, dirRelative, initials, displayName, linkEnded, personSubInfo, pairKey, type Link } from '@/model/ops'
 import { orgMark } from '@/model/places'
 import { getRoots, type Direction } from '@/model/schema'
+import { areasOfFile, type Media } from '@/model/media'
 
 /** Merge links of one pair per category; direction becomes 'both' if both ways exist. */
 function linesFor(cat: (id: string) => ReturnType<typeof categoryOf>, a: string, links: Link[], mode: (cat: string) => CatMode): Line[] {
@@ -21,10 +22,17 @@ function linesFor(cat: (id: string) => ReturnType<typeof categoryOf>, a: string,
 /** One drawn line per category between two nodes (direction relative to a → b). */
 /** dir null: an undirected category (no arrows); past: every connection of it here has ended (dashed) */
 type Line = { category: string; color: string; label: string; dir: Direction | null; past: boolean }
-type Pair = { a: string; b: string; links: Link[] }
+type Pair = { a: string; b: string; links: Link[]; /** a file and somebody on it: no connection of the address book */ file?: boolean }
+/** From a photo or file to who is on it: thin and grey, no word. */
+const FILE_LINE: Line = { category: '', color: '#94a3b8', label: '', dir: null, past: false }
+
+/** How much a file pulls at who is on it: less than any connection. */
+const FILE_WEIGHT = 0.4
+/** What a file is called: its title, else the name of the file. */
+const fileTitle = (m: Media) => m.props.title?.trim() || m.name
 
 /** What is shown: who, their connections, and what the layout needs to know about them. */
-export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the areas of whoever looks, if they get frames */ mine: string[] = []) {
+export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the areas of whoever looks, if they get frames */ mine: string[] = [], /** photos and files to show, too */ files: Media[] = []) {
   const { things, core } = getRoots(doc)
   // frames of areas: who stands in which, and nobody who is only in areas that are switched off
   // the search asks for areas: only these have frames, and who has anything in them stands there
@@ -37,7 +45,7 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     areas.set(id, there)
     return there.length > 0 || !all.some((a) => mine.includes(a))
   })
-  const visible = new Set(nodeIds)
+  const visible = new Set(nodeIds), people = new Set(nodeIds)
   const pairs = new Map<string, Pair>()
   for (const l of filteredLinks(doc, filter)) {
     if (!visible.has(l.from) || !visible.has(l.to) || (gv.cats[l.category] ?? 'prominent') === 'hidden') continue
@@ -47,15 +55,32 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     p.links.push(l)
     pairs.set(key, p)
   }
+  // photos and files: tied to who is on them. With frames each stands in its areas, also one that shows nobody;
+  // without frames such a one would have no place
+  const fileOf = new Map<string, Media>()
+  for (const m of files) {
+    const shows = [...new Set(m.links.map((l) => l.thing))].filter((id) => people.has(id))
+    const there = mine.length ? areasOfFile(m).filter((a) => shown.includes(a)) : []
+    if (mine.length ? !there.length : !shows.length) continue
+    fileOf.set(m.id, m)
+    areas.set(m.id, there)
+    nodeIds.push(m.id)
+    visible.add(m.id)
+    for (const id of shows) {
+      const key = pairKey(m.id, id), [a, b] = key.split('|')
+      pairs.set(key, { a, b, links: [], file: true })
+    }
+  }
   const cats = new Map<string, ReturnType<typeof categoryOf>>()
   const cat = (id: string) => {
     let c = cats.get(id)
     if (!c) cats.set(id, (c = categoryOf(doc, id)))
     return c
   }
-  const lineMap = new Map([...pairs.entries()].map(([key, p]) => [key, linesFor(cat, p.a, p.links, (c) => gv.cats[c] ?? 'prominent')]))
+  const lineMap = new Map([...pairs.entries()].map(([key, p]) => [key, p.file ? [FILE_LINE] : linesFor(cat, p.a, p.links, (c) => gv.cats[c] ?? 'prominent')]))
   const degree = new Map<string, number>()
-  for (const p of pairs.values()) for (const id of [p.a, p.b]) degree.set(id, (degree.get(id) ?? 0) + 1)
+  // how well connected somebody is: files do not count
+  for (const p of pairs.values()) if (!p.file) for (const id of [p.a, p.b]) degree.set(id, (degree.get(id) ?? 0) + 1)
   // names, hints, initials and photos are computed lazily, only for nodes that get drawn with them
   const lazy = <T>(f: (id: string) => T) => {
     const cache = new Map<string, T>()
@@ -65,23 +90,23 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     }
   }
   const label = {
-    name: lazy((id) => displayName(things.get(id))),
-    hint: lazy((id) => personSubInfo(doc, id, things.get(id), 'short')),
-    mark: lazy((id) => orgMark(things.get(id))),
-    initials: lazy((id) => initials(things.get(id))),
-    photo: lazy((id) => currentPhoto(things.get(id))),
+    name: lazy((id) => (fileOf.has(id) ? fileTitle(fileOf.get(id)!) : displayName(things.get(id)))),
+    hint: lazy((id) => (fileOf.has(id) ? '' : personSubInfo(doc, id, things.get(id), 'short'))),
+    mark: lazy((id) => (fileOf.has(id) ? '' : orgMark(things.get(id)))),
+    initials: lazy((id) => (fileOf.has(id) ? '' : initials(things.get(id)))),
+    photo: lazy((id) => (fileOf.has(id) ? undefined : currentPhoto(things.get(id)))),
   }
   // layout input: connection weights by category, shared traits (anchors), sizes of the names
-  const weightOf = (p: Pair) => [...new Set(p.links.map((l) => l.category))].reduce((s, c) => s + categoryWeight(c), 0)
+  const weightOf = (p: Pair) => (p.file ? FILE_WEIGHT : [...new Set(p.links.map((l) => l.category))].reduce((s, c) => s + categoryWeight(c), 0))
   const mode: Grouping = gv.grouping ?? 'links'
   const off = new Set(gv.traitsOff ?? [])
-  const anchors = mode === 'traits' ? traitAnchors(doc, visible, ALL_TRAITS.filter((t) => !off.has(t))) : graphAnchors(doc, visible)
+  const anchors = mode === 'traits' ? traitAnchors(doc, people, ALL_TRAITS.filter((t) => !off.has(t))) : graphAnchors(doc, people)
   const signature =
     mode + '|' +
-    nodeIds.map((id) => id + (core.has(id) ? '*' : '') + ':' + label.name(id) + ':' + label.hint(id)).join(',') +
+    nodeIds.map((id) => id + (core.has(id) ? '*' : '') + ':' + (fileOf.has(id) ? '' : label.name(id)) + ':' + label.hint(id)).join(',') +
     '|' + [...pairs.entries()].map(([key, p]) => key + ':' + weightOf(p)).join(',') +
     '|' + anchors.map((a) => a.id + ':' + a.members.join(',')).join(';') +
     '|' + shown.join(',') + '|' + (mine.length ? nodeIds.map((id) => areas.get(id)!.join('+')).join(',') : '')
-  return { nodeIds, visible, pairs, lineMap, degree, signature, label, anchors, weightOf, mode, frames: mine.length ? { shown, of: nodeIds.map((id) => areas.get(id) ?? []) } : undefined }
+  return { nodeIds, visible, pairs, lineMap, degree, signature, label, anchors, weightOf, mode, fileOf, frames: mine.length ? { shown, of: nodeIds.map((id) => areas.get(id) ?? []) } : undefined }
 }
 export type GraphData = ReturnType<typeof graphData>

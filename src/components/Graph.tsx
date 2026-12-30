@@ -36,6 +36,11 @@ import { placeOf } from '@/model/geoPeople'
 import { partsOf } from '@/model/address'
 import { loadView, loadMemory, saveMemory, saveCamera, type GraphView, type Grouping, type CoreLines, type CatMode } from './graphView'
 import { graphData } from './graphData'
+import { AddToAreaMenu } from './AreaPicker'
+import { showPhoto } from './photo/open'
+import { files as allFiles } from '@/model/documents'
+import { sortTime, type Media } from '@/model/media'
+import { useMediaVersion } from '@/model/mediaStore'
 import { textWidth, graphState, drawGraph, type EA, type ViewT, type Emphasis } from './graphDraw'
 
 /** far enough out to see a few thousand people at once */
@@ -47,6 +52,10 @@ const CAT_MODES: { value: CatMode; label: string }[] = [{ value: 'hidden', label
 
 let worker: Worker | null | undefined
 /** One layout worker per page; null if workers aren't available (then the layout runs here). */
+/** So many photos and files at most, the newest: more would hide who it is about. */
+const FILES_MAX = 300
+const NO_FILES: Media[] = []
+
 function layoutWorker() {
   if (worker === undefined) {
     try {
@@ -107,7 +116,15 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const framed = mine.length > 1, areasOff = gv.areasOff ?? []
   const mineKey = framed ? mine.map((a) => a.id).join('|') : ''
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const data = useMemo(() => graphData(doc, filter, gv, mineKey ? mineKey.split('|') : []), [doc, stamp, filter, gv, mineKey])
+  // photos and files, when they are asked for: the newest, without facts and what is written about another file
+  const library = useMediaVersion()
+  const shownFiles = useMemo(
+    () => (gv.files ? allFiles().filter((m) => !m.props.fact && !m.props.transcriptOf).sort((a, b) => sortTime(b) - sortTime(a)).slice(0, FILES_MAX) : NO_FILES),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [gv.files, library],
+  )
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const data = useMemo(() => graphData(doc, filter, gv, mineKey ? mineKey.split('|') : [], shownFiles), [doc, stamp, filter, gv, mineKey, shownFiles])
 
   // ---------------------------------------------------------------- everything the canvas needs, outside React
   const st = useRef(graphState(data)).current
@@ -136,6 +153,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     // where people live: mean of their current addresses on the map (if the map knows them)
     const geo: [string, number, number][] = []
     for (const id of nodeIds) {
+      if (data.fileOf.has(id)) continue
       let lon = 0, lat = 0, k = 0
       for (const [, p] of propsOf(things.get(id), 'adr')) {
         if (String(p.get('end') ?? '').trim() || isPassing(addressTypeOf(doc, p.get('label')))) continue
@@ -150,14 +168,19 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const req: LayoutRequest = {
       ids: nodeIds,
       // names are measured as drawn (bold when emphasised: a little wider)
-      info: nodeIds.map((id) => ({
-        core: core.has(id),
-        org: kindOf(things.get(id)) === KIND.org,
-        label: label.name(id),
-        degree: degree.get(id) ?? 0,
-        nameW: textWidth(label.name(id), `600 12px ${font}`),
-        hintW: textWidth(label.hint(id), `400 10px ${font}`),
-      })),
+      info: nodeIds.map((id) =>
+        // a file takes the room of its square: its name shows only when the pointer is on it
+        data.fileOf.has(id)
+          ? { core: false, org: false, file: true, label: '', degree: 0, nameW: 0, hintW: 0 }
+          : {
+              core: core.has(id),
+              org: kindOf(things.get(id)) === KIND.org,
+              label: label.name(id),
+              degree: degree.get(id) ?? 0,
+              nameW: textWidth(label.name(id), `600 12px ${font}`),
+              hintW: textWidth(label.hint(id), `400 10px ${font}`),
+            },
+      ),
       pairs: [...pairs.entries()].map(([key, p]) => ({ key, a: p.a, b: p.b, weight: weightOf(p) })),
       anchors,
       previous,
@@ -356,7 +379,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       if (!d || d.o < 0.05) continue
       const r = radius(n) * nodeScale * d.s
       const dx = p.x - d.x, dy = p.y - d.y
-      if (n.org ? Math.max(Math.abs(dx), Math.abs(dy)) <= r : dx * dx + dy * dy <= r * r) return { node: n.id }
+      if (n.org || n.file ? Math.max(Math.abs(dx), Math.abs(dy)) <= r : dx * dx + dy * dy <= r * r) return { node: n.id }
     }
     let best: string | undefined, bestD = Infinity
     for (const e of st.edges) {
@@ -497,7 +520,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
     const l = Math.min(d.sx, x), t = Math.min(d.sy, y), w = Math.abs(x - d.sx), h = Math.abs(y - d.sy)
     Object.assign(el.style, { display: 'block', left: `${l - box.left}px`, top: `${t - box.top}px`, width: `${w}px`, height: `${h}px` })
     const a = toGraph(l, t), b = toGraph(l + w, t + h)
-    const inside = [...st.nodes.values()].filter((n) => (st.anim.nodes.get(n.id)?.o ?? 0) > 0.05 && n.x != null && n.y != null && n.x >= a.x && n.x <= b.x && n.y >= a.y && n.y <= b.y).map((n) => n.id)
+    const inside = [...st.nodes.values()].filter((n) => !n.file && (st.anim.nodes.get(n.id)?.o ?? 0) > 0.05 && n.x != null && n.y != null && n.x >= a.x && n.x <= b.x && n.y >= a.y && n.y <= b.y).map((n) => n.id)
     const next = [...new Set([...(d.had ?? []), ...inside])], now = useUi.getState().picked
     const gone = now.filter((id) => !next.includes(id)), come = next.filter((id) => !now.includes(id))
     if (gone.length) togglePick(gone, false)
@@ -580,11 +603,12 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       if (d.moved) setTimeout(release, 900)
       else {
         release()
-        clickThing(d.id!, e.metaKey || e.ctrlKey || e.shiftKey)
+        if (n?.file) showPhoto(d.id!)
+        else clickThing(d.id!, e.metaKey || e.ctrlKey || e.shiftKey)
       }
     } else if (!d.moved) {
       if (d.group != null) showGroup(d.group)
-      else if (d.id) {
+      else if (d.id && !st.data.pairs.get(d.id)?.file) {
         const [a, b] = d.id.split('|')
         select({ kind: 'pair', a, b })
       } else clickGround()
@@ -596,6 +620,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const menuFor = (e: Event | undefined) => {
     const p = pointOf(e)
     const h = p && groupAt(p.x, p.y) < 0 ? hitTest(p.x, p.y) : null
+    if (h?.node && st.data.fileOf.has(h.node)) return { ids: [], top: <AddToAreaMenu files={[h.node]} /> }
     if (h?.node) return [h.node]
     // the background: something new, in the areas whose frames lie below
     if (!p || h || groupAt(p.x, p.y) >= 0) return null
@@ -609,7 +634,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
   const dropAt = (e: React.DragEvent): { node?: string; area?: string } => {
     if (e.altKey) return {}
     const node = groupAt(e.clientX, e.clientY) < 0 ? hitTest(e.clientX, e.clientY)?.node : undefined
-    if (node) return { node }
+    if (node && !st.data.fileOf.has(node)) return { node }
     // the innermost frame: the one that was drawn last
     const at = toGraph(e.clientX, e.clientY), below = st.frameRects.filter((f) => at.x >= f.x0 && at.x <= f.x1 && at.y >= f.y0 && at.y <= f.y1)
     const area = below.sort((a, b) => (a.x1 - a.x0) * (a.y1 - a.y0) - (b.x1 - b.x0) * (b.y1 - b.y0))[0]?.area
@@ -693,6 +718,7 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       <FilterOptions>
         <FilterGroup>
           <SwitchRow label={tr('common.orgs')} checked={filter.showOrgs} onChange={(v) => setFilter({ ...filter, showOrgs: v })} />
+          <SwitchRow label={tr('graph.files')} checked={!!gv.files} onChange={(v) => setGv((g) => ({ ...g, files: v }))} />
           <SwitchRow label={tr('graph.group-names')} checked={groupNames} onChange={(v) => setGv((g) => ({ ...g, groupNames: v }))} />
           <ChoiceRow label={tr('graph.core-lines')} value={coreLines} options={CORE_LINES} onChange={(m) => setGv((g) => ({ ...g, coreLines: m }))} />
           <SwitchRow label={tr('graph.group-by-traits')} checked={grouping === 'traits'} onChange={(v) => setGv((g) => ({ ...g, grouping: v ? 'traits' : 'links' }))} />

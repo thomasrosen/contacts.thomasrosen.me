@@ -12200,6 +12200,14 @@
       "fr-FR": "Famille ",
       "it-IT": "Famiglia "
     },
+    "graph.files": {
+      "de-DE": "Fotos und Dateien",
+      "en-GB": "Photos and Files",
+      "cs-CZ": "Fotky a soubory",
+      "es-ES": "Fotos y archivos",
+      "fr-FR": "Photos et fichiers",
+      "it-IT": "Foto e file"
+    },
     "graph.former": {
       "de-DE": " (früher)",
       "en-GB": " (former)",

@@ -6,6 +6,8 @@ import { isDark, onDarkChange } from '@/hooks/useDark'
 import type { CoreLines } from './graphView'
 import { markOf, readMark } from '@/model/mark'
 import { drawMark } from './markDraw'
+import { docKind, hasPreview, type DocKind, type Media } from '@/model/media'
+import { cachedMediaSrc, mediaSrc } from '@/model/mediaPictures'
 import { fitView } from './graphLayout'
 import type { GraphData } from './graphData'
 import { radius, boxOf, type LayoutGroup, type LayoutNode, type LayoutPart } from './graphTypes'
@@ -42,11 +44,16 @@ function hull(points: { x: number; y: number }[]) {
 type Ctx2D = CanvasRenderingContext2D
 type Colors = { fg: string; muted: string; font: string; halo: string; hull: string; orgBg: string; orgLine: string; selected: string }
 
-function shapePath(c: Ctx2D, org: boolean, x: number, y: number, r: number) {
+/** A circle for somebody, a rounded square for an organisation, a nearly square one for a photo or file. */
+function shapePath(c: Ctx2D, n: { org: boolean; file?: boolean }, x: number, y: number, r: number) {
   c.beginPath()
-  if (org) c.roundRect(x - r, y - r, r * 2, r * 2, r * 0.45)
+  if (n.file) c.roundRect(x - r, y - r, r * 2, r * 2, r * 0.18)
+  else if (n.org) c.roundRect(x - r, y - r, r * 2, r * 2, r * 0.45)
   else c.arc(x, y, r, 0, Math.PI * 2)
 }
+const ORG = { org: true }, PERSON = { org: false }
+/** The sign of a file without a picture, by what it is. */
+const FILE_SIGNS: Record<DocKind, string> = { pdf: 'description', table: 'description', text: 'article', audio: 'mic', image: 'image', video: 'movie', file: 'description' }
 
 /** Arrow head like the SVG marker (viewBox 10, refX 9, size 4.5 × stroke width). */
 function arrow(c: Ctx2D, x: number, y: number, dx: number, dy: number, sw: number, color: string) {
@@ -168,6 +175,27 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
     const cached = cachedPhotoSrc(id)
     if (cached) load(cached)
     else void photoSrc(id).then(load)
+    return null
+  }
+
+  /** The small picture of a photo or file, loaded once it is drawn. */
+  const picture = (m: Media) => {
+    const p = st.photos.get(m.id)
+    if (p) return typeof p === 'object' ? p : null
+    st.photos.set(m.id, 'loading')
+    const load = (src: string | null | undefined) => {
+      if (!src) return st.photos.set(m.id, 'missing')
+      const img = new Image()
+      img.onload = () => {
+        st.photos.set(m.id, img)
+        kick.current()
+      }
+      img.onerror = () => st.photos.set(m.id, 'missing')
+      img.src = src
+    }
+    const cached = cachedMediaSrc(m, 64)
+    if (cached) load(cached)
+    else void mediaSrc(m, 64).then(load)
     return null
   }
 
@@ -350,7 +378,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       const lab = data.label
       c.globalAlpha = d.o
       if (other) {
-        shapePath(c, n.org, d.x, d.y, r + 7 * screen)
+        shapePath(c, n, d.x, d.y, r + 7 * screen)
         c.setLineDash([4 * screen, 3 * screen])
         c.strokeStyle = other
         c.lineWidth = 3 * screen
@@ -358,14 +386,14 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
         c.setLineDash([])
       }
       if (sel) {
-        shapePath(c, n.org, d.x, d.y, r + 4 * screen)
+        shapePath(c, n, d.x, d.y, r + 4 * screen)
         c.strokeStyle = colors.selected
         c.lineWidth = 3 * screen
         c.stroke()
       }
       // files are held over them: a frame of dashes around
       if (st.dropOn?.node === n.id) {
-        shapePath(c, n.org, d.x, d.y, r + 8 * screen)
+        shapePath(c, n, d.x, d.y, r + 8 * screen)
         c.globalAlpha = 0.15
         c.fillStyle = colors.selected
         c.fill()
@@ -379,9 +407,34 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       // photos only once they are big enough on screen to be recognisable
       const photoId = r * k > 6 ? lab.photo(n.id) : undefined
       const img = photoId ? photo(photoId) : null
-      if (img) {
+      const file = n.file ? data.fileOf.get(n.id) : undefined
+      if (file) {
+        // its picture fills the square; without one, the sign of what it is on the grey of an organisation
+        const pic = r * k > 3 && hasPreview(file) ? picture(file) : null
+        if (pic) {
+          c.save()
+          shapePath(c, n, d.x, d.y, r)
+          c.clip()
+          const side = Math.min(pic.width, pic.height)
+          c.drawImage(pic, (pic.width - side) / 2, (pic.height - side) / 2, side, side, d.x - r, d.y - r, r * 2, r * 2)
+          c.restore()
+          shapePath(c, n, d.x, d.y, r)
+          c.strokeStyle = colors.orgLine
+          c.lineWidth = screen
+          c.stroke()
+        } else {
+          c.save()
+          c.translate(d.x, d.y)
+          c.scale(r, r)
+          shapePath(c, n, 0, 0, 1)
+          c.fillStyle = st.grad!.org
+          c.fill()
+          c.restore()
+          if (r * k > 5) drawMark(c, markOf(FILE_SIGNS[docKind(file)], ''), d.x, d.y, r * 1.2, 'white', colors.font)
+        }
+      } else if (img) {
         if (n.org) {
-          shapePath(c, true, d.x, d.y, r)
+          shapePath(c, ORG, d.x, d.y, r)
           c.fillStyle = colors.orgBg
           c.fill()
           c.strokeStyle = colors.orgLine
@@ -391,7 +444,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
           c.drawImage(img, d.x - (img.width * scale) / 2, d.y - (img.height * scale) / 2, img.width * scale, img.height * scale)
         } else {
           c.save()
-          shapePath(c, false, d.x, d.y, r)
+          shapePath(c, PERSON, d.x, d.y, r)
           c.clip()
           const side = Math.min(img.width, img.height)
           c.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, d.x - r, d.y - r, r * 2, r * 2)
@@ -401,7 +454,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
         c.save()
         c.translate(d.x, d.y)
         c.scale(r, r)
-        shapePath(c, n.org, 0, 0, 1)
+        shapePath(c, n, 0, 0, 1)
         c.fillStyle = n.org ? st.grad!.org : st.grad!.person
         c.fill()
         c.restore()
@@ -417,7 +470,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
           }
         }
       }
-      if (withName) {
+      if (n.file ? emph && em?.primary.has(n.id) : withName) {
         const fs = 12 * screen
         c.font = `${emph ? 600 : 400} ${fs}px ${colors.font}`
         c.strokeStyle = colors.halo
@@ -473,7 +526,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       const cand: { n: Node; d: NA; prio: number; must: boolean }[] = []
       for (const n of nodes.values()) {
         const d = disp(n.id)
-        if (!d || d.o < 0.3 || d.x < x0 || d.x > x1 || d.y < y0 || d.y > y1) continue
+        if (!d || n.file || d.o < 0.3 || d.x < x0 || d.x > x1 || d.y < y0 || d.y > y1) continue
         const must = n.core || selected.includes(n.id) || !!em?.nodes.has(n.id)
         if (!must && k < 0.12) continue
         cand.push({ n, d, must, prio: (must ? 1e6 : 0) + n.degree })

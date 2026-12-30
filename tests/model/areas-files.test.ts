@@ -9,6 +9,8 @@ import { ACTIONS, runAction, type Context, type Library } from '@/api'
 import { applyPatch, type Media, type MediaPatch } from '@/model/media'
 import { addProp, propsOf } from '@/model/ops'
 import { person, thing } from './book'
+import { graphData } from '@/components/graphData'
+import { EMPTY_FILTER } from '@/model/filter'
 
 /* Where a new photo or file goes when nobody says, and what somebody may do with one (src/model/areas/files.ts). */
 
@@ -121,4 +123,28 @@ test('over the API: a new file goes where what it shows is, else to one\'s own a
   await expect(his('take_out_of_area', { id: third.id, area: choir })).rejects.toThrow(/added yourself/)
   // and not into an area he is not in
   await expect(his('add_to_area', { id: third.id, area: own })).rejects.toThrow(/only read in this area/)
+})
+
+test('the graph: photos and files stand with who is on them, and alone only in the frame of their area', () => {
+  const { doc, family, choir } = book()
+  const on = (id: string, things: string[], areas?: string[]) => ({ id, name: id + '.jpg', mime: 'image/jpeg', links: things.map((t, i) => ({ id: id + i, thing: t })), props: areas ? { areas } : {} }) as Media
+  const gv = { cats: {} }, files = [on('a', ['laura']), on('b', []), on('c', ['clara'], [family]), on('d', ['nobody'])]
+
+  // without frames: only what shows somebody who is there
+  const plain = graphData(doc, EMPTY_FILTER, gv, [], files)
+  expect([...plain.fileOf.keys()]).toEqual(['a', 'c'])
+  expect(plain.pairs.get('a|laura')?.file).toBe(true)
+  expect(plain.lineMap.get('a|laura')).toHaveLength(1)
+  expect(plain.label.name('a')).toBe('a.jpg')
+  // a file does not make anybody better connected
+  expect(plain.degree.get('laura') ?? 0).toBe(0)
+
+  // with frames: each in its areas, also the one that shows nobody
+  const framed = graphData(doc, EMPTY_FILTER, gv, [MAIN, family, choir], files)
+  expect([...framed.fileOf.keys()]).toEqual(['a', 'b', 'c', 'd'])
+  const of = (id: string) => framed.frames!.of[framed.nodeIds.indexOf(id)]
+  expect(of('b')).toEqual([MAIN])
+  expect(of('c')).toEqual([family])
+  // an area that is switched off takes its files along
+  expect([...graphData(doc, EMPTY_FILTER, { ...gv, areasOff: [family] }, [MAIN, family, choir], files).fileOf.keys()]).toEqual(['a', 'b', 'd'])
 })
