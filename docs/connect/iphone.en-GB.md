@@ -1,11 +1,11 @@
 ---
-about: Contacts and events in Apple’s apps on iPhone and Mac.
-words: iPhone, Mac, Apple, CardDAV, CalDAV, subscribe, Contacts app, Calendar app, sync, profile
-see: import-export, events
+about: Contacts, events and tasks in Apple’s apps on iPhone and Mac.
+words: iPhone, Mac, Apple, CardDAV, CalDAV, subscribe, Contacts app, Calendar app, reminders, Reminders app, sync, profile
+see: import-export, events, tasks
 ---
 # iPhone and Mac
 
-People, organisations and events are also available in Apple’s apps “Contacts” and “Calendar”. Settings > Export > “Subscribe to Contacts” or “Subscribe to Events” loads a profile and says what to do next. Changes arrive in both directions.
+People, organisations, events and tasks are also available in Apple’s apps “Contacts”, “Calendar” and “Reminders”. Settings > Export > “Subscribe to Contacts” or “Subscribe to Events and Tasks” loads a profile and says what to do next. Changes arrive in both directions.
 
 ## Contacts
 
@@ -19,6 +19,14 @@ People, organisations and events are also available in Apple’s apps “Contact
 - Only with an exact day. The calendar doesn’t know “≈”
 - Attendees are all who were there. Nothing is ever sent out
 - Sub-events are events of their own there
+
+## Tasks
+
+- [Tasks](help:tasks) stand in “Reminders” in the list “Tasks”. It is the same account as for the events. If the list is missing, turn on “Reminders” for this account in the iPhone’s settings
+- Title, description, “Due” and whether something is done go both ways. An approximate date is only here
+- With a time, the iPhone reminds you at that time. If you set something else there, it only applies to you
+- Subtasks stand on their own, with their task in brackets
+- You only see labels and events here
 
 ## Good to know
 

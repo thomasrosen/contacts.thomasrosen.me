@@ -2,11 +2,12 @@ import type * as Y from 'yjs'
 import { inArea } from './area'
 import { eventPeople, liveEvents, newestFirst, type EventInfo } from './events'
 import { factsOf, idsIn, liveFacts, narrowFacts, type Fact } from './facts'
-import { aboutToken, areasOf, EMPTY_FILTER, filteredEvents, filteredIds, type Filter } from './filter'
+import { aboutToken, areasOf, EMPTY_FILTER, filteredEvents, filteredIds, filteredTasks, type Filter } from './filter'
 import { collator, displayName, liveThings } from './ops'
 import { addressesAt, categoriesOf, livePlaces, placeTitle, type PlaceInfo } from './places'
 import { KIND, type YThing } from './schema'
 import { matching } from './searchMatch'
+import { byDue, eventsOfTask, liveTasks, ownTasks, type TaskInfo } from './tasks'
 
 /*
  * The address book as a whole: list and grid show everything there is, by what it is. People, organisations
@@ -15,15 +16,15 @@ import { matching } from './searchMatch'
  */
 
 /** What there is, in the order it is shown in. `file`: every file that is no recipe and no note. */
-export const PARTS = ['person', 'org', 'place', 'event', 'fact', 'topic', 'recipe', 'note', 'file'] as const
+export const PARTS = ['person', 'org', 'place', 'event', 'task', 'fact', 'topic', 'recipe', 'note', 'file'] as const
 export type Part = (typeof PARTS)[number]
 
 export type Topic = { id: string; t: YThing; name: string; /** how many facts name it */ facts: number }
-export type Others = { places: PlaceInfo[]; events: EventInfo[]; facts: Fact[]; topics: Topic[] }
-const nothing = (): Others => ({ places: [], events: [], facts: [], topics: [] })
+export type Others = { places: PlaceInfo[]; events: EventInfo[]; tasks: TaskInfo[]; facts: Fact[]; topics: Topic[] }
+const nothing = (): Others => ({ places: [], events: [], tasks: [], facts: [], topics: [] })
 
 /**
- * Places, events, facts and things the search leaves: places by name, events and facts the newest first, things by name.
+ * Places, events, tasks, facts and things the search leaves: places by name, events and facts the newest first, tasks by when they are due, things by name.
  * Asked for somebody, it is what they have to do with: where they live, where they were, what is said about them.
  * The trash has none of them, and whoever asks for people or organisations only gets those.
  */
@@ -54,6 +55,8 @@ export function others(doc: Y.Doc, filter: Filter, { trash = false } = {}): Othe
     .filter((e) => (!typed || typed.has(e.id)) && (!few || (['host', 'guest'] as const).some((role) => eventPeople(doc, e.t, role).some((p) => few.has(p.id)))))
     .sort(newestFirst)
 
+  const tasks = few ? filteredTasks(doc, filter, liveTasks(doc)).filter((x) => eventsOfTask(doc, x.t).some((e) => (['host', 'guest'] as const).some((role) => eventPeople(doc, e.t, role).some((p) => few.has(p.id))))) : filteredTasks(doc, filter, liveTasks(doc))
+
   // a label or a circle on the map says nothing about facts and things
   const plain = !labels.length && !areas.length
   const facts = plain ? narrowFacts(doc, liveFacts(doc), tokens).filter((f) => (!typed || typed.has(f.id)) && (!few || idsIn(f).some((id) => few.has(id)))) : []
@@ -63,5 +66,5 @@ export function others(doc: Y.Doc, filter: Filter, { trash = false } = {}): Othe
         .filter((x) => x.name.trim() && (!fit || fit.has(x.id)) && (!narrowed || withAll(factsOf(doc, x.id).flatMap(idsIn), x.id)))
         .sort((a, b) => collator.compare(a.name, b.name))
     : []
-  return { places, events, facts, topics }
+  return { places, events, tasks: ownTasks(doc, tasks).sort(byDue), facts, topics }
 }

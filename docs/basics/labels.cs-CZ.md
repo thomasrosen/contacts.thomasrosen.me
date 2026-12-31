@@ -1,12 +1,12 @@
 ---
-about: Vlastní kategorie pro vazby, osoby, organizace, místa, fotky, soubory a adresy a co dělají.
+about: Vlastní kategorie pro vazby, osoby, organizace, místa, úkoly, fotky, soubory a adresy a co dělají.
 words: kategorie, štítek, označení, druh kategorie, symbol, barva, emoji, název, třídit, deník
 tools: get_options, create_list_entry, change_list_entry, translate_name, rename_label
 see: photos, connections, recipes, search
 ---
 # Kategorie
 
-Kategorie třídí všechno: [vazby](help:connections) („is friends with“), osoby, organizace, místa, fotky, soubory a adresy („Café“, „Sightseeing“, „Diary“). Záznam jich může mít víc, organizace a místa také s od a do.
+Kategorie třídí všechno: [vazby](help:connections) („is friends with“), osoby, organizace, místa, [úkoly](help:tasks), fotky, soubory a adresy („Café“, „Sightseeing“, „Diary“). Záznam jich může mít víc, organizace a místa také s od a do.
 
 - Změna: Nastavení > Kategorie. Všechny jsou v jednom seznamu, nahoře vybereš, pro co. Klepnutím se jedna otevře
 - „Pro“ říká, k čemu kategorie je. Nabízí se jen tam. Organizace a místa se vybírají zvlášť: „Sightseeing“ platí pro obojí, „Club“ jen pro organizace

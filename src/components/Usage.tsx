@@ -54,7 +54,7 @@ export function UsageFooter({ id, stamps, changes = [id], added = tr('usage.crea
       <CopyId id={changes.length === 1 ? changes[0] : id} />
       {list && list.size > 0 && <Who counts={list} />}
       {/* people and organisations have theirs on their fields, connections in their cards */}
-      {([KIND.event, KIND.place] as string[]).includes(kindOf(thing)) || (sourcesOf(thing).length > 0 && ![KIND.person, KIND.org].includes(kindOf(thing) as 'person')) ? <Sources of={thing} className="mt-2 justify-center" /> : null}
+      {([KIND.event, KIND.place, KIND.task] as string[]).includes(kindOf(thing)) || (sourcesOf(thing).length > 0 && ![KIND.person, KIND.org].includes(kindOf(thing) as 'person')) ? <Sources of={thing} className="mt-2 justify-center" /> : null}
     </div>
   )
 }
@@ -113,7 +113,7 @@ function Who({ counts }: { counts: Counts }) {
 function subject(s: Selection): string {
   if (s.kind === 'things') return s.ids.length === 1 ? s.ids[0] : ''
   if (s.kind === 'pair') return pairKey(s.a, s.b)
-  return s.kind === 'event' || s.kind === 'place' || s.kind === 'orgCategory' ? s.id : ''
+  return s.kind === 'event' || s.kind === 'place' || s.kind === 'task' || s.kind === 'orgCategory' ? s.id : ''
 }
 export const pairId = pairKey
 

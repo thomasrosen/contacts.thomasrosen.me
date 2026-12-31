@@ -12,6 +12,7 @@ Contacts ist ein gemeinsames Adressbuch. Alle haben ein [eigenes Konto](help:acc
 - [Personen und Organisationen](help:people) mit Telefon, E-Mail, Adressen, Daten und Profilen
 - [Verbindungen](help:connections) zwischen ihnen: Familie, Freundschaft, Arbeit, Mitgliedschaft
 - [Termine](help:events), [Orte](help:places) und [Fakten](help:facts)
+- [Tasks](help:tasks) mit Datum und Kategorien
 - [Fotos und Videos](help:photos), [Dateien](help:documents) und [Aufnahmen](help:recordings)
 - [Notizen](help:notes) und [Quellen](help:sources) zu allem
 

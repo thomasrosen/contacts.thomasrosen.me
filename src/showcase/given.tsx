@@ -23,6 +23,7 @@ import { getThing, linksBetween, liveCategories, liveLinks, nicknamesOf, propsOf
 import { holidaysOf } from '@/model/holidays'
 import { laid } from '@/model/sheetLaid'
 import { specialDays } from '@/model/specialDays'
+import { subTasks, taskOf, type TaskInfo } from '@/model/tasks'
 import { DEFAULT_TREE_OPTIONS, familiesOf, treeLayout } from '@/model/familyTree'
 import { prepareImport } from '@/model/vcardImport'
 import type { Unsent } from '@/model/unsentIn'
@@ -47,6 +48,7 @@ const address = (s: Seeded) => partsOf(propsOf(getThing(s.sync.doc, 'mira'), 'ad
 const TWICE = () => ({ ...mediaOf('photo-1')!, props: { ...mediaOf('photo-1')!.props, copies: [{ id: 'c1', name: 'IMG_1234.jpg', at: Date.UTC(2026, 11, 24, 17), by: 'mira' }] } })
 const map = () => laid(mediaOf('photo-7')!)!
 const night = (s: Seeded) => eventOf(s.ids.night, getThing(s.sync.doc, s.ids.night)!)
+const task = (s: Seeded) => taskOf(s.ids.task, getThing(s.sync.doc, s.ids.task)!)
 const link = (s: Seeded, a = 'mira', b = 'jonas') => linksBetween(s.sync.doc, a, b)[0]
 const card = 'BEGIN:VCARD\nVERSION:3.0\nN:Sommer;Mira;;;\nFN:Mira Sommer\nTEL;TYPE=CELL:+49 221 5550199\nEMAIL:mira.sommer@example.org\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Falk;Ida;;;\nFN:Ida Falk\nEND:VCARD\n'
 const cards = (s: Seeded) => {
@@ -329,6 +331,10 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'doc/FileTile#TileDefs': null,
   'doc/FileTile#FileTile': () => ({ m: mediaOf('doc-pdf') }),
   'doc/FileTile#EventTile': (s) => ({ event: night(s) }),
+  'doc/FileTile#TaskTile': (s) => ({ task: task(s) }),
+  'tasks/parts#TaskCheck': (s) => ({ task: task(s) }),
+  'tasks/parts#TaskFacts': (s) => ({ task: task(s) }),
+  'tasks/parts#TaskRow': (s) => ({ task: task(s), steps: (up: TaskInfo) => subTasks(s.sync.doc, up.id) }),
   'doc/Documents#KindOptions': null,
   'doc/PdfMap#PdfMap': null,
   'doc/PdfView#PdfView': () => ({ m: mediaOf('doc-pdf') }),

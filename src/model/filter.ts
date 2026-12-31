@@ -9,6 +9,7 @@ import { displayName, getThing, isDeleted, kindOf, linksOf, liveLinks, liveThing
 import { eventPeople, wordSearch, type EventInfo } from './events'
 import { usualName } from './identities'
 import type { Scoped } from './stats'
+import { eventsOfTask, tasksAbove, type TaskInfo } from './tasks'
 import type { Token, TokenKind } from './token'
 import { familyMembers } from './kinship'
 import { peoplePlaces, placeOf } from './geoPeople'
@@ -63,6 +64,7 @@ export const VIEW_FILTERS: Record<MainView, ViewFilter[]> = {
   stats: ['core', 'links'],
   facts: [],
   topics: [],
+  tasks: [],
   search: ['person', 'org'],
 }
 
@@ -182,6 +184,22 @@ export function filteredEvents(doc: Y.Doc, filter: Filter, events: EventInfo[]):
     })) return false
     if (!groups.every((g) => g.id === e.id || (g.people ? who.some((id) => g.people!.has(id)) : propsOf(e.t, 'adr').some(([, p]) => linkedPlace(doc, p)?.id === g.id)))) return false
     return !fit || fit.has(e.id)
+  })
+}
+
+/** Tasks the filter leaves, typed words included: with these labels, about these events or whoever is there. */
+export function filteredTasks(doc: Y.Doc, filter: Filter, tasks: TaskInfo[]): TaskInfo[] {
+  // a circle on the map says nothing about tasks
+  if (areasOf(filter).length) return []
+  const about = filter.tokens.filter((t) => t.k === 'thing' || t.k === 'family' || t.k === 'links').map((t) => ({ id: t.id, who: new Set(aboutToken(doc, t)) }))
+  const fit = matching(doc, filter.tokens, filter.query), labels = ids(filter, 'orgCategory')
+  if (!about.length && !fit && !labels.length) return tasks
+  return tasks.filter((x) => {
+    if (fit && !fit.has(x.id)) return false
+    if (labels.length && !categoriesOf(doc, x.t).some((c) => labels.includes(c.id))) return false
+    if (!about.length) return true
+    const events = eventsOfTask(doc, x.t), who = new Set([x.id, ...tasksAbove(doc, x.id).map((up) => up.id), ...events.flatMap((e) => [e.id, ...(['host', 'guest'] as const).flatMap((role) => eventPeople(doc, e.t, role).map((p) => p.id))])])
+    return about.every((a) => who.has(a.id) || [...a.who].some((id) => who.has(id)))
   })
 }
 

@@ -14,7 +14,7 @@ import { nameOfWord, wordText } from './words'
  */
 
 export const KIND_NAMES: Record<SearchKind, string> = {
-  person: tr('common.persons'), org: tr('common.orgs'), place: tr('common.places'), event: tr('common.events'), fact: tr('common.facts'), topic: tr('common.things'),
+  person: tr('common.persons'), org: tr('common.orgs'), place: tr('common.places'), event: tr('common.events'), task: tr('common.tasks'), fact: tr('common.facts'), topic: tr('common.things'),
   photo: tr('common.photos'), video: tr('searchSays.videos'), audio: tr('searchSays.audio'), pdf: tr('searchSays.pdfs'), table: tr('searchSays.tables'), text: tr('searchSays.texts'), note: tr('searchSays.notes'), document: tr('common.documents'),
   birthday: tr('days.birthdays'), anniversary: tr('days.anniversaries'), death: tr('days.deaths'), holiday: tr('searchSays.holidays'),
 }

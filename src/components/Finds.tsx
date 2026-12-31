@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { CalendarDays, Checklist, Contact, Ellipsis, History, Images, ScanSearch, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, QuestionMark, Search, Stacks, Users } from '@/components/icons'
+import { CalendarDays, Checklist, Contact, Ellipsis, History, Images, ScanSearch, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, QuestionMark, Search, Stacks, Users, CircleCheck } from '@/components/icons'
 import type { Doc } from 'yjs'
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/IconButton'
@@ -58,9 +58,9 @@ export function useShowsMedia() {
 }
 
 /** What a view is about: stands higher in the finds while it is open. */
-const HERE: Partial<Record<MainView, Group[]>> = { contacts: ['people', 'orgs'], graph: ['people', 'orgs'], tree: ['people'], orgs: ['orgs'], stats: ['people'], map: ['places'], photos: ['photos'], documents: ['documents'], recipes: ['documents'], notes: ['documents'], events: ['events', 'days'], facts: ['facts'], topics: ['topics'] }
+const HERE: Partial<Record<MainView, Group[]>> = { contacts: ['people', 'orgs'], graph: ['people', 'orgs'], tree: ['people'], orgs: ['orgs'], stats: ['people'], map: ['places'], photos: ['photos'], documents: ['documents'], recipes: ['documents'], notes: ['documents'], events: ['events', 'days'], tasks: ['tasks'], facts: ['facts'], topics: ['topics'] }
 /** The view that shows a kind. */
-const VIEW_OF: Record<SearchKind, MainView> = { person: 'contacts', org: 'contacts', place: 'map', event: 'events', birthday: 'events', anniversary: 'events', death: 'events', holiday: 'events', fact: 'facts', topic: 'topics', photo: 'photos', video: 'photos', audio: 'documents', pdf: 'documents', table: 'documents', text: 'documents', note: 'notes', document: 'documents' }
+const VIEW_OF: Record<SearchKind, MainView> = { person: 'contacts', org: 'contacts', place: 'map', event: 'events', task: 'tasks', birthday: 'events', anniversary: 'events', death: 'events', holiday: 'events', fact: 'facts', topic: 'topics', photo: 'photos', video: 'photos', audio: 'documents', pdf: 'documents', table: 'documents', text: 'documents', note: 'notes', document: 'documents' }
 /** Where people and organisations are shown too. */
 const WITH_PEOPLE: MainView[] = ['contacts', 'graph', 'map', 'stats', 'tree', 'orgs']
 const SORT_OF: Record<string, Sort> = { name: 'name', last: 'familyName', changed: 'updated', added: 'created', relevant: 'relevant' }
@@ -163,6 +163,7 @@ export function TokenIcon({ token, size = 36 }: { token: Token; size?: number })
   if (token.k === 'links') return icon(<Link />)
   if (token.k === 'orgCategory' || kind === KIND.place) return <span className="flex shrink-0 justify-center" style={{ width: size }}><SelectionMark id={token.id} /></span>
   if (kind === KIND.event) return icon(<CalendarDays />)
+  if (kind === KIND.task) return icon(<CircleCheck />)
   if (kind === KIND.topic) return icon(<Lightbulb />)
   return <ThingAvatar thing={t} size={size} />
 }
@@ -207,14 +208,14 @@ function ThingRow({ id, active, onDone }: { id: string; active?: boolean; onDone
   const t = getThing(doc, id), kind = kindOf(t)
   if (!t || isDeleted(t)) return null
   const event = kind === KIND.event ? eventOf(id, t) : undefined
-  const sub = event ? [whenText(event), eventPlace(t)].filter(Boolean).join(' · ') : kind === KIND.place ? partsText(placeInfo(doc, id, t).parts).replace(/\s*\n\s*/g, ', ') : kind === KIND.topic ? thingSub(doc, id) : kind === KIND.org ? orgSubInfo(doc, id, t) : personSubInfo(doc, id, t)
+  const sub = event ? [whenText(event), eventPlace(t)].filter(Boolean).join(' · ') : kind === KIND.place ? partsText(placeInfo(doc, id, t).parts).replace(/\s*\n\s*/g, ', ') : kind === KIND.topic || kind === KIND.task ? thingSub(doc, id) : kind === KIND.org ? orgSubInfo(doc, id, t) : personSubInfo(doc, id, t)
   return <Row pick={id} active={active} icon={<TokenIcon token={{ k: 'thing', id }} />} title={kind === KIND.place ? placeTitle(placeInfo(doc, id, t)) : displayName(t)} sub={sub} onClick={() => open(id)} onNarrow={() => narrow({ k: 'thing', id })} />
 }
 
 export const tokenKey = (t: Token) => [t.k, t.id, t.role].join()
 export const ROLES: { role?: MediaRole; label: string }[] = [{ label: tr('search.seen-or-made') }, { role: 'on', label: tr('search.only-seen') }, { role: 'made', label: tr('search.only-made') }]
 
-const TITLES: Record<Group, string> = { people: tr('common.persons'), orgs: tr('common.orgs'), places: tr('common.places'), photos: tr('common.photos'), documents: tr('common.documents'), events: tr('common.events'), facts: tr('common.facts'), topics: tr('common.things'), days: tr('search.days') }
+const TITLES: Record<Group, string> = { people: tr('common.persons'), orgs: tr('common.orgs'), places: tr('common.places'), photos: tr('common.photos'), documents: tr('common.documents'), events: tr('common.events'), tasks: tr('common.tasks'), facts: tr('common.facts'), topics: tr('common.things'), days: tr('search.days') }
 
 // ---------------------------------------------------------------- before anything is typed
 
@@ -549,7 +550,7 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
   const { read, photos } = found
   // under the field everything is to be seen at a glance
   const few = <T,>(g: Group, list: T[]) => (page || found.order.length < 3 ? list : list.slice(0, g === found.order[0] ? BEST : OTHERS))
-  const people = few('people', found.people), orgs = few('orgs', found.orgs), events = few('events', found.events), days = few('days', found.days), topics = few('topics', found.topics), facts = few('facts', found.facts), documents = few('documents', found.documents)
+  const people = few('people', found.people), orgs = few('orgs', found.orgs), events = few('events', found.events), days = few('days', found.days), tasks = few('tasks', found.tasks), topics = few('topics', found.topics), facts = few('facts', found.facts), documents = few('documents', found.documents)
   const places = few('places', found.places), areas = few('places', found.areas).slice(0, page ? undefined : Math.max(0, BEST - places.length))
   const toSearch = () => {
     rememberText(text)
@@ -566,6 +567,7 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
     orgs: () => things(orgs),
     events: () => things(events.map((e) => e.id)),
     topics: () => things(topics),
+    tasks: () => things(tasks),
     places: () => (
       <>
         {things(places.map((p) => p.id))}
@@ -640,7 +642,7 @@ function Results({ text, found, ai, whole, onWhole, onDone, onWrite }: { text: s
         />
       )),
   }
-  const shown: Record<Group, number> = { people: people.length, orgs: orgs.length, events: events.length, topics: topics.length, places: places.length + areas.length, days: days.length, facts: facts.length, photos: Math.min(photos.length, 16), documents: documents.length }
+  const shown: Record<Group, number> = { people: people.length, orgs: orgs.length, events: events.length, topics: topics.length, tasks: tasks.length, places: places.length + areas.length, days: days.length, facts: facts.length, photos: Math.min(photos.length, 16), documents: documents.length }
   // the help: under the field only what is about just that, on the page also where it is only mentioned
   const help = useMemo(() => findHelp(text).filter((x) => x.score >= (page ? 0.3 : 0.6)).slice(0, page ? 6 : 3), [text, page]), helpFirst = !!help.length && help[0].score > Math.max(0.85, found.best)
   const nothing = !found.order.length && !help.length

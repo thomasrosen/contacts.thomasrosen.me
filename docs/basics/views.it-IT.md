@@ -5,7 +5,7 @@ see: search, documents, stacks, graph, select
 ---
 # Viste
 
-In alto stanno le viste più importanti, nel menu accanto tutte. Le prime tre mostrano tutto, ognuna a modo suo: persone, organizzazioni, luoghi, eventi, fatti, cose e argomenti, ricette, note e file.
+In alto stanno le viste più importanti, nel menu accanto tutte. Le prime tre mostrano tutto, ognuna a modo suo: persone, organizzazioni, luoghi, eventi, [attività](help:tasks), fatti, cose e argomenti, ricette, note e file.
 
 | Vista | Mostra | Un clic apre |
 | --- | --- | --- |

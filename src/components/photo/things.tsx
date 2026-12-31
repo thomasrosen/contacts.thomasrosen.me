@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { CalendarDays, Lightbulb } from '@/components/icons'
+import { CalendarDays, Lightbulb, CircleCheck } from '@/components/icons'
 import type * as Y from 'yjs'
 import { useApp } from '@/context'
 import { createThing, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo } from '@/model/ops'
@@ -8,6 +8,7 @@ import { createPlace, partsText, placeInfo, placeTitle } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { topicFor } from '@/model/topics'
 import { eventOf, whenText } from '@/model/events'
+import { dueText, taskOf } from '@/model/tasks'
 import { splitFullName } from '@/model/vcardImport'
 import { PlaceSign } from '../PlaceSign'
 import { ThingAvatar } from '../ThingAvatar'
@@ -32,6 +33,7 @@ export function thingSub(doc: Y.Doc, id: string) {
   if (!t) return ''
   if (kind === KIND.org) return orgSubInfo(doc, id, t)
   if (kind === KIND.event) return whenText(eventOf(id, t))
+  if (kind === KIND.task) return dueText(taskOf(id, t))
   if (kind === KIND.topic) return ''
   if (kind !== KIND.place) return personSubInfo(doc, id, t)
   const text = partsText(placeInfo(doc, id, t).parts).replace(/\s*\n\s*/g, ', ')
@@ -44,7 +46,7 @@ export function ThingIcon({ id, size = 32 }: { id: string; size?: number }) {
   if (kind === KIND.place) return <PlaceSign id={id} size={size} />
   return (
     <span className="flex shrink-0 items-center justify-center rounded-[22%] bg-muted ring-1 ring-black/5 ring-inset dark:ring-white/10" style={{ width: size, height: size, fontSize: size * 0.55 }}>
-      {kind === KIND.event ? <CalendarDays className="size-1/2 text-muted-foreground" /> : <Lightbulb className="size-1/2 text-muted-foreground" />}
+      {kind === KIND.event ? <CalendarDays className="size-1/2 text-muted-foreground" /> : kind === KIND.task ? <CircleCheck className="size-1/2 text-muted-foreground" /> : <Lightbulb className="size-1/2 text-muted-foreground" />}
     </span>
   )
 }

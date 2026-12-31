@@ -4,6 +4,7 @@ import { AreaPage } from '@/components/AreaPage'
 import { ConnectionEditor, MultiPanel } from '@/components/ConnectionEditor'
 import { EventEditor } from '@/components/EventEditor'
 import { EventPage } from '@/components/EventPage'
+import { TaskPage } from '@/components/tasks/TaskPage'
 import { TopicPage } from '@/components/facts/Topics'
 import { HelpPage } from '@/components/Help'
 import { LifePage } from '@/components/LifePage'
@@ -56,6 +57,8 @@ export function SelectionBody({ selection: chosen }: { selection: Selection }) {
       return <LanguagePeople tag={selection.tag} custom={selection.custom} from={selection.from} />
     case 'topic':
       return <TopicPage key={selection.id} id={selection.id} />
+    case 'task':
+      return <TaskPage key={selection.id} id={selection.id} />
     case 'help':
       return <HelpPage key={selection.id} id={selection.id} />
     case 'places':
@@ -138,7 +141,7 @@ export function PageView({ page }: { page: Selection }) {
             data-page
             style={{ '--page-top': compact ? '0.75rem' : 'calc(var(--toolbar-top) + var(--row-h, 0px) + 1rem)' } as CSSProperties}
           >
-            <div className={cn('mx-auto', compact ? 'pr-(--safe-r) pb-[calc(var(--edge-b)+5rem)] pl-(--safe-l)' : 'pt-(--page-top) pb-[calc(var(--edge-b)+5rem)]', page.kind === 'orgCategory' || page.kind === 'lang' || page.kind === 'topic' || page.kind === 'help' ? 'max-w-2xl' : page.kind === 'event' ? 'max-w-7xl' : 'max-w-5xl')}>
+            <div className={cn('mx-auto', compact ? 'pr-(--safe-r) pb-[calc(var(--edge-b)+5rem)] pl-(--safe-l)' : 'pt-(--page-top) pb-[calc(var(--edge-b)+5rem)]', page.kind === 'orgCategory' || page.kind === 'lang' || page.kind === 'topic' || page.kind === 'task' || page.kind === 'help' ? 'max-w-2xl' : page.kind === 'event' ? 'max-w-7xl' : 'max-w-5xl')}>
               <SelectionBody selection={page} />
             </div>
           </div>

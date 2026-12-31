@@ -1,4 +1,4 @@
-# iPhone: Kontakte und Kalender
+# iPhone: Kontakte, Kalender und Erinnerungen
 
 Für Benutzer: [iPhone und Mac](../connect/iphone.de-DE.md).
 
@@ -18,7 +18,7 @@ In der App: Einstellungen → Exportieren → „Kontakte abonnieren…“ (`src
 ## Termine (CalDAV)
 
 Termine mit einem genauen Tag erscheinen als Kalender „Termine“ in Apples Kalender-App und lassen sich dort bearbeiten, verschieben und anlegen.
-In der App: Einstellungen → Exportieren → „Termine abonnieren…“. Anmeldung wie bei den Kontakten.
+In der App: Einstellungen → Exportieren → „Termine und Tasks abonnieren…“. Anmeldung wie bei den Kontakten.
 
 - Server `/.well-known/caldav` → `/caldav/principal/` (ohne diese Weiterleitung lässt sich der Account gar nicht einrichten). `src/server/caldav.ts` spricht das Protokoll, `src/model/caldav.ts` übersetzt in beide Richtungen, `src/server/iphone.ts` speichert (`events`, `event_versions`, `event_extras`).
 - Wie bei den Kontakten wird nur der Unterschied zur Version übernommen, die das iPhone hatte.
@@ -29,3 +29,15 @@ In der App: Einstellungen → Exportieren → „Termine abonnieren…“. Anmel
 - Was die App nicht kennt (Hinweise, Wegzeit, Link, Apples Kartenverweis), hebt der Server auf und gibt es zurück, Hinweise nur an die Person, die sie gesetzt hat.
 - Serientermine bleiben auf dem iPhone eine Serie, in der App hat der Termin nur sein erstes Datum (`rrule`), die Kalenderansichten zeigen alle.
 - Löschen ganzer Termine auf dem iPhone ist ausgeschaltet: der Termin kommt beim nächsten Abgleich zurück. Einzelne Daten einer Serie lassen sich löschen.
+
+## Tasks (CalDAV, Apples Erinnerungen)
+
+Alle [Tasks](tasks.md) stehen im selben Account als zweite Sammlung `/caldav/kalender/tasks/`, die nur `VTODO` annimmt. Daran erkennt das iPhone, dass sie in die Erinnerungen gehört. Übersetzt wird in `src/model/reminders.ts`, gespeichert wie die Termine (`Shelf` in `src/server/iphone.ts`: `tasks`, `task_versions`, `task_extras`).
+
+- Hin und zurück: Titel, Beschreibung (die erste Notiz), „Fällig“, erledigt. Auch hier zählt nur der Unterschied zur Version, die das iPhone hatte
+- Ein Datum ohne genauen Tag geht nicht hin. Es bleibt in der App, solange dort nichts eingetragen wird
+- Unter-Tasks zeigt die Erinnerungen-App bei CalDAV nur nebeneinander. Deshalb „Teig kneten (Kuchen backen)“; `RELATED-TO` sagt es Programmen, die es verstehen
+- Mit Uhrzeit bekommt jede Person einen Hinweis zu dieser Zeit. Wer dort etwas anderes einstellt, bekommt das zurück, solange „Fällig“ gleich bleibt (`OwnAlarms`)
+- Kategorien und Termine kommen nicht mit. Priorität, Link und Wiederholung hebt der Server auf und gibt sie zurück; die App selbst wiederholt nichts
+- Löschen ist ausgeschaltet wie bei den Terminen
+- Auf einem echten iPhone noch nicht getestet

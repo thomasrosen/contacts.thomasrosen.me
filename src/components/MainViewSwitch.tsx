@@ -1,6 +1,6 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { BarChart, BookUser, Building, CalendarDays, Check, ChefHat, ChevronDown, Ellipsis, Globe, Graph, GridView, Images, Lightbulb, MessageSquareText, PanelLeftClose, PanelLeftOpen, Plus, Search, StickyNote, Tree } from '@/components/icons'
+import { BarChart, BookUser, Building, CalendarDays, Check, ChefHat, ChevronDown, Ellipsis, Globe, Graph, GridView, Images, Lightbulb, MessageSquareText, PanelLeftClose, PanelLeftOpen, Plus, Search, StickyNote, Tree, Checklist } from '@/components/icons'
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp, type MainView, type Selection } from '@/context'
@@ -24,6 +24,7 @@ export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Graph; par
   { key: 'search', title: tr('views.search'), icon: Search, part: 'find' },
   { key: 'map', title: tr('common.map'), icon: Globe, part: 'find' },
   { key: 'events', title: tr('common.calendar'), icon: CalendarDays, part: 'find' },
+  { key: 'tasks', title: tr('common.tasks'), icon: Checklist, part: 'find' },
   { key: 'tree', title: tr('common.family-trees'), icon: Tree, part: 'links', group: tr('common.connections') },
   { key: 'orgs', title: tr('common.org-charts'), icon: Building, part: 'links', group: tr('common.connections') },
   { key: 'photos', title: tr('common.photos'), icon: Images, part: 'files', group: tr('common.files') },

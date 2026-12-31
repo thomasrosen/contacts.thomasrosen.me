@@ -16,6 +16,7 @@ import { useMediaTexts } from '@/model/mediaText'
 import { collator, displayName, kindOf, resolveWho, val } from '@/model/ops'
 import type { PlaceInfo } from '@/model/places'
 import { getRoots, KIND, type YThing } from '@/model/schema'
+import type { TaskInfo } from '@/model/tasks'
 import { useInPile } from '@/model/stacked'
 import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
 import { useUi } from '@/state/ui'
@@ -26,13 +27,14 @@ import { useUi } from '@/state/ui'
  */
 
 /** What each part is called, over its entries and at its switch. */
-export const PART_NAMES: Record<Part, string> = { person: tr('common.persons'), org: tr('common.orgs'), place: tr('common.places'), event: tr('common.events'), fact: tr('common.facts'), topic: tr('common.things'), recipe: tr('views.recipes'), note: tr('common.notes'), file: tr('common.files') }
+export const PART_NAMES: Record<Part, string> = { person: tr('common.persons'), org: tr('common.orgs'), place: tr('common.places'), event: tr('common.events'), task: tr('common.tasks'), fact: tr('common.facts'), topic: tr('common.things'), recipe: tr('views.recipes'), note: tr('common.notes'), file: tr('common.files') }
 
 /** One entry: something of the address book, or a file (in the grid also one on a stack). */
 export type Entry =
   | { part: 'person' | 'org'; id: string; t: YThing; name: string; letter?: string }
   | { part: 'place'; id: string; place: PlaceInfo }
   | { part: 'event'; id: string; event: EventInfo }
+  | { part: 'task'; id: string; task: TaskInfo }
   | { part: 'fact'; id: string; fact: Fact }
   | { part: 'topic'; id: string; topic: Topic }
   | { part: 'recipe' | 'note' | 'file'; id: string }
@@ -78,9 +80,10 @@ export function useParts(on = true, contacts = true): Map<Part, Entry[]> {
     // the list has them already, people and organisations together
     const all = !contacts ? [] : sortItems(doc, filteredIds(doc, filter, { trash }).map((id) => ({ id, t: things.get(id)!, name: displayName(things.get(id)) })), filter.sort, resolveWho(doc, user))
     for (const part of ['person', 'org'] as const) found.set(part, all.filter((x) => kindOf(x.t) === KIND[part]).map((x) => ({ part, id: x.id, t: x.t, name: x.name, letter: x.letter })))
-    const { places, events, facts, topics } = others(doc, filter, { trash })
+    const { places, events, tasks, facts, topics } = others(doc, filter, { trash })
     found.set('place', places.map((place) => ({ part: 'place', id: place.id, place })))
     found.set('event', events.map((event) => ({ part: 'event', id: event.id, event })))
+    found.set('task', tasks.map((task) => ({ part: 'task', id: task.id, task })))
     found.set('fact', facts.map((fact) => ({ part: 'fact', id: fact.id, fact })))
     found.set('topic', topics.map((topic) => ({ part: 'topic', id: topic.id, topic })))
     found.set('recipe', filteredMedia(doc, filter, documents(trash).filter((m) => guideOf(m)?.kind === 'recipe')).map((m) => ({ part: 'recipe', id: m.id })))

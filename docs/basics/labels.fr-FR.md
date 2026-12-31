@@ -1,12 +1,12 @@
 ---
-about: Tes propres catégories pour relations, personnes, organisations, lieux, photos, fichiers et adresses, et ce qu’elles font.
+about: Tes propres catégories pour relations, personnes, organisations, lieux, tâches, photos, fichiers et adresses, et ce qu’elles font.
 words: catégorie, étiquette, libellé, type de catégorie, symbole, couleur, emoji, nom, trier, journal
 tools: get_options, create_list_entry, change_list_entry, translate_name, rename_label
 see: photos, connections, recipes, search
 ---
 # Catégories
 
-Les catégories rangent tout : [relations](help:connections) (« is friends with »), personnes, organisations, lieux, photos, fichiers et adresses (« Café », « Sightseeing », « Diary »). Une entrée peut en avoir plusieurs, les organisations et les lieux aussi avec de et jusqu’à.
+Les catégories rangent tout : [relations](help:connections) (« is friends with »), personnes, organisations, lieux, [tâches](help:tasks), photos, fichiers et adresses (« Café », « Sightseeing », « Diary »). Une entrée peut en avoir plusieurs, les organisations et les lieux aussi avec de et jusqu’à.
 
 - Modifier : Réglages > Catégories. Toutes sont dans une liste, en haut tu choisis pour quoi. Toucher en ouvre une
 - « Pour » dit à quoi sert une catégorie. Elle n’est proposée que là. Organisations et lieux se choisissent séparément : « Sightseeing » vaut pour les deux, « Club » seulement pour les organisations

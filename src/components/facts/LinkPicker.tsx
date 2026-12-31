@@ -22,7 +22,7 @@ import { createNamed, type TagKind } from '../photo/things'
 import { nameOf, subOf } from './marks'
 import { MentionIcon } from './parts'
 
-const LINKED: string[] = [KIND.person, KIND.org, KIND.place, KIND.event, KIND.topic]
+const LINKED: string[] = [KIND.person, KIND.org, KIND.place, KIND.event, KIND.task, KIND.topic]
 const NEW: { kind: TagKind; label: string; icon: typeof MapPin }[] = [
   { kind: KIND.person, label: tr('common.person'), icon: User },
   { kind: KIND.org, label: tr('common.org'), icon: Building },

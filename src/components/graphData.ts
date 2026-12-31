@@ -2,10 +2,11 @@ import type * as Y from 'yjs'
 import { categoryWeight, traitAnchors, ALL_TRAITS, graphAnchors } from '@/model/graphAnchors'
 import { areasAsked, filteredIds, filteredLinks, type Filter } from '@/model/filter'
 import type { CatMode, Grouping, GraphView } from './graphView'
-import { areasOf, areasOfName, isShell, kindOf, categoryOf, currentPhoto, dirRelative, initials, displayName, linkEnded, personSubInfo, pairKey, type Link } from '@/model/ops'
+import { areasOf, areasOfName, isShell, kindOf, categoryOf, currentPhoto, dirRelative, initials, displayName, linkEnded, personSubInfo, pairKey, val, type Link } from '@/model/ops'
 import { signOf } from '@/model/sign'
 import { addressesAt, livePlaces, placeInfo, placeTitle } from '@/model/places'
 import { eventOf, eventPeople, liveEvents, mainEventOf, newestFirst, whenText } from '@/model/events'
+import { dueText, eventsOfTask, liveTasks, taskOf } from '@/model/tasks'
 import { getRoots, KIND, type Direction } from '@/model/schema'
 import { areasOfFile, type Media } from '@/model/media'
 import { factsOf, idsIn, liveFacts, mediaIn, topics } from '@/model/facts'
@@ -32,9 +33,9 @@ type Pair = { a: string; b: string; links: Link[]; /** a file and somebody on it
 const FILE_LINE: Line = { category: '', color: '#94a3b8', label: '', dir: null, past: false }
 
 /** What an event, a fact and a thing are shown with. */
-const EVENT = ':event', FACT = ':chat', TOPIC = ':lightbulb'
+const EVENT = ':event', TASK = ':check_circle', FACT = ':chat', TOPIC = ':lightbulb'
 /** What stands in the graph beside people and organisations, and is no file. */
-export type Side = 'event' | 'place' | 'fact' | 'topic'
+export type Side = 'event' | 'task' | 'place' | 'fact' | 'topic'
 /** So much of a fact stands below its sign. */
 const FACT_WORDS = 42
 const short = (text: string) => (text.length > FACT_WORDS ? text.slice(0, FACT_WORDS - 1).trimEnd() + '…' : text)
@@ -116,6 +117,12 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     const places = livePlaces(doc).map((p) => ({ p, to: [...new Set(addressesAt(doc, p).map((a) => a.id))].filter((id) => people.has(id) || sideOf.has(id)) }))
     for (const { p, to } of places.filter((x) => x.to.length || !searching).sort((a, b) => b.to.length - a.to.length).slice(0, SIDE_MAX)) side('place', p.id, to)
   }
+  // tasks, when they are asked for: at their events and at the task they belong to; those done stay away
+  if (gv.tasks) {
+    const open = liveTasks(doc).filter((x) => !x.done).map((x) => ({ x, to: eventsOfTask(doc, x.t).map((e) => e.id).filter((id) => sideOf.has(id)) }))
+    for (const { x, to } of open.filter((o) => o.to.length || !searching).slice(0, SIDE_MAX)) side('task', x.id, to)
+    for (const { x } of open) if (sideOf.has(x.id) && sideOf.has(val(x.t, 'partOf'))) tie(x.id, val(x.t, 'partOf'))
+  }
   // things and themes, when they are asked for: the most named first. Each hangs at the facts that name it;
   // where none of these is shown, at whom and what it is named with
   const factOf = new Map(gv.facts || gv.topics ? liveFacts(doc).map((f) => [f.id, f]) : [])
@@ -171,8 +178,8 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
   }
   const label = {
     name: lazy((id) => (shells.has(id) ? '' : fileOf.has(id) ? fileTitle(fileOf.get(id)!) : sideOf.get(id) === 'place' ? placeTitle(placeInfo(doc, id)) : sideOf.get(id) === 'fact' ? short(factOf.get(id)!.text) : displayName(things.get(id)))),
-    hint: lazy((id) => (shells.has(id) || fileOf.has(id) || (sideOf.has(id) && sideOf.get(id) !== 'event') ? '' : sideOf.has(id) ? whenText(eventOf(id, things.get(id)!)) : personSubInfo(doc, id, things.get(id), 'short'))),
-    mark: lazy((id) => (shells.has(id) || fileOf.has(id) ? '' : sideOf.get(id) === 'event' ? EVENT : sideOf.get(id) === 'fact' ? FACT : sideOf.get(id) === 'topic' ? TOPIC : '')),
+    hint: lazy((id) => (shells.has(id) || fileOf.has(id) || (sideOf.has(id) && !['event', 'task'].includes(sideOf.get(id)!)) ? '' : sideOf.get(id) === 'task' ? dueText(taskOf(id, things.get(id)!)) : sideOf.has(id) ? whenText(eventOf(id, things.get(id)!)) : personSubInfo(doc, id, things.get(id), 'short'))),
+    mark: lazy((id) => (shells.has(id) || fileOf.has(id) ? '' : sideOf.get(id) === 'event' ? EVENT : sideOf.get(id) === 'task' ? TASK : sideOf.get(id) === 'fact' ? FACT : sideOf.get(id) === 'topic' ? TOPIC : '')),
     /** of a place, and of an organisation that has a category */
     sign: lazy((id) => {
       const place = sideOf.get(id) === 'place'

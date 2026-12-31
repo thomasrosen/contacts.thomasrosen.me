@@ -6,7 +6,9 @@ import { addToEvent, createEvent } from '@/model/events'
 import { createFact } from '@/model/facts'
 import { runMigrations } from '@/model/migrations'
 import { addLink, addProp, createCategory, createThing, getThing, setDate, setDetail, setVal } from '@/model/ops'
+import { createOrgCategory } from '@/model/places'
 import { KIND, type YThing } from '@/model/schema'
+import { createTask } from '@/model/tasks'
 import invented from '../invented.json' with { type: 'json' }
 
 /** Who makes the changes in the tests. */
@@ -56,7 +58,7 @@ type Link = { from: string; to: string; what: string; role?: string; start?: str
 type Someone = { id: string; name: string; born?: string; died?: string; mail?: string; phone?: string; homes: { town: string; start?: string; end?: string }[] }
 /**
  * Puts everybody and everything from tests/invented.json into an address book, under the ids that are there.
- * Facts and events get ids of their own: `facts.museum`, `events.sommerfest`. Works with `device().doc`, too.
+ * Facts, events, labels and tasks get ids of their own: `facts.museum`, `events.sommerfest`, `labels.besorgen`, `tasks.kuchen`. Works with `device().doc`, too.
  */
 export function addInvented(doc: Y.Doc) {
   const towns = new Map(invented.towns.map(({ id, ...at }) => [id, at]))
@@ -81,7 +83,14 @@ export function addInvented(doc: Y.Doc) {
     setDate(doc, ME, thing(doc, id), 'start', e.start)
     e.guests.forEach((guest) => addToEvent(doc, ME, thing(doc, id), 'guest', guest))
   }
-  return { facts, events }
+  const labels: Record<string, string> = {}, tasks: Record<string, string> = {}
+  for (const l of invented.labels) labels[l.id] = createOrgCategory(doc, ME, l.name, '', ['task'])
+  for (const x of invented.tasks) {
+    const { title, due, ...more } = x
+    tasks[x.id] = createTask(doc, ME, { title, due, event: more.event && events[more.event], main: more.partOf && tasks[more.partOf], labels: more.labels?.map((l) => labels[l]) })
+    if (more.note) addProp(doc, ME, thing(doc, tasks[x.id]), 'note', { value: more.note, text: true })
+  }
+  return { facts, events, labels, tasks }
 }
 
 /** Two devices that are offline: `exchange` brings them together, as the server would. */

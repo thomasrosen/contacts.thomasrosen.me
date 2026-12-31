@@ -41,6 +41,8 @@ export const SCREENS: Record<string, string[]> = {
   'doc/DocumentPage': ['dokument', 'rezept', 'tabelle', 'aufnahme'],
   'facts/FactPages': ['fakten'],
   'facts/Topics': ['themen', 'thema'],
+  'tasks/TasksView': ['tasks', 'tasksbrett'],
+  'tasks/TaskPage': ['task'],
   Dashboard: ['statistik'],
   Help: ['hilfe', 'hilfethemen'],
   Search: ['suche'],

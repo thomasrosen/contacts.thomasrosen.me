@@ -10,7 +10,7 @@ Claude et d’autres programmes qui comprennent MCP peuvent consulter le carnet 
 
 ## Ce qu’elle peut faire
 
-Presque tout ce qu’on peut faire à la main dans l’app : chercher, ajouter et modifier des personnes, relations, événements, lieux et faits, ajouter des fichiers jusqu’à 5 Mo, écrire des transcriptions et des notes, indiquer des sources, fusionner des doublons. Jusqu’à 10 étapes à la fois.
+Presque tout ce qu’on peut faire à la main dans l’app : chercher, ajouter et modifier des personnes, relations, événements, tâches, lieux et faits, ajouter des fichiers jusqu’à 5 Mo, écrire des transcriptions et des notes, indiquer des sources, fusionner des doublons. Jusqu’à 10 étapes à la fois.
 
 Elle peut consulter dans cette aide comment quelque chose marche.
 

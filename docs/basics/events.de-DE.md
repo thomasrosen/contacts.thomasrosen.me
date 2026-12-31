@@ -2,7 +2,7 @@
 about: Termine, Subtermine, besondere Tage und Feiertage im Kalender.
 words: Kalender, Event, Veranstaltung, Reise, Treffen, Geburtstag, Jahrestag, Feiertag, Rückblick, Subtermin, wer war da
 tools: create_event, change_event, get_calendar, change_holiday
-see: dates, iphone
+see: tasks, dates, iphone
 ---
 # Termine und Kalender
 
@@ -21,5 +21,7 @@ Ein Termin ist etwas, das war oder kommt: ein Fest, eine Reise, ein Treffen. Er 
 ## Ansichten
 
 Monat, Woche, Tag, Liste und Rückblick. Der Rückblick zeigt, was in einem Jahr, Monat oder an einem Tag war, mit Fotos.
+
+Was für einen Termin noch zu tun ist, steht auf seiner Seite als [Task](help:tasks).
 
 Auf dem iPhone gibt es die Termine [in Apples Kalender](help:iphone).

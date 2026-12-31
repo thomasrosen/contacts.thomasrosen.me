@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
 import { kindOf, removeProp } from '@/model/ops'
-import { addOrgCategory, categoriesOf, entryPeriod, labelsFor, orgsByCategory, peopleByCategory, placesByCategory, type LabelFor, type OrgCategoryEntry } from '@/model/places'
+import { addOrgCategory, categoriesOf, entryPeriod, labelsFor, orgsByCategory, peopleByCategory, placesByCategory, tasksByCategory, type LabelFor, type OrgCategoryEntry } from '@/model/places'
 import { KIND, type YThing } from '@/model/schema'
 import { useReadOnly } from './Grouped'
 import { cn } from '@/lib/utils'
@@ -19,7 +19,7 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
   const [open, setOpen] = useState(false)
   const { prop, propId } = entry
   const [span] = entryPeriod(entry).split(' · ')
-  const n = [orgsByCategory, peopleByCategory, placesByCategory].reduce((sum, by) => sum + (by(doc).get(entry.id)?.length ?? 0), 0)
+  const n = [orgsByCategory, peopleByCategory, placesByCategory, tasksByCategory].reduce((sum, by) => sum + (by(doc).get(entry.id)?.length ?? 0), 0)
   const read = useReadOnly()
   const chip = (
     <>
@@ -46,9 +46,12 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
         <p className="flex items-center gap-2 px-3 pt-3 pb-1 font-medium">
           <Mark mark={entry.mark} className="text-lg leading-none" /> {entry.label}
         </p>
-        <div className="grid gap-1 px-3 py-2">
-          <PeriodFields thing={thing} propId={propId} prop={prop} />
-        </div>
+        {/* a task has it or not, without from and to */}
+        {kindOf(thing) !== KIND.task && (
+          <div className="grid gap-1 px-3 py-2">
+            <PeriodFields thing={thing} propId={propId} prop={prop} />
+          </div>
+        )}
         <div className="flex items-center justify-between gap-2 border-t p-1.5">
           <Button size="sm" variant="ghost" onClick={() => select({ kind: 'orgCategory', id: entry.id })}>
             {tr('orgCategories.show-all', { n })}
@@ -63,14 +66,14 @@ function CategoryBadge({ thing, entry }: { thing: YThing; entry: OrgCategoryEntr
 }
 
 /**
- * What an organisation is, or a person or a place, under the name. People only have this once there are labels for them.
+ * What an organisation is, or a person, a place or a task, under the name. People only have this once there are labels for them.
  * A place nothing is kept about yet has no thing: `make` makes it when it gets its first label.
  */
 export function OrgCategoriesRow({ thing, make }: { thing: YThing | undefined; make?: () => YThing }) {
   const { doc, user } = useApp()
   const categories = categoriesOf(doc, thing)
   const read = useReadOnly()
-  const kind = kindOf(thing), use: LabelFor = !thing || kind === KIND.place ? 'place' : kind === KIND.person ? 'person' : 'org'
+  const kind = kindOf(thing), use: LabelFor = !thing || kind === KIND.place ? 'place' : kind === KIND.person ? 'person' : kind === KIND.task ? 'task' : 'org'
   if (!categories.length && (read || (use === 'person' && !labelsFor(doc, use).length))) return null
   return (
     <div className="mt-2 flex max-w-full flex-wrap items-start justify-center gap-2">

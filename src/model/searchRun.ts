@@ -16,6 +16,7 @@ import { categoriesOf, orgCategories, parseGeo, placeInfo, whereIs, type LngLat 
 import { getRoots, type YThing } from './schema'
 import { isLeaf, isWord, nearOf, partsOf, type Leaf, type Query, type SearchKind } from './searchLanguage'
 import { WEEK } from './searchDates'
+import { taskOf } from './tasks'
 import { fold } from './text'
 import { textsOf } from './words'
 
@@ -99,6 +100,11 @@ const iso = (at: number) => {
 /** A stored date without what is not known at its end ("2024-XX-03" is 2024). */
 const known = (s: string) => s.trim().replace(/-XX.*$/, '')
 
+/** A task is about the day it is due. */
+function due(n: Node): Time | null {
+  const at = known(taskOf(n.id, n.t!).due)
+  return at && !at.startsWith('T') ? { a: at, b: at } : null
+}
 function whenOf(n: Node): Time | null {
   if (n.media) {
     const at = known(takenAt(n.media)) || iso(sortTime(n.media))
@@ -108,6 +114,7 @@ function whenOf(n: Node): Time | null {
     const e = eventOf(n.id, n.t!), a = known(splitWhen(e.start).time ? e.start : splitWhen(e.start).date), b = known(endOf(e))
     return a || b ? { a: a || b, b: b || a } : null
   }
+  if (n.kind === 'task') return due(n)
   if (n.fact) return n.fact.start || n.fact.end ? { a: known(n.fact.start), b: known(n.fact.end) } : null
   return n.day ? { a: n.day.start, b: n.day.start } : null
 }
@@ -309,7 +316,7 @@ function spotsOf(doc: Y.Doc, n: Node, world?: World): LngLat[] {
     const p = placeInfo(doc, n.id, n.t)
     return [p.geo ?? (hasParts(p.parts) ? world?.spot(p.parts) : undefined)].filter((x) => !!x)
   }
-  if (!n.t || n.fact || n.kind === 'topic') return []
+  if (!n.t || n.fact || n.kind === 'topic' || n.kind === 'task') return []
   return propsOf(n.t, 'adr').flatMap(([, p]) => {
     if (addressTypeOf(doc, p.get('label')) === 'wish') return []
     const { geo, parts } = whereIs(doc, p)
@@ -487,7 +494,7 @@ export function sorted(ix: SearchIndex, hits: Hit[], sort?: string, relevant?: (
     newest: byTime,
     oldest: (a, b) => byTime(b, a),
   }
-  const timed = (n: Node) => n.kind === 'media' || n.kind === 'event' || n.kind === 'fact' || n.kind === 'day'
+  const timed = (n: Node) => n.kind === 'media' || n.kind === 'event' || n.kind === 'task' || n.kind === 'fact' || n.kind === 'day'
   return [...hits].sort((a, b) => (sort && by[sort] ? by[sort](a, b) : Math.round(b.s * 100) - Math.round(a.s * 100)) || (timed(ix.nodes[a.i]) && timed(ix.nodes[b.i]) ? byTime(a, b) : byName(a, b)))
 }
 

@@ -1,13 +1,14 @@
 import { number, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Building, CalendarDays, ChefHat, ChevronDown, ChevronRight, Files as FilesIcon, GridView, Lightbulb, Loader, MapPin, MessageSquareText, StickyNote, Users } from '@/components/icons'
+import { Building, CalendarDays, ChefHat, ChevronDown, ChevronRight, Files as FilesIcon, GridView, Lightbulb, Loader, MapPin, MessageSquareText, StickyNote, Users, Checklist } from '@/components/icons'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { docTitle } from '@/model/documents'
 import { whenText } from '@/model/events'
+import { dueText } from '@/model/tasks'
 import { PARTS, type Part } from '@/model/everything'
 import { idsIn } from '@/model/facts'
 import { EMPTY_FILTER, inPile, pictureIn, pileIn, type Sort } from '@/model/filter'
@@ -41,7 +42,7 @@ import { docFacts } from './DocThumb'
 import { FactSheet } from '../facts/FactSheet'
 import { noCallout, PersonContextMenu } from '../PersonActions'
 import { pickAll, useAllPicks } from '../picks'
-import { EventTile, FactTile, FileTile, PersonTile, PlaceTile, TileDefs, TopicTile } from './FileTile'
+import { EventTile, FactTile, FileTile, PersonTile, PlaceTile, TaskTile, TileDefs, TopicTile } from './FileTile'
 
 const KINDS: { kind: DocKind; label: string }[] = [
   { kind: 'image', label: tr('common.photos') },
@@ -226,6 +227,7 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
                     }
                     if (x.part === 'place') return <ThingButton key={x.id} pick={x.id} tile={<PlaceTile place={x.place} />} name={placeTitle(x.place)} facts={x.place.name ? [partsText(x.place.parts).replace(/\s*\n\s*/g, ', ')].filter(Boolean) : []} open={selection.kind === 'place' && selection.id === x.id} onClick={() => select({ kind: 'place', id: x.id })} />
                     if (x.part === 'event') return <ThingButton key={x.id} pick={x.id} tile={<EventTile event={x.event} />} name={x.event.title || tr('common.event')} facts={[whenText(x.event)].filter(Boolean)} open={selection.kind === 'event' && selection.id === x.id} onClick={() => select({ kind: 'event', id: x.id })} />
+                    if (x.part === 'task') return <ThingButton key={x.id} pick={x.id} tile={<TaskTile task={x.task} />} name={x.task.title || tr('common.task')} facts={[dueText(x.task)].filter(Boolean)} open={selection.kind === 'task' && selection.id === x.id} onClick={() => select({ kind: 'task', id: x.id })} />
                     if (x.part === 'topic') return <ThingButton key={x.id} pick={x.id} tile={<TopicTile />} name={x.topic.name} facts={x.topic.facts ? [tr('topics.n-facts', { n: x.topic.facts })] : []} open={selection.kind === 'topic' && selection.id === x.id} onClick={() => select({ kind: 'topic', id: x.id })} />
                     if (x.part === 'fact') {
                       const about = [...new Set(idsIn(x.fact))].map((id) => displayName(getThing(doc, id))).filter(Boolean)
@@ -273,7 +275,7 @@ const SIZE_NAMES: Record<(typeof SIZES)[number], string> = { 4: tr('everything.s
 /** The sizes of tiles to choose from, small to huge. */
 export const SIZE_CHOICES = SIZES.map((n) => ({ value: String(n), label: SIZE_NAMES[n] }))
 
-const PART_ICONS: Record<Part, ReactNode> = { person: <Users />, org: <Building />, place: <MapPin />, event: <CalendarDays />, fact: <MessageSquareText />, topic: <Lightbulb />, recipe: <ChefHat />, note: <StickyNote />, file: <FilesIcon /> }
+const PART_ICONS: Record<Part, ReactNode> = { person: <Users />, org: <Building />, place: <MapPin />, event: <CalendarDays />, task: <Checklist />, fact: <MessageSquareText />, topic: <Lightbulb />, recipe: <ChefHat />, note: <StickyNote />, file: <FilesIcon /> }
 
 /**
  * How list and grid show what they have: a badge for each part that is there and for each kind of file, to leave it

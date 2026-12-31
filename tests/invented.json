@@ -43,6 +43,18 @@
     { "id": "sommerfest", "title": "Sommerfest", "start": "2024-07-05", "guests": ["clara"] },
     { "id": "chorprobe", "title": "Chorprobe", "start": "2024-09-12", "guests": ["selma", "yuki", "sam"] }
   ],
+  "labels": [
+    { "id": "besorgen", "name": "Besorgen" },
+    { "id": "anrufen", "name": "Anrufen" }
+  ],
+  "tasks": [
+    { "id": "kuchen", "title": "Kuchen backen", "note": "Mit **Äpfeln** aus dem Garten", "due": "2024-07-04", "event": "sommerfest", "labels": ["besorgen"] },
+    { "id": "äpfel", "title": "Äpfel kaufen", "partOf": "kuchen" },
+    { "id": "mehl", "title": "Mehl kaufen", "partOf": "kuchen" },
+    { "id": "noten", "title": "Noten ausdrucken", "due": "2024-09-12T18:00", "event": "chorprobe" },
+    { "id": "raum", "title": "Raum anfragen", "due": "2024-09", "labels": ["anrufen", "besorgen"] },
+    { "id": "aufräumen", "title": "Keller aufräumen" }
+  ],
   "places": [
     { "id": "probenraum", "name": "Probenraum", "town": "berlin" },
     { "id": "vereinsheim", "name": "Vereinsheim", "town": "köln" }

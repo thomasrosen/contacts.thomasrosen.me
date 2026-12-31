@@ -9,7 +9,7 @@ import { ChevronDown, Mail, Search, Trash, Undo } from '@/components/icons'
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { addDays, addToEvent, allSubEvents, assignGuestEmail, daysBetween, deleteEvent, endDate, endsBeforeStart, eventOf, eventPeople, eventPlace, eventsAbove, eventTitles, guestEmails, isFullDate, isUpcoming, isWithin, joinWhen, momentOf, moveEvents, removeFromEvent, restoreEvent, splitWhen, whenText, type EventInfo, type EventRole, type EventTime } from '@/model/events'
+import { addDays, addToEvent, allSubEvents, assignGuestEmail, daysBetween, deleteEvent, endDate, endsBeforeStart, eventOf, eventPeople, eventPlace, eventsAbove, eventTitles, guestEmails, isFullDate, isUpcoming, isWithin, joinWhen, momentOf, moveEvents, removeFromEvent, restoreEvent, splitWhen, whenText, type EventInfo, type EventRole } from '@/model/events'
 import { RADII } from '@/model/eventArea'
 import type { FieldDef } from '@/model/fields'
 import { addProp, createThing, dateOf, displayName, findOrCreateOrg, getThing, kindOf, personSubInfo, propById, propsOf, removeProp, setProp, setVal, val, whoName, setDate, nextTo } from '@/model/ops'
@@ -22,7 +22,6 @@ import { pageIs } from '@/hooks/useEditing'
 import { cn } from '@/lib/utils'
 import { MainEventGroup, SubEventsGroup } from './SubEvents'
 import { AddressRow } from './AddressRow'
-import { DateInput, HoursApproxSelect, TimeInput } from './DateInput'
 import { EventTypeGroup } from './EventTypeGroup'
 import { DateTile } from './EventRow'
 import { AddRow, addRowClass, fieldBox, Group, RemoveButton } from './Grouped'
@@ -32,34 +31,14 @@ import { PersonPicker } from './PersonPicker'
 import { TextSuggest } from './TextSuggest'
 import { ThingAvatar } from './ThingAvatar'
 import { DocumentsGroup } from './doc/DocumentsGroup'
+import { TasksGroup } from './tasks/TasksGroup'
 import { UsageFooter } from './Usage'
+import { FixedDate, WhenInput } from './WhenInput'
 
 // brings parts of the calendar along, so it is only loaded with the first event that has a time
 const EventDay = lazy(() => import('./EventDay').then((m) => ({ default: m.EventDay })))
 
 const PLACE: FieldDef = { key: 'adr', label: tr('common.place'), input: 'text', labels: [], ownLabelsOnly: true, optionalLabel: true, placeholder: tr('common.address-example') }
-
-/** A date of which only a part may be known, a time of day, and how exact it is. Neither needs the other. dayFor: the day a time typed on its own belongs to. `end`: something ends then. */
-function WhenInput({ value, approx, onValue, onApprox, dayFor, end }: { value: string; approx: string; onValue: (v: string) => void; onApprox: (v: string) => void; dayFor?: (t: EventTime) => string; end?: boolean }) {
-  const { date, time } = splitWhen(value), timed = time?.h !== undefined
-  return (
-    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
-      <DateInput value={date} onChange={(d) => onValue(joinWhen(d, time))} approx={approx} onApprox={timed ? undefined : onApprox} approxUnsigned={end ? -1 : 1} />
-      <span className="flex items-center gap-1">
-        <TimeInput value={time} onChange={(t) => onValue(joinWhen(t && dayFor && !date ? dayFor(t) : date, t))} />
-        {timed && <HoursApproxSelect value={approx} end={end} onChange={onApprox} />}
-      </span>
-    </div>
-  )
-}
-
-/** Start or end: always there, even while nothing is entered. */
-const FixedDate = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex items-start gap-2 px-3 py-2">
-    <span className="mt-1.5 w-14 shrink-0 text-sm text-muted-foreground">{label}</span>
-    {children}
-  </div>
-)
 
 /** After an event with parts was moved: offers to move those that lay within it along. They stay unless asked. */
 function MovePartsRow({ event }: { event: EventInfo }) {
@@ -303,6 +282,7 @@ export function EventEditor({ id }: { id: string }) {
       <PlaceGroup event={event} above={above} />
       <PeopleGroup event={event} above={above} role="host" title={tr('eventEditor.host')} add={tr('eventEditor.host-add')} />
       <PeopleGroup event={event} above={above} role="guest" title={(isUpcoming(event) ? tr('eventEditor.who-comes') : tr('eventEditor.who-was-there')) + (guests || !main ? ` (${guests})` : '')} add={tr('common.person-add')} />
+      <TasksGroup event={event} />
       <Notes thing={t} placeholder={tr('common.what-happened')} />
       <Group>
         <button

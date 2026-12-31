@@ -56,7 +56,7 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
  */
 
 /** What a label can be given to. media: photos and videos, file: everything else in the library. */
-export const LABEL_FOR = ['person', 'org', 'place', 'media', 'file'] as const
+export const LABEL_FOR = ['person', 'org', 'place', 'task', 'media', 'file'] as const
 export type LabelFor = (typeof LABEL_FOR)[number]
 /** Everything a category can be for: also connections (ops/categories), and what addresses are to people. */
 export const CATEGORY_FOR = ['link', ...LABEL_FOR, 'address'] as const
@@ -292,8 +292,10 @@ export const orgsByCategory = (doc: Y.Doc) => byCategory(doc, KIND.org)
 export const placesByCategory = (doc: Y.Doc) => byCategory(doc, KIND.place)
 /** The same of people. */
 export const peopleByCategory = (doc: Y.Doc) => byCategory(doc, KIND.person)
-const byCategory = (doc: Y.Doc, kind: 'org' | 'person' | 'place') =>
-  memoDoc(doc, `${kind}sByCategory`, { keys: ['name', 'givenName', 'familyName', 'nickname', 'orgCategory', 'adr', 'part', ...CATEGORY_KEYS] }, () => {
+/** The same of tasks. */
+export const tasksByCategory = (doc: Y.Doc) => byCategory(doc, KIND.task)
+const byCategory = (doc: Y.Doc, kind: 'org' | 'person' | 'place' | 'task') =>
+  memoDoc(doc, `${kind}sByCategory`, { keys: ['name', 'givenName', 'familyName', 'nickname', 'orgCategory', 'adr', 'part', 'title', ...CATEGORY_KEYS] }, () => {
     const out = new Map<string, OrgInCategory[]>()
     for (const [id, t] of liveThings(doc, kind)) {
       const categories = categoriesOf(doc, t)

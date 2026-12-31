@@ -19,6 +19,7 @@ import { addressesIn, insideOf, keptPlace, liesInOf, partOfThing, spotLiesIn } f
 import { addressesAt, categoriesOf, linkedPlace, placeInfo, placeTitle, partsText, formatGeo, whereIs } from '../model/places'
 import { getRoots, KIND, type YProp, type YThing } from '../model/schema'
 import { sourcesOf } from '../model/sources'
+import { eventsOfTask, mainTaskOf, subTasks, taskOf } from '../model/tasks'
 import { topicNames } from '../model/topics'
 import { type Area } from './permissions'
 import { areaOf, mediaName, sees, type Context } from './run'
@@ -34,7 +35,7 @@ export const iso = (at: unknown) => (typeof at === 'number' && at ? new Date(at)
 const str = (p: YProp, k: string) => String(p.get(k) ?? '')
 
 /** Names of kinds as the actions know them. */
-export const KINDS = ['person', 'org', 'event', 'place', 'fact', 'topic', 'link'] as const
+export const KINDS = ['person', 'org', 'event', 'task', 'place', 'fact', 'topic', 'link'] as const
 export const nameOf = (c: Context, id: string): string => {
   const t = getThing(c.doc, id)
   if (!t || !reads(c, areaOf(t))) return ''
@@ -148,6 +149,27 @@ export function event(c: Context, id: string, t: YThing, full = false) {
   })
 }
 
+export function task(c: Context, id: string, t: YThing, full = false) {
+  const x = taskOf(id, t), main = mainTaskOf(c.doc, id), steps = subTasks(c.doc, id)
+  return filled({
+    id,
+    kind: 'task',
+    name: val(t, 'title'),
+    done: !!x.done,
+    doneAt: x.done,
+    due: x.due,
+    dueApprox: x.dueApprox,
+    created: x.created,
+    createdApprox: x.createdApprox,
+    partOf: main && ref(c, main.id),
+    events: eventsOfTask(c.doc, t).map((e) => filled({ field: e.propId, ...ref(c, e.id), when: whenText(e) })),
+    labels: categoriesOf(c.doc, t).map((l) => filled({ field: l.propId, id: l.id, name: l.label, ...looks(l) })),
+    subtasks: full ? steps.map((s) => filled({ ...ref(c, s.id), done: !!s.done, due: s.due })) : undefined,
+    openSubtasks: full ? undefined : steps.filter((s) => !s.done).length || undefined,
+    notes: full ? propsOf(t, 'note').map(([pid, p]) => field(c, pid, p)) : undefined,
+  })
+}
+
 /** Who speaks when in a recording or video, and what else is to be heard, in seconds. */
 function heard(c: Context, m: Media) {
   if (!m.props.heard) return {}
@@ -200,6 +222,7 @@ export async function everything(c: Context, id: string, t: YThing) {
   const facts = () => (reads(c, 'facts') ? factsOf(doc, id).map((f) => fact(c, f)) : undefined)
   if (kind === KIND.link) return { ...link(c, linkAt(id, t)), ...stamp }
   if (kind === KIND.event) return { ...event(c, id, t, true), sources: sources(c, t), facts: facts(), media: (await mediaFor(c, id)).map((m) => medium(c, m)), ...stamp }
+  if (kind === KIND.task) return { ...task(c, id, t, true), sources: sources(c, t), facts: facts(), media: (await mediaFor(c, id)).map((m) => medium(c, m)), madeAt: stamp.created, ...stamp, created: taskOf(id, t).created }
   if (kind === KIND.place) {
     const p = placeInfo(doc, id, t), part = partOfThing(doc, id)
     // a street, town or country nothing is kept about has no id: create_place with its level and address makes it

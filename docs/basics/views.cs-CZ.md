@@ -5,7 +5,7 @@ see: search, documents, stacks, graph, select
 ---
 # Zobrazení
 
-Nahoře jsou nejdůležitější zobrazení, v nabídce vedle nich všechna. První tři ukazují vše, každé po svém: osoby, organizace, místa, události, fakta, věci a témata, recepty, poznámky a soubory.
+Nahoře jsou nejdůležitější zobrazení, v nabídce vedle nich všechna. První tři ukazují vše, každé po svém: osoby, organizace, místa, události, [úkoly](help:tasks), fakta, věci a témata, recepty, poznámky a soubory.
 
 | Zobrazení | Ukazuje | Kliknutí otevře |
 | --- | --- | --- |

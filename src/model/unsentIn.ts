@@ -15,9 +15,9 @@ export type Clocks = Map<number, number>
 /** One thing that changed, and what about it. `n`: how many changes that are. */
 export type Unsent = { id: string; title: string; kind: string; what: string[]; n: number }
 
-const KINDS: Record<string, string> = { person: tr('unsent.kind-person'), org: tr('unsent.kind-org'), link: tr('unsent.kind-link'), category: tr('unsent.kind-category'), socialService: tr('common.online-profile'), role: tr('unsent.kind-role'), event: tr('unsent.kind-event'), generation: tr('unsent.kind-generation'), place: tr('unsent.kind-place'), orgCategory: tr('unsent.kind-category'), addressLabel: tr('unsent.kind-category'), holiday: tr('unsent.kind-holiday'), fact: tr('unsent.kind-fact'), topic: tr('unsent.kind-topic') }
+const KINDS: Record<string, string> = { person: tr('unsent.kind-person'), org: tr('unsent.kind-org'), link: tr('unsent.kind-link'), category: tr('unsent.kind-category'), socialService: tr('common.online-profile'), role: tr('unsent.kind-role'), event: tr('unsent.kind-event'), generation: tr('unsent.kind-generation'), place: tr('unsent.kind-place'), orgCategory: tr('unsent.kind-category'), addressLabel: tr('unsent.kind-category'), holiday: tr('unsent.kind-holiday'), fact: tr('unsent.kind-fact'), topic: tr('unsent.kind-topic'), task: tr('common.task') }
 /** what the fields of people and organisations don't name */
-const FIELDS: Record<string, string> = { title: tr('unsent.field-title'), label: tr('unsent.field-label'), text: tr('unsent.field-text'), guest: tr('unsent.field-guest'), host: tr('unsent.field-host'), role: tr('unsent.field-role'), mention: tr('unsent.field-mention'), partOf: tr('unsent.field-part-of'), orgCategory: tr('unsent.kind-category'), geo: tr('unsent.field-position'), color: tr('unsent.field-colour'), hidden: tr('unsent.field-hidden') }
+const FIELDS: Record<string, string> = { title: tr('unsent.field-title'), label: tr('unsent.field-label'), text: tr('unsent.field-text'), guest: tr('unsent.field-guest'), host: tr('unsent.field-host'), role: tr('unsent.field-role'), event: tr('common.event'), done: tr('inbox.done'), mention: tr('unsent.field-mention'), partOf: tr('unsent.field-part-of'), orgCategory: tr('unsent.kind-category'), geo: tr('unsent.field-position'), color: tr('unsent.field-colour'), hidden: tr('unsent.field-hidden') }
 
 const OTHER = tr('unsent.other-details')
 

@@ -2,7 +2,7 @@
 about: Eventos, subeventos, días especiales y festivos en el calendario.
 words: calendario, evento, cita, fiesta, viaje, reunión, cumpleaños, aniversario, festivo, retrospectiva, subevento, quién estuvo
 tools: create_event, change_event, get_calendar, change_holiday
-see: dates, iphone
+see: tasks, dates, iphone
 ---
 # Eventos y calendario
 
@@ -21,5 +21,7 @@ Un evento es algo que pasó o pasará: una fiesta, un viaje, una reunión. Tiene
 ## Vistas
 
 Mes, semana, día, lista y retrospectiva. La retrospectiva muestra qué pasó en un año, un mes o un día, con fotos.
+
+Lo que queda por hacer para un evento está en su página como [tarea](help:tasks).
 
 En el iPhone, los eventos están [en el Calendario de Apple](help:iphone).

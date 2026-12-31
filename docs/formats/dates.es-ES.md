@@ -22,7 +22,7 @@ Así, “terminó en algún momento antes de hoy” es hasta = este año con ≈
 | `2023-10` | en octubre de 2023 |
 | `2023-10-04` | el 4 de octubre de 2023 |
 | `--10-04` | cada año el 4 de octubre, año desconocido |
-| `2023-10-04T21:00` | con hora, solo en eventos |
+| `2023-10-04T21:00` | con hora, solo en eventos y vencimientos de tareas |
 
 Con “≈”: `+2` hasta 2 años después, `-5` hasta 5 años antes, `+2/-5` ambos. Meses con `m` (`+3m`), días con `d`, horas con `h`.
 

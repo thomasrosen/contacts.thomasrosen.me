@@ -12,6 +12,7 @@ Contacts es una agenda compartida. Cada persona tiene su [propia cuenta](help:ac
 - [Personas y organizaciones](help:people) con teléfono, correo, direcciones, fechas y perfiles
 - [Conexiones](help:connections) entre ellas: familia, amistad, trabajo, pertenencia
 - [Eventos](help:events), [lugares](help:places) y [hechos](help:facts)
+- [Tareas](help:tasks) con fechas y categorías
 - [Fotos y vídeos](help:photos), [archivos](help:documents) y [grabaciones](help:recordings)
 - [Notas](help:notes) y [fuentes](help:sources) para todo
 

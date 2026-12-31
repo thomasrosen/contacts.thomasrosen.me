@@ -30,12 +30,13 @@ export type Selection =
   | { kind: 'places' }
   /** a thing named in facts, with all of them */
   | { kind: 'topic'; id: string }
+  | { kind: 'task'; id: string }
   /** a document of the help (docs), or with '' the list of them */
   | { kind: 'help'; id: string }
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
-export type MainView = 'contacts' | 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'photos' | 'documents' | 'recipes' | 'notes' | 'facts' | 'topics' | 'search'
+export type MainView = 'contacts' | 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'photos' | 'documents' | 'recipes' | 'notes' | 'facts' | 'topics' | 'tasks' | 'search'
 
 export type AppCtx = {
   doc: Y.Doc

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { create } from 'zustand'
-import { Building, CalendarPlus, ChefHat, FilePlus, FileUp, Handyman, ImagePlus, MapPinPlus, Mic, StickyNote, TextBox, UserPlus } from '@/components/icons'
+import { Building, CalendarPlus, Checklist, ChefHat, FilePlus, FileUp, Handyman, ImagePlus, MapPinPlus, Mic, StickyNote, TextBox, UserPlus } from '@/components/icons'
 import { MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { tr } from '@/i18n'
@@ -12,6 +12,7 @@ import { askChatReady, useChatReady } from '@/model/chatReady'
 import { createEvent } from '@/model/events'
 import { createThing } from '@/model/ops'
 import { KIND } from '@/model/schema'
+import { createTask } from '@/model/tasks'
 import { useUi } from '@/state/ui'
 import { AreaSign } from './AreaSign'
 import { newComment } from './comments/commenting'
@@ -70,6 +71,7 @@ export function AddItems({ into }: { /** the areas what is new goes to; none: th
     { key: mainView === 'notes' ? 'notes' : 'documents', label: tr('common.note'), icon: StickyNote, add: (e: React.MouseEvent) => newComment({ on: '' }, e.currentTarget.getBoundingClientRect()) },
     { key: 'documents', label: tr('common.recording'), icon: Mic, areas: true, add: () => void newRecording(user, [], ids) },
     { key: 'events', label: tr('common.event'), icon: CalendarPlus, areas: true, add: () => select({ kind: 'event', id: inAreas(() => createEvent(doc, user)) }) },
+    { key: 'tasks', label: tr('common.task'), icon: Checklist, areas: true, add: () => select({ kind: 'task', id: inAreas(() => createTask(doc, user)) }) },
     { key: 'places', label: tr('common.place'), icon: MapPinPlus, areas: true, add: () => useAdding.setState({ place: { into: ids.length ? ids : undefined } }) },
   ]
   const here = mainView === 'map' ? 'places' : mainView

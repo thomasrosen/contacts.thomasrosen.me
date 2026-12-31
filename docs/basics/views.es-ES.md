@@ -5,7 +5,7 @@ see: search, documents, stacks, graph, select
 ---
 # Vistas
 
-Arriba están las vistas más importantes y, en el menú de al lado, todas. Las tres primeras lo muestran todo, cada una a su manera: personas, organizaciones, lugares, eventos, hechos, cosas y temas, recetas, notas y archivos.
+Arriba están las vistas más importantes y, en el menú de al lado, todas. Las tres primeras lo muestran todo, cada una a su manera: personas, organizaciones, lugares, eventos, [tareas](help:tasks), hechos, cosas y temas, recetas, notas y archivos.
 
 | Vista | Muestra | Un clic abre |
 | --- | --- | --- |

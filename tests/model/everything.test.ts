@@ -53,7 +53,7 @@ describe('Alles im Adressbuch: was Liste und Raster neben Kontakten und Dateien 
 
   it('zeigt nichts davon im Papierkorb und wenn nur nach Personen oder Organisationen gefragt ist', async () => {
     const { doc } = await book()
-    const empty = { places: [], events: [], facts: [], topics: [] }
+    const empty = { places: [], events: [], tasks: [], facts: [], topics: [] }
     expect(others(doc, EMPTY_FILTER, { trash: true })).toEqual(empty)
     expect(others(doc, only({ tokens: [{ k: 'kind', id: KIND.person }] }))).toEqual(empty)
   })

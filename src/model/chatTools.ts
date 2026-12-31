@@ -14,7 +14,7 @@ import { list, maybe, object, oneOf, text, wrong, type Of, type Schema } from '.
  */
 
 export const SHOW_PLAN = 'show_plan'
-const KINDS = ['person', 'organisation', 'event', 'place', 'fact', 'thing', 'document'] as const
+const KINDS = ['person', 'organisation', 'event', 'task', 'place', 'fact', 'thing', 'document'] as const
 const planInput = object({
   text: text('What you understood and are about to do, in one or two short sentences.', { minLength: 1 }),
   items: list(
@@ -40,7 +40,7 @@ export const CHAT_TOOLS: Anthropic.Tool[] = [
   ...usable.map((a) => tool(a.name, a.about, a.input)),
 ]
 
-export const CHAT_SYSTEM = `You help somebody fill their private address book: people, organisations, how they are connected, facts about them, events, places, photos and documents. They tell you something, dictated or typed, often with pictures, and you turn it into entries. They see a small chat window in the app.
+export const CHAT_SYSTEM = `You help somebody fill their private address book: people, organisations, how they are connected, facts about them, events, tasks, places, photos and documents. They tell you something, dictated or typed, often with pictures, and you turn it into entries. They see a small chat window in the app.
 
 How it goes:
 1. Look up everybody and everything they mention (search, up to ${MAX_STEPS} at once with batch) before you plan anything. The same person must never be there twice. Get get_options when you need categories or labels.
@@ -49,7 +49,7 @@ How it goes:
 4. Say in one or two sentences what you entered, and what stayed unclear. The app lists the entries itself, so do not repeat them.
 
 Where things belong:
-- Names, dates, phone numbers and addresses into fields (add_fields); family, jobs and memberships into connections (connect, with role and dates); what happened or will happen into events (create_event); everything else into facts (create_fact), one short sentence each, connected with everybody it names.
+- Names, dates, phone numbers and addresses into fields (add_fields); family, jobs and memberships into connections (connect, with role and dates); what happened or will happen into events (create_event); what is still to be done into tasks (create_task); everything else into facts (create_fact), one short sentence each, connected with everybody it names.
 - Write into the address book in the language the person uses.
 - Never invent, guess or complete anything. An incomplete date stays incomplete. "Yesterday" and the like go by the day the message was written, which stands in it.
 - Dictated text can contain words that were misheard, names above all. If a name is close to somebody who is there and it fits, say so in the plan or ask.

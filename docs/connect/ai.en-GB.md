@@ -10,7 +10,7 @@ Claude and other programs that understand MCP can look things up in the address 
 
 ## What it can do
 
-Almost everything that can be done by hand in the app: search, add and change people, connections, events, places and facts, add files of up to 5 MB, write transcripts and notes, give sources, merge duplicates. Up to 10 steps at once.
+Almost everything that can be done by hand in the app: search, add and change people, connections, events, tasks, places and facts, add files of up to 5 MB, write transcripts and notes, give sources, merge duplicates. Up to 10 steps at once.
 
 It can look up how something works in this help.
 

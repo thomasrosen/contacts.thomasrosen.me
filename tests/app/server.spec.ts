@@ -158,4 +158,37 @@ test.describe('Das iPhone', () => {
     expect(val(getThing(after.doc, id), 'familyName')).toBe(`${family}-Neu`)
     await after.close()
   })
+
+  test('hat neben den Terminen eine Liste für die Erinnerungen-App', async ({ request }) => {
+    const { auth } = await someone()
+    const lists = await (await request.fetch('/caldav/kalender/', { method: 'PROPFIND', headers: { ...auth, depth: '1' } })).text()
+    expect(lists).toMatch(/\/caldav\/kalender\/termine\/[\s\S]*VEVENT[\s\S]*\/caldav\/kalender\/tasks\/[\s\S]*VTODO/)
+
+    // entered on the iPhone
+    const id = newId(), url = `/caldav/kalender/tasks/${id}.ics`
+    const file = (lines: string[]) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO', `UID:${id}`, ...lines, 'END:VTODO', 'END:VCALENDAR', ''].join('\r\n')
+    const made = await request.put(url, { headers: { ...auth, 'if-none-match': '*', 'content-type': 'text/calendar' }, data: file(['SUMMARY:Blumen gießen', 'PRIORITY:1']) })
+    expect(made.status()).toBe(201)
+    expect((await request.get(`/caldav/kalender/termine/${id}.ics`, { headers: auth })).status()).toBe(404)
+    const got = await request.get(url, { headers: auth })
+    expect(await got.text()).toMatch(/SUMMARY:Blumen gießen[\s\S]*PRIORITY:1/)
+
+    // meanwhile renamed in the app, ticked off on the iPhone
+    const d = await device()
+    expect(val(getThing(d.doc, id), 'title')).toBe('Blumen gießen')
+    setVal(d.doc, 'test', getThing(d.doc, id)!, 'title', 'Garten gießen')
+    await d.close()
+    const list = () => request.fetch('/caldav/kalender/tasks/', { method: 'REPORT', headers: auth, data: `<d:sync-collection xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:sync-token/><d:prop><d:getetag/><c:calendar-data/></d:prop></d:sync-collection>` })
+    expect(await (await list()).text()).toContain('Garten gießen')
+    const sent = await request.put(url, { headers: { ...auth, 'if-match': got.headers().etag, 'content-type': 'text/calendar' }, data: file(['SUMMARY:Blumen gießen', 'PRIORITY:1', 'STATUS:COMPLETED', 'COMPLETED:20261222T170000Z']) })
+    expect(sent.status()).toBe(204)
+    const after = await device()
+    expect(val(getThing(after.doc, id), 'title')).toBe('Garten gießen')
+    expect(val(getThing(after.doc, id), 'done')).toBe('2026-12-22T17:00:00.000Z')
+    await after.close()
+
+    // deleting there is ignored, as for contacts
+    expect((await request.delete(url, { headers: auth })).status()).toBe(204)
+    expect((await request.get(url, { headers: auth })).status()).toBe(200)
+  })
 })

@@ -1,12 +1,14 @@
 import { tr } from '@/i18n'
 import { RowText } from '@/components/ListRow'
-import { CalendarClock, ChevronRight, Link, Search } from '@/components/icons'
+import { CalendarClock, ChevronRight, Link } from '@/components/icons'
 import { useState } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { createSubEvent, linkSubEvent, linkableEvents, searchEvents, partsByDay, splitWhen, subEventLabels, subEvents, unlinkSubEvent, whenText, type EventInfo } from '@/model/events'
 import { cn } from '@/lib/utils'
-import { AddRowContent, addRowClass, fieldBox, Group, RemoveButton } from './Grouped'
+import { getThing } from '@/model/ops'
+import { AddRowContent, addRowClass, Group, RemoveButton } from './Grouped'
+import { PickExisting } from './PickExisting'
 import { MenuHelp } from './Help'
 
 /**
@@ -62,40 +64,6 @@ export function PartsTimeline({ main, parts, compact }: { main: EventInfo; parts
   )
 }
 
-/** Choose an event that exists already to become a part of this one. */
-function LinkExisting({ main, onDone }: { main: EventInfo; onDone: () => void }) {
-  const { doc, user } = useApp()
-  const [q, setQ] = useState('')
-  const hits = searchEvents(doc, linkableEvents(doc, main), q).slice(0, 8)
-  return (
-    <div className="grid gap-1 p-3">
-      <div className="flex items-center gap-2">
-        <label className={cn(fieldBox, 'flex h-9 min-w-0 flex-1 items-center gap-2 px-2 focus-within:ring-2 focus-within:ring-ring/40')}>
-          <Search className="size-4 shrink-0 text-muted-foreground" />
-          <input autoFocus className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/60" placeholder={tr('subEvents.search')} value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
-        <button className="shrink-0 px-1 text-sm text-primary" onClick={onDone}>
-          {tr('common.cancel')}
-        </button>
-      </div>
-      {hits.map((e) => (
-        <button
-          key={e.id}
-          className="rounded-md px-2 py-1.5 text-left hover:bg-muted"
-          onClick={() => {
-            linkSubEvent(doc, user, main.id, e.t)
-            onDone()
-          }}
-        >
-          <span className="block truncate text-sm">{e.title}</span>
-          <span className="block truncate text-xs text-muted-foreground">{whenText(e) || tr('common.no-date-yet')}</span>
-        </button>
-      ))}
-      {!hits.length && <p className="p-2 text-sm text-muted-foreground">{tr('subEvents.none-fitting')}</p>}
-    </div>
-  )
-}
-
 /** The parts of an event ("Einlass", a single concert): events of their own that are linked to it. */
 export function SubEventsGroup({ event }: { event: EventInfo }) {
   const { doc, user, select } = useApp()
@@ -107,7 +75,13 @@ export function SubEventsGroup({ event }: { event: EventInfo }) {
     <Group help="events" title={subs.length ? tr('subEvents.title-n', { n: subs.length }) : tr('subEvents.title')}>
       {subs.length > 0 && <PartsTimeline main={event} parts={subs} />}
       {linking ? (
-        <LinkExisting main={event} onDone={() => setLinking(false)} />
+        <PickExisting
+          placeholder={tr('subEvents.search')}
+          empty={tr('subEvents.none-fitting')}
+          find={(q) => searchEvents(doc, linkableEvents(doc, event), q).map((e) => ({ id: e.id, title: e.title, sub: whenText(e) || tr('common.no-date-yet') }))}
+          onPick={(id) => linkSubEvent(doc, user, event.id, getThing(doc, id)!)}
+          onDone={() => setLinking(false)}
+        />
       ) : (
         <DropdownMenu>
           <DropdownMenuTrigger className={addRowClass}>

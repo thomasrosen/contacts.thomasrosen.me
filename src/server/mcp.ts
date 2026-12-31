@@ -28,7 +28,7 @@ const ORIGINS = ['https://claude.ai', 'https://claude.com', 'https://chatgpt.com
 const SERVER = { name: 'contacts', title: 'Contacts', version: VERSION }
 const META = 'io.modelcontextprotocol/'
 
-const INSTRUCTIONS = `This is somebody's private address book: people, organisations, how they are connected, facts about them, events, places, photos and documents. Most of it is in German; write into it in the language the person uses with you, German if in doubt.
+const INSTRUCTIONS = `This is somebody's private address book: people, organisations, how they are connected, facts about them, events, tasks, places, photos and documents. Most of it is in German; write into it in the language the person uses with you, German if in doubt.
 
 How it all works stands in get_help: what can and can not be done, what belongs where, the formats of texts, recipes, mentions, transcripts, tables and dates, and the search language. Look there before you guess, and when the person asks how something works.
 
@@ -46,7 +46,7 @@ Taking things in (a document, a transcript, somebody telling you a lot):
    - Where somebody writes or speaks about their own life, or it begins like "Dear Diary", it is a diary entry: give it the label "Tagebuch".
    - Labels of photos and files: get_options lists them under "labels", with what each can be used for. Give their ids as "labels" to add_file or change_media, with your name as "labelsBy" if it was your idea. Use only labels that exist.
 2. Look up everybody and everything that is mentioned (search, up to ${MAX_STEPS} at once with batch) before you create anyone. The same person must never be there twice.
-3. Put everything where it belongs: names, dates, phone numbers and addresses into fields (add_fields); family, jobs and memberships into connections (connect, with role and dates); what happened into events (create_event); everything else into facts (create_fact), one short sentence each.
+3. Put everything where it belongs: names, dates, phone numbers and addresses into fields (add_fields); family, jobs and memberships into connections (connect, with role and dates); what happened into events (create_event); what is still to be done into tasks (create_task); everything else into facts (create_fact), one short sentence each.
 4. Give the source of everything you add (sources), every single time, and connect it with exactly the field, connection, event or fact it says. People and organisations never have one as a whole: a birth certificate is the source of each name, of the birthday and of the connections to the parents:
    - Every document, picture, recording or text you took something from belongs into the library: upload the file itself (add_file) unless it is there already, then name it as "media", with the exact words, and the page or second. If you can't reach the file or it is too large, say so to the person and keep the passages that matter as a Markdown document instead.
    - What you were told: the protocol, as "media". Do not write who said it into notes; that is in the protocol.

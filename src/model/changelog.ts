@@ -6,7 +6,7 @@ import { order, VERSION } from '../version.ts'
  */
 
 /** What a change is about, in the order in which it is shown: the views of the app, and what belongs to none. */
-export const AREAS = ['security', 'contacts', 'map', 'photos', 'documents', 'events', 'facts', 'topics', 'graph', 'tree', 'orgs', 'stats', 'search', 'server', 'general'] as const
+export const AREAS = ['security', 'contacts', 'map', 'photos', 'documents', 'events', 'tasks', 'facts', 'topics', 'graph', 'tree', 'orgs', 'stats', 'search', 'server', 'general'] as const
 export type Area = (typeof AREAS)[number]
 /** by language */
 export type Said = Record<string, string>

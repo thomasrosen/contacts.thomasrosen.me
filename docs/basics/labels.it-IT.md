@@ -1,12 +1,12 @@
 ---
-about: Categorie proprie per collegamenti, persone, organizzazioni, luoghi, foto, file e indirizzi, e cosa fanno.
+about: Categorie proprie per collegamenti, persone, organizzazioni, luoghi, attività, foto, file e indirizzi, e cosa fanno.
 words: categoria, etichetta, tipo di categoria, simbolo, colore, emoji, nome, ordinare, diario
 tools: get_options, create_list_entry, change_list_entry, translate_name, rename_label
 see: photos, connections, recipes, search
 ---
 # Categorie
 
-Le categorie ordinano tutto: [collegamenti](help:connections) (“is friends with”), persone, organizzazioni, luoghi, foto, file e indirizzi (“Café”, “Sightseeing”, “Diary”). Una voce può averne più di una, organizzazioni e luoghi anche con da e a.
+Le categorie ordinano tutto: [collegamenti](help:connections) (“is friends with”), persone, organizzazioni, luoghi, [attività](help:tasks), foto, file e indirizzi (“Café”, “Sightseeing”, “Diary”). Una voce può averne più di una, organizzazioni e luoghi anche con da e a.
 
 - Cambiare: Impostazioni > Categorie. Stanno tutte in un elenco, in alto scegli per cosa. Un tocco ne apre una
 - “Per” dice a cosa serve una categoria. Viene proposta solo lì. Organizzazioni e luoghi si scelgono separatamente: “Sightseeing” vale per entrambi, “Club” solo per le organizzazioni

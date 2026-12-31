@@ -10,7 +10,7 @@ Claude y otros programas que entienden MCP pueden consultar la agenda y ampliarl
 
 ## Qué puede hacer
 
-Casi todo lo que se puede hacer a mano en la app: buscar, añadir y cambiar personas, conexiones, eventos, lugares y hechos, añadir archivos de hasta 5 MB, escribir transcripciones y notas, indicar fuentes, fusionar duplicados. Hasta 10 pasos a la vez.
+Casi todo lo que se puede hacer a mano en la app: buscar, añadir y cambiar personas, conexiones, eventos, tareas, lugares y hechos, añadir archivos de hasta 5 MB, escribir transcripciones y notas, indicar fuentes, fusionar duplicados. Hasta 10 pasos a la vez.
 
 Puede consultar en esta ayuda cómo funciona algo.
 

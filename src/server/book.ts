@@ -199,12 +199,15 @@ export class AddressBook {
     sql.exec(`CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, size INTEGER NOT NULL, created_at INTEGER NOT NULL)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS cards (id TEXT PRIMARY KEY, etag TEXT NOT NULL, vcard TEXT NOT NULL, photo_id TEXT, seq INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)`)
     sql.exec(`CREATE INDEX IF NOT EXISTS cards_seq ON cards (seq)`)
-    // events as the calendar gets them (JSON, see src/model/caldav.ts); bump: counts up when one has to be sent again unchanged
-    sql.exec(`CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, etag TEXT NOT NULL, data TEXT NOT NULL, seq INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, bump INTEGER NOT NULL DEFAULT 0)`)
-    sql.exec(`CREATE INDEX IF NOT EXISTS events_seq ON events (seq)`)
-    sql.exec(`CREATE TABLE IF NOT EXISTS event_versions (id TEXT NOT NULL, etag TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (id, etag))`)
-    // what the calendar app sent that the app has no place for; owner '' = for everybody, else a person's id (their alarms)
-    sql.exec(`CREATE TABLE IF NOT EXISTS event_extras (id TEXT NOT NULL, owner TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (id, owner))`)
+    // events and tasks as Calendar and Reminders get them (iphone.ts, Shelf)
+    for (const one of ['event', 'task']) {
+      // JSON (src/model/caldav.ts, reminders.ts); bump: counts up when one has to be sent again unchanged
+      sql.exec(`CREATE TABLE IF NOT EXISTS ${one}s (id TEXT PRIMARY KEY, etag TEXT NOT NULL, data TEXT NOT NULL, seq INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, bump INTEGER NOT NULL DEFAULT 0)`)
+      sql.exec(`CREATE INDEX IF NOT EXISTS ${one}s_seq ON ${one}s (seq)`)
+      sql.exec(`CREATE TABLE IF NOT EXISTS ${one}_versions (id TEXT NOT NULL, etag TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (id, etag))`)
+      // what the device sent that the app has no place for; owner '' = for everybody, else a person's id (their alarms)
+      sql.exec(`CREATE TABLE IF NOT EXISTS ${one}_extras (id TEXT NOT NULL, owner TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (id, owner))`)
+    }
     sql.exec(`CREATE TABLE IF NOT EXISTS geo (key TEXT PRIMARY KEY, data TEXT NOT NULL, size INTEGER NOT NULL, updated_at INTEGER NOT NULL)`)
     sql.exec(`CREATE INDEX IF NOT EXISTS geo_updated ON geo (updated_at)`)
     sql.exec(`CREATE TABLE IF NOT EXISTS card_versions (id TEXT NOT NULL, etag TEXT NOT NULL, vcard TEXT NOT NULL, photo_id TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (id, etag))`)
@@ -916,7 +919,7 @@ export class AddressBook {
       this.sessions.daily()
       await this.media.daily(gzip)
       this.db().exec('DELETE FROM card_versions WHERE created_at < ? AND etag NOT IN (SELECT etag FROM cards WHERE cards.id = card_versions.id)', Date.now() - CARD_VERSION_DAYS * DAY)
-      this.db().exec('DELETE FROM event_versions WHERE created_at < ? AND etag NOT IN (SELECT etag FROM events WHERE events.id = event_versions.id)', Date.now() - CARD_VERSION_DAYS * DAY)
+      for (const one of ['event', 'task']) this.db().exec(`DELETE FROM ${one}_versions WHERE created_at < ? AND etag NOT IN (SELECT etag FROM ${one}s WHERE ${one}s.id = ${one}_versions.id)`, Date.now() - CARD_VERSION_DAYS * DAY)
     } finally {
       await this.wakeTomorrow()
     }

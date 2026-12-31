@@ -485,6 +485,7 @@ function computeDisplayName(t: YThing): string {
     return val(t, 'name').trim() || (adr && propValue(adr).trim()) || linesToText(addressLines(partsOf(adr)).slice(0, 1)) || formerName(t) || tr('common.place-no-name')
   }
   if (kind === KIND.event) return val(t, 'title').trim() || formerName(t) || tr('thing.event-unnamed')
+  if (kind === KIND.task) return val(t, 'title').trim() || tr('thing.task-unnamed')
   if (kind === KIND.topic) return word() || formerName(t) || tr('thing.thing-unnamed')
   if (kind === KIND.fact) return val(t, 'text') || tr('thing.fact-unnamed')
   if (kind === KIND.socialService) return val(t, 'label') || tr('common.online-profile')

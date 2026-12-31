@@ -7,7 +7,7 @@ import { isDocument, type Media } from './media'
 import { labelCounts } from './mediaLabels'
 import { collator, displayName, getThing, liveCategories, val, type CategoryInfo } from './ops'
 import { parseColor } from './photoColors'
-import { livePlaces, orgCategories, orgsByCategory, peopleByCategory, placesByCategory, type PlaceInfo } from './places'
+import { livePlaces, orgCategories, orgsByCategory, peopleByCategory, placesByCategory, tasksByCategory, type PlaceInfo } from './places'
 import { KIND } from './schema'
 import { either, LEAST, type Day, type Files, type Node } from './searchIndex'
 import { all, any, isLeaf, isWord, partsOf, printQuery, readFormal, SEARCH_KINDS, type Leaf, type Query, type SearchKind } from './searchLanguage'
@@ -26,8 +26,8 @@ import { textsOf } from './words'
  * becomes a filter for all views (filter.ts).
  */
 
-export type Group = 'people' | 'orgs' | 'places' | 'events' | 'days' | 'topics' | 'facts' | 'photos' | 'documents'
-export const GROUPS: Group[] = ['people', 'orgs', 'places', 'photos', 'documents', 'events', 'facts', 'topics', 'days']
+export type Group = 'people' | 'orgs' | 'places' | 'events' | 'tasks' | 'days' | 'topics' | 'facts' | 'photos' | 'documents'
+export const GROUPS: Group[] = ['people', 'orgs', 'places', 'photos', 'documents', 'events', 'tasks', 'facts', 'topics', 'days']
 export type Found = {
   /** what the rules made of it */
   read: Understood
@@ -39,6 +39,7 @@ export type Found = {
   /** towns, streets and countries that only stand in addresses */
   areas: FactPlace[]
   events: EventInfo[]
+  tasks: string[]
   days: (Day & { id: string })[]
   topics: string[]
   facts: Fact[]
@@ -54,7 +55,7 @@ export type Found = {
 
 const groupOf = (n: Node): Group | null => {
   if (n.media) return n.media.deletedAt || n.media.props.comment ? null : isDocument(n.media) ? 'documents' : 'photos'
-  return ({ person: 'people', org: 'orgs', place: 'places', event: 'events', day: 'days', topic: 'topics', fact: 'facts' } as Record<string, Group>)[n.kind]
+  return ({ person: 'people', org: 'orgs', place: 'places', event: 'events', task: 'tasks', day: 'days', topic: 'topics', fact: 'facts' } as Record<string, Group>)[n.kind]
 }
 /** What the open view shows stands higher; anything that fits clearly better still comes before it. */
 const HERE = 0.3
@@ -87,7 +88,7 @@ export function findAll(doc: Y.Doc, query: string, { here = [], ai, also, files,
 export function searchAll(doc: Y.Doc, query: string, options: SearchOptions | number = {}): Found {
   const o = typeof options === 'number' ? { max: options } : options, max = o.max ?? 5
   const { ix, read, hits } = findAll(doc, query, o)
-  const out: Found = { read, filters: [], people: [], orgs: [], places: [], areas: [], events: [], days: [], topics: [], facts: [], photos: [], documents: [], order: [], best: 0, count: Object.fromEntries(GROUPS.map((g) => [g, 0])) as Record<Group, number> }
+  const out: Found = { read, filters: [], people: [], orgs: [], places: [], areas: [], events: [], tasks: [], days: [], topics: [], facts: [], photos: [], documents: [], order: [], best: 0, count: Object.fromEntries(GROUPS.map((g) => [g, 0])) as Record<Group, number> }
   const best = new Map<Group, number>(), places = new Map(livePlaces(doc).map((p) => [p.id, p]))
   for (const { i, s } of hits) {
     const n = ix.nodes[i], g = groupOf(n)
@@ -102,7 +103,7 @@ export function searchAll(doc: Y.Doc, query: string, options: SearchOptions | nu
     else if (n.area) out.areas.push(n.area)
     else if (g === 'places') out.places.push(places.get(n.id)!)
     else if (g === 'events') out.events.push(eventOf(n.id, n.t!))
-    else out[g as 'people' | 'orgs' | 'topics'].push(n.id)
+    else out[g as 'people' | 'orgs' | 'tasks' | 'topics'].push(n.id)
   }
   out.order = [...best].sort((a, b) => Math.round(b[1] * 20) - Math.round(a[1] * 20) || GROUPS.indexOf(a[0]) - GROUPS.indexOf(b[0])).map(([g]) => g)
   out.best = Math.max(0, ...best.values())
@@ -120,8 +121,8 @@ function suggested(doc: Y.Doc, query: string, read: Understood, { people, orgs, 
   for (const kind of kindsLike(q)) out.push({ token: tokenFor(doc, { key: 'kind', values: [kind] }) })
   const color = parseColor(q)
   if (color) out.push({ token: { k: 'color', id: color } })
-  const ofOrgs = orgsByCategory(doc), ofPeople = peopleByCategory(doc), ofPlaces = placesByCategory(doc), ofMedia = labelCounts(doc, (files ? files.list : indexNow(doc).files).filter((m) => !m.deletedAt))
-  for (const c of labelsLike(doc, q)) if (ofOrgs.has(c.id) || ofPeople.has(c.id) || ofPlaces.has(c.id) || ofMedia.has(c.id)) out.push({ token: { k: 'orgCategory', id: c.id } })
+  const ofOrgs = orgsByCategory(doc), ofPeople = peopleByCategory(doc), ofPlaces = placesByCategory(doc), ofTasks = tasksByCategory(doc), ofMedia = labelCounts(doc, (files ? files.list : indexNow(doc).files).filter((m) => !m.deletedAt))
+  for (const c of labelsLike(doc, q)) if (ofOrgs.has(c.id) || ofPeople.has(c.id) || ofPlaces.has(c.id) || ofTasks.has(c.id) || ofMedia.has(c.id)) out.push({ token: { k: 'orgCategory', id: c.id } })
   for (const c of liveCategories(doc)) if ([c.label, c.labelPast, ...Object.values({ ...textsOf(doc, c.name), ...textsOf(doc, c.namePast) })].some((x) => fold(x).includes(q))) out.push({ category: c })
   // about whoever is meant most likely
   const [who] = order[0] === 'people' ? people : order[0] === 'orgs' ? orgs : []

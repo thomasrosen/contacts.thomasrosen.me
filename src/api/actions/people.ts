@@ -7,6 +7,7 @@ import { deletePersonLabel, personLabels } from '../../model/places'
 import { deleteRole, orgRoles } from '../../model/roles'
 import { KIND, TYPES, type YProp, type YThing } from '../../model/schema'
 import { copySources, editSource, removeSource, sourcesOf, tidySource, type NewSource } from '../../model/sources'
+import { allSubTasks, deleteTask, restoreTask } from '../../model/tasks'
 import { thingRank } from '../../model/fuzzy'
 import { extraOf } from '../../model/address'
 import { everything, field, link, nameOf, ref, sentence } from '../describe'
@@ -66,7 +67,8 @@ const fieldOf = (t: YThing, x: string): [string, YProp] => {
   }
   const p = entry(t, x), key = String(p.get('key'))
   if (kindOf(t) === KIND.event && ['title', 'eventType', 'rrule'].includes(key)) throw bad('Use change_event for that.')
-  if (!PEOPLE.includes(kindOf(t) as 'person') && ![KIND.link, KIND.event, KIND.place].includes(kindOf(t) as 'link')) throw bad('Fields can be removed from people, organisations, connections, events and places.')
+  if (kindOf(t) === KIND.task && ['title', 'done', 'partOf', 'date'].includes(key)) throw bad('Use change_task for that.')
+  if (!PEOPLE.includes(kindOf(t) as 'person') && ![KIND.link, KIND.event, KIND.task, KIND.place].includes(kindOf(t) as 'link')) throw bad('Fields can be removed from people, organisations, connections, events, tasks and places.')
   return [x, p]
 }
 
@@ -267,7 +269,8 @@ export const people = [
       if (m) return `Deletes the file "${name}"`
       mayDelete(c, i.id, t!)
       const links = PEOPLE.includes(kindOf(t) as 'person') ? linksOf(c.doc, i.id).length : 0
-      return `Deletes the ${KIND_WORDS[kindOf(t)] ?? kindOf(t)} "${name.slice(0, 200)}"${links ? `, with ${links} connections` : ''}`
+      const steps = kindOf(t) === KIND.task ? allSubTasks(c.doc, i.id).length : 0
+      return `Deletes the ${KIND_WORDS[kindOf(t)] ?? kindOf(t)} "${name.slice(0, 200)}"${links ? `, with ${links} connections` : ''}${steps ? `, with ${steps} subtasks` : ''}`
     },
     run: async (c, i) => {
       const { t, m, name } = await what(c, i.id)
@@ -276,6 +279,7 @@ export const people = [
         mayDelete(c, i.id, t!)
         const kind = kindOf(t), role = kind === KIND.role && orgRoles(c.doc).find((r) => r.id === i.id), label = kind === KIND.addressLabel && personLabels(c.doc).find((l) => l.id === i.id)
         if (kind === KIND.event) deleteEvent(c.doc, c.user, i.id, !!i.withParts)
+        else if (kind === KIND.task) deleteTask(c.doc, c.user, i.id)
         else if (role) deleteRole(c.doc, c.user, role)
         else if (label) deletePersonLabel(c.doc, c.user, label)
         else softDeleteThing(c.doc, c.user, i.id)
@@ -313,6 +317,7 @@ export const people = [
       if (!t.get('deletedAt')) throw bad('It is not deleted')
       if (t.get('mergedInto')) throw bad('It was merged into another entry')
       if (kindOf(t) === KIND.event) restoreEvent(c.doc, c.user, i.id)
+      else if (kindOf(t) === KIND.task) restoreTask(c.doc, c.user, i.id)
       else softDeleteThing(c.doc, c.user, i.id, false)
       return { restored: ref(c, i.id) }
     },
@@ -374,7 +379,7 @@ export const people = [
   }),
 ]
 
-const KIND_WORDS: Record<string, string> = { person: 'person', org: 'organisation', link: 'connection', event: 'event', place: 'place', fact: 'fact', topic: 'thing', category: 'connection category', role: 'role', generation: 'generation', orgCategory: 'label', addressLabel: 'address label', socialService: 'online service' }
+const KIND_WORDS: Record<string, string> = { person: 'person', org: 'organisation', link: 'connection', event: 'event', task: 'task', place: 'place', fact: 'fact', topic: 'thing', category: 'connection category', role: 'role', generation: 'generation', orgCategory: 'label', addressLabel: 'address label', socialService: 'online service' }
 
 function mayDelete(c: Context, x: string, t: YThing) {
   if (!DELETABLE.includes(kindOf(t))) throw bad('That cannot be deleted')

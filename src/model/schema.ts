@@ -55,6 +55,10 @@ import { BOOK, inArea, OBJECTS } from './areas/scope'
  *
  * Facts are sentences (kind 'fact': "Thomas mag Marmelade") with one prop `mention` per person,
  * organisation, place, event or thing they name; a thing is of kind 'topic' (Marmelade); see facts.ts.
+ *
+ * Tasks (kind 'task') have a title, note (what they are about, written like every text), two dates (`Erstellt`, `Fällig`),
+ * `done` (the moment it was ticked off), `partOf` (the task it is a step of), one prop `event` per event it belongs to
+ * and one `orgCategory` per label; see tasks.ts.
  */
 
 export const SCHEMA_VERSION = 14
@@ -77,7 +81,7 @@ export type HistoryItem = {
   field?: string
 }
 
-export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role', event: 'event', generation: 'generation', place: 'place', orgCategory: 'orgCategory', addressLabel: 'addressLabel', holiday: 'holiday', fact: 'fact', topic: 'topic' } as const
+export const KIND = { person: 'person', org: 'org', link: 'link', category: 'category', socialService: 'socialService', role: 'role', event: 'event', generation: 'generation', place: 'place', orgCategory: 'orgCategory', addressLabel: 'addressLabel', holiday: 'holiday', fact: 'fact', topic: 'topic', task: 'task' } as const
 /** What an object can be changed into, and back (changeKind.ts): it stays the same object. All others are made for one thing only. */
 export const TYPES = [KIND.person, KIND.org, KIND.place, KIND.event, KIND.topic] as const
 export type ThingType = (typeof TYPES)[number]

@@ -1,6 +1,6 @@
 import { GlassButton } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Image, Languages, Lightbulb, MapPin, MapPinned, Expand, Users, X } from '@/components/icons'
+import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Image, Languages, Lightbulb, MapPin, MapPinned, Expand, Users, X, CircleCheck } from '@/components/icons'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
@@ -44,6 +44,7 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
     case 'event':
     case 'orgCategory':
     case 'topic':
+    case 'task':
       return displayName(getThing(doc, s.id))
     case 'pair':
       return `${displayName(getThing(doc, s.a))} & ${displayName(getThing(doc, s.b))}`
@@ -67,7 +68,7 @@ function EntryIcon({ s }: { s: Selection }) {
   if (s.kind === 'life') return <ThingAvatar thing={getThing(doc, s.id)} size={24} />
   if (s.kind === 'things' && s.ids.length === 1) return <ThingAvatar thing={getThing(doc, s.ids[0])} size={24} />
   if (s.kind === 'place' || s.kind === 'orgCategory') return <SelectionMark id={s.id} />
-  return <RoundIcon icon={s.kind === 'event' ? CalendarDays : s.kind === 'photo' ? Image : s.kind === 'adr' || s.kind === 'area' ? MapPin : s.kind === 'places' ? MapPinned : s.kind === 'lang' ? Languages : s.kind === 'topic' ? Lightbulb : s.kind === 'help' ? CircleHelp : Users} />
+  return <RoundIcon icon={s.kind === 'event' ? CalendarDays : s.kind === 'photo' ? Image : s.kind === 'adr' || s.kind === 'area' ? MapPin : s.kind === 'places' ? MapPinned : s.kind === 'lang' ? Languages : s.kind === 'topic' ? Lightbulb : s.kind === 'task' ? CircleCheck : s.kind === 'help' ? CircleHelp : Users} />
 }
 const RoundIcon = ({ icon: Icon }: { icon: typeof Users }) => (
   <span className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
