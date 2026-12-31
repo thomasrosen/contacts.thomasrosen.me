@@ -267,6 +267,16 @@ html, body, #root { height: 100%; }
 }
 
 /*
+ * What scrolls up and down does not move sideways. Without this the browser allows both (`visible` becomes
+ * `auto`), and the layers of a glass button at the edge, wider than the button (--glass-reach), are already
+ * enough for a phone to drag the whole view aside. What shall go both ways says `overflow-auto`.
+ */
+@utility overflow-y-auto {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/*
  * A dialog that fills the screen (ui/dialog.tsx, SheetDialog.tsx) also does so behind a keyboard. What
  * scrolls in it gets as much room at its end as the keyboard or the search covers, so that all of it can be seen.
  * With data-foot something stands below what scrolls; then all of the dialog ends above the search.
