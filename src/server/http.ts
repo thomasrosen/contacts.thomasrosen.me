@@ -88,6 +88,8 @@ export async function serve(request: Request, place: Place): Promise<Response> {
   if (path === '/api/check') return new Response(null, { status: 204 })
   // address suggestions from OpenStreetMap (cached and throttled)
   if (path.startsWith('/api/geo/')) return geo(request, place)
+  // the key for Claude is kept with the address book, and only its super admin changes it
+  if (path === '/api/ai/key') return place.toBook(request)
   // reading sentences, pictures and sound
   if (path.startsWith('/api/ai/')) return ai(request, place.ai)
   // what a link shared from Google Maps or Apple Maps is about

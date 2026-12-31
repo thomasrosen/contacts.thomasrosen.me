@@ -17,6 +17,7 @@ import { bytesOf } from '@/server/size'
 import type { Archived, ServerInfo, Used } from '@/server/homes'
 import type { SessionInfo } from '@/server/sessions'
 import { compare, VERSION } from '@/version'
+import { ClaudeKey } from './ClaudeKey'
 import { fmtTime } from './Fields'
 import { AddRow, Group } from './Grouped'
 import { Notice } from './Notice'
@@ -74,6 +75,8 @@ export type ServerRow = {
   /** this browser, or the server on this computer */
   own?: 'browser' | 'computer'
   id?: string
+  /** where it can be asked, if somebody is signed in there; '': where the app comes from */
+  url?: string
   name: string
   icon: IconType
   /** connected or not */
@@ -153,6 +156,7 @@ export function useServers() {
           return {
             key: p.id,
             id: mainId,
+            ...(out ? {} : { url: main.url }),
             name: p.name,
             icon: ICONS[p.kind],
             on: p.connected && !out,
@@ -173,6 +177,7 @@ export function useServers() {
           return {
             key: id,
             id: info?.id ?? at?.id,
+            ...(at?.signedIn && !out ? { url: at.url } : {}),
             name,
             icon: ICONS[kind],
             on: out ? false : now ? !!now.there : (link?.connected ?? (!!link && !at?.signedIn)),
@@ -367,6 +372,7 @@ export function ServerPage({ row: r, servers }: { row: ServerRow; servers: Serve
         {asking && <Connect row={r} servers={servers} onDone={() => setAsking(false)} />}
       </Group>
       <ServerSpace row={r} />
+      {r.url !== undefined && <ClaudeKey url={r.url} />}
       {r.leave && (
         <Group>
           <ListRow className="py-3 text-sm text-destructive" onClick={r.leave}>

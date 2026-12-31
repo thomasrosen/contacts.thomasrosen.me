@@ -4,7 +4,7 @@ import { RATE } from '../../src/model/aiSound'
 import type { Transcript } from '../../src/model/aiTasks'
 import { Hearing, pauseIn } from '../../src/model/chatHear'
 import { CHAT_TOOLS, sourced, SHOW_PLAN } from '../../src/model/chatTools'
-import { ai, type AiEnv } from '../../src/server/ai'
+import { ai, type AiEnv, tryKey } from '../../src/server/ai'
 
 const input = (name: string) => ACTIONS.get(name)!.input
 const from = [{ media: 'sound' }, { media: 'said', text: 'Mira ist die Schwester von Jonas' }, { media: 'chat', text: 'Mira ist die Schwester von Jonas' }]
@@ -74,24 +74,33 @@ describe('the server', () => {
   const stream = () => new Response('event: ping\n\n').body!
   const at = (run?: AiEnv['AI'], key?: string) => ({ ...(run ? { AI: run } : {}), ANTHROPIC_API_KEY: key, files: {} }) as unknown as AiEnv
 
-  it('decides itself which model it is and how long it may answer', async () => {
-    const run = vi.fn(async () => stream())
-    const res = await ai(post({ ...talk, model: 'other', max_tokens: 1e9 }), at({ run }))
-    expect(await res.text()).toBe('event: ping\n\n')
-    const [model, asked, options] = run.mock.calls[0] as unknown as [string, Record<string, unknown>, unknown]
-    expect([model, asked.max_tokens, asked.model, asked.stream, options]).toEqual(['anthropic/claude-fable-5.2', 32_000, undefined, true, { gateway: { id: 'default' } }])
-  })
-  it('asks Claude itself where there is a key', async () => {
-    const fetch = vi.fn(async (_url: string, _init: RequestInit) => new Response('event: ping\n\n', { headers: { 'content-type': 'text/event-stream' } })), run = vi.fn()
+  const talking = () => new Response('event: ping\n\n', { headers: { 'content-type': 'text/event-stream' } })
+  const refused = (status: number, message: string) => Response.json({ type: 'error', error: { type: 'invalid_request_error', message } }, { status })
+  /** Anthropic, as it answers here */
+  const anthropic = (answer: () => Response) => {
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) => answer())
     vi.stubGlobal('fetch', fetch)
-    expect(await (await ai(post(talk), at({ run }, 'key'))).text()).toBe('event: ping\n\n')
-    expect(JSON.parse(fetch.mock.calls[0][1].body as string)).toMatchObject({ model: 'claude-fable-5-2', stream: true })
+    return fetch
+  }
+
+  it('decides itself which model it is and how long it may answer', async () => {
+    const fetch = anthropic(talking), run = vi.fn()
+    expect(await (await ai(post({ ...talk, model: 'other', max_tokens: 1e9 }), at({ run }, 'key'))).text()).toBe('event: ping\n\n')
+    expect(JSON.parse(fetch.mock.calls[0][1].body as string)).toMatchObject({ model: 'claude-fable-5-2', stream: true, max_tokens: 32_000 })
+    // never through Cloudflare
     expect(run).not.toHaveBeenCalled()
+  })
+  it('takes the key put in in the app before the secret', async () => {
+    const fetch = anthropic(talking)
+    await ai(post(talk), { ...at(undefined, 'secret'), claudeKey: async () => 'own' })
+    await ai(post(talk), { ...at(undefined, 'secret'), claudeKey: async () => undefined })
+    expect(fetch.mock.calls.map(([, init]) => new Headers(init.headers).get('authorization'))).toEqual(['Bearer own', 'Bearer secret'])
   })
   it('says when nothing is set up, paid for or asked', async () => {
     const said = async (res: Response) => [res.status, ((await res.json()) as { reason: string }).reason]
-    expect(await said(await ai(post(talk), at()))).toEqual([503, 'unavailable'])
-    expect(await said(await ai(post(talk), at({ run: async () => { throw new Error('Insufficient credits') } })))).toEqual([503, 'unavailable'])
+    expect(await said(await ai(post(talk), at({ run: async () => stream() })))).toEqual([503, 'unavailable'])
+    anthropic(() => refused(400, 'Your credit balance is too low'))
+    expect(await said(await ai(post(talk), at(undefined, 'key')))).toEqual([503, 'unavailable'])
     expect(await said(await ai(post({ messages: [] }), at()))).toEqual([400, 'failed'])
   })
   it('is only there when Claude really answers, and asks that seldom', async () => {
@@ -99,22 +108,26 @@ describe('the server', () => {
     try {
       const there = async (env: AiEnv) => ((await (await ai(new Request('https://app.test/api/ai/chat'), env)).json()) as { ready: boolean }).ready
       let paid = false
-      const run = vi.fn(async () => {
-        if (!paid) throw new Error('Insufficient credits')
-        return stream()
-      })
+      const fetch = anthropic(() => (paid ? talking() : refused(400, 'Your credit balance is too low')))
       vi.advanceTimersByTime(120_000)
-      expect(await there(at())).toBe(false)
-      expect(await there(at({ run }))).toBe(false)
+      expect(await there(at({ run: async () => stream() }))).toBe(false)
+      expect(await there(at(undefined, 'a'))).toBe(false)
       paid = true
-      expect(await there(at({ run }))).toBe(false)
+      expect(await there(at(undefined, 'a'))).toBe(false)
+      // another key is asked for at once
+      expect(await there(at(undefined, 'b'))).toBe(true)
       vi.advanceTimersByTime(61_000)
-      expect(await there(at({ run }))).toBe(true)
-      expect(await there(at({ run }))).toBe(true)
-      expect(run).toHaveBeenCalledTimes(2)
-      expect((run.mock.calls[1] as unknown as [string, { max_tokens: number }])[1].max_tokens).toBe(1)
+      expect(await there(at(undefined, 'b'))).toBe(true)
+      expect(fetch).toHaveBeenCalledTimes(2)
+      expect(JSON.parse(fetch.mock.calls[1][1].body as string).max_tokens).toBe(1)
     } finally {
       vi.useRealTimers()
     }
+  })
+  it('knows a wrong key', async () => {
+    anthropic(() => refused(401, 'invalid x-api-key'))
+    expect(await tryKey('x')).toBe('wrong')
+    anthropic(() => Response.json({ data: [], has_more: false }))
+    expect(await tryKey('x')).toBe('')
   })
 })

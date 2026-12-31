@@ -16,7 +16,7 @@ Anbieter, die Reihenfolge in der Cloud steht in `ORDER` in `src/server/ai.ts`:
   - Gefragt wird es über das Swift-Programm in der App. Der Befehl `fm` von macOS 27 kann dasselbe, verlangt aber auf jedem Mac einmal `sudo fm license`, deshalb nicht der.
   - Nicht für Bilder, Ton und Ähnlichkeit. Bilder gingen erst mit Xcode 27, das GitHub nur auf den oft belegten Macs mit Apple-Chip hat.
 - **Cloudflare Workers AI** (Binding `AI`, ohne Schlüssel): 10.000 Neuronen am Tag kostenlos, danach im Free-Plan ein Fehler bis 0 Uhr UTC. Cloudflare speichert die Inhalte nicht, garantiert die Verarbeitung aber nicht in der EU.
-- **Claude**: nur wenn das Secret `ANTHROPIC_API_KEY` gesetzt ist (`npx wrangler secret put ANTHROPIC_API_KEY`), und nur wenn Cloudflare nicht kann. Kostet Geld. Nicht für Ton und Ähnlichkeit.
+- **Claude**: nur mit einem Schlüssel von Anthropic ([in der App eingetragen](../connect/claude-key.de-DE.md) oder als Secret `ANTHROPIC_API_KEY`), und nur wenn Cloudflare nicht kann. Kostet Geld. Nicht für Ton und Ähnlichkeit.
 - **Auf dem Gerät** (`src/model/aiLocal.ts`), nur in der installierten App und nur nach Nachfrage, beide getrennt zu laden:
   - Fakten lesen: GLiNER 2.5 (273 MB, auf jedem Gerät ohne Grafikkarte). Findet Personen, Organisationen, Orte und Dinge im Satz. Ist es geladen, geht kein Fakt mehr an Cloudflare oder Claude.
   - Ähnlichkeit von Texten: dasselbe Modell wie bei Cloudflare (235 MB), braucht WebGPU.
@@ -28,8 +28,9 @@ Lokal läuft Workers AI nicht mit. Mit `wrangler login` und `CLOUDFLARE_AI=1 npm
 ## Der Chat, der Einträge anlegt
 
 - **Wer was tut**: Die Schleife läuft im Browser (`src/model/chat.ts`), mit denselben Aktionen wie MCP (`src/model/chatTools.ts`, über `act` in `src/api/local.ts`), als die angemeldete Person. Der Server gibt nur weiter (`chat` in `src/server/ai.ts`, `POST /api/ai/chat`): Er prüft die Anmeldung, bestimmt Modell und Länge und reicht die Antwort als Stream durch, in der Form von Anthropics API. Das SDK setzt sie im Browser zusammen
-- **Modell**: `CHAT_MODEL` und `CHAT_AT_CLOUDFLARE` in `src/server/ai.ts`, beide zusammen ändern
-- **Bezahlen**: Mit `ANTHROPIC_API_KEY` geht es direkt zu Anthropic, sonst über das AI Gateway von Cloudflare (Binding `AI`). Dafür braucht es Guthaben: Cloudflare > AI Gateway > Credits. Die kostenlosen Neuronen gelten dafür nicht. Ohne beides antwortet der Server mit `unavailable`
+- **Modell**: `CHAT_MODEL` in `src/server/ai.ts`
+- **Schlüssel**: Immer direkt zu Anthropic, nie über das AI Gateway von Cloudflare. Der [Super-Admin trägt ihn ein](../connect/claude-key.de-DE.md) (`src/components/ClaudeKey.tsx`, `/api/ai/key`). Er liegt in `meta` des Servers (`claudeKey` in `src/server/book.ts`), nicht im Adressbuch, also weder im Abgleich noch in Sicherungen, und geht vor dem Secret `ANTHROPIC_API_KEY`. Der Server gibt nur die letzten 4 Zeichen heraus. Für API-Schlüssel und MCP gibt es ihn nicht
+- **Welcher Server**: `src/model/chatReady.ts` fragt alle, an denen jemand angemeldet ist, und nimmt den ersten, bei dem es geht. Eine Unterhaltung bleibt bei ihrem
 - **Nur zu sehen, wenn es geht**: `GET /api/ai/chat` sagt, ob Claude antwortet. Ob Guthaben da ist, lässt sich nicht abfragen, deshalb fragt der Server (`chatReady`) nach einem einzigen Wort und merkt sich ein Ja 6 Stunden, ein Nein eine Minute. Die App (`src/model/chatReady.ts`) zeigt den Eintrag im Plus-Menü nur bei einem Ja. Der Stand steht auch unter Entwickler-Tools > KI, der Grund für ein Nein in den Logs des Servers
 - **Erst zeigen, dann schreiben**: Was schreibt, wird abgelehnt, bis `show_plan` gezeigt und beantwortet ist. Das prüft der Code, nicht das Modell. Aktionen mit `danger` und Rechte an Bereichen gibt es dort gar nicht
 - **Quellen**: Beim Senden werden zuerst Aufnahme, Transkript, Bilder und das Gespräch gespeichert. `sourced` hängt Aufnahme, Transkript und Gespräch an alles, was `sources` kennt, auch wenn das Modell es vergisst. Bilder nennt das Modell selbst

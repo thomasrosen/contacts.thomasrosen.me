@@ -6,7 +6,7 @@ import { KIND } from '@/model/schema'
 import { runMigrations } from '@/model/migrations'
 import { decodeUpdates } from '@/model/updates'
 import { newName } from './app'
-import { account, api, CARDDAV_PASSWORD, device, PASSWORD, token } from './server'
+import { account, api, CARDDAV_PASSWORD, device, PASSWORD, token, tokenOf } from './server'
 
 const newId = () => crypto.randomUUID()
 const basic = (user: string, password: string) => ({ authorization: `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}` })
@@ -25,6 +25,18 @@ test.describe('Ohne Sitzung', () => {
     expect((await request.get(`/api/check?key=${PASSWORD}`)).status()).toBe(401)
     expect((await request.get('/api/check', { headers: { 'x-access-key': PASSWORD } })).status()).toBe(401)
     expect((await request.get(`/api/check?key=${token()}`)).status()).toBe(204)
+  })
+
+  test('und den Schlüssel für Claude ändert nur der Super-Admin', async ({ request }) => {
+    const at = (key: string) => `/api/ai/key?key=${key}`, mail = `${newName()}@example.org`.toLowerCase()
+    expect((await request.get(at(''))).status()).toBe(401)
+    expect((await request.post(at(''), { data: { key: '' } })).status()).toBe(401)
+    await account(newId(), 'Ben', mail)
+    const ben = await tokenOf(mail)
+    expect(await (await request.get(at(ben))).json()).toEqual({ set: false, may: false })
+    expect((await request.post(at(ben), { data: { key: '' } })).status()).toBe(403)
+    expect(await (await request.get(at(token()))).json()).toEqual({ set: false, may: true })
+    expect((await request.post(at(token()), { data: { key: 'falsch' } })).status()).toBe(422)
   })
 
   test('kommt kein Gerät an das Adressbuch', async () => {

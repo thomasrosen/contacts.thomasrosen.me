@@ -11,7 +11,7 @@ import type { FileStore, OwnModel, OwnModels, OwnSpeech } from './ports'
  * not set up or has used up its amount is passed over:
  * - cloudflare: Workers AI (at Cloudflare the binding AI). 10,000 neurons a day are free, afterwards it refuses until
  *   midnight UTC. It keeps nothing of what it is sent.
- * - claude: only with the secret ANTHROPIC_API_KEY. Costs money, so it comes after the free one.
+ * - claude: only with a key of Anthropic, put in in the app (book.ts, `keyRequest`) or as the secret ANTHROPIC_API_KEY. Costs money, so it comes after the free one.
  * - apple: the model of the computer this server runs on, if it has one (a Mac, src/archive/apple.ts). Free, without
  *   a limit, and nothing leaves the computer. It only reads simple English sentences well, so it is in no list: the app asks
  *   for it with `at=home`, and nobody else answers then (src/model/ai.ts).
@@ -19,9 +19,7 @@ import type { FileStore, OwnModel, OwnModels, OwnSpeech } from './ports'
  *   listens. Nothing leaves the computer, so it goes first.
  * How accurate Cloudflare and Claude are has not been compared yet; the better one goes first in ORDER.
  *
- * `chat` (src/model/chat.ts) is different: only the best Claude will do, and it costs money each time. With the
- * secret ANTHROPIC_API_KEY it is asked itself, else through Cloudflare, which bills it to the account (AI Gateway,
- * prepaid). The app runs the conversation and the tools; this only passes both on.
+ * `chat` (src/model/chat.ts) is different: only the best Claude will do, and it costs money each time. The app runs the conversation and the tools; this only passes both on.
  */
 
 /** What the models of Workers AI answer, as far as it is used here. */
@@ -33,8 +31,8 @@ type Answer = {
   transcription_info?: { language?: string }
 }
 /** The binding of a Worker, or something that asks Cloudflare over the net. */
-export type WorkersAi = { run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal; gateway?: { id: string } }): Promise<unknown> }
-export type AiEnv = { AI?: WorkersAi; ANTHROPIC_API_KEY?: string; APPLE?: OwnModel; SPEECH?: OwnSpeech; MODELS?: OwnModels; /** the library's, for its previews */ files: FileStore }
+export type WorkersAi = { run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown> }
+export type AiEnv = { AI?: WorkersAi; ANTHROPIC_API_KEY?: string; /** the one put in in the app; goes before the secret */ claudeKey?: () => Promise<string | undefined>; APPLE?: OwnModel; SPEECH?: OwnSpeech; MODELS?: OwnModels; /** the library's, for its previews */ files: FileStore }
 
 type Provider = 'cloudflare' | 'claude' | 'apple' | 'own'
 const ORDER = {
@@ -53,9 +51,8 @@ const NOVA = '@cf/deepgram/nova-3'
 const EMBED = '@cf/google/embeddinggemma-2'
 export const CLAUDE_MODEL = 'claude-haiku-5-5'
 export const APPLE_MODEL = 'Apple Intelligence'
-/** the best there is: what it makes goes into the address book. Cloudflare calls it `anthropic/claude-fable-5.2` */
+/** the best there is: what it makes goes into the address book */
 export const CHAT_MODEL = 'claude-fable-5-2'
-const CHAT_AT_CLOUDFLARE = 'anthropic/claude-fable-5.2'
 
 /** one piece of sound for Whisper (the app cuts: 30 s are 1 MB) */
 const MAX_PIECE = 4_000_000
@@ -193,25 +190,26 @@ async function sentChat(request: Request): Promise<Chat> {
 /** The next answer of a conversation as it is written: the events of Claude's API, whoever they come through. */
 async function chat(request: Request, env: AiEnv): Promise<Response> {
   const body = await startChat(env, await sentChat(request)).catch((err) => {
-    if (err instanceof Refused && err.reason === 'unavailable') chatKnown = { ready: false, until: Date.now() + 60_000 }
+    if (err instanceof Refused && err.reason === 'unavailable') chatKnown = { key: env.ANTHROPIC_API_KEY, ready: false, until: Date.now() + 60_000 }
     throw err
   })
   return new Response(body, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-model': CHAT_MODEL } })
 }
-function startChat(env: AiEnv, chat: Chat, max_tokens = MAX_CHAT_ANSWER) {
+async function startChat(env: AiEnv, chat: Chat, max_tokens = MAX_CHAT_ANSWER) {
   const asked = { ...chat, max_tokens, thinking: { type: 'adaptive' as const }, output_config: { effort: 'medium' as const }, stream: true as const }
-  // no second one steps in: what Claude thought is only valid where it was thought
-  return env.ANTHROPIC_API_KEY ? chatDirect(env.ANTHROPIC_API_KEY, asked) : chatAtCloudflare(env, asked)
+  if (!env.ANTHROPIC_API_KEY) throw new Refused('unavailable', 'No key of Anthropic')
+  return askClaude(env.ANTHROPIC_API_KEY, asked)
 }
-/** what is known of it here, and until when that is believed */
-let chatKnown = { ready: false, until: 0 }
+/** what is known of it here with this key, and until when that is believed */
+let chatKnown: { key?: string; ready: boolean; until: number } = { ready: false, until: 0 }
 /**
- * Whether such a conversation is possible now. A key or a binding does not say that somebody paid, and there is no
+ * Whether such a conversation is possible now. A key does not say that somebody paid, and there is no
  * way to ask how much is left: so one word is asked for, in the same way (less than a hundredth of a cent).
  */
 async function chatReady(env: AiEnv): Promise<boolean> {
-  if (!env.ANTHROPIC_API_KEY && !env.AI) return false
-  if (Date.now() < chatKnown.until) return chatKnown.ready
+  const key = env.ANTHROPIC_API_KEY
+  if (!key) return false
+  if (chatKnown.key === key && Date.now() < chatKnown.until) return chatKnown.ready
   let ready = true
   try {
     await (await startChat(env, { messages: [{ role: 'user', content: 'Hi' }] }, 1))?.cancel()
@@ -221,11 +219,11 @@ async function chatReady(env: AiEnv): Promise<boolean> {
     ready = err.reason === 'limit'
     if (!ready) console.warn('ai', 'chat', 'not ready', err.message.slice(0, 300))
   }
-  chatKnown = { ready, until: Date.now() + (ready ? 6 * 3_600_000 : 60_000) }
+  chatKnown = { key, ready, until: Date.now() + (ready ? 6 * 3_600_000 : 60_000) }
   return ready
 }
 type AskedChat = Omit<Anthropic.MessageCreateParamsStreaming, 'model'>
-async function chatDirect(apiKey: string, asked: AskedChat) {
+async function askClaude(apiKey: string, asked: AskedChat) {
   const { default: Claude } = await import('@anthropic-ai/sdk')
   try {
     return (await new Claude({ apiKey, maxRetries: 1 }).messages.create({ ...asked, model: CHAT_MODEL }).asResponse()).body
@@ -233,21 +231,18 @@ async function chatDirect(apiKey: string, asked: AskedChat) {
     if (err instanceof Claude.RateLimitError) throw new Refused('limit', err.message, Date.now() + (Number(err.headers?.get('retry-after')) || 60) * 1000)
     if (err instanceof Claude.AuthenticationError || err instanceof Claude.PermissionDeniedError) throw new Refused('unavailable', err.message)
     const message = String((err as Error)?.message ?? err)
-    throw new Refused(/credit balance/i.test(message) ? 'unavailable' : 'failed', message)
+    // nothing paid in, or used up: only whoever runs the server can change that
+    throw new Refused(/credit balance|billing/i.test(message) ? 'unavailable' : 'failed', message)
   }
 }
-async function chatAtCloudflare(env: AiEnv, asked: AskedChat) {
-  if (!env.AI) throw new Refused('unavailable', 'Neither ANTHROPIC_API_KEY nor Workers AI')
+/** Whether Anthropic knows this key; costs nothing. '': it does. */
+export async function tryKey(apiKey: string): Promise<'' | 'wrong' | 'offline'> {
+  const { default: Claude } = await import('@anthropic-ai/sdk')
   try {
-    const res = await env.AI.run(CHAT_AT_CLOUDFLARE, asked as unknown as Record<string, unknown>, { gateway: { id: 'default' } })
-    const body = res instanceof Response ? res.body : res
-    if (!(body instanceof ReadableStream)) throw new Error('No stream')
-    return body as ReadableStream<Uint8Array>
+    await new Claude({ apiKey, maxRetries: 1, timeout: TIMEOUT }).models.list({ limit: 1 })
+    return ''
   } catch (err) {
-    const message = String((err as Error)?.message ?? err)
-    // nothing paid in (AI Gateway, Credits), or used up: only whoever runs the server can change that
-    if (/credit|balance|billing|payment|\b402\b/i.test(message)) throw new Refused('unavailable', message)
-    throw new Refused(/rate.?limit|\b429\b|capacity|overloaded/i.test(message) ? 'limit' : 'failed', message, Date.now() + 60_000)
+    return err instanceof Claude.AuthenticationError || err instanceof Claude.PermissionDeniedError ? 'wrong' : 'offline'
   }
 }
 
@@ -437,6 +432,8 @@ async function changeModels(request: Request, env: AiEnv): Promise<Response> {
 
 async function answer(request: Request, env: AiEnv, url: URL): Promise<Response> {
   const job = url.pathname.slice('/api/ai/'.length)
+  // those of another kind than Claude don't wait for it
+  if (env.claudeKey && job !== 'audio' && job !== 'embed') env = { ...env, ANTHROPIC_API_KEY: (await env.claudeKey()) || env.ANTHROPIC_API_KEY }
   // which providers there are and whether they can be asked now
   if (job === 'status' && request.method === 'GET')
     return json({ cloudflare: !env.AI ? 'none' : Date.now() < cloudflareOutUntil ? 'limit' : 'ready', claude: env.ANTHROPIC_API_KEY ? 'ready' : 'none', apple: (await env.APPLE?.state()) ?? 'none', speech: env.SPEECH?.ready() ? 'ready' : 'none', ...modelsOf(env) })

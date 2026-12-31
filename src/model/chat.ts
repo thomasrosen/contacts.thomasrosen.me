@@ -6,7 +6,7 @@ import { stampText, weekdayText } from '../i18n/when'
 import { locale } from '../i18n/locale'
 import { AiError, askChat, type AiReason } from './ai'
 import type { Heard } from './chatHear'
-import { chatGone } from './chatReady'
+import { chatAt, chatGone } from './chatReady'
 import { base64, CHAT_SYSTEM, CHAT_TOOLS, useTool as runTool, type Origin, type Plan } from './chatTools'
 import { addFile, flushMedia, mediaOf, patchMedia } from './mediaStore'
 import { mediaBlob } from './mediaPictures'
@@ -63,6 +63,8 @@ type Talk = {
   user: string
   began: Date
   messages: Anthropic.MessageParam[]
+  /** the server it goes through, from its beginning to its end: what Claude thought is only valid with the same key */
+  at: string
   /** the document in which all of it stands */
   chat?: string
   /** recordings and transcripts what is written now is from */
@@ -125,7 +127,7 @@ export async function send(doc: Y.Doc, user: string, text?: string) {
   const draft = text === undefined ? now().draft : { ...empty(), text }
   if (now().doing || isEmpty(draft)) return
   const answers = now().asked, at = new Date()
-  const t = (talk ??= { doc, user, began: at, messages: [], from: [], transcripts: [], mayWrite: false, wrote: false, stop: new AbortController() })
+  const t = (talk ??= { doc, user, at: chatAt(), began: at, messages: [], from: [], transcripts: [], mayWrite: false, wrote: false, stop: new AbortController() })
   t.stop = new AbortController()
   t.mayWrite = answers
   // told about something new: what comes of it is not from the recordings before
@@ -265,7 +267,7 @@ const EPHEMERAL = { cache_control: { type: 'ephemeral' as const } }
 async function ask(t: Talk, signal: AbortSignal): Promise<Anthropic.Message> {
   const { default: Claude } = await import('@anthropic-ai/sdk')
   // the key and which model it is are matters of the server; the SDK only puts the answer together
-  const client = new Claude({ apiKey: 'server', dangerouslyAllowBrowser: true, maxRetries: 0, fetch: (_url, init) => askChat(init!.body as string, init!.signal) })
+  const client = new Claude({ apiKey: 'server', dangerouslyAllowBrowser: true, maxRetries: 0, fetch: (_url, init) => askChat(t.at, init!.body as string, init!.signal) })
   // the last message is always one from here: what was said, or what the tools gave
   const content = t.messages.at(-1)!.content as Anthropic.ContentBlockParam[]
   const messages: Anthropic.MessageParam[] = [...t.messages.slice(0, -1), { role: 'user', content: [...content.slice(0, -1), { ...content.at(-1)!, ...EPHEMERAL } as Anthropic.ContentBlockParam] }]

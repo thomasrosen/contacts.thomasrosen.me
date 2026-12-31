@@ -150,10 +150,10 @@ export async function askPlain(provider: keyof AiStatus, system: string, prompt:
   throw new Error(message ? `${why}: ${message}` : why)
 }
 
-/** The next answer of a conversation with Claude (chat.ts), while it is written. It costs money each time, so nobody else steps in, and it is always asked anew. */
-export async function askChat(body: string, signal?: AbortSignal | null): Promise<Response> {
+/** The next answer of a conversation with Claude (chat.ts), while it is written. `url`: the server that has the key. It costs money each time, so nobody else steps in, and it is always asked anew. */
+export async function askChat(url: string, body: string, signal?: AbortSignal | null): Promise<Response> {
   if (!navigator.onLine) throw new AiError('offline')
-  const res = await askMain('/api/ai/chat', { method: 'POST', body, headers: { 'content-type': 'application/json' }, signal }).catch((err) => {
+  const res = await askAt(url, '/api/ai/chat', { method: 'POST', body, headers: { 'content-type': 'application/json' }, signal }).catch((err) => {
     throw signal?.aborted ? err : new AiError('offline')
   })
   if (res.ok) return res

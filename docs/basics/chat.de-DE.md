@@ -1,7 +1,7 @@
 ---
 about: Erzählen, tippen oder fotografieren, und die Einträge entstehen von selbst.
 words: automatisch, Chat, erzählen, diktieren, sprechen, Assistent, Claude, KI, Übersicht, Fotos, Protokoll
-see: sources, recordings, ai
+see: claude-key, sources, recordings, ai
 ---
 # Automatisch per Chat
 
@@ -20,7 +20,7 @@ Aufnahme, Transkript, Fotos und das ganze Gespräch als Text kommen unter deinem
 ## Gut zu wissen
 
 - Es braucht Internet. Text, Fotos und was dazu im Adressbuch nachgeschlagen wird, gehen an Claude von Anthropic. Der Ton geht nur zum [Transkribieren](help:recordings) an einen Dienst.
-- Es steht nur im Menü, wenn dein Server Claude erreicht. Dafür braucht er Guthaben bei Cloudflare oder einen Schlüssel von Anthropic. Jede Unterhaltung kostet etwas.
+- Es steht nur im Menü, wenn einer deiner Server einen [Schlüssel für Claude](help:claude-key) mit Guthaben hat. Jede Unterhaltung kostet etwas.
 - Löschen und Zusammenführen geht hier nicht.
 - Schließt du das Fenster, läuft es weiter. Nach einem Neustart der App ist das Gespräch nur noch als Text da.
 - Namen, die falsch verstanden wurden, am besten vor dem Senden verbessern.

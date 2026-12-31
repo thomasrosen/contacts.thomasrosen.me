@@ -25,6 +25,7 @@ import { mayWrite } from '@/model/areas/rights'
 import { RightIcon } from './AreaLine'
 import { AreaSign } from './AreaSign'
 import { ChoiceRow, SettingRow, SwitchRow } from './calendar/setting-row'
+import { ClaudeKey } from './ClaudeKey'
 import { AddRow, Group } from './Grouped'
 import { ListRow, RowText } from './ListRow'
 import { Notice } from './Notice'
@@ -487,7 +488,7 @@ export function ComputerPage({ state, row }: { state: DesktopState; row: ServerR
   const [saved, setSaved] = useState(0), { doc, user } = useApp(), who = user ? { person: user, name: displayName(getThing(doc, user)) } : undefined
   return (
     // begins anew with what is set once the server said it
-    <DesktopForm key={`${saved} ${state.settings.server} ${state.report?.folder} ${state.report?.database} ${state.report?.name} ${state.report?.network} ${JSON.stringify(state.report?.config)}`} state={state} who={who} between={state.settings.server && <ServerSpace row={row} />} onDone={() => setSaved((n) => n + 1)} />
+    <DesktopForm key={`${saved} ${state.settings.server} ${state.report?.folder} ${state.report?.database} ${state.report?.name} ${state.report?.network} ${JSON.stringify(state.report?.config)}`} state={state} who={who} between={state.settings.server && <><ServerSpace row={row} />{row.url !== undefined && <ClaudeKey url={row.url} />}</>} onDone={() => setSaved((n) => n + 1)} />
   )
 }
 

@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.20.0
+  summary:
+    de-DE: "Der Schlüssel für Claude lässt sich jetzt in der App eintragen, für jeden Server."
+    en-GB: "The key for Claude can now be entered in the app, for each server."
+    cs-CZ: "Klíč pro Claude se teď dá zadat v aplikaci, pro každý server."
+    es-ES: "La clave para Claude ahora se introduce en la app, para cada servidor."
+    fr-FR: "La clé pour Claude se saisit maintenant dans l’app, pour chaque serveur."
+    it-IT: "La chiave per Claude ora si inserisce nell’app, per ogni server."
+  changes:
+    - area: server
+      text:
+        de-DE: "Einstellungen > Server > ein Server: „Schlüssel für Claude“. Er wird beim Speichern geprüft."
+        en-GB: "Settings > Server > a server: “Key for Claude”. It is checked while saving."
+        cs-CZ: "Nastavení > Server > některý server: „Klíč pro Claude“. Při uložení se ověří."
+        es-ES: "Ajustes > Servidor > un servidor: «Clave para Claude». Se comprueba al guardar."
+        fr-FR: "Réglages > Serveur > un serveur : « Clé pour Claude ». Elle est vérifiée à l’enregistrement."
+        it-IT: "Impostazioni > Server > un server: “Chiave per Claude”. Viene verificata al salvataggio."
+    - area: general
+      text:
+        de-DE: "„Automatisch per Chat“ geht über jeden deiner Server, der einen Schlüssel hat, und immer direkt zu Anthropic."
+        en-GB: "“Automatically by Chat” goes through any of your servers that has a key, and always directly to Anthropic."
+        cs-CZ: "„Automaticky přes chat“ jde přes kterýkoli tvůj server s klíčem a vždy přímo k Anthropicu."
+        es-ES: "«Automáticamente por chat» va por cualquiera de tus servidores que tenga clave, y siempre directo a Anthropic."
+        fr-FR: "« Automatiquement par chat » passe par n’importe lequel de tes serveurs qui a une clé, et toujours directement chez Anthropic."
+        it-IT: "“Automaticamente via chat” passa da uno qualsiasi dei tuoi server con una chiave, e sempre direttamente ad Anthropic."
+    - area: security
+      text:
+        de-DE: "Der Schlüssel bleibt auf seinem Server: nicht im Abgleich, in keiner Sicherung, und nur der Super-Admin kann ihn ändern."
+        en-GB: "The key stays on its server: not synced, in no backup, and only the super admin can change it."
+        cs-CZ: "Klíč zůstává na svém serveru: nesynchronizuje se, není v žádné záloze a změnit ho může jen superadmin."
+        es-ES: "La clave se queda en su servidor: no se sincroniza, no está en ninguna copia y solo el superadmin puede cambiarla."
+        fr-FR: "La clé reste sur son serveur : pas synchronisée, dans aucune sauvegarde, et seul le super-admin peut la changer."
+        it-IT: "La chiave resta sul suo server: non sincronizzata, in nessun backup, e solo il super admin può cambiarla."
+
 - version: 2.19.0
   summary:
     de-DE: "Erzähl, tipp oder fotografier, was ins Adressbuch soll, und es trägt sich von selbst ein. Vorher siehst du eine Übersicht."
