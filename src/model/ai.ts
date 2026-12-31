@@ -18,6 +18,7 @@ import { mainServer, sources } from './servers'
  *   readSearch  a sentence typed into the search, in its formal language
  *   readImage   what is in a picture
  *   transcribe  what is said in a recording, by whom
+ *   askChat     the next answer in a conversation that makes entries (chat.ts)
  *   embed       vectors; `similar` sorts by them
  */
 
@@ -149,6 +150,17 @@ export async function askPlain(provider: keyof AiStatus, system: string, prompt:
   throw new Error(message ? `${why}: ${message}` : why)
 }
 
+/** The next answer of a conversation with Claude (chat.ts), while it is written. It costs money each time, so nobody else steps in, and it is always asked anew. */
+export async function askChat(body: string, signal?: AbortSignal | null): Promise<Response> {
+  if (!navigator.onLine) throw new AiError('offline')
+  const res = await askMain('/api/ai/chat', { method: 'POST', body, headers: { 'content-type': 'application/json' }, signal }).catch((err) => {
+    throw signal?.aborted ? err : new AiError('offline')
+  })
+  if (res.ok) return res
+  const { reason = 'failed', retryAt } = (await res.json().catch(() => ({}))) as { reason?: AiReason; retryAt?: number }
+  throw new AiError(res.status === 401 ? 'unavailable' : reason, retryAt)
+}
+
 const batches = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size))
 
 // ---------------------------------------------------------------- sentences
@@ -235,6 +247,30 @@ async function soundIn(source: Blob | string): Promise<Float32Array> {
   return all
 }
 
+export type Ear = (sound: Float32Array, language?: string, signal?: AbortSignal) => Promise<Transcript>
+/** Listens to one piece after the other (RATE): a model at home as long as there is one, then the cloud, unless it may only be `home`. */
+function ear(own: string | undefined, home?: boolean): Ear {
+  return async (sound, language, signal) => {
+    const piece = wav(sound), params: Record<string, string> = language ? { language } : {}
+    if (own) {
+      const at = own
+      try {
+        const res = await askAt(at, `/api/ai/audio?${new URLSearchParams(params)}`, { method: 'POST', body: piece, headers: { 'content-type': 'audio/wav' }, signal })
+        if (res.ok) return (await res.json()) as Transcript
+      } catch (err) {
+        if (signal?.aborted) throw err
+      }
+      // turned off meanwhile, or not there any more
+      gone(at, { speech: false })
+      if (home) throw new AiError('unavailable')
+      own = undefined
+    }
+    return (await ask('audio', piece, { params, type: 'audio/wav', signal })).json()
+  }
+}
+/** For what is still being said (chatHear.ts): pieces of up to half a minute. */
+export const openEar = async (): Promise<Ear> => ear(await listener())
+
 /**
  * What is said in a recording or video (a file, or where it is on the server). A model on a computer of their
  * own does it if there is one; with `home` nothing else may. With `speakers` the parts say who speaks ("1", "2", …), if possible;
@@ -244,7 +280,7 @@ export async function transcribe(audio: Blob | string, opts: { language?: string
   const { signal, onProgress } = opts
   const language: Record<string, string> = opts.language ? { language: opts.language } : {}
   onProgress?.(0)
-  let own = await listener()
+  const own = await listener()
   if (!own && opts.home) throw new AiError('unavailable')
   if (!own && opts.speakers && typeof audio !== 'string' && audio.size <= MAX_FILE) {
     try {
@@ -267,27 +303,12 @@ export async function transcribe(audio: Blob | string, opts: { language?: string
   const todo = cut.filter((c) => !done.has(key(c)))
   const progress = () => onProgress?.(cut.length ? (cut.length - todo.length - busy) / cut.length : 1)
   let busy = 0
-  const hear = async (piece: Blob, params: Record<string, string>, signal?: AbortSignal): Promise<Transcript> => {
-    if (own) {
-      const at = own
-      try {
-        const res = await askAt(at, `/api/ai/audio?${new URLSearchParams(params)}`, { method: 'POST', body: piece, headers: { 'content-type': 'audio/wav' }, signal })
-        if (res.ok) return (await res.json()) as Transcript
-      } catch (err) {
-        if (signal?.aborted) throw err
-      }
-      // turned off meanwhile, or not there any more
-      gone(at, { speech: false })
-      if (opts.home) throw new AiError('unavailable')
-      own = undefined
-    }
-    return (await ask('audio', piece, { params, type: 'audio/wav', signal })).json()
-  }
+  const hear = ear(own, opts.home)
   const work = async () => {
     for (let c = todo.shift(); c; c = todo.shift()) {
       busy++
       try {
-        done.set(key(c), await hear(wav(sound.subarray(...c)), language, signal))
+        done.set(key(c), await hear(sound.subarray(...c), opts.language, signal))
       } finally {
         busy--
       }

@@ -18,6 +18,10 @@ import type { FileStore, OwnModel, OwnModels, OwnSpeech } from './ports'
  * - own: another model on the computer this server runs on, if somebody installed one (src/archive/speech.ts). Only
  *   listens. Nothing leaves the computer, so it goes first.
  * How accurate Cloudflare and Claude are has not been compared yet; the better one goes first in ORDER.
+ *
+ * `chat` (src/model/chat.ts) is different: only the best Claude will do, and it costs money each time. With the
+ * secret ANTHROPIC_API_KEY it is asked itself, else through Cloudflare, which bills it to the account (AI Gateway,
+ * prepaid). The app runs the conversation and the tools; this only passes both on.
  */
 
 /** What the models of Workers AI answer, as far as it is used here. */
@@ -29,7 +33,7 @@ type Answer = {
   transcription_info?: { language?: string }
 }
 /** The binding of a Worker, or something that asks Cloudflare over the net. */
-export type WorkersAi = { run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown> }
+export type WorkersAi = { run(model: string, input: Record<string, unknown>, options?: { signal?: AbortSignal; gateway?: { id: string } }): Promise<unknown> }
 export type AiEnv = { AI?: WorkersAi; ANTHROPIC_API_KEY?: string; APPLE?: OwnModel; SPEECH?: OwnSpeech; MODELS?: OwnModels; /** the library's, for its previews */ files: FileStore }
 
 type Provider = 'cloudflare' | 'claude' | 'apple' | 'own'
@@ -49,11 +53,18 @@ const NOVA = '@cf/deepgram/nova-3'
 const EMBED = '@cf/google/embeddinggemma-2'
 export const CLAUDE_MODEL = 'claude-haiku-5-5'
 export const APPLE_MODEL = 'Apple Intelligence'
+/** the best there is: what it makes goes into the address book. Cloudflare calls it `anthropic/claude-fable-5.2` */
+export const CHAT_MODEL = 'claude-fable-5-2'
+const CHAT_AT_CLOUDFLARE = 'anthropic/claude-fable-5.2'
 
 /** one piece of sound for Whisper (the app cuts: 30 s are 1 MB) */
 const MAX_PIECE = 4_000_000
 const MAX_IMAGE = 5_000_000
 const TIMEOUT = READ_TIMEOUT
+/** pictures go along with every question of a conversation */
+const MAX_CHAT = 25_000_000
+/** with what it thinks */
+const MAX_CHAT_ANSWER = 32_000
 const IMAGE = /^image\/(jpeg|png|webp|gif)$/
 
 type Reason = 'unavailable' | 'limit' | 'failed'
@@ -161,6 +172,82 @@ async function claudeSay(env: AiEnv, task: Task, picture?: Picture): Promise<Sai
     if (err instanceof Claude.RateLimitError) throw new Refused('limit', err.message, Date.now() + (Number(err.headers?.get('retry-after')) || 60) * 1000)
     if (err instanceof Claude.AuthenticationError || err instanceof Claude.PermissionDeniedError) throw new Refused('unavailable', err.message)
     throw err
+  }
+}
+
+/** What the app sends of a conversation; everything else about it is decided here. */
+type Chat = Pick<Anthropic.MessageCreateParams, 'system' | 'messages' | 'tools'>
+async function sentChat(request: Request): Promise<Chat> {
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_CHAT) throw new BadRequest('Too large')
+  const text = await request.text()
+  if (text.length > MAX_CHAT) throw new BadRequest('Too large')
+  let given: Partial<Chat> | null = null
+  try {
+    given = JSON.parse(text) as Partial<Chat> | null
+  } catch {
+    /* said below */
+  }
+  if (!Array.isArray(given?.messages) || !given.messages.length || !Array.isArray(given.tools) || !Array.isArray(given.system)) throw new BadRequest('Bad conversation')
+  return { system: given.system, messages: given.messages, tools: given.tools }
+}
+/** The next answer of a conversation as it is written: the events of Claude's API, whoever they come through. */
+async function chat(request: Request, env: AiEnv): Promise<Response> {
+  const body = await startChat(env, await sentChat(request)).catch((err) => {
+    if (err instanceof Refused && err.reason === 'unavailable') chatKnown = { ready: false, until: Date.now() + 60_000 }
+    throw err
+  })
+  return new Response(body, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-model': CHAT_MODEL } })
+}
+function startChat(env: AiEnv, chat: Chat, max_tokens = MAX_CHAT_ANSWER) {
+  const asked = { ...chat, max_tokens, thinking: { type: 'adaptive' as const }, output_config: { effort: 'medium' as const }, stream: true as const }
+  // no second one steps in: what Claude thought is only valid where it was thought
+  return env.ANTHROPIC_API_KEY ? chatDirect(env.ANTHROPIC_API_KEY, asked) : chatAtCloudflare(env, asked)
+}
+/** what is known of it here, and until when that is believed */
+let chatKnown = { ready: false, until: 0 }
+/**
+ * Whether such a conversation is possible now. A key or a binding does not say that somebody paid, and there is no
+ * way to ask how much is left: so one word is asked for, in the same way (less than a hundredth of a cent).
+ */
+async function chatReady(env: AiEnv): Promise<boolean> {
+  if (!env.ANTHROPIC_API_KEY && !env.AI) return false
+  if (Date.now() < chatKnown.until) return chatKnown.ready
+  let ready = true
+  try {
+    await (await startChat(env, { messages: [{ role: 'user', content: 'Hi' }] }, 1))?.cancel()
+  } catch (err) {
+    if (!(err instanceof Refused)) throw err
+    // too many at once is not too little paid
+    ready = err.reason === 'limit'
+    if (!ready) console.warn('ai', 'chat', 'not ready', err.message.slice(0, 300))
+  }
+  chatKnown = { ready, until: Date.now() + (ready ? 6 * 3_600_000 : 60_000) }
+  return ready
+}
+type AskedChat = Omit<Anthropic.MessageCreateParamsStreaming, 'model'>
+async function chatDirect(apiKey: string, asked: AskedChat) {
+  const { default: Claude } = await import('@anthropic-ai/sdk')
+  try {
+    return (await new Claude({ apiKey, maxRetries: 1 }).messages.create({ ...asked, model: CHAT_MODEL }).asResponse()).body
+  } catch (err) {
+    if (err instanceof Claude.RateLimitError) throw new Refused('limit', err.message, Date.now() + (Number(err.headers?.get('retry-after')) || 60) * 1000)
+    if (err instanceof Claude.AuthenticationError || err instanceof Claude.PermissionDeniedError) throw new Refused('unavailable', err.message)
+    const message = String((err as Error)?.message ?? err)
+    throw new Refused(/credit balance/i.test(message) ? 'unavailable' : 'failed', message)
+  }
+}
+async function chatAtCloudflare(env: AiEnv, asked: AskedChat) {
+  if (!env.AI) throw new Refused('unavailable', 'Neither ANTHROPIC_API_KEY nor Workers AI')
+  try {
+    const res = await env.AI.run(CHAT_AT_CLOUDFLARE, asked as unknown as Record<string, unknown>, { gateway: { id: 'default' } })
+    const body = res instanceof Response ? res.body : res
+    if (!(body instanceof ReadableStream)) throw new Error('No stream')
+    return body as ReadableStream<Uint8Array>
+  } catch (err) {
+    const message = String((err as Error)?.message ?? err)
+    // nothing paid in (AI Gateway, Credits), or used up: only whoever runs the server can change that
+    if (/credit|balance|billing|payment|\b402\b/i.test(message)) throw new Refused('unavailable', message)
+    throw new Refused(/rate.?limit|\b429\b|capacity|overloaded/i.test(message) ? 'limit' : 'failed', message, Date.now() + 60_000)
   }
 }
 
@@ -353,6 +440,7 @@ async function answer(request: Request, env: AiEnv, url: URL): Promise<Response>
   // which providers there are and whether they can be asked now
   if (job === 'status' && request.method === 'GET')
     return json({ cloudflare: !env.AI ? 'none' : Date.now() < cloudflareOutUntil ? 'limit' : 'ready', claude: env.ANTHROPIC_API_KEY ? 'ready' : 'none', apple: (await env.APPLE?.state()) ?? 'none', speech: env.SPEECH?.ready() ? 'ready' : 'none', ...modelsOf(env) })
+  if (job === 'chat' && request.method === 'GET') return json({ ready: await chatReady(env) })
   if (request.method !== 'POST') return json({ reason: 'failed' }, 404)
   if (job === 'facts') {
     const list = await items<FactToRead>(request, MAX_FACTS)
@@ -373,6 +461,7 @@ async function answer(request: Request, env: AiEnv, url: URL): Promise<Response>
     return json({ formal: await read(env, 'search', searchTask(asked), checkSearch) })
   }
   if (job === 'plain') return plain(request, env)
+  if (job === 'chat') return chat(request, env)
   if (job === 'models') return changeModels(request, env)
   if (job === 'image') {
     const id = url.searchParams.get('media')
@@ -402,6 +491,7 @@ export async function ai(request: Request, env: AiEnv): Promise<Response> {
   } catch (err) {
     if (err instanceof BadRequest) return json({ reason: 'failed', message: err.message }, 400)
     if (!(err instanceof Refused)) console.error('ai', err)
+    else if (new URL(request.url).pathname.endsWith('/chat')) console.warn('ai', 'chat', err.reason, err.message.slice(0, 300))
     const { reason, retryAt } = err instanceof Refused ? err : { reason: 'failed' as const, retryAt: undefined }
     const status = { limit: 429, unavailable: 503, failed: 502 }[reason]
     return json({ reason, ...(retryAt ? { retryAt } : {}) }, status, retryAt ? { 'retry-after': String(Math.max(1, Math.ceil((retryAt - Date.now()) / 1000))) } : {})

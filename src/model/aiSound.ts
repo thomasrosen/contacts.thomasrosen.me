@@ -9,7 +9,7 @@ const MAX = 30 * RATE
 const MIN = 15 * RATE
 const WINDOW = RATE / 5
 /** quieter than this is silence (of 1) */
-const SILENT = 0.003
+export const SILENT = 0.003
 
 /** Any recording the browser can play, as one channel. */
 export async function decode(file: Blob): Promise<Float32Array> {
@@ -22,7 +22,7 @@ export async function decode(file: Blob): Promise<Float32Array> {
   return out
 }
 
-const loudness = (s: Float32Array, from: number, to: number) => {
+export const loudness = (s: Float32Array, from: number, to: number) => {
   let sum = 0
   for (let i = from; i < to; i++) sum += s[i] * s[i]
   return Math.sqrt(sum / Math.max(1, to - from))

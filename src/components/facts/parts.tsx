@@ -48,7 +48,7 @@ export function MentionIcon({ id, size }: { id: string; size: number }) {
   return <KindIcon kind={kind} size={size} />
 }
 /** What something is, where there is no picture of it. */
-function KindIcon({ kind, size }: { kind: string; size: number }) {
+export function KindIcon({ kind, size }: { kind: string; size: number }) {
   if (kind === KIND.place) return <PlaceSign size={size} />
   const Icon = kind === KIND.event ? CalendarDays : kind === KIND.person ? User : kind === KIND.org ? Building : Lightbulb
   return (

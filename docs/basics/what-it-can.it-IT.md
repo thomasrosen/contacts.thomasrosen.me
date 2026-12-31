@@ -15,6 +15,8 @@ Contacts è una rubrica condivisa. Ognuno ha un [proprio account](help:accounts)
 - [Foto e video](help:photos), [file](help:documents) e [registrazioni](help:recordings)
 - [Note](help:notes) e [fonti](help:sources) per tutto
 
+Molto [si inserisce da solo](help:chat): racconta, aggiungi foto, controlla, fatto.
+
 ## Cosa ne fa l’app
 
 - una [ricerca](help:search) su tutto che capisce frasi intere

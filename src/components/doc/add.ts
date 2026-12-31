@@ -78,6 +78,8 @@ const set = useRecording.setState
 
 // iPhones only play what they know; Firefox records nothing else than the last ones
 const TYPES: [mime: string, end: string][] = [['audio/mp4', 'm4a'], ['audio/webm;codecs=opus', 'webm'], ['audio/ogg;codecs=opus', 'ogg']]
+/** What this browser can record in. */
+export const soundType = () => TYPES.find(([t]) => MediaRecorder.isTypeSupported(t)) ?? (['', 'webm'] as const)
 let recorder: MediaRecorder | null = null
 let finish: ((keep: boolean) => void) | null = null
 
@@ -90,7 +92,7 @@ export async function newRecording(user: string, things: string[] = [], areas?: 
   } catch {
     return set({ state: '', error: tr('docAdd.no-microphone') })
   }
-  const [mime, end] = TYPES.find(([t]) => MediaRecorder.isTypeSupported(t)) ?? ['', 'webm']
+  const [mime, end] = soundType()
   const chunks: Blob[] = [], began = new Date()
   const rec = (recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 64_000 }))
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data)

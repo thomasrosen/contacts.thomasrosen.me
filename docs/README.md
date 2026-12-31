@@ -15,6 +15,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Ansichten](basics/views.de-DE.md): Welche Ansichten es gibt, was Adressbuch, Raster und Graph zeigen und wo sich etwas öffnet.
 - [Auswählen](basics/select.de-DE.md): Mehrere Dinge auf einmal auswählen: Rechteck, Klick mit Befehlstaste, alles auswählen, Text auswählen und kopieren.
 - [Aufräumen und Zurückholen](basics/tidy-up.de-DE.md): Duplikate, Vorschläge zum Aufräumen, Papierkorb und was früher dastand.
+- [Automatisch per Chat](basics/chat.de-DE.md): Erzählen, tippen oder fotografieren, und die Einträge entstehen von selbst.
 - [Bereiche](basics/areas.de-DE.md): Wer was sieht: Bereiche, ihre Rollen (Lesen, Bearbeiten, Moderieren) und wer etwas herausnehmen darf.
 - [Bereich verschieben und löschen](basics/area-all.de-DE.md): Alles in einem Bereich auf einmal: einem anderen Bereich Zugriff geben, alles verschieben, einen Bereich löschen.
 - [Bereiche im Graphen](basics/area-graph.de-DE.md): Bereiche im Graphen: die Rahmen, Bereiche aus- und einschalten, mehrere mit der Maus auswählen und in einen Bereich legen.
@@ -90,7 +91,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Fotos und Dateien](dev/files.md): Bibliothek, Videos, Gesichter, Stapel, was auf Fotos ist
 - [Dokumente, Texte und Quellen](dev/documents.md): Texte, Transkripte, Stimmen, Notizen, Erwähnungen, Rezepte, Tabellen, Quellen
 - [Suche und Filter](dev/search.md): Suchsprache, Bewertung, Suchfeld
-- [KI](dev/ai.md): Anbieter, Modelle auf dem Gerät, Apple
+- [KI](dev/ai.md): Anbieter, der Chat, der Einträge anlegt, Modelle auf dem Gerät, Apple
 - [API und MCP](dev/api.md): Aktionen, API-Schlüssel, Bestätigungen
 - [iPhone](dev/iphone.md): CardDAV und CalDAV
 

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { fmtBytes } from '@/lib/bytes'
 import { aiStatus, type AiStatus } from '@/model/ai'
+import { askChatReady } from '@/model/chatReady'
 import { factModel, installed, similarModel } from '@/model/aiLocal'
 import { modelState, setModel, useModelHomes } from './ModelOffer'
 import { HelpTitle } from './Help'
@@ -86,11 +87,13 @@ function HomeRows({ open }: { open: boolean }) {
 
 /** Which AIs there are and whether they can be used; those on this device are loaded and removed here. */
 export function AiDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const [status, setStatus] = useState<AiStatus | 'offline' | null>(null)
+  const [status, setStatus] = useState<AiStatus | 'offline' | null>(null), [chat, setChat] = useState<boolean | null>(null)
   useEffect(() => {
     if (!open) return
     const stop = new AbortController()
     setStatus(null)
+    setChat(null)
+    void askChatReady(true).then((ready) => !stop.signal.aborted && setChat(ready))
     aiStatus(stop.signal)
       .then(setStatus)
       .catch(() => !stop.signal.aborted && setStatus('offline'))
@@ -113,6 +116,9 @@ export function AiDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
           </Row>
           <Row name={tr('ai.claude')} note={tr('ai.claude-hint')}>
             {online('claude')}
+          </Row>
+          <Row name={tr('chat.title')} note={tr('ai.chat-hint')}>
+            {status === 'offline' ? tr('common.offline') : chat === null ? <Loader className="size-4 animate-spin" /> : LABEL[chat ? 'ready' : 'none']}
           </Row>
           <LocalRow name={tr('ai.facts-here')} note={tr('ai.facts-here-hint')} model={factModel} open={open} />
           <LocalRow name={tr('ai.similar-here')} note={tr('ai.similar-here-hint')} model={similarModel} open={open} />

@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.19.0
+  summary:
+    de-DE: "Erzähl, tipp oder fotografier, was ins Adressbuch soll, und es trägt sich von selbst ein. Vorher siehst du eine Übersicht."
+    en-GB: "Tell, type or photograph what should go into the address book, and it is entered by itself. You see an overview first."
+    cs-CZ: "Řekni, napiš nebo vyfoť, co má do adresáře, a zapíše se to samo. Předtím uvidíš přehled."
+    es-ES: "Cuenta, escribe o fotografía lo que va en la agenda y se añade solo. Antes ves un resumen."
+    fr-FR: "Raconte, écris ou photographie ce qui doit aller dans le carnet, et ça s’ajoute tout seul. Avant, tu vois un aperçu."
+    it-IT: "Racconta, scrivi o fotografa che cosa va in rubrica e si inserisce da solo. Prima vedi una panoramica."
+  changes:
+    - area: general
+      text:
+        de-DE: "Plus > „Automatisch per Chat“ öffnet das Fenster dafür. Es steht dort nur, wenn dein Server Claude erreicht."
+        en-GB: "Plus > “Automatically by Chat” opens the window for it. It is only there if your server can reach Claude."
+        cs-CZ: "Plus > „Automaticky přes chat“ k tomu otevře okno. Je tam jen tehdy, když tvůj server dosáhne na Claude."
+        es-ES: "Más > «Automáticamente por chat» abre la ventana para ello. Solo está ahí si tu servidor llega a Claude."
+        fr-FR: "Plus > « Automatiquement par chat » ouvre la fenêtre pour ça. Il n’y est que si ton serveur atteint Claude."
+        it-IT: "Più > “Automaticamente via chat” apre la finestra. C’è solo se il tuo server raggiunge Claude."
+    - area: general
+      text:
+        de-DE: "Beim Sprechen erscheint der Text sofort, und wer schon im Adressbuch steht, wird darin markiert."
+        en-GB: "While you speak the text appears right away, and whoever is in the address book already is marked in it."
+        cs-CZ: "Když mluvíš, text se hned objevuje a kdo už v adresáři je, ten se v něm označí."
+        es-ES: "Mientras hablas, el texto aparece al momento y quien ya está en la agenda queda marcado."
+        fr-FR: "Pendant que tu parles, le texte apparaît aussitôt, et qui est déjà dans le carnet y est marqué."
+        it-IT: "Mentre parli il testo compare subito e chi è già in rubrica viene evidenziato."
+    - area: general
+      text:
+        de-DE: "Aufnahme, Transkript und das ganze Gespräch werden gespeichert und sind die Quelle von allem, was daraus entsteht."
+        en-GB: "The recording, transcript and whole conversation are stored and are the source of everything that comes of it."
+        cs-CZ: "Nahrávka, přepis a celý rozhovor se uloží a jsou zdrojem všeho, co z nich vznikne."
+        es-ES: "La grabación, la transcripción y toda la conversación se guardan y son la fuente de todo lo que sale de ellas."
+        fr-FR: "L’enregistrement, la transcription et toute la conversation sont gardés et sont la source de tout ce qui en sort."
+        it-IT: "Registrazione, trascrizione e tutta la conversazione vengono salvate e sono la fonte di tutto ciò che ne nasce."
+
 - version: 2.18.1
   summary:
     de-DE: Listen und Seiten lassen sich am Handy nicht mehr aus Versehen zur Seite schieben.
