@@ -2,25 +2,25 @@
 about: Comment un document devient une recette ou un mode d’emploi, et comment l’écrire pour cela.
 words: recette, recettes vides, manque, mode d’emploi, cuisiner, cuire, ingrédients, matériel, étapes, portions, préparation, construire, réparer, photographié
 tools: add_file, change_media, write_text, replace_text, link_text
-see: timers, markdown, mentions, labels
+see: recipe-view, timers, markdown, mentions, labels
 ---
 # Recettes et modes d’emploi
 
-Une recette est un document comme un autre, avec une catégorie pour cela, d’habitude « Recipe » ou « Instructions ». Seule la catégorie décide. Lesquelles le font, leur « Type de catégorie » le dit sous Réglages > [Catégories](help:labels). Les tiennes, comme « Pâtisserie », le peuvent aussi. Au-dessus du texte, tu passes de la vue en recette au Markdown dans lequel tu écris.
+Une recette est un document comme un autre, avec une catégorie pour cela, d’habitude « Recipe » ou « Instructions ». Seule la catégorie décide. Lesquelles le font, leur « Type de catégorie » le dit sous Réglages > [Catégories](help:labels). Les tiennes, comme « Pâtisserie », le peuvent aussi.
 
-Toutes les recettes sont dans la présentation « Recettes », à choisir en haut dans la navigation. Au-dessus de la liste, tu les tries par alphabet, par date d’ajout ou par pertinence : d’abord ce que tu as le plus ouvert et modifié. Chacune dit de qui elle est (« Créé par » dans les détails) et depuis quand. Un PDF avec une telle catégorie y est aussi. Les modes d’emploi sont sous « Fichiers ».
+À quoi ressemble une recette, comment on s’y déplace et comment on y cherche : voir [Regarder les recettes](help:recipe-view).
 
-On écrit librement, sans modèle. Écrit ainsi, tout est reconnu :
+On écrit librement, sans modèle. Le plus beau résultat vient ainsi :
 
 ```
+!@{ID}
+
 # Soupe de potiron
+
+Pour les soirs froids, de Mira.
 
 Portions: 4
 Durée: 1 heure 10 minutes
-
-De Mira, pour les soirs froids.
-
-!@{ID}
 
 ## Ingrédients
 
@@ -29,23 +29,38 @@ De Mira, pour les soirs froids.
 
 ## Préparation
 
-1. **Revenir:** Fais revenir les oignons 5 minutes.
+### Revenir
 
-   !@{ID|Voilà à quoi ils doivent ressembler}
-2. **Cuire:** Ajoute le potiron, laisse cuire 25 minutes.
+Fais revenir les oignons 5 minutes.
+
+!@{ID|Voilà à quoi ils doivent ressembler}
+
+### Cuire
+
+Ajoute le potiron, laisse cuire 25 minutes.
+
+| Casserole | Durée |
+| --- | --- |
+| Autocuiseur | 8 minutes |
+
+## Conseils
+
+Réchauffée, elle est encore meilleure.
 
 Source: @{ID}
 ```
 
-- Rien n’est obligatoire. Sans `#`, une première ligne courte est le titre, et « Ingrédients », « Matériel », « Préparation », « Étapes » ou « Conseils » seuls sur une ligne sont des titres
-- Les ingrédients marchent sans tirets si chacun a sa ligne et si la plupart commencent par une quantité
-- Les lignes `Nom: valeur` avant le premier titre sont des informations
-- `Source:` nomme un fichier, comme la recette photographiée, une adresse ou des mots
-- Les listes avant la première étape sont des ingrédients ou du matériel
-- Chaque point numéroté est une étape, son nom est en gras au début. Ce qui suit en fait partie, jusqu’au numéro ou titre suivant
-- Chaque étape montre les ingrédients qu’il lui faut. Ils doivent s’y appeler comme dans la liste
+- `#` est le titre, `##` un chapitre, `###` une étape. L’app numérote les étapes elle-même
+- L’image au-dessus du titre ou juste en dessous est la couverture. Le texte sous le titre est la description, elle est sur la couverture et sur la vignette
+- Les lignes `Nom: valeur` avant le premier chapitre sont des informations. La durée et les portions sont sur la couverture
+- Les ingrédients sont une liste avec la quantité devant. Un `###` parmi eux, comme « Pour la pâte », est un groupe et pas une étape
+- Tout ce qui suit un `###` en fait partie, aussi listes, tableaux et images
 - `!@{ID}` montre une image, une vidéo, un enregistrement ou un fichier de la galerie. Pas d’images d’internet
-- Les durées comme « 25 minutes » ont un [minuteur](help:timers)
+- Chaque étape montre les ingrédients qu’il lui faut. Ils doivent s’y appeler comme dans la liste
+- Les durées comme « 25 minutes » ont un [minuteur](help:timers), aussi dans les tableaux
+- `Source:` nomme un fichier, comme la recette photographiée, une adresse ou des mots
+
+Rien n’est obligatoire. Les listes numérotées sont aussi des étapes (`1. **Revenir:** …`), sans `#` une première ligne courte est le titre, et « Ingrédients » ou « Préparation » seuls sur une ligne sont des titres.
 
 ## Des ingrédients comme choses
 

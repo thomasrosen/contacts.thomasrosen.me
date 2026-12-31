@@ -1,19 +1,20 @@
 ---
 about: Avviare, mettere in pausa e ritrovare i timer di una ricetta, e quando suonano.
 words: timer, sveglia, contaminuti, tempo, suonare, minuti, cronometro, conto alla rovescia
-see: recipes
+see: recipes, recipe-view
 ---
 # Timer
 
-In [ricette e istruzioni](help:recipes) i tempi come “25 minuti” sono arancioni. Un tocco apre il timer in una finestra, la piccola freccia davanti lo avvia subito. Con “3 a 4 minuti” vale il tempo più breve. Possono andarne più di uno insieme.
+In [ricette e istruzioni](help:recipes) i tempi come “25 minuti” sono arancioni. Un tocco apre il timer in grande in una finestra, il simbolo davanti lo avvia subito. Con “3 a 4 minuti” vale il tempo più breve. Possono andarne più di uno insieme.
 
 - I timer attivi stanno sopra la ricerca, ovunque tu sia
 - Il piccolo pulsante davanti lo mette in pausa e lo riprende
-- Un tocco sul resto apre la finestra: avviare, pausa, fermare o “1 minuto in più”
+- Un tocco sul resto apre la finestra. Le tacche arancioni mostrano quanto tempo resta
+- Nella finestra lo avvii e lo metti in pausa, la X lo ferma, “+1” gli dà un minuto in più. La freccia in alto chiude la finestra, il timer continua
 - Il nome nella finestra riporta al suo punto nella ricetta
 - Ogni timer si può avviare tutte le volte che vuoi
 
-Quando uno è finito suona, lo schermo lampeggia ed è grande al centro. “1 minuto in più” lo allunga, “Ancora” lo ricomincia, “Fine” lo chiude.
+Quando uno è finito suona e riempie lo schermo di arancione. La X lo chiude, la freccia rotonda lo ricomincia, “+1” lo allunga di un minuto.
 
 ## Cosa non funziona
 

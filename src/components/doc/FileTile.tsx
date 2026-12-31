@@ -296,7 +296,7 @@ function Box({ name }: { name: string }) {
 function GuideTile({ guide }: { guide: Guide }) {
   const cover = coverOf(guide), src = useAnySrc(cover, 400), Icon = GUIDE_ICONS[guide.kind]
   return (
-    <span data-guide className={cn(print, 'size-full bg-(--guide-paper) text-(--guide-ink)')}>
+    <span className={cn(print, 'size-full bg-(--guide-paper)')}>
       {src ? (
         <>
           <img src={src} alt="" draggable={false} className="size-full object-cover" />

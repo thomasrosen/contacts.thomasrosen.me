@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { CalendarDays, Contact, Ellipsis, History, Images, ScanSearch, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, QuestionMark, Search, Stacks, Users } from '@/components/icons'
+import { CalendarDays, Checklist, Contact, Ellipsis, History, Images, ScanSearch, Lightbulb, Link, ListFilter, MapPin, MessageSquareText, QuestionMark, Search, Stacks, Users } from '@/components/icons'
 import type { Doc } from 'yjs'
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/IconButton'
@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { docTitle } from '@/model/documents'
 import { eventOf, eventPlace, whenText } from '@/model/events'
 import { addToken, LOOSE, tokenLabel, type Filter, type MediaRole, type Sort, type Token } from '@/model/filter'
+import { findInGuide } from '@/model/guide'
 import { useManyPhotos } from '@/model/mediaMany'
 import { hasAll, useMediaVersion, want } from '@/model/mediaStore'
 import { filePick } from '@/model/picks'
@@ -28,11 +29,13 @@ import { LinkMark } from './Mark'
 import { ChoiceList, ChoiceLine, Choices, ChoiceTitle, likeTyped, tagIn, type Choice, type Entry } from './Choices'
 import { docSub, DocThumb } from './doc/DocThumb'
 import { openDocument } from './doc/Documents'
+import { goInGuide, readNow, useInGuide } from './doc/guidePages'
 import { goDay, useOpenLinked } from './facts/open'
 import { FactRow } from './facts/parts'
 import { HelpFoot, HelpRow } from './Help'
 import { ListRow, RowText } from './ListRow'
 import { MAIN_VIEWS } from './MainViewSwitch'
+import { Markdown } from './Markdown'
 import { MediaCrop } from './photo/MediaView'
 import { showPhoto } from './photo/open'
 import { chooseFile, PictureIcon } from './photo/pictureSearch'
@@ -92,11 +95,17 @@ export function useNarrow() {
 }
 /** Enter: what is typed becomes filters; on the page of the search it stays as it is. */
 export function useCommit() {
-  const { doc, filter, mainView } = useApp()
+  const { doc, filter, setFilter, mainView } = useApp()
   const narrow = useNarrow()
   return () => {
     const text = filter.query.trim()
     if (!text) return
+    // in a recipe that is open it goes there
+    const read = readNow(), [first] = read ? findInGuide(read.guide, text) : []
+    if (first) {
+      setFilter({ ...filter, query: '' })
+      return goInGuide(read!.m.id, first.place)
+    }
     rememberText(text)
     if (mainView === 'search') return
     const { q, plain } = understand(doc, text)
@@ -296,6 +305,33 @@ function useFound(whole?: Group) {
   return { text, found, ai }
 }
 
+/** What is found in the recipe that is open: a step by its number, every step that needs something, words. A tap goes there. */
+function InGuide({ text, onDone }: { text: string; onDone: () => void }) {
+  const { filter, setFilter } = useApp(), inside = useInGuide(text)
+  if (!inside?.finds.length) return null
+  const { m, guide, finds } = inside, recipe = guide.kind === 'recipe', needs = recipe ? tr('guide.ingredients') : tr('guide.material')
+  return (
+    <Section title={recipe ? tr('guide.in-recipe') : tr('guide.in-howto')}>
+      {finds.slice(0, 12).map(({ place, step, title, need, text }) => {
+        const no = step && tr('guide.step', { step: step.n }), sub = need && !step ? title : (need?.text ?? text)
+        return (
+          <Row
+            key={place}
+            icon={<span className={cn(tile, 'text-base font-semibold tabular-nums')}>{step?.n ?? (need ? <Checklist /> : <Search />)}</span>}
+            title={<Markdown text={step ? (step.title ? `${no} · ${step.title}` : no!) : need ? need.text : (title ?? docTitle(m))} />}
+            sub={sub || (need && needs) ? <Markdown text={sub || needs} /> : undefined}
+            onClick={() => {
+              setFilter({ ...filter, query: '' })
+              goInGuide(m.id, place)
+              onDone()
+            }}
+          />
+        )
+      })}
+    </Section>
+  )
+}
+
 /** So many of the last searches stand under the field; the page of the search has all of them. */
 const FEW = 3
 
@@ -355,6 +391,7 @@ export function Finds({ onDone, onWrite }: { onDone: () => void; /** the field h
               <PickBadge small icon={<ListFilter />} title={tr('search.more-filters')} label={compact ? tr('search.filter') : tr('search.more-filters')} onClick={() => setAll(true)} />
             </div>
           )}
+          <InGuide text={text} onDone={onDone} />
           <Results text={text} found={found} ai={ai} onDone={onDone} onWrite={write} />
         </Scrolls>
         <Everywhere text={text} found={found} onDone={onDone} />

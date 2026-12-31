@@ -1,7 +1,8 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { ArchiveRestore, CircleHelp, Download, ExternalLink, FileText, Info, Loader, Map as MapIcon, Markdown, PanelRight, Share, Trash } from '@/components/icons'
+import { ArchiveRestore, CircleHelp, Download, Ellipsis, ExternalLink, FileText, Info, Loader, Map as MapIcon, Markdown, PanelRight, Share, Trash } from '@/components/icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { helpOf } from '@/help'
 import { cn } from '@/lib/utils'
@@ -22,6 +23,7 @@ import { useSeenTop } from './EditorBar'
 import { toggleSigns, useAsMarkdown, useWriting } from './writing'
 import { DocIcon, docSub } from './DocThumb'
 import { GuideSwitch } from './GuideSwitch'
+import { useGuideCard } from './guidePages'
 import { GuideView } from './GuideView'
 import { PickSpot } from './PickSpot'
 import { TableView } from './TableView'
@@ -72,6 +74,9 @@ export function DocumentPage({ m }: { m: Media }) {
   // a text with the label of a recipe is read as one, or as the Markdown it is
   useMediaTexts()
   const guide = guideOf(m), asMarkdown = useAsMarkdown((e) => e.id === m.id), read = guide && !asMarkdown
+  // phone: one card at a time, as large as the screen, under everything else
+  const paged = !!read && compact && kind === 'text', card = useGuideCard((g) => (paged ? g.cards[g.at] : undefined))
+  const behind = !read ? undefined : !paged ? 'var(--guide-page)' : card?.kind === 'cover' && card.picture ? 'transparent' : card?.kind === 'needs' || card?.kind === 'source' ? 'var(--guide-page)' : 'var(--guide-sheet)'
   // whoever comes back to it reads it again
   useEffect(() => () => (useUi.getState().openPhoto === m.id ? undefined : useAsMarkdown.setState((e) => (e.id === m.id ? { id: '' } : e))), [m.id])
   const writes = useWriting((w) => w.id === m.id), top = useSeenTop(compact && writes)
@@ -81,10 +86,10 @@ export function DocumentPage({ m }: { m: Media }) {
     const text = exported(m)
     return text === undefined ? undefined : new File([text], `${docTitle(m)}.${m.name.split('.').at(-1)}`, { type: m.mime })
   }
-  const download = (e: React.MouseEvent) => {
+  const download = (e?: React.MouseEvent) => {
     const file = written()
     if (!file) return
-    e.preventDefault()
+    e?.preventDefault()
     const a = document.createElement('a')
     a.href = URL.createObjectURL(file)
     a.download = file.name
@@ -92,22 +97,28 @@ export function DocumentPage({ m }: { m: Media }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
   return (
-    <div role="group" aria-label={tr('documentPage.document')} data-document data-guide={read ? true : undefined} className={cn('absolute inset-0 animate-in overflow-hidden bg-(--ground) text-foreground duration-200 fade-in-0', isNote(m) ? 'post-it-page' : read ? '[--ground:var(--guide-page)]' : kind === 'text' || kind === 'file' ? '[--ground:var(--background)]' : '[--ground:light-dark(var(--muted),var(--background))]', compact ? 'z-30' : 'z-16')}>
+    <div role="group" aria-label={tr('documentPage.document')} data-document className={cn('absolute inset-0 animate-in overflow-hidden bg-(--ground) text-foreground duration-200 fade-in-0', isNote(m) ? 'post-it-page' : read ? (paged ? '[--ground:var(--guide-sheet)]' : '[--ground:var(--guide-page)]') : kind === 'text' || kind === 'file' ? '[--ground:var(--background)]' : '[--ground:light-dark(var(--muted),var(--background))]', compact ? 'z-30' : 'z-16')}>
       {isMap && asMap ? (
         <Suspense fallback={<Loading />}>
           <PdfMap key={m.id} m={m} />
         </Suspense>
+      ) : paged ? (
+        <GuideView key={m.id} m={m} guide={guide} />
       ) : (
         <div data-doc-scroll className={cn('absolute inset-0 overflow-auto overscroll-contain', /* the bar for writing stands above the search */ writes ? 'pb-[calc(var(--edge-b)+8.5rem)]' : 'pb-[calc(var(--edge-b)+5rem)]', compact ? 'pt-[calc(var(--safe-t)+4rem)] pr-(--edge-r) pl-(--edge-l)' : 'pt-[calc(var(--edge-t)+4rem)] pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
           {guide && !m.deletedAt && <GuideSwitch m={m} kind={guide.kind} />}
           <Suspense fallback={<Loading />}>{kind === 'pdf' ? <PdfView key={m.id} m={m} /> : kind === 'table' ? <TableView key={m.id} m={m} /> : kind === 'text' ? read ? <GuideView key={m.id} m={m} guide={guide} /> : <TextView key={m.id} m={m} /> : kind === 'audio' ? <AudioView key={m.id} m={m} /> : <OtherFile m={m} />}</Suspense>
         </div>
       )}
-      <SearchFade />
-      <TopFade style={top} className={cn('z-9', compact ? 'h-[calc(var(--safe-t)+4rem)]' : 'h-[calc(var(--edge-t)+3.75rem)]')} />
+      <div className="contents" style={behind ? ({ '--ground': behind } as React.CSSProperties) : undefined}>
+        <SearchFade />
+        <TopFade style={top} className={cn('z-9', compact ? 'h-[calc(var(--safe-t)+4rem)]' : 'h-[calc(var(--edge-t)+3.75rem)]')} />
+      </div>
       <div style={top} className={cn('pointer-events-none absolute inset-x-0 z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
         <MainNav forward={!compact} onBack={close} />
-        {read ? (
+        {paged ? (
+          <CardDots title={title || docTitle(m)} />
+        ) : read ? (
           <span />
         ) : (
           <GlassGroup as="label" className="h-(--ctl) max-w-[28rem] min-w-16 shrink">
@@ -120,12 +131,38 @@ export function DocumentPage({ m }: { m: Media }) {
               {asMap ? <FileText /> : <MapIcon />}
             </button>
           )}
-          {way === 'share' && (
+          {paged && !m.deletedAt && (
+            // there is little room next to its name
+            <DropdownMenu>
+              <DropdownMenuTrigger title={tr('common.more')} aria-label={tr('common.more')}>
+                <Ellipsis />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <MenuItem onClick={() => useAsMarkdown.setState({ id: m.id })}>
+                  <Markdown /> {tr('guide.as-markdown')}
+                </MenuItem>
+                {way === 'share' && (
+                  <MenuItem disabled={busy} onClick={() => void share(written())}>
+                    <Share /> {tr('common.share')}
+                  </MenuItem>
+                )}
+                {way === 'save' && (
+                  <MenuItem onClick={() => download()}>
+                    <Download /> {tr('common.load')}
+                  </MenuItem>
+                )}
+                <MenuItem variant="destructive" onClick={remove}>
+                  <Trash /> {tr('common.delete')}
+                </MenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          {!paged && way === 'share' && (
             <button title={tr('common.share')} aria-label={tr('common.share')} disabled={busy} onClick={() => void share(written())}>
               {busy ? <Loader className="animate-spin" /> : <Share />}
             </button>
           )}
-          {way === 'save' && (
+          {!paged && way === 'save' && (
             <a href={downloadUrl(m.id)} download={m.name} target="_blank" rel="noreferrer" title={tr('common.load')} aria-label={tr('common.load')} onClick={(e) => (download(e), fromHere(e, m))}>
               <Download />
             </a>
@@ -135,13 +172,13 @@ export function DocumentPage({ m }: { m: Media }) {
               <PanelRight />
             </button>
           )}
-          <button
+          {(!paged || m.deletedAt) && <button
             title={m.deletedAt ? tr('common.restore') : tr('common.delete')}
             aria-label={m.deletedAt ? tr('common.restore') : tr('common.delete')}
             onClick={remove}
           >
             {m.deletedAt ? <ArchiveRestore /> : <Trash />}
-          </button>
+          </button>}
           <button title={tr('common.details')} aria-label={tr('common.details')} aria-pressed={info} className={cn(info && 'bg-foreground/10')} onClick={toggleInfo}>
             <Info />
           </button>
@@ -149,6 +186,20 @@ export function DocumentPage({ m }: { m: Media }) {
       </div>
       <PickSpot m={m} />
       {asking}
+    </div>
+  )
+}
+
+/** Phone, in the middle of the top: what is cooked, and which of the cards of a recipe is there. On the cover its name is large already. */
+function CardDots({ title }: { title: string }) {
+  const { at, cards } = useGuideCard()
+  if (!at) return <span />
+  return (
+    <div className="pointer-events-none! grid min-w-0 justify-items-center gap-1.5 px-1">
+      <span className="max-w-full truncate text-sm leading-tight font-medium">{title}</span>
+      <span role="img" aria-label={tr('guide.card', { n: at + 1, all: cards.length })} className="flex max-w-full items-center justify-center gap-1.5">
+        {cards.length > 16 ? <span className="text-xs text-muted-foreground tabular-nums">{at + 1} / {cards.length}</span> : cards.map((c, i) => <i key={c.place} className={cn('aspect-square w-1.5 min-w-0 rounded-full transition-colors', i === at ? 'bg-foreground' : 'bg-foreground/25')} />)}
+      </span>
     </div>
   )
 }

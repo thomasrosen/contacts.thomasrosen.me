@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { durationsIn, guideIn, guideKind, guideTime, mediaInGuide, namesOfNeed, needsIn, needsOf, sourcesInGuide } from '@/model/guide'
+import { durationsIn, findInGuide, guideIn, guideKind, guideTime, mediaInGuide, namesOfNeed, needsIn, needsOf, sourcesInGuide, topOf } from '@/model/guide'
 import { mentionsIn, withoutMarks } from '@/model/writtenText'
 
 const CAKE = `---
@@ -102,6 +102,39 @@ describe('Ein Rezept', () => {
   it('kommt mit einem Text ohne alles zurecht', () => {
     expect(guideIn('', 'recipe')).toEqual({ kind: 'recipe', details: [], intro: [], needs: [], parts: [] })
     expect(guideIn('---\nHallo du\n---\nText', 'recipe').parts[0].title).toBe('Hallo du')
+  })
+})
+
+const SOUP = '!@{pic}\n\n# Suppe\n\nWärmt an @{ada|kalten} Abenden.\n\nPortionen: 4\nDauer: 40 Minuten\n\nVon Oma.\n\n## Zutaten\n\n- 1 Kürbis\n- 2 Zwiebeln\n\n### Zum Bestreuen\n\n- Kerne\n\n## Zubereitung\n\n### Schneiden\n\nKürbis und Zwiebeln würfeln.\n\n!@{a|So klein}\n\n### Kochen\n\nDen Kürbis 20 Minuten kochen.\n\n#### Mit Deckel\n\nSonst spritzt es.\n\n## Anrichten\n\n### Servieren\n\nKerne darüber.\n\n## Tipps\n\n### Aufbewahren\n\nHält drei Tage.\n'
+describe('Schritte als Überschriften', () => {
+  const g = guideIn(SOUP, 'recipe')
+  it('stehen auf der dritten Ebene und zählen durch', () => {
+    expect(g.parts.map((p) => [p.title, p.steps.map((s) => `${s.n} ${s.title}`)])).toEqual([['Zubereitung', ['1 Schneiden', '2 Kochen']], ['Anrichten', ['3 Servieren']], ['Tipps', []], ['Aufbewahren', []]])
+    expect(g.parts[0].steps[0].blocks).toEqual([{ t: 'text', text: 'Kürbis und Zwiebeln würfeln.' }, { t: 'media', ids: ['a'], words: 'So klein' }])
+    expect(g.parts[0].steps[1].blocks[1]).toEqual({ t: 'text', text: '**Mit Deckel**' })
+    // unter den Zutaten sind sie keine
+    expect(g.needs.map((p) => p.title)).toEqual(['Zutaten', 'Zum Bestreuen'])
+  })
+  it('sind keine, wenn Nummern darunter stehen', () => {
+    const h = guideIn('## Zubereitung\n### Teig\n1. Rühren\n2. Ruhen\n### Backen\nEine Stunde.\n### Guss\n1. Mischen', 'recipe')
+    expect(h.parts.map((p) => [p.title, p.steps.map((s) => s.n)])).toEqual([['Zubereitung', []], ['Teig', [1, 2]], [undefined, [3]], ['Guss', [4]]])
+  })
+  it('haben ein Titelbild und eine Beschreibung darüber', () => {
+    expect([g.title, g.cover]).toEqual(['Suppe', 'pic'])
+    expect(topOf(g)).toEqual({ about: 'Wärmt an @{ada|kalten} Abenden.', portions: '4', details: [], rest: [{ t: 'text', text: 'Von Oma.' }] })
+  })
+  it('zeigen Tabellen, auch als Zutaten', () => {
+    const h = guideIn('## Zutaten\n\n| Menge | Zutat |\n| --- | :-- |\n| 500 g | @{m|Mehl} |\n| 2 | Eier |\n\n## Zubereitung\n\n### Rühren\n\nMehl und Eier.', 'recipe')
+    expect(h.needs[0].before).toEqual([{ t: 'table', head: ['Menge', 'Zutat'], rows: [['500 g', '@{m|Mehl}'], ['2', 'Eier']] }])
+    expect(needsOf(h.parts[0].steps[0], needsIn(h)).length).toBe(2)
+  })
+  it('findet die Suche nach Nummer, Zutat und Wort', () => {
+    const at = (q: string) => findInGuide(g, q).map((f) => f.place)
+    expect([at('Schritt 3'), at('2'), at('schritt 9'), at('Schritte')]).toEqual([['step 3'], ['step 2'], [], ['step 1', 'step 2', 'step 3']])
+    // eine Zutat: wo sie steht und jeder Schritt, der sie braucht
+    expect([at('Kürbis'), at('kern'), at('Zwieb')]).toEqual([['needs 0', 'step 1', 'step 2'], ['needs 1', 'step 3'], ['needs 0', 'step 1']])
+    expect(findInGuide(g, 'spritzt')).toMatchObject([{ place: 'step 2', text: expect.stringContaining('Sonst spritzt es.') }])
+    expect([at('drei Tage'), at('xyz'), at('')]).toEqual([['part 3'], [], []])
   })
 })
 

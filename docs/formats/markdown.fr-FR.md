@@ -22,7 +22,7 @@ Textes et notes sont en Markdown. En écrivant, tu ne vois pas les signes mais l
 | `!@{ID}`, `!@{ID\|légende}` en début de ligne | y montre une image, une vidéo ou un fichier de la galerie |
 | `%{c…}` | endroit d’une [note](help:notes) |
 
-Dans les textes, il n’y a ni tableaux, ni code, ni HTML, ni listes à cocher. Ils restent comme ils ont été tapés. Pour les tableaux, il y a les [fichiers CSV](help:tables).
+Dans les textes, il n’y a ni tableaux, ni code, ni HTML, ni listes à cocher. Ils restent comme ils ont été tapés. Seules les [recettes](help:recipes) peuvent avoir des tableaux. Sinon, il y a les [fichiers CSV](help:tables).
 
 ## En écrivant
 

@@ -2,7 +2,7 @@ import { tr } from '@/i18n'
 import { SortDown, SortUp } from '@/components/icons'
 import { DropdownMenu, DropdownMenuContent, MenuRadioGroup, MenuRadioItem, MenuSeparator, DropdownMenuTrigger } from '@/components/ui/menu'
 import type { FactSort } from '@/model/factOrder'
-import { useUi, type PeopleSort, type RecipeSort } from '@/state/ui'
+import { useUi, type PeopleSort } from '@/state/ui'
 
 /** without `desc` it has only one way */
 type Sort<K extends string> = { by: K; desc?: boolean }
@@ -50,10 +50,4 @@ const FACTS: Record<FactSort['by'], string> = { relevant: tr('sort.relevance'), 
 export function FactSortButton() {
   const value = useUi((u) => u.factOrder)
   return <SortButton labels={FACTS} up="text" value={value} onChange={(factOrder) => useUi.getState().set({ factOrder })} />
-}
-
-const RECIPES: Record<RecipeSort['by'], string> = { name: tr('common.alphabet'), added: tr('common.date'), relevant: tr('sort.relevance') }
-export function RecipeSortButton() {
-  const value = useUi((u) => u.recipeSort)
-  return <SortButton labels={RECIPES} up="name" value={value} onChange={(recipeSort) => useUi.getState().set({ recipeSort })} />
 }
