@@ -14,6 +14,7 @@ type Asked = { messages: { role: string; content: { type: string; text?: string;
 async function playClaude(page: Page, answers: ((asked: Asked) => Block[])[]) {
   const asked: Asked[] = []
   await page.route('**/api/ai/chat', async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { ready: true } })
     const body = route.request().postDataJSON() as Asked, blocks = answers[asked.length](body)
     asked.push(body)
     const tools = blocks.some((b) => b.type === 'tool_use')
@@ -42,7 +43,9 @@ test('Gesprochenes wird erst als Übersicht gezeigt und nach dem Ja mit allen Qu
     () => [{ type: 'tool_use', name: 'batch', input: { steps: [{ tool: 'create_person', as: 'nele', input: nele }, { tool: 'connect', input: { a: '$nele', b: me.id, category: 'knows' } }] } }],
     () => [{ type: 'text', text: 'Nele ist da.' }],
   ])
+  const ready = page.waitForResponse('**/api/ai/chat')
   await openApp(page, me.id)
+  await ready
   await page.getByRole('button', { name: 'Hinzufügen', exact: true }).first().click()
   await page.getByRole('menuitem').first().click()
   const window = page.getByRole('dialog', { name: 'Automatisch per Chat' })

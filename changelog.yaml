@@ -21,12 +21,12 @@
   changes:
     - area: general
       text:
-        de-DE: "Plus > „Automatisch per Chat“ öffnet das Fenster dafür. Es fragt nach, wenn etwas unklar ist."
-        en-GB: "Plus > “Automatically by Chat” opens the window for it. It asks if something is unclear."
-        cs-CZ: "Plus > „Automaticky přes chat“ k tomu otevře okno. Když něco není jasné, zeptá se."
-        es-ES: "Más > «Automáticamente por chat» abre la ventana para ello. Si algo no está claro, pregunta."
-        fr-FR: "Plus > « Automatiquement par chat » ouvre la fenêtre pour ça. Si quelque chose n’est pas clair, elle demande."
-        it-IT: "Più > “Automaticamente via chat” apre la finestra. Se qualcosa non è chiaro, chiede."
+        de-DE: "Plus > „Automatisch per Chat“ öffnet das Fenster dafür. Es steht dort nur, wenn dein Server Claude erreicht."
+        en-GB: "Plus > “Automatically by Chat” opens the window for it. It is only there if your server can reach Claude."
+        cs-CZ: "Plus > „Automaticky přes chat“ k tomu otevře okno. Je tam jen tehdy, když tvůj server dosáhne na Claude."
+        es-ES: "Más > «Automáticamente por chat» abre la ventana para ello. Solo está ahí si tu servidor llega a Claude."
+        fr-FR: "Plus > « Automatiquement par chat » ouvre la fenêtre pour ça. Il n’y est que si ton serveur atteint Claude."
+        it-IT: "Più > “Automaticamente via chat” apre la finestra. C’è solo se il tuo server raggiunge Claude."
     - area: general
       text:
         de-DE: "Beim Sprechen erscheint der Text sofort, und wer schon im Adressbuch steht, wird darin markiert."

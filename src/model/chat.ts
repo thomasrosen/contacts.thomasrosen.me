@@ -6,6 +6,7 @@ import { stampText, weekdayText } from '../i18n/when'
 import { locale } from '../i18n/locale'
 import { AiError, askChat, type AiReason } from './ai'
 import type { Heard } from './chatHear'
+import { chatGone } from './chatReady'
 import { base64, CHAT_SYSTEM, CHAT_TOOLS, useTool as runTool, type Origin, type Plan } from './chatTools'
 import { addFile, flushMedia, mediaOf, patchMedia } from './mediaStore'
 import { mediaBlob } from './mediaPictures'
@@ -221,6 +222,7 @@ async function go(t: Talk) {
     if (!signal.aborted) {
       const reason = err instanceof Stopped || err instanceof AiError ? err.reason : 'failed'
       if (reason === 'failed') console.error('chat', err)
+      if (reason === 'unavailable') chatGone()
       addLine({ id: uid(), kind: 'error', reason })
     }
   }

@@ -20,7 +20,7 @@ La grabación, la transcripción, las fotos y toda la conversación como texto s
 ## Conviene saber
 
 - Necesita internet. El texto, las fotos y lo que se busca para ello en la agenda van a Claude, de Anthropic. El sonido solo va a un servicio para [transcribirlo](help:recordings).
-- Cada conversación le cuesta algo a quien lleva el servidor. Sin saldo ni clave, la ventana dice que no funciona.
+- Solo está en el menú si tu servidor llega a Claude. Para ello necesita saldo en Cloudflare o una clave de Anthropic. Cada conversación cuesta algo.
 - Aquí no se puede eliminar ni combinar.
 - Si cierras la ventana, sigue en marcha. Al reiniciar la app, la conversación solo queda como texto.
 - Los nombres mal entendidos es mejor corregirlos antes de enviar.

@@ -584,6 +584,14 @@
       "fr-FR": "Apple Intelligence est désactivé",
       "it-IT": "Apple Intelligence è disattivato"
     },
+    "ai.chat-hint": {
+      "de-DE": "Claude mit Guthaben oder Schlüssel",
+      "en-GB": "Claude with credit or a key",
+      "cs-CZ": "Claude s kreditem nebo klíčem",
+      "es-ES": "Claude con saldo o clave",
+      "fr-FR": "Claude avec crédit ou clé",
+      "it-IT": "Claude con credito o chiave"
+    },
     "ai.claude": {
       "de-DE": "Claude",
       "en-GB": "Claude",

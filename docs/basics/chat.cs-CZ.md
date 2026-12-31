@@ -20,7 +20,7 @@ Nahrávka, přepis, fotky a celý rozhovor jako text se uloží pod tvým jméne
 ## Dobré vědět
 
 - Je potřeba internet. Text, fotky a to, co se k nim v adresáři vyhledá, jdou Claudovi od Anthropicu. Zvuk jde jen službě pro [přepis](help:recordings).
-- Každý rozhovor něco stojí toho, kdo provozuje server. Bez kreditu nebo klíče okno řekne, že to nejde.
+- V nabídce je to jen tehdy, když tvůj server dosáhne na Claude. K tomu potřebuje kredit u Cloudflare nebo klíč od Anthropicu. Každý rozhovor něco stojí.
 - Mazat a slučovat tu nejde.
 - Když okno zavřeš, běží to dál. Po novém spuštění aplikace zůstane rozhovor jen jako text.
 - Špatně rozpoznaná jména je nejlepší opravit před odesláním.

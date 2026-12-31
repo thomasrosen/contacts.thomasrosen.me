@@ -94,4 +94,27 @@ describe('the server', () => {
     expect(await said(await ai(post(talk), at({ run: async () => { throw new Error('Insufficient credits') } })))).toEqual([503, 'unavailable'])
     expect(await said(await ai(post({ messages: [] }), at()))).toEqual([400, 'failed'])
   })
+  it('is only there when Claude really answers, and asks that seldom', async () => {
+    vi.useFakeTimers()
+    try {
+      const there = async (env: AiEnv) => ((await (await ai(new Request('https://app.test/api/ai/chat'), env)).json()) as { ready: boolean }).ready
+      let paid = false
+      const run = vi.fn(async () => {
+        if (!paid) throw new Error('Insufficient credits')
+        return stream()
+      })
+      vi.advanceTimersByTime(120_000)
+      expect(await there(at())).toBe(false)
+      expect(await there(at({ run }))).toBe(false)
+      paid = true
+      expect(await there(at({ run }))).toBe(false)
+      vi.advanceTimersByTime(61_000)
+      expect(await there(at({ run }))).toBe(true)
+      expect(await there(at({ run }))).toBe(true)
+      expect(run).toHaveBeenCalledTimes(2)
+      expect((run.mock.calls[1] as unknown as [string, { max_tokens: number }])[1].max_tokens).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

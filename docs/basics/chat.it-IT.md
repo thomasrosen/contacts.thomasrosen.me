@@ -20,7 +20,7 @@ Registrazione, trascrizione, foto e tutta la conversazione come testo vanno tra 
 ## Buono a sapersi
 
 - Serve internet. Testo, foto e ciò che viene cercato in rubrica vanno a Claude di Anthropic. L’audio va solo a un servizio per la [trascrizione](help:recordings).
-- Ogni conversazione costa qualcosa a chi gestisce il server. Senza credito o chiave la finestra dice che non funziona.
+- È nel menu solo se il tuo server raggiunge Claude. Per questo gli serve credito presso Cloudflare o una chiave di Anthropic. Ogni conversazione costa qualcosa.
 - Qui non si può eliminare né unire.
 - Se chiudi la finestra, continua. Dopo un riavvio dell’app la conversazione resta solo come testo.
 - I nomi capiti male è meglio correggerli prima di inviare.

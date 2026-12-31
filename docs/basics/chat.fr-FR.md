@@ -20,7 +20,7 @@ L’enregistrement, la transcription, les photos et toute la conversation en tex
 ## Bon à savoir
 
 - Il faut internet. Le texte, les photos et ce qui est cherché pour cela dans le carnet vont à Claude, d’Anthropic. Le son ne va qu’à un service pour la [transcription](help:recordings).
-- Chaque conversation coûte un peu à qui gère le serveur. Sans crédit ni clé, la fenêtre dit que ça ne marche pas.
+- C’est dans le menu seulement si ton serveur atteint Claude. Il lui faut pour cela du crédit chez Cloudflare ou une clé d’Anthropic. Chaque conversation coûte un peu.
 - Ici, on ne peut ni supprimer ni fusionner.
 - Si tu fermes la fenêtre, ça continue. Après un redémarrage de l’app, la conversation ne reste qu’en texte.
 - Mieux vaut corriger les noms mal compris avant d’envoyer.
