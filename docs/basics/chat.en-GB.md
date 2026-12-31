@@ -1,7 +1,7 @@
 ---
 about: Tell, type or photograph it, and the entries are made by themselves.
 words: automatic, chat, tell, dictate, speak, assistant, Claude, AI, overview, photos, protocol
-see: sources, recordings, ai
+see: claude-key, sources, recordings, ai
 ---
 # Automatically by Chat
 
@@ -20,7 +20,7 @@ The recording, transcript, photos and the whole conversation as text are added t
 ## Good to know
 
 - It needs internet. Text, photos and what is looked up for it in the address book go to Claude by Anthropic. The sound only goes to a service for [transcribing](help:recordings).
-- It is only in the menu if your server can reach Claude. For that it needs credit at Cloudflare or a key from Anthropic. Each conversation costs something.
+- It is only in the menu if one of your servers has a [key for Claude](help:claude-key) with credit. Each conversation costs something.
 - Deleting and merging are not possible here.
 - If you close the window, it goes on. After the app is restarted, the conversation is only there as text.
 - Names that were misheard are best corrected before sending.

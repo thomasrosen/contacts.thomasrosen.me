@@ -1,6 +1,6 @@
 import { bytesOf } from '../src/server/size'
 import { getServerByName, routePartykitRequest, Server, type Connection, type ConnectionContext } from 'partyserver'
-import type { WorkersAi } from '../src/server/ai'
+import { tryKey, type WorkersAi } from '../src/server/ai'
 import { ROOM } from '../src/model/room'
 import { AddressBook as Book } from '../src/server/book'
 import { type Client } from '../src/server/bookHost'
@@ -29,7 +29,7 @@ interface Env {
   MEDIA: R2Bucket
   /** Reads sentences, pictures and sound, see src/server/ai.ts. Not there in local development. */
   AI?: Ai
-  /** Optional: Claude, asked when Workers AI can't. */
+  /** Optional: a key for Claude, if none was put in in the app. */
   ANTHROPIC_API_KEY?: string
   /** Optional: how much everything together may take, like "50 GB" (wrangler.jsonc). Shown in the app, which warns when it is full. */
   MAX_STORAGE?: string
@@ -113,6 +113,7 @@ export class AddressBook extends Server<Env> {
       most: bytesOf(this.env.MAX_STORAGE),
       files: r2Files(this.env.MEDIA),
       cut,
+      tryKey,
       clients: () => this.getConnections() as Iterable<Client>,
       later: (work) => this.ctx.waitUntil(work),
       wakeAt: { get: () => storage.getAlarm(), set: (at) => storage.setAlarm(at) },
@@ -139,6 +140,11 @@ export class AddressBook extends Server<Env> {
     if (!this.closed) await this.book.daily()
   }
 
+  /** For the requests to Claude, which are not answered in here (src/server/ai.ts). Only this Worker can call it. */
+  claudeKey() {
+    return Promise.resolve(this.book?.claudeKey())
+  }
+
   async onRequest(request: Request) {
     if (this.closed) return new Response('Moved', { status: 503, headers: { 'retry-after': '5' } })
     const res = await this.book.request(request)
@@ -159,7 +165,7 @@ export default {
       },
       later: (work) => ctx.waitUntil(work),
       answers: { match: (key) => caches.default.match(key), put: (key, res) => caches.default.put(key, res) },
-      ai: { AI: env.AI as WorkersAi | undefined, ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, files: r2Files(env.MEDIA) },
+      ai: { AI: env.AI as WorkersAi | undefined, ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, claudeKey: async () => (await getServerByName(env.AddressBook, ROOM, region(env))).claudeKey(), files: r2Files(env.MEDIA) },
     })
   },
 } satisfies ExportedHandler<Env>

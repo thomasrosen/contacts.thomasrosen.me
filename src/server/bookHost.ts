@@ -17,6 +17,9 @@ export type Client = {
 }
 export type ClientState = { awarenessIds?: number[]; /** the session it came in with (sessions.ts) */ session?: string }
 
+/** What the app gets to know of the key for Claude. `may`: put in another; `end`: its last letters. */
+export type ClaudeKeyIs = { set: boolean; may: boolean; end?: string }
+
 /** What an address book needs from where it runs. */
 export type BookHost = {
   /** for the names of downloaded backups */
@@ -71,6 +74,8 @@ export type BookHost = {
   closed?: boolean
   /** asks the server whose accounts are good here, too */
   leader?: (path: string, body?: object) => Promise<{ name: string; res: Response } | undefined>
+  /** Whether Anthropic knows a key ('': yes). Only where Claude is asked from. */
+  tryKey?: (key: string) => Promise<'' | 'wrong' | 'offline'>
   /** which server this is; else it finds an id for itself once */
   id?: string
   label?: string

@@ -72,6 +72,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [KI verbinden](connect/ai.de-DE.md): Claude und andere über MCP verbinden, und was sie dürfen und was nicht.
 - [Konten und Passwörter](connect/accounts.de-DE.md): Wie jede Person ihr eigenes Konto bekommt, wo es gilt und was gilt, wenn das Passwort vergessen ist.
 - [Offline, Server und Sicherungen](connect/servers.de-DE.md): Was ohne Internet geht, wo alles liegt und wie es gesichert wird.
+- [Schlüssel für Claude](connect/claude-key.de-DE.md): Woher der Schlüssel für Claude kommt, wo er eingetragen wird und was er kostet.
 
 ## Technik
 

@@ -57,7 +57,7 @@ export function openDoor(config: Config, archive: Pick<Archive, 'book' | 'peers'
     if (!outside(path) && !/^\/(api\/(check|who|sessions?|accounts|invite|geo|place-link|snapchat-photo|ai)|parties)(\/|$)/.test(path)) return new Response('Not found', { status: 404 })
     const body = ['GET', 'HEAD'].includes(req.method!) ? undefined : (Readable.toWeb(req) as unknown as ReadableStream)
     const request = new Request(url, { method: req.method, headers: headersOf(req), body, ...(body ? { duplex: 'half' } : {}) } as RequestInit)
-    return serve(request, { door, toBook, later: (work) => void work.catch((err) => console.error('later', err)), ai: { APPLE: apple, SPEECH: speech, MODELS: speech, files: { get: async () => null } as never } })
+    return serve(request, { door, toBook, later: (work) => void work.catch((err) => console.error('later', err)), ai: { claudeKey: async () => archive.book.claudeKey(), APPLE: apple, SPEECH: speech, MODELS: speech, files: { get: async () => null } as never } })
   }
   const onRequest: RequestListener = (req: IncomingMessage, res: ServerResponse) => {
     const { origin } = req.headers

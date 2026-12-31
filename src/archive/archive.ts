@@ -13,6 +13,7 @@ import { refused } from '../model/sendError'
 import type { SendError } from '../model/transfer'
 import { decode, isPlain, MAX_WRITTEN } from '../model/writtenText'
 import { decodeUpdates } from '../model/updates'
+import { tryKey } from '../server/ai'
 import { AddressBook } from '../server/book'
 import type { Client } from '../server/bookHost'
 import type { Archived, Frees, Read } from '../server/homes'
@@ -197,6 +198,7 @@ export async function openArchive(config: Config, accessTo: (url: string) => Acc
       throw new Error('pictures are not cut here')
     },
     clients: () => clients,
+    tryKey,
     later: (work) => void work.catch((err) => console.error('server', err)),
     // the trash and the backups of the address book are for the cloud; this one copies its whole database
     // unless this one is the cloud

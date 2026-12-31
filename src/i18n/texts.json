@@ -585,12 +585,12 @@
       "it-IT": "Apple Intelligence è disattivato"
     },
     "ai.chat-hint": {
-      "de-DE": "Claude mit Guthaben oder Schlüssel",
-      "en-GB": "Claude with credit or a key",
-      "cs-CZ": "Claude s kreditem nebo klíčem",
-      "es-ES": "Claude con saldo o clave",
-      "fr-FR": "Claude avec crédit ou clé",
-      "it-IT": "Claude con credito o chiave"
+      "de-DE": "Claude mit eigenem Schlüssel",
+      "en-GB": "Claude with a key of your own",
+      "cs-CZ": "Claude s vlastním klíčem",
+      "es-ES": "Claude con clave propia",
+      "fr-FR": "Claude avec ta propre clé",
+      "it-IT": "Claude con una chiave propria"
     },
     "ai.claude": {
       "de-DE": "Claude",
@@ -4985,6 +4985,62 @@
       "es-ES": "Sí, guárdalo así.",
       "fr-FR": "Oui, enregistre comme ça.",
       "it-IT": "Sì, inserisci così."
+    },
+    "claudeKey.change": {
+      "de-DE": "Ersetzen",
+      "en-GB": "Replace",
+      "cs-CZ": "Nahradit",
+      "es-ES": "Reemplazar",
+      "fr-FR": "Remplacer",
+      "it-IT": "Sostituisci"
+    },
+    "claudeKey.get": {
+      "de-DE": "Schlüssel erstellen",
+      "en-GB": "Create a key",
+      "cs-CZ": "Vytvořit klíč",
+      "es-ES": "Crear una clave",
+      "fr-FR": "Créer une clé",
+      "it-IT": "Crea una chiave"
+    },
+    "claudeKey.no-answer": {
+      "de-DE": "Claude antwortet nicht. Meist fehlt Guthaben bei Anthropic.",
+      "en-GB": "Claude does not answer. Usually there is no credit at Anthropic.",
+      "cs-CZ": "Claude neodpovídá. Většinou chybí kredit u Anthropicu.",
+      "es-ES": "Claude no responde. Normalmente falta saldo en Anthropic.",
+      "fr-FR": "Claude ne répond pas. Le plus souvent, il manque du crédit chez Anthropic.",
+      "it-IT": "Claude non risponde. Di solito manca il credito presso Anthropic."
+    },
+    "claudeKey.offline": {
+      "de-DE": "Nicht gespeichert: Der Schlüssel ließ sich gerade nicht prüfen.",
+      "en-GB": "Not saved: the key could not be checked just now.",
+      "cs-CZ": "Neuloženo: klíč se teď nepodařilo ověřit.",
+      "es-ES": "No se ha guardado: ahora no se ha podido comprobar la clave.",
+      "fr-FR": "Pas enregistrée : la clé n’a pas pu être vérifiée.",
+      "it-IT": "Non salvata: ora non è stato possibile verificare la chiave."
+    },
+    "claudeKey.remove-confirm": {
+      "de-DE": "Schlüssel von diesem Server entfernen?",
+      "en-GB": "Remove the key from this server?",
+      "cs-CZ": "Odebrat klíč z tohoto serveru?",
+      "es-ES": "¿Quitar la clave de este servidor?",
+      "fr-FR": "Retirer la clé de ce serveur ?",
+      "it-IT": "Rimuovere la chiave da questo server?"
+    },
+    "claudeKey.title": {
+      "de-DE": "Schlüssel für Claude",
+      "en-GB": "Key for Claude",
+      "cs-CZ": "Klíč pro Claude",
+      "es-ES": "Clave para Claude",
+      "fr-FR": "Clé pour Claude",
+      "it-IT": "Chiave per Claude"
+    },
+    "claudeKey.wrong": {
+      "de-DE": "Anthropic kennt diesen Schlüssel nicht.",
+      "en-GB": "Anthropic does not know this key.",
+      "cs-CZ": "Anthropic tento klíč nezná.",
+      "es-ES": "Anthropic no conoce esta clave.",
+      "fr-FR": "Anthropic ne connaît pas cette clé.",
+      "it-IT": "Anthropic non riconosce questa chiave."
     },
     "closest.me": {
       "de-DE": "Du",

@@ -35,7 +35,7 @@ import { backupsToKeep, DAY } from './backups'
 import { CAL_ROOT } from './caldav'
 import { basicAuth, DAV_ROOT, hash } from './carddav'
 import { VERSION } from '../version'
-import type { BookHost, Client } from './bookHost'
+import type { BookHost, ClaudeKeyIs, Client } from './bookHost'
 
 /** photos set on the iPhone come as they are (not resized in the browser) */
 const MAX_CARDDAV_PHOTO_BYTES = 1_000_000
@@ -1119,6 +1119,27 @@ export class AddressBook {
     return new Response('Not for this account', { status: 403 })
   }
 
+  /**
+   * The key for Claude (src/server/ai.ts), put in in the app: only here, never in the address book, a backup or on
+   * another server. Nobody gets it back: the app only sees how it ends.
+   */
+  claudeKey = () => this.getMeta('claudeKey') || undefined
+  private async keyRequest(request: Request): Promise<Response> {
+    const who = await this.sessions.asks(request), { tryKey } = this.host
+    if (who === null) return new Response('Unauthorized', { status: 401 })
+    if (!tryKey) return new Response('Not found', { status: 404 })
+    const may = AddressBook.all(who), is = () => json({ set: !!this.claudeKey(), may, ...(may && this.claudeKey() ? { end: this.claudeKey()!.slice(-4) } : {}) } satisfies ClaudeKeyIs)
+    if (request.method === 'GET') return is()
+    if (request.method !== 'POST') return new Response(null, { status: 405 })
+    if (!may) return new Response('Not for this account', { status: 403 })
+    const { key } = ((await request.json().catch(() => null)) ?? {}) as { key?: unknown }
+    if (typeof key !== 'string') return new Response('Bad key', { status: 400 })
+    const next = key.trim(), why = !next ? '' : /^sk-ant-[\w-]{20,300}$/.test(next) ? await tryKey(next) : 'wrong'
+    if (why) return Response.json({ why }, { status: 422 })
+    this.setMeta('claudeKey', next)
+    return is()
+  }
+
   /** Requests that belong to this address book. The caller has checked the password (http.ts), but for those that sign in themselves. */
   async request(request: Request): Promise<Response> {
     if (this.closed) return new Response('Moved', { status: 503, headers: { 'retry-after': '5' } })
@@ -1128,6 +1149,7 @@ export class AddressBook {
     if (OUTSIDE.test(url.pathname)) return this.outside(request, url.pathname)
     if (url.pathname === '/api/who') return Response.json({ id: this.is().id, version: VERSION, /** iPhones and AI programs ask here */ leads: this.host.leads })
     if (/^\/api\/(sessions?|accounts|invite|online)(\/|$)/.test(url.pathname)) return (await this.sessions.request(request, url.pathname, this.host.ipOf(request))) ?? new Response('Not found', { status: 404 })
+    if (url.pathname === '/api/ai/key') return this.keyRequest(request)
     const path = url.pathname.replace(/^\/parties\/[^/]+\/[^/]+/, '')
     const sql = this.db()
     const no = await this.refuses(request)

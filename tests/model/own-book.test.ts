@@ -31,6 +31,7 @@ async function server(kept = memory()) {
     limits: { database: 1, files: 2 },
     files: kept.store,
     cut: async () => new Uint8Array(),
+    tryKey: async (key) => (key.endsWith('gut') ? '' : 'wrong'),
     clients: () => clients,
     later: () => {},
     wakeAt: { get: async () => wake.at, set: async (at) => void (wake.at = at) },
@@ -133,5 +134,27 @@ describe('the whole server without Cloudflare', () => {
     const copy = new Y.Doc()
     Y.applyUpdate(copy, new Uint8Array(await (await s.ask(`/parties/address-book/test/backups/${n}`, key)).arrayBuffer()))
     expect(displayName(getThing(copy, id))).toBe('Anna Muster')
+  })
+
+  it('keeps a key for Claude that nobody gets back, only here and in no backup', async () => {
+    const key = `sk-ant-${'x'.repeat(30)}gut`, token = String(await tokenAt(s.ask, PASSWORD))
+    const say = (next?: unknown, at = s, access = token) => at.ask('/api/ai/key', { headers: { 'x-access-key': access }, ...(next === undefined ? {} : { method: 'POST', body: JSON.stringify({ key: next }) }) })
+    expect((await say(undefined, s, 'falsch')).status).toBe(401)
+    expect((await say(key, s, 'falsch')).status).toBe(401)
+    expect(await (await say()).json()).toEqual({ set: false, may: true })
+    for (const wrong of ['gut', `sk-ant-${'x'.repeat(30)}`]) expect((await say(wrong)).status).toBe(422)
+    expect(s.book.claudeKey()).toBe(undefined)
+    expect(await (await say(` ${key} `)).json()).toEqual({ set: true, may: true, end: 'xgut' })
+    // also after a restart
+    const again = await server(s.kept)
+    expect(again.book.claudeKey()).toBe(key)
+    const { doc, sent } = s.connect()
+    anna(doc)
+    await s.book.daily()
+    const own = { headers: { 'x-access-key': token } }
+    const [{ id }] = (await (await s.ask('/parties/address-book/test/backups', own)).json()) as { id: number }[]
+    for (const path of ['backup', `backups/${id}`]) expect(await (await s.ask(`/parties/address-book/test/${path}`, own)).text()).not.toContain('sk-ant-')
+    expect(sent.map((m) => (typeof m === 'string' ? m : new TextDecoder().decode(m))).join()).not.toContain('sk-ant-')
+    expect(await (await say('')).json()).toEqual({ set: false, may: true })
   })
 })
