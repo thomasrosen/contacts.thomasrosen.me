@@ -19,7 +19,7 @@ import type { FileStore, OwnModel, OwnModels, OwnSpeech } from './ports'
  *   listens. Nothing leaves the computer, so it goes first.
  * How accurate Cloudflare and Claude are has not been compared yet; the better one goes first in ORDER.
  *
- * `chat` (src/model/chat.ts) is different: only the best Claude will do, and it costs money each time. The app runs the conversation and the tools; this only passes both on.
+ * `chat` (src/model/chat.ts) is different: only a Claude that thinks well will do, and it costs money each time. The app runs the conversation and the tools; this only passes both on.
  */
 
 /** What the models of Workers AI answer, as far as it is used here. */
@@ -51,8 +51,8 @@ const NOVA = '@cf/deepgram/nova-3'
 const EMBED = '@cf/google/embeddinggemma-2'
 export const CLAUDE_MODEL = 'claude-haiku-5-5'
 export const APPLE_MODEL = 'Apple Intelligence'
-/** the best there is: what it makes goes into the address book */
-export const CHAT_MODEL = 'claude-fable-5-2'
+/** good enough at many steps in a row, and a quarter of what the best one costs */
+export const CHAT_MODEL = 'claude-sonnet-5-6'
 
 /** one piece of sound for Whisper (the app cuts: 30 s are 1 MB) */
 const MAX_PIECE = 4_000_000

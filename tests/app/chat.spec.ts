@@ -18,7 +18,7 @@ async function playClaude(page: Page, answers: ((asked: Asked) => Block[])[]) {
     const body = route.request().postDataJSON() as Asked, blocks = answers[asked.length](body)
     asked.push(body)
     const tools = blocks.some((b) => b.type === 'tool_use')
-    const events: object[] = [{ type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'claude-fable-5-2', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } }]
+    const events: object[] = [{ type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'claude-sonnet-5-6', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } }]
     blocks.forEach((b, index) => {
       if (b.type === 'text') events.push({ type: 'content_block_start', index, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index, delta: { type: 'text_delta', text: b.text } })
       else events.push({ type: 'content_block_start', index, content_block: { type: 'tool_use', id: `t${asked.length}-${index}`, name: b.name, input: {} } }, { type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: JSON.stringify(b.input) } })

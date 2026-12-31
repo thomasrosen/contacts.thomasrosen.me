@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.20.1
+  summary:
+    de-DE: "„Automatisch per Chat“ kostet jetzt deutlich weniger."
+    en-GB: "“Automatically by Chat” now costs much less."
+    cs-CZ: "„Automaticky přes chat“ teď stojí mnohem méně."
+    es-ES: "«Automáticamente por chat» ahora cuesta mucho menos."
+    fr-FR: "« Automatiquement par chat » coûte maintenant bien moins cher."
+    it-IT: "“Automaticamente via chat” ora costa molto meno."
+  changes:
+    - area: general
+      text:
+        de-DE: "Der Chat benutzt ein günstigeres Modell von Claude."
+        en-GB: "The chat uses a cheaper Claude model."
+        cs-CZ: "Chat používá levnější model Claude."
+        es-ES: "El chat usa un modelo de Claude más barato."
+        fr-FR: "Le chat utilise un modèle de Claude moins cher."
+        it-IT: "La chat usa un modello di Claude più economico."
+
 - version: 2.20.0
   summary:
     de-DE: "Der Schlüssel für Claude lässt sich jetzt in der App eintragen, für jeden Server."
