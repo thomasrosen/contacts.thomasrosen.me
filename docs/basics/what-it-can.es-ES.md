@@ -15,6 +15,8 @@ Contacts es una agenda compartida. Cada persona tiene su [propia cuenta](help:ac
 - [Fotos y vídeos](help:photos), [archivos](help:documents) y [grabaciones](help:recordings)
 - [Notas](help:notes) y [fuentes](help:sources) para todo
 
+Mucho se puede [añadir solo](help:chat): cuéntalo, suma fotos, repásalo y listo.
+
 ## Qué hace la app con ello
 
 - una [búsqueda](help:search) en todo que entiende frases enteras

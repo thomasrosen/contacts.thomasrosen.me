@@ -15,6 +15,8 @@ Contacts je společný adresář. Každý má [vlastní účet](help:accounts). 
 - [Fotky a videa](help:photos), [soubory](help:documents) a [nahrávky](help:recordings)
 - [Poznámky](help:notes) a [zdroje](help:sources) ke všemu
 
+Hodně se dá [zapsat samo](help:chat): řekni to, přidej fotky, zkontroluj, hotovo.
+
 ## Co z toho aplikace udělá
 
 - [hledání](help:search) ve všem, které rozumí celým větám

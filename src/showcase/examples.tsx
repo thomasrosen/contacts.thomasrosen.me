@@ -24,6 +24,8 @@ import { IconButton } from '@/components/IconButton'
 import { PersonContextMenu } from '@/components/PersonActions'
 import { AreaSign } from '@/components/AreaSign'
 import { AREA_COLORS } from '@/model/areas/list'
+import { ChatLine } from '@/components/chat/ChatWindow'
+import type { Line } from '@/model/chat'
 import { MenuHelp } from '@/components/Help'
 import { ThingAvatar } from '@/components/ThingAvatar'
 import { CalendarFilter } from '@/components/CalendarFilter'
@@ -50,6 +52,15 @@ export const Case = ({ name, children }: { name?: string; children: ReactNode })
 export const Cases = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-start gap-x-8 gap-y-6">{children}</div>
 
 const CITIES = ['Berlin', 'Bonn', 'Hamburg', 'Köln', 'Stockholm']
+
+/** One of everything that can stand in the chat. */
+const CHAT: Line[] = [
+  { id: '1', kind: 'me', text: 'Jonas war gestern mit seiner Schwester Nele in der Sternwarte.', clips: ['audio'], pictures: ['photo-1'] },
+  { id: '2', kind: 'plan', plan: { text: 'Nele ist neu, Jonas gibt es schon.', items: [{ name: 'Nele Hansen', kind: 'person', details: ['Schwester von Jonas'] }, { name: 'Jonas', kind: 'person', id: 'jonas', details: [] }, { name: 'Besuch in der Sternwarte', kind: 'event', details: ['Gestern, mit Jonas und Nele'] }], questions: ['Heißt Nele auch Hansen?'] } },
+  { id: '3', kind: 'done', ids: ['jonas'] },
+  { id: '4', kind: 'claude', text: 'Eingetragen, der Termin steht im Kalender.' },
+  { id: '5', kind: 'error', reason: 'limit' },
+]
 
 const ENDS: [string, [ConnectionEnd, ConnectionEnd]][] = [
   ['Organisation und Person', ['sternwarte', ['person']]],
@@ -173,6 +184,7 @@ function People({ children }: { children: (t: (id: string) => ReturnType<typeof 
 }
 
 export const EXAMPLES: Record<string, () => ReactNode> = {
+  'chat/ChatWindow': () => <div className="grid max-w-lg gap-4 rounded-2xl bg-muted p-4">{CHAT.map((l) => <ChatLine key={l.id} line={l} onClose={() => {}} />)}</div>,
   ConnectionAdd: () => <Cases>{ENDS.map(([name, ends]) => <Case key={name} name={name}><NewConnection ends={ends} /></Case>)}</Cases>,
   'glass/GlassButton': GlassButtons,
   'photo/ProfilePhotoItem': ProfilePhoto,

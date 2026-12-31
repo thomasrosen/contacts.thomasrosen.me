@@ -101,6 +101,7 @@ import imageSvg from '@material-symbols/svg-400/rounded/image.svg?raw'
 import imageSearchSvg from '@material-symbols/svg-400/rounded/image_search.svg?raw'
 import infoSvg from '@material-symbols/svg-400/rounded/info.svg?raw'
 import infoSvgFill from '@material-symbols/svg-400/rounded/info-fill.svg?raw'
+import insertTextSvg from '@material-symbols/svg-400/rounded/insert_text.svg?raw'
 import iosShareSvg from '@material-symbols/svg-400/rounded/ios_share.svg?raw'
 import keySvg from '@material-symbols/svg-400/rounded/key.svg?raw'
 import keyboardArrowDownSvg from '@material-symbols/svg-400/rounded/keyboard_arrow_down.svg?raw'
@@ -176,6 +177,7 @@ import starSvg from '@material-symbols/svg-400/rounded/star.svg?raw'
 import starSvgFill from '@material-symbols/svg-400/rounded/star-fill.svg?raw'
 import stickyNote2Svg from '@material-symbols/svg-400/rounded/sticky_note_2.svg?raw'
 import stickyNote2SvgFill from '@material-symbols/svg-400/rounded/sticky_note_2-fill.svg?raw'
+import stopSvgFill from '@material-symbols/svg-400/rounded/stop-fill.svg?raw'
 import styleSvg from '@material-symbols/svg-400/rounded/style.svg?raw'
 import swapHorizSvg from '@material-symbols/svg-400/rounded/swap_horiz.svg?raw'
 import swapVertSvg from '@material-symbols/svg-400/rounded/swap_vert.svg?raw'
@@ -376,12 +378,14 @@ export const SortDown = /* @__PURE__ */ icon('sort', sortSvg)
 export const SortUp = /* @__PURE__ */ icon('sort', sortSvg, undefined, 'scale(1 -1)')
 export const Sparkles = /* @__PURE__ */ icon('wand_stars', wandStarsSvg)
 export const SquareDashed = /* @__PURE__ */ icon('select', selectSvg)
+export const Stop = /* @__PURE__ */ icon('stop', stopSvgFill)
 export const Star = /* @__PURE__ */ icon('star', starSvg, starSvgFill)
 export const StickyNote = /* @__PURE__ */ icon('sticky_note_2', stickyNote2Svg, stickyNote2SvgFill)
 export const Sun = /* @__PURE__ */ icon('light_mode', lightModeSvg)
 export const Table = /* @__PURE__ */ icon('table', tableSvg)
 export const Tag = /* @__PURE__ */ icon('sell', sellSvg)
 export const Tags = /* @__PURE__ */ icon('style', styleSvg)
+export const TextBox = /* @__PURE__ */ icon('insert_text', insertTextSvg)
 export const Timer = /* @__PURE__ */ icon('av_timer', avTimerSvg)
 export const Trash = /* @__PURE__ */ icon('delete', deleteSvg)
 export const Tree = /* @__PURE__ */ icon('park', parkSvg)

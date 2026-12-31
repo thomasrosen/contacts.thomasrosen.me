@@ -15,6 +15,8 @@ Contacts ist ein gemeinsames Adressbuch. Alle haben ein [eigenes Konto](help:acc
 - [Fotos und Videos](help:photos), [Dateien](help:documents) und [Aufnahmen](help:recordings)
 - [Notizen](help:notes) und [Quellen](help:sources) zu allem
 
+Vieles trägt sich [von selbst ein](help:chat): erzählen, Fotos dazu, ansehen, fertig.
+
 ## Was die App daraus macht
 
 - eine [Suche](help:search) über alles, die ganze Sätze versteht

@@ -1,5 +1,6 @@
+import { lazy, Suspense } from 'react'
 import { create } from 'zustand'
-import { Building, CalendarPlus, ChefHat, FilePlus, FileUp, Handyman, ImagePlus, MapPinPlus, Mic, StickyNote, UserPlus } from '@/components/icons'
+import { Building, CalendarPlus, ChefHat, FilePlus, FileUp, Handyman, ImagePlus, MapPinPlus, Mic, StickyNote, TextBox, UserPlus } from '@/components/icons'
 import { MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { tr } from '@/i18n'
@@ -25,13 +26,24 @@ import { MenuHelp } from './Help'
  * what knows areas is made in them and stands first, under their names.
  */
 
-/** The window for a new place outlives the menu it was asked for in. */
-const useAdding = create<{ place?: { into?: string[] } }>(() => ({}))
+const ChatWindow = lazy(() => import('./chat/ChatWindow').then((m) => ({ default: m.ChatWindow })))
+
+/** The windows for a new place and for the chat outlive the menu they were asked for in. */
+const useAdding = create<{ place?: { into?: string[] }; chat?: boolean }>(() => ({}))
 
 /** Once in the app: the windows the lines open. */
 export function AddDialogs() {
-  const place = useAdding((s) => s.place)
-  return place ? <PlaceAddDialog into={place.into} onClose={() => useAdding.setState({ place: undefined })} /> : null
+  const { place, chat } = useAdding()
+  return (
+    <>
+      {place && <PlaceAddDialog into={place.into} onClose={() => useAdding.setState({ place: undefined })} />}
+      {chat && (
+        <Suspense>
+          <ChatWindow onClose={() => useAdding.setState({ chat: false })} />
+        </Suspense>
+      )}
+    </>
+  )
 }
 
 export function AddItems({ into }: { /** the areas what is new goes to; none: those that are worked in */ into?: string[] }) {
@@ -66,9 +78,18 @@ export function AddItems({ into }: { /** the areas what is new goes to; none: th
         <i.icon /> {i.label}
       </MenuItem>
     ))
+  const chat = (
+    <>
+      <MenuItem onClick={() => useAdding.setState({ chat: true })}>
+        <TextBox /> {tr('chat.title')}
+      </MenuItem>
+      <MenuSeparator />
+    </>
+  )
   if (!there.length)
     return (
       <>
+        {chat}
         {lines(items)}
         <WorkingAreasMenu />
         <MenuHelp id="what-it-can" />
@@ -76,6 +97,7 @@ export function AddItems({ into }: { /** the areas what is new goes to; none: th
     )
   return (
     <>
+      {chat}
       <MenuGroup>
         <MenuLabel className="flex items-center gap-2">
           <AreaSign colors={there.map((a) => a.color)} size="md" />

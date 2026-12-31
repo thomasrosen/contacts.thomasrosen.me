@@ -17,6 +17,10 @@ type Props = {
   initial: string
   marks: EditorMark[]
   autoFocus: boolean
+  /** what it is, to screen readers; none: a fact */
+  label?: string
+  /** pictures that were pasted; what else is pasted is text */
+  onFiles?: (files: File[]) => void
   /** `move` says where a letter is now */
   onChange: (text: string, move: (pos: number, side: -1 | 1) => number, caret: number) => void
   /** words were marked, and the finger or the mouse is up again */
@@ -56,13 +60,13 @@ const theme = EditorView.theme({
 })
 
 /** The sentence of a fact while it is changed. Loaded on demand (CodeMirror). */
-export function FactEditor({ ref, initial, marks, autoFocus, ...on }: Props) {
+export function FactEditor({ ref, initial, marks, autoFocus, label = tr('common.fact'), ...on }: Props) {
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView>(null)
   const calls = useRef(on)
   useEffect(() => {
     calls.current = on
   })
-  const first = useRef({ initial, autoFocus })
+  const first = useRef({ initial, autoFocus, label })
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined, down = false
     const tell = () => {
@@ -94,7 +98,7 @@ export function FactEditor({ ref, initial, marks, autoFocus, ...on }: Props) {
             ...defaultKeymap,
           ]),
           EditorView.lineWrapping,
-          EditorView.contentAttributes.of({ 'aria-label': tr('common.fact'), autocapitalize: 'sentences', spellcheck: 'true' }),
+          EditorView.contentAttributes.of({ 'aria-label': first.current.label, autocapitalize: 'sentences', spellcheck: 'true' }),
           marksField,
           theme,
           EditorView.domEventHandlers({
@@ -105,6 +109,12 @@ export function FactEditor({ ref, initial, marks, autoFocus, ...on }: Props) {
             click: (e) => {
               const at = (e.target as HTMLElement).closest?.('[data-at]')?.getAttribute('data-at')
               if (at && v.state.selection.main.empty) calls.current.onMark(Number(at))
+            },
+            paste: (e) => {
+              const files = [...(e.clipboardData?.files ?? [])]
+              if (!files.length || !calls.current.onFiles) return false
+              calls.current.onFiles(files)
+              return true
             },
             // its own way out, not that of what is around it
             keydown: (e) => void (e.key === 'Escape' && e.stopPropagation()),

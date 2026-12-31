@@ -109,7 +109,7 @@ function AddMenu({ className, label }: { className?: string; /** says what it do
         <Plus className="size-6" />
         {label && <span className="ml-1.5 text-base font-medium @max-4xl/bar:hidden">{tr('views.add')}</span>}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52">
+      <DropdownMenuContent align="end" className="w-60">
         <AddItems />
       </DropdownMenuContent>
     </DropdownMenu>

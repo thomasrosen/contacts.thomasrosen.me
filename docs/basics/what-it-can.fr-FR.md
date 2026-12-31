@@ -15,6 +15,8 @@ Contacts est un carnet d’adresses partagé. Chacun a son [propre compte](help:
 - Des [photos et vidéos](help:photos), des [fichiers](help:documents) et des [enregistrements](help:recordings)
 - Des [notes](help:notes) et des [sources](help:sources) pour tout
 
+Beaucoup de choses [s’ajoutent toutes seules](help:chat) : raconte, ajoute des photos, vérifie, c’est fait.
+
 ## Ce que l’app en fait
 
 - une [recherche](help:search) dans tout qui comprend des phrases entières

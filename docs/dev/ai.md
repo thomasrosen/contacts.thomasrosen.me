@@ -1,6 +1,6 @@
 # KI
 
-Für Benutzer: [KI verbinden](../connect/ai.de-DE.md), [Apple Intelligence auf dem Mac](../connect/apple.de-DE.md). Wie eine KI von außen ins Adressbuch kommt: [API und MCP](api.md).
+Für Benutzer: [KI verbinden](../connect/ai.de-DE.md), [Apple Intelligence auf dem Mac](../connect/apple.de-DE.md), [Automatisch per Chat](../basics/chat.de-DE.md). Wie eine KI von außen ins Adressbuch kommt: [API und MCP](api.md).
 
 Alles in der App funktioniert ohne KI, sie ergänzt nur. Was andere Teile der App aufrufen, steht in `src/model/ai.ts`: `readFacts` (Sätze lesen), `readSearch` (Suchen übersetzen), `readImage` (Bilder), `transcribe` (Ton, auf Wunsch mit Sprechern), `embed` und `similar` (Ähnliches finden). Ohne Antwort werfen sie einen `AiError` mit Grund und Zeitpunkt; `catchUp` holt Arbeit nach, sobald es wieder geht. Anweisungen, Formulare und Prüfung der Antworten sind für alle Anbieter gleich (`src/model/aiTasks.ts`).
 
@@ -24,3 +24,14 @@ Anbieter, die Reihenfolge in der Cloud steht in `ORDER` in `src/server/ai.ts`:
 Zum Ausprobieren gibt es das AI-Playground (Einstellungen, Entwickler-Tools; `src/components/AiPlayground.tsx`): jedes Modell einzeln fragen, auch mit genau der Anfrage eines Fakts, und seine Limits sehen. Es fragt über `/api/ai/plain` immer nur den gewählten Anbieter und zeigt dessen Fehler im Wortlaut. „Apple“ fragt dort den Mac, bei dem die App angemeldet ist.
 
 Lokal läuft Workers AI nicht mit. Mit `wrangler login` und `CLOUDFLARE_AI=1 npm run dev` wird das echte benutzt, auf Kosten der Tagesmenge.
+
+## Der Chat, der Einträge anlegt
+
+- **Wer was tut**: Die Schleife läuft im Browser (`src/model/chat.ts`), mit denselben Aktionen wie MCP (`src/model/chatTools.ts`, über `act` in `src/api/local.ts`), als die angemeldete Person. Der Server gibt nur weiter (`chat` in `src/server/ai.ts`, `POST /api/ai/chat`): Er prüft die Anmeldung, bestimmt Modell und Länge und reicht die Antwort als Stream durch, in der Form von Anthropics API. Das SDK setzt sie im Browser zusammen
+- **Modell**: `CHAT_MODEL` und `CHAT_AT_CLOUDFLARE` in `src/server/ai.ts`, beide zusammen ändern
+- **Bezahlen**: Mit `ANTHROPIC_API_KEY` geht es direkt zu Anthropic, sonst über das AI Gateway von Cloudflare (Binding `AI`). Dafür braucht es Guthaben: Cloudflare > AI Gateway > Credits. Die kostenlosen Neuronen gelten dafür nicht. Ohne beides antwortet der Server mit `unavailable`
+- **Erst zeigen, dann schreiben**: Was schreibt, wird abgelehnt, bis `show_plan` gezeigt und beantwortet ist. Das prüft der Code, nicht das Modell. Aktionen mit `danger` und Rechte an Bereichen gibt es dort gar nicht
+- **Quellen**: Beim Senden werden zuerst Aufnahme, Transkript, Bilder und das Gespräch gespeichert. `sourced` hängt Aufnahme, Transkript und Gespräch an alles, was `sources` kennt, auch wenn das Modell es vergisst. Bilder nennt das Modell selbst
+- **Verlauf nur anhängen**: Claude prüft, dass nichts Früheres geändert wurde, auch nicht seine Denkblöcke. Deshalb stehen Datum und Person in der Nachricht und nicht in `CHAT_SYSTEM`, das wie die Werkzeuge immer gleich bleibt (Cache)
+- **Mitschreiben beim Sprechen** (`src/model/chatHear.ts`, `src/components/chat/voice.ts`): Der Ton wird in der letzten Pause geschnitten. Was fertig ist, bleibt stehen, der Rest ist vorläufig (grau) und wird neu gelesen. Es fragt dieselben Dienste wie `transcribe`
+- **Test**: `tests/app/chat.spec.ts` spielt Mikrofon, Transkript und Claude vor, `tests/model/chat.test.ts` prüft Quellen, Sperre und Schnitt

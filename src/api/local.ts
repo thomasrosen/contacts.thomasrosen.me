@@ -8,6 +8,7 @@ import { mentionsIn } from '../model/writtenText'
 import { uid } from '../model/ops'
 import { resizePhoto, storePhoto } from '../model/photos'
 import { jsonBody, request } from '../browser/page'
+import type { Permission } from './permissions'
 import { ACTIONS, BATCH, runAction, runSteps, stepsOf, type Library } from './index'
 
 /*
@@ -48,8 +49,9 @@ const port = (by: string): Library => ({
   },
 })
 
-export async function act(doc: Y.Doc, user: string, name: string, input?: unknown): Promise<unknown> {
-  const run = (n: string, i?: unknown) => runAction(ACTIONS, { doc, user, library: port(user), may: () => true }, n, i)
+/** `may`: less than everything, for the chat (model/chatTools.ts). */
+export async function act(doc: Y.Doc, user: string, name: string, input?: unknown, may: (p: Permission) => boolean = () => true): Promise<unknown> {
+  const run = (n: string, i?: unknown) => runAction(ACTIONS, { doc, user, library: port(user), may }, n, i)
   if (name !== BATCH) return run(name, input)
   const steps = stepsOf(ACTIONS, input)
   if (typeof steps === 'string') throw new Error(steps)
