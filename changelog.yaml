@@ -10,6 +10,56 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.18.0
+  summary:
+    de-DE: Rezepte haben ein neues Aussehen, mit Titelbild und einem Schritt nach dem anderen. Auch die Timer und die Übersicht sind neu.
+    en-GB: Recipes have a new look, with a cover and one step after the other. The timers and the overview are new too.
+    cs-CZ: Recepty mají nový vzhled s titulním obrázkem a krok za krokem. Nové jsou i časovače a přehled.
+    es-ES: Las recetas tienen un aspecto nuevo, con portada y un paso tras otro. También son nuevos los temporizadores y el resumen.
+    fr-FR: Les recettes ont un nouvel aspect, avec une couverture et une étape après l’autre. Les minuteurs et l’aperçu sont nouveaux aussi.
+    it-IT: Le ricette hanno un nuovo aspetto, con copertina e un passo dopo l’altro. Nuovi anche i timer e la panoramica.
+  changes:
+    - area: documents
+      text:
+        de-DE: Am Handy füllt jeder Schritt den Bildschirm, und du wischst zum nächsten. Am Computer steht alles auf Karten untereinander.
+        en-GB: On the phone every step fills the screen and you swipe to the next. On a computer everything stands on cards one below the other.
+        cs-CZ: Na telefonu každý krok vyplní obrazovku a přejetím jdeš na další. Na počítači je vše na kartách pod sebou.
+        es-ES: En el móvil cada paso llena la pantalla y deslizas al siguiente. En el ordenador está todo en tarjetas, una debajo de otra.
+        fr-FR: Sur le téléphone, chaque étape remplit l’écran et tu balaies vers la suivante. Sur l’ordinateur, tout est sur des cartes, l’une sous l’autre.
+        it-IT: Sul telefono ogni passo riempie lo schermo e scorri al successivo. Sul computer sta tutto su schede, una sotto l’altra.
+    - area: documents
+      text:
+        de-DE: "Überschriften mit ### sind jetzt Schritte, darunter gehen auch Bilder und Tabellen. Nummerierte Listen gehen weiter."
+        en-GB: "Headings with ### are now steps, with pictures and tables below them too. Numbered lists still work."
+        cs-CZ: "Nadpisy s ### jsou teď kroky, pod nimi můžou být i obrázky a tabulky. Číslované seznamy fungují dál."
+        es-ES: "Los títulos con ### ahora son pasos, debajo caben también imágenes y tablas. Las listas numeradas siguen funcionando."
+        fr-FR: "Les titres avec ### sont maintenant des étapes, avec aussi des images et des tableaux en dessous. Les listes numérotées marchent toujours."
+        it-IT: "I titoli con ### ora sono passi, sotto ci stanno anche immagini e tabelle. Gli elenchi numerati funzionano ancora."
+    - area: documents
+      text:
+        de-DE: Der Timer ist ein großes Zifferblatt, schwarz, solange er läuft, und orange, wenn er abgelaufen ist.
+        en-GB: The timer is a large dial, black while it runs and orange when it is over.
+        cs-CZ: Časovač je velký ciferník, černý, dokud běží, a oranžový, když doběhne.
+        es-ES: El temporizador es una esfera grande, negra mientras corre y naranja cuando termina.
+        fr-FR: Le minuteur est un grand cadran, noir tant qu’il tourne et orange quand il est fini.
+        it-IT: Il timer è un grande quadrante, nero mentre va e arancione quando è finito.
+    - area: documents
+      text:
+        de-DE: Die Übersicht der Rezepte besteht aus quadratischen Bildern in vier Größen.
+        en-GB: The overview of recipes is made of square pictures in four sizes.
+        cs-CZ: Přehled receptů tvoří čtvercové obrázky ve čtyřech velikostech.
+        es-ES: El resumen de recetas son imágenes cuadradas en cuatro tamaños.
+        fr-FR: L’aperçu des recettes est fait d’images carrées en quatre tailles.
+        it-IT: La panoramica delle ricette è fatta di immagini quadrate in quattro dimensioni.
+    - area: search
+      text:
+        de-DE: In einem offenen Rezept führt „Schritt 3“ zu Schritt 3, und eine Zutat zeigt alle Schritte, die sie brauchen.
+        en-GB: In an open recipe, “Step 3” leads to step 3, and an ingredient shows all steps that need it.
+        cs-CZ: V otevřeném receptu vede „Krok 3“ ke kroku 3 a ingredience ukáže všechny kroky, které ji potřebují.
+        es-ES: En una receta abierta, “Paso 3” lleva al paso 3, y un ingrediente muestra todos los pasos que lo necesitan.
+        fr-FR: Dans une recette ouverte, « Étape 3 » mène à l’étape 3, et un ingrédient montre toutes les étapes qui en ont besoin.
+        it-IT: In una ricetta aperta, “Passo 3” porta al passo 3, e un ingrediente mostra tutti i passi a cui serve.
+
 - version: 2.17.0
   summary:
     de-DE: Personen stehen auf der Karte nur noch dort mit Bild, wo sie jetzt wohnen und arbeiten. Alle anderen Adressen sind kleine Punkte.

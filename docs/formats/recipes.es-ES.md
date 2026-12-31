@@ -2,25 +2,25 @@
 about: Cómo un documento se convierte en receta o instrucciones y cómo escribirlo para ello.
 words: receta, recetas vacías, falta, instrucciones, cocinar, hornear, ingredientes, material, pasos, raciones, preparación, construir, reparar, fotografiado
 tools: add_file, change_media, write_text, replace_text, link_text
-see: timers, markdown, mentions, labels
+see: recipe-view, timers, markdown, mentions, labels
 ---
 # Recetas e instrucciones
 
-Una receta es un documento como cualquier otro, con una categoría para ello, normalmente “Recipe” o “Instructions”. Solo decide la categoría. Cuáles lo hacen lo dice su “Tipo de categoría” en Ajustes > [Categorías](help:labels). Las tuyas, como “Repostería”, también pueden. Encima del texto cambias entre la vista como receta y el Markdown en el que escribes.
+Una receta es un documento como cualquier otro, con una categoría para ello, normalmente “Recipe” o “Instructions”. Solo decide la categoría. Cuáles lo hacen lo dice su “Tipo de categoría” en Ajustes > [Categorías](help:labels). Las tuyas, como “Repostería”, también pueden.
 
-Todas las recetas están en la vista “Recetas”, que eliges arriba en la navegación. Encima de la lista las ordenas por alfabeto, por fecha de adición o por relevancia: primero lo que más abriste y cambiaste. En cada una pone quién la hizo (“Creado por” en los detalles) y desde cuándo está. Un PDF con esa categoría también está ahí. Las instrucciones están en “Archivos”.
+Cómo se ve una receta, cómo te mueves por ella y cómo buscas en ella está en [Ver recetas](help:recipe-view).
 
-Se escribe libremente, no hay plantilla. Así se reconoce todo:
+Se escribe libremente, no hay plantilla. Así queda mejor:
 
 ```
+!@{ID}
+
 # Crema de calabaza
+
+Para noches frías, de Mira.
 
 Raciones: 4
 Duración: 1 hora 10 minutos
-
-De Mira, para noches frías.
-
-!@{ID}
 
 ## Ingredientes
 
@@ -29,23 +29,38 @@ De Mira, para noches frías.
 
 ## Preparación
 
-1. **Sofreír:** Sofríe las cebollas 5 minutos.
+### Sofreír
 
-   !@{ID|Así deben quedar}
-2. **Cocer:** Añade la calabaza y cuece 25 minutos.
+Sofríe las cebollas 5 minutos.
+
+!@{ID|Así deben quedar}
+
+### Cocer
+
+Añade la calabaza y cuece 25 minutos.
+
+| Olla | Tiempo |
+| --- | --- |
+| Olla a presión | 8 minutos |
+
+## Consejos
+
+Recalentada sabe aún mejor.
 
 Fuente: @{ID}
 ```
 
-- Nada es obligatorio. Sin `#`, una primera línea corta es el título, e “Ingredientes”, “Material”, “Preparación”, “Pasos” o “Consejos” solos en una línea son títulos
-- Los ingredientes valen sin guiones si cada uno tiene su línea y la mayoría empieza con una cantidad
-- Las líneas `Nombre: valor` antes del primer título son datos
-- `Fuente:` nombra un archivo, como la receta fotografiada, una dirección o palabras
-- Las listas antes del primer paso son ingredientes o material
-- Cada punto numerado es un paso, su nombre va en negrita al principio. Lo de debajo forma parte de él, hasta el siguiente número o título
-- Cada paso muestra qué ingredientes necesita. Para eso deben llamarse igual que en la lista
+- `#` es el título, `##` un capítulo, `###` un paso. La app cuenta los pasos sola, también entre varios capítulos, así que el número no va en el título del paso
+- La imagen encima del título o justo debajo es la portada. El texto debajo del título es la descripción, está en la portada y en el mosaico
+- Las líneas `Nombre: valor` antes del primer capítulo son datos. La duración y las raciones están en la portada
+- Los ingredientes son una lista con la cantidad delante. Un `###` entre ellos, como “Para la masa”, es un grupo y no un paso
+- Todo lo que hay debajo de un `###` es del paso: texto, listas, tablas, imágenes
 - `!@{ID}` muestra una imagen, un vídeo, una grabación o un archivo de la galería. Imágenes de internet no
-- Tiempos como “25 minutos” tienen [temporizador](help:timers)
+- Cada paso muestra qué ingredientes necesita. Para eso deben llamarse igual que en la lista
+- Tiempos como “25 minutos” tienen [temporizador](help:timers), también en tablas
+- `Fuente:` nombra un archivo, como la receta fotografiada, una dirección o palabras
+
+Nada es obligatorio. Las listas numeradas también son pasos (`1. **Sofreír:** …`), sin `#` una primera línea corta es el título, e “Ingredientes” o “Preparación” solos en una línea son títulos.
 
 ## Ingredientes como cosas
 

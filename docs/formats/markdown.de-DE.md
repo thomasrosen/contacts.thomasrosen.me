@@ -22,7 +22,7 @@ Texte und Notizen sind Markdown. Beim Schreiben sieht man die Zeichen nicht, son
 | `!@{ID}`, `!@{ID\|Unterschrift}` am Anfang einer Zeile | zeigt dort ein Bild, ein Video oder eine Datei aus der Galerie |
 | `%{c…}` | Stelle einer [Notiz](help:notes) |
 
-Tabellen, Code, HTML und Checklisten gibt es in Texten nicht. Sie bleiben stehen, wie sie getippt sind. Für Tabellen gibt es [CSV-Dateien](help:tables).
+Tabellen, Code, HTML und Checklisten gibt es in Texten nicht. Sie bleiben stehen, wie sie getippt sind. Nur in [Rezepten](help:recipes) gehen Tabellen. Sonst gibt es dafür [CSV-Dateien](help:tables).
 
 ## Beim Schreiben
 

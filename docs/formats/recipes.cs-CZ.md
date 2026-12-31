@@ -2,25 +2,25 @@
 about: Jak se z dokumentu stane recept nebo návod a jak ho k tomu napsat.
 words: recept, recepty prázdné, chybí, návod, vařit, péct, ingredience, suroviny, materiál, kroky, porce, postup, stavět, opravit, vyfocený
 tools: add_file, change_media, write_text, replace_text, link_text
-see: timers, markdown, mentions, labels
+see: recipe-view, timers, markdown, mentions, labels
 ---
 # Recepty a návody
 
-Recept je dokument jako každý jiný, jen s kategorií, obvykle „Recipe“ nebo „Instructions“. Rozhoduje jen kategorie. Které to jsou, říká jejich „Druh kategorie“ v Nastavení > [Kategorie](help:labels). Můžou to být i vlastní, například „Pečení“. Nad textem přepínáš mezi zobrazením receptu a Markdownem, ve kterém píšeš.
+Recept je dokument jako každý jiný, jen s kategorií, obvykle „Recipe“ nebo „Instructions“. Rozhoduje jen kategorie. Které to jsou, říká jejich „Druh kategorie“ v Nastavení > [Kategorie](help:labels). Můžou to být i vlastní, například „Pečení“.
 
-Všechny recepty jsou v zobrazení „Recepty“, které vybereš nahoře v navigaci. Nad seznamem je seřadíš podle abecedy, podle data přidání nebo podle důležitosti: nejdřív, co nejčastěji otevíráš a měníš. U každého stojí, od koho je („Vytvořil/a“ v podrobnostech) a odkdy tu je. Je tam i PDF s takovou kategorií. Návody jsou v „Souborech“.
+Jak recept vypadá, jak se v něm pohybuješ a jak v něm hledáš, je v části [Prohlížení receptů](help:recipe-view).
 
-Píše se volně, šablona není. Takto se pozná všechno:
+Píše se volně, šablona není. Nejlépe to vypadá takto:
 
 ```
+!@{ID}
+
 # Dýňová polévka
+
+Na chladné večery, od Miry.
 
 Porce: 4
 Doba: 1 hodina 10 minut
-
-Od Miry, na chladné večery.
-
-!@{ID}
 
 ## Ingredience
 
@@ -29,23 +29,38 @@ Od Miry, na chladné večery.
 
 ## Postup
 
-1. **Osmahnout:** Cibuli smaž 5 minut.
+### Osmahnout
 
-   !@{ID|Takhle má vypadat}
-2. **Uvařit:** Přidej dýni a vař 25 minut.
+Cibuli smaž 5 minut.
+
+!@{ID|Takhle má vypadat}
+
+### Uvařit
+
+Přidej dýni a vař 25 minut.
+
+| Hrnec | Doba |
+| --- | --- |
+| Tlakový hrnec | 8 minut |
+
+## Tipy
+
+Ohřátá chutná ještě líp.
 
 Zdroj: @{ID}
 ```
 
-- Nic z toho není povinné. Bez `#` je krátký první řádek název a „Ingredience“, „Materiál“, „Postup“, „Kroky“ nebo „Tipy“ samotné na řádku jsou nadpisy
-- Ingredience fungují i bez odrážek, má-li každá svůj řádek a většina začíná množstvím
-- Řádky `Název: hodnota` před prvním nadpisem jsou údaje
-- `Zdroj:` uvádí soubor, například vyfocený recept, adresu nebo slova
-- Seznamy před prvním krokem jsou ingredience nebo materiál
-- Každý číslovaný bod je krok, jeho název je tučně na začátku. Vše pod ním k němu patří až do dalšího čísla nebo nadpisu
-- Každý krok ukazuje, které ingredience potřebuje. Musí se tam jmenovat stejně jako v seznamu
+- `#` je název, `##` kapitola, `###` krok. Kroky počítá aplikace sama, i přes více kapitol, číslo tedy do nadpisu nepatří
+- Obrázek nad názvem nebo hned pod ním je titulní. Text pod názvem je popis, stojí na titulním obrázku i na dlaždici
+- Řádky `Název: hodnota` před první kapitolou jsou údaje. Doba a porce stojí na titulním obrázku
+- Ingredience jsou seznam s množstvím vpředu. `###` mezi nimi, například „Na těsto“, je skupina, ne krok
+- Vše pod `###` patří ke kroku: text, seznamy, tabulky, obrázky
 - `!@{ID}` ukáže obrázek, video, nahrávku nebo soubor z galerie. Obrázky z internetu ne
-- Časy jako „25 minut“ mají [časovač](help:timers)
+- Každý krok ukazuje, které ingredience potřebuje. Musí se tam jmenovat stejně jako v seznamu
+- Časy jako „25 minut“ mají [časovač](help:timers), i v tabulkách
+- `Zdroj:` uvádí soubor, například vyfocený recept, adresu nebo slova
+
+Nic z toho není povinné. Kroky jsou i číslované seznamy (`1. **Osmahnout:** …`), bez `#` je krátký první řádek název a „Ingredience“ nebo „Postup“ samotné na řádku jsou nadpisy.
 
 ## Ingredience jako věci
 

@@ -12,6 +12,7 @@ import arrowDownwardSvg from '@material-symbols/svg-400/rounded/arrow_downward.s
 import arrowForwardSvg from '@material-symbols/svg-400/rounded/arrow_forward.svg?raw'
 import arrowRangeSvg from '@material-symbols/svg-400/rounded/arrow_range.svg?raw'
 import arrowUpwardSvg from '@material-symbols/svg-400/rounded/arrow_upward.svg?raw'
+import avTimerSvg from '@material-symbols/svg-400/rounded/av_timer.svg?raw'
 import badgeSvg from '@material-symbols/svg-400/rounded/badge.svg?raw'
 import badgeSvgFill from '@material-symbols/svg-400/rounded/badge-fill.svg?raw'
 import barChartSvg from '@material-symbols/svg-400/rounded/bar_chart.svg?raw'
@@ -29,6 +30,7 @@ import cancelSvgFill from '@material-symbols/svg-400/rounded/cancel-fill.svg?raw
 import chatSvg from '@material-symbols/svg-400/rounded/chat.svg?raw'
 import chatBubbleSvg from '@material-symbols/svg-400/rounded/chat_bubble.svg?raw'
 import chatBubbleSvgFill from '@material-symbols/svg-400/rounded/chat_bubble-fill.svg?raw'
+import checklistSvg from '@material-symbols/svg-400/rounded/checklist.svg?raw'
 import checkSvg from '@material-symbols/svg-400/rounded/check.svg?raw'
 import checkCircleSvg from '@material-symbols/svg-400/rounded/check_circle.svg?raw'
 import chefHatSvg from '@material-symbols/svg-400/rounded/chef_hat.svg?raw'
@@ -169,6 +171,7 @@ import sellSvg from '@material-symbols/svg-400/rounded/sell.svg?raw'
 import sentimentSatisfiedSvg from '@material-symbols/svg-400/rounded/sentiment_satisfied.svg?raw'
 import sentimentSatisfiedSvgFill from '@material-symbols/svg-400/rounded/sentiment_satisfied-fill.svg?raw'
 import sortSvg from '@material-symbols/svg-400/rounded/sort.svg?raw'
+import skilletSvg from '@material-symbols/svg-400/rounded/skillet.svg?raw'
 import starSvg from '@material-symbols/svg-400/rounded/star.svg?raw'
 import starSvgFill from '@material-symbols/svg-400/rounded/star-fill.svg?raw'
 import stickyNote2Svg from '@material-symbols/svg-400/rounded/sticky_note_2.svg?raw'
@@ -177,7 +180,6 @@ import styleSvg from '@material-symbols/svg-400/rounded/style.svg?raw'
 import swapHorizSvg from '@material-symbols/svg-400/rounded/swap_horiz.svg?raw'
 import swapVertSvg from '@material-symbols/svg-400/rounded/swap_vert.svg?raw'
 import tableSvg from '@material-symbols/svg-400/rounded/table.svg?raw'
-import timerSvg from '@material-symbols/svg-400/rounded/timer.svg?raw'
 import titleSvg from '@material-symbols/svg-400/rounded/title.svg?raw'
 import translateSvg from '@material-symbols/svg-400/rounded/translate.svg?raw'
 import translateSvgFill from '@material-symbols/svg-400/rounded/translate-fill.svg?raw'
@@ -245,6 +247,7 @@ export const CalendarPlus = /* @__PURE__ */ icon('calendar_add_on', calendarAddO
 export const CalendarRange = /* @__PURE__ */ icon('date_range', dateRangeSvg)
 export const CalendarX = /* @__PURE__ */ icon('event_busy', eventBusySvg)
 export const Check = /* @__PURE__ */ icon('check', checkSvg)
+export const Checklist = /* @__PURE__ */ icon('checklist', checklistSvg)
 export const ChefHat = /* @__PURE__ */ icon('chef_hat', chefHatSvg, chefHatSvgFill)
 export const ChevronDown = /* @__PURE__ */ icon('keyboard_arrow_down', keyboardArrowDownSvg)
 export const ChevronLeft = /* @__PURE__ */ icon('chevron_left', chevronLeftSvg)
@@ -366,6 +369,7 @@ export const ScanText = /* @__PURE__ */ icon('document_scanner', documentScanner
 export const Search = /* @__PURE__ */ icon('search', searchSvg)
 export const Settings2 = /* @__PURE__ */ icon('tune', tuneSvg)
 export const Share = /* @__PURE__ */ icon('ios_share', iosShareSvg)
+export const Skillet = /* @__PURE__ */ icon('skillet', skilletSvg)
 export const Smile = /* @__PURE__ */ icon('sentiment_satisfied', sentimentSatisfiedSvg, sentimentSatisfiedSvgFill)
 export const SortDown = /* @__PURE__ */ icon('sort', sortSvg)
 /** the same upside down: the shortest line first */
@@ -378,7 +382,7 @@ export const Sun = /* @__PURE__ */ icon('light_mode', lightModeSvg)
 export const Table = /* @__PURE__ */ icon('table', tableSvg)
 export const Tag = /* @__PURE__ */ icon('sell', sellSvg)
 export const Tags = /* @__PURE__ */ icon('style', styleSvg)
-export const Timer = /* @__PURE__ */ icon('timer', timerSvg)
+export const Timer = /* @__PURE__ */ icon('av_timer', avTimerSvg)
 export const Trash = /* @__PURE__ */ icon('delete', deleteSvg)
 export const Tree = /* @__PURE__ */ icon('park', parkSvg)
 export const TriangleAlert = /* @__PURE__ */ icon('warning', warningSvg)

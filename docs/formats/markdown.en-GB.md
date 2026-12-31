@@ -22,7 +22,7 @@ Texts and notes are Markdown. While writing you don’t see the signs but the re
 | `!@{ID}`, `!@{ID\|caption}` at the start of a line | shows a picture, video or file from the gallery there |
 | `%{c…}` | spot of a [note](help:notes) |
 
-There are no tables, code, HTML or checklists in texts. They stay as they were typed. For tables there are [CSV files](help:tables).
+There are no tables, code, HTML or checklists in texts. They stay as they were typed. Only [recipes](help:recipes) can have tables. Otherwise there are [CSV files](help:tables).
 
 ## While writing
 

@@ -285,7 +285,7 @@ test('Eine Zeitangabe im Rezept öffnet einen Timer, der woanders weiterläuft, 
   await page.reload()
   const over = page.getByRole('alertdialog')
   await expect(over).toBeVisible({ timeout: 10_000 })
-  await over.getByRole('button', { name: /^Kochen/ }).click()
+  await over.getByRole('button', { name: 'Schritt 13 Kochen' }).click()
   await expect(over).toHaveCount(0)
   await expect(time).toBeInViewport()
   await expect(timer.getByRole('timer')).toHaveCount(0)

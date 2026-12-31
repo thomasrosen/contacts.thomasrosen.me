@@ -1,19 +1,20 @@
 ---
 about: Démarrer, mettre en pause et retrouver les minuteurs d’une recette, et quand ils sonnent.
 words: minuteur, alarme, minuterie, temps, sonner, minutes, chronomètre, compte à rebours
-see: recipes
+see: recipes, recipe-view
 ---
 # Minuteurs
 
-Dans les [recettes et modes d’emploi](help:recipes), les durées comme « 25 minutes » sont orange. Toucher ouvre le minuteur dans une fenêtre, la petite flèche devant le démarre aussitôt. Avec « 3 à 4 minutes », la durée la plus courte compte. Plusieurs peuvent tourner à la fois.
+Dans les [recettes et modes d’emploi](help:recipes), les durées comme « 25 minutes » sont orange. Toucher ouvre le minuteur en grand dans une fenêtre, le symbole devant le démarre aussitôt. Avec « 3 à 4 minutes », la durée la plus courte compte. Plusieurs peuvent tourner à la fois.
 
 - Les minuteurs en cours sont au-dessus de la recherche, où que tu sois
 - Le petit bouton devant le met en pause et le reprend
-- Toucher le reste ouvre la fenêtre : démarrer, pause, arrêter ou « 1 minute de plus »
+- Toucher le reste ouvre la fenêtre. Les traits orange montrent combien de temps il reste
+- Dans la fenêtre, tu le démarres, le mets en pause, l’arrêtes ou lui donnes une minute de plus. « Retour » la ferme, sur l’ordinateur la flèche en haut, et le minuteur continue
 - Le nom dans la fenêtre ramène à l’endroit dans la recette
 - Chaque minuteur peut être démarré autant de fois que tu veux
 
-Quand un minuteur est fini, il sonne, l’écran clignote et il s’affiche en grand au milieu. « 1 minute de plus » le prolonge, « Encore » le recommence, « OK » le termine.
+Quand un minuteur est fini, il sonne et remplit l’écran d’orange. « OK » le termine, « Encore » le recommence, « 1 minute de plus » le prolonge. Sur l’ordinateur, c’est une petite fenêtre avec des symboles pour cela.
 
 ## Ce qui ne marche pas
 

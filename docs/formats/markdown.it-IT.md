@@ -22,7 +22,7 @@ Testi e note sono Markdown. Scrivendo non vedi i segni ma il risultato. Digitarl
 | `!@{ID}`, `!@{ID\|didascalia}` a inizio riga | mostra lì un’immagine, un video o un file della galleria |
 | `%{c…}` | punto di una [nota](help:notes) |
 
-Nei testi non ci sono tabelle, codice, HTML o elenchi da spuntare. Restano come sono stati scritti. Per le tabelle ci sono i [file CSV](help:tables).
+Nei testi non ci sono tabelle, codice, HTML o elenchi da spuntare. Restano come sono stati scritti. Solo le [ricette](help:recipes) possono avere tabelle. Altrimenti ci sono i [file CSV](help:tables).
 
 ## Mentre scrivi
 

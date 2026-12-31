@@ -270,6 +270,8 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
 
 const SORTS: { value: Sort; label: string }[] = [{ value: 'relevant', label: tr('search.relevant') }, { value: 'name', label: tr('common.first-name') }, { value: 'familyName', label: tr('common.last-name') }, { value: 'updated', label: tr('search.last-changed') }, { value: 'created', label: tr('search.last-added') }]
 const SIZE_NAMES: Record<(typeof SIZES)[number], string> = { 4: tr('everything.small'), 3: tr('everything.medium'), 2: tr('everything.large'), 1: tr('everything.huge') }
+/** The sizes of tiles to choose from, small to huge. */
+export const SIZE_CHOICES = SIZES.map((n) => ({ value: String(n), label: SIZE_NAMES[n] }))
 
 const PART_ICONS: Record<Part, ReactNode> = { person: <Users />, org: <Building />, place: <MapPin />, event: <CalendarDays />, fact: <MessageSquareText />, topic: <Lightbulb />, recipe: <ChefHat />, note: <StickyNote />, file: <FilesIcon /> }
 
@@ -293,7 +295,7 @@ export function KindOptions({ parts, files, grid, stacks, className }: { /** how
     <ViewOptions help={parts ? 'views' : 'documents'} className={className} changed={[grid ? across !== DEFAULT_ACROSS : filter.sort !== EMPTY_FILTER.sort, ...(stacks ? piles.changed : []), parts ? out.length : 0, files ? hidden.length : 0]} onReset={reset}>
       {grid ? (
         <OptionGroup title={tr('everything.size')}>
-          <Segmented label={tr('everything.size')} value={String(across)} options={SIZES.map((n) => ({ value: String(n), label: SIZE_NAMES[n] }))} onChange={(n) => set({ gridAcross: Number(n) as (typeof SIZES)[number] })} />
+          <Segmented label={tr('everything.size')} value={String(across)} options={SIZE_CHOICES} onChange={(n) => set({ gridAcross: Number(n) as (typeof SIZES)[number] })} />
         </OptionGroup>
       ) : (
         <OptionGroup>

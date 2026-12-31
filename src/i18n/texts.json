@@ -12680,13 +12680,29 @@
       "fr-FR": "Caractéristiques",
       "it-IT": "Caratteristiche"
     },
-    "guide.added": {
-      "de-DE": "Eingetragen am {date}",
-      "en-GB": "Added {date}",
-      "cs-CZ": "Zapsáno {date}",
-      "es-ES": "Añadido: {date}",
-      "fr-FR": "Ajouté : {date}",
-      "it-IT": "Aggiunto: {date}"
+    "guide.as-markdown": {
+      "de-DE": "Als Markdown bearbeiten",
+      "en-GB": "Edit as Markdown",
+      "cs-CZ": "Upravit jako Markdown",
+      "es-ES": "Editar como Markdown",
+      "fr-FR": "Modifier en Markdown",
+      "it-IT": "Modifica come Markdown"
+    },
+    "guide.card": {
+      "de-DE": "Karte {n} von {all}",
+      "en-GB": "Card {n} of {all}",
+      "cs-CZ": "Karta {n} z {all}",
+      "es-ES": "Tarjeta {n} de {all}",
+      "fr-FR": "Carte {n} sur {all}",
+      "it-IT": "Scheda {n} di {all}"
+    },
+    "guide.cook": {
+      "de-DE": "Kochen starten",
+      "en-GB": "Start Cooking",
+      "cs-CZ": "Začít vařit",
+      "es-ES": "Empezar a cocinar",
+      "fr-FR": "Commencer à cuisiner",
+      "it-IT": "Inizia a cucinare"
     },
     "guide.for-step": {
       "de-DE": "Für diesen Schritt",
@@ -12711,6 +12727,22 @@
       "es-ES": "Instrucciones",
       "fr-FR": "Mode d’emploi",
       "it-IT": "Istruzioni"
+    },
+    "guide.in-howto": {
+      "de-DE": "In dieser Anleitung",
+      "en-GB": "In These Instructions",
+      "cs-CZ": "V tomto návodu",
+      "es-ES": "En estas instrucciones",
+      "fr-FR": "Dans ce mode d’emploi",
+      "it-IT": "In queste istruzioni"
+    },
+    "guide.in-recipe": {
+      "de-DE": "In diesem Rezept",
+      "en-GB": "In This Recipe",
+      "cs-CZ": "V tomto receptu",
+      "es-ES": "En esta receta",
+      "fr-FR": "Dans cette recette",
+      "it-IT": "In questa ricetta"
     },
     "guide.ingredients": {
       "de-DE": "Zutaten",
@@ -12751,6 +12783,14 @@
       "es-ES": "Receta",
       "fr-FR": "Recette",
       "it-IT": "Ricetta"
+    },
+    "guide.serves": {
+      "de-DE": "Für {n}",
+      "en-GB": "Serves {n}",
+      "cs-CZ": "Pro {n}",
+      "es-ES": "Para {n}",
+      "fr-FR": "Pour {n}",
+      "it-IT": "Per {n}"
     },
     "guide.step": {
       "de-DE": "Schritt {step}",
@@ -19637,6 +19677,14 @@
       "es-ES": "Añadir receta",
       "fr-FR": "Ajouter une recette",
       "it-IT": "Aggiungi ricetta"
+    },
+    "recipes.direction": {
+      "de-DE": "Richtung",
+      "en-GB": "Order",
+      "cs-CZ": "Směr",
+      "es-ES": "Orden",
+      "fr-FR": "Ordre",
+      "it-IT": "Ordine"
     },
     "recipes.empty": {
       "de-DE": "Keine Rezepte",

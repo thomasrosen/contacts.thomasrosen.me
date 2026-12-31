@@ -49,6 +49,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Dateien](files/documents.de-DE.md): Welche Dateien die App zeigt, liest und durchsucht.
 - [Fotos und Videos](files/photos.de-DE.md): Bibliothek, Alben, Stapel, Videos und was die App auf Fotos erkennt.
 - [Personen auf Fotos](files/faces.de-DE.md): Wie Personen auf Fotos und in Videos gefunden, benannt und wiedererkannt werden.
+- [Rezepte ansehen](files/recipe-view.de-DE.md): Wie Rezepte aussehen, wie man Schritt für Schritt kocht, darin sucht und die Übersicht einstellt.
 - [Stapel](files/stacks.de-DE.md): Wie sich Fotos und Dateien von selbst stapeln, wonach, wie die Stapel heißen und wie man sie ausblendet.
 - [Timer](files/timers.de-DE.md): Timer aus einem Rezept starten, anhalten und wiederfinden, und wann sie klingeln.
 - [Wer hat das gemacht?](files/makers.de-DE.md): Wie die App lernt, wer ein Foto oder Video gemacht hat, und es vorschlägt.

@@ -22,7 +22,7 @@ Texty a poznámky jsou v Markdownu. Při psaní nevidíš znaky, ale výsledek. 
 | `!@{ID}`, `!@{ID\|popisek}` na začátku řádku | ukáže tam obrázek, video nebo soubor z galerie |
 | `%{c…}` | místo [poznámky](help:notes) |
 
-Tabulky, kód, HTML a zaškrtávací seznamy v textech nejsou. Zůstanou tak, jak byly napsány. Na tabulky jsou [soubory CSV](help:tables).
+Tabulky, kód, HTML a zaškrtávací seznamy v textech nejsou. Zůstanou tak, jak byly napsány. Tabulky jdou jen v [receptech](help:recipes). Jinak na ně jsou [soubory CSV](help:tables).
 
 ## Při psaní
 

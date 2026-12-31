@@ -22,7 +22,7 @@ Los textos y las notas son Markdown. Al escribir no ves los signos, sino el resu
 | `!@{ID}`, `!@{ID\|pie}` al principio de una línea | muestra ahí una imagen, un vídeo o un archivo de la galería |
 | `%{c…}` | sitio de una [nota](help:notes) |
 
-En los textos no hay tablas, código, HTML ni listas para marcar. Se quedan como se escribieron. Para tablas hay [archivos CSV](help:tables).
+En los textos no hay tablas, código, HTML ni listas para marcar. Se quedan como se escribieron. Solo las [recetas](help:recipes) pueden tener tablas. Si no, para eso hay [archivos CSV](help:tables).
 
 ## Al escribir
 

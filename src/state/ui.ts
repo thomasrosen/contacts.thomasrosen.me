@@ -148,6 +148,8 @@ type Persisted = {
   albumSort: 'name' | 'relevant'
   /** all recipes: by name, when they were added, or what one has most to do with first */
   recipeSort: RecipeSort
+  /** how large their tiles are, as `gridAcross` */
+  recipeAcross: 1 | 2 | 3 | 4
   /** a person's connections, and the relevant people below them */
   connectionSort: PeopleSort
   relevantSort: PeopleSort
@@ -328,6 +330,7 @@ const defaults: Persisted = {
   photoPage: 'albums',
   albumSort: 'name',
   recipeSort: { by: 'name', desc: false },
+  recipeAcross: 2,
   connectionSort: { by: 'relevant', desc: true },
   relevantSort: { by: 'relevant', desc: true },
   photoScroll: 0,
@@ -514,7 +517,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, pilesFlat, photoPage, albumSort, recipeSort, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -555,6 +558,7 @@ export const useUi = create<UiState>()(
         photoPage,
         albumSort,
         recipeSort,
+        recipeAcross,
         connectionSort,
         relevantSort,
         photoScroll,

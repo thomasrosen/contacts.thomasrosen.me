@@ -2,25 +2,25 @@
 about: Wie ein Dokument zum Rezept oder zur Anleitung wird und wie man es dafür schreibt.
 words: Rezept, Rezeptseite leer, fehlt, Anleitung, kochen, backen, Zutaten, Material, Schritte, Portionen, Zubereitung, bauen, reparieren, abfotografieren
 tools: add_file, change_media, write_text, replace_text, link_text
-see: timers, markdown, mentions, labels
+see: recipe-view, timers, markdown, mentions, labels
 ---
 # Rezepte und Anleitungen
 
-Ein Rezept ist ein Dokument wie jedes andere, mit einer Kategorie dafür, meist „Rezept“ oder „Anleitung“. Nur sie entscheidet. Welche Kategorien das sind, sagt ihre „Art der Kategorie“ in Einstellungen > [Kategorien](help:labels). Auch eigene wie „Backen“ können es. Über dem Text schaltest du zwischen der Ansicht als Rezept und dem Markdown um, in dem du schreibst.
+Ein Rezept ist ein Dokument wie jedes andere, mit einer Kategorie dafür, meist „Rezept“ oder „Anleitung“. Nur sie entscheidet. Welche Kategorien das sind, sagt ihre „Art der Kategorie“ in Einstellungen > [Kategorien](help:labels). Auch eigene wie „Backen“ können es.
 
-Alle Rezepte stehen in der Ansicht „Rezepte“, die du oben in der Navigation auswählst. Über der Liste sortierst du sie nach dem Alphabet, nach dem Datum, an dem sie eingetragen wurden, oder nach Relevanz: zuerst, was du am häufigsten geöffnet und geändert hast. Bei jedem steht, wer es erstellt hat („Erstellt von“ in den Details) und wann es eingetragen wurde. Auch ein PDF mit so einer Kategorie steht dort. Anleitungen findest du unter „Dateien“.
+Wie ein Rezept aussieht, wie du dich darin bewegst und wie du darin suchst, steht unter [Rezepte ansehen](help:recipe-view).
 
-Du kannst frei schreiben, eine Vorlage gibt es nicht. So wird alles erkannt:
+Du kannst frei schreiben, eine Vorlage gibt es nicht. Am schönsten wird es so:
 
 ```
+!@{ID}
+
 # Kürbissuppe
+
+Für kalte Abende, von Mira.
 
 Portionen: 4
 Dauer: 1 Stunde 10 Minuten
-
-Von Mira, für kalte Abende.
-
-!@{ID}
 
 ## Zutaten
 
@@ -29,23 +29,38 @@ Von Mira, für kalte Abende.
 
 ## Zubereitung
 
-1. **Anbraten:** Zwiebeln 5 Minuten dünsten.
+### Anbraten
 
-   !@{ID|So sollten sie aussehen}
-2. **Kochen:** Kürbis dazugeben, 25 Minuten köcheln.
+Zwiebeln 5 Minuten dünsten.
+
+!@{ID|So sollten sie aussehen}
+
+### Kochen
+
+Kürbis dazugeben, 25 Minuten köcheln.
+
+| Topf | Dauer |
+| --- | --- |
+| Schnellkochtopf | 8 Minuten |
+
+## Tipps
+
+Schmeckt aufgewärmt noch besser.
 
 Quelle: @{ID}
 ```
 
-- Nichts davon muss sein. Ohne `#` ist eine kurze erste Zeile der Titel, und „Zutaten“, „Material“, „Zubereitung“, „Anleitung“ oder „Tipps“ allein in einer Zeile sind Überschriften
-- Zutaten gehen auch ohne Striche, wenn sie in eigenen Zeilen stehen und die meisten mit einer Menge beginnen
-- Zeilen `Name: Wert` vor der ersten Überschrift sind Angaben
-- `Quelle:` nennt eine Datei wie das abfotografierte Rezept, eine Adresse oder Wörter
-- Listen vor dem ersten Schritt sind Zutaten oder Material
-- Jeder nummerierte Punkt ist ein Schritt, fett am Anfang steht sein Name. Alles darunter gehört dazu, bis zur nächsten Zahl oder Überschrift
-- Jeder Schritt zeigt, welche Zutaten er braucht. Dafür müssen sie darin so heißen wie in der Liste
+- `#` ist der Titel, `##` ein Kapitel, `###` ein Schritt. Die Schritte zählt die App selbst, auch über mehrere Kapitel, die Zahl gehört also nicht in die Überschrift
+- Das Bild über oder direkt unter dem Titel ist das Titelbild. Der Text unter dem Titel ist die Beschreibung, sie steht auf dem Titelbild und auf der Kachel
+- Zeilen `Name: Wert` vor dem ersten Kapitel sind Angaben. Dauer und Portionen stehen auf dem Titelbild
+- Zutaten sind eine Liste mit der Menge vorn. Ein `###` darin wie „Für den Teig“ ist eine Gruppe und kein Schritt
+- Alles unter einem `###` gehört zum Schritt: Text, Listen, Tabellen, Bilder
 - `!@{ID}` zeigt ein Bild, ein Video, eine Aufnahme oder eine Datei aus der Galerie. Bilder aus dem Internet gehen nicht
-- Zeiten wie „25 Minuten“ haben einen [Timer](help:timers)
+- Jeder Schritt zeigt, welche Zutaten er braucht. Dafür müssen sie darin so heißen wie in der Liste
+- Zeiten wie „25 Minuten“ haben einen [Timer](help:timers), auch in Tabellen
+- `Quelle:` nennt eine Datei wie das abfotografierte Rezept, eine Adresse oder Wörter
+
+Nichts davon muss sein. Auch nummerierte Listen sind Schritte (`1. **Anbraten:** …`), ohne `#` ist eine kurze erste Zeile der Titel, und „Zutaten“ oder „Zubereitung“ allein in einer Zeile sind Überschriften.
 
 ## Zutaten als Dinge
 

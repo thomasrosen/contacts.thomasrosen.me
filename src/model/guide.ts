@@ -7,14 +7,14 @@ import { mentionsIn, withoutMarks, type MentionSign } from './writtenText'
  * for it, usually "Rezept" or "Anleitung" (`guide` in places.ts). It can be read as Markdown or, a little prettier, as what
  * it is (components/doc/GuideView.tsx). Nothing in the text has to say so.
  *
- *   # Kürbissuppe
+ *   !@{p4Tn8wQ}
  *
- *   Portionen: 4
- *   Dauer: 1 Stunde
+ *   # Kürbissuppe
  *
  *   Ein paar Worte dazu.
  *
- *   !@{p4Tn8wQ}
+ *   Portionen: 4
+ *   Dauer: 1 Stunde
  *
  *   ## Zutaten
  *
@@ -22,9 +22,14 @@ import { mentionsIn, withoutMarks, type MentionSign } from './writtenText'
  *
  *   ## Zubereitung
  *
- *   1. **Teig kneten:** 10 Minuten kneten, dann 1 Stunde ruhen lassen.
- *      !@{b3Xk9mL|So soll er aussehen}
- *   2. ...
+ *   ### Teig kneten
+ *
+ *   10 Minuten kneten, dann 1 Stunde ruhen lassen.
+ *
+ *   !@{b3Xk9mL|So soll er aussehen}
+ *
+ *   ### Backen
+ *   ...
  *
  *   Quelle: @{k7Rm2xP}
  *
@@ -32,8 +37,12 @@ import { mentionsIn, withoutMarks, type MentionSign } from './writtenText'
  *   list, and a short first line is the title.
  * - Lines of `name: value` before the first heading are details; "Quelle" (or "source"), anywhere, says
  *   where it is from. Both can also stand between two `---` at the very top, as other apps write them.
- * - Lists before the first step are what one needs. Each numbered entry is a step, with everything
- *   that stands below it up to the next number or heading: words, pictures (`!@{ID}`), lists. A heading like "### Schritt 1: Teig" is one too.
+ * - The picture above the title, or the first one below it, is the cover; the first words below the title say what it
+ *   is about (`topOf`).
+ * - Each heading of the third level is a step, with everything that stands below it up to the next one: words, pictures
+ *   (`!@{ID}`), lists, tables. Not below ingredients and tips, and not if numbered entries stand below it: those are steps
+ *   themselves, everywhere, and the heading is a smaller chapter then. Steps are counted through all chapters.
+ * - Lists before the first step are what one needs.
  * - Every step knows which of the needed things it names (`needsOf`).
  * - How long something takes ("20 Minuten") starts a timer (components/doc/Timers.tsx).
  *
@@ -41,7 +50,7 @@ import { mentionsIn, withoutMarks, type MentionSign } from './writtenText'
  */
 
 export type GuideKind = 'recipe' | 'howto'
-export type Block = { t: 'text' | 'quote'; text: string } | { t: 'media'; ids: string[]; words?: string } | { t: 'list'; items: Block[][] } | { t: 'details'; details: Detail[] }
+export type Block = { t: 'text' | 'quote'; text: string } | { t: 'media'; ids: string[]; words?: string } | { t: 'list'; items: Block[][] } | { t: 'details'; details: Detail[] } | { t: 'table'; head: string[]; rows: string[][] }
 export type Step = { n: number; title?: string; blocks: Block[] }
 /** What stands below one heading. */
 export type Part = { title?: string; /** of the heading; 0: before the first one */ level: number; before: Block[]; steps: Step[] }
@@ -130,6 +139,24 @@ function looseList(n: Node, text: string): Block[] {
   }
   return out
 }
+/** The cells of a line of a table. A `|` in a mention or after a `\\` belongs to the words. */
+function cellsOf(line: string): string[] {
+  const inside = mentionsIn(line), out: string[] = []
+  let at = 0
+  for (let i = 0; i <= line.length; i++) {
+    if (i < line.length && (line[i] !== '|' || line[i - 1] === '\\' || inside.some((m) => m.from < i && i < m.to))) continue
+    out.push(line.slice(at, i).trim().replaceAll('\\|', '|'))
+    at = i + 1
+  }
+  // the signs at both ends are only a frame
+  return out.slice(/^\s*\|/.test(line) ? 1 : 0, /\|\s*$/.test(line) ? -1 : undefined)
+}
+/** "| Menge | Zutat |", with a line of dashes below the first one. */
+function tableIn(words: string): Block | undefined {
+  const [head, dashes, ...rows] = words.trim().split('\n')
+  if (!head?.includes('|') || !dashes?.includes('-') || !/^[\s|:-]+$/.test(dashes) || !dashes.includes('|')) return undefined
+  return { t: 'table', head: cellsOf(head), rows: rows.map(cellsOf) }
+}
 function blocksOf(nodes: Node[], text: string): Block[] {
   return nodes.flatMap((n): Block[] => {
     if (n.name === 'BulletList' && (!n.from || text[n.from - 1] === '\n')) return looseList(n, text)
@@ -137,7 +164,8 @@ function blocksOf(nodes: Node[], text: string): Block[] {
     if (/Mark$|^HorizontalRule$/.test(n.name)) return []
     // lines of a list or quote begin with room or signs that are not part of the words
     const words = text.slice(n.from, n.to).replace(n.name === 'Blockquote' ? /^[ \t]*>[ \t]?/gm : /\n[ \t]+/g, n.name === 'Blockquote' ? '' : '\n')
-    return wordsAndMedia(words, n.name === 'Blockquote' ? 'quote' : 'text')
+    const table = n.name === 'Paragraph' ? tableIn(words) : undefined
+    return table ? [table] : wordsAndMedia(words, n.name === 'Blockquote' ? 'quote' : 'text')
   })
 }
 /** "**Teig kneten:** 10 Minuten …": the bold words at the beginning are the name of the step, if they end with a colon or stand alone. */
@@ -153,6 +181,30 @@ function stepOf(n: number, blocks: Block[]): Step {
 /** "### Schritt 2: Backen", "### 2. Backen" */
 const STEP = /^(?:(?:Schritt|Step|Krok|Paso|Étape|Passo)\s*(\d+)\s*[.):–-]?|(\d+)\s*[.):])\s*(.*)$/i
 const NEEDS = /zutat|ingr[eé]dien|mat[eé]ri[aáe]l|werkzeug|tool|equipment|zubehör|brauch|need|suroviny|nářadí|utensil|ustensile|outil|herramienta|attrezz/i
+
+/** Chapters in which nothing is done: smaller headings in them are no steps. */
+const ASIDE = /tipp|\btips?\b|\btipy\b|notiz|\bnotes?\b|\bnotas?\b|poznámk|hinweis|wissen|variant|variation|variac|aufbewahr|storage|nährwert|nutrition|consej|conseil|astuce|remarque|consigli/i
+const isWork = (title = '') => !NEEDS.test(title) && !ASIDE.test(title)
+/** Headings of the third level become steps of the chapter above them, smaller ones a part of the step they stand in. */
+function headedSteps(parts: Part[]): Part[] {
+  const out: Part[] = []
+  let above: Part | undefined
+  for (const p of parts) {
+    const last = out.at(-1), step = last?.steps.at(-1)
+    if (p.level < 3) out.push((above = p))
+    else if (p.steps.length || !isWork(p.title) || !isWork(above?.title) || p.before.some(isCounted)) out.push(p)
+    else if (p.level > 3) {
+      if (step) step.blocks.push({ t: 'text', text: `**${p.title}**` }, ...p.before)
+      else out.push(p)
+    } else {
+      // after a smaller chapter with steps of its own it goes on without a name
+      const chapter = last && (last === above || !last.title) ? last : { level: 3, before: [], steps: [] }
+      if (chapter !== last) out.push(chapter)
+      chapter.steps.push({ n: 0, ...(p.title ? { title: p.title } : {}), blocks: p.before })
+    }
+  }
+  return out
+}
 
 const is = (names: string[]) => (d: Detail) => names.includes(d.label.toLowerCase())
 /** "Portionen: 4", also in bold; the value may still be missing. */
@@ -173,6 +225,8 @@ function detailsIn(text: string): (Detail | string)[] {
 const CHAPTER = /^(?:\*\*)?((?:Zutaten|Material|Materialien|Werkzeug|Zubehör|Ingredients|Materials|Tools|Ingredience|Suroviny|Materiál|Nářadí|Ingredientes|Materiales|Utensilios|Herramientas|Ingrédients|Matériel|Matériaux|Ustensiles|Outils|Ingredienti|Materiale|Materiali|Attrezzi)(?: (?:für|for|na|pro|para|pour|per) [^\n:*]{1,30}| ?\([^\n:*]{1,30}\))?|Zubereitung|Schritte|Anleitung|Tipps?|Notizen|Method|Directions|Instructions|Steps|Tips?|Notes|Postup|Příprava|Kroky|Návod|Tipy|Poznámky|Preparación|Elaboración|Pasos|Instrucciones|Consejos|Notas|Préparation|Étapes|Conseils?|Astuces?|Preparazione|Procedimento|Passaggi|Istruzioni|Consigli|Note)(?:\*\*:|:\*\*|\*\*|:)?[^\S\n]*$/gimu
 /** "500 g Mehl" */
 const COUNTED = /^\s*(?:\d|[½¼¾⅓⅔])/
+/** A list of amounts, "500 g Mehl": what is needed, nothing to do. */
+const isCounted = (b: Block) => b.t === 'list' && b.items.filter(([x]) => x?.t === 'text' && COUNTED.test(x.text)).length * 2 > b.items.length
 /** Ingredients that are written one below the other, without the signs of a list. */
 function listed(b: Block): Block[] {
   if (b.t !== 'text') return [b]
@@ -265,14 +319,14 @@ function read(raw: string, kind: GuideKind): Guide {
   if (source) guide.source = source
 
   // sections with a list before the first step are what one needs, and a heading that only stands above such ones
-  const [top, ...rest] = parts
+  const [top, ...rest] = headedSteps(parts)
   for (const p of rest) if (!p.steps.length && NEEDS.test(p.title ?? '')) p.before = p.before.flatMap(listed)
-  const first = parts.findIndex((p) => p.steps.length), hasList = (p: Part) => p.before.some((b) => b.t === 'list')
+  const first = [top, ...rest].findIndex((p) => p.steps.length), hasList = (p: Part) => p.before.some((b) => b.t === 'list' || b.t === 'table')
   const early = (p: Part, i: number) => (first < 0 ? NEEDS.test(p.title ?? '') : i + 1 < first), needed = rest.map((p, i) => early(p, i) && hasList(p))
   for (let i = rest.length - 2; i >= 0; i--) if (!rest[i].before.length && early(rest[i], i) && needed[i + 1] && rest[i + 1].level > rest[i].level) needed[i] = true
   // or lists right at the beginning, without any heading, with what stands above them ("Teig:")
   const lists = top.before.flatMap((b, i) => (b.t === 'list' ? [i] : []))
-  if (parts.some((p) => p.title || p.steps.length) && !needed.includes(true) && lists.length) {
+  if ([top, ...rest].some((p) => p.title || p.steps.length) && !needed.includes(true) && lists.length) {
     const above = top.before[lists[0] - 1], from = above?.t === 'text' && above.text.length < 40 && !/[.!?]$/.test(above.text) ? lists[0] - 1 : lists[0]
     guide.needs.push({ level: 2, before: top.before.splice(from, lists.at(-1)! + 1 - from), steps: [] })
   }
@@ -281,7 +335,28 @@ function read(raw: string, kind: GuideKind): Guide {
   guide.intro = top.before
   if (top.steps.length) guide.parts.push({ ...top, before: [] })
   rest.forEach((p, i) => (needed[i] ? guide.needs : guide.parts).push(p))
+  guide.parts.flatMap((p) => p.steps).forEach((s, i) => (s.n = i + 1))
   return guide
+}
+
+const PORTIONS = /^(?:portion|personen|servi|serves|yield|porc|racion|comensal|personne|persone|porzion)/i
+/** Its top as one reads it: what it is about, for how many, and what else is said there before the first chapter. */
+export function topOf(g: Guide): { about?: string; portions?: string; details: Detail[]; rest: Block[] } {
+  const words = g.intro.find((b) => b.t === 'text'), portions = g.details.find((d) => PORTIONS.test(d.label))
+  const times = g.details.filter((d) => durationsIn(d.value).length)
+  let cover = false
+  return {
+    ...(words?.t === 'text' ? { about: words.text } : {}),
+    ...(portions ? { portions: portions.value } : {}),
+    // one time is the whole one, which is said anyway
+    details: g.details.filter((d) => d !== portions && !(times.length === 1 && d === times[0])),
+    rest: g.intro.flatMap((b): Block[] => {
+      if (b === words || b.t === 'details') return []
+      if (b.t !== 'media' || cover) return [b]
+      cover = true
+      return b.ids.length > 1 ? [{ ...b, ids: b.ids.slice(1) }] : []
+    }),
+  }
 }
 
 /** Every file shown in it, in order. */
@@ -334,7 +409,8 @@ function namesIn(line: string): string[] {
 }
 /** Everything that is needed, line by line. */
 export function needsIn(g: Guide): Need[] {
-  return g.needs.flatMap((p) => p.before).flatMap((b) => (b.t === 'list' ? b.items : [])).flatMap(([first]) => {
+  const rowsOf = (b: Block): Block[][] => (b.t === 'list' ? b.items : b.t === 'table' ? b.rows.map((cells) => [{ t: 'text', text: cells.join(' ') }]) : [])
+  return g.needs.flatMap((p) => p.before).flatMap(rowsOf).flatMap(([first]) => {
     if (first?.t !== 'text') return []
     const text = first.text.split('\n')[0]
     const links = mentionsIn(text), names = namesOfNeed(withoutMarks(text))
@@ -356,9 +432,12 @@ function fits(word: string, n: Need): number {
   }
   return best
 }
+/** Everything that is said in some blocks. */
+const said = (blocks: Block[]): string => blocks.map((b) => (b.t === 'list' ? b.items.map(said).join(' ') : b.t === 'table' ? [b.head, ...b.rows].flat().join(' ') : b.t === 'media' ? (b.words ?? '') : b.t === 'details' ? '' : b.text)).join(' ')
+/** How much of it, at the beginning of a line: "500 g " of "500 g Mehl". */
+export const amountIn = (line: string) => AMOUNT.exec(line)?.[0] ?? ''
 /** Which of the needed things a step names, in their order. */
 export function needsOf(step: Step, all: Need[]): Need[] {
-  const said = (blocks: Block[]): string => blocks.map((b) => (b.t === 'list' ? b.items.map(said).join(' ') : b.t === 'media' || b.t === 'details' ? '' : b.text)).join(' ')
   const raw = `${step.title ?? ''} ${said(step.blocks)}`, ids = new Set(mentionsIn(raw).flatMap((m) => m.ids)), text = withoutMarks(raw), found = new Set(all.filter((n) => n.ids.some((id) => ids.has(id))))
   // where the names have a capital, "öl" in the middle of a sentence is no oil
   const capital = all.some((n) => n.names.some((x) => /^\p{Lu}/u.test(x)))
@@ -368,6 +447,51 @@ export function needsOf(step: Step, all: Need[]): Need[] {
     if (best) all.forEach((n, i) => how[i] === best && found.add(n))
   }
   return all.filter((n) => found.has(n))
+}
+
+// ---------------------------------------------------------------- looking for something in it
+
+/** Where something stands in a guide, as `data-place` says it: "top", "needs 0", "part 1", "step 3". */
+export const placeOf = { needs: (i: number) => `needs ${i}`, part: (i: number) => `part ${i}`, step: (s: Step) => `step ${s.n}` }
+/** `need`: the needed thing it is found by; `text`: the words around what was looked for. */
+export type GuideFind = { place: string; step?: Step; title?: string; need?: Need; text?: string }
+const STEP_NO = /^(?:(?:schritt|step|krok|paso|etape|passo)\s*)?(\d+)$/, STEP_WORD = /^(?:schritte?|steps?|krok[yu]?|pasos?|etapes?|pass[oi])$/
+/** The words around a find, at most so many letters. */
+function around(text: string, words: string): string | undefined {
+  const plain = withoutMarks(text).replace(/\*\*|\s+/g, (x) => (x === '**' ? '' : ' ')).trim(), at = fold(plain).indexOf(words)
+  if (at < 0) return undefined
+  const from = at < 30 ? 0 : plain.indexOf(' ', at - 24) + 1
+  return `${from ? '… ' : ''}${plain.slice(from, from + 90)}${plain.length > from + 90 ? ' …' : ''}`
+}
+/** A step by its number, something needed with every step that takes it, and words wherever they stand, the best first. */
+export function findInGuide(g: Guide, query: string): GuideFind[] {
+  const words = fold(query).trim(), steps = g.parts.flatMap((p) => p.steps), out = new Map<string, GuideFind>()
+  const add = (f: GuideFind) => out.has(f.place) || out.set(f.place, f), ofStep = (step: Step, more: Partial<GuideFind> = {}) => add({ place: placeOf.step(step), step, ...more })
+  const no = STEP_NO.exec(words)?.[1]
+  if (no) steps.filter((s) => s.n === Number(no)).forEach((s) => ofStep(s))
+  if (STEP_WORD.test(words)) steps.forEach((s) => ofStep(s))
+  if (words.length < 2 || no) return [...out.values()]
+  const starts = (text: string) => fold(text).split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(words)) || (words.length > 3 && fold(text).includes(words))
+  const all = needsIn(g), wanted = all.filter((n) => starts(withoutMarks(n.text)))
+  g.needs.forEach((p, i) => {
+    const need = needsIn({ ...g, needs: [p] }).find((n) => wanted.some((w) => w.text === n.text))
+    if (need) add({ place: placeOf.needs(i), title: p.title, need })
+  })
+  for (const s of steps) {
+    const need = needsOf(s, all).find((n) => wanted.includes(n))
+    if (need) ofStep(s, { need })
+  }
+  for (const s of steps) if (starts(withoutMarks(s.title ?? ''))) ofStep(s)
+  if (words.length < 3) return [...out.values()]
+  for (const s of steps) {
+    const text = around(said(s.blocks), words)
+    if (text) ofStep(s, { text })
+  }
+  g.parts.forEach((p, i) => {
+    const text = around(said(p.before), words)
+    if (text || starts(withoutMarks(p.title ?? ''))) add({ place: placeOf.part(i), title: p.title, text })
+  })
+  return [...out.values()]
 }
 
 // ---------------------------------------------------------------- how long something takes
