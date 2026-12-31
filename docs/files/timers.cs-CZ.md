@@ -10,11 +10,11 @@ V [receptech a návodech](help:recipes) jsou časy jako „25 minut“ oranžov�
 - Běžící časovače jsou nad hledáním, ať jsi kdekoli
 - Malé tlačítko vpředu ho pozastaví a znovu spustí
 - Klepnutí na zbytek otevře okno. Oranžové čárky ukazují, kolik času zbývá
-- V okně ho spustíš a pozastavíš, křížek ho zastaví, „+1“ mu přidá minutu. Šipka nahoře okno zavře, časovač běží dál
+- V okně ho spustíš, pozastavíš, zastavíš nebo mu přidáš minutu. „Zpět“ okno zavře, na počítači šipka nahoře, a časovač běží dál
 - Název v okně vede zpátky na místo v receptu
 - Každý časovač se dá spustit, kolikrát chceš
 
-Když některý doběhne, zvoní a vyplní obrazovku oranžově. Křížek ho ukončí, kulatá šipka ho spustí od začátku, „+1“ ho prodlouží o minutu.
+Když některý doběhne, zvoní a vyplní obrazovku oranžově. „Hotovo“ ho ukončí, „Znovu“ ho spustí od začátku, „O 1 minutu víc“ ho prodlouží. Na počítači je to malé okno se symboly.
 
 ## Co nejde
 

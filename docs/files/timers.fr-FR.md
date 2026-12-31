@@ -10,11 +10,11 @@ Dans les [recettes et modes d’emploi](help:recipes), les durées comme « 25 m
 - Les minuteurs en cours sont au-dessus de la recherche, où que tu sois
 - Le petit bouton devant le met en pause et le reprend
 - Toucher le reste ouvre la fenêtre. Les traits orange montrent combien de temps il reste
-- Dans la fenêtre, tu le démarres et le mets en pause, le X l’arrête, « +1 » lui donne une minute de plus. La flèche en haut ferme la fenêtre, le minuteur continue
+- Dans la fenêtre, tu le démarres, le mets en pause, l’arrêtes ou lui donnes une minute de plus. « Retour » la ferme, sur l’ordinateur la flèche en haut, et le minuteur continue
 - Le nom dans la fenêtre ramène à l’endroit dans la recette
 - Chaque minuteur peut être démarré autant de fois que tu veux
 
-Quand un minuteur est fini, il sonne et remplit l’écran d’orange. Le X le termine, la flèche ronde le recommence, « +1 » le prolonge d’une minute.
+Quand un minuteur est fini, il sonne et remplit l’écran d’orange. « OK » le termine, « Encore » le recommence, « 1 minute de plus » le prolonge. Sur l’ordinateur, c’est une petite fenêtre avec des symboles pour cela.
 
 ## Ce qui ne marche pas
 

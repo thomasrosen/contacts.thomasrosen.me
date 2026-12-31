@@ -10,11 +10,11 @@ En [recetas e instrucciones](help:recipes), los tiempos como “25 minutos” so
 - Los temporizadores en marcha están encima de la búsqueda, estés donde estés
 - El botón pequeño de delante lo pausa y lo reanuda
 - Un toque en el resto abre la ventana. Las rayas naranjas muestran cuánto tiempo queda
-- En la ventana lo inicias y lo pausas, la X lo para, “+1” le da un minuto más. La flecha de arriba cierra la ventana, el temporizador sigue
+- En la ventana lo inicias, lo pausas, lo paras o le das un minuto más. “Atrás” la cierra, en el ordenador la flecha de arriba, y el temporizador sigue
 - El nombre en la ventana lleva de vuelta a su sitio en la receta
 - Cada temporizador se puede iniciar las veces que quieras
 
-Cuando uno termina, suena y llena la pantalla de naranja. La X lo termina, la flecha redonda lo empieza de nuevo, “+1” lo alarga un minuto.
+Cuando uno termina, suena y llena la pantalla de naranja. “Listo” lo termina, “Otra vez” lo empieza de nuevo, “1 minuto más” lo alarga. En el ordenador es una ventana pequeña con símbolos para eso.
 
 ## Qué no funciona
 

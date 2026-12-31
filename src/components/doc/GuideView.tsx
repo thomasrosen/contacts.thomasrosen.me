@@ -346,10 +346,10 @@ function takenBy(g: Guide) {
 
 /** The buttons of the cover: what one needs, and off to the first step. */
 function StartButtons({ guide, cards, onGo }: { guide: Guide; cards: Card[]; onGo: (place: string) => void }) {
-  const recipe = guide.kind === 'recipe', needs = cards.find((c) => c.kind === 'needs'), step = cards.find((c) => c.kind === 'step') ?? cards.find((c) => c.kind === 'words'), look = 'h-13 min-w-0 flex-1 gap-2 px-4 text-base font-medium @lg/guide:text-lg [&_svg]:size-5.5 [&_svg]:shrink-0'
+  const recipe = guide.kind === 'recipe', needs = cards.find((c) => c.kind === 'needs'), step = cards.find((c) => c.kind === 'step') ?? cards.find((c) => c.kind === 'words'), look = 'h-(--ctl) min-w-0 flex-1 gap-2 px-4 text-base font-medium @lg/guide:text-lg [&_svg]:size-5.5 [&_svg]:shrink-0'
   if (!needs && !step) return null
   return (
-    <div className="flex gap-3">
+    <div className="flex gap-2">
       {needs && (
         <GlassButton className={look} onClick={() => onGo(needs.place)}>
           <Checklist />
@@ -465,7 +465,7 @@ export function GuideView({ m, guide, side }: { m: Media; guide: Guide; /** in t
         ref={root}
         data-doc-text
         data-paged
-        className={cn('@container/guide absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [--guide-end:calc(var(--edge-b)+8.25rem)] [scrollbar-width:none]', text)}
+        className={cn('@container/guide absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [--guide-end:calc(var(--edge-b)+3.5rem+var(--ctl)+1.25rem)] [scrollbar-width:none]', text)}
         onScroll={(e) => {
           const { scrollLeft, clientWidth } = e.currentTarget, at = Math.round(scrollLeft / Math.max(1, clientWidth))
           if (e.target === e.currentTarget && at !== useGuideCard.getState().at) useGuideCard.setState({ at })
@@ -481,22 +481,22 @@ export function GuideView({ m, guide, side }: { m: Media; guide: Guide; /** in t
         })}
       </article>
       {/* above the search; the timers stand above them (Timers.tsx) */}
-      <div className="pointer-events-none absolute right-(--edge-r) bottom-[calc(var(--edge-b)+3.75rem)] left-(--edge-l) z-10 mx-auto max-w-2xl [&>*]:pointer-events-auto">
+      <div className="pointer-events-none absolute right-(--edge-r) bottom-[calc(var(--edge-b)+3.5rem)] left-(--edge-l) z-10 mx-auto max-w-2xl [&>*]:pointer-events-auto">
         {here.kind === 'cover' ? (
           buttons
         ) : (
           <div className="flex items-center gap-2 [&_svg]:size-6">
-            <GlassButton className="size-13" title={tr('common.back')} aria-label={tr('common.back')} onClick={() => step(-1)}>
+            <GlassButton className="size-(--ctl)" title={tr('common.back')} aria-label={tr('common.back')} onClick={() => step(-1)}>
               <ChevronLeft />
             </GlassButton>
             <span className="flex-1" />
             {needs && here.kind !== 'needs' && (
-              <GlassButton className="size-13" title={needsTitle} aria-label={needsTitle} onClick={() => go(find(needs.place))}>
+              <GlassButton className="size-(--ctl)" title={needsTitle} aria-label={needsTitle} onClick={() => go(find(needs.place))}>
                 <Checklist />
               </GlassButton>
             )}
             {at < cards.length - 1 && (
-              <GlassButton className="h-13 gap-1 pr-3.5 pl-5 text-base font-medium" onClick={() => step(1)}>
+              <GlassButton className="h-(--ctl) gap-1 pr-3.5 pl-5 text-base font-medium" onClick={() => step(1)}>
                 {tr('common.next')}
                 <ChevronRight />
               </GlassButton>
