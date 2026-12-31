@@ -105,7 +105,7 @@ export function DocumentPage({ m }: { m: Media }) {
       ) : paged ? (
         <GuideView key={m.id} m={m} guide={guide} />
       ) : (
-        <div data-doc-scroll className={cn('absolute inset-0 overflow-auto overscroll-contain', /* the bar for writing stands above the search */ writes ? 'pb-[calc(var(--edge-b)+8.5rem)]' : 'pb-[calc(var(--edge-b)+5rem)]', compact ? 'pt-[calc(var(--safe-t)+4rem)] pr-(--edge-r) pl-(--edge-l)' : 'pt-[calc(var(--edge-t)+4rem)] pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
+        <div data-doc-scroll className={cn('absolute inset-0 overscroll-contain', /* only these can be wider than the screen */ kind === 'table' || kind === 'pdf' ? 'overflow-auto' : 'overflow-y-auto', /* the bar for writing stands above the search */ writes ? 'pb-[calc(var(--edge-b)+8.5rem)]' : 'pb-[calc(var(--edge-b)+5rem)]', compact ? 'pt-[calc(var(--safe-t)+4rem)] pr-(--edge-r) pl-(--edge-l)' : 'pt-[calc(var(--edge-t)+4rem)] pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
           {guide && !m.deletedAt && <GuideSwitch m={m} kind={guide.kind} />}
           <Suspense fallback={<Loading />}>{kind === 'pdf' ? <PdfView key={m.id} m={m} /> : kind === 'table' ? <TableView key={m.id} m={m} /> : kind === 'text' ? read ? <GuideView key={m.id} m={m} guide={guide} /> : <TextView key={m.id} m={m} /> : kind === 'audio' ? <AudioView key={m.id} m={m} /> : <OtherFile m={m} />}</Suspense>
         </div>

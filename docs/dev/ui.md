@@ -78,6 +78,7 @@ Der Ladebildschirm steht in der `index.html` selbst (`scripts/boot.ts`, `src/spl
 - `rubber.ts` – wächst beim Drücken, kommt beim Ziehen ein kleines Stück mit, wird dabei breiter oder höher (nie schräg) und schwingt zurück.
 - `GlassButton` (auch als `render` eines Menüs) und `GlassGroup` (mehrere Knöpfe oder ein Feld) sind daraus gebaut und nehmen ihre Farben aus `.glass-float`. Andere Knöpfe gibt es in Leisten nicht. `tint` färbt sie: mit einem Namen, `#hex` oder `rgb()`. Was dahinter liegt, bleibt zu sehen, aber nur noch als hellere und dunklere Töne dieser Farbe, wie mit einer Ebene „Multiplizieren“. `tint.ts` rechnet dafür aus der Farbe die passenden Filter aus. Nicht mit `mix-blend-mode`, das ging zusammen mit `backdrop-filter` in Safari lange nicht ([176830](https://bugs.webkit.org/show_bug.cgi?id=176830)).
 - `GlassPane` in einem Element mit `glassMenu` ist jedes Menü und kleine Fenster (`ui/menu`, `ui/popover`, `ui/autocomplete`, `ui/combobox`). Darin gelten überall die dunklen Farben, auch `dark:`.
+- Die Schichten sind breiter als der Knopf (`--glass-reach`) und zählen beim Scrollen mit. Deshalb sperrt `overflow-y-auto` in `index.css` die Bewegung zur Seite; was in beide Richtungen scrollen soll, nimmt `overflow-auto`.
 - Kein Element um das Glas herum darf `opacity`, `filter`, `mask` oder `clip-path` haben, auch nicht beim Einblenden: Dann scheint nichts mehr durch.
 
 ## Kalender-Bausteine
