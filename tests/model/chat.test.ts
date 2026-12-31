@@ -86,7 +86,7 @@ describe('the server', () => {
   it('decides itself which model it is and how long it may answer', async () => {
     const fetch = anthropic(talking), run = vi.fn()
     expect(await (await ai(post({ ...talk, model: 'other', max_tokens: 1e9 }), at({ run }, 'key'))).text()).toBe('event: ping\n\n')
-    expect(JSON.parse(fetch.mock.calls[0][1].body as string)).toMatchObject({ model: 'claude-fable-5-2', stream: true, max_tokens: 32_000 })
+    expect(JSON.parse(fetch.mock.calls[0][1].body as string)).toMatchObject({ model: 'claude-sonnet-5-6', stream: true, max_tokens: 32_000 })
     // never through Cloudflare
     expect(run).not.toHaveBeenCalled()
   })
