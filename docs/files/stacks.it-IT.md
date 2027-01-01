@@ -1,25 +1,25 @@
 ---
-about: Come foto e file si impilano da soli, in base a cosa, come le pile ricevono il nome e come nasconderle.
-words: pila, pile, mucchio, gruppo, ordinare, viaggio, giorno, mese, anno, evento, tipo di file, categoria, collegato, raffica, simile, nascondere, galleria
+about: Come foto, file e tutto il resto della Griglia si impilano da soli, in base a cosa, come le pile ricevono il nome e come nasconderle.
+words: pila, pile, mucchio, gruppo, ordinare, viaggio, giorno, mese, anno, evento, tipo di file, tipo, categoria, collegato, raffica, simile, nascondere, galleria
 tools: get_stacks, get_stack, change_stack
 see: photos, documents, events
 ---
 # Pile
 
-Foto e file si impilano da soli. In loro non cambia nulla, e una pila non viene salvata da nessuna parte. Un clic la apre. In alto sono ampie: meno foto o file ci sono in una, più fini sono le successive. Indietro porta a quella più grande.
+Foto e file si impilano da soli, e nella [Griglia](help:views) anche tutto il resto: persone, organizzazioni, luoghi, eventi, attività, fatti, cose, ricette e note. In loro non cambia nulla, e una pila non viene salvata da nessuna parte. Un clic la apre. In alto sono ampie: meno cose ci sono in una, più fini sono le successive. Indietro porta a quella più grande.
 
 ## Impila per
 
-Sotto “Opzioni di visualizzazione” scegli in base a cosa si formano le pile, separatamente per foto e file:
+Sotto “Opzioni di visualizzazione” scegli in base a cosa si formano le pile, separatamente per “Foto” e Griglia:
 
 - **Data:** eventi con gli eventi al loro interno, viaggi (almeno 20 ore a più di 60 km da casa), giorni e le foto di una ricetta o di istruzioni.
-- **Tipo di file:** foto, video, schermate, PDF, tabelle, testi, audio e altri.
+- **Tipo di file,** nella Griglia **Tipo:** foto, video, schermate, PDF, tabelle, testi, audio e altri, nella Griglia anche persone, eventi e così via.
 - **Categorie:** una pila per ogni categoria, senza i colori.
 - **Ciò che sta insieme:** ciò che ha più in comune. Si confrontano titoli, categorie, luoghi, persone segnate, eventi e collegamenti.
 
-Per categorie e per ciò che sta insieme, qualcosa può stare in più pile. Nella Griglia tutti i tipi stanno insieme. Se è [raggruppata](help:views) per data o categoria, anche le pile si formano così. Ciò che sarebbe troppo affiancato sta in mesi e anni.
+Per categorie e per ciò che sta insieme, qualcosa può stare in più pile. Ciò che non ha data, come persone e luoghi, resta singolo quando si impila per data. Se la Griglia è raggruppata per data o categoria, anche le pile si formano così. Ciò che sarebbe troppo affiancato sta in mesi e anni.
 
-Eventi, ricette, tipi di file e categorie hanno una pila da 2 file in su, tutto il resto da 3.
+Eventi, ricette, tipi e categorie hanno una pila da 2 elementi in su, tutto il resto da 3.
 
 ## Nomi
 

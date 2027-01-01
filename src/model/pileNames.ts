@@ -59,7 +59,7 @@ function timeText(from: number, to: number) {
   return a.y === b.y ? `${MONTH_NAMES[a.m - 1]} – ${monthText(b.y, b.m)}` : `${monthText(a.y, a.m)} – ${monthText(b.y, b.m)}`
 }
 
-const TYPES: Record<PileType, string> = { image: tr('common.photos'), video: tr('documents.videos'), shot: tr('piles.screenshots'), pdf: 'PDFs', table: tr('documents.tables'), text: tr('documents.texts'), audio: tr('common.audio'), file: tr('documents.others') }
+const TYPES: Record<PileType, string> = { person: tr('common.persons'), org: tr('common.orgs'), place: tr('common.places'), event: tr('common.events'), task: tr('common.tasks'), fact: tr('common.facts'), topic: tr('common.things'), recipe: tr('views.recipes'), note: tr('common.notes'), image: tr('common.photos'), video: tr('documents.videos'), shot: tr('piles.screenshots'), pdf: 'PDFs', table: tr('documents.tables'), text: tr('documents.texts'), audio: tr('common.audio'), file: tr('documents.others') }
 
 /** So many names stand next to each other, and so long they may be. */
 const NAMES = 5, LONG = 60
@@ -102,7 +102,9 @@ function common(doc: Y.Doc, p: Pile, { sees = () => true, file }: Knows): Name[]
   if ([...out.keys()].some((id) => id.startsWith('town:'))) out.delete(labelId('city'))
   const names = [...out.values()].sort((a, b) => b.rank - a.rank)
   // several people by their first names
-  return names.length > 1 ? names.map((n) => (n.person ? { ...n, text: val(getThing(doc, n.person), 'givenName').trim() || n.text } : n)) : names
+  const short = names.length > 1 ? names.map((n) => (n.person ? { ...n, text: val(getThing(doc, n.person), 'givenName').trim() || n.text } : n)) : names
+  // a word of a title may be the first name of somebody in it
+  return short.filter((n, i) => !n.id.startsWith('word:') || !short.some((x, j) => j !== i && x.text === n.text))
 }
 /** As many as fit; a title stands alone, and words of a title only where nothing else is known. */
 function listed(names: Name[], most = NAMES): Name[] {
@@ -114,7 +116,7 @@ function listed(names: Name[], most = NAMES): Name[] {
 
 /** `sub`: what else is worth knowing, '' when there is nothing. */
 export function pileName(doc: Y.Doc, p: Pile, knows: Knows = {}): { title: string; sub: string } {
-  const kind = pileKind(p.id), of = pileOf(p.id), when = timeText(p.from, p.to)
+  const kind = pileKind(p.id), of = pileOf(p.id), when = p.to ? timeText(p.from, p.to) : ''
   if (kind === 'event') return { title: displayName(getThing(doc, of)), sub: when }
   if (kind === 'doc') return { title: p.name || tr('piles.guide'), sub: '' }
   if (kind === 'type') return { title: TYPES[of as PileType] ?? '', sub: '' }
@@ -123,7 +125,7 @@ export function pileName(doc: Y.Doc, p: Pile, knows: Knows = {}): { title: strin
   if (kind === 'year') return { title: of, sub: said }
   if (kind === 'month') return { title: monthText(...(of.split('-').map(Number) as [number, number])), sub: said }
   if (kind === 'trip') return { title: said || townAt(doc, p.at) || tr('piles.trip'), sub: when }
-  if (kind === 'match') return said ? { title: said, sub: when } : { title: when, sub: placeName(doc, p.at, knows) }
+  if (kind === 'match') return said ? { title: said, sub: when } : { title: when || placeName(doc, p.at, knows) || tr('filter.stack'), sub: when && placeName(doc, p.at, knows) }
   const [a, b] = [p.from, p.to].map(clockText), time = kind === 'day' ? when : a === b ? a : `${a}–${b}`, place = placeName(doc, p.at, knows)
   return said ? { title: said, sub: [time, names.some((n) => n.text === place) ? '' : place].filter(Boolean).join(' · ') } : { title: time, sub: place }
 }

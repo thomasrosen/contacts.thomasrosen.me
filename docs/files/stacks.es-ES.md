@@ -1,25 +1,25 @@
 ---
-about: Cómo se apilan solas las fotos y los archivos, por qué, cómo reciben su nombre las pilas y cómo ocultarlas.
-words: pila, pilas, montón, grupo, ordenar, viaje, día, mes, año, evento, tipo de archivo, categoría, relacionado, ráfaga, parecido, ocultar, galería
+about: Cómo se apilan solos las fotos, los archivos y todo lo demás de la Cuadrícula, por qué, cómo reciben su nombre las pilas y cómo ocultarlas.
+words: pila, pilas, montón, grupo, ordenar, viaje, día, mes, año, evento, tipo de archivo, tipo, categoría, relacionado, ráfaga, parecido, ocultar, galería
 tools: get_stacks, get_stack, change_stack
 see: photos, documents, events
 ---
 # Pilas
 
-Las fotos y los archivos se apilan solos. Eso no cambia nada en ellos, y una pila no se guarda en ningún sitio. Un clic la abre. Arriba son amplias: cuantas menos fotos o archivos hay en una, más finas son las siguientes. Atrás lleva a la mayor.
+Las fotos y los archivos se apilan solos, y en la [Cuadrícula](help:views) también todo lo demás: personas, organizaciones, lugares, eventos, tareas, hechos, cosas, recetas y notas. Eso no cambia nada en ellos, y una pila no se guarda en ningún sitio. Un clic la abre. Arriba son amplias: cuanto menos hay en una, más finas son las siguientes. Atrás lleva a la mayor.
 
 ## Apilar por
 
-En “Visualización” eliges según qué se forman las pilas, por separado para fotos y archivos:
+En “Visualización” eliges según qué se forman las pilas, por separado para “Fotos” y la Cuadrícula:
 
 - **Fecha:** eventos con los eventos que contienen, viajes (al menos 20 horas a más de 60 km de casa), días y las fotos de una receta o unas instrucciones.
-- **Tipo de archivo:** fotos, vídeos, capturas de pantalla, PDF, tablas, textos, audio y otros.
+- **Tipo de archivo,** en la Cuadrícula **Tipo:** fotos, vídeos, capturas de pantalla, PDF, tablas, textos, audio y otros, en la Cuadrícula también personas, eventos, etc.
 - **Categorías:** una pila por categoría, sin los colores.
 - **Relación:** lo que más tiene en común. Se comparan títulos, categorías, lugares, personas marcadas, eventos y vínculos.
 
-Por categorías y por relación, algo puede estar en varias pilas. En la Cuadrícula están juntos todos los tipos. Si está [agrupada](help:views) por fecha o categoría, las pilas también se forman así. Lo que sería demasiado en paralelo está en meses y años.
+Por categorías y por relación, algo puede estar en varias pilas. Lo que no tiene fecha, como personas y lugares, queda suelto al apilar por fecha. Si la Cuadrícula está agrupada por fecha o categoría, las pilas también se forman así. Lo que sería demasiado en paralelo está en meses y años.
 
-Eventos, recetas, tipos de archivo y categorías tienen pila a partir de 2 archivos, todo lo demás a partir de 3.
+Eventos, recetas, tipos y categorías tienen pila a partir de 2 elementos, todo lo demás a partir de 3.
 
 ## Nombres
 

@@ -1,7 +1,7 @@
 import { inArea, kmBetween, type Area } from './eventTime'
 import type { LngLat } from './geoData'
 import { addCells, addPlaces, clusters, WIDE, wide, worthOf, type Cluster } from './pileMatch'
-import { aboutOf, countsOf, mainSpot, Names, unitsOf, type About, type Counts, type PileType, type Taken, type Unit } from './pileUnits'
+import { aboutOf, countsOf, mainSpot, Names, THINGS, unitsOf, type About, type Counts, type PileType, type Taken, type Unit } from './pileUnits'
 
 /*
  * Stacks in stacks: the whole gallery is the biggest one, in it lie smaller and smaller ones. All of it
@@ -30,8 +30,8 @@ export type { PileType, Taken } from './pileUnits'
 /** What the stacks are made by. */
 export const PILES_BY = ['date', 'type', 'labels', 'match'] as const
 export type PilesBy = (typeof PILES_BY)[number]
-/** Which stacks: of the gallery, or of all files. */
-export type Scope = { files: boolean; by: PilesBy }
+/** Which stacks: of the gallery, of all files, or of everything there is (`all`). */
+export type Scope = { files: boolean; all?: boolean; by: PilesBy }
 
 export type PileKind = 'event' | 'doc' | 'trip' | 'day' | 'part' | 'bit' | 'month' | 'year' | 'type' | 'label' | 'match'
 /**
@@ -41,7 +41,7 @@ export type PileKind = 'event' | 'doc' | 'trip' | 'day' | 'part' | 'bit' | 'mont
  */
 export type Pile = {
   id: string
-  /** when its photos were taken */
+  /** when its photos were taken; 0: nothing in it has a date */
   from: number
   to: number
   /** where most of them were taken */
@@ -58,13 +58,13 @@ export type Pile = {
 const own = (id: string) => id.slice(id.lastIndexOf('/') + 1)
 export const pileKind = (id: string) => own(id).split(':', 1)[0] as PileKind
 export const pileOf = (id: string) => own(id).slice(own(id).indexOf(':') + 1)
-const SCOPE = /^([fp])\.(date|type|labels|match)\//
+const SCOPE = /^([efp])\.(date|type|labels|match)\//
 /** Which stacks one belongs to. */
 export function scopeOf(id: string): Scope {
   const [, where, by] = SCOPE.exec(id) ?? []
-  return { files: where === 'f', by: (by as PilesBy) ?? 'date' }
+  return { files: where === 'f' || where === 'e', ...(where === 'e' ? { all: true } : {}), by: (by as PilesBy) ?? 'date' }
 }
-export const scopeKey = ({ files, by }: Scope) => (!files && by === 'date' ? '' : `${files ? 'f' : 'p'}.${by}/`)
+export const scopeKey = ({ files, all, by }: Scope) => (!files && by === 'date' ? '' : `${all ? 'e' : files ? 'f' : 'p'}.${by}/`)
 /** Somebody said so, by hand or by what they made. */
 const SAID: PileKind[] = ['event', 'doc', 'type', 'label'], NAMED: PileKind[] = [...SAID, 'match']
 /** So many have to lie in it. */
@@ -89,6 +89,8 @@ const HOME_DAYS = 5
 
 type Node = { id: string; name?: string; units: Unit[]; nodes: Node[]; /** the same photo may lie in the one next to it too */ shared?: true }
 
+/** A recipe is a file like any other, all others are told with the question (pileThings.ts). */
+const isThing = (u: Unit) => u.type !== 'recipe' && THINGS.includes(u.type)
 /** The first that is not before this time. */
 function firstAt(units: Unit[], at: number) {
   let lo = 0, hi = units.length
@@ -123,7 +125,8 @@ function putEvents(root: Node, events: Span[]): Map<Unit, Node> {
     if (long(e) <= LONGEST)
       for (let i = firstAt(units, e.from!); i < units.length && units[i].at <= e.to!; i++) {
         const u = units[i]
-        if (u.day && (u.spot && e.area ? inArea(e.area, u.spot) : !e.rough)) mine.add(u)
+        // what else there is belongs to an event only when somebody said so
+        if (u.day && !isThing(u) && (u.spot && e.area ? inArea(e.area, u.spot) : !e.rough)) mine.add(u)
       }
     if (mine.size || above.has(e.id)) all.set(e.id, { e, units: mine, node: { id: `event:${e.id}`, units: [], nodes: [] } })
   }
@@ -263,7 +266,15 @@ function putDays(n: Node) {
   n.nodes.forEach((x) => putDays(x))
   // the photos of a guide belong together whenever they were taken
   if (n.id.startsWith('doc:')) return
-  const days = split(n.units.filter((u) => u.day).sort((a, b) => a.at - b.at), (a, b) => b.at - a.at > NIGHT), rest = n.units.filter((u) => !u.day)
+  // the event itself and its tasks lie beside its photos, in none of their days
+  const beside = n.id.startsWith('event:') ? n.units.filter(isThing) : [], own = beside.length ? n.units.filter((u) => !isThing(u)) : n.units
+  const days = split(own.filter((u) => u.day).sort((a, b) => a.at - b.at), (a, b) => b.at - a.at > NIGHT), rest = [...beside, ...own.filter((u) => !u.day)]
+  if (beside.length && days.length === 1 && rest.length === beside.length && !n.nodes.length) {
+    const { units, nodes } = parts(days[0])
+    n.units = [...beside, ...units]
+    n.nodes = nodes
+    return
+  }
   for (const d of days) {
     if (d.length < 3) rest.push(...d)
     else n.nodes.push({ ...parts(d), id: auto('day', d).id })
@@ -282,7 +293,9 @@ function add<K, T>(to: Map<K, T[]>, key: K, x: T) {
 const ROOM = 24
 function putMonths(root: Node) {
   type Entry = { unit?: Unit; node?: Node; at: number; day: boolean }
-  const entries: Entry[] = [...root.units.map((unit) => ({ unit, at: unit.at, day: unit.day })), ...root.nodes.map((node) => ({ node, at: inside(node).reduce((t, u) => Math.max(t, u.at), 0), day: true }))]
+  // what has no date lies beside them
+  const beside = root.units.filter((u) => u.dateless)
+  const entries: Entry[] = [...root.units.filter((u) => !u.dateless).map((unit) => ({ unit, at: unit.at, day: unit.day })), ...root.nodes.map((node) => ({ node, at: inside(node).reduce((t, u) => (u.dateless ? t : Math.max(t, u.at)), 0), day: true }))]
   if (entries.length <= ROOM) return
   const put = (list: Entry[], id: string): Node => ({ id, units: list.flatMap((e) => e.unit ?? []), nodes: list.flatMap((e) => e.node ?? []) })
   const group = (list: Entry[], key: (e: Entry) => string) => {
@@ -290,8 +303,10 @@ function putMonths(root: Node) {
     for (const e of list) add(by, key(e), e)
     return [...by]
   }
-  const newest = new Date(entries.reduce((t, e) => (e.day ? Math.max(t, e.at) : t), 0)).getFullYear()
-  root.units = []
+  // the newest year is that of the photos: an event or a task can lie years ahead
+  const newestOf = (list: Entry[]) => list.reduce((t, e) => (e.day ? Math.max(t, e.at) : t), 0), taken = entries.filter((e) => (e.unit ? [e.unit] : inside(e.node!)).some((u) => !isThing(u)))
+  const newest = new Date(newestOf(taken) || newestOf(entries)).getFullYear()
+  root.units = beside
   root.nodes = []
   for (const [year, all] of group(entries, (e) => String(new Date(e.at).getFullYear()))) {
     // only the year of the others is known
@@ -317,7 +332,7 @@ function byDate(units: Unit[], { events, guides, home }: Told, more: Node[] = []
   putMonths(root)
   return root
 }
-const TYPES: PileType[] = ['image', 'video', 'shot', 'pdf', 'table', 'text', 'audio', 'file']
+const TYPES: PileType[] = [...THINGS, 'image', 'video', 'shot', 'pdf', 'table', 'text', 'audio', 'file']
 const byType = (units: Unit[], told: Told): Node => ({ id: '', units: [], nodes: TYPES.map((type) => ({ ...byDate(units.filter((u) => u.type === type), told), id: `type:${type}` })).filter((n) => inside(n).length) })
 function byLabel(units: Unit[], names: Names, told: Told): Node {
   const by = new Map<number, Unit[]>(), rest: Unit[] = []
@@ -359,7 +374,7 @@ function byMatch(all: Unit[], names: Names, told: Told): Node {
 }
 
 /** `better`: which of two photos lies on top, as for `sort`. */
-export function pilesOf({ photos, series, events, guides, places = [], better, files = false, by = 'date' }: { photos: Taken[]; series: string[][]; events: Span[]; guides: GuidePhotos[]; /** those of the address book */ places?: [id: string, at: LngLat][]; better: (a: string, b: string) => number } & Partial<Scope>): (string | Pile)[] {
+export function pilesOf({ photos, series, events, guides, places = [], better, files = false, all: every = false, by = 'date' }: { photos: Taken[]; series: string[][]; events: Span[]; guides: GuidePhotos[]; /** those of the address book */ places?: [id: string, at: LngLat][]; better: (a: string, b: string) => number } & Partial<Scope>): (string | Pile)[] {
   const names = new Names(), units = unitsOf(photos, series, names), told: Told = { events, guides, places, home: homes(units) }
   const root = by === 'type' ? byType(units, told) : by === 'labels' ? byLabel(units, names, told) : by === 'match' ? byMatch(units, names, told) : byDate(units, told)
 
@@ -387,16 +402,16 @@ export function pilesOf({ photos, series, events, guides, places = [], better, f
     return { units, piles }
   }
   const order = (units: Unit[], piles: Pile[]) => {
-    const loose = units.map((u) => ({ at: u.at, day: u.day, x: u.ids as (string | Pile)[] })), dated = piles.filter((p) => !isTopic(p)).map((p) => ({ at: p.to, day: true, x: [p] as (string | Pile)[] }))
+    const loose = units.map((u) => ({ at: u.dateless ? 0 : u.at, day: u.day, x: u.ids as (string | Pile)[] })), dated = piles.filter((p) => !isTopic(p)).map((p) => ({ at: p.to, day: true, x: [p] as (string | Pile)[] }))
     // what is not by date stands first, the biggest first
     return [...piles.filter(isTopic), ...[...loose, ...dated].sort((a, b) => Number(b.day) - Number(a.day) || b.at - a.at).flatMap((e) => e.x)]
   }
   function make({ id, name, all, about, at }: { id: string; name?: string; all: Unit[]; about: About; at?: LngLat }, units: Unit[], piles: Pile[], only?: Pile): Pile {
-    const dated = all.filter((u) => u.day), times = (dated.length ? dated : all).map((u) => u.at)
+    const dated = all.filter((u) => u.day), times = (dated.length ? dated : all.filter((u) => !u.dateless)).map((u) => u.at)
     return {
       id,
-      from: times.reduce((a, b) => Math.min(a, b)),
-      to: times.reduce((a, b) => Math.max(a, b)),
+      from: times.length ? times.reduce((a, b) => Math.min(a, b)) : 0,
+      to: times.length ? times.reduce((a, b) => Math.max(a, b)) : 0,
       at,
       ...(name ? { name } : {}),
       ...(about.length ? { about } : {}),
@@ -404,14 +419,18 @@ export function pilesOf({ photos, series, events, guides, places = [], better, f
       items: only?.items ?? order(units, piles),
     }
   }
-  const all = lay(root, countsOf(units), scopeKey({ files, by }))
+  const all = lay(root, countsOf(units), scopeKey({ files, all: every, by }))
   return order(all.units, all.piles)
 }
 /** Not one after the other in time. */
-const isTopic = (p: Pile) => ['type', 'label', 'match'].includes(pileKind(p.id))
+export const isTopic = (p: Pile) => ['type', 'label', 'match'].includes(pileKind(p.id))
 
+/** What is in a pile is asked for again and again. */
+const flats = new WeakMap<Pile, string[]>()
 /** All photos in it, each once. */
 export const flat = (items: (string | Pile)[]): string[] => {
+  const [only] = items, pile = items.length === 1 && typeof only !== 'string' ? only : undefined, known = pile && flats.get(pile)
+  if (known) return known
   const out = new Set<string>()
   const walk = (list: (string | Pile)[]) => {
     for (const x of list) {
@@ -420,7 +439,9 @@ export const flat = (items: (string | Pile)[]): string[] => {
     }
   }
   walk(items)
-  return [...out]
+  const all = [...out]
+  if (pile) flats.set(pile, all)
+  return all
 }
 /**
  * The one with this id; when its oldest photo is not that any more, the one of the same kind that has it, else the smallest.

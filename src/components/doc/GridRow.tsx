@@ -11,7 +11,7 @@ import { faceLine, faceOf, type Face } from '../EntryFace'
 import { noCallout, PersonContextMenu } from '../PersonActions'
 import { UploadRing } from '../photo/Steps'
 import { pickAll } from '../picks'
-import type { Tile } from './gridParts'
+import { isFile, picksOf, type Tile } from './gridParts'
 
 /** How high a line of the list is, in px. */
 export const ROW = 54
@@ -38,12 +38,6 @@ function Row({ face: { icon, title, about, when, what }, line, open, end, classN
 /** Something of the grid as a line of a list. `name`: that of the stack it lies on top of; `signs`: the areas a file is in. */
 export function GridRow({ x, open, onOpen, name, signs }: { x: Tile; open: boolean; onOpen: (e: { metaKey: boolean; ctrlKey: boolean; currentTarget: HTMLElement }) => void; name?: { title: string; sub: string }; signs?: string[] }) {
   const { doc } = useApp(), face = faceOf(doc, x, open)
-  if (x.part === 'person' || x.part === 'org')
-    return (
-      <PersonContextMenu ids={[x.id]} render={<Row face={face} line={faceLine(x, face)} open={open} data-pick={x.id} className={noCallout} onClick={onOpen} />}>
-        {undefined}
-      </PersonContextMenu>
-    )
   if (x.heap && name) {
     const n = x.heap.list.length
     const icon = (
@@ -52,9 +46,15 @@ export function GridRow({ x, open, onOpen, name, signs }: { x: Tile; open: boole
         <span className="relative block">{face.icon}</span>
       </span>
     )
-    return <Row {...pickAll(x.heap.list.map((m) => filePick(m.id)))} data-pile={x.heap.pile.id} face={{ icon, title: name.title, about: '', when: name.sub, what: tr('documents.stack-n', { n }) }} line={name.sub} onClick={onOpen} end={<><span className="text-sm text-muted-foreground tabular-nums @min-[44rem]/grid:hidden">{number(n)}</span><ChevronRight className="size-4 text-muted-foreground" /></>} />
+    return <Row {...pickAll(picksOf(x))} data-pile={x.heap.pile.id} face={{ icon, title: name.title, about: '', when: name.sub, what: tr('everything.stack-n', { n }) }} line={name.sub} onClick={onOpen} end={<><span className="text-sm text-muted-foreground tabular-nums @min-[44rem]/grid:hidden">{number(n)}</span><ChevronRight className="size-4 text-muted-foreground" /></>} />
   }
-  const m = x.part === 'file' || x.part === 'recipe' || x.part === 'note' ? mediaOf(x.id) : undefined
+  if (x.part === 'person' || x.part === 'org')
+    return (
+      <PersonContextMenu ids={[x.id]} render={<Row face={face} line={faceLine(x, face)} open={open} data-pick={x.id} className={noCallout} onClick={onOpen} />}>
+        {undefined}
+      </PersonContextMenu>
+    )
+  const m = isFile(x) ? mediaOf(x.id) : undefined
   return (
     <Row
       // a picture flies out of its place in the line and back

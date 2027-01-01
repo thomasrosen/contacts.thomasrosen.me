@@ -1,25 +1,25 @@
 ---
-about: Comment photos et fichiers s’empilent tout seuls, d’après quoi, comment les piles reçoivent leur nom et comment les masquer.
-words: pile, piles, tas, groupe, trier, voyage, jour, mois, année, événement, type de fichier, catégorie, associé, rafale, semblable, masquer, galerie
+about: Comment photos, fichiers et tout le reste de la Grille s’empilent tout seuls, d’après quoi, comment les piles reçoivent leur nom et comment les masquer.
+words: pile, piles, tas, groupe, trier, voyage, jour, mois, année, événement, type de fichier, type, catégorie, associé, rafale, semblable, masquer, galerie
 tools: get_stacks, get_stack, change_stack
 see: photos, documents, events
 ---
 # Piles
 
-Photos et fichiers s’empilent tout seuls. Cela n’y change rien, et une pile n’est enregistrée nulle part. Un clic l’ouvre. En haut, elles sont larges : moins il y a de photos ou de fichiers dans une pile, plus les suivantes sont fines. Retour mène à la plus grande.
+Photos et fichiers s’empilent tout seuls, et dans la [Grille](help:views) tout le reste aussi : personnes, organisations, lieux, événements, tâches, faits, choses, recettes et notes. Cela n’y change rien, et une pile n’est enregistrée nulle part. Un clic l’ouvre. En haut, elles sont larges : moins il y a dans une pile, plus les suivantes sont fines. Retour mène à la plus grande.
 
 ## Empiler par
 
-Sous « Options d’affichage », tu choisis d’après quoi se font les piles, séparément pour photos et fichiers :
+Sous « Options d’affichage », tu choisis d’après quoi se font les piles, séparément pour « Photos » et la Grille :
 
 - **Date :** événements avec ceux qu’ils contiennent, voyages (au moins 20 heures à plus de 60 km de la maison), jours et les photos d’une recette ou d’un mode d’emploi.
-- **Type de fichier :** photos, vidéos, captures d’écran, PDF, tableaux, textes, audio et autres.
+- **Type de fichier,** dans la Grille **Type :** photos, vidéos, captures d’écran, PDF, tableaux, textes, audio et autres, dans la Grille aussi personnes, événements, etc.
 - **Catégories :** une pile par catégorie, sans les couleurs.
 - **Ce qui va ensemble :** ce qui a le plus en commun. Sont comparés titres, catégories, lieux, personnes marquées, événements et liens.
 
-Par catégories et par ce qui va ensemble, une chose peut être sur plusieurs piles. Dans la Grille, tous les types sont ensemble. Si elle est [regroupée](help:views) par date ou catégorie, les piles se font aussi ainsi. Ce qui serait trop côte à côte se trouve dans des mois et des années.
+Par catégories et par ce qui va ensemble, une chose peut être sur plusieurs piles. Ce qui n’a pas de date, comme personnes et lieux, reste seul quand on empile par date. Si la Grille est regroupée par date ou catégorie, les piles se font aussi ainsi. Ce qui serait trop côte à côte se trouve dans des mois et des années.
 
-Événements, recettes, types de fichier et catégories ont une pile dès 2 fichiers, tout le reste dès 3.
+Événements, recettes, types et catégories ont une pile dès 2 éléments, tout le reste dès 3.
 
 ## Noms
 

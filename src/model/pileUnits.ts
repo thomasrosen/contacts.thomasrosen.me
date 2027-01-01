@@ -18,12 +18,14 @@ import { fold } from './text'
  */
 
 /** As what files are told apart: `docKind`, and screenshots, which are no photos. */
-export type PileType = DocKind | 'shot'
-/** What is known of a photo or file. `day`: the day it was taken is known. */
-export type Taken = { id: string; at: number; day: boolean; spot?: LngLat; type?: PileType; tags?: string[]; /** what somebody called it; the name of a file says nothing */ title?: string }
+export type PileType = DocKind | 'shot' | 'person' | 'org' | 'place' | 'event' | 'task' | 'fact' | 'topic' | 'recipe' | 'note'
+/** What is no file, or a file with an entry of its own. */
+export const THINGS: PileType[] = ['person', 'org', 'place', 'event', 'task', 'fact', 'topic', 'recipe', 'note']
+/** What is known of a photo or file, or of something else (pileThings.ts). `day`: the day it was taken is known. */
+export type Taken = { id: string; at: number; day: boolean; /** it has no date at all */ dateless?: boolean; spot?: LngLat; type?: PileType; tags?: string[]; /** what somebody called it; the name of a file says nothing */ title?: string }
 
 /** Photos that are nearly the same, or a single one. The first one's time counts. `tags`: as numbers (`Names`). */
-export type Unit = { ids: string[]; at: number; day: boolean; spot?: LngLat; type: PileType; tags: number[]; title: string }
+export type Unit = { ids: string[]; at: number; day: boolean; dateless?: boolean; spot?: LngLat; type: PileType; tags: number[]; title: string }
 /** Each tag has a number: there are many more photos than tags. */
 export class Names {
   readonly all: string[] = []
@@ -61,7 +63,7 @@ export function unitsOf(photos: Taken[], series: string[][], names: Names): Unit
       tags.add(names.of(`title:${stem(p.title)}`, `title:${fold(stem(p.title))}`))
       for (const w of wordsIn(p.title)) tags.add(names.of(`word:${w}`, `word:${fold(w)}`))
     }
-    out.push({ ids: all.map((p) => p.id), at: all[0].at, day: all[0].day, spot: all.find((p) => p.spot)?.spot, type: all[0].type ?? 'image', tags: [...tags], title: all.find((p) => p.title)?.title ?? '' })
+    out.push({ ids: all.map((p) => p.id), at: all[0].at, day: all[0].day, ...(all[0].dateless ? { dateless: true } : {}), spot: all.find((p) => p.spot)?.spot, type: all[0].type ?? 'image', tags: [...tags], title: all.find((p) => p.title)?.title ?? '' })
   }
   for (const s of series) {
     const all = s.flatMap((id) => (used.has(id) ? [] : (by.get(id) ?? [])))

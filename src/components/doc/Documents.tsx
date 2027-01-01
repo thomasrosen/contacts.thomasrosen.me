@@ -18,10 +18,9 @@ import { partsText, placeTitle } from '@/model/places'
 import { dayText } from '@/i18n/when'
 import { PART_NAMES, useFiles, useParts } from '../everything'
 import { hasPicture, type DocKind, type Media } from '@/model/media'
-import type { Shown } from '@/model/mediaMany'
 import { mediaOf } from '@/model/mediaStore'
 import { filePick } from '@/model/picks'
-import type { Heap } from '@/model/piles'
+import { scopeOf, type Heap } from '@/model/piles'
 import { GRID_GROUPS, GRID_SORTS, type GridGroup, type GridSort } from '@/model/gridOrder'
 import { searchTexts, textNow } from '@/model/mediaText'
 import { forgetScroll, useKeptScroll, useUi } from '@/state/ui'
@@ -43,7 +42,7 @@ import { FactSheet } from '../facts/FactSheet'
 import { noCallout, PersonContextMenu } from '../PersonActions'
 import { pickAll, useAllPicks } from '../picks'
 import { GridRow, ROW } from './GridRow'
-import { useGridParts, type GridPart, type Tile } from './gridParts'
+import { isFile, picksOf, useGridParts, type GridPart, type Tile } from './gridParts'
 import { EventTile, FactTile, FileTile, PersonTile, PlaceTile, TaskTile, TileDefs, TopicTile } from './FileTile'
 
 const KINDS: { kind: DocKind; label: string }[] = [
@@ -93,19 +92,19 @@ export function Documents() {
 }
 /** Every note, also those on something. */
 export const Notes = () => <Files pile="" sheets />
-const FILES = new Set<Part>(['recipe', 'note', 'file'])
 /** `pile`: the stack that is open, '' for everything; `sheets`: the notes, not the files. */
 function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
   const { doc, user, filter, view } = useApp()
   const hidden = useUi((u) => u.docsHidden), signs = useFileSigns()
   const trash = view === 'trash'
-  // everything else there is: not among the notes, and not in a stack of files
-  const whole = !sheets && !pile, out = useUi((u) => u.partsHidden), folded = useUi((u) => u.partsFolded)
+  // everything else there is, also on a stack (`wide`): not among the notes, and not in a stack of files
+  const whole = !sheets && !pile, wide = whole || (!!pile && !!scopeOf(pile).all), out = useUi((u) => u.partsHidden), folded = useUi((u) => u.partsFolded)
   const { select, clickThing, selection } = useApp(), [fact, setFact] = useState('')
-  const { all, list, counts, fileKind, inside, loading } = useFiles({ pile, sheets, whole })
+  const { all, list, counts, fileKind, inside, loading } = useFiles({ pile, sheets, whole: wide })
   // a picture or words that are looked for have an order of their own, or few results
-  const stacked = useStacked(true)[0] && !sheets && !trash && !pictureIn(filter), parts = useParts(whole)
-  const { shown, names, wait } = useGridParts({ whole, pile, stacked, trash, list, parts, out, fileKind })
+  const stacked = useStacked(true)[0] && !sheets && !trash && !pictureIn(filter), there = useParts(wide)
+  const parts = useMemo(() => (pile && wide ? new Map([...there].map(([part, list]) => [part, list.filter((x) => inside?.has(x.id))])) : there), [there, pile, wide, inside])
+  const { shown, names, wait } = useGridParts({ whole: wide, pile, stacked, trash, list, parts, out, fileKind })
   const busy = !sheets && (loading || wait || (!!pile && !inside))
   const pictures = useMemo(() => list.filter((m) => !('mime' in m) || hasPicture(m as Media)).map((m) => m.id), [list])
   const things = filter.tokens.filter((t) => t.k === 'thing').map((t) => t.id)
@@ -135,7 +134,7 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
   useEffect(() => rows.measure(), [rows, high, lines])
   useKeptScroll(box, sheets ? 'noteScroll' : 'docScroll', pile)
   // all of it can be chosen, also what is scrolled out of sight; nothing in the trash
-  useAllPicks(box, () => (trash ? [] : lines.flatMap((l) => ('head' in l ? [] : l.tiles)).flatMap((x) => (FILES.has(x.part) ? (x.heap?.list.map((m) => m.id) ?? [x.id]).map(filePick) : [x.id]))))
+  useAllPicks(box, () => (trash ? [] : lines.flatMap((l) => ('head' in l ? [] : l.tiles)).flatMap((x) => picksOf(x))))
   // a picture that was paged to flies back to its own place
   const look = useRef({ lines, rows })
   useEffect(() => {
@@ -144,18 +143,18 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
   useEffect(() => {
     setReveal((id) => {
       if (tileOf(id)) return
-      const { lines, rows } = look.current, i = lines.findIndex((l) => 'tiles' in l && l.tiles.some((x) => x.part === 'file' && (x.heap?.list.some((m) => m.id === id) ?? x.id === id)))
+      const { lines, rows } = look.current, i = lines.findIndex((l) => 'tiles' in l && l.tiles.some((x) => (x.heap?.list ?? [x]).some((e) => isFile(e) && e.id === id)))
       if (i >= 0) rows.scrollToIndex(i, { align: 'center' })
     })
     return () => setReveal(null)
   }, [])
   /** It is what the panel next to the grid shows. */
-  const isOpen = (x: Tile) => (x.part === 'person' || x.part === 'org' ? selection.kind === 'things' && selection.ids.includes(x.id) : (x.part === 'place' || x.part === 'event' || x.part === 'task' || x.part === 'topic') && selection.kind === x.part && selection.id === x.id)
+  const isOpen = (x: Tile) => !x.heap && (x.part === 'person' || x.part === 'org' ? selection.kind === 'things' && selection.ids.includes(x.id) : (x.part === 'place' || x.part === 'event' || x.part === 'task' || x.part === 'topic') && selection.kind === x.part && selection.id === x.id)
   const openIt = (x: Tile, e: { metaKey: boolean; ctrlKey: boolean; currentTarget: HTMLElement }) => {
+    if (x.heap) return openStack(filter, x.heap.pile.id)
     if (x.part === 'person' || x.part === 'org') return clickThing(x.id, e.metaKey || e.ctrlKey)
     if (x.part === 'place' || x.part === 'event' || x.part === 'task' || x.part === 'topic') return select({ kind: x.part, id: x.id })
     if (x.part === 'fact') return setFact(x.id)
-    if (x.heap) return openStack(filter, x.heap.pile.id)
     const m = mediaOf(x.id)
     if (!m) return
     if (hasPicture(m)) showPhoto(m.id, { list: pictures, from: e.currentTarget.querySelector<HTMLElement>('[data-media]') ?? undefined })
@@ -194,8 +193,8 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
         <div className="mx-auto max-w-[90rem] px-1">
           {/* stays while the tiles scroll below it (counted from the padding above); next to the first heading if there is one */}
           <div className={cn('pointer-events-none sticky -top-2 z-10 -mt-2 -mr-1 flex h-(--ctl) items-center justify-end gap-2 [&>*]:pointer-events-auto', !(lines[0] && 'head' in lines[0]) && 'mb-5')} style={lines[0] && 'head' in lines[0] ? { marginBottom: `calc(var(--ctl) / -2 - ${HEAD - 28}px)` } : undefined}>
-            <KindFilter parts={whole ? new Map(PARTS.map((p) => [p, parts.get(p)?.length ?? 0])) : undefined} files={!sheets && (whole || counts.size + hidden.length > 1) ? counts : undefined} />
-            <KindOptions grid help={whole ? 'views' : 'documents'} groups={whole} stacks={!sheets && !trash && !pictureIn(filter)} />
+            <KindFilter parts={wide ? new Map(PARTS.map((p) => [p, parts.get(p)?.length ?? 0])) : undefined} files={!sheets && (wide || counts.size + hidden.length > 1) ? counts : undefined} />
+            <KindOptions grid help={wide ? 'views' : 'documents'} groups={whole} stacks={!sheets && !trash && !pictureIn(filter)} />
           </div>
           <div ref={grid} className="group/grid @container/grid relative" data-dense={dense || undefined} style={{ height: rows.getTotalSize() }}>
             {rows.getVirtualItems().map((row) => {
@@ -216,7 +215,7 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
                   </button>
                 )
               if (asList) {
-                const [x] = line.tiles, m = FILES.has(x.part) ? mediaOf(x.id) : undefined
+                const [x] = line.tiles, m = isFile(x) ? mediaOf(x.id) : undefined
                 return (
                   <div key={`${x.part}:${x.heap?.pile.id ?? x.id}:${row.index}`} className="absolute inset-x-0 top-0" style={{ transform: `translateY(${row.start}px)`, height: ROW }}>
                     <GridRow x={x} open={isOpen(x)} onOpen={(e) => openIt(x, e)} name={x.heap && names.get(x.heap.pile.id)} signs={m && signs?.(m)} />
@@ -226,6 +225,7 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
               return (
                 <div key={row.key} className="absolute inset-x-0 top-0 grid" style={{ transform: `translateY(${row.start}px)`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, columnGap: gap }}>
                   {line.tiles.map((x) => {
+                    if (x.heap) return <Stack key={x.heap.pile.id} x={x} heap={x.heap} side={side} name={names.get(x.heap.pile.id)!} />
                     if (x.part === 'person' || x.part === 'org') {
                       return (
                         <PersonContextMenu key={x.id} ids={[x.id]} render={<button data-pick={x.id} className={cn(tileClass, noCallout)} onClick={(e) => openIt(x, e)} />}>
@@ -242,10 +242,9 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
                       const about = [...new Set(idsIn(x.fact))].map((id) => displayName(getThing(doc, id))).filter(Boolean)
                       return <ThingButton key={x.id} pick={x.id} tile={<FactTile fact={x.fact} />} name={about.slice(0, 2).join(', ') || tr('common.fact')} facts={[dayText(x.fact.at)]} onClick={(e) => openIt(x, e)} />
                     }
-                    const m = mediaOf(x.id), { heap } = x
+                    const m = mediaOf(x.id)
                     // its entry comes in a moment
                     if (!m) return <span key={x.id} className="m-[4%] aspect-square rounded-md bg-foreground/[0.06]" />
-                    if (heap) return <FileStack key={heap.pile.id} m={m} heap={heap} name={names.get(heap.pile.id)!} />
                     return (
                       <button key={m.id} data-pick={m.deletedAt ? undefined : filePick(m.id)} className={tileClass} onClick={(e) => openIt(x, e)}>
                         <span className="relative block">
@@ -412,29 +411,35 @@ function openStack(filter: Filter, id: string) {
   useUi.getState().go({ view: 'documents', filter: inPile(filter, id) })
 }
 
-/** Files that lie on each other, the best one on top; a tap opens the stack. */
-function FileStack({ m, heap: { pile, list }, name: { title, sub } }: { m: Media; heap: Heap<Shown>; name: { title: string; sub: string } }) {
-  const { filter } = useApp(), n = list.length, here = new Set(list.map((x) => x.id))
-  const under = [...new Set([...pile.cover.filter((id) => here.has(id)), ...list.slice(0, 3).map((x) => x.id)])].filter((id) => id !== m.id).slice(0, 2)
+/** What stands for something in the grid, without its name. */
+function Drawing({ x, side }: { x: Tile; side: number }) {
+  if (x.part === 'person' || x.part === 'org') return <PersonTile thing={x.t} side={side} />
+  if (x.part === 'place') return <PlaceTile place={x.place} />
+  if (x.part === 'event') return <EventTile event={x.event} />
+  if (x.part === 'task') return <TaskTile task={x.task} />
+  if (x.part === 'topic') return <TopicTile />
+  if (x.part === 'fact') return <FactTile fact={x.fact} />
+  const m = mediaOf(x.id)
+  // its entry comes in a moment
+  return m ? <FileTile m={m} /> : <span className="block aspect-square w-full rounded-md bg-foreground/[0.06]" />
+}
+/** What lies on each other, the best one on top; a tap opens the stack. */
+function Stack({ x, heap: { pile, list }, side, name: { title, sub } }: { x: Tile; heap: Heap<Tile>; side: number; name: { title: string; sub: string } }) {
+  const { filter } = useApp(), n = list.length, here = new Map(list.map((e) => [e.id, e]))
+  const under = [...new Set([...pile.cover.filter((id) => here.has(id)), ...list.slice(0, 3).map((e) => e.id)])].filter((id) => id !== x.id).slice(0, 2)
   return (
-    <button
-      {...pickAll(list.map((x) => filePick(x.id)))}
-      className={cn('file-stack group', tileClass)}
-      title={[title, sub, tr('documents.stack-n', { n })].filter(Boolean).join(' · ')}
-      data-pile={pile.id}
-      onClick={() => openStack(filter, pile.id)}
-    >
+    <button {...pickAll(picksOf(x))} className={cn('file-stack group', tileClass)} title={[title, sub, tr('everything.stack-n', { n })].filter(Boolean).join(' · ')} data-pile={pile.id} onClick={() => openStack(filter, pile.id)}>
       <span className="relative block">
-        {under.map((id, i) => <UnderTile key={id} id={id} i={i} />)}
-        <span className="relative block scale-[0.86]"><FileTile m={m} /></span>
+        {under.map((id, i) => (
+          // looks out from under the one on top
+          <span key={id} aria-hidden className="absolute inset-0 block scale-[0.86] transition-transform duration-300 group-hover:rotate-(--open)" style={{ rotate: `${(i ? 1 : -1) * pick([5, 6, 7], id, 7)}deg`, '--open': `${i ? 4 : -4}deg` } as CSSProperties}>
+            <Drawing x={here.get(id)!} side={side} />
+          </span>
+        ))}
+        <span className="relative block scale-[0.86]"><Drawing x={x} side={side} /></span>
         <span className="map-count top-[2%]! right-[2%]!">{number(n)}</span>
       </span>
       <TileName name={title} facts={sub ? sub.split(' · ') : []} />
     </button>
   )
-}
-/** Looks out from under the one on top. */
-function UnderTile({ id, i }: { id: string; i: number }) {
-  const m = mediaOf(id)
-  return <span aria-hidden className="absolute inset-0 block scale-[0.86] transition-transform duration-300 group-hover:rotate-(--open)" style={{ rotate: `${(i ? 1 : -1) * pick([5, 6, 7], id, 7)}deg`, '--open': `${i ? 4 : -4}deg` } as CSSProperties}>{m && <FileTile m={m} />}</span>
 }
