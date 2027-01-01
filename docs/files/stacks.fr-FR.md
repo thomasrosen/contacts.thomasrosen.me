@@ -31,7 +31,7 @@ Les versions et rafales de la même image sont aussi sur une pile dans « Photo
 
 ## Masquer les piles
 
-« Tout afficher côte à côte » vaut pour ce qui est ouvert : tout ou seulement cette pile. Le bouton est dans « Photos » ; ailleurs, c’est l’interrupteur « Piles » dans « Options d’affichage ».
+L’interrupteur « Piles » dans « Options d’affichage » vaut pour ce qui est ouvert : tout ou seulement cette pile. S’il est désactivé, tout est côte à côte.
 
 ## Ce qui n’est pas possible
 
