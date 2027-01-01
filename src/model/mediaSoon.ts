@@ -5,7 +5,7 @@ import { AT_ONCE_OF, sortTime, type Media } from './media'
 import { limitNow } from './mediaKeep'
 import { stays } from './mediaFar'
 import { hasAll, library, libraryKnown, mediaOf, mediaWith, photoPages } from './mediaStore'
-import { loadPreviews, notHere } from './mediaPictures'
+import { afterShown, loadPreviews, notHere } from './mediaPictures'
 import { savesData } from './newHere'
 import { deviceStorage } from './storage'
 import { currentPhoto, getThing, kindOf, linksOf, photosOf, resolveWho } from './ops'
@@ -84,12 +84,18 @@ export async function loadSoon(doc: Y.Doc, ids: string[]) {
   const mine = ++turn, over = () => mine !== turn || !navigator.onLine || savesData()
   await libraryKnown
   if (over()) return
+  // what is shown right now comes first
+  await afterShown()
+  if (over()) return
   const { pictures: list, things } = picturesSoon(doc, ids)
   try {
     await prefetchPhotos(things.map((id) => currentPhoto(getThing(doc, id))).filter((x): x is string => !!x))
     for (const size of [64, 400] as const) {
       const left = await notHere(list.slice(0, MOST[size]), size), n = size === 64 ? AT_ONCE_OF[64] : 6
-      while (left.length && !over()) await loadPreviews(left.splice(0, n), size)
+      while (left.length && !over()) {
+        await loadPreviews(left.splice(0, n), size)
+        await afterShown()
+      }
     }
   } catch {
     /* no connection: they are loaded when they are shown */
@@ -127,6 +133,7 @@ export async function loadAllPreviews() {
     let bytes = 0
     for (const size of [64, 400] as const)
       for (let i = 0; i < left[size].length; i += AT_ONCE_OF[size]) {
+        await afterShown()
         if (stopped()) return
         // measuring takes a while: every 5 MB is enough
         if (size === 400 && (i === 0 || bytes > 5_000_000)) {

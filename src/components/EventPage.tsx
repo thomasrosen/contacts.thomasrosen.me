@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 import { addDays, daysBetween, eventOf, eventPeople, eventPlace, eventsAbove, isUpcoming, momentOf, splitWhen, subEvents, whenText, type EventInfo } from '@/model/events'
 import { firstOf } from '@/model/closest'
 import { geoEntry, useGeoVersion } from '@/model/geoCache'
-import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
+import { loadPlaceNow } from '@/model/geoFetch'
 import { journeyOf, WAY_COLORS, type Chapter, type Stop } from '@/model/journey'
 import { laidOn, sheetsOf, type JourneySheet as Sheet } from '@/model/journeySheets'
 import { eventAddress, eventTime } from '@/model/eventArea'
@@ -93,7 +93,7 @@ export function EventPage({ id }: { id: string }) {
   want({ tags: [[`on:${id}`]] })
   if (time) want({ from: time.from, to: time.to, dated: true })
   useEffect(() => {
-    if (target && !geoEntry(target.key) && !isLoadingPlace(target.key) && navigator.onLine) void loadPlaces([target])
+    if (target && !geoEntry(target.key) && navigator.onLine) loadPlaceNow(target)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target?.key])
 

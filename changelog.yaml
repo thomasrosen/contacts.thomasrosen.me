@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.33.1
+  summary:
+    de-DE: "Was du gerade siehst, lädt jetzt zuerst."
+    en-GB: "What you are looking at now loads first."
+    cs-CZ: "Co právě vidíš, se teď načítá jako první."
+    es-ES: "Lo que estás viendo ahora se carga primero."
+    fr-FR: "Ce que tu regardes se charge maintenant en premier."
+    it-IT: "Ciò che stai guardando ora si carica per primo."
+  changes:
+    - area: photos
+      text:
+        de-DE: "Scrollst du schnell durch viele Fotos, kommen zuerst die, bei denen du anhältst."
+        en-GB: "When you scroll quickly through many photos, those you stop at come first."
+        cs-CZ: "Když rychle projíždíš hodně fotek, nejdřív se načtou ty, u kterých se zastavíš."
+        es-ES: "Si te desplazas rápido por muchas fotos, primero aparecen aquellas en las que te detienes."
+        fr-FR: "Si tu fais défiler vite beaucoup de photos, celles où tu t’arrêtes arrivent en premier."
+        it-IT: "Se scorri in fretta molte foto, arrivano prima quelle su cui ti fermi."
+    - area: documents
+      text:
+        de-DE: "Auch fehlende Vorschauen, der Ton von Aufnahmen, Tabellen, Gesichter und Stimmen kommen zuerst bei dem, was zu sehen ist."
+        en-GB: "Missing previews, the sound of recordings, tables, faces and voices also come first for what is on screen."
+        cs-CZ: "Také chybějící náhledy, zvuk nahrávek, tabulky, obličeje a hlasy přicházejí nejdřív u toho, co je vidět."
+        es-ES: "También las vistas previas que faltan, el sonido de las grabaciones, las tablas, las caras y las voces llegan primero para lo que se ve."
+        fr-FR: "Les aperçus manquants, le son des enregistrements, les tableaux, les visages et les voix arrivent aussi d’abord pour ce qui est affiché."
+        it-IT: "Anche le anteprime mancanti, il suono delle registrazioni, le tabelle, i volti e le voci arrivano prima per ciò che si vede."
+    - area: map
+      text:
+        de-DE: "Öffnest du einen Ort, während viele Orte geladen werden, kommt dieser als Nächstes."
+        en-GB: "If you open a place while many places are loading, it comes next."
+        cs-CZ: "Když otevřeš místo, zatímco se načítá mnoho míst, přijde na řadu jako další."
+        es-ES: "Si abres un lugar mientras se cargan muchos, ese es el siguiente."
+        fr-FR: "Si tu ouvres un lieu pendant que beaucoup se chargent, il passe juste après."
+        it-IT: "Se apri un luogo mentre se ne caricano molti, è il prossimo."
+
 - version: 2.33.0
   summary:
     de-DE: "Das Adressbuch beginnt jetzt nur mit Personen und Organisationen. Dateien haben eine neue eigene Ansicht, und Notizen und Rezepte lassen sich genauso einstellen."

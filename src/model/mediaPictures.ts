@@ -6,6 +6,7 @@ import { limitNow } from './mediaKeep'
 import { handing, api, library, mediaOf, ops } from './mediaStore'
 import { MEND_MAX } from './mediaMend'
 import { justArrived } from './newHere'
+import { lineOf, nearestFirst } from './onScreen'
 import { sourceOf } from './servers'
 
 /*
@@ -55,6 +56,13 @@ const unturned = (m: Media): Media => ({ ...m, props: { ...m.props, edits: undef
 /** Safari can't draw more at once. */
 const mostPixels = () => (showsHeic() ? 16_777_216 : 100_000_000)
 
+/** The middle previews, many of which are asked for while somebody scrolls: those already scrolled past come last. One that hangs holds nobody up. */
+const middles = lineOf(12, 10_000)
+/** Resolves once the pictures that are shown are there; what is loaded for later waits for it, but not forever. */
+export async function afterShown() {
+  for (let i = 0; i < 50 && middles.busy(); i++) await new Promise((resolve) => setTimeout(resolve, 200))
+}
+
 const inflight = new Map<string, Promise<string | null>>()
 /** Object URL of a picture: from this device, else loaded once and kept. */
 export function mediaSrc(m: Media, size: Source): Promise<string | null> {
@@ -90,7 +98,8 @@ export function mediaSrc(m: Media, size: Source): Promise<string | null> {
         const tiny = await tinyNow(m.id)
         return tiny && remember(key, tiny)
       }
-      const res = await ask(`/media/${m.id}/${size === 'full' ? 'original' : size}`)
+      const load = () => ask(`/media/${m.id}/${size === 'full' ? 'original' : size}`)
+      const res = await (size === 400 ? middles.add(m.id, load) : load())
       if (!res.ok) return null
       return size === 'full' ? whole(m, await res.blob()) : remember(key, await res.blob())
     })().finally(() => inflight.delete(key))
@@ -122,7 +131,8 @@ export async function mediaBlob(m: Media, size: PreviewSize): Promise<Blob | nul
 
 // one picture of a video, taken out of it on this device where something was found: kept nowhere else
 
-let taking: Promise<unknown> = Promise.resolve()
+/** one after the other: many are asked for at once */
+const frames = lineOf(1)
 /** The picture at that second; from its small version, of which only that part is loaded. */
 export function frameBlob(m: Media, at: number): Promise<Blob | null> {
   const key = cacheKey(m.id, `at-${at}`)
@@ -133,10 +143,7 @@ export function frameBlob(m: Media, at: number): Promise<Blob | null> {
     if (blob) keepFrame(m.id, at, blob)
     return blob
   }
-  // one after the other: many are asked for at once
-  const next = taking.then(take).catch(() => null)
-  taking = next
-  return next
+  return frames.add(m.id, take).catch(() => null)
 }
 export const keepFrame = (id: string, at: number, blob: Blob) => keepMade(cacheKey(id, `at-${at}`), blob)
 export const cachedFrame = (id: string, at: number) => urls.get(cacheKey(id, `at-${at}`))
@@ -246,13 +253,13 @@ export function tinyNow(id: string): Promise<Blob | null> {
   return new Promise((done) => asked.set(id, done))
 }
 async function askTiny() {
-  const all = [...asked]
+  const all = nearestFirst([...asked].map(([id, done]) => ({ id, done })))
   asked = new Map()
   for (let i = 0; i < all.length; i += AT_ONCE_OF[64]) {
     const some = all.slice(i, i + AT_ONCE_OF[64])
-    const res = await ask('/media/previews?size=64', jsonBody(some.map(([id]) => id)))
+    const res = await ask('/media/previews?size=64', jsonBody(some.map(({ id }) => id)))
     const found = new Map(res.ok ? unpack(await res.arrayBuffer()).map(({ id, type, data }) => [id, new Blob([data], { type })]) : [])
-    for (const [id, done] of some) {
+    for (const { id, done } of some) {
       // everybody was asked
       if (res.ok && !res.headers.has('x-kind') && !found.has(id)) noTiny.add(id)
       done(found.get(id) ?? null)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import { findWords, namesIn, writings } from '@/model/documents'
+import { findWords, namesIn, nextOf, writings } from '@/model/documents'
 import { docKind, isCode, isDocument } from '@/model/media'
 import { createThing } from '@/model/ops'
 import { addSource, editSource, removeSource, sourcesOf, tidySource } from '@/model/sources'
@@ -91,4 +91,20 @@ it('changes the same source on several fields, but keeps what each says itself',
   // another file: the old words are not in it
   editSource(doc, copies, sourcesOf(a)[0], { media: 'n' })
   expect([a, b].map((y) => [sourcesOf(y)[0].media, sourcesOf(y)[0].words, sourcesOf(y)[0].by])).toEqual([['n', undefined, 'u'], ['n', undefined, 'u']])
+})
+
+describe('the order files are read in', () => {
+  const next = (jobs: Record<string, 'study' | 'hear' | 'read' | undefined>, seen: string[] = []) => nextOf(Object.keys(jobs).map((id) => ({ id })), ({ id }) => jobs[id], (id) => (seen.includes(id) ? 2 : 0))?.id
+  it('takes what is on screen first', () => {
+    expect(next({ voice: 'hear', letter: 'read', note: 'read' }, ['note'])).toBe('note')
+    expect(next({ voice: 'hear', letter: 'read', table: 'study' }, ['letter', 'table'])).toBe('table')
+  })
+  it('takes sounds and tables before the texts, which nobody sees', () => {
+    expect(next({ done: undefined, letter: 'read', voice: 'hear', table: 'study' })).toBe('voice')
+    expect(next({ letter: 'read', table: 'study' })).toBe('table')
+  })
+  it('takes the texts from the top when nothing else is left', () => {
+    expect(next({ done: undefined, letter: 'read', note: 'read' })).toBe('letter')
+    expect(next({ done: undefined })).toBeUndefined()
+  })
 })

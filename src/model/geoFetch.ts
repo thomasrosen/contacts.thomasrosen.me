@@ -248,6 +248,14 @@ export function loadPlaces(targets: GeoTarget[], opts: { force?: boolean } = {})
   return Promise.all(promises)
 }
 
+/** Somebody looks at this place: it comes before all others that wait. */
+export function loadPlaceNow(t: GeoTarget) {
+  if (runningKey === t.key) return
+  if (!queue.some((j) => j.t.key === t.key)) void loadPlaces([t])
+  const i = queue.findIndex((j) => j.t.key === t.key)
+  if (i > 0) queue.unshift(...queue.splice(i, 1))
+}
+
 /** Stops what is still waiting (what is loaded stays). */
 export function cancelGeoLoading() {
   const dropped = queue.splice(0)

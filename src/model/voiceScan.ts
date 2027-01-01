@@ -11,6 +11,7 @@ import { inReach, strong } from './mediaMend'
 import { videoSource } from './mediaPictures'
 import { makeTranscript, saidOpen } from './transcribe'
 import { justArrived, savesData } from './newHere'
+import { nearest, nearness } from './onScreen'
 import { describeVoices, keepVoices, loadVoicePrints, unheard } from './voicePrints'
 import { heardOpen, HEARD_VERSION, isVoicemail } from './voices'
 
@@ -18,7 +19,7 @@ import { heardOpen, HEARD_VERSION, isVoicemail } from './voices'
  * Makes sure that sooner or later somebody listened to every recording and video, one after the other:
  * - those that are open, and those just added by whoever uses this device: right away; a phone only
  *   does short ones
- * - all others: on a computer, while nobody does anything
+ * - all others: on a computer, while nobody does anything, what is on screen first (onScreen.ts)
  * - then what the voices in them sound like, which every computer finds out for itself (voicePrints.ts),
  *   those with a name first: they are what the others are compared with
  * - then what is said, if a model on a computer of their own writes it down (transcribe.ts)
@@ -80,7 +81,7 @@ export function listen(m: Media, by: string): Promise<boolean> {
 type Job = { m: Media; idle?: boolean; describe?: boolean; write?: boolean }
 function next(): Job | null {
   const { live } = library(), open = live.filter((m) => heardOpen(m) && canHear(m) && !resting(m.id))
-  const now = open.find((m) => wanted.has(m.id)) ?? open.find((m) => m.createdBy === me && Date.now() - m.createdAt < DAY)
+  const now = open.find((m) => wanted.has(m.id)) ?? nearest(open.filter((m) => m.createdBy === me && Date.now() - m.createdAt < DAY))
   if (now) return { m: now }
   const strange = live.filter((m) => !heardOpen(m) && unheard(m) && canHear(m) && !resting(`print:${m.id}`)), here = strange.find((m) => wanted.has(m.id))
   if (here) return { m: here, describe: true }
@@ -88,10 +89,12 @@ function next(): Job | null {
   if (opened) return { m: opened, write: true }
   // each of them comes over the net
   if (!strong() || justArrived() || savesData()) return null
-  const named = strange.find((m) => m.props.speakers?.some((s) => s.who)) ?? strange[0]
-  if (named) return { m: named, idle: true, describe: true }
-  if (open[0]) return { m: open[0], idle: true }
-  return silent[0] ? { m: silent[0], idle: true, write: true } : null
+  const near = nearness(), named = nearest(strange.filter((m) => m.props.speakers?.some((s) => s.who)), near) ?? nearest(strange, near)
+  const fresh = nearest(open, near), said = nearest(silent, near)
+  // whatever is on screen before what would else be first
+  if (named && near(named.id) >= Math.max(fresh ? near(fresh.id) : 0, said ? near(said.id) : 0)) return { m: named, idle: true, describe: true }
+  if (fresh && near(fresh.id) >= (said ? near(said.id) : 0)) return { m: fresh, idle: true }
+  return said ? { m: said, idle: true, write: true } : null
 }
 function soon(ms: number) {
   clearTimeout(timer)

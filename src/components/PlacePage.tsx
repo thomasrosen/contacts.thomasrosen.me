@@ -16,7 +16,7 @@ import { createEvent, eventOf, newestFirst } from '@/model/events'
 import type { FieldDef } from '@/model/fields'
 import { geoEntry, useGeoVersion } from '@/model/geoCache'
 import type { LngLat } from '@/model/geoData'
-import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
+import { loadPlaceNow } from '@/model/geoFetch'
 import { placeSpot } from '@/model/geoPeople'
 import { boxOf } from '@/model/mediaMany'
 import { hasPicture } from '@/model/media'
@@ -75,7 +75,7 @@ export function PlaceSpot({ place, mark, onGeo = () => {}, fixed, low, sheet, on
   const lastSeen = useUi((s) => s.mapCamera)
   // where it is is looked up the first time somebody opens the place
   useEffect(() => {
-    if (target && !geoEntry(target.key) && !isLoadingPlace(target.key) && navigator.onLine) void loadPlaces([target])
+    if (target && !geoEntry(target.key) && navigator.onLine) loadPlaceNow(target)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   if (!center && !moving && !sheet)

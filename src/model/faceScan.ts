@@ -12,6 +12,7 @@ import { hasText, loadTexts, pullTexts } from './mediaText'
 import { liveThings, resolveWho } from './ops'
 import { labelFile, lookAtPhoto, lookOpen, textOpen } from './photoLook'
 import { placeSheet, sheetOpen } from './sheetFind'
+import { nearest, nearestFirst, nearness } from './onScreen'
 import { givePrints, printOpen, PRINTS } from './photoPrintRun'
 import { photoTodo, updatePhoto } from './profilePhoto'
 import { currentSync, getSync } from './sync'
@@ -34,6 +35,9 @@ import { currentSync, getSync } from './sync'
  *   only those with a name, and only a few of each person; not on the first day (newHere.ts). With more
  *   photos than are in memory (mediaStore.ts) a computer does the same, and those it added itself
  * - older photos that are not in memory come a part at a time once nothing else is left to do (`older`)
+ *
+ * Within each of these what is on screen comes first (onScreen.ts), and of what waits until nobody does
+ * anything also before all the rest.
  *
  * A photo the page ended at twice is left alone here (crashGuard.ts), until somebody asks for all of them.
  */
@@ -81,7 +85,7 @@ function toCompare(all: Media[]): Media | undefined {
   const names = (m: Media) => m.links.filter((l) => l.thing && l.shape?.t === 'circle').map((l) => resolveWho(doc!, l.thing))
   // with more pictures than fit in memory only those of whoever is here, and a few of everybody: each has to be loaded big
   const few = phone || !hasAll()
-  const open = all.filter((m) => unseen(m).length > 0 && !resting(m))
+  const open = nearestFirst(all.filter((m) => unseen(m).length > 0 && !resting(m)))
   return open.find((m) => names(m).some((id) => comparable(doc!, id) < FEW)) ?? (few ? open.find(isOwn) : open[0])
 }
 
@@ -167,7 +171,8 @@ const partDone = (here: number, left: number): Run => (hasAll() || !walk?.all ? 
 
 type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { see: Media; things: boolean; again?: boolean } | { prints: Media[] } | { map: Media } | { rate: Media } | { cut: string })
 function next(): Job | null {
-  const all = library().live.filter(usable)
+  const all = library().live.filter(usable), near = nearness()
+  const first = (list: Media[]) => nearest(list, near), own = (list: Media[]) => first(list.filter(isOwn)), byNear = (a: Media, b: Media) => near(b.id) - near(a.id) || byNeed(a, b)
   // just marked by somebody who wants to see it
   const cut = toCut()
   if (cut && !cut.idle) return { cut: cut.who, pause: 0 }
@@ -177,35 +182,44 @@ function next(): Job | null {
   if (from) {
     const left = all.filter((m) => lookedAt(m) < from && canLook(m) && !resting(m))
     useFaceScan.setState({ run: partDone(all.length, left.length) })
-    if (left.length) return { m: left.reduce((a, b) => (byNeed(a, b) <= 0 ? a : b)), pause: 0 }
+    if (left.length) return { m: left.reduce((a, b) => (byNear(a, b) <= 0 ? a : b)), pause: 0 }
     if (!walked()) return null
     localStorage.removeItem(SINCE_KEY)
   }
   if (useFaceScan.getState().run) useFaceScan.setState({ run: null })
   const open = all.filter((m) => facesOpen(m) && canLook(m) && !resting(m))
-  const own = open.find(isOwn)
-  if (own) return { m: own, pause: 300 }
+  const mine = own(open)
+  if (mine) return { m: mine, pause: 300 }
   const big = strong(), bare = all.filter((m) => printOpen(m) && (big || isOwn(m)) && !resting({ id: `print:${m.id}` }))
-  if (bare.length) return { prints: bare.slice(0, PRINTS), pause: 300, idle: !bare.some(isOwn) }
+  if (bare.length) return { prints: nearestFirst(bare, near).slice(0, PRINTS), pause: 300, idle: !bare.some(isOwn) }
   // a phone does not load the big model by itself, only the one for text; computers do the rest
   const asked = Number(localStorage.getItem(SEE_KEY)) || 0, seeable = library().live.filter(visible)
   if (asked) {
     const every = library().live.filter((m) => visible(m) || wordy(m)), left = every.filter((m) => (m.props.seenAt ?? 0) < asked && !resting({ id: `see:${m.id}` }))
     useFaceScan.setState({ see: left.length || !walked() ? partDone(every.length, left.length) : null })
-    if (left.length) return { see: left[0], things: true, again: true, pause: 0 }
+    if (left.length) return { see: first(left)!, things: true, again: true, pause: 0 }
     if (!walked()) return null
     localStorage.removeItem(SEE_KEY)
   }
   const unread = seeable.filter((m) => ((textOpen(m) && canLook(m)) || (big && lookOpen(m))) && !resting({ id: `see:${m.id}` }))
-  const added = unread.find(isOwn)
+  const added = own(unread)
   if (added) return { see: added, things: big, pause: 300 }
-  const maps = all.filter((m) => sheetOpen(m) && !resting({ id: `map:${m.id}` })), map = maps.find(isOwn)
+  const maps = all.filter((m) => sheetOpen(m) && !resting({ id: `map:${m.id}` })), map = own(maps)
   if (map) return { map, pause: 300 }
-  if (rate) return { rate: rate.m, pause: 300, idle: true }
-  if (cut) return { cut: cut.who, pause: 300, idle: true }
-  if (open.length && strong()) return { m: open.reduce((a, b) => (byNeed(a, b) <= 0 ? a : b)), pause: 1500, idle: true }
-  if (unread.length && strong()) return { see: unread[0], things: true, pause: 1000, idle: true }
-  if (maps.length && strong()) return { map: maps[0], pause: 1000, idle: true }
+  const later: { id: string; job: Job }[] = []
+  if (rate) later.push({ id: rate.m.id, job: { rate: rate.m, pause: 300, idle: true } })
+  if (cut) later.push({ id: '', job: { cut: cut.who, pause: 300, idle: true } })
+  if (big) {
+    if (open.length) {
+      const m = open.reduce((a, b) => (byNear(a, b) <= 0 ? a : b))
+      later.push({ id: m.id, job: { m, pause: 1500, idle: true } })
+    }
+    const see = first(unread), map = first(maps)
+    if (see) later.push({ id: see.id, job: { see, things: true, pause: 1000, idle: true } })
+    if (map) later.push({ id: map.id, job: { map, pause: 1000, idle: true } })
+  }
+  const then = nearest(later, near)
+  if (then) return then.job
   const m = toCompare(all)
   return m ? { m, pause: 2000, idle: true, compare: true } : null
 }
