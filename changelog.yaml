@@ -36,6 +36,32 @@
         fr-FR: "Une nouvelle catégorie pour l’adresse d’une personne n’est plus créée au passage non plus."
         it-IT: "Anche una nuova categoria per l’indirizzo di una persona non nasce più di passaggio."
 
+- version: 2.39.4
+  summary:
+    de-DE: "Verbindungen zeigen beide Namen ganz und beide Bilder."
+    en-GB: "Connections show both names in full and both pictures."
+    cs-CZ: "Vazby ukazují obě jména celá a oba obrázky."
+    es-ES: "Las conexiones muestran los dos nombres completos y las dos imágenes."
+    fr-FR: "Les relations montrent les deux noms en entier et les deux images."
+    it-IT: "I collegamenti mostrano entrambi i nomi per intero ed entrambe le immagini."
+  changes:
+    - area: contacts
+      text:
+        de-DE: "Lange Namen brechen um, statt abgeschnitten zu werden: im Titel einer Verbindung, unter den Bildern und in den Listen von Zurück und Vor."
+        en-GB: "Long names wrap instead of being cut off: in the title of a connection, below the pictures and in the lists of Back and Forward."
+        cs-CZ: "Dlouhá jména se zalamují, místo aby se ořezala: v názvu vazby, pod obrázky i v seznamech Zpět a Vpřed."
+        es-ES: "Los nombres largos pasan a otra línea en vez de cortarse: en el título de una conexión, bajo las imágenes y en las listas de Atrás y Adelante."
+        fr-FR: "Les noms longs passent à la ligne au lieu d’être coupés : dans le titre d’une relation, sous les images et dans les listes de Retour et Avancer."
+        it-IT: "I nomi lunghi vanno a capo invece di essere tagliati: nel titolo di un collegamento, sotto le immagini e negli elenchi di Indietro e Avanti."
+    - area: general
+      text:
+        de-DE: "Am Handy öffnet auch langes Drücken das Menü mit Pfeil und Plus."
+        en-GB: "On a phone a long press opens the menu with the arrow and plus too."
+        cs-CZ: "Na telefonu otevře nabídku se šipkou a plusem i dlouhé podržení."
+        es-ES: "En el móvil, una pulsación larga también abre el menú de la flecha y el más."
+        fr-FR: "Sur téléphone, un appui long ouvre aussi le menu avec la flèche et le plus."
+        it-IT: "Sul telefono anche una pressione lunga apre il menu con la freccia e il più."
+
 - version: 2.39.3
   summary:
     de-DE: "Auf dem iPhone reichen die Karte und alle Ansichten jetzt bis ganz nach oben, unter die Uhrzeit."

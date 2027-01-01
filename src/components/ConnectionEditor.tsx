@@ -158,13 +158,14 @@ export function ConnectionEditor({ a, b }: { a: string; b: string }) {
 
   return (
     <div className="pb-8">
-      <div className="flex items-center justify-center gap-2 px-4 pt-2 pb-4">
+      <div className="flex items-start justify-center gap-2 px-4 pt-2 pb-4">
         {[a, b].map((pid, i) => (
           <Fragment key={pid}>
-            {i === 1 && single && <SingleArrow l={single} a={a} b={b} aName={aName} bName={bName} />}
+            {/* between the pictures, however many lines the names take */}
+            {i === 1 && single && <span className="flex h-18 items-center"><SingleArrow l={single} a={a} b={b} aName={aName} bName={bName} /></span>}
             <button data-person-menu={pid} className="flex w-28 flex-col items-center gap-1.5 rounded-xl p-1 text-center transition hover:scale-105 hover:bg-black/5 dark:hover:bg-white/10" title={tr('common.open')} onClick={() => clickThing(pid, false)}>
               <ThingAvatar thing={getThing(doc, pid)} size={64} />
-              <span className="line-clamp-2 text-sm font-medium">{displayName(getThing(doc, pid))}</span>
+              <span className="wrap-anywhere text-sm font-medium">{displayName(getThing(doc, pid))}</span>
             </button>
           </Fragment>
         ))}
