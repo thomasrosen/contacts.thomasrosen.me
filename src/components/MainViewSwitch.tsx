@@ -146,18 +146,16 @@ function AddMenu({ className, label }: { className?: string; /** says what it do
 }
 
 /**
- * Phone, on top of every view: back and the menu with the views on the left, the name of the view in the middle,
- * as that of a page (PageHeader), something new on the right. Your picture (settings, sync) stands at the bottom, next to the search (BottomBar).
+ * Phone, on top of every view: back and the menu with the views on the left, something new on the right. Which view
+ * it is can be seen; its name is only there for screen readers. Your picture (settings, sync) stands at the bottom, next to the search (BottomBar).
  */
 export function AppHeader() {
   const { mainView } = useApp(), { title } = MAIN_VIEWS.find((v) => v.key === mainView) ?? MAIN_VIEWS[0]
   return (
-    // the name stands in the middle as long as there is room for it
-    <div className="grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2">
+    <div className="flex items-center justify-between gap-2">
       <StepsPlace level={0} />
-      {/* on glass over the map, which can be dark or light behind it */}
-      {mainView === 'map' ? <GlassGroup className="h-11 min-w-0 px-5 text-lg font-semibold">{title}</GlassGroup> : <span className="min-w-0 truncate px-1 text-center text-lg font-semibold">{title}</span>}
-      <AddMenu className="justify-self-end" />
+      <h1 className="sr-only">{title}</h1>
+      <AddMenu />
     </div>
   )
 }
