@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { filteredTasks } from '@/model/filter'
 import { getThing, resolveWho } from '@/model/ops'
 import { labelsFor, type OrgCategory } from '@/model/places'
-import { byDue, createTask, labelsOfTask, liveTasks, moveTaskLabel, ownTasks, responsibleFor, subTasks, TASK_TIMES, timeOf, type TaskInfo, type TaskTime } from '@/model/tasks'
+import { byDue, labelsOfTask, liveTasks, moveTaskLabel, ownTasks, responsibleFor, subTasks, TASK_TIMES, timeOf, type TaskInfo, type TaskTime } from '@/model/tasks'
 import { useKeptScroll, useUi } from '@/state/ui'
 import { Segmented } from '../calendar/segmented'
 import { SwitchRow } from '../calendar/setting-row'
@@ -16,7 +16,7 @@ import { Group } from '../Grouped'
 import { Mark } from '../Mark'
 import { CategoryPicker } from '../PlaceParts'
 import { OptionGroup, ViewOptions } from '../ViewOptions'
-import { NewTaskRow, TaskRow, useJustTicked } from './parts'
+import { TaskRow, useJustTicked } from './parts'
 
 const TITLES: Record<TaskTime, string> = { overdue: tr('tasks.overdue'), today: tr('common.today'), soon: tr('tasks.soon'), later: tr('tasks.later'), someday: tr('common.no-date'), done: tr('inbox.done') }
 const LAYOUTS = [
@@ -32,9 +32,7 @@ export function TasksView() {
   const all = useMemo(() => liveTasks(doc), [doc, version])
   const tasks = useMemo(() => filteredTasks(doc, filter, all).filter((x) => !mine || responsibleFor(doc, x).includes(resolveWho(doc, user))), [doc, user, filter, all, mine])
   const shown = withDone ? tasks : tasks.filter((x) => !x.done || just.includes(x.id))
-  // what is made while the list is narrowed down to a label or to one's own gets that, else it would be gone at once
   const labels = filter.tokens.filter((t) => t.k === 'orgCategory').map((t) => t.id)
-  const add = (title: string, more: string[] = []) => createTask(doc, user, { title, who: mine ? resolveWho(doc, user) : undefined, labels: [...new Set([...labels, ...more])] })
   const searching = !!filter.query.trim() || filter.tokens.length > 0
   const head = (
     <div className="flex items-center gap-2">
@@ -50,7 +48,7 @@ export function TasksView() {
     </div>
   )
   const nothing = !shown.length && <Empty icon={Checklist} className="py-12" title={searching ? tr('tasks.no-results') : all.length ? tr('tasks.all-done') : tr('tasks.empty')} />
-  return <div className="absolute inset-0 bg-(--ground)">{layout === 'board' ? <Board tasks={shown} add={add} head={head} only={labels} /> : <Listed tasks={shown} add={add} head={head} nothing={nothing} />}</div>
+  return <div className="absolute inset-0 bg-(--ground)">{layout === 'board' ? <Board tasks={shown} head={head} only={labels} /> : <Listed tasks={shown} head={head} nothing={nothing} />}</div>
 }
 
 /** Sorted and placed as if those ticked off a moment ago were still open: they stay where they are. */
@@ -60,7 +58,7 @@ const inOrder = (tasks: TaskInfo[], just: string[]) => [...tasks].sort((a, b) =>
 const pad = 'pt-[calc(var(--toolbar-top)+0.5rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pl-[calc(var(--pane-l)+var(--edge-l))]'
 
 /** By when they are due; steps stand below their task. */
-function Listed({ tasks, add, head, nothing }: { tasks: TaskInfo[]; add: (title: string) => void; head: ReactNode; nothing: ReactNode }) {
+function Listed({ tasks, head, nothing }: { tasks: TaskInfo[]; head: ReactNode; nothing: ReactNode }) {
   const { doc } = useApp(), just = useJustTicked(), box = useRef<HTMLDivElement>(null)
   useKeptScroll(box, 'taskScroll')
   const there = new Map(tasks.map((x) => [x.id, x])), by = new Map<TaskTime, TaskInfo[]>()
@@ -73,9 +71,6 @@ function Listed({ tasks, add, head, nothing }: { tasks: TaskInfo[]; add: (title:
     <div ref={box} className={cn('h-full overflow-y-auto overscroll-contain pb-[calc(var(--edge-b)+5rem)] transition-[padding] duration-200', pad)}>
       <div className="mx-auto max-w-2xl">
         <div className="mb-3 px-4">{head}</div>
-        <Group>
-          <NewTaskRow onAdd={add} />
-        </Group>
         {nothing}
         {TASK_TIMES.map((time) => {
           const list = by.get(time)
@@ -100,7 +95,7 @@ function Listed({ tasks, add, head, nothing }: { tasks: TaskInfo[]; add: (title:
 type Held = { id: string; from: string }
 
 /** A column for each label, and one for those without. A task with several labels stands in the column of each. */
-function Board({ tasks, add, head, only }: { tasks: TaskInfo[]; add: (title: string, labels?: string[]) => void; head: ReactNode; /** labels that are searched for */ only: string[] }) {
+function Board({ tasks, head, only }: { tasks: TaskInfo[]; head: ReactNode; /** labels that are searched for */ only: string[] }) {
   const { doc, user } = useApp(), just = useJustTicked(), [held, setHeld] = useState<Held | null>(null), [over, setOver] = useState<string | null>(null)
   const of = new Map(tasks.map((x) => [x.id, labelsOfTask(doc, x.t)])), own = new Set(ownTasks(doc, tasks).map((x) => x.id))
   // a step has a card of its own only where it has a label of its own
@@ -140,9 +135,6 @@ function Board({ tasks, add, head, only }: { tasks: TaskInfo[]; add: (title: str
               {c.list.map((x) => (
                 <Card key={x.id} task={x} held={held?.id === x.id} onDrag={(e) => (e ? (e.dataTransfer.setData('text/plain', x.title), (e.dataTransfer.effectAllowed = 'move'), setHeld({ id: x.id, from: c.id })) : (setHeld(null), setOver(null)))} />
               ))}
-            </div>
-            <div className="shrink-0 pr-2 pb-1 pl-0.5">
-              <NewTaskRow onAdd={(title) => add(title, c.id ? [c.id] : [])} />
             </div>
           </section>
         ))}

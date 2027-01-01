@@ -4,19 +4,16 @@ import { createTask, labelsOfTask, liveTasks } from '@/model/tasks'
 import { expect, newName, newPerson, openApp, test } from './app'
 import { device } from './server'
 
-test('Einen Task eintragen, in eine andere Spalte ziehen und abhaken', async ({ page }, { project }) => {
+test('Einen Task in eine andere Spalte ziehen und abhaken', async ({ page }, { project }) => {
   test.skip(project.name === 'phone', 'dragging is for the mouse')
   const me = await newPerson('Mira'), mark = newName(), buy = `Besorgen ${mark}`, call = `Anrufen ${mark}`
   const d = await device()
   const [from, to] = [buy, call].map((label) => createOrgCategory(d.doc, me.id, label, '', ['task']))
-  createTask(d.doc, me.id, { title: `Mehl kaufen ${mark}`, labels: [from] })
+  for (const title of ['Mehl kaufen', 'Eier kaufen']) createTask(d.doc, me.id, { title: `${title} ${mark}`, labels: [from] })
   await d.close()
 
   await openApp(page, me.id, { view: 'tasks', ui: { taskLayout: 'board' } })
   const column = (id: string) => page.locator(`[data-column="${id}"]`)
-  const input = column(from).getByRole('textbox', { name: 'Neuer Task' })
-  await input.fill(`Eier kaufen ${mark}`)
-  await input.press('Enter')
   const card = (id: string, title: string) => column(id).locator('[draggable]', { hasText: `${title} ${mark}` })
   await expect(card(from, 'Eier kaufen')).toBeVisible()
 

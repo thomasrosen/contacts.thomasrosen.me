@@ -27,6 +27,14 @@
         es-ES: "Al marcar una tarea, el círculo se llena desde el centro y luego se dibuja la marca. Al deshacerlo va al revés."
         fr-FR: "Quand tu coches une tâche, le cercle se remplit depuis le centre, puis la coche se dessine. Décocher fait l’inverse."
         it-IT: "Quando spunti un’attività, il cerchio si riempie dal centro, poi si disegna il segno. Annullando va al contrario."
+    - area: tasks
+      text:
+        de-DE: "Die Zeile „Neuer Task“ in der Ansicht ist weg. Neue Tasks legst du über das Plus oben an."
+        en-GB: "The “New Task” row in the view is gone. Add new tasks with the plus at the top."
+        cs-CZ: "Řádek „Nový úkol“ v zobrazení zmizel. Nové úkoly přidáš přes plus nahoře."
+        es-ES: "La fila “Nueva tarea” ya no está en la vista. Añade tareas con el signo más de arriba."
+        fr-FR: "La ligne « Nouvelle tâche » n’est plus dans la vue. Ajoute des tâches avec le plus en haut."
+        it-IT: "La riga “Nuova attività” non è più nella vista. Aggiungi attività con il più in alto."
 
 - version: 2.21.0
   summary:
