@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.53.0
+  summary:
+    de-DE: "Die App für den Mac ersetzt sich jetzt selbst durch eine neuere, mit dem Fenster, das du aus anderen Apps kennst."
+    en-GB: "The app for the Mac now replaces itself with a newer one, in the window you know from other apps."
+    cs-CZ: "Aplikace pro Mac se teď sama nahradí novější, v okně, které znáš z jiných aplikací."
+    es-ES: "La app para Mac ahora se sustituye sola por una más nueva, con la ventana que conoces de otras apps."
+    fr-FR: "L’app pour Mac se remplace désormais elle-même par une plus récente, dans la fenêtre que tu connais d’autres apps."
+    it-IT: "L’app per Mac ora si sostituisce da sola con una più recente, nella finestra che conosci da altre app."
+  changes:
+    - area: general
+      text:
+        de-DE: "Dafür lädst du die App ein letztes Mal von Hand. Danach genügt ein Klick."
+        en-GB: "For this, you download the app by hand one last time. After that, one click is enough."
+        cs-CZ: "K tomu si aplikaci naposledy stáhneš ručně. Pak stačí jedno kliknutí."
+        es-ES: "Para ello descargas la app a mano una última vez. Después basta un clic."
+        fr-FR: "Pour cela, tu télécharges l’app une dernière fois à la main. Ensuite, un clic suffit."
+        it-IT: "Per questo scarichi l’app a mano un’ultima volta. Poi basta un clic."
+    - area: security
+      text:
+        de-DE: "Eine neue App wird nur genommen, wenn ihre Unterschrift stimmt."
+        en-GB: "A new app is only taken when its signature is right."
+        cs-CZ: "Nová aplikace se použije jen tehdy, když sedí její podpis."
+        es-ES: "Una app nueva solo se acepta si su firma es correcta."
+        fr-FR: "Une nouvelle app n’est prise que si sa signature est juste."
+        it-IT: "Una nuova app viene accettata solo se la sua firma è giusta."
+
 - version: 2.52.3
   summary:
     de-DE: "In der App für den Mac reicht jede Ansicht bis an den oberen Rand des Fensters. Die graue Leiste darüber ist weg."

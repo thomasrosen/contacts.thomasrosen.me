@@ -7,6 +7,8 @@ import type { Release } from '../src/model/changelog.ts'
  * it, signed, with what is new in every language. Written by deploy.yml whenever the app was built:
  * `SPARKLE_KEY=… node scripts/appcast.ts <zip> <address of the zip> > appcast.xml`
  *
+ * Without anything behind it, it prints the public half of the key.
+ *
  * SPARKLE_KEY is 32 random bytes in base64, as Sparkle's own generate_keys exports it.
  */
 
@@ -45,6 +47,7 @@ ${news.join('\n')}
 
 if (import.meta.main) {
   const [zip, url] = process.argv.slice(2), seed = process.env.SPARKLE_KEY ?? ''
+  if (!zip) console.log(publicKey(seed)), process.exit()
   // an app that is signed with another key is never taken by those that are out there
   if (publicKey(seed) !== readFileSync('desktop/mac/sparkle.pub', 'utf8').trim()) throw new Error('SPARKLE_KEY does not belong to desktop/mac/sparkle.pub')
   const { readChangelog } = await import('./changelog.ts')

@@ -35,6 +35,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      # it goes into desktop/mac/sparkle.pub; the secret itself is never shown
+      - name: Public half of the key
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          SPARKLE_KEY: ${{ secrets.SPARKLE_KEY }}
+        run: '[ -z "$SPARKLE_KEY" ] && echo "There is no secret SPARKLE_KEY" || node scripts/appcast.ts'
       - id: key
         env:
           BASE: ${{ github.base_ref }}
