@@ -4,18 +4,21 @@ import { useApp } from '@/context'
 import { tr } from '@/i18n'
 import { lettersOf, marksOf, type Mark } from '@/lib/letterIndex'
 import { docTitle } from '@/model/documents'
+import { metresText } from '@/model/area'
 import { startsAt } from '@/model/events'
 import { PARTS, type Part } from '@/model/everything'
 import { factScore } from '@/model/factOrder'
+import { useGeoVersion } from '@/model/geoCache'
+import type { LngLat } from '@/model/geoData'
 import { filePick } from '@/model/picks'
-import { dueAt, inOrder, monthAt, monthOfEvent, monthOfFile, monthsInOrder, monthTitle, spread, type Keys } from '@/model/gridOrder'
+import { circleAround, dueAt, inOrder, monthAt, monthOfEvent, monthOfFile, monthsInOrder, monthTitle, placesInOrder, spread, type GridSort, type Keys } from '@/model/gridOrder'
 import { pictureIn } from '@/model/filter'
 import { SHOWN_PARTS, type GridLook } from '@/model/gridViews'
 import { matters } from '@/model/matters'
 import { DOC_KINDS, sortTime, type DocKind, type Media } from '@/model/media'
 import type { More } from '@/model/mediaFar'
 import { COLOR_LABELS, labelsOn, PLAIN_LABELS } from '@/model/mediaLabels'
-import { useMore, type Shown } from '@/model/mediaMany'
+import { useMore, useSpots, type Shown } from '@/model/mediaMany'
 import { hasAll, mediaOf } from '@/model/mediaStore'
 import { collator, resolveWho, val } from '@/model/ops'
 import { heap, pileKind, pileOf, type Heap, type Pile } from '@/model/piles'
@@ -23,6 +26,7 @@ import { categoriesOf, orgCategories, placeTitle } from '@/model/places'
 import type { YThing } from '@/model/schema'
 import { usePile } from '@/model/stacked'
 import { useUsageLoaded } from '@/model/usage'
+import { whereabouts } from '@/model/whereabouts'
 import { PART_NAMES, type Entry } from '../everything'
 import { usePileNames } from '../photo/Stacks'
 
@@ -110,30 +114,56 @@ function useLate(waiting: boolean) {
   return late
 }
 
+const BY_NAME: GridSort = { by: 'name', desc: false }
+type Away = (x: Tile) => number | undefined
+/** How far away something is, in metres; of a stack the nearest on it. */
+const awayIn = (where: ReturnType<typeof whereabouts>): Away => (x) => {
+  const m = (x.heap?.list ?? [x]).reduce((n, e) => Math.min(n, where(e.id).metres ?? Infinity), Infinity)
+  return m === Infinity ? undefined : m
+}
+
 /**
  * All of a view (`whole`), or what lies on a stack that is open (`pile`). That has no headings, only on a stack by
  * kind. `look`: how the view shows it; `list`: the files; `stacked`: all lies on stacks; `parts`: everything else, also what is not shown; `mine`: one's own card, on top of all;
- * `fresh`: what was added here just now, which stays there whatever it is sorted by.
+ * `fresh`: what was added here just now, which stays there whatever it is sorted by; `here`: where one is, as far as that is known and asked for.
  */
-export function useGridParts({ whole, pile, look, stacked: asked, trash, list, parts, fileKind, mine, fresh }: { whole: boolean; pile: string; look: GridLook; stacked: boolean; trash: boolean; list: Shown[]; parts: Map<Part, Entry[]>; fileKind: (m: Shown) => DocKind; mine?: Entry; fresh?: Entry[] }) {
+export function useGridParts({ whole, pile, look, stacked: asked, trash, list, parts, fileKind, mine, fresh, here }: { whole: boolean; pile: string; look: GridLook; stacked: boolean; trash: boolean; list: Shown[]; parts: Map<Part, Entry[]>; fileKind: (m: Shown) => DocKind; mine?: Entry; fresh?: Entry[]; here?: LngLat }) {
   const { doc, filter, user } = useApp()
-  const { by: chosen, sort, folded, parts: shows, kinds } = look, group = whole && (!pile || chosen === 'kind') ? chosen : 'none'
+  const { by: chosen, sort: asks, folded, parts: shows, kinds } = look
+  // until it is known how far away things are they stand by their name
+  const far = asks.by === 'distance', sort = far && !here ? BY_NAME : asks, group = whole && (!pile || chosen === 'kind') ? chosen : 'none'
   // under a heading that says when or what, a stack has in it only what belongs there
   const by = group === 'date' ? 'date' : group === 'label' ? 'labels' : look.piles
   // by date only what has one lies on stacks: people need not wait for them
   const stacked = asked && (by !== 'date' || kinds.length > 0 || shows.some((p) => !UNDATED.includes(p)))
   const items = usePile(doc, pile, stacked, { files: true, all: true, by }), late = useLate(stacked && !items), wait = stacked && !items && !late
   const more = useMore(sort.by === 'name' || sort.by === 'familyName' || sort.by === 'updated' || sort.by === 'created' || group === 'label', trash)
+  const spots = useSpots(group === 'place' || (far && !!here), trash), geo = useGeoVersion()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const where = useMemo(() => whereabouts(doc, { here: far ? here : undefined, spots }), [doc, far, here, spots, parts, list, geo])
   const sections = useMemo((): Section[] => {
     // until the stacks are there nothing is shown that would jump onto one
     if (wait) return []
     const files = list.map(fileTile), others: Tile[] = SHOWN_PARTS.filter((p) => shows.includes(p)).flatMap((p) => parts.get(p) ?? []), all = [...others, ...files]
     const section = (key: string, title: string, list: Tile[], items: (string | Pile)[] | undefined, keep = false) => ({ key, title, n: list.length, tiles: onStacks(list, items, keep) })
-    if (group === 'none') return [section('', '', all, items)]
+    if (group === 'none') {
+      const one = section('', '', all, items)
+      if (sort.by !== 'distance') return [one]
+      const away = awayIn(where), some = (key: string, title: string, known: boolean): Section[] => {
+        const tiles = one.tiles.filter((x) => (away(x) !== undefined) === known)
+        return tiles.length ? [{ key, title, n: tiles.reduce((n, x) => n + (x.heap?.list.length ?? 1), 0), tiles }] : []
+      }
+      return [...some('', '', true), ...some('place:', tr('common.unknown'), false)]
+    }
     if (group === 'kind') return PARTS.map((p) => section(p, PART_NAMES[p], p === 'file' ? files : shows.includes(p) ? (parts.get(p) ?? []) : [], items)).filter((s) => s.n)
     if (group === 'date') {
       const lying = spread(all, items ?? [], monthOf)
       return monthsInOrder(lying.keys(), sort.by === 'date' && !sort.desc).map((key) => section(`date:${key}`, monthTitle(key) || tr('common.no-date'), lying.get(key)!.list, stacked ? lying.get(key)!.items : undefined, true))
+    }
+    if (group === 'place') {
+      const away = awayIn(where), lying = spread(all, items ?? [], (x) => where(x.id).title.toLowerCase())
+      const places = [...lying].map(([key, { list, items }]) => ({ key, title: where(list[0].id).title, metres: sort.by === 'distance' ? list.reduce((n: number | undefined, x) => Math.min(n ?? Infinity, away(x) ?? Infinity), undefined) : undefined, list, items }))
+      return placesInOrder(places.map((p) => ({ ...p, metres: p.metres === Infinity ? undefined : p.metres })), sort).map(({ key, title, list, items }) => section(`place:${key}`, title || tr('common.unknown'), list, stacked ? items : undefined, true))
     }
     const under = byLabel(doc, all, more), piles = new Map(items?.flatMap((x) => (typeof x !== 'string' && pileKind(x.id) === 'label' ? [[pileOf(x.id), x.items] as const] : [])))
     const rest = items?.filter((x) => typeof x === 'string' || pileKind(x.id) !== 'label')
@@ -141,7 +171,7 @@ export function useGridParts({ whole, pile, look, stacked: asked, trash, list, p
       const list = under.get(id)
       return list ? [section(`label:${id}`, label, list, id ? piles.get(id) : rest)] : []
     })
-  }, [doc, group, sort, parts, shows, list, items, wait, stacked, more])
+  }, [doc, group, sort, parts, shows, list, items, wait, stacked, more, where])
 
   const heaps = useMemo(() => new Map(sections.filter((s) => !folded.includes(s.key)).flatMap((s) => s.tiles.flatMap((x) => (x.heap ? [[x.heap.pile.id, x.heap] as const] : [])))), [sections, folded])
   const names = usePileNames(heaps)
@@ -153,7 +183,7 @@ export function useGridParts({ whole, pile, look, stacked: asked, trash, list, p
     const rows = new Map(more?.rows.map(([id, name, created, updated]) => [id, { name: name.replace(/\.[a-z0-9]{1,5}$/i, '') || name, created, updated }]))
     const fileKeys = (m: Shown) => ('mime' in m ? { created: (m as Media).createdAt, updated: (m as Media).updatedAt } : rows.get(m.id))
     const kindAt = (x: Tile) => PARTS.indexOf(x.part) + (x.m ? KINDS.findIndex((k) => k.kind === fileKind(x.m!)) / 10 : 0)
-    const now = Date.now()
+    const now = Date.now(), away = awayIn(where)
     // facts among themselves are in the order of the page they were asked for from
     const page = filter.tokens.length === 1 && filter.tokens[0].k === 'thing' ? filter.tokens[0].id : ''
     const nowAll = order?.by === 'relevant' ? matters(doc, me) : undefined, ofFact = nowAll && !kinds.length && shows.join() === 'fact' ? factScore(doc, me, page) : undefined
@@ -166,6 +196,7 @@ export function useGridParts({ whole, pile, look, stacked: asked, trash, list, p
         return { relevant: (x.heap?.list ?? [x]).reduce((n, e) => Math.max(n, much(e)), 0), away: at === undefined ? undefined : Math.abs(at - now) }
       }
       if (order?.by === 'date') return { at: timeOf(x) }
+      if (order?.by === 'distance') return { distance: away(x) }
       if (order?.by === 'kind') return { kind: kindAt(x.heap?.list[0] ?? x) }
       const name = order?.by === 'name' || order?.by === 'familyName' ? (x.heap ? names.get(x.heap.pile.id)?.title : x.m && !('mime' in x.m) ? rows.get(x.id)?.name : nameOf(x)) : ''
       if (order?.by === 'name') return { name }
@@ -184,6 +215,7 @@ export function useGridParts({ whole, pile, look, stacked: asked, trash, list, p
         if (group === 'kind' && key !== 'file') return undefined
         return marksOf(tiles.map((top) => top.heap?.list[0] ?? top).map((x) => (x.part === 'file' && x.m ? KINDS.find((k) => k.kind === fileKind(x.m!))!.label : PART_NAMES[x.part])))
       }
+      if (order.by === 'distance') return group === 'place' || key === 'place:' ? undefined : marksOf(tiles.map(away).map((m) => (m === undefined ? tr('common.unknown') : tr('area.radius', { m: metresText(circleAround(m)) }))))
       if (group === 'date') return undefined
       return marksOf(tiles.map((x) => monthTitle(order.by === 'date' ? monthOf(x.heap?.list[0] ?? x) : monthAt(keys(x)[order.by as 'updated' | 'created'])) || tr('common.no-date')))
     }
@@ -204,6 +236,6 @@ export function useGridParts({ whole, pile, look, stacked: asked, trash, list, p
     // by name it also stays where one looks for it
     const tiles = byName ? first.tiles : first.tiles.filter((x) => x.heap || x.id !== mine.id)
     return [{ ...first, tiles: [own, ...tiles], marks: (byName ? first.marks : marked(first.key, tiles))?.map((m) => ({ ...m, at: m.at + 1 })) }, ...rest]
-  }, [sections, folded, group, order?.by, order?.desc, more, fileKind, me, counted, mine, fresh, filter.tokens, shows, kinds, byName ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sections, folded, group, order?.by, order?.desc, more, fileKind, me, counted, mine, fresh, filter.tokens, shows, kinds, where, byName ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
   return { shown, names, /** the stacks, or what is known of older photos, are still to come */ wait: wait || (group === 'label' && !hasAll() && !more) }
 }

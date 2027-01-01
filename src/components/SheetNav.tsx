@@ -1,6 +1,6 @@
 import { GlassButton } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Image, Languages, Lightbulb, MapPin, MapPinned, Plus, Users, X, CircleCheck } from '@/components/icons'
+import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Image, Languages, Lightbulb, MapPin, Plus, Users, X, CircleCheck } from '@/components/icons'
 import { useId, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { create } from 'zustand'
 import type * as Y from 'yjs'
@@ -69,8 +69,6 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
       return tr('life.of', { what: lifeTitle(doc, s.of), who: displayName(getThing(doc, s.id)) })
     case 'lang':
       return languageLabel(s.tag, s.custom)
-    case 'places':
-      return tr('common.places')
     case 'help':
       return helpOf(s.id)?.title ?? tr('help.title')
   }
@@ -82,7 +80,7 @@ function SelectionIcon({ s }: { s: Selection }) {
   if (s.kind === 'life') return <ThingAvatar thing={getThing(doc, s.id)} size={38} />
   if (s.kind === 'pair') return <BothAvatars a={s.a} b={s.b} />
   if (s.kind === 'orgCategory') return <SelectionMark id={s.id} />
-  return <RoundIcon icon={s.kind === 'event' ? CalendarDays : s.kind === 'photo' ? Image : s.kind === 'adr' || s.kind === 'area' ? MapPin : s.kind === 'places' ? MapPinned : s.kind === 'lang' ? Languages : s.kind === 'topic' ? Lightbulb : s.kind === 'task' ? CircleCheck : s.kind === 'help' ? CircleHelp : Users} />
+  return <RoundIcon icon={s.kind === 'event' ? CalendarDays : s.kind === 'photo' ? Image : s.kind === 'adr' || s.kind === 'area' ? MapPin : s.kind === 'lang' ? Languages : s.kind === 'topic' ? Lightbulb : s.kind === 'task' ? CircleCheck : s.kind === 'help' ? CircleHelp : Users} />
 }
 /** The two of a connection in the room of one picture. The gap between them is cut out of the first, so it shows whatever they stand on. */
 function BothAvatars({ a, b }: { a: string; b: string }) {

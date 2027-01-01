@@ -33,6 +33,8 @@ function nearest<T>(at: LngLat, list: T[], spot: (x: T) => LngLat | undefined, w
 /** A street or a town is no such place: its spot is only somewhere in it. */
 const placeAt = (doc: Y.Doc, at: LngLat, sees: (id: string) => boolean) => nearest(at, livePlaces(doc).filter((p) => !p.part && sees(p.id)), (p) => p.geo, AT)
 const townAt = (doc: Y.Doc, at: LngLat | undefined) => (at && nearest(at, towns(doc), (t) => t[1], TOWN)?.[0]) ?? ''
+/** The town of the address book a spot is in, '' if it is in none. */
+export const knownTown = (doc: Y.Doc, at: LngLat): string => townAt(doc, at)
 function placeName(doc: Y.Doc, at: LngLat | undefined, { sees = () => true }: Knows) {
   const place = at && placeAt(doc, at, sees)
   return place ? placeTitle(place) : townAt(doc, at)

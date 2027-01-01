@@ -11,7 +11,6 @@ import { LifePage } from '@/components/LifePage'
 import { LanguagePeople } from '@/components/LanguagePeople'
 import { OrgCategoryPage } from '@/components/OrgCategoryPage'
 import { PlacePage } from '@/components/PlacePage'
-import { PlacesList } from '@/components/PlacesList'
 import { PhotoDropArea } from '@/components/PhotoUpload'
 import { PhotoPanel } from '@/components/photo/PhotoPanel'
 import { PageHeader } from '@/components/SheetNav'
@@ -61,8 +60,6 @@ export function SelectionBody({ selection: chosen }: { selection: Selection }) {
       return <TaskPage key={selection.id} id={selection.id} />
     case 'help':
       return <HelpPage key={selection.id} id={selection.id} />
-    case 'places':
-      return <PlacesList />
     case 'none':
       return null
   }
@@ -125,15 +122,10 @@ export function PageView({ page }: { page: Selection }) {
   return (
     <Ctx.Provider value={ctx}>
       <Wide.Provider value={true}>
-        <SelectionDrop selection={page} picks="page" className={cn('absolute! inset-0 bg-(--ground) pr-(--pane-r) pl-(--pane-l) transition-[padding] duration-200 [--head:calc(var(--safe-t)+3.75rem)]', page.kind === 'places' ? '[--ground:var(--sidebar)]' : '[--ground:var(--muted)]')}>
+        <SelectionDrop selection={page} picks="page" className="absolute! inset-0 bg-(--ground) pr-(--pane-r) pl-(--pane-l) transition-[padding] duration-200 [--ground:var(--muted)] [--head:calc(var(--safe-t)+3.75rem)]">
           {compact && <PageHeader page={page} className="pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pb-2 pl-(--edge-l)" />}
           {!compact && <TopFade className="z-9 h-(--toolbar-top)" />}
           <SearchFade />
-          {page.kind === 'places' ? (
-            <div className="relative min-h-0 flex-1">
-              <SelectionBody selection={page} />
-            </div>
-          ) : (
           <div
             key={key}
             ref={ref}
@@ -145,7 +137,6 @@ export function PageView({ page }: { page: Selection }) {
               <SelectionBody selection={page} />
             </div>
           </div>
-          )}
         </SelectionDrop>
       </Wide.Provider>
     </Ctx.Provider>

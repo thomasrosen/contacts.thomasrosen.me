@@ -28,7 +28,7 @@ const partOf = (module: Record<string, ComponentType<Props>>, c: Component) => m
 const FLOATS = /^(ui\/(menu|popover|dialog|drawer))$/
 const opens = (c: Component) => /(Dialog|HolidaySheet|FactSheet|ContactImport|SheetEditor|MainViewSwitch|UpdatePrompt|LoadingScreen)$/.test(c.name) || (c.name !== 'Reveal' && c.props.some((p) => p.name === 'open' && p.type === 'boolean' && !p.optional))
 /** Parts of the app that need a room of a certain height around them. */
-const TALL: Record<string, string> = { DocumentPage: 'relative h-120', JourneyMap: 'relative h-80', PlaceMap: 'relative h-64', SpotMap: 'relative h-64', PlacesList: 'relative h-120', SheetHeader: 'relative h-20', FileTile: 'w-32' }
+const TALL: Record<string, string> = { DocumentPage: 'relative h-120', JourneyMap: 'relative h-80', PlaceMap: 'relative h-64', SpotMap: 'relative h-64', SheetHeader: 'relative h-20', FileTile: 'w-32' }
 
 /** The part that says most about a file with several, where it isn't the first. */
 const TELLING: Record<string, string> = { Fields: 'PropRow', Categories: 'CategoryPicker', 'facts/parts': 'FactRow', PlaceParts: 'PlaceRow' }

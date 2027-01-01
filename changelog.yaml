@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.42.0
+  summary:
+    de-DE: "Listen lassen sich nach Stadt gruppieren und nach Entfernung zu dir sortieren. Den Knopf „Orte“ auf der Karte gibt es dafür nicht mehr."
+    en-GB: "Lists can be grouped by town and sorted by how far away things are. The “Places” button on the map is gone in return."
+    cs-CZ: "Seznamy se dají seskupit podle města a řadit podle vzdálenosti od tebe. Tlačítko „Místa“ na mapě proto už není."
+    es-ES: "Las listas se pueden agrupar por ciudad y ordenar por la distancia hasta ti. A cambio, el botón “Lugares” del mapa ya no está."
+    fr-FR: "Les listes se regroupent par ville et se trient selon la distance jusqu’à toi. En échange, le bouton « Lieux » de la carte n’existe plus."
+    it-IT: "Gli elenchi si possono raggruppare per città e ordinare per distanza da te. In cambio il pulsante “Luoghi” sulla mappa non c’è più."
+  changes:
+    - area: contacts
+      text:
+        de-DE: "Unter „Darstellung“ gibt es „Gruppieren nach“ Ort: je Stadt eine Überschrift, sonst das Land, Unbekanntes ganz unten."
+        en-GB: "“View Options” has “Group By” place: a heading for each town, otherwise the country, with the unknown at the bottom."
+        cs-CZ: "V „Možnosti zobrazení“ je „Seskupit podle“ místa: nadpis pro každé město, jinak země, neznámé úplně dole."
+        es-ES: "En “Visualización” está “Agrupar por” lugar: un título por ciudad, si no, el país, y lo desconocido abajo del todo."
+        fr-FR: "« Options d’affichage » propose « Regrouper par » lieu : un titre par ville, sinon le pays, et l’inconnu tout en bas."
+        it-IT: "In “Opzioni di visualizzazione” c’è “Raggruppa per” luogo: un titolo per ogni città, altrimenti il paese, e in fondo ciò che è sconosciuto."
+    - area: contacts
+      text:
+        de-DE: "„Sortieren nach“ Entfernung zeigt das Nächste zuerst und fragt dafür nach deinem Standort. Was keinen Ort hat, steht bei dem, womit es verbunden ist."
+        en-GB: "“Sort By” distance shows the nearest first and asks for your location. What has no place stands with what it is connected with."
+        cs-CZ: "„Řadit podle“ vzdálenosti ukáže nejdřív to nejbližší a zeptá se na tvoji polohu. Co nemá místo, je u toho, s čím je propojené."
+        es-ES: "“Ordenar por” distancia muestra primero lo más cercano y pide tu ubicación. Lo que no tiene lugar está junto a aquello con lo que está conectado."
+        fr-FR: "« Trier par » distance montre d’abord le plus proche et demande ta position. Ce qui n’a pas de lieu se trouve avec ce qui y est relié."
+        it-IT: "“Ordina per” distanza mostra prima ciò che è più vicino e chiede la tua posizione. Ciò che non ha un luogo sta con ciò a cui è collegato."
+    - area: map
+      text:
+        de-DE: "Der Knopf „Orte“ und seine Liste sind weg. Orte zeigt das Adressbuch, wenn du sie unter „Anzeigen“ einschaltest."
+        en-GB: "The “Places” button and its list are gone. The Address Book shows places when you switch them on under “Show”."
+        cs-CZ: "Tlačítko „Místa“ a jeho seznam už nejsou. Místa ukazuje Adresář, když je zapneš v „Zobrazit“."
+        es-ES: "El botón “Lugares” y su lista ya no están. La Agenda muestra los lugares si los activas en “Mostrar”."
+        fr-FR: "Le bouton « Lieux » et sa liste n’existent plus. Le Carnet d’adresses montre les lieux si tu les actives sous « Afficher »."
+        it-IT: "Il pulsante “Luoghi” e il suo elenco non ci sono più. La Rubrica mostra i luoghi se li attivi in “Mostra”."
+
 - version: 2.41.0
   summary:
     de-DE: "Am Computer steht neben Zurück jetzt immer das Menü mit Pfeil und Plus, wie am Handy."
