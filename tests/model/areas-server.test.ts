@@ -407,6 +407,8 @@ test('photos and files lie in areas: everybody gets and changes only what is in 
   // who is in no area of them sees nothing: no entry, no file, no text, no number
   expect(await ids(max)).toEqual([])
   for (const path of [`/media/${id.inmain}/exif`, `/media/${id.inmain}/original`, `/media/${id.infamily}/64`, `/media/${id.words}/text`, `/media/${id.words}/history`]) expect((await ask(max, path)).status, path).toBe(404)
+  // who may see the text also gets what it said before
+  expect(await (await ask(ada, `/media/${id.words}/history`)).json()).toEqual({ versions: [] })
   expect(((await (await ask(max, '/media/texts?since=0')).json()) as { texts: unknown[] }).texts).toEqual([])
   expect(await (await ask(max, '/media/many')).json()).toMatchObject({ entries: 0 })
   expect(((await (await ask(max, '/media/find', 'POST', {})).json()) as Page).entries).toEqual([])

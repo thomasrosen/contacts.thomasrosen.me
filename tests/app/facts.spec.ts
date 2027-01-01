@@ -1,6 +1,6 @@
 import { createFact } from '@/model/facts'
 import { EMPTY_FILTER } from '@/model/filter'
-import { addProp, getThing } from '@/model/ops'
+import { addProp, getThing, val } from '@/model/ops'
 import type { Locator, Page } from '@playwright/test'
 import { expect, newName, newPerson, openApp, reopenApp, test } from './app'
 import { device } from './server'
@@ -200,4 +200,35 @@ test('Ein Fakt hat überall dasselbe Menü, auch als Kachel', async ({ page, isM
   await items.filter({ hasText: 'Bearbeiten' }).click()
   await expect(text).toContainText(mark)
   await expect(text).toBeFocused()
+})
+
+test('Eine frühere Fassung eines Fakts ist zu sehen und lässt sich zurückholen, auch im Fakt', async ({ page, isMobile }) => {
+  const me = await newPerson('Mira'), jonas = await newPerson('Jonas'), d = await device(), mark = newName()
+  const id = createFact(d.doc, jonas.id, { text: `Jonas spielt Schach ${mark}` })
+  await d.close()
+  await openApp(page, me.id, { view: 'facts', ui: { filter: { ...EMPTY_FILTER, tokens: [{ k: 'text', id: mark }] } } })
+  const row = page.locator(`[data-fact="${id}"]`), { text } = opened(page)
+  await openMenu(page, row, isMobile)
+  await page.getByRole('menuitem', { name: 'Bearbeiten' }).click()
+  await expect(text).toBeFocused()
+  // somebody else goes on with it: what it said before is kept
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.type(' im Verein')
+  await page.waitForTimeout(1500)
+  if (isMobile) await page.getByRole('button', { name: 'Fertig' }).click()
+  const older = page.getByRole('button', { name: 'Frühere Fassungen zeigen' })
+  if (!(await older.count())) await page.getByRole('button', { name: 'Angaben' }).click()
+  await older.click()
+  const history = page.getByRole('button', { name: new RegExp(`\\d{4}.*${jonas.name}`) }).last()
+  await history.click()
+  await expect(page.getByRole('dialog').getByText(`Jonas spielt Schach ${mark}`)).toBeVisible()
+  await page.getByRole('button', { name: 'Wiederherstellen' }).click()
+  await expect(text).toContainText(mark)
+  await expect(text).not.toContainText('im Verein')
+  // the fact in the address book says it again, too
+  await expect.poll(async () => {
+    const now = await device(), said = val(getThing(now.doc, id), 'text')
+    await now.close()
+    return said
+  }, { timeout: 20_000 }).toBe(`Jonas spielt Schach ${mark}`)
 })
