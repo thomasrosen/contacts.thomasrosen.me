@@ -27,7 +27,7 @@ Può leggere in questo aiuto come funziona qualcosa.
 
 Ogni chiave ha i propri permessi per tipo di dati: leggere, scrivere, eliminare. In più vede e può solo ciò che la sua persona può nelle sue [aree](help:areas). Una nuova non può eliminare. Vale al massimo un trimestre e si può disattivare in ogni momento. Ciò che cambia compare sotto la persona per cui agisce.
 
-Eliminare e sostituire funziona solo in due passi: prima il server dice cosa succederebbe, poi va confermato. Solo una cosa alla volta, mai più insieme.
+Eliminare, sostituire e creare [categorie](help:labels) funziona solo in due passi: prima il server dice cosa succederebbe, poi va confermato. Solo una cosa alla volta, mai più insieme.
 
 ## Come deve lavorare
 

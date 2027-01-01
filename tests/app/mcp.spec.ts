@@ -341,6 +341,19 @@ test.describe('MCP: was damit geht', () => {
     expect(await there(a)).toBe(false)
   })
 
+  test('eine neue Kategorie gibt es erst nach einer Bestätigung, auch nicht in mehreren Schritten auf einmal', async ({ request }) => {
+    const { secret } = await newKey(), name = `Label ${randomBytes(4).toString('hex')}`, input = { list: 'label', name, usedFor: ['file'] }
+    const there = async () => (await call(request, secret, 'get_options')).text.includes(name)
+    const asked = await call(request, secret, 'create_list_entry', input), confirm = /"confirm": "([^"]+)"/.exec(asked.text)?.[1]
+    expect(asked.text).toContain(`Adds a new label called "${name}" (usedFor: file)`)
+    const batch = await call(request, secret, 'batch', { steps: [{ tool: 'create_list_entry', input }] })
+    expect([batch.error, batch.text.includes('Call it alone')]).toEqual([true, true])
+    expect((await call(request, secret, 'create_list_entry', { ...input, name: `${name} 2`, confirm })).error).toBe(true)
+    expect(await there()).toBe(false)
+    expect((await call(request, secret, 'create_list_entry', { ...input, confirm })).json).toMatchObject({ list: 'label', name })
+    expect(await there()).toBe(true)
+  })
+
   test('die neue Fassung fragt die Person über das Programm', async ({ request }) => {
     const k = await newKey({ permissions: [...USUAL, 'people.delete'] })
     const id = (await call(request, k.secret, 'create_person', { fields: [{ key: 'givenName', value: 'Gustav' }] })).json.created.id

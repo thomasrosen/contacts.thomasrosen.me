@@ -11,7 +11,7 @@ import { allSubTasks, deleteTask, restoreTask } from '../../model/tasks'
 import { thingRank } from '../../model/fuzzy'
 import { extraOf } from '../../model/address'
 import { everything, field, link, nameOf, ref, sentence } from '../describe'
-import { addField, addSources, checkedSource, checkedValue, checkSaysWhere, extras, fieldChange, keptLabel, newField, setGeo, SINGLE, source, sources } from '../given'
+import { addField, addSources, checkAddressLabels, checkedSource, checkedValue, checkSaysWhere, extras, fieldChange, keptLabel, newField, setGeo, SINGLE, source, sources } from '../given'
 import { areaOfKind, type Permission } from '../permissions'
 import { action, ApiError, areaOf, bad, media, mediaName, need, thing, type Context } from '../run'
 import { approx, date, id, list, maybe, object, oneOf, text, yes } from '../schema'
@@ -42,6 +42,7 @@ const newOne = (kind: 'person' | 'org') =>
     run: async (c, i) => {
       const names = i.fields.filter((f) => ['givenName', 'familyName', 'nickname', 'name'].includes(f.key) && f.value?.trim())
       if (!names.length) throw bad('A name is missing')
+      checkAddressLabels(c, kind, i.fields)
       const x = createThing(c.doc, c.user, kind), t = getThing(c.doc, x)!
       for (const f of i.fields) await addField(c, t, f)
       const same = alike(c, displayName(t), kind, x)
@@ -112,6 +113,7 @@ export const people = [
     input: object({ id: id('Id of the person or organisation.'), fields: { ...list(newField, 'The new fields.', 60), minItems: 1 } }),
     run: async (c, i) => {
       const t = thing(c, i.id, 'read', PEOPLE), out: unknown[] = []
+      checkAddressLabels(c, kindOf(t), i.fields)
       for (const f of i.fields) {
         const x = await addField(c, t, f)
         out.push(field(c, x, entry(t, x)))
@@ -128,6 +130,7 @@ export const people = [
     input: object({ id: id('Id of the person or organisation.'), field: id('Id of the field, from get.'), change: fieldChange, sources }),
     run: async (c, i) => {
       const t = thing(c, i.id, 'read', PEOPLE), p = entry(t, i.field), stored = String(p.get('key')), key = stored === 'orgCategory' ? 'category' : stored
+      checkAddressLabels(c, kindOf(t), [{ key, label: i.change.label }])
       const { value, label, comment } = i.change, extra = extras(c, key, i.change)
       if (value !== undefined) setProp(c.doc, c.user, t, i.field, 'value', checkedValue(c, kindOf(t), key, value))
       if (label !== undefined) setProp(c.doc, c.user, t, i.field, 'label', keptLabel(c, kindOf(t), stored, label))

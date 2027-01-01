@@ -17,4 +17,4 @@ import type { Actions } from './run'
  */
 export const ACTIONS: Actions = new Map([...reading, ...help, ...people, ...facts, ...events, ...tasks, ...lists, ...mediaActions, ...links, ...notes, ...areas].map((a) => [a.name, a]))
 export { BATCH, batchAbout, batchInput, MAX_STEPS, runSteps, stepsOf, type Done, type Step } from './batch'
-export { ApiError, check, runAction, WithPicture, type Action, type Context, type Effect, type Library } from './run'
+export { ApiError, asks, check, runAction, WithPicture, type Action, type Context, type Effect, type Library } from './run'

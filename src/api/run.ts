@@ -76,11 +76,17 @@ export type Action = {
   /** always needed; more may be asked for while it runs, by what it is about */
   needs: Permission[]
   input: Schema
-  /** danger: says in one sentence what would happen, without doing it */
+  /**
+   * Says in one sentence what would happen, without doing it. Whatever has it is only done over MCP once the
+   * person said yes: everything that is `danger`, and what they want to decide on themselves (a new category).
+   */
   preview?: (c: Context, input: never) => string | Promise<string>
   run: (c: Context, input: never) => unknown
 }
 export const action = <S extends Schema>(a: Omit<Action, 'preview' | 'run' | 'input'> & { input: S; preview?: (c: Context, input: Of<S>) => string | Promise<string>; run: (c: Context, input: Of<S>) => unknown }): Action => a as unknown as Action
+
+/** Needs the person's yes. */
+export const asks = (a: Action) => !!a.preview
 
 /** An answer with a picture or a file next to it. */
 export class WithPicture {

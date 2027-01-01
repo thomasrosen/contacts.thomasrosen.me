@@ -115,20 +115,36 @@ const shown = (c: Context, x: string, of: List) => {
   return filled({ id: x, list: of, name: val(t, 'label'), ...look(c, x, of), usedFor: of === 'label' ? orgCategories(c.doc).find((l) => l.id === x)?.uses : undefined, front: of === 'label' ? orgCategories(c.doc).find((l) => l.id === x)?.front : undefined, url: val(t, 'url'), from: val(t, 'fromYear'), to: val(t, 'toYear'), type: val(t, 'categoryType') || val(t, 'roleType') || val(t, 'addressType') || (of === 'label' ? orgCategories(c.doc).find((l) => l.id === x)?.guide : undefined) })
 }
 
+const LIST_NAMES: Record<List, string> = { 'connection-category': 'connection category', role: 'role', label: 'label', 'address-label': 'address label', generation: 'generation', 'online-service': 'online service' }
+const newEntry = object({ list: oneOf(Object.keys(LISTS) as List[], 'Which list.'), name: text('The name. A connection category reads "A <name> B": "ist verheiratet mit".', { minLength: 1, maxLength: 200 }), ...settings })
+/** The name a new entry gets; says what is wrong with it, before anybody is asked about it and before it is there. */
+function newName(c: Context, i: Of<typeof newEntry>): string {
+  fits(i.list, i)
+  const name = nameOfWord(c.doc, i.name.trim())
+  if (!name) throw bad('The name is empty')
+  const there = namesIn(c, i.list).find(([n]) => n.trim().toLowerCase() === name.toLowerCase())
+  if (there) throw bad(`"${there[0]}" is there already (${there[1]})`)
+  if (i.reverse) thing(c, i.reverse, 'write', [KIND.category])
+  const type = typeOf(i.type)
+  if (i.list === 'connection-category' && type && !categoryTypeFits(type as (typeof CATEGORY_TYPES)[number], !!i.directed)) throw bad(`Type "${type}" needs a directed category`)
+  return name
+}
+
 export const lists = [
   action({
     name: 'create_list_entry',
     title: 'api.create-list-entry',
-    about: 'Adds an entry to one of the lists: a connection category, role, label (of people, organisations, photos, files), address label, generation or online service. Look at get_options first and only add what is really missing.',
+    about: 'Adds an entry to one of the lists: a connection category, role, label (of people, organisations, photos, files), address label, generation or online service. Look at get_options first and use what is there wherever it fits; only suggest a new one if nothing does.',
     effect: 'add',
     needs: ['lists.write', 'lists.read'],
-    input: object({ list: oneOf(Object.keys(LISTS) as List[], 'Which list.'), name: text('The name. A connection category reads "A <name> B": "ist verheiratet mit".', { minLength: 1, maxLength: 200 }), ...settings }),
+    input: newEntry,
+    preview: (c, i) => {
+      const name = newName(c, i), { list: _, name: __, ...rest } = i
+      const given = Object.entries({ ...rest, ...(i.list === 'label' ? { usedFor: i.usedFor ?? ['org'] } : {}), ...(i.reverse ? { reverse: val(getThing(c.doc, i.reverse), 'label') } : {}) }).filter(([, v]) => v !== undefined)
+      return `Adds a new ${LIST_NAMES[i.list]} called "${name}"${given.length ? ` (${given.map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`).join('; ')})` : ''}`
+    },
     run: (c, i) => {
-      fits(i.list, i)
-      const name = nameOfWord(c.doc, i.name.trim()), { doc, user } = c
-      const there = namesIn(c, i.list).find(([n]) => n.trim().toLowerCase() === name.toLowerCase())
-      if (there) throw bad(`"${there[0]}" is there already (${there[1]})`)
-      if (i.reverse) thing(c, i.reverse, 'write', [KIND.category])
+      const name = newName(c, i), { doc, user } = c
       const x =
         i.list === 'connection-category' ? createCategory(doc, user, { label: name, color: i.color, icon: typeOf(i.icon), labelPast: i.nameWhenEnded, directed: i.directed, reverse: i.reverse, fromKinds: i.fromKinds, toKinds: i.toKinds })
         : i.list === 'role' ? createRole(doc, user, name, typeOf(i.type) ?? '')

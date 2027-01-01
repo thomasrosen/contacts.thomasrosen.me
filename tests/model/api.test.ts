@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, normalize } from 'node:path'
 import * as Y from 'yjs'
 import { describe, expect, test } from 'vitest'
-import { ACTIONS, runAction, runSteps, stepsOf, type Context, type Library } from '@/api'
+import { ACTIONS, asks, runAction, runSteps, stepsOf, type Context, type Library } from '@/api'
 import { ALL, USUAL, type Permission } from '@/api/permissions'
 import { action } from '@/api/run'
 import { object, text } from '@/api/schema'
@@ -35,7 +35,7 @@ describe('Alle Aktionen', () => {
     for (const a of ACTIONS.values()) {
       expect(a.name).toMatch(/^[a-z_]{3,40}$/)
       expect(a.about.length, a.name).toBeGreaterThan(20)
-      expect(!!a.preview, a.name).toBe(a.effect === 'danger')
+      expect(asks(a), a.name).toBe(a.effect === 'danger' || a.name === 'create_list_entry')
       expect(a.input).toMatchObject({ type: 'object', additionalProperties: false })
       for (const p of a.needs) expect(ALL).toContain(p)
       // whatever needs the right to delete, or says that it takes something away, is asked about
@@ -229,9 +229,43 @@ describe('Mehreres auf einmal', () => {
   })
 
   test('nimmt nichts, was eine Bestätigung braucht', () => {
-    const danger = [...ACTIONS.values()].filter((a) => a.effect === 'danger')
-    expect(danger.map((a) => a.name)).toContain('delete')
-    for (const a of danger) expect(stepsOf(ACTIONS, { steps: [{ tool: 'overview' }, { tool: a.name, input: {} }] }), a.name).toContain('Call it alone')
+    const all = [...ACTIONS.values()].filter(asks)
+    expect(all.map((a) => a.name)).toEqual(expect.arrayContaining(['delete', 'create_list_entry']))
+    for (const a of all) expect(stepsOf(ACTIONS, { steps: [{ tool: 'overview' }, { tool: a.name, input: {} }] }), a.name).toContain('Call it alone')
+  })
+})
+
+describe('Neue Kategorien', () => {
+  const would = (c: Context, input: unknown) => (async () => ACTIONS.get('create_list_entry')!.preview!(c, input as never))()
+
+  test('die Frage sagt, was angelegt würde, und legt nichts an', async () => {
+    const doc = await book(), c = as(doc), before = JSON.stringify(doc.getMap('things').toJSON())
+    expect(await would(c, { list: 'label', name: ' Chorprobe ', usedFor: ['media', 'file'], icon: 'cake' })).toBe('Adds a new label called "Chorprobe" (usedFor: media, file; icon: cake)')
+    expect(await would(c, { list: 'label', name: 'Chorprobe' })).toContain('usedFor: org')
+    // what can't be done is said before anybody is asked, and leaves nothing behind
+    const undirected = { list: 'connection-category', name: 'ist Testelternteil von', type: 'parent' }
+    await expect(would(c, undirected)).rejects.toThrow('directed')
+    await expect(run(c, 'create_list_entry', undirected)).rejects.toThrow('directed')
+    await expect(would(c, { list: 'label', name: '  ' })).rejects.toThrow('empty')
+    expect(JSON.stringify(doc.getMap('things').toJSON())).toBe(before)
+    await run(c, 'create_list_entry', { list: 'label', name: 'Chorprobe' })
+    await expect(would(c, { list: 'label', name: 'chorprobe' })).rejects.toThrow('there already')
+  })
+
+  test('entstehen nicht nebenbei an einer Adresse', async () => {
+    const doc = await book(), c = as(doc), before = JSON.stringify(doc.getMap('things').toJSON())
+    const at = (label: string) => ({ key: 'adr', label, address: { locality: 'Berlin' } })
+    await expect(run(c, 'add_fields', { id: 'ben', fields: [{ key: 'nickname', value: 'Benni' }, at('Probenraum')] })).rejects.toThrow('create_list_entry')
+    await expect(run(c, 'create_person', { fields: [{ key: 'givenName', value: 'Dora' }, at('Probenraum')] })).rejects.toThrow('create_list_entry')
+    expect(JSON.stringify(doc.getMap('things').toJSON())).toBe(before)
+    for (const { name } of (await run(c, 'get_options')).addressLabels) await run(c, 'add_fields', { id: 'ben', fields: [at(name)] })
+    await run(c, 'create_list_entry', { list: 'address-label', name: 'Probenraum' })
+    const { added } = await run(c, 'add_fields', { id: 'ben', fields: [at('probenraum')] })
+    await expect(run(c, 'change_field', { id: 'ben', field: added[0].field, change: { value: 'Keller', label: 'Lager' } })).rejects.toThrow('create_list_entry')
+    expect(JSON.stringify(await run(c, 'get', { id: 'ben' }))).not.toContain('Keller')
+    await run(c, 'change_field', { id: 'ben', field: added[0].field, change: { label: 'Work' } })
+    // organisations have no such categories
+    await run(c, 'add_fields', { id: 'musterfirma', fields: [at('Lager')] })
   })
 })
 

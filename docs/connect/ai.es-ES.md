@@ -27,7 +27,7 @@ Puede consultar en esta ayuda cómo funciona algo.
 
 Cada clave tiene sus permisos por tipo de datos: leer, escribir, eliminar. Además solo ve y puede lo que su persona puede en sus [áreas](help:areas). Una nueva no puede eliminar. Vale como mucho un trimestre y se puede desactivar en cualquier momento. Lo que cambia aparece a nombre de la persona por la que actúa.
 
-Eliminar y reemplazar solo funciona en dos pasos: primero el servidor dice qué pasaría, luego hay que confirmarlo. Solo de uno en uno, nunca varios a la vez.
+Eliminar, reemplazar y crear [categorías](help:labels) solo funciona en dos pasos: primero el servidor dice qué pasaría, luego hay que confirmarlo. Solo de uno en uno, nunca varios a la vez.
 
 ## Cómo debe trabajar
 

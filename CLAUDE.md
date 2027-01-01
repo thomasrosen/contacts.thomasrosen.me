@@ -79,7 +79,7 @@ Bei jeder Änderung an Components:
 Alles, was man in der App von Hand tun kann, gibt es auch als Aktion in `src/api/actions` und damit von selbst als MCP-Werkzeug (`docs/dev/api.md`).
 
 - Neue oder geänderte Fähigkeit: im selben Zug die Aktion anlegen oder anpassen. Die Logik steht in `src/model`, Ansicht und Aktion rufen dieselbe Funktion auf.
-- Jede Aktion nennt ihre Rechte (`needs`, `thing`, `media`). Was etwas wegnimmt oder unwiederbringlich ersetzt, ist `danger` und hat `preview`.
+- Jede Aktion nennt ihre Rechte (`needs`, `thing`, `media`). Was etwas wegnimmt oder unwiederbringlich ersetzt, ist `danger` und hat `preview`. Nur `preview` hat, was nichts wegnimmt, aber auch erst bestätigt werden muss: neue Kategorien (`create_list_entry`).
 - API-Schlüssel kommen nie in die API oder den MCP-Server. Sie ändert nur `apiKeysEdit.ts` im Browser.
 - `src/api` läuft auch auf dem Server: keine Importe mit `@/`, nichts aus dem Browser (außer `local.ts`).
 - `npx vitest run api` prüft das, `npm run test:server` den Zugang.

@@ -27,7 +27,7 @@ Wie etwas funktioniert, kann sie in dieser Hilfe nachlesen.
 
 Jeder Schlüssel hat eigene Rechte je Art von Daten: lesen, schreiben, löschen. Dazu sieht und darf er nur, was seine Person in ihren [Bereichen](help:areas) darf. Ein neuer darf nicht löschen. Er gilt höchstens ein Vierteljahr und lässt sich jederzeit abschalten. Was er ändert, steht unter der Person, für die er handelt.
 
-Löschen und Ersetzen geht nur in zwei Schritten: Erst sagt der Server, was passieren würde, dann muss es bestätigt werden. Das geht nur einzeln, nie mehreres auf einmal.
+Löschen, Ersetzen und neue [Kategorien](help:labels) gehen nur in zwei Schritten: Erst sagt der Server, was passieren würde, dann muss es bestätigt werden. Das geht nur einzeln, nie mehreres auf einmal.
 
 ## Wie sie arbeiten soll
 

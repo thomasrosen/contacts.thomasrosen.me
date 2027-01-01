@@ -27,7 +27,7 @@ It can look up how something works in this help.
 
 Every key has its own permissions per kind of data: read, write, delete. On top of that it sees and may do only what its person may in their [areas](help:areas). A new one may not delete. It is valid for a quarter of a year at most and can be turned off at any time. What it changes is listed under the person it acts for.
 
-Deleting and replacing only works in two steps: first the server says what would happen, then it has to be confirmed. This only works one at a time, never for several at once.
+Deleting, replacing and new [labels](help:labels) only work in two steps: first the server says what would happen, then it has to be confirmed. This only works one at a time, never for several at once.
 
 ## How it should work
 

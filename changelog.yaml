@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.40.0
+  summary:
+    de-DE: "Eine KI legt neue Kategorien erst an, wenn du zustimmst."
+    en-GB: "An AI only creates new labels once you agree."
+    cs-CZ: "AI vytvoří nové kategorie, až když souhlasíš."
+    es-ES: "Una IA solo crea categorías nuevas cuando estás de acuerdo."
+    fr-FR: "Une IA ne crée de nouvelles catégories qu’avec ton accord."
+    it-IT: "Un’IA crea nuove categorie solo quando sei d’accordo."
+  changes:
+    - area: server
+      text:
+        de-DE: "Claude und andere, die über MCP verbunden sind, sagen erst, welche Kategorie sie anlegen würden, und warten auf dein Ja. Gefragt wird bei jeder einzeln."
+        en-GB: "Claude and others connected through MCP first say which label they would create and wait for your yes. Each one is asked about separately."
+        cs-CZ: "Claude a další připojení přes MCP nejdřív řeknou, jakou kategorii by vytvořili, a počkají na tvoje ano. Na každou se ptají zvlášť."
+        es-ES: "Claude y otros conectados por MCP dicen primero qué categoría crearían y esperan tu sí. Se pregunta por cada una."
+        fr-FR: "Claude et les autres connectés via MCP disent d’abord quelle catégorie ils créeraient et attendent ton oui. La question est posée pour chacune."
+        it-IT: "Claude e altri collegati tramite MCP dicono prima quale categoria creerebbero e aspettano il tuo sì. Si chiede per ognuna."
+    - area: server
+      text:
+        de-DE: "Auch eine neue Kategorie für die Adresse einer Person entsteht nicht mehr nebenbei."
+        en-GB: "A new label for a person’s address is no longer created along the way either."
+        cs-CZ: "Ani nová kategorie pro adresu osoby už nevznikne jen tak mimochodem."
+        es-ES: "Tampoco se crea ya de paso una categoría nueva para la dirección de una persona."
+        fr-FR: "Une nouvelle catégorie pour l’adresse d’une personne n’est plus créée au passage non plus."
+        it-IT: "Anche una nuova categoria per l’indirizzo di una persona non nasce più di passaggio."
+
 - version: 2.39.3
   summary:
     de-DE: "Auf dem iPhone reichen die Karte und alle Ansichten jetzt bis ganz nach oben, unter die Uhrzeit."
