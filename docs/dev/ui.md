@@ -22,7 +22,7 @@ Für Benutzer: [Personen und Organisationen](../basics/people.de-DE.md). Das Bil
 ## Panel und Sheet
 
 - Was rechts (Computer) oder im Sheet (Handy) offen ist, liegt über der Ansicht, die darunter bleibt, wie sie ist
-- Am Handy ist es ein ziehbares Sheet (shadcn `Drawer` auf Base UI, `src/components/ui/drawer.tsx`) mit drei Höhen: nur Kopf, halb, ganz. Durch Ziehen verschwindet es nie, nur mit dem X. Was auf der Karte eine Nadel hat, geht dort erst halb auf, alles andere ganz; Bearbeiten zieht es ganz auf
+- Am Handy ist es ein ziehbares Sheet (shadcn `Drawer` auf Base UI, `src/components/ui/drawer.tsx`) (`EditorSheet` in `src/App.tsx`). Für Benutzer: [Seiten am Handy](../basics/phone-pages.de-DE.md). Solange es nicht ganz oben ist, scrollt ein Finger den Inhalt nicht, sondern zieht das Sheet, sonst käme man nie ans Ende. Ein schneller Wisch nach unten geht nur eine Stufe weiter und schließt erst vom Titel aus. Ganz oben steht sein Kopf auf `--safe-t` + 0.5rem, so hoch wie die Knöpfe jeder Ansicht. Was auf der Karte eine Nadel hat, geht dort erst halb auf, alles andere ganz; Bearbeiten zieht es ganz auf
 - Kopf (`src/components/SheetNav.tsx`): links Schließen oder Zurück (lange drücken oder Rechtsklick: alle Schritte), in der Mitte der Titel, rechts „Bearbeiten“. Personen und Organisationen sieht man erst an (`src/hooks/useEditing.ts`), neue sind gleich zum Bearbeiten offen
 - Jeder Klick auf eine Person ist ein neuer Schritt, Schließen vergisst den Weg
 - Ein Tipp auf die kleine Karte eines Orts schiebt das Sheet nach unten und fährt die große Karte dorthin
