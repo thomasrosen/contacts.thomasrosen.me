@@ -8,6 +8,8 @@ see: people, connections, events
 
 Giorno, mese e anno sono campi separati. Ciò che non sai resta vuoto. Non inventare mai nulla: solo l’anno è meglio di un falso 1 gennaio.
 
+Tocca il giorno o il simbolo del calendario per aprire sotto un calendario. Tocca il mese per passare agli anni. Tocca di nuovo il giorno per scriverlo. Quando la data è completa, sopra il giorno c’è il giorno della settimana.
+
 ## Con “≈”
 
 Se una data è nota solo all’incirca, “≈” accanto dice di quanto al massimo si scosta quella vera: prima (−), dopo (+) o entrambi, in giorni, settimane, mesi o anni.

@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.47.0
+  summary:
+    de-DE: "Ein Datum wählst du jetzt in einem Kalender, der sich direkt darunter öffnet. Über dem Tag steht der Wochentag."
+    en-GB: "You now choose a date in a calendar that opens right below it. The day of the week is above the day."
+    cs-CZ: "Datum teď vybíráš v kalendáři, který se otevře přímo pod ním. Nad dnem je den v týdnu."
+    es-ES: "Ahora eliges una fecha en un calendario que se abre justo debajo. Sobre el día está el día de la semana."
+    fr-FR: "Tu choisis maintenant une date dans un calendrier qui s’ouvre juste en dessous. Le jour de la semaine est au-dessus du jour."
+    it-IT: "Ora scegli una data in un calendario che si apre subito sotto. Sopra il giorno c’è il giorno della settimana."
+  changes:
+    - area: general
+      text:
+        de-DE: "Ein Tipp auf den Tag oder das Kalender-Symbol öffnet den Kalender, noch ein Tipp auf den Tag die Tastatur."
+        en-GB: "Tap the day or the calendar symbol for the calendar, and the day again for the keyboard."
+        cs-CZ: "Klepnutím na den nebo symbol kalendáře otevřeš kalendář, dalším klepnutím na den klávesnici."
+        es-ES: "Toca el día o el símbolo del calendario para abrir el calendario, y otra vez el día para el teclado."
+        fr-FR: "Touche le jour ou le symbole du calendrier pour le calendrier, et encore le jour pour le clavier."
+        it-IT: "Tocca il giorno o il simbolo del calendario per il calendario, e di nuovo il giorno per la tastiera."
+    - area: general
+      text:
+        de-DE: "Im Kalender wischst du von Monat zu Monat. Ein Tipp auf den Monat führt zu allen Jahren."
+        en-GB: "Swipe from month to month in the calendar. Tap the month to get to all years."
+        cs-CZ: "V kalendáři přejíždíš mezi měsíci. Klepnutím na měsíc se dostaneš ke všem rokům."
+        es-ES: "En el calendario deslizas de mes a mes. Toca el mes para ir a todos los años."
+        fr-FR: "Dans le calendrier, balaie de mois en mois. Touche le mois pour aller à toutes les années."
+        it-IT: "Nel calendario scorri di mese in mese. Tocca il mese per passare a tutti gli anni."
+    - area: general
+      text:
+        de-DE: "Der Wochentag erscheint, sobald Tag, Monat und Jahr dastehen."
+        en-GB: "The day of the week appears once day, month and year are there."
+        cs-CZ: "Den v týdnu se objeví, jakmile je zadaný den, měsíc i rok."
+        es-ES: "El día de la semana aparece cuando están el día, el mes y el año."
+        fr-FR: "Le jour de la semaine apparaît dès que le jour, le mois et l’année sont là."
+        it-IT: "Il giorno della settimana appare quando ci sono giorno, mese e anno."
+
 - version: 2.46.0
   summary:
     de-DE: "Im Kalender einen Tag lange drücken legt einen ganztägigen Termin an."

@@ -14,15 +14,24 @@ const chosen = 'bg-foreground font-semibold text-background hover:bg-foreground'
 
 /**
  * Choosing a year, a month in it, or a day in that: as far as `span` asks for. Any year is two taps away.
- * `known`: years of which there is something; the others are pale.
+ * `known`: years of which there is something; the others are pale. `choosing`: it is for the field of a date,
+ * beginning at `day`; `chosen` if that field holds just this day.
  */
-export function TimePicker({ span, day, known, onPick }: { span: CalendarSpan; day: string; known?: ReadonlySet<number>; onPick: (day: string) => void }) {
+export function TimePicker({ span, day, known, choosing, chosen: whole, onPick }: { span: CalendarSpan; day: string; known?: ReadonlySet<number>; choosing?: boolean; chosen?: boolean; onPick: (day: string) => void }) {
   const [at, setAt] = useState(day)
   const [step, setStep] = useState<'year' | 'month' | 'day'>(span === 'year' || span === 'month' ? span : 'day')
-  const year = Number(at.slice(0, 4)), today = todayIso(), now = Number(today.slice(0, 4))
+  // typed meanwhile, in the fields above it
+  const [seen, setSeen] = useState(day)
+  if (seen !== day) {
+    setSeen(day)
+    setAt(day)
+  }
+  const year = Number(at.slice(0, 4)), first = Math.min(FIRST, year), today = todayIso(), now = Number(today.slice(0, 4))
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (step === 'year') box.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' })
+    const el = box.current, on = el?.querySelector('[aria-pressed=true]')?.getBoundingClientRect(), all = el?.getBoundingClientRect()
+    // only the years move, not the page around them
+    if (step === 'year' && el && on && all) el.scrollTop += on.top + on.height / 2 - all.top - all.height / 2
   }, [step])
   const pick = (next: string, from: 'year' | 'month') => {
     if (span === from) return onPick(next)
@@ -32,22 +41,19 @@ export function TimePicker({ span, day, known, onPick }: { span: CalendarSpan; d
   if (step === 'year')
     return (
       <div ref={box} className="grid h-72 grid-cols-4 gap-1 overflow-y-auto overscroll-contain p-1">
-        {Array.from({ length: now + AHEAD - FIRST + 1 }, (_, i) => FIRST + i).map((y) => (
+        {Array.from({ length: now + AHEAD - first + 1 }, (_, i) => first + i).map((y) => (
           <button key={y} type="button" aria-pressed={y === year} className={cn(cell, known && !known.has(y) && 'text-muted-foreground/60', y === now && 'font-semibold text-red-500', y === year && chosen)} onClick={() => pick(turned('year', at, y - year), 'year')}>
             {y}
           </button>
         ))}
       </div>
     )
-  const years = (
-    <button type="button" className="flex h-9 items-center gap-1 rounded-full px-3 text-base font-semibold tabular-nums hover:bg-foreground/6" onClick={() => setStep('year')}>
-      {year} <ChevronDown className="size-4 text-muted-foreground" />
-    </button>
-  )
   if (step === 'month')
     return (
       <div className="p-1">
-        {years}
+        <button type="button" className="flex h-9 items-center gap-1 rounded-full px-3 text-base font-semibold tabular-nums hover:bg-foreground/6" onClick={() => setStep('year')}>
+          {year} <ChevronDown className="size-4 text-muted-foreground" />
+        </button>
         <div className="mt-1 grid grid-cols-3 gap-1">
           {MONTH_NAMES.map((name, m) => {
             const iso = turned('month', at, m + 1 - Number(at.slice(5, 7)))
@@ -62,9 +68,17 @@ export function TimePicker({ span, day, known, onPick }: { span: CalendarSpan; d
     )
   const d = dayFrom(at)
   return (
-    <div>
-      {years}
-      <MiniMonth locale={DAY_PICKER} day={span === 'week' ? weekStart(d) : d} range={span === 'week' ? 7 : 1} onDay={(x) => onPick(isoDay(x))} />
-    </div>
+    <MiniMonth
+      locale={DAY_PICKER}
+      day={span === 'week' ? weekStart(d) : d}
+      range={span === 'week' ? 7 : 1}
+      choosing={choosing}
+      chosen={whole ? dayFrom(day) : undefined}
+      onDay={(x) => onPick(isoDay(x))}
+      onTitle={(x) => {
+        setAt(isoDay(x))
+        setStep('year')
+      }}
+    />
   )
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
+import { touch } from './facts/marks'
 import { fieldBox } from './Grouped'
 
 /** One part of the date: a small field for digits only. Commits what it can understand; empty = left out. */
@@ -13,6 +14,7 @@ export function DatePart({
   caption,
   className,
   attention,
+  onTap,
 }: {
   value?: number
   /** at most this many digits; a stored value is shown padded with zeros to it ("04") */
@@ -22,11 +24,13 @@ export function DatePart({
   onChange: (v: number | undefined) => void
   placeholder: string
   title: string
-  /** tiny text on the top edge of the field (the month's name) */
+  /** tiny text on the top edge of the field (the day of the week, the month's name) */
   caption?: string
   className?: string
   /** this part is still needed (e.g. the month for a typed day) */
   attention?: boolean
+  /** a tap does this; a finger does not begin to type then, so that no keyboard covers what opens */
+  onTap?: () => void
 }) {
   // what is typed stays as it is until it leaves the field; the stored part is shown otherwise
   const [draft, setDraft] = useState<string | null>(null)
@@ -48,6 +52,8 @@ export function DatePart({
         placeholder={placeholder}
         title={title}
         value={text}
+        onMouseDown={(e) => onTap && touch() && e.preventDefault()}
+        onClick={onTap}
         onChange={(e) => {
           const v = e.target.value.replace(/\D/g, '').slice(0, digits)
           setDraft(v)

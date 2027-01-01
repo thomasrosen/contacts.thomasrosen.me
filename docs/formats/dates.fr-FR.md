@@ -8,6 +8,8 @@ see: people, connections, events
 
 Jour, mois et année sont des champs séparés. Ce que tu ne sais pas reste vide. N’invente jamais rien : l’année seule vaut mieux qu’un faux 1er janvier.
 
+Touche le jour ou le symbole du calendrier pour ouvrir un calendrier en dessous. Touche le mois pour aller aux années. Touche encore le jour pour le saisir. Quand la date est complète, le jour de la semaine est au-dessus du jour.
+
 ## Avec « ≈ »
 
 Si une date n’est connue qu’à peu près, « ≈ » à côté dit de combien la vraie s’écarte au plus : avant (−), après (+) ou les deux, en jours, semaines, mois ou années.

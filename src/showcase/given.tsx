@@ -167,6 +167,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   // ---- to type and choose
   'DatePart#DatePart': () => ({ digits: 2, placeholder: 'TT', title: 'Tag', parse: (x: string) => (x ? Number(x) : undefined) }),
   'DateInput#DateInput': () => ({ value: '1988-04-12' }),
+  'DateInput#CalendarBelow': null,
   'DateInput#ApproxSelect': () => ({ value: { earlier: 2, later: 2 }, date: { y: 1988 } }),
   'DateInput#HoursApproxSelect': () => ({ value: '+1h' }),
   'TextSuggest#TextSuggest': () => ({ value: '', suggestions: ['Mobil', 'Privat', 'Arbeit'], placeholder: 'Art', className: 'w-56' }),

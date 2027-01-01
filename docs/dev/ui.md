@@ -99,6 +99,7 @@ Der Ladebildschirm steht in der `index.html` selbst (`scripts/boot.ts`, `src/spl
 ## Kalender-Bausteine
 
 - `src/components/calendar/` – die Bausteine und Ansichten (Monat, Woche, Tage, Tag, Liste, Zeitleiste), unabhängig von der App. Sie bekommen Termine und Aktionen über `CalendarContext`.
+- Datumsfelder: `DateInput.tsx` klappt den Kalender (`TimePicker.tsx`, darin `calendar/mini-month.tsx`) unter sich auf, immer nur einen. In einer Zeile mit Beschriftung davor steht er mit `CalendarBelow` unter der ganzen Zeile. Mit dem Finger öffnet der erste Tipp auf den Tag nur den Kalender, erst der zweite die Tastatur.
 - Zoomen (zwei Finger, Trackpad oder Strg und Mausrad) ändert nur eine CSS-Variable (`--row` im Monat, `--hour` in den Tagen); React zeichnet erst neu, wenn sich der Inhalt ändert. Die Seite selbst lässt sich dort nicht vergrößern (`lib/use-pinch.ts`).
 - `src/components/calendar/lib/i18n.ts` – alle Texte (bisher Englisch). Eine Sprache dazu: ein weiteres `Messages`-Objekt, `createI18n(locale, texte)` und `I18nContext`.
 - `src/showcase/calendar/` – die Beispiele für `/components/` und ihre erfundenen Daten (`data.json`).

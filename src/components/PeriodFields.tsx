@@ -8,7 +8,7 @@ import { setProp } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { MiniNote } from './comments/Comments'
-import { DateInput } from './DateInput'
+import { CalendarBelow, DateInput } from './DateInput'
 
 /** A comment under one field of the address, opened from the small speech bubble in it. */
 export function FieldComment({ value, open, onChange, onClose }: { value: string; open: boolean; onChange: (v: string) => void; onClose: () => void }) {
@@ -48,11 +48,11 @@ function DateRow({ label, value, placeholder, onChange, comment, onComment, appr
   const [open, setOpen] = useState(false)
   return (
     <div className="group/ff">
-      <div className="flex items-center gap-2">
+      <CalendarBelow className="flex items-center gap-2">
         <span className="w-8 shrink-0 text-sm text-muted-foreground">{label}</span>
         <DateInput value={value} yearPlaceholder={placeholder} onChange={onChange} approx={approx} onApprox={onApprox} approxUnsigned={label === tr('common.from') ? 1 : -1} className="flex-1" />
         <CommentToggle has={!!comment} onClick={() => setOpen(true)} />
-      </div>
+      </CalendarBelow>
       <div className="pl-8">
         <FieldComment value={comment} open={open} onChange={onComment} onClose={() => setOpen(false)} />
       </div>

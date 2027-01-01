@@ -8,6 +8,8 @@ see: people, connections, events
 
 Day, month and year are separate fields. What you don’t know stays empty. Never make anything up: just the year is better than a wrong 1 January.
 
+Tap the day or the calendar symbol to open a calendar below it. Tap the month in it to go to the years. Tap the day again to type it. Once the date is complete, the day of the week is above the day.
+
 ## With “≈”
 
 If a date is only roughly known, “≈” next to it says how far off the real one is at most: earlier (−), later (+) or both, in days, weeks, months or years.

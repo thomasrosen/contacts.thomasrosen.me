@@ -16,7 +16,7 @@ import { getThing, kindOf, liveThings, resolveWho, setVal } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { topicNames } from '@/model/topics'
 import { matters } from '@/model/matters'
-import { DateInput } from '../DateInput'
+import { CalendarBelow, DateInput } from '../DateInput'
 import { Button } from '../ui/button'
 import { createNamed, type TagKind } from '../photo/things'
 import { nameOf, subOf } from './marks'
@@ -81,10 +81,14 @@ function DateChoice({ name, people, onPick, onEvent, onBack }: { name?: string; 
       </div>
       <div className="min-h-0 overflow-y-auto overscroll-contain p-3">
         <div className="grid grid-cols-[2.5rem_1fr] items-center gap-y-2.5 text-sm">
-          <span className="text-muted-foreground">{tr('linkPicker.on')}</span>
-          <DateInput value={start} onChange={setStart} />
-          <span className="text-muted-foreground">{tr('common.to')}</span>
-          <DateInput value={end} onChange={setEnd} />
+          <CalendarBelow className="contents">
+            <span className="text-muted-foreground">{tr('linkPicker.on')}</span>
+            <DateInput value={start} onChange={setStart} />
+          </CalendarBelow>
+          <CalendarBelow className="contents">
+            <span className="text-muted-foreground">{tr('common.to')}</span>
+            <DateInput value={end} onChange={setEnd} />
+          </CalendarBelow>
         </div>
         <Button className="mt-3 w-full rounded-full" disabled={!start || wrong} onClick={() => (name === undefined ? onPick(plainDate(start, end)) : onEvent(start, end))}>
           {name === undefined ? tr('common.connect') : tr('linkPicker.event-create')}

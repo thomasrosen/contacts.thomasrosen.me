@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { joinWhen, splitWhen, type EventTime } from '@/model/events'
-import { DateInput, HoursApproxSelect, TimeInput } from './DateInput'
+import { CalendarBelow, DateInput, HoursApproxSelect, TimeInput } from './DateInput'
 
 /** A date of which only a part may be known, a time of day, and how exact it is. Neither needs the other. dayFor: the day a time typed on its own belongs to. `end`: something ends then. */
 export function WhenInput({ value, approx, onValue, onApprox, dayFor, end }: { value: string; approx: string; onValue: (v: string) => void; onApprox: (v: string) => void; dayFor?: (t: EventTime) => string; end?: boolean }) {
@@ -18,8 +18,8 @@ export function WhenInput({ value, approx, onValue, onApprox, dayFor, end }: { v
 
 /** One date with its name: always there, even while nothing is entered. */
 export const FixedDate = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex items-start gap-2 px-3 py-2">
+  <div><CalendarBelow className="flex items-start gap-2 px-3 py-2">
     <span className="mt-1.5 min-w-14 shrink-0 text-sm text-muted-foreground">{label}</span>
     {children}
-  </div>
+  </CalendarBelow></div>
 )
