@@ -8,7 +8,7 @@ import { action } from '@/api/run'
 import { object, text } from '@/api/schema'
 import { apiKeys, endingSoon, hashOf, isLive, keysMap, latestEnd, MAX_DAYS } from '@/model/apiKeys'
 import { applyPatch, type Media } from '@/model/media'
-import { getThing, isDeleted, softDeleteThing } from '@/model/ops'
+import { getThing, isDeleted, setDate, softDeleteThing } from '@/model/ops'
 import { coupleCategory, date, ME, membership, newBook, org, parent, person, thing } from './book'
 
 const nothing = () => Promise.reject(new Error('no library here'))
@@ -152,6 +152,11 @@ describe('Aufnehmen und auslesen', () => {
     const e = await run(c, 'create_event', { title: 'Sommerfest', start: '2026-07-04', guests: ['ben'] }).catch((err: Error) => err)
     expect(e, String(e)).not.toBeInstanceOf(Error)
     expect(JSON.stringify(await run(c, 'get_calendar', { from: '2026-07-01', to: '2026-07-31' }))).toContain('Sommerfest')
+    // one that goes on after midnight is on the next day too
+    const night = await run(c, 'create_event', { title: 'Sommernacht', start: '2026-07-31T20:00' })
+    setDate(c.doc, ME, getThing(c.doc, night.id as string)!, 'end', 'T03:00')
+    expect(JSON.stringify(await run(c, 'get_calendar', { from: '2026-08-01', to: '2026-08-01' }))).toContain('Sommernacht')
+    expect(JSON.stringify(await run(c, 'get_calendar', { from: '2026-08-02', to: '2026-08-02' }))).not.toContain('Sommernacht')
   })
 
   test('Tasks anlegen, abhaken, löschen und zurückholen', async () => {

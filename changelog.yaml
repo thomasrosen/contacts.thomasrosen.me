@@ -52,6 +52,92 @@
         fr-FR: "Chaque événement montre ses tâches."
         it-IT: "Ogni evento mostra le sue attività."
 
+- version: 2.20.4
+  summary:
+    de-DE: "Termine über mehrere Tage stehen im Kalender jetzt an allen ihren Tagen."
+    en-GB: "Events over several days now stand on all their days in the calendar."
+    cs-CZ: "Události na více dní jsou teď v kalendáři vidět ve všech svých dnech."
+    es-ES: "Los eventos de varios días ahora aparecen en el calendario en todos sus días."
+    fr-FR: "Les événements sur plusieurs jours figurent maintenant à tous leurs jours dans le calendrier."
+    it-IT: "Gli eventi di più giorni ora compaiono nel calendario in tutti i loro giorni."
+  changes:
+    - area: events
+      text:
+        de-DE: "Im Monat auch dann, wenn ein Termin nur bis in die Nacht geht, etwa eine Silvesterparty bis 3 Uhr."
+        en-GB: "In the month also when an event only goes on into the night, such as a New Year’s party until 3:00."
+        cs-CZ: "V měsíci i tehdy, když událost jen zasahuje do noci, třeba silvestrovská oslava do 3 hodin."
+        es-ES: "En el mes también cuando un evento solo sigue hasta la madrugada, como una fiesta de Nochevieja hasta las 3."
+        fr-FR: "Dans le mois aussi quand un événement se prolonge seulement dans la nuit, comme une fête du Nouvel An jusqu’à 3 h."
+        it-IT: "Nel mese anche quando un evento continua solo nella notte, come una festa di Capodanno fino alle 3."
+    - area: events
+      text:
+        de-DE: "In der Liste steht ein Termin an jedem seiner Tage, ab einem Monat Dauer nur am Anfang jedes Monats."
+        en-GB: "In the list an event stands on each of its days; if it lasts longer than a month, only at the beginning of each month."
+        cs-CZ: "V seznamu je událost u každého svého dne, při délce nad měsíc jen na začátku každého měsíce."
+        es-ES: "En la lista un evento aparece en cada uno de sus días; si dura más de un mes, solo al principio de cada mes."
+        fr-FR: "Dans la liste, un événement figure à chacun de ses jours ; s’il dure plus d’un mois, seulement au début de chaque mois."
+        it-IT: "Nell’elenco un evento compare in ognuno dei suoi giorni; se dura più di un mese, solo all’inizio di ogni mese."
+
+- version: 2.20.3
+  summary:
+    de-DE: "Die Karte eines Termins zeigt den Ort jetzt aus der Nähe."
+    en-GB: "The map of an event now shows the place up close."
+    cs-CZ: "Mapa události teď ukazuje místo zblízka."
+    es-ES: "El mapa de un evento ahora muestra el lugar de cerca."
+    fr-FR: "La carte d’un événement montre maintenant le lieu de près."
+    it-IT: "La mappa di un evento ora mostra il luogo da vicino."
+  changes:
+    - area: events
+      text:
+        de-DE: "Die Karte beginnt so nah, wie der Ort bekannt ist: bei einer Adresse am Haus, sonst bei der Straße, dem Stadtteil oder der Stadt."
+        en-GB: "The map starts as close as the place is known: at the house for an address, otherwise at the street, district or town."
+        cs-CZ: "Mapa začíná tak blízko, jak přesně je místo známé: u adresy přímo u domu, jinak u ulice, čtvrti nebo města."
+        es-ES: "El mapa empieza tan cerca como se conoce el lugar: en la casa si hay una dirección; si no, en la calle, el barrio o la ciudad."
+        fr-FR: "La carte commence aussi près que le lieu est connu : à la maison pour une adresse, sinon à la rue, au quartier ou à la ville."
+        it-IT: "La mappa parte da quanto è noto il luogo: dalla casa se c’è un indirizzo, altrimenti dalla via, dal quartiere o dalla città."
+    - area: events
+      text:
+        de-DE: "Adressen, die noch nicht auf der Karte waren, werden beim Öffnen des Termins gesucht."
+        en-GB: "Addresses that were not on the map yet are looked up when the event is opened."
+        cs-CZ: "Adresy, které na mapě ještě nebyly, se vyhledají při otevření události."
+        es-ES: "Las direcciones que aún no estaban en el mapa se buscan al abrir el evento."
+        fr-FR: "Les adresses qui n’étaient pas encore sur la carte sont cherchées à l’ouverture de l’événement."
+        it-IT: "Gli indirizzi non ancora presenti sulla mappa vengono cercati all’apertura dell’evento."
+    - area: events
+      text:
+        de-DE: "Die Karte bleibt beim Scrollen nicht mehr stehen."
+        en-GB: "The map no longer stays in place while scrolling."
+        cs-CZ: "Mapa už při posouvání nezůstává stát na místě."
+        es-ES: "El mapa ya no se queda fijo al desplazarse."
+        fr-FR: "La carte ne reste plus fixe pendant le défilement."
+        it-IT: "La mappa non resta più ferma durante lo scorrimento."
+
+- version: 2.20.2
+  summary:
+    de-DE: "Die Seite eines Termins sieht jetzt aus wie die einer Person."
+    en-GB: "The page of an event now looks like that of a person."
+    cs-CZ: "Stránka události teď vypadá jako stránka osoby."
+    es-ES: "La página de un evento ahora se parece a la de una persona."
+    fr-FR: "La page d’un événement ressemble maintenant à celle d’une personne."
+    it-IT: "La pagina di un evento ora somiglia a quella di una persona."
+  changes:
+    - area: events
+      text:
+        de-DE: "Das Datum steht oben in der Mitte, Name, Zeit und Ort darunter."
+        en-GB: "The date is at the top in the middle, with name, time and place below."
+        cs-CZ: "Datum je nahoře uprostřed, pod ním název, čas a místo."
+        es-ES: "La fecha está arriba en el centro, y debajo el nombre, la hora y el lugar."
+        fr-FR: "La date est en haut au milieu, avec le nom, l’heure et le lieu en dessous."
+        it-IT: "La data è in alto al centro, con nome, ora e luogo sotto."
+    - area: events
+      text:
+        de-DE: "Die Personen stehen in einer Liste, mit dem, was man über sie weiß, und ihrer Rolle beim Termin."
+        en-GB: "People are in a list, with what is known about them and their role at the event."
+        cs-CZ: "Osoby jsou v seznamu s tím, co se o nich ví, a s jejich rolí na události."
+        es-ES: "Las personas aparecen en una lista, con lo que se sabe de ellas y su papel en el evento."
+        fr-FR: "Les personnes sont dans une liste, avec ce qu’on sait d’elles et leur rôle à l’événement."
+        it-IT: "Le persone sono in un elenco, con ciò che si sa di loro e il loro ruolo all’evento."
+
 - version: 2.20.1
   summary:
     de-DE: "„Automatisch per Chat“ kostet jetzt deutlich weniger."

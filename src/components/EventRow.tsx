@@ -32,8 +32,8 @@ export function DateTile({ event, size = 44 }: { event: Dated; size?: number }) 
   )
 }
 
-/** An event in a list: day, name, when and where, and (with `people`) who was there; `parts`: with its parts under it; `who`: on whose page it is. */
-export function EventRow({ event, roles, who, people, parts }: { event: EventInfo; who?: string; roles?: EventRole[]; people?: boolean; parts?: boolean }) {
+/** An event in a list: day, name, when and where, and (with `people`) who was there; `parts`: with its parts under it; `who`: on whose page it is; `day`: on which of its days it stands here, if not its first. */
+export function EventRow({ event, roles, who, people, parts, day }: { event: EventInfo; day?: string; who?: string; roles?: EventRole[]; people?: boolean; parts?: boolean }) {
   const { doc, select, selection } = useApp()
   const open = selection.kind === 'event' && selection.id === event.id
   const hosts = eventPeople(doc, event.t, 'host'), guests = eventPeople(doc, event.t, 'guest')
@@ -53,7 +53,7 @@ export function EventRow({ event, roles, who, people, parts }: { event: EventInf
   })
   const row = (
     <ListRow data-pick={event.id} top current={open} onClick={() => select({ kind: 'event', id: event.id })}>
-      <DateTile event={event} />
+      <DateTile event={day ? { ...event, start: day } : event} />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium wrap-anywhere">{event.title}<ThingSign thing={event.t} className="ml-1.5" /></span>
         {lines.map((l) => (

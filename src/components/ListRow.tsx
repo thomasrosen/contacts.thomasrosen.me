@@ -24,6 +24,9 @@ export function RowText({ title, sub, wrap, children }: { title: ReactNode; sub?
 /** One small line below the name. */
 export const RowLine = ({ wrap, children }: { wrap?: boolean; children: ReactNode }) => <span className={cn('block text-xs text-muted-foreground', wrap ? 'wrap-anywhere' : 'truncate')}>{children}</span>
 
+/** What somebody is in this list, small below the name: the kind of a connection, a role. */
+export const RowTag = ({ children }: { children: ReactNode }) => <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground">{children}</span>
+
 /** The last line of a list that names only its beginning: leads to all of it. `sub`: what is left, in a few words. `down`: it opens right here. */
 export function MoreRow({ icon, title, sub, down, onClick }: { icon: ReactNode; title: ReactNode; sub?: ReactNode; down?: boolean; onClick: () => void }) {
   const Arrow = down ? ChevronDown : ChevronRight

@@ -4,6 +4,7 @@ import type { GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '@/context'
 import { onGeoChanged } from '@/model/geoCache'
+import { closest } from '@/model/eventArea'
 import type { LngLat } from '@/model/geoData'
 import { WAY_COLORS, type Item, type Journey, type Leg } from '@/model/journey'
 import type { Shown } from '@/model/mediaMany'
@@ -116,13 +117,17 @@ export default function JourneyMap({ journey, title, day, sheets, onEvent, onPho
     // one place, not a whole area: it is marked itself
     const { area } = journey, home = !day && area?.km ? [area.center] : []
     things.current?.set([...home.map((at) => pin('', at, '', title)), ...items.flatMap(mapItem)])
-    const spots = [...home, ...items.flatMap((x) => (x.spot ? [x.spot] : []))]
+    const seen = items.flatMap((x) => (x.spot ? [{ at: x.spot, zoom: x.zoom ?? closest('house') }] : []))
     // a day without a spot leaves the map where it is
-    if (!spots.length && day) return
+    if (!seen.length && day) return
     const first = !view.current
-    const [w, s, e, n] = spots.length ? boxOf(spots) : (area?.box ?? [5.9, 47.3, 15, 55])
-    view.current = { box: [w, s, e, n], maxZoom: 14 }
-    map.fitBounds([w, s, e, n], { padding: 48, maxZoom: 14, duration: first ? 0 : 900 })
+    // the place itself, as exactly as it is known; of a whole area only what happened in it, if anything did
+    const own = !day && journey.sight && (home.length || !seen.length) ? journey.sight : undefined
+    const spots = [...seen.map((x) => x.at), ...(own ? [[own.box[0], own.box[1]] as LngLat, [own.box[2], own.box[3]] as LngLat] : [])]
+    const box = spots.length ? boxOf(spots) : ([5.9, 47.3, 15, 55] as const)
+    const maxZoom = Math.max(own?.zoom ?? 0, ...seen.map((x) => x.zoom)) || closest('house')
+    view.current = { box: [...box], maxZoom }
+    map.fitBounds([...box], { padding: 48, maxZoom, duration: first ? 0 : 900 })
   }, [journey, day, ready, title, sheets])
 
   return (

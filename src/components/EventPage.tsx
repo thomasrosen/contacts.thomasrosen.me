@@ -4,29 +4,33 @@ import { clockText, weekdayText } from '@/i18n/when'
 import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { Notice } from '@/components/Notice'
-import { ListRow } from '@/components/ListRow'
+import { ListRow, MoreRow, RowLine, RowTag, RowText } from '@/components/ListRow'
 import { FactsSection } from './facts/FactsGroup'
-import { CalendarClock, MapPin, NotebookPen } from '@/components/icons'
+import { CalendarClock, MapPin, NotebookPen, Users } from '@/components/icons'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
-import { addDays, daysBetween, eventOf, eventPeople, eventPlace, eventsAbove, splitWhen, subEvents, whenText, type EventInfo } from '@/model/events'
+import { addDays, daysBetween, eventOf, eventPeople, eventPlace, eventsAbove, isUpcoming, splitWhen, subEvents, whenText, type EventInfo } from '@/model/events'
+import { firstOf } from '@/model/closest'
 import { geoEntry, useGeoVersion } from '@/model/geoCache'
 import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
 import { journeyOf, WAY_COLORS, type Chapter, type Stop } from '@/model/journey'
 import { laidOn, sheetsOf, type JourneySheet as Sheet } from '@/model/journeySheets'
 import { eventTime } from '@/model/eventArea'
+import { aboutThing } from '@/model/listFind'
 import type { Media } from '@/model/media'
 import type { Shown } from '@/model/mediaMany'
 import { library, useMediaVersion, want } from '@/model/mediaStore'
-import { displayName, getThing, kindOf, val, whoName } from '@/model/ops'
+import { displayName, getThing, kindOf, personSubInfo, val, whoName } from '@/model/ops'
+import { orgSubInfo } from '@/model/orgTree'
 import { KIND } from '@/model/schema'
 import { laid } from '@/model/sheetLaid'
-import { wideTitleClass } from './Columns'
+import { Hero, wideTitleClass } from './Columns'
 import { DateTile, EventRow } from './EventRow'
 import { Group } from './Grouped'
+import { FindGroup } from './ListFind'
 import { JourneySheet } from './JourneySheet'
 import { NewNote, Notes, ThingNote } from './Notes'
 import { addNote } from '@/model/notes'
@@ -41,6 +45,8 @@ const JourneyMap = lazy(() => import('./JourneyMap'))
 
 const card = 'overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10'
 const NOTE = tr('common.what-happened')
+
+type Who = ReturnType<typeof eventPeople>[number]
 
 /** as people are called */
 const firstName = (doc: ReturnType<typeof useApp>['doc'], id: string) => {
@@ -58,7 +64,7 @@ function coverOf(photos: Media[], guests: string[]) {
 
 /**
  * An event big, to look at: what happened day by day with its photos, notes and parts, next to a
- * map with the way, which follows while one reads. A journey and a single evening are the same
+ * map with the way, which shows the day that is being read. A journey and a single evening are the same
  * thing here, there is only more or less of it (model/journey.ts). Edited in the panel (EventEditor).
  */
 export function EventPage({ id }: { id: string }) {
@@ -119,11 +125,11 @@ export function EventPage({ id }: { id: string }) {
 
   if (!t || !journey || !sheets) return <p className="p-4 text-sm text-muted-foreground">{tr('common.not-found')}</p>
   const event = eventOf(id, t)
-  const hosts = eventPeople(doc, t, 'host').map((p) => p.id), own = eventPeople(doc, t, 'guest').map((p) => p.id)
+  const hosts = eventPeople(doc, t, 'host'), own = eventPeople(doc, t, 'guest')
   const above = eventsAbove(doc, event), main = above[0]
-  const guests = own.length ? own : (above.map((e) => eventPeople(doc, e.t, 'guest').map((p) => p.id)).find((l) => l.length) ?? [])
+  const guests = own.length ? own : (above.map((e) => eventPeople(doc, e.t, 'guest')).find((l) => l.length) ?? [])
   const place = [event, ...above].map((e) => eventPlace(e.t)).find(Boolean)
-  const cover = coverOf(journey.photos, guests)
+  const cover = coverOf(journey.photos, guests.map((p) => p.id))
   const showSheet = (s: Sheet) => <JourneySheet key={s.l.key} sheet={s} by={journey.by} onPhotos={openPhotos} onStop={showStop} />
   const dated = new Set(journey.chapters.flatMap((c) => c.items.map((x) => x.key)))
   const undated = subEvents(doc, id).filter((e) => !dated.has(e.id))
@@ -136,7 +142,7 @@ export function EventPage({ id }: { id: string }) {
       {!!t.get('deletedAt') && <Notice tone="danger" className="mx-3 mb-4">{tr('common.deleted-by', { t: whoName(doc, t.get('deletedBy')) })}</Notice>}
       <div className={cn('grid grid-cols-1 items-start', hasMap && '@3xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @5xl/page:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]')}>
         {hasMap && (
-          <div className="sticky top-0 z-10 mx-3 mb-4 @3xl/page:order-last @3xl/page:top-(--page-top) @3xl/page:ml-1">
+          <div className="mx-3 mb-4 @3xl/page:order-last @3xl/page:ml-1">
             <div className={cn('relative h-[32dvh] @3xl/page:h-[calc(100dvh-var(--page-top)-1.5rem)]', card, 'bg-[#f3f1ec] shadow-md dark:bg-[#2b2c30]')}>
               <Suspense>
                 <JourneyMap key={id} journey={journey} title={place || event.title} day={day} sheets={onMap} onEvent={showStop} onPhotos={openPhotos} />
@@ -145,7 +151,7 @@ export function EventPage({ id }: { id: string }) {
           </div>
         )}
         <div className="min-w-0">
-          {guests.length + hosts.length > 0 && <People hosts={hosts} guests={guests.filter((g) => !hosts.includes(g))} />}
+          {guests.length + hosts.length > 0 && <People event={event} hosts={hosts} guests={guests} />}
           {!t.get('deletedAt') && <FactsSection on={[id]} />}
           {main && (
             <Group>
@@ -201,63 +207,70 @@ const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   </button>
 )
 
-/** Name, time and place, on a photo of it as soon as there is one. */
+/** Like the top of a person: the day in the middle, below it name, time and place. As soon as there is a photo of it, the day stands on its lower edge. */
 function Head({ event, cover, place, onPhoto }: { event: EventInfo; cover?: Media; place: string; onPhoto: (el: HTMLElement) => void }) {
-  const small = useMediaSrc(cover, 400), large = useMediaSrc(cover, 1600), when = whenText(event) || tr('common.no-date-yet')
-  if (!cover)
-    return (
-      <div className="flex items-center gap-4 px-6 pt-2 pb-6">
-        <span className="rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10 [&>span]:bg-transparent">
-          <DateTile event={event} size={80} />
-        </span>
-        <div className="min-w-0">
-          <h2 className={cn(wideTitleClass, 'wrap-anywhere')}>{event.title}<ThingAreas thing={event.t} className="ml-2" /></h2>
-          <TypePicker thing={event.t} quiet className="mt-0.5 text-sm text-muted-foreground" />
-          <p className="mt-1 text-sm text-muted-foreground">{when}</p>
-          {place && <p className="text-sm text-muted-foreground">{place}</p>}
-        </div>
-      </div>
-    )
+  const small = useMediaSrc(cover, 400), large = useMediaSrc(cover, 1600)
   return (
-    <div className="relative">
-    {/* on the photo, where the tiles of photos have theirs */}
-    <div className="absolute top-3 left-6 z-10 flex items-center gap-3">
-      <ThingAreas thing={event.t} />
-      <TypePicker thing={event.t} quiet className="mx-0 my-0 rounded-full bg-black/40 px-2.5 py-0.5 text-xs text-white backdrop-blur-sm hover:bg-black/55 data-popup-open:bg-black/55 dark:hover:bg-black/55 dark:data-popup-open:bg-black/55" />
-    </div>
-    <button data-media={cover.id} className="relative mx-3 mb-4 block h-[clamp(15rem,36cqw,26rem)] w-[calc(100%-1.5rem)] overflow-hidden rounded-3xl bg-foreground/10 text-left text-white shadow-xs" title={tr('common.photo-open')} onClick={(e) => onPhoto(e.currentTarget)}>
-      {(large ?? small) && <img src={large ?? small} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />}
-      <span className="absolute inset-0 bg-linear-to-t from-black/70 via-black/15 to-transparent" />
-      <span className="absolute inset-x-0 bottom-0 block p-5 @3xl/page:p-7">
-        <span className="block text-3xl font-semibold tracking-tight text-balance wrap-anywhere @3xl/page:text-5xl">{event.title}</span>
-        <span className="mt-1.5 block text-sm text-white/90 @3xl/page:text-base">{[when, place].filter((x) => x && x !== event.title).join(' · ')}</span>
-      </span>
-    </button>
-    </div>
+    <>
+      {cover && (
+        <button data-media={cover.id} className="relative mx-3 block h-[clamp(15rem,36cqw,26rem)] w-[calc(100%-1.5rem)] overflow-hidden rounded-3xl bg-foreground/10 shadow-xs" title={tr('common.photo-open')} onClick={(e) => onPhoto(e.currentTarget)}>
+          {(large ?? small) && <img src={large ?? small} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />}
+        </button>
+      )}
+      <Hero
+        picture={
+          <span className={cn('rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10 [&>span]:bg-transparent', cover && '-mt-14 shadow-md')}>
+            <DateTile event={event} size={80} />
+          </span>
+        }
+      >
+        <h2 className={cn(wideTitleClass, 'mt-2 max-w-full wrap-anywhere')}>{event.title}<ThingAreas thing={event.t} className="ml-2" /></h2>
+        <TypePicker thing={event.t} quiet className="text-sm text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">{whenText(event) || tr('common.no-date-yet')}</p>
+        {place && place !== event.title && <p className="text-sm text-muted-foreground">{place}</p>}
+      </Hero>
+    </>
   )
 }
 
-/** How many are there before the rest is asked for. */
-const FACES = 12
+/** How many are listed until all are asked for. */
+const FIRST = 9
 
-function People({ hosts, guests }: { hosts: string[]; guests: string[] }) {
-  const { doc, clickThing } = useApp()
+/** Who organised it and who was there, in one list: who they are and what they were there. */
+function People({ event, hosts, guests }: { event: EventInfo; hosts: Who[]; guests: Who[] }) {
+  const { doc, user, clickThing } = useApp()
   const [all, setAll] = useState(false)
-  const list = [...hosts, ...guests], shown = all || list.length <= FACES + 1 ? list : list.slice(0, FACES)
+  const people = [...new Set([...hosts, ...guests].map((p) => p.id))].map((id) => {
+    const as = [hosts, guests].map((l) => l.find((p) => p.id === id)), t = getThing(doc, id)
+    const roles = [as[0] && tr('eventEditor.host'), as[1] && tr('eventPage.guest')].filter((x) => !!x)
+    return { id, t, roles, nick: as[0]?.nick ?? as[1]?.nick, sub: kindOf(t) === KIND.org ? orgSubInfo(doc, id, t) : personSubInfo(doc, id, t) }
+  })
+  const about = (p: (typeof people)[number]) => {
+    const it = aboutThing(doc, p.id)
+    return { text: [it.text, p.nick?.name, ...p.roles].join('\n'), facets: it.facets }
+  }
+  const few = firstOf(people, FIRST), rest = people.slice(few.length)
   return (
-    <div className="mx-3 mb-4 flex flex-wrap gap-x-1 gap-y-2">
-      {shown.map((id) => (
-        <button key={id} className="flex w-16 flex-col items-center gap-1 rounded-xl py-1 transition hover:bg-black/5 dark:hover:bg-white/10" title={hosts.includes(id) ? tr('eventPage.host', { name: displayName(getThing(doc, id)) }) : displayName(getThing(doc, id))} onClick={() => clickThing(id, false)}>
-          <ThingAvatar thing={getThing(doc, id)} size={44} />
-          <span className={cn('w-full truncate px-0.5 text-center text-xs', hosts.includes(id) && 'font-semibold')}>{firstName(doc, id)}</span>
-        </button>
+    <FindGroup title={`${isUpcoming(event) ? tr('eventEditor.who-comes') : tr('eventEditor.who-was-there')} (${people.length})`} least={FIRST + 1} items={people} about={about} rows={(found, finding) => (<>
+      {(all || finding ? found : few).map(({ id, t, sub, roles, nick }) => (
+        <ListRow key={id} data-person-menu={id} onClick={() => clickThing(id, false)}>
+          <ThingAvatar thing={t} size={36} />
+          <RowText title={displayName(t)} sub={sub}>
+            <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5">
+              {roles.map((r) => <RowTag key={r}>{r}</RowTag>)}
+              {nick && <RowLine>{tr('eventRow.as', { name: nick.name })}</RowLine>}
+            </span>
+          </RowText>
+          {id === user && <span className="shrink-0 self-start text-2xs leading-5 text-muted-foreground">{tr('closest.me')}</span>}
+        </ListRow>
       ))}
-      {shown.length < list.length && (
-        <button className="flex w-16 flex-col items-center rounded-xl py-1 hover:bg-black/5 dark:hover:bg-white/10" onClick={() => setAll(true)}>
-          <span className="flex size-11 items-center justify-center rounded-full bg-black/5 text-sm font-medium dark:bg-white/10">+{list.length - shown.length}</span>
+      {!all && !finding && rest.length > 0 && <MoreRow down icon={<Users />} title={tr('common.show-all-n', { n: people.length })} sub={rest.slice(0, 8).map((p) => firstName(doc, p.id)).join(', ')} onClick={() => setAll(true)} />}
+      {all && !finding && rest.length > 0 && (
+        <button className="w-full px-3 py-2.5 text-center text-sm text-primary hover:bg-muted/50" onClick={() => setAll(false)}>
+          {tr('common.show-less')}
         </button>
       )}
-    </div>
+    </>)} />
   )
 }
 

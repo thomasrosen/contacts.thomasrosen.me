@@ -31,6 +31,21 @@ export function placeOf(parts: ReturnType<typeof partsOf>): { target: GeoTarget;
   return null
 }
 
+/**
+ * What to look up next to know an address more exactly than now: its house, and what is less exact
+ * only when OpenStreetMap does not know that. undefined: there is nothing more to find out.
+ */
+export function nextTarget(parts: ReturnType<typeof partsOf>): GeoTarget | undefined {
+  if (!hasParts(parts)) return undefined
+  const known = placeOf(parts)
+  for (const facet of PLACE_FACETS) {
+    const target = targetOf(facet, parts)
+    if (target && !geoEntry(target.key)) return target
+    if (target && target.key === known?.target.key) return undefined
+  }
+  return undefined
+}
+
 /** Where a place is: the spot set for it, else what the map knows about its address. `target`: the address to look up for it. `rough`: only its town or country, until that is done. */
 export function placeSpot(p: Pick<PlaceInfo, 'geo' | 'parts'>): { center?: LngLat; kind: GeoKind; target: GeoTarget | null; rough?: boolean } {
   if (p.geo) return { center: p.geo, kind: 'house', target: null }

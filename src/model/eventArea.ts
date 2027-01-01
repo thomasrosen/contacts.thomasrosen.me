@@ -1,8 +1,8 @@
 import type * as Y from 'yjs'
 import type { EventInfo } from './events'
-import { around, AROUND_SPOT, eventAddress, eventTime, inArea, widen, type Area } from './eventTime'
-import { focusBox, type GeoTarget } from './geoData'
-import { placeOf, placeSpot } from './geoPeople'
+import { around, AROUND_SPOT, eventAddress, eventTime, inArea, widen, type Area, type Box } from './eventTime'
+import { focusBox, isPoint, POINT_ZOOM, type GeoEntry, type GeoKind, type GeoTarget, type LngLat } from './geoData'
+import { nextTarget, placeOf } from './geoPeople'
 import { sortTime, takenAt, type Media } from './media'
 import { parseGeo, whereIs } from './places'
 
@@ -20,18 +20,32 @@ export { eventAddress, eventTime, inArea, kmBetween, type Area, type Box } from 
 
 export const RADII = [1, 5, 10, 25, 50, 100, 250]
 
-/** Where it takes place. `target`: an address the map does not know yet, or only roughly. */
-export function eventArea(doc: Y.Doc, e: EventInfo): { area?: Area; target?: GeoTarget } {
+/** What a map shows of a place: all of it, but never closer than `zoom`. */
+export type Sight = { box: Box; zoom: number }
+/** As close as the map of an event goes: the streets around it are still to be seen. */
+const CLOSEST = 16
+/** How close one may look at a spot of this kind: the middle of a town is no house. */
+export const closest = (kind: GeoKind) => Math.min(CLOSEST, POINT_ZOOM[kind])
+const pointSight = (at: LngLat, kind: GeoKind): Sight => ({ box: [...at, ...at], zoom: closest(kind) })
+const sightOf = (entry: GeoEntry): Sight => {
+  const box = focusBox(entry)
+  return isPoint(box) ? pointSight(entry.center, entry.kind) : { box, zoom: CLOSEST }
+}
+
+/**
+ * Where it takes place. `sight`: the place itself, without what is around it. `target`: what to look up
+ * to know it more exactly.
+ */
+export function eventArea(doc: Y.Doc, e: EventInfo): { area?: Area; sight?: Sight; target?: GeoTarget } {
   const prop = eventAddress(doc, e)
   if (!prop) return {}
-  const { parts, geo, place } = whereIs(doc, prop), own = Number(prop.get('radius')) || 0
-  if (geo) return { area: around(geo, own || AROUND_SPOT) }
-  const at = placeOf(parts)
-  const target = !at || at.rough ? (placeSpot(place ?? { parts }).target ?? undefined) : undefined
+  const { parts, geo, place, own: here } = whereIs(doc, prop), rough = !here && place?.rough, own = Number(prop.get('radius')) || 0
+  if (geo) return { area: around(geo, own || AROUND_SPOT), sight: pointSight(geo, rough ? 'area' : 'house') }
+  const at = placeOf(parts), target = nextTarget(parts)
   if (!at) return { target }
-  const { entry } = at
-  if (own || entry.kind === 'house' || entry.kind === 'street') return { area: around(entry.center, own || AROUND_SPOT), target }
-  return { area: { center: entry.center, box: widen(focusBox(entry), entry.kind === 'country' || entry.kind === 'region' ? AROUND_LAND : AROUND_TOWN) }, target }
+  const { entry } = at, sight = sightOf(entry)
+  if (own || entry.kind === 'house' || entry.kind === 'street') return { area: around(entry.center, own || AROUND_SPOT), sight, target }
+  return { area: { center: entry.center, box: widen(focusBox(entry), entry.kind === 'country' || entry.kind === 'region' ? AROUND_LAND : AROUND_TOWN) }, sight, target }
 }
 
 /**

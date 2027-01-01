@@ -89,7 +89,7 @@ export const MonthWeek = memo(function MonthWeek({ start, first = start, last = 
           const look = cn(roomy && 'text-xs', grip && 'touch-manipulation select-none [-webkit-touch-callout:none]')
           return (
             <div key={b.o.key} className={cn('cal-pop absolute px-px transition-[top,opacity] duration-300 ease-(--cal-ease)', carried === b.o.key && 'opacity-40')} style={{ top: top(b.lane), left: left(b.first), width: `${((b.last - b.first + 1) / 7) * 100}%` }}>
-              {isBar(b.o) ? <EventSpan {...props} before={b.before} after={b.after} className={look} /> : <EventChip {...props} time={withTime} className={look} />}
+              {isBar(b.o) ? <EventSpan {...props} before={b.before} after={b.after} className={look} /> : <EventChip {...props} before={b.before} after={b.after} time={withTime} className={look} />}
             </div>
           )
         })}

@@ -22,6 +22,8 @@ Un evento es algo que pasó o pasará: una fiesta, un viaje, una reunión. Tiene
 
 Mes, semana, día, lista y retrospectiva. La retrospectiva muestra qué pasó en un año, un mes o un día, con fotos.
 
+Un evento aparece en cada día en que tiene lugar, aunque solo siga hasta la madrugada. En la lista, lo que dura más de un mes solo aparece al principio de cada mes.
+
 Lo que queda por hacer para un evento está en su página como [tarea](help:tasks).
 
 En el iPhone, los eventos están [en el Calendario de Apple](help:iphone).

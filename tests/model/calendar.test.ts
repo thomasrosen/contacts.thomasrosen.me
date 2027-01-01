@@ -57,6 +57,16 @@ describe('Anordnung', () => {
     for (const a of bars) for (const b of bars) if (a !== b && a.lane === b.lane) expect(a.last < b.first || b.last < a.first).toBe(true)
     expect(bars.find((b) => b.o.event.id === 'd')).toMatchObject({ before: true, after: true, first: day, last: day + 6 })
   })
+  it('was nach Mitternacht endet, steht an beiden Tagen, auch über den Monatswechsel', () => {
+    const on = (list: CalendarEvent[], first: string, last: string) => layoutBars(all(list, '2026-12-01', '2027-02-01'), dayFrom(first), dayFrom(last)).map((b) => [isoDay(b.first), isoDay(b.last), b.before, b.after])
+    const party = event('a', '2026-12-31T20:00', '2027-01-01T03:00', { endApprox: '+3h' })
+    expect(on([party], '2026-12-28', '2026-12-31')).toEqual([['2026-12-31', '2026-12-31', false, true]])
+    expect(on([party], '2027-01-01', '2027-01-03')).toEqual([['2027-01-01', '2027-01-01', true, false]])
+    expect(on([event('b', '2026-12-08T22:00', '2026-12-09T02:00')], '2026-12-07', '2026-12-13')).toEqual([['2026-12-08', '2026-12-09', false, false]])
+    // over at midnight, or without a known end: only the day it began
+    expect(on([event('c', '2026-12-08T20:00', '2026-12-09T00:00')], '2026-12-07', '2026-12-13')).toEqual([['2026-12-08', '2026-12-08', false, false]])
+    expect(on([event('d', '2026-12-08T23:30')], '2026-12-07', '2026-12-13')).toEqual([['2026-12-08', '2026-12-08', false, false]])
+  })
   it('Zeilen der Zeitleiste halten Abstand', () => {
     const { lanes, count } = packLanes([{ id: 'a', from: 0, to: 10 }, { id: 'b', from: 12, to: 20 }, { id: 'c', from: 16, to: 30 }], 5)
     expect(count).toBe(2)

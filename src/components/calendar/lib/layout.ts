@@ -104,17 +104,18 @@ export const isBar = (o: Occurrence) => o.allDay || o.end - o.start >= DAY
 
 export type Bar = { o: Occurrence; lane: number; first: number; last: number; before: boolean; after: boolean }
 
-export const lastDayOf = (o: Occurrence) => dayOf(o.end - 1)
+/** The last day it takes place on, also if only for some hours; an end that is only guessed doesn't reach into the next day. */
+export const lastDayOf = (o: Occurrence) => (o.allDay || o.event.end ? Math.max(dayOf(o.start), dayOf(o.end - 1)) : dayOf(o.start))
 
-/** Rows for bars and single entries in a stretch of days; a row is used again once it is free. */
+/** Rows for bars and single entries in a stretch of days, each on all the days it touches; a row is used again once it is free. */
 export function layoutBars(list: Occurrence[], first: number, last: number): Bar[] {
   const used: number[][] = []
-  const span = (o: Occurrence) => (isBar(o) ? lastDayOf(o) - dayOf(o.start) : 0)
+  const span = (o: Occurrence) => lastDayOf(o) - dayOf(o.start)
   return [...list]
-    .filter((o) => dayOf(o.start) <= last && (isBar(o) ? lastDayOf(o) : dayOf(o.start)) >= first)
+    .filter((o) => dayOf(o.start) <= last && lastDayOf(o) >= first)
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || Number(isBar(b)) - Number(isBar(a)) || Number(span(b) > 0) - Number(span(a) > 0) || dayOf(a.start) - dayOf(b.start) || span(b) - span(a) || a.start - b.start)
     .map((o) => {
-      const from = dayOf(o.start), to = isBar(o) ? lastDayOf(o) : from
+      const from = dayOf(o.start), to = lastDayOf(o)
       const a = Math.max(first, from), b = Math.min(last, to)
       let lane = 0
       while (used[lane]?.some((d) => d >= a && d <= b)) lane++

@@ -22,6 +22,8 @@ An event is something that was or will be: a party, a trip, a meeting. It has a 
 
 Month, week, day, list and look back. The look back shows what happened in a year, a month or on a day, with photos.
 
+An event stands on every day it takes place, even if it only goes on into the night. In the list, what lasts longer than a month only stands at the beginning of each month.
+
 What still needs doing for an event stands on its page as a [task](help:tasks).
 
 On the iPhone, the events are [in Apple’s Calendar](help:iphone).

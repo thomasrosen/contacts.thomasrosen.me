@@ -24,14 +24,17 @@ Ein Termin ist ein Ding der Art `event` (`src/model/events.ts`, Editor in `src/c
 
 - Monat, Woche, Tag, Liste und Rückblick (`src/components/Calendar.tsx`). Welche und an welchem Tag steht in `calendar` in `src/state/ui.ts` und gehört zum Weg zurück
 - Gebaut aus den [Kalender-Bausteinen](ui.md#kalender-bausteine), `calendarItems.ts` sammelt monatsweise ein, was sie zeigen
+- An welchen Tagen ein Termin steht, sagen `firstAndLastDay` und `laterDays` (`src/model/events.ts`), in den Bausteinen `lastDayOf` (`src/components/calendar/lib/layout.ts`). Endet er um Mitternacht oder ist sein Ende nicht bekannt, zählt der nächste Tag nicht. Ab 24 Stunden ist er ein Balken über den Stunden, darunter steht er in den Stunden beider Tage
 - Termine lassen sich ziehen (Serien nicht), ein Doppelklick legt einen an. Bleibt er leer, ist er danach wieder weg
 - Liste (`src/components/Events.tsx`): Vergangenheit oben, Zukunft unten, sie beginnt bei heute. Jahre kommen beim Scrollen dazu, zurück bis zum ersten Eintrag, voraus 100 Jahre. Damit nichts springt, liegt über der Liste freier Platz, aus dem die neuen Jahre genommen werden
 - Rückblick (`src/components/Past.tsx`, `src/model/past.ts`): was in einem Jahr, Monat, einer Woche oder an einem Tag war, aus Fotos, Terminen, Verbindungen, Adressen und besonderen Tagen
 
 ## Seite eines Termins
 
-`src/components/EventPage.tsx` zeigt alles aus seiner Zeit und seinem Gebiet Tag für Tag neben einer Karte mit dem Weg. Die Karte folgt dem Tag, den man gerade liest.
+`src/components/EventPage.tsx` zeigt alles aus seiner Zeit und seinem Gebiet Tag für Tag neben einer Karte mit dem Weg. Die Karte zeigt den Tag, den man gerade liest, und scrollt mit der Seite weg.
 
+- Oben wie bei Personen (`Hero` in `src/components/Columns.tsx`), der Tag statt des Profilbilds. Gibt es ein Foto, steht der Tag auf dessen unterer Kante
 - Was dazugehört, sagt `src/model/journey.ts`: Fotos, Subtermine, andere Termine, besuchte Orte und Notizen eines Tages (`day` an der Notiz)
 - Ein Tag endet in der längsten Pause der Nacht, nicht um Mitternacht
 - Das Gebiet folgt daraus, wie genau die Adresse ist (`src/model/eventArea.ts`): ein Land, eine Stadt mit Umgebung oder 5 km um ein Haus. `radius` an der Adresse („Umkreis“) legt es anders fest
+- Die Karte beginnt so nah, wie der Ort bekannt ist (`sight`): ein Haus mit den Straßen darum, sonst die ganze Straße, der Stadtteil oder die Stadt. Was sie davon noch nicht kennt, sucht die Seite beim Öffnen, vom Genauen zum Groben (`nextTarget` in `src/model/geoPeople.ts`)

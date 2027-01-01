@@ -17,6 +17,7 @@ import type { YProp, YThing } from '@/model/schema'
 import { allSubTasks, createTask, deleteTask, eventsOfTask, isEmptyTask, linkableTasks, linkTaskEvent, mainTaskOf, restoreTask, searchTasks, setMainTask, setTaskApprox, setTaskDate, subTasks, taskOf, unlinkTaskEvent, dueText, type TaskInfo } from '@/model/tasks'
 import { useUi } from '@/state/ui'
 import { DateTile } from '../EventRow'
+import { Hero, titleClass } from '../Columns'
 import { DocumentsGroup } from '../doc/DocumentsGroup'
 import { AddRow, addRowClass, Group, RemoveButton } from '../Grouped'
 import { IconButton } from '../IconButton'
@@ -53,20 +54,15 @@ export function TaskPage({ id }: { id: string }) {
   const leave = () => (pageIs(id) ? useUi.getState().leave() : select(main ? { kind: 'task', id: main.id } : { kind: 'none' }))
   return (
     <div data-task-page={id} className="pb-8">
-      <div className="mx-3 mb-4 flex items-start gap-1.5 pt-2">
-        <TaskCheck task={task} size="size-7 border-2" className="size-11" />
-        <div className="min-w-0 flex-1 pt-1.5">
-          <Title t={t} />
-          <p className="text-sm text-muted-foreground">
-            {tr('common.task')}
-            {task.done && ` · ${tr('tasks.done-on', { when: dayText(task.done) })}`}
-          </p>
-          <div className="[&>div]:justify-start">
-            <OrgCategoriesRow thing={t} />
-          </div>
-        </div>
-        <ThingAreas thing={t} className="mt-2.5" />
-      </div>
+      <Hero picture={<TaskCheck task={task} large />}>
+        <Title t={t} />
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          {tr('common.task')}
+          {task.done && ` · ${tr('tasks.done-on', { when: dayText(task.done) })}`}
+          <ThingAreas thing={t} />
+        </p>
+        <OrgCategoriesRow thing={t} />
+      </Hero>
       {deleted && <Notice tone="danger" className="mx-3 mb-4">{tr('common.deleted-by', { t: whoName(doc, t.get('deletedBy')) })}</Notice>}
       <Description t={t} />
       <Group help="dates" title={tr('common.date')}>
@@ -114,7 +110,7 @@ function Title({ t }: { t: YThing }) {
       value={title}
       aria-label={tr('common.title')}
       placeholder={tr('tasks.title-example')}
-      className="field-sizing-content block w-full resize-none bg-transparent text-2xl font-semibold tracking-tight wrap-anywhere outline-none placeholder:text-muted-foreground/60"
+      className={cn(titleClass, 'field-sizing-content block w-full resize-none bg-transparent text-center text-balance wrap-anywhere outline-none placeholder:text-muted-foreground/60')}
       onChange={(e) => setVal(doc, user, t, 'title', e.target.value.replace(/\n/g, ' '))}
       onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), e.currentTarget.blur())}
     />
