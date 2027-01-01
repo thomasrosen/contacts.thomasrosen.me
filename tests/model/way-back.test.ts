@@ -173,3 +173,20 @@ test('Der eigene Weg des Panels von früher wird Teil des gemeinsamen', () => {
   expect(now.past.map((s) => s.panel.length)).toEqual([0, 1])
   expect(now).not.toHaveProperty('ahead')
 })
+
+test('Im Adressbuch klein daneben; ist dort schon etwas groß offen, geht es groß weiter', () => {
+  ui().open(thing('anna'))
+  expect(seen()).toEqual(['contacts', null, 'anna'])
+  ui().open(thing('anna'), 'page')
+  expect(seen()).toEqual(['contacts', 'anna', null])
+  ui().open(thing('ben'))
+  expect(seen()).toEqual(['contacts', 'ben', null])
+  ui().goBack(0)
+  expect(seen()).toEqual(['contacts', null, null])
+})
+
+test('Das Raster von früher ist jetzt das Adressbuch, auch auf dem Weg zurück', () => {
+  const old = { ...ui(), mainView: 'documents', past: [{ ...stepOf(ui()), view: 'documents' }] }
+  const now = useUi.persist.getOptions().merge!(old, ui()) as ReturnType<typeof ui>
+  expect([now.mainView, now.past.map((s) => s.view)]).toEqual(['contacts', ['contacts']])
+})

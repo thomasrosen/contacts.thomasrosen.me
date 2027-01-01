@@ -78,7 +78,7 @@ test('Auf einer Seite stehen die wichtigsten Fakten, die Liste zeigt alle in der
   const soon = new Date(Date.now() + 5 * 86_400_000)
   createFact(d.doc, me.id, { text: `${aaron.name} will am ${soon.getDate()}.${soon.getMonth() + 1}.${soon.getFullYear()} den Narnia-Film schauen ${mark}` })
   await d.close()
-  await openApp(page, me.id, { view: 'contacts' })
+  await openApp(page, me.id, { view: 'contacts', ui: { partsHidden: ['fact'] } })
   await page.getByRole('button', { name: aaron.name }).first().click()
   const rows = page.locator('p', { hasText: mark })
   await expect(rows).toHaveCount(5)
