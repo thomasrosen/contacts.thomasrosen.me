@@ -13,7 +13,7 @@ Every town is a heading. If the town is not known, it is the country, and “Unk
 
 ## Sort by distance
 
-It means the distance to you, where you are right now. For that the device asks whether the app may see your location. Until it is there, or if you say no, things are sorted by name. For the list, your location stays on the device. As you move on, it is sorted again.
+It means the distance to you, where you are right now. For that the device asks whether the app may see your location. Until it is there, or if you say no, things are sorted by name. For the list, your location stays on the device. It is only saved if you switch on the [live location](help:live-location). As you move on, it is sorted again.
 
 ## How the app knows where something is
 

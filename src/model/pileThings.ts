@@ -7,7 +7,7 @@ import { takenAt, sortTime } from './media'
 import { noted } from './mediaFilter'
 import { labelsOn } from './mediaLabels'
 import { mentionedBy } from './mentions'
-import { displayName, linksOf, liveThings, propsOf } from './ops'
+import { displayName, fixedAddresses, linksOf, liveThings, propsOf } from './ops'
 import type { Taken } from './pileUnits'
 import { categoriesOf, linkedPlace, livePlaces, placeTitle } from './places'
 import { KIND, type YThing } from './schema'
@@ -33,7 +33,7 @@ export function pileThings(doc: Y.Doc): { things: Taken[]; linked: Map<string, s
 
   for (const kind of [KIND.person, KIND.org] as const)
     for (const [id, t] of liveThings(doc, kind)) {
-      const homes = propsOf(t, 'adr').map(([, p]) => p), spots = homes.map((p) => addressSpot(doc, p)).filter((s) => s !== 'unknown')
+      const homes = fixedAddresses(t).map(([, p]) => p), spots = homes.map((p) => addressSpot(doc, p)).filter((s) => s !== 'unknown')
       const known = homes.flatMap((p) => linkedPlace(doc, p)?.id ?? [])
       things.push({ id, ...undated(t), type: kind, title: displayName(t), spot: spots.find((s) => s)?.at, tags: [...on([id, ...linksOf(doc, id).flatMap((l) => [l.from, l.to]), ...known]), ...label(doc, t)] })
     }

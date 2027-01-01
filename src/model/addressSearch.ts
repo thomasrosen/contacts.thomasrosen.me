@@ -3,7 +3,7 @@ import type * as Y from 'yjs'
 import { addressText, hasParts, matchesFacet, partsOf, textMentions, type AddressParts, type AdrFacet, type AdrPartKey } from './address'
 import { describe, partsAround, type PlaceHit } from './geocode'
 import { NODE_KINDS } from './filter'
-import { kindOf, liveThings, memoDoc, propsOf, propValue, val } from './ops'
+import { fixedAddresses, kindOf, liveThings, memoDoc, propValue, val } from './ops'
 import { livePlaces, orgAddress, partsText, whereIs } from './places'
 import { KIND, type YProp, type YThing } from './schema'
 import { distance, fold } from './text'
@@ -19,7 +19,7 @@ export function addressMatches(doc: Y.Doc, facet: AdrFacet, wanted: AddressParts
   const exact: AddressMatch[] = [], text: AddressMatch[] = []
   for (const [id, t] of liveThings(doc)) {
     if (!kinds.includes(kindOf(t))) continue
-    for (const [propId, prop] of propsOf(t, 'adr')) {
+    for (const [propId, prop] of fixedAddresses(t)) {
       const { parts } = whereIs(doc, prop)
       if (hasParts(parts)) {
         if (matchesFacet(facet, wanted, parts)) exact.push({ id, t, propId, prop })
@@ -43,7 +43,7 @@ export function usedPartValues(doc: Y.Doc, key: AdrPartKey) {
 function countPartValues(doc: Y.Doc, key: AdrPartKey) {
   const count = new Map<string, number>()
   for (const [, t] of liveThings(doc))
-    for (const [, p] of propsOf(t, 'adr')) {
+    for (const [, p] of fixedAddresses(t)) {
       const v = ((p.get(key) as string) ?? '').trim()
       if (v) count.set(v, (count.get(v) ?? 0) + 1)
     }
@@ -88,7 +88,7 @@ export function bookHits(doc: Y.Doc, field: AdrPartKey | 'name', query: string, 
     }
   if (field === 'name' && things.places) for (const p of livePlaces(doc)) if (p.name) add(p.id, p.name, p.parts, partsText(p.parts) || tr('common.no-address'))
   for (const [, t] of liveThings(doc))
-    for (const [, p] of propsOf(t, 'adr')) {
+    for (const [, p] of fixedAddresses(t)) {
       const parts = partsOf(p)
       const value = (field === 'name' ? propValue(p) : (parts[field] ?? '')).trim()
       const rank = matchRank(value, q)

@@ -13,7 +13,7 @@ Jede Stadt ist eine Überschrift. Ist die Stadt nicht bekannt, ist es das Land, 
 
 ## Nach Entfernung sortieren
 
-Gemeint ist die Entfernung zu dir, da wo du gerade bist. Dafür fragt das Gerät, ob die App deinen Standort sehen darf. Bis er da ist oder wenn du Nein sagst, ist nach Name sortiert. Für die Liste bleibt dein Standort auf dem Gerät. Gehst du weiter, sortiert sie sich neu.
+Gemeint ist die Entfernung zu dir, da wo du gerade bist. Dafür fragt das Gerät, ob die App deinen Standort sehen darf. Bis er da ist oder wenn du Nein sagst, ist nach Name sortiert. Für die Liste bleibt dein Standort auf dem Gerät. Gespeichert wird er nur, wenn du den [Live-Standort](help:live-location) einschaltest. Gehst du weiter, sortiert sie sich neu.
 
 ## Woher die App weiß, wo etwas ist
 

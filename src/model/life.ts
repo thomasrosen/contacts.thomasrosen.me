@@ -1,10 +1,11 @@
 import type * as Y from 'yjs'
-import { hasParts, partsOf } from './address'
+import { addressLines, hasParts, linesToText, partsOf } from './address'
+import { clockText } from '../i18n/when'
 import { dateInWords, type OwnDate } from './dates'
 import { experienceGroups } from './experience'
-import { addressTypeOf, adrPeriod, categoryOf, collator, dateVal, dateWithLabel, displayName, getThing, isDepartment, isPassing, kindOf, linkApprox, linkEnded, linkLabel, propEnded, propsOf, propValue, townOf, val, type AddressType, type Link } from './ops'
+import { addressTypeOf, adrPeriod, categoryOf, collator, dateVal, dateWithLabel, displayName, getThing, isDepartment, isLive, isPassing, kindOf, linkApprox, linkEnded, linkLabel, propEnded, propsOf, propValue, townOf, val, type AddressType, type Link } from './ops'
 import { orgsAbove } from './orgTree'
-import { comparePeriods, formatPeriod, parseApprox, parsePartialDate, periodSortKey, type PartialDate } from './period'
+import { comparePeriods, formatPeriod, localDay, parseApprox, parsePartialDate, periodSortKey, type PartialDate } from './period'
 import { linkedPlace, labelKey, orgAddress, orgOf, personLabels } from './places'
 import { KIND, type YProp, type YThing } from './schema'
 import { wordText } from './words'
@@ -15,7 +16,7 @@ import { wordText } from './words'
  * - their CV: where they lived, worked and were a member, from birth to death. The page only shows
  *   what holds now, where they were born and when they died; the rest opens on its own
  * - everything else by what it is to them ("Visited", "Want to go", a label of one's own): the page
- *   only names the towns
+ *   only names the towns. Where their device was (live.ts) is one of these, the latest first
  *
  * Each opens as a list next to the map, which then shows nothing else (lifeSpots in onMap.ts).
  */
@@ -151,6 +152,13 @@ function dayOf(doc: Y.Doc, person: string, kind: 'born' | 'died', address: [stri
 const periodOf = (e: LifeEntry): [string, string] => (e.link ? [dateVal(e.link.t, 'start'), dateVal(e.link.t, 'end')] : [str(e.adr, 'start'), str(e.adr, 'end')])
 const newestFirst = (a: LifeEntry, b: LifeEntry) => comparePeriods(periodSortKey(...periodOf(a)), periodSortKey(...periodOf(b)))
 
+/** Day and time the app wrote down a live location; only the day where somebody changed it since. */
+function seenAt(doc: Y.Doc, p: YProp) {
+  const at = Number(p.get('createdAt')) || 0
+  return at && localDay(at) === str(p, 'start') ? `${adrPeriod(doc, p)}, ${clockText(at)}` : adrPeriod(doc, p)
+}
+const madeAt = (e: LifeEntry) => Number(e.adr?.get('createdAt')) || 0
+
 export function lifeOf(doc: Y.Doc, person: string): Life {
   const all = propsOf(getThing(doc, person), 'adr').filter(([, p]) => propValue(p).trim() || hasParts(partsOf(p)) || p.get('place') || p.get('org'))
   const { home, work } = homeAndWork(doc, all.map(([, p]) => p))
@@ -165,7 +173,7 @@ export function lifeOf(doc: Y.Doc, person: string): Life {
   for (const [id, p] of all) {
     if (id === birthplace?.[0] || id === deathplace?.[0]) continue
     const label = str(p, 'label'), type = addressTypeOf(doc, label), org = orgOf(doc, p)
-    const e: LifeEntry = { id, kind: 'address', label, adr: p, org, period: adrPeriod(doc, p), now: alive && (p === home || p === work) }
+    const e: LifeEntry = { id, kind: 'address', label, adr: p, org, period: type === 'live' ? seenAt(doc, p) : adrPeriod(doc, p), now: alive && (p === home || p === work) }
     if (type === 'work' && org && !workplaces.has(org) && orgs.some((x) => x.org === org)) workplaces.set(org, [id, p])
     else if (p === home || type === 'work' || type === 'origin' || isHome(type, label)) cv.push(e)
     else others.set(labelKey(label), [...(others.get(labelKey(label)) ?? []), e])
@@ -179,6 +187,10 @@ export function lifeOf(doc: Y.Doc, person: string): Life {
   const labels = personLabels(doc), order = (key: string) => labels.findIndex((l) => l.key === key)
   const groups = [...others].sort(([a], [b]) => order(a) - order(b)).map(([key, entries]): LifeGroup => {
     const { label, mark } = labels[order(key)] ?? { label: entries[0].label, mark: '' }
+    if (addressTypeOf(doc, label) === 'live') {
+      entries.sort((a, b) => str(b.adr, 'start').localeCompare(str(a.adr, 'start')) || madeAt(b) - madeAt(a))
+      return { key, label, mark, entries, towns: [...new Set(entries.map((e) => townAt(doc, e.adr!)).filter(Boolean))] }
+    }
     const towns = townsOf(doc, entries.map((e) => e.adr!)), place = new Map(towns.flatMap((t, i) => t.at.map((p) => [p, i] as const)))
     // together what is in one town
     const by = (e: LifeEntry) => place.get(e.adr!) ?? Infinity
@@ -220,7 +232,9 @@ export function lifeText(doc: Y.Doc, e: LifeEntry): { title: string; what: strin
     const role = wordText(doc, val(e.link.t, 'role').trim()), kind = linkLabel(categoryOf(doc, e.link.category), e.link, viewer).text
     return { title: role || org, what: role ? org : kind, where: town }
   }
-  const name = org || (e.adr && (propValue(e.adr).trim() || linkedPlace(doc, e.adr)?.name)) || ''
+  // where a device was has no name: the street says more than the town alone
+  const street = e.adr && isLive(e.adr) ? linesToText(addressLines(partsOf(e.adr)).slice(0, 1)) : ''
+  const name = org || (e.adr && (propValue(e.adr).trim() || street || linkedPlace(doc, e.adr)?.name)) || ''
   return { title: name || town, what: e.kind === 'address' ? wordText(doc, e.label) : '', where: name && name !== town ? town : '' }
 }
 

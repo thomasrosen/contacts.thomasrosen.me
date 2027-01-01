@@ -4,7 +4,7 @@ import { ChangelogDialog } from './Changelog'
 import { TextsDialog } from './TextsDialog'
 import { LanguageItem } from './LanguageSettings'
 import { locale, number, tr } from '@/i18n'
-import { Areas, AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Bell, Briefcase, Cable, CalendarDays, Check, CircleHelp, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, Key, Loader, LogOut, Map as MapIcon, MapPinned, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
+import { Areas, AtSign, Languages, Tag, Baby, Blocks, BookUser, Brain, Bell, Briefcase, Cable, CalendarDays, Check, CircleHelp, CloudDownload, CloudOff, Code, Database, Download, ExternalLink, FileJson, FileUp, Flask, HardDrive, History, Key, Loader, LocateFixed, LogOut, Map as MapIcon, MapPinned, Sparkles, Tags, TriangleAlert, Upload, User, Users, Wifi } from '@/components/icons'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { openServers, ServerSettingsDialog } from './ServerSettings'
 import { AreasDialog, openAreas } from './Areas'
@@ -15,6 +15,7 @@ import { onServer, serverState } from '@/browser/page'
 import { compare } from '@/version'
 import * as Y from 'yjs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog'
+import { Switch } from '@/components/ui/switch'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { closeDialogs } from '@/lib/topLayer'
@@ -26,6 +27,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { getThing, personSubInfo, resolveWho, whoName } from '@/model/ops'
 import { wakeFaceScan } from '@/model/faceScan'
 import { pinnedPeople, unpinAll } from '@/model/profilePhoto'
+import { setLive, useLive, useMayLive } from '@/hooks/useLiveLocation'
 import { useSendingNow } from '@/model/sending'
 import { fmtBytes } from '@/lib/bytes'
 import { downloadBackup, listBackups, storageInfo, type BackupInfo, type StorageInfo } from '@/model/sync'
@@ -130,6 +132,22 @@ function SyncBadge() {
   )
 }
 
+/** Whether this device writes down where it is, as addresses of one's own person. */
+function LiveLocationItem() {
+  const { doc, user } = useApp(), { on, denied } = useLive()
+  if (!useMayLive(doc, user)) return null
+  return (
+    <MenuItem role="menuitemcheckbox" aria-checked={on} closeOnClick={false} onClick={() => setLive(!on)}>
+      <LocateFixed />
+      <span className="min-w-0 flex-1">
+        {tr('common.live-location')}
+        <span className="block text-xs text-muted-foreground">{on && denied ? tr('common.location-denied') : tr('settings.live-location-hint')}</span>
+      </span>
+      <Switch checked={on} tabIndex={-1} aria-hidden className="pointer-events-none data-checked:bg-[#34C759] dark:data-checked:bg-[#30D158]" />
+    </MenuItem>
+  )
+}
+
 /** Round button with your own picture, left of the search: settings, import/export, sign out. */
 export function UserMenu({ onMessage, className }: { onMessage: (m: string) => void; className?: string }) {
   const { doc, user, selection, select, openCategories, openRoles, openGenerations, openSocialServices, switchUser } = useApp()
@@ -184,6 +202,7 @@ export function UserMenu({ onMessage, className }: { onMessage: (m: string) => v
           <MenuItem onClick={() => openAreas()}>
             <Areas /> {tr('areas.title')}
           </MenuItem>
+          <LiveLocationItem />
           <LanguageItem />
           <MenuSeparator />
           <MenuSub>

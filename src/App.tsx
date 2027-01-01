@@ -33,6 +33,7 @@ import { WhoAmI } from '@/components/WhoAmI'
 import { InvitePage, linkOpened, MailOnCard, OwnAccount, useAccountTodo } from '@/components/Accounts'
 import { AreaNotes } from '@/components/AreaNotes'
 import { useViewer } from '@/hooks/useAreas'
+import { useLiveLocation } from '@/hooks/useLiveLocation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -534,6 +535,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   const user = userId ?? ''
   // who looks at the address book, for what the app offers and under whose name changes go
   const signedInAs = useViewer(doc, user, provider)
+  useLiveLocation(doc, provider, user)
   useEffect(() => {
     // only as the person the session belongs to anything arrives at the server
     if (signedInAs && getRoots(doc).things.has(signedInAs)) pickUser(signedInAs)

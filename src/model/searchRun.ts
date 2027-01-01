@@ -8,7 +8,7 @@ import { idsIn, mediaIn } from './facts'
 import { familyMembers } from './kinship'
 import { areasOfFile, docKind, isDocument, isNote, isPicture, isVideo, sortTime, takenAt, type Media } from './media'
 import { labelWords, labelsOn } from './mediaLabels'
-import { addressTypeOf, areasOf, categoryOf, collator, dateWithLabel, getThing, isPassing, linkEnded, linksOf, nickOf, propsOf, propValue, resolveWho, val } from './ops'
+import { addressTypeOf, areasOf, categoryOf, collator, dateWithLabel, fixedAddresses, getThing, isPassing, linkEnded, linksOf, nickOf, propsOf, propValue, resolveWho, val } from './ops'
 import { parseDateParts, periodRange } from './period'
 import { hasColor, parseColor } from './photoColors'
 import { distance } from './geoData'
@@ -317,7 +317,7 @@ function spotsOf(doc: Y.Doc, n: Node, world?: World): LngLat[] {
     return [p.geo ?? (hasParts(p.parts) ? world?.spot(p.parts) : undefined)].filter((x) => !!x)
   }
   if (!n.t || n.fact || n.kind === 'topic' || n.kind === 'task') return []
-  return propsOf(n.t, 'adr').flatMap(([, p]) => {
+  return fixedAddresses(n.t).flatMap(([, p]) => {
     if (addressTypeOf(doc, p.get('label')) === 'wish') return []
     const { geo, parts } = whereIs(doc, p)
     return geo ?? (hasParts(parts) ? world?.spot(parts) : undefined) ? [(geo ?? world!.spot(parts))!] : []
@@ -348,7 +348,7 @@ function placeTest(doc: Y.Doc, ix: SearchIndex, name: string, lives: boolean, at
     if (n.kind === 'place') return lives ? NO : Number(inIt(n.id))
     if (!n.t || (lives && n.kind !== 'person')) return NO
     let top = 0
-    for (const [, p] of propsOf(n.t, 'adr')) {
+    for (const [, p] of fixedAddresses(n.t)) {
       const type = addressTypeOf(doc, p.get('label')), start = String(p.get('start') ?? ''), end = String(p.get('end') ?? '')
       if (type === 'wish' || (lives && (isPassing(type) || type === 'work'))) continue
       if (n.kind === 'person' && at.length) {

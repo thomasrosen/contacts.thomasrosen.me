@@ -7,7 +7,7 @@ import { namesOf } from './fuzzy'
 import { PLACE_FACETS } from './geoData'
 import { isDocument, isNote, takenAt, type Media } from './media'
 import { labelWords, labelsOn } from './mediaLabels'
-import { docStamp, getThing, kindOf, linkEnded, linksOf, liveThings, propsOf, propValue, resolveWho, val } from './ops'
+import { docStamp, fixedAddresses, getThing, kindOf, linkEnded, linksOf, liveThings, propsOf, propValue, resolveWho, val } from './ops'
 import { holidaysIn } from './ownHolidays'
 import { MONTH_NAMES } from './period'
 import { categoriesOf, linkedPlace, livePlaces, placeTitle, whereIs } from './places'
@@ -104,7 +104,7 @@ function docNodes(doc: Y.Doc) {
     at.set(n.id, nodes.length)
     nodes.push({ ...n, names: [...new Set(n.names.map((x) => fold(x.trim())).filter(Boolean))], text: fold(n.text.filter(Boolean).join(' \n')), next: [] })
   }
-  const adrText = (t: YThing) => propsOf(t, 'adr').flatMap(([, p]) => [propValue(p), addressText('', whereIs(doc, p).parts)])
+  const adrText = (t: YThing) => fixedAddresses(t).flatMap(([, p]) => [propValue(p), addressText('', whereIs(doc, p).parts)])
   for (const kind of [KIND.person, KIND.org])
     for (const [id, t] of liveThings(doc, kind))
       add({
@@ -141,7 +141,7 @@ function docNodes(doc: Y.Doc) {
     nodes[b].next.push(a, w)
   }
   const linkPlaces = (a: number, t: YThing) => {
-    for (const [, p] of propsOf(t, 'adr')) {
+    for (const [, p] of fixedAddresses(t)) {
       const place = linkedPlace(doc, p), w = String(p.get('end') ?? '') ? ENDED : 1
       if (place) link(a, place.id, w)
       if (p.get('org')) link(a, resolveWho(doc, p.get('org')), w)

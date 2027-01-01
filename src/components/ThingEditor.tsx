@@ -30,6 +30,7 @@ import {
   endKindOf,
   getThing,
   isPlaceLink,
+  isLive,
   kindOf,
   linkEnded,
   linkOf,
@@ -199,11 +200,11 @@ export function ListGroup({ id, thing, def, always, lastAdded, onAdd }: { id: st
   const old = props.filter(([pid, p]) => isOld(pid, p))
   if (old.length) props = props.filter((e) => !old.includes(e))
   const row = ([pid, p]: [string, YProp], key = pid) => <PropRow key={key} thing={thing} def={def} propId={pid} prop={p} fixedLabel={fixed} removable autoFocus={pid === lastAdded} />
-  // places they visited or would like to go to can be hundreds: folded up, by label
+  // places they visited or would like to go to can be hundreds: folded up, by label. Live locations always
   const folded = new Map<string, [string, YProp][]>()
   if (def.key === 'adr') {
-    for (const e of props) if (e[0] !== lastAdded && isPlaceLink(doc, e[1])) folded.set(String(e[1].get('label')).trim(), [...(folded.get(String(e[1].get('label')).trim()) ?? []), e])
-    for (const [label, list] of folded) if (list.length <= FOLD_FROM) folded.delete(label)
+    for (const e of props) if (isLive(e[1]) || (e[0] !== lastAdded && isPlaceLink(doc, e[1]))) folded.set(String(e[1].get('label')).trim(), [...(folded.get(String(e[1].get('label')).trim()) ?? []), e])
+    for (const [label, list] of folded) if (list.length <= FOLD_FROM && !isLive(list[0][1])) folded.delete(label)
     const inside = new Set([...folded.values()].flatMap((l) => l.map(([pid]) => pid)))
     props = props.filter(([pid]) => !inside.has(pid))
   }

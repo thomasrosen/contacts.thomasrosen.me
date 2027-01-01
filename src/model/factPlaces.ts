@@ -3,7 +3,7 @@ import { stored } from '../i18n'
 import { COUNTRIES, countryCodeOf, countryName, DEFAULT_COUNTRY, FACET_TITLE, facetLabel, hasParts, matchesFacet, textMentions, type AddressParts, type AdrFacet } from './address'
 import { PLACE_FACETS, targetOf } from './geoData'
 import { STATES } from './holidays'
-import { getThing, isDeleted, kindOf, liveThings, memoDoc, propsOf, propValue, val } from './ops'
+import { fixedAddresses, getThing, isDeleted, kindOf, liveThings, memoDoc, propsOf, propValue, val } from './ops'
 import { partAt } from './placeLevels'
 import { keptPlace } from './placeParts'
 import { parseGeo, placeInfo, whereIs } from './places'
@@ -71,7 +71,7 @@ const allFactPlaces = (doc: Y.Doc) =>
     }
     for (const kind of KINDS)
       for (const [, t] of liveThings(doc, kind))
-        for (const [, p] of propsOf(t, 'adr')) {
+        for (const [, p] of fixedAddresses(t)) {
           const { parts } = whereIs(doc, p), text = propValue(p).trim()
           if (hasParts(parts)) {
             const found = PLACE_FACETS.flatMap((f) => (f === 'country' && !parts.country ? [] : (add(placeFrom(f, parts), 1) ?? [])))
@@ -151,7 +151,7 @@ export function factPlaceSub(p: FactPlace) {
 
 /** Whether somebody has an address there. */
 export const hasAddressAt = (doc: Y.Doc, who: string, p: FactPlace) =>
-  propsOf(getThing(doc, who), 'adr').some(([, prop]) => {
+  fixedAddresses(getThing(doc, who)).some(([, prop]) => {
     const { parts } = whereIs(doc, prop)
     return hasParts(parts) ? matchesFacet(p.facet, p.parts, parts) : textMentions(p.facet, p.parts, propValue(prop))
   })

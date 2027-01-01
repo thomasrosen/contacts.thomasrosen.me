@@ -14,7 +14,7 @@ import { filterActive, filteredIds, type Filter } from './filter'
 import { hasPicture, takenAt, type Media } from './media'
 import { filteredMedia, shownOn } from './mediaFilter'
 import { eventType } from './ownHolidays'
-import { addressTypeOf, categoryOf, dateVal, dateWithLabel, displayName, getThing, kindOf, linkLabel, linksOf, liveLinks, liveThings, propsOf, propValue, resolveWho, val, type Link } from './ops'
+import { addressTypeOf, categoryOf, dateVal, dateWithLabel, displayName, fixedAddresses, getThing, kindOf, linkLabel, linksOf, liveLinks, liveThings, propsOf, propValue, resolveWho, val, type Link } from './ops'
 import { daysInMonth, formatPartialDate, parsePartialDate } from './period'
 import { linkedPlace, placeTitle } from './places'
 import { KIND, type YProp } from './schema'
@@ -84,7 +84,7 @@ function moves(doc: Y.Doc, user: string, s: Stretch, about: (ids: string[]) => b
   const found = new Map<string, Moment>()
   for (const [id, t] of liveThings(doc, KIND.person)) {
     if (!about([id])) continue
-    for (const [, p] of propsOf(t, 'adr')) {
+    for (const [, p] of fixedAddresses(t)) {
       const at = String(p.get('start') ?? ''), type = addressTypeOf(doc, p.get('label'))
       if (!isIn(at, s) || type === 'wish' || type === 'origin') continue
       const town = townOf(doc, p)
@@ -197,7 +197,7 @@ export function knownYears(doc: Y.Doc, photos: Media[]): Set<number> {
   }
   for (const m of photos) add(takenAt(m))
   for (const [, t] of liveThings(doc)) for (const [, p] of propsOf(t, 'date')) add(propValue(p))
-  for (const [, t] of liveThings(doc, KIND.person)) for (const [, p] of propsOf(t, 'adr')) add(String(p.get('start') ?? ''))
+  for (const [, t] of liveThings(doc, KIND.person)) for (const [, p] of fixedAddresses(t)) add(String(p.get('start') ?? ''))
   return out
 }
 

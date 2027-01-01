@@ -13,7 +13,7 @@ Cada ciudad es un título. Si no se conoce la ciudad, es el país, y abajo del t
 
 ## Ordenar por distancia
 
-Es la distancia hasta ti, donde estés en ese momento. Para eso el dispositivo pregunta si la app puede ver tu ubicación. Hasta que se encuentre, o si dices que no, se ordena por nombre. Para la lista, tu ubicación se queda en el dispositivo. Cuando te mueves, se ordena de nuevo.
+Es la distancia hasta ti, donde estés en ese momento. Para eso el dispositivo pregunta si la app puede ver tu ubicación. Hasta que se encuentre, o si dices que no, se ordena por nombre. Para la lista, tu ubicación se queda en el dispositivo. Solo se guarda si activas la [ubicación en tiempo real](help:live-location). Cuando te mueves, se ordena de nuevo.
 
 ## Cómo sabe la app dónde está algo
 

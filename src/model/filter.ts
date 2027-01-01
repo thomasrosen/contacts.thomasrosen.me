@@ -5,7 +5,7 @@ import { areaText, inArea, parseArea } from './area'
 import { areasCalled } from './areaNames'
 import { isLeaf, partsOf, readFormal } from './searchLanguage'
 import { getRoots, KIND, type YThing } from './schema'
-import { displayName, getThing, isDeleted, kindOf, linksOf, liveLinks, liveThings, nickOf, propsOf, propValue, type Link } from './ops'
+import { displayName, getThing, isDeleted, isLive, kindOf, linksOf, liveLinks, liveThings, nickOf, propsOf, propValue, type Link } from './ops'
 import { eventPeople, wordSearch, type EventInfo } from './events'
 import { usualName } from './identities'
 import type { Scoped } from './stats'
@@ -114,7 +114,7 @@ function chosenPeople(doc: Y.Doc, f: Filter): Set<string> | null {
 /** Whether a person or organisation has every word: in the name, the place, the note, or what connects them. */
 export const textOf = (doc: Y.Doc, t: YThing) => [
   displayName(t),
-  ...propsOf(t).flatMap(([, p]) => (NAME_KEYS.includes(p.get('key') as string) || ['note', 'email', 'tel', 'social', 'adr'].includes(p.get('key') as string) ? [propValue(p), String(p.get('locality') ?? ''), String(p.get('country') ?? '')] : [])),
+  ...propsOf(t).flatMap(([, p]) => (NAME_KEYS.includes(p.get('key') as string) || (p.get('key') === 'adr' ? !isLive(p) : ['note', 'email', 'tel', 'social'].includes(p.get('key') as string)) ? [propValue(p), String(p.get('locality') ?? ''), String(p.get('country') ?? '')] : [])),
   ...categoriesOf(doc, t).map((c) => c.label),
 ]
 
