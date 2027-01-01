@@ -18,7 +18,7 @@ const SLOP = 10
 /** Between it and its menu, and around it where it has no ground of its own, in px. */
 const GAP = 8, PAD = 8
 /** What stays behind. */
-const LEFT = { saturate: 0.75, opacity: 0.75, blur: 1 }
+const LEFT = { saturate: 0.5, opacity: 0.5, blur: 2 }
 /** It is never higher than this part of the screen, and gets this much smaller before its menu makes room. */
 const HIGHEST = 0.4, SMALLER = 0.6
 /** A picture is at least this large there, in px: one sees what it is. */
