@@ -207,6 +207,9 @@ function CardDots({ title }: { title: string }) {
 /** While somebody writes: all signs of Markdown, and done with it. The text keeps its cursor meanwhile. */
 function WritingButtons({ guide }: { /** it is a recipe or instructions */ guide: boolean }) {
   const { compact } = useApp(), [reading, setReading] = useState(false), { id, raw, signs, done } = useWriting(), stay = (e: React.SyntheticEvent) => e.preventDefault()
+  // the window takes the cursor from the text: until it is gone again this still counts as writing, else these buttons would go, and the window with them
+  const read = () => (useWriting.setState({ reading: id }), setReading(true)), readIt = () => useWriting.setState({ reading: '' })
+  useEffect(() => readIt, [])
   const help = guide ? 'recipes' : raw ? 'tables' : mediaOf(id)?.props.transcriptOf ? 'transcripts' : 'markdown', title = tr('help.about', { title: helpOf(help)?.title })
   return (
     <div className="flex shrink-0 items-center gap-2 justify-self-end">
@@ -220,10 +223,10 @@ function WritingButtons({ guide }: { /** it is a recipe or instructions */ guide
       {/* phone: there is only room for it next to the signs it explains */}
       {(signs || !compact) && (
         <>
-          <GlassButton title={title} aria-label={title} className="size-(--ctl) [&_svg]:size-6" onPointerDown={stay} onMouseDown={stay} onClick={() => setReading(true)}>
+          <GlassButton title={title} aria-label={title} className="size-(--ctl) [&_svg]:size-6" onPointerDown={stay} onMouseDown={stay} onClick={read}>
             <CircleHelp />
           </GlassButton>
-          <HelpWindow id={help} open={reading} onOpenChange={setReading} />
+          <HelpWindow id={help} open={reading} onOpenChange={setReading} onClosed={/* the text says a moment later that it has the cursor back */ () => setTimeout(readIt, 50)} />
         </>
       )}
       <button className="h-(--ctl) rounded-full bg-foreground px-4 text-base font-medium text-(--ground) transition active:scale-95" onPointerDown={stay} onMouseDown={stay} onClick={done}>

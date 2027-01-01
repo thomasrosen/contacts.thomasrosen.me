@@ -35,11 +35,11 @@ const stop = (e: SyntheticEvent) => e.stopPropagation()
 const own = { onPointerDown: stop, onPointerMove: stop, onPointerUp: stop, onMouseDown: stop, onMouseMove: stop, onMouseOver: stop, onContextMenu: stop, onTouchStart: stop, onClick: stop, onWheel: stop, onKeyDown: (e: KeyboardEvent) => e.key !== 'Escape' && e.stopPropagation() }
 
 /** The window with one document. It has to be rendered inside of what it was opened from: so that stays open. */
-export function HelpWindow({ id, open, onOpenChange }: { id: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function HelpWindow({ id, open, onOpenChange, onClosed }: { id: string; open: boolean; onOpenChange: (open: boolean) => void; /** it is gone, and the focus is back where it was */ onClosed?: () => void }) {
   const help = helpOf(id)
   if (!help) return null
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={(open) => !open && onClosed?.()}>
       <DialogContent over showCloseButton={false} data-help-window={id} className="flex flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-xl" {...own}>
         <div className="flex shrink-0 items-start gap-3 border-b border-border/70 py-3 pr-3 pl-4 sm:pl-6">
           <DialogTitle className="min-w-0 flex-1 pt-1.5 text-lg leading-6 font-semibold">{help.title}</DialogTitle>
