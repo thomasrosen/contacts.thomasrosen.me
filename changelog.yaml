@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.41.1
+  summary:
+    de-DE: "Auf der Karte gibt es jetzt zwei Knöpfe wie im Adressbuch: „Anzeigen“ und „Darstellung“."
+    en-GB: "The map now has two buttons, as in the address book: “Show” and “View Options”."
+    cs-CZ: "Na mapě jsou teď dvě tlačítka jako v adresáři: „Zobrazit“ a „Možnosti zobrazení“."
+    es-ES: "El mapa tiene ahora dos botones, como la agenda: “Mostrar” y “Visualización”."
+    fr-FR: "La carte a maintenant deux boutons, comme le carnet d’adresses : « Afficher » et « Options d’affichage »."
+    it-IT: "Sulla mappa ci sono ora due pulsanti, come nella rubrica: “Mostra” e “Opzioni di visualizzazione”."
+  changes:
+    - area: map
+      text:
+        de-DE: "„Anzeigen“ mit dem Auge sagt, was zu sehen ist: Personen, Organisationen, Orte, Fotos und Kartenbilder."
+        en-GB: "“Show” with the eye says what is shown: people, organisations, places, photos and pictures of maps."
+        cs-CZ: "„Zobrazit“ s okem určuje, co je vidět: osoby, organizace, místa, fotky a obrázky map."
+        es-ES: "“Mostrar” con el ojo decide qué se ve: personas, organizaciones, lugares, fotos e imágenes de mapas."
+        fr-FR: "« Afficher » avec l’œil règle ce qui est visible : personnes, organisations, lieux, photos et images de cartes."
+        it-IT: "“Mostra” con l’occhio decide cosa si vede: persone, organizzazioni, luoghi, foto e immagini di mappe."
+    - area: map
+      text:
+        de-DE: "Unter „Darstellung“ wählst du Karte oder Satellit."
+        en-GB: "“View Options” has the choice of map or satellite."
+        cs-CZ: "V „Možnosti zobrazení“ vybereš mapu, nebo satelit."
+        es-ES: "En “Visualización” eliges mapa o satélite."
+        fr-FR: "Sous « Options d’affichage », tu choisis carte ou satellite."
+        it-IT: "In “Opzioni di visualizzazione” scegli mappa o satellite."
+
 - version: 2.41.0
   summary:
     de-DE: "Am Computer steht neben Zurück jetzt immer das Menü mit Pfeil und Plus, wie am Handy."

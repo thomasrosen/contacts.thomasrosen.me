@@ -15,6 +15,6 @@ El mapa muestra todo lo que la app sabe dónde está: personas, organizaciones, 
 - Al tocarlo se convierte en un alfiler grande cuya punta señala el punto exacto
 - Lo que se solapa forma un grupo. Al tocarlo, se acerca
 - Clic derecho o pulsación larga > “Mostrar todo” muestra lo que hay en un radio, también como filtro
-- En el campo de búsqueda eliges qué ver
+- “Mostrar” con el ojo decide qué se ve, “Visualización” si es mapa o satélite
 
 Los lugares pálidos y discontinuos solo están ahí aproximadamente. “Mover” fija el punto exacto.

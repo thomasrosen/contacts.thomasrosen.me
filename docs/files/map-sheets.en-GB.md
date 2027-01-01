@@ -23,4 +23,4 @@ Two markers are enough if the picture was taken straight on. Four make up for a 
 
 ## On the big map
 
-Each lies there folded. A tap unfolds it, above everything or below the paths. All pictures of maps can be hidden under “View Options”.
+Each lies there folded. A tap unfolds it, above everything or below the paths. All pictures of maps can be hidden under “Show”.
