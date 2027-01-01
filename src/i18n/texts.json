@@ -23305,14 +23305,6 @@
       "fr-FR": "Fermer (Échap)",
       "it-IT": "Chiudi (Esc)"
     },
-    "sheetNav.forward": {
-      "de-DE": "Vor",
-      "en-GB": "Forward",
-      "cs-CZ": "Vpřed",
-      "es-ES": "Adelante",
-      "fr-FR": "Avancer",
-      "it-IT": "Avanti"
-    },
     "sheetNav.forward-to": {
       "de-DE": "Vor zu",
       "en-GB": "Forward to",
@@ -30157,14 +30149,6 @@
       "es-ES": "Cambiar vista",
       "fr-FR": "Changer de présentation",
       "it-IT": "Cambia vista"
-    },
-    "views.switch-now": {
-      "de-DE": "Ansicht wechseln (gerade: {title})",
-      "en-GB": "Switch View (now: {title})",
-      "cs-CZ": "Změnit zobrazení (teď: {title})",
-      "es-ES": "Cambiar vista (ahora: {title})",
-      "fr-FR": "Changer de présentation (maintenant : {title})",
-      "it-IT": "Cambia vista (ora: {title})"
     },
     "views.switch-or-forward": {
       "de-DE": "Ansicht wechseln oder vor",

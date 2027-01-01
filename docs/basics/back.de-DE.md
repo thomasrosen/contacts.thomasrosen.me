@@ -9,17 +9,17 @@ Oben links stehen zwei Knöpfe für alles, was gerade zu sehen ist: die [Ansicht
 
 ## So geht es
 
-- Ein Klick geht einen Schritt zurück oder vor. Ist genug Platz, steht neben dem Pfeil, wohin
+- Ein Klick auf Zurück geht einen Schritt zurück. Ist genug Platz, steht neben dem Pfeil, wohin
 - Am Handy geht es auch mit einem Wisch: vom linken Rand zurück, vom rechten vor. Was sich bewegt, folgt deinem Finger. Lässt du zu früh los, bleibt alles, wie es war
-- Am Handy steht statt Vor der Knopf mit Pfeil und Plus. Er öffnet ein Menü: oben die [Ansichten](help:views), darunter unter „Vor zu“ die Schritte nach vorn
-- Lange drücken oder ein Rechtsklick zeigt alle Schritte, die letzten zuerst, mit dem, was offen war. Ein Klick darauf springt dorthin
-- Geht es nicht weiter zurück, ist Zurück blass. Vor ist nur da, wenn es etwas gibt, wohin
+- Daneben steht immer der Knopf mit Pfeil und Plus. Er öffnet ein Menü: oben die [Ansichten](help:views), darunter unter „Vor zu“ die Schritte nach vorn. Passen oben keine Ansichten hin, stehen sie nur hier
+- Lange drücken oder ein Rechtsklick auf Zurück zeigt alle Schritte, die letzten zuerst, mit dem, was offen war. Ein Klick darauf springt dorthin
+- Geht es nicht weiter zurück, ist Zurück blass
 
 ## Gut zu wissen
 
 - Ein Schritt ist, was etwas anderes zeigt: eine andere Ansicht, eine Seite, eine Person daneben, ein Foto, ein Album
 - Ein Wisch weiter innen bedeutet, was dort ist: das nächste Foto, die nächste Karte eines Rezepts, ein Stück auf der Landkarte
-- Schließt du, was daneben offen ist, öffnet Vor es wieder
+- Schließt du, was daneben offen ist, steht es unter „Vor zu“ und geht dort wieder auf
 - Nach dem Neuladen ist der Weg noch da. Jedes Gerät hat seinen eigenen
 
 ## Was nicht geht

@@ -175,14 +175,12 @@ function usePressMenu(onTap: (open: boolean, setOpen: (open: boolean) => void) =
 }
 
 /**
- * Back or forward, like in Safari: a tap goes one step (animated), a long press (finger or mouse)
- * or a right click lists every step in that direction, nearest first, to jump to. `room`: how wide the
- * name of where it leads is, 0 for none, set as `look` says.
+ * Back, like in Safari: a tap goes one step (animated), a long press (finger or mouse) or a right click lists
+ * every step, nearest first, to jump to. `room`: how wide the name of where it leads is, 0 for none, set as `look` says.
  */
-function StepButton({ dir, entries, onGo, room = 0, look = 0 }: { dir: 'back' | 'forward'; entries: Entry[]; onGo: (steps: number) => void; room?: number; look?: number }) {
+function BackButton({ entries, onGo, room = 0, look = 0 }: { entries: Entry[]; onGo: (steps: number) => void; room?: number; look?: number }) {
   const { menu, button } = usePressMenu((open, setOpen) => (open ? setOpen(false) : onGo(1)))
-  const next = entries[0], back = dir === 'back', word = back ? tr('sheetNav.back-to') : tr('sheetNav.forward-to')
-  const label = next ? `${word} ${next.title}` : back ? tr('common.back') : tr('sheetNav.forward')
+  const next = entries[0], word = tr('sheetNav.back-to'), label = next ? `${word} ${next.title}` : tr('common.back')
   return (
     <DropdownMenu {...menu}>
       <DropdownMenuTrigger
@@ -193,7 +191,7 @@ function StepButton({ dir, entries, onGo, room = 0, look = 0 }: { dir: 'back' | 
         aria-label={label}
         {...button}
       >
-        {back ? <ChevronLeft className="size-6 shrink-0" /> : <ChevronRight className="size-6 shrink-0" />}
+        <ChevronLeft className="size-6 shrink-0" />
         {next && room > 0 && (
           <span className={cn('truncate pr-4 pl-0.5 font-medium', LABEL_LOOKS[look].className)} style={{ maxWidth: room + LABEL_PAD }}>
             {next.title}
@@ -221,7 +219,7 @@ const StepItems = ({ word, entries, onGo }: { word: string; entries: Entry[]; on
   </>
 )
 
-/** Phone: on to something else, be it another view or a step forward. Always there, a tap opens it and a long press too. */
+/** On to something else, be it another view or a step forward. Always there, a tap opens it and a long press too. */
 function OnwardMenu({ entries, onGo }: { entries: Entry[]; onGo: (steps: number) => void }) {
   const { menu, button } = usePressMenu((open, setOpen) => setOpen(!open))
   return (
@@ -269,11 +267,10 @@ function fitLabel(title: string, free: number) {
   }
   return { room: 0, look: 0 }
 }
-/** Desktop: back and forward side by side, without a name, in px. */
-export const STEPS_WIDTH = 104
-
-/** Phone: how wide the button of the menu beside it is, in px. */
-const ONWARD_WIDTH = 56
+/** How wide the button of the menu beside it is, and the gap between them, in px. */
+const ONWARD_WIDTH = 56, STEPS_GAP = 8
+/** Desktop: both side by side, back without a name, in px. */
+export const STEPS_WIDTH = 48 + STEPS_GAP + ONWARD_WIDTH
 
 /** How wide something would like to be: its words may be cut off right now, or wrapped (`data-wants` says how wide they are in one line). */
 const wants = (el: HTMLElement) => (Number(el.dataset.wants) || el.offsetWidth) + Math.max(0, ...[...(el.matches('.truncate') ? [el] : []), ...el.querySelectorAll<HTMLElement>('.truncate, input')].map((x) => x.scrollWidth - x.clientWidth))
@@ -288,8 +285,8 @@ type Place = {
   look: number
   back?: () => void
 }
-/** Where the floating buttons may stand now, and what those places need to know of them: what back leads to, and how wide the button beside it is, in px. */
-const usePlaces = create<{ all: Record<string, Place>; title: string; beside: number }>(() => ({ all: {}, title: '', beside: 0 }))
+/** Where the floating buttons may stand now, and what those places need to know of them: what back leads to. */
+const usePlaces = create<{ all: Record<string, Place>; title: string }>(() => ({ all: {}, title: '' }))
 
 /**
  * The room for back and forward at the left of a bar (its first child). They are not in it: there is one pair for
@@ -299,7 +296,7 @@ const usePlaces = create<{ all: Record<string, Place>; title: string; beside: nu
  */
 export function StepsPlace({ level, card = false, gone = false, off = false, onBack, className }: { level: number; card?: boolean; gone?: boolean; off?: boolean; onBack?: () => void; className?: string }) {
   const box = useRef<HTMLSpanElement>(null), id = useId(), back = useRef(onBack)
-  const title = usePlaces((p) => p.title), beside = usePlaces((p) => p.beside)
+  const title = usePlaces((p) => p.title)
   useLayoutEffect(() => {
     back.current = onBack
   })
@@ -310,7 +307,7 @@ export function StepsPlace({ level, card = false, gone = false, off = false, onB
     const measure = () => {
       const css = getComputedStyle(bar), gap = parseFloat(css.columnGap) || 0
       const rest = bar.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - others.reduce((sum, x) => sum + gap + wants(x), 0)
-      const { room, look } = fitLabel(title, rest - BESIDE_LABEL - (beside && beside + 8))
+      const { room, look } = fitLabel(title, rest - BESIDE_LABEL - ONWARD_WIDTH - STEPS_GAP)
       const { all } = usePlaces.getState(), was = all[id]
       if (was && was.level === level && was.card === card && was.gone === gone && was.room === room && was.look === look && !!was.back === own) return
       usePlaces.setState({ all: { ...all, [id]: { level, card, gone, room, look, back: own ? () => back.current?.() : undefined } } })
@@ -355,8 +352,8 @@ function viewLine(doc: Y.Doc, s: Step, title: string): string {
 /**
  * Back and forward, one pair for everything that is seen, with one list of all steps. Like the search it
  * floats over everything (lib/topLayer.tsx), always at the top left; whatever is there leaves room for it (StepsPlace).
- * Back is pale when there is nowhere to go, forward is only there when there is.
- * Phone: instead of forward there is always a menu with the views and the steps forward (OnwardMenu). A dialog fills the screen and has its own way out at that spot, so they are away meanwhile.
+ * Back is pale when there is nowhere to go. Beside it there is always a menu with the views and the steps forward (OnwardMenu).
+ * Phone: a dialog fills the screen and has its own way out at that spot, so they are away meanwhile.
  */
 export function StepsBar() {
   const { doc, compact } = useApp()
@@ -369,9 +366,8 @@ export function StepsBar() {
   // a page without a way to it (kept from an older version): back to its view
   const under = !past.length && (here.photo || (page && compact)) ? [entry({ ...here, panel: [], photo: '', page: here.photo ? page : null })] : []
   const back = [...(albums ? [entry(albums)] : []), ...past.map(entry).reverse(), ...under], ahead = future.map(entry)
-  const title = back[0]?.title ?? '', more = ahead.length > 0
-  const beside = compact ? ONWARD_WIDTH : more ? STEPS_WIDTH / 2 - 4 : 0
-  useLayoutEffect(() => usePlaces.setState({ title, beside }), [title, beside])
+  const title = back[0]?.title ?? ''
+  useLayoutEffect(() => usePlaces.setState({ title }), [title])
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = box.current!, root = document.documentElement
@@ -382,7 +378,6 @@ export function StepsBar() {
   const away = bare || !!place?.gone || (compact && dialog)
   /** What lies over everything makes room for where one goes. */
   const going = (go: () => void) => (closeDialogs(), go())
-  const onward = (n: number) => going(() => goForward(n - 1))
   return (
     <div
       ref={box}
@@ -399,8 +394,8 @@ export function StepsBar() {
       )}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <StepButton dir="back" entries={back} onGo={(n) => going(() => (n > 1 ? goBack(past.length - n + (albums ? 1 : 0)) : place?.back ? place.back() : goBack()))} room={place?.room} look={place?.look} />
-      {compact ? <OnwardMenu entries={ahead} onGo={onward} /> : more && <StepButton dir="forward" entries={ahead} onGo={onward} />}
+      <BackButton entries={back} onGo={(n) => going(() => (n > 1 ? goBack(past.length - n + (albums ? 1 : 0)) : place?.back ? place.back() : goBack()))} room={place?.room} look={place?.look} />
+      <OnwardMenu entries={ahead} onGo={(n) => going(() => goForward(n - 1))} />
     </div>
   )
 }

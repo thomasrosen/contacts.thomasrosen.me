@@ -9,17 +9,17 @@ In alto a sinistra ci sono due pulsanti per tutto ciò che si vede: la [vista](h
 
 ## Come funziona
 
-- Un clic va un passo indietro o avanti. Se c’è spazio, accanto alla freccia è scritto dove porta
+- Un clic su Indietro va un passo indietro. Se c’è spazio, accanto alla freccia è scritto dove porta
 - Sul telefono basta anche scorrere: dal bordo sinistro indietro, dal destro avanti. Ciò che si muove segue il dito. Se lasci troppo presto, resta tutto com’era
-- Sul telefono, al posto di Avanti c’è un pulsante con una freccia e un più. Apre un menu: in alto le [viste](help:views), sotto, in “Avanti a”, i passi in avanti
-- Una pressione lunga o un clic destro mostra tutti i passi, gli ultimi per primi, con ciò che era aperto. Un clic su uno ci salta
-- Se non c’è dove tornare, Indietro è sbiadito. Avanti c’è solo quando porta da qualche parte
+- Accanto c’è sempre il pulsante con una freccia e un più. Apre un menu: in alto le [viste](help:views), sotto, in “Avanti a”, i passi in avanti. Se le viste non ci stanno in alto, sono solo qui
+- Una pressione lunga o un clic destro su Indietro mostra tutti i passi, gli ultimi per primi, con ciò che era aperto. Un clic su uno ci salta
+- Se non c’è dove tornare, Indietro è sbiadito
 
 ## Buono a sapersi
 
 - Un passo è ciò che mostra altro: un’altra vista, una pagina, una persona accanto, una foto, un album
 - Scorrere più all’interno vale per ciò che c’è lì: la foto successiva, la scheda successiva di una ricetta, un tratto della mappa
-- Se chiudi ciò che è aperto accanto, Avanti lo riapre
+- Se chiudi ciò che è aperto accanto, lo trovi in “Avanti a” e da lì si riapre
 - Il percorso resta dopo aver ricaricato. Ogni dispositivo ha il suo
 
 ## Cosa non si può fare
