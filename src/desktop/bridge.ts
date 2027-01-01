@@ -23,11 +23,13 @@ export type DesktopState = {
   commit: string
   shell: number
   update: Update
+  /** the app itself can be replaced by a newer one from here (sparkle.ts); else it has to be downloaded */
+  takesApp?: boolean
   platform: string
   /** the settings were asked for in a menu */
   open?: boolean | 'updates'
 }
-export type Doing = 'scan' | 'restart' | 'pause' | 'resume' | 'trust' | 'new-database' | 'show-folder' | 'search-update' | 'take-update' | /** the settings are open now */ 'opened'
+export type Doing = 'scan' | 'restart' | 'pause' | 'resume' | 'trust' | 'new-database' | 'show-folder' | 'search-update' | 'take-update' | /** opens the window for a newer app */ 'take-app' | /** the settings are open now */ 'opened'
 export type Desktop = {
   state(): Promise<DesktopState>
   onState(f: (s: DesktopState) => void): () => void

@@ -4,6 +4,11 @@ name: Mac
 # something changes that needs a new app (scripts/appKey.ts), or by hand.
 on:
   workflow_dispatch:
+    inputs:
+      sparkle:
+        description: Only let an old app replace itself with a new one (Sparkle)
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'desktop/**'
@@ -44,7 +49,7 @@ jobs:
   app:
     name: App for the Mac
     needs: look
-    if: needs.look.outputs.build == 'yes'
+    if: needs.look.outputs.build == 'yes' && !inputs.sparkle
     # with Intel: those with an Apple chip are often all taken, and the job is given up after 15 minutes
     runs-on: macos-15-intel
     timeout-minutes: 30
@@ -86,3 +91,32 @@ jobs:
           path: |
             dist-app/*.png
             dist-app/haengt-*.txt
+
+  sparkle:
+    name: The app replaces itself (${{ matrix.on }})
+    needs: look
+    if: needs.look.outputs.build == 'yes'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { on: macos-15-intel, arch: x64, xcode: /Applications/Xcode_26.3.app }
+          - { on: macos-26, arch: arm64, xcode: /Applications/Xcode.app }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: ${{ matrix.xcode }}/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:desktop -- ${{ matrix.arch }}
+      - run: node desktop/sparkle-test.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sparkle-${{ matrix.arch }}
+          path: dist-app/*.png
