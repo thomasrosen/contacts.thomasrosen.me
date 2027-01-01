@@ -15,7 +15,7 @@ Under “View Options” at the top right you switch on what else stands in the 
 | --- | --- | --- |
 | Photos, Files, Notes | the 300 newest | who is on them, what a note belongs to, whom and what their text names |
 | Events | the 300 newest | who takes part, and the event they belong to |
-| Tasks | the 300 newest open ones | the events they belong to, and the task above |
+| Tasks | the 300 newest open ones | the people responsible for them, the events they belong to, and the task above |
 | Places | the 300 with the most at them | who lives or sits there, and the events there |
 | Facts | the 300 newest | everybody and everything they are about |
 | Things and Topics | the 300 named most | the facts that name them. Without “Facts”: those named with them |

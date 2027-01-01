@@ -7,7 +7,7 @@ import { collator, displayName, liveThings } from './ops'
 import { addressesAt, categoriesOf, livePlaces, placeTitle, type PlaceInfo } from './places'
 import { KIND, type YThing } from './schema'
 import { matching } from './searchMatch'
-import { byDue, eventsOfTask, liveTasks, ownTasks, type TaskInfo } from './tasks'
+import { byDue, eventsOfTask, liveTasks, ownTasks, responsibleFor, type TaskInfo } from './tasks'
 
 /*
  * The address book as a whole: list and grid show everything there is, by what it is. People, organisations
@@ -55,7 +55,7 @@ export function others(doc: Y.Doc, filter: Filter, { trash = false } = {}): Othe
     .filter((e) => (!typed || typed.has(e.id)) && (!few || (['host', 'guest'] as const).some((role) => eventPeople(doc, e.t, role).some((p) => few.has(p.id)))))
     .sort(newestFirst)
 
-  const tasks = few ? filteredTasks(doc, filter, liveTasks(doc)).filter((x) => eventsOfTask(doc, x.t).some((e) => (['host', 'guest'] as const).some((role) => eventPeople(doc, e.t, role).some((p) => few.has(p.id))))) : filteredTasks(doc, filter, liveTasks(doc))
+  const tasks = few ? filteredTasks(doc, filter, liveTasks(doc)).filter((x) => responsibleFor(doc, x).some((id) => few.has(id)) || eventsOfTask(doc, x.t).some((e) => (['host', 'guest'] as const).some((role) => eventPeople(doc, e.t, role).some((p) => few.has(p.id))))) : filteredTasks(doc, filter, liveTasks(doc))
 
   // a label or a circle on the map says nothing about facts and things
   const plain = !labels.length && !areas.length

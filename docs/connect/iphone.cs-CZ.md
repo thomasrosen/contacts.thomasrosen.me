@@ -24,7 +24,7 @@ Osoby, organizace, události a úkoly jsou i v aplikacích Applu „Kontakty“,
 
 - [Úkoly](help:tasks) jsou v „Připomínkách“ v seznamu „Tasks“. Je to stejný účet jako pro události. Když seznam chybí, zapni v nastavení iPhonu u tohoto účtu „Připomínky“
 - Oběma směry jdou název, popis, termín a jestli je hotovo. Přibližné datum je jen tady
-- Když má úkol čas, iPhone ti ho v tu dobu připomene. Co tam nastavíš jinak, platí jen pro tebe
+- Když má úkol čas, iPhone ti ho v tu dobu připomene, pokud za něj nezodpovídá někdo jiný. Co tam nastavíš jinak, platí jen pro tebe
 - Dílčí úkoly jsou samostatně, s hlavním úkolem v závorce
 - Kategorie a události vidíš jen tady
 

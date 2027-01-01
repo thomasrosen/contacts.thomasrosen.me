@@ -24,7 +24,7 @@ People, organisations, events and tasks are also available in Apple’s apps “
 
 - [Tasks](help:tasks) stand in “Reminders” in the list “Tasks”. It is the same account as for the events. If the list is missing, turn on “Reminders” for this account in the iPhone’s settings
 - Title, description, “Due” and whether something is done go both ways. An approximate date is only here
-- With a time, the iPhone reminds you at that time. If you set something else there, it only applies to you
+- With a time, the iPhone reminds you at that time, unless someone else is responsible for it. If you set something else there, it only applies to you
 - Subtasks stand on their own, with their task in brackets
 - You only see labels and events here
 

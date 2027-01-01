@@ -37,6 +37,14 @@
         it-IT: "Ogni attività ha titolo, descrizione, data di creazione e scadenza, anche approssimative."
     - area: tasks
       text:
+        de-DE: "Weise Tasks einer oder mehreren Personen zu. Auf ihrer Seite stehen ihre offenen Tasks."
+        en-GB: "Assign tasks to one or more people. Their open tasks stand on their page."
+        cs-CZ: "Přiřaď úkoly jedné nebo více osobám. Na jejich stránce jsou jejich otevřené úkoly."
+        es-ES: "Asigna tareas a una o varias personas. En su página están sus tareas pendientes."
+        fr-FR: "Attribue des tâches à une ou plusieurs personnes. Leurs tâches ouvertes figurent sur leur page."
+        it-IT: "Assegna attività a una o più persone. Nella loro pagina ci sono le loro attività aperte."
+    - area: tasks
+      text:
         de-DE: "In Apples Erinnerungen-App: ansehen, abhaken, ändern und neue anlegen. Dafür reicht der Account für die Termine."
         en-GB: "In Apple’s Reminders app: view, complete, change and add tasks. The account for the events is enough."
         cs-CZ: "V aplikaci Připomínky od Applu: prohlížet, odškrtávat, měnit a přidávat. Stačí účet pro události."

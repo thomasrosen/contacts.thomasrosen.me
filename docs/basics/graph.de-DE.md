@@ -15,7 +15,7 @@ Unter „Darstellung“ oben rechts lässt sich einschalten, was außerdem im Gr
 | --- | --- | --- |
 | Fotos, Dateien, Notizen | die 300 neuesten | wer darauf ist, wozu eine Notiz gehört, wen und was ihr Text nennt |
 | Termine | die 300 neuesten | wer dabei ist, und dem Termin, zu dem sie gehören |
-| Tasks | die 300 neuesten offenen | den Terminen, zu denen sie gehören, und dem Task darüber |
+| Tasks | die 300 neuesten offenen | den Personen, die dafür verantwortlich sind, den Terminen, zu denen sie gehören, und dem Task darüber |
 | Orte | die 300, an denen am meisten ist | wer dort wohnt oder sitzt, und den Terminen dort |
 | Fakten | die 300 neuesten | allen und allem, wovon sie handeln |
 | Dinge und Themen | die 300 meistgenannten | den Fakten, die sie nennen. Ohne „Fakten“: mit denen, die mit ihnen genannt sind |

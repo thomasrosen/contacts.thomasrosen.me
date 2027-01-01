@@ -4,9 +4,11 @@ import { useApp } from '@/context'
 import { tr } from '@/i18n'
 import { Check, CalendarDays, Checklist } from '@/components/icons'
 import { cn } from '@/lib/utils'
-import { allSubTasks, dueText, eventsOfTask, isOverdue, labelsOfTask, mainTaskOf, setTaskDone, subTasks, type TaskInfo } from '@/model/tasks'
+import { getThing, displayName } from '@/model/ops'
+import { allSubTasks, assigneesOf, dueText, eventsOfTask, isOverdue, labelsOfTask, mainTaskOf, setTaskDone, subTasks, type TaskInfo } from '@/model/tasks'
 import { Mark } from '../Mark'
 import { ThingSign } from '../AreaPicker'
+import { ThingAvatar } from '../ThingAvatar'
 
 /** So long a task that was just ticked off stays where it is, to take it back. */
 const STAYS = 2200
@@ -55,6 +57,21 @@ const Fact = ({ icon, title, children }: { icon: ReactNode; title?: string; chil
   </span>
 )
 
+/** How many of those responsible are shown with their picture. */
+const FACES = 3
+/** Who is responsible, as small pictures. */
+function Responsible({ task }: { task: TaskInfo }) {
+  const { doc } = useApp(), people = assigneesOf(doc, task.t).map((p) => getThing(doc, p.id)!)
+  if (!people.length) return null
+  const names = tr('tasks.responsible-are', { names: people.map(displayName).join(', ') })
+  return (
+    <span role="img" aria-label={names} title={names} className="flex h-10 shrink-0 items-center -space-x-1.5">
+      {people.slice(0, FACES).map((t, i) => <ThingAvatar key={i} thing={t} size={24} className="ring-2 ring-background" />)}
+      {people.length > FACES && <span className="pl-2.5 text-xs text-muted-foreground tabular-nums">+{people.length - FACES}</span>}
+    </span>
+  )
+}
+
 /** One task in a list: its circle, its name and what is known about it; below it its steps, a bit to the right. */
 export function TaskRow({ task, steps, depth = 0, end, labels, main }: { task: TaskInfo; /** its steps to show, for each of them again */ steps?: (task: TaskInfo) => TaskInfo[]; depth?: number; /** at the right */ end?: ReactNode; labels?: boolean; main?: boolean }) {
   const { select, selection } = useApp(), open = selection.kind === 'task' && selection.id === task.id
@@ -66,6 +83,7 @@ export function TaskRow({ task, steps, depth = 0, end, labels, main }: { task: T
           <span className={cn('block text-sm font-medium wrap-anywhere', task.done && 'text-muted-foreground line-through decoration-muted-foreground/50')}>{task.title}<ThingSign thing={task.t} className="ml-1.5" /></span>
           <TaskFacts task={task} labels={labels} main={main} />
         </button>
+        <Responsible task={task} />
         {end}
       </div>
       {steps?.(task).map((x) => <TaskRow key={x.id} task={x} steps={steps} depth={depth + 1} labels={labels} />)}

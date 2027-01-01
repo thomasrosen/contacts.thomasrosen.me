@@ -9,7 +9,7 @@ import { displayName, getThing, isDeleted, kindOf, linksOf, liveLinks, liveThing
 import { eventPeople, wordSearch, type EventInfo } from './events'
 import { usualName } from './identities'
 import type { Scoped } from './stats'
-import { eventsOfTask, tasksAbove, type TaskInfo } from './tasks'
+import { eventsOfTask, responsibleFor, tasksAbove, type TaskInfo } from './tasks'
 import type { Token, TokenKind } from './token'
 import { familyMembers } from './kinship'
 import { peoplePlaces, placeOf } from './geoPeople'
@@ -198,7 +198,7 @@ export function filteredTasks(doc: Y.Doc, filter: Filter, tasks: TaskInfo[]): Ta
     if (fit && !fit.has(x.id)) return false
     if (labels.length && !categoriesOf(doc, x.t).some((c) => labels.includes(c.id))) return false
     if (!about.length) return true
-    const events = eventsOfTask(doc, x.t), who = new Set([x.id, ...tasksAbove(doc, x.id).map((up) => up.id), ...events.flatMap((e) => [e.id, ...(['host', 'guest'] as const).flatMap((role) => eventPeople(doc, e.t, role).map((p) => p.id))])])
+    const events = eventsOfTask(doc, x.t), who = new Set([x.id, ...responsibleFor(doc, x), ...tasksAbove(doc, x.id).map((up) => up.id), ...events.flatMap((e) => [e.id, ...(['host', 'guest'] as const).flatMap((role) => eventPeople(doc, e.t, role).map((p) => p.id))])])
     return about.every((a) => who.has(a.id) || [...a.who].some((id) => who.has(id)))
   })
 }

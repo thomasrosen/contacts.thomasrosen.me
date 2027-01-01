@@ -4,7 +4,7 @@ import { esc, foldLine } from './carddav'
 import { momentOf, splitWhen } from './events'
 import { addProp, getThing, propsOf, propValue, setProp, setVal, val } from './ops'
 import type { YThing } from './schema'
-import { createTask, mainTaskOf, setTaskDate, setTaskDone, taskOf } from './tasks'
+import { createTask, mainTaskOf, responsibleFor, setTaskDate, setTaskDone, taskOf } from './tasks'
 
 /*
  * Tasks for Apple's Reminders app: a second list next to the calendar (CalDAV, see src/server/caldav.ts), read and
@@ -15,7 +15,8 @@ import { createTask, mainTaskOf, setTaskDate, setTaskDone, taskOf } from './task
  * - Reminders shows steps of a task from such an account next to it, not below. So a step carries its task in the title:
  *   "Teig kneten (Kuchen backen)". `RELATED-TO` says it once more for apps that understand it.
  * - Labels, events and approximate dates have no place there and stay untouched.
- * - A due time reminds at that time, until somebody sets something else on their device. Reminders belong to the one who
+ * - A due time reminds those responsible at that time, or everybody where nobody is, until somebody sets something else on
+ *   their device. Reminders belong to the one who
  *   set them (`own`), like the alarms of an event.
  * - Priority, link, repeating and the like are kept (`Extras`) and handed back.
  */
@@ -24,7 +25,7 @@ import { createTask, mainTaskOf, setTaskDate, setTaskDone, taskOf } from './task
 export type Reminder = { title: string; note: string; due: string; done: string }
 /** One person's alarms and the due date they were set for: once that changes in the app, they no longer fit. */
 export type OwnAlarms = { due: string; lines: string[] }
-export type TaskData = Reminder & { /** the task it is a step of */ main?: { id: string; uid: string; title: string }; extras: Extras; createdAt: number }
+export type TaskData = Reminder & { /** the task it is a step of */ main?: { id: string; uid: string; title: string }; /** who is responsible */ who: string[]; extras: Extras; createdAt: number }
 export type ReadReminder = { task: Reminder; created: string; /** the UID of the task it is a step of */ main: string; extras: Extras; alarms: string[] }
 
 function dueOf(t: YThing, id: string) {
@@ -42,6 +43,7 @@ export function taskData(doc: Y.Doc, id: string, t: YThing, extrasOf: (id: strin
     due: dueOf(t, id),
     done: val(t, 'done').trim(),
     main: main && { id: main.id, uid: extrasOf(main.id)?.uid ?? main.id, title: val(main.t, 'title').trim() },
+    who: responsibleFor(doc, { id, t }),
     extras: extrasOf(id) ?? {},
     createdAt: Number(t.get('createdAt')) || 0,
   }
@@ -57,9 +59,9 @@ function moment(when: string) {
 }
 
 /** The file for one person. `own`: the alarms they set themselves. */
-export function toReminder(id: string, d: TaskData, own?: OwnAlarms): string {
+export function toReminder(id: string, d: TaskData, viewer: string, own?: OwnAlarms): string {
   const { extras } = d, timed = !!splitWhen(d.due).time
-  const alarms = own?.due === d.due ? own.lines : timed && !d.done ? ['BEGIN:VALARM', `UID:${id}-due`, 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', `TRIGGER;VALUE=DATE-TIME:${stamp(moment(d.due))}`, 'END:VALARM'] : []
+  const alarms = own?.due === d.due ? own.lines : timed && !d.done && (!d.who.length || d.who.includes(viewer)) ? ['BEGIN:VALARM', `UID:${id}-due`, 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', `TRIGGER;VALUE=DATE-TIME:${stamp(moment(d.due))}`, 'END:VALARM'] : []
   const when = (name: string) => (timed ? `${name}:${compact(d.due)}00` : `${name};VALUE=DATE:${compact(d.due)}`)
   // a series counts from its due date; without one there is nothing to repeat
   const series = d.due ? extras.series?.lines ?? [] : []
@@ -122,7 +124,7 @@ export function readReminder(text: string): ReadReminder {
 
 /** A task changed on a device; `data` is what it had. */
 export function applyReminder(doc: Y.Doc, user: string, id: string, data: TaskData, next: ReadReminder): Extras {
-  const t = getThing(doc, id)!, was = readReminder(toReminder(id, data)).task, now = next.task
+  const t = getThing(doc, id)!, was = readReminder(toReminder(id, data, user)).task, now = next.task
   doc.transact(() => {
     if (now.title !== was.title) {
       const end = suffix(data.main?.title ?? '')

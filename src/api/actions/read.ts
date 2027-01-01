@@ -30,7 +30,7 @@ import { spare } from '../../model/copies'
 import { partTitle } from '../../model/placeLevels'
 import { keptPlace, type KnownPart } from '../../model/placeParts'
 import { endsOf, openItems, pastItems, SORTS, tidyBook, tidyFiles } from '../../model/inbox'
-import { byDue, liveTasks, tasksOfEvent } from '../../model/tasks'
+import { byDue, liveTasks, tasksOfEvent, tasksOfPerson } from '../../model/tasks'
 import { fold } from '../../model/text'
 import { relevantPeople, togetherText } from '../../model/together'
 import { exportVCards } from '../../model/vcard'
@@ -136,7 +136,7 @@ export const reading = [
     about: 'Lists all entries of one kind, sorted by name (events and facts: newest first; tasks: what is due first, then without a date, those done last).',
     effect: 'read',
     needs: [],
-    input: object({ kind: oneOf(KINDS, 'What to list.'), category: maybe(id('Only connections of this category, or people, organisations, places and tasks with this label (ids from get_options).')), about: maybe(id('Only events, facts or connections of this person, organisation or place, or tasks of this event.')), open: maybe(yes('Only tasks that are not done yet.')), core: maybe(yes('Only the core members of the address book.')), ...paging }),
+    input: object({ kind: oneOf(KINDS, 'What to list.'), category: maybe(id('Only connections of this category, or people, organisations, places and tasks with this label (ids from get_options).')), about: maybe(id('Only events, facts or connections of this person, organisation or place, or tasks of this event or that this person is responsible for.')), open: maybe(yes('Only tasks that are not done yet.')), core: maybe(yes('Only the core members of the address book.')), ...paging }),
     run: (c, i) => {
       need(c, `${areaOfKind(i.kind)}.read`)
       const { doc } = c
@@ -154,7 +154,7 @@ export const reading = [
         return { ...out, items: out.items.map((e) => event(c, e.id, e.t)) }
       }
       if (i.kind === 'task') {
-        const out = page((i.about ? tasksOfEvent(doc, i.about) : [...liveTasks(doc)].sort(byDue)).filter((x) => (!i.open || !x.done) && (!i.category || categoriesOf(doc, x.t).some((k) => k.id === i.category))), i)
+        const out = page((i.about ? (kindOf(getThing(doc, i.about)) === KIND.event ? tasksOfEvent(doc, i.about) : tasksOfPerson(doc, i.about)) : [...liveTasks(doc)].sort(byDue)).filter((x) => (!i.open || !x.done) && (!i.category || categoriesOf(doc, x.t).some((k) => k.id === i.category))), i)
         return { ...out, items: out.items.map((x) => task(c, x.id, x.t)) }
       }
       const all = liveThings(doc, i.kind).filter(([x, t]) => (!i.core || getRoots(doc).core.has(x)) && (!i.category || categoriesOf(doc, t).some((k) => k.id === i.category)))

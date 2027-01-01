@@ -24,7 +24,7 @@ Personen, Organisationen, Termine und Tasks gibt es auch in Apples Apps „Konta
 
 - [Tasks](help:tasks) stehen in „Erinnerungen“ in der Liste „Tasks“. Es ist derselbe Account wie für die Termine. Fehlt die Liste, schalte in den Einstellungen des iPhones bei diesem Account „Erinnerungen“ ein
 - Hin und zurück gehen Titel, Beschreibung, „Fällig“ und ob etwas erledigt ist. Ein ungefähres Datum steht nur hier
-- Mit einer Uhrzeit erinnert dich das iPhone zu dieser Zeit. Stellst du dort etwas anderes ein, gilt das nur für dich
+- Mit einer Uhrzeit erinnert dich das iPhone zu dieser Zeit, außer es ist jemand anderes dafür verantwortlich. Stellst du dort etwas anderes ein, gilt das nur für dich
 - Unter-Tasks stehen einzeln da, mit ihrem Task in Klammern
 - Kategorien und Termine siehst du nur hier
 

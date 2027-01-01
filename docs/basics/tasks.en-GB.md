@@ -12,6 +12,7 @@ A task is something that needs doing. It has a title, a description, the date it
 - The description is a [text](help:markdown) like any document and can also be opened as one
 - **Subtasks** are tasks of their own with everything a task has. Completing a task also completes its open subtasks
 - A task can belong to several [events](help:events). It then also stands on their page
+- Under **Responsible** you assign it to one or more people. Their open tasks stand on their page. A subtask without a person of its own is taken care of by those of the task above
 
 ## List and columns
 
@@ -20,7 +21,7 @@ Under “Tasks” in the menu of views. At the top right you choose:
 - **List**: sorted by date, from “Overdue” to “No Date”
 - **Columns**: one for each [label](help:labels). Drag a task into another one with the mouse to swap its label. On the phone, change it on the task’s page. With several labels it stands in several columns
 
-“View Options” shows tasks that are done.
+In “View Options” you show tasks that are done, or only yours: those you are responsible for.
 
 ## On the iPhone
 
@@ -29,5 +30,4 @@ Tasks are also [in Apple’s Reminders app](help:iphone).
 ## What doesn’t work
 
 - tasks that repeat. Only on the iPhone can you set a repeat
-- assigning a task to someone
 - notifications from the app itself. The iPhone does that

@@ -5,9 +5,9 @@ import { useDocVersion } from '@/hooks/useY'
 import { number, tr } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { filteredTasks } from '@/model/filter'
-import { getThing } from '@/model/ops'
+import { getThing, resolveWho } from '@/model/ops'
 import { labelsFor, type OrgCategory } from '@/model/places'
-import { byDue, createTask, labelsOfTask, liveTasks, moveTaskLabel, ownTasks, subTasks, TASK_TIMES, timeOf, type TaskInfo, type TaskTime } from '@/model/tasks'
+import { byDue, createTask, labelsOfTask, liveTasks, moveTaskLabel, ownTasks, responsibleFor, subTasks, TASK_TIMES, timeOf, type TaskInfo, type TaskTime } from '@/model/tasks'
 import { useKeptScroll, useUi } from '@/state/ui'
 import { Segmented } from '../calendar/segmented'
 import { SwitchRow } from '../calendar/setting-row'
@@ -26,23 +26,24 @@ const LAYOUTS = [
 
 /** All tasks: as a list by when they are due, or in a column for each label. */
 export function TasksView() {
-  const { doc, user, filter } = useApp(), layout = useUi((u) => u.taskLayout), withDone = useUi((u) => u.tasksDone), just = useJustTicked()
+  const { doc, user, filter } = useApp(), layout = useUi((u) => u.taskLayout), withDone = useUi((u) => u.tasksDone), mine = useUi((u) => u.tasksMine), just = useJustTicked()
   const version = useDocVersion(doc, { throttleMs: 150 })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const all = useMemo(() => liveTasks(doc), [doc, version])
-  const tasks = useMemo(() => filteredTasks(doc, filter, all), [doc, filter, all])
+  const tasks = useMemo(() => filteredTasks(doc, filter, all).filter((x) => !mine || responsibleFor(doc, x).includes(resolveWho(doc, user))), [doc, user, filter, all, mine])
   const shown = withDone ? tasks : tasks.filter((x) => !x.done || just.includes(x.id))
-  // what is made while the list is narrowed down to a label gets it, else it would be gone at once
+  // what is made while the list is narrowed down to a label or to one's own gets that, else it would be gone at once
   const labels = filter.tokens.filter((t) => t.k === 'orgCategory').map((t) => t.id)
-  const add = (title: string, more: string[] = []) => createTask(doc, user, { title, labels: [...new Set([...labels, ...more])] })
+  const add = (title: string, more: string[] = []) => createTask(doc, user, { title, who: mine ? resolveWho(doc, user) : undefined, labels: [...new Set([...labels, ...more])] })
   const searching = !!filter.query.trim() || filter.tokens.length > 0
   const head = (
     <div className="flex items-center gap-2">
       <h1 className="text-2xl font-bold tracking-tight">{tr('common.tasks')}</h1>
       <span className="mr-auto text-base text-muted-foreground tabular-nums">{number(shown.length)}</span>
       <Segmented fit label={tr('tasks.layout')} value={layout} options={LAYOUTS} onChange={(taskLayout) => useUi.getState().set({ taskLayout })} className="h-10 bg-foreground/[0.06]" />
-      <ViewOptions help="tasks" changed={[withDone]} onReset={() => useUi.getState().set({ tasksDone: false })}>
+      <ViewOptions help="tasks" changed={[mine, withDone]} onReset={() => useUi.getState().set({ tasksMine: false, tasksDone: false })}>
         <OptionGroup>
+          <SwitchRow label={tr('tasks.only-mine')} checked={mine} onChange={(tasksMine) => useUi.getState().set({ tasksMine })} />
           <SwitchRow label={tr('tasks.show-done')} checked={withDone} onChange={(tasksDone) => useUi.getState().set({ tasksDone })} />
         </OptionGroup>
       </ViewOptions>

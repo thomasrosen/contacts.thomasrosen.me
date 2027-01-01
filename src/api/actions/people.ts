@@ -149,7 +149,7 @@ export const people = [
       const t = removable(c, i.id, i.field)
       if (i.field === 'portrait') return `Removes the profile picture of ${nameOf(c, i.id)}`
       const [x, p] = fieldOf(t, i.field), f = field(c, x, p)
-      const v = ['host', 'guest'].includes(String(f.key)) ? nameOf(c, String(f.value)) : (f.address?.text ?? f.value)
+      const v = ['host', 'guest', 'assignee'].includes(String(f.key)) ? nameOf(c, String(f.value)) : (f.address?.text ?? f.value)
       return `Removes ${[f.key, f.label].filter(Boolean).join(' ')}${v ? ` "${String(v).slice(0, 200)}"` : ''} from ${nameOf(c, i.id)}`
     },
     run: (c, i) => {

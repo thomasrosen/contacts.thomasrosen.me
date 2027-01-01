@@ -24,7 +24,7 @@ Persone, organizzazioni, eventi e attività ci sono anche nelle app di Apple “
 
 - Le [attività](help:tasks) stanno in “Promemoria”, nell’elenco “Tasks”. È lo stesso account degli eventi. Se l’elenco manca, attiva “Promemoria” per questo account nelle impostazioni dell’iPhone
 - In entrambe le direzioni vanno titolo, descrizione, scadenza e se è completata. Una data approssimativa sta solo qui
-- Con un’ora, l’iPhone te lo ricorda a quell’ora. Se lì imposti altro, vale solo per te
+- Con un’ora, l’iPhone te lo ricorda a quell’ora, a meno che ne sia responsabile qualcun altro. Se lì imposti altro, vale solo per te
 - Le sottoattività stanno da sole, con la loro attività tra parentesi
 - Categorie ed eventi si vedono solo qui
 

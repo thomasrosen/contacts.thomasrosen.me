@@ -4,11 +4,11 @@ import { tr } from '@/i18n'
 import { Link } from '@/components/icons'
 import type { EventInfo } from '@/model/events'
 import { getThing } from '@/model/ops'
-import { createTask, dueText, linkTaskEvent, liveTasks, ownTasks, searchTasks, subTasks, tasksOfEvent, unlinkTaskEvent, byDue } from '@/model/tasks'
-import { Group, RemoveButton } from '../Grouped'
+import { createTask, dueText, linkTaskEvent, liveTasks, ownTasks, searchTasks, subTasks, tasksOfEvent, tasksOfPerson, unlinkTaskEvent, byDue } from '@/model/tasks'
+import { Group, RemoveButton, useReadOnly } from '../Grouped'
 import { IconButton } from '../IconButton'
 import { PickExisting } from '../PickExisting'
-import { NewTaskRow, TaskCircle, TaskRow } from './parts'
+import { NewTaskRow, TaskCircle, TaskRow, useJustTicked } from './parts'
 
 /** What is to be done for an event: its tasks, a new one, or one that is there already. */
 export function TasksGroup({ event }: { event: EventInfo }) {
@@ -40,6 +40,23 @@ export function TasksGroup({ event }: { event: EventInfo }) {
           }
         />
       )}
+    </Group>
+  )
+}
+
+/** What a person is responsible for and is still open; to edit, also a new one for them. */
+export function PersonTasks({ id }: { id: string }) {
+  const { doc, user } = useApp(), just = useJustTicked(), read = useReadOnly()
+  const tasks = tasksOfPerson(doc, id).filter((x) => !x.done || just.includes(x.id)), there = new Set(tasks.map((x) => x.id))
+  if (read && !tasks.length) return null
+  return (
+    <Group help="tasks" title={tr('common.tasks')}>
+      {ownTasks(doc, tasks).map((x) => (
+        <div key={x.id}>
+          <TaskRow task={x} steps={(up) => subTasks(doc, up.id).filter((s) => there.has(s.id))} main />
+        </div>
+      ))}
+      {!read && <NewTaskRow onAdd={(title) => createTask(doc, user, { title, who: id })} />}
     </Group>
   )
 }

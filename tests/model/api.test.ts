@@ -162,8 +162,13 @@ describe('Aufnehmen und auslesen', () => {
   test('Tasks anlegen, abhaken, löschen und zurückholen', async () => {
     const c = as(await book())
     const party = await run(c, 'create_event', { title: 'Sommerfest', start: '2026-07-04' })
-    const cake = await run(c, 'create_task', { title: 'Kuchen backen', due: '2026-07-03', events: [party.id], note: 'Zwei **Bleche**' })
+    const cake = await run(c, 'create_task', { title: 'Kuchen backen', due: '2026-07-03', events: [party.id], responsible: ['ben'], note: 'Zwei **Bleche**' })
+    expect(cake.responsible).toMatchObject([{ id: 'ben' }])
     const dough = await run(c, 'create_task', { title: 'Teig kneten', partOf: cake.id })
+    // a step without somebody of its own is taken care of by those of its task
+    expect((await run(c, 'list', { kind: 'task', about: 'ben' })).items.map((x: Any) => x.name).sort()).toEqual(['Kuchen backen', 'Teig kneten'])
+    await run(c, 'remove_field', { id: cake.id, field: cake.responsible[0].field })
+    expect((await run(c, 'list', { kind: 'task', about: 'ben' })).items).toEqual([])
     await expect(run(c, 'change_task', { id: cake.id, partOf: dough.id })).rejects.toThrow('subtask of itself')
     expect(JSON.stringify(await run(c, 'list', { kind: 'task', open: true }))).toContain('Teig kneten')
     await run(c, 'change_task', { id: cake.id, done: true })

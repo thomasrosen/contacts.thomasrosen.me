@@ -22,7 +22,7 @@ import { noteDocument } from '@/model/notes'
 import { addText, setMediaText } from '@/model/mediaText'
 import { addLink, addPhoto, addProp, addThingToArea, addToArea, createCategory, createSocialService, createThing, getThing, propsOf, setCore, setDate, setDetail, setVal } from '@/model/ops'
 import { addOrgCategory, createOrgCategory, createPlace } from '@/model/places'
-import { createTask, setTaskDate, setTaskDone, type NewTask } from '@/model/tasks'
+import { assignTask, createTask, setTaskDate, setTaskDone, type NewTask } from '@/model/tasks'
 import { getRoots, KIND } from '@/model/schema'
 import { addSource } from '@/model/sources'
 import { getSync } from '@/model/sync'
@@ -191,20 +191,21 @@ async function make() {
   // ---- tasks
   const label = (name: string, mark: string) => createOrgCategory(doc, ME, name, mark, ['task'])
   const [BUY, CALL, CLUB] = [label('Besorgen', '🛒'), label('Anrufen', '📞'), label('Verein', '🔭')]
-  const task = (title: string, more: NewTask & { note?: string; done?: number } = {}) => {
+  const task = (title: string, more: NewTask & { note?: string; done?: number; with?: string } = {}) => {
     const id = createTask(doc, ME, { title, ...more })
     if (more.note) addProp(doc, ME, getThing(doc, id)!, 'note', { text: true, value: more.note })
+    if (more.with) assignTask(doc, ME, getThing(doc, id)!, more.with)
     if (more.done) setTaskDone(doc, ME, id, true, new Date(now + more.done * DAY).toISOString())
     return id
   }
-  ids.task = task('Snacks für die Nacht der Galaxien', { event: ids.night, labels: [BUY, CLUB], due: `${day(2)}T17:00`, note: 'Für etwa **20 Leute**. Etwas Warmes wäre schön:\n\n- Suppe\n- Brot\n- Tee' })
-  const soup = task('Suppe kochen', { main: ids.task })
+  ids.task = task('Snacks für die Nacht der Galaxien', { event: ids.night, who: 'mira', with: 'jonas', labels: [BUY, CLUB], due: `${day(2)}T17:00`, note: 'Für etwa **20 Leute**. Etwas Warmes wäre schön:\n\n- Suppe\n- Brot\n- Tee' })
+  const soup = task('Suppe kochen', { main: ids.task, who: 'jonas' })
   task('Brot bestellen', { main: ids.task, done: -1 })
   task('Becher einpacken', { main: ids.task })
   setTaskDate(doc, ME, getThing(doc, soup)!, 'due', day(1))
-  task('Taschenlampen mit rotem Licht prüfen', { event: ids.night, labels: [CLUB], due: day(0) })
-  task('Leas Schule zurückrufen', { labels: [CALL], due: day(-1) })
-  task('Protokoll verschicken', { event: ids.meeting, labels: [CLUB], due: day(7) })
+  task('Taschenlampen mit rotem Licht prüfen', { who: 'amir', event: ids.night, labels: [CLUB], due: day(0) })
+  task('Leas Schule zurückrufen', { who: 'mira', labels: [CALL], due: day(-1) })
+  task('Protokoll verschicken', { who: 'karl', event: ids.meeting, labels: [CLUB], due: day(7) })
   task('Tisch im Café Andromeda reservieren', { labels: [CALL], due: day(4) })
   task('Geschenk für Ruth', { labels: [BUY], due: day(40), dueApprox: '+14d' })
   task('Fotos aus Stockholm sortieren')

@@ -27551,6 +27551,22 @@
       "fr-FR": "Tout est terminé",
       "it-IT": "Tutto fatto"
     },
+    "tasks.assign": {
+      "de-DE": "Person zuweisen",
+      "en-GB": "Assign Person",
+      "cs-CZ": "Přiřadit osobu",
+      "es-ES": "Asignar persona",
+      "fr-FR": "Attribuer à une personne",
+      "it-IT": "Assegna a una persona"
+    },
+    "tasks.assign-me": {
+      "de-DE": "Ich kümmere mich darum",
+      "en-GB": "I’ll Take Care of It",
+      "cs-CZ": "Postarám se o to",
+      "es-ES": "Yo me encargo",
+      "fr-FR": "Je m’en occupe",
+      "it-IT": "Me ne occupo io"
+    },
     "tasks.board": {
       "de-DE": "Spalten",
       "en-GB": "Columns",
@@ -27674,6 +27690,14 @@
       "fr-FR": "Aucune tâche ne correspond.",
       "it-IT": "Nessuna attività adatta."
     },
+    "tasks.only-mine": {
+      "de-DE": "Nur meine",
+      "en-GB": "Only Mine",
+      "cs-CZ": "Jen moje",
+      "es-ES": "Solo las mías",
+      "fr-FR": "Seulement les miennes",
+      "it-IT": "Solo le mie"
+    },
     "tasks.overdue": {
       "de-DE": "Überfällig",
       "en-GB": "Overdue",
@@ -27681,6 +27705,22 @@
       "es-ES": "Vencidas",
       "fr-FR": "En retard",
       "it-IT": "Scadute"
+    },
+    "tasks.responsible": {
+      "de-DE": "Verantwortlich",
+      "en-GB": "Responsible",
+      "cs-CZ": "Zodpovídá",
+      "es-ES": "Responsables",
+      "fr-FR": "Responsables",
+      "it-IT": "Responsabili"
+    },
+    "tasks.responsible-are": {
+      "de-DE": "Verantwortlich: {names}",
+      "en-GB": "Responsible: {names}",
+      "cs-CZ": "Zodpovídá: {names}",
+      "es-ES": "Responsables: {names}",
+      "fr-FR": "Responsables : {names}",
+      "it-IT": "Responsabili: {names}"
     },
     "tasks.search": {
       "de-DE": "Task suchen",

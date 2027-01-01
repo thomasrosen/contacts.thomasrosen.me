@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY_FILTER, filteredTasks } from '@/model/filter'
-import { displayName, isDeleted, propsOf, propValue, val } from '@/model/ops'
-import { byDue, createTask, deleteTask, eventsOfTask, isEmptyTask, labelsOfTask, linkTaskEvent, liveTasks, mainTaskOf, moveTaskLabel, ownTasks, restoreTask, setMainTask, setTaskDate, setTaskDone, subTasks, taskOf, tasksOfEvent, timeOf, todayDate, unlinkTaskEvent } from '@/model/tasks'
+import { displayName, isDeleted, propsOf, propValue, softDeleteThing, val } from '@/model/ops'
+import { assigneesOf, assignTask, byDue, createTask, deleteTask, eventsOfTask, isEmptyTask, labelsOfTask, linkTaskEvent, liveTasks, mainTaskOf, moveTaskLabel, ownTasks, responsibleFor, restoreTask, setMainTask, setTaskDate, setTaskDone, subTasks, taskOf, tasksOfEvent, tasksOfPerson, timeOf, todayDate, unassignTask, unlinkTaskEvent } from '@/model/tasks'
 import { addInvented, ME, newBook, thing, twoDevices } from './book'
 
 async function book() {
@@ -99,6 +99,23 @@ describe('Termine und Kategorien eines Tasks', () => {
     moveTaskLabel(doc, ME, raum, '', labels.anrufen)
     expect(names()).toEqual([labels.anrufen])
   })
+})
+
+it('kennt die Verantwortlichen, bei Schritten die des Tasks darüber', async () => {
+  const { doc, tasks } = await book(), kuchen = thing(doc, tasks.kuchen), of = (id: string) => titles(tasksOfPerson(doc, id)).sort()
+  const who = (id: string) => responsibleFor(doc, { id, t: thing(doc, id) })
+  assignTask(doc, ME, kuchen, 'max')
+  assignTask(doc, ME, kuchen, 'max')
+  expect(assigneesOf(doc, kuchen).map((p) => p.id)).toEqual(['max'])
+  expect(of('max')).toEqual(['Kuchen backen', 'Mehl kaufen', 'Äpfel kaufen'])
+  assignTask(doc, ME, thing(doc, tasks.mehl), 'clara')
+  expect([who(tasks.äpfel), who(tasks.mehl), who(tasks.raum)]).toEqual([['max'], ['clara'], []])
+  expect(titles(filteredTasks(doc, { ...EMPTY_FILTER, tokens: [{ k: 'thing', id: 'max' }] }, liveTasks(doc)))).toContain('Äpfel kaufen')
+  // whoever is deleted is nobody any more
+  softDeleteThing(doc, ME, 'clara')
+  expect(who(tasks.mehl)).toEqual(['max'])
+  unassignTask(doc, ME, kuchen, 'max')
+  expect(of('max')).toEqual([])
 })
 
 it('findet Tasks nach Kategorie, Termin, Gästen und Wörtern', async () => {

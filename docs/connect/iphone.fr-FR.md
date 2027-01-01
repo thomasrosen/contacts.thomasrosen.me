@@ -24,7 +24,7 @@ Personnes, organisations, événements et tâches existent aussi dans les apps �
 
 - Les [tâches](help:tasks) sont dans « Rappels », dans la liste « Tasks ». C’est le même compte que pour les événements. Si la liste manque, active « Rappels » pour ce compte dans les réglages de l’iPhone
 - Le titre, la description, l’échéance et l’état vont dans les deux sens. Une date approximative n’est qu’ici
-- Avec une heure, l’iPhone te le rappelle à cette heure. Ce que tu y règles autrement ne vaut que pour toi
+- Avec une heure, l’iPhone te le rappelle à cette heure, sauf si quelqu’un d’autre en est responsable. Ce que tu y règles autrement ne vaut que pour toi
 - Les sous-tâches y sont à part, avec leur tâche entre parenthèses
 - Les catégories et les événements ne se voient qu’ici
 

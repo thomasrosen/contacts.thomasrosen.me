@@ -223,7 +223,7 @@ export class ForIphone {
       own: (next) => next.own,
     }
     const tasks: Kind<TaskData, ReadReminder> = {
-      file: (id, data, own) => toReminder(id, data, own as OwnAlarms | undefined),
+      file: (id, data, own) => toReminder(id, data, user.id, own as OwnAlarms | undefined),
       read: readReminder,
       apply: (doc, id, data, next) => applyReminder(doc, user.id, id, data, next),
       create: (doc, id, next) => createFromReminder(doc, user.id, id, next, (uid) => (getRoots(doc).things.has(uid) ? uid : [...this.tasks.allExtras()].find(([, x]) => x.uid === uid)?.[0])),

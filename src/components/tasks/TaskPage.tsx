@@ -12,9 +12,10 @@ import { cn } from '@/lib/utils'
 import { createEvent, liveEvents, searchEvents, startsAt, whenText } from '@/model/events'
 import { useMediaTexts } from '@/model/mediaText'
 import { addNote, changeNote, noteDocument, noteText } from '@/model/notes'
-import { getThing, propsOf, removeProp, setVal, val, whoName } from '@/model/ops'
-import type { YProp, YThing } from '@/model/schema'
-import { allSubTasks, createTask, deleteTask, eventsOfTask, isEmptyTask, linkableTasks, linkTaskEvent, mainTaskOf, restoreTask, searchTasks, setMainTask, setTaskApprox, setTaskDate, subTasks, taskOf, unlinkTaskEvent, dueText, type TaskInfo } from '@/model/tasks'
+import { createThing, displayName, getThing, nextTo, personSubInfo, propsOf, removeProp, resolveWho, setVal, val, whoName } from '@/model/ops'
+import { splitFullName } from '@/model/vcardImport'
+import { KIND, type YProp, type YThing } from '@/model/schema'
+import { allSubTasks, assigneesOf, assignTask, createTask, deleteTask, eventsOfTask, isEmptyTask, linkableTasks, linkTaskEvent, mainTaskOf, restoreTask, searchTasks, setMainTask, setTaskApprox, setTaskDate, subTasks, taskOf, unassignTask, unlinkTaskEvent, dueText, type TaskInfo } from '@/model/tasks'
 import { useUi } from '@/state/ui'
 import { DateTile } from '../EventRow'
 import { Hero, titleClass } from '../Columns'
@@ -24,7 +25,9 @@ import { IconButton } from '../IconButton'
 import { Markdown } from '../Markdown'
 import { NoteInput, openNote } from '../NoteCard'
 import { OrgCategoriesRow } from '../OrgCategories'
+import { PersonPicker } from '../PersonPicker'
 import { PickExisting } from '../PickExisting'
+import { ThingAvatar } from '../ThingAvatar'
 import { UsageFooter } from '../Usage'
 import { FixedDate, WhenInput } from '../WhenInput'
 import { NewTaskRow, TaskCheck, TaskCircle, TaskRow } from './parts'
@@ -65,6 +68,7 @@ export function TaskPage({ id }: { id: string }) {
       </Hero>
       {deleted && <Notice tone="danger" className="mx-3 mb-4">{tr('common.deleted-by', { t: whoName(doc, t.get('deletedBy')) })}</Notice>}
       <Description t={t} />
+      <People task={task} />
       <Group help="dates" title={tr('common.date')}>
         <FixedDate label={tr('data.due')}>
           <WhenInput value={task.due} approx={task.dueApprox} onValue={(v) => setTaskDate(doc, user, t, 'due', v)} onApprox={(v) => setTaskApprox(doc, user, t, 'due', v)} end />
@@ -158,6 +162,22 @@ function Writing({ onDone }: { onDone: (text: string | null) => void }) {
   const [writing, setWriting] = useState(false)
   if (!writing) return <AddRow label={tr('tasks.description-add')} onClick={() => setWriting(true)} />
   return <div className="p-3"><NoteInput placeholder={tr('tasks.description')} onDone={(text) => (onDone(text), setWriting(false))} /></div>
+}
+
+/** Who is responsible for it. */
+function People({ task }: { task: TaskInfo }) {
+  const { doc, user, clickThing } = useApp(), people = assigneesOf(doc, task.t), me = resolveWho(doc, user)
+  const put = (id: string) => assignTask(doc, user, task.t, id)
+  return (
+    <Group title={tr('tasks.responsible')}>
+      {people.map(({ id }) => {
+        const p = getThing(doc, id)
+        return <Linked key={id} pick={id} remove={tr('common.remove-named', { name: displayName(p) })} onRemove={() => unassignTask(doc, user, task.t, id)} onOpen={() => clickThing(id, false)} icon={<ThingAvatar thing={p} size={36} />} title={displayName(p)} sub={personSubInfo(doc, id, p)} />
+      })}
+      {!people.some((p) => p.id === me) && <AddRow label={tr('tasks.assign-me')} onClick={() => put(me)} />}
+      <PersonPicker label={tr('tasks.assign')} exclude={people.map((p) => p.id)} kinds={[KIND.person]} onPick={put} onCreate={(name) => put(nextTo(doc, [task.id], () => createThing(doc, user, KIND.person, splitFullName(name))))} />
+    </Group>
+  )
 }
 
 /** What it is made of: tasks of their own that stand below it. */

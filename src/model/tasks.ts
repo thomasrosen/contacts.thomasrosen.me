@@ -14,6 +14,7 @@ import { getRoots, KIND, type YProp, type YThing } from './schema'
  *   approximate, and the due one may have a time of day.
  * - `done`: the moment it was ticked off (ISO, in UTC); without it the task is open.
  * - `partOf`: the task it is a step of. A step is a task of its own, with everything a task has.
+ * - `assignee`: one per person who is responsible for it. A step without one is taken care of by those of the task above.
  * - `event`: one per event it belongs to. `orgCategory`: one per label (places.ts, `usedFor` task).
  */
 
@@ -166,9 +167,9 @@ export function searchTasks(doc: Y.Doc, tasks: TaskInfo[], query: string) {
 const pad = (n: number) => String(n).padStart(2, '0')
 export const todayDate = (now = new Date()) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 
-export type NewTask = { title?: string; /** the event it is for */ event?: string; /** the task it is a step of */ main?: string; labels?: string[]; due?: string; dueApprox?: string }
+export type NewTask = { title?: string; /** the event it is for */ event?: string; /** the task it is a step of */ main?: string; /** who is responsible */ who?: string; labels?: string[]; due?: string; dueApprox?: string }
 /** A new one, made today. Out of the page of an event or of another task it goes where that is. */
-export function createTask(doc: Y.Doc, user: string, { title = '', event, main, labels = [], due = '', dueApprox }: NewTask = {}, id?: string): string {
+export function createTask(doc: Y.Doc, user: string, { title = '', event, main, who, labels = [], due = '', dueApprox }: NewTask = {}, id?: string): string {
   return nextTo(doc, [main, event], () =>
     createThing(
       doc,
@@ -180,6 +181,7 @@ export function createTask(doc: Y.Doc, user: string, { title = '', event, main, 
         ...(due ? [{ key: 'date', label: TASK_DATES.due, value: due, ...(dueApprox ? { extra: { approx: dueApprox } } : {}) }] : []),
         ...(main ? [{ key: 'partOf', value: main }] : []),
         ...(event ? [{ key: 'event', value: event }] : []),
+        ...(who ? [{ key: 'assignee', value: who }] : []),
         ...labels.map((value) => ({ key: 'orgCategory', value })),
       ],
       id,
@@ -221,7 +223,38 @@ export function restoreTask(doc: Y.Doc, user: string, id: string) {
 /** Nothing was entered: it goes away again when it is left. */
 export const isEmptyTask = (doc: Y.Doc, id: string) => {
   const t = liveTask(doc, id)
-  return !!t && !['title', 'note', 'event', 'orgCategory', 'partOf'].some((k) => propsOf(t, k).some(([, p]) => propValue(p).trim())) && !taskOf(id, t).due && !subTasks(doc, id).length
+  return !!t && !['title', 'note', 'assignee', 'event', 'orgCategory', 'partOf'].some((k) => propsOf(t, k).some(([, p]) => propValue(p).trim())) && !taskOf(id, t).due && !subTasks(doc, id).length
+}
+
+// ---------------------------------------------------------------- who is responsible
+
+/** The people who are responsible for it, each once; those deleted are left out, as with events (`eventPeople`). */
+export function assigneesOf(doc: Y.Doc, t: YThing): { propId: string; id: string }[] {
+  const seen = new Set<string>()
+  return propsOf(t, 'assignee').flatMap(([propId, p]) => {
+    const id = resolveWho(doc, propValue(p))
+    if (seen.has(id) || isDeleted(getThing(doc, id))) return []
+    seen.add(id)
+    return [{ propId, id }]
+  })
+}
+/** Who takes care of it: for a step without people of its own those of the closest task above that has some. */
+export const responsibleFor = (doc: Y.Doc, task: Pick<TaskInfo, 'id' | 't'>): string[] =>
+  [task, ...tasksAbove(doc, task.id)].map((x) => assigneesOf(doc, x.t).map((p) => p.id)).find((l) => l.length) ?? []
+export function assignTask(doc: Y.Doc, user: string, t: YThing, who: string) {
+  if (!assigneesOf(doc, t).some((p) => p.id === who)) addProp(doc, user, t, 'assignee', { value: who })
+}
+export function unassignTask(doc: Y.Doc, user: string, t: YThing, who: string) {
+  for (const [propId, p] of propsOf(t, 'assignee')) if (resolveWho(doc, propValue(p)) === who) removeProp(doc, user, t, propId)
+}
+/** The tasks a person is responsible for, also through the task above; the open ones first. */
+export function tasksOfPerson(doc: Y.Doc, who: string): TaskInfo[] {
+  const byPerson = memoDoc(doc, 'tasksOfPerson', { keys: [...KEYS, 'assignee'] }, () => {
+    const map = new Map<string, TaskInfo[]>()
+    for (const task of liveTasks(doc)) for (const id of responsibleFor(doc, task)) map.set(id, [...(map.get(id) ?? []), task])
+    return map
+  })
+  return [...(byPerson.get(who) ?? [])].sort(byDue)
 }
 
 // ---------------------------------------------------------------- events and labels

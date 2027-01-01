@@ -13,7 +13,7 @@ import { MONTH_NAMES } from './period'
 import { categoriesOf, linkedPlace, livePlaces, placeTitle, whereIs } from './places'
 import { KIND, type YThing } from './schema'
 import { dayText, specialDays, type DayKind } from './specialDays'
-import { eventsOfTask, liveTasks } from './tasks'
+import { assigneesOf, eventsOfTask, liveTasks } from './tasks'
 import { fold } from './text'
 import { topicNames } from './topics'
 
@@ -93,7 +93,7 @@ function wordsOf(s: string) {
 // ---------------------------------------------------------------- the nodes
 
 /** The keys of everything a node is made of. */
-const KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'name', 'note', 'email', 'tel', 'social', 'url', 'adr', 'geo', 'title', 'host', 'guest', 'partOf', 'orgCategory', 'label', 'labelPast', 'text', 'about', 'mention', 'date', 'role', 'legalForm', 'day', 'shift', 'hidden', 'event']
+const KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'name', 'note', 'email', 'tel', 'social', 'url', 'adr', 'geo', 'title', 'host', 'guest', 'partOf', 'orgCategory', 'label', 'labelPast', 'text', 'about', 'mention', 'date', 'role', 'legalForm', 'day', 'shift', 'hidden', 'event', 'assignee']
 const TEXTS = ['note', 'email', 'social', 'url']
 
 const digits = (s: string) => s.replace(/\D/g, '')
@@ -164,6 +164,7 @@ function docNodes(doc: Y.Doc) {
       if (val(t, 'partOf')) link(a, val(t, 'partOf'))
       linkPlaces(a, t!)
     } else if (kind === 'task') {
+      for (const p of assigneesOf(doc, t!)) link(a, p.id)
       for (const e of eventsOfTask(doc, t!)) link(a, e.id)
       if (val(t, 'partOf')) link(a, val(t, 'partOf'))
     } else if (kind === 'fact') for (const x of new Set(idsIn(fact!))) link(a, x)

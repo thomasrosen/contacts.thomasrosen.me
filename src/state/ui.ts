@@ -162,6 +162,8 @@ type Persisted = {
   /** tasks: one list by when they are due, or a column for each label; with those that are done */
   taskLayout: 'list' | 'board'
   tasksDone: boolean
+  /** only those one is responsible for oneself */
+  tasksMine: boolean
   taskScroll: number
   /** the notifications stand under what they are about, not by date */
   inboxGrouped: boolean
@@ -345,6 +347,7 @@ const defaults: Persisted = {
   inboxGrouped: false,
   taskLayout: 'list',
   tasksDone: false,
+  tasksMine: false,
   taskScroll: 0,
   docScroll: 0,
   recipeScroll: 0,
@@ -525,7 +528,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -576,6 +579,7 @@ export const useUi = create<UiState>()(
         inboxGrouped,
         taskLayout,
         tasksDone,
+        tasksMine,
         taskScroll,
         docScroll,
         recipeScroll,

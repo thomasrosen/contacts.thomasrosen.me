@@ -12,6 +12,7 @@ see: events, labels, dates, iphone
 - Popis je [text](help:markdown) jako každý dokument a dá se tak i otevřít
 - **Dílčí úkoly** jsou samostatné úkoly se vším, co k nim patří. Když úkol dokončíš, dokončí se i jeho otevřené dílčí úkoly
 - Úkol může patřit k více [událostem](help:events). Je pak i na jejich stránce
+- V části **Zodpovídá** ho přiřadíš jedné nebo více osobám. Na jejich stránce jsou jejich otevřené úkoly. O dílčí úkol bez vlastní osoby se starají ti z nadřazeného úkolu
 
 ## Seznam a sloupce
 
@@ -20,7 +21,7 @@ V nabídce zobrazení pod „Úkoly“. Vpravo nahoře vybereš:
 - **Seznam**: podle data, od „Po termínu“ po „Bez data“
 - **Sloupce**: jeden pro každou [kategorii](help:labels). Myší přetáhneš úkol do jiného a tím mu vyměníš kategorii. Na telefonu ji změníš na stránce úkolu. S více kategoriemi je ve více sloupcích
 
-V možnostech zobrazení ukážeš i hotové úkoly.
+V možnostech zobrazení ukážeš i hotové úkoly, nebo jen ty svoje: ty, za které zodpovídáš.
 
 ## Na iPhonu
 
@@ -29,5 +30,4 @@ V možnostech zobrazení ukážeš i hotové úkoly.
 ## Co nejde
 
 - úkoly, které se opakují. Opakování se dá nastavit jen na iPhonu
-- přidělit úkol někomu
 - oznámení přímo z aplikace. To dělá iPhone

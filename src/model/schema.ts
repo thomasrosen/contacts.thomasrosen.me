@@ -57,7 +57,8 @@ import { BOOK, inArea, OBJECTS } from './areas/scope'
  * organisation, place, event or thing they name; a thing is of kind 'topic' (Marmelade); see facts.ts.
  *
  * Tasks (kind 'task') have a title, note (what they are about, written like every text), two dates (`Erstellt`, `Fällig`),
- * `done` (the moment it was ticked off), `partOf` (the task it is a step of), one prop `event` per event it belongs to
+ * `done` (the moment it was ticked off), `partOf` (the task it is a step of), one prop `assignee` per person who is
+ * responsible, one `event` per event it belongs to
  * and one `orgCategory` per label; see tasks.ts.
  */
 

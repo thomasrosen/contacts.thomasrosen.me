@@ -6,7 +6,7 @@ import { areasOf, areasOfName, isShell, kindOf, categoryOf, currentPhoto, dirRel
 import { signOf } from '@/model/sign'
 import { addressesAt, livePlaces, placeInfo, placeTitle } from '@/model/places'
 import { eventOf, eventPeople, liveEvents, mainEventOf, newestFirst, whenText } from '@/model/events'
-import { dueText, eventsOfTask, liveTasks, taskOf } from '@/model/tasks'
+import { assigneesOf, dueText, eventsOfTask, liveTasks, taskOf } from '@/model/tasks'
 import { getRoots, KIND, type Direction } from '@/model/schema'
 import { areasOfFile, type Media } from '@/model/media'
 import { factsOf, idsIn, liveFacts, mediaIn, topics } from '@/model/facts'
@@ -117,9 +117,9 @@ export function graphData(doc: Y.Doc, filter: Filter, gv: GraphView, /** the are
     const places = livePlaces(doc).map((p) => ({ p, to: [...new Set(addressesAt(doc, p).map((a) => a.id))].filter((id) => people.has(id) || sideOf.has(id)) }))
     for (const { p, to } of places.filter((x) => x.to.length || !searching).sort((a, b) => b.to.length - a.to.length).slice(0, SIDE_MAX)) side('place', p.id, to)
   }
-  // tasks, when they are asked for: at their events and at the task they belong to; those done stay away
+  // tasks, when they are asked for: at who is responsible, their events and the task they belong to; those done stay away
   if (gv.tasks) {
-    const open = liveTasks(doc).filter((x) => !x.done).map((x) => ({ x, to: eventsOfTask(doc, x.t).map((e) => e.id).filter((id) => sideOf.has(id)) }))
+    const open = liveTasks(doc).filter((x) => !x.done).map((x) => ({ x, to: [...assigneesOf(doc, x.t).map((p) => p.id).filter((id) => people.has(id)), ...eventsOfTask(doc, x.t).map((e) => e.id).filter((id) => sideOf.has(id))] }))
     for (const { x, to } of open.filter((o) => o.to.length || !searching).slice(0, SIDE_MAX)) side('task', x.id, to)
     for (const { x } of open) if (sideOf.has(x.id) && sideOf.has(val(x.t, 'partOf'))) tie(x.id, val(x.t, 'partOf'))
   }

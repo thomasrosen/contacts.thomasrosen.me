@@ -19,7 +19,7 @@ import { addressesIn, insideOf, keptPlace, liesInOf, partOfThing, spotLiesIn } f
 import { addressesAt, categoriesOf, linkedPlace, placeInfo, placeTitle, partsText, formatGeo, whereIs } from '../model/places'
 import { getRoots, KIND, type YProp, type YThing } from '../model/schema'
 import { sourcesOf } from '../model/sources'
-import { eventsOfTask, mainTaskOf, subTasks, taskOf } from '../model/tasks'
+import { assigneesOf, eventsOfTask, mainTaskOf, subTasks, taskOf, tasksOfPerson } from '../model/tasks'
 import { topicNames } from '../model/topics'
 import { type Area } from './permissions'
 import { areaOf, mediaName, sees, type Context } from './run'
@@ -162,6 +162,7 @@ export function task(c: Context, id: string, t: YThing, full = false) {
     created: x.created,
     createdApprox: x.createdApprox,
     partOf: main && ref(c, main.id),
+    responsible: reads(c, 'people') ? assigneesOf(c.doc, t).flatMap((p) => (nameOf(c, p.id) ? [{ field: p.propId, ...ref(c, p.id) }] : [])) : undefined,
     events: eventsOfTask(c.doc, t).map((e) => filled({ field: e.propId, ...ref(c, e.id), when: whenText(e) })),
     labels: categoriesOf(c.doc, t).map((l) => filled({ field: l.propId, id: l.id, name: l.label, ...looks(l) })),
     subtasks: full ? steps.map((s) => filled({ ...ref(c, s.id), done: !!s.done, due: s.due })) : undefined,
@@ -261,6 +262,7 @@ export async function everything(c: Context, id: string, t: YThing) {
     connections: reads(c, 'links') ? sortByPeriod(linksOf(doc, id, true)).filter((l) => nameOf(c, l.from === id ? l.to : l.from)).map((l) => link(c, l, id)) : undefined,
     experience: kind === KIND.person && reads(c, 'links') && reads(c, 'orgs') ? experienceGroups(doc, id).map((g) => ({ org: ref(c, g.org), entries: g.entries.map((e) => link(c, e.l, id)) })) : undefined,
     events: reads(c, 'events') ? eventsOf(doc, id).map(({ event: e, roles }) => filled({ id: e.id, name: val(e.t, 'title'), when: whenText(e), roles })) : undefined,
+    tasks: reads(c, 'events') ? tasksOfPerson(doc, id).filter((x) => !x.done).map((x) => filled({ ...ref(c, x.id), due: x.due })) : undefined,
     facts: facts(),
     media: (await mediaFor(c, id)).map((m) => medium(c, m)),
     sources: sources(c, t),

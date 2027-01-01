@@ -37,7 +37,7 @@ Alle [Tasks](tasks.md) stehen im selben Account als zweite Sammlung `/caldav/kal
 - Hin und zurück: Titel, Beschreibung (die erste Notiz), „Fällig“, erledigt. Auch hier zählt nur der Unterschied zur Version, die das iPhone hatte
 - Ein Datum ohne genauen Tag geht nicht hin. Es bleibt in der App, solange dort nichts eingetragen wird
 - Unter-Tasks zeigt die Erinnerungen-App bei CalDAV nur nebeneinander. Deshalb „Teig kneten (Kuchen backen)“; `RELATED-TO` sagt es Programmen, die es verstehen
-- Mit Uhrzeit bekommt jede Person einen Hinweis zu dieser Zeit. Wer dort etwas anderes einstellt, bekommt das zurück, solange „Fällig“ gleich bleibt (`OwnAlarms`)
+- Mit Uhrzeit bekommen die Verantwortlichen einen Hinweis zu dieser Zeit, ohne Verantwortliche alle. Die Tasks selbst sehen immer alle. Wer dort etwas anderes einstellt, bekommt das zurück, solange „Fällig“ gleich bleibt (`OwnAlarms`)
 - Kategorien und Termine kommen nicht mit. Priorität, Link und Wiederholung hebt der Server auf und gibt sie zurück; die App selbst wiederholt nichts
 - Löschen ist ausgeschaltet wie bei den Terminen
 - Auf einem echten iPhone noch nicht getestet
