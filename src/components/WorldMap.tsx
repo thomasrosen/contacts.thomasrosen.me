@@ -11,7 +11,8 @@ import { useApp, type Selection } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { desktop } from '@/model/desktop'
 import { areaAround, areaId, parseArea } from '@/model/area'
-import { lifeSpots, mapPeople, mapSheets, mapSpots } from '@/model/onMap'
+import { eventSpots, placesAsked } from '@/model/eventSpots'
+import { lifeSpots, mapPeople, mapSheets, mapSpots, showFor } from '@/model/onMap'
 import { isPdf } from '@/model/media'
 import { useManyPhotos } from '@/model/mediaMany'
 import { useMediaVersion } from '@/model/mediaStore'
@@ -33,7 +34,7 @@ import { useAreaPhotos } from './AreaPage'
 import { LoadAllDialog } from './GeoDialogs'
 import { onMapCamera, onMapFit, onPlacing, takeMapCamera } from './mapCamera'
 import { openLife, selectionKey, SHEET_HALF, useUi, type SheetLies } from '@/state/ui'
-import { lifeTarget } from './lifeTarget'
+import { addressTarget, lifeTarget } from './lifeTarget'
 import { Controls, floatPill, toolbarRight } from './MainViewSwitch'
 import { paneRoom } from '@/lib/paneRoom'
 import { cn } from '@/lib/utils'
@@ -96,15 +97,19 @@ export default function WorldMap() {
   const [progress, setProgress] = useState<GeoProgress>({ done: 0, total: 0, failed: 0 })
   useEffect(() => onGeoProgress(setProgress), [])
 
-  const mapShow = useUi((x) => x.mapShow)
+  const shown = useUi((x) => x.mapShow), mapShow = useMemo(() => showFor(filter, shown), [filter, shown])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const everybody = useMemo(() => mapPeople(doc, filter, mapShow), [doc, version, geoVersion, filter, mapShow])
   // somebody's CV or places are open: nothing else is on the map
   const life = openLife(history), lifeId = life?.id, lifeOf = life?.of ?? ''
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const lived = useMemo(() => (lifeId ? lifeSpots(doc, lifeId, lifeOf) : null), [doc, version, geoVersion, lifeId, lifeOf])
+  // only where one event took place was asked for (showPlaces)
+  const eventId = lifeId ? undefined : placesAsked(filter)
   const { places, spots: orgSpots } = everybody, unplaced = lived ? lived.unplaced : everybody.unplaced
   const mediaVersion = useMediaVersion()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const event = useMemo(() => (eventId ? eventSpots(doc, eventId) : null), [doc, version, geoVersion, mediaVersion, eventId])
   // where all of them were taken; only those that are drawn get their entry
   const { list: photos } = useManyPhotos(doc, mapShow.photos && !lifeId ? filter : null, false, version, true)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -163,7 +168,7 @@ export default function WorldMap() {
     })
     // only known by their street or town
     for (const p of towns) spots.push({ key: p.key, at: p.at, ids: p.ids, town: p, signs: p.ids.slice(0, 3).map((id) => signOf(doc, id)), name: nameOf(p.ids.map((id) => displayName(getThing(doc, id)))), selected: p.key === selectedKey || p.ids.some((id) => chosen.includes(id)), past: false, rough: false })
-    if (open && at && !groups.has(cell(at, 5)) && !people.has(cell(at, 4))) spots.push({ key: `place:${open.id}`, at, ids: [], place: open.id, signs: [signOf(doc, open.id, open.t)], name: placeTitle(open), selected: true, past: false, rough: !!open.rough })
+    if (open && at && !event?.spots.some((s) => cell(s.at, 5) === cell(at, 5)) && !groups.has(cell(at, 5)) && !people.has(cell(at, 4))) spots.push({ key: `place:${open.id}`, at, ids: [], place: open.id, signs: [signOf(doc, open.id, open.t)], name: placeTitle(open), selected: true, past: false, rough: !!open.rough })
     // places stand for themselves, those that are only an address as a dot
     const bare: { p: PlaceInfo; at: LngLat }[] = []
     for (const { p, at, title } of mapSpots(doc, filter, mapShow)) {
@@ -183,7 +188,7 @@ export default function WorldMap() {
       ...dots.map(({ key, at, mark, name, ids, p, place }): Spot => ({ key, at, ids, place, town: p, dot: true, signs: [{ org: false, mark }], name, selected: key === selectedKey, ringed: ids.some((id) => chosen.includes(id)), past: false, rough: false })),
     ]
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, version, geoVersion, openPlace, openThings, persons, towns, rest, orgSpots, selectedKey, filter, mapShow])
+  }, [doc, version, geoVersion, openPlace, openThings, persons, towns, rest, orgSpots, selectedKey, filter, mapShow, event])
   const openKey = selectionKey(selection)
   const livedItems = useMemo(() => {
     const seen = new Set<string>()
@@ -197,12 +202,22 @@ export default function WorldMap() {
       return [{ k: 'spot', at, s: { key: e.id, at, ids, place, signs: [e.org ? signOf(doc, e.org) : { org: false, mark: mark === PIN ? '' : mark }], name, selected: !!to && selectionKey(to) === openKey, past: false, rough } }]
     })
   }, [doc, lived, lifeId, openKey])
+  const eventItems = useMemo(
+    () =>
+      (event?.spots ?? []).map(({ key, at, mark, name, rough, e, prop, of }): MapItem => {
+        const to: Selection | null = e ? { kind: 'event', id: e.id } : addressTarget(doc, prop, of)
+        return { k: 'spot', at, s: { key, at, ids: [], place: e?.id ?? (to?.kind === 'place' ? to.id : undefined), signs: [{ org: false, mark }], name, selected: !!to && selectionKey(to) === openKey, past: false, rough } }
+      }),
+    [doc, event, openKey],
+  )
   // one organisation opens itself, several the place they share
   const open = (it: Exclude<MapItem, { k: 'photo' | 'sheet' }>) => {
     if (lived) {
       const s = lived.spots.find(({ e }) => e.id === (it.k === 'people' ? it.p.key : it.s.key)), to = s && lifeTarget(doc, s.e, lifeId!)
       return to ? select(to) : undefined
     }
+    const here = it.k === 'spot' && event?.spots.find((s) => s.key === it.s.key)
+    if (here) return select(here.e ? { kind: 'event', id: here.e.id } : (addressTarget(doc, here.prop, here.of) ?? { kind: 'event', id: eventId! }))
     if (it.k === 'people') return it.p.place ? select({ kind: 'place', id: it.p.place }) : it.p.target && select({ kind: 'adr', facet: it.p.target.facet, parts: it.p.target.parts })
     const { place, ids, key } = it.s
     if (place) return select({ kind: 'place', id: place })
@@ -379,13 +394,14 @@ export default function WorldMap() {
     const items = lived ? livedItems : [
       ...persons.map((p): MapItem => ({ k: 'people', at: p.at, p })),
       ...spots.map((s): MapItem => ({ k: 'spot', at: s.at, s })),
+      ...eventItems,
       ...photos.map((m): MapItem => ({ k: 'photo', at: m.spot!, m })),
       ...folded.map(({ l, at }): MapItem => ({ k: 'sheet', at, l })),
     ]
     // a map over everything covers it
     all.current = covers.length ? items.filter(({ at }) => !sheetsAt(covers, at).length) : items
     thingsRef.current?.set(all.current)
-  }, [persons, spots, photos, folded, covers, lived, livedItems, ready])
+  }, [persons, spots, photos, folded, covers, lived, livedItems, eventItems, ready])
   useEffect(() => {
     if (!ready || !mapRef.current) return
     showSheets(mapRef.current, unfolded, ({ m }) => ({ before: openSheets[m.id] === 'under' ? underLayer(satellite) : undefined, opacity: coming.includes(m.id) ? 0 : 1 }))
@@ -413,26 +429,26 @@ export default function WorldMap() {
     }
     await done(() => setComing((all) => all.filter((x) => x !== id)))
   }
-  // a CV or a list of places was opened: all of it is to be seen, once it is known where that is
+  // a CV, a list of places or those of an event were opened: all of it is to be seen, once it is known where that is
   const fitted = useRef('')
-  const lifeKey = lifeId ? `${lifeId}|${lifeOf}` : ''
-  const fitLife = () => {
-    const map = mapRef.current, spots = lived?.spots
+  const only = lived?.spots ?? event?.seen, onlyKey = lifeId ? `${lifeId}|${lifeOf}` : (eventId ?? '')
+  const fitOnly = () => {
+    const map = mapRef.current, spots = only
     if (!map || !spots?.length) return
     const b = new maplibregl.LngLatBounds(spots[0].at, spots[0].at)
     for (const { at } of spots) b.extend(at)
     // the whole signs between the buttons, and above the search
     const free = room(), rem = free.left
-    map.fitBounds(b, { padding: compact ? { ...free, top: 9 * rem, bottom: free.bottom + (selection.kind === 'none' ? 0 : 5 * rem), left: 2 * rem, right: 5 * rem } : { top: 7 * rem, bottom: free.bottom + 2 * rem, left: 5 * rem, right: paneRoom(map.getContainer()).right + 7 * rem }, maxZoom: Math.min(12, ...spots.map((s) => s.zoom)), duration: 1200, essential: true })
+    map.fitBounds(b, { padding: compact ? { ...free, top: 9 * rem, bottom: free.bottom + (selection.kind === 'none' ? 0 : 5 * rem), left: 2 * rem, right: 5 * rem } : { top: 7 * rem, bottom: free.bottom + 2 * rem, left: 5 * rem, right: paneRoom(map.getContainer()).right + 7 * rem }, maxZoom: Math.min(event ? 16 : 12, ...spots.map((s) => s.zoom)), duration: 1200, essential: true })
   }
-  const fitRef = useRef(fitLife)
-  fitRef.current = fitLife
+  const fitRef = useRef(fitOnly)
+  fitRef.current = fitOnly
   useEffect(() => {
-    if (!lifeKey) fitted.current = ''
-    if (!ready || !lifeKey || fitted.current === lifeKey || !lived?.spots.length) return
-    fitted.current = lifeKey
+    if (!onlyKey) fitted.current = ''
+    if (!ready || !onlyKey || fitted.current === onlyKey || !only?.length) return
+    fitted.current = onlyKey
     fitRef.current()
-  }, [ready, lifeKey, lived])
+  }, [ready, onlyKey, only])
   useEffect(() => onMapFit(() => fitRef.current()), [])
   /** What is not covered by lists, panels and buttons. */
   const room = () => {
@@ -499,7 +515,7 @@ export default function WorldMap() {
     if (map) map.easeTo(tilted ? { pitch: 0, bearing: 0, duration: 700 } : { pitch: 60, zoom: Math.max(map.getZoom(), 15.5), duration: 1000 })
   }
   const showAll = () => {
-    if (lived?.spots.length) return fitLife()
+    if (only?.length) return fitOnly()
     const map = mapRef.current
     const all = [...persons.map((p) => p.at), ...spots.map((s) => s.at), ...photos.map((m) => m.spot!), ...sheets.map((p) => p.at)]
     if (!map || !all.length) return map?.easeTo({ zoom: 1.6, bearing: 0 })

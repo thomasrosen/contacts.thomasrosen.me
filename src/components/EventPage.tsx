@@ -15,6 +15,7 @@ import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { MapMenu } from './MapLinks'
 import { noCallout } from './PersonActions'
+import { showPlaces } from './showPlaces'
 import { addDays, daysBetween, eventOf, eventPeople, eventPlace, eventsAbove, firstAndLastDay, isUpcoming, momentOf, splitWhen, subEvents, whenText, type EventInfo } from '@/model/events'
 import { firstOf } from '@/model/closest'
 import { geoEntry, useGeoVersion } from '@/model/geoCache'
@@ -176,14 +177,14 @@ export function EventPage({ id }: { id: string }) {
         </div>
         {!way && adr && hasMap && (
           <div className="min-w-0 @3xl/page:col-start-2 @3xl/page:row-span-2 @3xl/page:row-start-1">
-            <PlaceOf prop={adr} />
+            <PlaceOf prop={adr} onOpen={() => showPlaces(id)} />
           </div>
         )}
         {way && (
           <div className="mx-3 mb-4 @3xl/page:col-start-2 @3xl/page:row-span-2 @3xl/page:row-start-1 @3xl/page:ml-1">
             <div className={cn('relative h-[32dvh] @3xl/page:h-[calc(100dvh-var(--page-top)-1.5rem)]', card, 'bg-[#f3f1ec] shadow-md dark:bg-[#2b2c30]')}>
               <Suspense>
-                <JourneyMap key={id} journey={journey} mark={adr && addressMark(doc, adr)} day={day} sheets={onMap} onEvent={showStop} onPhotos={openPhotos} />
+                <JourneyMap key={id} journey={journey} mark={adr && addressMark(doc, adr)} day={day} sheets={onMap} onOpen={() => showPlaces(id)} />
               </Suspense>
             </div>
           </div>
@@ -238,10 +239,10 @@ export function EventPage({ id }: { id: string }) {
 }
 
 /** Where it was, with the same map as on the page of that place. */
-function PlaceOf({ prop }: { prop: YProp }) {
+function PlaceOf({ prop, onOpen }: { prop: YProp; onOpen: () => void }) {
   const { doc } = useApp(), { parts, geo } = whereIs(doc, prop), at = geo ? undefined : placeOf(parts), mark = addressMark(doc, prop)
-  if (at && at.entry.kind !== 'house') return <PlacePanel facet={at.target.facet} parts={at.target.parts} mark={mark} />
-  return <PlaceSpot place={{ name: '', parts, geo }} mark={mark} fixed low />
+  if (at && at.entry.kind !== 'house') return <PlacePanel facet={at.target.facet} parts={at.target.parts} mark={mark} onOpen={onOpen} />
+  return <PlaceSpot place={{ name: '', parts, geo }} mark={mark} fixed low onOpen={onOpen} />
 }
 
 const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) => (

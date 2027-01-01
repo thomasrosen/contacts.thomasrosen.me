@@ -27,7 +27,7 @@ export function SearchAgain({ target }: { target: GeoTarget }) {
 }
 
 /** The picture of a place above the list of who is there; it is looked up the first time somebody opens it. */
-export function PlacePanel({ facet, parts, mark }: { facet: AdrFacet; parts: AddressParts; mark?: string }) {
+export function PlacePanel({ facet, parts, mark, onOpen }: { facet: AdrFacet; parts: AddressParts; mark?: string; /** instead of the big map at this place */ onOpen?: () => void }) {
   const { openMap } = useApp()
   const mapRef = useRef<MLMap | null>(null)
   useGeoVersion()
@@ -52,6 +52,7 @@ export function PlacePanel({ facet, parts, mark }: { facet: AdrFacet; parts: Add
             className="absolute inset-0 cursor-pointer"
             title={tr('common.show-on-map')}
             onClick={() => {
+              if (onOpen) return onOpen()
               // the big map turns to right where this one looks
               const m = mapRef.current
               const c = m?.getCenter()

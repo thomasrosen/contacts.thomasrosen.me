@@ -8,7 +8,6 @@ import { onGeoChanged } from '@/model/geoCache'
 import { closest } from '@/model/eventArea'
 import type { LngLat } from '@/model/geoData'
 import { WAY_COLORS, type Item, type Journey, type Leg } from '@/model/journey'
-import type { Shown } from '@/model/mediaMany'
 import { EVENT_MARK } from '@/model/mark'
 import type { Laid } from '@/model/sheetLaid'
 import { followTiles, maplibregl } from './mapEngine'
@@ -29,17 +28,14 @@ const way = (legs: Leg[], by: string[], day: string | null): Feature[] =>
 /**
  * The map of an event: the way that was taken with all that has a spot, on `day` only what belongs
  * to it, over the pictures of maps that are about it. The place itself looks as on its own page (SpotMap.tsx). It looks at what is shown, so it follows while one reads on.
+ * Still, like every small map: a tap anywhere opens the big one (`onOpen`).
  */
-export default function JourneyMap({ journey, mark = '', day, sheets, onEvent, onPhotos }: { journey: Journey; /** what the place is shown with (model/mark.ts) */ mark?: string; day: string | null; sheets: Laid[]; onEvent: (key: string) => void; onPhotos: (list: Shown[], el: HTMLElement) => void }) {
+export default function JourneyMap({ journey, mark = '', day, sheets, onOpen }: { journey: Journey; /** what the place is shown with (model/mark.ts) */ mark?: string; day: string | null; sheets: Laid[]; onOpen: () => void }) {
   const { doc } = useApp(), dark = useDark(), { focus } = journey
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const things = useRef<ReturnType<typeof mapThings> | null>(null)
   const [ready, setReady] = useState(false)
-  const on = useRef({ onEvent, onPhotos })
-  useEffect(() => {
-    on.current = { onEvent, onPhotos }
-  })
   const data = useRef<Feature[]>([])
   const view = useRef<{ box: maplibregl.LngLatBoundsLike; maxZoom: number } | null>(null)
 
@@ -53,10 +49,8 @@ export default function JourneyMap({ journey, mark = '', day, sheets, onEvent, o
       maxZoom: 18.5,
       attributionControl: false,
       fadeDuration: 0,
-      dragRotate: false,
-      pitchWithRotate: false,
+      interactive: false,
     })
-    map.touchZoomRotate.disableRotation()
     mapRef.current = map
     if (import.meta.env.DEV) (window as unknown as { __journey: maplibregl.Map }).__journey = map
     map.once('style.load', () => {
@@ -64,17 +58,7 @@ export default function JourneyMap({ journey, mark = '', day, sheets, onEvent, o
       const layout = { 'line-cap': 'round', 'line-join': 'round' } as const
       map.addLayer({ id: `${WAY}-case`, type: 'line', source: WAY, layout, filter: ['get', 'on'], paint: { 'line-color': '#fff', 'line-width': 6, 'line-opacity': 0.8 } })
       map.addLayer({ id: WAY, type: 'line', source: WAY, layout, paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-opacity': ['case', ['get', 'on'], 1, 0.3] } })
-      things.current = mapThings(map, doc, {
-        open: (it) => it.k === 'spot' && on.current.onEvent(it.s.key),
-        list: (items) => {
-          const first = items.find((x) => x.k === 'spot')
-          const photos = items.flatMap((x) => (x.k === 'photo' ? [x.m] : []))
-          if (first?.k === 'spot') on.current.onEvent(first.s.key)
-          else if (photos.length) on.current.onPhotos(photos, ref.current!)
-        },
-        marked: () => ({ key: null, ids: [] }),
-        photos: (list, el) => on.current.onPhotos(list, el),
-      })
+      things.current = mapThings(map, doc, { open: () => {}, list: () => {}, marked: () => ({ key: null, ids: [] }) })
       setReady(true)
     })
     const off = onGeoChanged(() => {
@@ -142,9 +126,11 @@ export default function JourneyMap({ journey, mark = '', day, sheets, onEvent, o
   }, [journey, day, ready, sheets])
 
   return (
-    <div className="absolute inset-0" data-base-ui-swipe-ignore="">
+    <div className="absolute inset-0">
       <div ref={ref} className="h-full w-full" />
       <span className="pointer-events-none absolute bottom-1 left-2 rounded-full bg-background/60 px-1.5 text-3xs text-foreground/70">{tr('journeyMap.osm')}</span>
+      {/* over photos and signs too */}
+      <button className="absolute inset-0 z-10 cursor-pointer" title={tr('common.show-on-map')} aria-label={tr('common.show-on-map')} onClick={onOpen} />
     </div>
   )
 }

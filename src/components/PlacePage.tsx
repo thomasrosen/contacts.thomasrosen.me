@@ -65,7 +65,7 @@ type SetGeo = (geo: string) => void
 const levelTitle = (f: AdrFacet) => (f === 'locality' ? tr('placePage.town') : FACET_TITLE[f])
 
 /** The map of the place; its pin can be moved to the exact spot. */
-export function PlaceSpot({ place, mark, onGeo = () => {}, fixed, low, sheet, onSheet }: { place: Spot; mark: string; onGeo?: SetGeo; /** only to be looked at */ fixed?: boolean; /** where the page is narrow, other things matter more */ low?: boolean; /** a picture of a map, to be seen on it as well */ sheet?: Laid; onSheet?: (l: Laid) => void }) {
+export function PlaceSpot({ place, mark, onGeo = () => {}, fixed, low, sheet, onSheet, onOpen }: { place: Spot; mark: string; onGeo?: SetGeo; /** only to be looked at */ fixed?: boolean; /** where the page is narrow, other things matter more */ low?: boolean; /** a picture of a map, to be seen on it as well */ sheet?: Laid; onSheet?: (l: Laid) => void; /** instead of the big map at this place */ onOpen?: () => void }) {
   const { openMap } = useApp(), wide = useWide()
   const [moving, setMoving] = useState(false)
   const [moved, setMoved] = useState<LngLat | null>(null)
@@ -116,7 +116,7 @@ export function PlaceSpot({ place, mark, onGeo = () => {}, fixed, low, sheet, on
         <Suspense>
           <SpotMap center={at} kind={center ? kind : sheet || (lastSeen && lastSeen.zoom > 9) ? 'area' : 'country'} focus={focus} mark={mark} moving={moving} onMove={setMoved} sheet={sheet} pin={moving || !!center} />
         </Suspense>
-        {!moving && <button className="absolute inset-0 cursor-pointer" title={tr('common.show-on-map')} aria-label={tr('common.show-on-map')} onClick={() => (sheet && onSheet ? onSheet(sheet) : openMap({ center: at, zoom: kind === 'country' ? 4 : kind === 'city' ? 11 : 16.5 }))} />}
+        {!moving && <button className="absolute inset-0 cursor-pointer" title={tr('common.show-on-map')} aria-label={tr('common.show-on-map')} onClick={() => (onOpen ? onOpen() : sheet && onSheet ? onSheet(sheet) : openMap({ center: at, zoom: kind === 'country' ? 4 : kind === 'city' ? 11 : 16.5 }))} />}
         {loading && (
           <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-background/85 py-1.5 text-xs backdrop-blur">
             <Loader className="size-3.5 animate-spin" /> {tr('common.loading')}

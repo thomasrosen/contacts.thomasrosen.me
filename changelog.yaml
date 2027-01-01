@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.52.0
+  summary:
+    de-DE: "Die kleine Karte eines Termins bewegt sich nicht mehr, wenn du sie berührst. Ein Tipp öffnet die große Karte, auf der dann nur die Orte dieses Termins stehen."
+    en-GB: "The small map of an event no longer moves when you touch it. A tap opens the big map, which then shows only the places of that event."
+    cs-CZ: "Malá mapa události se už při dotyku nehýbe. Klepnutí otevře velkou mapu, na které jsou pak jen místa této události."
+    es-ES: "El mapa pequeño de un evento ya no se mueve al tocarlo. Un toque abre el mapa grande, que entonces muestra solo los lugares de ese evento."
+    fr-FR: "La petite carte d’un événement ne bouge plus quand tu la touches. Un appui ouvre la grande carte, qui ne montre alors que les lieux de cet événement."
+    it-IT: "La mappa piccola di un evento non si muove più quando la tocchi. Un tocco apre la mappa grande, che mostra allora solo i luoghi di quell’evento."
+  changes:
+    - area: events
+      text:
+        de-DE: "Zu sehen sind der Ort, die Subtermine, besuchte Orte und die Fotos."
+        en-GB: "You see the place, the sub-events, places visited and the photos."
+        cs-CZ: "Vidíš místo, dílčí události, navštívená místa a fotky."
+        es-ES: "Se ven el lugar, los subeventos, los lugares visitados y las fotos."
+        fr-FR: "On y voit le lieu, les sous-événements, les lieux visités et les photos."
+        it-IT: "Si vedono il luogo, i sottoeventi, i luoghi visitati e le foto."
+    - area: map
+      text:
+        de-DE: "Der Filter steht in der Suche. Nimmst du ihn dort weg, ist wieder alles auf der Karte."
+        en-GB: "The filter is in the search. Remove it there and everything is back on the map."
+        cs-CZ: "Filtr je ve vyhledávání. Když ho tam zrušíš, je na mapě zase všechno."
+        es-ES: "El filtro está en la búsqueda. Si lo quitas ahí, vuelve a estar todo en el mapa."
+        fr-FR: "Le filtre est dans la recherche. Enlève-le là et tout revient sur la carte."
+        it-IT: "Il filtro è nella ricerca. Se lo togli lì, sulla mappa torna tutto."
+
 - version: 2.51.0
   summary:
     de-DE: "Google Maps, Apple Karten und OpenStreetMap stehen jetzt im Menü jeder Adresse, auch bei Personen und Terminen. Oben auf der Seite eines Orts ist es dadurch aufgeräumter."

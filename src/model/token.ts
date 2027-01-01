@@ -12,5 +12,5 @@
 export type TokenKind = 'thing' | 'family' | 'links' | 'kind' | 'orgCategory' | 'text' | 'color' | 'area' | 'query' | 'like' | 'stack' | 'hint' | 'pile'
 /** `as`: only photos of a person in this identity (identities.ts), '' for none. */
 export type Token = { k: TokenKind; id: string; as?: string; role?: MediaRole }
-/** Of photos and files: only those somebody is on, or only those they made; without: both. Other views leave it out. */
-export type MediaRole = 'on' | 'made'
+/** Of photos and files: only those somebody is on, or only those they made; without: both. Other views leave it out. Of an event `at`: the map shows only where it took place (eventSpots.ts). */
+export type MediaRole = 'on' | 'made' | 'at'

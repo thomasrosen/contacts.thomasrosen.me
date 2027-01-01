@@ -1,7 +1,7 @@
 ---
 about: What stands on the map: pictures of people, signs of places and organisations, small dots, groups and a radius.
 words: map, dot, pin, sign, group, stack, radius, home, colour, label
-see: places, map-move, map-sheets, labels, life-story
+see: places, events, map-move, map-sheets, labels, life-story
 ---
 # On the map
 
@@ -18,3 +18,5 @@ The map shows everything the app knows the location of: people, organisations, p
 - “Show” with the eye says what is shown, “View Options” whether it is a map or satellite
 
 Pale, dashed places are only roughly there. “Move” sets the exact spot.
+
+Tapping the small map of an event shows only its places, sub-events and photos on the big one. That is a filter: you remove it again in the search.

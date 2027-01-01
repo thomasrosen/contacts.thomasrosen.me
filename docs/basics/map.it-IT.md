@@ -1,7 +1,7 @@
 ---
 about: Cosa c’è sulla mappa: immagini di persone, segni di luoghi e organizzazioni, puntini, gruppi e un raggio.
 words: mappa, puntino, spillo, segno, gruppo, raggio, residenza, colore, categoria
-see: places, map-move, map-sheets, labels, life-story
+see: places, events, map-move, map-sheets, labels, life-story
 ---
 # Sulla mappa
 
@@ -18,3 +18,5 @@ La mappa mostra tutto ciò di cui l’app sa dove si trova: persone, organizzazi
 - “Mostra” con l’occhio decide cosa si vede, “Opzioni di visualizzazione” se è mappa o satellite
 
 I luoghi sbiaditi e tratteggiati sono lì solo all’incirca. “Sposta” fissa il punto esatto.
+
+Un tocco sulla mappa piccola di un evento mostra su quella grande solo i suoi luoghi, sottoeventi e foto. È un filtro: lo togli nella ricerca.
