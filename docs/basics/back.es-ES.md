@@ -11,6 +11,7 @@ Arriba a la izquierda hay dos botones para todo lo que se ve: la [vista](help:vi
 
 - Un clic va un paso atrás o adelante. Si hay sitio, junto a la flecha pone adónde lleva
 - Una pulsación larga o un clic derecho muestra todos los pasos, los últimos primero. Un clic en uno salta allí
+- Si no hay adónde volver, Atrás está pálido. Adelante solo aparece cuando lleva a algún sitio
 
 ## Conviene saber
 

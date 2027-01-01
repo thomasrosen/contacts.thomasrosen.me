@@ -11,6 +11,7 @@ En haut à gauche se trouvent deux boutons pour tout ce qui est visible : la [vu
 
 - Un clic va une étape en arrière ou en avant. S’il y a la place, la destination est écrite à côté de la flèche
 - Un appui long ou un clic droit affiche toutes les étapes, les dernières en premier. Un clic sur l’une d’elles y mène
+- S’il n’y a plus d’étape en arrière, Retour est pâle. Avancer n’est là que s’il mène quelque part
 
 ## Bon à savoir
 
