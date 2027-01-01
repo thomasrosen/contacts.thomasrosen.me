@@ -25,7 +25,7 @@ if (typeof window !== 'undefined') {
 }
 
 /** The menu may be gone before the press that closed it is over: then the rest of that hits nothing either. */
-function useUp() {
+function swallowRest() {
   const over = new AbortController(), on = { capture: true, signal: over.signal }
   const swallow = (e: MouseEvent) => {
     // a key that presses a button makes a click without a number
@@ -90,7 +90,7 @@ export function Curtain({ open, hole, style, ref, ...props }: ComponentProps<'di
       style={{ ...style, pointerEvents: ready ? 'auto' : 'none' }}
       onPointerDown={(e) => {
         e.stopPropagation()
-        useUp()
+        swallowRest()
       }}
       onContextMenu={(e) => {
         e.preventDefault()
