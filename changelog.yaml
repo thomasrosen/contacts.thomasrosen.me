@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.25.1
+  summary:
+    de-DE: "Das Raster beginnt jetzt als Liste, Kacheln sind die zweite Wahl."
+    en-GB: "The Grid now starts as a list, tiles are the second choice."
+    cs-CZ: "Mřížka teď začíná jako seznam, dlaždice jsou druhá volba."
+    es-ES: "La Cuadrícula ahora empieza como lista, los mosaicos son la segunda opción."
+    fr-FR: "La Grille commence maintenant en liste, les vignettes sont le second choix."
+    it-IT: "La Griglia ora inizia come elenco, i riquadri sono la seconda scelta."
+  changes:
+    - area: documents
+      text:
+        de-DE: "Zurück zu den Kacheln geht es unter „Darstellung“. Das Gerät merkt es sich."
+        en-GB: "“View Options” brings the tiles back. The device remembers it."
+        cs-CZ: "Dlaždice vrátíš v „Možnosti zobrazení“. Zařízení si to pamatuje."
+        es-ES: "Los mosaicos vuelven en “Visualización”. El dispositivo lo recuerda."
+        fr-FR: "Les vignettes reviennent sous « Options d’affichage ». L’appareil s’en souvient."
+        it-IT: "I riquadri tornano in “Opzioni di visualizzazione”. Il dispositivo lo ricorda."
+
 - version: 2.25.0
   summary:
     de-DE: "Ist das Raster nach Name sortiert, stehen rechts jetzt die Buchstaben zum Springen."
