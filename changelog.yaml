@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.26.0
+  summary:
+    de-DE: "Am Handy lässt sich eine geöffnete Seite jetzt bis ganz nach oben ziehen und nach unten wegwischen."
+    en-GB: "On a phone, an open page can now be pulled all the way up and swiped away downwards."
+    cs-CZ: "Na telefonu teď jde otevřenou stránku vytáhnout až úplně nahoru a dolů ji zavřít."
+    es-ES: "En el móvil, una página abierta ahora se puede subir del todo y cerrar deslizándola hacia abajo."
+    fr-FR: "Sur le téléphone, une page ouverte se tire maintenant jusqu’en haut et se ferme en glissant vers le bas."
+    it-IT: "Sul telefono una pagina aperta ora si può tirare fino in cima e chiudere scorrendo verso il basso."
+  changes:
+    - area: general
+      text:
+        de-DE: "Sie rastet an drei Stellen ein: Vollbild, knapp halb und nur der Titel. Von dort ganz nach unten gewischt ist sie geschlossen."
+        en-GB: "It rests in three places: full screen, just under half, and only the title. Swiped down from there, it is closed."
+        cs-CZ: "Zastaví se na třech místech: celá obrazovka, těsně pod polovinou a jen název. Přejetím odtud dolů se zavře."
+        es-ES: "Se para en tres sitios: pantalla completa, algo menos de la mitad y solo el título. Desde ahí, deslizándola hacia abajo, se cierra."
+        fr-FR: "Elle s’arrête à trois endroits : plein écran, un peu moins de la moitié, et le titre seul. De là, glissée vers le bas, elle se ferme."
+        it-IT: "Si ferma in tre punti: schermo intero, poco meno di metà e solo il titolo. Da lì, scorrendo verso il basso, si chiude."
+    - area: general
+      text:
+        de-DE: "Ist sie nicht ganz oben, zieht ein Wisch auf dem Inhalt sie erst hoch. So kommst du immer bis ans Ende."
+        en-GB: "When it is not all the way up, a swipe on its content pulls it up first. That way you always get to the end."
+        cs-CZ: "Když není úplně nahoře, přejetí po obsahu ji nejdřív vytáhne. Tak se vždy dostaneš až na konec."
+        es-ES: "Si no está arriba del todo, al deslizar sobre el contenido primero sube. Así siempre llegas al final."
+        fr-FR: "Si elle n’est pas tout en haut, glisser sur le contenu la fait d’abord monter. Tu arrives ainsi toujours à la fin."
+        it-IT: "Se non è tutta in alto, scorrendo sul contenuto prima sale. Così arrivi sempre alla fine."
+
 - version: 2.25.1
   summary:
     de-DE: "Das Raster beginnt jetzt als Liste, Kacheln sind die zweite Wahl."

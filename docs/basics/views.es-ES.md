@@ -13,7 +13,7 @@ Arriba están las vistas más importantes y, en el menú de al lado, todas. Las 
 | Cuadrícula | todo junto como lista o mosaicos, o agrupado por tipo, fecha o categoría | una vista previa a la derecha |
 | Grafo | quién está conectado con quién | una vista previa a la derecha |
 
-En el móvil todo se abre como página sobre la vista.
+En el móvil todo se abre como [página](help:phone-pages) sobre la vista.
 
 ## Conviene saber
 

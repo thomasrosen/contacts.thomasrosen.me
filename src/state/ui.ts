@@ -38,8 +38,10 @@ export type GraphCam = { x: number; y: number; k: number }
 export type TreeCam = { x: number; y: number; k: number; family: string }
 /** where the organisation chart was looked at, and which one */
 export type OrgCam = { x: number; y: number; k: number; chart: string }
-/** Phone: how far the sheet is pulled up. It never leaves by dragging, only by its X. */
+/** Phone: how far the sheet is pulled up: its title, a little less than half of the screen, or all of it. Below the title it is closed. */
 export type SheetSnap = 'peek' | 'half' | 'full'
+/** how much of the screen „half“ is */
+export const SHEET_HALF = 0.44
 
 /** One step of the big area, with everything needed to be there again. */
 export type Step = {

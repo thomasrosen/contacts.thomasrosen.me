@@ -13,7 +13,7 @@ En haut se trouvent les vues principales, toutes dans le menu à côté. Les tro
 | Grille | tout ensemble en liste ou vignettes, ou regroupé par type, date ou catégorie | un aperçu à droite |
 | Graphe | qui est relié à qui | un aperçu à droite |
 
-Sur le téléphone, tout s’ouvre comme une page au-dessus de la vue.
+Sur le téléphone, tout s’ouvre comme une [page](help:phone-pages) au-dessus de la vue.
 
 ## Bon à savoir
 
