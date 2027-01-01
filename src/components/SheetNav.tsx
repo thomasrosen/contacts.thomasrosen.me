@@ -1,7 +1,7 @@
 import { GlassButton } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Image, Languages, Lightbulb, MapPin, MapPinned, Plus, Users, X, CircleCheck } from '@/components/icons'
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { create } from 'zustand'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
@@ -80,8 +80,19 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
 function SelectionIcon({ s }: { s: Selection }) {
   const { doc } = useApp()
   if (s.kind === 'life') return <ThingAvatar thing={getThing(doc, s.id)} size={38} />
+  if (s.kind === 'pair') return <BothAvatars a={s.a} b={s.b} />
   if (s.kind === 'orgCategory') return <SelectionMark id={s.id} />
   return <RoundIcon icon={s.kind === 'event' ? CalendarDays : s.kind === 'photo' ? Image : s.kind === 'adr' || s.kind === 'area' ? MapPin : s.kind === 'places' ? MapPinned : s.kind === 'lang' ? Languages : s.kind === 'topic' ? Lightbulb : s.kind === 'task' ? CircleCheck : s.kind === 'help' ? CircleHelp : Users} />
+}
+/** The two of a connection in the room of one picture. The gap between them is cut out of the first, so it shows whatever they stand on. */
+function BothAvatars({ a, b }: { a: string; b: string }) {
+  const { doc } = useApp()
+  return (
+    <span className="relative size-[38px] shrink-0">
+      <span className="absolute top-0 left-0 flex mask-[radial-gradient(circle_at_26px_26px,transparent_13.5px,black_14px)]"><ThingAvatar thing={getThing(doc, a)} size={24} /></span>
+      <span className="absolute right-0 bottom-0 flex"><ThingAvatar thing={getThing(doc, b)} size={24} /></span>
+    </span>
+  )
 }
 const RoundIcon = ({ icon: Icon }: { icon: typeof Users }) => (
   <span className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
@@ -101,12 +112,13 @@ function StepFace({ s, title }: { s: Step; title: string }) {
   const open = openAt(s), id = open && (open.kind === 'things' ? (open.ids.length === 1 ? open.ids[0] : '') : ['place', 'event', 'topic', 'task', 'photo'].includes(open.kind) && 'id' in open ? open.id : '')
   const e = id ? entryOf(doc, id) : undefined, face = e && faceOf(doc, e), m = e && mediaOf(e.id)
   const words = face && m && isWords(m) ? readable(firstLines(beginning(textNow(m.id)?.parts ?? [], 2000), face.title).split('\n')[0]) : ''
-  const sub = e && face ? faceLine(e, face) || face.what : open ? (open.kind === 'things' ? open.ids.map((x) => displayName(getThing(doc, x))).join(', ') : '') : viewLine(doc, s, title)
+  const sub = e && face ? faceLine(e, face) || face.what : open ? (open.kind === 'things' ? open.ids.map((x) => displayName(getThing(doc, x))).join(', ') : open.kind === 'pair' ? tr('common.connection') : '') : viewLine(doc, s, title)
   return (
     <>
       {face?.icon ?? (open ? <SelectionIcon s={open} /> : <RoundIcon icon={viewOf(s).icon} />)}
       <span className="min-w-0 flex-1">
-        <span className="block truncate">{face?.title || title}</span>
+        {/* of two names the second would be cut off */}
+        <span className={cn('block', open?.kind === 'pair' ? 'wrap-anywhere' : 'truncate')}>{face?.title || title}</span>
         {words && <span className="block truncate text-sm">{words}</span>}
         {sub && <RowLine>{sub}</RowLine>}
       </span>
@@ -118,12 +130,8 @@ const LONG_PRESS_MS = 450
 
 type Entry = { step: Step; title: string }
 
-/**
- * Back or forward, like in Safari: a tap goes one step (animated), a long press (finger or mouse)
- * or a right click lists every step in that direction, nearest first, to jump to. `room`: how wide the
- * name of where it leads is, 0 for none, set as `look` says.
- */
-function StepButton({ dir, entries, onGo, room = 0, look = 0 }: { dir: 'back' | 'forward'; entries: Entry[]; onGo: (steps: number) => void; room?: number; look?: number }) {
+/** A button with a menu that a long press (finger or mouse) or a right click opens; what a tap does says `onTap`. */
+function usePressMenu(onTap: (open: boolean, setOpen: (open: boolean) => void) => void) {
   const [open, setOpen] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const longPressed = useRef(false)
@@ -131,46 +139,59 @@ function StepButton({ dir, entries, onGo, room = 0, look = 0 }: { dir: 'back' | 
     if (timer.current) clearTimeout(timer.current)
     timer.current = null
   }
+  const menu: ComponentProps<typeof DropdownMenu> = {
+    open,
+    onOpenChange: (o, d) => {
+      // the button itself does not toggle it: onTap says what a tap does
+      if (d.reason !== 'trigger-press') setOpen(o)
+    },
+  }
+  const button: ComponentProps<typeof DropdownMenuTrigger> = {
+    onPointerDown: (e) => {
+      if (e.button !== 0) return
+      longPressed.current = false
+      stop()
+      timer.current = setTimeout(() => {
+        longPressed.current = true
+        navigator.vibrate?.(10)
+        setOpen(true)
+      }, LONG_PRESS_MS)
+    },
+    onPointerUp: stop,
+    onPointerLeave: stop,
+    onPointerCancel: stop,
+    onContextMenu: (e) => {
+      e.preventDefault()
+      stop()
+      setOpen(true)
+    },
+    onClick: () => {
+      // letting go after a long press
+      if (longPressed.current) return void (longPressed.current = false)
+      onTap(open, setOpen)
+    },
+  }
+  return { menu, button }
+}
+
+/**
+ * Back or forward, like in Safari: a tap goes one step (animated), a long press (finger or mouse)
+ * or a right click lists every step in that direction, nearest first, to jump to. `room`: how wide the
+ * name of where it leads is, 0 for none, set as `look` says.
+ */
+function StepButton({ dir, entries, onGo, room = 0, look = 0 }: { dir: 'back' | 'forward'; entries: Entry[]; onGo: (steps: number) => void; room?: number; look?: number }) {
+  const { menu, button } = usePressMenu((open, setOpen) => (open ? setOpen(false) : onGo(1)))
   const next = entries[0], back = dir === 'back', word = back ? tr('sheetNav.back-to') : tr('sheetNav.forward-to')
   const label = next ? `${word} ${next.title}` : back ? tr('common.back') : tr('sheetNav.forward')
   return (
-    <DropdownMenu
-      open={open}
-      onOpenChange={(o, d) => {
-        // the button itself does not toggle the list: a tap goes a step, a long press opens it
-        if (d.reason === 'trigger-press') return
-        setOpen(o)
-      }}
-    >
+    <DropdownMenu {...menu}>
       <DropdownMenuTrigger
         render={<GlassButton />}
         className={cn('h-(--ctl) min-w-(--ctl) disabled:[&>svg]:opacity-35', next && room > 0 && 'pl-2', noCallout)}
         disabled={!next}
         title={label}
         aria-label={label}
-        onPointerDown={(e) => {
-          if (e.button !== 0) return
-          longPressed.current = false
-          stop()
-          timer.current = setTimeout(() => {
-            longPressed.current = true
-            navigator.vibrate?.(10)
-            setOpen(true)
-          }, LONG_PRESS_MS)
-        }}
-        onPointerUp={stop}
-        onPointerLeave={stop}
-        onPointerCancel={stop}
-        onContextMenu={(e) => {
-          e.preventDefault()
-          stop()
-          setOpen(true)
-        }}
-        onClick={() => {
-          if (longPressed.current) return void (longPressed.current = false)
-          if (open) setOpen(false)
-          else onGo(1)
-        }}
+        {...button}
       >
         {back ? <ChevronLeft className="size-6 shrink-0" /> : <ChevronRight className="size-6 shrink-0" />}
         {next && room > 0 && (
@@ -200,11 +221,12 @@ const StepItems = ({ word, entries, onGo }: { word: string; entries: Entry[]; on
   </>
 )
 
-/** Phone: on to something else, be it another view or a step forward. Always there, one tap opens it. */
+/** Phone: on to something else, be it another view or a step forward. Always there, a tap opens it and a long press too. */
 function OnwardMenu({ entries, onGo }: { entries: Entry[]; onGo: (steps: number) => void }) {
+  const { menu, button } = usePressMenu((open, setOpen) => setOpen(!open))
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<GlassButton />} className={cn('h-(--ctl)', noCallout)} style={{ width: ONWARD_WIDTH }} title={tr('views.switch-or-forward')} aria-label={tr('views.switch-or-forward')}>
+    <DropdownMenu {...menu}>
+      <DropdownMenuTrigger {...button} render={<GlassButton />} className={cn('h-(--ctl)', noCallout)} style={{ width: ONWARD_WIDTH }} title={tr('views.switch-or-forward')} aria-label={tr('views.switch-or-forward')}>
         {/* the signs have a lot of air around them: set as close as two letters, and seen in the middle */}
         <ChevronRight className="-mr-2.5 -ml-1 size-6 shrink-0" />
         <Plus className="size-5.5 shrink-0" />
@@ -253,8 +275,8 @@ export const STEPS_WIDTH = 104
 /** Phone: how wide the button of the menu beside it is, in px. */
 const ONWARD_WIDTH = 56
 
-/** How wide something would like to be: its words may be cut off right now. */
-const wants = (el: HTMLElement) => el.offsetWidth + Math.max(0, ...[...(el.matches('.truncate') ? [el] : []), ...el.querySelectorAll<HTMLElement>('.truncate, input')].map((x) => x.scrollWidth - x.clientWidth))
+/** How wide something would like to be: its words may be cut off right now, or wrapped (`data-wants` says how wide they are in one line). */
+const wants = (el: HTMLElement) => (Number(el.dataset.wants) || el.offsetWidth) + Math.max(0, ...[...(el.matches('.truncate') ? [el] : []), ...el.querySelectorAll<HTMLElement>('.truncate, input')].map((x) => x.scrollWidth - x.clientWidth))
 
 type Place = {
   level: number
@@ -423,6 +445,12 @@ export function closeSheet(swiped = false) {
   if (swiped && m && isDocument(m)) set({ history: history.filter((s) => s.kind !== 'photo') })
 }
 
+/** Two names in the header of the panel: one line if they are short, else smaller in up to three, which are as high as the buttons beside them. */
+function PairTitle({ title, className }: { title: string; className: string }) {
+  const width = Math.ceil(textWidth(title, `600 18px ${FONT_FAMILY}`)) + 9
+  return <span data-wants={width} className={cn('min-w-0 px-1 font-semibold', width < 150 ? 'truncate text-lg' : cn('line-clamp-3 text-balance wrap-anywhere', width < 300 ? 'text-sm leading-tight' : 'text-xs leading-tight'), className)}>{title}</span>
+}
+
 /** Top of the panel: close, the title of what is open, big and edit (right). Sized like the list's header. Phone: pulled all the way up, the way back floats at the left of it; it is swiped away. */
 export function SheetHeader({ className }: { className?: string }) {
   const { doc, selection, history, compact, sheetSnap } = useApp()
@@ -449,7 +477,7 @@ export function SheetHeader({ className }: { className?: string }) {
           <WindowDots onClose={() => closeSheet()} onExpand={!mirrors && isPage(selection) ? swap : undefined} />
         </>
       )}
-      <span className={cn('min-w-0 truncate px-1 text-lg font-semibold', left ? 'flex-1' : 'text-center')}>{selectionTitle(doc, selection)}</span>
+      {selection.kind === 'pair' ? <PairTitle title={selectionTitle(doc, selection)} className={left ? 'flex-1' : 'text-center'} /> : <span className={cn('min-w-0 truncate px-1 text-lg font-semibold', left ? 'flex-1' : 'text-center')}>{selectionTitle(doc, selection)}</span>}
       <span className="flex gap-2 justify-self-end">
         {/* a connection is only ever edited */}
         {selection.kind === 'pair' && (
