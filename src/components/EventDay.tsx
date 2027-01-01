@@ -5,12 +5,13 @@ import { eventPlace, eventsOnDay, splitWhen, type EventInfo } from '@/model/even
 import { CalendarContext, type CalendarState } from './calendar/calendar-context'
 import { DayExcerpt } from './calendar/day-excerpt'
 import { I18nContext } from './calendar/lib/i18n'
+import { hasNeighbours } from './calendar/lib/layout'
 import { nowMinutes } from './calendar/lib/time'
 import { CALENDAR_TEXTS } from './calendarTexts'
 import { occurrenceOf } from './eventOccurrence'
 import { Group } from './Grouped'
 
-/** The hours around an event with what else takes place then. A tap on another one opens it. */
+/** The hours around an event with what else takes place then; nothing without anything else. A tap on another one opens it. */
 export function EventDay({ event }: { event: EventInfo }) {
   const { doc, select } = useApp()
   const [now] = useState(nowMinutes)
@@ -23,8 +24,8 @@ export function EventDay({ event }: { event: EventInfo }) {
     return { index: { days: () => list }, sources: [], now, selected: event.id, open: (o) => o.key !== event.id && select({ kind: 'event', id: o.key }) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [known, now, event.id, select])
-  const o = time && state.index.days(0).find((x) => x.key === event.id)
-  if (!o) return null
+  const list = state.index.days(0), o = list.find((x) => x.key === event.id)
+  if (!o || !hasNeighbours(o, list)) return null
   return (
     <Group title={tr('eventDay.title')}>
       <I18nContext value={CALENDAR_TEXTS}>

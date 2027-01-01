@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layoutBars, layoutDay, packLanes } from '@/components/calendar/lib/layout'
+import { hasNeighbours, layoutBars, layoutDay, packLanes } from '@/components/calendar/lib/layout'
 import { buildRule, expand, nextDates, OccurrenceIndex, parseRule } from '@/components/calendar/lib/recurrence'
 import { dayFrom, isoDay, minutesFrom, monthStart, partialRange, weekNumber, weekStart } from '@/components/calendar/lib/time'
 import type { CalendarEvent } from '@/components/calendar/lib/types'
@@ -51,6 +51,19 @@ describe('Anordnung', () => {
     }
     const [b, c] = ['b', 'c'].map((id) => placed.find((p) => p.o.event.id === id)!)
     expect([b.left, b.inset]).not.toEqual([c.left, c.inset])
+  })
+  it('um einen Termin ist nur etwas los, wenn in seinen Stunden etwas anderes steht', () => {
+    const around = (start: string, end: string, ...others: CalendarEvent[]) => {
+      const list = all([event('a', start, end), ...others], '2026-05-01', '2026-06-01')
+      return hasNeighbours(list.find((o) => o.event.id === 'a')!, list)
+    }
+    const dinner = ['2026-05-04T18:00', '2026-05-04T20:00'] as const, trip = ['2026-05-04T16:15', '2026-05-07T17:15'] as const
+    expect(around(...dinner)).toBe(false)
+    expect(around(...trip)).toBe(false)
+    expect(around(...dinner, event('b', '2026-05-04T08:00', '2026-05-04T09:00'))).toBe(false)
+    expect(around(...dinner, event('b', ...trip))).toBe(false)
+    expect(around(...dinner, event('b', '2026-05-04T20:30', '2026-05-04T22:00'))).toBe(true)
+    expect(around(...trip, event('b', ...dinner))).toBe(true)
   })
   it('Balken über mehrere Tage liegen nie aufeinander', () => {
     const bars = layoutBars(all([event('a', '2026-05-04', '2026-05-06'), event('b', '2026-05-05', '2026-05-07'), event('c', '2026-05-07', '2026-05-08'), event('d', '2026-05-01', '2026-05-20')], '2026-05-01', '2026-06-01'), day, day + 6)

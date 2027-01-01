@@ -1,4 +1,4 @@
-import { DAY, dayOf } from './time'
+import { DAY, dayOf, HOUR } from './time'
 import type { Occurrence } from './types'
 
 // ---------------------------------------------------------------- the hours of a day
@@ -95,6 +95,25 @@ function widest(there: Placed[]) {
   // … or on one of them, up to the next edge
   for (const q of taken) offer({ left: q.left, inset: Math.max(...there.filter((x) => x.left === q.left).map((x) => x.inset)) + 1, right: edges.find((x) => x > q.left + 0.01) ?? 1 })
   return best
+}
+
+// ---------------------------------------------------------------- the hours around an event
+
+/** Height of an hour there, in px. */
+export const EXCERPT_HOUR = 44
+
+/** An hour before and after it, never more than eight hours in all. */
+export function hoursAround(o: Occurrence) {
+  const midnight = dayOf(o.start) * DAY
+  const from = Math.max(0, Math.floor((o.start - o.fuzzyStart.before - midnight) / HOUR) - 1)
+  const to = Math.min(24, Math.max(from + 4, Math.min(from + 8, Math.ceil((o.end + o.fuzzyEnd.after - midnight) / HOUR) + 1)))
+  return { from, to }
+}
+
+/** Whether anything else stands in the hours around it. Bars don't: they are not drawn among the hours. */
+export function hasNeighbours(o: Occurrence, list: Occurrence[]) {
+  const { from, to } = hoursAround(o)
+  return layoutDay(list, dayOf(o.start), EXCERPT_HOUR).some((p) => p.o.key !== o.key && p.bottom > from * HOUR && p.top < to * HOUR)
 }
 
 // ---------------------------------------------------------------- bars over several days
