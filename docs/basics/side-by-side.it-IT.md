@@ -5,21 +5,22 @@ see: views, back, phone-pages
 ---
 # Grande e piccola affiancate
 
-Sul computer vedi al massimo due cose alla volta: una grande, l’altra piccola su una scheda sopra. Ogni [vista](help:views) e ogni pagina può essere grande o piccola.
+Sul computer vedi al massimo due cose alla volta: una grande, l’altra piccola su una scheda sopra. La scheda piccola mostra una pagina o una [vista](help:views).
 
 ## I punti
 
 La scheda piccola ha in alto a sinistra due punti, come una finestra sul Mac. Con il mouse sopra crescono e mostrano i loro segni.
 
 - Il rosso chiude la scheda piccola, anche Esc
-- Il verde la ingrandisce. Ciò che era grande diventa piccolo dall’altro lato
+- Il verde la ingrandisce. Ciò che era grande diventa piccolo dall’altro lato, a meno che esista solo in grande
 
 ## Cosa si apre dove
 
-- Una persona, un evento o un luogo si apre prima in piccolo a destra
+- Il nuovo si apre prima in piccolo a destra, e da dove vieni resta in grande accanto
 - Se è già aperto qualcosa dello stesso tipo, si apre lì. Un clic in un elenco piccolo cambia la pagina grande
-- La Mappa e le altre viste si aprono in grande, e da dove vieni resta in piccolo a sinistra
-- Il nuovo arriva da destra. Ciò che non ha più posto esce a sinistra, [Indietro](help:back) lo riporta
+- La mappa, il grafo, gli alberi genealogici e gli organigrammi esistono solo in grande. Da dove vieni resta allora in piccolo a sinistra
+- Se la mappa è già aperta, si sposta dove vuoi andare
+- Ciò che non ha più posto esce a sinistra, [Indietro](help:back) lo riporta
 
 ## Cosa non si può fare
 

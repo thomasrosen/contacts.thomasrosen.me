@@ -18,8 +18,15 @@ const other = (s: Side): Side => (s === 'left' ? 'right' : 'left')
 export const pageOf = (p: Pane | null) => (p && 'page' in p ? p.page : null)
 export const viewOf = (p: Pane | null) => (p && 'view' in p ? p.view : null)
 
+/** Views drawn on a big plane that is moved and zoomed: they need the room, there is no small one of them. */
+const DRAWINGS: MainView[] = ['graph', 'map', 'tree', 'orgs']
+export const isDrawing = (v: MainView) => DRAWINGS.includes(v)
+/** What moves from being big to the small card; what there is only big drops out. */
+const asSmall = (p: Pane | null) => (p && 'view' in p && isDrawing(p.view) ? null : p)
+const arrange = (big: Pane, small: Pane | null, side: Side): Panes => ({ big, small: asSmall(small), side: asSmall(small) ? side : 'right' })
+
 /** The small one becomes the big one and the other way round: each goes on in its direction. */
-export const swapped = (p: Panes): Panes => (p.small ? { big: p.small, small: p.big, side: other(p.side) } : p)
+export const swapped = (p: Panes): Panes => (p.small ? arrange(p.small, p.big, other(p.side)) : p)
 
 export type Rules = {
   /** the same thing (selectionKey) */
@@ -36,7 +43,7 @@ export function openPage(p: Panes, page: Selection, from: From, rules: Rules, bi
   if (big && rules.canBeBig(page)) {
     if (here === 'big') return put('big')
     if (here === 'small') return swapped(put('small'))
-    return { big: { page }, small: p[from ?? 'big'] ?? p.big, side: 'left' }
+    return arrange({ page }, p[from ?? 'big'] ?? p.big, 'left')
   }
   if (here) return put(here)
   const order = from === 'big' ? (['big', 'small'] as const) : (['small', 'big'] as const)
@@ -48,10 +55,15 @@ export function openPage(p: Panes, page: Selection, from: From, rules: Rules, bi
   return { big: p.big, small: { page }, side: 'right' }
 }
 
-/** A view is opened from something (the map from an address): it stays where it is if it can be seen, else it comes in big, and where it was asked for stands small next to it. */
-export function openView(p: Panes, view: MainView, from: From): Panes {
+/**
+ * A view is opened from something (the photos of a person): it stays where it is if it can be seen, else it comes in
+ * small at the right, and where it was asked for is big next to it. A drawing (the map from an address) comes in big.
+ */
+export function openView(p: Panes, view: MainView, from: From, rules: Pick<Rules, 'canBeBig'>): Panes {
   if (viewOf(p.big) === view || viewOf(p.small) === view) return p
-  return { big: { view }, small: p[from ?? (pageOf(p.small) ? 'small' : 'big')] ?? p.big, side: 'left' }
+  const asked = p[from ?? (pageOf(p.small) ? 'small' : 'big')] ?? p.big, page = pageOf(asked)
+  if (isDrawing(view)) return arrange({ view }, asked, 'left')
+  return { big: page && !rules.canBeBig(page) ? p.big : asked, small: { view }, side: 'right' }
 }
 
 /** A view is chosen in the menu of them: it is the big one. `keeps`: what is open stays next to it. */

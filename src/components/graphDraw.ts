@@ -9,7 +9,6 @@ import { markOf, readMark } from '@/model/mark'
 import { POINT } from '@/model/sign'
 import { drawMark, drawPath } from './markDraw'
 import { drawSign, pictureOf } from './signDraw'
-import { growth } from '@/lib/paneRoom'
 import { docKind, hasPreview, type DocKind, type Media } from '@/model/media'
 import { cachedMediaSrc, mediaSrc } from '@/model/mediaPictures'
 import { fitView } from './graphLayout'
@@ -722,8 +721,6 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
     kick.current()
   })
   const ro = new ResizeObserver(([e]) => {
-    const k = growth(st.size.w, e.contentRect.width)
-    if (st.fitted && k !== 1) st.view = { x: st.view.x * k, y: st.view.y * k, k: st.view.k * k }
     st.size = { w: e.contentRect.width, h: e.contentRect.height }
     if (!st.fitted && st.nodes.size && st.size.w >= 50) {
       st.fitted = true

@@ -125,18 +125,27 @@ test('Was nichts anderes zeigt, ist kein Schritt: bearbeiten, und was man über 
 })
 
 test('Groß und klein getauscht ist ein Schritt, das Kleine geschlossen auch', () => {
-  ui().go({ view: 'graph' })
+  ui().go({ view: 'photos' })
   ui().open(thing('anna'))
   ui().swap()
-  expect(ui()).toMatchObject({ page: thing('anna'), mini: 'graph', side: 'left', history: [] })
+  expect(ui()).toMatchObject({ page: thing('anna'), mini: 'photos', side: 'left', history: [] })
   ui().closeSmall()
   expect(ui()).toMatchObject({ page: thing('anna'), mini: null })
   ui().goBack()
-  expect(ui()).toMatchObject({ page: thing('anna'), mini: 'graph', side: 'left' })
+  expect(ui()).toMatchObject({ page: thing('anna'), mini: 'photos', side: 'left' })
   ui().goBack()
   expect(ui()).toMatchObject({ page: null, mini: null, side: 'right', history: [thing('anna')] })
   ui().goForward()
-  expect(ui().mini).toBe('graph')
+  expect(ui().mini).toBe('photos')
+})
+
+test('Von einem Graphen gibt es nichts Kleines: Was groß wird, steht allein, und zurück ist er wieder da', () => {
+  ui().go({ view: 'graph' })
+  ui().open(thing('anna'))
+  ui().swap()
+  expect(ui()).toMatchObject({ page: thing('anna'), mini: null, history: [] })
+  ui().goBack()
+  expect(ui()).toMatchObject({ mainView: 'graph', page: null, history: [thing('anna')] })
 })
 
 test('Klein etwas auf und wieder zu: der Filter bleibt, wie er inzwischen ist', () => {

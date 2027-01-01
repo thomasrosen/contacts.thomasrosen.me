@@ -38,13 +38,27 @@ it('what does not fit comes in at the right and pushes the left one out', () => 
   expect(openPage({ big: anna, small: list, side: 'left' }, { kind: 'pair', a: 'a', b: 'b' }, 'small', rules).small).toEqual({ page: { kind: 'pair', a: 'a', b: 'b' } })
 })
 
-it('a map opens big, next to where it was asked for, and is used again while it can be seen', () => {
-  const p = openView({ big: list, small: anna, side: 'right' }, 'map', 'small')
-  expect(p).toEqual({ big: map, small: anna, side: 'left' })
-  expect(openView(p, 'map', 'small')).toBe(p)
+it('a view opens small, next to where it was asked for, and is used again while it can be seen', () => {
+  const photos: Pane = { view: 'photos' }
+  const p = openView({ big: list, small: anna, side: 'right' }, 'photos', 'small', rules)
+  expect(p).toEqual({ big: anna, small: photos, side: 'right' })
+  expect(openView(p, 'photos', 'big', rules)).toBe(p)
   const turned = swapped(p)
-  expect(turned).toEqual({ big: anna, small: map, side: 'right' })
-  expect(openView(turned, 'map', 'big')).toBe(turned)
+  expect(turned).toEqual({ big: photos, small: anna, side: 'left' })
+  expect(openView(turned, 'photos', 'small', rules)).toBe(turned)
+  expect(openView({ big: anna, small: list, side: 'left' }, 'photos', 'big', rules)).toEqual({ big: anna, small: photos, side: 'right' })
+  // what is only ever small leaves the big one where it is
+  expect(openView({ big: list, small: { page: { kind: 'pair', a: 'a', b: 'b' } }, side: 'right' }, 'photos', 'small', rules)).toEqual({ big: list, small: photos, side: 'right' })
+})
+
+it('map, graph, family tree and org chart are only ever big', () => {
+  const p = openView({ big: list, small: anna, side: 'right' }, 'map', 'small', rules)
+  expect(p).toEqual({ big: map, small: anna, side: 'left' })
+  expect(openView(p, 'map', 'small', rules)).toBe(p)
+  expect(swapped(p)).toEqual({ big: anna, small: null, side: 'right' })
+  expect(openPage(alone(map), person('anna'), 'big', rules, true)).toEqual({ big: anna, small: null, side: 'right' })
+  expect(openView(p, 'tree', 'small', rules)).toEqual({ big: { view: 'tree' }, small: anna, side: 'left' })
+  expect(openView(alone(map), 'photos', 'big', rules)).toEqual({ big: map, small: { view: 'photos' }, side: 'right' })
 })
 
 it('a view from the menu is the big one', () => {

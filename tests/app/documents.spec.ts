@@ -80,12 +80,12 @@ test('Das Adressbuch zeigt alles, was die Suche findet; ein Klick öffnet es dan
     await page.keyboard.press('Escape')
   }
   await page.getByRole('button', { name: `Firma ${family}` }).click()
-  await expect(page.locator('aside').last().getByText(`Firma ${family}`).first()).toBeVisible()
+  await expect(page.locator('[data-role=small]').getByText(`Firma ${family}`).first()).toBeVisible()
   await layout('Kacheln')
 
   // beside the grid, which stays
   await page.getByRole('button', { name: `Feier ${family}` }).click()
-  const panel = page.locator('aside').last()
+  const panel = page.locator('[data-role=small]')
   await expect(panel.getByText(`Feier ${family}`).first()).toBeVisible()
   await page.getByText(name, { exact: true }).first().click()
   await expect(panel.getByText(name).first()).toBeVisible()

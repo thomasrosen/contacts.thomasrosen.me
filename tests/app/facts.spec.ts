@@ -70,7 +70,7 @@ test('Beim Bearbeiten bleibt der Satz an derselben Stelle', async ({ page }) => 
   expect(await line.evaluate((el) => el.getBoundingClientRect().height)).toBe(height)
 })
 
-test('Auf einer Seite stehen die wichtigsten Fakten, die Liste zeigt alle in derselben Reihenfolge', async ({ page }) => {
+test('Auf einer Seite stehen die wichtigsten Fakten, die Liste zeigt alle in derselben Reihenfolge', async ({ page, isMobile }) => {
   // at the top of the list: with everybody the other tests made, it doesn't draw the ones further down
   const me = await newPerson('Mira'), aaron = await newPerson('Aaron')
   const d = await device(), mark = newName()
@@ -94,8 +94,10 @@ test('Auf einer Seite stehen die wichtigsten Fakten, die Liste zeigt alle in der
   await expect(rows).toHaveCount(6)
 
   await page.getByRole('button', { name: 'Alle 8 zeigen' }).click()
-  await expect(rows).toHaveCount(8)
-  const all = await rows.allInnerTexts()
+  // on a computer they stand small next to the person
+  const list = page.locator(isMobile ? '[data-role=big]' : '[data-role=small]').locator(rows)
+  await expect(list).toHaveCount(8)
+  const all = await list.allInnerTexts()
   expect(all.filter((x) => first.includes(x))).toEqual(first)
 })
 

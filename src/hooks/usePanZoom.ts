@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { personMenuBusy } from '@/components/PersonActions'
 import { useAllPicks } from '@/components/picks'
 import { useApp } from '@/context'
-import { growth, paneRoom } from '@/lib/paneRoom'
+import { paneRoom } from '@/lib/paneRoom'
 import { SHEET_HALF } from '@/state/ui'
 
 /*
@@ -36,8 +36,15 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
   const ref = useRef<HTMLDivElement>(null)
   useAllPicks(ref, () => [...ref.current!.querySelectorAll<HTMLElement>('[data-person]')].flatMap((p) => p.dataset.person || []))
   const [size, setSize] = useState({ w: 0, h: 0 })
-  const narrow = useRef(compact)
-  narrow.current = compact
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }))
+    ro.observe(el)
+    setSize({ w: el.clientWidth, h: el.clientHeight })
+    return () => ro.disconnect()
+  }, [])
+
   const [cam, setCamState] = useState<Cam>(() => initial ?? { x: 0, y: 0, k: 1 })
   const camRef = useRef(cam)
   const [animate, setAnimate] = useState(false)
@@ -57,22 +64,6 @@ export function usePanZoom(initial: Cam | null, onChange: (c: Cam) => void) {
     },
     [onChange, stopGlide],
   )
-
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    let was = { w: el.clientWidth, h: el.clientHeight }
-    const ro = new ResizeObserver(() => {
-      const now = { w: el.clientWidth, h: el.clientHeight }, c = camRef.current, k = clampK(c.k * growth(was.w, now.w))
-      // what is in the middle stays there
-      if (was.w > 50 && now.w !== was.w && !narrow.current) setCam({ k, x: now.w / 2 - ((was.w / 2 - c.x) * k) / c.k, y: now.h / 2 - ((was.h / 2 - c.y) * k) / c.k })
-      was = now
-      setSize(now)
-    })
-    ro.observe(el)
-    setSize(was)
-    return () => ro.disconnect()
-  }, [setCam])
 
   /** The part of the screen that isn't covered by toolbar, editor card or sheet. */
   const view = () => {

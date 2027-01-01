@@ -35,7 +35,7 @@ import { onMapCamera, onMapFit, onPlacing, takeMapCamera } from './mapCamera'
 import { openLife, selectionKey, SHEET_HALF, useUi, type SheetLies } from '@/state/ui'
 import { lifeTarget } from './lifeTarget'
 import { Controls, floatPill, toolbarRight } from './MainViewSwitch'
-import { growth, paneRoom } from '@/lib/paneRoom'
+import { paneRoom } from '@/lib/paneRoom'
 import { cn } from '@/lib/utils'
 import { Choosing } from './Choosing'
 import { PersonContextMenu, pointOf } from './PersonActions'
@@ -324,13 +324,7 @@ export default function WorldMap() {
     map.on('rotate', onTurn)
     const offGestures = mapGestures(map, containerRef.current!, desktop)
 
-    let wide = containerRef.current!.clientWidth
-    const ro = new ResizeObserver(([e]) => {
-      const k = growth(wide, e.contentRect.width)
-      wide = e.contentRect.width
-      map.resize()
-      if (k !== 1 && !map.isMoving()) map.jumpTo({ zoom: map.getZoom() + Math.log2(k) })
-    })
+    const ro = new ResizeObserver(() => map.resize())
     ro.observe(containerRef.current!)
     // dev only: lets screenshots/tests reach the map
     if (import.meta.env.DEV) (window as unknown as { __map: MLMap }).__map = map

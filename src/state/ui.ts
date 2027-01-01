@@ -15,7 +15,7 @@ import type { SourceSpot } from '@/model/sources'
 import type { ListKind } from '@/model/specialDays'
 import { isType, KIND } from '@/model/schema'
 import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
-import { chooseView, openPage, openView, swapped, type From, type Pane, type Panes, type Side } from './panes'
+import { chooseView, isDrawing, openPage, openView, swapped, type From, type Pane, type Panes, type Side } from './panes'
 
 /*
  * Where the app is (not what is in it): which view is open and the page in it, the panel next to it, the
@@ -77,8 +77,7 @@ export type CalendarSpan = 'year' | 'month' | 'week' | 'day'
 export type CalendarPlace = { mode: CalendarMode; day: string; span: CalendarSpan }
 
 /** Views where something is drawn: what is opened there stands next to it. */
-const DRAWINGS: MainView[] = ['graph', 'map', 'tree', 'orgs']
-export const isDrawing = (v: MainView) => DRAWINGS.includes(v)
+export { isDrawing }
 /** Views that stay as they are while something is open: it stands in the panel next to them. The drawings, the grid of everything, and the tasks. */
 export const opensBeside = (v: MainView) => isDrawing(v) || v === 'contacts' || v === 'tasks'
 /** What can be a page of its own; everything else is only edited in the panel. */
@@ -501,7 +500,9 @@ export const useUi = create<UiState>()(
       go: (to) => {
         const u = get(), view = to.view ?? u.mainView
         if (wide() && to.page === undefined && !to.panel) {
-          const p = panesOf(u), now = from && !u.openPhoto ? openView(p, view, from) : chooseView(p, view, opensBeside(view))
+          const p = panesOf(u), asked = from && p[from], seen = [p.big, p.small].some((x) => x && 'view' in x && x.view === view)
+          // the views share one search: next to another view it would be narrowed down by what was only meant for this one
+          const now = asked && !u.openPhoto && (seen || !to.filter || 'page' in asked) ? openView(p, view, from, rules) : chooseView(p, view, opensBeside(view))
           const next: Step = { ...stepOf(u), photo: undefined, photoList: null, ...arranged(now, u), photoPage: to.photoPage ?? u.photoPage, photoScroll: to.photoPage ? 0 : u.photoScroll, calendar: to.calendar ?? u.calendar, filter: to.filter ?? u.filter, narrowed: !!to.filter }
           return set(onTo(u, next, !!to.filter))
         }

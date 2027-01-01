@@ -29,12 +29,12 @@
         it-IT: "La vista piccola ha un punto rosso e uno verde, come una finestra sul Mac: il rosso la chiude, il verde la ingrandisce."
     - area: general
       text:
-        de-DE: "Jede Ansicht kann klein sein: Karte, Graph, Liste, Kalender und alle anderen."
-        en-GB: "Every view can be small: map, graph, list, calendar and all others."
-        cs-CZ: "Malé může být každé zobrazení: mapa, graf, seznam, kalendář i všechna ostatní."
-        es-ES: "Cualquier vista puede ser pequeña: mapa, grafo, lista, calendario y todas las demás."
-        fr-FR: "Chaque vue peut être petite : carte, graphe, liste, calendrier et toutes les autres."
-        it-IT: "Ogni vista può essere piccola: mappa, grafo, elenco, calendario e tutte le altre."
+        de-DE: "Listen, Fotos, Kalender und andere Ansichten können auch klein sein. Karte, Graph, Stammbaum und Organigramm gibt es nur groß."
+        en-GB: "Lists, photos, the calendar and other views can be small, too. Map, graph, family tree and org chart only exist large."
+        cs-CZ: "Malé mohou být i seznamy, fotky, kalendář a další zobrazení. Mapa, graf, rodokmen a organigram existují jen velké."
+        es-ES: "Las listas, las fotos, el calendario y otras vistas también pueden ser pequeñas. El mapa, el grafo, el árbol genealógico y el organigrama solo existen en grande."
+        fr-FR: "Les listes, les photos, le calendrier et d’autres vues peuvent aussi être petits. La carte, le graphe, l’arbre généalogique et l’organigramme n’existent qu’en grand."
+        it-IT: "Anche elenchi, foto, calendario e altre viste possono essere piccoli. Mappa, grafo, albero genealogico e organigramma esistono solo in grande."
     - area: general
       text:
         de-DE: "Öffnest du die Karte von einer Person aus, bleibt die Person klein daneben stehen."

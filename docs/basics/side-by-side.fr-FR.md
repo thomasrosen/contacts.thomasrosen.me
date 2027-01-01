@@ -5,21 +5,22 @@ see: views, back, phone-pages
 ---
 # Grande et petite côte à côte
 
-Sur ordinateur, tu vois au plus deux choses à la fois : une grande, l’autre petite sur une carte au-dessus. Chaque [vue](help:views) et chaque page peut être grande ou petite.
+Sur ordinateur, tu vois au plus deux choses à la fois : une grande, l’autre petite sur une carte au-dessus. La petite carte montre une page ou une [vue](help:views).
 
 ## Les points
 
 La petite carte a deux points en haut à gauche, comme une fenêtre sur Mac. Sous la souris, ils grandissent et montrent leurs signes.
 
 - Le rouge ferme la petite carte, Échap aussi
-- Le vert l’agrandit. Ce qui était grand devient petit de l’autre côté
+- Le vert l’agrandit. Ce qui était grand devient petit de l’autre côté, sauf s’il n’existe qu’en grand
 
 ## Ce qui s’ouvre où
 
-- Une personne, un évènement ou un lieu s’ouvre d’abord en petit à droite
+- Le nouveau s’ouvre d’abord en petit à droite, et l’endroit d’où tu viens reste en grand à côté
 - Si quelque chose du même genre est déjà ouvert, il s’ouvre là. Un clic dans une petite liste change la grande page
-- La Carte et les autres vues s’ouvrent en grand, et l’endroit d’où tu viens reste en petit à gauche
-- Le nouveau arrive de la droite. Ce qui n’a plus de place sort à gauche, [Retour](help:back) le ramène
+- La carte du monde, le graphe, les arbres généalogiques et les organigrammes n’existent qu’en grand. L’endroit d’où tu viens reste alors en petit à gauche
+- Si la carte du monde est déjà ouverte, elle va là où tu veux aller
+- Ce qui n’a plus de place sort à gauche, [Retour](help:back) le ramène
 
 ## Ce qui n’est pas possible
 
