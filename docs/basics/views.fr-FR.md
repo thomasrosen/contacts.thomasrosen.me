@@ -5,7 +5,7 @@ see: search, documents, stacks, graph, select
 ---
 # Vues
 
-En haut se trouvent les vues les plus importantes, toutes dans le menu à côté. Les trois premières montrent tout, chacune à sa façon : personnes, organisations, lieux, événements, faits, choses et sujets, recettes, notes et fichiers.
+En haut se trouvent les vues les plus importantes, toutes dans le menu à côté. Les trois premières montrent tout, chacune à sa façon : personnes, organisations, lieux, événements, [tâches](help:tasks), faits, choses et sujets, recettes, notes et fichiers.
 
 | Vue | Montre | Un clic ouvre |
 | --- | --- | --- |

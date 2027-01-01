@@ -10,7 +10,7 @@ Claude a další programy, které rozumí MCP, mohou v adresáři hledat a dopl�
 
 ## Co může
 
-Skoro všechno, co jde v aplikaci ručně: hledat, přidávat a měnit osoby, vazby, události, místa a fakta, přidávat soubory do 5 MB, psát přepisy a poznámky, uvádět zdroje, slučovat duplicity. Až 10 kroků najednou.
+Skoro všechno, co jde v aplikaci ručně: hledat, přidávat a měnit osoby, vazby, události, úkoly, místa a fakta, přidávat soubory do 5 MB, psát přepisy a poznámky, uvádět zdroje, slučovat duplicity. Až 10 kroků najednou.
 
 V této nápovědě si může přečíst, jak něco funguje.
 

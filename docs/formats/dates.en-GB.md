@@ -22,7 +22,7 @@ So “over some time before today” is to = this year with ≈ −.
 | `2023-10` | in October 2023 |
 | `2023-10-04` | on 4 October 2023 |
 | `--10-04` | every year on 4 October, year unknown |
-| `2023-10-04T21:00` | with a time, only for events |
+| `2023-10-04T21:00` | with a time, only for events and when tasks are due |
 
 For “≈”: `+2` up to 2 years later, `-5` up to 5 years earlier, `+2/-5` both. Months with `m` (`+3m`), days with `d`, hours with `h`.
 

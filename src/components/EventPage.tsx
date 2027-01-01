@@ -38,6 +38,7 @@ import { DocumentsGroup } from './doc/DocumentsGroup'
 import { showPhoto } from './photo/open'
 import { PhotoRows } from './photo/PhotoRows'
 import { ThingAvatar } from './ThingAvatar'
+import { TasksGroup } from './tasks/TasksGroup'
 import { UsageFooter } from './Usage'
 
 const JourneyMap = lazy(() => import('./JourneyMap'))
@@ -167,6 +168,7 @@ export function EventPage({ id }: { id: string }) {
               </ListRow>
             </Group>
           )}
+          <TasksGroup event={event} />
           <Notes thing={t} placeholder={NOTE} />
           {journey.by.length > 1 && (
             <div className="mx-3 mb-4 flex flex-wrap gap-2">

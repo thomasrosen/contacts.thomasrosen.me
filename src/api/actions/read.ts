@@ -30,11 +30,12 @@ import { spare } from '../../model/copies'
 import { partTitle } from '../../model/placeLevels'
 import { keptPlace, type KnownPart } from '../../model/placeParts'
 import { endsOf, openItems, pastItems, SORTS, tidyBook, tidyFiles } from '../../model/inbox'
+import { byDue, liveTasks, tasksOfEvent, tasksOfPerson } from '../../model/tasks'
 import { fold } from '../../model/text'
 import { relevantPeople, togetherText } from '../../model/together'
 import { exportVCards } from '../../model/vcard'
 import { decode } from '../../model/writtenText'
-import { everything, event, fact, field, filled, iso, KINDS, link, looks, medium, nameOf, ref, refs } from '../describe'
+import { everything, event, fact, field, filled, iso, KINDS, link, looks, medium, nameOf, ref, refs, task } from '../describe'
 import { AREAS, areaOfKind, areaOfMedia, type Permission } from '../permissions'
 import { action, areaOf, bad, media, mediaName, need, sees, thing, WithPicture, type Context } from '../run'
 import { id, list, maybe, object, oneOf, text, whole, yes } from '../schema'
@@ -79,7 +80,7 @@ export const reading = [
   action({
     name: 'search',
     title: 'api.search',
-    about: 'Finds people, organisations, events, places, facts and things by name, phone number, email, address, note or any other text, also through what they are connected with; tolerates typing mistakes. Best matches first ("match", 0 to 1). Also understands sentences like "people in Berlin", "events with Anna in summer 2024", "people who have their birthday in May" in German and English, and conditions like kind:person in:"Berlin"|"Hamburg" date:2020..2023 -label:"Friends". Always search before creating somebody, so that nobody ends up in the address book twice. Photos and files: list_media.',
+    about: 'Finds people, organisations, events, tasks, places, facts and things by name, phone number, email, address, note or any other text, also through what they are connected with; tolerates typing mistakes. Best matches first ("match", 0 to 1). Also understands sentences like "people in Berlin", "events with Anna in summer 2024", "people who have their birthday in May" in German and English, and conditions like kind:person in:"Berlin"|"Hamburg" date:2020..2023 -label:"Friends". Always search before creating somebody, so that nobody ends up in the address book twice. Photos and files: list_media.',
     effect: 'read',
     needs: [],
     input: object({ query: text('What to look for.', { minLength: 1, maxLength: 200 }), kinds: maybe(list(oneOf(KINDS.filter((k) => k !== 'link'), 'kind'), 'Only these kinds.')), ...paging }),
@@ -117,7 +118,7 @@ export const reading = [
   action({
     name: 'get',
     title: 'api.get',
-    about: 'Everything about one entry by its id: a person, organisation, event, place, fact, thing or connection, with all fields, connections, events, facts, photos and sources. The "field" ids in it are what change_field and remove_field take. With history: also what fields said before.',
+    about: 'Everything about one entry by its id: a person, organisation, event, task, place, fact, thing or connection, with all fields, connections, events, facts, photos and sources. The "field" ids in it are what change_field and remove_field take. With history: also what fields said before.',
     effect: 'read',
     needs: [],
     input: object({ id: id('Id of the entry.'), history: maybe(yes('Also earlier values of the fields and removed fields.')) }),
@@ -132,10 +133,10 @@ export const reading = [
   action({
     name: 'list',
     title: 'api.list',
-    about: 'Lists all entries of one kind, sorted by name (events and facts: newest first).',
+    about: 'Lists all entries of one kind, sorted by name (events and facts: newest first; tasks: what is due first, then without a date, those done last).',
     effect: 'read',
     needs: [],
-    input: object({ kind: oneOf(KINDS, 'What to list.'), category: maybe(id('Only connections of this category, or people, organisations and places with this label (ids from get_options).')), about: maybe(id('Only events, facts or connections of this person, organisation or place.')), core: maybe(yes('Only the core members of the address book.')), ...paging }),
+    input: object({ kind: oneOf(KINDS, 'What to list.'), category: maybe(id('Only connections of this category, or people, organisations, places and tasks with this label (ids from get_options).')), about: maybe(id('Only events, facts or connections of this person, organisation or place, or tasks of this event or that this person is responsible for.')), open: maybe(yes('Only tasks that are not done yet.')), core: maybe(yes('Only the core members of the address book.')), ...paging }),
     run: (c, i) => {
       need(c, `${areaOfKind(i.kind)}.read`)
       const { doc } = c
@@ -151,6 +152,10 @@ export const reading = [
       if (i.kind === 'event') {
         const out = page(liveEvents(doc).filter((e) => !i.about || propsOf(e.t).some(([, p]) => propValue(p) === i.about || p.get('place') === i.about || p.get('org') === i.about)).sort((a, b) => (startsAt(b) ?? 0) - (startsAt(a) ?? 0)), i)
         return { ...out, items: out.items.map((e) => event(c, e.id, e.t)) }
+      }
+      if (i.kind === 'task') {
+        const out = page((i.about ? (kindOf(getThing(doc, i.about)) === KIND.event ? tasksOfEvent(doc, i.about) : tasksOfPerson(doc, i.about)) : [...liveTasks(doc)].sort(byDue)).filter((x) => (!i.open || !x.done) && (!i.category || categoriesOf(doc, x.t).some((k) => k.id === i.category))), i)
+        return { ...out, items: out.items.map((x) => task(c, x.id, x.t)) }
       }
       const all = liveThings(doc, i.kind).filter(([x, t]) => (!i.core || getRoots(doc).core.has(x)) && (!i.category || categoriesOf(doc, t).some((k) => k.id === i.category)))
       const out = page(all.map(([x]) => ({ id: x, name: nameOf(c, x) })).sort((a, b) => a.name.localeCompare(b.name, 'de')), i)

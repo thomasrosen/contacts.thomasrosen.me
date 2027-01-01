@@ -126,7 +126,7 @@ export function ChatLine({ line: l, onClose }: { line: Line; /** a photo or reco
   )
 }
 
-const KINDS: Record<Plan['items'][number]['kind'], string> = { person: KIND.person, organisation: KIND.org, event: KIND.event, place: KIND.place, fact: KIND.fact, thing: KIND.topic, document: '' }
+const KINDS: Record<Plan['items'][number]['kind'], string> = { person: KIND.person, organisation: KIND.org, event: KIND.event, task: KIND.task, place: KIND.place, fact: KIND.fact, thing: KIND.topic, document: '' }
 /** What was found and would be entered. */
 function PlanCard({ plan }: { plan: Plan }) {
   const { doc } = useApp()

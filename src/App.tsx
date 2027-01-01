@@ -15,6 +15,7 @@ import { FamilyTree } from '@/components/FamilyTree'
 import { orgFocus, treeFocus } from '@/components/treeFocus'
 import { ListPanel } from '@/components/ListPanel'
 import { FactsView } from '@/components/facts/FactPages'
+import { TasksView } from '@/components/tasks/TasksView'
 import { TopicsView } from '@/components/facts/Topics'
 import { PageView, SelectionBody, SelectionDrop, useSelectionScroll } from '@/components/PageView'
 import { AppHeader, TopBar } from '@/components/MainViewSwitch'
@@ -638,7 +639,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
       // somebody whoever looks has nothing of can be looked at as long as a connection leads there
       return !!t && (!isDeleted(t) || (isShell(t) && linksOf(doc, id, true).length > 0))
     }
-    useUi.getState().prune((s) => (s.kind === 'things' ? s.ids.every(alive) : s.kind === 'pair' ? alive(s.a) && alive(s.b) : s.kind === 'life' || s.kind === 'event' || s.kind === 'place' || s.kind === 'orgCategory' || s.kind === 'topic' ? alive(s.id) : true))
+    useUi.getState().prune((s) => (s.kind === 'things' ? s.ids.every(alive) : s.kind === 'pair' ? alive(s.a) && alive(s.b) : s.kind === 'life' || s.kind === 'event' || s.kind === 'place' || s.kind === 'orgCategory' || s.kind === 'topic' || s.kind === 'task' ? alive(s.id) : true))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localReady])
 
@@ -795,6 +796,8 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
                 <FactsView />
               ) : mainView === 'topics' ? (
                 <TopicsView />
+              ) : mainView === 'tasks' ? (
+                <TasksView />
               ) : mainView === 'search' ? (
                 <SearchPage />
               ) : mainView === 'events' ? (

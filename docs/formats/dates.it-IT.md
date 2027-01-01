@@ -22,7 +22,7 @@ Così “finito a un certo punto prima di oggi” è a = quest’anno con ≈ �
 | `2023-10` | nell’ottobre 2023 |
 | `2023-10-04` | il 4 ottobre 2023 |
 | `--10-04` | ogni anno il 4 ottobre, anno sconosciuto |
-| `2023-10-04T21:00` | con l’ora, solo per gli eventi |
+| `2023-10-04T21:00` | con l’ora, solo per gli eventi e la scadenza delle attività |
 
 Con “≈”: `+2` fino a 2 anni dopo, `-5` fino a 5 anni prima, `+2/-5` entrambi. Mesi con `m` (`+3m`), giorni con `d`, ore con `h`.
 

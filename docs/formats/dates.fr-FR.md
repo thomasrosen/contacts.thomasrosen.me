@@ -22,7 +22,7 @@ Si une date n’est connue qu’à peu près, « ≈ » à côté dit de combi
 | `2023-10` | en octobre 2023 |
 | `2023-10-04` | le 4 octobre 2023 |
 | `--10-04` | chaque année le 4 octobre, année inconnue |
-| `2023-10-04T21:00` | avec l’heure, seulement pour les événements |
+| `2023-10-04T21:00` | avec l’heure, seulement pour les événements et l’échéance des tâches |
 
 Pour « ≈ » : `+2` jusqu’à 2 ans après, `-5` jusqu’à 5 ans avant, `+2/-5` les deux. Mois avec `m` (`+3m`), jours avec `d`, heures avec `h`.
 

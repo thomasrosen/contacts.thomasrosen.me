@@ -107,7 +107,7 @@ const yearless = (s: string) => {
 }
 
 /** First and last moment a stored date can mean (without what `approx` adds). */
-function span(s: string): [Date, Date] | null {
+export function span(s: string): [Date, Date] | null {
   const p = parseWhen(s)
   if (!p) return null
   const { y, m, d, time } = p

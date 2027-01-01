@@ -5,7 +5,7 @@ see: search, documents, stacks, graph, select
 ---
 # Views
 
-The most important views stand at the top, all of them in the menu next to them. The first three show everything, each in its own way: people, organisations, places, events, facts, things and topics, recipes, notes and files.
+The most important views stand at the top, all of them in the menu next to them. The first three show everything, each in its own way: people, organisations, places, events, [tasks](help:tasks), facts, things and topics, recipes, notes and files.
 
 | View | Shows | A click opens |
 | --- | --- | --- |

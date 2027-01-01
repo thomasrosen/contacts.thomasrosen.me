@@ -15,6 +15,7 @@ En “Visualización”, arriba a la derecha, activas qué más aparece en el gr
 | --- | --- | --- |
 | Fotos, archivos, notas | los 300 más recientes | quien aparece, a qué pertenece una nota, a quién y qué nombra su texto |
 | Eventos | los 300 más recientes | quien participa, y el evento al que pertenecen |
+| Tareas | las 300 pendientes más recientes | las personas responsables, los eventos a los que pertenecen, y la tarea superior |
 | Lugares | los 300 con más cosas | quien vive o tiene sede allí, y los eventos de allí |
 | Hechos | los 300 más recientes | todos y todo aquello de lo que tratan |
 | Cosas y temas | las 300 más nombradas | los hechos que las nombran. Sin “Hechos”: quienes se nombran con ellas |

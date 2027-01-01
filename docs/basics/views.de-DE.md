@@ -5,7 +5,7 @@ see: search, documents, stacks, graph, select
 ---
 # Ansichten
 
-Oben stehen die wichtigsten Ansichten, im Menü daneben alle. Die ersten drei zeigen alles, jede auf ihre Art: Personen, Organisationen, Orte, Termine, Fakten, Dinge und Themen, Rezepte, Notizen und Dateien.
+Oben stehen die wichtigsten Ansichten, im Menü daneben alle. Die ersten drei zeigen alles, jede auf ihre Art: Personen, Organisationen, Orte, Termine, [Tasks](help:tasks), Fakten, Dinge und Themen, Rezepte, Notizen und Dateien.
 
 | Ansicht | Zeigt | Ein Klick öffnet |
 | --- | --- | --- |

@@ -1,9 +1,11 @@
 import type * as Y from 'yjs'
 import { applyEvent, createFromICS, eventData, matchGuestEmails, readICS, standIn, toICS, type EventData, type Extras, type Mails, type ReadEvent, type Viewer } from '../model/caldav'
+import { applyReminder, createFromReminder, readReminder, taskData, toReminder, type OwnAlarms, type ReadReminder, type TaskData } from '../model/reminders'
 import { applyCard, createFromCard, modelOf, parseVCard, toVCard, withPhoto, type CardModel } from '../model/carddav'
 import { currentPhoto, displayName, liveThings, propEnded, propsOf, propValue, softDeleteThing } from '../model/ops'
-import { getRoots, KIND } from '../model/schema'
-import { handleCalDav, type CalPerson, type CalStore } from './caldav'
+import { getRoots, KIND, type YThing } from '../model/schema'
+import { isEmptyTask } from '../model/tasks'
+import { handleCalDav, type CalFiles, type CalPerson } from './caldav'
 import { handleDav, hash, unauthorized, type DavStore } from './carddav'
 import type { Sql } from './ports'
 
@@ -12,7 +14,7 @@ import type { Sql } from './ports'
  * comes back to the iPhone with the next sync. true = soft delete in the app (restorable there).
  */
 const CARDDAV_DELETES: boolean = false
-/** an event as the calendar app sends it (attachments are not kept in it) */
+/** an event or task as the device sends it (attachments are not kept in it) */
 const MAX_ICS = 500_000
 /** Whoever only reads the first area changes nothing from the iPhone either. */
 const readOnly = () => new Response('Read only', { status: 403 })
@@ -27,7 +29,7 @@ type Book = {
   withDocument: (f: (doc: Y.Doc) => void | Promise<void>, as?: string) => Promise<void>
   /** whether somebody may change what is there */
   writes: (person: string) => boolean
-  /** brings cards and events up to date if the document changed */
+  /** brings cards, events and tasks up to date if the document changed */
   refreshDav: () => Promise<void>
   /** as of which change they are */
   davState: () => string
@@ -39,22 +41,27 @@ type Book = {
 }
 
 /**
- * Contacts and calendar on the iPhone (how it asks: carddav.ts and caldav.ts). The tables cards and
- * events hold what it gets: every person and organisation as a vCard (without the photo, which is
- * added when sent) and every event. They are brought up to date from the document only when a request
+ * Contacts, calendar and reminders on the iPhone (how it asks: carddav.ts and caldav.ts). The tables cards,
+ * events and tasks hold what it gets: every person and organisation as a vCard (without the photo,
+ * which is added when sent), every event and every task (Shelf). They are brought up to date from the document only when a request
  * comes and the document changed since; a card or event whose content changed gets the next sequence
  * number (= ctag / sync token).
  */
 export class ForIphone {
   private book: Book
+  private events: Shelf
+  private tasks: Shelf
 
   constructor(book: Book) {
     this.book = book
+    this.events = new Shelf(book, 'event', 'calendarColor')
+    this.tasks = new Shelf(book, 'task', 'tasksColor')
   }
 
   writeDav(doc: Y.Doc) {
     this.writeCards(doc)
     this.writeEvents(doc)
+    this.writeTasks(doc)
     this.book.setMeta('davState', this.book.davState())
   }
 
@@ -175,7 +182,7 @@ export class ForIphone {
     return new Response(null, { status: 204 })
   }
 
-  // ---------------------------------------------------------------- CalDAV (events in the iPhone's calendar, see caldav.ts)
+  // ---------------------------------------------------------------- CalDAV (events in Calendar, tasks in Reminders, see caldav.ts)
 
   /** Addresses as of the last writeCards. */
   private mails(): Mails {
@@ -185,143 +192,216 @@ export class ForIphone {
     return { idOf: (mail) => users[mail]?.[0], mailOf: (id) => first.get(id) }
   }
 
-  /** Changes with everything any device gets of an event, also with someone's alarms. */
-  private eventTag(id: string, data: string, bump: number) {
-    const extras = this.book.sql.exec<{ data: string }>(`SELECT owner || data AS data FROM event_extras WHERE id = ? AND owner != '' ORDER BY owner`, id).toArray()
-    return hash([data, ...extras.map((r) => r.data), bump].join('|'))
-  }
-
   private writeEvents(doc: Y.Doc) {
-    const sql = this.book.sql
     const mails = this.mails()
     matchGuestEmails(doc, mails)
-    let seq = Number(this.book.getMeta('eventSeq') ?? 0)
-    const old = new Map(sql.exec<{ id: string; etag: string; deleted: number; bump: number }>('SELECT id, etag, deleted, bump FROM events').toArray().map((r) => [r.id, r]))
-    const shared = new Map(sql.exec<{ id: string; data: string }>(`SELECT id, data FROM event_extras WHERE owner = ''`).toArray().map((r) => [r.id, JSON.parse(r.data) as Extras]))
+    const kept = this.events.allExtras()
     const people: CalPerson[] = []
-    const now = Date.now()
-    this.book.transaction(() => {
-      for (const [id, t] of getRoots(doc).things) {
-        if (t.get('deletedAt')) continue
-        if (t.get('kind') === KIND.person) {
-          const name = displayName(t)
-          const more = [...propsOf(t, 'nickname'), ...propsOf(t, 'email')].map(([, p]) => propValue(p).trim()).join(' ')
-          people.push({ id, name, mail: mails.mailOf(id) ?? standIn(id, name), more })
-        }
-        if (t.get('kind') !== KIND.event) continue
-        const prev = old.get(id)
-        let event: EventData | null
-        try {
-          event = eventData(doc, id, t, mails, shared.get(id) ?? {})
-        } catch (err) {
-          // one odd event must not stop the others, or the contacts: it stays as it was
-          console.error('event', id, err)
-          old.delete(id)
-          continue
-        }
-        if (!event) continue // no known day: not in the calendar
-        old.delete(id)
-        const data = JSON.stringify(event)
-        const etag = this.eventTag(id, data, prev?.bump ?? 0)
-        if (prev && prev.etag === etag && !prev.deleted) continue
-        seq++
-        sql.exec(
-          `INSERT INTO events (id, etag, data, seq, deleted) VALUES (?, ?, ?, ?, 0)
-           ON CONFLICT(id) DO UPDATE SET etag = excluded.etag, data = excluded.data, seq = excluded.seq, deleted = 0`,
-          id, etag, data, seq,
-        )
-        sql.exec('INSERT OR IGNORE INTO event_versions (id, etag, data, created_at) VALUES (?, ?, ?, ?)', id, etag, data, now)
-      }
-      for (const [id, r] of old) {
-        if (r.deleted) continue
-        seq++
-        sql.exec('UPDATE events SET deleted = 1, seq = ? WHERE id = ?', seq, id)
-      }
-      this.book.setMeta('eventSeq', String(seq))
-      this.book.setMeta('eventPeople', JSON.stringify(people))
-    })
+    this.events.write(doc, KIND.event, (id, t) => eventData(doc, id, t, mails, kept.get(id) ?? {}))
+    for (const [id, t] of liveThings(doc, KIND.person)) {
+      const name = displayName(t)
+      const more = [...propsOf(t, 'nickname'), ...propsOf(t, 'email')].map(([, p]) => propValue(p).trim()).join(' ')
+      people.push({ id, name, mail: mails.mailOf(id) ?? standIn(id, name), more })
+    }
+    this.book.setMeta('eventPeople', JSON.stringify(people))
+  }
+
+  private writeTasks(doc: Y.Doc) {
+    const kept = this.tasks.allExtras()
+    // one just made in the app and still without a word comes once it has one
+    this.tasks.write(doc, KIND.task, (id, t) => (isEmptyTask(doc, id) ? null : taskData(doc, id, t, (x) => kept.get(x))))
   }
 
   async caldav(request: Request): Promise<Response> {
     const user = await this.book.signIn(request)
     if (!user) return unauthorized()
-    const sql = this.book.sql
-    type Ref = { id: string; etag: string; deleted: number }
-    const store: CalStore = {
-      user,
-      seq: () => Number(this.book.getMeta('eventSeq') ?? 0),
-      events: (since) =>
-        (since === undefined ? sql.exec<Ref>('SELECT id, etag, deleted FROM events WHERE deleted = 0') : sql.exec<Ref>('SELECT id, etag, deleted FROM events WHERE seq > ? ORDER BY seq', since))
-          .toArray()
-          .map((r) => ({ ...r, deleted: !!r.deleted })),
-      event: (id) => {
-        const row = sql.exec<{ etag: string; data: string }>('SELECT etag, data FROM events WHERE id = ? AND deleted = 0', id).toArray()[0]
-        if (!row) return undefined
-        const own = sql.exec<{ data: string }>('SELECT data FROM event_extras WHERE id = ? AND owner = ?', id, user.id).toArray()[0]
-        return { id, etag: row.etag, deleted: false, ics: toICS(id, JSON.parse(row.data) as EventData, user, own ? (JSON.parse(own.data) as string[]) : []) }
-      },
-      put: (id, body, ifMatch, ifNoneMatch) => this.calPut(user, id, body, ifMatch, ifNoneMatch),
-      remove: async (id) => this.calDelete(id),
-      people: () => JSON.parse(this.book.getMeta('eventPeople') ?? '[]') as CalPerson[],
-      color: { get: () => this.book.getMeta(`calendarColor ${user.id}`), set: (v) => this.book.setMeta(`calendarColor ${user.id}`, v) },
+    const events: Kind<EventData, ReadEvent> = {
+      file: (id, data, own) => toICS(id, data, user, (own as string[] | undefined) ?? []),
+      read: readICS,
+      apply: (doc, id, data, next, old) => applyEvent(doc, user.id, id, this.mails(), data, toICS(id, data, user), next, old),
+      create: (doc, id, next) => createFromICS(doc, user.id, id, this.mails(), next),
+      own: (next) => next.own,
     }
-    return handleCalDav(request, store)
+    const tasks: Kind<TaskData, ReadReminder> = {
+      file: (id, data, own) => toReminder(id, data, user.id, own as OwnAlarms | undefined),
+      read: readReminder,
+      apply: (doc, id, data, next) => applyReminder(doc, user.id, id, data, next),
+      create: (doc, id, next) => createFromReminder(doc, user.id, id, next, (uid) => (getRoots(doc).things.has(uid) ? uid : [...this.tasks.allExtras()].find(([, x]) => x.uid === uid)?.[0])),
+      own: (next): OwnAlarms => ({ due: next.task.due, lines: next.alarms }),
+    }
+    const files = <D, N>(shelf: Shelf, kind: Kind<D, N>): CalFiles => ({
+      seq: () => shelf.seq,
+      refs: (since) => shelf.refs(since),
+      file: (id) => {
+        const row = shelf.row(id)
+        return row && !row.deleted ? { id, etag: row.etag, deleted: false, ics: kind.file(id, JSON.parse(row.data) as D, shelf.extras(id, user.id)) } : undefined
+      },
+      put: (id, body, ifMatch, ifNoneMatch) => this.calPut(shelf, kind, user, id, body, ifMatch, ifNoneMatch),
+      remove: async (id) => (shelf.sendAgain(id) ? new Response(null, { status: 204 }) : new Response('Not found', { status: 404 })),
+      color: shelf.color(user.id),
+    })
+    return handleCalDav(request, { user, people: () => JSON.parse(this.book.getMeta('eventPeople') ?? '[]') as CalPerson[], events: files(this.events, events), tasks: files(this.tasks, tasks) })
   }
 
   /**
-   * An event changed or entered on the iPhone. As for contacts only the difference to the version it
+   * An event or task changed or entered on the iPhone. As for contacts only the difference to the version it
    * had is applied, and there is no ETag in the answer: the iPhone then fetches what became of it.
    */
-  private async calPut(user: Viewer, id: string, body: string, ifMatch: string | null, ifNoneMatch: string | null) {
+  private async calPut<D, N>(shelf: Shelf, kind: Kind<D, N>, user: Viewer, id: string, body: string, ifMatch: string | null, ifNoneMatch: string | null) {
     if (!this.book.writes(user.id)) return readOnly()
-    const sql = this.book.sql
-    const row = sql.exec<{ etag: string; data: string; deleted: number }>('SELECT etag, data, deleted FROM events WHERE id = ?', id).toArray()[0]
+    const row = shelf.row(id)
     if (row?.deleted) return new Response('Deleted in the app', { status: 412 })
     if (row && ifNoneMatch?.trim() === '*') return new Response('Exists', { status: 412 })
     if (!row && ifMatch) return new Response('Not found', { status: 412 })
     if (body.length > MAX_ICS) return new Response('Too large', { status: 413 })
-    let next: ReadEvent
+    let next: N
     try {
-      next = readICS(body)
+      next = kind.read(body)
     } catch {
       return new Response('Invalid calendar', { status: 400 })
     }
-    const version = !row || !ifMatch ? row : sql.exec<{ data: string }>('SELECT data FROM event_versions WHERE id = ? AND etag = ?', id, ifMatch).toArray()[0]
+    const version = !row || !ifMatch ? row?.data : shelf.version(id, ifMatch)
     if (row && !version) return new Response('Unknown version', { status: 412 })
     if (!row && !/^[\w.@+-]{1,200}$/.test(id)) return new Response('Invalid name', { status: 400 })
     let exists = false
     await this.book.withDocument((doc) => {
-      const old = sql.exec<{ data: string }>(`SELECT data FROM event_extras WHERE id = ? AND owner = ''`, id).toArray()[0]
       let extras: Extras
-      if (version) {
-        const data = JSON.parse(version.data) as EventData
-        extras = applyEvent(doc, user.id, id, this.mails(), data, toICS(id, data, user), next, old ? (JSON.parse(old.data) as Extras) : {})
-      } else {
+      if (version) extras = kind.apply(doc, id, JSON.parse(version) as D, next, (shelf.extras(id, '') as Extras | undefined) ?? {})
+      else {
         exists = getRoots(doc).things.has(id)
         if (exists) return
-        extras = createFromICS(doc, user.id, id, this.mails(), next)
+        extras = kind.create(doc, id, next)
       }
-      const keep = (owner: string, data: unknown) =>
-        sql.exec('INSERT INTO event_extras (id, owner, data) VALUES (?, ?, ?) ON CONFLICT(id, owner) DO UPDATE SET data = excluded.data', id, owner, JSON.stringify(data))
-      keep('', extras)
-      keep(user.id, next.own)
+      shelf.keep(id, '', extras)
+      shelf.keep(id, user.id, kind.own(next))
       this.writeDav(doc)
     }, user.id)
     if (exists) return new Response('Exists', { status: 412 })
     return new Response(null, { status: row ? 204 : 201 })
   }
+}
 
-  /** Deleting on the iPhone is off for now (as for contacts, decided 2026-12): the event comes back with the next sync. */
-  private calDelete(id: string) {
-    const row = this.book.sql.exec<{ data: string; deleted: number; bump: number }>('SELECT data, deleted, bump FROM events WHERE id = ?', id).toArray()[0]
-    if (!row || row.deleted) return new Response('Not found', { status: 404 })
-    const seq = Number(this.book.getMeta('eventSeq') ?? 0) + 1
-    const etag = this.eventTag(id, row.data, row.bump + 1)
+/** How events and tasks differ for the device: D is what is kept, N what it sends. */
+type Kind<D, N> = {
+  /** the file for the one signed in; `own`: what `own` below gave last */
+  file: (id: string, data: D, own: unknown) => string
+  /** throws when it is none */
+  read: (body: string) => N
+  apply: (doc: Y.Doc, id: string, data: D, next: N, old: Extras) => Extras
+  create: (doc: Y.Doc, id: string, next: N) => Extras
+  /** what only they get back, like their alarms */
+  own: (next: N) => unknown
+}
+
+/**
+ * The tables of events or of tasks (book.ts): what the device gets (JSON), older versions of it to compare with, and
+ * what it sent that the app has no place for (owner '' = for everybody, else a person's id).
+ */
+class Shelf {
+  private book: Book
+  private name: 'event' | 'task'
+  private colorKey: string
+
+  constructor(book: Book, name: 'event' | 'task', colorKey: string) {
+    this.book = book
+    this.name = name
+    this.colorKey = colorKey
+  }
+
+  get seq() {
+    return Number(this.book.getMeta(`${this.name}Seq`) ?? 0)
+  }
+  private set seq(n: number) {
+    this.book.setMeta(`${this.name}Seq`, String(n))
+  }
+
+  refs(since?: number) {
+    type Ref = { id: string; etag: string; deleted: number }
+    const { sql } = this.book
+    const rows = since === undefined ? sql.exec<Ref>(`SELECT id, etag, deleted FROM ${this.name}s WHERE deleted = 0`) : sql.exec<Ref>(`SELECT id, etag, deleted FROM ${this.name}s WHERE seq > ? ORDER BY seq`, since)
+    return rows.toArray().map((r) => ({ ...r, deleted: !!r.deleted }))
+  }
+  row(id: string) {
+    return this.book.sql.exec<{ etag: string; data: string; deleted: number; bump: number }>(`SELECT etag, data, deleted, bump FROM ${this.name}s WHERE id = ?`, id).toArray()[0]
+  }
+  version(id: string, etag: string) {
+    return this.book.sql.exec<{ data: string }>(`SELECT data FROM ${this.name}_versions WHERE id = ? AND etag = ?`, id, etag).toArray()[0]?.data
+  }
+
+  extras(id: string, owner: string): unknown {
+    const row = this.book.sql.exec<{ data: string }>(`SELECT data FROM ${this.name}_extras WHERE id = ? AND owner = ?`, id, owner).toArray()[0]
+    return row && JSON.parse(row.data)
+  }
+  allExtras() {
+    return new Map(this.book.sql.exec<{ id: string; data: string }>(`SELECT id, data FROM ${this.name}_extras WHERE owner = ''`).toArray().map((r) => [r.id, JSON.parse(r.data) as Extras]))
+  }
+  keep(id: string, owner: string, data: unknown) {
+    this.book.sql.exec(`INSERT INTO ${this.name}_extras (id, owner, data) VALUES (?, ?, ?) ON CONFLICT(id, owner) DO UPDATE SET data = excluded.data`, id, owner, JSON.stringify(data))
+  }
+  color(user: string) {
+    const key = `${this.colorKey} ${user}`
+    return { get: () => this.book.getMeta(key), set: (v: string) => this.book.setMeta(key, v) }
+  }
+
+  /** Changes with everything any device gets of it, also with someone's alarms. */
+  private tag(id: string, data: string, bump: number) {
+    const extras = this.book.sql.exec<{ data: string }>(`SELECT owner || data AS data FROM ${this.name}_extras WHERE id = ? AND owner != '' ORDER BY owner`, id).toArray()
+    return hash([data, ...extras.map((r) => r.data), bump].join('|'))
+  }
+  private keepVersion(id: string, etag: string, data: string) {
+    this.book.sql.exec(`INSERT OR IGNORE INTO ${this.name}_versions (id, etag, data, created_at) VALUES (?, ?, ?, ?)`, id, etag, data, Date.now())
+  }
+
+  /** Brings all of them up to date. `dataOf`: what the device gets; null when it can't be there. */
+  write(doc: Y.Doc, kind: string, dataOf: (id: string, t: YThing) => unknown) {
+    const { sql } = this.book
+    let seq = this.seq
+    const old = new Map(sql.exec<{ id: string; etag: string; deleted: number; bump: number }>(`SELECT id, etag, deleted, bump FROM ${this.name}s`).toArray().map((r) => [r.id, r]))
     this.book.transaction(() => {
-      this.book.sql.exec('UPDATE events SET seq = ?, etag = ?, bump = bump + 1 WHERE id = ?', seq, etag, id)
-      this.book.sql.exec('INSERT OR IGNORE INTO event_versions (id, etag, data, created_at) VALUES (?, ?, ?, ?)', id, etag, row.data, Date.now())
-      this.book.setMeta('eventSeq', String(seq))
+      for (const [id, t] of getRoots(doc).things) {
+        if (t.get('kind') !== kind || t.get('deletedAt')) continue
+        const prev = old.get(id)
+        let found: unknown
+        try {
+          found = dataOf(id, t)
+        } catch (err) {
+          // one odd entry must not stop the others, or the contacts: it stays as it was
+          console.error(this.name, id, err)
+          old.delete(id)
+          continue
+        }
+        if (!found) continue
+        old.delete(id)
+        const data = JSON.stringify(found)
+        const etag = this.tag(id, data, prev?.bump ?? 0)
+        if (prev && prev.etag === etag && !prev.deleted) continue
+        seq++
+        sql.exec(
+          `INSERT INTO ${this.name}s (id, etag, data, seq, deleted) VALUES (?, ?, ?, ?, 0)
+           ON CONFLICT(id) DO UPDATE SET etag = excluded.etag, data = excluded.data, seq = excluded.seq, deleted = 0`,
+          id, etag, data, seq,
+        )
+        this.keepVersion(id, etag, data)
+      }
+      for (const [id, r] of old) {
+        if (r.deleted) continue
+        seq++
+        sql.exec(`UPDATE ${this.name}s SET deleted = 1, seq = ? WHERE id = ?`, seq, id)
+      }
+      this.seq = seq
     })
-    return new Response(null, { status: 204 })
+  }
+
+  /** Deleting on the iPhone is off for now (as for contacts, decided 2026-12): it comes back with the next sync. False when there is none. */
+  sendAgain(id: string) {
+    const row = this.row(id)
+    if (!row || row.deleted) return false
+    const seq = this.seq + 1, etag = this.tag(id, row.data, row.bump + 1)
+    this.book.transaction(() => {
+      this.book.sql.exec(`UPDATE ${this.name}s SET seq = ?, etag = ?, bump = bump + 1 WHERE id = ?`, seq, etag, id)
+      this.keepVersion(id, etag, row.data)
+      this.seq = seq
+    })
+    return true
   }
 }

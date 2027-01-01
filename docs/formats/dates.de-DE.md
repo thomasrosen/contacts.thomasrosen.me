@@ -22,7 +22,7 @@ Ist ein Datum nur ungefähr bekannt, sagt „≈“ daneben, wie weit das echte 
 | `2023-10` | im Oktober 2023 |
 | `2023-10-04` | am 4. Oktober 2023 |
 | `--10-04` | jedes Jahr am 4. Oktober, Jahr unbekannt |
-| `2023-10-04T21:00` | mit Uhrzeit, nur bei Terminen |
+| `2023-10-04T21:00` | mit Uhrzeit, nur bei Terminen und „Fällig“ von Tasks |
 
 Für „≈“: `+2` bis zu 2 Jahre später, `-5` bis zu 5 Jahre früher, `+2/-5` beides. Monate mit `m` (`+3m`), Tage mit `d`, Stunden mit `h`.
 

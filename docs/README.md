@@ -25,7 +25,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Graph](basics/graph.de-DE.md): Der Graph: was er außer Personen zeigt (Fotos, Dateien, Notizen, Termine, Orte, Fakten, Dinge), wie es verbunden ist und was Personen näher zusammenrückt.
 - [Auf der Karte](basics/map.de-DE.md): Was auf der Karte steht: Bilder von Personen, Zeichen von Orten und Organisationen, kleine Punkte, Gruppen und Umkreis.
 - [Karte bewegen](basics/map-move.de-DE.md): Die Karte schieben, zoomen, drehen und kippen, mit Trackpad, Maus und Fingern, und darauf auswählen.
-- [Kategorien](basics/labels.de-DE.md): Eigene Kategorien für Verbindungen, Personen, Organisationen, Orte, Fotos, Dateien und Adressen, und was sie bewirken.
+- [Kategorien](basics/labels.de-DE.md): Eigene Kategorien für Verbindungen, Personen, Organisationen, Orte, Tasks, Fotos, Dateien und Adressen, und was sie bewirken.
 - [Lebenslauf und Listen](basics/life-story.de-DE.md): Was die Adressen einer Person bedeuten, ihr Lebenslauf und ihre Listen von Orten neben der Karte.
 - [Notizen](basics/notes.de-DE.md): Notizen an allem, auch an einer einzelnen Stelle in einem Bild, Text oder Ton.
 - [Organigramme](basics/org-charts.de-DE.md): Wie Organisationen zusammengehören, mit Unterorganisationen, Abteilungen und Leitung.
@@ -33,6 +33,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Personen und Organisationen](basics/people.de-DE.md): Welche Felder es gibt und wie man richtig ändert, was nicht mehr stimmt.
 - [Quellen](basics/sources.de-DE.md): Woher eine Angabe stammt und wie man das festhält.
 - [Stammbaum und Verwandtschaft](basics/family.de-DE.md): Wie Stammbäume entstehen und woher die App weiß, wer wie verwandt ist.
+- [Tasks](basics/tasks.de-DE.md): Tasks mit Datum, Kategorien, Unter-Tasks und Terminen, als Liste oder in Spalten.
 - [Termine und Kalender](basics/events.de-DE.md): Termine, Subtermine, besondere Tage und Feiertage im Kalender.
 - [Typ ändern](basics/types.de-DE.md): Aus einer Organisation einen Ort machen oder umgekehrt: was dabei bleibt und was so lange nicht zu sehen ist.
 - [Verbindungen](basics/connections.de-DE.md): Wie Personen und Organisationen verbunden werden, mit Kategorie, Rolle und Zeitraum.
@@ -68,7 +69,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 
 - [Apple Intelligence auf dem Mac](connect/apple.de-DE.md): Welche KI Fakten liest, und wann das Apples eigenes Modell auf dem Mac ist.
 - [Importieren und Exportieren](connect/import-export.de-DE.md): vCards, Orte aus Google Maps und Backups hinein, Kontakte und Daten heraus.
-- [iPhone und Mac](connect/iphone.de-DE.md): Kontakte und Termine in Apples Apps auf iPhone und Mac.
+- [iPhone und Mac](connect/iphone.de-DE.md): Kontakte, Termine und Tasks in Apples Apps auf iPhone und Mac.
 - [KI verbinden](connect/ai.de-DE.md): Claude und andere über MCP verbinden, und was sie dürfen und was nicht.
 - [Konten und Passwörter](connect/accounts.de-DE.md): Wie jede Person ihr eigenes Konto bekommt, wo es gilt und was gilt, wenn das Passwort vergessen ist.
 - [Offline, Server und Sicherungen](connect/servers.de-DE.md): Was ohne Internet geht, wo alles liegt und wie es gesichert wird.
@@ -88,6 +89,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Organisationen](dev/orgs.md): Unterorganisationen, Rollen, Organigramm, Rechtsform
 - [Orte und Karte](dev/places.md): Orte aus Adressen, Import, Karte, Bilder von Karten
 - [Termine und Kalender](dev/events.md): Termine, besondere Tage, Feiertage, Ansichten
+- [Tasks](dev/tasks.md): Daten, Ansicht, Unter-Tasks
 - [Fakten](dev/facts.md): Sätze lesen, Vorschläge, Dinge und Themen
 - [Fotos und Dateien](dev/files.md): Bibliothek, Videos, Gesichter, Stapel, was auf Fotos ist
 - [Dokumente, Texte und Quellen](dev/documents.md): Texte, Transkripte, Stimmen, Notizen, Erwähnungen, Rezepte, Tabellen, Quellen

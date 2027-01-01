@@ -159,6 +159,27 @@ describe('Aufnehmen und auslesen', () => {
     expect(JSON.stringify(await run(c, 'get_calendar', { from: '2026-08-02', to: '2026-08-02' }))).not.toContain('Sommernacht')
   })
 
+  test('Tasks anlegen, abhaken, löschen und zurückholen', async () => {
+    const c = as(await book())
+    const party = await run(c, 'create_event', { title: 'Sommerfest', start: '2026-07-04' })
+    const cake = await run(c, 'create_task', { title: 'Kuchen backen', due: '2026-07-03', events: [party.id], responsible: ['ben'], note: 'Zwei **Bleche**' })
+    expect(cake.responsible).toMatchObject([{ id: 'ben' }])
+    const dough = await run(c, 'create_task', { title: 'Teig kneten', partOf: cake.id })
+    // a step without somebody of its own is taken care of by those of its task
+    expect((await run(c, 'list', { kind: 'task', about: 'ben' })).items.map((x: Any) => x.name).sort()).toEqual(['Kuchen backen', 'Teig kneten'])
+    await run(c, 'remove_field', { id: cake.id, field: cake.responsible[0].field })
+    expect((await run(c, 'list', { kind: 'task', about: 'ben' })).items).toEqual([])
+    await expect(run(c, 'change_task', { id: cake.id, partOf: dough.id })).rejects.toThrow('subtask of itself')
+    expect(JSON.stringify(await run(c, 'list', { kind: 'task', open: true }))).toContain('Teig kneten')
+    await run(c, 'change_task', { id: cake.id, done: true })
+    expect(JSON.stringify(await run(c, 'list', { kind: 'task', open: true }))).not.toContain('Teig kneten')
+    const names = () => run(c, 'list', { kind: 'task' }).then((x) => JSON.stringify(x))
+    await run(c, 'delete', { id: cake.id })
+    expect(await names()).not.toMatch(/Kuchen|Teig/)
+    await run(c, 'restore', { id: cake.id })
+    expect(await names()).toMatch(/Kuchen backen[\s\S]*Teig kneten|Teig kneten[\s\S]*Kuchen backen/)
+  })
+
   test('Stammbaum und Verwandtschaft als Daten', async () => {
     const doc = await book()
     const family = JSON.stringify(await run(as(doc), 'get_family', { id: 'cleo' }))

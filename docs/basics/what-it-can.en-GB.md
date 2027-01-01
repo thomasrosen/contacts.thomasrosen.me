@@ -12,6 +12,7 @@ Contacts is a shared address book. Everyone has an [account of their own](help:a
 - [People and organisations](help:people) with phone, email, addresses, dates and profiles
 - [Connections](help:connections) between them: family, friendship, work, membership
 - [Events](help:events), [places](help:places) and [facts](help:facts)
+- [Tasks](help:tasks) with dates and labels
 - [Photos and videos](help:photos), [files](help:documents) and [recordings](help:recordings)
 - [Notes](help:notes) and [sources](help:sources) for everything
 

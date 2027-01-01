@@ -49,7 +49,7 @@ type About = { [K in keyof typeof about]?: Of<(typeof about)[K]> }
 
 function patchOf(c: Context, i: About, m?: Media, file?: { name: string; mime: string }): MediaPatch {
   const links: MediaLink[] = (i.shows ?? []).map((s) => {
-    thing(c, s.id, 'read', [KIND.person, KIND.org, KIND.place, KIND.event, KIND.topic])
+    thing(c, s.id, 'read', [KIND.person, KIND.org, KIND.place, KIND.event, KIND.task, KIND.topic])
     const known = m?.links.find((l) => resolveWho(c.doc, l.thing) === s.id), shape: Shape | undefined = s.circle ? circleOf({ t: 'circle', ...s.circle }) : s.rect ? { t: 'rect', ...s.rect } : known?.shape
     return { ...known, id: known?.id ?? uid(), thing: s.id, ...(shape ? { shape } : {}) }
   })

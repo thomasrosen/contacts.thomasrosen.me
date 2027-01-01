@@ -14,7 +14,7 @@ import { readMark, setMark } from '@/model/mark'
 import { useLabelCounts } from '@/model/mediaMany'
 import { library, useMediaVersion } from '@/model/mediaStore'
 import { CATEGORY_TYPE_LABELS, categoryTitle, categoryUsage, collator, createCategory, getThing, liveCategories, softDeleteThing, type AddressType, type CategoryInfo } from '@/model/ops'
-import { CATEGORY_FOR, createAddressLabel, createOrgCategory, deletePersonLabel, LABEL_FOR, labelKey, orgCategories, orgsByCategory, peopleByCategory, personLabels, placesByCategory, renameOrgCategory, renamePersonLabel, setLabelFront, setLabelGuide, setLabelUses, setPersonLabel, setPersonLabelType, type CategoryFor, type OrgCategory, type PersonLabel } from '@/model/places'
+import { CATEGORY_FOR, createAddressLabel, createOrgCategory, deletePersonLabel, LABEL_FOR, labelKey, orgCategories, orgsByCategory, peopleByCategory, personLabels, placesByCategory, tasksByCategory, renameOrgCategory, renamePersonLabel, setLabelFront, setLabelGuide, setLabelUses, setPersonLabel, setPersonLabelType, type CategoryFor, type OrgCategory, type PersonLabel } from '@/model/places'
 import { wordText } from '@/model/words'
 import { CategoryFields, draftOf, writeCategory } from './Categories'
 import { Empty } from './Empty'
@@ -31,7 +31,7 @@ import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
  */
 
 /** What a category can be for. */
-const FOR: Record<CategoryFor, string> = { link: tr('common.connections'), person: tr('common.persons'), org: tr('common.orgs'), place: tr('common.places'), media: tr('placeCategories.media'), file: tr('common.files'), address: tr('placeCategories.of-persons') }
+const FOR: Record<CategoryFor, string> = { link: tr('common.connections'), person: tr('common.persons'), org: tr('common.orgs'), task: tr('common.tasks'), place: tr('common.places'), media: tr('placeCategories.media'), file: tr('common.files'), address: tr('placeCategories.of-persons') }
 /** What a text is shown as because of its category. */
 const GUIDES: { value: GuideKind; label: string; hint: string }[] = [
   { value: 'recipe', label: tr('guide.recipe'), hint: tr('placeCategories.recipe-hint') },
@@ -214,7 +214,7 @@ function Content({ about = 'all', id = '', onClose }: { about?: CategoryFor | 'a
   const [use, setUse] = useState(about), [opened, setOpened] = useState(id), [fresh, setFresh] = useState('')
   useDocVersion(doc)
   useMediaVersion()
-  const media = useLabelCounts(doc, everyFile), orgs = orgsByCategory(doc), people = peopleByCategory(doc), places = placesByCategory(doc)
+  const media = useLabelCounts(doc, everyFile), orgs = orgsByCategory(doc), people = peopleByCategory(doc), places = placesByCategory(doc), tasks = tasksByCategory(doc)
   /** one that is only a word at the addresses is called by that, and may be renamed while it is open */
   const [renamed, setRenamed] = useState<Record<string, string>>({})
   const entries: Entry[] = [
@@ -223,7 +223,7 @@ function Content({ about = 'all', id = '', onClose }: { about?: CategoryFor | 'a
       return { key: c.id, title: c.label, used, uses: ['link'], tile: (p) => <LinkTile c={c} used={used} {...p} /> }
     }),
     ...orgCategories(doc).map((c): Entry => {
-      const used = (orgs.get(c.id)?.length ?? 0) + (people.get(c.id)?.length ?? 0) + (places.get(c.id)?.length ?? 0) + (media.get(c.id) ?? 0)
+      const used = (orgs.get(c.id)?.length ?? 0) + (people.get(c.id)?.length ?? 0) + (places.get(c.id)?.length ?? 0) + (tasks.get(c.id)?.length ?? 0) + (media.get(c.id) ?? 0)
       return { key: c.id, title: c.label, used, uses: c.uses, tile: (p) => <LabelTile c={c} used={used} fresh={c.id === fresh} onShow={() => (onClose(), select({ kind: 'orgCategory', id: c.id }))} {...p} /> }
     }),
     ...personLabels(doc).map((l): Entry => {

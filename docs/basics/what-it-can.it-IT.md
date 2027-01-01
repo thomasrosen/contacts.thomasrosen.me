@@ -12,6 +12,7 @@ Contacts è una rubrica condivisa. Ognuno ha un [proprio account](help:accounts)
 - [Persone e organizzazioni](help:people) con telefono, email, indirizzi, date e profili
 - [Collegamenti](help:connections) tra loro: famiglia, amicizia, lavoro, appartenenza
 - [Eventi](help:events), [luoghi](help:places) e [fatti](help:facts)
+- [Attività](help:tasks) con date e categorie
 - [Foto e video](help:photos), [file](help:documents) e [registrazioni](help:recordings)
 - [Note](help:notes) e [fonti](help:sources) per tutto
 

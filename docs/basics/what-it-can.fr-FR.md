@@ -12,6 +12,7 @@ Contacts est un carnet d’adresses partagé. Chacun a son [propre compte](help:
 - Des [personnes et organisations](help:people) avec téléphone, e-mail, adresses, dates et profils
 - Les [relations](help:connections) entre elles : famille, amitié, travail, adhésion
 - Des [événements](help:events), des [lieux](help:places) et des [faits](help:facts)
+- Des [tâches](help:tasks) avec dates et catégories
 - Des [photos et vidéos](help:photos), des [fichiers](help:documents) et des [enregistrements](help:recordings)
 - Des [notes](help:notes) et des [sources](help:sources) pour tout
 

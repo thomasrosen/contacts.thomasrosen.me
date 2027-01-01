@@ -4,7 +4,9 @@ import { applyEvent, createFromICS, eventData, matchGuestEmails, readICS, standI
 import { applyCard, createFromCard, modelOf, parseVCard, toVCard } from '@/model/carddav'
 import { createEvent, eventOf, eventPeople, eventPlace } from '@/model/events'
 import { addProp, displayName, historyOf, linksOf, liveThings, propsOf, propValue, setDate, setVal, val } from '@/model/ops'
+import { applyReminder, createFromReminder, readReminder, taskData, toReminder } from '@/model/reminders'
 import { KIND } from '@/model/schema'
+import { assignTask, createTask, setTaskDate, setTaskDone, subTasks, taskOf } from '@/model/tasks'
 import { content, date, membership, ME, newBook, org, person, thing } from './book'
 
 let doc: Y.Doc
@@ -274,4 +276,87 @@ describe('Termine auf dem iPhone', () => {
   })
 
   it.each(['', 'BEGIN:VCALENDAR\r\nEND:VCALENDAR', 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20260230\r\nEND:VEVENT\r\nEND:VCALENDAR'])('nehmen keine kaputten Dateien an', (ics) => expect(() => readICS(ics)).toThrow())
+})
+
+describe('Tasks in der Erinnerungen-App', () => {
+  let id: string
+  beforeEach(() => (id = createTask(doc, ME, { title: 'Kuchen backen', due: '2026-12-22T18:00' })))
+  const task = () => taskOf(id, thing(doc, id))
+  const data = (of = id) => taskData(doc, of, thing(doc, of), () => undefined)
+  const file = (of = id) => toReminder(of, data(of), 'anna').replaceAll('\r\n ', '')
+  const edit = (change: (ics: string) => string, of = id) => applyReminder(doc, 'anna', of, data(of), readReminder(change(file(of))))
+
+  it('ändern nichts, wenn das iPhone sie unverändert zurückschickt', () => {
+    addProp(doc, ME, thing(doc, id), 'note', { value: '**Mehl**; Eier, Zucker\nOfen vorheizen', text: true })
+    const step = createTask(doc, ME, { title: 'Teig kneten', main: id })
+    const before = content(doc)
+    for (const of of [id, step]) edit((ics) => ics, of)
+    expect(content(doc)).toEqual(before)
+  })
+
+  it('erinnern zur Uhrzeit, bis jemand dort etwas anderes einstellt', () => {
+    expect(file()).toContain('DUE:20261222T180000\r\n')
+    expect(file()).toContain('TRIGGER;VALUE=DATE-TIME:20261222T170000Z')
+    setTaskDate(doc, ME, thing(doc, id), 'due', '2026-07-01T18:00')
+    expect(file()).toContain('TRIGGER;VALUE=DATE-TIME:20260701T160000Z')
+    expect(toReminder(id, data(), 'anna', { due: '2026-07-01T18:00', lines: [] })).not.toContain('VALARM')
+    expect(toReminder(id, data(), 'anna', { due: '2026-06-30T18:00', lines: [] })).toContain('VALARM')
+    setTaskDate(doc, ME, thing(doc, id), 'due', '2026-12-22')
+    expect(file()).toContain('DUE;VALUE=DATE:20261222\r\n')
+    expect(file()).not.toContain('VALARM')
+  })
+
+  it('erinnern nur, wer verantwortlich ist, auch über den Task darüber', () => {
+    const step = createTask(doc, ME, { title: 'Teig kneten', main: id, due: '2026-12-22T16:00' })
+    assignTask(doc, ME, thing(doc, id), 'ben')
+    for (const of of [id, step]) {
+      expect(toReminder(of, data(of), 'ben')).toContain('VALARM')
+      expect(toReminder(of, data(of), 'anna')).not.toContain('VALARM')
+    }
+    assignTask(doc, ME, thing(doc, step), 'anna')
+    expect(toReminder(step, data(step), 'anna')).toContain('VALARM')
+    expect(toReminder(step, data(step), 'ben')).not.toContain('VALARM')
+  })
+
+  it('behalten ein ungefähres Datum, das es dort nicht gibt', () => {
+    setTaskDate(doc, ME, thing(doc, id), 'due', '2026-12')
+    expect(file()).not.toContain('DUE')
+    edit((ics) => ics.replace('Kuchen backen', 'Torte backen'))
+    expect([task().title, task().due]).toEqual(['Torte backen', '2026-12'])
+    edit((ics) => ics.replace('STATUS', 'DUE;VALUE=DATE:20261224\r\nSTATUS'))
+    expect(task().due).toBe('2026-12-24')
+  })
+
+  it('Unter-Tasks nennen ihren Task, ohne dass er im Titel landet', () => {
+    const step = createTask(doc, ME, { title: 'Teig kneten', main: id })
+    expect(file(step)).toContain('SUMMARY:Teig kneten (Kuchen backen)')
+    edit((ics) => ics.replace('Teig kneten', 'Teig ausrollen'), step)
+    expect(subTasks(doc, id).map((x) => x.title)).toEqual(['Teig ausrollen'])
+  })
+
+  it('werden dort abgehakt und wieder geöffnet', () => {
+    edit((ics) => ics.replace('STATUS:NEEDS-ACTION', 'STATUS:COMPLETED\r\nCOMPLETED:20261222T170000Z'))
+    expect(task().done).toBe('2026-12-22T17:00:00.000Z')
+    expect(file()).toContain('COMPLETED:20261222T170000Z')
+    edit((ics) => ics.replace(/STATUS:COMPLETED|PERCENT.*\r\n|COMPLETED:2.*\r\n/g, ''))
+    expect(task().done).toBe('')
+  })
+
+  it('überschreiben nicht, was gleichzeitig in der App geändert wurde', () => {
+    const had = data()
+    setTaskDone(doc, ME, id, true)
+    applyReminder(doc, 'anna', id, had, readReminder(toReminder(id, had, 'anna').replace('20261222T180000', '20261223T180000')))
+    expect([task().due, !!task().done]).toEqual(['2026-12-23T18:00', true])
+  })
+
+  it('kommen auch neu vom iPhone', () => {
+    const ics = ['BEGIN:VCALENDAR', 'BEGIN:VTODO', 'UID:x', 'CREATED:20261220T233000Z', 'SUMMARY:Blumen gießen', 'DESCRIPTION:Nur\\, wenn es trocken ist', 'DUE;TZID=Europe/Berlin:20261224T090000', 'PRIORITY:1', 'RRULE:FREQ=WEEKLY', 'BEGIN:VALARM', 'TRIGGER;VALUE=DATE-TIME:20261224T080000Z', 'END:VALARM', 'END:VTODO', 'END:VCALENDAR'].join('\r\n')
+    const read = readReminder(ics), extras = createFromReminder(doc, 'anna', 'neu', read, () => undefined), t = thing(doc, 'neu')
+    expect(taskOf('neu', t)).toMatchObject({ title: 'Blumen gießen', due: '2026-12-24T09:00', created: '2026-12-21', done: '' })
+    expect(val(t, 'note')).toBe('Nur, wenn es trocken ist')
+    const back = toReminder('neu', taskData(doc, 'neu', t, () => extras), 'anna', { due: read.task.due, lines: read.alarms })
+    for (const line of ['UID:x', 'PRIORITY:1', 'RRULE:FREQ=WEEKLY', 'DTSTART:20261224T090000', 'TRIGGER;VALUE=DATE-TIME:20261224T080000Z']) expect(back).toContain(`${line}\r\n`)
+  })
+
+  it.each(['', 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20261224\r\nEND:VEVENT\r\nEND:VCALENDAR', 'BEGIN:VCALENDAR\r\nBEGIN:VTODO\r\nDUE:20260230\r\nEND:VTODO\r\nEND:VCALENDAR'])('nehmen keine kaputten Dateien an', (ics) => expect(() => readReminder(ics)).toThrow())
 })

@@ -5,10 +5,60 @@
 #   summary: höchstens 2 Sätze
 #   breaking: nur bei einer neuen ersten Zahl: was mit älteren Versionen nicht mehr geht
 #   changes: je Punkt ein kurzer Satz
-#     area: security, server, general oder die Ansicht: contacts, map, photos, documents, events, facts,
+#     area: security, server, general oder die Ansicht: contacts, map, photos, documents, events, tasks, facts,
 #           topics, graph, tree, orgs, stats, search
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
+
+- version: 2.21.0
+  summary:
+    de-DE: "Neu: Tasks mit Datum, Kategorien und Unter-Tasks, als Liste oder in Spalten. Sie stehen auch in Apples Erinnerungen-App."
+    en-GB: "New: tasks with dates, labels and subtasks, as a list or in columns. They are also in Apple’s Reminders app."
+    cs-CZ: "Nové: úkoly s daty, kategoriemi a dílčími úkoly, jako seznam nebo ve sloupcích. Jsou i v aplikaci Připomínky od Applu."
+    es-ES: "Nuevo: tareas con fechas, categorías y subtareas, como lista o en columnas. También están en la app Recordatorios de Apple."
+    fr-FR: "Nouveau : des tâches avec dates, catégories et sous-tâches, en liste ou en colonnes. Elles sont aussi dans l’app Rappels d’Apple."
+    it-IT: "Novità: attività con date, categorie e sottoattività, come elenco o in colonne. Sono anche nell’app Promemoria di Apple."
+  changes:
+    - area: tasks
+      text:
+        de-DE: "Eigene Ansicht im Menü: nach Datum geordnet oder in Spalten nach Kategorie, zwischen denen du ziehen kannst."
+        en-GB: "A view of their own in the menu: sorted by date, or in columns by label that you can drag between."
+        cs-CZ: "Vlastní zobrazení v nabídce: podle data, nebo ve sloupcích podle kategorie, mezi kterými můžeš přetahovat."
+        es-ES: "Vista propia en el menú: por fecha o en columnas por categoría, entre las que puedes arrastrar."
+        fr-FR: "Une vue à elles dans le menu : par date ou en colonnes par catégorie, entre lesquelles tu peux faire glisser."
+        it-IT: "Una vista propria nel menu: per data o in colonne per categoria, tra cui puoi trascinare."
+    - area: tasks
+      text:
+        de-DE: "Jeder Task hat einen Titel, eine Beschreibung, „Erstellt“ und „Fällig“, auch ungefähr."
+        en-GB: "Every task has a title, a description, “Created” and “Due”, also approximate."
+        cs-CZ: "Každý úkol má název, popis, datum vytvoření a termín, i přibližně."
+        es-ES: "Cada tarea tiene título, descripción, fecha de creación y vencimiento, también aproximados."
+        fr-FR: "Chaque tâche a un titre, une description, une date de création et une échéance, même approximatives."
+        it-IT: "Ogni attività ha titolo, descrizione, data di creazione e scadenza, anche approssimative."
+    - area: tasks
+      text:
+        de-DE: "Weise Tasks einer oder mehreren Personen zu. Auf ihrer Seite stehen ihre offenen Tasks."
+        en-GB: "Assign tasks to one or more people. Their open tasks stand on their page."
+        cs-CZ: "Přiřaď úkoly jedné nebo více osobám. Na jejich stránce jsou jejich otevřené úkoly."
+        es-ES: "Asigna tareas a una o varias personas. En su página están sus tareas pendientes."
+        fr-FR: "Attribue des tâches à une ou plusieurs personnes. Leurs tâches ouvertes figurent sur leur page."
+        it-IT: "Assegna attività a una o più persone. Nella loro pagina ci sono le loro attività aperte."
+    - area: tasks
+      text:
+        de-DE: "In Apples Erinnerungen-App: ansehen, abhaken, ändern und neue anlegen. Dafür reicht der Account für die Termine."
+        en-GB: "In Apple’s Reminders app: view, complete, change and add tasks. The account for the events is enough."
+        cs-CZ: "V aplikaci Připomínky od Applu: prohlížet, odškrtávat, měnit a přidávat. Stačí účet pro události."
+        es-ES: "En la app Recordatorios de Apple: ver, completar, cambiar y añadir. Basta la cuenta de los eventos."
+        fr-FR: "Dans l’app Rappels d’Apple : voir, cocher, modifier et ajouter. Le compte des événements suffit."
+        it-IT: "Nell’app Promemoria di Apple: vedere, spuntare, modificare e aggiungere. Basta l’account degli eventi."
+    - area: events
+      text:
+        de-DE: "An jedem Termin stehen seine Tasks."
+        en-GB: "Every event shows its tasks."
+        cs-CZ: "U každé události jsou její úkoly."
+        es-ES: "Cada evento muestra sus tareas."
+        fr-FR: "Chaque événement montre ses tâches."
+        it-IT: "Ogni evento mostra le sue attività."
 
 - version: 2.20.5
   summary:

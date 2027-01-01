@@ -12,6 +12,7 @@ Contacts je společný adresář. Každý má [vlastní účet](help:accounts). 
 - [Osoby a organizace](help:people) s telefonem, e-mailem, adresami, daty a profily
 - [Vazby](help:connections) mezi nimi: rodina, přátelství, práce, členství
 - [Události](help:events), [místa](help:places) a [fakta](help:facts)
+- [Úkoly](help:tasks) s daty a kategoriemi
 - [Fotky a videa](help:photos), [soubory](help:documents) a [nahrávky](help:recordings)
 - [Poznámky](help:notes) a [zdroje](help:sources) ke všemu
 

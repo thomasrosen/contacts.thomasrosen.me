@@ -22,7 +22,7 @@ Zná-li se datum jen přibližně, „≈“ vedle něj říká, o kolik se skut
 | `2023-10` | v říjnu 2023 |
 | `2023-10-04` | 4. října 2023 |
 | `--10-04` | každý rok 4. října, rok neznámý |
-| `2023-10-04T21:00` | s časem, jen u událostí |
+| `2023-10-04T21:00` | s časem, jen u událostí a termínů úkolů |
 
 U „≈“: `+2` až o 2 roky později, `-5` až o 5 let dříve, `+2/-5` obojí. Měsíce s `m` (`+3m`), dny s `d`, hodiny s `h`.
 

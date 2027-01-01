@@ -15,6 +15,7 @@ Sous « Options d’affichage », en haut à droite, tu actives ce qui figure en
 | --- | --- | --- |
 | Photos, fichiers, notes | les 300 plus récents | qui y figure, ce à quoi une note appartient, qui et ce que leur texte nomme |
 | Événements | les 300 plus récents | qui y participe, et l’événement dont ils font partie |
+| Tâches | les 300 ouvertes les plus récentes | les personnes responsables, les événements dont elles font partie, et la tâche au-dessus |
 | Lieux | les 300 les plus fréquentés | qui y habite ou y siège, et les événements sur place |
 | Faits | les 300 plus récents | tous ceux et tout ce dont ils parlent |
 | Choses et sujets | les 300 les plus nommés | les faits qui les nomment. Sans « Faits » : ceux qui sont nommés avec eux |

@@ -1,6 +1,6 @@
 import { AddItems } from '@/components/AddItems'
 import { locale, tr } from '@/i18n'
-import { Building, CalendarDays, Images, Lightbulb, Loader, LocateFixed, MapPin, MessageSquareText, Users, ZoomIn, ZoomOut } from '@/components/icons'
+import { Building, CalendarDays, Images, Lightbulb, Loader, LocateFixed, MapPin, MessageSquareText, Users, ZoomIn, ZoomOut, Checklist } from '@/components/icons'
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -53,6 +53,7 @@ const MIN_ZOOM = 0.03
 const SHOWN = [
   { key: 'files', label: tr('graph.files'), icon: Images },
   { key: 'events', label: tr('common.events'), icon: CalendarDays },
+  { key: 'tasks', label: tr('common.tasks'), icon: Checklist },
   { key: 'places', label: tr('common.places'), icon: MapPin },
   { key: 'facts', label: tr('common.facts'), icon: MessageSquareText },
   { key: 'topics', label: tr('common.things'), icon: Lightbulb },

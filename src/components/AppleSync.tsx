@@ -37,6 +37,7 @@ const TEXTS: Record<AppleSync, { title: string; about: string; profile: string; 
         {trx('appleSync.events-calendar', { x: <b className="font-medium text-foreground">{tr('appleSync.events-no-invitations')}</b> })}
       </>,
       tr('appleSync.events-guests'),
+      tr('appleSync.events-tasks'),
       tr('appleSync.events-older'),
       tr('appleSync.events-inexact'),
       tr('appleSync.events-delete'),

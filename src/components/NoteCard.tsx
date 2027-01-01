@@ -20,13 +20,13 @@ import { PostIt } from './PostIt'
 export const openNote = (id: string) => showPhoto(id, { list: [id] })
 
 /** Writes a note, with @ to mention somebody; `null`: rather not. Return keeps it, with Shift it is a new line. */
-export function NoteInput({ start = '', placeholder = tr('common.note'), onDone }: { start?: string; placeholder?: string; onDone: (text: string | null) => void }) {
+export function NoteInput({ start = '', placeholder = tr('common.note'), empty, onDone }: { start?: string; placeholder?: string; /** it can also be left without words, then `onDone` gets '' */ empty?: boolean; onDone: (text: string | null) => void }) {
   // its signs stay out of sight: written is the text as it is read
   const [source, setSource] = useState(start), text = withoutMarks(source)
   const [pick, setPick] = useState<{ from: number; to: number; typed: string } | null>(null)
   const field = useRef<HTMLTextAreaElement>(null)
   const { doc, user } = useApp()
-  const send = () => onDone(source.trim() || null)
+  const send = () => onDone(source.trim() || (empty ? '' : null))
   const take = ([id]: string[]) => {
     if (!pick) return
     const next = putMention(source, pick.from, pick.to, [written(id)]), at = withoutMarks(next).length - (text.length - pick.to), gap = /^\s/.test(text.slice(pick.to)) ? '' : ' '
@@ -67,7 +67,7 @@ export function NoteInput({ start = '', placeholder = tr('common.note'), onDone 
         <Button size="sm" variant="ghost" className="hover:bg-muted" onClick={() => onDone(null)}>
           {tr('common.cancel')}
         </Button>
-        <Button size="sm" disabled={!text.trim()} onClick={send}>
+        <Button size="sm" disabled={!text.trim() && !empty} onClick={send}>
           {tr('common.save')}
         </Button>
       </div>

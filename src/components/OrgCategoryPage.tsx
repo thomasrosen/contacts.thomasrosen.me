@@ -11,13 +11,15 @@ import { collator, displayName, getThing, kindOf } from '@/model/ops'
 import { useLabelCounts } from '@/model/mediaMany'
 import { library } from '@/model/mediaStore'
 import { addToken } from '@/model/filter'
-import { addressesByOrg, entryPeriod, orgAddress, orgsByCategory, peopleByCategory, partsText, placeInfo, placesByCategory, whereIs, type OrgInCategory } from '@/model/places'
+import { addressesByOrg, entryPeriod, orgAddress, orgsByCategory, peopleByCategory, partsText, placeInfo, placesByCategory, tasksByCategory, whereIs, type OrgInCategory } from '@/model/places'
 import { KIND } from '@/model/schema'
+import { byDue, taskOf } from '@/model/tasks'
 import { useUi } from '@/state/ui'
 import { Button } from './ui/button'
 import { Group } from './Grouped'
 import { MarkTile, PlaceRow } from './PlaceParts'
 import { FactsSection } from './facts/FactsGroup'
+import { TaskRow } from './tasks/parts'
 import { ThingAvatar } from './ThingAvatar'
 import { UsageFooter } from './Usage'
 
@@ -32,7 +34,7 @@ export function OrgCategoryPage({ id }: { id: string }) {
   const visitors = addressesByOrg(doc)
   const all = orgsByCategory(doc).get(id) ?? []
   const people = [...new Set(all.flatMap((o) => (visitors.get(o.id) ?? []).filter((v) => kindOf(v.t) === KIND.person).map((v) => v.id)))].sort((a, b) => collator.compare(displayName(getThing(doc, a)), displayName(getThing(doc, b))))
-  const labelled = peopleByCategory(doc).get(id) ?? [], places = placesByCategory(doc).get(id) ?? [], media = labels.get(id) ?? 0
+  const labelled = peopleByCategory(doc).get(id) ?? [], places = placesByCategory(doc).get(id) ?? [], tasks = (tasksByCategory(doc).get(id) ?? []).map((x) => taskOf(x.id, x.t)).sort(byDue), media = labels.get(id) ?? 0
   const shown = who ? all.filter((o) => visitors.get(o.id)?.some((v) => v.id === who)) : all
   const now = shown.filter((o) => o.categories.some((c) => !c.past)), before = shown.filter((o) => !now.includes(o))
   const rows = (list: OrgInCategory[]) =>
@@ -55,7 +57,7 @@ export function OrgCategoryPage({ id }: { id: string }) {
   return (
     <div className="pb-8">
       <PageTop picture={<MarkTile mark={categoryMark(id, t)} size={80} className="bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10" />} title={<>{displayName(t)}<ThingAreas thing={t} className="ml-2" /></>}>
-        <p className="text-sm text-muted-foreground">{tr('placeCategories.n-uses', { n: all.length + labelled.length + places.length + media })}</p>
+        <p className="text-sm text-muted-foreground">{tr('placeCategories.n-uses', { n: all.length + labelled.length + places.length + tasks.length + media })}</p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           {all.length + places.length > 0 && (
             <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={showOnMap}>
@@ -103,7 +105,14 @@ export function OrgCategoryPage({ id }: { id: string }) {
           ))}
         </Group>
       )}
-      {(now.length > 0 || (!before.length && !labelled.length && !places.length && !media)) && (
+      {tasks.length > 0 && (
+        <Group title={tr('common.tasks')}>
+          {tasks.map((x) => (
+            <TaskRow key={x.id} task={x} labels={false} main />
+          ))}
+        </Group>
+      )}
+      {(now.length > 0 || (!before.length && !labelled.length && !places.length && !tasks.length && !media)) && (
         <Group>
           {rows(now)}
           {!now.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('orgCategoryPage.empty')}</p>}

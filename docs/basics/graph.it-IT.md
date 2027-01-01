@@ -15,6 +15,7 @@ Sotto “Opzioni di visualizzazione”, in alto a destra, attivi cos’altro com
 | --- | --- | --- |
 | Foto, file, note | i 300 più recenti | chi vi compare, a cosa appartiene una nota, chi e cosa nomina il loro testo |
 | Eventi | i 300 più recenti | chi partecipa, e l’evento di cui fanno parte |
+| Attività | le 300 aperte più recenti | le persone responsabili, gli eventi di cui fanno parte, e l’attività superiore |
 | Luoghi | i 300 con più cose | chi vi abita o ha sede, e gli eventi lì |
 | Fatti | i 300 più recenti | tutti e tutto ciò di cui parlano |
 | Cose e temi | le 300 più nominate | i fatti che le nominano. Senza “Fatti”: chi è nominato con loro |

@@ -80,6 +80,7 @@ import { entriesOf, type Entry } from './PersonActions'
 import { choosePhotoAlone, isPinned, profileMedia } from '@/model/profilePhoto'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { EventsGroup } from './EventRow'
+import { PersonTasks } from './tasks/TasksGroup'
 import { ExperienceGroup } from './Experience'
 import { FieldIcon } from './fieldIcons'
 import { ConnectionAddDialog } from './ConnectionAdd'
@@ -552,6 +553,7 @@ export function ThingEditor({ id }: { id: string }) {
       {!isOrg && editing && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
       {isOrg ? <OrgPeopleGroup id={id} /> : <PersonConnections id={id} />}
       {!isOrg && <RelevantPeople key={`relevant-${id}`} id={id} />}
+      {!isOrg && <PersonTasks id={id} />}
       <EventsGroup id={id} role={isOrg ? 'host' : 'guest'} />
       </Column>
       </Columns>

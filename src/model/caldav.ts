@@ -26,7 +26,7 @@ import { getRoots, KIND, type YThing } from './schema'
  */
 
 /** Where times in UTC are translated to; the devices send times with their zone. */
-const HOME_ZONE = 'Europe/Berlin'
+export const HOME_ZONE = 'Europe/Berlin'
 const OPEN_MINUTES = 60
 const DAY_END = '23:59'
 
@@ -113,7 +113,7 @@ export type EventData = CalEvent & {
 }
 
 /** A day that exists ("2026-02-30" would keep the calendar from loading). */
-const isDay = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && addDays(date, 0) === date
+export const isDay = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && addDays(date, 0) === date
 const minutes = (s: string) => {
   const { date, time } = splitWhen(s)
   return daysBetween('1970-01-01', date)! * 1440 + (time?.h ?? 0) * 60 + (time?.min ?? 0)
@@ -178,8 +178,8 @@ export function eventData(doc: Y.Doc, id: string, t: YThing, mails: Mails, extra
 // ------------------------------------------------------------------ calendar → iCalendar
 
 const param = (v: string) => `"${v.replace(/["\r\n]+/g, ' ').trim()}"`
-const compact = (s: string) => s.replace(/[-:]/g, '')
-const suffix = (main: string) => (main ? `(${main})` : '')
+export const compact = (s: string) => s.replace(/[-:]/g, '')
+export const suffix = (main: string) => (main ? `(${main})` : '')
 
 export type Viewer = { id: string; name: string; mail: string }
 
@@ -221,8 +221,8 @@ export function toICS(id: string, d: EventData, viewer: Viewer, own: string[] = 
 
 // ------------------------------------------------------------------ iCalendar → calendar
 
-type Line = { raw: string; name: string; params: Record<string, string>; value: string }
-type Block = { name: string; raw: string[]; lines: Line[]; blocks: Block[] }
+export type Line = { raw: string; name: string; params: Record<string, string>; value: string }
+export type Block = { name: string; raw: string[]; lines: Line[]; blocks: Block[] }
 
 /** 'NAME;A="x;y":value' → its pieces; what is in quotes doesn't separate. */
 function parseLine(raw: string): Line {
@@ -246,7 +246,7 @@ function parseLine(raw: string): Line {
   return { raw, name: pieces[0].toUpperCase(), params, value: raw.slice(colon + 1) }
 }
 
-function parseBlocks(text: string): Block {
+export function parseBlocks(text: string): Block {
   const root: Block = { name: '', raw: [], lines: [], blocks: [] }
   const open = [root]
   for (const raw of text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)) {
@@ -265,10 +265,10 @@ function parseBlocks(text: string): Block {
   return root
 }
 
-const unesc = (v: string) => v.replace(/\\(.)/g, (_, c: string) => (c === 'n' || c === 'N' ? '\n' : c))
+export const unesc = (v: string) => v.replace(/\\(.)/g, (_, c: string) => (c === 'n' || c === 'N' ? '\n' : c))
 
 /** "20261222T210000", with a zone or in UTC → the date and time as the clock there shows it. */
-function readWhen(line: Line): string {
+export function readWhen(line: Line): string {
   const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{0,2}(Z?))?$/.exec(line.value.trim())
   if (!m) return ''
   const [, y, mo, d, h, min, utc] = m
@@ -472,7 +472,7 @@ function readPlace(location: string, picked?: Line): Place {
 // ------------------------------------------------------------------ difference → document
 
 /** What the calendar can't show of a time (that its minute or hour is open) stays as long as nothing else was entered there. */
-function keepOpen(current: string, next: string) {
+export function keepOpen(current: string, next: string) {
   const { time } = splitWhen(current), n = splitWhen(next)
   if (!time || !n.date) return next
   const same = n.time ? time.min === undefined && time.h === n.time.h && n.time.min === 0 : time.h === undefined

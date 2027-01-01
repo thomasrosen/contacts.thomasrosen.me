@@ -1,5 +1,5 @@
 import { tr } from '@/i18n'
-import { Building, CalendarDays, EyeOff, Files, Images, Lightbulb, Link, MapPin, MessageSquareText, Star, Tag, Trash, UserX, Users } from '@/components/icons'
+import { Building, CalendarDays, EyeOff, Files, Images, Lightbulb, Link, MapPin, MessageSquareText, Star, Tag, Trash, UserX, Users, Checklist } from '@/components/icons'
 import { useCallback, useMemo, type ReactNode } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
@@ -15,9 +15,10 @@ import { hasAll, library, useMediaVersion } from '@/model/mediaStore'
 import { areaName } from '@/model/areaNames'
 import { areasIn } from '@/model/areas/list'
 import { areasOf, liveCategories, liveThings } from '@/model/ops'
-import { livePlaces, orgCategories } from '@/model/places'
+import { livePlaces, orgCategories, tasksByCategory } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { tokenFor } from '@/model/search'
+import { liveTasks } from '@/model/tasks'
 import type { SearchKind } from '@/model/searchLanguage'
 import { KIND_NAMES } from '@/model/searchSays'
 import { AreaSign } from './AreaSign'
@@ -25,7 +26,7 @@ import { LABELS, withoutTag, type Choice, type Entry } from './Choices'
 import { RightIcon } from './AreaLine'
 import { LinkMark, Mark } from './Mark'
 
-const KINDS: [SearchKind, ReactNode][] = [['person', <Users />], ['org', <Building />], ['place', <MapPin />], ['photo', <Images />], ['document', <Files />], ['event', <CalendarDays />], ['fact', <MessageSquareText />], ['topic', <Lightbulb />]]
+const KINDS: [SearchKind, ReactNode][] = [['person', <Users />], ['org', <Building />], ['place', <MapPin />], ['photo', <Images />], ['document', <Files />], ['event', <CalendarDays />], ['task', <Checklist />], ['fact', <MessageSquareText />], ['topic', <Lightbulb />]]
 const isPhoto = (m: Media) => !isDocument(m)
 const NONE: Media[] = []
 
@@ -78,7 +79,7 @@ export function useViewChoices(): Entry[] {
   }
 
   if (here === 'search') {
-    const there: Partial<Record<SearchKind, boolean>> = { person: !!liveThings(doc, KIND.person).length, org: !!liveThings(doc, KIND.org).length, place: !!livePlaces(doc).length, photo: library().live.some(isPhoto), document: library().live.some(isDocument), event: !!liveThings(doc, KIND.event).length, fact: !!liveFacts(doc).length, topic: !!topics(doc).length }
+    const there: Partial<Record<SearchKind, boolean>> = { person: !!liveThings(doc, KIND.person).length, org: !!liveThings(doc, KIND.org).length, place: !!livePlaces(doc).length, photo: library().live.some(isPhoto), document: library().live.some(isDocument), event: !!liveThings(doc, KIND.event).length, task: !!liveTasks(doc).length, fact: !!liveFacts(doc).length, topic: !!topics(doc).length }
     return [...KINDS.filter(([k]) => there[k]).map(([k, icon]) => ({ key: k, label: KIND_NAMES[k], icon, onPick: add(tokenFor(doc, { key: 'kind', values: [k] })) })), ...inAreas()]
   }
 
@@ -96,7 +97,7 @@ export function useViewChoices(): Entry[] {
   const shots = labelId('screenshot'), shot = orgCategories(doc).find((c) => c.id === shots), without: Token | null = shot ? tokenFor(doc, { not: { key: 'label', values: [shot.name] } }) : null
   if (here === 'photos' && without && mediaLabels.get(shots) && !has(without) && !has({ k: 'orgCategory', id: shots })) out.push({ key: 'no-screenshots', label: tr('filter.no-screenshots'), icon: <EyeOff />, onPick: add(without) })
 
-  const labels = new Map(ofMedia || here === 'map' ? mediaLabels : ['list', 'contacts', 'graph'].includes(here) ? things?.labels : [])
+  const labels = new Map(here === 'tasks' ? [...tasksByCategory(doc)].map(([id, list]): [string, number] => [id, list.length]) : ofMedia || here === 'map' ? mediaLabels : ['list', 'contacts', 'graph'].includes(here) ? things?.labels : [])
   const listed: Choice[] = orgCategories(doc)
     .filter((c) => labels.get(c.id) && !(here === 'recipes' && c.guide === 'recipe') && !has({ k: 'orgCategory', id: c.id }))
     .map((c) => ({ key: c.id, label: c.label, icon: <Mark mark={c.mark} className="text-base text-foreground" />, n: labels.get(c.id), onPick: add({ k: 'orgCategory', id: c.id }) }))

@@ -27,7 +27,7 @@ export const AREA_TITLES: Record<Area, Key> = {
   fields: 'apiKeys.fields',
   links: 'common.connections',
   facts: 'common.facts',
-  events: 'common.events',
+  events: 'apiKeys.events',
   places: 'common.places',
   photos: 'common.photos',
   videos: 'common.videos',
@@ -47,6 +47,7 @@ const OF_KIND: Record<string, Area> = {
   [KIND.topic]: 'facts',
   [KIND.event]: 'events',
   [KIND.holiday]: 'events',
+  [KIND.task]: 'events',
   [KIND.place]: 'places',
 }
 /** Categories, roles, generations and the like are all "lists". */

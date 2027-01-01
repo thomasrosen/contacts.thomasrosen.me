@@ -2,7 +2,9 @@ import { dragEnd, dragKind, dragOver, hasFiles, isVCard, useDragOver } from './f
 import { askWhere } from './ScreenDrop'
 import { locale, tr } from '@/i18n'
 import { CircleCheck, Lightbulb, MessageSquareText, Star } from '@/components/icons'
+import { dueText } from '@/model/tasks'
 import { useKeptScroll, useUi } from '@/state/ui'
+import { TaskCircle } from './tasks/parts'
 import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -70,9 +72,9 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
   const more = useMemo(() => {
     const pictures = files.list.filter((x) => !('mime' in x) || hasPicture(x as Media)).map((x) => x.id)
     const query = [filter.query, ...filter.tokens.filter((t) => t.k === 'text').map((t) => t.id)].join(' ').trim()
-    const isOpen = (e: Entry) => (e.part === 'place' || e.part === 'event' || e.part === 'topic') && selection.kind === e.part && selection.id === e.id
+    const isOpen = (e: Entry) => (e.part === 'place' || e.part === 'event' || e.part === 'task' || e.part === 'topic') && selection.kind === e.part && selection.id === e.id
     const open = (e: Entry, m?: Media) => {
-      if (e.part === 'place' || e.part === 'event' || e.part === 'topic') return select({ kind: e.part, id: e.id })
+      if (e.part === 'place' || e.part === 'event' || e.part === 'task' || e.part === 'topic') return select({ kind: e.part, id: e.id })
       if (e.part === 'fact') return setFact(e.id)
       if (m) return hasPicture(m) ? showPhoto(m.id, { list: pictures }) : openDocument(m, query)
     }
@@ -235,6 +237,7 @@ function EntryRow({ entry: e, open, onOpen }: { entry: Entry; open: boolean; onO
   let icon: ReactNode = <span className={roundIcon} />, title = '', sub = ''
   if (e.part === 'place') [icon, title, sub] = [<PlaceSign id={e.place.id} size={38} />, placeTitle(e.place), e.place.name ? partsText(e.place.parts).replace(/\s*\n\s*/g, ', ') : '']
   else if (e.part === 'event') [icon, title, sub] = [<DateTile event={e.event} size={38} />, e.event.title || tr('common.event'), whenText(e.event)]
+  else if (e.part === 'task') [icon, title, sub] = [<span className={cn(roundIcon, 'bg-transparent')}><TaskCircle done={!!e.task.done} className={open ? 'border-white text-white' : undefined} /></span>, e.task.title || tr('common.task'), dueText(e.task)]
   else if (e.part === 'topic') [icon, title, sub] = [<span className={roundIcon}><Lightbulb /></span>, e.topic.name, e.topic.facts ? tr('topics.n-facts', { n: e.topic.facts }) : '']
   else if (e.part === 'fact') [icon, title, sub] = [<span className={roundIcon}><MessageSquareText /></span>, e.fact.text, [[...new Set(idsIn(e.fact))].map((id) => displayName(getThing(doc, id))).filter(Boolean).slice(0, 2).join(', '), dayText(e.fact.at)].filter(Boolean).join(' · ')]
   else if (m) [icon, title, sub] = [<DocThumb m={m} className="size-[38px] shrink-0 rounded-md" />, docTitle(m), docSub(m)]

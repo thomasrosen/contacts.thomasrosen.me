@@ -10,7 +10,7 @@ Claude und andere Programme, die MCP verstehen, können im Adressbuch nachschlag
 
 ## Was sie kann
 
-Fast alles, was in der App von Hand geht: suchen, Personen, Verbindungen, Termine, Orte und Fakten anlegen und ändern, Dateien bis 5 MB hinzufügen, Transkripte und Notizen schreiben, Quellen angeben, Duplikate zusammenführen. Bis zu 10 Schritte auf einmal.
+Fast alles, was in der App von Hand geht: suchen, Personen, Verbindungen, Termine, Tasks, Orte und Fakten anlegen und ändern, Dateien bis 5 MB hinzufügen, Transkripte und Notizen schreiben, Quellen angeben, Duplikate zusammenführen. Bis zu 10 Schritte auf einmal.
 
 Wie etwas funktioniert, kann sie in dieser Hilfe nachlesen.
 

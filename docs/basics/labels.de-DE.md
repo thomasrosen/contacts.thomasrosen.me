@@ -1,12 +1,12 @@
 ---
-about: Eigene Kategorien für Verbindungen, Personen, Organisationen, Orte, Fotos, Dateien und Adressen, und was sie bewirken.
+about: Eigene Kategorien für Verbindungen, Personen, Organisationen, Orte, Tasks, Fotos, Dateien und Adressen, und was sie bewirken.
 words: Kategorie, Label, Art der Kategorie, Tag, Etikett, Symbol, Farbe, Emoji, Bezeichnung, einordnen, Tagebuch
 tools: get_options, create_list_entry, change_list_entry, translate_name, rename_label
 see: photos, connections, recipes, search
 ---
 # Kategorien
 
-Kategorien ordnen alles: [Verbindungen](help:connections) („ist befreundet mit“), Personen, Organisationen, Orte, Fotos, Dateien und Adressen („Café“, „Sightseeing“, „Tagebuch“). Mehrere an einem Eintrag sind möglich, an Organisationen und Orten auch mit Von und Bis. Auf Englisch heißen sie Labels, für eine KI auch.
+Kategorien ordnen alles: [Verbindungen](help:connections) („ist befreundet mit“), Personen, Organisationen, Orte, [Tasks](help:tasks), Fotos, Dateien und Adressen („Café“, „Sightseeing“, „Tagebuch“). Mehrere an einem Eintrag sind möglich, an Organisationen und Orten auch mit Von und Bis. Auf Englisch heißen sie Labels, für eine KI auch.
 
 - Ändern: Einstellungen > Kategorien. Alle stehen in einer Liste, oben wählst du aus, wofür. Ein Tipp öffnet eine
 - „Für“ sagt, woran es eine Kategorie gibt. Nur dort wird sie angeboten. Organisationen und Orte wählst du einzeln: „Sightseeing“ gibt es für beide, „Verein“ nur für Organisationen

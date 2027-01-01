@@ -2,7 +2,7 @@
 about: Événements, sous-événements, jours particuliers et jours fériés dans le calendrier.
 words: calendrier, événement, rendez-vous, fête, voyage, réunion, anniversaire, jour férié, rétrospective, sous-événement, qui était là
 tools: create_event, change_event, get_calendar, change_holiday
-see: dates, iphone
+see: tasks, dates, iphone
 ---
 # Événements et calendrier
 
@@ -23,5 +23,7 @@ Un événement est quelque chose qui a eu ou aura lieu : une fête, un voyage, 
 Mois, semaine, jour, liste et rétrospective. La rétrospective montre ce qui s’est passé dans une année, un mois ou un jour, avec des photos.
 
 Un événement figure à chaque jour où il a lieu, même s’il se prolonge seulement dans la nuit. Dans la liste, ce qui dure plus d’un mois ne figure qu’au début de chaque mois.
+
+Ce qu’il reste à faire pour un événement figure sur sa page comme [tâche](help:tasks).
 
 Sur l’iPhone, les événements sont [dans le Calendrier d’Apple](help:iphone).

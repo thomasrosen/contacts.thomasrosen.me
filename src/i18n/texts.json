@@ -1496,6 +1496,14 @@
       "fr-FR": "Empiler ou séparer des photos",
       "it-IT": "Raggruppa o separa foto"
     },
+    "api.change-task": {
+      "de-DE": "Task ändern",
+      "en-GB": "Change task",
+      "cs-CZ": "Změnit úkol",
+      "es-ES": "Cambiar tarea",
+      "fr-FR": "Modifier la tâche",
+      "it-IT": "Modifica attività"
+    },
     "api.change-type": {
       "de-DE": "Typ ändern",
       "en-GB": "Change type",
@@ -1583,6 +1591,14 @@
       "es-ES": "Crear lugar",
       "fr-FR": "Créer un lieu",
       "it-IT": "Crea luogo"
+    },
+    "api.create-task": {
+      "de-DE": "Task anlegen",
+      "en-GB": "Create task",
+      "cs-CZ": "Vytvořit úkol",
+      "es-ES": "Crear tarea",
+      "fr-FR": "Créer une tâche",
+      "it-IT": "Crea attività"
     },
     "api.delete": {
       "de-DE": "Löschen",
@@ -2119,6 +2135,14 @@
       "es-ES": "Termina en {hint}",
       "fr-FR": "Se termine par {hint}",
       "it-IT": "Termina con {hint}"
+    },
+    "apiKeys.events": {
+      "de-DE": "Termine und Tasks",
+      "en-GB": "Events and Tasks",
+      "cs-CZ": "Události a úkoly",
+      "es-ES": "Eventos y tareas",
+      "fr-FR": "Événements et tâches",
+      "it-IT": "Eventi e attività"
     },
     "apiKeys.fields": {
       "de-DE": "Felder",
@@ -2663,6 +2687,14 @@
       "es-ES": "Si faltan eventos antiguos: Ajustes → Apps → Calendario → Sincronizar → Todos los eventos.",
       "fr-FR": "S’il manque d’anciens événements : Réglages → Apps → Calendrier → Synchroniser → Tous les événements.",
       "it-IT": "Se mancano eventi più vecchi: Impostazioni → App → Calendario → Sincronizza → Tutti gli eventi."
+    },
+    "appleSync.events-tasks": {
+      "de-DE": "Deine Tasks stehen in der Erinnerungen-App in der Liste „Tasks“. Fehlt sie, schalte in den Einstellungen bei diesem Account „Erinnerungen“ ein.",
+      "en-GB": "Your tasks are in the Reminders app in the list “Tasks”. If it is missing, turn on “Reminders” for this account in Settings.",
+      "cs-CZ": "Tvoje úkoly jsou v aplikaci Připomínky v seznamu „Tasks“. Když chybí, zapni v nastavení u tohoto účtu „Připomínky“.",
+      "es-ES": "Tus tareas están en la app Recordatorios, en la lista “Tasks”. Si falta, activa “Recordatorios” para esta cuenta en Ajustes.",
+      "fr-FR": "Tes tâches sont dans l’app Rappels, dans la liste « Tasks ». Si elle manque, active « Rappels » pour ce compte dans les réglages.",
+      "it-IT": "Le tue attività sono nell’app Promemoria, nell’elenco “Tasks”. Se manca, attiva “Promemoria” per questo account nelle impostazioni."
     },
     "appleSync.events-title": {
       "de-DE": "Termine in Apples Kalender-App",
@@ -7300,6 +7332,22 @@
       "fr-FR": "Prise de vue",
       "it-IT": "Scattata"
     },
+    "common.task": {
+      "de-DE": "Task",
+      "en-GB": "Task",
+      "cs-CZ": "Úkol",
+      "es-ES": "Tarea",
+      "fr-FR": "Tâche",
+      "it-IT": "Attività"
+    },
+    "common.tasks": {
+      "de-DE": "Tasks",
+      "en-GB": "Tasks",
+      "cs-CZ": "Úkoly",
+      "es-ES": "Tareas",
+      "fr-FR": "Tâches",
+      "it-IT": "Attività"
+    },
     "common.text": {
       "de-DE": "Text",
       "en-GB": "Text",
@@ -8483,6 +8531,14 @@
       "de-DE": "Stadt",
       "en-GB": "City"
     },
+    "data.created": {
+      "de-DE": "Erstellt",
+      "en-GB": "Created",
+      "cs-CZ": "Vytvořeno",
+      "es-ES": "Creada",
+      "fr-FR": "Créée",
+      "it-IT": "Creata"
+    },
     "data.date": {
       "de-DE": "Datum",
       "en-GB": "Date",
@@ -8570,6 +8626,14 @@
       "es-ES": "Nombre drag",
       "fr-FR": "Nom de drag",
       "it-IT": "Nome drag"
+    },
+    "data.due": {
+      "de-DE": "Fällig",
+      "en-GB": "Due",
+      "cs-CZ": "Termín",
+      "es-ES": "Vence",
+      "fr-FR": "Échéance",
+      "it-IT": "Scadenza"
     },
     "data.end": {
       "de-DE": "Ende",
@@ -21771,6 +21835,14 @@
       "fr-FR": "tableaux, tableau, feuilles de calcul",
       "it-IT": "tabelle, tabella, fogli di calcolo"
     },
+    "searchWords.kind-task": {
+      "de-DE": "tasks, task, aufgaben, aufgabe, todos, todo",
+      "en-GB": "tasks, task, to-dos, todos, todo, reminders",
+      "cs-CZ": "úkoly, úkol, úkolů",
+      "es-ES": "tareas, tarea, pendientes",
+      "fr-FR": "tâches, tâche",
+      "it-IT": "attività, compiti, compito"
+    },
     "searchWords.kind-text": {
       "de-DE": "texte, textdateien",
       "en-GB": "texts, text files",
@@ -22874,12 +22946,12 @@
       "it-IT": "Iscriviti ai contatti…"
     },
     "settings.subscribe-events": {
-      "de-DE": "Termine abonnieren…",
-      "en-GB": "Subscribe to Events…",
-      "cs-CZ": "Odebírat události…",
-      "es-ES": "Suscribirse a eventos…",
-      "fr-FR": "S’abonner aux événements…",
-      "it-IT": "Iscriviti agli eventi…"
+      "de-DE": "Termine und Tasks abonnieren…",
+      "en-GB": "Subscribe to Events and Tasks…",
+      "cs-CZ": "Odebírat události a úkoly…",
+      "es-ES": "Suscribirse a eventos y tareas…",
+      "fr-FR": "S’abonner aux événements et tâches…",
+      "it-IT": "Iscriviti a eventi e attività…"
     },
     "settings.switch-person": {
       "de-DE": "Person wechseln",
@@ -23936,6 +24008,14 @@
       "es-ES": "Estadísticas",
       "fr-FR": "Statistiques",
       "it-IT": "Statistiche"
+    },
+    "showcase.screen-tasks-board": {
+      "de-DE": "Tasks in Spalten",
+      "en-GB": "Tasks in Columns",
+      "cs-CZ": "Úkoly ve sloupcích",
+      "es-ES": "Tareas en columnas",
+      "fr-FR": "Tâches en colonnes",
+      "it-IT": "Attività in colonne"
     },
     "showcase.screen-topic": {
       "de-DE": "Thema",
@@ -27463,6 +27543,281 @@
       "fr-FR": "Oui/non",
       "it-IT": "Sì/no"
     },
+    "tasks.all-done": {
+      "de-DE": "Alles erledigt",
+      "en-GB": "All Done",
+      "cs-CZ": "Vše hotovo",
+      "es-ES": "Todo hecho",
+      "fr-FR": "Tout est terminé",
+      "it-IT": "Tutto fatto"
+    },
+    "tasks.assign": {
+      "de-DE": "Person zuweisen",
+      "en-GB": "Assign Person",
+      "cs-CZ": "Přiřadit osobu",
+      "es-ES": "Asignar persona",
+      "fr-FR": "Attribuer à une personne",
+      "it-IT": "Assegna a una persona"
+    },
+    "tasks.assign-me": {
+      "de-DE": "Ich kümmere mich darum",
+      "en-GB": "I’ll Take Care of It",
+      "cs-CZ": "Postarám se o to",
+      "es-ES": "Yo me encargo",
+      "fr-FR": "Je m’en occupe",
+      "it-IT": "Me ne occupo io"
+    },
+    "tasks.board": {
+      "de-DE": "Spalten",
+      "en-GB": "Columns",
+      "cs-CZ": "Sloupce",
+      "es-ES": "Columnas",
+      "fr-FR": "Colonnes",
+      "it-IT": "Colonne"
+    },
+    "tasks.delete": {
+      "de-DE": "Task löschen",
+      "en-GB": "Delete Task",
+      "cs-CZ": "Smazat úkol",
+      "es-ES": "Eliminar tarea",
+      "fr-FR": "Supprimer la tâche",
+      "it-IT": "Elimina attività"
+    },
+    "tasks.delete-with": {
+      "de-DE": {
+        "one": "Mit {n} Unter-Task löschen",
+        "other": "Mit {n} Unter-Tasks löschen"
+      },
+      "en-GB": {
+        "one": "Delete with {n} Subtask",
+        "other": "Delete with {n} Subtasks"
+      },
+      "cs-CZ": {
+        "one": "Smazat i s {n} dílčím úkolem",
+        "few": "Smazat i se {n} dílčími úkoly",
+        "other": "Smazat i s {n} dílčími úkoly"
+      },
+      "es-ES": {
+        "one": "Eliminar con {n} subtarea",
+        "other": "Eliminar con {n} subtareas"
+      },
+      "fr-FR": {
+        "one": "Supprimer avec {n} sous-tâche",
+        "other": "Supprimer avec {n} sous-tâches"
+      },
+      "it-IT": {
+        "one": "Elimina con {n} sottoattività",
+        "other": "Elimina con {n} sottoattività"
+      }
+    },
+    "tasks.description": {
+      "de-DE": "Beschreibung",
+      "en-GB": "Description",
+      "cs-CZ": "Popis",
+      "es-ES": "Descripción",
+      "fr-FR": "Description",
+      "it-IT": "Descrizione"
+    },
+    "tasks.description-add": {
+      "de-DE": "Beschreibung hinzufügen",
+      "en-GB": "Add Description",
+      "cs-CZ": "Přidat popis",
+      "es-ES": "Añadir descripción",
+      "fr-FR": "Ajouter une description",
+      "it-IT": "Aggiungi descrizione"
+    },
+    "tasks.description-open": {
+      "de-DE": "Als Dokument öffnen",
+      "en-GB": "Open as Document",
+      "cs-CZ": "Otevřít jako dokument",
+      "es-ES": "Abrir como documento",
+      "fr-FR": "Ouvrir comme document",
+      "it-IT": "Apri come documento"
+    },
+    "tasks.done-on": {
+      "de-DE": "Erledigt am {when}",
+      "en-GB": "Done on {when}",
+      "cs-CZ": "Hotovo {when}",
+      "es-ES": "Hecha el {when}",
+      "fr-FR": "Terminée le {when}",
+      "it-IT": "Completata il {when}"
+    },
+    "tasks.empty": {
+      "de-DE": "Noch keine Tasks",
+      "en-GB": "No Tasks Yet",
+      "cs-CZ": "Zatím žádné úkoly",
+      "es-ES": "Aún no hay tareas",
+      "fr-FR": "Pas encore de tâches",
+      "it-IT": "Ancora nessuna attività"
+    },
+    "tasks.later": {
+      "de-DE": "Später",
+      "en-GB": "Later",
+      "cs-CZ": "Později",
+      "es-ES": "Más adelante",
+      "fr-FR": "Plus tard",
+      "it-IT": "Più avanti"
+    },
+    "tasks.layout": {
+      "de-DE": "Ansicht",
+      "en-GB": "Layout",
+      "cs-CZ": "Zobrazení",
+      "es-ES": "Vista",
+      "fr-FR": "Présentation",
+      "it-IT": "Vista"
+    },
+    "tasks.new": {
+      "de-DE": "Neuer Task",
+      "en-GB": "New Task",
+      "cs-CZ": "Nový úkol",
+      "es-ES": "Nueva tarea",
+      "fr-FR": "Nouvelle tâche",
+      "it-IT": "Nuova attività"
+    },
+    "tasks.no-results": {
+      "de-DE": "Kein Task passt zur Suche",
+      "en-GB": "No Task Matches Your Search",
+      "cs-CZ": "Hledání neodpovídá žádný úkol",
+      "es-ES": "Ninguna tarea coincide con la búsqueda",
+      "fr-FR": "Aucune tâche ne correspond à la recherche",
+      "it-IT": "Nessuna attività corrisponde alla ricerca"
+    },
+    "tasks.none-fitting": {
+      "de-DE": "Kein passender Task.",
+      "en-GB": "No fitting task.",
+      "cs-CZ": "Žádný vhodný úkol.",
+      "es-ES": "Ninguna tarea adecuada.",
+      "fr-FR": "Aucune tâche ne correspond.",
+      "it-IT": "Nessuna attività adatta."
+    },
+    "tasks.only-mine": {
+      "de-DE": "Nur meine",
+      "en-GB": "Only Mine",
+      "cs-CZ": "Jen moje",
+      "es-ES": "Solo las mías",
+      "fr-FR": "Seulement les miennes",
+      "it-IT": "Solo le mie"
+    },
+    "tasks.overdue": {
+      "de-DE": "Überfällig",
+      "en-GB": "Overdue",
+      "cs-CZ": "Po termínu",
+      "es-ES": "Vencidas",
+      "fr-FR": "En retard",
+      "it-IT": "Scadute"
+    },
+    "tasks.responsible": {
+      "de-DE": "Verantwortlich",
+      "en-GB": "Responsible",
+      "cs-CZ": "Zodpovídá",
+      "es-ES": "Responsables",
+      "fr-FR": "Responsables",
+      "it-IT": "Responsabili"
+    },
+    "tasks.responsible-are": {
+      "de-DE": "Verantwortlich: {names}",
+      "en-GB": "Responsible: {names}",
+      "cs-CZ": "Zodpovídá: {names}",
+      "es-ES": "Responsables: {names}",
+      "fr-FR": "Responsables : {names}",
+      "it-IT": "Responsabili: {names}"
+    },
+    "tasks.search": {
+      "de-DE": "Task suchen",
+      "en-GB": "Search task",
+      "cs-CZ": "Hledat úkol",
+      "es-ES": "Buscar tarea",
+      "fr-FR": "Rechercher une tâche",
+      "it-IT": "Cerca attività"
+    },
+    "tasks.show-done": {
+      "de-DE": "Erledigte anzeigen",
+      "en-GB": "Show Done",
+      "cs-CZ": "Zobrazit hotové",
+      "es-ES": "Mostrar hechas",
+      "fr-FR": "Afficher les tâches terminées",
+      "it-IT": "Mostra completate"
+    },
+    "tasks.soon": {
+      "de-DE": "Nächste 7 Tage",
+      "en-GB": "Next 7 Days",
+      "cs-CZ": "Příštích 7 dní",
+      "es-ES": "Próximos 7 días",
+      "fr-FR": "7 prochains jours",
+      "it-IT": "Prossimi 7 giorni"
+    },
+    "tasks.sub": {
+      "de-DE": "Unter-Tasks",
+      "en-GB": "Subtasks",
+      "cs-CZ": "Dílčí úkoly",
+      "es-ES": "Subtareas",
+      "fr-FR": "Sous-tâches",
+      "it-IT": "Sottoattività"
+    },
+    "tasks.sub-add": {
+      "de-DE": "Unter-Task hinzufügen",
+      "en-GB": "Add Subtask",
+      "cs-CZ": "Přidat dílčí úkol",
+      "es-ES": "Añadir subtarea",
+      "fr-FR": "Ajouter une sous-tâche",
+      "it-IT": "Aggiungi sottoattività"
+    },
+    "tasks.sub-link": {
+      "de-DE": "Vorhandenen Task wählen",
+      "en-GB": "Choose Existing Task",
+      "cs-CZ": "Vybrat existující úkol",
+      "es-ES": "Elegir tarea existente",
+      "fr-FR": "Choisir une tâche existante",
+      "it-IT": "Scegli attività esistente"
+    },
+    "tasks.sub-progress": {
+      "de-DE": "{done} von {n} erledigt",
+      "en-GB": "{done} of {n} done",
+      "cs-CZ": "Hotovo {done} z {n}",
+      "es-ES": "{done} de {n} hechas",
+      "fr-FR": "{done} sur {n} terminées",
+      "it-IT": "{done} di {n} completate"
+    },
+    "tasks.tick": {
+      "de-DE": "Als erledigt markieren",
+      "en-GB": "Mark as Done",
+      "cs-CZ": "Označit jako hotové",
+      "es-ES": "Marcar como hecha",
+      "fr-FR": "Marquer comme terminée",
+      "it-IT": "Segna come completata"
+    },
+    "tasks.title-example": {
+      "de-DE": "Was ist zu tun?",
+      "en-GB": "What needs to be done?",
+      "cs-CZ": "Co je potřeba udělat?",
+      "es-ES": "¿Qué hay que hacer?",
+      "fr-FR": "Que faut-il faire ?",
+      "it-IT": "Cosa c’è da fare?"
+    },
+    "tasks.unlink-event": {
+      "de-DE": "Von {title} lösen",
+      "en-GB": "Remove from {title}",
+      "cs-CZ": "Odebrat z: {title}",
+      "es-ES": "Quitar de {title}",
+      "fr-FR": "Retirer de {title}",
+      "it-IT": "Rimuovi da {title}"
+    },
+    "tasks.unlink-main": {
+      "de-DE": "Als eigenen Task lösen",
+      "en-GB": "Make It a Task of Its Own",
+      "cs-CZ": "Udělat z něj samostatný úkol",
+      "es-ES": "Convertir en tarea propia",
+      "fr-FR": "En faire une tâche à part",
+      "it-IT": "Rendi un’attività a sé"
+    },
+    "tasks.untick": {
+      "de-DE": "Als offen markieren",
+      "en-GB": "Mark as Not Done",
+      "cs-CZ": "Označit jako nehotové",
+      "es-ES": "Marcar como pendiente",
+      "fr-FR": "Marquer comme non terminée",
+      "it-IT": "Segna come da fare"
+    },
     "textEditor.bold": {
       "de-DE": "Fett",
       "en-GB": "Bold",
@@ -27734,6 +28089,14 @@
       "es-ES": "Sistema",
       "fr-FR": "Système",
       "it-IT": "Sistema"
+    },
+    "thing.task-unnamed": {
+      "de-DE": "Task ohne Namen",
+      "en-GB": "Unnamed task",
+      "cs-CZ": "Úkol bez názvu",
+      "es-ES": "Tarea sin nombre",
+      "fr-FR": "Tâche sans nom",
+      "it-IT": "Attività senza nome"
     },
     "thing.thing-unnamed": {
       "de-DE": "Ding ohne Namen",

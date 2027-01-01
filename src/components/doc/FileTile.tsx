@@ -12,6 +12,8 @@ import { WAVE_BARS } from '@/model/wave'
 import { Lightbulb } from '@/components/icons'
 import { MONTHS_TINY } from '@/i18n/when'
 import { splitWhen, weekday, type Dated } from '@/model/events'
+import type { TaskInfo } from '@/model/tasks'
+import { TaskCircle } from '../tasks/parts'
 import type { Fact } from '@/model/facts'
 import { parseDateParts } from '@/model/period'
 import type { PlaceInfo } from '@/model/places'
@@ -365,6 +367,16 @@ export const FactTile = ({ fact }: { fact: Fact }) => (
       </span>
       {/* the bubble covers the upper half of its tip */}
       <span aria-hidden className="absolute bottom-[12%] left-[10%] h-[8cqw] w-[20cqw] bg-white" />
+    </span>
+  </span>
+)
+
+/** A task: its circle and title on a slip of paper. */
+export const TaskTile = ({ task }: { task: TaskInfo }) => (
+  <span className={square}>
+    <span className={cn(paper, 'flex size-[78%] flex-col gap-[4cqw] rounded-[14%] p-[8cqw]')}>
+      <TaskCircle done={!!task.done} className="size-[17cqw]" />
+      <span className={cn('line-clamp-3 text-[8.4cqw] leading-[1.3] break-words text-neutral-800', task.done && 'text-neutral-400')}>{task.title}</span>
     </span>
   </span>
 )

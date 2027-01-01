@@ -1,11 +1,11 @@
 ---
-about: Contatti ed eventi nelle app di Apple su iPhone e Mac.
-words: iPhone, Mac, Apple, CardDAV, CalDAV, iscriversi, app Contatti, app Calendario, sincronizzare, profilo
-see: import-export, events
+about: Contatti, eventi e attività nelle app di Apple su iPhone e Mac.
+words: iPhone, Mac, Apple, CardDAV, CalDAV, iscriversi, app Contatti, app Calendario, promemoria, app Promemoria, sincronizzare, profilo
+see: import-export, events, tasks
 ---
 # iPhone e Mac
 
-Persone, organizzazioni ed eventi ci sono anche nelle app di Apple “Contatti” e “Calendario”. Impostazioni > Esporta > “Iscriviti ai contatti” o “Iscriviti agli eventi” carica un profilo e dice come continuare. Le modifiche arrivano in entrambe le direzioni.
+Persone, organizzazioni, eventi e attività ci sono anche nelle app di Apple “Contatti”, “Calendario” e “Promemoria”. Impostazioni > Esporta > “Iscriviti ai contatti” o “Iscriviti a eventi e attività” carica un profilo e dice come continuare. Le modifiche arrivano in entrambe le direzioni.
 
 ## Contatti
 
@@ -19,6 +19,14 @@ Persone, organizzazioni ed eventi ci sono anche nelle app di Apple “Contatti�
 - Solo con un giorno esatto. Il calendario non conosce “≈”
 - I partecipanti sono tutti quelli che c’erano. Non viene mai inviato nulla
 - I sottoeventi lì sono eventi a sé
+
+## Attività
+
+- Le [attività](help:tasks) stanno in “Promemoria”, nell’elenco “Tasks”. È lo stesso account degli eventi. Se l’elenco manca, attiva “Promemoria” per questo account nelle impostazioni dell’iPhone
+- In entrambe le direzioni vanno titolo, descrizione, scadenza e se è completata. Una data approssimativa sta solo qui
+- Con un’ora, l’iPhone te lo ricorda a quell’ora, a meno che ne sia responsabile qualcun altro. Se lì imposti altro, vale solo per te
+- Le sottoattività stanno da sole, con la loro attività tra parentesi
+- Categorie ed eventi si vedono solo qui
 
 ## Buono a sapersi
 

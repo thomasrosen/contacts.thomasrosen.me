@@ -15,6 +15,7 @@ Pod „Možnosti zobrazení“ vpravo nahoře zapneš, co dalšího v grafu stoj
 | --- | --- | --- |
 | Fotky, soubory, poznámky | 300 nejnovějších | kdo na nich je, k čemu poznámka patří, koho a co jejich text jmenuje |
 | Události | 300 nejnovějších | kdo se účastní, a událost, ke které patří |
+| Úkoly | 300 nejnovějších otevřených | lidé, kteří za ně zodpovídají, události, ke kterým patří, a nadřazený úkol |
 | Místa | 300, kde je toho nejvíc | kdo tam bydlí nebo sídlí, a události tam |
 | Fakta | 300 nejnovějších | všichni a všechno, o čem jsou |
 | Věci a témata | 300 nejčastěji jmenovaných | fakta, která je jmenují. Bez „Fakta“: ti, kdo jsou jmenováni s nimi |

@@ -13,6 +13,7 @@ import { MONTH_NAMES } from './period'
 import { categoriesOf, linkedPlace, livePlaces, placeTitle, whereIs } from './places'
 import { KIND, type YThing } from './schema'
 import { dayText, specialDays, type DayKind } from './specialDays'
+import { assigneesOf, eventsOfTask, liveTasks } from './tasks'
 import { fold } from './text'
 import { topicNames } from './topics'
 
@@ -30,7 +31,7 @@ import { topicNames } from './topics'
  * What speaks for a node in several ways is put together as `either`: it rises, but never above 1.
  */
 
-export type NodeKind = 'person' | 'org' | 'place' | 'event' | 'fact' | 'topic' | 'media' | 'day'
+export type NodeKind = 'person' | 'org' | 'place' | 'event' | 'task' | 'fact' | 'topic' | 'media' | 'day'
 export type Day = { start: string; kind: DayKind | 'holiday'; who: string[]; title: string; /** "36. Geburtstag" */ what: string; event?: string }
 export type Node = {
   id: string
@@ -92,7 +93,7 @@ function wordsOf(s: string) {
 // ---------------------------------------------------------------- the nodes
 
 /** The keys of everything a node is made of. */
-const KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'name', 'note', 'email', 'tel', 'social', 'url', 'adr', 'geo', 'title', 'host', 'guest', 'partOf', 'orgCategory', 'label', 'labelPast', 'text', 'about', 'mention', 'date', 'role', 'legalForm', 'day', 'shift', 'hidden']
+const KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'name', 'note', 'email', 'tel', 'social', 'url', 'adr', 'geo', 'title', 'host', 'guest', 'partOf', 'orgCategory', 'label', 'labelPast', 'text', 'about', 'mention', 'date', 'role', 'legalForm', 'day', 'shift', 'hidden', 'event', 'assignee']
 const TEXTS = ['note', 'email', 'social', 'url']
 
 const digits = (s: string) => s.replace(/\D/g, '')
@@ -120,6 +121,7 @@ function docNodes(doc: Y.Doc) {
   for (const p of places.values()) add({ id: p.id, kind: 'place', t: p.t, names: [p.name, placeTitle(p)], text: [addressText('', p.parts), ...propsOf(p.t, 'note').map(([, x]) => propValue(x)), ...categoriesOf(doc, p.t).map((c) => c.label)] })
   for (const p of factPlaceList(doc)) if (p.uses) add({ id: p.id, kind: 'place', area: p, names: [p.name], text: [] })
   for (const e of liveEvents(doc)) add({ id: e.id, kind: 'event', t: e.t, names: [e.title], text: [monthOf(e), eventPlace(e.t), ...adrText(e.t), ...propsOf(e.t, 'note').map(([, p]) => propValue(p))] })
+  for (const x of liveTasks(doc)) add({ id: x.id, kind: 'task', t: x.t, names: [x.title], text: [...propsOf(x.t, 'note').map(([, p]) => propValue(p)), ...categoriesOf(doc, x.t).flatMap((c) => labelWords(doc, c))] })
   for (const [id, t] of liveThings(doc, KIND.topic)) add({ id, kind: 'topic', t, names: topicNames(t), text: propsOf(t, 'note').map(([, p]) => propValue(p)) })
   for (const f of liveFacts(doc)) add({ id: f.id, kind: 'fact', t: f.t, fact: f, names: [], text: [f.text] })
   const today = new Date().toISOString().slice(0, 10)
@@ -161,6 +163,10 @@ function docNodes(doc: Y.Doc) {
       for (const role of ['host', 'guest'] as const) for (const p of eventPeople(doc, t!, role)) link(a, p.id)
       if (val(t, 'partOf')) link(a, val(t, 'partOf'))
       linkPlaces(a, t!)
+    } else if (kind === 'task') {
+      for (const p of assigneesOf(doc, t!)) link(a, p.id)
+      for (const e of eventsOfTask(doc, t!)) link(a, e.id)
+      if (val(t, 'partOf')) link(a, val(t, 'partOf'))
     } else if (kind === 'fact') for (const x of new Set(idsIn(fact!))) link(a, x)
     else if (kind === 'day') for (const x of day!.who) link(a, x)
     else if (kind === 'place' && t) linkParts(a, places.get(id)!.parts)

@@ -16,14 +16,14 @@ import { GUIDE_ICONS } from './doc/DocThumb'
 import { useOpenLinked } from './facts/open'
 import { closeComments } from './comments/commenting'
 import { refOf } from './picks'
-import { Building, CalendarDays, FileText, Image, Lightbulb, MapPin, StickyNote, User, type IconType } from './icons'
+import { Building, CalendarDays, CircleCheck, FileText, Image, Lightbulb, MapPin, StickyNote, User, type IconType } from './icons'
 
 /** The sign for a kind of thing as a picture for CSS, for those without a picture of their own. */
 const drawn = (Icon: IconType) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'><path d='${Icon.path}'/></svg>`)}")`
 function iconOf(doc: Y.Doc, id: string) {
   const media = mediaIn(id) && mediaOf(mediaIn(id)), guide = media && guideOf(media)?.kind, kind = kindOf(getThing(doc, id))
   if (media) return guide ? GUIDE_ICONS[guide] : isNote(media) ? StickyNote : /^(image|video)\//.test(media.mime) ? Image : FileText
-  return isDateId(id) || kind === KIND.event ? CalendarDays : isPlaceId(id) || kind === KIND.place ? MapPin : kind === KIND.org ? Building : kind === KIND.person ? User : Lightbulb
+  return isDateId(id) || kind === KIND.event ? CalendarDays : kind === KIND.task ? CircleCheck : isPlaceId(id) || kind === KIND.place ? MapPin : kind === KIND.org ? Building : kind === KIND.person ? User : Lightbulb
 }
 
 /**

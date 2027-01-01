@@ -22,7 +22,7 @@ export const SEARCH_KEYS = [
   'area',
 ] as const
 export type SearchKey = (typeof SEARCH_KEYS)[number]
-export const SEARCH_KINDS = ['person', 'org', 'place', 'event', 'fact', 'topic', 'photo', 'video', 'audio', 'pdf', 'table', 'text', 'note', 'document', 'birthday', 'anniversary', 'death', 'holiday'] as const
+export const SEARCH_KINDS = ['person', 'org', 'place', 'event', 'task', 'fact', 'topic', 'photo', 'video', 'audio', 'pdf', 'table', 'text', 'note', 'document', 'birthday', 'anniversary', 'death', 'holiday'] as const
 export type SearchKind = (typeof SEARCH_KINDS)[number]
 export const SEARCH_SORTS = ['name', 'last', 'changed', 'added', 'relevant', 'newest', 'oldest'] as const
 

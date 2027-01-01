@@ -68,20 +68,20 @@ export type CalendarPlace = { mode: CalendarMode; day: string; span: CalendarSpa
 /** Views where something is drawn: what is opened there stands next to it. */
 const DRAWINGS: MainView[] = ['graph', 'map', 'tree', 'orgs']
 export const isDrawing = (v: MainView) => DRAWINGS.includes(v)
-/** Views that stay as they are while something is open: it stands in the panel next to them. The drawings, and the grid of everything. */
-export const opensBeside = (v: MainView) => isDrawing(v) || v === 'documents'
+/** Views that stay as they are while something is open: it stands in the panel next to them. The drawings, the grid of everything, and the tasks. */
+export const opensBeside = (v: MainView) => isDrawing(v) || v === 'documents' || v === 'tasks'
 /** What can be a page of its own; everything else is only edited in the panel. */
-export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'places', 'topic', 'orgCategory', 'adr', 'lang', 'help'].includes(s.kind))
+export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'places', 'topic', 'task', 'orgCategory', 'adr', 'lang', 'help'].includes(s.kind))
 
 /** What stands on the map as a needle while it is open. */
 const NEEDLED: Selection['kind'][] = ['things', 'place', 'adr']
 
 /** Where something opens, by its kind. */
 export const selectionOf = (kind: string, id: string): Selection =>
-  kind === KIND.topic ? { kind: 'topic', id } : kind === KIND.event ? { kind: 'event', id } : kind === KIND.place ? { kind: 'place', id } : kind === KIND.orgCategory ? { kind: 'orgCategory', id } : { kind: 'things', ids: [id] }
+  kind === KIND.topic ? { kind: 'topic', id } : kind === KIND.task ? { kind: 'task', id } : kind === KIND.event ? { kind: 'event', id } : kind === KIND.place ? { kind: 'place', id } : kind === KIND.orgCategory ? { kind: 'orgCategory', id } : { kind: 'things', ids: [id] }
 
 /** The one person, organisation, place, event or thing that is open in it. */
-export const shownIn = (s: Selection): string => (s.kind === 'things' ? (s.ids.length === 1 ? s.ids[0] : '') : s.kind === 'topic' || s.kind === 'event' || s.kind === 'place' ? s.id : '')
+export const shownIn = (s: Selection): string => (s.kind === 'things' ? (s.ids.length === 1 ? s.ids[0] : '') : s.kind === 'topic' || s.kind === 'task' || s.kind === 'event' || s.kind === 'place' ? s.id : '')
 /** With the page of what it is now: it can have become another type meanwhile, here or on another device (changeKind.ts). */
 export const settled = (s: Selection, kindOf: (id: string) => string): Selection => {
   const id = shownIn(s), kind = id && kindOf(id)
@@ -159,6 +159,12 @@ type Persisted = {
   /** list and grid of everything: what is left out besides (`Part`, model/everything.ts), and the grid's sections that are folded */
   partsHidden: string[]
   partsFolded: string[]
+  /** tasks: one list by when they are due, or a column for each label; with those that are done */
+  taskLayout: 'list' | 'board'
+  tasksDone: boolean
+  /** only those one is responsible for oneself */
+  tasksMine: boolean
+  taskScroll: number
   /** the notifications stand under what they are about, not by date */
   inboxGrouped: boolean
   docScroll: number
@@ -254,6 +260,7 @@ export function selectionKey(s: Selection): string {
     case 'area':
     case 'photo':
     case 'topic':
+    case 'task':
     case 'help':
       return `${s.kind}|${s.id}`
     case 'life':
@@ -338,6 +345,10 @@ const defaults: Persisted = {
   partsHidden: [],
   partsFolded: [],
   inboxGrouped: false,
+  taskLayout: 'list',
+  tasksDone: false,
+  tasksMine: false,
+  taskScroll: 0,
   docScroll: 0,
   recipeScroll: 0,
   noteScroll: 0,
@@ -517,7 +528,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -566,6 +577,10 @@ export const useUi = create<UiState>()(
         partsHidden,
         partsFolded,
         inboxGrouped,
+        taskLayout,
+        tasksDone,
+        tasksMine,
+        taskScroll,
         docScroll,
         recipeScroll,
         noteScroll,
@@ -633,7 +648,7 @@ export const forgetScroll = (stack: string) => void inStacks.delete(stack)
  * (switching views, reload). Content that is still growing is waited for a few frames. `stack`: one that is
  * open in that view has its own, until the app is closed.
  */
-export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'listScroll' | 'docScroll' | 'recipeScroll' | 'noteScroll', stack = '') {
+export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'listScroll' | 'docScroll' | 'recipeScroll' | 'noteScroll' | 'taskScroll', stack = '') {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
