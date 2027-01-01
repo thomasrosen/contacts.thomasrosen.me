@@ -45,7 +45,7 @@ import { FileIcon, fileType, MediaCrop } from './MediaView'
 import { MakersButton } from './MakerQuestions'
 import { setReveal, showPhoto } from './open'
 import { LikeChoice } from './pictureSearch'
-import { StackRows, StacksButton, usePileNames, useStackChanges, useStacked } from './Stacks'
+import { StackRows, usePileNames, useStackChanges, useStacked } from './Stacks'
 import { StepsButton, UploadRing } from './Steps'
 import { askWhere, asksAreas } from '../ScreenDrop'
 import { useFileSigns } from '../AreaPicker'
@@ -233,7 +233,6 @@ function Grid({ things }: { things: string[] }) {
         <LikeChoice />
         {first && <FloatingLabel text={monthTitle(first)} />}
         <div className="ml-auto flex gap-2">
-          <StacksButton shown={!!heaps.size || !!stacks.size} />
           <MakersButton />
           <StepsButton />
           <PhotoOptions />

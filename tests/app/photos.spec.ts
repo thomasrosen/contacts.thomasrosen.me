@@ -98,9 +98,12 @@ test('Stapel liegen in Stapeln: hinein, wieder zurück, und jeder lässt sich f�
   await expect(pile(feier).locator('.map-count')).toHaveText('3')
   await expect(photos).toHaveCount(2)
   // only this one is laid out flat, and one stays in it
-  await page.getByRole('button', { name: 'Alle nebeneinander zeigen' }).click()
+  await page.getByRole('button', { name: /^Darstellung/ }).click()
+  await page.getByRole('switch', { name: 'Stapel' }).click()
   await expect(photos).toHaveCount(5)
-  await page.getByRole('button', { name: 'Stapel zeigen' }).click()
+  await page.getByRole('switch', { name: 'Stapel' }).click()
+  await expect(photos).toHaveCount(2)
+  await page.keyboard.press('Escape')
   await pile(feier).click()
   await expect(photos).toHaveCount(3)
   for (const [there, count] of [[feier, 2], [fest, 1]] as const) {

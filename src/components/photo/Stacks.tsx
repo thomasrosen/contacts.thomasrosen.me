@@ -1,7 +1,5 @@
 import { useMemo } from 'react'
 import { tr } from '@/i18n'
-import { GridView as GridIcon, Stacks as StacksIcon } from '@/components/icons'
-import { GlassButton } from '@/components/glass/GlassButton'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { pictureIn, pileIn } from '@/model/filter'
@@ -31,18 +29,6 @@ export function usePileNames(heaps: Map<string, Heap<unknown>>) {
   const { doc } = useApp(), version = useDocVersion(doc, { throttleMs: 2000 })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => pileNames(doc, [...heaps.values()].map((h) => h.pile)), [doc, heaps, version])
-}
-
-/** All photos in what is open side by side, or on stacks. Only where there are some (`shown`). */
-export function StacksButton({ shown }: { shown: boolean }) {
-  const { view, filter } = useApp(), [on, set] = useStacked()
-  if (view === 'trash' || pictureIn(filter) || (on && !shown)) return null
-  const label = on ? tr('photos.stacks-hide') : tr('photos.stacks-show')
-  return (
-    <GlassButton className="size-(--ctl)" title={label} aria-label={label} aria-pressed={on} onClick={() => set(!on)}>
-      {on ? <GridIcon className="size-5" /> : <StacksIcon className="size-5" />}
-    </GlassButton>
-  )
 }
 
 const LABELS: Record<PilesBy, string> = { date: tr('common.date'), type: tr('piles.by-type'), labels: tr('common.labels'), match: tr('piles.by-match') }

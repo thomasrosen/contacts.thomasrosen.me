@@ -19120,22 +19120,6 @@
       "fr-FR": "Piles",
       "it-IT": "Pile"
     },
-    "photos.stacks-hide": {
-      "de-DE": "Alle nebeneinander zeigen",
-      "en-GB": "Show All Side by Side",
-      "cs-CZ": "Zobrazit vše vedle sebe",
-      "es-ES": "Mostrar todo en paralelo",
-      "fr-FR": "Tout afficher côte à côte",
-      "it-IT": "Mostra tutto affiancato"
-    },
-    "photos.stacks-show": {
-      "de-DE": "Stapel zeigen",
-      "en-GB": "Show Stacks",
-      "cs-CZ": "Zobrazit skupiny",
-      "es-ES": "Mostrar pilas",
-      "fr-FR": "Afficher les piles",
-      "it-IT": "Mostra pile"
-    },
     "photos.unassigned": {
       "de-DE": "Ohne Zuordnung",
       "en-GB": "Unassigned",

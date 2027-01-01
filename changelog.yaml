@@ -28,6 +28,24 @@
         fr-FR: "Un appui long ou un clic droit sur une adresse ou un lieu ouvre le menu, aussi sur la carte et dans les listes."
         it-IT: "Una pressione lunga o un clic destro su un indirizzo o un luogo apre il menu, anche sulla mappa e negli elenchi."
 
+- version: 2.50.3
+  summary:
+    de-DE: "In „Fotos“ gibt es den eigenen Knopf für Stapel nicht mehr. Der Schalter „Stapel“ steht unter „Darstellung“, wie in den anderen Ansichten."
+    en-GB: "“Photos” no longer has a button of its own for stacks. The “Stacks” switch is in “View Options”, as in the other views."
+    cs-CZ: "„Fotky“ už nemají vlastní tlačítko pro skupiny. Přepínač „Skupiny“ je v „Možnosti zobrazení“ jako v ostatních zobrazeních."
+    es-ES: "“Fotos” ya no tiene un botón propio para las pilas. El interruptor “Pilas” está en “Visualización”, como en las demás vistas."
+    fr-FR: "« Photos » n’a plus de bouton à part pour les piles. L’interrupteur « Piles » est dans « Options d’affichage », comme dans les autres vues."
+    it-IT: "“Foto” non ha più un pulsante a parte per le pile. L’interruttore “Pile” è in “Opzioni di visualizzazione”, come nelle altre viste."
+  changes:
+    - area: photos
+      text:
+        de-DE: "Über den Fotos steht ein Knopf weniger."
+        en-GB: "There is one button less above the photos."
+        cs-CZ: "Nad fotkami je o jedno tlačítko méně."
+        es-ES: "Hay un botón menos encima de las fotos."
+        fr-FR: "Il y a un bouton de moins au-dessus des photos."
+        it-IT: "C’è un pulsante in meno sopra le foto."
+
 - version: 2.50.2
   summary:
     de-DE: "Subtermine stehen auf der Seite eines Termins jetzt an dem Tag, zu dem sie gehören."
