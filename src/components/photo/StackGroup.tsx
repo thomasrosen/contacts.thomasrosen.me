@@ -9,6 +9,7 @@ import { useLikes } from '@/model/likeThis'
 import { library, mediaOf, patchMedia, useMediaVersion } from '@/model/mediaStore'
 import { filePick } from '@/model/picks'
 import { fold, useStacks } from '@/model/stacked'
+import { whenWords } from './format'
 import { canStack, dateHint, datePatch, joinPatches, partPatches } from '@/model/stacks'
 import type { DateHint } from '@/model/stacks'
 import type { MediaPatch } from '@/model/media'
@@ -18,7 +19,6 @@ import { RoundButton, SheetDialog, SheetHeader } from '../SheetDialog'
 import { MediaCrop } from './MediaView'
 import { showPhoto, switchPhoto } from './open'
 import { showLike } from './pictureSearch'
-import { whenWords } from './PhotoPanel'
 
 const NONE: string[] = []
 const save = (list: [string, MediaPatch][]) => list.forEach(([id, change]) => patchMedia(id, change))
