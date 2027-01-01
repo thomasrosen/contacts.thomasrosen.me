@@ -1116,6 +1116,46 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   --guide-line: light-dark(#e5e5ea, #38383a);
 }
 
+/* the circle of a task (tasks/parts.tsx): green grows from the middle, then the check mark is drawn from left to right;
+   back again the mark goes first. Just ticked off, it also gives way for a moment and sends out a ring. */
+.task-circle {
+  --done: light-dark(#34c759, #30d158);
+  transition: border-color 0.25s;
+}
+.task-fill {
+  scale: 0;
+  transition: scale 0.25s cubic-bezier(0.4, 0, 0.6, 1) 0.06s;
+}
+.task-mark {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.14s ease-in;
+}
+.task-circle[data-done] .task-fill {
+  scale: 1;
+  transition: scale 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.task-circle[data-done] .task-mark {
+  clip-path: inset(0);
+  transition: clip-path 0.26s cubic-bezier(0.3, 0, 0.2, 1) 0.16s;
+}
+.task-circle[data-pop] { animation: task-pop 0.5s; }
+.task-circle[data-pop]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 0.125rem solid var(--done);
+  opacity: 0;
+  pointer-events: none;
+  animation: task-ring 0.6s ease-out 0.14s;
+}
+@keyframes task-pop { 0% { scale: 1; } 25% { scale: 0.88; } 60% { scale: 1.07; } 100% { scale: 1; } }
+@keyframes task-ring { from { scale: 1; opacity: 0.6; } to { scale: 1.45; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .task-circle :is(.task-fill, .task-mark) { transition: none !important; }
+  .task-circle[data-pop], .task-circle[data-pop]::after { animation: none; }
+}
+
 /* a timer is over (doc/Timers.tsx): the whole screen lights up, at most twice a second */
 @keyframes timer-flash { 0%, 100% { opacity: 0; } 50% { opacity: 0.85; } }
 .timer-flash { opacity: 0; animation: timer-flash 0.6s ease-in-out 3; }
