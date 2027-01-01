@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.23.2
+  summary:
+    de-DE: "Stapel sehen natürlicher aus: Was unter dem Obersten liegt, ist auf jedem Stapel anders verschoben und gedreht."
+    en-GB: "Stacks look more natural: what lies below the top one is shifted and turned differently on every stack."
+    cs-CZ: "Skupiny vypadají přirozeněji: to, co leží pod horní položkou, je v každé skupině jinak posunuté a otočené."
+    es-ES: "Las pilas se ven más naturales: lo que está debajo del primero se desplaza y gira de forma distinta en cada pila."
+    fr-FR: "Les piles ont l’air plus naturelles : ce qui se trouve sous le premier élément est décalé et tourné différemment dans chaque pile."
+    it-IT: "Le pile sembrano più naturali: ciò che sta sotto il primo elemento è spostato e ruotato in modo diverso in ogni pila."
+  changes:
+    - area: general
+      text:
+        de-DE: "In Fotos, Alben, Raster und Karte liegt das Untere leicht versetzt, gedreht, etwas kleiner und ein wenig durchscheinend."
+        en-GB: "In Photos, albums, the Grid and the Map, what lies below is slightly shifted, turned, a little smaller and slightly see-through."
+        cs-CZ: "Ve Fotkách, albech, Mřížce a na Mapě je to, co leží vespod, mírně posunuté, otočené, o něco menší a trochu průsvitné."
+        es-ES: "En Fotos, álbumes, Cuadrícula y Mapa, lo de abajo está un poco desplazado, girado, es algo más pequeño y ligeramente translúcido."
+        fr-FR: "Dans Photos, les albums, la Grille et la Carte, ce qui est dessous est un peu décalé, tourné, un peu plus petit et légèrement transparent."
+        it-IT: "In Foto, album, Griglia e Mappa, ciò che sta sotto è leggermente spostato, ruotato, un po’ più piccolo e un po’ trasparente."
+
 - version: 2.23.1
   summary:
     de-DE: "Das Raster zeigt jetzt von Anfang an alles zusammen, ohne Überschriften."

@@ -2,6 +2,7 @@ import { locale, tr } from '@/i18n'
 import type { Shown } from '@/model/mediaMany'
 import { mediaOf } from '@/model/mediaStore'
 import { cachedMediaSrc, mediaSrc } from '@/model/mediaPictures'
+import { underStyle } from './lying'
 
 /* Photos as little prints: on the big map (mapThings.ts) and on the maps of a journey (JourneySheet.tsx). */
 
@@ -58,8 +59,8 @@ export function printsEl(list: Shown[], count: number, onClick: (img: HTMLElemen
   list.slice(1, 3).forEach((m, i) => {
     const under = print(m, true, side, chosen(m))
     under.classList.add('is-under')
-    under.style.setProperty('--fan', `${i ? 10 : -9}deg`)
-    lift.appendChild(under)
+    for (const [name, value] of Object.entries(underStyle(top.id, i))) under.style.setProperty(name, value)
+    lift.prepend(under)
   })
   const img = print(top, false, side, chosen(top))
   lift.appendChild(img)

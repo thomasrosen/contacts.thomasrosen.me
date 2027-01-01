@@ -860,7 +860,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   border-radius: 6px;
   background: var(--background);
   object-fit: cover;
-  transform: rotate(calc(var(--turn) + var(--fan, 0deg))) scale(var(--size));
+  transform: rotate(var(--turn)) scale(var(--size));
   transition: transform 0.3s cubic-bezier(0.4, 1.6, 0.4, 1);
 }
 .map-photo-lift > .map-count {
@@ -871,12 +871,29 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 .map-photo-lift:focus-visible {
   transform: rotate(0deg) scale(var(--lift, 1.35));
 }
-.map-photo-lift:hover > .map-print,
-.map-photo-lift:focus-visible > .map-print {
-  transform: rotate(var(--fan, 0deg)) scale(1);
+.map-photo-lift:is(:hover, :focus-visible) > .map-print:not(.is-under) {
+  /* not none: it would lie below the others, which shine through */
+  transform: rotate(0deg) scale(1);
 }
 .map-photo-lift:hover > .map-count {
   transform: none;
+}
+
+/* those below the top one of any stack, how each lies says lying.ts; under the mouse they come out a bit further */
+.is-under {
+  opacity: var(--opacity);
+  transform: translate(calc(var(--x) * var(--out, 1)), calc(var(--y) * var(--out, 1))) rotate(var(--turn)) scale(var(--size));
+  transition: transform 0.3s cubic-bezier(0.4, 1.6, 0.4, 1);
+}
+.map-photo-lift:is(:hover, :focus-visible) > .is-under {
+  --out: 1.6;
+}
+/* most things of the grid do not fill their tile, and prints on the map are small: further, or little of them is to be seen */
+:is(.file-stack, .map-photo) .is-under {
+  --out: 1.7;
+}
+:is(.file-stack, .map-photo):is(:hover, :focus-within) .is-under {
+  --out: 2.4;
 }
 
 /* the same in the photos view (Photos.tsx): big, and the one on top lies straight */
@@ -1020,6 +1037,7 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   .map-grow,
   .map-photo-lift,
   .map-print,
+  .is-under,
   .map-snap {
     transition: none;
   }

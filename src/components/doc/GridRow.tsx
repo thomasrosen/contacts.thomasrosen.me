@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 import { ChevronRight } from '@/components/icons'
 import { useApp } from '@/context'
 import { number, tr } from '@/i18n'
@@ -9,6 +9,7 @@ import { filePick } from '@/model/picks'
 import { AreaSign } from '../AreaSign'
 import { faceLine, faceOf, type Face } from '../EntryFace'
 import { noCallout, PersonContextMenu } from '../PersonActions'
+import { underStyle } from '../lying'
 import { UploadRing } from '../photo/Steps'
 import { pickAll } from '../picks'
 import { isFile, picksOf, type Tile } from './gridParts'
@@ -42,7 +43,7 @@ export function GridRow({ x, open, onOpen, name, signs }: { x: Tile; open: boole
     const n = x.heap.list.length
     const icon = (
       <span className="relative size-[38px] shrink-0">
-        {[-7, 6].map((turn) => <span key={turn} aria-hidden className="absolute inset-0 rounded-md bg-muted ring-1 ring-black/10 dark:ring-white/15" style={{ rotate: `${turn}deg` }} />)}
+        {[1, 0].map((i) => <span key={i} aria-hidden className="is-under absolute inset-0 rounded-md bg-muted ring-1 ring-black/10 dark:ring-white/15" style={underStyle(x.id, i) as CSSProperties} />)}
         <span className="relative block">{face.icon}</span>
       </span>
     )

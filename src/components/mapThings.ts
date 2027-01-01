@@ -24,6 +24,7 @@ import { foldEl, foldSnap } from './foldedMap'
 import { COLORS, DARK_COLORS, FONT_BOLD } from './mapStyle'
 import { showPhoto } from './photo/open'
 import { holdPicks } from './picks'
+import { lyingUnder } from './lying'
 import { countEl, pick, printsEl } from './prints'
 import { canvasOf, drawSign, NEEDLE, NEEDLE_HEIGHT, needleEl, pictureKey, pictureOf, signFace } from './signDraw'
 
@@ -171,6 +172,14 @@ function rowEl(doc: Y.Doc, shown: One[], count: number, label: string, marked: O
     a.style.zIndex = String(10 - i)
     a.classList.toggle('is-selected', marked.includes(x))
     if (!x.l && !small) a.style.boxShadow = '0 0 0 2.5px #fff, 0 2px 6px rgba(0,0,0,.35)'
+    if (i) {
+      // like on a stack, but next to each other; photos are turned already
+      const { y, turn, size, opacity } = lyingUnder(shown[0].id, i - 1)
+      a.style.translate = `0 ${(y * 100).toFixed(1)}%`
+      a.style.scale = size.toFixed(3)
+      if (x.k !== 'photo') a.style.rotate = `${turn.toFixed(1)}deg`
+      if (!marked.includes(x)) a.style.opacity = String(opacity)
+    }
     faces.appendChild(a)
   })
   grow.appendChild(faces)
@@ -193,23 +202,34 @@ const SIZE = 22, EDGE = 1.6, PAD = 5, STEP = 14
 const NEAR = matchMedia('(pointer: coarse)').matches ? 14 : 5
 const TEXT = 12
 
-/** One or more signs side by side, the first on top. `ring`: chosen. */
+/** One or more signs side by side, the first on top, the others lying a bit askew behind it. `ring`: chosen. */
 function signsCanvas(signs: Sign[], dark: boolean, rough: boolean, ring: boolean, then?: () => void) {
   const full = SIZE + 2 * PAD, width = full + STEP * (signs.length - 1), { el, c, ratio } = canvasOf(width, full)
+  // nothing that is not in the name of the image (signLayer): signs that look the same share one
+  const seed = signs.map((s) => s.mark || s.initials || '').join('|')
   for (let i = signs.length - 1; i >= 0; i--) {
-    const x = full / 2 + STEP * i, y = full / 2, s = signs[i]
+    const s = signs[i], under = i ? lyingUnder(seed, i - 1) : undefined
+    // drawn by itself first: what shines through is the whole sign, not each of its layers
+    const own = canvasOf(full, full), o = own.c, mid = full / 2
     if (ring) {
-      c.fillStyle = '#007aff'
-      c.beginPath()
-      if (s.org) c.roundRect(x - SIZE / 2 - 2.5, y - SIZE / 2 - 2.5, SIZE + 5, SIZE + 5, SIZE * 0.26 + 2.5)
-      else c.arc(x, y, SIZE / 2 + 2.5, 0, Math.PI * 2)
-      c.fill()
+      o.fillStyle = '#007aff'
+      o.beginPath()
+      if (s.org) o.roundRect(mid - SIZE / 2 - 2.5, mid - SIZE / 2 - 2.5, SIZE + 5, SIZE + 5, SIZE * 0.26 + 2.5)
+      else o.arc(mid, mid, SIZE / 2 + 2.5, 0, Math.PI * 2)
+      o.fill()
     }
+    o.shadowColor = dark ? 'rgba(0,0,0,.5)' : 'rgba(0,0,0,.35)'
+    o.shadowBlur = 2.5 * ratio
+    o.shadowOffsetY = 0.7 * ratio
+    drawSign(o, s, mid, mid, SIZE, { dark, rim: EDGE, tint: true, rough }, pictureOf(s, then))
     c.save()
-    c.shadowColor = dark ? 'rgba(0,0,0,.5)' : 'rgba(0,0,0,.35)'
-    c.shadowBlur = 2.5 * ratio
-    c.shadowOffsetY = 0.7 * ratio
-    drawSign(c, s, x, y, SIZE, { dark, rim: EDGE, tint: true, rough }, pictureOf(s, then))
+    c.translate(mid + STEP * i, mid + (under ? under.y * SIZE : 0))
+    if (under) {
+      c.rotate((under.turn * Math.PI) / 180)
+      c.scale(under.size, under.size)
+      if (!ring) c.globalAlpha = under.opacity
+    }
+    c.drawImage(own.el, -mid, -mid, full, full)
     c.restore()
   }
   return { el, c, ratio }
