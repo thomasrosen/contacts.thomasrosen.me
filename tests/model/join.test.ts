@@ -146,7 +146,7 @@ test('Zwei Adressbücher, die getrennt entstanden, werden eines; nichts geht ver
   await c.put('cloud01', 'dort.bin', 'dort')
   await c.put('gleich1', 'gleich.bin', 'gleich', { links: [{ id: 'link001', thing: 'anna' }] })
   await c.ask('/media/text001', { method: 'POST', body: JSON.stringify({ by: 'anna', at: 1, name: 'dort.md', mime: 'text/markdown', size: 1, hash: 'h1', props: {}, links: [], text: 'von dort' }) })
-  await c.ask('/usage', { method: 'POST', body: JSON.stringify({ id: 'u1', who: 'anna', views: { anna: 3, knows: 1 } }), headers: { 'content-type': 'application/json' } })
+  await c.ask('/usage', { method: 'POST', body: JSON.stringify({ id: 'u1', who: 'anna', at: 7, views: { anna: 3, knows: 1 } }), headers: { 'content-type': 'application/json' } })
   await before.edit((d) => {
     person(d, 'Ben Wolf')
     const [id] = propsOf(thing(d, 'sibling'), 'label')[0]
@@ -163,7 +163,7 @@ test('Zwei Adressbücher, die getrennt entstanden, werden eines; nichts geht ver
   await before.ask('/media/text002', { method: 'POST', body: JSON.stringify({ by: 'ben', at: 1, name: 'hier.md', mime: 'text/markdown', size: 1, hash: 'h2', props: { comment: { on: own.id } }, links: [], text: `siehe @{${own.id}|das Bild}` }) })
   await before.ask('/photos/bild001', { method: 'PUT', body: new Uint8Array([1, 2, 3]), headers: { 'content-type': 'image/webp' } })
   await before.ask('/geo/ort', { method: 'PUT', body: JSON.stringify({ key: 'ort', v: 1, at: 1 }) })
-  await before.ask('/usage', { method: 'POST', body: JSON.stringify({ id: 'u2', who: 'ben', views: { ben: 2 } }), headers: { 'content-type': 'application/json' } })
+  await before.ask('/usage', { method: 'POST', body: JSON.stringify({ id: 'u2', who: 'ben', at: 8, views: { ben: 2 } }), headers: { 'content-type': 'application/json' } })
   before.stop()
 
   const m = await mac(2, { servers: [c.at] })
@@ -172,7 +172,7 @@ test('Zwei Adressbücher, die getrennt entstanden, werden eines; nichts geht ver
   await same(c, m)
   // how often something was opened
   const usage = async (s: Using) => ((await (await s.ask('/usage')).json()) as { rows: string[][] }).rows.map(String).sort()
-  await until(() => usage(c)).toEqual(expect.arrayContaining(['anna,anna,3,0', 'ben,ben,2,0', 'knows,anna,1,0']))
+  await until(() => usage(c)).toEqual(expect.arrayContaining(['anna,anna,3,0,7', 'ben,ben,2,0,8', 'knows,anna,1,0,7']))
   expect(await usage(m)).toEqual(await usage(c))
   expect(await c.names()).toEqual(['Anna Becker', 'Ben Wolf', 'Cem Kaya'])
   const d = await c.doc(), label = (id: string) => propValue(propsOf(thing(d, id), 'label')[0][1])

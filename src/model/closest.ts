@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
-import { datingName, parentIn } from './kinship'
-import { categoryOf, collator, dateVal, displayName, getThing, kindOf, linkEnded, linksOf, sortByPeriod, val, type CategoryInfo, type Link } from './ops'
+import { datingName, isFamily, parentIn } from './kinship'
+import { categoryOf, collator, dateVal, displayName, getThing, kindOf, linkEnded, linksBetween, linksOf, sortByPeriod, val, type CategoryInfo, type Link } from './ops'
 import { periodSortKey } from './period'
 import { KIND } from './schema'
 
@@ -45,6 +45,21 @@ function kinIn(doc: Y.Doc, l: Link, id: string): Kin | undefined {
     return parent === null ? 'relative' : parent === id ? 'child' : 'parent'
   }
   return c.type === 'sibling' || c.type === 'relative' ? c.type : undefined
+}
+
+/**
+ * How close two are, from 0 to about 1.3: what connects them, and what they share (together.ts). Family is one of several
+ * reasons and not the strongest: brothers and sisters count like parents, an uncle hardly more than somebody one knows.
+ */
+export function tieOf(doc: Y.Doc, id: string, other: string, shared?: { orgs: string[]; photos: number; events: number }): number {
+  const people = [id, other].every((x) => kindOf(getThing(doc, x)) === KIND.person)
+  // asked for many others of the same one, who has far more connections than each of them
+  const says = linksBetween(doc, other, id).map((l) => {
+    const c = categoryOf(doc, l.category), n = c.type === 'couple' ? (datingName(c.name) ? 0.8 : 1) : isBest(doc, l) ? 1 : isFriend(doc, l) ? 0.6 : c.type === 'parent' || c.type === 'child' || c.type === 'sibling' ? 0.5 : c.type === 'relative' ? 0.2 : 0.3
+    return linkEnded(l) ? n * 0.35 : n
+  })
+  const tie = Math.max(0, ...says) || (people && isFamily(doc, id, other) ? 0.15 : 0), n = shared ? shared.orgs.length + shared.photos + shared.events : 0
+  return tie + 0.3 * (n / (n + 10))
 }
 
 const KIN_ORDER: Kin[] = ['partner', 'parent', 'child', 'sibling', 'relative']

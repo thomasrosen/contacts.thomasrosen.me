@@ -3,6 +3,7 @@ import { linkedNow, mediaPage } from './facts'
 import type { Media } from './media'
 import { library, mediaOf } from './mediaStore'
 import { textsVersion, writtenTexts } from './mediaText'
+import { resolveWho } from './ops'
 import { mentionsIn } from './writtenText'
 
 /*
@@ -33,6 +34,18 @@ function written() {
 export function mentionedBy(doc: Y.Doc, text: string): string[] {
   written()
   return [...new Set((known.get(text)?.ids ?? []).map((id) => meant(doc, id)).filter(Boolean))]
+}
+/** Whom and what every text here names, notes and comments too, and whom it was linked with. Without the texts of facts: those are facts. */
+export function namedInTexts(doc: Y.Doc): Map<string, string[]> {
+  written()
+  const out = new Map<string, string[]>(), { live, comments } = library()
+  for (const m of [...live, ...comments]) {
+    const text = known.get(m.id)
+    if (!text) continue
+    const ids = new Set([...text.ids.map((id) => meant(doc, id)), ...m.links.map((l) => resolveWho(doc, l.thing))].filter(Boolean))
+    if (ids.size) out.set(m.id, [...ids])
+  }
+  return out
 }
 /** The texts that mention somebody or something, the newest first. */
 export function mentioning(doc: Y.Doc, id: string): Media[] {

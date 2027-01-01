@@ -15,7 +15,8 @@ import { useMediaVersion } from '@/model/mediaStore'
 import { filePick } from '@/model/picks'
 import { useMediaTexts } from '@/model/mediaText'
 import { displayName, getThing, resolveWho } from '@/model/ops'
-import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
+import { byMatter } from '@/model/matters'
+import { useUsageLoaded } from '@/model/usage'
 import { useKeptScroll, useUi, type RecipeSort } from '@/state/ui'
 import { ChoiceRow } from '../calendar/setting-row'
 import { Empty } from '../Empty'
@@ -81,7 +82,7 @@ export function Recipes() {
   // what was opened just now moves nothing until one comes back
   const sort = useUi((u) => u.recipeSort), across = useUi((u) => u.recipeAcross), counted = useUsageLoaded()
   const sorted = useMemo(() => {
-    const me = resolveWho(doc, user), out = sort.by === 'added' ? [...shown].sort((a, b) => b.createdAt - a.createdAt) : sort.by === 'relevant' ? byRelevance(shown, (m) => relevance(doc, m.id, me), docTitle) : [...shown].reverse()
+    const me = resolveWho(doc, user), out = sort.by === 'added' ? [...shown].sort((a, b) => b.createdAt - a.createdAt) : sort.by === 'relevant' ? byMatter(doc, me, shown, (m) => m.id, docTitle) : [...shown].reverse()
     return sort.desc ? out : out.reverse()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, user, shown, sort, counted])
