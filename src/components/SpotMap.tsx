@@ -102,13 +102,18 @@ export default function SpotMap({ center, kind, focus, mark, moving, onMove, she
     const onClick = (e: maplibregl.MapMouseEvent) => set(e.lngLat)
     m.on('dragend', () => set(m.getLngLat()))
     if (moving) map.on('click', onClick)
-    for (const h of [map.dragPan, map.scrollZoom, map.touchZoomRotate, map.doubleClickZoom, map.keyboard]) h[moving ? 'enable' : 'disable']()
-    map.touchZoomRotate.disableRotation()
     return () => {
       map.off('click', onClick)
       m.remove()
     }
   }, [mark, dark, moving, lng, lat, focus, kind, pinned])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    for (const h of [map.dragPan, map.scrollZoom, map.boxZoom, map.touchZoomRotate, map.doubleClickZoom, map.keyboard]) h[moving ? 'enable' : 'disable']()
+    map.touchZoomRotate.disableRotation()
+  }, [moving, focus, kind])
 
   // the sheet on the phone is not to be pulled along while the map is
   return (

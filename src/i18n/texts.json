@@ -12509,6 +12509,14 @@
       "fr-FR": "Sans captures d’écran",
       "it-IT": "Senza screenshot"
     },
+    "filter.places-of": {
+      "de-DE": "Orte: {name}",
+      "en-GB": "Places: {name}",
+      "cs-CZ": "Místa: {name}",
+      "es-ES": "Lugares: {name}",
+      "fr-FR": "Lieux : {name}",
+      "it-IT": "Luoghi: {name}"
+    },
     "filter.similar": {
       "de-DE": "Ähnliche",
       "en-GB": "Similar",

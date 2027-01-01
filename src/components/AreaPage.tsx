@@ -4,19 +4,22 @@ import { Ellipsis, ListFilter, MapPin } from '@/components/icons'
 import { useMemo, useState } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { areaId, metresText, parseArea, parseRadius, radiusIdeas } from '@/model/area'
+import { areaId, inArea, metresText, parseArea, parseRadius, radiusIdeas } from '@/model/area'
 import { addToken, sameToken, type Token } from '@/model/filter'
 import { useGeoVersion } from '@/model/geoCache'
 import { useManyPhotos } from '@/model/mediaMany'
 import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { collator, displayName, getThing, kindOf, personSubInfo } from '@/model/ops'
 import { aboutThing } from '@/model/listFind'
-import { mapPeople, mapSheets, mapSpots } from '@/model/onMap'
+import { eventSpots, placesAsked } from '@/model/eventSpots'
+import { mapPeople, mapSheets, mapSpots, showFor } from '@/model/onMap'
 import { orgSubInfo } from '@/model/orgTree'
 import { KIND } from '@/model/schema'
 import { useUi } from '@/state/ui'
 import { SettingRow } from './calendar/setting-row'
+import { EventRow } from './EventRow'
 import { Group } from './Grouped'
+import { addressTarget } from './lifeTarget'
 import { FindGroup } from './ListFind'
 import { MediaCrop } from './photo/MediaView'
 import { showPhoto } from './photo/open'
@@ -72,17 +75,19 @@ function RadiusRow({ m, onChange }: { m: number; onChange: (m: number) => void }
 /** Everything the map shows in one circle: a stack that was opened (mapThings.ts). */
 export function AreaPage({ id }: { id: string }) {
   const { doc, filter, setFilter, select } = useApp()
-  const show = useUi((u) => u.mapShow)
+  const shown = useUi((u) => u.mapShow), show = useMemo(() => showFor(filter, shown), [filter, shown])
   const version = useDocVersion(doc, { throttleMs: 500 }), geo = useGeoVersion(), media = useMediaVersion()
   const allPhotos = useAreaPhotos()
   const token: Token = { k: 'area', id }, area = parseArea(id)
   const inside = useMemo(() => ({ ...addToken(filter, { k: 'area', id }), query: filter.query }), [filter, id])
   const { list: taken } = useManyPhotos(doc, show.photos ? inside : null, false, version, true)
-  const { sheets, people, orgs, places, addresses } = useMemo(() => {
+  const { sheets, people, orgs, places, addresses, here } = useMemo(() => {
     const { places: at, spots } = mapPeople(doc, inside, show)
     const things = [...new Set([...at.flatMap((p) => p.ids), ...spots.map((s) => s.id)])].sort((a, b) => collator.compare(displayName(getThing(doc, a)), displayName(getThing(doc, b))))
-    const places = mapSpots(doc, inside, show)
+    const places = mapSpots(doc, inside, show), event = placesAsked(inside)
     return {
+      // only where one event took place is on the map
+      here: event ? eventSpots(doc, event).spots.filter((s) => inArea(area, s.at)) : [],
       sheets: mapSheets(doc, inside, show).map((x) => x.l.m),
       people: things.filter((x) => kindOf(getThing(doc, x)) !== KIND.org),
       orgs: things.filter((x) => kindOf(getThing(doc, x)) === KIND.org),
@@ -140,6 +145,20 @@ export function AreaPage({ id }: { id: string }) {
       )}
       {people.length > 0 && <FindGroup title={tr('area.persons-n', { n: people.length })} items={people} about={(x) => aboutThing(doc, x)} rows={rows} />}
       {orgs.length > 0 && <FindGroup title={tr('area.orgs-n', { n: orgs.length })} items={orgs} about={(x) => aboutThing(doc, x)} rows={rows} />}
+      {here.length > 0 && (
+        <Group title={tr('area.places-n', { x: here.length })}>
+          {here.map(({ key, e, mark, name, prop, of }) =>
+            e ? (
+              <EventRow key={key} event={e} />
+            ) : (
+              <ListRow key={key} onClick={() => select(addressTarget(doc, prop, of) ?? { kind: 'event', id: placesAsked(filter)! })}>
+                <PlaceSign mark={mark} />
+                <RowText title={name} />
+              </ListRow>
+            ),
+          )}
+        </Group>
+      )}
       {places.length + addresses.length > 0 && (
         <Group title={tr('area.places-n', { x: places.length + addresses.length })}>
           {places.map((p) => (
@@ -153,7 +172,7 @@ export function AreaPage({ id }: { id: string }) {
           ))}
         </Group>
       )}
-      {!photos.length && !people.length && !orgs.length && !places.length && !addresses.length && <p className="p-4 text-center text-sm text-muted-foreground">{tr('area.nothing-here')}</p>}
+      {!photos.length && !people.length && !orgs.length && !places.length && !addresses.length && !here.length && <p className="p-4 text-center text-sm text-muted-foreground">{tr('area.nothing-here')}</p>}
     </div>
   )
 }

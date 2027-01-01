@@ -111,7 +111,7 @@ function Chips({ fixed }: { /** they can only be taken away */ fixed?: boolean }
       const refine = !fixed && (t.k === 'like' || t.k === 'stack' || (media && t.k === 'thing' && t.as === undefined && ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, t.id)))))
       if (t.k === 'orgCategory') return chip(tokenKey(t), null, `#${tokenLabel(doc, t)}`, () => setFilter(dropToken(filter, t)))
       const words = t.k === 'text' ? t.id : t.k === 'query' ? describe(doc, t.id) : ''
-      return chip(tokenKey(t), words || t.k === 'kind' ? null : <TokenIcon token={t} size={16} />, tokenLabel(doc, media ? t : { ...t, role: undefined }), () => setFilter(dropToken(filter, t)), refine ? t : undefined, words ? () => setFilter({ ...dropToken(filter, t), query: [words, filter.query].filter(Boolean).join(' ') }) : undefined)
+      return chip(tokenKey(t), words || t.k === 'kind' ? null : <TokenIcon token={t} size={16} />, tokenLabel(doc, media || t.role === 'at' ? t : { ...t, role: undefined }), () => setFilter(dropToken(filter, t)), refine ? t : undefined, words ? () => setFilter({ ...dropToken(filter, t), query: [words, filter.query].filter(Boolean).join(' ') }) : undefined)
     }),
   ]
   return <>{all}</>

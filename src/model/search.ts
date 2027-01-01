@@ -178,7 +178,7 @@ export function askedBy(doc: Y.Doc, tokens: Token[]): Query | null {
     if (k === 'color') return [{ key: 'color', values: [id] }]
     if (k === 'orgCategory') return [{ key: 'label', values: [orgCategories(doc).find((c) => c.id === id)?.label ?? id] }]
     if (k === 'family' || k === 'links') return [{ key: k, values: [name(id)] }]
-    if (k === 'thing') return [role ? { key: role === 'on' ? 'with' : 'made', values: [name(id)] } : any([{ key: 'only', values: [name(id)] }, { key: 'about', values: [name(id)] }])]
+    if (k === 'thing') return [role && role !== 'at' ? { key: role === 'on' ? 'with' : 'made', values: [name(id)] } : any([{ key: 'only', values: [name(id)] }, { key: 'about', values: [name(id)] }])]
     return []
   })
   return parts.length ? all(parts) : null

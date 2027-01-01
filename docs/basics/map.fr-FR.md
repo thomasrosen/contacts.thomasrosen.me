@@ -1,7 +1,7 @@
 ---
 about: Ce qu’il y a sur la carte : images de personnes, signes de lieux et d’organisations, petits points, groupes et rayon.
 words: carte, point, épingle, signe, groupe, rayon, domicile, couleur, catégorie
-see: places, map-move, map-sheets, labels, life-story
+see: places, events, map-move, map-sheets, labels, life-story
 ---
 # Sur la carte
 
@@ -18,3 +18,5 @@ La carte montre tout ce dont l’app connaît l’emplacement : personnes, organ
 - « Afficher » avec l’œil règle ce qui est visible, « Options d’affichage » : carte ou satellite
 
 Les lieux pâles en tirets sont à peu près là. « Déplacer » fixe l’endroit exact.
+
+Un appui sur la petite carte d’un événement ne montre sur la grande que ses lieux, sous-événements et photos. C’est un filtre : tu l’enlèves dans la recherche.

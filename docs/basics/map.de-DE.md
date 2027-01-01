@@ -1,7 +1,7 @@
 ---
 about: Was auf der Karte steht: Bilder von Personen, Zeichen von Orten und Organisationen, kleine Punkte, Gruppen und Umkreis.
 words: Karte, Punkt, Nadel, Zeichen, Gruppe, Stapel, Umkreis, Wohnort, Farbe, Kategorie
-see: places, map-move, map-sheets, labels, life-story
+see: places, events, map-move, map-sheets, labels, life-story
 ---
 # Auf der Karte
 
@@ -18,3 +18,5 @@ Die Karte zeigt alles, wovon die App weiß, wo es ist: Personen, Organisationen,
 - „Anzeigen“ mit dem Auge sagt, was zu sehen ist, „Darstellung“, ob Karte oder Satellit
 
 Blasse, gestrichelte Orte stehen nur ungefähr da. „Verschieben“ setzt die genaue Stelle.
+
+Ein Tipp auf die kleine Karte eines Termins zeigt auf der großen nur seine Orte, Subtermine und Fotos. Das ist ein Filter: In der Suche nimmst du ihn wieder weg.

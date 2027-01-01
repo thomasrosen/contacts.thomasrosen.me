@@ -2,6 +2,7 @@ import type * as Y from 'yjs'
 import type { MapShow } from '@/state/ui'
 import { areasOf, filterActive, filteredIds, type Filter } from './filter'
 import { inArea } from './area'
+import { placesAsked } from './eventSpots'
 import type { LngLat } from './geoData'
 import { addressSpot, peoplePlaces, placeSpot } from './geoPeople'
 import { entriesOfLife, lifeMark, lifeOf, lifeText, whereOf, type LifeEntry } from './life'
@@ -22,8 +23,12 @@ import { fitOfMedia, laid, type Laid } from './sheetLaid'
  * a circle on it (AreaPage) asks for the same, so it lists what was seen there.
  */
 
+/** With only the places of an event asked for, its photos and maps are there too, whatever is switched off. */
+export const showFor = (filter: Filter, show: MapShow): MapShow => (placesAsked(filter) ? { ...show, photos: true, sheets: true } : show)
+
 /** People and organisations at their addresses. */
 export function mapPeople(doc: Y.Doc, filter: Filter, show: MapShow) {
+  if (placesAsked(filter)) return { places: [], spots: [], unplaced: 0 }
   const ids = filteredIds(doc, filter, { map: true }).filter((id) => {
     const t = getThing(doc, id)
     if (kindOf(t) !== KIND.org) return show.people
@@ -49,7 +54,7 @@ export function mapSheets(doc: Y.Doc, filter: Filter, show: MapShow): { l: Laid;
 
 /** Places that are known exactly, whether somebody is there or not, and every place that has a category, where it is. With categories chosen on the map only those that have one of them. */
 export function mapSpots(doc: Y.Doc, filter: Filter, show: MapShow): { p: PlaceInfo; at: LngLat; title: string }[] {
-  if (!show.places) return []
+  if (!show.places || placesAsked(filter)) return []
   const areas = areasOf(filter), fit = matching(doc, filter.tokens), typed = matching(doc, [], filter.query)
   const others = { ...filter, tokens: filter.tokens.filter((t) => t.k !== 'area') }
   const narrowed = filterActive({ ...others, tokens: others.tokens.filter((t) => t.k !== 'text' && t.k !== 'query' && !(t.k === 'kind' && t.id === KIND.place)) })

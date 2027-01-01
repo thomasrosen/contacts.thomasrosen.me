@@ -1,5 +1,5 @@
 import { KIND } from '@/model/schema'
-import { addAddress, addressAtSpot, createPlace } from '@/model/places'
+import { addAddress, addressAtSpot, createPlace, formatGeo } from '@/model/places'
 import { createThing } from '@/model/ops'
 import { expect, newName, newPhoto, openApp, reopenApp, test } from './app'
 import { device } from './server'
@@ -341,4 +341,24 @@ test('Trackpad: Scrollen zoomt, zwei Finger drehen die Karte, Ziehen schiebt sie
   await page.mouse.click(x, y)
   await expect(page.getByRole('menu')).toBeVisible()
   await page.keyboard.up('Alt')
+})
+
+test('Die kleine Karte eines Termins steht still, ein Tipp zeigt auf der großen nur seine Orte', async ({ page, isMobile }) => {
+  const at = somewhere(), d = await device(), geo = (north: number) => formatGeo(metres(at, 0, north))
+  const fest = createThing(d.doc, 'test', KIND.event, [{ key: 'title', value: 'Sommerfest' }, { key: 'date', label: 'Beginn', value: '2027-02-03' }, { key: 'adr', value: 'Uferwiese', extra: { geo: geo(0) } }])
+  createThing(d.doc, 'test', KIND.event, [{ key: 'title', value: 'Konzert' }, { key: 'date', label: 'Beginn', value: '2027-02-03T18:00' }, { key: 'partOf', value: fest }, { key: 'adr', value: 'Bühne', extra: { geo: geo(600) } }])
+  await d.close()
+  const { ids } = await people([{ name: 'Anna', spot: metres(at, 0, 300) }])
+  await openApp(page, ids[0], { view: 'map', open: { kind: 'event', id: fest } })
+  const small = page.getByRole('button', { name: 'Auf der Karte zeigen' }).filter({ visible: true }).first()
+  const b = (await small.boundingBox({ timeout: 20_000 }))!
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, [b.x + b.width / 2, b.y + b.height / 2])).toBe('BUTTON')
+  await small.click()
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state)
+  await expect.poll(async () => (await state()).filter.tokens).toEqual([{ k: 'thing', id: fest, role: 'at' }])
+  expect((await state()).mainView).toBe('map')
+  // somebody lives between the two places, and is not there
+  await expect.poll(async () => Math.abs((await state()).mapCamera.center[1] - metres(at, 0, 300)[1])).toBeLessThan(isMobile ? 0.01 : 0.004)
+  await expect(page.locator('.world-map .maplibregl-marker').filter({ visible: true })).toHaveCount(0)
+  await expect(page.getByText('Orte: Sommerfest').filter({ visible: true }).first()).toBeVisible()
 })

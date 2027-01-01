@@ -1,7 +1,7 @@
 ---
 about: Qué hay en el mapa: imágenes de personas, signos de lugares y organizaciones, puntos pequeños, grupos y un radio.
 words: mapa, punto, alfiler, signo, grupo, radio, residencia, color, categoría
-see: places, map-move, map-sheets, labels, life-story
+see: places, events, map-move, map-sheets, labels, life-story
 ---
 # En el mapa
 
@@ -18,3 +18,5 @@ El mapa muestra todo lo que la app sabe dónde está: personas, organizaciones, 
 - “Mostrar” con el ojo decide qué se ve, “Visualización” si es mapa o satélite
 
 Los lugares pálidos y discontinuos solo están ahí aproximadamente. “Mover” fija el punto exacto.
+
+Al tocar el mapa pequeño de un evento, el grande muestra solo sus lugares, subeventos y fotos. Es un filtro: lo quitas en la búsqueda.

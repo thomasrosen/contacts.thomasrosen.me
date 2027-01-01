@@ -1,7 +1,7 @@
 ---
 about: Co stojí na mapě: obrázky osob, značky míst a organizací, malé tečky, skupiny a okolí.
 words: mapa, tečka, špendlík, značka, skupina, okolí, bydliště, barva, kategorie
-see: places, map-move, map-sheets, labels, life-story
+see: places, events, map-move, map-sheets, labels, life-story
 ---
 # Na mapě
 
@@ -18,3 +18,5 @@ Mapa ukazuje všechno, o čem aplikace ví, kde to je: osoby, organizace, místa
 - „Zobrazit“ s okem určuje, co je vidět, „Možnosti zobrazení“, zda je to mapa, nebo satelit
 
 Bledá čárkovaná místa jsou tam jen přibližně. „Přesunout“ určí přesný bod.
+
+Klepnutí na malou mapu události ukáže na velké jen její místa, dílčí události a fotky. Je to filtr: zrušíš ho ve vyhledávání.
