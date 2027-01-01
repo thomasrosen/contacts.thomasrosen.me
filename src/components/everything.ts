@@ -1,21 +1,22 @@
 import { tr } from '@/i18n'
 import { useCallback, useMemo } from 'react'
+import type * as Y from 'yjs'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { documents, notes, recipes } from '@/model/documents'
-import type { EventInfo } from '@/model/events'
+import { documents, guideOf, notes, recipes } from '@/model/documents'
+import { eventOf, type EventInfo } from '@/model/events'
 import { others, type Part, type Topic } from '@/model/everything'
-import type { Fact } from '@/model/facts'
+import { factsOf, liveFacts, type Fact } from '@/model/facts'
 import { filteredIds, pileIn } from '@/model/filter'
 import { DOC_KINDS, docKind, isDocument, isNote, type DocKind, type Media } from '@/model/media'
 import { filteredMedia } from '@/model/mediaFilter'
 import { useManyPhotos, useVideos, withPhotos, type Shown } from '@/model/mediaMany'
-import { useMediaVersion } from '@/model/mediaStore'
+import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { useMediaTexts } from '@/model/mediaText'
-import { displayName, kindOf } from '@/model/ops'
-import type { PlaceInfo } from '@/model/places'
+import { displayName, getThing, kindOf } from '@/model/ops'
+import { placeInfo, type PlaceInfo } from '@/model/places'
 import { getRoots, KIND, type YThing } from '@/model/schema'
-import type { TaskInfo } from '@/model/tasks'
+import { taskOf, type TaskInfo } from '@/model/tasks'
 import { useInPile } from '@/model/stacked'
 
 /*
@@ -35,6 +36,30 @@ export type Entry =
   | { part: 'fact'; id: string; fact: Fact }
   | { part: 'topic'; id: string; topic: Topic }
   | { part: 'recipe' | 'note' | 'file'; id: string }
+
+/** The entry with this id, whatever it is: of the address book, a photo or a file. Undefined: there is none, or not yet. */
+export function entryOf(doc: Y.Doc, id: string): Entry | undefined {
+  const m = mediaOf(id), t = getThing(doc, id)
+  // a fact is a document too, with the same id (model/facts.ts)
+  if (m && !m.props.fact) return { part: isNote(m) ? 'note' : guideOf(m)?.kind === 'recipe' ? 'recipe' : 'file', id }
+  switch (t && kindOf(t)) {
+    case KIND.person:
+    case KIND.org:
+      return { part: kindOf(t) === KIND.org ? 'org' : 'person', id, t: t!, name: displayName(t) }
+    case KIND.place:
+      return { part: 'place', id, place: placeInfo(doc, id, t) }
+    case KIND.event:
+      return { part: 'event', id, event: eventOf(id, t!) }
+    case KIND.task:
+      return { part: 'task', id, task: taskOf(id, t!) }
+    case KIND.topic:
+      return { part: 'topic', id, topic: { id, t: t!, name: displayName(t), facts: factsOf(doc, id).length } }
+    case KIND.fact: {
+      const fact = liveFacts(doc).find((f) => f.id === id)
+      return fact && { part: 'fact', id, fact }
+    }
+  }
+}
 
 /**
  * Everything besides the files, by what it is, as the search leaves it. `on` false:

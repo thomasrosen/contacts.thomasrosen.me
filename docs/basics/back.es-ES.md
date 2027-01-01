@@ -12,7 +12,7 @@ Arriba a la izquierda hay dos botones para todo lo que se ve: la [vista](help:vi
 - Un clic va un paso atrás o adelante. Si hay sitio, junto a la flecha pone adónde lleva
 - En el móvil también se puede deslizar: desde el borde izquierdo atrás, desde el derecho adelante. Lo que se mueve sigue a tu dedo. Si sueltas demasiado pronto, todo queda como estaba
 - En el móvil, en lugar de Adelante hay un botón con una flecha y un más. Abre un menú: arriba las [vistas](help:views) y debajo, en “Adelante a”, los pasos hacia delante
-- Una pulsación larga o un clic derecho muestra todos los pasos, los últimos primero. Un clic en uno salta allí
+- Una pulsación larga o un clic derecho muestra todos los pasos, los últimos primero, con lo que estaba abierto. Un clic en uno salta allí
 - Si no hay adónde volver, Atrás está pálido. Adelante solo aparece cuando lleva a algún sitio
 
 ## Conviene saber
