@@ -1,18 +1,24 @@
-import { DATE_ORDER, DATE_SEPARATOR, MONTHS_TINY } from '@/i18n/when'
+import { DATE_ORDER, DATE_SEPARATOR, MONTHS_TINY, WEEKDAYS_TINY } from '@/i18n/when'
 import { tr } from '@/i18n'
-import { useEffect, useRef } from 'react'
+import { createContext, use, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { CalendarDays } from '@/components/icons'
 import { APPROX_DAYS, APPROX_MONTHS, APPROX_YEARS, approxDays, approxOf, approxString, daysAsApprox, daysInMonth, EXACT, formatApproxDate, isApprox, MONTH_NAMES, parseApprox, parseDateParts, toIsoDate, type Approx, type DateParts } from '@/model/period'
 import { hoursString, parseHours, type EventTime } from '@/model/events'
 import { cn } from '@/lib/utils'
 import { ApproxMenu } from './calendar/approx-menu'
+import { Reveal } from './calendar/reveal'
+import { todayIso } from './calendarPlace'
 import { DatePart, parseDay, parseMonth, parseYear } from './DatePart'
+import { touch } from './facts/marks'
+import { TimePicker } from './TimePicker'
 
 /*
  * A date where every part may be left out: day, month and year each get their own small field for
- * digits (empty = not known); the month's name stands on the top edge of its field. A calendar
- * button opens the browser's date picker for an exact date. Optionally a "≈" menu says how
- * approximate the date is, in days, months or years before (−) and/or after (+) it.
+ * digits (empty = not known); the month's name stands on the top edge of its field, and that of the
+ * day of the week once all three are known. A tap on the day or the calendar button unfolds a month
+ * below to choose an exact date. Optionally a "≈" menu says how approximate the date is, in days,
+ * months or years before (−) and/or after (+) it.
  *
  * The parts are in the order chosen in the settings (TT.MM.JJJJ, DD/MM/YYYY, YYYY-MM-DD, see
  * i18n/when.ts).
@@ -47,43 +53,51 @@ const APPROX_HOURS = [1, 2, 3, 6, 12]
 /** Three letters of each month, shown above the month field so the number is easy to check. */
 const MONTH_SHORT = MONTHS_TINY.map((m) => m.slice(0, 3))
 
-/** Opens the browser's own date picker (a hidden date field) for an exact date. */
-function CalendarButton({ parts, onPick }: { parts: DateParts; onPick: (p: DateParts) => void }) {
-  const ref = useRef<HTMLInputElement>(null)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  const exact = parts.y && parts.m && parts.d ? `${String(parts.y).padStart(4, '0')}-${pad(parts.m)}-${pad(parts.d)}` : ''
+/** Only one calendar is open at a time. */
+let opened = ''
+const waiting = new Set<() => void>()
+const show = (id: string) => {
+  opened = id
+  for (const fn of waiting) fn()
+}
+const onOpened = (fn: () => void) => {
+  waiting.add(fn)
+  return () => void waiting.delete(fn)
+}
+
+const CalendarPlace = createContext<HTMLElement | null>(null)
+/** A row with a date in it: its calendar opens below the whole row, as wide as that, not only below the fields. */
+export function CalendarBelow({ className, children }: { className?: string; children: ReactNode }) {
+  const [place, setPlace] = useState<HTMLElement | null>(null)
   return (
-    <span className="relative shrink-0">
-      <button
-        type="button"
-        className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-        title={tr('dateInput.pick')}
-        onClick={() => {
-          const el = ref.current
-          if (!el) return
-          try {
-            el.showPicker()
-          } catch {
-            el.focus()
-          }
+    <CalendarPlace value={place}>
+      <div className={className}>{children}</div>
+      <div ref={setPlace} className="col-span-full empty:hidden" />
+    </CalendarPlace>
+  )
+}
+
+/** The month that unfolds below a date, like in iOS. It stays open, so one sees what one chose. */
+function DayCalendar({ open, parts: { y, m, d }, onPick }: { open: boolean; parts: DateParts; onPick: (p: DateParts) => void }) {
+  const place = use(CalendarPlace), today = parseDateParts(todayIso())
+  // as far as the date is known, else this month
+  const year = y ?? today.y!, month = m ?? (year === today.y ? today.m! : 1)
+  const day = toIsoDate({ y: year, m: month, d: Math.min(d ?? 1, daysInMonth(month, year)) })
+  const calendar = (
+    <Reveal open={open}>
+      <div
+        className="mx-auto w-full max-w-88 scroll-mb-28 px-2 pt-1 pb-2"
+        // once it is unfolded: what it reaches beyond the screen is pulled up
+        ref={(el) => {
+          const timer = setTimeout(() => el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 350)
+          return () => clearTimeout(timer)
         }}
       >
-        <CalendarDays className="size-4" />
-      </button>
-      <input
-        ref={ref}
-        type="date"
-        tabIndex={-1}
-        aria-hidden
-        className="pointer-events-none absolute inset-0 size-full opacity-0"
-        value={exact}
-        onChange={(e) => {
-          const p = parseDateParts(e.target.value)
-          if (p.y && p.m && p.d) onPick(p)
-        }}
-      />
-    </span>
+        <TimePicker span="day" choosing chosen={!!(y && m && d)} day={day} onPick={(iso) => onPick(parseDateParts(iso))} />
+      </div>
+    </Reveal>
   )
+  return place ? createPortal(calendar, place) : <div className="basis-full empty:hidden">{calendar}</div>
 }
 
 const APPROX_TEXTS = { exact: tr('dateInput.exact'), earlier: tr('dateInput.earlier'), later: tr('dateInput.later') }
@@ -158,7 +172,14 @@ export function DateInput({
   autoFocus?: boolean
   className?: string
 }) {
-  const parts = parseDateParts(value)
+  const parts = parseDateParts(value), { y, m, d } = parts
+  const id = useId(), open = useSyncExternalStore(onOpened, () => opened === id, () => false)
+  useEffect(() => () => void (opened === id && show('')), [id])
+  const toggle = () => {
+    // the keyboard would cover it
+    if (!open && touch() && document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+    show(open ? '' : id)
+  }
 
   const set = (next: DateParts) => {
     if (next.d && next.m) next = { ...next, d: Math.min(next.d, daysInMonth(next.m, next.y)) }
@@ -173,7 +194,10 @@ export function DateInput({
         key="d"
         value={parts.d}
         digits={2}
+        caption={y && m && d ? WEEKDAYS_TINY[new Date(y, m - 1, d).getDay()].replace('.', '') : undefined}
         parse={parseDay}
+        // once it is open, the next tap types
+        onTap={open ? undefined : toggle}
         onChange={(v) => setPart('d', v)}
         placeholder={tr('dateInput.dd')}
         title={tr('dateInput.day-empty')}
@@ -220,8 +244,17 @@ export function DateInput({
           {fields[k]}
         </span>
       ))}
-      <CalendarButton parts={parts} onPick={set} />
+      <button
+        type="button"
+        className={cn('flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground', open && 'bg-muted text-foreground')}
+        title={tr('dateInput.pick')}
+        aria-expanded={open}
+        onClick={toggle}
+      >
+        <CalendarDays className="size-4" />
+      </button>
       {onApprox && <ApproxSelect value={parts.y ? parseApprox(approx, approxUnsigned) : EXACT} date={parts} end={approxUnsigned === -1} onChange={(n) => onApprox(approxString(n))} />}
+      <DayCalendar open={open} parts={parts} onPick={set} />
     </div>
   )
 }

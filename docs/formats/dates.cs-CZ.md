@@ -8,6 +8,8 @@ see: people, connections, events
 
 Den, měsíc a rok jsou samostatná pole. Co nevíš, zůstane prázdné. Nikdy si nic nevymýšlej: samotný rok je lepší než nesprávný 1. leden.
 
+Klepnutím na den nebo na symbol kalendáře se pod ním otevře kalendář. Klepnutím na měsíc v něm se dostaneš k rokům. Dalším klepnutím na den ho můžeš napsat. Když je datum úplné, je nad dnem den v týdnu.
+
 ## S „≈“
 
 Zná-li se datum jen přibližně, „≈“ vedle něj říká, o kolik se skutečné nejvýš liší: dříve (−), později (+) nebo obojí, ve dnech, týdnech, měsících nebo letech.

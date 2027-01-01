@@ -13,7 +13,7 @@ import { addProp, propValue, removeProp, setProp } from '@/model/ops'
 import type { YProp, YThing } from '@/model/schema'
 import { formatApproxDate, knownParts, parseApprox } from '@/model/period'
 import { cn } from '@/lib/utils'
-import { DateInput } from './DateInput'
+import { CalendarBelow, DateInput } from './DateInput'
 import { FieldPeople } from './FieldPeople'
 import { InfoButton } from './Fields'
 import { RemoveButton, useReadOnly } from './Grouped'
@@ -216,7 +216,7 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
                 </button>
               )}
             </div>
-            <div className={cn('col-start-2 flex min-w-0 items-center gap-2 pt-1', k < shown.length - 1 ? 'pb-3' : 'pb-1')}>
+            <div className={cn('col-start-2 min-w-0 pt-1', k < shown.length - 1 ? 'pb-3' : 'pb-1')}><CalendarBelow className="flex min-w-0 items-center gap-2">
               <span className="shrink-0 text-sm text-muted-foreground">{tr('languageRow.since')}</span>
               <DateInput
                 value={String(p.get(START_FIELD) ?? '')}
@@ -226,7 +226,7 @@ function LanguageGroup({ thingId, thing, def, entries, autoFocus }: { thingId: s
                 yearPlaceholder={tr('common.year-placeholder')}
                 className="min-w-0"
               />
-            </div>
+            </CalendarBelow></div>
           </li>
         ))}
       </ol>

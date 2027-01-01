@@ -8,6 +8,8 @@ see: people, connections, events
 
 Día, mes y año son campos separados. Lo que no sabes queda vacío. Nunca inventes nada: solo el año es mejor que un 1 de enero falso.
 
+Toca el día o el símbolo del calendario para abrir debajo un calendario. Toca en él el mes para ir a los años. Toca el día otra vez para escribirlo. Cuando la fecha está completa, el día de la semana aparece sobre el día.
+
 ## Con “≈”
 
 Si una fecha solo se conoce aproximadamente, “≈” al lado dice cuánto se aleja como mucho la real: antes (−), después (+) o ambos, en días, semanas, meses o años.

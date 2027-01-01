@@ -9,7 +9,7 @@ import type { Direction } from '@/model/schema'
 import { cn } from '@/lib/utils'
 import { CategoryPicker } from './Categories'
 import { Group } from './Grouped'
-import { DateInput } from './DateInput'
+import { CalendarBelow, DateInput } from './DateInput'
 import { RoundButton, SheetDialog, SheetHeader } from './SheetDialog'
 
 /**
@@ -140,14 +140,14 @@ export function ConnectionFields({ value: v, onChange, a, b, target }: { value: 
           onChange={(e) => set({ role: e.target.value })}
         />
       </div>
-      <div className="flex items-center gap-3 px-3 py-1.5">
+      <div><CalendarBelow className="flex items-center gap-3 px-3 py-1.5">
         <span className={captionClass}>{tr('common.from')}</span>
         <DateInput value={v.start ?? ''} yearPlaceholder={tr('common.year-placeholder')} onChange={(start) => set({ start })} />
-      </div>
-      <div className="flex items-center gap-3 px-3 py-1.5">
+      </CalendarBelow></div>
+      <div><CalendarBelow className="flex items-center gap-3 px-3 py-1.5">
         <span className={captionClass}>{tr('common.to')}</span>
         <DateInput value={v.end ?? ''} yearPlaceholder={v.start ? tr('common.today-lower') : tr('common.year-placeholder')} onChange={(end) => set({ end })} />
-      </div>
+      </CalendarBelow></div>
       {period && <p className="px-3 py-1.5 text-xs text-muted-foreground">{period}</p>}
       <div className="px-3 py-1">
         <textarea
