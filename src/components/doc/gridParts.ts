@@ -96,7 +96,7 @@ function byLabel(doc: Y.Doc, all: Tile[], more: More | undefined) {
  */
 export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fileKind }: { whole: boolean; pile: string; stacked: boolean; trash: boolean; list: Shown[]; parts: Map<Part, Entry[]>; out: string[]; fileKind: (m: Shown) => DocKind }) {
   const { doc, filter } = useApp()
-  const chosen = useUi((u) => u.gridGroup), group = whole && (!pile || chosen === 'kind') ? chosen : 'none', sort = useUi((u) => u.gridSort), folded = useUi((u) => u.partsFolded), docsBy = useUi((u) => u.docsBy)
+  const chosen = useUi((u) => u.gridBy), group = whole && (!pile || chosen === 'kind') ? chosen : 'none', sort = useUi((u) => u.gridSort), folded = useUi((u) => u.partsFolded), docsBy = useUi((u) => u.docsBy)
   // under a heading that says when or what, a stack has in it only what belongs there
   const by = group === 'date' ? 'date' : group === 'label' ? 'labels' : docsBy
   const items = usePile(doc, pile, stacked, { files: true, all: true, by }), wait = stacked && !items

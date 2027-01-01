@@ -48,7 +48,9 @@ test('Das Raster zeigt alles, was die Suche findet; ein Klick öffnet es daneben
   const { id, name, family } = await newFamily()
   await openApp(page, id, { view: 'documents', ui: { partsHidden: ['org'], filter: { query: family } as UiState['filter'] } })
   const part = (title: string) => page.getByRole('button', { name: new RegExp(`^${title}`), expanded: true })
-  for (const title of ['Personen', 'Termine']) await expect(part(title)).toBeVisible()
+  // at first everything stands together, without headings
+  await expect(page.getByText(`Feier ${family}`)).toBeVisible()
+  await expect(part('Personen')).toHaveCount(0)
   // the button says how much is not as at first, and all of it comes back at once
   await expect(page.getByText(`Firma ${family}`)).toHaveCount(0)
   const options = page.getByRole('button', { name: /^Darstellung/ }), kinds = page.getByRole('button', { name: /^Anzeigen/ })
@@ -59,19 +61,17 @@ test('Das Raster zeigt alles, was die Suche findet; ein Klick öffnet es daneben
   await expect(page.getByText(`Firma ${family}`)).toBeVisible()
   await expect(kinds).toHaveAccessibleName('Anzeigen')
 
-  // without headings everything stands together, by label what has none is under its own
+  // by label what has none is under its own
   const groupBy = async (by: string) => {
     await options.click()
     await page.locator('[data-slot=choice-row]', { hasText: 'Gruppieren nach' }).click()
     await page.getByRole('menuitemradio', { name: by, exact: true }).click()
     await page.keyboard.press('Escape')
   }
-  await groupBy('Ohne')
-  await expect(part('Personen')).toHaveCount(0)
-  await expect(page.getByText(`Firma ${family}`)).toBeVisible()
   await groupBy('Kategorie')
   await expect(part('Ohne Kategorie')).toBeVisible()
   await groupBy('Art')
+  for (const title of ['Personen', 'Termine']) await expect(part(title)).toBeVisible()
 
   // as a list each has one line, which opens the same
   const layout = async (as: string) => {

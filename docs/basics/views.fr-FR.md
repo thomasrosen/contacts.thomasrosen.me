@@ -10,7 +10,7 @@ En haut se trouvent les vues principales, toutes dans le menu à côté. Les tro
 | Vue | Montre | Un clic ouvre |
 | --- | --- | --- |
 | Carnet d’adresses | une liste à gauche et, à côté, en grand ce qui est ouvert | la page entière |
-| Grille | tout en vignettes ou en liste, regroupé par type, date ou catégorie, ou tout ensemble | un aperçu à droite |
+| Grille | tout ensemble en vignettes ou liste, ou regroupé par type, date ou catégorie | un aperçu à droite |
 | Graphe | qui est relié à qui | un aperçu à droite |
 
 Sur le téléphone, tout s’ouvre comme une page au-dessus de la vue.
@@ -22,8 +22,8 @@ Sur le téléphone, tout s’ouvre comme une page au-dessus de la vue.
 - Dans la liste et la Grille, le bouton « Afficher » avec l’œil masque chaque type, même de fichier
 - Choisis « Vignettes » ou « Liste », avec une ligne pour tout, avec type et date si l’écran est large
 - « Options d’affichage » règle aussi la taille des vignettes de la Grille, avec 4, 3, 2 ou 1 côte à côte sur le téléphone. L’appareil s’en souvient
-- « Regrouper par » décide des titres de la Grille : type, date (par mois), catégorie ou aucun. Ce qui a plusieurs catégories figure sous chacune. Les couleurs des photos ne comptent pas
-- « Trier par » trie la Grille par nom, type, date, modification ou ajout, en ordre croissant ou décroissant. « Automatique » prend ce qui convient à chaque type, et sinon le plus récent d’abord
+- « Regrouper par » décide des titres de la Grille : aucun au départ, ou type, date (par mois) ou catégorie. Ce qui a plusieurs catégories figure sous chacune. Les couleurs ne comptent pas
+- « Trier par » trie la Grille par nom, type, date, modification ou ajout, croissant ou décroissant. « Automatique » prend ce qui convient à chaque type, sinon le plus récent d’abord
 - La date est celle du début d’un événement, de l’échéance d’une tâche ou de la prise d’une photo, sinon celle de l’ajout
 - Dans la Grille, un clic sur un titre replie ce qui est en dessous
 - Dans la liste, les contacts viennent d’abord, tout le reste en dessous
