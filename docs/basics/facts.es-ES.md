@@ -2,7 +2,7 @@
 about: Frases cortas sobre alguien o algo, para lo que no tiene campo propio.
 words: hecho, frase, gusta, preferencias, saber, recordar, cosas, temas, sugerencia, idea de regalo
 tools: create_fact, change_fact, ask_facts, get_suggestions, answer_suggestion, rename_thing
-see: mentions, sources
+see: mentions, sources, views
 ---
 # Hechos
 
@@ -19,6 +19,10 @@ Un hecho por frase. Teléfonos, cumpleaños, trabajos y familia van en [campos](
 Donde mejor entiende es en frases en alemán. En otros idiomas se guardan igual, pero reconoce menos.
 
 Las palabras con puntos naranjas están sin aclarar. Tócalas para decir a quién o a qué se refieren.
+
+## La vista “Hechos”
+
+Arriba del todo escribes un hecho. Debajo están todos, con sus vínculos para tocar. Si algunos aún no están vinculados con nada, puedes mostrar solo esos. Ordenar y agrupar funciona como en cada [vista](help:views).
 
 ## Cosas y temas
 

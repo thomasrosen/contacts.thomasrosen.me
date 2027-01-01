@@ -2,7 +2,7 @@
 about: Kurze Sätze über jemanden oder etwas, für alles ohne eigenes Feld.
 words: Fakt, Satz, mag, Vorlieben, wissen, merken, Dinge, Themen, Vorschlag, Geschenkidee
 tools: create_fact, change_fact, ask_facts, get_suggestions, answer_suggestion, rename_thing
-see: mentions, sources
+see: mentions, sources, views
 ---
 # Fakten
 
@@ -17,6 +17,10 @@ Pro Satz ein Fakt. Telefonnummern, Geburtstage, Jobs und Familie gehören in [Fe
 - **Was noch fehlt:** Steht im Satz eine neue Person oder eine Telefonnummer, schlägt sie vor, sie einzutragen. Ohne „Ja“ passiert nichts
 
 Orange gepunktete Wörter sind noch offen. Ein Tipp darauf sagt, wer oder was gemeint ist.
+
+## Die Ansicht „Fakten“
+
+Ganz oben schreibst du einen Fakt auf. Darunter stehen alle mit ihren Verknüpfungen zum Antippen. Sind welche noch mit nichts verbunden, lassen sich dort nur diese zeigen. Sortieren und gruppieren geht wie in jeder [Ansicht](help:views).
 
 ## Dinge und Themen
 

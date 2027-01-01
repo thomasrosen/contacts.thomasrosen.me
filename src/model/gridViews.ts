@@ -4,13 +4,13 @@ import { DOC_KINDS, type DocKind } from './media'
 import type { PilesBy } from './piles'
 
 /*
- * The views that list what there is: address book, files, notes and recipes. They are one and the same
+ * The views that list what there is: address book, files, notes, recipes and facts. They are one and the same
  * (components/doc/Documents.tsx) and can all show everything; they only begin with something else. Here stands
  * with what. What somebody changes is kept for each of them on its own (`grids` in state/ui.ts).
  */
 
-export type GridView = 'contacts' | 'files' | 'notes' | 'recipes'
-export const GRID_VIEWS: GridView[] = ['contacts', 'files', 'notes', 'recipes']
+export type GridView = 'contacts' | 'files' | 'notes' | 'recipes' | 'facts'
+export const GRID_VIEWS: GridView[] = ['contacts', 'files', 'notes', 'recipes', 'facts']
 export const isGridView = (v: string): v is GridView => (GRID_VIEWS as string[]).includes(v)
 
 /** What is no file; those are told apart by their kind (`DocKind`). */
@@ -41,8 +41,9 @@ export const GRID_DEFAULTS: Record<GridView, GridLook> = {
   contacts: { ...USUAL, parts: ['person', 'org'], as: 'list' },
   // a recipe is a file too
   files: { ...USUAL, parts: ['recipe'], kinds: [...DOC_KINDS] },
-  notes: { ...USUAL, parts: ['note'], stacks: false },
+  notes: { ...USUAL, parts: ['note'], as: 'list', stacks: false },
   recipes: { ...USUAL, parts: ['recipe'], stacks: false, across: 2, sort: { by: 'name', desc: false } },
+  facts: { ...USUAL, parts: ['fact'], as: 'list', stacks: false },
 }
 /** What was changed in some of them. */
 export type GridLooks = Partial<Record<GridView, Partial<GridLook>>>

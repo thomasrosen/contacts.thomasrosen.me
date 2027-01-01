@@ -5,12 +5,12 @@ import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { idsIn, isOpen, suggestionsOf, type Fact } from '@/model/facts'
 import { aboutName } from '@/model/listFind'
-import { sortedFactsOf } from '@/model/factOrder'
+import { gridSortOf, sortedFactsOf } from '@/model/factOrder'
 import { addToken, EMPTY_FILTER } from '@/model/filter'
 import { getThing, kindOf } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { useUsageLoaded } from '@/model/usage'
-import { useUi } from '@/state/ui'
+import { setLook, useUi } from '@/state/ui'
 import { Group, useReadOnly } from '../Grouped'
 import { useListFind } from '../ListFind'
 import { FactSortButton } from '../SortButton'
@@ -59,6 +59,8 @@ export function FactsSection({ on }: { /** its id; two of them: what is about bo
                 if (on.length > 1 || !SEARCHED.includes(kindOf(getThing(doc, on[0])))) return setAll(true)
                 const u = useUi.getState()
                 u.set({ factShow: 'all' })
+                // in the same order as here
+                setLook('facts', { sort: gridSortOf(sort) })
                 u.go({ view: 'facts', filter: addToken(EMPTY_FILTER, { k: 'thing', id: on[0] }) })
               }}
             >

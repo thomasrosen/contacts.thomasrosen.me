@@ -37,7 +37,7 @@ export const SCREENS: Record<string, string[]> = {
   'photo/PhotoViewer': ['foto'],
   'doc/Documents': ['kontakte', 'kacheln', 'dateien', 'notizen', 'rezepte'],
   'doc/DocumentPage': ['dokument', 'rezept', 'tabelle', 'aufnahme'],
-  'facts/FactPages': ['fakten'],
+  'facts/FactStart': ['fakten'],
   'facts/Topics': ['themen', 'thema'],
   'tasks/TasksView': ['tasks', 'tasksbrett'],
   'tasks/TaskPage': ['task'],

@@ -10,7 +10,7 @@ Fotky a soubory se skládají do skupin samy, mimo „Fotky“ i vše ostatní, 
 
 ## Seskupit podle
 
-Pod „Možnosti zobrazení“ zvolíš, podle čeho skupiny vznikají, pro každé [zobrazení](help:views) zvlášť. Poznámky a Recepty začínají bez skupin:
+Pod „Možnosti zobrazení“ zvolíš, podle čeho skupiny vznikají, pro každé [zobrazení](help:views) zvlášť. Poznámky, Recepty a Fakta začínají bez skupin:
 
 - **Datum:** události s událostmi v nich, cesty (nejméně 20 hodin víc než 60 km od domova), dny a fotky receptu nebo návodu.
 - **Typ souboru,** mimo „Fotky“ **Druh:** fotky, videa, snímky obrazovky, PDF, tabulky, texty, zvuk a další, tam i osoby, události a tak dále.

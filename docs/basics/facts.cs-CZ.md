@@ -2,7 +2,7 @@
 about: Krátké věty o někom nebo o něčem, pro vše, co nemá vlastní pole.
 words: fakt, věta, rád, obliby, vědět, zapamatovat, věci, témata, návrh, nápad na dárek
 tools: create_fact, change_fact, ask_facts, get_suggestions, answer_suggestion, rename_thing
-see: mentions, sources
+see: mentions, sources, views
 ---
 # Fakta
 
@@ -19,6 +19,10 @@ Jeden fakt na větu. Telefony, narozeniny, práce a rodina patří do [polí](he
 Nejlépe rozumí německým větám. V jiných jazycích se uloží stejně, jen v nich pozná méně.
 
 Slova s oranžovými tečkami jsou ještě nejasná. Klepnutím řekneš, kdo nebo co se tím myslí.
+
+## Zobrazení „Fakta“
+
+Úplně nahoře fakt zapíšeš. Pod tím jsou všechna i s propojeními, na která se dá klepnout. Když některá ještě s ničím propojená nejsou, dají se ukázat jen ta. Řazení a seskupení funguje jako v každém [zobrazení](help:views).
 
 ## Věci a témata
 

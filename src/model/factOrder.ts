@@ -3,6 +3,7 @@ import { asPlace } from './factPlaces'
 import type { Reading } from './factRead'
 import { knownNames } from './factNames'
 import { factsOf, idsIn, liveFacts, type Fact } from './facts'
+import type { GridSort } from './gridOrder'
 import { likelyPeople, matters, soonOf } from './matters'
 import { collator, getThing, kindOf } from './ops'
 import { KIND } from './schema'
@@ -17,30 +18,38 @@ import { fold } from './text'
 
 export type FactSort = { by: 'relevant' | 'created' | 'changed' | 'text'; desc: boolean }
 
-/** Facts in the order one asked for; `page`: whose page they stand on, that they name it says nothing there. */
+/** How relevant each fact is now; `page`: whose page they stand on, that they name it says nothing there. */
+export function factScore(doc: Y.Doc, me: string, page = ''): (f: Fact) => number {
+  const now = matters(doc, me), events = page && page !== me ? [...now.events, ...soonOf(doc, page, now.at)] : now.events
+  return (f) => {
+    const ids = [...new Set(idsIn(f))]
+    const met = Math.max(0, ...events.map((e) => {
+      const n = ids.filter((id) => e.people.has(id)), who = n.length > 1 ? 2.5 : n.some((id) => id !== me) ? 1.2 : 0
+      return e.near * (who && f.stance === 'avoid' ? who + 0.5 : who)
+    }))
+    const gift = f.stance === 'wish' ? 2 : f.stance === 'like' ? 1 : 0
+    return (
+      now.fact(f, page) +
+      met +
+      (gift && gift * Math.max(0, ...f.about.map(now.birthday))) +
+      // whoever is only mentioned counts less
+      (page && f.about.includes(page) ? 0.3 : 0) +
+      (f.stance === 'wish' || f.stance === 'avoid' ? 0.2 : 0)
+    )
+  }
+}
+
+/** The same order in the views that list everything (gridOrder.ts). */
+export const gridSortOf = ({ by, desc }: FactSort): GridSort => ({ by: ({ relevant: 'relevant', created: 'created', changed: 'updated', text: 'name' } as const)[by], desc })
+
+/** Facts in the order one asked for; `page`: whose page they stand on. */
 export function sortFacts(doc: Y.Doc, facts: Fact[], { by, desc }: FactSort, me: string, page = ''): Fact[] {
   let out: Fact[]
   if (by === 'created') out = [...facts].sort((a, b) => b.at - a.at)
   else if (by === 'changed') out = [...facts].sort((a, b) => (b.changed?.at ?? b.at) - (a.changed?.at ?? a.at))
   else if (by === 'text') out = [...facts].sort((a, b) => collator.compare(b.text, a.text))
   else {
-    const now = matters(doc, me), events = page && page !== me ? [...now.events, ...soonOf(doc, page, now.at)] : now.events
-    const score = (f: Fact) => {
-      const ids = [...new Set(idsIn(f))]
-      const met = Math.max(0, ...events.map((e) => {
-        const n = ids.filter((id) => e.people.has(id)), who = n.length > 1 ? 2.5 : n.some((id) => id !== me) ? 1.2 : 0
-        return e.near * (who && f.stance === 'avoid' ? who + 0.5 : who)
-      }))
-      const gift = f.stance === 'wish' ? 2 : f.stance === 'like' ? 1 : 0
-      return (
-        now.fact(f, page) +
-        met +
-        (gift && gift * Math.max(0, ...f.about.map(now.birthday))) +
-        // whoever is only mentioned counts less
-        (page && f.about.includes(page) ? 0.3 : 0) +
-        (f.stance === 'wish' || f.stance === 'avoid' ? 0.2 : 0)
-      )
-    }
+    const score = factScore(doc, me, page)
     out = facts.map((f) => ({ f, n: score(f) })).sort((a, b) => b.n - a.n || b.f.at - a.f.at).map(({ f }) => f)
   }
   return desc ? out : out.reverse()

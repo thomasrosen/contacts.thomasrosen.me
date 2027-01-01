@@ -10,7 +10,7 @@ Photos et fichiers s’empilent tout seuls, et hors de « Photos » tout le re
 
 ## Empiler par
 
-Sous « Options d’affichage », tu choisis d’après quoi se font les piles, séparément pour chaque [vue](help:views). Notes et Recettes commencent sans piles :
+Sous « Options d’affichage », tu choisis d’après quoi se font les piles, séparément pour chaque [vue](help:views). Notes, Recettes et Faits commencent sans piles :
 
 - **Date :** événements avec ceux qu’ils contiennent, voyages (au moins 20 heures à plus de 60 km de la maison), jours et les photos d’une recette ou d’un mode d’emploi.
 - **Type de fichier,** hors de « Photos » **Type :** photos, vidéos, captures d’écran, PDF, tableaux, textes, audio et autres, là aussi personnes, événements, etc.

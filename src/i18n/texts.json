@@ -11709,14 +11709,6 @@
       "fr-FR": "Tout est associé",
       "it-IT": "Tutto collegato"
     },
-    "factPages.found": {
-      "de-DE": "Gefunden",
-      "en-GB": "Found",
-      "cs-CZ": "Nalezeno",
-      "es-ES": "Encontrados",
-      "fr-FR": "Trouvés",
-      "it-IT": "Trovati"
-    },
     "factPages.linked-n": {
       "de-DE": "Verknüpft {x}",
       "en-GB": "Linked {x}",
@@ -11740,14 +11732,6 @@
       "es-ES": "Pendientes {n}",
       "fr-FR": "En attente {n}",
       "it-IT": "Aperti {n}"
-    },
-    "factPages.show-more": {
-      "de-DE": "Mehr zeigen",
-      "en-GB": "Show More",
-      "cs-CZ": "Zobrazit více",
-      "es-ES": "Mostrar más",
-      "fr-FR": "Afficher plus",
-      "it-IT": "Mostra altro"
     },
     "factPages.which": {
       "de-DE": "Welche Fakten",
@@ -11852,6 +11836,14 @@
       "es-ES": "Conexión con {name}",
       "fr-FR": "Relation avec {name}",
       "it-IT": "Collegamento con {name}"
+    },
+    "facts.empty": {
+      "de-DE": "Keine Fakten",
+      "en-GB": "No Facts",
+      "cs-CZ": "Žádná fakta",
+      "es-ES": "Sin hechos",
+      "fr-FR": "Aucun fait",
+      "it-IT": "Nessun fatto"
     },
     "facts.linked": {
       "de-DE": "Verknüpft",

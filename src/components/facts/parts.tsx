@@ -167,7 +167,7 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
   const loose = !fact.links.some((l) => l.words) && !fact.about.length && !pagesOf(fact).length
   return (
     <div data-fact={fact.id} data-pick={fact.id}>
-    <div className="flex items-start gap-2 py-2 pr-2 pl-3">
+    <div className="flex items-start gap-2 py-2 pr-2 pl-(--fact-l,0.75rem)">
       <div className="min-w-0 flex-1">
         <p className={cn(factTextClass, 'w-fit select-text')}>
           <FactText fact={fact} numbers={numbers} />
@@ -210,7 +210,7 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-    {suggestions.length > 0 && <div className="space-y-1.5 pr-2 pb-2.5 pl-3">{suggestions.map((s) => <SuggestionRow key={s.key} s={s} numbers={numbers} />)}</div>}
+    {suggestions.length > 0 && <div className="max-w-2xl space-y-1.5 pr-2 pb-2.5 pl-(--fact-l,0.75rem)">{suggestions.map((s) => <SuggestionRow key={s.key} s={s} numbers={numbers} />)}</div>}
     </div>
   )
 }

@@ -55,7 +55,7 @@ function SearchChip({ label, children }: { label?: string; children: (close: () 
 }
 
 const Ask = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
-  <div className="px-3 py-2">
+  <div className="py-2 pr-3 pl-(--fact-l,0.75rem)">
     <p className="pb-1.5 text-xs text-muted-foreground">{title}</p>
     <div className="flex flex-wrap gap-1.5">{children}</div>
   </div>
@@ -125,7 +125,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
   const text = <p className={factTextClass}>{draft.text}</p>
   return (
     <div ref={row} className="scroll-m-24" data-fact-edit>
-      <div className="flex items-start gap-2 pt-2 pr-2 pl-3">
+      <div className="flex items-start gap-2 pt-2 pr-2 pl-(--fact-l,0.75rem)">
         <div className={cn('min-w-0 flex-1', factTextClass)}>
           <Suspense fallback={text}>
             <FactEditor
@@ -176,7 +176,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
           )}
         </PopoverContent>
       </Popover>
-      <div className="pt-1 pb-2">
+      <div className="max-w-2xl pt-1 pb-2">
         {asks.map((l) => {
           const likely = [...new Set([...l.ids, ...likelyFor(doc, user, l.words, reading)])].slice(0, Math.max(5, l.ids.length))
           return (

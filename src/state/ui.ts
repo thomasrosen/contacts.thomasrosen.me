@@ -167,6 +167,7 @@ type Persisted = {
   fileScroll: number
   recipeScroll: number
   noteScroll: number
+  factScroll: number
   /** the photo that is open (over whatever view it was opened from) */
   openPhoto: string
   /** what is known about it stands next to it */
@@ -338,6 +339,7 @@ const defaults: Persisted = {
   fileScroll: 0,
   recipeScroll: 0,
   noteScroll: 0,
+  factScroll: 0,
   openPhoto: '',
   photoInfo: true,
   factOrder: { by: 'relevant', desc: true },
@@ -583,7 +585,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, mini, side, past, future, narrowed, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, grids, pilesFlat, photoPage, albumSort, connectionSort, relevantSort, photoScroll, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, fileScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, mini, side, past, future, narrowed, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, grids, pilesFlat, photoPage, albumSort, connectionSort, relevantSort, photoScroll, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, fileScroll, recipeScroll, noteScroll, factScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -632,6 +634,7 @@ export const useUi = create<UiState>()(
         fileScroll,
         recipeScroll,
         noteScroll,
+        factScroll,
         openPhoto,
         photoInfo,
         recent,
@@ -694,7 +697,7 @@ export function useLook(view: GridView): GridLook {
 }
 export const lookNow = (view: GridView) => lookOf(view, useUi.getState().grids[view])
 /** Where each of them keeps how far it was scrolled. */
-export const GRID_SCROLL = { contacts: 'docScroll', files: 'fileScroll', notes: 'noteScroll', recipes: 'recipeScroll' } as const satisfies Record<GridView, keyof Persisted>
+export const GRID_SCROLL = { contacts: 'docScroll', files: 'fileScroll', notes: 'noteScroll', recipes: 'recipeScroll', facts: 'factScroll' } as const satisfies Record<GridView, keyof Persisted>
 /** `top`: what was at the top is somewhere else now, so it starts there again. */
 export function setLook(view: GridView, look: Partial<GridLook>, top = true) {
   const { grids, set } = useUi.getState()

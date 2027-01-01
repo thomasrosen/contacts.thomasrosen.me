@@ -10,7 +10,7 @@ Fotos und Dateien stapeln sich von selbst, außerhalb von „Fotos“ auch alles
 
 ## Stapeln nach
 
-Unter „Darstellung“ wählst du, wonach gestapelt wird, für jede [Ansicht](help:views) getrennt. Notizen und Rezepte liegen dort zuerst nicht auf Stapeln:
+Unter „Darstellung“ wählst du, wonach gestapelt wird, für jede [Ansicht](help:views) getrennt. Notizen, Rezepte und Fakten liegen dort zuerst nicht auf Stapeln:
 
 - **Datum:** Termine mit ihren Unterterminen, Reisen (ab 20 Stunden über 60 km von zu Hause), Tage und die Fotos eines Rezepts oder einer Anleitung.
 - **Dateityp,** außerhalb von „Fotos“ **Art:** Fotos, Videos, Screenshots, PDFs, Tabellen, Texte, Audio und andere, dort auch Personen, Termine und so weiter.

@@ -12,7 +12,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 ### Adressbuch
 
 - [Was die App kann](basics/what-it-can.de-DE.md): Was im Adressbuch Platz hat, was die App damit macht und was sie nicht kann.
-- [Ansichten](basics/views.de-DE.md): Welche Ansichten es gibt, womit Adressbuch, Dateien, Notizen und Rezepte beginnen und wie man sie einstellt.
+- [Ansichten](basics/views.de-DE.md): Welche Ansichten es gibt, womit Adressbuch, Dateien, Notizen, Rezepte und Fakten beginnen und wie man sie einstellt.
 - [Groß und klein nebeneinander](basics/side-by-side.de-DE.md): Zwei Ansichten nebeneinander: eine groß, eine klein. Was wo aufgeht, wie man sie tauscht und schließt.
 - [Zurück und Vor](basics/back.de-DE.md): Zurück und Vor: ein Weg durch die ganze App, alle Schritte ansehen und dorthin springen.
 - [Auswählen](basics/select.de-DE.md): Mehrere Dinge auf einmal auswählen: Rechteck, Klick mit Befehlstaste, alles auswählen, Text auswählen und kopieren.

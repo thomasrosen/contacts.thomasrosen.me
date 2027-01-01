@@ -5,12 +5,13 @@ import { DOC_KINDS } from '@/model/media'
 
 /* What address book, files, notes and recipes begin with, and what a device kept before they had settings of their own (src/model/gridViews.ts). */
 
-test('Jede Ansicht beginnt mit ihrem eigenen, und nur das Adressbuch als Liste', () => {
+test('Jede Ansicht beginnt mit ihrem eigenen, Adressbuch, Notizen und Fakten als Liste', () => {
   expect(GRID_VIEWS.map((v) => [v, GRID_DEFAULTS[v].parts.join(), GRID_DEFAULTS[v].kinds.length, GRID_DEFAULTS[v].as])).toEqual([
     ['contacts', 'person,org', 0, 'list'],
     ['files', 'recipe', DOC_KINDS.length, 'tiles'],
-    ['notes', 'note', 0, 'tiles'],
+    ['notes', 'note', 0, 'list'],
     ['recipes', 'recipe', 0, 'tiles'],
+    ['facts', 'fact', 0, 'list'],
   ])
   for (const v of GRID_VIEWS) expect([partsChanged(v, lookOf(v)), kindsChanged(v, lookOf(v))]).toEqual([0, 0])
   // what is switched off counts like what is switched on

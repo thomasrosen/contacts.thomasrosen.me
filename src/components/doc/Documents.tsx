@@ -1,6 +1,6 @@
 import { number, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
-import { useVirtualizer } from '@tanstack/react-virtual'
+import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual'
 import { BookUser, Building, CalendarDays, ChefHat, ChevronDown, ChevronRight, Files as FilesIcon, Lightbulb, Loader, MapPin, MessageSquareText, Star, StickyNote, Users, Checklist } from '@/components/icons'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
@@ -12,7 +12,7 @@ import { docTitle } from '@/model/documents'
 import { whenText } from '@/model/events'
 import { GRID_DEFAULTS, kindsChanged, partsChanged, sameSort, SHOWN_PARTS, type GridLook, type GridView, type ShownPart } from '@/model/gridViews'
 import { dueText } from '@/model/tasks'
-import { idsIn } from '@/model/facts'
+import { idsIn, liveFacts } from '@/model/facts'
 import { filterActive, inPile, pictureIn, pileIn, type Filter } from '@/model/filter'
 import { useDuplicateCount } from '@/model/inboxHere'
 import { displayName, getThing, kindOf, liveThings, personSubInfo, resolveWho, seedExample } from '@/model/ops'
@@ -20,7 +20,7 @@ import { orgSubInfo } from '@/model/orgTree'
 import { getRoots, KIND } from '@/model/schema'
 import { partsText, placeTitle } from '@/model/places'
 import { dayText } from '@/i18n/when'
-import { PART_NAMES, useFiles, useParts } from '../everything'
+import { PART_NAMES, useFiles, useParts, type Entry } from '../everything'
 import { DOC_KINDS, docKind, hasPicture, type DocKind, type Media } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
 import { filePick } from '@/model/picks'
@@ -46,10 +46,16 @@ import { addDocuments, newGuide, pickDocuments, unhide } from './add'
 import { DuplicatesRow } from '../Duplicates'
 import { PresenceDots } from '../PresenceDots'
 import { docFacts } from './DocThumb'
+import { useFactEdit } from '../facts/FactEdit'
 import { FactSheet } from '../facts/FactSheet'
+import { FactStart } from '../facts/FactStart'
+import { useFactsAsked } from '../facts/asked'
+import { useNewFact } from '../facts/parts'
+import { HelpButton } from '../Help'
+import { Measured } from '../Measured'
 import { noCallout } from '../PersonActions'
 import { pickAll, useAllPicks } from '../picks'
-import { DROP, GridRow, ROW } from './GridRow'
+import { DROP, FactLine, GridRow, ROW } from './GridRow'
 import { isFile, KINDS, picksOf, useGridParts, type GridPart, type Tile } from './gridParts'
 import { RecipeTile } from './RecipeTile'
 import { EventTile, FactTile, FileTile, PersonTile, PlaceTile, TaskTile, TileDefs, TopicTile } from './FileTile'
@@ -76,22 +82,27 @@ const SIZES = [4, 3, 2, 1] as const
 /** Where a label stands: in a list a letter in the middle above the pictures, words where they begin. */
 const labelPlace = (list: boolean) => (text: string) => (!list ? '' : [...text].length === 1 ? 'ml-[13px]' : 'ml-2')
 
-/** A row: how much there is at all, that there are duplicates, a heading with how many there are below it, a small label in the list, or tiles side by side (`under`: the label of the first one, where it has no row of its own). */
-type Line = { title: string } | { doubles: number } | { head: GridPart } | { mark: string } | { tiles: Tile[]; under?: string }
+/** A row: how much there is at all, what the view has at its top to write something down, that there are duplicates, a heading with how many there are below it, a small label in the list, or tiles side by side (`of`: what they stand under; `under`: the label of the first one, where it has no row of its own). */
+type Line = { title: string } | { start: true } | { doubles: number } | { head: GridPart } | { mark: string } | { tiles: Tile[]; under?: string; of: string }
 const HEAD = 60
+/** How high the rows are that say so themselves (Measured.tsx), by what they show and how wide it is: kept, so that one comes back to the same place. */
+const tall = new Map<string, number>()
+/** The fact of a line of the list: it is as high as its words need. */
+const factOf = (line: Line) => ('tiles' in line && line.tiles.length === 1 && line.tiles[0].part === 'fact' && !line.tiles[0].heap ? line.tiles[0].fact : undefined)
 /** So many need to be under a heading for smaller labels between them. */
 const FEW = 12
 
 /** What each view is called, and what it says while there is nothing in it. */
-const ABOUT: Record<GridView, { title: string; icon: ComponentType; empty?: string; hint?: string }> = {
+const ABOUT: Record<GridView, { title: string; icon: ComponentType; empty?: string; hint?: string; /** a help of its own */ help?: string }> = {
   contacts: { title: tr('views.address-book'), icon: BookUser },
   files: { title: tr('common.files'), icon: FilesIcon },
   notes: { title: tr('common.notes'), icon: StickyNote, empty: tr('notes.empty') },
   recipes: { title: tr('views.recipes'), icon: ChefHat, empty: tr('recipes.empty'), hint: tr('recipes.empty-hint') },
+  facts: { title: tr('common.facts'), icon: MessageSquareText, empty: tr('facts.empty'), help: 'facts' },
 }
 
 /**
- * Address book, files, notes and recipes: what there is as a list with a line for each (GridRow.tsx), or as tiles. People, organisations,
+ * Address book, files, notes, recipes and facts: what there is as a list with a line for each (GridRow.tsx), or as tiles. People, organisations,
  * places, events, tasks, facts, things, recipes, notes and every file, by what it is, by month, by label or all in one (gridParts.ts).
  * Each `view` can show all of it, `GRID_DEFAULTS` says what it begins with and how; the search narrows all of them down.
  * What is tapped opens next to it, a photo or file big. Files can be dropped anywhere.
@@ -110,13 +121,21 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
   const { select, clickThing, selection } = useApp(), [fact, setFact] = useState('')
   const { all, list, counts, fileKind, inside, loading } = useFiles({ pile, whole: wide, kinds: look.kinds })
   // a picture or words that are looked for have an order of their own, or few results
-  const stacked = useStacked(at)[0] && !trash && !pictureIn(filter), there = useParts(wide)
+  const stacked = useStacked(at)[0] && !trash && !pictureIn(filter), everything = useParts(wide)
+  const { found: there, n: nFacts, open: openFacts, people: answered } = useFactsAsked(at === 'facts' && whole, everything)
   const parts = useMemo(() => (pile && wide ? new Map([...there].map(([part, list]) => [part, list.filter((x) => inside?.has(x.id))])) : there), [there, pile, wide, inside])
   // like in Apple's Contacts: one's own card first, whatever it is sorted by; not in what was searched for
   const people = parts.get('person'), me = resolveWho(doc, user), narrowed = !!filter.query.trim() || filterActive(filter)
   const mine = useMemo(() => (whole && !trash && !narrowed && look.parts.includes('person') ? people?.find((x) => x.id === me) : undefined), [whole, trash, narrowed, look.parts, people, me])
   const doubles = useDuplicateCount(!!mine)
-  const { shown, names, wait } = useGridParts({ whole: wide, pile, look, stacked, trash, list, parts, fileKind, mine })
+  const asList = look.as === 'list', hasStart = at === 'facts' && whole && !trash
+  // what was just added can be seen, whatever the view is narrowed down to; until that is changed
+  const factShow = useUi((u) => u.factShow), edited = useFactEdit((s) => s.id), here = JSON.stringify([filter, factShow]), { add } = useNewFact(), [sent, setSent] = useState<{ id: string; here: string }[]>([])
+  const fresh = useMemo(() => {
+    const known = parts.get('fact') ?? [], all = new Map(hasStart && sent.length ? liveFacts(doc).map((f) => [f.id, f]) : [])
+    return sent.flatMap((s): Entry | Entry[] => known.find((x) => x.id === s.id) ?? (s.here === here && all.has(s.id) ? { part: 'fact', id: s.id, fact: all.get(s.id)! } : []))
+  }, [doc, parts, sent, here, hasStart])
+  const { shown, names, wait } = useGridParts({ whole: wide, pile, look, stacked, trash, list, parts, fileKind, mine, fresh })
   const busy = loading || wait || (!!pile && !inside)
   /** How much the search finds that is not shown here. */
   const unseen = [...parts].reduce((n, [part, list]) => n + (look.parts.includes(part as ShownPart) ? 0 : list.length), all.length - list.length)
@@ -132,7 +151,7 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const { across } = look, asList = look.as === 'list', columns = asList ? 1 : columnsIn(width, across)
+  const { across } = look, columns = asList ? 1 : columnsIn(width, across)
   // recipes among themselves are large pictures with their name on them
   const covers = !asList && !stacked && !look.kinds.length && look.parts.join() === 'recipe'
   const gap = covers ? (across > 2 ? 8 : 12) : columns > 1 && (width - GAP * (columns - 1)) / columns < DENSE ? GAP * 0.6 : GAP
@@ -145,6 +164,7 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
       lines.push({ title: trash ? `${number(n)} ${tr('list.in-trash')}` : tr('list.n', { n }) })
       if (doubles) lines.push({ doubles })
     }
+    if (hasStart) lines.push({ start: true })
     for (const part of shown) {
       if (part.title) lines.push({ head: part })
       // below a heading with little under it they would only be in the way
@@ -155,21 +175,47 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
         const row = lines.length
         if (asList && said && labels[next]?.at === i) lines.push({ mark: labels[next].label })
         for (; labels[next]?.at < i + columns; next++) if (!labels[next].wide) marks.push({ letter: labels[next].label, part: part.key, row, leads: labels[next].at === i })
-        lines.push({ tiles: part.tiles.slice(i, i + columns), under: asList || !said ? undefined : labels.findLast((l) => l.at <= i)?.label })
+        lines.push({ tiles: part.tiles.slice(i, i + columns), of: part.key, under: asList || !said ? undefined : labels.findLast((l) => l.at <= i)?.label })
       }
     }
     return { lines, marks }
-  }, [shown, columns, asList, whole, trash, doubles, parts, list, look.parts])
-  const heightOf = (line: Line) => ('head' in line || 'title' in line ? HEAD : 'mark' in line ? LABEL_H : 'doubles' in line ? ROW : high)
+  }, [shown, columns, asList, whole, trash, doubles, parts, list, look.parts, hasStart])
+  const alone = !look.kinds.length && look.parts.join() === 'fact'
+  const tallKey = (line: Line) => ('start' in line ? 'start' : asList ? (factOf(line)?.id ?? '') : '')
+  const heightOf = (line: Line) => {
+    if ('head' in line || 'title' in line) return HEAD
+    if ('mark' in line) return LABEL_H
+    if ('doubles' in line) return ROW
+    const key = tallKey(line)
+    // until it was there once it is guessed by its words
+    return key ? (tall.get(`${key} ${width}`) ?? ('start' in line ? 80 : 29 + 24 * Math.ceil(((factOf(line)?.text.length ?? 0) * 8 + 30) / Math.max(200, width - 90)))) : high
+  }
+  const [grown, setGrown] = useState(0), moved = useRef(0)
+  const onHeight = (i: number, h: number) => {
+    const before = heightOf(lines[i]), key = `${tallKey(lines[i])} ${width}`
+    const known = tall.has(key)
+    if (tall.get(key) === h) return
+    tall.set(key, h)
+    if (before === h) return
+    // what is above the top pushes nothing around that is seen; what only comes in there neither
+    if (starts[i] + (known ? before : 0) < box.current!.scrollTop) moved.current += h - before
+    setGrown((n) => n + 1)
+  }
+  // what is being written does not go away while one looks around
+  const kept = useMemo(() => lines.flatMap((line, i) => ('start' in line || (asList && edited && factOf(line)?.id === edited) ? [i] : [])), [lines, asList, edited])
   // there can be tens of thousands: only the rows to be seen are there
-  const rows = useVirtualizer({ count: width ? lines.length : 0, getScrollElement: () => box.current, estimateSize: (i) => heightOf(lines[i]), overscan: 3 })
-  useEffect(() => rows.measure(), [rows, high, lines])
+  const rows = useVirtualizer({ count: width ? lines.length : 0, getScrollElement: () => box.current, estimateSize: (i) => heightOf(lines[i]), overscan: asList ? 8 : 3, rangeExtractor: (range) => [...new Set([...kept, ...defaultRangeExtractor(range)])].sort((a, b) => a - b) })
   const { starts, lanes } = useMemo(() => {
     let y = 0
     const starts = lines.map((line) => (y += heightOf(line)) - heightOf(line))
     const { heads, marks } = stopsOf(lines.map((line, i) => ({ start: starts[i], ...('head' in line ? { head: line.head.title, folded: line.head.folded } : 'mark' in line ? line : 'tiles' in line ? { under: line.under } : {}) })))
     return { starts, lanes: [marks, heads] }
-  }, [lines, high]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lines, high, width, grown]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    rows.measure()
+    if (moved.current) box.current!.scrollTop += moved.current
+    moved.current = 0
+  }, [rows, starts])
   // the first heading stands beside the buttons
   const beside = !!lines[0] && ('head' in lines[0] || 'title' in lines[0])
   // the labels float in the middle of the row of buttons: how far below the top of the list that is
@@ -190,6 +236,8 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
     setChosen({ mark: letters[i], top })
   }
   useKeptScroll(box, GRID_SCROLL[at], pile)
+  /** There is nothing to list. */
+  const bare = !lines.some((l) => 'tiles' in l || 'head' in l)
   // all of it can be chosen, also what is scrolled out of sight; nothing in the trash
   useAllPicks(box, () => (trash ? [] : lines.flatMap((l) => ('tiles' in l ? l.tiles : [])).flatMap((x) => (x.mine ? [] : picksOf(x)))))
   // a picture that was paged to flies back to its own place
@@ -268,7 +316,7 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
               if ('title' in line || 'doubles' in line)
                 return (
                   <div key={'title' in line ? 'title' : 'doubles'} className="absolute inset-x-0 top-0 flex items-end" style={{ transform: `translateY(${row.start}px)`, height: 'title' in line ? HEAD : ROW }}>
-                    {'title' in line ? <h2 className="truncate pb-3 text-2xl font-bold tracking-tight tabular-nums">{line.title}</h2> : <DuplicatesRow n={line.doubles} />}
+                    {'title' in line ? <><h2 className="truncate pb-3 text-2xl font-bold tracking-tight tabular-nums">{line.title}</h2>{ABOUT[at].help && <span className="ml-2 pb-3.5"><HelpButton id={ABOUT[at].help} size="sm" /></span>}</> : <DuplicatesRow n={line.doubles} />}
                   </div>
                 )
               // from the top on, the one on glass stands for it
@@ -286,6 +334,27 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
                     <span className="pb-0.5 text-base text-muted-foreground tabular-nums">{number(line.head.n)}</span>
                     {line.head.folded ? <ChevronRight className="mb-1 size-5 text-muted-foreground" /> : <ChevronDown className="mb-1 size-5 text-muted-foreground" />}
                   </button>
+                )
+              const fact = asList ? factOf(line) : undefined
+              if ('start' in line || fact)
+                return (
+                  <Measured key={fact && 'of' in line ? `fact:${fact.id}:${line.of === 'fresh' ? '' : line.of}` : 'start'} className="absolute inset-x-0 top-0" style={{ transform: `translateY(${row.start}px)` }} onHeight={(h) => onHeight(row.index, h)}>
+                    {fact ? (
+                      <FactLine fact={fact} alone={alone} />
+                    ) : (
+                      <FactStart
+                        n={nFacts}
+                        open={openFacts}
+                        people={answered}
+                        onAdd={(draft) => {
+                          const id = add(draft)
+                          setSent([{ id, here }, ...sent])
+                          // a tile has no room to say who is meant
+                          if (!asList && useFactEdit.getState().id === id) setFact(id)
+                        }}
+                      />
+                    )}
+                  </Measured>
                 )
               if (asList) {
                 const [x] = line.tiles, m = isFile(x) ? mediaOf(x.id) : undefined
@@ -330,9 +399,9 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
             })}
           </div>
         </div>
-        {!lines.length && busy && <Loader className="mx-auto mt-16 size-7 animate-spin text-muted-foreground" />}
-        {!lines.length && !busy && (
-          <Empty fill icon={ABOUT[at].icon} title={trash ? tr('common.trash-empty') : nobody ? tr('common.contacts-empty') : narrowed || changed ? tr('common.no-results') : ABOUT[at].empty} text={trash || narrowed || changed ? undefined : ABOUT[at].hint} className="pr-(--pane-r) pl-(--pane-l)">
+        {bare && busy && <Loader className="mx-auto mt-16 size-7 animate-spin text-muted-foreground" />}
+        {bare && !busy && (
+          <Empty fill={!lines.length} icon={ABOUT[at].icon} title={trash ? tr('common.trash-empty') : nobody ? tr('common.contacts-empty') : hasStart && nFacts && factShow === 'open' ? tr('factPages.all-linked') : narrowed || changed ? tr('common.no-results') : ABOUT[at].empty} text={trash || narrowed || changed ? undefined : ABOUT[at].hint} className="pr-(--pane-r) pl-(--pane-l)">
             {(narrowed || trash) && unseen > 0 && (
               <Button variant="secondary" className="h-11 rounded-full px-5 text-base" onClick={() => setLook(at, { parts: [...SHOWN_PARTS], kinds: [...DOC_KINDS] })}>
                 {tr('everything.show-all')}

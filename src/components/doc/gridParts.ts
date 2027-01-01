@@ -6,6 +6,7 @@ import { lettersOf, marksOf, type Mark } from '@/lib/letterIndex'
 import { docTitle } from '@/model/documents'
 import { startsAt } from '@/model/events'
 import { PARTS, type Part } from '@/model/everything'
+import { factScore } from '@/model/factOrder'
 import { filePick } from '@/model/picks'
 import { dueAt, inOrder, monthAt, monthOfEvent, monthOfFile, monthsInOrder, monthTitle, spread, type Keys } from '@/model/gridOrder'
 import { pictureIn } from '@/model/filter'
@@ -111,9 +112,10 @@ function useLate(waiting: boolean) {
 
 /**
  * All of a view (`whole`), or what lies on a stack that is open (`pile`). That has no headings, only on a stack by
- * kind. `look`: how the view shows it; `list`: the files; `stacked`: all lies on stacks; `parts`: everything else, also what is not shown; `mine`: one's own card, on top of all.
+ * kind. `look`: how the view shows it; `list`: the files; `stacked`: all lies on stacks; `parts`: everything else, also what is not shown; `mine`: one's own card, on top of all;
+ * `fresh`: what was added here just now, which stays there whatever it is sorted by.
  */
-export function useGridParts({ whole, pile, look, stacked: asked, trash, list, parts, fileKind, mine }: { whole: boolean; pile: string; look: GridLook; stacked: boolean; trash: boolean; list: Shown[]; parts: Map<Part, Entry[]>; fileKind: (m: Shown) => DocKind; mine?: Entry }) {
+export function useGridParts({ whole, pile, look, stacked: asked, trash, list, parts, fileKind, mine, fresh }: { whole: boolean; pile: string; look: GridLook; stacked: boolean; trash: boolean; list: Shown[]; parts: Map<Part, Entry[]>; fileKind: (m: Shown) => DocKind; mine?: Entry; fresh?: Entry[] }) {
   const { doc, filter, user } = useApp()
   const { by: chosen, sort, folded, parts: shows, kinds } = look, group = whole && (!pile || chosen === 'kind') ? chosen : 'none'
   // under a heading that says when or what, a stack has in it only what belongs there
@@ -152,13 +154,16 @@ export function useGridParts({ whole, pile, look, stacked: asked, trash, list, p
     const fileKeys = (m: Shown) => ('mime' in m ? { created: (m as Media).createdAt, updated: (m as Media).updatedAt } : rows.get(m.id))
     const kindAt = (x: Tile) => PARTS.indexOf(x.part) + (x.m ? KINDS.findIndex((k) => k.kind === fileKind(x.m!)) / 10 : 0)
     const now = Date.now()
-    const much = order?.by === 'relevant' ? matters(doc, me).of : () => 0
+    // facts among themselves are in the order of the page they were asked for from
+    const page = filter.tokens.length === 1 && filter.tokens[0].k === 'thing' ? filter.tokens[0].id : ''
+    const nowAll = order?.by === 'relevant' ? matters(doc, me) : undefined, ofFact = nowAll && !kinds.length && shows.join() === 'fact' ? factScore(doc, me, page) : undefined
+    const much = (e: Entry) => (ofFact && e.part === 'fact' ? ofFact(e.fact) : (nowAll?.of(e.id) ?? 0))
     /** Only what is asked for: a name can take a moment to find. */
     const keys = (x: Tile): Keys => {
       if (order?.by === 'relevant') {
         const at = timeOf(x)
         // a stack is as relevant as the best on it
-        return { relevant: (x.heap?.list ?? [x]).reduce((n, e) => Math.max(n, much(e.id)), 0), away: at === undefined ? undefined : Math.abs(at - now) }
+        return { relevant: (x.heap?.list ?? [x]).reduce((n, e) => Math.max(n, much(e)), 0), away: at === undefined ? undefined : Math.abs(at - now) }
       }
       if (order?.by === 'date') return { at: timeOf(x) }
       if (order?.by === 'kind') return { kind: kindAt(x.heap?.list[0] ?? x) }
@@ -182,12 +187,16 @@ export function useGridParts({ whole, pile, look, stacked: asked, trash, list, p
       if (group === 'date') return undefined
       return marksOf(tiles.map((x) => monthTitle(order.by === 'date' ? monthOf(x.heap?.list[0] ?? x) : monthAt(keys(x)[order.by as 'updated' | 'created'])) || tr('common.no-date')))
     }
-    const shown = sections.map((s): GridPart => {
+    let shown = sections.map((s): GridPart => {
       const closed = !!s.title && folded.includes(s.key)
       if (closed) return { ...s, folded: closed, tiles: [] }
       const tiles = order ? inOrder(s.tiles, order, keys) : s.tiles
       return { ...s, folded: closed, tiles, marks: marked(s.key, tiles) }
     })
+    if (fresh?.length) {
+      const ids = new Set(fresh.map((x) => x.id)), rest = shown.map((s) => (s.tiles.some((x) => !x.heap && ids.has(x.id)) ? { ...s, tiles: s.tiles.filter((x) => x.heap || !ids.has(x.id)) } : s)), [first, ...others] = rest
+      shown = first && !first.title ? [{ ...first, tiles: [...fresh, ...first.tiles], marks: marked(first.key, first.tiles)?.map((m) => ({ ...m, at: m.at + fresh.length })) }, ...others] : [{ key: 'fresh', title: '', n: fresh.length, folded: false, tiles: fresh }, ...rest]
+    }
     if (!mine || !shown.length) return shown
     const [first, ...rest] = shown, own: Tile = { ...mine, mine: true }
     // above the headings, if there are any
@@ -195,6 +204,6 @@ export function useGridParts({ whole, pile, look, stacked: asked, trash, list, p
     // by name it also stays where one looks for it
     const tiles = byName ? first.tiles : first.tiles.filter((x) => x.heap || x.id !== mine.id)
     return [{ ...first, tiles: [own, ...tiles], marks: (byName ? first.marks : marked(first.key, tiles))?.map((m) => ({ ...m, at: m.at + 1 })) }, ...rest]
-  }, [sections, folded, group, order?.by, order?.desc, more, fileKind, me, counted, mine, byName ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sections, folded, group, order?.by, order?.desc, more, fileKind, me, counted, mine, fresh, filter.tokens, shows, kinds, byName ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
   return { shown, names, /** the stacks, or what is known of older photos, are still to come */ wait: wait || (group === 'label' && !hasAll() && !more) }
 }
