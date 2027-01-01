@@ -3,7 +3,7 @@ import { ListFilter, Plus, X } from '@/components/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { addToken, type Token } from '@/model/filter'
-import { isDocument, type Media } from '@/model/media'
+import { isDocument, isNote, type Media } from '@/model/media'
 import { ALGORITHM, labelPatch, labelsOn, mediaUse, unlabelPatch, type LabelOn } from '@/model/mediaLabels'
 import { patchMedia } from '@/model/mediaStore'
 import { useUi } from '@/state/ui'
@@ -19,7 +19,7 @@ const percent = (share: number) => `${Math.max(1, Math.round(share * 100))} %`
 export function LabelsGroup({ m }: { m: Media }) {
   const { doc, user, filter } = useApp()
   const on = labelsOn(doc, m), colors = m.props.colors ?? []
-  const all = (t: Token) => useUi.getState().go({ ...(isDocument(m) ? { view: 'contacts' as const } : { view: 'photos' as const, photoPage: 'all' as const }), filter: addToken(filter, t) })
+  const all = (t: Token) => useUi.getState().go({ ...(isDocument(m) ? { view: isNote(m) ? ('notes' as const) : ('files' as const) } : { view: 'photos' as const, photoPage: 'all' as const }), filter: addToken(filter, t) })
   const by = (l: LabelOn) => (!l.by ? tr('labels.by-hand') : l.by === ALGORITHM ? tr('labels.by-algorithm') : l.by)
   return (
     <Group title={tr('common.labels')} help="labels">

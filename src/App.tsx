@@ -21,8 +21,7 @@ import { MiniHeader } from '@/components/MiniHeader'
 import { PageView, SelectionBody, SelectionDrop, useSelectionScroll } from '@/components/PageView'
 import { AppHeader, MAIN_VIEWS, TopBar } from '@/components/MainViewSwitch'
 import { SearchPage } from '@/components/SearchPage'
-import { Documents, Notes } from '@/components/doc/Documents'
-import { Recipes } from '@/components/doc/Recipes'
+import { Documents } from '@/components/doc/Documents'
 import { Photos } from '@/components/photo/Photos'
 import { PhotoViewer } from '@/components/photo/PhotoViewer'
 import { toAlbums } from '@/components/photo/albums'
@@ -452,7 +451,10 @@ const ground = (colour: string) => (colour === 'transparent' ? '#03050c' : colou
 function ViewBody({ view, presence }: { view: MainView; presence: PresenceState[] }) {
   switch (view) {
     case 'contacts':
-      return <Documents presence={presence} />
+    case 'files':
+    case 'notes':
+    case 'recipes':
+      return <Documents view={view} presence={presence} />
     case 'map':
       return (
         <Suspense fallback={<MapLoading />}>
@@ -461,10 +463,6 @@ function ViewBody({ view, presence }: { view: MainView; presence: PresenceState[
       )
     case 'photos':
       return <Photos />
-    case 'notes':
-      return <Notes />
-    case 'recipes':
-      return <Recipes />
     case 'stats':
       return <Dashboard />
     case 'facts':

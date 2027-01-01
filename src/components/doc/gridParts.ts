@@ -9,8 +9,9 @@ import { PARTS, type Part } from '@/model/everything'
 import { filePick } from '@/model/picks'
 import { dueAt, inOrder, monthAt, monthOfEvent, monthOfFile, monthsInOrder, monthTitle, spread, type Keys } from '@/model/gridOrder'
 import { pictureIn } from '@/model/filter'
+import { SHOWN_PARTS, type GridLook } from '@/model/gridViews'
 import { matters } from '@/model/matters'
-import { sortTime, type DocKind, type Media } from '@/model/media'
+import { DOC_KINDS, sortTime, type DocKind, type Media } from '@/model/media'
 import type { More } from '@/model/mediaFar'
 import { COLOR_LABELS, labelsOn, PLAIN_LABELS } from '@/model/mediaLabels'
 import { useMore, type Shown } from '@/model/mediaMany'
@@ -21,7 +22,6 @@ import { categoriesOf, orgCategories, placeTitle } from '@/model/places'
 import type { YThing } from '@/model/schema'
 import { usePile } from '@/model/stacked'
 import { useUsageLoaded } from '@/model/usage'
-import { useUi } from '@/state/ui'
 import { PART_NAMES, type Entry } from '../everything'
 import { usePileNames } from '../photo/Stacks'
 
@@ -38,6 +38,8 @@ export const picksOf = (x: Tile): string[] => (x.heap?.list ?? [x]).map((e) => (
 /** The same before it is sorted. */
 type Section = { key: string; title: string; n: number; tiles: Tile[] }
 
+/** What has no date of its own. */
+const UNDATED: Part[] = ['person', 'org', 'place', 'topic']
 const NO_STACKS = new Map<string, string[]>()
 const fileTile = (m: Shown): Tile => ({ part: 'file', id: m.id, m })
 /** Those that lie on a stack as one. */
@@ -72,15 +74,8 @@ function nameOf(x: Entry): string {
   return m ? docTitle(m) : ''
 }
 /** The kinds of files, in the order they stand in. */
-export const KINDS: { kind: DocKind; label: string }[] = [
-  { kind: 'image', label: tr('common.photos') },
-  { kind: 'video', label: tr('documents.videos') },
-  { kind: 'pdf', label: 'PDFs' },
-  { kind: 'table', label: tr('documents.tables') },
-  { kind: 'text', label: tr('documents.texts') },
-  { kind: 'audio', label: tr('common.audio') },
-  { kind: 'file', label: tr('documents.others') },
-]
+const KIND_LABELS: Record<DocKind, string> = { image: tr('common.photos'), video: tr('documents.videos'), pdf: 'PDFs', table: tr('documents.tables'), text: tr('documents.texts'), audio: tr('common.audio'), file: tr('documents.others') }
+export const KINDS = DOC_KINDS.map((kind) => ({ kind, label: KIND_LABELS[kind] }))
 
 /** The labels in the order they stand in: first those somebody gave, then what the app sees on many pictures. Colours are none, as with the stacks. */
 const labelsInOrder = (doc: Y.Doc) => orgCategories(doc).filter((c) => !COLOR_LABELS.has(c.id)).sort((a, b) => Number(PLAIN_LABELS.has(a.id)) - Number(PLAIN_LABELS.has(b.id)) || collator.compare(a.label, b.label))
@@ -115,23 +110,25 @@ function useLate(waiting: boolean) {
 }
 
 /**
- * The grid with everything (`whole`), what lies on a stack that is open (`pile`) or the notes. Those have no headings,
- * only on a stack by kind. `list`: the files; `stacked`: all lies on stacks; `parts`: everything else, `out`: the kinds that are left out; `mine`: one's own card, on top of all.
+ * All of a view (`whole`), or what lies on a stack that is open (`pile`). That has no headings, only on a stack by
+ * kind. `look`: how the view shows it; `list`: the files; `stacked`: all lies on stacks; `parts`: everything else, also what is not shown; `mine`: one's own card, on top of all.
  */
-export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fileKind, mine }: { whole: boolean; pile: string; stacked: boolean; trash: boolean; list: Shown[]; parts: Map<Part, Entry[]>; out: string[]; fileKind: (m: Shown) => DocKind; mine?: Entry }) {
+export function useGridParts({ whole, pile, look, stacked: asked, trash, list, parts, fileKind, mine }: { whole: boolean; pile: string; look: GridLook; stacked: boolean; trash: boolean; list: Shown[]; parts: Map<Part, Entry[]>; fileKind: (m: Shown) => DocKind; mine?: Entry }) {
   const { doc, filter, user } = useApp()
-  const chosen = useUi((u) => u.gridBy), group = whole && (!pile || chosen === 'kind') ? chosen : 'none', sort = useUi((u) => u.gridSort), folded = useUi((u) => u.partsFolded), docsBy = useUi((u) => u.docsBy)
+  const { by: chosen, sort, folded, parts: shows, kinds } = look, group = whole && (!pile || chosen === 'kind') ? chosen : 'none'
   // under a heading that says when or what, a stack has in it only what belongs there
-  const by = group === 'date' ? 'date' : group === 'label' ? 'labels' : docsBy
+  const by = group === 'date' ? 'date' : group === 'label' ? 'labels' : look.piles
+  // by date only what has one lies on stacks: people need not wait for them
+  const stacked = asked && (by !== 'date' || kinds.length > 0 || shows.some((p) => !UNDATED.includes(p)))
   const items = usePile(doc, pile, stacked, { files: true, all: true, by }), late = useLate(stacked && !items), wait = stacked && !items && !late
   const more = useMore(sort.by === 'name' || sort.by === 'familyName' || sort.by === 'updated' || sort.by === 'created' || group === 'label', trash)
   const sections = useMemo((): Section[] => {
     // until the stacks are there nothing is shown that would jump onto one
     if (wait) return []
-    const files = list.map(fileTile), others: Tile[] = PARTS.filter((p) => p !== 'file' && !out.includes(p)).flatMap((p) => parts.get(p) ?? []), all = [...others, ...files]
+    const files = list.map(fileTile), others: Tile[] = SHOWN_PARTS.filter((p) => shows.includes(p)).flatMap((p) => parts.get(p) ?? []), all = [...others, ...files]
     const section = (key: string, title: string, list: Tile[], items: (string | Pile)[] | undefined, keep = false) => ({ key, title, n: list.length, tiles: onStacks(list, items, keep) })
     if (group === 'none') return [section('', '', all, items)]
-    if (group === 'kind') return PARTS.map((p) => section(p, PART_NAMES[p], p === 'file' ? files : out.includes(p) ? [] : (parts.get(p) ?? []), items)).filter((s) => s.n)
+    if (group === 'kind') return PARTS.map((p) => section(p, PART_NAMES[p], p === 'file' ? files : shows.includes(p) ? (parts.get(p) ?? []) : [], items)).filter((s) => s.n)
     if (group === 'date') {
       const lying = spread(all, items ?? [], monthOf)
       return monthsInOrder(lying.keys(), sort.by === 'date' && !sort.desc).map((key) => section(`date:${key}`, monthTitle(key) || tr('common.no-date'), lying.get(key)!.list, stacked ? lying.get(key)!.items : undefined, true))
@@ -142,7 +139,7 @@ export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fi
       const list = under.get(id)
       return list ? [section(`label:${id}`, label, list, id ? piles.get(id) : rest)] : []
     })
-  }, [doc, group, sort, parts, out, list, items, wait, stacked, more])
+  }, [doc, group, sort, parts, shows, list, items, wait, stacked, more])
 
   const heaps = useMemo(() => new Map(sections.filter((s) => !folded.includes(s.key)).flatMap((s) => s.tiles.flatMap((x) => (x.heap ? [[x.heap.pile.id, x.heap] as const] : [])))), [sections, folded])
   const names = usePileNames(heaps)

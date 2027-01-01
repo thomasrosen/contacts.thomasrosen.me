@@ -65,7 +65,7 @@ export function OrgCategoryPage({ id }: { id: string }) {
             </Button>
           )}
           {media > 0 && (
-            <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={() => useUi.getState().go({ view: 'contacts', filter: addToken(filter, { k: 'orgCategory', id }) })}>
+            <Button size="sm" variant="secondary" className="rounded-full bg-background shadow-xs" onClick={() => useUi.getState().go({ view: 'files', filter: addToken(filter, { k: 'orgCategory', id }) })}>
               <Images /> {tr('orgCategoryPage.media', { n: media })}
             </Button>
           )}

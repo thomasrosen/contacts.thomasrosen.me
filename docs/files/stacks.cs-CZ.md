@@ -6,18 +6,18 @@ see: photos, documents, events
 ---
 # Skupiny
 
-Fotky a soubory se skládají do skupin samy, v [Adresáři](help:views) i vše ostatní: osoby, organizace, místa, události, úkoly, fakta, věci, recepty a poznámky. Nic se na nich tím nemění a skupina se nikde neukládá. Kliknutí ji otevře. Nahoře jsou hrubé: čím méně v některé je, tím jemnější jsou další. Zpět vede do větší.
+Fotky a soubory se skládají do skupin samy, mimo „Fotky“ i vše ostatní, co zobrazení ukazuje: osoby, organizace, místa, události, úkoly, fakta, věci, recepty a poznámky. Nic se na nich tím nemění a skupina se nikde neukládá. Kliknutí ji otevře. Nahoře jsou hrubé: čím méně v některé je, tím jemnější jsou další. Zpět vede do větší.
 
 ## Seskupit podle
 
-Pod „Možnosti zobrazení“ zvolíš, podle čeho skupiny vznikají, zvlášť pro „Fotky“ a Adresář:
+Pod „Možnosti zobrazení“ zvolíš, podle čeho skupiny vznikají, pro každé [zobrazení](help:views) zvlášť. Poznámky a Recepty začínají bez skupin:
 
 - **Datum:** události s událostmi v nich, cesty (nejméně 20 hodin víc než 60 km od domova), dny a fotky receptu nebo návodu.
-- **Typ souboru,** v Adresáři **Druh:** fotky, videa, snímky obrazovky, PDF, tabulky, texty, zvuk a další, v Adresáři i osoby, události a tak dále.
+- **Typ souboru,** mimo „Fotky“ **Druh:** fotky, videa, snímky obrazovky, PDF, tabulky, texty, zvuk a další, tam i osoby, události a tak dále.
 - **Kategorie:** jedna skupina na každou kategorii, bez barev.
 - **Souvislost:** co má nejvíc společného. Porovnávají se názvy, kategorie, místa, označené osoby, události a propojení.
 
-Podle kategorií a souvislosti může něco být ve více skupinách. Co nemá datum, třeba osoby a místa, zůstává podle data samostatně. Když je Adresář seskupený podle data nebo kategorie, vznikají tak i skupiny. Čeho by bylo vedle sebe příliš, leží v měsících a letech.
+Podle kategorií a souvislosti může něco být ve více skupinách. Co nemá datum, třeba osoby a místa, zůstává podle data samostatně. Když je zobrazení seskupené podle data nebo kategorie, vznikají tak i skupiny. Čeho by bylo vedle sebe příliš, leží v měsících a letech.
 
 Události, recepty, druhy a kategorie mají skupinu od 2 položek, vše ostatní od 3.
 
@@ -31,7 +31,7 @@ Verze a série téhož obrázku leží ve skupině i ve „Fotkách“. Kliknut�
 
 ## Skrytí skupin
 
-„Zobrazit vše vedle sebe“ platí pro to, co je otevřené: všechno nebo jen tato skupina. Tlačítko je ve „Fotkách“, v Adresáři je to přepínač „Skupiny“ v „Možnosti zobrazení“.
+„Zobrazit vše vedle sebe“ platí pro to, co je otevřené: všechno nebo jen tato skupina. Tlačítko je ve „Fotkách“, jinde je to přepínač „Skupiny“ v „Možnosti zobrazení“.
 
 ## Co nejde
 

@@ -9,7 +9,7 @@ Tutte le [ricette](help:recipes) sono nella vista “Ricette”, anche i PDF con
 
 ## La panoramica
 
-Ogni ricetta è un riquadro quadrato con la sua immagine, e sopra il nome, chi l’ha fatta, la durata e la descrizione. In “Opzioni di visualizzazione” scegli la dimensione e l’ordine: alfabeto, data o [rilevanza](help:relevance). Più i riquadri sono piccoli, meno c’è scritto, i più piccoli sono solo l’immagine.
+Ogni ricetta è un riquadro quadrato con la sua immagine, e sopra il nome, chi l’ha fatta, la durata e la descrizione. In “Opzioni di visualizzazione” scegli la dimensione e l’ordine, all’inizio per nome. Cos’altro si può regolare è in [Viste](help:views). Più i riquadri sono piccoli, meno c’è scritto, i più piccoli sono solo l’immagine. Se lì mostri anche altro, tutto ha l’aspetto di “File”.
 
 ## Aprire una ricetta
 

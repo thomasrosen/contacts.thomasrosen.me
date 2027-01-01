@@ -6,7 +6,7 @@ see: views, stacks, markdown, tables, transcripts, mentions
 ---
 # Archivos
 
-En la [Agenda](help:views), “Archivos” muestra todo lo que hay en la biblioteca, también fotos y vídeos. Están en [pilas](help:stacks). Añade archivos con el signo más o arrástralos a la ventana. Se puede guardar cualquier tipo de archivo. Qué puede hacer la app con cada uno:
+La [vista](help:views) “Archivos” muestra todo lo que hay en la biblioteca, también fotos, vídeos y recetas. Están en [pilas](help:stacks). Añade archivos con el signo más o arrástralos a la ventana. Se puede guardar cualquier tipo de archivo. Qué puede hacer la app con cada uno:
 
 | Tipo de archivo | Ver | Buscar dentro | Cambiar |
 | --- | --- | --- | --- |

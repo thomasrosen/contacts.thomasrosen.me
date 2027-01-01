@@ -9,7 +9,7 @@ All [recipes](help:recipes) are in the view “Recipes”, PDFs with such a labe
 
 ## The Overview
 
-Every recipe is a square tile with its picture, on it the name, who made it, the duration and the description. Under “View Options” you choose the size and what they are sorted by: alphabet, date or [relevance](help:relevance). The smaller the tiles, the less stands on them, the smallest are only the picture.
+Every recipe is a square tile with its picture, on it the name, who made it, the duration and the description. Under “View Options” you choose the size and what they are sorted by, at first by name. What else can be set is under [Views](help:views). The smaller the tiles, the less stands on them, the smallest are only the picture. If you show other things there too, all look as they do in “Files”.
 
 ## Opening a Recipe
 

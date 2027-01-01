@@ -88,8 +88,8 @@ export const asAnybody = (page: Page) =>
   })
 
 /** Opens the app signed in as `who` (empty: nobody yet), at a view or with something in the panel, without clicking there. */
-export async function openApp(page: Page, who: string, at: { view?: MainView; open?: Selection; /** in the address book only files: everybody of all tests stands in it, too */ files?: boolean; /** anything else of state/ui.ts */ ui?: Partial<UiState>; /** whose account, if not the one of all tests (`account` in server.ts) */ mail?: string } = {}) {
-  const ui = { version: 1, state: { ...((at.view || at.files) && { mainView: at.view ?? 'contacts', listOpen: false }), ...(at.files && { partsHidden: NO_FILES }), ...(at.open && { history: [at.open] }), ...at.ui } }
+export async function openApp(page: Page, who: string, at: { view?: MainView; open?: Selection; /** with all files: everybody of all tests stands in the address book */ files?: boolean; /** anything else of state/ui.ts */ ui?: Partial<UiState>; /** whose account, if not the one of all tests (`account` in server.ts) */ mail?: string } = {}) {
+  const ui = { version: 1, state: { ...((at.view || at.files) && { mainView: at.view ?? 'files', listOpen: false }), ...(at.open && { history: [at.open] }), ...at.ui } }
   await asAnybody(page)
   await page.addInitScript(
     ([key, mail, userId, ui]) => {
@@ -103,9 +103,6 @@ export async function openApp(page: Page, who: string, at: { view?: MainView; op
   )
   await page.goto('/')
 }
-
-/** Everything in the address book that is no file. */
-const NO_FILES = ['person', 'org', 'place', 'event', 'fact', 'topic', 'recipe', 'note']
 
 /** Loads the app once more, as it left it apart from `ui`. Changed only when the page starts: the running app would write its own over it. */
 export async function reopenApp(page: Page, ui: Partial<UiState>) {

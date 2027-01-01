@@ -2,12 +2,12 @@ import { tr } from '@/i18n'
 import { useCallback, useMemo } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
-import { documents, guideOf, notes } from '@/model/documents'
+import { documents, notes, recipes } from '@/model/documents'
 import type { EventInfo } from '@/model/events'
 import { others, type Part, type Topic } from '@/model/everything'
 import type { Fact } from '@/model/facts'
 import { filteredIds, pileIn } from '@/model/filter'
-import { docKind, isNote, type DocKind, type Media } from '@/model/media'
+import { DOC_KINDS, docKind, isDocument, isNote, type DocKind, type Media } from '@/model/media'
 import { filteredMedia } from '@/model/mediaFilter'
 import { useManyPhotos, useVideos, withPhotos, type Shown } from '@/model/mediaMany'
 import { useMediaVersion } from '@/model/mediaStore'
@@ -17,11 +17,10 @@ import type { PlaceInfo } from '@/model/places'
 import { getRoots, KIND, type YThing } from '@/model/schema'
 import type { TaskInfo } from '@/model/tasks'
 import { useInPile } from '@/model/stacked'
-import { useUi } from '@/state/ui'
 
 /*
- * What the address book shows: everything there is, by what it is (model/everything.ts), as the search leaves it
- * and without the kinds that are switched off.
+ * What address book, files, notes and recipes show: everything there is, by what it is (model/everything.ts), as the
+ * search leaves it. Which of it, each of these views says for itself (model/gridViews.ts).
  */
 
 /** What each part is called, over its entries and at its switch. */
@@ -39,7 +38,7 @@ export type Entry =
 
 /**
  * Everything besides the files, by what it is, as the search leaves it. `on` false:
- * nothing (a stack of files, the notes).
+ * nothing (a stack of files).
  */
 export function useParts(on = true): Map<Part, Entry[]> {
   const { doc, filter: asked, view } = useApp(), trash = view === 'trash'
@@ -58,7 +57,7 @@ export function useParts(on = true): Map<Part, Entry[]> {
     found.set('task', tasks.map((task) => ({ part: 'task', id: task.id, task })))
     found.set('fact', facts.map((fact) => ({ part: 'fact', id: fact.id, fact })))
     found.set('topic', topics.map((topic) => ({ part: 'topic', id: topic.id, topic })))
-    found.set('recipe', filteredMedia(doc, filter, documents(trash).filter((m) => guideOf(m)?.kind === 'recipe')).map((m) => ({ part: 'recipe', id: m.id })))
+    found.set('recipe', filteredMedia(doc, filter, recipes(trash)).map((m) => ({ part: 'recipe', id: m.id })))
     found.set('note', filteredMedia(doc, filter, notes(trash)).map((m) => ({ part: 'note', id: m.id })))
     return found
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -66,26 +65,30 @@ export function useParts(on = true): Map<Part, Entry[]> {
 }
 
 /**
- * Every file the search leaves, photos and videos too, the newest first. `sheets`: the notes instead; `pile`: only what
- * lies in this stack; `whole`: without the recipes, which stand on their own there. `all`: before kinds are switched off,
- * with how many there are of each (`counts`).
+ * Every file the search leaves, photos and videos too, the newest first. `pile`: only what lies in this stack; `whole`:
+ * without the recipes, which stand on their own there; `kinds`: only these. `all`: of every kind, with how many there
+ * are of each (`counts`).
  */
-export function useFiles({ pile = '', sheets = false, whole = false, on = true }: { pile?: string; sheets?: boolean; whole?: boolean; /** false: none are asked for */ on?: boolean }) {
-  const { doc, filter, view } = useApp(), trash = view === 'trash', hidden = useUi((u) => u.docsHidden)
+export function useFiles({ pile, whole, kinds }: { pile: string; whole: boolean; kinds: DocKind[] }) {
+  const { doc, filter, view } = useApp(), trash = view === 'trash'
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), texts = useMediaTexts()
   // older photos are not in memory: the server of this browser knows them
-  const photos = useManyPhotos(doc, sheets || !on ? null : filter, trash, version), inside = useInPile(doc, pile)
-  const rest = useMemo(() => {
-    if (!on) return []
-    // recipes have entries of their own above the files
-    const list = filteredMedia(doc, filter, sheets ? notes(trash) : documents(trash).filter((m) => !isNote(m) && !(whole && guideOf(m)?.kind === 'recipe')))
-    return pile && !sheets ? list.filter((m) => inside?.has(m.id)) : list
+  const photos = useManyPhotos(doc, filter, trash, version), inside = useInPile(doc, pile)
+  // recipes have entries of their own, also a photo of one
+  const cooked = useMemo(() => {
+    const list = whole ? recipes(trash) : []
+    return Object.assign(new Set(list.map((m) => m.id)), { photos: list.some((m) => !isDocument(m)) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, filter, trash, version, media, texts, sheets, pile, inside, whole, on])
-  const all = useMemo(() => (sheets || !on ? rest : withPhotos(photos.list, rest)), [sheets, on, rest, photos.list])
-  const videos = useVideos(!sheets && on)
+  }, [whole, trash, version, media, texts])
+  const rest = useMemo(() => {
+    const list = filteredMedia(doc, filter, documents(trash).filter((m) => !isNote(m) && !cooked.has(m.id)))
+    return pile ? list.filter((m) => inside?.has(m.id)) : list
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, filter, trash, version, media, texts, pile, inside, cooked])
+  const all = useMemo(() => withPhotos(cooked.photos ? photos.list.filter((m) => !cooked.has(m.id)) : photos.list, rest), [cooked, rest, photos.list])
+  const videos = useVideos(true)
   const fileKind = useCallback((m: Shown): DocKind => ('mime' in m ? docKind(m as Media) : videos?.has(m.id) ? 'video' : 'image'), [videos])
-  const list = useMemo(() => (hidden.length && !sheets ? all.filter((m) => !hidden.includes(fileKind(m))) : all), [all, hidden, sheets, fileKind])
+  const list = useMemo(() => (kinds.length < DOC_KINDS.length ? all.filter((m) => kinds.includes(fileKind(m))) : all), [all, kinds, fileKind])
   const counts = useMemo(() => {
     const n = new Map<DocKind, number>()
     for (const m of all) n.set(fileKind(m), (n.get(fileKind(m)) ?? 0) + 1)
