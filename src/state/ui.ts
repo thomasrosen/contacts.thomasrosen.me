@@ -141,8 +141,8 @@ type Persisted = {
   docStacks: boolean
   /** the grid: so many tiles stand side by side on a phone; wider screens have more (`columnsIn`) */
   gridAcross: 1 | 2 | 3 | 4
-  /** tiles side by side, or one line for each */
-  gridLayout: 'tiles' | 'list'
+  /** one line for each, or tiles side by side (`gridLayout` before: whoever had that starts with the list, too) */
+  gridAs: 'list' | 'tiles'
   /** under which headings its tiles stand, and in which order (model/gridOrder.ts) */
   gridBy: GridGroup
   gridSort: GridSort
@@ -339,7 +339,7 @@ const defaults: Persisted = {
   docsBy: 'date',
   docStacks: true,
   gridAcross: 3,
-  gridLayout: 'tiles',
+  gridAs: 'list',
   gridBy: 'none',
   gridSort: DEFAULT_SORT,
   pilesFlat: [],
@@ -537,7 +537,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, gridLayout, gridBy, gridSort, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, gridAs, gridBy, gridSort, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -574,7 +574,7 @@ export const useUi = create<UiState>()(
         docsBy,
         docStacks,
         gridAcross,
-        gridLayout,
+        gridAs,
         gridBy,
         gridSort,
         pilesFlat,

@@ -10,7 +10,7 @@ Nahoře jsou nejdůležitější zobrazení, v nabídce vedle nich všechna. Prv
 | Zobrazení | Ukazuje | Kliknutí otevře |
 | --- | --- | --- |
 | Adresář | vlevo seznam, vedle něj velké to, co je otevřené | celou stránku |
-| Mřížka | vše dohromady jako dlaždice nebo seznam, nebo seskupené podle druhu, data nebo kategorie | náhled vpravo |
+| Mřížka | vše dohromady jako seznam nebo dlaždice, nebo seskupené podle druhu, data nebo kategorie | náhled vpravo |
 | Graf | kdo je s kým propojený | náhled vpravo |
 
 Na telefonu se vše otevře jako stránka nad zobrazením.
@@ -20,7 +20,7 @@ Na telefonu se vše otevře jako stránka nad zobrazením.
 - [Hledání](help:search) zužuje všechna tři stejně. Co je zvoleno, zůstane i po změně zobrazení
 - Skoro každé zobrazení má tlačítko „Možnosti zobrazení“ se dvěma vrstvami: co je vidět, jak velké a v jakém pořadí. Číslo na něm říká, kolik je toho změněno, „Resetovat“ vrátí všechno zpět
 - V seznamu i v Mřížce skryje tlačítko „Zobrazit“ s okem každý druh, i jednotlivé typy souborů
-- „Dlaždice“ nebo „Seznam“: v seznamu má vše jeden řádek, na širokých obrazovkách vedle něj i druh a datum
+- „Seznam“ nebo „Dlaždice“: v seznamu má vše jeden řádek, na širokých obrazovkách vedle něj i druh a datum
 - V „Možnosti zobrazení“ také zvolíš, jak velké jsou dlaždice v Mřížce: čtyři velikosti, na telefonu jsou vedle sebe 4, 3, 2 nebo 1. Zařízení si to pamatuje
 - „Seskupit podle“ určuje, jaké nadpisy Mřížka má: nejdřív bez, jinak druh, datum (po měsících) nebo kategorie. Co má víc kategorií, je pod každou z nich. Barvy fotek se nepočítají
 - „Řadit podle“ řadí Mřížku podle důležitosti, jména, druhu, data, změny nebo přidání, vzestupně nebo sestupně. Důležité je, co nejčastěji otevíráš a měníš, pak co je nejblíž dnešku. Podle jména skáčeš písmeny vpravo

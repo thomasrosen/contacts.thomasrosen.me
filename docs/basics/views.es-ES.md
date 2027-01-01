@@ -10,7 +10,7 @@ Arriba están las vistas más importantes y, en el menú de al lado, todas. Las 
 | Vista | Muestra | Un clic abre |
 | --- | --- | --- |
 | Agenda | una lista a la izquierda y, al lado, en grande lo que está abierto | la página entera |
-| Cuadrícula | todo junto como mosaicos o lista, o agrupado por tipo, fecha o categoría | una vista previa a la derecha |
+| Cuadrícula | todo junto como lista o mosaicos, o agrupado por tipo, fecha o categoría | una vista previa a la derecha |
 | Grafo | quién está conectado con quién | una vista previa a la derecha |
 
 En el móvil todo se abre como página sobre la vista.
@@ -20,7 +20,7 @@ En el móvil todo se abre como página sobre la vista.
 - La [búsqueda](help:search) acota las tres por igual. Lo elegido se mantiene al cambiar de vista
 - Casi todas las vistas tienen el botón “Visualización” con las dos capas: qué se ve, de qué tamaño y en qué orden. El número cuenta los cambios, “Restablecer” los anula
 - En la lista y en la Cuadrícula, el botón “Mostrar” con el ojo oculta cualquier tipo, también de archivo
-- “Mosaicos” o “Lista”: en la lista todo tiene una línea, en pantallas anchas con tipo y fecha al lado
+- “Lista” o “Mosaicos”: en la lista todo tiene una línea, en pantallas anchas con tipo y fecha al lado
 - En “Visualización” eliges el tamaño de los mosaicos, en el móvil 4, 3, 2 o 1 por fila. El dispositivo lo recuerda
 - “Agrupar por” decide qué títulos tiene la Cuadrícula: al principio ninguno, o tipo, fecha (por meses) o categoría. Lo que tiene varias categorías está en cada una. Los colores de las fotos no cuentan
 - “Ordenar por” ordena la Cuadrícula por relevancia, nombre, tipo, fecha, modificado o añadido, en ambos sentidos. Relevante es lo que más abres y cambias, luego lo más cercano a hoy. Por nombre, las letras de la derecha saltan allí
