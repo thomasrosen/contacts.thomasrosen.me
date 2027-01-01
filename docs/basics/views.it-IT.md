@@ -24,7 +24,7 @@ Un clic apre qualcosa accanto, a destra. Sul telefono tutto si apre come [pagina
 - La [ricerca](help:search) le restringe tutte allo stesso modo e resta quando cambi vista. Se trova solo ciò che la vista non mostra, c’è “Mostra tutto”
 - Quasi ogni vista ha il pulsante “Opzioni di visualizzazione” con i due livelli: cosa si vede, quanto grande e in che ordine. Il numero dice quanto è cambiato, “Ripristina” riporta tutto com’era all’inizio
 - “Mostra” con l’occhio aggiunge o nasconde ogni tipo: anche luoghi, eventi, [attività](help:tasks), fatti, cose e argomenti e singoli tipi di file. Ogni vista ricorda le sue impostazioni, sul dispositivo
-- “Elenco” o “Riquadri”: nell’elenco tutto ha una riga, sugli schermi larghi con tipo e data accanto. Solo i fatti sono interi
+- “Elenco” o “Riquadri”: sugli schermi larghi l’elenco mostra anche tipo e data. Di fatti, note e testi si vedono le prime quattro righe
 - In “Opzioni di visualizzazione” scegli anche quanto sono grandi i riquadri: quattro dimensioni, sul telefono ne stanno 4, 3, 2 o 1 affiancati
 - “Raggruppa per” decide quali titoli ci sono: all’inizio nessuno, altrimenti tipo, data (per mese) o categoria. Ciò che ha più categorie sta sotto ognuna
 - “Ordina per” ordina per rilevanza, nome, cognome, tipo, data, modifica o aggiunta, crescente o decrescente. Che cosa viene prima lo spiega [Rilevanza](help:relevance). Per nome, le lettere a destra portano lì

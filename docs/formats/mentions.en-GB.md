@@ -29,6 +29,7 @@ It recognises people, organisations, places, events, things, other files, phone 
 
 - The ID is at the very bottom of each page with a button to copy it
 - `|`, `}`, `,` and `\` get a `\` before them if they belong to the words or the ID
+- Before the words there is a small picture of the person or organisation, for a place its round symbol. A thing has none
 - Places that only stand in addresses stand in the text like this: `@{adr:locality\|DE\|Köln}`
 - If the file is opened elsewhere, the signs stay there and still count afterwards
 

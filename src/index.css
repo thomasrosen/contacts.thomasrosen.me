@@ -1404,6 +1404,20 @@ a[x-apple-data-detectors] {
   height: 1.8em;
 }
 
+/* the sign of a place, drawn with all its colours (placeUrl in components/markDraw.ts) */
+:is(.fact-mark, .mention-chip)[data-ak='place']::before,
+:is(.fact-mark, .mention-chip)[data-bk='place']::after {
+  border-radius: 50%;
+}
+@media (prefers-color-scheme: dark) {
+  :is(.fact-mark, .mention-chip)[data-ak='place']::before {
+    background-image: var(--a-dark);
+  }
+  :is(.fact-mark, .mention-chip)[data-bk='place']::after {
+    background-image: var(--b-dark);
+  }
+}
+
 /* somebody or something mentioned in a text without words of its own (components/Mention.tsx) */
 .mention-chip {
   position: relative;

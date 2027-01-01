@@ -1,4 +1,4 @@
-import { ThingAreas } from '@/components/AreaPicker'
+import { ThingSign } from '@/components/AreaPicker'
 import { tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { Check, Plus, Search, X } from '@/components/icons'
@@ -16,7 +16,7 @@ import { appleGreen } from '../Grouped'
 import { createNamed } from '../photo/things'
 import type { EditorHandle } from './FactEditor'
 import { findLinks, LinkPicker } from './LinkPicker'
-import { factTextClass, isAsked, linksIn, lookOf, lookOfWhen, nameOf, notHeld, signOf, usePics, type MarkLink } from './marks'
+import { atEndOf, factTextClass, isAsked, linksIn, lookOf, lookOfWhen, nameOf, notHeld, signOf, usePics, type MarkLink } from './marks'
 import { MentionIcon } from './parts'
 
 const load = () => import('./FactEditor')
@@ -64,7 +64,7 @@ const Ask = ({ title, children }: { title: ReactNode; children: ReactNode }) => 
 type Popup = { from: number; to: number; /** a name typed after an @ */ typed?: string }
 
 /** A fact while it is changed: the sentence at the same place as before, below it who and what is meant. */
-export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean; onClose: () => void }) {
+export function FactEdit({ fact, focus, aside, onClose }: { fact: Fact; focus: boolean; /** as in `FactRow` */ aside?: ReactNode; onClose: () => void }) {
   const { doc, user } = useApp()
   const [draft, setDraft] = useState<Draft>(() => draftOf(doc, fact))
   const [popup, setPopup] = useState<Popup | null>(null)
@@ -125,7 +125,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
   const text = <p className={factTextClass}>{draft.text}</p>
   return (
     <div ref={row} className="scroll-m-24" data-fact-edit>
-      <div className="flex items-start gap-2 pt-2 pr-2 pl-(--fact-l,0.75rem)">
+      <div className="flex items-start gap-3 pt-2.5 pr-2 pl-(--fact-l,0.75rem)">
         <div className={cn('min-w-0 flex-1', factTextClass)}>
           <Suspense fallback={text}>
             <FactEditor
@@ -149,10 +149,13 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
           </Suspense>
         </div>
         {/* the same sign as in the row, so that the sentence keeps its width */}
-        <ThingAreas thing={fact.t} about={tr('common.fact')} className="mt-1" />
-        <IconButton size="sm" className={notHeld} title={tr('common.cancel')} onClick={onClose}>
-          <X className="size-4" />
-        </IconButton>
+        {aside}
+        <span className={atEndOf(aside)}>
+          <ThingSign thing={fact.t} />
+          <IconButton size="sm" className={notHeld} title={tr('common.cancel')} onClick={onClose}>
+            <X className="size-4" />
+          </IconButton>
+        </span>
       </div>
       <Popover open={!!popup} onOpenChange={(open) => !open && setPopup(null)}>
         <PopoverContent align="start" side="bottom" sideOffset={6} initialFocus={false} finalFocus={false} className="w-72 gap-0 p-0" anchor={popup ? { getBoundingClientRect: () => editor.current?.rect(popup.from, popup.to) ?? new DOMRect() } : undefined}>

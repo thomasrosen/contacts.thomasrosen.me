@@ -24,7 +24,7 @@ Ein Klick öffnet etwas rechts daneben. Auf dem Handy öffnet sich alles als [Se
 - Die [Suche](help:search) grenzt alle gleich ein und bleibt beim Wechsel der Ansicht. Findet sie nur, was die Ansicht gerade nicht zeigt, steht dort „Alles anzeigen“
 - Fast jede Ansicht hat den Knopf „Darstellung“ mit den zwei Ebenen: was zu sehen ist, wie groß und in welcher Reihenfolge. Die Zahl daran sagt, wie viel geändert ist, „Zurücksetzen“ nimmt alles zurück
 - „Anzeigen“ mit dem Auge nimmt jede Art dazu oder weg: auch Orte, Termine, [Tasks](help:tasks), Fakten, Dinge und Themen und einzelne Dateitypen. Jede Ansicht merkt sich ihre Einstellungen für sich, auf dem Gerät
-- „Liste“ oder „Kacheln“: In der Liste hat alles eine Zeile, auf breiten Bildschirmen mit Art und Datum daneben. Nur Fakten stehen ganz da
+- „Liste“ oder „Kacheln“: Die Liste zeigt auf breiten Bildschirmen auch Art und Datum. Von Fakten, Notizen und Texten stehen dort die ersten vier Zeilen
 - Unter „Darstellung“ wählst du auch, wie groß die Kacheln sind: vier Größen, am Handy stehen 4, 3, 2 oder 1 nebeneinander
 - „Gruppieren nach“ legt fest, welche Überschriften es gibt: zuerst keine, sonst Art, Datum (je Monat) oder Kategorie. Was mehrere Kategorien hat, steht unter jeder
 - „Sortieren nach“ geht nach Relevanz, Name, Nachname, Art, Datum, geändert oder hinzugefügt, auf- oder absteigend. Was oben steht, erklärt [Relevanz](help:relevance). Nach Name sortiert springst du mit den Buchstaben rechts

@@ -70,7 +70,7 @@ test('Beim Bearbeiten bleibt der Satz an derselben Stelle', async ({ page, isMob
   const me = await newPerson('Mira'), jonas = await newPerson('Jonas')
   const d = await device(), mark = newName()
   createThing(d.doc, me.id, KIND.org, [{ key: 'name', value: `Radwerkstatt ${mark}` }])
-  createFact(d.doc, me.id, { text: `${jonas.name} arbeitet seit 2021 in der Radwerkstatt ${mark} und repariert dort mit viel Geduld alte Fahrräder, Lampen und andere Dinge, die sonst niemand mehr haben will` })
+  createFact(d.doc, me.id, { text: `${jonas.name} arbeitet seit 2021 in der Radwerkstatt ${mark} und repariert dort alte Fahrräder und Lampen` })
   await d.close()
   // only this one: further down it would be scrolled up, so that the buttons below it can be seen
   await openApp(page, me.id, { view: 'facts', ui: { filter: { ...EMPTY_FILTER, tokens: [{ k: 'text', id: mark }] } } })

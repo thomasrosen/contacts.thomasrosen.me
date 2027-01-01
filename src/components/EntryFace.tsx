@@ -7,11 +7,7 @@ import { cn } from '@/lib/utils'
 import { docTitle } from '@/model/documents'
 import { whenText } from '@/model/events'
 import { idsIn } from '@/model/facts'
-import { beginning } from '@/model/longText'
-import { readable } from '@/model/markdown'
-import { isNote } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
-import { textNow } from '@/model/mediaText'
 import { displayName, getThing, personSubInfo } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
 import { partsText, placeTitle } from '@/model/places'
@@ -28,7 +24,8 @@ export type Face = { icon: ReactNode; title: string; about: string; when: string
 const SIZE = 38
 const round = 'flex size-[38px] shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:size-5'
 
-export const FactSign = () => <span className={round}><MessageSquareText /></span>
+/** Like the signs of notes and texts (DocThumb). */
+export const FactSign = () => <span className={cn(round, 'rounded-md bg-foreground/5')}><MessageSquareText /></span>
 
 /** The same in the list of the address book and in that of the grid. `open`: it stands on blue. */
 export function faceOf(doc: Y.Doc, e: Entry, open = false): Face {
@@ -43,8 +40,8 @@ export function faceOf(doc: Y.Doc, e: Entry, open = false): Face {
   // its entry comes in a moment
   if (!m) return { icon: <span className={cn(round, 'rounded-md')} />, title: '', about: '', when: '', what: '' }
   const [when, what] = docFacts(m)
-  // a note is known by its words
-  return { icon: <DocThumb m={m} className="size-[38px] shrink-0 rounded-md" />, title: docTitle(m), about: isNote(m) ? readable(beginning(textNow(m.id)?.parts ?? [], 300)).replace(/\s+/g, ' ').trim() : '', when, what }
+  return { icon: <DocThumb m={m} className="size-[38px] shrink-0 rounded-md" />, title: docTitle(m), about: '', when, what }
 }
-/** All of it in one line below the name; what something is only says a file, all others look like it. */
-export const faceLine = (e: Entry, { about, when, what }: Face) => [about, when, e.part === 'recipe' || e.part === 'note' || e.part === 'file' ? what : ''].filter(Boolean).join(' · ')
+/** All of it in one line below the name, for everything as it is for people; what something is only says a file, all others look like it. */
+export const byline = (...parts: string[]) => parts.filter(Boolean).join(' · ').replaceAll(' · ', ' • ')
+export const faceLine = (e: Entry, { about, when, what }: Face) => byline(about, when, e.part === 'recipe' || e.part === 'note' || e.part === 'file' ? what : '')

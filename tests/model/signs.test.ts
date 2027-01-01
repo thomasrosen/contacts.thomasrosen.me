@@ -5,7 +5,7 @@ import { EditorView, keymap } from '@codemirror/view'
 import { expect, test } from 'vitest'
 import { signs, signsIn } from '../../src/components/doc/signs'
 import { toggleMark } from '../../src/components/doc/textTools'
-import { noteMarkdown, readable } from '../../src/model/markdown'
+import { firstLines, noteMarkdown, readable } from '../../src/model/markdown'
 
 /** A text with `‸` where the cursor is, or `‹` and `›` around what is marked; without a page to draw it on. */
 function writing(start: string) {
@@ -98,4 +98,11 @@ test('Beliebiges Löschen und Tippen lässt keine halben Zeichen stehen', () => 
     const text = w.view.state.doc.toString(), count = (r: RegExp) => (text.match(r) ?? []).length
     expect([count(/\*\*/g) % 2, count(/_/g) % 2, count(/@\{x1\|/g) - count(/\}/g)], steps.join('\n')).toEqual([0, 0, 0])
   }
+})
+
+test('the first lines of a text for a list: no empty ones, no title twice, mentions stay whole', () => {
+  expect(firstLines('# Titel\n\n\n## Treffen\n\n> - **Mira:** @{a|sie}%{c|abc123}\n\n---\n```js\n  \nEnde', 'Titel')).toBe('Treffen\n- **Mira:** @{a|sie}\nEnde')
+  expect(firstLines('Titel\nmehr', 'anderer')).toBe('Titel\nmehr')
+  const long = `${'a'.repeat(1495)}@{k7Rm2xP|ihr Bruder} war da`
+  expect(firstLines(long)).toBe('a'.repeat(1495))
 })
