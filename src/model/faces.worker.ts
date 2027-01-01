@@ -5,7 +5,8 @@ import { roundShape, type Circle, type Face } from './media'
 /*
  * Looks for heads in a picture, beside the page (faces.ts asks for it), with small models of
  * MediaPipe. Faces come from BlazeFace; whoever has none (seen from the side or from behind) is
- * found as a whole person (EfficientDet), and the head by the pose of the body (BlazePose). The
+ * found as a whole person (EfficientDet), and the head by the pose of the body (BlazePose). That
+ * one finds a head on anything, so whatever is not clearly a face is checked (headCheck.ts). The
  * version of the package is pinned: later ones report their use to Google.
  */
 
@@ -97,6 +98,9 @@ function findBoxes(d: FaceDetector, bitmap: ImageBitmap): Box[] {
   return found.sort((a, b) => b.score - a.score)
 }
 
+/** Of faces this sure none was wrong; all others are checked. */
+const CLEAR = 0.9
+
 /** Only head and shoulders are to be seen of this person. */
 const squat = (p: Box) => p.h < p.w * 1.3
 /** The head is above this. */
@@ -134,6 +138,8 @@ function headOf(p: Box, pose: PoseLandmarker, bitmap: ImageBitmap, { canvas, ctx
   return { x: p.x + p.w / 2, y: p.y + r * 1.05, r }
 }
 
+const check = () => import('./headCheck')
+
 async function find(bitmap: ImageBitmap): Promise<Face[]> {
   const { faces, people, pose } = await models()
   const { width: W, height: H } = bitmap
@@ -147,9 +153,11 @@ async function find(bitmap: ImageBitmap): Promise<Face[]> {
     // a wall or a leaf can look like a face: less sure ones need somebody they belong to (and who has no other, see below)
     const x = b.x + b.w / 2, y = b.y + b.h / 2
     if (b.score < 0.85 && !persons.some((p) => p.score >= 0.5 && x > p.x && x < p.x + p.w && y > p.y && y < headEnd(p))) continue
-    kept.push(b)
     // the whole head, a little above the middle of the face
-    heads.push({ x, y: b.y + b.h * 0.42, r: Math.max(b.w, b.h) * 0.72 })
+    const head = { x, y: b.y + b.h * 0.42, r: Math.max(b.w, b.h) * 0.72 }
+    if (b.score < CLEAR && !(await (await check()).isHead(bitmap, head, people, false))) continue
+    kept.push(b)
+    heads.push(head)
   }
   // whose face is whose: the ones that fit best first
   const pairs = persons.flatMap((p, i) =>
@@ -168,7 +176,7 @@ async function find(bitmap: ImageBitmap): Promise<Face[]> {
     const model = await pose(), sheet = drawing(320)
     for (const p of faceless) {
       const head = headOf(p, model, bitmap, sheet)
-      if (head && !sure.some((h) => Math.hypot(h.x - head.x, h.y - head.y) < Math.max(h.r, head.r) * 0.8)) sure.push(head)
+      if (head && !sure.some((h) => Math.hypot(h.x - head.x, h.y - head.y) < Math.max(h.r, head.r) * 0.8) && (await (await check()).isHead(bitmap, head, people, true))) sure.push(head)
     }
   }
   return sure.sort((a, b) => a.x - b.x).map((h) => roundShape({ t: 'circle', x: (h.x / W) * 100, y: (h.y / H) * 100, r: (h.r / W) * 100 }))

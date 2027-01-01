@@ -8,6 +8,7 @@ see: photos, recordings
 
 Aplikace najde obličeje a zeptá se, kdo to je. Klepnutím na kruh dáš jméno. Organizace, místa a věci se dají označit i ručně.
 
+- Najde i hlavy z boku a zezadu. Velmi malé nebo rozmazané aplikace vynechá
 - „Není obličej“ platí navždy
 - Podobné obličeje jsou v „Bez názvu“ vedle sebe, takže se pojmenovávají rychle
 - Ve videích je každá osoba jednou, tam, kde je vidět nejlépe
