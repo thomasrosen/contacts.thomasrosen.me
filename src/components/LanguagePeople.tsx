@@ -14,7 +14,7 @@ import { Group } from './Grouped'
 import { FindGroup } from './ListFind'
 import { PersonPicker } from './PersonPicker'
 import { LevelLine, LevelPicker } from './LanguageRow'
-import { DateInput } from './DateInput'
+import { CalendarBelow, DateInput } from './DateInput'
 import { noCallout, PersonContextMenu } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
 import { cn } from '@/lib/utils'
@@ -64,7 +64,7 @@ function QuickLevel({ thingId, propId, onDone }: { thingId: string; propId: stri
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{displayName(t)}</span>
       </div>
       <LevelPicker value={String(p.get(LEVEL_FIELD) ?? '')} onChange={(l) => set(LEVEL_FIELD, l)} />
-      <div className="flex min-w-0 items-center gap-2">
+      <CalendarBelow className="flex min-w-0 items-center gap-2">
         <span className="shrink-0 text-sm text-muted-foreground">{tr('languagePeople.since')}</span>
         <DateInput
           value={String(p.get(START_FIELD) ?? '')}
@@ -77,7 +77,7 @@ function QuickLevel({ thingId, propId, onDone }: { thingId: string; propId: stri
         <Button size="sm" variant="secondary" className="ml-auto" onClick={onDone}>
           <Check /> {tr('common.done')}
         </Button>
-      </div>
+      </CalendarBelow>
     </div>
   )
 }

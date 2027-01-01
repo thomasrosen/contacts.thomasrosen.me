@@ -12,7 +12,7 @@ import { WebHaptics } from 'web-haptics'
 
 let haptics: WebHaptics | undefined
 
-/** A long press has opened a menu. */
+/** A long press has opened a menu, or taken hold of a day in the calendar. */
 export function feelMenu() {
   if (WebHaptics.isSupported) void (haptics ??= new WebHaptics()).trigger('medium')
 }

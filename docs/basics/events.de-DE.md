@@ -22,6 +22,8 @@ Ein Termin ist etwas, das war oder kommt: ein Fest, eine Reise, ein Treffen. Er 
 
 Monat, Woche, Tag, Liste und Rückblick. Der Rückblick zeigt, was in einem Jahr, Monat oder an einem Tag war, mit Fotos.
 
+Einen Tag lange drücken, auf seine Zahl oder eine leere Stelle: Das legt einen ganztägigen Termin an und öffnet ihn zum Bearbeiten. In den Stunden eines Tages bekommt er eine Uhrzeit. Bleibt er leer, ist er danach wieder weg.
+
 Ein Termin steht an jedem Tag, an dem er stattfindet, auch wenn er nur bis in die Nacht geht. Was länger als einen Monat dauert, steht in der Liste nur am Anfang jedes Monats.
 
 Was für einen Termin noch zu tun ist, steht oben auf seiner Seite als [Task](help:tasks). Gleich darunter fügst du Subtermine hinzu, neue oder vorhandene Termine.

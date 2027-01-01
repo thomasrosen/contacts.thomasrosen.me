@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.47.0
+- version: 2.48.0
   summary:
     de-DE: "Subtermine lassen sich direkt auf der Seite eines Termins hinzufügen. „Neuer Task“ steht dort jetzt ganz oben."
     en-GB: "Sub-events can be added right on an event’s page. “New Task” is now at the very top there."
@@ -35,6 +35,66 @@
         es-ES: "Las tareas de un evento y “Nueva tarea” están justo debajo del nombre y la hora."
         fr-FR: "Les tâches d’un événement et « Nouvelle tâche » sont juste sous le nom et l’heure."
         it-IT: "Le attività di un evento e “Nuova attività” sono subito sotto il nome e l’ora."
+
+- version: 2.47.0
+  summary:
+    de-DE: "Ein Datum wählst du jetzt in einem Kalender, der sich direkt darunter öffnet. Über dem Tag steht der Wochentag."
+    en-GB: "You now choose a date in a calendar that opens right below it. The day of the week is above the day."
+    cs-CZ: "Datum teď vybíráš v kalendáři, který se otevře přímo pod ním. Nad dnem je den v týdnu."
+    es-ES: "Ahora eliges una fecha en un calendario que se abre justo debajo. Sobre el día está el día de la semana."
+    fr-FR: "Tu choisis maintenant une date dans un calendrier qui s’ouvre juste en dessous. Le jour de la semaine est au-dessus du jour."
+    it-IT: "Ora scegli una data in un calendario che si apre subito sotto. Sopra il giorno c’è il giorno della settimana."
+  changes:
+    - area: general
+      text:
+        de-DE: "Ein Tipp auf den Tag oder das Kalender-Symbol öffnet den Kalender, noch ein Tipp auf den Tag die Tastatur."
+        en-GB: "Tap the day or the calendar symbol for the calendar, and the day again for the keyboard."
+        cs-CZ: "Klepnutím na den nebo symbol kalendáře otevřeš kalendář, dalším klepnutím na den klávesnici."
+        es-ES: "Toca el día o el símbolo del calendario para abrir el calendario, y otra vez el día para el teclado."
+        fr-FR: "Touche le jour ou le symbole du calendrier pour le calendrier, et encore le jour pour le clavier."
+        it-IT: "Tocca il giorno o il simbolo del calendario per il calendario, e di nuovo il giorno per la tastiera."
+    - area: general
+      text:
+        de-DE: "Im Kalender wischst du von Monat zu Monat. Ein Tipp auf den Monat führt zu allen Jahren."
+        en-GB: "Swipe from month to month in the calendar. Tap the month to get to all years."
+        cs-CZ: "V kalendáři přejíždíš mezi měsíci. Klepnutím na měsíc se dostaneš ke všem rokům."
+        es-ES: "En el calendario deslizas de mes a mes. Toca el mes para ir a todos los años."
+        fr-FR: "Dans le calendrier, balaie de mois en mois. Touche le mois pour aller à toutes les années."
+        it-IT: "Nel calendario scorri di mese in mese. Tocca il mese per passare a tutti gli anni."
+    - area: general
+      text:
+        de-DE: "Der Wochentag erscheint, sobald Tag, Monat und Jahr dastehen."
+        en-GB: "The day of the week appears once day, month and year are there."
+        cs-CZ: "Den v týdnu se objeví, jakmile je zadaný den, měsíc i rok."
+        es-ES: "El día de la semana aparece cuando están el día, el mes y el año."
+        fr-FR: "Le jour de la semaine apparaît dès que le jour, le mois et l’année sont là."
+        it-IT: "Il giorno della settimana appare quando ci sono giorno, mese e anno."
+
+- version: 2.46.0
+  summary:
+    de-DE: "Im Kalender einen Tag lange drücken legt einen ganztägigen Termin an."
+    en-GB: "Press and hold a day in the calendar to add an all-day event."
+    cs-CZ: "Dlouhým podržením dne v kalendáři přidáš celodenní událost."
+    es-ES: "Mantén pulsado un día en el calendario para añadir un evento de todo el día."
+    fr-FR: "Un appui long sur un jour du calendrier ajoute un événement pour toute la journée."
+    it-IT: "Tieni premuto un giorno nel calendario per aggiungere un evento di tutto il giorno."
+  changes:
+    - area: events
+      text:
+        de-DE: "Es geht auf der Zahl eines Tages und auf jeder leeren Stelle, in Monat, Woche und Tag. Der Termin ist gleich zum Bearbeiten offen."
+        en-GB: "It works on the number of a day and on any empty part of it, in month, week and day. The event opens for editing straight away."
+        cs-CZ: "Funguje to na čísle dne i na každém prázdném místě, v měsíci, týdnu i dni. Událost se hned otevře k úpravám."
+        es-ES: "Funciona en el número del día y en cualquier parte vacía, en mes, semana y día. El evento se abre enseguida para editarlo."
+        fr-FR: "Cela marche sur le numéro du jour et sur tout endroit vide, en mois, semaine et jour. L’événement s’ouvre aussitôt pour être modifié."
+        it-IT: "Funziona sul numero del giorno e su ogni punto vuoto, in mese, settimana e giorno. L’evento si apre subito per modificarlo."
+    - area: events
+      text:
+        de-DE: "Am Computer verschwindet ein neuer Termin aus Woche oder Tag nicht mehr, während er noch offen ist."
+        en-GB: "On the computer, a new event from week or day no longer disappears while it is still open."
+        cs-CZ: "Na počítači už nová událost z týdne nebo dne nezmizí, dokud je otevřená."
+        es-ES: "En el ordenador, un evento nuevo de la semana o el día ya no desaparece mientras está abierto."
+        fr-FR: "Sur l’ordinateur, un nouvel événement de la semaine ou du jour ne disparaît plus tant qu’il est ouvert."
+        it-IT: "Sul computer un nuovo evento dalla settimana o dal giorno non sparisce più mentre è ancora aperto."
 
 - version: 2.45.1
   summary:

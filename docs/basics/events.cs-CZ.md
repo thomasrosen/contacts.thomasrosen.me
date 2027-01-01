@@ -22,6 +22,8 @@ Událost je něco, co bylo nebo bude: oslava, výlet, schůzka. Má název, zač
 
 Měsíc, týden, den, seznam a ohlédnutí. Ohlédnutí ukazuje, co se stalo v roce, měsíci nebo dni, s fotkami.
 
+Dlouze podrž den, na jeho čísle nebo na prázdném místě: přidá se celodenní událost a otevře se k úpravám. V hodinách dne dostane čas. Když zůstane prázdná, zase zmizí.
+
 Událost je vidět v každý den, kdy probíhá, i když jen zasahuje do noci. Co trvá déle než měsíc, je v seznamu jen na začátku každého měsíce.
 
 Co je pro událost ještě potřeba udělat, je nahoře na její stránce jako [úkol](help:tasks). Hned pod tím přidáš dílčí události, nové nebo už existující.
