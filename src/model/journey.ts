@@ -32,6 +32,8 @@ export type Journey = {
   sight?: Sight
   /** the address to look up before it is known what belongs here */
   target?: GeoTarget
+  /** the place the map draws in colour (GeoEntry.key) */
+  focus?: string
   photos: Media[]
   /** whose photos these are, most first */
   by: string[]
@@ -88,7 +90,7 @@ const spotOf = (doc: Y.Doc, prop: YProp | undefined): Pick<Base, 'spot' | 'zoom'
 
 /** Whoever added a photo stands for who took it. `by`: only what this person has to show. */
 export function journeyOf(doc: Y.Doc, event: EventInfo, by = ''): Journey {
-  const { area, sight, target } = eventArea(doc, event), time = eventTime(event)
+  const { area, sight, target, focus } = eventArea(doc, event), time = eventTime(event)
   const belongs = photoTest(doc, event)
   const all = library().live.filter((m) => hasPicture(m) && belongs(m))
   const count = new Map<string, number>()
@@ -147,7 +149,7 @@ export function journeyOf(doc: Y.Doc, event: EventInfo, by = ''): Journey {
   const chapters = [...days.values()].sort((a, b) => a.date.localeCompare(b.date))
   const nameAt = placeNames(doc)
   for (const c of chapters) c.stops = stopsOf(c.items, nameAt)
-  return { area, sight, target, photos: items.flatMap((x) => (x.k === 'photo' ? [x.m] : [])), by: whose, chapters, legs: legsOf(chapters) }
+  return { area, sight, target, focus, photos: items.flatMap((x) => (x.k === 'photo' ? [x.m] : [])), by: whose, chapters, legs: legsOf(chapters) }
 }
 
 /** What somebody called the spot, or a place right there. */

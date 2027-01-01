@@ -4,8 +4,8 @@ import { markOf, readMark } from './mark'
 import { hasPicture } from './media'
 import { mediaWith } from './mediaStore'
 import { currentPhoto, getThing, initials, kindOf } from './ops'
-import { categoriesOf } from './places'
-import { KIND, type YThing } from './schema'
+import { addressesAt, categoriesOf, orgOf, whereIs } from './places'
+import { KIND, type YProp, type YThing } from './schema'
 
 /*
  * The sign of a place or an organisation, the same everywhere: a round one for a place, a square one for an
@@ -32,6 +32,17 @@ export function signMark(doc: Y.Doc, t: YThing | undefined): string {
   if (!first) return marks.find(Boolean) ?? ''
   const { icon, color, emoji } = readMark(first)
   return emoji || markOf(icon, color || (marks.map((m) => readMark(m).color).find(Boolean) ?? ''))
+}
+
+/** What a place is shown with: its own, else that of the organisations there, if they all have the same. */
+export function placeMark(doc: Y.Doc, t: YThing | undefined, orgs: (YThing | undefined)[]): string {
+  const marks = [...new Set(orgs.map((o) => signMark(doc, o)).filter(Boolean))]
+  return (t && signMark(doc, t)) || (marks.length === 1 ? marks[0] : '')
+}
+/** The same for the place an address means: the organisation somebody picked comes first. */
+export function addressMark(doc: Y.Doc, prop: YProp): string {
+  const { parts, place } = whereIs(doc, prop), org = orgOf(doc, prop)
+  return (org && signMark(doc, getThing(doc, org))) || placeMark(doc, place?.t, addressesAt(doc, { id: place?.id, parts }).flatMap((e) => (kindOf(e.t) === KIND.org ? [e.t] : [])))
 }
 
 /** The newest photo that shows the place and nobody on it; only of those that are here already. */

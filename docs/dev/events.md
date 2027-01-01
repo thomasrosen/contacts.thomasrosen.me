@@ -37,4 +37,5 @@ Ein Termin ist ein Ding der Art `event` (`src/model/events.ts`, Editor in `src/c
 - Was dazugehört, sagt `src/model/journey.ts`: Fotos, Subtermine, andere Termine, besuchte Orte und Notizen eines Tages (`day` an der Notiz)
 - Ein Tag endet in der längsten Pause der Nacht, nicht um Mitternacht
 - Das Gebiet folgt daraus, wie genau die Adresse ist (`src/model/eventArea.ts`): ein Land, eine Stadt mit Umgebung oder 5 km um ein Haus. `radius` an der Adresse („Umkreis“) legt es anders fest
-- Die Karte beginnt so nah, wie der Ort bekannt ist (`sight`): ein Haus mit den Straßen darum, sonst die ganze Straße, der Stadtteil oder die Stadt. Was sie davon noch nicht kennt, sucht die Seite beim Öffnen, vom Genauen zum Groben (`nextTarget` in `src/model/geoPeople.ts`)
+- Ist außer dem Ort nichts auf der Karte, ist es dieselbe wie auf der Seite des Orts (`PlaceSpot`, `PlacePanel`): still, mit Nadel in der Farbe der Organisation dort, ein Klick öffnet die große Karte. Mit Fotos, Subterminen oder einem Weg ist es `src/components/JourneyMap.tsx`, der Ort sieht darauf genauso aus
+- Diese Karte beginnt so nah, wie der Ort bekannt ist (`sight`): ein Haus mit den Straßen darum, sonst die ganze Straße, der Stadtteil oder die Stadt. Was sie davon noch nicht kennt, sucht die Seite beim Öffnen, vom Genauen zum Groben (`nextTarget` in `src/model/geoPeople.ts`)

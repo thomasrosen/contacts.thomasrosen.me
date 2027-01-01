@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.21.1
+- version: 2.21.2
   summary:
     de-DE: "Erledigte Tasks sind jetzt grün, und das Abhaken ist schöner animiert."
     en-GB: "Completed tasks are now green, and ticking them off is animated more nicely."
@@ -35,6 +35,32 @@
         es-ES: "La fila “Nueva tarea” ya no está en la vista. Añade tareas con el signo más de arriba."
         fr-FR: "La ligne « Nouvelle tâche » n’est plus dans la vue. Ajoute des tâches avec le plus en haut."
         it-IT: "La riga “Nuova attività” non è più nella vista. Aggiungi attività con il più in alto."
+
+- version: 2.21.1
+  summary:
+    de-DE: "Termine zeigen ihren Ort jetzt auf derselben Karte wie Orte und Organisationen."
+    en-GB: "Events now show their place on the same map as places and organisations."
+    cs-CZ: "Události teď ukazují své místo na stejné mapě jako místa a organizace."
+    es-ES: "Los eventos ahora muestran su lugar en el mismo mapa que los lugares y las organizaciones."
+    fr-FR: "Les événements montrent maintenant leur lieu sur la même carte que les lieux et les organisations."
+    it-IT: "Gli eventi ora mostrano il loro luogo sulla stessa mappa dei luoghi e delle organizzazioni."
+  changes:
+    - area: events
+      text:
+        de-DE: "Der Ort hat eine große Nadel in der Farbe der Organisation dort, und sein Haus, seine Straße oder sein Umriss ist hervorgehoben."
+        en-GB: "The place has a large pin in the colour of the organisation there, and its house, street or outline is highlighted."
+        cs-CZ: "Místo má velký špendlík v barvě tamní organizace a jeho dům, ulice nebo obrys je zvýrazněný."
+        es-ES: "El lugar tiene un pin grande del color de la organización que hay allí, y se resalta su casa, su calle o su contorno."
+        fr-FR: "Le lieu a une grande épingle de la couleur de l’organisation qui s’y trouve, et sa maison, sa rue ou son contour est mis en valeur."
+        it-IT: "Il luogo ha un grande segnaposto nel colore dell’organizzazione che si trova lì, e la sua casa, via o sagoma è evidenziata."
+    - area: events
+      text:
+        de-DE: "Ein Tipp auf die Karte öffnet die große Karte an dieser Stelle. Bei Terminen mit Fotos oder Stationen auf der Karte lässt sie sich wie bisher direkt bewegen."
+        en-GB: "A tap on the map opens the large map at that spot. For events with photos or stops on the map, it can still be moved directly."
+        cs-CZ: "Klepnutí na mapu otevře na tom místě velkou mapu. U událostí s fotkami nebo zastávkami na mapě se dá dál posouvat přímo."
+        es-ES: "Al tocar el mapa se abre el mapa grande en ese punto. En los eventos con fotos o paradas en el mapa, este se puede seguir moviendo directamente."
+        fr-FR: "Toucher la carte ouvre la grande carte à cet endroit. Pour les événements avec des photos ou des étapes sur la carte, on peut toujours la déplacer directement."
+        it-IT: "Un tocco sulla mappa apre la mappa grande in quel punto. Per gli eventi con foto o tappe sulla mappa, la si può ancora spostare direttamente."
 
 - version: 2.21.0
   summary:
