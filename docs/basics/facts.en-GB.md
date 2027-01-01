@@ -24,6 +24,8 @@ Words with orange dots are still open. Tap them to say who or what is meant.
 
 At the top you write a fact down. Below it are all of them, with their links to tap. If some are not connected with anything yet, you can show only those. Sorting and grouping work as in every [view](help:views).
 
+Tap a fact to open it as a document. Hold it, or on a computer right-click it or use the three dots, for the menu to edit or delete it.
+
 ## Things and topics
 
 Whatever else is mentioned, such as “olives”, is a thing with its own page: all facts and photos about it. Things can be renamed and merged.

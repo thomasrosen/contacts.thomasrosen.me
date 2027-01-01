@@ -30,7 +30,7 @@ Shift, Command or Ctrl while dragging: the rectangle is added to the selection. 
 
 Where the drag begins decides:
 
-- In a document, a note or a fact you select only text, and only in that text.
+- In a document or a note you select only text, and only in that text.
 - Anywhere else you select only whole objects. Labels, names of towns and numbers of the app can not be marked.
 
 Command or Ctrl and A in a document or a text field marks all of its text. Copied text is Markdown, with [mentions](help:mentions) like `@{ID|words}`.

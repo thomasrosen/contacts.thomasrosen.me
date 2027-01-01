@@ -48,6 +48,7 @@ import { PresenceDots } from '../PresenceDots'
 import { docFacts } from './DocThumb'
 import { useFactEdit } from '../facts/FactEdit'
 import { FactSheet } from '../facts/FactSheet'
+import { openFact } from '../facts/open'
 import { FactStart } from '../facts/FactStart'
 import { useFactsAsked } from '../facts/asked'
 import { useNewFact } from '../facts/parts'
@@ -259,7 +260,7 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
     if (x.heap) return openStack(at, filter, x.heap.pile.id)
     if (x.part === 'person' || x.part === 'org') return clickThing(x.id, e.metaKey || e.ctrlKey)
     if (x.part === 'place' || x.part === 'event' || x.part === 'task' || x.part === 'topic') return select({ kind: x.part, id: x.id })
-    if (x.part === 'fact') return setFact(x.id)
+    if (x.part === 'fact') return openFact(doc, user, x.fact)
     const m = mediaOf(x.id)
     if (!m) return
     if (hasPicture(m)) showPhoto(m.id, { list: pictures.includes(m.id) ? pictures : [m.id], from: e.currentTarget.querySelector<HTMLElement>('[data-media]') ?? undefined })

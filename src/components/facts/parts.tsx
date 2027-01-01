@@ -2,14 +2,12 @@ import { ThingAreas } from '@/components/AreaPicker'
 import { tr } from '@/i18n'
 import { Building, CalendarDays, Check, Ellipsis, Image as ImageIcon, Lightbulb, Link, User, X, CircleCheck } from '@/components/icons'
 import { useEffect, useState, type ReactNode } from 'react'
-import { DropdownMenu, DropdownMenuContent, MenuItem, MenuSeparator, DropdownMenuTrigger } from '@/components/ui/menu'
+import { DropdownMenu, DropdownMenuContent, MenuItem, DropdownMenuTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { createFact, dismissSuggestion, isOpen, liveFacts, mediaIn, pagesOf, suggestionsOf, type Draft, type Fact, type Suggestion } from '@/model/facts'
-import { displayName, getThing, kindOf, softDeleteThing, val, whoName } from '@/model/ops'
+import { displayName, getThing, kindOf, val, whoName } from '@/model/ops'
 import { useFactsBeingRead } from '@/model/factAi'
-import { factDocument } from '@/model/notes'
-import { showPhoto } from '../photo/open'
 import { numbersOf, type Numbers } from '@/model/factNumbers'
 import { isDateId } from '@/model/factDates'
 import { isPlaceId } from '@/model/factPlaces'
@@ -18,15 +16,16 @@ import { mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { KIND } from '@/model/schema'
 import { MediaCrop } from '../photo/MediaView'
 import { ListRow, RowLine, RowText } from '../ListRow'
+import { MenuItemsFor } from '../PersonActions'
 import { PlaceSign } from '../PlaceSign'
 import { ThingAvatar } from '../ThingAvatar'
 import { selectionOf } from '@/state/ui'
 import { fmtTime } from '../Fields'
 import { Button } from '../ui/button'
 import { editFact, FactEdit, loadFactEditor, useFactEdit } from './FactEdit'
-import { goDay, useOpenLinked } from './open'
+import { goDay, openFact, useOpenLinked } from './open'
 import { refOf } from '../picks'
-import { factTextClass, isAsked, lookOf, lookOfWhen, nameOf, signOf, subOf, usePics, type MarkLink } from './marks'
+import { factTextClass, isAsked, lookOf, lookOfWhen, nameOf, notHeld, signOf, subOf, usePics, type MarkLink } from './marks'
 
 /** A photo or a file, small. */
 function MediaIcon({ id, size }: { id: string; size: number }) {
@@ -166,10 +165,18 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
   const firstName = (id: string) => val(getThing(doc, id), 'givenName') || whoName(doc, id)
   const loose = !fact.links.some((l) => l.words) && !fact.about.length && !pagesOf(fact).length
   return (
-    <div data-fact={fact.id} data-pick={fact.id}>
+    <div data-fact={fact.id} data-pick={fact.id} className="[&:not([data-fact-line]_*)]:hover:bg-muted/50">
     <div className="flex items-start gap-2 py-2 pr-2 pl-(--fact-l,0.75rem)">
-      <div className="min-w-0 flex-1">
-        <p className={cn(factTextClass, 'w-fit select-text')}>
+      {/* no real button, as there are some in it; what it opens stands in the menu too */}
+      <div
+        className="min-w-0 flex-1 cursor-pointer"
+        onClick={(e) => {
+          const at = e.target as Element
+          // not what is named in it, nor a menu that opened out of it
+          if (e.currentTarget.contains(at) && !at.closest('button,[role=button]')) openFact(doc, user, fact)
+        }}
+      >
+        <p className={cn(factTextClass, 'w-fit')}>
           <FactText fact={fact} numbers={numbers} />
         </p>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -197,16 +204,11 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
       </div>
       <ThingAreas thing={fact.t} about={tr('common.fact')} className="mt-1" />
       <DropdownMenu>
-        <DropdownMenuTrigger className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted" title={tr('common.more')} aria-label={tr('common.more')}>
+        <DropdownMenuTrigger className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted', notHeld)} title={tr('common.more')} aria-label={tr('common.more')}>
           <Ellipsis className="size-4" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60">
-          <MenuItem onClick={() => editFact(fact.id, true)}>{tr('common.edit')}</MenuItem>
-          <MenuItem onClick={() => void factDocument(doc, user, fact).then((id) => showPhoto(id, { list: [id] }))}>{tr('factParts.as-document')}</MenuItem>
-          <MenuSeparator />
-          <MenuItem variant="destructive" onClick={() => softDeleteThing(doc, user, fact.id)}>
-            {tr('common.delete')}
-          </MenuItem>
+        <DropdownMenuContent align="end" className="w-56 pointer-coarse:w-72">
+          <MenuItemsFor ids={[fact.id]} />
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

@@ -24,6 +24,8 @@ Les mots aux points orange sont encore à préciser. Touche-les pour dire de qui
 
 Tout en haut, tu notes un fait. En dessous se trouvent tous les autres, avec leurs liens à toucher. Si certains ne sont encore reliés à rien, tu peux n’afficher que ceux-là. Trier et regrouper marche comme dans chaque [vue](help:views).
 
+Touche un fait pour l’ouvrir comme document. Un appui long, ou sur ordinateur un clic droit ou les trois points, ouvre le menu pour le modifier ou le supprimer.
+
 ## Choses et sujets
 
 Tout ce qui est mentionné en plus, comme « olives », est une chose avec sa propre page : tous les faits et photos à son sujet. Les choses peuvent être renommées et fusionnées.

@@ -1,12 +1,17 @@
+import type * as Y from 'yjs'
 import { useApp } from '@/context'
 import { factDate } from '@/model/factDates'
 import { factPlace } from '@/model/factPlaces'
-import { mediaIn } from '@/model/facts'
+import { mediaIn, type Fact } from '@/model/facts'
+import { factDocument } from '@/model/notes'
 import { getThing, kindOf } from '@/model/ops'
 import { parseDateParts, toIsoDate } from '@/model/period'
 import { selectionOf } from '@/state/ui'
 import { goCalendar } from '../calendarPlace'
 import { showPhoto } from '../photo/open'
+
+/** Opens the fact itself, which is a document too. */
+export const openFact = (doc: Y.Doc, user: string, fact: Fact) => void factDocument(doc, user, fact).then((id) => showPhoto(id, { list: [id] }))
 
 /** Opens what words are connected with; a date: whoever's it is, a plain one in the calendar. */
 export function useOpenLinked() {

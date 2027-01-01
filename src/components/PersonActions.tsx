@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { docTitle } from '@/model/documents'
+import { liveFacts } from '@/model/facts'
 import { knownMedia } from '@/model/mediaStore'
 import { countByKind, displayName, getThing, kindOf, propEnded, propsOf, propValue } from '@/model/ops'
 import { allPicked, contactsIn, entryOf, livePicks, sortPicks } from '@/model/picks'
@@ -14,6 +15,7 @@ import { useOnlyPicture } from '@/lib/topLayer'
 import { cn } from '@/lib/utils'
 import { opensBeside, useUi } from '@/state/ui'
 import { AreasMenu } from './AreaPicker'
+import { FactDelete, FactItems } from './facts/FactMenu'
 import { LONE_MENU, pickAt, picksOf, TEXT } from './picks'
 import { SearchField, SearchPill } from './Search'
 import { UserMenu } from './Settings'
@@ -109,8 +111,8 @@ function pickName(doc: ReturnType<typeof useApp>['doc'], pick: string) {
   return prop ? propValue(prop) : displayName(getThing(doc, thing))
 }
 
-/** For what is chosen: into an area with all of it, and to choose it or no longer; the choice as a whole is only ended next to it (PickedBar). `picks`: of any kind (model/picks.ts). */
-export function PickItems({ picks }: { picks: string[] }) {
+/** For what is chosen: into an area with all of it, and to choose it or no longer; the choice as a whole is only ended next to it (PickedBar). `picks`: of any kind (model/picks.ts); `children`: what else can be done with it, between the two. */
+export function PickItems({ picks, children }: { picks: string[]; children?: React.ReactNode }) {
   const { picked, togglePick } = useApp(), { things, files, entries } = sortPicks(picks), on = allPicked(picked, picks)
   return (
     <>
@@ -119,13 +121,14 @@ export function PickItems({ picks }: { picks: string[] }) {
           {on ? <Circle /> : <CircleCheck />} {picks.length > 1 ? tr('personActions.select-all') : on ? tr('personActions.deselect') : tr('common.select')}
         </MenuItem>
       )}
+      {children}
       <AreasMenu ids={things} files={files} entries={entries} />
     </>
   )
 }
 
-/** What the menu offers for one person (or organisation), for the several people of a map pin, or for whatever else is chosen. */
-function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) => React.ReactNode }) {
+/** What the menu offers for one person (or organisation), for the several people of a map pin, or for whatever else is chosen. A button that opens the menu of something takes these too, so that both are the same. */
+export function MenuItemsFor({ ids, extra }: { ids: string[]; extra?: (id: string) => React.ReactNode }) {
   const { doc, picked, togglePick, clickThing, compact, mainView, select } = useApp()
   const { page, openPhoto } = useUi()
   const asked = livePicks(doc, ids, () => false)
@@ -133,7 +136,8 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
   const live = picked.length > asked.length && allPicked(picked, asked) ? picked : asked
   if (!live.length) return null
   const contacts = contactsIn(doc, live)
-  if (live.length > 1 || !contacts.length)
+  if (live.length > 1 || !contacts.length) {
+    const fact = live.length === 1 ? liveFacts(doc).find((f) => f.id === live[0]) : undefined
     return (
       <>
         <MenuGroup>
@@ -143,8 +147,9 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
               <Eye /> {tr('personActions.open-together')}
             </MenuItem>
           )}
-          <PickItems picks={live} />
+          <PickItems picks={live}>{fact && <FactItems fact={fact} />}</PickItems>
         </MenuGroup>
+        {fact && <FactDelete id={fact.id} />}
         {contacts.length === live.length && live.length <= NAMED && <MenuSeparator />}
         {contacts.length === live.length && live.length <= NAMED && live.map((id) => (
           <MenuCheckboxItem key={id} checked={picked.includes(id)} closeOnClick={false} onCheckedChange={(on) => togglePick([id], on)}>
@@ -152,9 +157,10 @@ function PersonMenuItems({ ids, extra }: { ids: string[]; extra?: (id: string) =
             <span className="truncate">{displayName(getThing(doc, id))}</span>
           </MenuCheckboxItem>
         ))}
-        <MenuHelp id="select" />
+        <MenuHelp id={fact ? 'facts' : 'select'} />
       </>
     )
+  }
   const id = live[0], on = picked.includes(id)
   const t = getThing(doc, id)
   const tel = entriesOf(doc, id, 'tel', 'tel')
@@ -245,7 +251,7 @@ export function PersonContextMenu({
       <ContextMenuContent className="w-56 pointer-coarse:w-72">
         {resolve && resolved.top}
         {resolve && resolved.top && resolved.ids.length > 0 && <MenuSeparator />}
-        <PersonMenuItems ids={resolve ? resolved.ids : (ids ?? [])} extra={extra} />
+        <MenuItemsFor ids={resolve ? resolved.ids : (ids ?? [])} extra={extra} />
       </ContextMenuContent>
     </ContextMenu>
   )

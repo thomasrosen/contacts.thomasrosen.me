@@ -30,7 +30,7 @@ Umschalttaste, Befehlstaste oder Strg beim Ziehen: Das Rechteck kommt zur Auswah
 
 Wo das Ziehen beginnt, entscheidet:
 
-- In einem Dokument, einer Notiz oder einem Fakt wählst du nur Text aus, und nur in diesem Text.
+- In einem Dokument oder einer Notiz wählst du nur Text aus, und nur in diesem Text.
 - Überall sonst wählst du nur ganze Objekte aus. Beschriftungen, Ortsnamen und Zahlen der App lassen sich nicht markieren.
 
 Befehlstaste oder Strg und A in einem Dokument oder Eingabefeld markiert dort den ganzen Text. Kopierter Text ist Markdown, mit [Erwähnungen](help:mentions) wie `@{ID|Wörter}`.

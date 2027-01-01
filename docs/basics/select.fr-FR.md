@@ -30,7 +30,7 @@ Maj, Commande ou Ctrl en glissant : le rectangle s’ajoute à la sélection. Su
 
 L’endroit où commence le glissement décide :
 
-- Dans un document, une note ou un fait, tu ne sélectionnes que du texte, et seulement dans ce texte.
+- Dans un document ou une note, tu ne sélectionnes que du texte, et seulement dans ce texte.
 - Ailleurs, seulement des objets entiers. Les libellés, noms de villes et nombres de l’app ne se marquent pas.
 
 Commande ou Ctrl et A marque tout le texte d’un document ou champ. Copié, c’est du Markdown, avec des [mentions](help:mentions) comme `@{ID|mots}`.

@@ -10,6 +10,48 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.35.1
+  summary:
+    de-DE: "Fakten haben jetzt überall dasselbe Menü, und ein Klick öffnet sie als Dokument."
+    en-GB: "Facts now have the same menu everywhere, and a click opens them as a document."
+    cs-CZ: "Fakta mají teď všude stejnou nabídku a klepnutí je otevře jako dokument."
+    es-ES: "Los hechos tienen ahora el mismo menú en todas partes, y un clic los abre como documento."
+    fr-FR: "Les faits ont maintenant partout le même menu, et un clic les ouvre comme documents."
+    it-IT: "I fatti hanno ora ovunque lo stesso menu e un clic li apre come documento."
+  changes:
+    - area: facts
+      text:
+        de-DE: "Langes Drücken, Rechtsklick und der Knopf mit den drei Punkten zeigen dasselbe: auswählen, bearbeiten, als Dokument öffnen, Bereiche und löschen."
+        en-GB: "Holding, right-clicking and the button with the three dots show the same: select, edit, open as a document, areas and delete."
+        cs-CZ: "Podržení, pravé tlačítko myši i tlačítko se třemi tečkami ukazují totéž: vybrat, upravit, otevřít jako dokument, oblasti a smazat."
+        es-ES: "Mantener pulsado, el clic derecho y el botón de los tres puntos muestran lo mismo: seleccionar, editar, abrir como documento, áreas y borrar."
+        fr-FR: "Appui long, clic droit et bouton aux trois points affichent la même chose : sélectionner, modifier, ouvrir comme document, espaces et supprimer."
+        it-IT: "Tenere premuto, clic destro e pulsante con i tre puntini mostrano le stesse voci: selezionare, modificare, aprire come documento, aree ed eliminare."
+    - area: facts
+      text:
+        de-DE: "Am Handy gibt es in den Listen keinen Knopf mit drei Punkten mehr: Halte den Fakt gedrückt."
+        en-GB: "On a phone the lists no longer have a button with three dots: hold the fact instead."
+        cs-CZ: "Na telefonu už v seznamech není tlačítko se třemi tečkami: fakt podrž."
+        es-ES: "En el móvil las listas ya no tienen el botón de los tres puntos: mantén pulsado el hecho."
+        fr-FR: "Sur téléphone, les listes n’ont plus de bouton aux trois points : garde le doigt sur le fait."
+        it-IT: "Sul telefono gli elenchi non hanno più il pulsante con i tre puntini: tieni premuto il fatto."
+    - area: facts
+      text:
+        de-DE: "Ein Klick auf einen Fakt öffnet ihn als Dokument."
+        en-GB: "A click on a fact opens it as a document."
+        cs-CZ: "Klepnutí na fakt ho otevře jako dokument."
+        es-ES: "Un clic en un hecho lo abre como documento."
+        fr-FR: "Un clic sur un fait l’ouvre comme document."
+        it-IT: "Un clic su un fatto lo apre come documento."
+    - area: facts
+      text:
+        de-DE: "Beim langen Drücken wird nicht mehr der Text eines anderen Fakts markiert."
+        en-GB: "Holding a fact no longer marks the text of another one."
+        cs-CZ: "Při podržení se už neoznačí text jiného faktu."
+        es-ES: "Al mantener pulsado ya no se marca el texto de otro hecho."
+        fr-FR: "Un appui long ne sélectionne plus le texte d’un autre fait."
+        it-IT: "Tenendo premuto non si evidenzia più il testo di un altro fatto."
+
 - version: 2.35.0
   summary:
     de-DE: "Fakten haben jetzt dieselbe Ansicht wie Adressbuch, Dateien, Notizen und Rezepte. Notizen beginnen als Liste."
