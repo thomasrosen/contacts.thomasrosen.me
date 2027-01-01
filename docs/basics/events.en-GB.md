@@ -30,4 +30,6 @@ An event stands on every day it takes place, even if it only goes on into the ni
 
 What still needs doing for an event stands at the top of its page as a [task](help:tasks). Right below, you add sub-events: new ones or existing events.
 
+The sub-events of a day stand below as a programme. If everything happens one after another, it is a timeline. If things happen at the same time, up to three sub-events stand side by side. With more, each place has a row that you move sideways. Only the times with something on at several places are split by place.
+
 On the iPhone, the events are [in Apple’s Calendar](help:iphone).

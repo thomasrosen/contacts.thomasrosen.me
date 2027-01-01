@@ -30,4 +30,6 @@ Událost je vidět v každý den, kdy probíhá, i když jen zasahuje do noci. C
 
 Co je pro událost ještě potřeba udělat, je nahoře na její stránce jako [úkol](help:tasks). Hned pod tím přidáš dílčí události, nové nebo už existující.
 
+Dílčí události jednoho dne jsou pod tím jako program. Když jde všechno po sobě, je to časová osa. Když se něco děje současně, jsou vedle sebe nejvýš tři dílčí události. Když je jich víc, má každé místo řádek, který posouváš do strany. Podle míst je rozdělený jen čas, kdy se něco děje na více místech.
+
 Na iPhonu jsou události [v Kalendáři od Applu](help:iphone).

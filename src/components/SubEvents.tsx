@@ -1,66 +1,123 @@
 import { tr } from '@/i18n'
-import { RowText } from '@/components/ListRow'
+import { ListRow, RowText } from '@/components/ListRow'
 import { CalendarClock, ChevronRight, Link } from '@/components/icons'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
-import { createSubEvent, linkSubEvent, linkableEvents, searchEvents, partsByDay, splitWhen, subEventLabels, subEvents, unlinkSubEvent, whenText, type EventInfo } from '@/model/events'
+import { createSubEvent, eventPeople, linkSubEvent, linkableEvents, searchEvents, partsByDay, splitWhen, subEventLabels, subEvents, unlinkSubEvent, whenText, type EventInfo } from '@/model/events'
+import { partPlace, programOf } from '@/model/program'
 import { cn } from '@/lib/utils'
 import { getThing } from '@/model/ops'
 import { AddRowContent, addRowClass, Group, RemoveButton } from './Grouped'
 import { PickExisting } from './PickExisting'
 import { MenuHelp } from './Help'
+import { ThingAvatar } from './ThingAvatar'
+
+// brings parts of the calendar along
+const Program = lazy(() => import('./Program').then((m) => ({ default: m.Program })))
 
 /**
- * The parts of an event as a timetable: per day the times one below the other and beside them the parts on
- * a line, as in the calendar (phase-list). `compact`: under the event in a list, where the day is only named if a part is on another one.
+ * The parts of an event as a timetable, day by day. `compact`: under the event in a list, always as a line,
+ * where the day is only named if a part is on another one.
  */
 export function PartsTimeline({ main, parts, compact }: { main: EventInfo; parts: EventInfo[]; compact?: boolean }) {
-  const { doc, select, selection } = useApp()
   const days = partsByDay(parts, main)
   const named = !compact || days.some((d) => d.date !== splitWhen(main.start).date)
   return (
-    <div className={cn('grid grid-cols-1', compact ? 'gap-1.5 pr-3 pb-2 pl-[60px]' : 'gap-3 px-1 py-3')}>
-      {days.map((day) => {
-        const timed = day.parts.some((p) => p.time)
+    <div className={cn('grid grid-cols-1', compact ? 'gap-1.5 pr-3 pb-2 pl-[60px]' : 'gap-3 py-3')}>
+      {days.map((day) => (
+        <section key={day.date}>
+          {named && <h4 className={cn('px-2 font-medium', compact ? 'text-xs' : 'px-3 pb-0.5 text-sm')}>{day.title}</h4>}
+          {compact ? <PartsLine main={main} events={day.parts.map((p) => p.event)} compact /> : <DayProgram main={main} events={day.parts.map((p) => p.event)} />}
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/** The parts of one day, shown by how many take place at the same time (model/program.ts). */
+export function DayProgram({ main, events }: { main: EventInfo; events: EventInfo[] }) {
+  const { doc } = useApp(), program = programOf(doc, events, main)
+  return (
+    <>
+      <BesideRows main={main} events={program.beside} />
+      {program.view === 'line' ? (
+        <PartsLine main={main} events={events.filter((e) => !program.beside.includes(e))} />
+      ) : (
+        <Suspense>
+          <Program main={main} program={program} />
+        </Suspense>
+      )}
+    </>
+  )
+}
+
+/** Above the others: what goes on beside them or has no hours of its own. */
+export function BesideRows({ main, events }: { main: EventInfo; events: EventInfo[] }) {
+  const { doc, select, selection } = useApp(), here = partPlace(doc, main, main)
+  return partsByDay(events, main).flatMap((d) => d.parts).map(({ event: e, time, more }) => {
+    const place = partPlace(doc, e, main)
+    return (
+      <div key={e.id} data-stop={e.id} className="border-b border-border/70">
+        <ListRow data-pick={e.id} current={selection.kind === 'event' && selection.id === e.id} onClick={() => select({ kind: 'event', id: e.id })}>
+          <RowText title={e.title} sub={[time, more, place !== here && place].filter(Boolean).join(' · ')} />
+          <PartFaces event={e} />
+        </ListRow>
+      </div>
+    )
+  })
+}
+
+/** Parts that come one after the other: their times one below the other and beside them the parts on a line, as in the calendar (phase-list). */
+export function PartsLine({ main, events, compact }: { main: EventInfo; events: EventInfo[]; compact?: boolean }) {
+  const { doc, select, selection } = useApp()
+  const parts = partsByDay(events, main).flatMap((d) => d.parts), timed = parts.some((p) => p.time), here = partPlace(doc, main, main)
+  return (
+    <ol className={cn(!compact && 'p-1')}>
+      {parts.map(({ event: e, time, more }, i) => {
+        const own = compact ? 0 : subEvents(doc, e.id).length, place = compact ? here : partPlace(doc, e, main)
+        const info = compact ? '' : [more, place !== here && place, own && tr('subEvents.n-parts', { n: own })].filter(Boolean).join(' · ')
+        const open = selection.kind === 'event' && selection.id === e.id
+        const when = timed && <span className={cn('w-[5ch] shrink-0 text-right text-xs leading-5 text-muted-foreground tabular-nums', compact && 'leading-4')}>{time}</span>
         return (
-          <section key={day.date}>
-            {named && <h4 className={cn('px-2 font-medium', compact ? 'text-xs' : 'pb-0.5 text-sm')}>{day.title}</h4>}
-            <ol className={cn(!compact && 'py-1')}>
-              {day.parts.map(({ event: e, time, more }, i) => {
-                const own = compact ? 0 : subEvents(doc, e.id).length
-                const info = compact ? '' : [more, own && tr('subEvents.n-parts', { n: own })].filter(Boolean).join(' · ')
-                const open = selection.kind === 'event' && selection.id === e.id
-                const when = timed && <span className={cn('w-[5ch] shrink-0 text-right text-xs leading-5 text-muted-foreground tabular-nums', compact && 'leading-4')}>{time}</span>
-                return (
-                  <li key={e.id}>
-                    <button
-                      data-pick={e.id}
-                      className={cn('group/part flex w-full items-start rounded-lg px-2 text-left hover:bg-muted', compact ? 'gap-2 py-0.5 text-xs' : 'gap-3 py-1.5 text-sm', open && 'bg-primary/5')}
-                      aria-current={open || undefined}
-                      onClick={() => select({ kind: 'event', id: e.id })}
-                    >
-                      {!compact && when}
-                      {/* the dot, on the line from the part before to the next one of the day */}
-                      <span className="relative w-2 shrink-0 self-stretch" aria-hidden>
-                        <span className={cn('absolute left-1/2 w-0.5 -translate-x-1/2 bg-foreground/15', i ? '-top-1.5' : 'top-2', i < day.parts.length - 1 ? '-bottom-1.5' : compact ? 'bottom-2' : 'bottom-[calc(100%-0.75rem)]')} />
-                        <span className={cn('absolute left-1/2 -translate-x-1/2 rounded-full bg-foreground/70 ring-2 ring-background', compact ? 'top-[5px] size-1.5' : 'top-1.5 size-2')} />
-                      </span>
-                      {compact && when}
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate">{e.title}</span>
-                        {info && <span className="block truncate text-xs text-muted-foreground">{info}</span>}
-                      </span>
-                      <ChevronRight className={cn('shrink-0 self-center text-muted-foreground/60 transition-transform group-hover/part:translate-x-0.5', compact ? 'size-3.5' : 'size-4')} />
-                    </button>
-                  </li>
-                )
-              })}
-            </ol>
-          </section>
+          <li key={e.id} data-stop={e.id}>
+            <button
+              data-pick={e.id}
+              className={cn('group/part flex w-full items-start rounded-lg px-2 text-left hover:bg-muted', compact ? 'gap-2 py-0.5 text-xs' : 'gap-3 py-1.5 text-sm', open && 'bg-primary/5')}
+              aria-current={open || undefined}
+              onClick={() => select({ kind: 'event', id: e.id })}
+            >
+              {!compact && when}
+              {/* the dot, on the line from the part before to the next one of the day */}
+              <span className="relative w-2 shrink-0 self-stretch" aria-hidden>
+                <span className={cn('absolute left-1/2 w-0.5 -translate-x-1/2 bg-foreground/15', i ? '-top-1.5' : 'top-2', i < parts.length - 1 ? '-bottom-1.5' : compact ? 'bottom-2' : 'bottom-[calc(100%-0.75rem)]')} />
+                <span className={cn('absolute left-1/2 -translate-x-1/2 rounded-full bg-foreground/70 ring-2 ring-background', compact ? 'top-[5px] size-1.5' : 'top-1.5 size-2')} />
+              </span>
+              {compact && when}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{e.title}</span>
+                {info && <span className="block truncate text-xs text-muted-foreground">{info}</span>}
+              </span>
+              {!compact && <PartFaces event={e} className="self-center" />}
+              <ChevronRight className={cn('shrink-0 self-center text-muted-foreground/60 transition-transform group-hover/part:translate-x-0.5', compact ? 'size-3.5' : 'size-4')} />
+            </button>
+          </li>
         )
       })}
-    </div>
+    </ol>
+  )
+}
+
+/** Who is there, if it is said of this part itself. */
+export function PartFaces({ event, size = 24, className }: { event: EventInfo; size?: number; className?: string }) {
+  const { doc } = useApp(), people = eventPeople(doc, event.t, 'guest')
+  if (!people.length) return null
+  return (
+    <span className={cn('flex shrink-0 -space-x-1.5', className)}>
+      {people.slice(0, 4).map((p) => (
+        <ThingAvatar key={p.id} thing={getThing(doc, p.id)} size={size} className="ring-2 ring-background" />
+      ))}
+    </span>
   )
 }
 

@@ -6,7 +6,8 @@ import { helpOf } from '@/help'
 import { MAIN } from '@/model/areas/scope'
 import { liveFacts } from '@/model/facts'
 import { PERSON_FIELDS } from '@/model/fields'
-import { eventOf } from '@/model/events'
+import { eventOf, subEvents } from '@/model/events'
+import { programOf } from '@/model/program'
 import { targetOf } from '@/model/geoData'
 import { journeyOf } from '@/model/journey'
 import { sheetsOf } from '@/model/journeySheets'
@@ -47,7 +48,8 @@ const on = (s: Seeded, id: string, key: string, n = 0) => {
 const address = (s: Seeded) => partsOf(propsOf(getThing(s.sync.doc, 'mira'), 'adr')[0][1])
 const TWICE = () => ({ ...mediaOf('photo-1')!, props: { ...mediaOf('photo-1')!.props, copies: [{ id: 'c1', name: 'IMG_1234.jpg', at: Date.UTC(2026, 11, 24, 17), by: 'mira' }] } })
 const map = () => laid(mediaOf('photo-7')!)!
-const night = (s: Seeded) => eventOf(s.ids.night, getThing(s.sync.doc, s.ids.night)!)
+const byId = (s: Seeded, id: string) => eventOf(s.ids[id], getThing(s.sync.doc, s.ids[id])!)
+const night = (s: Seeded) => byId(s, 'night')
 const task = (s: Seeded) => taskOf(s.ids.task, getThing(s.sync.doc, s.ids.task)!)
 const link = (s: Seeded, a = 'mira', b = 'jonas') => linksBetween(s.sync.doc, a, b)[0]
 const card = 'BEGIN:VCARD\nVERSION:3.0\nN:Sommer;Mira;;;\nFN:Mira Sommer\nTEL;TYPE=CELL:+49 221 5550199\nEMAIL:mira.sommer@example.org\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Falk;Ida;;;\nFN:Ida Falk\nEND:VCARD\n'
@@ -281,7 +283,12 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'OrgStructure#DissolvedRoles': null,
   'Markdown#Markdown': () => ({ text: 'Ein Text mit **fetten** Wörtern, *schrägen* und einem [Link](https://example.org).\n\n- eins\n- zwei' }),
   'SubEvents#MainEventGroup': (s) => ({ event: eventOf(s.ids.tour, getThing(s.sync.doc, s.ids.tour)!), main: night(s) }),
-  'SubEvents#PartsTimeline': (s) => ({ main: night(s) }),
+  'SubEvents#PartsTimeline': (s) => ({ main: night(s), parts: subEvents(s.sync.doc, s.ids.night) }),
+  'SubEvents#DayProgram': (s) => ({ main: byId(s, 'fest'), events: subEvents(s.sync.doc, s.ids.fest) }),
+  'SubEvents#PartsLine': (s) => ({ main: byId(s, 'open'), events: subEvents(s.sync.doc, s.ids.open) }),
+  'SubEvents#BesideRows': (s) => ({ main: night(s), events: subEvents(s.sync.doc, s.ids.night).slice(0, 1) }),
+  'SubEvents#PartFaces': (s) => ({ event: byId(s, 'dinner') }),
+  'Program#Program': (s) => ({ main: night(s), program: programOf(s.sync.doc, subEvents(s.sync.doc, s.ids.night), night(s)) }),
   'ui/avatar#Avatar': null,
   'calendar/day-excerpt#DayExcerpt': null,
   'calendar/segmented#Segmented': () => ({ value: 'woche', options: [{ value: 'tag', label: 'Tag' }, { value: 'woche', label: 'Woche' }, { value: 'monat', label: 'Monat' }], label: 'Zeitraum' }),

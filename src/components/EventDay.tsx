@@ -1,7 +1,7 @@
 import { tr } from '@/i18n'
 import { useMemo, useState } from 'react'
 import { useApp } from '@/context'
-import { eventPlace, eventsOnDay, splitWhen, type EventInfo } from '@/model/events'
+import { allSubEvents, eventPlace, eventsOnDay, splitWhen, type EventInfo } from '@/model/events'
 import { CalendarContext, type CalendarState } from './calendar/calendar-context'
 import { DayExcerpt } from './calendar/day-excerpt'
 import { I18nContext } from './calendar/lib/i18n'
@@ -16,7 +16,9 @@ export function EventDay({ event }: { event: EventInfo }) {
   const { doc, select } = useApp()
   const [now] = useState(nowMinutes)
   const { date, time } = splitWhen(event.start)
-  const others = time ? eventsOnDay(doc, date) : []
+  // its parts have their own program
+  const parts = new Set(allSubEvents(doc, event.id).map((e) => e.id))
+  const others = time ? eventsOnDay(doc, date).filter((e) => !parts.has(e.id)) : []
   // drawn again only if one of them has changed
   const known = JSON.stringify(others.map((e) => [e.id, e.title, e.start, e.end, e.startApprox, e.endApprox, eventPlace(e.t)]))
   const state = useMemo((): CalendarState => {
