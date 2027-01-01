@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type * as Y from 'yjs'
 import { useApp } from '@/context'
 import { tr } from '@/i18n'
+import { lettersOf } from '@/lib/letterIndex'
 import { docTitle } from '@/model/documents'
 import { startsAt } from '@/model/events'
 import { PARTS, type Part } from '@/model/everything'
@@ -28,7 +29,7 @@ import { usePileNames } from '../photo/Stacks'
 /** An entry with what a file needs besides: what is known of it, and the stack it lies on top of. */
 export type Tile = Entry & { m?: Shown; heap?: Heap<Tile> }
 /** `title`: '' where nothing is grouped. */
-export type GridPart = { key: string; title: string; /** how many there are, each of a stack too */ n: number; folded: boolean; tiles: Tile[] }
+export type GridPart = { key: string; title: string; /** how many there are, each of a stack too */ n: number; folded: boolean; tiles: Tile[]; /** sorted by name: the letters to jump to, and the first tile of each */ letters?: { letter: string; at: number }[] }
 /** A recipe, a note or any other file. */
 export const isFile = (x: Entry) => x.part === 'recipe' || x.part === 'note' || x.part === 'file'
 /** What is chosen with it: of a stack everything on it. */
@@ -153,7 +154,8 @@ export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fi
     return sections.map((s) => {
       const closed = !!s.title && folded.includes(s.key)
       if (closed) return { ...s, folded: closed, tiles: [] }
-      return { ...s, folded: closed, tiles: order ? inOrder(s.tiles, order, keys) : s.tiles }
+      const tiles = order ? inOrder(s.tiles, order, keys) : s.tiles
+      return { ...s, folded: closed, tiles, letters: order?.by === 'name' ? lettersOf(tiles.map((x) => keys(x).name)) : undefined }
     })
   }, [sections, folded, order?.by, order?.desc, more, fileKind, ofFile, order?.by === 'name' ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
   return { shown, names, /** the stacks, or what is known of older photos, are still to come */ wait: wait || (group === 'label' && !hasAll() && !more) }

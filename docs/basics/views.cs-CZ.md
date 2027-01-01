@@ -23,7 +23,7 @@ Na telefonu se vše otevře jako stránka nad zobrazením.
 - „Dlaždice“ nebo „Seznam“: v seznamu má vše jeden řádek, na širokých obrazovkách vedle něj i druh a datum
 - V „Možnosti zobrazení“ také zvolíš, jak velké jsou dlaždice v Mřížce: čtyři velikosti, na telefonu jsou vedle sebe 4, 3, 2 nebo 1. Zařízení si to pamatuje
 - „Seskupit podle“ určuje, jaké nadpisy Mřížka má: nejdřív bez, jinak druh, datum (po měsících) nebo kategorie. Co má víc kategorií, je pod každou z nich. Barvy fotek se nepočítají
-- „Řadit podle“ řadí Mřížku podle důležitosti, jména, druhu, data, změny nebo přidání, vzestupně nebo sestupně. Důležité je, co nejčastěji otevíráš a měníš, pak co je nejblíž dnešku
+- „Řadit podle“ řadí Mřížku podle důležitosti, jména, druhu, data, změny nebo přidání, vzestupně nebo sestupně. Důležité je, co nejčastěji otevíráš a měníš, pak co je nejblíž dnešku. Podle jména skáčeš písmeny vpravo
 - Datum je, kdy událost začíná, kdy má být úkol hotový nebo kdy vznikla fotka, u všeho ostatního, kdy to přibylo
 - V Mřížce kliknutí na nadpis sbalí, co je pod ním
 - V seznamu jsou nejdřív kontakty, pod nimi vše ostatní

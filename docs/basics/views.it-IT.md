@@ -23,7 +23,7 @@ Sul telefono tutto si apre come pagina sopra la vista.
 - “Riquadri” o “Elenco”: nell’elenco tutto ha una riga, sugli schermi larghi con tipo e data accanto
 - In “Opzioni di visualizzazione” scegli anche quanto sono grandi i riquadri della Griglia: quattro dimensioni, sul telefono ne stanno 4, 3, 2 o 1 affiancati. Il dispositivo lo ricorda
 - “Raggruppa per” decide quali titoli ha la Griglia: all’inizio nessuno, altrimenti tipo, data (per mese) o categoria. Ciò che ha più categorie sta sotto ognuna. I colori delle foto non contano
-- “Ordina per” ordina la Griglia per rilevanza, nome, tipo, data, modifica o aggiunta, crescente o decrescente. Rilevante è ciò che apri e modifichi di più, poi ciò che è più vicino a oggi
+- “Ordina per” ordina la Griglia per rilevanza, nome, tipo, data, modifica o aggiunta, crescente o decrescente. Rilevante è ciò che apri e modifichi di più, poi ciò che è più vicino a oggi. Per nome, le lettere a destra portano lì
 - La data è quando inizia un evento, scade un’attività o è stata scattata una foto, e per tutto il resto quando è stato aggiunto
 - Nella Griglia un clic su un titolo comprime ciò che sta sotto
 - Nell’elenco vengono prima i contatti, sotto tutto il resto

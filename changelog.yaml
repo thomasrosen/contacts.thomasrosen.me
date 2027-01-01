@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.25.0
+  summary:
+    de-DE: "Ist das Raster nach Name sortiert, stehen rechts jetzt die Buchstaben zum Springen."
+    en-GB: "When the Grid is sorted by name, the letters to jump to now stand on the right."
+    cs-CZ: "Když je Mřížka řazená podle jména, jsou teď vpravo písmena pro rychlý skok."
+    es-ES: "Si la Cuadrícula está ordenada por nombre, a la derecha están ahora las letras para saltar."
+    fr-FR: "Quand la Grille est triée par nom, les lettres pour s’y rendre se trouvent maintenant à droite."
+    it-IT: "Se la Griglia è ordinata per nome, a destra ora ci sono le lettere per saltare."
+  changes:
+    - area: documents
+      text:
+        de-DE: "Tippen oder darüberziehen wie im Adressbuch, bei Kacheln und Liste. Sind Überschriften da, gelten die Buchstaben für die, die gerade zu sehen ist."
+        en-GB: "Tap or slide as in the Address Book, in tiles and list. With headings, the letters are those of the one you are at."
+        cs-CZ: "Klepni nebo přejeď prstem jako v Adresáři, u dlaždic i seznamu. S nadpisy platí písmena pro ten, který je právě vidět."
+        es-ES: "Toca o desliza como en la Agenda, en mosaicos y lista. Con títulos, las letras son las del que se ve."
+        fr-FR: "Touche ou glisse comme dans le Carnet d’adresses, en vignettes et en liste. Avec des titres, les lettres sont celles de celui qui est visible."
+        it-IT: "Tocca o scorri come nella Rubrica, nei riquadri e nell’elenco. Con i titoli, le lettere sono quelle di quello visibile."
+
 - version: 2.24.0
   summary:
     de-DE: "Das Raster ist jetzt nach Relevanz sortiert statt automatisch."
