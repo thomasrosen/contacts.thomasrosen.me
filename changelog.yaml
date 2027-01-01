@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.52.1
+  summary:
+    de-DE: "Filter der Suche klappen jetzt als Menü auf. Das Fenster am Suchfeld bleibt dabei, wie es ist."
+    en-GB: "Search filters now open as a dropdown. The window at the search field stays as it is."
+    cs-CZ: "Filtry vyhledávání se teď otevírají jako rozbalovací nabídka. Okno u vyhledávacího pole přitom zůstává, jak je."
+    es-ES: "Los filtros de la búsqueda ahora se abren como menú desplegable. La ventana junto al campo de búsqueda se queda como está."
+    fr-FR: "Les filtres de la recherche s’ouvrent maintenant dans un menu déroulant. La fenêtre du champ de recherche reste telle quelle."
+    it-IT: "I filtri della ricerca ora si aprono come menu a discesa. La finestra del campo di ricerca resta com’è."
+  changes:
+    - area: search
+      text:
+        de-DE: "Das gilt für Bereiche, Kategorien und Verbindungen: am Suchfeld, in der Ansicht „Suche“ und in der Suche einzelner Listen."
+        en-GB: "This applies to areas, labels and connections: at the search field, in the “Search” view and when searching a single list."
+        cs-CZ: "Platí to pro oblasti, kategorie a vazby: u vyhledávacího pole, v zobrazení „Hledání“ i při hledání v jednotlivých seznamech."
+        es-ES: "Vale para áreas, categorías y conexiones: en el campo de búsqueda, en la vista «Búsqueda» y al buscar en una lista concreta."
+        fr-FR: "Cela vaut pour les espaces, les catégories et les relations : au champ de recherche, dans la vue « Recherche » et dans la recherche d’une seule liste."
+        it-IT: "Vale per aree, categorie e collegamenti: nel campo di ricerca, nella vista «Ricerca» e nella ricerca di un singolo elenco."
+    - area: search
+      text:
+        de-DE: "„Weitere Filter“ klappt beim Tippen ebenso auf. Die Treffer bleiben dahinter stehen."
+        en-GB: "“More Filters” opens the same way while you type. The results stay behind it."
+        cs-CZ: "„Další filtry“ se při psaní otevírají stejně. Výsledky zůstávají za nimi."
+        es-ES: "«Más filtros» se abre igual mientras escribes. Los resultados siguen detrás."
+        fr-FR: "« Plus de filtres » s’ouvre de la même façon pendant que tu écris. Les résultats restent derrière."
+        it-IT: "«Altri filtri» si apre allo stesso modo mentre scrivi. I risultati restano dietro."
+
 - version: 2.52.0
   summary:
     de-DE: "Die kleine Karte eines Termins bewegt sich nicht mehr, wenn du sie berührst. Ein Tipp öffnet die große Karte, auf der dann nur die Orte dieses Termins stehen."

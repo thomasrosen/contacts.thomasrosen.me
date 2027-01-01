@@ -257,7 +257,9 @@ test('Im Suchfeld nur einen Bereich zeigen: gewählt oder getippt', async ({ pag
   await all()
   await field.click()
   await page.locator('[data-find]', { hasText: 'Bereiche' }).click()
-  await page.locator('[data-find]', { hasText: name }).click()
+  // in a dropdown, the window stays as it is
+  await expect(page.getByRole('heading', { name: 'Filter', exact: true })).toBeVisible()
+  await page.getByRole('menuitem', { name }).click()
   await expect(page.getByRole('button', { name: `im Bereich ${name} entfernen` })).toBeVisible()
   await page.keyboard.press('Escape')
   await one()
