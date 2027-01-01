@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.45.1
+  summary:
+    de-DE: "„An dem Tag“ steht bei einem Termin nur noch, wenn um ihn herum noch etwas anderes ist."
+    en-GB: "“On That Day” only appears on an event if something else takes place around it."
+    cs-CZ: "„V ten den“ se u události ukáže, jen když se kolem ní koná ještě něco jiného."
+    es-ES: "“Ese día” solo aparece en un evento si hay algo más a su alrededor."
+    fr-FR: "« Ce jour-là » n’apparaît sur un événement que s’il y a autre chose autour."
+    it-IT: "“Quel giorno” compare in un evento solo se intorno c’è qualcos’altro."
+  changes:
+    - area: events
+      text:
+        de-DE: "Die leeren Stunden sind weg, auf der Seite des Termins und beim Bearbeiten."
+        en-GB: "The empty hours are gone, on the event’s page and while editing."
+        cs-CZ: "Prázdné hodiny zmizely, na stránce události i při úpravách."
+        es-ES: "Las horas vacías ya no están, ni en la página del evento ni al editarlo."
+        fr-FR: "Les heures vides ont disparu, sur la page de l’événement et pendant la modification."
+        it-IT: "Le ore vuote non ci sono più, nella pagina dell’evento e durante la modifica."
+
 - version: 2.45.0
   summary:
     de-DE: "Orte auf der Karte öffnen sich am iPhone wieder mit einem Tipp. „Öffnen“ steht jetzt im Menü von allem, was eine Seite hat."
