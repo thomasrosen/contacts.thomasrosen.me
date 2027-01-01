@@ -61,7 +61,7 @@ Für Benutzer: [Verbindungen](../basics/connections.de-DE.md). Die Seite nennt n
 Unter den Verbindungen einer Person (`src/components/RelevantPeople.tsx`, `src/model/together.ts`): alle, mit denen sie etwas gemeinsam hat, ohne verbunden zu sein. Abgeleitet und nirgends gespeichert.
 
 - Es zählen gemeinsame Organisationen (nicht, wenn sich die Zeiträume sicher nicht überschneiden), Fotos, auf denen beide verknüpft sind, und Termine, bei denen beide waren (ein Termin mit seinen Teilen einmal), jedes gleich viel
-- Zuerst stehen drei da, „Alle anzeigen“ öffnet den Rest. Sortiert ist wie bei den Verbindungen: das aktuelle Paar, dann Familie, dann die mit den meisten Gemeinsamkeiten. Bei Verbindungen danach die neueste zuerst
+- Zuerst stehen drei da, „Alle anzeigen“ öffnet den Rest. Sortiert ist wie bei den Verbindungen (`byTogether`): wie nah sich die beiden sind (`tieOf` in `closest.ts`, mit dem, was sie gemeinsam haben), dazu ein wenig, was gerade [relevant](structure.md#relevanz) ist. Familie ist dabei ein Grund von mehreren und steht nicht mehr immer vorn. Bei Verbindungen danach die neueste zuerst
 - Der Knopf neben der Überschrift (`src/components/SortButton.tsx`) sortiert nach Relevanz oder Alphabet. Jede Liste merkt sich das für sich, nur auf dem Gerät
 
 ## Benachrichtigungen

@@ -22,7 +22,7 @@ Sur le téléphone, tout s’ouvre comme une [page](help:phone-pages) au-dessus 
 - Choisis « Liste » ou « Vignettes ». La liste a une ligne pour tout, avec type et date si l’écran est large
 - « Options d’affichage » règle aussi la taille des vignettes, 4, 3, 2 ou 1 côte à côte sur le téléphone. L’appareil s’en souvient
 - « Regrouper par » décide des titres du Carnet d’adresses : aucun au départ, ou type, date (par mois) ou catégorie. Ce qui a plusieurs catégories figure sous chacune. Les couleurs ne comptent pas
-- « Trier par » trie par pertinence, nom, nom de famille, type, date, modification ou ajout, dans les deux sens. Est pertinent ce que tu ouvres et modifies le plus, puis le plus proche d’aujourd’hui. Par nom, les lettres à droite y mènent
+- « Trier par » trie par pertinence, nom, nom de famille, type, date, modification ou ajout, dans les deux sens. [Pertinence](help:relevance) explique ce qui vient en premier. Par nom, les lettres à droite y mènent
 - La date est celle du début d’un événement, de l’échéance d’une tâche ou de la prise d’une photo, sinon celle de l’ajout
 - Un clic sur un titre replie ce qui est en dessous
 - Ta propre fiche est tout en haut tant que tu ne cherches rien

@@ -12,10 +12,10 @@ import { mediaPage } from '@/model/facts'
 import { library, want } from '@/model/mediaStore'
 import { asPlace, factPlaceList } from '@/model/factPlaces'
 import { nameRank, namesOf } from '@/model/fuzzy'
-import { getThing, kindOf, liveThings, setVal } from '@/model/ops'
+import { getThing, kindOf, liveThings, resolveWho, setVal } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { topicNames } from '@/model/topics'
-import { relevance } from '@/model/usage'
+import { matters } from '@/model/matters'
 import { DateInput } from '../DateInput'
 import { Button } from '../ui/button'
 import { createNamed, type TagKind } from '../photo/things'
@@ -35,6 +35,7 @@ export function findLinks(doc: Y.Doc, user: string, query: string, max = 8): str
   if (!query.trim()) return []
   // older photos by their title
   if (query.trim().length > 2) want({ words: [query.trim()] }, 'link')
+  const { of } = matters(doc, resolveWho(doc, user))
   const things = liveThings(doc)
     .flatMap(([id, t]) => {
       const kind = kindOf(t)
@@ -45,11 +46,11 @@ export function findLinks(doc: Y.Doc, user: string, query: string, max = 8): str
     })
     .sort((a, b) => a.rank - b.rank)
     .slice(0, 40)
-    .map((x) => ({ ...x, n: relevance(doc, x.id, user) }))
+    .map((x) => ({ ...x, n: of(x.id) }))
   // files, by their title
   const media = [...library().live].flatMap((m) => {
     const rank = nameRank([docTitle(m)], query)
-    return rank === null ? [] : [{ id: mediaPage(m.id), rank, n: 0 }]
+    return rank === null ? [] : [{ id: mediaPage(m.id), rank, n: of(m.id) }]
   })
   const places = factPlaceList(doc).flatMap((p) => {
     const rank = nameRank([p.name], query)

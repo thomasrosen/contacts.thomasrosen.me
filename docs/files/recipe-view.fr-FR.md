@@ -9,7 +9,7 @@ Toutes les [recettes](help:recipes) sont dans la présentation « Recettes », l
 
 ## L’aperçu
 
-Chaque recette est une vignette carrée avec son image, et dessus le nom, qui l’a faite, la durée et la description. Sous « Options d’affichage », tu choisis la taille et l’ordre : alphabet, date ou pertinence, donc ce que tu as le plus ouvert et modifié. Plus les vignettes sont petites, moins il y a de texte, les plus petites ne sont que l’image.
+Chaque recette est une vignette carrée avec son image, et dessus le nom, qui l’a faite, la durée et la description. Sous « Options d’affichage », tu choisis la taille et l’ordre : alphabet, date ou [pertinence](help:relevance). Plus les vignettes sont petites, moins il y a de texte, les plus petites ne sont que l’image.
 
 ## Ouvrir une recette
 

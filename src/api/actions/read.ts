@@ -32,6 +32,7 @@ import { keptPlace, type KnownPart } from '../../model/placeParts'
 import { endsOf, openItems, pastItems, SORTS, tidyBook, tidyFiles } from '../../model/inbox'
 import { byDue, liveTasks, tasksOfEvent, tasksOfPerson } from '../../model/tasks'
 import { fold } from '../../model/text'
+import { matters } from '../../model/matters'
 import { relevantPeople, togetherText } from '../../model/together'
 import { exportVCards } from '../../model/vcard'
 import { decode } from '../../model/writtenText'
@@ -302,7 +303,7 @@ export const reading = [
     run: async (c, i) => {
       thing(c, i.id, 'read', [KIND.person])
       const all = (await visibleMedia(c)).filter((m) => m.links.some((l) => l.thing === i.id))
-      return { people: relevantPeople(c.doc, i.id, all).map((x) => ({ ...ref(c, x.id), because: togetherText(c.doc, i.id, x.id, x.together) })) }
+      return { people: relevantPeople(c.doc, i.id, all, undefined, matters(c.doc, c.user).of).map((x) => ({ ...ref(c, x.id), because: togetherText(c.doc, i.id, x.id, x.together) })) }
     },
   }),
   action({

@@ -22,7 +22,8 @@ import { spotOn } from '@/model/faceOf'
 import { bySamePerson } from '@/model/faceMatch'
 import { likelyOn } from '@/model/whoOnIt'
 import { dropSpot, nameSpot, placedOn, unnamedIn, type Unnamed } from '@/model/unnamed'
-import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
+import { byMatter } from '@/model/matters'
+import { useUsageLoaded } from '@/model/usage'
 import { wordSearch } from '@/model/events'
 import { heap, type Heap } from '@/model/piles'
 import { filePick, setOf } from '@/model/picks'
@@ -396,7 +397,7 @@ function Albums() {
     const has = wordSearch(filter.query)
     const of = (kind: string) => {
       const list = [...by.values()].filter((a) => kindOf(getThing(doc, a.token.id)) === kind && has([a.name]))
-      return sort === 'relevant' ? byRelevance(list, (a) => relevance(doc, a.token.id, me), (a) => a.name) : list.sort((a, b) => collator.compare(a.name, b.name))
+      return sort === 'relevant' ? byMatter(doc, me, list, (a) => a.token.id, (a) => a.name) : list.sort((a, b) => collator.compare(a.name, b.name))
     }
     return { loose, unnamed, groups: [[tr('common.persons'), of(KIND.person)], [tr('common.orgs'), of(KIND.org)]] as [string, Album[]][] }
     // eslint-disable-next-line react-hooks/exhaustive-deps

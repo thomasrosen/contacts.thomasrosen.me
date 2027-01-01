@@ -116,7 +116,7 @@ test('Ein neuer Browser bekommt alles aus der Cloud, und dort ändert sich davon
   await c.ask('/media/media01/file', put('hallo'))
   await c.ask('/media/media02', add('brief.md', 'text/markdown', 'Lieber Ben', { text: 'Lieber Ben' }))
   await c.ask('/geo/city%7CK', put(JSON.stringify({ key: 'city|K', v: 1, at: 5 })))
-  await c.ask('/usage', { method: 'POST', body: JSON.stringify({ id: 'b1', who: 'anna', views: { media01: 3 } }) })
+  await c.ask('/usage', { method: 'POST', body: JSON.stringify({ id: 'b1', who: 'anna', at: 5, views: { media01: 3 } }) })
   const all = () => ['chunks', 'pending', 'media', 'media_links', 'media_text', 'geo', 'usage'].map((t) => JSON.stringify(c.kept.all(`SELECT * FROM ${t}`)))
   const before = all(), files = [...c.kept.files.keys()]
   const b = await browser(c)
@@ -125,7 +125,7 @@ test('Ein neuer Browser bekommt alles aus der Cloud, und dort ändert sich davon
   expect((await entries(b)).map((m) => [m.id, m.name, m.ready])).toEqual([['media01', 'karte.bin', true], ['media02', 'brief.md', true]])
   expect(await written(b, 'media02')).toBe('Lieber Ben')
   expect(((await (await b.ask('/geo?since=0')).json()) as { entries: object[] }).entries).toHaveLength(1)
-  expect(((await (await b.ask('/usage?since=0')).json()) as { rows: unknown[] }).rows).toEqual([['media01', 'anna', 3, 0]])
+  expect(((await (await b.ask('/usage?since=0')).json()) as { rows: unknown[] }).rows).toEqual([['media01', 'anna', 3, 0, 5]])
   // the file comes when somebody wants it, once
   expect(b.kept.files.size).toBe(0)
   for (let i = 0; i < 2; i++) expect(await (await b.ask('/media/media01/original')).text()).toBe('hallo')

@@ -9,6 +9,7 @@ import { PARTS, type Part } from '@/model/everything'
 import { filePick } from '@/model/picks'
 import { dueAt, inOrder, monthAt, monthOfEvent, monthOfFile, monthsInOrder, monthTitle, spread, type Keys } from '@/model/gridOrder'
 import { pictureIn } from '@/model/filter'
+import { matters } from '@/model/matters'
 import { sortTime, type DocKind, type Media } from '@/model/media'
 import type { More } from '@/model/mediaFar'
 import { COLOR_LABELS, labelsOn, PLAIN_LABELS } from '@/model/mediaLabels'
@@ -19,7 +20,7 @@ import { heap, pileKind, pileOf, type Heap, type Pile } from '@/model/piles'
 import { categoriesOf, orgCategories, placeTitle } from '@/model/places'
 import type { YThing } from '@/model/schema'
 import { usePile } from '@/model/stacked'
-import { relevance, relevanceOfFiles, useUsageLoaded } from '@/model/usage'
+import { useUsageLoaded } from '@/model/usage'
 import { useUi } from '@/state/ui'
 import { PART_NAMES, type Entry } from '../everything'
 import { usePileNames } from '../photo/Stacks'
@@ -140,19 +141,18 @@ export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fi
   const order = sort.by === 'relevant' && pictureIn(filter) ? null : sort, byName = order?.by === 'name' || order?.by === 'familyName'
   // as in the list: what one opens here moves up only the next time
   const me = resolveWho(doc, user), counted = useUsageLoaded()
-  const ofFile = useMemo(() => relevanceOfFiles(doc, me), [doc, me, counted]) // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useMemo((): GridPart[] => {
     const rows = new Map(more?.rows.map(([id, name, created, updated]) => [id, { name: name.replace(/\.[a-z0-9]{1,5}$/i, '') || name, created, updated }]))
     const fileKeys = (m: Shown) => ('mime' in m ? { created: (m as Media).createdAt, updated: (m as Media).updatedAt } : rows.get(m.id))
     const kindAt = (x: Tile) => PARTS.indexOf(x.part) + (x.m ? KIND_ORDER.indexOf(fileKind(x.m)) / 10 : 0)
     const now = Date.now()
-    const much = (e: Entry) => (isFile(e) ? ofFile(e.id) : relevance(doc, e.id, me))
+    const much = order?.by === 'relevant' ? matters(doc, me).of : () => 0
     /** Only what is asked for: a name can take a moment to find. */
     const keys = (x: Tile): Keys => {
       if (order?.by === 'relevant') {
         const at = timeOf(x)
         // a stack is as relevant as the best on it
-        return { relevant: (x.heap?.list ?? [x]).reduce((n, e) => Math.max(n, much(e)), 0), away: at === undefined ? undefined : Math.abs(at - now) }
+        return { relevant: (x.heap?.list ?? [x]).reduce((n, e) => Math.max(n, much(e.id)), 0), away: at === undefined ? undefined : Math.abs(at - now) }
       }
       if (order?.by === 'date') return { at: timeOf(x) }
       if (order?.by === 'kind') return { kind: kindAt(x.heap?.list[0] ?? x) }
@@ -177,6 +177,6 @@ export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fi
     if (first.title) return [{ key: 'mine', title: '', n: 1, folded: false, tiles: [own] }, ...shown]
     // by name it also stays where one looks for it
     return [{ ...first, tiles: [own, ...(byName ? first.tiles : first.tiles.filter((x) => x.heap || x.id !== mine.id))], letters: first.letters?.map((l) => ({ ...l, at: l.at + 1 })) }, ...rest]
-  }, [sections, folded, order?.by, order?.desc, more, fileKind, ofFile, mine, byName ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sections, folded, order?.by, order?.desc, more, fileKind, me, counted, mine, byName ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
   return { shown, names, /** the stacks, or what is known of older photos, are still to come */ wait: wait || (group === 'label' && !hasAll() && !more) }
 }

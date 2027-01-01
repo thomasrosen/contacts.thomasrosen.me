@@ -10,7 +10,8 @@ import { generationName, personInTree } from '@/model/familyTree'
 import { aboutThing } from '@/model/listFind'
 import { useAlsoOn } from '@/model/mediaMany'
 import { mediaWith } from '@/model/mediaStore'
-import { categoryOf, collator, dateVal, getThing, linkLabel, linkPeriodKey, personSubInfo, val, shortName } from '@/model/ops'
+import { matters } from '@/model/matters'
+import { categoryOf, collator, dateVal, getThing, linkLabel, linkPeriodKey, personSubInfo, resolveWho, val, shortName } from '@/model/ops'
 import { comparePeriods, totalSpan } from '@/model/period'
 import { byTogether, sortPeople, togetherWith } from '@/model/together'
 import { wordText } from '@/model/words'
@@ -91,10 +92,10 @@ const names = (doc: Y.Doc, ids: string[]) => ids.slice(0, 8).map((x) => shortNam
  * and friends with everybody else, of whom the first few stand there until all are asked for (model/closest.ts).
  */
 export function PersonConnections({ id }: { id: string }) {
-  const { doc } = useApp()
+  const { doc, user } = useApp()
   const { family, others } = tiesOf(doc, id)
-  // whom they have most to do with: a couple, family, then what they share
-  const closer = byTogether(doc, id, togetherWith(doc, id, mediaWith(doc, id), useAlsoOn(doc, id)), [...family, ...others].map((t) => t.other))
+  // whom they have most to do with, and a little who matters to you now
+  const closer = byTogether(doc, id, togetherWith(doc, id, mediaWith(doc, id), useAlsoOn(doc, id)), [...family, ...others].map((t) => t.other), matters(doc, resolveWho(doc, user)).of)
   return (
     <>
       <FamilyGroup id={id} family={family} closer={closer} />

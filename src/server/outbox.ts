@@ -101,7 +101,7 @@ export class Outbox {
     all('sync', `id, '', NULL, ${now} FROM media WHERE purged = 0 ORDER BY seq`)
     all('photo', `id, '', NULL, ${now} FROM photos`)
     all('geo', `key, '', NULL, ${now} FROM geo`)
-    const rows = sql.exec<{ thing: string; who: string; views: number; changes: number }>('SELECT thing, who, views, changes FROM usage').toArray().map((r): UsageRow => [r.thing, r.who, r.views, r.changes])
+    const rows = sql.exec<{ thing: string; who: string; views: number; changes: number; at: number }>('SELECT thing, who, views, changes, at FROM usage').toArray().map((r): UsageRow => [r.thing, r.who, r.views, r.changes, r.at])
     for (let i = 0; i < rows.length; i += 2000) this.add('counts', crypto.randomUUID(), JSON.stringify(rows.slice(i, i + 2000)), '', now, { only: peer })
     this.host.changed()
     this.soon()

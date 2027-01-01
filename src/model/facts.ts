@@ -15,7 +15,7 @@ import { KIND, type YThing } from './schema'
 import { addSource } from './sources'
 import { fold } from './text'
 import { stem, topicFor } from './topics'
-import { relevance } from './relevance'
+import { familiar } from './relevance'
 import { matching } from './searchMatch'
 
 /*
@@ -261,7 +261,7 @@ export function readDraft(doc: Y.Doc, writer: string, { text, fixed, skip, on }:
     skip,
     before: justBefore(doc, writer, at, id),
     kin: relativesCalled(doc),
-    rank: (x) => relevance(doc, x, writer),
+    rank: (x) => familiar(doc, x, writer),
     occasions: (people, whose) => occasionsIn(doc, text, people, whose),
   }
   const r = readFact(text, knownNames(doc), options)
@@ -401,23 +401,6 @@ export function askAboutOld(doc: Y.Doc, user: string) {
       if (!f.about.length) for (const a of r.about) addProp(doc, user, f.t, 'about', { value: a })
     }
   })
-}
-
-/** Who may be meant by words, the most likely first: those of that name or relation, then whom the last facts were about, then family. */
-export function likelyFor(doc: Y.Doc, user: string, words: string, r: Reading, max = 5): string[] {
-  const out = new Set<string>()
-  for (const m of r.mentions) if (m.words === words) for (const id of [...(m.id ? [m.id] : []), ...(m.maybe ?? [])]) out.add(id)
-  const same = knownNames(doc).find((k) => k.person && fold(k.name) === fold(words))
-  for (const id of same?.ids ?? []) out.add(id)
-  for (const f of liveFacts(doc)) {
-    if (out.size >= max) break
-    for (const id of f.about) if (kindOf(getThing(doc, id)) === KIND.person) out.add(id)
-  }
-  if (out.size < max) {
-    const people = liveThings(doc, KIND.person).map(([id]) => ({ id, n: out.has(id) ? 0 : relevance(doc, id, user) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n)
-    for (const p of people.slice(0, max)) out.add(p.id)
-  }
-  return [...out].slice(0, max)
 }
 
 // ---------------------------------------------------------------- questions

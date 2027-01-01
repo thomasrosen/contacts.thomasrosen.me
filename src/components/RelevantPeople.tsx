@@ -7,7 +7,8 @@ import { useAlsoOn } from '@/model/mediaMany'
 import { firstOf } from '@/model/closest'
 import { aboutName, aboutThing } from '@/model/listFind'
 import { mediaWith, useMediaVersion } from '@/model/mediaStore'
-import { displayName, getThing, personSubInfoParts, shortName } from '@/model/ops'
+import { displayName, getThing, personSubInfoParts, resolveWho, shortName } from '@/model/ops'
+import { matters } from '@/model/matters'
 import { relevantPeople, sortPeople, togetherText } from '@/model/together'
 import { useUi } from '@/state/ui'
 import { FindGroup } from './ListFind'
@@ -19,12 +20,12 @@ const FIRST = 3
 
 /** People on the same photos, in the same organisations or at the same events who are not among the connections. */
 export function RelevantPeople({ id }: { id: string }) {
-  const { doc, clickThing } = useApp()
+  const { doc, user, clickThing } = useApp()
   const [all, setAll] = useState(false)
   useMediaVersion()
   const sort = useUi((u) => u.relevantSort)
   // those with most in common stand there first, however the whole list is sorted
-  const closest = relevantPeople(doc, id, mediaWith(doc, id), useAlsoOn(doc, id))
+  const closest = relevantPeople(doc, id, mediaWith(doc, id), useAlsoOn(doc, id), matters(doc, resolveWho(doc, user)).of)
   const people = sortPeople(closest, sort, (p) => displayName(getThing(doc, p.id)))
   if (!people.length) return null
   const about = (p: (typeof people)[number]) => {

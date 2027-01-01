@@ -46,7 +46,18 @@ Ganz unten auf jeder Seite steht, wie oft sie geöffnet und geändert wurde, ein
 
 - Ein Aufruf zählt nach einer Sekunde. Aufrufe liegen in einer eigenen Tabelle auf dem Server (`src/server/usage.ts`), offline gezählte kommen später dazu, jede Lieferung nur einmal
 - Änderungen stehen schon im Dokument (Verlauf jeder Angabe), nur die an Fotos zählt der Server
-- „Relevant für dich“ (Alben; „Relevanz“ im Adressbuch, bei Gleichstand, was heute am nächsten liegt, ein Stapel zählt wie das Relevanteste darin) sortiert nach eigenen Aufrufen plus eigenen Änderungen
+- Daneben steht, wann das zuletzt war (`at`). Server und Apps vor 2.32 kennen es nicht, dann ist es 0
+
+## Relevanz
+
+Für Benutzer: [Relevanz](../basics/relevance.de-DE.md). Jede Liste, die nach Relevanz sortiert, fragt dieselbe Stelle: `matters` in `src/model/matters.ts` gibt für jede ID eine Zahl (`of`), `byMatter` sortiert eine Liste, `likelyPeople` schlägt Personen vor. Gewichte stehen oben in der Datei.
+
+- Gespeichert wird nichts. Was für alle gleich ist (Termine, Tasks, Tage, Fakten, Fotos), wird einmal ausgerechnet und bleibt höchstens zehn Minuten oder bis sich im Adressbuch etwas ändert
+- Für eine ganze Liste einmal `matters` aufrufen und `of` behalten
+- Aufrufe, Fotos und Dateien kommen über `countElsewhere` aus `usage.ts` dazu, weil es sie nur in der App gibt. Der Server sortiert ohne sie
+- Viele, die am selben Tag angelegt wurden (ein Import), und Termine mit vielen Gästen zählen je Person weniger
+- Im Adressbuch gilt bei Gleichstand, was heute am nächsten liegt. Ein Stapel zählt wie das Relevanteste darin
+- `familiar` in `relevance.ts` ist etwas anderes: wie gut man jemanden kennt, um beim Lesen eines Fakts zwei mit demselben Namen zu unterscheiden. Das soll nicht jeden Tag anders sein
 
 ## Schnell bleiben
 

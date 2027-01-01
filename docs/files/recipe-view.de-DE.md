@@ -9,7 +9,7 @@ Alle [Rezepte](help:recipes) stehen in der Ansicht „Rezepte“, auch PDFs mit 
 
 ## Die Übersicht
 
-Jedes Rezept ist eine quadratische Kachel mit seinem Bild, darauf Name, Ersteller, Dauer und Beschreibung. Unter „Darstellung“ wählst du die Größe und wonach sortiert wird: Alphabet, Datum oder Relevanz, also was du am häufigsten geöffnet und geändert hast. Je kleiner die Kacheln, desto weniger steht darauf, in der kleinsten Größe ist es nur das Bild.
+Jedes Rezept ist eine quadratische Kachel mit seinem Bild, darauf Name, Ersteller, Dauer und Beschreibung. Unter „Darstellung“ wählst du die Größe und wonach sortiert wird: Alphabet, Datum oder [Relevanz](help:relevance). Je kleiner die Kacheln, desto weniger steht darauf, in der kleinsten Größe ist es nur das Bild.
 
 ## Ein Rezept öffnen
 

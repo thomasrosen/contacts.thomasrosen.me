@@ -32,7 +32,7 @@ Jeder Fakt ist auch ein Dokument (`props.fact`, dieselbe ID) mit demselben Forma
 
 ## Reihenfolge
 
-Sortiert wird nach Relevanz, Hinzugefügt, Geändert oder Alphabet, überall gleich (`src/model/factOrder.ts`). Relevant ist, was bald ansteht, was dasselbe Thema hat wie etwas, das bald ansteht, wer bei nahen Terminen dabei ist, Wünsche vor einem Geburtstag und mit wem man viel zu tun hat. Seiten zeigen die ersten fünf.
+Sortiert wird nach Relevanz, Hinzugefügt, Geändert oder Alphabet, überall gleich (`src/model/factOrder.ts`). Relevant ist dasselbe wie überall ([Aufbau](structure.md#relevanz)). Nur Fakten haben dazu: Nennt einer zwei, die sich bald treffen, oder einen Wunsch vor einem Geburtstag, steht er weiter oben. Seiten zeigen die ersten fünf.
 
 ## Dinge und Themen
 
