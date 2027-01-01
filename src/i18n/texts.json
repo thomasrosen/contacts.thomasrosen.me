@@ -11301,13 +11301,13 @@
       "fr-FR": "Jour {number}",
       "it-IT": "Giorno {number}"
     },
-    "eventPage.host": {
-      "de-DE": "{name} (Veranstalter)",
-      "en-GB": "{name} (Host)",
-      "cs-CZ": "{name} (pořádá)",
-      "es-ES": "{name} (organiza)",
-      "fr-FR": "{name} (organise)",
-      "it-IT": "{name} (organizza)"
+    "eventPage.guest": {
+      "de-DE": "Dabei",
+      "en-GB": "Attendee",
+      "cs-CZ": "Účast",
+      "es-ES": "Asistente",
+      "fr-FR": "Participant·e",
+      "it-IT": "Partecipante"
     },
     "eventPage.note-add": {
       "de-DE": "Notiz hinzufügen",
