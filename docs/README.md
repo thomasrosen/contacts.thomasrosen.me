@@ -33,6 +33,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Orte](basics/places.de-DE.md): Was ein Ort ist, wie aus Adressen Orte werden, dazu ihre Kategorien und ihr Standort.
 - [Personen und Organisationen](basics/people.de-DE.md): Welche Felder es gibt und wie man richtig ändert, was nicht mehr stimmt.
 - [Quellen](basics/sources.de-DE.md): Woher eine Angabe stammt und wie man das festhält.
+- [Seiten am Handy](basics/phone-pages.de-DE.md): Wie sich geöffnete Seiten am Handy hochziehen, halb öffnen und wegwischen lassen.
 - [Stammbaum und Verwandtschaft](basics/family.de-DE.md): Wie Stammbäume entstehen und woher die App weiß, wer wie verwandt ist.
 - [Tasks](basics/tasks.de-DE.md): Tasks mit Datum, Kategorien, Unter-Tasks und Terminen, als Liste oder in Spalten.
 - [Termine und Kalender](basics/events.de-DE.md): Termine, Subtermine, besondere Tage und Feiertage im Kalender.

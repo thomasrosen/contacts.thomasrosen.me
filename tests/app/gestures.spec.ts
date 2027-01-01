@@ -147,3 +147,46 @@ for (const view of ['tree', 'orgs'] as const)
       expect(after.k).toBe(before.k)
     })
   })
+
+/** What opens over a view on a phone (EditorSheet in src/App.tsx). */
+test('Handy: Die Seite rastet ganz oben, knapp halb und beim Titel ein, und ganz nach unten ist sie zu', async ({ page, isMobile }) => {
+  test.skip(!isMobile)
+  const { id, name } = await newFamily()
+  await openApp(page, id, { view: 'graph', open: { kind: 'things', ids: [id] } })
+  const sheet = page.locator('[data-slot=drawer-popup]'), height = page.viewportSize()!.height
+  await expect(sheet.getByText(name).first()).toBeVisible()
+  const top = () => sheet.evaluate((el) => Math.round(el.getBoundingClientRect().top))
+  /** how much of the screen it takes up, in percent, once it stands still */
+  const stands = async (percent: number) => expect.poll(async () => Math.abs(100 * (1 - (await top()) / height) - percent)).toBeLessThan(1)
+  const cdp = await page.context().newCDPSession(page)
+  /** A finger goes from `y` by `dy` in `ms`; the times are said, as this machine may be slow. Slowly, it rests before it lets go. */
+  const swipe = async (y: number, dy: number, ms: number) => {
+    const start = Date.now() / 1000
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', after: number, at?: number) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: start + after / 1000, touchPoints: at === undefined ? [] : [{ x: 200, y: at }] })
+    await send('touchStart', 0, y)
+    for (let i = 1; i <= 10; i++) await send('touchMove', (ms * i) / 10, y + (dy * i) / 10)
+    await send('touchEnd', ms > 300 ? ms + 300 : ms + 5)
+  }
+  const title = async () => (await top()) + 35
+  const low = Math.round((100 * 128) / height)
+  await stands(100)
+  // a flick goes to the next rest below the finger, from the top not past the middle
+  await swipe(await title(), 120, 80)
+  await stands(44)
+  // on what is in it: first the sheet comes up, then that scrolls
+  await swipe(height * 0.75, -300, 120)
+  await stands(100)
+  await swipe(height * 0.75, -60, 400)
+  await stands(100)
+  await swipe(await title(), height * 0.5, 500)
+  await stands(44)
+  await swipe(await title(), 100, 80)
+  await stands(low)
+  // slowly pulled all the way up at once
+  await swipe(await title(), -height * 0.75, 600)
+  await stands(100)
+  await swipe(await title(), height * 0.8, 600)
+  await stands(low)
+  await swipe(await title(), 60, 60)
+  await expect(sheet).toHaveCount(0)
+})

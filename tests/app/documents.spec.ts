@@ -234,7 +234,7 @@ test('Mit @ wird in einem Text jemand erwähnt, und auf dessen Seite steht der T
   // the person comes beside or over it, and says where they are mentioned
   await expect(page.getByRole('button', { name: 'Bearbeiten' }).filter({ visible: true })).toBeVisible()
   await expect(page.getByRole('button', { name: new RegExp(name) }).filter({ visible: true }).first()).toBeVisible()
-  await page.getByRole('button', { name: 'Schließen' }).filter({ visible: true }).last().click()
+  await page.getByRole('button', { name: /^Zurück zu/ }).click()
   await expect(chip).toBeVisible()
 })
 

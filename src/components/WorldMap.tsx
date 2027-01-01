@@ -32,7 +32,7 @@ import { targetOf, type LngLat } from '@/model/geoData'
 import { useAreaPhotos } from './AreaPage'
 import { LoadAllDialog } from './GeoDialogs'
 import { onMapCamera, onMapFit, onPlacing, takeMapCamera } from './mapCamera'
-import { openLife, selectionKey, useUi, type SheetLies } from '@/state/ui'
+import { openLife, selectionKey, SHEET_HALF, useUi, type SheetLies } from '@/state/ui'
 import { lifeTarget } from './lifeTarget'
 import { Controls, floatPill, toolbarRight } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
@@ -66,7 +66,7 @@ function spotPlace(doc: ReturnType<typeof useApp>['doc'], org: string, key: stri
 }
 
 /** Phone: how much of the map the sheet covers, in px. A whole one is on its way down. */
-const sheetHeight = () => (useUi.getState().sheetSnap === 'half' ? innerHeight / 2 : parseFloat(document.documentElement.style.getPropertyValue('--sheet-peek')) || 68)
+const sheetHeight = () => (useUi.getState().sheetSnap === 'half' ? innerHeight * SHEET_HALF : parseFloat(document.documentElement.style.getPropertyValue('--sheet-peek')) || 68)
 
 /** Unfolded maps lie under the ways, houses and names (a satellite picture lies over the ways). */
 const underLayer = (satellite: boolean) => (satellite ? 'region-border' : 'tunnel')

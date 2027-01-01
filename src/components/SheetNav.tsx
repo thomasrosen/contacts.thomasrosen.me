@@ -16,7 +16,7 @@ import { facetLabel } from '@/model/address'
 import { areaText } from '@/model/area'
 import { tokenLabel } from '@/model/filter'
 import { languageLabel } from '@/model/languages'
-import { isPicture, isVideo } from '@/model/media'
+import { isDocument, isPicture, isVideo } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
 import { displayName, getThing, kindOf, resolveWho } from '@/model/ops'
 import { placeInfo, placeTitle } from '@/model/places'
@@ -320,10 +320,16 @@ export function PageHeader({ page, className }: { page: Selection; className?: s
   )
 }
 
-/** Closes the panel; what is seen then is where the way back leads on from. */
-export const closeSheet = () => useUi.getState().navigate({ kind: 'none' })
+/** Closes the panel; what is seen then is where the way back leads on from. `swiped`: it was pulled off the screen of a phone, so nothing may stay in it. */
+export function closeSheet(swiped = false) {
+  const { navigate, set } = useUi.getState()
+  navigate({ kind: 'none' })
+  // what is known about a file stands in the sheet too
+  const { openPhoto, history } = useUi.getState(), m = openPhoto ? mediaOf(openPhoto) : undefined
+  if (swiped && m && isDocument(m)) set({ history: history.filter((s) => s.kind !== 'photo') })
+}
 
-/** Top of the panel: close, the title of what is open, big and edit (right). Sized like the list's header. Phone: pulled all the way up, the way back floats at the left of it. */
+/** Top of the panel: close, the title of what is open, big and edit (right). Sized like the list's header. Phone: pulled all the way up, the way back floats at the left of it; it is swiped away. */
 export function SheetHeader({ className }: { className?: string }) {
   const { doc, selection, history, compact, sheetSnap } = useApp()
   const { goBack, open } = useUi.getState()
@@ -334,7 +340,7 @@ export function SheetHeader({ className }: { className?: string }) {
   // an event in the panel is always open for editing
   const editable = !!one && (selection.kind === 'things' || mirrors) && !getThing(doc, one)?.get('deletedAt')
   const close = (
-    <GlassButton className={roundButton} title={tr('sheetNav.close-esc')} aria-label={tr('common.close')} onClick={closeSheet}>
+    <GlassButton className={roundButton} title={tr('sheetNav.close-esc')} aria-label={tr('common.close')} onClick={() => closeSheet()}>
       <X className="size-5" />
     </GlassButton>
   )
@@ -360,7 +366,8 @@ export function SheetHeader({ className }: { className?: string }) {
             <Expand className="size-4.5" />
           </GlassButton>
         )}
-        {compact && close}
+        {/* a swipe does it; this is for keyboards and screen readers */}
+        {compact && <span className="sr-only focus-within:not-sr-only">{close}</span>}
       </span>
     </div>
   )
