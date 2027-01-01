@@ -15,6 +15,8 @@ import {
   displayName,
   kindOf,
   isPlaceLink,
+  isLive,
+  fixedAddresses,
   linksOf,
   propEnded,
   propsOf,
@@ -125,7 +127,7 @@ function listsOf(doc: Y.Doc, t: YThing) {
       const value = propValue(p).trim()
       if (key === 'adr') {
         const parts = partsOf(p)
-        if ((!hasParts(parts) && !value) || isPlaceLink(doc, p)) continue
+        if ((!hasParts(parts) && !value) || isPlaceLink(doc, p) || isLive(p)) continue
         out.adr.push({ value: adrValue(parts, value), label, parts, propId, prop: p })
       } else if (key === 'date' && !/^(\d{4}|-)-\d{2}-\d{2}$/.test(value)) continue // the iPhone only knows full dates or day + month
       else if (key === 'social' && value) {
@@ -148,7 +150,7 @@ export function modelOf(doc: Y.Doc, id: string, t: YThing): CardModel {
     m.nickname = val(t, 'nickname').trim()
   } else m.org = val(t, 'name').trim()
 
-  const all = listsOf(doc, t), addresses = propsOf(t, 'adr').map(([, p]) => p)
+  const all = listsOf(doc, t), addresses = fixedAddresses(t).map(([, p]) => p)
   const sent = new Set(kind === 'person' ? Object.values(homeAndWork(doc, all.adr.map((e) => e.prop))) : addresses.filter((p) => !propEnded(p)))
   const old: Record<OldKey, [string, YProp][]> = { tel: [], email: [], url: [], social: [] }
   for (const key of LIST_KEYS)

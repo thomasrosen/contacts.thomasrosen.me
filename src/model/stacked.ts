@@ -10,7 +10,7 @@ import { pileThings } from './pileThings'
 import { placeOf } from './geoPeople'
 import type { Piles, PilesOf, Stacks } from './mediaFar'
 import { mediaOf, useLibraryChanges } from './mediaStore'
-import { liveThings, memoDoc, propsOf } from './ops'
+import { fixedAddresses, liveThings, memoDoc } from './ops'
 import { setPiles, setTowns } from './pileNames'
 import { findPile, flat, scopeKey, scopeOf, type Pile, type Scope } from './piles'
 import { frontLabels } from './places'
@@ -143,7 +143,7 @@ setPiles((id) => findPile(usePiled.getState()[scopeKey(scopeOf(id))]?.items ?? [
 setTowns((doc) =>
   memoDoc(doc, 'pileTowns', { keys: ['adr'] }, () => {
     const out = new Map<string, [number, number]>()
-    for (const [, t] of liveThings(doc)) for (const [, p] of propsOf(t, 'adr')) {
+    for (const [, t] of liveThings(doc)) for (const [, p] of fixedAddresses(t)) {
       const { locality, region, country } = partsOf(p), at = locality && !out.has(locality) ? placeOf({ locality, region, country }) : null
       if (at && at.entry.kind !== 'country' && at.entry.kind !== 'region') out.set(locality!, at.entry.center)
     }

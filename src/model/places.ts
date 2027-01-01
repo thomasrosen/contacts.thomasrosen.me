@@ -5,7 +5,7 @@ import { addressLines, addressText, approxKey, hasParts, linesToText, norm, part
 import { targetOf } from './geoData'
 import { guideNamed, type GuideKind } from './guide'
 import { newProp, newThing, setProps } from './migrate'
-import { addProp, addressTypeOf, collator, createThing, displayName, endedBy, getThing, isPassing, kindOf, liveThings, memoDoc, propsOf, propValue, resolveWho, setProp, setVal, softDeleteThing, val, type AddressType } from './ops'
+import { addProp, addressTypeOf, collator, createThing, displayName, endedBy, fixedAddresses, getThing, isPassing, kindOf, liveThings, memoDoc, propsOf, propValue, resolveWho, setProp, setVal, softDeleteThing, val, type AddressType } from './ops'
 import { categoryMark, readMark } from './mark'
 import { comparePeriods, formatPeriod, parseApprox, periodSortKey } from './period'
 import { cutTo, isLevel, partTitle } from './placeLevels'
@@ -97,6 +97,8 @@ const DEFAULT_ADDRESS_LABELS: [string, string, string, AddressType][] = [
   ['want', '⭐️', 'Want to go', 'wish'],
   ['died', '🕊️', 'Died', 'origin'],
 ]
+/** What the app calls the addresses it writes down by itself (live.ts). Not among the others: new ones come last. */
+export const LIVE_LABEL = 'address-label-live'
 
 /** What the app finds on photos and in files by itself (mediaLabels.ts), and the colours (photoColors.ts). */
 const DEFAULT_MEDIA_LABELS: [string, string, string, LabelFor[]][] = [
@@ -141,6 +143,7 @@ const DEFAULTS: { id: string; kind: string; emoji: string; label: string; type?:
   ...DEFAULT_ORG_CATEGORIES.map(([id, emoji, label]) => ({ id: `org-category-${id}`, kind: KIND.orgCategory, emoji, label })),
   ...DEFAULT_ADDRESS_LABELS.map(([id, emoji, label, type]) => ({ id: `address-label-${id}`, kind: KIND.addressLabel, emoji, label, type })),
   ...DEFAULT_MEDIA_LABELS.map(([id, emoji, label, uses]) => ({ id: `org-category-${id}`, kind: KIND.orgCategory, emoji, label, uses })),
+  { id: LIVE_LABEL, kind: KIND.addressLabel, emoji: '📍', label: 'Live Location', type: 'live' },
 ]
 /** Somebody made one for recipes before this one came: a second one would only confuse. */
 const hasOwn = (doc: Y.Doc, id: string) => {
@@ -330,13 +333,14 @@ export const personLabels = (doc: Y.Doc): PersonLabel[] =>
   })
 
 /** The labels to choose from when somebody gets an address. */
-export const labelChoices = (doc: Y.Doc) => personLabels(doc).filter((l) => l.label).map(({ label, mark, type }) => ({ value: label, label: wordText(doc, label), mark, type }))
+export const labelChoices = (doc: Y.Doc) => personLabels(doc).filter((l) => l.label && l.type !== 'live').map(({ label, mark, type }) => ({ value: label, label: wordText(doc, label), mark, type }))
 
 /** Changes a label of addresses (its mark, its type); it gets its thing when it has none yet. */
 export function setPersonLabel(doc: Y.Doc, user: string, l: PersonLabel, change: (t: YThing) => void) {
   doc.transact(() => change(getThing(doc, l.id ?? createAddressLabel(doc, user, l.label))!))
 }
-export const setPersonLabelType = (doc: Y.Doc, user: string, l: PersonLabel, type: string) => setPersonLabel(doc, user, l, (t) => setVal(doc, user, t, 'addressType', type))
+/** That of live locations stays what it is: with another type somebody would live everywhere they were. */
+export const setPersonLabelType = (doc: Y.Doc, user: string, l: PersonLabel, type: string) => l.type !== 'live' && setPersonLabel(doc, user, l, (t) => setVal(doc, user, t, 'addressType', type))
 
 /** Rename a label at every address; one that exists already takes it in. */
 export function renamePersonLabel(doc: Y.Doc, user: string, l: PersonLabel, to: string) {
@@ -351,8 +355,9 @@ export function renamePersonLabel(doc: Y.Doc, user: string, l: PersonLabel, to: 
   })
 }
 
-/** Take a label away, also from the addresses that have it (they stay). */
+/** Take a label away, also from the addresses that have it (they stay). Not that of live locations: without it each would be a home. */
 export function deletePersonLabel(doc: Y.Doc, user: string, l: PersonLabel) {
+  if (l.type === 'live') return
   doc.transact(() => {
     for (const u of l.uses) setProp(doc, user, getThing(doc, u.thing)!, u.propId, 'label', '')
     if (l.id) softDeleteThing(doc, user, l.id)
@@ -511,7 +516,7 @@ const addressesByPlace = (doc: Y.Doc) =>
     const out = new Map<string, AddressEntry[]>()
     for (const kind of [KIND.person, KIND.org, KIND.event])
       for (const [id, t] of liveThings(doc, kind))
-        for (const [propId, prop] of propsOf(t, 'adr')) {
+        for (const [propId, prop] of fixedAddresses(t)) {
           const linked = linkedPlace(doc, prop), house = houseOf(whereIs(doc, prop).parts)
           if (linked) push(out, spotKey(linked.id), { id, t, propId, prop })
           if (house) push(out, house, { id, t, propId, prop })
@@ -550,7 +555,7 @@ export const addressesByOrg = (doc: Y.Doc) =>
     const out = new Map<string, AddressEntry[]>()
     for (const kind of [KIND.person, KIND.event])
       for (const [id, t] of liveThings(doc, kind))
-        for (const [propId, prop] of propsOf(t, 'adr')) {
+        for (const [propId, prop] of fixedAddresses(t)) {
           const org = orgOf(doc, prop)
           if (org) push(out, org, { id, t, propId, prop })
         }
@@ -615,7 +620,7 @@ export function settlePlace(doc: Y.Doc, user: string, id: string, { geo, parts =
 // ---------------------------------------------------------------- somebody's own list
 
 /** What a place can be to somebody who does not live or work there: they were there, would like to go. */
-export const passingLabels = (doc: Y.Doc) => personLabels(doc).filter((l) => l.label && isPassing(l.type))
+export const passingLabels = (doc: Y.Doc) => personLabels(doc).filter((l) => l.label && isPassing(l.type) && l.type !== 'live')
 
 /** Puts a place or an organisation (linkTo, linkToOrg) among somebody's addresses, with a label. */
 export function addAddress(doc: Y.Doc, user: string, who: string, { value, ...extra }: Record<string, string>, label?: string) {

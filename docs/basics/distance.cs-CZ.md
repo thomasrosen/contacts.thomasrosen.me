@@ -13,7 +13,7 @@ Každé město je nadpis. Když město není známé, je to země, a úplně dol
 
 ## Řadit podle vzdálenosti
 
-Myslí se vzdálenost od tebe, tam kde právě jsi. Zařízení se proto zeptá, jestli aplikace smí vidět tvoji polohu. Než se najde, nebo když řekneš ne, je seřazeno podle jména. Pro seznam zůstává tvoje poloha v zařízení. Když jdeš dál, seznam se seřadí znovu.
+Myslí se vzdálenost od tebe, tam kde právě jsi. Zařízení se proto zeptá, jestli aplikace smí vidět tvoji polohu. Než se najde, nebo když řekneš ne, je seřazeno podle jména. Pro seznam zůstává tvoje poloha v zařízení. Uloží se, jen když zapneš [živou polohu](help:live-location). Když jdeš dál, seznam se seřadí znovu.
 
 ## Odkud aplikace ví, kde co je
 

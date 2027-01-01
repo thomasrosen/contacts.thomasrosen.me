@@ -9,7 +9,7 @@ import { geoEntries } from './geoCache'
 import { distance, entryFeatures, inRing, type LngLat } from './geoData'
 import { addressSpot, placeOf, placeSpot } from './geoPeople'
 import { homeAndWork, townAt } from './life'
-import { currentAddress, getThing, isDeleted, kindOf, linkEnded, linksOf, propsOf, resolveWho } from './ops'
+import { currentAddress, fixedAddresses, getThing, isDeleted, kindOf, linkEnded, linksOf, resolveWho } from './ops'
 import { knownTown } from './pileNames'
 import { addressesAt, orgAddress, parseGeo, placeInfo, whereIs } from './places'
 import { files } from './relevance'
@@ -94,7 +94,7 @@ export function whereabouts(doc: Y.Doc, { here, spots }: { here?: LngLat; spots?
       return at && { title: titleOf(at), at }
     }
     const kind = kindOf(t)
-    if (kind === KIND.person) return atAddress(homeAndWork(doc, propsOf(t, 'adr').map(([, p]) => p)).home ?? currentAddress(t))
+    if (kind === KIND.person) return atAddress(homeAndWork(doc, fixedAddresses(t).map(([, p]) => p)).home ?? currentAddress(t))
     if (kind === KIND.org) return atAddress(orgAddress(t))
     if (kind === KIND.event) return atAddress(eventAddress(doc, eventOf(id, t)))
     if (kind === KIND.place) {

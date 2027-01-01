@@ -40,7 +40,7 @@ export function parseBirthday(v: string): { y?: number; m: number; d: number } |
 const weekdayOf = (y: number, m: number, d: number) => (new Date(y, m - 1, d).getDay() + 6) % 7
 
 /** Addresses that are not a home (work, only visited, a wish) do not count as a place someone lived. */
-const notHome = (doc: Y.Doc, p: YProp) => ['work', 'visit', 'wish'].includes(addressTypeOf(doc, p.get('label')))
+const notHome = (doc: Y.Doc, p: YProp) => ['work', 'visit', 'wish', 'live'].includes(addressTypeOf(doc, p.get('label')))
 
 function sortBuckets<T extends Bucket>(m: Map<string, T>) {
   return [...m.values()].sort((a, b) => b.ids.length - a.ids.length || collator.compare(a.label, b.label))

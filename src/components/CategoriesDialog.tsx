@@ -45,11 +45,13 @@ const ADDRESSES: { value: AddressType; label: string; hint?: string }[] = [
   { value: 'visit', label: tr('placeCategories.visit'), hint: tr('placeCategories.visit-hint') },
   { value: 'wish', label: tr('placeCategories.wish'), hint: tr('placeCategories.wish-hint') },
 ]
+/** Only the app itself gives this one (live.ts): it can not be chosen, changed or deleted. */
+const LIVE = { value: 'live', label: tr('common.live-location') }
 const nameOf = (options: { value: string; label: string }[], value?: string) => options.find((o) => o.value === value)?.label
 const usesText = (n: number) => tr('placeCategories.n-uses', { n })
 
 /** One category: a header line, opened one at a time to edit. `ask`: asked before deleting; empty: deleted right away. */
-function CategoryTile({ id, mark, title, summary, usage, ask, open, onToggle, onDelete, children }: { /** its thing, where it has one: that lies in areas */ id?: string; mark: ReactNode; title: string; summary: string; usage: string; ask: string; open: boolean; onToggle: () => void; onDelete: () => void; children: ReactNode }) {
+function CategoryTile({ id, mark, title, summary, usage, ask, open, onToggle, onDelete, children }: { /** its thing, where it has one: that lies in areas */ id?: string; mark: ReactNode; title: string; summary: string; usage: string; ask: string; open: boolean; onToggle: () => void; /** none: it has to stay */ onDelete?: () => void; children: ReactNode }) {
   const [asking, setAsking] = useState(false), { doc } = useApp()
   return (
     <div className={cardClass}>
@@ -64,9 +66,11 @@ function CategoryTile({ id, mark, title, summary, usage, ask, open, onToggle, on
           <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition', open && 'rotate-180')} />
         </button>
         {id && <ThingAreas thing={getThing(doc, id)} about={tr('areas.title')} className="mx-0.5" />}
-        <Button variant="ghost" size="icon-sm" title={tr('common.category-delete')} onClick={() => (ask ? setAsking(true) : onDelete())}>
-          <Trash />
-        </Button>
+        {onDelete && (
+          <Button variant="ghost" size="icon-sm" title={tr('common.category-delete')} onClick={() => (ask ? setAsking(true) : onDelete())}>
+            <Trash />
+          </Button>
+        )}
       </div>
       {asking && (
         <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-red-500/5 px-3 py-2">
@@ -174,10 +178,10 @@ function AddressTile({ l, fresh, onKey, ...tile }: TileProps & { l: PersonLabel;
       id={l.id}
       mark={<Mark mark={l.mark} />}
       title={title}
-      summary={join(FOR.address, nameOf(ADDRESSES, l.type))}
+      summary={join(FOR.address, nameOf([...ADDRESSES, LIVE], l.type))}
       usage={usage}
       ask={used ? tr('placeCategories.delete-address-label', { label: title, n: usage }) : ''}
-      onDelete={() => deletePersonLabel(doc, user, l)}
+      onDelete={l.type === 'live' ? undefined : () => deletePersonLabel(doc, user, l)}
     >
       <NameRows
         name={l.label}
@@ -190,9 +194,11 @@ function AddressTile({ l, fresh, onKey, ...tile }: TileProps & { l: PersonLabel;
         fresh={fresh}
         taken={(name) => labelKey(name) !== l.key && personLabels(doc).some((x) => x.key === labelKey(name))}
       />
-      <FormRow label={tr('category.kind')}>
-        <PickOne label={tr('category.kind')} value={l.type} options={ADDRESSES} onChange={(t) => setPersonLabelType(doc, user, l, t || 'none')} />
-      </FormRow>
+      {l.type !== 'live' && (
+        <FormRow label={tr('category.kind')}>
+          <PickOne label={tr('category.kind')} value={l.type} options={ADDRESSES} onChange={(t) => setPersonLabelType(doc, user, l, t || 'none')} />
+        </FormRow>
+      )}
     </CategoryTile>
   )
 }

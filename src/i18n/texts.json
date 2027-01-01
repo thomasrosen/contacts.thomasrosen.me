@@ -6255,6 +6255,14 @@
       "fr-FR": "Liste",
       "it-IT": "Elenco"
     },
+    "common.live-location": {
+      "de-DE": "Live-Standort",
+      "en-GB": "Live Location",
+      "cs-CZ": "Živá poloha",
+      "es-ES": "Ubicación en tiempo real",
+      "fr-FR": "Position en direct",
+      "it-IT": "Posizione in tempo reale"
+    },
     "common.load": {
       "de-DE": "Laden",
       "en-GB": "Load",
@@ -22749,6 +22757,14 @@
       "es-ES": "JSON (legible)",
       "fr-FR": "JSON (lisible)",
       "it-IT": "JSON (leggibile)"
+    },
+    "settings.live-location-hint": {
+      "de-DE": "Merkt sich, wo du bist",
+      "en-GB": "Remembers where you are",
+      "cs-CZ": "Pamatuje si, kde jsi",
+      "es-ES": "Recuerda dónde estás",
+      "fr-FR": "Retient où tu es",
+      "it-IT": "Ricorda dove sei"
     },
     "settings.n-files-stuck": {
       "de-DE": {

@@ -1,6 +1,6 @@
 # Orte und Karte
 
-Für Benutzer: [Orte](../basics/places.de-DE.md), [Auf der Karte](../basics/map.de-DE.md), [Lebenslauf und Listen](../basics/life-story.de-DE.md), [Bilder von Karten](../files/map-sheets.de-DE.md), [Importieren und Exportieren](../connect/import-export.de-DE.md).
+Für Benutzer: [Orte](../basics/places.de-DE.md), [Auf der Karte](../basics/map.de-DE.md), [Lebenslauf und Listen](../basics/life-story.de-DE.md), [Live-Standort](../basics/live-location.de-DE.md), [Bilder von Karten](../files/map-sheets.de-DE.md), [Importieren und Exportieren](../connect/import-export.de-DE.md).
 
 ## Orte
 
@@ -28,6 +28,16 @@ Ein Ort ist ein Teil einer Adresse oder ein Punkt auf der Karte (`src/model/plac
 - Was eine Adresse für eine Person ist („Lived“, „Born“, „Visited“, „Want to go“), sagt ihr Label, und dessen Art, was es bedeutet: Besuchte und gewünschte Orte zählen nicht als Wohnort, gewünschte stehen nicht bei den Personen auf der Karte
 - „Person hinzufügen“ an einem Ort fragt nach dem Label und trägt die Adresse bei der Person ein. An einer Organisation oder Person entsteht dagegen immer eine Verbindung
 - Am Kontakt stehen nur Wohnort und Arbeit von heute, Geburt und Tod (`LifeGroup` in `src/components/LifePage.tsx`). Alles Weitere sind Listen (`src/model/life.ts`): der Lebenslauf und je anderem Label eine eigene. Eine offene Liste ist ein Schritt im Panel (`life`), solange zeigt die Karte nur ihre Orte
+
+## Live-Standort
+
+Wo ein Gerät war, trägt die App selbst als `adr` bei der eigenen Person ein (`src/model/live.ts`), mit dem Label „Live Location“ (Art `live`, fest mitgeliefert: Löschen und Ändern der Art geht nicht, sonst wäre jeder Eintrag ein Wohnort).
+
+- `src/hooks/useLiveLocation.ts` fragt den Standort einzeln ab (beim Öffnen und alle fünf Minuten), nicht dauernd wie die Karte (`whereAmI.ts`). Jedes Gerät vergleicht mit seiner eigenen letzten Stelle, sonst würden sich ein Computer zu Hause und ein Handy unterwegs abwechseln. Der Schalter steht nur auf dem Gerät
+- Der Eintrag hat Adresse und genaue Stelle (`geo`), legt also keinen Ort an. Ohne Netz ist die Stelle auch sein Name
+- Wer Adressen für irgendetwas außer der Seite der Person durchgeht, nimmt `fixedAddresses` statt `propsOf(t, 'adr')`: Dort fehlen sie
+- Er kommt nur in den eigenen Bereich (`ownArea`), geht nicht mit, wenn die Person in einen Bereich gelegt wird (`addThingToArea`), und zählt nicht, wenn Neues seine Bereiche sucht (`areasForNew`)
+- Die Person gilt dadurch nicht als geändert (`addPropRaw` ohne `stamp`): Das sähen sonst alle, die sie haben
 
 ## Orte importieren
 

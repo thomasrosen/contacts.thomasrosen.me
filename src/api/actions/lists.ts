@@ -98,6 +98,7 @@ function set(c: Context, x: string, of: List, i: Settings) {
   }
   else if (of === 'address-label') {
     const label = personLabels(doc).find((l) => l.id === x)!
+    if (label.type === 'live' && i.type !== undefined) throw bad('The label of live locations keeps its type')
     setLook(c, t, i)
     if (i.type !== undefined) setPersonLabelType(doc, user, label, i.type)
   } else if (of === 'generation') {

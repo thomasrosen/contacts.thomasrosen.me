@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.43.0
+  summary:
+    de-DE: "Die App kann sich auf deiner eigenen Seite merken, wo du bist. Das ist aus, bis du es in den Einstellungen einschaltest."
+    en-GB: "The app can keep track of where you are on your own page. This is off until you switch it on in the settings."
+    cs-CZ: "Aplikace si může na tvojí vlastní stránce pamatovat, kde jsi. Je to vypnuté, dokud to v nastavení nezapneš."
+    es-ES: "La app puede recordar en tu propia página dónde estás. Está desactivado hasta que lo actives en los ajustes."
+    fr-FR: "L’app peut noter sur ta propre page où tu es. C’est désactivé tant que tu ne l’actives pas dans les réglages."
+    it-IT: "L’app può ricordare sulla tua pagina dove sei. È disattivato finché non lo attivi nelle impostazioni."
+  changes:
+    - area: security
+      text:
+        de-DE: "Live-Standorte stehen nur in deinem eigenen Bereich und kommen nie in andere mit. Sehen können sie außer dir nur Super-Admins und wen du in deinen Bereich lässt."
+        en-GB: "Live locations stand only in your own area and never go along into others. Besides you, only super admins and those you let into your area can see them."
+        cs-CZ: "Živé polohy jsou jen ve tvé vlastní oblasti a do jiných se nikdy nepřenášejí. Kromě tebe je vidí jen superadmini a ti, které do své oblasti pustíš."
+        es-ES: "Las ubicaciones en tiempo real están solo en tu propia área y nunca pasan a otras. Además de ti, solo las ven los superadministradores y a quien dejes entrar en tu área."
+        fr-FR: "Les positions en direct sont seulement dans ton propre espace et ne vont jamais dans d’autres. À part toi, seuls les super-admins et ceux que tu laisses entrer dans ton espace les voient."
+        it-IT: "Le posizioni in tempo reale stanno solo nella tua area e non passano mai in altre. Oltre a te le vedono solo i super admin e chi fai entrare nella tua area."
+    - area: contacts
+      text:
+        de-DE: "Ist die App offen, kommt nach jeder größeren Strecke (ab 200 Metern) eine Adresse „Live Location“ dazu."
+        en-GB: "While the app is open, an address “Live Location” is added after every larger move (200 metres or more)."
+        cs-CZ: "Když je aplikace otevřená, po každém větším přesunu (od 200 metrů) přibude adresa „Live Location“."
+        es-ES: "Con la app abierta se añade una dirección “Live Location” tras cada desplazamiento mayor (desde 200 metros)."
+        fr-FR: "Quand l’app est ouverte, une adresse « Live Location » s’ajoute après chaque grand déplacement (à partir de 200 mètres)."
+        it-IT: "Con l’app aperta, dopo ogni spostamento più grande (da 200 metri) si aggiunge un indirizzo “Live Location”."
+    - area: contacts
+      text:
+        de-DE: "Auf der Seite stehen alle zusammen in einer Zeile. Ein Klick zeigt die Liste neben der Karte."
+        en-GB: "On the page they all stand together in one line. A click shows the list next to the map."
+        cs-CZ: "Na stránce jsou všechny pohromadě v jednom řádku. Kliknutí ukáže seznam vedle mapy."
+        es-ES: "En la página están todas juntas en una línea. Un clic muestra la lista junto al mapa."
+        fr-FR: "Sur la page, elles tiennent toutes sur une ligne. Un clic affiche la liste à côté de la carte."
+        it-IT: "Sulla pagina stanno tutte insieme in una riga. Un clic mostra l’elenco accanto alla mappa."
+
 - version: 2.42.0
   summary:
     de-DE: "Listen lassen sich nach Stadt gruppieren und nach Entfernung zu dir sortieren. Den Knopf „Orte“ auf der Karte gibt es dafür nicht mehr."

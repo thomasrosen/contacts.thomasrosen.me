@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 import { hasParts, type AddressParts, type AdrFacet } from './address'
-import { collator, createThing, getThing, kindOf, liveThings, memoDoc, propsOf } from './ops'
+import { collator, createThing, fixedAddresses, getThing, kindOf, liveThings, memoDoc } from './ops'
 import { above, chainOf, liesIn, partAt, partTitle, type Part } from './placeLevels'
 import { createPlace, houseOf, livePlaces, PLACE_KEYS, placeInfo, placesAt, placeTitle, whereIs, type AddressEntry, type PlaceInfo } from './places'
 import { KIND } from './schema'
@@ -74,7 +74,7 @@ export const knownParts = (doc: Y.Doc) =>
     }
     for (const kind of [KIND.person, KIND.org, KIND.event])
       for (const [, t] of liveThings(doc, kind))
-        for (const [, prop] of propsOf(t, 'adr')) {
+        for (const [, prop] of fixedAddresses(t)) {
           const { parts } = whereIs(doc, prop)
           if (hasParts(parts)) take(parts, 1)
         }
@@ -117,7 +117,7 @@ export function addressesIn(doc: Y.Doc, p: Part): AddressEntry[] {
   const out: AddressEntry[] = []
   for (const kind of [KIND.person, KIND.org, KIND.event])
     for (const [id, t] of liveThings(doc, kind))
-      for (const [propId, prop] of propsOf(t, 'adr')) if (liesIn(whereIs(doc, prop).parts, p)) out.push({ id, t, propId, prop })
+      for (const [propId, prop] of fixedAddresses(t)) if (liesIn(whereIs(doc, prop).parts, p)) out.push({ id, t, propId, prop })
   return out
 }
 

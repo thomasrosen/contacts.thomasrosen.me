@@ -244,3 +244,9 @@ export function totalSpan(periods: { start: string; end: string }[]) {
   const months = durationMonths(first, last)
   return months !== null ? formatDuration(months) : ''
 }
+
+/** The day it is there and then where this device is: "2027-01-01". */
+export function localDay(at: number): string {
+  const d = new Date(at), two = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
+}
