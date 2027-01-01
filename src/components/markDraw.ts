@@ -1,4 +1,5 @@
 import { readMark } from '@/model/mark'
+import { shadesOf } from '@/model/sign'
 import { symbolPath } from './symbols'
 
 /* What a category is shown with (model/mark.ts), for everything that is no React: map, graph, words in a text. */
@@ -63,6 +64,18 @@ export function drawMark(c: CanvasRenderingContext2D | OffscreenCanvasRenderingC
     c.fillText(emoji, x, y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2)
   }
   c.restore()
+}
+
+const places = new Map<string, string>()
+/** The round sign of a place (model/sign.ts) as a picture for a style sheet, so small that only its symbol is on it: a pin where it has none. */
+export function placeUrl(mark: string, dark: boolean) {
+  const key = `${mark}|${dark}`, known = places.get(key)
+  if (known) return known
+  const { icon, emoji } = readMark(mark), { top, bottom, ink } = shadesOf(mark, dark)
+  const inside = emoji ? `<text x='50' y='52' text-anchor='middle' dominant-baseline='central' font-size='56'>${emoji}</text>` : `<svg x='15' y='15' width='70' height='70' viewBox='0 -960 960 960'><path fill='${ink}' d='${(icon && symbolPath(icon)) || symbolPath('location_on')}'/></svg>`
+  const url = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><linearGradient id='g' x2='0' y2='1'><stop stop-color='${top}'/><stop offset='1' stop-color='${bottom}'/></linearGradient><circle cx='50' cy='50' r='50' fill='url(#g)'/>${inside}</svg>`)}")`
+  places.set(key, url)
+  return url
 }
 
 /** As a picture for a style sheet; '' where it is an emoji, which is text. */

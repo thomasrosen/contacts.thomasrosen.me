@@ -29,6 +29,7 @@ Pozná osoby, organizace, místa, události, věci, jiné soubory, telefony, e-m
 
 - ID je úplně dole na každé stránce s tlačítkem ke zkopírování
 - `|`, `}`, `,` a `\` dostanou před sebe `\`, patří-li ke slovům nebo k ID
+- Před slovy je malý obrázek osoby nebo organizace, u místa jeho kulatý symbol. Věc žádný nemá
 - Místa, která jsou jen v adresách, se v textu píšou takto: `@{adr:locality\|DE\|Köln}`
 - Otevře-li se soubor jinde, znaky v něm zůstanou a platí i potom
 

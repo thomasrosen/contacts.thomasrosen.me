@@ -8,7 +8,7 @@ see: areas, area-files, area-graph, area-links, ai
 
 Alles liegt in [Bereichen](help:areas). Hier geht es um den einzelnen Eintrag.
 
-Neben jedem Eintrag und neben dem Namen steht ein kleines Quadrat in der Farbe seines Bereichs. Bei mehreren Bereichen liegen mehrere übereinander. Ein Tipp darauf öffnet die Auswahl: Ankreuzen legt den Eintrag auch in diesen Bereich, den Haken wegnehmen nimmt ihn dort heraus. Das Quadrat neben dem Namen gilt für alles, was dazu eingetragen ist. Es steht auch an Terminen, Orten, Fakten, Verbindungen und Kategorien. In der Auswahl zeigt ein Symbol, was du im Bereich darfst: lesen, bearbeiten oder moderieren. Wo du nur liest, ist er grau.
+Neben jedem Eintrag und neben dem Namen steht ein kleines Quadrat in der Farbe seines Bereichs, bei mehreren liegen sie übereinander. Ein Tipp darauf öffnet die Auswahl: Ankreuzen legt den Eintrag auch in diesen Bereich, Abwählen nimmt ihn heraus. Das Quadrat neben dem Namen gilt für alles, was dazu eingetragen ist. Es steht auch an Terminen, Orten, Fakten, Verbindungen und Kategorien, in Listen nur als Anzeige. In der Auswahl zeigt ein Symbol, was du im Bereich darfst: lesen (dann ist er grau), bearbeiten oder moderieren.
 
 - Ein Eintrag liegt immer in mindestens einem Bereich. Zum Umziehen kreuzt du erst den neuen an und wählst dann den alten ab. Ganz weg ist er nur, wenn du ihn löschst.
 - Was zu jemandem nur in dem Bereich eingetragen ist, aus dem du die Person nimmst, bleibt dort. Statt des Hakens steht dann ein Strich.

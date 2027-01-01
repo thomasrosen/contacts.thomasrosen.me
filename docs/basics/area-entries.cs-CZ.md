@@ -8,7 +8,7 @@ see: areas, area-files, area-graph, area-links, ai
 
 Všechno leží v [oblastech](help:areas). Tady jde o jednotlivý záznam.
 
-U každého záznamu a u jména je malý čtvereček v barvě jeho oblasti. Při více oblastech leží několik přes sebe. Klepnutí na něj otevře výběr: zaškrtnutí vloží záznam i do této oblasti, zrušení zaškrtnutí ho z ní vyjme. Čtvereček u jména platí pro vše, co je k tomu zapsáno. Je i u událostí, míst, faktů, vazeb a kategorií. Ve výběru symbol ukazuje, co v oblasti smíš: číst, upravovat nebo moderovat. Kde jen čteš, je šedá.
+U každého záznamu a u jména je malý čtvereček v barvě jeho oblasti. Při více oblastech leží několik přes sebe. Klepnutí na něj otevře výběr: zaškrtnutí vloží záznam i do této oblasti, zrušení zaškrtnutí ho z ní vyjme. Čtvereček u jména platí pro vše, co je k tomu zapsáno. Je i u událostí, míst, faktů, vazeb a kategorií. V seznamech jen informuje. Ve výběru symbol ukazuje, co v oblasti smíš: číst, upravovat nebo moderovat. Kde jen čteš, je šedá.
 
 - Záznam leží vždy aspoň v jedné oblasti. Pro přesun nejdřív zaškrtni novou a pak zruš starou. Úplně pryč je, až když ho smažeš.
 - Co je k osobě zapsané jen v oblasti, ze které ji vyjmeš, tam zůstane. Místo zaškrtnutí je tam pak čárka.

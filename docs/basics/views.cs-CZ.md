@@ -24,7 +24,7 @@ Kliknutí otevře věc vedle vpravo. Na telefonu se vše otevře jako [stránka]
 - [Hledání](help:search) zužuje všechna stejně a zůstane i po změně zobrazení. Když najde jen to, co zobrazení právě neukazuje, je tam „Zobrazit vše“
 - Skoro každé zobrazení má tlačítko „Možnosti zobrazení“ se dvěma vrstvami: co je vidět, jak velké a v jakém pořadí. Číslo na něm říká, kolik je toho změněno, „Resetovat“ vrátí všechno zpět
 - „Zobrazit“ s okem přidá nebo skryje každý druh: i místa, události, [úkoly](help:tasks), fakta, věci a témata a jednotlivé typy souborů. Každé zobrazení si pamatuje své nastavení zvlášť, na zařízení
-- „Seznam“ nebo „Dlaždice“: v seznamu má vše jeden řádek, na širokých obrazovkách vedle něj i druh a datum. Jen fakta jsou tam celá
+- „Seznam“ nebo „Dlaždice“: seznam na širokých obrazovkách ukazuje i druh a datum. Z faktů, poznámek a textů jsou tam první čtyři řádky
 - V „Možnosti zobrazení“ také zvolíš, jak velké jsou dlaždice: čtyři velikosti, na telefonu jsou vedle sebe 4, 3, 2 nebo 1
 - „Seskupit podle“ určuje, jaké nadpisy tu jsou: nejdřív žádné, jinak druh, datum (po měsících) nebo kategorie. Co má víc kategorií, je pod každou z nich
 - „Řadit podle“ řadí podle důležitosti, jména, příjmení, druhu, data, změny nebo přidání, vzestupně nebo sestupně. Co je nahoře, vysvětluje [Důležitost](help:relevance). Podle jména skáčeš písmeny vpravo
