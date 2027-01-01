@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { Segmented } from './calendar/segmented'
 import { StepsButton } from './photo/Steps'
 import { AddItems } from './AddItems'
-import { EditPageButton, MainNav, STEPS_WIDTH } from './SheetNav'
+import { EditPageButton, StepsPlace, STEPS_WIDTH } from './SheetNav'
 import { MenuHelp } from './Help'
 
 /**
@@ -123,7 +123,7 @@ export function AppHeader() {
   return (
     // the view stands in the middle as long as there is room for it
     <div className="grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2">
-      <MainNav />
+      <StepsPlace level={0} />
       <ViewSwitch className="h-11 text-lg" />
       <AddMenu className="justify-self-end" />
     </div>
@@ -208,7 +208,7 @@ export function TopBar({ page }: { /** what is open over the view */ page: Selec
     >
       {/* the views stand in the middle as long as there is room for it; where back leads is only said in what they leave free */}
       <div className="grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-start gap-2">
-        <MainNav forward className="pointer-events-auto" />
+        <StepsPlace level={0} />
         <ViewTabs room={room} />
         <div ref={right} className="pointer-events-auto w-fit justify-self-end">
           <AddMenu className="h-12 w-auto pr-5 pl-3.5 @max-4xl/bar:w-12 @max-4xl/bar:px-0" label />

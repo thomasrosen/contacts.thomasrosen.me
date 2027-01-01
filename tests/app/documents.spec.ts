@@ -30,7 +30,7 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
   await expect(page.locator('[data-frame][data-now]')).toBeVisible()
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state)).toMatchObject({ mainView: 'contacts', openPhoto: photo })
   const viewer = page.locator('[data-photo-viewer]')
-  await viewer.getByRole('button', { name: 'Zurück zu Adressbuch' }).click()
+  await page.getByRole('button', { name: 'Zurück zu Adressbuch' }).click()
   await expect(viewer).toHaveCount(0)
   await expect(paper).toBeVisible()
   await page.getByRole('button', { name: `Vor zu ${name} Bild` }).click()
@@ -234,7 +234,7 @@ test('Mit @ wird in einem Text jemand erwähnt, und auf dessen Seite steht der T
   // the person comes beside or over it, and says where they are mentioned
   await expect(page.getByRole('button', { name: 'Bearbeiten' }).filter({ visible: true })).toBeVisible()
   await expect(page.getByRole('button', { name: new RegExp(name) }).filter({ visible: true }).first()).toBeVisible()
-  await page.getByRole('button', { name: /^(Schließen|Zurück zu)/ }).filter({ visible: true }).last().click()
+  await page.getByRole('button', { name: /^Zurück zu/ }).click()
   await expect(chip).toBeVisible()
 })
 

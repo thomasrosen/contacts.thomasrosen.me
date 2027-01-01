@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.28.0
+- version: 2.29.0
   summary:
     de-DE: "Adressbuch und Raster sind jetzt eine Ansicht: alles als Liste oder Kacheln, am Computer über den ganzen Bildschirm."
     en-GB: "Address Book and Grid are now one view: everything as a list or tiles, on a computer across the whole screen."
@@ -43,6 +43,58 @@
         es-ES: "También se puede ordenar por apellido."
         fr-FR: "On peut aussi trier par nom de famille."
         it-IT: "Si può ordinare anche per cognome."
+
+- version: 2.28.1
+  summary:
+    de-DE: "Was beim langen Drücken am alten Platz zurückbleibt, ist jetzt blasser."
+    en-GB: "What stays in its old place during a long press is now paler."
+    cs-CZ: "To, co při dlouhém podržení zůstane na původním místě, je teď bledší."
+    es-ES: "Lo que queda en su sitio al mantener pulsado ahora es más pálido."
+    fr-FR: "Ce qui reste à l’ancien endroit lors d’un appui long est maintenant plus pâle."
+    it-IT: "Ciò che resta al vecchio posto durante la pressione prolungata ora è più sbiadito."
+  changes:
+    - area: general
+      text:
+        de-DE: "Halb so kräftige Farben, halb durchsichtig und etwas unschärfer."
+        en-GB: "Half the colour, half see-through and a little more blurred."
+        cs-CZ: "Poloviční barvy, napůl průhledné a trochu víc rozmazané."
+        es-ES: "La mitad de color, medio transparente y algo más borroso."
+        fr-FR: "Deux fois moins de couleur, à moitié transparent et un peu plus flou."
+        it-IT: "Metà colore, mezzo trasparente e un po’ più sfocato."
+
+- version: 2.28.0
+  summary:
+    de-DE: "Zurück und Vor gelten jetzt für alles, was zu sehen ist, und stehen immer oben links."
+    en-GB: "Back and Forward now work for everything you see and always stand at the top left."
+    cs-CZ: "Zpět a Vpřed teď platí pro všechno, co je vidět, a jsou vždy vlevo nahoře."
+    es-ES: "Atrás y Adelante valen ahora para todo lo que se ve y están siempre arriba a la izquierda."
+    fr-FR: "Retour et Avancer valent maintenant pour tout ce qui est visible et sont toujours en haut à gauche."
+    it-IT: "Indietro e Avanti ora valgono per tutto ciò che si vede e sono sempre in alto a sinistra."
+  changes:
+    - area: general
+      text:
+        de-DE: "Die Seite, die Ansicht und was klein daneben offen ist, haben einen gemeinsamen Weg. Lange drücken oder ein Rechtsklick zeigt alle Schritte in einer Liste."
+        en-GB: "The page, the view and what is open small next to it share one way. A long press or a right click shows all steps in one list."
+        cs-CZ: "Stránka, zobrazení i to, co je otevřené vedle, mají společnou cestu. Dlouhé podržení nebo kliknutí pravým tlačítkem ukáže všechny kroky v jednom seznamu."
+        es-ES: "La página, la vista y lo que está abierto al lado comparten un mismo camino. Una pulsación larga o un clic derecho muestra todos los pasos en una lista."
+        fr-FR: "La page, la vue et ce qui est ouvert à côté partagent un seul chemin. Un appui long ou un clic droit affiche toutes les étapes dans une liste."
+        it-IT: "La pagina, la vista e ciò che è aperto accanto hanno un percorso comune. Una pressione lunga o un clic destro mostra tutti i passi in un elenco."
+    - area: general
+      text:
+        de-DE: "Die Knöpfe schweben wie die Suche über allem, am Computer und am Handy."
+        en-GB: "Like the search, the buttons float over everything, on the computer and on the phone."
+        cs-CZ: "Tlačítka jsou jako hledání nad vším, na počítači i na mobilu."
+        es-ES: "Como la búsqueda, los botones flotan sobre todo, en el ordenador y en el móvil."
+        fr-FR: "Comme la recherche, les boutons flottent au-dessus de tout, sur l’ordinateur et le téléphone."
+        it-IT: "Come la ricerca, i pulsanti stanno sopra a tutto, sul computer e sul telefono."
+    - area: general
+      text:
+        de-DE: "Schließt du, was daneben offen ist, öffnet Vor es wieder."
+        en-GB: "When you close what is open next to it, Forward opens it again."
+        cs-CZ: "Když zavřeš, co je otevřené vedle, Vpřed to znovu otevře."
+        es-ES: "Si cierras lo que está abierto al lado, Adelante lo vuelve a abrir."
+        fr-FR: "Si tu fermes ce qui est ouvert à côté, Avancer le rouvre."
+        it-IT: "Se chiudi ciò che è aperto accanto, Avanti lo riapre."
 
 - version: 2.27.0
   summary:

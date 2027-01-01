@@ -16,7 +16,7 @@ import { openFaces } from '@/model/faces'
 import { dropSpot, isUnnamed } from '@/model/unnamed'
 import { useSelection, useUi } from '@/state/ui'
 import { DocumentPage } from '../doc/DocumentPage'
-import { MainNav } from '../SheetNav'
+import { StepsPlace } from '../SheetNav'
 import { Notice } from '../Notice'
 import { holdMenu, noCallout, personMenuBusy, pointOf } from '../PersonActions'
 import { clock, dayWords } from './format'
@@ -657,7 +657,7 @@ function Viewer({ id }: { id: string }) {
         <>
           <div data-fades className="pointer-events-none absolute inset-x-0 top-[calc(var(--safe-t)+0.5rem)] z-10">
             <div className={cn('grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 pr-[max(1rem,var(--safe-r))] pl-[max(1rem,var(--safe-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-              <MainNav onBack={() => void close()} />
+              <StepsPlace level={2} gone={!!edit} onBack={() => void close()} />
               {takenAt(m) ? (
                 <GlassGroup className="h-(--ctl) min-w-38 flex-col justify-center px-5 text-center text-base leading-tight font-semibold whitespace-nowrap">
                   {dayWords(takenAt(m), true)}
@@ -693,7 +693,7 @@ function Viewer({ id }: { id: string }) {
         </>
       ) : (
         <div className={cn('pointer-events-none absolute inset-x-0 top-(--edge-t) z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2 pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-          <MainNav forward onBack={() => void close()} />
+          <StepsPlace level={2} gone={!!edit} onBack={() => void close()} />
           {takenAt(m) ? (
             <GlassGroup className="h-(--ctl) min-w-0 shrink flex-col justify-center px-4 text-center text-sm leading-tight font-medium whitespace-nowrap">
               {dayWords(takenAt(m), true)}

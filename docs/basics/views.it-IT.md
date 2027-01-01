@@ -1,7 +1,7 @@
 ---
 about: Quali viste ci sono, cosa mostrano Rubrica e Grafo e dove si apre ogni cosa.
 words: vista, griglia, riquadri, icone, elenco, rubrica, grafo, menu, anteprima, tipi, nascondere, comprimere, opzioni di visualizzazione, ordinare, raggruppare, dimensione, ripristinare
-see: search, documents, stacks, graph, select
+see: search, documents, stacks, graph, select, back
 ---
 # Viste
 

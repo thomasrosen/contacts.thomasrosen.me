@@ -42,7 +42,8 @@ test.describe('Angaben am Handy', () => {
     expect(up.y + up.height).toBeGreaterThan(high * 0.45)
     expect(up.width).toBeGreaterThanOrEqual(wide)
     await expect(known.getByText('Freitag · 25. Dez. 2026 · 15:56')).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Zurück zu/ })).toBeHidden()
+    // the way back floats over everything
+    await expect(page.getByRole('button', { name: /^Zurück zu/ })).toBeVisible()
 
     // one page: it scrolls, the photo with it
     await swipe(page, [200, high * 0.7], [200, high * 0.7 - 250])
@@ -100,7 +101,7 @@ test.describe('Angaben am Handy', () => {
     await page.getByRole('dialog').getByRole('button', { name }).click()
     await known.getByRole('button', { name }).first().click()
     await expect(page.getByRole('dialog')).toContainText(name)
-    await page.getByRole('dialog').getByRole('button', { name: /^Zurück/ }).click()
+    await page.getByRole('button', { name: /^Zurück/ }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(info).toHaveAttribute('aria-pressed', 'true')
     await expect(known.getByText(name)).toBeVisible()

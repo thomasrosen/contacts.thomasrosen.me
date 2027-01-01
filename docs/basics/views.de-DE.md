@@ -1,7 +1,7 @@
 ---
 about: Welche Ansichten es gibt, was Adressbuch und Graph zeigen und wo sich etwas öffnet.
 words: Ansicht, Raster, Grid, Kacheln, Icons, Liste, Adressbuch, Graph, Menü, Vorschau, Arten, ausblenden, einklappen, Darstellung, sortieren, gruppieren, Gruppierung, Größe, zurücksetzen
-see: search, documents, stacks, graph, select
+see: search, documents, stacks, graph, select, back
 ---
 # Ansichten
 

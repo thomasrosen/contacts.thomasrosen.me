@@ -1,7 +1,7 @@
 ---
 about: Quelles vues existent, ce que montrent Carnet d’adresses et Graphe, et où les choses s’ouvrent.
 words: vue, grille, vignettes, icônes, liste, carnet d’adresses, graphe, menu, aperçu, types, masquer, replier, options d’affichage, trier, regrouper, taille, réinitialiser
-see: search, documents, stacks, graph, select
+see: search, documents, stacks, graph, select, back
 ---
 # Vues
 

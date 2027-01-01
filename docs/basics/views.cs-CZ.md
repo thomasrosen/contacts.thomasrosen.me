@@ -1,7 +1,7 @@
 ---
 about: Jaká zobrazení existují, co ukazují Adresář a Graf a kde se co otevře.
 words: zobrazení, mřížka, dlaždice, ikony, seznam, adresář, graf, nabídka, náhled, druhy, skrýt, sbalit, možnosti zobrazení, řadit, seskupit, velikost, resetovat
-see: search, documents, stacks, graph, select
+see: search, documents, stacks, graph, select, back
 ---
 # Zobrazení
 

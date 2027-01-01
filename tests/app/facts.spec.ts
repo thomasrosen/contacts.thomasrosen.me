@@ -157,7 +157,7 @@ test('Ein Fakt lässt sich als Dokument öffnen, und was dort geschrieben wird, 
   await page.keyboard.type(' im Verein')
   // the server carries it over a moment later
   await page.waitForTimeout(1000)
-  await page.locator('[data-document]').getByRole('button', { name: 'Zurück' }).click()
+  await page.getByRole('button', { name: /^Zurück/ }).click()
   await expect(row).toContainText(`${mark} im Verein`, { timeout: 20_000 })
   await expect(row.getByRole('button', { name: jonas.name })).toBeVisible()
 })
