@@ -144,6 +144,18 @@
   }
 }
 
+/* as lengths, so that scripts can read them in px (lib/paneRoom.ts) */
+@property --pane-l {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --pane-r {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 :root {
   color-scheme: light dark; --list-w: 24.5rem;
   /* lines of the family tree: opaque, so overlapping ones don't get darker */

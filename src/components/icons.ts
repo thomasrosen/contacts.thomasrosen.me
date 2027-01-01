@@ -70,7 +70,6 @@ import download2Svg from '@material-symbols/svg-400/rounded/download_2.svg?raw'
 import editSvg from '@material-symbols/svg-400/rounded/edit.svg?raw'
 import editNoteSvg from '@material-symbols/svg-400/rounded/edit_note.svg?raw'
 import eventBusySvg from '@material-symbols/svg-400/rounded/event_busy.svg?raw'
-import expandContentSvg from '@material-symbols/svg-400/rounded/expand_content.svg?raw'
 import familiarFaceAndZoneSvg from '@material-symbols/svg-400/rounded/familiar_face_and_zone.svg?raw'
 import codeSvg from '@material-symbols/svg-400/rounded/code.svg?raw'
 import favoriteSvg from '@material-symbols/svg-400/rounded/favorite.svg?raw'
@@ -172,6 +171,7 @@ import selectSvg from '@material-symbols/svg-400/rounded/select.svg?raw'
 import sellSvg from '@material-symbols/svg-400/rounded/sell.svg?raw'
 import sentimentSatisfiedSvg from '@material-symbols/svg-400/rounded/sentiment_satisfied.svg?raw'
 import sentimentSatisfiedSvgFill from '@material-symbols/svg-400/rounded/sentiment_satisfied-fill.svg?raw'
+import signalCellular4BarSvg from '@material-symbols/svg-400/rounded/signal_cellular_4_bar.svg?raw'
 import sortSvg from '@material-symbols/svg-400/rounded/sort.svg?raw'
 import skilletSvg from '@material-symbols/svg-400/rounded/skillet.svg?raw'
 import starSvg from '@material-symbols/svg-400/rounded/star.svg?raw'
@@ -281,7 +281,6 @@ export const Database = /* @__PURE__ */ icon('database', databaseSvg)
 export const Download = /* @__PURE__ */ icon('download', downloadSvg)
 export const Ellipsis = /* @__PURE__ */ icon('more_horiz', moreHorizSvg)
 /** Only the two corners, without the line between them: full screen, as on the Mac. */
-export const ExpandCorners = /* @__PURE__ */ icon('expand_content', expandContentSvg)
 export const Expand = /* @__PURE__ */ icon('open_in_full', openInFullSvg)
 export const ExternalLink = /* @__PURE__ */ icon('open_in_new', openInNewSvg)
 export const Eye = /* @__PURE__ */ icon('visibility', visibilitySvg)
@@ -409,6 +408,7 @@ export const Wifi = /* @__PURE__ */ icon('wifi', wifiSvg)
 /** things that belong together */
 /** a window of a browser */
 export const AppWindow = /* @__PURE__ */ icon('web_asset', webAssetSvg)
+export const Corner = /* @__PURE__ */ icon('signal_cellular_4_bar', signalCellular4BarSvg)
 export const X = /* @__PURE__ */ icon('close', closeSvg)
 export const ZoomIn = /* @__PURE__ */ icon('zoom_in', zoomInSvg)
 export const ZoomOut = /* @__PURE__ */ icon('zoom_out', zoomOutSvg)

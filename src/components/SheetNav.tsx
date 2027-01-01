@@ -333,7 +333,7 @@ export function closeSheet(swiped = false) {
 /** Top of the panel: close, the title of what is open, big and edit (right). Sized like the list's header. Phone: pulled all the way up, the way back floats at the left of it; it is swiped away. */
 export function SheetHeader({ className }: { className?: string }) {
   const { doc, selection, history, compact, sheetSnap } = useApp()
-  const { goBack, swap } = useUi.getState(), side = useUi((u) => u.side)
+  const { goBack, swap } = useUi.getState(), left = useUi((u) => u.side === 'left' && !u.openPhoto) && !compact
   // the title follows while the name is typed
   useDocVersion(doc, { throttleMs: 200 })
   const one = editedId(selection)
@@ -346,17 +346,17 @@ export function SheetHeader({ className }: { className?: string }) {
     </GlassButton>
   )
   return (
-    <div className={cn('absolute inset-x-0 top-0 z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2', className)}>
+    <div className={cn('absolute inset-x-0 top-0 z-10 items-center gap-2', left ? 'flex' : 'grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)]', className)}>
       <TopFade className="-z-1 h-full" />
       {compact ? (
         <StepsPlace level={3} off={sheetSnap !== 'full'} className="[--ctl:2.75rem]" />
       ) : (
         <>
-          {side === 'left' && <StepsPlace level={1} card className="[--ctl:2.75rem]" />}
+          {left && <StepsPlace level={1} card className="[--ctl:2.75rem]" />}
           <WindowDots onClose={() => closeSheet()} onExpand={!mirrors && isPage(selection) ? swap : undefined} />
         </>
       )}
-      <span className="min-w-0 truncate px-1 text-center text-lg font-semibold">{selectionTitle(doc, selection)}</span>
+      <span className={cn('min-w-0 truncate px-1 text-lg font-semibold', left ? 'flex-1' : 'text-center')}>{selectionTitle(doc, selection)}</span>
       <span className="flex gap-2 justify-self-end">
         {/* a connection is only ever edited */}
         {selection.kind === 'pair' && (

@@ -410,14 +410,13 @@ function Kpi({ value, label }: { value: ReactNode; label: string }) {
 // ---------------------------------------------------------------- the view
 
 export function Dashboard() {
-  const { doc, compact, selection, filter } = useApp()
+  const { doc, filter } = useApp()
   // the numbers follow changes, but not on every keystroke (the degrees of separation take a moment)
   const version = useDocVersion(doc, { throttleMs: 2000 })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const scoped = useMemo(() => scopeOf(doc, filter), [doc, filter, version])
   const s = useMemo(() => computeStats(doc, scoped), [doc, scoped])
   const d = useMemo(() => computeDashboard(doc, scoped.all ? undefined : scoped.ids), [doc, scoped])
-  const editing = selection.kind !== 'none'
   const scrollRef = useRef<HTMLDivElement>(null)
   useKeptScroll(scrollRef, 'statsScroll')
   const subtitle = scoped.all ? tr('dashboard.about', { persons: fmt(s.persons) }) : people(s.persons)
@@ -426,11 +425,7 @@ export function Dashboard() {
     <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
       <div ref={scrollRef} className="h-full overflow-y-auto overscroll-contain">
         <div
-          className={cn(
-            '@container mx-auto max-w-[84rem] pr-(--edge-r) pl-(--edge-l) transition-[padding] duration-200 sm:pr-6 sm:pl-6',
-            // desktop: the editor floats on the right; the page moves out of its way
-            editing && !compact && 'sm:pr-[27.5rem]',
-          )}
+          className="@container mx-auto max-w-[84rem] pr-(--edge-r) pl-(--edge-l) transition-[padding] duration-200 sm:pr-[calc(var(--pane-r)+1.5rem)] sm:pl-6"
           style={{ paddingTop: 'calc(var(--toolbar-top) + var(--row-h, 0px) + 0.75rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}
         >
           <header className="mb-5 px-1">
