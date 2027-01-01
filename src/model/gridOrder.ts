@@ -12,22 +12,26 @@ import type { TaskInfo } from './tasks'
 
 export const GRID_GROUPS = ['none', 'kind', 'date', 'label'] as const
 export type GridGroup = (typeof GRID_GROUPS)[number]
-/** `auto`: each kind as it is best looked for, and where the kinds are mixed, the newest first. */
-export const GRID_SORTS = ['auto', 'name', 'kind', 'date', 'updated', 'created'] as const
+/** `relevant`: what one opened and changed most, as in the list of the address book; the same much: what is closest to today. */
+export const GRID_SORTS = ['relevant', 'name', 'kind', 'date', 'updated', 'created'] as const
 export type GridSort = { by: (typeof GRID_SORTS)[number]; desc: boolean }
+export const DEFAULT_SORT: GridSort = { by: 'relevant', desc: true }
 
-/** What one tile is sorted by. `at`: when it was, else when it was added. What is missing stands last either way. */
-export type Keys = { name?: string; kind?: number; at?: number; updated?: number; created?: number }
+/** What one tile is sorted by. `at`: when it was, else when it was added; `away`: how far that is from now. What is missing stands last either way. */
+export type Keys = { relevant?: number; away?: number; name?: string; kind?: number; at?: number; updated?: number; created?: number }
 /** Those that are equal stay in the order they had. */
 export function inOrder<T>(list: T[], { by, desc }: GridSort, keys: (x: T) => Keys): T[] {
-  if (by === 'auto') return list
   const way = desc ? -1 : 1, field = by === 'date' ? 'at' : by
   return list
-    .map((x) => ({ x, k: keys(x)[field] }))
+    .map((x) => {
+      const all = keys(x)
+      return { x, k: all[field], away: all.away ?? Infinity }
+    })
     .sort((a, b) => {
       const none = Number(a.k === undefined || a.k === '') - Number(b.k === undefined || b.k === '')
       if (none || a.k === undefined || b.k === undefined) return none
-      return way * (typeof a.k === 'string' ? collator.compare(a.k, String(b.k)) : a.k - Number(b.k))
+      const d = way * (typeof a.k === 'string' ? collator.compare(a.k, String(b.k)) : a.k - Number(b.k))
+      return d || (a.away === b.away ? 0 : a.away - b.away)
     })
     .map(({ x }) => x)
 }

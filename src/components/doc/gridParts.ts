@@ -13,11 +13,12 @@ import type { More } from '@/model/mediaFar'
 import { COLOR_LABELS, labelsOn, PLAIN_LABELS } from '@/model/mediaLabels'
 import { useMore, type Shown } from '@/model/mediaMany'
 import { hasAll, mediaOf } from '@/model/mediaStore'
-import { collator } from '@/model/ops'
-import { heap, isTopic, pileKind, pileOf, type Heap, type Pile } from '@/model/piles'
+import { collator, resolveWho } from '@/model/ops'
+import { heap, pileKind, pileOf, type Heap, type Pile } from '@/model/piles'
 import { categoriesOf, orgCategories, placeTitle } from '@/model/places'
 import type { YThing } from '@/model/schema'
 import { usePile } from '@/model/stacked'
+import { relevance, relevanceOfFiles, useUsageLoaded } from '@/model/usage'
 import { useUi } from '@/state/ui'
 import { PART_NAMES, type Entry } from '../everything'
 import { usePileNames } from '../photo/Stacks'
@@ -95,7 +96,7 @@ function byLabel(doc: Y.Doc, all: Tile[], more: More | undefined) {
  * only on a stack by kind. `list`: the files; `stacked`: all lies on stacks; `parts`: everything else, `out`: the kinds that are left out.
  */
 export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fileKind }: { whole: boolean; pile: string; stacked: boolean; trash: boolean; list: Shown[]; parts: Map<Part, Entry[]>; out: string[]; fileKind: (m: Shown) => DocKind }) {
-  const { doc, filter } = useApp()
+  const { doc, filter, user } = useApp()
   const chosen = useUi((u) => u.gridBy), group = whole && (!pile || chosen === 'kind') ? chosen : 'none', sort = useUi((u) => u.gridSort), folded = useUi((u) => u.partsFolded), docsBy = useUi((u) => u.docsBy)
   // under a heading that says when or what, a stack has in it only what belongs there
   const by = group === 'date' ? 'date' : group === 'label' ? 'labels' : docsBy
@@ -122,17 +123,27 @@ export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fi
 
   const heaps = useMemo(() => new Map(sections.filter((s) => !folded.includes(s.key)).flatMap((s) => s.tiles.flatMap((x) => (x.heap ? [[x.heap.pile.id, x.heap] as const] : [])))), [sections, folded])
   const names = usePileNames(heaps)
-  // mixed, each in the order of its own kind says nothing; what was looked for by a picture has the best first
-  const order = sort.by === 'auto' && whole && group !== 'kind' && !pictureIn(filter) ? ({ by: 'date', desc: true } as const) : sort
+  // what was looked for by a picture has the best first
+  const order = sort.by === 'relevant' && pictureIn(filter) ? null : sort
+  // as in the list: what one opens here moves up only the next time
+  const me = resolveWho(doc, user), counted = useUsageLoaded()
+  const ofFile = useMemo(() => relevanceOfFiles(doc, me), [doc, me, counted]) // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useMemo((): GridPart[] => {
     const rows = new Map(more?.rows.map(([id, name, created, updated]) => [id, { name: name.replace(/\.[a-z0-9]{1,5}$/i, '') || name, created, updated }]))
     const fileKeys = (m: Shown) => ('mime' in m ? { created: (m as Media).createdAt, updated: (m as Media).updatedAt } : rows.get(m.id))
     const kindAt = (x: Tile) => PARTS.indexOf(x.part) + (x.m ? KIND_ORDER.indexOf(fileKind(x.m)) / 10 : 0)
+    const now = Date.now()
+    const much = (e: Entry) => (isFile(e) ? ofFile(e.id) : relevance(doc, e.id, me))
     /** Only what is asked for: a name can take a moment to find. */
     const keys = (x: Tile): Keys => {
-      if (order.by === 'date') return { at: timeOf(x) }
-      if (order.by === 'kind') return { kind: kindAt(x.heap?.list[0] ?? x) }
-      if (order.by === 'name') return { name: x.heap ? names.get(x.heap.pile.id)?.title : x.m && !('mime' in x.m) ? rows.get(x.id)?.name : nameOf(x) }
+      if (order?.by === 'relevant') {
+        const at = timeOf(x)
+        // a stack is as relevant as the best on it
+        return { relevant: (x.heap?.list ?? [x]).reduce((n, e) => Math.max(n, much(e)), 0), away: at === undefined ? undefined : Math.abs(at - now) }
+      }
+      if (order?.by === 'date') return { at: timeOf(x) }
+      if (order?.by === 'kind') return { kind: kindAt(x.heap?.list[0] ?? x) }
+      if (order?.by === 'name') return { name: x.heap ? names.get(x.heap.pile.id)?.title : x.m && !('mime' in x.m) ? rows.get(x.id)?.name : nameOf(x) }
       const newest = (of: 'created' | 'updated') => (x.heap?.list ?? [x]).reduce((n, e) => {
         const m = isFile(e) ? (e.m ?? mediaOf(e.id)) : undefined
         return Math.max(n, (m ? fileKeys(m)?.[of] : (thingOf(e)?.get(of === 'created' ? 'createdAt' : 'updatedAt') as number | undefined)) ?? added(e) ?? 0)
@@ -142,10 +153,8 @@ export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fi
     return sections.map((s) => {
       const closed = !!s.title && folded.includes(s.key)
       if (closed) return { ...s, folded: closed, tiles: [] }
-      // stacks by something else than time stand first, as in the photos
-      const first = sort.by === 'auto' ? s.tiles.filter((x) => x.heap && isTopic(x.heap.pile)) : []
-      return { ...s, folded: closed, tiles: [...first, ...inOrder(first.length ? s.tiles.filter((x) => !first.includes(x)) : s.tiles, order, keys)] }
+      return { ...s, folded: closed, tiles: order ? inOrder(s.tiles, order, keys) : s.tiles }
     })
-  }, [sections, folded, sort.by, order.by, order.desc, more, fileKind, order.by === 'name' ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sections, folded, order?.by, order?.desc, more, fileKind, ofFile, order?.by === 'name' ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
   return { shown, names, /** the stacks, or what is known of older photos, are still to come */ wait: wait || (group === 'label' && !hasAll() && !more) }
 }

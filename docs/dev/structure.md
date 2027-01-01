@@ -46,7 +46,7 @@ Ganz unten auf jeder Seite steht, wie oft sie geöffnet und geändert wurde, ein
 
 - Ein Aufruf zählt nach einer Sekunde. Aufrufe liegen in einer eigenen Tabelle auf dem Server (`src/server/usage.ts`), offline gezählte kommen später dazu, jede Lieferung nur einmal
 - Änderungen stehen schon im Dokument (Verlauf jeder Angabe), nur die an Fotos zählt der Server
-- „Relevant für dich“ (Liste, Alben) sortiert nach eigenen Aufrufen plus eigenen Änderungen
+- „Relevant für dich“ (Liste, Alben; „Relevanz“ im Raster, bei Gleichstand, was heute am nächsten liegt, ein Stapel zählt wie das Relevanteste darin) sortiert nach eigenen Aufrufen plus eigenen Änderungen
 
 ## Schnell bleiben
 

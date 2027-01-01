@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.24.0
+  summary:
+    de-DE: "Das Raster ist jetzt nach Relevanz sortiert statt automatisch."
+    en-GB: "The Grid is now sorted by relevance instead of automatically."
+    cs-CZ: "Mřížka je teď řazená podle důležitosti místo automaticky."
+    es-ES: "La Cuadrícula ahora se ordena por relevancia en vez de automáticamente."
+    fr-FR: "La Grille est maintenant triée par pertinence au lieu d’automatiquement."
+    it-IT: "La Griglia ora è ordinata per rilevanza invece che in automatico."
+  changes:
+    - area: documents
+      text:
+        de-DE: "Was du am meisten öffnest und änderst, steht oben, wie in der Liste im Adressbuch. Bei Gleichstand kommt zuerst, was heute am nächsten liegt."
+        en-GB: "What you open and change most stands at the top, as in the list of the Address Book. If equal, what is closest to today comes first."
+        cs-CZ: "Nahoře je, co nejčastěji otevíráš a měníš, jako v seznamu Adresáře. Při shodě je první to, co je nejblíž dnešku."
+        es-ES: "Arriba está lo que más abres y cambias, como en la lista de la Agenda. En caso de empate va primero lo más cercano a hoy."
+        fr-FR: "En haut se trouve ce que tu ouvres et modifies le plus, comme dans la liste du Carnet d’adresses. À égalité, le plus proche d’aujourd’hui vient d’abord."
+        it-IT: "In alto c’è ciò che apri e modifichi di più, come nell’elenco della Rubrica. A parità viene prima ciò che è più vicino a oggi."
+
 - version: 2.23.2
   summary:
     de-DE: "Stapel sehen natürlicher aus: Was unter dem Obersten liegt, ist auf jedem Stapel anders verschoben und gedreht."

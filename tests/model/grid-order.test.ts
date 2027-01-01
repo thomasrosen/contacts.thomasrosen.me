@@ -14,7 +14,9 @@ describe('Raster', () => {
     expect(names(false)).toEqual(['Apfel', 'Öl', 'zwei', ''])
     expect(names(true)).toEqual(['zwei', 'Öl', 'Apfel', ''])
     expect(inOrder([1, 2, 3], { by: 'date', desc: true }, (n) => ({ at: n === 2 ? undefined : n }))).toEqual([3, 1, 2])
-    expect(inOrder(list, { by: 'auto', desc: true }, (x) => x)).toBe(list)
+    // as relevant as another: what is closer to today
+    const much = { far: [2, 300], soon: [2, 3], best: [9, 900], none: [0, 1] } as Record<string, [number, number]>
+    expect(inOrder(Object.keys(much), { by: 'relevant', desc: true }, (x) => ({ relevant: much[x][0], away: much[x][1] }))).toEqual(['best', 'soon', 'far', 'none'])
   })
 
   test('die neuesten Monate zuerst, ein Jahr allein nach seinen Monaten, ohne Datum zuletzt', () => {

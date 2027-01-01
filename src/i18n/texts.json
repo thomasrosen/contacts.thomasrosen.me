@@ -11541,14 +11541,6 @@
       "fr-FR": "Taille",
       "it-IT": "Dimensione"
     },
-    "everything.sort-auto": {
-      "de-DE": "Automatisch",
-      "en-GB": "Automatic",
-      "cs-CZ": "Automaticky",
-      "es-ES": "Automático",
-      "fr-FR": "Automatique",
-      "it-IT": "Automatico"
-    },
     "everything.sort-by": {
       "de-DE": "Sortieren nach",
       "en-GB": "Sort By",
