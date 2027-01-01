@@ -12,7 +12,7 @@ import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
-import { addDays, daysBetween, eventOf, eventPeople, eventPlace, eventsAbove, isUpcoming, splitWhen, subEvents, whenText, type EventInfo } from '@/model/events'
+import { addDays, daysBetween, eventOf, eventPeople, eventPlace, eventsAbove, isUpcoming, momentOf, splitWhen, subEvents, whenText, type EventInfo } from '@/model/events'
 import { firstOf } from '@/model/closest'
 import { geoEntry, useGeoVersion } from '@/model/geoCache'
 import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
@@ -41,6 +41,8 @@ import { ThingAvatar } from './ThingAvatar'
 import { UsageFooter } from './Usage'
 
 const JourneyMap = lazy(() => import('./JourneyMap'))
+// brings parts of the calendar along
+const EventDay = lazy(() => import('./EventDay').then((m) => ({ default: m.EventDay })))
 
 const card = 'overflow-hidden rounded-2xl bg-background shadow-xs ring-1 ring-black/5 dark:ring-white/10'
 const NOTE = tr('common.what-happened')
@@ -151,6 +153,11 @@ export function EventPage({ id }: { id: string }) {
         )}
         <div className="min-w-0">
           {guests.length + hosts.length > 0 && <People event={event} hosts={hosts} guests={guests} />}
+          {momentOf(event.start) && (
+            <Suspense>
+              <EventDay event={event} />
+            </Suspense>
+          )}
           {!t.get('deletedAt') && <FactsSection on={[id]} />}
           {main && (
             <Group>
