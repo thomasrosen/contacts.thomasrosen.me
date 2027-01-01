@@ -752,7 +752,7 @@ export class MediaLibrary {
       const row = sql.exec<{ data: string }>('SELECT data FROM media_exif WHERE media = ?', id).toArray()[0]
       return new Response(row?.data ?? '[]', { headers: { 'content-type': 'application/json' } })
     }
-    if (what && !n && method === 'GET' && what !== 'parts' && what !== 'text') return this.serve(request, id, what)
+    if (what && !n && method === 'GET' && what !== 'parts' && what !== 'text' && what !== 'history') return this.serve(request, id, what)
 
     if (!m || m.purged) return fail(404, 'Not found')
     if (what === 'history' && method === 'GET') return json({ versions: this.texts.history(id) })

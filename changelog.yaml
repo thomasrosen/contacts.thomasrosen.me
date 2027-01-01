@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.39.1
+  summary:
+    de-DE: "Frühere Fassungen von Texten, Notizen und Fakten lassen sich wieder ansehen und wiederherstellen."
+    en-GB: "Earlier versions of texts, notes and facts can be viewed and restored again."
+    cs-CZ: "Dřívější verze textů, poznámek a faktů jde zase zobrazit a obnovit."
+    es-ES: "Las versiones anteriores de textos, notas y hechos se pueden volver a ver y restaurar."
+    fr-FR: "Les versions précédentes des textes, notes et faits peuvent de nouveau être affichées et restaurées."
+    it-IT: "Le versioni precedenti di testi, note e fatti si possono di nuovo vedere e ripristinare."
+  changes:
+    - area: documents
+      text:
+        de-DE: "„Frühere Fassungen zeigen“ sagte immer „Geht nur mit Internet“, auch mit Internet. Jetzt zeigt es sie, und wenn etwas nicht klappt, steht dort der wahre Grund."
+        en-GB: "“Show earlier versions” always said “Needs internet”, even with internet. Now it shows them, and if something does not work, it gives the real reason."
+        cs-CZ: "„Zobrazit dřívější verze“ vždy hlásilo „Funguje jen s internetem“, i s internetem. Teď je ukáže, a když něco nevyjde, uvede skutečný důvod."
+        es-ES: "“Mostrar versiones anteriores” decía siempre “Solo funciona con internet”, incluso con internet. Ahora las muestra y, si algo falla, dice el motivo real."
+        fr-FR: "« Afficher les versions précédentes » disait toujours « Marche seulement avec Internet », même avec Internet. Elles s’affichent maintenant, et en cas d’échec la vraie raison est indiquée."
+        it-IT: "“Mostra versioni precedenti” diceva sempre “Funziona solo con internet”, anche con internet. Ora le mostra e, se qualcosa non riesce, dice il vero motivo."
+
 - version: 2.39.0
   summary:
     de-DE: "Die Listen von Zurück und Vor zeigen genauer, was offen war."

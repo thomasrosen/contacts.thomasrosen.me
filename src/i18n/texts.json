@@ -30014,14 +30014,6 @@
       "fr-FR": "Pas encore de versions précédentes",
       "it-IT": "Ancora nessuna versione precedente"
     },
-    "versions.offline": {
-      "de-DE": "Geht nur mit Internet",
-      "en-GB": "Needs internet",
-      "cs-CZ": "Funguje jen s internetem",
-      "es-ES": "Solo funciona con internet",
-      "fr-FR": "Marche seulement avec Internet",
-      "it-IT": "Funziona solo con internet"
-    },
     "versions.show": {
       "de-DE": "Frühere Fassungen zeigen",
       "en-GB": "Show earlier versions",
