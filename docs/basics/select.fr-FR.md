@@ -22,7 +22,7 @@ Sur le téléphone : appui long, puis « Sélectionner ».
 
 Sur la carte, Commande ou Ctrl et clic sur un groupe sélectionne tout ce groupe. Si une seule personne y est sélectionnée, seule son image a un bord bleu, si elle est parmi les trois visibles.
 
-Maintiens Commande ou Ctrl un instant : une ligne en tirets montre de quelle vue il s’agit, la liste, la grande vue ou le côté droit. Ce que la recherche ou les « Options d’affichage » masquent n’est pas sélectionné.
+Maintiens Commande ou Ctrl un instant : une ligne en tirets montre de quelle vue il s’agit, la liste, la grande vue ou le côté droit. Ce que la recherche, « Afficher » ou les « Options d’affichage » masquent n’est pas sélectionné.
 
 Maj, Commande ou Ctrl en glissant : le rectangle s’ajoute à la sélection. Sur la carte, trace-le avec Maj, car sinon la souris déplace la carte.
 

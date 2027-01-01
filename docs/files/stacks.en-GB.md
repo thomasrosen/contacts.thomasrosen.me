@@ -31,7 +31,7 @@ Versions and bursts of the same picture lie on a stack in “Photos”, too. A c
 
 ## Hiding stacks
 
-“Show All Side by Side” is for what is open: everything, or only this stack.
+“Show All Side by Side” is for what is open: everything, or only this stack. The button for it is in “Photos”; in the Grid it is the “Stacks” switch in “View Options”.
 
 ## What is not possible
 

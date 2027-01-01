@@ -31,9 +31,9 @@ export function usePileNames(heaps: Map<string, Heap<unknown>>) {
   return useMemo(() => pileNames(doc, [...heaps.values()].map((h) => h.pile)), [doc, heaps, version])
 }
 
-/** Everything in what is open side by side, or on stacks. Only where there are some (`shown`). */
-export function StacksButton({ files, shown }: { files?: boolean; shown: boolean }) {
-  const { view, filter } = useApp(), [on, set] = useStacked(files)
+/** All photos in what is open side by side, or on stacks. Only where there are some (`shown`). */
+export function StacksButton({ shown }: { shown: boolean }) {
+  const { view, filter } = useApp(), [on, set] = useStacked()
   if (view === 'trash' || pictureIn(filter) || (on && !shown)) return null
   const label = on ? tr('photos.stacks-hide') : tr('photos.stacks-show')
   return (

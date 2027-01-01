@@ -11565,6 +11565,14 @@
       "fr-FR": "Trier par",
       "it-IT": "Ordina per"
     },
+    "everything.tiles": {
+      "de-DE": "Kacheln",
+      "en-GB": "Tiles",
+      "cs-CZ": "Dlaždice",
+      "es-ES": "Mosaicos",
+      "fr-FR": "Vignettes",
+      "it-IT": "Riquadri"
+    },
     "everything.very-compact": {
       "de-DE": "Sehr kompakt",
       "en-GB": "Very Compact",
@@ -30149,6 +30157,14 @@
       "es-ES": "Mostrar",
       "fr-FR": "Afficher",
       "it-IT": "Mostra"
+    },
+    "viewOptions.show-changed": {
+      "de-DE": "Anzeigen, {n} ausgeblendet",
+      "en-GB": "Show, {n} hidden",
+      "cs-CZ": "Zobrazit, skryto: {n}",
+      "es-ES": "Mostrar, {n} ocultos",
+      "fr-FR": "Afficher, {n} masqués",
+      "it-IT": "Mostra, nascosti: {n}"
     },
     "viewOptions.title": {
       "de-DE": "Darstellung",

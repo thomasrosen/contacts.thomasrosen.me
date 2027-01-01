@@ -31,7 +31,7 @@ Verze a série téhož obrázku leží ve skupině i ve „Fotkách“. Kliknut�
 
 ## Skrytí skupin
 
-„Zobrazit vše vedle sebe“ platí pro to, co je otevřené: všechno nebo jen tato skupina.
+„Zobrazit vše vedle sebe“ platí pro to, co je otevřené: všechno nebo jen tato skupina. Tlačítko je ve „Fotkách“, v Mřížce je to přepínač „Skupiny“ v „Možnosti zobrazení“.
 
 ## Co nejde
 

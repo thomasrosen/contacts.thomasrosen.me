@@ -22,7 +22,7 @@ On a phone: press and hold, then “Select”.
 
 On the map, Command or Ctrl and a click on a group selects everything in it. If only one of them is selected, only that picture has a blue edge. If it is not among the three you see, the group has none.
 
-Hold Command or Ctrl for a moment and a dashed line shows which view it is about: the list, the large view or the right side. What the search or “View Options” hide is not selected.
+Hold Command or Ctrl for a moment and a dashed line shows which view it is about: the list, the large view or the right side. What the search, “Show” or “View Options” hide is not selected.
 
 Shift, Command or Ctrl while dragging: the rectangle is added to the selection. On the map you drag it with Shift, because the mouse moves the map otherwise.
 

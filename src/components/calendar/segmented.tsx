@@ -152,9 +152,10 @@ export function Segmented<T extends string>({ value, options, onChange, label, c
       const i = grabs ? nearest(boxes.current, x.get(), top.current) : under(p)
       if (i >= 0 && i !== index) onChange(options[i].value)
     }
-    addEventListener('pointermove', move, { signal: press.signal })
-    addEventListener('pointerup', (p) => end(p, true), { signal: press.signal })
-    addEventListener('pointercancel', (p) => end(p, false), { signal: press.signal })
+    // on their way down: what the switch stands in may keep them from getting further (ViewOptions)
+    addEventListener('pointermove', move, { signal: press.signal, capture: true })
+    addEventListener('pointerup', (p) => end(p, true), { signal: press.signal, capture: true })
+    addEventListener('pointercancel', (p) => end(p, false), { signal: press.signal, capture: true })
   }
 
   return (

@@ -31,7 +31,7 @@ Versioni e raffiche della stessa immagine stanno in una pila anche in “Foto”
 
 ## Nascondere le pile
 
-“Mostra tutto affiancato” vale per ciò che è aperto: tutto o solo questa pila.
+“Mostra tutto affiancato” vale per ciò che è aperto: tutto o solo questa pila. Il pulsante è in “Foto”; nella Griglia è l’interruttore “Pile” in “Opzioni di visualizzazione”.
 
 ## Cosa non è possibile
 

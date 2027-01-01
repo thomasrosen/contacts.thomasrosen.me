@@ -12,13 +12,29 @@
 
 - version: 2.22.0
   summary:
-    de-DE: "Das Raster lässt sich jetzt gruppieren und sortieren, auch ganz ohne Überschriften."
-    en-GB: "The Grid can now be grouped and sorted, also without any headings."
-    cs-CZ: "Mřížku teď jde seskupit a řadit, i úplně bez nadpisů."
-    es-ES: "La Cuadrícula ahora se puede agrupar y ordenar, también sin títulos."
-    fr-FR: "La Grille peut maintenant être regroupée et triée, aussi sans aucun titre."
-    it-IT: "La Griglia ora si può raggruppare e ordinare, anche senza titoli."
+    de-DE: "Das Raster lässt sich jetzt gruppieren und sortieren, auch ganz ohne Überschriften, und als Liste zeigen."
+    en-GB: "The Grid can now be grouped and sorted, also without any headings, and shown as a list."
+    cs-CZ: "Mřížku teď jde seskupit a řadit, i úplně bez nadpisů, a zobrazit jako seznam."
+    es-ES: "La Cuadrícula ahora se puede agrupar y ordenar, también sin títulos, y mostrar como lista."
+    fr-FR: "La Grille peut maintenant être regroupée et triée, aussi sans aucun titre, et affichée en liste."
+    it-IT: "La Griglia ora si può raggruppare e ordinare, anche senza titoli, e mostrare come elenco."
   changes:
+    - area: documents
+      text:
+        de-DE: "Was zu sehen ist, hat in Raster und Adressbuch jetzt einen eigenen Knopf: „Anzeigen“ mit dem Auge. Stapel schaltest du im Raster unter „Darstellung“ um."
+        en-GB: "What is shown now has a button of its own in Grid and Address Book: “Show” with the eye. Stacks are switched in “View Options” in the Grid."
+        cs-CZ: "Co je vidět, má teď v Mřížce i Adresáři vlastní tlačítko: „Zobrazit“ s okem. Skupiny v Mřížce přepneš v „Možnosti zobrazení“."
+        es-ES: "Lo que se ve tiene ahora su propio botón en Cuadrícula y Agenda: “Mostrar” con el ojo. Las pilas de la Cuadrícula se cambian en “Visualización”."
+        fr-FR: "Ce qui est visible a maintenant son propre bouton dans la Grille et le Carnet d’adresses : « Afficher » avec l’œil. Les piles de la Grille se règlent dans « Options d’affichage »."
+        it-IT: "Ciò che si vede ha ora un pulsante tutto suo in Griglia e Rubrica: “Mostra” con l’occhio. Le pile della Griglia si cambiano in “Opzioni di visualizzazione”."
+    - area: documents
+      text:
+        de-DE: "„Kacheln“ oder „Liste“: in der Liste hat alles eine Zeile, am Computer mit Art und Datum daneben."
+        en-GB: "“Tiles” or “List”: in the list everything has one line, on a computer with its type and date beside it."
+        cs-CZ: "„Dlaždice“ nebo „Seznam“: v seznamu má vše jeden řádek, na počítači vedle něj i druh a datum."
+        es-ES: "“Mosaicos” o “Lista”: en la lista todo tiene una línea, en el ordenador con el tipo y la fecha al lado."
+        fr-FR: "« Vignettes » ou « Liste » : dans la liste, tout tient sur une ligne, sur l’ordinateur avec le type et la date à côté."
+        it-IT: "“Riquadri” o “Elenco”: nell’elenco tutto ha una riga, sul computer con tipo e data accanto."
     - area: documents
       text:
         de-DE: "„Gruppieren nach“ unter „Darstellung“: Art, Datum, Kategorie oder ohne."
@@ -43,6 +59,14 @@
         es-ES: "Los tamaños de los mosaicos ahora se llaman Compacto, Por omisión, Grande y Muy grande, también en las recetas."
         fr-FR: "Les tailles des vignettes s’appellent maintenant Compact, Par défaut, Grand et Très grand, aussi pour les recettes."
         it-IT: "Le dimensioni dei riquadri ora si chiamano Compatto, Predefinito, Grande e Molto grande, anche nelle ricette."
+    - area: general
+      text:
+        de-DE: "Umschalter unter „Darstellung“, etwa Karte oder Satellit, zeigen jetzt sofort, was gewählt ist."
+        en-GB: "Switches in “View Options”, such as Map or Satellite, now show right away what is chosen."
+        cs-CZ: "Přepínače v „Možnosti zobrazení“, třeba mapa nebo satelit, teď hned ukazují, co je zvolené."
+        es-ES: "Los selectores de “Visualización”, como mapa o satélite, ahora muestran enseguida lo elegido."
+        fr-FR: "Les sélecteurs dans « Options d’affichage », comme carte ou satellite, montrent tout de suite le choix."
+        it-IT: "I selettori in “Opzioni di visualizzazione”, come mappa o satellite, ora mostrano subito la scelta."
 
 - version: 2.21.2
   summary:

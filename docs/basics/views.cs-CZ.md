@@ -10,7 +10,7 @@ Nahoře jsou nejdůležitější zobrazení, v nabídce vedle nich všechna. Prv
 | Zobrazení | Ukazuje | Kliknutí otevře |
 | --- | --- | --- |
 | Adresář | vlevo seznam, vedle něj velké to, co je otevřené | celou stránku |
-| Mřížka | vše jako dlaždice, seskupené podle druhu, data nebo kategorie, nebo vše dohromady | náhled vpravo |
+| Mřížka | vše jako dlaždice nebo seznam, seskupené podle druhu, data nebo kategorie, nebo vše dohromady | náhled vpravo |
 | Graf | kdo je s kým propojený | náhled vpravo |
 
 Na telefonu se vše otevře jako stránka nad zobrazením.
@@ -19,8 +19,9 @@ Na telefonu se vše otevře jako stránka nad zobrazením.
 
 - [Hledání](help:search) zužuje všechna tři stejně. Co je zvoleno, zůstane i po změně zobrazení
 - Skoro každé zobrazení má tlačítko „Možnosti zobrazení“ se dvěma vrstvami: co je vidět, jak velké a v jakém pořadí. Číslo na něm říká, kolik je toho změněno, „Resetovat“ vrátí všechno zpět
-- V seznamu i v Mřížce tam skryješ každý druh, i jednotlivé typy souborů
-- Tam také zvolíš, jak velké jsou dlaždice v Mřížce: čtyři velikosti, na telefonu jsou vedle sebe 4, 3, 2 nebo 1. Zařízení si to pamatuje
+- V seznamu i v Mřížce skryje tlačítko „Zobrazit“ s okem každý druh, i jednotlivé typy souborů
+- „Dlaždice“ nebo „Seznam“: v seznamu má vše jeden řádek, na širokých obrazovkách vedle něj i druh a datum
+- V „Možnosti zobrazení“ také zvolíš, jak velké jsou dlaždice v Mřížce: čtyři velikosti, na telefonu jsou vedle sebe 4, 3, 2 nebo 1. Zařízení si to pamatuje
 - „Seskupit podle“ určuje, jaké nadpisy Mřížka má: druh, datum (po měsících), kategorie nebo bez. Co má víc kategorií, je pod každou z nich. Barvy fotek se nepočítají
 - „Řadit podle“ řadí Mřížku podle jména, druhu, data, změny nebo přidání, vzestupně nebo sestupně. „Automaticky“ použije, co se hodí ke každému druhu, a jinak nejnovější napřed
 - Datum je, kdy událost začíná, kdy má být úkol hotový nebo kdy vznikla fotka, u všeho ostatního, kdy to přibylo
@@ -31,6 +32,6 @@ Na telefonu se vše otevře jako stránka nad zobrazením.
 
 ## Co nejde
 
-- Seznam je jen v Adresáři, ne vedle Grafu nebo Mapy. Mapa ukazuje svá místa tlačítkem „Místa“
+- Seznam vlevo je jen v Adresáři, ne vedle Grafu nebo Mapy. Mapa ukazuje svá místa tlačítkem „Místa“
 - Čáry mezi propojenými ukazuje jen Graf
 - Pořadí zobrazení změnit nejde

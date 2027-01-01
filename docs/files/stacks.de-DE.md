@@ -31,7 +31,7 @@ Fassungen und Serien desselben Bildes liegen in „Fotos“ auch auf einem Stape
 
 ## Ausblenden
 
-„Alle nebeneinander zeigen“ gilt für das, was offen ist: für alles oder nur für diesen Stapel.
+„Alle nebeneinander zeigen“ gilt für das, was offen ist: für alles oder nur für diesen Stapel. Der Knopf dafür ist in „Fotos“, im Raster ist es der Schalter „Stapel“ unter „Darstellung“.
 
 ## Was nicht geht
 

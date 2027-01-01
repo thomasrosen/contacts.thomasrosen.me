@@ -18,7 +18,7 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
   await expect(sound).toBeVisible()
   await expect(page.getByText(`${name} Bild`)).toBeVisible()
 
-  await page.getByRole('button', { name: /^Darstellung/ }).click()
+  await page.getByRole('button', { name: /^Anzeigen/ }).click()
   await page.getByRole('button', { name: /^Audio/ }).click()
   await expect(sound).toHaveCount(0)
   await expect(paper).toBeVisible()
@@ -51,12 +51,13 @@ test('Das Raster zeigt alles, was die Suche findet; ein Klick öffnet es daneben
   for (const title of ['Personen', 'Termine']) await expect(part(title)).toBeVisible()
   // the button says how much is not as at first, and all of it comes back at once
   await expect(page.getByText(`Firma ${family}`)).toHaveCount(0)
-  const options = page.getByRole('button', { name: /^Darstellung/ })
-  await options.click()
+  const options = page.getByRole('button', { name: /^Darstellung/ }), kinds = page.getByRole('button', { name: /^Anzeigen/ })
+  await expect(kinds).toHaveAccessibleName('Anzeigen, 1 ausgeblendet')
+  await kinds.click()
   await page.getByRole('button', { name: 'Zurücksetzen' }).click()
   await page.keyboard.press('Escape')
   await expect(page.getByText(`Firma ${family}`)).toBeVisible()
-  await expect(options).toHaveAccessibleName('Darstellung')
+  await expect(kinds).toHaveAccessibleName('Anzeigen')
 
   // without headings everything stands together, by label what has none is under its own
   const groupBy = async (by: string) => {
@@ -71,6 +72,18 @@ test('Das Raster zeigt alles, was die Suche findet; ein Klick öffnet es daneben
   await groupBy('Kategorie')
   await expect(part('Ohne Kategorie')).toBeVisible()
   await groupBy('Art')
+
+  // as a list each has one line, which opens the same
+  const layout = async (as: string) => {
+    await options.click()
+    await page.getByRole('button', { name: as, exact: true }).click()
+    await page.keyboard.press('Escape')
+  }
+  await layout('Liste')
+  await expect(part('Personen')).toBeVisible()
+  await page.getByRole('button', { name: `Firma ${family}` }).click()
+  await expect(page.locator('aside').last().getByText(`Firma ${family}`).first()).toBeVisible()
+  await layout('Kacheln')
 
   // beside the grid, which stays
   await page.getByRole('button', { name: `Feier ${family}` }).click()

@@ -139,6 +139,5 @@ export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fi
       return { ...s, folded: closed, tiles: closed ? [] : inOrder(s.tiles, order, keys) }
     })
   }, [sections, folded, order.by, order.desc, more, fileKind, order.by === 'name' ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
-  const stacks = useMemo(() => sections.some((s) => s.tiles.some((x) => x.heap)), [sections])
-  return { shown, names, /** there are stacks among them */ stacks, /** the stacks, or what is known of older photos, are still to come */ wait: wait || (group === 'label' && !hasAll() && !more) }
+  return { shown, names, /** the stacks, or what is known of older photos, are still to come */ wait: wait || (group === 'label' && !hasAll() && !more) }
 }
