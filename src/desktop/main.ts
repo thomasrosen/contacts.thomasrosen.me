@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, powerMonitor, session, shell as os, systemPreferences, Tray, type MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, nativeTheme, powerMonitor, session, shell as os, systemPreferences, Tray, type MenuItemConstructorOptions } from 'electron'
 import { createHash, X509Certificate } from 'node:crypto'
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -211,7 +211,7 @@ export function start(shell: Shell) {
       return void win.focus()
     }
     void app.dock?.show()
-    const w = (win = new BrowserWindow({ ...FRAME, width: 1280, height: 860, ...kept.window, minWidth: 380, minHeight: 480, title: 'Contacts', show: false, webPreferences: { preload: join(shell.dir, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: true } }))
+    const w = (win = new BrowserWindow({ ...FRAME, width: 1280, height: 860, ...kept.window, minWidth: 380, minHeight: 480, title: 'Contacts', show: false, backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff', webPreferences: { preload: join(shell.dir, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: true } }))
     w.once('ready-to-show', () => w.show())
     w.on('close', () => keep({ window: w.getNormalBounds() }))
     w.on('closed', () => {
@@ -220,6 +220,8 @@ export function start(shell: Shell) {
       changed()
     })
     const c = w.webContents
+    // while the window gets larger or smaller the page can be a moment behind: what is seen there has its colour (`theme-color`, App.tsx)
+    c.on('did-change-theme-color', (_, color) => color && w.setBackgroundColor(color))
     // the page only hears of it from here (src/components/mapGestures.ts)
     w.on('rotate-gesture', (_, degrees) => isSite(c.getURL()) && c.send(ROTATE, degrees))
     c.on('did-fail-load', (_, code, __, url, isMain) => isMain && code !== -3 && isSite(url) && void c.loadURL(nothing()))

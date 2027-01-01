@@ -10,7 +10,7 @@ import type { LngLat } from '@/model/geoData'
 import { WAY_COLORS, type Item, type Journey, type Leg } from '@/model/journey'
 import { EVENT_MARK } from '@/model/mark'
 import type { Laid } from '@/model/sheetLaid'
-import { followTiles, maplibregl } from './mapEngine'
+import { followSize, followTiles, maplibregl } from './mapEngine'
 import { mapThings, type MapItem } from './mapThings'
 import { followDark, mapStyle, placeData } from './mapStyle'
 import { showSheets } from './sheetTiles'
@@ -41,6 +41,7 @@ export default function JourneyMap({ journey, mark = '', day, sheets, onOpen }: 
 
   useEffect(() => {
     const map = new maplibregl.Map({
+      trackResize: false,
       container: ref.current!,
       style: mapStyle({ globe: false, focus }),
       renderWorldCopies: false,
@@ -69,18 +70,14 @@ export default function JourneyMap({ journey, mark = '', day, sheets, onOpen }: 
     })
     const offDark = followDark(map, () => ({ focus }))
     const offTiles = followTiles(map)
-    const ro = new ResizeObserver(() => {
-      map.resize()
-      if (view.current) map.fitBounds(view.current.box, { padding: 48, maxZoom: view.current.maxZoom, duration: 0 })
-    })
-    ro.observe(ref.current!)
+    const offSize = followSize(map, () => view.current && map.fitBounds(view.current.box, { padding: 48, maxZoom: view.current.maxZoom, duration: 0 }))
     return () => {
       things.current?.stop()
       things.current = null
       off()
       offDark()
       offTiles()
-      ro.disconnect()
+      offSize()
       map.remove()
       mapRef.current = null
       view.current = null

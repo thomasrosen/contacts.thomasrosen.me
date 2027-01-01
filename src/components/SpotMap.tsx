@@ -5,7 +5,7 @@ import { onGeoChanged } from '@/model/geoCache'
 import type { GeoKind, LngLat } from '@/model/geoData'
 import { fromWorld } from '@/model/sheetFit'
 import type { Laid } from '@/model/sheetLaid'
-import { followTiles, maplibregl } from './mapEngine'
+import { followSize, followTiles, maplibregl } from './mapEngine'
 import { followDark, mapStyle, placeData } from './mapStyle'
 import { showSheets } from './sheetTiles'
 import { needleEl } from './signDraw'
@@ -27,6 +27,7 @@ export default function SpotMap({ center, kind, focus, mark, moving, onMove, she
 
   useEffect(() => {
     const map = new maplibregl.Map({
+      trackResize: false,
       container: ref.current!,
       style: mapStyle({ globe: false, focus }),
       renderWorldCopies: false,
@@ -49,13 +50,12 @@ export default function SpotMap({ center, kind, focus, mark, moving, onMove, she
     })
     const offDark = followDark(map, () => ({ focus }))
     const offTiles = followTiles(map)
-    const ro = new ResizeObserver(() => map.resize())
-    ro.observe(ref.current!)
+    const offSize = followSize(map)
     return () => {
       off()
       offDark()
       offTiles()
-      ro.disconnect()
+      offSize()
       map.remove()
       mapRef.current = null
       pin.current = null

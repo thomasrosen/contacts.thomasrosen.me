@@ -36,6 +36,32 @@
         fr-FR: "Une nouvelle app n’est prise que si sa signature est juste."
         it-IT: "Una nuova app viene accettata solo se la sua firma è giusta."
 
+- version: 2.52.4
+  summary:
+    de-DE: "Die Karte flackert nicht mehr, wenn du das Fenster größer oder kleiner ziehst."
+    en-GB: "The map no longer flickers when you make the window larger or smaller."
+    cs-CZ: "Mapa už nebliká, když okno zvětšuješ nebo zmenšuješ."
+    es-ES: "El mapa ya no parpadea al agrandar o reducir la ventana."
+    fr-FR: "La carte ne clignote plus quand tu agrandis ou réduis la fenêtre."
+    it-IT: "La mappa non sfarfalla più quando ingrandisci o rimpicciolisci la finestra."
+  changes:
+    - area: map
+      text:
+        de-DE: "Sie wächst mit dem Fenster mit und braucht dafür weniger Rechenleistung."
+        en-GB: "It grows along with the window and needs less computing power for it."
+        cs-CZ: "Roste spolu s oknem a potřebuje na to méně výkonu."
+        es-ES: "Crece con la ventana y necesita menos potencia para ello."
+        fr-FR: "Elle grandit avec la fenêtre et demande moins de puissance."
+        it-IT: "Cresce insieme alla finestra e richiede meno potenza di calcolo."
+    - area: general
+      text:
+        de-DE: "In der Desktop-App ist der Rand, der dabei kurz zu sehen sein kann, nicht mehr weiß, sondern in der Farbe der Ansicht."
+        en-GB: "In the desktop app, the edge that can briefly show meanwhile is no longer white but in the colour of the view."
+        cs-CZ: "V aplikaci pro počítač už okraj, který se přitom může krátce objevit, není bílý, ale v barvě zobrazení."
+        es-ES: "En la app de escritorio, el borde que puede verse un momento ya no es blanco, sino del color de la vista."
+        fr-FR: "Dans l’app de bureau, le bord qui peut apparaître brièvement n’est plus blanc, mais de la couleur de la vue."
+        it-IT: "Nell’app desktop il bordo che può vedersi per un attimo non è più bianco, ma del colore della vista."
+
 - version: 2.52.3
   summary:
     de-DE: "In der App für den Mac reicht jede Ansicht bis an den oberen Rand des Fensters. Die graue Leiste darüber ist weg."
