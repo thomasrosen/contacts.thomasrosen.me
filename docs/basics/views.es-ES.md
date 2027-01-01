@@ -26,8 +26,8 @@ Un clic abre algo al lado, a la derecha. En el móvil todo se abre como [página
 - “Mostrar” con el ojo añade u oculta cualquier tipo: también lugares, eventos, [tareas](help:tasks), hechos, cosas y temas y cada tipo de archivo. Cada vista recuerda sus propios ajustes, en el dispositivo
 - “Lista” o “Mosaicos”: en pantallas anchas la lista muestra también tipo y fecha. De hechos, notas y textos se ven las cuatro primeras líneas
 - En “Visualización” eliges el tamaño de los mosaicos, en el móvil 4, 3, 2 o 1 por fila
-- “Agrupar por” decide qué títulos hay: al principio ninguno, o tipo, fecha (por meses) o categoría. Lo que tiene varias categorías está en cada una
-- “Ordenar por” ordena por relevancia, nombre, apellido, tipo, fecha, modificado o añadido, en ambos sentidos. Qué aparece primero lo explica [Relevancia](help:relevance). Por nombre, las letras de la derecha saltan allí
+- “Agrupar por” decide qué títulos hay: al principio ninguno, o tipo, fecha (por meses), categoría o [lugar](help:distance). Lo que tiene varias categorías está en cada una
+- “Ordenar por” ordena por relevancia, nombre, apellido, tipo, fecha, [distancia](help:distance), modificado o añadido, en ambos sentidos. Qué aparece primero lo explica [Relevancia](help:relevance). Por nombre, las letras de la derecha saltan allí
 - Al desplazarte, arriba a la izquierda flota dónde estás: la letra, el mes con el año o el tipo, según el orden, y el título si está agrupado
 - La fecha es cuándo empieza un evento, vence una tarea o se hizo una foto, si no, cuándo se añadió
 - Un clic en un título pliega lo que hay debajo

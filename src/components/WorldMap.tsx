@@ -3,7 +3,7 @@ import { AddItems } from '@/components/AddItems'
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
-import { Download, Images, List, Loader, LocateFixed, MapPinned, North, Users, X, ZoomIn, ZoomOut } from '@/components/icons'
+import { Download, Images, List, Loader, LocateFixed, North, Users, X, ZoomIn, ZoomOut } from '@/components/icons'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { MenuGroup, MenuItem } from '@/components/ui/menu'
@@ -617,10 +617,6 @@ export default function WorldMap() {
         <Choosing ref={markRef} />
       </div>
       <div className={cn('pointer-events-none absolute top-3 left-[calc(var(--pane-l,0px)+var(--row-l,var(--edge-l)))] z-10 flex flex-wrap gap-2 [&>*]:pointer-events-auto', toolbarRight)} style={{ top: 'var(--toolbar-top)' }}>
-        {/* all places: on the phone one level above the map, on desktop in the panel next to it */}
-        <GlassButton className="h-(--ctl) gap-2 px-4 text-base font-medium" onClick={() => (compact ? useUi.getState().go({ page: { kind: 'places' } }) : select({ kind: 'places' }))}>
-          <MapPinned className="size-5" /> {tr('common.places')}
-        </GlassButton>
         {placing ? (
           <GlassButton className={floatPill} onClick={() => setPlacing(false)} title={tr('common.cancel')}>
             {tr('worldMap.tap-spot')} <X />

@@ -267,6 +267,11 @@ export function useFound(q: Find | null): string[] | undefined {
 }
 /** What else is known of photos that are not in memory, to sort and group them; `on`: only when somebody wants to know. undefined: nothing yet, or all are in memory. */
 export const useMore = (on: boolean, trash: boolean) => useAsked<More>(on ? '/media/find/more' : '', { trash } satisfies Find)
+/** Where the photos that are not in memory were taken; `on`: only when somebody wants to know. */
+export function useSpots(on: boolean, trash: boolean): Map<string, LngLat> | undefined {
+  const far = useAsked<(string | number)[]>(on ? '/media/find/slim' : '', { trash, spots: true } satisfies Find)
+  return useMemo(() => far && new Map(unpack(far, true).map((m) => [m.id, m.spot!])), [far])
+}
 const VIDEOS: Find = { tags: [Array.from({ length: 102 }, (_, i) => `video-faces:${i}`)] }
 /** Which of the photos that are not in memory are videos; `on`: only when somebody wants to know. */
 export function useVideos(on: boolean): Set<string> | undefined {

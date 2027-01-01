@@ -5,6 +5,7 @@ import { BookUser, Building, CalendarDays, ChefHat, ChevronDown, ChevronRight, F
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
+import { useHere } from '@/hooks/useHere'
 import type { PresenceState } from '@/hooks/useY'
 import { LABEL_H, rowAt, stopsOf } from '@/lib/floating'
 import { cn } from '@/lib/utils'
@@ -45,6 +46,7 @@ import { AreaSign } from '../AreaSign'
 import { underStyle } from '../lying'
 import { addDocuments, newGuide, pickDocuments, unhide } from './add'
 import { DuplicatesRow } from '../Duplicates'
+import { HereRow } from '../HereRow'
 import { PresenceDots } from '../PresenceDots'
 import { docFacts } from './DocThumb'
 import { openFact } from '../facts/open'
@@ -83,7 +85,7 @@ const SIZES = [4, 3, 2, 1] as const
 const labelPlace = (list: boolean) => (text: string) => (!list ? '' : [...text].length === 1 ? 'ml-[13px]' : 'ml-2')
 
 /** A row: how much there is at all, what the view has at its top to write something down, that there are duplicates, a heading with how many there are below it, a small label in the list, or tiles side by side (`of`: what they stand under; `under`: the label of the first one, where it has no row of its own). */
-type Line = { title: string } | { start: true } | { doubles: number } | { head: GridPart } | { mark: string } | { tiles: Tile[]; under?: string; of: string }
+type Line = { title: string } | { start: true } | { doubles: number } | { /** one's own location is missing; true: it may not be known */ where: boolean } | { head: GridPart } | { mark: string } | { tiles: Tile[]; under?: string; of: string }
 const HEAD = 60
 /** How high the rows are that say so themselves (Measured.tsx), by what they show and how wide it is: kept, so that one comes back to the same place. */
 const tall = new Map<string, number>()
@@ -142,7 +144,8 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
     const known = parts.get('fact') ?? [], all = new Map(hasStart && sent.length ? liveFacts(doc).map((f) => [f.id, f]) : [])
     return sent.flatMap((s): Entry | Entry[] => known.find((x) => x.id === s.id) ?? (s.here === here && all.has(s.id) ? { part: 'fact', id: s.id, fact: all.get(s.id)! } : []))
   }, [doc, parts, sent, here, hasStart])
-  const { shown, names, wait } = useGridParts({ whole: wide, pile, look, stacked, trash, list, parts, fileKind, mine, fresh })
+  const far = look.sort.by === 'distance', own = useHere(far)
+  const { shown, names, wait } = useGridParts({ whole: wide, pile, look, stacked, trash, list, parts, fileKind, mine, fresh, here: own.at })
   const busy = loading || wait || (!!pile && !inside)
   /** How much the search finds that is not shown here. */
   const unseen = [...parts].reduce((n, [part, list]) => n + (look.parts.includes(part as ShownPart) ? 0 : list.length), all.length - list.length)
@@ -171,6 +174,7 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
       lines.push({ title: trash ? `${number(n)} ${tr('list.in-trash')}` : tr('list.n', { n }) })
       if (doubles) lines.push({ doubles })
     }
+    if (far && !own.at && shown.length) lines.push({ where: own.denied })
     if (hasStart) lines.push({ start: true })
     for (const part of shown) {
       if (part.title) lines.push({ head: part })
@@ -186,12 +190,12 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
       }
     }
     return { lines, marks }
-  }, [shown, columns, asList, whole, trash, doubles, parts, list, look.parts, hasStart])
+  }, [shown, columns, asList, whole, trash, doubles, parts, list, look.parts, hasStart, far, own.at, own.denied])
   const tallKey = (line: Line) => ('start' in line ? 'start' : asList ? (wordsOf(line)?.id ?? '') : '')
   const heightOf = (line: Line) => {
     if ('head' in line || 'title' in line) return HEAD
     if ('mark' in line) return LABEL_H
-    if ('doubles' in line) return ROW
+    if ('doubles' in line || 'where' in line) return ROW
     const key = tallKey(line)
     // until it was there once it is guessed by its words
     if (!key) return high
@@ -323,6 +327,7 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
             {rows.getVirtualItems().map((row) => {
               const line = lines[row.index]
               if (!line) return null
+              if ('where' in line) return <div key="where" className="absolute inset-x-0 top-0" style={{ transform: `translateY(${row.start}px)`, height: ROW }}><HereRow denied={line.where} onRetry={own.retry} /></div>
               if ('title' in line || 'doubles' in line)
                 return (
                   <div key={'title' in line ? 'title' : 'doubles'} className="absolute inset-x-0 top-0 flex items-end" style={{ transform: `translateY(${row.start}px)`, height: 'title' in line ? HEAD : ROW }}>
@@ -451,8 +456,8 @@ const DirectionRow = ({ desc, onChange }: { desc: boolean; onChange: (desc: bool
   <ChoiceRow label={tr('recipes.direction')} value={desc ? 'desc' : 'asc'} options={[{ value: 'asc', label: tr('common.ascending') }, { value: 'desc', label: tr('common.descending') }]} onChange={(v) => onChange(v === 'desc')} />
 )
 
-const GRID_SORT_NAMES: Record<GridSort['by'], string> = { relevant: tr('sort.relevance'), name: tr('common.name'), familyName: tr('common.last-name'), kind: tr('common.type'), date: tr('common.date'), updated: tr('common.changed'), created: tr('common.added') }
-const GRID_GROUP_NAMES: Record<GridGroup, string> = { none: tr('everything.group-none'), kind: tr('common.type'), date: tr('common.date'), label: tr('thing.category') }
+const GRID_SORT_NAMES: Record<GridSort['by'], string> = { relevant: tr('sort.relevance'), name: tr('common.name'), familyName: tr('common.last-name'), kind: tr('common.type'), date: tr('common.date'), distance: tr('everything.distance'), updated: tr('common.changed'), created: tr('common.added') }
+const GRID_GROUP_NAMES: Record<GridGroup, string> = { none: tr('everything.group-none'), kind: tr('common.type'), date: tr('common.date'), label: tr('thing.category'), place: tr('common.place') }
 /** What the tiles are sorted by; `groups`: also what they are grouped by. */
 function GridRows({ view, look: { sort, by: group }, groups }: { view: GridView; look: GridLook; groups?: boolean }) {
   return (

@@ -48,3 +48,25 @@ function build(key: string) {
   const [x, y] = town, wide = TOWN / Math.cos((y * Math.PI) / 180)
   return entry(key, 'city', town[2], [x, y], [x - wide, y - TOWN, x + wide, y + TOWN])
 }
+
+/** The big town whose middle is the nearest, and its country. `within`: only so many km around it. */
+function nearest([x, y]: LngLat, within: number, codes = Object.keys(COUNTRIES)) {
+  const wide = Math.cos((y * Math.PI) / 180)
+  let best: { name: string; code: string } | undefined, km = within
+  for (const code of codes)
+    for (const [lng, lat, name] of COUNTRIES[code][1]) {
+      const d = Math.hypot((lng - x) * wide, lat - y) * 111.3
+      if (d < km) [best, km] = [{ name, code }, d]
+    }
+  return best
+}
+/** What a spot in or next to a big town is called after. */
+export const townNear = (at: LngLat, km: number): string => nearest(at, km)?.name ?? ''
+/** The country a spot is most probably in; near a border it can be the one next to it. */
+export const countryNear = (at: LngLat): string | undefined => {
+  const here = Object.keys(COUNTRIES).filter((code) => {
+    const [, , w, s, e, n] = COUNTRIES[code][0]
+    return at[0] >= w && at[0] <= e && at[1] >= s && at[1] <= n
+  })
+  return here.length > 1 ? nearest(at, Infinity, here)?.code ?? here[0] : here[0]
+}
