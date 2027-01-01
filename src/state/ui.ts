@@ -447,7 +447,7 @@ export const panesOf = (u: Pick<Persisted, 'mainView' | 'page' | 'history' | 'mi
 /** The same as what a step says. */
 const arranged = ({ big, small, side }: Panes, u: Persisted): Pick<Step, 'view' | 'page' | 'panel' | 'mini' | 'side'> => {
   const mini = small && 'view' in small ? small.view : null
-  return { view: 'view' in big ? big.view : (mini ?? u.mainView), page: 'page' in big ? big.page : null, panel: small && 'page' in small ? [small.page] : [], mini, side: small ? side : 'right' }
+  return { view: 'view' in big ? big.view : (mini ?? u.mainView), page: 'page' in big ? big.page : null, panel: small && 'page' in small ? [...u.history.filter((s, i, all) => s.kind === 'life' && !samePage(s, small.page) && i === all.findLastIndex((x) => x.kind === 'life')), small.page] : [], mini, side: small ? side : 'right' }
 }
 const samePage = (a: Selection | null, b: Selection | null) => (a && selectionKey(a)) === (b && selectionKey(b))
 /** What the panel of a step shows, if that says more than what is big: not while it edits just that, or says what is known about the photo. */
@@ -603,7 +603,8 @@ export const useUi = create<UiState>()(
           return set({ dir: -1, ...turn(u, u.history.slice(0, photo + 1)), editThing: '' })
         }
         if (cur && selectionKey(cur) === selectionKey(s)) return set({ history: [...u.history.slice(0, -1), s] })
-        set({ dir: 1, ...turn(u, [...under(u.history), s]), sheetSnap: snapFor(u, s) })
+        // with nothing small there yet it comes in at the right
+        set({ dir: 1, ...turn(u, [...under(u.history), s]), sheetSnap: snapFor(u, s), ...(panesOf(u).small ? {} : { side: 'right' as const }) })
       },
       replace: (s) => {
         const u = get(), history = s.kind === 'none' ? [] : [...u.history.slice(0, -1), s]

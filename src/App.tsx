@@ -90,7 +90,7 @@ import { AiOffer } from '@/components/Ai'
 import { aiAgain } from '@/model/ai'
 import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
-import { currentSelection, selectionKey, useSelection, useUi, SHEET_HALF, type SheetSnap } from '@/state/ui'
+import { currentSelection, panesOf, selectionKey, useSelection, useUi, SHEET_HALF, type SheetSnap } from '@/state/ui'
 import { closeSheet, SheetHeader, StepsBar } from '@/components/SheetNav'
 import { TopLayer } from '@/lib/topLayer'
 import { SearchFade, TopFade, viewGround } from '@/components/TopFade'
@@ -668,7 +668,9 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
       // not while a menu, dialog or list of suggestions is open (Escape closes that first)
       if (e.key !== 'Escape' || e.defaultPrevented || (e.target as HTMLElement)?.closest?.('[role=dialog],[role=menu],[role=combobox][aria-expanded=true]')) return
       // first the open panel, then the chosen people
-      if (useUi.getState().history.length) navigate({ kind: 'none' })
+      const u = useUi.getState()
+      if (u.history.length) navigate({ kind: 'none' })
+      else if (u.mini && !u.openPhoto && panesOf(u).small) u.closeSmall()
       else setPicked([])
     }
     window.addEventListener('keydown', onKey)
@@ -791,6 +793,11 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   // old-format data only (the server converts it; things appear with the first sync)
   const oldFormat = localReady && getRoots(doc).things.size === 0 && doc.getMap('persons').size > 0
 
+  const card = (
+    <Frame key="card" name={`page|${selectionKey(selection)}${page && selectionKey(page) === selectionKey(selection) ? '|edit' : ''}`} role="small" side={side} className={cn(openPhoto && 'animate-in duration-200 fade-in-0 slide-in-from-right-4')}>
+      <EditorPanel />
+    </Frame>
+  )
   return (
     <Ctx.Provider value={ctx}>
       {!localReady ? (
@@ -848,12 +855,10 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
                 </Frame>
               )}
               {/* desktop: a floating card above what is big, which keeps its size and position and makes room for it */}
-              {editing && !compact && (
-                <Frame key="card" name={`page|${selectionKey(selection)}${selection.kind !== 'photo' && page && selectionKey(page) === selectionKey(selection) ? '|edit' : ''}`} role="small" side={side}>
-                  <EditorPanel />
-                </Frame>
-              )}
+              {editing && !compact && !openPhoto && card}
             </PaneStage>
+            {/* next to a photo it lies over that one, too */}
+            {editing && !compact && openPhoto && card}
             <PickedBar />
             <PersonMenus />
             <Picking />
