@@ -10,6 +10,7 @@ import { docTitle, exported, guideOf } from '@/model/documents'
 import { docKind, isNote, isPacked, type Media } from '@/model/media'
 import { mediaOf, patchMedia } from '@/model/mediaStore'
 import { downloadUrl, fileUrl } from '@/model/mediaPictures'
+import { FrameCorners, OVER_SHEET } from '../FrameCorners'
 import { textNow, useMediaTexts } from '@/model/mediaText'
 import { fitOfMedia } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
@@ -97,7 +98,8 @@ export function DocumentPage({ m }: { m: Media }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
   return (
-    <div role="group" aria-label={tr('documentPage.document')} data-document data-shows={m.id} className={cn('absolute inset-0 animate-in overflow-hidden bg-(--ground) text-foreground duration-200 fade-in-0', isNote(m) ? 'post-it-page' : read ? (paged ? '[--ground:var(--guide-sheet)]' : '[--ground:var(--guide-page)]') : kind === 'text' || kind === 'file' ? '[--ground:var(--background)]' : '[--ground:light-dark(var(--muted),var(--background))]', compact ? 'z-30' : 'z-16')}>
+    <div role="group" aria-label={tr('documentPage.document')} data-document data-shows={m.id} className={cn('absolute inset-0 animate-in overflow-hidden bg-(--ground) text-foreground duration-200 fade-in-0', isNote(m) ? 'post-it-page' : read ? (paged ? '[--ground:var(--guide-sheet)]' : '[--ground:var(--guide-page)]') : kind === 'text' || kind === 'file' ? '[--ground:var(--background)]' : '[--ground:light-dark(var(--muted),var(--background))]', compact ? OVER_SHEET : 'z-16')}>
+      {compact && <FrameCorners />}
       {isMap && asMap ? (
         <Suspense fallback={<Loading />}>
           <PdfMap key={m.id} m={m} />

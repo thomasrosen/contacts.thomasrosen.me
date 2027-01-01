@@ -6,12 +6,16 @@ import { currentSelection, useUi } from '@/state/ui'
  */
 export type Origin = { x: number; y: number; w: number; h: number; rotate: number; radius: number; /** width and colour of its frame */ border?: number; color?: string }
 
-export const tileOf = (id: string) =>
+export const tileOf = (id: string) => {
+  // phone: what a sheet covers is not seen; what is in it comes first
+  const sheet = [...document.querySelectorAll<HTMLElement>('[data-page-sheet]:not([data-ending-style], [data-copy] *)')].at(-1), edge = sheet?.getBoundingClientRect().top ?? Infinity
   // of a stack only the one on top is there
-  [...document.querySelectorAll<HTMLElement>(`[data-media="${CSS.escape(id)}"]`), ...document.querySelectorAll<HTMLElement>(`[data-stack~="${CSS.escape(id)}"]`)].find((el) => {
+  const seen = [...document.querySelectorAll<HTMLElement>(`[data-media="${CSS.escape(id)}"]`), ...document.querySelectorAll<HTMLElement>(`[data-stack~="${CSS.escape(id)}"]`)].filter((el) => {
     const r = el.getBoundingClientRect()
-    return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
+    return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && (!sheet || sheet.contains(el) || r.top + r.height / 2 < edge)
   })
+  return seen.find((el) => sheet?.contains(el)) ?? seen[0]
+}
 
 /** Its place on the screen without the turn it may have; null when it is not to be seen. */
 export function originOf(id: string, el: HTMLElement | undefined = tileOf(id)): Origin | null {
