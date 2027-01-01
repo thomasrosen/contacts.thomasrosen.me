@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.43.0
+- version: 2.44.0
   summary:
     de-DE: "Die App kann sich auf deiner eigenen Seite merken, wo du bist. Das ist aus, bis du es in den Einstellungen einschaltest."
     en-GB: "The app can keep track of where you are on your own page. This is off until you switch it on in the settings."
@@ -43,6 +43,24 @@
         es-ES: "En la página están todas juntas en una línea. Un clic muestra la lista junto al mapa."
         fr-FR: "Sur la page, elles tiennent toutes sur une ligne. Un clic affiche la liste à côté de la carte."
         it-IT: "Sulla pagina stanno tutte insieme in una riga. Un clic mostra l’elenco accanto alla mappa."
+
+- version: 2.43.0
+  summary:
+    de-DE: "Auf Android vibriert das Handy, wenn langes Drücken ein Menü öffnet."
+    en-GB: "On Android, the phone vibrates when a long press opens a menu."
+    cs-CZ: "Na Androidu telefon zavibruje, když dlouhé podržení otevře nabídku."
+    es-ES: "En Android, el móvil vibra cuando una pulsación larga abre un menú."
+    fr-FR: "Sur Android, le téléphone vibre quand un appui long ouvre un menu."
+    it-IT: "Su Android il telefono vibra quando una pressione prolungata apre un menu."
+  changes:
+    - area: general
+      text:
+        de-DE: "Das gilt in allen Ansichten. Auf dem iPhone können Web-Apps dabei nicht vibrieren."
+        en-GB: "This works in all views. On an iPhone, web apps can not vibrate at that moment."
+        cs-CZ: "Platí to ve všech zobrazeních. Na iPhonu webové aplikace v tu chvíli vibrovat neumějí."
+        es-ES: "Funciona en todas las vistas. En el iPhone, las aplicaciones web no pueden vibrar en ese momento."
+        fr-FR: "Cela vaut dans toutes les vues. Sur iPhone, les applications web ne peuvent pas vibrer à ce moment-là."
+        it-IT: "Vale in tutte le viste. Su iPhone le app web non possono vibrare in quel momento."
 
 - version: 2.42.0
   summary:
