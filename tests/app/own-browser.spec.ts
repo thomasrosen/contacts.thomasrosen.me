@@ -80,7 +80,8 @@ test('In der Cloud ändert ein neuer Browser nichts', async ({ page }) => {
   for (const m of before) {
     const there = after.get(m.id)
     expect(there).toBeTruthy()
-    if (there!.updatedAt !== m.updatedAt) continue
+    // nor what some browser still had to make a preview of: that of another test may just have done so
+    if (there!.updatedAt !== m.updatedAt || (m.preview === 'client' && there!.preview !== 'client')) continue
     expect(there).toEqual(m)
     // here the same but for the number each server counts by itself
     expect({ ...here.get(m.id), seq: 0 }).toEqual({ ...m, seq: 0 })

@@ -7,6 +7,7 @@ import { GlassPane, glassMenu } from '@/components/glass/Glass'
 import { liftOver } from '@/components/lift'
 import { useCollisionPadding } from '@/lib/safeArea'
 import { useMenuHome } from '@/lib/topLayer'
+import { Curtain } from '@/lib/curtain'
 import { menuLabel, menuRow, menuSeparator } from './surface'
 
 /*
@@ -23,9 +24,10 @@ type Place = Pick<MenuPrimitive.Positioner.Props, 'align' | 'alignOffset' | 'sid
 
 export const DropdownMenu = (props: MenuPrimitive.Root.Props) => <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
 export const DropdownMenuTrigger = (props: MenuPrimitive.Trigger.Props) => <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
-export function DropdownMenuContent({ align = 'start', alignOffset = 0, side = 'bottom', sideOffset = 6, className, children, ...props }: MenuPrimitive.Popup.Props & Place) {
+export function DropdownMenuContent({ align = 'start', alignOffset = 0, side = 'bottom', sideOffset = 6, sub, className, children, ...props }: MenuPrimitive.Popup.Props & Place & { /** it opened out of another menu, which stays in reach */ sub?: boolean }) {
   return (
     <MenuPrimitive.Portal container={useMenuHome()}>
+      {!sub && <MenuPrimitive.Backdrop render={(p, { open }) => <Curtain {...p} open={open} />} />}
       <MenuPrimitive.Positioner collisionPadding={useCollisionPadding()} className="isolate z-50 outline-none" align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset}>
         <MenuPrimitive.Popup data-slot="menu-content" className={box} {...props}>
           <GlassPane className={cn(surface, 'w-(--anchor-width)', className)}>{children}</GlassPane>
@@ -41,6 +43,7 @@ export const ContextMenuTrigger = (props: ContextMenuPrimitive.Trigger.Props) =>
 export function ContextMenuContent({ align = 'start', alignOffset = 4, side = 'right', sideOffset = 0, className, children, ...props }: MenuPrimitive.Popup.Props & Place) {
   return (
     <ContextMenuPrimitive.Portal container={useMenuHome()}>
+      <ContextMenuPrimitive.Backdrop render={(p, { open }) => <Curtain {...p} open={open} />} />
       <ContextMenuPrimitive.Positioner collisionPadding={useCollisionPadding()} className="isolate z-50 outline-none" align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset}>
         <MenuPrimitive.Popup ref={liftOver} data-slot="menu-content" className={box} {...props}>
           <GlassPane className={cn(surface, className)}>{children}</GlassPane>
@@ -104,5 +107,5 @@ export function MenuSubTrigger({ className, children, ...props }: MenuPrimitive.
   )
 }
 export const MenuSubContent = ({ align = 'start', alignOffset = -3, side = 'right', className, ...props }: ComponentProps<typeof DropdownMenuContent>) => (
-  <DropdownMenuContent data-slot="menu-sub-content" className={cn('w-auto min-w-24', className)} align={align} alignOffset={alignOffset} side={side} sideOffset={0} {...props} />
+  <DropdownMenuContent sub data-slot="menu-sub-content" className={cn('w-auto min-w-24', className)} align={align} alignOffset={alignOffset} side={side} sideOffset={0} {...props} />
 )

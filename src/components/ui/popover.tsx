@@ -5,6 +5,7 @@ import { cn } from "cn"
 import { GlassPane, glassMenu } from "@/components/glass/Glass"
 import { useCollisionPadding } from "@/lib/safeArea"
 import { useMenuHome } from "@/lib/topLayer"
+import { Curtain } from "@/lib/curtain"
 import { hasKeys, onKeys } from "@/lib/seen"
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
@@ -35,6 +36,8 @@ function PopoverContent({
   const typing = useSyncExternalStore(onKeys, hasKeys, () => false) && props.initialFocus !== false
   return (
     <PopoverPrimitive.Portal container={useMenuHome()}>
+      {/* not where one types beside it: the text goes on */}
+      {props.initialFocus !== false && <PopoverPrimitive.Backdrop render={(p, { open }) => <Curtain {...p} open={open} />} />}
       <PopoverPrimitive.Positioner
         collisionPadding={useCollisionPadding()}
         collisionAvoidance={typing ? { side: "shift" } : undefined}

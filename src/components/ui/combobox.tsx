@@ -16,6 +16,7 @@ import {
 import { ChevronDown, X, Check } from "@/components/icons"
 import { useCollisionPadding } from "@/lib/safeArea"
 import { useMenuHome } from "@/lib/topLayer"
+import { Curtain } from "@/lib/curtain"
 
 const Combobox = ComboboxPrimitive.Root
 
@@ -104,6 +105,7 @@ function ComboboxContent({
   >) {
   return (
     <ComboboxPrimitive.Portal container={useMenuHome()}>
+      <ComboboxPrimitive.Backdrop render={(p, { open }) => <Curtain {...p} open={open} hole="[data-slot=input-group]:has([aria-expanded=true])" />} />
       <ComboboxPrimitive.Positioner
         collisionPadding={useCollisionPadding()}
         side={side}
