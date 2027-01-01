@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.40.1
+  summary:
+    de-DE: "Am Handy steht oben nicht mehr, welche Ansicht offen ist. So ist dort mehr Platz."
+    en-GB: "On a phone, the top no longer says which view is open. That leaves more room there."
+    cs-CZ: "Na telefonu už nahoře nestojí, které zobrazení je otevřené. Je tam tak víc místa."
+    es-ES: "En el móvil ya no se indica arriba qué vista está abierta. Así queda más espacio."
+    fr-FR: "Sur le téléphone, le haut n’indique plus quelle vue est ouverte. Il y a ainsi plus de place."
+    it-IT: "Sul telefono in alto non c’è più scritto quale vista è aperta. Così c’è più spazio."
+  changes:
+    - area: general
+      text:
+        de-DE: "Der Name neben Zurück hat dadurch öfter Platz."
+        en-GB: "The name beside Back therefore fits more often."
+        cs-CZ: "Název vedle Zpět se tak častěji vejde."
+        es-ES: "Así, el nombre junto a Atrás cabe más a menudo."
+        fr-FR: "Le nom à côté de Retour a ainsi plus souvent la place."
+        it-IT: "Così il nome accanto a Indietro ci sta più spesso."
+
 - version: 2.40.0
   summary:
     de-DE: "Eine KI legt neue Kategorien erst an, wenn du zustimmst."
