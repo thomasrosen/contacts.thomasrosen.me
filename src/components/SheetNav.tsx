@@ -387,7 +387,7 @@ export function StepsBar() {
         compact
           ? 'top-[calc(var(--seen-t)+var(--safe-t)+0.5rem)] left-(--edge-l) [--ctl:2.75rem]'
           : place?.card
-            ? 'top-[calc(var(--safe-t)+1.5rem)] left-[calc(var(--safe-l)+1.5rem)] [--ctl:2.75rem]'
+            ? 'top-[calc(var(--edge-t)+0.75rem)] left-[calc(var(--safe-l)+1.5rem)] [--ctl:2.75rem]'
             : 'top-(--edge-t) left-(--edge-l) [--ctl:3rem]',
         away ? 'glass-gone' : '[&>*]:pointer-events-auto',
       )}

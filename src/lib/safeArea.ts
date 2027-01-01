@@ -24,7 +24,7 @@ export function safeCollisionPadding() {
   const key = `${window.innerWidth}x${window.innerHeight}`
   if (cached?.key === key) return cached.value
   const probe = document.createElement('div')
-  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'
+  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:var(--safe-t) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'
   document.body.appendChild(probe)
   const s = getComputedStyle(probe)
   const px = (v: string) => (parseFloat(v) || 0) + MARGIN

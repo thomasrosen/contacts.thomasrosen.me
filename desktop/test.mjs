@@ -195,6 +195,16 @@ await e.evaluate(({ app }) => void app.emit('activate'))
 await until('Das Fenster geht wieder auf', () => e.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length === 1))
 page = await again
 await page.waitForLoadState()
+if (mac) {
+  // no bar in another colour: the page goes up under the buttons of the window, and is told how high their row is
+  const row = () => page.evaluate(() => parseFloat(getComputedStyle(document.body, '::before').height) || 0), full = (on) => e.evaluate(({ BrowserWindow }, on) => BrowserWindow.getAllWindows()[0].setFullScreen(on), on)
+  await until('Die Seite reicht bis unter die Knöpfe des Fensters', async () => ((h) => (h > 20 && h < 60) || h)(await row()))
+  run('screencapture', '-x', 'dist-app/fenster.png')
+  await full(true)
+  await until('Im Vollbild ist dort kein Platz frei', async () => ((h) => h === 0 || h)(await row()))
+  await full(false)
+  await until('Danach wieder', async () => ((h) => h > 20 || h)(await row()))
+}
 
 // ---------------------------------------------------------------- only on this computer
 const before = JSON.stringify(await library())

@@ -23,7 +23,7 @@ export function SheetDialog({ open = true, onOpenChange, label, foot, className,
         className={cn(
           'flex gap-0 overflow-hidden bg-muted p-0 [--ground:var(--muted)]',
           compact
-            ? 'top-(--seen-t) bottom-0 left-0 max-h-none w-screen max-w-none translate-x-0 translate-y-0 rounded-none pt-[env(safe-area-inset-top)] ring-0 sm:max-w-none'
+            ? 'top-(--seen-t) bottom-0 left-0 max-h-none w-screen max-w-none translate-x-0 translate-y-0 rounded-none pt-(--safe-t) ring-0 sm:max-w-none'
             : 'h-[min(860px,var(--free-h))] sm:max-w-lg',
           !compact && className,
         )}

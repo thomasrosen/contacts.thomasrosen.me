@@ -263,7 +263,8 @@ html, body, #root { height: 100%; }
  * floating buttons from the screen edge, never less than 0.75rem.
  */
 :root {
-  --safe-t: env(safe-area-inset-top, 0px);
+  /* in the app for the Mac the page reaches up under the red, yellow and green buttons (src/desktop/main.ts): that row counts like a status bar. In full screen it is not there */
+  --safe-t: env(titlebar-area-height, env(safe-area-inset-top, 0px));
   --safe-r: env(safe-area-inset-right, 0px);
   /* --below: page height hidden under Safari's bottom bar (see .app-frame) */
   --safe-b: calc(env(safe-area-inset-bottom, 0px) + var(--below, 0px));
@@ -332,6 +333,15 @@ html, body, #root { height: 100%; }
  * yet is the sign of it) a black band stays below it, with round corners at the frame under it.
  */
 .app-corners { display: none; }
+/* App for the Mac: where its title bar was the window is moved, over everything there is, and a double click makes it bigger. Nothing to click is up there (--safe-t) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(titlebar-area-height, 0px);
+  pointer-events: none;
+  -webkit-app-region: drag;
+}
 @supports (-webkit-touch-callout: none) and (not (anchor-name: --a)) {
   @media (display-mode: standalone) and (pointer: coarse) {
     .app-corners {
