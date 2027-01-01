@@ -16,6 +16,9 @@
 @property(nonatomic, copy, nullable) NSString *feed;
 @end
 
+static Contacts *ours;
+static SPUStandardUpdaterController *sparkle;
+
 @implementation Contacts
 - (nullable NSString *)feedURLStringForUpdater:(SPUUpdater *)updater {
   return self.feed;
@@ -23,19 +26,35 @@
 - (BOOL)supportsGentleScheduledUpdateReminders {
   return YES;
 }
-// The window only comes by itself to somebody who has the app in front of them. Otherwise nothing pops up:
-// the menu and the notifications of the app say that there is one, and open it
+// Without a window of the app (only its symbol is in the menu bar) nothing pops up by itself: it waits until the
+// app is opened. Until then its menu says that there is one. Otherwise Sparkle knows best when
 - (BOOL)standardUserDriverShouldHandleShowingScheduledUpdate:(SUAppcastItem *)update andInImmediateFocus:(BOOL)immediateFocus {
-  return NSApp.activationPolicy == NSApplicationActivationPolicyRegular && (immediateFocus || NSApp.active);
+  return NSApp.activationPolicy == NSApplicationActivationPolicyRegular;
+}
+- (void)standardUserDriverWillHandleShowingUpdate:(BOOL)handled forUpdate:(SUAppcastItem *)update state:(SPUUserUpdateState *)state {
+  if (handled) return;
+  [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(opened) name:NSApplicationDidBecomeActiveNotification object:NSApp];
+  if (NSApp.active) [self opened];
+}
+- (void)opened {
+  if (NSApp.activationPolicy != NSApplicationActivationPolicyRegular) return;
+  [self forget];
+  [sparkle checkForUpdates:nil];
+}
+- (void)forget {
+  [NSNotificationCenter.defaultCenter removeObserver:self name:NSApplicationDidBecomeActiveNotification object:NSApp];
+}
+- (void)standardUserDriverDidReceiveUserAttentionForUpdate:(SUAppcastItem *)update {
+  [self forget];
+}
+- (void)standardUserDriverWillFinishUpdateSession {
+  [self forget];
 }
 - (void)updater:(SPUUpdater *)updater didAbortWithError:(NSError *)error {
   // 1001: there is none
   if (error.code != SUNoUpdateError) NSLog(@"Sparkle: %@", error);
 }
 @end
-
-static Contacts *ours;
-static SPUStandardUpdaterController *sparkle;
 
 static napi_value Start(napi_env env, napi_callback_info info) {
   if (sparkle) return NULL;

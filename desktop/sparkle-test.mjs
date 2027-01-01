@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { appcast, publicKey } from '../scripts/appcast.ts'
+import { readChangelog } from '../scripts/changelog.ts'
 
 /*
  * Lets an old app replace itself with the one in dist-app, as Sparkle does it for somebody at their Mac:
@@ -63,13 +64,13 @@ made(app, '1.0.0')
 run('ditto', '-c', '-k', '--keepParent', fresh, zip)
 // as if it had been loaded with a browser and allowed in the settings of the system
 run('xattr', '-w', 'com.apple.quarantine', '01c1;00000000;Safari;', app)
-const version = plist(fresh, 'CFBundleVersion'), text = { 'de-DE': 'Das ist neu.', 'en-GB': 'This is new.' }
+const version = plist(fresh, 'CFBundleVersion')
 
 // the website: a page that does what this test asks for, the list and the new app
 let todo = '', opened = 0, state
 const port = 4760, site = `http://localhost:${port}`
 const say = (type, body) => [200, { 'content-type': type }, body]
-writeFileSync(join(work, 'appcast.xml'), appcast({ zip: readFileSync(zip), url: `${site}/Contacts.zip`, seed, release: { version, summary: text, changes: [{ area: 'general', text }] } }))
+writeFileSync(join(work, 'appcast.xml'), appcast({ zip: readFileSync(zip), url: `${site}/Contacts.zip`, seed, release: readChangelog()[0] }))
 createServer((req, res) => {
   const at = req.url.split('?')[0]
   if (at === '/Contacts.zip') return res.writeHead(200, { 'content-length': statSync(zip).size }), void createReadStream(zip).pipe(res)
