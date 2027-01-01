@@ -6,16 +6,18 @@ import { useEffect, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuCheckboxItem, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { docTitle } from '@/model/documents'
-import { liveFacts } from '@/model/facts'
+import { liveFacts, type Fact } from '@/model/facts'
 import { knownMedia } from '@/model/mediaStore'
 import { countByKind, displayName, getThing, kindOf, propEnded, propsOf, propValue } from '@/model/ops'
 import { allPicked, contactsIn, entryOf, livePicks, sortPicks } from '@/model/picks'
 import { KIND } from '@/model/schema'
 import { useOnlyPicture } from '@/lib/topLayer'
 import { cn } from '@/lib/utils'
-import { opensBeside, useUi } from '@/state/ui'
+import { opensBeside, selectionKey, selectionOf, useUi } from '@/state/ui'
 import { AreasMenu } from './AreaPicker'
 import { FactDelete, FactItems } from './facts/FactMenu'
+import { openFact } from './facts/open'
+import { showPhoto } from './photo/open'
 import { LONE_MENU, pickAt, picksOf, TEXT } from './picks'
 import { SearchField, SearchPill } from './Search'
 import { UserMenu } from './Settings'
@@ -129,8 +131,7 @@ export function PickItems({ picks, children }: { picks: string[]; children?: Rea
 
 /** What the menu offers for one person (or organisation), for the several people of a map pin, or for whatever else is chosen. A button that opens the menu of something takes these too, so that both are the same. */
 export function MenuItemsFor({ ids, extra }: { ids: string[]; extra?: (id: string) => React.ReactNode }) {
-  const { doc, picked, togglePick, clickThing, compact, mainView, select } = useApp()
-  const { page, openPhoto } = useUi()
+  const { doc, picked, togglePick, select } = useApp()
   const asked = livePicks(doc, ids, () => false)
   // one of several chosen ones: the menu is for all of them
   const live = picked.length > asked.length && allPicked(picked, asked) ? picked : asked
@@ -147,7 +148,10 @@ export function MenuItemsFor({ ids, extra }: { ids: string[]; extra?: (id: strin
               <Eye /> {tr('personActions.open-together')}
             </MenuItem>
           )}
-          <PickItems picks={live}>{fact && <FactItems fact={fact} />}</PickItems>
+          <PickItems picks={live}>
+            {live.length === 1 && <OpenPick pick={live[0]} fact={fact} />}
+            {fact && <FactItems fact={fact} />}
+          </PickItems>
         </MenuGroup>
         {fact && <FactDelete id={fact.id} />}
         {contacts.length === live.length && live.length <= NAMED && <MenuSeparator />}
@@ -173,22 +177,7 @@ export function MenuItemsFor({ ids, extra }: { ids: string[]; extra?: (id: strin
         <MenuItem onClick={() => togglePick([id], !on)}>
           {on ? <Circle /> : <CircleCheck />} {on ? tr('personActions.deselect') : tr('common.select')}
         </MenuItem>
-        <MenuItem onClick={() => clickThing(id, false)}>
-          <Eye /> {tr('common.open')}
-        </MenuItem>
-        {/* desktop: the other way round than a click does it */}
-        {!compact &&
-          (opensBeside(mainView) || openPhoto ? (
-            <MenuItem onClick={() => useUi.getState().open({ kind: 'things', ids: [id] }, 'page')}>
-              <Expand /> {tr('common.open-large')}
-            </MenuItem>
-          ) : (
-            !(page?.kind === 'things' && page.ids[0] === id) && (
-              <MenuItem onClick={() => useUi.getState().open({ kind: 'things', ids: [id] }, 'panel')}>
-                <PanelRight /> {tr('personActions.open-beside')}
-              </MenuItem>
-            )
-          ))}
+        <OpenItems id={id} />
         <AreasMenu ids={[id]} />
       </MenuGroup>
       {extra?.(id)}
@@ -198,6 +187,45 @@ export function MenuItemsFor({ ids, extra }: { ids: string[]; extra?: (id: strin
       <ReachItem icon={Mail} title={tr('common.email')} entries={mail} />
       <MenuHelp id="people" />
     </>
+  )
+}
+
+/** Opens the page of one thing, whatever it is, as a click on it does; on the computer also the other way round. */
+function OpenItems({ id }: { id: string }) {
+  const { doc, clickThing, compact, mainView } = useApp()
+  const { page, openPhoto, open } = useUi()
+  const it = selectionOf(kindOf(getThing(doc, id)), id)
+  return (
+    <>
+      <MenuItem onClick={() => clickThing(id, false)}>
+        <Eye /> {tr('common.open')}
+      </MenuItem>
+      {!compact &&
+        (opensBeside(mainView) || openPhoto ? (
+          <MenuItem onClick={() => open(it, 'page')}>
+            <Expand /> {tr('common.open-large')}
+          </MenuItem>
+        ) : (
+          !(page && selectionKey(page) === selectionKey(it)) && (
+            <MenuItem onClick={() => open(it, 'panel')}>
+              <PanelRight /> {tr('personActions.open-beside')}
+            </MenuItem>
+          )
+        ))}
+    </>
+  )
+}
+
+/** The same for one pick of any kind: a photo or file opens big, a fact as the document it is. A single entry has no page. */
+function OpenPick({ pick, fact }: { pick: string; fact?: Fact }) {
+  const { doc, user } = useApp()
+  const { things: [thing], files: [file] } = sortPicks([pick])
+  if (thing && selectionOf(kindOf(getThing(doc, thing)), thing).kind !== 'things') return <OpenItems id={thing} />
+  if (!file && !fact) return null
+  return (
+    <MenuItem onClick={() => (fact ? openFact(doc, user, fact) : showPhoto(file, { list: [file] }))}>
+      <Eye /> {tr('common.open')}
+    </MenuItem>
   )
 }
 

@@ -294,7 +294,7 @@ export default function WorldMap() {
     // not 'load': that waits for every tile, and offline or on a slow line nobody would be on the map
     map.once('style.load', () => {
       thingsRef.current = mapThings(map, doc, {
-        open: (it) => !placingRef.current && openRef.current(it),
+        open: (it) => !placingRef.current && (setAsked(null), openRef.current(it)),
         list: (_, area) => !placingRef.current && listRef.current(areaId(area)),
         marked: () => selRef.current,
         sheet: (l, el) => !placingRef.current && setAsked((a) => (a?.el === el ? null : { l, at: fromWorld(straight(l.fit).middle), el })),

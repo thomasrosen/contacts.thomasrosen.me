@@ -14,11 +14,11 @@ Vybrat jde skoro vše: osoby, organizace, místa, události, fakta, věci, fotky
 | táhneš po pozadí nebo po objektu | obdélník vybere vše, co je v něm |
 | Command nebo Ctrl a kliknutí | tento jeden se přidá nebo odebere |
 | Command nebo Ctrl a A | vše v zobrazení pod ukazatelem, i to, co je vidět až po posunutí |
-| Option (Alt) a kliknutí, nebo pravé tlačítko | nabídka s „Vybrat“ a „Oblasti“ |
-| kliknutí na modrý počet dole | stejná nabídka pro vše vybrané |
+| Option (Alt) a kliknutí, nebo pravé tlačítko | nabídka s „Otevřít“, „Vybrat“ a „Oblasti“ |
+| kliknutí na modrý počet dole | stejná nabídka pro vše vybrané, s „Otevřít“, když je to jen jedno |
 | Escape, obyčejné kliknutí nebo červené tlačítko vedle počtu | zruší výběr |
 
-Na telefonu: dlouze podrž, pak „Vybrat“.
+Na telefonu: klepnutí otevře, dlouhé podržení ukáže nabídku s „Vybrat“.
 
 Na mapě Command nebo Ctrl a kliknutí na skupinu vybere vše, co v ní je. Když je z ní vybraný jen někdo, má modrý okraj jen jeho obrázek. Když nepatří ke třem viditelným, skupina okraj nemá.
 
