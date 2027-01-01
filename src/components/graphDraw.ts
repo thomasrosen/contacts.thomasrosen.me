@@ -171,6 +171,10 @@ export const graphState = (data: GraphData) => ({
   dropOn: null as { node?: string; area?: string } | null,
   coreLines: 'faint' as CoreLines,
   groupNames: false,
+  /** an element stands in its place while it is held (lift.ts) */
+  away: null as string | null,
+  /** what it looks like by itself, as a square picture of so many pixels */
+  face: (_: LayoutNode, side: number): HTMLCanvasElement => Object.assign(document.createElement('canvas'), { width: side, height: side }),
 })
 type GraphState = ReturnType<typeof graphState>
 
@@ -251,6 +255,89 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
     if (cached) load(cached)
     else void mediaSrc(m, 64).then(load)
     return null
+  }
+
+  /** Somebody or something itself, without rings and name. `points`: a place has room for its point. Says whether it has one. */
+  const drawNode = (c: Ctx2D, n: Node, x: number, y: number, r: number, k: number, points = true) => {
+    const { data, colors } = st, lab = data.label, screen = 1 / Math.max(k, 1)
+    // photos only once they are big enough on screen to be recognisable
+    const photoId = r * k > 6 ? lab.photo(n.id) : undefined
+    const img = photoId ? photo(photoId) : null
+    const file = n.file ? data.fileOf.get(n.id) : undefined
+    // a place is a needle, as on the map, once there is room for the point
+    const sign = img || file ? undefined : lab.sign(n.id), needle = points && !!sign && !sign.org && r * k > 7
+    if (file) {
+      // its picture fills the square; without one, the sign of what it is on the grey of an organisation
+      const pic = r * k > 3 && hasPreview(file) ? picture(file) : null
+      if (pic) {
+        c.save()
+        shapePath(c, n, x, y, r)
+        c.clip()
+        const side = Math.min(pic.width, pic.height)
+        c.drawImage(pic, (pic.width - side) / 2, (pic.height - side) / 2, side, side, x - r, y - r, r * 2, r * 2)
+        c.restore()
+        shapePath(c, n, x, y, r)
+        c.strokeStyle = colors.orgLine
+        c.lineWidth = screen
+        c.stroke()
+      } else {
+        c.save()
+        c.translate(x, y)
+        c.scale(r, r)
+        shapePath(c, n, 0, 0, 1)
+        c.fillStyle = st.grad!.org
+        c.fill()
+        c.restore()
+        if (r * k > 5) drawMark(c, markOf(FILE_SIGNS[docKind(file)], ''), x, y, r * 1.2, 'white', colors.font)
+      }
+    } else if (img) {
+      if (n.org) {
+        shapePath(c, ORG, x, y, r)
+        c.fillStyle = colors.orgBg
+        c.fill()
+        c.strokeStyle = colors.orgLine
+        c.lineWidth = 1
+        c.stroke()
+        const box = r * 1.7, scale = Math.min(box / img.width, box / img.height)
+        c.drawImage(img, x - (img.width * scale) / 2, y - (img.height * scale) / 2, img.width * scale, img.height * scale)
+      } else {
+        c.save()
+        shapePath(c, PERSON, x, y, r)
+        c.clip()
+        const side = Math.min(img.width, img.height)
+        c.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, x - r, y - r, r * 2, r * 2)
+        c.restore()
+      }
+    } else if (sign && (!n.org || sign.mark)) {
+      drawSign(c, sign, x, y, r * 2, { dark: isDark(), needle, bare: r * k <= 5 }, r * k > 6 ? pictureOf(sign, () => kick.current()) : undefined)
+    } else {
+      c.save()
+      c.translate(x, y)
+      c.scale(r, r)
+      shapePath(c, n, 0, 0, 1)
+      c.fillStyle = n.org ? st.grad!.org : st.grad!.person
+      c.fill()
+      c.restore()
+      if (r * k > 5) {
+        const mark = lab.mark(n.id)
+        if (mark) drawMark(c, readMark(mark).emoji || markOf(readMark(mark).icon, ''), x, y, r * 1.05, 'white', colors.font)
+        else {
+          c.font = `600 ${r * 0.75}px ${colors.font}`
+          c.fillStyle = 'white'
+          c.textBaseline = 'middle'
+          c.fillText(lab.initials(n.id), x, y + r * 0.03)
+          c.textBaseline = 'alphabetic'
+        }
+      }
+    }
+    return needle
+  }
+  st.face = (n, side) => {
+    const el = document.createElement('canvas'), c = el.getContext('2d')!
+    el.width = el.height = side
+    c.textAlign = 'center'
+    drawNode(c, n, side / 2, side / 2, side / 2, 1, false)
+    return el
   }
 
   const draw = () => {
@@ -471,7 +558,7 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
       const emph = em?.nodes.has(n.id)
       const withName = showNames
       const lab = data.label
-      c.globalAlpha = d.o
+      c.globalAlpha = n.id === st.away ? 0 : d.o
       if (other) {
         shapePath(c, n, d.x, d.y, r + 7 * screen)
         c.setLineDash([4 * screen, 3 * screen])
@@ -499,76 +586,8 @@ export function drawGraph(canvas: HTMLCanvasElement, container: HTMLElement, st:
         c.stroke()
         c.setLineDash([])
       }
-      // photos only once they are big enough on screen to be recognisable
-      const photoId = r * k > 6 ? lab.photo(n.id) : undefined
-      const img = photoId ? photo(photoId) : null
-      const file = n.file ? data.fileOf.get(n.id) : undefined
-      // a place is a needle, as on the map, once there is room for the point
-      const sign = img || file ? undefined : lab.sign(n.id), needle = !!sign && !sign.org && r * k > 7
-      if (file) {
-        // its picture fills the square; without one, the sign of what it is on the grey of an organisation
-        const pic = r * k > 3 && hasPreview(file) ? picture(file) : null
-        if (pic) {
-          c.save()
-          shapePath(c, n, d.x, d.y, r)
-          c.clip()
-          const side = Math.min(pic.width, pic.height)
-          c.drawImage(pic, (pic.width - side) / 2, (pic.height - side) / 2, side, side, d.x - r, d.y - r, r * 2, r * 2)
-          c.restore()
-          shapePath(c, n, d.x, d.y, r)
-          c.strokeStyle = colors.orgLine
-          c.lineWidth = screen
-          c.stroke()
-        } else {
-          c.save()
-          c.translate(d.x, d.y)
-          c.scale(r, r)
-          shapePath(c, n, 0, 0, 1)
-          c.fillStyle = st.grad!.org
-          c.fill()
-          c.restore()
-          if (r * k > 5) drawMark(c, markOf(FILE_SIGNS[docKind(file)], ''), d.x, d.y, r * 1.2, 'white', colors.font)
-        }
-      } else if (img) {
-        if (n.org) {
-          shapePath(c, ORG, d.x, d.y, r)
-          c.fillStyle = colors.orgBg
-          c.fill()
-          c.strokeStyle = colors.orgLine
-          c.lineWidth = 1
-          c.stroke()
-          const box = r * 1.7, scale = Math.min(box / img.width, box / img.height)
-          c.drawImage(img, d.x - (img.width * scale) / 2, d.y - (img.height * scale) / 2, img.width * scale, img.height * scale)
-        } else {
-          c.save()
-          shapePath(c, PERSON, d.x, d.y, r)
-          c.clip()
-          const side = Math.min(img.width, img.height)
-          c.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, d.x - r, d.y - r, r * 2, r * 2)
-          c.restore()
-        }
-      } else if (sign && (!n.org || sign.mark)) {
-        drawSign(c, sign, d.x, d.y, r * 2, { dark: isDark(), needle, bare: r * k <= 5 }, r * k > 6 ? pictureOf(sign, () => kick.current()) : undefined)
-      } else {
-        c.save()
-        c.translate(d.x, d.y)
-        c.scale(r, r)
-        shapePath(c, n, 0, 0, 1)
-        c.fillStyle = n.org ? st.grad!.org : st.grad!.person
-        c.fill()
-        c.restore()
-        if (r * k > 5) {
-          const mark = lab.mark(n.id)
-          if (mark) drawMark(c, readMark(mark).emoji || markOf(readMark(mark).icon, ''), d.x, d.y, r * 1.05, 'white', colors.font)
-          else {
-            c.font = `600 ${r * 0.75}px ${colors.font}`
-            c.fillStyle = 'white'
-            c.textBaseline = 'middle'
-            c.fillText(lab.initials(n.id), d.x, d.y + r * 0.03)
-            c.textBaseline = 'alphabetic'
-          }
-        }
-      }
+      const needle = drawNode(c, n, d.x, d.y, r, k)
+      c.globalAlpha = d.o
       if (n.file ? emph && em?.primary.has(n.id) : withName) {
         const fs = 12 * screen
         c.font = `${emph ? 600 : 400} ${fs}px ${colors.font}`

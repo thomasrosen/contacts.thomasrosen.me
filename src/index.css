@@ -214,6 +214,26 @@ button[data-media] {
   border-radius: var(--radius-2xl);
 }
 
+/* what is held, beside its menu (components/lift.ts). What has no ground of its own gets one */
+.lifted {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.lifted[data-lifted='solid'] { filter: drop-shadow(0 6px 18px rgb(0 0 0 / 0.3)); }
+.lifted > div:first-child:not(:last-child) {
+  position: absolute;
+  z-index: -1;
+  border-radius: 1rem;
+  background: var(--popover);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 8%, transparent), 0 10px 32px rgb(0 0 0 / 0.25);
+  opacity: 0;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

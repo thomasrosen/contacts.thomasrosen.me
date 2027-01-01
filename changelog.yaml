@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.28.0
+- version: 2.30.0
   summary:
     de-DE: "Am Computer stehen jetzt zwei Ansichten nebeneinander, eine groß, eine klein. Mit einem Klick tauschen sie die Plätze."
     en-GB: "On a computer, two views now stand side by side, one large, one small. One click swaps them."
@@ -44,7 +44,7 @@
         fr-FR: "Si tu ouvres la carte depuis une personne, la personne reste en petit à côté."
         it-IT: "Se apri la mappa da una persona, la persona resta in piccolo accanto."
 
-- version: 2.27.0
+- version: 2.28.0
   summary:
     de-DE: "Zurück und Vor gelten jetzt für alles, was zu sehen ist, und stehen immer oben links."
     en-GB: "Back and Forward now work for everything you see and always stand at the top left."
@@ -77,6 +77,32 @@
         es-ES: "Si cierras lo que está abierto al lado, Adelante lo vuelve a abrir."
         fr-FR: "Si tu fermes ce qui est ouvert à côté, Avancer le rouvre."
         it-IT: "Se chiudi ciò che è aperto accanto, Avanti lo riapre."
+
+- version: 2.27.0
+  summary:
+    de-DE: "Langes Drücken reagiert sofort, und was du drückst, steht danach neben seinem Menü."
+    en-GB: "A long press reacts at once, and what you press then stands next to its menu."
+    cs-CZ: "Dlouhé podržení reaguje hned a to, co držíš, pak stojí vedle své nabídky."
+    es-ES: "Al mantener pulsado, la reacción es inmediata, y lo que pulsas queda junto a su menú."
+    fr-FR: "L’appui long réagit tout de suite, et ce que tu touches se place ensuite à côté de son menu."
+    it-IT: "La pressione prolungata reagisce subito, e ciò che premi sta poi accanto al suo menu."
+  changes:
+    - area: general
+      text:
+        de-DE: "Unter dem Finger wird es gleich ein wenig kleiner, in Listen, im Raster, auf Seiten, im Graphen und auf der Karte."
+        en-GB: "Under your finger it gets a little smaller right away, in lists, in the Grid, on pages, in the graph and on the map."
+        cs-CZ: "Pod prstem se hned trochu zmenší: v seznamech, v Mřížce, na stránkách, v grafu i na mapě."
+        es-ES: "Bajo el dedo se encoge un poco enseguida: en listas, en la Cuadrícula, en páginas, en el grafo y en el mapa."
+        fr-FR: "Sous le doigt, cela rétrécit aussitôt un peu : dans les listes, la Grille, les pages, le graphe et sur la carte."
+        it-IT: "Sotto il dito rimpicciolisce subito un po’: negli elenchi, nella Griglia, nelle pagine, nel grafo e sulla mappa."
+    - area: general
+      text:
+        de-DE: "Ist das Menü offen, steht es direkt darüber oder darunter. Am alten Platz bleibt es blass zurück. Mit Rechtsklick ist es genauso."
+        en-GB: "When the menu is open, it stands right above or below it. A pale copy stays in its old place. A right click does the same."
+        cs-CZ: "Když je nabídka otevřená, stojí to těsně nad ní nebo pod ní. Na původním místě zůstane bledý obraz. Stejně to funguje i pravým tlačítkem."
+        es-ES: "Con el menú abierto, queda justo encima o debajo. En su sitio queda una copia pálida. Con el clic derecho pasa lo mismo."
+        fr-FR: "Quand le menu est ouvert, cela se place juste au-dessus ou en dessous. Une copie pâle reste à l’ancien endroit. Le clic droit fait de même."
+        it-IT: "Con il menu aperto, sta subito sopra o sotto. Al vecchio posto resta una copia sbiadita. Con il clic destro è lo stesso."
 
 - version: 2.26.0
   summary:
