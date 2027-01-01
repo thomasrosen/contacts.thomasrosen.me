@@ -358,7 +358,7 @@ test('Die kleine Karte eines Termins steht still, ein Tipp zeigt auf der großen
   await expect.poll(async () => (await state()).filter.tokens).toEqual([{ k: 'thing', id: fest, role: 'at' }])
   expect((await state()).mainView).toBe('map')
   // somebody lives between the two places, and is not there
-  await expect.poll(async () => Math.abs((await state()).mapCamera.center[1] - metres(at, 0, 300)[1])).toBeLessThan(isMobile ? 0.01 : 0.004)
+  await expect.poll(async () => Math.abs(((await state()).mapCamera?.center[1] ?? Infinity) - metres(at, 0, 300)[1])).toBeLessThan(isMobile ? 0.01 : 0.004)
   await expect(page.locator('.world-map .maplibregl-marker').filter({ visible: true })).toHaveCount(0)
   await expect(page.getByText('Orte: Sommerfest').filter({ visible: true }).first()).toBeVisible()
 })
