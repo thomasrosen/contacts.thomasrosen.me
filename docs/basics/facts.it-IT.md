@@ -24,7 +24,7 @@ Le parole con i puntini arancioni sono ancora da chiarire. Toccale per dire chi 
 
 In cima scrivi un fatto. Sotto ci sono tutti, con i loro collegamenti da toccare. Se alcuni non sono ancora collegati a niente, puoi mostrare solo quelli. Ordinare e raggruppare funziona come in ogni [vista](help:views).
 
-Tocca un fatto per aprirlo come documento. Tienilo premuto, o sul computer usa il clic destro o i tre puntini, per modificarlo o eliminarlo dal menu.
+Tocca un fatto per aprirlo come documento. Lì lo cambi come ogni [testo](help:markdown): l’app riconosce nomi e date mentre scrivi. Sotto ci sono le domande aperte, i suggerimenti e a cosa appartiene. Per collegare delle parole, selezionale e scegli “Collega”. Tienilo premuto, o sul computer usa il clic destro o i tre puntini, per modificarlo o eliminarlo dal menu.
 
 ## Cose e temi
 

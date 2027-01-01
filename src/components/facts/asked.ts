@@ -5,7 +5,6 @@ import type { Part } from '@/model/everything'
 import { askFacts, isOpen, isQuestion, narrowFacts } from '@/model/facts'
 import { useUi } from '@/state/ui'
 import type { Entry } from '../everything'
-import { useFactEdit } from './FactEdit'
 
 /**
  * What the view of facts makes of everything there is (`parts`): a question like "Wer mag Käse?" is answered, and it
@@ -14,14 +13,13 @@ import { useFactEdit } from './FactEdit'
  */
 export function useFactsAsked(on: boolean, parts: Map<Part, Entry[]>) {
   const { doc, user, filter } = useApp(), version = useDocVersion(doc, { throttleMs: 300 })
-  const show = useUi((u) => u.factShow), edited = useFactEdit((s) => s.id)
+  const show = useUi((u) => u.factShow)
   return useMemo(() => {
     const answer = on && isQuestion(filter.query) ? askFacts(doc, filter.query, user) : null
     const all: Entry[] = answer ? narrowFacts(doc, answer.facts, filter.tokens).map((fact) => ({ part: 'fact', id: fact.id, fact })) : (parts.get('fact') ?? [])
     const open = new Set(on ? all.flatMap((x) => (x.part === 'fact' && isOpen(x.fact) ? [x.id] : [])) : [])
-    // the one that is being connected does not leave while one is at it
-    const found = on && (answer || show !== 'all') ? new Map(parts).set('fact', show === 'all' ? all : all.filter((x) => x.id === edited || open.has(x.id) === (show === 'open'))) : parts
+    const found = on && (answer || show !== 'all') ? new Map(parts).set('fact', show === 'all' ? all : all.filter((x) => open.has(x.id) === (show === 'open'))) : parts
     return { found, n: all.length, open: open.size, people: answer?.people ?? [] }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, parts, doc, user, filter.query, filter.tokens, show, edited, version])
+  }, [on, parts, doc, user, filter.query, filter.tokens, show, version])
 }

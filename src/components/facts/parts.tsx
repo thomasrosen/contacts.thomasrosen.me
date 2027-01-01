@@ -1,7 +1,7 @@
 import { ThingAreas } from '@/components/AreaPicker'
 import { tr } from '@/i18n'
 import { Building, CalendarDays, Check, Ellipsis, Image as ImageIcon, Lightbulb, Link, User, X, CircleCheck } from '@/components/icons'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, MenuItem, DropdownMenuTrigger } from '@/components/ui/menu'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
@@ -22,7 +22,6 @@ import { ThingAvatar } from '../ThingAvatar'
 import { selectionOf } from '@/state/ui'
 import { fmtTime } from '../Fields'
 import { Button } from '../ui/button'
-import { editFact, FactEdit, loadFactEditor, useFactEdit } from './FactEdit'
 import { goDay, openFact, useOpenLinked } from './open'
 import { refOf } from '../picks'
 import { factTextClass, isAsked, lookOf, lookOfWhen, nameOf, notHeld, signOf, subOf, usePics, type MarkLink } from './marks'
@@ -72,7 +71,7 @@ export function Chip({ id, children }: { id: string; /** right of the name */ ch
 
 /** Words that are connected: opens whom they mean, or asks who that is. */
 function Mark({ fact, link, pic }: { fact: Fact; link: MarkLink; pic: ReturnType<typeof usePics> }) {
-  const { doc } = useApp(), open = useOpenLinked()
+  const { doc, user } = useApp(), open = useOpenLinked()
   const look = lookOf(doc, link, pic)
   // no real button: that would not break over two lines as the words around it do
   const mark = (onClick?: () => void) => (
@@ -90,7 +89,7 @@ function Mark({ fact, link, pic }: { fact: Fact; link: MarkLink; pic: ReturnType
       {link.words}
     </span>
   )
-  if (isAsked(link)) return mark(() => editFact(fact.id))
+  if (isAsked(link)) return mark(() => openFact(doc, user, fact))
   if (link.ids.length < 2) return mark(() => open(link.ids[0]))
   return (
     <DropdownMenu>
@@ -137,7 +136,7 @@ export function FactText({ fact, numbers }: { fact: Fact; numbers?: Numbers }) {
   return <>{[...out, fact.text.slice(pos)]}</>
 }
 
-/** Adds a fact; where it is not clear who is meant, it opens to say so. `fresh`: what was added here, it stays on top at first whatever the order. */
+/** Adds a fact; where it is not clear who is meant, it opens as a document, to say so. `fresh`: what was added here, it stays on top at first whatever the order. */
 export function useNewFact() {
   const { doc, user } = useApp()
   const [fresh, setFresh] = useState<string[]>([])
@@ -146,7 +145,7 @@ export function useNewFact() {
     setFresh((ids) => [id, ...ids])
     const fact = liveFacts(doc).find((f) => f.id === id)
     // where only somebody new is named, the suggestion below it is enough
-    if (fact && isOpen(fact) && !fact.links.every((l) => l.ids.length ? !l.guess : l.name)) editFact(id)
+    if (fact && isOpen(fact) && !fact.links.every((l) => l.ids.length ? !l.guess : l.name)) openFact(doc, user, fact)
     return id
   }
   const onTop = (facts: Fact[]) => (fresh.length ? [...fresh.flatMap((id) => facts.find((f) => f.id === id) ?? []), ...facts.filter((f) => !fresh.includes(f.id))] : facts)
@@ -157,9 +156,6 @@ export function useNewFact() {
 export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
   const { doc, user } = useApp(), open = useOpenLinked()
   const reading = useFactsBeingRead((s) => s.ids.includes(fact.id))
-  const editing = useFactEdit((s) => s.id === fact.id), focus = useFactEdit((s) => s.focus)
-  useEffect(loadFactEditor, [])
-  if (editing) return <FactEdit fact={fact} focus={focus} onClose={() => editFact('')} />
   const pages = pagesOf(fact).filter((id) => !on.includes(id))
   const suggestions = suggestionsOf(doc, fact), numbers = numbersOf(fact, suggestions)
   const firstName = (id: string) => val(getThing(doc, id), 'givenName') || whoName(doc, id)
@@ -181,7 +177,7 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
         </p>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           {loose && (
-            <button className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-800 hover:bg-amber-500/25 dark:text-amber-300" onClick={() => editFact(fact.id)}>
+            <button className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-800 hover:bg-amber-500/25 dark:text-amber-300" onClick={() => openFact(doc, user, fact)}>
               <Link className="size-3" /> {tr('common.connect')}
             </button>
           )}

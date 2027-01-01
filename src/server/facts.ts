@@ -1,5 +1,5 @@
 import type * as Y from 'yjs'
-import { factPages, factSource, keepNoteSigns, writeSource } from '../model/factText'
+import { factPages, factSource, keepNoteSigns, sameSentence, writeSource } from '../model/factText'
 import { liveFacts, type Fact } from '../model/facts'
 import { isId, uid } from '../model/ids'
 import type { Media } from '../model/media'
@@ -75,7 +75,8 @@ export function matchFacts(doc: Y.Doc, host: FactHost) {
     const text = k?.seq === host.seqOf(id) ? k.doc : host.read(id), pages = pagesIn(m)
     const newFact = !k || k.said !== now.text || k.pages !== now.pages.join(), newDoc = k ? text !== k.doc || pages.join() !== k.links : text !== now.text
     if (newDoc && text.trim()) {
-      if (k && newFact && k.said !== now.text) host.remember(id, now.text, by, f.changed?.at ?? Date.now())
+      // not where the page it was written on carried it over itself
+      if (k && newFact && k.said !== now.text && !sameSentence(doc, f, text, host.file)) host.remember(id, now.text, by, f.changed?.at ?? Date.now())
       if (!writeSource(doc, m.updatedBy || by, f, k?.doc ?? '', text, k && pages.join() === k.links ? now.pages : pages, host.file)) continue
       const after = factNow(id)
       // as it was written; what the app found in it by itself follows later, not under somebody's hands

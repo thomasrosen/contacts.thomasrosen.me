@@ -28,6 +28,7 @@ Más sobre: [textos](help:markdown), [tablas](help:tables), [grabaciones](help:r
 - Los archivos de texto de más de 1 MB solo se pueden ver, no cambiar
 - Un archivo con extensión desconocida muestra su texto si solo contiene texto
 - Las personas cuyo nombre completo está en un documento se vinculan solas con él. Las demás están en “Mencionado en el texto” para confirmar
+- Debajo de cada texto está a qué pertenece, quién lo escribió y cuándo, y en qué [área](help:areas) está
 - Si un documento menciona otro, puedes [vincularlos](help:mentions). En el mencionado pone entonces “Aparece en”
 - Varias personas pueden editar a la vez textos y tablas CSV. Las versiones anteriores se conservan
 - Un archivo puede ser la [fuente](help:sources) de un dato

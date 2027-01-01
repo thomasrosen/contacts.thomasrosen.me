@@ -58,7 +58,7 @@ export const DROP = 'bg-primary/10 outline-2 -outline-offset-2 outline-primary o
 /** A fact in the list: the whole sentence with all that is linked in it, as on a page, so it is as high as it needs. `alone`: only facts are listed, so nothing has to say that it is one. */
 export function FactLine({ fact, alone }: { fact: Fact; alone: boolean }) {
   return (
-    <div data-fact-line className={cn('flex rounded-lg [--fact-l:0.5rem] hover:bg-foreground/[0.06] has-[[data-fact-edit]]:bg-foreground/[0.06]', !alone && 'pl-2 [--fact-l:0.75rem]')}>
+    <div data-fact-line className={cn('flex rounded-lg [--fact-l:0.5rem] hover:bg-foreground/[0.06]', !alone && 'pl-2 [--fact-l:0.75rem]')}>
       {!alone && <span className="flex h-[54px] shrink-0 items-center"><FactSign /></span>}
       <div className="min-w-0 flex-1"><FactRow fact={fact} /></div>
     </div>

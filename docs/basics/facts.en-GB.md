@@ -24,7 +24,7 @@ Words with orange dots are still open. Tap them to say who or what is meant.
 
 At the top you write a fact down. Below it are all of them, with their links to tap. If some are not connected with anything yet, you can show only those. Sorting and grouping work as in every [view](help:views).
 
-Tap a fact to open it as a document. Hold it, or on a computer right-click it or use the three dots, for the menu to edit or delete it.
+Tap a fact to open it as a document. There you change it like any [text](help:markdown): the app recognises names and times as you write. Below it are open questions, suggestions and what it belongs to. To link words, select them and choose “Link”. Hold it, or on a computer right-click it or use the three dots, for the menu to edit or delete it.
 
 ## Things and topics
 

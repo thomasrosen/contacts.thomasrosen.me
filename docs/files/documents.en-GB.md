@@ -28,6 +28,7 @@ More about: [texts](help:markdown), [tables](help:tables), [recordings](help:rec
 - Text files over 1 MB can only be viewed, not changed
 - A file with an unknown ending shows its text if it holds only text
 - People whose whole name is in a document are linked with it by themselves. Others are under “Mentioned in the Text” to confirm
+- Below every text is what it belongs to, who wrote it and when, and which [area](help:areas) it is in
 - If a document mentions another, you can [link](help:mentions) them. The one mentioned then shows “Appears In”
 - Several people can edit texts and CSV tables at once. Earlier versions stay
 - A file can be the [source](help:sources) of a detail

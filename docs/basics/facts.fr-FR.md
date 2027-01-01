@@ -24,7 +24,7 @@ Les mots aux points orange sont encore à préciser. Touche-les pour dire de qui
 
 Tout en haut, tu notes un fait. En dessous se trouvent tous les autres, avec leurs liens à toucher. Si certains ne sont encore reliés à rien, tu peux n’afficher que ceux-là. Trier et regrouper marche comme dans chaque [vue](help:views).
 
-Touche un fait pour l’ouvrir comme document. Un appui long, ou sur ordinateur un clic droit ou les trois points, ouvre le menu pour le modifier ou le supprimer.
+Touche un fait pour l’ouvrir comme document. Tu l’y modifies comme tout [texte](help:markdown) : l’app reconnaît noms et dates pendant que tu écris. En dessous se trouvent les questions ouvertes, les suggestions et ce à quoi il se rapporte. Pour relier des mots, sélectionne-les et choisis « Associer ». Un appui long, ou sur ordinateur un clic droit ou les trois points, ouvre le menu pour le modifier ou le supprimer.
 
 ## Choses et sujets
 

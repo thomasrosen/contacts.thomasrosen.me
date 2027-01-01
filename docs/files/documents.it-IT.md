@@ -28,6 +28,7 @@ Altro su: [testi](help:markdown), [tabelle](help:tables), [registrazioni](help:r
 - I file di testo oltre 1 MB si possono solo vedere, non cambiare
 - Un file con estensione sconosciuta mostra il suo testo se contiene solo testo
 - Le persone il cui nome completo sta in un documento vengono collegate da sole. Le altre sono in “Citati nel testo” da confermare
+- Sotto ogni testo ci sono a cosa appartiene, chi l’ha scritto e quando, e in quale [area](help:areas) si trova
 - Se un documento ne cita un altro, puoi [collegarli](help:mentions). Quello citato mostra allora “Compare in”
 - Più persone possono modificare insieme testi e tabelle CSV. Le versioni precedenti restano
 - Un file può essere la [fonte](help:sources) di un’informazione

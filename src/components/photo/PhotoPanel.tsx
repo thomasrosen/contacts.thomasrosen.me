@@ -41,7 +41,7 @@ import { DocThumb } from '../doc/DocThumb'
 import { FoundText, inLine, NamedInText, useFound } from '../doc/Found'
 import { AddRow, appleGreen, fieldBox, Group, RemoveButton } from '../Grouped'
 import { FactsSection } from '../facts/FactsGroup'
-import { MediaAreas } from '../AreaPicker'
+import { TextAreas } from '../doc/TextFoot'
 import { NicknameField, subWithout } from '../NicknameField'
 import { PersonPicker } from '../PersonPicker'
 import { UsageFooter } from '../Usage'
@@ -170,7 +170,7 @@ function Words({ m }: { m: Media }) {
         <div className={cn(row, 'cursor-default items-center')}>
           <span className="w-16 shrink-0 text-muted-foreground">{tr('areas.title')}</span>
           <span className="min-w-0 flex-1 truncate font-medium">{inIt.map((a) => areaName(doc, a, user)).join(' · ')}</span>
-          <MediaAreas media={m} />
+          <TextAreas m={m} />
         </div>
       )}
       {text && !guideOf(m) && <SwitchRow label={tr('common.note')} checked={!!m.props.sticky} onChange={(sticky) => patchMedia(m.id, { by: user, props: { sticky: sticky || null } })} />}

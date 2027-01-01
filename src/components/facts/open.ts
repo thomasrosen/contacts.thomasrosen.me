@@ -8,10 +8,15 @@ import { getThing, kindOf } from '@/model/ops'
 import { parseDateParts, toIsoDate } from '@/model/period'
 import { selectionOf } from '@/state/ui'
 import { goCalendar } from '../calendarPlace'
+import { useToWrite } from '../doc/writing'
 import { showPhoto } from '../photo/open'
 
-/** Opens the fact itself, which is a document too. */
-export const openFact = (doc: Y.Doc, user: string, fact: Fact) => void factDocument(doc, user, fact).then((id) => showPhoto(id, { list: [id] }))
+/** Opens the fact itself, which is a document like every other text; `write`: to write in it at once. */
+export const openFact = (doc: Y.Doc, user: string, fact: Fact, write = false) =>
+  void factDocument(doc, user, fact).then((id) => {
+    useToWrite.setState({ id: write ? id : '' })
+    showPhoto(id, { list: [id] })
+  })
 
 /** Opens what words are connected with; a date: whoever's it is, a plain one in the calendar. */
 export function useOpenLinked() {
