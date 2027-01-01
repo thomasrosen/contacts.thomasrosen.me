@@ -22,4 +22,6 @@ Ein Termin ist etwas, das war oder kommt: ein Fest, eine Reise, ein Treffen. Er 
 
 Monat, Woche, Tag, Liste und Rückblick. Der Rückblick zeigt, was in einem Jahr, Monat oder an einem Tag war, mit Fotos.
 
+Ein Termin steht an jedem Tag, an dem er stattfindet, auch wenn er nur bis in die Nacht geht. Was länger als einen Monat dauert, steht in der Liste nur am Anfang jedes Monats.
+
 Auf dem iPhone gibt es die Termine [in Apples Kalender](help:iphone).

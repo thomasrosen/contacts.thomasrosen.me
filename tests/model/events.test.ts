@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type * as Y from 'yjs'
-import { createEvent, createSubEvent, deleteEvent, endOf, eventOf, eventsOf, eventsOnDay, isUpcoming, joinWhen, liveEvents, mainEventOf, moveEvents, newestFirst, ownEvents, restoreEvent, searchEvents, splitWhen, subEvents, whenText } from '@/model/events'
+import { createEvent, createSubEvent, deleteEvent, endOf, eventOf, eventsOf, eventsOnDay, firstAndLastDay, isUpcoming, joinWhen, laterDays, liveEvents, mainEventOf, moveEvents, newestFirst, ownEvents, restoreEvent, searchEvents, splitWhen, subEvents, whenText } from '@/model/events'
 import { addLink, addProp, isDeleted, setDate, setDetail, setVal } from '@/model/ops'
 import { specialDays, specialDaysOf } from '@/model/specialDays'
 import { relevantPeople } from '@/model/together'
@@ -59,6 +59,21 @@ describe('Termine', () => {
     expect(found('cafe juli')).toEqual(['Sommerfest'])
     expect(found('fest')).toHaveLength(2)
     expect(whenText(info(id))).toContain('2026')
+  })
+})
+
+describe('Tage eines Termins', () => {
+  const e = (start: string, end = '') => ({ start, end, startApprox: '', endApprox: '' })
+  it('zählen auch, wenn er sie nur zum Teil berührt', () => {
+    expect(firstAndLastDay(e('2026-12-31T20:00', 'T03:00'))).toEqual(['2026-12-31', '2027-01-01'])
+    expect(firstAndLastDay(e('2026-12-31T20:00', 'T00:00'))).toEqual(['2026-12-31', '2026-12-31'])
+    expect(firstAndLastDay(e('2026-12-31T20:00'))).toEqual(['2026-12-31', '2026-12-31'])
+    expect(firstAndLastDay(e('2026-12'))).toBeUndefined()
+    expect(laterDays(e('2026-12-30', '2027-01-01'))).toEqual(['2026-12-31', '2027-01-01'])
+    expect(laterDays(e('2026-12-30'))).toEqual([])
+  })
+  it('stehen bei langen Terminen nur am Anfang jedes Monats', () => {
+    expect(laterDays(e('2026-11-10', '2027-02-03'))).toEqual(['2026-12-01', '2027-01-01', '2027-02-01'])
   })
 })
 
