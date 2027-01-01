@@ -30,6 +30,6 @@ Ein Termin steht an jedem Tag, an dem er stattfindet, auch wenn er nur bis in di
 
 Was für einen Termin noch zu tun ist, steht oben auf seiner Seite als [Task](help:tasks). Gleich darunter fügst du Subtermine hinzu, neue oder vorhandene Termine.
 
-Die Subtermine eines Tages stehen darunter als Programm. Folgt alles aufeinander, ist es eine Zeitleiste. Ist gleichzeitig etwas los, stehen bis zu drei Subtermine nebeneinander. Bei mehr hat jeder Ort eine Zeile, die du zur Seite schiebst. Nach Orten getrennt ist nur die Zeit, in der an mehreren Orten etwas läuft.
+Darunter stehen die Subtermine als Programm, bei mehreren Tagen an dem Tag, zu dem sie gehören. Sobald es von diesen Tagen auch Fotos oder anderes gibt, stehen sie mit ihnen weiter unten. Folgt alles aufeinander, ist es eine Zeitleiste. Ist gleichzeitig etwas los, stehen bis zu drei Subtermine nebeneinander. Bei mehr hat jeder Ort eine Zeile, die du zur Seite schiebst. Nach Orten getrennt ist nur die Zeit, in der an mehreren Orten etwas läuft.
 
 Auf dem iPhone gibt es die Termine [in Apples Kalender](help:iphone).

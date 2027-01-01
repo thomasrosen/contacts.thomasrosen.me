@@ -13,7 +13,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { useWide } from '@/hooks/useEditing'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
-import { addDays, daysBetween, eventOf, eventPeople, eventPlace, eventsAbove, isUpcoming, momentOf, splitWhen, subEvents, whenText, type EventInfo } from '@/model/events'
+import { addDays, daysBetween, eventOf, eventPeople, eventPlace, eventsAbove, firstAndLastDay, isUpcoming, momentOf, splitWhen, subEvents, whenText, type EventInfo } from '@/model/events'
 import { firstOf } from '@/model/closest'
 import { geoEntry, useGeoVersion } from '@/model/geoCache'
 import { loadPlaceNow } from '@/model/geoFetch'
@@ -100,7 +100,9 @@ export function EventPage({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target?.key])
 
-  const many = (journey?.chapters.length ?? 0) > 1
+  const first = t ? splitWhen(eventOf(id, t).start).date : ''
+  /** it goes on for several days, also if there is something on only one of them so far; a night isn't one more */
+  const many = !!t && !!journey && (journey.chapters.length > 1 || severalDays(eventOf(id, t)) || journey.chapters.some((c) => c.date !== first && partsOf(c).length > 0))
   // the day that is being read is the one on the map; on top it shows all of them
   useEffect(() => {
     const el = root.current?.closest<HTMLElement>('[data-page],[data-panel]')
@@ -140,13 +142,21 @@ export function EventPage({ id }: { id: string }) {
   const guests = own.length ? own : (above.map((e) => eventPeople(doc, e.t, 'guest')).find((l) => l.length) ?? [])
   const place = [event, ...above].map((e) => eventPlace(e.t)).find(Boolean)
   const cover = coverOf(journey.photos, guests.map((p) => p.id))
-  /** on a single day its parts stand right at the top, on several with what else there was each day */
-  const program = many ? [] : journey.chapters.flatMap(partsOf)
+  const parts = journey.chapters.flatMap(partsOf)
+  const clocks = parts.some((e) => momentOf(e.start))
+  /** the days stand right at the top as long as they only hold the parts; photos and the like would push everything else far down */
+  const daysFirst = parts.length > 0 && !sheets.days.size && journey.chapters.every((c) => c.stops.length === partsOf(c).length)
   const showSheet = (s: Sheet) => <JourneySheet key={s.l.key} sheet={s} by={journey.by} onPhotos={openPhotos} onStop={showStop} />
   const dated = new Set(journey.chapters.flatMap((c) => c.items.map((x) => x.key)))
   const undated = subEvents(doc, id).filter((e) => !dated.has(e.id))
-  const first = splitWhen(event.start).date
   const isNamed = (c: Chapter) => many || (!!first && c.date !== first && c.date !== addDays(first, 1))
+  const days = journey.chapters.map((c) => (
+    <Day key={c.date} event={event} chapter={c} number={many ? (daysBetween(first, c.date) ?? -1) + 1 : 0} named={isNamed(c)} clocks={clocks} photos={journey.photos} onNote={() => setWriting(c.date)}>
+      {c.notes.map((n) => <ThingNote key={n.propId} thing={t} propId={n.propId} prop={n.prop} />)}
+      {writing === c.date && <NewNote placeholder={NOTE} onDone={(text) => (text !== null && void addNote(doc, user, t, text, c.date), setWriting(''))} />}
+      {sheets.days.get(c.date)?.map(showSheet)}
+    </Day>
+  ))
   const adr = eventAddress(doc, event)
   /** more to be seen on the map than where it was */
   const way = journey.legs.length > 0 || sheets.all.length + sheets.days.size > 0 || journey.chapters.some((c) => c.items.some((x) => x.spot)), hasMap = way || !!journey.area
@@ -159,7 +169,7 @@ export function EventPage({ id }: { id: string }) {
         {/* what is still to be planned comes first, on the phone also before the map */}
         <div className="min-w-0">
           <TasksGroup event={event}>{!t.get('deletedAt') && <AddSubEvent event={event} className="pl-3.5" />}</TasksGroup>
-          {program.length > 0 && <div className={cn(card, 'mx-3 mb-4')}><DayProgram main={event} events={program} /></div>}
+          {daysFirst && days}
         </div>
         {!way && adr && hasMap && (
           <div className="min-w-0 @3xl/page:col-start-2 @3xl/page:row-span-2 @3xl/page:row-start-1">
@@ -208,13 +218,7 @@ export function EventPage({ id }: { id: string }) {
             </div>
           )}
           {sheets.all.length > 0 && <div className="mx-3 mb-8 grid grid-cols-1 gap-4">{sheets.all.map(showSheet)}</div>}
-          {journey.chapters.filter((c) => many || c.stops.length > partsOf(c).length || c.notes.length || sheets.days.get(c.date)?.length || writing === c.date || isNamed(c)).map((c) => (
-            <Day key={c.date} event={event} chapter={c} number={many ? (daysBetween(first, c.date) ?? -1) + 1 : 0} named={isNamed(c)} apart={!many} photos={journey.photos} onNote={() => setWriting(c.date)}>
-              {c.notes.map((n) => <ThingNote key={n.propId} thing={t} propId={n.propId} prop={n.prop} />)}
-              {writing === c.date && <NewNote placeholder={NOTE} onDone={(text) => (text !== null && void addNote(doc, user, t, text, c.date), setWriting(''))} />}
-              {sheets.days.get(c.date)?.map(showSheet)}
-            </Day>
-          ))}
+          {!daysFirst && days}
           {undated.length > 0 && (
             <Group title={tr('common.no-date')}>
               {undated.map((e) => (
@@ -310,23 +314,28 @@ function People({ event, hosts, guests }: { event: EventInfo; hosts: Who[]; gues
   )
 }
 
+const severalDays = (e: EventInfo) => {
+  const [from, to] = firstAndLastDay(e) ?? ['', '']
+  return (daysBetween(from, to) ?? 0) > (momentOf(e.start) ? 1 : 0)
+}
+
 /** The parts of the event on that day. */
 const partsOf = (c: Chapter) => c.stops.flatMap((s) => (s.k === 'event' && s.part ? [s.e] : []))
 
 /** One day: its notes, its maps, and what happened in the order it did. */
-function Day({ event, chapter, apart, number, named, photos, onNote, children }: { event: EventInfo; chapter: Chapter; /** its parts stand elsewhere */ apart: boolean; number: number; named: boolean; photos: Media[]; onNote: () => void; children: ReactNode }) {
-  const { doc } = useApp(), parts = apart ? [] : partsOf(chapter), program = programOf(doc, parts, event)
+function Day({ event, chapter, clocks, number, named, photos, onNote, children }: { event: EventInfo; chapter: Chapter; /** parts have a time of day, on one of the days */ clocks: boolean; number: number; named: boolean; photos: Media[]; onNote: () => void; children: ReactNode }) {
+  const { doc } = useApp(), parts = partsOf(chapter), program = programOf(doc, parts, event)
   /** parts that follow each other stand on one line, in between what else there was; with hours of their own they stand above it */
   const stops: (Stop | EventInfo[])[] = []
   for (const s of chapter.stops) {
     const last = stops[stops.length - 1]
     if (s.k !== 'event' || !s.part) stops.push(s)
-    else if (apart || program.view !== 'line' || program.beside.includes(s.e)) continue
+    else if (program.view !== 'line' || program.beside.includes(s.e)) continue
     else if (Array.isArray(last)) last.push(s.e)
     else stops.push([s.e])
   }
   return (
-    <section data-day={chapter.date} className="mx-3 mb-8 scroll-mt-(--page-top)">
+    <section data-day={chapter.date} className={cn('mx-3 scroll-mt-(--page-top)', named ? 'mb-8' : 'mb-4')}>
       {named && (
         <div className="mb-2 flex items-end gap-3 px-1">
           <div className="min-w-0 flex-1">
@@ -342,7 +351,7 @@ function Day({ event, chapter, apart, number, named, photos, onNote, children }:
         {children}
         {program.view !== 'line' && <div className={card}><DayProgram main={event} events={parts} /></div>}
         {program.view === 'line' && program.beside.length > 0 && <div className={cn(card, '[&>:last-child]:border-0')}><BesideRows main={event} events={program.beside} /></div>}
-        {stops.map((s) => (Array.isArray(s) ? <div key={s[0].id} className={card}><PartsLine main={event} events={s} /></div> : <StopRow key={s.key} stop={s} photos={photos} />))}
+        {stops.map((s) => (Array.isArray(s) ? <div key={s[0].id} className={card}><PartsLine main={event} events={s} clocks={clocks} /></div> : <StopRow key={s.key} stop={s} photos={photos} />))}
       </div>
     </section>
   )

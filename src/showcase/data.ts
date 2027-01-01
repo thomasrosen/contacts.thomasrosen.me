@@ -184,7 +184,7 @@ async function make() {
   for (const t of [tour, talk, craft]) setVal(doc, ME, t, 'partOf', ids.night)
   // one after the other, and more at once than fits side by side
   const parts = (main: string, by: number, list: [string, string, string, string?, string?][]) => list.forEach(([title, start, end, place, who]) => {
-    const t = event(title, title, `${day(by)}T${start}`, `T${end}`, [], who ? [who] : [])
+    const t = event(title, title, start ? `${day(by)}T${start}` : day(by), end && `T${end}`, [], who ? [who] : [])
     if (place) addProp(doc, ME, t, 'adr', { value: place })
     setVal(doc, ME, t, 'partOf', ids[main])
   })
@@ -192,6 +192,11 @@ async function make() {
   parts('open', 16, [['Begrüßung', '10:00', '10:30', undefined, 'mira'], ['Rundgang', '10:30', '12:00', 'Kuppel', 'ben'], ['Mittagessen', '12:30', '13:30'], ['Sonne beobachten', '14:00', '15:30', 'Terrasse', 'amir'], ['Abschluss', '17:00', '18:00']])
   event('fest', 'Sternenfest', `${day(23)}T14:00`, 'T23:00', ['sternfreunde'], [], WATCH)
   parts('fest', 23, [['Einlass', '14:00', '15:00'], ['Eröffnung', '15:00', '15:30', undefined, 'mira'], ['Teleskope ausprobieren', '15:30', '17:30', 'Terrasse', 'amir'], ['Raketen bauen', '15:30', '16:30', 'Werkstatt', 'yuki'], ['Linsen schleifen', '16:45', '18:00', 'Werkstatt', 'ben'], ['Kinderkino', '15:45', '17:15', 'Saal'], ['Musik', '17:30', '19:00', 'Saal'], ['Führung', '16:00', '16:45', 'Kuppel', 'sofia'], ['Zweite Führung', '17:00', '17:45', 'Kuppel', 'sofia'], ['Abendessen', '19:00', '20:30'], ['Sterne schauen', '21:00', '23:00', 'Terrasse']])
+  // over several days, and when it begins isn't known of all of them
+  event('weekend', 'Sternenwochenende', `${day(30)}T16:00`, `${day(32)}T17:00`, ['sternfreunde'], [], WATCH)
+  parts('weekend', 30, [['Lagerfeuer', '', '', 'Terrasse', 'mira']])
+  parts('weekend', 31, [['Wanderung', '10:00', '13:00', undefined, 'jonas'], ['Spieleabend', '19:00', '22:00', 'Saal']])
+  parts('weekend', 32, [['Brunch', '11:00', '13:00'], ['Aufräumen', '15:00', '17:00', undefined, 'ben']])
   addProp(doc, ME, getThing(doc, ids.night)!, 'note', { text: true, value: 'Warm anziehen, die Kuppel ist offen.' })
   event('dinner', 'Abendessen', `${day(0)}T19:00`, 'T22:00', ['jonas'], ['mira', 'ruth', 'karl'], HOME)
   event('breakfast', 'Frühstück im Café Andromeda', `${day(-4)}T09:30`, 'T11:00', [], ['mira', 'nora'], street('Ringstraße', '31', '50674', 'Köln', 50.9345, 6.9390))
