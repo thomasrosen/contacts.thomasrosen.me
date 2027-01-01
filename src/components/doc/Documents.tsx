@@ -35,7 +35,7 @@ import { UploadRing } from '../photo/Steps'
 import { askWhere, asksAreas } from '../ScreenDrop'
 import { useFileSigns } from '../AreaPicker'
 import { AreaSign } from '../AreaSign'
-import { pick } from '../prints'
+import { underStyle } from '../lying'
 import { addDocuments, pickDocuments, unhide } from './add'
 import { docFacts } from './DocThumb'
 import { FactSheet } from '../facts/FactSheet'
@@ -428,14 +428,14 @@ function Stack({ x, heap: { pile, list }, side, name: { title, sub } }: { x: Til
   const { filter } = useApp(), n = list.length, here = new Map(list.map((e) => [e.id, e]))
   const under = [...new Set([...pile.cover.filter((id) => here.has(id)), ...list.slice(0, 3).map((e) => e.id)])].filter((id) => id !== x.id).slice(0, 2)
   return (
-    <button {...pickAll(picksOf(x))} className={cn('file-stack group', tileClass)} title={[title, sub, tr('everything.stack-n', { n })].filter(Boolean).join(' · ')} data-pile={pile.id} onClick={() => openStack(filter, pile.id)}>
+    <button {...pickAll(picksOf(x))} className={cn('file-stack', tileClass)} title={[title, sub, tr('everything.stack-n', { n })].filter(Boolean).join(' · ')} data-pile={pile.id} onClick={() => openStack(filter, pile.id)}>
       <span className="relative block">
         {under.map((id, i) => (
           // looks out from under the one on top
-          <span key={id} aria-hidden className="absolute inset-0 block scale-[0.86] transition-transform duration-300 group-hover:rotate-(--open)" style={{ rotate: `${(i ? 1 : -1) * pick([5, 6, 7], id, 7)}deg`, '--open': `${i ? 4 : -4}deg` } as CSSProperties}>
+          <span key={id} aria-hidden className="is-under absolute inset-0 block scale-[0.86]" style={underStyle(x.id, i) as CSSProperties}>
             <Drawing x={here.get(id)!} side={side} />
           </span>
-        ))}
+        )).reverse()}
         <span className="relative block scale-[0.86]"><Drawing x={x} side={side} /></span>
         <span className="map-count top-[2%]! right-[2%]!">{number(n)}</span>
       </span>

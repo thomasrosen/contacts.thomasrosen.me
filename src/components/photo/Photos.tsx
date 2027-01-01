@@ -34,7 +34,7 @@ import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
 import { ThingAvatar } from '../ThingAvatar'
 import { PersonPicker } from '../PersonPicker'
 import { addFiles, pickPhotos } from '../pickPhotos'
-import { pick } from '../prints'
+import { underStyle } from '../lying'
 import { OptionGroup, ViewOptions } from '../ViewOptions'
 import { useOpenAlbum, usePhotoPage } from './albums'
 import { length } from './format'
@@ -271,7 +271,7 @@ function PileTile({ m, heap: { pile, list }, name: { title, sub }, chosen, style
       data-pile={pile.id}
       onClick={() => useUi.getState().go({ view: 'photos', photoPage: 'all', filter: inPile(filter, pile.id) })}
     >
-      {under.map((id, i) => <Under key={id} id={id} i={i} />)}
+      {under.map((id, i) => <Under key={id} id={id} top={m.id} i={i} />).reverse()}
       <span data-stack={list.slice(0, FLY).map((x) => x.id).join(' ')} className={cn('map-print relative block overflow-hidden', !src && 'bg-foreground/[0.06]')}>
         {src && <img src={src} alt="" draggable={false} className="size-full object-cover" />}
         <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 to-transparent px-2 pt-6 pb-1.5 text-left text-white">
@@ -302,7 +302,7 @@ function Tile({ m, stack, squares, areas, chosen, style }: { m: Media; /** itsel
       aria-pressed={chosen || undefined}
       onClick={(e) => showPhoto(m.id, { from: e.currentTarget.querySelector<HTMLElement>('[data-media]')! })}
     >
-      {stack?.slice(1, 3).map((id, i) => <Under key={id} id={id} i={i} />)}
+      {stack?.slice(1, 3).map((id, i) => <Under key={id} id={id} top={m.id} i={i} />).reverse()}
       <span
         data-media={m.id}
         data-stack={stack?.join(' ')}
@@ -340,10 +340,10 @@ const Chosen = ({ className }: { className?: string }) => (
     </span>
   </>
 )
-/** Looks out from under the one on top, like on the map (prints.ts). */
-function Under({ id, i }: { id: string; i: number }) {
+/** Looks out from under the one on top, like on the map (prints.ts). `i`: 0 is right below it. */
+function Under({ id, top, i }: { id: string; top: string; i: number }) {
   const m = mediaOf(id), src = useAnySrc(m, 400)
-  return <span className="map-print is-under overflow-hidden" style={{ '--fan': `${i ? 10 : -9}deg`, '--turn': `${(i ? -1 : 1) * pick([4, 5, 6], id, 7)}deg` } as React.CSSProperties}>{src && <img src={src} alt="" draggable={false} className="size-full object-cover" />}</span>
+  return <span className="map-print is-under overflow-hidden" style={underStyle(top, i) as React.CSSProperties}>{src && <img src={src} alt="" draggable={false} className="size-full object-cover" />}</span>
 }
 
 // ---------------------------------------------------------------- albums
@@ -468,7 +468,7 @@ function PersonStack({ id, newest }: { id: string; newest?: Media }) {
   const [top, ...under] = [...new Map(all.map((m) => [m.id, m])).values()].slice(0, 3)
   return (
     <span className="photo-stack map-photo-lift aspect-square w-full">
-      {under.map((m, i) => <Under key={m.id} id={m.id} i={i} />)}
+      {under.map((m, i) => <Under key={m.id} id={m.id} top={id} i={i} />).reverse()}
       {top && <MediaCrop m={top} size={220} className="map-print" />}
       <ThingAvatar thing={t} size={120} mark={false} className="stack-face" />
     </span>
