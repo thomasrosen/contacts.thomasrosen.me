@@ -1,6 +1,6 @@
 ---
 about: Come tirare su, aprire a metà e chiudere con un gesto le pagine aperte sul telefono.
-words: telefono, iPhone, scorrere, trascinare, schermo intero, chiudere, metà, pagina, mappa
+words: telefono, iPhone, scorrere, trascinare, schermo intero, chiudere, metà, pagina, mappa, vibrare, pressione prolungata, Android
 see: views, map, graph
 ---
 # Pagine sul telefono
@@ -19,3 +19,4 @@ Dal titolo, scorrendo fino in fondo, si chiude.
 - Un gesto veloce verso il basso scende di un solo passo. Così nulla si chiude per sbaglio
 - Se il contenuto è all’inizio, scorrendo verso il basso scende tutta la pagina
 - Una foto o un file si apre sopra la pagina. Poi la pagina è di nuovo dov’era
+- Quando una pressione prolungata apre un menu, un telefono Android vibra. Su iPhone un’app web non può farlo

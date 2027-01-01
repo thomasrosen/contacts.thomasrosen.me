@@ -1,6 +1,6 @@
 ---
 about: Wie sich geöffnete Seiten am Handy hochziehen, halb öffnen und wegwischen lassen.
-words: Handy, iPhone, wischen, ziehen, Vollbild, schließen, halb, Seite, Sheet, Karte
+words: Handy, iPhone, wischen, ziehen, Vollbild, schließen, halb, Seite, Sheet, Karte, vibrieren, lange drücken, Android
 see: views, map, graph
 ---
 # Seiten am Handy
@@ -19,3 +19,4 @@ Vom Titel aus ganz nach unten gewischt ist sie geschlossen.
 - Ein schneller Wisch nach unten geht nur eine Stufe weiter. So schließt sich nichts aus Versehen
 - Ist der Inhalt ganz oben, zieht ein Wisch nach unten die ganze Seite herunter
 - Ein Foto oder eine Datei geht über der Seite auf. Danach ist die Seite wieder da, wo sie war
+- Öffnet langes Drücken ein Menü, vibriert ein Android-Handy. Auf dem iPhone kann eine Web-App das nicht
