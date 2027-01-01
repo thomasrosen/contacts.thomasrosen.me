@@ -1,6 +1,6 @@
 ---
 about: Comment tirer vers le haut, ouvrir à moitié et fermer d’un geste les pages ouvertes sur le téléphone.
-words: téléphone, iPhone, glisser, tirer, plein écran, fermer, moitié, page, carte
+words: téléphone, iPhone, glisser, tirer, plein écran, fermer, moitié, page, carte, vibrer, appui long, Android
 see: views, map, graph
 ---
 # Pages sur le téléphone
@@ -19,3 +19,4 @@ Glissée tout en bas depuis le titre, elle se ferme.
 - Un geste rapide vers le bas ne descend que d’un cran. Ainsi, rien ne se ferme par erreur
 - Si le contenu est au début, glisser vers le bas fait descendre toute la page
 - Une photo ou un fichier s’ouvre par-dessus la page. Ensuite, la page est de nouveau là où elle était
+- Quand un appui long ouvre un menu, un téléphone Android vibre. Sur iPhone, une application web ne peut pas le faire
