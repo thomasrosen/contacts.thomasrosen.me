@@ -14,6 +14,7 @@ import { DAY, dayOf, HOUR, minuteOfDay, weekdayOf, weekStart } from './lib/time'
 import type { Occurrence } from './lib/types'
 import { useGlideTo } from './lib/use-glide-to'
 import { useDrag, useStill } from './lib/use-drag'
+import { HELD, useHold } from './lib/use-hold'
 import { useEdgeScroll } from './lib/use-edge-scroll'
 import { useInSight } from './lib/use-in-sight'
 import { usePinch } from './lib/use-pinch'
@@ -62,7 +63,7 @@ export function TimeGrid({ className, ...props }: TimeGridProps & { className?: 
 export type TimeGridProps = { days: number; day: number; onDay?: (day: number) => void; headings?: boolean; /** Where zooming starts; `onHourHeight` tells what it became. */ hourHeight?: number; onHourHeight?: (px: number) => void; bottom?: number; ref?: Ref<TimeGridHandle> }
 
 function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = HOUR_HEIGHT, onHourHeight, bottom = 0, ref }: TimeGridProps & { width: number }) {
-  const { index, now, selected, open, move, movable, create, openDay } = useCalendar()
+  const { index, now, selected, open, move, movable, create, createDay, openDay } = useCalendar()
   const { t } = useI18n()
   const scroller = useRef<HTMLDivElement>(null), header = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null)
   useStill(scroller)
@@ -300,6 +301,8 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = 
     },
   })
 
+  const { held, press } = useHold(createDay)
+
   const total = REACH * 2 * width
   const nowTop = hours(minuteOfDay(now))
   const mark = carry ? minuteOfDay(carry.mode === 'end' ? carry.end : carry.start) : draft ? minuteOfDay(draft.start) : undefined
@@ -328,12 +331,16 @@ function Grid({ width, days, day, onDay, headings = true, hourHeight: initial = 
             )}
           </div>
           <div className="relative overflow-y-clip transition-[height] duration-300 ease-(--cal-ease)" style={{ width: total, height: (headings ? 40 : 0) + (rows ? laneHeight + 5 : 0) }}>
-            {headings &&
-              items.map((v) => (
-                <div key={v.key} className="absolute top-0 flex h-10 items-center" style={{ left: v.start, width }}>
-                  <DayHeading day={base + v.index} today={base + v.index === dayOf(now)} onClick={() => openDay?.(base + v.index)} />
-                </div>
-              ))}
+            {/* with the room of the all-day events below the name */}
+            {items.map((v) => (
+              <div key={v.key} data-slot="day-top" data-day={base + v.index} className={cn('absolute inset-y-0', held === base + v.index && HELD)} style={{ left: v.start, width }} {...press?.(base + v.index)}>
+                {headings && (
+                  <div className="flex h-10 items-center">
+                    <DayHeading day={base + v.index} today={base + v.index === dayOf(now)} onClick={() => openDay?.(base + v.index)} />
+                  </div>
+                )}
+              </div>
+            ))}
             <AllDayLane bars={bars} first={base} width={width} max={max} selected={selected} now={now} sticky={AXIS + 2} onOpen={open} onMore={() => setUnfolded(true)} className={headings ? 'top-10' : undefined} />
           </div>
         </div>

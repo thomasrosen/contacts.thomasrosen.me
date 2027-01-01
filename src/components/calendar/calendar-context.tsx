@@ -18,6 +18,8 @@ export type CalendarState = {
   movable?: (o: Occurrence) => boolean
   /** A new event at this time. */
   create?: (start: number, end: number, allDay?: boolean) => void
+  /** A new event for all of this day: its number or an empty part of it was pressed long. */
+  createDay?: (day: number) => void
   /** What is about a whole month, by its first day: it stands under the month's name. */
   notes?: Map<number, { key: string; title: string }[]>
   openNotes?: (month: number) => void

@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.46.0
+  summary:
+    de-DE: "Im Kalender einen Tag lange drücken legt einen ganztägigen Termin an."
+    en-GB: "Press and hold a day in the calendar to add an all-day event."
+    cs-CZ: "Dlouhým podržením dne v kalendáři přidáš celodenní událost."
+    es-ES: "Mantén pulsado un día en el calendario para añadir un evento de todo el día."
+    fr-FR: "Un appui long sur un jour du calendrier ajoute un événement pour toute la journée."
+    it-IT: "Tieni premuto un giorno nel calendario per aggiungere un evento di tutto il giorno."
+  changes:
+    - area: events
+      text:
+        de-DE: "Es geht auf der Zahl eines Tages und auf jeder leeren Stelle, in Monat, Woche und Tag. Der Termin ist gleich zum Bearbeiten offen."
+        en-GB: "It works on the number of a day and on any empty part of it, in month, week and day. The event opens for editing straight away."
+        cs-CZ: "Funguje to na čísle dne i na každém prázdném místě, v měsíci, týdnu i dni. Událost se hned otevře k úpravám."
+        es-ES: "Funciona en el número del día y en cualquier parte vacía, en mes, semana y día. El evento se abre enseguida para editarlo."
+        fr-FR: "Cela marche sur le numéro du jour et sur tout endroit vide, en mois, semaine et jour. L’événement s’ouvre aussitôt pour être modifié."
+        it-IT: "Funziona sul numero del giorno e su ogni punto vuoto, in mese, settimana e giorno. L’evento si apre subito per modificarlo."
+    - area: events
+      text:
+        de-DE: "Am Computer verschwindet ein neuer Termin aus Woche oder Tag nicht mehr, während er noch offen ist."
+        en-GB: "On the computer, a new event from week or day no longer disappears while it is still open."
+        cs-CZ: "Na počítači už nová událost z týdne nebo dne nezmizí, dokud je otevřená."
+        es-ES: "En el ordenador, un evento nuevo de la semana o el día ya no desaparece mientras está abierto."
+        fr-FR: "Sur l’ordinateur, un nouvel événement de la semaine ou du jour ne disparaît plus tant qu’il est ouvert."
+        it-IT: "Sul computer un nuovo evento dalla settimana o dal giorno non sparisce più mentre è ancora aperto."
+
 - version: 2.45.1
   summary:
     de-DE: "„An dem Tag“ steht bei einem Termin nur noch, wenn um ihn herum noch etwas anderes ist."

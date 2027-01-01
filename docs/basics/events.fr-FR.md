@@ -22,6 +22,8 @@ Un événement est quelque chose qui a eu ou aura lieu : une fête, un voyage, 
 
 Mois, semaine, jour, liste et rétrospective. La rétrospective montre ce qui s’est passé dans une année, un mois ou un jour, avec des photos.
 
+Un appui long sur un jour, sur son numéro ou un endroit vide, ajoute un événement pour toute la journée et l’ouvre pour le modifier. Dans les heures d’un jour, il reçoit une heure. S’il reste vide, il disparaît ensuite.
+
 Un événement figure à chaque jour où il a lieu, même s’il se prolonge seulement dans la nuit. Dans la liste, ce qui dure plus d’un mois ne figure qu’au début de chaque mois.
 
 Ce qu’il reste à faire pour un événement figure sur sa page comme [tâche](help:tasks).
