@@ -74,7 +74,7 @@ const WORDS = 118, WORDS_DENSE = 88
 /** The sizes to choose from, by how many fit on a phone. */
 const SIZES = [4, 3, 2, 1] as const
 const DEFAULT_ACROSS = 3
-const DEFAULT_SORT: GridSort = { by: 'auto', desc: false }, DEFAULT_GROUP: GridGroup = 'kind'
+const DEFAULT_SORT: GridSort = { by: 'auto', desc: false }, DEFAULT_GROUP: GridGroup = 'none'
 
 /** A row of the grid: a heading with how many there are below it, or tiles side by side. */
 type Line = { head: GridPart } | { tiles: Tile[] }
@@ -294,13 +294,13 @@ const GRID_SORT_NAMES: Record<GridSort['by'], string> = { auto: tr('everything.s
 const GRID_GROUP_NAMES: Record<GridGroup, string> = { none: tr('everything.group-none'), kind: tr('common.type'), date: tr('common.date'), label: tr('thing.category') }
 /** What the tiles are sorted by; `groups`: also what they are grouped by. */
 function GridRows({ groups }: { groups?: boolean }) {
-  const sort = useUi((u) => u.gridSort), group = useUi((u) => u.gridGroup), { set } = useUi.getState()
+  const sort = useUi((u) => u.gridSort), group = useUi((u) => u.gridBy), { set } = useUi.getState()
   return (
     <OptionGroup>
       {/* each starts the way one expects: A before Z, but the newest first */}
       <ChoiceRow label={tr('everything.sort-by')} value={sort.by} options={GRID_SORTS.map((value) => ({ value, label: GRID_SORT_NAMES[value] }))} onChange={(by) => by !== sort.by && set({ gridSort: { by, desc: ['date', 'updated', 'created'].includes(by) }, docScroll: 0 })} />
       {sort.by !== 'auto' && <DirectionRow desc={sort.desc} onChange={(desc) => set({ gridSort: { ...sort, desc }, docScroll: 0 })} />}
-      {groups && <ChoiceRow label={tr('everything.group-by')} value={group} options={GRID_GROUPS.map((value) => ({ value, label: GRID_GROUP_NAMES[value] }))} onChange={(gridGroup) => set({ gridGroup, docScroll: 0 })} />}
+      {groups && <ChoiceRow label={tr('everything.group-by')} value={group} options={GRID_GROUPS.map((value) => ({ value, label: GRID_GROUP_NAMES[value] }))} onChange={(gridBy) => set({ gridBy, docScroll: 0 })} />}
     </OptionGroup>
   )
 }
@@ -341,11 +341,11 @@ export function KindFilter({ parts, files, className }: { /** how many there are
  */
 export function KindOptions({ grid, groups, stacks, help = 'views', className }: { grid?: boolean; groups?: boolean; stacks?: boolean; help?: string; className?: string }) {
   const { filter, setFilter } = useApp()
-  const across = useUi((u) => u.gridAcross), layout = useUi((u) => u.gridLayout), sort = useUi((u) => u.gridSort), group = useUi((u) => u.gridGroup)
+  const across = useUi((u) => u.gridAcross), layout = useUi((u) => u.gridLayout), sort = useUi((u) => u.gridSort), group = useUi((u) => u.gridBy)
   // what is grouped by date or label has its stacks made by that
   const own = groups && (group === 'date' || group === 'label'), piles = useStackChanges(true, own), { set } = useUi.getState()
   const reset = () => {
-    if (grid) set({ gridAcross: DEFAULT_ACROSS, gridLayout: 'tiles', gridSort: DEFAULT_SORT, ...(groups ? { gridGroup: DEFAULT_GROUP } : {}), docScroll: 0 })
+    if (grid) set({ gridAcross: DEFAULT_ACROSS, gridLayout: 'tiles', gridSort: DEFAULT_SORT, ...(groups ? { gridBy: DEFAULT_GROUP } : {}), docScroll: 0 })
     else setFilter({ ...filter, sort: EMPTY_FILTER.sort })
     if (stacks) piles.reset()
   }

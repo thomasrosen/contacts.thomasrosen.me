@@ -10,7 +10,7 @@ Oben stehen die wichtigsten Ansichten, im Menü daneben alle. Die ersten drei ze
 | Ansicht | Zeigt | Ein Klick öffnet |
 | --- | --- | --- |
 | Adressbuch | links eine Liste, daneben groß, was offen ist | die ganze Seite |
-| Raster | alles als Kacheln oder Liste, nach Art, Datum oder Kategorie gruppiert, oder alles zusammen | eine Vorschau rechts |
+| Raster | alles zusammen als Kacheln oder Liste, oder gruppiert nach Art, Datum oder Kategorie | eine Vorschau rechts |
 | Graph | wer mit wem verbunden ist | eine Vorschau rechts |
 
 Auf dem Handy öffnet sich alles als Seite über der Ansicht.
@@ -22,7 +22,7 @@ Auf dem Handy öffnet sich alles als Seite über der Ansicht.
 - In Liste und Raster blendet der Knopf „Anzeigen“ mit dem Auge jede Art aus, auch einzelne Dateitypen
 - „Kacheln“ oder „Liste“: In der Liste hat alles eine Zeile, auf breiten Bildschirmen mit Art und Datum daneben
 - Unter „Darstellung“ wählst du auch, wie groß die Kacheln im Raster sind: vier Größen, am Handy stehen 4, 3, 2 oder 1 nebeneinander. Das Gerät merkt es sich
-- „Gruppieren nach“ legt fest, welche Überschriften das Raster hat: Art, Datum (je Monat), Kategorie oder ohne. Was mehrere Kategorien hat, steht unter jeder. Farben von Fotos zählen nicht
+- „Gruppieren nach“ legt fest, welche Überschriften das Raster hat: zuerst ohne, sonst Art, Datum (je Monat) oder Kategorie. Was mehrere Kategorien hat, steht unter jeder. Farben von Fotos zählen nicht
 - „Sortieren nach“ geht im Raster nach Name, Art, Datum, geändert oder hinzugefügt, auf- oder absteigend. „Automatisch“ nimmt für jede Art, was passt, und sonst das Neueste zuerst
 - Das Datum ist, wann ein Termin beginnt, ein Task fällig ist oder ein Foto aufgenommen wurde, bei allem anderen, wann es hinzukam
 - Im Raster klappt ein Klick auf eine Überschrift ein, was darunter steht

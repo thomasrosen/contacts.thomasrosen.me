@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.23.1
+- version: 2.23.2
   summary:
     de-DE: "Stapel sehen natürlicher aus: Was unter dem Obersten liegt, ist auf jedem Stapel anders verschoben und gedreht."
     en-GB: "Stacks look more natural: what lies below the top one is shifted and turned differently on every stack."
@@ -27,6 +27,24 @@
         es-ES: "En Fotos, álbumes, Cuadrícula y Mapa, lo de abajo está un poco desplazado, girado, es algo más pequeño y ligeramente translúcido."
         fr-FR: "Dans Photos, les albums, la Grille et la Carte, ce qui est dessous est un peu décalé, tourné, un peu plus petit et légèrement transparent."
         it-IT: "In Foto, album, Griglia e Mappa, ciò che sta sotto è leggermente spostato, ruotato, un po’ più piccolo e un po’ trasparente."
+
+- version: 2.23.1
+  summary:
+    de-DE: "Das Raster zeigt jetzt von Anfang an alles zusammen, ohne Überschriften."
+    en-GB: "The Grid now shows everything together from the start, without headings."
+    cs-CZ: "Mřížka teď od začátku ukazuje vše dohromady, bez nadpisů."
+    es-ES: "La Cuadrícula ahora muestra todo junto desde el principio, sin títulos."
+    fr-FR: "La Grille montre maintenant tout ensemble dès le départ, sans titres."
+    it-IT: "La Griglia ora mostra tutto insieme fin dall’inizio, senza titoli."
+  changes:
+    - area: documents
+      text:
+        de-DE: "Nach Art, Datum oder Kategorie gruppierst du unter „Darstellung“ > „Gruppieren nach“."
+        en-GB: "Group by type, date or label in “View Options” > “Group By”."
+        cs-CZ: "Podle druhu, data nebo kategorie seskupíš v „Možnosti zobrazení“ > „Seskupit podle“."
+        es-ES: "Agrupa por tipo, fecha o categoría en “Visualización” > “Agrupar por”."
+        fr-FR: "Regroupe par type, date ou catégorie dans « Options d’affichage » > « Regrouper par »."
+        it-IT: "Raggruppa per tipo, data o categoria in “Opzioni di visualizzazione” > “Raggruppa per”."
 
 - version: 2.23.0
   summary:

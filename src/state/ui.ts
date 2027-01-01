@@ -141,10 +141,10 @@ type Persisted = {
   docStacks: boolean
   /** the grid: so many tiles stand side by side on a phone; wider screens have more (`columnsIn`) */
   gridAcross: 1 | 2 | 3 | 4
-  /** under which headings its tiles stand, and in which order (model/gridOrder.ts) */
   /** tiles side by side, or one line for each */
   gridLayout: 'tiles' | 'list'
-  gridGroup: GridGroup
+  /** under which headings its tiles stand, and in which order (model/gridOrder.ts) */
+  gridBy: GridGroup
   gridSort: GridSort
   /** stacks (by id, piles.ts) in which all photos lie side by side, the last ones that were asked for */
   pilesFlat: string[]
@@ -340,7 +340,7 @@ const defaults: Persisted = {
   docStacks: true,
   gridAcross: 3,
   gridLayout: 'tiles',
-  gridGroup: 'kind',
+  gridBy: 'none',
   gridSort: { by: 'auto', desc: false },
   pilesFlat: [],
   photoPage: 'albums',
@@ -537,7 +537,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, gridLayout, gridGroup, gridSort, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, gridLayout, gridBy, gridSort, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -575,7 +575,7 @@ export const useUi = create<UiState>()(
         docStacks,
         gridAcross,
         gridLayout,
-        gridGroup,
+        gridBy,
         gridSort,
         pilesFlat,
         photoPage,
@@ -613,6 +613,10 @@ export const useUi = create<UiState>()(
           if (!isDrawing(s.mainView ?? now.mainView) && !s.openPhoto) Object.assign(s, { history: [], page: last && isPage(last) ? last : null })
           delete old.listOpen
         }
+        // the grid was grouped by kind at first, and that was kept although nobody had chosen it
+        const grid = s as { gridGroup?: GridGroup }
+        if (grid.gridGroup && grid.gridGroup !== 'kind') s.gridBy = grid.gridGroup
+        delete grid.gridGroup
         // from before an open photo was a step: the way back leads to what lies under it
         if (s.openPhoto && !s.past?.some((x) => x.photo !== undefined)) {
           s.past = [...(s.past ?? []), stepOf({ ...now, ...s, openPhoto: '' })]
