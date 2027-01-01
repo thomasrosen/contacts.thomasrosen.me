@@ -1,6 +1,6 @@
 ---
 about: Jaká zobrazení existují, čím začínají Adresář, Soubory, Poznámky, Recepty a Fakta a jak je nastavit.
-words: zobrazení, soubory, poznámky, recepty, výchozí, mřížka, dlaždice, ikony, seznam, adresář, graf, nabídka, náhled, druhy, skrýt, sbalit, možnosti zobrazení, řadit, seskupit, velikost, resetovat
+words: zobrazení, soubory, poznámky, recepty, výchozí, mřížka, dlaždice, ikony, seznam, adresář, graf, nabídka, náhled, druhy, skrýt, možnosti zobrazení, řadit, seskupit, velikost, resetovat
 see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Zobrazení
@@ -30,7 +30,6 @@ Kliknutí otevře věc vedle vpravo. Na telefonu se vše otevře jako [stránka]
 - „Řadit podle“ řadí podle důležitosti, jména, příjmení, druhu, data, [vzdálenosti](help:distance), změny nebo přidání, vzestupně nebo sestupně. Co je nahoře, vysvětluje [Důležitost](help:relevance). Podle jména skáčeš písmeny vpravo
 - Při posouvání je vlevo nahoře vidět, kde právě jsi: písmeno, měsíc s rokem nebo druh podle toho, jak je seřazeno, a nadpis, pokud je seskupeno
 - Datum je, kdy událost začíná, kdy má být úkol hotový nebo kdy vznikla fotka, u všeho ostatního, kdy to přibylo
-- Kliknutí na nadpis sbalí, co je pod ním
 - Úplně nahoře v Adresáři je tvoje vizitka, dokud nic nehledáš
 - Fotky a soubory se vždy otevřou velké
 - V [Grafu](help:graph) je vše kromě osob a organizací vidět až po zapnutí

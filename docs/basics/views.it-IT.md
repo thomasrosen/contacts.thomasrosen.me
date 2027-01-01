@@ -1,6 +1,6 @@
 ---
 about: Quali viste ci sono, con cosa iniziano Rubrica, File, Note, Ricette e Fatti e come regolarle.
-words: vista, file, note, ricette, predefinito, griglia, riquadri, icone, elenco, rubrica, grafo, menu, anteprima, tipi, nascondere, comprimere, opzioni di visualizzazione, ordinare, raggruppare, dimensione, ripristinare
+words: vista, file, note, ricette, predefinito, griglia, riquadri, icone, elenco, rubrica, grafo, menu, anteprima, tipi, nascondere, opzioni di visualizzazione, ordinare, raggruppare, dimensione, ripristinare
 see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Viste
@@ -30,7 +30,6 @@ Un clic apre qualcosa accanto, a destra. Sul telefono tutto si apre come [pagina
 - “Ordina per” ordina per rilevanza, nome, cognome, tipo, data, [distanza](help:distance), modifica o aggiunta, crescente o decrescente. Che cosa viene prima lo spiega [Rilevanza](help:relevance). Per nome, le lettere a destra portano lì
 - Mentre scorri, in alto a sinistra vedi dove sei: la lettera, il mese con l’anno o il tipo, a seconda dell’ordine, e il titolo se è raggruppato
 - La data è quando inizia un evento, scade un’attività o è stata scattata una foto, e per tutto il resto quando è stato aggiunto
-- Un clic su un titolo comprime ciò che sta sotto
 - In cima alla Rubrica sta la tua scheda, finché non cerchi nulla
 - Foto e file si aprono sempre in grande
 - Nel [Grafo](help:graph) tutto, tranne persone e organizzazioni, si vede solo dopo averlo attivato

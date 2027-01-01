@@ -35,7 +35,7 @@ import { usePileNames } from '../photo/Stacks'
 /** An entry with what a file needs besides: what is known of it, and the stack it lies on top of. */
 export type Tile = Entry & { m?: Shown; heap?: Heap<Tile>; /** one's own card, which also stands on top of all */ mine?: true }
 /** `title`: '' where nothing is grouped. */
-export type GridPart = { key: string; title: string; /** how many there are, each of a stack too */ n: number; folded: boolean; tiles: Tile[]; /** what it is sorted by, above the first tile of each: letters, months or kinds */ marks?: Mark[] }
+export type GridPart = { key: string; title: string; /** how many there are, each of a stack too */ n: number; tiles: Tile[]; /** what it is sorted by, above the first tile of each: letters, months or kinds */ marks?: Mark[] }
 /** A recipe, a note or any other file. */
 export const isFile = (x: Entry) => x.part === 'recipe' || x.part === 'note' || x.part === 'file'
 /** What is chosen with it: of a stack everything on it. */
@@ -129,7 +129,7 @@ const awayIn = (where: ReturnType<typeof whereabouts>): Away => (x) => {
  */
 export function useGridParts({ whole, pile, look, stacked: asked, trash, list, parts, fileKind, mine, fresh, here }: { whole: boolean; pile: string; look: GridLook; stacked: boolean; trash: boolean; list: Shown[]; parts: Map<Part, Entry[]>; fileKind: (m: Shown) => DocKind; mine?: Entry; fresh?: Entry[]; here?: LngLat }) {
   const { doc, filter, user } = useApp()
-  const { by: chosen, sort: asks, folded, parts: shows, kinds } = look
+  const { by: chosen, sort: asks, parts: shows, kinds } = look
   // until it is known how far away things are they stand by their name
   const far = asks.by === 'distance', sort = far && !here ? BY_NAME : asks, group = whole && (!pile || chosen === 'kind') ? chosen : 'none'
   // under a heading that says when or what, a stack has in it only what belongs there
@@ -173,7 +173,7 @@ export function useGridParts({ whole, pile, look, stacked: asked, trash, list, p
     })
   }, [doc, group, sort, parts, shows, list, items, wait, stacked, more, where])
 
-  const heaps = useMemo(() => new Map(sections.filter((s) => !folded.includes(s.key)).flatMap((s) => s.tiles.flatMap((x) => (x.heap ? [[x.heap.pile.id, x.heap] as const] : [])))), [sections, folded])
+  const heaps = useMemo(() => new Map(sections.flatMap((s) => s.tiles.flatMap((x) => (x.heap ? [[x.heap.pile.id, x.heap] as const] : [])))), [sections])
   const names = usePileNames(heaps)
   // what was looked for by a picture has the best first
   const order = sort.by === 'relevant' && pictureIn(filter) ? null : sort, byName = order?.by === 'name' || order?.by === 'familyName'
@@ -220,22 +220,20 @@ export function useGridParts({ whole, pile, look, stacked: asked, trash, list, p
       return marksOf(tiles.map((x) => monthTitle(order.by === 'date' ? monthOf(x.heap?.list[0] ?? x) : monthAt(keys(x)[order.by as 'updated' | 'created'])) || tr('common.no-date')))
     }
     let shown = sections.map((s): GridPart => {
-      const closed = !!s.title && folded.includes(s.key)
-      if (closed) return { ...s, folded: closed, tiles: [] }
       const tiles = order ? inOrder(s.tiles, order, keys) : s.tiles
-      return { ...s, folded: closed, tiles, marks: marked(s.key, tiles) }
+      return { ...s, tiles, marks: marked(s.key, tiles) }
     })
     if (fresh?.length) {
       const ids = new Set(fresh.map((x) => x.id)), rest = shown.map((s) => (s.tiles.some((x) => !x.heap && ids.has(x.id)) ? { ...s, tiles: s.tiles.filter((x) => x.heap || !ids.has(x.id)) } : s)), [first, ...others] = rest
-      shown = first && !first.title ? [{ ...first, tiles: [...fresh, ...first.tiles], marks: marked(first.key, first.tiles)?.map((m) => ({ ...m, at: m.at + fresh.length })) }, ...others] : [{ key: 'fresh', title: '', n: fresh.length, folded: false, tiles: fresh }, ...rest]
+      shown = first && !first.title ? [{ ...first, tiles: [...fresh, ...first.tiles], marks: marked(first.key, first.tiles)?.map((m) => ({ ...m, at: m.at + fresh.length })) }, ...others] : [{ key: 'fresh', title: '', n: fresh.length, tiles: fresh }, ...rest]
     }
     if (!mine || !shown.length) return shown
     const [first, ...rest] = shown, own: Tile = { ...mine, mine: true }
     // above the headings, if there are any
-    if (first.title) return [{ key: 'mine', title: '', n: 1, folded: false, tiles: [own] }, ...shown]
+    if (first.title) return [{ key: 'mine', title: '', n: 1, tiles: [own] }, ...shown]
     // by name it also stays where one looks for it
     const tiles = byName ? first.tiles : first.tiles.filter((x) => x.heap || x.id !== mine.id)
     return [{ ...first, tiles: [own, ...tiles], marks: (byName ? first.marks : marked(first.key, tiles))?.map((m) => ({ ...m, at: m.at + 1 })) }, ...rest]
-  }, [sections, folded, group, order?.by, order?.desc, more, fileKind, me, counted, mine, fresh, filter.tokens, shows, kinds, where, byName ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sections, group, order?.by, order?.desc, more, fileKind, me, counted, mine, fresh, filter.tokens, shows, kinds, where, byName ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
   return { shown, names, /** the stacks, or what is known of older photos, are still to come */ wait: wait || (group === 'label' && !hasAll() && !more) }
 }

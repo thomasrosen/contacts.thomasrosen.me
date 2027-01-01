@@ -1,7 +1,7 @@
 import { number, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual'
-import { BookUser, Building, CalendarDays, ChefHat, ChevronDown, ChevronRight, Files as FilesIcon, Lightbulb, Loader, MapPin, MessageSquareText, Star, StickyNote, Users, Checklist } from '@/components/icons'
+import { BookUser, Building, CalendarDays, ChefHat, Files as FilesIcon, Lightbulb, Loader, MapPin, MessageSquareText, Star, StickyNote, Users, Checklist } from '@/components/icons'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
@@ -85,7 +85,7 @@ const SIZES = [4, 3, 2, 1] as const
 const labelPlace = (list: boolean) => (text: string) => (!list ? '' : [...text].length === 1 ? 'ml-[13px]' : 'ml-2')
 
 /** A row: how much there is at all, what the view has at its top to write something down, that there are duplicates, a heading with how many there are below it, a small label in the list, or tiles side by side (`of`: what they stand under; `under`: the label of the first one, where it has no row of its own). */
-type Line = { title: string } | { start: true } | { doubles: number } | { /** one's own location is missing; true: it may not be known */ where: boolean } | { head: GridPart } | { mark: string } | { tiles: Tile[]; under?: string; of: string }
+type Line = { title: string } | { start: true } | { doubles: number } | { /** one's own location is missing; true: it may not be known */ where: boolean } | { head: GridPart } | { mark: string } | { /** room above a label */ gap: true } | { tiles: Tile[]; under?: string; of: string }
 const HEAD = 60
 /** How high the rows are that say so themselves (Measured.tsx), by what they show and how wide it is: kept, so that one comes back to the same place. */
 const tall = new Map<string, number>()
@@ -176,26 +176,37 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
     }
     if (far && !own.at && shown.length) lines.push({ where: own.denied })
     if (hasStart) lines.push({ start: true })
+    // so that one sees what belongs together
+    const room = () => {
+      const last = lines.at(-1)
+      if (last && !('title' in last || 'head' in last)) lines.push({ gap: true })
+    }
     for (const part of shown) {
-      if (part.title) lines.push({ head: part })
+      if (part.title) {
+        room()
+        lines.push({ head: part })
+      }
       // below a heading with little under it they would only be in the way
       const labels = part.marks ?? [], said = !part.title || part.tiles.length >= FEW
       let next = 0
       for (let i = 0; i < part.tiles.length; i += columns) {
         // in a list each label has a line of its own; between tiles that would tear holes
+        const marked = asList && said && labels[next]?.at === i
+        if (marked) room()
         const row = lines.length
-        if (asList && said && labels[next]?.at === i) lines.push({ mark: labels[next].label })
+        if (marked) lines.push({ mark: labels[next].label })
         for (; labels[next]?.at < i + columns; next++) if (!labels[next].wide) marks.push({ letter: labels[next].label, part: part.key, row, leads: labels[next].at === i })
         lines.push({ tiles: part.tiles.slice(i, i + columns), of: part.key, under: asList || !said ? undefined : labels.findLast((l) => l.at <= i)?.label })
       }
     }
     return { lines, marks }
   }, [shown, columns, asList, whole, trash, doubles, parts, list, look.parts, hasStart, far, own.at, own.denied])
-  const tallKey = (line: Line) => ('head' in line ? `head:${line.head.title} ${line.head.n}` : 'start' in line ? 'start' : asList ? (wordsOf(line)?.id ?? '') : '')
+  const tallKey = (line: Line) => ('start' in line ? 'start' : asList ? (wordsOf(line)?.id ?? '') : '')
   const heightOf = (line: Line) => {
     if ('title' in line) return HEAD
-    // a long name takes several lines
-    if ('head' in line) return tall.get(`${tallKey(line)} ${width}`) ?? HEAD
+    // as much as an entry; tiles have room below them anyway
+    if ('gap' in line) return asList ? ROW : 16
+    if ('head' in line) return LABEL_H + (asList ? 0 : 8)
     if ('mark' in line) return LABEL_H
     if ('doubles' in line || 'where' in line) return ROW
     const key = tallKey(line)
@@ -224,16 +235,16 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
   const { starts, lanes } = useMemo(() => {
     let y = 0
     const starts = lines.map((line) => (y += heightOf(line)) - heightOf(line))
-    const { heads, marks } = stopsOf(lines.map((line, i) => ({ start: starts[i], ...('head' in line ? { head: line.head.title, folded: line.head.folded } : 'mark' in line ? line : 'tiles' in line ? { under: line.under } : {}) })))
-    return { starts, lanes: [marks, heads] }
+    const { heads, marks } = stopsOf(lines.map((line, i) => ({ start: starts[i], ...('head' in line ? { head: line.head.title } : 'mark' in line ? line : 'tiles' in line ? { under: line.under } : {}) })))
+    return { starts, lanes: [heads, marks] }
   }, [lines, high, width, grown]) // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     rows.measure()
     if (moved.current) box.current!.scrollTop += moved.current
     moved.current = 0
   }, [rows, starts])
-  // the first heading stands beside the buttons
-  const beside = !!lines[0] && ('head' in lines[0] || 'title' in lines[0])
+  // how many there are stands beside the buttons
+  const beside = !!lines[0] && 'title' in lines[0]
   // the labels float in the middle of the row of buttons: how far below the top of the list that is
   const lead = beside ? HEAD - 28 - LABEL_H / 2 : -(ctl / 2 + LABEL_H / 2 + 20)
   /** The row behind the floating labels. */
@@ -316,7 +327,7 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
       <TileDefs />
       <div ref={box} className={cn('h-full overflow-y-auto overscroll-contain', jumps && '[scrollbar-width:none]', 'pt-[calc(var(--toolbar-top)+0.5rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]')}>
         <div className="mx-auto max-w-[90rem] px-1">
-          {/* stays while the tiles scroll below it (counted from the padding above); next to the first heading if there is one */}
+          {/* stays while the tiles scroll below it (counted from the padding above); next to how many there are if that is said */}
           <div ref={bar} className={cn('pointer-events-none sticky -top-2 z-10 -mt-2 -mr-1 flex h-(--ctl) items-center justify-end gap-2 [&>*]:pointer-events-auto', !beside && 'mb-5')} style={beside ? { marginBottom: `calc(var(--ctl) / -2 - ${HEAD - 28}px)` } : undefined}>
             <div className="mr-auto flex min-w-0 gap-1.5">
               <FloatingLabels box={box} lanes={lanes} starts={starts} lead={lead} still={held} onRow={setTop} className={labelPlace(asList)} />
@@ -328,7 +339,7 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
           <div ref={grid} className={cn('group/grid @container/grid relative', marks.length > 1 && 'mr-3')} data-dense={dense || undefined} style={{ height: rows.getTotalSize() }}>
             {rows.getVirtualItems().map((row) => {
               const line = lines[row.index]
-              if (!line) return null
+              if (!line || 'gap' in line) return null
               if ('where' in line) return <div key="where" className="absolute inset-x-0 top-0" style={{ transform: `translateY(${row.start}px)`, height: ROW }}><HereRow denied={line.where} onRetry={own.retry} /></div>
               if ('title' in line || 'doubles' in line)
                 return (
@@ -340,18 +351,11 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
               if ('mark' in line) return row.index > top && <FloatingLabel key={`mark:${row.index}`} plain text={line.mark} className={cn('absolute top-0 left-0', labelPlace(true)(line.mark))} style={{ transform: `translateY(${row.start}px)` }} />
               if ('head' in line)
                 return (
-                  <Measured width={width} key={line.head.key} className="absolute inset-x-0 top-0" style={{ transform: `translateY(${row.start}px)` }} onHeight={(h) => onHeight(row.index, h)}>
-                    <button
-                      className="flex min-h-(--head) w-full items-end gap-2 pt-4 pb-3 text-left"
-                      style={{ '--head': `${HEAD}px` } as CSSProperties}
-                      aria-expanded={!line.head.folded}
-                      onClick={() => setLook(at, { folded: line.head.folded ? look.folded.filter((p) => p !== line.head.key) : [...look.folded, line.head.key] }, false)}
-                    >
-                      <h2 className="min-w-0 text-2xl font-bold tracking-tight wrap-anywhere">{line.head.title}</h2>
-                      <span className="pb-0.5 text-base text-muted-foreground tabular-nums">{number(line.head.n)}</span>
-                      {line.head.folded ? <ChevronRight className="mb-1 size-5 shrink-0 text-muted-foreground" /> : <ChevronDown className="mb-1 size-5 shrink-0 text-muted-foreground" />}
-                    </button>
-                  </Measured>
+                  // not seen once the one on glass stands for it, but still read out
+                  <h2 key={line.head.key} className={cn('absolute inset-x-0 top-0 flex h-7 items-center', row.index <= top && 'opacity-0')} style={{ transform: `translateY(${row.start}px)` }}>
+                    <FloatingLabel plain text={line.head.title} className={labelPlace(asList)(line.head.title)} />
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{number(line.head.n)}</span>
+                  </h2>
                 )
               const fact = asList ? factOf(line) : undefined
               if ('start' in line || fact)

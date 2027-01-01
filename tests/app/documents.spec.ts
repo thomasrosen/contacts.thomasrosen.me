@@ -50,7 +50,7 @@ test('Das Adressbuch zeigt zuerst nur Personen und Organisationen, mit „Anzeig
   test.skip(isMobile) // there everything opens as a page, as everywhere
   const { id, name, family } = await newFamily()
   await openApp(page, id, { view: 'contacts', ui: { filter: { query: family } as UiState['filter'] } })
-  const part = (title: string) => page.getByRole('button', { name: new RegExp(`^${title}`), expanded: true })
+  const part = (title: string) => page.getByRole('heading', { name: new RegExp(`^${title}`) })
   // at first everything stands together, without headings
   await expect(page.getByText(`Firma ${family}`)).toBeVisible()
   await expect(part('Personen')).toHaveCount(0)
@@ -101,10 +101,6 @@ test('Das Adressbuch zeigt zuerst nur Personen und Organisationen, mit „Anzeig
   await expect(panel.getByText(name).first()).toBeVisible()
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state.mainView)).toBe('contacts')
   await expect(part('Personen')).toBeVisible()
-
-  // a part folds
-  await part('Organisationen').click()
-  await expect(page.getByText(`Firma ${family}`)).toHaveCount(0)
   await expect(part('Termine')).toBeVisible()
 })
 

@@ -1,6 +1,6 @@
 ---
 about: Quelles vues existent, par quoi commencent Carnet d’adresses, Fichiers, Notes, Recettes et Faits, et comment les régler.
-words: vue, fichiers, notes, recettes, par défaut, grille, vignettes, icônes, liste, carnet d’adresses, graphe, menu, aperçu, types, masquer, replier, options d’affichage, trier, regrouper, taille, réinitialiser
+words: vue, fichiers, notes, recettes, par défaut, grille, vignettes, icônes, liste, carnet d’adresses, graphe, menu, aperçu, types, masquer, options d’affichage, trier, regrouper, taille, réinitialiser
 see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Vues
@@ -30,7 +30,6 @@ Un clic ouvre à droite. Sur le téléphone, tout s’ouvre comme une [page](hel
 - « Trier par » trie par pertinence, nom, nom de famille, type, date, [distance](help:distance), modification ou ajout, dans les deux sens. [Pertinence](help:relevance) explique ce qui vient en premier. Par nom, les lettres à droite y mènent
 - En défilant, une étiquette en haut à gauche dit où tu es : la lettre, le mois avec l’année ou le type, selon le tri, et le titre si c’est groupé
 - La date est le début d’un événement, l’échéance d’une tâche ou la prise d’une photo, sinon l’ajout
-- Un clic sur un titre replie ce qui est en dessous
 - Ta propre fiche ouvre le Carnet d’adresses tant que tu ne cherches rien
 - Photos et fichiers s’ouvrent en grand
 - Dans le [Graphe](help:graph), tout sauf les personnes et les organisations n’apparaît qu’une fois activé
