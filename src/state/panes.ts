@@ -35,7 +35,7 @@ export type Rules = {
   canBeBig: (s: Selection) => boolean
 }
 
-/** A person, an event … is opened: where one of its kind is already, else small, at the right. `big`: asked for as the big one. */
+/** A person, an event … is opened: where one of its kind is already (an event only if that is the small one), else small, at the right. `big`: asked for as the big one. */
 export function openPage(p: Panes, page: Selection, from: From, rules: Rules, big = false): Panes {
   const at = (k: 'big' | 'small') => pageOf(p[k])
   const put = (k: 'big' | 'small'): Panes => ({ ...p, [k]: { page } })
@@ -47,7 +47,7 @@ export function openPage(p: Panes, page: Selection, from: From, rules: Rules, bi
   }
   if (here) return put(here)
   const order = from === 'big' ? (['big', 'small'] as const) : (['small', 'big'] as const)
-  const fits = order.find((k) => at(k)?.kind === page.kind && (k === 'small' || rules.canBeBig(page)))
+  const fits = order.find((k) => at(k)?.kind === page.kind && (k === 'small' || (page.kind !== 'event' && rules.canBeBig(page))))
   if (fits) return put(fits)
   // from a list into what stands next to it
   if (from === 'small' && viewOf(p.small) && at('big') && rules.canBeBig(page)) return put('big')

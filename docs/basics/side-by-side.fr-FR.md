@@ -18,6 +18,7 @@ La petite carte a deux points en haut à gauche, comme une fenêtre sur Mac. Sou
 
 - Le nouveau s’ouvre d’abord en petit à droite, et l’endroit d’où tu viens reste en grand à côté
 - Si quelque chose du même genre est déjà ouvert, il s’ouvre là. Un clic dans une petite liste change la grande page
+- Un événement s’ouvre toujours en petit, même si un autre est en grand. Il ne s’ouvre en grand que depuis une petite liste
 - La carte du monde, le graphe, les arbres généalogiques et les organigrammes n’existent qu’en grand. L’endroit d’où tu viens reste alors en petit à gauche
 - Si la carte du monde est déjà ouverte, elle va là où tu veux aller
 - Ce qui n’a plus de place sort à gauche, [Retour](help:back) le ramène

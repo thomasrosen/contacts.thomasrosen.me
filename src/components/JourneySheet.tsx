@@ -29,7 +29,7 @@ export function JourneySheet({ sheet: { l, marks, way }, by, onPhotos, onStop }:
   useEffect(() => {
     const el = ref.current!
     const ro = new ResizeObserver(() => setWidth(el.clientWidth))
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { root: el.closest('[data-page]'), rootMargin: '600px' })
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { root: el.closest('[data-page],[data-panel]'), rootMargin: '600px' })
     ro.observe(el)
     io.observe(el)
     return () => {

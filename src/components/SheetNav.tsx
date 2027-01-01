@@ -453,8 +453,7 @@ export function SheetHeader({ className, under = false }: { className?: string; 
   useDocVersion(doc, { throttleMs: 200 })
   const one = editedId(selection)
   const editing = useEditing(one), mirrors = usePageIs(one)
-  // an event in the panel is always open for editing
-  const editable = !!one && (selection.kind === 'things' || mirrors) && !getThing(doc, one)?.get('deletedAt')
+  const editable = !!one && !getThing(doc, one)?.get('deletedAt')
   const close = (
     <GlassButton className={roundButton} title={tr('sheetNav.close-esc')} aria-label={tr('common.close')} onClick={() => closeSheet()}>
       <X className="size-5" />

@@ -24,6 +24,8 @@ Monat, Woche, Tag, Liste und Rückblick. Der Rückblick zeigt, was in einem Jahr
 
 Einen Tag lange drücken, auf seine Zahl oder eine leere Stelle: Das legt einen ganztägigen Termin an und öffnet ihn zum Bearbeiten. In den Stunden eines Tages bekommt er eine Uhrzeit. Bleibt er leer, ist er danach wieder weg.
 
+Ein Termin öffnet sich über dem, was du gerade siehst: am Handy als [Seite zum Wegwischen](help:phone-pages), am Computer [klein daneben](help:side-by-side). Du siehst ihn zuerst nur an, „Bearbeiten“ ändert ihn.
+
 Ein Termin steht an jedem Tag, an dem er stattfindet, auch wenn er nur bis in die Nacht geht. Was länger als einen Monat dauert, steht in der Liste nur am Anfang jedes Monats.
 
 Was für einen Termin noch zu tun ist, steht oben auf seiner Seite als [Task](help:tasks). Gleich darunter fügst du Subtermine hinzu, neue oder vorhandene Termine.

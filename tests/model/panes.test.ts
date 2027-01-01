@@ -38,6 +38,16 @@ it('what does not fit comes in at the right and pushes the left one out', () => 
   expect(openPage({ big: anna, small: list, side: 'left' }, { kind: 'pair', a: 'a', b: 'b' }, 'small', rules).small).toEqual({ page: { kind: 'pair', a: 'a', b: 'b' } })
 })
 
+it('an event opens small, also from another one that is big', () => {
+  const concert: Pane = { page: event('concert') }
+  expect(openPage({ big: party, small: list, side: 'left' }, event('concert'), 'big', rules)).toEqual({ big: party, small: concert, side: 'right' })
+  expect(openPage({ big: party, small: anna, side: 'right' }, event('concert'), 'small', rules)).toEqual({ big: party, small: concert, side: 'right' })
+  expect(openPage(alone(party), event('concert'), null, rules)).toEqual({ big: party, small: concert, side: 'right' })
+  // the one that is big already stays that, and a list beside it stays a list
+  expect(openPage(alone(party), event('party'), null, rules)).toEqual(alone(party))
+  expect(openPage({ big: party, small: list, side: 'left' }, event('concert'), 'small', rules)).toEqual({ big: concert, small: list, side: 'left' })
+})
+
 it('a view opens small, next to where it was asked for, and is used again while it can be seen', () => {
   const photos: Pane = { view: 'photos' }
   const p = openView({ big: list, small: anna, side: 'right' }, 'photos', 'small', rules)

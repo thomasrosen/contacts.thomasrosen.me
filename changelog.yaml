@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.49.0
+  summary:
+    de-DE: "Termine öffnen sich jetzt immer über dem, was du gerade siehst, am Handy und am Computer. Du siehst sie dort zuerst an, statt sie gleich zu bearbeiten."
+    en-GB: "Events now always open over what you are looking at, on the phone and on the computer. You look at them there first instead of editing them straight away."
+    cs-CZ: "Události se teď vždy otevřou nad tím, co právě vidíš, na telefonu i na počítači. Nejdřív si je tam prohlížíš, úpravy začnou až tlačítkem."
+    es-ES: "Los eventos ahora siempre se abren sobre lo que estás viendo, en el móvil y en el ordenador. Primero los ves ahí, en vez de editarlos enseguida."
+    fr-FR: "Les événements s’ouvrent maintenant toujours par-dessus ce que tu regardes, sur le téléphone et l’ordinateur. Tu les regardes d’abord, au lieu de les modifier tout de suite."
+    it-IT: "Gli eventi ora si aprono sempre sopra quello che stai guardando, sul telefono e sul computer. Lì prima li guardi, invece di modificarli subito."
+  changes:
+    - area: events
+      text:
+        de-DE: "Am Handy liegt ein Termin auch im Kalender als Seite darüber, die du herunterziehst oder wegwischst."
+        en-GB: "On the phone, an event lies over the calendar too, as a page you pull down or swipe away."
+        cs-CZ: "Na telefonu leží událost i v kalendáři jako stránka navrchu, kterou stáhneš dolů nebo odsuneš."
+        es-ES: "En el móvil, un evento también queda sobre el calendario, como página que bajas o quitas deslizando."
+        fr-FR: "Sur le téléphone, un événement se pose aussi sur le calendrier, comme une page à tirer vers le bas ou à balayer."
+        it-IT: "Sul telefono un evento sta anche sopra il calendario, come pagina da abbassare o togliere con il dito."
+    - area: events
+      text:
+        de-DE: "Am Computer öffnet er sich klein, auch wenn schon ein anderer Termin groß ist."
+        en-GB: "On the computer it opens small, even if another event is large already."
+        cs-CZ: "Na počítači se otevře malá, i když už je jiná událost velká."
+        es-ES: "En el ordenador se abre en pequeño, aunque ya haya otro evento en grande."
+        fr-FR: "Sur l’ordinateur, il s’ouvre en petit, même si un autre événement est déjà en grand."
+        it-IT: "Sul computer si apre in piccolo, anche se un altro evento è già in grande."
+    - area: events
+      text:
+        de-DE: "Die kleine Seite eines Termins zeigt Karte, Personen und Fotos. „Bearbeiten“ öffnet die Felder."
+        en-GB: "The small page of an event shows the map, people and photos. “Edit” opens the fields."
+        cs-CZ: "Malá stránka události ukazuje mapu, lidi a fotky. „Upravit“ otevře pole."
+        es-ES: "La página pequeña de un evento muestra el mapa, las personas y las fotos. “Editar” abre los campos."
+        fr-FR: "La petite page d’un événement montre la carte, les personnes et les photos. « Modifier » ouvre les champs."
+        it-IT: "La pagina piccola di un evento mostra la mappa, le persone e le foto. “Modifica” apre i campi."
+
 - version: 2.48.0
   summary:
     de-DE: "Subtermine lassen sich direkt auf der Seite eines Termins hinzufügen. „Neuer Task“ steht dort jetzt ganz oben."

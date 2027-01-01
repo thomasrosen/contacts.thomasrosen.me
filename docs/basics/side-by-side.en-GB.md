@@ -18,6 +18,7 @@ The small card has two dots at the top left, like a window on the Mac. With the 
 
 - New things first open small at the right, and where you came from stands large next to them
 - If something of the same kind is open already, it opens there. A click in a small list changes the large page
+- An event always opens small, even if another one is large. Only from a small list does it open large
 - The Map, Graph, family trees and org charts only exist large. Where you came from then stands small at the left
 - If the Map is open already, it moves to where you want to go
 - What has no room left drops out at the left, [Back](help:back) brings it back

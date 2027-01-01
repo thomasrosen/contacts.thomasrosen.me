@@ -10,6 +10,7 @@ import { CalendarClock, MapPin, NotebookPen, Users } from '@/components/icons'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
+import { useWide } from '@/hooks/useEditing'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { addDays, daysBetween, eventOf, eventPeople, eventPlace, eventsAbove, isUpcoming, momentOf, splitWhen, subEvents, whenText, type EventInfo } from '@/model/events'
@@ -30,7 +31,7 @@ import { whereIs } from '@/model/places'
 import { KIND, type YProp } from '@/model/schema'
 import { addressMark } from '@/model/sign'
 import { laid } from '@/model/sheetLaid'
-import { Hero, wideTitleClass } from './Columns'
+import { Hero, titleClass, wideTitleClass } from './Columns'
 import { PlacePanel } from './PlacePanel'
 import { PlaceSpot } from './PlacePage'
 import { DateTile, EventRow } from './EventRow'
@@ -71,7 +72,7 @@ function coverOf(photos: Media[], guests: string[]) {
 }
 
 /**
- * An event big, to look at: what happened day by day with its photos, notes and parts, next to a
+ * An event, to look at: what happened day by day with its photos, notes and parts, next to a
  * map with the way, which shows the day that is being read. A journey and a single evening are the same
  * thing here, there is only more or less of it (model/journey.ts). Edited in the panel (EventEditor).
  */
@@ -101,7 +102,7 @@ export function EventPage({ id }: { id: string }) {
   const many = (journey?.chapters.length ?? 0) > 1
   // the day that is being read is the one on the map; on top it shows all of them
   useEffect(() => {
-    const el = root.current?.closest<HTMLElement>('[data-page]')
+    const el = root.current?.closest<HTMLElement>('[data-page],[data-panel]')
     if (!el || !many) return setDay(null)
     let raf = 0
     const read = () => {
@@ -239,7 +240,7 @@ const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 /** Like the top of a person: the day in the middle, below it name, time and place. As soon as there is a photo of it, the day stands on its lower edge. */
 function Head({ event, cover, place, onPhoto }: { event: EventInfo; cover?: Media; place: string; onPhoto: (el: HTMLElement) => void }) {
-  const small = useMediaSrc(cover, 400), large = useMediaSrc(cover, 1600)
+  const small = useMediaSrc(cover, 400), large = useMediaSrc(cover, 1600), wide = useWide()
   return (
     <>
       {cover && (
@@ -254,7 +255,7 @@ function Head({ event, cover, place, onPhoto }: { event: EventInfo; cover?: Medi
           </span>
         }
       >
-        <h2 className={cn(wideTitleClass, 'mt-2 max-w-full wrap-anywhere')}>{event.title}<ThingAreas thing={event.t} className="ml-2" /></h2>
+        <h2 className={cn(wide ? wideTitleClass : titleClass, 'mt-2 max-w-full wrap-anywhere')}>{event.title}<ThingAreas thing={event.t} className="ml-2" /></h2>
         <TypePicker thing={event.t} quiet className="text-sm text-muted-foreground" />
         <p className="text-sm text-muted-foreground">{whenText(event) || tr('common.no-date-yet')}</p>
         {place && place !== event.title && <p className="text-sm text-muted-foreground">{place}</p>}

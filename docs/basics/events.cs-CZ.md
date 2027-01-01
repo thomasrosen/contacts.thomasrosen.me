@@ -24,6 +24,8 @@ Měsíc, týden, den, seznam a ohlédnutí. Ohlédnutí ukazuje, co se stalo v r
 
 Dlouze podrž den, na jeho čísle nebo na prázdném místě: přidá se celodenní událost a otevře se k úpravám. V hodinách dne dostane čas. Když zůstane prázdná, zase zmizí.
 
+Událost se otevře nad tím, co právě vidíš: na telefonu jako [stránka, kterou odsuneš prstem](help:phone-pages), na počítači [malá vedle](help:side-by-side). Nejdřív si ji jen prohlížíš, „Upravit“ ji změní.
+
 Událost je vidět v každý den, kdy probíhá, i když jen zasahuje do noci. Co trvá déle než měsíc, je v seznamu jen na začátku každého měsíce.
 
 Co je pro událost ještě potřeba udělat, je nahoře na její stránce jako [úkol](help:tasks). Hned pod tím přidáš dílčí události, nové nebo už existující.

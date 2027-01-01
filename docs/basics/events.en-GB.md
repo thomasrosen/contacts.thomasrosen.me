@@ -24,6 +24,8 @@ Month, week, day, list and look back. The look back shows what happened in a yea
 
 Press and hold a day, on its number or an empty part: this adds an all-day event and opens it for editing. In the hours of a day it gets a time. If it stays empty, it is gone again afterwards.
 
+An event opens over what you are looking at: on a phone as a [page you can swipe away](help:phone-pages), on a computer [small beside it](help:side-by-side). You only look at it first, “Edit” changes it.
+
 An event stands on every day it takes place, even if it only goes on into the night. In the list, what lasts longer than a month only stands at the beginning of each month.
 
 What still needs doing for an event stands at the top of its page as a [task](help:tasks). Right below, you add sub-events: new ones or existing events.

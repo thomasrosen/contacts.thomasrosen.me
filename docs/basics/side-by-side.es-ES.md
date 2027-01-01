@@ -18,6 +18,7 @@ La tarjeta pequeña tiene arriba a la izquierda dos puntos, como una ventana en 
 
 - Lo nuevo se abre primero en pequeño a la derecha, y de donde vienes queda grande al lado
 - Si ya hay algo del mismo tipo abierto, se abre ahí. Un clic en una lista pequeña cambia la página grande
+- Un evento siempre se abre en pequeño, aunque haya otro en grande. Solo desde una lista pequeña se abre en grande
 - El mapa, el grafo, los árboles genealógicos y los organigramas solo existen en grande. De donde vienes queda entonces pequeño a la izquierda
 - Si el mapa ya está abierto, se mueve adonde quieres ir
 - Lo que ya no cabe sale por la izquierda, [Atrás](help:back) lo recupera

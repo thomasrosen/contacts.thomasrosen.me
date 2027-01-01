@@ -24,6 +24,8 @@ Mois, semaine, jour, liste et rétrospective. La rétrospective montre ce qui s�
 
 Un appui long sur un jour, sur son numéro ou un endroit vide, ajoute un événement pour toute la journée et l’ouvre pour le modifier. Dans les heures d’un jour, il reçoit une heure. S’il reste vide, il disparaît ensuite.
 
+Un événement s’ouvre par-dessus ce que tu regardes : sur le téléphone comme [page à balayer pour la fermer](help:phone-pages), sur l’ordinateur [en petit à côté](help:side-by-side). Tu le regardes d’abord, « Modifier » le change.
+
 Un événement figure à chaque jour où il a lieu, même s’il se prolonge seulement dans la nuit. Dans la liste, ce qui dure plus d’un mois ne figure qu’au début de chaque mois.
 
 Ce qu’il reste à faire pour un événement figure en haut de sa page comme [tâche](help:tasks). Juste en dessous, tu ajoutes des sous-événements, nouveaux ou existants.
