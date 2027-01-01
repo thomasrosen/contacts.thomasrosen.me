@@ -13,7 +13,6 @@ import { Graph } from '@/components/Graph'
 import { OrgChart } from '@/components/OrgChart'
 import { FamilyTree } from '@/components/FamilyTree'
 import { orgFocus, treeFocus } from '@/components/treeFocus'
-import { FactsView } from '@/components/facts/FactPages'
 import { TasksView } from '@/components/tasks/TasksView'
 import { TopicsView } from '@/components/facts/Topics'
 import { CARD_ROOM, Frame, PaneStage, type Role } from '@/components/Panes'
@@ -456,6 +455,7 @@ function ViewBody({ view, presence }: { view: MainView; presence: PresenceState[
     case 'files':
     case 'notes':
     case 'recipes':
+    case 'facts':
       return <Documents view={view} presence={presence} />
     case 'map':
       return (
@@ -467,8 +467,6 @@ function ViewBody({ view, presence }: { view: MainView; presence: PresenceState[
       return <Photos />
     case 'stats':
       return <Dashboard />
-    case 'facts':
-      return <FactsView />
     case 'topics':
       return <TopicsView />
     case 'tasks':

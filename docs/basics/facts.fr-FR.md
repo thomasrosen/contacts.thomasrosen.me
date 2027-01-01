@@ -2,7 +2,7 @@
 about: De courtes phrases sur quelqu’un ou quelque chose, pour ce qui n’a pas de champ à soi.
 words: fait, phrase, aime, préférences, savoir, se souvenir, choses, sujets, suggestion, idée de cadeau
 tools: create_fact, change_fact, ask_facts, get_suggestions, answer_suggestion, rename_thing
-see: mentions, sources
+see: mentions, sources, views
 ---
 # Faits
 
@@ -19,6 +19,10 @@ Un fait par phrase. Téléphones, anniversaires, emplois et famille vont dans le
 C’est en allemand qu’elle comprend le mieux. Dans d’autres langues, les phrases sont gardées de même, mais elle y reconnaît moins de choses.
 
 Les mots aux points orange sont encore à préciser. Touche-les pour dire de qui ou de quoi il s’agit.
+
+## La vue « Faits »
+
+Tout en haut, tu notes un fait. En dessous se trouvent tous les autres, avec leurs liens à toucher. Si certains ne sont encore reliés à rien, tu peux n’afficher que ceux-là. Trier et regrouper marche comme dans chaque [vue](help:views).
 
 ## Choses et sujets
 

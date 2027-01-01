@@ -25,7 +25,7 @@ const SHAPES: Record<Shape, ReactNode> = {
   tall: <rect x="4" y="1.5" width="8" height="13" rx="2" />,
   rows: <path d="M2 4h12M2 8h12M2 12h12" />,
 }
-const SCREEN_ICONS: Record<string, IconType> = { PageView: Contact, Graph, WorldMap: Map, FamilyTree: Tree, OrgChart: Blocks, Calendar: CalendarDays, Past: CalendarDays, Events: List, 'photo/Photos': Images, 'photo/PhotoViewer': Images, 'doc/Documents': BookUser, 'facts/FactPages': Lightbulb, 'facts/Topics': Tags, Dashboard: Table, Search, WhoAmI: CircleUser, ThingEditor: Pencil }
+const SCREEN_ICONS: Record<string, IconType> = { PageView: Contact, Graph, WorldMap: Map, FamilyTree: Tree, OrgChart: Blocks, Calendar: CalendarDays, Past: CalendarDays, Events: List, 'photo/Photos': Images, 'photo/PhotoViewer': Images, 'doc/Documents': BookUser, 'facts/FactStart': Lightbulb, 'facts/Topics': Tags, Dashboard: Table, Search, WhoAmI: CircleUser, ThingEditor: Pencil }
 function EntryIcon({ entry }: { entry: Entry }) {
   const Icon = SCREEN_ICONS[entry.id]
   if (Icon && entry.group === 'Screens') return <Icon className="size-4 shrink-0" />

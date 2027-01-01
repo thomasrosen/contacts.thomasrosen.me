@@ -61,7 +61,7 @@ export const VIEW_FILTERS: Record<MainView, ViewFilter[]> = {
   tree: ['core'],
   orgs: ['core'],
   stats: ['core', 'links'],
-  facts: [],
+  facts: ['core'],
   topics: [],
   tasks: [],
   search: ['person', 'org'],

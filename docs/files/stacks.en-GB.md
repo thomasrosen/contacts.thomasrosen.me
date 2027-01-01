@@ -10,7 +10,7 @@ Photos and files stack themselves, and outside “Photos” so does everything e
 
 ## Stack by
 
-Under “View Options” you choose what the stacks are made by, separately for each [view](help:views). Notes and Recipes begin without stacks:
+Under “View Options” you choose what the stacks are made by, separately for each [view](help:views). Notes, Recipes and Facts begin without stacks:
 
 - **Date:** events with the events inside them, trips (at least 20 hours more than 60 km from home), days, and the photos of a recipe or instructions.
 - **File type,** outside “Photos” **Type:** photos, videos, screenshots, PDFs, tables, texts, audio and others, there also people, events and so on.

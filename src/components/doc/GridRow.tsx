@@ -4,12 +4,14 @@ import { useApp } from '@/context'
 import type { PresenceState } from '@/hooks/useY'
 import { number, tr } from '@/i18n'
 import { cn } from '@/lib/utils'
+import type { Fact } from '@/model/facts'
 import { hasPicture } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
 import { getRoots } from '@/model/schema'
 import { filePick } from '@/model/picks'
 import { AreaSign } from '../AreaSign'
-import { faceLine, faceOf, type Face } from '../EntryFace'
+import { faceLine, faceOf, FactSign, type Face } from '../EntryFace'
+import { FactRow } from '../facts/parts'
 import { noCallout } from '../PersonActions'
 import { PresenceDots } from '../PresenceDots'
 import { useDropFor } from '../ScreenDrop'
@@ -52,6 +54,16 @@ function WhoRow({ x, open, onOpen, presence }: { x: Tile & { part: 'person' | 'o
 }
 /** Files are held over somebody. */
 export const DROP = 'bg-primary/10 outline-2 -outline-offset-2 outline-primary outline-dashed'
+
+/** A fact in the list: the whole sentence with all that is linked in it, as on a page, so it is as high as it needs. `alone`: only facts are listed, so nothing has to say that it is one. */
+export function FactLine({ fact, alone }: { fact: Fact; alone: boolean }) {
+  return (
+    <div data-fact-line className={cn('flex rounded-lg [--fact-l:0.5rem] has-[[data-fact-edit]]:bg-foreground/[0.06]', !alone && 'pl-2 [--fact-l:0.75rem]')}>
+      {!alone && <span className="flex h-[54px] shrink-0 items-center"><FactSign /></span>}
+      <div className="min-w-0 flex-1"><FactRow fact={fact} /></div>
+    </div>
+  )
+}
 
 type RowProps = { x: Tile; open: boolean; onOpen: (e: { metaKey: boolean; ctrlKey: boolean; currentTarget: HTMLElement }) => void; name?: { title: string; sub: string }; signs?: string[]; presence: PresenceState[] }
 /** Something of the address book as a line of a list. `name`: that of the stack it lies on top of; `signs`: the areas a file is in; `presence`: what others look at. */

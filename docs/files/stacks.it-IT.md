@@ -10,7 +10,7 @@ Foto e file si impilano da soli, e fuori da “Foto” anche tutto il resto che 
 
 ## Impila per
 
-Sotto “Opzioni di visualizzazione” scegli in base a cosa si formano le pile, separatamente per ogni [vista](help:views). Note e Ricette iniziano senza pile:
+Sotto “Opzioni di visualizzazione” scegli in base a cosa si formano le pile, separatamente per ogni [vista](help:views). Note, Ricette e Fatti iniziano senza pile:
 
 - **Data:** eventi con gli eventi al loro interno, viaggi (almeno 20 ore a più di 60 km da casa), giorni e le foto di una ricetta o di istruzioni.
 - **Tipo di file,** fuori da “Foto” **Tipo:** foto, video, schermate, PDF, tabelle, testi, audio e altri, lì anche persone, eventi e così via.

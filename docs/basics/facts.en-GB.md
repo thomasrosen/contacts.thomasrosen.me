@@ -2,7 +2,7 @@
 about: Short sentences about somebody or something, for whatever has no field of its own.
 words: fact, sentence, likes, preferences, know, remember, things, topics, suggestion, gift idea
 tools: create_fact, change_fact, ask_facts, get_suggestions, answer_suggestion, rename_thing
-see: mentions, sources
+see: mentions, sources, views
 ---
 # Facts
 
@@ -19,6 +19,10 @@ One fact per sentence. Phone numbers, birthdays, jobs and family belong in [fiel
 It understands German sentences best.
 
 Words with orange dots are still open. Tap them to say who or what is meant.
+
+## The View “Facts”
+
+At the top you write a fact down. Below it are all of them, with their links to tap. If some are not connected with anything yet, you can show only those. Sorting and grouping work as in every [view](help:views).
 
 ## Things and topics
 

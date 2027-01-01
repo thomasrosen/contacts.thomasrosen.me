@@ -32,7 +32,7 @@ export type MarkLink = FactLink & { thing?: string }
 export const isAsked = (l: MarkLink) => !!l.words && !l.thing && (!l.ids.length || l.guess)
 
 /** The sentence and everything around the marks, the same while it is written. */
-export const factTextClass = 'text-base leading-6 whitespace-break-spaces [overflow-wrap:anywhere] [word-break:break-word] md:text-sm md:leading-6'
+export const factTextClass = 'text-base leading-6 whitespace-break-spaces [overflow-wrap:anywhere] [word-break:break-word] md:text-sm md:leading-6 md:in-data-fact-line:text-base'
 
 export function linksIn(r: Reading): MarkLink[] {
   const out: MarkLink[] = []

@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.35.0
+  summary:
+    de-DE: "Fakten haben jetzt dieselbe Ansicht wie Adressbuch, Dateien, Notizen und Rezepte. Notizen beginnen als Liste."
+    en-GB: "Facts now have the same view as address book, files, notes and recipes. Notes begin as a list."
+    cs-CZ: "Fakta mají teď stejné zobrazení jako adresář, soubory, poznámky a recepty. Poznámky začínají jako seznam."
+    es-ES: "Los hechos tienen ahora la misma vista que la agenda, los archivos, las notas y las recetas. Las notas empiezan como lista."
+    fr-FR: "Les faits ont maintenant la même vue que le carnet d’adresses, les fichiers, les notes et les recettes. Les notes commencent en liste."
+    it-IT: "I fatti hanno ora la stessa vista di rubrica, file, note e ricette. Le note iniziano come elenco."
+  changes:
+    - area: facts
+      text:
+        de-DE: "Fakten lassen sich jetzt gruppieren, stapeln, als Kacheln zeigen und nach Name, Datum und mehr sortieren. Oben schreibst du weiter neue auf."
+        en-GB: "Facts can now be grouped, stacked, shown as tiles and sorted by name, date and more. You still write new ones down at the top."
+        cs-CZ: "Fakta se teď dají seskupit, skládat do skupin, ukázat jako dlaždice a řadit podle jména, data a dalšího. Nahoře dál zapisuješ nová."
+        es-ES: "Los hechos ahora se pueden agrupar, apilar, mostrar como mosaicos y ordenar por nombre, fecha y más. Arriba sigues escribiendo los nuevos."
+        fr-FR: "Les faits se regroupent, s’empilent, s’affichent en vignettes et se trient par nom, date et plus. Tu notes toujours les nouveaux en haut."
+        it-IT: "I fatti ora si possono raggruppare, impilare, mostrare come riquadri e ordinare per nome, data e altro. In alto scrivi sempre quelli nuovi."
+    - area: facts
+      text:
+        de-DE: "In jeder Liste steht ein Fakt ganz da, mit allen Verknüpfungen zum Antippen, auch im Adressbuch."
+        en-GB: "In every list a fact is shown in full, with all its links to tap, in the address book too."
+        cs-CZ: "V každém seznamu je fakt celý, se všemi propojeními na klepnutí, i v adresáři."
+        es-ES: "En cada lista un hecho se ve entero, con todos sus vínculos para tocar, también en la agenda."
+        fr-FR: "Dans chaque liste, un fait s’affiche en entier avec tous ses liens à toucher, aussi dans le carnet d’adresses."
+        it-IT: "In ogni elenco un fatto è intero, con tutti i collegamenti da toccare, anche nella rubrica."
+    - area: documents
+      text:
+        de-DE: "Notizen zeigen in der Liste ihre ersten Wörter."
+        en-GB: "Notes show their first words in the list."
+        cs-CZ: "Poznámky ukazují v seznamu svá první slova."
+        es-ES: "Las notas muestran en la lista sus primeras palabras."
+        fr-FR: "Les notes montrent leurs premiers mots dans la liste."
+        it-IT: "Le note mostrano nell’elenco le loro prime parole."
+
 - version: 2.34.0
   summary:
     de-DE: "Am Handy gehst du jetzt mit einem Wisch vom linken Rand zurück und vom rechten Rand vor."

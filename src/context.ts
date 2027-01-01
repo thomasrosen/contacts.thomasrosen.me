@@ -37,7 +37,7 @@ export type Selection =
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
-export type MainView = GridView | 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'photos' | 'facts' | 'topics' | 'tasks' | 'search'
+export type MainView = GridView | 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'photos' | 'topics' | 'tasks' | 'search'
 
 export type AppCtx = {
   doc: Y.Doc

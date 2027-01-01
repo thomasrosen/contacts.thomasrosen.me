@@ -10,7 +10,7 @@ Las fotos y los archivos se apilan solos, y fuera de “Fotos” también todo l
 
 ## Apilar por
 
-En “Visualización” eliges según qué se forman las pilas, por separado para cada [vista](help:views). Notas y Recetas empiezan sin pilas:
+En “Visualización” eliges según qué se forman las pilas, por separado para cada [vista](help:views). Notas, Recetas y Hechos empiezan sin pilas:
 
 - **Fecha:** eventos con los eventos que contienen, viajes (al menos 20 horas a más de 60 km de casa), días y las fotos de una receta o unas instrucciones.
 - **Tipo de archivo,** fuera de “Fotos” **Tipo:** fotos, vídeos, capturas de pantalla, PDF, tablas, textos, audio y otros, ahí también personas, eventos, etc.
