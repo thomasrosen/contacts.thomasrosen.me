@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { ask, jsonBody, onServer, request } from '@/browser/page'
 import type * as Y from 'yjs'
 import { library, mediaOf, mediaWith } from './mediaStore'
+import { namedInTexts } from './mentions'
 import { getThing, resolveWho, uid } from './ops'
 import { addChanges, addCount as add, countElsewhere, type Counts } from './relevance'
 
@@ -33,10 +34,18 @@ const subscribe = (f: () => void) => {
 /** Re-renders when something was counted. */
 export const useUsageVersion = () => useSyncExternalStore(subscribe, () => version)
 
-let loads = 0
+let loads = 0, counts = false, texts = false
 export const usageLoaded = () => loads
-/** Changes when the counts of the server came, not with every view counted here. */
+/** Changes when the counts of the server and the texts came, not with every view counted here. */
 export const useUsageLoaded = () => useSyncExternalStore(subscribe, () => loads)
+
+/** The texts are here: whom they name counts for what is relevant, too. */
+export function textsCame() {
+  if (texts) return
+  texts = true
+  loads++
+  changed()
+}
 
 function changed() {
   version++
@@ -60,7 +69,10 @@ export const syncUsage = (): Promise<void> =>
   (running ??= (async () => {
     for (let more = true; more; ) {
       const page = (await (await request(`/usage?since=${since}`)).json()) as { rows: [string, string, number, number, number?][]; until: number; more: boolean }
-      if (page.rows.length && !loads) loads = 1
+      if (page.rows.length && !counts) {
+        counts = true
+        loads++
+      }
       for (const [thing, who, views, changes, at = 0] of page.rows) {
         const r = row(thing, who)
         Object.assign(r, { views, changes, at: Math.max(r.at, at) })
@@ -72,7 +84,7 @@ export const syncUsage = (): Promise<void> =>
   })()
     .catch((err) => console.error('usage', err))
     .finally(() => (running = null)))
-onServer('ready', () => loads && void syncUsage())
+onServer('ready', () => counts && void syncUsage())
 const row = (thing: string, who: string) => ((known[thing] ??= {})[who] ??= { views: 0, changes: 0, at: 0 })
 
 export function viewsOf(doc: Y.Doc, thing: string): Counts {
@@ -110,6 +122,6 @@ countElsewhere((doc, me) => {
     }
     return out
   }
-}, { live: () => library().live, one: mediaOf, with: (doc, thing) => mediaWith(doc, thing, true) })
+}, { live: () => library().live, one: mediaOf, with: (doc, thing) => mediaWith(doc, thing, true), named: namedInTexts, state: () => loads })
 /** How often anybody opened it. */
 export const viewsTotal = (doc: Y.Doc, thing: string) => [...viewsOf(doc, thing).values()].reduce((a, b) => a + b, 0)

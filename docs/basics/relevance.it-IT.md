@@ -14,6 +14,22 @@ Ordinando per rilevanza viene prima chi o che cosa probabilmente vuoi cercare ad
 - **Di recente:** ciò che negli ultimi giorni hai aperto, aggiunto o nominato in un fatto
 - **Abitudine:** ciò che apri spesso. Modificare spesso conta molto meno
 
+## Un esempio
+
+Se domani vedi Nele, Nele sta sopra tua madre, anche se apri molto più spesso la pagina di tua madre. Due settimane dopo è di nuovo il contrario.
+
+## Contano anche i testi
+
+- Se negli ultimi giorni hai aperto o scritto un documento, una nota, una ricetta o una trascrizione, sale un po’ chi e che cosa [menziona](help:mentions)
+- Al contrario, salgono un po’ i testi che menzionano qualcuno che vedi presto
+- Se un testo nomina moltissimi, conta meno per ciascuno. Non va mai oltre questo solo passo
+
+## Per quanto tempo conta qualcosa
+
+- Gli eventi contano di più il giorno stesso. Dodici giorni prima e otto giorni dopo ne resta circa un terzo. Con più di dieci invitati conta un po’ meno per ciascuno
+- Ciò che hai aperto dopo tre giorni conta ancora circa un terzo
+- Le attività scadute restano in alto finché non sono completate
+
 ## Buono a sapersi
 
 - I parenti lontani sono in alto solo se c’è un altro motivo. Chi è morto sta più in basso

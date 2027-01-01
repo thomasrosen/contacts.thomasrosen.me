@@ -52,9 +52,22 @@ Ganz unten auf jeder Seite steht, wie oft sie geöffnet und geändert wurde, ein
 
 Für Benutzer: [Relevanz](../basics/relevance.de-DE.md). Jede Liste, die nach Relevanz sortiert, fragt dieselbe Stelle: `matters` in `src/model/matters.ts` gibt für jede ID eine Zahl (`of`), `byMatter` sortiert eine Liste, `likelyPeople` schlägt Personen vor. Gewichte stehen oben in der Datei.
 
+Die Zahl ist eine Summe aus vier Teilen, jeder mit seinem Höchstwert:
+
+| Teil | Höchstens | Woraus |
+| --- | --- | --- |
+| `NOW` | 3 | Termine, Tasks, besondere Tage (Geburtstage umso mehr, je näher jemand ist), Fakten mit Datum, neue Fotos, neue Verbindungen |
+| `CLOSE` | 2 | `tieOf` in `closest.ts`, nur Personen und Organisationen |
+| `LATELY` | 1,5 | zuletzt geöffnet (`at`), angelegt, geändert, in einem Fakt oder Text genannt |
+| `HABIT` | 1 | Aufrufe, dazu die Wurzel der Änderungen |
+
+Mehrere Gründe im selben Teil ergänzen sich (`both`), kommen aber nie über den Höchstwert. Bei Gestorbenen zählen `CLOSE` und `HABIT` nur zu 30 %.
+
+- Texte geben in `LATELY` etwas an die weiter, die sie nennen (`NAMES`), und bekommen in `NOW` etwas von ihnen (`NAMED`). Wen ein Text nennt, kommt aus `namedInTexts` in `mentions.ts`: Erwähnungen und Verknüpfungen, auch von Notizen. Es bleibt bei diesem einen Schritt, deshalb rechnet `near` nie mit dem, was aus Texten kam
+- Kommen Aufrufe oder Texte erst nach dem Start an, sortieren offene Listen einmal neu (`useUsageLoaded`, `textsCame`)
 - Gespeichert wird nichts. Was für alle gleich ist (Termine, Tasks, Tage, Fakten, Fotos), wird einmal ausgerechnet und bleibt höchstens zehn Minuten oder bis sich im Adressbuch etwas ändert
 - Für eine ganze Liste einmal `matters` aufrufen und `of` behalten
-- Aufrufe, Fotos und Dateien kommen über `countElsewhere` aus `usage.ts` dazu, weil es sie nur in der App gibt. Der Server sortiert ohne sie
+- Aufrufe, Fotos, Dateien und Texte kommen über `countElsewhere` aus `usage.ts` dazu, weil es sie nur in der App gibt. Der Server sortiert ohne sie
 - Viele, die am selben Tag angelegt wurden (ein Import), und Termine mit vielen Gästen zählen je Person weniger
 - Im Adressbuch gilt bei Gleichstand, was heute am nächsten liegt. Ein Stapel zählt wie das Relevanteste darin
 - `familiar` in `relevance.ts` ist etwas anderes: wie gut man jemanden kennt, um beim Lesen eines Fakts zwei mit demselben Namen zu unterscheiden. Das soll nicht jeden Tag anders sein

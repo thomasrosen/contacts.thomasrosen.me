@@ -36,8 +36,16 @@ type Elsewhere = (doc: Y.Doc, me: string) => (thing: string) => Used
 const NOTHING: Used = { views: 0, changes: 0, at: 0 }
 let elsewhere: Elsewhere = () => () => NOTHING
 /** The photos and files there are where the app runs, the newest first; the server orders without them. */
-type Files = { live: () => Media[]; one: (id: string) => Media | undefined; with: (doc: Y.Doc, thing: string) => Media[] }
-export let files: Files = { live: () => [], one: () => undefined, with: () => [] }
+type Files = {
+  live: () => Media[]
+  one: (id: string) => Media | undefined
+  with: (doc: Y.Doc, thing: string) => Media[]
+  /** whom and what each text names or belongs to */
+  named: (doc: Y.Doc) => Map<string, string[]>
+  /** another one when the counts or the texts have come */
+  state: () => number
+}
+export let files: Files = { live: () => [], one: () => undefined, with: () => [], named: () => new Map(), state: () => 0 }
 export function countElsewhere(f: Elsewhere, all: Files) {
   elsewhere = f
   files = all

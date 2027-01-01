@@ -14,6 +14,22 @@ Nach Relevanz sortiert steht oben, wen oder was du jetzt am ehesten nachsehen wi
 - **Zuletzt:** was du in den letzten Tagen geöffnet, angelegt oder in einem Fakt genannt hast
 - **Gewohnheit:** was du oft öffnest. Oft bearbeiten zählt viel weniger
 
+## Ein Beispiel
+
+Triffst du morgen Nele, steht Nele vor deiner Mutter, auch wenn du die Seite deiner Mutter viel öfter öffnest. Zwei Wochen später ist es wieder umgekehrt.
+
+## Texte zählen mit
+
+- Hast du in den letzten Tagen ein Dokument, eine Notiz, ein Rezept oder ein Transkript geöffnet oder geschrieben, rückt etwas auf, wen und was es [erwähnt](help:mentions)
+- Umgekehrt rücken Texte etwas auf, die jemanden erwähnen, den du bald triffst
+- Nennt ein Text sehr viele, zählt er für jeden weniger. Weiter als diesen einen Schritt geht es nicht
+
+## Wie lange etwas zählt
+
+- Termine zählen am Tag selbst am meisten. Zwölf Tage vorher und acht Tage danach ist noch etwa ein Drittel übrig. Bei mehr als zehn Gästen zählt es für jeden etwas weniger
+- Was du geöffnet hast, zählt nach drei Tagen noch etwa ein Drittel
+- Überfällige Tasks bleiben oben, bis sie erledigt sind
+
 ## Gut zu wissen
 
 - Entfernte Familie steht nur oben, wenn noch etwas dazukommt. Gestorbene stehen weiter unten

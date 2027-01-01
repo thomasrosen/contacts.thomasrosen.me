@@ -19,7 +19,7 @@ const day = (n: number) => {
   const d = new Date(Date.now() + n * DAY)
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
 }
-let doc: Y.Doc, used: Record<string, Partial<Used>>, photos: Media[]
+let doc: Y.Doc, used: Record<string, Partial<Used>>, photos: Media[], named: Record<string, string[]>
 
 /** Everybody from tests/invented.json, added long ago, so that only what a test says makes a difference. */
 beforeEach(async () => {
@@ -28,7 +28,8 @@ beforeEach(async () => {
   person(doc, 'Mira Sommer', ME)
   used = {}
   photos = []
-  countElsewhere(() => (id) => ({ views: 0, changes: 0, at: 0, ...used[id] }), { live: () => photos, one: (id) => photos.find((m) => m.id === id), with: (_, id) => photos.filter((m) => m.links.some((l) => l.thing === id)) })
+  named = {}
+  countElsewhere(() => (id) => ({ views: 0, changes: 0, at: 0, ...used[id] }), { live: () => photos, one: (id) => photos.find((m) => m.id === id), with: (_, id) => photos.filter((m) => m.links.some((l) => l.thing === id)), named: () => new Map(Object.entries(named)), state: () => 0 })
 })
 const longAgo = () => {
   for (const [, t] of liveThings(doc)) for (const key of ['createdAt', 'updatedAt']) t.set(key, Date.now() - 300 * DAY)
@@ -94,6 +95,29 @@ describe('Was gerade wichtig ist', () => {
     const { of } = matters(doc, ME)
     expect(of('nele')).toBeGreaterThan(of('sam'))
     for (const id of ['yuki', 'selma', 'ömer', 'foto001', task]) expect(of(id), id).toBeGreaterThan(of('laura-m') + 0.3)
+  })
+
+  test('Wen ein Text nennt, den man gestern geöffnet hat, rückt etwas auf, und von vielen Genannten jeder weniger', () => {
+    const text = (id: string) => ({ id, name: `${id}.md`, mime: 'text/markdown', createdAt: Date.now() - 300 * DAY, links: [], props: {} }) as unknown as Media
+    photos = [text('notiz'), text('liste'), text('alt')]
+    named = { notiz: [ME, 'nele'], liste: ['sam', ...Array.from({ length: 40 }, (_, i) => `x${i}`)], alt: ['yuki'] }
+    used = { notiz: { views: 1, at: Date.now() - DAY }, liste: { views: 1, at: Date.now() - DAY }, alt: { views: 1, at: Date.now() - 90 * DAY } }
+    meet('morgen', day(1), [ME, 'selma'])
+    longAgo()
+    expect(order('yuki', 'sam', 'nele', 'selma')).toEqual(['selma', 'nele', 'sam', 'yuki'])
+    expect(matters(doc, ME).of('nele')).toBeGreaterThan(matters(doc, ME).of('sam') + 0.1)
+  })
+
+  test('Ein Text über jemanden, den man morgen trifft, rückt etwas auf, aber nicht vor ihn und keinen Schritt weiter', () => {
+    const text = (id: string) => ({ id, name: `${id}.md`, mime: 'text/markdown', createdAt: Date.now() - 300 * DAY, links: [], props: {} }) as unknown as Media
+    photos = [text('notiz'), text('andere')]
+    named = { notiz: ['sam', 'yuki'], andere: ['yuki'] }
+    meet('morgen', day(1), [ME, 'sam'])
+    longAgo()
+    const { of } = matters(doc, ME)
+    expect(of('sam')).toBeGreaterThan(of('notiz') * 2)
+    expect(of('notiz')).toBeGreaterThan(of('andere') + 0.3)
+    expect(of('yuki')).toBeCloseTo(of('selma'), 1)
   })
 
   test('Wen man beim Schreiben vorgeschlagen bekommt, ist dieselbe Reihenfolge, ohne einen selbst', () => {

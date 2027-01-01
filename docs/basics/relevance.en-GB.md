@@ -14,6 +14,22 @@ Sorted by relevance, whom or what you most likely want to look up now comes firs
 - **Lately:** what you opened, added or named in a fact in the last days
 - **Habit:** what you open often. Editing something often counts far less
 
+## An example
+
+If you meet Nele tomorrow, Nele stands above your mother, even if you open your mother’s page far more often. Two weeks later it is the other way round again.
+
+## Texts count too
+
+- If you opened or wrote a document, a note, a recipe or a transcript in the last days, whom and what it [mentions](help:mentions) moves up a little
+- The other way round, texts that mention somebody you meet soon move up a little
+- If a text names very many, it counts less for each. It never goes further than this one step
+
+## How long something counts
+
+- Events count most on the day itself. Twelve days before and eight days after, about a third is left. With more than ten guests it counts a little less for each
+- What you opened still counts about a third after three days
+- Overdue tasks stay at the top until they are done
+
 ## Good to know
 
 - Distant family only comes first when there is another reason. Those who died stand further down

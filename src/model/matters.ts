@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import { tieOf } from './closest'
 import { endOf, eventPeople, eventPlace, eventsOf, liveEvents, span, type EventInfo } from './events'
-import { idsIn, liveFacts, mediaIn, type Fact } from './facts'
+import { idsIn, liveFacts, mediaIn, mediaPage, type Fact } from './facts'
 import { sortTime, takenAt, type Media } from './media'
 import { collator, dateVal, dateWithLabel, getThing, kindOf, linksOf, liveThings, memoDoc, resolveWho } from './ops'
 import { daysInMonth, parseDateParts } from './period'
@@ -24,6 +24,10 @@ import { stem, topicNames } from './topics'
  *   alone says little, and work on the family tree is no interest in everybody in it
  * - habit: how often one opens something. Changes count far less than looking
  *
+ * Texts (documents, notes, recipes, transcripts) pass a little of it on to whom and what they name, and get a little from
+ * them: whom a note of yesterday mentions, and the notes that mention whom one meets tomorrow. Only this one step: after
+ * two or three everything leads to everything.
+ *
  * Nothing of it is stored. What is the same for all is worked out once and kept until something changes.
  */
 
@@ -40,6 +44,10 @@ const fades = (days: number, by: number) => Math.exp(-Math.max(0, days) / by)
 const both = (a: number, b: number) => 1 - (1 - a) * (1 - b)
 /** One of a hundred guests, or of a hundred entries that were imported at once, says less than one of five. */
 const among = (n: number) => Math.min(1, Math.sqrt(10 / Math.max(1, n)))
+/** The same of names in a text, and of texts that name the same: two or three are meant, fifty are a list. */
+const few = (n: number) => Math.min(1, Math.sqrt(3 / Math.max(1, n)))
+/** How much a text passes on to those it names, and they to it. */
+const NAMES = 0.5, NAMED = 0.3
 
 /** The first and the last moment of a stored date; without a year the next time it comes round. */
 function spanOf(s: string, now: number): [number, number] | null {
@@ -73,6 +81,9 @@ type Now = {
   /** birthdays and other days that come round: how much they say depends on whose they are */
   days: Map<string, number>
   together: Map<string, Together>
+  /** whom and what a text names, and how many texts name somebody */
+  named: Map<string, string[]>
+  texts: Map<string, number>
   /** how many of a kind were added on a day */
   added: Map<string, number>
 }
@@ -137,11 +148,23 @@ function work(doc: Y.Doc, me: string, at: number): Now {
     }
   }
   for (const [id, n] of pictured) up(near, id, n)
+  // whom and what a text names that one opened or wrote in the last days
+  const named = files.named(doc), texts = new Map<string, number>(), used = usedBy(doc, me)
+  for (const [id, all] of named) {
+    const ids = all.filter((x) => x !== me), m = files.one(id), last = used(id).at
+    named.set(id, ids)
+    const written = m && resolveWho(doc, m.createdBy) === me ? fades((at - m.createdAt) / DAY, 3) : 0
+    const fresh = NAMES * Math.max(last ? fades((at - last) / DAY, 3) : 0, written) * few(ids.length)
+    for (const x of ids) {
+      texts.set(x, (texts.get(x) ?? 0) + 1)
+      up(lately, x, fresh)
+    }
+  }
   for (const [, t] of liveThings(doc)) {
     const key = addedOn(kindOf(t), (t.get('createdAt') as number) ?? 0)
     added.set(key, (added.get(key) ?? 0) + 1)
   }
-  return { at, events, near, lately, days, added, together: togetherWith(doc, me, files.with(doc, me)) }
+  return { at, events, near, lately, days, added, named, texts, together: togetherWith(doc, me, files.with(doc, me)) }
 }
 
 const KEYS = ['title', 'text', 'about', 'mention', 'stance', 'date', 'host', 'guest', 'partOf', 'adr', 'label', 'labelPast', 'name', 'categoryType', 'role', 'assignee', 'event', 'done']
@@ -149,7 +172,7 @@ const KEYS = ['title', 'text', 'about', 'mention', 'stance', 'date', 'host', 'gu
 const KEEP = 10 * 60_000
 function nowOf(doc: Y.Doc, me: string): Now {
   const kept = memoDoc(doc, `matters:${me}`, { keys: KEYS, links: true }, () => ({ key: '', now: null as Now | null }))
-  const at = Date.now(), key = `${Math.floor(at / KEEP)}:${files.live().length > 0}`
+  const at = Date.now(), key = `${Math.floor(at / KEEP)}:${files.live().length > 0}:${files.state()}`
   if (!kept.now || kept.key !== key) Object.assign(kept, { key, now: work(doc, me, at) })
   return kept.now!
 }
@@ -168,13 +191,23 @@ export type Matters = {
 /** What matters to `me` now. For a whole list ask once and keep it: what was asked is not worked out again. */
 export function matters(doc: Y.Doc, me: string): Matters {
   const now = nowOf(doc, me), used = usedBy(doc, me), known = new Map<string, number>()
+  const closes = new Map<string, number>()
   let facts: Map<string, Fact> | undefined
   const ago = (at: number) => (now.at - at) / DAY
 
+  function close(id: string): number {
+    let n = closes.get(id)
+    if (n === undefined) closes.set(id, (n = tieOf(doc, me, id, now.together.get(id))))
+    return n
+  }
+  /** What is coming up with somebody or something. A birthday says more the closer they are. */
+  const near = (id: string) => both(now.near.get(id) ?? 0, now.days.has(id) ? now.days.get(id)! * (0.2 + 0.8 * Math.min(1, close(id))) : 0)
   function file(id: string, m: Media | undefined): number {
+    const ids = now.named.get(id) ?? [], named = NAMED * few(ids.length) * Math.max(0, ...ids.map((x) => near(x) * few(now.texts.get(x) ?? 1)))
+    const page = mediaPage(id), soon = [now.near.get(id) ?? 0, now.near.get(page) ?? 0, named].reduce(both), lately = [now.lately.get(id) ?? 0, now.lately.get(page) ?? 0].reduce(both)
     const { views, changes, at } = used(id), habit = views + Math.sqrt(changes)
     const taken = m && takenAt(m) ? 0.5 * fades(ago(sortTime(m)), BACK) : 0, added = m && m.createdBy && resolveWho(doc, m.createdBy) === me ? 0.3 * fades(ago(m.createdAt), 4) : 0
-    return NOW * both(taken, now.near.get(id) ?? 0) + LATELY * both(at ? fades(ago(at), 3) : 0, added) + HABIT * (habit / (habit + 25))
+    return NOW * both(taken, soon) + LATELY * [at ? fades(ago(at), 3) : 0, added, lately].reduce(both) + HABIT * (habit / (habit + 25))
   }
   function fact(f: Fact, page = ''): number {
     const ids = [...new Set(idsIn(f))].filter((id) => id !== page && id !== me)
@@ -198,10 +231,9 @@ export function matters(doc: Y.Doc, me: string): Matters {
       updated ? 0.2 * fades(ago(updated), 3) : 0,
       now.lately.get(id) ?? 0,
     ].reduce(both)
-    const close = kind === KIND.person || kind === KIND.org ? tieOf(doc, me, id, now.together.get(id)) : 0
+    const tie = kind === KIND.person || kind === KIND.org ? close(id) : 0
     const gone = (kind === KIND.person && dateWithLabel(t, 'Todestag')) || (kind === KIND.org && dateWithLabel(t, 'Aufgelöst')) ? DEAD : 1
-    const near = both(now.near.get(id) ?? 0, (now.days.get(id) ?? 0) * (0.2 + 0.8 * Math.min(1, close)))
-    return NOW * near + LATELY * lately + gone * (CLOSE * close + HABIT * (habit / (habit + 25)))
+    return NOW * near(id) + LATELY * lately + gone * (CLOSE * tie + HABIT * (habit / (habit + 25)))
   }
   function of(id: string): number {
     let n = known.get(id)

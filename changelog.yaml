@@ -35,6 +35,14 @@
         es-ES: "Es igual en todas partes: en la agenda, en álbumes, recetas, datos, las personas de una página y las sugerencias tras una @."
         fr-FR: "C’est partout pareil : dans le carnet d’adresses, pour les albums, les recettes, les faits, les personnes d’une page et les suggestions après un @."
         it-IT: "È uguale ovunque: nella rubrica, per album, ricette, fatti, le persone di una pagina e i suggerimenti dopo una @."
+    - area: general
+      text:
+        de-DE: "Auch Texte zählen mit: Wen eine Notiz nennt, die du gestern geöffnet hast, rückt etwas auf, ebenso Texte über jemanden, den du bald triffst."
+        en-GB: "Texts count too: whoever is mentioned in a note you opened yesterday moves up a little, and so do texts about somebody you meet soon."
+        cs-CZ: "Počítají se i texty: koho zmiňuje poznámka, kterou jsi včera otevřel/a, se trochu posune nahoru, stejně jako texty o někom, koho brzy potkáš."
+        es-ES: "Los textos también cuentan: sube un poco a quién menciona una nota que abriste ayer, igual que los textos sobre alguien a quien verás pronto."
+        fr-FR: "Les textes comptent aussi : qui est mentionné dans une note ouverte hier monte un peu, tout comme les textes sur quelqu’un que tu vois bientôt."
+        it-IT: "Contano anche i testi: sale un po’ chi è menzionato in una nota aperta ieri, così come i testi su qualcuno che vedi presto."
 
 - version: 2.31.0
   summary:

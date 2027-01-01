@@ -14,6 +14,22 @@ Při řazení podle důležitosti je nahoře, koho nebo co teď nejspíš hledá
 - **Naposledy:** co jsi v posledních dnech otevřel/a, přidal/a nebo zmínil/a ve faktu
 - **Zvyk:** co často otevíráš. Časté úpravy se počítají mnohem méně
 
+## Příklad
+
+Když se zítra sejdeš s Nele, je Nele nad tvou matkou, i když stránku své matky otevíráš mnohem častěji. Za dva týdny je to zase naopak.
+
+## Počítají se i texty
+
+- Když jsi v posledních dnech otevřel/a nebo napsal/a dokument, poznámku, recept nebo přepis, posune se trochu nahoru, koho a co [zmiňuje](help:mentions)
+- A naopak se trochu posunou texty, které zmiňují někoho, koho brzy potkáš
+- Když text jmenuje velmi mnoho lidí, počítá se pro každého méně. Dál než tento jeden krok to nejde
+
+## Jak dlouho se co počítá
+
+- Události se nejvíc počítají v ten den. Dvanáct dní předtím a osm dní potom zbývá asi třetina. Při více než deseti hostech se to pro každého počítá o něco méně
+- Co jsi otevřel/a, se po třech dnech počítá ještě asi z třetiny
+- Úkoly po termínu zůstávají nahoře, dokud nejsou hotové
+
 ## Dobré vědět
 
 - Vzdálená rodina je nahoře, jen když je k tomu další důvod. Zemřelí jsou níž
