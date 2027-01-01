@@ -45,6 +45,7 @@ import { fileAreas, library as mediaLibrary, useMediaVersion } from '@/model/med
 import { mentionedBy } from '@/model/mentions'
 import { textsVersion } from '@/model/mediaText'
 import { openFact } from './Sources'
+import { standIns } from './lift'
 import { textWidth, graphState, drawGraph, type EA, type ViewT, type Emphasis } from './graphDraw'
 
 /** far enough out to see a few thousand people at once */
@@ -647,6 +648,31 @@ export const Graph = memo(function Graph({ presence }: { presence: PresenceState
       // a tap on the background leaves the sheet as it is (it closes with its X)
     }
   }
+
+  // while somebody is held, a picture of them stands in their place (lift.ts)
+  useEffect(() =>
+    standIns(containerRef.current!, (x, y) => {
+      const id = groupAt(x, y) < 0 ? hitTest(x, y)?.node : undefined, n = id && st.nodes.get(id), d = id && st.anim.nodes.get(id)
+      if (!n || !d || st.away) return
+      const { k } = st.view, r = radius(n) * Math.min(1, 1 / Math.sqrt(k)) * d.s * k
+      const left = st.size.w / 2 + st.view.x + d.x * k - r, top = st.size.h / 2 + st.view.y + d.y * k - r
+      // sharp also when it is larger beside its menu
+      const el = st.face(n, Math.ceil(Math.max(2 * r, 64) * (devicePixelRatio || 1)))
+      el.style.cssText = `position:absolute;pointer-events:none;left:${left}px;top:${top}px;width:${2 * r}px;height:${2 * r}px;border-radius:${n.file ? r * 0.18 : n.org ? r * 0.45 : r}px`
+      canvasRef.current!.after(el)
+      st.away = n.id
+      kickRef.current()
+      return {
+        el,
+        done() {
+          st.away = null
+          kickRef.current()
+          // once the canvas shows them again
+          requestAnimationFrame(() => requestAnimationFrame(() => el.remove()))
+        },
+      }
+    }),
+  )
 
   /** Right click or long press: the context menu of the node under it (none on empty space). */
   const menuFor = (e: Event | undefined) => {

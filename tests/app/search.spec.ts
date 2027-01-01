@@ -134,8 +134,8 @@ test('Eine Liste auf einer Seite hat neben dem Sortieren ihre eigene Suche', asy
 test('Suche und eigenes Bild liegen über allem, auch über einem offenen Fenster, und führen von dort weg', async ({ page }) => {
   const me = await newPerson('Mira'), other = await newPerson('Nora')
   await openApp(page, me.id, { view: 'contacts' })
-  const layer = page.locator('[data-top-layer]'), field = layer.locator('[data-search-field]'), picture = layer.locator('[data-slot=dropdown-menu-trigger]')
-  const onTop = () => expect.poll(() => layer.evaluate((el) => ['[data-search-field]', '[data-slot=dropdown-menu-trigger]'].every((what) => {
+  const layer = page.locator('[data-top-layer]'), field = layer.locator('[data-search-field]'), picture = layer.locator('[data-slot=dropdown-menu-trigger][title*=Einstellungen]')
+  const onTop = () => expect.poll(() => layer.evaluate((el) => ['[data-search-field]', '[data-slot=dropdown-menu-trigger][title*=Einstellungen]'].every((what) => {
     const { x, y, width, height } = el.querySelector(what)!.getBoundingClientRect()
     return el.contains(document.elementFromPoint(x + width / 2, y + height / 2))
   }))).toBe(true)

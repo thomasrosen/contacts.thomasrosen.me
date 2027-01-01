@@ -481,7 +481,7 @@ function Person({ n, ring, dim, onClick, onAdd }: { n: TreeNode; ring?: string; 
   return (
     <div {...outer}>
       {/* the room beside the photo is left to the lines there */}
-      <div className={cn('pointer-events-none absolute flex flex-col items-center [&>button]:pointer-events-auto', n.guest && 'opacity-75')} style={box}>
+      <div data-lift className={cn('pointer-events-none absolute flex flex-col items-center [&>button]:pointer-events-auto', n.guest && 'opacity-75')} style={box}>
         <button
           data-person={n.id}
           className={cn('rounded-full transition hover:scale-105', ring && 'ring-[3px] ring-(--ring-color) ring-offset-2 ring-offset-background')}
