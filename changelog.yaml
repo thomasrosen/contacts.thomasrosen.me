@@ -12,13 +12,29 @@
 
 - version: 2.30.1
   summary:
-    de-DE: "Drei Fehler sind behoben: bei Menüs, auf der Karte und bei Stapeln."
-    en-GB: "Three bugs are fixed: with menus, on the map and with stacks."
-    cs-CZ: "Opraveny jsou tři chyby: u nabídek, na mapě a u hromádek."
-    es-ES: "Se han corregido tres errores: en los menús, en el mapa y en las pilas."
-    fr-FR: "Trois erreurs sont corrigées : dans les menus, sur la carte et avec les piles."
-    it-IT: "Corretti tre errori: nei menu, sulla mappa e nelle pile."
+    de-DE: "Fünf Fehler sind behoben: beim Übertragen, bei Menüs, auf der Karte und bei Stapeln."
+    en-GB: "Five bugs are fixed: with syncing, with menus, on the map and with stacks."
+    cs-CZ: "Opraveno je pět chyb: při přenosu, u nabídek, na mapě a u hromádek."
+    es-ES: "Se han corregido cinco errores: en la sincronización, en los menús, en el mapa y en las pilas."
+    fr-FR: "Cinq erreurs sont corrigées : dans la synchronisation, dans les menus, sur la carte et avec les piles."
+    it-IT: "Corretti cinque errori: nella sincronizzazione, nei menu, sulla mappa e nelle pile."
   changes:
+    - area: general
+      text:
+        de-DE: "Schließt du die App zweimal schnell hintereinander, gilt deine letzte Änderung und nicht die davor."
+        en-GB: "If you close the app twice in quick succession, your last change counts and not the one before."
+        cs-CZ: "Když aplikaci zavřeš dvakrát rychle po sobě, platí tvoje poslední změna, ne ta předchozí."
+        es-ES: "Si cierras la app dos veces seguidas muy rápido, vale tu último cambio y no el anterior."
+        fr-FR: "Si tu fermes l’app deux fois de suite rapidement, c’est ta dernière modification qui compte, pas la précédente."
+        it-IT: "Se chiudi l’app due volte di seguito in fretta, vale la tua ultima modifica e non quella precedente."
+    - area: photos
+      text:
+        de-DE: "Die Vorschau eines Fotos kommt auch dann ganz an, wenn du die App beim Übertragen schließt. Bisher blieb sie für immer „noch nicht übertragen“."
+        en-GB: "The preview of a photo arrives completely even if you close the app while it is being sent. Until now it stayed “not sent yet” forever."
+        cs-CZ: "Náhled fotky dorazí celý, i když aplikaci zavřeš během přenosu. Dosud zůstal navždy „ještě nepřenesený“."
+        es-ES: "La vista previa de una foto llega entera aunque cierres la app mientras se envía. Hasta ahora se quedaba para siempre «sin transferir»."
+        fr-FR: "L’aperçu d’une photo arrive en entier même si tu fermes l’app pendant l’envoi. Jusqu’ici, il restait « pas encore envoyé » pour toujours."
+        it-IT: "L’anteprima di una foto arriva per intero anche se chiudi l’app durante l’invio. Finora restava per sempre «non ancora trasferita»."
     - area: contacts
       text:
         de-DE: "Ein offenes Menü bleibt offen, auch wenn auf einem anderen Gerät gerade etwas dazukommt."

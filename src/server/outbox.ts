@@ -14,6 +14,7 @@ import type { UsageRow } from './usage'
 
 /** A row of the database takes 2 MB; more letters (up to three bytes each) or bytes than this do not wait in the outbox themselves. */
 const LONG = 600_000
+const LARGEST = Math.max(...PREVIEW_SIZES)
 
 /** What the other servers do not have yet. */
 export class Outbox {
@@ -491,10 +492,12 @@ export class Outbox {
   /** What can be sent now: its entry is there, and its previews are all made. */
   private ready({ row }: Link): Out[] {
     if (!this.some(1, `peer = ? AND kind IN ('preview', 'file', 'stream')`, row.id).length) return []
-    const rows = this.rows(`peer = ? AND kind IN ('create', 'preview', 'file', 'stream')`, row.id), late = new Set(rows.filter((r) => r.kind === 'create').map((r) => r.id)), previews = new Map<string, number>()
-    for (const r of rows) if (r.kind === 'preview') previews.set(r.id, (previews.get(r.id) ?? 0) + 1)
-    return rows.filter((r) => isBig(r) && !late.has(r.id) && (r.kind !== 'preview' || previews.get(r.id)! >= PREVIEW_SIZES.length))
+    const rows = this.rows(`peer = ? AND kind IN ('create', 'preview', 'file', 'stream')`, row.id), late = new Set(rows.filter((r) => r.kind === 'create').map((r) => r.id)), previews = new Map<string, Out[]>()
+    for (const r of rows) if (r.kind === 'preview') previews.set(r.id, [...(previews.get(r.id) ?? []), r])
+    return rows.filter((r) => isBig(r) && !late.has(r.id) && (r.kind !== 'preview' || this.allMade(r.id, previews.get(r.id)!)))
   }
+  /** Whether no more previews of it are to come: the largest one is made last. Some may have been sent already before the app was closed. */
+  private allMade = (id: string, previews: Out[]) => previews.some((r) => r.detail === String(LARGEST)) || (previews.length > 0 && this.host.book.library.entry(id)?.preview === 'ok')
   private async big() {
     if (this.lanes) return
     let lost = 0, all = true
@@ -554,7 +557,7 @@ export class Outbox {
       }
     }
     const previews = mine('preview')
-    if (previews.length >= PREVIEW_SIZES.length)
+    if (this.allMade(id, previews))
       for (const px of PREVIEW_SIZES) {
         const r = previews.find((x) => x.detail === String(px))
         if (!r) continue
