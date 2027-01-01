@@ -9,6 +9,7 @@ import { isBar, layoutBars } from './lib/layout'
 import { HEAD, laneHeight, monthDetail } from './lib/month-rows'
 import { dayOf, isWeekend, weekNumber } from './lib/time'
 import type { Occurrence } from './lib/types'
+import { HELD } from './lib/use-hold'
 import { MoreCount } from './more-count'
 
 /** What a line with the time adds to an entry, in px. */
@@ -33,6 +34,9 @@ export type MonthWeekProps = {
   onOpen?: (o: Occurrence) => void
   onDay?: (day: number) => void
   onCreate?: (day: number) => void
+  /** Spread onto each day: what a long press on it does, and the day that is held just now. */
+  press?: (day: number) => object
+  held?: number
   grip?: (o: Occurrence) => object
 }
 
@@ -40,7 +44,7 @@ export type MonthWeekProps = {
  * One week of a month. The higher it is, the more it tells: only the numbers, a dot for each event, or
  * the events themselves, all-day ones first and each with its time as soon as there is room for all.
  */
-export const MonthWeek = memo(function MonthWeek({ start, first = start, last = start + 6, list, height, width, now, selected, target, carried, onOpen, onDay, onCreate, grip }: MonthWeekProps) {
+export const MonthWeek = memo(function MonthWeek({ start, first = start, last = start + 6, list, height, width, now, selected, target, carried, onOpen, onDay, onCreate, press, held, grip }: MonthWeekProps) {
   const { t, longDay } = useI18n()
   const roomy = width > 110, lane = laneHeight(width), detail = monthDetail(height, lane)
   const bars = useMemo(() => layoutBars(list, first, last), [list, first, last])
@@ -63,7 +67,8 @@ export const MonthWeek = memo(function MonthWeek({ start, first = start, last = 
             key={d}
             data-day={d}
             onClick={(e) => e.target === e.currentTarget && (onCreate && rows && roomy ? onCreate(d) : onDay?.(d))}
-            className={cn('absolute inset-y-0 border-t border-foreground/10 pt-0.5 transition-colors duration-300', isWeekend(d) && 'bg-muted/40 dark:bg-white/[0.025]', target === d && 'bg-foreground/8')}
+            {...press?.(d)}
+            className={cn('absolute inset-y-0 border-t border-foreground/10 pt-0.5 transition-colors duration-300', isWeekend(d) && 'bg-muted/40 dark:bg-white/[0.025]', target === d && 'bg-foreground/8', held === d && HELD)}
             style={{ left: left(d), width: `${100 / 7}%` }}
           >
             <button type="button" aria-label={longDay(d)} onClick={() => onDay?.(d)} className="flex w-full flex-col items-center rounded-md text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">

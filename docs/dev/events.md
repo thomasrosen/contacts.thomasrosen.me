@@ -25,7 +25,7 @@ Ein Termin ist ein Ding der Art `event` (`src/model/events.ts`, Editor in `src/c
 - Monat, Woche, Tag, Liste und Rückblick (`src/components/Calendar.tsx`). Welche und an welchem Tag steht in `calendar` in `src/state/ui.ts` und gehört zum Weg zurück
 - Gebaut aus den [Kalender-Bausteinen](ui.md#kalender-bausteine), `calendarItems.ts` sammelt monatsweise ein, was sie zeigen
 - An welchen Tagen ein Termin steht, sagen `firstAndLastDay` und `laterDays` (`src/model/events.ts`), in den Bausteinen `lastDayOf` (`src/components/calendar/lib/layout.ts`). Endet er um Mitternacht oder ist sein Ende nicht bekannt, zählt der nächste Tag nicht. Ab 24 Stunden ist er ein Balken über den Stunden, darunter steht er in den Stunden beider Tage
-- Termine lassen sich ziehen (Serien nicht), ein Doppelklick legt einen an. Bleibt er leer, ist er danach wieder weg
+- Termine lassen sich ziehen (Serien nicht), ein Doppelklick in die Stunden legt einen an. Langes Drücken auf einen Tag (Zelle im Monat, Kopf eines Tages, Wochenleiste) legt einen ganztägigen an, sobald man loslässt (`src/components/calendar/lib/use-hold.ts`). Bleibt er leer, ist er danach wieder weg
 - Liste (`src/components/Events.tsx`): Vergangenheit oben, Zukunft unten, sie beginnt bei heute. Jahre kommen beim Scrollen dazu, zurück bis zum ersten Eintrag, voraus 100 Jahre. Damit nichts springt, liegt über der Liste freier Platz, aus dem die neuen Jahre genommen werden
 - Rückblick (`src/components/Past.tsx`, `src/model/past.ts`): was in einem Jahr, Monat, einer Woche oder an einem Tag war, aus Fotos, Terminen, Verbindungen, Adressen und besonderen Tagen
 

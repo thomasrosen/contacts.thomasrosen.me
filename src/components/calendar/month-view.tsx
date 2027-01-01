@@ -10,6 +10,7 @@ import { DAY, dateFrom, dayOf, isWeekend } from './lib/time'
 import type { Occurrence } from './lib/types'
 import { useDrag, useStill } from './lib/use-drag'
 import { useEdgeScroll } from './lib/use-edge-scroll'
+import { useHold } from './lib/use-hold'
 import { useGlideTo } from './lib/use-glide-to'
 import { useInSight } from './lib/use-in-sight'
 import { usePinch } from './lib/use-pinch'
@@ -59,7 +60,7 @@ export function MonthView({ className, ...props }: MonthViewProps & { className?
 }
 
 function Months({ width, height, day, onMonth, row: initial, onRow, bottom = 0, ref }: MonthViewProps & { width: number; height: number }) {
-  const { index, now, selected, open, openDay, create, move, movable, notes, openNotes } = useCalendar()
+  const { index, now, selected, open, openDay, create, createDay, move, movable, notes, openNotes } = useCalendar()
   const { month: monthName } = useI18n()
   const scroller = useRef<HTMLDivElement>(null)
   useStill(scroller)
@@ -208,6 +209,8 @@ function Months({ width, height, day, onMonth, row: initial, onRow, bottom = 0, 
   const grip = useMemo(() => (move ? (o: Occurrence) => (movable?.(o) ?? true ? drag(o) : {}) : undefined), [move, movable]) // eslint-disable-line react-hooks/exhaustive-deps
   const onCreate = useMemo(() => create && ((d: number) => create(d * DAY + 12 * 60, d * DAY + 13 * 60)), [create])
 
+  const { held, press } = useHold(createDay)
+
   useInSight(scroller, selected, 0, bottom)
 
   const [from, to] = range, today = dayOf(now), year = dateFrom(today).year
@@ -262,7 +265,7 @@ function Months({ width, height, day, onMonth, row: initial, onRow, bottom = 0, 
           const week = rows.week(w)
           return (
             <div key={w} className="absolute inset-x-0" style={{ top: place(w, rows.heads[rows.monthOfRow(w) + 1]) }}>
-              <Week {...week} height={row} width={width / 7} selected={selected} target={carry?.to !== undefined && carry.to >= week.first && carry.to <= week.last ? carry.to : undefined} carried={carry?.o.key} onOpen={open} onDay={openDay} onCreate={onCreate} grip={grip} now={now} index={index} />
+              <Week {...week} height={row} width={width / 7} selected={selected} target={carry?.to !== undefined && carry.to >= week.first && carry.to <= week.last ? carry.to : undefined} carried={carry?.o.key} onOpen={open} onDay={openDay} onCreate={onCreate} press={press} held={held !== undefined && held >= week.first && held <= week.last ? held : undefined} grip={grip} now={now} index={index} />
             </div>
           )
         })}
