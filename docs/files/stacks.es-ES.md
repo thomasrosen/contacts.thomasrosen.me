@@ -31,7 +31,7 @@ Las versiones y ráfagas de la misma imagen también están en una pila en “Fo
 
 ## Ocultar las pilas
 
-“Mostrar todo en paralelo” vale para lo que está abierto: todo o solo esta pila. El botón está en “Fotos”; en las demás es el interruptor “Pilas” en “Visualización”.
+El interruptor “Pilas” en “Visualización” vale para lo que está abierto: todo o solo esta pila. Si está apagado, todo está en paralelo.
 
 ## Qué no es posible
 
