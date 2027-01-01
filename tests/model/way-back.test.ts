@@ -69,12 +69,12 @@ const thing = (id: string) => ({ kind: 'things' as const, ids: [id] })
 const seen = () => [ui().mainView, ui().page && (ui().page as { ids: string[] }).ids[0], ui().history.map((s) => ('ids' in s ? s.ids[0] : s.kind)).at(-1) ?? null]
 
 test('Klein geöffnet, groß gemacht, Ansicht gewechselt: alles ein Weg, hin und zurück', () => {
-  ui().go({ view: 'documents' })
+  ui().go({ view: 'graph' })
   ui().open(thing('anna'))
   ui().open(thing('ben'))
   ui().open(thing('ben'), 'page')
   ui().go({ view: 'map', panel: [] })
-  const way = [['contacts', null, null], ['documents', null, null], ['documents', null, 'anna'], ['documents', null, 'ben'], ['contacts', 'ben', null], ['map', null, null]]
+  const way = [['contacts', null, null], ['graph', null, null], ['graph', null, 'anna'], ['graph', null, 'ben'], ['contacts', 'ben', null], ['map', null, null]]
   for (const step of way.toReversed().slice(1)) (ui().goBack(), expect(seen()).toEqual(step))
   for (const step of way.slice(1)) (ui().goForward(), expect(seen()).toEqual(step))
   ui().goBack(2)
@@ -83,21 +83,21 @@ test('Klein geöffnet, groß gemacht, Ansicht gewechselt: alles ein Weg, hin und
 })
 
 test('Schließen führt dahin, wo noch nichts daneben stand, vor öffnet es wieder', () => {
-  ui().go({ view: 'documents' })
+  ui().go({ view: 'graph' })
   ui().open(thing('anna'))
   ui().open(thing('ben'))
   ui().navigate({ kind: 'none' })
-  expect(seen()).toEqual(['documents', null, null])
+  expect(seen()).toEqual(['graph', null, null])
   expect(ui().past).toHaveLength(1)
   ui().goForward()
-  expect(seen()).toEqual(['documents', null, 'anna'])
+  expect(seen()).toEqual(['graph', null, 'anna'])
   ui().goBack()
   ui().goBack()
   expect(ui().mainView).toBe('contacts')
 })
 
 test('In die nächste Ansicht mitgenommen und dort geschlossen: zurück steht es wieder da', () => {
-  ui().go({ view: 'documents' })
+  ui().go({ view: 'graph' })
   ui().open(thing('anna'))
   ui().go({ view: 'map' })
   expect(seen()).toEqual(['map', null, 'anna'])
@@ -107,7 +107,7 @@ test('In die nächste Ansicht mitgenommen und dort geschlossen: zurück steht es
 })
 
 test('Was nichts anderes zeigt, ist kein Schritt: bearbeiten, und was man über ein Foto weiß', () => {
-  ui().open(thing('anna'))
+  ui().open(thing('anna'), 'page')
   const before = ui().past
   ui().navigate(thing('anna'))
   ui().navigate({ kind: 'none' })
@@ -125,20 +125,20 @@ test('Was nichts anderes zeigt, ist kein Schritt: bearbeiten, und was man über 
 })
 
 test('Klein etwas auf und wieder zu: der Filter bleibt, wie er inzwischen ist', () => {
-  ui().go({ view: 'documents' })
+  ui().go({ view: 'graph' })
   ui().open(thing('anna'))
   ui().set({ filter: only(words) })
   ui().goBack()
-  expect(seen()).toEqual(['documents', null, null])
+  expect(seen()).toEqual(['graph', null, null])
   expect(ui().filter.tokens).toEqual([words])
 })
 
 test('Eine gelöschte Seite: weg von ihr, auch wenn zuletzt etwas daneben stand', () => {
-  ui().go({ view: 'documents' })
+  ui().go({ view: 'graph' })
   ui().open(thing('anna'), 'page')
   ui().open(thing('ben'), 'panel')
   ui().leave()
-  expect(seen()).toEqual(['documents', null, null])
+  expect(seen()).toEqual(['graph', null, null])
   expect(ui().past).toHaveLength(1)
 })
 
@@ -148,4 +148,21 @@ test('Der eigene Weg des Panels von früher wird Teil des gemeinsamen', () => {
   expect(now.history).toEqual([thing('ben')])
   expect(now.past.map((s) => s.panel.length)).toEqual([0, 1])
   expect(now).not.toHaveProperty('ahead')
+})
+
+test('Im Adressbuch klein daneben; ist dort schon etwas groß offen, geht es groß weiter', () => {
+  ui().open(thing('anna'))
+  expect(seen()).toEqual(['contacts', null, 'anna'])
+  ui().open(thing('anna'), 'page')
+  expect(seen()).toEqual(['contacts', 'anna', null])
+  ui().open(thing('ben'))
+  expect(seen()).toEqual(['contacts', 'ben', null])
+  ui().goBack(0)
+  expect(seen()).toEqual(['contacts', null, null])
+})
+
+test('Das Raster von früher ist jetzt das Adressbuch, auch auf dem Weg zurück', () => {
+  const old = { ...ui(), mainView: 'documents', past: [{ ...stepOf(ui()), view: 'documents' }] }
+  const now = useUi.persist.getOptions().merge!(old, ui()) as ReturnType<typeof ui>
+  expect([now.mainView, now.past.map((s) => s.view)]).toEqual(['contacts', ['contacts']])
 })

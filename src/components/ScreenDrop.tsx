@@ -1,6 +1,6 @@
 import { tr } from '@/i18n'
 import { CircleUser, FileText, IdCard, ImageDown, Images, X } from '@/components/icons'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState, type DragEvent as ReactDrag } from 'react'
 import type * as Y from 'yjs'
 import { create } from 'zustand'
 import { Button } from '@/components/ui/button'
@@ -38,6 +38,25 @@ type Where = { /** the areas they were dropped on; none: where what they belong 
 /** Files that were dropped and wait for an answer where they belong; `things`: on whom, or over whose page. */
 const useDropped = create<{ files: File[]; things: string[] } & Where>(() => ({ files: [], things: [] }))
 export const askWhere = (files: File[], things: string[] = [], where: Where = {}) => void (files.length && useDropped.setState({ files, things, areas: where.areas, as: where.as }))
+/** Files held over a person or an organisation are theirs; with Alt, and contacts to import, they are for what lies below. */
+export function useDropFor(id: string) {
+  const zone = useId(), over = useDragOver(zone), takes = (e: ReactDrag) => hasFiles(e.dataTransfer) && !e.altKey && dragKind(e.dataTransfer) !== 'vcard'
+  const onFiles = (e: ReactDrag) => {
+    if (!takes(e)) return
+    e.preventDefault()
+    e.stopPropagation()
+    e.dataTransfer.dropEffect = 'copy'
+    dragOver(zone, dragKind(e.dataTransfer))
+  }
+  const onDrop = (e: ReactDrag) => {
+    if (!takes(e) || [...e.dataTransfer.files].some(isVCard)) return
+    e.preventDefault()
+    e.stopPropagation()
+    dragEnd()
+    askWhere([...e.dataTransfer.files], [id])
+  }
+  return { over: !!over, drop: { onDragEnter: onFiles, onDragOver: onFiles, onDrop } }
+}
 /** Whether there is anything to ask: somebody who can write in one area only has no choice. */
 export const asksAreas = (doc: Y.Doc) => areasToPick(doc, fileAreas()).filter((a) => mayWrite(doc, a.id)).length > 1
 

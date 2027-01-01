@@ -5,7 +5,7 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { create } from 'zustand'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel } from '@/components/ui/menu'
-import { useApp, type AppCtx, type Selection } from '@/context'
+import { useApp, type Selection } from '@/context'
 import { editedId, startEditing, stopEditing, useEditing, usePageIs } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
 import { helpOf } from '@/help'
@@ -18,7 +18,7 @@ import { tokenLabel } from '@/model/filter'
 import { languageLabel } from '@/model/languages'
 import { isDocument, isPicture, isVideo } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
-import { displayName, getThing, kindOf, resolveWho } from '@/model/ops'
+import { displayName, getThing, kindOf } from '@/model/ops'
 import { placeInfo, placeTitle } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { albumsBefore, beside, isPage, photoPageOf, stepOf, useUi, type Step } from '@/state/ui'
@@ -371,15 +371,3 @@ export function SheetHeader({ className }: { className?: string }) {
   )
 }
 
-/** What the big area shows as a page. Desktop: the address book opens at one's own card, and the places stand next to the map. */
-export function useShownPage({ doc, user, compact, mainView }: Pick<AppCtx, 'doc' | 'user' | 'compact' | 'mainView'>): Selection | null {
-  const page = useUi((u) => u.page), id = resolveWho(doc, user)
-  if (compact) return page
-  return page ?? (mainView === 'contacts' && id ? own(id) : null)
-}
-const owns = new Map<string, Selection>()
-/** the same object each time */
-function own(id: string): Selection {
-  if (!owns.has(id)) owns.set(id, { kind: 'things', ids: [id] })
-  return owns.get(id)!
-}

@@ -1,23 +1,23 @@
 ---
-about: How photos, files and everything else in the Grid stack themselves, by what, how the stacks get their names, and how to hide them.
+about: How photos, files and everything else in the Address Book stack themselves, by what, how the stacks get their names, and how to hide them.
 words: stack, stacks, pile, group, sort, trip, day, month, year, event, file type, type, label, related, burst, similar, hide, gallery
 tools: get_stacks, get_stack, change_stack
 see: photos, documents, events
 ---
 # Stacks
 
-Photos and files stack themselves, and in the [Grid](help:views) so does everything else: people, organisations, places, events, tasks, facts, things, recipes and notes. This changes nothing on them, and a stack is not stored anywhere. A click opens it. At the top they are rough: the less is in one, the finer the next ones are. Back leads to the bigger one.
+Photos and files stack themselves, and in the [Address Book](help:views) so does everything else: people, organisations, places, events, tasks, facts, things, recipes and notes. This changes nothing on them, and a stack is not stored anywhere. A click opens it. At the top they are rough: the less is in one, the finer the next ones are. Back leads to the bigger one.
 
 ## Stack by
 
-Under “View Options” you choose what the stacks are made by, separately for “Photos” and the Grid:
+Under “View Options” you choose what the stacks are made by, separately for “Photos” and the Address Book:
 
 - **Date:** events with the events inside them, trips (at least 20 hours more than 60 km from home), days, and the photos of a recipe or instructions.
-- **File type,** in the Grid **Type:** photos, videos, screenshots, PDFs, tables, texts, audio and others, in the Grid also people, events and so on.
+- **File type,** in the Address Book **Type:** photos, videos, screenshots, PDFs, tables, texts, audio and others, in the Address Book also people, events and so on.
 - **Labels:** one stack for each label, without the colours.
 - **What belongs together:** what has the most in common. Titles, labels, places, tagged people, events and links are compared.
 
-By labels and by what belongs together, something can lie in several stacks. What has no date, such as people and places, stays single when stacked by date. When the Grid is grouped by date or label, the stacks are made that way too. What would be too much side by side lies in months and years.
+By labels and by what belongs together, something can lie in several stacks. What has no date, such as people and places, stays single when stacked by date. When the Address Book is grouped by date or label, the stacks are made that way too. What would be too much side by side lies in months and years.
 
 Events, recipes, types and labels get a stack from 2 items on, everything else from 3.
 
@@ -31,7 +31,7 @@ Versions and bursts of the same picture lie on a stack in “Photos”, too. A c
 
 ## Hiding stacks
 
-“Show All Side by Side” is for what is open: everything, or only this stack. The button for it is in “Photos”; in the Grid it is the “Stacks” switch in “View Options”.
+“Show All Side by Side” is for what is open: everything, or only this stack. The button for it is in “Photos”; in the Address Book it is the “Stacks” switch in “View Options”.
 
 ## What is not possible
 

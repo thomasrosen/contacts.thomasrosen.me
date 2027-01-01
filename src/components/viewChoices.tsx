@@ -36,18 +36,18 @@ export function useViewChoices(): Entry[] {
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
   const here = mainView, can = (f: ViewFilter) => VIEW_FILTERS[here].includes(f)
   const trash = view === 'trash'
-  const ofMedia = here === 'photos' || here === 'documents' || here === 'recipes' || here === 'notes'
+  const ofMedia = here === 'photos' || here === 'recipes' || here === 'notes'
   // what is typed has no say in it
-  const { tokens, categories, coreOnly, showOrgs, sort } = filter
-  const plain = useMemo<Filter>(() => ({ query: '', tokens, categories, coreOnly, showOrgs, sort }), [tokens, categories, coreOnly, showOrgs, sort])
+  const { tokens, categories, coreOnly, showOrgs } = filter
+  const plain = useMemo<Filter>(() => ({ query: '', tokens, categories, coreOnly, showOrgs }), [tokens, categories, coreOnly, showOrgs])
   const things = useMemo(
     () => (can('core') && !ofMedia ? possible(doc, plain, { trash }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [doc, version, plain, trash, here],
   )
   const files = useMemo(() => {
-    if (!ofMedia && here !== 'map') return NONE
-    const list = here === 'notes' ? notes(trash) : here === 'recipes' ? recipes() : here === 'documents' ? allFiles(trash) : allFiles(trash).filter(isPhoto)
+    if (!ofMedia && here !== 'map' && here !== 'contacts') return NONE
+    const list = here === 'notes' ? notes(trash) : here === 'recipes' ? recipes() : here === 'contacts' ? allFiles(trash) : allFiles(trash).filter(isPhoto)
     // not all are in memory: then only the labels are counted, over all of them
     return hasAll() ? filteredMedia(doc, plain, list) : list
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -60,7 +60,10 @@ export function useViewChoices(): Entry[] {
     const mine = areasIn(doc), full = new Set<string>()
     if (mine.length > 1) {
       if (ofMedia) for (const m of files) for (const a of areasOfFile(m)) full.add(a)
-      else for (const [, t] of liveThings(doc)) for (const a of areasOf(t)) full.add(a)
+      else {
+        for (const [, t] of liveThings(doc)) for (const a of areasOf(t)) full.add(a)
+        for (const m of files) for (const a of areasOfFile(m)) full.add(a)
+      }
     }
     return full.size > 1 ? mine.filter((a) => full.has(a.id)) : []
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,7 +100,9 @@ export function useViewChoices(): Entry[] {
   const shots = labelId('screenshot'), shot = orgCategories(doc).find((c) => c.id === shots), without: Token | null = shot ? tokenFor(doc, { not: { key: 'label', values: [shot.name] } }) : null
   if (here === 'photos' && without && mediaLabels.get(shots) && !has(without) && !has({ k: 'orgCategory', id: shots })) out.push({ key: 'no-screenshots', label: tr('filter.no-screenshots'), icon: <EyeOff />, onPick: add(without) })
 
-  const labels = new Map(here === 'tasks' ? [...tasksByCategory(doc)].map(([id, list]): [string, number] => [id, list.length]) : ofMedia || here === 'map' ? mediaLabels : ['list', 'contacts', 'graph'].includes(here) ? things?.labels : [])
+  const labels = new Map(here === 'tasks' ? [...tasksByCategory(doc)].map(([id, list]): [string, number] => [id, list.length]) : ofMedia || here === 'map' ? mediaLabels : here === 'graph' || here === 'contacts' ? things?.labels : [])
+  // the address book has both
+  if (here === 'contacts') for (const [id, n] of mediaLabels) labels.set(id, (labels.get(id) ?? 0) + n)
   const listed: Choice[] = orgCategories(doc)
     .filter((c) => labels.get(c.id) && !(here === 'recipes' && c.guide === 'recipe') && !has({ k: 'orgCategory', id: c.id }))
     .map((c) => ({ key: c.id, label: c.label, icon: <Mark mark={c.mark} className="text-base text-foreground" />, n: labels.get(c.id), onPick: add({ k: 'orgCategory', id: c.id }) }))
@@ -109,6 +114,6 @@ export function useViewChoices(): Entry[] {
     const list = liveCategories(doc).filter((c) => things.links.has(c.id)).map((c): Choice => ({ key: c.id, label: c.label, icon: <LinkMark c={c} />, n: things.links.get(c.id), onPick: () => setFilter({ ...filter, categories: [...categories, c.id] }) }))
     out.push({ key: 'links', label: tr('common.connections'), icon: <Link />, list })
   }
-  if (can('trash') && !trash && (ofMedia ? library().trash.length > 0 : trashFull(doc))) out.push({ key: 'trash', label: tr('search.trash'), icon: <Trash />, onPick: () => setView('trash') })
+  if (can('trash') && !trash && ((ofMedia || here === 'contacts') && library().trash.length > 0) || (!ofMedia && trashFull(doc))) out.push({ key: 'trash', label: tr('search.trash'), icon: <Trash />, onPick: () => setView('trash') })
   return out
 }

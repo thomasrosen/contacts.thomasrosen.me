@@ -5,7 +5,7 @@ test('Eine Datei, die nicht durchkommt, hält die anderen nicht auf; die Übersi
   const stuck = file('Fest', `Fest ${name}`), empty = file('Leer', ''), fine = file('Gut', `Gut ${name}`)
   // the same file is there only once, so the empty one may be known from another run
   const arrived = async ({ name }: { name: string }) => (await libraryThere()).find((m) => m.name === name || (name === empty.name && m.name.endsWith(' Leer.md')))?.ready
-  await openApp(page, (await newPerson('Otto')).id, { view: 'documents' })
+  await openApp(page, (await newPerson('Otto')).id, { files: true })
   const badge = page.getByTitle(/Einstellungen$/)
   await expect(badge.getByLabel('Synchron', { exact: true })).toBeVisible()
   await page.route((url) => /\/media\/[^/]+\/file$/.test(url.pathname), (route) => (route.request().postData()?.startsWith('Fest') ? route.fulfill({ status: 503 }) : route.continue()))

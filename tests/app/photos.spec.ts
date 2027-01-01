@@ -58,7 +58,7 @@ test('Fast gleiche Fotos liegen auf einem Stapel, im offenen Foto wechselt man z
   const one = await newPhoto(`${name} eins`, [7, 50], undefined, undefined, same), two = await newPhoto(`${name} zwei`, [7, 50], undefined, undefined, same)
   const more = { ...same, dhash: code(32), seen: { print: code(48) } }
   for (const n of ['drei', 'vier']) await newPhoto(`${name} ${n}`, [7, 50], undefined, undefined, more)
-  await openApp(page, id, { view: 'photos', ui: { photoPage: 'all', photoInfo: true, filter: { query: '', tokens: [{ k: 'text', id: name }], categories: [], coreOnly: false, showOrgs: true, sort: 'name' } as never } })
+  await openApp(page, id, { view: 'photos', ui: { photoPage: 'all', photoInfo: true, filter: { query: '', tokens: [{ k: 'text', id: name }], categories: [], coreOnly: false, showOrgs: true } as never } })
   const stack = page.locator(`[data-stack~="${one}"]`)
   await expect(stack).toHaveAttribute('data-stack', new RegExp(two))
   await expect(page.locator(`button:has([data-stack~="${one}"]) .map-count`)).toHaveText('2')
@@ -87,7 +87,7 @@ test('Stapel liegen in Stapeln: hinein, wieder zurück, und jeder lässt sich f�
   await d.close()
   const taken = (value: string) => ({ dates: [{ id: 'd', label: 'Aufgenommen', value }] })
   for (const [i, when] of ['02T10:00', '02T10:20', '03T19:00', '03T19:30', '03T20:00', '09T10:00'].entries()) await newPhoto(`${name} ${i}`, [7, 50], undefined, undefined, taken(`2019-05-${when}`))
-  await openApp(page, id, { view: 'photos', ui: { photoPage: 'all', filter: { query: '', tokens: [{ k: 'text', id: name }], categories: [], coreOnly: false, showOrgs: true, sort: 'name' } as never } })
+  await openApp(page, id, { view: 'photos', ui: { photoPage: 'all', filter: { query: '', tokens: [{ k: 'text', id: name }], categories: [], coreOnly: false, showOrgs: true } as never } })
   const pile = (of: string) => page.locator(`[data-pile="event:${of}"]`), photos = page.locator('[data-photo-grid] [data-media]')
   await expect(pile(fest).locator('.map-count')).toHaveText('5')
   await expect(photos).toHaveCount(1)

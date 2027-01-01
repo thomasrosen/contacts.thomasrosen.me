@@ -83,7 +83,7 @@ const underLayer = (satellite: boolean) => (satellite ? 'region-border' : 'tunne
  * While somebody's CV or a list of their places is open (LifePage), only that stands on it.
  */
 export default function WorldMap() {
-  const { doc, user, filter, select, selection, history, compact, picked, setPicked, togglePick, listOpen } = useApp()
+  const { doc, user, filter, select, selection, history, compact, picked, setPicked, togglePick } = useApp()
   const version = useDocVersion(doc, { debounceMs: 800 })
   const geoVersion = useGeoVersion()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -347,15 +347,6 @@ export default function WorldMap() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  // desktop: the map reaches under the list; its middle (and the globe) is in the free part
-  useEffect(() => {
-    const map = mapRef.current
-    if (!map) return
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-    const left = !compact && listOpen ? 24.5 * rem : 0
-    if (map.getPadding().left !== left) map.easeTo({ padding: { left, top: 0, right: 0, bottom: 0 }, duration: map.loaded() ? 250 : 0 })
-  }, [compact, listOpen])
 
   // map data that arrived (from others or just loaded)
   useEffect(() => {

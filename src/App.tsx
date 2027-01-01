@@ -13,7 +13,6 @@ import { Graph } from '@/components/Graph'
 import { OrgChart } from '@/components/OrgChart'
 import { FamilyTree } from '@/components/FamilyTree'
 import { orgFocus, treeFocus } from '@/components/treeFocus'
-import { ListPanel } from '@/components/ListPanel'
 import { FactsView } from '@/components/facts/FactPages'
 import { TasksView } from '@/components/tasks/TasksView'
 import { TopicsView } from '@/components/facts/Topics'
@@ -88,8 +87,8 @@ import { AiOffer } from '@/components/Ai'
 import { aiAgain } from '@/model/ai'
 import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
-import { currentSelection, listShown, selectionKey, useSelection, useUi, SHEET_HALF, type SheetSnap } from '@/state/ui'
-import { closeSheet, SheetHeader, StepsBar, useShownPage } from '@/components/SheetNav'
+import { currentSelection, selectionKey, useSelection, useUi, SHEET_HALF, type SheetSnap } from '@/state/ui'
+import { closeSheet, SheetHeader, StepsBar } from '@/components/SheetNav'
 import { TopLayer } from '@/lib/topLayer'
 import { SearchFade, TopFade, viewGround } from '@/components/TopFade'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
@@ -499,15 +498,12 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   const pickedState = useUi((u) => u.picked)
   const view = useUi((u) => u.view)
   const filter = useUi((u) => u.filter)
-  // phone: the list is a view like the others
-  const listOpen = useUi(listShown) && !compact
   const page = useUi((u) => u.page)
   const mainView = useUi((u) => u.mainView)
   const calendar = useUi((u) => u.calendar)
   const sheetSnap = useUi((u) => u.sheetSnap)
   const setView = (v: View) => setUi({ view: v })
   const setFilter = (f: Filter) => setUi({ filter: f })
-  const setListOpen = (open: boolean) => setUi({ lists: { ...useUi.getState().lists, contacts: open } })
   const setMainView = (view: MainView) => {
     const u = useUi.getState()
     if (view === 'photos' && u.mainView === 'photos' && !u.page && !u.openPhoto) toAlbums()
@@ -550,12 +546,10 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   }
   // iOS paints the area under the status bar (and Safari its bars) in the page's colour: dark
   // over the globe, so the map reaches the edge without a light band
-  // (dark mode: black under the list, the page colour over the graph)
   const darkTop = mainView === 'map' && !page
-  const onList = compact && mainView === 'contacts' && !page
   const dark = useDark()
   useEffect(() => {
-    const color = darkTop ? '#03050c' : !dark ? '#ffffff' : onList ? '#000000' : '#0a0a0a'
+    const color = darkTop ? '#03050c' : !dark ? '#ffffff' : '#0a0a0a'
     document.documentElement.style.backgroundColor = darkTop || dark ? color : ''
     document.body.style.backgroundColor = darkTop || dark ? color : ''
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
@@ -565,7 +559,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
       document.head.appendChild(meta)
     }
     meta.content = color
-  }, [darkTop, dark, onList])
+  }, [darkTop, dark])
   const [categories, setCategories] = useState<{ open: boolean; about?: CategoryFor; id?: string }>({ open: false })
   // a short message from the settings menu (e.g. after an import) while the list is hidden
   const [note, setNote] = useState('')
@@ -685,8 +679,6 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     openGenerations: () => setGenerationsOpen(true),
     switchUser: () => pickUser(null),
     compact,
-    listOpen,
-    setListOpen,
     mainView,
     setMainView,
     openMap,
@@ -699,11 +691,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     clickGround: () => {
       if (lastPointer === 'mouse' && useUi.getState().picked.length) setPicked([])
     },
-  }), [doc, provider, status, user, selection, history, sheetSnap, view, filter, compact, listOpen, mainView, picked])
-  // the list is only there in the address book, and is what the search is about; what is chosen in it is the page, whatever lies over it
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const listCtx = useMemo<AppCtx>(() => ({ ...ctx, selection: page ?? NONE, clickThing: (id, additive) => clickThing(id, additive, 'page') }), [ctx, page])
-  const shown = useShownPage(ctx)
+  }), [doc, provider, status, user, selection, history, sheetSnap, view, filter, compact, mainView, picked])
 
   // the chosen person may have been merged into another one (follow it) or deleted (choose again)
   const synced = provider.synced || status.lastSyncAt > 0
@@ -748,16 +736,6 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
         <OwnAccount onDone={() => setTodo(undefined)} onOther={() => pickUser(null)} />
       ) : (
         <div className="app-frame flex overflow-hidden" /* see index.css: reaches under the status bar and Safari's bars */>
-          {listOpen && (
-            // desktop: a card like the panel on the right (margin, rounded, shadow), above the map
-            <aside className="absolute inset-y-0 left-0 z-20 w-(--list-w) py-3 pl-3">
-              <div data-picks="list" className="h-full overflow-hidden rounded-2xl shadow-lg">
-                <Ctx.Provider value={listCtx}>
-                  <ListPanel presence={presence} />
-                </Ctx.Provider>
-              </div>
-            </aside>
-          )}
           <main
             className="relative min-w-0 flex-1"
             style={
@@ -765,8 +743,8 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
                 '--ground': viewGround(mainView, calendar),
                 // what a view has on top of its own: below the header
                 '--toolbar-top': compact ? 'calc(var(--safe-t) + 4.25rem)' : 'calc(var(--edge-t) + 3.75rem)',
-                // desktop: the list floats above the left part; what is in the view starts next to it
-                '--pane-l': listOpen ? 'var(--list-w)' : '0px',
+                // what floats above the left part, like the panel on the right: nothing does yet
+                '--pane-l': '0px',
                 // desktop: the panel floats above the right part; what is there moves left of it
                 '--pane-r': !compact && editing ? 'calc(26rem + 0.75rem)' : '0px',
                 // size of the round buttons floating above graph and map
@@ -774,29 +752,23 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
               } as React.CSSProperties
             }
           >
-            {compact && !onList && !page && (
+            {compact && !page && (
               <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
                 <AppHeader />
               </div>
             )}
-            {!compact && <TopBar page={shown} />}
+            {!compact && <TopBar page={page} />}
             {note && <p className="absolute top-(--toolbar-top) left-1/2 z-15 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
             {/* what lies under a page stays as it is, for the way back */}
-            <div className={cn('absolute inset-0 isolate', shown && 'invisible')} inert={!!shown} data-picks={shown ? undefined : 'view'}>
+            <div className={cn('absolute inset-0 isolate', page && 'invisible')} inert={!!page} data-picks={page ? undefined : 'view'}>
               {mainView === 'contacts' ? (
-                compact && (
-                  <Ctx.Provider value={listCtx}>
-                    <ListPanel presence={presence} />
-                  </Ctx.Provider>
-                )
+                <Documents presence={presence} />
               ) : mainView === 'map' ? (
                 <Suspense fallback={<MapLoading />}>
                   <WorldMap />
                 </Suspense>
               ) : mainView === 'photos' ? (
                 <Photos />
-              ) : mainView === 'documents' ? (
-                <Documents />
               ) : mainView === 'notes' ? (
                 <Notes />
               ) : mainView === 'recipes' ? (
@@ -829,17 +801,17 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
                 </div>
               )}
               {/* over what scrolls, under the buttons a view has itself (z-10) */}
-              {!(compact && onList) && <TopFade className="z-9 h-(--toolbar-top)" />}
+              <TopFade className="z-9 h-(--toolbar-top)" />
               <SearchFade />
             </div>
-            {shown && <PageView page={shown} />}
+            {page && <PageView page={page} />}
             <PickedBar />
             <PersonMenus />
             <Picking />
             <AddDialogs />
             <PhotoViewer />
             <Timers />
-            <CountViews shown={shown} />
+            <CountViews shown={page} />
             {/* desktop: a floating card above a drawing, so the drawing keeps its size and position; a page makes room for it */}
             {editing && !compact && (
               <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-lg duration-200 fade-in-0 slide-in-from-right-4">

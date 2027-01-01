@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type * as Y from 'yjs'
 import { useApp } from '@/context'
 import { tr } from '@/i18n'
@@ -14,7 +14,7 @@ import type { More } from '@/model/mediaFar'
 import { COLOR_LABELS, labelsOn, PLAIN_LABELS } from '@/model/mediaLabels'
 import { useMore, type Shown } from '@/model/mediaMany'
 import { hasAll, mediaOf } from '@/model/mediaStore'
-import { collator, resolveWho } from '@/model/ops'
+import { collator, resolveWho, val } from '@/model/ops'
 import { heap, pileKind, pileOf, type Heap, type Pile } from '@/model/piles'
 import { categoriesOf, orgCategories, placeTitle } from '@/model/places'
 import type { YThing } from '@/model/schema'
@@ -27,7 +27,7 @@ import { usePileNames } from '../photo/Stacks'
 /* What stands in the grid, from top to bottom: its headings with their tiles, grouped and sorted as its view options say. */
 
 /** An entry with what a file needs besides: what is known of it, and the stack it lies on top of. */
-export type Tile = Entry & { m?: Shown; heap?: Heap<Tile> }
+export type Tile = Entry & { m?: Shown; heap?: Heap<Tile>; /** one's own card, which also stands on top of all */ mine?: true }
 /** `title`: '' where nothing is grouped. */
 export type GridPart = { key: string; title: string; /** how many there are, each of a stack too */ n: number; folded: boolean; tiles: Tile[]; /** sorted by name: the letters to jump to, and the first tile of each */ letters?: { letter: string; at: number }[] }
 /** A recipe, a note or any other file. */
@@ -92,17 +92,29 @@ function byLabel(doc: Y.Doc, all: Tile[], more: More | undefined) {
   return out
 }
 
+/** The stacks are waited for only this long, in ms: then all of it is shown side by side until they come. */
+const PATIENCE = 1000
+function useLate(waiting: boolean) {
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(() => setLate(true), PATIENCE)
+    return () => clearTimeout(timer)
+  }, [waiting])
+  return late
+}
+
 /**
  * The grid with everything (`whole`), what lies on a stack that is open (`pile`) or the notes. Those have no headings,
- * only on a stack by kind. `list`: the files; `stacked`: all lies on stacks; `parts`: everything else, `out`: the kinds that are left out.
+ * only on a stack by kind. `list`: the files; `stacked`: all lies on stacks; `parts`: everything else, `out`: the kinds that are left out; `mine`: one's own card, on top of all.
  */
-export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fileKind }: { whole: boolean; pile: string; stacked: boolean; trash: boolean; list: Shown[]; parts: Map<Part, Entry[]>; out: string[]; fileKind: (m: Shown) => DocKind }) {
+export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fileKind, mine }: { whole: boolean; pile: string; stacked: boolean; trash: boolean; list: Shown[]; parts: Map<Part, Entry[]>; out: string[]; fileKind: (m: Shown) => DocKind; mine?: Entry }) {
   const { doc, filter, user } = useApp()
   const chosen = useUi((u) => u.gridBy), group = whole && (!pile || chosen === 'kind') ? chosen : 'none', sort = useUi((u) => u.gridSort), folded = useUi((u) => u.partsFolded), docsBy = useUi((u) => u.docsBy)
   // under a heading that says when or what, a stack has in it only what belongs there
   const by = group === 'date' ? 'date' : group === 'label' ? 'labels' : docsBy
-  const items = usePile(doc, pile, stacked, { files: true, all: true, by }), wait = stacked && !items
-  const more = useMore(sort.by === 'name' || sort.by === 'updated' || sort.by === 'created' || group === 'label', trash)
+  const items = usePile(doc, pile, stacked, { files: true, all: true, by }), late = useLate(stacked && !items), wait = stacked && !items && !late
+  const more = useMore(sort.by === 'name' || sort.by === 'familyName' || sort.by === 'updated' || sort.by === 'created' || group === 'label', trash)
   const sections = useMemo((): Section[] => {
     // until the stacks are there nothing is shown that would jump onto one
     if (wait) return []
@@ -125,7 +137,7 @@ export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fi
   const heaps = useMemo(() => new Map(sections.filter((s) => !folded.includes(s.key)).flatMap((s) => s.tiles.flatMap((x) => (x.heap ? [[x.heap.pile.id, x.heap] as const] : [])))), [sections, folded])
   const names = usePileNames(heaps)
   // what was looked for by a picture has the best first
-  const order = sort.by === 'relevant' && pictureIn(filter) ? null : sort
+  const order = sort.by === 'relevant' && pictureIn(filter) ? null : sort, byName = order?.by === 'name' || order?.by === 'familyName'
   // as in the list: what one opens here moves up only the next time
   const me = resolveWho(doc, user), counted = useUsageLoaded()
   const ofFile = useMemo(() => relevanceOfFiles(doc, me), [doc, me, counted]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -144,19 +156,27 @@ export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fi
       }
       if (order?.by === 'date') return { at: timeOf(x) }
       if (order?.by === 'kind') return { kind: kindAt(x.heap?.list[0] ?? x) }
-      if (order?.by === 'name') return { name: x.heap ? names.get(x.heap.pile.id)?.title : x.m && !('mime' in x.m) ? rows.get(x.id)?.name : nameOf(x) }
+      const name = order?.by === 'name' || order?.by === 'familyName' ? (x.heap ? names.get(x.heap.pile.id)?.title : x.m && !('mime' in x.m) ? rows.get(x.id)?.name : nameOf(x)) : ''
+      if (order?.by === 'name') return { name }
+      if (order?.by === 'familyName') return { familyName: x.part === 'person' && !x.heap && val(x.t, 'familyName') ? `${val(x.t, 'familyName')} ${name}` : name }
       const newest = (of: 'created' | 'updated') => (x.heap?.list ?? [x]).reduce((n, e) => {
         const m = isFile(e) ? (e.m ?? mediaOf(e.id)) : undefined
         return Math.max(n, (m ? fileKeys(m)?.[of] : (thingOf(e)?.get(of === 'created' ? 'createdAt' : 'updatedAt') as number | undefined)) ?? added(e) ?? 0)
       }, 0) || undefined
       return { created: newest('created'), updated: newest('updated') }
     }
-    return sections.map((s) => {
+    const shown = sections.map((s): GridPart => {
       const closed = !!s.title && folded.includes(s.key)
       if (closed) return { ...s, folded: closed, tiles: [] }
       const tiles = order ? inOrder(s.tiles, order, keys) : s.tiles
-      return { ...s, folded: closed, tiles, letters: order?.by === 'name' ? lettersOf(tiles.map((x) => keys(x).name)) : undefined }
+      return { ...s, folded: closed, tiles, letters: byName ? lettersOf(tiles.map((x) => keys(x)[order!.by as 'name' | 'familyName'])) : undefined }
     })
-  }, [sections, folded, order?.by, order?.desc, more, fileKind, ofFile, order?.by === 'name' ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!mine || !shown.length) return shown
+    const [first, ...rest] = shown, own: Tile = { ...mine, mine: true }
+    // above the headings, if there are any
+    if (first.title) return [{ key: 'mine', title: '', n: 1, folded: false, tiles: [own] }, ...shown]
+    // by name it also stays where one looks for it
+    return [{ ...first, tiles: [own, ...(byName ? first.tiles : first.tiles.filter((x) => x.heap || x.id !== mine.id))], letters: first.letters?.map((l) => ({ ...l, at: l.at + 1 })) }, ...rest]
+  }, [sections, folded, order?.by, order?.desc, more, fileKind, ofFile, mine, byName ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
   return { shown, names, /** the stacks, or what is known of older photos, are still to come */ wait: wait || (group === 'label' && !hasAll() && !more) }
 }

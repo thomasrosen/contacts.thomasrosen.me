@@ -159,8 +159,8 @@ test('Zwei Verbundene in einen Bereich legen: Die Verbindung kommt mit, außer m
   const d = await device(), [choir, party] = names.map((name) => createArea(d.doc, mira.id, { name })), link = addLink(d.doc, mira.id, mira.id, ben.id, 'knows')
   await d.close()
   // the newest first, so that both are in sight however many other tests made
-  await openApp(page, mira.id, { open: { kind: 'things', ids: [mira.id] }, ui: { filter: { ...EMPTY_FILTER, sort: 'created' } } })
-  const row = (name: string) => page.locator('[data-picks=list]').getByText(name).last()
+  await openApp(page, mira.id, { open: { kind: 'things', ids: [mira.id] }, ui: { gridSort: { by: 'created', desc: true } } })
+  const row = (name: string) => page.locator('[data-picks=view]').getByText(name).last()
   for (const { name } of [mira, ben]) await row(name).click({ modifiers: ['Control'] })
   await row(ben.name).click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Bereiche', exact: true }).click()
@@ -194,8 +194,8 @@ test('Die Bereiche von mehreren: an- und abwählen, erst nach einem Moment oder 
     return at.join(' ')
   }
   // the newest first, so that both are in sight however many other tests made
-  await openApp(page, mira.id, { open: { kind: 'things', ids: [mira.id] }, ui: { filter: { ...EMPTY_FILTER, sort: 'created' } } })
-  const row = (name: string) => page.locator('[data-picks=list]').getByText(name).last()
+  await openApp(page, mira.id, { open: { kind: 'things', ids: [mira.id] }, ui: { gridSort: { by: 'created', desc: true } } })
+  const row = (name: string) => page.locator('[data-picks=view]').getByText(name).last()
   for (const { name } of [mira, ben]) await row(name).click({ modifiers: ['Control'] })
   await row(ben.name).click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Bereiche', exact: true }).click()
@@ -245,9 +245,9 @@ test('Im Suchfeld nur einen Bereich zeigen: gewählt oder getippt', async ({ pag
   await openApp(page, mira.id, { view: 'contacts' })
   // the list only draws who is in sight, so it is counted: other tests left many more
   // on the phone there is no number: there the own card stands at the top only while nothing is filtered
-  const field = page.getByPlaceholder('Suchen').last(), count = page.getByRole('heading', { name: /^\d+ Kontakte?$/ }).first(), card = page.getByText('Meine Karte')
-  const all = () => (isMobile ? expect(card).toBeVisible() : expect(count).toHaveText(/^([2-9]|\d\d+) Kontakte$/))
-  const one = () => (isMobile ? expect(card).toHaveCount(0) : expect(count).toHaveText(/^1 Kontakte?$/))
+  const field = page.getByPlaceholder('Suchen').last(), count = page.getByRole('heading', { name: /^\d+ Eintr/ }).first(), card = page.getByText('Meine Karte').filter({ visible: true })
+  const all = () => (isMobile ? expect(card).toBeVisible() : expect(count).toHaveText(/^([2-9]|\d\d+) Einträge$/))
+  const one = () => (isMobile ? expect(card).toHaveCount(0) : expect(count).toHaveText(/^1 Eintrag$/))
   await all()
   await field.click()
   await page.locator('[data-find]', { hasText: 'Bereiche' }).click()
@@ -299,7 +299,7 @@ test('In zwei Bereichen zugleich arbeiten: Neues steht in beiden, und vor dem er
     await now.close()
     return areas
   }).toEqual([choir])
-  // the next one is in both (on the phone the first one's page lies over the list)
+  // the next one is in both (on the phone the first one lies over the list)
   if (isMobile) {
     await page.getByRole('button', { name: 'Fertig', exact: true }).click()
     await page.getByRole('button', { name: /^Zurück/ }).filter({ visible: true }).first().click()
