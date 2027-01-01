@@ -355,7 +355,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'PlaceMap#PlaceMap': (s) => ({ placeKey: targetOf('streetAddress', address(s))?.key }),
   'PlaceThumb#PlaceThumb': () => ({ spot: [6.9561, 50.9402], width: 220, height: 140 }),
   'SpotMap#SpotMap': () => ({ center: [6.9561, 50.9402], kind: 'house', mark: ':home', moving: false }),
-  'JourneyMap#JourneyMap': (s) => ({ journey: journeyOf(s.sync.doc, night(s)), title: 'Nacht der Galaxien', day: null }),
+  'JourneyMap#JourneyMap': (s) => ({ journey: journeyOf(s.sync.doc, night(s)), day: null }),
   'JourneySheet#JourneySheet': (s) => ({ sheet: sheetsOf(journeyOf(s.sync.doc, night(s)), [map()]).all[0] ?? { l: map(), marks: [], way: [] } }),
 
   // ---- blocks and dialogs

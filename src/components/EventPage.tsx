@@ -18,16 +18,21 @@ import { geoEntry, useGeoVersion } from '@/model/geoCache'
 import { isLoadingPlace, loadPlaces } from '@/model/geoFetch'
 import { journeyOf, WAY_COLORS, type Chapter, type Stop } from '@/model/journey'
 import { laidOn, sheetsOf, type JourneySheet as Sheet } from '@/model/journeySheets'
-import { eventTime } from '@/model/eventArea'
+import { eventAddress, eventTime } from '@/model/eventArea'
+import { placeOf } from '@/model/geoPeople'
 import { aboutThing } from '@/model/listFind'
 import type { Media } from '@/model/media'
 import type { Shown } from '@/model/mediaMany'
 import { library, useMediaVersion, want } from '@/model/mediaStore'
 import { displayName, getThing, kindOf, personSubInfo, val, whoName } from '@/model/ops'
 import { orgSubInfo } from '@/model/orgTree'
-import { KIND } from '@/model/schema'
+import { whereIs } from '@/model/places'
+import { KIND, type YProp } from '@/model/schema'
+import { addressMark } from '@/model/sign'
 import { laid } from '@/model/sheetLaid'
 import { Hero, wideTitleClass } from './Columns'
+import { PlacePanel } from './PlacePanel'
+import { PlaceSpot } from './PlacePage'
 import { DateTile, EventRow } from './EventRow'
 import { Group } from './Grouped'
 import { FindGroup } from './ListFind'
@@ -136,18 +141,25 @@ export function EventPage({ id }: { id: string }) {
   const dated = new Set(journey.chapters.flatMap((c) => c.items.map((x) => x.key)))
   const undated = subEvents(doc, id).filter((e) => !dated.has(e.id))
   const first = splitWhen(event.start).date
-  const hasMap = !!journey.area || journey.legs.length > 0 || journey.chapters.some((c) => c.items.some((x) => x.spot))
+  const adr = eventAddress(doc, event)
+  /** more to be seen on the map than where it was */
+  const way = journey.legs.length > 0 || sheets.all.length + sheets.days.size > 0 || journey.chapters.some((c) => c.items.some((x) => x.spot)), hasMap = way || !!journey.area
 
   return (
     <div ref={root} className={cn('mx-auto', !hasMap && 'max-w-3xl')}>
       <Head event={event} cover={cover} place={place ?? ''} onPhoto={(el) => cover && openPhotos([cover], el)} />
       {!!t.get('deletedAt') && <Notice tone="danger" className="mx-3 mb-4">{tr('common.deleted-by', { t: whoName(doc, t.get('deletedBy')) })}</Notice>}
       <div className={cn('grid grid-cols-1 items-start', hasMap && '@3xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @5xl/page:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]')}>
-        {hasMap && (
+        {!way && adr && hasMap && (
+          <div className="min-w-0 @3xl/page:order-last">
+            <PlaceOf prop={adr} />
+          </div>
+        )}
+        {way && (
           <div className="mx-3 mb-4 @3xl/page:order-last @3xl/page:ml-1">
             <div className={cn('relative h-[32dvh] @3xl/page:h-[calc(100dvh-var(--page-top)-1.5rem)]', card, 'bg-[#f3f1ec] shadow-md dark:bg-[#2b2c30]')}>
               <Suspense>
-                <JourneyMap key={id} journey={journey} title={place || event.title} day={day} sheets={onMap} onEvent={showStop} onPhotos={openPhotos} />
+                <JourneyMap key={id} journey={journey} mark={adr && addressMark(doc, adr)} day={day} sheets={onMap} onEvent={showStop} onPhotos={openPhotos} />
               </Suspense>
             </div>
           </div>
@@ -206,6 +218,13 @@ export function EventPage({ id }: { id: string }) {
       <UsageFooter id={id} stamps={t} />
     </div>
   )
+}
+
+/** Where it was, with the same map as on the page of that place. */
+function PlaceOf({ prop }: { prop: YProp }) {
+  const { doc } = useApp(), { parts, geo } = whereIs(doc, prop), at = geo ? undefined : placeOf(parts), mark = addressMark(doc, prop)
+  if (at && at.entry.kind !== 'house') return <PlacePanel facet={at.target.facet} parts={at.target.parts} mark={mark} />
+  return <PlaceSpot place={{ name: '', parts, geo }} mark={mark} fixed low />
 }
 
 const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) => (

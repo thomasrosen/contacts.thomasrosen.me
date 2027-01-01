@@ -3,6 +3,7 @@ import type { Feature } from 'geojson'
 import type { GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '@/context'
+import { useDark } from '@/hooks/useDark'
 import { onGeoChanged } from '@/model/geoCache'
 import { closest } from '@/model/eventArea'
 import type { LngLat } from '@/model/geoData'
@@ -14,6 +15,7 @@ import { followTiles, maplibregl } from './mapEngine'
 import { mapThings, type MapItem } from './mapThings'
 import { followDark, mapStyle, placeData } from './mapStyle'
 import { showSheets } from './sheetTiles'
+import { needleEl } from './signDraw'
 
 const WAY = 'way'
 
@@ -26,10 +28,10 @@ const way = (legs: Leg[], by: string[], day: string | null): Feature[] =>
 
 /**
  * The map of an event: the way that was taken with all that has a spot, on `day` only what belongs
- * to it, over the pictures of maps that are about it. It looks at what is shown, so it follows while one reads on.
+ * to it, over the pictures of maps that are about it. The place itself looks as on its own page (SpotMap.tsx). It looks at what is shown, so it follows while one reads on.
  */
-export default function JourneyMap({ journey, title, day, sheets, onEvent, onPhotos }: { journey: Journey; title: string; day: string | null; sheets: Laid[]; onEvent: (key: string) => void; onPhotos: (list: Shown[], el: HTMLElement) => void }) {
-  const { doc } = useApp()
+export default function JourneyMap({ journey, mark = '', day, sheets, onEvent, onPhotos }: { journey: Journey; /** what the place is shown with (model/mark.ts) */ mark?: string; day: string | null; sheets: Laid[]; onEvent: (key: string) => void; onPhotos: (list: Shown[], el: HTMLElement) => void }) {
+  const { doc } = useApp(), dark = useDark(), { focus } = journey
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const things = useRef<ReturnType<typeof mapThings> | null>(null)
@@ -44,7 +46,7 @@ export default function JourneyMap({ journey, title, day, sheets, onEvent, onPho
   useEffect(() => {
     const map = new maplibregl.Map({
       container: ref.current!,
-      style: mapStyle({ globe: false }),
+      style: mapStyle({ globe: false, focus }),
       renderWorldCopies: false,
       center: journey.area?.center ?? [10, 51],
       zoom: 5,
@@ -81,7 +83,7 @@ export default function JourneyMap({ journey, title, day, sheets, onEvent, onPho
       ;(map.getSource('places') as GeoJSONSource | undefined)?.setData(shapes)
       ;(map.getSource('labels') as GeoJSONSource | undefined)?.setData(labels)
     })
-    const offDark = followDark(map, () => ({}))
+    const offDark = followDark(map, () => ({ focus }))
     const offTiles = followTiles(map)
     const ro = new ResizeObserver(() => {
       map.resize()
@@ -97,14 +99,25 @@ export default function JourneyMap({ journey, title, day, sheets, onEvent, onPho
       ro.disconnect()
       map.remove()
       mapRef.current = null
+      view.current = null
       setReady(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc])
+  }, [doc, focus])
 
   useEffect(() => {
     if (mapRef.current && ready) showSheets(mapRef.current, sheets, { before: `${WAY}-case` })
   }, [sheets, ready])
+
+  // one place, not a whole area: it has a needle
+  const home = !day && journey.area?.km ? journey.area.center : undefined, [lng, lat] = home ?? []
+  useEffect(() => {
+    if (!mapRef.current || !ready || lng === undefined || lat === undefined) return
+    const pin = new maplibregl.Marker({ element: needleEl({ org: false, mark }, dark), anchor: 'center', subpixelPositioning: true }).setLngLat([lng, lat]).addTo(mapRef.current)
+    // photos taken right there lie on it
+    pin.getElement().style.zIndex = '0'
+    return () => void pin.remove()
+  }, [lng, lat, mark, dark, ready])
 
   useEffect(() => {
     const map = mapRef.current
@@ -114,21 +127,19 @@ export default function JourneyMap({ journey, title, day, sheets, onEvent, onPho
     const items = journey.chapters.flatMap((c) => (!day || c.date === day ? c.items : [])).filter((x) => !(x.k === 'photo' && lie.has(x.m.id)))
     data.current = way(journey.legs, journey.by, day)
     ;(map.getSource(WAY) as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: data.current })
-    // one place, not a whole area: it is marked itself
-    const { area } = journey, home = !day && area?.km ? [area.center] : []
-    things.current?.set([...home.map((at) => pin('', at, '', title)), ...items.flatMap(mapItem)])
+    things.current?.set(items.flatMap(mapItem))
     const seen = items.flatMap((x) => (x.spot ? [{ at: x.spot, zoom: x.zoom ?? closest('house') }] : []))
     // a day without a spot leaves the map where it is
     if (!seen.length && day) return
     const first = !view.current
     // the place itself, as exactly as it is known; of a whole area only what happened in it, if anything did
-    const own = !day && journey.sight && (home.length || !seen.length) ? journey.sight : undefined
+    const own = !day && journey.sight && (journey.area?.km || !seen.length) ? journey.sight : undefined
     const spots = [...seen.map((x) => x.at), ...(own ? [[own.box[0], own.box[1]] as LngLat, [own.box[2], own.box[3]] as LngLat] : [])]
     const box = spots.length ? boxOf(spots) : ([5.9, 47.3, 15, 55] as const)
     const maxZoom = Math.max(own?.zoom ?? 0, ...seen.map((x) => x.zoom)) || closest('house')
     view.current = { box: [...box], maxZoom }
     map.fitBounds([...box], { padding: 48, maxZoom, duration: first ? 0 : 900 })
-  }, [journey, day, ready, title, sheets])
+  }, [journey, day, ready, sheets])
 
   return (
     <div className="absolute inset-0" data-base-ui-swipe-ignore="">
