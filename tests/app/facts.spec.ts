@@ -57,7 +57,9 @@ test('Beim Bearbeiten bleibt der Satz an derselben Stelle', async ({ page }) => 
   const lines = (el: HTMLElement | SVGElement) => {
     const range = document.createRange()
     range.selectNodeContents(el)
-    return [...range.getClientRects()].filter((r) => r.width > 1).map((r) => [Math.round(r.left), Math.round(r.top), Math.round(r.right)].join())
+    // from its own top: with many people in the book more is asked below it, and all of it is scrolled into sight
+    const { top } = el.getBoundingClientRect()
+    return [...range.getClientRects()].filter((r) => r.width > 1).map((r) => [Math.round(r.left), Math.round(r.top - top), Math.round(r.right)].join())
   }
   await expect(row).toBeVisible()
   const before = [...new Set(await row.evaluate(lines))]
