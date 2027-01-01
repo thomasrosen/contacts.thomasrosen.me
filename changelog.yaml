@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.21.1
+  summary:
+    de-DE: "Erledigte Tasks sind jetzt grün, und das Abhaken ist schöner animiert."
+    en-GB: "Completed tasks are now green, and ticking them off is animated more nicely."
+    cs-CZ: "Hotové úkoly jsou teď zelené a odškrtnutí má hezčí animaci."
+    es-ES: "Las tareas hechas ahora son verdes y marcarlas tiene una animación más bonita."
+    fr-FR: "Les tâches terminées sont maintenant vertes, et les cocher est animé plus joliment."
+    it-IT: "Le attività completate ora sono verdi e spuntarle ha un’animazione più bella."
+  changes:
+    - area: tasks
+      text:
+        de-DE: "Beim Abhaken füllt sich der Kreis von der Mitte aus, dann zeichnet sich der Haken. Beim Zurücknehmen läuft es rückwärts."
+        en-GB: "When you tick off a task, the circle fills from the middle, then the check mark is drawn. Taking it back runs the other way."
+        cs-CZ: "Při odškrtnutí se kruh vyplní od středu a pak se nakreslí fajfka. Při vrácení to běží pozpátku."
+        es-ES: "Al marcar una tarea, el círculo se llena desde el centro y luego se dibuja la marca. Al deshacerlo va al revés."
+        fr-FR: "Quand tu coches une tâche, le cercle se remplit depuis le centre, puis la coche se dessine. Décocher fait l’inverse."
+        it-IT: "Quando spunti un’attività, il cerchio si riempie dal centro, poi si disegna il segno. Annullando va al contrario."
+
 - version: 2.21.0
   summary:
     de-DE: "Neu: Tasks mit Datum, Kategorien und Unter-Tasks, als Liste oder in Spalten. Sie stehen auch in Apples Erinnerungen-App."

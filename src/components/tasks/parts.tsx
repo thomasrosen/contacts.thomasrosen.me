@@ -16,14 +16,21 @@ const useTicked = create<{ ids: string[] }>(() => ({ ids: [] }))
 /** Tasks ticked off a moment ago: lists still show them where they were. */
 export const useJustTicked = () => useTicked((s) => s.ids)
 
-/** The circle of a task: empty while it is open. `hint`: then with a faint check mark, which says what a large one is for. */
-export const TaskCircle = ({ done, late, hint, className }: { done: boolean; late?: boolean; hint?: boolean; className?: string }) => (
-  <span aria-hidden className={cn('flex size-5.5 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors [&_svg]:size-[70%]', done ? 'border-primary bg-primary text-primary-foreground' : late ? 'border-red-500' : 'border-muted-foreground/50', className)}>{done ? <Check bold /> : hint && <Check className="text-foreground opacity-10" />}</span>
+/**
+ * The circle of a task: empty while it is open, green when done; between the two it fills and the check mark is drawn
+ * (`.task-circle` in index.css). `hint`: open with a faint check mark, which says what a large one is for. `pop`: just ticked off.
+ */
+export const TaskCircle = ({ done, late, hint, pop, className }: { done: boolean; late?: boolean; hint?: boolean; pop?: boolean; className?: string }) => (
+  <span aria-hidden data-done={done || undefined} data-pop={pop || undefined} className={cn('task-circle relative flex size-5.5 shrink-0 items-center justify-center rounded-full border-[1.5px] text-white [&_svg]:absolute [&_svg]:size-[70%]', done ? 'border-(--done)' : late ? 'border-red-500' : 'border-muted-foreground/50', className)}>
+    {hint && <Check className="text-foreground opacity-10" />}
+    <span className="task-fill absolute -inset-px rounded-full bg-(--done)" />
+    <Check bold className="task-mark" />
+  </span>
 )
 
 /** The circle to tick it off. */
 export function TaskCheck({ task, large }: { task: TaskInfo; /** at the top of its page */ large?: boolean }) {
-  const { doc, user } = useApp(), done = !!task.done
+  const { doc, user } = useApp(), done = !!task.done, pop = useJustTicked().includes(task.id)
   const tick = () => {
     const ids = [task.id, ...allSubTasks(doc, task.id).map((x) => x.id)]
     setTaskDone(doc, user, task.id, !done)
@@ -32,7 +39,7 @@ export function TaskCheck({ task, large }: { task: TaskInfo; /** at the top of i
   }
   return (
     <button type="button" role="checkbox" aria-checked={done} aria-label={`${done ? tr('tasks.untick') : tr('tasks.tick')}: ${task.title}`} title={done ? tr('tasks.untick') : tr('tasks.tick')} className={cn('group/check flex shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/40', large ? 'size-24' : 'mt-0.5 size-9')} onClick={tick}>
-      <TaskCircle done={done} late={!done && isOverdue(task)} hint={large} className={cn('group-hover/check:border-primary', large && 'size-full border-[2.5px]')} />
+      <TaskCircle done={done} late={!done && isOverdue(task)} hint={large} pop={done && pop} className={cn('group-hover/check:border-(--done)', large && 'size-full border-[2.5px]')} />
     </button>
   )
 }
@@ -80,7 +87,7 @@ export function TaskRow({ task, steps, depth = 0, end, labels, main }: { task: T
       <div data-pick={task.id} className={cn('flex items-start gap-1 pr-3 hover:bg-muted/50', open && 'bg-primary/5')} style={{ paddingLeft: `${0.375 + Math.min(depth, 4) * 1.75}rem` }}>
         <TaskCheck task={task} />
         <button type="button" className="min-h-10 min-w-0 flex-1 py-2.5 text-left" aria-current={open || undefined} onClick={() => select({ kind: 'task', id: task.id })}>
-          <span className={cn('block text-sm font-medium wrap-anywhere', task.done && 'text-muted-foreground line-through decoration-muted-foreground/50')}>{task.title}<ThingSign thing={task.t} className="ml-1.5" /></span>
+          <span className={cn('block text-sm font-medium wrap-anywhere transition-colors duration-300', task.done && 'text-muted-foreground line-through decoration-muted-foreground/50')}>{task.title}<ThingSign thing={task.t} className="ml-1.5" /></span>
           <TaskFacts task={task} labels={labels} main={main} />
         </button>
         <Responsible task={task} />
