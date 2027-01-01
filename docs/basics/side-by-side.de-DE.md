@@ -1,15 +1,28 @@
 ---
-about: Die kleine Ansicht neben der großen: wann sie aufgeht, wie man sie schließt und groß macht.
-words: klein, groß, Vollbild, Fenster, nebeneinander, Seitenleiste, Panel, schließen, roter Punkt, grüner Punkt
-see: views
+about: Zwei Ansichten nebeneinander: eine groß, eine klein. Was wo aufgeht, wie man sie tauscht und schließt.
+words: klein, groß, Vollbild, Fenster, nebeneinander, tauschen, Seitenleiste, Panel, schließen, roter Punkt, grüner Punkt
+see: views, back, phone-pages
 ---
 # Groß und klein nebeneinander
 
-In Raster, Graph, Karte, Stammbäumen, Organigrammen und Tasks öffnet sich am Computer klein daneben, was du anklickst. Die große Ansicht bleibt, wie sie ist.
+Am Computer siehst du höchstens zwei Dinge auf einmal: eines groß, das andere klein auf einer Karte darüber. Jede [Ansicht](help:views) und jede Seite kann groß oder klein sein.
 
-## Gut zu wissen
+## Die Punkte
 
-- Die kleine Ansicht hat oben links zwei Punkte wie ein Fenster am Mac: Rot schließt sie, Grün macht sie groß
-- Mit der Maus darüber werden die Punkte größer und zeigen ihre Zeichen
-- Esc schließt die kleine Ansicht auch
-- Was es nur klein gibt, hat keinen grünen Punkt
+Die kleine Karte hat oben links zwei Punkte wie ein Fenster am Mac. Mit der Maus darüber werden sie größer und zeigen ihre Zeichen.
+
+- Rot schließt die kleine Karte, Esc auch
+- Grün macht sie groß. Was vorher groß war, steht danach klein auf der anderen Seite
+
+## Was wo aufgeht
+
+- Eine Person, ein Termin oder ein Ort öffnet sich zuerst klein rechts
+- Ist schon etwas von der gleichen Art offen, öffnet es sich dort. Klickst du in einer kleinen Liste, wechselt die große Seite
+- Die Karte und andere Ansichten öffnen sich groß, und von wo du kommst, steht klein links
+- Neues kommt von rechts. Was keinen Platz mehr hat, fällt links heraus, [Zurück](help:back) holt es wieder
+
+## Was nicht geht
+
+- Mehr als zwei nebeneinander
+- Was es nur klein gibt, etwa beim Bearbeiten, hat keinen grünen Punkt
+- Auf dem Handy gibt es immer nur eines, der Rest liegt als [Seite](help:phone-pages) darüber

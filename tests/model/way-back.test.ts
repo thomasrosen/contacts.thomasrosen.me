@@ -16,7 +16,7 @@ const only = (...tokens: Token[]) => ({ ...EMPTY_FILTER, tokens })
 const anna: Token = { k: 'thing', id: 'anna' }, words: Token = { k: 'text', id: 'Berg' }
 const albums = () => albumsBefore(stepOf(ui()), ui().past)
 
-beforeEach(() => ui().set({ mainView: 'contacts', page: null, past: [], future: [], narrowed: false, view: 'all', filter: EMPTY_FILTER, photoPage: 'albums', openPhoto: '', history: [] }))
+beforeEach(() => ui().set({ mainView: 'contacts', page: null, mini: null, side: 'right', past: [], future: [], narrowed: false, view: 'all', filter: EMPTY_FILTER, photoPage: 'albums', openPhoto: '', history: [] }))
 
 test('Aus einem Album zurück zu den Alben, dann dorthin, wo man vorher war', () => {
   ui().go({ view: 'photos' })
@@ -74,7 +74,7 @@ test('Klein geöffnet, groß gemacht, Ansicht gewechselt: alles ein Weg, hin und
   ui().open(thing('ben'))
   ui().open(thing('ben'), 'page')
   ui().go({ view: 'map', panel: [] })
-  const way = [['contacts', null, null], ['documents', null, null], ['documents', null, 'anna'], ['documents', null, 'ben'], ['contacts', 'ben', null], ['map', null, null]]
+  const way = [['contacts', null, null], ['documents', null, null], ['documents', null, 'anna'], ['documents', null, 'ben'], ['documents', 'ben', null], ['map', null, null]]
   for (const step of way.toReversed().slice(1)) (ui().goBack(), expect(seen()).toEqual(step))
   for (const step of way.slice(1)) (ui().goForward(), expect(seen()).toEqual(step))
   ui().goBack(2)
@@ -107,7 +107,7 @@ test('In die nächste Ansicht mitgenommen und dort geschlossen: zurück steht es
 })
 
 test('Was nichts anderes zeigt, ist kein Schritt: bearbeiten, und was man über ein Foto weiß', () => {
-  ui().open(thing('anna'))
+  ui().open(thing('anna'), 'page')
   const before = ui().past
   ui().navigate(thing('anna'))
   ui().navigate({ kind: 'none' })
@@ -122,6 +122,21 @@ test('Was nichts anderes zeigt, ist kein Schritt: bearbeiten, und was man über 
   expect(seen()[2]).toBe('photo')
   ui().goBack()
   expect(seen()).toEqual(['contacts', 'anna', null])
+})
+
+test('Groß und klein getauscht ist ein Schritt, das Kleine geschlossen auch', () => {
+  ui().go({ view: 'documents' })
+  ui().open(thing('anna'))
+  ui().swap()
+  expect(ui()).toMatchObject({ page: thing('anna'), mini: 'documents', side: 'left', history: [] })
+  ui().closeSmall()
+  expect(ui()).toMatchObject({ page: thing('anna'), mini: null })
+  ui().goBack()
+  expect(ui()).toMatchObject({ page: thing('anna'), mini: 'documents', side: 'left' })
+  ui().goBack()
+  expect(ui()).toMatchObject({ page: null, mini: null, side: 'right', history: [thing('anna')] })
+  ui().goForward()
+  expect(ui().mini).toBe('documents')
 })
 
 test('Klein etwas auf und wieder zu: der Filter bleibt, wie er inzwischen ist', () => {

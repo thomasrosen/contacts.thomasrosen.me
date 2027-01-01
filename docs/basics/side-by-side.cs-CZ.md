@@ -1,15 +1,28 @@
 ---
-about: Malé zobrazení vedle velkého: kdy se otevře, jak ho zavřít a jak ho zvětšit.
-words: malé, velké, celá obrazovka, okno, vedle sebe, postranní panel, zavřít, červená tečka, zelená tečka
-see: views
+about: Dvě zobrazení vedle sebe: jedno velké, jedno malé. Co se kde otevře, jak je prohodit a zavřít.
+words: malé, velké, celá obrazovka, okno, vedle sebe, prohodit, postranní panel, zavřít, červená tečka, zelená tečka
+see: views, back, phone-pages
 ---
 # Velké a malé vedle sebe
 
-V Mřížce, Grafu, na Mapě, v rodokmenech, organigramech a Úkolech se na počítači otevře malé vedle to, na co klikneš. Velké zobrazení zůstane, jak je.
+Na počítači vidíš nejvýš dvě věci najednou: jednu velkou, druhou malou na kartě nad ní. Každé [zobrazení](help:views) i každá stránka může být velká nebo malá.
 
-## Dobré vědět
+## Tečky
 
-- Malé zobrazení má vlevo nahoře dvě tečky jako okno na Macu: červená ho zavře, zelená ho zvětší
-- Pod myší se tečky zvětší a ukážou své značky
-- Malé zobrazení zavře i Esc
-- Co existuje jen malé, nemá zelenou tečku
+Malá karta má vlevo nahoře dvě tečky jako okno na Macu. Pod myší se zvětší a ukážou své značky.
+
+- Červená malou kartu zavře, Esc také
+- Zelená ji zvětší. Co bylo velké předtím, je potom malé na druhé straně
+
+## Co se kde otevře
+
+- Osoba, událost nebo místo se nejdřív otevře malé vpravo
+- Když už je něco stejného druhu otevřené, otevře se to tam. Kliknutí v malém seznamu změní velkou stránku
+- Mapa a další zobrazení se otevřou velké, a odkud jdeš, zůstane malé vlevo
+- Nové přichází zprava. Co už nemá místo, vypadne vlevo, [Zpět](help:back) to vrátí
+
+## Co nejde
+
+- Víc než dvě vedle sebe
+- Co existuje jen malé, třeba při úpravách, nemá zelenou tečku
+- Na mobilu je vždy jen jedno, ostatní leží nad tím jako [stránka](help:phone-pages)
