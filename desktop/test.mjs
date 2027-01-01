@@ -58,6 +58,8 @@ const library = async () => (await (await fetch(`${CLOUD}/parties/address-book/a
 /** On Windows: everything of the app that runs, the app itself and what it started. */
 const running = () => run('powershell', '-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='Contacts.exe'" | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }`).split(/\r?\n/).filter(Boolean)
 const servers = () => (windows ? running().filter((l) => /server\.mjs"? start/.test(l)) : run('bash', '-c', `ps -axo pid=,command= | grep 'server.mjs start' | grep -v grep || true`).split('\n').filter(Boolean))
+/** The newer version the test offers is asked for at every start, over everything else: later. It is taken further below. */
+const notNow = (e) => e.context().addInitScript(() => void setInterval(() => [...document.querySelectorAll('button')].find((b) => ['Später', 'Later'].includes(b.textContent.trim()))?.click(), 200))
 /** Whatever language this computer has: the test looks for German words. */
 const german = async (page) => {
   await page.waitForLoadState()
@@ -112,6 +114,7 @@ const open = async () => {
     return start(n + 1)
   }
   const e = await start()
+  await notNow(e)
   const page = await e.firstWindow()
   page.on('pageerror', (err) => console.log('page:', err.message))
   await german(page)

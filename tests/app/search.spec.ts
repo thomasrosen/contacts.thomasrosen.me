@@ -99,12 +99,16 @@ test('Im leeren Suchfeld steht, wonach sich filtern lässt; ein Tipp setzt es hi
   await field.press('Backspace')
   await expect(page.getByRole('button', { name: 'Organisationen entfernen' })).toHaveCount(0)
 
-  // while one types, all filters are one tap away and lead back to what is found
+  // while one types, all filters are one tap away in a dropdown, and what is found stays
   await field.fill(name)
   await page.getByRole('button', { name: 'Weitere Filter' }).click()
-  await expect(page.getByRole('button', { name: 'Alle Treffer' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Filter', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: /^Organisationen/ })).toBeVisible()
+  await expect(page.locator('[data-slot=menu-content]')).toHaveCount(1)
+  // only the dropdown closes, and one types on
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menuitem')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Alle Treffer' })).toBeVisible()
+  await expect(field).toBeFocused()
 })
 
 test('Eine Liste auf einer Seite hat neben dem Sortieren ihre eigene Suche', async ({ page }) => {

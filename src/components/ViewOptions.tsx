@@ -1,8 +1,9 @@
 import { number, tr } from '@/i18n'
-import { Circle, CircleCheck, Eye, Layers } from '@/components/icons'
+import { ChevronDown, Circle, CircleCheck, Eye, Layers } from '@/components/icons'
 import { useApp } from '@/context'
-import { useState, type MouseEvent, type ReactNode, type SyntheticEvent } from 'react'
+import { useRef, useState, type ComponentProps, type MouseEvent, type ReactNode, type SyntheticEvent } from 'react'
 import { GlassButton } from '@/components/glass/GlassButton'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { HelpButton, HelpFoot } from './Help'
@@ -73,15 +74,27 @@ export function OptionGroup({ title, help, badges, children }: { title?: string;
   )
 }
 
+/** A button that does something, or opens a dropdown with `menu`. Who typed in a field goes on there when that closes. */
+export function PickButton({ menu, ...props }: Omit<ComponentProps<'button'>, 'ref'> & { menu?: ReactNode }) {
+  const field = useRef<HTMLElement>(null)
+  if (!menu) return <button type="button" {...props} />
+  return (
+    <DropdownMenu onOpenChange={(open) => open && (field.current = document.activeElement?.closest<HTMLElement>('textarea,input') ?? null)}>
+      <DropdownMenuTrigger {...props} />
+      <DropdownMenuContent className="min-w-64" finalFocus={() => field.current ?? true}>{menu}</DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 /**
  * One of several that are chosen or added with a tap: as wide as its name, so that many fit below each other in few
  * lines. `on`: it is switched on or off, which the circle and the green ground say; without it the tap does something else.
  */
-export function PickBadge({ icon, label, extra, n, on, small, title, onClick }: { icon?: ReactNode; label: ReactNode; extra?: ReactNode; /** how many have it */ n?: number; on?: boolean; /** lower, for a line that is only offered */ small?: boolean; title?: string; onClick: (e: MouseEvent) => void }) {
+export function PickBadge({ icon, label, extra, n, on, small, title, menu, onClick }: { icon?: ReactNode; label: ReactNode; extra?: ReactNode; /** how many have it */ n?: number; on?: boolean; /** lower, for a line that is only offered */ small?: boolean; title?: string; /** it opens a dropdown with this */ menu?: ReactNode; onClick?: (e: MouseEvent) => void }) {
   return (
     <span data-find className={cn('inline-flex rounded-full', small ? 'shrink-0' : 'max-w-full')}>
-      <button
-        type="button"
+      <PickButton
+        menu={menu}
         title={title}
         aria-label={small ? title : undefined}
         aria-pressed={on}
@@ -93,7 +106,8 @@ export function PickBadge({ icon, label, extra, n, on, small, title, onClick }: 
         <span className={cn('min-w-0 truncate', on === false && 'text-muted-foreground')}>{label}</span>
         {extra}
         {n !== undefined && <span className="shrink-0 text-xs font-normal text-muted-foreground tabular-nums">{number(n)}</span>}
-      </button>
+        {menu && <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />}
+      </PickButton>
     </span>
   )
 }
