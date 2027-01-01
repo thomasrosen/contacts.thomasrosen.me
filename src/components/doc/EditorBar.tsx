@@ -84,6 +84,7 @@ export function EditorBar({ view, over, children }: { view: RefObject<EditorView
         <GlassGroup
           still
           ref={bar}
+          data-floats
           role="toolbar"
           aria-label={tr('textEditor.format')}
           // the text keeps its cursor and the keyboard stays

@@ -44,6 +44,24 @@
         fr-FR: "Les textes comptent aussi : qui est mentionné dans une note ouverte hier monte un peu, tout comme les textes sur quelqu’un que tu vois bientôt."
         it-IT: "Contano anche i testi: sale un po’ chi è menzionato in una nota aperta ieri, così come i testi su qualcuno che vedi presto."
 
+- version: 2.31.1
+  summary:
+    de-DE: "Ein Klick neben ein offenes Menü schließt jetzt nur noch das Menü."
+    en-GB: "A click beside an open menu now only closes the menu."
+    cs-CZ: "Kliknutí vedle otevřené nabídky teď nabídku jen zavře."
+    es-ES: "Un clic fuera de un menú abierto ahora solo cierra el menú."
+    fr-FR: "Un clic à côté d’un menu ouvert ne fait plus que fermer le menu."
+    it-IT: "Un clic accanto a un menu aperto ora chiude solo il menu."
+  changes:
+    - area: general
+      text:
+        de-DE: "Was hinter einem offenen Menü oder kleinen Fenster liegt, öffnet sich nicht mehr aus Versehen, auch nicht das Suchfeld und dein Bild."
+        en-GB: "Whatever lies behind an open menu or small window no longer opens by accident, and neither do the search field and your picture."
+        cs-CZ: "Co leží za otevřenou nabídkou nebo malým oknem, se už neotevře omylem, ani vyhledávací pole a tvůj obrázek."
+        es-ES: "Lo que hay detrás de un menú o una ventana pequeña ya no se abre sin querer, tampoco el campo de búsqueda ni tu imagen."
+        fr-FR: "Ce qui se trouve derrière un menu ou une petite fenêtre ne s’ouvre plus par erreur, pas plus que le champ de recherche et ta photo."
+        it-IT: "Ciò che sta dietro un menu o una piccola finestra non si apre più per sbaglio, nemmeno il campo di ricerca e la tua immagine."
+
 - version: 2.31.0
   summary:
     de-DE: "Die schwebenden Buchstaben im Adressbuch sind zurück. Es gibt sie jetzt auch für Monate, Arten und Überschriften."
@@ -93,7 +111,6 @@
         es-ES: "En la lista de lugares, la ciudad flota arriba."
         fr-FR: "Dans la liste des lieux, la ville flotte en haut."
         it-IT: "Nell’elenco dei luoghi la città resta in alto."
-
 - version: 2.30.1
   summary:
     de-DE: "Fünf Fehler sind behoben: beim Übertragen, bei Menüs, auf der Karte und bei Stapeln."
