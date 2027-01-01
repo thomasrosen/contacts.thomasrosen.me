@@ -24,6 +24,8 @@ Le parole con i puntini arancioni sono ancora da chiarire. Toccale per dire chi 
 
 In cima scrivi un fatto. Sotto ci sono tutti, con i loro collegamenti da toccare. Se alcuni non sono ancora collegati a niente, puoi mostrare solo quelli. Ordinare e raggruppare funziona come in ogni [vista](help:views).
 
+Tocca un fatto per aprirlo come documento. Tienilo premuto, o sul computer usa il clic destro o i tre puntini, per modificarlo o eliminarlo dal menu.
+
 ## Cose e temi
 
 Tutto il resto che viene citato, come “olive”, è una cosa con una pagina propria: tutti i fatti e le foto che la riguardano. Le cose si possono rinominare e unire.

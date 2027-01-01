@@ -2,8 +2,29 @@ import { KIND } from '@/model/schema'
 import { createFact } from '@/model/facts'
 import { EMPTY_FILTER } from '@/model/filter'
 import { addProp, createThing, getThing } from '@/model/ops'
-import { expect, newName, newPerson, openApp, test } from './app'
+import type { Locator, Page } from '@playwright/test'
+import { expect, newName, newPerson, openApp, reopenApp, test } from './app'
 import { device } from './server'
+
+/** Holds something with a finger until its menu is there. */
+async function hold(page: Page, what: Locator, right = 0.5) {
+  // not below the search, and not while the list still fills
+  await what.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  const place = async () => JSON.stringify(await what.boundingBox())
+  await expect.poll(async () => (await place()) === (await page.waitForTimeout(400), await place())).toBe(true)
+  const { x, y, width, height } = (await what.boundingBox())!, cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + width * right, y: y + height / 2 }] })
+  await expect(page.locator('[data-slot=menu-content]')).toBeVisible()
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+}
+/** Opens the menu of a fact: with the button, on the phone by holding it, far from its words, which are somebody of their own: Chromium takes a finger near them for one on them. */
+async function openMenu(page: Page, row: Locator, isMobile: boolean) {
+  const more = row.getByRole('button', { name: 'Mehr' }), time = row.locator('time').first()
+  if (!isMobile) return more.click()
+  await expect(time).toBeVisible()
+  await expect(more).toBeHidden()
+  await hold(page, time.locator('xpath=..'), 0.9)
+}
 
 test('Beim Fakt sagen, wer gemeint ist, und Wörter markieren und verknüpfen', async ({ page }) => {
   const me = await newPerson('Mira'), jonas = await newPerson('Jonas'), vera = await newPerson('Vera')
@@ -45,7 +66,7 @@ test('Beim Fakt sagen, wer gemeint ist, und Wörter markieren und verknüpfen', 
   await expect(row.getByRole('button', { name: 'essen' })).toHaveAttribute('title', 'essen')
 })
 
-test('Beim Bearbeiten bleibt der Satz an derselben Stelle', async ({ page }) => {
+test('Beim Bearbeiten bleibt der Satz an derselben Stelle', async ({ page, isMobile }) => {
   const me = await newPerson('Mira'), jonas = await newPerson('Jonas')
   const d = await device(), mark = newName()
   createThing(d.doc, me.id, KIND.org, [{ key: 'name', value: `Radwerkstatt ${mark}` }])
@@ -64,7 +85,7 @@ test('Beim Bearbeiten bleibt der Satz an derselben Stelle', async ({ page }) => 
   await expect(row).toBeVisible()
   const before = [...new Set(await row.evaluate(lines))]
   const height = await row.evaluate((el) => el.getBoundingClientRect().height)
-  await page.locator('div', { has: row }).last().getByRole('button', { name: 'Mehr' }).or(row.locator('xpath=../..').getByRole('button', { name: 'Mehr' })).first().click()
+  await openMenu(page, page.locator('[data-fact]', { has: row }), isMobile)
   await page.getByRole('menuitem', { name: 'Bearbeiten' }).click()
   const line = page.locator('[data-fact-edit] .cm-line')
   await expect(line.locator('[data-at]').first()).toBeVisible()
@@ -120,7 +141,7 @@ test('Aus „ein Kind namens Peter“ wird mit einem Tipp eine Person mit Verbin
   await expect(page.locator('[data-slot=popover-content]').getByText(`${vera.name} hat ein Kind namens ${peter}`)).toBeVisible()
 })
 
-test('Ein Satz mit Fragezeichen wird gespeichert, und ein Wort lässt sich mit dem Datum einer Person verknüpfen', async ({ page }) => {
+test('Ein Satz mit Fragezeichen wird gespeichert, und ein Wort lässt sich mit dem Datum einer Person verknüpfen', async ({ page, isMobile }) => {
   const me = await newPerson('Mira'), jonas = await newPerson('Jonas'), mark = newName()
   const d = await device()
   addProp(d.doc, me.id, getThing(d.doc, jonas.id)!, 'date', { label: 'Geburtstag', value: '1995-05-12' })
@@ -131,7 +152,7 @@ test('Ein Satz mit Fragezeichen wird gespeichert, und ein Wort lässt sich mit d
   const row = page.locator('[data-fact], [data-fact-edit]').filter({ hasText: mark }).first()
   await expect(row).toBeVisible()
   if (!(await page.locator('[data-fact-edit]').count())) {
-    await row.getByRole('button', { name: 'Mehr' }).click()
+    await openMenu(page, row, isMobile)
     await page.getByRole('menuitem', { name: 'Bearbeiten' }).click()
   }
   const edit = page.locator('[data-fact-edit]'), picker = page.locator('[data-slot=popover-content]')
@@ -146,13 +167,13 @@ test('Ein Satz mit Fragezeichen wird gespeichert, und ein Wort lässt sich mit d
   await expect(page.locator('p', { hasText: mark }).getByRole('button', { name: 'Danach' })).toHaveAttribute('title', new RegExp(`^Geburt von ${jonas.name}`))
 })
 
-test('Ein Fakt lässt sich als Dokument öffnen, und was dort geschrieben wird, steht im Fakt', async ({ page }) => {
+test('Ein Fakt lässt sich als Dokument öffnen, und was dort geschrieben wird, steht im Fakt', async ({ page, isMobile }) => {
   const me = await newPerson('Mira'), jonas = await newPerson('Jonas'), d = await device(), mark = newName()
   createFact(d.doc, me.id, { text: `${jonas.name} spielt Schach ${mark}` })
   await d.close()
   await openApp(page, me.id, { view: 'facts', ui: { filter: { ...EMPTY_FILTER, tokens: [{ k: 'text', id: mark }] } } })
   const row = page.locator('[data-fact]', { hasText: mark })
-  await row.getByRole('button', { name: 'Mehr' }).click()
+  await openMenu(page, row, isMobile)
   await page.getByRole('menuitem', { name: 'Als Dokument öffnen' }).click()
   const text = page.locator('[data-document] .cm-content')
   await expect(text.locator('.fact-mark', { hasText: jonas.name })).toBeVisible()
@@ -164,4 +185,43 @@ test('Ein Fakt lässt sich als Dokument öffnen, und was dort geschrieben wird, 
   await page.getByRole('button', { name: /^Zurück/ }).click()
   await expect(row).toContainText(`${mark} im Verein`, { timeout: 20_000 })
   await expect(row.getByRole('button', { name: jonas.name })).toBeVisible()
+})
+
+test('Ein Fakt hat überall dasselbe Menü, und Bearbeiten geht auch, wo nur eine Kachel steht', async ({ page, isMobile }) => {
+  const me = await newPerson('Mira'), jonas = await newPerson('Jonas'), d = await device(), mark = newName()
+  const id = createFact(d.doc, me.id, { text: `${jonas.name} spielt Schach ${mark}` })
+  await d.close()
+  await openApp(page, me.id, { view: 'facts', ui: { filter: { ...EMPTY_FILTER, tokens: [{ k: 'text', id: mark }] } } })
+  const row = page.locator(`[data-fact="${id}"]`), items = page.locator('[data-slot=menu-content]').getByRole('menuitem'), edit = page.locator('[data-fact-edit]')
+  const all = ['Auswählen', 'Bearbeiten', 'Als Dokument öffnen', 'Bereiche', 'Löschen', 'Hilfe']
+  await openMenu(page, row, isMobile)
+  await expect(items).toHaveText(all)
+  await page.keyboard.press('Escape')
+  await expect(items).toHaveCount(0)
+  if (!isMobile) {
+    await row.locator('time').first().click({ button: 'right' })
+    await expect(items).toHaveText(all)
+    await items.filter({ hasText: 'Bearbeiten' }).click()
+    await expect(edit.getByRole('textbox', { name: 'Fakt' })).toBeFocused()
+    // right after a menu a click only closes that
+    await expect(async () => {
+      await edit.getByRole('button', { name: 'Abbrechen' }).click()
+      await expect(row).toBeVisible({ timeout: 500 })
+    }).toPass()
+  }
+  // a click beside the names opens it
+  await expect(async () => {
+    await row.locator('time').first().click()
+    await expect(page.locator('[data-document] .cm-content')).toContainText(mark, { timeout: 3000 })
+  }).toPass()
+
+  // as a tile there is no sentence to change in its place
+  await page.getByRole('button', { name: /^Zurück/ }).click()
+  await reopenApp(page, { grids: { facts: { as: 'tiles' } } })
+  const tile = page.locator(`button[data-pick="${id}"]`)
+  await expect(tile).toBeVisible()
+  if (isMobile) await hold(page, tile)
+  else await tile.click({ button: 'right' })
+  await items.filter({ hasText: 'Bearbeiten' }).click()
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Fakt' })).toBeVisible()
 })

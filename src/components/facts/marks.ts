@@ -31,6 +31,8 @@ export const touch = () => matchMedia('(pointer: coarse)').matches
 export type MarkLink = FactLink & { thing?: string }
 export const isAsked = (l: MarkLink) => !!l.words && !l.thing && (!l.ids.length || l.guess)
 
+/** With a finger one holds a fact for its menu, so nothing stands to the right of the sentence; only in a dialog, where that opens nothing, it does. */
+export const notHeld = 'pointer-coarse:[&:not([data-slot=dialog-content]_*)]:hidden'
 /** The sentence and everything around the marks, the same while it is written. */
 export const factTextClass = 'text-base leading-6 whitespace-break-spaces [overflow-wrap:anywhere] [word-break:break-word] md:text-sm md:leading-6 md:in-data-fact-line:text-base'
 

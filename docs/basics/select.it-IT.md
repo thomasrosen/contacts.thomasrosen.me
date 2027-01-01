@@ -30,7 +30,7 @@ Maiusc, Comando o Ctrl mentre trascini: il rettangolo si aggiunge alla selezione
 
 Decide dove inizia il trascinamento:
 
-- In un documento, una nota o un fatto selezioni solo testo, e solo in quel testo.
+- In un documento o una nota selezioni solo testo, e solo in quel testo.
 - Altrove selezioni solo oggetti interi. Etichette, nomi di città e numeri dell’app non si possono evidenziare.
 
 Comando o Ctrl e A in un documento o campo di testo evidenzia tutto il suo testo. Il testo copiato è Markdown, con [menzioni](help:mentions) come `@{ID|parole}`.

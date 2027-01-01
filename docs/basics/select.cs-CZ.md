@@ -30,7 +30,7 @@ Shift, Command nebo Ctrl při tažení: obdélník se přidá k výběru. Na map
 
 Rozhoduje, kde tažení začne:
 
-- V dokumentu, poznámce nebo faktu vybíráš jen text, a to jen v tomto textu.
+- V dokumentu nebo poznámce vybíráš jen text, a to jen v tomto textu.
 - Všude jinde vybíráš jen celé objekty. Popisky, názvy měst a čísla aplikace označit nejde.
 
 Command nebo Ctrl a A v dokumentu nebo textovém poli označí celý jeho text. Zkopírovaný text je Markdown, se [zmínkami](help:mentions) jako `@{ID|slova}`.

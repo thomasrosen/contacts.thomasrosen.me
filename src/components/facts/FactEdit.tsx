@@ -16,7 +16,7 @@ import { appleGreen } from '../Grouped'
 import { createNamed } from '../photo/things'
 import type { EditorHandle } from './FactEditor'
 import { findLinks, LinkPicker } from './LinkPicker'
-import { factTextClass, isAsked, linksIn, lookOf, lookOfWhen, nameOf, signOf, usePics, type MarkLink } from './marks'
+import { factTextClass, isAsked, linksIn, lookOf, lookOfWhen, nameOf, notHeld, signOf, usePics, type MarkLink } from './marks'
 import { MentionIcon } from './parts'
 
 const load = () => import('./FactEditor')
@@ -24,9 +24,9 @@ const FactEditor = lazy(() => load().then((m) => ({ default: m.FactEditor })))
 /** Fetched in the background, so that the first one opens without a wait. */
 export const loadFactEditor = () => void load()
 
-/** The fact that is open for changes; `focus`: its text at once (else only its connections were asked for). */
-export const useFactEdit = create<{ id: string; focus: boolean }>(() => ({ id: '', focus: false }))
-export const editFact = (id: string, focus = false) => useFactEdit.setState({ id, focus })
+/** The fact that is open for changes; `focus`: its text at once (else only its connections were asked for); `apart`: in a window of its own (FactWindow). */
+export const useFactEdit = create<{ id: string; focus: boolean; apart: boolean }>(() => ({ id: '', focus: false, apart: false }))
+export const editFact = (id: string, focus = false, apart = false) => useFactEdit.setState({ id, focus, apart })
 
 /** Somebody or something to choose. */
 function Choice({ id, on, onClick }: { id: string; on?: boolean; onClick: () => void }) {
@@ -150,7 +150,7 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
         </div>
         {/* the same sign as in the row, so that the sentence keeps its width */}
         <ThingAreas thing={fact.t} about={tr('common.fact')} className="mt-1" />
-        <IconButton size="sm" title={tr('common.cancel')} onClick={onClose}>
+        <IconButton size="sm" className={notHeld} title={tr('common.cancel')} onClick={onClose}>
           <X className="size-4" />
         </IconButton>
       </div>
@@ -248,7 +248,11 @@ export function FactEdit({ fact, focus, onClose }: { fact: Fact; focus: boolean;
             )}
           </SearchChip>
         </Ask>
-        <div className="flex justify-end px-3 pt-1">
+        <div className="flex justify-end gap-2 px-3 pt-1">
+          {/* where it does not stand next to the sentence */}
+          <button className="hidden h-8 items-center rounded-full bg-muted px-3.5 text-sm font-medium pointer-coarse:[&:not([data-slot=dialog-content]_*)]:flex" onClick={onClose}>
+            {tr('common.cancel')}
+          </button>
           <button className={cn('flex h-8 items-center gap-1.5 rounded-full pr-3.5 pl-3 text-sm font-medium', appleGreen, !draft.text.trim() && 'opacity-30')} onClick={save}>
             <Check className="size-4" bold /> {tr('common.done')}
           </button>

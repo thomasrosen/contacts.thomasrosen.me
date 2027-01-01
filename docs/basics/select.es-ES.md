@@ -30,7 +30,7 @@ Mayúsculas, Comando o Ctrl al arrastrar: el rectángulo se añade a la selecci�
 
 Decide dónde empieza el arrastre:
 
-- En un documento, una nota o un hecho seleccionas solo texto, y solo en ese texto.
+- En un documento o una nota seleccionas solo texto, y solo en ese texto.
 - En cualquier otro sitio seleccionas solo objetos enteros. Los rótulos, nombres de ciudades y números de la app no se pueden marcar.
 
 Comando o Ctrl y A en un documento o campo de texto marca todo su texto. El texto copiado es Markdown, con [menciones](help:mentions) como `@{ID|palabras}`.

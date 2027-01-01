@@ -20,6 +20,7 @@ Ein Fakt ist ein Ding der Art `fact` (`src/model/facts.ts`, Oberfläche in `src/
 - Was noch nicht im Adressbuch steht, schlägt die App unter dem Fakt vor (`suggestionsOf` in `facts.ts`): neue Personen, Organisationen und Orte gleich mit ihrer Verbindung, Adressen, Geburtstage, Telefonnummern und Termine. Angelegt wird erst bei „Ja“, und der Fakt ist dann die Quelle davon (`fact` in `src/model/sources.ts`)
 - Ist nach dem Abschicken etwas offen, geht der Fakt gleich zum Bearbeiten auf (`FactEdit.tsx`, `FactEditor.tsx` mit CodeMirror und denselben Stilen wie die Anzeige, `marks.ts`). Offenes ist gelb, die orangen Zahlen (`src/model/factNumbers.ts`) sagen, welche Wörter gemeint sind
 - Das Feld oben fügt nur hinzu und speichert sofort, auch wenn der Satz mit „?“ endet. Fragen beantwortet die Suche
+- Geändert wird ein Fakt dort, wo sein Satz steht. Steht er nirgends ganz da (Kacheln, Graph), öffnet „Bearbeiten“ im Menü ein kleines Fenster (`FactWindow` in `FactMenu.tsx`)
 
 ## Fakt und Dokument
 

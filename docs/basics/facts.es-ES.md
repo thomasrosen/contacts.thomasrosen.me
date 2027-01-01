@@ -24,6 +24,8 @@ Las palabras con puntos naranjas están sin aclarar. Tócalas para decir a quié
 
 Arriba del todo escribes un hecho. Debajo están todos, con sus vínculos para tocar. Si algunos aún no están vinculados con nada, puedes mostrar solo esos. Ordenar y agrupar funciona como en cada [vista](help:views).
 
+Toca un hecho para abrirlo como documento. Mantenlo pulsado, o en el ordenador usa el clic derecho o los tres puntos, para editarlo o borrarlo en el menú.
+
 ## Cosas y temas
 
 Todo lo demás que se menciona, como “aceitunas”, es una cosa con página propia: todos los hechos y fotos sobre ella. Las cosas se pueden renombrar y fusionar.

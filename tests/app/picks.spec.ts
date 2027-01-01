@@ -110,22 +110,42 @@ test('Ein offenes Menü bleibt offen, wenn auf einem anderen Gerät jemand dazuk
 
 test('Eine Auswahl im Text bleibt im Text und wird als Markdown kopiert, mit Verweis auf die Person', async ({ page, isMobile }) => {
   test.skip(isMobile)
-  const name = someName(), anna = await newPerson('Anna', name), d = await device()
-  const fact = createFact(d.doc, 'test', { text: `${anna.name} mag Marmelade`, about: [anna.id] })
-  await d.close()
-  await openApp(page, anna.id, { view: 'graph', open: { kind: 'things', ids: [anna.id] } })
-  const text = page.locator(`[data-pick="${fact}"] .select-text`)
+  const name = someName(), anna = await newPerson('Anna', name)
+  await newPhoto(name, [7, 51], Buffer.from(`# ${name}\n\n## Zubereitung\n\n1. @{${anna.id}|${anna.name}} mag Marmelade\n`), { w: 0, h: 0 }, { labels: ['org-category-recipe'] }, 'text/markdown')
+  await openApp(page, anna.id, { view: 'recipes' })
+  await page.locator('button[data-pick]').filter({ hasText: name }).click()
+  const text = page.locator('.select-text').filter({ hasText: 'mag Marmelade' }).last()
   await expect(text).toBeVisible()
   await page.evaluate(() => document.addEventListener('copy', (e) => ((globalThis as unknown as { copied?: string }).copied = e.clipboardData!.getData('text/plain'))))
-  const box = (await text.boundingBox())!
-  await page.mouse.move(box.x + box.width - 2, box.y + box.height - 6)
+  // where the words end, not their line
+  const box = await text.evaluate((el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const r = [...range.getClientRects()].filter((x) => x.width > 1).at(-1)!
+    return { x: r.left, y: r.top, width: r.width, height: r.height }
+  }), { x: left } = (await text.boundingBox())!
+  await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2)
   await page.mouse.down()
-  // far beyond the text: nothing else is marked or chosen
-  await page.mouse.move(box.x - 60, box.y - 5, { steps: 4 })
-  await page.mouse.move(box.x - 200, box.y - 160, { steps: 6 })
+  // beyond the text: nothing else is marked or chosen
+  await page.mouse.move(left - 60, box.y + 5, { steps: 6 })
   await expect(page.locator('[data-slot=choosing]').filter({ visible: true })).toHaveCount(0)
   await page.mouse.up()
   await expect(chosen(page)).toHaveCount(0)
   await page.keyboard.press('Control+c')
-  expect(await page.evaluate(() => (globalThis as unknown as { copied?: string }).copied)).toMatch(new RegExp(`^@\\{${anna.id}(\\|${anna.name})?\\} mag (Marmelade|@\\{\\w+(\\|Marmelade)?\\})$`))
+  expect((await page.evaluate(() => (globalThis as unknown as { copied?: string }).copied))!.trim()).toMatch(new RegExp(`@\\{${anna.id}(\\|${anna.name})?\\} mag Marmelade$`))
+})
+
+test('Der Satz eines Fakts lässt sich nicht markieren, Ziehen wählt den ganzen Fakt aus', async ({ page, isMobile }) => {
+  test.skip(isMobile)
+  const anna = await newPerson('Anna', someName()), d = await device()
+  const fact = createFact(d.doc, 'test', { text: `${anna.name} mag Marmelade`, about: [anna.id] })
+  await d.close()
+  await openApp(page, anna.id, { view: 'facts', ui: { filter: only(anna.name) } })
+  const box = (await page.locator(`[data-fact="${fact}"] p`).boundingBox())!
+  await page.mouse.move(box.x + box.width + 60, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 20, box.y + box.height / 2 + 4, { steps: 6 })
+  await page.mouse.up()
+  await expect.poll(() => picked(page)).toContain(fact)
+  expect(await marked(page)).toBe('')
 })
