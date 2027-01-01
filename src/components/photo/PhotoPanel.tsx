@@ -10,7 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from
 import { useApp } from '@/context'
 import { selectionOf, useUi } from '@/state/ui'
 import { cn } from '@/lib/utils'
-import { dateInWords, sortDates, type OwnDate } from '@/model/dates'
+import { sortDates } from '@/model/dates'
 import { joinWhen, splitWhen } from '@/model/events'
 import { mediaPage } from '@/model/facts'
 import type { FieldDef } from '@/model/fields'
@@ -27,7 +27,6 @@ import { areaName } from '@/model/areaNames'
 import { areasIn } from '@/model/areas/list'
 import { loadExif } from '@/model/mediaPictures'
 import { getThing, kindOf, nickOf, resolveWho, uid } from '@/model/ops'
-import { parseApprox } from '@/model/period'
 import { placeHint } from '@/model/photoLook'
 import { around } from '@/model/whoOnIt'
 import { livePlaces, parseGeo, placeInfo, placeTitle } from '@/model/places'
@@ -47,7 +46,7 @@ import { PersonPicker } from '../PersonPicker'
 import { UsageFooter } from '../Usage'
 import { PlaceSpot } from '../PlacePage'
 import { GeoRow } from '../PlaceParts'
-import { bytes, clock, dayWords, length, number, time } from './format'
+import { bytes, clock, datesOf, dayWords, length, number, time, whenWords, whenWritten } from './format'
 import { editSpot, isPersonLink, nameLink, setMarks, useMarks } from './marks'
 import { fileType, MediaCrop } from './MediaView'
 import { showPhoto } from './open'
@@ -312,17 +311,6 @@ function MadeBy({ m }: { m: Media }) {
 }
 
 const DATE: FieldDef = { key: 'mediaDate', label: tr('common.date'), input: 'date', labels: [TAKEN, tr('photoPanel.digitised'), tr('photoPanel.printed')], ownLabelsOnly: true }
-/** "Sonntag · 6. Dezember 2026 · 15:42" */
-export function whenWords(d: MediaDate, all: OwnDate[]) {
-  if (d.approx) return approxWords(d, all)
-  return [dayWords(d.value), clock(d.value)].filter(Boolean).join(' · ') || tr('common.no-date-yet-lower')
-}
-function approxWords(d: MediaDate, all: OwnDate[]) {
-  const { date } = splitWhen(d.value)
-  const words = dateInWords({ id: d.id, label: d.label ?? '', value: date, approx: parseApprox(d.approx ?? '', 1) }, all)
-  return [words.date, clock(d.value), words.note].filter(Boolean).join(' · ') || tr('common.no-date-yet-lower')
-}
-
 /** When, and the name of the file. „Anpassen“ opens all dates for changing. */
 function Dates({ m }: { m: Media }) {
   const { doc, user } = useApp()
@@ -331,19 +319,24 @@ function Dates({ m }: { m: Media }) {
   const dates = m.props.dates ?? []
   const save = (next: MediaDate[]) => patchMedia(m.id, { by: user, props: { dates: next } })
   const set = (id: string, p: Partial<MediaDate>) => save(dates.map((d) => (d.id === id ? { ...d, ...p } : d)))
-  const own: OwnDate[] = dates.map((d) => ({ id: d.id, label: d.label ?? '', value: splitWhen(d.value).date, approx: parseApprox(d.approx ?? '', 1) }))
+  const { own, sorted } = datesOf(m)
   const order = editing ? own : sortDates(own)
+  // a text says when it was written, like below it (TextFoot.tsx)
+  const isText = docKind(m) === 'text' && !isCode(m)
   const word = 'shrink-0 text-sm font-medium text-blue-600 dark:text-[#4c9dff]'
   if (!adjust) {
     // the one everybody means needs no name
-    const [first, ...others] = sortDates(own).map(({ id }) => dates.find((d) => d.id === id)!).sort((a, b) => Number(b.label === TAKEN) - Number(a.label === TAKEN))
+    const [first, ...others] = sorted
     return (
       <div className="px-3 py-2.5 text-sm leading-snug">
         <div className="flex items-start gap-3">
-          <p className="min-w-0 flex-1 font-medium">{first ? whenWords(first, own) : tr('photoPanel.no-date')}</p>
-          <button className={word} onClick={() => setAdjust(true)}>
-            {tr('photoPanel.adjust')}
-          </button>
+          <p className="min-w-0 flex-1 font-medium">{first ? whenWords(first, own) : isText ? whenWritten(m.createdAt) : tr('photoPanel.no-date')}</p>
+          {/* what a fact says about a time stands in its sentence */}
+          {(!m.props.fact || first) && (
+            <button className={word} onClick={() => setAdjust(true)}>
+              {tr('photoPanel.adjust')}
+            </button>
+          )}
         </div>
         {others.map((d) => (
           <p key={d.id} className="text-muted-foreground">

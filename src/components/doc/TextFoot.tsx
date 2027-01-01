@@ -15,6 +15,7 @@ import { nameOf } from '../facts/marks'
 import { useOpenLinked } from '../facts/open'
 import { MentionIcon } from '../facts/parts'
 import { PersonPicker } from '../PersonPicker'
+import { datesOf, whenWords } from '../photo/format'
 import { createNamed, TAG_KINDS } from '../photo/things'
 
 /*
@@ -61,13 +62,15 @@ export function TextAreas({ m }: { m: Media }) {
   return prop ? <EntryAreas prop={prop} /> : <MediaAreas media={m} />
 }
 
-/** When it was written and by whom; the areas it is in. */
+/** When it is from and by whom; the areas it is in. */
 export function WrittenBy({ m, at, by, changed, doing }: { m: Media; at: number; by: string; changed?: { at: number; by: string }; /** what is happening with it */ doing?: string }) {
   const { doc } = useApp(), first = (id: string) => val(getThing(doc, id), 'givenName') || whoName(doc, id)
+  // a date somebody gave it counts more, as in what is known about the file (PhotoPanel.tsx)
+  const { own, sorted } = datesOf(m), given = sorted[0]?.value ? whenWords(sorted[0], own) : ''
   return (
     <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
       <p className="flex min-w-0 flex-1 flex-wrap gap-x-2">
-        <time dateTime={new Date(at).toISOString()}>{[fmtTime(at), first(by)].filter(Boolean).join(' · ')}</time>
+        <time dateTime={new Date(at).toISOString()}>{[given || fmtTime(at), first(by)].filter(Boolean).join(' · ')}</time>
         {changed && <time dateTime={new Date(changed.at).toISOString()}>{[tr('common.changed-at', { at: fmtTime(changed.at) }), changed.by !== by && first(changed.by)].filter(Boolean).join(' · ')}</time>}
         {doing && <span role="status" className="animate-pulse">{doing}</span>}
       </p>

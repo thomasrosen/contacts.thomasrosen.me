@@ -36,6 +36,24 @@
         fr-FR: "Les vues indiquent aussi à quoi la recherche les avait limitées."
         it-IT: "Per le viste è indicato anche a cosa le aveva ristrette la ricerca."
 
+- version: 2.38.1
+  summary:
+    de-DE: "Fakten, Notizen und Texte zeigen jetzt überall dasselbe Datum."
+    en-GB: "Facts, notes and texts now show the same date everywhere."
+    cs-CZ: "Fakta, poznámky a texty teď všude ukazují stejné datum."
+    es-ES: "Los hechos, las notas y los textos muestran ahora la misma fecha en todas partes."
+    fr-FR: "Les faits, les notes et les textes montrent maintenant partout la même date."
+    it-IT: "Fatti, note e testi mostrano ora ovunque la stessa data."
+  changes:
+    - area: documents
+      text:
+        de-DE: "In den Angaben stand „Kein Datum“, obwohl darüber stand, wann der Text geschrieben wurde. Jetzt steht es an beiden Stellen."
+        en-GB: "The details said “No Date” although it stood above when the text was written. Now it is in both places."
+        cs-CZ: "V údajích stálo „Bez data“, i když nahoře bylo, kdy byl text napsán. Teď je to na obou místech."
+        es-ES: "En los datos ponía “Sin fecha”, aunque arriba se veía cuándo se escribió el texto. Ahora está en ambos sitios."
+        fr-FR: "Les détails indiquaient « Sans date » alors que la date d’écriture du texte figurait au-dessus. Elle est maintenant aux deux endroits."
+        it-IT: "Nei dettagli c’era “Nessuna data”, anche se sopra si leggeva quando il testo era stato scritto. Ora sta in entrambi i posti."
+
 - version: 2.38.0
   summary:
     de-DE: "Am Handy gibt es für Ansichten und Vor nur noch ein Menü, oben neben Zurück."
