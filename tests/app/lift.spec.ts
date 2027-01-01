@@ -30,7 +30,7 @@ test('Langes Drücken: gleich etwas kleiner, dann neben dem Menü, am alten Plat
     const l = (await lifted.locator('> div').first().boundingBox())!, m = (await menu.boundingBox())!
     return Math.round(Math.max(m.y - l.y - l.height, l.y - m.y - m.height))
   }).toBe(8)
-  expect(Number(await row.evaluate((el) => getComputedStyle(el).opacity))).toBeCloseTo(0.75, 2)
+  expect(Number(await row.evaluate((el) => getComputedStyle(el).opacity))).toBeCloseTo(0.5, 2)
   expect(await width()).toBeCloseTo(box.width, 0)
   // letting go does not close it
   await touch('touchEnd')

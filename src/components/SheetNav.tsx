@@ -109,7 +109,7 @@ function StepButton({ dir, entries, onGo, room = 0 }: { dir: 'back' | 'forward';
     >
       <DropdownMenuTrigger
         render={<GlassButton />}
-        className={cn('h-(--ctl) min-w-(--ctl) disabled:text-muted-foreground/40', next && room > 0 && 'pl-2', noCallout)}
+        className={cn('h-(--ctl) min-w-(--ctl) disabled:[&>svg]:opacity-35', next && room > 0 && 'pl-2', noCallout)}
         disabled={!next}
         title={label}
         aria-label={label}
@@ -174,9 +174,8 @@ type Place = {
   /** in the corner of a floating card instead of the screen's */
   card: boolean
   gone: boolean
-  /** how wide the name of where back leads may be, and whether a forward button without anywhere to go has to give way */
+  /** how wide the name of where back leads may be */
   room: number
-  tight: boolean
   back?: () => void
 }
 /** Where the floating buttons may stand now, and what those places need to know of them: what back leads to, and that there is a way on. */
@@ -189,7 +188,6 @@ const usePlaces = create<{ all: Record<string, Place>; title: string; ahead: boo
  * `onBack`: on an open photo or file, which has more to do on one step back. `gone`: nothing is to be over it now. `off`: room, but not for now.
  */
 export function StepsPlace({ level, card = false, gone = false, off = false, onBack, className }: { level: number; card?: boolean; gone?: boolean; off?: boolean; onBack?: () => void; className?: string }) {
-  const { compact } = useApp()
   const box = useRef<HTMLSpanElement>(null), id = useId(), back = useRef(onBack)
   const title = usePlaces((p) => p.title), ahead = usePlaces((p) => p.ahead)
   useLayoutEffect(() => {
@@ -202,12 +200,11 @@ export function StepsPlace({ level, card = false, gone = false, off = false, onB
     const measure = () => {
       const css = getComputedStyle(bar), gap = parseFloat(css.columnGap) || 0
       const rest = bar.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - others.reduce((sum, x) => sum + gap + wants(x), 0)
-      const button = el.offsetHeight, tight = rest < 2 * button + 8, two = ahead || (!compact && !tight)
-      const free = rest - BESIDE_LABEL - (two ? button + 8 : 0), whole = Math.ceil(textWidth(title, `500 16px ${FONT_FAMILY}`)) + 1
+      const free = rest - BESIDE_LABEL - (ahead ? el.offsetHeight + 8 : 0), whole = Math.ceil(textWidth(title, `500 16px ${FONT_FAMILY}`)) + 1
       const room = title && free >= Math.min(whole, LABEL_LEAST) ? Math.floor(Math.min(whole, free, LABEL_MOST)) : 0
       const { all } = usePlaces.getState(), was = all[id]
-      if (was && was.level === level && was.card === card && was.gone === gone && was.room === room && was.tight === tight && !!was.back === own) return
-      usePlaces.setState({ all: { ...all, [id]: { level, card, gone, room, tight, back: own ? () => back.current?.() : undefined } } })
+      if (was && was.level === level && was.card === card && was.gone === gone && was.room === room && !!was.back === own) return
+      usePlaces.setState({ all: { ...all, [id]: { level, card, gone, room, back: own ? () => back.current?.() : undefined } } })
     }
     const watch = new ResizeObserver(measure)
     for (const x of [bar, ...others]) watch.observe(x)
@@ -240,6 +237,7 @@ function stepTitle(doc: Y.Doc, s: Step): string {
 /**
  * Back and forward, one pair for everything that is seen, with one list of all steps. Like the search it
  * floats over everything (lib/topLayer.tsx), always at the top left; whatever is there leaves room for it (StepsPlace).
+ * Back is pale when there is nowhere to go, forward is only there when there is.
  * Phone: a dialog fills the screen and has its own way out at that spot, so they are away meanwhile.
  */
 export function StepsBar() {
@@ -256,7 +254,7 @@ export function StepsBar() {
   // a page without a way to it (kept from an older version): back to its view
   const under = !past.length && (here.photo || (page && compact)) ? [entry({ ...here, panel: [], photo: '', page: here.photo ? page : null })] : []
   const back = [...(albums ? [entry(albums)] : []), ...past.map(entry).reverse(), ...under], ahead = future.map(entry)
-  const title = back[0]?.title ?? '', more = ahead.length > 0, two = more || (!compact && !place?.tight)
+  const title = back[0]?.title ?? '', more = ahead.length > 0
   useLayoutEffect(() => usePlaces.setState({ title, ahead: more }), [title, more])
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -284,8 +282,8 @@ export function StepsBar() {
       )}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      {(back.length > 0 || two) && <StepButton dir="back" entries={back} onGo={(n) => going(() => (n > 1 ? goBack(past.length - n + (albums ? 1 : 0)) : place?.back ? place.back() : goBack()))} room={place?.room} />}
-      {two && <StepButton dir="forward" entries={ahead} onGo={(n) => going(() => goForward(n - 1))} />}
+      <StepButton dir="back" entries={back} onGo={(n) => going(() => (n > 1 ? goBack(past.length - n + (albums ? 1 : 0)) : place?.back ? place.back() : goBack()))} room={place?.room} />
+      {more && <StepButton dir="forward" entries={ahead} onGo={(n) => going(() => goForward(n - 1))} />}
     </div>
   )
 }

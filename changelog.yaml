@@ -78,6 +78,42 @@
         fr-FR: "On peut aussi trier par nom de famille."
         it-IT: "Si può ordinare anche per cognome."
 
+- version: 2.28.2
+  summary:
+    de-DE: "Vor ist nur noch zu sehen, wenn es vorwärts geht, und Zurück ist blass, wenn es nicht weiter zurück geht."
+    en-GB: "Forward is now only shown when you can go forward, and Back is pale when you cannot go back."
+    cs-CZ: "Vpřed je teď vidět, jen když je kam jít vpřed, a Zpět je bledé, když už není kam zpět."
+    es-ES: "Adelante ahora solo se ve cuando se puede avanzar, y Atrás está pálido cuando no se puede volver."
+    fr-FR: "Avancer n’est plus visible que si on peut avancer, et Retour est pâle quand on ne peut plus revenir."
+    it-IT: "Avanti ora si vede solo quando si può andare avanti, e Indietro è sbiadito quando non si può tornare."
+  changes:
+    - area: general
+      text:
+        de-DE: "Bleibt Vor weg, ist mehr Platz für den Namen, wohin Zurück führt."
+        en-GB: "While Forward is away, there is more room for the name of where Back leads."
+        cs-CZ: "Když Vpřed není vidět, je víc místa pro název, kam vede Zpět."
+        es-ES: "Mientras Adelante no está, hay más sitio para el nombre de adónde lleva Atrás."
+        fr-FR: "Quand Avancer n’est pas là, il y a plus de place pour le nom de l’endroit où mène Retour."
+        it-IT: "Quando Avanti non c’è, c’è più spazio per il nome di dove porta Indietro."
+
+- version: 2.28.1
+  summary:
+    de-DE: "Was beim langen Drücken am alten Platz zurückbleibt, ist jetzt blasser."
+    en-GB: "What stays in its old place during a long press is now paler."
+    cs-CZ: "To, co při dlouhém podržení zůstane na původním místě, je teď bledší."
+    es-ES: "Lo que queda en su sitio al mantener pulsado ahora es más pálido."
+    fr-FR: "Ce qui reste à l’ancien endroit lors d’un appui long est maintenant plus pâle."
+    it-IT: "Ciò che resta al vecchio posto durante la pressione prolungata ora è più sbiadito."
+  changes:
+    - area: general
+      text:
+        de-DE: "Halb so kräftige Farben, halb durchsichtig und etwas unschärfer."
+        en-GB: "Half the colour, half see-through and a little more blurred."
+        cs-CZ: "Poloviční barvy, napůl průhledné a trochu víc rozmazané."
+        es-ES: "La mitad de color, medio transparente y algo más borroso."
+        fr-FR: "Deux fois moins de couleur, à moitié transparent et un peu plus flou."
+        it-IT: "Metà colore, mezzo trasparente e un po’ più sfocato."
+
 - version: 2.28.0
   summary:
     de-DE: "Zurück und Vor gelten jetzt für alles, was zu sehen ist, und stehen immer oben links."

@@ -11,6 +11,7 @@ Oben links stehen zwei Knöpfe für alles, was gerade zu sehen ist: die [Ansicht
 
 - Ein Klick geht einen Schritt zurück oder vor. Ist genug Platz, steht neben dem Pfeil, wohin
 - Lange drücken oder ein Rechtsklick zeigt alle Schritte, die letzten zuerst. Ein Klick darauf springt dorthin
+- Geht es nicht weiter zurück, ist Zurück blass. Vor ist nur da, wenn es etwas gibt, wohin
 
 ## Gut zu wissen
 
