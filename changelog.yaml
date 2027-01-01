@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.34.0
+- version: 2.35.0
   summary:
     de-DE: "Fakten haben jetzt dieselbe Ansicht wie Adressbuch, Dateien, Notizen und Rezepte. Notizen beginnen als Liste."
     en-GB: "Facts now have the same view as address book, files, notes and recipes. Notes begin as a list."
@@ -43,6 +43,32 @@
         es-ES: "Las notas muestran en la lista sus primeras palabras."
         fr-FR: "Les notes montrent leurs premiers mots dans la liste."
         it-IT: "Le note mostrano nell’elenco le loro prime parole."
+
+- version: 2.34.0
+  summary:
+    de-DE: "Am Handy gehst du jetzt mit einem Wisch vom linken Rand zurück und vom rechten Rand vor."
+    en-GB: "On a phone, a swipe from the left edge now goes back and one from the right edge goes forward."
+    cs-CZ: "Na telefonu se teď tahem od levého okraje vrátíš zpět a od pravého jdeš vpřed."
+    es-ES: "En el móvil, deslizar desde el borde izquierdo ahora vuelve atrás y desde el derecho avanza."
+    fr-FR: "Sur téléphone, un balayage depuis le bord gauche revient en arrière et depuis le bord droit va en avant."
+    it-IT: "Sul telefono ora scorri dal bordo sinistro per tornare indietro e dal destro per andare avanti."
+  changes:
+    - area: general
+      text:
+        de-DE: "Alles folgt dabei deinem Finger: Seiten schieben sich zur Seite, das Sheet geht nach unten, Fotos werden klein. Lässt du zu früh los, bleibt alles, wie es war."
+        en-GB: "Everything follows your finger: pages slide aside, the sheet goes down, photos get small. Let go too early and everything stays as it was."
+        cs-CZ: "Všechno přitom sleduje tvůj prst: stránky se odsunou, panel sjede dolů, fotky se zmenší. Když pustíš moc brzy, zůstane všechno, jak bylo."
+        es-ES: "Todo sigue a tu dedo: las páginas se apartan, el panel baja, las fotos se hacen pequeñas. Si sueltas demasiado pronto, todo queda como estaba."
+        fr-FR: "Tout suit ton doigt : les pages glissent sur le côté, le panneau descend, les photos rapetissent. Si tu lâches trop tôt, tout reste comme avant."
+        it-IT: "Tutto segue il dito: le pagine scivolano di lato, il pannello scende, le foto si rimpiccioliscono. Se lasci troppo presto, resta tutto com’era."
+    - area: general
+      text:
+        de-DE: "Nur der Rand zählt. Weiter innen wischst du wie bisher durch Fotos und Rezepte."
+        en-GB: "Only the edge counts. Further in you swipe through photos and recipes as before."
+        cs-CZ: "Počítá se jen okraj. Dál od něj listuješ fotkami a recepty jako dřív."
+        es-ES: "Solo cuenta el borde. Más adentro pasas fotos y recetas como hasta ahora."
+        fr-FR: "Seul le bord compte. Plus à l’intérieur, tu fais défiler photos et recettes comme avant."
+        it-IT: "Conta solo il bordo. Più all’interno scorri foto e ricette come prima."
 
 - version: 2.33.1
   summary:

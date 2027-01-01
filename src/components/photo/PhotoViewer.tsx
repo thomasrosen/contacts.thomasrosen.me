@@ -16,6 +16,7 @@ import { openFaces } from '@/model/faces'
 import { dropSpot, isUnnamed } from '@/model/unnamed'
 import { useSelection, useUi } from '@/state/ui'
 import { DocumentPage } from '../doc/DocumentPage'
+import { photoPulled } from '../edgeSwipe'
 import { StepsPlace } from '../SheetNav'
 import { Notice } from '../Notice'
 import { holdMenu, noCallout, personMenuBusy, pointOf } from '../PersonActions'
@@ -361,6 +362,24 @@ function Viewer({ id }: { id: string }) {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => photoGestures({ stage, root, scroller, live, room, pose, up, lifting, dragged, stop, apply, settle, lift, way, inside, maxZoom, stretch, pinched, zoomTo, setZoomed, setBare, setRising }), [])
+
+  // a finger from the edge pulls it away as one that pulls it down does
+  useEffect(() => {
+    let from = REST
+    return photoPulled({
+      ready: () => !live.current.open && !leaving.current && !useMarks.getState().edit,
+      start: () => {
+        stop()
+        from = { ...pose.current }
+      },
+      move: (part, dx, dy) => {
+        Object.assign(pose.current, { x: from.x + dx, y: from.y + dy, s: from.s * (1 - part * 0.4), gone: part })
+        apply()
+      },
+      end: (away) => (away ? void live.current.close() : settle(from)),
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const tap = (e: React.MouseEvent) => {
     if (personMenuBusy() || e.timeStamp - dragged.current < 60) return

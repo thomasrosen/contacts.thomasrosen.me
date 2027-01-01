@@ -1,6 +1,6 @@
 ---
 about: Zurück und Vor: ein Weg durch die ganze App, alle Schritte ansehen und dorthin springen.
-words: zurück, vor, Verlauf, Schritt, Schritte, zuletzt, geschlossen, wieder öffnen, lange drücken, Rechtsklick
+words: zurück, vor, Verlauf, Schritt, Schritte, zuletzt, geschlossen, wieder öffnen, lange drücken, Rechtsklick, wischen, Rand, Geste
 see: views, documents, search
 ---
 # Zurück und Vor
@@ -10,12 +10,14 @@ Oben links stehen zwei Knöpfe für alles, was gerade zu sehen ist: die [Ansicht
 ## So geht es
 
 - Ein Klick geht einen Schritt zurück oder vor. Ist genug Platz, steht neben dem Pfeil, wohin
+- Am Handy geht es auch mit einem Wisch: vom linken Rand zurück, vom rechten vor. Was sich bewegt, folgt deinem Finger. Lässt du zu früh los, bleibt alles, wie es war
 - Lange drücken oder ein Rechtsklick zeigt alle Schritte, die letzten zuerst. Ein Klick darauf springt dorthin
 - Geht es nicht weiter zurück, ist Zurück blass. Vor ist nur da, wenn es etwas gibt, wohin
 
 ## Gut zu wissen
 
 - Ein Schritt ist, was etwas anderes zeigt: eine andere Ansicht, eine Seite, eine Person daneben, ein Foto, ein Album
+- Ein Wisch weiter innen bedeutet, was dort ist: das nächste Foto, die nächste Karte eines Rezepts, ein Stück auf der Landkarte
 - Schließt du, was daneben offen ist, öffnet Vor es wieder
 - Nach dem Neuladen ist der Weg noch da. Jedes Gerät hat seinen eigenen
 

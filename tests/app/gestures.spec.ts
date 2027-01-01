@@ -1,5 +1,8 @@
-import type { Page } from '@playwright/test'
-import { expect, newFamily, openApp, test } from './app'
+import type { Locator, Page } from '@playwright/test'
+import type { Selection } from '@/context'
+import { EMPTY_FILTER } from '@/model/filter'
+import type { Step, UiState } from '@/state/ui'
+import { expect, newFamily, openApp, ready, test } from './app'
 
 type At = { x: number; y: number }
 
@@ -189,4 +192,79 @@ test('Handy: Die Seite rastet ganz oben, knapp halb und beim Titel ein, und ganz
   await stands(low)
   await swipe(await title(), 60, 60)
   await expect(sheet).toHaveCount(0)
+})
+
+/** src/components/edgeSwipe.ts: what a step does follows the finger. */
+test.describe('Handy: Wischen vom Rand', () => {
+  test.skip(({ isMobile }) => !isMobile)
+  const person = (id: string): Selection => ({ kind: 'things', ids: [id] })
+  async function open(page: Page, who: string, name: string, ui: Partial<UiState>, past: Partial<Step>[]) {
+    const filter = { ...EMPTY_FILTER, tokens: [{ k: 'text' as const, id: name }] }
+    const step: Step = { view: 'contacts', page: null, panel: [], photoPage: 'all', photoScroll: 0, calendar: { mode: 'month', day: '', span: 'year' }, filter, narrowed: false }
+    await openApp(page, who, { ui: { photoPage: 'all', filter, ...ui, past: past.map((p) => ({ ...step, ...p })) } })
+    await ready(page)
+    const cdp = await page.context().newCDPSession(page), w = page.viewportSize()!.width
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at: number, x?: number) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: at, touchPoints: x === undefined ? [] : [{ x, y: 420 }] })
+    /** Slowly from one x to another, where it rests; what it gives lifts the finger. */
+    const pull = async (from: number, to: number) => {
+      const start = Date.now() / 1000
+      await send('touchStart', start, from)
+      for (let i = 1; i <= 10; i++) await send('touchMove', start + i * 0.03, from + ((to - from) * i) / 10)
+      return () => send('touchEnd', start + 1)
+    }
+    const swipe = async (from: number, to: number) => (await pull(from, to))()
+    /** Nothing of it is left. */
+    const still = () => expect(page.locator('html[data-swipes], [data-copy], .swipe-shade')).toHaveCount(0)
+    return { pull, still, back: () => swipe(4, w - 40).then(still), on: () => swipe(w - 4, 40).then(still), swipe, w }
+  }
+  const box = (l: Locator) => l.evaluate((el) => ((r) => ({ x: Math.round(r.x), y: Math.round(r.y) }))(el.getBoundingClientRect()))
+
+  test('Eine Seite geht mit dem Finger, auf halbem Weg losgelassen bleibt sie, und vom rechten Rand kommt sie wieder', async ({ page }) => {
+    const { id, name } = await newFamily()
+    const { pull, still, back, on, swipe, w } = await open(page, id, name, { mainView: 'contacts', page: person(id) }, [{}])
+    const body = page.locator('[data-stage] > [data-frame^="page|"]'), row = page.locator(`[data-stage] [data-pick="${id}"]`).first()
+    await expect(body).toContainText(name)
+    const up = await pull(4, 134)
+    await expect.poll(async () => (await box(body)).x).toBeGreaterThan(90)
+    await expect(row).toBeVisible()
+    await up()
+    await still()
+    expect(await box(body)).toEqual({ x: 0, y: 0 })
+    // from further in it means what is there
+    await swipe(60, w - 20)
+    await expect(body).toHaveCount(1)
+    await back()
+    await expect(body).toHaveCount(0)
+    await expect(row).toBeVisible()
+    await on()
+    await expect(body).toContainText(name)
+    expect(await box(body)).toEqual({ x: 0, y: 0 })
+  })
+
+  test('Das Sheet geht nach unten und kommt wieder, eine andere Ansicht schiebt sich herein', async ({ page }) => {
+    const { id, name } = await newFamily()
+    const { pull, still, back, on } = await open(page, id, name, { mainView: 'graph', history: [person(id)] }, [{ view: 'contacts' }, { view: 'graph' }])
+    const sheet = page.locator('[data-page-sheet]'), list = page.locator(`[data-stage] [data-pick="${id}"]`).first()
+    await expect(sheet).toContainText(name)
+    await expect.poll(async () => (await box(sheet)).y).toBe(0)
+    const up = await pull(4, 134)
+    await expect.poll(async () => (await box(sheet)).y).toBeGreaterThan(120)
+    await up()
+    await still()
+    expect((await box(sheet)).y).toBe(0)
+    await back()
+    await expect(sheet).toHaveCount(0)
+    const half = await pull(4, 134)
+    await expect(page.locator('body > [data-copy]')).toHaveCount(1)
+    await expect(list).toBeVisible()
+    await half()
+    await still()
+    await expect(page.locator('[data-frame="view|graph"]')).toBeVisible()
+    await back()
+    await expect(list).toBeVisible()
+    await on()
+    await expect(page.locator('[data-frame="view|graph"]')).toBeVisible()
+    await on()
+    await expect(sheet).toContainText(name)
+  })
 })

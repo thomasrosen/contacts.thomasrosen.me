@@ -89,6 +89,7 @@ import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
 import { currentSelection, panesOf, selectionKey, useSelection, useUi, SHEET_HALF, type SheetSnap } from '@/state/ui'
 import { closeSheet, SheetHeader, StepsBar } from '@/components/SheetNav'
+import { edgeSwipe } from '@/components/edgeSwipe'
 import { TopLayer } from '@/lib/topLayer'
 import { SearchFade, TopFade, viewGround } from '@/components/TopFade'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
@@ -307,6 +308,7 @@ function EditorSheet() {
     >
       <DrawerContent
         ref={sheet}
+        data-page-sheet
         // --under-screen: how much of it is below the screen (what it is made of is not passed on to what is in it)
         // --sheet-t: what its header leaves free above it, so that it ends up where the buttons of every view are: at --safe-t + 0.5rem
         // --round: corners concentric with the round header buttons: their radius (22) + the gap around them (12). None when it fills the screen
@@ -530,6 +532,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const compact = useCompact()
+  useEffect(() => (compact ? edgeSwipe() : undefined), [compact])
   // where the app is (views, the sheet's way, chosen people, positions): its own store, kept on
   // this device (see state/ui.ts), apart from the address book
   const selection = useSelection()
@@ -807,11 +810,6 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
               } as React.CSSProperties
             }
           >
-            {compact && !page && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l) [&_button]:pointer-events-auto">
-                <AppHeader />
-              </div>
-            )}
             {!compact && <TopBar page={page} />}
             {note && <p className="absolute top-(--toolbar-top) left-1/2 z-15 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
             <PaneStage back={pageDir < 0} still={compact || !!openPhoto} layout={layout} style={{ '--card-l': cardAt === 'left' ? 26.75 : 0, '--card-r': cardAt === 'right' ? 26.75 : 0, '--card-ease': 'cubic-bezier(0.3, 0.75, 0.1, 1)', background: ground(page ? 'var(--muted)' : viewGround(mainView, calendar)) } as React.CSSProperties}>
@@ -831,6 +829,12 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
                   </Frame>
                 )
               })}
+              {/* under a page it is there as the view is, and seen with it while that is swiped away (edgeSwipe.ts) */}
+              {compact && (
+                <div data-role={page ? 'under' : undefined} inert={!!page} className={cn('pointer-events-none absolute inset-x-0 top-0 z-1 pt-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)', page ? 'invisible' : '[&_button]:pointer-events-auto')}>
+                  <AppHeader />
+                </div>
+              )}
               {shown && (
                 <Frame key="page" name={`page|${selectionKey(shown)}`} role="big" side={side}>
                   <PageView page={shown} />
