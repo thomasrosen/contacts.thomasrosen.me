@@ -1,10 +1,11 @@
 import { number, tr } from '../i18n'
 import type * as Y from 'yjs'
 import { eventOf, eventPeople, eventsAbove } from './events'
-import { isFamily, kinName, kinText } from './kinship'
+import { tieOf } from './closest'
+import { kinName, kinText } from './kinship'
 import { isDocument, type Media } from './media'
 import { stays, type Counts } from './mediaFar'
-import { categoryOf, collator, dateVal, displayName, getThing, isDeleted, kindOf, linkApprox, linkEnded, linksBetween, linksOf, liveThings, memoDoc, resolveWho, type Link } from './ops'
+import { collator, dateVal, displayName, getThing, isDeleted, kindOf, linkApprox, linksOf, liveThings, memoDoc, resolveWho, type Link } from './ops'
 import { periodRange } from './period'
 import { KIND } from './schema'
 
@@ -15,9 +16,6 @@ import { KIND } from './schema'
  */
 
 export type Together = { orgs: string[]; photos: number; events: number }
-/** One number for all of it: every organisation, photo and event counts the same. */
-export const togetherCount = (x: Together | undefined) => (x ? x.orgs.length + x.photos + x.events : 0)
-
 export const otherEnd = (l: Link, id: string) => (l.from === id ? l.to : l.from)
 
 /** Whether two connections can have held at the same time; unknown dates never rule it out. */
@@ -72,26 +70,21 @@ export function togetherWith(doc: Y.Doc, id: string, media: Media[], far?: Count
   return out
 }
 
-const FAMILY_TYPES = ['parent', 'child', 'sibling', 'relative']
-/** A couple now, then family, then everybody else. */
-function closeness(doc: Y.Doc, id: string, other: string) {
-  const links = linksBetween(doc, id, other).map((l) => ({ l, type: categoryOf(doc, l.category).type }))
-  if (links.some(({ l, type }) => type === 'couple' && !linkEnded(l))) return 0
-  return links.some(({ type }) => type && FAMILY_TYPES.includes(type)) || isFamily(doc, id, other) ? 1 : 2
-}
-
-/** Whom a person has most to do with first: couple, family, then by how much they have in common. The same much: 0. */
-export function byTogether(doc: Y.Doc, id: string, all: Map<string, Together>, others: string[]) {
-  const rank = new Map(others.map((x) => [x, { close: closeness(doc, id, x), n: togetherCount(all.get(x)) }]))
-  return (a: string, b: string) => rank.get(a)!.close - rank.get(b)!.close || rank.get(b)!.n - rank.get(a)!.n
+/**
+ * Whom a person has most to do with first: how close the two are (`tieOf`), and a little what matters to whoever looks
+ * (`mine`, matters.ts). The same much: 0.
+ */
+export function byTogether(doc: Y.Doc, id: string, all: Map<string, Together>, others: string[], mine: (id: string) => number = () => 0) {
+  const rank = new Map(others.map((x) => [x, 6 * tieOf(doc, id, x, all.get(x)) + mine(x) / 2]))
+  return (a: string, b: string) => rank.get(b)! - rank.get(a)!
 }
 
 /** People a person has something in common with but no connection to, those with the most first. */
-export function relevantPeople(doc: Y.Doc, id: string, media: Media[], far?: Counts): { id: string; together: Together }[] {
+export function relevantPeople(doc: Y.Doc, id: string, media: Media[], far?: Counts, mine?: (id: string) => number): { id: string; together: Together }[] {
   const all = togetherWith(doc, id, media, far)
   const connected = new Set(linksOf(doc, id).map((l) => otherEnd(l, id)))
   const ids = [...all.keys()].filter((x) => !connected.has(x))
-  const order = byTogether(doc, id, all, ids)
+  const order = byTogether(doc, id, all, ids, mine)
   const name = (x: string) => displayName(getThing(doc, x))
   return ids.sort((a, b) => order(a, b) || collator.compare(name(a), name(b))).map((x) => ({ id: x, together: all.get(x)! }))
 }

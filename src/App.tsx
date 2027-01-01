@@ -69,7 +69,7 @@ import { justArrived } from '@/model/newHere'
 import { retryAll } from '@/model/sending'
 import { loadTexts } from '@/model/mediaText'
 import { getRoots } from '@/model/schema'
-import { syncUsage } from '@/model/usage'
+import { syncUsage, textsCame } from '@/model/usage'
 import { getSync } from '@/model/sync'
 import { enter, exchangeOld, keepWays, lastMail, nowSignedIn, nowSignedOut, signedInSince } from '@/model/door'
 import { allowedChanged, mainServer, remember, signInTo, strip } from '@/model/servers'
@@ -364,7 +364,7 @@ function PhotoSync() {
       onMediaMessage(text)
     }
     provider.on('custom-message', hear)
-    void loadMedia().then(loadTexts)
+    void loadMedia().then(loadTexts).then(textsCame)
     void syncUsage()
     return () => provider.off('custom-message', hear)
   }, [provider])

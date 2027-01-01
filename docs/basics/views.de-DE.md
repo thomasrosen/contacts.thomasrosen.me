@@ -22,7 +22,7 @@ Auf dem Handy öffnet sich alles als [Seite](help:phone-pages) über der Ansicht
 - „Liste“ oder „Kacheln“: In der Liste hat alles eine Zeile, auf breiten Bildschirmen mit Art und Datum daneben
 - Unter „Darstellung“ wählst du auch, wie groß die Kacheln sind: vier Größen, am Handy stehen 4, 3, 2 oder 1 nebeneinander. Das Gerät merkt es sich
 - „Gruppieren nach“ legt fest, welche Überschriften das Adressbuch hat: zuerst ohne, sonst Art, Datum (je Monat) oder Kategorie. Was mehrere Kategorien hat, steht unter jeder. Farben von Fotos zählen nicht
-- „Sortieren nach“ geht nach Relevanz, Name, Nachname, Art, Datum, geändert oder hinzugefügt, auf- oder absteigend. Relevant ist, was du am meisten öffnest und änderst, bei Gleichstand, was heute am nächsten liegt. Nach Name sortiert springst du mit den Buchstaben rechts
+- „Sortieren nach“ geht nach Relevanz, Name, Nachname, Art, Datum, geändert oder hinzugefügt, auf- oder absteigend. Was oben steht, erklärt [Relevanz](help:relevance). Nach Name sortiert springst du mit den Buchstaben rechts
 - Beim Scrollen schwebt oben links, wo du gerade bist: der Buchstabe, der Monat mit Jahr oder die Art, je nachdem, wonach sortiert ist, und die Überschrift, wenn gruppiert ist. Nach Relevanz sortiert schwebt nur die Überschrift
 - Das Datum ist, wann ein Termin beginnt, ein Task fällig ist oder ein Foto aufgenommen wurde, bei allem anderen, wann es hinzukam
 - Ein Klick auf eine Überschrift klappt ein, was darunter steht

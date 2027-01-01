@@ -12,7 +12,7 @@ import type { TaskInfo } from './tasks'
 
 export const GRID_GROUPS = ['none', 'kind', 'date', 'label'] as const
 export type GridGroup = (typeof GRID_GROUPS)[number]
-/** `relevant`: what one opened and changed most,; the same much: what is closest to today. */
+/** `relevant`: what matters now (matters.ts); the same much: what is closest to today. */
 export const GRID_SORTS = ['relevant', 'name', 'familyName', 'kind', 'date', 'updated', 'created'] as const
 export type GridSort = { by: (typeof GRID_SORTS)[number]; desc: boolean }
 export const DEFAULT_SORT: GridSort = { by: 'relevant', desc: true }

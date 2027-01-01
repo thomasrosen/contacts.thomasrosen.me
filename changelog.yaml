@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.31.2
+- version: 2.32.1
   summary:
     de-DE: "Was du gerade siehst, lädt jetzt zuerst."
     en-GB: "What you are looking at now loads first."
@@ -43,6 +43,40 @@
         es-ES: "Si abres un lugar mientras se cargan muchos, ese es el siguiente."
         fr-FR: "Si tu ouvres un lieu pendant que beaucoup se chargent, il passe juste après."
         it-IT: "Se apri un luogo mentre se ne caricano molti, è il prossimo."
+
+- version: 2.32.0
+  summary:
+    de-DE: "Nach Relevanz sortiert steht jetzt oben, wen oder was du gerade am ehesten suchst."
+    en-GB: "Sorted by relevance, whom or what you most likely look for right now comes first."
+    cs-CZ: "Při řazení podle důležitosti je teď nahoře, koho nebo co právě nejspíš hledáš."
+    es-ES: "Al ordenar por relevancia aparece primero a quién o qué es más probable que busques ahora."
+    fr-FR: "Avec le tri par pertinence vient en premier qui ou ce que tu cherches sans doute en ce moment."
+    it-IT: "Ordinando per rilevanza viene prima chi o che cosa probabilmente cerchi in questo momento."
+  changes:
+    - area: general
+      text:
+        de-DE: "Es zählt, wen du bald triffst oder gerade getroffen hast, wer dir nahe ist und was du zuletzt geöffnet hast. Familie steht nicht mehr allein deshalb oben."
+        en-GB: "What counts is whom you meet soon or just met, who is close to you and what you opened last. Family no longer comes first just for being family."
+        cs-CZ: "Počítá se, koho brzy potkáš nebo jsi právě potkal/a, kdo je ti blízký a co jsi naposledy otevřel/a. Rodina už není nahoře jen proto, že je rodina."
+        es-ES: "Cuenta a quién verás pronto o acabas de ver, quién te es cercano y qué abriste por último. La familia ya no va primero solo por ser familia."
+        fr-FR: "Ce qui compte : qui tu vois bientôt ou viens de voir, qui t’est proche et ce que tu as ouvert en dernier. La famille n’est plus en haut du seul fait d’être la famille."
+        it-IT: "Conta chi incontri presto o hai appena incontrato, chi ti è vicino e che cosa hai aperto per ultimo. La famiglia non è più in alto solo perché è famiglia."
+    - area: general
+      text:
+        de-DE: "Das gilt überall gleich: im Adressbuch, bei Alben, Rezepten, Fakten, den Personen auf einer Seite und den Vorschlägen nach einem @."
+        en-GB: "It is the same everywhere: in the address book, for albums, recipes, facts, the people on a page and the suggestions after an @."
+        cs-CZ: "Platí to všude stejně: v adresáři, u alb, receptů, faktů, osob na stránce i v návrzích po @."
+        es-ES: "Es igual en todas partes: en la agenda, en álbumes, recetas, datos, las personas de una página y las sugerencias tras una @."
+        fr-FR: "C’est partout pareil : dans le carnet d’adresses, pour les albums, les recettes, les faits, les personnes d’une page et les suggestions après un @."
+        it-IT: "È uguale ovunque: nella rubrica, per album, ricette, fatti, le persone di una pagina e i suggerimenti dopo una @."
+    - area: general
+      text:
+        de-DE: "Auch Texte zählen mit: Wen eine Notiz nennt, die du gestern geöffnet hast, rückt etwas auf, ebenso Texte über jemanden, den du bald triffst."
+        en-GB: "Texts count too: whoever is mentioned in a note you opened yesterday moves up a little, and so do texts about somebody you meet soon."
+        cs-CZ: "Počítají se i texty: koho zmiňuje poznámka, kterou jsi včera otevřel/a, se trochu posune nahoru, stejně jako texty o někom, koho brzy potkáš."
+        es-ES: "Los textos también cuentan: sube un poco a quién menciona una nota que abriste ayer, igual que los textos sobre alguien a quien verás pronto."
+        fr-FR: "Les textes comptent aussi : qui est mentionné dans une note ouverte hier monte un peu, tout comme les textes sur quelqu’un que tu vois bientôt."
+        it-IT: "Contano anche i testi: sale un po’ chi è menzionato in una nota aperta ieri, così come i testi su qualcuno che vedi presto."
 
 - version: 2.31.1
   summary:

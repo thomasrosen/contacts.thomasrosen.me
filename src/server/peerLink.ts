@@ -341,7 +341,7 @@ export class Link {
       } else if (this.host.merge) {
         // counted here and not known there yet
         const waiting = this.outbox.of(this.row.id, 'usage').map((r) => JSON.parse(r.data as string) as { who: string; views: Record<string, number> })
-        const news = book.joinUsage(page.rows!.map(([thing, who, views, changes]) => [thing, who, views + waiting.reduce((n, b) => n + (b.who === who ? (b.views[thing] ?? 0) : 0), 0), changes]))
+        const news = book.joinUsage(page.rows!.map(([thing, who, views, changes, at]) => [thing, who, views + waiting.reduce((n, b) => n + (b.who === who ? (b.views[thing] ?? 0) : 0), 0), changes, at]))
         if (news.length) this.outbox.add('counts', crypto.randomUUID(), JSON.stringify(news), '', Date.now(), { but: this.row.id })
       } else book.takeUsage(page.rows!, this.outbox.of(this.row.id, 'usage').map((r) => JSON.parse(r.data as string) as { who: string; views: Record<string, number> }))
       // it may have said something newer meanwhile
