@@ -15,6 +15,6 @@ Mapa ukazuje všechno, o čem aplikace ví, kde to je: osoby, organizace, místa
 - Klepnutí z ní udělá velký špendlík, jehož hrot ukazuje přesné místo
 - Co se překrývá, stane se skupinou. Klepnutí přiblíží
 - Pravé kliknutí nebo dlouhý stisk > „Zobrazit vše“ ukáže vše v okolí, i jako filtr
-- Ve vyhledávacím poli vybereš, co chceš vidět
+- „Zobrazit“ s okem určuje, co je vidět, „Možnosti zobrazení“, zda je to mapa, nebo satelit
 
 Bledá čárkovaná místa jsou tam jen přibližně. „Přesunout“ určí přesný bod.

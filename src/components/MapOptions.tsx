@@ -12,8 +12,8 @@ import { Segmented } from './calendar/segmented'
 import { Mark } from './Mark'
 import { OptionGroup, PickBadge, ViewOptions } from './ViewOptions'
 
-/** What the big map shows, and on what ground. */
-export function MapOptions() {
+/** What the big map shows: a badge for each kind and for each category of organisations, to switch it on or off. */
+export function MapFilter() {
   const { doc } = useApp()
   useMediaVersion()
   const shown = useUi((s) => s.mapShow)
@@ -38,15 +38,13 @@ export function MapOptions() {
   ] as const
   return (
     <ViewOptions
+      show
       help="map"
       beside
-      changed={[...kinds.map(({ key }) => !shown[key]), orgs && categories.length > 0, shown.satellite]}
-      onReset={() => useUi.getState().set({ mapShow: DEFAULT_MAP_SHOW })}
+      changed={[...kinds.map(({ key }) => !shown[key]), orgs && categories.length > 0]}
+      onReset={() => set({ ...DEFAULT_MAP_SHOW, satellite: shown.satellite })}
     >
-      <OptionGroup title={tr('viewOptions.map-type')} help="map-move">
-        <Segmented label={tr('viewOptions.map-type')} value={shown.satellite ? 'satellite' : 'map'} options={[{ value: 'map', label: tr('common.map') }, { value: 'satellite', label: tr('mapOptions.satellite') }]} onChange={(v) => set({ satellite: v === 'satellite' })} />
-      </OptionGroup>
-      <OptionGroup title={tr('viewOptions.show')} badges>
+      <OptionGroup badges>
         {kinds.map(({ key, ...k }) => (
           <PickBadge key={key} {...k} on={shown[key]} onClick={() => set({ [key]: !shown[key], ...(key === 'orgs' && { categories: [] }) })} />
         ))}
@@ -58,6 +56,19 @@ export function MapOptions() {
           ))}
         </OptionGroup>
       )}
+    </ViewOptions>
+  )
+}
+
+/** How the big map shows it: on what ground. */
+export function MapOptions() {
+  const satellite = useUi((s) => s.mapShow.satellite)
+  const set = (on: boolean) => useUi.getState().set({ mapShow: { ...useUi.getState().mapShow, satellite: on } })
+  return (
+    <ViewOptions help="map-move" beside changed={[satellite]} onReset={() => set(DEFAULT_MAP_SHOW.satellite)}>
+      <OptionGroup title={tr('viewOptions.map-type')}>
+        <Segmented label={tr('viewOptions.map-type')} value={satellite ? 'satellite' : 'map'} options={[{ value: 'map', label: tr('common.map') }, { value: 'satellite', label: tr('mapOptions.satellite') }]} onChange={(v) => set(v === 'satellite')} />
+      </OptionGroup>
     </ViewOptions>
   )
 }

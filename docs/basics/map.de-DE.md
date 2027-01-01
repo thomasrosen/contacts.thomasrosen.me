@@ -15,6 +15,6 @@ Die Karte zeigt alles, wovon die App weiß, wo es ist: Personen, Organisationen,
 - Ein Tipp macht daraus eine große Nadel, deren Spitze die genaue Stelle zeigt
 - Was sich überlappt, wird eine Gruppe. Ein Tipp fährt heran
 - Rechtsklick oder langes Drücken > „Alle anzeigen“ zeigt alles in einem Umkreis, auch als Filter
-- Was zu sehen ist, wählst du im Suchfeld
+- „Anzeigen“ mit dem Auge sagt, was zu sehen ist, „Darstellung“, ob Karte oder Satellit
 
 Blasse, gestrichelte Orte stehen nur ungefähr da. „Verschieben“ setzt die genaue Stelle.

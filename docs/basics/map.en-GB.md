@@ -15,6 +15,6 @@ The map shows everything the app knows the location of: people, organisations, p
 - A tap makes it a large pin whose tip shows the exact spot
 - What overlaps becomes a group. A tap moves closer
 - Right-click or long-press > “Show All” shows everything within a radius, also as a filter
-- Choose what to see in the search field
+- “Show” with the eye says what is shown, “View Options” whether it is a map or satellite
 
 Pale, dashed places are only roughly there. “Move” sets the exact spot.

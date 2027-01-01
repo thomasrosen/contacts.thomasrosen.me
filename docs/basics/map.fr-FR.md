@@ -15,6 +15,6 @@ La carte montre tout ce dont l’app connaît l’emplacement : personnes, organ
 - Le toucher en fait une grande épingle dont la pointe montre l’endroit exact
 - Ce qui se superpose devient un groupe. Le toucher rapproche
 - Clic droit ou appui long > « Tout afficher » montre tout dans un rayon, aussi comme filtre
-- Dans le champ de recherche, tu choisis quoi voir
+- « Afficher » avec l’œil règle ce qui est visible, « Options d’affichage » : carte ou satellite
 
 Les lieux pâles en tirets sont à peu près là. « Déplacer » fixe l’endroit exact.

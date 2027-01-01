@@ -40,7 +40,7 @@ import { cn } from '@/lib/utils'
 import { Choosing } from './Choosing'
 import { PersonContextMenu, pointOf } from './PersonActions'
 import { followTiles, maplibregl } from './mapEngine'
-import { MapOptions } from './MapOptions'
+import { MapFilter, MapOptions } from './MapOptions'
 import { globeLight } from './globeLight'
 import { myLocation, type LocationState } from './myLocation'
 import { COLORS, followDark, mapStyle, placeData, setLook } from './mapStyle'
@@ -640,7 +640,7 @@ export default function WorldMap() {
           )
         )}
       </div>
-      <Controls options={<MapOptions />}>
+      <Controls options={<><MapFilter /><MapOptions /></>}>
         <Button variant="ghost" size="icon" className="rounded-none" title={tr('common.zoom-in')} onClick={() => zoomBy(1)}>
           <ZoomIn />
         </Button>

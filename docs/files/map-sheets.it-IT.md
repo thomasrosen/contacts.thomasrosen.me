@@ -23,4 +23,4 @@ Due segnaposti bastano se la foto è fatta di fronte. Quattro correggono una fot
 
 ## Sulla mappa grande
 
-Ognuna sta lì piegata. Un tocco la apre, sopra tutto o sotto i sentieri. Tutte le immagini di mappe si possono nascondere sotto “Opzioni di visualizzazione”.
+Ognuna sta lì piegata. Un tocco la apre, sopra tutto o sotto i sentieri. Tutte le immagini di mappe si possono nascondere sotto “Mostra”.
