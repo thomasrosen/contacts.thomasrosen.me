@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type * as Y from 'yjs'
 import { createEvent, createSubEvent, deleteEvent, endOf, eventOf, eventsOf, eventsOnDay, firstAndLastDay, isUpcoming, joinWhen, laterDays, liveEvents, mainEventOf, moveEvents, newestFirst, ownEvents, restoreEvent, searchEvents, splitWhen, subEvents, whenText } from '@/model/events'
 import { addLink, addProp, isDeleted, setDate, setDetail, setVal } from '@/model/ops'
+import { eventType } from '@/model/ownHolidays'
 import { specialDays, specialDaysOf } from '@/model/specialDays'
 import { relevantPeople } from '@/model/together'
 import { coupleCategory, date, membership, ME, newBook, org, person, thing } from './book'
@@ -22,6 +23,12 @@ function event(title: string, start: string, end = '') {
 const info = (id: string) => eventOf(id, thing(doc, id))
 
 describe('Termine', () => {
+  it('sind normale Termine, auch wenn früher „Reise“ dabeistand', () => {
+    const id = event('Party', '2026-01-01')
+    setVal(doc, ME, thing(doc, id), 'eventType', 'trip')
+    expect(eventType(thing(doc, id))).toBe('')
+  })
+
   it.each(['2015', '2015-12-05', '2015-12-05T22:00', 'T22:00', 'T22', 'TXX:30', '--12-05T22:00'])('„%s“ bleibt beim Lesen und Schreiben gleich', (s) => {
     const { date, time } = splitWhen(s)
     expect(joinWhen(date, time)).toBe(s)

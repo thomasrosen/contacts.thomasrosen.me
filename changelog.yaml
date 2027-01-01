@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.50.1
+  summary:
+    de-DE: "Den Typ „Reise“ gibt es bei Terminen nicht mehr. Reisen sind jetzt ganz normale Termine."
+    en-GB: "Events no longer have the type “Trip”. Trips are now just normal events."
+    cs-CZ: "Typ „Cesta“ už u událostí není. Cesty jsou teď úplně běžné události."
+    es-ES: "Los eventos ya no tienen el tipo “Viaje”. Los viajes son ahora eventos normales."
+    fr-FR: "Le type « Voyage » n’existe plus pour les événements. Les voyages sont maintenant des événements normaux."
+    it-IT: "Il tipo “Viaggio” non esiste più per gli eventi. I viaggi ora sono eventi normali."
+  changes:
+    - area: events
+      text:
+        de-DE: "Termine, die bisher „Reise“ waren, behalten alles und sind im Kalender blau statt orange."
+        en-GB: "Events that were a “Trip” keep everything and are blue instead of orange in the calendar."
+        cs-CZ: "Události, které byly „Cesta“, si vše ponechají a v kalendáři jsou modré místo oranžových."
+        es-ES: "Los eventos que eran “Viaje” lo conservan todo y en el calendario son azules en vez de naranjas."
+        fr-FR: "Les événements qui étaient un « Voyage » gardent tout et sont bleus au lieu d’orange dans le calendrier."
+        it-IT: "Gli eventi che erano un “Viaggio” mantengono tutto e nel calendario sono blu invece che arancioni."
+
 - version: 2.50.0
   summary:
     de-DE: "Die Seite eines Termins zeigt seine Subtermine jetzt als Programm. Läuft an mehreren Orten gleichzeitig etwas, sind sie in dieser Zeit nach Orten getrennt."
