@@ -48,6 +48,7 @@ import { mapCircle } from './mapCircle'
 import { goesOn, mapGestures } from './mapGestures'
 import { NEEDLE_HEIGHT } from './signDraw'
 import { mapThings, picksOfItem, picksOfSpot, type MapItem, type Spot } from './mapThings'
+import { standIns } from './lift'
 import { heldBy, useAllPicks } from './picks'
 import { showPhoto } from './photo/open'
 import { SheetActions, SheetPopup } from './SheetPopup'
@@ -561,6 +562,11 @@ export default function WorldMap() {
     e.preventDefault()
     togglePick(picks)
   }
+  // a sign the map draws itself is held as a picture of it (lift.ts)
+  useEffect(() => {
+    const el = containerRef.current!, box = () => el.getBoundingClientRect()
+    standIns(el.parentElement!, (x, y) => (placingRef.current ? undefined : thingsRef.current?.hold(x - box().left, y - box().top)))
+  }, [])
   const menuAt = (e: Event | undefined) => {
     const point = pointOf(e), el = point?.target
     if (!point || !el || placing) return null

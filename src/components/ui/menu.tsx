@@ -4,6 +4,7 @@ import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { cn } from 'cn'
 import { Check, ChevronRight, Minus } from '@/components/icons'
 import { GlassPane, glassMenu } from '@/components/glass/Glass'
+import { liftOver } from '@/components/lift'
 import { useCollisionPadding } from '@/lib/safeArea'
 import { useMenuHome } from '@/lib/topLayer'
 import { menuLabel, menuRow, menuSeparator } from './surface'
@@ -36,11 +37,12 @@ export function DropdownMenuContent({ align = 'start', alignOffset = 0, side = '
 
 export const ContextMenu = (props: ContextMenuPrimitive.Root.Props) => <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />
 export const ContextMenuTrigger = (props: ContextMenuPrimitive.Trigger.Props) => <ContextMenuPrimitive.Trigger data-slot="context-menu-trigger" {...props} />
+/** What was pressed stands beside it while it is open (lift.ts). */
 export function ContextMenuContent({ align = 'start', alignOffset = 4, side = 'right', sideOffset = 0, className, children, ...props }: MenuPrimitive.Popup.Props & Place) {
   return (
     <ContextMenuPrimitive.Portal container={useMenuHome()}>
       <ContextMenuPrimitive.Positioner collisionPadding={useCollisionPadding()} className="isolate z-50 outline-none" align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset}>
-        <MenuPrimitive.Popup data-slot="menu-content" className={box} {...props}>
+        <MenuPrimitive.Popup ref={liftOver} data-slot="menu-content" className={box} {...props}>
           <GlassPane className={cn(surface, className)}>{children}</GlassPane>
         </MenuPrimitive.Popup>
       </ContextMenuPrimitive.Positioner>

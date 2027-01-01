@@ -372,8 +372,9 @@ function signLayer(map: MLMap, onOpen: (key: string) => void) {
     lifted.marker.remove()
     lifted = null
   }
-  const lift = (key: string) => {
-    if (lifted?.key === key) return void lifted.grow.classList.add('is-on')
+  /** `grows`: as the mouse makes it; what is held only needs the picture. */
+  const lift = (key: string, grows = true) => {
+    if (lifted?.key === key) return void (grows && lifted.grow.classList.add('is-on'))
     drop()
     const s = shown.find((x) => x.key === key)
     if (!s) return
@@ -386,6 +387,7 @@ function signLayer(map: MLMap, onOpen: (key: string) => void) {
     el.appendChild(grow)
     lifted = { key, look: look(s), grow, marker: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(s.at).addTo(map) }
     map.setFeatureState({ source: LAYER, id: key }, { lifted: true })
+    if (!grows) return
     void grow.offsetWidth // it starts small
     grow.classList.add('is-on')
     grow.addEventListener('transitionend', () => lifted?.grow === grow && !grow.classList.contains('is-on') && drop())
@@ -451,6 +453,14 @@ function signLayer(map: MLMap, onOpen: (key: string) => void) {
       })
     },
     at,
+    /** The picture of the one at a point, in its place, while it is held (lift.ts). */
+    hold(x: number, y: number) {
+      const s = at(x, y)
+      if (!s) return
+      lift(s.key, false)
+      const el = lifted?.grow
+      return el && { el, done: () => lifted?.grow === el && drop() }
+    },
     /** The icons in a rectangle of the map (in px). */
     within: ([x0, y0]: [number, number], [x1, y1]: [number, number]) =>
       shown.filter((s) => {
@@ -774,6 +784,7 @@ export function mapThings(map: MLMap, doc: Y.Doc, on: Handlers) {
       later()
     },
     iconAt: icons.at,
+    hold: icons.hold,
     iconsIn: icons.within,
     /** something else is open or chosen */
     refresh: later,
