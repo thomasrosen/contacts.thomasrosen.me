@@ -1,6 +1,6 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { BarChart, BookUser, Building, CalendarDays, Check, ChefHat, ChevronDown, Ellipsis, Globe, Graph, GridView, Images, Lightbulb, MessageSquareText, PanelLeftClose, PanelLeftOpen, Plus, Search, StickyNote, Tree, Checklist } from '@/components/icons'
+import { BarChart, BookUser, Building, CalendarDays, Check, ChefHat, ChevronDown, Ellipsis, Globe, Graph, Images, Lightbulb, MessageSquareText, Plus, Search, StickyNote, Tree, Checklist } from '@/components/icons'
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp, type MainView, type Selection } from '@/context'
@@ -14,12 +14,10 @@ import { MenuHelp } from './Help'
 
 /**
  * In the order of the menu; neighbours of the same `part` stand together, under `group` if they have a name.
- * The first three show everything there is, each in its way: as a list with a page next to it, as a grid, as a graph.
- * `documents` is that grid: it began as the view of the files and kept its key, so that nobody loses where they were.
+ * The first two show everything there is: as a list or tiles, and as a graph.
  */
 export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Graph; part: string; group?: string }[] = [
   { key: 'contacts', title: tr('views.address-book'), icon: BookUser, part: 'all' },
-  { key: 'documents', title: tr('views.grid'), icon: GridView, part: 'all' },
   { key: 'graph', title: tr('common.graph'), icon: Graph, part: 'all' },
   { key: 'search', title: tr('views.search'), icon: Search, part: 'find' },
   { key: 'map', title: tr('common.map'), icon: Globe, part: 'find' },
@@ -132,24 +130,10 @@ export function AppHeader() {
   )
 }
 
-/** Desktop: the top of the list card, with how much is in it as its heading. */
-export function ListHeader({ title, action }: { title: string; /** buttons at the right of it */ action?: ReactNode }) {
-  const { setListOpen } = useApp()
-  return (
-    <div className="flex items-center justify-between gap-2 pl-1.5">
-      <h2 className="min-w-0 truncate text-2xl font-bold tracking-tight tabular-nums">{title}</h2>
-      <span className="ml-auto flex shrink-0 gap-2">{action}</span>
-      <GlassButton className={roundButton} title={tr('views.hide-sidebar')} onClick={() => setListOpen(false)}>
-        <PanelLeftClose className="size-5" />
-      </GlassButton>
-    </div>
-  )
-}
-
-/** The views that always stand side by side, in this order: first the three that show everything. */
-const FAVOURITES: MainView[] = ['contacts', 'documents', 'graph', 'map', 'photos', 'search']
+/** The views that always stand side by side, in this order: first the two that show everything. */
+const FAVOURITES: MainView[] = ['contacts', 'graph', 'map', 'photos', 'search']
 /** Without room for all of them, these go one after the other. */
-const LEAVE: MainView[] = ['photos', 'map', 'search', 'graph', 'documents']
+const LEAVE: MainView[] = ['photos', 'map', 'search', 'graph']
 /** Fewer than this many are no choice: then the button of the phone. */
 const LEAST_TABS = 3
 /** Room around the words of a tab, and what is there besides the tabs: the menu and the edges, in px. */
@@ -195,7 +179,7 @@ const PAGE_ROOM = 1180, STATS_ROOM = 1500
  * own buttons too: those begin at --row-l, and what has none leaves --row-h free if it would lie under it.
  */
 export function TopBar({ page }: { /** what is open over the view */ page: Selection | null }) {
-  const { listOpen, setListOpen, mainView } = useApp()
+  const { mainView } = useApp()
   const bar = useRef<HTMLDivElement>(null), right = useRef<HTMLDivElement>(null), row = useRef<HTMLDivElement>(null)
   const [room, setRoom] = useState(0)
   const needs = mainView === 'stats' && !page ? STATS_ROOM : PAGE_ROOM
@@ -232,12 +216,6 @@ export function TopBar({ page }: { /** what is open over the view */ page: Selec
       </div>
       <div className="absolute inset-x-0 top-15 flex items-start justify-between gap-2">
         <div ref={row} className="flex gap-2 [&>*]:pointer-events-auto">
-          {/* only the address book has the list */}
-          {mainView === 'contacts' && !listOpen && (
-            <GlassButton className="size-12" title={tr('views.show-contacts')} onClick={() => setListOpen(true)}>
-              <PanelLeftOpen className="size-5" />
-            </GlassButton>
-          )}
           {/* the photos have it in their own row */}
           {(mainView !== 'photos' || page) && <StepsButton />}
         </div>

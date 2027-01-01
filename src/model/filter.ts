@@ -42,9 +42,8 @@ export const inPile = (f: Filter, id: string): Filter => ({ ...f, tokens: [...f.
 export const pictureIn = (f: Filter) => f.tokens.find(isPictureToken)
 
 /** Order of the list: what one has most to do with, first name, last name, recently changed, recently added. */
-export type Sort = 'relevant' | 'name' | 'familyName' | 'updated' | 'created'
-export type Filter = { query: string; categories: string[]; coreOnly: boolean; showOrgs: boolean; sort: Sort; tokens: Token[] }
-export const EMPTY_FILTER: Filter = { query: '', categories: [], coreOnly: false, showOrgs: false, sort: 'name', tokens: [] }
+export type Filter = { query: string; categories: string[]; coreOnly: boolean; showOrgs: boolean; tokens: Token[] }
+export const EMPTY_FILTER: Filter = { query: '', categories: [], coreOnly: false, showOrgs: false, tokens: [] }
 export const filterActive = (f: Filter) => !!f.categories.length || f.coreOnly || !!f.tokens.length
 
 /** What a view can be narrowed down by, besides the search and what it has of its own. */
@@ -55,7 +54,6 @@ export const VIEW_FILTERS: Record<MainView, ViewFilter[]> = {
   // people and organisations have switches of their own there
   map: ['core', 'links'],
   photos: ['person', 'org', 'core', 'trash'],
-  documents: ['person', 'org', 'core', 'trash'],
   recipes: ['person', 'org', 'core'],
   notes: ['person', 'org', 'core', 'trash'],
   events: [],

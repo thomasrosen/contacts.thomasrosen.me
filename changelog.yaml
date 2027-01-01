@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.26.0
+  summary:
+    de-DE: "Adressbuch und Raster sind jetzt eine Ansicht: alles als Liste oder Kacheln, am Computer über den ganzen Bildschirm."
+    en-GB: "Address Book and Grid are now one view: everything as a list or tiles, on a computer across the whole screen."
+    cs-CZ: "Adresář a Mřížka jsou teď jedno zobrazení: vše jako seznam nebo dlaždice, na počítači přes celou obrazovku."
+    es-ES: "Agenda y Cuadrícula son ahora una sola vista: todo como lista o mosaicos, en el ordenador a pantalla completa."
+    fr-FR: "Le Carnet d’adresses et la Grille ne font plus qu’une vue : tout en liste ou en vignettes, sur tout l’écran de l’ordinateur."
+    it-IT: "Rubrica e Griglia ora sono una sola vista: tutto come elenco o riquadri, al computer a schermo intero."
+  changes:
+    - area: contacts
+      text:
+        de-DE: "Ein Klick auf eine Person öffnet sie klein daneben, die Liste bleibt stehen. Die zwei Pfeile oben machen sie groß."
+        en-GB: "A click on a person opens them small beside the list, which stays. The two arrows at the top make them large."
+        cs-CZ: "Kliknutí na osobu ji otevře malou vedle seznamu, který zůstane. Dvě šipky nahoře ji zvětší."
+        es-ES: "Un clic en una persona la abre en pequeño al lado y la lista se queda. Las dos flechas de arriba la ponen en grande."
+        fr-FR: "Un clic sur une personne l’ouvre en petit à côté, la liste reste. Les deux flèches en haut l’agrandissent."
+        it-IT: "Un clic su una persona la apre in piccolo accanto, l’elenco resta. Le due frecce in alto la ingrandiscono."
+    - area: contacts
+      text:
+        de-DE: "Deine eigene Karte, Hinweise auf Duplikate und die Sterne sind mit umgezogen, auch bei Kacheln."
+        en-GB: "Your own card, the note about duplicates and the stars have moved along, in tiles too."
+        cs-CZ: "Tvoje vizitka, upozornění na duplikáty a hvězdičky se přestěhovaly také, i u dlaždic."
+        es-ES: "Tu propia tarjeta, el aviso de duplicados y las estrellas también están, incluso en mosaicos."
+        fr-FR: "Ta propre fiche, l’avis de doublons et les étoiles ont suivi, aussi en vignettes."
+        it-IT: "La tua scheda, l’avviso sui duplicati e le stelle ci sono ancora, anche nei riquadri."
+    - area: contacts
+      text:
+        de-DE: "Sortieren geht auch nach Nachname."
+        en-GB: "You can also sort by last name."
+        cs-CZ: "Řadit jde i podle příjmení."
+        es-ES: "También se puede ordenar por apellido."
+        fr-FR: "On peut aussi trier par nom de famille."
+        it-IT: "Si può ordinare anche per cognome."
+
 - version: 2.25.1
   summary:
     de-DE: "Das Raster beginnt jetzt als Liste, Kacheln sind die zweite Wahl."

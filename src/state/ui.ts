@@ -70,7 +70,7 @@ export type CalendarPlace = { mode: CalendarMode; day: string; span: CalendarSpa
 const DRAWINGS: MainView[] = ['graph', 'map', 'tree', 'orgs']
 export const isDrawing = (v: MainView) => DRAWINGS.includes(v)
 /** Views that stay as they are while something is open: it stands in the panel next to them. The drawings, the grid of everything, and the tasks. */
-export const opensBeside = (v: MainView) => isDrawing(v) || v === 'documents' || v === 'tasks'
+export const opensBeside = (v: MainView) => isDrawing(v) || v === 'contacts' || v === 'tasks'
 /** What can be a page of its own; everything else is only edited in the panel. */
 export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'places', 'topic', 'task', 'orgCategory', 'adr', 'lang', 'help'].includes(s.kind))
 
@@ -97,8 +97,6 @@ type Persisted = {
   past: Step[]
   future: Step[]
   narrowed: boolean
-  /** desktop: the list of the address book is put away (from before 2.2 there can be other views in it, which have no list any more) */
-  lists: Partial<Record<MainView, boolean>>
   view: View
   filter: Filter
   /** desktop: the list next to the view has a search and filter of its own */
@@ -111,7 +109,6 @@ type Persisted = {
   mapCamera: MapCam | null
   graphCamera: GraphCam | null
   statsScroll: number
-  listScroll: number
   /** family tree: someone of the family that is shown (a person id, stays valid as the family grows) */
   treeAnchor: string
   /** family tree: also past couples, also dates */
@@ -300,9 +297,6 @@ function legacy(): Partial<Persisted> {
   return out
 }
 
-/** Desktop: only the address book has the list next to it, until it is put away there. */
-export const listShown = (u: Pick<Persisted, 'lists' | 'mainView'>) => u.mainView === 'contacts' && (u.lists.contacts ?? true)
-
 export const DEFAULT_MAP_SHOW: MapShow = { people: true, orgs: true, categories: [], photos: true, places: true, sheets: true, satellite: false }
 
 const defaults: Persisted = {
@@ -311,7 +305,6 @@ const defaults: Persisted = {
   past: [],
   future: [],
   narrowed: false,
-  lists: {},
   view: 'all',
   filter: EMPTY_FILTER,
   history: [],
@@ -321,7 +314,6 @@ const defaults: Persisted = {
   mapCamera: null,
   graphCamera: null,
   statsScroll: 0,
-  listScroll: 0,
   treeAnchor: '',
   treeOptions: DEFAULT_TREE_OPTIONS,
   treeCamera: null,
@@ -403,7 +395,7 @@ export function albumsBefore(s: Step, past: Step[]): Step | null {
   if (s.view !== 'photos' || s.page || s.photo || photoPageOf(s) === 'albums') return null
   const before = past[past.length - 1]
   if (s.photoPage === 'albums' ? s.narrowed || (before && narrowness(before) === narrowness(s)) : before) return null
-  return { ...s, photoPage: 'albums', photoScroll: 0, filter: { ...EMPTY_FILTER, sort: s.filter.sort, showOrgs: s.filter.showOrgs }, trash: false, narrowed: false }
+  return { ...s, photoPage: 'albums', photoScroll: 0, filter: { ...EMPTY_FILTER, showOrgs: s.filter.showOrgs }, trash: false, narrowed: false }
 }
 const sameCalendar = (a: CalendarPlace, b: CalendarPlace) => a.mode === b.mode && a.day === b.day && a.span === b.span
 const samePage = (a: Selection | null, b: Selection | null) => (a && selectionKey(a)) === (b && selectionKey(b))
@@ -436,7 +428,6 @@ export const useUi = create<UiState>()(
         if (to.page === undefined && !to.panel) {
           const one = [top, u.page].find((s) => s && s.kind !== 'places' && isPage(s))
           if (opensBeside(view)) next.panel = panel.length ? panel : one ? [one] : []
-          else if (view === 'contacts' && one?.kind === 'things') next.page = one
         }
         const same = !u.openPhoto && view === u.mainView && samePage(next.page, u.page) && next.photoPage === u.photoPage && sameCalendar(next.calendar, u.calendar) && !to.filter
         // staying where one is does not forget what that was narrowed down by
@@ -485,10 +476,12 @@ export const useUi = create<UiState>()(
       },
       open: (s, where) => {
         const u = get()
-        const big = isPage(s) && (where === 'page' || (!where && !opensBeside(u.mainView) && !u.openPhoto))
+        // a page that is big over the address book goes on in itself
+        const beside = opensBeside(u.mainView) && !(u.mainView === 'contacts' && u.page)
+        const big = isPage(s) && (where === 'page' || (!where && !beside && !u.openPhoto))
         if (!big) return u.navigate(s)
         if (u.page && samePage(u.page, s) && !u.openPhoto) return set({ page: s, history: [], ahead: [], editThing: '' })
-        u.go({ view: opensBeside(u.mainView) ? (s.kind === 'event' ? 'events' : 'contacts') : u.mainView, page: s })
+        u.go({ view: beside ? (s.kind === 'event' ? 'events' : 'contacts') : u.mainView, page: s })
       },
       prune: (ok) => {
         const u = get()
@@ -537,7 +530,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, gridAs, gridBy, gridSort, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, gridAs, gridBy, gridSort, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -545,7 +538,6 @@ export const useUi = create<UiState>()(
         past: past.map(lean),
         future: future.map(lean),
         narrowed,
-        lists,
         view,
         filter: withoutFiles(filter),
         history,
@@ -556,7 +548,6 @@ export const useUi = create<UiState>()(
         mapCamera,
         graphCamera,
         statsScroll,
-        listScroll,
         treeAnchor,
         treeOptions,
         treeCamera,
@@ -605,6 +596,10 @@ export const useUi = create<UiState>()(
         const s = { ...(saved as Partial<Persisted> | undefined) }
         // the timeline is gone: whoever had it open sees the events instead
         if ((s.mainView as string) === 'timeline') s.mainView = 'events'
+        // the grid was a view of its own, next to a list of contacts: now it is the address book
+        const merged = <T extends string>(view: T) => ((view as string) === 'documents' ? 'contacts' : view)
+        if (s.mainView) s.mainView = merged(s.mainView)
+        for (const way of ['past', 'future'] as const) if (s[way]) s[way] = s[way].map((x) => ({ ...x, view: merged(x.view) }))
         // from before there were pages: what was open is one now, and the phone's list is a view
         const old = s as { listOpen?: boolean }
         if (old.listOpen !== undefined) {
@@ -666,7 +661,7 @@ export const forgetScroll = (stack: string) => void inStacks.delete(stack)
  * (switching views, reload). Content that is still growing is waited for a few frames. `stack`: one that is
  * open in that view has its own, until the app is closed.
  */
-export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'listScroll' | 'docScroll' | 'recipeScroll' | 'noteScroll' | 'taskScroll', stack = '') {
+export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'docScroll' | 'recipeScroll' | 'noteScroll' | 'taskScroll', stack = '') {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return

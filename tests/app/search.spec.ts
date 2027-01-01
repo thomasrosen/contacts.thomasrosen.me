@@ -158,6 +158,6 @@ test('Suche und eigenes Bild liegen über allem, auch über einem offenen Fenste
   await expect(sync).toBeVisible()
   await layer.getByRole('button', { name: other.name }).last().click()
   await expect(sync).toHaveCount(0)
-  await expect(page.locator('[data-page]').getByText(other.name).first()).toBeVisible()
+  await expect(page.locator('[data-picks=panel]').getByText(other.name).first()).toBeVisible()
   await onTop()
 })

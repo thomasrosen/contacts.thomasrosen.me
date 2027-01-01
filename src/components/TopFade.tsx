@@ -30,14 +30,12 @@ export function viewGround(view: MainView, calendar: UiState['calendar']): strin
   switch (view) {
     case 'map':
       return 'transparent'
-    case 'contacts':
-      return 'var(--sidebar)'
     case 'facts':
     case 'topics':
     case 'tasks':
     case 'search':
       return 'var(--muted)'
-    case 'documents':
+    case 'contacts':
     case 'notes':
       return 'light-dark(var(--muted), var(--background))'
     case 'recipes':

@@ -25,7 +25,7 @@ export function useThingPhotos(id: string) {
   /** `as`: only in this identity */
   return (photo?: string, from?: HTMLElement, as?: string, all?: string[]) => {
     if (photo) return showPhoto(photo, { from, list: all ?? showing(doc, id, as).map((m) => m.id) })
-    const only: Filter = { ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs, tokens: [{ k: 'thing', id, ...(as === undefined ? { role: 'on' } : { as }) }] }
+    const only: Filter = { ...EMPTY_FILTER, showOrgs: filter.showOrgs, tokens: [{ k: 'thing', id, ...(as === undefined ? { role: 'on' } : { as }) }] }
     setView('all')
     useUi.getState().go({ view: 'photos', photoPage: 'all', filter: only })
   }

@@ -8,7 +8,7 @@ import type { YProp } from '@/model/schema'
 /*
  * What can be chosen says so on its element: `data-pick` with what it stands for (src/model/picks.ts), or `pickAll` for a stack.
  * Whoever carries `data-person-menu`, and a photo that is a button of its own, count by themselves. The parts of the window are
- * marked with `data-picks` (list, view, page, panel; file: what is open big), a drawing that is chosen in on its own with
+ * marked with `data-picks` (view, page, panel; file: what is open big), a drawing that is chosen in on its own with
  * `data-picks-own`, and where a drag already does something else with `data-no-pick`. Picking.tsx does the choosing.
  */
 
@@ -77,9 +77,9 @@ const boxOf = (el: Element): Box => {
   const r = el.getBoundingClientRect()
   return { l: Math.max(0, r.left), t: Math.max(0, r.top), r: Math.min(innerWidth, r.right), b: Math.min(innerHeight, r.bottom) }
 }
-/** What can be seen of an area: list and panel lie over the sides of the view. */
+/** What can be seen of an area: the panel lies over a side of the view. */
 export function seenOf(area: HTMLElement): Box {
-  const over = ['list', 'panel'].includes(area.dataset.picks!) ? [] : [...document.querySelectorAll<HTMLElement>('[data-picks=list],[data-picks=panel]')]
+  const over = area.dataset.picks === 'panel' ? [] : [...document.querySelectorAll<HTMLElement>('[data-picks=panel]')]
   return restOf(boxOf(area), over.filter((o) => !area.contains(o)).map(boxOf))
 }
 /** Where something is hit: somebody's picture in a row stands for the row. */

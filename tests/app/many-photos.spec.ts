@@ -62,7 +62,7 @@ test('Alte Fotos werden durch Suchen gefunden und verschwinden beim Löschen', a
   test.skip(project.name === 'phone', 'the same on a phone')
   const anna = await newPerson('Anna'), { word } = await oldPhotos(anna.id, 18, longAgo())
   await few(page)
-  await openApp(page, anna.id, { view: 'photos', ui: { photoPage: 'all', filter: { query: '', tokens: [{ k: 'text', id: word }], categories: [], coreOnly: false, showOrgs: true, sort: 'name' } as never } })
+  await openApp(page, anna.id, { view: 'photos', ui: { photoPage: 'all', filter: { query: '', tokens: [{ k: 'text', id: word }], categories: [], coreOnly: false, showOrgs: true } as never } })
   const tiles = page.locator('[data-photo-grid]').getByTitle(new RegExp(`^${word} \\d+$`))
   await expect(tiles).toHaveCount(18, { timeout: 15_000 })
   await page.evaluate(async (word) => {

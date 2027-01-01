@@ -16801,33 +16801,6 @@
       "fr-FR": "Ce jour-là",
       "it-IT": "In questo giorno"
     },
-    "list.contact": {
-      "de-DE": {
-        "one": "Kontakt",
-        "other": "Kontakte"
-      },
-      "en-GB": {
-        "one": "contact",
-        "other": "contacts"
-      },
-      "cs-CZ": {
-        "one": "kontakt",
-        "few": "kontakty",
-        "other": "kontaktů"
-      },
-      "es-ES": {
-        "one": "contacto",
-        "other": "contactos"
-      },
-      "fr-FR": {
-        "one": "contact",
-        "other": "contacts"
-      },
-      "it-IT": {
-        "one": "contatto",
-        "other": "contatti"
-      }
-    },
     "list.create-examples": {
       "de-DE": "Beispieldaten anlegen",
       "en-GB": "Create Example Data",
@@ -16860,13 +16833,32 @@
       "fr-FR": "Ma fiche",
       "it-IT": "La mia scheda"
     },
-    "list.trash-empty": {
-      "de-DE": "Der Papierkorb ist leer.",
-      "en-GB": "The trash is empty.",
-      "cs-CZ": "Koš je prázdný.",
-      "es-ES": "La papelera está vacía.",
-      "fr-FR": "La corbeille est vide.",
-      "it-IT": "Il cestino è vuoto."
+    "list.n": {
+      "de-DE": {
+        "one": "{n} Eintrag",
+        "other": "{n} Einträge"
+      },
+      "en-GB": {
+        "one": "{n} entry",
+        "other": "{n} entries"
+      },
+      "cs-CZ": {
+        "one": "{n} záznam",
+        "few": "{n} záznamy",
+        "other": "{n} záznamů"
+      },
+      "es-ES": {
+        "one": "{n} entrada",
+        "other": "{n} entradas"
+      },
+      "fr-FR": {
+        "one": "{n} entrée",
+        "other": "{n} entrées"
+      },
+      "it-IT": {
+        "one": "{n} voce",
+        "other": "{n} voci"
+      }
     },
     "listFind.mentioned": {
       "de-DE": "Erwähnt",
@@ -20851,30 +20843,6 @@
       "fr-FR": "Qui y est ou y est lié. « fait par » : qui l’a fait",
       "it-IT": "Chi c’è o c’entra. “fatto da”: chi l’ha creato"
     },
-    "search.last-added": {
-      "de-DE": "Zuletzt hinzugefügt",
-      "en-GB": "Last Added",
-      "cs-CZ": "Naposledy přidané",
-      "es-ES": "Añadidos recientemente",
-      "fr-FR": "Derniers ajouts",
-      "it-IT": "Aggiunti di recente"
-    },
-    "search.last-changed": {
-      "de-DE": "Zuletzt geändert",
-      "en-GB": "Last Changed",
-      "cs-CZ": "Naposledy změněné",
-      "es-ES": "Modificados recientemente",
-      "fr-FR": "Dernières modifications",
-      "it-IT": "Modificati di recente"
-    },
-    "search.list-by": {
-      "de-DE": "Sortieren",
-      "en-GB": "Sort",
-      "cs-CZ": "Řadit",
-      "es-ES": "Ordenar",
-      "fr-FR": "Trier",
-      "it-IT": "Ordina"
-    },
     "search.more-filters": {
       "de-DE": "Weitere Filter",
       "en-GB": "More Filters",
@@ -20930,14 +20898,6 @@
       "es-ES": "Borrar historial",
       "fr-FR": "Effacer l’historique",
       "it-IT": "Cancella cronologia"
-    },
-    "search.relevant": {
-      "de-DE": "Relevant für dich",
-      "en-GB": "Relevant to You",
-      "cs-CZ": "Důležité pro tebe",
-      "es-ES": "Relevante para ti",
-      "fr-FR": "Pertinent pour toi",
-      "it-IT": "Rilevante per te"
     },
     "search.search-in": {
       "de-DE": "In {view} suchen",
@@ -23920,14 +23880,6 @@
       "es-ES": "Documento",
       "fr-FR": "Document",
       "it-IT": "Documento"
-    },
-    "showcase.screen-documents": {
-      "de-DE": "Dokumente",
-      "en-GB": "Documents",
-      "cs-CZ": "Dokumenty",
-      "es-ES": "Documentos",
-      "fr-FR": "Documents",
-      "it-IT": "Documenti"
     },
     "showcase.screen-edit": {
       "de-DE": "Bearbeiten",
@@ -30198,22 +30150,6 @@
       "fr-FR": "Toutes les présentations",
       "it-IT": "Tutte le viste"
     },
-    "views.grid": {
-      "de-DE": "Raster",
-      "en-GB": "Grid",
-      "cs-CZ": "Mřížka",
-      "es-ES": "Cuadrícula",
-      "fr-FR": "Grille",
-      "it-IT": "Griglia"
-    },
-    "views.hide-sidebar": {
-      "de-DE": "Seitenleiste ausblenden",
-      "en-GB": "Hide Sidebar",
-      "cs-CZ": "Skrýt postranní panel",
-      "es-ES": "Ocultar barra lateral",
-      "fr-FR": "Masquer la barre latérale",
-      "it-IT": "Nascondi barra laterale"
-    },
     "views.recipes": {
       "de-DE": "Rezepte",
       "en-GB": "Recipes",
@@ -30229,14 +30165,6 @@
       "es-ES": "Búsqueda",
       "fr-FR": "Recherche",
       "it-IT": "Ricerca"
-    },
-    "views.show-contacts": {
-      "de-DE": "Kontakte einblenden",
-      "en-GB": "Show Contacts",
-      "cs-CZ": "Zobrazit kontakty",
-      "es-ES": "Mostrar contactos",
-      "fr-FR": "Afficher les contacts",
-      "it-IT": "Mostra contatti"
     },
     "views.switch": {
       "de-DE": "Ansicht wechseln",

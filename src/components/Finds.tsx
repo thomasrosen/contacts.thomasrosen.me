@@ -10,7 +10,8 @@ import { findHelp, helpOf } from '@/help'
 import { cn } from '@/lib/utils'
 import { docTitle } from '@/model/documents'
 import { eventOf, eventPlace, whenText } from '@/model/events'
-import { addToken, LOOSE, tokenLabel, type Filter, type MediaRole, type Sort, type Token } from '@/model/filter'
+import { DEFAULT_SORT, type GridSort } from '@/model/gridOrder'
+import { addToken, LOOSE, tokenLabel, type Filter, type MediaRole, type Token } from '@/model/filter'
 import { findInGuide } from '@/model/guide'
 import { useManyPhotos } from '@/model/mediaMany'
 import { hasAll, useMediaVersion, want } from '@/model/mediaStore'
@@ -54,16 +55,17 @@ import { PickBadge } from './ViewOptions'
 /** Whether there are photos or files in the view this search belongs to. */
 export function useShowsMedia() {
   const { mainView } = useApp()
-  return ['photos', 'documents', 'recipes', 'notes', 'map'].includes(mainView)
+  return ['photos', 'contacts', 'recipes', 'notes', 'map'].includes(mainView)
 }
 
 /** What a view is about: stands higher in the finds while it is open. */
-const HERE: Partial<Record<MainView, Group[]>> = { contacts: ['people', 'orgs'], graph: ['people', 'orgs'], tree: ['people'], orgs: ['orgs'], stats: ['people'], map: ['places'], photos: ['photos'], documents: ['documents'], recipes: ['documents'], notes: ['documents'], events: ['events', 'days'], tasks: ['tasks'], facts: ['facts'], topics: ['topics'] }
+const HERE: Partial<Record<MainView, Group[]>> = { contacts: ['people', 'orgs'], graph: ['people', 'orgs'], tree: ['people'], orgs: ['orgs'], stats: ['people'], map: ['places'], photos: ['photos'], recipes: ['documents'], notes: ['documents'], events: ['events', 'days'], tasks: ['tasks'], facts: ['facts'], topics: ['topics'] }
 /** The view that shows a kind. */
-const VIEW_OF: Record<SearchKind, MainView> = { person: 'contacts', org: 'contacts', place: 'map', event: 'events', task: 'tasks', birthday: 'events', anniversary: 'events', death: 'events', holiday: 'events', fact: 'facts', topic: 'topics', photo: 'photos', video: 'photos', audio: 'documents', pdf: 'documents', table: 'documents', text: 'documents', note: 'notes', document: 'documents' }
+const VIEW_OF: Record<SearchKind, MainView> = { person: 'contacts', org: 'contacts', place: 'map', event: 'events', task: 'tasks', birthday: 'events', anniversary: 'events', death: 'events', holiday: 'events', fact: 'facts', topic: 'topics', photo: 'photos', video: 'photos', audio: 'contacts', pdf: 'contacts', table: 'contacts', text: 'contacts', note: 'notes', document: 'contacts' }
 /** Where people and organisations are shown too. */
 const WITH_PEOPLE: MainView[] = ['contacts', 'graph', 'map', 'stats', 'tree', 'orgs']
-const SORT_OF: Record<string, Sort> = { name: 'name', last: 'familyName', changed: 'updated', added: 'created', relevant: 'relevant' }
+/** How the address book is sorted when that was asked for. */
+const SORT_OF: Record<string, GridSort> = { name: { by: 'name', desc: false }, last: { by: 'familyName', desc: false }, changed: { by: 'updated', desc: true }, added: { by: 'created', desc: true }, newest: { by: 'date', desc: true }, oldest: { by: 'date', desc: false }, relevant: DEFAULT_SORT }
 
 // ---------------------------------------------------------------- what was searched for last
 
@@ -87,7 +89,8 @@ export function useNarrow() {
     // the view shows nothing else anyway
     const same = kinds.length === 1 && (kinds[0] === 'fact' || kinds[0] === 'topic' || (kinds[0] === 'place' && view !== 'search'))
     const kept = same ? tokens.filter((t) => !(t.k === 'query' && t.id === `kind:${kinds[0]}`)) : tokens
-    const next: Filter = { ...kept.reduce(addToken, { ...filter, query: '' }), sort: (sort && SORT_OF[sort]) || filter.sort, coreOnly: filter.coreOnly || core }
+    const next: Filter = { ...kept.reduce(addToken, { ...filter, query: '' }), coreOnly: filter.coreOnly || core }
+    if (view === 'contacts' && sort && SORT_OF[sort]) useUi.getState().set({ gridSort: SORT_OF[sort] })
     if (view === mainView) return setFilter(next)
     const { go, calendar } = useUi.getState()
     go({ view, filter: next, ...(view === 'photos' ? { photoPage: 'all' as const } : view === 'events' ? { calendar: { ...calendar, mode: 'list' as const } } : {}) })

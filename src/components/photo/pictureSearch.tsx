@@ -20,7 +20,7 @@ export const useReading = create<{ busy: boolean; fault: string }>(() => ({ busy
 /** Shows them in the photos view; `filter`: what else is searched for. */
 const show = (picture: Token[], filter: Filter) => useUi.getState().go({ view: 'photos', photoPage: 'all', filter: withPicture({ ...filter, query: '' }, picture) })
 export function showLike(id: string, k: 'like' | 'stack') {
-  show(lookFor(id, k), { ...EMPTY_FILTER, sort: useUi.getState().filter.sort })
+  show(lookFor(id, k), EMPTY_FILTER)
 }
 /** Looks at a file, without adding it. */
 export async function searchWithFile(doc: Y.Doc, file: File, filter: Filter) {
