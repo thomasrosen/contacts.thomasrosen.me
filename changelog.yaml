@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.39.3
+  summary:
+    de-DE: "Auf dem iPhone reichen die Karte und alle Ansichten jetzt bis ganz nach oben, unter die Uhrzeit."
+    en-GB: "On the iPhone, the map and all views now reach all the way up, under the clock."
+    cs-CZ: "Na iPhonu teď mapa a všechna zobrazení sahají až úplně nahoru, pod hodiny."
+    es-ES: "En el iPhone, el mapa y todas las vistas llegan ahora hasta arriba del todo, bajo la hora."
+    fr-FR: "Sur l’iPhone, la carte et toutes les vues vont maintenant jusqu’en haut, sous l’heure."
+    it-IT: "Su iPhone la mappa e tutte le viste arrivano ora fino in cima, sotto l’ora."
+  changes:
+    - area: general
+      text:
+        de-DE: "In der App auf dem Home-Bildschirm gibt es den schwarzen Streifen oben nicht mehr, ab iOS 26."
+        en-GB: "In the app on the Home Screen, the black band at the top is gone, from iOS 26 on."
+        cs-CZ: "V aplikaci na ploše už nahoře není černý pruh, od iOS 26."
+        es-ES: "En la app de la pantalla de inicio ya no hay franja negra arriba, a partir de iOS 26."
+        fr-FR: "Dans l’app de l’écran d’accueil, la bande noire en haut a disparu, à partir d’iOS 26."
+        it-IT: "Nell’app sulla schermata Home non c’è più la fascia nera in alto, da iOS 26 in poi."
+
 - version: 2.39.2
   summary:
     de-DE: "Am Handy bleibt eine Seite offen, wenn du darauf ein Foto oder eine Datei öffnest."

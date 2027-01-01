@@ -477,6 +477,8 @@ if (typeof window !== 'undefined') window.addEventListener('pointerdown', (e) =>
 
 /** What a view on the small card has around it: its header above, nothing over it at the sides. */
 const MINI = { '--toolbar-top': '4.25rem', '--pane-l': '0px', '--pane-r': '0px', '--row-l': '0.75rem', '--row-h': '0px', '--edge-l': '0.75rem', '--edge-r': '0.75rem', '--ctl': '2.75rem' }
+/** Installed on a phone: the views go up under the status bar (index.css). */
+const UNDER_BAR = '(display-mode: standalone) and (pointer: coarse)'
 /** The map has none of its own. */
 const ground = (colour: string) => (colour === 'transparent' ? '#03050c' : colour)
 
@@ -619,22 +621,31 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     setUi({ orgAnchor: id })
     setMainView('orgs')
   }
-  // iOS paints the area under the status bar (and Safari its bars) in the page's colour: dark
-  // over the globe, so the map reaches the edge without a light band
+  /*
+   * The colour of the page itself. Safari and the browser's own bars take it: dark over the globe, so the map reaches
+   * the edge without a light band. Installed on a phone every view goes up under the status bar; there iOS lays a
+   * light veil of this colour over the top of the screen, so it is the colour of what stands there. Over the map it
+   * follows light and dark like the clock does, or that could not be read.
+   */
   const darkTop = mainView === 'map' && !page
   const dark = useDark()
+  const photoOnTop = useUi((u) => u.openPhoto), seen = photoOnTop ? mediaOf(photoOnTop) : undefined
+  // what is known about a photo is no sheet (EditorSheet)
+  const sheetOnTop = compact && sheetSnap === 'full' && selection.kind !== 'none' && (selection.kind !== 'photo' || (!!seen && isDocument(seen)))
+  const top = sheetOnTop ? 'var(--muted)' : photoOnTop ? 'light-dark(#fff, #000)' : page ? 'var(--muted)' : viewGround(mainView, calendar)
   useEffect(() => {
-    const color = darkTop ? '#03050c' : !dark ? '#ffffff' : '#0a0a0a'
-    document.documentElement.style.backgroundColor = darkTop || dark ? color : ''
-    document.body.style.backgroundColor = darkTop || dark ? color : ''
+    const el = document.documentElement
+    const color = !matchMedia(UNDER_BAR).matches ? (darkTop ? '#03050c' : dark ? '#0a0a0a' : '') : top === 'transparent' ? (dark ? '#03050c' : '#fff') : top
+    el.style.backgroundColor = color
+    document.body.style.backgroundColor = color
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
     if (!meta) {
       meta = document.createElement('meta')
       meta.name = 'theme-color'
       document.head.appendChild(meta)
     }
-    meta.content = color
-  }, [darkTop, dark])
+    meta.content = color ? getComputedStyle(el).backgroundColor : '#ffffff'
+  }, [darkTop, dark, top])
   const [categories, setCategories] = useState<{ open: boolean; about?: CategoryFor; id?: string }>({ open: false })
   // a short message from the settings menu (e.g. after an import) while the list is hidden
   const [note, setNote] = useState('')
