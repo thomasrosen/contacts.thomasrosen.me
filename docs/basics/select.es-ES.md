@@ -14,11 +14,11 @@ Se puede seleccionar casi todo: personas, organizaciones, lugares, eventos, hech
 | arrastrar sobre el fondo o un objeto | un rectángulo selecciona todo lo que hay dentro |
 | Comando o Ctrl y clic | ese se añade o se quita |
 | Comando o Ctrl y A | todo en la vista bajo el puntero, también lo que solo se ve al desplazarse |
-| Opción (Alt) y clic, o clic derecho | el menú, con “Seleccionar” y “Áreas” |
-| clic en el número azul de abajo | el mismo menú para todo lo seleccionado |
+| Opción (Alt) y clic, o clic derecho | el menú, con “Abrir”, “Seleccionar” y “Áreas” |
+| clic en el número azul de abajo | el mismo menú para todo lo seleccionado, con “Abrir” si solo hay una cosa |
 | Escape, un clic normal o el botón rojo junto al número | anula la selección |
 
-En el móvil: mantén pulsado y después “Seleccionar”.
+En el móvil: un toque abre, mantener pulsado muestra el menú con “Seleccionar”.
 
 En el mapa, Comando o Ctrl y clic en un grupo selecciona todo lo que contiene. Si solo hay alguien seleccionado, solo su imagen tiene borde azul. Si no está entre las tres visibles, el grupo no tiene borde.
 
