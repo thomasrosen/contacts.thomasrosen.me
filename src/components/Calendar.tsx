@@ -44,7 +44,7 @@ function useNow() {
 export function Calendar() {
   const { doc, user, select, filter } = useApp()
   const version = useDocVersion(doc, { throttleMs: 300 })
-  const place = useUi((u) => u.calendar), hidden = useUi((u) => u.eventsHidden), holidays = useUi((u) => u.holidays), page = useUi((u) => u.page)
+  const place = useUi((u) => u.calendar), hidden = useUi((u) => u.eventsHidden), holidays = useUi((u) => u.holidays), page = useUi((u) => u.page), panel = useUi((u) => u.history)
   const now = useNow(), today = dayOf(now), day = dayFrom(dayIn(place)), { mode } = place
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -114,18 +114,20 @@ export function Calendar() {
   /** An event that was begun here; without anything in it, it is given up once it is closed. */
   const [begun, setBegun] = useState('')
   useEffect(() => {
-    if (!begun || (page?.kind === 'event' && page.id === begun)) return
+    if (!begun || [page, ...panel].some((s) => s?.kind === 'event' && s.id === begun)) return
     if (isEmptyEvent(getThing(doc, begun))) softDeleteThing(doc, user, begun)
     setBegun('')
-  }, [begun, page, doc, user])
-  const create = useCallback(
-    (start: number, end: number) => {
-      const id = createEvent(doc, user, undefined, { start: isoMinutes(start), end: isoMinutes(end) })
+  }, [begun, page, panel, doc, user])
+  const begin = useCallback(
+    (start: string, end: string) => {
+      const id = createEvent(doc, user, undefined, { start, end })
       select({ kind: 'event', id })
       setBegun(id)
     },
     [doc, user, select],
   )
+  const create = useCallback((start: number, end: number) => begin(isoMinutes(start), isoMinutes(end)), [begin])
+  const createDay = useCallback((d: number) => begin(isoDay(d), ''), [begin])
   const addHoliday = () => {
     const id = createEvent(doc, user, undefined, { start: isoDay(day), end: '' }), t = getThing(doc, id)!
     setEventType(doc, user, t, 'holiday')
@@ -149,11 +151,12 @@ export function Calendar() {
       },
       // in a month a tap leads to the day, and there one draws where it is to be
       create: mode === 'month' ? undefined : create,
+      createDay,
       notes: items.notes(),
       openNotes: (m) => setFacts({ title: periodTitle(periodOf('month', isoDay(m))), ids: (items.notes().get(m) ?? []).map((n) => n.key) }),
       openDay: (d) => showRef.current('day', d),
     }),
-    [items, now, open, create, doc, user, mode],
+    [items, now, open, create, createDay, doc, user, mode],
   )
 
   const isGrid = mode === 'month' || mode === 'week' || mode === 'day'
