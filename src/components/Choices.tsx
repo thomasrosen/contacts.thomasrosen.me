@@ -1,9 +1,10 @@
 import { number, tr } from '@/i18n'
-import { ChevronLeft, ChevronRight, X } from '@/components/icons'
-import { useState, type MouseEvent, type ReactNode } from 'react'
+import { ChevronDown, X } from '@/components/icons'
+import type { MouseEvent, ReactNode } from 'react'
+import { MenuItem, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { cn } from '@/lib/utils'
 import { fold } from '@/model/text'
-import { PickBadge, pressRows } from './ViewOptions'
+import { PickBadge, PickButton, pressRows } from './ViewOptions'
 
 /*
  * What a search can be narrowed down to with a tap, in the small window at its field: for the search of a
@@ -33,10 +34,10 @@ export function likeTyped(entries: Entry[], typed: string, max = 6): Choice[] {
 }
 
 /** One line of the window, to be pressed anywhere. `data-find`: the arrow keys reach it too. */
-export function ChoiceLine({ icon, label, sub, extra, n, more, onClick }: { icon?: ReactNode; label: string; sub?: string; extra?: ReactNode; n?: number; /** it opens something */ more?: boolean; onClick: () => void }) {
+export function ChoiceLine({ icon, label, sub, extra, n, menu, onClick }: { icon?: ReactNode; label: string; sub?: string; extra?: ReactNode; n?: number; /** it opens a dropdown with this */ menu?: ReactNode; onClick?: () => void }) {
   return (
     <div data-find className="min-w-0">
-      <button type="button" className="flex min-h-10 w-full min-w-0 items-center gap-2.5 px-3 py-1 text-left text-sm pointer-coarse:min-h-11" onClick={onClick}>
+      <PickButton menu={menu} className="flex min-h-10 w-full min-w-0 items-center gap-2.5 px-3 py-1 text-left text-sm pointer-coarse:min-h-11" onClick={onClick}>
         {icon && <span className="flex w-5 shrink-0 justify-center leading-none text-muted-foreground [&_svg]:size-4.5">{icon}</span>}
         <span className="min-w-0 flex-1">
           <span className="block truncate">{label}</span>
@@ -44,8 +45,8 @@ export function ChoiceLine({ icon, label, sub, extra, n, more, onClick }: { icon
         </span>
         {extra}
         {n !== undefined && <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{number(n)}</span>}
-        {more && <ChevronRight className="size-4 shrink-0 text-muted-foreground" />}
-      </button>
+        {menu && <ChevronDown className="size-4 shrink-0 text-muted-foreground" />}
+      </PickButton>
     </div>
   )
 }
@@ -54,46 +55,54 @@ export function ChoiceLine({ icon, label, sub, extra, n, more, onClick }: { icon
 const keepFocus = (e: MouseEvent) => e.preventDefault()
 /** Below each other, never side by side. */
 export const ChoiceList = ({ children }: { children: ReactNode }) => <div className={cn(pressRows, 'px-2.5')} onMouseDown={keepFocus}>{children}</div>
-/** What is chosen with one tap, as badges. */
-export const ChoiceCloud = ({ list, onPicked }: { list: Choice[]; onPicked?: () => void }) => (
-  <div className="flex flex-wrap gap-1.5 px-2.5" onMouseDown={keepFocus}>
-    {list.map(({ key, onPick, ...c }) => <PickBadge key={key} {...c} onClick={() => (onPick(), onPicked?.())} />)}
-  </div>
-)
-/** What the window is about, as its heading; with `onBack` the way back to what it was opened from. */
-export const ChoiceTitle = ({ children, onBack }: { children: ReactNode; onBack?: () => void }) =>
-  onBack ? (
-    <button type="button" className="mx-1.5 flex h-9 items-center gap-1 self-start rounded-full pr-3.5 pl-1.5 text-base font-semibold hover:bg-foreground/[0.1]" title={tr('common.back')} onMouseDown={keepFocus} onClick={onBack}>
-      <ChevronLeft className="size-5 text-muted-foreground" />
-      {children}
-    </button>
-  ) : (
-    <h2 className="flex h-9 items-center px-4 text-base font-semibold">{children}</h2>
-  )
+/** What the window is about, as its heading. */
+export const ChoiceTitle = ({ children }: { children: ReactNode }) => <h2 className="flex h-9 items-center px-4 text-base font-semibold">{children}</h2>
+
+/** The same as lines of a dropdown; several of a kind open beside it. */
+export const ChoiceItems = ({ entries }: { entries: (Entry & { sub?: string })[] }) =>
+  entries.map((e) => {
+    const line = (
+      <>
+        <span className="flex w-5 shrink-0 justify-center leading-none text-muted-foreground">{e.icon}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate">{e.label}</span>
+          {e.sub && <span className="block truncate text-xs text-muted-foreground">{e.sub}</span>}
+        </span>
+      </>
+    )
+    return 'list' in e ? (
+      <MenuSub key={e.key}>
+        <MenuSubTrigger>{line}</MenuSubTrigger>
+        <MenuSubContent className="max-w-72 min-w-48">
+          <ChoiceItems entries={e.list} />
+        </MenuSubContent>
+      </MenuSub>
+    ) : (
+      <MenuItem key={e.key} onClick={e.onPick}>
+        {line}
+        {e.extra}
+        {e.n !== undefined && <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{number(e.n)}</span>}
+      </MenuItem>
+    )
+  })
 
 /**
  * The filters there are, under a heading that says so: first what is chosen with one tap, then what holds several,
- * which open in place of all of it. `before` and `after`: what else stands in the window while none is open.
+ * each with a dropdown. The window itself stays as it is. `after`: what else stands in it.
  */
-export function Choices({ entries, before, after, onBack }: { entries: Entry[]; before?: ReactNode; after?: ReactNode; onBack?: () => void }) {
-  const [open, setOpen] = useState('')
-  const group = entries.find((e): e is ChoiceGroup => e.key === open && 'list' in e)
-  if (group)
-    return (
-      <div className="grid gap-1 pt-1.5 pb-2.5">
-        <ChoiceTitle onBack={() => setOpen('')}>{group.label}</ChoiceTitle>
-        <ChoiceList>{group.list.map(({ key, onPick, ...c }) => <ChoiceLine key={key} {...c} onClick={() => (onPick(), setOpen(''))} />)}</ChoiceList>
-      </div>
-    )
+export function Choices({ entries, after }: { entries: Entry[]; after?: ReactNode }) {
   const single = entries.filter((e): e is Choice => 'onPick' in e), groups = entries.filter((e): e is ChoiceGroup => 'list' in e)
   return (
     <>
-      {(entries.length > 0 || before || onBack) && (
+      {entries.length > 0 && (
         <div className="grid gap-2 pt-1.5 pb-2.5">
-          <ChoiceTitle onBack={onBack}>{tr('search.filter')}</ChoiceTitle>
-          {before}
-          {single.length > 0 && <ChoiceCloud list={single} />}
-          {groups.length > 0 && <ChoiceList>{groups.map((g) => <ChoiceLine key={g.key} icon={g.icon} label={g.label} more onClick={() => setOpen(g.key)} />)}</ChoiceList>}
+          <ChoiceTitle>{tr('search.filter')}</ChoiceTitle>
+          {single.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 px-2.5" onMouseDown={keepFocus}>
+              {single.map(({ key, onPick, ...c }) => <PickBadge key={key} {...c} onClick={onPick} />)}
+            </div>
+          )}
+          {groups.length > 0 && <ChoiceList>{groups.map((g) => <ChoiceLine key={g.key} icon={g.icon} label={g.label} menu={<ChoiceItems entries={g.list} />} />)}</ChoiceList>}
         </div>
       )}
       {after}

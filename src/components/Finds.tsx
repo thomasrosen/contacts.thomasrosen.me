@@ -28,7 +28,7 @@ import { printQuery, type Query, type SearchKind } from '@/model/searchLanguage'
 import { sayQuery } from '@/model/searchSays'
 import { selectionOf, setLook, useUi, type Recent } from '@/state/ui'
 import { LinkMark } from './Mark'
-import { ChoiceList, ChoiceLine, Choices, ChoiceTitle, likeTyped, tagIn, type Choice, type Entry } from './Choices'
+import { ChoiceItems, ChoiceList, ChoiceLine, Choices, ChoiceTitle, likeTyped, tagIn, type Choice, type Entry } from './Choices'
 import { docSub, DocThumb } from './doc/DocThumb'
 import { openDocument } from './doc/Documents'
 import { goInGuide, readNow, useInGuide } from './doc/guidePages'
@@ -354,9 +354,6 @@ export function Finds({ onDone, onWrite }: { onDone: () => void; /** the field h
   const { text, found, ai } = useFound()
   const choices = useViewChoices(), tag = tagIn(filter.query), tags = tag ? likeTyped(choices, tag) : []
   const suggested = useSuggested(text, found, choices, onDone)
-  /** only filters are shown, although something is typed */
-  const [all, setAll] = useState(false)
-  if (all && !filter.query.trim()) setAll(false)
   const write = (query: string) => {
     setFilter({ ...filter, query })
     onWrite()
@@ -371,15 +368,6 @@ export function Finds({ onDone, onWrite }: { onDone: () => void; /** the field h
         </div>
       </Scrolls>
     )
-  if (found && all)
-    return (
-      <>
-        <Scrolls>
-          <Choices entries={choices} onBack={() => setAll(false)} before={suggested.length > 0 && <ChoiceList>{suggested.map(({ key, onPick, ...c }) => <ChoiceLine key={key} {...c} onClick={onPick} />)}</ChoiceList>} />
-        </Scrolls>
-        <HelpFoot id="search" />
-      </>
-    )
   if (found)
     return (
       <>
@@ -393,7 +381,7 @@ export function Finds({ onDone, onWrite }: { onDone: () => void; /** the field h
                   <PickBadge key={key} small icon={icon} label={label} onClick={onPick} />
                 ))}
               </div>
-              <PickBadge small icon={<ListFilter />} title={tr('search.more-filters')} label={compact ? tr('search.filter') : tr('search.more-filters')} onClick={() => setAll(true)} />
+              <PickBadge small icon={<ListFilter />} title={tr('search.more-filters')} label={compact ? tr('search.filter') : tr('search.more-filters')} menu={<ChoiceItems entries={[...suggested, ...choices]} />} />
             </div>
           )}
           <InGuide text={text} onDone={onDone} />
