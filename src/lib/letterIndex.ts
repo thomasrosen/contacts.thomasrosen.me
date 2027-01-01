@@ -2,6 +2,17 @@
  * The bar of letters at the right of a long list (LetterIndex.tsx), like the section index of iOS.
  */
 
+/** The letters names begin with that are in the order of the alphabet (or the other way round), and where each comes first. Accents do not count, all other signs are one; without a name there is none. */
+export function lettersOf(names: (string | undefined)[]): { letter: string; at: number }[] {
+  const seen = new Map<string, number>()
+  names.forEach((name, at) => {
+    if (!name) return
+    const c = name.trimStart().normalize('NFD').charAt(0).toUpperCase(), letter = /[A-Z]/.test(c) ? c : '#'
+    if (!seen.has(letter)) seen.set(letter, at)
+  })
+  return [...seen].map(([letter, at]) => ({ letter, at }))
+}
+
 /** The least a letter needs, in px. */
 export const MARK_H = 14
 

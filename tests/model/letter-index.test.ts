@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { letterAt, MARK_H, marksIn } from '../../src/lib/letterIndex'
+import { letterAt, lettersOf, MARK_H, marksIn } from '../../src/lib/letterIndex'
 
 test('Mit genug Platz steht jeder Buchstabe da und wird dort getroffen', () => {
   const marks = marksIn(27, 27 * MARK_H)
@@ -20,4 +20,8 @@ test('Über und unter der Leiste gilt der erste und der letzte, ohne Platz gibt 
   expect(letterAt(-3, 27, 27)).toBe(0)
   expect(letterAt(4, 27, 27)).toBe(26)
   expect(marksIn(27, 30)).toEqual([])
+})
+
+test('Jeder Buchstabe steht einmal da, wo er zuerst kommt; Akzente zählen nicht, ohne Namen gibt es keinen', () => {
+  expect(lettersOf(['@zoe', '3 Dinge', 'Ärzte', 'Apfel', 'ostern', 'Öl', 'Яблоко', undefined, ''])).toEqual([{ letter: '#', at: 0 }, { letter: 'A', at: 2 }, { letter: 'O', at: 4 }])
 })

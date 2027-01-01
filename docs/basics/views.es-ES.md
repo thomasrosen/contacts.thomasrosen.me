@@ -21,12 +21,12 @@ En el móvil todo se abre como página sobre la vista.
 - Casi todas las vistas tienen el botón “Visualización” con las dos capas: qué se ve, de qué tamaño y en qué orden. El número cuenta los cambios, “Restablecer” los anula
 - En la lista y en la Cuadrícula, el botón “Mostrar” con el ojo oculta cualquier tipo, también de archivo
 - “Mosaicos” o “Lista”: en la lista todo tiene una línea, en pantallas anchas con tipo y fecha al lado
-- En “Visualización” eliges el tamaño de los mosaicos de la Cuadrícula, con 4, 3, 2 o 1 por fila en el móvil. El dispositivo lo recuerda
+- En “Visualización” eliges el tamaño de los mosaicos, en el móvil 4, 3, 2 o 1 por fila. El dispositivo lo recuerda
 - “Agrupar por” decide qué títulos tiene la Cuadrícula: al principio ninguno, o tipo, fecha (por meses) o categoría. Lo que tiene varias categorías está en cada una. Los colores de las fotos no cuentan
-- “Ordenar por” ordena la Cuadrícula por relevancia, nombre, tipo, fecha, modificado o añadido, en ambos sentidos. Relevante es lo que más abres y cambias, luego lo más cercano a hoy
-- La fecha es cuándo empieza un evento, vence una tarea o se hizo una foto, y en todo lo demás cuándo se añadió
+- “Ordenar por” ordena la Cuadrícula por relevancia, nombre, tipo, fecha, modificado o añadido, en ambos sentidos. Relevante es lo que más abres y cambias, luego lo más cercano a hoy. Por nombre, las letras de la derecha saltan allí
+- La fecha es cuándo empieza un evento, vence una tarea o se hizo una foto, si no, cuándo se añadió
 - En la Cuadrícula, un clic en un título pliega lo que hay debajo
-- En la lista van primero los contactos y debajo todo lo demás
+- En la lista van primero los contactos
 - Las fotos y los archivos se abren siempre en grande, un hecho en una ventana pequeña
 - En el [Grafo](help:graph), todo salvo personas y organizaciones solo se ve al activarlo
 

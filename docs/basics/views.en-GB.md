@@ -19,12 +19,12 @@ On a phone everything opens as a page above the view.
 
 - The [search](help:search) narrows all three down alike. What is chosen stays when you change the view
 - Almost every view has the “View Options” button with the two layers: what is shown, how large and in what order. The number on it says how much is changed, “Reset” takes all of it back
-- In list and Grid the “Show” button with the eye hides any kind, single types of files too
+- In list and Grid the “Show” button with the eye hides any kind, also of files
 - “Tiles” or “List”: in the list everything has one line, on wide screens with type and date beside it
-- In “View Options” you also choose how large the tiles of the Grid are: four sizes, on a phone 4, 3, 2 or 1 stand side by side. The device remembers it
+- “View Options” also has the size of the tiles: on a phone 4, 3, 2 or 1 side by side. The device remembers it
 - “Group By” says which headings the Grid has: none at first, or type, date (by month) or label. What has several labels is under each of them. Colours of photos do not count
-- “Sort By” sorts the Grid by relevance, name, type, date, changed or added, both ways. Relevant is what you open and change most, then what is closest to today
-- The date is when an event begins, a task is due or a photo was taken, and for everything else when it was added
+- “Sort By” sorts the Grid by relevance, name, type, date, changed or added, both ways. Relevant is what you open and change most, then what is closest to today. By name, the letters on the right jump there
+- The date is when an event begins, a task is due or a photo was taken, otherwise when it was added
 - In the Grid a click on a heading folds what is below it
 - The list shows contacts first, everything else below
 - Photos and files always open large, a fact in a small window

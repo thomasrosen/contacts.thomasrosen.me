@@ -21,12 +21,12 @@ Sur le téléphone, tout s’ouvre comme une page au-dessus de la vue.
 - Presque chaque vue a le bouton « Options d’affichage » avec les deux calques : ce qui est visible, en quelle taille et dans quel ordre. Le chiffre compte les changements, « Réinitialiser » les annule
 - Dans la liste et la Grille, le bouton « Afficher » avec l’œil masque chaque type, même de fichier
 - Choisis « Vignettes » ou « Liste », avec une ligne pour tout, avec type et date si l’écran est large
-- « Options d’affichage » règle aussi la taille des vignettes de la Grille, avec 4, 3, 2 ou 1 côte à côte sur le téléphone. L’appareil s’en souvient
+- « Options d’affichage » règle aussi la taille des vignettes, 4, 3, 2 ou 1 côte à côte sur le téléphone. L’appareil s’en souvient
 - « Regrouper par » décide des titres de la Grille : aucun au départ, ou type, date (par mois) ou catégorie. Ce qui a plusieurs catégories figure sous chacune. Les couleurs ne comptent pas
-- « Trier par » trie la Grille par pertinence, nom, type, date, modification ou ajout, dans les deux sens. Est pertinent ce que tu ouvres et modifies le plus, puis le plus proche d’aujourd’hui
+- « Trier par » trie la Grille par pertinence, nom, type, date, modification ou ajout, dans les deux sens. Est pertinent ce que tu ouvres et modifies le plus, puis le plus proche d’aujourd’hui. Par nom, les lettres à droite y mènent
 - La date est celle du début d’un événement, de l’échéance d’une tâche ou de la prise d’une photo, sinon celle de l’ajout
 - Dans la Grille, un clic sur un titre replie ce qui est en dessous
-- Dans la liste, les contacts viennent d’abord, tout le reste en dessous
+- Dans la liste, les contacts viennent d’abord
 - Photos et fichiers s’ouvrent toujours en grand, un fait dans une petite fenêtre
 - Dans le [Graphe](help:graph), tout sauf les personnes et les organisations n’apparaît qu’une fois activé
 

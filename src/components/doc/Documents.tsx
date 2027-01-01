@@ -25,6 +25,7 @@ import { DEFAULT_SORT, GRID_GROUPS, GRID_SORTS, type GridGroup, type GridSort } 
 import { searchTexts, textNow } from '@/model/mediaText'
 import { forgetScroll, useKeptScroll, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
+import { LetterIndex } from '../LetterIndex'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
 import { ChoiceRow } from '../calendar/setting-row'
 import { Segmented } from '../calendar/segmented'
@@ -132,6 +133,29 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
   // there can be tens of thousands: only the rows to be seen are there
   const rows = useVirtualizer({ count: width ? lines.length : 0, getScrollElement: () => box.current, estimateSize: (i) => ('head' in lines[i] ? HEAD : high), overscan: 3 })
   useEffect(() => rows.measure(), [rows, high, lines])
+  /** Sorted by name: under which heading which letter begins, and in which row. */
+  const marks = useMemo(() => {
+    let row = 0
+    return shown.flatMap((part) => {
+      const first = row + (part.title ? 1 : 0)
+      row = first + Math.ceil(part.tiles.length / columns)
+      return (part.letters ?? []).map(({ letter, at }) => ({ letter, part: part.key, row: first + Math.floor(at / columns), leads: at % columns === 0 }))
+    })
+  }, [shown, columns])
+  // the last letters can't reach the top: the one that was picked counts until something scrolls
+  const [chosen, setChosen] = useState({ mark: marks[0], top: -1 })
+  const startOf = (row: number) => rows.measurementsCache[row]?.start ?? 0, scrolled = Math.round(rows.scrollOffset ?? 0)
+  // else the letter of the first tile in the row at the top, under a heading the first one there
+  const top = marks.length ? rows.measurementsCache.findLastIndex((r) => r.start <= scrolled) : -1
+  const current = (chosen.top === scrolled ? marks.find((m) => m.part === chosen.mark?.part && m.letter === chosen.mark.letter) : undefined) ?? (lines[top] && 'head' in lines[top] ? marks.find((m) => m.row > top) : undefined) ?? marks.findLast((m) => m.row < top || (m.row === top && m.leads)) ?? marks[0]
+  // each heading has an alphabet of its own: the letters are those of the one that is seen
+  const letters = marks.filter((m) => m.part === current?.part), jumps = letters.length > 1 && rows.getTotalSize() > (rows.scrollRect?.height ?? 0)
+  const jump = (i: number) => {
+    const el = box.current!
+    // there its row lies where the first one is at the start
+    el.scrollTop = startOf(letters[i].row)
+    setChosen({ mark: letters[i], top: Math.round(el.scrollTop) })
+  }
   useKeptScroll(box, sheets ? 'noteScroll' : 'docScroll', pile)
   // all of it can be chosen, also what is scrolled out of sight; nothing in the trash
   useAllPicks(box, () => (trash ? [] : lines.flatMap((l) => ('head' in l ? [] : l.tiles)).flatMap((x) => picksOf(x))))
@@ -189,14 +213,15 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
     >
       <h1 className="sr-only">{sheets ? tr('common.notes') : tr('views.grid')}</h1>
       <TileDefs />
-      <div ref={box} className="h-full overflow-y-auto overscroll-contain pt-[calc(var(--toolbar-top)+0.5rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]">
+      <div ref={box} className={cn('h-full overflow-y-auto overscroll-contain', jumps && '[scrollbar-width:none]', 'pt-[calc(var(--toolbar-top)+0.5rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]')}>
         <div className="mx-auto max-w-[90rem] px-1">
           {/* stays while the tiles scroll below it (counted from the padding above); next to the first heading if there is one */}
           <div className={cn('pointer-events-none sticky -top-2 z-10 -mt-2 -mr-1 flex h-(--ctl) items-center justify-end gap-2 [&>*]:pointer-events-auto', !(lines[0] && 'head' in lines[0]) && 'mb-5')} style={lines[0] && 'head' in lines[0] ? { marginBottom: `calc(var(--ctl) / -2 - ${HEAD - 28}px)` } : undefined}>
             <KindFilter parts={wide ? new Map(PARTS.map((p) => [p, parts.get(p)?.length ?? 0])) : undefined} files={!sheets && (wide || counts.size + hidden.length > 1) ? counts : undefined} />
             <KindOptions grid help={wide ? 'views' : 'documents'} groups={whole} stacks={!sheets && !trash && !pictureIn(filter)} />
           </div>
-          <div ref={grid} className="group/grid @container/grid relative" data-dense={dense || undefined} style={{ height: rows.getTotalSize() }}>
+          {/* room for the letters, also while all fits: else its width would change how high it is */}
+          <div ref={grid} className={cn('group/grid @container/grid relative', marks.length > 1 && 'mr-3')} data-dense={dense || undefined} style={{ height: rows.getTotalSize() }}>
             {rows.getVirtualItems().map((row) => {
               const line = lines[row.index]
               if (!line) return null
@@ -272,6 +297,7 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
           </Empty>
         )}
       </div>
+      {jumps && <LetterIndex className="absolute top-[calc(var(--toolbar-top)+var(--ctl)+0.5rem)] right-[calc(var(--pane-r)+var(--safe-r))] bottom-[calc(var(--edge-b)+4.5rem)] z-20" letters={letters.map((m) => m.letter)} active={letters.indexOf(current!)} onPick={jump} />}
       <DropFrame label={over ? tr('common.drop-here') : ''} icon={<FilesIcon />} className="z-30" />
       {fact && <FactSheet title={tr('common.fact')} ids={[fact]} onClose={() => setFact('')} />}
     </div>
