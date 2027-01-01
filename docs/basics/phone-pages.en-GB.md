@@ -1,6 +1,6 @@
 ---
 about: How open pages on a phone are pulled up, opened halfway and swiped away.
-words: phone, iPhone, swipe, pull, drag, full screen, close, half, page, sheet, map
+words: phone, iPhone, swipe, pull, drag, full screen, close, half, page, sheet, map, vibrate, long press, Android
 see: views, map, graph
 ---
 # Pages on a phone
@@ -19,3 +19,4 @@ Swiped all the way down from the title, it is closed.
 - A quick swipe down goes just one step. That way nothing closes by accident
 - When the content is at its top, a swipe down pulls the whole page down
 - A photo or file opens over the page. Afterwards the page is back where it was
+- When a long press opens a menu, an Android phone vibrates. On an iPhone a web app can not do that

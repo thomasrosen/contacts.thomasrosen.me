@@ -9,6 +9,7 @@ import { useApp, type Selection } from '@/context'
 import { editedId, startEditing, stopEditing, useEditing, usePageIs } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
 import { helpOf } from '@/help'
+import { feelMenu } from '@/lib/haptics'
 import { FONT_FAMILY, textWidth } from '@/lib/textWidth'
 import { closeDialogs, useDialogs, useOnlyPicture } from '@/lib/topLayer'
 import { cn } from '@/lib/utils'
@@ -151,7 +152,7 @@ function usePressMenu(onTap: (open: boolean, setOpen: (open: boolean) => void) =
       stop()
       timer.current = setTimeout(() => {
         longPressed.current = true
-        navigator.vibrate?.(10)
+        feelMenu()
         setOpen(true)
       }, LONG_PRESS_MS)
     },

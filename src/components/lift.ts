@@ -1,3 +1,4 @@
+import { feelMenu } from '@/lib/haptics'
 import { safeCollisionPadding } from '@/lib/safeArea'
 import { LONE_MENU, pickAt } from './picks'
 
@@ -35,7 +36,7 @@ const drawings = new WeakMap<Element, (x: number, y: number) => StandIn | undefi
 export const standIns = (drawing: Element, at: (x: number, y: number) => StandIn | undefined) => void drawings.set(drawing, at)
 
 type Held = { el: HTMLElement; done?: () => void; x: number; y: number; press?: Animation; timer?: number }
-let held: Held | undefined, byFinger = false
+let held: Held | undefined, byFinger = false, /** it still lies on the screen */ down = false
 
 /** On the map the marker itself is moved by the map, and larger than what one sees of it. */
 const MARKERS = '.map-pin,.map-needle,.map-photo,.map-sheet', IN_MARKER = '.map-grow,.map-needle-pin,.map-photo-lift,.map-fold'
@@ -88,7 +89,7 @@ if (typeof window !== 'undefined') {
   addEventListener('pointerdown', (e) => {
     release()
     held = undefined
-    byFinger = e.pointerType !== 'mouse'
+    down = byFinger = e.pointerType !== 'mouse'
     if (!byFinger || !e.isPrimary) return
     const found = find(e.target as Element, e.clientX, e.clientY)
     if (!found) return
@@ -96,9 +97,15 @@ if (typeof window !== 'undefined') {
     press(held)
   }, on)
   addEventListener('pointermove', (e) => held?.press && Math.hypot(e.clientX - held.x, e.clientY - held.y) > SLOP && release(true), on)
-  addEventListener('pointerup', () => held?.press && release(), on)
+  addEventListener('pointerup', () => {
+    down = false
+    if (held?.press) release()
+  }, on)
   // it scrolls
-  addEventListener('pointercancel', () => held?.press && release(true), on)
+  addEventListener('pointercancel', () => {
+    down = false
+    if (held?.press) release(true)
+  }, on)
   addEventListener('contextmenu', (e) => {
     const t = e.target as Element
     // Android sends one for a long press as well; and the menu that serves all others is asked through an element without a size (PersonMenus)
@@ -192,6 +199,8 @@ function lift(popup: HTMLElement) {
   const h = held, positioner = popup.parentElement
   held = undefined
   if (byFinger) letGo()
+  // a tap on a button may open it as well
+  if (down) feelMenu()
   if (!h) return
   clearTimeout(h.timer)
   for (const end of [...flying]) end()
