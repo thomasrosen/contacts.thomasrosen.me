@@ -272,10 +272,10 @@ export class MediaFind {
   }
   private piled = new Map<string, { of: string; items: (string | Pile)[]; hash: string }>()
   /** Stacks in stacks (src/model/piles.ts), from the biggest on. `known`: what is asked for is only sent if it is something else. */
-  async piles({ events, front, labels, now = [], places = [], known, files = false, by = 'date' }: PilesOf, seen?: Seen): Promise<Piles> {
+  async piles({ events, front, labels, now = [], places = [], known, files = false, all: every = false, things = [], by = 'date' }: PilesOf, seen?: Seen): Promise<Piles> {
     await this.learn()
     // whoever sees the same gets the same
-    const { sql } = this.host, key = `${scopeKey({ files, by })}${seen ? ` ${seen.key}` : ''}`, of = JSON.stringify([this.state('about-seq'), this.stacks.state(), front, labels, now, places, events])
+    const { sql } = this.host, key = `${scopeKey({ files, all: every, by })}${seen ? ` ${seen.key}` : ''}`, of = JSON.stringify([this.state('about-seq'), this.stacks.state(), front, labels, now, places, events, things])
     if (this.piled.get(key)?.of !== of) {
       type Row = { id: string; at: number; dated: number; lng: number | null; lat: number | null; type: PileType; title: string; about: string }
       const who = new Map(now), all = labels && new Set(labels.all), found = labels && { media: new Set(labels.media), file: new Set(labels.file) }
@@ -288,6 +288,8 @@ export class MediaFind {
         if (!ids.has(thing)) put(mentioned, media, `on:${who.get(thing) ?? thing}`)
         else for (const id of [thing, media]) put(mentioned, id, `file:${media}`)
       }
+      // recipes are files: of them only that is said
+      const own = new Map(things.filter((t) => ids.has(t.id)).map((t) => [t.id, t.type]))
       const photos = rows.map((r) => {
         const tags: string[] = mentioned.get(r.id) ?? [], use = ['image', 'video', 'shot'].includes(r.type) ? 'media' : 'file'
         for (const t of r.about ? r.about.split('\n') : []) {
@@ -301,18 +303,19 @@ export class MediaFind {
           if (kind === 'on') put(linked, who.get(id) ?? id, r.id)
         }
         // files say in the list when they were added, where they say nothing else
-        return { id: r.id, at: r.at, day: r.dated === 2 || (!r.dated && (files || use === 'file')), spot: r.lng === null || r.lat === null ? undefined : ([r.lng, r.lat] as [number, number]), type: r.type, tags: [...new Set(tags)], title: r.title }
+        return { id: r.id, at: r.at, day: r.dated === 2 || (!r.dated && (files || use === 'file')), spot: r.lng === null || r.lat === null ? undefined : ([r.lng, r.lat] as [number, number]), type: own.get(r.id) ?? r.type, tags: [...new Set(tags)], title: r.title }
       })
       const items = pilesOf({
-        photos,
+        photos: [...photos, ...things.filter((t) => !ids.has(t.id) && t.type !== 'recipe')],
         // a recording and what is said in it are one, but not of one kind
         series: [...this.stacks.series(), ...(by === 'type' ? [] : pairs)].map((ids) => (seen ? ids.filter((id) => seen.has(id)) : ids)),
-        events: events.map((e) => ({ ...e, ids: linked.get(e.id) ?? [] })),
+        events: events.map((e) => ({ ...e, ids: [...(linked.get(e.id) ?? []), ...(every ? (e.ids ?? []) : [])] })),
         // the recipe lies with its photos
         guides: this.host.guides(labels?.guides).filter((g) => !seen || seen.has(g.id)).map((g) => (files ? { ...g, ids: [...g.ids, g.id] } : g)).map((g) => (seen ? { ...g, ids: g.ids.filter((id) => seen.has(id)) } : g)),
         places,
         better: this.stacks.better(front),
         files,
+        all: every,
         by,
       })
       // of older ones nobody asks again

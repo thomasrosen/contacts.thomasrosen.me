@@ -237,6 +237,27 @@ describe('Stapel nach etwas anderem als dem Datum', () => {
     expect(kinds(make(files.slice(0, 9), { files: true })).some((id) => id.includes('month:'))).toBe(false)
   })
 
+  test('auch, was keine Datei ist: Termine bei ihren Fotos, was kein Datum hat nur nach anderem', () => {
+    const people = ['anna', 'ben', 'cleo'].map((id): Taken => ({ id, at: at('2025-05-03T10:05'), day: false, dateless: true, type: 'person', tags: [`on:${id}`, 'label:chor'] }))
+    const party: Taken = { id: 'feier', at: at('2025-05-03T09:00'), day: true, type: 'event', tags: ['on:feier'] }, buy: Taken = { id: 'kuchen', at: at('2025-05-01'), day: true, type: 'task' }
+    // written down while it was, but about something else
+    const fact: Taken = { id: 'fakt', at: at('2025-05-03T10:10'), day: true, type: 'fact' }
+    const all = [...day, ...people, party, buy, fact], events = [span('feier', '2025-05-03T09:00', '2025-05-03T12:00', { ids: ['feier', 'kuchen'] })]
+    const dated = make(all, { files: true, all: true, events })
+    expect(say(dated)).toEqual(['e.date/event:feier(6)'])
+    expect(flat([dated.find((x) => typeof x !== 'string')!]).sort()).toEqual(['a0', 'a1', 'a2', 'a3', 'feier', 'kuchen'])
+    expect(dated.filter((x) => typeof x === 'string')).toEqual(expect.arrayContaining(['anna', 'ben', 'cleo', 'fakt']))
+    const labels = make(all, { files: true, all: true, events, by: 'labels' }), chor = labels.find((x): x is Pile => typeof x !== 'string' && x.id === 'e.labels/label:chor')!
+    expect([flat([chor]).length, chor.from, chor.to]).toEqual([3, 0, 0])
+    expect(say(make(all, { files: true, all: true, events, by: 'type' }))[0]).toBe('e.type/type:person(3)')
+    expect(scopeOf('e.type/type:person')).toEqual({ files: true, all: true, by: 'type' })
+  })
+
+  test('ein Termin in vielen Jahren schiebt die Fotos von heute nicht in ein altes Jahr', () => {
+    const files = Array.from({ length: 30 }, (_, i) => row(`f${i}-`, `2025-0${1 + (i % 9)}-${10 + (i % 15)}T10:00`, 1)).flat(), far: Taken = { id: 'weit', at: at('2040-01-01'), day: true, type: 'event' }
+    expect(kinds(make([...files, far], { files: true, all: true })).some((id) => id.includes('month:2025'))).toBe(true)
+  })
+
   test('auch 100.000 Fotos mit je sechs Angaben in wenigen Sekunden', () => {
     const photos = Array.from({ length: 100_000 }, (_, i): Taken => ({ id: `p${i}`, at: at('2010-01-01') + i * 2_500_000, day: true, spot: i % 900 < 60 ? AWAY : HOME, tags: [`on:${i % 97}`, `on:${(i * 7) % 311}`, `on:t${Math.floor(i / 50)}`, `label:${i % 5}`, `label:l${i % 11}`, `by:${i % 3}`] }))
     for (const by of ['labels', 'match'] as const) {
@@ -245,6 +266,17 @@ describe('Stapel nach etwas anderem als dem Datum', () => {
       expect(performance.now() - start).toBeLessThan(6000)
     }
   }, 20_000)
+})
+
+test('der Server legt dazu, was ihm über das Adressbuch gesagt wird, aber nur, wenn alles gefragt ist', async () => {
+  const { ask } = memoryLibrary()
+  for (const n of ['0', '1']) await ask('POST', `/media/ph0tosa${n}`, JSON.stringify({ by: 'me', at: 1000, name: 'a.jpg', mime: 'image/jpeg', size: 4, hash: n.padEnd(64, '0'), w: 40, h: 30, links: [], props: { dates: [{ id: 'd', label: 'Aufgenommen', value: `2025-05-03T10:0${n}` }] } } satisfies MediaCreate))
+  const q = { events: [span('feier', '2025-05-03T09:00', '2025-05-03T12:00', { ids: ['feier'] })], front: [], files: true, things: [{ id: 'feier', at: at('2025-05-03T09:00'), day: true, type: 'event' }, { id: 'ph0tosa1', at: 0, day: false, type: 'recipe' }] }
+  const piles = async (more: object) => ((await (await ask('POST', '/media/find/piles', JSON.stringify({ ...q, ...more }))).json()) as Piles).items!
+  expect(say(await piles({ all: true }))).toEqual(['e.date/event:feier(3)'])
+  expect(say(await piles({ things: [], events: [span('feier', '2025-05-03T09:00', '2025-05-03T12:00')] }))).toEqual(['f.date/event:feier(2)'])
+  // a file the page knows better is what it says
+  expect((await piles({ all: true, by: 'type' })).every((x) => typeof x === 'string')).toBe(true)
 })
 
 test('der Server gibt sie, Rezepte erkennt er am Label', async () => {

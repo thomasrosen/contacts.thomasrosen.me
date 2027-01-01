@@ -6,6 +6,7 @@ import { useDocVersion } from '@/hooks/useY'
 import { partsOf } from './address'
 import { eventArea } from './eventArea'
 import { pilesAsk } from './eventTime'
+import { pileThings } from './pileThings'
 import { placeOf } from './geoPeople'
 import type { Piles, PilesOf, Stacks } from './mediaFar'
 import { mediaOf, useLibraryChanges } from './mediaStore'
@@ -117,13 +118,13 @@ export function fold<T extends { id: string }>(list: T[], by: Map<string, string
 /** What is known of each kind of stacks (`scopeKey`); without `items`: nothing yet. */
 type Piled = { items?: (string | Pile)[]; of: string }
 const usePiled = create<Record<string, Piled | undefined>>(() => ({}))
-let told: ReturnType<typeof pilesAsk> | undefined, of: { doc: Y.Doc; version: number; at: number } | undefined
+let told: (ReturnType<typeof pilesAsk> & Pick<PilesOf, 'things'>) | undefined, of: { doc: Y.Doc; version: number; at: number } | undefined
 const askers = new Map<string, ReturnType<typeof asking>>()
 /** One question for each kind of stacks. */
 function piles(scope: Scope) {
   const key = scopeKey(scope)
   let q = askers.get(key)
-  if (!q) askers.set(key, (q = asking<Piles>('/media/find/piles', () => ({ ...scope, events: [], ...told, front, known: usePiled.getState()[key]?.of }) satisfies PilesOf, ({ of, items }) => items && usePiled.setState({ [key]: { of, items } }))))
+  if (!q) askers.set(key, (q = asking<Piles>('/media/find/piles', () => ({ ...scope, events: [], ...told, ...(scope.all ? {} : { things: undefined }), front, known: usePiled.getState()[key]?.of }) satisfies PilesOf, ({ of, items }) => items && usePiled.setState({ [key]: { of, items } }))))
   return q
 }
 setPiles((id) => findPile(usePiled.getState()[scopeKey(scopeOf(id))]?.items ?? [], id), mediaOf)
@@ -150,13 +151,14 @@ export function usePile(doc: Y.Doc, id: string, on = true, scope: Scope = scopeO
     // thousands of events take a moment; where a town is can also become known without a change of the address book
     if (of?.doc === doc && of.version === version && Date.now() - of.at < 30_000) return
     of = { doc, version, at: Date.now() }
-    told = pilesAsk(doc, (d, e) => eventArea(d, e).area)
+    const ask = pilesAsk(doc, (d, e) => eventArea(d, e).area), { things, linked } = pileThings(doc)
+    told = { ...ask, events: ask.events.map((e) => ({ ...e, ids: linked.get(e.id) })), things }
   }
   useAsking(piles(id ? scopeOf(id) : scope), on, prepare, [changes, version, labels, same])
   const items = usePiled((p) => (on ? p[key]?.items : undefined))
   return useMemo(() => items && (id ? (findPile(items, id)?.items ?? EMPTY) : items), [items, id])
 }
-/** The photos in one stack; undefined: not known yet. */
+/** The photos in one stack, and what else lies there; undefined: not known yet. */
 export function useInPile(doc: Y.Doc, id: string): Set<string> | undefined {
   const items = usePile(doc, id, !!id)
   return useMemo(() => (id && items ? new Set(flat(items)) : undefined), [id, items])

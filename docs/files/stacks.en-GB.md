@@ -1,25 +1,25 @@
 ---
-about: How photos and files stack themselves, by what, how the stacks get their names, and how to hide them.
-words: stack, stacks, pile, group, sort, trip, day, month, year, event, file type, label, related, burst, similar, hide, gallery
+about: How photos, files and everything else in the Grid stack themselves, by what, how the stacks get their names, and how to hide them.
+words: stack, stacks, pile, group, sort, trip, day, month, year, event, file type, type, label, related, burst, similar, hide, gallery
 tools: get_stacks, get_stack, change_stack
 see: photos, documents, events
 ---
 # Stacks
 
-Photos and files stack themselves. This changes nothing on them, and a stack is not stored anywhere. A click opens it. At the top they are rough: the fewer photos or files are in one, the finer the next ones are. Back leads to the bigger one.
+Photos and files stack themselves, and in the [Grid](help:views) so does everything else: people, organisations, places, events, tasks, facts, things, recipes and notes. This changes nothing on them, and a stack is not stored anywhere. A click opens it. At the top they are rough: the less is in one, the finer the next ones are. Back leads to the bigger one.
 
 ## Stack by
 
-Under “View Options” you choose what the stacks are made by, separately for photos and files:
+Under “View Options” you choose what the stacks are made by, separately for “Photos” and the Grid:
 
 - **Date:** events with the events inside them, trips (at least 20 hours more than 60 km from home), days, and the photos of a recipe or instructions.
-- **File type:** photos, videos, screenshots, PDFs, tables, texts, audio and others.
+- **File type,** in the Grid **Type:** photos, videos, screenshots, PDFs, tables, texts, audio and others, in the Grid also people, events and so on.
 - **Labels:** one stack for each label, without the colours.
 - **What belongs together:** what has the most in common. Titles, labels, places, tagged people, events and links are compared.
 
-By labels and by what belongs together, something can lie in several stacks. In the Grid all types of files lie together. When it is [grouped](help:views) by date or label, the stacks are made that way too. What would be too much side by side lies in months and years.
+By labels and by what belongs together, something can lie in several stacks. What has no date, such as people and places, stays single when stacked by date. When the Grid is grouped by date or label, the stacks are made that way too. What would be too much side by side lies in months and years.
 
-Events, recipes, file types and labels get a stack from 2 files on, everything else from 3.
+Events, recipes, types and labels get a stack from 2 items on, everything else from 3.
 
 ## Names
 

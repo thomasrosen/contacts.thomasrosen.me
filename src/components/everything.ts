@@ -7,7 +7,7 @@ import { documents, guideOf, notes } from '@/model/documents'
 import type { EventInfo } from '@/model/events'
 import { others, type Part, type Topic } from '@/model/everything'
 import type { Fact } from '@/model/facts'
-import { filteredIds, type Sort } from '@/model/filter'
+import { filteredIds, pileIn, type Sort } from '@/model/filter'
 import { docKind, isNote, type DocKind, type Media } from '@/model/media'
 import { filteredMedia } from '@/model/mediaFilter'
 import { useManyPhotos, useVideos, withPhotos, type Shown } from '@/model/mediaMany'
@@ -71,7 +71,9 @@ export function sortItems(doc: Y.Doc, items: Item[], sort: Sort, me: string): It
  * list. `on` false: nothing (a stack of files, the notes); `contacts` false: without people and organisations.
  */
 export function useParts(on = true, contacts = true): Map<Part, Entry[]> {
-  const { doc, user, filter, view } = useApp(), trash = view === 'trash'
+  const { doc, user, filter: asked, view } = useApp(), trash = view === 'trash'
+  // what lies on the stack that is open sorts out the view
+  const filter = useMemo(() => (pileIn(asked) ? { ...asked, tokens: asked.tokens.filter((t) => t.k !== 'pile') } : asked), [asked])
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion(), texts = useMediaTexts(), counted = useUsageLoaded()
   return useMemo(() => {
     const found = new Map<Part, Entry[]>()

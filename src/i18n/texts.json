@@ -10895,14 +10895,6 @@
       "fr-FR": "Autres",
       "it-IT": "Altri"
     },
-    "documents.stack-n": {
-      "de-DE": "Stapel mit {n} Dateien",
-      "en-GB": "Stack of {n} files",
-      "cs-CZ": "Skupina {n} souborů",
-      "es-ES": "Pila de {n} archivos",
-      "fr-FR": "Pile de {n} fichiers",
-      "it-IT": "Pila di {n} file"
-    },
     "documents.tables": {
       "de-DE": "Tabellen",
       "en-GB": "Tables",
@@ -11564,6 +11556,14 @@
       "es-ES": "Ordenar por",
       "fr-FR": "Trier par",
       "it-IT": "Ordina per"
+    },
+    "everything.stack-n": {
+      "de-DE": "Stapel mit {n} Einträgen",
+      "en-GB": "Stack of {n} items",
+      "cs-CZ": "Skupina, položky: {n}",
+      "es-ES": "Pila de {n} elementos",
+      "fr-FR": "Pile de {n} éléments",
+      "it-IT": "Pila di {n} elementi"
     },
     "everything.tiles": {
       "de-DE": "Kacheln",

@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.23.0
+  summary:
+    de-DE: "Im Raster lässt sich jetzt alles stapeln, nicht nur Fotos und Dateien."
+    en-GB: "In the Grid everything can now be stacked, not only photos and files."
+    cs-CZ: "V Mřížce teď jde do skupin skládat vše, nejen fotky a soubory."
+    es-ES: "En la Cuadrícula ahora se puede apilar todo, no solo fotos y archivos."
+    fr-FR: "Dans la Grille, tout peut maintenant s’empiler, pas seulement photos et fichiers."
+    it-IT: "Nella Griglia ora si può impilare tutto, non solo foto e file."
+  changes:
+    - area: documents
+      text:
+        de-DE: "Personen, Organisationen, Orte, Termine, Tasks, Fakten, Dinge, Rezepte und Notizen liegen mit auf den Stapeln: nach Datum, Art, Kategorie oder Zusammenhang."
+        en-GB: "People, organisations, places, events, tasks, facts, things, recipes and notes lie on the stacks too: by date, type, label or what belongs together."
+        cs-CZ: "Osoby, organizace, místa, události, úkoly, fakta, věci, recepty a poznámky jsou ve skupinách také: podle data, druhu, kategorie nebo souvislosti."
+        es-ES: "Personas, organizaciones, lugares, eventos, tareas, hechos, cosas, recetas y notas también están en las pilas: por fecha, tipo, categoría o relación."
+        fr-FR: "Personnes, organisations, lieux, événements, tâches, faits, choses, recettes et notes sont aussi sur les piles : par date, type, catégorie ou ce qui va ensemble."
+        it-IT: "Anche persone, organizzazioni, luoghi, eventi, attività, fatti, cose, ricette e note stanno nelle pile: per data, tipo, categoria o ciò che sta insieme."
+    - area: documents
+      text:
+        de-DE: "Der Stapel eines Termins zeigt auch, was mit ihm verknüpft ist, zum Beispiel Tasks und Notizen."
+        en-GB: "The stack of an event also shows what is linked with it, such as tasks and notes."
+        cs-CZ: "Skupina události ukazuje i to, co je s ní propojené, třeba úkoly a poznámky."
+        es-ES: "La pila de un evento también muestra lo que está vinculado con él, como tareas y notas."
+        fr-FR: "La pile d’un événement montre aussi ce qui lui est lié, comme des tâches et des notes."
+        it-IT: "La pila di un evento mostra anche ciò che è collegato, come attività e note."
+
 - version: 2.22.1
   summary:
     de-DE: "Im Fenster „Server“ steht der Hilfe-Knopf nur noch einmal."

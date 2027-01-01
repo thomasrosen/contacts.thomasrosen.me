@@ -1,25 +1,25 @@
 ---
-about: Jak se fotky a soubory samy skládají do skupin, podle čeho, jak skupiny dostanou název a jak je skrýt.
-words: skupina, skupiny, hromádka, třídit, cesta, den, měsíc, rok, událost, typ souboru, kategorie, propojené, série, podobné, skrýt, galerie
+about: Jak se fotky, soubory a v Mřížce i vše ostatní samy skládají do skupin, podle čeho, jak skupiny dostanou název a jak je skrýt.
+words: skupina, skupiny, hromádka, třídit, cesta, den, měsíc, rok, událost, typ souboru, druh, kategorie, propojené, série, podobné, skrýt, galerie
 tools: get_stacks, get_stack, change_stack
 see: photos, documents, events
 ---
 # Skupiny
 
-Fotky a soubory se skládají do skupin samy. Nic se na nich tím nemění a skupina se nikde neukládá. Kliknutí ji otevře. Nahoře jsou hrubé: čím méně fotek nebo souborů v některé je, tím jemnější jsou další. Zpět vede do větší.
+Fotky a soubory se skládají do skupin samy, v [Mřížce](help:views) i vše ostatní: osoby, organizace, místa, události, úkoly, fakta, věci, recepty a poznámky. Nic se na nich tím nemění a skupina se nikde neukládá. Kliknutí ji otevře. Nahoře jsou hrubé: čím méně v některé je, tím jemnější jsou další. Zpět vede do větší.
 
 ## Seskupit podle
 
-Pod „Možnosti zobrazení“ zvolíš, podle čeho skupiny vznikají, zvlášť pro fotky a soubory:
+Pod „Možnosti zobrazení“ zvolíš, podle čeho skupiny vznikají, zvlášť pro „Fotky“ a Mřížku:
 
 - **Datum:** události s událostmi v nich, cesty (nejméně 20 hodin víc než 60 km od domova), dny a fotky receptu nebo návodu.
-- **Typ souboru:** fotky, videa, snímky obrazovky, PDF, tabulky, texty, zvuk a další.
+- **Typ souboru,** v Mřížce **Druh:** fotky, videa, snímky obrazovky, PDF, tabulky, texty, zvuk a další, v Mřížce i osoby, události a tak dále.
 - **Kategorie:** jedna skupina na každou kategorii, bez barev.
 - **Souvislost:** co má nejvíc společného. Porovnávají se názvy, kategorie, místa, označené osoby, události a propojení.
 
-Podle kategorií a souvislosti může něco být ve více skupinách. V Mřížce jsou všechny typy pohromadě. Když je [seskupená](help:views) podle data nebo kategorie, vznikají tak i skupiny souborů. Čeho by bylo vedle sebe příliš, leží v měsících a letech.
+Podle kategorií a souvislosti může něco být ve více skupinách. Co nemá datum, třeba osoby a místa, zůstává podle data samostatně. Když je Mřížka seskupená podle data nebo kategorie, vznikají tak i skupiny. Čeho by bylo vedle sebe příliš, leží v měsících a letech.
 
-Události, recepty, typy souborů a kategorie mají skupinu od 2 souborů, vše ostatní od 3.
+Události, recepty, druhy a kategorie mají skupinu od 2 položek, vše ostatní od 3.
 
 ## Názvy
 

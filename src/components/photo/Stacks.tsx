@@ -64,7 +64,7 @@ export function StackRows({ files, own }: { files?: boolean; own?: boolean }) {
   return (
     <>
       <SwitchRow label={tr('photos.stacks')} checked={on} onChange={set} />
-      {on && !own && !pileIn(filter) && <ChoiceRow label={tr('piles.by')} value={by} options={PILES_BY.map((value) => ({ value, label: LABELS[value] }))} onChange={pick} />}
+      {on && !own && !pileIn(filter) && <ChoiceRow label={tr('piles.by')} value={by} options={PILES_BY.map((value) => ({ value, label: files && value === 'type' ? tr('common.type') : LABELS[value] }))} onChange={pick} />}
     </>
   )
 }

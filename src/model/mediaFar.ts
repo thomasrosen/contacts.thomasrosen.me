@@ -1,7 +1,7 @@
 import type { LngLat } from './geoData'
 import { hasPicture, type Media } from './media'
 import type { Like } from './photoAlike'
-import type { Pile, Scope, Span } from './piles'
+import type { Pile, Scope, Span, Taken } from './piles'
 import type { Pictured } from './stacks'
 
 /*
@@ -58,7 +58,7 @@ export type Stacks = { of: string; left: number; stacks?: string[][] }
  * labels that count for the front. The server knows nothing of the address book: `labels` are those there are, for
  * whatever was given one by hand, and for what was found on pictures and on files; `now`: who somebody merged is by now.
  */
-export type PilesOf = { events: Span[]; front: string[]; labels?: { all: string[]; media: string[]; file: string[]; /** those that make a text a recipe or instructions */ guides?: string[] }; now?: [string, string][]; /** where the places of the address book are */ places?: [id: string, at: LngLat][]; known?: string } & Partial<Scope>
+export type PilesOf = { events: Span[]; front: string[]; /** with `all`: what there is besides the files, notes too, and which files are recipes */ things?: Taken[]; labels?: { all: string[]; media: string[]; file: string[]; /** those that make a text a recipe or instructions */ guides?: string[] }; now?: [string, string][]; /** where the places of the address book are */ places?: [id: string, at: LngLat][]; known?: string } & Partial<Scope>
 /** Without `items`: they are as they were with this `of`. */
 export type Piles = { of: string; items?: (string | Pile)[] }
 /** What photos are looked for that are similar to a photo of the library, or to this (`like`), and of a file that is not in it which are in one stack with it. */

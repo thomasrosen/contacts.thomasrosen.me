@@ -17,7 +17,7 @@ import { hasColor } from './photoColors'
 import { KIND } from './schema'
 
 /** What a note is on; both ends of a connection. */
-const noted = (doc: Y.Doc, m: Media) => {
+export const noted = (doc: Y.Doc, m: Media) => {
   const t = m.props.noteOf ? getThing(doc, m.props.noteOf) : undefined
   return !t ? [] : kindOf(t) === KIND.link ? [val(t, 'from'), val(t, 'to')] : [m.props.noteOf!]
 }

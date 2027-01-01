@@ -1,25 +1,25 @@
 ---
-about: Wie sich Fotos und Dateien von selbst stapeln, wonach, wie die Stapel heißen und wie man sie ausblendet.
-words: Stapel, Unterstapel, gruppieren, sortieren, Reise, Ausflug, Tag, Monat, Jahr, Termin, Dateityp, Kategorie, Zusammenhang, Serie, ähnlich, ausblenden, Galerie
+about: Wie sich Fotos, Dateien und im Raster alles andere von selbst stapeln, wonach, wie die Stapel heißen und wie man sie ausblendet.
+words: Stapel, Unterstapel, gruppieren, sortieren, Reise, Ausflug, Tag, Monat, Jahr, Termin, Dateityp, Art, Kategorie, Zusammenhang, Serie, ähnlich, ausblenden, Galerie
 tools: get_stacks, get_stack, change_stack
 see: photos, documents, events
 ---
 # Stapel
 
-Fotos und Dateien stapeln sich von selbst. An ihnen ändert sich dadurch nichts, und ein Stapel wird nirgends gespeichert. Ein Klick öffnet ihn. Oben sind sie grob: Je weniger Fotos oder Dateien darin liegen, desto genauer sind die nächsten sortiert. „Zurück“ führt in den größeren.
+Fotos und Dateien stapeln sich von selbst, im [Raster](help:views) auch alles andere: Personen, Organisationen, Orte, Termine, Tasks, Fakten, Dinge, Rezepte und Notizen. An ihnen ändert sich dadurch nichts, und ein Stapel wird nirgends gespeichert. Ein Klick öffnet ihn. Oben sind sie grob: Je weniger darin liegt, desto genauer sind die nächsten sortiert. „Zurück“ führt in den größeren.
 
 ## Stapeln nach
 
-Unter „Darstellung“ wählst du, wonach gestapelt wird, für Fotos und Dateien getrennt:
+Unter „Darstellung“ wählst du, wonach gestapelt wird, für „Fotos“ und Raster getrennt:
 
 - **Datum:** Termine mit ihren Unterterminen, Reisen (ab 20 Stunden über 60 km von zu Hause), Tage und die Fotos eines Rezepts oder einer Anleitung.
-- **Dateityp:** Fotos, Videos, Screenshots, PDFs, Tabellen, Texte, Audio und andere.
+- **Dateityp,** im Raster **Art:** Fotos, Videos, Screenshots, PDFs, Tabellen, Texte, Audio und andere, im Raster auch Personen, Termine und so weiter.
 - **Kategorien:** ein Stapel je Kategorie, ohne die Farben.
 - **Zusammenhang:** was am meisten gemeinsam hat. Verglichen werden Titel, Kategorien, Orte, Markierungen, Termine und Verknüpfungen.
 
-Bei Kategorien und Zusammenhang kann etwas in mehreren Stapeln liegen. Im Raster liegen alle Dateitypen zusammen. Ist es nach Datum oder Kategorie [gruppiert](help:views), sind auch die Stapel so gemacht. Was zu viel wäre, um es nebeneinander zu zeigen, liegt in Monaten und Jahren.
+Bei Kategorien und Zusammenhang kann etwas in mehreren Stapeln liegen. Was kein Datum hat, etwa Personen und Orte, bleibt beim Stapeln nach Datum einzeln. Ist das Raster nach Datum oder Kategorie gruppiert, sind auch die Stapel so gemacht. Was zu viel wäre, um es nebeneinander zu zeigen, liegt in Monaten und Jahren.
 
-Termine, Rezepte, Dateitypen und Kategorien bekommen ab 2 Dateien einen Stapel, alles andere ab 3.
+Termine, Rezepte, Arten und Kategorien bekommen ab 2 Einträgen einen Stapel, alles andere ab 3.
 
 ## Namen
 
