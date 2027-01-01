@@ -40,6 +40,7 @@ import { Slide } from './PhotoSlide'
 import { ViewerStrip } from './ViewerStrip'
 import { photoGestures } from './photoGestures'
 import { MenuHelp } from '../Help'
+import { FrameCorners, OVER_SHEET } from '../FrameCorners'
 
 /*
  * One photo, big, over whatever view it was opened from: it grows out of where it was small and
@@ -544,11 +545,12 @@ function Viewer({ id }: { id: string }) {
     </DropdownMenuContent>
   )
   return (
-    <div ref={root} role="group" aria-label={tr('common.photo')} data-photo-viewer data-shows={id} data-picks="file" style={{ '--bar-b': 'calc(var(--edge-b) + 3.5rem)' } as React.CSSProperties} className={cn('absolute inset-0 overflow-hidden select-none', compact ? 'z-30' : 'z-16', phase === 'leaving' && 'pointer-events-none')}>
+    <div ref={root} role="group" aria-label={tr('common.photo')} data-photo-viewer data-shows={id} data-picks="file" style={{ '--bar-b': 'calc(var(--edge-b) + 3.5rem)' } as React.CSSProperties} className={cn('absolute inset-0 overflow-hidden select-none', compact ? OVER_SHEET : 'z-16', phase === 'leaving' && 'pointer-events-none')}>
       <div className={cn('absolute inset-0 transition-opacity duration-300', phase === 'here' ? 'opacity-100' : 'opacity-0')}>
         <div ref={ground} className={cn('absolute inset-0 transition-colors duration-300', bare ? 'bg-black' : compact ? 'bg-white dark:bg-black' : 'bg-background')} />
         {/* under it: what is known about the photo stands on this */}
       </div>
+      {compact && <FrameCorners className={cn('transition-opacity duration-300', phase === 'here' ? 'opacity-100' : 'opacity-0')} />}
       <div ref={notch} aria-hidden className="absolute top-0 h-(--safe-t)" />
       {/* phone: photo and what is known about it are one page */}
       <div ref={scroller} className={cn(compact ? '[container-type:size] absolute inset-0 overflow-x-hidden overscroll-contain [scrollbar-width:none]' : 'contents', compact && (open ? 'overflow-y-auto' : 'overflow-y-hidden'))}>
@@ -676,7 +678,7 @@ function Viewer({ id }: { id: string }) {
         <>
           <div data-fades className="pointer-events-none absolute inset-x-0 top-[calc(var(--safe-t)+0.5rem)] z-10">
             <div className={cn('grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 pr-[max(1rem,var(--safe-r))] pl-[max(1rem,var(--safe-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
-              <StepsPlace level={2} gone={!!edit} onBack={() => void close()} />
+              <StepsPlace level={2} gone={!!edit} off={phase === 'leaving'} onBack={() => void close()} />
               {takenAt(m) ? (
                 <GlassGroup className="h-(--ctl) min-w-38 flex-col justify-center px-5 text-center text-base leading-tight font-semibold whitespace-nowrap">
                   {dayWords(takenAt(m), true)}

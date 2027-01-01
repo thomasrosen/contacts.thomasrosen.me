@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import { EMPTY_FILTER, type Token } from '@/model/filter'
-import { albumsBefore, movesOn, nextStep, stepOf, useUi } from '@/state/ui'
+import { albumsBefore, movesOn, nextStep, sheetUnder, stepOf, useUi } from '@/state/ui'
 
 vi.hoisted(() => {
   const kept = new Map<string, string>()
@@ -217,4 +217,33 @@ test('Wischen vom Rand: was sich dabei bewegt', () => {
   // what is seen under it was narrowed down by something else
   way(() => ui().go({ page: null, view: 'contacts' }), () => ui().go({ page: person('anna'), filter: only(words) }))
   expect(moves(-1)).toBe('all')
+})
+
+test('Handy: Ein Foto aus dem Sheet liegt darüber, danach ist es da, wo es war', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  const person = (id: string) => ({ kind: 'things' as const, ids: [id] }), under = () => sheetUnder(ui())
+  ui().set({ mainView: 'map' })
+  ui().open(person('anna'))
+  ui().set({ sheetSnap: 'half' })
+  expect(under()).toBeNull()
+  ui().show('photo', null)
+  expect([under(), ui().history]).toEqual([{ sheet: person('anna'), snap: 'half' }, []])
+  expect(movesOn(stepOf(ui()), nextStep(ui(), -1)!, -1)).toBe('over')
+  // somebody on the photo, and one of their photos
+  ui().open(person('ben'))
+  ui().set({ sheetSnap: 'full' })
+  expect(under()?.sheet).toEqual(person('anna'))
+  ui().show('other', null)
+  expect(under()?.sheet).toEqual(person('anna'))
+  ui().goBack()
+  ui().goBack()
+  expect([ui().openPhoto, ui().history]).toEqual(['photo', []])
+  ui().goBack()
+  expect([under(), ui().openPhoto, ui().history, ui().sheetSnap]).toEqual([null, '', [person('anna')], 'half'])
+  expect(movesOn(stepOf(ui()), nextStep(ui(), 1)!, 1)).toBe('over')
+  // opened from a view without anything over it
+  ui().navigate({ kind: 'none' })
+  ui().show('photo', null)
+  expect(under()).toBeNull()
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
 })

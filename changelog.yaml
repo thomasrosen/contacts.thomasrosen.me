@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.39.1
+  summary:
+    de-DE: "Am Handy bleibt eine Seite offen, wenn du darauf ein Foto oder eine Datei öffnest."
+    en-GB: "On a phone, a page stays open when you open a photo or file on it."
+    cs-CZ: "Na telefonu zůstane stránka otevřená, když na ní otevřeš fotku nebo soubor."
+    es-ES: "En el móvil, una página sigue abierta cuando abres en ella una foto o un archivo."
+    fr-FR: "Sur téléphone, une page reste ouverte quand tu y ouvres une photo ou un fichier."
+    it-IT: "Sul telefono una pagina resta aperta quando ci apri una foto o un file."
+  changes:
+    - area: photos
+      text:
+        de-DE: "Ein Foto wächst aus der Seite heraus und geht beim Schließen an seinen Platz zurück. Vorher ging die Seite zu, und kurz war die Liste darunter zu sehen."
+        en-GB: "A photo grows out of the page and goes back to its place when closed. Before, the page closed and the list below was seen for a moment."
+        cs-CZ: "Fotka vyroste ze stránky a po zavření se vrátí na své místo. Dřív se stránka zavřela a na chvíli byl vidět seznam pod ní."
+        es-ES: "Una foto crece desde la página y vuelve a su sitio al cerrarla. Antes la página se cerraba y por un momento se veía la lista de debajo."
+        fr-FR: "Une photo grandit depuis la page et retourne à sa place quand tu la fermes. Avant, la page se fermait et la liste en dessous apparaissait un instant."
+        it-IT: "Una foto cresce dalla pagina e torna al suo posto quando la chiudi. Prima la pagina si chiudeva e per un attimo si vedeva l’elenco sotto."
+
 - version: 2.39.0
   summary:
     de-DE: "Die Listen von Zurück und Vor zeigen genauer, was offen war."

@@ -48,7 +48,9 @@ const root = document.documentElement
 const READS = '[data-doc-scroll],[data-paged]'
 const main = () => document.querySelector<HTMLElement>('.app-frame > main')
 const live = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].find((x) => !x.closest('[data-copy]'))
-const sheet = () => live('[data-page-sheet]')
+const sheet = () => live('[data-page-sheet]:not([data-under])')
+/** the one an open photo or file was opened from */
+const sheetBelow = () => live('[data-page-sheet][data-under]')
 const overlay = () => live('main > [data-document], main > [data-photo-viewer]')
 const pageFrame = () => live('[data-stage] > [data-frame^="page|"]')
 
@@ -170,7 +172,7 @@ function motion(dir: 1 | -1, here: Step, to: Step): Motion {
     const undo = back ? undefined : take(dir), top = (back ? here : to).photo ? overlay() : pageFrame(), up = sheet()
     if (top) {
       if (!back) stand(top)
-      const stage = live('[data-stage]')!, below = top.parentElement === stage ? [...stage.children].filter((x): x is HTMLElement => x !== top && x instanceof HTMLElement) : [stage]
+      const stage = live('[data-stage]')!, below = top.parentElement === stage ? [...stage.children].filter((x): x is HTMLElement => x !== top && x instanceof HTMLElement) : [stage, sheetBelow()]
       const shade = shadeBefore(top)
       return {
         from,
@@ -190,6 +192,8 @@ function motion(dir: 1 | -1, here: Step, to: Step): Motion {
     return { from, move: () => {}, done: (taken) => void (taken ? undefined : undo?.()) }
   }
 
+  // nothing of a sheet under a photo is to be seen: the frame is moved as a whole, and that would lie over it
+  root.dataset.swipes = 'all'
   const frame = main()!, { box: old, scroll } = still([frame, sheet()], 'swipe-still')
   Object.assign((old.firstElementChild as HTMLElement).style, { position: 'absolute', inset: '0' })
   const layer = document.createElement('div'), shade = document.createElement('div')

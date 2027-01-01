@@ -18,3 +18,4 @@ Glissée tout en bas depuis le titre, elle se ferme.
 - Si la page n’est pas tout en haut, glisser sur le contenu la fait d’abord monter. Le contenu défile seulement ensuite
 - Un geste rapide vers le bas ne descend que d’un cran. Ainsi, rien ne se ferme par erreur
 - Si le contenu est au début, glisser vers le bas fait descendre toute la page
+- Une photo ou un fichier s’ouvre par-dessus la page. Ensuite, la page est de nouveau là où elle était

@@ -245,7 +245,7 @@ export function Timers() {
     <>
       {shown.length > 0 && !(searching && compact) && (
         <div
-          className={cn('pointer-events-none absolute z-35 flex flex-wrap items-end justify-center gap-2 transition-[right,bottom] duration-200 [&>*]:pointer-events-auto', 'right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))]')}
+          className={cn('pointer-events-none absolute z-45 flex flex-wrap items-end justify-center gap-2 transition-[right,bottom] duration-200 [&>*]:pointer-events-auto', 'right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))]')}
           style={{ bottom: `calc(${sheet ? 'var(--sheet-peek) + 0.75rem' : 'var(--edge-b) + 3.5rem'} + ${above ? '3.5rem' : /* the buttons that lead through a recipe */ cards ? 'var(--ctl) + 0.5rem' : '0rem'})` }}
           onPointerDown={(e) => e.stopPropagation()}
         >
