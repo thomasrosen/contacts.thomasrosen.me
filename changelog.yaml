@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.20.4
+  summary:
+    de-DE: "Termine über mehrere Tage stehen im Kalender jetzt an allen ihren Tagen."
+    en-GB: "Events over several days now stand on all their days in the calendar."
+    cs-CZ: "Události na více dní jsou teď v kalendáři vidět ve všech svých dnech."
+    es-ES: "Los eventos de varios días ahora aparecen en el calendario en todos sus días."
+    fr-FR: "Les événements sur plusieurs jours figurent maintenant à tous leurs jours dans le calendrier."
+    it-IT: "Gli eventi di più giorni ora compaiono nel calendario in tutti i loro giorni."
+  changes:
+    - area: events
+      text:
+        de-DE: "Im Monat auch dann, wenn ein Termin nur bis in die Nacht geht, etwa eine Silvesterparty bis 3 Uhr."
+        en-GB: "In the month also when an event only goes on into the night, such as a New Year’s party until 3:00."
+        cs-CZ: "V měsíci i tehdy, když událost jen zasahuje do noci, třeba silvestrovská oslava do 3 hodin."
+        es-ES: "En el mes también cuando un evento solo sigue hasta la madrugada, como una fiesta de Nochevieja hasta las 3."
+        fr-FR: "Dans le mois aussi quand un événement se prolonge seulement dans la nuit, comme une fête du Nouvel An jusqu’à 3 h."
+        it-IT: "Nel mese anche quando un evento continua solo nella notte, come una festa di Capodanno fino alle 3."
+    - area: events
+      text:
+        de-DE: "In der Liste steht ein Termin an jedem seiner Tage, ab einem Monat Dauer nur am Anfang jedes Monats."
+        en-GB: "In the list an event stands on each of its days; if it lasts longer than a month, only at the beginning of each month."
+        cs-CZ: "V seznamu je událost u každého svého dne, při délce nad měsíc jen na začátku každého měsíce."
+        es-ES: "En la lista un evento aparece en cada uno de sus días; si dura más de un mes, solo al principio de cada mes."
+        fr-FR: "Dans la liste, un événement figure à chacun de ses jours ; s’il dure plus d’un mois, seulement au début de chaque mois."
+        it-IT: "Nell’elenco un evento compare in ognuno dei suoi giorni; se dura più di un mese, solo all’inizio di ogni mese."
+
 - version: 2.20.3
   summary:
     de-DE: "Die Karte eines Termins zeigt den Ort jetzt aus der Nähe."

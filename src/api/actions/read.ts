@@ -1,5 +1,5 @@
 import { computeDashboard } from '../../model/dashboard'
-import { liveEvents, splitWhen, startsAt, type EventInfo } from '../../model/events'
+import { firstAndLastDay, liveEvents, splitWhen, startsAt, type EventInfo } from '../../model/events'
 import { askFacts, liveFacts } from '../../model/facts'
 import { fieldsFor } from '../../model/fields'
 import { thingRank } from '../../model/fuzzy'
@@ -364,6 +364,8 @@ export const reading = [
           const day = splitWhen(e.start || e.end).date.slice(4)
           return span.some((y) => `${y}${day}` >= from && `${y}${day}` <= to && `${y}` >= e.start.slice(0, 4))
         }
+        const days = firstAndLastDay(e)
+        if (days) return days[0] <= to && days[1] >= from
         const end = startsAt({ ...e, start: e.end }) ?? a
         return a <= last && Math.max(a, end) >= first
       }

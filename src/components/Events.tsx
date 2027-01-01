@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { calendarFilter } from '@/model/calendarFilter'
-import { eventOf, newestFirst, ownEvents, searchEvents, sortedBy, startsAt, type EventInfo } from '@/model/events'
+import { eventOf, laterDays, newestFirst, ownEvents, searchEvents, sortedBy, startsAt, type Dated, type EventInfo } from '@/model/events'
 import { FactCalendar, type FactDay } from '@/model/factCalendar'
 import { sortFacts } from '@/model/factOrder'
 import type { Fact } from '@/model/facts'
@@ -25,7 +25,9 @@ import { Button } from './ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
 import { useAllPicks } from './picks'
 
-type Entry = EventInfo | SpecialDay | FactDay
+/** One of the days on which an event still goes on. */
+type LaterDay = Dated & { id: string; title: string; of: EventInfo }
+type Entry = EventInfo | SpecialDay | FactDay | LaterDay
 type Month = { m: number; facts: Fact[]; entries: Entry[] }
 type Year = { y: number; facts: Fact[]; /** of which only the year is known */ entries: Entry[]; months: Month[] }
 
@@ -78,6 +80,8 @@ function Entries({ list, parts }: { list: Entry[]; parts: boolean }) {
               <FactRow fact={e.fact} />
             </div>
           </div>
+        ) : 'of' in e ? (
+          <EventRow key={e.id} event={e.of} day={e.start} />
         ) : 'what' in e ? (
           <SpecialDayRow key={e.id} day={e} />
         ) : (
@@ -117,7 +121,11 @@ export function Events({ views }: { views: ReactNode }) {
     const byYear = new Map<number, Entry[]>(), undated: EventInfo[] = [], years = new Map<number, Year | null>()
     const put = (e: Entry, y = sortedBy(e).y) => void (y !== undefined && (byYear.get(y)?.push(e) ?? byYear.set(y, [e])))
     for (const e of searching ? events : ownEvents(doc, events)) if (sortedBy(e).y === undefined) undated.push(e)
-      else put(e)
+      else {
+        put(e)
+        // a search finds it once, otherwise it stands on all its days
+        if (!searching) for (const day of laterDays(e)) put({ id: `${e.id}|${day}`, title: e.title, start: day, end: '', startApprox: '', endApprox: '', of: e })
+      }
     // while searching each day that comes round counts only once before and once after today
     if (searching) for (const d of keep.days(specialDays(doc))) put(d)
     const known = [...byYear.keys(), ...facts.years()], anyDays = LIST_KINDS.some((k) => k.id !== 'event' && k.id !== 'fact' && !hidden.includes(k.id))

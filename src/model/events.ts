@@ -263,6 +263,31 @@ export const newestFirst = (a: Dated & { title: string }, b: Dated & { title: st
 
 export const liveEvents = (doc: Y.Doc) => liveThings(doc, KIND.event).map(([id, t]) => eventOf(id, t))
 
+/**
+ * The first and the last day on which something takes place, also if only in part, as in the night after it
+ * began; one that is over at midnight isn't on the next day any more. Undefined when its day isn't known.
+ */
+export function firstAndLastDay(e: Dated): [string, string] | undefined {
+  const first = splitWhen(e.start).date, { date, time } = splitWhen(endOf(e))
+  if (!isFullDate(first)) return undefined
+  const last = time?.h === 0 && !time.min ? addDays(date, -1) : date
+  return [first, isFullDate(last) && last > first ? last : first]
+}
+
+/** More days than these are not listed one by one. */
+const LISTED = 31
+/** The days after its first one on which an event stands in a list again; one that goes on for longer only at the beginning of each month. */
+export function laterDays(e: Dated): string[] {
+  const [first, last] = firstAndLastDay(e) ?? ['', ''], n = daysBetween(first, last) ?? 0
+  if (n < LISTED) return Array.from({ length: n }, (_, i) => addDays(first, i + 1))
+  const out: string[] = []
+  for (let day = first; ; ) {
+    day = `${addDays(`${day.slice(0, 7)}-01`, 31).slice(0, 7)}-01`
+    if (day > last) return out
+    out.push(day)
+  }
+}
+
 /** Events with a time of day that take place on this day ("2026-12-22"), at least in part. */
 export function eventsOnDay(doc: Y.Doc, date: string): EventInfo[] {
   const timed = memoDoc(doc, 'timedEvents', { keys: ['date', 'title'] }, () => liveEvents(doc).filter((e) => momentOf(e.start)))
