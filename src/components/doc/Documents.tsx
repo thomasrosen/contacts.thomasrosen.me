@@ -82,7 +82,7 @@ type Line = { head: GridPart } | { tiles: Tile[] }
 const HEAD = 60
 
 /**
- * The grid: everything there is as tiles, or as a list with a line for each (GridRow.tsx). People, organisations, places, events, tasks, facts, things, recipes,
+ * The grid: everything there is as a list with a line for each (GridRow.tsx), or as tiles. People, organisations, places, events, tasks, facts, things, recipes,
  * notes and every file, by what it is, by month, by label or all in one (gridParts.ts); the search narrows all of them down, the
  * view options leave kinds out. What is
  * tapped opens next to it, a photo or file big. A stack that is open, and the trash, only have files. Files can be dropped anywhere.
@@ -119,7 +119,7 @@ function Files({ pile, sheets = false }: { pile: string; sheets?: boolean }) {
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const asList = useUi((u) => u.gridLayout) === 'list', across = useUi((u) => u.gridAcross), columns = asList ? 1 : columnsIn(width, across), gap = columns > 1 && (width - GAP * (columns - 1)) / columns < DENSE ? GAP * 0.6 : GAP
+  const asList = useUi((u) => u.gridAs) === 'list', across = useUi((u) => u.gridAcross), columns = asList ? 1 : columnsIn(width, across), gap = columns > 1 && (width - GAP * (columns - 1)) / columns < DENSE ? GAP * 0.6 : GAP
   const side = (width - gap * (columns - 1)) / columns, dense = side < DENSE, words = dense ? WORDS_DENSE : WORDS, high = asList ? ROW : side + words
   /** All rows from top to bottom. */
   const lines = useMemo(() => {
@@ -331,7 +331,7 @@ function GridRows({ groups }: { groups?: boolean }) {
   )
 }
 
-const LAYOUTS: { value: 'tiles' | 'list'; label: string }[] = [{ value: 'tiles', label: tr('everything.tiles') }, { value: 'list', label: tr('common.list') }]
+const LAYOUTS: { value: 'tiles' | 'list'; label: string }[] = [{ value: 'list', label: tr('common.list') }, { value: 'tiles', label: tr('everything.tiles') }]
 const PART_ICONS: Record<Part, ReactNode> = { person: <Users />, org: <Building />, place: <MapPin />, event: <CalendarDays />, task: <Checklist />, fact: <MessageSquareText />, topic: <Lightbulb />, recipe: <ChefHat />, note: <StickyNote />, file: <FilesIcon /> }
 
 /**
@@ -367,19 +367,19 @@ export function KindFilter({ parts, files, className }: { /** how many there are
  */
 export function KindOptions({ grid, groups, stacks, help = 'views', className }: { grid?: boolean; groups?: boolean; stacks?: boolean; help?: string; className?: string }) {
   const { filter, setFilter } = useApp()
-  const across = useUi((u) => u.gridAcross), layout = useUi((u) => u.gridLayout), sort = useUi((u) => u.gridSort), group = useUi((u) => u.gridBy)
+  const across = useUi((u) => u.gridAcross), layout = useUi((u) => u.gridAs), sort = useUi((u) => u.gridSort), group = useUi((u) => u.gridBy)
   // what is grouped by date or label has its stacks made by that
   const own = groups && (group === 'date' || group === 'label'), piles = useStackChanges(true, own), { set } = useUi.getState()
   const reset = () => {
-    if (grid) set({ gridAcross: DEFAULT_ACROSS, gridLayout: 'tiles', gridSort: DEFAULT_SORT, ...(groups ? { gridBy: DEFAULT_GROUP } : {}), docScroll: 0 })
+    if (grid) set({ gridAcross: DEFAULT_ACROSS, gridAs: 'list', gridSort: DEFAULT_SORT, ...(groups ? { gridBy: DEFAULT_GROUP } : {}), docScroll: 0 })
     else setFilter({ ...filter, sort: EMPTY_FILTER.sort })
     if (stacks) piles.reset()
   }
   return (
-    <ViewOptions help={help} className={className} changed={[...(grid ? [layout !== 'tiles', across !== DEFAULT_ACROSS, sort.by !== DEFAULT_SORT.by || sort.desc !== DEFAULT_SORT.desc, !!groups && group !== DEFAULT_GROUP] : [filter.sort !== EMPTY_FILTER.sort]), ...(stacks ? piles.changed : [])]} onReset={reset}>
+    <ViewOptions help={help} className={className} changed={[...(grid ? [layout !== 'list', across !== DEFAULT_ACROSS, sort.by !== DEFAULT_SORT.by || sort.desc !== DEFAULT_SORT.desc, !!groups && group !== DEFAULT_GROUP] : [filter.sort !== EMPTY_FILTER.sort]), ...(stacks ? piles.changed : [])]} onReset={reset}>
       {grid ? (
         <>
-          <Segmented label={tr('common.view-label')} value={layout} options={LAYOUTS} onChange={(gridLayout) => set({ gridLayout, docScroll: 0 })} />
+          <Segmented label={tr('common.view-label')} value={layout} options={LAYOUTS} onChange={(gridAs) => set({ gridAs, docScroll: 0 })} />
           <GridRows groups={groups} />
           {/* a line has one height */}
           {layout === 'tiles' && (

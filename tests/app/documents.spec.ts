@@ -73,14 +73,12 @@ test('Das Raster zeigt alles, was die Suche findet; ein Klick öffnet es daneben
   await groupBy('Art')
   for (const title of ['Personen', 'Termine']) await expect(part(title)).toBeVisible()
 
-  // as a list each has one line, which opens the same
+  // at first each has one line, as tiles all of it opens the same
   const layout = async (as: string) => {
     await options.click()
     await page.getByRole('button', { name: as, exact: true }).click()
     await page.keyboard.press('Escape')
   }
-  await layout('Liste')
-  await expect(part('Personen')).toBeVisible()
   await page.getByRole('button', { name: `Firma ${family}` }).click()
   await expect(page.locator('aside').last().getByText(`Firma ${family}`).first()).toBeVisible()
   await layout('Kacheln')
@@ -123,7 +121,7 @@ test('Dateien liegen in Stapeln, Fotos und Texte zusammen, und die Auswahl ände
   // nothing lies on a stack with everything there is
   await newPhoto(`${name} Bild 3`, [7, 50], undefined, undefined, taken('09T10:00'))
   for (const i of [1, 2]) await newPhoto(`${name} Text ${i}`, [7, 50], text, { w: 0, h: 0 }, taken(`03T19:3${i}`), 'text/plain')
-  await openApp(page, (await newPerson('Otto')).id, { view: 'documents', ui: { filter: { query: '', categories: [], coreOnly: false, showOrgs: false, sort: 'name', tokens: [{ k: 'text', id: name }] } } })
+  await openApp(page, (await newPerson('Otto')).id, { view: 'documents', ui: { gridAs: 'tiles', filter: { query: '', categories: [], coreOnly: false, showOrgs: false, sort: 'name', tokens: [{ k: 'text', id: name }] } } })
   const pile = (id: string) => page.locator(`[data-pile="${id}"]`), file = (what: string) => page.getByText(`${name} ${what}`)
   await expect(pile(`e.date/event:${fest}`).locator('.map-count')).toHaveText('4')
   await pile(`e.date/event:${fest}`).click()
@@ -164,7 +162,7 @@ test('Eine Audiodatei zeigt ihren eigenen Ton', async ({ page }) => {
   const name = newName()
   await newPhoto(`${name} lauter`, [7, 51], wav((at) => at), { w: 0, h: 0 }, {}, 'audio/wav')
   await newPhoto(`${name} leiser`, [7, 51], wav((at) => 1 - at), { w: 0, h: 0 }, {}, 'audio/wav')
-  await openApp(page, (await newPerson('Otto')).id, { view: 'documents', ui: { docStacks: false } })
+  await openApp(page, (await newPerson('Otto')).id, { view: 'documents', ui: { docStacks: false, gridAs: 'tiles' } })
   const bars = (which: string) => page.getByRole('button', { name: `${name} ${which}` }).locator('rect[rx]').evaluateAll((all) => all.map((bar) => Number(bar.getAttribute('height'))))
   await expect.poll(async () => { const b = await bars('lauter'); return b[0] < b[17] / 4 }, { timeout: 15000 }).toBe(true)
   await expect.poll(async () => { const b = await bars('leiser'); return b[17] < b[0] / 4 }, { timeout: 15000 }).toBe(true)
