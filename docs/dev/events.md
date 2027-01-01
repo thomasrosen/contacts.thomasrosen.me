@@ -7,7 +7,7 @@ Für Benutzer: [Termine und Kalender](../basics/events.de-DE.md), [Ungefähre Da
 Ein Termin ist ein Ding der Art `event` (`src/model/events.ts`, Editor in `src/components/EventEditor.tsx`, Zeile in `src/components/EventRow.tsx`) mit Name, Beginn, Ende, Ort (dasselbe Feld `adr` wie bei Personen), Notizen, Veranstaltern (`host`) und denen, die da waren (`guest`), je ein Eintrag pro Person oder Organisation.
 
 - Beginn und Ende sind Daten wie alle anderen (Angabe `date` mit der Bezeichnung „Beginn“ oder „Ende“, `DATE_LABELS` in `src/model/ops.ts`). Frühere Daten hat `src/model/uniformDates.ts` einmalig umgewandelt, der alte Stand steht in `migrated`
-- Ein ganzes Datum kann eine Uhrzeit haben (`2026-12-22T21:00`, die Uhr vor Ort). Mit Uhrzeit gilt „≈“ in Stunden (`+2h/-1h`), und der Termin zeigt „An dem Tag“ (`EventDay.tsx`)
+- Ein ganzes Datum kann eine Uhrzeit haben (`2026-12-22T21:00`, die Uhr vor Ort). Mit Uhrzeit gilt „≈“ in Stunden (`+2h/-1h`), und der Termin zeigt „An dem Tag“ (`EventDay.tsx`), wenn in den Stunden um ihn noch etwas anderes ist (`hasNeighbours`)
 - Steht beim Ende nur eine Uhrzeit, ergibt sich der Tag aus dem Beginn, auch nach Mitternacht. Verschiebt sich der Beginn, wandert das Ende mit
 - Subtermine sind eigene Termine, verknüpft mit `partOf` (`src/components/SubEvents.tsx`). Ort und Personen gelten vom Haupttermin, solange am Subtermin nichts Eigenes steht. Wird der Haupttermin verschoben, bietet die App an, sie mit zu verschieben
 - Ein Typ (`eventType`: Feiertag, Reise, leer ist ein normaler Termin) bestimmt die Farbe. Serien haben `rrule`
