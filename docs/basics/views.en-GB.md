@@ -24,7 +24,7 @@ A click opens something beside it on the right. On a phone everything opens as a
 - The [search](help:search) narrows them all down alike and stays when you change the view. If it only finds what the view does not show, there is “Show Everything”
 - Almost every view has the “View Options” button with the two layers: what is shown, how large and in what order. The number on it says how much is changed, “Reset” takes all of it back
 - “Show” with the eye adds or hides any kind: also places, events, [tasks](help:tasks), facts, things and topics, and single types of files. Each view remembers its own settings, on the device
-- “List” or “Tiles”: in the list everything has one line, on wide screens with type and date. Only facts are shown in full
+- “List” or “Tiles”: on wide screens the list also shows type and date. Of facts, notes and texts it shows the first four lines
 - “View Options” also has the size of the tiles: on a phone 4, 3, 2 or 1 side by side
 - “Group By” says which headings there are: none at first, or type, date (by month) or label. What has several labels is under each of them
 - “Sort By” sorts by relevance, name, last name, type, date, changed or added, both ways. [Relevance](help:relevance) explains what comes first. By name, the letters on the right jump there

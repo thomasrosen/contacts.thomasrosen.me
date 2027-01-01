@@ -8,7 +8,7 @@ see: areas, area-files, area-graph, area-links, ai
 
 Todo está en [áreas](help:areas). Aquí se trata de una sola anotación.
 
-Junto a cada anotación y junto al nombre hay un cuadrado pequeño del color de su área. Con varias áreas hay varios, uno sobre otro. Al tocarlo se abre la selección: marcar un área pone la anotación también allí, desmarcarla la saca de allí. El cuadrado junto al nombre vale para todo lo anotado sobre ello. También está en eventos, lugares, hechos, conexiones y categorías. En la selección un símbolo muestra qué puedes hacer en el área: leer, editar o moderar. Donde solo lees, aparece en gris.
+Junto a cada anotación y junto al nombre hay un cuadrado pequeño del color de su área. Con varias áreas hay varios, uno sobre otro. Al tocarlo se abre la selección: marcar un área pone la anotación también allí, desmarcarla la saca de allí. El cuadrado junto al nombre vale para todo lo anotado sobre ello. También está en eventos, lugares, hechos, conexiones y categorías. En las listas solo informa. En la selección un símbolo muestra qué puedes hacer en el área: leer, editar o moderar. Donde solo lees, aparece en gris.
 
 - Una anotación está siempre en al menos un área. Para moverla, marca primero la nueva y desmarca después la antigua. Solo desaparece del todo si la eliminas.
 - Lo anotado sobre alguien solo en el área de la que lo sacas se queda allí. En lugar de la marca hay entonces una raya.

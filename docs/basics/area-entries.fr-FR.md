@@ -8,7 +8,7 @@ see: areas, area-files, area-graph, area-links, ai
 
 Tout se trouve dans des [espaces](help:areas). Ici, il s’agit d’une saisie.
 
-À côté de chaque saisie et du nom se trouve un petit carré de la couleur de son espace. Avec plusieurs espaces, ils se superposent. Un appui dessus ouvre le choix : cocher un espace y met aussi la saisie, le décocher l’en retire. Le carré à côté du nom vaut pour tout ce qui est saisi à ce sujet. Événements, lieux, faits, relations et catégories en ont un aussi. Un symbole y dit ce que tu peux faire dans l’espace : lire (gris), modifier ou modérer.
+À côté de chaque saisie et du nom se trouve un petit carré de la couleur de son espace. Avec plusieurs espaces, ils se superposent. Un appui dessus ouvre le choix : cocher un espace y met aussi la saisie, le décocher l’en retire. Le carré à côté du nom vaut pour tout ce qui est saisi à ce sujet. Événements, lieux, faits, relations et catégories en ont un aussi. Dans les listes, il informe seulement. Un symbole y dit ce que tu peux faire dans l’espace : lire (gris), modifier ou modérer.
 
 - Une saisie est toujours dans au moins un espace. Pour la déplacer, coche d’abord le nouveau, puis décoche l’ancien. Seule la suppression l’efface.
 - Ce qui n’est saisi que dans l’espace d’où tu retires une personne y reste. Un tiret remplace alors la coche.

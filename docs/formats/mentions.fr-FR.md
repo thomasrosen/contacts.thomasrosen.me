@@ -29,6 +29,7 @@ Elle reconnaît personnes, organisations, lieux, événements, choses, autres fi
 
 - L’ID est tout en bas de chaque page, avec un bouton pour le copier
 - `|`, `}`, `,` et `\` reçoivent un `\` devant eux s’ils font partie des mots ou de l’ID
+- Devant les mots se trouve une petite image de la personne ou de l’organisation, pour un lieu son symbole rond. Une chose n’en a pas
 - Les lieux qui ne figurent que dans des adresses s’écrivent ainsi : `@{adr:locality\|DE\|Köln}`
 - Si le fichier est ouvert ailleurs, les signes y restent et valent encore ensuite
 

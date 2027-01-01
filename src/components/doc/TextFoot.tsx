@@ -80,6 +80,8 @@ export function WrittenBy({ m, at, by, changed, doing }: { m: Media; at: number;
 export function DocumentFoot({ m }: { m: Media }) {
   const { doc, user, select } = useApp(), may = !useReadOnly() && !m.deletedAt && mayPatch(m)
   const on = m.props.noteOf && getThing(doc, m.props.noteOf) ? m.props.noteOf : '', links = m.links.filter((l) => !isUnnamed(l)).map((l) => ({ l, id: resolveWho(doc, l.thing) })).filter((x) => x.id !== on)
+  // two devices may have linked the same
+  const ids = [...new Set(links.map((x) => x.id))]
   const add = (thing: string) => linkMedia(m.id, user, { id: uid(), thing })
   const t = getThing(doc, on)
   return (
@@ -92,12 +94,12 @@ export function DocumentFoot({ m }: { m: Media }) {
               <span className="truncate">{nameOf(doc, on)}</span>
             </button>
           )}
-          {links.map(({ l, id }) => <LinkedChip key={l.id} id={id} onRemove={may ? () => unlinkMedia(m.id, user, l.id) : undefined} />)}
+          {ids.map((id) => <LinkedChip key={id} id={id} onRemove={may ? () => links.forEach((x) => x.id === id && unlinkMedia(m.id, user, x.l.id)) : undefined} />)}
           {may && (
             <PersonPicker
               label={tr('common.connect')}
               kinds={TAG_KINDS.map((k) => k.kind)}
-              exclude={[on, ...links.map((x) => x.id)]}
+              exclude={[on, ...ids]}
               onPick={add}
               onCreate={(name) => add(createNamed(doc, user, 'person', name, areasOfFile(m)))}
               triggerClass={`${footChip} px-3 text-muted-foreground hover:bg-muted-foreground/20`}

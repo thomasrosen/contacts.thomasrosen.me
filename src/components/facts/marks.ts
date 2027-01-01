@@ -6,7 +6,7 @@ import { isPicture, isVideo } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
 import { mediaIn, type FactLink } from '@/model/facts'
 import { dateName, dateSub, factDate } from '@/model/factDates'
-import { factPlace, factPlaceSub } from '@/model/factPlaces'
+import { factPlace, factPlaceSub, isPlaceId } from '@/model/factPlaces'
 import type { Reading } from '@/model/factRead'
 import { eventOf, splitWhen } from '@/model/events'
 import { whenText } from '@/model/factWhen'
@@ -15,7 +15,8 @@ import { currentPhoto, displayName, getThing, initials, kindOf } from '@/model/o
 import { orgMark, placeInfo, placeTitle } from '@/model/places'
 import { cachedPhotoSrc, onPhotosChanged, photoSrc } from '@/model/photos'
 import { KIND } from '@/model/schema'
-import { markUrl } from '../markDraw'
+import { signMark } from '@/model/sign'
+import { markUrl, placeUrl } from '../markDraw'
 import { thingSub } from '../photo/things'
 
 /*
@@ -33,6 +34,10 @@ export const isAsked = (l: MarkLink) => !!l.words && !l.thing && (!l.ids.length 
 
 /** With a finger one holds a fact for its menu, so nothing stands to the right of the sentence; only in a dialog, where that opens nothing, it does. */
 export const notHeld = 'pointer-coarse:[&:not([data-slot=dialog-content]_*)]:hidden'
+/** What stands right of the sentence; next to the columns of a wide list it is as wide as in its other lines. */
+export const atEndOf = (aside: unknown) => `flex h-6 shrink-0 items-center justify-end gap-1.5 empty:hidden${aside ? ' @min-[44rem]/grid:flex! @min-[44rem]/grid:w-12' : ''}`
+/** Of a fact, a note and a text as much is seen in a list, and how much room there is around it. */
+export const firstLinesClass = 'line-clamp-4', wordsPad = 'py-2.5'
 /** The sentence and everything around the marks, the same while it is written. */
 export const factTextClass = 'text-base leading-6 whitespace-break-spaces [overflow-wrap:anywhere] [word-break:break-word] md:text-sm md:leading-6 md:in-data-fact-line:text-base'
 
@@ -107,11 +112,21 @@ export const subOf = (doc: Y.Doc, id: string) => {
 /** What is on a mark: class, pictures (at most two), and what it says when the pointer is on it. */
 export function lookOf(doc: Y.Doc, l: MarkLink, pic: ReturnType<typeof usePics>): MarkLook {
   const data: Record<string, string> = {}, style: Record<string, string> = {}
-  const faces = l.ids.map((id) => ({ t: getThing(doc, id) })).filter(({ t }) => kindOf(t) === KIND.person || kindOf(t) === KIND.org).slice(0, 2)
+  const faces = l.ids.map((id) => ({ t: getThing(doc, id), place: isPlaceId(id) || kindOf(getThing(doc, id)) === KIND.place })).filter(({ t, place }) => place || kindOf(t) === KIND.person || kindOf(t) === KIND.org).slice(0, 2)
   if (faces.length) {
     data['data-pics'] = String(faces.length)
-    faces.forEach(({ t }, i) => {
-      const src = pic(currentPhoto(t)), org = kindOf(t) === KIND.org, key = 'ab'[i]
+    faces.forEach(({ t, place }, i) => {
+      const key = 'ab'[i]
+      if (place) {
+        // always its sign, never a photo of it: that it is a place has to be seen at once
+        const mark = signMark(doc, t)
+        data[`data-${key}`] = ''
+        data[`data-${key}k`] = 'place'
+        style[`--${key}`] = placeUrl(mark, false)
+        style[`--${key}-dark`] = placeUrl(mark, true)
+        return
+      }
+      const src = pic(currentPhoto(t)), org = kindOf(t) === KIND.org
       const mark = !src && org ? orgMark(t) : ''
       const drawn = mark && markUrl(mark, '#6b7280')
       data[`data-${key}`] = src || drawn ? '' : mark || initials(t)

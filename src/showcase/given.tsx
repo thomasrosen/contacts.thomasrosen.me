@@ -337,6 +337,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'tasks/parts#TaskFacts': (s) => ({ task: task(s) }),
   'tasks/parts#TaskRow': (s) => ({ task: task(s), steps: (up: TaskInfo) => subTasks(s.sync.doc, up.id) }),
   'doc/GridRow#GridRow': (s) => ({ x: { part: 'event', id: night(s).id, event: night(s) }, open: false }),
+  'doc/GridRow#WordsRow': () => ({ x: { part: 'file', id: 'doc-text', m: mediaOf('doc-text') }, m: mediaOf('doc-text') }),
   'doc/RecipeTile#RecipeTile': () => ({ m: mediaOf('doc-recipe') }),
   'doc/Documents#KindFilter': null,
   'doc/Documents#KindOptions': null,

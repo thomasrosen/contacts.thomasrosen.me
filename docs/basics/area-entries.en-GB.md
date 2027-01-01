@@ -8,7 +8,7 @@ see: areas, area-files, area-graph, area-links, ai
 
 Everything lies in [areas](help:areas). This is about the single entry.
 
-Next to every entry and next to the name there is a small square in the colour of its area. With several areas, several lie over each other. A tap on it opens the choice: ticking an area puts the entry there as well, unticking takes it out there. The square next to the name stands for everything that is entered about it. It also stands at events, places, facts, connections and labels. In the choice a symbol shows what you may do in the area: read, edit or moderate. Where you only read, it is grey.
+Next to every entry and name there is a small square in the colour of its area. Several lie over each other. A tap on it opens the choice: ticking an area puts the entry there as well, unticking takes it out. The square next to the name stands for everything that is entered about it. It also stands at events, places, facts, connections and labels. In lists it only informs. In the choice a symbol shows what you may do in the area: read (then it is grey), edit or moderate.
 
 - An entry always lies in at least one area. To move it, tick the new one, then untick the old one. It is gone altogether only when you delete it.
 - What is entered about somebody only in the area you take them out of stays there. A dash then stands instead of the tick.

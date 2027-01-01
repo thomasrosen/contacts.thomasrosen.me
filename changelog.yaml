@@ -10,6 +10,82 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.37.0
+  summary:
+    de-DE: "Fakten bearbeitest du jetzt im selben Editor wie Notizen und Dokumente. Das Bearbeiten direkt in der Liste gibt es nicht mehr."
+    en-GB: "You now edit facts in the same editor as notes and documents. Editing right in the list is gone."
+    cs-CZ: "Fakta teď upravuješ ve stejném editoru jako poznámky a dokumenty. Úpravy přímo v seznamu už nejsou."
+    es-ES: "Ahora editas los hechos en el mismo editor que las notas y los documentos. Ya no se editan directamente en la lista."
+    fr-FR: "Tu modifies maintenant les faits dans le même éditeur que les notes et les documents. On ne les modifie plus directement dans la liste."
+    it-IT: "Ora modifichi i fatti nello stesso editor delle note e dei documenti. Non si modificano più direttamente nell’elenco."
+  changes:
+    - area: facts
+      text:
+        de-DE: "Beim Schreiben erkennt die App im Dokument sofort Namen und Zeiten. Darunter fragt sie, wer gemeint ist, und schlägt vor, was noch fehlt."
+        en-GB: "While you write, the app recognises names and times in the document right away. Below it, it asks who is meant and suggests what is still missing."
+        cs-CZ: "Při psaní aplikace v dokumentu hned pozná jména a časy. Pod ním se ptá, kdo je myšlen, a navrhuje, co ještě chybí."
+        es-ES: "Mientras escribes, la app reconoce al momento nombres y fechas en el documento. Debajo pregunta a quién te refieres y propone lo que falta."
+        fr-FR: "Pendant que tu écris, l’app reconnaît aussitôt noms et dates dans le document. En dessous, elle demande de qui il s’agit et propose ce qui manque encore."
+        it-IT: "Mentre scrivi, l’app riconosce subito nomi e date nel documento. Sotto chiede di chi si parla e propone ciò che manca ancora."
+    - area: documents
+      text:
+        de-DE: "Unter Fakten, Notizen und Texten steht jetzt dasselbe: wozu sie gehören, wer sie wann geschrieben hat und in welchem Bereich sie liegen."
+        en-GB: "Facts, notes and texts now all have the same below them: what they belong to, who wrote them and when, and which area they are in."
+        cs-CZ: "Pod fakty, poznámkami i texty je teď totéž: k čemu patří, kdo a kdy je napsal a ve které oblasti jsou."
+        es-ES: "Debajo de hechos, notas y textos aparece ahora lo mismo: a qué pertenecen, quién los escribió y cuándo, y en qué área están."
+        fr-FR: "Sous les faits, les notes et les textes figure maintenant la même chose : à quoi ils appartiennent, qui les a écrits et quand, et dans quel espace ils sont."
+        it-IT: "Sotto fatti, note e testi c’è ora la stessa cosa: a cosa appartengono, chi li ha scritti e quando, e in quale area si trovano."
+    - area: documents
+      text:
+        de-DE: "Legst du beim Verknüpfen in einem Text jemanden neu an, ist der Text die Quelle davon."
+        en-GB: "If you add somebody new while linking words in a text, that text is their source."
+        cs-CZ: "Když při propojování v textu přidáš někoho nového, je ten text jeho zdrojem."
+        es-ES: "Si al vincular en un texto añades a alguien nuevo, ese texto es su fuente."
+        fr-FR: "Si tu ajoutes quelqu’un de nouveau en associant des mots d’un texte, ce texte en est la source."
+        it-IT: "Se collegando parole in un testo aggiungi qualcuno di nuovo, quel testo ne è la fonte."
+
+- version: 2.36.0
+  summary:
+    de-DE: "Fakten, Notizen und Texte sehen in Listen jetzt gleich aus und zeigen ihre ersten vier Zeilen."
+    en-GB: "Facts, notes and texts now look the same in lists and show their first four lines."
+    cs-CZ: "Fakta, poznámky a texty teď v seznamech vypadají stejně a ukazují své první čtyři řádky."
+    es-ES: "Los hechos, las notas y los textos se ven ahora igual en las listas y muestran sus cuatro primeras líneas."
+    fr-FR: "Dans les listes, les faits, les notes et les textes ont maintenant le même aspect et montrent leurs quatre premières lignes."
+    it-IT: "Negli elenchi fatti, note e testi hanno ora lo stesso aspetto e mostrano le prime quattro righe."
+  changes:
+    - area: facts
+      text:
+        de-DE: "Was länger ist, endet in der vierten Zeile mit drei Punkten. Leere Zeilen fallen weg."
+        en-GB: "Whatever is longer ends in the fourth line with three dots. Empty lines are left out."
+        cs-CZ: "Co je delší, končí na čtvrtém řádku třemi tečkami. Prázdné řádky se vynechají."
+        es-ES: "Lo que es más largo termina en la cuarta línea con tres puntos. Las líneas vacías se omiten."
+        fr-FR: "Ce qui est plus long se termine à la quatrième ligne par trois points. Les lignes vides sont omises."
+        it-IT: "Ciò che è più lungo finisce alla quarta riga con tre puntini. Le righe vuote vengono tolte."
+    - area: facts
+      text:
+        de-DE: "Fakten haben in jeder Liste ihr Symbol, etwas mehr Abstand und eine Zeile darunter wie Personen."
+        en-GB: "In every list facts have their icon, a bit more space and a line below them like people do."
+        cs-CZ: "Fakta mají v každém seznamu svou ikonu, trochu více místa a pod sebou řádek jako osoby."
+        es-ES: "En cada lista los hechos tienen su icono, algo más de espacio y una línea debajo como las personas."
+        fr-FR: "Dans chaque liste, les faits ont leur icône, un peu plus d’espace et une ligne en dessous comme les personnes."
+        it-IT: "In ogni elenco i fatti hanno la loro icona, un po’ più di spazio e una riga sotto come le persone."
+    - area: facts
+      text:
+        de-DE: "Das Zeichen der Bereiche an einem Fakt ist nur noch eine Anzeige. Ändern kannst du sie im Menü des Fakts."
+        en-GB: "The sign of the areas on a fact only informs now. You change them in the fact’s menu."
+        cs-CZ: "Značka oblastí u faktu teď jen informuje. Změníš je v nabídce faktu."
+        es-ES: "La señal de las áreas en un hecho ahora solo informa. Las cambias en el menú del hecho."
+        fr-FR: "Le signe des espaces sur un fait ne fait plus qu’informer. Tu les changes dans le menu du fait."
+        it-IT: "Il segno delle aree su un fatto ora informa soltanto. Le cambi nel menu del fatto."
+    - area: facts
+      text:
+        de-DE: "Vor verknüpften Orten steht im Text jetzt ihr Symbol. So ist zu sehen, was ein Ort ist und was ein Ding."
+        en-GB: "Linked places now have their symbol before them in a text. So you can see what is a place and what is a thing."
+        cs-CZ: "Před propojenými místy je teď v textu jejich symbol. Je tak vidět, co je místo a co věc."
+        es-ES: "Delante de los lugares enlazados aparece ahora su símbolo en el texto. Así se ve qué es un lugar y qué una cosa."
+        fr-FR: "Dans un texte, les lieux liés ont maintenant leur symbole devant eux. On voit ainsi ce qui est un lieu et ce qui est une chose."
+        it-IT: "Nei testi, davanti ai luoghi collegati c’è ora il loro simbolo. Così si vede che cosa è un luogo e che cosa una cosa."
+
 - version: 2.35.1
   summary:
     de-DE: "Fakten haben jetzt überall dasselbe Menü, und ein Klick öffnet sie als Dokument."

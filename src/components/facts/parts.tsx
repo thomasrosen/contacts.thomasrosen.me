@@ -1,5 +1,6 @@
-import { ThingAreas } from '@/components/AreaPicker'
+import { ThingSign } from '@/components/AreaPicker'
 import { tr } from '@/i18n'
+import { dayText } from '@/i18n/when'
 import { Building, CalendarDays, Check, Ellipsis, Image as ImageIcon, Lightbulb, Link, User, X, CircleCheck } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, MenuItem, DropdownMenuTrigger } from '@/components/ui/menu'
@@ -20,11 +21,12 @@ import { MenuItemsFor } from '../PersonActions'
 import { PlaceSign } from '../PlaceSign'
 import { ThingAvatar } from '../ThingAvatar'
 import { selectionOf } from '@/state/ui'
+import { byline } from '../EntryFace'
 import { fmtTime } from '../Fields'
 import { Button } from '../ui/button'
 import { goDay, openFact, useOpenLinked } from './open'
 import { refOf } from '../picks'
-import { factTextClass, isAsked, lookOf, lookOfWhen, nameOf, notHeld, signOf, subOf, usePics, type MarkLink } from './marks'
+import { factTextClass, firstLinesClass, isAsked, lookOf, lookOfWhen, nameOf, notHeld, signOf, subOf, atEndOf, usePics, wordsPad, type MarkLink } from './marks'
 
 /** A photo or a file, small. */
 function MediaIcon({ id, size }: { id: string; size: number }) {
@@ -133,7 +135,8 @@ export function FactText({ fact, numbers }: { fact: Fact; numbers?: Numbers }) {
     out.push(fact.text.slice(pos, m.from), m.el)
     pos = m.to
   }
-  return <>{[...out, fact.text.slice(pos)]}</>
+  // empty lines would only take the room of others
+  return <>{[...out, fact.text.slice(pos)].map((x) => (typeof x === 'string' ? x.replace(/\n\s*\n/g, '\n') : x))}</>
 }
 
 /** Adds a fact; where it is not clear who is meant, it opens as a document, to say so. `fresh`: what was added here, it stays on top at first whatever the order. */
@@ -152,17 +155,17 @@ export function useNewFact() {
   return { add, fresh, onTop }
 }
 
-/** `on`: the pages it is shown on, which need not be named again. */
-export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
-  const { doc, user } = useApp(), open = useOpenLinked()
+/** `on`: the pages it is shown on, which need not be named again. `aside`: its columns in a wide list, which then say when it is from. */
+export function FactRow({ fact, on = [], aside }: { fact: Fact; on?: string[]; aside?: ReactNode }) {
+  const { doc, user } = useApp()
   const reading = useFactsBeingRead((s) => s.ids.includes(fact.id))
-  const pages = pagesOf(fact).filter((id) => !on.includes(id))
+  const pages = pagesOf(fact).filter((id) => !on.includes(id)).map((id) => nameOf(doc, id))
   const suggestions = suggestionsOf(doc, fact), numbers = numbersOf(fact, suggestions)
-  const firstName = (id: string) => val(getThing(doc, id), 'givenName') || whoName(doc, id)
+  const by = val(getThing(doc, fact.by), 'givenName') || whoName(doc, fact.by)
   const loose = !fact.links.some((l) => l.words) && !fact.about.length && !pagesOf(fact).length
   return (
     <div data-fact={fact.id} data-pick={fact.id} className="[&:not([data-fact-line]_*)]:hover:bg-muted/50">
-    <div className="flex items-start gap-2 py-2 pr-2 pl-(--fact-l,0.75rem)">
+    <div className={cn('flex items-start gap-3 pr-2 pl-(--fact-l,0.75rem)', wordsPad)}>
       {/* no real button, as there are some in it; what it opens stands in the menu too */}
       <div
         className="min-w-0 flex-1 cursor-pointer"
@@ -172,41 +175,38 @@ export function FactRow({ fact, on = [] }: { fact: Fact; on?: string[] }) {
           if (e.currentTarget.contains(at) && !at.closest('button,[role=button]')) openFact(doc, user, fact)
         }}
       >
-        <p className={cn(factTextClass, 'w-fit')}>
+        <p className={cn(factTextClass, firstLinesClass, 'w-fit')}>
           <FactText fact={fact} numbers={numbers} />
         </p>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-          {loose && (
-            <button className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-800 hover:bg-amber-500/25 dark:text-amber-300" onClick={() => openFact(doc, user, fact)}>
-              <Link className="size-3" /> {tr('common.connect')}
-            </button>
+        {loose && (
+          <button className="my-1 flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-800 hover:bg-amber-500/25 dark:text-amber-300" onClick={() => openFact(doc, user, fact)}>
+            <Link className="size-3" /> {tr('common.connect')}
+          </button>
+        )}
+        <time className="block truncate text-xs text-muted-foreground" dateTime={new Date(fact.at).toISOString()} title={[fmtTime(fact.at), fact.changed && tr('common.changed-at', { at: fmtTime(fact.changed.at) })].filter(Boolean).join(' · ')}>
+          {aside ? (
+            <>
+              <span className="@min-[44rem]/grid:hidden">{byline(...pages, dayText(fact.at), by)}</span>
+              <span className="hidden @min-[44rem]/grid:inline">{byline(...pages, by)}</span>
+            </>
+          ) : (
+            byline(...pages, dayText(fact.at), by)
           )}
-          {pages.map((id) => (
-            <button key={id} className="flex max-w-full items-center gap-1 hover:text-foreground" onClick={() => open(id)}>
-              <MentionIcon id={id} size={16} />
-              <span className="truncate">{nameOf(doc, id)}</span>
-            </button>
-          ))}
-          <time className="text-3xs tabular-nums opacity-55" dateTime={new Date(fact.at).toISOString()}>
-            {fmtTime(fact.at)} · {firstName(fact.by)}
-          </time>
-          {fact.changed && (
-            <time className="text-3xs tabular-nums opacity-55" dateTime={new Date(fact.changed.at).toISOString()}>
-              {tr('common.changed-at', { at: fmtTime(fact.changed.at) })}{fact.changed.by !== fact.by && ` · ${firstName(fact.changed.by)}`}
-            </time>
-          )}
-          {reading && <span role="status" className="animate-pulse text-3xs">{tr('factParts.reading')}</span>}
-        </div>
+          {reading && <span role="status" className="ml-2 animate-pulse">{tr('factParts.reading')}</span>}
+        </time>
       </div>
-      <ThingAreas thing={fact.t} about={tr('common.fact')} className="mt-1" />
-      <DropdownMenu>
-        <DropdownMenuTrigger className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted', notHeld)} title={tr('common.more')} aria-label={tr('common.more')}>
-          <Ellipsis className="size-4" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56 pointer-coarse:w-72">
-          <MenuItemsFor ids={[fact.id]} />
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {aside}
+      <span className={atEndOf(aside)}>
+        <ThingSign thing={fact.t} />
+        <DropdownMenu>
+          <DropdownMenuTrigger className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted', notHeld)} title={tr('common.more')} aria-label={tr('common.more')}>
+            <Ellipsis className="size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56 pointer-coarse:w-72">
+            <MenuItemsFor ids={[fact.id]} />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </span>
     </div>
     {suggestions.length > 0 && <div className="max-w-2xl space-y-1.5 pr-2 pb-2.5 pl-(--fact-l,0.75rem)">{suggestions.map((s) => <SuggestionRow key={s.key} s={s} numbers={numbers} />)}</div>}
     </div>

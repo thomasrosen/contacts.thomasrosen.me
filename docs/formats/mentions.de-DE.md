@@ -29,6 +29,7 @@ Sie erkennt Personen, Organisationen, Orte, Termine, Dinge, andere Dateien, Tele
 
 - Die ID steht mit Kopierknopf ganz unten auf jeder Seite
 - Vor `|`, `}`, `,` und `\` kommt ein `\`, wenn sie zu den Wörtern oder zur ID gehören
+- Vor den Wörtern steht ein kleines Bild der Person oder Organisation, bei einem Ort sein rundes Symbol. Ein Ding hat keines
 - Orte, die nur in Adressen stehen, stehen im Text so: `@{adr:locality\|DE\|Köln}`
 - Ist die Datei woanders geöffnet, bleiben die Zeichen dort stehen und gelten danach weiter
 

@@ -29,6 +29,7 @@ Reconoce personas, organizaciones, lugares, eventos, cosas, otros archivos, tel�
 
 - El ID está abajo del todo en cada página, con un botón para copiarlo
 - `|`, `}`, `,` y `\` llevan delante un `\` si forman parte de las palabras o del ID
+- Delante de las palabras hay una imagen pequeña de la persona u organización, en un lugar su símbolo redondo. Una cosa no tiene ninguno
 - Los lugares que solo están en direcciones se escriben así: `@{adr:locality\|DE\|Köln}`
 - Si el archivo se abre en otro sitio, los signos se quedan y después siguen valiendo
 

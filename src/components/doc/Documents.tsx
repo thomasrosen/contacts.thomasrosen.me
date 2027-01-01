@@ -26,6 +26,7 @@ import { mediaOf } from '@/model/mediaStore'
 import { filePick } from '@/model/picks'
 import { scopeOf, type Heap } from '@/model/piles'
 import { GRID_GROUPS, GRID_SORTS, type GridGroup, type GridSort } from '@/model/gridOrder'
+import { beginning } from '@/model/longText'
 import { searchTexts, textNow } from '@/model/mediaText'
 import { forgetScroll, GRID_SCROLL, lookNow, setLook, useKeptScroll, useLook, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
@@ -54,7 +55,7 @@ import { HelpButton } from '../Help'
 import { Measured } from '../Measured'
 import { noCallout } from '../PersonActions'
 import { pickAll, useAllPicks } from '../picks'
-import { DROP, FactLine, GridRow, ROW } from './GridRow'
+import { DROP, FactLine, GridRow, isWords, ROW } from './GridRow'
 import { isFile, KINDS, picksOf, useGridParts, type GridPart, type Tile } from './gridParts'
 import { RecipeTile } from './RecipeTile'
 import { EventTile, FactTile, FileTile, PersonTile, PlaceTile, TaskTile, TileDefs, TopicTile } from './FileTile'
@@ -86,8 +87,15 @@ type Line = { title: string } | { start: true } | { doubles: number } | { head: 
 const HEAD = 60
 /** How high the rows are that say so themselves (Measured.tsx), by what they show and how wide it is: kept, so that one comes back to the same place. */
 const tall = new Map<string, number>()
-/** The fact of a line of the list: it is as high as its words need. */
+/** The fact of a line of the list. */
 const factOf = (line: Line) => ('tiles' in line && line.tiles.length === 1 && line.tiles[0].part === 'fact' && !line.tiles[0].heap ? line.tiles[0].fact : undefined)
+/** What a line of the list shows the first words of (GridRow.tsx), so it is as high as they need: a fact, a note, a text. */
+function wordsOf(line: Line): { id: string; text: string; named: boolean } | undefined {
+  const fact = factOf(line)
+  if (fact) return { id: fact.id, text: fact.text, named: false }
+  const [x] = 'tiles' in line && line.tiles.length === 1 ? line.tiles : [], m = x && !x.heap && isFile(x) ? mediaOf(x.id) : undefined
+  return m && isWords(m) ? { id: m.id, text: beginning(textNow(m.id)?.parts ?? [], 400), named: true } : undefined
+}
 /** So many need to be under a heading for smaller labels between them. */
 const FEW = 12
 
@@ -179,15 +187,18 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
     }
     return { lines, marks }
   }, [shown, columns, asList, whole, trash, doubles, parts, list, look.parts, hasStart])
-  const alone = !look.kinds.length && look.parts.join() === 'fact'
-  const tallKey = (line: Line) => ('start' in line ? 'start' : asList ? (factOf(line)?.id ?? '') : '')
+  const tallKey = (line: Line) => ('start' in line ? 'start' : asList ? (wordsOf(line)?.id ?? '') : '')
   const heightOf = (line: Line) => {
     if ('head' in line || 'title' in line) return HEAD
     if ('mark' in line) return LABEL_H
     if ('doubles' in line) return ROW
     const key = tallKey(line)
     // until it was there once it is guessed by its words
-    return key ? (tall.get(`${key} ${width}`) ?? ('start' in line ? 80 : 29 + 24 * Math.ceil(((factOf(line)?.text.length ?? 0) * 8 + 30) / Math.max(200, width - 90)))) : high
+    if (!key) return high
+    const words = wordsOf(line), known = tall.get(`${key} ${width}`)
+    if (known !== undefined || !words) return known ?? 80
+    const room = Math.max(200, width > 704 ? width * 0.5 : width - 90)
+    return 36 + 24 * ((words.named ? 1 : 0) + Math.min(4, words.text.split('\n').reduce((n, l) => n + Math.ceil((l.length * 8) / room), 0)))
   }
   const [grown, setGrown] = useState(0), moved = useRef(0)
   const onHeight = (i: number, h: number) => {
@@ -337,9 +348,9 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
               const fact = asList ? factOf(line) : undefined
               if ('start' in line || fact)
                 return (
-                  <Measured key={fact && 'of' in line ? `fact:${fact.id}:${line.of === 'fresh' ? '' : line.of}` : 'start'} className="absolute inset-x-0 top-0" style={{ transform: `translateY(${row.start}px)` }} onHeight={(h) => onHeight(row.index, h)}>
+                  <Measured width={width} key={fact && 'of' in line ? `fact:${fact.id}:${line.of === 'fresh' ? '' : line.of}` : 'start'} className="absolute inset-x-0 top-0" style={{ transform: `translateY(${row.start}px)` }} onHeight={(h) => onHeight(row.index, h)}>
                     {fact ? (
-                      <FactLine fact={fact} alone={alone} />
+                      <FactLine fact={fact} />
                     ) : (
                       <FactStart
                         n={nFacts}
@@ -354,9 +365,11 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
                 )
               if (asList) {
                 const [x] = line.tiles, m = isFile(x) ? mediaOf(x.id) : undefined
+                const entry = <GridRow x={x} open={isOpen(x)} onOpen={(e) => openIt(x, e)} name={x.heap && names.get(x.heap.pile.id)} signs={m && signs?.(m)} presence={presence} />
+                if (wordsOf(line)) return <Measured width={width} key={`words:${x.id}:${line.of}`} className="absolute inset-x-0 top-0" style={{ transform: `translateY(${row.start}px)` }} onHeight={(h) => onHeight(row.index, h)}>{entry}</Measured>
                 return (
                   <div key={`${x.part}:${x.heap?.pile.id ?? x.id}:${row.index}`} className="absolute inset-x-0 top-0" style={{ transform: `translateY(${row.start}px)`, height: ROW }}>
-                    <GridRow x={x} open={isOpen(x)} onOpen={(e) => openIt(x, e)} name={x.heap && names.get(x.heap.pile.id)} signs={m && signs?.(m)} presence={presence} />
+                    {entry}
                   </div>
                 )
               }

@@ -1,7 +1,6 @@
-import { KIND } from '@/model/schema'
 import { createFact } from '@/model/facts'
 import { EMPTY_FILTER } from '@/model/filter'
-import { addProp, createThing, getThing } from '@/model/ops'
+import { addProp, getThing } from '@/model/ops'
 import type { Locator, Page } from '@playwright/test'
 import { expect, newName, newPerson, openApp, reopenApp, test } from './app'
 import { device } from './server'
