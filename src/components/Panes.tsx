@@ -52,15 +52,18 @@ function middleOf(el: HTMLElement, box: Box, stage: HTMLElement) {
 /** What a view is told about the room it has (App.tsx, TopBar). */
 const ROOM = ['--toolbar-top', '--pane-l', '--pane-r', '--row-l', '--row-h', '--edge-l', '--edge-r', '--ctl', '--ground']
 
+/** What is there but not seen, because something is over it: no part of a picture. */
+const UNDER = '[data-role="under"]'
 /** A still picture of a frame: it looks the same, but does nothing. */
-function copyOf(el: HTMLElement) {
+export function copyOf(el: HTMLElement) {
+  const seen = (x: Element) => !x.parentElement?.closest(UNDER)
   // drawings say themselves how they get onto a copy (a map keeps nothing of what it drew)
-  el.querySelectorAll('canvas').forEach((c) => c.dispatchEvent(new Event('beforecopy')))
+  el.querySelectorAll('canvas').forEach((c) => seen(c) && c.dispatchEvent(new Event('beforecopy')))
   const copy = el.cloneNode(true) as HTMLElement
   const from = el.querySelectorAll<HTMLElement>('*'), to = copy.querySelectorAll<HTMLElement>('*')
   const scrolled: [HTMLElement, number, number][] = []
   from.forEach((x, i) => {
-    if (x instanceof HTMLCanvasElement && x.width && x.height) {
+    if (x instanceof HTMLCanvasElement && x.width && x.height && seen(x)) {
       const c = to[i] as HTMLCanvasElement
       c.width = x.width
       c.height = x.height
@@ -68,7 +71,7 @@ function copyOf(el: HTMLElement) {
     }
     if (x.scrollTop || x.scrollLeft) scrolled.push([to[i], x.scrollTop, x.scrollLeft])
   })
-  copy.querySelectorAll('video,iframe,audio').forEach((x) => x.remove())
+  copy.querySelectorAll(`video,iframe,audio,${UNDER}`).forEach((x) => x.remove())
   copy.dataset.copy = 'true'
   // it stays laid out as it was, wherever it is put
   const css = getComputedStyle(el)

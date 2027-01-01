@@ -1,6 +1,6 @@
 ---
 about: Back and Forward: one way through the whole app, see all steps and jump to one.
-words: back, forward, history, step, steps, last, closed, open again, long press, right click
+words: back, forward, history, step, steps, last, closed, open again, long press, right click, swipe, edge, gesture
 see: views, documents, search
 ---
 # Back and Forward
@@ -10,12 +10,14 @@ At the top left there are two buttons for everything you see: the [view](help:vi
 ## How it works
 
 - A click goes one step back or forward. With enough room, the place it leads to stands next to the arrow
+- On a phone a swipe does it too: from the left edge back, from the right edge forward. What moves follows your finger. Let go too early and everything stays as it was
 - A long press or a right click shows all steps, the latest first. A click on one jumps there
 - When there is nothing to go back to, Back is pale. Forward is only there when it leads somewhere
 
 ## Good to know
 
 - A step is whatever shows something else: another view, a page, a person next to it, a photo, an album
+- A swipe further in means what is there: the next photo, the next card of a recipe, a bit along the map
 - When you close what is open next to it, Forward opens it again
 - The way is still there after reloading. Each device has its own
 

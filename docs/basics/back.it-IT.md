@@ -1,6 +1,6 @@
 ---
 about: Indietro e Avanti: un solo percorso in tutta l’app, vedere tutti i passi e saltare a uno.
-words: indietro, avanti, cronologia, passo, passi, ultimo, chiuso, riaprire, pressione lunga, clic destro
+words: indietro, avanti, cronologia, passo, passi, ultimo, chiuso, riaprire, pressione lunga, clic destro, scorrere, bordo, gesto
 see: views, documents, search
 ---
 # Indietro e Avanti
@@ -10,12 +10,14 @@ In alto a sinistra ci sono due pulsanti per tutto ciò che si vede: la [vista](h
 ## Come funziona
 
 - Un clic va un passo indietro o avanti. Se c’è spazio, accanto alla freccia è scritto dove porta
+- Sul telefono basta anche scorrere: dal bordo sinistro indietro, dal destro avanti. Ciò che si muove segue il dito. Se lasci troppo presto, resta tutto com’era
 - Una pressione lunga o un clic destro mostra tutti i passi, gli ultimi per primi. Un clic su uno ci salta
 - Se non c’è dove tornare, Indietro è sbiadito. Avanti c’è solo quando porta da qualche parte
 
 ## Buono a sapersi
 
 - Un passo è ciò che mostra altro: un’altra vista, una pagina, una persona accanto, una foto, un album
+- Scorrere più all’interno vale per ciò che c’è lì: la foto successiva, la scheda successiva di una ricetta, un tratto della mappa
 - Se chiudi ciò che è aperto accanto, Avanti lo riapre
 - Il percorso resta dopo aver ricaricato. Ogni dispositivo ha il suo
 
