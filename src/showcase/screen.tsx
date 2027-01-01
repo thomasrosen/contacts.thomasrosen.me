@@ -7,6 +7,8 @@ import { useAppUpdate } from '@/model/appUpdate'
 import { noAutofill } from '@/lib/noAutofill'
 import { watchSeen } from '@/lib/seen'
 import { EMPTY_FILTER } from '@/model/filter'
+import { SHOWN_PARTS } from '@/model/gridViews'
+import { DOC_KINDS } from '@/model/media'
 import { liveThings } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { useUi, type UiState } from '@/state/ui'
@@ -39,7 +41,8 @@ const SCREEN: Record<string, (s: Seeded) => Partial<UiState>> = {
   fotos: () => ({ mainView: 'photos', photoPage: 'all' }),
   alben: () => ({ mainView: 'photos', photoPage: 'albums' }),
   foto: () => ({ mainView: 'photos', openPhoto: 'photo-1', photoInfo: true }),
-  kacheln: () => ({ mainView: 'contacts', gridAs: 'tiles' }),
+  kacheln: () => ({ mainView: 'contacts', grids: { contacts: { as: 'tiles', parts: [...SHOWN_PARTS], kinds: [...DOC_KINDS] } } }),
+  dateien: () => ({ mainView: 'files' }),
   dokument: () => ({ mainView: 'contacts', openPhoto: 'doc-text', photoInfo: true, history: [{ kind: 'photo', id: 'doc-text' }] }),
   rezept: () => ({ mainView: 'contacts', openPhoto: 'doc-recipe', history: [{ kind: 'photo', id: 'doc-recipe' }] }),
   rezepte: () => ({ mainView: 'recipes' }),

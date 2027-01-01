@@ -11533,6 +11533,14 @@
       "fr-FR": "Sans catégorie",
       "it-IT": "Senza categoria"
     },
+    "everything.show-all": {
+      "de-DE": "Alles anzeigen",
+      "en-GB": "Show Everything",
+      "cs-CZ": "Zobrazit vše",
+      "es-ES": "Mostrar todo",
+      "fr-FR": "Tout afficher",
+      "it-IT": "Mostra tutto"
+    },
     "everything.size": {
       "de-DE": "Größe",
       "en-GB": "Size",
@@ -30111,12 +30119,12 @@
       "it-IT": "Mostra"
     },
     "viewOptions.show-changed": {
-      "de-DE": "Anzeigen, {n} ausgeblendet",
-      "en-GB": "Show, {n} hidden",
-      "cs-CZ": "Zobrazit, skryto: {n}",
-      "es-ES": "Mostrar, {n} ocultos",
-      "fr-FR": "Afficher, {n} masqués",
-      "it-IT": "Mostra, nascosti: {n}"
+      "de-DE": "Anzeigen, {n} geändert",
+      "en-GB": "Show, {n} changed",
+      "cs-CZ": "Zobrazit, změněno: {n}",
+      "es-ES": "Mostrar, {n} con cambios",
+      "fr-FR": "Afficher, {n} modifiés",
+      "it-IT": "Mostra, modificati: {n}"
     },
     "viewOptions.title": {
       "de-DE": "Darstellung",

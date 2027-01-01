@@ -161,7 +161,7 @@ test('Zwei Verbundene in einen Bereich legen: Die Verbindung kommt mit, außer m
   const d = await device(), [choir, party] = names.map((name) => createArea(d.doc, mira.id, { name })), link = addLink(d.doc, mira.id, mira.id, ben.id, 'knows')
   await d.close()
   // the newest first, so that both are in sight however many other tests made
-  await openApp(page, mira.id, { open: { kind: 'things', ids: [mira.id] }, ui: { gridSort: { by: 'created', desc: true } } })
+  await openApp(page, mira.id, { open: { kind: 'things', ids: [mira.id] }, ui: { grids: { contacts: { sort: { by: 'created', desc: true } } } } })
   const row = (name: string) => page.locator('[data-picks=view]').getByText(name).last()
   for (const { name } of [mira, ben]) await row(name).click({ modifiers: ['Control'] })
   await row(ben.name).click({ button: 'right' })
@@ -196,7 +196,7 @@ test('Die Bereiche von mehreren: an- und abwählen, erst nach einem Moment oder 
     return at.join(' ')
   }
   // the newest first, so that both are in sight however many other tests made
-  await openApp(page, mira.id, { open: { kind: 'things', ids: [mira.id] }, ui: { gridSort: { by: 'created', desc: true } } })
+  await openApp(page, mira.id, { open: { kind: 'things', ids: [mira.id] }, ui: { grids: { contacts: { sort: { by: 'created', desc: true } } } } })
   const row = (name: string) => page.locator('[data-picks=view]').getByText(name).last()
   for (const { name } of [mira, ben]) await row(name).click({ modifiers: ['Control'] })
   await row(ben.name).click({ button: 'right' })

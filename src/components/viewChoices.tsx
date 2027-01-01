@@ -19,6 +19,7 @@ import { livePlaces, orgCategories, tasksByCategory } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { tokenFor } from '@/model/search'
 import { liveTasks } from '@/model/tasks'
+import { useLook } from '@/state/ui'
 import type { SearchKind } from '@/model/searchLanguage'
 import { KIND_NAMES } from '@/model/searchSays'
 import { AreaSign } from './AreaSign'
@@ -36,7 +37,9 @@ export function useViewChoices(): Entry[] {
   const version = useDocVersion(doc, { throttleMs: 500 }), media = useMediaVersion()
   const here = mainView, can = (f: ViewFilter) => VIEW_FILTERS[here].includes(f)
   const trash = view === 'trash'
-  const ofMedia = here === 'photos' || here === 'recipes' || here === 'notes'
+  const ofMedia = here === 'photos' || here === 'files' || here === 'recipes' || here === 'notes'
+  // the address book has files only when they are switched on
+  const withFiles = useLook('contacts').kinds.length > 0
   // what is typed has no say in it
   const { tokens, categories, coreOnly, showOrgs } = filter
   const plain = useMemo<Filter>(() => ({ query: '', tokens, categories, coreOnly, showOrgs }), [tokens, categories, coreOnly, showOrgs])
@@ -46,12 +49,12 @@ export function useViewChoices(): Entry[] {
     [doc, version, plain, trash, here],
   )
   const files = useMemo(() => {
-    if (!ofMedia && here !== 'map' && here !== 'contacts') return NONE
-    const list = here === 'notes' ? notes(trash) : here === 'recipes' ? recipes() : here === 'contacts' ? allFiles(trash) : allFiles(trash).filter(isPhoto)
+    if (!ofMedia && here !== 'map' && !(here === 'contacts' && withFiles)) return NONE
+    const list = here === 'notes' ? notes(trash) : here === 'recipes' ? recipes(trash) : here === 'contacts' || here === 'files' ? allFiles(trash) : allFiles(trash).filter(isPhoto)
     // not all are in memory: then only the labels are counted, over all of them
     return hasAll() ? filteredMedia(doc, plain, list) : list
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, version, media, plain, trash, here])
+  }, [doc, version, media, plain, trash, here, withFiles])
   const on = useMemo(() => (ofMedia ? possibleOnMedia(doc, files) : null), [doc, files, ofMedia])
   const mediaLabels = useLabelCounts(doc, useCallback(() => files, [files]), files !== NONE && !trash && here !== 'recipes' && here !== 'notes')
 

@@ -37,7 +37,7 @@ test('Vorschauen macht das Gerät, auch aus HEIC; das Original verlässt es erst
   addLink(d.doc, 'test', person, friend, 'parent', 'ab')
   await d.close()
   const other = await (await browser.newContext()).newPage(), here = () => previewHere(other, m.id, 64)
-  await openApp(other, person, { view: 'contacts', ui: { docsHidden: ['image'] } })
+  await openApp(other, person, { view: 'contacts' })
   await other.getByText(whole).filter({ visible: true }).last().click()
   expect((await libraryHere(other)).map((x) => x.id)).toContain(m.id)
   await other.waitForTimeout(2500)

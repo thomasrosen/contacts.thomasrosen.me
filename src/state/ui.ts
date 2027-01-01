@@ -1,4 +1,4 @@
-import { useLayoutEffect, type RefObject } from 'react'
+import { useLayoutEffect, useMemo, type RefObject } from 'react'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { MainView, Selection, View } from '@/context'
@@ -6,8 +6,8 @@ import type { FactSort } from '@/model/factOrder'
 import { EMPTY_FILTER, filterActive, withoutFiles, type Filter, type Token } from '@/model/filter'
 import { DEFAULT_ORG_CHART_OPTIONS, type OrgChartOptions } from '@/model/orgChart'
 import { DEFAULT_HOLIDAYS, type HolidayChoice } from '@/model/holidays'
-import { DEFAULT_SORT, type GridGroup, type GridSort } from '@/model/gridOrder'
-import type { DocKind } from '@/model/media'
+import { DEFAULT_SORT, type GridGroup } from '@/model/gridOrder'
+import { isGridView, lookOf, takeOld, type GridLook, type GridLooks, type GridView, type OldGrid } from '@/model/gridViews'
 import type { CommentSpot } from '@/model/media'
 import type { PilesBy } from '@/model/piles'
 import { isFilePick } from '@/model/picks'
@@ -78,8 +78,8 @@ export type CalendarPlace = { mode: CalendarMode; day: string; span: CalendarSpa
 
 /** Views where something is drawn: what is opened there stands next to it. */
 export { isDrawing }
-/** Views that stay as they are while something is open: it stands in the panel next to them. The drawings, the grid of everything, and the tasks. */
-export const opensBeside = (v: MainView) => isDrawing(v) || v === 'contacts' || v === 'tasks'
+/** Views that stay as they are while something is open: it stands in the panel next to them. The drawings, the lists of what there is, and the tasks. */
+export const opensBeside = (v: MainView) => isDrawing(v) || isGridView(v) || v === 'tasks'
 /** What can be a page of its own; everything else is only edited in the panel. */
 export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'places', 'topic', 'task', 'orgCategory', 'adr', 'lang', 'help'].includes(s.kind))
 
@@ -141,37 +141,20 @@ type Persisted = {
   photoSquares: boolean
   /** photos lie on stacks, and those in others */
   photoStacks: boolean
-  /** what those stacks are made by, and the same for all files */
+  /** what those stacks are made by */
   photosBy: PilesBy
-  docsBy: PilesBy
-  /** files lie on stacks */
-  docStacks: boolean
-  /** the grid: so many tiles stand side by side on a phone; wider screens have more (`columnsIn`) */
-  gridAcross: 1 | 2 | 3 | 4
-  /** one line for each, or tiles side by side (`gridLayout` before: whoever had that starts with the list, too) */
-  gridAs: 'list' | 'tiles'
-  /** under which headings its tiles stand, and in which order (model/gridOrder.ts) */
-  gridBy: GridGroup
-  gridSort: GridSort
+  /** address book, files, notes and recipes: what is not as at first in each of them (model/gridViews.ts) */
+  grids: GridLooks
   /** stacks (by id, piles.ts) in which all photos lie side by side, the last ones that were asked for */
   pilesFlat: string[]
   /** photos: all of them, the albums, or the spots without a name */
   photoPage: PhotoPage
   /** albums: by name, or what one has most to do with first */
   albumSort: 'name' | 'relevant'
-  /** all recipes: by name, when they were added, or what one has most to do with first */
-  recipeSort: RecipeSort
-  /** how large their tiles are, as `gridAcross` */
-  recipeAcross: 1 | 2 | 3 | 4
   /** a person's connections, and the relevant people below them */
   connectionSort: PeopleSort
   relevantSort: PeopleSort
   photoScroll: number
-  /** documents: kinds that are left out */
-  docsHidden: DocKind[]
-  /** list and grid of everything: what is left out besides (`Part`, model/everything.ts), and the grid's sections that are folded: a `Part`, or with what they are grouped by before it (`date:2026-12`, `label:…`) */
-  partsHidden: string[]
-  partsFolded: string[]
   /** tasks: one list by when they are due, or a column for each label; with those that are done */
   taskLayout: 'list' | 'board'
   tasksDone: boolean
@@ -181,6 +164,7 @@ type Persisted = {
   /** the notifications stand under what they are about, not by date */
   inboxGrouped: boolean
   docScroll: number
+  fileScroll: number
   recipeScroll: number
   noteScroll: number
   /** the photo that is open (over whatever view it was opened from) */
@@ -196,7 +180,6 @@ type Persisted = {
 }
 export type FactShow = 'all' | 'linked' | 'open'
 /** `desc`: the most relevant first, or Z before A */
-export type RecipeSort = { by: 'name' | 'added' | 'relevant'; desc: boolean }
 export type PeopleSort = { by: 'relevant' | 'name'; desc: boolean }
 export type SheetLies = 'over' | 'under'
 export type MapShow = { people: boolean; orgs: boolean; categories: string[]; photos: boolean; places: boolean; /** pictures of maps, where they belong */ sheets: boolean; satellite: boolean }
@@ -339,29 +322,20 @@ const defaults: Persisted = {
   photoSquares: false,
   photoStacks: true,
   photosBy: 'date',
-  docsBy: 'date',
-  docStacks: true,
-  gridAcross: 3,
-  gridAs: 'list',
-  gridBy: 'none',
-  gridSort: DEFAULT_SORT,
+  grids: {},
   pilesFlat: [],
   photoPage: 'albums',
   albumSort: 'name',
-  recipeSort: { by: 'name', desc: false },
-  recipeAcross: 2,
   connectionSort: { by: 'relevant', desc: true },
   relevantSort: { by: 'relevant', desc: true },
   photoScroll: 0,
-  docsHidden: [],
-  partsHidden: [],
-  partsFolded: [],
   inboxGrouped: false,
   taskLayout: 'list',
   tasksDone: false,
   tasksMine: false,
   taskScroll: 0,
   docScroll: 0,
+  fileScroll: 0,
   recipeScroll: 0,
   noteScroll: 0,
   openPhoto: '',
@@ -562,12 +536,12 @@ export const useUi = create<UiState>()(
         if (wide() && !u.openPhoto && where !== 'panel' && s.kind !== 'none') {
           return set(onTo(u, { ...stepOf(u), ...arranged(openPage(panesOf(u), s, from, rules, where === 'page'), u) }))
         }
-        // a page that is big over the address book goes on in itself
-        const beside = opensBeside(u.mainView) && !(u.mainView === 'contacts' && u.page)
+        // a page that is big over the address book, the files … goes on in itself
+        const grid = isGridView(u.mainView), beside = opensBeside(u.mainView) && !(grid && u.page)
         const big = isPage(s) && (where === 'page' || (!where && !beside && !u.openPhoto))
         if (!big) return u.navigate(s)
         if (u.page && samePage(u.page, s) && !u.openPhoto) return (u.navigate({ kind: 'none' }), set({ page: s }))
-        u.go({ view: beside ? (s.kind === 'event' ? 'events' : 'contacts') : u.mainView, page: s })
+        u.go({ view: beside ? (s.kind === 'event' ? 'events' : grid ? u.mainView : 'contacts') : u.mainView, page: s })
       },
       swap: () => {
         const u = get(), p = panesOf(u)
@@ -609,7 +583,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, mini, side, past, future, narrowed, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, gridAs, gridBy, gridSort, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, mini, side, past, future, narrowed, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, grids, pilesFlat, photoPage, albumSort, connectionSort, relevantSort, photoScroll, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, fileScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -642,29 +616,20 @@ export const useUi = create<UiState>()(
         photoSquares,
         photoStacks,
         photosBy,
-        docsBy,
-        docStacks,
-        gridAcross,
-        gridAs,
-        gridBy,
-        gridSort,
+        grids,
         pilesFlat,
         photoPage,
         albumSort,
-        recipeSort,
-        recipeAcross,
         connectionSort,
         relevantSort,
         photoScroll,
-        docsHidden,
-        partsHidden,
-        partsFolded,
         inboxGrouped,
         taskLayout,
         tasksDone,
         tasksMine,
         taskScroll,
         docScroll,
+        fileScroll,
         recipeScroll,
         noteScroll,
         openPhoto,
@@ -689,11 +654,14 @@ export const useUi = create<UiState>()(
           delete old.listOpen
         }
         // the grid was grouped by kind at first, and that was kept although nobody had chosen it
-        const grid = s as { gridGroup?: GridGroup }
-        if (grid.gridGroup && grid.gridGroup !== 'kind') s.gridBy = grid.gridGroup
+        const grid = s as OldGrid & { gridGroup?: GridGroup }
+        if (grid.gridGroup && grid.gridGroup !== 'kind') grid.gridBy = grid.gridGroup
         delete grid.gridGroup
         // it was sorted by "auto" before there was relevance
-        if ((s.gridSort?.by as string) === 'auto') s.gridSort = DEFAULT_SORT
+        if ((grid.gridSort?.by as string) === 'auto') grid.gridSort = DEFAULT_SORT
+        // the address book, the files, the notes and the recipes have settings of their own
+        const chosen = takeOld(grid)
+        s.grids ??= chosen
         // from before an open photo was a step: the way back leads to what lies under it
         if (s.openPhoto && !s.past?.some((x) => x.photo !== undefined)) {
           s.past = [...(s.past ?? []), stepOf({ ...now, ...s, openPhoto: '' })]
@@ -719,6 +687,20 @@ export const openLife = (history: Selection[]) => history.findLast((s) => s.kind
 /** What the sheet shows now (stable object while it does not change). */
 export const useSelection = () => useUi((s) => currentSelection(s.history))
 
+/** What an address book, the files … show and how: as at first, with what was changed in it. */
+export function useLook(view: GridView): GridLook {
+  const changed = useUi((u) => u.grids[view])
+  return useMemo(() => lookOf(view, changed), [view, changed])
+}
+export const lookNow = (view: GridView) => lookOf(view, useUi.getState().grids[view])
+/** Where each of them keeps how far it was scrolled. */
+export const GRID_SCROLL = { contacts: 'docScroll', files: 'fileScroll', notes: 'noteScroll', recipes: 'recipeScroll' } as const satisfies Record<GridView, keyof Persisted>
+/** `top`: what was at the top is somewhere else now, so it starts there again. */
+export function setLook(view: GridView, look: Partial<GridLook>, top = true) {
+  const { grids, set } = useUi.getState()
+  set({ grids: { ...grids, [view]: { ...grids[view], ...look } }, ...(top ? { [GRID_SCROLL[view]]: 0 } : {}) })
+}
+
 /** For positions that change on every frame (scrolling, panning): written at most every `ms`. */
 export function throttledSave<K extends keyof Persisted>(key: K, ms = 250) {
   let t: ReturnType<typeof setTimeout> | null = null
@@ -742,7 +724,7 @@ export const forgetScroll = (stack: string) => void inStacks.delete(stack)
  * (switching views, reload). Content that is still growing is waited for a few frames. `stack`: one that is
  * open in that view has its own, until the app is closed.
  */
-export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'docScroll' | 'recipeScroll' | 'noteScroll' | 'taskScroll', stack = '') {
+export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'taskScroll' | (typeof GRID_SCROLL)[GridView], stack = '') {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return

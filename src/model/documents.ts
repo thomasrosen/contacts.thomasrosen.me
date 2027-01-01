@@ -84,7 +84,7 @@ export function guideOf(m: Media) {
   return text !== undefined ? guideIn(text, kind!) : undefined
 }
 /** Everything with a label for recipes, by name: also a photo or PDF of one, if somebody gave it that. */
-export const recipes = (): Media[] => files().filter((m) => kindBy(m) === 'recipe').map((m) => ({ m, title: docTitle(m) })).sort((a, b) => collator.compare(a.title, b.title)).map((x) => x.m)
+export const recipes = (trash = false): Media[] => files(trash).filter((m) => kindBy(m) === 'recipe').map((m) => ({ m, title: docTitle(m) })).sort((a, b) => collator.compare(a.title, b.title)).map((x) => x.m)
 /** What a text says it is without having the label: written so by another app, or before the label decided. Whoever took it off meant it. */
 function unlabelled(m: Media) {
   const kind = plain(m) && !m.deletedAt && !kindBy(m) ? guideKind(whole(m) ?? '') : undefined

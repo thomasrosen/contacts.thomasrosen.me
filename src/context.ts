@@ -4,6 +4,7 @@ import type { BookProvider } from '@/browser/provider'
 import type { AddressParts, AdrFacet } from '@/model/address'
 import type { CategoryFor } from '@/model/places'
 import type { Filter } from '@/model/filter'
+import type { GridView } from '@/model/gridViews'
 import type { Sync } from '@/model/sync'
 import type { MapCamera } from '@/components/mapCamera'
 import type { SheetSnap } from '@/state/ui'
@@ -36,7 +37,7 @@ export type Selection =
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
-export type MainView = 'contacts' | 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'photos' | 'recipes' | 'notes' | 'facts' | 'topics' | 'tasks' | 'search'
+export type MainView = GridView | 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'photos' | 'facts' | 'topics' | 'tasks' | 'search'
 
 export type AppCtx = {
   doc: Y.Doc

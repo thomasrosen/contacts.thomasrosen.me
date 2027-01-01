@@ -10,6 +10,48 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.33.0
+  summary:
+    de-DE: "Das Adressbuch beginnt jetzt nur mit Personen und Organisationen. Dateien haben eine neue eigene Ansicht, und Notizen und Rezepte lassen sich genauso einstellen."
+    en-GB: "The address book now begins with people and organisations only. Files have a new view of their own, and notes and recipes can be set up in the same way."
+    cs-CZ: "Adresář teď začíná jen osobami a organizacemi. Soubory mají nové vlastní zobrazení a poznámky a recepty se dají nastavit stejně."
+    es-ES: "La agenda ahora empieza solo con personas y organizaciones. Los archivos tienen su propia vista nueva, y las notas y recetas se ajustan igual."
+    fr-FR: "Le carnet d’adresses commence désormais par les personnes et les organisations. Les fichiers ont leur propre vue, et les notes et les recettes se règlent de la même façon."
+    it-IT: "La rubrica ora inizia solo con persone e organizzazioni. I file hanno una nuova vista propria, e note e ricette si regolano allo stesso modo."
+  changes:
+    - area: contacts
+      text:
+        de-DE: "Termine, Orte, Fakten, Dateien und alles andere nimmst du im Adressbuch mit „Anzeigen“ wieder dazu."
+        en-GB: "Use “Show” to bring events, places, facts, files and everything else back into the address book."
+        cs-CZ: "Události, místa, fakta, soubory a vše ostatní vrátíš do adresáře tlačítkem „Zobrazit“."
+        es-ES: "Con “Mostrar” vuelves a añadir a la agenda eventos, lugares, hechos, archivos y todo lo demás."
+        fr-FR: "Avec « Afficher », tu remets événements, lieux, faits, fichiers et tout le reste dans le carnet d’adresses."
+        it-IT: "Con “Mostra” riporti nella rubrica eventi, luoghi, fatti, file e tutto il resto."
+    - area: documents
+      text:
+        de-DE: "Die neue Ansicht „Dateien“ im Menü zeigt alle Dateien als Kacheln, auch Fotos und Rezepte."
+        en-GB: "The new view “Files” in the menu shows all files as tiles, photos and recipes too."
+        cs-CZ: "Nové zobrazení „Soubory“ v nabídce ukazuje všechny soubory jako dlaždice, i fotky a recepty."
+        es-ES: "La nueva vista “Archivos” del menú muestra todos los archivos como mosaicos, también fotos y recetas."
+        fr-FR: "La nouvelle vue « Fichiers » du menu montre tous les fichiers en vignettes, photos et recettes comprises."
+        it-IT: "La nuova vista “File” nel menu mostra tutti i file come riquadri, anche foto e ricette."
+    - area: documents
+      text:
+        de-DE: "Notizen und Rezepte gibt es jetzt auch als Liste, gruppiert, in Stapeln und mit allen Arten zu sortieren."
+        en-GB: "Notes and recipes now also come as a list, grouped, on stacks and with every way of sorting."
+        cs-CZ: "Poznámky a recepty teď jdou zobrazit i jako seznam, seskupené, ve skupinách a se všemi způsoby řazení."
+        es-ES: "Las notas y recetas ahora también se ven como lista, agrupadas, en pilas y con todas las formas de ordenar."
+        fr-FR: "Notes et recettes existent aussi en liste, regroupées, en piles et avec tous les tris."
+        it-IT: "Note e ricette ora ci sono anche come elenco, raggruppate, in pile e con tutti i modi di ordinare."
+    - area: general
+      text:
+        de-DE: "Jede dieser Ansichten merkt sich für sich, was du darin einstellst. Größe, Reihenfolge und Stapel von bisher bleiben."
+        en-GB: "Each of these views remembers its own settings. Your size, order and stacks so far stay as they are."
+        cs-CZ: "Každé z těchto zobrazení si pamatuje vlastní nastavení. Dosavadní velikost, řazení a skupiny zůstanou."
+        es-ES: "Cada una de estas vistas recuerda sus propios ajustes. El tamaño, el orden y las pilas de antes se mantienen."
+        fr-FR: "Chacune de ces vues retient ses propres réglages. Ta taille, ton tri et tes piles d’avant restent."
+        it-IT: "Ognuna di queste viste ricorda le sue impostazioni. Dimensione, ordine e pile di prima restano."
+
 - version: 2.32.0
   summary:
     de-DE: "Nach Relevanz sortiert steht jetzt oben, wen oder was du gerade am ehesten suchst."
