@@ -8,6 +8,7 @@ import { asksToSort } from '../archive/config'
 import { locale, tr } from '../i18n'
 import { CHANNEL, ROTATE, STATE, type AppSettings, type Change, type DesktopState, type Doing } from './bridge'
 import { LocalServer } from './server'
+import { startSparkle } from './sparkle'
 import tray1 from './tray.png?inline'
 import tray2 from './tray@2x.png?inline'
 import trayColor1 from './tray-color.png?inline'
@@ -26,7 +27,8 @@ import { Updates, type Shell } from './updates'
 
 /** only for trying it out, and only from this computer */
 const given = process.env.CONTACTS_APP ?? ''
-const SITE = /^http:\/\/localhost:\d+$/.test(given) ? given : 'https://contacts.thomasrosen.me'
+const trying = /^http:\/\/localhost:\d+$/.test(given)
+const SITE = trying ? given : 'https://contacts.thomasrosen.me'
 const mac = process.platform === 'darwin', windows = process.platform === 'win32'
 /** Windows opens it at sign-in with this word, so that it comes without a window; a Mac says by itself how it was opened. */
 const LOGIN = windows ? { args: ['--quiet'] } : {}
@@ -85,13 +87,14 @@ export function start(shell: Shell) {
     changed: () => changed(),
   })
   const updates = new Updates(shell, SITE, ((url: string, o: RequestInit) => session.defaultSession.fetch(url, o)) as typeof fetch, () => changed())
+  let sparkle: ReturnType<typeof startSparkle>
 
   // ---------------------------------------------------------------- how it stands
 
   function state(): DesktopState {
     const { status: _, ...report } = server.report ?? { status: undefined }
     const { window: __, ...settings } = kept
-    return { settings, report: server.report && (report as DesktopState['report']), version: shell.about.version, commit: shell.about.commit, shell: shell.shell, update: updates.state, platform: process.platform, open }
+    return { settings, report: server.report && (report as DesktopState['report']), version: shell.about.version, commit: shell.about.commit, shell: shell.shell, update: updates.state, takesApp: !!sparkle, platform: process.platform, open }
   }
   let soon: ReturnType<typeof setTimeout> | undefined
   function changed() {
@@ -110,6 +113,7 @@ export function start(shell: Shell) {
       if (await updates.take()) shell.restart()
     },
     'search-update': () => updates.look(),
+    'take-app': async () => sparkle?.check(),
     async 'show-folder'() {
       if (server.report?.folder) await os.openPath(server.report.folder)
     },
@@ -344,6 +348,8 @@ export function start(shell: Shell) {
   const byItself = process.argv.includes('--quiet') || (mac && app.getLoginItemSettings().wasOpenedAtLogin)
   if (!byItself) show()
   else app.dock?.hide()
+  sparkle = startSparkle(trying ? `${SITE}/appcast.xml` : '', note)
+  changed()
 
   // it runs as soon as the server has said something. One that never does is given up (desktop/shell.cjs)
   const from = Date.now()

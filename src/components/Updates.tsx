@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { tr } from '@/i18n'
 import { searchUpdate, takeUpdate, updateProgress, useAppUpdate } from '@/model/appUpdate'
 import { whatsNew, type Release } from '@/model/changelog'
-import { useDesktop } from '@/model/desktop'
+import { desktop, useDesktop } from '@/model/desktop'
 import { order, VERSION } from '@/version'
 import { ReleaseNotes } from './Changelog'
 import { Group } from './Grouped'
@@ -14,7 +14,8 @@ import { ProgressBar } from './LoadingScreen'
 /*
  * New versions of what somebody has here: the app itself, and in the app for the computer the server that
  * runs there. They are looked for by themselves and are one update: one button takes both, and what is new
- * says what it is about. Only a new app for the computer has to be downloaded by hand.
+ * says what it is about. A new app for the computer is a thing of its own: on a Mac Sparkle replaces it
+ * (src/desktop/sparkle.ts), on Windows it has to be downloaded by hand.
  */
 
 /** The pages at GitHub where the apps for the Mac and for Windows are: there somebody sees what is loaded, and says so. */
@@ -59,15 +60,21 @@ function UpdateRow({ next }: { next?: string }) {
   )
 }
 
-/** There is a new app for the computer: the only thing that can't be taken with a click here. */
+/** There is a new app for the computer: it opens Sparkle's window, or the page to download it from where there is no Sparkle. */
 export function NewAppRow() {
   const mine = useDesktop(), update = mine?.update
   return (
     <div className="flex items-center gap-3 px-3 py-2">
-      <RowText title={tr('desktop.new-app')} sub={tr(update?.phase === 'app-too-old' ? 'desktop.update-old-about' : 'desktop.new-app-about')} wrap />
-      <Button size="sm" nativeButton={false} render={<a href={DESKTOP_APPS[mine?.platform === 'win32' ? 'windows' : 'mac']} target="_blank" rel="noreferrer" />}>
-        {tr('common.load')}
-      </Button>
+      <RowText title={tr('desktop.new-app')} sub={update?.phase === 'app-too-old' ? tr('desktop.update-old-about') : mine?.takesApp ? undefined : tr('desktop.new-app-about')} wrap />
+      {mine?.takesApp ? (
+        <Button size="sm" onClick={() => void desktop?.do('take-app')}>
+          {tr('updates.take')}
+        </Button>
+      ) : (
+        <Button size="sm" nativeButton={false} render={<a href={DESKTOP_APPS[mine?.platform === 'win32' ? 'windows' : 'mac']} target="_blank" rel="noreferrer" />}>
+          {tr('common.load')}
+        </Button>
+      )}
     </div>
   )
 }

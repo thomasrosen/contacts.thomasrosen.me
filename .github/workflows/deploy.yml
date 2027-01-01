@@ -111,7 +111,7 @@ jobs:
     env:
       # one release for each app, the page the app links to: what it is for stands above the list of files
       NOTES_MAC: |
-        Contacts als App für Mac (Apple-M-Chip, ab macOS 14).
+        Contacts als App für Mac (Apple-M-Chip, ab macOS 14). Aktualisiert sich danach selbst.
 
         [Contacts.zip](https://github.com/${{ github.repository }}/releases/download/mac-app/Contacts.zip) laden. Beim ersten Öffnen in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“.
 
@@ -149,11 +149,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           KEY: ${{ needs.look.outputs.key }}
+          SPARKLE_KEY: ${{ secrets.SPARKLE_KEY }}
         run: |
+          # what the apps that are out there look at (Sparkle): not signed, none of them would take it
+          node scripts/appcast.ts app/Contacts.zip "https://github.com/$GITHUB_REPOSITORY/releases/download/mac-app/Contacts.zip" > app/appcast.xml
           cd app
           printf %s "$KEY" > app-key.txt
           gh release view mac-app >/dev/null 2>&1 || gh release create mac-app --target "$GITHUB_SHA" --title Contacts --notes ""
           gh release upload mac-app Contacts.zip --clobber
+          gh release upload mac-app appcast.xml --clobber
           # last: without it the next deploy builds the app once more
           gh release upload mac-app app-key.txt --clobber
 
