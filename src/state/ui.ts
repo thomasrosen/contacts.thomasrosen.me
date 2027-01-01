@@ -18,13 +18,17 @@ import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
 import { chooseView, openPage, openView, swapped, type From, type Pane, type Panes, type Side } from './panes'
 
 /*
- * Where the app is (not what is in it): which view is open and the page in it, the way there and
- * back, the panel next to it with a way of its own, what is chosen, where everything was scrolled to.
+ * Where the app is (not what is in it): which view is open and the page in it, the panel next to it, the
+ * way there and back, what is chosen, where everything was scrolled to.
  *
  * The big area has two sorts of views. In a drawing (map, graph, trees) what is opened stands in the
  * panel, so both are seen. In all others it is opened big, as a page over the view; the panel only
- * comes for a moment there, to edit something. `open` decides, `go`/`goBack`/`goForward` are the
- * steps of the big area, `navigate`/`back`/`forward` those of the panel.
+ * comes for a moment there, to edit something. `open` decides; `go` is a step of the big area, `navigate`
+ * one of the panel.
+ *
+ * There is one way for all of it (`past`, `future`; `goBack`, `goForward`): a step is a picture of everything
+ * that is seen side by side, so what was big and what was small is in it too. What changes nothing that is
+ * seen (`stepKey`) is no step: to edit what is open, or what is known about a photo.
  *
  * One photo or file, big, is a step of its own too (`show`): it lies over the view it was opened
  * from, whichever that is, and back leads there. Paging to the next one is no step.
@@ -39,14 +43,16 @@ export type GraphCam = { x: number; y: number; k: number }
 export type TreeCam = { x: number; y: number; k: number; family: string }
 /** where the organisation chart was looked at, and which one */
 export type OrgCam = { x: number; y: number; k: number; chart: string }
-/** Phone: how far the sheet is pulled up. It never leaves by dragging, only by its X. */
+/** Phone: how far the sheet is pulled up: its title, a little less than half of the screen, or all of it. Below the title it is closed. */
 export type SheetSnap = 'peek' | 'half' | 'full'
+/** how much of the screen „half“ is */
+export const SHEET_HALF = 0.44
 
 /** One step of the big area, with everything needed to be there again. */
 export type Step = {
   view: MainView
   page: Selection | null
-  /** the panel next to it */
+  /** the panel next to it, see `history` */
   panel: Selection[]
   /** desktop: a view stands on the small card instead of a panel, and on which side that card is (see panes.ts) */
   mini?: MainView | null
@@ -100,7 +106,7 @@ type Persisted = {
   /** desktop: the view on the small card while there is no panel, and the side that card stands on */
   mini: MainView | null
   side: Side
-  /** the steps of the big area before this one, oldest first, and those one came back from, nearest first */
+  /** the steps before this one, oldest first, and those one came back from, nearest first */
   past: Step[]
   future: Step[]
   narrowed: boolean
@@ -109,10 +115,8 @@ type Persisted = {
   view: View
   filter: Filter
   /** desktop: the list next to the view has a search and filter of its own */
-  /** the panel's way here, oldest first; the last entry is what it shows. Empty: closed. */
+  /** what the panel shows is the last entry. Empty: closed. Before it only what is still there under it (`under`), no way back */
   history: Selection[]
-  /** where the panel came back from, nearest first */
-  ahead: Selection[]
   sheetSnap: SheetSnap
   picked: string[]
   mapCamera: MapCam | null
@@ -249,14 +253,10 @@ export type UiState = Persisted & Session & {
   prune: (ok: (s: Selection) => boolean) => void
   /** something is of another type now: wherever it is open, or was on the way, stands its page of that type */
   retype: (id: string, kind: string) => void
-  /** opens `s` in the panel (a step forward); `none` closes it and forgets the way */
+  /** opens `s` in the panel (a step forward); `none` closes it: back to where it was not open yet */
   navigate: (s: Selection) => void
   /** shows `s` in place of what is open, without a new step */
   replace: (s: Selection) => void
-  /** back to entry `index` of the history (default: one step) */
-  back: (index?: number) => void
-  /** on to entry `index` of `ahead` (default: one step) */
-  forward: (index?: number) => void
 }
 
 /** Identity of an entry: the same thing twice in a row is one step. */
@@ -287,7 +287,7 @@ export function selectionKey(s: Selection): string {
   }
 }
 
-const MAX_HISTORY = 50
+const MAX_HISTORY = 100
 const FILTER_VERSION = 2
 
 /** The settings from before this store (separate localStorage keys), taken over once. */
@@ -328,7 +328,6 @@ const defaults: Persisted = {
   view: 'all',
   filter: EMPTY_FILTER,
   history: [],
-  ahead: [],
   sheetSnap: 'full',
   picked: [],
   mapCamera: null,
@@ -390,7 +389,6 @@ const at = (s: Step, pageDir: 1 | -1, withFilter: boolean, info: boolean) => ({
   mainView: s.view,
   page: s.page,
   history: panelOf(s, info),
-  ahead: [],
   mini: s.mini ?? null,
   side: s.side ?? ('right' as const),
   photoPage: s.photoPage,
@@ -415,7 +413,7 @@ export const photoPageOf = (s: Pick<Step, 'photoPage' | 'filter' | 'trash'>): Ph
  * with the search since one came, or when there is no way back from the photos at all. Null: `past` leads on.
  */
 export function albumsBefore(s: Step, past: Step[]): Step | null {
-  if (s.view !== 'photos' || s.page || s.photo || photoPageOf(s) === 'albums') return null
+  if (s.view !== 'photos' || s.page || s.photo || beside(s) || photoPageOf(s) === 'albums') return null
   const before = past[past.length - 1]
   if (s.photoPage === 'albums' ? s.narrowed || (before && narrowness(before) === narrowness(s)) : before) return null
   return { ...s, photoPage: 'albums', photoScroll: 0, filter: { ...EMPTY_FILTER, sort: s.filter.sort, showOrgs: s.filter.showOrgs }, trash: false, narrowed: false }
@@ -451,14 +449,47 @@ const arranged = ({ big, small, side }: Panes, u: Persisted): Pick<Step, 'view' 
   const mini = small && 'view' in small ? small.view : null
   return { view: 'view' in big ? big.view : (mini ?? u.mainView), page: 'page' in big ? big.page : null, panel: small && 'page' in small ? [small.page] : [], mini, side: small ? side : 'right' }
 }
-const sameCalendar = (a: CalendarPlace, b: CalendarPlace) => a.mode === b.mode && a.day === b.day && a.span === b.span
 const samePage = (a: Selection | null, b: Selection | null) => (a && selectionKey(a)) === (b && selectionKey(b))
-/** One step on or back. Only a photo comes or goes: what lies under it stays exactly as it is. */
-const move = (u: Persisted, s: Step, dir: 1 | -1, withFilter: boolean) => {
-  const to = at(s, dir, withFilter, u.photoInfo)
-  if (!(u.openPhoto || s.photo) || s.view !== u.mainView || !samePage(s.page, u.page) || s.photoPage !== u.photoPage) return to
-  const { editThing: _, ...rest } = to
-  return { ...rest, photoScroll: u.photoScroll, sheetSnap: u.sheetSnap, dir }
+/** What the panel of a step shows, if that says more than what is big: not while it edits just that, or says what is known about the photo. */
+export function beside(s: Pick<Step, 'panel' | 'page' | 'photo'>): Selection | null {
+  const top = s.panel[s.panel.length - 1]
+  return !top || top.kind === 'none' || top.kind === 'photo' || (!s.photo && samePage(top, s.page)) ? null : top
+}
+/** The view that stands small next to what is big, if nothing else is open there. */
+export const miniOf = (s: Pick<Step, 'view' | 'page' | 'mini'>): MainView | null => (s.mini && (s.page || s.mini !== s.view) ? s.mini : null)
+/** What is big at a step, and with what stands next to it all that is seen. */
+const bigKey = (s: Step) => JSON.stringify([s.view, s.page && selectionKey(s.page), s.photo ?? '', s.photoPage, s.calendar ? [s.calendar.mode, s.calendar.day, s.calendar.span] : null])
+export const stepKey = (s: Step) => bigKey(s) + ((b) => (b ? selectionKey(b) : (miniOf(s) ?? '')))(beside(s))
+/** Nobody would notice going from one to the other. */
+const sameStep = (a: Step, b: Step) => stepKey(a) === stepKey(b) && (!(a.narrowed || b.narrowed) || narrowness(a) === narrowness(b))
+/** `past` without steps back that would change nothing. */
+const tidy = (past: Step[], here: Step) => past.filter((s, i) => !sameStep(s, past[i + 1] ?? here))
+/** How far up the sheet is for `s`: a closed one opens fully, but only half up over a needle on the map; a pulled-down one comes half up. */
+const snapFor = (u: Persisted & Pick<Session, 'editThing'>, s: Selection): SheetSnap => (!u.history.length ? (u.mainView === 'map' && !u.editThing && NEEDLED.includes(s.kind) ? 'half' : 'full') : u.sheetSnap === 'peek' ? 'half' : u.sheetSnap)
+/** One step on or back. Only a photo or the panel comes or goes: what lies under it stays exactly as it is. */
+const move = (u: Persisted & Session, s: Step, dir: 1 | -1, withFilter: boolean) => {
+  const to = at(s, dir, withFilter, u.photoInfo), here = stepOf(u)
+  const over = u.openPhoto || s.photo || stepKey(here) !== stepKey(s)
+  if (!over || bigKey({ ...here, photo: '' }) !== bigKey({ ...s, photo: '' })) return to
+  const top = beside(s)
+  return { ...to, editThing: top ? u.editThing : '', photoScroll: u.photoScroll, sheetSnap: top ? snapFor(u, top) : u.sheetSnap, dir }
+}
+/** Desktop: on to another arrangement of the two, unless that is what is seen already. */
+const onTo = (u: Persisted & Session, to: Step, filtered = false) => {
+  const here = stepOf(u), same = stepKey(to) === stepKey(here) && !filtered, next = { ...to, narrowed: filtered || (same && u.narrowed) }
+  return { ...at(next, 1, true, u.photoInfo), ...(same ? {} : { past: [...u.past, here].slice(-MAX_HISTORY), future: [] }) }
+}
+/** What stays in the panel under something new: the list of a life (its places stay on the map), what is known about a photo, and where one was. */
+const under = (panel: Selection[]) => panel.filter((s, i) => i === panel.length - 1 || (['life', 'photo'].includes(s.kind) && !panel.slice(i + 1).some((x) => x.kind === s.kind)))
+/** Something else is in the panel: a step, unless it is the same that is seen, or what was seen just before (that is a step back, as in iOS). Closed, it goes back to before it was open. */
+const turn = (u: Persisted & Session, panel: Selection[]) => {
+  const here = stepOf(u), next = { ...here, panel, narrowed: false }, key = stepKey(next)
+  if (key === stepKey(here)) return { history: panel }
+  let i = u.past.length - 1
+  if (!beside(next)) while (i >= 0 && bigKey(u.past[i]) === bigKey(here) && stepKey(u.past[i]) !== key) i--
+  const to = u.past[i]
+  if (to && stepKey(to) === key) return { history: panelOf(to, u.photoInfo), narrowed: to.narrowed || u.narrowed || u.past.slice(i + 1).some((s) => s.narrowed), past: u.past.slice(0, i), future: [...u.past.slice(i + 1), here, ...u.future], dir: -1 as const }
+  return { history: panel, narrowed: false, past: [...u.past, here].slice(-MAX_HISTORY), future: [], dir: (beside(next) ? 1 : -1) as 1 | -1 }
 }
 
 export const useUi = create<UiState>()(
@@ -480,8 +511,7 @@ export const useUi = create<UiState>()(
         if (wide() && to.page === undefined && !to.panel) {
           const p = panesOf(u), now = from && !u.openPhoto ? openView(p, view, from) : chooseView(p, view, opensBeside(view))
           const next: Step = { ...stepOf(u), photo: undefined, photoList: null, ...arranged(now, u), photoPage: to.photoPage ?? u.photoPage, photoScroll: to.photoPage ? 0 : u.photoScroll, calendar: to.calendar ?? u.calendar, filter: to.filter ?? u.filter, narrowed: !!to.filter }
-          const same = !u.openPhoto && now === p && next.photoPage === u.photoPage && sameCalendar(next.calendar, u.calendar) && !to.filter
-          return same ? undefined : set({ ...at(next, 1, true, u.photoInfo), past: [...u.past, stepOf(u)].slice(-MAX_HISTORY), future: [] })
+          return set(onTo(u, next, !!to.filter))
         }
         const panel = u.history.filter((s) => s.kind !== 'photo'), top = panel[panel.length - 1]
         const next: Step = { view, page: to.page ?? null, panel: to.panel ?? [], photoPage: to.photoPage ?? u.photoPage, photoScroll: to.photoPage ? 0 : u.photoScroll, calendar: to.calendar ?? u.calendar, filter: to.filter ?? u.filter, trash: u.view === 'trash', narrowed: !!to.filter }
@@ -490,7 +520,7 @@ export const useUi = create<UiState>()(
           if (opensBeside(view)) next.panel = panel.length ? panel : one ? [one] : []
           else if (view === 'contacts' && one?.kind === 'things') next.page = one
         }
-        const same = !u.openPhoto && view === u.mainView && samePage(next.page, u.page) && next.photoPage === u.photoPage && sameCalendar(next.calendar, u.calendar) && !to.filter
+        const same = stepKey(next) === stepKey(stepOf(u)) && !to.filter
         // staying where one is does not forget what that was narrowed down by
         if (same) next.narrowed = u.narrowed
         set({
@@ -505,7 +535,7 @@ export const useUi = create<UiState>()(
         const albums = index === undefined ? albumsBefore(here, u.past) : null
         // on again, it is narrowed down as it was
         if (albums) return set({ ...at(albums, -1, true, u.photoInfo), future: [{ ...here, narrowed: true }, ...u.future] })
-        if (!to) return u.openPhoto ? set({ openPhoto: '', photoList: null, history: u.history.filter((s) => s.kind !== 'photo'), dir: -1 }) : u.page ? set({ page: null, history: [], ahead: [], pageDir: -1 }) : undefined
+        if (!to) return u.openPhoto ? set({ openPhoto: '', photoList: null, history: u.history.filter((s) => s.kind !== 'photo'), dir: -1 }) : u.page ? set({ page: null, history: [], pageDir: -1 }) : undefined
         const between = u.past.slice(i + 1)
         const inPhotos = u.mainView === 'photos' && to.view === 'photos'
         set({ ...move(u, to, -1, inPhotos || u.narrowed || between.some((s) => s.narrowed)), past: u.past.slice(0, i), future: [...between, here, ...u.future] })
@@ -521,13 +551,13 @@ export const useUi = create<UiState>()(
         const u = get(), wide = matchMedia('(min-width: 1024px)').matches
         if (u.openPhoto === id) set({ photoList: list, searching: false })
         // phone: what was open before does not lie over this one (its step brings it back), so whoever is mentioned in it can open there
-        else set({ past: [...u.past, stepOf(u)].slice(-MAX_HISTORY), future: [], narrowed: false, openPhoto: id, photoList: list, searching: false, ...(wide ? {} : { history: [], ahead: [] }) })
+        else set({ past: [...u.past, stepOf(u)].slice(-MAX_HISTORY), future: [], narrowed: false, openPhoto: id, photoList: list, searching: false, ...(wide ? {} : { history: [] }) })
         if (u.photoInfo && wide) get().navigate({ kind: 'photo', id })
       },
       leave: () => {
-        const u = get(), to = u.past[u.past.length - 1]
-        if (!to) return set({ page: null, history: [], ahead: [], pageDir: -1 })
-        set({ ...at(to, -1, u.narrowed, u.photoInfo), past: u.past.slice(0, -1) })
+        const u = get(), i = u.past.findLastIndex((s) => !samePage(s.page, u.page)), to = u.past[i]
+        if (!to) return set({ page: null, history: [], past: [], pageDir: -1 })
+        set({ ...at(to, -1, u.narrowed, u.photoInfo), past: u.past.slice(0, i) })
       },
       showLife: (id, of) => {
         const u = get(), s: Selection = { kind: 'life', id, of }
@@ -538,70 +568,53 @@ export const useUi = create<UiState>()(
       open: (s, where) => {
         const u = get()
         if (wide() && !u.openPhoto && where !== 'panel' && s.kind !== 'none') {
-          const next = { ...stepOf(u), ...arranged(openPage(panesOf(u), s, from, rules, where === 'page'), u), narrowed: false }
-          return set({ ...at(next, 1, true, u.photoInfo), past: [...u.past, stepOf(u)].slice(-MAX_HISTORY), future: [] })
+          return set(onTo(u, { ...stepOf(u), ...arranged(openPage(panesOf(u), s, from, rules, where === 'page'), u) }))
         }
         const big = isPage(s) && (where === 'page' || (!where && !opensBeside(u.mainView) && !u.openPhoto))
         if (!big) return u.navigate(s)
-        if (u.page && samePage(u.page, s) && !u.openPhoto) return set({ page: s, history: [], ahead: [], editThing: '' })
+        if (u.page && samePage(u.page, s) && !u.openPhoto) return (u.navigate({ kind: 'none' }), set({ page: s }))
         u.go({ view: opensBeside(u.mainView) ? (s.kind === 'event' ? 'events' : 'contacts') : u.mainView, page: s })
       },
       swap: () => {
         const u = get(), p = panesOf(u)
-        if (p.small) set({ ...at({ ...stepOf(u), ...arranged(swapped(p), u), narrowed: false }, 1, true, u.photoInfo), past: [...u.past, stepOf(u)].slice(-MAX_HISTORY), future: [] })
+        if (p.small) set(onTo(u, { ...stepOf(u), ...arranged(swapped(p), u) }))
       },
       closeSmall: () => {
         const u = get()
-        set({ ...at({ ...stepOf(u), panel: [], mini: null, side: 'right', narrowed: false }, 1, true, u.photoInfo), past: [...u.past, stepOf(u)].slice(-MAX_HISTORY), future: [] })
+        set(onTo(u, { ...stepOf(u), panel: [], mini: null, side: 'right' }))
       },
       prune: (ok) => {
         const u = get()
         const steps = (list: Step[]) => list.filter((s) => !s.page || ok(s.page)).map((s) => (s.panel.every(ok) ? s : { ...s, panel: s.panel.filter(ok) }))
-        set({ past: steps(u.past), future: steps(u.future), history: u.history.filter(ok), ahead: u.ahead.filter(ok), page: u.page && ok(u.page) ? u.page : null })
+        const now = { history: u.history.filter(ok), page: u.page && ok(u.page) ? u.page : null }, here = stepOf({ ...u, ...now })
+        // those ahead stand the other way round: nearest first
+        set({ ...now, past: tidy(steps(u.past), here), future: tidy(steps(u.future).reverse(), here).reverse() })
       },
       retype: (id, kind) => {
         const u = get(), now = <S extends Selection | null>(s: S) => (s && shownIn(s) === id ? (selectionOf(kind, id) as S) : s)
         const steps = (list: Step[]) => list.map((s) => ({ ...s, page: now(s.page), panel: s.panel.map(now) }))
-        set({ page: now(u.page), history: u.history.map(now), ahead: u.ahead.map(now), past: steps(u.past), future: steps(u.future) })
+        set({ page: now(u.page), history: u.history.map(now), past: steps(u.past), future: steps(u.future) })
       },
       navigate: (s) => {
-        const { history, ahead, sheetSnap, mainView, editThing } = get()
-        if (s.kind === 'none') return set({ history: [], ahead: [], dir: -1, editThing: '' })
-        const key = selectionKey(s)
-        const cur = history[history.length - 1]
-        if (cur && selectionKey(cur) === key) return set({ history: [...history.slice(0, -1), s] })
-        // going to where we just came from is a step back, not a new one (like iOS)
-        const prev = history[history.length - 2]
-        if (prev && selectionKey(prev) === key) return set({ history: history.slice(0, -1), ahead: [cur, ...ahead], dir: -1 })
-        set({
-          history: [...history, s].slice(-MAX_HISTORY),
-          ahead: [],
-          dir: 1,
-          // a closed sheet opens fully, but only half up over a needle on the map; a pulled-down one comes half up to show what was tapped
-          sheetSnap: !history.length ? (mainView === 'map' && !editThing && NEEDLED.includes(s.kind) ? 'half' : 'full') : sheetSnap === 'peek' ? 'half' : sheetSnap,
-        })
+        const u = get(), cur = u.history[u.history.length - 1]
+        if (s.kind === 'none') {
+          // what was opened from a photo closes: what is known about that is there again
+          const photo = u.openPhoto && cur?.kind !== 'photo' ? u.history.findLastIndex((x) => x.kind === 'photo') : -1
+          return set({ dir: -1, ...turn(u, u.history.slice(0, photo + 1)), editThing: '' })
+        }
+        if (cur && selectionKey(cur) === selectionKey(s)) return set({ history: [...u.history.slice(0, -1), s] })
+        set({ dir: 1, ...turn(u, [...under(u.history), s]), sheetSnap: snapFor(u, s) })
       },
       replace: (s) => {
-        const { history } = get()
-        if (s.kind === 'none') return set({ history: [], ahead: [], dir: -1 })
-        set({ history: history.length ? [...history.slice(0, -1), s] : [s] })
-      },
-      back: (index) => {
-        const { history, ahead } = get()
-        const i = index ?? history.length - 2
-        if (i < 0) return set({ history: [], ahead: [], dir: -1 })
-        set({ history: history.slice(0, i + 1), ahead: [...history.slice(i + 1), ...ahead], dir: -1 })
-      },
-      forward: (index = 0) => {
-        const { history, ahead } = get()
-        set({ history: [...history, ...ahead.slice(0, index + 1)], ahead: ahead.slice(index + 1), dir: 1 })
+        const u = get(), history = s.kind === 'none' ? [] : [...u.history.slice(0, -1), s]
+        set({ history, past: tidy(u.past, stepOf({ ...u, history })), ...(s.kind === 'none' ? { dir: -1 } : {}) })
       },
     }),
     {
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, mini, side, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, gridAs, gridBy, gridSort, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, mini, side, past, future, narrowed, lists, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, gridAs, gridBy, gridSort, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -615,7 +628,6 @@ export const useUi = create<UiState>()(
         view,
         filter: withoutFiles(filter),
         history,
-        ahead,
         sheetSnap,
         // which photos there are is only known when they are asked for
         picked: picked.filter((p) => !isFilePick(p)),
@@ -689,18 +701,19 @@ export const useUi = create<UiState>()(
         if (s.openPhoto && !s.past?.some((x) => x.photo !== undefined)) {
           s.past = [...(s.past ?? []), stepOf({ ...now, ...s, openPhoto: '' })]
         }
+        // the panel had a way of its own before: it becomes part of the one there is
+        const own = s as { ahead?: Selection[] }
+        if (own.ahead) {
+          const way = s.history ?? [], here = { ...now, ...s, photoList: null }
+          s.past = tidy([...(s.past ?? []), ...way.map((_, i) => stepOf({ ...here, history: way.slice(0, i) }))], stepOf(here))
+          s.history = way.slice(-1)
+        }
+        delete own.ahead
         return { ...now, ...s, mapShow: { ...now.mapShow, ...s.mapShow }, filter: { ...now.filter, ...s.filter } }
       },
     },
   ),
 )
-
-/** What lies under an open photo (without one: where one is) and the way there, so that nothing changes there while it is open. */
-export function below(u: Persisted & Pick<Session, 'photoList'>): { here: Step; past: Step[] } {
-  const from = u.openPhoto ? u.past.findLastIndex((s) => !s.photo) : -1
-  if (from >= 0) return { here: u.past[from], past: u.past.slice(0, from) }
-  return { here: { ...stepOf(u), photo: '' }, past: u.openPhoto ? [] : u.past }
-}
 
 const NONE: Selection = { kind: 'none' }
 export const currentSelection = (history: Selection[]): Selection => history[history.length - 1] ?? NONE

@@ -1,0 +1,24 @@
+---
+about: Retour et Avancer : un seul chemin dans toute l’app, voir toutes les étapes et aller à l’une d’elles.
+words: retour, avancer, historique, étape, étapes, dernier, fermé, rouvrir, appui long, clic droit
+see: views, documents, search
+---
+# Retour et Avancer
+
+En haut à gauche se trouvent deux boutons pour tout ce qui est visible : la [vue](help:views), la page qui s’y trouve et ce qui est ouvert en petit à côté. Ils flottent au-dessus de tout, aussi des [photos et fichiers](help:documents).
+
+## Comment ça marche
+
+- Un clic va une étape en arrière ou en avant. S’il y a la place, la destination est écrite à côté de la flèche
+- Un appui long ou un clic droit affiche toutes les étapes, les dernières en premier. Un clic sur l’une d’elles y mène
+
+## Bon à savoir
+
+- Une étape, c’est ce qui montre autre chose : une autre vue, une page, une personne à côté, une photo, un album
+- Si tu fermes ce qui est ouvert à côté, Avancer le rouvre
+- Le chemin est encore là après un rechargement. Chaque appareil a le sien
+
+## Ce qui ne marche pas
+
+- Passer d’une photo à l’autre, chercher et modifier ne sont pas des étapes
+- Retour n’annule pas les modifications

@@ -40,7 +40,9 @@ export function startEditing(id: string, wide: boolean) {
   // on the phone all of the sheet: the keyboard takes half of the screen
   if (!wide) return ui.set({ editThing: id, sheetSnap: 'full' })
   const page = pageIs(id) ? ui.page! : { kind: 'things' as const, ids: [id] }
-  ui.set({ page, history: [], ahead: [], editThing: id })
+  // whatever else stands in the panel makes room
+  if (ui.history.length) ui.navigate({ kind: 'none' })
+  ui.set({ page, editThing: id })
   ui.navigate(page)
 }
 

@@ -1,0 +1,24 @@
+---
+about: Indietro e Avanti: un solo percorso in tutta l’app, vedere tutti i passi e saltare a uno.
+words: indietro, avanti, cronologia, passo, passi, ultimo, chiuso, riaprire, pressione lunga, clic destro
+see: views, documents, search
+---
+# Indietro e Avanti
+
+In alto a sinistra ci sono due pulsanti per tutto ciò che si vede: la [vista](help:views), la pagina al suo interno e ciò che è aperto in piccolo accanto. Stanno sopra a tutto, anche a [foto e file](help:documents).
+
+## Come funziona
+
+- Un clic va un passo indietro o avanti. Se c’è spazio, accanto alla freccia è scritto dove porta
+- Una pressione lunga o un clic destro mostra tutti i passi, gli ultimi per primi. Un clic su uno ci salta
+
+## Buono a sapersi
+
+- Un passo è ciò che mostra altro: un’altra vista, una pagina, una persona accanto, una foto, un album
+- Se chiudi ciò che è aperto accanto, Avanti lo riapre
+- Il percorso resta dopo aver ricaricato. Ogni dispositivo ha il suo
+
+## Cosa non si può fare
+
+- Passare da una foto all’altra, cercare e modificare non sono passi
+- Indietro non annulla le modifiche

@@ -1,7 +1,7 @@
 ---
 about: Quelles vues existent, ce que montrent Carnet d’adresses, Grille et Graphe, et où les choses s’ouvrent.
 words: vue, grille, vignettes, icônes, liste, barre latérale, carnet d’adresses, graphe, menu, aperçu, types, masquer, replier, options d’affichage, trier, regrouper, taille, réinitialiser
-see: side-by-side, search, documents, stacks, graph, select
+see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Vues
 
@@ -13,7 +13,7 @@ En haut se trouvent les vues principales, toutes dans le menu à côté. Les tro
 | Grille | tout ensemble en liste ou vignettes, ou regroupé par type, date ou catégorie | un aperçu à droite |
 | Graphe | qui est relié à qui | un aperçu à droite |
 
-Sur le téléphone, tout s’ouvre comme une page au-dessus de la vue.
+Sur le téléphone, tout s’ouvre comme une [page](help:phone-pages) au-dessus de la vue.
 
 ## Bon à savoir
 

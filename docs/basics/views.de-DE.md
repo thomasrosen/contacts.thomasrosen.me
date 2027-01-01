@@ -1,7 +1,7 @@
 ---
 about: Welche Ansichten es gibt, was Adressbuch, Raster und Graph zeigen und wo sich etwas öffnet.
 words: Ansicht, Raster, Grid, Kacheln, Icons, Liste, Seitenleiste, Adressbuch, Graph, Menü, Vorschau, Arten, ausblenden, einklappen, Darstellung, sortieren, gruppieren, Gruppierung, Größe, zurücksetzen
-see: side-by-side, search, documents, stacks, graph, select
+see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Ansichten
 
@@ -13,7 +13,7 @@ Oben stehen die wichtigsten Ansichten, im Menü daneben alle. Die ersten drei ze
 | Raster | alles zusammen als Liste oder Kacheln, oder gruppiert nach Art, Datum oder Kategorie | eine Vorschau rechts |
 | Graph | wer mit wem verbunden ist | eine Vorschau rechts |
 
-Auf dem Handy öffnet sich alles als Seite über der Ansicht.
+Auf dem Handy öffnet sich alles als [Seite](help:phone-pages) über der Ansicht.
 
 ## Gut zu wissen
 

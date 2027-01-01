@@ -1,7 +1,7 @@
 ---
 about: Jaká zobrazení existují, co ukazují Adresář, Mřížka a Graf a kde se co otevře.
 words: zobrazení, mřížka, dlaždice, ikony, seznam, postranní panel, adresář, graf, nabídka, náhled, druhy, skrýt, sbalit, možnosti zobrazení, řadit, seskupit, velikost, resetovat
-see: side-by-side, search, documents, stacks, graph, select
+see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Zobrazení
 
@@ -13,7 +13,7 @@ Nahoře jsou nejdůležitější zobrazení, v nabídce vedle nich všechna. Prv
 | Mřížka | vše dohromady jako seznam nebo dlaždice, nebo seskupené podle druhu, data nebo kategorie | náhled vpravo |
 | Graf | kdo je s kým propojený | náhled vpravo |
 
-Na telefonu se vše otevře jako stránka nad zobrazením.
+Na telefonu se vše otevře jako [stránka](help:phone-pages) nad zobrazením.
 
 ## Dobré vědět
 

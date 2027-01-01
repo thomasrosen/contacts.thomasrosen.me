@@ -105,7 +105,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
   )
 
   return (
-    <div className="relative flex h-full flex-col bg-(--ground) pr-(--safe-r) pl-(--safe-l) text-sidebar-foreground [--ground:var(--sidebar)] [--head:calc(var(--safe-t)+4rem)]">
+    <div className={cn('relative flex h-full flex-col bg-(--ground) pr-(--safe-r) pl-(--safe-l) text-sidebar-foreground [--ground:var(--sidebar)]', compact ? '[--head:calc(var(--safe-t)+4rem)]' : '[--head:calc(var(--safe-t)+7.375rem)]')}>
       {/* under the pinned letter */}
       <TopFade className="z-10 h-(--head)" />
       <div className="absolute inset-x-0 top-0 z-30 grid gap-2.5 pr-[calc(var(--safe-r)+0.75rem)] pl-[calc(var(--safe-l)+0.75rem)] pt-[calc(var(--safe-t)+0.5rem)] pb-3 lg:pt-[calc(var(--safe-t)+0.75rem)]">

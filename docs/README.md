@@ -14,6 +14,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Was die App kann](basics/what-it-can.de-DE.md): Was im Adressbuch Platz hat, was die App damit macht und was sie nicht kann.
 - [Ansichten](basics/views.de-DE.md): Welche Ansichten es gibt, was Adressbuch, Raster und Graph zeigen und wo sich etwas öffnet.
 - [Groß und klein nebeneinander](basics/side-by-side.de-DE.md): Die kleine Ansicht neben der großen: wann sie aufgeht, wie man sie schließt und groß macht.
+- [Zurück und Vor](basics/back.de-DE.md): Zurück und Vor: ein Weg durch die ganze App, alle Schritte ansehen und dorthin springen.
 - [Auswählen](basics/select.de-DE.md): Mehrere Dinge auf einmal auswählen: Rechteck, Klick mit Befehlstaste, alles auswählen, Text auswählen und kopieren.
 - [Aufräumen und Zurückholen](basics/tidy-up.de-DE.md): Duplikate, Vorschläge zum Aufräumen, Papierkorb und was früher dastand.
 - [Automatisch per Chat](basics/chat.de-DE.md): Erzählen, tippen oder fotografieren, und die Einträge entstehen von selbst.
@@ -33,6 +34,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Orte](basics/places.de-DE.md): Was ein Ort ist, wie aus Adressen Orte werden, dazu ihre Kategorien und ihr Standort.
 - [Personen und Organisationen](basics/people.de-DE.md): Welche Felder es gibt und wie man richtig ändert, was nicht mehr stimmt.
 - [Quellen](basics/sources.de-DE.md): Woher eine Angabe stammt und wie man das festhält.
+- [Seiten am Handy](basics/phone-pages.de-DE.md): Wie sich geöffnete Seiten am Handy hochziehen, halb öffnen und wegwischen lassen.
 - [Stammbaum und Verwandtschaft](basics/family.de-DE.md): Wie Stammbäume entstehen und woher die App weiß, wer wie verwandt ist.
 - [Tasks](basics/tasks.de-DE.md): Tasks mit Datum, Kategorien, Unter-Tasks und Terminen, als Liste oder in Spalten.
 - [Termine und Kalender](basics/events.de-DE.md): Termine, Subtermine, besondere Tage und Feiertage im Kalender.
