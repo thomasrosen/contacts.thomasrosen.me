@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.50.0
+  summary:
+    de-DE: "Die Seite eines Termins zeigt seine Subtermine jetzt als Programm. Läuft an mehreren Orten gleichzeitig etwas, sind sie in dieser Zeit nach Orten getrennt."
+    en-GB: "An event’s page now shows its sub-events as a programme. When things happen at several places at once, they are split by place for that time."
+    cs-CZ: "Stránka události teď ukazuje dílčí události jako program. Když se něco děje na více místech současně, jsou v tu dobu rozdělené podle míst."
+    es-ES: "La página de un evento ahora muestra sus subeventos como programa. Cuando pasa algo en varios lugares a la vez, en ese tiempo se separan por lugares."
+    fr-FR: "La page d’un événement montre maintenant ses sous-événements comme un programme. Quand il se passe quelque chose à plusieurs endroits à la fois, ils sont séparés par lieu pendant ce temps."
+    it-IT: "La pagina di un evento ora mostra i sottoeventi come programma. Quando succede qualcosa in più luoghi insieme, in quel tempo sono divisi per luogo."
+  changes:
+    - area: events
+      text:
+        de-DE: "Folgt alles aufeinander, ist es eine Zeitleiste. Bis zu drei Subtermine zur gleichen Zeit stehen nebeneinander, bei mehr hat jeder Ort eine Zeile."
+        en-GB: "If everything happens one after another, it is a timeline. Up to three sub-events at the same time stand side by side, with more each place has a row."
+        cs-CZ: "Když jde všechno po sobě, je to časová osa. Až tři dílčí události ve stejnou dobu jsou vedle sebe, při více má každé místo řádek."
+        es-ES: "Si todo va seguido, es una línea de tiempo. Hasta tres subeventos a la vez están uno al lado del otro; si son más, cada lugar tiene una fila."
+        fr-FR: "Si tout se suit, c’est une chronologie. Jusqu’à trois sous-événements en même temps sont côte à côte, au-delà chaque lieu a une ligne."
+        it-IT: "Se tutto si susegue, è una linea del tempo. Fino a tre sottoeventi insieme stanno affiancati, se sono di più ogni luogo ha una riga."
+    - area: events
+      text:
+        de-DE: "Das Programm steht bei Terminen an einem Tag weit oben, bei längeren an jedem Tag."
+        en-GB: "The programme stands near the top for events on a single day, and on each day for longer ones."
+        cs-CZ: "U jednodenních událostí je program nahoře, u delších u každého dne."
+        es-ES: "En eventos de un día, el programa está arriba; en los más largos, en cada día."
+        fr-FR: "Pour un événement d’une journée, le programme est en haut ; s’il dure plus longtemps, il figure à chaque jour."
+        it-IT: "Negli eventi di un giorno il programma sta in alto, in quelli più lunghi a ogni giorno."
+    - area: events
+      text:
+        de-DE: "„An dem Tag“ zeigt nur noch andere Termine, nicht mehr die eigenen Subtermine."
+        en-GB: "“On That Day” now only shows other events, no longer the event’s own sub-events."
+        cs-CZ: "„V ten den“ teď ukazuje jen jiné události, už ne vlastní dílčí události."
+        es-ES: "“Ese día” ahora solo muestra otros eventos, ya no los propios subeventos."
+        fr-FR: "« Ce jour-là » ne montre plus que d’autres événements, plus les propres sous-événements."
+        it-IT: "“Quel giorno” ora mostra solo altri eventi, non più i propri sottoeventi."
+
 - version: 2.49.0
   summary:
     de-DE: "Termine öffnen sich jetzt immer über dem, was du gerade siehst, am Handy und am Computer. Du siehst sie dort zuerst an, statt sie gleich zu bearbeiten."

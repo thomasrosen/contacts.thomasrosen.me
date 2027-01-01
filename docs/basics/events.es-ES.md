@@ -30,4 +30,6 @@ Un evento aparece en cada día en que tiene lugar, aunque solo siga hasta la mad
 
 Lo que queda por hacer para un evento está arriba en su página como [tarea](help:tasks). Justo debajo añades subeventos, nuevos o ya existentes.
 
+Los subeventos de un día están debajo como programa. Si todo va seguido, es una línea de tiempo. Si coinciden, hay hasta tres subeventos uno al lado del otro. Si son más, cada lugar tiene una fila que mueves hacia un lado. Solo se separa por lugares el tiempo en que pasa algo en varios a la vez.
+
 En el iPhone, los eventos están [en el Calendario de Apple](help:iphone).
