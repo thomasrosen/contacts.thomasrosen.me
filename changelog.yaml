@@ -44,6 +44,24 @@
         fr-FR: "Sur la page, elles tiennent toutes sur une ligne. Un clic affiche la liste à côté de la carte."
         it-IT: "Sulla pagina stanno tutte insieme in una riga. Un clic mostra l’elenco accanto alla mappa."
 
+- version: 2.43.1
+  summary:
+    de-DE: "Lange Überschriften in Listen haben jetzt so viel Abstand nach oben wie kurze."
+    en-GB: "Long headings in lists now have as much space above them as short ones."
+    cs-CZ: "Dlouhé nadpisy v seznamech mají teď nahoře stejný odstup jako krátké."
+    es-ES: "Los títulos largos de las listas tienen ahora tanto espacio arriba como los cortos."
+    fr-FR: "Les longs titres des listes ont maintenant autant d’espace au-dessus que les courts."
+    it-IT: "I titoli lunghi negli elenchi hanno ora sopra lo stesso spazio di quelli corti."
+  changes:
+    - area: contacts
+      text:
+        de-DE: "Ortsnamen über zwei Zeilen stoßen nicht mehr an den Eintrag darüber."
+        en-GB: "Place names on two lines no longer touch the entry above."
+        cs-CZ: "Názvy míst na dvou řádcích se už nedotýkají položky nad nimi."
+        es-ES: "Los nombres de lugares en dos líneas ya no tocan la entrada de encima."
+        fr-FR: "Les noms de lieux sur deux lignes ne touchent plus l’entrée au-dessus."
+        it-IT: "I nomi di luoghi su due righe non toccano più la voce sopra."
+
 - version: 2.43.0
   summary:
     de-DE: "Auf Android vibriert das Handy, wenn langes Drücken ein Menü öffnet."
