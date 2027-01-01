@@ -10,7 +10,7 @@ import { getRoots } from '@/model/schema'
 import { filePick } from '@/model/picks'
 import { AreaSign } from '../AreaSign'
 import { faceLine, faceOf, type Face } from '../EntryFace'
-import { noCallout, PersonContextMenu } from '../PersonActions'
+import { noCallout } from '../PersonActions'
 import { PresenceDots } from '../PresenceDots'
 import { useDropFor } from '../ScreenDrop'
 import { underStyle } from '../lying'
@@ -43,16 +43,11 @@ function Row({ face: { icon, title, about, when, what }, line, open, star, end, 
   )
 }
 
-/** Whoever is a person or an organisation: has a menu, and takes files that are dropped on it. */
+/** Whoever is a person or an organisation: takes files that are dropped on it. Its menu is the one of all (PersonMenus): one of its own would close as soon as a new entry moves the line. */
 function WhoRow({ x, open, onOpen, presence }: { x: Tile & { part: 'person' | 'org' }; open: boolean; onOpen: RowProps['onOpen']; presence: PresenceState[] }) {
   const { doc } = useApp(), { over, drop } = useDropFor(x.id), look = faceOf(doc, x, open), face = x.mine ? { ...look, about: tr('list.my-card') } : look
   return (
-    <PersonContextMenu
-      ids={[x.id]}
-      render={<Row {...drop} face={face} line={faceLine(x, face)} open={open} star={getRoots(doc).core.has(x.id)} data-pick={x.id} className={cn(noCallout, over && DROP)} onClick={onOpen} end={<PresenceDots who={presence.filter((s) => s.focus === x.id)} />} />}
-    >
-      {undefined}
-    </PersonContextMenu>
+    <Row {...drop} face={face} line={faceLine(x, face)} open={open} star={getRoots(doc).core.has(x.id)} data-pick={x.id} className={cn(noCallout, over && DROP)} onClick={onOpen} end={<PresenceDots who={presence.filter((s) => s.focus === x.id)} />} />
   )
 }
 /** Files are held over somebody. */

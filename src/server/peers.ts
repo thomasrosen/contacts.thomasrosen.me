@@ -258,8 +258,8 @@ export class Peers {
   private async write(request: Request, path: string, url: URL): Promise<Response> {
     const { book } = this.host, { outbox } = this, { method } = request, q = url.searchParams
     const [, id, what, n] = /^\/media\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/.exec(path) ?? []
-    // what is sent on as it came
-    const text = /json/.test(request.headers.get('content-type') ?? '') && !what?.match(/file|parts|preview/) ? await request.clone().text() : ''
+    // what is sent on as it came, whether or not it was said that it is JSON: without it the others would get nothing, again and again
+    const text = (id && !what) || (what === 'text' && method !== 'POST') || path === '/usage' ? await request.clone().text() : ''
     const m = id ? book.library.entry(id) : undefined
     const plain = what === 'file' && m && isPlain(m) && m.size <= MAX_WRITTEN ? new Uint8Array(await request.clone().arrayBuffer()) : null
     const update = what === 'text' && method === 'POST' ? new Uint8Array(await request.clone().arrayBuffer()) : null

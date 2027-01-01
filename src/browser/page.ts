@@ -200,7 +200,7 @@ export const say = (sync: Uint8Array) => ready && post({ from: id, sync })
  */
 
 const LEFT = 'unsaid '
-type Left = { asks: { path: string; method?: string; headers?: Record<string, string>; text?: string; bytes?: string }[]; changes: string[] }
+type Left = { /** when the page closed; missing in what older versions wrote down */ at?: number; asks: { path: string; method?: string; headers?: Record<string, string>; text?: string; bytes?: string }[]; changes: string[] }
 const base64 = (b: Uint8Array) => btoa(Array.from(b, (x) => String.fromCharCode(x)).join(''))
 const bytesOf = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 
@@ -227,7 +227,7 @@ function leave() {
   })
   if (!asks.length && !unheard.size) return
   try {
-    localStorage.setItem(LEFT + id, JSON.stringify({ asks, changes: [...unheard.values()].map(base64) } satisfies Left))
+    localStorage.setItem(LEFT + id, JSON.stringify({ at: Date.now(), asks, changes: [...unheard.values()].map(base64) } satisfies Left))
   } catch (err) {
     console.error('leave', err)
   }
@@ -236,19 +236,28 @@ globalThis.addEventListener?.('pagehide', leave)
 // it was only put aside
 globalThis.addEventListener?.('pageshow', () => localStorage.removeItem(LEFT + id))
 
+let saying = false
 async function sayWhatWasLeft() {
-  for (const key of Object.keys(localStorage)) {
-    if (!key.startsWith(LEFT)) continue
-    const { asks, changes } = JSON.parse(localStorage.getItem(key)!) as Left
-    for (const c of changes) {
-      const sync = bytesOf(c)
-      // the server does not send it back to whom it comes from
-      emit('sync', sync)
-      change(sync)
-    }
-    for (const { path, method, headers, text, bytes } of asks) await ask(path, { method, headers, body: text ?? bytesOf(bytes!) })
-    localStorage.removeItem(key)
+  // the server can say more than once that it is there
+  if (saying) return
+  saying = true
+  try {
+    // the oldest first: a page closed before it said what the one before it had left leaves two of them, and the keys have no order
+    const all = Object.keys(localStorage).filter((key) => key.startsWith(LEFT)).map((key) => ({ key, left: JSON.parse(localStorage.getItem(key)!) as Left }))
+    for (const { key, left } of all.sort((a, b) => (a.left.at ?? 0) - (b.left.at ?? 0))) await sayLeft(key, left)
+  } finally {
+    saying = false
   }
+}
+async function sayLeft(key: string, { asks, changes }: Left) {
+  for (const c of changes) {
+    const sync = bytesOf(c)
+    // the server does not send it back to whom it comes from
+    emit('sync', sync)
+    change(sync)
+  }
+  for (const { path, method, headers, text, bytes } of asks) await ask(path, { method, headers, body: text ?? bytesOf(bytes!) })
+  localStorage.removeItem(key)
 }
 
 /** Tells the server of a change of the address book (a sync message). */

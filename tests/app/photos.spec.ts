@@ -5,9 +5,12 @@ import { device } from './server'
 import { createThing, getThing, setVal } from '@/model/ops'
 import { KIND } from '@/model/schema'
 
+/** Not on stacks: with the many photos of other tests the new ones would lie in one of the whole month. */
+const SIDE_BY_SIDE = { photoStacks: false }
+
 test('Während Fotos hochgeladen werden, lässt sich ruhig scrollen', async ({ page }) => {
   const { id } = await newPerson('Anna')
-  await openApp(page, id, { view: 'photos' })
+  await openApp(page, id, { view: 'photos', ui: SIDE_BY_SIDE })
   await slowSending(page, 150_000)
   await addPhotos(page, 50)
   await page.getByRole('button', { name: /^Alle \d/ }).click()
@@ -35,7 +38,7 @@ test('Während Fotos hochgeladen werden, lässt sich ruhig scrollen', async ({ p
 
 test('Man sieht, wie weit das Hochladen ist und was danach noch kommt', async ({ page }) => {
   const { id } = await newPerson('Anna')
-  await openApp(page, id, { view: 'photos' })
+  await openApp(page, id, { view: 'photos', ui: SIDE_BY_SIDE })
   await slowSending(page, 40_000)
   const names = await addPhotos(page, 4)
   await page.getByRole('button', { name: /^\d+ (Datei wird|Dateien werden) hochgeladen$/ }).click()

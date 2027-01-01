@@ -2,6 +2,7 @@ import type { UiState } from '@/state/ui'
 import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { createThing, getThing, propsOf, propValue, setVal } from '@/model/ops'
+import { EMPTY_FILTER } from '@/model/filter'
 import { KIND } from '@/model/schema'
 import { expect, newFamily, newName, newPerson, newPhoto, openApp, test } from './app'
 import { device } from './server'
@@ -111,11 +112,13 @@ test('Von sehr vielen Dateien sind nur die zu sehenden da, und das Ende ist erre
 
 test('Dateien liegen in Stapeln, Fotos und Texte zusammen, und die Auswahl ändert, wonach', async ({ page }) => {
   const name = randomBytes(8).toString('hex'), text = Buffer.from('Hallo'), d = await device()
-  const feier = createThing(d.doc, 'test', KIND.event, [{ key: 'title', value: `Feier ${name}` }, { key: 'date', label: 'Beginn', value: '2018-05-03T18:00' }])
-  const fest = createThing(d.doc, 'test', KIND.event, [{ key: 'title', value: `Fest ${name}` }, { key: 'date', label: 'Beginn', value: '2018-05-02' }, { key: 'date', label: 'Ende', value: '2018-05-04' }])
+  // a year of its own: the events of another run would take the files of the same days
+  const year = 1830 + Math.floor(Math.random() * 130)
+  const feier = createThing(d.doc, 'test', KIND.event, [{ key: 'title', value: `Feier ${name}` }, { key: 'date', label: 'Beginn', value: `${year}-05-03T18:00` }])
+  const fest = createThing(d.doc, 'test', KIND.event, [{ key: 'title', value: `Fest ${name}` }, { key: 'date', label: 'Beginn', value: `${year}-05-02` }, { key: 'date', label: 'Ende', value: `${year}-05-04` }])
   setVal(d.doc, 'test', getThing(d.doc, feier)!, 'partOf', fest)
   await d.close()
-  const taken = (value: string) => ({ dates: [{ id: 'd', label: 'Aufgenommen', value: `2018-05-${value}` }] })
+  const taken = (value: string) => ({ dates: [{ id: 'd', label: 'Aufgenommen', value: `${year}-05-${value}` }] })
   await newPhoto(`${name} Bild 1`, [7, 50], undefined, undefined, taken('02T10:00'))
   await newPhoto(`${name} Bild 2`, [7, 50], undefined, undefined, taken('03T19:00'))
   // nothing lies on a stack with everything there is
@@ -140,6 +143,25 @@ test('Dateien liegen in Stapeln, Fotos und Texte zusammen, und die Auswahl ände
   await expect(file('Bild 1')).toHaveCount(0)
 })
 
+test('Die Stapel kommen auch, während ein anderes Gerät eine Datei nach der anderen hochlädt', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the same on a phone')
+  for (let i = 0; i < 2; i++) await newPhoto(newName(), [7, 51], Buffer.from('Hallo'), { w: 0, h: 0 }, {}, 'text/plain')
+  let on = true
+  const others = (async () => {
+    while (on) {
+      await newPhoto(newName(), [7, 51], Buffer.from('Hallo'), { w: 0, h: 0 }, {}, 'text/plain')
+      await new Promise((r) => setTimeout(r, 200))
+    }
+  })()
+  try {
+    await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { gridAs: 'tiles', docsBy: 'type' } })
+    await expect(page.locator('[data-pile="e.type/type:text"]')).toBeVisible()
+  } finally {
+    on = false
+    await others
+  }
+})
+
 /** A sound file, 8 bit and one second long, as loud as `loud` says from its start (0) to its end (1). */
 function wav(loud: (at: number) => number) {
   const rate = 8000, head = Buffer.alloc(44), sound = Buffer.from(Array.from({ length: rate }, (_, i) => 128 + Math.round(120 * loud(i / rate) * Math.sin(i / 3))))
@@ -159,10 +181,10 @@ function wav(loud: (at: number) => number) {
 }
 
 test('Eine Audiodatei zeigt ihren eigenen Ton', async ({ page }) => {
-  const name = newName()
+  const name = randomBytes(8).toString('hex')
   await newPhoto(`${name} lauter`, [7, 51], wav((at) => at), { w: 0, h: 0 }, {}, 'audio/wav')
   await newPhoto(`${name} leiser`, [7, 51], wav((at) => 1 - at), { w: 0, h: 0 }, {}, 'audio/wav')
-  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { docStacks: false, gridAs: 'tiles' } })
+  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { docStacks: false, gridAs: 'tiles', filter: { ...EMPTY_FILTER, tokens: [{ k: 'text', id: name }] } } })
   const bars = (which: string) => page.getByRole('button', { name: `${name} ${which}` }).locator('rect[rx]').evaluateAll((all) => all.map((bar) => Number(bar.getAttribute('height'))))
   await expect.poll(async () => { const b = await bars('lauter'); return b[0] < b[17] / 4 }, { timeout: 15000 }).toBe(true)
   await expect.poll(async () => { const b = await bars('leiser'); return b[17] < b[0] / 4 }, { timeout: 15000 }).toBe(true)

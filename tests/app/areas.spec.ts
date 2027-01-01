@@ -128,10 +128,12 @@ test('Im Graphen durch Ziehen auswählen und das Ausgewählte in einen neuen Ber
     await page.mouse.move(x + 45, y + 45, { steps: 4 })
     await expect(page.locator('[data-slot=choosing]')).toBeVisible()
     await page.mouse.up()
-    // the menu of what was chosen opens where the mouse was let go
-    await expect(page.getByRole('menuitem', { name: 'Bereiche', exact: true })).toBeVisible({ timeout: 2000 })
+    await expect(page.getByRole('button', { name: '1 ausgewählt' })).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 40_000 })
   await expect(page.locator('[data-slot=choosing]')).toBeHidden()
+  // the menu comes only with a click on how much it is
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await page.getByRole('button', { name: '1 ausgewählt' }).click()
   await page.getByRole('menuitem', { name: 'Bereiche', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Neuer Bereich' }).click()
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name)
@@ -210,18 +212,22 @@ test('Die Bereiche von mehreren: an- und abwählen, erst nach einem Moment oder 
   await page.waitForTimeout(1500)
   expect(await there()).toBe('10 11 10')
   // the help over the menu, which is still there when it is closed
-  await page.getByRole('menuitem', { name: 'Hilfe' }).last().click()
-  const help = page.getByRole('dialog', { name: 'Einträge in Bereichen' })
-  await expect(help).toBeVisible()
-  await help.getByRole('button', { name: 'Schließen' }).click()
+  const help = page.getByRole('dialog', { name: 'Einträge in Bereichen' }), shut = help.getByRole('button', { name: 'Schließen' })
+  const openHelp = async () => {
+    await page.getByRole('menuitem', { name: 'Hilfe' }).last().click()
+    // only then a key goes there, and not to the menu: nobody is as fast as a test
+    await expect(shut).toBeFocused()
+  }
+  await openHelp()
+  await shut.click()
   await expect(help).toBeHidden()
   await is(some, 'mixed')
   // beside it closes only the help as well
-  await page.getByRole('menuitem', { name: 'Hilfe' }).last().click()
+  await openHelp()
   await page.mouse.click(5, 5)
   await expect(help).toBeHidden()
   await is(some, 'mixed')
-  await page.getByRole('menuitem', { name: 'Hilfe' }).last().click()
+  await openHelp()
   await page.keyboard.press('Escape')
   await expect(help).toBeHidden()
   await is(some, 'mixed')

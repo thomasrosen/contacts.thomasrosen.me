@@ -95,6 +95,19 @@ test('Command A und Steuerung A wählen alles in der Ansicht unter dem Zeiger, a
   expect(await marked(page)).toBe('')
 })
 
+test('Ein offenes Menü bleibt offen, wenn auf einem anderen Gerät jemand dazukommt und die Zeilen weiterrutschen', async ({ page, isMobile }) => {
+  test.skip(isMobile)
+  const ben = await newPerson('Ben')
+  await openApp(page, (await newPerson('Mira')).id, { ui: { gridSort: { by: 'created', desc: true } } })
+  const list = page.locator('[data-picks=view]'), entry = page.getByRole('menuitem', { name: 'Bereiche', exact: true })
+  await list.getByText(ben.name).click({ button: 'right' })
+  await expect(entry).toBeVisible()
+  const anna = await newPerson('Anna')
+  await expect(list.getByText(anna.name)).toBeVisible()
+  await entry.click()
+  await expect(page.getByRole('menuitem', { name: 'Neuer Bereich' })).toBeVisible()
+})
+
 test('Eine Auswahl im Text bleibt im Text und wird als Markdown kopiert, mit Verweis auf die Person', async ({ page, isMobile }) => {
   test.skip(isMobile)
   const name = someName(), anna = await newPerson('Anna', name), d = await device()

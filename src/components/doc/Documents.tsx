@@ -45,7 +45,7 @@ import { DuplicatesRow } from '../Duplicates'
 import { PresenceDots } from '../PresenceDots'
 import { docFacts } from './DocThumb'
 import { FactSheet } from '../facts/FactSheet'
-import { noCallout, PersonContextMenu } from '../PersonActions'
+import { noCallout } from '../PersonActions'
 import { pickAll, useAllPicks } from '../picks'
 import { DROP, GridRow, ROW } from './GridRow'
 import { isFile, picksOf, useGridParts, type GridPart, type Tile } from './gridParts'
@@ -429,18 +429,18 @@ function ThingButton({ pick, tile, name, facts, open, onClick }: { /** its id, t
   )
 }
 
-/** A person or an organisation: has a menu, and takes files that are dropped on it. */
+/** A person or an organisation: takes files that are dropped on it. Its menu is the one of all (PersonMenus), as in a line (GridRow.tsx). */
 function WhoTile({ x, side, open, onOpen, presence }: { x: Tile & { part: 'person' | 'org' }; side: number; open: boolean; onOpen: (e: MouseEvent<HTMLElement>) => void; presence: PresenceState[] }) {
   const { doc } = useApp(), { over, drop } = useDropFor(x.id)
   const sub = x.mine ? tr('list.my-card') : x.part === 'org' ? orgSubInfo(doc, x.id, x.t) : personSubInfo(doc, x.id, x.t)
   return (
-    <PersonContextMenu ids={[x.id]} render={<button {...drop} data-pick={x.id} className={cn(tileClass, noCallout, over && DROP)} onClick={onOpen} />}>
+    <button {...drop} data-pick={x.id} className={cn(tileClass, noCallout, over && DROP)} onClick={onOpen}>
       <span className="relative block">
         <PersonTile thing={x.t} side={side} />
         <span className="absolute top-2 right-2"><PresenceDots who={presence.filter((s) => s.focus === x.id)} /></span>
       </span>
       <TileName name={x.name} facts={[sub].filter(Boolean)} open={open} star={getRoots(doc).core.has(x.id)} />
-    </PersonContextMenu>
+    </button>
   )
 }
 

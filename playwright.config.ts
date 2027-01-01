@@ -15,6 +15,9 @@ export default defineConfig({
   tsconfig: './tsconfig.test.json',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // generous: the address book all tests share gets large, and a map is drawn without a graphics card. Whoever waits for something that never comes still fails
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
   // no second try: a test that only sometimes works shall be noticed
   retries: 0,
   reporter: process.env.CI ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',

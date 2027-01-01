@@ -110,3 +110,23 @@ test('Was im letzten Augenblick vor dem Schließen kam, ist beim nächsten Öffn
     await expect.poll(async () => (await libraryHere(page)).find((m) => m.id === photo)?.props.title).toBe(title)
   }
 })
+
+test('Zweimal schnell hintereinander geschlossen: Das Letzte gilt, nicht das davor', async ({ page }) => {
+  const photo = await newPhoto(newName(), [7, 50]), { id } = await newPerson('Otto')
+  await openApp(page, id, { view: 'photos' })
+  await ready(page)
+  // two pages closed one after the other, and the next one finds what both left; the newer one comes first by its name
+  await page.evaluate((id) => {
+    const left = (at: number, title: string) => JSON.stringify({ at, asks: [{ path: `/media/${id}`, method: 'PATCH', text: JSON.stringify({ by: 'test', props: { title } }) }], changes: [] })
+    addEventListener('pagehide', () => {
+      for (let n = 1; n <= 6; n++) localStorage.setItem(`unsaid ${9 - n}`, left(n, `Titel ${n}`))
+    })
+  }, photo)
+  await page.reload()
+  const title = async () => (await libraryHere(page)).find((m) => m.id === photo)?.props.title
+  await expect.poll(title).toBe('Titel 6')
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('unsaid ')))).toEqual([])
+  expect(await title()).toBe('Titel 6')
+  // and it gets to the cloud as well
+  await expect.poll(async () => (await libraryThere()).find((m) => m.id === photo)?.props.title).toBe('Titel 6')
+})

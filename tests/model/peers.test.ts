@@ -224,6 +224,14 @@ test('Dieselbe Datei auf zwei Geräten ohne Netz wird ein Eintrag', async () => 
   expect((await entries(c)).map((m) => m.id)).toEqual(['dort001'])
 })
 
+test('Eine Änderung, bei der nicht steht, dass sie JSON ist, kommt ganz an und hält die nächsten nicht auf', async () => {
+  const b = await browser(c)
+  await loaded(b)
+  await b.ask('/media/media01', add('karte.bin', 'application/octet-stream', 'x'))
+  for (const title of ['Eins', 'Zwei']) expect((await b.ask('/media/media01', { method: 'PATCH', body: JSON.stringify({ by: 'anna', props: { title } }) })).status).toBe(200)
+  await until(async () => (await entries(c))[0]?.props.title).toBe('Zwei')
+})
+
 test('Zwei schreiben im selben Text: beides bleibt, und die Verbindung dreht sich nicht im Kreis', async () => {
   await c.ask('/media/text001', add('t.md', 'text/markdown', '', { text: 'Mitte' }))
   const one = await browser(c), two = await browser(c)
@@ -264,6 +272,24 @@ test('Vorschauen kommen gebündelt und bleiben; gelöscht ist überall gelöscht
   await c.book.daily()
   await until(async () => (await entries(b)).find((m) => m.id === 'bild001')?.purged ?? true).toBe(true)
   await until(() => [...b.kept.files.keys()]).toEqual(['preview/64/bild002'])
+})
+
+test('Wird die App geschlossen, während Vorschauen gesendet werden, kommt danach der Rest an', async () => {
+  const b = await browser(c)
+  await loaded(b)
+  await b.ask('/media/bild001', add('bild.png', 'image/png', 'x'))
+  await b.ask('/media/bild001/file', put('x', 'image/png'))
+  await until(() => b.peers.state()[0]).toMatchObject({ files: [], changes: [] })
+  // the last one does not get there any more
+  c.net.refuse = (x) => (x.includes('/preview/1600') ? 503 : 0)
+  for (const px of [64, 400, 1600]) await b.ask(`/media/bild001/preview/${px}?w=9&h=9`, put(`klein ${px}`, 'image/webp'))
+  await until(() => c.log.some((x) => x.includes('/preview/1600'))).toBe(true)
+  b.peers.stop()
+  c.net.refuse = () => 0
+  const later = await browser(c, b.kept)
+  await until(() => later.peers.state()[0]).toMatchObject({ synced: true, files: [], changes: [] })
+  expect((await entries(c))[0].preview).toBe('ok')
+  for (const px of [64, 400, 1600]) expect(await (await c.ask(`/media/bild001/${px}`)).text()).toBe(`klein ${px}`)
 })
 
 test('Sehr lange Texte warten nicht als Ganzes in der Schlange und kommen doch ganz an', async () => {
