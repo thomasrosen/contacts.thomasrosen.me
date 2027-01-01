@@ -219,8 +219,8 @@ function useWindow(open: boolean, setOpen: (open: boolean) => void, onEnter?: ()
     close()
   }
   const onKeyDown = (e: React.KeyboardEvent) => {
-    // the help lies over it and closes first
-    if (document.querySelector('[data-above]')) return
+    // the help and a dropdown lie over it, have the keys and close first
+    if (document.querySelector('[data-above],[data-slot=menu-content]')) return
     if (e.key === 'Escape' && open) {
       e.preventDefault()
       e.stopPropagation()
@@ -300,7 +300,7 @@ export function SearchPill({ bar, children }: { /** the box that is lifted above
   useSwipeDown(finds, stopSearching, shown)
   useEffect(() => {
     if (!searching) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[data-above]') && stopSearching()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[data-above],[data-slot=menu-content]') && stopSearching()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [searching])
