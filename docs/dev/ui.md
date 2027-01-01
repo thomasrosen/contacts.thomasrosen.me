@@ -25,6 +25,11 @@ Für Benutzer: [Personen und Organisationen](../basics/people.de-DE.md). Das Bil
 - Die ersten liegen am nächsten: Wird die Seite schmaler, fallen nur die äußeren weg. Bis zu 18, unter 560 px Breite bis zu 12 und kleiner
 - Sind es weniger als fünf, füllen bis zu drei graue Flächen auf. Gibt es gar nichts, bleibt es leer. Beim Bearbeiten steht nichts um das Bild
 
+## Statusleiste am iPhone
+
+- Installiert reicht jede Ansicht bis unter die Statusleiste, nur Knöpfe und Text halten mit `--safe-t` Abstand. iOS legt dort selbst einen Schleier in der Farbe der Seite darüber. Diese Farbe setzt `App.tsx` nach dem, was gerade oben liegt (`viewGround`); eine neue Ansicht braucht nur dort ihre Farbe
+- Vor iOS 26 ist die Uhr immer weiß und wäre auf hellen Ansichten nicht zu lesen: Dort bleibt ein schwarzer Streifen (`.app-corners` in `src/index.css`)
+
 ## Panel und Sheet
 
 - Was rechts (Computer) oder im Sheet (Handy) offen ist, liegt über der Ansicht, die darunter bleibt, wie sie ist
