@@ -367,6 +367,8 @@ html, body, #root { height: 100%; }
  * by the difference.
  */
 .app-frame { position: fixed; inset: 0; }
+/* a menu is open below what lies over everything: a press there only closes it (lib/curtain.tsx) */
+[data-covered] :is([data-top-layer], [data-floats]), [data-covered] :is([data-top-layer], [data-floats]) * { pointer-events: none !important; }
 @supports (-webkit-touch-callout: none) {
   @media not all and (display-mode: standalone) {
     /* not the page /components/, which is longer than the screen (src/showcase/page.tsx) */

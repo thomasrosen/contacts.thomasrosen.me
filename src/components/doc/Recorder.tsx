@@ -14,7 +14,7 @@ export function Recorder() {
   if (!state) return null
   const busy = state === 'asking' || state === 'saving'
   return (
-    <GlassGroup role="status" aria-label={tr('common.recording')} className="fixed bottom-[calc(var(--bar-room)+0.75rem)] left-1/2 z-60 -translate-x-1/2 gap-2 p-1.5">
+    <GlassGroup data-floats role="status" aria-label={tr('common.recording')} className="fixed bottom-[calc(var(--bar-room)+0.75rem)] left-1/2 z-60 -translate-x-1/2 gap-2 p-1.5">
       <GlassButton flat className={roundButton} title={tr('recorder.discard')} aria-label={tr('recorder.discard')} disabled={busy} onClick={() => stopRecording(false)}>
         <X className="size-5" />
       </GlassButton>
