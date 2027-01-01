@@ -31,9 +31,10 @@ Ein Termin ist ein Ding der Art `event` (`src/model/events.ts`, Editor in `src/c
 
 ## Seite eines Termins
 
-`src/components/EventPage.tsx` zeigt alles aus seiner Zeit und seinem Gebiet Tag für Tag neben einer Karte mit dem Weg. Die Karte folgt dem Tag, den man gerade liest.
+`src/components/EventPage.tsx` zeigt alles aus seiner Zeit und seinem Gebiet Tag für Tag neben einer Karte mit dem Weg. Die Karte zeigt den Tag, den man gerade liest, und scrollt mit der Seite weg.
 
 - Oben wie bei Personen (`Hero` in `src/components/Columns.tsx`), der Tag statt des Profilbilds. Gibt es ein Foto, steht der Tag auf dessen unterer Kante
 - Was dazugehört, sagt `src/model/journey.ts`: Fotos, Subtermine, andere Termine, besuchte Orte und Notizen eines Tages (`day` an der Notiz)
 - Ein Tag endet in der längsten Pause der Nacht, nicht um Mitternacht
 - Das Gebiet folgt daraus, wie genau die Adresse ist (`src/model/eventArea.ts`): ein Land, eine Stadt mit Umgebung oder 5 km um ein Haus. `radius` an der Adresse („Umkreis“) legt es anders fest
+- Die Karte beginnt so nah, wie der Ort bekannt ist (`sight`): ein Haus mit den Straßen darum, sonst die ganze Straße, der Stadtteil oder die Stadt. Was sie davon noch nicht kennt, sucht die Seite beim Öffnen, vom Genauen zum Groben (`nextTarget` in `src/model/geoPeople.ts`)
