@@ -1,8 +1,15 @@
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import { EMPTY_FILTER, type Token } from '@/model/filter'
 import { albumsBefore, stepOf, useUi } from '@/state/ui'
 
-/* Where back leads from the photos: there is only this one button, so it has to find the albums too. */
+vi.hoisted(() => {
+  const kept = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) })
+  // a computer
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+})
+
+/* Where back leads: there is one way for everything that is seen, and from the photos it has to find the albums too. */
 
 const ui = () => useUi.getState()
 const only = (...tokens: Token[]) => ({ ...EMPTY_FILTER, tokens })
@@ -54,4 +61,91 @@ test('Alle Fotos ohne einen Weg dorthin: zurück zu den Alben', () => {
   ui().goBack()
   expect(ui()).toMatchObject({ mainView: 'photos', photoPage: 'albums' })
   expect(albums()).toBeNull()
+})
+
+/* One way for the big view and what stands small next to it. */
+
+const thing = (id: string) => ({ kind: 'things' as const, ids: [id] })
+const seen = () => [ui().mainView, ui().page && (ui().page as { ids: string[] }).ids[0], ui().history.map((s) => ('ids' in s ? s.ids[0] : s.kind)).at(-1) ?? null]
+
+test('Klein geöffnet, groß gemacht, Ansicht gewechselt: alles ein Weg, hin und zurück', () => {
+  ui().go({ view: 'documents' })
+  ui().open(thing('anna'))
+  ui().open(thing('ben'))
+  ui().open(thing('ben'), 'page')
+  ui().go({ view: 'map', panel: [] })
+  const way = [['contacts', null, null], ['documents', null, null], ['documents', null, 'anna'], ['documents', null, 'ben'], ['contacts', 'ben', null], ['map', null, null]]
+  for (const step of way.toReversed().slice(1)) (ui().goBack(), expect(seen()).toEqual(step))
+  for (const step of way.slice(1)) (ui().goForward(), expect(seen()).toEqual(step))
+  ui().goBack(2)
+  expect(seen()).toEqual(way[2])
+  expect(ui().future).toHaveLength(3)
+})
+
+test('Schließen führt dahin, wo noch nichts daneben stand, vor öffnet es wieder', () => {
+  ui().go({ view: 'documents' })
+  ui().open(thing('anna'))
+  ui().open(thing('ben'))
+  ui().navigate({ kind: 'none' })
+  expect(seen()).toEqual(['documents', null, null])
+  expect(ui().past).toHaveLength(1)
+  ui().goForward()
+  expect(seen()).toEqual(['documents', null, 'anna'])
+  ui().goBack()
+  ui().goBack()
+  expect(ui().mainView).toBe('contacts')
+})
+
+test('In die nächste Ansicht mitgenommen und dort geschlossen: zurück steht es wieder da', () => {
+  ui().go({ view: 'documents' })
+  ui().open(thing('anna'))
+  ui().go({ view: 'map' })
+  expect(seen()).toEqual(['map', null, 'anna'])
+  ui().navigate({ kind: 'none' })
+  ui().goBack()
+  expect(seen()).toEqual(['map', null, 'anna'])
+})
+
+test('Was nichts anderes zeigt, ist kein Schritt: bearbeiten, und was man über ein Foto weiß', () => {
+  ui().open(thing('anna'))
+  const before = ui().past
+  ui().navigate(thing('anna'))
+  ui().navigate({ kind: 'none' })
+  expect(ui()).toMatchObject({ past: before, future: [] })
+  ui().show('photo', null)
+  ui().navigate({ kind: 'photo', id: 'photo' })
+  expect(ui().past).toHaveLength(before.length + 1)
+  // wer auf dem Foto ist, schon
+  ui().navigate(thing('ben'))
+  ui().navigate({ kind: 'none' })
+  expect(ui().openPhoto).toBe('photo')
+  expect(seen()[2]).toBe('photo')
+  ui().goBack()
+  expect(seen()).toEqual(['contacts', 'anna', null])
+})
+
+test('Klein etwas auf und wieder zu: der Filter bleibt, wie er inzwischen ist', () => {
+  ui().go({ view: 'documents' })
+  ui().open(thing('anna'))
+  ui().set({ filter: only(words) })
+  ui().goBack()
+  expect(seen()).toEqual(['documents', null, null])
+  expect(ui().filter.tokens).toEqual([words])
+})
+
+test('Eine gelöschte Seite: weg von ihr, auch wenn zuletzt etwas daneben stand', () => {
+  ui().go({ view: 'documents' })
+  ui().open(thing('anna'), 'page')
+  ui().open(thing('ben'), 'panel')
+  ui().leave()
+  expect(seen()).toEqual(['documents', null, null])
+  expect(ui().past).toHaveLength(1)
+})
+
+test('Der eigene Weg des Panels von früher wird Teil des gemeinsamen', () => {
+  const old = { ...ui(), mainView: 'map', past: [], history: [thing('anna'), thing('ben')], ahead: [thing('cem')] }
+  const now = useUi.persist.getOptions().merge!(old, ui()) as ReturnType<typeof ui>
+  expect(now.history).toEqual([thing('ben')])
+  expect(now.past.map((s) => s.panel.length)).toEqual([0, 1])
+  expect(now).not.toHaveProperty('ahead')
 })

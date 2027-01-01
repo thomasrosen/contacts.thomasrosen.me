@@ -14,7 +14,7 @@ import { textNow, useMediaTexts } from '@/model/mediaText'
 import { fitOfMedia } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
 import { HelpWindow } from '../Help'
-import { MainNav } from '../SheetNav'
+import { StepsPlace } from '../SheetNav'
 import { useTyped } from '../photo/PhotoPanel'
 import { fromHere, sendWay, useShare } from '../photo/share'
 import { useDelete } from '../photo/useDelete'
@@ -115,7 +115,7 @@ export function DocumentPage({ m }: { m: Media }) {
         <TopFade style={top} className={cn('z-9', compact ? 'h-[calc(var(--safe-t)+4rem)]' : 'h-[calc(var(--edge-t)+3.75rem)]')} />
       </div>
       <div style={top} className={cn('pointer-events-none absolute inset-x-0 z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2 [&>*]:pointer-events-auto', compact ? 'top-[calc(var(--safe-t)+0.5rem)] pr-(--edge-r) pl-(--edge-l)' : 'top-(--edge-t) pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]')}>
-        <MainNav forward={!compact} onBack={close} />
+        <StepsPlace level={2} onBack={close} />
         {paged ? (
           <CardDots title={title || docTitle(m)} />
         ) : read ? (

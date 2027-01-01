@@ -1,7 +1,7 @@
 ---
 about: Which views there are, what Address Book, Grid and Graph show, and where things open.
 words: view, grid, tiles, icons, list, sidebar, address book, graph, menu, preview, kinds, hide, fold, view options, sort, group, grouping, size, reset
-see: search, documents, stacks, graph, select
+see: search, documents, stacks, graph, select, back
 ---
 # Views
 
