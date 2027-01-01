@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.48.0
+  summary:
+    de-DE: "Subtermine lassen sich direkt auf der Seite eines Termins hinzufügen. „Neuer Task“ steht dort jetzt ganz oben."
+    en-GB: "Sub-events can be added right on an event’s page. “New Task” is now at the very top there."
+    cs-CZ: "Dílčí události jde přidat přímo na stránce události. „Nový úkol“ je tam teď úplně nahoře."
+    es-ES: "Los subeventos se pueden añadir directamente en la página de un evento. “Nueva tarea” está ahora arriba del todo."
+    fr-FR: "Les sous-événements s’ajoutent directement sur la page d’un événement. « Nouvelle tâche » y est maintenant tout en haut."
+    it-IT: "I sottoeventi si aggiungono direttamente nella pagina di un evento. “Nuova attività” ora è in cima."
+  changes:
+    - area: events
+      text:
+        de-DE: "„Subtermin hinzufügen“ steht auf der Seite des Termins, ohne vorher auf „Bearbeiten“ zu tippen."
+        en-GB: "“Add Sub-event” is on the event’s page, without tapping “Edit” first."
+        cs-CZ: "„Přidat dílčí událost“ je na stránce události, bez předchozího klepnutí na „Upravit“."
+        es-ES: "“Añadir subevento” está en la página del evento, sin tocar antes “Editar”."
+        fr-FR: "« Ajouter un sous-événement » est sur la page de l’événement, sans toucher d’abord « Modifier »."
+        it-IT: "“Aggiungi sottoevento” è nella pagina dell’evento, senza toccare prima “Modifica”."
+    - area: events
+      text:
+        de-DE: "Die Tasks eines Termins und „Neuer Task“ stehen direkt unter Name und Zeit."
+        en-GB: "An event’s tasks and “New Task” are right below its name and time."
+        cs-CZ: "Úkoly události a „Nový úkol“ jsou hned pod názvem a časem."
+        es-ES: "Las tareas de un evento y “Nueva tarea” están justo debajo del nombre y la hora."
+        fr-FR: "Les tâches d’un événement et « Nouvelle tâche » sont juste sous le nom et l’heure."
+        it-IT: "Le attività di un evento e “Nuova attività” sono subito sotto il nome e l’ora."
+
 - version: 2.47.0
   summary:
     de-DE: "Ein Datum wählst du jetzt in einem Kalender, der sich direkt darunter öffnet. Über dem Tag steht der Wochentag."

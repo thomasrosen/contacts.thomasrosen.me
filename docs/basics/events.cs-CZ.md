@@ -26,6 +26,6 @@ Dlouze podrž den, na jeho čísle nebo na prázdném místě: přidá se celode
 
 Událost je vidět v každý den, kdy probíhá, i když jen zasahuje do noci. Co trvá déle než měsíc, je v seznamu jen na začátku každého měsíce.
 
-Co je pro událost ještě potřeba udělat, je na její stránce jako [úkol](help:tasks).
+Co je pro událost ještě potřeba udělat, je nahoře na její stránce jako [úkol](help:tasks). Hned pod tím přidáš dílčí události, nové nebo už existující.
 
 Na iPhonu jsou události [v Kalendáři od Applu](help:iphone).

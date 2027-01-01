@@ -26,6 +26,6 @@ Press and hold a day, on its number or an empty part: this adds an all-day event
 
 An event stands on every day it takes place, even if it only goes on into the night. In the list, what lasts longer than a month only stands at the beginning of each month.
 
-What still needs doing for an event stands on its page as a [task](help:tasks).
+What still needs doing for an event stands at the top of its page as a [task](help:tasks). Right below, you add sub-events: new ones or existing events.
 
 On the iPhone, the events are [in Apple’s Calendar](help:iphone).

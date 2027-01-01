@@ -26,6 +26,6 @@ Un appui long sur un jour, sur son numéro ou un endroit vide, ajoute un événe
 
 Un événement figure à chaque jour où il a lieu, même s’il se prolonge seulement dans la nuit. Dans la liste, ce qui dure plus d’un mois ne figure qu’au début de chaque mois.
 
-Ce qu’il reste à faire pour un événement figure sur sa page comme [tâche](help:tasks).
+Ce qu’il reste à faire pour un événement figure en haut de sa page comme [tâche](help:tasks). Juste en dessous, tu ajoutes des sous-événements, nouveaux ou existants.
 
 Sur l’iPhone, les événements sont [dans le Calendrier d’Apple](help:iphone).
