@@ -255,9 +255,10 @@ test('In einer Tabelle wird eine Zelle geändert', async ({ page }) => {
   await expect(page.getByText('Brot', { exact: true }).last()).toBeVisible()
 })
 
-test('Eine Notiz an einer Person ist ein Dokument, und beides sagt dasselbe', async ({ page }) => {
-  const { id } = await newPerson('Mira')
-  await openApp(page, id, { ui: { page: { kind: 'things', ids: [id] } } })
+test('Eine Notiz an einer Person ist ein Dokument, und beides sagt dasselbe', async ({ page, isMobile }) => {
+  const { id } = await newPerson('Mira'), mira = { kind: 'things' as const, ids: [id] }
+  // large on the computer; on the phone a page comes up over the view
+  await openApp(page, id, isMobile ? { open: mira } : { ui: { page: mira } })
   await page.getByRole('button', { name: 'Bearbeiten' }).last().click()
   await page.getByRole('button', { name: 'Notiz hinzufügen' }).filter({ hasText: 'Notiz', visible: true }).last().click()
   const box = page.getByRole('textbox', { name: 'Notiz', exact: true })

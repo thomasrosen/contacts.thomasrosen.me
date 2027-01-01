@@ -302,7 +302,7 @@ test('In zwei Bereichen zugleich arbeiten: Neues steht in beiden, und vor dem er
   // the next one is in both (on the phone the first one lies over the list)
   if (isMobile) {
     await page.getByRole('button', { name: 'Fertig', exact: true }).click()
-    await page.getByRole('button', { name: 'Schließen' }).filter({ visible: true }).first().click()
+    await page.getByRole('button', { name: /^Zurück/ }).filter({ visible: true }).first().click()
   }
   await plus.click()
   await page.getByRole('menuitem', { name: 'Person', exact: true }).click()
