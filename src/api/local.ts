@@ -53,7 +53,7 @@ const port = (by: string): Library => ({
 export async function act(doc: Y.Doc, user: string, name: string, input?: unknown, may: (p: Permission) => boolean = () => true): Promise<unknown> {
   const run = (n: string, i?: unknown) => runAction(ACTIONS, { doc, user, library: port(user), may }, n, i)
   if (name !== BATCH) return run(name, input)
-  const steps = stepsOf(ACTIONS, input)
+  const steps = stepsOf(ACTIONS, input, (a) => a.effect === 'danger')
   if (typeof steps === 'string') throw new Error(steps)
   return { steps: await runSteps(steps, (s) => run(s.tool, s.input).then((result) => ({ result }), (err: Error) => ({ error: err.message }))) }
 }

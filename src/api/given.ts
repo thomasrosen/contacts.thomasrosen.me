@@ -5,7 +5,7 @@ import { fieldsFor } from '../model/fields'
 import { canonicalTag, LEVELS } from '../model/languages'
 import { legalFormByCode } from '../model/legalForms'
 import { addProp, getThing, isDeleted, kindOf, propsOf, rememberLabel, storedLabels } from '../model/ops'
-import { addOrgCategory, categoriesOf, linkTo, linkToOrg, orgCategories, parseGeo, placeInfo, setAddressSpot } from '../model/places'
+import { addOrgCategory, categoriesOf, labelKey, linkTo, linkToOrg, orgCategories, parseGeo, personLabels, placeInfo, setAddressSpot } from '../model/places'
 import { KIND, type YProp, type YThing } from '../model/schema'
 import { addSource, pageUrl, type NewSource } from '../model/sources'
 import { nameOfWord } from '../model/words'
@@ -140,6 +140,17 @@ export function extras(c: Context, key: string, f: Of<typeof fieldChange>): Reco
   }
   if (f.address) Object.assign(out, addressParts(f.address))
   return out
+}
+/**
+ * What an address is to a person is a category. One that is only typed would be a new one nobody was asked about,
+ * so it has to be there. Checked for all fields before the first is written.
+ */
+export function checkAddressLabels(c: Context, kind: string, fields: { key?: string; label?: string }[]) {
+  if (kind !== KIND.person) return
+  for (const { key, label } of fields) {
+    const name = key === 'adr' && label ? nameOfWord(c.doc, label.trim()) : ''
+    if (name && !fieldsFor(kind).adr.labels?.includes(name) && !personLabels(c.doc).some((l) => l.key === labelKey(name))) throw bad(`There is no address label "${name}". Nothing was done. Take one of "addressLabels" in get_options, or leave it out and say in "comment" what it is. A new one needs the person's yes: create_list_entry, list "address-label".`)
+  }
 }
 /** A label as it is kept; a new one is offered to everybody from now on. */
 export function keptLabel(c: Context, kind: string, key: string, label: string): string {

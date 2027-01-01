@@ -27,7 +27,7 @@ Elle peut consulter dans cette aide comment quelque chose marche.
 
 Chaque clé a ses droits par type de données : lire, écrire, supprimer. En plus, elle ne voit et ne peut que ce que sa personne peut dans ses [espaces](help:areas). Une nouvelle n’a pas le droit de supprimer. Elle vaut au plus un trimestre et peut être désactivée à tout moment. Ce qu’elle modifie figure au nom de la personne pour qui elle agit.
 
-Supprimer et remplacer ne marche qu’en deux temps : d’abord le serveur dit ce qui se passerait, puis il faut confirmer. Seulement une chose après l’autre, jamais plusieurs à la fois.
+Supprimer, remplacer et créer des [catégories](help:labels) ne marche qu’en deux temps : d’abord le serveur dit ce qui se passerait, puis il faut confirmer. Seulement une chose après l’autre, jamais plusieurs à la fois.
 
 ## Comment elle doit travailler
 

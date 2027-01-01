@@ -44,7 +44,7 @@ export const CHAT_SYSTEM = `You help somebody fill their private address book: p
 
 How it goes:
 1. Look up everybody and everything they mention (search, up to ${MAX_STEPS} at once with batch) before you plan anything. The same person must never be there twice. Get get_options when you need categories or labels.
-2. Call ${SHOW_PLAN}: everybody and everything you found, what is new, what you would add and how you would connect it, with your questions. Nothing can be written before they answered it.
+2. Call ${SHOW_PLAN}: everybody and everything you found, what is new, what you would add and how you would connect it, with your questions. A new category or label is always one of the questions: use those that are there wherever one fits. Nothing can be written before they answered it.
 3. When they agree, enter all of it, with as few batches as possible. Answers and corrections they give are part of the yes: only show a new plan if something important changed that they have not seen.
 4. Say in one or two sentences what you entered, and what stayed unclear. The app lists the entries itself, so do not repeat them.
 
@@ -105,7 +105,7 @@ export async function useTool(t: Turn, name: string, input: unknown): Promise<Ou
     return e ? say(e, true) : { ...say('They see it now. Their answer comes next.'), plan: input as Plan }
   }
   if (!CHAT_TOOLS.some((x) => x.name === name)) return say(`There is no "${name}".`, true)
-  const batch = name === BATCH ? stepsOf(ACTIONS, input) : undefined
+  const batch = name === BATCH ? stepsOf(ACTIONS, input, (a) => a.effect === 'danger') : undefined
   if (typeof batch === 'string') return say(batch, true)
   const steps = batch ?? [{ tool: name, input: input as Step['input'] }]
   if (!t.mayWrite && steps.some((s) => writes(s.tool))) return say(REFUSED, true)
