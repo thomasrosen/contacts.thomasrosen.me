@@ -225,7 +225,7 @@ export type UiState = Persisted & Session & {
   leave: () => void
   /** the map with only these places, and the list of them next to it (phone: below it, pulled down) */
   showLife: (id: string, of: string) => void
-  /** opens `s` where it belongs: big, or in the panel next to a drawing or a photo; `where` asks for one of them */
+  /** opens `s` where it belongs: big, or in the panel next to a drawing or a photo (an event always there); `where` asks for one of them */
   open: (s: Selection, where?: 'page' | 'panel') => void
   /** desktop: the small one becomes the big one, and the big one the small one */
   swap: () => void
@@ -566,11 +566,13 @@ export const useUi = create<UiState>()(
         if (wide() && !u.openPhoto && where !== 'panel' && s.kind !== 'none') {
           return set(onTo(u, { ...stepOf(u), ...arranged(openPage(panesOf(u), s, from, rules, where === 'page'), u) }))
         }
+        // what is big already is seen once nothing lies over it
+        if (u.page && samePage(u.page, s) && where !== 'panel' && !u.openPhoto) return (u.navigate({ kind: 'none' }), set({ page: s }))
         // a page that is big over the address book, the files … goes on in itself
         const grid = isGridView(u.mainView), beside = opensBeside(u.mainView) && !(grid && u.page)
-        const big = isPage(s) && (where === 'page' || (!where && !beside && !u.openPhoto))
-        if (!big) return u.navigate(s)
-        if (u.page && samePage(u.page, s) && !u.openPhoto) return (u.navigate({ kind: 'none' }), set({ page: s }))
+        // an event lies over everything, and what is opened while something lies there does so too
+        const over = beside || s.kind === 'event' || !!cardOf(u) || !!u.openPhoto
+        if (!isPage(s) || (where ? where === 'panel' : over)) return u.navigate(s)
         u.go({ view: beside ? (s.kind === 'event' ? 'events' : grid ? u.mainView : 'contacts') : u.mainView, page: s })
       },
       swap: () => {

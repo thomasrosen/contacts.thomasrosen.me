@@ -226,7 +226,7 @@ function EditorPage({ at, className }: { at: string; className?: string }) {
   const [comes] = useState(() => (history.length > 1 || dir < 0) && cn('animate-in duration-300 ease-out fade-in-0', dir > 0 ? 'slide-in-from-right-16' : 'slide-in-from-left-16'))
   return (
     // it scrolls up under the header, which is --head high
-    <div ref={ref} className={cn('absolute inset-0 scroll-pt-(--head) overflow-y-auto overscroll-contain pt-(--head)', comes, className)}>
+    <div ref={ref} data-panel className={cn('absolute inset-0 scroll-pt-(--head) overflow-y-auto overscroll-contain pt-(--head)', comes, className)}>
       <SelectionBody selection={selection} />
     </div>
   )

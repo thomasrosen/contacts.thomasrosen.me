@@ -24,6 +24,8 @@ Mese, settimana, giorno, elenco e retrospettiva. La retrospettiva mostra cosa è
 
 Tieni premuto un giorno, sul numero o su un punto vuoto: si aggiunge un evento di tutto il giorno e si apre per modificarlo. Nelle ore di un giorno riceve un orario. Se resta vuoto, poi sparisce.
 
+Un evento si apre sopra quello che stai guardando: sul telefono come [pagina da togliere con il dito](help:phone-pages), sul computer [in piccolo accanto](help:side-by-side). Prima lo guardi soltanto, “Modifica” lo cambia.
+
 Un evento compare in ogni giorno in cui si svolge, anche se continua solo nella notte. Nell’elenco, ciò che dura più di un mese compare solo all’inizio di ogni mese.
 
 Quello che resta da fare per un evento sta in alto nella sua pagina come [attività](help:tasks). Subito sotto aggiungi i sottoeventi, nuovi o già esistenti.

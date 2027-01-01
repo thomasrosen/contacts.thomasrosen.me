@@ -18,6 +18,7 @@ Die kleine Karte hat oben links zwei Punkte wie ein Fenster am Mac. Mit der Maus
 
 - Neues öffnet sich zuerst klein rechts, und von wo du kommst, steht groß daneben
 - Ist schon etwas von der gleichen Art offen, öffnet es sich dort. Klickst du in einer kleinen Liste, wechselt die große Seite
+- Ein Termin öffnet sich immer klein, auch wenn schon ein anderer groß ist. Nur aus einer kleinen Liste geht er groß auf
 - Karte, Graph, Stammbäume und Organigramme gibt es nur groß. Von wo du kommst, steht dann klein links
 - Ist die Karte schon offen, fährt sie dorthin, wo du hinwillst
 - Was keinen Platz mehr hat, fällt links heraus, [Zurück](help:back) holt es wieder

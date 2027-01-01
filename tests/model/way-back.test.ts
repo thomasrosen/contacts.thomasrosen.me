@@ -219,6 +219,31 @@ test('Wischen vom Rand: was sich dabei bewegt', () => {
   expect(moves(-1)).toBe('all')
 })
 
+test('Handy: Ein Termin liegt über jeder Ansicht, und was aus ihm aufgeht, auch', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  const person = (id: string) => ({ kind: 'things' as const, ids: [id] }), event = (id: string) => ({ kind: 'event' as const, id })
+  ui().set({ mainView: 'events' })
+  ui().open(event('party'))
+  expect(ui()).toMatchObject({ mainView: 'events', page: null, history: [event('party')], sheetSnap: 'full' })
+  ui().open(person('anna'))
+  expect([ui().page, ui().history.at(-1)]).toEqual([null, person('anna')])
+  ui().goBack()
+  expect(ui().history).toEqual([event('party')])
+  ui().navigate({ kind: 'none' })
+  expect(ui()).toMatchObject({ mainView: 'events', page: null, history: [] })
+  // somebody big over the calendar: the event lies over them, and back at them nothing does
+  ui().open(person('anna'))
+  expect(ui()).toMatchObject({ page: person('anna'), history: [] })
+  ui().open(event('party'))
+  expect(ui()).toMatchObject({ page: person('anna'), history: [event('party')] })
+  ui().open(person('anna'))
+  expect(ui()).toMatchObject({ page: person('anna'), history: [] })
+  // asked for as the big one, it is that
+  ui().open(event('party'), 'page')
+  expect(ui()).toMatchObject({ page: event('party'), history: [] })
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+})
+
 test('Handy: Ein Foto aus dem Sheet liegt darüber, danach ist es da, wo es war', () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
   const person = (id: string) => ({ kind: 'things' as const, ids: [id] }), under = () => sheetUnder(ui())

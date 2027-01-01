@@ -18,6 +18,7 @@ Malá karta má vlevo nahoře dvě tečky jako okno na Macu. Pod myší se zvět
 
 - Nové se nejdřív otevře malé vpravo, a odkud jdeš, zůstane velké vedle
 - Když už je něco stejného druhu otevřené, otevře se to tam. Kliknutí v malém seznamu změní velkou stránku
+- Událost se vždy otevře malá, i když je jiná velká. Jen z malého seznamu se otevře velká
 - Mapa, graf, rodokmeny a organigramy existují jen velké. Odkud jdeš, zůstane pak malé vlevo
 - Když už je mapa otevřená, přesune se tam, kam chceš
 - Co už nemá místo, vypadne vlevo, [Zpět](help:back) to vrátí

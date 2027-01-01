@@ -18,7 +18,7 @@ import { MarkPicked } from '@/components/ThingAvatar'
 import { ThingEditor } from '@/components/ThingEditor'
 import { SearchFade, TopFade } from '@/components/TopFade'
 import { Ctx, useApp, type AppCtx, type Selection } from '@/context'
-import { editedId, isFresh, startEditing, useWide, Wide } from '@/hooks/useEditing'
+import { editedId, isFresh, startEditing, useEditing, useWide, Wide } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
 import { getThing, isDeleted, kindOf } from '@/model/ops'
@@ -26,7 +26,7 @@ import { selectionKey, settled, useUi } from '@/state/ui'
 
 /** What stands on the page or in the panel of a selection. */
 export function SelectionBody({ selection: chosen }: { selection: Selection }) {
-  const wide = useWide(), { doc } = useApp(), selection = settled(chosen, (id) => kindOf(getThing(doc, id)))
+  const { doc } = useApp(), selection = settled(chosen, (id) => kindOf(getThing(doc, id)))
   switch (selection.kind) {
     case 'things':
       if (selection.ids.length === 1) return <ThingEditor key={selection.ids[0]} id={selection.ids[0]} />
@@ -39,7 +39,7 @@ export function SelectionBody({ selection: chosen }: { selection: Selection }) {
     case 'pair':
       return <ConnectionEditor key={selection.a + selection.b} a={selection.a} b={selection.b} />
     case 'event':
-      return wide ? <EventPage key={selection.id} id={selection.id} /> : <EventEditor key={selection.id} id={selection.id} />
+      return <EventBody key={selection.id} id={selection.id} />
     case 'place':
       return <PlacePage key={selection.id} id={selection.id} />
     case 'orgCategory':
@@ -63,6 +63,18 @@ export function SelectionBody({ selection: chosen }: { selection: Selection }) {
     case 'none':
       return null
   }
+}
+
+/** An event is looked at first, also in the panel; what was thrown away is brought back in its editor. */
+function EventBody({ id }: { id: string }) {
+  const { doc } = useApp(), wide = useWide(), editing = useEditing(id)
+  if (wide) return <EventPage id={id} />
+  if (editing || getThing(doc, id)?.get('deletedAt')) return <EventEditor id={id} />
+  return (
+    <div className="@container/page [--page-top:calc(var(--head)+0.75rem)]">
+      <EventPage id={id} />
+    </div>
+  )
 }
 
 /** Takes files for the one person or organisation in it: a photo or a vCard. */
