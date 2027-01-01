@@ -43,6 +43,7 @@ import { DocumentsGroup } from './doc/DocumentsGroup'
 import { showPhoto } from './photo/open'
 import { PhotoRows } from './photo/PhotoRows'
 import { ThingAvatar } from './ThingAvatar'
+import { AddSubEvent } from './SubEvents'
 import { TasksGroup } from './tasks/TasksGroup'
 import { UsageFooter } from './Usage'
 
@@ -149,14 +150,18 @@ export function EventPage({ id }: { id: string }) {
     <div ref={root} className={cn('mx-auto', !hasMap && 'max-w-3xl')}>
       <Head event={event} cover={cover} place={place ?? ''} onPhoto={(el) => cover && openPhotos([cover], el)} />
       {!!t.get('deletedAt') && <Notice tone="danger" className="mx-3 mb-4">{tr('common.deleted-by', { t: whoName(doc, t.get('deletedBy')) })}</Notice>}
-      <div className={cn('grid grid-cols-1 items-start', hasMap && '@3xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @5xl/page:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]')}>
+      <div className={cn('grid grid-cols-1 items-start', hasMap && '@3xl/page:grid-rows-[auto_1fr] @3xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @5xl/page:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]')}>
+        {/* what is still to be planned comes first, on the phone also before the map */}
+        <div className="min-w-0">
+          <TasksGroup event={event}>{!t.get('deletedAt') && <AddSubEvent event={event} className="pl-3.5" />}</TasksGroup>
+        </div>
         {!way && adr && hasMap && (
-          <div className="min-w-0 @3xl/page:order-last">
+          <div className="min-w-0 @3xl/page:col-start-2 @3xl/page:row-span-2 @3xl/page:row-start-1">
             <PlaceOf prop={adr} />
           </div>
         )}
         {way && (
-          <div className="mx-3 mb-4 @3xl/page:order-last @3xl/page:ml-1">
+          <div className="mx-3 mb-4 @3xl/page:col-start-2 @3xl/page:row-span-2 @3xl/page:row-start-1 @3xl/page:ml-1">
             <div className={cn('relative h-[32dvh] @3xl/page:h-[calc(100dvh-var(--page-top)-1.5rem)]', card, 'bg-[#f3f1ec] shadow-md dark:bg-[#2b2c30]')}>
               <Suspense>
                 <JourneyMap key={id} journey={journey} mark={adr && addressMark(doc, adr)} day={day} sheets={onMap} onEvent={showStop} onPhotos={openPhotos} />
@@ -180,7 +185,6 @@ export function EventPage({ id }: { id: string }) {
               </ListRow>
             </Group>
           )}
-          <TasksGroup event={event} />
           <Notes thing={t} placeholder={NOTE} />
           {journey.by.length > 1 && (
             <div className="mx-3 mb-4 flex flex-wrap gap-2">

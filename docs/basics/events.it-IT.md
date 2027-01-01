@@ -24,6 +24,6 @@ Mese, settimana, giorno, elenco e retrospettiva. La retrospettiva mostra cosa è
 
 Un evento compare in ogni giorno in cui si svolge, anche se continua solo nella notte. Nell’elenco, ciò che dura più di un mese compare solo all’inizio di ogni mese.
 
-Quello che resta da fare per un evento sta nella sua pagina come [attività](help:tasks).
+Quello che resta da fare per un evento sta in alto nella sua pagina come [attività](help:tasks). Subito sotto aggiungi i sottoeventi, nuovi o già esistenti.
 
 Su iPhone gli eventi sono [nel Calendario di Apple](help:iphone).

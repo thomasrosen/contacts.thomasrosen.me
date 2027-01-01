@@ -24,6 +24,6 @@ Monat, Woche, Tag, Liste und Rückblick. Der Rückblick zeigt, was in einem Jahr
 
 Ein Termin steht an jedem Tag, an dem er stattfindet, auch wenn er nur bis in die Nacht geht. Was länger als einen Monat dauert, steht in der Liste nur am Anfang jedes Monats.
 
-Was für einen Termin noch zu tun ist, steht auf seiner Seite als [Task](help:tasks).
+Was für einen Termin noch zu tun ist, steht oben auf seiner Seite als [Task](help:tasks). Gleich darunter fügst du Subtermine hinzu, neue oder vorhandene Termine.
 
 Auf dem iPhone gibt es die Termine [in Apples Kalender](help:iphone).

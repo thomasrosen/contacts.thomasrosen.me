@@ -66,45 +66,52 @@ export function PartsTimeline({ main, parts, compact }: { main: EventInfo; parts
 
 /** The parts of an event ("Einlass", a single concert): events of their own that are linked to it. */
 export function SubEventsGroup({ event }: { event: EventInfo }) {
-  const { doc, user, select } = useApp()
-  const [linking, setLinking] = useState(false)
-  const subs = subEvents(doc, event.id)
-  const used = new Set(subs.map((s) => s.title.toLowerCase()))
-  const add = (title: string) => select({ kind: 'event', id: createSubEvent(doc, user, event, title) })
+  const { doc } = useApp(), subs = subEvents(doc, event.id)
   return (
     <Group help="events" title={subs.length ? tr('subEvents.title-n', { n: subs.length }) : tr('subEvents.title')}>
       {subs.length > 0 && <PartsTimeline main={event} parts={subs} />}
-      {linking ? (
-        <PickExisting
-          placeholder={tr('subEvents.search')}
-          empty={tr('subEvents.none-fitting')}
-          find={(q) => searchEvents(doc, linkableEvents(doc, event), q).map((e) => ({ id: e.id, title: e.title, sub: whenText(e) || tr('common.no-date-yet') }))}
-          onPick={(id) => linkSubEvent(doc, user, event.id, getThing(doc, id)!)}
-          onDone={() => setLinking(false)}
-        />
-      ) : (
-        <DropdownMenu>
-          <DropdownMenuTrigger className={addRowClass}>
-            <AddRowContent label={tr('subEvents.add')} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-64">
-            {subEventLabels(doc)
-              .filter((label) => !used.has(label.toLowerCase()))
-              .map((label) => (
-                <MenuItem key={label} onClick={() => add(label)}>
-                  {label}
-                </MenuItem>
-              ))}
-            <MenuItem onClick={() => add('')}>{tr('subEvents.own')}</MenuItem>
-            <MenuSeparator />
-            <MenuItem onClick={() => setLinking(true)}>
-              <Link /> {tr('subEvents.existing')}
-            </MenuItem>
-            <MenuHelp id="events" />
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
+      <AddSubEvent event={event} />
     </Group>
+  )
+}
+
+/** The row that adds a part: a new one, which opens to be filled in, or an event that is there already. */
+export function AddSubEvent({ event, className }: { event: EventInfo; className?: string }) {
+  const { doc, user, select } = useApp()
+  const [linking, setLinking] = useState(false)
+  const used = new Set(subEvents(doc, event.id).map((s) => s.title.toLowerCase()))
+  const add = (title: string) => select({ kind: 'event', id: createSubEvent(doc, user, event, title) })
+  if (linking)
+    return (
+      <PickExisting
+        placeholder={tr('subEvents.search')}
+        empty={tr('subEvents.none-fitting')}
+        find={(q) => searchEvents(doc, linkableEvents(doc, event), q).map((e) => ({ id: e.id, title: e.title, sub: whenText(e) || tr('common.no-date-yet') }))}
+        onPick={(id) => linkSubEvent(doc, user, event.id, getThing(doc, id)!)}
+        onDone={() => setLinking(false)}
+      />
+    )
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={cn(addRowClass, className)}>
+        <AddRowContent label={tr('subEvents.add')} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-64">
+        {subEventLabels(doc)
+          .filter((label) => !used.has(label.toLowerCase()))
+          .map((label) => (
+            <MenuItem key={label} onClick={() => add(label)}>
+              {label}
+            </MenuItem>
+          ))}
+        <MenuItem onClick={() => add('')}>{tr('subEvents.own')}</MenuItem>
+        <MenuSeparator />
+        <MenuItem onClick={() => setLinking(true)}>
+          <Link /> {tr('subEvents.existing')}
+        </MenuItem>
+        <MenuHelp id="events" />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

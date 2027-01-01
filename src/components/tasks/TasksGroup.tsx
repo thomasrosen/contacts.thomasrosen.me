@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useApp } from '@/context'
 import { tr } from '@/i18n'
 import { Link } from '@/components/icons'
@@ -10,12 +10,12 @@ import { IconButton } from '../IconButton'
 import { PickExisting } from '../PickExisting'
 import { NewTaskRow, TaskCircle, TaskRow, useJustTicked } from './parts'
 
-/** What is to be done for an event: its tasks, a new one, or one that is there already. */
-export function TasksGroup({ event }: { event: EventInfo }) {
+/** What is to be done for an event: its tasks, a new one, or one that is there already. `children`: what else can be added to it; the card then goes without a title. */
+export function TasksGroup({ event, children }: { event: EventInfo; children?: ReactNode }) {
   const { doc, user } = useApp(), [linking, setLinking] = useState(false)
   const tasks = tasksOfEvent(doc, event.id), there = new Set(tasks.map((x) => x.id))
   return (
-    <Group help="tasks" title={tr('common.tasks')}>
+    <Group help="tasks" title={children ? undefined : tr('common.tasks')}>
       {ownTasks(doc, tasks).map((x) => (
         <div key={x.id}>
           <TaskRow task={x} steps={(up) => subTasks(doc, up.id)} end={there.has(x.id) && <span className="py-1 opacity-60 hover:opacity-100"><RemoveButton title={tr('tasks.unlink-event', { title: event.title })} onClick={() => unlinkTaskEvent(doc, user, x.t, event.id)} /></span>} />
@@ -40,6 +40,7 @@ export function TasksGroup({ event }: { event: EventInfo }) {
           }
         />
       )}
+      {children}
     </Group>
   )
 }
