@@ -7,7 +7,7 @@ import type { Box } from './eventArea'
 import { areasOf, filterActive, isAbout, pileIn, type Filter } from './filter'
 import type { MakerGroup, MakersOf } from './makers'
 import { sortTime, type Media } from './media'
-import { SLIM, SPOT, stays, type Counts, type Find } from './mediaFar'
+import { SLIM, SPOT, stays, type Counts, type Find, type More } from './mediaFar'
 import { useLikeThis } from './likeThis'
 import { identityOfTag } from './identities'
 import { filteredMedia } from './mediaFilter'
@@ -265,6 +265,8 @@ export function useFound(q: Find | null): string[] | undefined {
   const all = useAsked<(string | number)[]>(q ? '/media/find/slim' : '', q)
   return useMemo(() => all && unpack(all, !!q?.spots).map((m) => m.id), [all, q?.spots])
 }
+/** What else is known of photos that are not in memory, to sort and group them; `on`: only when somebody wants to know. undefined: nothing yet, or all are in memory. */
+export const useMore = (on: boolean, trash: boolean) => useAsked<More>(on ? '/media/find/more' : '', { trash } satisfies Find)
 const VIDEOS: Find = { tags: [Array.from({ length: 102 }, (_, i) => `video-faces:${i}`)] }
 /** Which of the photos that are not in memory are videos; `on`: only when somebody wants to know. */
 export function useVideos(on: boolean): Set<string> | undefined {

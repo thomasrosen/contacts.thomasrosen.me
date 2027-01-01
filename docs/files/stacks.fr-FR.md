@@ -17,7 +17,7 @@ Sous « Options d’affichage », tu choisis d’après quoi se font les piles, 
 - **Catégories :** une pile par catégorie, sans les couleurs.
 - **Ce qui va ensemble :** ce qui a le plus en commun. Sont comparés titres, catégories, lieux, personnes marquées, événements et liens.
 
-Par catégories et par ce qui va ensemble, une chose peut être sur plusieurs piles. Dans la Grille, tous les types sont ensemble. Ce qui serait trop côte à côte se trouve dans des mois et des années.
+Par catégories et par ce qui va ensemble, une chose peut être sur plusieurs piles. Dans la Grille, tous les types sont ensemble. Si elle est [regroupée](help:views) par date ou catégorie, les piles se font aussi ainsi. Ce qui serait trop côte à côte se trouve dans des mois et des années.
 
 Événements, recettes, types de fichier et catégories ont une pile dès 2 fichiers, tout le reste dès 3.
 
@@ -31,7 +31,7 @@ Les versions et rafales de la même image sont aussi sur une pile dans « Photo
 
 ## Masquer les piles
 
-« Tout afficher côte à côte » vaut pour ce qui est ouvert : tout ou seulement cette pile.
+« Tout afficher côte à côte » vaut pour ce qui est ouvert : tout ou seulement cette pile. Le bouton est dans « Photos » ; dans la Grille, c’est l’interrupteur « Piles » dans « Options d’affichage ».
 
 ## Ce qui n’est pas possible
 

@@ -686,6 +686,7 @@ export class MediaLibrary {
       await this.finder.ready()
       if (path === '/media/find' && method === 'POST') return json(this.finder.find((await request.json()) as Find, seen))
       if (path === '/media/find/slim' && method === 'POST') return json(this.finder.slimList((await request.json()) as Find, seen))
+      if (path === '/media/find/more' && method === 'POST') return json(this.finder.more((await request.json()) as Find, seen))
       if (path === '/media/find/counts') return json(this.finder.counts(url.searchParams.get('of') ?? '', method === 'POST' ? ((await request.json()) as Find) : undefined, seen))
       if (path === '/media/find/stacks' && method === 'POST') {
         const { front = [], known } = (await request.json()) as { front?: string[]; known?: string }

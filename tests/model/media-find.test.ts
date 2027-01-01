@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { SLIM, SPOT, type Counts, type Find, type Found } from '@/model/mediaFar'
+import { SLIM, SPOT, type Counts, type Find, type Found, type More } from '@/model/mediaFar'
 import type { MediaCreate, MediaProps } from '@/model/media'
 import { memoryLibrary } from './library'
 
@@ -20,7 +20,7 @@ async function book() {
   await add(5, { ...taken('2021-07-02') }, ['anna'])
   await ask('PATCH', `/media/${id(5)}`, JSON.stringify({ by: 'me', deleted: true }))
   const post = async <T,>(path: string, q: Find) => (await (await ask('POST', path, JSON.stringify(q))).json()) as T
-  return { ask, library, all, add, taken, find: (q: Find) => post<Found>('/media/find', q), slim: (q: Find) => post<(string | number)[]>('/media/find/slim', q), counts: async (of: string, q?: Find) => (await (await ask(q ? 'POST' : 'GET', `/media/find/counts?of=${of}`, q && JSON.stringify(q))).json()) as Counts }
+  return { ask, library, all, add, taken, find: (q: Find) => post<Found>('/media/find', q), more: (q: Find) => post<More>('/media/find/more', q), slim: (q: Find) => post<(string | number)[]>('/media/find/slim', q), counts: async (of: string, q?: Find) => (await (await ask(q ? 'POST' : 'GET', `/media/find/counts?of=${of}`, q && JSON.stringify(q))).json()) as Counts }
 }
 const ids = (f: Found) => f.entries.map((m) => m.id)
 
@@ -36,6 +36,13 @@ test('photos are found by who is on them, when, where and by their words, the ne
   expect(ids(await find({ from: new Date(2020, 0, 1).getTime(), to: new Date(2020, 11, 31).getTime() }))).toEqual([id(2)])
   expect(ids(await find({ trash: true }))).toEqual([id(5)])
   expect(ids(await find({ ids: [id(1), id(4)] }))).toEqual([id(1)])
+})
+
+test('what else a grid sorts and groups them by: name, when added, labels', async () => {
+  const { more } = await book(), { rows, labels } = await more({ trash: false })
+  expect(rows.map(([of, name, created]) => [of, name, created]).sort()).toEqual([[id(1), 'Strandkörbe', 1001], [id(2), 'IMG_2.jpg', 1002], [id(3), 'IMG_3.jpg', 1003]])
+  expect(labels).toContainEqual(['org-category-nature', [id(3)], [id(3)]])
+  expect((await more({ trash: true })).rows.map(([of]) => of)).toEqual([id(5)])
 })
 
 test('they come in parts, with how many there are', async () => {

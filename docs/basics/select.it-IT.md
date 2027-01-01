@@ -22,7 +22,7 @@ Sul telefono: tieni premuto, poi “Seleziona”.
 
 Sulla mappa Comando o Ctrl e clic su un gruppo seleziona tutto ciò che contiene. Se è selezionata una sola persona, solo la sua immagine ha il bordo blu. Se non è tra le tre visibili, il gruppo non ha bordo.
 
-Tieni premuto un attimo Comando o Ctrl: una linea tratteggiata mostra di quale vista si tratta, l’elenco, la vista grande o il lato destro. Ciò che la ricerca o le “Opzioni di visualizzazione” nascondono non viene selezionato.
+Tieni premuto un attimo Comando o Ctrl: una linea tratteggiata mostra di quale vista si tratta, l’elenco, la vista grande o il lato destro. Ciò che la ricerca, “Mostra” o le “Opzioni di visualizzazione” nascondono non viene selezionato.
 
 Maiusc, Comando o Ctrl mentre trascini: il rettangolo si aggiunge alla selezione. Sulla mappa lo trascini con Maiusc, perché altrimenti il mouse sposta la mappa.
 

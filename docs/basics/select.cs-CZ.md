@@ -22,7 +22,7 @@ Na telefonu: dlouze podrž, pak „Vybrat“.
 
 Na mapě Command nebo Ctrl a kliknutí na skupinu vybere vše, co v ní je. Když je z ní vybraný jen někdo, má modrý okraj jen jeho obrázek. Když nepatří ke třem viditelným, skupina okraj nemá.
 
-Když chvilku držíš Command nebo Ctrl, čárkovaná linka ukáže, o které zobrazení jde: seznam, velké zobrazení nebo pravá strana. Co skrývá hledání nebo „Možnosti zobrazení“, se nevybere.
+Když chvilku držíš Command nebo Ctrl, čárkovaná linka ukáže, o které zobrazení jde: seznam, velké zobrazení nebo pravá strana. Co skrývá hledání, „Zobrazit“ nebo „Možnosti zobrazení“, se nevybere.
 
 Shift, Command nebo Ctrl při tažení: obdélník se přidá k výběru. Na mapě ho táhneš se Shiftem, protože jinak myš posouvá mapu.
 

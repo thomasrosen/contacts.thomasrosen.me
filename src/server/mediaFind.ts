@@ -1,7 +1,7 @@
 import { askedMakers, asShown, docKind, isNote, isPicture, isVideo, openFaces, sortTime, takenAt, type Media } from '../model/media'
 import { originalsIn, spare } from '../model/copies'
 import { COLOR_LABELS, labelIds } from '../model/mediaLabels'
-import { FAR, stays, type Counts, type Find, type Found, type Piles, type PilesOf, type Rest, type Years } from '../model/mediaFar'
+import { FAR, stays, type Counts, type Find, type Found, type More, type Piles, type PilesOf, type Rest, type Years } from '../model/mediaFar'
 import { pilesOf, scopeKey, type GuidePhotos, type Pile, type PileType } from '../model/piles'
 import { guessMakers, makerGroups, traitsOf, type MakerGroup, type MakersOf, type MakerTraits } from '../model/makers'
 import { parseGeo } from '../model/places'
@@ -249,6 +249,17 @@ export class MediaFind {
       if (q.spots) out.push(r.n, r.lng, r.lat)
     }
     return out
+  }
+  /** Of all that fit what else they can be sorted and grouped by. */
+  more(q: Find, seen?: Seen): More {
+    const { sql, args } = this.where(q, seen), those = `IN (SELECT id ${sql})`, labels = new Map<string, More['labels'][number]>()
+    for (const { tag, id } of this.host.sql.exec<{ tag: string; id: string }>(`SELECT tag, id FROM find_tags WHERE ((tag >= 'label:' AND tag < 'label;') OR (tag >= 'hand:' AND tag < 'hand;')) AND id ${those}`, ...args)) {
+      const label = tag.slice(tag.indexOf(':') + 1), row = labels.get(label) ?? [label, [], []]
+      labels.set(label, row)
+      row[tag.startsWith('hand:') ? 2 : 1].push(id)
+    }
+    const rows = this.host.sql.exec<{ id: string; name: string; created: number; updated: number }>(`SELECT id, COALESCE(NULLIF(TRIM(props ->> '$.title'), ''), name) AS name, created_at AS created, updated_at AS updated FROM media WHERE id ${those}`, ...args).toArray()
+    return { rows: rows.map((r) => [r.id, r.name, r.created, r.updated]), labels: [...labels.values()] }
   }
   /** Of everything found by something that begins like this: how many there are, and the newest one. `q`: only among those that fit (who is on photos together with somebody). */
   counts(begins: string, q?: Find, seen?: Seen): Counts {

@@ -22,7 +22,7 @@ Am Handy: lange drücken, dann „Auswählen“.
 
 Auf der Karte wählen Befehlstaste oder Strg und ein Klick auf eine Gruppe alle darin aus. Ist nur jemand daraus ausgewählt, ist auch nur dieses Bild blau umrandet. Gehört es nicht zu den drei sichtbaren, bleibt die Gruppe ohne Rand.
 
-Hältst du die Befehlstaste oder Strg kurz gedrückt, zeigt eine gestrichelte Linie, um welche Ansicht es geht: Liste, große Ansicht oder rechte Seite. Was Suche oder „Darstellung“ ausblenden, wird nicht ausgewählt.
+Hältst du die Befehlstaste oder Strg kurz gedrückt, zeigt eine gestrichelte Linie, um welche Ansicht es geht: Liste, große Ansicht oder rechte Seite. Was Suche, „Anzeigen“ oder „Darstellung“ ausblenden, wird nicht ausgewählt.
 
 Umschalttaste, Befehlstaste oder Strg beim Ziehen: Das Rechteck kommt zur Auswahl dazu. Auf der Karte ziehst du es mit der Umschalttaste, weil die Maus sonst die Karte bewegt.
 

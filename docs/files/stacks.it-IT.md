@@ -17,7 +17,7 @@ Sotto “Opzioni di visualizzazione” scegli in base a cosa si formano le pile,
 - **Categorie:** una pila per ogni categoria, senza i colori.
 - **Ciò che sta insieme:** ciò che ha più in comune. Si confrontano titoli, categorie, luoghi, persone segnate, eventi e collegamenti.
 
-Per categorie e per ciò che sta insieme, qualcosa può stare in più pile. Nella Griglia tutti i tipi stanno insieme. Ciò che sarebbe troppo affiancato sta in mesi e anni.
+Per categorie e per ciò che sta insieme, qualcosa può stare in più pile. Nella Griglia tutti i tipi stanno insieme. Se è [raggruppata](help:views) per data o categoria, anche le pile si formano così. Ciò che sarebbe troppo affiancato sta in mesi e anni.
 
 Eventi, ricette, tipi di file e categorie hanno una pila da 2 file in su, tutto il resto da 3.
 
@@ -31,7 +31,7 @@ Versioni e raffiche della stessa immagine stanno in una pila anche in “Foto”
 
 ## Nascondere le pile
 
-“Mostra tutto affiancato” vale per ciò che è aperto: tutto o solo questa pila.
+“Mostra tutto affiancato” vale per ciò che è aperto: tutto o solo questa pila. Il pulsante è in “Foto”; nella Griglia è l’interruttore “Pile” in “Opzioni di visualizzazione”.
 
 ## Cosa non è possibile
 

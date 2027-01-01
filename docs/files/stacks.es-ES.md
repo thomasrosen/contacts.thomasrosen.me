@@ -17,7 +17,7 @@ En “Visualización” eliges según qué se forman las pilas, por separado par
 - **Categorías:** una pila por categoría, sin los colores.
 - **Relación:** lo que más tiene en común. Se comparan títulos, categorías, lugares, personas marcadas, eventos y vínculos.
 
-Por categorías y por relación, algo puede estar en varias pilas. En la Cuadrícula están juntos todos los tipos. Lo que sería demasiado en paralelo está en meses y años.
+Por categorías y por relación, algo puede estar en varias pilas. En la Cuadrícula están juntos todos los tipos. Si está [agrupada](help:views) por fecha o categoría, las pilas también se forman así. Lo que sería demasiado en paralelo está en meses y años.
 
 Eventos, recetas, tipos de archivo y categorías tienen pila a partir de 2 archivos, todo lo demás a partir de 3.
 
@@ -31,7 +31,7 @@ Las versiones y ráfagas de la misma imagen también están en una pila en “Fo
 
 ## Ocultar las pilas
 
-“Mostrar todo en paralelo” vale para lo que está abierto: todo o solo esta pila.
+“Mostrar todo en paralelo” vale para lo que está abierto: todo o solo esta pila. El botón está en “Fotos”; en la Cuadrícula es el interruptor “Pilas” en “Visualización”.
 
 ## Qué no es posible
 

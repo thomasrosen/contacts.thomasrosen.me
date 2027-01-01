@@ -133,12 +133,12 @@ export function AppHeader() {
 }
 
 /** Desktop: the top of the list card, with how much is in it as its heading. */
-export function ListHeader({ title, action }: { title: string; /** a button at the right of it */ action?: ReactNode }) {
+export function ListHeader({ title, action }: { title: string; /** buttons at the right of it */ action?: ReactNode }) {
   const { setListOpen } = useApp()
   return (
     <div className="flex items-center justify-between gap-2 pl-1.5">
       <h2 className="min-w-0 truncate text-2xl font-bold tracking-tight tabular-nums">{title}</h2>
-      <span className="ml-auto shrink-0">{action}</span>
+      <span className="ml-auto flex shrink-0 gap-2">{action}</span>
       <GlassButton className={roundButton} title={tr('views.hide-sidebar')} onClick={() => setListOpen(false)}>
         <PanelLeftClose className="size-5" />
       </GlassButton>

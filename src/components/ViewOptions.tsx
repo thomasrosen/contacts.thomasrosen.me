@@ -1,5 +1,5 @@
 import { number, tr } from '@/i18n'
-import { Circle, CircleCheck, Layers } from '@/components/icons'
+import { Circle, CircleCheck, Eye, Layers } from '@/components/icons'
 import { useApp } from '@/context'
 import { useState, type MouseEvent, type ReactNode, type SyntheticEvent } from 'react'
 import { GlassButton } from '@/components/glass/GlassButton'
@@ -19,17 +19,19 @@ const own = { onPointerDown: stop, onPointerMove: stop, onPointerUp: stop, onCon
 /**
  * The button with the layers, and its window. `changed`: what is not as it was at first, each `true` or how many of a
  * kind; the button says how much that is, and `onReset` takes all of it back. `beside`: it stands in a column at the right.
+ * `show`: only what is shown, with the eye; how it is shown has a button of its own next to it.
  */
-export function ViewOptions({ changed, onReset, beside, help, className, children }: { /** the document that explains the view */ help: string; changed: (boolean | number)[]; onReset: () => void; beside?: boolean; className?: string; children: ReactNode | ((close: () => void) => ReactNode) }) {
+export function ViewOptions({ changed, onReset, beside, show, help, className, children }: { /** the document that explains the view */ help: string; changed: (boolean | number)[]; onReset: () => void; beside?: boolean; show?: boolean; className?: string; children: ReactNode | ((close: () => void) => ReactNode) }) {
   const [open, setOpen] = useState(false), { compact } = useApp()
   // a phone has no room for it next to the column
   const left = beside && !compact
   const n = changed.reduce<number>((sum, x) => sum + Number(x), 0)
-  const label = n ? tr('viewOptions.title-changed', { n }) : tr('viewOptions.title')
+  const title = show ? tr('viewOptions.show') : tr('viewOptions.title'), Icon = show ? Eye : Layers
+  const label = !n ? title : show ? tr('viewOptions.show-changed', { n }) : tr('viewOptions.title-changed', { n })
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={<GlassButton />} className={cn('size-[var(--ctl,3rem)]', className)} title={label} aria-label={label}>
-        <Layers className="size-5" />
+        <Icon className="size-5" />
         {n > 0 && (
           <span aria-hidden className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground tabular-nums">
             {number(n)}
@@ -39,7 +41,7 @@ export function ViewOptions({ changed, onReset, beside, help, className, childre
       <PopoverContent side={left ? 'left' : 'bottom'} align={left ? 'start' : 'end'} className={cn('w-96 max-w-[calc(100vw-1.5rem)] gap-0 overflow-hidden p-0', /* it begins at its button, not over the views at the top */ left && 'max-h-[calc(var(--available-height)-4rem)]')}>
         <div className="flex min-h-0 flex-col" {...own}>
           <div className="flex h-13 shrink-0 items-center justify-between gap-3 pr-2.5 pl-4">
-            <h2 className="text-base font-semibold">{tr('viewOptions.title')}</h2>
+            <h2 className="text-base font-semibold">{title}</h2>
             {n > 0 && (
               <button type="button" className="h-8 rounded-full bg-foreground/10 px-3 text-sm font-medium transition-colors hover:bg-foreground/20" onClick={onReset}>
                 {tr('common.reset')}

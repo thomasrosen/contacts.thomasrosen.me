@@ -17,13 +17,12 @@ import { useMediaTexts } from '@/model/mediaText'
 import { displayName, getThing, resolveWho } from '@/model/ops'
 import { byRelevance, relevance, useUsageLoaded } from '@/model/usage'
 import { useKeptScroll, useUi, type RecipeSort } from '@/state/ui'
-import { Segmented } from '../calendar/segmented'
 import { ChoiceRow } from '../calendar/setting-row'
 import { Empty } from '../Empty'
 import { UploadRing } from '../photo/Steps'
 import { OptionGroup, ViewOptions } from '../ViewOptions'
 import { newGuide } from './add'
-import { columnsIn, openDocument, SIZE_CHOICES } from './Documents'
+import { columnsIn, DirectionRow, openDocument, SizeRow } from './Documents'
 import { coverOf } from './DocThumb'
 import { spanText } from './format'
 
@@ -59,13 +58,13 @@ function RecipeOptions() {
   const sort = useUi((u) => u.recipeSort), across = useUi((u) => u.recipeAcross), { set } = useUi.getState()
   return (
     <ViewOptions help="recipe-view" changed={[across !== ACROSS, sort.by !== SORT.by || sort.desc !== SORT.desc]} onReset={() => set({ recipeAcross: ACROSS, recipeSort: SORT })}>
-      <OptionGroup title={tr('everything.size')}>
-        <Segmented label={tr('everything.size')} value={String(across)} options={SIZE_CHOICES} onChange={(n) => set({ recipeAcross: Number(n) as typeof across })} />
-      </OptionGroup>
       <OptionGroup>
         {/* each starts the way one expects: most relevant first, A before Z */}
-        <ChoiceRow label={tr('search.list-by')} value={sort.by} options={SORTS} onChange={(by) => by !== sort.by && set({ recipeSort: { by, desc: by !== 'name' } })} />
-        <ChoiceRow label={tr('recipes.direction')} value={sort.desc ? 'desc' : 'asc'} options={[{ value: 'asc', label: tr('common.ascending') }, { value: 'desc', label: tr('common.descending') }]} onChange={(v) => set({ recipeSort: { ...sort, desc: v === 'desc' } })} />
+        <ChoiceRow label={tr('everything.sort-by')} value={sort.by} options={SORTS} onChange={(by) => by !== sort.by && set({ recipeSort: { by, desc: by !== 'name' } })} />
+        <DirectionRow desc={sort.desc} onChange={(desc) => set({ recipeSort: { ...sort, desc } })} />
+      </OptionGroup>
+      <OptionGroup>
+        <SizeRow across={across} usual={ACROSS} onChange={(recipeAcross) => set({ recipeAcross })} />
       </OptionGroup>
     </ViewOptions>
   )

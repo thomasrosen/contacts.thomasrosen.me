@@ -335,6 +335,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'tasks/parts#TaskCheck': (s) => ({ task: task(s) }),
   'tasks/parts#TaskFacts': (s) => ({ task: task(s) }),
   'tasks/parts#TaskRow': (s) => ({ task: task(s), steps: (up: TaskInfo) => subTasks(s.sync.doc, up.id) }),
+  'doc/GridRow#GridRow': (s) => ({ x: { part: 'event', id: night(s).id, event: night(s) }, open: false }),
+  'doc/Documents#KindFilter': null,
   'doc/Documents#KindOptions': null,
   'doc/PdfMap#PdfMap': null,
   'doc/PdfView#PdfView': () => ({ m: mediaOf('doc-pdf') }),

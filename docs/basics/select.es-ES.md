@@ -22,7 +22,7 @@ En el móvil: mantén pulsado y después “Seleccionar”.
 
 En el mapa, Comando o Ctrl y clic en un grupo selecciona todo lo que contiene. Si solo hay alguien seleccionado, solo su imagen tiene borde azul. Si no está entre las tres visibles, el grupo no tiene borde.
 
-Si mantienes Comando o Ctrl un momento, una línea discontinua muestra de qué vista se trata: la lista, la vista grande o el lado derecho. Lo que ocultan la búsqueda o “Visualización” no se selecciona.
+Si mantienes Comando o Ctrl un momento, una línea discontinua muestra de qué vista se trata: la lista, la vista grande o el lado derecho. Lo que ocultan la búsqueda, “Mostrar” o “Visualización” no se selecciona.
 
 Mayúsculas, Comando o Ctrl al arrastrar: el rectángulo se añade a la selección. En el mapa se arrastra con Mayúsculas, porque si no el ratón mueve el mapa.
 

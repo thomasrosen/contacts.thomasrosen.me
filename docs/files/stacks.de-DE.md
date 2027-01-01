@@ -17,7 +17,7 @@ Unter „Darstellung“ wählst du, wonach gestapelt wird, für Fotos und Dateie
 - **Kategorien:** ein Stapel je Kategorie, ohne die Farben.
 - **Zusammenhang:** was am meisten gemeinsam hat. Verglichen werden Titel, Kategorien, Orte, Markierungen, Termine und Verknüpfungen.
 
-Bei Kategorien und Zusammenhang kann etwas in mehreren Stapeln liegen. Im Raster liegen alle Dateitypen zusammen. Was zu viel wäre, um es nebeneinander zu zeigen, liegt in Monaten und Jahren.
+Bei Kategorien und Zusammenhang kann etwas in mehreren Stapeln liegen. Im Raster liegen alle Dateitypen zusammen. Ist es nach Datum oder Kategorie [gruppiert](help:views), sind auch die Stapel so gemacht. Was zu viel wäre, um es nebeneinander zu zeigen, liegt in Monaten und Jahren.
 
 Termine, Rezepte, Dateitypen und Kategorien bekommen ab 2 Dateien einen Stapel, alles andere ab 3.
 
@@ -31,7 +31,7 @@ Fassungen und Serien desselben Bildes liegen in „Fotos“ auch auf einem Stape
 
 ## Ausblenden
 
-„Alle nebeneinander zeigen“ gilt für das, was offen ist: für alles oder nur für diesen Stapel.
+„Alle nebeneinander zeigen“ gilt für das, was offen ist: für alles oder nur für diesen Stapel. Der Knopf dafür ist in „Fotos“, im Raster ist es der Schalter „Stapel“ unter „Darstellung“.
 
 ## Was nicht geht
 

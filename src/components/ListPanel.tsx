@@ -1,35 +1,27 @@
 import { dragEnd, dragKind, dragOver, hasFiles, isVCard, useDragOver } from './fileDrag'
 import { askWhere } from './ScreenDrop'
 import { locale, tr } from '@/i18n'
-import { CircleCheck, Lightbulb, MessageSquareText, Star } from '@/components/icons'
-import { dueText } from '@/model/tasks'
+import { CircleCheck, Star } from '@/components/icons'
 import { useKeptScroll, useUi } from '@/state/ui'
-import { TaskCircle } from './tasks/parts'
 import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion, type PresenceState } from '@/hooks/useY'
 import { orgSubInfo } from '@/model/orgTree'
 import { filteredIds, filterActive } from '@/model/filter'
-import { docStamp, VISIBLE_KEYS, displayName, getThing, isDeleted, kindOf, liveThings, personSubInfo, resolveWho, seedExample } from '@/model/ops'
-import { docTitle } from '@/model/documents'
+import { docStamp, VISIBLE_KEYS, displayName, isDeleted, kindOf, liveThings, personSubInfo, resolveWho, seedExample } from '@/model/ops'
 import { filePick } from '@/model/picks'
-import { whenText } from '@/model/events'
 import { PARTS, type Part } from '@/model/everything'
-import { idsIn } from '@/model/facts'
 import { hasPicture, type Media } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
-import { partsText, placeTitle } from '@/model/places'
-import { dayText } from '@/i18n/when'
 import type { YThing } from '@/model/schema'
 import { getRoots, KIND } from '@/model/schema'
 import { useUsageLoaded } from '@/model/usage'
 import { cn } from '@/lib/utils'
 import { useDuplicateCount } from '@/model/inboxHere'
-import { docSub, DocThumb } from './doc/DocThumb'
-import { KindOptions, openDocument } from './doc/Documents'
+import { KindFilter, KindOptions, openDocument } from './doc/Documents'
 import { DuplicatesRow } from './Duplicates'
-import { DateTile } from './EventRow'
+import { faceLine, faceOf } from './EntryFace'
 import { PART_NAMES, sortItems, useFiles, useParts, type Entry, type Item } from './everything'
 import { FactSheet } from './facts/FactSheet'
 import { Glass } from './glass/Glass'
@@ -38,7 +30,6 @@ import { AppHeader, ListHeader } from './MainViewSwitch'
 import { noCallout, PersonContextMenu } from './PersonActions'
 import { PresenceDots } from './PresenceDots'
 import { showPhoto } from './photo/open'
-import { PlaceSign } from './PlaceSign'
 import { useAllPicks } from './picks'
 import { ThingAvatar } from './ThingAvatar'
 import { TopFade } from './TopFade'
@@ -106,7 +97,12 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
 
   const doubles = useDuplicateCount(!!mine)
   const title = `${items.length.toLocaleString(locale)} ${trash ? tr('list.in-trash') : tr('list.contact', { n: items.length })}`
-  const options = <KindOptions className="size-11" parts={counts} files={files.counts} />
+  const options = (
+    <>
+      <KindFilter className="size-11" parts={counts} files={files.counts} />
+      <KindOptions className="size-11" />
+    </>
+  )
 
   return (
     <div className="relative flex h-full flex-col bg-(--ground) pr-(--safe-r) pl-(--safe-l) text-sidebar-foreground [--ground:var(--sidebar)] [--head:calc(var(--safe-t)+4rem)]">
@@ -125,7 +121,7 @@ export const ListPanel = memo(function ListPanel({ presence }: { presence: Prese
           compact && (
             <div key="title" className="flex h-[54px] items-center justify-between gap-2 pr-3 pl-4.5">
               <h2 className="min-w-0 truncate text-2xl font-bold tracking-tight tabular-nums">{title}</h2>
-              {options}
+              <span className="flex shrink-0 gap-2">{options}</span>
             </div>
           ),
           doubles > 0 && <DuplicatesRow key="doubles" n={doubles} />,
@@ -228,24 +224,15 @@ function Row({ id, t, name, mine, core, open, picked, presence }: { id: string; 
 }
 
 const FILES = new Set<Part>(['recipe', 'note', 'file'])
-const roundIcon = 'flex size-[38px] shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:size-5'
 
 /** Something that is no contact, in the same kind of row: a place, an event, a fact, a thing or a file. A file is handed to `onOpen`. */
 function EntryRow({ entry: e, open, onOpen }: { entry: Entry; open: boolean; onOpen: (m?: Media) => void }) {
-  const { doc } = useApp()
-  const m = e.part === 'recipe' || e.part === 'note' || e.part === 'file' ? mediaOf(e.id) : undefined
-  let icon: ReactNode = <span className={roundIcon} />, title = '', sub = ''
-  if (e.part === 'place') [icon, title, sub] = [<PlaceSign id={e.place.id} size={38} />, placeTitle(e.place), e.place.name ? partsText(e.place.parts).replace(/\s*\n\s*/g, ', ') : '']
-  else if (e.part === 'event') [icon, title, sub] = [<DateTile event={e.event} size={38} />, e.event.title || tr('common.event'), whenText(e.event)]
-  else if (e.part === 'task') [icon, title, sub] = [<span className={cn(roundIcon, 'bg-transparent')}><TaskCircle done={!!e.task.done} className={open ? 'border-white text-white' : undefined} /></span>, e.task.title || tr('common.task'), dueText(e.task)]
-  else if (e.part === 'topic') [icon, title, sub] = [<span className={roundIcon}><Lightbulb /></span>, e.topic.name, e.topic.facts ? tr('topics.n-facts', { n: e.topic.facts }) : '']
-  else if (e.part === 'fact') [icon, title, sub] = [<span className={roundIcon}><MessageSquareText /></span>, e.fact.text, [[...new Set(idsIn(e.fact))].map((id) => displayName(getThing(doc, id))).filter(Boolean).slice(0, 2).join(', '), dayText(e.fact.at)].filter(Boolean).join(' · ')]
-  else if (m) [icon, title, sub] = [<DocThumb m={m} className="size-[38px] shrink-0 rounded-md" />, docTitle(m), docSub(m)]
+  const { doc } = useApp(), face = faceOf(doc, e, open), sub = faceLine(e, face)
   return (
-    <button data-pick={FILES.has(e.part) ? filePick(e.id) : e.id} className={cn('mx-1.5 flex h-[54px] w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 text-left text-base', open ? 'bg-blue-600 text-white' : 'hover:bg-sidebar-accent')} onClick={() => onOpen(m)}>
-      {icon}
+    <button data-pick={FILES.has(e.part) ? filePick(e.id) : e.id} className={cn('mx-1.5 flex h-[54px] w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2 text-left text-base', open ? 'bg-blue-600 text-white' : 'hover:bg-sidebar-accent')} onClick={() => onOpen(FILES.has(e.part) ? mediaOf(e.id) : undefined)}>
+      {face.icon}
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{title}</span>
+        <span className="block truncate font-medium">{face.title}</span>
         {sub && <span className={cn('block truncate text-xs', open ? 'text-white/80' : 'text-muted-foreground')}>{sub}</span>}
       </span>
     </button>

@@ -1,6 +1,6 @@
 ---
 about: Quali viste ci sono, cosa mostrano Rubrica, Griglia e Grafo e dove si apre ogni cosa.
-words: vista, griglia, riquadri, icone, elenco, barra laterale, rubrica, grafo, menu, anteprima, tipi, nascondere, comprimere, opzioni di visualizzazione, ordinare, dimensione, ripristinare
+words: vista, griglia, riquadri, icone, elenco, barra laterale, rubrica, grafo, menu, anteprima, tipi, nascondere, comprimere, opzioni di visualizzazione, ordinare, raggruppare, dimensione, ripristinare
 see: search, documents, stacks, graph, select
 ---
 # Viste
@@ -10,7 +10,7 @@ In alto stanno le viste più importanti, nel menu accanto tutte. Le prime tre mo
 | Vista | Mostra | Un clic apre |
 | --- | --- | --- |
 | Rubrica | un elenco a sinistra e, accanto, in grande ciò che è aperto | la pagina intera |
-| Griglia | tutto come riquadri, ordinato per tipo | un’anteprima a destra |
+| Griglia | tutto come riquadri o elenco, raggruppato per tipo, data o categoria, oppure tutto insieme | un’anteprima a destra |
 | Grafo | chi è collegato con chi | un’anteprima a destra |
 
 Sul telefono tutto si apre come pagina sopra la vista.
@@ -19,15 +19,19 @@ Sul telefono tutto si apre come pagina sopra la vista.
 
 - La [ricerca](help:search) restringe tutte e tre allo stesso modo. Ciò che è scelto resta quando cambi vista
 - Quasi ogni vista ha il pulsante “Opzioni di visualizzazione” con i due livelli: cosa si vede, quanto grande e in che ordine. Il numero dice quanto è cambiato, “Ripristina” riporta tutto com’era all’inizio
-- Nell’elenco e nella Griglia lì nascondi ogni tipo, anche singoli tipi di file
-- Lì scegli anche quanto sono grandi i riquadri della Griglia: quattro dimensioni, sul telefono ne stanno 4, 3, 2 o 1 affiancati. Il dispositivo lo ricorda
-- Nella Griglia un clic su un titolo comprime quel tipo
+- Nell’elenco e nella Griglia il pulsante “Mostra” con l’occhio nasconde ogni tipo, anche singoli tipi di file
+- “Riquadri” o “Elenco”: nell’elenco tutto ha una riga, sugli schermi larghi con tipo e data accanto
+- In “Opzioni di visualizzazione” scegli anche quanto sono grandi i riquadri della Griglia: quattro dimensioni, sul telefono ne stanno 4, 3, 2 o 1 affiancati. Il dispositivo lo ricorda
+- “Raggruppa per” decide quali titoli ha la Griglia: tipo, data (per mese), categoria o nessuno. Ciò che ha più categorie sta sotto ognuna. I colori delle foto non contano
+- “Ordina per” ordina la Griglia per nome, tipo, data, modifica o aggiunta, crescente o decrescente. “Automatico” usa ciò che è adatto a ogni tipo, altrimenti prima il più recente
+- La data è quando inizia un evento, scade un’attività o è stata scattata una foto, e per tutto il resto quando è stato aggiunto
+- Nella Griglia un clic su un titolo comprime ciò che sta sotto
 - Nell’elenco vengono prima i contatti, sotto tutto il resto
 - Foto e file si aprono sempre in grande, un fatto in una piccola finestra
 - Nel [Grafo](help:graph) tutto, tranne persone e organizzazioni, si vede solo dopo averlo attivato
 
 ## Cosa non si può
 
-- L’elenco c’è solo nella Rubrica, non accanto al Grafo o alla Mappa. La Mappa mostra i suoi luoghi con il pulsante “Luoghi”
+- L’elenco a sinistra c’è solo nella Rubrica, non accanto al Grafo o alla Mappa. La Mappa mostra i suoi luoghi con il pulsante “Luoghi”
 - Le linee tra chi è collegato le mostra solo il Grafo
 - L’ordine delle viste non si può cambiare
