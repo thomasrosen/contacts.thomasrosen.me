@@ -1,0 +1,63 @@
+import type { MainView, Selection } from '@/context'
+
+/*
+ * Desktop: at most two things are seen at a time, one big and one small on a card over it. Which of the two
+ * stands at the left follows from the way there: what is new comes in from the right, and what was there moves on
+ * to the left until it has no room left. Help: docs/basics/side-by-side. Only rules in here, no state (that is ui.ts).
+ */
+
+export type Side = 'left' | 'right'
+/** A view (map, grid …), or what is open: a person, an event … */
+export type Pane = { view: MainView } | { page: Selection }
+/** `side`: where the small one stands. */
+export type Panes = { big: Pane; small: Pane | null; side: Side }
+/** Where something was clicked; null: in neither of them (search, menu of the views). */
+export type From = 'big' | 'small' | null
+
+const other = (s: Side): Side => (s === 'left' ? 'right' : 'left')
+export const pageOf = (p: Pane | null) => (p && 'page' in p ? p.page : null)
+export const viewOf = (p: Pane | null) => (p && 'view' in p ? p.view : null)
+
+/** The small one becomes the big one and the other way round: each goes on in its direction. */
+export const swapped = (p: Panes): Panes => (p.small ? { big: p.small, small: p.big, side: other(p.side) } : p)
+
+export type Rules = {
+  /** the same thing (selectionKey) */
+  same: (a: Selection, b: Selection) => boolean
+  /** there is a page of it, and not only a card */
+  canBeBig: (s: Selection) => boolean
+}
+
+/** A person, an event … is opened: where one of its kind is already, else small, at the right. `big`: asked for as the big one. */
+export function openPage(p: Panes, page: Selection, from: From, rules: Rules, big = false): Panes {
+  const at = (k: 'big' | 'small') => pageOf(p[k])
+  const put = (k: 'big' | 'small'): Panes => ({ ...p, [k]: { page } })
+  const here = (['small', 'big'] as const).find((k) => at(k) && rules.same(at(k)!, page))
+  if (big && rules.canBeBig(page)) {
+    if (here === 'big') return put('big')
+    if (here === 'small') return swapped(put('small'))
+    return { big: { page }, small: p[from ?? 'big'] ?? p.big, side: 'left' }
+  }
+  if (here) return put(here)
+  const order = from === 'big' ? (['big', 'small'] as const) : (['small', 'big'] as const)
+  const fits = order.find((k) => at(k)?.kind === page.kind && (k === 'small' || rules.canBeBig(page)))
+  if (fits) return put(fits)
+  // from a list into what stands next to it
+  if (from === 'small' && viewOf(p.small) && at('big') && rules.canBeBig(page)) return put('big')
+  if (at('small')) return put('small')
+  return { big: p.big, small: { page }, side: 'right' }
+}
+
+/** A view is opened from something (the map from an address): it stays where it is if it can be seen, else it comes in big, and where it was asked for stands small next to it. */
+export function openView(p: Panes, view: MainView, from: From): Panes {
+  if (viewOf(p.big) === view || viewOf(p.small) === view) return p
+  return { big: { view }, small: p[from ?? (pageOf(p.small) ? 'small' : 'big')] ?? p.big, side: 'left' }
+}
+
+/** A view is chosen in the menu of them: it is the big one. `keeps`: what is open stays next to it. */
+export function chooseView(p: Panes, view: MainView, keeps: boolean): Panes {
+  if (viewOf(p.big) === view) return p
+  if (viewOf(p.small) === view) return swapped(p)
+  const small = keeps ? (pageOf(p.small) ? p.small : pageOf(p.big) ? p.big : null) : null
+  return { big: { view }, small, side: small === p.small ? p.side : 'left' }
+}

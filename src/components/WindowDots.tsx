@@ -7,20 +7,21 @@ import { cn } from '@/lib/utils'
 
 /*
  * Small, so that they are no heavier than the title next to them; with the mouse over one of them, by the
- * keyboard, or where there is no mouse, both are as large as can be and say what they do. Each takes clicks in
- * all of its half, so it does not run away from the pointer while it grows.
+ * keyboard, or where there is no mouse, both are as large as can be and say what they do. They grow as one
+ * piece, so what is between them grows along. Each takes clicks in all of its half, so it does not run away
+ * from the pointer while it grows.
  */
+const pair =
+  'flex w-14 gap-1 px-0.5 scale-[0.58] transition-[scale] duration-200 ease-[cubic-bezier(0.34,1.4,0.64,1)] group-hover/dots:scale-100 group-has-focus-visible/dots:scale-100 [@media(hover:none)]:scale-100 motion-reduce:transition-none'
 const dot =
-  'size-3.5 p-0 transition-[width,height] duration-200 ease-[cubic-bezier(0.34,1.4,0.64,1)] [--glass-reach:6px] before:absolute before:-inset-x-[7px] before:-inset-y-[15px] group-hover/dots:size-6 group-hover/dots:before:-inset-x-[2px] group-hover/dots:before:-inset-y-[10px] group-has-focus-visible/dots:size-6 [@media(hover:none)]:size-6 motion-reduce:transition-none'
+  'size-6 p-0 [--glass-reach:6px] before:absolute before:-inset-x-0.5 before:-inset-y-[26px] first:before:-left-[22px] last:before:-right-[22px] group-hover/dots:before:-inset-y-2.5 group-hover/dots:first:before:-left-0.5 group-hover/dots:last:before:-right-0.5'
 const sign = 'size-4 shrink-0 scale-50 opacity-0 transition-[opacity,scale] duration-150 group-hover/dots:scale-100 group-hover/dots:opacity-100 group-has-focus-visible/dots:scale-100 group-has-focus-visible/dots:opacity-100 [@media(hover:none)]:scale-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none'
 
 function Dot({ tint, title, label = title, onClick, children }: { tint: GlassTint; title: string; label?: string; onClick?: () => void; children: ReactNode }) {
   return (
-    <span className="flex w-7 items-center justify-center">
-      <GlassButton tint={tint} /* so small, it has to be as strong over black as over white */ style={tintStyle(tint, true)} className={dot} title={title} aria-label={label} onClick={onClick}>
-        {children}
-      </GlassButton>
-    </span>
+    <GlassButton tint={tint} /* so small, it has to be as strong over black as over white */ style={tintStyle(tint, true)} className={dot} title={title} aria-label={label} onClick={onClick}>
+      {children}
+    </GlassButton>
   )
 }
 
@@ -28,14 +29,16 @@ function Dot({ tint, title, label = title, onClick, children }: { tint: GlassTin
 export function WindowDots({ onClose, onExpand, className }: { onClose: () => void; /** left out: it can't be big */ onExpand?: () => void; className?: string }) {
   return (
     <span data-window-dots className={cn('group/dots flex h-11 w-14 shrink-0 items-center', className)}>
-      <Dot tint="#ff5f57" title={tr('sheetNav.close-esc')} label={tr('common.close')} onClick={onClose}>
-        <X className={sign} />
-      </Dot>
-      {onExpand && (
-        <Dot tint="#28c840" title={tr('sheetNav.full-screen')} onClick={onExpand}>
-          <ExpandCorners className={sign} />
+      <span className={pair}>
+        <Dot tint="#e3221d" title={tr('sheetNav.close-esc')} label={tr('common.close')} onClick={onClose}>
+          <X className={sign} />
         </Dot>
-      )}
+        {onExpand && (
+          <Dot tint="#149a34" title={tr('sheetNav.full-screen')} onClick={onExpand}>
+            <ExpandCorners className={sign} />
+          </Dot>
+        )}
+      </span>
     </span>
   )
 }

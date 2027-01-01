@@ -219,7 +219,8 @@ export function TopBar({ page }: { /** what is open over the view */ page: Selec
   return (
     <div
       ref={bar}
-      className="pointer-events-none absolute top-(--edge-t) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] @container/bar z-15 transition-[right] duration-200"
+      className="pointer-events-none absolute top-(--edge-t) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] @container/bar z-15 transition-[left,right] duration-450 ease-[cubic-bezier(0.3,0.75,0.1,1)] in-data-[panes=moving]:z-25"
+      data-top-bar
       onPointerDown={(e) => e.stopPropagation()}
     >
       {/* the views stand in the middle as long as there is room for it; where back leads is only said in what they leave free */}

@@ -279,7 +279,7 @@ export function PageHeader({ page, className }: { page: Selection; className?: s
 export function SheetHeader({ className }: { className?: string }) {
   const { doc, selection, history, select, compact } = useApp()
   const ahead = useUi((u) => u.ahead)
-  const { back, forward, open } = useUi.getState()
+  const { back, forward } = useUi.getState()
   // the title follows while the name is typed
   useDocVersion(doc, { throttleMs: 200 })
   const one = editedId(selection)
@@ -300,7 +300,7 @@ export function SheetHeader({ className }: { className?: string }) {
       <StepButtons
         back={earlier}
         ahead={later}
-        lead={compact ? undefined : <WindowDots onClose={close} onExpand={!mirrors && isPage(selection) ? () => open(selection, 'page') : undefined} />}
+        lead={compact ? undefined : <WindowDots onClose={close} onExpand={!mirrors && isPage(selection) ? () => useUi.getState().swap() : undefined} />}
         first={
           <GlassButton className={roundButton} title={tr('sheetNav.close-esc')} aria-label={tr('common.close')} onClick={close}>
             <X className="size-5" />

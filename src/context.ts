@@ -68,6 +68,8 @@ export type AppCtx = {
   switchUser: () => void
   /** narrow screens: panels cover the whole window */
   compact: boolean
+  /** desktop: this view stands on the small card, about as wide as a phone, and nothing lies over it */
+  small?: boolean
   /** desktop: the list next to the view */
   listOpen: boolean
   setListOpen: (open: boolean) => void
