@@ -21,7 +21,7 @@ import { hasPicture, type DocKind, type Media } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
 import { filePick } from '@/model/picks'
 import { scopeOf, type Heap } from '@/model/piles'
-import { GRID_GROUPS, GRID_SORTS, type GridGroup, type GridSort } from '@/model/gridOrder'
+import { DEFAULT_SORT, GRID_GROUPS, GRID_SORTS, type GridGroup, type GridSort } from '@/model/gridOrder'
 import { searchTexts, textNow } from '@/model/mediaText'
 import { forgetScroll, useKeptScroll, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
@@ -74,7 +74,7 @@ const WORDS = 118, WORDS_DENSE = 88
 /** The sizes to choose from, by how many fit on a phone. */
 const SIZES = [4, 3, 2, 1] as const
 const DEFAULT_ACROSS = 3
-const DEFAULT_SORT: GridSort = { by: 'auto', desc: false }, DEFAULT_GROUP: GridGroup = 'none'
+const DEFAULT_GROUP: GridGroup = 'none'
 
 /** A row of the grid: a heading with how many there are below it, or tiles side by side. */
 type Line = { head: GridPart } | { tiles: Tile[] }
@@ -290,16 +290,16 @@ export const DirectionRow = ({ desc, onChange }: { desc: boolean; onChange: (des
   <ChoiceRow label={tr('recipes.direction')} value={desc ? 'desc' : 'asc'} options={[{ value: 'asc', label: tr('common.ascending') }, { value: 'desc', label: tr('common.descending') }]} onChange={(v) => onChange(v === 'desc')} />
 )
 
-const GRID_SORT_NAMES: Record<GridSort['by'], string> = { auto: tr('everything.sort-auto'), name: tr('common.name'), kind: tr('common.type'), date: tr('common.date'), updated: tr('common.changed'), created: tr('common.added') }
+const GRID_SORT_NAMES: Record<GridSort['by'], string> = { relevant: tr('sort.relevance'), name: tr('common.name'), kind: tr('common.type'), date: tr('common.date'), updated: tr('common.changed'), created: tr('common.added') }
 const GRID_GROUP_NAMES: Record<GridGroup, string> = { none: tr('everything.group-none'), kind: tr('common.type'), date: tr('common.date'), label: tr('thing.category') }
 /** What the tiles are sorted by; `groups`: also what they are grouped by. */
 function GridRows({ groups }: { groups?: boolean }) {
   const sort = useUi((u) => u.gridSort), group = useUi((u) => u.gridBy), { set } = useUi.getState()
   return (
     <OptionGroup>
-      {/* each starts the way one expects: A before Z, but the newest first */}
-      <ChoiceRow label={tr('everything.sort-by')} value={sort.by} options={GRID_SORTS.map((value) => ({ value, label: GRID_SORT_NAMES[value] }))} onChange={(by) => by !== sort.by && set({ gridSort: { by, desc: ['date', 'updated', 'created'].includes(by) }, docScroll: 0 })} />
-      {sort.by !== 'auto' && <DirectionRow desc={sort.desc} onChange={(desc) => set({ gridSort: { ...sort, desc }, docScroll: 0 })} />}
+      {/* each starts the way one expects: A before Z, but the most relevant and the newest first */}
+      <ChoiceRow label={tr('everything.sort-by')} value={sort.by} options={GRID_SORTS.map((value) => ({ value, label: GRID_SORT_NAMES[value] }))} onChange={(by) => by !== sort.by && set({ gridSort: { by, desc: ['relevant', 'date', 'updated', 'created'].includes(by) }, docScroll: 0 })} />
+      <DirectionRow desc={sort.desc} onChange={(desc) => set({ gridSort: { ...sort, desc }, docScroll: 0 })} />
       {groups && <ChoiceRow label={tr('everything.group-by')} value={group} options={GRID_GROUPS.map((value) => ({ value, label: GRID_GROUP_NAMES[value] }))} onChange={(gridBy) => set({ gridBy, docScroll: 0 })} />}
     </OptionGroup>
   )
@@ -350,7 +350,7 @@ export function KindOptions({ grid, groups, stacks, help = 'views', className }:
     if (stacks) piles.reset()
   }
   return (
-    <ViewOptions help={help} className={className} changed={[...(grid ? [layout !== 'tiles', across !== DEFAULT_ACROSS, sort.by !== DEFAULT_SORT.by, !!groups && group !== DEFAULT_GROUP] : [filter.sort !== EMPTY_FILTER.sort]), ...(stacks ? piles.changed : [])]} onReset={reset}>
+    <ViewOptions help={help} className={className} changed={[...(grid ? [layout !== 'tiles', across !== DEFAULT_ACROSS, sort.by !== DEFAULT_SORT.by || sort.desc !== DEFAULT_SORT.desc, !!groups && group !== DEFAULT_GROUP] : [filter.sort !== EMPTY_FILTER.sort]), ...(stacks ? piles.changed : [])]} onReset={reset}>
       {grid ? (
         <>
           <Segmented label={tr('common.view-label')} value={layout} options={LAYOUTS} onChange={(gridLayout) => set({ gridLayout, docScroll: 0 })} />

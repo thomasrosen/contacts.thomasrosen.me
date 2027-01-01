@@ -23,7 +23,7 @@ Auf dem Handy öffnet sich alles als Seite über der Ansicht.
 - „Kacheln“ oder „Liste“: In der Liste hat alles eine Zeile, auf breiten Bildschirmen mit Art und Datum daneben
 - Unter „Darstellung“ wählst du auch, wie groß die Kacheln im Raster sind: vier Größen, am Handy stehen 4, 3, 2 oder 1 nebeneinander. Das Gerät merkt es sich
 - „Gruppieren nach“ legt fest, welche Überschriften das Raster hat: zuerst ohne, sonst Art, Datum (je Monat) oder Kategorie. Was mehrere Kategorien hat, steht unter jeder. Farben von Fotos zählen nicht
-- „Sortieren nach“ geht im Raster nach Name, Art, Datum, geändert oder hinzugefügt, auf- oder absteigend. „Automatisch“ nimmt für jede Art, was passt, und sonst das Neueste zuerst
+- „Sortieren nach“ geht im Raster nach Relevanz, Name, Art, Datum, geändert oder hinzugefügt, auf- oder absteigend. Relevant ist, was du am meisten öffnest und änderst, bei Gleichstand, was heute am nächsten liegt
 - Das Datum ist, wann ein Termin beginnt, ein Task fällig ist oder ein Foto aufgenommen wurde, bei allem anderen, wann es hinzukam
 - Im Raster klappt ein Klick auf eine Überschrift ein, was darunter steht
 - In der Liste stehen zuerst die Kontakte, darunter alles andere

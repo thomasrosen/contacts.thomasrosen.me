@@ -6,7 +6,7 @@ import type { FactSort } from '@/model/factOrder'
 import { EMPTY_FILTER, filterActive, withoutFiles, type Filter, type Token } from '@/model/filter'
 import { DEFAULT_ORG_CHART_OPTIONS, type OrgChartOptions } from '@/model/orgChart'
 import { DEFAULT_HOLIDAYS, type HolidayChoice } from '@/model/holidays'
-import type { GridGroup, GridSort } from '@/model/gridOrder'
+import { DEFAULT_SORT, type GridGroup, type GridSort } from '@/model/gridOrder'
 import type { DocKind } from '@/model/media'
 import type { CommentSpot } from '@/model/media'
 import type { PilesBy } from '@/model/piles'
@@ -341,7 +341,7 @@ const defaults: Persisted = {
   gridAcross: 3,
   gridLayout: 'tiles',
   gridBy: 'none',
-  gridSort: { by: 'auto', desc: false },
+  gridSort: DEFAULT_SORT,
   pilesFlat: [],
   photoPage: 'albums',
   albumSort: 'name',
@@ -617,6 +617,8 @@ export const useUi = create<UiState>()(
         const grid = s as { gridGroup?: GridGroup }
         if (grid.gridGroup && grid.gridGroup !== 'kind') s.gridBy = grid.gridGroup
         delete grid.gridGroup
+        // it was sorted by "auto" before there was relevance
+        if ((s.gridSort?.by as string) === 'auto') s.gridSort = DEFAULT_SORT
         // from before an open photo was a step: the way back leads to what lies under it
         if (s.openPhoto && !s.past?.some((x) => x.photo !== undefined)) {
           s.past = [...(s.past ?? []), stepOf({ ...now, ...s, openPhoto: '' })]

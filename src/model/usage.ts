@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { ask, jsonBody, onServer, request } from '@/browser/page'
 import type * as Y from 'yjs'
 import { mediaOf } from './mediaStore'
-import { collator, getThing, uid } from './ops'
+import { collator, getThing, resolveWho, uid } from './ops'
 import { addChanges, addCount as add, countElsewhere, type Counts } from './relevance'
 
 export { relevance, type Counts } from './relevance'
@@ -86,6 +86,21 @@ export function changesOf(doc: Y.Doc, thing: string): Counts {
 }
 
 countElsewhere((doc, thing, me) => (viewsOf(doc, thing).get(me) ?? 0) + (getThing(doc, thing) ? 0 : (changesOf(doc, thing).get(me) ?? 0)))
+/** `relevance` for very many files at once: whoever it was is only looked up once. */
+export function relevanceOfFiles(doc: Y.Doc, me: string): (file: string) => number {
+  const same = new Map<string, boolean>()
+  const mine = (who: string) => {
+    let is = same.get(who)
+    if (is === undefined) same.set(who, (is = !!who && resolveWho(doc, who) === me))
+    return is
+  }
+  return (file) => {
+    let n = mine(mediaOf(file)?.createdBy ?? '') ? 1 : 0
+    const rows = known[file]
+    for (const who in rows) if (mine(who)) n += rows[who].views + rows[who].changes
+    return n
+  }
+}
 /** What one has most to do with first; the same much: by name. */
 export function byRelevance<T>(list: T[], of: (x: T) => number, name: (x: T) => string): T[] {
   return list
