@@ -23,6 +23,7 @@ On a phone everything opens as a [page](help:phone-pages) above the view.
 - “View Options” also has the size of the tiles: on a phone 4, 3, 2 or 1 side by side. The device remembers it
 - “Group By” says which headings the Address Book has: none at first, or type, date (by month) or label. What has several labels is under each of them. Colours of photos do not count
 - “Sort By” sorts by relevance, name, last name, type, date, changed or added, both ways. [Relevance](help:relevance) explains what comes first. By name, the letters on the right jump there
+- As you scroll, a label at the top left says where you are: the letter, the month and year or the type, depending on the sorting, and the heading if things are grouped. Sorted by relevance, only the heading floats there
 - The date is when an event begins, a task is due or a photo was taken, otherwise when it was added
 - A click on a heading folds what is below it
 - Your own card stands at the top while you are not searching

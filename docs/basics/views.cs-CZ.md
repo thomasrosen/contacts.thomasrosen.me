@@ -23,6 +23,7 @@ Na telefonu se vše otevře jako [stránka](help:phone-pages) nad zobrazením.
 - V „Možnosti zobrazení“ také zvolíš, jak velké jsou dlaždice: čtyři velikosti, na telefonu jsou vedle sebe 4, 3, 2 nebo 1. Zařízení si to pamatuje
 - „Seskupit podle“ určuje, jaké nadpisy Adresář má: nejdřív bez, jinak druh, datum (po měsících) nebo kategorie. Co má víc kategorií, je pod každou z nich. Barvy fotek se nepočítají
 - „Řadit podle“ řadí podle důležitosti, jména, příjmení, druhu, data, změny nebo přidání, vzestupně nebo sestupně. Co je nahoře, vysvětluje [Důležitost](help:relevance). Podle jména skáčeš písmeny vpravo
+- Při posouvání je vlevo nahoře vidět, kde právě jsi: písmeno, měsíc s rokem nebo druh podle toho, jak je seřazeno, a nadpis, pokud je seskupeno. Při řazení podle důležitosti je tam jen nadpis
 - Datum je, kdy událost začíná, kdy má být úkol hotový nebo kdy vznikla fotka, u všeho ostatního, kdy to přibylo
 - Kliknutí na nadpis sbalí, co je pod ním
 - Úplně nahoře je tvoje vizitka, dokud nic nehledáš

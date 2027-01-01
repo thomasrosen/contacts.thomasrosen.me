@@ -31,6 +31,7 @@ import { fold, usePile, useStacks } from '@/model/stacked'
 import { throttledSave, useUi } from '@/state/ui'
 import { SwitchRow } from '../calendar/setting-row'
 import { DropFrame } from '../DropFrame'
+import { FloatingLabel } from '../FloatingLabel'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
 import { ThingAvatar } from '../ThingAvatar'
 import { PersonPicker } from '../PersonPicker'
@@ -230,7 +231,7 @@ function Grid({ things }: { things: string[] }) {
       </div>
       <div className={bar}>
         <LikeChoice />
-        {first && <GlassGroup className="h-(--ctl) px-4 text-sm font-medium">{monthTitle(first)}</GlassGroup>}
+        {first && <FloatingLabel text={monthTitle(first)} />}
         <div className="ml-auto flex gap-2">
           <StacksButton shown={!!heaps.size || !!stacks.size} />
           <MakersButton />

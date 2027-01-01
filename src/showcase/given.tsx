@@ -75,6 +75,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'ui/switch#Switch': () => ({ defaultChecked: true, 'aria-label': 'An' }),
   'LabelField#LabelField': () => ({ value: 'Bouldern' }),
   'IconButton#IconButton': () => ({ title: 'Merken', children: <Star /> }),
+  'FloatingLabel#FloatingLabel': () => ({ text: 'Dezember 2026' }),
+  'FloatingLabel#FloatingLabels': null,
   'LetterIndex#LetterIndex': () => ({ letters: [...'ABDEFGHJKLMNPRSTWZ#'], active: 4, className: 'h-72' }),
   'ThingAvatar#ThingAvatar': () => ({ size: 56 }),
   'Changelog#ReleaseNotes': () => ({
