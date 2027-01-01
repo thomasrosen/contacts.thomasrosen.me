@@ -11,6 +11,7 @@ At the top left there are two buttons for everything you see: the [view](help:vi
 
 - A click goes one step back or forward. With enough room, the place it leads to stands next to the arrow
 - A long press or a right click shows all steps, the latest first. A click on one jumps there
+- When there is nothing to go back to, Back is pale. Forward is only there when it leads somewhere
 
 ## Good to know
 

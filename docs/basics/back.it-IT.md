@@ -11,6 +11,7 @@ In alto a sinistra ci sono due pulsanti per tutto ciò che si vede: la [vista](h
 
 - Un clic va un passo indietro o avanti. Se c’è spazio, accanto alla freccia è scritto dove porta
 - Una pressione lunga o un clic destro mostra tutti i passi, gli ultimi per primi. Un clic su uno ci salta
+- Se non c’è dove tornare, Indietro è sbiadito. Avanti c’è solo quando porta da qualche parte
 
 ## Buono a sapersi
 

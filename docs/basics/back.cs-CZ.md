@@ -11,6 +11,7 @@ Vlevo nahoře jsou dvě tlačítka pro všechno, co je právě vidět: [zobrazen
 
 - Kliknutí jde o krok zpět nebo vpřed. Když je dost místa, stojí vedle šipky, kam vede
 - Dlouhé podržení nebo kliknutí pravým tlačítkem ukáže všechny kroky, poslední jako první. Kliknutí na některý na něj skočí
+- Když už není kam zpět, je Zpět bledé. Vpřed je vidět, jen když někam vede
 
 ## Dobré vědět
 
