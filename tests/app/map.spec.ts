@@ -119,8 +119,10 @@ test('Ein Klick macht aus einem Ort eine Nadel, und ihre Spitze bleibt auch gedr
     return [x + width / 2 - middle.x, y + height / 2 - middle.y]
   }
   if (!isMobile) return expect(Math.hypot(...(await off()) as Spot)).toBeLessThan(1.5)
-  // the sheet comes half up and would be over it: the map moves the spot above
-  await expect.poll(async () => (await off())[1]).toBeLessThan(-40)
+  // the sheet comes half up and would be over it or close to it: the map moves the spot well above
+  const sheet = page.locator('[data-slot=drawer-popup]')
+  await expect.poll(async () => (await sheet.boundingBox())!.y - (middle.y + (await off())[1])).toBeGreaterThan(40)
+  expect((await off())[1]).toBeLessThan(-10)
   expect(Math.abs((await off())[0])).toBeLessThan(1.5)
 })
 

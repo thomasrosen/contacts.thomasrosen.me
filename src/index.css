@@ -1062,7 +1062,8 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
   }
 }
 /* what to do with one (WorldMap.tsx) */
-.sheet-popup { z-index: 8; }
+/* above the buttons over the map (z-10), which would be tapped instead */
+.sheet-popup { z-index: 11; }
 .sheet-popup .maplibregl-popup-content { padding: 0; background: none; box-shadow: none; }
 .sheet-popup .maplibregl-popup-tip { display: none; }
 

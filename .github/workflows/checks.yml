@@ -50,11 +50,24 @@ jobs:
       - run: npm test
         if: ${{ !cancelled() }}
 
+  # on several machines: one alone was not done after 15 minutes, and its address book gets larger with every test
   clicks:
-    name: Clicks (by hand)
+    name: Clicks (${{ matrix.part }})
     if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      # each one runs even if another failed, so one look shows everything
+      fail-fast: false
+      matrix:
+        include:
+          - { part: server, run: '--project=server' }
+          - { part: computer 1, run: '--project=computer --shard=1/3' }
+          - { part: computer 2, run: '--project=computer --shard=2/3' }
+          - { part: computer 3, run: '--project=computer --shard=3/3' }
+          - { part: phone 1, run: '--project=phone --shard=1/3' }
+          - { part: phone 2, run: '--project=phone --shard=2/3' }
+          - { part: phone 3, run: '--project=phone --shard=3/3' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -63,11 +76,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run test:app
+      - run: npm run test:app -- ${{ matrix.run }}
       # what the page looked like, step by step
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ strategy.job-index }}
           path: playwright-report
           retention-days: 7

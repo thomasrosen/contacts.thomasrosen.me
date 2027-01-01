@@ -27,8 +27,9 @@ Wann welche laufen, steht in `CLAUDE.md`: so wenige wie nötig, Sicherheit zuers
 - `tests/model/<thema>.test.ts` – Logik aus `src/model` und `worker`, ohne Browser; Helfer in `tests/model/book.ts` (`newBook`, `person`, `org`, `twoDevices` …)
 - `tests/app/*.spec.ts` – echter Browser (Computer- und iPhone-Größe) gegen den echten Worker, der dafür lokal mit leerem Adressbuch startet; Helfer in `tests/app/app.ts` und `tests/app/server.ts`. Nichts davon geht ins Internet
 - Tests hängen möglichst nicht am Layout: Daten kommen über ein zweites „Gerät“ (`device()`), Ansichten öffnet `openApp()`
+- Alle Klicktests eines Laufs teilen sich ein Adressbuch, das dabei voller wird: nach eigenen Namen filtern, keine festen Tage nehmen und nichts zählen, was andere Tests auch anlegen
 - Nur erfundene Namen, keine echten KI- oder Kartendienste. Personen, Organisationen, Orte, Verbindungen, Fakten und Termine zum Benutzen stehen in `tests/invented.json`; `addInvented(doc)` aus `tests/model/book.ts` legt sie alle an, auch über ein zweites „Gerät“ (`addInvented((await device()).doc)`)
-- GitHub prüft bei Pull Requests Typen, Lint und Logik (`checks.yml`), bei Änderungen am Server dazu den Zugang (`security.yml`). Klicktests laufen dort nur von Hand
+- GitHub prüft bei Pull Requests Typen, Lint und Logik (`checks.yml`), bei Änderungen am Server dazu den Zugang (`security.yml`). Klicktests laufen dort nur von Hand, auf mehrere Maschinen verteilt
 
 ## Texte
 

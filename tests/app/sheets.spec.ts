@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { createEvent } from '@/model/events'
 import type { Sheet } from '@/model/media'
-import { getThing, setVal } from '@/model/ops'
+import { addProp, getThing, setVal } from '@/model/ops'
 import { askHere, expect, newName, newPerson, newPhoto, openApp, previewHere, reopenApp, test } from './app'
 import { pdf, picture } from './photos'
 import { api, device } from './server'
@@ -71,11 +71,15 @@ test('Der Standort steht auch ohne Netz auf dem Bild', async ({ page, context, r
 test('Auf der großen Karte liegt es gefaltet: ausklappen, einklappen, als Foto öffnen, ausblenden', async ({ page, isMobile }) => {
   // the longest way of all, over a map drawn without a graphics card: up to 29 s on GitHub already
   test.setTimeout(60_000)
-  const { id, title, x, y } = await newSheet()
-  await openApp(page, (await newPerson('Otto')).id, { view: 'map', ui: { mapCamera: { center: [x, y], zoom: 11, bearing: 0, pitch: 0 } } })
+  const { id, title, x, y } = await newSheet(), otto = await newPerson('Otto'), d = await device()
+  // an address nobody knows the spot of: its button stands where the menu opens on a phone, which has to lie over it
+  addProp(d.doc, 'test', getThing(d.doc, otto.id)!, 'adr', { label: 'Privat', extra: { street: 'Erfundene Straße', houseNumber: '1', locality: 'Nirgendwo', country: 'DE' } })
+  await d.close()
+  await openApp(page, otto.id, { view: 'map', ui: { mapCamera: { center: [x, y], zoom: 11, bearing: 0, pitch: 0 } } })
   const fold = page.locator(`.map-sheet[data-sheet="${id}"] .map-fold`), menu = page.getByRole('menu', { name: title }), pick = (name: string) => menu.getByRole('menuitem', { name }).click()
   const middle = { x: page.viewportSize()!.width / 2, y: page.viewportSize()!.height / 2 }
   const small = (await fold.boundingBox())!.width
+  await expect(page.getByTitle('Adressen auf die Karte setzen')).toBeVisible()
   await fold.click()
   await expect.poll(async () => (await fold.boundingBox())!.width).toBeGreaterThan(small * 1.3)
   await expect(menu.getByRole('menuitem')).toHaveText(['Foto anzeigen', 'Über allem ausklappen', 'Unter Beschriftungen ausklappen'])

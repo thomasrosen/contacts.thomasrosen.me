@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.30.1
+  summary:
+    de-DE: "Drei Fehler sind behoben: bei Menüs, auf der Karte und bei Stapeln."
+    en-GB: "Three bugs are fixed: with menus, on the map and with stacks."
+    cs-CZ: "Opraveny jsou tři chyby: u nabídek, na mapě a u hromádek."
+    es-ES: "Se han corregido tres errores: en los menús, en el mapa y en las pilas."
+    fr-FR: "Trois erreurs sont corrigées : dans les menus, sur la carte et avec les piles."
+    it-IT: "Corretti tre errori: nei menu, sulla mappa e nelle pile."
+  changes:
+    - area: contacts
+      text:
+        de-DE: "Ein offenes Menü bleibt offen, auch wenn auf einem anderen Gerät gerade etwas dazukommt."
+        en-GB: "An open menu stays open, even while something is being added on another device."
+        cs-CZ: "Otevřená nabídka zůstane otevřená, i když na jiném zařízení právě něco přibude."
+        es-ES: "Un menú abierto sigue abierto aunque en otro dispositivo se esté añadiendo algo."
+        fr-FR: "Un menu ouvert reste ouvert, même si quelque chose est ajouté sur un autre appareil."
+        it-IT: "Un menu aperto resta aperto anche se su un altro dispositivo si aggiunge qualcosa."
+    - area: contacts
+      text:
+        de-DE: "Stapel erscheinen auch, während ein anderes Gerät viele Dateien hochlädt."
+        en-GB: "Stacks appear even while another device is uploading many files."
+        cs-CZ: "Hromádky se zobrazí, i když jiné zařízení právě nahrává mnoho souborů."
+        es-ES: "Las pilas aparecen aunque otro dispositivo esté subiendo muchos archivos."
+        fr-FR: "Les piles apparaissent même pendant qu’un autre appareil envoie beaucoup de fichiers."
+        it-IT: "Le pile compaiono anche mentre un altro dispositivo carica molti file."
+    - area: map
+      text:
+        de-DE: "Das Menü einer gefalteten Karte liegt am Handy nicht mehr unter den Knöpfen."
+        en-GB: "On a phone, the menu of a folded map no longer lies below the buttons."
+        cs-CZ: "Nabídka složené mapy už na mobilu neleží pod tlačítky."
+        es-ES: "En el móvil, el menú de un mapa plegado ya no queda debajo de los botones."
+        fr-FR: "Sur téléphone, le menu d’une carte pliée n’est plus caché sous les boutons."
+        it-IT: "Sul telefono, il menu di una mappa piegata non è più sotto i pulsanti."
+
 - version: 2.30.0
   summary:
     de-DE: "Am Computer stehen jetzt zwei Ansichten nebeneinander, eine groß, eine klein. Mit einem Klick tauschen sie die Plätze."

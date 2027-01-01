@@ -26,18 +26,27 @@ const REST = 3000, SOON = 400
 
 /** Asks one question again and again as long as there are `users`. */
 function asking<A extends { of: string; left?: number }>(path: string, body: () => object, take: (answer: A) => void) {
-  let last = 0, took = 0, timer: ReturnType<typeof setTimeout> | undefined, running = false
+  let last = 0, took = 0, due = Infinity, timer: ReturnType<typeof setTimeout> | undefined, running = false, missed = false
   const me = {
     users: 0,
     soon(ms: number) {
       clearTimeout(timer)
-      timer = setTimeout(() => void ask(), ms)
+      due = Date.now() + ms
+      timer = setTimeout(() => {
+        due = Infinity
+        void ask()
+      }, ms)
     },
-    /** after a change: soon, but not all the time */
-    changed: () => me.soon(Math.max(SOON, last + Math.max(REST, took * 10) - Date.now())),
+    /** after a change: soon, but not all the time. Further changes never put it off: while another device uploads many files it would never be asked */
+    changed() {
+      const at = Math.max(Date.now() + SOON, last + Math.max(REST, took * 10))
+      if (at < due) me.soon(at - Date.now())
+    },
   }
   async function ask() {
-    if (!me.users || running) return
+    if (!me.users) return
+    // what changed while the server was still working on the last answer is asked for after it
+    if (running) return void (missed = true)
     running = true
     const start = Date.now()
     try {
@@ -51,6 +60,8 @@ function asking<A extends { of: string; left?: number }>(path: string, body: () 
       running = false
       last = Date.now()
       took = last - start
+      if (missed) me.changed()
+      missed = false
     }
   }
   return me
