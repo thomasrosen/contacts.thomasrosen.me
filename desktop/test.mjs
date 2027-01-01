@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { _electron, chromium } from '@playwright/test'
 import { tokenFor } from '../scripts/token.mjs'
+import { SAYS } from '../src/version.ts'
 
 /*
  * Tries out the built app: setting it up, the server without a window, an address book that is only on
@@ -49,11 +50,11 @@ let signedIn
 const cloudKey = () => (signedIn ??= signIn())
 async function signIn() {
   const first = await tokenFor(CLOUD, CLOUD_PASSWORD, 'Test')
-  const res = await fetch(`${CLOUD}/api/accounts/first`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-key': first }, body: JSON.stringify({ person: 'mira', name: 'Mira Sommer', mail: MAIL, password: WORD }) })
+  const res = await fetch(`${CLOUD}/api/accounts/first`, { method: 'POST', headers: { ...SAYS, 'content-type': 'application/json', 'x-access-key': first }, body: JSON.stringify({ person: 'mira', name: 'Mira Sommer', mail: MAIL, password: WORD }) })
   if (!res.ok) throw new Error(`Account: ${res.status}`)
   return tokenFor(CLOUD, WORD, 'Test', MAIL)
 }
-const library = async () => (await (await fetch(`${CLOUD}/parties/address-book/adressbuch-2/media?since=0`, { headers: { 'x-access-key': await cloudKey() } })).json()).entries
+const library = async () => (await (await fetch(`${CLOUD}/parties/address-book/adressbuch-2/media?since=0`, { headers: { ...SAYS, 'x-access-key': await cloudKey() } })).json()).entries
 /** The servers of this test that run, by the version they are from. */
 /** On Windows: everything of the app that runs, the app itself and what it started. */
 const running = () => run('powershell', '-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='Contacts.exe'" | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }`).split(/\r?\n/).filter(Boolean)
@@ -214,7 +215,7 @@ const before = JSON.stringify(await library())
 await settings()
 await row(/^(Verbunden|Nicht verbunden)? ?Cloud/).click()
 await row('Cloud trennen').click()
-await page.getByRole('button', { name: 'Wechseln' }).click()
+await page.getByRole('button', { name: 'Wechseln', exact: true }).click()
 await until('Läuft ohne Cloud', () => (state().state === 'running' && state().database === 'local') || state())
 await until('Von selbst angemeldet', () => page.evaluate(() => JSON.parse(localStorage.getItem('server') ?? '{}').kind === 'archive').catch(() => false))
 await page.getByText('Mira Sommer').first().waitFor({ timeout: 20_000 })
@@ -250,7 +251,7 @@ await until('Die Liste sagt, dass drüben noch jemand zustimmen muss', () => pag
 await page.screenshot({ path: 'dist-app/wartet.png' })
 check('Bis dahin kommt nichts in die Cloud', (await library()).length === 1)
 {
-  const at = `${CLOUD}/parties/address-book/adressbuch-2/media/allowed`, headers = { 'x-access-key': await cloudKey(), 'content-type': 'application/json' }
+  const at = `${CLOUD}/parties/address-book/adressbuch-2/media/allowed`, headers = { ...SAYS, 'x-access-key': await cloudKey(), 'content-type': 'application/json' }
   const [asked] = (await (await fetch(at, { headers })).json()).filter((a) => a.ok === undefined)
   check('Jemand sagt dort Ja', (await fetch(at, { method: 'POST', headers, body: JSON.stringify({ id: asked?.id, ok: true }) })).ok, JSON.stringify(asked))
 }
