@@ -1,6 +1,6 @@
 import { GlassButton } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Image, Languages, Lightbulb, MapPin, MapPinned, Expand, Users, X, CircleCheck } from '@/components/icons'
+import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Image, Languages, Lightbulb, MapPin, MapPinned, Users, X, CircleCheck } from '@/components/icons'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
@@ -27,6 +27,7 @@ import { MAIN_VIEWS, roundButton } from './MainViewSwitch'
 import { noCallout } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
 import { TopFade } from './TopFade'
+import { WindowDots } from './WindowDots'
 
 /** The name of what the sheet or a page shows: in its header and in the lists of the back and forward buttons. */
 export function selectionTitle(doc: Y.Doc, s: Selection): string {
@@ -179,9 +180,9 @@ const wants = (el: HTMLElement) => el.offsetWidth + Math.max(0, ...[...(el.match
 
 /**
  * Back and forward, each a button of its own, at the left of a bar (its first child). Back says where it
- * leads when the others in the bar leave room for that: they come first. `first`: instead of back, while there is nothing to go back to.
+ * leads when the others in the bar leave room for that: they come first. `first`: instead of back, while there is nothing to go back to. `lead`: always before both, and back has no name then.
  */
-function StepButtons({ back, ahead, forward, first, onBack, onForward, onClose, className }: { back: Entry[]; ahead: Entry[]; forward?: boolean; first?: ReactNode; onBack: (steps: number) => void; onForward: (steps: number) => void; onClose?: () => void; className?: string }) {
+function StepButtons({ lead, back, ahead, forward, first, onBack, onForward, onClose, className }: { lead?: ReactNode; back: Entry[]; ahead: Entry[]; forward?: boolean; first?: ReactNode; onBack: (steps: number) => void; onForward: (steps: number) => void; onClose?: () => void; className?: string }) {
   const box = useRef<HTMLSpanElement>(null), [room, setRoom] = useState(0)
   // a forward button with nowhere to go gives way first
   const [tight, setTight] = useState(false)
@@ -203,7 +204,8 @@ function StepButtons({ back, ahead, forward, first, onBack, onForward, onClose, 
   })
   return (
     <span ref={box} className={cn('flex h-(--ctl) w-fit gap-2', className)}>
-      {!back.length && first ? first : <StepButton dir="back" entries={back} onGo={onBack} onClose={onClose} room={room} />}
+      {lead}
+      {!back.length && (first || lead) ? !lead && first : <StepButton dir="back" entries={back} onGo={onBack} onClose={onClose} room={lead ? 0 : room} />}
       {two && <StepButton dir="forward" entries={ahead} onGo={onForward} />}
     </span>
   )
@@ -273,7 +275,7 @@ export function PageHeader({ page, className }: { page: Selection; className?: s
   )
 }
 
-/** Top of the panel: close, or back and forward while there is a way (left), the title of what is open, big and edit (right). Sized like the list's header. */
+/** Top of the panel: close, or back and forward while there is a way (left), the title of what is open, edit (right). Desktop: the red and green dot of a window first. Sized like the list's header. */
 export function SheetHeader({ className }: { className?: string }) {
   const { doc, selection, history, select, compact } = useApp()
   const ahead = useUi((u) => u.ahead)
@@ -298,6 +300,7 @@ export function SheetHeader({ className }: { className?: string }) {
       <StepButtons
         back={earlier}
         ahead={later}
+        lead={compact ? undefined : <WindowDots onClose={close} onExpand={!mirrors && isPage(selection) ? () => open(selection, 'page') : undefined} />}
         first={
           <GlassButton className={roundButton} title={tr('sheetNav.close-esc')} aria-label={tr('common.close')} onClick={close}>
             <X className="size-5" />
@@ -319,11 +322,6 @@ export function SheetHeader({ className }: { className?: string }) {
         {editable && (
           <GlassButton on={editing} className={wordButton} onClick={() => (editing ? stopEditing(one) : startEditing(one, false))}>
             {editing ? tr('common.done') : tr('common.edit')}
-          </GlassButton>
-        )}
-        {!compact && !mirrors && isPage(selection) && (
-          <GlassButton className={roundButton} title={tr('common.open-large')} aria-label={tr('common.open-large')} onClick={() => open(selection, 'page')}>
-            <Expand className="size-4.5" />
           </GlassButton>
         )}
       </span>

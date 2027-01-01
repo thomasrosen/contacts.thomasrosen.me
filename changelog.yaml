@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.26.0
+  summary:
+    de-DE: "Die kleine Ansicht am Computer hat jetzt einen roten und einen grünen Punkt wie ein Fenster am Mac."
+    en-GB: "On a computer, the small view now has a red and a green dot, like a window on the Mac."
+    cs-CZ: "Malé zobrazení na počítači má teď červenou a zelenou tečku jako okno na Macu."
+    es-ES: "En el ordenador, la vista pequeña tiene ahora un punto rojo y otro verde, como una ventana en el Mac."
+    fr-FR: "Sur ordinateur, la petite vue a maintenant un point rouge et un point vert, comme une fenêtre sur Mac."
+    it-IT: "Sul computer la vista piccola ha ora un punto rosso e uno verde, come una finestra sul Mac."
+  changes:
+    - area: general
+      text:
+        de-DE: "Rot schließt, Grün öffnet groß. Mit der Maus darüber werden die Punkte größer und zeigen ihre Zeichen."
+        en-GB: "Red closes, green opens large. With the mouse over them the dots grow and show their signs."
+        cs-CZ: "Červená zavře, zelená otevře velké. Pod myší se tečky zvětší a ukážou své značky."
+        es-ES: "El rojo cierra, el verde abre en grande. Al pasar el ratón, los puntos crecen y muestran sus signos."
+        fr-FR: "Le rouge ferme, le vert ouvre en grand. Sous la souris, les points grandissent et montrent leurs signes."
+        it-IT: "Il rosso chiude, il verde apre in grande. Con il mouse sopra, i punti crescono e mostrano i loro segni."
+
 - version: 2.25.0
   summary:
     de-DE: "Ist das Raster nach Name sortiert, stehen rechts jetzt die Buchstaben zum Springen."

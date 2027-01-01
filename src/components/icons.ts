@@ -70,6 +70,7 @@ import download2Svg from '@material-symbols/svg-400/rounded/download_2.svg?raw'
 import editSvg from '@material-symbols/svg-400/rounded/edit.svg?raw'
 import editNoteSvg from '@material-symbols/svg-400/rounded/edit_note.svg?raw'
 import eventBusySvg from '@material-symbols/svg-400/rounded/event_busy.svg?raw'
+import expandContentSvg from '@material-symbols/svg-400/rounded/expand_content.svg?raw'
 import familiarFaceAndZoneSvg from '@material-symbols/svg-400/rounded/familiar_face_and_zone.svg?raw'
 import codeSvg from '@material-symbols/svg-400/rounded/code.svg?raw'
 import favoriteSvg from '@material-symbols/svg-400/rounded/favorite.svg?raw'
@@ -279,6 +280,8 @@ export const HardDrive = /* @__PURE__ */ icon('hard_drive', hardDriveSvg)
 export const Database = /* @__PURE__ */ icon('database', databaseSvg)
 export const Download = /* @__PURE__ */ icon('download', downloadSvg)
 export const Ellipsis = /* @__PURE__ */ icon('more_horiz', moreHorizSvg)
+/** Only the two corners, without the line between them: full screen, as on the Mac. */
+export const ExpandCorners = /* @__PURE__ */ icon('expand_content', expandContentSvg)
 export const Expand = /* @__PURE__ */ icon('open_in_full', openInFullSvg)
 export const ExternalLink = /* @__PURE__ */ icon('open_in_new', openInNewSvg)
 export const Eye = /* @__PURE__ */ icon('visibility', visibilitySvg)

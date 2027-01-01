@@ -13,6 +13,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 
 - [Was die App kann](basics/what-it-can.de-DE.md): Was im Adressbuch Platz hat, was die App damit macht und was sie nicht kann.
 - [Ansichten](basics/views.de-DE.md): Welche Ansichten es gibt, was Adressbuch, Raster und Graph zeigen und wo sich etwas öffnet.
+- [Groß und klein nebeneinander](basics/side-by-side.de-DE.md): Die kleine Ansicht neben der großen: wann sie aufgeht, wie man sie schließt und groß macht.
 - [Auswählen](basics/select.de-DE.md): Mehrere Dinge auf einmal auswählen: Rechteck, Klick mit Befehlstaste, alles auswählen, Text auswählen und kopieren.
 - [Aufräumen und Zurückholen](basics/tidy-up.de-DE.md): Duplikate, Vorschläge zum Aufräumen, Papierkorb und was früher dastand.
 - [Automatisch per Chat](basics/chat.de-DE.md): Erzählen, tippen oder fotografieren, und die Einträge entstehen von selbst.
