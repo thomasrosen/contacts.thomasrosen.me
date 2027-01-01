@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.36.1
+  summary:
+    de-DE: "Die Hilfe öffnet sich jetzt auch, während du einen Text schreibst."
+    en-GB: "The help now also opens while you are writing a text."
+    cs-CZ: "Nápověda se teď otevře i při psaní textu."
+    es-ES: "La ayuda ahora también se abre mientras escribes un texto."
+    fr-FR: "L’aide s’ouvre maintenant aussi pendant que tu écris un texte."
+    it-IT: "La guida ora si apre anche mentre scrivi un testo."
+  changes:
+    - area: documents
+      text:
+        de-DE: "Das Fragezeichen beim Schreiben ließ die Hilfe nur kurz aufblitzen. Sie bleibt jetzt offen, und danach schreibst du an derselben Stelle weiter."
+        en-GB: "The question mark while writing only made the help flash up. It now stays open, and afterwards you go on writing at the same place."
+        cs-CZ: "Otazník při psaní nápovědu jen krátce problikl. Teď zůstane otevřená a potom píšeš dál na stejném místě."
+        es-ES: "El signo de interrogación al escribir solo hacía parpadear la ayuda. Ahora se queda abierta y después sigues escribiendo en el mismo sitio."
+        fr-FR: "Le point d’interrogation pendant l’écriture ne faisait que clignoter l’aide. Elle reste maintenant ouverte, et tu continues ensuite à écrire au même endroit."
+        it-IT: "Il punto interrogativo durante la scrittura faceva solo lampeggiare la guida. Ora resta aperta e poi continui a scrivere nello stesso punto."
+
 - version: 2.36.0
   summary:
     de-DE: "Fakten, Notizen und Texte sehen in Listen jetzt gleich aus und zeigen ihre ersten vier Zeilen."
