@@ -10,7 +10,7 @@ Ein Termin ist ein Ding der Art `event` (`src/model/events.ts`, Editor in `src/c
 - Ein ganzes Datum kann eine Uhrzeit haben (`2026-12-22T21:00`, die Uhr vor Ort). Mit Uhrzeit gilt „≈“ in Stunden (`+2h/-1h`), und der Termin zeigt „An dem Tag“ (`EventDay.tsx`), wenn in den Stunden um ihn noch etwas anderes ist (`hasNeighbours`)
 - Steht beim Ende nur eine Uhrzeit, ergibt sich der Tag aus dem Beginn, auch nach Mitternacht. Verschiebt sich der Beginn, wandert das Ende mit
 - Subtermine sind eigene Termine, verknüpft mit `partOf` (`src/components/SubEvents.tsx`). Ort und Personen gelten vom Haupttermin, solange am Subtermin nichts Eigenes steht. Wird der Haupttermin verschoben, bietet die App an, sie mit zu verschieben
-- Ein Typ (`eventType`: Feiertag, Reise, leer ist ein normaler Termin) bestimmt die Farbe. Serien haben `rrule`
+- Ein Typ (`eventType`: `holiday` ist ein Feiertag, leer ein normaler Termin) bestimmt die Farbe. Serien haben `rrule`
 - Zusammengeführte Kontakte zählen als der eine, der bleibt
 - Gelöschte Termine und solche ohne Datum stehen in der Liste hinter dem Knopf oben links
 

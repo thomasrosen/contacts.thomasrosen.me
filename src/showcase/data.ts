@@ -196,8 +196,7 @@ async function make() {
   event('dinner', 'Abendessen', `${day(0)}T19:00`, 'T22:00', ['jonas'], ['mira', 'ruth', 'karl'], HOME)
   event('breakfast', 'Frühstück im Café Andromeda', `${day(-4)}T09:30`, 'T11:00', [], ['mira', 'nora'], street('Ringstraße', '31', '50674', 'Köln', 50.9345, 6.9390))
   event('meeting', 'Vereinstreffen', `${day(6)}T18:00`, 'T19:30', ['sternfreunde'], ['mira', 'amir', 'karl'], WATCH)
-  const trip = event('trip', 'Reise nach Stockholm', day(-34), day(-30), [], ['mira', 'jonas', 'lea', 'emil'], { locality: 'Stockholm', country: 'SE', lat: '59.3293', lon: '18.0686' })
-  setVal(doc, ME, trip, 'eventType', 'trip')
+  event('trip', 'Reise nach Stockholm', day(-34), day(-30), [], ['mira', 'jonas', 'lea', 'emil'], { locality: 'Stockholm', country: 'SE', lat: '59.3293', lon: '18.0686' })
   const wedding = event('wedding', 'Hochzeit von Ruth und Karl', '1984-06-02', '', ['ruth', 'karl'], [])
   setDate(doc, ME, wedding, 'end', '1984-06-03')
 
