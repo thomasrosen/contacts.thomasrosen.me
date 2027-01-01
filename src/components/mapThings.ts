@@ -24,6 +24,7 @@ import { foldEl, foldSnap } from './foldedMap'
 import { COLORS, DARK_COLORS, FONT_BOLD } from './mapStyle'
 import { showPhoto } from './photo/open'
 import { holdPicks } from './picks'
+import { personMenuBusy } from './PersonActions'
 import { lyingUnder } from './lying'
 import { countEl, pick, printsEl } from './prints'
 import { canvasOf, drawSign, NEEDLE, NEEDLE_HEIGHT, needleEl, pictureKey, pictureOf, signFace } from './signDraw'
@@ -200,6 +201,8 @@ function rowEl(doc: Y.Doc, shown: One[], count: number, label: string, marked: O
 const SIZE = 22, EDGE = 1.6, PAD = 5, STEP = 14
 /** So many px beside a sign still count as it: fingers are wider than a mouse. */
 const NEAR = matchMedia('(pointer: coarse)').matches ? 14 : 5
+/** So far a finger may slip and it is still a tap, in px. */
+const SLIP = 10
 const TEXT = 12
 
 /** One or more signs side by side, the first on top, the others lying a bit askew behind it. `ring`: chosen. */
@@ -358,6 +361,32 @@ function signLayer(map: MLMap, onOpen: (key: string) => void) {
     if (s) onOpen(s.key)
   }
   map.on('click', onClick)
+  /**
+   * A finger opens by itself, without waiting for the click: holding a sign puts a picture of it on the page (`hold`), and an
+   * iPhone sends no click when a tap makes something new appear that could be clicked.
+   */
+  const canvas = map.getCanvas(), touches = new AbortController()
+  let tap: { x: number; y: number } | undefined
+  canvas.addEventListener('touchstart', (e) => {
+    const t = e.touches[0]
+    tap = e.touches.length === 1 && !canvas.closest('.is-placing') ? { x: t.clientX, y: t.clientY } : undefined
+  }, { passive: true, signal: touches.signal })
+  canvas.addEventListener('touchmove', (e) => {
+    const t = e.touches[0]
+    if (tap && Math.hypot(t.clientX - tap.x, t.clientY - tap.y) > SLIP) tap = undefined
+  }, { passive: true, signal: touches.signal })
+  canvas.addEventListener('touchcancel', () => (tap = undefined), { signal: touches.signal })
+  canvas.addEventListener('touchend', (e) => {
+    const from = tap, box = canvas.getBoundingClientRect()
+    tap = undefined
+    // a long press has opened the menu
+    if (!from || e.defaultPrevented || personMenuBusy()) return
+    const s = at(from.x - box.left, from.y - box.top)
+    if (!s) return
+    // no click as well: it would hit what has just opened
+    e.preventDefault()
+    onOpen(s.key)
+  }, { passive: false, signal: touches.signal })
 
   /**
    * The one under the mouse grows a little, like the people: the map can't move single icons
@@ -470,6 +499,7 @@ function signLayer(map: MLMap, onOpen: (key: string) => void) {
     stop() {
       cancelAnimationFrame(raf)
       map.off('click', onClick)
+      touches.abort()
       drop()
       offDark()
     },

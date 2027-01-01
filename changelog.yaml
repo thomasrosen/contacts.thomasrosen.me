@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.44.3
+- version: 2.45.1
   summary:
     de-DE: "„An dem Tag“ steht bei einem Termin nur noch, wenn um ihn herum noch etwas anderes ist."
     en-GB: "“On That Day” only appears on an event if something else takes place around it."
@@ -27,6 +27,40 @@
         es-ES: "Las horas vacías ya no están, ni en la página del evento ni al editarlo."
         fr-FR: "Les heures vides ont disparu, sur la page de l’événement et pendant la modification."
         it-IT: "Le ore vuote non ci sono più, nella pagina dell’evento e durante la modifica."
+
+- version: 2.45.0
+  summary:
+    de-DE: "Orte auf der Karte öffnen sich am iPhone wieder mit einem Tipp. „Öffnen“ steht jetzt im Menü von allem, was eine Seite hat."
+    en-GB: "Places on the map open with a tap again on the iPhone. “Open” is now in the menu of everything that has a page."
+    cs-CZ: "Místa na mapě se na iPhonu zase otevírají klepnutím. „Otevřít“ je teď v nabídce všeho, co má stránku."
+    es-ES: "Los lugares del mapa vuelven a abrirse con un toque en el iPhone. “Abrir” está ahora en el menú de todo lo que tiene una página."
+    fr-FR: "Sur l’iPhone, les lieux de la carte s’ouvrent à nouveau d’un toucher. « Ouvrir » est maintenant dans le menu de tout ce qui a une page."
+    it-IT: "Su iPhone i luoghi sulla mappa si aprono di nuovo con un tocco. “Apri” è ora nel menu di tutto ciò che ha una pagina."
+  changes:
+    - area: map
+      text:
+        de-DE: "Orte und Organisationen auf der Karte reagieren am iPhone wieder auf Antippen."
+        en-GB: "Places and organisations on the map respond to a tap again on the iPhone."
+        cs-CZ: "Místa a organizace na mapě na iPhonu zase reagují na klepnutí."
+        es-ES: "Los lugares y las organizaciones del mapa vuelven a responder al toque en el iPhone."
+        fr-FR: "Sur l’iPhone, les lieux et organisations de la carte réagissent à nouveau au toucher."
+        it-IT: "Su iPhone i luoghi e le organizzazioni sulla mappa reagiscono di nuovo al tocco."
+    - area: general
+      text:
+        de-DE: "Langes Drücken oder Rechtsklick bietet „Öffnen“ auch für Orte, Termine, Aufgaben, Dinge, Fakten, Fotos und Dateien."
+        en-GB: "Press and hold or a right click offers “Open” for places, events, tasks, things, facts, photos and files too."
+        cs-CZ: "Dlouhé podržení nebo pravé tlačítko nabízí „Otevřít“ i pro místa, události, úkoly, věci, fakta, fotky a soubory."
+        es-ES: "Mantener pulsado o el clic derecho ofrece “Abrir” también para lugares, eventos, tareas, cosas, hechos, fotos y archivos."
+        fr-FR: "L’appui long ou le clic droit propose « Ouvrir » aussi pour les lieux, événements, tâches, choses, faits, photos et fichiers."
+        it-IT: "Tenere premuto o il clic destro offre “Apri” anche per luoghi, eventi, attività, cose, fatti, foto e file."
+    - area: general
+      text:
+        de-DE: "Ist nur eins ausgewählt, lässt es sich auch aus dem Menü der Auswahl öffnen."
+        en-GB: "If only one thing is selected, it can be opened from the menu of the selection too."
+        cs-CZ: "Když je vybraná jen jedna věc, dá se otevřít i z nabídky výběru."
+        es-ES: "Si solo hay una cosa seleccionada, también se puede abrir desde el menú de la selección."
+        fr-FR: "Si un seul élément est sélectionné, on peut aussi l’ouvrir depuis le menu de la sélection."
+        it-IT: "Se è selezionata una sola cosa, si può aprire anche dal menu della selezione."
 
 - version: 2.44.2
   summary:

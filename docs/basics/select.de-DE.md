@@ -14,11 +14,11 @@ Auswählen lässt sich fast alles: Personen, Organisationen, Orte, Termine, Fakt
 | auf dem Hintergrund oder einem Objekt ziehen | ein Rechteck wählt alles darin aus |
 | Befehlstaste oder Strg und Klick | dieses eine kommt dazu oder fällt weg |
 | Befehlstaste oder Strg und A | alles in der Ansicht unter dem Zeiger, auch was erst beim Scrollen zu sehen ist |
-| Wahltaste (Alt) und Klick, oder Rechtsklick | das Menü, mit „Auswählen“ und „Bereiche“ |
-| Klick auf die blaue Anzahl unten | dasselbe Menü für alles Ausgewählte |
+| Wahltaste (Alt) und Klick, oder Rechtsklick | das Menü, mit „Öffnen“, „Auswählen“ und „Bereiche“ |
+| Klick auf die blaue Anzahl unten | dasselbe Menü für alles Ausgewählte, mit „Öffnen“, wenn es nur eins ist |
 | Escape, ein einfacher Klick oder der rote Knopf neben der Anzahl | hebt die Auswahl auf |
 
-Am Handy: lange drücken, dann „Auswählen“.
+Am Handy: Antippen öffnet, langes Drücken zeigt das Menü mit „Auswählen“.
 
 Auf der Karte wählen Befehlstaste oder Strg und ein Klick auf eine Gruppe alle darin aus. Ist nur jemand daraus ausgewählt, ist auch nur dieses Bild blau umrandet. Gehört es nicht zu den drei sichtbaren, bleibt die Gruppe ohne Rand.
 

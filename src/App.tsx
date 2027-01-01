@@ -51,7 +51,7 @@ import { personColor, personColorLight } from '@/model/colors'
 import type { Filter } from '@/model/filter'
 import { parseArea } from '@/model/area'
 import { countIds } from '@/model/ids'
-import { currentPhoto, idsIn, isDeleted, isShell, linksOf, liveThings, resolveWho, whoName } from '@/model/ops'
+import { currentPhoto, getThing, idsIn, isDeleted, isShell, kindOf, linksOf, liveThings, resolveWho, whoName } from '@/model/ops'
 import type { CategoryFor } from '@/model/places'
 import { prefetchPhotos } from '@/model/photos'
 import { nameOf } from '@/components/facts/marks'
@@ -88,7 +88,7 @@ import { AiOffer } from '@/components/Ai'
 import { aiAgain } from '@/model/ai'
 import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
-import { currentSelection, panesOf, selectionKey, sheetUnder, useSelection, useUi, SHEET_HALF, type SheetSnap } from '@/state/ui'
+import { currentSelection, panesOf, selectionKey, selectionOf, sheetUnder, useSelection, useUi, SHEET_HALF, type SheetSnap } from '@/state/ui'
 import { closeSheet, SheetHeader, StepsBar } from '@/components/SheetNav'
 import { edgeSwipe } from '@/components/edgeSwipe'
 import { TopLayer } from '@/lib/topLayer'
@@ -724,7 +724,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   const clickThing = (id: string, additive: boolean, where?: 'page') => {
     if (additive) return togglePick([id])
     endPickByMouse()
-    open({ kind: 'things', ids: [id] }, where)
+    open(selectionOf(kindOf(getThing(doc, id)), id), where)
   }
 
   // the way here after a reload: steps to people that were deleted meanwhile are left out
