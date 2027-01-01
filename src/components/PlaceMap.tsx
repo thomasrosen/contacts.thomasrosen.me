@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { useDark } from '@/hooks/useDark'
 import { shownEntry, onGeoChanged } from '@/model/geoCache'
 import { focusBox, isPoint, POINT_ZOOM } from '@/model/geoData'
-import { followTiles, maplibregl } from './mapEngine'
+import { followSize, followTiles, maplibregl } from './mapEngine'
 import { followDark, mapStyle, placeData } from './mapStyle'
 import { needleEl } from './signDraw'
 
@@ -17,6 +17,7 @@ export default function PlaceMap({ placeKey, mark = '', onMap }: { placeKey: str
     const e = shownEntry(placeKey)
     if (!e || !ref.current) return
     const map = new maplibregl.Map({
+      trackResize: false,
       container: ref.current,
       // flat: a globe this small would leave most of the picture empty
       style: mapStyle({ globe: false, focus: placeKey }),
@@ -46,13 +47,12 @@ export default function PlaceMap({ placeKey, mark = '', onMap }: { placeKey: str
     })
     const offDark = followDark(map, () => ({ focus: placeKey }))
     const offTiles = followTiles(map)
-    const ro = new ResizeObserver(() => map.resize())
-    ro.observe(ref.current)
+    const offSize = followSize(map)
     return () => {
       off()
       offDark()
       offTiles()
-      ro.disconnect()
+      offSize()
       onMap?.(null)
       map.remove()
     }

@@ -56,6 +56,8 @@ Wo ein Gerät war, trägt die App selbst als `adr` bei der eigenen Person ein (`
 
 Mit Netz eine richtige Karte: Vektorkacheln von OpenFreeMap (OpenStreetMap, ohne Schlüssel) in eigenen Farben (Vorbild: die Karte im Adventskalender), hell und dunkel, mit Hügeln (Höhen von Mapterhorn, `src/model/hills.ts`) und 3D-Gebäuden (Knopf „3D“ kippt sie); Satellit als Schalter (MapTiler, nur online). Weit herausgezoomt ein Globus aus Daten in der App (`src/model/world.json`, Natural Earth 1:50m), der auch ganz ohne Netz da ist. Aussehen: `src/components/mapStyle.ts`, gemeinsamer Einstieg für alle Karten: `src/components/mapEngine.ts`.
 
+Ändert sich die Größe, ist eine Zeichenfläche sofort leer. Deshalb hat jede Karte `trackResize: false` und nimmt `followSize` (`mapEngine.ts`): Sie wird noch im selben Bild neu gezeichnet, sonst flackert sie, während man das Fenster zieht. Solange das dauert, tragen die Bewegungen `goesOn` wie bei einer Geste.
+
 Kacheln bleiben auf dem Gerät (`src/model/tiles.ts`, IndexedDB `map-tiles`), verkleinert auf das, was gezeichnet wird (`tileSlim.ts`, etwa 40 % des Originals), Höhen ebenso:
 - höchstens 150 MB. Alle Zoomstufen (4 bis 14) um einen Ort sind zusammen etwa 1,2 MB, nahe Orte teilen sich das meiste
 - was bleibt, entscheidet eine Zahl je Kachel: wie viele Personen, Organisationen, Orte und Fotos darin sind und wie oft sie angesehen wurde (halbiert sich alle 45 Tage). Ist das Budget voll, geht die unwichtigste

@@ -362,3 +362,38 @@ test('Die kleine Karte eines Termins steht still, ein Tipp zeigt auf der großen
   await expect(page.locator('.world-map .maplibregl-marker').filter({ visible: true })).toHaveCount(0)
   await expect(page.getByText('Orte: Sommerfest').filter({ visible: true }).first()).toBeVisible()
 })
+
+test('Wird das Fenster größer oder kleiner, ist die Karte in keinem Bild leer', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Dort gibt es keine Fenster')
+  // a canvas is empty once its size changes: in each frame it has to be drawn after that
+  await page.addInitScript(() => {
+    const seen = { frames: 0, empty: 0 }, channel = new MessageChannel(), big = (c: unknown) => c instanceof HTMLCanvasElement && c.classList.contains('maplibregl-canvas')
+    let empty = false, resized = false
+    for (const side of ['width', 'height'] as const) {
+      const own = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, side)!
+      Object.defineProperty(HTMLCanvasElement.prototype, side, { ...own, set(this: HTMLCanvasElement, n: number) { own.set!.call(this, n); if (big(this)) empty = resized = true } })
+    }
+    const draw = WebGL2RenderingContext.prototype.drawElements
+    WebGL2RenderingContext.prototype.drawElements = function (...args) { draw.apply(this, args); if (big(this.canvas)) empty = false }
+    // comes after the frame it was sent in was drawn
+    channel.port1.onmessage = () => { if (resized) { seen.frames++; if (empty) seen.empty++ } resized = false }
+    const next = () => { channel.port2.postMessage(0); requestAnimationFrame(next) }
+    next()
+    Object.assign(window, { seen })
+  })
+  const { ids } = await people([{ name: 'Anna', spot: somewhere() }])
+  await openApp(page, ids[0], { view: 'map' })
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+  await page.waitForFunction(() => !!(window as unknown as { contacts?: unknown }).contacts)
+  await page.waitForTimeout(1500)
+  const seen = () => page.evaluate(() => (window as unknown as { seen: { frames: number; empty: number } }).seen), before = await seen()
+  for (let i = 1; i <= 20; i++) {
+    await page.setViewportSize({ width: 1280 - i * 10, height: 800 - i * 5 })
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))))
+  }
+  const after = await seen()
+  expect(after.frames - before.frames).toBeGreaterThan(10)
+  expect(after.empty - before.empty).toBe(0)
+  const box = await page.locator('.maplibregl-canvas').boundingBox()
+  expect([box?.width, box?.height]).toEqual([1080, 700])
+})
