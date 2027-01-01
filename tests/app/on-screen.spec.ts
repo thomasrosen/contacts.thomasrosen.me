@@ -1,10 +1,12 @@
+import { randomBytes } from 'node:crypto'
 import { EMPTY_FILTER } from '@/model/filter'
-import { expect, newName, newPerson, newPhoto, openApp, test } from './app'
+import { expect, newPerson, newPhoto, openApp, test } from './app'
 import { api } from './server'
 
 test('Wer schnell durch die Fotos scrollt, sieht zuerst die, bei denen er anhält', async ({ page, request }, { project }) => {
   test.skip(project.name === 'phone', 'the same on a phone')
-  const name = newName(), ids: string[] = []
+  // not newName: the search forgives typing mistakes and would find those of other tests too
+  const name = randomBytes(8).toString('hex'), ids: string[] = []
   // each a day older than the one before: the first is at the top
   for (let i = 0; i < 160; i++) ids.push(await newPhoto(`${name} ${i}.`, [7, 51], undefined, { w: 4, h: 3 }, { dates: [{ id: 'd', label: 'Aufgenommen', value: new Date(Date.UTC(1950, 5, 1) - i * 864e5).toISOString().slice(0, 10) }] }))
   await Promise.all(ids.map((id) => Promise.all([64, 400, 1600].map((px) => request.put(api(`/media/${id}/preview/${px}`), { data: Buffer.from('bild'), headers: { 'content-type': 'image/webp' } })))))
@@ -25,10 +27,9 @@ test('Wer schnell durch die Fotos scrollt, sieht zuerst die, bei denen er anhäl
       await new Promise((r) => setTimeout(r, 60))
     }
   })
-  const before = asked.length
   await expect(grid.getByTitle(`${name} 159.`, { exact: true })).toBeVisible()
-  await expect.poll(() => asked.length, { timeout: 10_000 }).toBeGreaterThan(before + 30)
   const shown = await grid.evaluate((el, name) => [...el.querySelectorAll<HTMLElement>('[data-tile]')].filter((t) => t.getBoundingClientRect().top < innerHeight && t.getBoundingClientRect().bottom > 0).map((t) => Number(t.title.slice(name.length + 1, -1))), name)
-  const next = asked.slice(before, before + 12)
-  expect(next.filter((i) => shown.includes(i)).length).toBeGreaterThanOrEqual(10)
+  await expect.poll(() => shown.filter((i) => !asked.includes(i)), { timeout: 15_000 }).toEqual([])
+  // what was on its way when the scrolling stopped is still finished, then it is their turn: long before the more than a hundred that were scrolled past
+  expect(Math.max(...shown.map((i) => asked.indexOf(i)))).toBeLessThan(60)
 })

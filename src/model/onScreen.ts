@@ -8,8 +8,8 @@
  */
 
 const SHOWN = '[data-shows],[data-media],[data-pick^="file:"]'
-/** so long the page is not looked at again */
-const KEEP = 200
+/** so long the page is not looked at again: short, as somebody scrolls meanwhile */
+const KEEP = 50
 
 /** How close each is: 3 open, 2 on screen, 1 on the page but scrolled out of sight or hidden, 0 not there. */
 export type Near = (id: string) => number
