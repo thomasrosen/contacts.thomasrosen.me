@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type * as Y from 'yjs'
 import { useApp } from '@/context'
 import { tr } from '@/i18n'
-import { lettersOf } from '@/lib/letterIndex'
+import { lettersOf, marksOf, type Mark } from '@/lib/letterIndex'
 import { docTitle } from '@/model/documents'
 import { startsAt } from '@/model/events'
 import { PARTS, type Part } from '@/model/everything'
@@ -29,7 +29,7 @@ import { usePileNames } from '../photo/Stacks'
 /** An entry with what a file needs besides: what is known of it, and the stack it lies on top of. */
 export type Tile = Entry & { m?: Shown; heap?: Heap<Tile>; /** one's own card, which also stands on top of all */ mine?: true }
 /** `title`: '' where nothing is grouped. */
-export type GridPart = { key: string; title: string; /** how many there are, each of a stack too */ n: number; folded: boolean; tiles: Tile[]; /** sorted by name: the letters to jump to, and the first tile of each */ letters?: { letter: string; at: number }[] }
+export type GridPart = { key: string; title: string; /** how many there are, each of a stack too */ n: number; folded: boolean; tiles: Tile[]; /** what it is sorted by, above the first tile of each: letters, months or kinds */ marks?: Mark[] }
 /** A recipe, a note or any other file. */
 export const isFile = (x: Entry) => x.part === 'recipe' || x.part === 'note' || x.part === 'file'
 /** What is chosen with it: of a stack everything on it. */
@@ -70,7 +70,16 @@ function nameOf(x: Entry): string {
   const m = mediaOf(x.id)
   return m ? docTitle(m) : ''
 }
-const KIND_ORDER: DocKind[] = ['image', 'video', 'pdf', 'table', 'text', 'audio', 'file']
+/** The kinds of files, in the order they stand in. */
+export const KINDS: { kind: DocKind; label: string }[] = [
+  { kind: 'image', label: tr('common.photos') },
+  { kind: 'video', label: tr('documents.videos') },
+  { kind: 'pdf', label: 'PDFs' },
+  { kind: 'table', label: tr('documents.tables') },
+  { kind: 'text', label: tr('documents.texts') },
+  { kind: 'audio', label: tr('common.audio') },
+  { kind: 'file', label: tr('documents.others') },
+]
 
 /** The labels in the order they stand in: first those somebody gave, then what the app sees on many pictures. Colours are none, as with the stacks. */
 const labelsInOrder = (doc: Y.Doc) => orgCategories(doc).filter((c) => !COLOR_LABELS.has(c.id)).sort((a, b) => Number(PLAIN_LABELS.has(a.id)) - Number(PLAIN_LABELS.has(b.id)) || collator.compare(a.label, b.label))
@@ -144,7 +153,7 @@ export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fi
   const shown = useMemo((): GridPart[] => {
     const rows = new Map(more?.rows.map(([id, name, created, updated]) => [id, { name: name.replace(/\.[a-z0-9]{1,5}$/i, '') || name, created, updated }]))
     const fileKeys = (m: Shown) => ('mime' in m ? { created: (m as Media).createdAt, updated: (m as Media).updatedAt } : rows.get(m.id))
-    const kindAt = (x: Tile) => PARTS.indexOf(x.part) + (x.m ? KIND_ORDER.indexOf(fileKind(x.m)) / 10 : 0)
+    const kindAt = (x: Tile) => PARTS.indexOf(x.part) + (x.m ? KINDS.findIndex((k) => k.kind === fileKind(x.m!)) / 10 : 0)
     const now = Date.now()
     const much = (e: Entry) => (isFile(e) ? ofFile(e.id) : relevance(doc, e.id, me))
     /** Only what is asked for: a name can take a moment to find. */
@@ -165,18 +174,30 @@ export function useGridParts({ whole, pile, stacked, trash, list, parts, out, fi
       }, 0) || undefined
       return { created: newest('created'), updated: newest('updated') }
     }
+    /** The labels between them; none where the heading says it already, or where their order is none of letters, months or kinds. */
+    const marked = (key: string, tiles: Tile[]): Mark[] | undefined => {
+      if (!order || order.by === 'relevant') return undefined
+      if (byName) return lettersOf(tiles.map((x) => keys(x)[order.by as 'name' | 'familyName'])).map(({ letter, at }) => ({ label: letter, at }))
+      if (order.by === 'kind') {
+        if (group === 'kind' && key !== 'file') return undefined
+        return marksOf(tiles.map((top) => top.heap?.list[0] ?? top).map((x) => (x.part === 'file' && x.m ? KINDS.find((k) => k.kind === fileKind(x.m!))!.label : PART_NAMES[x.part])))
+      }
+      if (group === 'date') return undefined
+      return marksOf(tiles.map((x) => monthTitle(order.by === 'date' ? monthOf(x.heap?.list[0] ?? x) : monthAt(keys(x)[order.by as 'updated' | 'created'])) || tr('common.no-date')))
+    }
     const shown = sections.map((s): GridPart => {
       const closed = !!s.title && folded.includes(s.key)
       if (closed) return { ...s, folded: closed, tiles: [] }
       const tiles = order ? inOrder(s.tiles, order, keys) : s.tiles
-      return { ...s, folded: closed, tiles, letters: byName ? lettersOf(tiles.map((x) => keys(x)[order!.by as 'name' | 'familyName'])) : undefined }
+      return { ...s, folded: closed, tiles, marks: marked(s.key, tiles) }
     })
     if (!mine || !shown.length) return shown
     const [first, ...rest] = shown, own: Tile = { ...mine, mine: true }
     // above the headings, if there are any
     if (first.title) return [{ key: 'mine', title: '', n: 1, folded: false, tiles: [own] }, ...shown]
     // by name it also stays where one looks for it
-    return [{ ...first, tiles: [own, ...(byName ? first.tiles : first.tiles.filter((x) => x.heap || x.id !== mine.id))], letters: first.letters?.map((l) => ({ ...l, at: l.at + 1 })) }, ...rest]
-  }, [sections, folded, order?.by, order?.desc, more, fileKind, ofFile, mine, byName ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
+    const tiles = byName ? first.tiles : first.tiles.filter((x) => x.heap || x.id !== mine.id)
+    return [{ ...first, tiles: [own, ...tiles], marks: (byName ? first.marks : marked(first.key, tiles))?.map((m) => ({ ...m, at: m.at + 1 })) }, ...rest]
+  }, [sections, folded, group, order?.by, order?.desc, more, fileKind, ofFile, mine, byName ? names : null]) // eslint-disable-line react-hooks/exhaustive-deps
   return { shown, names, /** the stacks, or what is known of older photos, are still to come */ wait: wait || (group === 'label' && !hasAll() && !more) }
 }

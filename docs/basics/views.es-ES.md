@@ -23,6 +23,7 @@ En el móvil todo se abre como [página](help:phone-pages) sobre la vista.
 - En “Visualización” eliges el tamaño de los mosaicos, en el móvil 4, 3, 2 o 1 por fila. El dispositivo lo recuerda
 - “Agrupar por” decide qué títulos tiene la Agenda: al principio ninguno, o tipo, fecha (por meses) o categoría. Lo que tiene varias categorías está en cada una. Los colores de las fotos no cuentan
 - “Ordenar por” ordena por relevancia, nombre, apellido, tipo, fecha, modificado o añadido, en ambos sentidos. Relevante es lo que más abres y cambias, luego lo más cercano a hoy. Por nombre, las letras de la derecha saltan allí
+- Al desplazarte, arriba a la izquierda flota dónde estás: la letra, el mes con el año o el tipo, según el orden, y el título si está agrupado. Por relevancia solo flota el título
 - La fecha es cuándo empieza un evento, vence una tarea o se hizo una foto, si no, cuándo se añadió
 - Un clic en un título pliega lo que hay debajo
 - Arriba del todo está tu propia tarjeta mientras no buscas nada
