@@ -181,10 +181,9 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'ProfileValue#ProfileValue': () => ({ label: 'Mastodon', value: 'mira_schaut_hoch', lang: '' }),
   'FormRows#FormRow': () => ({ label: 'Name', children: 'Mira Sommer' }),
   'facts/FactInput#FactInput': () => ({ placeholder: 'Fakt hinzufügen' }),
-  'facts/FactEditor#FactEditor': null,
+  'chat/ChatEditor#ChatEditor': null,
   'facts/FactsGroup#FactsSection': () => ({ on: ['mira'] }),
   'facts/FactSheet#FactSheet': (s) => ({ title: 'Mai 2026', ids: liveFacts(s.sync.doc).slice(0, 2).map((f) => f.id) }),
-  'facts/FactEdit#FactEdit': () => ({ focus: false }),
   'facts/LinkPicker#LinkPicker': () => ({ words: 'Mira', ids: ['mira'], likely: () => ['nora', 'sofia'], linked: true }),
 
   // ---- menus
@@ -356,6 +355,11 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'doc/TimerPill#TimerPill': () => ({ spot: { media: 'doc-recipe', place: 'step 3', key: 'example', label: 'Kochen', seconds: 1500 }, children: '25 Minuten' }),
   'doc/GuideView#GuideSource': () => ({ guide: guideOf(mediaOf('doc-recipe')!) }),
   'doc/TextView#TextView': () => ({ m: mediaOf('doc-text') }),
+  'doc/TextFoot#DocumentFoot': () => ({ m: mediaOf('doc-text') }),
+  'doc/TextFoot#TextAreas': null,
+  'doc/TextFoot#WrittenBy': () => ({ m: mediaOf('doc-text'), at: Date.UTC(2026, 4, 3, 10, 30), by: 'mira' }),
+  'doc/TextFoot#LinkedChip': () => ({ id: 'mira', onRemove: () => {} }),
+  'doc/TextFoot#FootRow': () => ({ title: 'Gehört zu', children: 'Mira Sommer' }),
 
   // ---- maps
   'PlaceMap#PlaceMap': (s) => ({ placeKey: targetOf('streetAddress', address(s))?.key }),

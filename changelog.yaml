@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.37.0
+  summary:
+    de-DE: "Fakten bearbeitest du jetzt im selben Editor wie Notizen und Dokumente. Das Bearbeiten direkt in der Liste gibt es nicht mehr."
+    en-GB: "You now edit facts in the same editor as notes and documents. Editing right in the list is gone."
+    cs-CZ: "Fakta teď upravuješ ve stejném editoru jako poznámky a dokumenty. Úpravy přímo v seznamu už nejsou."
+    es-ES: "Ahora editas los hechos en el mismo editor que las notas y los documentos. Ya no se editan directamente en la lista."
+    fr-FR: "Tu modifies maintenant les faits dans le même éditeur que les notes et les documents. On ne les modifie plus directement dans la liste."
+    it-IT: "Ora modifichi i fatti nello stesso editor delle note e dei documenti. Non si modificano più direttamente nell’elenco."
+  changes:
+    - area: facts
+      text:
+        de-DE: "Beim Schreiben erkennt die App im Dokument sofort Namen und Zeiten. Darunter fragt sie, wer gemeint ist, und schlägt vor, was noch fehlt."
+        en-GB: "While you write, the app recognises names and times in the document right away. Below it, it asks who is meant and suggests what is still missing."
+        cs-CZ: "Při psaní aplikace v dokumentu hned pozná jména a časy. Pod ním se ptá, kdo je myšlen, a navrhuje, co ještě chybí."
+        es-ES: "Mientras escribes, la app reconoce al momento nombres y fechas en el documento. Debajo pregunta a quién te refieres y propone lo que falta."
+        fr-FR: "Pendant que tu écris, l’app reconnaît aussitôt noms et dates dans le document. En dessous, elle demande de qui il s’agit et propose ce qui manque encore."
+        it-IT: "Mentre scrivi, l’app riconosce subito nomi e date nel documento. Sotto chiede di chi si parla e propone ciò che manca ancora."
+    - area: documents
+      text:
+        de-DE: "Unter Fakten, Notizen und Texten steht jetzt dasselbe: wozu sie gehören, wer sie wann geschrieben hat und in welchem Bereich sie liegen."
+        en-GB: "Facts, notes and texts now all have the same below them: what they belong to, who wrote them and when, and which area they are in."
+        cs-CZ: "Pod fakty, poznámkami i texty je teď totéž: k čemu patří, kdo a kdy je napsal a ve které oblasti jsou."
+        es-ES: "Debajo de hechos, notas y textos aparece ahora lo mismo: a qué pertenecen, quién los escribió y cuándo, y en qué área están."
+        fr-FR: "Sous les faits, les notes et les textes figure maintenant la même chose : à quoi ils appartiennent, qui les a écrits et quand, et dans quel espace ils sont."
+        it-IT: "Sotto fatti, note e testi c’è ora la stessa cosa: a cosa appartengono, chi li ha scritti e quando, e in quale area si trovano."
+    - area: documents
+      text:
+        de-DE: "Legst du beim Verknüpfen in einem Text jemanden neu an, ist der Text die Quelle davon."
+        en-GB: "If you add somebody new while linking words in a text, that text is their source."
+        cs-CZ: "Když při propojování v textu přidáš někoho nového, je ten text jeho zdrojem."
+        es-ES: "Si al vincular en un texto añades a alguien nuevo, ese texto es su fuente."
+        fr-FR: "Si tu ajoutes quelqu’un de nouveau en associant des mots d’un texte, ce texte en est la source."
+        it-IT: "Se collegando parole in un testo aggiungi qualcuno di nuovo, quel testo ne è la fonte."
+
 - version: 2.36.1
   summary:
     de-DE: "Die Hilfe öffnet sich jetzt auch, während du einen Text schreibst."

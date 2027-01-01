@@ -10,11 +10,11 @@ import { findIn } from '@/model/textFind'
 import { pickFiles } from '../doc/add'
 import { timeText } from '../doc/format'
 import { factTextClass, lookOf, touch, usePics, type MarkLink } from '../facts/marks'
-import type { EditorHandle } from '../facts/FactEditor'
 import { IconButton } from '../IconButton'
+import type { EditorHandle } from './ChatEditor'
 import { spokenText, startVoice, stopVoice, useVoice } from './voice'
 
-const FactEditor = lazy(() => import('../facts/FactEditor').then((m) => ({ default: m.FactEditor })))
+const ChatEditor = lazy(() => import('./ChatEditor').then((m) => ({ default: m.ChatEditor })))
 
 const addPictures = (files: File[]) => {
   const pictures = files.filter((f) => f.type.startsWith('image/') || /\.hei[cf]$/i.test(f.name)).map((file): Picked => ({ id: uid(), file, url: URL.createObjectURL(file) }))
@@ -101,7 +101,7 @@ function Words({ onEnter }: { onEnter: () => void }) {
   return (
     <div className="relative">
       {!text && <span className="pointer-events-none absolute text-muted-foreground">{tr('chat.placeholder')}</span>}
-      <FactEditor
+      <ChatEditor
         ref={editor}
         label={tr('common.message')}
         initial={first}
@@ -112,10 +112,7 @@ function Words({ onEnter }: { onEnter: () => void }) {
           shown.current = t
           setDraft({ text: t })
         }}
-        onSelect={() => {}}
-        onMark={() => {}}
         onEnter={onEnter}
-        onEscape={() => {}}
       />
     </div>
   )

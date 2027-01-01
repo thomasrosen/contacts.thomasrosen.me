@@ -28,6 +28,7 @@ En savoir plus : [textes](help:markdown), [tableaux](help:tables), [enregistrem
 - Les fichiers texte de plus de 1 Mo peuvent seulement être vus, pas modifiés
 - Un fichier à l’extension inconnue montre son texte s’il ne contient que du texte
 - Les personnes dont le nom complet figure dans un document lui sont associées toutes seules. Les autres sont sous « Mentionné dans le texte », à confirmer
+- Sous chaque texte figurent ce à quoi il appartient, qui l’a écrit et quand, et son [espace](help:areas)
 - Si un document en mentionne un autre, tu peux les [associer](help:mentions). Celui qui est mentionné affiche alors « Apparaît dans »
 - Plusieurs personnes peuvent modifier textes et tableaux CSV en même temps. Les versions antérieures restent
 - Un fichier peut être la [source](help:sources) d’une information

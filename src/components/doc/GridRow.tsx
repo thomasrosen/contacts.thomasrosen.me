@@ -74,7 +74,7 @@ const wordsLine = 'flex gap-3 rounded-lg pl-2 hover:bg-foreground/[0.06]'
 /** A fact in the list: the first lines of it with all that is linked in them. Looks like a note and a text (`WordsRow`). */
 export function FactLine({ fact }: { fact: Fact }) {
   return (
-    <div data-fact-line className={cn(wordsLine, '[--fact-l:0px] has-[[data-fact-edit]]:bg-foreground/[0.06]')}>
+    <div data-fact-line className={cn(wordsLine, '[--fact-l:0px]')}>
       <span className={cn('shrink-0', wordsPad)}><FactSign /></span>
       <div className="min-w-0 flex-1"><FactRow fact={fact} aside={<Columns top what={tr('common.fact')} when={dayText(fact.at)} />} /></div>
     </div>

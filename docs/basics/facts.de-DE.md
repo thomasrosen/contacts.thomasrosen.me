@@ -22,7 +22,7 @@ Orange gepunktete Wörter sind noch offen. Ein Tipp darauf sagt, wer oder was ge
 
 Ganz oben schreibst du einen Fakt auf. Darunter stehen alle mit ihren Verknüpfungen zum Antippen. Sind welche noch mit nichts verbunden, lassen sich dort nur diese zeigen. Sortieren und gruppieren geht wie in jeder [Ansicht](help:views).
 
-Ein Tipp auf einen Fakt öffnet ihn als Dokument. Langes Drücken, am Computer ein Rechtsklick oder die drei Punkte, zeigt das Menü mit „Bearbeiten“ und „Löschen“.
+Ein Tipp auf einen Fakt öffnet ihn als Dokument. Dort änderst du ihn wie jeden [Text](help:markdown): Namen und Zeiten erkennt die App beim Schreiben. Darunter stehen offene Fragen, Vorschläge und wozu er gehört. Wörter verknüpfst du, indem du sie markierst und „Verknüpfen“ wählst. Langes Drücken, am Computer ein Rechtsklick oder die drei Punkte, zeigt das Menü mit „Bearbeiten“ und „Löschen“.
 
 ## Dinge und Themen
 

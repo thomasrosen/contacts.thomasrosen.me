@@ -5,6 +5,7 @@ import { joinLocal } from '@/model/factLocal'
 import { joinReadings, openFacts, toRead } from '@/model/factAi'
 import { eventPeople } from '@/model/events'
 import { applyReading, askAboutOld, askFacts, createFact, dismissSuggestion, draftOf, factsOf, isOpen, linkWords, liveFacts, moveDraft, newDraft, saveFact, suggestionsOf, type Fact } from '@/model/facts'
+import { factSource, readWritten } from '@/model/factText'
 import { kinName } from '@/model/kinship'
 import { findDates, plainDate, typedDate } from '@/model/factDates'
 import { addLink, addProp, displayName, getThing, kindOf, linksBetween, liveThings, removeProp, propsOf, setProp, setVal } from '@/model/ops'
@@ -433,5 +434,20 @@ describe('Zahlen an Vorschlägen', () => {
     expect(told(doc, add(doc, 'Anna arbeitet bei Velohaus')).rows).toEqual(['1 Velohaus Neue Organisation • Arbeit von Anna Berg'])
     expect(told(doc, add(doc, 'Jonas ist Annas Bruder, sagt Anna'))).toEqual({ words: ['1 Annas', '1 Anna'], rows: ['1 Anna Berg Verbindung • Geschwister von Jonas Winter'] })
     expect(told(doc, add(doc, 'Anna mag Käse')).words).toEqual([])
+  })
+})
+
+describe('Im Dokument eines Fakts', () => {
+  it('wird beim Schreiben gelesen, und jedes Wort findet seine Stelle im Text wieder', async () => {
+    const doc = await newBook(), anna = person(doc, 'Anna Berg')
+    const f = add(doc, 'Anna Berg mag Oliven'), source = `${factSource(f)} und ihre Eltern auch`
+    const { text, reading, place } = readWritten(doc, f, source)
+    expect(text).toBe('Anna Berg mag Oliven und ihre Eltern auch')
+    const at = text.indexOf('Eltern'), spot = place({ from: at, to: at + 6 })!
+    expect(source.slice(spot.from, spot.to)).toBe('Eltern')
+    expect(place({ from: 0, to: 9 })).toMatchObject({ from: 0, mention: true })
+    expect(reading.mentions.find((m) => m.words === 'Anna Berg')!.id).toBe(anna)
+    // nothing of it is kept yet
+    expect(again(doc, f).text).toBe('Anna Berg mag Oliven')
   })
 })

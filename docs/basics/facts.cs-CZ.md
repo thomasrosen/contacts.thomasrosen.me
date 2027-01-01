@@ -24,7 +24,7 @@ Slova s oranžovými tečkami jsou ještě nejasná. Klepnutím řekneš, kdo ne
 
 Úplně nahoře fakt zapíšeš. Pod tím jsou všechna i s propojeními, na která se dá klepnout. Když některá ještě s ničím propojená nejsou, dají se ukázat jen ta. Řazení a seskupení funguje jako v každém [zobrazení](help:views).
 
-Klepnutí na fakt ho otevře jako dokument. Podržení, na počítači pravé tlačítko myši nebo tři tečky, ukáže nabídku, kde ho upravíš nebo smažeš.
+Klepnutí na fakt ho otevře jako dokument. Tam ho změníš jako každý [text](help:markdown): jména a časy aplikace pozná při psaní. Pod ním jsou otevřené otázky, návrhy a k čemu patří. Slova propojíš tak, že je označíš a zvolíš „Propojit“. Podržení, na počítači pravé tlačítko myši nebo tři tečky, ukáže nabídku, kde ho upravíš nebo smažeš.
 
 ## Věci a témata
 

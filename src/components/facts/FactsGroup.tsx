@@ -15,7 +15,6 @@ import { Group, useReadOnly } from '../Grouped'
 import { useListFind } from '../ListFind'
 import { FactSortButton } from '../SortButton'
 import { FactInput } from './FactInput'
-import { useFactEdit } from './FactEdit'
 import { FactRow, useNewFact } from './parts'
 import { HelpButton } from '../Help'
 
@@ -27,7 +26,7 @@ const SEARCHED: string[] = [KIND.person, KIND.org, KIND.place, KIND.event, KIND.
 /** Writing a fact down on the page of somebody or something, and those that matter most now; the others are in the list of all. */
 export function FactsSection({ on }: { /** its id; two of them: what is about both */ on: string[] }) {
   const { doc, user } = useApp(), read = useReadOnly()
-  const { add, fresh, onTop } = useNewFact(), edited = useFactEdit((s) => s.id), sort = useUi((u) => u.factOrder)
+  const { add, fresh, onTop } = useNewFact(), sort = useUi((u) => u.factOrder)
   const version = useDocVersion(doc, { throttleMs: 150 }), usage = useUsageLoaded()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const facts = useMemo(() => sortedFactsOf(doc, on, sort, user), [doc, on.join(), sort, user, version, usage])
@@ -35,7 +34,7 @@ export function FactsSection({ on }: { /** its id; two of them: what is about bo
   const about = (f: Fact) => ({ text: f.text, facets: [{ of: 'state', ...(isOpen(f) ? { key: 'open', label: tr('facts.open') } : { key: 'linked', label: tr('facts.linked') }) }, ...[...new Set(idsIn(f))].filter((id) => !on.includes(id) && NAMED.includes(kindOf(getThing(doc, id)))).map((id) => aboutName(doc, id))] })
   const find = useListFind(onTop(facts), about, 2)
   const first = all || find.finding ? Infinity : FIRST + fresh.length
-  const shown = find.shown.filter((f, i) => i < first || f.id === edited || suggestionsOf(doc, f).length > 0)
+  const shown = find.shown.filter((f, i) => i < first || suggestionsOf(doc, f).length > 0)
   return (
     <>
       <div className="mx-6 mb-1 flex items-center justify-between gap-3">

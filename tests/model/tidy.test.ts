@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, test } from 'vitest'
-import { factSource } from '@/model/factText'
+import { factSource, writeSource } from '@/model/factText'
 import { createFact, draftOf, factsOf, liveFacts, saveFact, type Fact } from '@/model/facts'
 import { moveAll } from '@/model/areas/all'
 import { createArea } from '@/model/areas/list'
@@ -299,6 +299,22 @@ describe('Fakten sind Dokumente', () => {
     await write(id, '')
     match()
     expect(only(f.text)).toBeTruthy()
+  })
+
+  test('was die Ansicht beim Schreiben schon übernommen hat, ändert der Server nicht noch einmal', async () => {
+    const { doc, anna, ben, match, only } = await setup()
+    const id = createFact(doc, anna, { text: 'Ben Falk spielt Schach' }), was = factSource(only('Ben Falk spielt Schach'))
+    match()
+    const now = `${was} mit @{${anna}|seiner Schwester}`
+    expect(writeSource(doc, anna, only('Ben Falk spielt Schach'), was, now, [])).toBe(true)
+    const f = only('Ben Falk spielt Schach mit seiner Schwester'), book = JSON.stringify(doc.toJSON())
+    expect(f.links.map((l) => [l.words, l.ids.join()])).toEqual(expect.arrayContaining([['Ben Falk', ben], ['seiner Schwester', anna]]))
+    // a second time there is nothing to do
+    expect(writeSource(doc, anna, f, was, now, [])).toBe(true)
+    await write(id, now)
+    match()
+    expect(JSON.stringify(doc.toJSON())).toBe(book)
+    expect(said(id)).toBe(now)
   })
 
   test('was im Fakt geändert wird, steht im Dokument; Zeichen von Notizen bleiben an ihren Wörtern', async () => {

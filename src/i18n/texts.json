@@ -11661,14 +11661,6 @@
       "fr-FR": "De qui ou de quoi s’agit-il ?",
       "it-IT": "Di chi o di che cosa si tratta?"
     },
-    "factEdit.also-linked": {
-      "de-DE": "Auch verknüpft mit",
-      "en-GB": "Also Linked With",
-      "cs-CZ": "Propojeno také s",
-      "es-ES": "También vinculado con",
-      "fr-FR": "Aussi associé à",
-      "it-IT": "Collegato anche a"
-    },
     "factEdit.what-is": {
       "de-DE": "Was ist",
       "en-GB": "What is",
@@ -11740,14 +11732,6 @@
       "es-ES": "Qué hechos",
       "fr-FR": "Quels faits",
       "it-IT": "Quali fatti"
-    },
-    "factParts.as-document": {
-      "de-DE": "Als Dokument öffnen",
-      "en-GB": "Open as document",
-      "cs-CZ": "Otevřít jako dokument",
-      "es-ES": "Abrir como documento",
-      "fr-FR": "Ouvrir comme document",
-      "it-IT": "Apri come documento"
     },
     "factParts.reading": {
       "de-DE": "Wird gelesen …",

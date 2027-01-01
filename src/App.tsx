@@ -41,7 +41,6 @@ import { searchUpdate, useAppUpdate } from '@/model/appUpdate'
 import { Ctx, useApp, type AppCtx, type MainView, type Selection, type View } from '@/context'
 import { Timers } from '@/components/doc/Timers'
 import { BottomBar, PickedBar, PersonMenus } from '@/components/PersonActions'
-import { FactWindow } from '@/components/facts/FactMenu'
 import { Picking } from '@/components/Picking'
 import { contactsIn, livePicks, toggled } from '@/model/picks'
 import { useAroundMe } from '@/hooks/useAroundMe'
@@ -848,7 +847,6 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
             {editing && !compact && openPhoto && card}
             <PickedBar />
             <PersonMenus />
-            <FactWindow />
             <Picking />
             <AddDialogs />
             <PhotoViewer />

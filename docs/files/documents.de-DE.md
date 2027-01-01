@@ -28,6 +28,7 @@ Mehr dazu: [Texte](help:markdown), [Tabellen](help:tables), [Aufnahmen](help:rec
 - Textdateien über 1 MB lassen sich nur ansehen, nicht ändern
 - Eine Datei mit unbekannter Endung zeigt ihren Text, wenn nur Text darin steht
 - Personen, deren ganzer Name in einem Dokument steht, werden von selbst damit verknüpft. Anderes steht unter „Im Text genannt“ zum Bestätigen
+- Unter jedem Text steht, wozu er gehört, wer ihn wann geschrieben hat und in welchem [Bereich](help:areas) er liegt
 - Nennt ein Dokument ein anderes, lassen sie sich [verknüpfen](help:mentions). Beim genannten steht dann „Kommt vor in“
 - Texte und CSV-Tabellen können mehrere zugleich bearbeiten. Frühere Fassungen bleiben
 - Eine Datei kann die [Quelle](help:sources) einer Angabe sein

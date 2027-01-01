@@ -47,8 +47,6 @@ import { addDocuments, newGuide, pickDocuments, unhide } from './add'
 import { DuplicatesRow } from '../Duplicates'
 import { PresenceDots } from '../PresenceDots'
 import { docFacts } from './DocThumb'
-import { useFactEdit } from '../facts/FactEdit'
-import { FactSheet } from '../facts/FactSheet'
 import { openFact } from '../facts/open'
 import { FactStart } from '../facts/FactStart'
 import { useFactsAsked } from '../facts/asked'
@@ -127,7 +125,7 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
   const trash = view === 'trash'
   // everything else there is, also on a stack (`wide`): not in a stack of files
   const whole = !pile, wide = whole || !!scopeOf(pile).all
-  const { select, clickThing, selection } = useApp(), [fact, setFact] = useState('')
+  const { select, clickThing, selection } = useApp()
   const { all, list, counts, fileKind, inside, loading } = useFiles({ pile, whole: wide, kinds: look.kinds })
   // a picture or words that are looked for have an order of their own, or few results
   const stacked = useStacked(at)[0] && !trash && !pictureIn(filter), everything = useParts(wide)
@@ -139,7 +137,7 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
   const doubles = useDuplicateCount(!!mine)
   const asList = look.as === 'list', hasStart = at === 'facts' && whole && !trash
   // what was just added can be seen, whatever the view is narrowed down to; until that is changed
-  const factShow = useUi((u) => u.factShow), edited = useFactEdit((s) => s.id), here = JSON.stringify([filter, factShow]), { add } = useNewFact(), [sent, setSent] = useState<{ id: string; here: string }[]>([])
+  const factShow = useUi((u) => u.factShow), here = JSON.stringify([filter, factShow]), { add } = useNewFact(), [sent, setSent] = useState<{ id: string; here: string }[]>([])
   const fresh = useMemo(() => {
     const known = parts.get('fact') ?? [], all = new Map(hasStart && sent.length ? liveFacts(doc).map((f) => [f.id, f]) : [])
     return sent.flatMap((s): Entry | Entry[] => known.find((x) => x.id === s.id) ?? (s.here === here && all.has(s.id) ? { part: 'fact', id: s.id, fact: all.get(s.id)! } : []))
@@ -214,7 +212,7 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
     setGrown((n) => n + 1)
   }
   // what is being written does not go away while one looks around
-  const kept = useMemo(() => lines.flatMap((line, i) => ('start' in line || (asList && edited && factOf(line)?.id === edited) ? [i] : [])), [lines, asList, edited])
+  const kept = useMemo(() => lines.flatMap((line, i) => ('start' in line ? [i] : [])), [lines])
   // there can be tens of thousands: only the rows to be seen are there
   const rows = useVirtualizer({ count: width ? lines.length : 0, getScrollElement: () => box.current, estimateSize: (i) => heightOf(lines[i]), overscan: asList ? 8 : 3, rangeExtractor: (range) => [...new Set([...kept, ...defaultRangeExtractor(range)])].sort((a, b) => a - b) })
   const { starts, lanes } = useMemo(() => {
@@ -359,10 +357,7 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
                         open={openFacts}
                         people={answered}
                         onAdd={(draft) => {
-                          const id = add(draft)
-                          setSent([{ id, here }, ...sent])
-                          // a tile has no room to say who is meant
-                          if (!asList && useFactEdit.getState().id === id) setFact(id)
+                          setSent([{ id: add(draft), here }, ...sent])
                         }}
                       />
                     )}
@@ -441,7 +436,6 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
       </div>
       {jumps && <LetterIndex className="absolute top-[calc(var(--toolbar-top)+var(--ctl)+0.5rem)] right-[calc(var(--pane-r)+var(--safe-r))] bottom-[calc(var(--edge-b)+4.5rem)] z-20" letters={letters.map((m) => m.letter)} active={letters.indexOf(current!)} onPick={jump} onHeld={setHeld} />}
       <DropFrame label={over ? tr('common.drop-here') : ''} icon={<FilesIcon />} className="z-30" />
-      {fact && <FactSheet title={tr('common.fact')} ids={[fact]} onClose={() => setFact('')} />}
     </div>
   )
 }

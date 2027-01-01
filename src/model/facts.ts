@@ -61,7 +61,9 @@ function whenOf(text: string, at: number) {
   return whens.get(key)
 }
 
-const tagsOf = (t: YThing): Tag[] => propsOf(t, 'tag').map(([, p]) => ({ kind: propValue(p), words: String(p.get('label') ?? ''), at: Number(p.get('pos')), ...(p.get('means') ? { value: String(p.get('means')) } : {}) }))
+/** Two devices may have read the same. */
+const once = <T>(list: T[]): T[] => [...new Map(list.map((x) => [JSON.stringify(x), x])).values()]
+const tagsOf = (t: YThing): Tag[] => once(propsOf(t, 'tag').map(([, p]) => ({ kind: propValue(p), words: String(p.get('label') ?? ''), at: Number(p.get('pos')), ...(p.get('means') ? { value: String(p.get('means')) } : {}) })))
 /** Words the rules do not know as a time, but the AI does. */
 function whenTagged(t: YThing, tags: Tag[]): When | undefined {
   const tag = tags.find((x) => x.kind === 'date'), start = dateVal(t, 'start'), end = dateVal(t, 'end')
@@ -134,7 +136,7 @@ function factOf(doc: Y.Doc, id: string, t: YThing): Fact {
     at,
     ...(changedAt > at + 1000 ? { changed: { at: changedAt, by: resolveWho(doc, words!.get('updatedBy')) } } : {}),
     read: val(t, 'read'),
-    relations: propsOf(t, 'relation').map(([, p]) => ({ a: endFrom(p.get('a')), kind: propValue(p) as RelationKind, b: endFrom(p.get('b')) })),
+    relations: once(propsOf(t, 'relation').map(([, p]) => ({ a: endFrom(p.get('a')), kind: propValue(p) as RelationKind, b: endFrom(p.get('b')) }))),
     tags,
     dismissed,
     dates: [...new Set(mentions.map((m) => m.id))].flatMap((x) => factDate(doc, x) ?? []),
@@ -236,8 +238,6 @@ export type Draft = {
   skip: { from: number; to: number }[]
   /** what the fact as a whole is connected with (the page it is written on) */
   on: string[]
-  /** things that were added while writing it: it is where they come from */
-  made?: string[]
 }
 export const newDraft = (text = '', on: string[] = []): Draft => ({ text, fixed: [], skip: [], on })
 
@@ -302,14 +302,14 @@ export function linkWords(d: Draft, span: { from: number; to: number }, ids: str
   return ids.length ? { ...d, fixed: [...fixed, { from, to, ids, ...more }], skip } : { ...d, fixed, skip: [...skip, { from, to }] }
 }
 
-/** The fact is where these things come from: what is known about them, and small ones (an event, a place) as a whole. */
-function sourceFor(doc: Y.Doc, user: string, fact: string, things: string[] = []) {
+/** A fact or another text is where these things come from: what is known about them, and small ones (an event, a place) as a whole. */
+export function sourceFor(doc: Y.Doc, user: string, from: { fact: string } | { media: string }, things: string[]) {
   for (const id of things) {
     const t = getThing(doc, id)
     if (!t || kindOf(t) === KIND.topic) continue
     // people and organisations are where their fields are from
-    if (kindOf(t) !== KIND.person && kindOf(t) !== KIND.org) addSource(doc, user, t, { fact })
-    for (const key of SOURCED) for (const [, p] of propsOf(t, key)) addSource(doc, user, p, { fact })
+    if (kindOf(t) !== KIND.person && kindOf(t) !== KIND.org) addSource(doc, user, t, from)
+    for (const key of SOURCED) for (const [, p] of propsOf(t, key)) addSource(doc, user, p, from)
   }
 }
 const SOURCED = ['givenName', 'familyName', 'name', 'title', 'adr', 'date']
@@ -325,7 +325,6 @@ export function createFact(doc: Y.Doc, user: string, { text = '', about = [], dr
   doc.transact(() => {
     id = nextTo(doc, near, () => createThing(doc, user, KIND.fact, [{ key: 'text', value: d.text }]))
     applyReading(doc, user, id, read, 'rules')
-    sourceFor(doc, user, id, d.made)
   })
   return id
 }
@@ -344,12 +343,12 @@ export function trimmed(d: Draft): Draft {
   return out
 }
 
-/** Saves a fact somebody looked at: what was only likely is so now, what is still open stays open. */
-export function saveFact(doc: Y.Doc, user: string, f: Fact, draft: Draft) {
+/** Saves a fact somebody looked at: what was only likely is so now (`sure`), what is still open stays open. */
+export function saveFact(doc: Y.Doc, user: string, f: Fact, draft: Draft, sure = true) {
   const d = trimmed(draft)
   if (!d.text) return
   const r = readDraft(doc, f.by, d, f)
-  const mentions = r.mentions.map(({ guess: _, ...m }) => m)
+  const mentions = sure ? r.mentions.map(({ guess: _, ...m }) => m) : r.mentions
   doc.transact(() => {
     if (d.text !== f.text) {
       setVal(doc, user, f.t, 'text', d.text)
@@ -364,7 +363,6 @@ export function saveFact(doc: Y.Doc, user: string, f: Fact, draft: Draft) {
       const start = f.dated ? dateVal(f.t, 'start') : f.start, end = f.dated ? dateVal(f.t, 'end') : f.end
       applyReading(doc, user, f.id, { stance: f.stance, about, start, end, relations: f.relations, tags: f.tags, mentions: mentions.map((m) => ({ ...m, stance: old(m) ? old(m)!.stance : m.stance })) }, (f.read || 'rules') as 'rules' | 'ai' | 'local' | 'hand')
     }
-    sourceFor(doc, user, f.id, d.made)
     setVal(doc, user, f.t, 'checked', '1')
   })
 }
@@ -570,7 +568,7 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
                 ? placeIdOf('locality', { locality: name })
                 : createPlace(doc, user, { name })
               : createThing(doc, user, KIND[kind], kind === 'org' ? [{ key: 'name', value: name }] : [{ key: 'givenName', value: given }, ...(family.length ? [{ key: 'familyName', value: family.join(' ') }] : [])])
-          sourceFor(doc, user, f.id, [id])
+          sourceFor(doc, user, { fact: f.id }, [id])
           link(user, id)
           for (const r of with_) open = connect(doc, user, f.id, r.a.id || id, r.kind, r.b.id || id, livingAt(r.b)) ?? open
         })
@@ -677,7 +675,7 @@ export function suggestionsOf(doc: Y.Doc, f: Fact): Suggestion[] {
           const id = createEvent(doc, user, undefined, at), e = getThing(doc, id)!
           setVal(doc, user, e, 'title', title)
           for (const g of guests) addToEvent(doc, user, e, 'guest', g)
-          sourceFor(doc, user, f.id, [id])
+          sourceFor(doc, user, { fact: f.id }, [id])
           addMention(doc, user, f.t, { words: '' }, id)
         }),
     })

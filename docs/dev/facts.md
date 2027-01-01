@@ -18,15 +18,18 @@ Ein Fakt ist ein Ding der Art `fact` (`src/model/facts.ts`, Oberfläche in `src/
 ## Vorschläge und Offenes
 
 - Was noch nicht im Adressbuch steht, schlägt die App unter dem Fakt vor (`suggestionsOf` in `facts.ts`): neue Personen, Organisationen und Orte gleich mit ihrer Verbindung, Adressen, Geburtstage, Telefonnummern und Termine. Angelegt wird erst bei „Ja“, und der Fakt ist dann die Quelle davon (`fact` in `src/model/sources.ts`)
-- Ist nach dem Abschicken etwas offen, geht der Fakt gleich zum Bearbeiten auf (`FactEdit.tsx`, `FactEditor.tsx` mit CodeMirror und denselben Stilen wie die Anzeige, `marks.ts`). Offenes ist gelb, die orangen Zahlen (`src/model/factNumbers.ts`) sagen, welche Wörter gemeint sind
+- Ist nach dem Abschicken etwas offen, geht der Fakt gleich als Dokument auf. Offene Wörter sind orange gepunktet, die orangen Zahlen (`src/model/factNumbers.ts`) sagen, welche Wörter ein Vorschlag meint
 - Das Feld oben fügt nur hinzu und speichert sofort, auch wenn der Satz mit „?“ endet. Fragen beantwortet die Suche
-- Geändert wird ein Fakt dort, wo sein Satz steht. Steht er nirgends ganz da (Kacheln, Graph), öffnet „Bearbeiten“ im Menü ein kleines Fenster (`FactWindow` in `FactMenu.tsx`)
+- Geändert wird ein Fakt nur als Dokument, siehe unten. Ein Editor in der Zeile oder in einem eigenen Fenster kommt nicht zurück
 
 ## Fakt und Dokument
 
 Jeder Fakt ist auch ein Dokument (`props.fact`, dieselbe ID) mit demselben Format wie alle Texte (`src/model/factText.ts`): `@{ID|Annas Eltern} mögen Oliven`. So gibt es für Fakten Fassungen und Notizen, und wer genannt ist, steht mit allen anderen Erwähnungen in einer Tabelle.
 
 - Was aus dem Satz gelesen wurde (Beziehungen, Zeiten, Offenes), bleibt im Adressbuch, damit alles offline geht
+- Geschrieben wird er im selben Editor wie jeder Text (`FactDocument.tsx` um `doc/TextEditor.tsx`). `readWritten` liest bei jedem Buchstaben mit, ohne etwas zu speichern; was gelesen wurde, steht als `marks` im Text. Wer ausdrücklich gemeint ist, wird zu `@{ID|Wörter}`, „niemand“ steht nur am Fakt
+- Die Ansicht überträgt den Text selbst in den Fakt (`writeSource`): anderthalb Sekunden nach dem letzten Buchstaben, beim Verknüpfen und beim Schließen. So geht es auch offline. Der Server findet dann beides gleich vor und ändert nichts
+- Unter Fakten, Notizen und Dokumenten steht dasselbe (`doc/TextFoot.tsx`): wozu es gehört, wer es wann geschrieben hat, in welchem Bereich es liegt. Nur Fakten haben darüber Fragen und Vorschläge
 - Der Server gleicht beide ab (`src/server/facts.ts`), wie bei Notizen: in beide Richtungen, auch beim Löschen. Das Dokument gewinnt, wenn sich beide geändert haben
 - Unter „Dateien“ stehen Fakten nicht
 - Fakten gehen auch an Fotos, Videos und Dokumenten (ihre ID steht als `media:…` im Fakt), an Verbindungen (Fakten, die beide nennen) und an Kategorien

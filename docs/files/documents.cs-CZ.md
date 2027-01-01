@@ -28,6 +28,7 @@ Více k tématu: [texty](help:markdown), [tabulky](help:tables), [nahrávky](hel
 - Textové soubory nad 1 MB se dají jen prohlížet, ne měnit
 - Soubor s neznámou příponou ukáže svůj text, je-li v něm jen text
 - Osoby, jejichž celé jméno je v dokumentu, se s ním propojí samy. Ostatní jsou v „Zmíněno v textu“ k potvrzení
+- Pod každým textem je, k čemu patří, kdo a kdy ho napsal a ve které [oblasti](help:areas) je
 - Zmiňuje-li dokument jiný, můžeš je [propojit](help:mentions). U zmíněného pak stojí „Vyskytuje se v“
 - Texty a tabulky CSV může upravovat víc lidí současně. Starší verze zůstávají
 - Soubor může být [zdrojem](help:sources) údaje

@@ -7,3 +7,6 @@ export const toggleSigns = () => useWriting.setState((s) => ({ signs: !s.signs }
 
 /** The recipe or instructions that are shown as Markdown, to look at and write in like any other text. */
 export const useAsMarkdown = create<{ id: string }>(() => ({ id: '' }))
+
+/** The text that is opened to write in it at once, not only to read it. */
+export const useToWrite = create<{ id: string }>(() => ({ id: '' }))

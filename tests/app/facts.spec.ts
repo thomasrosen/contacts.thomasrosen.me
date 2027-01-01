@@ -1,7 +1,6 @@
-import { KIND } from '@/model/schema'
 import { createFact } from '@/model/facts'
 import { EMPTY_FILTER } from '@/model/filter'
-import { addProp, createThing, getThing } from '@/model/ops'
+import { addProp, getThing } from '@/model/ops'
 import type { Locator, Page } from '@playwright/test'
 import { expect, newName, newPerson, openApp, reopenApp, test } from './app'
 import { device } from './server'
@@ -26,6 +25,22 @@ async function openMenu(page: Page, row: Locator, isMobile: boolean) {
   await hold(page, time.locator('xpath=..'), 0.9)
 }
 
+/** Marks words in an open text, as with the mouse or a finger. */
+const markWords = (text: Locator, words: string) =>
+  text.evaluate((el, words) => {
+    el.focus()
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const at = n.nodeValue!.indexOf(words)
+      if (at >= 0) return getSelection()!.setBaseAndExtent(n, at, n, at + words.length)
+    }
+    throw new Error(`${words} is not there`)
+  }, words)
+// with words marked, the bar at the bottom links them; the button below the text links all of it
+/** The document that is open, its text and what stands below. */
+const opened = (page: Page) => ({ sheet: page.locator('[data-document]'), text: page.locator('[data-document] .cm-content') })
+const back = (page: Page) => page.getByRole('button', { name: /^Zurück zu/ }).click()
+
 test('Beim Fakt sagen, wer gemeint ist, und Wörter markieren und verknüpfen', async ({ page }) => {
   const me = await newPerson('Mira'), jonas = await newPerson('Jonas'), vera = await newPerson('Vera')
   await openApp(page, me.id, { view: 'facts' })
@@ -35,9 +50,9 @@ test('Beim Fakt sagen, wer gemeint ist, und Wörter markieren und verknüpfen', 
   await page.getByRole('button', { name: 'Speichern' }).click()
 
   // nobody knows who is meant: it opens by itself
-  const edit = page.locator('[data-fact-edit]')
-  await expect(edit.getByText('Wer sind „Eltern“?')).toBeVisible()
-  const ask = edit.locator('div').filter({ hasText: /^Wer sind „Eltern“\?/ }).last()
+  const { sheet, text } = opened(page)
+  await expect(sheet.getByText('Wer sind „Eltern“?')).toBeVisible()
+  const ask = sheet.locator('div').filter({ hasText: /^Wer sind „Eltern“\?/ }).last()
   await ask.getByRole('button', { name: 'Suchen' }).click()
   const picker = page.locator('[data-slot=popover-content]')
   for (const who of [jonas, vera]) {
@@ -45,52 +60,18 @@ test('Beim Fakt sagen, wer gemeint ist, und Wörter markieren und verknüpfen', 
     await picker.getByRole('button', { name: who.name }).first().click()
   }
   await page.keyboard.press('Escape')
-  await expect(ask.getByRole('button', { pressed: true })).toContainText([jonas.name, vera.name])
+  await expect(ask.getByRole('button', { name: jonas.name, pressed: true })).toBeVisible()
+  await expect(ask.getByRole('button', { name: vera.name, pressed: true })).toBeVisible()
 
-  // words are marked with the mouse or the finger, then the search opens
-  await edit.getByRole('textbox', { name: 'Fakt' }).evaluate((el) => {
-    el.focus()
-    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-      const at = n.nodeValue!.indexOf('essen')
-      if (at >= 0) getSelection()!.setBaseAndExtent(n, at, n, at + 5)
-    }
-  })
-  await expect(picker.getByPlaceholder('„essen“ verknüpfen')).toBeVisible()
+  // words are marked with the mouse or the finger and linked like in every document
+  await markWords(text, 'essen')
+  await page.getByRole('button', { name: 'Verknüpfen', exact: true }).last().click()
   await picker.getByRole('button', { name: 'Ding' }).click()
-  await edit.getByRole('button', { name: 'Fertig' }).click()
+  await back(page)
 
-  await expect(edit).toHaveCount(0)
   const row = page.locator('p', { hasText: mark })
   await expect(row.getByRole('button', { name: 'Eltern' })).toHaveAttribute('title', `${jonas.name}, ${vera.name}`)
   await expect(row.getByRole('button', { name: 'essen' })).toHaveAttribute('title', 'essen')
-})
-
-test('Beim Bearbeiten bleibt der Satz an derselben Stelle', async ({ page, isMobile }) => {
-  const me = await newPerson('Mira'), jonas = await newPerson('Jonas')
-  const d = await device(), mark = newName()
-  createThing(d.doc, me.id, KIND.org, [{ key: 'name', value: `Radwerkstatt ${mark}` }])
-  createFact(d.doc, me.id, { text: `${jonas.name} arbeitet seit 2021 in der Radwerkstatt ${mark} und repariert dort alte Fahrräder und Lampen` })
-  await d.close()
-  // only this one: further down it would be scrolled up, so that the buttons below it can be seen
-  await openApp(page, me.id, { view: 'facts', ui: { filter: { ...EMPTY_FILTER, tokens: [{ k: 'text', id: mark }] } } })
-  const row = page.locator('p', { hasText: mark }).first()
-  const lines = (el: HTMLElement | SVGElement) => {
-    const range = document.createRange()
-    range.selectNodeContents(el)
-    // from its own top: with many people in the book more is asked below it, and all of it is scrolled into sight
-    const { top } = el.getBoundingClientRect()
-    return [...range.getClientRects()].filter((r) => r.width > 1).map((r) => [Math.round(r.left), Math.round(r.top - top), Math.round(r.right)].join())
-  }
-  await expect(row).toBeVisible()
-  const before = [...new Set(await row.evaluate(lines))]
-  const height = await row.evaluate((el) => el.getBoundingClientRect().height)
-  await openMenu(page, page.locator('[data-fact]', { has: row }), isMobile)
-  await page.getByRole('menuitem', { name: 'Bearbeiten' }).click()
-  const line = page.locator('[data-fact-edit] .cm-line')
-  await expect(line.locator('[data-at]').first()).toBeVisible()
-  expect([...new Set(await line.evaluate(lines))]).toEqual(before)
-  expect(await line.evaluate((el) => el.getBoundingClientRect().height)).toBe(height)
 })
 
 test('Auf einer Seite stehen die wichtigsten Fakten, die Liste zeigt alle in derselben Reihenfolge', async ({ page, isMobile }) => {
@@ -149,51 +130,51 @@ test('Ein Satz mit Fragezeichen wird gespeichert, und ein Wort lässt sich mit d
   await openApp(page, me.id, { view: 'facts', ui: { factShow: 'linked' } })
   await page.getByRole('textbox', { name: 'Neuer Fakt, @ für Namen' }).fill(`Danach ist ${jonas.name} mit ${mark} in die Gartenstraße 53? umgezogen?`)
   await page.getByRole('button', { name: 'Speichern' }).click()
-  const row = page.locator('[data-fact], [data-fact-edit]').filter({ hasText: mark }).first()
-  await expect(row).toBeVisible()
-  if (!(await page.locator('[data-fact-edit]').count())) {
+  const { sheet, text } = opened(page), row = page.locator('[data-fact]').filter({ hasText: mark }).first()
+  await expect(row.or(text).first()).toBeVisible()
+  if (!(await sheet.count())) {
     await openMenu(page, row, isMobile)
     await page.getByRole('menuitem', { name: 'Bearbeiten' }).click()
   }
-  const edit = page.locator('[data-fact-edit]'), picker = page.locator('[data-slot=popover-content]')
-  await edit.getByRole('textbox', { name: 'Fakt' }).evaluate((el) => {
-    el.focus()
-    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.nodeValue!.includes('Danach')) getSelection()!.setBaseAndExtent(n, 0, n, 6)
-  })
+  const picker = page.locator('[data-slot=popover-content]')
+  await expect(text).toContainText('Danach')
+  await markWords(text, 'Danach')
+  await page.getByRole('button', { name: 'Verknüpfen', exact: true }).last().click()
   await picker.getByRole('button', { name: 'Datum' }).click()
   await picker.getByRole('button', { name: `Geburt von ${jonas.name}` }).click()
-  await edit.getByRole('button', { name: 'Fertig' }).click()
+  await back(page)
   await expect(page.locator('p', { hasText: mark }).getByRole('button', { name: 'Danach' })).toHaveAttribute('title', new RegExp(`^Geburt von ${jonas.name}`))
 })
 
-test('Ein Fakt lässt sich als Dokument öffnen, und was dort geschrieben wird, steht im Fakt', async ({ page, isMobile }) => {
-  const me = await newPerson('Mira'), jonas = await newPerson('Jonas'), d = await device(), mark = newName()
-  createFact(d.doc, me.id, { text: `${jonas.name} spielt Schach ${mark}` })
+test('Ein Fakt wird als Dokument bearbeitet: was dort steht, wird beim Schreiben gelesen und steht gleich im Fakt', async ({ page, isMobile }) => {
+  const me = await newPerson('Mira'), jonas = await newPerson('Jonas'), vera = await newPerson('Vera'), d = await device(), mark = newName()
+  const id = createFact(d.doc, me.id, { text: `${jonas.name} spielt Schach ${mark}` })
   await d.close()
   await openApp(page, me.id, { view: 'facts', ui: { filter: { ...EMPTY_FILTER, tokens: [{ k: 'text', id: mark }] } } })
-  const row = page.locator('[data-fact]', { hasText: mark })
+  const row = page.locator(`[data-fact="${id}"]`), { sheet, text } = opened(page)
   await openMenu(page, row, isMobile)
-  await page.getByRole('menuitem', { name: 'Als Dokument öffnen' }).click()
-  const text = page.locator('[data-document] .cm-content')
+  await page.getByRole('menuitem', { name: 'Bearbeiten' }).click()
   await expect(text.locator('.fact-mark', { hasText: jonas.name })).toBeVisible()
-  await text.focus()
+  await expect(text).toBeFocused()
   await page.keyboard.press('ControlOrMeta+End')
-  await page.keyboard.type(' im Verein')
-  // the server carries it over a moment later
-  await page.waitForTimeout(1000)
-  await page.getByRole('button', { name: /^Zurück/ }).click()
-  await expect(row).toContainText(`${mark} im Verein`, { timeout: 20_000 })
+  await page.keyboard.type(` mit ${vera.name}`)
+  // somebody who is named is recognised at once
+  await expect(text.locator('.fact-mark', { hasText: vera.name })).toBeVisible()
+  await expect(sheet.locator('time').first()).toContainText('Mira')
+  await back(page)
+  // the page took it over by itself, without waiting for the server
+  await expect(row).toContainText(`${mark} mit ${vera.name}`, { timeout: 3000 })
   await expect(row.getByRole('button', { name: jonas.name })).toBeVisible()
+  await expect(row.getByRole('button', { name: vera.name })).toBeVisible()
 })
 
-test('Ein Fakt hat überall dasselbe Menü, und Bearbeiten geht auch, wo nur eine Kachel steht', async ({ page, isMobile }) => {
+test('Ein Fakt hat überall dasselbe Menü, auch als Kachel', async ({ page, isMobile }) => {
   const me = await newPerson('Mira'), jonas = await newPerson('Jonas'), d = await device(), mark = newName()
   const id = createFact(d.doc, me.id, { text: `${jonas.name} spielt Schach ${mark}` })
   await d.close()
   await openApp(page, me.id, { view: 'facts', ui: { filter: { ...EMPTY_FILTER, tokens: [{ k: 'text', id: mark }] } } })
-  const row = page.locator(`[data-fact="${id}"]`), items = page.locator('[data-slot=menu-content]').getByRole('menuitem'), edit = page.locator('[data-fact-edit]')
-  const all = ['Auswählen', 'Bearbeiten', 'Als Dokument öffnen', 'Bereiche', 'Löschen', 'Hilfe']
+  const row = page.locator(`[data-fact="${id}"]`), items = page.locator('[data-slot=menu-content]').getByRole('menuitem'), { text } = opened(page)
+  const all = ['Auswählen', 'Bearbeiten', 'Bereiche', 'Löschen', 'Hilfe']
   await openMenu(page, row, isMobile)
   await expect(items).toHaveText(all)
   await page.keyboard.press('Escape')
@@ -201,27 +182,22 @@ test('Ein Fakt hat überall dasselbe Menü, und Bearbeiten geht auch, wo nur ein
   if (!isMobile) {
     await row.locator('time').first().click({ button: 'right' })
     await expect(items).toHaveText(all)
-    await items.filter({ hasText: 'Bearbeiten' }).click()
-    await expect(edit.getByRole('textbox', { name: 'Fakt' })).toBeFocused()
-    // right after a menu a click only closes that
-    await expect(async () => {
-      await edit.getByRole('button', { name: 'Abbrechen' }).click()
-      await expect(row).toBeVisible({ timeout: 500 })
-    }).toPass()
+    await page.keyboard.press('Escape')
+    await expect(items).toHaveCount(0)
   }
   // a click beside the names opens it
   await expect(async () => {
     await row.locator('time').first().click()
-    await expect(page.locator('[data-document] .cm-content')).toContainText(mark, { timeout: 3000 })
+    await expect(text).toContainText(mark, { timeout: 3000 })
   }).toPass()
 
-  // as a tile there is no sentence to change in its place
-  await page.getByRole('button', { name: /^Zurück/ }).click()
+  await back(page)
   await reopenApp(page, { grids: { facts: { as: 'tiles' } } })
   const tile = page.locator(`button[data-pick="${id}"]`)
   await expect(tile).toBeVisible()
   if (isMobile) await hold(page, tile)
   else await tile.click({ button: 'right' })
   await items.filter({ hasText: 'Bearbeiten' }).click()
-  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Fakt' })).toBeVisible()
+  await expect(text).toContainText(mark)
+  await expect(text).toBeFocused()
 })

@@ -98,6 +98,9 @@ export function lookOfWhen({ start, end }: { start?: string; end?: string }, wor
   const day = /\d/.test(words) ? '' : [...new Set([tiny(from), tiny(to)])].filter(Boolean).join('–')
   return { className: 'fact-mark', title: whenText({ start: from, end: to }), data: day ? { 'data-day': day } : {}, style: {} }
 }
+/** Words of a text that stand out although the text itself does not say whom they mean: still open, or read by the app. Or the number of a suggestion before a mention (without `look`). */
+export type TextMark = { from: number; to: number; words: string; ids: string[]; look?: MarkLook; sign?: string; /** nobody said yet who is meant: a tap asks */ asked?: boolean; many?: boolean; /** a time: the calendar there */ day?: string }
+
 /** What stands orange before the words: the number of the suggestion about them (factNumbers.ts), or a question mark. */
 export const signOf = (l: MarkLink, no?: number) => (no ? String(no) : isAsked(l) && !l.ids.length ? '?' : '')
 
