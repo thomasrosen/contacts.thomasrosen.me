@@ -40,7 +40,7 @@ import { paneRoom } from '@/lib/paneRoom'
 import { cn } from '@/lib/utils'
 import { Choosing } from './Choosing'
 import { PersonContextMenu, pointOf } from './PersonActions'
-import { followTiles, maplibregl } from './mapEngine'
+import { followSize, followTiles, maplibregl } from './mapEngine'
 import { MapFilter, MapOptions } from './MapOptions'
 import { globeLight } from './globeLight'
 import { myLocation, type LocationState } from './myLocation'
@@ -279,6 +279,7 @@ export default function WorldMap() {
     // where it was left (also after a reload)
     const cam = useUi.getState().mapCamera
     const map = new maplibregl.Map({
+      trackResize: false,
       container: containerRef.current!,
       style: mapStyle({ globe: true, solid: true, satellite: satelliteRef.current }),
       center: cam?.center ?? [10, 40],
@@ -339,8 +340,7 @@ export default function WorldMap() {
     map.on('rotate', onTurn)
     const offGestures = mapGestures(map, containerRef.current!, desktop)
 
-    const ro = new ResizeObserver(() => map.resize())
-    ro.observe(containerRef.current!)
+    const offSize = followSize(map)
     // dev only: lets screenshots/tests reach the map
     if (import.meta.env.DEV) (window as unknown as { __map: MLMap }).__map = map
     const offDark = followDark(map, () => ({ solid: true, satellite: satelliteRef.current }))
@@ -358,7 +358,7 @@ export default function WorldMap() {
       offDark()
       offTiles()
       offLight()
-      ro.disconnect()
+      offSize()
       map.remove()
       mapRef.current = null
     }

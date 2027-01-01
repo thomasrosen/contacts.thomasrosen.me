@@ -16,7 +16,7 @@ import { cutSheet, SHEET_VERSION } from '@/model/sheetFind'
 import { fitOf, fromWorld, outlineOf, toWorld, WHOLE, type LngLat, type XY } from '@/model/sheetFit'
 import { laid, ratioOf } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
-import { followTiles, maplibregl } from '../mapEngine'
+import { followSize, followTiles, maplibregl } from '../mapEngine'
 import { followDark, mapStyle } from '../mapStyle'
 import { appleGreen } from '../Grouped'
 import { RoundButton, SheetDialog } from '../SheetDialog'
@@ -51,6 +51,7 @@ function Pane({ start, style, pins, chosen, onTap, onMove, onChoose, onMap, labe
   })
   useEffect(() => {
     const map = new maplibregl.Map({
+      trackResize: false,
       container: box.current!,
       style: style(),
       ...(start.bounds ? { bounds: start.bounds, fitBoundsOptions: { padding: 24 } } : { center: start.center, zoom: start.zoom }),
@@ -68,11 +69,10 @@ function Pane({ start, style, pins, chosen, onTap, onMove, onChoose, onMap, labe
       off = live.current.onMap(map)
       setMap(map)
     })
-    const ro = new ResizeObserver(() => map.resize())
-    ro.observe(box.current!)
+    const offSize = followSize(map)
     return () => {
       off?.()
-      ro.disconnect()
+      offSize()
       setMap(null)
       map.remove()
     }

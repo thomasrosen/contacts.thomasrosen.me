@@ -103,7 +103,9 @@ export function WordsRow({ x, m, onOpen, signs }: { x: Tile; m: Media; onOpen: R
 type RowProps = { x: Tile; open: boolean; onOpen: (e: { metaKey: boolean; ctrlKey: boolean; currentTarget: HTMLElement }) => void; name?: { title: string; sub: string }; signs?: string[]; presence: PresenceState[] }
 /** Something of the address book as a line of a list. `name`: that of the stack it lies on top of; `signs`: the areas a file is in; `presence`: what others look at. */
 export function GridRow({ x, open, onOpen, name, signs, presence }: RowProps) {
-  const { doc } = useApp(), face = faceOf(doc, x, open)
+  const { doc } = useApp()
+  if ((x.part === 'person' || x.part === 'org') && !(x.heap && name)) return <WhoRow x={x} open={open} onOpen={onOpen} presence={presence} />
+  const face = faceOf(doc, x, open)
   if (x.heap && name) {
     const n = x.heap.list.length
     const icon = (
@@ -114,7 +116,6 @@ export function GridRow({ x, open, onOpen, name, signs, presence }: RowProps) {
     )
     return <Row {...pickAll(picksOf(x))} data-pile={x.heap.pile.id} face={{ icon, title: name.title, about: '', when: name.sub, what: tr('everything.stack-n', { n }) }} line={name.sub} onClick={onOpen} end={<><span className="text-sm text-muted-foreground tabular-nums @min-[44rem]/grid:hidden">{number(n)}</span><ChevronRight className="size-4 text-muted-foreground" /></>} />
   }
-  if (x.part === 'person' || x.part === 'org') return <WhoRow x={x} open={open} onOpen={onOpen} presence={presence} />
   const m = isFile(x) ? mediaOf(x.id) : undefined
   if (m && !x.heap && isWords(m)) return <WordsRow x={x} m={m} onOpen={onOpen} signs={signs} />
   return (

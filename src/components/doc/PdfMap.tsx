@@ -8,7 +8,7 @@ import type { Media } from '@/model/media'
 import { metresAt, toWorld, WHOLE, type XY } from '@/model/sheetFit'
 import { ratioOf } from '@/model/sheetLaid'
 import { controlColumn } from '../MainViewSwitch'
-import { maplibregl } from '../mapEngine'
+import { followSize, maplibregl } from '../mapEngine'
 import { locationDot } from '../myLocation'
 import { HerePill, useHere } from '../photo/Here'
 import { boundsOnTable, flatOf, onTable } from '../photo/table'
@@ -32,6 +32,7 @@ export function PdfMap({ m }: { m: Media }) {
     const el = box.current!, style = getComputedStyle(el), flat = flatOf(m, ratio, page)
     const pad = (side: 'Top' | 'Right' | 'Bottom' | 'Left') => parseFloat(style[`padding${side}`]) || 0
     const map = new maplibregl.Map({
+      trackResize: false,
       container: el.firstElementChild as HTMLElement,
       // the empty page is there at once
       style: {
@@ -61,11 +62,10 @@ export function PdfMap({ m }: { m: Media }) {
     let done = () => {}
     const seen = new Promise<void>((resolve) => (done = resolve))
     if (flat) void withPicture(flat, 'whole', () => seen)
-    const ro = new ResizeObserver(() => map.resize())
-    ro.observe(el)
+    const offSize = followSize(map)
     return () => {
       done()
-      ro.disconnect()
+      offSize()
       setMap(null)
       map.remove()
     }
