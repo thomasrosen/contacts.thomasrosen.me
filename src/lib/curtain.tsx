@@ -56,6 +56,9 @@ export function Curtain({ open, hole, style, ref, ...props }: ComponentProps<'di
   // the press that opened it is still going on
   const pressed = useSyncExternalStore(onUp, () => down), [ready, setReady] = useState(!pressed)
   if (!ready && !pressed) setReady(true)
+  // while the menu only fades, the page is there again: as soon as the press that closed it is over, and for every later one
+  const [gone, setGone] = useState(false)
+  if (gone ? open : !open && !pressed) setGone(!gone)
   useLayoutEffect(() => {
     if (!open || onTop) return
     cover(1)
@@ -87,7 +90,7 @@ export function Curtain({ open, hole, style, ref, ...props }: ComponentProps<'di
       data-base-ui-inert=""
       data-curtain
       className="fixed inset-0 z-50 touch-none"
-      style={{ ...style, pointerEvents: ready ? 'auto' : 'none' }}
+      style={{ ...style, pointerEvents: ready && !gone ? 'auto' : 'none' }}
       onPointerDown={(e) => {
         e.stopPropagation()
         swallowRest()
