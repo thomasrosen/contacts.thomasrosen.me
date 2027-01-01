@@ -245,7 +245,7 @@ test('Im Suchfeld nur einen Bereich zeigen: gewählt oder getippt', async ({ pag
   await openApp(page, mira.id, { view: 'contacts' })
   // the list only draws who is in sight, so it is counted: other tests left many more
   // on the phone there is no number: there the own card stands at the top only while nothing is filtered
-  const field = page.getByPlaceholder('Suchen').last(), count = page.getByRole('heading', { name: /^\d+ Eintr/ }).first(), card = page.getByText('Meine Karte')
+  const field = page.getByPlaceholder('Suchen').last(), count = page.getByRole('heading', { name: /^\d+ Eintr/ }).first(), card = page.getByText('Meine Karte').filter({ visible: true })
   const all = () => (isMobile ? expect(card).toBeVisible() : expect(count).toHaveText(/^([2-9]|\d\d+) Einträge$/))
   const one = () => (isMobile ? expect(card).toHaveCount(0) : expect(count).toHaveText(/^1 Eintrag$/))
   await all()

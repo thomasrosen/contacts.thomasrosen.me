@@ -72,7 +72,7 @@ test('Command A und Steuerung A wählen alles in der Ansicht unter dem Zeiger, a
   setVal(d.doc, 'test', event, 'title', `Sommerfest ${name}`)
   setDate(d.doc, 'test', event, 'start', '2024-07-05')
   await d.close()
-  await openApp(page, people[0], { ui: { filter: only(name) } })
+  await openApp(page, people[0], { ui: { filter: only(name), gridSort: { by: 'name', desc: false } } })
   const list = page.locator('[data-picks=view]')
   await expect(list.getByText(`Nr0 ${name}`)).toBeVisible()
   await list.hover()
