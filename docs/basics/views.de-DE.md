@@ -5,7 +5,7 @@ see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Ansichten
 
-Oben stehen die wichtigsten Ansichten, im Menü daneben alle. Adressbuch, Dateien, Notizen, Rezepte und Fakten sind dieselbe Ansicht, sie beginnen nur mit etwas anderem:
+Oben stehen die wichtigsten Ansichten, im [Menü](help:back) daneben alle. Adressbuch, Dateien, Notizen, Rezepte und Fakten sind dieselbe Ansicht, sie beginnen nur mit etwas anderem:
 
 | Ansicht | Zeigt zuerst | Als |
 | --- | --- | --- |

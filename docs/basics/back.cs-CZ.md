@@ -11,6 +11,7 @@ Vlevo nahoře jsou dvě tlačítka pro všechno, co je právě vidět: [zobrazen
 
 - Kliknutí jde o krok zpět nebo vpřed. Když je dost místa, stojí vedle šipky, kam vede
 - Na telefonu to jde i tahem: od levého okraje zpět, od pravého vpřed. Co se hýbe, sleduje tvůj prst. Když pustíš moc brzy, zůstane všechno, jak bylo
+- Na telefonu je místo Vpřed tlačítko se šipkou a plusem. Otevře nabídku: nahoře [zobrazení](help:views), pod nimi v části „Vpřed na“ kroky vpřed
 - Dlouhé podržení nebo kliknutí pravým tlačítkem ukáže všechny kroky, poslední jako první. Kliknutí na některý na něj skočí
 - Když už není kam zpět, je Zpět bledé. Vpřed je vidět, jen když někam vede
 

@@ -5,7 +5,7 @@ see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Vues
 
-Les vues principales sont en haut, toutes dans le menu. Carnet d’adresses, Fichiers, Notes, Recettes et Faits sont la même vue, avec un autre début :
+Les vues principales sont en haut, toutes dans le [menu](help:back). Carnet d’adresses, Fichiers, Notes, Recettes et Faits sont la même vue, avec un autre début :
 
 | Vue | Montre d’abord | En |
 | --- | --- | --- |

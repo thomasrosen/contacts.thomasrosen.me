@@ -1,10 +1,10 @@
 import { GlassButton } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Image, Languages, Lightbulb, MapPin, MapPinned, Users, X, CircleCheck } from '@/components/icons'
+import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Image, Languages, Lightbulb, MapPin, MapPinned, Plus, Users, X, CircleCheck } from '@/components/icons'
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { create } from 'zustand'
 import type * as Y from 'yjs'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel } from '@/components/ui/menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp, type Selection } from '@/context'
 import { editedId, startEditing, stopEditing, useEditing, usePageIs } from '@/hooks/useEditing'
 import { useDocVersion } from '@/hooks/useY'
@@ -25,7 +25,7 @@ import { albumsBefore, beside, isPage, photoPageOf, stepOf, useUi, type Step } f
 import { calendarTitle } from './calendarPlace'
 import { lifeTitle } from './LifePage'
 import { SelectionMark } from './PlaceParts'
-import { MAIN_VIEWS, roundButton } from './MainViewSwitch'
+import { FirstViewItems, MAIN_VIEWS, roundButton } from './MainViewSwitch'
 import { noCallout } from './PersonActions'
 import { ThingAvatar } from './ThingAvatar'
 import { TopFade } from './TopFade'
@@ -86,9 +86,9 @@ type Entry = { icon: ReactNode; title: string }
 /**
  * Back or forward, like in Safari: a tap goes one step (animated), a long press (finger or mouse)
  * or a right click lists every step in that direction, nearest first, to jump to. `room`: how wide the
- * name of where it leads may be, 0 for none.
+ * name of where it leads is, 0 for none, set as `look` says.
  */
-function StepButton({ dir, entries, onGo, room = 0 }: { dir: 'back' | 'forward'; entries: Entry[]; onGo: (steps: number) => void; room?: number }) {
+function StepButton({ dir, entries, onGo, room = 0, look = 0 }: { dir: 'back' | 'forward'; entries: Entry[]; onGo: (steps: number) => void; room?: number; look?: number }) {
   const [open, setOpen] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const longPressed = useRef(false)
@@ -139,21 +139,52 @@ function StepButton({ dir, entries, onGo, room = 0 }: { dir: 'back' | 'forward';
       >
         {back ? <ChevronLeft className="size-6 shrink-0" /> : <ChevronRight className="size-6 shrink-0" />}
         {next && room > 0 && (
-          <span className="truncate pr-4 pl-0.5 text-base font-medium" style={{ maxWidth: room + LABEL_PAD }}>
+          <span className={cn('truncate pr-4 pl-0.5 font-medium', LABEL_LOOKS[look].className)} style={{ maxWidth: room + LABEL_PAD }}>
             {next.title}
           </span>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <MenuGroup>
-          <MenuLabel>{word}</MenuLabel>
-          {entries.map((e, i) => (
-            <MenuItem key={i} onClick={() => onGo(i + 1)}>
-              {e.icon}
-              <span className="min-w-0 flex-1 truncate">{e.title}</span>
-            </MenuItem>
-          ))}
+          <StepItems word={word} entries={entries} onGo={onGo} />
         </MenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** Every step in one direction, nearest first. */
+const StepItems = ({ word, entries, onGo }: { word: string; entries: Entry[]; onGo: (steps: number) => void }) => (
+  <>
+    <MenuLabel>{word}</MenuLabel>
+    {entries.map((e, i) => (
+      <MenuItem key={i} onClick={() => onGo(i + 1)}>
+        {e.icon}
+        <span className="min-w-0 flex-1 truncate">{e.title}</span>
+      </MenuItem>
+    ))}
+  </>
+)
+
+/** Phone: on to something else, be it another view or a step forward. Always there, one tap opens it. */
+function OnwardMenu({ entries, onGo }: { entries: Entry[]; onGo: (steps: number) => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<GlassButton />} className={cn('h-(--ctl)', noCallout)} style={{ width: ONWARD_WIDTH }} title={tr('views.switch-or-forward')} aria-label={tr('views.switch-or-forward')}>
+        {/* the signs have a lot of air around them: set as close as two letters, and seen in the middle */}
+        <ChevronRight className="-mr-2.5 -ml-1 size-6 shrink-0" />
+        <Plus className="size-5.5 shrink-0" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-64">
+        <FirstViewItems />
+        {entries.length > 0 && (
+          <>
+            <MenuSeparator />
+            <MenuGroup>
+              <StepItems word={tr('sheetNav.forward-to')} entries={entries} onGo={onGo} />
+            </MenuGroup>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -161,10 +192,32 @@ function StepButton({ dir, entries, onGo, room = 0 }: { dir: 'back' | 'forward';
 
 /** What the back button has besides the name, and of that the padding of the name (pl-0.5 pr-4), in px. */
 const BESIDE_LABEL = 50, LABEL_PAD = 18
-/** A name is cut off rather than shown whole beyond this, and left out when less than this of it would be seen. */
-const LABEL_MOST = 180, LABEL_LEAST = 72
+/** A name is never wider than this, in px. */
+const LABEL_MOST = 180
+/**
+ * How the name is set, the first that fits is taken: smaller and tighter before it is left out, for it is never cut off.
+ * Geist has no narrow letters to switch to (only `wght`), so the space between them gives way, in em.
+ */
+const LABEL_LOOKS = [
+  { px: 16, gap: 0, className: 'text-base' },
+  { px: 16, gap: -0.02, className: 'text-base tracking-[-0.02em]' },
+  { px: 14, gap: -0.02, className: 'text-sm tracking-[-0.02em]' },
+  { px: 14, gap: -0.035, className: 'text-sm tracking-[-0.035em]' },
+]
+/** How wide the name is in the largest look that fits into `free` px, and which one that is; 0: in none. */
+function fitLabel(title: string, free: number) {
+  const most = Math.min(free, LABEL_MOST)
+  for (const [look, { px, gap }] of LABEL_LOOKS.entries()) {
+    const width = Math.ceil(textWidth(title, `500 ${px}px ${FONT_FAMILY}`) + [...title].length * gap * px) + 1
+    if (title && width <= most) return { room: width, look }
+  }
+  return { room: 0, look: 0 }
+}
 /** Desktop: back and forward side by side, without a name, in px. */
 export const STEPS_WIDTH = 104
+
+/** Phone: how wide the button of the menu beside it is, in px. */
+const ONWARD_WIDTH = 56
 
 /** How wide something would like to be: its words may be cut off right now. */
 const wants = (el: HTMLElement) => el.offsetWidth + Math.max(0, ...[...(el.matches('.truncate') ? [el] : []), ...el.querySelectorAll<HTMLElement>('.truncate, input')].map((x) => x.scrollWidth - x.clientWidth))
@@ -174,12 +227,13 @@ type Place = {
   /** in the corner of a floating card instead of the screen's */
   card: boolean
   gone: boolean
-  /** how wide the name of where back leads may be */
+  /** how wide the name of where back leads is, 0 for none, and how it is set (LABEL_LOOKS) */
   room: number
+  look: number
   back?: () => void
 }
-/** Where the floating buttons may stand now, and what those places need to know of them: what back leads to, and that there is a way on. */
-const usePlaces = create<{ all: Record<string, Place>; title: string; ahead: boolean }>(() => ({ all: {}, title: '', ahead: false }))
+/** Where the floating buttons may stand now, and what those places need to know of them: what back leads to, and how wide the button beside it is, in px. */
+const usePlaces = create<{ all: Record<string, Place>; title: string; beside: number }>(() => ({ all: {}, title: '', beside: 0 }))
 
 /**
  * The room for back and forward at the left of a bar (its first child). They are not in it: there is one pair for
@@ -189,7 +243,7 @@ const usePlaces = create<{ all: Record<string, Place>; title: string; ahead: boo
  */
 export function StepsPlace({ level, card = false, gone = false, off = false, onBack, className }: { level: number; card?: boolean; gone?: boolean; off?: boolean; onBack?: () => void; className?: string }) {
   const box = useRef<HTMLSpanElement>(null), id = useId(), back = useRef(onBack)
-  const title = usePlaces((p) => p.title), ahead = usePlaces((p) => p.ahead)
+  const title = usePlaces((p) => p.title), beside = usePlaces((p) => p.beside)
   useLayoutEffect(() => {
     back.current = onBack
   })
@@ -200,11 +254,10 @@ export function StepsPlace({ level, card = false, gone = false, off = false, onB
     const measure = () => {
       const css = getComputedStyle(bar), gap = parseFloat(css.columnGap) || 0
       const rest = bar.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - others.reduce((sum, x) => sum + gap + wants(x), 0)
-      const free = rest - BESIDE_LABEL - (ahead ? el.offsetHeight + 8 : 0), whole = Math.ceil(textWidth(title, `500 16px ${FONT_FAMILY}`)) + 1
-      const room = title && free >= Math.min(whole, LABEL_LEAST) ? Math.floor(Math.min(whole, free, LABEL_MOST)) : 0
+      const { room, look } = fitLabel(title, rest - BESIDE_LABEL - (beside && beside + 8))
       const { all } = usePlaces.getState(), was = all[id]
-      if (was && was.level === level && was.card === card && was.gone === gone && was.room === room && !!was.back === own) return
-      usePlaces.setState({ all: { ...all, [id]: { level, card, gone, room, back: own ? () => back.current?.() : undefined } } })
+      if (was && was.level === level && was.card === card && was.gone === gone && was.room === room && was.look === look && !!was.back === own) return
+      usePlaces.setState({ all: { ...all, [id]: { level, card, gone, room, look, back: own ? () => back.current?.() : undefined } } })
     }
     const watch = new ResizeObserver(measure)
     for (const x of [bar, ...others]) watch.observe(x)
@@ -238,7 +291,7 @@ function stepTitle(doc: Y.Doc, s: Step): string {
  * Back and forward, one pair for everything that is seen, with one list of all steps. Like the search it
  * floats over everything (lib/topLayer.tsx), always at the top left; whatever is there leaves room for it (StepsPlace).
  * Back is pale when there is nowhere to go, forward is only there when there is.
- * Phone: a dialog fills the screen and has its own way out at that spot, so they are away meanwhile.
+ * Phone: instead of forward there is always a menu with the views and the steps forward (OnwardMenu). A dialog fills the screen and has its own way out at that spot, so they are away meanwhile.
  */
 export function StepsBar() {
   const { doc, compact } = useApp()
@@ -255,7 +308,8 @@ export function StepsBar() {
   const under = !past.length && (here.photo || (page && compact)) ? [entry({ ...here, panel: [], photo: '', page: here.photo ? page : null })] : []
   const back = [...(albums ? [entry(albums)] : []), ...past.map(entry).reverse(), ...under], ahead = future.map(entry)
   const title = back[0]?.title ?? '', more = ahead.length > 0
-  useLayoutEffect(() => usePlaces.setState({ title, ahead: more }), [title, more])
+  const beside = compact ? ONWARD_WIDTH : more ? STEPS_WIDTH / 2 - 4 : 0
+  useLayoutEffect(() => usePlaces.setState({ title, beside }), [title, beside])
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = box.current!, root = document.documentElement
@@ -266,6 +320,7 @@ export function StepsBar() {
   const away = bare || !!place?.gone || (compact && dialog)
   /** What lies over everything makes room for where one goes. */
   const going = (go: () => void) => (closeDialogs(), go())
+  const onward = (n: number) => going(() => goForward(n - 1))
   return (
     <div
       ref={box}
@@ -282,8 +337,8 @@ export function StepsBar() {
       )}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <StepButton dir="back" entries={back} onGo={(n) => going(() => (n > 1 ? goBack(past.length - n + (albums ? 1 : 0)) : place?.back ? place.back() : goBack()))} room={place?.room} />
-      {more && <StepButton dir="forward" entries={ahead} onGo={(n) => going(() => goForward(n - 1))} />}
+      <StepButton dir="back" entries={back} onGo={(n) => going(() => (n > 1 ? goBack(past.length - n + (albums ? 1 : 0)) : place?.back ? place.back() : goBack()))} room={place?.room} look={place?.look} />
+      {compact ? <OnwardMenu entries={ahead} onGo={onward} /> : more && <StepButton dir="forward" entries={ahead} onGo={onward} />}
     </div>
   )
 }

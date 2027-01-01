@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.38.0
+  summary:
+    de-DE: "Am Handy gibt es für Ansichten und Vor nur noch ein Menü, oben neben Zurück."
+    en-GB: "On a phone, views and Forward now share one menu at the top, next to Back."
+    cs-CZ: "Na telefonu mají zobrazení a Vpřed společnou nabídku nahoře vedle Zpět."
+    es-ES: "En el móvil, las vistas y Adelante comparten ahora un solo menú, arriba junto a Atrás."
+    fr-FR: "Sur téléphone, les vues et Avancer partagent maintenant un seul menu, en haut à côté de Retour."
+    it-IT: "Sul telefono le viste e Avanti hanno ora un unico menu, in alto accanto a Indietro."
+  changes:
+    - area: general
+      text:
+        de-DE: "Adressbuch, Graph, Karte und Kalender stehen im Menü gleich oben, alle anderen Ansichten unter „Mehr“. Darunter kommt, wohin Vor führt."
+        en-GB: "Address Book, Graph, Map and Calendar come first in the menu, all other views are under “More”. Below them is where Forward leads."
+        cs-CZ: "Adresář, Graf, Mapa a Kalendář jsou v nabídce hned nahoře, všechna ostatní zobrazení pod „Více“. Pod nimi je, kam vede Vpřed."
+        es-ES: "Agenda, Grafo, Mapa y Calendario están arriba en el menú y las demás vistas en “Más”. Debajo aparece adónde lleva Adelante."
+        fr-FR: "Carnet d’adresses, Graphe, Carte et Calendrier sont en haut du menu, toutes les autres vues sous « Plus ». En dessous, tu vois où mène Avancer."
+        it-IT: "Rubrica, Grafo, Mappa e Calendario sono subito in alto nel menu, tutte le altre viste sotto “Altro”. Più in basso c’è dove porta Avanti."
+    - area: general
+      text:
+        de-DE: "Das Menü ist auch auf Seiten, Fotos und Dateien da."
+        en-GB: "The menu is also there on pages, photos and files."
+        cs-CZ: "Nabídka je i na stránkách, fotkách a souborech."
+        es-ES: "El menú también está en páginas, fotos y archivos."
+        fr-FR: "Le menu est aussi là sur les pages, les photos et les fichiers."
+        it-IT: "Il menu c’è anche su pagine, foto e file."
+    - area: general
+      text:
+        de-DE: "Der Name neben Zurück wird nicht mehr abgeschnitten: Bei wenig Platz ist er kleiner, sonst steht nur der Pfeil da."
+        en-GB: "The name next to Back is no longer cut off: with little room it is smaller, otherwise only the arrow is shown."
+        cs-CZ: "Název vedle Zpět se už neořezává: když je málo místa, je menší, jinak je vidět jen šipka."
+        es-ES: "El nombre junto a Atrás ya no se corta: con poco sitio es más pequeño y, si no cabe, solo se ve la flecha."
+        fr-FR: "Le nom à côté de Retour n’est plus coupé : avec peu de place il est plus petit, sinon seule la flèche s’affiche."
+        it-IT: "Il nome accanto a Indietro non viene più tagliato: con poco spazio è più piccolo, altrimenti si vede solo la freccia."
+
 - version: 2.37.0
   summary:
     de-DE: "Fakten bearbeitest du jetzt im selben Editor wie Notizen und Dokumente. Das Bearbeiten direkt in der Liste gibt es nicht mehr."

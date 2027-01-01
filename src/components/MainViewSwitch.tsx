@@ -2,7 +2,7 @@ import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { BarChart, BookUser, Building, CalendarDays, Check, ChefHat, ChevronDown, Ellipsis, Files, Globe, Graph, Images, Lightbulb, MessageSquareText, Plus, Search, StickyNote, Tree, Checklist } from '@/components/icons'
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp, type MainView, type Selection } from '@/context'
 import { FONT_FAMILY, textWidth } from '@/lib/textWidth'
 import { cn } from '@/lib/utils'
@@ -58,11 +58,11 @@ export function Controls({ options, children }: { options: ReactNode; /** the bu
 /** The toolbar row at the top of graph and map leaves room for that column on the right. */
 export const toolbarRight = 'right-[calc(var(--pane-r,0px)+var(--edge-r)+var(--ctl)+0.5rem)]'
 
-/** All views to choose from in a menu. */
-function ViewItems() {
+/** Views to choose from in a menu: all of them, with the help below. */
+function ViewItems({ views = MAIN_VIEWS }: { views?: typeof MAIN_VIEWS }) {
   const { mainView, setMainView } = useApp()
   const groups: (typeof MAIN_VIEWS)[] = []
-  for (const v of MAIN_VIEWS) {
+  for (const v of views) {
     const last = groups[groups.length - 1]
     if (last && last[0].part === v.part) last.push(v)
     else groups.push([v])
@@ -84,7 +84,35 @@ function ViewItems() {
   )), <MenuHelp key="help" id="views" />]
 }
 
-/** The name of the view that is open; a tap switches to another. */
+/** Phone: the views that stand in the menu right away. */
+const FIRST: MainView[] = ['contacts', 'graph', 'map', 'events']
+/** Phone: those few, and the others in a menu of their own. */
+export function FirstViewItems() {
+  const { mainView, setMainView } = useApp()
+  return (
+    <MenuGroup>
+      {FIRST.map((key) => MAIN_VIEWS.find((v) => v.key === key)!).map((v) => (
+        <MenuItem key={v.key} onClick={() => setMainView(v.key)}>
+          <v.icon />
+          <span className="flex-1">{v.title}</span>
+          {mainView === v.key && <Check />}
+        </MenuItem>
+      ))}
+      <MenuSub>
+        <MenuSubTrigger>
+          <Ellipsis />
+          <span className="flex-1">{tr('common.more')}</span>
+          {!FIRST.includes(mainView) && <Check />}
+        </MenuSubTrigger>
+        <MenuSubContent className="w-60">
+          <ViewItems views={MAIN_VIEWS.filter((v) => !FIRST.includes(v.key))} />
+        </MenuSubContent>
+      </MenuSub>
+    </MenuGroup>
+  )
+}
+
+/** Desktop, without room for the favourites: the name of the view that is open; a click switches to another. */
 function ViewSwitch({ className }: { className?: string }) {
   const { mainView } = useApp()
   const active = MAIN_VIEWS.find((v) => v.key === mainView) ?? MAIN_VIEWS[0]
@@ -118,15 +146,17 @@ function AddMenu({ className, label }: { className?: string; /** says what it do
 }
 
 /**
- * Phone, on top of every view: back and forward on the left, the view in the middle, something new
- * on the right. Your picture (settings, sync) stands at the bottom, next to the search (BottomBar).
+ * Phone, on top of every view: back and the menu with the views on the left, the name of the view in the middle,
+ * as that of a page (PageHeader), something new on the right. Your picture (settings, sync) stands at the bottom, next to the search (BottomBar).
  */
 export function AppHeader() {
+  const { mainView } = useApp(), { title } = MAIN_VIEWS.find((v) => v.key === mainView) ?? MAIN_VIEWS[0]
   return (
-    // the view stands in the middle as long as there is room for it
+    // the name stands in the middle as long as there is room for it
     <div className="grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2">
       <StepsPlace level={0} />
-      <ViewSwitch className="h-11 text-lg" />
+      {/* on glass over the map, which can be dark or light behind it */}
+      {mainView === 'map' ? <GlassGroup className="h-11 min-w-0 px-5 text-lg font-semibold">{title}</GlassGroup> : <span className="min-w-0 truncate px-1 text-center text-lg font-semibold">{title}</span>}
       <AddMenu className="justify-self-end" />
     </div>
   )

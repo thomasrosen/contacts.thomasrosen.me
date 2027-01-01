@@ -30174,6 +30174,14 @@
       "fr-FR": "Changer de présentation (maintenant : {title})",
       "it-IT": "Cambia vista (ora: {title})"
     },
+    "views.switch-or-forward": {
+      "de-DE": "Ansicht wechseln oder vor",
+      "en-GB": "Switch View or Go Forward",
+      "cs-CZ": "Změnit zobrazení nebo vpřed",
+      "es-ES": "Cambiar vista o ir adelante",
+      "fr-FR": "Changer de présentation ou avancer",
+      "it-IT": "Cambia vista o vai avanti"
+    },
     "voices.change": {
       "de-DE": "Sprecher ändern",
       "en-GB": "Change Speaker",

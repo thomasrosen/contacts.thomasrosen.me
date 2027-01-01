@@ -5,7 +5,7 @@ see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Viste
 
-In alto stanno le viste più importanti, nel menu accanto tutte. Rubrica, File, Note, Ricette e Fatti sono la stessa vista, solo che iniziano con qualcosa di diverso:
+In alto stanno le viste più importanti, nel [menu](help:back) accanto tutte. Rubrica, File, Note, Ricette e Fatti sono la stessa vista, solo che iniziano con qualcosa di diverso:
 
 | Vista | Mostra all’inizio | Come |
 | --- | --- | --- |
