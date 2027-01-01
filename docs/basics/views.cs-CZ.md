@@ -1,6 +1,6 @@
 ---
 about: Jaká zobrazení existují, co ukazují Adresář, Mřížka a Graf a kde se co otevře.
-words: zobrazení, mřížka, dlaždice, ikony, seznam, postranní panel, adresář, graf, nabídka, náhled, druhy, skrýt, sbalit, možnosti zobrazení, řadit, seskupit, velikost, resetovat
+words: zobrazení, mřížka, dlaždice, ikony, seznam, postranní panel, adresář, graf, nabídka, náhled, druhy, skrýt, sbalit, možnosti zobrazení, řadit, seskupit, velikost, resetovat, zpět, vpřed, historie
 see: search, documents, stacks, graph, select
 ---
 # Zobrazení
@@ -17,6 +17,8 @@ Na telefonu se vše otevře jako stránka nad zobrazením.
 
 ## Dobré vědět
 
+- Zpět a Vpřed platí pro všechno, co je právě vidět: zobrazení, stránku i to, co je otevřené vedle. Jsou vždy vlevo nahoře. Dlouhé podržení nebo kliknutí pravým tlačítkem ukáže všechny kroky
+- Když zavřeš, co je otevřené vpravo nebo na mobilu přes zobrazení, Vpřed to znovu otevře
 - [Hledání](help:search) zužuje všechna tři stejně. Co je zvoleno, zůstane i po změně zobrazení
 - Skoro každé zobrazení má tlačítko „Možnosti zobrazení“ se dvěma vrstvami: co je vidět, jak velké a v jakém pořadí. Číslo na něm říká, kolik je toho změněno, „Resetovat“ vrátí všechno zpět
 - V seznamu i v Mřížce skryje tlačítko „Zobrazit“ s okem každý druh, i jednotlivé typy souborů

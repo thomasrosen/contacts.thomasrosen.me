@@ -1,6 +1,6 @@
 ---
 about: Which views there are, what Address Book, Grid and Graph show, and where things open.
-words: view, grid, tiles, icons, list, sidebar, address book, graph, menu, preview, kinds, hide, fold, view options, sort, group, grouping, size, reset
+words: view, grid, tiles, icons, list, sidebar, address book, graph, menu, preview, kinds, hide, fold, view options, sort, group, grouping, size, reset, back, forward, history
 see: search, documents, stacks, graph, select
 ---
 # Views
@@ -17,6 +17,8 @@ On a phone everything opens as a page above the view.
 
 ## Good to know
 
+- Back and Forward are for everything you see: the view, the page and what is open next to it. They are always at the top left. A long press or a right click lists all steps
+- When you close what is open on the right, or above the view on a phone, Forward opens it again
 - The [search](help:search) narrows all three down alike. What is chosen stays when you change the view
 - Almost every view has the “View Options” button with the two layers: what is shown, how large and in what order. The number on it says how much is changed, “Reset” takes all of it back
 - In list and Grid the “Show” button with the eye hides any kind, also of files

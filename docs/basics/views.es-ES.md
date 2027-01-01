@@ -1,6 +1,6 @@
 ---
 about: Qué vistas hay, qué muestran Agenda, Cuadrícula y Grafo y dónde se abre cada cosa.
-words: vista, cuadrícula, mosaicos, iconos, lista, barra lateral, agenda, grafo, menú, vista previa, tipos, ocultar, plegar, visualización, ordenar, agrupar, tamaño, restablecer
+words: vista, cuadrícula, mosaicos, iconos, lista, barra lateral, agenda, grafo, menú, vista previa, tipos, ocultar, plegar, visualización, ordenar, agrupar, tamaño, restablecer, atrás, adelante, historial
 see: search, documents, stacks, graph, select
 ---
 # Vistas
@@ -17,6 +17,8 @@ En el móvil todo se abre como página sobre la vista.
 
 ## Conviene saber
 
+- Atrás y Adelante valen para todo lo que se ve: la vista, la página y lo que está abierto al lado. Siempre están arriba a la izquierda. Una pulsación larga o un clic derecho muestra todos los pasos
+- Si cierras lo que está abierto a la derecha, o encima en el móvil, Adelante lo vuelve a abrir
 - La [búsqueda](help:search) acota las tres por igual. Lo elegido se mantiene al cambiar de vista
 - Casi todas las vistas tienen el botón “Visualización” con las dos capas: qué se ve, de qué tamaño y en qué orden. El número cuenta los cambios, “Restablecer” los anula
 - En la lista y en la Cuadrícula, el botón “Mostrar” con el ojo oculta cualquier tipo, también de archivo

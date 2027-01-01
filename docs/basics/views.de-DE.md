@@ -1,6 +1,6 @@
 ---
 about: Welche Ansichten es gibt, was Adressbuch, Raster und Graph zeigen und wo sich etwas öffnet.
-words: Ansicht, Raster, Grid, Kacheln, Icons, Liste, Seitenleiste, Adressbuch, Graph, Menü, Vorschau, Arten, ausblenden, einklappen, Darstellung, sortieren, gruppieren, Gruppierung, Größe, zurücksetzen
+words: Ansicht, Raster, Grid, Kacheln, Icons, Liste, Seitenleiste, Adressbuch, Graph, Menü, Vorschau, Arten, ausblenden, einklappen, Darstellung, sortieren, gruppieren, Gruppierung, Größe, zurücksetzen, zurück, vor, Verlauf
 see: search, documents, stacks, graph, select
 ---
 # Ansichten
@@ -17,6 +17,8 @@ Auf dem Handy öffnet sich alles als Seite über der Ansicht.
 
 ## Gut zu wissen
 
+- Zurück und Vor gelten für alles, was gerade zu sehen ist: Ansicht, Seite und was daneben offen ist. Sie stehen immer oben links. Lange drücken oder ein Rechtsklick zeigt alle Schritte
+- Schließt du, was rechts oder am Handy darüber offen ist, öffnet Vor es wieder
 - Die [Suche](help:search) grenzt alle drei gleich ein. Was gewählt ist, bleibt beim Wechsel der Ansicht
 - Fast jede Ansicht hat den Knopf „Darstellung“ mit den zwei Ebenen: was zu sehen ist, wie groß und in welcher Reihenfolge. Die Zahl daran sagt, wie viel geändert ist, „Zurücksetzen“ nimmt alles zurück
 - In Liste und Raster blendet der Knopf „Anzeigen“ mit dem Auge jede Art aus, auch einzelne Dateitypen

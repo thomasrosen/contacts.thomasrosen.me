@@ -1,6 +1,6 @@
 ---
 about: Quali viste ci sono, cosa mostrano Rubrica, Griglia e Grafo e dove si apre ogni cosa.
-words: vista, griglia, riquadri, icone, elenco, barra laterale, rubrica, grafo, menu, anteprima, tipi, nascondere, comprimere, opzioni di visualizzazione, ordinare, raggruppare, dimensione, ripristinare
+words: vista, griglia, riquadri, icone, elenco, barra laterale, rubrica, grafo, menu, anteprima, tipi, nascondere, comprimere, opzioni di visualizzazione, ordinare, raggruppare, dimensione, ripristinare, indietro, avanti, cronologia
 see: search, documents, stacks, graph, select
 ---
 # Viste
@@ -17,6 +17,8 @@ Sul telefono tutto si apre come pagina sopra la vista.
 
 ## Buono a sapersi
 
+- Indietro e Avanti valgono per tutto ciò che si vede: la vista, la pagina e ciò che è aperto accanto. Sono sempre in alto a sinistra. Una pressione lunga o un clic destro mostra tutti i passi
+- Se chiudi ciò che è aperto a destra, o sopra la vista sul telefono, Avanti lo riapre
 - La [ricerca](help:search) restringe tutte e tre allo stesso modo. Ciò che è scelto resta quando cambi vista
 - Quasi ogni vista ha il pulsante “Opzioni di visualizzazione” con i due livelli: cosa si vede, quanto grande e in che ordine. Il numero dice quanto è cambiato, “Ripristina” riporta tutto com’era all’inizio
 - Nell’elenco e nella Griglia il pulsante “Mostra” con l’occhio nasconde ogni tipo, anche singoli tipi di file

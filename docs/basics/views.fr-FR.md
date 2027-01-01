@@ -1,6 +1,6 @@
 ---
 about: Quelles vues existent, ce que montrent Carnet d’adresses, Grille et Graphe, et où les choses s’ouvrent.
-words: vue, grille, vignettes, icônes, liste, barre latérale, carnet d’adresses, graphe, menu, aperçu, types, masquer, replier, options d’affichage, trier, regrouper, taille, réinitialiser
+words: vue, grille, vignettes, icônes, liste, barre latérale, carnet d’adresses, graphe, menu, aperçu, types, masquer, replier, options d’affichage, trier, regrouper, taille, réinitialiser, retour, avancer, historique
 see: search, documents, stacks, graph, select
 ---
 # Vues
@@ -17,6 +17,8 @@ Sur le téléphone, tout s’ouvre comme une page au-dessus de la vue.
 
 ## Bon à savoir
 
+- Retour et Avancer valent pour tout ce qui est visible : la vue, la page et ce qui est ouvert à côté. Ils sont toujours en haut à gauche. Un appui long ou un clic droit affiche toutes les étapes
+- Si tu fermes ce qui est ouvert à droite, ou par-dessus sur le téléphone, Avancer le rouvre
 - La [recherche](help:search) restreint les trois de la même façon. Ce qui est choisi reste quand tu changes de vue
 - Presque chaque vue a le bouton « Options d’affichage » avec les deux calques : ce qui est visible, en quelle taille et dans quel ordre. Le chiffre compte les changements, « Réinitialiser » les annule
 - Dans la liste et la Grille, le bouton « Afficher » avec l’œil masque chaque type, même de fichier

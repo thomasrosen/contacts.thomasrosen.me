@@ -2,8 +2,8 @@ import { createContext, useContext, type ReactNode } from 'react'
 import { create } from 'zustand'
 
 /*
- * Search and own picture (BottomBar) stand over everything there is, also over dialogs: they are no part of any
- * view. What opens out of them must stand above them, so menus from in here get a place of their own (`useMenuHome`).
+ * Search and own picture (BottomBar), back and forward (StepsBar) stand over everything there is, also over dialogs: they are
+ * no part of any view. What opens out of them must stand above them, so menus from in here get a place of their own (`useMenuHome`).
  */
 
 const useHome = create<{ el: HTMLElement | null }>(() => ({ el: null }))
@@ -33,11 +33,18 @@ export const TopLayer = ({ children }: { children: ReactNode }) => (
 // ---------------------------------------------------------------- dialogs below it
 
 const open = new Set<() => void>()
+/** How many are open. */
+// eslint-disable-next-line react/only-export-components
+export const useDialogs = create<{ n: number }>(() => ({ n: 0 }))
 /** An open dialog says how it is closed. */
 // eslint-disable-next-line react/only-export-components
 export function dialogOpen(close: () => void) {
   open.add(close)
-  return () => void open.delete(close)
+  useDialogs.setState({ n: open.size })
+  return () => {
+    open.delete(close)
+    useDialogs.setState({ n: open.size })
+  }
 }
 /** Whoever goes somewhere else from the top layer wants to see that, not the dialog over it. */
 // eslint-disable-next-line react/only-export-components

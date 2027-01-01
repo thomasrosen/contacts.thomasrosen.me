@@ -89,7 +89,7 @@ import { aiAgain } from '@/model/ai'
 import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
 import { currentSelection, listShown, selectionKey, useSelection, useUi, type SheetSnap } from '@/state/ui'
-import { SheetHeader, useShownPage } from '@/components/SheetNav'
+import { SheetHeader, StepsBar, useShownPage } from '@/components/SheetNav'
 import { TopLayer } from '@/lib/topLayer'
 import { SearchFade, TopFade, viewGround } from '@/components/TopFade'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
@@ -843,6 +843,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
       )}
       {localReady && !oldFormat && !choosing && !todo && (
         <TopLayer>
+          <StepsBar />
           <BottomBar onMessage={setNote} />
         </TopLayer>
       )}
