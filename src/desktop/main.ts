@@ -31,6 +31,15 @@ const mac = process.platform === 'darwin', windows = process.platform === 'win32
 /** Windows opens it at sign-in with this word, so that it comes without a window; a Mac says by itself how it was opened. */
 const LOGIN = windows ? { args: ['--quiet'] } : {}
 
+/**
+ * On a Mac the page fills the whole window, up under the red, yellow and green buttons, so that there is no bar in
+ * another colour. How high their row is the page knows from `titlebar-area-height` (src/index.css), which also moves
+ * the window there. Elsewhere the title bar stays: on Windows the menu hangs on it.
+ */
+const FRAME = mac ? ({ titleBarStyle: 'hidden', titleBarOverlay: true } as const) : {}
+/** The same for the two pages that stand here. */
+const MOVES = 'body::before{content:"";position:fixed;inset:0 0 auto;height:env(titlebar-area-height,0px);-webkit-app-region:drag}'
+
 type Kept = AppSettings & { window?: { x?: number; y?: number; width: number; height: number } }
 
 export function start(shell: Shell) {
@@ -185,10 +194,10 @@ export function start(shell: Shell) {
   const outside = (url: string) => /^(https?|mailto|tel|facetime|sms):/.test(url) && void os.openExternal(url)
   /** The first time without the internet: nothing is here yet. */
   const nothing = () =>
-    `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html><meta name="color-scheme" content="light dark"><title>Contacts</title><style>body{font:15px system-ui;height:100vh;margin:0;display:grid;place-content:center;justify-items:center;gap:12px}</style><p>${tr('desktop.no-page')}</p><a href="${SITE}/">${tr('desktop.again')}</a><script>addEventListener('online',()=>location.href=${JSON.stringify(`${SITE}/`)})</script>`)}`
+    `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html><meta name="color-scheme" content="light dark"><title>Contacts</title><style>${MOVES}body{font:15px system-ui;height:100vh;margin:0;display:grid;place-content:center;justify-items:center;gap:12px}</style><p>${tr('desktop.no-page')}</p><a href="${SITE}/">${tr('desktop.again')}</a><script>addEventListener('online',()=>location.href=${JSON.stringify(`${SITE}/`)})</script>`)}`
   /** The page ended again and again: it is not started by itself any more. */
   const ended = () =>
-    `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html><meta name="color-scheme" content="light dark"><title>Contacts</title><style>body{font:15px system-ui;height:100vh;margin:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center}p{margin:0;max-width:26em}small{opacity:.6}</style><p>${tr('desktop.ended')}</p><small>${log.replace(homedir(), '~')}</small><a href="${SITE}/">${tr('desktop.again')}</a>`)}`
+    `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html><meta name="color-scheme" content="light dark"><title>Contacts</title><style>${MOVES}body{font:15px system-ui;height:100vh;margin:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center}p{margin:0;max-width:26em}small{opacity:.6}</style><p>${tr('desktop.ended')}</p><small>${log.replace(homedir(), '~')}</small><a href="${SITE}/">${tr('desktop.again')}</a>`)}`
   /** when the page of the window ended by itself, the last times */
   let endings: number[] = []
   function show() {
@@ -198,7 +207,7 @@ export function start(shell: Shell) {
       return void win.focus()
     }
     void app.dock?.show()
-    const w = (win = new BrowserWindow({ width: 1280, height: 860, ...kept.window, minWidth: 380, minHeight: 480, title: 'Contacts', show: false, webPreferences: { preload: join(shell.dir, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: true } }))
+    const w = (win = new BrowserWindow({ ...FRAME, width: 1280, height: 860, ...kept.window, minWidth: 380, minHeight: 480, title: 'Contacts', show: false, webPreferences: { preload: join(shell.dir, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: true } }))
     w.once('ready-to-show', () => w.show())
     w.on('close', () => keep({ window: w.getNormalBounds() }))
     w.on('closed', () => {

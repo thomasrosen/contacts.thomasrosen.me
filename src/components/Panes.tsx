@@ -22,7 +22,7 @@ export const CARD_ROOM = `calc(${CARD} + 0.75rem)`
 const TIME = 620
 const ease = cubicBezier(0.3, 0.75, 0.1, 1)
 
-const place: Record<Role, string> = { big: 'inset-0 z-1', under: 'invisible inset-0 z-0', small: 'top-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] rounded-2xl shadow-lg' }
+const place: Record<Role, string> = { big: 'inset-0 z-1', under: 'invisible inset-0 z-0', small: 'top-(--edge-t) bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] rounded-2xl shadow-lg' }
 
 /** `name`: what stands in it, however large; the same name is the same thing for the movement. */
 export function Frame({ name, role, side, style, children, className }: { name: string; role: Role; side: Side; style?: CSSProperties; className?: string; children: ReactNode }) {

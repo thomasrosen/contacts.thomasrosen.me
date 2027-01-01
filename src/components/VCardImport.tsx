@@ -587,7 +587,7 @@ export function VCardImportDialog({ request, single, onClose, onDone }: { reques
   )
 
   const list = (
-    <div className={cn('relative flex min-h-0 flex-col bg-sidebar', compact ? 'absolute inset-0 z-10 pt-[env(safe-area-inset-top)] pb-(--bar-room)' : 'w-80 shrink-0 border-r')}>
+    <div className={cn('relative flex min-h-0 flex-col bg-sidebar', compact ? 'absolute inset-0 z-10 pt-(--safe-t) pb-(--bar-room)' : 'w-80 shrink-0 border-r')}>
       <div className="flex shrink-0 items-center gap-3 px-3 pt-3">
         {close}
         <DropdownMenu>

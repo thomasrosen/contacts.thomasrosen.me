@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.52.3
+  summary:
+    de-DE: "In der App für den Mac reicht jede Ansicht bis an den oberen Rand des Fensters. Die graue Leiste darüber ist weg."
+    en-GB: "In the app for the Mac, every view reaches up to the top edge of the window. The grey bar above it is gone."
+    cs-CZ: "V aplikaci pro Mac sahá každé zobrazení až k hornímu okraji okna. Šedá lišta nad ním zmizela."
+    es-ES: "En la app para Mac, cada vista llega hasta el borde superior de la ventana. La barra gris de encima ya no está."
+    fr-FR: "Dans l’app pour Mac, chaque vue va jusqu’au bord supérieur de la fenêtre. La barre grise au-dessus a disparu."
+    it-IT: "Nell’app per Mac ogni vista arriva fino al bordo superiore della finestra. La barra grigia sopra non c’è più."
+  changes:
+    - area: general
+      text:
+        de-DE: "Das Fenster verschiebst du weiter ganz oben, neben den drei Knöpfen."
+        en-GB: "You still move the window at the very top, beside the three buttons."
+        cs-CZ: "Okno dál přesouváš úplně nahoře, vedle tří tlačítek."
+        es-ES: "La ventana se sigue moviendo desde arriba del todo, junto a los tres botones."
+        fr-FR: "Tu déplaces toujours la fenêtre tout en haut, à côté des trois boutons."
+        it-IT: "La finestra si sposta ancora in alto, accanto ai tre pulsanti."
+
 - version: 2.52.2
   summary:
     de-DE: "Auf Fotos hält die App viel seltener etwas für eine Person, das keine ist, zum Beispiel eine Hand, eine Jacke oder ein Eis."
