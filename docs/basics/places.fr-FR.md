@@ -28,6 +28,10 @@ Chaque lieu peut avoir des [catégories](help:labels), comme « Sightseeing »
 
 Une adresse aussi a un emplacement : « Modifier », puis « Ajouter un champ » > « Emplacement ». Avec un numéro, il vaut pour toute la maison.
 
+## Ouvrir dans d’autres cartes
+
+Sur chaque adresse, aussi des personnes et événements, et chaque lieu : un clic droit ou un appui long ouvre Google Maps, Plans d’Apple ou OpenStreetMap.
+
 ## Ajouter des lieux
 
 Un lien partagé de Google Maps ou Plans d’Apple se colle dans tout champ d’adresse. Les listes de Google Maps entrent par l’[import](help:import-export).

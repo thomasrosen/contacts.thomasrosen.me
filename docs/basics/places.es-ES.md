@@ -28,6 +28,10 @@ Cada lugar puede tener [categorías](help:labels), como “Sightseeing”, adem�
 
 Las direcciones también tienen ubicación: “Editar”, luego “Añadir campo” > “Ubicación”. Con número de casa, vale para todos los de esa casa.
 
+## Abrir en otros mapas
+
+En cada dirección, también de personas y eventos, y en cada lugar: clic derecho o pulsación larga para abrirlos en Google Maps, Mapas de Apple u OpenStreetMap.
+
 ## Añadir lugares
 
 Un enlace compartido de Google Maps o Mapas de Apple se puede pegar en cualquier campo de dirección. Las listas guardadas en Google Maps entran con la [importación](help:import-export).

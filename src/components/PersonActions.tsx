@@ -8,6 +8,7 @@ import { useApp } from '@/context'
 import { docTitle } from '@/model/documents'
 import { liveFacts, type Fact } from '@/model/facts'
 import { knownMedia } from '@/model/mediaStore'
+import { pickQuery } from '@/model/mapLinks'
 import { countByKind, displayName, getThing, kindOf, propEnded, propsOf, propValue } from '@/model/ops'
 import { allPicked, contactsIn, entryOf, livePicks, sortPicks } from '@/model/picks'
 import { KIND } from '@/model/schema'
@@ -16,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { opensBeside, selectionKey, selectionOf, useUi } from '@/state/ui'
 import { AreasMenu } from './AreaPicker'
 import { FactDelete, FactItems } from './facts/FactMenu'
+import { MapItems } from './MapLinks'
 import { openFact } from './facts/open'
 import { showPhoto } from './photo/open'
 import { LONE_MENU, pickAt, picksOf, TEXT } from './picks'
@@ -139,10 +141,11 @@ export function MenuItemsFor({ ids, extra }: { ids: string[]; extra?: (id: strin
   const contacts = contactsIn(doc, live)
   if (live.length > 1 || !contacts.length) {
     const fact = live.length === 1 ? liveFacts(doc).find((f) => f.id === live[0]) : undefined
+    const query = live.length === 1 ? pickQuery(doc, live[0]) : null
     return (
       <>
         <MenuGroup>
-          <MenuLabel className="truncate">{live.length === 1 ? pickName(doc, live[0]) : contacts.length === live.length ? countByKind(doc, live) : tr('common.n-selected', { n: live.length })}</MenuLabel>
+          <MenuLabel className="truncate">{live.length === 1 ? pickName(doc, live[0]) || query?.text : contacts.length === live.length ? countByKind(doc, live) : tr('common.n-selected', { n: live.length })}</MenuLabel>
           {contacts.length > 1 && (
             <MenuItem onClick={() => select({ kind: 'things', ids: contacts })}>
               <Eye /> {tr('personActions.open-together')}
@@ -154,6 +157,8 @@ export function MenuItemsFor({ ids, extra }: { ids: string[]; extra?: (id: strin
           </PickItems>
         </MenuGroup>
         {fact && <FactDelete id={fact.id} />}
+        {query && <MenuSeparator />}
+        {query && <MapItems query={query} />}
         {contacts.length === live.length && live.length <= NAMED && <MenuSeparator />}
         {contacts.length === live.length && live.length <= NAMED && live.map((id) => (
           <MenuCheckboxItem key={id} checked={picked.includes(id)} closeOnClick={false} onCheckedChange={(on) => togglePick([id], on)}>

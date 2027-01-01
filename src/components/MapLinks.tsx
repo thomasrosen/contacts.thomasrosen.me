@@ -1,12 +1,31 @@
 import { tr } from '@/i18n'
 import { Copy, ExternalLink } from '@/components/icons'
-import { useEffect, useRef, type ReactElement, type ReactNode } from 'react'
+import { cloneElement, useEffect, useRef, type ReactElement, type ReactNode } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { MAP_SERVICES, type MapQuery } from '@/model/mapLinks'
-import { cn } from '@/lib/utils'
-import { holdMenu, noCallout } from './PersonActions'
+import { holdMenu } from './PersonActions'
 
-/** Right click or long press: the place in Google Maps, Apple Karten or OpenStreetMap. `render`: the element it is about. */
+/** In a menu: the place in Google Maps, Apple Karten or OpenStreetMap, and its address to copy. */
+export function MapItems({ query }: { query: MapQuery }) {
+  return (
+    <>
+      <MenuGroup>
+        <MenuLabel>{tr('mapLinks.open-in')}</MenuLabel>
+        {MAP_SERVICES.map((s) => (
+          <MenuItem key={s.name} render={<a href={s.href(query)} target="_blank" rel="noreferrer" />}>
+            <ExternalLink /> {s.name}
+          </MenuItem>
+        ))}
+      </MenuGroup>
+      <MenuSeparator />
+      <MenuItem onClick={() => void navigator.clipboard?.writeText(query.text)}>
+        <Copy /> {tr('common.copy')}
+      </MenuItem>
+    </>
+  )
+}
+
+/** Right click or long press on an address that is nothing one can choose (that has these in its own menu, PersonActions.tsx). `render`: the element it is about; without a `query` only that. */
 export function MapMenu({ query, render, children }: { query: MapQuery | null; render: ReactElement; children?: ReactNode }) {
   const release = useRef<(() => void) | null>(null)
   const close = () => {
@@ -14,43 +33,14 @@ export function MapMenu({ query, render, children }: { query: MapQuery | null; r
     release.current = null
   }
   useEffect(() => close, [])
-  if (!query) return <ContextMenu disabled><ContextMenuTrigger render={render}>{children}</ContextMenuTrigger></ContextMenu>
+  if (!query) return cloneElement(render, undefined, children)
   return (
     <ContextMenu onOpenChange={(open) => (open ? (release.current ??= holdMenu()) : close())}>
       <ContextMenuTrigger render={render}>{children}</ContextMenuTrigger>
       <ContextMenuContent className="w-52 pointer-coarse:w-64">
-        <MenuGroup>
-          <MenuLabel>{tr('mapLinks.open-in')}</MenuLabel>
-          {MAP_SERVICES.map((s) => (
-            <MenuItem key={s.name} render={<a href={s.href(query)} target="_blank" rel="noreferrer" />}>
-              <ExternalLink /> {s.name}
-            </MenuItem>
-          ))}
-        </MenuGroup>
-        <MenuSeparator />
-        {/* this menu takes the place of the browser's own */}
-        <MenuItem onClick={() => void navigator.clipboard?.writeText(query.text)}>
-          <Copy /> {tr('common.copy')}
-        </MenuItem>
+        <MapItems query={query} />
       </ContextMenuContent>
     </ContextMenu>
-  )
-}
-
-/** The place in Google Maps and in Apple Karten, next to each other; right click or long press offers more. */
-export function MapButtons({ query, className }: { query: MapQuery; className?: string }) {
-  return (
-    <div className={cn('flex flex-wrap justify-center gap-2', className)}>
-      {MAP_SERVICES.slice(0, 2).map((s) => (
-        <MapMenu
-          key={s.name}
-          query={query}
-          render={<a href={s.href(query)} target="_blank" rel="noreferrer" className={cn('flex h-8 items-center gap-1.5 rounded-full bg-background px-3 text-sm font-medium shadow-xs ring-1 ring-black/5 transition hover:bg-muted dark:ring-white/10', noCallout)} />}
-        >
-          <ExternalLink className="size-3.5 text-muted-foreground" /> {s.name}
-        </MapMenu>
-      ))}
-    </div>
   )
 }
 

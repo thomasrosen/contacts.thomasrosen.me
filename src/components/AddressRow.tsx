@@ -19,7 +19,6 @@ import {
   facetOfField,
   facetParts,
   hasParts,
-  linesToText,
   partsOf,
   type AddressParts,
   type AdrFieldKey,
@@ -33,7 +32,7 @@ import { readShared } from '@/model/placeFind'
 import { mapLinkIn } from '@/model/placeLinks'
 import { addShared, mapLabel } from '@/model/placesImport'
 import { addressAtSpot, categoriesOf, formatGeo, linkedPlace, linkTo, linkToOrg, orgOf, personLabels, placeInfo, placeName, placeTitle, setAddressSpot, setPlaceName, setSpot, whereIs } from '@/model/places'
-import { addressQuery, MAP_SERVICES, orgQuery, placeQuery, type MapQuery } from '@/model/mapLinks'
+import { entryQuery, MAP_SERVICES, sameText, type MapQuery } from '@/model/mapLinks'
 import { useGeoVersion } from '@/model/geoCache'
 import { exactTarget } from '@/model/geoData'
 import { placeOf } from '@/model/geoPeople'
@@ -56,13 +55,6 @@ import { noCallout } from './PersonActions'
 import { CommentToggle, FieldComment, PeriodFields } from './PeriodFields'
 import { useSyncStatus } from './Settings'
 import { pickOf } from './picks'
-
-/** Is the name just the parts written out (old entries kept the whole address as text)? Then it is not shown twice. */
-const sameText = (text: string, lines: ReturnType<typeof addressLines>) => {
-  const flat = (s: string) => s.toLowerCase().replace(/[\s,]+/g, ' ').trim()
-  const withoutCountry = lines.filter((l) => !l.some((t) => 'field' in t && t.field === 'country'))
-  return [linesToText(lines), linesToText(withoutCountry)].some((x) => flat(x) === flat(text))
-}
 
 /** Behind the small plus: shown once filled or picked there. */
 const MORE_FIELDS: AdrPartKey[] = ['neighbourhood', 'sublocality', 'cityDistrict', 'county', 'region', 'extended']
@@ -354,8 +346,9 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
     const iconClass = 'shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground'
     const named = !!text.trim() && !(hasParts(parts) && sameText(text, lines))
     const orgThing = getThing(doc, org)
-    const meant = orgThing ?? (kindOf(thing) === KIND.org ? thing : undefined)
-    const query = orgQuery(meant, displayName(meant), linked && !hasParts(parts) ? placeQuery(linked) : isPlace ? placeQuery(placeInfo(doc, thingId, thing)) : addressQuery(named ? text : '', parts))
+    const query = entryQuery(doc, thing, thingId, prop)
+    // what is only looked at can be chosen: the menu for that has the maps too (PersonActions.tsx)
+    const held = read ? null : query
     // only a spot: its name, else where it is
     const spot = linked && !hasParts(parts) && (linked.rough && !linked.name && !hasParts(linked.parts) ? tr('common.location-approx') : linked.name || hasParts(linked.parts) ? placeTitle(linked) : linked.geo ? formatGeo(linked.geo).replace(',', ', ') : placeTitle(linked))
     const address = (asButtons: boolean) => (
@@ -387,7 +380,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
     const info = <InfoButton prop={prop} thing={thing} fieldKey={def.key} floating={hasParts(parts) && !isPlace ? 'absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-white/85 dark:bg-black/70 text-muted-foreground shadow-sm' : undefined} />
     return (
       // with the map the right edge is as narrow as top and bottom, so it sits in the corner
-      <div data-pick={read ? pickOf(prop) : undefined} className={cn('group flex items-start gap-2 py-2 pl-3', (hasParts(parts) && !isPlace) || linked ? 'pr-2' : 'pr-3')} {...focus}>
+      <div data-pick={read ? pickOf(prop) : undefined} className={cn('group flex items-start gap-2 py-2 pl-3', read && noCallout, (hasParts(parts) && !isPlace) || linked ? 'pr-2' : 'pr-3')} {...focus}>
         {removable && <RemoveButton onClick={() => removeProp(doc, user, thing, propId)} />}
         <div className="flex min-w-0 flex-1 items-stretch gap-3">
           {/* like Apple Contacts: the label above the address, all in one size */}
@@ -457,7 +450,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <MapMenu query={query} render={<div />}>
+              <MapMenu query={held} render={<div />}>
                 {address(true)}
               </MapMenu>
             )}
@@ -479,7 +472,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
             <FieldNotes thing={thing} propId={propId} />
           </div>
           {hasParts(parts) && !isPlace && !at.own && (
-            <AddressPreview parts={parts} from={thingId} query={query}>
+            <AddressPreview parts={parts} from={thingId} query={held}>
               {info}
             </AddressPreview>
           )}

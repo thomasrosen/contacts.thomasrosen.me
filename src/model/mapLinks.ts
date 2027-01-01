@@ -1,11 +1,13 @@
 import { tr } from '../i18n'
-import { addressLines, areaParts, facetLabel, hasParts, linesToText, type AddressParts, type AdrFacet } from './address'
+import { addressLines, areaParts, facetLabel, hasParts, linesToText, partsOf, type AddressParts, type AdrFacet } from './address'
 import { exactTarget, type GeoKind } from './geoData'
 import { placeOf } from './geoPeople'
-import { propsOf, propValue } from './ops'
+import type * as Y from 'yjs'
+import { displayName, getThing, kindOf, propsOf, propValue } from './ops'
+import { entryOf, sortPicks } from './picks'
 import { googleCid } from './placeLinks'
-import type { PlaceInfo } from './places'
-import type { YThing } from './schema'
+import { linkedPlace, orgOf, placeInfo, whereIs, type PlaceInfo } from './places'
+import { KIND, type YProp, type YThing } from './schema'
 
 /** A place to look up in a map service: as text and, if the app knows it exactly, as a spot. */
 export type MapQuery = { text: string; spot?: { lat: number; lon: number; zoom: number }; /** its own page there, if known */ google?: string; apple?: string }
@@ -54,6 +56,32 @@ export function placeQuery(p: Pick<PlaceInfo, 'name' | 'parts' | 'geo' | 'rough'
 
 /** A part of an address: a street, a part of town, a town … */
 export const facetQuery = (facet: AdrFacet, parts: AddressParts): MapQuery => ({ text: facetLabel(facet, parts), spot: facet === 'postalCode' ? undefined : spotOf(parts) })
+
+/** Is the name just the parts written out (old entries kept the whole address as text)? Then it is not shown twice. */
+export const sameText = (text: string, lines: ReturnType<typeof addressLines>) => {
+  const flat = (s: string) => s.toLowerCase().replace(/[\s,]+/g, ' ').trim()
+  const withoutCountry = lines.filter((l) => !l.some((t) => 'field' in t && t.field === 'country'))
+  return [linesToText(lines), linesToText(withoutCountry)].some((x) => flat(x) === flat(text))
+}
+
+/** An address as somebody or something has it (a prop `adr`), with the place and the organisation it means. */
+export function entryQuery(doc: Y.Doc, thing: YThing, id: string, prop: YProp): MapQuery | null {
+  if (kindOf(thing) === KIND.place) return placeQuery(placeInfo(doc, id, thing))
+  const parts = partsOf(prop), text = propValue(prop), linked = linkedPlace(doc, prop), { geo } = whereIs(doc, prop)
+  const org = kindOf(thing) === KIND.org ? thing : getThing(doc, orgOf(doc, prop))
+  const named = !!text.trim() && !(hasParts(parts) && sameText(text, addressLines(parts)))
+  const query = linked && !hasParts(parts) ? placeQuery(linked) : addressQuery(named ? text : '', parts)
+  return orgQuery(org, displayName(org), query) ?? (geo ? placeQuery({ name: '', parts: {}, geo, rough: false }) : null)
+}
+
+/** What can be looked up of something chosen (picks.ts): a place, or a single address. */
+export function pickQuery(doc: Y.Doc, pick: string): MapQuery | null {
+  const { things: [id], entries: [entry] } = sortPicks([pick]), thing = getThing(doc, id ?? entry?.thing)
+  if (!thing) return null
+  if (id) return kindOf(thing) === KIND.place ? placeQuery(placeInfo(doc, id, thing)) : null
+  const prop = entry && entryOf(doc, entry)
+  return prop?.get('key') === 'adr' ? entryQuery(doc, thing, entry.thing, prop) : null
+}
 
 /** The first one opens on a plain click. */
 export const MAP_SERVICES: { name: string; href: (q: MapQuery) => string }[] = [

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { addressText, countryCodeOf, matchesFacet, splitStreet } from '@/model/address'
-import { addressQuery, MAP_SERVICES } from '@/model/mapLinks'
+import { addressQuery, MAP_SERVICES, pickQuery } from '@/model/mapLinks'
 import { addProp, displayName, kindOf, liveThings, propsOf, val } from '@/model/ops'
+import { entryPick } from '@/model/picks'
 import { distance, sameName } from '@/model/placeFind'
 import { coordinates, googleCid, mapLinkIn, readLink } from '@/model/placeLinks'
 import { categoriesOf, createPlace, linkedPlace, livePlaces, orgCategories, parseGeo, placesAt, settlePlace } from '@/model/places'
@@ -32,6 +33,17 @@ describe('Adressen', () => {
     expect(addressQuery('Mauerpark', { locality: 'Berlin' })?.text).toBe('Mauerpark, Berlin')
     expect(addressQuery('', {})).toBe(null)
     for (const s of MAP_SERVICES) expect(new URL(s.href({ text: 'Straße & Platz' })).href).toContain('Stra%C3%9Fe%20%26%20Platz')
+  })
+  it('findet, was im Menü eines Orts oder einer Adresse in anderen Karten gesucht wird', async () => {
+    const doc = await newBook(), anna = person(doc, 'Anna')
+    const text = (id: string, key: string) => pickQuery(doc, entryPick(id, propsOf(thing(doc, id), key)[0][0]))?.text
+    addProp(doc, ME, thing(doc, anna), 'adr', { label: 'Lived', value: '', extra: HOUSE })
+    addProp(doc, ME, thing(doc, anna), 'tel', { value: '030 123456' })
+    expect(text(anna, 'adr')).toBe('Hauptstraße 5a, 50667 Köln, Deutschland')
+    expect(text(anna, 'tel')).toBeUndefined()
+    expect(pickQuery(doc, anna)).toBe(null)
+    const meadow = createPlace(doc, ME, { name: 'Uferwiese', geo: [7.1, 50.7] })
+    expect(pickQuery(doc, meadow)).toMatchObject({ spot: { lat: 50.7, lon: 7.1 } })
   })
 })
 

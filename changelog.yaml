@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.51.0
+  summary:
+    de-DE: "Google Maps, Apple Karten und OpenStreetMap stehen jetzt im Menü jeder Adresse, auch bei Personen und Terminen. Oben auf der Seite eines Orts ist es dadurch aufgeräumter."
+    en-GB: "Google Maps, Apple Maps and OpenStreetMap are now in the menu of every address, also for people and events. This leaves the top of a place’s page tidier."
+    cs-CZ: "Google Maps, Apple Mapy a OpenStreetMap jsou teď v nabídce každé adresy, i u osob a událostí. Nahoře na stránce místa je díky tomu přehledněji."
+    es-ES: "Google Maps, Mapas de Apple y OpenStreetMap ahora están en el menú de cada dirección, también en personas y eventos. Así, la parte de arriba de la página de un lugar queda más despejada."
+    fr-FR: "Google Maps, Plans d’Apple et OpenStreetMap sont maintenant dans le menu de chaque adresse, aussi pour les personnes et les événements. Le haut de la page d’un lieu est ainsi plus dégagé."
+    it-IT: "Google Maps, Mappe di Apple e OpenStreetMap ora sono nel menu di ogni indirizzo, anche per persone ed eventi. Così la parte alta della pagina di un luogo è più ordinata."
+  changes:
+    - area: map
+      text:
+        de-DE: "Langes Drücken oder Rechtsklick auf eine Adresse oder einen Ort öffnet das Menü, auch auf der Karte und in Listen."
+        en-GB: "A long press or right click on an address or a place opens the menu, also on the map and in lists."
+        cs-CZ: "Dlouhé podržení nebo kliknutí pravým tlačítkem na adresu či místo otevře nabídku, i na mapě a v seznamech."
+        es-ES: "Una pulsación larga o un clic derecho en una dirección o un lugar abre el menú, también en el mapa y en las listas."
+        fr-FR: "Un appui long ou un clic droit sur une adresse ou un lieu ouvre le menu, aussi sur la carte et dans les listes."
+        it-IT: "Una pressione lunga o un clic destro su un indirizzo o un luogo apre il menu, anche sulla mappa e negli elenchi."
+
 - version: 2.50.0
   summary:
     de-DE: "Die Seite eines Termins zeigt seine Subtermine jetzt als Programm. Läuft an mehreren Orten gleichzeitig etwas, sind sie in dieser Zeit nach Orten getrennt."

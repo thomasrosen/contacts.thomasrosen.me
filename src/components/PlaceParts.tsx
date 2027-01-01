@@ -4,6 +4,7 @@ import { Check, MapPin, Plus, Settings2, X } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { useApp } from '@/context'
+import type { MapQuery } from '@/model/mapLinks'
 import { categoryMark } from '@/model/mark'
 import { getThing, kindOf } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -11,6 +12,8 @@ import { hasParts } from '@/model/address'
 import { createOrgCategory, entryPeriod, formatGeo, labelKey, labelsFor, orgCategories, parseGeo, setLabelUses, partsText, placeTitle, type LabelFor, type OrgCategoryEntry, type PlaceInfo } from '@/model/places'
 import { cn } from '@/lib/utils'
 import { fieldBox } from './Grouped'
+import { MapMenu } from './MapLinks'
+import { noCallout } from './PersonActions'
 import { Mark } from './Mark'
 import { PlaceSign } from './PlaceSign'
 import { Input } from './ui/input'
@@ -49,14 +52,15 @@ export function CategoryBadges({ categories, className }: { categories: OrgCateg
   )
 }
 
-/** A place in a list: its name and address, with the symbol of what it is. Or a place nothing is kept about: what it is called, and how to open it. */
-export function PlaceRow({ place, title = place ? placeTitle(place) : '', sub = place?.name ? partsText(place.parts) : '', onOpen }: { place?: PlaceInfo; title?: string; sub?: string; onOpen?: () => void }) {
+/** A place in a list: its name and address, with the symbol of what it is. Or a place nothing is kept about: what it is called, how to open it, and where it is in other maps (`query`). */
+export function PlaceRow({ place, title = place ? placeTitle(place) : '', sub = place?.name ? partsText(place.parts) : '', query = null, onOpen }: { place?: PlaceInfo; title?: string; sub?: string; query?: MapQuery | null; onOpen?: () => void }) {
   const { select } = useApp()
   return (
-    <ListRow data-pick={place?.id} onClick={onOpen ?? (() => place && select({ kind: 'place', id: place.id }))}>
+    // one that is kept can be chosen, and has the maps in the menu for that
+    <MapMenu query={place ? null : query} render={<ListRow data-pick={place?.id} className={noCallout} onClick={onOpen ?? (() => place && select({ kind: 'place', id: place.id }))} />}>
       <PlaceSign id={place?.id} />
       <RowText title={title} sub={sub} />
-    </ListRow>
+    </MapMenu>
   )
 }
 

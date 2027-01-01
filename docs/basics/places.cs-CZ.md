@@ -28,6 +28,10 @@ Každé místo může mít [kategorie](help:labels), například „Sightseeing�
 
 I adresa má polohu: „Upravit“, pak „Přidat pole“ > „Poloha“. U adresy s číslem domu platí pro všechny v tom domě.
 
+## Otevření v jiných mapách
+
+U každé adresy, i u osob a událostí, a u každého místa: kliknutí pravým tlačítkem nebo dlouhé podržení je otevře v Google Maps, Apple Mapách nebo OpenStreetMap.
+
 ## Přidávání míst
 
 Sdílený odkaz z Google Maps nebo Apple Map vložíš do kteréhokoli pole adresy. Seznamy uložené v Google Maps přijdou přes [import](help:import-export).

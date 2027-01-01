@@ -5,7 +5,7 @@ import { Notice } from '@/components/Notice'
 import { placeIdOf } from '@/model/factPlaces'
 import { FactsSection } from './facts/FactsGroup'
 import { Loader, MapPin, Move, Trash, Undo } from '@/components/icons'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useWide } from '@/hooks/useEditing'
@@ -42,7 +42,8 @@ import { Notes } from './Notes'
 import { EventRow } from './EventRow'
 import { AddRow, addRowClass, Group } from './Grouped'
 import { FindGroup } from './ListFind'
-import { MapButtons } from './MapLinks'
+import { MapMenu } from './MapLinks'
+import { noCallout } from './PersonActions'
 import { OrgCategoriesRow } from './OrgCategories'
 import { Mark } from './Mark'
 import { PlaceSign } from './PlaceSign'
@@ -235,12 +236,14 @@ export function PlacePage({ id, facet, parts: given, from }: { id?: string; face
   const about = (ms: AddressEntry[]) => aboutThing(doc, ms[0].id)
   const rows = (list: AddressEntry[][]) => list.map((ms) => <PersonRow key={ms[0].id} matches={ms} where={!exact} onOpen={open(ms)} />)
   const mark = placeMark(doc, t, orgs.map((ms) => ms[0].t))
+  /** at the top everything that says where it is has the menu with the other maps */
+  const held = (el: ReactElement, children: ReactNode) => <MapMenu query={query} render={el}>{children}</MapMenu>
   const factsOn = !canKeep || deleted || part?.facet === 'postalCode' ? '' : part && (!info || !exact) ? placeIdOf(part.facet, part.parts) : info!.id
   return (
     <div className="pb-8">
       <Hero
         picture={
-          <PlaceSign id={info?.id} mark={mark} size={wide ? 112 : 76} className="drop-shadow-sm" />
+          held(<span />, <PlaceSign id={info?.id} mark={mark} size={wide ? 112 : 76} className="drop-shadow-sm" />)
         }
         below={
           <>
@@ -250,9 +253,8 @@ export function PlacePage({ id, facet, parts: given, from }: { id?: string; face
         }
       >
         <TypePicker thing={t} className="mt-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{part && !named ? levelTitle(part.facet) : tr('common.place')}</TypePicker>
-        <h2 className={wide ? wideTitleClass : 'text-2xl font-semibold tracking-tight'}>{title}<ThingAreas thing={t} className="ml-2" /></h2>
-        {below && <p className="text-sm text-muted-foreground">{below}</p>}
-        {query && <MapButtons query={query} className="mt-2" />}
+        <h2 className={wide ? wideTitleClass : 'text-2xl font-semibold tracking-tight'}>{held(<span className={noCallout} />, title)}<ThingAreas thing={t} className="ml-2" /></h2>
+        {below && held(<p className={cn('text-sm text-muted-foreground', noCallout)} />, below)}
         {canKeep && !deleted && <OrgCategoriesRow thing={t} make={thing} />}
         {exact && <InheritedCategories orgs={of(KIND.org)} />}
       </Hero>
@@ -288,7 +290,7 @@ export function PlacePage({ id, facet, parts: given, from }: { id?: string; face
       {lies.length > 0 && (
         <Group title={tr('placePage.lies-in')}>
           {lies.map((p) => (
-            <PlaceRow key={p.key} place={keptPlace(doc, p)} title={partTitle(p)} sub={levelTitle(p.facet)} onOpen={openPart(p)} />
+            <PlaceRow key={p.key} place={keptPlace(doc, p)} title={partTitle(p)} sub={levelTitle(p.facet)} query={facetQuery(p.facet, p.parts)} onOpen={openPart(p)} />
           ))}
         </Group>
       )}
@@ -297,7 +299,7 @@ export function PlacePage({ id, facet, parts: given, from }: { id?: string; face
       {inside.length > 0 && (
         <Group title={tr('placePage.inside-n', { n: inside.length })}>
           {(allInside ? inside : inside.slice(0, FIRST_INSIDE)).map((x) => (
-            <PlaceRow key={x.part?.key ?? x.place!.id} place={x.place} title={x.title} sub={x.part ? levelTitle(x.part.facet) : tr('common.place')} onOpen={x.part && openPart(x.part)} />
+            <PlaceRow key={x.part?.key ?? x.place!.id} place={x.place} title={x.title} sub={x.part ? levelTitle(x.part.facet) : tr('common.place')} query={x.part && facetQuery(x.part.facet, x.part.parts)} onOpen={x.part && openPart(x.part)} />
           ))}
           {!allInside && inside.length > FIRST_INSIDE && (
             <button className={cn(addRowClass, 'text-primary')} onClick={() => setAllInside(true)}>
