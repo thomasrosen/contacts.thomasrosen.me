@@ -258,8 +258,8 @@ export class MediaFind {
       labels.set(label, row)
       row[tag.startsWith('hand:') ? 2 : 1].push(id)
     }
-    const rows = this.host.sql.exec<{ id: string; name: string; created: number; updated: number }>(`SELECT id, COALESCE(NULLIF(TRIM(props ->> '$.title'), ''), name) AS name, created_at AS created, updated_at AS updated FROM media WHERE id ${those}`, ...args).toArray()
-    return { rows: rows.map((r) => [r.id, r.name, r.created, r.updated]), labels: [...labels.values()] }
+    const rows = this.host.sql.exec<{ id: string; title: string; created: number; updated: number }>(`SELECT id, COALESCE(TRIM(props ->> '$.title'), '') AS title, created_at AS created, updated_at AS updated FROM media WHERE id ${those}`, ...args).toArray()
+    return { rows: rows.map((r) => [r.id, r.title, r.created, r.updated]), labels: [...labels.values()] }
   }
   /** Of everything found by something that begins like this: how many there are, and the newest one. `q`: only among those that fit (who is on photos together with somebody). */
   counts(begins: string, q?: Find, seen?: Seen): Counts {

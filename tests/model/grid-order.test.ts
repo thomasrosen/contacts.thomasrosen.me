@@ -13,6 +13,10 @@ describe('Raster', () => {
     const list = [{ name: 'Öl' }, { name: '' }, { name: 'Apfel' }, { name: 'zwei' }], names = (desc: boolean) => inOrder(list, { by: 'name', desc }, (x) => x).map((x) => x.name)
     expect(names(false)).toEqual(['Apfel', 'Öl', 'zwei', ''])
     expect(names(true)).toEqual(['zwei', 'Öl', 'Apfel', ''])
+    // numbers after Z, also the other way round; without a name the closest to today first
+    const mixed = [{ name: '11-line' }, { name: '', away: 9 }, { name: 'Zoo' }, { name: '', away: 2 }, { name: 'Apfel' }]
+    expect(inOrder(mixed, { by: 'name', desc: false }, (x) => x).map((x) => x.name || x.away)).toEqual(['Apfel', 'Zoo', '11-line', 2, 9])
+    expect(inOrder(mixed, { by: 'name', desc: true }, (x) => x).map((x) => x.name || x.away)).toEqual(['Zoo', 'Apfel', '11-line', 2, 9])
     expect(inOrder([1, 2, 3], { by: 'date', desc: true }, (n) => ({ at: n === 2 ? undefined : n }))).toEqual([3, 1, 2])
     // as relevant as another: what is closer to today
     const much = { far: [2, 300], soon: [2, 3], best: [9, 900], none: [0, 1] } as Record<string, [number, number]>

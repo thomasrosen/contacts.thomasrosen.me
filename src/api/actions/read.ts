@@ -9,7 +9,7 @@ import { LEVELS } from '../../model/languages'
 import { lifeOf, lifeText, type LifeEntry } from '../../model/life'
 import { guessMakersOf, type MakerGuess } from '../../model/makers'
 import { hasPicture, isCode, isNote, sortTime, type Media } from '../../model/media'
-import { CATEGORY_TYPES, categoryOf, dateWithLabel, deletedPropsOf, displayName, endKindOf, fittingCategories, getThing, isDeleted, kindOf, linksBetween, linksOf, liveCategories, liveLinks, liveSocialServices, liveThings, mergedIds, personSubInfo, propsOf, propValue, storedLabels, whoName, type CategoryInfo } from '../../model/ops'
+import { CATEGORY_TYPES, categoryOf, collator, dateWithLabel, deletedPropsOf, displayName, endKindOf, fittingCategories, getThing, isDeleted, kindOf, linksBetween, linksOf, liveCategories, liveLinks, liveSocialServices, liveThings, mergedIds, personSubInfo, propsOf, propValue, storedLabels, whoName, type CategoryInfo } from '../../model/ops'
 import { orgsAbove, orgsBelow, orgStructure } from '../../model/orgTree'
 import { EVENT_TYPES, holidaysIn, isYearly } from '../../model/ownHolidays'
 import { pilesAsk } from '../../model/eventTime'
@@ -159,7 +159,7 @@ export const reading = [
         return { ...out, items: out.items.map((x) => task(c, x.id, x.t)) }
       }
       const all = liveThings(doc, i.kind).filter(([x, t]) => (!i.core || getRoots(doc).core.has(x)) && (!i.category || categoriesOf(doc, t).some((k) => k.id === i.category)))
-      const out = page(all.map(([x]) => ({ id: x, name: nameOf(c, x) })).sort((a, b) => a.name.localeCompare(b.name, 'de')), i)
+      const out = page(all.map(([x]) => ({ id: x, name: nameOf(c, x) })).sort((a, b) => collator.compare(a.name, b.name)), i)
       return { ...out, items: out.items.map((x) => short(c, x.id)) }
     },
   }),

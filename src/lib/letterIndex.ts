@@ -1,20 +1,21 @@
+import { letterOf } from '../model/alphabet'
+
 /*
  * The bar of letters at the right of a long list (LetterIndex.tsx), like the section index of iOS.
  */
 
-/** The letters names begin with that are in the order of the alphabet (or the other way round), and where each comes first. Accents do not count, all other signs are one; without a name there is none. */
+/** The letters names begin with that are in the order of the alphabet (or the other way round), and where each comes first. Without a name there is none. */
 export function lettersOf(names: (string | undefined)[]): { letter: string; at: number }[] {
   const seen = new Map<string, number>()
   names.forEach((name, at) => {
-    if (!name) return
-    const c = name.trimStart().normalize('NFD').charAt(0).toUpperCase(), letter = /[A-Z]/.test(c) ? c : '#'
-    if (!seen.has(letter)) seen.set(letter, at)
+    const letter = letterOf(name ?? '')
+    if (letter && !seen.has(letter)) seen.set(letter, at)
   })
   return [...seen].map(([letter, at]) => ({ letter, at }))
 }
 
-/** A label above some of a list: a letter, or `wide` words; `at`: the first one below it. */
-export type Mark = { label: string; at: number; wide?: boolean }
+/** A label above some of a list: a letter, or `wide` words; `at`: the first one below it; `sign`: what stands for the words in the bar. */
+export type Mark = { label: string; at: number; wide?: boolean; sign?: string }
 /** The labels above things that are sorted by what they say: one wherever it changes. */
 export const marksOf = (labels: string[]): Mark[] => labels.flatMap((label, at) => (at && labels[at - 1] === label ? [] : [{ label, at, wide: true }]))
 

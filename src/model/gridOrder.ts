@@ -1,7 +1,7 @@
 import { monthText } from '@/i18n/when'
 import { sortedBy, startsAt, type EventInfo } from './events'
 import { sortTime, takenAt, type Media } from './media'
-import { collator } from './ops'
+import { collator, signRank } from './alphabet'
 import { flat, least, pileKind, type Pile } from './piles'
 import type { TaskInfo } from './tasks'
 
@@ -19,7 +19,7 @@ export const DEFAULT_SORT: GridSort = { by: 'relevant', desc: true }
 
 /** What one tile is sorted by. `at`: when it was, else when it was added; `away`: how far that is from now. What is missing stands last either way. */
 export type Keys = { relevant?: number; away?: number; name?: string; /** people by their last name, then the first */ familyName?: string; kind?: number; at?: number; /** metres */ distance?: number; updated?: number; created?: number }
-/** Those that are equal stay in the order they had. */
+/** Those that are equal stay in the order they had. Names that begin with a number stand after all others, either way. */
 export function inOrder<T>(list: T[], { by, desc }: GridSort, keys: (x: T) => Keys): T[] {
   const way = desc ? -1 : 1, field = by === 'date' ? 'at' : by
   return list
@@ -30,6 +30,8 @@ export function inOrder<T>(list: T[], { by, desc }: GridSort, keys: (x: T) => Ke
     .sort((a, b) => {
       const none = Number(a.k === undefined || a.k === '') - Number(b.k === undefined || b.k === '')
       if (none || a.k === undefined || b.k === undefined) return none
+      const sign = typeof a.k === 'string' ? signRank(a.k) - signRank(String(b.k)) : 0
+      if (sign) return sign
       const d = way * (typeof a.k === 'string' ? collator.compare(a.k, String(b.k)) : a.k - Number(b.k))
       return d || (a.away === b.away ? 0 : a.away - b.away)
     })
@@ -68,7 +70,7 @@ export function placesInOrder<T extends { title: string; metres?: number }>(plac
   const way = desc && ['name', 'familyName', 'distance'].includes(by) ? -1 : 1
   return [...places].sort((a, b) => {
     const none = Number(!a.title) - Number(!b.title), far = by === 'distance' ? Number(a.metres === undefined) - Number(b.metres === undefined) : 0
-    return none || far || (by === 'distance' ? way * ((a.metres ?? 0) - (b.metres ?? 0)) : 0) || way * collator.compare(a.title, b.title)
+    return none || far || (by === 'distance' ? way * ((a.metres ?? 0) - (b.metres ?? 0)) : 0) || signRank(a.title) - signRank(b.title) || way * collator.compare(a.title, b.title)
   })
 }
 const AROUND = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 21_000]

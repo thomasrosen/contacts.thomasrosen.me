@@ -85,13 +85,14 @@ export function guideOf(m: Media) {
   return text !== undefined ? guideIn(text, kind!) : undefined
 }
 /** Everything with a label for recipes, by name: also a photo or PDF of one, if somebody gave it that. */
-export const recipes = (trash = false): Media[] => files(trash).filter((m) => kindBy(m) === 'recipe').map((m) => ({ m, title: docTitle(m) })).sort((a, b) => collator.compare(a.title, b.title)).map((x) => x.m)
+export const recipes = (trash = false): Media[] => files(trash).filter((m) => kindBy(m) === 'recipe').map((m) => ({ m, title: givenTitle(m) })).sort((a, b) => collator.compare(a.title, b.title)).map((x) => x.m)
 /** What a text says it is without having the label: written so by another app, or before the label decided. Whoever took it off meant it. */
 function unlabelled(m: Media) {
   const kind = plain(m) && !m.deletedAt && !kindBy(m) ? guideKind(whole(m) ?? '') : undefined
   return kind && !m.props.labelsOff?.some((id) => guideLabels(book!).get(id) === kind) ? kind : undefined
 }
-export function docTitle(m: Media): string {
+/** What it is called, without falling back on the name of its file: that is none to sort by. */
+export function givenTitle(m: Media): string {
   if (m.props.fact && !m.props.title) return tr('docs.fact')
   const noted = m.props.title ? '' : noteOn(m)
   if (noted) return tr('docs.note-on', { title: noted })
@@ -101,8 +102,9 @@ export function docTitle(m: Media): string {
     return title ? tr('docs.note-on', { title }) : tr('common.note')
   }
   const of = !m.props.title && m.props.transcriptOf ? mediaOf(m.props.transcriptOf) : undefined
-  return m.props.title || (of ? tr('docs.transcript-of', { title: docTitle(of) }) : guideOf(m)?.title || m.name.replace(/\.[a-z0-9]{1,5}$/i, '') || m.name)
+  return m.props.title || (of ? tr('docs.transcript-of', { title: docTitle(of) }) : guideOf(m)?.title || '')
 }
+export const docTitle = (m: Media): string => givenTitle(m) || m.name.replace(/\.[a-z0-9]{1,5}$/i, '') || m.name
 /** A text as it leaves the app: exactly as it is kept, with what the notes in it say in their signs. Not in tables, where that would tear the cells apart. */
 export function exported(m: Media): string | undefined {
   const text = ['text', 'table'].includes(docKind(m)) ? writtenText(m.id) : undefined

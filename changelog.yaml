@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.44.2
+  summary:
+    de-DE: "Nach Name sortiert zählen Dateinamen nicht mehr, und Zahlen stehen hinter Z."
+    en-GB: "Sorted by name, file names no longer count, and numbers come after Z."
+    cs-CZ: "Při řazení podle jména se už nepočítají jména souborů a čísla jsou za Z."
+    es-ES: "Al ordenar por nombre ya no cuentan los nombres de archivo, y los números van tras la Z."
+    fr-FR: "Triés par nom, les noms de fichiers ne comptent plus, et les chiffres viennent après Z."
+    it-IT: "Ordinando per nome, i nomi dei file non contano più e i numeri vengono dopo la Z."
+  changes:
+    - area: contacts
+      text:
+        de-DE: "Fotos und Dateien ohne Titel stehen ganz am Ende unter „Ohne Titel“, die neuesten zuerst."
+        en-GB: "Photos and files without a title are at the very end under “No Title”, the newest first."
+        cs-CZ: "Fotky a soubory bez názvu jsou úplně na konci pod „Bez názvu“, nejnovější první."
+        es-ES: "Las fotos y los archivos sin título están al final, en “Sin título”, los más recientes primero."
+        fr-FR: "Les photos et fichiers sans titre sont tout à la fin sous « Sans titre », les plus récents d’abord."
+        it-IT: "Foto e file senza titolo sono in fondo sotto “Senza titolo”, i più recenti per primi."
+    - area: contacts
+      text:
+        de-DE: "Was mit einer Zahl oder einem Zeichen beginnt, kommt in allen Listen nach Z."
+        en-GB: "Whatever begins with a number or a sign comes after Z in all lists."
+        cs-CZ: "Co začíná číslem nebo znakem, je ve všech seznamech za Z."
+        es-ES: "Lo que empieza por un número o un signo va tras la Z en todas las listas."
+        fr-FR: "Ce qui commence par un chiffre ou un signe vient après Z dans toutes les listes."
+        it-IT: "Ciò che inizia con un numero o un segno viene dopo la Z in tutti gli elenchi."
+
 - version: 2.44.1
   summary:
     de-DE: "Alle Überschriften in Listen sind jetzt klein und haben mehr Platz über sich."
