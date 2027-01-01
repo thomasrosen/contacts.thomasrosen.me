@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.31.2
+  summary:
+    de-DE: "Aufnahmen zeigen nach einem großen Import sofort ihren Ton."
+    en-GB: "Recordings show their sound right away after a large import."
+    cs-CZ: "Nahrávky po velkém importu hned ukazují svůj zvuk."
+    es-ES: "Las grabaciones muestran su sonido enseguida tras una importación grande."
+    fr-FR: "Les enregistrements montrent tout de suite leur son après un gros import."
+    it-IT: "Le registrazioni mostrano subito il loro suono dopo un’importazione grande."
+  changes:
+    - area: documents
+      text:
+        de-DE: "Der Ton von Aufnahmen und die Vorschau von Tabellen kommen zuerst. Texte für die Suche liest die App erst danach."
+        en-GB: "The sound of recordings and the preview of tables come first. The app reads texts for the search only after that."
+        cs-CZ: "Zvuk nahrávek a náhled tabulek jsou na řadě první. Texty pro vyhledávání aplikace čte až potom."
+        es-ES: "Primero aparecen el sonido de las grabaciones y la vista previa de las tablas. La app lee después los textos para la búsqueda."
+        fr-FR: "Le son des enregistrements et l’aperçu des tableaux passent en premier. L’app lit ensuite les textes pour la recherche."
+        it-IT: "Prima arrivano il suono delle registrazioni e l’anteprima delle tabelle. Solo dopo l’app legge i testi per la ricerca."
+
 - version: 2.31.1
   summary:
     de-DE: "Ein Klick neben ein offenes Menü schließt jetzt nur noch das Menü."

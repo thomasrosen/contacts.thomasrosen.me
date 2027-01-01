@@ -210,9 +210,19 @@ const JOBS = [['study', toStudy], ['hear', toHear], ['read', toRead]] as const
 /** What is still to be done with it. */
 const jobOf = (m: Media) => JOBS.find(([job, is]) => !tried.has(`${job} ${m.id}`) && is(m))?.[0]
 const here = (m: Media) => m.ready || uploadOf(m.id) !== undefined
+/** What comes next: first whatever shows on a tile (the sound of a recording, the rows of a table), and only then the texts, which are read for the search and can be very many. */
+export function nextOf<T>(list: readonly T[], job: (m: T) => (typeof JOBS)[number][0] | undefined): T | undefined {
+  let text: T | undefined
+  for (const m of list) {
+    const is = job(m)
+    if (is && is !== 'read') return m
+    if (is) text ??= m
+  }
+  return text
+}
 let busy = false
 
-/** Reads whatever nobody read yet, one after the other, whenever something came. */
+/** Reads whatever nobody read yet, one after the other (`nextOf`), whenever something came. */
 export function watchDocuments(doc: Y.Doc, user: string) {
   setWriter(user)
   setBook(doc)
@@ -229,7 +239,7 @@ export function watchDocuments(doc: Y.Doc, user: string) {
       const kind = unlabelled(m)
       if (kind) patchMedia(m.id, labelPatch(m, user, labelForGuide(kind), ALGORITHM), true)
     }
-    const find = () => library().live.find((m) => here(m) && jobOf(m))
+    const find = () => nextOf(library().live, (m) => (here(m) ? jobOf(m) : undefined))
     if (!find()) return
     busy = true
     try {
