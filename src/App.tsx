@@ -3,7 +3,7 @@ import { localeOfPerson } from '@/model/personLocale'
 import { notePerson } from '@/i18n/locale'
 import { tr } from '@/i18n'
 import { CloudOff, Loader } from '@/components/icons'
-import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CategoriesDialog } from '@/components/CategoriesDialog'
 import { GenerationsDialog } from '@/components/Generations'
 import { RolesDialog } from '@/components/Roles'
@@ -87,8 +87,8 @@ import { AiOffer } from '@/components/Ai'
 import { aiAgain } from '@/model/ai'
 import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
-import { currentSelection, selectionKey, useSelection, useUi, type SheetSnap } from '@/state/ui'
-import { SheetHeader } from '@/components/SheetNav'
+import { currentSelection, selectionKey, useSelection, useUi, SHEET_HALF, type SheetSnap } from '@/state/ui'
+import { closeSheet, SheetHeader } from '@/components/SheetNav'
 import { TopLayer } from '@/lib/topLayer'
 import { SearchFade, TopFade, viewGround } from '@/components/TopFade'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
@@ -260,14 +260,17 @@ function useSafeBottom() {
   return px
 }
 
+/** how the sheet moves (ui/drawer.tsx); what changes with its height moves along */
+const ALONG = 'duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-swiping/drawer-popup:duration-0'
+
 /**
  * Phone: the sheet above graph, map, statistics or list (they stay as they are underneath). It is
- * pulled between low (only its header shows), half and full height by its handle; dragging never
- * closes it, its X does.
+ * pulled between low (only its header shows), a little less than half, and the whole screen. Pulled
+ * down from low, it is closed.
  */
 function EditorSheet() {
   const { selection, sheetSnap, setSheetSnap } = useApp()
-  const photo = useUi((s) => s.openPhoto)
+  const photo = useUi((s) => s.openPhoto), sheet = useRef<HTMLDivElement>(null)
   // what is known about a photo stands below it, not in here (a document has it in here)
   const m = photo ? mediaOf(photo) : undefined, below = selection.kind === 'photo' && !!m && !isDocument(m)
   const open = selection.kind !== 'none' && !below
@@ -276,8 +279,8 @@ function EditorSheet() {
   const peek = Math.round((selection.kind === 'life' ? 180 : 68) + 48 + Math.max(12, useSafeBottom()))
   // what floats over the view sits just above the pulled-down sheet
   useLayoutEffect(() => document.documentElement.style.setProperty('--sheet-peek', `${peek}px`), [peek])
-  const snapPoints = useMemo(() => [peek, 0.5, 1], [peek])
-  const snap = sheetSnap === 'peek' ? peek : sheetSnap === 'half' ? 0.5 : 1
+  const snapPoints = useMemo(() => [peek, SHEET_HALF, 1], [peek])
+  const snap = sheetSnap === 'peek' ? peek : sheetSnap === 'half' ? SHEET_HALF : 1
   return (
     <Drawer
       open={open}
@@ -286,40 +289,48 @@ function EditorSheet() {
       snapPoints={snapPoints}
       snapPoint={snap}
       onSnapPointChange={(p, d) => {
-        // pulled below its lowest point: it stays, low, instead of closing
-        if (p === null) {
-          d.cancel()
-          return setSheetSnap('peek')
-        }
-        setSheetSnap(p === peek ? 'peek' : p === 0.5 ? 'half' : 'full')
+        if (p !== null) return setSheetSnap(p === peek ? 'peek' : p === SHEET_HALF ? 'half' : 'full')
+        // flicked down: to the next rest that is lower than before and about where the finger let go, or below. Is there none, it closes (onOpenChange)
+        const full = window.innerHeight, seen = full - sheet.current!.getBoundingClientRect().top + peek / 2
+        const rests = [{ to: 'half', px: full * SHEET_HALF }, { to: 'peek', px: peek }] as const, now = rests.find((r) => r.to === sheetSnap)?.px ?? full
+        const next = rests.filter((r) => r.px < Math.min(seen, now)).sort((a, b) => b.px - a.px)[0]
+        if (!next) return
+        d.cancel()
+        setSheetSnap(next.to)
       }}
       onOpenChange={(next, d) => {
-        // it closes only with its X (which clears the selection), never by dragging or Escape here
-        if (!next) d.cancel()
+        if (next) return
+        // Escape is for the whole app (below)
+        if (d.reason === 'swipe') closeSheet(true)
+        else d.cancel()
       }}
     >
       <DrawerContent
-        // corners concentric with the round header buttons: their radius (22) + the gap around them (12)
+        ref={sheet}
         // --under-screen: how much of it is below the screen (what it is made of is not passed on to what is in it)
-        className="bg-muted pr-(--safe-r) pl-(--safe-l) shadow-[0_-4px_24px_rgba(0,0,0,0.18)] [--under-screen:calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))]"
-        // full height leaves a little of the screen above it, like iOS
+        // --sheet-t: what its header leaves free above it, so that it ends up where the buttons of every view are: at --safe-t + 0.5rem
+        // --round: corners concentric with the round header buttons: their radius (22) + the gap around them (12). None when it fills the screen
+        className="bg-muted pr-(--safe-r) pl-(--safe-l) shadow-[0_-4px_24px_rgba(0,0,0,0.18)] transition-[transform,height,opacity,filter,border-radius] [--round:min(34px,var(--under-screen))] [--sheet-t:calc(max(0px,var(--safe-t)-4px-var(--under-screen))-max(0px,4px-var(--safe-t)-var(--under-screen)))] [--under-screen:max(0px,calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px)))] data-ending-style:[--round:34px] data-starting-style:[--round:34px]"
+        // by top and bottom, not by 100dvh: that is at times too short on an iPhone
         style={
           {
-            '--drawer-content-height': 'calc(var(--screen-h) - var(--safe-t) - 0.75rem)',
+            top: 0,
+            '--drawer-content-height': 'auto',
             '--drawer-content-max-height': 'none',
             borderTopWidth: 0,
-            borderTopLeftRadius: 34,
-            borderTopRightRadius: 34,
+            borderTopLeftRadius: 'var(--round)',
+            borderTopRightRadius: 'var(--round)',
           } as React.CSSProperties
         }
       >
         {/* the grip, drawn over the header so the buttons keep the same distance to top and sides */}
-        <span aria-hidden className="pointer-events-none absolute top-1.5 left-1/2 z-10 h-1.5 w-9 -translate-x-1/2 rounded-full bg-foreground/25" />
-        <SelectionDrop selection={selection} picks="panel" className="min-h-0 flex-1 [--ground:var(--muted)] [--head:4.25rem]">
-          <SheetHeader className="p-3" />
-          <EditorBody className="pb-[calc(var(--bar-room)+0.5rem)]" />
+        <span aria-hidden className={cn('pointer-events-none absolute top-[calc(var(--sheet-t)+0.375rem)] left-1/2 z-11 h-1.5 w-9 -translate-x-1/2 rounded-full bg-foreground/25 transition-[top]', ALONG)} />
+        <SelectionDrop selection={selection} picks="panel" className="min-h-0 flex-1 [--ground:var(--muted)] [--head:calc(4.25rem+var(--sheet-t))]">
+          <SheetHeader className={cn('p-3 pt-[calc(var(--sheet-t)+0.75rem)] transition-[padding]', ALONG)} />
+          {/* its end is below the screen until it is pulled up: a finger on it does that first */}
+          <EditorBody className={cn('pb-[calc(var(--bar-room)+0.5rem)] transition-[padding]', ALONG, sheetSnap !== 'full' && 'pointer-coarse:overflow-y-hidden')} />
           {/* at the end of the screen, however far the sheet is pulled up */}
-          <TopFade from="bottom" className="bottom-(--under-screen) z-9 h-(--bar-room) transition-[bottom] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-swiping/drawer-popup:duration-0" />
+          <TopFade from="bottom" className={cn('bottom-(--under-screen) z-9 h-(--bar-room) transition-[bottom]', ALONG)} />
         </SelectionDrop>
       </DrawerContent>
     </Drawer>

@@ -14,7 +14,7 @@ import { useOnlyPicture } from '@/lib/topLayer'
 import { cn } from '@/lib/utils'
 import { opensBeside, useUi } from '@/state/ui'
 import { AreasMenu } from './AreaPicker'
-import { pickAt, picksOf, TEXT } from './picks'
+import { LONE_MENU, pickAt, picksOf, TEXT } from './picks'
 import { SearchField, SearchPill } from './Search'
 import { UserMenu } from './Settings'
 import { ThingAvatar } from './ThingAvatar'
@@ -255,8 +255,6 @@ let openAt: ((ids: string[], x: number, y: number) => void) | null = null
 /** Opens the menu of what is chosen at a point of the window. */
 export const openMenuFor = (picks: string[], x: number, y: number) => openAt?.(picks, x, y)
 
-/** Places with a menu of their own, or where one chooses from a list. */
-const NO_MENU = '[data-slot=context-menu-trigger],[data-slot=popover-content],[data-slot=dialog-content],[data-slot=menu-content],[data-slot=menu-sub-content]'
 const HOLD_MS = 500
 
 /**
@@ -280,7 +278,7 @@ export function PersonMenus() {
     const at = (e: Event) => {
       const t = e.target instanceof Element ? e.target : null, el = pickAt(t), picks = el ? picksOf(el) : []
       // in a text that is marked, and where a link is meant, the browser's own is of more use
-      if (!el || !picks.length || el.closest(NO_MENU) || (t!.closest(TEXT) && !getSelection()?.isCollapsed)) return
+      if (!el || !picks.length || el.closest(LONE_MENU) || (t!.closest(TEXT) && !getSelection()?.isCollapsed)) return
       return picks
     }
     const open = (picks: string[], x: number, y: number) => {

@@ -12,7 +12,7 @@ In alto stanno le viste più importanti, nel menu accanto tutte. Le prime due mo
 | Rubrica | tutto insieme come elenco o riquadri, oppure raggruppato per tipo, data o categoria | un’anteprima a destra |
 | Grafo | chi è collegato con chi | un’anteprima a destra |
 
-Le due frecce in alto nell’anteprima la ingrandiscono. Sul telefono tutto si apre come pagina sopra la vista.
+Le due frecce in alto nell’anteprima la ingrandiscono. Sul telefono tutto si apre come [pagina](help:phone-pages) sopra la vista.
 
 ## Buono a sapersi
 

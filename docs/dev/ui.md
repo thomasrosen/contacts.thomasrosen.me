@@ -22,7 +22,7 @@ Für Benutzer: [Personen und Organisationen](../basics/people.de-DE.md). Das Bil
 ## Panel und Sheet
 
 - Was rechts (Computer) oder im Sheet (Handy) offen ist, liegt über der Ansicht, die darunter bleibt, wie sie ist
-- Am Handy ist es ein ziehbares Sheet (shadcn `Drawer` auf Base UI, `src/components/ui/drawer.tsx`) mit drei Höhen: nur Kopf, halb, ganz. Durch Ziehen verschwindet es nie, nur mit dem X. Was auf der Karte eine Nadel hat, geht dort erst halb auf, alles andere ganz; Bearbeiten zieht es ganz auf
+- Am Handy ist es ein ziehbares Sheet (shadcn `Drawer` auf Base UI, `src/components/ui/drawer.tsx`) (`EditorSheet` in `src/App.tsx`). Für Benutzer: [Seiten am Handy](../basics/phone-pages.de-DE.md). Solange es nicht ganz oben ist, scrollt ein Finger den Inhalt nicht, sondern zieht das Sheet, sonst käme man nie ans Ende. Ein schneller Wisch nach unten geht nur eine Stufe weiter und schließt erst vom Titel aus. Ganz oben steht sein Kopf auf `--safe-t` + 0.5rem, so hoch wie die Knöpfe jeder Ansicht. Was auf der Karte eine Nadel hat, geht dort erst halb auf, alles andere ganz; Bearbeiten zieht es ganz auf
 - Kopf (`src/components/SheetNav.tsx`): links Schließen oder Zurück (lange drücken oder Rechtsklick: alle Schritte), in der Mitte der Titel, rechts „Bearbeiten“. Personen und Organisationen sieht man erst an (`src/hooks/useEditing.ts`), neue sind gleich zum Bearbeiten offen
 - Jeder Klick auf eine Person ist ein neuer Schritt, Schließen vergisst den Weg
 - Ein Tipp auf die kleine Karte eines Orts schiebt das Sheet nach unten und fährt die große Karte dorthin
@@ -39,6 +39,7 @@ Für Benutzer: [Auswählen](../basics/select.de-DE.md).
 - Ausgewähltes bekommt von selbst `data-picked` und damit seinen Rand (`src/index.css`). `data-pick-look`: Es zeigt es selbst
 - Text der Oberfläche lässt sich nicht markieren (`user-select: none` am `body`). Text zum Lesen bekommt `select-text`, ein ganzer Text `data-doc-text`. Kopiert wird er als Markdown (`src/lib/markdownOf.ts`), Erwähnungen über `data-ref`
 - Rechtsklick und langes Drücken öffnen überall dasselbe Menü (`PersonMenus` in `src/components/PersonActions.tsx`, gebaut mit `src/components/ui/menu.tsx`). Ein Menü mit eigenen Einträgen nimmt `PickItems` dazu: Auswählen und Bereich. Ein Tipp daneben schließt es nur
+- Was ein Menü hat, wird unter dem Finger sofort etwas kleiner. Ist das Menü offen, steht eine Kopie davon an seiner Ober- oder Unterkante, am alten Platz bleibt es blass zurück (`src/components/lift.ts`). Das gilt von selbst für alles, was `ContextMenuContent` öffnet. Gemeint ist das Element, zu dem das Menü gehört; `data-lift` nennt ein anderes, etwa Bild und Namen zusammen im Stammbaum. Eine Zeichnung, in der etwas kein Element ist (Graph, Schilder der Karte), stellt mit `standIns` so lange eines an seinen Platz. Ist zu wenig Platz, wird erst die Kopie kleiner, dann rückt das Menü ein Stück hoch oder runter
 - Mit der Maus endet die Auswahl beim nächsten einfachen Klick, mit dem Finger erst, wenn man sie aufhebt. Sie bleibt beim Wechsel der Ansicht und steht über dem Suchfeld (`PickedBar`). Nur dort steht „Auswahl aufheben“, und ein Klick auf die Anzahl öffnet das Menü für alles Ausgewählte. Nach dem Rechteck geht es nicht von selbst auf
 - Auf der Karte zeichnet `rowEl` (`mapThings.ts`) die Gruppen: Jedes der drei Bilder ist für sich markiert, nie die Gruppe
 

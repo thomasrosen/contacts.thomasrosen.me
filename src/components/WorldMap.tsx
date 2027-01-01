@@ -32,7 +32,7 @@ import { targetOf, type LngLat } from '@/model/geoData'
 import { useAreaPhotos } from './AreaPage'
 import { LoadAllDialog } from './GeoDialogs'
 import { onMapCamera, onMapFit, onPlacing, takeMapCamera } from './mapCamera'
-import { openLife, selectionKey, useUi, type SheetLies } from '@/state/ui'
+import { openLife, selectionKey, SHEET_HALF, useUi, type SheetLies } from '@/state/ui'
 import { lifeTarget } from './lifeTarget'
 import { Controls, floatPill, toolbarRight } from './MainViewSwitch'
 import { cn } from '@/lib/utils'
@@ -48,6 +48,7 @@ import { mapCircle } from './mapCircle'
 import { goesOn, mapGestures } from './mapGestures'
 import { NEEDLE_HEIGHT } from './signDraw'
 import { mapThings, picksOfItem, picksOfSpot, type MapItem, type Spot } from './mapThings'
+import { standIns } from './lift'
 import { heldBy, useAllPicks } from './picks'
 import { showPhoto } from './photo/open'
 import { SheetActions, SheetPopup } from './SheetPopup'
@@ -66,7 +67,7 @@ function spotPlace(doc: ReturnType<typeof useApp>['doc'], org: string, key: stri
 }
 
 /** Phone: how much of the map the sheet covers, in px. A whole one is on its way down. */
-const sheetHeight = () => (useUi.getState().sheetSnap === 'half' ? innerHeight / 2 : parseFloat(document.documentElement.style.getPropertyValue('--sheet-peek')) || 68)
+const sheetHeight = () => (useUi.getState().sheetSnap === 'half' ? innerHeight * SHEET_HALF : parseFloat(document.documentElement.style.getPropertyValue('--sheet-peek')) || 68)
 
 /** Unfolded maps lie under the ways, houses and names (a satellite picture lies over the ways). */
 const underLayer = (satellite: boolean) => (satellite ? 'region-border' : 'tunnel')
@@ -552,6 +553,11 @@ export default function WorldMap() {
     e.preventDefault()
     togglePick(picks)
   }
+  // a sign the map draws itself is held as a picture of it (lift.ts)
+  useEffect(() => {
+    const el = containerRef.current!, box = () => el.getBoundingClientRect()
+    standIns(el.parentElement!, (x, y) => (placingRef.current ? undefined : thingsRef.current?.hold(x - box().left, y - box().top)))
+  }, [])
   const menuAt = (e: Event | undefined) => {
     const point = pointOf(e), el = point?.target
     if (!point || !el || placing) return null

@@ -16,11 +16,11 @@ let cached: { key: string; value: { top: number; right: number; bottom: number; 
 /** The same while a screen keyboard is open: it covers the search, so below only the margin is kept. */
 export function useCollisionPadding() {
   const keys = useSyncExternalStore(onKeys, hasKeys, () => false), room = safeCollisionPadding()
-  return keys && typeof room === 'object' ? { ...room, bottom: MARGIN } : room
+  return keys ? { ...room, bottom: MARGIN } : room
 }
 
-function safeCollisionPadding() {
-  if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) return MARGIN
+export function safeCollisionPadding() {
+  if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) return { top: MARGIN, right: MARGIN, bottom: MARGIN, left: MARGIN }
   const key = `${window.innerWidth}x${window.innerHeight}`
   if (cached?.key === key) return cached.value
   const probe = document.createElement('div')

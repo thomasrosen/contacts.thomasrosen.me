@@ -12,7 +12,7 @@ En haut se trouvent les vues principales, toutes dans le menu à côté. Les deu
 | Carnet d’adresses | tout ensemble en liste ou vignettes, ou regroupé par type, date ou catégorie | un aperçu à droite |
 | Graphe | qui est relié à qui | un aperçu à droite |
 
-Les deux flèches en haut de l’aperçu l’agrandissent. Sur le téléphone, tout s’ouvre comme une page au-dessus de la vue.
+Les deux flèches en haut de l’aperçu l’agrandissent. Sur le téléphone, tout s’ouvre comme une [page](help:phone-pages) au-dessus de la vue.
 
 ## Bon à savoir
 

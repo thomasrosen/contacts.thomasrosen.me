@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.26.0
+- version: 2.28.0
   summary:
     de-DE: "Adressbuch und Raster sind jetzt eine Ansicht: alles als Liste oder Kacheln, am Computer über den ganzen Bildschirm."
     en-GB: "Address Book and Grid are now one view: everything as a list or tiles, on a computer across the whole screen."
@@ -43,6 +43,58 @@
         es-ES: "También se puede ordenar por apellido."
         fr-FR: "On peut aussi trier par nom de famille."
         it-IT: "Si può ordinare anche per cognome."
+
+- version: 2.27.0
+  summary:
+    de-DE: "Langes Drücken reagiert sofort, und was du drückst, steht danach neben seinem Menü."
+    en-GB: "A long press reacts at once, and what you press then stands next to its menu."
+    cs-CZ: "Dlouhé podržení reaguje hned a to, co držíš, pak stojí vedle své nabídky."
+    es-ES: "Al mantener pulsado, la reacción es inmediata, y lo que pulsas queda junto a su menú."
+    fr-FR: "L’appui long réagit tout de suite, et ce que tu touches se place ensuite à côté de son menu."
+    it-IT: "La pressione prolungata reagisce subito, e ciò che premi sta poi accanto al suo menu."
+  changes:
+    - area: general
+      text:
+        de-DE: "Unter dem Finger wird es gleich ein wenig kleiner, in Listen, im Raster, auf Seiten, im Graphen und auf der Karte."
+        en-GB: "Under your finger it gets a little smaller right away, in lists, in the Grid, on pages, in the graph and on the map."
+        cs-CZ: "Pod prstem se hned trochu zmenší: v seznamech, v Mřížce, na stránkách, v grafu i na mapě."
+        es-ES: "Bajo el dedo se encoge un poco enseguida: en listas, en la Cuadrícula, en páginas, en el grafo y en el mapa."
+        fr-FR: "Sous le doigt, cela rétrécit aussitôt un peu : dans les listes, la Grille, les pages, le graphe et sur la carte."
+        it-IT: "Sotto il dito rimpicciolisce subito un po’: negli elenchi, nella Griglia, nelle pagine, nel grafo e sulla mappa."
+    - area: general
+      text:
+        de-DE: "Ist das Menü offen, steht es direkt darüber oder darunter. Am alten Platz bleibt es blass zurück. Mit Rechtsklick ist es genauso."
+        en-GB: "When the menu is open, it stands right above or below it. A pale copy stays in its old place. A right click does the same."
+        cs-CZ: "Když je nabídka otevřená, stojí to těsně nad ní nebo pod ní. Na původním místě zůstane bledý obraz. Stejně to funguje i pravým tlačítkem."
+        es-ES: "Con el menú abierto, queda justo encima o debajo. En su sitio queda una copia pálida. Con el clic derecho pasa lo mismo."
+        fr-FR: "Quand le menu est ouvert, cela se place juste au-dessus ou en dessous. Une copie pâle reste à l’ancien endroit. Le clic droit fait de même."
+        it-IT: "Con il menu aperto, sta subito sopra o sotto. Al vecchio posto resta una copia sbiadita. Con il clic destro è lo stesso."
+
+- version: 2.26.0
+  summary:
+    de-DE: "Am Handy lässt sich eine geöffnete Seite jetzt bis ganz nach oben ziehen und nach unten wegwischen."
+    en-GB: "On a phone, an open page can now be pulled all the way up and swiped away downwards."
+    cs-CZ: "Na telefonu teď jde otevřenou stránku vytáhnout až úplně nahoru a dolů ji zavřít."
+    es-ES: "En el móvil, una página abierta ahora se puede subir del todo y cerrar deslizándola hacia abajo."
+    fr-FR: "Sur le téléphone, une page ouverte se tire maintenant jusqu’en haut et se ferme en glissant vers le bas."
+    it-IT: "Sul telefono una pagina aperta ora si può tirare fino in cima e chiudere scorrendo verso il basso."
+  changes:
+    - area: general
+      text:
+        de-DE: "Sie rastet an drei Stellen ein: Vollbild, knapp halb und nur der Titel. Von dort ganz nach unten gewischt ist sie geschlossen."
+        en-GB: "It rests in three places: full screen, just under half, and only the title. Swiped down from there, it is closed."
+        cs-CZ: "Zastaví se na třech místech: celá obrazovka, těsně pod polovinou a jen název. Přejetím odtud dolů se zavře."
+        es-ES: "Se para en tres sitios: pantalla completa, algo menos de la mitad y solo el título. Desde ahí, deslizándola hacia abajo, se cierra."
+        fr-FR: "Elle s’arrête à trois endroits : plein écran, un peu moins de la moitié, et le titre seul. De là, glissée vers le bas, elle se ferme."
+        it-IT: "Si ferma in tre punti: schermo intero, poco meno di metà e solo il titolo. Da lì, scorrendo verso il basso, si chiude."
+    - area: general
+      text:
+        de-DE: "Ist sie nicht ganz oben, zieht ein Wisch auf dem Inhalt sie erst hoch. So kommst du immer bis ans Ende."
+        en-GB: "When it is not all the way up, a swipe on its content pulls it up first. That way you always get to the end."
+        cs-CZ: "Když není úplně nahoře, přejetí po obsahu ji nejdřív vytáhne. Tak se vždy dostaneš až na konec."
+        es-ES: "Si no está arriba del todo, al deslizar sobre el contenido primero sube. Así siempre llegas al final."
+        fr-FR: "Si elle n’est pas tout en haut, glisser sur le contenu la fait d’abord monter. Tu arrives ainsi toujours à la fin."
+        it-IT: "Se non è tutta in alto, scorrendo sul contenuto prima sale. Così arrivi sempre alla fine."
 
 - version: 2.25.1
   summary:

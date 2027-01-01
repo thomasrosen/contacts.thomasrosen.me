@@ -12,7 +12,7 @@ Oben stehen die wichtigsten Ansichten, im Menü daneben alle. Die ersten zwei ze
 | Adressbuch | alles zusammen als Liste oder Kacheln, oder gruppiert nach Art, Datum oder Kategorie | eine Vorschau rechts |
 | Graph | wer mit wem verbunden ist | eine Vorschau rechts |
 
-Die zwei Pfeile oben in der Vorschau machen sie groß. Auf dem Handy öffnet sich alles als Seite über der Ansicht.
+Die zwei Pfeile oben in der Vorschau machen sie groß. Auf dem Handy öffnet sich alles als [Seite](help:phone-pages) über der Ansicht.
 
 ## Gut zu wissen
 

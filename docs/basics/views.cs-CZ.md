@@ -12,7 +12,7 @@ Nahoře jsou nejdůležitější zobrazení, v nabídce vedle nich všechna. Prv
 | Adresář | vše dohromady jako seznam nebo dlaždice, nebo seskupené podle druhu, data nebo kategorie | náhled vpravo |
 | Graf | kdo je s kým propojený | náhled vpravo |
 
-Dvě šipky nahoře v náhledu ho zvětší. Na telefonu se vše otevře jako stránka nad zobrazením.
+Dvě šipky nahoře v náhledu ho zvětší. Na telefonu se vše otevře jako [stránka](help:phone-pages) nad zobrazením.
 
 ## Dobré vědět
 

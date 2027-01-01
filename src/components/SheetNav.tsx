@@ -14,7 +14,7 @@ import { facetLabel } from '@/model/address'
 import { areaText } from '@/model/area'
 import { tokenLabel } from '@/model/filter'
 import { languageLabel } from '@/model/languages'
-import { isPicture, isVideo } from '@/model/media'
+import { isDocument, isPicture, isVideo } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
 import { displayName, getThing, kindOf } from '@/model/ops'
 import { placeInfo, placeTitle } from '@/model/places'
@@ -273,6 +273,15 @@ export function PageHeader({ page, className }: { page: Selection; className?: s
   )
 }
 
+/** Phone: closes the sheet. `swiped`: it was pulled off the screen, so nothing may stay in it. */
+export function closeSheet(swiped = false) {
+  const { openPhoto, history, navigate, set } = useUi.getState(), m = openPhoto ? mediaOf(openPhoto) : undefined
+  // opened from a photo that is still there: back to what is known about it, which for a file stands in the sheet too
+  const photo = openPhoto && history.at(-1)?.kind !== 'photo' && !(swiped && m && isDocument(m)) ? history.findLastIndex((s) => s.kind === 'photo') : -1
+  if (photo < 0) navigate({ kind: 'none' })
+  else set({ history: history.slice(0, photo + 1), ahead: [], dir: -1 })
+}
+
 /** Top of the panel: close, or back and forward while there is a way (left), the title of what is open, big and edit (right). Sized like the list's header. */
 export function SheetHeader({ className }: { className?: string }) {
   const { doc, selection, history, select, compact } = useApp()
@@ -286,12 +295,7 @@ export function SheetHeader({ className }: { className?: string }) {
   const editable = !!one && (selection.kind === 'things' || mirrors) && !getThing(doc, one)?.get('deletedAt')
   const entry = (s: Selection): Entry => ({ icon: <EntryIcon s={s} />, title: selectionTitle(doc, s) })
   const earlier = history.slice(0, -1).map(entry).reverse(), later = ahead.map(entry)
-  const close = () => {
-    // phone: opened from a photo that is still there: back to what is known about it
-    const photo = compact && useUi.getState().openPhoto && selection.kind !== 'photo' ? history.findLastIndex((s) => s.kind === 'photo') : -1
-    if (photo < 0) select({ kind: 'none' })
-    else useUi.getState().set({ history: history.slice(0, photo + 1), ahead: [], dir: -1 })
-  }
+  const close = () => (compact ? closeSheet() : select({ kind: 'none' }))
   return (
     <div className={cn('absolute inset-x-0 top-0 z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2', className)}>
       <TopFade className="-z-1 h-full" />
