@@ -10,6 +10,24 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.22.1
+  summary:
+    de-DE: "Im Fenster „Server“ steht der Hilfe-Knopf nur noch einmal."
+    en-GB: "The help button is now there only once in the “Servers” window."
+    cs-CZ: "V okně „Servery“ je tlačítko nápovědy už jen jednou."
+    es-ES: "En la ventana “Servidores” el botón de ayuda aparece solo una vez."
+    fr-FR: "Dans la fenêtre « Serveurs », le bouton d’aide n’apparaît plus qu’une fois."
+    it-IT: "Nella finestra “Server” il pulsante di aiuto ora c’è una volta sola."
+  changes:
+    - area: general
+      text:
+        de-DE: "Server und Konten: ein Hilfe-Knopf oben statt zwei mit demselben Artikel."
+        en-GB: "Servers and accounts: one help button at the top instead of two with the same article."
+        cs-CZ: "Servery a účty: jedno tlačítko nápovědy nahoře místo dvou se stejným článkem."
+        es-ES: "Servidores y cuentas: un solo botón de ayuda arriba en vez de dos con el mismo artículo."
+        fr-FR: "Serveurs et comptes : un seul bouton d’aide en haut au lieu de deux avec le même article."
+        it-IT: "Server e account: un solo pulsante di aiuto in alto invece di due con lo stesso articolo."
+
 - version: 2.22.0
   summary:
     de-DE: "Das Raster lässt sich jetzt gruppieren und sortieren, auch ganz ohne Überschriften, und als Liste zeigen."
