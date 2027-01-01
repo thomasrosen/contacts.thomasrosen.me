@@ -1,5 +1,5 @@
 import type * as Y from 'yjs'
-import { eventAddress, eventArea, eventTime, inArea, kmBetween, photoTest, type Area } from './eventArea'
+import { closest, eventAddress, eventArea, eventTime, inArea, kmBetween, photoTest, type Area, type Sight } from './eventArea'
 import { addDays, allSubEvents, eventPeople, eventsAbove, isFullDate, liveEvents, splitWhen, startsAt, type EventInfo } from './events'
 import type { GeoTarget, LngLat } from './geoData'
 import { placeOf } from './geoPeople'
@@ -18,7 +18,7 @@ import { KIND, type YProp } from './schema'
  * goes on until two belongs to the evening before.
  */
 
-type Base = { key: string; at: number; /** only its day is known */ allDay?: boolean; spot?: LngLat }
+type Base = { key: string; at: number; /** only its day is known */ allDay?: boolean; spot?: LngLat; /** how close to look at the spot, if it is not exact */ zoom?: number }
 export type Item = Base & ({ k: 'photo'; m: Media; by: string } | { k: 'event'; e: EventInfo; part: boolean } | { k: 'visit'; who: string[]; prop: YProp; name: string; place?: string })
 /** Photos taken one after the other at about the same spot, or one of the others. */
 export type Stop = { k: 'photos'; key: string; at: number; to: number; photos: Media[]; name: string } | Exclude<Item, { k: 'photo' }>
@@ -28,6 +28,8 @@ export type Chapter = { date: string; stops: Stop[]; items: Item[]; notes: Note[
 export type Leg = { chapter: string; by: string; from: LngLat; to: LngLat }
 export type Journey = {
   area?: Area
+  /** what the map shows of the place itself */
+  sight?: Sight
   /** the address to look up before it is known what belongs here */
   target?: GeoTarget
   photos: Media[]
@@ -75,18 +77,18 @@ export function daySplit(times: number[]) {
   }
 }
 
-const spotOf = (doc: Y.Doc, prop: YProp | undefined): LngLat | undefined => {
-  if (!prop) return undefined
+const spotOf = (doc: Y.Doc, prop: YProp | undefined): Pick<Base, 'spot' | 'zoom'> => {
+  if (!prop) return {}
   const { parts, geo } = whereIs(doc, prop)
-  if (geo) return geo
+  if (geo) return { spot: geo }
   const at = placeOf(parts)
   // the middle of a country is nowhere one has been
-  return at && at.entry.kind !== 'country' && at.entry.kind !== 'region' ? at.entry.center : undefined
+  return at && at.entry.kind !== 'country' && at.entry.kind !== 'region' ? { spot: at.entry.center, zoom: closest(at.entry.kind) } : {}
 }
 
 /** Whoever added a photo stands for who took it. `by`: only what this person has to show. */
 export function journeyOf(doc: Y.Doc, event: EventInfo, by = ''): Journey {
-  const { area, target } = eventArea(doc, event), time = eventTime(event)
+  const { area, sight, target } = eventArea(doc, event), time = eventTime(event)
   const belongs = photoTest(doc, event)
   const all = library().live.filter((m) => hasPicture(m) && belongs(m))
   const count = new Map<string, number>()
@@ -103,7 +105,7 @@ export function journeyOf(doc: Y.Doc, event: EventInfo, by = ''): Journey {
   const put = (e: EventInfo, part: boolean) => {
     const at = startsAt(e), { date, time: t } = splitWhen(e.start)
     if (at === null || !isFullDate(date)) return false
-    items.push({ k: 'event', key: e.id, at, allDay: t?.h === undefined, e, part, spot: spotOf(doc, propsOf(e.t, 'adr')[0]?.[1]) })
+    items.push({ k: 'event', key: e.id, at, allDay: t?.h === undefined, e, part, ...spotOf(doc, propsOf(e.t, 'adr')[0]?.[1]) })
     return true
   }
   const parts = allSubEvents(doc, event.id), known = new Set([event.id, ...parts.map((e) => e.id), ...eventsAbove(doc, event).map((e) => e.id)])
@@ -112,7 +114,7 @@ export function journeyOf(doc: Y.Doc, event: EventInfo, by = ''): Journey {
   const long = !!time && time.to - time.from > 40 * HOUR
   if (long && area) {
     for (const e of liveEvents(doc)) {
-      const at = startsAt(e), spot = spotOf(doc, eventAddress(doc, e))
+      const at = startsAt(e), { spot } = spotOf(doc, eventAddress(doc, e))
       if (!known.has(e.id) && at !== null && at >= time.from && at <= time.to && spot && inArea(area, spot)) put(e, false)
     }
     const visits = new Map<string, Extract<Item, { k: 'visit' }>>()
@@ -120,12 +122,12 @@ export function journeyOf(doc: Y.Doc, event: EventInfo, by = ''): Journey {
       for (const [propId, prop] of propsOf(getThing(doc, who), 'adr')) {
         const date = String(prop.get('start') ?? '')
         if (!isFullDate(date) || addressTypeOf(doc, prop.get('label')) !== 'visit') continue
-        const at = onDay(date, 0), spot = spotOf(doc, prop)
+        const at = onDay(date, 0), { spot, zoom } = spotOf(doc, prop)
         if (at < time.from || at > time.to || !spot || !inArea(area, spot)) continue
         const { place, parts } = whereIs(doc, prop), name = propValue(prop).trim() || placeTitle(place ?? { name: '', parts })
         const key = `${date}|${place?.id ?? spot.join()}`, there = visits.get(key)
         if (there) there.who.push(who)
-        else visits.set(key, { k: 'visit', key: propId, at, allDay: true, spot, who: [who], prop, name, place: place?.id })
+        else visits.set(key, { k: 'visit', key: propId, at, allDay: true, spot, zoom, who: [who], prop, name, place: place?.id })
       }
     items.push(...visits.values())
   }
@@ -145,7 +147,7 @@ export function journeyOf(doc: Y.Doc, event: EventInfo, by = ''): Journey {
   const chapters = [...days.values()].sort((a, b) => a.date.localeCompare(b.date))
   const nameAt = placeNames(doc)
   for (const c of chapters) c.stops = stopsOf(c.items, nameAt)
-  return { area, target, photos: items.flatMap((x) => (x.k === 'photo' ? [x.m] : [])), by: whose, chapters, legs: legsOf(chapters) }
+  return { area, sight, target, photos: items.flatMap((x) => (x.k === 'photo' ? [x.m] : [])), by: whose, chapters, legs: legsOf(chapters) }
 }
 
 /** What somebody called the spot, or a place right there. */

@@ -57,7 +57,7 @@ function coverOf(photos: Media[], guests: string[]) {
 
 /**
  * An event big, to look at: what happened day by day with its photos, notes and parts, next to a
- * map with the way, which follows while one reads. A journey and a single evening are the same
+ * map with the way, which shows the day that is being read. A journey and a single evening are the same
  * thing here, there is only more or less of it (model/journey.ts). Edited in the panel (EventEditor).
  */
 export function EventPage({ id }: { id: string }) {
@@ -135,7 +135,7 @@ export function EventPage({ id }: { id: string }) {
       {!!t.get('deletedAt') && <Notice tone="danger" className="mx-3 mb-4">{tr('common.deleted-by', { t: whoName(doc, t.get('deletedBy')) })}</Notice>}
       <div className={cn('grid grid-cols-1 items-start', hasMap && '@3xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @5xl/page:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]')}>
         {hasMap && (
-          <div className="sticky top-0 z-10 mx-3 mb-4 @3xl/page:order-last @3xl/page:top-(--page-top) @3xl/page:ml-1">
+          <div className="mx-3 mb-4 @3xl/page:order-last @3xl/page:ml-1">
             <div className={cn('relative h-[32dvh] @3xl/page:h-[calc(100dvh-var(--page-top)-1.5rem)]', card, 'bg-[#f3f1ec] shadow-md dark:bg-[#2b2c30]')}>
               <Suspense>
                 <JourneyMap key={id} journey={journey} title={place || event.title} day={day} sheets={onMap} onEvent={showStop} onPhotos={openPhotos} />
