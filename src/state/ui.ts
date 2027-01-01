@@ -457,6 +457,28 @@ const turn = (u: Persisted & Session, panel: Selection[]) => {
   return { history: panel, narrowed: false, past: [...u.past, here].slice(-MAX_HISTORY), future: [], dir: (beside(next) ? 1 : -1) as 1 | -1 }
 }
 
+/** Where `goBack` or `goForward` leads by one step. Null: nowhere. */
+export function nextStep(u: Persisted & Pick<Session, 'photoList'>, dir: 1 | -1): Step | null {
+  if (dir > 0) return u.future[0] ?? null
+  const here = stepOf(u), panel = here.panel.filter((s) => s.kind !== 'photo')
+  return albumsBefore(here, u.past) ?? u.past.at(-1) ?? (here.photo ? { ...here, photo: '', photoList: null, panel } : here.page ? { ...here, page: null, panel: [] } : null)
+}
+/** What a step changes; going there and back (edgeSwipe.ts) leaves everything else as it is. */
+export const STEP_KEYS = ['mainView', 'page', 'history', 'mini', 'side', 'photoPage', 'photoScroll', 'calendar', 'filter', 'view', 'narrowed', 'openPhoto', 'photoList', 'editThing', 'sheetSnap', 'pageDir', 'dir', 'past', 'future'] as const
+/**
+ * Phone, what moves on a step: the sheet comes, goes, or shows something else; or one thing, a page or a photo, lies
+ * `over` a view that stays as it is; or `all` is another one.
+ */
+export type Moves = 'sheet-up' | 'sheet-down' | 'sheet' | 'over' | 'all'
+export function movesOn(here: Step, to: Step, dir: 1 | -1): Moves {
+  if (narrowness(here) !== narrowness(to)) return 'all'
+  const a = beside(here), b = beside(to)
+  if (bigKey(here) === bigKey(to)) return a && b ? 'sheet' : b ? 'sheet-up' : a ? 'sheet-down' : 'all'
+  const [more, less] = dir < 0 ? [here, to] : [to, here]
+  const without = more.photo ? { ...more, photo: '' } : { ...more, page: null }
+  return !less.photo && !beside(less) && bigKey(without) === bigKey({ ...less, photo: '' }) ? 'over' : 'all'
+}
+
 export const useUi = create<UiState>()(
   persist(
     (set, get) => ({

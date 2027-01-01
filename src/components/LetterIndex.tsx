@@ -1,7 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { tr } from '@/i18n'
 import { letterAt, marksIn } from '@/lib/letterIndex'
 import { cn } from '@/lib/utils'
+
+/** So long a finger rests on a letter until it counts, in ms. */
+const HOLD = 90
 
 /**
  * The letters of a long list at its right edge, like the section index of iOS: a tap jumps there, and
@@ -33,7 +36,22 @@ export function LetterIndex({ letters, active, onPick, onHeld, className }: { le
     last.current = i
     onPick(i)
   }
+  /** A finger that comes in from the edge wants to go on (edgeSwipe.ts): a moment passes until it means a letter. */
+  const soon = useRef<{ at: React.PointerEvent; timer: ReturnType<typeof setTimeout> } | null>(null)
+  useEffect(() => () => clearTimeout(soon.current?.timer), [])
+  const held = () => {
+    const { at, timer } = soon.current ?? {}
+    clearTimeout(timer)
+    soon.current = null
+    if (!at) return
+    bar.current!.dataset.held = ''
+    onHeld?.(true)
+    pick(at)
+  }
   const release = () => {
+    clearTimeout(soon.current?.timer)
+    soon.current = null
+    delete bar.current?.dataset.held
     if (last.current < 0) return
     last.current = -1
     onHeld?.(false)
@@ -64,11 +82,17 @@ export function LetterIndex({ letters, active, onPick, onHeld, className }: { le
             if (e.button) return
             e.preventDefault()
             e.currentTarget.setPointerCapture(e.pointerId)
-            onHeld?.(true)
-            pick(e)
+            soon.current = { at: e, timer: setTimeout(held, e.pointerType === 'touch' ? HOLD : 0) }
+            if (e.pointerType !== 'touch') held()
           }}
-          onPointerMove={(e) => last.current >= 0 && pick(e)}
-          onPointerUp={release}
+          onPointerMove={(e) => {
+            held()
+            if (last.current >= 0) pick(e)
+          }}
+          onPointerUp={() => {
+            held()
+            release()
+          }}
           onPointerCancel={release}
           onLostPointerCapture={release}
         >

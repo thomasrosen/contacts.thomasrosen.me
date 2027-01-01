@@ -384,6 +384,15 @@ html, body, #root { height: 100%; }
  */
 html, body { touch-action: pan-x pan-y; overscroll-behavior: none; }
 
+/*
+ * A finger comes from the left or right edge of a phone (edgeSwipe.ts): what moves goes with it and not by
+ * itself, and what lies under a page is seen.
+ */
+[data-swipes] [data-page-sheet], [data-swipes] [data-page-sheet] * { transition: none !important; }
+[data-swipes] [data-stage] > [data-role='under'] { visibility: visible; }
+.swipe-shade { position: absolute; inset: 0; z-index: 1; background: #000; opacity: 0; pointer-events: none; }
+.swipe-still { position: absolute; inset: 0; isolation: isolate; overflow: hidden; }
+
 /* Tailwind 4 resets the cursor of buttons; clickable things should show it */
 button:not(:disabled), [role='button'], summary, label[for], select { cursor: pointer; }
 

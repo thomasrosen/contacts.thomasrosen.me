@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import { EMPTY_FILTER, type Token } from '@/model/filter'
-import { albumsBefore, stepOf, useUi } from '@/state/ui'
+import { albumsBefore, movesOn, nextStep, stepOf, useUi } from '@/state/ui'
 
 vi.hoisted(() => {
   const kept = new Map<string, string>()
@@ -189,4 +189,32 @@ test('Das Raster von früher ist jetzt das Adressbuch, auch auf dem Weg zurück'
   const old = { ...ui(), mainView: 'documents', past: [{ ...stepOf(ui()), view: 'documents' }] }
   const now = useUi.persist.getOptions().merge!(old, ui()) as ReturnType<typeof ui>
   expect([now.mainView, now.past.map((s) => s.view)]).toEqual(['contacts', ['contacts']])
+})
+
+test('Wischen vom Rand: was sich dabei bewegt', () => {
+  const person = (id: string) => ({ kind: 'things' as const, ids: [id] })
+  const moves = (dir: 1 | -1) => ((to) => to && movesOn(stepOf(ui()), to, dir))(nextStep(ui(), dir))
+  const way = (...steps: (() => void)[]) => steps.forEach((s) => s())
+  expect(nextStep(ui(), -1)).toBeNull()
+  expect(nextStep(ui(), 1)).toBeNull()
+  way(() => ui().go({ page: person('anna') }))
+  expect(moves(-1)).toBe('over')
+  way(() => ui().show('photo', null))
+  ui().set({ history: [] })
+  expect(moves(-1)).toBe('over')
+  way(() => ui().goBack(), () => ui().goBack())
+  expect(moves(1)).toBe('over')
+  way(() => ui().goForward(), () => ui().go({ page: person('ben') }))
+  expect(moves(-1)).toBe('all')
+  way(() => ui().go({ view: 'graph', page: null }))
+  expect(moves(-1)).toBe('all')
+  way(() => ui().navigate(person('anna')))
+  expect(moves(-1)).toBe('sheet-down')
+  way(() => ui().navigate(person('ben')))
+  expect(moves(-1)).toBe('sheet')
+  way(() => ui().goBack(), () => ui().goBack())
+  expect(moves(1)).toBe('sheet-up')
+  // what is seen under it was narrowed down by something else
+  way(() => ui().go({ page: null, view: 'contacts' }), () => ui().go({ page: person('anna'), filter: only(words) }))
+  expect(moves(-1)).toBe('all')
 })
