@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.50.2
+  summary:
+    de-DE: "Subtermine stehen auf der Seite eines Termins jetzt an dem Tag, zu dem sie gehören."
+    en-GB: "Sub-events now stand on the day they belong to on an event’s page."
+    cs-CZ: "Dílčí události jsou na stránce události teď u dne, ke kterému patří."
+    es-ES: "Los subeventos están ahora en la página del evento en el día al que pertenecen."
+    fr-FR: "Sur la page d’un événement, les sous-événements figurent maintenant au jour auquel ils appartiennent."
+    it-IT: "Nella pagina di un evento i sottoeventi stanno ora nel giorno a cui appartengono."
+  changes:
+    - area: events
+      text:
+        de-DE: "Geht ein Termin über mehrere Tage, steht über den Subterminen immer der Tag, auch wenn erst an einem etwas geplant ist."
+        en-GB: "If an event goes on for several days, the day always stands above its sub-events, even if only one has something planned so far."
+        cs-CZ: "Když událost trvá více dní, je nad dílčími událostmi vždy den, i když je zatím něco naplánováno jen na jeden."
+        es-ES: "Si un evento dura varios días, el día siempre está encima de los subeventos, aunque solo haya algo previsto en uno."
+        fr-FR: "Si un événement dure plusieurs jours, le jour figure toujours au-dessus des sous-événements, même si un seul est prévu pour l’instant."
+        it-IT: "Se un evento dura più giorni, sopra i sottoeventi c’è sempre il giorno, anche se finora è previsto qualcosa solo in uno."
+    - area: events
+      text:
+        de-DE: "Der Punkt vor Subterminen ohne Uhrzeit sitzt nicht mehr zu weit links."
+        en-GB: "The dot before sub-events without a time is no longer too far to the left."
+        cs-CZ: "Tečka před dílčími událostmi bez času už není příliš vlevo."
+        es-ES: "El punto delante de los subeventos sin hora ya no está demasiado a la izquierda."
+        fr-FR: "Le point devant les sous-événements sans heure n’est plus trop à gauche."
+        it-IT: "Il punto davanti ai sottoeventi senza orario non è più troppo a sinistra."
+
 - version: 2.50.1
   summary:
     de-DE: "Den Typ „Reise“ gibt es bei Terminen nicht mehr. Reisen sind jetzt ganz normale Termine."

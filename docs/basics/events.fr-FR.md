@@ -30,6 +30,6 @@ Un événement figure à chaque jour où il a lieu, même s’il se prolonge seu
 
 Ce qu’il reste à faire pour un événement figure en haut de sa page comme [tâche](help:tasks). Juste en dessous, tu ajoutes des sous-événements, nouveaux ou existants.
 
-Les sous-événements d’une journée figurent en dessous comme un programme. Si tout se suit, c’est une chronologie. S’ils ont lieu en même temps, jusqu’à trois sont côte à côte. Au-delà, chaque lieu a une ligne que tu fais glisser sur le côté. Seuls les moments où il se passe quelque chose à plusieurs endroits sont séparés par lieu.
+En dessous figurent les sous-événements comme un programme ; sur plusieurs jours, au jour auquel ils appartiennent. Dès qu’il y a des photos ou autre chose de ces jours, ils sont avec elles plus bas. Si tout se suit, c’est une chronologie. S’ils ont lieu en même temps, jusqu’à trois sont côte à côte. Au-delà, chaque lieu a une ligne que tu fais glisser sur le côté. Seuls les moments où il se passe quelque chose à plusieurs endroits sont séparés par lieu.
 
 Sur l’iPhone, les événements sont [dans le Calendrier d’Apple](help:iphone).

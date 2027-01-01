@@ -21,14 +21,14 @@ const Program = lazy(() => import('./Program').then((m) => ({ default: m.Program
  * where the day is only named if a part is on another one.
  */
 export function PartsTimeline({ main, parts, compact }: { main: EventInfo; parts: EventInfo[]; compact?: boolean }) {
-  const days = partsByDay(parts, main)
+  const days = partsByDay(parts, main), clocks = days.some((d) => d.parts.some((p) => p.time))
   const named = !compact || days.some((d) => d.date !== splitWhen(main.start).date)
   return (
     <div className={cn('grid grid-cols-1', compact ? 'gap-1.5 pr-3 pb-2 pl-[60px]' : 'gap-3 py-3')}>
       {days.map((day) => (
         <section key={day.date}>
           {named && <h4 className={cn('px-2 font-medium', compact ? 'text-xs' : 'px-3 pb-0.5 text-sm')}>{day.title}</h4>}
-          {compact ? <PartsLine main={main} events={day.parts.map((p) => p.event)} compact /> : <DayProgram main={main} events={day.parts.map((p) => p.event)} />}
+          {compact ? <PartsLine main={main} events={day.parts.map((p) => p.event)} compact /> : <DayProgram main={main} events={day.parts.map((p) => p.event)} clocks={clocks} />}
         </section>
       ))}
     </div>
@@ -36,13 +36,13 @@ export function PartsTimeline({ main, parts, compact }: { main: EventInfo; parts
 }
 
 /** The parts of one day, shown by how many take place at the same time (model/program.ts). */
-export function DayProgram({ main, events }: { main: EventInfo; events: EventInfo[] }) {
+export function DayProgram({ main, events, clocks }: { main: EventInfo; events: EventInfo[]; clocks?: boolean }) {
   const { doc } = useApp(), program = programOf(doc, events, main)
   return (
     <>
       <BesideRows main={main} events={program.beside} />
       {program.view === 'line' ? (
-        <PartsLine main={main} events={events.filter((e) => !program.beside.includes(e))} />
+        <PartsLine main={main} events={events.filter((e) => !program.beside.includes(e))} clocks={clocks} />
       ) : (
         <Suspense>
           <Program main={main} program={program} />
@@ -69,9 +69,9 @@ export function BesideRows({ main, events }: { main: EventInfo; events: EventInf
 }
 
 /** Parts that come one after the other: their times one below the other and beside them the parts on a line, as in the calendar (phase-list). */
-export function PartsLine({ main, events, compact }: { main: EventInfo; events: EventInfo[]; compact?: boolean }) {
+export function PartsLine({ main, events, compact, clocks }: { main: EventInfo; events: EventInfo[]; compact?: boolean; /** leaves room for the times, as there are some on another day */ clocks?: boolean }) {
   const { doc, select, selection } = useApp()
-  const parts = partsByDay(events, main).flatMap((d) => d.parts), timed = parts.some((p) => p.time), here = partPlace(doc, main, main)
+  const parts = partsByDay(events, main).flatMap((d) => d.parts), timed = clocks || parts.some((p) => p.time), here = partPlace(doc, main, main)
   return (
     <ol className={cn(!compact && 'p-1')}>
       {parts.map(({ event: e, time, more }, i) => {
@@ -88,8 +88,8 @@ export function PartsLine({ main, events, compact }: { main: EventInfo; events: 
               onClick={() => select({ kind: 'event', id: e.id })}
             >
               {!compact && when}
-              {/* the dot, on the line from the part before to the next one of the day */}
-              <span className="relative w-2 shrink-0 self-stretch" aria-hidden>
+              {/* the dot, on the line from the part before to the next one of the day; without times below the signs of other rows */}
+              <span className={cn('relative shrink-0 self-stretch', timed || compact ? 'w-2' : 'ml-0.5 w-5')} aria-hidden>
                 <span className={cn('absolute left-1/2 w-0.5 -translate-x-1/2 bg-foreground/15', i ? '-top-1.5' : 'top-2', i < parts.length - 1 ? '-bottom-1.5' : compact ? 'bottom-2' : 'bottom-[calc(100%-0.75rem)]')} />
                 <span className={cn('absolute left-1/2 -translate-x-1/2 rounded-full bg-foreground/70 ring-2 ring-background', compact ? 'top-[5px] size-1.5' : 'top-1.5 size-2')} />
               </span>

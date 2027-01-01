@@ -30,6 +30,6 @@ Un evento compare in ogni giorno in cui si svolge, anche se continua solo nella 
 
 Quello che resta da fare per un evento sta in alto nella sua pagina come [attività](help:tasks). Subito sotto aggiungi i sottoeventi, nuovi o già esistenti.
 
-I sottoeventi di un giorno stanno sotto come programma. Se tutto si susegue, è una linea del tempo. Se qualcosa accade insieme, fino a tre sottoeventi stanno affiancati. Se sono di più, ogni luogo ha una riga che sposti di lato. È diviso per luoghi solo il tempo in cui succede qualcosa in più posti.
+Sotto ci sono i sottoeventi come programma; se i giorni sono più di uno, nel giorno a cui appartengono. Appena ci sono foto o altro di quei giorni, stanno con loro più in basso. Se tutto si susegue, è una linea del tempo. Se qualcosa accade insieme, fino a tre sottoeventi stanno affiancati. Se sono di più, ogni luogo ha una riga che sposti di lato. È diviso per luoghi solo il tempo in cui succede qualcosa in più posti.
 
 Su iPhone gli eventi sono [nel Calendario di Apple](help:iphone).
