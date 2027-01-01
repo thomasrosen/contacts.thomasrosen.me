@@ -8,6 +8,7 @@ import { stampText } from '@/i18n/when'
 import type { Media } from '@/model/media'
 import { setText, textVersions } from '@/model/mediaText'
 import { whoName } from '@/model/ops'
+import { reasonOf } from '@/model/sendReason'
 import type { TextVersion } from '@/model/writtenText'
 import { Group, useReadOnly } from '../Grouped'
 import { Markdown } from '../Markdown'
@@ -15,12 +16,12 @@ import { Markdown } from '../Markdown'
 /** What a text said before: who wrote it and when, to read and to bring back. */
 export function Versions({ m }: { m: Media }) {
   const { doc } = useApp(), read = useReadOnly()
-  const [list, setList] = useState<TextVersion[] | 'loading' | 'failed'>()
+  const [list, setList] = useState<TextVersion[] | 'loading' | { failed: string }>()
   const [open, setOpen] = useState<TextVersion | null>(null)
   if (!m.props.written) return null
   const load = () => {
     setList('loading')
-    textVersions(m.id).then(setList, () => setList('failed'))
+    textVersions(m.id).then(setList, (err) => setList({ failed: reasonOf(err) }))
   }
   return (
     <Group title={tr('common.history')}>
@@ -32,9 +33,10 @@ export function Versions({ m }: { m: Media }) {
         ))
       ) : (
         <ListRow disabled={list === 'loading'} onClick={load}>
-          <span className="text-sm font-medium">{list === 'failed' ? tr('versions.offline') : tr('versions.show')}</span>
+          <span className="text-sm font-medium">{tr('versions.show')}</span>
         </ListRow>
       )}
+      {typeof list === 'object' && 'failed' in list && <p role="status" className="px-3 py-2.5 text-sm text-muted-foreground">{list.failed}</p>}
       {Array.isArray(list) && !list.length && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr('versions.none')}</p>}
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
         <DialogContent full className="flex flex-col sm:max-w-2xl">
