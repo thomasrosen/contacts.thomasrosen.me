@@ -94,7 +94,11 @@ it('changes the same source on several fields, but keeps what each says itself',
 })
 
 describe('the order files are read in', () => {
-  const next = (jobs: Record<string, 'study' | 'hear' | 'read' | undefined>) => nextOf(Object.keys(jobs), (id) => jobs[id])
+  const next = (jobs: Record<string, 'study' | 'hear' | 'read' | undefined>, seen: string[] = []) => nextOf(Object.keys(jobs).map((id) => ({ id })), ({ id }) => jobs[id], (id) => (seen.includes(id) ? 2 : 0))?.id
+  it('takes what is on screen first', () => {
+    expect(next({ voice: 'hear', letter: 'read', note: 'read' }, ['note'])).toBe('note')
+    expect(next({ voice: 'hear', letter: 'read', table: 'study' }, ['letter', 'table'])).toBe('table')
+  })
   it('takes sounds and tables before the texts, which nobody sees', () => {
     expect(next({ done: undefined, letter: 'read', voice: 'hear', table: 'study' })).toBe('voice')
     expect(next({ letter: 'read', table: 'study' })).toBe('table')

@@ -6,11 +6,12 @@ import type { Find } from './mediaFar'
 import { drawable, shrink } from './mediaFile'
 import { originalOf } from './mediaPictures'
 import { putBody, handing, complete, findMedia, put, entries, patchMedia, answer } from './mediaStore'
+import { nearest } from './onScreen'
 import { mainHas, sourceOf } from './servers'
 
 /*
  * What a picture or video of the library still lacks is made here afterwards, one after the other:
- * previews, and of videos a small version to watch.
+ * previews, and of videos a small version to watch. What is on screen comes first (onScreen.ts).
  */
 
 /** Previews made here; null: this browser can't read the file. */
@@ -65,7 +66,7 @@ async function mend() {
   try {
     for (;;) {
       const all = [...entries.values()].filter(needsMending)
-      const m = all.find((x) => Date.now() - x.updatedAt > MEND_AFTER)
+      const m = nearest(all.filter((x) => Date.now() - x.updatedAt > MEND_AFTER))
       if (!m) {
         if (all.length) mendSoon(MEND_AFTER)
         await mendVideos()
@@ -135,7 +136,7 @@ async function mendVideos() {
   if (!strong()) return
   for (;;) {
     const all = [...entries.values()].filter(needsStream)
-    const m = all.find((x) => x.preview === 'none' || Date.now() - x.updatedAt > VIDEO_AFTER)
+    const m = nearest(all.filter((x) => x.preview === 'none' || Date.now() - x.updatedAt > VIDEO_AFTER))
     if (!m) return all.length ? mendSoon(VIDEO_AFTER) : undefined
     if (!m.props.video) {
       const info = await guarded(`stream:${m.id}`, async () => (await import('./videoWork')).readVideo(await originalOf(m)))

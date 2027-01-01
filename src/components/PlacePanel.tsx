@@ -7,7 +7,7 @@ import { useApp } from '@/context'
 import type { AddressParts, AdrFacet } from '@/model/address'
 import { geoEntry, shownEntry, useGeoVersion } from '@/model/geoCache'
 import { targetOf, type GeoTarget } from '@/model/geoData'
-import { isLoadingPlace, loadPlaces, onGeoProgress } from '@/model/geoFetch'
+import { isLoadingPlace, loadPlaceNow, loadPlaces, onGeoProgress } from '@/model/geoFetch'
 
 const PlaceMap = lazy(() => import('./PlaceMap'))
 
@@ -37,7 +37,7 @@ export function PlacePanel({ facet, parts, mark }: { facet: AdrFacet; parts: Add
   useEffect(() => void import('./WorldMap'), [])
   const key = target?.key
   useEffect(() => {
-    if (target && !geoEntry(target.key) && !isLoadingPlace(target.key) && navigator.onLine) void loadPlaces([target])
+    if (target && !geoEntry(target.key) && navigator.onLine) loadPlaceNow(target)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   if (!target) return null
