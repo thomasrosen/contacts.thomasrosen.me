@@ -60,6 +60,24 @@
         fr-FR: "Chaque événement montre ses tâches."
         it-IT: "Ogni evento mostra le sue attività."
 
+- version: 2.20.5
+  summary:
+    de-DE: "Die Seite eines Termins zeigt jetzt auch, was an dem Tag sonst noch ist."
+    en-GB: "The page of an event now also shows what else is on that day."
+    cs-CZ: "Stránka události teď ukazuje i to, co dalšího ten den je."
+    es-ES: "La página de un evento ahora muestra también qué más hay ese día."
+    fr-FR: "La page d’un événement montre maintenant aussi ce qu’il y a d’autre ce jour-là."
+    it-IT: "La pagina di un evento ora mostra anche cos’altro c’è quel giorno."
+  changes:
+    - area: events
+      text:
+        de-DE: "„An dem Tag“ steht nicht mehr nur beim Bearbeiten, sondern auch beim Ansehen eines Termins."
+        en-GB: "“On That Day” is there when viewing an event, no longer only while editing it."
+        cs-CZ: "„V ten den“ je vidět i při prohlížení události, nejen při úpravách."
+        es-ES: "«Ese día» aparece también al ver un evento, ya no solo al editarlo."
+        fr-FR: "« Ce jour-là » apparaît aussi quand on regarde un événement, plus seulement quand on le modifie."
+        it-IT: "“Quel giorno” c’è anche quando si guarda un evento, non più solo quando lo si modifica."
+
 - version: 2.20.4
   summary:
     de-DE: "Termine über mehrere Tage stehen im Kalender jetzt an allen ihren Tagen."
