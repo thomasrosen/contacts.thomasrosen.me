@@ -6,6 +6,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import type { PresenceState } from '@/hooks/useY'
+import { LABEL_H, rowAt, stopsOf } from '@/lib/floating'
 import { cn } from '@/lib/utils'
 import { docTitle } from '@/model/documents'
 import { whenText } from '@/model/events'
@@ -28,6 +29,7 @@ import { DEFAULT_SORT, GRID_GROUPS, GRID_SORTS, type GridGroup, type GridSort } 
 import { searchTexts, textNow } from '@/model/mediaText'
 import { forgetScroll, useKeptScroll, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
+import { FloatingLabel, FloatingLabels } from '../FloatingLabel'
 import { LetterIndex } from '../LetterIndex'
 import { dragEnd, dragKind, dragOver, hasFiles, isVCard, useDragOver } from '../fileDrag'
 import { ChoiceRow } from '../calendar/setting-row'
@@ -48,18 +50,8 @@ import { FactSheet } from '../facts/FactSheet'
 import { noCallout } from '../PersonActions'
 import { pickAll, useAllPicks } from '../picks'
 import { DROP, GridRow, ROW } from './GridRow'
-import { isFile, picksOf, useGridParts, type GridPart, type Tile } from './gridParts'
+import { isFile, KINDS, picksOf, useGridParts, type GridPart, type Tile } from './gridParts'
 import { EventTile, FactTile, FileTile, PersonTile, PlaceTile, TaskTile, TileDefs, TopicTile } from './FileTile'
-
-const KINDS: { kind: DocKind; label: string }[] = [
-  { kind: 'image', label: tr('common.photos') },
-  { kind: 'video', label: tr('documents.videos') },
-  { kind: 'pdf', label: 'PDFs' },
-  { kind: 'table', label: tr('documents.tables') },
-  { kind: 'text', label: tr('documents.texts') },
-  { kind: 'audio', label: tr('common.audio') },
-  { kind: 'file', label: tr('documents.others') },
-]
 
 /** Opens a document; found by its text: where the words are. */
 export function openDocument(m: Media, query = '') {
@@ -83,9 +75,14 @@ const SIZES = [4, 3, 2, 1] as const
 const DEFAULT_ACROSS = 3
 const DEFAULT_GROUP: GridGroup = 'none'
 
-/** A row: how much there is at all, that there are duplicates, a heading with how many there are below it, or tiles side by side. */
-type Line = { title: string } | { doubles: number } | { head: GridPart } | { tiles: Tile[] }
+/** Where a label stands: in a list a letter in the middle above the pictures, words where they begin. */
+const labelPlace = (list: boolean) => (text: string) => (!list ? '' : [...text].length === 1 ? 'ml-[13px]' : 'ml-2')
+
+/** A row: how much there is at all, that there are duplicates, a heading with how many there are below it, a small label in the list, or tiles side by side (`under`: the label of the first one, where it has no row of its own). */
+type Line = { title: string } | { doubles: number } | { head: GridPart } | { mark: string } | { tiles: Tile[]; under?: string }
 const HEAD = 60
+/** So many need to be under a heading for smaller labels between them. */
+const FEW = 12
 
 /**
  * The address book: everything there is as a list with a line for each (GridRow.tsx), or as tiles. People, organisations, places, events, tasks, facts, things, recipes,
@@ -121,9 +118,9 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
   const things = filter.tokens.filter((t) => t.k === 'thing').map((t) => t.id)
   const query = [filter.query, ...filter.tokens.filter((t) => t.k === 'text').map((t) => t.id)].join(' ').trim()
   const box = useRef<HTMLDivElement>(null)
-  const grid = useRef<HTMLDivElement>(null), [width, setWidth] = useState(0)
+  const grid = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null), [width, setWidth] = useState(0), [ctl, setCtl] = useState(44)
   useLayoutEffect(() => {
-    const el = grid.current!, read = () => setWidth(el.clientWidth)
+    const el = grid.current!, read = () => (setWidth(el.clientWidth), setCtl(bar.current!.offsetHeight))
     read()
     const ro = new ResizeObserver(read)
     ro.observe(el)
@@ -132,45 +129,56 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
   const asList = useUi((u) => u.gridAs) === 'list', across = useUi((u) => u.gridAcross), columns = asList ? 1 : columnsIn(width, across), gap = columns > 1 && (width - GAP * (columns - 1)) / columns < DENSE ? GAP * 0.6 : GAP
   const side = (width - gap * (columns - 1)) / columns, dense = side < DENSE, words = dense ? WORDS_DENSE : WORDS, high = asList ? ROW : side + words
   /** All rows from top to bottom. */
-  const { lines, /** how many rows stand over the first part */ above } = useMemo(() => {
-    const lines: Line[] = []
+  const { lines, /** sorted by name: under which heading which letter begins, and in which row */ marks } = useMemo(() => {
+    const lines: Line[] = [], marks: { letter: string; part: string; row: number; /** it is the first in its row */ leads: boolean }[] = []
     if (whole && shown.length) {
       const n = list.length + [...parts].reduce((sum, [part, list]) => sum + (out.includes(part) ? 0 : list.length), 0)
       lines.push({ title: trash ? `${number(n)} ${tr('list.in-trash')}` : tr('list.n', { n }) })
       if (doubles) lines.push({ doubles })
     }
-    const above = lines.length
     for (const part of shown) {
       if (part.title) lines.push({ head: part })
-      for (let i = 0; i < part.tiles.length; i += columns) lines.push({ tiles: part.tiles.slice(i, i + columns) })
+      // below a heading with little under it they would only be in the way
+      const labels = part.marks ?? [], said = !part.title || part.tiles.length >= FEW
+      let next = 0
+      for (let i = 0; i < part.tiles.length; i += columns) {
+        // in a list each label has a line of its own; between tiles that would tear holes
+        const row = lines.length
+        if (asList && said && labels[next]?.at === i) lines.push({ mark: labels[next].label })
+        for (; labels[next]?.at < i + columns; next++) if (!labels[next].wide) marks.push({ letter: labels[next].label, part: part.key, row, leads: labels[next].at === i })
+        lines.push({ tiles: part.tiles.slice(i, i + columns), under: asList || !said ? undefined : labels.findLast((l) => l.at <= i)?.label })
+      }
     }
-    return { lines, above }
-  }, [shown, columns, whole, trash, doubles, parts, list, out])
+    return { lines, marks }
+  }, [shown, columns, asList, whole, trash, doubles, parts, list, out])
+  const heightOf = (line: Line) => ('head' in line || 'title' in line ? HEAD : 'mark' in line ? LABEL_H : 'doubles' in line ? ROW : high)
   // there can be tens of thousands: only the rows to be seen are there
-  const rows = useVirtualizer({ count: width ? lines.length : 0, getScrollElement: () => box.current, estimateSize: (i) => ('head' in lines[i] || 'title' in lines[i] ? HEAD : 'doubles' in lines[i] ? ROW : high), overscan: 3 })
+  const rows = useVirtualizer({ count: width ? lines.length : 0, getScrollElement: () => box.current, estimateSize: (i) => heightOf(lines[i]), overscan: 3 })
   useEffect(() => rows.measure(), [rows, high, lines])
-  /** Sorted by name: under which heading which letter begins, and in which row. */
-  const marks = useMemo(() => {
-    let row = above
-    return shown.flatMap((part) => {
-      const first = row + (part.title ? 1 : 0)
-      row = first + Math.ceil(part.tiles.length / columns)
-      return (part.letters ?? []).map(({ letter, at }) => ({ letter, part: part.key, row: first + Math.floor(at / columns), leads: at % columns === 0 }))
-    })
-  }, [shown, columns, above])
+  const { starts, lanes } = useMemo(() => {
+    let y = 0
+    const starts = lines.map((line) => (y += heightOf(line)) - heightOf(line))
+    const { heads, marks } = stopsOf(lines.map((line, i) => ({ start: starts[i], ...('head' in line ? { head: line.head.title, folded: line.head.folded } : 'mark' in line ? line : 'tiles' in line ? { under: line.under } : {}) })))
+    return { starts, lanes: [marks, heads] }
+  }, [lines, high]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the first heading stands beside the buttons
+  const beside = !!lines[0] && ('head' in lines[0] || 'title' in lines[0])
+  // the labels float in the middle of the row of buttons: how far below the top of the list that is
+  const lead = beside ? HEAD - 28 - LABEL_H / 2 : -(ctl / 2 + LABEL_H / 2 + 20)
+  /** The row behind the floating labels. */
+  const [top, setTop] = useState(-1), [held, setHeld] = useState(false)
   // the last letters can't reach the top: the one that was picked counts until something scrolls
-  const [chosen, setChosen] = useState({ mark: marks[0], top: -1 })
-  const startOf = (row: number) => rows.measurementsCache[row]?.start ?? 0, scrolled = Math.round(rows.scrollOffset ?? 0)
+  const [chosen, setChosen] = useState({ mark: marks[0], top: -2 })
   // else the letter of the first tile in the row at the top, under a heading the first one there
-  const top = marks.length ? rows.measurementsCache.findLastIndex((r) => r.start <= scrolled) : -1
-  const current = (chosen.top === scrolled ? marks.find((m) => m.part === chosen.mark?.part && m.letter === chosen.mark.letter) : undefined) ?? (lines[top] && !('tiles' in lines[top]) ? marks.find((m) => m.row > top) : undefined) ?? marks.findLast((m) => m.row < top || (m.row === top && m.leads)) ?? marks[0]
+  const current = (chosen.top === top ? marks.find((m) => m.part === chosen.mark?.part && m.letter === chosen.mark.letter) : undefined) ?? (lines[top] && 'head' in lines[top] ? marks.find((m) => m.row > top) : undefined) ?? marks.findLast((m) => m.row < top || (m.row === top && m.leads)) ?? marks[0]
   // each heading has an alphabet of its own: the letters are those of the one that is seen
   const letters = marks.filter((m) => m.part === current?.part), jumps = letters.length > 1 && rows.getTotalSize() > (rows.scrollRect?.height ?? 0)
   const jump = (i: number) => {
     const el = box.current!
-    // there its row lies where the first one is at the start
-    el.scrollTop = startOf(letters[i].row)
-    setChosen({ mark: letters[i], top: Math.round(el.scrollTop) })
+    el.scrollTop = starts[letters[i].row] - lead
+    const top = rowAt(starts, el.scrollTop + lead)
+    setTop(top)
+    setChosen({ mark: letters[i], top })
   }
   useKeptScroll(box, sheets ? 'noteScroll' : 'docScroll', pile)
   // all of it can be chosen, also what is scrolled out of sight; nothing in the trash
@@ -201,8 +209,6 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
     else openDocument(m, query)
   }
   const nobody = whole && !trash && !lines.length && !liveThings(doc).some(([, t]) => [KIND.person, KIND.org].includes(kindOf(t) as 'person'))
-  // the first heading stands beside the buttons
-  const beside = !!lines[0] && ('head' in lines[0] || 'title' in lines[0])
   const zone = useId(), over = useDragOver(zone)
   const onDrag = (e: DragEvent) => {
     // contacts are imported (ScreenDrop)
@@ -236,7 +242,10 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
       <div ref={box} className={cn('h-full overflow-y-auto overscroll-contain', jumps && '[scrollbar-width:none]', 'pt-[calc(var(--toolbar-top)+0.5rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]')}>
         <div className="mx-auto max-w-[90rem] px-1">
           {/* stays while the tiles scroll below it (counted from the padding above); next to the first heading if there is one */}
-          <div className={cn('pointer-events-none sticky -top-2 z-10 -mt-2 -mr-1 flex h-(--ctl) items-center justify-end gap-2 [&>*]:pointer-events-auto', !beside && 'mb-5')} style={beside ? { marginBottom: `calc(var(--ctl) / -2 - ${HEAD - 28}px)` } : undefined}>
+          <div ref={bar} className={cn('pointer-events-none sticky -top-2 z-10 -mt-2 -mr-1 flex h-(--ctl) items-center justify-end gap-2 [&>*]:pointer-events-auto', !beside && 'mb-5')} style={beside ? { marginBottom: `calc(var(--ctl) / -2 - ${HEAD - 28}px)` } : undefined}>
+            <div className="mr-auto flex min-w-0 gap-1.5">
+              <FloatingLabels box={box} lanes={lanes} starts={starts} lead={lead} still={held} onRow={setTop} className={labelPlace(asList)} />
+            </div>
             <KindFilter parts={wide ? new Map(PARTS.map((p) => [p, parts.get(p)?.length ?? 0])) : undefined} files={!sheets && (wide || counts.size + hidden.length > 1) ? counts : undefined} />
             <KindOptions help={wide ? 'views' : 'documents'} groups={whole} stacks={!sheets && !trash && !pictureIn(filter)} />
           </div>
@@ -251,6 +260,8 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
                     {'title' in line ? <h2 className="truncate pb-3 text-2xl font-bold tracking-tight tabular-nums">{line.title}</h2> : <DuplicatesRow n={line.doubles} />}
                   </div>
                 )
+              // from the top on, the one on glass stands for it
+              if ('mark' in line) return row.index > top && <FloatingLabel key={`mark:${row.index}`} plain text={line.mark} className={cn('absolute top-0 left-0', labelPlace(true)(line.mark))} style={{ transform: `translateY(${row.start}px)` }} />
               if ('head' in line)
                 return (
                   <button
@@ -323,7 +334,7 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
           </Empty>
         )}
       </div>
-      {jumps && <LetterIndex className="absolute top-[calc(var(--toolbar-top)+var(--ctl)+0.5rem)] right-[calc(var(--pane-r)+var(--safe-r))] bottom-[calc(var(--edge-b)+4.5rem)] z-20" letters={letters.map((m) => m.letter)} active={letters.indexOf(current!)} onPick={jump} />}
+      {jumps && <LetterIndex className="absolute top-[calc(var(--toolbar-top)+var(--ctl)+0.5rem)] right-[calc(var(--pane-r)+var(--safe-r))] bottom-[calc(var(--edge-b)+4.5rem)] z-20" letters={letters.map((m) => m.letter)} active={letters.indexOf(current!)} onPick={jump} onHeld={setHeld} />}
       <DropFrame label={over ? tr('common.drop-here') : ''} icon={<FilesIcon />} className="z-30" />
       {fact && <FactSheet title={tr('common.fact')} ids={[fact]} onClose={() => setFact('')} />}
     </div>

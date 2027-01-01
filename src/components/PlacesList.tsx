@@ -3,9 +3,10 @@ import { number, tr } from '@/i18n'
 import { IconButton } from '@/components/IconButton'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { CircleX, MapPinPlus, Search } from '@/components/icons'
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useApp, type Selection } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
+import { LABEL_H, stopsOf } from '@/lib/floating'
 import { cn } from '@/lib/utils'
 import { useGeoVersion } from '@/model/geoCache'
 import type { LngLat } from '@/model/geoData'
@@ -19,6 +20,7 @@ import { allPlaces, createPlace, parseGeo, partsText, placeTitle } from '@/model
 import { signMark } from '@/model/sign'
 import { KIND } from '@/model/schema'
 import { selectionKey, useUi } from '@/state/ui'
+import { FloatingLabel, FloatingLabels } from './FloatingLabel'
 import { requestMapCamera } from './mapCamera'
 import { MediaCrop } from './photo/MediaView'
 import { useAllPicks } from './picks'
@@ -97,14 +99,28 @@ function useRows(query: string) {
   return { rows, count: all.length }
 }
 
-const ROW = 54, HEAD = 32
+const ROW = 54
+/** Where the name of a town stands: where the pictures begin. */
+const townPlace = () => 'ml-3.5'
 
 /** All places there are, by town, and spots that could become one. A tap shows it on the map. */
 function Places({ query, top, className }: { query: string; top?: ReactNode; className?: string }) {
   const { doc, user, compact, selection } = useApp()
   const { rows } = useRows(query)
   const box = useRef<HTMLDivElement>(null)
-  const list = useVirtualizer({ count: rows.length, getScrollElement: () => box.current, estimateSize: (i) => (rows[i].k === 'head' ? HEAD : ROW), overscan: 12 })
+  const list = useVirtualizer({ count: rows.length, getScrollElement: () => box.current, estimateSize: (i) => (rows[i].k === 'head' ? LABEL_H : ROW), overscan: 12 })
+  const { starts, lanes } = useMemo(() => {
+    let y = 0
+    const starts = rows.map((r) => (y += r.k === 'head' ? LABEL_H : ROW) - (r.k === 'head' ? LABEL_H : ROW))
+    return { starts, lanes: [stopsOf(rows.map((r, i) => ({ start: starts[i], mark: r.k === 'head' ? r.title : undefined }))).marks] }
+  }, [rows])
+  // what stands above the list scrolls away with it: that much later the first town floats
+  const over = useRef<HTMLDivElement>(null), [lead, setLead] = useState(0), [at, setAt] = useState(-1)
+  useLayoutEffect(() => {
+    const el = over.current!, ro = new ResizeObserver(() => setLead(-el.offsetHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   useAllPicks(box, () => rows.flatMap((r) => (r.k === 'place' && r.e.open.kind === 'place' ? [r.e.open.id] : [])))
   const openKey = selectionKey(selection)
   const show = (at: LngLat | undefined, open?: Selection) => {
@@ -116,17 +132,16 @@ function Places({ query, top, className }: { query: string; top?: ReactNode; cla
   }
   return (
     <div ref={box} className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain', className)}>
-      {top}
+      <div className="sticky top-0 z-10 h-0">
+        <FloatingLabels box={box} lanes={lanes} starts={starts} lead={lead} onRow={setAt} className={townPlace} />
+      </div>
+      <div ref={over} className="flow-root">{top}</div>
       {!rows.length && <p className="px-4 py-10 text-center text-sm text-muted-foreground">{query ? tr('common.no-results') : tr('placesList.empty')}</p>}
       <div className="relative" style={{ height: list.getTotalSize() }}>
         {list.getVirtualItems().map((v) => {
           const row = rows[v.index], style = { height: v.size, transform: `translateY(${v.start}px)` }
           if (row.k === 'head')
-            return (
-              <h3 key={v.key} className="absolute inset-x-0 top-0 flex items-end px-4 pb-1 text-xs font-semibold text-muted-foreground" style={style}>
-                {row.title}
-              </h3>
-            )
+            return v.index > at && <FloatingLabel key={v.key} plain text={row.title} className={cn('absolute top-0 left-0', townPlace())} style={{ transform: `translateY(${v.start}px)` }} />
           const open = row.k === 'place' && selectionKey(row.e.open) === openKey
           return (
             <div key={v.key} data-pick={row.k === 'place' && row.e.open.kind === 'place' ? row.e.open.id : undefined} className={cn('absolute inset-x-1.5 top-0 flex items-center rounded-lg', open ? 'bg-blue-600 text-white' : 'hover:bg-sidebar-accent')} style={style}>

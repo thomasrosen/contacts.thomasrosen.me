@@ -10,6 +10,56 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.31.0
+  summary:
+    de-DE: "Die schwebenden Buchstaben im Adressbuch sind zurück. Es gibt sie jetzt auch für Monate, Arten und Überschriften."
+    en-GB: "The floating letters in the address book are back. They now also exist for months, types and headings."
+    cs-CZ: "Plovoucí písmena v adresáři jsou zpátky. Nově jsou i pro měsíce, druhy a nadpisy."
+    es-ES: "Vuelven las letras flotantes de la libreta de direcciones. Ahora también las hay para meses, tipos y títulos."
+    fr-FR: "Les lettres flottantes du carnet d’adresses sont de retour. Il y en a maintenant aussi pour les mois, les types et les titres."
+    it-IT: "Tornano le lettere fluttuanti nella rubrica. Ora ci sono anche per mesi, tipi e titoli."
+  changes:
+    - area: contacts
+      text:
+        de-DE: "Nach Name sortiert steht über jedem Anfangsbuchstaben eine kleine Beschriftung. Beim Scrollen schwebt sie oben, bis die nächste kommt."
+        en-GB: "Sorted by name, there is a small label above each first letter. As you scroll, it floats at the top until the next one comes."
+        cs-CZ: "Při řazení podle jména je nad každým počátečním písmenem malý popisek. Při posouvání zůstává nahoře, dokud nepřijde další."
+        es-ES: "Por nombre, hay una pequeña etiqueta sobre cada inicial. Al desplazarte, flota arriba hasta que llega la siguiente."
+        fr-FR: "Par nom, une petite étiquette se trouve au-dessus de chaque initiale. Quand tu fais défiler, elle flotte en haut jusqu’à la suivante."
+        it-IT: "Per nome, c’è una piccola etichetta sopra ogni iniziale. Mentre scorri resta in alto finché non arriva la successiva."
+    - area: contacts
+      text:
+        de-DE: "Nach Datum sortiert sind es Monat und Jahr, nach Art sortiert die Arten."
+        en-GB: "Sorted by date, the labels are month and year, sorted by type they are the types."
+        cs-CZ: "Při řazení podle data je to měsíc a rok, podle druhu jsou to druhy."
+        es-ES: "Por fecha son el mes y el año, por tipo son los tipos."
+        fr-FR: "Par date, ce sont le mois et l’année, par type, les types."
+        it-IT: "Per data sono il mese e l’anno, per tipo sono i tipi."
+    - area: contacts
+      text:
+        de-DE: "Ist etwas gruppiert, schwebt auch die Überschrift mit, zum Beispiel die Kategorie."
+        en-GB: "If things are grouped, the heading floats along too, for example the category."
+        cs-CZ: "Pokud je seskupeno, zůstává nahoře i nadpis, například kategorie."
+        es-ES: "Si está agrupado, también flota el título, por ejemplo la categoría."
+        fr-FR: "Si c’est groupé, le titre flotte aussi, par exemple la catégorie."
+        it-IT: "Se è raggruppato, resta in alto anche il titolo, per esempio la categoria."
+    - area: photos
+      text:
+        de-DE: "Der Monat über den Fotos sieht genauso aus."
+        en-GB: "The month above the photos looks the same."
+        cs-CZ: "Měsíc nad fotkami vypadá stejně."
+        es-ES: "El mes sobre las fotos tiene el mismo aspecto."
+        fr-FR: "Le mois au-dessus des photos a le même aspect."
+        it-IT: "Il mese sopra le foto ha lo stesso aspetto."
+    - area: map
+      text:
+        de-DE: "In der Liste der Orte schwebt die Stadt oben mit."
+        en-GB: "In the list of places, the town floats at the top."
+        cs-CZ: "V seznamu míst zůstává nahoře město."
+        es-ES: "En la lista de lugares, la ciudad flota arriba."
+        fr-FR: "Dans la liste des lieux, la ville flotte en haut."
+        it-IT: "Nell’elenco dei luoghi la città resta in alto."
+
 - version: 2.30.1
   summary:
     de-DE: "Fünf Fehler sind behoben: beim Übertragen, bei Menüs, auf der Karte und bei Stapeln."

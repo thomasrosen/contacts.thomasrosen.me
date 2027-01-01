@@ -23,6 +23,7 @@ Sul telefono tutto si apre come [pagina](help:phone-pages) sopra la vista.
 - In “Opzioni di visualizzazione” scegli anche quanto sono grandi i riquadri: quattro dimensioni, sul telefono ne stanno 4, 3, 2 o 1 affiancati. Il dispositivo lo ricorda
 - “Raggruppa per” decide quali titoli ha la Rubrica: all’inizio nessuno, altrimenti tipo, data (per mese) o categoria. Ciò che ha più categorie sta sotto ognuna. I colori delle foto non contano
 - “Ordina per” ordina per rilevanza, nome, cognome, tipo, data, modifica o aggiunta, crescente o decrescente. Rilevante è ciò che apri e modifichi di più, poi ciò che è più vicino a oggi. Per nome, le lettere a destra portano lì
+- Mentre scorri, in alto a sinistra vedi dove sei: la lettera, il mese con l’anno o il tipo, a seconda dell’ordine, e il titolo se è raggruppato. Per rilevanza c’è solo il titolo
 - La data è quando inizia un evento, scade un’attività o è stata scattata una foto, e per tutto il resto quando è stato aggiunto
 - Un clic su un titolo comprime ciò che sta sotto
 - In cima sta la tua scheda, finché non cerchi nulla
