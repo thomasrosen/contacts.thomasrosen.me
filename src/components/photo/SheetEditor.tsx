@@ -152,7 +152,7 @@ export default function SheetEditor({ m, onClose }: { m: Media; onClose: () => v
   }, [m.id])
   const shown = pdf ? { page, count: pages?.length ?? 1, onPage: setPage } : undefined
   return (
-    <SheetDialog onOpenChange={(o) => !o && onClose()} label={tr('sheetEditor.title')} foot className="sm:max-w-[min(80rem,94vw)]">
+    <SheetDialog onOpenChange={(o) => !o && onClose()} label={tr('sheetEditor.title')} foot className="sm:max-w-[min(80rem,calc(100vw-22rem))]">
       {pdf && !pages ? (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex h-16 shrink-0 items-center px-3">

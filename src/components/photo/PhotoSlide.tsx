@@ -17,6 +17,8 @@ import { fullSrc, fileUrl } from '@/model/mediaPictures'
 import { useState, useEffect } from 'react'
 import { fitWidth } from './photoMove'
 
+/** What floats over a photo on a phone, above and below. */
+const BARS = 256
 /** One picture in the row: as big as it fits, above it who is on it. */
 export function Slide({ m, now, w, h, left, zoomed, show, compact }: { m: Media; now: boolean; w: number; h: number; left: number; zoomed: boolean; show: boolean; compact: boolean }) {
   const picture = isPicture(m), commenting = useMarks((s) => s.commenting)
@@ -44,7 +46,8 @@ export function Slide({ m, now, w, h, left, zoomed, show, compact }: { m: Media;
   useFindPaper(m, useApp().user, now)
   const src = sheet.src || full || preview
   const ratio = paper?.ratio ?? (m.w && m.h ? m.w / m.h : natural || 1.5)
-  const fw = fitWidth(m, w, h, ratio)
+  // phone: the buttons above and below cover nothing of it
+  const fw = fitWidth(m, w, paper && compact ? h - BARS : h, ratio)
   return (
     // clipped at the sides: what fills the room at the top does not reach into the next one
     <div className="absolute inset-y-0 flex items-center justify-center max-lg:overflow-x-clip" style={{ left, width: w }}>

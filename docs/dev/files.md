@@ -1,6 +1,6 @@
 # Fotos und Dateien
 
-Für Benutzer: [Fotos und Videos](../files/photos.de-DE.md), [Personen auf Fotos](../files/faces.de-DE.md), [Wer hat das gemacht?](../files/makers.de-DE.md), [Stapel](../files/stacks.de-DE.md). Was in Dateien steht (Texte, Transkripte, Notizen, Tabellen): [Dokumente](documents.md).
+Für Benutzer: [Fotos und Videos](../files/photos.de-DE.md), [Personen auf Fotos](../files/faces.de-DE.md), [Dokumente in Fotos](../files/paper.de-DE.md), [Wer hat das gemacht?](../files/makers.de-DE.md), [Stapel](../files/stacks.de-DE.md). Was in Dateien steht (Texte, Transkripte, Notizen, Tabellen): [Dokumente](documents.md).
 
 ## Bibliothek
 
@@ -84,3 +84,15 @@ Bilder und Dateien haben Labels, wenige und dieselben wie Orte und Personen (Din
 - Text in Videos (`videoText.ts`): alle zwei Sekunden ein Bild, jeder Text einmal mit Anfang und Ende. Das angehaltene Bild wird frisch gelesen
 - Screenshots (`screenshots.ts`): am Namen, an dem, was die Datei selbst sagt, oder an der genauen Größe eines iPhone- oder iPad-Bildschirms; sonst daran, dass es nicht wie ein Foto aussieht und viel darauf steht (gemessen: 34 von 44 Apps, kein Foto von 35). Suche: `#Screenshot`, „Ohne Screenshots“
 - Aufnahmeort: Hat ein Foto keinen, wird der eines anderen vorgeschlagen, das höchstens eine Stunde davor oder danach entstand oder fast gleich aussieht (`placeHint`). Übernommen wird er nur mit einem Klick
+
+## Dokumente in Fotos
+
+Nur das Blatt aus einem Foto, flach und sauber. Am Eintrag steht nur, wie es dort liegt (`props.paper`, `src/model/paperFit.ts`): vier Ecken in Leserichtung, ein Gitter aus 9 × 17 Punkten für die Biegung und das Seitenverhältnis. Das Bild davon macht jedes Gerät selbst und behält es (`/device/made/paper/…`, `paperSrc` in `src/model/paper.ts`). Wer das Blatt woanders zeigen will, nimmt `paperSrc`.
+
+- Finden (`paperFind.ts`, im Worker `paper.worker.ts`): DocAligner (Apache 2.0, 1,4 MB) gibt die Ecken, UVDoc (MIT, Gewichte von PaddleOCR Apache 2.0, 8 MB) die Biegung dazwischen, danach wird jeder Rand im Bild genau nachgezogen. Wie herum das Blatt gehört, sagen die gelesenen Zeilen. Beide Modelle kommen aus `scripts/paper-models.py`
+- Ob es ein Dokument ist (`paperOpen`, `placePaper`): genug Text im Foto, der zum größten Teil auf dem Blatt steht, sichere Ecken, und nichts, was nach Karte, Poster, Screenshot oder draußen aussieht. Dann bekommt das Foto auch das Label. Eigene neue Fotos kommen gleich dran, geöffnete auch, alle übrigen am Computer nebenbei (`faceScan.ts`)
+- Seitenverhältnis (`ratioOfCorners`): aus der Perspektive gerechnet. Bis 5,5 % neben DIN A4 wird genau DIN A4 daraus
+- Sauber (`paperClean.ts`): Was das Papier ohne Schrift wäre, wird geschätzt und herausgerechnet; damit gehen Schatten und Vergilbtes. Knicke, Staub und Korn fallen als einzelne Striche weg, Farbe bleibt, wo Tinte farbig ist. Ist weniger als ein Drittel Papier (Titelseite, Foto), wird es nur gerade gezogen
+- Von Hand (`src/components/photo/PaperEditor.tsx`): gilt für immer, `paperOff` auch. `PAPER_VERSION` hochzählen lässt nur die von selbst gefundenen neu suchen, `DRAWN` nur neu zeichnen
+- Gedreht wird im Dokument nur das Blatt, im Foto das ganze Bild. Ältere Apps kennen `paper` nicht und zeigen das Foto
+- Gemessen an rund 60 öffentlichen Fotos von Quittungen und Briefen: Ecken bei allen gefunden, sechs von sechs A4-Blättern als A4. Schwer sind in der Hand gefaltete Quittungen und fast dunkle Fotos

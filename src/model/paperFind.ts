@@ -205,10 +205,16 @@ export function upright(corners: Corners, lines: Reading[]): number {
   return votes[best] > votes[0] * 1.3 ? best : 0
 }
 
+/** So far from it somebody may put a corner by hand, as a share of the picture. */
+const ROUGH = 0.12
+
 export type FoundPaper = { paper: Paper; /** how sure the least sure corner is, 0 to 1 */ sure: number; /** how much of the picture it covers, 0 to 1 */ share: number }
 /** The sheet of paper in a picture. `lines`: what is written in it, if that is known. `near`: its corners (percent), if somebody said so. */
 export async function findPaper(p: Pixels, models: Models, { lines = [], near }: { lines?: Reading[]; near?: Corners } = {}): Promise<FoundPaper | undefined> {
-  const seen = near ? { corners: near.map(([x, y]) => [(x / 100) * p.w, (y / 100) * p.h]) as Corners, sure: 1 } : await findCorners(p, models)
+  const own = await findCorners(p, models), hand = near?.map(([x, y]) => [(x / 100) * p.w, (y / 100) * p.h]) as Corners | undefined
+  // said by hand only roughly: the same sheet, if that is the one that is found there
+  const same = own && hand && own.sure > SURE && own.corners.every((c) => Math.min(...hand.map((h) => Math.hypot(c[0] - h[0], c[1] - h[1]))) < ROUGH * Math.hypot(p.w, p.h))
+  const seen = hand && !same ? { corners: hand, sure: 1 } : own
   if (!seen) return undefined
   const quarters = upright(seen.corners, lines), corners = seen.corners.map((_, i) => seen.corners[(i + quarters) % 4]) as Corners
   const way = (await bendsBetween(p, corners, models)) ?? undefined

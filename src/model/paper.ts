@@ -81,7 +81,7 @@ export async function placePaper(m: Media, by: string): Promise<boolean> {
     const good = found && found.sure >= SURE && found.share >= SHARE && on >= least && on >= all * ON_IT
     patchMedia(m.id, {
       by,
-      props: { paperBy: PAPER_VERSION, ...(good ? { paper: found.paper, ...(isPaper(now) ? {} : { auto: foundLabels(now, [{ key: 'document', by: MODELS.paper }]) }) } : now.props.paper ? { paper: null } : {}) },
+      props: { paperBy: PAPER_VERSION, ...(good ? { paper: found.paper, ...(isPaper(now) ? {} : { auto: foundLabels(now, [isReceipt(lettersOn(now)) ? { key: 'receipt', by: MODELS.text } : { key: 'document', by: MODELS.paper }]) }) } : now.props.paper ? { paper: null } : {}) },
     })
     // ready before somebody opens it
     if (good && strong()) void paperSrc(mediaOf(m.id) ?? now)

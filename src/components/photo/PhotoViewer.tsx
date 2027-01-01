@@ -555,6 +555,7 @@ function Viewer({ id }: { id: string }) {
       <MenuHelp id="photos" />
     </DropdownMenuContent>
   )
+  const paperSwitch = m.props.paper && !m.deletedAt && <PaperSwitch waiting={sheetOf.on && !sheetOf.src} className={compact ? 'h-10' : 'h-(--ctl)'} />
   return (
     <div ref={root} role="group" aria-label={tr('common.photo')} data-photo-viewer data-shows={id} data-picks="file" style={{ '--bar-b': 'calc(var(--edge-b) + 3.5rem)' } as React.CSSProperties} className={cn('absolute inset-0 overflow-hidden select-none', compact ? OVER_SHEET : 'z-16', phase === 'leaving' && 'pointer-events-none')}>
       <div className={cn('absolute inset-0 transition-opacity duration-300', phase === 'here' ? 'opacity-100' : 'opacity-0')}>
@@ -732,14 +733,15 @@ function Viewer({ id }: { id: string }) {
       ) : (
         <div className={cn('pointer-events-none absolute inset-x-0 top-(--edge-t) z-10 grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2 pr-[calc(var(--pane-r,0px)+var(--edge-r))] pl-[calc(var(--pane-l,0px)+var(--edge-l))]', chrome, !hidden && '[&>*]:pointer-events-auto')}>
           <StepsPlace level={2} gone={!!edit} onBack={() => void close()} />
-          {takenAt(m) ? (
-            <GlassGroup className="h-(--ctl) min-w-0 shrink flex-col justify-center px-4 text-center text-sm leading-tight font-medium whitespace-nowrap">
-              {dayWords(takenAt(m), true)}
-              {clock(takenAt(m)) && <span className="text-2xs leading-tight font-normal text-muted-foreground">{clock(takenAt(m))}</span>}
-            </GlassGroup>
-          ) : (
-            <span />
-          )}
+          <div className="pointer-events-none flex min-w-0 items-center gap-2 [&>*]:pointer-events-auto">
+            {takenAt(m) && (
+              <GlassGroup className="h-(--ctl) min-w-0 shrink flex-col justify-center px-4 text-center text-sm leading-tight font-medium whitespace-nowrap">
+                {dayWords(takenAt(m), true)}
+                {clock(takenAt(m)) && <span className="text-2xs leading-tight font-normal text-muted-foreground">{clock(takenAt(m))}</span>}
+              </GlassGroup>
+            )}
+            {paperSwitch}
+          </div>
           <GlassGroup className="h-(--ctl) justify-self-end px-1 [&_svg]:size-5 [&>button]:flex [&>button]:size-10 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full [&>button]:transition-colors [&>button:hover]:bg-sidebar-accent">
             <PhotoStepsButton m={m} />
             <TextButton m={m} />
@@ -758,9 +760,9 @@ function Viewer({ id }: { id: string }) {
       )}
       {asking}
 
-      {m.props.paper && !m.deletedAt && (
-        <div data-fades className={cn('pointer-events-none absolute left-1/2 z-10 -translate-x-1/2', compact ? 'top-[calc(var(--safe-t)+4rem)]' : 'top-[calc(var(--edge-t)+3.25rem)]')}>
-          <PaperSwitch waiting={sheetOf.on && !sheetOf.src} className={cn(chrome, !hidden && 'pointer-events-auto')} />
+      {compact && paperSwitch && (
+        <div data-fades className="pointer-events-none absolute top-[calc(var(--safe-t)+4rem)] left-1/2 z-10 -translate-x-1/2">
+          <div className={cn(chrome, !hidden && 'pointer-events-auto')}>{paperSwitch}</div>
         </div>
       )}
       {here.fit && !flat && !m.deletedAt && (
@@ -793,7 +795,7 @@ function PaperSwitch({ waiting, className }: { waiting: boolean; className?: str
       value={paperView ? 'sheet' : 'photo'}
       options={[{ value: 'photo', label: tr('common.photo') }, { value: 'sheet', label: <>{waiting && <Loader className="size-4 animate-spin" />} {tr('common.document')}</> }]}
       onChange={(v) => set({ paperView: v === 'sheet' })}
-      className={cn('h-10 p-1', className)}
+      className={cn('p-1', className)}
       itemClass="gap-1.5 px-4!"
     />
   )

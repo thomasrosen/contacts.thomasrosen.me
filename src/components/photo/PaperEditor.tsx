@@ -74,7 +74,8 @@ export default function PaperEditor({ m, onClose }: { m: Media; onClose: () => v
 
   const tool = 'flex size-11 items-center justify-center disabled:opacity-40 [&_svg]:size-5.5'
   return (
-    <SheetDialog onOpenChange={(o) => !o && onClose()} label={tr('paper.title')} foot className="sm:max-w-[min(72rem,94vw)]">
+    <SheetDialog onOpenChange={(o) => !o && onClose()} label={tr('paper.title')} foot className="sm:max-w-[min(72rem,calc(100vw-22rem))]">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="grid h-16 shrink-0 grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2 px-3">
         <RoundButton title={tr('common.cancel')} onClick={onClose}>
           <X className="size-5" />
@@ -115,6 +116,7 @@ export default function PaperEditor({ m, onClose }: { m: Media; onClose: () => v
         <Button className={cn('h-10 rounded-full px-5', appleGreen)} title={tr('common.done')} disabled={!good || busy} onClick={save}>
           <Check bold /> {tr('common.done')}
         </Button>
+      </div>
       </div>
     </SheetDialog>
   )
