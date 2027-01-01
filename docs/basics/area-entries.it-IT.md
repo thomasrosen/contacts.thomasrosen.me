@@ -8,7 +8,7 @@ see: areas, area-files, area-graph, area-links, ai
 
 Tutto si trova in [aree](help:areas). Qui si tratta del singolo inserimento.
 
-Accanto a ogni inserimento e accanto al nome c’è un quadratino del colore della sua area. Con più aree ce ne sono diversi, uno sull’altro. Un tocco apre la scelta: spuntare un’area mette l’inserimento anche lì, togliere la spunta lo toglie da lì. Il quadratino accanto al nome vale per tutto ciò che è inserito al riguardo. C’è anche su eventi, luoghi, fatti, collegamenti e categorie. Nella scelta un simbolo mostra che cosa puoi fare nell’area: leggere, modificare o moderare. Dove leggi soltanto, è grigia.
+Accanto a ogni inserimento e accanto al nome c’è un quadratino del colore della sua area. Con più aree ce ne sono diversi, uno sull’altro. Un tocco apre la scelta: spuntare un’area mette l’inserimento anche lì, togliere la spunta lo toglie da lì. Il quadratino accanto al nome vale per tutto ciò che è inserito al riguardo. C’è anche su eventi, luoghi, fatti, collegamenti e categorie. Negli elenchi informa soltanto. Nella scelta un simbolo mostra che cosa puoi fare nell’area: leggere, modificare o moderare. Dove leggi soltanto, è grigia.
 
 - Un inserimento è sempre in almeno un’area. Per spostarlo, spunta prima la nuova e poi togli la spunta alla vecchia. Sparisce del tutto solo se lo elimini.
 - Ciò che su una persona è inserito solo nell’area da cui la togli resta lì. Al posto della spunta c’è allora un trattino.

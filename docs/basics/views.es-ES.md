@@ -24,7 +24,7 @@ Un clic abre algo al lado, a la derecha. En el móvil todo se abre como [página
 - La [búsqueda](help:search) acota todas por igual y se mantiene al cambiar de vista. Si solo encuentra lo que la vista no muestra, aparece “Mostrar todo”
 - Casi todas las vistas tienen el botón “Visualización” con las dos capas: qué se ve, de qué tamaño y en qué orden. El número cuenta los cambios, “Restablecer” los anula
 - “Mostrar” con el ojo añade u oculta cualquier tipo: también lugares, eventos, [tareas](help:tasks), hechos, cosas y temas y cada tipo de archivo. Cada vista recuerda sus propios ajustes, en el dispositivo
-- “Lista” o “Mosaicos”: en la lista todo tiene una línea, en pantallas anchas con tipo y fecha. Solo los hechos se ven enteros
+- “Lista” o “Mosaicos”: en pantallas anchas la lista muestra también tipo y fecha. De hechos, notas y textos se ven las cuatro primeras líneas
 - En “Visualización” eliges el tamaño de los mosaicos, en el móvil 4, 3, 2 o 1 por fila
 - “Agrupar por” decide qué títulos hay: al principio ninguno, o tipo, fecha (por meses) o categoría. Lo que tiene varias categorías está en cada una
 - “Ordenar por” ordena por relevancia, nombre, apellido, tipo, fecha, modificado o añadido, en ambos sentidos. Qué aparece primero lo explica [Relevancia](help:relevance). Por nombre, las letras de la derecha saltan allí

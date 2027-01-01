@@ -24,7 +24,7 @@ Un clic ouvre à droite. Sur le téléphone, tout s’ouvre comme une [page](hel
 - La [recherche](help:search) les restreint toutes de la même façon et reste quand tu changes de vue. Si elle ne trouve que ce que la vue ne montre pas, il y a « Tout afficher »
 - Presque chaque vue a le bouton « Options d’affichage » : ce qui est visible, en quelle taille et dans quel ordre. « Réinitialiser » annule les changements
 - « Afficher » avec l’œil ajoute ou masque chaque type : aussi lieux, événements, [tâches](help:tasks), faits, choses et sujets et chaque type de fichier. Chaque vue retient ses propres réglages, sur l’appareil
-- Choisis « Liste » ou « Vignettes ». La liste a une ligne pour tout, avec type et date sur grand écran. Seuls les faits y sont en entier
+- Choisis « Liste » ou « Vignettes ». Sur grand écran, la liste montre aussi type et date. Des faits, notes et textes, on voit les quatre premières lignes
 - « Options d’affichage » règle aussi la taille des vignettes, 4, 3, 2 ou 1 côte à côte sur le téléphone
 - « Regrouper par » décide des titres : aucun au départ, ou type, date (par mois) ou catégorie. Ce qui a plusieurs catégories figure sous chacune
 - « Trier par » trie par pertinence, nom, nom de famille, type, date, modification ou ajout, dans les deux sens. [Pertinence](help:relevance) explique ce qui vient en premier. Par nom, les lettres à droite y mènent
