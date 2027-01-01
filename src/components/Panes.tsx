@@ -49,6 +49,9 @@ function middleOf(el: HTMLElement, box: Box, stage: HTMLElement) {
   return (l * rem + box.w - r * rem) / 2
 }
 
+/** What a view is told about the room it has (App.tsx, TopBar). */
+const ROOM = ['--toolbar-top', '--pane-l', '--pane-r', '--row-l', '--row-h', '--edge-l', '--edge-r', '--ctl', '--ground']
+
 /** A still picture of a frame: it looks the same, but does nothing. */
 function copyOf(el: HTMLElement) {
   // drawings say themselves how they get onto a copy (a map keeps nothing of what it drew)
@@ -67,6 +70,9 @@ function copyOf(el: HTMLElement) {
   })
   copy.querySelectorAll('video,iframe,audio').forEach((x) => x.remove())
   copy.dataset.copy = 'true'
+  // it stays laid out as it was, wherever it is put
+  const css = getComputedStyle(el)
+  for (const name of ROOM) copy.style.setProperty(name, css.getPropertyValue(name))
   copy.inert = true
   copy.setAttribute('aria-hidden', 'true')
   return { copy, scroll: () => scrolled.forEach(([x, top, left]) => (x.scrollTop = top, (x.scrollLeft = left))) }
@@ -88,7 +94,7 @@ const MOVED = ['left', 'top', 'width', 'height', 'right', 'bottom', 'maxWidth', 
  * All frames. `layout` changes whenever one of them comes, goes or changes its place; `still`: this time
  * nothing moves (phone, a photo lies over all).
  */
-export class PaneStage extends Component<{ layout: string; still?: boolean; className?: string; style?: CSSProperties; children: ReactNode }> {
+export class PaneStage extends Component<{ layout: string; still?: boolean; /** one goes back: everything the other way round */ back?: boolean; className?: string; style?: CSSProperties; children: ReactNode }> {
   box = createRef<HTMLDivElement>()
   raf = 0
   clean: (() => void)[] = []
@@ -161,7 +167,7 @@ export class PaneStage extends Component<{ layout: string; still?: boolean; clas
         if (stays(el) && !pushes) continue
         if (role === 'big' && !pushes) continue
         // comes in from its side; the big one from the right, where the other one leaves room
-        const way = role === 'big' ? W : side === 'left' ? -(to.x + to.w + 12) : W - to.x + 12
+        const way = role === 'big' ? (this.props.back ? -W : W) : side === 'left' ? -(to.x + to.w + 12) : W - to.x + 12
         steps.push((t) => (el.style.translate = `${mix(way, 0, ease(t))}px 0`))
         continue
       }

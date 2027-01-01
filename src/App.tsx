@@ -754,7 +754,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   const listCtx = useMemo<AppCtx>(() => ({ ...ctx, selection: page ?? NONE, clickThing: (id, additive) => clickThing(id, additive, 'page') }), [ctx, page])
   const shown = page, editing = selection.kind !== 'none'
   // desktop: a view on the small card (a photo lies over it)
-  const openPhoto = useUi((u) => u.openPhoto), mini = useUi((u) => u.mini), sideKept = useUi((u) => u.side)
+  const pageDir = useUi((u) => u.pageDir), openPhoto = useUi((u) => u.openPhoto), mini = useUi((u) => u.mini), sideKept = useUi((u) => u.side)
   const small = !compact && !editing && !openPhoto && mini && (page || mini !== mainView) ? mini : null
   const side = openPhoto ? 'right' : sideKept, cardAt = !compact && (small || editing) ? side : null
   const views = MAIN_VIEWS.map((v) => v.key).filter((v) => v === mainView || v === small)
@@ -832,7 +832,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
             )}
             {!compact && <TopBar page={shown} />}
             {note && <p className="absolute top-(--toolbar-top) left-1/2 z-15 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
-            <PaneStage still={compact || !!openPhoto} layout={layout} style={{ '--card-l': cardAt === 'left' ? 26.75 : 0, '--card-r': cardAt === 'right' ? 26.75 : 0, '--card-ease': 'cubic-bezier(0.3, 0.75, 0.1, 1)', background: ground(page ? 'var(--muted)' : viewGround(mainView, calendar)) } as React.CSSProperties}>
+            <PaneStage back={pageDir < 0} still={compact || !!openPhoto} layout={layout} style={{ '--card-l': cardAt === 'left' ? 26.75 : 0, '--card-r': cardAt === 'right' ? 26.75 : 0, '--card-ease': 'cubic-bezier(0.3, 0.75, 0.1, 1)', background: ground(page ? 'var(--muted)' : viewGround(mainView, calendar)) } as React.CSSProperties}>
               {views.map((v) => {
                 const role: Role = v === small ? 'small' : shown || v !== mainView || small === v ? 'under' : 'big'
                 return (
