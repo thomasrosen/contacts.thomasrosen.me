@@ -13,6 +13,8 @@ import type { YProp } from '@/model/schema'
  */
 
 const PICK = '[data-pick],[data-person-menu],button[data-media]'
+/** Places with a menu of their own, or where one chooses from a list. */
+export const LONE_MENU = '[data-slot=context-menu-trigger],[data-slot=popover-content],[data-slot=dialog-content],[data-slot=menu-content],[data-slot=menu-sub-content]'
 /** Text to be read or written, which is marked letter by letter; everything else in the app is not. */
 export const TEXT = 'input,textarea,[contenteditable=true],[contenteditable=plaintext-only],.select-text,[data-doc-text],.textLayer,pre:not(button *),code:not(button *)'
 /** A whole text: all of it is marked at once. */
