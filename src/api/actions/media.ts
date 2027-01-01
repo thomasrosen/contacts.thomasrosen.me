@@ -2,6 +2,7 @@ import { areaIds, mayWrite } from '../../model/areas/rights'
 import { tr } from '../../i18n'
 import { dropPatch, originalsIn } from '../../model/copies'
 import { answerMaker, circleOf, docKind, hasPicture, isPicture, notMaker, TAKEN, turnPatch, type Media, type MediaLink, type MediaPatch, type Shape } from '../../model/media'
+import { isSheet, ratioOf, type Corners } from '../../model/paperFit'
 import { uid } from '../../model/ids'
 import { addPhoto, resolveWho } from '../../model/ops'
 import { labelPatch, labelsOn, mediaUse, unlabelPatch } from '../../model/mediaLabels'
@@ -351,6 +352,33 @@ export const mediaActions = [
     run: async (c, i) => {
       const m = await media(c, i.id, 'read')
       return medium(c, await c.library.change(m.id, { by: c.user, props: { sheet: null } }), true)
+    },
+  }),
+  action({
+    name: 'set_paper',
+    title: 'api.set-paper',
+    about: 'Says where a sheet of paper (letter, bill, receipt) lies in a photo, by its four corners. The app then shows only the sheet, flat and without shadows; the photo stays as it is. It mostly finds the sheet by itself: get_media gives it as "paper".',
+    effect: 'change',
+    needs: ['photos.write', 'photos.read'],
+    input: object({ id: id('Id of the photo.'), corners: { ...list(object({ x: round, y: round }), 'The corners of the sheet in percent of the photo as it is shown, in the order of reading: top left, top right, bottom right, bottom left.', 4), minItems: 4 } }),
+    run: async (c, i) => {
+      const m = await media(c, i.id, 'write'), corners = i.corners.map(({ x, y }) => [x, y]) as Corners, w = m.w ?? 1, h = m.h ?? 1
+      if (!isPicture(m)) throw bad('That is no picture')
+      if (!isSheet(corners, w / h)) throw bad('These corners make no sheet. Give them as top left, top right, bottom right, bottom left.')
+      return medium(c, await c.library.change(m.id, { by: c.user, props: { paper: { corners, ratio: ratioOf({ corners }, w, h) }, paperOff: null } }), true)
+    },
+  }),
+  action({
+    name: 'remove_paper',
+    title: 'api.remove-paper',
+    about: 'Says that a photo shows no sheet of paper: it is shown whole again, and not looked at for one any more.',
+    effect: 'danger',
+    needs: ['photos.delete', 'photos.read'],
+    input: object({ id: id('Id of the photo.') }),
+    preview: async (c, i) => `Takes the crop off "${mediaName(await media(c, i.id, 'delete'))}"`,
+    run: async (c, i) => {
+      const m = await media(c, i.id, 'delete')
+      return medium(c, await c.library.change(m.id, { by: c.user, props: { paper: null, paperOff: true } }), true)
     },
   }),
 ]

@@ -10,6 +10,8 @@ import { linesOn, readText, textOld } from '@/model/photoLook'
 import { inLine, pieces, useFound, useOpenFound } from '../doc/Found'
 import { nameOf } from '../facts/marks'
 import { useMarks } from './marks'
+import { linesOnPaper } from './paper'
+import type { Paper } from '@/model/paperFit'
 
 /*
  * What is written in a picture lies over it, invisible and exactly there, so that it can be marked and
@@ -77,7 +79,7 @@ export function useWords(m: Media, at?: number): Pick<TextPart, 'text' | 'at' | 
 }
 
 /** Over the open photo. Read here where nobody did yet, or not as well. */
-export function PhotoText({ m, ratio, compact }: { m: Media; ratio: number; compact: boolean }) {
+export function PhotoText({ m, ratio, compact, paper }: { m: Media; ratio: number; compact: boolean; /** only this sheet of it is shown */ paper?: Paper }) {
   useMediaTexts()
   const lines = useWords(m), busy = useMarks((s) => s.commenting || !!s.edit || !!s.adding), reading = useMarks((s) => s.reading), names = useNames(m, lines)
   const old = !m.deletedAt && (m.preview === 'ok' || m.preview === 'self') && textOld(m)
@@ -88,7 +90,8 @@ export function PhotoText({ m, ratio, compact }: { m: Media; ratio: number; comp
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [old, m.id])
-  return <PictureText lines={lines} ratio={ratio} on={!busy && (reading || !withFingers(compact))} lit={reading} names={names} />
+  const shown = useMemo(() => (paper ? linesOnPaper(lines, paper, m.w && m.h ? m.w / m.h : 1) : lines), [lines, paper, m.w, m.h])
+  return <PictureText lines={shown} ratio={ratio} on={!busy && (reading || !withFingers(compact))} lit={reading} names={names} />
 }
 /** Who and what the lines on a picture name: a tap on it opens it, dragging over it still marks the text. */
 function useNames(m: Media, lines: Pick<TextPart, 'text' | 'at' | 'tilt'>[]) {

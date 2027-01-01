@@ -111,6 +111,8 @@ export async function lookAtPhoto(m: Media, by: string, things: boolean, again =
         if (isReceipt(text)) found.push({ key: 'receipt', by: MODELS.text })
         else if ((kind === 'document' || kind === 'receipt' || kind === 'poster') && look.photo < (letters(text) >= PAGE ? PAGE_PAPER : PAPER) && letters(text) >= LETTERS[kind]) found.push({ key: kind, by: MODELS.look })
         else if (kind === 'screen' && look.photo < SCREEN && letters(text) >= LETTERS.screenshot && !m.props.camera && !isShot(m)) found.push({ key: 'screenshot', by: MODELS.look })
+        // a letter on a table looks like a photo of a table
+        else if (now.props.paper) found.push({ key: 'document', by: MODELS.paper })
         // whatever else a file with pages is, it is a document
         else if (pdf) found.push({ key: 'document', by: ALGORITHM })
         // a piece of paper has no surroundings, though the table it lies on is inside

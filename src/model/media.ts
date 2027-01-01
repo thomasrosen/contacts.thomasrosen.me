@@ -10,6 +10,7 @@
  */
 
 import { MAIN } from './areas/scope'
+import type { Corners, Paper } from './paperFit'
 import type { PhotoColor } from './photoColors'
 
 /** Positions and sizes in percent: x and widths of the picture's width, y and heights of its height; the radius of its width. */
@@ -109,6 +110,12 @@ export type MediaProps = {
   sheetBy?: number
   /** a map that is not to be seen on the big one */
   sheetOff?: boolean
+  /** a photo of a letter, a bill or a receipt: how the paper lies in it, to show only that, flat and clean (paper.ts) */
+  paper?: Paper
+  /** which version of the search looked for it (`PAPER_VERSION`) */
+  paperBy?: number
+  /** somebody said that it is none */
+  paperOff?: boolean
   /** the file itself says that it is a screenshot (screenshots.ts) */
   shot?: true
   /** loaded from a profile in the web */
@@ -361,27 +368,32 @@ function turnSheet(s: Sheet, turn: Turn): Sheet {
   return { ...s, points: s.points.map((p) => ({ ...p, ...roundNumbers({ x: at(p.x, p.y).x, y: at(p.x, p.y).y }) })), ...(s.area && { area: s.area.map(([x, y]): [number, number] => [round(at(x, y).x), round(at(x, y).y)]) }) }
 }
 
+/** And for a sheet of paper: its bend belongs to the sheet and not to the picture. */
+function turnCorners(p: Paper, turn: Turn): Paper {
+  return { ...p, corners: p.corners.map(([x, y]) => ((s) => [round(s.x), round(s.y)])(turnSpot({ x, y, r: 0 }, turn))) as Corners }
+}
+
 /** An entry as people see it: its size and every position in the turned picture. */
 export function asShown(m: Media): Media {
-  const turn = turnOf(m), { w, h } = m, { faces, looks, sheet } = m.props
+  const turn = turnOf(m), { w, h } = m, { faces, looks, sheet, paper } = m.props
   if (!turn) return m
   return {
     ...m,
     ...(turn === 180 || !w || !h ? {} : { w: h, h: w }),
-    props: { ...m.props, ...(faces && { faces: faces.map((f) => turnSpot(f, turn, w, h)) }), ...(looks && { looks: looks.map((l) => turnSpot(l, turn, w, h)) }), ...(sheet && { sheet: turnSheet(sheet, turn) }) },
+    props: { ...m.props, ...(faces && { faces: faces.map((f) => turnSpot(f, turn, w, h)) }), ...(looks && { looks: looks.map((l) => turnSpot(l, turn, w, h)) }), ...(sheet && { sheet: turnSheet(sheet, turn) }), ...(paper && { paper: turnCorners(paper, turn) }) },
     links: m.links.map((l) => (l.shape ? { ...l, shape: turnSpot(l.shape, turn, w, h) } : l)),
   }
 }
 
 /** The way back: a change with positions in the picture as it is shown, for the entry as it is stored. */
 export function asStored(p: MediaPatch, m: Media): MediaPatch {
-  const turn = turnOf(m), { faces, looks, sheet } = p.props ?? {}
+  const turn = turnOf(m), { faces, looks, sheet, paper } = p.props ?? {}
   if (!turn) return p
   const [w, h] = turn === 180 ? [m.w, m.h] : [m.h, m.w]
   const back = <T extends { x: number; y: number; r: number } | Rect>(s: T) => roundNumbers(turnSpot(s, turnBy(-turn), w, h))
   return {
     ...p,
-    ...(p.props && { props: { ...p.props, ...(faces && { faces: faces.map(back) }), ...(looks && { looks: looks.map(back) }), ...(sheet && { sheet: turnSheet(sheet, turnBy(-turn)) }) } }),
+    ...(p.props && { props: { ...p.props, ...(faces && { faces: faces.map(back) }), ...(looks && { looks: looks.map(back) }), ...(sheet && { sheet: turnSheet(sheet, turnBy(-turn)) }), ...(paper && { paper: turnCorners(paper, turnBy(-turn)) }) } }),
     ...(p.links && { links: p.links.map((l) => ('shape' in l && l.shape ? { ...l, shape: back(l.shape) } : l)) }),
   }
 }
@@ -405,7 +417,7 @@ export const notMaker = (m: { props: MediaProps }, by: string, who: string[]): M
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && !p.areas && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'copies' && !p.by) || ['sheetBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'heard', 'heardBy', 'saidBy', 'dhash', 'burst', 'sum'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && !p.areas && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'paper' && (!p.props!.paper || !!p.props!.paper.auto) && !!p.props!.paperBy) || (k === 'copies' && !p.by) || ['sheetBy', 'paperBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'heard', 'heardBy', 'saidBy', 'dhash', 'burst', 'sum'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>

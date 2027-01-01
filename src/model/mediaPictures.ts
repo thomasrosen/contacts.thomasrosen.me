@@ -1,7 +1,7 @@
 import { ask, request, jsonBody } from '../browser/page'
 import { unpack } from '../server/pack'
 import { turnOf, mediaKind, isHeic, isVideo, isPdf, AT_ONCE_OF, type PreviewSize, type Turn, type Media, type ExifTag } from './media'
-import { turned, redrawn } from './mediaFile'
+import { drawable, turned, redrawn } from './mediaFile'
 import { limitNow } from './mediaKeep'
 import { handing, api, library, mediaOf, ops } from './mediaStore'
 import { MEND_MAX } from './mediaMend'
@@ -48,6 +48,22 @@ async function madeHere(key: string): Promise<Blob | null> {
 function keepMade(key: string, blob: Blob) {
   void ask(`/device/made/${key}`, { method: 'PUT', body: blob })
   return remember(key, blob)
+}
+
+export const cachedPicture = (key: string) => urls.get(key)
+/** The same for a picture of any other kind: known, kept on this device, or made now. `key`: what it is, the id of its file, and how ("paper/id/…"). */
+export function pictureMade(key: string, make: () => Promise<Blob | null>): Promise<string | null> {
+  const known = urls.get(key)
+  if (known) return Promise.resolve(known)
+  let p = inflight.get(key)
+  if (!p) {
+    p = (async () => {
+      const kept = await madeHere(key), blob = kept ?? (await make())
+      return blob && (kept ? remember(key, kept) : keepMade(key, blob))
+    })().finally(() => inflight.delete(key))
+    inflight.set(key, p)
+  }
+  return p
 }
 
 export const cachedMediaSrc = (m: Media, size: Source) => urls.get(cacheKey(m.id, size, turnOf(m)))
@@ -172,6 +188,17 @@ const showsHeic = () => /iphone|ipad/i.test(navigator.userAgent) || /^((?!chrome
 export async function fullSrc(m: Media): Promise<string | null> {
   if (mediaKind(m) !== 'image') return null
   return mediaSrc(m, isHeic(m) && !showsHeic() ? 'full' : 'original')
+}
+
+/** The whole picture to calculate with, at most `longest` px on its longer side. */
+export async function wholePicture(m: Media, longest: number): Promise<ImageBitmap | null> {
+  const src = await fullSrc(m), blob = src ? await (await fetch(src)).blob() : await mediaBlob(m, 1600)
+  const whole = blob && (await drawable(blob, m.name))
+  if (!whole || Math.max(whole.width, whole.height) <= longest) return whole
+  const k = longest / Math.max(whole.width, whole.height)
+  const small = await createImageBitmap(whole, { resizeWidth: Math.round(whole.width * k), resizeHeight: Math.round(whole.height * k), resizeQuality: 'high' })
+  whole.close()
+  return small
 }
 
 let keeping: Promise<void> = Promise.resolve()

@@ -287,7 +287,7 @@ async function make() {
       ...(i % 7 === 0 ? { maybeBy: [ME] } : i === 1 ? { madeBy: ['jonas'] } : i % 4 === 1 ? {} : { madeBy: [ME] }),
       colors: [[{ hex: '#1b2447', share: 0.58 }, { hex: '#e8a33d', share: 0.21 }, { hex: '#5b6b8c', share: 0.09 }], [{ hex: '#8c8f94', share: 0.44 }, { hex: '#3f7a4a', share: 0.32 }]][i % 2],
       auto: (i % 2 ? ['outside', 'day', 'city'] : ['outside', 'night']).map((k) => ({ id: labelId(k), by: MODELS.look })),
-      faces: [], facesBy: 99, seenBy: 99, sheetBy: 99, looksBy: 99,
+      faces: [], facesBy: 99, seenBy: 99, sheetBy: 99, paperBy: 99, looksBy: 99,
     }, [['mira', 'jonas', 'sternwarte'], ['sofia'], ['amir', 'mira'], ['lea', 'emil'], ['mira'], []][i % 6])
   })
   const documents = [

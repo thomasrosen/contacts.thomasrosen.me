@@ -54,15 +54,22 @@ export function useShare(m: Media) {
   return { busy, share }
 }
 
+/** For the same link: gives something made here instead. */
+export function saveFile(e: React.MouseEvent, file: Promise<File | null>) {
+  e.preventDefault()
+  void file.then((f) => f && give(f, f.name))
+}
+function give(blob: Blob, name: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
+}
+
 /** For a link to a file in the cloud: one that is not there yet comes from this browser. */
 export function fromHere(e: React.MouseEvent, m: Media) {
   if (uploadOf(m.id) === undefined || e.defaultPrevented) return
   e.preventDefault()
-  void mediaFile(m, false).then((blob) => {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = m.name
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
-  })
+  void mediaFile(m, false).then((blob) => give(blob, m.name))
 }

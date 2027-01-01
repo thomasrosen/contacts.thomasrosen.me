@@ -8,13 +8,16 @@ import { useApp } from '@/context'
 import { useOnlyPicture } from '@/lib/topLayer'
 import { cn } from '@/lib/utils'
 import { circleOf, hasPicture, isDocument, isPicture, isVideo, sameMoment, takenAt, turnOf, type Media } from '@/model/media'
-import { mediaOf, turnedMedia, turnMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
+import { mediaOf, patchMedia, turnedMedia, turnMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { downloadUrl, mediaSrc } from '@/model/mediaPictures'
+import { paperFile, paperSrc } from '@/model/paper'
+import { turnPaper } from '@/model/paperFit'
 import { resolveWho } from '@/model/ops'
 import { KIND } from '@/model/schema'
 import { openFaces } from '@/model/faces'
 import { dropSpot, isUnnamed } from '@/model/unnamed'
 import { useSelection, useUi } from '@/state/ui'
+import { Segmented } from '../calendar/segmented'
 import { DocumentPage } from '../doc/DocumentPage'
 import { photoPulled } from '../edgeSwipe'
 import { StepsPlace } from '../SheetNav'
@@ -28,8 +31,9 @@ import { originOf, revealPhoto, takeOrigin, tileOf } from './open'
 import { AreasMenu } from '../AreaPicker'
 import { PhotoPanel } from './PhotoPanel'
 import { useWords, withFingers } from './PictureText'
+import { usePaper } from './paper'
 import { ProfilePhotoItem } from './ProfilePhotoItem'
-import { fromHere, prepareShare, sendWay, useShare } from './share'
+import { fromHere, prepareShare, saveFile, sendWay, useShare } from './share'
 import { VideoSlide } from './VideoSlide'
 import { usePhotos } from './Photos'
 import { PhotoStepsButton } from './Steps'
@@ -85,6 +89,8 @@ function Viewer({ id }: { id: string }) {
   // phone: stays open below what is opened from it
   const info = compact ? history.some((s) => s.kind === 'photo') : selection.kind === 'photo'
   const { edit, adding } = useMarks()
+  /** only the sheet of paper on it is shown */
+  const sheetOf = usePaper(m), flat = sheetOf.src ? sheetOf.paper : undefined
   /** phone: what is known about it is up. While a spot is moved the whole photo is needed. */
   const open = compact && info && !edit
 
@@ -352,9 +358,9 @@ function Viewer({ id }: { id: string }) {
     settle(inside({ s, x: -(x / 100 - 0.5) * w * s, y: -(y / 100 - 0.5) * h * s }), 0.5)
   })
 
-  const live = useRef({ go, close, list, idx, size, m, compact, open, info, showInfo })
+  const live = useRef({ go, close, list, idx, size, m, compact, open, info, showInfo, flat })
   useEffect(() => {
-    live.current = { go, close, list, idx, size, m, compact, open, info, showInfo }
+    live.current = { go, close, list, idx, size, m, compact, open, info, showInfo, flat }
   })
   /** when the photo was last dragged: the click after it means nothing */
   const dragged = useRef(0)
@@ -442,11 +448,11 @@ function Viewer({ id }: { id: string }) {
   const turning = useRef(Promise.resolve())
   const swinging = useRef<{ stop: () => void } | null>(null)
   // the turned picture has taken over
-  const turnedTo = turnOf(m)
+  const turnedTo = turnOf(m), paperSrcNow = sheetOf.src
   useLayoutEffect(() => {
     swinging.current?.stop()
     swinging.current = null
-  }, [id, turnedTo])
+  }, [id, turnedTo, paperSrcNow])
   /** Turns it on the screen first; every click counts, also while it still turns. */
   const turn = (degrees: 90 | -90) => {
     const swing = async () => {
@@ -454,14 +460,16 @@ function Viewer({ id }: { id: string }) {
       if (!m) return
       if (live.current.m.id === id && el && img && !leaving.current) {
         settle(REST, 0.2)
-        const { size } = live.current, next = turnedMedia(m, degrees)
-        const k = fitWidth(next, size.w, size.h) / el.offsetHeight
+        // a sheet of paper is turned on its own, the photo stays as it is
+        const { size, flat } = live.current, { paper } = m.props, turned = flat && paper ? turnPaper(paper, degrees / 90) : undefined
+        const next = turned ? { ...m, props: { ...m.props, paper: turned } } : turnedMedia(m, degrees)
+        const k = fitWidth(next, size.w, size.h, turned?.ratio) / el.offsetHeight
         // the names on it are upright again once it is
         const marks = track.current?.querySelector<HTMLElement>('[data-over]')
         if (marks) marks.style.visibility = 'hidden'
         const moving = img.animate([{ transform: 'none' }, { transform: `rotate(${degrees}deg) scale(${k})` }], { duration: calm() ? 1 : 300, easing: EASE, fill: 'forwards' })
         // the turned picture is ready before it takes over, so nothing flickers
-        const ready = Promise.all(([400, 1600] as const).map((px) => mediaSrc(next, px))).then(async ([small, big]) => {
+        const ready = Promise.all(turned ? [null, paperSrc(next)] : ([400, 1600] as const).map((px) => mediaSrc(next, px))).then(async ([small, big]) => {
           const src = big ?? small
           if (!src) return
           const image = new Image()
@@ -478,7 +486,8 @@ function Viewer({ id }: { id: string }) {
           swinging.current = { stop }
           setTimeout(stop, 1000)
         })
-        turnMedia(id, user, degrees)
+        if (turned) patchMedia(id, { by: user, props: { paper: { ...turned, auto: undefined } } })
+        else turnMedia(id, user, degrees)
         await done
       } else turnMedia(id, user, degrees)
     }
@@ -489,7 +498,9 @@ function Viewer({ id }: { id: string }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const openMenu = (on: boolean) => {
     setMenuOpen(on)
-    if (on) prepareShare(m)
+    // what is shown is what is given away
+    if (on && flat) void paperFile(m)
+    else if (on) prepareShare(m)
   }
   /** why it could not become the profile picture */
   const [failed, setFailed] = useState('')
@@ -515,12 +526,12 @@ function Viewer({ id }: { id: string }) {
   const menu = (
     <DropdownMenuContent align="end" sideOffset={8} className={only ? 'w-64 pointer-coarse:w-72' : 'w-52 pointer-coarse:w-64'}>
       {sends === 'share' && (
-        <MenuItem closeOnClick={false} disabled={busy} onClick={() => void share().then((done) => done && setMenuOpen(false))}>
+        <MenuItem closeOnClick={false} disabled={busy} onClick={() => void (flat ? paperFile(m) : Promise.resolve(null)).then((file) => share(file ?? undefined)).then((done) => done && setMenuOpen(false))}>
           {busy ? <Loader className="animate-spin" /> : <Share />} {tr('common.share')}
         </MenuItem>
       )}
       {sends === 'save' && (
-        <MenuItem render={<a onClick={(e) => fromHere(e, m)} href={downloadUrl(id)} download={m.name} target="_blank" rel="noreferrer" />}>
+        <MenuItem render={<a onClick={(e) => (flat ? saveFile(e, paperFile(m)) : fromHere(e, m))} href={downloadUrl(id)} download={m.name} target="_blank" rel="noreferrer" />}>
           <Download /> {tr('common.load')}
         </MenuItem>
       )}
@@ -528,7 +539,7 @@ function Viewer({ id }: { id: string }) {
       {turns && (
         <>
           <MenuItem closeOnClick={false} onClick={() => turn(-90)}>
-            <RotateCcwSquare /> {tr('photoViewer.turn-left')}
+            <RotateCcwSquare /> {tr('common.turn-left')}
           </MenuItem>
           <MenuItem closeOnClick={false} onClick={() => turn(90)}>
             <RotateCwSquare /> {tr('photoViewer.turn-right')}
@@ -569,6 +580,8 @@ function Viewer({ id }: { id: string }) {
           if (x < 0 || x > 100 || y < 0 || y > 100) return d.cancel()
           const line = p.target?.closest('[data-words]'), marked = getSelection(), over = track.current?.querySelector('[data-over]')
           const words = (over?.contains(marked?.anchorNode ?? null) && marked?.toString().trim()) || (line ? [line] : [...(over?.querySelectorAll('[data-words]') ?? [])]).map((l) => l.textContent).join('').trim()
+          // where somebody is can only be said on the photo
+          if (flat && !words) return d.cancel()
           setMenuAt({ x, y, mark: p.target?.closest<HTMLElement>('[data-mark]')?.dataset.mark ?? '', words })
           release.current ??= holdMenu()
         }}
@@ -616,9 +629,11 @@ function Viewer({ id }: { id: string }) {
                     <MenuItem onClick={() => void navigator.clipboard?.writeText(menuAt.words)}>
                       <Copy /> {tr('photoViewer.copy-text')}
                     </MenuItem>
-                    <MenuSeparator />
+                    {!flat && <MenuSeparator />}
                   </>
                 )}
+              {!flat && (
+                <>
               {TAG_KINDS.map(({ kind, add }) => {
                 const Icon = kind === KIND.person ? User : kind === KIND.org ? Building : kind === KIND.topic ? Lightbulb : MapPin
                 return (
@@ -647,10 +662,12 @@ function Viewer({ id }: { id: string }) {
               <MenuItem onClick={() => menuAt && markUnnamed(m, user, false, menuAt.x, menuAt.y)}>
                 <SquareDashed /> {tr('photoViewer.unknown-thing')}
               </MenuItem>
+                </>
+              )}
               </>
             )}
           </MenuGroup>
-          <MenuHelp id="faces" />
+          <MenuHelp id={flat ? 'paper' : 'faces'} />
         </ContextMenuContent>
       </ContextMenu>
       {failed && (
@@ -705,7 +722,7 @@ function Viewer({ id }: { id: string }) {
               <TextButton m={m} compact onStart={() => open && showInfo(false)} />
               {!m.deletedAt && <CommentButton onStart={() => open && showInfo(false)} />}
               {isPicture(m) && !m.deletedAt && (
-                <button title={tr('photoViewer.turn-left')} aria-label={tr('photoViewer.turn-left')} onClick={() => (open && showInfo(false), turn(-90))}>
+                <button title={tr('common.turn-left')} aria-label={tr('common.turn-left')} onClick={() => (open && showInfo(false), turn(-90))}>
                   <RotateCcwSquare />
                 </button>
               )}
@@ -741,7 +758,12 @@ function Viewer({ id }: { id: string }) {
       )}
       {asking}
 
-      {here.fit && !m.deletedAt && (
+      {m.props.paper && !m.deletedAt && (
+        <div data-fades className={cn('pointer-events-none absolute left-1/2 z-10 -translate-x-1/2', compact ? 'top-[calc(var(--safe-t)+4rem)]' : 'top-[calc(var(--edge-t)+3.25rem)]')}>
+          <PaperSwitch waiting={sheetOf.on && !sheetOf.src} className={cn(chrome, !hidden && 'pointer-events-auto')} />
+        </div>
+      )}
+      {here.fit && !flat && !m.deletedAt && (
         <div data-fades className={cn('pointer-events-none absolute left-1/2 z-10 -translate-x-1/2', compact ? 'top-[calc(var(--safe-t)+4rem)]' : 'top-[calc(var(--edge-t)+3.25rem)]')}>
           <span className={chrome}>
             <HerePill {...here} className={cn(!hidden && 'pointer-events-auto')} />
@@ -757,6 +779,23 @@ function Viewer({ id }: { id: string }) {
         </div>
       )}
     </div>
+  )
+}
+
+/** All of the photo, or only the sheet of paper on it; it stays like that for the next ones. */
+function PaperSwitch({ waiting, className }: { waiting: boolean; className?: string }) {
+  const { paperView, set } = useUi()
+  return (
+    <Segmented
+      glass
+      fit
+      label={tr('common.view-label')}
+      value={paperView ? 'sheet' : 'photo'}
+      options={[{ value: 'photo', label: tr('common.photo') }, { value: 'sheet', label: <>{waiting && <Loader className="size-4 animate-spin" />} {tr('common.document')}</> }]}
+      onChange={(v) => set({ paperView: v === 'sheet' })}
+      className={cn('h-10 p-1', className)}
+      itemClass="gap-1.5 px-4!"
+    />
   )
 }
 
