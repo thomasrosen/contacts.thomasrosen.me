@@ -13,6 +13,8 @@ import { useDocVersion } from '@/hooks/useY'
 import { useWide } from '@/hooks/useEditing'
 import { useMediaSrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
+import { MapMenu } from './MapLinks'
+import { noCallout } from './PersonActions'
 import { addDays, daysBetween, eventOf, eventPeople, eventPlace, eventsAbove, firstAndLastDay, isUpcoming, momentOf, splitWhen, subEvents, whenText, type EventInfo } from '@/model/events'
 import { firstOf } from '@/model/closest'
 import { geoEntry, useGeoVersion } from '@/model/geoCache'
@@ -20,6 +22,7 @@ import { loadPlaceNow } from '@/model/geoFetch'
 import { journeyOf, WAY_COLORS, type Chapter, type Stop } from '@/model/journey'
 import { laidOn, sheetsOf, type JourneySheet as Sheet } from '@/model/journeySheets'
 import { eventAddress, eventTime } from '@/model/eventArea'
+import { entryQuery, type MapQuery } from '@/model/mapLinks'
 import { placeOf } from '@/model/geoPeople'
 import { aboutThing } from '@/model/listFind'
 import type { Media } from '@/model/media'
@@ -163,7 +166,7 @@ export function EventPage({ id }: { id: string }) {
 
   return (
     <div ref={root} className={cn('mx-auto', !hasMap && 'max-w-3xl')}>
-      <Head event={event} cover={cover} place={place ?? ''} onPhoto={(el) => cover && openPhotos([cover], el)} />
+      <Head event={event} cover={cover} place={place ?? ''} query={adr ? entryQuery(doc, event.t, id, adr) : null} onPhoto={(el) => cover && openPhotos([cover], el)} />
       {!!t.get('deletedAt') && <Notice tone="danger" className="mx-3 mb-4">{tr('common.deleted-by', { t: whoName(doc, t.get('deletedBy')) })}</Notice>}
       <div className={cn('grid grid-cols-1 items-start', hasMap && '@3xl/page:grid-rows-[auto_1fr] @3xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @5xl/page:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]')}>
         {/* what is still to be planned comes first, on the phone also before the map */}
@@ -248,7 +251,7 @@ const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 )
 
 /** Like the top of a person: the day in the middle, below it name, time and place. As soon as there is a photo of it, the day stands on its lower edge. */
-function Head({ event, cover, place, onPhoto }: { event: EventInfo; cover?: Media; place: string; onPhoto: (el: HTMLElement) => void }) {
+function Head({ event, cover, place, query, onPhoto }: { event: EventInfo; cover?: Media; place: string; query: MapQuery | null; onPhoto: (el: HTMLElement) => void }) {
   const small = useMediaSrc(cover, 400), large = useMediaSrc(cover, 1600), wide = useWide()
   return (
     <>
@@ -267,7 +270,7 @@ function Head({ event, cover, place, onPhoto }: { event: EventInfo; cover?: Medi
         <h2 className={cn(wide ? wideTitleClass : titleClass, 'mt-2 max-w-full wrap-anywhere')}>{event.title}<ThingAreas thing={event.t} className="ml-2" /></h2>
         <TypePicker thing={event.t} quiet className="text-sm text-muted-foreground" />
         <p className="text-sm text-muted-foreground">{whenText(event) || tr('common.no-date-yet')}</p>
-        {place && place !== event.title && <p className="text-sm text-muted-foreground">{place}</p>}
+        {place && place !== event.title && <MapMenu query={query} render={<p className={cn('text-sm text-muted-foreground', noCallout)} />}>{place}</MapMenu>}
       </Hero>
     </>
   )

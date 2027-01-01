@@ -193,7 +193,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'PersonPicker#PersonPicker': () => ({ label: 'Person hinzufügen', kinds: ['person'], exclude: [] }),
   'DrawingPicker#DrawingPicker': () => ({ items: [{ id: 'a', title: 'Sommer', sub: '8 Personen', search: () => 'Sommer' }, { id: 'b', title: 'Haddad', sub: '3 Personen', search: () => 'Haddad' }], current: 'a', label: 'Familie', placeholder: 'Suchen', empty: 'Nichts gefunden' }),
   'MapLinks#MapMenu': null,
-  'MapLinks#MapButtons': () => ({ query: { text: 'Köln' } }),
+  'MapLinks#MapItems': null,
   'MapLinks#MapLink': () => ({ query: { text: 'Köln' }, children: 'Köln' }),
   'PersonActions#PersonContextMenu': null,
   'PersonActions#PersonMenus': null,

@@ -28,6 +28,10 @@ Jeder Ort kann [Kategorien](help:labels) haben, etwa „Sightseeing“, dazu ein
 
 Den Standort gibt es auch an jeder Adresse: „Bearbeiten“, dann an der Adresse „Feld hinzufügen“ > „Standort“. Bei einer Adresse mit Hausnummer gilt er für alle in diesem Haus.
 
+## In anderen Karten öffnen
+
+An jeder Adresse, auch bei Personen und Terminen, und an jedem Ort: Rechtsklick oder langes Drücken öffnet sie in Google Maps, Apple Karten oder OpenStreetMap.
+
 ## Orte hinzufügen
 
 Ein geteilter Link aus Google Maps oder Apple Karten lässt sich in jedes Adressfeld einfügen. Gespeicherte Listen aus Google Maps kommen über den [Import](help:import-export).

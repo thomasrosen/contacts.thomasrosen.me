@@ -21,7 +21,7 @@ Ein Ort ist ein Teil einer Adresse oder ein Punkt auf der Karte (`src/model/plac
 - Auch eine Adresse kann eine Stelle haben („Standort“, `setAddressSpot`): Hat sie eine Hausnummer oder meint sie einen Ort, gehört die Stelle dem Ort und gilt für alle dort, sonst steht sie als `geo` an der Adresse selbst
 - Eine Adresse gehört zum Ort im selben Haus (`placesAt`) oder zu dem, der beim Namen ausgewählt wurde (`place` am Eintrag, geht auch ohne Adresse). An Personen und Terminen kann sie außerdem eine Organisation meinen (`org` am Eintrag). Name und Adresse werden dabei kopiert: Zieht das Café um, bleibt die Adresse der Person
 - Aufgeräumt wird nur auf Vorschlag (`src/model/placeTidy.ts`): Zwei Schreibweisen wahrscheinlich desselben Orts lassen sich zusammenführen. `mergePlaces` schreibt die Adressen der einen wie die andere und nimmt mit, was am Ort festgehalten war
-- Links nach Google Maps, Apple Karten und OpenStreetMap baut `src/model/mapLinks.ts` (Menü in `src/components/MapLinks.tsx`): mit Hausnummer wird nach der Postanschrift gesucht, ohne nach Name oder Stadtteil und Ort. OpenStreetMap bekommt eine Nadel, wenn die App die genaue Stelle kennt
+- Links nach Google Maps, Apple Karten und OpenStreetMap baut `src/model/mapLinks.ts` (`MapItems` in `src/components/MapLinks.tsx`). Sie stehen nur im Menü: bei allem, was sich auswählen lässt (Ort, Adresse), in dessen Menü (`pickQuery`), sonst in einem eigenen (`MapMenu`). Mit Hausnummer wird nach der Postanschrift gesucht, ohne nach Name oder Stadtteil und Ort. OpenStreetMap bekommt eine Nadel, wenn die App die genaue Stelle kennt
 
 ## Adressen von Personen
 

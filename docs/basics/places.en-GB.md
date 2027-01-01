@@ -28,6 +28,10 @@ Every place can have [labels](help:labels), such as “Sightseeing”, plus a lo
 
 Every address has a location too: “Edit”, then “Add Field” > “Location” on the address. For an address with a house number it holds for everyone in that house.
 
+## Opening in other maps
+
+On every address, also of people and events, and on every place: a right click or long press opens it in Google Maps, Apple Maps or OpenStreetMap.
+
 ## Adding places
 
 A shared link from Google Maps or Apple Maps can be pasted into any address field. Lists saved in Google Maps come in through the [import](help:import-export).

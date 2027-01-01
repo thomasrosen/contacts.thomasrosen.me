@@ -22,6 +22,7 @@ import { FindGroup } from './ListFind'
 import { lifeTarget } from './lifeTarget'
 import { requestMapCamera, requestMapFit } from './mapCamera'
 import { Markdown } from './Markdown'
+import { pickOf } from './picks'
 import { PlaceSign } from './PlaceSign'
 import { ThingAvatar } from './ThingAvatar'
 
@@ -42,7 +43,7 @@ function LifeRow({ e, person, plain, onOpen }: { e: LifeEntry; person: string; /
   const comment = e.link ? val(e.link.t, 'note').trim() : String((e.adr ?? e.date)?.get('comment') ?? '').trim()
   return (
     <div>
-      <ListRow top onClick={() => onOpen(e)}>
+      <ListRow top data-pick={e.adr && pickOf(e.adr)} onClick={() => onOpen(e)}>
         {e.org ? <ThingAvatar thing={getThing(doc, e.org)} size={36} /> : <PlaceSign mark={lifeMark(doc, e)} />}
         <RowText title={fixed || title} sub={sub}>
           {e.period && <RowLine wrap>{[e.period, e.note].filter(Boolean).join(' · ')}</RowLine>}

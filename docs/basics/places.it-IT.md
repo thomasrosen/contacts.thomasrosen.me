@@ -28,6 +28,10 @@ Ogni luogo può avere [categorie](help:labels), come “Sightseeing”, una posi
 
 Anche un indirizzo ha una posizione: “Modifica”, poi “Aggiungi campo” > “Posizione”. Con il numero civico vale per tutta la casa.
 
+## Aprire in altre mappe
+
+Su ogni indirizzo, anche di persone ed eventi, e su ogni luogo: clic destro o pressione lunga per aprirlo in Google Maps, Mappe di Apple o OpenStreetMap.
+
 ## Aggiungere luoghi
 
 Un link condiviso da Google Maps o Mappe di Apple si può incollare in ogni campo indirizzo. Gli elenchi salvati in Google Maps entrano con l’[importazione](help:import-export).
