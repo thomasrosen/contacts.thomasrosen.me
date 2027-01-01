@@ -191,9 +191,11 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
     }
     return { lines, marks }
   }, [shown, columns, asList, whole, trash, doubles, parts, list, look.parts, hasStart, far, own.at, own.denied])
-  const tallKey = (line: Line) => ('start' in line ? 'start' : asList ? (wordsOf(line)?.id ?? '') : '')
+  const tallKey = (line: Line) => ('head' in line ? `head:${line.head.title} ${line.head.n}` : 'start' in line ? 'start' : asList ? (wordsOf(line)?.id ?? '') : '')
   const heightOf = (line: Line) => {
-    if ('head' in line || 'title' in line) return HEAD
+    if ('title' in line) return HEAD
+    // a long name takes several lines
+    if ('head' in line) return tall.get(`${tallKey(line)} ${width}`) ?? HEAD
     if ('mark' in line) return LABEL_H
     if ('doubles' in line || 'where' in line) return ROW
     const key = tallKey(line)
@@ -338,17 +340,18 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
               if ('mark' in line) return row.index > top && <FloatingLabel key={`mark:${row.index}`} plain text={line.mark} className={cn('absolute top-0 left-0', labelPlace(true)(line.mark))} style={{ transform: `translateY(${row.start}px)` }} />
               if ('head' in line)
                 return (
-                  <button
-                    key={line.head.key}
-                    className="absolute inset-x-0 top-0 flex h-(--head) items-end gap-2 pb-3 text-left"
-                    style={{ transform: `translateY(${row.start}px)`, '--head': `${HEAD}px` } as CSSProperties}
-                    aria-expanded={!line.head.folded}
-                    onClick={() => setLook(at, { folded: line.head.folded ? look.folded.filter((p) => p !== line.head.key) : [...look.folded, line.head.key] }, false)}
-                  >
-                    <h2 className="text-2xl font-bold tracking-tight">{line.head.title}</h2>
-                    <span className="pb-0.5 text-base text-muted-foreground tabular-nums">{number(line.head.n)}</span>
-                    {line.head.folded ? <ChevronRight className="mb-1 size-5 text-muted-foreground" /> : <ChevronDown className="mb-1 size-5 text-muted-foreground" />}
-                  </button>
+                  <Measured width={width} key={line.head.key} className="absolute inset-x-0 top-0" style={{ transform: `translateY(${row.start}px)` }} onHeight={(h) => onHeight(row.index, h)}>
+                    <button
+                      className="flex min-h-(--head) w-full items-end gap-2 pt-4 pb-3 text-left"
+                      style={{ '--head': `${HEAD}px` } as CSSProperties}
+                      aria-expanded={!line.head.folded}
+                      onClick={() => setLook(at, { folded: line.head.folded ? look.folded.filter((p) => p !== line.head.key) : [...look.folded, line.head.key] }, false)}
+                    >
+                      <h2 className="min-w-0 text-2xl font-bold tracking-tight wrap-anywhere">{line.head.title}</h2>
+                      <span className="pb-0.5 text-base text-muted-foreground tabular-nums">{number(line.head.n)}</span>
+                      {line.head.folded ? <ChevronRight className="mb-1 size-5 shrink-0 text-muted-foreground" /> : <ChevronDown className="mb-1 size-5 shrink-0 text-muted-foreground" />}
+                    </button>
+                  </Measured>
                 )
               const fact = asList ? factOf(line) : undefined
               if ('start' in line || fact)
