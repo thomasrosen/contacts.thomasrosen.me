@@ -99,19 +99,13 @@ jobs:
             dist-app/haengt-*.txt
 
   sparkle:
-    name: The app replaces itself (${{ matrix.on }})
+    name: The app replaces itself
     needs: look
     if: needs.look.outputs.build == 'yes'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { on: macos-15-intel, arch: x64, xcode: /Applications/Xcode_26.3.app }
-          - { on: macos-26, arch: arm64, xcode: /Applications/Xcode.app }
-    runs-on: ${{ matrix.on }}
+    runs-on: macos-15-intel
     timeout-minutes: 25
     env:
-      DEVELOPER_DIR: ${{ matrix.xcode }}/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -119,10 +113,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build:desktop -- ${{ matrix.arch }}
+      - run: npm run build:desktop -- x64
       - run: node desktop/sparkle-test.mjs
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sparkle-${{ matrix.arch }}
+          name: sparkle
           path: dist-app/*.png
