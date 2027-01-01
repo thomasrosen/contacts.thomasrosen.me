@@ -119,5 +119,5 @@ export function useFiles({ pile = '', sheets = false, whole = false, on = true }
     for (const m of all) n.set(fileKind(m), (n.get(fileKind(m)) ?? 0) + 1)
     return n
   }, [all, fileKind])
-  return { all, list, counts, inside, loading: photos.busy }
+  return { all, list, counts, fileKind, inside, loading: photos.busy }
 }

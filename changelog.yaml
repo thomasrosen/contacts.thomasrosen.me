@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.22.0
+  summary:
+    de-DE: "Das Raster lässt sich jetzt gruppieren und sortieren, auch ganz ohne Überschriften."
+    en-GB: "The Grid can now be grouped and sorted, also without any headings."
+    cs-CZ: "Mřížku teď jde seskupit a řadit, i úplně bez nadpisů."
+    es-ES: "La Cuadrícula ahora se puede agrupar y ordenar, también sin títulos."
+    fr-FR: "La Grille peut maintenant être regroupée et triée, aussi sans aucun titre."
+    it-IT: "La Griglia ora si può raggruppare e ordinare, anche senza titoli."
+  changes:
+    - area: documents
+      text:
+        de-DE: "„Gruppieren nach“ unter „Darstellung“: Art, Datum, Kategorie oder ohne."
+        en-GB: "“Group By” in “View Options”: type, date, label or none."
+        cs-CZ: "„Seskupit podle“ v „Možnosti zobrazení“: druh, datum, kategorie nebo bez."
+        es-ES: "“Agrupar por” en “Visualización”: tipo, fecha, categoría o ninguno."
+        fr-FR: "« Regrouper par » dans « Options d’affichage » : type, date, catégorie ou aucun."
+        it-IT: "“Raggruppa per” in “Opzioni di visualizzazione”: tipo, data, categoria o nessuno."
+    - area: documents
+      text:
+        de-DE: "„Sortieren nach“: Name, Art, Datum, geändert oder hinzugefügt, auf- oder absteigend."
+        en-GB: "“Sort By”: name, type, date, changed or added, ascending or descending."
+        cs-CZ: "„Řadit podle“: jméno, druh, datum, změněno nebo přidáno, vzestupně nebo sestupně."
+        es-ES: "“Ordenar por”: nombre, tipo, fecha, modificado o añadido, ascendente o descendente."
+        fr-FR: "« Trier par » : nom, type, date, modifié ou ajouté, croissant ou décroissant."
+        it-IT: "“Ordina per”: nome, tipo, data, modificato o aggiunto, crescente o decrescente."
+    - area: documents
+      text:
+        de-DE: "Die Größen der Kacheln heißen jetzt Kompakt, Standard, Groß und Sehr groß, auch bei den Rezepten."
+        en-GB: "The tile sizes are now called Compact, Default, Large and Extra Large, in Recipes too."
+        cs-CZ: "Velikosti dlaždic se teď jmenují Kompaktní, Výchozí, Velké a Velmi velké, i u receptů."
+        es-ES: "Los tamaños de los mosaicos ahora se llaman Compacto, Por omisión, Grande y Muy grande, también en las recetas."
+        fr-FR: "Les tailles des vignettes s’appellent maintenant Compact, Par défaut, Grand et Très grand, aussi pour les recettes."
+        it-IT: "Le dimensioni dei riquadri ora si chiamano Compatto, Predefinito, Grande e Molto grande, anche nelle ricette."
+
 - version: 2.21.2
   summary:
     de-DE: "Erledigte Tasks sind jetzt grün, und das Abhaken ist schöner animiert."

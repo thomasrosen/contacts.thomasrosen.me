@@ -1,6 +1,6 @@
 ---
 about: Which views there are, what Address Book, Grid and Graph show, and where things open.
-words: view, grid, tiles, icons, list, sidebar, address book, graph, menu, preview, kinds, hide, fold, view options, sort, size, reset
+words: view, grid, tiles, icons, list, sidebar, address book, graph, menu, preview, kinds, hide, fold, view options, sort, group, grouping, size, reset
 see: search, documents, stacks, graph, select
 ---
 # Views
@@ -10,7 +10,7 @@ The most important views stand at the top, all of them in the menu next to them.
 | View | Shows | A click opens |
 | --- | --- | --- |
 | Address Book | a list on the left, next to it what is open, large | the whole page |
-| Grid | everything as tiles, ordered by kind | a preview on the right |
+| Grid | everything as tiles, grouped by type, date or label, or all together | a preview on the right |
 | Graph | who is connected with whom | a preview on the right |
 
 On a phone everything opens as a page above the view.
@@ -21,7 +21,10 @@ On a phone everything opens as a page above the view.
 - Almost every view has the “View Options” button with the two layers: what is shown, how large and in what order. The number on it says how much is changed, “Reset” takes all of it back
 - In list and Grid you hide any kind there, single types of files too
 - There you also choose how large the tiles of the Grid are: four sizes, on a phone 4, 3, 2 or 1 stand side by side. The device remembers it
-- In the Grid a click on a heading folds that kind
+- “Group By” says which headings the Grid has: type, date (by month), label or none. What has several labels is under each of them. Colours of photos do not count
+- “Sort By” sorts the Grid by name, type, date, changed or added, ascending or descending. “Automatic” uses what suits each type, and otherwise the newest first
+- The date is when an event begins, a task is due or a photo was taken, and for everything else when it was added
+- In the Grid a click on a heading folds what is below it
 - The list shows contacts first, everything else below
 - Photos and files always open large, a fact in a small window
 - In the [Graph](help:graph), everything but people and organisations only shows once you switch it on

@@ -17,7 +17,7 @@ Under “View Options” you choose what the stacks are made by, separately for 
 - **Labels:** one stack for each label, without the colours.
 - **What belongs together:** what has the most in common. Titles, labels, places, tagged people, events and links are compared.
 
-By labels and by what belongs together, something can lie in several stacks. In the Grid all types of files lie together. What would be too much side by side lies in months and years.
+By labels and by what belongs together, something can lie in several stacks. In the Grid all types of files lie together. When it is [grouped](help:views) by date or label, the stacks are made that way too. What would be too much side by side lies in months and years.
 
 Events, recipes, file types and labels get a stack from 2 files on, everything else from 3.
 

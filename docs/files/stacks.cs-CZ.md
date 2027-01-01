@@ -17,7 +17,7 @@ Pod „Možnosti zobrazení“ zvolíš, podle čeho skupiny vznikají, zvláš�
 - **Kategorie:** jedna skupina na každou kategorii, bez barev.
 - **Souvislost:** co má nejvíc společného. Porovnávají se názvy, kategorie, místa, označené osoby, události a propojení.
 
-Podle kategorií a souvislosti může něco být ve více skupinách. V Mřížce jsou všechny typy pohromadě. Čeho by bylo vedle sebe příliš, leží v měsících a letech.
+Podle kategorií a souvislosti může něco být ve více skupinách. V Mřížce jsou všechny typy pohromadě. Když je [seskupená](help:views) podle data nebo kategorie, vznikají tak i skupiny souborů. Čeho by bylo vedle sebe příliš, leží v měsících a letech.
 
 Události, recepty, typy souborů a kategorie mají skupinu od 2 souborů, vše ostatní od 3.
 

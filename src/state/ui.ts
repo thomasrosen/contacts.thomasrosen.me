@@ -6,6 +6,7 @@ import type { FactSort } from '@/model/factOrder'
 import { EMPTY_FILTER, filterActive, withoutFiles, type Filter, type Token } from '@/model/filter'
 import { DEFAULT_ORG_CHART_OPTIONS, type OrgChartOptions } from '@/model/orgChart'
 import { DEFAULT_HOLIDAYS, type HolidayChoice } from '@/model/holidays'
+import type { GridGroup, GridSort } from '@/model/gridOrder'
 import type { DocKind } from '@/model/media'
 import type { CommentSpot } from '@/model/media'
 import type { PilesBy } from '@/model/piles'
@@ -140,6 +141,9 @@ type Persisted = {
   docStacks: boolean
   /** the grid: so many tiles stand side by side on a phone; wider screens have more (`columnsIn`) */
   gridAcross: 1 | 2 | 3 | 4
+  /** under which headings its tiles stand, and in which order (model/gridOrder.ts) */
+  gridGroup: GridGroup
+  gridSort: GridSort
   /** stacks (by id, piles.ts) in which all photos lie side by side, the last ones that were asked for */
   pilesFlat: string[]
   /** photos: all of them, the albums, or the spots without a name */
@@ -156,7 +160,7 @@ type Persisted = {
   photoScroll: number
   /** documents: kinds that are left out */
   docsHidden: DocKind[]
-  /** list and grid of everything: what is left out besides (`Part`, model/everything.ts), and the grid's sections that are folded */
+  /** list and grid of everything: what is left out besides (`Part`, model/everything.ts), and the grid's sections that are folded: a `Part`, or with what they are grouped by before it (`date:2026-12`, `label:…`) */
   partsHidden: string[]
   partsFolded: string[]
   /** tasks: one list by when they are due, or a column for each label; with those that are done */
@@ -333,6 +337,8 @@ const defaults: Persisted = {
   docsBy: 'date',
   docStacks: true,
   gridAcross: 3,
+  gridGroup: 'kind',
+  gridSort: { by: 'auto', desc: false },
   pilesFlat: [],
   photoPage: 'albums',
   albumSort: 'name',
@@ -528,7 +534,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, past, future, narrowed, lists, view, filter, history, ahead, sheetSnap, picked, mapCamera, graphCamera, statsScroll, listScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, gridGroup, gridSort, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -565,6 +571,8 @@ export const useUi = create<UiState>()(
         docsBy,
         docStacks,
         gridAcross,
+        gridGroup,
+        gridSort,
         pilesFlat,
         photoPage,
         albumSort,

@@ -11493,13 +11493,37 @@
       "fr-FR": "Aujourd’hui, {today}",
       "it-IT": "Oggi, {today}"
     },
-    "everything.huge": {
-      "de-DE": "Riesig",
-      "en-GB": "Huge",
-      "cs-CZ": "Obří",
-      "es-ES": "Enorme",
-      "fr-FR": "Géant",
-      "it-IT": "Enorme"
+    "everything.compact": {
+      "de-DE": "Kompakt",
+      "en-GB": "Compact",
+      "cs-CZ": "Kompaktní",
+      "es-ES": "Compacto",
+      "fr-FR": "Compact",
+      "it-IT": "Compatto"
+    },
+    "everything.default": {
+      "de-DE": "Standard",
+      "en-GB": "Default",
+      "cs-CZ": "Výchozí",
+      "es-ES": "Por omisión",
+      "fr-FR": "Par défaut",
+      "it-IT": "Predefinito"
+    },
+    "everything.group-by": {
+      "de-DE": "Gruppieren nach",
+      "en-GB": "Group By",
+      "cs-CZ": "Seskupit podle",
+      "es-ES": "Agrupar por",
+      "fr-FR": "Regrouper par",
+      "it-IT": "Raggruppa per"
+    },
+    "everything.group-none": {
+      "de-DE": "Ohne",
+      "en-GB": "None",
+      "cs-CZ": "Bez",
+      "es-ES": "Ninguno",
+      "fr-FR": "Aucun",
+      "it-IT": "Nessuno"
     },
     "everything.large": {
       "de-DE": "Groß",
@@ -11509,13 +11533,13 @@
       "fr-FR": "Grand",
       "it-IT": "Grande"
     },
-    "everything.medium": {
-      "de-DE": "Mittel",
-      "en-GB": "Medium",
-      "cs-CZ": "Střední",
-      "es-ES": "Mediano",
-      "fr-FR": "Moyen",
-      "it-IT": "Medio"
+    "everything.no-label": {
+      "de-DE": "Ohne Kategorie",
+      "en-GB": "No Label",
+      "cs-CZ": "Bez kategorie",
+      "es-ES": "Sin categoría",
+      "fr-FR": "Sans catégorie",
+      "it-IT": "Senza categoria"
     },
     "everything.size": {
       "de-DE": "Größe",
@@ -11525,13 +11549,37 @@
       "fr-FR": "Taille",
       "it-IT": "Dimensione"
     },
-    "everything.small": {
-      "de-DE": "Klein",
-      "en-GB": "Small",
-      "cs-CZ": "Malé",
-      "es-ES": "Pequeño",
-      "fr-FR": "Petit",
-      "it-IT": "Piccolo"
+    "everything.sort-auto": {
+      "de-DE": "Automatisch",
+      "en-GB": "Automatic",
+      "cs-CZ": "Automaticky",
+      "es-ES": "Automático",
+      "fr-FR": "Automatique",
+      "it-IT": "Automatico"
+    },
+    "everything.sort-by": {
+      "de-DE": "Sortieren nach",
+      "en-GB": "Sort By",
+      "cs-CZ": "Řadit podle",
+      "es-ES": "Ordenar por",
+      "fr-FR": "Trier par",
+      "it-IT": "Ordina per"
+    },
+    "everything.very-compact": {
+      "de-DE": "Sehr kompakt",
+      "en-GB": "Very Compact",
+      "cs-CZ": "Velmi kompaktní",
+      "es-ES": "Muy compacto",
+      "fr-FR": "Très compact",
+      "it-IT": "Molto compatto"
+    },
+    "everything.very-large": {
+      "de-DE": "Sehr groß",
+      "en-GB": "Extra Large",
+      "cs-CZ": "Velmi velké",
+      "es-ES": "Muy grande",
+      "fr-FR": "Très grand",
+      "it-IT": "Molto grande"
     },
     "experience.connection-open": {
       "de-DE": "Verbindung öffnen",

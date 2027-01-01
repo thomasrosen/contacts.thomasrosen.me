@@ -58,6 +58,20 @@ test('Das Raster zeigt alles, was die Suche findet; ein Klick öffnet es daneben
   await expect(page.getByText(`Firma ${family}`)).toBeVisible()
   await expect(options).toHaveAccessibleName('Darstellung')
 
+  // without headings everything stands together, by label what has none is under its own
+  const groupBy = async (by: string) => {
+    await options.click()
+    await page.locator('[data-slot=choice-row]', { hasText: 'Gruppieren nach' }).click()
+    await page.getByRole('menuitemradio', { name: by, exact: true }).click()
+    await page.keyboard.press('Escape')
+  }
+  await groupBy('Ohne')
+  await expect(part('Personen')).toHaveCount(0)
+  await expect(page.getByText(`Firma ${family}`)).toBeVisible()
+  await groupBy('Kategorie')
+  await expect(part('Ohne Kategorie')).toBeVisible()
+  await groupBy('Art')
+
   // beside the grid, which stays
   await page.getByRole('button', { name: `Feier ${family}` }).click()
   const panel = page.locator('aside').last()

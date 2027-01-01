@@ -44,27 +44,27 @@ export function StacksButton({ files, shown }: { files?: boolean; shown: boolean
 }
 
 const LABELS: Record<PilesBy, string> = { date: tr('common.date'), type: tr('piles.by-type'), labels: tr('common.labels'), match: tr('piles.by-match') }
-/** What of that is not as it was at first, and the way back to it. */
-export function useStackChanges(files = false): { changed: boolean[]; reset: () => void } {
+/** What of that is not as it was at first, and the way back to it. `own`: what they are made by is not chosen here. */
+export function useStackChanges(files = false, own = false): { changed: boolean[]; reset: () => void } {
   const { view, filter } = useApp(), [on, set] = useStacked(files), by = useUi((u) => (files ? u.docsBy : u.photosBy))
   if (view === 'trash' || pictureIn(filter)) return { changed: [], reset: () => {} }
   return {
-    changed: [!on, !pileIn(filter) && by !== 'date'],
+    changed: [!on, !own && !pileIn(filter) && by !== 'date'],
     reset: () => {
       set(true)
       if (!pileIn(filter)) useUi.getState().set(files ? { docsBy: 'date' } : { photosBy: 'date' })
     },
   }
 }
-/** In the options of a view: whether everything lies on stacks, and what they are made by. Not the latter in one of them: there it is said already. */
-export function StackRows({ files }: { files?: boolean }) {
+/** In the options of a view: whether everything lies on stacks, and what they are made by. Not the latter in one of them, or where the grid is grouped by something (`own`): there it is said already. */
+export function StackRows({ files, own }: { files?: boolean; own?: boolean }) {
   const { view, filter } = useApp(), [on, set] = useStacked(files), by = useUi((u) => (files ? u.docsBy : u.photosBy))
   if (view === 'trash' || pictureIn(filter)) return null
   const pick = (by: PilesBy) => useUi.getState().set(files ? { docsBy: by, docScroll: 0 } : { photosBy: by, photoScroll: 0 })
   return (
     <>
       <SwitchRow label={tr('photos.stacks')} checked={on} onChange={set} />
-      {on && !pileIn(filter) && <ChoiceRow label={tr('piles.by')} value={by} options={PILES_BY.map((value) => ({ value, label: LABELS[value] }))} onChange={pick} />}
+      {on && !own && !pileIn(filter) && <ChoiceRow label={tr('piles.by')} value={by} options={PILES_BY.map((value) => ({ value, label: LABELS[value] }))} onChange={pick} />}
     </>
   )
 }

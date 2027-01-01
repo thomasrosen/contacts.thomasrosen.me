@@ -463,8 +463,9 @@ export type Heap<T> = { pile: Pile; list: T[] }
  * stand first. `items`: what lies in the pile that is open. Whoever narrows the list down sees piles only of
  * what is left, and no pile around everything there is. `by`: the stack of nearly equal ones each photo is
  * in (stacks.ts), which counts as one. Each pile has a photo of its own on top, also when others have the same ones.
+ * `keep`: also one that is around everything there is.
  */
-export function heap<T extends { id: string }>(list: T[], items: (string | Pile)[], by: Map<string, string[]>): { list: T[]; heaps: Map<string, Heap<T>> } {
+export function heap<T extends { id: string }>(list: T[], items: (string | Pile)[], by: Map<string, string[]>, keep = false): { list: T[]; heaps: Map<string, Heap<T>> } {
   const here = new Map(list.map((m) => [m.id, m])), heaps = new Map<string, Heap<T>>(), put = new Map<string, T[]>(), first: T[] = []
   const count = (all: string[]) => new Set(all.flatMap((id) => (here.has(id) ? [by.get(id) ?? id] : []))).size
   /** The piles to be seen among these, and how many tiles that makes. */
@@ -479,7 +480,7 @@ export function heap<T extends { id: string }>(list: T[], items: (string | Pile)
     return { piles, n: piles.length + count(loose) }
   }
   let { piles, n } = look(items)
-  if (piles.length === 1 && piles[0].mine.length === list.length) return heap(list, piles[0].pile.items, by)
+  if (!keep && piles.length === 1 && piles[0].mine.length === list.length) return heap(list, piles[0].pile.items, by)
   // years and months are only there where it would be too much without them: the newest open first, as far as there is room
   for (let i = 0; i < piles.length; ) {
     const inner = ['year', 'month'].includes(pileKind(piles[i].pile.id)) ? look(piles[i].pile.items) : undefined

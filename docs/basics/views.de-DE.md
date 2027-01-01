@@ -1,6 +1,6 @@
 ---
 about: Welche Ansichten es gibt, was Adressbuch, Raster und Graph zeigen und wo sich etwas öffnet.
-words: Ansicht, Raster, Grid, Kacheln, Icons, Liste, Seitenleiste, Adressbuch, Graph, Menü, Vorschau, Arten, ausblenden, einklappen, Darstellung, sortieren, Größe, zurücksetzen
+words: Ansicht, Raster, Grid, Kacheln, Icons, Liste, Seitenleiste, Adressbuch, Graph, Menü, Vorschau, Arten, ausblenden, einklappen, Darstellung, sortieren, gruppieren, Gruppierung, Größe, zurücksetzen
 see: search, documents, stacks, graph, select
 ---
 # Ansichten
@@ -10,7 +10,7 @@ Oben stehen die wichtigsten Ansichten, im Menü daneben alle. Die ersten drei ze
 | Ansicht | Zeigt | Ein Klick öffnet |
 | --- | --- | --- |
 | Adressbuch | links eine Liste, daneben groß, was offen ist | die ganze Seite |
-| Raster | alles als Kacheln, nach Art geordnet | eine Vorschau rechts |
+| Raster | alles als Kacheln, nach Art, Datum oder Kategorie gruppiert, oder alles zusammen | eine Vorschau rechts |
 | Graph | wer mit wem verbunden ist | eine Vorschau rechts |
 
 Auf dem Handy öffnet sich alles als Seite über der Ansicht.
@@ -21,7 +21,10 @@ Auf dem Handy öffnet sich alles als Seite über der Ansicht.
 - Fast jede Ansicht hat den Knopf „Darstellung“ mit den zwei Ebenen: was zu sehen ist, wie groß und in welcher Reihenfolge. Die Zahl daran sagt, wie viel geändert ist, „Zurücksetzen“ nimmt alles zurück
 - In Liste und Raster blendest du dort jede Art aus, auch einzelne Dateitypen
 - Dort wählst du auch, wie groß die Kacheln im Raster sind: vier Größen, am Handy stehen 4, 3, 2 oder 1 nebeneinander. Das Gerät merkt es sich
-- Im Raster klappt ein Klick auf eine Überschrift diese Art ein
+- „Gruppieren nach“ legt fest, welche Überschriften das Raster hat: Art, Datum (je Monat), Kategorie oder ohne. Was mehrere Kategorien hat, steht unter jeder. Farben von Fotos zählen nicht
+- „Sortieren nach“ geht im Raster nach Name, Art, Datum, geändert oder hinzugefügt, auf- oder absteigend. „Automatisch“ nimmt für jede Art, was passt, und sonst das Neueste zuerst
+- Das Datum ist, wann ein Termin beginnt, ein Task fällig ist oder ein Foto aufgenommen wurde, bei allem anderen, wann es hinzukam
+- Im Raster klappt ein Klick auf eine Überschrift ein, was darunter steht
 - In der Liste stehen zuerst die Kontakte, darunter alles andere
 - Fotos und Dateien öffnen sich immer groß, ein Fakt in einem kleinen Fenster
 - Im [Graphen](help:graph) ist außer Personen und Organisationen alles erst zu sehen, wenn du es einschaltest
