@@ -169,6 +169,7 @@ import selectSvg from '@material-symbols/svg-400/rounded/select.svg?raw'
 import sellSvg from '@material-symbols/svg-400/rounded/sell.svg?raw'
 import sentimentSatisfiedSvg from '@material-symbols/svg-400/rounded/sentiment_satisfied.svg?raw'
 import sentimentSatisfiedSvgFill from '@material-symbols/svg-400/rounded/sentiment_satisfied-fill.svg?raw'
+import signalCellular4BarSvg from '@material-symbols/svg-400/rounded/signal_cellular_4_bar.svg?raw'
 import sortSvg from '@material-symbols/svg-400/rounded/sort.svg?raw'
 import skilletSvg from '@material-symbols/svg-400/rounded/skillet.svg?raw'
 import starSvg from '@material-symbols/svg-400/rounded/star.svg?raw'
@@ -277,6 +278,7 @@ export const HardDrive = /* @__PURE__ */ icon('hard_drive', hardDriveSvg)
 export const Database = /* @__PURE__ */ icon('database', databaseSvg)
 export const Download = /* @__PURE__ */ icon('download', downloadSvg)
 export const Ellipsis = /* @__PURE__ */ icon('more_horiz', moreHorizSvg)
+/** Only the two corners, without the line between them: full screen, as on the Mac. */
 export const Expand = /* @__PURE__ */ icon('open_in_full', openInFullSvg)
 export const ExternalLink = /* @__PURE__ */ icon('open_in_new', openInNewSvg)
 export const Eye = /* @__PURE__ */ icon('visibility', visibilitySvg)
@@ -402,6 +404,7 @@ export const Wifi = /* @__PURE__ */ icon('wifi', wifiSvg)
 /** things that belong together */
 /** a window of a browser */
 export const AppWindow = /* @__PURE__ */ icon('web_asset', webAssetSvg)
+export const Corner = /* @__PURE__ */ icon('signal_cellular_4_bar', signalCellular4BarSvg)
 export const X = /* @__PURE__ */ icon('close', closeSvg)
 export const ZoomIn = /* @__PURE__ */ icon('zoom_in', zoomInSvg)
 export const ZoomOut = /* @__PURE__ */ icon('zoom_out', zoomOutSvg)

@@ -19,8 +19,8 @@ export const TopFade = ({ from = 'top', round, className, style }: { from?: 'top
 
 /** At the bottom of every view, under the search that stands over it (BottomBar): on the phone from edge to edge, on desktop only around the field. */
 export function SearchFade() {
-  const { compact } = useApp()
-  return compact ? <TopFade from="bottom" className="z-9 h-[calc(var(--edge-b)+3rem)]" /> : <TopFade from="bottom" round className="z-9 mx-auto h-[calc(var(--edge-b)+3rem)] max-w-152" />
+  const { compact, small } = useApp()
+  return compact || small ? <TopFade from="bottom" className="z-9 h-[calc(var(--edge-b)+3rem)]" /> : <TopFade from="bottom" round className="z-9 mx-auto h-[calc(var(--edge-b)+3rem)] max-w-152" />
 }
 
 const PAPER = 'light-dark(#fafafa, var(--background))'

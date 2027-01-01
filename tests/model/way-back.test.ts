@@ -16,7 +16,7 @@ const only = (...tokens: Token[]) => ({ ...EMPTY_FILTER, tokens })
 const anna: Token = { k: 'thing', id: 'anna' }, words: Token = { k: 'text', id: 'Berg' }
 const albums = () => albumsBefore(stepOf(ui()), ui().past)
 
-beforeEach(() => ui().set({ mainView: 'contacts', page: null, past: [], future: [], narrowed: false, view: 'all', filter: EMPTY_FILTER, photoPage: 'albums', openPhoto: '', history: [] }))
+beforeEach(() => ui().set({ mainView: 'contacts', page: null, mini: null, side: 'right', past: [], future: [], narrowed: false, view: 'all', filter: EMPTY_FILTER, photoPage: 'albums', openPhoto: '', history: [] }))
 
 test('Aus einem Album zurück zu den Alben, dann dorthin, wo man vorher war', () => {
   ui().go({ view: 'photos' })
@@ -74,7 +74,7 @@ test('Klein geöffnet, groß gemacht, Ansicht gewechselt: alles ein Weg, hin und
   ui().open(thing('ben'))
   ui().open(thing('ben'), 'page')
   ui().go({ view: 'map', panel: [] })
-  const way = [['contacts', null, null], ['graph', null, null], ['graph', null, 'anna'], ['graph', null, 'ben'], ['contacts', 'ben', null], ['map', null, null]]
+  const way = [['contacts', null, null], ['graph', null, null], ['graph', null, 'anna'], ['graph', null, 'ben'], ['graph', 'ben', null], ['map', null, null]]
   for (const step of way.toReversed().slice(1)) (ui().goBack(), expect(seen()).toEqual(step))
   for (const step of way.slice(1)) (ui().goForward(), expect(seen()).toEqual(step))
   ui().goBack(2)
@@ -122,6 +122,30 @@ test('Was nichts anderes zeigt, ist kein Schritt: bearbeiten, und was man über 
   expect(seen()[2]).toBe('photo')
   ui().goBack()
   expect(seen()).toEqual(['contacts', 'anna', null])
+})
+
+test('Groß und klein getauscht ist ein Schritt, das Kleine geschlossen auch', () => {
+  ui().go({ view: 'photos' })
+  ui().open(thing('anna'))
+  ui().swap()
+  expect(ui()).toMatchObject({ page: thing('anna'), mini: 'photos', side: 'left', history: [] })
+  ui().closeSmall()
+  expect(ui()).toMatchObject({ page: thing('anna'), mini: null })
+  ui().goBack()
+  expect(ui()).toMatchObject({ page: thing('anna'), mini: 'photos', side: 'left' })
+  ui().goBack()
+  expect(ui()).toMatchObject({ page: null, mini: null, side: 'right', history: [thing('anna')] })
+  ui().goForward()
+  expect(ui().mini).toBe('photos')
+})
+
+test('Von einem Graphen gibt es nichts Kleines: Was groß wird, steht allein, und zurück ist er wieder da', () => {
+  ui().go({ view: 'graph' })
+  ui().open(thing('anna'))
+  ui().swap()
+  expect(ui()).toMatchObject({ page: thing('anna'), mini: null, history: [] })
+  ui().goBack()
+  expect(ui()).toMatchObject({ mainView: 'graph', page: null, history: [thing('anna')] })
 })
 
 test('Klein etwas auf und wieder zu: der Filter bleibt, wie er inzwischen ist', () => {

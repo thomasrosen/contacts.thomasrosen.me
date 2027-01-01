@@ -1,7 +1,7 @@
 ---
 about: Which views there are, what Address Book and Graph show, and where things open.
 words: view, grid, tiles, icons, list, address book, graph, menu, preview, kinds, hide, fold, view options, sort, group, grouping, size, reset
-see: search, documents, stacks, graph, select, back
+see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Views
 
@@ -12,7 +12,7 @@ The most important views stand at the top, all of them in the menu next to them.
 | Address Book | everything together as a list or tiles, or grouped by type, date or label | a preview on the right |
 | Graph | who is connected with whom | a preview on the right |
 
-The two arrows at the top of the preview make it large. On a phone everything opens as a [page](help:phone-pages) above the view.
+On a phone everything opens as a [page](help:phone-pages) above the view.
 
 ## Good to know
 

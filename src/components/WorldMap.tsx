@@ -4,7 +4,7 @@ import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
 import { Download, Images, List, Loader, LocateFixed, MapPinned, North, Users, X, ZoomIn, ZoomOut } from '@/components/icons'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { MenuGroup, MenuItem } from '@/components/ui/menu'
 import { useApp, type Selection } from '@/context'
@@ -35,6 +35,7 @@ import { onMapCamera, onMapFit, onPlacing, takeMapCamera } from './mapCamera'
 import { openLife, selectionKey, SHEET_HALF, useUi, type SheetLies } from '@/state/ui'
 import { lifeTarget } from './lifeTarget'
 import { Controls, floatPill, toolbarRight } from './MainViewSwitch'
+import { paneRoom } from '@/lib/paneRoom'
 import { cn } from '@/lib/utils'
 import { Choosing } from './Choosing'
 import { PersonContextMenu, pointOf } from './PersonActions'
@@ -252,8 +253,7 @@ export default function WorldMap() {
   const applyCamera = (map: MLMap) => {
     const cam = takeMapCamera()
     if (!cam) return
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-    const right = !compactRef.current && editingRef.current ? 26 * rem + 12 : 0
+    const { right } = paneRoom(map.getContainer())
     const bottom = compactRef.current && editingRef.current ? sheetHeight() : 0
     map.stop()
     map.flyTo({ center: cam.center, zoom: cam.zoom, bearing: 0, offset: [-right / 2, -bottom / 2], duration: 1400, essential: true })
@@ -283,6 +283,8 @@ export default function WorldMap() {
     // Shift and a drag choose here (below)
     map.boxZoom.disable()
     mapRef.current = map
+    // nothing of what was drawn is kept: for a still picture of it (Panes.tsx) it is drawn once more
+    map.getCanvas().addEventListener('beforecopy', () => map.loaded() && map.redraw())
     const save = (e: object) => {
       if (goesOn(e)) return
       const c = map.getCenter()
@@ -348,6 +350,15 @@ export default function WorldMap() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // desktop: the map reaches under a card at its left; its middle (and the globe) is in the free part. One that comes at its right moves nothing
+  const cards = useUi((u) => [u.side, u.mini, u.mainView, !!u.page, u.history.length > 0].join())
+  useLayoutEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    const { left } = paneRoom(map.getContainer())
+    if (map.getPadding().left !== left) map.jumpTo({ padding: { left, top: 0, right: 0, bottom: 0 } })
+  }, [cards, compact])
+
   // map data that arrived (from others or just loaded)
   useEffect(() => {
     const map = mapRef.current
@@ -412,7 +423,7 @@ export default function WorldMap() {
     for (const { at } of spots) b.extend(at)
     // the whole signs between the buttons, and above the search
     const free = room(), rem = free.left
-    map.fitBounds(b, { padding: compact ? { ...free, top: 9 * rem, bottom: free.bottom + (selection.kind === 'none' ? 0 : 5 * rem), left: 2 * rem, right: 5 * rem } : { top: 7 * rem, bottom: free.bottom + 2 * rem, left: 5 * rem, right: selection.kind === 'none' ? 7 * rem : free.right + 6 * rem }, maxZoom: Math.min(12, ...spots.map((s) => s.zoom)), duration: 1200, essential: true })
+    map.fitBounds(b, { padding: compact ? { ...free, top: 9 * rem, bottom: free.bottom + (selection.kind === 'none' ? 0 : 5 * rem), left: 2 * rem, right: 5 * rem } : { top: 7 * rem, bottom: free.bottom + 2 * rem, left: 5 * rem, right: paneRoom(map.getContainer()).right + 7 * rem }, maxZoom: Math.min(12, ...spots.map((s) => s.zoom)), duration: 1200, essential: true })
   }
   const fitRef = useRef(fitLife)
   fitRef.current = fitLife
@@ -426,7 +437,7 @@ export default function WorldMap() {
   /** What is not covered by lists, panels and buttons. */
   const room = () => {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, panel = selection.kind !== 'none'
-    return { top: 5 * rem, bottom: compact && panel ? sheetHeight() + 2 * rem : 5.5 * rem, left: rem, right: !compact && panel ? 27 * rem : compact ? rem : 5 * rem }
+    return { top: 5 * rem, bottom: compact && panel ? sheetHeight() + 2 * rem : 5.5 * rem, left: rem, right: compact ? rem : Math.max(5 * rem, paneRoom(mapRef.current?.getContainer()).right + rem) }
   }
   // the circle that is open, else the one of the filter
   const circle = selection.kind === 'area' ? selection.id : lifeId ? undefined : filter.tokens.find((t) => t.k === 'area')?.id

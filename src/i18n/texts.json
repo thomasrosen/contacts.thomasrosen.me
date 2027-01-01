@@ -23337,6 +23337,14 @@
       "fr-FR": "Avancer vers",
       "it-IT": "Avanti a"
     },
+    "sheetNav.full-screen": {
+      "de-DE": "Vollbild",
+      "en-GB": "Full Screen",
+      "cs-CZ": "Celá obrazovka",
+      "es-ES": "Pantalla completa",
+      "fr-FR": "Plein écran",
+      "it-IT": "Schermo intero"
+    },
     "sheetPopup.above-all": {
       "de-DE": "Über alles legen",
       "en-GB": "Lay Above Everything",

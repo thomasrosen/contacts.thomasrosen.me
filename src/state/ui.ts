@@ -15,6 +15,7 @@ import type { SourceSpot } from '@/model/sources'
 import type { ListKind } from '@/model/specialDays'
 import { isType, KIND } from '@/model/schema'
 import { DEFAULT_TREE_OPTIONS, type TreeOptions } from '@/model/familyTree'
+import { chooseView, isDrawing, openPage, openView, swapped, type From, type Pane, type Panes, type Side } from './panes'
 
 /*
  * Where the app is (not what is in it): which view is open and the page in it, the panel next to it, the
@@ -53,6 +54,9 @@ export type Step = {
   page: Selection | null
   /** the panel next to it, see `history` */
   panel: Selection[]
+  /** desktop: a view stands on the small card instead of a panel, and on which side that card is (see panes.ts) */
+  mini?: MainView | null
+  side?: Side
   photoPage: PhotoPage
   photoScroll: number
   calendar: CalendarPlace
@@ -73,8 +77,7 @@ export type CalendarSpan = 'year' | 'month' | 'week' | 'day'
 export type CalendarPlace = { mode: CalendarMode; day: string; span: CalendarSpan }
 
 /** Views where something is drawn: what is opened there stands next to it. */
-const DRAWINGS: MainView[] = ['graph', 'map', 'tree', 'orgs']
-export const isDrawing = (v: MainView) => DRAWINGS.includes(v)
+export { isDrawing }
 /** Views that stay as they are while something is open: it stands in the panel next to them. The drawings, the grid of everything, and the tasks. */
 export const opensBeside = (v: MainView) => isDrawing(v) || v === 'contacts' || v === 'tasks'
 /** What can be a page of its own; everything else is only edited in the panel. */
@@ -99,6 +102,9 @@ type Persisted = {
   mainView: MainView
   /** what is open big over the view */
   page: Selection | null
+  /** desktop: the view on the small card while there is no panel, and the side that card stands on */
+  mini: MainView | null
+  side: Side
   /** the steps before this one, oldest first, and those one came back from, nearest first */
   past: Step[]
   future: Step[]
@@ -235,6 +241,10 @@ export type UiState = Persisted & Session & {
   showLife: (id: string, of: string) => void
   /** opens `s` where it belongs: big, or in the panel next to a drawing or a photo; `where` asks for one of them */
   open: (s: Selection, where?: 'page' | 'panel') => void
+  /** desktop: the small one becomes the big one, and the big one the small one */
+  swap: () => void
+  /** desktop: only the big one stays */
+  closeSmall: () => void
   /** forgets all steps to something that is gone */
   prune: (ok: (s: Selection) => boolean) => void
   /** something is of another type now: wherever it is open, or was on the way, stands its page of that type */
@@ -302,6 +312,8 @@ export const DEFAULT_MAP_SHOW: MapShow = { people: true, orgs: true, categories:
 const defaults: Persisted = {
   mainView: 'contacts',
   page: null,
+  mini: null,
+  side: 'right',
   past: [],
   future: [],
   narrowed: false,
@@ -359,7 +371,7 @@ const defaults: Persisted = {
   recent: [],
 }
 
-export const stepOf = (u: Persisted & Pick<Session, 'photoList'>): Step => ({ trash: u.view === 'trash', photo: u.openPhoto, photoList: u.openPhoto ? u.photoList : null, view: u.mainView, page: u.page, panel: u.openPhoto ? u.history : u.history.filter((s) => s.kind !== 'photo'), photoPage: u.photoPage, photoScroll: u.photoScroll, calendar: u.calendar, filter: u.filter, narrowed: u.narrowed })
+export const stepOf = (u: Persisted & Pick<Session, 'photoList'>): Step => ({ trash: u.view === 'trash', photo: u.openPhoto, photoList: u.openPhoto ? u.photoList : null, view: u.mainView, page: u.page, panel: u.openPhoto ? u.history : u.history.filter((s) => s.kind !== 'photo'), mini: u.mini, side: u.side, photoPage: u.photoPage, photoScroll: u.photoScroll, calendar: u.calendar, filter: u.filter, narrowed: u.narrowed })
 /** The panel of a step; next to a photo what is known about it, if that is wanted (phone: below it, only when asked for). */
 const panelOf = (s: Step, info: boolean): Selection[] =>
   s.photo && info && !s.panel.some((x) => x.kind === 'photo') && matchMedia('(min-width: 1024px)').matches ? [...s.panel, { kind: 'photo', id: s.photo }] : s.panel
@@ -368,6 +380,8 @@ const at = (s: Step, pageDir: 1 | -1, withFilter: boolean, info: boolean) => ({
   mainView: s.view,
   page: s.page,
   history: panelOf(s, info),
+  mini: s.mini ?? null,
+  side: s.side ?? ('right' as const),
   photoPage: s.photoPage,
   photoScroll: s.photoScroll,
   // steps kept from before there was a calendar have none
@@ -395,15 +409,48 @@ export function albumsBefore(s: Step, past: Step[]): Step | null {
   if (s.photoPage === 'albums' ? s.narrowed || (before && narrowness(before) === narrowness(s)) : before) return null
   return { ...s, photoPage: 'albums', photoScroll: 0, filter: { ...EMPTY_FILTER, showOrgs: s.filter.showOrgs }, trash: false, narrowed: false }
 }
+
+// ---------------------------------------------------------------- desktop: big and small (panes.ts)
+
+const wide = () => matchMedia('(min-width: 1024px)').matches
+/** In which of the two something was touched last; null: in neither (search, menu of the views). */
+let from: From = null
+if (typeof window !== 'undefined') {
+  const touched = (e: Event) => {
+    const el = e.target instanceof Element ? e.target : null, role = el?.closest<HTMLElement>('[data-frame]')?.dataset.role
+    // a menu belongs to where it was opened
+    if (role) from = role === 'small' ? 'small' : 'big'
+    else if (el?.closest('[data-top-layer],[data-top-bar]')) from = null
+  }
+  window.addEventListener('pointerdown', touched, true)
+  window.addEventListener('keydown', touched, true)
+}
+const rules = { same: (a: Selection, b: Selection) => selectionKey(a) === selectionKey(b), canBeBig: isPage }
+/** What of the panel is seen on the card: not what is known about a photo, and not the big page once more, open for editing. */
+export const cardOf = (u: Pick<Persisted, 'page' | 'history'>): Selection | null => {
+  const top = u.history.findLast((s) => s.kind !== 'photo')
+  return top && !(u.page && samePage(u.page, top)) ? top : null
+}
+export const panesOf = (u: Pick<Persisted, 'mainView' | 'page' | 'history' | 'mini'>): Panes & { side: Side } => {
+  const card = cardOf(u), big: Pane = u.page ? { page: u.page } : { view: u.mainView }
+  return { big, small: card ? { page: card } : u.mini && (u.page || u.mini !== u.mainView) ? { view: u.mini } : null, side: (u as Persisted).side }
+}
+/** The same as what a step says. */
+const arranged = ({ big, small, side }: Panes, u: Persisted): Pick<Step, 'view' | 'page' | 'panel' | 'mini' | 'side'> => {
+  const mini = small && 'view' in small ? small.view : null
+  return { view: 'view' in big ? big.view : (mini ?? u.mainView), page: 'page' in big ? big.page : null, panel: small && 'page' in small ? [...u.history.filter((s, i, all) => s.kind === 'life' && !samePage(s, small.page) && i === all.findLastIndex((x) => x.kind === 'life')), small.page] : [], mini, side: small ? side : 'right' }
+}
 const samePage = (a: Selection | null, b: Selection | null) => (a && selectionKey(a)) === (b && selectionKey(b))
 /** What the panel of a step shows, if that says more than what is big: not while it edits just that, or says what is known about the photo. */
 export function beside(s: Pick<Step, 'panel' | 'page' | 'photo'>): Selection | null {
   const top = s.panel[s.panel.length - 1]
   return !top || top.kind === 'none' || top.kind === 'photo' || (!s.photo && samePage(top, s.page)) ? null : top
 }
+/** The view that stands small next to what is big, if nothing else is open there. */
+export const miniOf = (s: Pick<Step, 'view' | 'page' | 'mini'>): MainView | null => (s.mini && (s.page || s.mini !== s.view) ? s.mini : null)
 /** What is big at a step, and with what stands next to it all that is seen. */
 const bigKey = (s: Step) => JSON.stringify([s.view, s.page && selectionKey(s.page), s.photo ?? '', s.photoPage, s.calendar ? [s.calendar.mode, s.calendar.day, s.calendar.span] : null])
-export const stepKey = (s: Step) => bigKey(s) + ((b) => (b ? selectionKey(b) : ''))(beside(s))
+export const stepKey = (s: Step) => bigKey(s) + ((b) => (b ? selectionKey(b) : (miniOf(s) ?? '')))(beside(s))
 /** Nobody would notice going from one to the other. */
 const sameStep = (a: Step, b: Step) => stepKey(a) === stepKey(b) && (!(a.narrowed || b.narrowed) || narrowness(a) === narrowness(b))
 /** `past` without steps back that would change nothing. */
@@ -417,6 +464,11 @@ const move = (u: Persisted & Session, s: Step, dir: 1 | -1, withFilter: boolean)
   if (!over || bigKey({ ...here, photo: '' }) !== bigKey({ ...s, photo: '' })) return to
   const top = beside(s)
   return { ...to, editThing: top ? u.editThing : '', photoScroll: u.photoScroll, sheetSnap: top ? snapFor(u, top) : u.sheetSnap, dir }
+}
+/** Desktop: on to another arrangement of the two, unless that is what is seen already. */
+const onTo = (u: Persisted & Session, to: Step, filtered = false) => {
+  const here = stepOf(u), same = stepKey(to) === stepKey(here) && !filtered, next = { ...to, narrowed: filtered || (same && u.narrowed) }
+  return { ...at(next, 1, true, u.photoInfo), ...(same ? {} : { past: [...u.past, here].slice(-MAX_HISTORY), future: [] }) }
 }
 /** What stays in the panel under something new: the list of a life (its places stay on the map), what is known about a photo, and where one was. */
 const under = (panel: Selection[]) => panel.filter((s, i) => i === panel.length - 1 || (['life', 'photo'].includes(s.kind) && !panel.slice(i + 1).some((x) => x.kind === s.kind)))
@@ -447,6 +499,13 @@ export const useUi = create<UiState>()(
       set: (p) => set(p),
       go: (to) => {
         const u = get(), view = to.view ?? u.mainView
+        if (wide() && to.page === undefined && !to.panel) {
+          const p = panesOf(u), asked = from && p[from], seen = [p.big, p.small].some((x) => x && 'view' in x && x.view === view)
+          // the views share one search: next to another view it would be narrowed down by what was only meant for this one
+          const now = asked && !u.openPhoto && (seen || !to.filter || 'page' in asked) ? openView(p, view, from, rules) : chooseView(p, view, opensBeside(view))
+          const next: Step = { ...stepOf(u), photo: undefined, photoList: null, ...arranged(now, u), photoPage: to.photoPage ?? u.photoPage, photoScroll: to.photoPage ? 0 : u.photoScroll, calendar: to.calendar ?? u.calendar, filter: to.filter ?? u.filter, narrowed: !!to.filter }
+          return set(onTo(u, next, !!to.filter))
+        }
         const panel = u.history.filter((s) => s.kind !== 'photo'), top = panel[panel.length - 1]
         const next: Step = { view, page: to.page ?? null, panel: to.panel ?? [], photoPage: to.photoPage ?? u.photoPage, photoScroll: to.photoPage ? 0 : u.photoScroll, calendar: to.calendar ?? u.calendar, filter: to.filter ?? u.filter, trash: u.view === 'trash', narrowed: !!to.filter }
         if (to.page === undefined && !to.panel) {
@@ -500,12 +559,23 @@ export const useUi = create<UiState>()(
       },
       open: (s, where) => {
         const u = get()
+        if (wide() && !u.openPhoto && where !== 'panel' && s.kind !== 'none') {
+          return set(onTo(u, { ...stepOf(u), ...arranged(openPage(panesOf(u), s, from, rules, where === 'page'), u) }))
+        }
         // a page that is big over the address book goes on in itself
         const beside = opensBeside(u.mainView) && !(u.mainView === 'contacts' && u.page)
         const big = isPage(s) && (where === 'page' || (!where && !beside && !u.openPhoto))
         if (!big) return u.navigate(s)
         if (u.page && samePage(u.page, s) && !u.openPhoto) return (u.navigate({ kind: 'none' }), set({ page: s }))
         u.go({ view: beside ? (s.kind === 'event' ? 'events' : 'contacts') : u.mainView, page: s })
+      },
+      swap: () => {
+        const u = get(), p = panesOf(u)
+        if (p.small) set(onTo(u, { ...stepOf(u), ...arranged(swapped(p), u) }))
+      },
+      closeSmall: () => {
+        const u = get()
+        set(onTo(u, { ...stepOf(u), panel: [], mini: null, side: 'right' }))
       },
       prune: (ok) => {
         const u = get()
@@ -527,7 +597,8 @@ export const useUi = create<UiState>()(
           return set({ dir: -1, ...turn(u, u.history.slice(0, photo + 1)), editThing: '' })
         }
         if (cur && selectionKey(cur) === selectionKey(s)) return set({ history: [...u.history.slice(0, -1), s] })
-        set({ dir: 1, ...turn(u, [...under(u.history), s]), sheetSnap: snapFor(u, s) })
+        // with nothing small there yet it comes in at the right
+        set({ dir: 1, ...turn(u, [...under(u.history), s]), sheetSnap: snapFor(u, s), ...(panesOf(u).small ? {} : { side: 'right' as const }) })
       },
       replace: (s) => {
         const u = get(), history = s.kind === 'none' ? [] : [...u.history.slice(0, -1), s]
@@ -538,11 +609,13 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, past, future, narrowed, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, gridAs, gridBy, gridSort, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, mini, side, past, future, narrowed, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, docsBy, docStacks, gridAcross, gridAs, gridBy, gridSort, pilesFlat, photoPage, albumSort, recipeSort, recipeAcross, connectionSort, relevantSort, photoScroll, docsHidden, partsHidden, partsFolded, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, recipeScroll, noteScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
         page,
+        mini,
+        side,
         past: past.map(lean),
         future: future.map(lean),
         narrowed,

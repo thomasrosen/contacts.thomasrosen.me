@@ -1,7 +1,7 @@
 ---
 about: Quali viste ci sono, cosa mostrano Rubrica e Grafo e dove si apre ogni cosa.
 words: vista, griglia, riquadri, icone, elenco, rubrica, grafo, menu, anteprima, tipi, nascondere, comprimere, opzioni di visualizzazione, ordinare, raggruppare, dimensione, ripristinare
-see: search, documents, stacks, graph, select, back
+see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Viste
 
@@ -12,7 +12,7 @@ In alto stanno le viste più importanti, nel menu accanto tutte. Le prime due mo
 | Rubrica | tutto insieme come elenco o riquadri, oppure raggruppato per tipo, data o categoria | un’anteprima a destra |
 | Grafo | chi è collegato con chi | un’anteprima a destra |
 
-Le due frecce in alto nell’anteprima la ingrandiscono. Sul telefono tutto si apre come [pagina](help:phone-pages) sopra la vista.
+Sul telefono tutto si apre come [pagina](help:phone-pages) sopra la vista.
 
 ## Buono a sapersi
 

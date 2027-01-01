@@ -11,6 +11,7 @@ import { StepsButton } from './photo/Steps'
 import { AddItems } from './AddItems'
 import { EditPageButton, StepsPlace, STEPS_WIDTH } from './SheetNav'
 import { MenuHelp } from './Help'
+import { panesOf, useUi } from '@/state/ui'
 
 /**
  * In the order of the menu; neighbours of the same `part` stand together, under `group` if they have a name.
@@ -179,7 +180,7 @@ const PAGE_ROOM = 1180, STATS_ROOM = 1500
  * own buttons too: those begin at --row-l, and what has none leaves --row-h free if it would lie under it.
  */
 export function TopBar({ page }: { /** what is open over the view */ page: Selection | null }) {
-  const { mainView } = useApp()
+  const { mainView } = useApp(), photos = useUi((u) => [panesOf(u).big, panesOf(u).small].some((x) => x && 'view' in x && x.view === 'photos'))
   const bar = useRef<HTMLDivElement>(null), right = useRef<HTMLDivElement>(null), row = useRef<HTMLDivElement>(null)
   const [room, setRoom] = useState(0)
   const needs = mainView === 'stats' && !page ? STATS_ROOM : PAGE_ROOM
@@ -203,7 +204,8 @@ export function TopBar({ page }: { /** what is open over the view */ page: Selec
   return (
     <div
       ref={bar}
-      className="pointer-events-none absolute top-(--edge-t) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] @container/bar z-15 transition-[right] duration-200"
+      className="pointer-events-none absolute top-(--edge-t) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--edge-l))] @container/bar z-15 transition-[left,right] duration-450 ease-[cubic-bezier(0.3,0.75,0.1,1)] in-data-[panes=moving]:z-25"
+      data-top-bar
       onPointerDown={(e) => e.stopPropagation()}
     >
       {/* the views stand in the middle as long as there is room for it; where back leads is only said in what they leave free */}
@@ -217,7 +219,7 @@ export function TopBar({ page }: { /** what is open over the view */ page: Selec
       <div className="absolute inset-x-0 top-15 flex items-start justify-between gap-2">
         <div ref={row} className="flex gap-2 [&>*]:pointer-events-auto">
           {/* the photos have it in their own row */}
-          {(mainView !== 'photos' || page) && <StepsButton />}
+          {!photos && <StepsButton />}
         </div>
         <EditPageButton page={page} className="pointer-events-auto h-12 text-base" />
       </div>

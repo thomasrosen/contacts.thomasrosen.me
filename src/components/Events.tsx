@@ -107,7 +107,7 @@ const PEEK = 96
  * of the calendar.
  */
 export function Events({ views }: { views: ReactNode }) {
-  const { doc, selection, compact, filter } = useApp()
+  const { doc, filter } = useApp()
   const version = useDocVersion(doc, { throttleMs: 300 })
   const { query } = filter
   const hidden = useUi((u) => u.eventsHidden), day = useUi((u) => u.calendar.day)
@@ -162,7 +162,6 @@ export function Events({ views }: { views: ReactNode }) {
     [...getRoots(doc).things].filter(([, t]) => withEvents && kindOf(t) === KIND.event && t.get('deletedAt')).map(([id, t]) => eventOf(id, t)),
     query,
   ).sort(newestFirst)
-  const editing = selection.kind !== 'none'
 
   // ---------------------------------------------------------------- how much of it is there
   const scroller = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null), today = useRef<HTMLDivElement>(null), spacer = useRef<HTMLDivElement>(null), content = useRef<HTMLDivElement>(null)
@@ -290,7 +289,7 @@ export function Events({ views }: { views: ReactNode }) {
         <div ref={spacer} aria-hidden />
         <div
           ref={content}
-          className={cn('mx-auto max-w-2xl pr-(--edge-r) pl-(--edge-l) transition-[padding] duration-200', editing && !compact && 'max-w-[calc(42rem+27.5rem)] pr-[27.5rem]')}
+          className="mx-auto max-w-[calc(42rem+var(--pane-r))] pr-[calc(var(--pane-r)+var(--edge-r))] pl-(--edge-l) transition-[padding] duration-200"
           style={{ paddingTop: 'calc(var(--toolbar-top) + 4.25rem)', paddingBottom: 'calc(var(--edge-b) + 5rem)' }}
         >
           {!any && !withEvents && (

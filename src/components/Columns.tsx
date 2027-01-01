@@ -28,7 +28,7 @@ export function Hero({ picture, children, below, around, face = 96 }: { picture:
   return (
     <div ref={ref} className={cn('relative flex flex-col items-center px-4 pt-2 pb-4 text-center', wide && 'pb-6 @2xl/page:px-6')} style={above ? { paddingTop: TOP + above } : undefined}>
       {layer}
-      <div className="relative flex shrink-0 flex-col items-center gap-1">{picture}</div>
+      <div data-hero className="relative flex shrink-0 flex-col items-center gap-1">{picture}</div>
       <div className="relative flex w-full max-w-md min-w-0 flex-col items-center gap-1" style={beside ? { minHeight: beside } : undefined}>{children}</div>
       {below}
     </div>

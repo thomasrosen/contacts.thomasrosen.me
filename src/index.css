@@ -144,6 +144,18 @@
   }
 }
 
+/* as lengths, so that scripts can read them in px (lib/paneRoom.ts) */
+@property --pane-l {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --pane-r {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 :root {
   color-scheme: light dark;
   /* lines of the family tree: opaque, so overlapping ones don't get darker */
@@ -593,6 +605,9 @@ button:not(:disabled), [role='button'], summary, label[for], select { cursor: po
 .glass-fades .glass-float { transition: color 0.2s; }
 .glass-gone .glass-float { color: transparent; }
 .glass-gone .glass-float > * { opacity: 0; }
+/* A still picture of a part of the window while it moves (Panes.tsx): nothing in it begins anew, and glass is only its colour, because nothing shines through something that fades. */
+[data-copy], [data-copy] * { animation: none !important; transition: none !important; }
+[data-copy] .glass-blur:not([data-tinted]) { opacity: 1; background: rgb(90 90 90 / 0.8); -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* menus and small windows; never opacity on the box itself: nothing would shine through its glass while it opens */
 /* it sees less far around itself, or it would reach out of the screen and make the page scroll */
 .glass-menu { --glass-round: 1.25rem; --glass-reach: 8px; animation: none !important; }

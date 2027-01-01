@@ -16,8 +16,10 @@ import { orgFocus, treeFocus } from '@/components/treeFocus'
 import { FactsView } from '@/components/facts/FactPages'
 import { TasksView } from '@/components/tasks/TasksView'
 import { TopicsView } from '@/components/facts/Topics'
+import { CARD_ROOM, Frame, PaneStage, type Role } from '@/components/Panes'
+import { MiniHeader } from '@/components/MiniHeader'
 import { PageView, SelectionBody, SelectionDrop, useSelectionScroll } from '@/components/PageView'
-import { AppHeader, TopBar } from '@/components/MainViewSwitch'
+import { AppHeader, MAIN_VIEWS, TopBar } from '@/components/MainViewSwitch'
 import { SearchPage } from '@/components/SearchPage'
 import { Documents, Notes } from '@/components/doc/Documents'
 import { Recipes } from '@/components/doc/Recipes'
@@ -87,7 +89,7 @@ import { AiOffer } from '@/components/Ai'
 import { aiAgain } from '@/model/ai'
 import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
-import { currentSelection, selectionKey, useSelection, useUi, SHEET_HALF, type SheetSnap } from '@/state/ui'
+import { currentSelection, panesOf, selectionKey, useSelection, useUi, SHEET_HALF, type SheetSnap } from '@/state/ui'
 import { closeSheet, SheetHeader, StepsBar } from '@/components/SheetNav'
 import { TopLayer } from '@/lib/topLayer'
 import { SearchFade, TopFade, viewGround } from '@/components/TopFade'
@@ -441,6 +443,48 @@ let lastPointer = ''
 if (typeof window !== 'undefined') window.addEventListener('pointerdown', (e) => (lastPointer = e.pointerType), true)
 
 const NONE: Selection = { kind: 'none' }
+/** What a view on the small card has around it: its header above, nothing over it at the sides. */
+const MINI = { '--toolbar-top': '4.25rem', '--pane-l': '0px', '--pane-r': '0px', '--row-l': '0.75rem', '--row-h': '0px', '--edge-l': '0.75rem', '--edge-r': '0.75rem', '--ctl': '2.75rem' }
+/** The map has none of its own. */
+const ground = (colour: string) => (colour === 'transparent' ? '#03050c' : colour)
+
+/** One of the views, big or on the small card. */
+function ViewBody({ view, presence }: { view: MainView; presence: PresenceState[] }) {
+  switch (view) {
+    case 'contacts':
+      return <Documents presence={presence} />
+    case 'map':
+      return (
+        <Suspense fallback={<MapLoading />}>
+          <WorldMap />
+        </Suspense>
+      )
+    case 'photos':
+      return <Photos />
+    case 'notes':
+      return <Notes />
+    case 'recipes':
+      return <Recipes />
+    case 'stats':
+      return <Dashboard />
+    case 'facts':
+      return <FactsView />
+    case 'topics':
+      return <TopicsView />
+    case 'tasks':
+      return <TasksView />
+    case 'search':
+      return <SearchPage />
+    case 'events':
+      return (
+        <Suspense>
+          <Calendar />
+        </Suspense>
+      )
+    default:
+      return <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">{view === 'tree' ? <FamilyTree /> : view === 'orgs' ? <OrgChart /> : <Graph presence={presence} />}</div>
+  }
+}
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
 
 function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (since: string) => void; onSignedOut: () => void }) {
@@ -615,7 +659,9 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
       // not while a menu, dialog or list of suggestions is open (Escape closes that first)
       if (e.key !== 'Escape' || e.defaultPrevented || (e.target as HTMLElement)?.closest?.('[role=dialog],[role=menu],[role=combobox][aria-expanded=true]')) return
       // first the open panel, then the chosen people
-      if (useUi.getState().history.length) navigate({ kind: 'none' })
+      const u = useUi.getState()
+      if (u.history.length) navigate({ kind: 'none' })
+      else if (u.mini && !u.openPhoto && panesOf(u).small) u.closeSmall()
       else setPicked([])
     }
     window.addEventListener('keydown', onKey)
@@ -692,6 +738,16 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
       if (lastPointer === 'mouse' && useUi.getState().picked.length) setPicked([])
     },
   }), [doc, provider, status, user, selection, history, sheetSnap, view, filter, compact, mainView, picked])
+  const shown = page, editing = selection.kind !== 'none'
+  // desktop: a view on the small card (a photo lies over it)
+  const pageDir = useUi((u) => u.pageDir), openPhoto = useUi((u) => u.openPhoto), mini = useUi((u) => u.mini), sideKept = useUi((u) => u.side)
+  const small = !compact && !editing && !openPhoto && mini && (page || mini !== mainView) ? mini : null
+  const side = openPhoto ? 'right' : sideKept, cardAt = !compact && (small || editing) ? side : null
+  const views = MAIN_VIEWS.map((v) => v.key).filter((v) => v === mainView || v === small)
+  const layout = [shown ? selectionKey(shown) : mainView, cardAt, small ?? (editing ? selectionKey(selection) : '')].join(' > ')
+  // what is open next to it is what is chosen in a view on the card; nothing lies over that one
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const smallCtx = useMemo<AppCtx>(() => ({ ...ctx, selection: page ?? NONE, mainView: mini ?? mainView, small: true }), [ctx, page, mini])
 
   // the chosen person may have been merged into another one (follow it) or deleted (choose again)
   const synced = provider.synced || status.lastSyncAt > 0
@@ -722,8 +778,12 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
 
   // old-format data only (the server converts it; things appear with the first sync)
   const oldFormat = localReady && getRoots(doc).things.size === 0 && doc.getMap('persons').size > 0
-  const editing = selection.kind !== 'none'
 
+  const card = (
+    <Frame key="card" name={`page|${selectionKey(selection)}${page && selectionKey(page) === selectionKey(selection) ? '|edit' : ''}`} role="small" side={side} className={cn(openPhoto && 'animate-in duration-200 fade-in-0 slide-in-from-right-4')}>
+      <EditorPanel />
+    </Frame>
+  )
   return (
     <Ctx.Provider value={ctx}>
       {!localReady ? (
@@ -743,10 +803,9 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
                 '--ground': viewGround(mainView, calendar),
                 // what a view has on top of its own: below the header
                 '--toolbar-top': compact ? 'calc(var(--safe-t) + 4.25rem)' : 'calc(var(--edge-t) + 3.75rem)',
-                // what floats above the left part, like the panel on the right: nothing does yet
-                '--pane-l': '0px',
-                // desktop: the panel floats above the right part; what is there moves left of it
-                '--pane-r': !compact && editing ? 'calc(26rem + 0.75rem)' : '0px',
+                // desktop: the small card floats above the left or the right part; what is there moves out of its way
+                '--pane-l': cardAt === 'left' ? CARD_ROOM : '0px',
+                '--pane-r': cardAt === 'right' ? CARD_ROOM : '0px',
                 // size of the round buttons floating above graph and map
                 '--ctl': compact ? '2.75rem' : '3rem',
               } as React.CSSProperties
@@ -759,65 +818,40 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
             )}
             {!compact && <TopBar page={page} />}
             {note && <p className="absolute top-(--toolbar-top) left-1/2 z-15 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs shadow-sm backdrop-blur">{note}</p>}
-            {/* what lies under a page stays as it is, for the way back */}
-            <div className={cn('absolute inset-0 isolate', page && 'invisible')} inert={!!page} data-picks={page ? undefined : 'view'}>
-              {mainView === 'contacts' ? (
-                <Documents presence={presence} />
-              ) : mainView === 'map' ? (
-                <Suspense fallback={<MapLoading />}>
-                  <WorldMap />
-                </Suspense>
-              ) : mainView === 'photos' ? (
-                <Photos />
-              ) : mainView === 'notes' ? (
-                <Notes />
-              ) : mainView === 'recipes' ? (
-                <Recipes />
-              ) : mainView === 'stats' ? (
-                <Dashboard />
-              ) : mainView === 'facts' ? (
-                <FactsView />
-              ) : mainView === 'topics' ? (
-                <TopicsView />
-              ) : mainView === 'tasks' ? (
-                <TasksView />
-              ) : mainView === 'search' ? (
-                <SearchPage />
-              ) : mainView === 'events' ? (
-                <Suspense>
-                  <Calendar />
-                </Suspense>
-              ) : mainView === 'tree' ? (
-                <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
-                  <FamilyTree />
-                </div>
-              ) : mainView === 'orgs' ? (
-                <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
-                  <OrgChart />
-                </div>
-              ) : (
-                <div className="absolute inset-0 bg-(--ground) pl-(--pane-l)">
-                  <Graph presence={presence} />
-                </div>
+            <PaneStage back={pageDir < 0} still={compact || !!openPhoto} layout={layout} style={{ '--card-l': cardAt === 'left' ? 26.75 : 0, '--card-r': cardAt === 'right' ? 26.75 : 0, '--card-ease': 'cubic-bezier(0.3, 0.75, 0.1, 1)', background: ground(page ? 'var(--muted)' : viewGround(mainView, calendar)) } as React.CSSProperties}>
+              {views.map((v) => {
+                const role: Role = v === small ? 'small' : shown || v !== mainView || small === v ? 'under' : 'big'
+                return (
+                  <Frame key={v} name={`view|${v}`} role={role} side={side} style={{ '--ground': viewGround(v, calendar), ...(role === 'small' ? MINI : undefined), ...(role !== 'big' && !compact ? { background: ground(viewGround(v, calendar)) } : undefined) } as React.CSSProperties}>
+                    {role === 'small' && <MiniHeader view={v} side={side} />}
+                    <div className="absolute inset-0 isolate" data-picks={role === 'big' ? 'view' : role === 'small' ? 'list' : undefined}>
+                      <Ctx.Provider value={role === 'small' ? smallCtx : ctx}>
+                        <ViewBody view={v} presence={presence} />
+                      </Ctx.Provider>
+                      {/* over what scrolls, under the buttons a view has itself (z-10) */}
+                      <TopFade className="z-9 h-(--toolbar-top)" />
+                      <SearchFade />
+                    </div>
+                  </Frame>
+                )
+              })}
+              {shown && (
+                <Frame key="page" name={`page|${selectionKey(shown)}`} role="big" side={side}>
+                  <PageView page={shown} />
+                </Frame>
               )}
-              {/* over what scrolls, under the buttons a view has itself (z-10) */}
-              <TopFade className="z-9 h-(--toolbar-top)" />
-              <SearchFade />
-            </div>
-            {page && <PageView page={page} />}
+              {/* desktop: a floating card above what is big, which keeps its size and position and makes room for it */}
+              {editing && !compact && !openPhoto && card}
+            </PaneStage>
+            {/* next to a photo it lies over that one, too */}
+            {editing && !compact && openPhoto && card}
             <PickedBar />
             <PersonMenus />
             <Picking />
             <AddDialogs />
             <PhotoViewer />
             <Timers />
-            <CountViews shown={page} />
-            {/* desktop: a floating card above a drawing, so the drawing keeps its size and position; a page makes room for it */}
-            {editing && !compact && (
-              <aside className="absolute top-3 right-3 bottom-3 z-20 w-[26rem] max-w-[calc(100%-1.5rem)] animate-in overflow-hidden rounded-2xl shadow-lg duration-200 fade-in-0 slide-in-from-right-4">
-                <EditorPanel />
-              </aside>
-            )}
+            <CountViews shown={shown} />
           </main>
           {compact && <EditorSheet />}
           <div className="app-corners" aria-hidden />

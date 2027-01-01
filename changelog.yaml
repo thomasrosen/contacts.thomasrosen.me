@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.30.0
+  summary:
+    de-DE: "Am Computer stehen jetzt zwei Ansichten nebeneinander, eine groß, eine klein. Mit einem Klick tauschen sie die Plätze."
+    en-GB: "On a computer, two views now stand side by side, one large, one small. One click swaps them."
+    cs-CZ: "Na počítači teď stojí dvě zobrazení vedle sebe, jedno velké, jedno malé. Jedním kliknutím si vymění místa."
+    es-ES: "En el ordenador hay ahora dos vistas una al lado de la otra, una grande y una pequeña. Un clic las intercambia."
+    fr-FR: "Sur ordinateur, deux vues sont maintenant côte à côte, une grande et une petite. Un clic les échange."
+    it-IT: "Sul computer ora ci sono due viste affiancate, una grande e una piccola. Un clic le scambia."
+  changes:
+    - area: general
+      text:
+        de-DE: "Die kleine Ansicht hat einen roten und einen grünen Punkt wie ein Fenster am Mac: Rot schließt sie, Grün macht sie groß."
+        en-GB: "The small view has a red and a green dot, like a window on the Mac: red closes it, green makes it large."
+        cs-CZ: "Malé zobrazení má červenou a zelenou tečku jako okno na Macu: červená ho zavře, zelená ho zvětší."
+        es-ES: "La vista pequeña tiene un punto rojo y otro verde, como una ventana en el Mac: el rojo la cierra, el verde la hace grande."
+        fr-FR: "La petite vue a un point rouge et un point vert, comme une fenêtre sur Mac : le rouge la ferme, le vert l’agrandit."
+        it-IT: "La vista piccola ha un punto rosso e uno verde, come una finestra sul Mac: il rosso la chiude, il verde la ingrandisce."
+    - area: general
+      text:
+        de-DE: "Listen, Fotos, Kalender und andere Ansichten können auch klein sein. Karte, Graph, Stammbaum und Organigramm gibt es nur groß."
+        en-GB: "Lists, photos, the calendar and other views can be small, too. Map, graph, family tree and org chart only exist large."
+        cs-CZ: "Malé mohou být i seznamy, fotky, kalendář a další zobrazení. Mapa, graf, rodokmen a organigram existují jen velké."
+        es-ES: "Las listas, las fotos, el calendario y otras vistas también pueden ser pequeñas. El mapa, el grafo, el árbol genealógico y el organigrama solo existen en grande."
+        fr-FR: "Les listes, les photos, le calendrier et d’autres vues peuvent aussi être petits. La carte, le graphe, l’arbre généalogique et l’organigramme n’existent qu’en grand."
+        it-IT: "Anche elenchi, foto, calendario e altre viste possono essere piccoli. Mappa, grafo, albero genealogico e organigramma esistono solo in grande."
+    - area: general
+      text:
+        de-DE: "Öffnest du die Karte von einer Person aus, bleibt die Person klein daneben stehen."
+        en-GB: "When you open the map from a person, the person stays small next to it."
+        cs-CZ: "Když otevřeš mapu od osoby, osoba zůstane malá vedle."
+        es-ES: "Si abres el mapa desde una persona, la persona queda en pequeño al lado."
+        fr-FR: "Si tu ouvres la carte depuis une personne, la personne reste en petit à côté."
+        it-IT: "Se apri la mappa da una persona, la persona resta in piccolo accanto."
+
 - version: 2.29.0
   summary:
     de-DE: "Adressbuch und Raster sind jetzt eine Ansicht: alles als Liste oder Kacheln, am Computer über den ganzen Bildschirm."
