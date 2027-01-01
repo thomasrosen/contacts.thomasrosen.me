@@ -14,9 +14,9 @@ import { KIND, type YThing } from './schema'
 export const EVENT_TYPES = [
   { value: '', label: tr('common.event') },
   { value: 'holiday', label: tr('common.holiday') },
-  { value: 'trip', label: tr('eventType.trip') },
 ] as const
 export type EventType = (typeof EVENT_TYPES)[number]['value']
+/** Older events may still say 'trip', a type there once was: they are just events. */
 export const eventType = (t: YThing | undefined): EventType => EVENT_TYPES.find((o) => o.value === val(t, 'eventType'))?.value ?? ''
 
 const YEARLY = 'FREQ=YEARLY'

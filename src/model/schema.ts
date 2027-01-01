@@ -39,7 +39,7 @@ import { BOOK, inArea, OBJECTS } from './areas/scope'
  * Events (a party, a concert) are things of kind 'event' with props title, date (as above,
  * a full one may carry a time: "2026-12-22T21:00"), adr (the place, like a person's address), note, and
  * one prop per person or organisation: `host` (who organises it), `guest` (who was there); `partOf`: the
- * event it is a part of; `eventType`: '' (just an event), 'holiday' or 'trip'; see events.ts.
+ * event it is a part of; `eventType`: '' (just an event) or 'holiday'; see events.ts.
  *
  * Holidays are calculated (holidays.ts). What was changed about one is a thing of kind 'holiday' with only
  * the difference, for all years: title, shift (days), note, hidden; see ownHolidays.ts.

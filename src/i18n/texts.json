@@ -11421,14 +11421,6 @@
       "fr-FR": "Chaque année",
       "it-IT": "Ogni anno"
     },
-    "eventType.trip": {
-      "de-DE": "Reise",
-      "en-GB": "Trip",
-      "cs-CZ": "Cesta",
-      "es-ES": "Viaje",
-      "fr-FR": "Voyage",
-      "it-IT": "Viaggio"
-    },
     "eventType.type": {
       "de-DE": "Typ",
       "en-GB": "Type",

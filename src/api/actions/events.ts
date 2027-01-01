@@ -21,7 +21,7 @@ const eventFields = {
   startApprox: maybe(approx('For the start.')),
   end: maybe(moment('When it ends.')),
   endApprox: maybe(approx('For the end.')),
-  type: maybe(oneOf(['event', 'trip', 'holiday'], 'event, trip, or holiday (a day of its own such as a personal holiday).')),
+  type: maybe(oneOf(['event', 'holiday'], 'event, or holiday (a day of its own such as a personal holiday).')),
   yearly: maybe(yes('Comes every year on that date.')),
   hosts: maybe(list(id('Id of a person or organisation.'), 'Who hosts it.')),
   guests: maybe(list(id('Id of a person or organisation.'), 'Who was or will be there.')),

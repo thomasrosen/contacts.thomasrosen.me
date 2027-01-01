@@ -28,6 +28,50 @@
         fr-FR: "Un appui long ou un clic droit sur une adresse ou un lieu ouvre le menu, aussi sur la carte et dans les listes."
         it-IT: "Una pressione lunga o un clic destro su un indirizzo o un luogo apre il menu, anche sulla mappa e negli elenchi."
 
+- version: 2.50.2
+  summary:
+    de-DE: "Subtermine stehen auf der Seite eines Termins jetzt an dem Tag, zu dem sie gehören."
+    en-GB: "Sub-events now stand on the day they belong to on an event’s page."
+    cs-CZ: "Dílčí události jsou na stránce události teď u dne, ke kterému patří."
+    es-ES: "Los subeventos están ahora en la página del evento en el día al que pertenecen."
+    fr-FR: "Sur la page d’un événement, les sous-événements figurent maintenant au jour auquel ils appartiennent."
+    it-IT: "Nella pagina di un evento i sottoeventi stanno ora nel giorno a cui appartengono."
+  changes:
+    - area: events
+      text:
+        de-DE: "Geht ein Termin über mehrere Tage, steht über den Subterminen immer der Tag, auch wenn erst an einem etwas geplant ist."
+        en-GB: "If an event goes on for several days, the day always stands above its sub-events, even if only one has something planned so far."
+        cs-CZ: "Když událost trvá více dní, je nad dílčími událostmi vždy den, i když je zatím něco naplánováno jen na jeden."
+        es-ES: "Si un evento dura varios días, el día siempre está encima de los subeventos, aunque solo haya algo previsto en uno."
+        fr-FR: "Si un événement dure plusieurs jours, le jour figure toujours au-dessus des sous-événements, même si un seul est prévu pour l’instant."
+        it-IT: "Se un evento dura più giorni, sopra i sottoeventi c’è sempre il giorno, anche se finora è previsto qualcosa solo in uno."
+    - area: events
+      text:
+        de-DE: "Der Punkt vor Subterminen ohne Uhrzeit sitzt nicht mehr zu weit links."
+        en-GB: "The dot before sub-events without a time is no longer too far to the left."
+        cs-CZ: "Tečka před dílčími událostmi bez času už není příliš vlevo."
+        es-ES: "El punto delante de los subeventos sin hora ya no está demasiado a la izquierda."
+        fr-FR: "Le point devant les sous-événements sans heure n’est plus trop à gauche."
+        it-IT: "Il punto davanti ai sottoeventi senza orario non è più troppo a sinistra."
+
+- version: 2.50.1
+  summary:
+    de-DE: "Den Typ „Reise“ gibt es bei Terminen nicht mehr. Reisen sind jetzt ganz normale Termine."
+    en-GB: "Events no longer have the type “Trip”. Trips are now just normal events."
+    cs-CZ: "Typ „Cesta“ už u událostí není. Cesty jsou teď úplně běžné události."
+    es-ES: "Los eventos ya no tienen el tipo “Viaje”. Los viajes son ahora eventos normales."
+    fr-FR: "Le type « Voyage » n’existe plus pour les événements. Les voyages sont maintenant des événements normaux."
+    it-IT: "Il tipo “Viaggio” non esiste più per gli eventi. I viaggi ora sono eventi normali."
+  changes:
+    - area: events
+      text:
+        de-DE: "Termine, die bisher „Reise“ waren, behalten alles und sind im Kalender blau statt orange."
+        en-GB: "Events that were a “Trip” keep everything and are blue instead of orange in the calendar."
+        cs-CZ: "Události, které byly „Cesta“, si vše ponechají a v kalendáři jsou modré místo oranžových."
+        es-ES: "Los eventos que eran “Viaje” lo conservan todo y en el calendario son azules en vez de naranjas."
+        fr-FR: "Les événements qui étaient un « Voyage » gardent tout et sont bleus au lieu d’orange dans le calendrier."
+        it-IT: "Gli eventi che erano un “Viaggio” mantengono tutto e nel calendario sono blu invece che arancioni."
+
 - version: 2.50.0
   summary:
     de-DE: "Die Seite eines Termins zeigt seine Subtermine jetzt als Programm. Läuft an mehreren Orten gleichzeitig etwas, sind sie in dieser Zeit nach Orten getrennt."
