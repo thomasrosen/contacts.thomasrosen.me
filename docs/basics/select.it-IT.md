@@ -14,11 +14,11 @@ Si può selezionare quasi tutto: persone, organizzazioni, luoghi, eventi, fatti,
 | trascinare sullo sfondo o su un oggetto | un rettangolo seleziona tutto ciò che contiene |
 | Comando o Ctrl e clic | questo si aggiunge o si toglie |
 | Comando o Ctrl e A | tutto nella vista sotto il puntatore, anche ciò che si vede solo scorrendo |
-| Opzione (Alt) e clic, o clic destro | il menu, con “Seleziona” e “Aree” |
-| clic sul numero blu in basso | lo stesso menu per tutta la selezione |
+| Opzione (Alt) e clic, o clic destro | il menu, con “Apri”, “Seleziona” e “Aree” |
+| clic sul numero blu in basso | lo stesso menu per tutta la selezione, con “Apri” se è una cosa sola |
 | Esc, un semplice clic o il pulsante rosso accanto al numero | annulla la selezione |
 
-Sul telefono: tieni premuto, poi “Seleziona”.
+Sul telefono: un tocco apre, tenere premuto mostra il menu con “Seleziona”.
 
 Sulla mappa Comando o Ctrl e clic su un gruppo seleziona tutto ciò che contiene. Se è selezionata una sola persona, solo la sua immagine ha il bordo blu. Se non è tra le tre visibili, il gruppo non ha bordo.
 

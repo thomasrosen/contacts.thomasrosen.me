@@ -99,6 +99,53 @@ test('Orte wachsen auch, obwohl die Karte sie selbst zeichnet, und haben ihr Sym
   await expect(lifted).toHaveCount(0)
 })
 
+test('Ein Ort öffnet sich mit einem Tipp, aus dem Menü und aus dem der Auswahl, solange nur er gewählt ist', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'kein Finger')
+  const at = somewhere(), d = await device()
+  const place = createPlace(d.doc, 'test', { name: 'Uferwiese', geo: at })
+  await d.close()
+  const { ids } = await people([{ name: 'Anna', spot: metres(at, 0, 30_000) }])
+  const ui = { history: [], mapCamera: { center: at, zoom: 15, bearing: 0, pitch: 0 } }
+  await openApp(page, ids[0], { view: 'map', ui })
+  const middle = await page.locator('.maplibregl-canvas').evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+  })
+  const cdp = await page.context().newCDPSession(page)
+  const press = async (ms: number) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [middle] })
+    await page.waitForTimeout(ms)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  }
+  const opened = () => page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state.history.at(-1)?.id)
+  const item = (name: string) => page.getByRole('menuitem', { name, exact: true })
+
+  // an iPhone sends no click here: it has to work without one
+  await page.evaluate(() => addEventListener('click', (e) => (e.target as Element).closest('.world-map') && e.stopImmediatePropagation(), true))
+  await expect(async () => {
+    await press(60)
+    expect(await opened()).toBe(place)
+  }).toPass()
+
+  await reopenApp(page, ui)
+  await expect(async () => {
+    await press(700)
+    await expect(item('Öffnen')).toBeVisible({ timeout: 500 })
+  }).toPass()
+  await item('Öffnen').click()
+  await expect.poll(opened).toBe(place)
+
+  await reopenApp(page, { ...ui, picked: [place] })
+  await page.getByRole('button', { name: '1 ausgewählt' }).click()
+  await item('Öffnen').click()
+  await expect.poll(opened).toBe(place)
+
+  await reopenApp(page, { ...ui, picked: [place, ids[0]] })
+  await page.getByRole('button', { name: '2 ausgewählt' }).click()
+  await expect(item('Bereiche')).toBeVisible()
+  await expect(item('Öffnen')).toHaveCount(0)
+})
+
 test('Ein Klick macht aus einem Ort eine Nadel, und ihre Spitze bleibt auch gedreht und gekippt auf der Stelle', async ({ page, isMobile }) => {
   const at = somewhere(), d = await device()
   createPlace(d.doc, 'test', { name: 'Uferwiese', geo: at })

@@ -14,11 +14,11 @@ Almost everything can be selected: people, organisations, places, events, facts,
 | drag on the background or on an object | a rectangle selects everything in it |
 | Command or Ctrl and click | this one is added or taken out |
 | Command or Ctrl and A | everything in the view under the pointer, also what only shows when you scroll |
-| Option (Alt) and click, or a right click | the menu, with “Select” and “Areas” |
-| click on the blue count at the bottom | the same menu for everything selected |
+| Option (Alt) and click, or a right click | the menu, with “Open”, “Select” and “Areas” |
+| click on the blue count at the bottom | the same menu for everything selected, with “Open” if it is only one |
 | Escape, a plain click or the red button next to the count | clears the selection |
 
-On a phone: press and hold, then “Select”.
+On a phone: a tap opens, press and hold shows the menu with “Select”.
 
 On the map, Command or Ctrl and a click on a group selects everything in it. If only one of them is selected, only that picture has a blue edge. If it is not among the three you see, the group has none.
 
