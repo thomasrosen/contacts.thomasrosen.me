@@ -469,7 +469,8 @@ const timeOf = (n: Node) => {
   const w = whenOf(n), t = w && Date.parse((w.a || w.b).startsWith('--') ? '' : from(w.a || w.b))
   return t || (n.fact?.at ?? Number.NEGATIVE_INFINITY)
 }
-const nameOf = (n: Node) => n.names[0] ?? n.text
+/** What it is sorted by; the name of a file is none. */
+const nameOf = (n: Node) => (n.media ? (n.media.props.title ?? '') : (n.names[0] ?? n.text))
 const stamp = (n: Node, key: 'createdAt' | 'updatedAt') => (n.media ? n.media[key] : ((n.t?.get(key) as number) ?? 0))
 /** The best first; what fits equally well by its name, or the newest first. */
 export function sorted(ix: SearchIndex, hits: Hit[], sort?: string, relevant?: (id: string) => number): Hit[] {

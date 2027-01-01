@@ -3,7 +3,7 @@ import type * as Y from 'yjs'
 import { useApp } from '@/context'
 import { tr } from '@/i18n'
 import { lettersOf, marksOf, type Mark } from '@/lib/letterIndex'
-import { docTitle } from '@/model/documents'
+import { givenTitle } from '@/model/documents'
 import { metresText } from '@/model/area'
 import { startsAt } from '@/model/events'
 import { PARTS, type Part } from '@/model/everything'
@@ -68,6 +68,7 @@ function timeOf(x: Tile): number | undefined {
 }
 /** The month it stands under; '' without a date. */
 const monthOf = (x: Tile) => (x.part === 'event' ? monthOfEvent(x.event) : isFile(x) ? monthOfFile((x.m ?? mediaOf(x.id) ?? { at: 0 }) as Media | { at: number }) : monthAt(timeOf(x)))
+/** What it is sorted by; the name of a file is none. */
 function nameOf(x: Entry): string {
   if (x.part === 'person' || x.part === 'org') return x.name
   if (x.part === 'place') return placeTitle(x.place)
@@ -76,7 +77,7 @@ function nameOf(x: Entry): string {
   if (x.part === 'task') return x.task.title
   if (x.part === 'fact') return x.fact.text
   const m = mediaOf(x.id)
-  return m ? docTitle(m) : ''
+  return m ? givenTitle(m) : ''
 }
 /** The kinds of files, in the order they stand in. */
 const KIND_LABELS: Record<DocKind, string> = { image: tr('common.photos'), video: tr('documents.videos'), pdf: 'PDFs', table: tr('documents.tables'), text: tr('documents.texts'), audio: tr('common.audio'), file: tr('documents.others') }
@@ -180,10 +181,10 @@ export function useGridParts({ whole, pile, look, stacked: asked, trash, list, p
   // as in the list: what one opens here moves up only the next time
   const me = resolveWho(doc, user), counted = useUsageLoaded()
   const shown = useMemo((): GridPart[] => {
-    const rows = new Map(more?.rows.map(([id, name, created, updated]) => [id, { name: name.replace(/\.[a-z0-9]{1,5}$/i, '') || name, created, updated }]))
+    const rows = new Map(more?.rows.map(([id, title, created, updated]) => [id, { title, created, updated }]))
     const fileKeys = (m: Shown) => ('mime' in m ? { created: (m as Media).createdAt, updated: (m as Media).updatedAt } : rows.get(m.id))
     const kindAt = (x: Tile) => PARTS.indexOf(x.part) + (x.m ? KINDS.findIndex((k) => k.kind === fileKind(x.m!)) / 10 : 0)
-    const now = Date.now(), away = awayIn(where)
+    const now = Date.now(), fromNow = (x: Tile) => ((at) => (at === undefined ? undefined : Math.abs(at - now)))(timeOf(x)), away = awayIn(where)
     // facts among themselves are in the order of the page they were asked for from
     const page = filter.tokens.length === 1 && filter.tokens[0].k === 'thing' ? filter.tokens[0].id : ''
     const nowAll = order?.by === 'relevant' ? matters(doc, me) : undefined, ofFact = nowAll && !kinds.length && shows.join() === 'fact' ? factScore(doc, me, page) : undefined
@@ -191,14 +192,15 @@ export function useGridParts({ whole, pile, look, stacked: asked, trash, list, p
     /** Only what is asked for: a name can take a moment to find. */
     const keys = (x: Tile): Keys => {
       if (order?.by === 'relevant') {
-        const at = timeOf(x)
         // a stack is as relevant as the best on it
-        return { relevant: (x.heap?.list ?? [x]).reduce((n, e) => Math.max(n, much(e)), 0), away: at === undefined ? undefined : Math.abs(at - now) }
+        return { relevant: (x.heap?.list ?? [x]).reduce((n, e) => Math.max(n, much(e)), 0), away: fromNow(x) }
       }
       if (order?.by === 'date') return { at: timeOf(x) }
       if (order?.by === 'distance') return { distance: away(x) }
       if (order?.by === 'kind') return { kind: kindAt(x.heap?.list[0] ?? x) }
-      const name = order?.by === 'name' || order?.by === 'familyName' ? (x.heap ? names.get(x.heap.pile.id)?.title : x.m && !('mime' in x.m) ? rows.get(x.id)?.name : nameOf(x)) : ''
+      const name = order?.by === 'name' || order?.by === 'familyName' ? (x.heap ? names.get(x.heap.pile.id)?.title : x.m && !('mime' in x.m) ? rows.get(x.id)?.title : nameOf(x)) : ''
+      // files without a title are among themselves by when they were
+      if (byName && !name?.trim()) return { name: '', familyName: '', away: fromNow(x) }
       if (order?.by === 'name') return { name }
       if (order?.by === 'familyName') return { familyName: x.part === 'person' && !x.heap && val(x.t, 'familyName') ? `${val(x.t, 'familyName')} ${name}` : name }
       const newest = (of: 'created' | 'updated') => (x.heap?.list ?? [x]).reduce((n, e) => {
@@ -210,7 +212,10 @@ export function useGridParts({ whole, pile, look, stacked: asked, trash, list, p
     /** The labels between them; none where the heading says it already, or where their order is none of letters, months or kinds. */
     const marked = (key: string, tiles: Tile[]): Mark[] | undefined => {
       if (!order || order.by === 'relevant') return undefined
-      if (byName) return lettersOf(tiles.map((x) => keys(x)[order.by as 'name' | 'familyName'])).map(({ letter, at }) => ({ label: letter, at }))
+      if (byName) {
+        const names = tiles.map((x) => keys(x)[order.by as 'name' | 'familyName']), none = names.findIndex((name) => !name)
+        return [...lettersOf(names).map(({ letter, at }) => ({ label: letter, at })), ...(none < 0 ? [] : [{ label: tr('common.no-title'), at: none, wide: true, sign: '–' }])]
+      }
       if (order.by === 'kind') {
         if (group === 'kind' && key !== 'file') return undefined
         return marksOf(tiles.map((top) => top.heap?.list[0] ?? top).map((x) => (x.part === 'file' && x.m ? KINDS.find((k) => k.kind === fileKind(x.m!))!.label : PART_NAMES[x.part])))

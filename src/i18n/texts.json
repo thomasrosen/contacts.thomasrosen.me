@@ -6740,6 +6740,14 @@
       "fr-FR": "Aucun résultat.",
       "it-IT": "Nessun risultato."
     },
+    "common.no-title": {
+      "de-DE": "Ohne Titel",
+      "en-GB": "No Title",
+      "cs-CZ": "Bez názvu",
+      "es-ES": "Sin título",
+      "fr-FR": "Sans titre",
+      "it-IT": "Senza titolo"
+    },
     "common.nobody": {
       "de-DE": "Niemand.",
       "en-GB": "Nobody.",

@@ -195,7 +195,7 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
         if (marked) room()
         const row = lines.length
         if (marked) lines.push({ mark: labels[next].label })
-        for (; labels[next]?.at < i + columns; next++) if (!labels[next].wide) marks.push({ letter: labels[next].label, part: part.key, row, leads: labels[next].at === i })
+        for (; labels[next]?.at < i + columns; next++) if (!labels[next].wide || labels[next].sign) marks.push({ letter: labels[next].sign ?? labels[next].label, part: part.key, row, leads: labels[next].at === i })
         lines.push({ tiles: part.tiles.slice(i, i + columns), of: part.key, under: asList || !said ? undefined : labels.findLast((l) => l.at <= i)?.label })
       }
     }

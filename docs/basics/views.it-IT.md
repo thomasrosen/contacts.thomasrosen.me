@@ -27,7 +27,7 @@ Un clic apre qualcosa accanto, a destra. Sul telefono tutto si apre come [pagina
 - “Elenco” o “Riquadri”: sugli schermi larghi l’elenco mostra anche tipo e data. Di fatti, note e testi si vedono le prime quattro righe
 - In “Opzioni di visualizzazione” scegli anche quanto sono grandi i riquadri: quattro dimensioni, sul telefono ne stanno 4, 3, 2 o 1 affiancati
 - “Raggruppa per” decide quali titoli ci sono: all’inizio nessuno, altrimenti tipo, data (per mese), categoria o [luogo](help:distance). Ciò che ha più categorie sta sotto ognuna
-- “Ordina per” ordina per rilevanza, nome, cognome, tipo, data, [distanza](help:distance), modifica o aggiunta, crescente o decrescente. Che cosa viene prima lo spiega [Rilevanza](help:relevance). Per nome, le lettere a destra portano lì
+- “Ordina per” ordina per rilevanza, nome, cognome, tipo, data, [distanza](help:distance), modifica o aggiunta, crescente o decrescente. Che cosa viene prima lo spiega [Rilevanza](help:relevance). Per nome, le lettere a destra portano lì. I numeri vengono dopo la Z, per ultimi i file senza titolo: il nome del file non conta
 - Mentre scorri, in alto a sinistra vedi dove sei: la lettera, il mese con l’anno o il tipo, a seconda dell’ordine, e il titolo se è raggruppato
 - La data è quando inizia un evento, scade un’attività o è stata scattata una foto, e per tutto il resto quando è stato aggiunto
 - In cima alla Rubrica sta la tua scheda, finché non cerchi nulla

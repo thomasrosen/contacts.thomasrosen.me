@@ -1,5 +1,5 @@
 import * as Y from 'yjs'
-import { locale, tr } from '../../i18n'
+import { tr } from '../../i18n'
 import { extraOf, linesToText, addressLines, partsOf } from '../address'
 import { uid } from '../ids'
 import { docIndex } from './links'
@@ -15,8 +15,7 @@ import { wordText } from '../words'
 // what is written into an entry directly reaches its copies in other areas
 onRouted(mirrorCopies)
 
-/** Sorting names (German rules); much faster than localeCompare for long lists. */
-export const collator = new Intl.Collator(locale)
+export { collator } from '../alphabet'
 let orderSeq = 0
 /** Time based order value, so concurrent appends from two devices interleave sensibly. */
 const order = () => Date.now() + (orderSeq++ % 1000) / 1000

@@ -40,7 +40,7 @@ test('photos are found by who is on them, when, where and by their words, the ne
 
 test('what else a grid sorts and groups them by: name, when added, labels', async () => {
   const { more } = await book(), { rows, labels } = await more({ trash: false })
-  expect(rows.map(([of, name, created]) => [of, name, created]).sort()).toEqual([[id(1), 'Strandkörbe', 1001], [id(2), 'IMG_2.jpg', 1002], [id(3), 'IMG_3.jpg', 1003]])
+  expect(rows.map(([of, name, created]) => [of, name, created]).sort()).toEqual([[id(1), 'Strandkörbe', 1001], [id(2), '', 1002], [id(3), '', 1003]])
   expect(labels).toContainEqual(['org-category-nature', [id(3)], [id(3)]])
   expect((await more({ trash: true })).rows.map(([of]) => of)).toEqual([id(5)])
 })

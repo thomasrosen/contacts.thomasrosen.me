@@ -46,8 +46,8 @@ export type Find = {
   count?: boolean
 }
 export type Found = { entries: Media[]; next?: [number, string]; total?: number; /** with `count`: spots on all of them nobody has named yet */ unnamed?: number }
-/** What else a grid may sort and group photos by (`Find`): name, when it was added and changed; and of each label those that have it, all and those given by hand. */
-export type More = { rows: [id: string, name: string, created: number, updated: number][]; labels: [label: string, ids: string[], hand: string[]][] }
+/** What else a grid may sort and group photos by (`Find`): title ('' without one), when it was added and changed; and of each label those that have it, all and those given by hand. */
+export type More = { rows: [id: string, title: string, created: number, updated: number][]; labels: [label: string, ids: string[], hand: string[]][] }
 export type Rest = { entries: Media[]; next?: string }
 /** Name, how many, the newest. */
 export type Counts = [string, number, string][]

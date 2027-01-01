@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { collator } from '../../src/model/alphabet'
 import { letterAt, lettersOf, MARK_H, marksIn } from '../../src/lib/letterIndex'
 
 test('Mit genug Platz steht jeder Buchstabe da und wird dort getroffen', () => {
@@ -24,4 +25,10 @@ test('Über und unter der Leiste gilt der erste und der letzte, ohne Platz gibt 
 
 test('Jeder Buchstabe steht einmal da, wo er zuerst kommt; Akzente zählen nicht, ohne Namen gibt es keinen', () => {
   expect(lettersOf(['@zoe', '3 Dinge', 'Ärzte', 'Apfel', 'ostern', 'Öl', 'Яблоко', undefined, ''])).toEqual([{ letter: '#', at: 0 }, { letter: 'A', at: 2 }, { letter: 'O', at: 4 }])
+})
+
+test('Zahlen und Zeichen stehen nach Z, was keinen Namen hat zuletzt; Ł und Ø bleiben Buchstaben', () => {
+  const names = ['', '3 Dinge', 'Zoo', '@zoe', 'Łódź', 'Markt', 'Ørsted', 'Apfel', '11-line', 'Ärzte'].sort(collator.compare)
+  expect(names).toEqual(['Apfel', 'Ärzte', 'Łódź', 'Markt', 'Ørsted', 'Zoo', '@zoe', '11-line', '3 Dinge', ''])
+  expect(lettersOf(names).map((x) => x.letter)).toEqual(['A', 'L', 'M', 'O', 'Z', '#'])
 })

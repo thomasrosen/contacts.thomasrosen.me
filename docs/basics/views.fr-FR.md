@@ -27,7 +27,7 @@ Un clic ouvre à droite. Sur le téléphone, tout s’ouvre comme une [page](hel
 - Liste ou vignettes : sur grand écran, la liste montre aussi type et date. Des faits, notes et textes, on voit les quatre premières lignes
 - « Options d’affichage » règle aussi la taille des vignettes, 4, 3, 2 ou 1 côte à côte sur le téléphone
 - « Regrouper par » décide des titres : aucun au départ, ou type, date (par mois), catégorie ou [lieu](help:distance). Ce qui a plusieurs catégories figure sous chacune
-- « Trier par » trie par pertinence, nom, nom de famille, type, date, [distance](help:distance), modification ou ajout, dans les deux sens. [Pertinence](help:relevance) explique ce qui vient en premier. Par nom, les lettres à droite y mènent
+- « Trier par » trie par pertinence, nom, nom de famille, type, date, [distance](help:distance), modification ou ajout, dans les deux sens. [Pertinence](help:relevance) explique ce qui vient en premier. Par nom, les lettres à droite y mènent. Après Z : chiffres, puis fichiers sans titre
 - En défilant, une étiquette en haut à gauche dit où tu es : la lettre, le mois avec l’année ou le type, selon le tri, et le titre si c’est groupé
 - La date est le début d’un événement, l’échéance d’une tâche ou la prise d’une photo, sinon l’ajout
 - Ta propre fiche ouvre le Carnet d’adresses tant que tu ne cherches rien

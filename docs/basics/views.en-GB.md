@@ -27,7 +27,7 @@ A click opens something beside it on the right. On a phone everything opens as a
 - “List” or “Tiles”: on wide screens the list also shows type and date. Of facts, notes and texts it shows the first four lines
 - “View Options” also has the size of the tiles: on a phone 4, 3, 2 or 1 side by side
 - “Group By” says which headings there are: none at first, or type, date (by month), label or [place](help:distance). What has several labels is under each of them
-- “Sort By” sorts by relevance, name, last name, type, date, [distance](help:distance), changed or added, both ways. [Relevance](help:relevance) explains what comes first. By name, the letters on the right jump there
+- “Sort By” sorts by relevance, name, last name, type, date, [distance](help:distance), changed or added, both ways. [Relevance](help:relevance) explains what comes first. By name, the letters on the right jump there. Numbers come after Z, then files without a title
 - As you scroll, a label at the top left says where you are: the letter, the month and year or the type, depending on the sorting, and the heading if things are grouped
 - The date is when an event begins, a task is due or a photo was taken, otherwise when it was added
 - Your own card stands at the top of the Address Book while you are not searching
