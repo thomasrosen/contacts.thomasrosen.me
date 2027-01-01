@@ -26,7 +26,7 @@ import { addProp, createThing, endedBy, findOrCreateOrg, getThing, kindOf, props
 import { aboutThing } from '@/model/listFind'
 import { partSub, partTitle, type Part } from '@/model/placeLevels'
 import { fullPart, insideOf, keepPlace, keptPlace, liesInOf, partOfThing, spotLiesIn } from '@/model/placeParts'
-import { signMark } from '@/model/sign'
+import { placeMark } from '@/model/sign'
 import { addAddress, addressesAt, categoriesOf, createPlace, formatGeo, linkTo, parseGeo, partsText, labelChoices, placeAddress, placeInfo, setSpot, type AddressEntry, type PlaceInfo } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { splitFullName } from '@/model/vcardImport'
@@ -64,7 +64,7 @@ type SetGeo = (geo: string) => void
 const levelTitle = (f: AdrFacet) => (f === 'locality' ? tr('placePage.town') : FACET_TITLE[f])
 
 /** The map of the place; its pin can be moved to the exact spot. */
-export function PlaceSpot({ place, mark, onGeo, fixed, sheet, onSheet }: { place: Spot; mark: string; onGeo: SetGeo; /** only to be looked at */ fixed?: boolean; /** a picture of a map, to be seen on it as well */ sheet?: Laid; onSheet?: (l: Laid) => void }) {
+export function PlaceSpot({ place, mark, onGeo = () => {}, fixed, low, sheet, onSheet }: { place: Spot; mark: string; onGeo?: SetGeo; /** only to be looked at */ fixed?: boolean; /** where the page is narrow, other things matter more */ low?: boolean; /** a picture of a map, to be seen on it as well */ sheet?: Laid; onSheet?: (l: Laid) => void }) {
   const { openMap } = useApp(), wide = useWide()
   const [moving, setMoving] = useState(false)
   const [moved, setMoved] = useState<LngLat | null>(null)
@@ -111,7 +111,7 @@ export function PlaceSpot({ place, mark, onGeo, fixed, sheet, onSheet }: { place
   const focus = !place.geo && target && geoEntry(target.key) && version >= 0 ? target.key : undefined
   return (
     <div className="mx-3 mb-4">
-      <div className={cn('relative overflow-hidden rounded-2xl bg-[#f3f1ec] shadow-xs ring-1 ring-black/5 transition-[height] duration-300 dark:bg-[#2b2c30] dark:ring-white/10', wide ? 'h-[clamp(16rem,55dvh,36rem)]' : moving ? 'h-80' : 'h-44')}>
+      <div className={cn('relative overflow-hidden rounded-2xl bg-[#f3f1ec] shadow-xs ring-1 ring-black/5 transition-[height] duration-300 dark:bg-[#2b2c30] dark:ring-white/10', low ? 'h-44 @3xl/page:h-[clamp(16rem,55dvh,36rem)]' : wide ? 'h-[clamp(16rem,55dvh,36rem)]' : moving ? 'h-80' : 'h-44')}>
         <Suspense>
           <SpotMap center={at} kind={center ? kind : sheet || (lastSeen && lastSeen.zoom > 9) ? 'area' : 'country'} focus={focus} mark={mark} moving={moving} onMove={setMoved} sheet={sheet} pin={moving || !!center} />
         </Suspense>
@@ -234,8 +234,7 @@ export function PlacePage({ id, facet, parts: given, from }: { id?: string; face
   const open = (ms: AddressEntry[]) => () => clickThing(ms[0].id, false)
   const about = (ms: AddressEntry[]) => aboutThing(doc, ms[0].id)
   const rows = (list: AddressEntry[][]) => list.map((ms) => <PersonRow key={ms[0].id} matches={ms} where={!exact} onOpen={open(ms)} />)
-  const icons = [...new Set(orgs.map((ms) => signMark(doc, ms[0].t)).filter(Boolean))]
-  const mark = (t && signMark(doc, t)) || (icons.length === 1 ? icons[0] : '')
+  const mark = placeMark(doc, t, orgs.map((ms) => ms[0].t))
   const factsOn = !canKeep || deleted || part?.facet === 'postalCode' ? '' : part && (!info || !exact) ? placeIdOf(part.facet, part.parts) : info!.id
   return (
     <div className="pb-8">

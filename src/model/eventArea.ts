@@ -34,18 +34,18 @@ const sightOf = (entry: GeoEntry): Sight => {
 
 /**
  * Where it takes place. `sight`: the place itself, without what is around it. `target`: what to look up
- * to know it more exactly.
+ * to know it more exactly. `focus`: what the map draws in colour, its house, street or outline.
  */
-export function eventArea(doc: Y.Doc, e: EventInfo): { area?: Area; sight?: Sight; target?: GeoTarget } {
+export function eventArea(doc: Y.Doc, e: EventInfo): { area?: Area; sight?: Sight; target?: GeoTarget; focus?: string } {
   const prop = eventAddress(doc, e)
   if (!prop) return {}
   const { parts, geo, place, own: here } = whereIs(doc, prop), rough = !here && place?.rough, own = Number(prop.get('radius')) || 0
   if (geo) return { area: around(geo, own || AROUND_SPOT), sight: pointSight(geo, rough ? 'area' : 'house') }
   const at = placeOf(parts), target = nextTarget(parts)
   if (!at) return { target }
-  const { entry } = at, sight = sightOf(entry)
-  if (own || entry.kind === 'house' || entry.kind === 'street') return { area: around(entry.center, own || AROUND_SPOT), sight, target }
-  return { area: { center: entry.center, box: widen(focusBox(entry), entry.kind === 'country' || entry.kind === 'region' ? AROUND_LAND : AROUND_TOWN) }, sight, target }
+  const { entry } = at, sight = sightOf(entry), focus = entry.key
+  if (own || entry.kind === 'house' || entry.kind === 'street') return { area: around(entry.center, own || AROUND_SPOT), sight, target, focus }
+  return { area: { center: entry.center, box: widen(focusBox(entry), entry.kind === 'country' || entry.kind === 'region' ? AROUND_LAND : AROUND_TOWN) }, sight, target, focus }
 }
 
 /**
