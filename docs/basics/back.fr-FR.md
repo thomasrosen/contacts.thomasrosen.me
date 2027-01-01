@@ -12,7 +12,7 @@ En haut à gauche se trouvent deux boutons pour tout ce qui est visible : la [vu
 - Un clic va une étape en arrière ou en avant. S’il y a la place, la destination est écrite à côté de la flèche
 - Sur téléphone, un balayage suffit aussi : depuis le bord gauche en arrière, depuis le bord droit en avant. Ce qui bouge suit ton doigt. Si tu lâches trop tôt, tout reste comme avant
 - Sur téléphone, un bouton avec une flèche et un plus remplace Avancer. Il ouvre un menu : en haut les [vues](help:views), dessous, sous « Avancer vers », les étapes en avant
-- Un appui long ou un clic droit affiche toutes les étapes, les dernières en premier. Un clic sur l’une d’elles y mène
+- Un appui long ou un clic droit affiche toutes les étapes, les dernières en premier, avec ce qui était ouvert. Un clic sur l’une d’elles y mène
 - S’il n’y a plus d’étape en arrière, Retour est pâle. Avancer n’est là que s’il mène quelque part
 
 ## Bon à savoir

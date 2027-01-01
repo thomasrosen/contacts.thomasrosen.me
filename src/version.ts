@@ -8,7 +8,7 @@
  * This file runs everywhere, so it imports nothing.
  */
 
-export const VERSION = '2.38.0'
+export const VERSION = '2.39.0'
 
 /** Who does not say its version is from before there were any. */
 const FIRST = '1.0.0'

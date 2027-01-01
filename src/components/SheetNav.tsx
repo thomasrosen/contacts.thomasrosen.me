@@ -1,7 +1,7 @@
 import { GlassButton } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
 import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Image, Languages, Lightbulb, MapPin, MapPinned, Plus, Users, X, CircleCheck } from '@/components/icons'
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { create } from 'zustand'
 import type * as Y from 'yjs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
@@ -14,16 +14,24 @@ import { closeDialogs, useDialogs, useOnlyPicture } from '@/lib/topLayer'
 import { cn } from '@/lib/utils'
 import { facetLabel } from '@/model/address'
 import { areaText } from '@/model/area'
+import { docTitle } from '@/model/documents'
 import { tokenLabel } from '@/model/filter'
 import { languageLabel } from '@/model/languages'
-import { isDocument, isPicture, isVideo } from '@/model/media'
-import { mediaOf } from '@/model/mediaStore'
+import { beginning } from '@/model/longText'
+import { firstLines, readable } from '@/model/markdown'
+import { isDocument, isPicture, isVideo, type Media } from '@/model/media'
+import { mediaOf, useMediaVersion } from '@/model/mediaStore'
+import { textNow, useMediaTexts } from '@/model/mediaText'
 import { displayName, getThing, kindOf } from '@/model/ops'
 import { placeInfo, placeTitle } from '@/model/places'
 import { KIND } from '@/model/schema'
 import { albumsBefore, beside, isPage, photoPageOf, stepOf, useUi, type Step } from '@/state/ui'
 import { calendarTitle } from './calendarPlace'
+import { isWords } from './doc/GridRow'
+import { byline, faceLine, faceOf } from './EntryFace'
+import { entryOf } from './everything'
 import { lifeTitle } from './LifePage'
+import { RowLine } from './ListRow'
 import { SelectionMark } from './PlaceParts'
 import { FirstViewItems, MAIN_VIEWS, roundButton } from './MainViewSwitch'
 import { noCallout } from './PersonActions'
@@ -31,13 +39,15 @@ import { ThingAvatar } from './ThingAvatar'
 import { TopFade } from './TopFade'
 import { WindowDots } from './WindowDots'
 
+const photoTitle = (m: Media | undefined) => (!m ? tr('common.photo') : m.props.title || (isPicture(m) ? tr('common.photo') : isVideo(m) ? tr('common.video') : docTitle(m)))
+
 /** The name of what the sheet or a page shows: in its header and in the lists of the back and forward buttons. */
 export function selectionTitle(doc: Y.Doc, s: Selection): string {
   switch (s.kind) {
     case 'none':
       return ''
     case 'photo':
-      return mediaOf(s.id)?.props.title || (mediaOf(s.id) && !isPicture(mediaOf(s.id)!) ? (isVideo(mediaOf(s.id)!) ? tr('common.video') : tr('common.file')) : tr('common.photo'))
+      return photoTitle(mediaOf(s.id))
     case 'things':
       return s.ids.length === 1 ? displayName(getThing(doc, s.ids[0])) : tr('common.n-selected', { n: s.ids.length })
     case 'place': {
@@ -66,22 +76,47 @@ export function selectionTitle(doc: Y.Doc, s: Selection): string {
   }
 }
 
-function EntryIcon({ s }: { s: Selection }) {
+/** What stands for it in the lists of steps if it is nothing with a line of its own in the address book. */
+function SelectionIcon({ s }: { s: Selection }) {
   const { doc } = useApp()
-  if (s.kind === 'life') return <ThingAvatar thing={getThing(doc, s.id)} size={24} />
-  if (s.kind === 'things' && s.ids.length === 1) return <ThingAvatar thing={getThing(doc, s.ids[0])} size={24} />
-  if (s.kind === 'place' || s.kind === 'orgCategory') return <SelectionMark id={s.id} />
+  if (s.kind === 'life') return <ThingAvatar thing={getThing(doc, s.id)} size={38} />
+  if (s.kind === 'orgCategory') return <SelectionMark id={s.id} />
   return <RoundIcon icon={s.kind === 'event' ? CalendarDays : s.kind === 'photo' ? Image : s.kind === 'adr' || s.kind === 'area' ? MapPin : s.kind === 'places' ? MapPinned : s.kind === 'lang' ? Languages : s.kind === 'topic' ? Lightbulb : s.kind === 'task' ? CircleCheck : s.kind === 'help' ? CircleHelp : Users} />
 }
 const RoundIcon = ({ icon: Icon }: { icon: typeof Users }) => (
-  <span className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
-    <Icon className="size-3.5" />
+  <span className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+    <Icon className="size-5" />
   </span>
 )
 
+/**
+ * A step in the lists of back and forward: what was open looks as in a line of the address book (EntryFace), with one line of its
+ * words if it is a text; a view has its name and, if it was narrowed down, to what.
+ */
+function StepFace({ s, title }: { s: Step; title: string }) {
+  const { doc } = useApp()
+  useDocVersion(doc, { throttleMs: 500 })
+  useMediaVersion()
+  useMediaTexts()
+  const open = openAt(s), id = open && (open.kind === 'things' ? (open.ids.length === 1 ? open.ids[0] : '') : ['place', 'event', 'topic', 'task', 'photo'].includes(open.kind) && 'id' in open ? open.id : '')
+  const e = id ? entryOf(doc, id) : undefined, face = e && faceOf(doc, e), m = e && mediaOf(e.id)
+  const words = face && m && isWords(m) ? readable(firstLines(beginning(textNow(m.id)?.parts ?? [], 2000), face.title).split('\n')[0]) : ''
+  const sub = e && face ? faceLine(e, face) || face.what : open ? (open.kind === 'things' ? open.ids.map((x) => displayName(getThing(doc, x))).join(', ') : '') : viewLine(doc, s, title)
+  return (
+    <>
+      {face?.icon ?? (open ? <SelectionIcon s={open} /> : <RoundIcon icon={viewOf(s).icon} />)}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{face?.title || title}</span>
+        {words && <span className="block truncate text-sm">{words}</span>}
+        {sub && <RowLine>{sub}</RowLine>}
+      </span>
+    </>
+  )
+}
+
 const LONG_PRESS_MS = 450
 
-type Entry = { icon: ReactNode; title: string }
+type Entry = { step: Step; title: string }
 
 /**
  * Back or forward, like in Safari: a tap goes one step (animated), a long press (finger or mouse)
@@ -144,7 +179,7 @@ function StepButton({ dir, entries, onGo, room = 0, look = 0 }: { dir: 'back' | 
           </span>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64">
+      <DropdownMenuContent align="start" className="w-72">
         <MenuGroup>
           <StepItems word={word} entries={entries} onGo={onGo} />
         </MenuGroup>
@@ -158,9 +193,8 @@ const StepItems = ({ word, entries, onGo }: { word: string; entries: Entry[]; on
   <>
     <MenuLabel>{word}</MenuLabel>
     {entries.map((e, i) => (
-      <MenuItem key={i} onClick={() => onGo(i + 1)}>
-        {e.icon}
-        <span className="min-w-0 flex-1 truncate">{e.title}</span>
+      <MenuItem key={i} className="gap-3" onClick={() => onGo(i + 1)}>
+        <StepFace s={e.step} title={e.title} />
       </MenuItem>
     ))}
   </>
@@ -175,7 +209,7 @@ function OnwardMenu({ entries, onGo }: { entries: Entry[]; onGo: (steps: number)
         <ChevronRight className="-mr-2.5 -ml-1 size-6 shrink-0" />
         <Plus className="size-5.5 shrink-0" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64">
+      <DropdownMenuContent align="start" className="w-72">
         <FirstViewItems />
         {entries.length > 0 && (
           <>
@@ -276,15 +310,24 @@ const PHOTO_PAGES = { all: tr('common.photos'), albums: tr('common.albums'), unn
 /** What was opened last at a step: what is small next to the rest, else what is big. Null: a view with nothing open. */
 const openAt = (s: Step): Selection | null => beside(s) ?? (s.photo ? { kind: 'photo', id: s.photo } : s.page)
 
+const viewOf = (s: Step) => MAIN_VIEWS.find((x) => x.key === s.view) ?? MAIN_VIEWS[0]
+/** What a view was narrowed down to. */
+const narrowedTo = (doc: Y.Doc, s: Step) => (s.trash ? tr('search.trash') : [...s.filter.tokens.map((t) => tokenLabel(doc, t)), s.filter.query.trim()].filter(Boolean).join(', '))
+
 /** What a step is called: after what was opened last in it, else its view; photos that are narrowed down after what they are narrowed down to. */
 function stepTitle(doc: Y.Doc, s: Step): string {
   const open = openAt(s)
   if (open) return selectionTitle(doc, open)
   if (s.view === 'photos') {
     const shown = photoPageOf(s)
-    return (shown === 'all' && (s.trash ? tr('search.trash') : s.filter.tokens.map((t) => tokenLabel(doc, t)).join(', '))) || PHOTO_PAGES[shown]
+    return (shown === 'all' && narrowedTo(doc, s)) || PHOTO_PAGES[shown]
   }
-  return s.view === 'events' && s.calendar ? calendarTitle(s.calendar) : (MAIN_VIEWS.find((x) => x.key === s.view) ?? MAIN_VIEWS[0]).title
+  return s.view === 'events' && s.calendar ? calendarTitle(s.calendar) : viewOf(s).title
+}
+/** Below that, for a view: which one it is if its name does not say it, and what it was narrowed down to. */
+function viewLine(doc: Y.Doc, s: Step, title: string): string {
+  const to = s.narrowed || s.trash ? narrowedTo(doc, s) : ''
+  return byline(...[viewOf(s).title, to].filter((x) => x !== title))
 }
 
 /**
@@ -299,10 +342,7 @@ export function StepsBar() {
   const { goBack, goForward } = useUi.getState()
   const place = usePlaces((p) => Object.values(p.all).reduce<Place | undefined>((top, x) => (top && top.level > x.level ? top : x), undefined))
   const bare = useOnlyPicture((s) => s.on), dialog = useDialogs((s) => s.n > 0)
-  const entry = (s: Step): Entry => {
-    const open = openAt(s)
-    return { icon: open ? <EntryIcon s={open} /> : <RoundIcon icon={(MAIN_VIEWS.find((x) => x.key === s.view) ?? MAIN_VIEWS[0]).icon} />, title: stepTitle(doc, s) }
-  }
+  const entry = (s: Step): Entry => ({ step: s, title: stepTitle(doc, s) })
   const albums = albumsBefore(here, past)
   // a page without a way to it (kept from an older version): back to its view
   const under = !past.length && (here.photo || (page && compact)) ? [entry({ ...here, panel: [], photo: '', page: here.photo ? page : null })] : []

@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.39.0
+  summary:
+    de-DE: "Die Listen von Zurück und Vor zeigen genauer, was offen war."
+    en-GB: "The lists of Back and Forward show in more detail what was open."
+    cs-CZ: "Seznamy Zpět a Vpřed ukazují přesněji, co bylo otevřené."
+    es-ES: "Las listas de Atrás y Adelante muestran con más detalle lo que estaba abierto."
+    fr-FR: "Les listes de Retour et Avancer montrent plus précisément ce qui était ouvert."
+    it-IT: "Gli elenchi di Indietro e Avanti mostrano più in dettaglio ciò che era aperto."
+  changes:
+    - area: general
+      text:
+        de-DE: "Personen, Termine, Notizen, Fakten und Dateien sehen dort aus wie in der Liste, mit der Zeile darunter. Von Notizen und Texten steht die erste Zeile da."
+        en-GB: "People, events, notes, facts and files look there as in the list, with the line below. Notes and texts show their first line."
+        cs-CZ: "Osoby, události, poznámky, fakta a soubory tam vypadají jako v seznamu, i s řádkem pod nimi. U poznámek a textů je vidět první řádek."
+        es-ES: "Las personas, los eventos, las notas, los hechos y los archivos se ven allí como en la lista, con la línea de debajo. De las notas y los textos aparece la primera línea."
+        fr-FR: "Les personnes, événements, notes, faits et fichiers y ont le même aspect que dans la liste, avec la ligne en dessous. Les notes et les textes montrent leur première ligne."
+        it-IT: "Persone, eventi, note, fatti e file hanno lì lo stesso aspetto dell’elenco, con la riga sotto. Di note e testi si vede la prima riga."
+    - area: general
+      text:
+        de-DE: "Bei Ansichten steht dabei, worauf die Suche sie eingegrenzt hatte."
+        en-GB: "Views also say what the search had narrowed them down to."
+        cs-CZ: "U zobrazení je uvedeno, na co je hledání zúžilo."
+        es-ES: "En las vistas pone también a qué las había limitado la búsqueda."
+        fr-FR: "Les vues indiquent aussi à quoi la recherche les avait limitées."
+        it-IT: "Per le viste è indicato anche a cosa le aveva ristrette la ricerca."
+
 - version: 2.38.0
   summary:
     de-DE: "Am Handy gibt es für Ansichten und Vor nur noch ein Menü, oben neben Zurück."
