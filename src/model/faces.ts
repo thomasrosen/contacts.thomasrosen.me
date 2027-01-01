@@ -13,9 +13,9 @@ import { mediaBlob } from './mediaPictures'
  * them; no picture is sent anywhere for it.
  */
 
-/** Counts up when more is found than before: pictures that were looked at earlier are looked at once more. */
-export const FACES_VERSION = 2
-/** The same for videos, of which first only one picture was looked at. */
+/** Counts up when it finds more or fewer wrong ones than before: pictures that were looked at earlier are looked at once more. */
+export const FACES_VERSION = 3
+/** The same for videos, of which first only one picture was looked at. Counts up only if it has to: each takes long, and `VIDEOS` (mediaMany.ts) in older apps does not know the next number. */
 const VIDEO_VERSION = 101
 const versionFor = (m: Media) => (isVideo(m) ? VIDEO_VERSION : FACES_VERSION)
 /** The video that is being looked through, and how far. */

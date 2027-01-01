@@ -8,6 +8,7 @@ see: photos, recordings
 
 L’app trouve des visages et demande qui c’est. Touche le cercle pour donner un nom. Organisations, lieux et choses peuvent aussi être marqués à la main.
 
+- Les têtes de profil ou de dos sont trouvées aussi. L’app laisse de côté celles qui sont très petites ou floues
 - « Pas un visage » vaut pour toujours
 - Les visages semblables sont côte à côte sous « Sans nom », on les nomme donc vite
 - Dans les vidéos, chaque personne apparaît une fois, là où on la voit le mieux

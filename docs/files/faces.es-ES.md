@@ -8,6 +8,7 @@ see: photos, recordings
 
 La app encuentra caras y pregunta quién es. Toca el círculo para poner un nombre. Organizaciones, lugares y cosas también se pueden marcar a mano.
 
+- También encuentra cabezas de lado y de espaldas. La app omite las muy pequeñas o borrosas
 - “No es una cara” vale para siempre
 - Las caras parecidas están juntas en “Sin nombre”, así se nombran rápido
 - En los vídeos cada persona aparece una vez, donde mejor se ve

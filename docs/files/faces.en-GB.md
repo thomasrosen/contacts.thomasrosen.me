@@ -8,6 +8,7 @@ see: photos, recordings
 
 The app finds faces and asks who it is. Tap the circle to give a name. Organisations, places and things can be marked by hand too.
 
+- Heads seen from the side or from behind are found too. The app leaves out very small or blurred ones
 - “Not a Face” applies forever
 - Similar faces are next to each other under “Unnamed”, which makes naming quick
 - In videos each person is shown once, where they can be seen best
