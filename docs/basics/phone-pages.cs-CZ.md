@@ -18,3 +18,4 @@ Přejetím z názvu úplně dolů se zavře.
 - Když stránka není úplně nahoře, přejetí po obsahu ji nejdřív vytáhne. Teprve potom se obsah posouvá
 - Rychlé přejetí dolů jde jen o jeden krok. Nic se tak nezavře omylem
 - Když je obsah na začátku, přejetí dolů stáhne celou stránku
+- Fotka nebo soubor se otevře nad stránkou. Potom je stránka zase tam, kde byla

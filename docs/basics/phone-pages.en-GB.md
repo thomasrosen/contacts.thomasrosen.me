@@ -18,3 +18,4 @@ Swiped all the way down from the title, it is closed.
 - When the page is not all the way up, a swipe on its content pulls it up first. Only then does the content scroll
 - A quick swipe down goes just one step. That way nothing closes by accident
 - When the content is at its top, a swipe down pulls the whole page down
+- A photo or file opens over the page. Afterwards the page is back where it was

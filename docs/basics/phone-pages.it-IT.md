@@ -18,3 +18,4 @@ Dal titolo, scorrendo fino in fondo, si chiude.
 - Se la pagina non è tutta in alto, scorrendo sul contenuto prima sale. Solo dopo scorre il contenuto
 - Un gesto veloce verso il basso scende di un solo passo. Così nulla si chiude per sbaglio
 - Se il contenuto è all’inizio, scorrendo verso il basso scende tutta la pagina
+- Una foto o un file si apre sopra la pagina. Poi la pagina è di nuovo dov’era

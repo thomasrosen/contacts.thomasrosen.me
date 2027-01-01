@@ -2,7 +2,9 @@ import type { Locator, Page } from '@playwright/test'
 import type { Selection } from '@/context'
 import { EMPTY_FILTER } from '@/model/filter'
 import type { Step, UiState } from '@/state/ui'
-import { expect, newFamily, openApp, ready, test } from './app'
+import { expect, newFamily, newPhoto, openApp, ready, test } from './app'
+import { picture } from './photos'
+import { api } from './server'
 
 type At = { x: number; y: number }
 
@@ -267,4 +269,42 @@ test.describe('Handy: Wischen vom Rand', () => {
     await on()
     await expect(sheet).toContainText(name)
   })
+})
+
+/** A photo lies over the sheet it was opened from (EditorSheets in src/App.tsx). */
+test('Handy: Ein Foto von einer Seite geht über ihr auf und wieder zu, und sie bleibt dabei, wo sie ist', async ({ page, isMobile, request }) => {
+  test.skip(!isMobile)
+  const { id, name } = await newFamily(), { buffer } = picture('', 300, 400)
+  const photo = await newPhoto(`Foto ${name}`, [13.4, 52.5], buffer, { w: 300, h: 400 })
+  await request.patch(api(`/media/${photo}`), { data: { by: 'test', links: [{ id: 'l1', thing: id }] } })
+  await openApp(page, id, { ui: { mainView: 'contacts', history: [{ kind: 'things', ids: [id] }] } })
+  const sheet = page.locator('[data-page-sheet]'), tile = sheet.locator(`[data-media="${photo}"]`).first(), viewer = page.locator('[data-photo-viewer]')
+  await expect(tile).toBeVisible()
+  await expect.poll(() => sheet.evaluate((el) => el.getBoundingClientRect().top)).toBe(0)
+  await page.waitForTimeout(500)
+  /** Where it stands in every frame from now on, and how far its page was moved or is see-through. */
+  await page.evaluate(() => {
+    const seen = new Set<string>()
+    Object.assign(window, { seen })
+    const look = () => {
+      const el = document.querySelector('[data-page-sheet]'), body = el?.querySelector('[data-media]')?.closest('.overflow-y-auto')
+      seen.add(el && body ? [el.getBoundingClientRect().top, body.getBoundingClientRect().left, getComputedStyle(body).opacity].join() : 'gone')
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  const seen = () => page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])
+  const picked = () => viewer.evaluate((el) => el.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2)))
+  await tile.click()
+  await expect(viewer.locator('[data-now] img')).toBeVisible()
+  expect(await picked()).toBe(true)
+  await page.waitForTimeout(600)
+  await page.locator('[data-steps] button').first().click()
+  await expect(viewer).toHaveCount(0)
+  await page.waitForTimeout(600)
+  await expect(tile).toBeVisible()
+  expect(await seen()).toEqual(['0,0,1'])
+  // it can be used again
+  await tile.click()
+  await expect(viewer).toBeVisible()
 })

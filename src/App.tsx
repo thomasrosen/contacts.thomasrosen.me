@@ -87,7 +87,7 @@ import { AiOffer } from '@/components/Ai'
 import { aiAgain } from '@/model/ai'
 import { readFactsWithAi } from '@/model/factAi'
 import { requestMapCamera, type MapCamera } from '@/components/mapCamera'
-import { currentSelection, panesOf, selectionKey, useSelection, useUi, SHEET_HALF, type SheetSnap } from '@/state/ui'
+import { currentSelection, panesOf, selectionKey, sheetUnder, useSelection, useUi, SHEET_HALF, type SheetSnap } from '@/state/ui'
 import { closeSheet, SheetHeader, StepsBar } from '@/components/SheetNav'
 import { edgeSwipe } from '@/components/edgeSwipe'
 import { TopLayer } from '@/lib/topLayer'
@@ -206,31 +206,27 @@ function Login({ onDone, rejected }: { onDone: (since: string) => void; rejected
 
 /** What the panel shows. A step forward slides in from the right, a step back from the left. */
 function EditorBody({ className }: { className?: string }) {
-  const { doc, selection, history } = useApp()
-  const dir = useUi((u) => u.dir)
+  const { doc, selection } = useApp()
   // editors show every change at once (typed letters, remote edits)
   useDocVersion(doc)
   // a circle on the map stays the same page while it grows
   const key = selection.kind === 'area' ? `area|${parseArea(selection.id).at}` : selectionKey(selection)
-  const ref = useSelectionScroll(key)
   if (selection.kind === 'none') return null
-  const animate = history.length > 1 || dir < 0
   return (
     <div className="relative min-h-0 flex-1 overflow-hidden">
       {/* keyed: each entry is its own page */}
-      <div
-        key={key}
-        ref={ref}
-        className={cn(
-          // it scrolls up under the header, which is --head high
-          'absolute inset-0 scroll-pt-(--head) overflow-y-auto overscroll-contain pt-(--head)',
-          animate && 'animate-in duration-300 ease-out fade-in-0',
-          animate && (dir > 0 ? 'slide-in-from-right-16' : 'slide-in-from-left-16'),
-          className,
-        )}
-      >
-        <SelectionBody selection={selection} />
-      </div>
+      <EditorPage key={key} at={key} className={className} />
+    </div>
+  )
+}
+function EditorPage({ at, className }: { at: string; className?: string }) {
+  const { selection, history } = useApp(), dir = useUi((u) => u.dir), ref = useSelectionScroll(at)
+  // only as it comes: one that stayed under a photo does not come in once more when that is closed
+  const [comes] = useState(() => (history.length > 1 || dir < 0) && cn('animate-in duration-300 ease-out fade-in-0', dir > 0 ? 'slide-in-from-right-16' : 'slide-in-from-left-16'))
+  return (
+    // it scrolls up under the header, which is --head high
+    <div ref={ref} className={cn('absolute inset-0 scroll-pt-(--head) overflow-y-auto overscroll-contain pt-(--head)', comes, className)}>
+      <SelectionBody selection={selection} />
     </div>
   )
 }
@@ -261,25 +257,29 @@ function useSafeBottom() {
   return px
 }
 
+const NONE: Selection = { kind: 'none' }
 /** how the sheet moves (ui/drawer.tsx); what changes with its height moves along */
 const ALONG = 'duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-swiping/drawer-popup:duration-0'
 
 /**
  * Phone: the sheet above graph, map, statistics or list (they stay as they are underneath). It is
  * pulled between low (only its header shows), a little less than half, and the whole screen. Pulled
- * down from low, it is closed.
+ * down from low, it is closed. `under`: a photo or file that was opened from it lies over it, and it only waits there.
  */
-function EditorSheet() {
+function EditorSheet({ home, under }: { home: HTMLElement | null; under: boolean }) {
   const { selection, sheetSnap, setSheetSnap } = useApp()
-  const photo = useUi((s) => s.openPhoto), sheet = useRef<HTMLDivElement>(null)
-  // what is known about a photo stands below it, not in here (a document has it in here)
-  const m = photo ? mediaOf(photo) : undefined, below = selection.kind === 'photo' && !!m && !isDocument(m)
-  const open = selection.kind !== 'none' && !below
+  const sheet = useRef<HTMLDivElement>(null)
+  const open = selection.kind !== 'none'
+  // its header stays as it is, although back says something else over the photo
+  const [waits, setWaits] = useState({ under, nav: '' })
+  if (waits.under !== under) setWaits({ under, nav: under ? document.documentElement.style.getPropertyValue('--nav-w') : '' })
   // header: 12 + 44 + 12, and the search with the home indicator
   // a list of places shows its first ones too, so that it is noticed next to the map
   const peek = Math.round((selection.kind === 'life' ? 180 : 68) + 48 + Math.max(12, useSafeBottom()))
   // what floats over the view sits just above the pulled-down sheet
-  useLayoutEffect(() => document.documentElement.style.setProperty('--sheet-peek', `${peek}px`), [peek])
+  useLayoutEffect(() => {
+    if (open || !document.documentElement.style.getPropertyValue('--sheet-peek')) document.documentElement.style.setProperty('--sheet-peek', `${peek}px`)
+  }, [peek, open])
   const snapPoints = useMemo(() => [peek, SHEET_HALF, 1], [peek])
   const snap = sheetSnap === 'peek' ? peek : sheetSnap === 'half' ? SHEET_HALF : 1
   return (
@@ -290,6 +290,7 @@ function EditorSheet() {
       snapPoints={snapPoints}
       snapPoint={snap}
       onSnapPointChange={(p, d) => {
+        if (under) return d.cancel()
         if (p !== null) return setSheetSnap(p === peek ? 'peek' : p === SHEET_HALF ? 'half' : 'full')
         // flicked down: to the next rest that is lower than before and about where the finger let go, or below. Is there none, it closes (onOpenChange)
         const full = window.innerHeight, seen = full - sheet.current!.getBoundingClientRect().top + peek / 2
@@ -302,13 +303,18 @@ function EditorSheet() {
       onOpenChange={(next, d) => {
         if (next) return
         // Escape is for the whole app (below)
-        if (d.reason === 'swipe') closeSheet(true)
+        if (d.reason === 'swipe' && !under) closeSheet(true)
         else d.cancel()
       }}
     >
       <DrawerContent
         ref={sheet}
+        container={home}
+        // under a photo: over everything else in the frame, its rounded corners (z-40) too, as the photo is then (FrameCorners.tsx)
+        layer={under ? 'z-41' : undefined}
         data-page-sheet
+        data-under={under || undefined}
+        inert={under}
         // --under-screen: how much of it is below the screen (what it is made of is not passed on to what is in it)
         // --sheet-t: what its header leaves free above it, so that it ends up where the buttons of every view are: at --safe-t + 0.5rem
         // --round: corners concentric with the round header buttons: their radius (22) + the gap around them (12). None when it fills the screen
@@ -322,13 +328,14 @@ function EditorSheet() {
             borderTopWidth: 0,
             borderTopLeftRadius: 'var(--round)',
             borderTopRightRadius: 'var(--round)',
+            ...(waits.nav ? { '--nav-w': waits.nav } : {}),
           } as React.CSSProperties
         }
       >
         {/* the grip, drawn over the header so the buttons keep the same distance to top and sides */}
         <span aria-hidden className={cn('pointer-events-none absolute top-[calc(var(--sheet-t)+0.375rem)] left-1/2 z-11 h-1.5 w-9 -translate-x-1/2 rounded-full bg-foreground/25 transition-[top]', ALONG)} />
         <SelectionDrop selection={selection} picks="panel" className="min-h-0 flex-1 [--ground:var(--muted)] [--head:calc(4.25rem+var(--sheet-t))]">
-          <SheetHeader className={cn('p-3 pt-[calc(var(--sheet-t)+0.75rem)] transition-[padding]', ALONG)} />
+          <SheetHeader under={under} className={cn('p-3 pt-[calc(var(--sheet-t)+0.75rem)] transition-[padding]', ALONG)} />
           {/* its end is below the screen until it is pulled up: a finger on it does that first */}
           <EditorBody className={cn('pb-[calc(var(--bar-room)+0.5rem)] transition-[padding]', ALONG, sheetSnap !== 'full' && 'pointer-coarse:overflow-y-hidden')} />
           {/* at the end of the screen, however far the sheet is pulled up */}
@@ -337,6 +344,32 @@ function EditorSheet() {
       </DrawerContent>
     </Drawer>
   )
+}
+
+/**
+ * Phone: two sheets, one under an open photo or file and one over it. What a photo was opened from stays where it
+ * is, so that it grows out of there and goes back into it. Whoever is mentioned on it opens in the other one.
+ */
+function EditorSheets({ home, lower }: { home: HTMLElement | null; /** for the one under a photo */ lower: AppCtx }) {
+  const app = useApp(), { selection } = app, openPhoto = useUi((u) => u.openPhoto)
+  // what is known about a photo stands below it, not in here (a document has it in here)
+  const m = openPhoto ? mediaOf(openPhoto) : undefined, known = selection.kind === 'photo' && !!m && !isDocument(m)
+  const now = known ? NONE : selection
+  /** the one that is there without a photo */
+  const [first, setFirst] = useState<0 | 1>(0), [was, setWas] = useState({ photo: !!openPhoto, over: '' })
+  const over = openPhoto && now.kind !== 'none' ? selectionKey(now) : ''
+  if (was.photo !== !!openPhoto || was.over !== over) {
+    setWas({ photo: !!openPhoto, over })
+    // what was open over the photo is taken along to where that is not: it stays, the other one goes
+    if (!openPhoto && was.over && was.over === selectionKey(now)) setFirst(first ? 0 : 1)
+  }
+  const upper = useMemo<AppCtx>(() => ({ ...app, selection: now }), [app, now])
+  const none = useMemo<AppCtx>(() => ({ ...app, selection: NONE, history: [] }), [app])
+  return ([0, 1] as const).map((i) => (
+    <Ctx.Provider key={i} value={!openPhoto ? (i === first ? upper : none) : i === first ? lower : upper}>
+      <EditorSheet home={home} under={!!openPhoto && i === first} />
+    </Ctx.Provider>
+  ))
 }
 
 /** Follows what this browser's server says of the library, texts, map data and counters; has profile pictures brought here for offline. */
@@ -442,9 +475,10 @@ function FirstLoad() {
 let lastPointer = ''
 if (typeof window !== 'undefined') window.addEventListener('pointerdown', (e) => (lastPointer = e.pointerType), true)
 
-const NONE: Selection = { kind: 'none' }
 /** What a view on the small card has around it: its header above, nothing over it at the sides. */
 const MINI = { '--toolbar-top': '4.25rem', '--pane-l': '0px', '--pane-r': '0px', '--row-l': '0.75rem', '--row-h': '0px', '--edge-l': '0.75rem', '--edge-r': '0.75rem', '--ctl': '2.75rem' }
+/** Installed on a phone: the views go up under the status bar (index.css). */
+const UNDER_BAR = '(display-mode: standalone) and (pointer: coarse)'
 /** The map has none of its own. */
 const ground = (colour: string) => (colour === 'transparent' ? '#03050c' : colour)
 
@@ -587,22 +621,31 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     setUi({ orgAnchor: id })
     setMainView('orgs')
   }
-  // iOS paints the area under the status bar (and Safari its bars) in the page's colour: dark
-  // over the globe, so the map reaches the edge without a light band
+  /*
+   * The colour of the page itself. Safari and the browser's own bars take it: dark over the globe, so the map reaches
+   * the edge without a light band. Installed on a phone every view goes up under the status bar; there iOS lays a
+   * light veil of this colour over the top of the screen, so it is the colour of what stands there. Over the map it
+   * follows light and dark like the clock does, or that could not be read.
+   */
   const darkTop = mainView === 'map' && !page
   const dark = useDark()
+  const photoOnTop = useUi((u) => u.openPhoto), seen = photoOnTop ? mediaOf(photoOnTop) : undefined
+  // what is known about a photo is no sheet (EditorSheet)
+  const sheetOnTop = compact && sheetSnap === 'full' && selection.kind !== 'none' && (selection.kind !== 'photo' || (!!seen && isDocument(seen)))
+  const top = sheetOnTop ? 'var(--muted)' : photoOnTop ? 'light-dark(#fff, #000)' : page ? 'var(--muted)' : viewGround(mainView, calendar)
   useEffect(() => {
-    const color = darkTop ? '#03050c' : !dark ? '#ffffff' : '#0a0a0a'
-    document.documentElement.style.backgroundColor = darkTop || dark ? color : ''
-    document.body.style.backgroundColor = darkTop || dark ? color : ''
+    const el = document.documentElement
+    const color = !matchMedia(UNDER_BAR).matches ? (darkTop ? '#03050c' : dark ? '#0a0a0a' : '') : top === 'transparent' ? (dark ? '#03050c' : '#fff') : top
+    el.style.backgroundColor = color
+    document.body.style.backgroundColor = color
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
     if (!meta) {
       meta = document.createElement('meta')
       meta.name = 'theme-color'
       document.head.appendChild(meta)
     }
-    meta.content = color
-  }, [darkTop, dark])
+    meta.content = color ? getComputedStyle(el).backgroundColor : '#ffffff'
+  }, [darkTop, dark, top])
   const [categories, setCategories] = useState<{ open: boolean; about?: CategoryFor; id?: string }>({ open: false })
   // a short message from the settings menu (e.g. after an import) while the list is hidden
   const [note, setNote] = useState('')
@@ -612,6 +655,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
     return () => clearTimeout(t)
   }, [note])
   const [socialOpen, setSocialOpen] = useState(false)
+  const [sheets, setSheets] = useState<HTMLElement | null>(null)
   const [rolesOpen, setRolesOpen] = useState(false)
   const [generationsOpen, setGenerationsOpen] = useState(false)
   // only the few checks below; list, graph and editors listen to the document themselves
@@ -742,6 +786,9 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
   const pageDir = useUi((u) => u.pageDir), openPhoto = useUi((u) => u.openPhoto), mini = useUi((u) => u.mini), sideKept = useUi((u) => u.side)
   const small = !compact && !editing && !openPhoto && mini && (page || mini !== mainView) ? mini : null
   const side = openPhoto ? 'right' : sideKept, cardAt = !compact && (small || editing) ? side : null
+  // phone: what is open over a view stays so under a photo, and what it shows of that too
+  const past = useUi((u) => u.past), under = useMemo(() => (compact ? sheetUnder({ openPhoto, past, mainView, page }) : null), [compact, openPhoto, past, mainView, page])
+  const belowPhoto = useMemo<AppCtx>(() => ({ ...ctx, selection: under?.sheet ?? NONE, history: under ? [under.sheet] : [], sheetSnap: under?.snap ?? sheetSnap }), [ctx, under, sheetSnap])
   const views = MAIN_VIEWS.map((v) => v.key).filter((v) => v === mainView || v === small)
   const layout = [shown ? selectionKey(shown) : mainView, cardAt, small ?? (editing ? selectionKey(selection) : '')].join(' > ')
   // what is open next to it is what is chosen in a view on the card; nothing lies over that one
@@ -819,7 +866,7 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
                   <Frame key={v} name={`view|${v}`} role={role} side={side} style={{ '--ground': viewGround(v, calendar), ...(role === 'small' ? MINI : undefined), ...(role !== 'big' && !compact ? { background: ground(viewGround(v, calendar)) } : undefined) } as React.CSSProperties}>
                     {role === 'small' && <MiniHeader view={v} side={side} />}
                     <div className="absolute inset-0 isolate" data-picks={role === 'big' ? 'view' : role === 'small' ? 'list' : undefined}>
-                      <Ctx.Provider value={role === 'small' ? smallCtx : ctx}>
+                      <Ctx.Provider value={role === 'small' ? smallCtx : under ? belowPhoto : ctx}>
                         <ViewBody view={v} presence={presence} />
                       </Ctx.Provider>
                       {/* over what scrolls, under the buttons a view has itself (z-10) */}
@@ -853,9 +900,11 @@ function Main({ since, onSignedIn, onSignedOut }: { since: string; onSignedIn: (
             <Timers />
             <CountViews shown={shown} />
           </main>
-          {compact && <EditorSheet />}
           <div className="app-corners" aria-hidden />
           <ScreenDrop />
+          {/* in the frame, so that a photo in it can lie over a sheet */}
+          {compact && <div ref={setSheets} className="contents" />}
+          {compact && sheets && <EditorSheets home={sheets} lower={belowPhoto} />}
         </div>
       )}
       {localReady && !oldFormat && !choosing && !todo && (

@@ -68,6 +68,8 @@ export type Step = {
   /** the photo or file that is open over it, and what to page through (not kept after a reload: it can be long) */
   photo?: string
   photoList?: string[] | null
+  /** phone: how far the sheet was pulled up */
+  snap?: SheetSnap
 }
 export type PhotoPage = 'all' | 'albums' | 'unnamed'
 export type CalendarMode = 'month' | 'week' | 'day' | 'list' | 'past'
@@ -347,7 +349,7 @@ const defaults: Persisted = {
   recent: [],
 }
 
-export const stepOf = (u: Persisted & Pick<Session, 'photoList'>): Step => ({ trash: u.view === 'trash', photo: u.openPhoto, photoList: u.openPhoto ? u.photoList : null, view: u.mainView, page: u.page, panel: u.openPhoto ? u.history : u.history.filter((s) => s.kind !== 'photo'), mini: u.mini, side: u.side, photoPage: u.photoPage, photoScroll: u.photoScroll, calendar: u.calendar, filter: u.filter, narrowed: u.narrowed })
+export const stepOf = (u: Persisted & Pick<Session, 'photoList'>): Step => ({ trash: u.view === 'trash', photo: u.openPhoto, photoList: u.openPhoto ? u.photoList : null, view: u.mainView, page: u.page, panel: u.openPhoto ? u.history : u.history.filter((s) => s.kind !== 'photo'), mini: u.mini, side: u.side, photoPage: u.photoPage, photoScroll: u.photoScroll, calendar: u.calendar, filter: u.filter, narrowed: u.narrowed, snap: u.sheetSnap })
 /** The panel of a step; next to a photo what is known about it, if that is wanted (phone: below it, only when asked for). */
 const panelOf = (s: Step, info: boolean): Selection[] =>
   s.photo && info && !s.panel.some((x) => x.kind === 'photo') && matchMedia('(min-width: 1024px)').matches ? [...s.panel, { kind: 'photo', id: s.photo }] : s.panel
@@ -439,7 +441,7 @@ const move = (u: Persisted & Session, s: Step, dir: 1 | -1, withFilter: boolean)
   const over = u.openPhoto || s.photo || stepKey(here) !== stepKey(s)
   if (!over || bigKey({ ...here, photo: '' }) !== bigKey({ ...s, photo: '' })) return to
   const top = beside(s)
-  return { ...to, editThing: top ? u.editThing : '', photoScroll: u.photoScroll, sheetSnap: top ? snapFor(u, top) : u.sheetSnap, dir }
+  return { ...to, editThing: top ? u.editThing : '', photoScroll: u.photoScroll, sheetSnap: u.openPhoto && !s.photo && s.snap ? s.snap : top ? snapFor(u, top) : u.sheetSnap, dir }
 }
 /** Desktop: on to another arrangement of the two, unless that is what is seen already. */
 const onTo = (u: Persisted & Session, to: Step, filtered = false) => {
@@ -465,11 +467,16 @@ export function nextStep(u: Persisted & Pick<Session, 'photoList'>, dir: 1 | -1)
   const here = stepOf(u), panel = here.panel.filter((s) => s.kind !== 'photo')
   return albumsBefore(here, u.past) ?? u.past.at(-1) ?? (here.photo ? { ...here, photo: '', photoList: null, panel } : here.page ? { ...here, page: null, panel: [] } : null)
 }
+/** Phone: what the sheet shows that a photo or file was opened from: it stays there, under that, and is there again when that closes. */
+export function sheetUnder(u: Pick<Persisted, 'openPhoto' | 'past' | 'mainView' | 'page'>): { sheet: Selection; snap: SheetSnap } | null {
+  const s = u.openPhoto ? u.past.findLast((x) => !x.photo) : undefined, sheet = s?.panel.findLast((x) => x.kind !== 'photo' && x.kind !== 'none')
+  return s && sheet && s.view === u.mainView && samePage(s.page, u.page) ? { sheet, snap: s.snap ?? 'full' } : null
+}
 /** What a step changes; going there and back (edgeSwipe.ts) leaves everything else as it is. */
 export const STEP_KEYS = ['mainView', 'page', 'history', 'mini', 'side', 'photoPage', 'photoScroll', 'calendar', 'filter', 'view', 'narrowed', 'openPhoto', 'photoList', 'editThing', 'sheetSnap', 'pageDir', 'dir', 'past', 'future'] as const
 /**
  * Phone, what moves on a step: the sheet comes, goes, or shows something else; or one thing, a page or a photo, lies
- * `over` a view that stays as it is; or `all` is another one.
+ * `over` a view that stays as it is (a photo also over the sheet); or `all` is another one.
  */
 export type Moves = 'sheet-up' | 'sheet-down' | 'sheet' | 'over' | 'all'
 export function movesOn(here: Step, to: Step, dir: 1 | -1): Moves {
@@ -478,7 +485,7 @@ export function movesOn(here: Step, to: Step, dir: 1 | -1): Moves {
   if (bigKey(here) === bigKey(to)) return a && b ? 'sheet' : b ? 'sheet-up' : a ? 'sheet-down' : 'all'
   const [more, less] = dir < 0 ? [here, to] : [to, here]
   const without = more.photo ? { ...more, photo: '' } : { ...more, page: null }
-  return !less.photo && !beside(less) && bigKey(without) === bigKey({ ...less, photo: '' }) ? 'over' : 'all'
+  return !less.photo && (!!more.photo || !beside(less)) && bigKey(without) === bigKey({ ...less, photo: '' }) ? 'over' : 'all'
 }
 
 export const useUi = create<UiState>()(
@@ -540,7 +547,7 @@ export const useUi = create<UiState>()(
         set({ aside: '' })
         const u = get(), wide = matchMedia('(min-width: 1024px)').matches
         if (u.openPhoto === id) set({ photoList: list, searching: false })
-        // phone: what was open before does not lie over this one (its step brings it back), so whoever is mentioned in it can open there
+        // phone: what was open before does not lie over this one but under it (`sheetUnder`), so whoever is mentioned in it can open there
         else set({ past: [...u.past, stepOf(u)].slice(-MAX_HISTORY), future: [], narrowed: false, openPhoto: id, photoList: list, searching: false, ...(wide ? {} : { history: [] }) })
         if (u.photoInfo && wide) get().navigate({ kind: 'photo', id })
       },

@@ -97,21 +97,27 @@ function DrawerSwipeHandle({
 function DrawerContent({
   className,
   children,
+  container,
+  layer,
   ...props
-}: DrawerPrimitive.Popup.Props) {
+}: DrawerPrimitive.Popup.Props & {
+  container?: DrawerPrimitive.Portal.Props["container"]
+  /** a z-index class instead of z-50 */
+  layer?: string
+}) {
   const { hasSnapPoints, modal, showSwipeHandle, swipeDirection } = useDrawer()
   const swipeAxis =
     swipeDirection === "down" || swipeDirection === "up" ? "y" : "x"
 
   return (
-    <DrawerPortal data-slot="drawer-portal">
+    <DrawerPortal data-slot="drawer-portal" container={container}>
       {modal === true && (
         <DrawerOverlay data-snap-points={hasSnapPoints ? "" : undefined} />
       )}
       <DrawerPrimitive.Viewport
         data-slot="drawer-viewport"
         data-modal={modal}
-        className="pointer-events-none fixed inset-0 z-50 select-none data-[modal=true]:pointer-events-auto"
+        className={cn("pointer-events-none fixed inset-0 z-50 select-none data-[modal=true]:pointer-events-auto", layer)}
       >
         <DrawerPrimitive.Popup
           data-slot="drawer-popup"

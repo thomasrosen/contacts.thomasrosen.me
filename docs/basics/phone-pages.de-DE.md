@@ -18,3 +18,4 @@ Vom Titel aus ganz nach unten gewischt ist sie geschlossen.
 - Ist die Seite nicht ganz oben, zieht ein Wisch auf dem Inhalt sie erst hoch. Erst dann scrollt der Inhalt
 - Ein schneller Wisch nach unten geht nur eine Stufe weiter. So schließt sich nichts aus Versehen
 - Ist der Inhalt ganz oben, zieht ein Wisch nach unten die ganze Seite herunter
+- Ein Foto oder eine Datei geht über der Seite auf. Danach ist die Seite wieder da, wo sie war

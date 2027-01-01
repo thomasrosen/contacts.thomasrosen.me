@@ -326,23 +326,26 @@ html, body, #root { height: 100%; }
 }
 
 /*
- * Installed app on a phone: iOS paints a solid black band under the status bar (in light mode
- * too). Rounded black corners at the four corners of the content frame graph and map like a
- * window below that band.
+ * Installed app on a phone: every view goes up under the status bar. Since iOS 26 the clock is dark in light
+ * mode, and iOS lays a light veil over the top of the screen, in the colour of the page (App.tsx).
+ * Before, the clock was always white there, unreadable on a light view. So on an older iOS (what it can not do
+ * yet is the sign of it) a black band stays below it, with round corners at the frame under it.
  */
 .app-corners { display: none; }
-@media (display-mode: standalone) and (pointer: coarse) {
-  .app-corners {
-    display: block;
-    position: fixed;
-    inset: var(--safe-t) 0 0 0;
-    z-index: 40;
-    pointer-events: none;
-    border-radius: 32px;
-    box-shadow: 0 0 0 max(40px, var(--safe-t)) #000;
+@supports (-webkit-touch-callout: none) and (not (anchor-name: --a)) {
+  @media (display-mode: standalone) and (pointer: coarse) {
+    .app-corners {
+      display: block;
+      position: fixed;
+      inset: var(--safe-t) 0 0 0;
+      z-index: 40;
+      pointer-events: none;
+      border-radius: 32px;
+      box-shadow: 0 0 0 max(40px, var(--safe-t)) #000;
+    }
+    /* black like the band: whatever the frame does not cover reads as the bezel, never white */
+    html, body { background: #000; }
   }
-  /* black like the band: whatever the frame does not cover reads as the bezel, never white */
-  html, body { background: #000; }
 }
 /*
  * Installed app in full screen on the desktop (main.tsx sets data-fullscreen): the corners of the
@@ -390,6 +393,7 @@ html, body { touch-action: pan-x pan-y; overscroll-behavior: none; }
  */
 [data-swipes] [data-page-sheet], [data-swipes] [data-page-sheet] * { transition: none !important; }
 [data-swipes] [data-stage] > [data-role='under'] { visibility: visible; }
+[data-swipes='all'] [data-page-sheet][data-under] { visibility: hidden; }
 .swipe-shade { position: absolute; inset: 0; z-index: 1; background: #000; opacity: 0; pointer-events: none; }
 .swipe-still { position: absolute; inset: 0; isolation: isolate; overflow: hidden; }
 

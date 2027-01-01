@@ -18,3 +18,4 @@ Si desde el título la deslizas hasta abajo, se cierra.
 - Si la página no está arriba del todo, al deslizar sobre el contenido primero sube. Solo después se desplaza el contenido
 - Un gesto rápido hacia abajo baja solo un paso. Así nada se cierra sin querer
 - Si el contenido está al principio, al deslizar hacia abajo baja toda la página
+- Una foto o un archivo se abre sobre la página. Después, la página sigue donde estaba
