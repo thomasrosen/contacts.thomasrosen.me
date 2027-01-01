@@ -1,4 +1,4 @@
-import { expect, newPerson, openApp, test } from './app'
+import { expect, newName, newPerson, newPhoto, openApp, test } from './app'
 
 /* The help over all else (src/components/Help.tsx): what it was opened from stays open. Over a menu: areas.spec.ts. */
 
@@ -27,4 +27,25 @@ test('Die Hilfe öffnet sich über Suche und Darstellung, und beide bleiben offe
   await page.keyboard.press('Escape')
   await expect(search).toBeHidden()
   await expect(row).toBeVisible()
+})
+
+test('Beim Schreiben öffnet sich die Hilfe und bleibt offen, danach geht es an derselben Stelle weiter', async ({ page }) => {
+  const name = newName()
+  await newPhoto(name, [7, 51], Buffer.from('Brot und Käse'), { w: 0, h: 0 }, {}, 'text/markdown')
+  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { grids: { files: { stacks: false } } } })
+  await page.getByText(name).first().click()
+  const text = page.locator('.cm-content').first(), help = page.getByRole('dialog', { name: 'Texte', exact: true }), done = page.getByRole('button', { name: 'Fertig', exact: true })
+  await text.getByText('Brot und Käse').click()
+  await page.keyboard.press('End')
+  await page.getByRole('button', { name: 'Alle Zeichen zeigen' }).click()
+  await page.getByRole('button', { name: 'Hilfe: Texte' }).click()
+  // it takes the focus from the text, which must not close it
+  await expect(help).toBeVisible()
+  await page.waitForTimeout(600)
+  await expect(help).toBeVisible()
+  await help.getByRole('button', { name: 'Schließen' }).click()
+  await expect(help).toBeHidden()
+  await expect(done).toBeVisible()
+  await page.keyboard.type(' und Milch')
+  await expect(text).toContainText('Brot und Käse und Milch')
 })

@@ -377,7 +377,7 @@ export function TextEditor({ id, seed, placeholder, transcript, onPlay, stamp, o
   }, [])
 
   // the page around it ends the writing, and shows all signs
-  const busy = writing || !!pick, allSigns = useWriting((w) => w.signs)
+  const reading = useWriting((w) => w.reading === id), busy = writing || !!pick || reading, allSigns = useWriting((w) => w.signs)
   useEffect(() => {
     if (!busy) return
     useWriting.setState({ id, raw: !!raw, done: () => (setPick(null), view.current?.contentDOM.blur()) })

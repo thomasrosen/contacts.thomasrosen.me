@@ -52,7 +52,7 @@ Für Benutzer: [Auswählen](../basics/select.de-DE.md).
 
 ## Hilfe an Ort und Stelle
 
-- Was ein Dokument der Hilfe erklärt, öffnet es in einem Fenster über allem (`HelpWindow` in `src/components/Help.tsx`, `over` an `DialogContent`). Was darunter offen war, bleibt offen, auch Menüs. Dafür muss das Fenster innerhalb dessen stehen, woraus es geöffnet wird. Wer selbst auf Klicks oder Escape am Fenster des Browsers hört, lässt `[data-above]` aus. Links im Text sind dort nur Wörter
+- Was ein Dokument der Hilfe erklärt, öffnet es in einem Fenster über allem (`HelpWindow` in `src/components/Help.tsx`, `over` an `DialogContent`). Was darunter offen war, bleibt offen, auch Menüs. Dafür muss das Fenster innerhalb dessen stehen, woraus es geöffnet wird. Wer selbst auf Klicks oder Escape am Fenster des Browsers hört, lässt `[data-above]` aus. Links im Text sind dort nur Wörter. Beim Schreiben nimmt das Fenster dem Text den Cursor: Solange es offen ist, zählt das weiter als Schreiben (`reading` in `src/components/doc/writing.ts`), sonst verschwänden die Knöpfe oben und mit ihnen das Fenster
 - Vier Formen: `HelpButton` neben einer Überschrift (`help` an `Group`, `FindGroup`, `SheetHeader`, `OptionGroup`), `HelpTitle` für den Titel eines Dialogs, `MenuHelp` als letzte Zeile eines Menüs und `HelpFoot` als letzte Zeile eines kleinen Fensters, beide mit Trennlinie. Auf einer Seite, die man nur ansieht, fehlen die Knöpfe an den Gruppen
 
 ## Graph
