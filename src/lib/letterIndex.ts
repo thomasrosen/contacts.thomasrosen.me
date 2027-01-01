@@ -13,6 +13,11 @@ export function lettersOf(names: (string | undefined)[]): { letter: string; at: 
   return [...seen].map(([letter, at]) => ({ letter, at }))
 }
 
+/** A label above some of a list: a letter, or `wide` words; `at`: the first one below it. */
+export type Mark = { label: string; at: number; wide?: boolean }
+/** The labels above things that are sorted by what they say: one wherever it changes. */
+export const marksOf = (labels: string[]): Mark[] => labels.flatMap((label, at) => (at && labels[at - 1] === label ? [] : [{ label, at, wide: true }]))
+
 /** The least a letter needs, in px. */
 export const MARK_H = 14
 
