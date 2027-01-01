@@ -28,7 +28,7 @@ test('Ein Rechteck nimmt ganze Stapel mit, Klick mit Steuerung nimmt sie heraus,
   test.skip(isMobile)
   const name = someName(), { id } = await newPerson('Anna')
   await photos(name)
-  await openApp(page, id, { view: 'documents', ui: { filter: only(name) } })
+  await openApp(page, id, { files: true, ui: { gridAs: 'tiles', filter: only(name) } })
   const stack = page.locator('[data-pick=""]').first(), single = page.getByText(`${name} Garten`)
   await expect(stack).toBeVisible({ timeout: 20_000 })
   await expect(single).toBeVisible()
@@ -73,7 +73,7 @@ test('Command A und Steuerung A wählen alles in der Ansicht unter dem Zeiger, a
   setDate(d.doc, 'test', event, 'start', '2024-07-05')
   await d.close()
   await openApp(page, people[0], { ui: { filter: only(name) } })
-  const list = page.locator('[data-picks=list]')
+  const list = page.locator('[data-picks=view]')
   await expect(list.getByText(`Nr0 ${name}`)).toBeVisible()
   await list.hover()
   // the frame around the list shows only when the key is held
@@ -91,7 +91,7 @@ test('Command A und Steuerung A wählen alles in der Ansicht unter dem Zeiger, a
   expect(await marked(page)).toBe('')
   // no word of it can be marked, not even with the whole page
   await page.keyboard.press('Escape')
-  await page.evaluate(() => getSelection()!.selectAllChildren(document.querySelector('[data-picks=list]')!))
+  await page.evaluate(() => getSelection()!.selectAllChildren(document.querySelector('[data-picks=view]')!))
   expect(await marked(page)).toBe('')
 })
 

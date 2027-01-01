@@ -106,8 +106,6 @@ import iosShareSvg from '@material-symbols/svg-400/rounded/ios_share.svg?raw'
 import keySvg from '@material-symbols/svg-400/rounded/key.svg?raw'
 import keyboardArrowDownSvg from '@material-symbols/svg-400/rounded/keyboard_arrow_down.svg?raw'
 import keyboardArrowUpSvg from '@material-symbols/svg-400/rounded/keyboard_arrow_up.svg?raw'
-import leftPanelCloseSvg from '@material-symbols/svg-400/rounded/left_panel_close.svg?raw'
-import leftPanelOpenSvg from '@material-symbols/svg-400/rounded/left_panel_open.svg?raw'
 import lightModeSvg from '@material-symbols/svg-400/rounded/light_mode.svg?raw'
 import layersSvg from '@material-symbols/svg-400/rounded/layers.svg?raw'
 import lightbulbSvg from '@material-symbols/svg-400/rounded/lightbulb.svg?raw'
@@ -350,8 +348,6 @@ export const Network = /* @__PURE__ */ icon('graph_2', graph2Svg)
 export const NotebookPen = /* @__PURE__ */ icon('edit_note', editNoteSvg)
 export const Package = /* @__PURE__ */ icon('package_2', package2Svg)
 export const PanelLeft = /* @__PURE__ */ icon('dock_to_right', dockToRightSvg)
-export const PanelLeftClose = /* @__PURE__ */ icon('left_panel_close', leftPanelCloseSvg)
-export const PanelLeftOpen = /* @__PURE__ */ icon('left_panel_open', leftPanelOpenSvg)
 export const PanelRight = /* @__PURE__ */ icon('dock_to_left', dockToLeftSvg)
 export const Pause = /* @__PURE__ */ icon('pause', pauseSvg, pauseSvgFill)
 export const Pencil = /* @__PURE__ */ icon('edit', editSvg)

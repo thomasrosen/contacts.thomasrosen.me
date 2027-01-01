@@ -12,13 +12,13 @@ import type { TaskInfo } from './tasks'
 
 export const GRID_GROUPS = ['none', 'kind', 'date', 'label'] as const
 export type GridGroup = (typeof GRID_GROUPS)[number]
-/** `relevant`: what one opened and changed most, as in the list of the address book; the same much: what is closest to today. */
-export const GRID_SORTS = ['relevant', 'name', 'kind', 'date', 'updated', 'created'] as const
+/** `relevant`: what one opened and changed most,; the same much: what is closest to today. */
+export const GRID_SORTS = ['relevant', 'name', 'familyName', 'kind', 'date', 'updated', 'created'] as const
 export type GridSort = { by: (typeof GRID_SORTS)[number]; desc: boolean }
 export const DEFAULT_SORT: GridSort = { by: 'relevant', desc: true }
 
 /** What one tile is sorted by. `at`: when it was, else when it was added; `away`: how far that is from now. What is missing stands last either way. */
-export type Keys = { relevant?: number; away?: number; name?: string; kind?: number; at?: number; updated?: number; created?: number }
+export type Keys = { relevant?: number; away?: number; name?: string; /** people by their last name, then the first */ familyName?: string; kind?: number; at?: number; updated?: number; created?: number }
 /** Those that are equal stay in the order they had. */
 export function inOrder<T>(list: T[], { by, desc }: GridSort, keys: (x: T) => Keys): T[] {
   const way = desc ? -1 : 1, field = by === 'date' ? 'at' : by

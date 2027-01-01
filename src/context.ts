@@ -36,7 +36,7 @@ export type Selection =
   | { kind: 'none' }
 export type View = 'all' | 'trash'
 /** What the big area next to the list shows. */
-export type MainView = 'contacts' | 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'photos' | 'documents' | 'recipes' | 'notes' | 'facts' | 'topics' | 'tasks' | 'search'
+export type MainView = 'contacts' | 'graph' | 'map' | 'stats' | 'tree' | 'orgs' | 'events' | 'photos' | 'recipes' | 'notes' | 'facts' | 'topics' | 'tasks' | 'search'
 
 export type AppCtx = {
   doc: Y.Doc
@@ -70,9 +70,6 @@ export type AppCtx = {
   compact: boolean
   /** desktop: this view stands on the small card, about as wide as a phone, and nothing lies over it */
   small?: boolean
-  /** desktop: the list next to the view */
-  listOpen: boolean
-  setListOpen: (open: boolean) => void
   mainView: MainView
   setMainView: (v: MainView) => void
   /** Switch to the big map and turn it to `cam` (phone: the sheet slides down out of the way). */

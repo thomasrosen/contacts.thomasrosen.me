@@ -6,7 +6,7 @@ see: views, stacks, markdown, tables, transcripts, mentions
 ---
 # Dateien
 
-Im [Raster](help:views) liegt unter „Dateien“ alles aus der Bibliothek, auch Fotos und Videos. Sie liegen in [Stapeln](help:stacks). Hinzufügen geht über das Plus oder mit Ziehen ins Fenster. Jeder Dateityp lässt sich aufheben. Was die App damit kann:
+Im [Adressbuch](help:views) liegt unter „Dateien“ alles aus der Bibliothek, auch Fotos und Videos. Sie liegen in [Stapeln](help:stacks). Hinzufügen geht über das Plus oder mit Ziehen ins Fenster. Jeder Dateityp lässt sich aufheben. Was die App damit kann:
 
 | Dateityp | Ansehen | Suchen im Inhalt | Ändern |
 | --- | --- | --- | --- |

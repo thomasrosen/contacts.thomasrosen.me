@@ -54,10 +54,10 @@ export async function pickDocuments(user: string, things: string[] = [], areas?:
   const ids = await addDocuments(await pickFiles(), user, things, areas)
   showAdded(ids, things)
 }
-/** One is opened; of several, the view with all files. */
+/** One is opened; of several, the address book, which has all files. */
 export function showAdded(ids: string[], things: string[]) {
   if (ids.length === 1) return openNew(ids[0])
-  if (ids.length && !things.length) useUi.getState().set({ mainView: 'documents', docsHidden: [], docScroll: 0 })
+  if (ids.length && !things.length) useUi.getState().set({ mainView: 'contacts', page: null, docsHidden: [], docScroll: 0 })
 }
 export async function newText(user: string, things: string[] = [], areas?: string[]) {
   openNew(await addText({ name: tr('docAdd.text-file'), by: user, props: into(areas), links: links(things) }))

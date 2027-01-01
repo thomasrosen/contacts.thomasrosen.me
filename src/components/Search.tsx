@@ -175,7 +175,7 @@ function Input({ id, onEnter, autoFocus, onFocus, inputRef, fixed }: { id: strin
 function useClearAll() {
   const { filter, setFilter, setView } = useApp()
   return () => {
-    setFilter({ ...EMPTY_FILTER, sort: filter.sort, showOrgs: filter.showOrgs })
+    setFilter({ ...EMPTY_FILTER, showOrgs: filter.showOrgs })
     setView('all')
   }
 }

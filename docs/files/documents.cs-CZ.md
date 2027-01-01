@@ -6,7 +6,7 @@ see: views, stacks, markdown, tables, transcripts, mentions
 ---
 # Soubory
 
-V [Mřížce](help:views) je pod „Soubory“ vše z knihovny, i fotky a videa. Leží ve [skupinách](help:stacks). Soubory přidáš tlačítkem plus nebo přetažením do okna. Uchovat se dá každý typ souboru. Co s ním aplikace umí:
+V [Adresáři](help:views) je pod „Soubory“ vše z knihovny, i fotky a videa. Leží ve [skupinách](help:stacks). Soubory přidáš tlačítkem plus nebo přetažením do okna. Uchovat se dá každý typ souboru. Co s ním aplikace umí:
 
 | Typ souboru | Prohlížet | Hledat uvnitř | Měnit |
 | --- | --- | --- | --- |

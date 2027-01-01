@@ -15,10 +15,10 @@ export function usePhotoPage(): PhotoPage {
 
 /** The photos view was chosen again while it is open: to its start. */
 export function toAlbums() {
-  const u = useUi.getState(), { sort, showOrgs } = u.filter
+  const u = useUi.getState(), { showOrgs } = u.filter
   if (photoPageOf(stepOf(u)) === 'albums') return
   u.set({ view: 'all' })
-  u.go({ photoPage: 'albums', filter: { ...EMPTY_FILTER, sort, showOrgs } })
+  u.go({ photoPage: 'albums', filter: { ...EMPTY_FILTER, showOrgs } })
 }
 
 /** Opens an album: the photos with this on them. */

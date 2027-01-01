@@ -1,14 +1,18 @@
 import type { ComponentProps, CSSProperties, ReactNode } from 'react'
-import { ChevronRight } from '@/components/icons'
+import { ChevronRight, Star } from '@/components/icons'
 import { useApp } from '@/context'
+import type { PresenceState } from '@/hooks/useY'
 import { number, tr } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { hasPicture } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
+import { getRoots } from '@/model/schema'
 import { filePick } from '@/model/picks'
 import { AreaSign } from '../AreaSign'
 import { faceLine, faceOf, type Face } from '../EntryFace'
 import { noCallout, PersonContextMenu } from '../PersonActions'
+import { PresenceDots } from '../PresenceDots'
+import { useDropFor } from '../ScreenDrop'
 import { underStyle } from '../lying'
 import { UploadRing } from '../photo/Steps'
 import { pickAll } from '../picks'
@@ -18,13 +22,16 @@ import { isFile, picksOf, type Tile } from './gridParts'
 export const ROW = 54
 
 /** A line: on a narrow view all of it in two lines, on a wide one its kind and date in columns of their own. */
-function Row({ face: { icon, title, about, when, what }, line, open, end, className, ...props }: { face: Face; line: string; open?: boolean; end?: ReactNode } & ComponentProps<'button'>) {
+function Row({ face: { icon, title, about, when, what }, line, open, star, end, className, ...props }: { face: Face; line: string; open?: boolean; /** it is one of the most important */ star?: boolean; end?: ReactNode } & ComponentProps<'button'>) {
   const quiet = open ? 'text-white/80' : 'text-muted-foreground'
   return (
     <button type="button" className={cn('flex h-full w-full items-center gap-3 rounded-lg px-2 text-left text-base', open ? 'bg-blue-600 text-white' : 'hover:bg-foreground/[0.06]', className)} {...props}>
       {icon}
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{title}</span>
+        <span className="flex items-center gap-1 font-medium">
+          <span className="truncate">{title}</span>
+          {star && <Star filled className={cn('size-3 shrink-0', open ? 'text-white' : 'text-amber-400')} />}
+        </span>
         {line && <span className={cn('block truncate text-xs @min-[44rem]/grid:hidden', quiet)}>{line}</span>}
         {about && <span className={cn('hidden truncate text-xs @min-[44rem]/grid:block', quiet)}>{about}</span>}
       </span>
@@ -36,8 +43,24 @@ function Row({ face: { icon, title, about, when, what }, line, open, end, classN
   )
 }
 
-/** Something of the grid as a line of a list. `name`: that of the stack it lies on top of; `signs`: the areas a file is in. */
-export function GridRow({ x, open, onOpen, name, signs }: { x: Tile; open: boolean; onOpen: (e: { metaKey: boolean; ctrlKey: boolean; currentTarget: HTMLElement }) => void; name?: { title: string; sub: string }; signs?: string[] }) {
+/** Whoever is a person or an organisation: has a menu, and takes files that are dropped on it. */
+function WhoRow({ x, open, onOpen, presence }: { x: Tile & { part: 'person' | 'org' }; open: boolean; onOpen: RowProps['onOpen']; presence: PresenceState[] }) {
+  const { doc } = useApp(), { over, drop } = useDropFor(x.id), look = faceOf(doc, x, open), face = x.mine ? { ...look, about: tr('list.my-card') } : look
+  return (
+    <PersonContextMenu
+      ids={[x.id]}
+      render={<Row {...drop} face={face} line={faceLine(x, face)} open={open} star={getRoots(doc).core.has(x.id)} data-pick={x.id} className={cn(noCallout, over && DROP)} onClick={onOpen} end={<PresenceDots who={presence.filter((s) => s.focus === x.id)} />} />}
+    >
+      {undefined}
+    </PersonContextMenu>
+  )
+}
+/** Files are held over somebody. */
+export const DROP = 'bg-primary/10 outline-2 -outline-offset-2 outline-primary outline-dashed'
+
+type RowProps = { x: Tile; open: boolean; onOpen: (e: { metaKey: boolean; ctrlKey: boolean; currentTarget: HTMLElement }) => void; name?: { title: string; sub: string }; signs?: string[]; presence: PresenceState[] }
+/** Something of the address book as a line of a list. `name`: that of the stack it lies on top of; `signs`: the areas a file is in; `presence`: what others look at. */
+export function GridRow({ x, open, onOpen, name, signs, presence }: RowProps) {
   const { doc } = useApp(), face = faceOf(doc, x, open)
   if (x.heap && name) {
     const n = x.heap.list.length
@@ -49,12 +72,7 @@ export function GridRow({ x, open, onOpen, name, signs }: { x: Tile; open: boole
     )
     return <Row {...pickAll(picksOf(x))} data-pile={x.heap.pile.id} face={{ icon, title: name.title, about: '', when: name.sub, what: tr('everything.stack-n', { n }) }} line={name.sub} onClick={onOpen} end={<><span className="text-sm text-muted-foreground tabular-nums @min-[44rem]/grid:hidden">{number(n)}</span><ChevronRight className="size-4 text-muted-foreground" /></>} />
   }
-  if (x.part === 'person' || x.part === 'org')
-    return (
-      <PersonContextMenu ids={[x.id]} render={<Row face={face} line={faceLine(x, face)} open={open} data-pick={x.id} className={noCallout} onClick={onOpen} />}>
-        {undefined}
-      </PersonContextMenu>
-    )
+  if (x.part === 'person' || x.part === 'org') return <WhoRow x={x} open={open} onOpen={onOpen} presence={presence} />
   const m = isFile(x) ? mediaOf(x.id) : undefined
   return (
     <Row

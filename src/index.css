@@ -157,7 +157,7 @@
 }
 
 :root {
-  color-scheme: light dark; --list-w: 24.5rem;
+  color-scheme: light dark;
   /* lines of the family tree: opaque, so overlapping ones don't get darker */
   --tree-line: color-mix(in oklab, var(--foreground) 48%, var(--background));
   /* the same where other people stand out */

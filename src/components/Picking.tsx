@@ -266,7 +266,7 @@ export function Picking() {
       if (area !== about) [about, has] = [area, !!area && ((area.dataset.picks !== 'file' && picksIn(area).length > 0) || !!area.querySelector(`${WHOLE_TEXT},${PIECES}`))]
       if (!area || !has) return hideFrame(true)
       framed = true
-      const box = seenOf(area), card = ['list', 'panel'].includes(area.dataset.picks!)
+      const box = seenOf(area), card = area.dataset.picks === 'panel'
       setFrame((f) => (f?.on && f.l === box.l && f.t === box.t && f.r === box.r && f.b === box.b ? f : { ...box, card, on: true }))
     }
     const hideFrame = (stay = false) => {
@@ -335,7 +335,7 @@ export function Picking() {
 
 /** So far inside the edge the dashed line runs, in px. */
 const INSET = 6
-/** A dashed line around the part of the window ⌘A chooses in: the opposite of the colours below it, so it shows on everything. Its corners have the same middle as the round buttons in them: 0.75rem from the edge, 3rem high, in a `card` (list and panel) 2.75rem. */
+/** A dashed line around the part of the window ⌘A chooses in: the opposite of the colours below it, so it shows on everything. Its corners have the same middle as the round buttons in them: 0.75rem from the edge, 3rem high, in a `card` (the panel) 2.75rem. */
 export function AreaFrame({ box: { l, t, r, b }, card, on }: { box: Box; card?: boolean; on: boolean }) {
   return (
     <div
