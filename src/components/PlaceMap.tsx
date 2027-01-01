@@ -2,13 +2,10 @@ import type { GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useRef } from 'react'
 import { useDark } from '@/hooks/useDark'
 import { shownEntry, onGeoChanged } from '@/model/geoCache'
-import { focusBox } from '@/model/geoData'
+import { focusBox, isPoint, POINT_ZOOM } from '@/model/geoData'
 import { followTiles, maplibregl } from './mapEngine'
 import { followDark, mapStyle, placeData } from './mapStyle'
 import { needleEl } from './signDraw'
-
-/** Zoom for a place without an extent (a house known only as a point). */
-const POINT_ZOOM: Record<string, number> = { house: 17.5, street: 16, area: 13, city: 11, region: 7, country: 4 }
 
 /**
  * A small still picture of one place with what is around it (all from this device): the
@@ -34,8 +31,7 @@ export default function PlaceMap({ placeKey, mark = '', onMap }: { placeKey: str
       const cur = shownEntry(placeKey)
       if (!cur) return
       const [w, s, east, n] = focusBox(cur)
-      const tiny = Math.abs(east - w) < 0.0006 && Math.abs(n - s) < 0.0006
-      if (tiny) map.jumpTo({ center: cur.center, zoom: POINT_ZOOM[cur.kind] ?? 12 })
+      if (isPoint([w, s, east, n])) map.jumpTo({ center: cur.center, zoom: POINT_ZOOM[cur.kind] ?? 12 })
       else map.fitBounds([w, s, east, n], { padding: 24, maxZoom: cur.kind === 'house' ? 18 : 17, duration: 0 })
     }
     fit()

@@ -457,6 +457,11 @@ export function focusBox(e: GeoEntry): [number, number, number, number] {
   return [w, s, east, n]
 }
 
+/** Zoom for a place without an extent (a house known only as a point). */
+export const POINT_ZOOM: Record<GeoKind, number> = { house: 17.5, street: 16, area: 13, city: 11, region: 7, country: 4 }
+/** Whether a place is known only as a point, or is hardly more than that. */
+export const isPoint = ([w, s, e, n]: [number, number, number, number]) => Math.abs(e - w) < 0.0006 && Math.abs(n - s) < 0.0006
+
 /** Metres between two spots. */
 export function distance([x1, y1]: LngLat, [x2, y2]: LngLat) {
   const r = Math.PI / 180

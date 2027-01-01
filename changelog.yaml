@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.20.3
+  summary:
+    de-DE: "Die Karte eines Termins zeigt den Ort jetzt aus der Nähe."
+    en-GB: "The map of an event now shows the place up close."
+    cs-CZ: "Mapa události teď ukazuje místo zblízka."
+    es-ES: "El mapa de un evento ahora muestra el lugar de cerca."
+    fr-FR: "La carte d’un événement montre maintenant le lieu de près."
+    it-IT: "La mappa di un evento ora mostra il luogo da vicino."
+  changes:
+    - area: events
+      text:
+        de-DE: "Die Karte beginnt so nah, wie der Ort bekannt ist: bei einer Adresse am Haus, sonst bei der Straße, dem Stadtteil oder der Stadt."
+        en-GB: "The map starts as close as the place is known: at the house for an address, otherwise at the street, district or town."
+        cs-CZ: "Mapa začíná tak blízko, jak přesně je místo známé: u adresy přímo u domu, jinak u ulice, čtvrti nebo města."
+        es-ES: "El mapa empieza tan cerca como se conoce el lugar: en la casa si hay una dirección; si no, en la calle, el barrio o la ciudad."
+        fr-FR: "La carte commence aussi près que le lieu est connu : à la maison pour une adresse, sinon à la rue, au quartier ou à la ville."
+        it-IT: "La mappa parte da quanto è noto il luogo: dalla casa se c’è un indirizzo, altrimenti dalla via, dal quartiere o dalla città."
+    - area: events
+      text:
+        de-DE: "Adressen, die noch nicht auf der Karte waren, werden beim Öffnen des Termins gesucht."
+        en-GB: "Addresses that were not on the map yet are looked up when the event is opened."
+        cs-CZ: "Adresy, které na mapě ještě nebyly, se vyhledají při otevření události."
+        es-ES: "Las direcciones que aún no estaban en el mapa se buscan al abrir el evento."
+        fr-FR: "Les adresses qui n’étaient pas encore sur la carte sont cherchées à l’ouverture de l’événement."
+        it-IT: "Gli indirizzi non ancora presenti sulla mappa vengono cercati all’apertura dell’evento."
+    - area: events
+      text:
+        de-DE: "Die Karte bleibt beim Scrollen nicht mehr stehen."
+        en-GB: "The map no longer stays in place while scrolling."
+        cs-CZ: "Mapa už při posouvání nezůstává stát na místě."
+        es-ES: "El mapa ya no se queda fijo al desplazarse."
+        fr-FR: "La carte ne reste plus fixe pendant le défilement."
+        it-IT: "La mappa non resta più ferma durante lo scorrimento."
+
 - version: 2.20.2
   summary:
     de-DE: "Die Seite eines Termins sieht jetzt aus wie die einer Person."
