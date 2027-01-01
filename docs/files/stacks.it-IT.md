@@ -6,18 +6,18 @@ see: photos, documents, events
 ---
 # Pile
 
-Foto e file si impilano da soli, e nella [Rubrica](help:views) anche tutto il resto: persone, organizzazioni, luoghi, eventi, attività, fatti, cose, ricette e note. In loro non cambia nulla, e una pila non viene salvata da nessuna parte. Un clic la apre. In alto sono ampie: meno cose ci sono in una, più fini sono le successive. Indietro porta a quella più grande.
+Foto e file si impilano da soli, e fuori da “Foto” anche tutto il resto che una vista mostra: persone, organizzazioni, luoghi, eventi, attività, fatti, cose, ricette e note. In loro non cambia nulla, e una pila non viene salvata da nessuna parte. Un clic la apre. In alto sono ampie: meno cose ci sono in una, più fini sono le successive. Indietro porta a quella più grande.
 
 ## Impila per
 
-Sotto “Opzioni di visualizzazione” scegli in base a cosa si formano le pile, separatamente per “Foto” e Rubrica:
+Sotto “Opzioni di visualizzazione” scegli in base a cosa si formano le pile, separatamente per ogni [vista](help:views). Note e Ricette iniziano senza pile:
 
 - **Data:** eventi con gli eventi al loro interno, viaggi (almeno 20 ore a più di 60 km da casa), giorni e le foto di una ricetta o di istruzioni.
-- **Tipo di file,** nella Rubrica **Tipo:** foto, video, schermate, PDF, tabelle, testi, audio e altri, nella Rubrica anche persone, eventi e così via.
+- **Tipo di file,** fuori da “Foto” **Tipo:** foto, video, schermate, PDF, tabelle, testi, audio e altri, lì anche persone, eventi e così via.
 - **Categorie:** una pila per ogni categoria, senza i colori.
 - **Ciò che sta insieme:** ciò che ha più in comune. Si confrontano titoli, categorie, luoghi, persone segnate, eventi e collegamenti.
 
-Per categorie e per ciò che sta insieme, qualcosa può stare in più pile. Ciò che non ha data, come persone e luoghi, resta singolo quando si impila per data. Se la Rubrica è raggruppata per data o categoria, anche le pile si formano così. Ciò che sarebbe troppo affiancato sta in mesi e anni.
+Per categorie e per ciò che sta insieme, qualcosa può stare in più pile. Ciò che non ha data, come persone e luoghi, resta singolo quando si impila per data. Se la vista è raggruppata per data o categoria, anche le pile si formano così. Ciò che sarebbe troppo affiancato sta in mesi e anni.
 
 Eventi, ricette, tipi e categorie hanno una pila da 2 elementi in su, tutto il resto da 3.
 
@@ -31,7 +31,7 @@ Versioni e raffiche della stessa immagine stanno in una pila anche in “Foto”
 
 ## Nascondere le pile
 
-“Mostra tutto affiancato” vale per ciò che è aperto: tutto o solo questa pila. Il pulsante è in “Foto”; nella Rubrica è l’interruttore “Pile” in “Opzioni di visualizzazione”.
+“Mostra tutto affiancato” vale per ciò che è aperto: tutto o solo questa pila. Il pulsante è in “Foto”; altrove è l’interruttore “Pile” in “Opzioni di visualizzazione”.
 
 ## Cosa non è possibile
 

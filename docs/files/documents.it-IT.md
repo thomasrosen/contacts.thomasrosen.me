@@ -6,7 +6,7 @@ see: views, stacks, markdown, tables, transcripts, mentions
 ---
 # File
 
-Nella [Rubrica](help:views), “File” mostra tutto ciò che c’è nella libreria, anche foto e video. Stanno in [pile](help:stacks). Aggiungi file con il più o trascinali nella finestra. Si può conservare ogni tipo di file. Cosa può farne l’app:
+La [vista](help:views) “File” mostra tutto ciò che c’è nella libreria, anche foto, video e ricette. Stanno in [pile](help:stacks). Aggiungi file con il più o trascinali nella finestra. Si può conservare ogni tipo di file. Cosa può farne l’app:
 
 | Tipo di file | Vedere | Cercare dentro | Cambiare |
 | --- | --- | --- | --- |

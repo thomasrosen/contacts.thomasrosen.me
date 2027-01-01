@@ -1,6 +1,6 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { BarChart, BookUser, Building, CalendarDays, Check, ChefHat, ChevronDown, Ellipsis, Globe, Graph, Images, Lightbulb, MessageSquareText, Plus, Search, StickyNote, Tree, Checklist } from '@/components/icons'
+import { BarChart, BookUser, Building, CalendarDays, Check, ChefHat, ChevronDown, Ellipsis, Files, Globe, Graph, Images, Lightbulb, MessageSquareText, Plus, Search, StickyNote, Tree, Checklist } from '@/components/icons'
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui/menu'
 import { useApp, type MainView, type Selection } from '@/context'
@@ -15,7 +15,7 @@ import { panesOf, useUi } from '@/state/ui'
 
 /**
  * In the order of the menu; neighbours of the same `part` stand together, under `group` if they have a name.
- * The first two show everything there is: as a list or tiles, and as a graph.
+ * Address book, files, notes and recipes are the same with something else in it at first (model/gridViews.ts).
  */
 export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Graph; part: string; group?: string }[] = [
   { key: 'contacts', title: tr('views.address-book'), icon: BookUser, part: 'all' },
@@ -26,9 +26,10 @@ export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Graph; par
   { key: 'tasks', title: tr('common.tasks'), icon: Checklist, part: 'find' },
   { key: 'tree', title: tr('common.family-trees'), icon: Tree, part: 'links', group: tr('common.connections') },
   { key: 'orgs', title: tr('common.org-charts'), icon: Building, part: 'links', group: tr('common.connections') },
-  { key: 'photos', title: tr('common.photos'), icon: Images, part: 'files', group: tr('common.files') },
-  { key: 'recipes', title: tr('views.recipes'), icon: ChefHat, part: 'files', group: tr('common.files') },
-  { key: 'notes', title: tr('common.notes'), icon: StickyNote, part: 'files', group: tr('common.files') },
+  { key: 'files', title: tr('common.files'), icon: Files, part: 'files' },
+  { key: 'photos', title: tr('common.photos'), icon: Images, part: 'files' },
+  { key: 'recipes', title: tr('views.recipes'), icon: ChefHat, part: 'files' },
+  { key: 'notes', title: tr('common.notes'), icon: StickyNote, part: 'files' },
   { key: 'facts', title: tr('common.facts'), icon: MessageSquareText, part: 'more' },
   { key: 'topics', title: tr('common.things'), icon: Lightbulb, part: 'more' },
   { key: 'stats', title: tr('common.statistics'), icon: BarChart, part: 'more' },

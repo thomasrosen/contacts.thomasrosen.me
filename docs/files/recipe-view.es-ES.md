@@ -9,7 +9,7 @@ Todas las [recetas](help:recipes) están en la vista “Recetas”, también los
 
 ## El resumen
 
-Cada receta es un mosaico cuadrado con su imagen, y encima el nombre, quién la hizo, la duración y la descripción. En “Visualización” eliges el tamaño y el orden: alfabeto, fecha o [relevancia](help:relevance). Cuanto más pequeños son los mosaicos, menos pone en ellos, los más pequeños son solo la imagen.
+Cada receta es un mosaico cuadrado con su imagen, y encima el nombre, quién la hizo, la duración y la descripción. En “Visualización” eliges el tamaño y el orden, al principio por nombre. Qué más se puede ajustar está en [Vistas](help:views). Cuanto más pequeños son los mosaicos, menos pone en ellos, los más pequeños son solo la imagen. Si muestras ahí también otras cosas, todo se ve como en “Archivos”.
 
 ## Abrir una receta
 

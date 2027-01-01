@@ -2,7 +2,7 @@ import { number, tr } from '@/i18n'
 import { Empty } from '@/components/Empty'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { BookUser, Building, CalendarDays, ChefHat, ChevronDown, ChevronRight, Files as FilesIcon, Lightbulb, Loader, MapPin, MessageSquareText, Star, StickyNote, Users, Checklist } from '@/components/icons'
-import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import type { PresenceState } from '@/hooks/useY'
@@ -10,8 +10,8 @@ import { LABEL_H, rowAt, stopsOf } from '@/lib/floating'
 import { cn } from '@/lib/utils'
 import { docTitle } from '@/model/documents'
 import { whenText } from '@/model/events'
+import { GRID_DEFAULTS, kindsChanged, partsChanged, sameSort, SHOWN_PARTS, type GridLook, type GridView, type ShownPart } from '@/model/gridViews'
 import { dueText } from '@/model/tasks'
-import { PARTS, type Part } from '@/model/everything'
 import { idsIn } from '@/model/facts'
 import { filterActive, inPile, pictureIn, pileIn, type Filter } from '@/model/filter'
 import { useDuplicateCount } from '@/model/inboxHere'
@@ -21,13 +21,13 @@ import { getRoots, KIND } from '@/model/schema'
 import { partsText, placeTitle } from '@/model/places'
 import { dayText } from '@/i18n/when'
 import { PART_NAMES, useFiles, useParts } from '../everything'
-import { hasPicture, type DocKind, type Media } from '@/model/media'
+import { DOC_KINDS, docKind, hasPicture, type DocKind, type Media } from '@/model/media'
 import { mediaOf } from '@/model/mediaStore'
 import { filePick } from '@/model/picks'
 import { scopeOf, type Heap } from '@/model/piles'
-import { DEFAULT_SORT, GRID_GROUPS, GRID_SORTS, type GridGroup, type GridSort } from '@/model/gridOrder'
+import { GRID_GROUPS, GRID_SORTS, type GridGroup, type GridSort } from '@/model/gridOrder'
 import { searchTexts, textNow } from '@/model/mediaText'
-import { forgetScroll, useKeptScroll, useUi } from '@/state/ui'
+import { forgetScroll, GRID_SCROLL, lookNow, setLook, useKeptScroll, useLook, useUi } from '@/state/ui'
 import { DropFrame } from '../DropFrame'
 import { FloatingLabel, FloatingLabels } from '../FloatingLabel'
 import { LetterIndex } from '../LetterIndex'
@@ -42,7 +42,7 @@ import { askWhere, asksAreas, useDropFor } from '../ScreenDrop'
 import { useFileSigns } from '../AreaPicker'
 import { AreaSign } from '../AreaSign'
 import { underStyle } from '../lying'
-import { addDocuments, pickDocuments, unhide } from './add'
+import { addDocuments, newGuide, pickDocuments, unhide } from './add'
 import { DuplicatesRow } from '../Duplicates'
 import { PresenceDots } from '../PresenceDots'
 import { docFacts } from './DocThumb'
@@ -51,6 +51,7 @@ import { noCallout } from '../PersonActions'
 import { pickAll, useAllPicks } from '../picks'
 import { DROP, GridRow, ROW } from './GridRow'
 import { isFile, KINDS, picksOf, useGridParts, type GridPart, type Tile } from './gridParts'
+import { RecipeTile } from './RecipeTile'
 import { EventTile, FactTile, FileTile, PersonTile, PlaceTile, TaskTile, TileDefs, TopicTile } from './FileTile'
 
 /** Opens a document; found by its text: where the words are. */
@@ -65,15 +66,12 @@ const PHONE = 358
 /** How many stand next to each other in a width: more on a wider screen, but less than it is wider, so that tiles are larger there. */
 export const columnsIn = (w: number, across: number) => Math.max(across, Math.round(across * (w / PHONE) ** 0.8))
 const GAP = 20
-const NOBODY: PresenceState[] = []
 /** Tiles narrower than this have smaller words below them, in px. */
 const DENSE = 120
 /** the name in up to two lines, what is below it in up to two, and room: below large tiles and below small ones */
 const WORDS = 118, WORDS_DENSE = 88
 /** The sizes to choose from, by how many fit on a phone. */
 const SIZES = [4, 3, 2, 1] as const
-const DEFAULT_ACROSS = 3
-const DEFAULT_GROUP: GridGroup = 'none'
 
 /** Where a label stands: in a list a letter in the middle above the pictures, words where they begin. */
 const labelPlace = (list: boolean) => (text: string) => (!list ? '' : [...text].length === 1 ? 'ml-[13px]' : 'ml-2')
@@ -84,36 +82,44 @@ const HEAD = 60
 /** So many need to be under a heading for smaller labels between them. */
 const FEW = 12
 
-/**
- * The address book: everything there is as a list with a line for each (GridRow.tsx), or as tiles. People, organisations, places, events, tasks, facts, things, recipes,
- * notes and every file, by what it is, by month, by label or all in one (gridParts.ts); the search narrows all of them down, the
- * view options leave kinds out. What is
- * tapped opens next to it, a photo or file big. A stack that is open, and the trash, only have files. Files can be dropped anywhere.
- */
-export function Documents({ presence }: { /** what others look at */ presence: PresenceState[] }) {
-  const pile = pileIn(useApp().filter)
-  return <Files key={pile} pile={pile} presence={presence} />
+/** What each view is called, and what it says while there is nothing in it. */
+const ABOUT: Record<GridView, { title: string; icon: ComponentType; empty?: string; hint?: string }> = {
+  contacts: { title: tr('views.address-book'), icon: BookUser },
+  files: { title: tr('common.files'), icon: FilesIcon },
+  notes: { title: tr('common.notes'), icon: StickyNote, empty: tr('notes.empty') },
+  recipes: { title: tr('views.recipes'), icon: ChefHat, empty: tr('recipes.empty'), hint: tr('recipes.empty-hint') },
 }
-/** Every note, also those on something. */
-export const Notes = () => <Files pile="" sheets />
-/** `pile`: the stack that is open, '' for everything; `sheets`: the notes, not the files. */
-function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; sheets?: boolean; presence?: PresenceState[] }) {
+
+/**
+ * Address book, files, notes and recipes: what there is as a list with a line for each (GridRow.tsx), or as tiles. People, organisations,
+ * places, events, tasks, facts, things, recipes, notes and every file, by what it is, by month, by label or all in one (gridParts.ts).
+ * Each `view` can show all of it, `GRID_DEFAULTS` says what it begins with and how; the search narrows all of them down.
+ * What is tapped opens next to it, a photo or file big. Files can be dropped anywhere.
+ */
+export function Documents({ view, presence }: { view: GridView; /** what others look at */ presence: PresenceState[] }) {
+  const pile = pileIn(useApp().filter)
+  return <Listed key={`${view} ${pile}`} at={view} pile={pile} presence={presence} />
+}
+/** `at`: which view it is; `pile`: the stack that is open, '' for everything. */
+function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: PresenceState[] }) {
   const { doc, user, filter, view } = useApp()
-  const hidden = useUi((u) => u.docsHidden), signs = useFileSigns()
+  const look = useLook(at), signs = useFileSigns()
   const trash = view === 'trash'
-  // everything else there is, also on a stack (`wide`): not among the notes, and not in a stack of files
-  const whole = !sheets && !pile, wide = whole || (!!pile && !!scopeOf(pile).all), out = useUi((u) => u.partsHidden), folded = useUi((u) => u.partsFolded)
+  // everything else there is, also on a stack (`wide`): not in a stack of files
+  const whole = !pile, wide = whole || !!scopeOf(pile).all
   const { select, clickThing, selection } = useApp(), [fact, setFact] = useState('')
-  const { all, list, counts, fileKind, inside, loading } = useFiles({ pile, sheets, whole: wide })
+  const { all, list, counts, fileKind, inside, loading } = useFiles({ pile, whole: wide, kinds: look.kinds })
   // a picture or words that are looked for have an order of their own, or few results
-  const stacked = useStacked(true)[0] && !sheets && !trash && !pictureIn(filter), there = useParts(wide)
+  const stacked = useStacked(at)[0] && !trash && !pictureIn(filter), there = useParts(wide)
   const parts = useMemo(() => (pile && wide ? new Map([...there].map(([part, list]) => [part, list.filter((x) => inside?.has(x.id))])) : there), [there, pile, wide, inside])
   // like in Apple's Contacts: one's own card first, whatever it is sorted by; not in what was searched for
-  const people = parts.get('person'), me = resolveWho(doc, user)
-  const mine = useMemo(() => (whole && !trash && !filter.query.trim() && !filterActive(filter) && !out.includes('person') ? people?.find((x) => x.id === me) : undefined), [whole, trash, filter, out, people, me])
+  const people = parts.get('person'), me = resolveWho(doc, user), narrowed = !!filter.query.trim() || filterActive(filter)
+  const mine = useMemo(() => (whole && !trash && !narrowed && look.parts.includes('person') ? people?.find((x) => x.id === me) : undefined), [whole, trash, narrowed, look.parts, people, me])
   const doubles = useDuplicateCount(!!mine)
-  const { shown, names, wait } = useGridParts({ whole: wide, pile, stacked, trash, list, parts, out, fileKind, mine })
-  const busy = !sheets && (loading || wait || (!!pile && !inside))
+  const { shown, names, wait } = useGridParts({ whole: wide, pile, look, stacked, trash, list, parts, fileKind, mine })
+  const busy = loading || wait || (!!pile && !inside)
+  /** How much the search finds that is not shown here. */
+  const unseen = [...parts].reduce((n, [part, list]) => n + (look.parts.includes(part as ShownPart) ? 0 : list.length), all.length - list.length)
   const pictures = useMemo(() => list.filter((m) => !('mime' in m) || hasPicture(m as Media)).map((m) => m.id), [list])
   const things = filter.tokens.filter((t) => t.k === 'thing').map((t) => t.id)
   const query = [filter.query, ...filter.tokens.filter((t) => t.k === 'text').map((t) => t.id)].join(' ').trim()
@@ -126,13 +132,16 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const asList = useUi((u) => u.gridAs) === 'list', across = useUi((u) => u.gridAcross), columns = asList ? 1 : columnsIn(width, across), gap = columns > 1 && (width - GAP * (columns - 1)) / columns < DENSE ? GAP * 0.6 : GAP
-  const side = (width - gap * (columns - 1)) / columns, dense = side < DENSE, words = dense ? WORDS_DENSE : WORDS, high = asList ? ROW : side + words
+  const { across } = look, asList = look.as === 'list', columns = asList ? 1 : columnsIn(width, across)
+  // recipes among themselves are large pictures with their name on them
+  const covers = !asList && !stacked && !look.kinds.length && look.parts.join() === 'recipe'
+  const gap = covers ? (across > 2 ? 8 : 12) : columns > 1 && (width - GAP * (columns - 1)) / columns < DENSE ? GAP * 0.6 : GAP
+  const side = (width - gap * (columns - 1)) / columns, dense = side < DENSE, words = covers ? gap : dense ? WORDS_DENSE : WORDS, high = asList ? ROW : side + words
   /** All rows from top to bottom. */
   const { lines, /** sorted by name: under which heading which letter begins, and in which row */ marks } = useMemo(() => {
     const lines: Line[] = [], marks: { letter: string; part: string; row: number; /** it is the first in its row */ leads: boolean }[] = []
     if (whole && shown.length) {
-      const n = list.length + [...parts].reduce((sum, [part, list]) => sum + (out.includes(part) ? 0 : list.length), 0)
+      const n = list.length + [...parts].reduce((sum, [part, list]) => sum + (look.parts.includes(part as ShownPart) ? list.length : 0), 0)
       lines.push({ title: trash ? `${number(n)} ${tr('list.in-trash')}` : tr('list.n', { n }) })
       if (doubles) lines.push({ doubles })
     }
@@ -150,7 +159,7 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
       }
     }
     return { lines, marks }
-  }, [shown, columns, asList, whole, trash, doubles, parts, list, out])
+  }, [shown, columns, asList, whole, trash, doubles, parts, list, look.parts])
   const heightOf = (line: Line) => ('head' in line || 'title' in line ? HEAD : 'mark' in line ? LABEL_H : 'doubles' in line ? ROW : high)
   // there can be tens of thousands: only the rows to be seen are there
   const rows = useVirtualizer({ count: width ? lines.length : 0, getScrollElement: () => box.current, estimateSize: (i) => heightOf(lines[i]), overscan: 3 })
@@ -180,18 +189,18 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
     setTop(top)
     setChosen({ mark: letters[i], top })
   }
-  useKeptScroll(box, sheets ? 'noteScroll' : 'docScroll', pile)
+  useKeptScroll(box, GRID_SCROLL[at], pile)
   // all of it can be chosen, also what is scrolled out of sight; nothing in the trash
   useAllPicks(box, () => (trash ? [] : lines.flatMap((l) => ('tiles' in l ? l.tiles : [])).flatMap((x) => (x.mine ? [] : picksOf(x)))))
   // a picture that was paged to flies back to its own place
-  const look = useRef({ lines, rows })
+  const seen = useRef({ lines, rows })
   useEffect(() => {
-    look.current = { lines, rows }
+    seen.current = { lines, rows }
   })
   useEffect(() => {
     setReveal((id) => {
       if (tileOf(id)) return
-      const { lines, rows } = look.current, i = lines.findIndex((l) => 'tiles' in l && l.tiles.some((x) => (x.heap?.list ?? [x]).some((e) => isFile(e) && e.id === id)))
+      const { lines, rows } = seen.current, i = lines.findIndex((l) => 'tiles' in l && l.tiles.some((x) => (x.heap?.list ?? [x]).some((e) => isFile(e) && e.id === id)))
       if (i >= 0) rows.scrollToIndex(i, { align: 'center' })
     })
     return () => setReveal(null)
@@ -199,16 +208,17 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
   /** It is what the panel next to the grid shows. */
   const isOpen = (x: Tile) => !x.heap && (x.part === 'person' || x.part === 'org' ? selection.kind === 'things' && selection.ids.includes(x.id) : (x.part === 'place' || x.part === 'event' || x.part === 'task' || x.part === 'topic') && selection.kind === x.part && selection.id === x.id)
   const openIt = (x: Tile, e: { metaKey: boolean; ctrlKey: boolean; currentTarget: HTMLElement }) => {
-    if (x.heap) return openStack(filter, x.heap.pile.id)
+    if (x.heap) return openStack(at, filter, x.heap.pile.id)
     if (x.part === 'person' || x.part === 'org') return clickThing(x.id, e.metaKey || e.ctrlKey)
     if (x.part === 'place' || x.part === 'event' || x.part === 'task' || x.part === 'topic') return select({ kind: x.part, id: x.id })
     if (x.part === 'fact') return setFact(x.id)
     const m = mediaOf(x.id)
     if (!m) return
-    if (hasPicture(m)) showPhoto(m.id, { list: pictures, from: e.currentTarget.querySelector<HTMLElement>('[data-media]') ?? undefined })
+    if (hasPicture(m)) showPhoto(m.id, { list: pictures.includes(m.id) ? pictures : [m.id], from: e.currentTarget.querySelector<HTMLElement>('[data-media]') ?? undefined })
     else openDocument(m, query)
   }
-  const nobody = whole && !trash && !lines.length && !liveThings(doc).some(([, t]) => [KIND.person, KIND.org].includes(kindOf(t) as 'person'))
+  const changed = partsChanged(at, look) + kindsChanged(at, look) > 0
+  const nobody = at === 'contacts' && whole && !trash && !lines.length && !liveThings(doc).some(([, t]) => [KIND.person, KIND.org].includes(kindOf(t) as 'person'))
   const zone = useId(), over = useDragOver(zone)
   const onDrag = (e: DragEvent) => {
     // contacts are imported (ScreenDrop)
@@ -232,12 +242,13 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
         if (asksAreas(doc)) return askWhere([...e.dataTransfer.files], things, { as: 'files' })
         void addDocuments([...e.dataTransfer.files], user, things).then((ids) => {
           unhide(ids)
-          // they are not among the notes
-          if (sheets && ids.length) useUi.getState().go({ view: 'contacts' })
+          // where they are not shown one is led to them
+          const { kinds } = lookNow(at)
+          if (ids.some((id) => !kinds.includes(docKind(mediaOf(id)!)))) useUi.getState().go({ view: 'files' })
         })
       }}
     >
-      <h1 className="sr-only">{sheets ? tr('common.notes') : tr('views.address-book')}</h1>
+      <h1 className="sr-only">{ABOUT[at].title}</h1>
       <TileDefs />
       <div ref={box} className={cn('h-full overflow-y-auto overscroll-contain', jumps && '[scrollbar-width:none]', 'pt-[calc(var(--toolbar-top)+0.5rem)] pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]')}>
         <div className="mx-auto max-w-[90rem] px-1">
@@ -246,8 +257,8 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
             <div className="mr-auto flex min-w-0 gap-1.5">
               <FloatingLabels box={box} lanes={lanes} starts={starts} lead={lead} still={held} onRow={setTop} className={labelPlace(asList)} />
             </div>
-            <KindFilter parts={wide ? new Map(PARTS.map((p) => [p, parts.get(p)?.length ?? 0])) : undefined} files={!sheets && (wide || counts.size + hidden.length > 1) ? counts : undefined} />
-            <KindOptions help={wide ? 'views' : 'documents'} groups={whole} stacks={!sheets && !trash && !pictureIn(filter)} />
+            <KindFilter view={at} parts={wide ? new Map(SHOWN_PARTS.map((p) => [p, parts.get(p)?.length ?? 0])) : undefined} files={counts} />
+            <KindOptions view={at} groups={whole} stacks={!trash && !pictureIn(filter)} />
           </div>
           {/* room for the letters, also while all fits: else its width would change how high it is */}
           <div ref={grid} className={cn('group/grid @container/grid relative', marks.length > 1 && 'mr-3')} data-dense={dense || undefined} style={{ height: rows.getTotalSize() }}>
@@ -269,7 +280,7 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
                     className="absolute inset-x-0 top-0 flex h-(--head) items-end gap-2 pb-3 text-left"
                     style={{ transform: `translateY(${row.start}px)`, '--head': `${HEAD}px` } as CSSProperties}
                     aria-expanded={!line.head.folded}
-                    onClick={() => useUi.getState().set({ partsFolded: line.head.folded ? folded.filter((p) => p !== line.head.key) : [...folded, line.head.key] })}
+                    onClick={() => setLook(at, { folded: line.head.folded ? look.folded.filter((p) => p !== line.head.key) : [...look.folded, line.head.key] }, false)}
                   >
                     <h2 className="text-2xl font-bold tracking-tight">{line.head.title}</h2>
                     <span className="pb-0.5 text-base text-muted-foreground tabular-nums">{number(line.head.n)}</span>
@@ -287,7 +298,7 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
               return (
                 <div key={row.key} className="absolute inset-x-0 top-0 grid" style={{ transform: `translateY(${row.start}px)`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, columnGap: gap }}>
                   {line.tiles.map((x) => {
-                    if (x.heap) return <Stack key={x.heap.pile.id} x={x} heap={x.heap} side={side} name={names.get(x.heap.pile.id)!} />
+                    if (x.heap) return <Stack key={x.heap.pile.id} at={at} x={x} heap={x.heap} side={side} name={names.get(x.heap.pile.id)!} />
                     if (x.part === 'person' || x.part === 'org') {
                       return <WhoTile key={(x.mine ? 'mine:' : '') + x.id} x={x} side={side} open={isOpen(x)} onOpen={(e) => openIt(x, e)} presence={presence} />
                     }
@@ -302,6 +313,7 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
                     const m = mediaOf(x.id)
                     // its entry comes in a moment
                     if (!m) return <span key={x.id} className="m-[4%] aspect-square rounded-md bg-foreground/[0.06]" />
+                    if (covers) return <RecipeTile key={m.id} m={m} onOpen={(e) => openIt(x, e)} />
                     return (
                       <button key={m.id} data-pick={m.deletedAt ? undefined : filePick(m.id)} className={tileClass} onClick={(e) => openIt(x, e)}>
                         <span className="relative block">
@@ -320,14 +332,24 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
         </div>
         {!lines.length && busy && <Loader className="mx-auto mt-16 size-7 animate-spin text-muted-foreground" />}
         {!lines.length && !busy && (
-          <Empty fill icon={sheets ? StickyNote : whole ? BookUser : FilesIcon} title={view === 'trash' ? tr('common.trash-empty') : all.length || query || out.length ? tr('common.no-results') : sheets ? tr('notes.empty') : nobody ? tr('common.contacts-empty') : undefined} className="pr-(--pane-r) pl-(--pane-l)">
-            {nobody && !query && (
+          <Empty fill icon={ABOUT[at].icon} title={trash ? tr('common.trash-empty') : nobody ? tr('common.contacts-empty') : narrowed || changed ? tr('common.no-results') : ABOUT[at].empty} text={trash || narrowed || changed ? undefined : ABOUT[at].hint} className="pr-(--pane-r) pl-(--pane-l)">
+            {(narrowed || trash) && unseen > 0 && (
+              <Button variant="secondary" className="h-11 rounded-full px-5 text-base" onClick={() => setLook(at, { parts: [...SHOWN_PARTS], kinds: [...DOC_KINDS] })}>
+                {tr('everything.show-all')}
+              </Button>
+            )}
+            {nobody && !narrowed && (
               <Button className="h-11 rounded-full px-5 text-base" onClick={() => seedExample(doc, user)}>
                 {tr('list.create-examples')}
               </Button>
             )}
-            {view !== 'trash' && !sheets && !all.length && !query && (
-              <Button variant={nobody ? 'secondary' : 'default'} className="h-11 rounded-full px-5 text-base" onClick={() => void pickDocuments(user, things)}>
+            {at === 'recipes' && !trash && !narrowed && (
+              <Button className="h-11 rounded-full px-5 text-base" onClick={() => void newGuide('recipe', user)}>
+                {tr('recipes.add')}
+              </Button>
+            )}
+            {at === 'files' && !trash && !all.length && !narrowed && (
+              <Button className="h-11 rounded-full px-5 text-base" onClick={() => void pickDocuments(user, things)}>
                 {tr('documents.file-add')}
               </Button>
             )}
@@ -344,52 +366,57 @@ function Files({ pile, sheets = false, presence = NOBODY }: { pile: string; shee
 /** What the sizes are called, by how much larger they are than the usual one. */
 const SIZE_NAMES: Record<string, string> = { '-2': tr('everything.very-compact'), '-1': tr('everything.compact'), 0: tr('everything.default'), 1: tr('everything.large'), 2: tr('everything.very-large') }
 /** How large tiles are, to choose from a menu; `usual`: how many stand side by side at first. */
-export function SizeRow({ across, usual, onChange }: { across: number; usual: number; onChange: (across: (typeof SIZES)[number]) => void }) {
+function SizeRow({ across, usual, onChange }: { across: number; usual: number; onChange: (across: (typeof SIZES)[number]) => void }) {
   return <ChoiceRow label={tr('everything.size')} value={String(across)} options={SIZES.map((n) => ({ value: String(n), label: SIZE_NAMES[usual - n] }))} onChange={(n) => onChange(Number(n) as (typeof SIZES)[number])} />
 }
 /** The way something is sorted. */
-export const DirectionRow = ({ desc, onChange }: { desc: boolean; onChange: (desc: boolean) => void }) => (
+const DirectionRow = ({ desc, onChange }: { desc: boolean; onChange: (desc: boolean) => void }) => (
   <ChoiceRow label={tr('recipes.direction')} value={desc ? 'desc' : 'asc'} options={[{ value: 'asc', label: tr('common.ascending') }, { value: 'desc', label: tr('common.descending') }]} onChange={(v) => onChange(v === 'desc')} />
 )
 
 const GRID_SORT_NAMES: Record<GridSort['by'], string> = { relevant: tr('sort.relevance'), name: tr('common.name'), familyName: tr('common.last-name'), kind: tr('common.type'), date: tr('common.date'), updated: tr('common.changed'), created: tr('common.added') }
 const GRID_GROUP_NAMES: Record<GridGroup, string> = { none: tr('everything.group-none'), kind: tr('common.type'), date: tr('common.date'), label: tr('thing.category') }
 /** What the tiles are sorted by; `groups`: also what they are grouped by. */
-function GridRows({ groups }: { groups?: boolean }) {
-  const sort = useUi((u) => u.gridSort), group = useUi((u) => u.gridBy), { set } = useUi.getState()
+function GridRows({ view, look: { sort, by: group }, groups }: { view: GridView; look: GridLook; groups?: boolean }) {
   return (
     <OptionGroup>
       {/* each starts the way one expects: A before Z, but the most relevant and the newest first */}
-      <ChoiceRow label={tr('everything.sort-by')} value={sort.by} options={GRID_SORTS.map((value) => ({ value, label: GRID_SORT_NAMES[value] }))} onChange={(by) => by !== sort.by && set({ gridSort: { by, desc: ['relevant', 'date', 'updated', 'created'].includes(by) }, docScroll: 0 })} />
-      <DirectionRow desc={sort.desc} onChange={(desc) => set({ gridSort: { ...sort, desc }, docScroll: 0 })} />
-      {groups && <ChoiceRow label={tr('everything.group-by')} value={group} options={GRID_GROUPS.map((value) => ({ value, label: GRID_GROUP_NAMES[value] }))} onChange={(gridBy) => set({ gridBy, docScroll: 0 })} />}
+      <ChoiceRow label={tr('everything.sort-by')} value={sort.by} options={GRID_SORTS.map((value) => ({ value, label: GRID_SORT_NAMES[value] }))} onChange={(by) => by !== sort.by && setLook(view, { sort: { by, desc: ['relevant', 'date', 'updated', 'created'].includes(by) } })} />
+      <DirectionRow desc={sort.desc} onChange={(desc) => setLook(view, { sort: { ...sort, desc } })} />
+      {groups && <ChoiceRow label={tr('everything.group-by')} value={group} options={GRID_GROUPS.map((value) => ({ value, label: GRID_GROUP_NAMES[value] }))} onChange={(by) => setLook(view, { by })} />}
     </OptionGroup>
   )
 }
 
 const LAYOUTS: { value: 'tiles' | 'list'; label: string }[] = [{ value: 'list', label: tr('common.list') }, { value: 'tiles', label: tr('everything.tiles') }]
-const PART_ICONS: Record<Part, ReactNode> = { person: <Users />, org: <Building />, place: <MapPin />, event: <CalendarDays />, task: <Checklist />, fact: <MessageSquareText />, topic: <Lightbulb />, recipe: <ChefHat />, note: <StickyNote />, file: <FilesIcon /> }
+const PART_ICONS: Record<ShownPart, ReactNode> = { person: <Users />, org: <Building />, place: <MapPin />, event: <CalendarDays />, task: <Checklist />, fact: <MessageSquareText />, topic: <Lightbulb />, recipe: <ChefHat />, note: <StickyNote /> }
+
+/** Without what is in it already, else with it, in the order of all. */
+const toggled = <T,>(all: readonly T[], on: T[], x: T) => all.filter((y) => (y === x ? !on.includes(y) : on.includes(y)))
 
 /**
- * What the address book shows: a badge for each part that is there and for each kind of file, to leave it out. `parts`:
- * none where only files are shown; `files`: none where there is nothing to choose. Without both there is no button.
+ * What a view shows: a badge for each part that is there and for each kind of file, to switch it on or off. `parts`:
+ * how many there are of each, none where there are only files; `files`: the same for the kinds of files.
  */
-export function KindFilter({ parts, files, className }: { /** how many there are of each */ parts?: Map<Part, number>; files?: Map<DocKind, number>; className?: string }) {
-  const out = useUi((u) => u.partsHidden), hidden = useUi((u) => u.docsHidden), { set } = useUi.getState()
-  if (!parts && !files) return null
+export function KindFilter({ view, parts, files }: { view: GridView; parts?: Map<ShownPart, number>; files: Map<DocKind, number> }) {
+  const look = useLook(view), usual = GRID_DEFAULTS[view]
+  // what there is none of is only there to be switched back
+  const offered = <T,>(n: number | undefined, on: T[], usual: T[], x: T) => !!n || on.includes(x) !== usual.includes(x)
+  const some = SHOWN_PARTS.filter((p) => parts && offered(parts.get(p), look.parts, usual.parts, p)), kinds = KINDS.filter(({ kind }) => offered(files.get(kind), look.kinds, usual.kinds, kind))
+  if (!some.length && !kinds.length) return null
   return (
-    <ViewOptions show help={parts ? 'views' : 'documents'} className={className} changed={[parts ? out.length : 0, files ? hidden.length : 0]} onReset={() => set({ ...(parts ? { partsHidden: [] } : {}), ...(files ? { docsHidden: [] } : {}), docScroll: 0 })}>
-      {parts && (
+    <ViewOptions show help="views" changed={[parts ? partsChanged(view, look) : 0, kindsChanged(view, look)]} onReset={() => setLook(view, { ...(parts ? { parts: usual.parts } : {}), kinds: usual.kinds })}>
+      {some.length > 0 && (
         <OptionGroup badges>
-          {PARTS.filter((p) => p !== 'file' && (parts.get(p) || out.includes(p))).map((p) => (
-            <PickBadge key={p} icon={PART_ICONS[p]} label={PART_NAMES[p]} n={parts.get(p) ?? 0} on={!out.includes(p)} onClick={() => set({ partsHidden: out.includes(p) ? out.filter((x) => x !== p) : [...out, p] })} />
+          {some.map((p) => (
+            <PickBadge key={p} icon={PART_ICONS[p]} label={PART_NAMES[p]} n={parts!.get(p) ?? 0} on={look.parts.includes(p)} onClick={() => setLook(view, { parts: toggled(SHOWN_PARTS, look.parts, p) })} />
           ))}
         </OptionGroup>
       )}
-      {files && (
-        <OptionGroup title={parts ? tr('common.files') : undefined} badges>
-          {KINDS.filter(({ kind }) => files.has(kind) || hidden.includes(kind)).map(({ kind, label }) => (
-            <PickBadge key={kind} label={label} n={files.get(kind) ?? 0} on={!hidden.includes(kind)} onClick={() => set({ docsHidden: hidden.includes(kind) ? hidden.filter((k) => k !== kind) : [...hidden, kind], docScroll: 0 })} />
+      {kinds.length > 0 && (
+        <OptionGroup title={some.length ? tr('common.files') : undefined} badges>
+          {kinds.map(({ kind, label }) => (
+            <PickBadge key={kind} label={label} n={files.get(kind) ?? 0} on={look.kinds.includes(kind)} onClick={() => setLook(view, { kinds: toggled(DOC_KINDS, look.kinds, kind) })} />
           ))}
         </OptionGroup>
       )}
@@ -398,30 +425,30 @@ export function KindFilter({ parts, files, className }: { /** how many there are
 }
 
 /**
- * How the address book shows it: whether it has tiles or lines, how large the tiles are,
- * what they are sorted and with `groups` grouped by and, with `stacks`, whether files lie on stacks.
+ * How a view shows it: whether it has tiles or lines, how large the tiles are,
+ * what they are sorted and with `groups` grouped by and, with `stacks`, whether all lies on stacks.
  */
-export function KindOptions({ groups, stacks, help = 'views' }: { groups?: boolean; stacks?: boolean; help?: string }) {
-  const across = useUi((u) => u.gridAcross), layout = useUi((u) => u.gridAs), sort = useUi((u) => u.gridSort), group = useUi((u) => u.gridBy)
+export function KindOptions({ view, groups, stacks }: { view: GridView; groups?: boolean; stacks?: boolean }) {
+  const look = useLook(view), usual = GRID_DEFAULTS[view]
   // what is grouped by date or label has its stacks made by that
-  const own = groups && (group === 'date' || group === 'label'), piles = useStackChanges(true, own), { set } = useUi.getState()
+  const own = groups && (look.by === 'date' || look.by === 'label'), piles = useStackChanges(view, own)
   const reset = () => {
-    set({ gridAcross: DEFAULT_ACROSS, gridAs: 'list', gridSort: DEFAULT_SORT, ...(groups ? { gridBy: DEFAULT_GROUP } : {}), docScroll: 0 })
+    setLook(view, { across: usual.across, as: usual.as, sort: usual.sort, ...(groups ? { by: usual.by } : {}) })
     if (stacks) piles.reset()
   }
   return (
-    <ViewOptions help={help} changed={[layout !== 'list', across !== DEFAULT_ACROSS, sort.by !== DEFAULT_SORT.by || sort.desc !== DEFAULT_SORT.desc, !!groups && group !== DEFAULT_GROUP, ...(stacks ? piles.changed : [])]} onReset={reset}>
-      <Segmented label={tr('common.view-label')} value={layout} options={LAYOUTS} onChange={(gridAs) => set({ gridAs, docScroll: 0 })} />
-      <GridRows groups={groups} />
+    <ViewOptions help="views" changed={[look.as !== usual.as, look.across !== usual.across, !sameSort(look.sort, usual.sort), !!groups && look.by !== usual.by, ...(stacks ? piles.changed : [])]} onReset={reset}>
+      <Segmented label={tr('common.view-label')} value={look.as} options={LAYOUTS} onChange={(as) => setLook(view, { as })} />
+      <GridRows view={view} look={look} groups={groups} />
       {/* a line has one height */}
-      {layout === 'tiles' && (
+      {look.as === 'tiles' && (
         <OptionGroup>
-          <SizeRow across={across} usual={DEFAULT_ACROSS} onChange={(gridAcross) => set({ gridAcross })} />
+          <SizeRow across={look.across} usual={usual.across} onChange={(across) => setLook(view, { across }, false)} />
         </OptionGroup>
       )}
       {stacks && (
         <OptionGroup help="stacks" title={tr('viewOptions.layout')}>
-          <StackRows files own={own} />
+          <StackRows grid={view} own={own} />
         </OptionGroup>
       )}
     </ViewOptions>
@@ -473,9 +500,9 @@ function TileName({ name, facts, open, star }: { name: string; facts: string[]; 
   )
 }
 
-function openStack(filter: Filter, id: string) {
+function openStack(at: GridView, filter: Filter, id: string) {
   forgetScroll(id)
-  useUi.getState().go({ view: 'contacts', filter: inPile(filter, id) })
+  useUi.getState().go({ view: at, filter: inPile(filter, id) })
 }
 
 /** What stands for something in the grid, without its name. */
@@ -491,11 +518,11 @@ function Drawing({ x, side }: { x: Tile; side: number }) {
   return m ? <FileTile m={m} /> : <span className="block aspect-square w-full rounded-md bg-foreground/[0.06]" />
 }
 /** What lies on each other, the best one on top; a tap opens the stack. */
-function Stack({ x, heap: { pile, list }, side, name: { title, sub } }: { x: Tile; heap: Heap<Tile>; side: number; name: { title: string; sub: string } }) {
+function Stack({ at, x, heap: { pile, list }, side, name: { title, sub } }: { at: GridView; x: Tile; heap: Heap<Tile>; side: number; name: { title: string; sub: string } }) {
   const { filter } = useApp(), n = list.length, here = new Map(list.map((e) => [e.id, e]))
   const under = [...new Set([...pile.cover.filter((id) => here.has(id)), ...list.slice(0, 3).map((e) => e.id)])].filter((id) => id !== x.id).slice(0, 2)
   return (
-    <button {...pickAll(picksOf(x))} className={cn('file-stack', tileClass)} title={[title, sub, tr('everything.stack-n', { n })].filter(Boolean).join(' · ')} data-pile={pile.id} onClick={() => openStack(filter, pile.id)}>
+    <button {...pickAll(picksOf(x))} className={cn('file-stack', tileClass)} title={[title, sub, tr('everything.stack-n', { n })].filter(Boolean).join(' · ')} data-pile={pile.id} onClick={() => openStack(at, filter, pile.id)}>
       <span className="relative block">
         {under.map((id, i) => (
           // looks out from under the one on top

@@ -9,7 +9,7 @@ Všechny [recepty](help:recipes) jsou v zobrazení „Recepty“, i PDF s takovo
 
 ## Přehled
 
-Každý recept je čtvercová dlaždice s obrázkem, na ní název, od koho je, doba a popis. V „Možnosti zobrazení“ zvolíš velikost a řazení: abeceda, datum nebo [důležitost](help:relevance). Čím menší dlaždice, tím méně na nich stojí, nejmenší jsou jen obrázek.
+Každý recept je čtvercová dlaždice s obrázkem, na ní název, od koho je, doba a popis. V „Možnosti zobrazení“ zvolíš velikost a řazení, nejdřív podle jména. Co se dá nastavit dál, najdeš v [Zobrazení](help:views). Čím menší dlaždice, tím méně na nich stojí, nejmenší jsou jen obrázek. Když tam ukážeš i něco jiného, vypadá vše jako v „Souborech“.
 
 ## Otevření receptu
 

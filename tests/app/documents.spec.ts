@@ -13,7 +13,7 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
   await newPhoto(`${name} Ton`, at, text, none, {}, 'audio/mp4')
   // as an older version of the app marked it
   const photo = await newPhoto(`${name} Bild`, at, undefined, undefined, { doc: true } as object)
-  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { docStacks: false } })
+  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { grids: { files: { stacks: false } } } })
   const paper = page.getByText(`${name} Zettel`), sound = page.getByText(`${name} Ton`)
   await expect(paper).toBeVisible()
   await expect(sound).toBeVisible()
@@ -29,9 +29,9 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
 
   await page.getByText(`${name} Bild`).click()
   await expect(page.locator('[data-frame][data-now]')).toBeVisible()
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state)).toMatchObject({ mainView: 'contacts', openPhoto: photo })
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ui')!).state)).toMatchObject({ mainView: 'files', openPhoto: photo })
   const viewer = page.locator('[data-photo-viewer]')
-  await page.getByRole('button', { name: 'Zurück zu Adressbuch' }).click()
+  await page.getByRole('button', { name: 'Zurück zu Dateien' }).click()
   await expect(viewer).toHaveCount(0)
   await expect(paper).toBeVisible()
   await page.getByRole('button', { name: `Vor zu ${name} Bild` }).click()
@@ -44,23 +44,30 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
   await expect(paper).toBeVisible()
 })
 
-test('Das Adressbuch zeigt alles, was die Suche findet; ein Klick öffnet es daneben, und was ausgeblendet ist, kommt zurück', async ({ page, isMobile }) => {
+test('Das Adressbuch zeigt zuerst nur Personen und Organisationen, mit „Anzeigen“ auch alles andere; ein Klick öffnet es daneben', async ({ page, isMobile }) => {
   test.skip(isMobile) // there everything opens as a page, as everywhere
   const { id, name, family } = await newFamily()
-  await openApp(page, id, { files: true, ui: { partsHidden: ['org'], filter: { query: family } as UiState['filter'] } })
+  await openApp(page, id, { view: 'contacts', ui: { filter: { query: family } as UiState['filter'] } })
   const part = (title: string) => page.getByRole('button', { name: new RegExp(`^${title}`), expanded: true })
   // at first everything stands together, without headings
-  await expect(page.getByText(`Feier ${family}`)).toBeVisible()
-  await expect(part('Personen')).toHaveCount(0)
-  // the button says how much is not as at first, and all of it comes back at once
-  await expect(page.getByText(`Firma ${family}`)).toHaveCount(0)
-  const options = page.getByRole('button', { name: /^Darstellung/ }), kinds = page.getByRole('button', { name: /^Anzeigen/ })
-  await expect(kinds).toHaveAccessibleName('Anzeigen, 1 ausgeblendet')
-  await kinds.click()
-  await page.getByRole('button', { name: 'Zurücksetzen' }).click()
-  await page.keyboard.press('Escape')
   await expect(page.getByText(`Firma ${family}`)).toBeVisible()
+  await expect(part('Personen')).toHaveCount(0)
+  await expect(page.getByText(`Feier ${family}`)).toHaveCount(0)
+  const options = page.getByRole('button', { name: /^Darstellung/ }), kinds = page.getByRole('button', { name: /^Anzeigen/ })
   await expect(kinds).toHaveAccessibleName('Anzeigen')
+  const events = async () => {
+    await kinds.click()
+    await page.getByRole('button', { name: /^Termine/ }).click()
+    await expect(page.getByText(`Feier ${family}`)).toBeVisible()
+  }
+  await events()
+  // the button says how much is not as at first, and all of it goes back at once
+  await page.getByRole('button', { name: 'Zurücksetzen' }).click()
+  await expect(page.getByText(`Feier ${family}`)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await events()
+  await page.keyboard.press('Escape')
+  await expect(kinds).toHaveAccessibleName('Anzeigen, 1 geändert')
 
   // by label what has none is under its own
   const groupBy = async (by: string) => {
@@ -102,7 +109,7 @@ test('Das Adressbuch zeigt alles, was die Suche findet; ein Klick öffnet es dan
 test('Von sehr vielen Dateien sind nur die zu sehenden da, und das Ende ist erreichbar', async ({ page }) => {
   const name = newName(), text = Buffer.from('Hallo')
   for (let i = 0; i < 90; i++) await newPhoto(`${name} ${i}.`, [7, 51], text, { w: 0, h: 0 }, { dates: [{ id: 'a', value: `19${String(i + 10)}-01-01` }] }, 'text/plain')
-  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { docStacks: false, filter: { query: '', categories: [], coreOnly: false, showOrgs: false, tokens: [{ k: 'text', id: name }] } } })
+  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { grids: { files: { stacks: false } }, filter: { query: '', categories: [], coreOnly: false, showOrgs: false, tokens: [{ k: 'text', id: name }] } } })
   await expect(page.getByText(`${name} 89.`)).toBeVisible()
   await expect(page.getByText(`${name} 0.`)).toHaveCount(0)
   await page.getByText(`${name} 89.`).hover()
@@ -124,7 +131,7 @@ test('Dateien liegen in Stapeln, Fotos und Texte zusammen, und die Auswahl ände
   // nothing lies on a stack with everything there is
   await newPhoto(`${name} Bild 3`, [7, 50], undefined, undefined, taken('09T10:00'))
   for (const i of [1, 2]) await newPhoto(`${name} Text ${i}`, [7, 50], text, { w: 0, h: 0 }, taken(`03T19:3${i}`), 'text/plain')
-  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { gridAs: 'tiles', filter: { query: '', categories: [], coreOnly: false, showOrgs: false, tokens: [{ k: 'text', id: name }] } } })
+  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { filter: { query: '', categories: [], coreOnly: false, showOrgs: false, tokens: [{ k: 'text', id: name }] } } })
   const pile = (id: string) => page.locator(`[data-pile="${id}"]`), file = (what: string) => page.getByText(`${name} ${what}`)
   await expect(pile(`e.date/event:${fest}`).locator('.map-count')).toHaveText('4')
   await pile(`e.date/event:${fest}`).click()
@@ -154,7 +161,7 @@ test('Die Stapel kommen auch, während ein anderes Gerät eine Datei nach der an
     }
   })()
   try {
-    await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { gridAs: 'tiles', docsBy: 'type' } })
+    await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { grids: { files: { piles: 'type' } } } })
     await expect(page.locator('[data-pile="e.type/type:text"]')).toBeVisible()
   } finally {
     on = false
@@ -184,7 +191,7 @@ test('Eine Audiodatei zeigt ihren eigenen Ton', async ({ page }) => {
   const name = randomBytes(8).toString('hex')
   await newPhoto(`${name} lauter`, [7, 51], wav((at) => at), { w: 0, h: 0 }, {}, 'audio/wav')
   await newPhoto(`${name} leiser`, [7, 51], wav((at) => 1 - at), { w: 0, h: 0 }, {}, 'audio/wav')
-  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { docStacks: false, gridAs: 'tiles', filter: { ...EMPTY_FILTER, tokens: [{ k: 'text', id: name }] } } })
+  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { grids: { files: { stacks: false } }, filter: { ...EMPTY_FILTER, tokens: [{ k: 'text', id: name }] } } })
   const bars = (which: string) => page.getByRole('button', { name: `${name} ${which}` }).locator('rect[rx]').evaluateAll((all) => all.map((bar) => Number(bar.getAttribute('height'))))
   await expect.poll(async () => { const b = await bars('lauter'); return b[0] < b[17] / 4 }, { timeout: 15000 }).toBe(true)
   await expect.poll(async () => { const b = await bars('leiser'); return b[17] < b[0] / 4 }, { timeout: 15000 }).toBe(true)
@@ -193,7 +200,7 @@ test('Eine Audiodatei zeigt ihren eigenen Ton', async ({ page }) => {
 test('Ein Text wird geschrieben und an einer Stelle mit einer Notiz versehen, und beides ist nach dem Neuladen da und wird mit exportiert', async ({ page }, info) => {
   const name = newName()
   await newPhoto(name, [7, 51], Buffer.from('# Einkauf\n\nBrot und Käse'), { w: 0, h: 0 }, {}, 'text/markdown')
-  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { docStacks: false } })
+  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { grids: { files: { stacks: false } } } })
   await page.getByText(name).first().click()
   const text = page.locator('.cm-content').first()
   await text.getByText('Brot und Käse').click()
@@ -238,7 +245,7 @@ test('Mit @ wird in einem Text jemand erwähnt, und auf dessen Seite steht der T
   const name = newName(), who = `Zora${name.slice(-5)}`
   await newPhoto(name, [7, 52], Buffer.from('Heute war'), { w: 0, h: 0 }, {}, 'text/markdown')
   const { id } = await newPerson(who)
-  await openApp(page, id, { files: true, ui: { docStacks: false } })
+  await openApp(page, id, { files: true, ui: { grids: { files: { stacks: false } } } })
   await page.getByText(name).first().click()
   const text = page.locator('.cm-content').first()
   await text.getByText('Heute war').click()
@@ -263,7 +270,7 @@ test('Mit @ wird in einem Text jemand erwähnt, und auf dessen Seite steht der T
 test('In einer Tabelle wird eine Zelle geändert', async ({ page }) => {
   const name = newName()
   await newPhoto(name, [7, 51], Buffer.from('Name;Preis\nBrot;3\nMilch;2\n'), { w: 0, h: 0 }, {}, 'text/csv')
-  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { docStacks: false } })
+  await openApp(page, (await newPerson('Otto')).id, { files: true, ui: { grids: { files: { stacks: false } } } })
   await page.getByText(name).first().click()
   // its tile behind says the same
   await page.locator('[data-document]').getByText('Milch', { exact: true }).last().dblclick()

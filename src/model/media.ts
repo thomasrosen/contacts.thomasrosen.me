@@ -306,7 +306,9 @@ const TEXT = /\.(md|markdown|txt)$/i
 /** Written for programs: data, settings, logs, code. */
 const CODE = /\.(json|json5|jsonc|jsonl|ndjson|geojson|topojson|webmanifest|har|ipynb|ya?ml|toml|ini|cfg|conf|config|env|properties|plist|log|xml|xsd|xslt?|rss|atom|gpx|kml|tcx|html?|xhtml|css|scss|less|m?js|cjs|jsx|tsx|vue|svelte|py|rb|php|java|kt|swift|[ch]|cpp|hpp|cs|go|rs|sh|bash|zsh|fish|bat|cmd|ps1|sql|graphql|proto|lua|diff|patch|srt|vtt|tex|bib|ics|vcf)$/i
 const CODE_MIME = /^text\/(?!plain|markdown|(x-)?rtf|csv|tab-separated-values)|^application\/((.+\+)?(json|xml|yaml)|x-yaml|toml|javascript|x-javascript|x-sh|sql)\b/
-export type DocKind = 'pdf' | 'table' | 'text' | 'audio' | 'image' | 'video' | 'file'
+/** In the order they stand in. */
+export const DOC_KINDS = ['image', 'video', 'pdf', 'table', 'text', 'audio', 'file'] as const
+export type DocKind = (typeof DOC_KINDS)[number]
 /** Notes are documents too, but look like a yellow sheet and stand apart from the other files. */
 export const isNote = (m: { props: MediaProps }) => !!(m.props.comment || m.props.noteOf || m.props.sticky)
 /** Plain text that is no prose: shown letter by letter as it stands in the file, all letters of the same width. */

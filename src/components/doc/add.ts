@@ -2,11 +2,11 @@ import { tr } from '@/i18n'
 import { create } from 'zustand'
 import type { GuideKind } from '@/model/guide'
 import { labelForGuide } from '@/model/documents'
-import { docKind } from '@/model/media'
 import { addFile, expectFiles, mediaOf } from '@/model/mediaStore'
 import { addText } from '@/model/mediaText'
 import { uid } from '@/model/ops'
-import { useUi } from '@/state/ui'
+import { DOC_KINDS, docKind } from '@/model/media'
+import { lookNow, setLook, useUi } from '@/state/ui'
 import { showPhoto } from '../photo/open'
 import { useAsMarkdown } from './writing'
 
@@ -14,10 +14,10 @@ import { useAsMarkdown } from './writing'
 
 const links = (things: string[]) => things.map((thing) => ({ id: uid(), thing }))
 const into = (areas?: string[]) => (areas?.length ? { areas } : {})
-/** What was just added is not left out by the filter of the files. */
+/** What was just added is not left out among the files. */
 export function unhide(ids: string[]) {
-  const { docsHidden, set } = useUi.getState(), kinds = ids.flatMap((id) => mediaOf(id) ?? []).map(docKind)
-  if (docsHidden.some((k) => kinds.includes(k))) set({ docsHidden: docsHidden.filter((k) => !kinds.includes(k)) })
+  const { kinds } = lookNow('files'), added = ids.flatMap((id) => mediaOf(id) ?? []).map(docKind)
+  if (added.some((k) => !kinds.includes(k))) setLook('files', { kinds: DOC_KINDS.filter((k) => kinds.includes(k) || added.includes(k)) }, false)
 }
 /** Opens one that was just added. */
 export function openNew(id: string) {
@@ -54,10 +54,12 @@ export async function pickDocuments(user: string, things: string[] = [], areas?:
   const ids = await addDocuments(await pickFiles(), user, things, areas)
   showAdded(ids, things)
 }
-/** One is opened; of several, the address book, which has all files. */
+/** One is opened; of several, all files. */
 export function showAdded(ids: string[], things: string[]) {
   if (ids.length === 1) return openNew(ids[0])
-  if (ids.length && !things.length) useUi.getState().set({ mainView: 'contacts', page: null, docsHidden: [], docScroll: 0 })
+  if (!ids.length || things.length) return
+  unhide(ids)
+  useUi.getState().set({ mainView: 'files', page: null, fileScroll: 0 })
 }
 export async function newText(user: string, things: string[] = [], areas?: string[]) {
   openNew(await addText({ name: tr('docAdd.text-file'), by: user, props: into(areas), links: links(things) }))
