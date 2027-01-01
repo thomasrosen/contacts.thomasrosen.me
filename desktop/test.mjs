@@ -264,7 +264,8 @@ await until('„Synchron“ sagt, dass alles da ist', () => page.getByText('Alle
 await page.screenshot({ path: 'dist-app/synchron.png' })
 await page.keyboard.press('Escape')
 await settings()
-await row(/^(Verbunden|Nicht verbunden)? ?Cloud/).click()
+// by its name or, where it has none, by its address
+await row(/^(Verbunden|Nicht verbunden)? ?(Cloud|localhost:)/).click()
 await page.getByRole('button', { name: /trennen$/ }).last().click()
 await page.getByRole('heading', { name: /^Nicht mehr mit/ }).waitFor()
 await page.screenshot({ path: 'dist-app/trennen.png' })
