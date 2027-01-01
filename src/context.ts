@@ -27,8 +27,6 @@ export type Selection =
   | { kind: 'life'; id: string; of: string; area?: string }
   /** what is known about a photo or file of the library (the picture itself: `openPhoto` in state/ui.ts) */
   | { kind: 'photo'; id: string }
-  /** phone: the list of all places, one level above the map (desktop: it stands next to the map) */
-  | { kind: 'places' }
   /** a thing named in facts, with all of them */
   | { kind: 'topic'; id: string }
   | { kind: 'task'; id: string }

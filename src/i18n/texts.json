@@ -11501,6 +11501,14 @@
       "fr-FR": "Par défaut",
       "it-IT": "Predefinito"
     },
+    "everything.distance": {
+      "de-DE": "Entfernung",
+      "en-GB": "Distance",
+      "cs-CZ": "Vzdálenost",
+      "es-ES": "Distancia",
+      "fr-FR": "Distance",
+      "it-IT": "Distanza"
+    },
     "everything.group-by": {
       "de-DE": "Gruppieren nach",
       "en-GB": "Group By",
@@ -13247,6 +13255,22 @@
       "es-ES": "a {x}",
       "fr-FR": "à {x}",
       "it-IT": "a {x}"
+    },
+    "here.by-name": {
+      "de-DE": "Bis dahin nach Name sortiert",
+      "en-GB": "Sorted by name until then",
+      "cs-CZ": "Do té doby řazeno podle jména",
+      "es-ES": "Hasta entonces, ordenado por nombre",
+      "fr-FR": "Trié par nom en attendant",
+      "it-IT": "Nel frattempo in ordine di nome"
+    },
+    "here.looking": {
+      "de-DE": "Dein Standort wird gesucht",
+      "en-GB": "Finding Your Location",
+      "cs-CZ": "Hledá se tvoje poloha",
+      "es-ES": "Buscando tu ubicación",
+      "fr-FR": "Recherche de ta position",
+      "it-IT": "Ricerca della tua posizione"
     },
     "holiday.1st-sunday-of-advent": {
       "de-DE": "1. Advent",
@@ -19732,30 +19756,6 @@
       "fr-FR": "Gérer les catégories…",
       "it-IT": "Gestisci categorie…"
     },
-    "places.n-photos": {
-      "de-DE": {
-        "one": "{n} Foto",
-        "other": "{n} Fotos"
-      },
-      "en-GB": {
-        "one": "{n} photo",
-        "other": "{n} photos"
-      },
-      "cs-CZ": {
-        "one": "{n} fotka",
-        "few": "{n} fotky",
-        "other": "{n} fotek"
-      },
-      "es-ES": {
-        "one": "{n} foto",
-        "other": "{n} fotos"
-      },
-      "fr-FR": {
-        "one": "{n} photo",
-        "other": "{n} photos"
-      },
-      "it-IT": "{n} foto"
-    },
     "placesImport.all-there": {
       "de-DE": "Alles war schon da",
       "en-GB": "Everything was there already",
@@ -19931,30 +19931,6 @@
       "es-ES": "Lo tuyo: {label}",
       "fr-FR": "Chez toi : {label}",
       "it-IT": "Da te: {label}"
-    },
-    "placesList.empty": {
-      "de-DE": "Noch keine Orte",
-      "en-GB": "No Places Yet",
-      "cs-CZ": "Zatím žádná místa",
-      "es-ES": "Aún no hay lugares",
-      "fr-FR": "Pas encore de lieux",
-      "it-IT": "Ancora nessun luogo"
-    },
-    "placesList.save-as-place": {
-      "de-DE": "Als Ort speichern",
-      "en-GB": "Save as Place",
-      "cs-CZ": "Uložit jako místo",
-      "es-ES": "Guardar como lugar",
-      "fr-FR": "Enregistrer comme lieu",
-      "it-IT": "Salva come luogo"
-    },
-    "placesList.search": {
-      "de-DE": "Orte suchen",
-      "en-GB": "Search Places",
-      "cs-CZ": "Hledat místa",
-      "es-ES": "Buscar lugares",
-      "fr-FR": "Rechercher des lieux",
-      "it-IT": "Cerca luoghi"
     },
     "presence.looking": {
       "de-DE": "{name}{n} schaut gerade hier",

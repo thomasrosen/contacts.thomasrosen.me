@@ -83,7 +83,7 @@ export { isDrawing }
 /** Views that stay as they are while something is open: it stands in the panel next to them. The drawings, the lists of what there is, and the tasks. */
 export const opensBeside = (v: MainView) => isDrawing(v) || isGridView(v) || v === 'tasks'
 /** What can be a page of its own; everything else is only edited in the panel. */
-export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'places', 'topic', 'task', 'orgCategory', 'adr', 'lang', 'help'].includes(s.kind))
+export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'topic', 'task', 'orgCategory', 'adr', 'lang', 'help'].includes(s.kind))
 
 /** What stands on the map as a needle while it is open. */
 const NEEDLED: Selection['kind'][] = ['things', 'place', 'adr']
@@ -245,7 +245,6 @@ export type UiState = Persisted & Session & {
 export function selectionKey(s: Selection): string {
   switch (s.kind) {
     case 'none':
-    case 'places':
       return s.kind
     case 'things':
       return 'things|' + s.ids.join('|')
@@ -514,7 +513,7 @@ export const useUi = create<UiState>()(
         const panel = u.history.filter((s) => s.kind !== 'photo'), top = panel[panel.length - 1]
         const next: Step = { view, page: to.page ?? null, panel: to.panel ?? [], photoPage: to.photoPage ?? u.photoPage, photoScroll: to.photoPage ? 0 : u.photoScroll, calendar: to.calendar ?? u.calendar, filter: to.filter ?? u.filter, trash: u.view === 'trash', narrowed: !!to.filter }
         if (to.page === undefined && !to.panel) {
-          const one = [top, u.page].find((s) => s && s.kind !== 'places' && isPage(s))
+          const one = [top, u.page].find((s) => s && isPage(s))
           if (opensBeside(view)) next.panel = panel.length ? panel : one ? [one] : []
         }
         const same = stepKey(next) === stepKey(stepOf(u)) && !to.filter
@@ -677,6 +676,11 @@ export const useUi = create<UiState>()(
         const merged = <T extends string>(view: T) => ((view as string) === 'documents' ? 'contacts' : view)
         if (s.mainView) s.mainView = merged(s.mainView)
         for (const way of ['past', 'future'] as const) if (s[way]) s[way] = s[way].map((x) => ({ ...x, view: merged(x.view) }))
+        // the list of all places is gone: the address book can be grouped by place
+        const gone = (x?: Selection | null) => (x?.kind as string) === 'places', without = (x: Step): Step => ({ ...x, page: gone(x.page) ? null : x.page, panel: x.panel.filter((y) => !gone(y)) })
+        if (gone(s.page)) s.page = null
+        if (s.history) s.history = s.history.filter((x) => !gone(x))
+        for (const way of ['past', 'future'] as const) if (s[way]) s[way] = s[way].map(without).filter((x, i, all) => !i || !sameStep(x, all[i - 1]))
         // from before there were pages: what was open is one now, and the phone's list is a view
         const old = s as { listOpen?: boolean }
         if (old.listOpen !== undefined) {

@@ -26,8 +26,8 @@ Kliknutí otevře věc vedle vpravo. Na telefonu se vše otevře jako [stránka]
 - „Zobrazit“ s okem přidá nebo skryje každý druh: i místa, události, [úkoly](help:tasks), fakta, věci a témata a jednotlivé typy souborů. Každé zobrazení si pamatuje své nastavení zvlášť, na zařízení
 - „Seznam“ nebo „Dlaždice“: seznam na širokých obrazovkách ukazuje i druh a datum. Z faktů, poznámek a textů jsou tam první čtyři řádky
 - V „Možnosti zobrazení“ také zvolíš, jak velké jsou dlaždice: čtyři velikosti, na telefonu jsou vedle sebe 4, 3, 2 nebo 1
-- „Seskupit podle“ určuje, jaké nadpisy tu jsou: nejdřív žádné, jinak druh, datum (po měsících) nebo kategorie. Co má víc kategorií, je pod každou z nich
-- „Řadit podle“ řadí podle důležitosti, jména, příjmení, druhu, data, změny nebo přidání, vzestupně nebo sestupně. Co je nahoře, vysvětluje [Důležitost](help:relevance). Podle jména skáčeš písmeny vpravo
+- „Seskupit podle“ určuje, jaké nadpisy tu jsou: nejdřív žádné, jinak druh, datum (po měsících), kategorie nebo [místo](help:distance). Co má víc kategorií, je pod každou z nich
+- „Řadit podle“ řadí podle důležitosti, jména, příjmení, druhu, data, [vzdálenosti](help:distance), změny nebo přidání, vzestupně nebo sestupně. Co je nahoře, vysvětluje [Důležitost](help:relevance). Podle jména skáčeš písmeny vpravo
 - Při posouvání je vlevo nahoře vidět, kde právě jsi: písmeno, měsíc s rokem nebo druh podle toho, jak je seřazeno, a nadpis, pokud je seskupeno
 - Datum je, kdy událost začíná, kdy má být úkol hotový nebo kdy vznikla fotka, u všeho ostatního, kdy to přibylo
 - Kliknutí na nadpis sbalí, co je pod ním

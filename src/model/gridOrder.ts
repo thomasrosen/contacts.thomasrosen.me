@@ -10,15 +10,15 @@ import type { TaskInfo } from './tasks'
  * view options and kept on the device.
  */
 
-export const GRID_GROUPS = ['none', 'kind', 'date', 'label'] as const
+export const GRID_GROUPS = ['none', 'kind', 'date', 'label', 'place'] as const
 export type GridGroup = (typeof GRID_GROUPS)[number]
-/** `relevant`: what matters now (matters.ts); the same much: what is closest to today. */
-export const GRID_SORTS = ['relevant', 'name', 'familyName', 'kind', 'date', 'updated', 'created'] as const
+/** `relevant`: what matters now (matters.ts); the same much: what is closest to today. `distance`: from where one is right now (whereabouts.ts). */
+export const GRID_SORTS = ['relevant', 'name', 'familyName', 'kind', 'date', 'distance', 'updated', 'created'] as const
 export type GridSort = { by: (typeof GRID_SORTS)[number]; desc: boolean }
 export const DEFAULT_SORT: GridSort = { by: 'relevant', desc: true }
 
 /** What one tile is sorted by. `at`: when it was, else when it was added; `away`: how far that is from now. What is missing stands last either way. */
-export type Keys = { relevant?: number; away?: number; name?: string; /** people by their last name, then the first */ familyName?: string; kind?: number; at?: number; updated?: number; created?: number }
+export type Keys = { relevant?: number; away?: number; name?: string; /** people by their last name, then the first */ familyName?: string; kind?: number; at?: number; /** metres */ distance?: number; updated?: number; created?: number }
 /** Those that are equal stay in the order they had. */
 export function inOrder<T>(list: T[], { by, desc }: GridSort, keys: (x: T) => Keys): T[] {
   const way = desc ? -1 : 1, field = by === 'date' ? 'at' : by
@@ -60,6 +60,20 @@ export function monthTitle(key: string) {
 }
 /** The newest month first, a year alone after its months; the other way round when asked; without a date last. */
 export const monthsInOrder = (keys: Iterable<string>, old = false) => [...keys].sort((a, b) => (!a || !b ? Number(!a) - Number(!b) : (a < b ? 1 : -1) * (old ? -1 : 1)))
+
+// ---------------------------------------------------------------- by place
+
+/** Towns and countries by their name, or with `distance` by what is the nearest in each; nobody knows where: last either way. */
+export function placesInOrder<T extends { title: string; metres?: number }>(places: T[], { by, desc }: GridSort): T[] {
+  const way = desc && ['name', 'familyName', 'distance'].includes(by) ? -1 : 1
+  return [...places].sort((a, b) => {
+    const none = Number(!a.title) - Number(!b.title), far = by === 'distance' ? Number(a.metres === undefined) - Number(b.metres === undefined) : 0
+    return none || far || (by === 'distance' ? way * ((a.metres ?? 0) - (b.metres ?? 0)) : 0) || way * collator.compare(a.title, b.title)
+  })
+}
+const AROUND = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 21_000]
+/** The circle something that is so many metres away lies in, for the labels in between. */
+export const circleAround = (metres: number) => 1000 * (AROUND.find((km) => metres <= km * 1000) ?? AROUND.at(-1)!)
 
 /**
  * Files under headings of which each stands under one, with the stacks that lie there: a stack stays whole and stands

@@ -29,6 +29,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Karte bewegen](basics/map-move.de-DE.md): Die Karte schieben, zoomen, drehen und kippen, mit Trackpad, Maus und Fingern, und darauf auswählen.
 - [Kategorien](basics/labels.de-DE.md): Eigene Kategorien für Verbindungen, Personen, Organisationen, Orte, Tasks, Fotos, Dateien und Adressen, und was sie bewirken.
 - [Lebenslauf und Listen](basics/life-story.de-DE.md): Was die Adressen einer Person bedeuten, ihr Lebenslauf und ihre Listen von Orten neben der Karte.
+- [Nach Ort und Entfernung](basics/distance.de-DE.md): Listen nach Stadt gruppieren und nach Entfernung zu dir sortieren, und woher die App weiß, wo etwas ist.
 - [Notizen](basics/notes.de-DE.md): Notizen an allem, auch an einer einzelnen Stelle in einem Bild, Text oder Ton.
 - [Organigramme](basics/org-charts.de-DE.md): Wie Organisationen zusammengehören, mit Unterorganisationen, Abteilungen und Leitung.
 - [Orte](basics/places.de-DE.md): Was ein Ort ist, wie aus Adressen Orte werden, dazu ihre Kategorien und ihr Standort.

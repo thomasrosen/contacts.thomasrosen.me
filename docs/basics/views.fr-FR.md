@@ -24,10 +24,10 @@ Un clic ouvre à droite. Sur le téléphone, tout s’ouvre comme une [page](hel
 - La [recherche](help:search) les restreint toutes de la même façon et reste quand tu changes de vue. Si elle ne trouve que ce que la vue ne montre pas, il y a « Tout afficher »
 - Presque chaque vue a le bouton « Options d’affichage » : ce qui est visible, en quelle taille et dans quel ordre. « Réinitialiser » annule les changements
 - « Afficher » avec l’œil ajoute ou masque chaque type : aussi lieux, événements, [tâches](help:tasks), faits, choses et sujets et chaque type de fichier. Chaque vue retient ses propres réglages, sur l’appareil
-- Choisis « Liste » ou « Vignettes ». Sur grand écran, la liste montre aussi type et date. Des faits, notes et textes, on voit les quatre premières lignes
+- Liste ou vignettes : sur grand écran, la liste montre aussi type et date. Des faits, notes et textes, on voit les quatre premières lignes
 - « Options d’affichage » règle aussi la taille des vignettes, 4, 3, 2 ou 1 côte à côte sur le téléphone
-- « Regrouper par » décide des titres : aucun au départ, ou type, date (par mois) ou catégorie. Ce qui a plusieurs catégories figure sous chacune
-- « Trier par » trie par pertinence, nom, nom de famille, type, date, modification ou ajout, dans les deux sens. [Pertinence](help:relevance) explique ce qui vient en premier. Par nom, les lettres à droite y mènent
+- « Regrouper par » décide des titres : aucun au départ, ou type, date (par mois), catégorie ou [lieu](help:distance). Ce qui a plusieurs catégories figure sous chacune
+- « Trier par » trie par pertinence, nom, nom de famille, type, date, [distance](help:distance), modification ou ajout, dans les deux sens. [Pertinence](help:relevance) explique ce qui vient en premier. Par nom, les lettres à droite y mènent
 - En défilant, une étiquette en haut à gauche dit où tu es : la lettre, le mois avec l’année ou le type, selon le tri, et le titre si c’est groupé
 - La date est le début d’un événement, l’échéance d’une tâche ou la prise d’une photo, sinon l’ajout
 - Un clic sur un titre replie ce qui est en dessous

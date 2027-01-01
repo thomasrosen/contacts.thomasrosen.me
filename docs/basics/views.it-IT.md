@@ -26,8 +26,8 @@ Un clic apre qualcosa accanto, a destra. Sul telefono tutto si apre come [pagina
 - “Mostra” con l’occhio aggiunge o nasconde ogni tipo: anche luoghi, eventi, [attività](help:tasks), fatti, cose e argomenti e singoli tipi di file. Ogni vista ricorda le sue impostazioni, sul dispositivo
 - “Elenco” o “Riquadri”: sugli schermi larghi l’elenco mostra anche tipo e data. Di fatti, note e testi si vedono le prime quattro righe
 - In “Opzioni di visualizzazione” scegli anche quanto sono grandi i riquadri: quattro dimensioni, sul telefono ne stanno 4, 3, 2 o 1 affiancati
-- “Raggruppa per” decide quali titoli ci sono: all’inizio nessuno, altrimenti tipo, data (per mese) o categoria. Ciò che ha più categorie sta sotto ognuna
-- “Ordina per” ordina per rilevanza, nome, cognome, tipo, data, modifica o aggiunta, crescente o decrescente. Che cosa viene prima lo spiega [Rilevanza](help:relevance). Per nome, le lettere a destra portano lì
+- “Raggruppa per” decide quali titoli ci sono: all’inizio nessuno, altrimenti tipo, data (per mese), categoria o [luogo](help:distance). Ciò che ha più categorie sta sotto ognuna
+- “Ordina per” ordina per rilevanza, nome, cognome, tipo, data, [distanza](help:distance), modifica o aggiunta, crescente o decrescente. Che cosa viene prima lo spiega [Rilevanza](help:relevance). Per nome, le lettere a destra portano lì
 - Mentre scorri, in alto a sinistra vedi dove sei: la lettera, il mese con l’anno o il tipo, a seconda dell’ordine, e il titolo se è raggruppato
 - La data è quando inizia un evento, scade un’attività o è stata scattata una foto, e per tutto il resto quando è stato aggiunto
 - Un clic su un titolo comprime ciò che sta sotto
