@@ -10,7 +10,7 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
-- version: 2.52.2
+- version: 2.52.3
   summary:
     de-DE: "In der App für den Mac reicht jede Ansicht bis an den oberen Rand des Fensters. Die graue Leiste darüber ist weg."
     en-GB: "In the app for the Mac, every view reaches up to the top edge of the window. The grey bar above it is gone."
@@ -27,6 +27,32 @@
         es-ES: "La ventana se sigue moviendo desde arriba del todo, junto a los tres botones."
         fr-FR: "Tu déplaces toujours la fenêtre tout en haut, à côté des trois boutons."
         it-IT: "La finestra si sposta ancora in alto, accanto ai tre pulsanti."
+
+- version: 2.52.2
+  summary:
+    de-DE: "Auf Fotos hält die App viel seltener etwas für eine Person, das keine ist, zum Beispiel eine Hand, eine Jacke oder ein Eis."
+    en-GB: "On photos, the app far less often takes something for a person that isn’t one, such as a hand, a jacket or an ice cream."
+    cs-CZ: "Na fotkách aplikace mnohem méně často považuje za osobu něco, co osoba není, třeba ruku, bundu nebo zmrzlinu."
+    es-ES: "En las fotos, la app confunde con mucha menos frecuencia con una persona algo que no lo es, como una mano, una chaqueta o un helado."
+    fr-FR: "Sur les photos, l’app prend bien moins souvent pour une personne ce qui n’en est pas une, comme une main, une veste ou une glace."
+    it-IT: "Nelle foto l’app scambia molto più raramente per una persona qualcosa che non lo è, come una mano, una giacca o un gelato."
+  changes:
+    - area: photos
+      text:
+        de-DE: "Köpfe, die zu klein oder zu unscharf sind, um jemanden zu erkennen, stehen nicht mehr unter „Unbenannt“."
+        en-GB: "Heads too small or too blurred to tell who it is are no longer under “Unnamed”."
+        cs-CZ: "Hlavy, které jsou příliš malé nebo rozmazané na to, aby se dalo poznat, kdo to je, už nejsou v „Bez názvu“."
+        es-ES: "Las cabezas demasiado pequeñas o borrosas para saber quién es ya no están en «Sin nombre»."
+        fr-FR: "Les têtes trop petites ou trop floues pour savoir qui c’est ne sont plus dans « Sans nom »."
+        it-IT: "Le teste troppo piccole o sfocate per capire chi è non sono più in «Senza nome»."
+    - area: photos
+      text:
+        de-DE: "Ein Computer sieht alle Fotos nach und nach noch einmal durch. Was du benannt hast, bleibt."
+        en-GB: "A computer goes through all photos once more, little by little. What you have named stays."
+        cs-CZ: "Počítač postupně znovu projde všechny fotky. Co už má jméno, zůstane."
+        es-ES: "Un ordenador vuelve a revisar todas las fotos poco a poco. Lo que ya tiene nombre se queda."
+        fr-FR: "Un ordinateur repasse peu à peu toutes les photos. Ce que tu as nommé reste."
+        it-IT: "Un computer riguarda a poco a poco tutte le foto. Ciò a cui hai dato un nome resta."
 
 - version: 2.52.1
   summary:

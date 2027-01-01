@@ -8,6 +8,7 @@ see: photos, recordings
 
 L’app trova i volti e chiede chi è. Tocca il cerchio per dare un nome. Anche organizzazioni, luoghi e cose si possono segnare a mano.
 
+- Trova anche le teste di lato e di spalle. L’app tralascia quelle molto piccole o sfocate
 - “Non è un volto” vale per sempre
 - I volti simili stanno vicini in “Senza nome”, così si nominano in fretta
 - Nei video ogni persona compare una volta, dove si vede meglio

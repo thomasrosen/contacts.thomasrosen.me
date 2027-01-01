@@ -1,7 +1,6 @@
 import type { FaceDetector } from '@mediapipe/tasks-vision'
-import * as ort from 'onnxruntime-web/wasm'
-import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
 import model from '@/assets/who.onnx?url'
+import { ort, startOnce } from './faceOrt'
 import type { Circle } from './media'
 
 /*
@@ -10,16 +9,7 @@ import type { Circle } from './media'
  * worker of faces.ts.
  */
 
-ort.env.wasm.numThreads = 1
-ort.env.wasm.wasmPaths = { wasm }
-ort.env.logLevel = 'error'
-
-let session: Promise<ort.InferenceSession> | null = null
-const start = () =>
-  (session ??= ort.InferenceSession.create(model, { executionProviders: ['wasm'], logSeverityLevel: 3 }).catch((err) => {
-    session = null
-    throw err
-  }))
+const start = startOnce(model)
 
 type Point = { x: number; y: number }
 /** Where the eyes, the nose and the middle of the mouth have to be in the 112 px the model sees. */

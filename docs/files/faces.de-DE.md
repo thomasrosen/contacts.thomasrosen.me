@@ -8,6 +8,7 @@ see: photos, recordings
 
 Die App findet Gesichter und fragt, wer das ist. Ein Tipp auf den Kreis gibt einen Namen. Von Hand lassen sich auch Organisationen, Orte und Dinge markieren.
 
+- Gefunden werden auch Köpfe von der Seite und von hinten. Sehr kleine oder unscharfe lässt die App aus
 - „Kein Gesicht“ gilt für immer
 - Ähnliche Gesichter stehen unter „Unbenannt“ nebeneinander, so geht das Benennen schnell
 - In Videos wird jede Person einmal gezeigt, dort, wo man sie am besten sieht
