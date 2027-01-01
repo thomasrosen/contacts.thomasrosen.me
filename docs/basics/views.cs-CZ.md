@@ -5,7 +5,7 @@ see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Zobrazení
 
-Nahoře jsou nejdůležitější zobrazení, v nabídce vedle nich všechna. Adresář, Soubory, Poznámky, Recepty a Fakta jsou totéž zobrazení, jen začínají něčím jiným:
+Nahoře jsou nejdůležitější zobrazení, v [nabídce](help:back) vedle nich všechna. Adresář, Soubory, Poznámky, Recepty a Fakta jsou totéž zobrazení, jen začínají něčím jiným:
 
 | Zobrazení | Nejdřív ukazuje | Jako |
 | --- | --- | --- |

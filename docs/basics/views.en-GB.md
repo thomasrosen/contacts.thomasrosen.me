@@ -5,7 +5,7 @@ see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Views
 
-The main views stand at the top, all in the menu. Address Book, Files, Notes, Recipes and Facts are the same view, but begin differently:
+The main views stand at the top, all in the [menu](help:back). Address Book, Files, Notes, Recipes and Facts are the same view, but begin differently:
 
 | View | Shows at first | As |
 | --- | --- | --- |

@@ -7,7 +7,7 @@ import { KIND } from '@/model/schema'
 import { expect, newFamily, newName, newPerson, newPhoto, openApp, test } from './app'
 import { device } from './server'
 
-test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem Foto geht es zurück zu den Dateien und wieder vor', async ({ page }) => {
+test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem Foto geht es zurück zu den Dateien und wieder vor', async ({ page, isMobile }) => {
   const name = newName(), at: [number, number] = [7, 51], text = Buffer.from('Hallo'), none = { w: 0, h: 0 }
   await newPhoto(`${name} Zettel`, at, text, none, {}, 'text/plain')
   await newPhoto(`${name} Ton`, at, text, none, {}, 'audio/mp4')
@@ -34,7 +34,11 @@ test('Dateien stehen alle zusammen, die Suche lässt Dateitypen weg; von einem F
   await page.getByRole('button', { name: 'Zurück zu Dateien' }).click()
   await expect(viewer).toHaveCount(0)
   await expect(paper).toBeVisible()
-  await page.getByRole('button', { name: `Vor zu ${name} Bild` }).click()
+  // on the phone the steps forward stand in the menu of the views
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Ansicht wechseln oder vor' }).click()
+    await page.getByRole('menuitem', { name: `${name} Bild` }).click()
+  } else await page.getByRole('button', { name: `Vor zu ${name} Bild` }).click()
   await expect(viewer).toBeVisible()
   // the same way with the keyboard, and after the app was loaded again
   await page.reload()

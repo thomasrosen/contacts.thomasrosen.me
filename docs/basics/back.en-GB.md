@@ -11,6 +11,7 @@ At the top left there are two buttons for everything you see: the [view](help:vi
 
 - A click goes one step back or forward. With enough room, the place it leads to stands next to the arrow
 - On a phone a swipe does it too: from the left edge back, from the right edge forward. What moves follows your finger. Let go too early and everything stays as it was
+- On a phone there is a button with an arrow and a plus instead of Forward. It opens a menu: the [views](help:views) at the top, the steps forward below, under “Forward to”
 - A long press or a right click shows all steps, the latest first. A click on one jumps there
 - When there is nothing to go back to, Back is pale. Forward is only there when it leads somewhere
 

@@ -5,7 +5,7 @@ see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Vistas
 
-Arriba están las vistas más importantes y, en el menú de al lado, todas. Agenda, Archivos, Notas, Recetas y Hechos son la misma vista, solo empiezan con algo distinto:
+Arriba están las vistas más importantes y, en el [menú](help:back) de al lado, todas. Agenda, Archivos, Notas, Recetas y Hechos son la misma vista, solo empiezan con algo distinto:
 
 | Vista | Muestra al principio | Como |
 | --- | --- | --- |

@@ -11,6 +11,7 @@ Oben links stehen zwei Knöpfe für alles, was gerade zu sehen ist: die [Ansicht
 
 - Ein Klick geht einen Schritt zurück oder vor. Ist genug Platz, steht neben dem Pfeil, wohin
 - Am Handy geht es auch mit einem Wisch: vom linken Rand zurück, vom rechten vor. Was sich bewegt, folgt deinem Finger. Lässt du zu früh los, bleibt alles, wie es war
+- Am Handy steht statt Vor der Knopf mit Pfeil und Plus. Er öffnet ein Menü: oben die [Ansichten](help:views), darunter unter „Vor zu“ die Schritte nach vorn
 - Lange drücken oder ein Rechtsklick zeigt alle Schritte, die letzten zuerst. Ein Klick darauf springt dorthin
 - Geht es nicht weiter zurück, ist Zurück blass. Vor ist nur da, wenn es etwas gibt, wohin
 
