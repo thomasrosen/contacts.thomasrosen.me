@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.41.0
+  summary:
+    de-DE: "Am Computer steht neben Zurück jetzt immer das Menü mit Pfeil und Plus, wie am Handy."
+    en-GB: "On a computer, the menu with the arrow and plus now always stands next to Back, as on a phone."
+    cs-CZ: "Na počítači je teď vedle Zpět vždy nabídka se šipkou a plusem, jako na telefonu."
+    es-ES: "En el ordenador, junto a Atrás está ahora siempre el menú de la flecha y el más, como en el móvil."
+    fr-FR: "Sur ordinateur, le menu avec la flèche et le plus se trouve maintenant toujours à côté de Retour, comme sur le téléphone."
+    it-IT: "Sul computer accanto a Indietro c’è ora sempre il menu con la freccia e il più, come sul telefono."
+  changes:
+    - area: general
+      text:
+        de-DE: "Darin stehen die Ansichten und darunter die Schritte nach vorn. Den Knopf Vor allein gibt es nicht mehr."
+        en-GB: "It holds the views and, below them, the steps forward. There is no separate Forward button any more."
+        cs-CZ: "Jsou v ní zobrazení a pod nimi kroky vpřed. Samostatné tlačítko Vpřed už není."
+        es-ES: "Contiene las vistas y, debajo, los pasos hacia delante. Ya no hay un botón Adelante aparte."
+        fr-FR: "Il contient les vues et, dessous, les étapes en avant. Il n’y a plus de bouton Avancer à part."
+        it-IT: "Contiene le viste e, sotto, i passi in avanti. Non c’è più un pulsante Avanti separato."
+    - area: general
+      text:
+        de-DE: "In einem schmalen Fenster fehlt oben die Auswahl der Ansichten. Alle stehen in diesem Menü."
+        en-GB: "In a narrow window the choice of views at the top is left out. All of them are in this menu."
+        cs-CZ: "V úzkém okně nahoře chybí výběr zobrazení. Všechna jsou v této nabídce."
+        es-ES: "En una ventana estrecha no aparece arriba la selección de vistas. Todas están en este menú."
+        fr-FR: "Dans une fenêtre étroite, le choix des vues en haut disparaît. Toutes sont dans ce menu."
+        it-IT: "In una finestra stretta la scelta delle viste in alto non c’è. Sono tutte in questo menu."
+
 - version: 2.40.1
   summary:
     de-DE: "Am Handy steht oben nicht mehr, welche Ansicht offen ist. So ist dort mehr Platz."

@@ -1,6 +1,6 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { BarChart, BookUser, Building, CalendarDays, Check, ChefHat, ChevronDown, Ellipsis, Files, Globe, Graph, Images, Lightbulb, MessageSquareText, Plus, Search, StickyNote, Tree, Checklist } from '@/components/icons'
+import { BarChart, BookUser, Building, CalendarDays, Check, ChefHat, Ellipsis, Files, Globe, Graph, Images, Lightbulb, MessageSquareText, Plus, Search, StickyNote, Tree, Checklist } from '@/components/icons'
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp, type MainView, type Selection } from '@/context'
@@ -84,9 +84,9 @@ function ViewItems({ views = MAIN_VIEWS }: { views?: typeof MAIN_VIEWS }) {
   )), <MenuHelp key="help" id="views" />]
 }
 
-/** Phone: the views that stand in the menu right away. */
+/** The views that stand in the menu beside back right away. */
 const FIRST: MainView[] = ['contacts', 'graph', 'map', 'events']
-/** Phone: those few, and the others in a menu of their own. */
+/** Those few, and the others in a menu of their own. */
 export function FirstViewItems() {
   const { mainView, setMainView } = useApp()
   return (
@@ -109,24 +109,6 @@ export function FirstViewItems() {
         </MenuSubContent>
       </MenuSub>
     </MenuGroup>
-  )
-}
-
-/** Desktop, without room for the favourites: the name of the view that is open; a click switches to another. */
-function ViewSwitch({ className }: { className?: string }) {
-  const { mainView } = useApp()
-  const active = MAIN_VIEWS.find((v) => v.key === mainView) ?? MAIN_VIEWS[0]
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<GlassButton />} className={cn('min-w-0 shrink gap-2 pr-4 pl-5 font-semibold', className)} title={tr('views.switch')} aria-label={tr('views.switch-now', { title: active.title })}>
-        <active.icon className="size-5 shrink-0 @max-[14rem]/switch:hidden" />
-        <span className="truncate @max-md/bar:hidden">{active.title}</span>
-        <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="center" className="w-60">
-        <ViewItems />
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
 
@@ -164,7 +146,7 @@ export function AppHeader() {
 const FAVOURITES: MainView[] = ['contacts', 'graph', 'map', 'photos', 'search']
 /** Without room for all of them, these go one after the other. */
 const LEAVE: MainView[] = ['photos', 'map', 'search', 'graph']
-/** Fewer than this many are no choice: then the button of the phone. */
+/** Fewer than this many are no choice: then there are none, and the menu beside back has them all. */
 const LEAST_TABS = 3
 /** Room around the words of a tab, and what is there besides the tabs: the menu and the edges, in px. */
 const TAB_PAD = 28, TABS_REST = 48
@@ -183,7 +165,7 @@ function ViewTabs({ room }: { room: number }) {
     if (tabs.reduce((sum, v) => sum + width(v), TABS_REST) <= room) break
     if (key !== active.key) tabs = tabs.filter((v) => v.key !== key)
   }
-  if (tabs.length < LEAST_TABS) return <ViewSwitch className="pointer-events-auto h-12 text-base" />
+  if (tabs.length < LEAST_TABS) return null
   return (
     <GlassGroup still className="pointer-events-auto h-12 max-w-full p-1 text-base font-medium">
       {/* tapping the open one leads back to it from a page */}
@@ -204,7 +186,7 @@ function ViewTabs({ room }: { room: number }) {
 const PAGE_ROOM = 1180, STATS_ROOM = 1500
 
 /**
- * Desktop, on top of every view, like on the phone: back and forward on the left, the views in the middle,
+ * Desktop, on top of every view, like on the phone: back and its menu on the left, the views in the middle,
  * something new on the right. What else leads somewhere stands in the row below it, where a view has its
  * own buttons too: those begin at --row-l, and what has none leaves --row-h free if it would lie under it.
  */
@@ -241,7 +223,7 @@ export function TopBar({ page }: { /** what is open over the view */ page: Selec
       <div className="grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-start gap-2">
         <StepsPlace level={0} />
         <ViewTabs room={room} />
-        <div ref={right} className="pointer-events-auto w-fit justify-self-end">
+        <div ref={right} className="pointer-events-auto col-start-3 w-fit justify-self-end">
           <AddMenu className="h-12 w-auto pr-5 pl-3.5 @max-4xl/bar:w-12 @max-4xl/bar:px-0" label />
         </div>
       </div>
