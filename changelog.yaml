@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.20.2
+  summary:
+    de-DE: "Die Seite eines Termins sieht jetzt aus wie die einer Person."
+    en-GB: "The page of an event now looks like that of a person."
+    cs-CZ: "Stránka události teď vypadá jako stránka osoby."
+    es-ES: "La página de un evento ahora se parece a la de una persona."
+    fr-FR: "La page d’un événement ressemble maintenant à celle d’une personne."
+    it-IT: "La pagina di un evento ora somiglia a quella di una persona."
+  changes:
+    - area: events
+      text:
+        de-DE: "Das Datum steht oben in der Mitte, Name, Zeit und Ort darunter."
+        en-GB: "The date is at the top in the middle, with name, time and place below."
+        cs-CZ: "Datum je nahoře uprostřed, pod ním název, čas a místo."
+        es-ES: "La fecha está arriba en el centro, y debajo el nombre, la hora y el lugar."
+        fr-FR: "La date est en haut au milieu, avec le nom, l’heure et le lieu en dessous."
+        it-IT: "La data è in alto al centro, con nome, ora e luogo sotto."
+    - area: events
+      text:
+        de-DE: "Die Personen stehen in einer Liste, mit dem, was man über sie weiß, und ihrer Rolle beim Termin."
+        en-GB: "People are in a list, with what is known about them and their role at the event."
+        cs-CZ: "Osoby jsou v seznamu s tím, co se o nich ví, a s jejich rolí na události."
+        es-ES: "Las personas aparecen en una lista, con lo que se sabe de ellas y su papel en el evento."
+        fr-FR: "Les personnes sont dans une liste, avec ce qu’on sait d’elles et leur rôle à l’événement."
+        it-IT: "Le persone sono in un elenco, con ciò che si sa di loro e il loro ruolo all’evento."
+
 - version: 2.20.1
   summary:
     de-DE: "„Automatisch per Chat“ kostet jetzt deutlich weniger."
