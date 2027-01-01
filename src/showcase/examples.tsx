@@ -29,7 +29,7 @@ import type { Line } from '@/model/chat'
 import { MenuHelp } from '@/components/Help'
 import { ThingAvatar } from '@/components/ThingAvatar'
 import { CalendarFilter } from '@/components/CalendarFilter'
-import { MapOptions } from '@/components/MapOptions'
+import { MapFilter, MapOptions } from '@/components/MapOptions'
 import { OptionGroup, PickBadge, ViewOptions } from '@/components/ViewOptions'
 import { Column, Columns, Hero } from '@/components/Columns'
 import { mediaOf } from '@/model/mediaStore'
@@ -335,7 +335,7 @@ export const EXAMPLES: Record<string, () => ReactNode> = {
     </People>
   ),
   CalendarFilter: () => <CalendarFilter onAdd={() => {}} />,
-  MapOptions: () => <MapOptions />,
+  MapOptions: () => <div className="flex gap-2"><MapFilter /><MapOptions /></div>,
   ViewOptions: () => {
     const badges = (
       <OptionGroup title="PickBadge" badges>

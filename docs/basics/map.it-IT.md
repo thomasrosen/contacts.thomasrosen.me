@@ -15,6 +15,6 @@ La mappa mostra tutto ciò di cui l’app sa dove si trova: persone, organizzazi
 - Un tocco ne fa un grande spillo la cui punta indica il punto esatto
 - Ciò che si sovrappone diventa un gruppo. Un tocco avvicina
 - Clic destro o pressione lunga > “Mostra tutto” mostra ciò che c’è in un raggio, anche come filtro
-- Nel campo di ricerca scegli cosa vedere
+- “Mostra” con l’occhio decide cosa si vede, “Opzioni di visualizzazione” se è mappa o satellite
 
 I luoghi sbiaditi e tratteggiati sono lì solo all’incirca. “Sposta” fissa il punto esatto.

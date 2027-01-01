@@ -23,4 +23,4 @@ Zwei Marker reichen, wenn das Bild gerade aufgenommen ist. Vier gleichen ein sch
 
 ## Auf der großen Karte
 
-Jede liegt zusammengefaltet da. Ein Tipp klappt sie aus, über allem oder unter den Wegen. Unter „Darstellung“ lassen sich alle Kartenbilder ausblenden.
+Jede liegt zusammengefaltet da. Ein Tipp klappt sie aus, über allem oder unter den Wegen. Unter „Anzeigen“ lassen sich alle Kartenbilder ausblenden.

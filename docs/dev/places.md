@@ -71,7 +71,7 @@ Bewegen ([Hilfe](../basics/map-move.de-DE.md)): Ziehen, Mausrad und Finger auf d
 - Mehrere Organisationen im selben Haus teilen sich ein Zeichen, das den Ort öffnet
 - Was sich überlappt, wird eine Gruppe (supercluster): die drei mit den meisten Verbindungen und Aufrufen und die Anzahl. Zeichen und Punkte werden miteinander erst eine, wenn sie sich überlappen, darum rechnet die Karte sie für jede halbe Zoomstufe; Personen und Fotos früher. Mehrere Punkte sind ein etwas größerer ohne Zahl. Ein Punkt unter etwas Größerem ist nicht zu sehen und zählt dort nicht mit. Ein Klick fährt heran, bis sie sich trennt. Liegt alles höchstens 100 m um eine Stelle, kommt es als Liste ins Panel (`AreaPage.tsx`)
 - „Alle anzeigen“ zeigt, was in einem Umkreis ist (`src/model/area.ts`), eine gestrichelte Linie zeigt ihn auf der Karte (`mapCircle.ts`). „Danach filtern“ macht daraus einen Filter für alle Ansichten
-- Was zu sehen ist (Personen, Organisationen je Kategorie, Orte, Fotos, Satellit), wählt man unter „Darstellung“ (`MapOptions.tsx`)
+- Zwei Knöpfe über dem Zoom, beide in `MapOptions.tsx`: „Anzeigen“ sagt, was zu sehen ist (`MapFilter`: Personen, Organisationen je Kategorie, Orte, Fotos, Kartenbilder), „Darstellung“, worauf (`MapOptions`: Karte oder Satellit)
 
 ## Bilder von Karten
 
