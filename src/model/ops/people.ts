@@ -71,11 +71,12 @@ export function currentOrgName(doc: Y.Doc, id: string, t: YThing | undefined) {
 
 /**
  * What an address is to a person, whatever its label says: they live or work there, come from
- * there, visited it or would like to go. Set for each label (kind 'addressLabel', see places.ts);
+ * there, visited it or would like to go, or their device was there (`live`, see live.ts). Set for each label (kind 'addressLabel', see places.ts);
  * labels nobody set up are guessed from the word, '' when that says nothing.
  */
-export type AddressType = 'home' | 'work' | 'origin' | 'visit' | 'wish' | ''
+export type AddressType = 'home' | 'work' | 'origin' | 'visit' | 'wish' | 'live' | ''
 const GUESSED_TYPES: [AddressType, RegExp][] = [
+  ['live', /^live[ -]location$/i],
   ['work', /work|arbeit|büro|office/i],
   ['origin', /born|grew|died|geboren|aufgewachsen|kindheit|gestorben/i],
   ['visit', /visit|went|besucht|urlaub/i],
@@ -94,7 +95,15 @@ export function addressTypeOf(doc: Y.Doc | null | undefined, label: unknown): Ad
   return set ?? GUESSED_TYPES.find(([, r]) => r.test(name))?.[0] ?? ''
 }
 /** They are or were only there for a while, or not yet: says nothing about where they live. */
-export const isPassing = (type: AddressType) => type === 'visit' || type === 'wish'
+export const isPassing = (type: AddressType) => type === 'visit' || type === 'wish' || type === 'live'
+
+/** An address the app wrote down by itself because somebody's device was there (live.ts). */
+export const isLive = (p: YProp) => addressTypeOf(p.doc, p.get('label')) === 'live'
+/**
+ * The addresses somebody or something has, without live locations. Those are only a list on the person's own page:
+ * nobody lives there, they make no place, and nothing is found or counted by them.
+ */
+export const fixedAddresses = (t: YThing | undefined) => propsOf(t, 'adr').filter(([, p]) => !isLive(p))
 
 /**
  * Only a link to a place or an organisation they visited or would like to go to, without an address: hundreds of them
@@ -106,7 +115,7 @@ export const isPlaceLink = (doc: Y.Doc | null | undefined, p: YProp) => !!(p.get
 export function adrPeriod(doc: Y.Doc, p: YProp) {
   const start = String(p.get('start') ?? ''), end = String(p.get('end') ?? '')
   const day = !end || end === start ? knownParts(start) : null
-  if (day && addressTypeOf(doc, p.get('label')) === 'visit') return formatApproxDate(day, parseApprox(p.get(approxKey('start')) as string))
+  if (day && ['visit', 'live'].includes(addressTypeOf(doc, p.get('label')))) return formatApproxDate(day, parseApprox(p.get(approxKey('start')) as string))
   return addressPeriod(p)
 }
 

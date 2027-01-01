@@ -281,6 +281,7 @@ export const people = [
       else {
         mayDelete(c, i.id, t!)
         const kind = kindOf(t), role = kind === KIND.role && orgRoles(c.doc).find((r) => r.id === i.id), label = kind === KIND.addressLabel && personLabels(c.doc).find((l) => l.id === i.id)
+        if (label && label.type === 'live') throw bad('The label of live locations can not be deleted')
         if (kind === KIND.event) deleteEvent(c.doc, c.user, i.id, !!i.withParts)
         else if (kind === KIND.task) deleteTask(c.doc, c.user, i.id)
         else if (role) deleteRole(c.doc, c.user, role)

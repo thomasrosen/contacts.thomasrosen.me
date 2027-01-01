@@ -5,7 +5,7 @@ import { geoEntry } from './geoCache'
 import { exactTarget, PLACE_FACETS, targetOf, targetsOf, type GeoEntry, type GeoKind, type GeoTarget, type LngLat } from './geoData'
 import { hasPlace } from './geoFetch'
 import { currentAddresses } from './life'
-import { addressTypeOf, displayName, endedBy, getThing, isPlaceLink, kindOf, liveThings, propsOf, propValue, val } from './ops'
+import { addressTypeOf, displayName, endedBy, fixedAddresses, getThing, isPlaceLink, kindOf, liveThings, propValue, val } from './ops'
 import { categoriesOf, formatGeo, linkedPlace, parseGeo, partsText, placeTitle, whereIs, type PlaceInfo } from './places'
 import { KIND, type YProp, type YThing } from './schema'
 
@@ -82,7 +82,7 @@ export function peoplePlaces(doc: Y.Doc, ids: Iterable<string>) {
   for (const id of ids) {
     const t = getThing(doc, id), org = kindOf(t) === KIND.org
     const categories = org ? categoriesOf(doc, t) : [], current = org ? undefined : currentAddresses(doc, t)
-    for (const [, prop] of propsOf(t, 'adr')) {
+    for (const [, prop] of fixedAddresses(t)) {
       // hundreds of places somebody was at would bury the map under one face: the organisation is there itself
       if (addressTypeOf(doc, prop.get('label')) === 'wish' || (!org && prop.get('org') && isPlaceLink(doc, prop))) continue
       const spot = addressSpot(doc, prop)
@@ -106,7 +106,7 @@ export function peoplePlaces(doc: Y.Doc, ids: Iterable<string>) {
 export function missingPlaces(doc: Y.Doc): GeoTarget[] {
   const out = new Map<string, GeoTarget>()
   for (const [, t] of liveThings(doc).filter(([, t]) => !hasOwnSpot(t)))
-    for (const [, prop] of propsOf(t, 'adr')) {
+    for (const [, prop] of fixedAddresses(t)) {
       if (linkedPlace(doc, prop)?.geo) continue
       const parts = partsOf(prop)
       if (!hasParts(parts)) continue
@@ -121,7 +121,7 @@ export function missingPlaces(doc: Y.Doc): GeoTarget[] {
 export function addressPlaceKeys(doc: Y.Doc) {
   const keys = new Map<string, GeoTarget>()
   for (const [, t] of liveThings(doc).filter(([, t]) => !hasOwnSpot(t)))
-    for (const [, prop] of propsOf(t, 'adr')) {
+    for (const [, prop] of fixedAddresses(t)) {
       if (linkedPlace(doc, prop)?.geo) continue
       const parts = partsOf(prop)
       if (hasParts(parts)) for (const target of targetsOf(parts)) keys.set(target.key, target)

@@ -3,6 +3,7 @@ import { locale, tr } from '../../i18n'
 import { extraOf, linesToText, addressLines, partsOf } from '../address'
 import { uid } from '../ids'
 import { docIndex } from './links'
+import { isLive } from './people'
 import { handleOf } from './profiles'
 import { mayWrite, viewerOf } from '../areas/rights'
 import { addEntryToArea, areasOfEntry, copiesOf, copiesToChange, copiesToTakeOut, groupOf, hasCopies, liveEntry, mayLeaveArea, mayTakeOutOf, mirrorCopies, OF, oneOfEach, sameEntry, takeEntryOutOfArea } from '../areas/copies'
@@ -174,10 +175,10 @@ export const val = (t: YThing | undefined, key: string) => {
 }
 
 /** The areas an object has live entries in, as far as whoever looks has them. */
-export function areasOf(t: YThing | undefined): string[] {
+export function areasOf(t: YThing | undefined, /** not those only a live location is in */ settled = false): string[] {
   const out = new Set<string>()
   for (const p of (t?.get('props') as Y.Map<YProp> | undefined)?.values() ?? []) {
-    if (p.get('deletedAt')) continue
+    if (p.get('deletedAt') || (settled && p.get('key') === 'adr' && isLive(p))) continue
     const area = areaOfEntry(p)
     if (area) out.add(area)
   }
@@ -190,7 +191,7 @@ export function areasOf(t: YThing | undefined): string[] {
 export function areasForNew(t: YThing): string[] {
   const doc = t.doc!, r = routed(doc)
   if (r.into) return [r.into]
-  const there = areasOf(t).filter((a) => mayWrite(doc, a))
+  const there = areasOf(t, true).filter((a) => mayWrite(doc, a))
   if (there.length) return there
   const said = (r.all ?? meant.get(t))?.filter((a) => mayWrite(doc, a))
   return said?.length ? said : workingAreas(doc)
@@ -337,10 +338,10 @@ export function areasOfName(t: YThing): string[] {
 export const addToArea = (doc: Y.Doc, user: string, t: YThing, propId: string, area: string) => addEntryToArea(doc, user, t, propId, area, uid)
 /** Takes an entry out of one of its areas; in its last one it stays. */
 export const takeOutOfArea = (doc: Y.Doc, user: string, t: YThing, propId: string, area: string) => takeEntryOutOfArea(doc, user, t, propId, area)
-/** Everything that is entered about an object, into a further area. */
+/** Everything that is entered about an object, into a further area; but not where somebody's device was: that only goes one by one. */
 export function addThingToArea(doc: Y.Doc, user: string, t: YThing, area: string) {
   doc.transact(() => {
-    for (const [id] of propsOf(t)) addEntryToArea(doc, user, t, id, area, uid)
+    for (const [id, p] of propsOf(t)) if (p.get('key') !== 'adr' || !isLive(p)) addEntryToArea(doc, user, t, id, area, uid)
     stamp(t, user)
   })
 }

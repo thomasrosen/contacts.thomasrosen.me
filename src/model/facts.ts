@@ -8,7 +8,7 @@ import { POSSESSIVE, readFact, type Reading, type ReadMention, type ReadOptions,
 import type { End, NameKind, Relation, RelationKind } from './factRelations'
 import type { Token } from './token'
 import { familyMembers, kinName, relationOf } from './kinship'
-import { addLink, addProp, createThing, nextTo, dateVal, dateWithLabel, displayName, getThing, isDeleted, kindOf, linksBetween, liveCategories, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setDate, setProp, setVal, UNSET_CATEGORY, val, type CategoryInfo } from './ops'
+import { addLink, addProp, createThing, fixedAddresses, nextTo, dateVal, dateWithLabel, displayName, getThing, isDeleted, kindOf, linksBetween, liveCategories, liveThings, memoDoc, propsOf, propValue, removeProp, resolveWho, setDate, setProp, setVal, UNSET_CATEGORY, val, type CategoryInfo } from './ops'
 import { readWhen, whenText, type When } from './factWhen'
 import { createPlace, placeInfo, placeTitle } from './places'
 import { KIND, type YThing } from './schema'
@@ -500,7 +500,7 @@ function connect(doc: Y.Doc, user: string, fact: string, a: string, kind: Relati
 /** What the address of somebody who lives there says. */
 const livingAt = (b: Side): Record<string, string> => (b.place ? { ...(b.place.parts as Record<string, string>) } : { locality: b.name })
 const isConnected = (doc: Y.Doc, a: string, kind: RelationKind, b: Side) =>
-  kind === 'lives-in' && b.place ? hasAddressAt(doc, a, b.place) : kind === 'lives-in' ? propsOf(getThing(doc, a)!, 'adr').some(([, p]) => fold(String(p.get('locality') ?? '')) === fold(b.name)) : a === b.id || linksBetween(doc, a, b.id).length > 0
+  kind === 'lives-in' && b.place ? hasAddressAt(doc, a, b.place) : kind === 'lives-in' ? fixedAddresses(getThing(doc, a)!).some(([, p]) => fold(String(p.get('locality') ?? '')) === fold(b.name)) : a === b.id || linksBetween(doc, a, b.id).length > 0
 
 /** The day and time an appointment would have: known to the day, and no longer than a month. */
 function dayOf(f: Fact) {

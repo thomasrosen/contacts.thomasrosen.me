@@ -13,7 +13,7 @@ Ogni città è un titolo. Se la città non è nota, è il paese, e in fondo c’
 
 ## Ordinare per distanza
 
-È la distanza da te, da dove sei in quel momento. Per questo il dispositivo chiede se l’app può vedere la tua posizione. Finché non c’è, o se dici di no, l’ordine è per nome. Per l’elenco la tua posizione resta sul dispositivo. Quando ti sposti, viene riordinato.
+È la distanza da te, da dove sei in quel momento. Per questo il dispositivo chiede se l’app può vedere la tua posizione. Finché non c’è, o se dici di no, l’ordine è per nome. Per l’elenco la tua posizione resta sul dispositivo. Viene salvata solo se attivi la [posizione in tempo reale](help:live-location). Quando ti sposti, viene riordinato.
 
 ## Come fa l’app a sapere dove si trova qualcosa
 

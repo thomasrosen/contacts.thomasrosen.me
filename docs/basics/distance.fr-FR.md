@@ -13,7 +13,7 @@ Chaque ville est un titre. Si la ville n’est pas connue, c’est le pays, et t
 
 ## Trier par distance
 
-C’est la distance jusqu’à toi, là où tu es en ce moment. Pour cela, l’appareil demande si l’app peut voir ta position. Tant qu’elle n’est pas là, ou si tu refuses, le tri se fait par nom. Pour la liste, ta position reste sur l’appareil. Quand tu te déplaces, elle est triée de nouveau.
+C’est la distance jusqu’à toi, là où tu es en ce moment. Pour cela, l’appareil demande si l’app peut voir ta position. Tant qu’elle n’est pas là, ou si tu refuses, le tri se fait par nom. Pour la liste, ta position reste sur l’appareil. Elle n’est enregistrée que si tu actives la [position en direct](help:live-location). Quand tu te déplaces, elle est triée de nouveau.
 
 ## Comment l’app sait où se trouve quelque chose
 
