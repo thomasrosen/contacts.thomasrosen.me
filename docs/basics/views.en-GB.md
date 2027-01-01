@@ -1,6 +1,6 @@
 ---
 about: Which views there are, what Address Book, Files, Notes, Recipes and Facts begin with, and how to set them up.
-words: view, files, notes, recipes, default, grid, tiles, icons, list, address book, graph, menu, preview, kinds, hide, fold, view options, sort, group, grouping, size, reset
+words: view, files, notes, recipes, default, grid, tiles, icons, list, address book, graph, menu, preview, kinds, hide, view options, sort, group, grouping, size, reset
 see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Views
@@ -30,7 +30,6 @@ A click opens something beside it on the right. On a phone everything opens as a
 - “Sort By” sorts by relevance, name, last name, type, date, [distance](help:distance), changed or added, both ways. [Relevance](help:relevance) explains what comes first. By name, the letters on the right jump there
 - As you scroll, a label at the top left says where you are: the letter, the month and year or the type, depending on the sorting, and the heading if things are grouped
 - The date is when an event begins, a task is due or a photo was taken, otherwise when it was added
-- A click on a heading folds what is below it
 - Your own card stands at the top of the Address Book while you are not searching
 - Photos and files always open large
 - In the [Graph](help:graph), everything but people and organisations only shows once you switch it on

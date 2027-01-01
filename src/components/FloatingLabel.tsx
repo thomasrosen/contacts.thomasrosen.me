@@ -10,7 +10,7 @@ import { Glass } from './glass/Glass'
  * `size`: it shrinks (1 to 0) as the next one comes; `still`: its glass is there at once.
  */
 export function FloatingLabel({ text, plain, size = 1, still, className, style }: { text: string; plain?: boolean; size?: number; still?: boolean; className?: string; style?: CSSProperties }) {
-  const box = cn('flex h-7 max-w-full min-w-0 items-center text-xs font-semibold', [...text].length === 1 ? 'w-7 shrink-0 justify-center' : 'w-fit px-2.5 tracking-wide uppercase', className)
+  const box = cn('flex h-7 max-w-full min-w-0 items-center text-xs font-semibold', [...text].length === 1 ? 'w-7 shrink-0 justify-center' : 'w-fit px-2.5', className)
   const words = <span className="truncate">{text}</span>
   if (plain) return <div className={cn(box, 'text-muted-foreground')} style={style}>{words}</div>
   return (

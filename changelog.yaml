@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.43.2
+  summary:
+    de-DE: "Alle Überschriften in Listen sind jetzt klein und haben mehr Platz über sich."
+    en-GB: "All headings in lists are small now and have more room above them."
+    cs-CZ: "Všechny nadpisy v seznamech jsou teď malé a mají nad sebou víc místa."
+    es-ES: "Todos los títulos de las listas son ahora pequeños y tienen más espacio encima."
+    fr-FR: "Tous les titres des listes sont maintenant petits et ont plus d’espace au-dessus."
+    it-IT: "Tutti i titoli negli elenchi ora sono piccoli e hanno più spazio sopra."
+  changes:
+    - area: contacts
+      text:
+        de-DE: "Orte, Monate, Arten und Kategorien sehen aus wie die Beschriftung, die beim Scrollen oben links schwebt, und stehen nicht mehr in Großbuchstaben."
+        en-GB: "Places, months, kinds and labels look like the one that floats at the top left while scrolling, and are no longer in capitals."
+        cs-CZ: "Místa, měsíce, druhy a kategorie vypadají jako popisek, který se při posouvání vznáší vlevo nahoře, a nejsou už psané velkými písmeny."
+        es-ES: "Lugares, meses, tipos y categorías se ven como la etiqueta que flota arriba a la izquierda al desplazarte, y ya no van en mayúsculas."
+        fr-FR: "Lieux, mois, types et catégories ressemblent à l’étiquette qui flotte en haut à gauche quand on défile, et ne sont plus en majuscules."
+        it-IT: "Luoghi, mesi, tipi e categorie hanno l’aspetto dell’etichetta che resta in alto a sinistra mentre scorri, e non sono più in maiuscolo."
+    - area: contacts
+      text:
+        de-DE: "Überschriften lassen sich nicht mehr einklappen."
+        en-GB: "Headings can no longer be folded."
+        cs-CZ: "Nadpisy se už nedají sbalit."
+        es-ES: "Los títulos ya no se pueden plegar."
+        fr-FR: "Les titres ne se replient plus."
+        it-IT: "I titoli non si possono più comprimere."
+
 - version: 2.43.1
   summary:
     de-DE: "Lange Überschriften in Listen haben jetzt so viel Abstand nach oben wie kurze."

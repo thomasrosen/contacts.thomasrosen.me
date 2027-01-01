@@ -31,11 +31,9 @@ export type GridLook = {
   /** they lie on stacks, and what those are made by */
   stacks: boolean
   piles: PilesBy
-  /** the headings that are folded: a `Part`, or with what it is grouped by before it (`date:2026-12`, `label:…`) */
-  folded: string[]
 }
 
-const USUAL: GridLook = { parts: [], kinds: [], as: 'tiles', across: 3, by: 'none', sort: DEFAULT_SORT, stacks: true, piles: 'date', folded: [] }
+const USUAL: GridLook = { parts: [], kinds: [], as: 'tiles', across: 3, by: 'none', sort: DEFAULT_SORT, stacks: true, piles: 'date' }
 /** How each of them is at first. */
 export const GRID_DEFAULTS: Record<GridView, GridLook> = {
   contacts: { ...USUAL, parts: ['person', 'org'], as: 'list' },

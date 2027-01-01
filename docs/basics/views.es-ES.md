@@ -1,6 +1,6 @@
 ---
 about: Qué vistas hay, con qué empiezan Agenda, Archivos, Notas, Recetas y Hechos y cómo ajustarlas.
-words: vista, archivos, notas, recetas, predeterminado, cuadrícula, mosaicos, iconos, lista, agenda, grafo, menú, vista previa, tipos, ocultar, plegar, visualización, ordenar, agrupar, tamaño, restablecer
+words: vista, archivos, notas, recetas, predeterminado, cuadrícula, mosaicos, iconos, lista, agenda, grafo, menú, vista previa, tipos, ocultar, visualización, ordenar, agrupar, tamaño, restablecer
 see: side-by-side, search, documents, stacks, graph, select, back
 ---
 # Vistas
@@ -30,7 +30,6 @@ Un clic abre algo al lado, a la derecha. En el móvil todo se abre como [página
 - “Ordenar por” ordena por relevancia, nombre, apellido, tipo, fecha, [distancia](help:distance), modificado o añadido, en ambos sentidos. Qué aparece primero lo explica [Relevancia](help:relevance). Por nombre, las letras de la derecha saltan allí
 - Al desplazarte, arriba a la izquierda flota dónde estás: la letra, el mes con el año o el tipo, según el orden, y el título si está agrupado
 - La fecha es cuándo empieza un evento, vence una tarea o se hizo una foto, si no, cuándo se añadió
-- Un clic en un título pliega lo que hay debajo
 - Arriba del todo en la Agenda está tu propia tarjeta mientras no buscas nada
 - Las fotos y los archivos se abren siempre en grande
 - En el [Grafo](help:graph), todo salvo personas y organizaciones solo se ve al activarlo
