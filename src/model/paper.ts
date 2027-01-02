@@ -12,12 +12,14 @@ import { ROUGH, SURE_PAPER, type FoundPaper, type Reading } from './paperFind'
 import { onPaper, slantOf, type Corners, type Paper } from './paperFit'
 import { lettersOn, linesOn, lookOpen, looksLikeMap } from './photoLook'
 import { isShot } from './screenshots'
+import { turnPiece, type Piece } from './paperJoin'
 import type { XY } from './sheetFit'
 
 /*
  * Photos of letters, bills and receipts: finds the sheet of paper in them by itself (paperFind.ts) and
  * gives the picture of it alone, flat, without creases and shadows (`paperSrc`). Only how the sheet lies
  * in the photo is kept with it (`props.paper`); its picture is made where it is looked at, and stays there.
+ * A sheet in several photos is drawn from all of them (`wholeOf`); what finds those is paperTogether.ts.
  */
 
 /** Counts up when photos should be looked at once more; those somebody changed by hand stay. */
@@ -42,10 +44,13 @@ const letters = (text: string) => text.match(/[\p{L}\p{N}]/gu)?.length ?? 0
 const PAPERS = (['document', 'receipt'] as const).map(labelId)
 const isPaper = (m: Media) => PAPERS.some((id) => labelIds(m).has(id))
 
+/** One that was looked at, unless somebody said that there is no sheet on it: for looking at all once more. */
+export const wasPaper = (m: Media) => !!m.props.paperBy && !m.props.paperOff && isPicture(m)
 /** Nobody looked yet whether it shows a sheet of paper. Its text has to be read first, and on a computer what is on it. */
 export const paperOpen = (m: Media) =>
   isPicture(m) && !isSvg(m) && !m.props.paperOff && (!m.props.paper || !!m.props.paper.auto) && (m.props.paperBy ?? 0) < PAPER_VERSION && !!hasText(m.id) && !(strong() && lookOpen(m)) && maybe(m)
-function maybe(m: Media) {
+/** What is written in it may stand on a sheet of paper. */
+export function maybe(m: Media) {
   const text = lettersOn(m)
   if (isPaper(m) || isReceipt(text)) return letters(text) >= RECEIPT
   // a sign or a poster outside is none
@@ -61,18 +66,20 @@ const linesIn = (m: Media) => linesOn(m).filter((l) => l.at).map((l) => reading(
 
 // ---------------------------------------------------------------- finding it
 
-const worker = askWorker<PaperJob, PaperAnswer>(() => new Worker(new URL('./paper.worker.ts', import.meta.url), { type: 'module' }))
+/** Everything that is found or drawn goes through this one. */
+export const worker = askWorker<PaperJob, PaperAnswer>(() => new Worker(new URL('./paper.worker.ts', import.meta.url), { type: 'module' }))
 /** One after the other: each needs a lot of memory. */
-const line = lineOf(1)
+export const line = lineOf(1)
 
-const small = async (m: Media) => {
+export const small = async (m: Media) => {
   const blob = await mediaBlob(m, 1600)
   return blob && drawable(blob, m.name)
 }
 
-/** Looks for a sheet of paper in a photo and keeps how it lies there. False: that can't be told now. */
+/** Looks for a sheet of paper in a photo and keeps how it lies there. What somebody cut out by hand stays. False: that can't be told now. */
 export async function placePaper(m: Media, by: string): Promise<boolean> {
   try {
+    if (m.props.paper && !m.props.paper.auto) return patchMedia(m.id, { by, props: { paperBy: PAPER_VERSION, paperAt: Date.now(), pieceBy: null } }), true
     const picture = await small(m)
     if (!picture) return false
     const lines = linesIn(m), { found } = await line.add(m.id, () => worker.ask({ want: 'find', picture, lines }, [picture]))
@@ -87,7 +94,7 @@ export async function placePaper(m: Media, by: string): Promise<boolean> {
     const good = found && found.sure >= SURE && found.share >= SHARE && on >= least && on >= all * ON_IT
     patchMedia(m.id, {
       by,
-      props: { paperBy: PAPER_VERSION, ...(good ? { paper: found.paper, ...(isPaper(now) ? {} : { auto: foundLabels(now, [isReceipt(lettersOn(now)) ? { key: 'receipt', by: MODELS.text } : { key: 'document', by: MODELS.paper }]) }) } : now.props.paper ? { paper: null } : {}) },
+      props: { paperBy: PAPER_VERSION, paperAt: Date.now(), pieceBy: null, ...(good ? { paper: found.paper, ...(isPaper(now) ? {} : { auto: foundLabels(now, [isReceipt(lettersOn(now)) ? { key: 'receipt', by: MODELS.text } : { key: 'document', by: MODELS.paper }]) }) } : now.props.paper ? { paper: null } : {}) },
     })
     // ready before somebody opens it
     if (good && strong()) void paperSrc(mediaOf(m.id) ?? now)
@@ -100,27 +107,82 @@ export async function placePaper(m: Media, by: string): Promise<boolean> {
 
 // ---------------------------------------------------------------- its picture
 
-const keyOf = (m: Media, p: Paper) => {
+const keyOf = (id: string, what: unknown[]) => {
   let n = 5381
-  for (const c of JSON.stringify([DRAWN, turnOf(m), p.corners, p.bend, p.ratio])) n = ((n * 33) ^ c.charCodeAt(0)) >>> 0
-  return `paper/${m.id}/${n.toString(36)}`
+  for (const c of JSON.stringify([DRAWN, ...what])) n = ((n * 33) ^ c.charCodeAt(0)) >>> 0
+  return `paper/${id}/${n.toString(36)}`
 }
+const keyAlone = (m: Media, p: Paper) => keyOf(m.id, [turnOf(m), p.corners, p.bend, p.ratio])
+const keyWhole = ({ parts }: Whole) => keyOf(parts[0].m.id, parts.map(({ m, piece: p }) => [m.id, turnOf(m), p.corners, p.bend, p.box, p.ratio]))
 /** A phone has only so much memory. */
-const size = () => (strong() ? { longest: 4000, most: 6e6 } : { longest: 3000, most: 3.5e6 })
+const size = () => (strong() ? { longest: 4000, most: 6e6, whole: 12e6 } : { longest: 3000, most: 3.5e6, whole: 5e6 })
 
-/** The picture of only the sheet of paper, if it was shown before. */
-export const cachedPaper = (m: Media) => (m.props.paper ? cachedPicture(keyOf(m, m.props.paper)) : undefined)
+/** A sheet of paper that several photos show parts of. */
+export type Whole = { ratio: number; parts: { m: Media; piece: Piece }[] }
+/** All photos of the sheet this one shows a part of; undefined: it is all in this one, or the others are gone. */
+export function wholeOf(m: Media): Whole | undefined {
+  const own = m.props.piece
+  if (!own || m.deletedAt) return undefined
+  const all = own.all.join(), parts = own.all.flatMap((id) => { const x = id === m.id ? m : mediaOf(id), piece = x?.props.piece; return x && !x.deletedAt && piece?.all.join() === all ? [{ m: x, piece }] : [] })
+  return parts.length > 1 ? { ratio: own.ratio, parts } : undefined
+}
+/** Of several photos of one sheet the one that stands for it (the first that came), else the photo itself. */
+export const leadOf = (m: Media): Media => wholeOf(m)?.parts[0].m ?? m
+/** Changes whenever the sheet on a photo would be drawn differently; undefined: there is none. */
+export const paperKey = (m: Media) => { const whole = wholeOf(m); return whole ? keyWhole(whole) : m.props.paper && keyAlone(m, m.props.paper) }
+/** Turned clockwise by so many quarters. */
+export const turnWhole = ({ parts }: Whole, quarters: number): Whole => {
+  const next = parts.map(({ m, piece }) => { const turned = turnPiece(piece, quarters); return { m: { ...m, props: { ...m.props, piece: turned } }, piece: turned } })
+  return { ratio: next[0].piece.ratio, parts: next }
+}
+
+/** What is shown of a photo: only the sheet of paper on it, or the whole one it shows a part of. */
+export type Shown = { src: string; ratio: number; paper?: Paper; whole?: Whole }
+/** The same if it was shown before. */
+export function cachedPaper(m: Media): Shown | undefined {
+  const whole = wholeOf(m), { paper } = m.props, all = whole && cachedPicture(keyWhole(whole))
+  if (whole) return all ? { src: all, ratio: whole.ratio, whole } : undefined
+  const src = paper && cachedPicture(keyAlone(m, paper))
+  return src ? { src, ratio: paper.ratio, paper } : undefined
+}
 /** The picture of only the sheet of paper in a photo, flat and clean: kept on this device, else made now. null: there is none, or not now. */
-export async function paperSrc(m: Media): Promise<string | null> {
-  const paper = m.props.paper
-  if (!paper) return null
-  return pictureMade(keyOf(m, paper), () =>
+export async function paperShown(m: Media): Promise<Shown | null> {
+  const whole = wholeOf(m), all = whole && (await wholeSrc(whole).catch((err) => (console.error('paper', err), null)))
+  if (whole && all) return { src: all, ratio: whole.ratio, whole }
+  // one of the others can't be had now: then at least what is on this one
+  const { paper } = m.props, src = paper && (await aloneSrc(m, paper))
+  return src ? { src, ratio: paper.ratio, paper } : null
+}
+export const paperSrc = (m: Media) => paperShown(m).then((s) => s?.src ?? null)
+
+const aloneSrc = (m: Media, paper: Paper) =>
+  pictureMade(keyAlone(m, paper), () =>
     line.add(m.id, async () => {
       const { longest, most } = size(), picture = await wholePicture(m, longest)
       return picture ? ((await worker.ask({ want: 'draw', picture, paper, most, file: true }, [picture])).file ?? null) : null
     }),
   )
-}
+/** One photo after the other, so never more than one of them is in memory. */
+export const wholeSrc = (whole: Whole) =>
+  pictureMade(keyWhole(whole), () =>
+    line.add(whole.parts[0].m.id, async () => {
+      const { longest, whole: most } = size(), { ratio, parts } = whole, sizes = parts.map(({ m, piece: { corners, bend, box } }) => {
+        const k = Math.min(1, longest / Math.max(m.w ?? longest, m.h ?? longest))
+        return { corners, bend, box, w: (m.w ?? longest) * k, h: (m.h ?? longest) * k }
+      })
+      const draw = async (clean: boolean): Promise<Blob | null | undefined> => {
+        const { order = [] } = await worker.ask({ want: 'begin', parts: sizes, ratio, line: parts[0].piece.line, most, clean })
+        for (const i of order) {
+          const picture = await wholePicture(parts[i].m, longest)
+          if (!picture) return null
+          if ((await worker.ask({ want: 'part', i, picture }, [picture])).plain) return undefined
+        }
+        return (await worker.ask({ want: 'whole' })).file ?? null
+      }
+      const white = await draw(true)
+      return (white === undefined ? await draw(false) : white) ?? null
+    }),
+  )
 
 /** The same as a file to give away: as JPEG, which everything can read. */
 export async function paperFile(m: Media): Promise<File | null> {
@@ -136,8 +198,8 @@ export function setPaper(m: Media, user: string, paper: Paper | null) {
   patchMedia(m.id, {
     by: user,
     props: paper
-      ? { paper, paperBy: PAPER_VERSION, paperOff: null, ...(now.props.bookingBy && (!now.props.booking || now.props.booking.auto) ? { /* read once more, from this sheet */ bookingBy: null } : {}), ...(isPaper(now) ? {} : { auto: [...auto, { id: labelId('document'), by: MODELS.paper }] }) }
-      : { paper: null, paperBy: PAPER_VERSION, paperOff: true, ...(auto.some((a) => a.by === MODELS.paper) ? { auto: auto.filter((a) => a.by !== MODELS.paper) } : {}) },
+      ? { paper, paperBy: PAPER_VERSION, paperOff: null, pieceBy: null, ...(isPaper(now) ? {} : { auto: [...auto, { id: labelId('document'), by: MODELS.paper }] }) }
+      : { paper: null, paperBy: PAPER_VERSION, paperOff: true, piece: null, pieceOff: true, ...(auto.some((a) => a.by === MODELS.paper) ? { auto: auto.filter((a) => a.by !== MODELS.paper) } : {}) },
   })
 }
 

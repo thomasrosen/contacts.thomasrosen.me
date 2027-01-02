@@ -10,7 +10,7 @@ The view “Money” shows what you spent where, and what things cost. Each tran
 
 ## By itself
 
-Once the app has read the text of a receipt, it looks in it for the amount, date, shop, address, phone, email, tax number and the single items. This happens only on the device. A transaction is made when amount and date can be made out. With items it also gets the label “Purchase”.
+Once the app has read the text of a receipt, it looks in it for the amount, date, shop, address, phone, email, tax number and the single items. This happens only on the device. If several photos show [one document](help:paper), that is one transaction. A transaction is made when amount and date can be made out. With items it also gets the label “Purchase”.
 
 - **Where:** the shop is an organisation in the address book. If it isn’t there yet, the app creates it
 - **What:** if an item is called like a [thing](help:facts), such as “bread rolls”, it belongs to it

@@ -10,7 +10,7 @@ Die Ansicht „Geld“ zeigt, was du wo ausgegeben hast und was Dinge kosten. Je
 
 ## Von selbst
 
-Hat die App den Text einer Quittung gelesen, sucht sie darin Betrag, Datum, Laden, Adresse, Telefon, E-Mail, Steuernummer und die einzelnen Posten. Das passiert nur auf dem Gerät. Eine Buchung entsteht, wenn Betrag und Datum zu erkennen sind. Mit Posten bekommt sie auch die Kategorie „Einkauf“.
+Hat die App den Text einer Quittung gelesen, sucht sie darin Betrag, Datum, Laden, Adresse, Telefon, E-Mail, Steuernummer und die einzelnen Posten. Das passiert nur auf dem Gerät. Zeigen mehrere Fotos [ein Dokument](help:paper), ist das eine Buchung. Eine Buchung entsteht, wenn Betrag und Datum zu erkennen sind. Mit Posten bekommt sie auch die Kategorie „Einkauf“.
 
 - **Wo:** Der Laden ist eine Organisation im Adressbuch. Gibt es sie noch nicht, legt die App sie an
 - **Was:** Heißt ein Posten wie ein [Ding](help:facts), etwa „Brötchen“, gehört er dazu

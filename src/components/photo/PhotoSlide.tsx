@@ -42,9 +42,9 @@ export function Slide({ m, now, w, h, left, zoomed, show, compact }: { m: Media;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoomed, full, turn])
-  const sheet = usePaper(m, now), paper = sheet.src ? sheet.paper : undefined
+  const { shown: paper } = usePaper(m, now)
   useFindPaper(m, useApp().user, now)
-  const src = sheet.src || full || preview
+  const src = paper?.src || full || preview
   const ratio = paper?.ratio ?? (m.w && m.h ? m.w / m.h : natural || 1.5)
   // phone: the buttons above and below cover nothing of it
   const fw = fitWidth(m, w, paper && compact ? h - BARS : h, ratio)

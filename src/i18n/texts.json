@@ -1480,6 +1480,14 @@
       "fr-FR": "Modifier la note",
       "it-IT": "Modifica nota"
     },
+    "api.change-paper-photos": {
+      "de-DE": "Fotos eines Dokuments zusammensetzen",
+      "en-GB": "Put photos of a document together",
+      "cs-CZ": "Spojit fotky dokumentu",
+      "es-ES": "Unir fotos de un documento",
+      "fr-FR": "Assembler les photos d’un document",
+      "it-IT": "Unisci foto di un documento"
+    },
     "api.change-place": {
       "de-DE": "Ort ändern",
       "en-GB": "Change place",
@@ -18552,6 +18560,14 @@
       "fr-FR": "Libellés",
       "it-IT": "Etichette"
     },
+    "paper.add": {
+      "de-DE": "Foto zum Dokument hinzufügen",
+      "en-GB": "Add Photo to Document",
+      "cs-CZ": "Přidat fotku k dokumentu",
+      "es-ES": "Añadir foto al documento",
+      "fr-FR": "Ajouter une photo au document",
+      "it-IT": "Aggiungi foto al documento"
+    },
     "paper.adjust": {
       "de-DE": "Zuschnitt anpassen",
       "en-GB": "Adjust Crop",
@@ -18584,6 +18600,14 @@
       "fr-FR": "Bord",
       "it-IT": "Bordo"
     },
+    "paper.joining": {
+      "de-DE": "Setzt zusammen …",
+      "en-GB": "Putting together …",
+      "cs-CZ": "Spojuje se …",
+      "es-ES": "Uniendo …",
+      "fr-FR": "Assemblage …",
+      "it-IT": "Unione in corso …"
+    },
     "paper.none": {
       "de-DE": "Kein Dokument",
       "en-GB": "No Document",
@@ -18591,6 +18615,22 @@
       "es-ES": "No es un documento",
       "fr-FR": "Pas un document",
       "it-IT": "Nessun documento"
+    },
+    "paper.nothing-same": {
+      "de-DE": "Auf den Fotos ist keine gemeinsame Stelle zu finden.",
+      "en-GB": "The photos have no part in common.",
+      "cs-CZ": "Na fotkách není žádné společné místo.",
+      "es-ES": "Las fotos no tienen ninguna parte en común.",
+      "fr-FR": "Les photos n’ont aucune partie en commun.",
+      "it-IT": "Le foto non hanno parti in comune."
+    },
+    "paper.part": {
+      "de-DE": "Fotos trennen",
+      "en-GB": "Separate Photos",
+      "cs-CZ": "Oddělit fotky",
+      "es-ES": "Separar fotos",
+      "fr-FR": "Séparer les photos",
+      "it-IT": "Separa foto"
     },
     "paper.point": {
       "de-DE": "Punkt am Rand",
@@ -23183,6 +23223,14 @@
       "es-ES": "Una copia al día; se conservan los últimos 7 días, 4 semanas, 12 meses y una por año. Las copias no se pueden eliminar.",
       "fr-FR": "Une sauvegarde par jour ; sont conservés les 7 derniers jours, 4 semaines, 12 mois et une par an. Les sauvegardes ne peuvent pas être supprimées.",
       "it-IT": "Un backup al giorno; si conservano gli ultimi 7 giorni, 4 settimane, 12 mesi e uno per anno. I backup non si possono eliminare."
+    },
+    "settings.check-documents": {
+      "de-DE": "Dokumente neu zusammensetzen",
+      "en-GB": "Rebuild Documents",
+      "cs-CZ": "Znovu sestavit dokumenty",
+      "es-ES": "Volver a componer documentos",
+      "fr-FR": "Recomposer les documents",
+      "it-IT": "Ricomponi documenti"
     },
     "settings.components": {
       "de-DE": "Components",

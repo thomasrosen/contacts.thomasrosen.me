@@ -10,7 +10,7 @@ La vista “Denaro” mostra quanto hai speso e dove, e quanto costano le cose. 
 
 ## Da sola
 
-Quando l’app ha letto il testo di uno scontrino, vi cerca importo, data, negozio, indirizzo, telefono, e-mail, codice fiscale e i singoli articoli. Succede solo sul dispositivo. Il movimento nasce se si riconoscono importo e data. Con gli articoli riceve anche la categoria “Purchase”.
+Quando l’app ha letto il testo di uno scontrino, vi cerca importo, data, negozio, indirizzo, telefono, e-mail, codice fiscale e i singoli articoli. Succede solo sul dispositivo. Se più foto mostrano [un documento](help:paper), è un solo movimento. Il movimento nasce se si riconoscono importo e data. Con gli articoli riceve anche la categoria “Purchase”.
 
 - **Dove:** il negozio è un’organizzazione della rubrica. Se non c’è ancora, l’app la crea
 - **Cosa:** se un articolo si chiama come una [cosa](help:facts), per esempio “Panini”, ne fa parte

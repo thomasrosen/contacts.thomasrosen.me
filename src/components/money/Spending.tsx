@@ -16,7 +16,7 @@ import { shopName, whenPaid } from './words'
 /** The document on a photo, where there is one: as it was drawn on this device, else that part of the photo. */
 function Proof({ m }: { m: Media }) {
   const sheet = cachedPaper(m), corners = m.props.paper?.corners
-  if (sheet) return <img src={sheet} alt="" draggable={false} className="size-full object-cover object-top" />
+  if (sheet) return <img src={sheet.src} alt="" draggable={false} className="size-full object-cover object-top" />
   if (!hasPicture(m)) return <DocThumb m={m} className="size-full" />
   const xs = corners?.map((c) => c[0]) ?? [], ys = corners?.map((c) => c[1]) ?? [], x = Math.min(...xs), y = Math.min(...ys)
   return <MediaCrop m={m} shape={corners && { t: 'rect', x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }} size={36} className="size-full" />

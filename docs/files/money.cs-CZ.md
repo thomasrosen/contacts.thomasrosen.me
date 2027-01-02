@@ -10,7 +10,7 @@ Zobrazení „Peníze“ ukazuje, kolik se kde utratilo a kolik věci stojí. Ka
 
 ## Samo od sebe
 
-Jakmile aplikace přečte text účtenky, hledá v něm částku, datum, obchod, adresu, telefon, e-mail, daňové číslo a jednotlivé položky. Děje se to jen v zařízení. Pohyb vznikne, když jde poznat částka i datum. S položkami dostane i kategorii „Purchase“.
+Jakmile aplikace přečte text účtenky, hledá v něm částku, datum, obchod, adresu, telefon, e-mail, daňové číslo a jednotlivé položky. Děje se to jen v zařízení. Když [jeden dokument](help:paper) ukazuje více fotek, je to jeden pohyb. Pohyb vznikne, když jde poznat částka i datum. S položkami dostane i kategorii „Purchase“.
 
 - **Kde:** obchod je organizace v adresáři. Když tam ještě není, aplikace ji vytvoří
 - **Co:** jmenuje-li se položka jako [věc](help:facts), třeba „Rohlíky“, patří k ní

@@ -24,7 +24,7 @@ function shortNames(name: string) {
 /** Wrong letters that may be in a word this long: small print on a photo is read badly. */
 const allowed = (n: number) => (n < 5 ? 0 : n < 7 ? 1 : n < 11 ? 2 : 3)
 /** How many letters are different; Infinity: too many. */
-function wrong(a: string, b: string) {
+export function misread(a: string, b: string) {
   if (a === b) return 0
   const max = allowed(Math.min(a.length, b.length))
   if (Math.abs(a.length - b.length) > max) return Infinity
@@ -111,7 +111,7 @@ export function matchNames(lines: Label[], names: Named[], spread: number, w: nu
     // only the names closest to what was read
     let least = 4, to: { at: XY; id: number }[] = []
     for (const [s, list] of known) {
-      const off = Math.min(...own.map((o) => wrong(o, s)))
+      const off = Math.min(...own.map((o) => misread(o, s)))
       if (off > least || off === Infinity) continue
       if (off < least) to = []
       least = off

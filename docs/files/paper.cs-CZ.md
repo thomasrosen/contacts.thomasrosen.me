@@ -1,8 +1,8 @@
 ---
-about: Dopisy, faktury a účtenky na fotkách: ukázat jen list, rovně a bez stínů.
-words: doklad, účtenka, faktura, dopis, sken, skenovat, oříznout, narovnat, přehyb, stín, A4
-tools: set_paper, remove_paper
-see: photos, documents, money, map-sheets
+about: Dopisy, faktury a účtenky na fotkách: ukázat jen list, rovně, bez stínů, i z více fotek.
+words: doklad, účtenka, faktura, dopis, sken, skenovat, oříznout, narovnat, přehyb, stín, A4, spojit, složit, více fotek, panorama
+tools: set_paper, remove_paper, change_paper_photos
+see: photos, documents, money, map-sheets, stacks
 ---
 # Dokumenty na fotkách
 
@@ -15,6 +15,19 @@ Aplikace hledá list, jakmile přečte text na fotce, a narovná i zvlněné okr
 Nahoře v otevřené fotce přepíná „Fotka | Dokument“. Co je vidět, lze stáhnout nebo sdílet jako obrázek a text na něm označit.
 
 Vše probíhá na zařízení. Videa a PDF aplikace neořezává.
+
+## Více fotek, jeden dokument
+
+Když se dlouhá účtenka nebo velký dopis nevejde na jednu fotku, aplikace části spojí sama. Každá z fotek pak ukazuje celý dokument.
+
+- Vyfocené do 15 minut a na stejném místě. Bez data se počítá, kdy byly nahrány
+- Fotky se musí překrývat, nejlépe o několik řádků
+- Dvojí fotky nevadí. Každé místo pochází z nejostřejší fotky, rozmazané písmo aplikace nezaostří
+- Krajiny do panoramat nespojuje
+
+Když část chybí, pomůže „Přidat fotku k dokumentu“ v údajích. Když fotky k sobě nepatří, „Oddělit fotky“ je rozdělí a aplikace je už znovu nespojí.
+
+Když to nová verze umí lépe, „Znovu sestavit dokumenty“ v oznámeních sestaví všechny ještě jednou. Co bylo uděláno ručně, zůstane.
 
 ## Ručně
 

@@ -12,7 +12,8 @@ import { hasText, loadTexts, pullTexts } from './mediaText'
 import { liveThings, resolveWho } from './ops'
 import { labelFile, lookAtPhoto, lookOpen, textOpen } from './photoLook'
 import { bookingOpen, placeBooking } from './bookingRead'
-import { paperOpen, placePaper } from './paper'
+import { paperOpen, placePaper, wasPaper } from './paper'
+import { pieceOpen, piecesOpen, placePiece } from './paperTogether'
 import { placeSheet, sheetOpen } from './sheetFind'
 import { nearest, nearestFirst, nearness } from './onScreen'
 import { givePrints, printOpen, PRINTS } from './photoPrintRun'
@@ -33,6 +34,8 @@ import { currentSync, getSync } from './sync'
  *   more when asked for in the settings, files too
  * - their fingerprints, for stacks of photos that look the same (photoPrintRun.ts), many at once
  * - when a sheet of paper lies on it: where its edges are, to show only that (paper.ts)
+ *   All of them once more when asked for in the settings: then better ways to do it reach older ones too
+ * - when others near it show parts of the same sheet: how they belong together (paperTogether.ts)
  * - when it is a receipt: what was spent there (bookingRead.ts), also of PDFs
  * - when it looks like a map: where on the big map it belongs (sheetFind.ts)
  * - then what the faces look like (faceMatch.ts), which every device finds out for itself: a phone
@@ -49,6 +52,9 @@ import { currentSync, getSync } from './sync'
 const SINCE_KEY = 'facesSince'
 /** somebody asked for the labels of all photos and files on this device, and when */
 const SEE_KEY = 'seeAll'
+/** the same for documents in photos */
+const PAPERS_KEY = 'papersAll'
+const asked = (key: string) => Number(localStorage.getItem(key)) || 0
 const DAY = 86_400_000
 /** after somebody did something */
 const QUIET = 15_000
@@ -58,8 +64,8 @@ const AGAIN = 10 * 60_000
 const FEW = 3
 
 type Run = { done: number; total: number }
-/** How far the look at all photos is (`see`: for what is on them); null: not running. `now`: what is done this moment, and with which photo. */
-export const useFaceScan = create<{ run: Run | null; see: Run | null; now: { id: string; step: 'faces' | 'see' | 'paper' | 'booking' | 'map' } | null }>(() => ({ run: null, see: null, now: null }))
+/** How far the look at all photos is (`see`: for what is on them, `papers`: for documents); null: not running. `now`: what is done this moment, and with which photo. */
+export const useFaceScan = create<{ run: Run | null; see: Run | null; papers: Run | null; now: { id: string; step: 'faces' | 'see' | 'paper' | 'booking' | 'map' } | null }>(() => ({ run: null, see: null, papers: null, now: null }))
 
 const since = () => Number(localStorage.getItem(SINCE_KEY)) || 0
 const failed = new Map<string, number>()
@@ -147,7 +153,7 @@ export function stepsLeft(m: Media): { key: StepKey; here: boolean }[] {
   if (canMatch() && here && (faces || (computer && hasAll() && unseen(m).length > 0))) steps.push({ key: 'compare', here })
   // a phone only reads the text of its own
   if (text || lookOpen(m)) steps.push({ key: 'see', here: computer || (here && text) })
-  if (paperOpen(m)) steps.push({ key: 'paper', here: computer || isOwn(m) })
+  if (paperOpen(m) || pieceOpen(m)) steps.push({ key: 'paper', here: computer || isOwn(m) })
   if (bookingOpen(m)) steps.push({ key: 'booking', here: computer || isOwn(m) })
   if (sheetOpen(m)) steps.push({ key: 'map', here: computer || isOwn(m) })
   return steps
@@ -161,7 +167,7 @@ let walk: Walk | null = null
 const WALKED = 'olderSeen'
 /** Goes on with older ones once nothing is left to do in memory; false: all were looked at. */
 async function older(): Promise<boolean> {
-  const all = !!since() || !!localStorage.getItem(SEE_KEY)
+  const all = !!since() || !!asked(SEE_KEY) || !!asked(PAPERS_KEY)
   if (hasAll() || (!all && (!strong() || document.hidden || Date.now() - Number(localStorage.getItem(WALKED)) < DAY))) return false
   if (walk?.all !== all) walk = { all, done: 0, total: 0 }
   if (walk.over) return false
@@ -175,7 +181,7 @@ const walked = () => hasAll() || (!!walk?.all && !!walk.over)
 /** How far it is, of those in memory or of all. */
 const partDone = (here: number, left: number): Run => (hasAll() || !walk?.all ? { done: here - left, total: here } : { done: Math.max(0, walk.done - left), total: walk.total })
 
-type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { see: Media; things: boolean; again?: boolean } | { prints: Media[] } | { paper: Media } | { receipt: Media } | { map: Media } | { rate: Media } | { cut: string })
+type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { see: Media; things: boolean; again?: boolean } | { prints: Media[] } | { paper: Media } | { piece: Media } | { receipt: Media } | { map: Media } | { rate: Media } | { cut: string })
 function next(): Job | null {
   const all = library().live.filter(usable), near = nearness()
   const first = (list: Media[]) => nearest(list, near), own = (list: Media[]) => first(list.filter(isOwn)), byNear = (a: Media, b: Media) => near(b.id) - near(a.id) || byNeed(a, b)
@@ -199,9 +205,9 @@ function next(): Job | null {
   const big = strong(), bare = all.filter((m) => printOpen(m) && (big || isOwn(m)) && !resting({ id: `print:${m.id}` }))
   if (bare.length) return { prints: nearestFirst(bare, near).slice(0, PRINTS), pause: 300, idle: !bare.some(isOwn) }
   // a phone does not load the big model by itself, only the one for text; computers do the rest
-  const asked = Number(localStorage.getItem(SEE_KEY)) || 0, seeable = library().live.filter(visible)
-  if (asked) {
-    const every = library().live.filter((m) => visible(m) || wordy(m)), left = every.filter((m) => (m.props.seenAt ?? 0) < asked && !resting({ id: `see:${m.id}` }))
+  const seeAt = asked(SEE_KEY), seeable = library().live.filter(visible)
+  if (seeAt) {
+    const every = library().live.filter((m) => visible(m) || wordy(m)), left = every.filter((m) => (m.props.seenAt ?? 0) < seeAt && !resting({ id: `see:${m.id}` }))
     useFaceScan.setState({ see: left.length || !walked() ? partDone(every.length, left.length) : null })
     if (left.length) return { see: first(left)!, things: true, again: true, pause: 0 }
     if (!walked()) return null
@@ -210,8 +216,21 @@ function next(): Job | null {
   const unread = seeable.filter((m) => ((textOpen(m) && canLook(m)) || (big && lookOpen(m))) && !resting({ id: `see:${m.id}` }))
   const added = own(unread)
   if (added) return { see: added, things: big, pause: 300 }
+  const papersAt = asked(PAPERS_KEY)
+  if (papersAt) {
+    const every = all.filter(wasPaper), left = every.filter((m) => (m.props.paperAt ?? 0) < papersAt && !resting({ id: `paper:${m.id}` }))
+    // first all sheets, then what belongs together: that is done for several at once
+    const then = left.length ? [] : piecesOpen(all).filter((m) => !resting({ id: `piece:${m.id}` }))
+    useFaceScan.setState({ papers: left.length || then.length || !walked() ? partDone(every.length, left.length || then.length) : null })
+    if (left.length) return { paper: first(left)!, pause: 0 }
+    if (then.length) return { piece: first(then)!, pause: 0 }
+    if (!walked()) return null
+    localStorage.removeItem(PAPERS_KEY)
+  }
   const papers = all.filter((m) => paperOpen(m) && !resting({ id: `paper:${m.id}` })), paper = own(papers)
   if (paper) return { paper, pause: 300 }
+  const pieces = piecesOpen(all).filter((m) => !resting({ id: `piece:${m.id}` })), piece = own(pieces)
+  if (piece) return { piece, pause: 300 }
   // not before the address book is here: whose receipt it is may be in it
   const receipts = !doc || !currentSync()?.local.synced ? [] : library().live.filter((m) => (usable(m) || (isPdf(m) && m.ready)) && bookingOpen(m) && !resting({ id: `booking:${m.id}` })), receipt = own(receipts)
   if (receipt) return { receipt, pause: 300 }
@@ -225,9 +244,10 @@ function next(): Job | null {
       const m = open.reduce((a, b) => (byNear(a, b) <= 0 ? a : b))
       later.push({ id: m.id, job: { m, pause: 1500, idle: true } })
     }
-    const see = first(unread), paper = first(papers), receipt = first(receipts), map = first(maps)
+    const see = first(unread), paper = first(papers), piece = first(pieces), receipt = first(receipts), map = first(maps)
     if (see) later.push({ id: see.id, job: { see, things: true, pause: 1000, idle: true } })
     if (paper) later.push({ id: paper.id, job: { paper, pause: 1000, idle: true } })
+    if (piece) later.push({ id: piece.id, job: { piece, pause: 1000, idle: true } })
     if (receipt) later.push({ id: receipt.id, job: { receipt, pause: 1000, idle: true } })
     if (map) later.push({ id: map.id, job: { map, pause: 1000, idle: true } })
   }
@@ -246,7 +266,7 @@ async function work() {
   if (working || !me || !navigator.onLine) return
   const job = next()
   if (!job) {
-    const wait = since() || localStorage.getItem(SEE_KEY) ? 0 : active + QUIET - Date.now()
+    const wait = since() || asked(SEE_KEY) || asked(PAPERS_KEY) ? 0 : active + QUIET - Date.now()
     if (hasAll()) return
     if (wait > 0) return soon(wait)
     working = true
@@ -259,7 +279,7 @@ async function work() {
     if (wait > 0) return soon(wait)
   }
   working = true
-  useFaceScan.setState({ now: 'm' in job ? { id: job.m.id, step: 'faces' } : 'see' in job ? { id: job.see.id, step: 'see' } : 'paper' in job ? { id: job.paper.id, step: 'paper' } : 'receipt' in job ? { id: job.receipt.id, step: 'booking' } : 'map' in job ? { id: job.map.id, step: 'map' } : null })
+  useFaceScan.setState({ now: 'm' in job ? { id: job.m.id, step: 'faces' } : 'see' in job ? { id: job.see.id, step: 'see' } : 'paper' in job ? { id: job.paper.id, step: 'paper' } : 'piece' in job ? { id: job.piece.id, step: 'paper' } : 'receipt' in job ? { id: job.receipt.id, step: 'booking' } : 'map' in job ? { id: job.map.id, step: 'map' } : null })
   try {
     const look = async () => {
       if ('cut' in job) {
@@ -275,6 +295,10 @@ async function work() {
       if ('prints' in job) return givePrints(job.prints, me, (id) => failed.set(`print:${id}`, Date.now()))
       if ('paper' in job) {
         if (!(await placePaper(mediaOf(job.paper.id) ?? job.paper, me))) failed.set(`paper:${job.paper.id}`, Date.now())
+        return
+      }
+      if ('piece' in job) {
+        if (!(await placePiece(mediaOf(job.piece.id) ?? job.piece, me))) failed.set(`piece:${job.piece.id}`, Date.now())
         return
       }
       if ('receipt' in job) {
@@ -294,7 +318,7 @@ async function work() {
       if (!ok) failed.set(job.m.id, Date.now())
     }
     // the names `resting` knows them by; fingerprints are made of the smallest previews, many at once
-    const key = 'cut' in job ? job.cut : 'see' in job ? `see:${job.see.id}` : 'paper' in job ? `paper:${job.paper.id}` : 'receipt' in job ? `booking:${job.receipt.id}` : 'map' in job ? `map:${job.map.id}` : 'rate' in job ? `look:${job.rate.id}` : 'm' in job ? job.m.id : ''
+    const key = 'cut' in job ? job.cut : 'see' in job ? `see:${job.see.id}` : 'paper' in job ? `paper:${job.paper.id}` : 'piece' in job ? `piece:${job.piece.id}` : 'receipt' in job ? `booking:${job.receipt.id}` : 'map' in job ? `map:${job.map.id}` : 'rate' in job ? `look:${job.rate.id}` : 'm' in job ? job.m.id : ''
     const safe = () => (key ? guarded(key, look) : look())
     // only one of several open windows
     if (navigator.locks) await navigator.locks.request('faces', safe)
@@ -337,6 +361,19 @@ export function seeAll() {
 export function stopSeeing() {
   localStorage.removeItem(SEE_KEY)
   useFaceScan.setState({ see: null })
+}
+
+/** Looks for the documents in all photos once more and puts them together anew, right away; what was done by hand stays. */
+export function checkPapers() {
+  localStorage.setItem(PAPERS_KEY, String(Date.now()))
+  walk = null
+  failed.clear()
+  tryAgain()
+  soon(0)
+}
+export function stopPapers() {
+  localStorage.removeItem(PAPERS_KEY)
+  useFaceScan.setState({ papers: null })
 }
 
 /** Starts looking, for as long as the app is open. */

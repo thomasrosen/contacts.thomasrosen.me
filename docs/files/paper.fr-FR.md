@@ -1,8 +1,8 @@
 ---
-about: Lettres, factures et tickets sur les photos : montrer seulement la feuille, droite et sans ombres.
-words: ticket, reçu, facture, lettre, scan, numériser, recadrer, redresser, pli, ombre, A4
-tools: set_paper, remove_paper
-see: photos, documents, money, map-sheets
+about: Lettres, factures et tickets sur les photos : montrer seulement la feuille, droite, sans ombres, même à partir de plusieurs photos.
+words: ticket, reçu, facture, lettre, scan, numériser, recadrer, redresser, pli, ombre, A4, assembler, coller, plusieurs photos, panorama
+tools: set_paper, remove_paper, change_paper_photos
+see: photos, documents, money, map-sheets, stacks
 ---
 # Documents sur les photos
 
@@ -15,6 +15,19 @@ L’app cherche la feuille dès qu’elle a lu le texte de la photo et redresse 
 En haut de la photo ouverte, « Photo | Document » passe de l’une à l’autre. Ce qui est montré peut être téléchargé ou partagé comme image, et son texte sélectionné.
 
 Tout se passe sur l’appareil. L’app ne recadre ni les vidéos ni les PDF.
+
+## Plusieurs photos, un document
+
+Quand un long ticket ou une grande lettre ne tient pas sur une photo, l’app assemble les parties toute seule. Chacune des photos montre alors le document entier.
+
+- Prises en moins de 15 minutes et au même endroit. Sans date, c’est le moment de l’envoi qui compte
+- Les photos doivent se recouvrir, de préférence sur quelques lignes
+- Les photos en double ne gênent pas. Chaque endroit vient de la photo la plus nette ; l’app ne rend pas plus nette une écriture floue
+- Elle n’assemble pas les paysages en panoramas
+
+S’il manque une partie, « Ajouter une photo au document » dans les détails aide. Si les photos ne vont pas ensemble, « Séparer les photos » les sépare, et l’app ne les assemble plus.
+
+Quand une nouvelle version y arrive mieux, « Recomposer les documents » dans les notifications les refait tous. Ce qui a été fait à la main reste.
 
 ## À la main
 

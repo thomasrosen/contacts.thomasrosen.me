@@ -10,7 +10,7 @@ La vista “Dinero” muestra qué gastaste y dónde, y cuánto cuestan las cosa
 
 ## Por sí sola
 
-Cuando la app ha leído el texto de un ticket, busca en él importe, fecha, tienda, dirección, teléfono, correo, número fiscal y cada artículo. Esto ocurre solo en el dispositivo. El movimiento se crea si se reconocen el importe y la fecha. Con artículos recibe también la categoría “Purchase”.
+Cuando la app ha leído el texto de un ticket, busca en él importe, fecha, tienda, dirección, teléfono, correo, número fiscal y cada artículo. Esto ocurre solo en el dispositivo. Si varias fotos muestran [un documento](help:paper), es un solo movimiento. El movimiento se crea si se reconocen el importe y la fecha. Con artículos recibe también la categoría “Purchase”.
 
 - **Dónde:** la tienda es una organización de la agenda. Si aún no está, la app la crea
 - **Qué:** si un artículo se llama como una [cosa](help:facts), por ejemplo “Panecillos”, pertenece a ella

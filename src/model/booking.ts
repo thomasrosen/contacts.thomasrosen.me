@@ -72,10 +72,22 @@ const dayOf = (at: number) => {
   const d = new Date(at)
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
 }
+const byId = (all: Media[]) => {
+  let map: Map<string, Media> | undefined
+  return (id: string) => (map ??= new Map(all.map((m) => [m.id, m]))).get(id)
+}
+/**
+ * Several photos can show one receipt together (`piece`, paper.ts), and it is one booking: what somebody
+ * entered, else what was read, with the first of them that has one.
+ */
+export function bookedOn(m: Media, of: (id: string) => Media | undefined): Media {
+  const ids = m.props.piece?.all ?? [], all = ids.flatMap((id) => { const x = id === m.id ? m : of(id); return x && !x.deletedAt && x.props.piece?.all.join() === ids.join() ? [x] : [] })
+  return all.length > 1 ? (all.find((x) => x.props.booking && !x.props.booking.auto) ?? all.find((x) => x.props.booking) ?? all[0]) : m
+}
 /** The newest first. */
-export const bookingsIn = (all: Media[]): Booked[] =>
+export const bookingsIn = (all: Media[], of = byId(all)): Booked[] =>
   all
-    .flatMap((m) => (m.props.booking && !m.deletedAt && !m.purged ? [{ m, b: m.props.booking, date: m.props.booking.date || takenAt(m) || dayOf(m.createdAt) }] : []))
+    .flatMap((m) => (m.props.booking && bookedOn(m, of) === m && !m.deletedAt && !m.purged ? [{ m, b: m.props.booking, date: m.props.booking.date || takenAt(m) || dayOf(m.createdAt) }] : []))
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.m.createdAt - a.m.createdAt))
 
 /** Amounts of different money are never added up: the one most was paid with is counted, the others are named. */

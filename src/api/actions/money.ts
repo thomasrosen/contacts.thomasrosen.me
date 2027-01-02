@@ -1,4 +1,4 @@
-import { bookingsIn, byPerson, byShop, byTime, currencies, prices, rise, sum, type Booked, type Booking, type Share } from '../../model/booking'
+import { bookedOn, bookingsIn, byPerson, byShop, byTime, currencies, prices, rise, sum, type Booked, type Booking, type Share } from '../../model/booking'
 import { bookingPatch, noBookingPatch } from '../../model/bookingEdit'
 import { settled } from '../../model/bookingWho'
 import type { Media } from '../../model/media'
@@ -14,6 +14,8 @@ import { date, id, list, maybe, moment, number, object, oneOf, text } from '../s
 /* What was spent: bookings on receipts, sums of them, and what things cost. */
 
 const bookings = async (c: Context): Promise<Booked[]> => settled(c.doc, bookingsIn((await c.library.all()).filter((m) => sees(c, m))))
+/** Of several photos of one receipt the one that has the booking. */
+const holder = async (c: Context, m: Media) => (m.props.piece ? ((all) => bookedOn(m, (id) => all.find((x) => x.id === id && sees(c, x))))(await c.library.all()) : m)
 const shown = (c: Context, m: Media, b: Booked | undefined) => ({ id: m.id, name: mediaName(m), booking: b && booking(c, b.b) })
 const one = async (c: Context, m: Media) => shown(c, m, (await bookings(c)).find((x) => x.m.id === m.id))
 const round = (n: number) => Math.round(n * 1000) / 1000
@@ -49,7 +51,7 @@ export const moneyActions = [
       items: maybe(list(item, 'What was bought, line by line.', 500)),
     }),
     run: async (c, { id, ...i }) => {
-      const m = await media(c, id, 'write'), before = m.props.booking
+      const m = await holder(c, await media(c, id, 'write')), before = m.props.booking
       for (const p of i.from ?? []) thing(c, p, 'read', [KIND.person])
       if (i.to) thing(c, i.to, 'read', [KIND.org])
       const to = i.to ?? before?.to
@@ -69,7 +71,7 @@ export const moneyActions = [
     input: object({ id: id('Id of the photo or file.') }),
     preview: async (c, i) => `Takes the booking off "${mediaName(await media(c, i.id, 'delete'))}"`,
     run: async (c, i) => {
-      const m = await media(c, i.id, 'delete')
+      const m = await media(c, (await holder(c, await media(c, i.id, 'delete'))).id, 'delete')
       return shown(c, await c.library.change(m.id, noBookingPatch(m, c.user)), undefined)
     },
   }),

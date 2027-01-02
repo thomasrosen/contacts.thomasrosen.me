@@ -102,6 +102,16 @@ describe('statistics', () => {
     expect(currencies(list)).toEqual(['EUR', 'CHF'])
   })
 
+  test('several photos of one receipt are one booking: what somebody entered, else the first', () => {
+    const part = (id: string, all: string[], booking?: Booking) => { const m = made(id, booking ?? { amount: 1, currency: 'EUR' }); return { ...m, props: { ...m.props, booking: booking && tidy(booking), piece: { all } } } as unknown as Media }
+    const auto: Booking = { amount: 1, currency: 'EUR', auto: true }, ids = (...all: Media[]) => bookingsIn(all).map((x) => x.m.id)
+    expect(ids(part('a', ['a', 'b'], auto), part('b', ['a', 'b'], auto))).toEqual(['a'])
+    expect(ids(part('a', ['a', 'b'], auto), part('b', ['a', 'b'], { ...auto, auto: undefined }))).toEqual(['b'])
+    expect(ids(part('a', ['a', 'b']), part('b', ['a', 'b'], auto))).toEqual(['b'])
+    // taken apart again
+    expect(ids(part('a', ['a', 'b'], auto), made('b', auto))).toEqual(['a', 'b'])
+  })
+
   test('by time, shop and person', () => {
     const euro = list.filter((x) => x.b.currency === 'EUR')
     expect(byTime(euro, 'year')).toEqual([{ key: '2023', amount: 3.75, n: 1 }, { key: '2024', amount: 6.24, n: 1 }])

@@ -10,7 +10,7 @@ La vue « Argent » montre ce que tu as dépensé et où, et ce que coûtent les
 
 ## Tout seul
 
-Dès que l’app a lu le texte d’un ticket, elle y cherche le montant, la date, le magasin, l’adresse, le téléphone, l’e-mail, le numéro fiscal et chaque article. Cela se passe seulement sur l’appareil. Une opération est créée si le montant et la date sont reconnus. Avec des articles, elle reçoit aussi la catégorie « Purchase ».
+Dès que l’app a lu le texte d’un ticket, elle y cherche le montant, la date, le magasin, l’adresse, le téléphone, l’e-mail, le numéro fiscal et chaque article. Cela se passe seulement sur l’appareil. Si plusieurs photos montrent [un document](help:paper), c’est une seule opération. Une opération est créée si le montant et la date sont reconnus. Avec des articles, elle reçoit aussi la catégorie « Purchase ».
 
 - **Où :** le magasin est une organisation du carnet d’adresses. S’il n’y est pas encore, l’app la crée
 - **Quoi :** si un article s’appelle comme une [chose](help:facts), par exemple « Petits pains », il en fait partie

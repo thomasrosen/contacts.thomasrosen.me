@@ -2,11 +2,11 @@ import { lazy, Suspense, useState } from 'react'
 import { Building, MapPin, Pencil, Plus, ReceiptLong, X } from '@/components/icons'
 import { useApp } from '@/context'
 import { money, tr } from '@/i18n'
-import { missing } from '@/model/booking'
+import { bookedOn, missing } from '@/model/booking'
 import { houseOf, whereIs } from '@/model/places'
 import { addressOf, addressWords } from '@/model/seller'
 import type { Media } from '@/model/media'
-import { mayPatch } from '@/model/mediaStore'
+import { mayPatch, mediaOf } from '@/model/mediaStore'
 import { AutoMark } from '../AutoMark'
 import { Group } from '../Grouped'
 import { ListRow, RowLine, RowText } from '../ListRow'
@@ -20,7 +20,9 @@ const BookingEditor = lazy(() => import('./BookingEditor'))
 const SHOWN = 6
 
 /** What was spent, as this photo or file proves it: how much, when, where, by whom, and what was bought. */
-export function BookingGroup({ m }: { m: Media }) {
+export function BookingGroup({ m: photo }: { m: Media }) {
+  // several photos can show one receipt
+  const m = bookedOn(photo, mediaOf)
   const { doc, user, clickThing, select } = useApp(), [editing, setEditing] = useState(false), [all, setAll] = useState(false)
   const all_ = useBookings(), b = all_.find((x) => x.m.id === m.id)?.b, may = mayPatch(m) && !m.deletedAt
   const editor = editing && (
