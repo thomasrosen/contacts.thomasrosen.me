@@ -23,6 +23,7 @@ import { addText, setMediaText } from '@/model/mediaText'
 import { addLink, addPhoto, addProp, addThingToArea, addToArea, createCategory, createSocialService, createThing, getThing, propsOf, setCore, setDate, setDetail, setVal } from '@/model/ops'
 import { addOrgCategory, createOrgCategory, createPlace } from '@/model/places'
 import { sum, type Booking, type Item } from '@/model/booking'
+import { placeSeller } from '@/model/seller'
 import { assignTask, createTask, setTaskDate, setTaskDone, type NewTask } from '@/model/tasks'
 import { getRoots, KIND } from '@/model/schema'
 import { addSource } from '@/model/sources'
@@ -298,9 +299,9 @@ async function make() {
   ]
   // ---- what was bought over the years, without a picture of the receipt
   const shops = {
-    bakery: { shop: 'Bäckerei Beispiel', address: 'Musterstraße 5, 12345 Musterstadt', tel: '030 23125011', taxNo: 'DE000000000' },
-    market: { shop: 'Mustermarkt', address: 'Beispielallee 12, 12345 Musterstadt' },
-    cafe: { shop: 'Café Andromeda', address: 'Ringstraße 31, 50674 Köln' },
+    bakery: { name: 'Bäckerei Beispiel', address: 'Musterstraße 5, 12345 Musterstadt', tel: '030 23125011', taxNo: 'DE000000000' },
+    market: { name: 'Mustermarkt', address: 'Beispielallee 12, 12345 Musterstadt' },
+    cafe: { name: 'Café Andromeda', address: 'Ringstraße 31, 50674 Köln' },
   }
   const bought: [back: number, shop: keyof typeof shops, by: string[], items: [text: string, quantity: number, each: number, unit?: string][]][] = [
     [2, 'bakery', ['mira'], [['Brötchen', 4, 0.49], ['Käsekuchen', 1, 3.29], ['Kaffee', 1, 2.1]]],
@@ -318,7 +319,8 @@ async function make() {
   ]
   const receipts = bought.map(([back, shop, from, list], i) => {
     const items = list.map(([text, quantity, each, unit]): Item => ({ text, ...(quantity !== 1 && { quantity }), ...(unit && { unit }), amount: sum([quantity * each]) }))
-    const booking: Booking = { ...shops[shop], amount: sum(items.map((x) => x.amount)), currency: 'EUR', date: `${day(-back)}T${10 + (i % 9)}:${15 + i}`, from, items }
+    const at = placeSeller(doc, ME, shops[shop], { id: `receipt-${i + 1}`, props: {} } as Media)
+    const booking: Booking = { shop: shops[shop].name, ...at, amount: sum(items.map((x) => x.amount)), currency: 'EUR', date: `${day(-back)}T${10 + (i % 9)}:${15 + i}`, from, items, ...(!i && { auto: true }) }
     return { id: `receipt-${i + 1}`, name: `Quittung ${day(-back)}.md`, by: ME, text: 'Bon verlegt, aus dem Kopf eingetragen.', props: { booking, bookingBy: 99, labels: ['org-category-purchase'] }, links: [] }
   })
   await loadMedia()

@@ -4,19 +4,22 @@ import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { money, number, tr } from '@/i18n'
 import { cn } from '@/lib/utils'
+import { addressText } from '@/model/address'
 import { missing, type Booking, type Item } from '@/model/booking'
 import { joinWhen, splitWhen } from '@/model/events'
 import { areasOfFile, type Media } from '@/model/media'
-import { liveThings, resolveWho } from '@/model/ops'
+import { getThing, liveThings, propsOf, propValue, resolveWho } from '@/model/ops'
+import { whereIs } from '@/model/places'
+import { moveAddress } from '@/model/seller'
 import { amountIn } from '@/model/receipt'
 import { KIND } from '@/model/schema'
 import { CalendarBelow, DateInput, TimeInput } from '../DateInput'
-import { FormRow, inputClass, selectClass } from '../FormRows'
+import { FormRow, inputClass, PickOne, selectClass } from '../FormRows'
 import { AddRow, appleGreen, Group, RemoveButton } from '../Grouped'
 import { PersonPicker } from '../PersonPicker'
 import { RoundButton, SheetDialog, SheetHeader } from '../SheetDialog'
 import { createNamed, ThingIcon, thingTitle } from '../photo/things'
-import { keepBooking, orgFromReceipt } from './change'
+import { keepBooking, newShop } from './change'
 import { useBookings } from './useBookings'
 
 /** "1,5", "1.5", "1.234,50" */
@@ -72,15 +75,13 @@ export default function BookingEditor({ m, onClose, onDone }: { m?: Media; onClo
       const was = before?.items?.findIndex((x) => x.text === i.text) ?? -1
       return { ...i, thing: was >= 0 && before!.items![was].thing === i.thing ? plain?.items?.[was]?.thing : (i.thing ?? '') }
     })
-    const id = await keepBooking(m, user, { ...b, amount, currency, to: m || b.to ? kept : undefined, items: own })
+    // the address on the receipt goes along to another organisation
+    const at = b.at ?? (b.to && before?.to && b.to !== before.to ? moveAddress(doc, user, before, b.to, m, all) : undefined)
+    const id = await keepBooking(m, user, { ...b, amount, currency, to: m || b.to ? kept : undefined, at, items: own })
     onDone?.(id)
     onClose()
   }
-  const typed = (key: 'shop' | 'address' | 'tel' | 'email' | 'taxNo', label: string, type = 'text') => (
-    <FormRow label={label}>
-      <input type={type} className={inputClass} aria-label={label} value={b[key] ?? ''} onChange={(e) => set({ [key]: e.target.value })} />
-    </FormRow>
-  )
+  const branches = b.to ? propsOf(getThing(doc, b.to), 'adr').map(([value, p]) => ({ value, label: addressText(propValue(p), whereIs(doc, p).parts) })) : []
   return (
     <SheetDialog onOpenChange={(o) => !o && onClose()} label={tr('money.booking')} foot className="sm:max-w-xl">
       <div className="flex min-w-0 flex-1 flex-col">
@@ -120,28 +121,33 @@ export default function BookingEditor({ m, onClose, onDone }: { m?: Media; onClo
             </FormRow>
           </Group>
           <Group title={tr('common.where')}>
-            {typed('address', tr('common.address'))}
             <FormRow label={tr('common.org')}>
               {b.to ? (
-                <Picked id={b.to} onRemove={() => set({ to: undefined })} />
+                <Picked id={b.to} onRemove={() => set({ to: undefined, at: undefined })} />
               ) : (
                 <PersonPicker
                   label={tr('common.org-add')}
                   kinds={[KIND.org]}
                   exclude={[]}
-                  first={() => all.flatMap((x) => (x.b.to && x.b.shop && x.b.shop === b.shop ? [x.b.to] : []))}
+                  first={() => [...new Set(all.flatMap((x) => x.b.to || []))]}
                   triggerClass={selectClass}
                   trigger={<span className="text-muted-foreground">{tr('common.org-add')}</span>}
                   onPick={(to) => set({ to })}
-                  onCreate={(name) => set({ to: orgFromReceipt(doc, user, name, { ...b, amount: 0, currency }, m) })}
-                  action={b.shop ? { label: tr('money.org-create', { name: b.shop }), icon: <Check />, run: () => set({ to: orgFromReceipt(doc, user, b.shop!, { ...b, amount: 0, currency }, m) }) } : undefined}
+                  onCreate={(name) => set({ to: newShop(doc, user, name, m) })}
+                  action={b.shop ? { label: tr('money.org-create', { name: b.shop }), icon: <Check />, run: () => set({ to: newShop(doc, user, b.shop!, m) }) } : undefined}
                 />
               )}
             </FormRow>
-            {typed('shop', tr('money.printed-name'))}
-            {typed('tel', tr('common.phone'), 'tel')}
-            {typed('email', tr('common.email'), 'email')}
-            {typed('taxNo', tr('money.tax-no'))}
+            {branches.length > 1 && (
+              <FormRow label={tr('common.address')}>
+                <PickOne label={tr('common.address')} value={branches.some((x) => x.value === b.at) ? b.at! : ''} options={branches} onChange={(at) => set({ at: at || undefined })} />
+              </FormRow>
+            )}
+            {!b.to && !!before?.shop && (
+              <FormRow label={tr('money.printed-name')}>
+                <input className={inputClass} aria-label={tr('money.printed-name')} value={b.shop ?? ''} onChange={(e) => set({ shop: e.target.value })} />
+              </FormRow>
+            )}
           </Group>
           <Group title={tr('money.items')}>
             {items.map((i) => (

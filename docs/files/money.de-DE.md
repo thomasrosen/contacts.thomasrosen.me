@@ -12,9 +12,15 @@ Die Ansicht „Geld“ zeigt, was du wo ausgegeben hast und was Dinge kosten. Je
 
 Hat die App den Text einer Quittung gelesen, sucht sie darin Betrag, Datum, Laden, Adresse, Telefon, E-Mail, Steuernummer und die einzelnen Posten. Das passiert nur auf dem Gerät. Eine Buchung entsteht, wenn Betrag und Datum zu erkennen sind. Mit Posten bekommt sie auch die Kategorie „Einkauf“.
 
-- **Wo:** Steht im Adressbuch eine Organisation an derselben Adresse, erscheint sie an der Buchung
+- **Wo:** Der Laden ist eine Organisation im Adressbuch. Gibt es sie noch nicht, legt die App sie an
 - **Was:** Heißt ein Posten wie ein [Ding](help:facts), etwa „Brötchen“, gehört er dazu
-- Wählst du eines davon selbst, gilt das auch für andere Quittungen aus diesem Laden und für gleich gedruckte Posten
+- Wählst du das Ding selbst, gilt das auch für gleich gedruckte Posten
+
+## Organisationen aus Quittungen
+
+Adresse, Telefon, E-Mail und Steuernummer stehen an der Organisation, nicht an der Buchung. Bei einer, die es schon gibt, ergänzt die App nur, was fehlt. Eine andere Adresse kommt als weitere Filiale dazu. Auf ihrer Seite stehen ihre Ausgaben mit allen Quittungen.
+
+Was automatisch entstand, trägt ein violettes Zeichen und nennt die Quittung als Quelle. „Stimmt so“ oder eine Änderung nimmt das Zeichen weg. Stimmt die Organisation nicht, wähle in der Buchung eine andere: Die Adresse zieht mit um. Löschst du eine, legt die App sie nicht noch einmal an.
 
 ## Von Hand
 

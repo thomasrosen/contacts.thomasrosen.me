@@ -12,9 +12,15 @@ Zobrazení „Peníze“ ukazuje, kolik se kde utratilo a kolik věci stojí. Ka
 
 Jakmile aplikace přečte text účtenky, hledá v něm částku, datum, obchod, adresu, telefon, e-mail, daňové číslo a jednotlivé položky. Děje se to jen v zařízení. Pohyb vznikne, když jde poznat částka i datum. S položkami dostane i kategorii „Purchase“.
 
-- **Kde:** je-li v adresáři organizace na stejné adrese, objeví se u pohybu
+- **Kde:** obchod je organizace v adresáři. Když tam ještě není, aplikace ji vytvoří
 - **Co:** jmenuje-li se položka jako [věc](help:facts), třeba „Rohlíky“, patří k ní
-- Vybereš-li něco z toho ručně, platí to i pro další účtenky z tohoto obchodu a pro stejně vytištěné položky
+- Vybereš-li věc ručně, platí to i pro stejně vytištěné položky
+
+## Organizace z účtenek
+
+Adresa, telefon, e-mail a daňové číslo jsou u organizace, ne u pohybu. Když už existuje, aplikace doplní jen to, co chybí. Jiná adresa se přidá jako další pobočka. Na její stránce jsou výdaje se všemi účtenkami.
+
+Co vzniklo automaticky, má fialovou značku a účtenku jako zdroj. „Takhle je to správně“ nebo jakákoli změna značku odebere. Když organizace nesedí, vyber v pohybu jinou: adresa se přesune s ní. Smazanou organizaci aplikace znovu nevytvoří.
 
 ## Ručně
 

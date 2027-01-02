@@ -85,13 +85,15 @@ export const ORG_FIELDS: Record<string, FieldDef> = {
   email: { key: 'email', label: tr('common.email'), input: 'email', labels: ['Arbeit', 'Sonstige'] },
   // where an organisation is: like a person's addresses, with its own suggestions for what is there
   adr: { key: 'adr', label: tr('common.location'), input: 'text', labels: ['Headquarter', 'Geschäftsstelle', 'Hauptgebäude', 'Sekretariat', 'Filiale', 'Impressum', 'Postfach'], ownLabelsOnly: true, optionalLabel: true, placeholder: tr('common.address-example') },
+  // without its kind: a VAT number begins with its country
+  taxNo: { key: 'taxNo', label: tr('field.tax-no'), input: 'text' },
   note: { key: 'note', label: tr('common.note'), input: 'note' },
 }
 /** Labelled list sections of an organisation, in this order (phone etc. also come from the iPhone). */
-export const ORG_LIST_KEYS = ['social', 'url', 'tel', 'email', 'adr', 'date']
+export const ORG_LIST_KEYS = ['social', 'url', 'tel', 'email', 'adr', 'taxNo', 'date']
 /** Labels of the dates that begin and end an organisation. */
 export const ORG_DATE_LABELS = { founded: 'Gegründet', dissolved: 'Aufgelöst' }
-export const ORG_ADDABLE = [['name'], ['adr', 'tel', 'email', 'social', 'url'], ['date'], ['note']]
+export const ORG_ADDABLE = [['name'], ['adr', 'tel', 'email', 'social', 'url'], ['date', 'taxNo'], ['note']]
 export const ORG_QUICK_ADD = ['social', 'url', 'tel', 'email', 'adr', 'date']
 
 export const fieldsFor = (kind: string) => (kind === 'org' ? ORG_FIELDS : PERSON_FIELDS)

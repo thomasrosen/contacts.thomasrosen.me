@@ -49,7 +49,8 @@ const on = (s: Seeded, id: string, key: string, n = 0) => {
 }
 const address = (s: Seeded) => partsOf(propsOf(getThing(s.sync.doc, 'mira'), 'adr')[0][1])
 const TWICE = () => ({ ...mediaOf('photo-1')!, props: { ...mediaOf('photo-1')!.props, copies: [{ id: 'c1', name: 'IMG_1234.jpg', at: Date.UTC(2026, 11, 24, 17), by: 'mira' }] } })
-const price = (s: Seeded) => prices(settled(s.sync.doc, bookingsIn(Array.from({ length: 12 }, (_, i) => mediaOf(`receipt-${i + 1}`)!))), (id) => id)[0]
+const bookings = (s: Seeded) => settled(s.sync.doc, bookingsIn(Array.from({ length: 12 }, (_, i) => mediaOf(`receipt-${i + 1}`)!)))
+const price = (s: Seeded) => prices(bookings(s), (id) => id)[0]
 const map = () => laid(mediaOf('photo-7')!)!
 const byId = (s: Seeded, id: string) => eventOf(s.ids[id], getThing(s.sync.doc, s.ids[id])!)
 const night = (s: Seeded) => byId(s, 'night')
@@ -164,6 +165,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'money/Prices#PriceLine': (s) => ({ price: price(s) }),
   'money/Prices#PriceRow': (s) => ({ price: price(s) }),
   'money/Prices#PriceGroup': (s) => ({ id: price(s).thing ?? '' }),
+  'money/Spending#BookingRow': (s) => ({ x: bookings(s)[0] }),
+  'money/Spending#SpendingGroup': (s) => ({ id: bookings(s)[0].b.to ?? '' }),
   'money/BookingGroup#BookingGroup': () => ({ m: mediaOf('receipt-1')! }),
   'facts/parts#MentionIcon': () => ({ size: 32 }),
   'facts/parts#SuggestionRow': (s) => {

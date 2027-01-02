@@ -4,9 +4,9 @@ import { fold } from './text'
 
 /*
  * What was spent: a booking stands with the photo or file that proves it (`props.booking`), one each.
- * From somebody to an organisation, with the address as printed and the items on it. No accounts and no
- * second side: that can come later as further fields. What can be worked out (the price of one piece, sums,
- * where the address is on the map) is not kept.
+ * From somebody to an organisation, with the items on it. No accounts and no second side: that can come
+ * later as further fields. What can be worked out (the price of one piece, sums) is not kept, and what
+ * belongs to the organisation (its address, its tax number) is kept there.
  */
 
 /** One line of a receipt. `amount` is for all of them together. */
@@ -20,14 +20,12 @@ export type Booking = {
   date?: string
   /** who bought */
   from?: string[]
-  /** the organisation it went to; '': none, else it is found by the address (bookingWho.ts) */
+  /** the organisation it went to, which knows its address, phone number and so on (seller.ts); '': none */
   to?: string
-  /** as it is printed there */
+  /** which of its addresses: the id of the entry there */
+  at?: string
+  /** what it is called on the receipt */
   shop?: string
-  address?: string
-  tel?: string
-  email?: string
-  taxNo?: string
   items?: Item[]
   /** read by this device, nobody looked at it yet */
   auto?: boolean
@@ -58,11 +56,8 @@ export function tidy(b: Booking): Booking {
     date: text(b.date),
     from: b.from?.length ? [...new Set(b.from)] : undefined,
     to: b.to,
+    at: (b.to && b.at) || undefined,
     shop: text(b.shop),
-    address: text(b.address),
-    tel: text(b.tel),
-    email: text(b.email),
-    taxNo: text(b.taxNo),
     items: items?.length ? items : undefined,
     auto: b.auto || undefined,
   })

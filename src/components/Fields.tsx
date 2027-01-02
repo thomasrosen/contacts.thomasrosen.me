@@ -24,6 +24,7 @@ import { noCallout, PickItems } from './PersonActions'
 import { pickOf } from './picks'
 import { Markdown } from './Markdown'
 import { ProfileValue } from './ProfileValue'
+import { AutoField } from './AutoMark'
 import { SourceMark } from './Sources'
 import { SocialPhotoImport } from './SocialPhotoImport'
 import { SocialServicePicker } from './SocialServices'
@@ -57,6 +58,8 @@ export function InfoButton({ prop, thing, fieldKey, className, floating }: { pro
   const source = (
     <>
       <EntryAreas prop={prop} />
+      {/* while editing there is no room for it, and whoever changes the field takes it away anyway */}
+      {read && <AutoField prop={prop} />}
       <SourceMark of={prop} value={prop ? propValue(prop) : ''} />
     </>
   )
@@ -258,6 +261,7 @@ function ShownProp({ def, prop, label }: { def: FieldDef; prop: YProp; label: st
       )}
       <span className="absolute top-2 right-3 flex items-center gap-2">
         <EntryAreas prop={prop} />
+        <AutoField prop={prop} />
         <SourceMark of={prop} />
       </span>
     </RowMenu>

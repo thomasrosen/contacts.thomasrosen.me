@@ -2,15 +2,18 @@ import { describe, expect, test } from 'vitest'
 import { bookingsIn, byPerson, byShop, byTime, currencies, missing, prices, rise, tidy, type Booking, type Item } from '@/model/booking'
 import type { Media } from '@/model/media'
 import { amountIn, readReceipt, whenIn, type Printed } from '@/model/receipt'
-import { orgFor, settled } from '@/model/bookingWho'
-import { textParts } from '@/model/address'
-import { addAddress } from '@/model/places'
+import { settled } from '@/model/bookingWho'
+import { checked, autoProps, displayName, getThing, mergeThings, propsOf, propValue, softDeleteThing } from '@/model/ops'
+import { addressWords, findSeller, moveAddress, placeSeller, type Seller } from '@/model/seller'
+import { sourcesOf } from '@/model/sources'
 import { topicFor } from '@/model/topics'
 import { addInvented, ME, newBook, org } from './book'
 import invented from '../invented.json' with { type: 'json' }
 
 type Receipt = { shop: string; street: string; town: string; tel?: string; mail?: string; taxNo?: string; date: string; total: number; items: Item[] }
 const [bakery, market] = invented.receipts as Receipt[]
+/** What it says about the shop. */
+const from = (r: Receipt): Seller => ({ name: r.shop, address: `${r.street}, ${r.town}`, tel: r.tel, email: r.mail, taxNo: r.taxNo })
 const money = (n: number) => n.toFixed(2).replace('.', ',')
 /** The receipt as a picture's text is read: names and prices apart, the right side `lower` by so much. */
 function printed(r: Receipt, lower = 0): Printed[] {
@@ -56,8 +59,9 @@ describe('reading receipts', () => {
   })
 
   test('from, to, items and the address', () => {
-    const b = readReceipt(printed(bakery))?.booking
-    expect(b).toMatchObject({ amount: 6.24, currency: 'EUR', date: bakery.date, shop: bakery.shop, address: `${bakery.street}, ${bakery.town}`, tel: bakery.tel, email: bakery.mail, taxNo: bakery.taxNo })
+    const { booking: b, seller } = readReceipt(printed(bakery))!
+    expect(b).toMatchObject({ amount: 6.24, currency: 'EUR', date: bakery.date, shop: bakery.shop })
+    expect(seller).toEqual(from(bakery))
     expect(what(b)).toEqual(asked(bakery))
     expect(what(readReceipt(printed(market))?.booking)).toEqual(asked(market))
   })
@@ -79,9 +83,10 @@ describe('reading receipts', () => {
 
   test('the text of a PDF, without places', () => {
     const text = [market.shop, market.street, market.town, ...market.items.map((i) => `${i.text}   ${money(i.amount)} €`), `Gesamtbetrag ${money(market.total)} €`, 'Datum: 11.03.2023'].join('\n')
-    const b = readReceipt([{ text }])?.booking
-    expect(b).toMatchObject({ amount: 3.75, date: '2023-03-11', shop: market.shop, address: `${market.street}, ${market.town}` })
-    expect(b?.items?.map((i) => i.amount)).toEqual([0.78, 2.97])
+    const { booking: b, seller } = readReceipt([{ text }])!
+    expect(b).toMatchObject({ amount: 3.75, date: '2023-03-11', shop: market.shop })
+    expect(seller.address).toBe(`${market.street}, ${market.town}`)
+    expect(b.items?.map((i) => i.amount)).toEqual([0.78, 2.97])
   })
 
   test('no total, no booking', () => expect(readReceipt([{ text: 'Brötchen 0,49' }, { text: 'Kaffee 0,99' }])?.booking).toBeUndefined())
@@ -119,19 +124,56 @@ describe('statistics', () => {
   })
 })
 
-describe('who and what is meant', () => {
-  const address = `${bakery.street}, ${bakery.town}`, at = (shop: string, b: Partial<Booking> = {}, id = shop) => ({ m: { id } as Media, date: '2024-10-04', b: { amount: 1, currency: 'EUR', shop, address, ...b } })
+describe('the shop is an organisation', () => {
+  const photo = (id: string) => ({ id, props: {} }) as Media
+  const said = (doc: Awaited<ReturnType<typeof newBook>>, id: string) => Object.fromEntries(['name', 'tel', 'email', 'taxNo', 'adr'].map((k) => [k, propsOf(getThing(doc, id), k).length]))
 
-  test('the organisation at the address, also by another name; of several there the one with that name', async () => {
+  test('made once, with what the receipt says, its source and a sign; the next receipt finds it', async () => {
+    const doc = await newBook(), first = placeSeller(doc, ME, from(bakery), photo('a')), t = getThing(doc, first.to!)!
+    expect([displayName(t), propsOf(t, 'taxNo').map(([, p]) => propValue(p)), addressWords(doc, first)]).toEqual([bakery.shop, [bakery.taxNo], `${bakery.street}, ${bakery.town}`])
+    expect(autoProps(t)).toHaveLength(5)
+    expect(propsOf(t).every(([, p]) => sourcesOf(p)[0]?.media === 'a')).toBe(true)
+    // read badly, or only part of it
+    for (const s of [from(bakery), { ...from(bakery), name: 'BACKEREI BEISPIEI' }, { name: 'Bäckerei Beispiel GmbH', address: from(bakery).address }, { taxNo: bakery.taxNo }]) expect(placeSeller(doc, ME, s, photo('b'))).toMatchObject({ to: first.to })
+    expect(said(doc, first.to!)).toEqual({ name: 1, tel: 1, email: 1, taxNo: 1, adr: 1 })
+    checked(doc, ME, autoProps(t))
+    expect(autoProps(t)).toEqual([])
+  })
+
+  test('one that is there gets what it has not yet; a further branch is a further address', async () => {
     const doc = await newBook()
     addInvented(doc)
-    addAddress(doc, ME, 'bäckerei', textParts(address) as Record<string, string>)
-    expect(orgFor(doc, { shop: bakery.shop, address })).toBe('bäckerei')
-    expect(orgFor(doc, { shop: 'BB 0815', address })).toBe('bäckerei')
-    expect(orgFor(doc, { shop: 'Unbekannt', address: 'Nirgendweg 1, 12345 Musterstadt' })).toBeUndefined()
-    addAddress(doc, ME, 'stadtchor', textParts(address) as Record<string, string>)
-    expect([orgFor(doc, { shop: 'BÄCKEREI BEISPIEL', address }), orgFor(doc, { shop: 'BB 0815', address })]).toEqual(['bäckerei', undefined])
+    const here = placeSeller(doc, ME, from(bakery), photo('a')), there = placeSeller(doc, ME, { ...from(bakery), address: 'Ringstraße 31, 50674 Köln', tel: undefined, email: undefined }, photo('b'))
+    expect([here.to, there.to]).toEqual(['bäckerei', 'bäckerei'])
+    expect(said(doc, 'bäckerei')).toEqual({ name: 1, tel: 1, email: 1, taxNo: 1, adr: 2 })
+    expect(addressWords(doc, there)).toContain('Ringstraße 31')
   })
+
+  test('two shops never become one', async () => {
+    const doc = await newBook(), one = placeSeller(doc, ME, from(bakery), photo('a'))
+    // next door in the same house, and a namesake elsewhere with another tax number
+    for (const s of [{ name: 'Mustermarkt', address: from(bakery).address }, { name: bakery.shop, address: 'Ringstraße 31, 50674 Köln', taxNo: 'DE123456789' }]) expect(placeSeller(doc, ME, s, photo('b')).to).not.toBe(one.to)
+    expect(placeSeller(doc, ME, { name: 'Unbekannt' }, photo('c'))).toEqual({})
+  })
+
+  test('merged it stays found, deleted it is not made again', async () => {
+    const doc = await newBook(), kept = org(doc, 'Backstube'), { to } = placeSeller(doc, ME, from(bakery), photo('a'))
+    mergeThings(doc, ME, [kept, to!])
+    expect(findSeller(doc, from(bakery))).toBe(kept)
+    softDeleteThing(doc, ME, kept)
+    expect(placeSeller(doc, ME, from(bakery), photo('b'))).toEqual({})
+  })
+
+  test('somebody says it is another one: the address goes along, and the next receipt knows', async () => {
+    const doc = await newBook(), m = photo('a'), first = placeSeller(doc, ME, from(bakery), m), other = org(doc, 'Backstube')
+    const b: Booking = { amount: 1, currency: 'EUR', shop: bakery.shop, to: other, at: moveAddress(doc, ME, first, other, m, []) }
+    expect([said(doc, first.to!).adr, said(doc, other).adr, !!b.at]).toEqual([0, 1, true])
+    expect(findSeller(doc, from(bakery), [{ m, b, date: '' }])).toBe(other)
+  })
+})
+
+describe('who and what is meant', () => {
+  const at = (shop: string, b: Partial<Booking> = {}, id = shop) => ({ m: { id } as Media, date: '2024-10-04', b: { amount: 1, currency: 'EUR', shop, ...b } })
 
   test('the thing with that name; what was said once counts for all printed the same way', async () => {
     const doc = await newBook(), rolls = topicFor(doc, ME, 'Brötchen'), coffee = topicFor(doc, ME, 'Kaffee'), other = org(doc, 'Mustermarkt')

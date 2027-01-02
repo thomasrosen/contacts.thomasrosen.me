@@ -93,8 +93,8 @@ function wordsOf(s: string) {
 // ---------------------------------------------------------------- the nodes
 
 /** The keys of everything a node is made of. */
-const KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'name', 'note', 'email', 'tel', 'social', 'url', 'adr', 'geo', 'title', 'host', 'guest', 'partOf', 'orgCategory', 'label', 'labelPast', 'text', 'about', 'mention', 'date', 'role', 'legalForm', 'day', 'shift', 'hidden', 'event', 'assignee']
-const TEXTS = ['note', 'email', 'social', 'url']
+const KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'name', 'note', 'email', 'tel', 'social', 'url', 'adr', 'geo', 'title', 'host', 'guest', 'partOf', 'orgCategory', 'label', 'labelPast', 'text', 'about', 'mention', 'date', 'role', 'legalForm', 'taxNo', 'day', 'shift', 'hidden', 'event', 'assignee']
+const TEXTS = ['note', 'email', 'social', 'url', 'taxNo']
 
 const digits = (s: string) => s.replace(/\D/g, '')
 

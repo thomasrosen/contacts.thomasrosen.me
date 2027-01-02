@@ -4473,6 +4473,54 @@
       "fr-FR": "Écrire soi-même",
       "it-IT": "Scrivi a mano"
     },
+    "autoMark.booking": {
+      "de-DE": "Automatisch gelesen",
+      "en-GB": "Read Automatically",
+      "cs-CZ": "Přečteno automaticky",
+      "es-ES": "Leído automáticamente",
+      "fr-FR": "Lu automatiquement",
+      "it-IT": "Letto automaticamente"
+    },
+    "autoMark.booking-about": {
+      "de-DE": "Betrag, Datum und Posten sind automatisch aus dem Dokument gelesen. Noch hat es niemand geprüft.",
+      "en-GB": "Amount, date and items were read automatically from the document. Nobody has checked them yet.",
+      "cs-CZ": "Částka, datum a položky byly automaticky přečteny z dokumentu. Zatím to nikdo nezkontroloval.",
+      "es-ES": "El importe, la fecha y los artículos se leyeron automáticamente del documento. Nadie los ha revisado todavía.",
+      "fr-FR": "Le montant, la date et les articles ont été lus automatiquement dans le document. Personne ne les a encore vérifiés.",
+      "it-IT": "Importo, data e articoli sono stati letti automaticamente dal documento. Nessuno li ha ancora controllati."
+    },
+    "autoMark.field": {
+      "de-DE": "Automatisch aus einer Quittung eingetragen. Noch hat es niemand geprüft.",
+      "en-GB": "Added automatically from a receipt. Nobody has checked it yet.",
+      "cs-CZ": "Automaticky zapsáno z účtenky. Zatím to nikdo nezkontroloval.",
+      "es-ES": "Añadido automáticamente de un ticket. Nadie lo ha revisado todavía.",
+      "fr-FR": "Ajouté automatiquement à partir d’un ticket. Personne ne l’a encore vérifié.",
+      "it-IT": "Aggiunto automaticamente da uno scontrino. Nessuno l’ha ancora controllato."
+    },
+    "autoMark.org": {
+      "de-DE": "Automatisch angelegt",
+      "en-GB": "Created Automatically",
+      "cs-CZ": "Vytvořeno automaticky",
+      "es-ES": "Creado automáticamente",
+      "fr-FR": "Créé automatiquement",
+      "it-IT": "Creato automaticamente"
+    },
+    "autoMark.org-about": {
+      "de-DE": "Diese Organisation ist automatisch aus einer Quittung entstanden. „Stimmt so“ gilt für alle ihre Felder.",
+      "en-GB": "This organisation was created automatically from a receipt. “This Is Correct” counts for all its fields.",
+      "cs-CZ": "Tato organizace vznikla automaticky z účtenky. „Takhle je to správně“ platí pro všechna její pole.",
+      "es-ES": "Esta organización se creó automáticamente a partir de un ticket. «Así es correcto» vale para todos sus campos.",
+      "fr-FR": "Cette organisation a été créée automatiquement à partir d’un ticket. « C’est correct » vaut pour tous ses champs.",
+      "it-IT": "Questa organizzazione è stata creata automaticamente da uno scontrino. “Va bene così” vale per tutti i suoi campi."
+    },
+    "autoMark.title": {
+      "de-DE": "Automatisch",
+      "en-GB": "Automatic",
+      "cs-CZ": "Automaticky",
+      "es-ES": "Automático",
+      "fr-FR": "Automatique",
+      "it-IT": "Automatico"
+    },
     "backup.file": {
       "de-DE": "kontakte",
       "en-GB": "contacts",
@@ -5729,6 +5777,14 @@
       "es-ES": "Copiar",
       "fr-FR": "Copier",
       "it-IT": "Copia"
+    },
+    "common.correct": {
+      "de-DE": "Stimmt so",
+      "en-GB": "This Is Correct",
+      "cs-CZ": "Takhle je to správně",
+      "es-ES": "Así es correcto",
+      "fr-FR": "C’est correct",
+      "it-IT": "Va bene così"
     },
     "common.countries": {
       "de-DE": "Länder",
@@ -12553,6 +12609,14 @@
       "fr-FR": "Position",
       "it-IT": "Posizione"
     },
+    "field.tax-no": {
+      "de-DE": "Steuernummer",
+      "en-GB": "Tax Number",
+      "cs-CZ": "Daňové číslo",
+      "es-ES": "Número fiscal",
+      "fr-FR": "Numéro fiscal",
+      "it-IT": "Partita IVA"
+    },
     "field.until-changed-by": {
       "de-DE": "bis {x} · zuvor geändert von {by}",
       "en-GB": "until {x} · changed before by {by}",
@@ -17687,14 +17751,6 @@
       "fr-FR": "Dépenses",
       "it-IT": "Spese"
     },
-    "money.tax-no": {
-      "de-DE": "Steuernummer",
-      "en-GB": "Tax Number",
-      "cs-CZ": "Daňové číslo",
-      "es-ES": "Número fiscal",
-      "fr-FR": "Numéro fiscal",
-      "it-IT": "Partita IVA"
-    },
     "money.title": {
       "de-DE": "Geld",
       "en-GB": "Money",
@@ -20077,14 +20133,6 @@
       "es-ES": "Latitud y longitud, por ejemplo 50.73743, 7.09820",
       "fr-FR": "Latitude et longitude, par exemple 50.73743, 7.09820",
       "it-IT": "Latitudine e longitudine, ad esempio 50.73743, 7.09820"
-    },
-    "placePage.correct": {
-      "de-DE": "Stimmt so",
-      "en-GB": "This Is Correct",
-      "cs-CZ": "Takhle je to správně",
-      "es-ES": "Así es correcto",
-      "fr-FR": "C’est correct",
-      "it-IT": "Va bene così"
     },
     "placePage.delete": {
       "de-DE": "Ort löschen",

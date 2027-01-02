@@ -1,4 +1,5 @@
 import { cents, sum, tidy, type Booking, type Item } from './booking'
+import type { Seller } from './seller'
 import { fold } from './text'
 
 /*
@@ -142,18 +143,18 @@ const TEL = /(?:\btel(?:efon)?|\bfon|\bphone|☎)[.:\s]*(\+?[\d][\d\s/().-]{5,}\
 
 const isHead = (t: string) => !wordy(t) || TAX.test(t) || TEL.test(t) || EMAIL.test(t) || TOWN.test(t) || STREET.test(t) || !!whenIn(t) || /^(www\.|uid|ust|steuer|tel|rechnung|quittung|beleg|kassenbon|herzlich|willkommen|vielen dank)/i.test(t)
 /** Who it is from: the address is what matters most, the name stands above it. */
-function headOf(rows: Row[]): Pick<Booking, 'shop' | 'address'> {
+function headOf(rows: Row[]): Pick<Seller, 'name' | 'address'> {
   const texts = rows.map((r) => r.text.replace(/\s+/g, ' ').trim()), at = texts.findIndex((t) => TOWN.test(t))
-  if (at < 0) return { shop: texts.slice(0, 3).find((t) => !isHead(t) && !/\d{3}/.test(t)) }
+  if (at < 0) return { name: texts.slice(0, 3).find((t) => !isHead(t) && !/\d{3}/.test(t)) }
   const [, code, town] = TOWN.exec(texts[at])!, same = texts[at].slice(0, TOWN.exec(texts[at])!.index).replace(/[,\s·|-]+$/, '').trim()
   // on one line, maybe with the name in front of it, or on the line above
   const parts = same.split(/\s*[,·|•]\s*|\s+-\s+/).filter(Boolean), street = parts.findLast((p) => STREET.test(p)) ?? (at > 0 && STREET.test(texts[at - 1]) ? texts[at - 1] : undefined)
   const own = parts.filter((p) => p !== street), above = texts.slice(0, street && !parts.includes(street) ? at - 1 : at).filter((t) => !isHead(t))
-  return { shop: own[0] ?? above[0], address: [street, `${code} ${town.trim()}`].filter(Boolean).join(', ') }
+  return { name: own[0] ?? above[0], address: [street, `${code} ${town.trim()}`].filter(Boolean).join(', ') }
 }
 
 /** What a receipt or a bill says; nothing without a total. `ratio`: width of the picture by its height. `guessed`: one price could not be read, it is what the others leave of the total. */
-export function readReceipt(lines: Printed[], ratio = 1): { booking: Booking; guessed: boolean } | undefined {
+export function readReceipt(lines: Printed[], ratio = 1): { booking: Booking; seller: Seller; guessed: boolean } | undefined {
   const rows = rowsOf(lines, ratio), all = rows.map((r) => r.text).join('\n').replace(/：/g, ':')
   const priced = rows.map((r) => AT_END.exec(r.text))
   const amountNear = (i: number) => amountIn(priced[i]?.[1] ?? '') ?? (rows[i + 1] && ONLY.test(rows[i + 1].text) ? amountIn(ONLY.exec(rows[i + 1].text)![1]) : undefined)
@@ -180,15 +181,18 @@ export function readReceipt(lines: Printed[], ratio = 1): { booking: Booking; gu
   items = items.filter((i) => !Number.isNaN(i.amount))
   // more than was paid: these are no items
   if (cents(sum(items.map((i) => i.amount))) > cents(amount) + 1) items = []
+  const seller: Seller = {
+    ...(head.address ? head : { ...headOf(rows), name: head.name }),
+    tel: TEL.exec(all)?.[1].trim(),
+    email: EMAIL.exec(all)?.[0],
+    taxNo: (TAX.exec(all)?.[1] ?? TAX_NO.exec(all)?.[1])?.replace(/\s/g, ''),
+  }
   const booking = tidy({
     amount,
     currency: MONEY.find(([is]) => is.test(all))?.[1] ?? 'EUR',
     date: whenIn(all),
-    ...(head.address ? head : { ...headOf(rows), shop: head.shop }),
-    tel: TEL.exec(all)?.[1],
-    email: EMAIL.exec(all)?.[0],
-    taxNo: (TAX.exec(all)?.[1] ?? TAX_NO.exec(all)?.[1])?.replace(/\s/g, ''),
+    shop: seller.name,
     items,
   })
-  return { booking, guessed }
+  return { booking, seller, guessed }
 }

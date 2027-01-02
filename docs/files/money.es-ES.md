@@ -12,9 +12,15 @@ La vista “Dinero” muestra qué gastaste y dónde, y cuánto cuestan las cosa
 
 Cuando la app ha leído el texto de un ticket, busca en él importe, fecha, tienda, dirección, teléfono, correo, número fiscal y cada artículo. Esto ocurre solo en el dispositivo. El movimiento se crea si se reconocen el importe y la fecha. Con artículos recibe también la categoría “Purchase”.
 
-- **Dónde:** si en la agenda hay una organización en la misma dirección, aparece en el movimiento
+- **Dónde:** la tienda es una organización de la agenda. Si aún no está, la app la crea
 - **Qué:** si un artículo se llama como una [cosa](help:facts), por ejemplo “Panecillos”, pertenece a ella
-- Si eliges tú una de ellas, vale también para otros tickets de esa tienda y para los artículos impresos igual
+- Si eliges tú la cosa, vale también para los artículos impresos igual
+
+## Organizaciones a partir de tickets
+
+La dirección, el teléfono, el correo y el número fiscal están en la organización, no en el movimiento. Si ya existe, la app solo añade lo que falta. Otra dirección se añade como una sucursal más. En su página están sus gastos con todos los tickets.
+
+Lo que se creó automáticamente lleva un signo violeta y el ticket como fuente. “Así es correcto” o cualquier cambio quita el signo. Si la organización no es esa, elige otra en el movimiento: la dirección se muda con ella. Si borras una, la app no vuelve a crearla.
 
 ## A mano
 

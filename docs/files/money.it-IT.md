@@ -12,9 +12,15 @@ La vista “Denaro” mostra quanto hai speso e dove, e quanto costano le cose. 
 
 Quando l’app ha letto il testo di uno scontrino, vi cerca importo, data, negozio, indirizzo, telefono, e-mail, codice fiscale e i singoli articoli. Succede solo sul dispositivo. Il movimento nasce se si riconoscono importo e data. Con gli articoli riceve anche la categoria “Purchase”.
 
-- **Dove:** se nella rubrica c’è un’organizzazione allo stesso indirizzo, compare nel movimento
+- **Dove:** il negozio è un’organizzazione della rubrica. Se non c’è ancora, l’app la crea
 - **Cosa:** se un articolo si chiama come una [cosa](help:facts), per esempio “Panini”, ne fa parte
-- Se ne scegli una tu, vale anche per gli altri scontrini di quel negozio e per gli articoli stampati allo stesso modo
+- Se scegli tu la cosa, vale anche per gli articoli stampati allo stesso modo
+
+## Organizzazioni dagli scontrini
+
+Indirizzo, telefono, e-mail e codice fiscale stanno nell’organizzazione, non nel movimento. Se esiste già, l’app aggiunge solo ciò che manca. Un altro indirizzo si aggiunge come ulteriore filiale. Sulla sua pagina ci sono le spese con tutti gli scontrini.
+
+Ciò che è nato automaticamente ha un segno viola e lo scontrino come fonte. “Va bene così” o qualsiasi modifica toglie il segno. Se l’organizzazione non è quella giusta, scegline un’altra nel movimento: l’indirizzo si sposta con lei. Se ne elimini una, l’app non la crea di nuovo.
 
 ## A mano
 

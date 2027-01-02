@@ -6,27 +6,23 @@ import { monthText, MONTH_NAMES, MONTHS_TINY } from '@/i18n/when'
 import { cn } from '@/lib/utils'
 import { byPerson, byShop, byTime, currencies, prices, sum, type Booked, type Share } from '@/model/booking'
 import { mediaPage } from '@/model/facts'
-import { hasPicture, type Media } from '@/model/media'
 import { filesOf } from '@/model/mediaFilter'
 import { resolveWho } from '@/model/ops'
-import { cachedPaper } from '@/model/paper'
+import { addressWords } from '@/model/seller'
 import { matching } from '@/model/searchMatch'
 import { fold } from '@/model/text'
 import { useKeptScroll, useUi } from '@/state/ui'
 import { Segmented } from '../calendar/segmented'
 import { BarList } from '../Dashboard'
-import { DocThumb } from '../doc/DocThumb'
 import { Empty } from '../Empty'
 import { Group } from '../Grouped'
 import { HelpButton } from '../Help'
 import { IconButton } from '../IconButton'
-import { ListRow, RowText } from '../ListRow'
-import { MediaCrop } from '../photo/MediaView'
+import { ListRow } from '../ListRow'
 import { ThingIcon, thingTitle } from '../photo/things'
-import { openProof } from './open'
+import { BookingRow } from './Spending'
 import { PriceRow } from './Prices'
 import { useBookings } from './useBookings'
-import { shopName, whenPaid } from './words'
 
 const BookingEditor = lazy(() => import('./BookingEditor'))
 
@@ -42,7 +38,7 @@ export function MoneyView() {
     const fit = matching(doc, filter.tokens, filter.query, filesOf(all.map((x) => x.m))), typed = fold(filter.query).split(/\s+/).filter(Boolean)
     if (!fit) return all
     // also by what is printed on them: the shop and the items
-    const says = ({ b }: Booked) => !filter.tokens.length && typed.every((w) => fold([b.shop, b.address, ...(b.items ?? []).map((i) => i.text)].join(' ')).includes(w))
+    const says = ({ b }: Booked) => !filter.tokens.length && typed.every((w) => fold([b.shop, addressWords(doc, b), ...(b.items ?? []).map((i) => i.text)].join(' ')).includes(w))
     return all.filter((x) => fit.has(mediaPage(x.m.id)) || says(x) || [x.b.to, ...(x.b.from ?? []), ...(x.b.items ?? []).map((i) => i.thing)].some((id) => id && fit.has(id)))
   }, [doc, all, filter])
   const [currency, ...others] = useMemo(() => currencies(found), [found]), list = useMemo(() => found.filter((x) => x.b.currency === currency), [found, currency])
@@ -154,27 +150,6 @@ function Columns({ items, chosen, named, currency, onPick }: { items: { key: str
         ))}
       </div>
     </div>
-  )
-}
-
-/** The document on a photo, where there is one: as it was drawn on this device, else that part of the photo. */
-function Proof({ m }: { m: Media }) {
-  const sheet = cachedPaper(m), corners = m.props.paper?.corners
-  if (sheet) return <img src={sheet} alt="" draggable={false} className="size-full object-cover object-top" />
-  if (!hasPicture(m)) return <DocThumb m={m} className="size-full" />
-  const xs = corners?.map((c) => c[0]) ?? [], ys = corners?.map((c) => c[1]) ?? [], x = Math.min(...xs), y = Math.min(...ys)
-  return <MediaCrop m={m} shape={corners && { t: 'rect', x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }} size={36} className="size-full" />
-}
-
-function BookingRow({ x: { m, b, date } }: { x: Booked }) {
-  const { doc } = useApp()
-  const what = (b.items ?? []).slice(0, 4).map((i) => (i.thing ? thingTitle(doc, i.thing) : i.text)).join(', ')
-  return (
-    <ListRow onClick={() => openProof(m)}>
-      <span className="size-9 shrink-0 overflow-hidden rounded-md bg-muted"><Proof m={m} /></span>
-      <RowText title={b.to ? thingTitle(doc, b.to) : shopName(b.shop ?? '')} sub={[whenPaid(date), what].filter(Boolean).join(' · ')} />
-      <span className="text-sm font-medium tabular-nums">{money(b.amount, b.currency)}</span>
-    </ListRow>
   )
 }
 

@@ -27,6 +27,14 @@
         es-ES: "La app lee en el dispositivo el importe, la fecha, la tienda, la dirección y los artículos de los tickets. Todo se puede cambiar, también quién compró."
         fr-FR: "Sur l’appareil, l’app lit le montant, la date, le magasin, l’adresse et les articles des tickets. Tout peut être modifié, aussi qui a acheté."
         it-IT: "L’app legge sul dispositivo importo, data, negozio, indirizzo e articoli degli scontrini. Si può cambiare tutto, anche chi ha acquistato."
+    - area: orgs
+      text:
+        de-DE: "Der Laden auf einer Quittung wird gefunden oder automatisch angelegt, mit Adresse, Telefon, E-Mail und Steuernummer. Ein violettes Zeichen markiert alles, was automatisch entstand."
+        en-GB: "The shop on a receipt is found or created automatically, with address, phone, email and tax number. A violet sign marks everything that was added automatically."
+        cs-CZ: "Obchod z účtenky se najde nebo automaticky vytvoří, s adresou, telefonem, e-mailem a daňovým číslem. Fialová značka označuje vše, co vzniklo automaticky."
+        es-ES: "La tienda de un ticket se encuentra o se crea automáticamente, con dirección, teléfono, correo y número fiscal. Un signo violeta marca todo lo que se creó automáticamente."
+        fr-FR: "Le magasin d’un ticket est retrouvé ou créé automatiquement, avec adresse, téléphone, e-mail et numéro fiscal. Un signe violet marque tout ce qui a été ajouté automatiquement."
+        it-IT: "Il negozio di uno scontrino viene trovato o creato automaticamente, con indirizzo, telefono, e-mail e codice fiscale. Un segno viola indica tutto ciò che è nato automaticamente."
     - area: stats
       text:
         de-DE: "„Geld“ zeigt Ausgaben je Monat, Jahr, Laden und Person. Buchungen ohne Quittung trägst du dort mit dem Plus ein."

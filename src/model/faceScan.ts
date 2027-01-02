@@ -212,7 +212,8 @@ function next(): Job | null {
   if (added) return { see: added, things: big, pause: 300 }
   const papers = all.filter((m) => paperOpen(m) && !resting({ id: `paper:${m.id}` })), paper = own(papers)
   if (paper) return { paper, pause: 300 }
-  const receipts = library().live.filter((m) => (usable(m) || (isPdf(m) && m.ready)) && bookingOpen(m) && !resting({ id: `booking:${m.id}` })), receipt = own(receipts)
+  // not before the address book is here: whose receipt it is may be in it
+  const receipts = !doc || !currentSync()?.local.synced ? [] : library().live.filter((m) => (usable(m) || (isPdf(m) && m.ready)) && bookingOpen(m) && !resting({ id: `booking:${m.id}` })), receipt = own(receipts)
   if (receipt) return { receipt, pause: 300 }
   const maps = all.filter((m) => sheetOpen(m) && !resting({ id: `map:${m.id}` })), map = own(maps)
   if (map) return { map, pause: 300 }
@@ -277,7 +278,7 @@ async function work() {
         return
       }
       if ('receipt' in job) {
-        if (!(await placeBooking(mediaOf(job.receipt.id) ?? job.receipt, me))) failed.set(`booking:${job.receipt.id}`, Date.now())
+        if (!(await placeBooking(doc!, mediaOf(job.receipt.id) ?? job.receipt, me))) failed.set(`booking:${job.receipt.id}`, Date.now())
         return
       }
       if ('map' in job) {

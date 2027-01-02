@@ -2,8 +2,9 @@ import { bookingsIn, byPerson, byShop, byTime, currencies, prices, rise, sum, ty
 import { bookingPatch, noBookingPatch } from '../../model/bookingEdit'
 import { settled } from '../../model/bookingWho'
 import type { Media } from '../../model/media'
-import { getThing, resolveWho } from '../../model/ops'
+import { getThing, propsOf, resolveWho } from '../../model/ops'
 import { KIND } from '../../model/schema'
+import { addressWords } from '../../model/seller'
 import { fold } from '../../model/text'
 import { topicNames } from '../../model/topics'
 import { booking, ref } from '../describe'
@@ -33,7 +34,7 @@ export const moneyActions = [
   action({
     name: 'set_booking',
     title: 'api.set-booking',
-    about: 'Says what was spent, on the photo or file that proves it (a receipt, a bill, a screenshot of a bank); one for each. The app reads receipts by itself: get_media gives that as "booking", with "auto" while nobody checked it. What is given replaces what was there, the rest stays; "items" replaces all items. Copy what is printed and leave out what is not there. Without a receipt put a short text into the library first (add_file).',
+    about: 'Says what was spent, on the photo or file that proves it (a receipt, a bill, a screenshot of a bank); one for each. The app reads receipts by itself: get_media gives that as "booking", with "auto" while nobody checked it. What is given replaces what was there, the rest stays; "items" replaces all items. Copy what is printed and leave out what is not there. Whom the money went to is an organisation: look for it first (search, by name, address or phone), else create it, and put the address (the most important part), phone, mail and tax number on the receipt into its fields, not here. Without a receipt put a short text into the library first (add_file).',
     effect: 'change',
     needs: [],
     input: object({
@@ -42,22 +43,21 @@ export const moneyActions = [
       currency: maybe(text('ISO 4217, like "EUR" (the usual).', { pattern: '^[A-Za-z]{3}$', maxLength: 3 })),
       date: maybe(moment('When it was paid.')),
       from: maybe(list(id('Id of a person.'), 'Who bought it. Only if you were told.', 20)),
-      to: maybe(text('Id of the organisation the money went to. Leave it out if you are not sure: one at the same address is found by itself. Empty: none.', { maxLength: 100 })),
-      shop: maybe(text('Its name as printed.', { maxLength: 300 })),
-      address: maybe(text('Its address as printed, on one line: "Musterstraße 5, 12345 Musterstadt". The most important part: it says where the money was spent.', { maxLength: 500 })),
-      tel: maybe(text('Phone number on the receipt.', { maxLength: 100 })),
-      email: maybe(text('Mail address on the receipt.', { maxLength: 200 })),
-      taxNo: maybe(text('Tax number on the receipt.', { maxLength: 100 })),
+      to: maybe(text('Id of the organisation the money went to. Empty: none.', { maxLength: 100 })),
+      at: maybe(text('Which of its addresses, if it has several: the id of that field. Left out: the one it has.', { maxLength: 100 })),
+      shop: maybe(text('What it is called on the receipt, as printed.', { maxLength: 300 })),
       items: maybe(list(item, 'What was bought, line by line.', 500)),
     }),
     run: async (c, { id, ...i }) => {
       const m = await media(c, id, 'write'), before = m.props.booking
       for (const p of i.from ?? []) thing(c, p, 'read', [KIND.person])
       if (i.to) thing(c, i.to, 'read', [KIND.org])
+      const to = i.to ?? before?.to
+      if (i.at && !(to && propsOf(getThing(c.doc, resolveWho(c.doc, to)), 'adr').some(([id]) => id === i.at))) throw bad('"at" is no address of that organisation')
       for (const x of i.items ?? []) if (x.thing) thing(c, x.thing, 'read', [KIND.topic])
       const amount = i.amount ?? before?.amount ?? (i.items?.length ? sum(i.items.map((x) => x.amount)) : undefined)
       if (amount === undefined) throw bad('"amount" is missing')
-      return one(c, await c.library.change(m.id, bookingPatch(c.user, { ...before, ...i, amount, currency: i.currency ?? before?.currency ?? 'EUR' } as Booking)))
+      return one(c, await c.library.change(m.id, bookingPatch(c.user, { ...before, ...(i.to !== undefined && { at: undefined }), ...i, amount, currency: i.currency ?? before?.currency ?? 'EUR' } as Booking)))
     },
   }),
   action({
@@ -82,7 +82,7 @@ export const moneyActions = [
     input: object({ ...range, by: maybe(oneOf(['month', 'year'], 'Sums for each month (the usual) or year.')), who: maybe(id('Only what this person bought, or what was spent at this organisation.')), words: maybe(text('Only where these words stand in the name of the shop, its address or an item.', { maxLength: 200 })) }),
     run: async (c, i) => {
       const now = (id: string) => resolveWho(c.doc, id), words = fold(i.words ?? '').split(/\s+/).filter(Boolean), who = i.who && now(i.who)
-      const all = (await bookings(c)).filter((x) => within(x, i) && (!who || x.b.to === who || x.b.from?.includes(who)) && words.every((w) => fold([x.b.shop, x.b.address, x.b.to && named(c, x.b.to).name, ...(x.b.items ?? []).map((n) => n.text)].join(' ')).includes(w)))
+      const all = (await bookings(c)).filter((x) => within(x, i) && (!who || x.b.to === who || x.b.from?.includes(who)) && words.every((w) => fold([x.b.shop, x.b.to && named(c, x.b.to).name && addressWords(c.doc, x.b), x.b.to && named(c, x.b.to).name, ...(x.b.items ?? []).map((n) => n.text)].join(' ')).includes(w)))
       const shares = (list: Share[]) => list.slice(0, 100).map((s) => ({ ...named(c, s.id, s.name), amount: s.amount, bookings: s.n }))
       return {
         sums: currencies(all).map((currency) => {

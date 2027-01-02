@@ -12,9 +12,15 @@ The view “Money” shows what you spent where, and what things cost. Each tran
 
 Once the app has read the text of a receipt, it looks in it for the amount, date, shop, address, phone, email, tax number and the single items. This happens only on the device. A transaction is made when amount and date can be made out. With items it also gets the label “Purchase”.
 
-- **Where:** if an organisation in the address book is at the same address, it appears on the transaction
+- **Where:** the shop is an organisation in the address book. If it isn’t there yet, the app creates it
 - **What:** if an item is called like a [thing](help:facts), such as “bread rolls”, it belongs to it
-- If you choose one of them yourself, that also counts for other receipts of this shop and for items printed the same way
+- If you choose the thing yourself, that also counts for items printed the same way
+
+## Organisations from receipts
+
+Address, phone, email and tax number stand with the organisation, not with the transaction. If it is there already, the app only adds what is missing. A different address is added as a further branch. Its page shows what was spent there, with all receipts.
+
+What was added automatically has a violet sign and names the receipt as its source. “This Is Correct” or any change removes the sign. If it is the wrong organisation, choose another one in the transaction: the address moves along. If you delete one, the app does not create it again.
 
 ## By hand
 

@@ -280,11 +280,25 @@ export function setProp(doc: Y.Doc, user: string, t: YThing, propId: string, fie
         text.insert(0, v)
       } else if (v || field === 'value') q.set(field, v)
       else q.delete(field)
+      // somebody looked at it
+      if (q.has('auto')) q.delete('auto')
       stamp(q, user)
     }
     stamp(t, user)
   })
 }
+
+/** The app entered it by itself (seller.ts), and nobody changed it or said that it is right. */
+export const isAuto = (p: YProp) => p.get('auto') === '1'
+export const autoProps = (t: YThing | undefined) => propsOf(t).flatMap(([, p]) => (isAuto(p) ? [p] : []))
+/** Somebody says that these are right. */
+export const checked = (doc: Y.Doc, user: string, props: YProp[]) =>
+  doc.transact(() => {
+    for (const p of props) {
+      p.delete('auto')
+      stamp(p, user)
+    }
+  })
 
 /** For Y.Text props edited in place: call before applying a local edit. */
 export function beforeTextEdit(doc: Y.Doc, user: string, t: YThing, propId: string, prevText: string) {

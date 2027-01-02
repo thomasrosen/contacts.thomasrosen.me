@@ -12,9 +12,15 @@ La vue « Argent » montre ce que tu as dépensé et où, et ce que coûtent les
 
 Dès que l’app a lu le texte d’un ticket, elle y cherche le montant, la date, le magasin, l’adresse, le téléphone, l’e-mail, le numéro fiscal et chaque article. Cela se passe seulement sur l’appareil. Une opération est créée si le montant et la date sont reconnus. Avec des articles, elle reçoit aussi la catégorie « Purchase ».
 
-- **Où :** si une organisation du carnet d’adresses est à la même adresse, elle apparaît sur l’opération
+- **Où :** le magasin est une organisation du carnet d’adresses. S’il n’y est pas encore, l’app la crée
 - **Quoi :** si un article s’appelle comme une [chose](help:facts), par exemple « Petits pains », il en fait partie
-- Si tu choisis toi-même, cela vaut aussi pour les autres tickets de ce magasin et les articles imprimés de la même façon
+- Si tu choisis toi-même la chose, cela vaut aussi pour les articles imprimés de la même façon
+
+## Organisations tirées des tickets
+
+L’adresse, le téléphone, l’e-mail et le numéro fiscal sont sur l’organisation, pas sur l’opération. Si elle existe déjà, l’app n’ajoute que ce qui manque. Une autre adresse devient une succursale de plus. Sa page montre ses dépenses avec tous les tickets.
+
+Ce qui a été créé automatiquement porte un signe violet et cite le ticket comme source. « C’est correct » ou toute modification enlève le signe. Si ce n’est pas la bonne organisation, choisis-en une autre dans l’opération : l’adresse suit. Si tu en supprimes une, l’app ne la recrée pas.
 
 ## À la main
 

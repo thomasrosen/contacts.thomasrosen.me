@@ -1,16 +1,17 @@
 import { lazy, Suspense, useState } from 'react'
-import { Building, Mail, MapPin, Pencil, Phone, Plus, ReceiptLong, X } from '@/components/icons'
+import { Building, MapPin, Pencil, Plus, ReceiptLong, X } from '@/components/icons'
 import { useApp } from '@/context'
 import { money, tr } from '@/i18n'
-import { addressText, textParts } from '@/model/address'
 import { missing } from '@/model/booking'
-import { houseOf } from '@/model/places'
+import { houseOf, whereIs } from '@/model/places'
+import { addressOf, addressWords } from '@/model/seller'
 import type { Media } from '@/model/media'
 import { mayPatch } from '@/model/mediaStore'
+import { AutoMark } from '../AutoMark'
 import { Group } from '../Grouped'
 import { ListRow, RowLine, RowText } from '../ListRow'
 import { thingSub, thingTitle, ThingIcon } from '../photo/things'
-import { dropBooking } from './change'
+import { dropBooking, keepBooking } from './change'
 import { useBookings } from './useBookings'
 import { countOf, whenPaid } from './words'
 
@@ -37,7 +38,7 @@ export function BookingGroup({ m }: { m: Media }) {
         {editor}
       </Group>
     ) : null
-  const parts = b.address ? textParts(b.address) : undefined, left = missing(b), items = b.items ?? [], shown = all || items.length <= SHOWN + 1 ? items : items.slice(0, SHOWN)
+  const at = addressOf(doc, b), parts = at && whereIs(doc, at).parts, where = addressWords(doc, b), left = missing(b), items = b.items ?? [], shown = all || items.length <= SHOWN + 1 ? items : items.slice(0, SHOWN)
   const icon = 'flex size-8 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-4.5'
   return (
     <Group title={tr('money.booking')} help="money">
@@ -47,6 +48,7 @@ export function BookingGroup({ m }: { m: Media }) {
           <span className="block text-xl font-semibold tabular-nums">{money(b.amount, b.currency)}</span>
           {b.date && <RowLine>{whenPaid(b.date, true)}</RowLine>}
         </span>
+        {b.auto && <AutoMark word={tr('autoMark.booking')} about={tr('autoMark.booking-about')} onRight={may ? () => void keepBooking(m, user, m.props.booking!) : undefined} />}
       </div>
       {b.to ? (
         <ListRow onClick={() => clickThing(b.to!, false)}>
@@ -61,23 +63,11 @@ export function BookingGroup({ m }: { m: Media }) {
           </div>
         )
       )}
-      {b.address && (
-        <ListRow disabled={!parts || !houseOf(parts)} onClick={() => parts && select({ kind: 'adr', facet: 'streetAddress', parts })}>
+      {where && parts && (
+        <ListRow disabled={!houseOf(parts)} onClick={() => select({ kind: 'adr', facet: 'streetAddress', parts })}>
           <span className={icon}><MapPin /></span>
-          <RowText title={parts ? addressText('', parts) : b.address} wrap />
+          <RowText title={where} wrap />
         </ListRow>
-      )}
-      {b.tel && (
-        <a className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50" href={`tel:${b.tel.replace(/[^\d+]/g, '')}`}>
-          <span className={icon}><Phone /></span>
-          <RowText title={b.tel} />
-        </a>
-      )}
-      {b.email && (
-        <a className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50" href={`mailto:${b.email}`}>
-          <span className={icon}><Mail /></span>
-          <RowText title={b.email} />
-        </a>
       )}
       {b.from?.map((id) => (
         <ListRow key={id} onClick={() => clickThing(id, false)}>
@@ -105,7 +95,6 @@ export function BookingGroup({ m }: { m: Media }) {
         </ListRow>
       )}
       {left !== 0 && <p className="px-3 py-2 text-xs text-amber-700 dark:text-amber-400">{tr('money.missing', { amount: money(left, b.currency) })}</p>}
-      {b.taxNo && <p className="px-3 py-2 text-xs text-muted-foreground">{tr('money.tax-no')}: {b.taxNo}</p>}
       {may && (
         <ListRow onClick={() => setEditing(true)}>
           <Pencil className="size-4" />

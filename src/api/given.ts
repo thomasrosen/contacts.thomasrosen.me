@@ -88,9 +88,9 @@ const about = {
   geo: maybe(text('adr: where exactly it is, as "latitude,longitude" like "52.51628,13.37771", if somebody knows it. Never guess one. Empty takes it back.', { maxLength: 60 })),
   level: maybe(oneOf(LEVEL_KEYS, 'lang: how well.')),
 }
-export const FIELD_KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'prefix', 'suffix', 'name', 'orgKind', 'legalForm', 'nonprofit', 'category', 'social', 'tel', 'email', 'url', 'adr', 'date', 'lang', 'note'] as const
+export const FIELD_KEYS = ['givenName', 'familyName', 'additionalName', 'nickname', 'prefix', 'suffix', 'name', 'orgKind', 'legalForm', 'nonprofit', 'taxNo', 'category', 'social', 'tel', 'email', 'url', 'adr', 'date', 'lang', 'note'] as const
 export const newField = object({
-  key: oneOf(FIELD_KEYS, 'Which field. date with a label for birthday ("Geburtstag"), day of death ("Todestag") and all others. Organisations: name, orgKind ("department" if it is part of another one), legalForm, nonprofit ("1"), category (a label of a person or organisation: its id from get_options as value).'),
+  key: oneOf(FIELD_KEYS, 'Which field. date with a label for birthday ("Geburtstag"), day of death ("Todestag") and all others. Organisations: name, orgKind ("department" if it is part of another one), legalForm, nonprofit ("1"), taxNo (tax or VAT number), category (a label of a person or organisation: its id from get_options as value).'),
   ...about,
   sources,
 })

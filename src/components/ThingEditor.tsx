@@ -87,6 +87,8 @@ import { FieldIcon } from './fieldIcons'
 import { ConnectionAddDialog } from './ConnectionAdd'
 import { byPerson, PersonRow } from './AddressPeople'
 import { OrgCategoriesRow } from './OrgCategories'
+import { AutoOrg } from './AutoMark'
+import { SpendingGroup } from './money/Spending'
 import { OrgDetails } from './OrgDetails'
 import { DissolvedRoles, OrgLinksGroup, ParentMemberships } from './OrgStructure'
 import { OwnDates } from './OwnDates'
@@ -416,6 +418,7 @@ export function ThingEditor({ id }: { id: string }) {
           <NameSources thing={t} fields={(isOrg ? ['name'] : layout.nameAlways).flatMap((key) => propsOf(t, key).map(([, p]): [string, YProp] => [fields[key].label, p]))} />
           <ThingAreas thing={t} className="ml-2" />
         </h2>
+        {isOrg && <AutoOrg thing={t} />}
         {isOrg ? (
           <TypePicker thing={t} className="line-clamp-2 text-sm text-muted-foreground">{sub}</TypePicker>
         ) : (typed || sub) && (
@@ -553,6 +556,7 @@ export function ThingEditor({ id }: { id: string }) {
       {/* to read, their organisations are part of their life story */}
       {!isOrg && editing && <ExperienceGroup id={id} onAdd={() => setOrgOpen(true)} />}
       {isOrg ? <OrgPeopleGroup id={id} /> : <PersonConnections id={id} />}
+      {isOrg && !editing && <SpendingGroup id={id} />}
       {!isOrg && <RelevantPeople key={`relevant-${id}`} id={id} />}
       {!isOrg && <PersonTasks id={id} />}
       <EventsGroup id={id} role={isOrg ? 'host' : 'guest'} />

@@ -10,11 +10,12 @@ import type { MakerGuess } from '../model/makers'
 import { areaIds } from '../model/areas/rights'
 import { missing, unitPrice, type Booking } from '../model/booking'
 import { settled } from '../model/bookingWho'
+import { addressWords } from '../model/seller'
 import { areasOfFile, askedMakers, docKind, isNote, mediaKind, sortTime, takenAt, type Media } from '../model/media'
 import { noisesOf, voicesOf } from '../model/voices'
 import { readMark } from '../model/mark'
 import { labelsOn } from '../model/mediaLabels'
-import { categoryOf, currentPhoto, dateVal, detailOf, dirRelative, displayName, getThing, historyOf, isDeleted, isShell, kindOf, linkEnded, linksOf, personSubInfo, propsOf, propValue, resolveWho, sortByPeriod, val, whoName, type Link } from '../model/ops'
+import { categoryOf, currentPhoto, dateVal, detailOf, dirRelative, displayName, getThing, historyOf, isAuto, isDeleted, isShell, kindOf, linkEnded, linksOf, personSubInfo, propsOf, propValue, resolveWho, sortByPeriod, val, whoName, type Link } from '../model/ops'
 import { eventType, isYearly } from '../model/ownHolidays'
 import { partTitle, type Part } from '../model/placeLevels'
 import { addressesIn, insideOf, keptPlace, liesInOf, partOfThing, spotLiesIn } from '../model/placeParts'
@@ -76,6 +77,7 @@ export function field(c: Context, id: string, p: YProp, history = false) {
     approx: str(p, 'approx'),
     day: str(p, 'day'),
     comment: str(p, 'comment'),
+    auto: isAuto(p) || undefined,
     sources: sources(c, p),
     changed: iso(p.get('updatedAt')),
     changedBy: whoName(c.doc, p.get('updatedBy')),
@@ -184,11 +186,12 @@ function heard(c: Context, m: Media) {
 }
 /** What was spent, by the receipt; what is not said in so many words is worked out from the address book (bookingWho.ts). */
 export function booking(c: Context, b: Booking) {
-  const { from, to, items, auto, ...rest } = b, left = missing(b)
+  const { from, to, at: _, items, auto, ...rest } = b, left = missing(b), seen = to && ref(c, to).name
   return filled({
     ...rest,
     from: from && refs(c, from),
-    to: to && ref(c, to).name ? ref(c, to) : undefined,
+    to: seen ? ref(c, to) : undefined,
+    address: (seen && addressWords(c.doc, b)) || undefined,
     items: items?.map((i) => filled({ ...i, thing: i.thing && ref(c, i.thing).name ? ref(c, i.thing) : undefined, each: i.quantity ? Math.round(unitPrice(i).price * 1000) / 1000 : undefined })),
     notInItems: left || undefined,
     auto,

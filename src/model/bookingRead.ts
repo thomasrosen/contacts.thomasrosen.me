@@ -1,14 +1,16 @@
-import { missing, tidy, type Booking } from './booking'
+import type * as Y from 'yjs'
+import { bookingsIn, missing, tidy } from './booking'
 import { isPdf, isPicture, isSvg, type Media, type TextPart } from './media'
 import { strong } from './mediaMend'
 import { isReceipt, labelId, MODELS } from './mediaLabels'
 import { wholePicture } from './mediaPictures'
-import { mediaOf, patchMedia } from './mediaStore'
+import { library, mediaOf, patchMedia } from './mediaStore'
 import { hasText, textNow } from './mediaText'
 import { readPicture } from './ocr'
 import { paperOpen, paperSrc } from './paper'
 import { linesOn, lookOpen, textOpen } from './photoLook'
 import { readReceipt, type Printed } from './receipt'
+import { placeSeller } from './seller'
 import { fold } from './text'
 
 /*
@@ -56,21 +58,23 @@ async function readParts(picture: ImageBitmap): Promise<Printed[]> {
 }
 
 type Read = ReturnType<typeof readReceipt>
+/** What the first says, and where it says nothing the other. */
+const both = <T extends object>(a: T, b: T): T => ({ ...b, ...Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined)) })
 /** Every price was read, and together they are the total. */
 const complete = (r: Read) => !!r?.booking.items?.length && !r.guessed && Math.abs(missing(r.booking)) < 0.011
 /** What of two readings says more; `a` where both say as much. */
 function better(a: Read, b: Read): Read {
   if (!a || !b) return a ?? b
   const [first, other] = complete(a) || (!complete(b) && (a.booking.items?.length ?? 0) >= (b.booking.items?.length ?? 0)) ? [a, b] : [b, a]
-  return { guessed: first.guessed, booking: { ...other.booking, items: undefined, ...first.booking } }
+  return { guessed: first.guessed, booking: { ...other.booking, items: undefined, ...first.booking }, seller: both(first.seller, other.seller) }
 }
 
 /** Nothing more to look for. */
 const enough = (r: Read) => complete(r) && !!r!.booking.date
 
 /** What a photo or PDF says was spent. Where the document on a photo is known only that is read, never the photo: there the lines are straight, so each price stands next to its name. */
-export async function readBooking(m: Media): Promise<Booking | undefined> {
-  if (!isPicture(m)) return readReceipt((textNow(m.id)?.parts ?? []).map(({ text }) => ({ text })))?.booking
+export async function readBooking(m: Media): Promise<Read> {
+  if (!isPicture(m)) return readReceipt((textNow(m.id)?.parts ?? []).map(({ text }) => ({ text })))
   if (m.props.paper) {
     const src = await paperSrc(m)
     if (!src) throw new Error('the document can not be drawn now')
@@ -78,29 +82,29 @@ export async function readBooking(m: Media): Promise<Booking | undefined> {
     try {
       const close = readReceipt(await readParts(sheet), ratio)
       // small print below the total is sometimes only made out when all of it is looked at
-      return (enough(close) ? close : better(close, readReceipt(await readPicture(sheet), ratio)))?.booking
+      return enough(close) ? close : better(close, readReceipt(await readPicture(sheet), ratio))
     } finally {
       sheet.close()
     }
   }
   const first = readReceipt(linesOn(m), m.w && m.h ? m.w / m.h : 1)
-  if (enough(first)) return first!.booking
+  if (enough(first)) return first
   const picture = await wholePicture(m, strong() ? 4000 : 3000)
-  if (!picture) return first?.booking
+  if (!picture) return first
   try {
-    return better(readReceipt(await readParts(picture), picture.width / picture.height), first)?.booking
+    return better(readReceipt(await readParts(picture), picture.width / picture.height), first)
   } finally {
     picture.close()
   }
 }
 
-/** Reads it and keeps the booking. Without a date it is no receipt but a menu or a price list. False: that can't be done now. */
-export async function placeBooking(m: Media, by: string): Promise<boolean> {
+/** Reads it and keeps the booking, with the organisation it is from, which is made if it is new. Without a date it is no receipt but a menu or a price list. False: that can't be done now. */
+export async function placeBooking(doc: Y.Doc, m: Media, by: string): Promise<boolean> {
   try {
     const found = await readBooking(m), now = mediaOf(m.id) ?? m
     // somebody was faster
     if (now.props.bookingOff || (now.props.booking && !now.props.booking.auto)) return true
-    const booking = found?.date ? tidy({ ...found, auto: true }) : undefined
+    const booking = found?.booking.date ? tidy({ ...found.booking, ...placeSeller(doc, by, found.seller, now, bookingsIn(library().live)), auto: true }) : undefined
     const { auto = [] } = now.props, purchase = labelId('purchase')
     patchMedia(m.id, {
       by,
