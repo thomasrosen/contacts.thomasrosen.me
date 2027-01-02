@@ -152,8 +152,8 @@ export default function BookingEditor({ m, onClose, onDone }: { m?: Media; onClo
                     <NumberField className="w-22 flex-none" digits={2} aria-label={tr('money.amount')} placeholder={tr('money.amount')} value={i.amount} onChange={(amount) => change(i.key, { amount })} />
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <NumberField className="w-16 flex-none" aria-label={tr('money.quantity')} placeholder={tr('money.quantity')} value={i.quantity} onChange={(quantity) => change(i.key, { quantity })} />
-                    <input className={cn(inputClass, 'w-16 flex-none')} aria-label={tr('money.unit')} placeholder={tr('money.unit')} value={i.unit ?? ''} onChange={(e) => change(i.key, { unit: e.target.value })} />
+                    <NumberField className="w-20 flex-none" aria-label={tr('money.quantity')} placeholder={tr('money.quantity')} value={i.quantity} onChange={(quantity) => change(i.key, { quantity })} />
+                    <input className={cn(inputClass, 'w-20 flex-none')} aria-label={tr('money.unit')} placeholder={tr('money.unit')} value={i.unit ?? ''} onChange={(e) => change(i.key, { unit: e.target.value })} />
                     {i.thing ? (
                       <Picked id={i.thing} onRemove={() => change(i.key, { thing: '' })} />
                     ) : (
