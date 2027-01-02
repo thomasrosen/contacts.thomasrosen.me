@@ -152,7 +152,7 @@ export default function SheetEditor({ m, onClose }: { m: Media; onClose: () => v
   }, [m.id])
   const shown = pdf ? { page, count: pages?.length ?? 1, onPage: setPage } : undefined
   return (
-    <SheetDialog onOpenChange={(o) => !o && onClose()} label={tr('sheetEditor.title')} foot className="sm:max-w-[min(80rem,94vw)]">
+    <SheetDialog onOpenChange={(o) => !o && onClose()} label={tr('sheetEditor.title')} foot className="sm:max-w-[min(80rem,calc(100vw-22rem))]">
       {pdf && !pages ? (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex h-16 shrink-0 items-center px-3">
@@ -389,7 +389,7 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
           {!shaping && pin?.guess === 'pic' && <GlassGroup className={pill}>{tr('sheetEditor.marker-drag', { x: step + 1 })}</GlassGroup>}
           {shaping && cutting && (
             <GlassGroup className={cn(pill, 'gap-2')}>
-              <Loader className="size-4 animate-spin" /> {tr('sheetEditor.edge-searching')}
+              <Loader className="size-4 animate-spin" /> {tr('common.edge-searching')}
             </GlassGroup>
           )}
           {shaping && pdf && pdf.count > 1 && (
@@ -410,7 +410,7 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
               </GlassButton>
             )}
             {shaping && area !== WHOLE && (
-              <GlassButton className={tool} title={tr('sheetEditor.whole-picture')} aria-label={tr('sheetEditor.whole-picture')} onClick={() => (setCorner(-1), shape(WHOLE))}>
+              <GlassButton className={tool} title={tr('common.whole-picture')} aria-label={tr('common.whole-picture')} onClick={() => (setCorner(-1), shape(WHOLE))}>
                 <Maximize />
               </GlassButton>
             )}

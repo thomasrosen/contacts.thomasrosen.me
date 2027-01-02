@@ -83,7 +83,7 @@ function Transcript({ t, m, now, onPlay }: { t: Media; m: Media; now?: number; o
       <div className="flex items-center border-b pr-2">
         <ListRow className="min-w-0 flex-1 py-3" onClick={() => openDocument(t)}>
           <DocThumb m={t} className="size-9 shrink-0 rounded-md" />
-          <RowText title={docTitle(t)} sub={tr('documentPage.document')} />
+          <RowText title={docTitle(t)} sub={tr('common.document')} />
         </ListRow>
         <HelpButton id="transcripts" />
       </div>

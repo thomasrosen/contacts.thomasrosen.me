@@ -22,7 +22,7 @@ import { textsOf } from './words'
 
 /** Who found a label, in one word: a name of a model, or this for plain arithmetic. */
 export const ALGORITHM = 'algorithm'
-export const MODELS = { look: 'ViTamin-S', heads: 'BlazeFace', text: 'PP-OCRv6' } as const
+export const MODELS = { look: 'ViTamin-S', heads: 'BlazeFace', text: 'PP-OCRv6', paper: 'DocAligner' } as const
 /** What this app finds itself is replaced when it looks again; what others said stays. */
 const OWN: string[] = [ALGORITHM, ...Object.values(MODELS)]
 

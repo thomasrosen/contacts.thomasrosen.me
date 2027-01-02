@@ -1,6 +1,6 @@
 import { GlassButton } from '@/components/glass/GlassButton'
 import { locale, tr } from '@/i18n'
-import { Check, CloudUpload, Loader, Map as MapIcon, Scan, ScanFace, ScanText, type IconType } from '@/components/icons'
+import { Check, CloudUpload, FileText, Loader, Map as MapIcon, Scan, ScanFace, ScanText, type IconType } from '@/components/icons'
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/context'
@@ -13,7 +13,7 @@ import { useMediaTexts } from '@/model/mediaText'
 
 /*
  * What happens to new photos by itself: they are uploaded, then the app looks for people on them,
- * compares their faces, finds out what else is on them and where maps belong. A small button shows that something is left to do, a tap what it is;
+ * compares their faces, finds out what else is on them, cuts out documents and finds where maps belong. A small button shows that something is left to do, a tap what it is;
  * it goes away when everything is done.
  */
 
@@ -21,6 +21,7 @@ const STEPS: Record<StepKey, { label: string; icon: IconType }> = {
   faces: { label: tr('photoSteps.find-persons'), icon: Scan },
   compare: { label: tr('photoSteps.compare-faces'), icon: ScanFace },
   see: { label: tr('photoSteps.read-content'), icon: ScanText },
+  paper: { label: tr('photoSteps.cut-document'), icon: FileText },
   map: { label: tr('photoSteps.place-map'), icon: MapIcon },
 }
 
@@ -73,7 +74,7 @@ export function StepsButton({ className }: { className?: string }) {
   const busy = useFaceScan((s) => !!s.now)
   const photos = mainView === 'photos'
   const open = useMemo(() => {
-    const n: Record<StepKey, number> = { faces: 0, compare: 0, see: 0, map: 0 }
+    const n: Record<StepKey, number> = { faces: 0, compare: 0, see: 0, paper: 0, map: 0 }
     if (photos || sending) for (const m of library().live) for (const s of stepsLeft(m)) if (s.here) n[s.key]++
     return n
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -133,8 +134,8 @@ export function PhotoStepsButton({ m }: { m: Media }) {
           {hasPicture(m) &&
             (Object.keys(STEPS) as StepKey[]).map((k) => {
               const step = steps.find((s) => s.key === k)
-              // compared only once people are found; not every device does it. And few pictures are maps
-              if (!step && (k === 'compare' || k === 'map')) return null
+              // compared only once people are found; not every device does it. And few pictures are documents or maps
+              if (!step && (k === 'compare' || k === 'paper' || k === 'map')) return null
               return (
                 <Row key={k} icon={STEPS[k].icon} label={STEPS[k].label}>
                   {!step ? <Done /> : now === (k === 'compare' ? 'faces' : k) ? <Loader className="size-4.5 animate-spin" aria-label={tr('photoSteps.running')} /> : step.here ? tr('photoSteps.to-come') : tr('photoSteps.on-computer')}

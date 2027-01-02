@@ -2,7 +2,7 @@
 about: Library, albums, stacks, videos and what the app recognises on photos.
 words: photo, picture, image, video, gallery, album, stack, similar, turn, colour, text in pictures, screenshot, original
 tools: list_media, get_media, change_media, remove_from_media, get_similar, remove_original
-see: makers, stacks, faces, documents, labels, mentions
+see: makers, stacks, faces, paper, documents, labels, mentions
 ---
 # Photos and Videos
 
@@ -26,6 +26,7 @@ The same file is only there once, even if you add it twice.
 - simple words such as “dog” or “beach”
 - text in pictures and videos. It can be searched and selected. The app can’t read Cyrillic
 - whom and what this text mentions: names, numbers and dates in it are [linked](help:mentions)
+- letters, bills and receipts: it shows only the sheet, [straight and clean](help:paper)
 - another time in the picture than the one noted. You can use it instead
 
 All of this happens on the device.

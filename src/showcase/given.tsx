@@ -302,6 +302,8 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'photo/MediaView#MediaCrop': () => ({ m: mediaOf('photo-1'), size: 140, className: 'size-36', shape: { t: 'circle', x: 45, y: 46, r: 22 } }),
   'photo/MakerQuestions#MakerAnswer': () => ({ onAnswer: () => {} }),
   'photo/MakerQuestions#MakersButton': null,
+  'photo/PaperEditor#PaperEditor': () => ({ m: mediaOf('photo-7') }),
+  'photo/PaperRows#PaperRows': () => ({ m: mediaOf('photo-7') }),
   'photo/PhotoPanel#PhotoPanel': () => ({ id: 'photo-1' }),
   'photo/PhotoRows#PhotoRows': () => { const photos = Array.from({ length: 12 }, (_, i) => mediaOf(`photo-${i + 1}`)!); return { photos, all: photos } },
   'photo/SheetEditor#SheetEditor': () => ({ m: mediaOf('photo-7') }),

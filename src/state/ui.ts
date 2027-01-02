@@ -174,6 +174,8 @@ type Persisted = {
   openPhoto: string
   /** what is known about it stands next to it */
   photoInfo: boolean
+  /** of a photo of a letter or receipt only the sheet of paper is shown */
+  paperView: boolean
   /** the same on every page and in the list of all */
   factOrder: FactSort
   /** facts: those that are connected, or where somebody has to say with whom */
@@ -343,6 +345,7 @@ const defaults: Persisted = {
   factScroll: 0,
   openPhoto: '',
   photoInfo: true,
+  paperView: true,
   factOrder: { by: 'relevant', desc: true },
   factShow: 'all',
   recent: [],
@@ -615,7 +618,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, mini, side, past, future, narrowed, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, grids, pilesFlat, photoPage, albumSort, connectionSort, relevantSort, photoScroll, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, fileScroll, recipeScroll, noteScroll, factScroll, openPhoto, photoInfo, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, mini, side, past, future, narrowed, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, grids, pilesFlat, photoPage, albumSort, connectionSort, relevantSort, photoScroll, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, fileScroll, recipeScroll, noteScroll, factScroll, openPhoto, photoInfo, paperView, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -667,6 +670,7 @@ export const useUi = create<UiState>()(
         factScroll,
         openPhoto,
         photoInfo,
+        paperView,
         recent,
       }),
       // switches that came later are on, also for whoever saved the others before

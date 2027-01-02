@@ -2,7 +2,7 @@
 about: Biblioteca, álbumes, pilas, vídeos y qué reconoce la app en las fotos.
 words: foto, imagen, vídeo, galería, álbum, pila, parecido, girar, color, texto en imágenes, captura de pantalla, original
 tools: list_media, get_media, change_media, remove_from_media, get_similar, remove_original
-see: makers, stacks, faces, documents, labels, mentions
+see: makers, stacks, faces, paper, documents, labels, mentions
 ---
 # Fotos y vídeos
 
@@ -26,6 +26,7 @@ El mismo archivo solo está una vez, aunque lo añadas dos veces.
 - palabras sencillas en inglés o alemán, como “dog” o “beach”
 - texto en imágenes y vídeos. Se puede buscar y seleccionar. La app no lee cirílico
 - a quién y qué menciona ese texto: los nombres, números y fechas se [vinculan](help:mentions)
+- cartas, facturas y recibos: muestra solo la hoja, [recta y limpia](help:paper)
 - otra hora en la imagen que la anotada. Puedes tomar esa
 
 Todo esto ocurre en el dispositivo.

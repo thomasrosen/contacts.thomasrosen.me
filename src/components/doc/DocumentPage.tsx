@@ -98,7 +98,7 @@ export function DocumentPage({ m }: { m: Media }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
   return (
-    <div role="group" aria-label={tr('documentPage.document')} data-document data-shows={m.id} className={cn('absolute inset-0 animate-in overflow-hidden bg-(--ground) text-foreground duration-200 fade-in-0', isNote(m) ? 'post-it-page' : read ? (paged ? '[--ground:var(--guide-sheet)]' : '[--ground:var(--guide-page)]') : kind === 'text' || kind === 'file' ? '[--ground:var(--background)]' : '[--ground:light-dark(var(--muted),var(--background))]', compact ? OVER_SHEET : 'z-16')}>
+    <div role="group" aria-label={tr('common.document')} data-document data-shows={m.id} className={cn('absolute inset-0 animate-in overflow-hidden bg-(--ground) text-foreground duration-200 fade-in-0', isNote(m) ? 'post-it-page' : read ? (paged ? '[--ground:var(--guide-sheet)]' : '[--ground:var(--guide-page)]') : kind === 'text' || kind === 'file' ? '[--ground:var(--background)]' : '[--ground:light-dark(var(--muted),var(--background))]', compact ? OVER_SHEET : 'z-16')}>
       {compact && <FrameCorners />}
       {isMap && asMap ? (
         <Suspense fallback={<Loading />}>

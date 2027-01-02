@@ -63,6 +63,7 @@ import { MakerAnswer, whyMaker } from './MakerQuestions'
 import { LabelsGroup } from './LabelsGroup'
 import { OriginalsGroup } from './Originals'
 import { SimilarGroup, StackGroup } from './StackGroup'
+import { PaperRows } from './PaperRows'
 import { SheetRows, useShowSheet } from './SheetGroup'
 import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
 
@@ -84,6 +85,7 @@ export function PhotoPanel({ id }: { id: string }) {
         <Dates m={m} />
         <Camera m={m} />
       </Group>
+      <PaperRows key={`paper-${id}`} m={m} />
       <OriginalsGroup m={m} />
       <LabelsGroup m={m} />
       <OnIt m={m} />

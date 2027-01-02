@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.54.0
+  summary:
+    de-DE: "Briefe, Rechnungen und Quittungen auf Fotos zeigt die App jetzt als sauberes Blatt: gerade, weiß und ohne Knicke und Schatten."
+    en-GB: "Letters, bills and receipts in photos now show as a clean sheet: straight, white and without creases and shadows."
+    cs-CZ: "Dopisy, faktury a účtenky na fotkách teď aplikace ukazuje jako čistý list: rovně, bíle a bez přehybů a stínů."
+    es-ES: "Las cartas, facturas y recibos en fotos se muestran ahora como una hoja limpia: recta, blanca y sin pliegues ni sombras."
+    fr-FR: "Les lettres, factures et tickets sur les photos s’affichent maintenant comme une feuille propre : droite, blanche, sans plis ni ombres."
+    it-IT: "Lettere, fatture e scontrini nelle foto appaiono ora come un foglio pulito: dritto, bianco, senza pieghe né ombre."
+  changes:
+    - area: photos
+      text:
+        de-DE: "Die App findet das Blatt von selbst. „Foto | Dokument“ oben im Foto schaltet um."
+        en-GB: "The app finds the sheet by itself. “Photo | Document” at the top of the photo switches."
+        cs-CZ: "Aplikace list najde sama. Nahoře ve fotce přepíná „Fotka | Dokument“."
+        es-ES: "La app encuentra la hoja sola. “Foto | Documento”, arriba en la foto, cambia la vista."
+        fr-FR: "L’app trouve la feuille toute seule. « Photo | Document » en haut de la photo change la vue."
+        it-IT: "L’app trova il foglio da sola. “Foto | Documento” in alto nella foto cambia la vista."
+    - area: photos
+      text:
+        de-DE: "Farbige Schrift, Stempel und Bilder behalten ihre Farbe, DIN A4 wird genau DIN A4."
+        en-GB: "Coloured writing, stamps and pictures keep their colour, and DIN A4 becomes exactly DIN A4."
+        cs-CZ: "Barevné písmo, razítka a obrázky si nechají barvu a DIN A4 je přesně DIN A4."
+        es-ES: "La letra de color, los sellos y las imágenes conservan su color, y un DIN A4 es exactamente DIN A4."
+        fr-FR: "L’écriture en couleur, les tampons et les images gardent leur couleur, et le DIN A4 est exactement du DIN A4."
+        it-IT: "Scritte colorate, timbri e immagini mantengono il colore, e il DIN A4 è esattamente DIN A4."
+    - area: photos
+      text:
+        de-DE: "Der Rand lässt sich von Hand ändern, mit Lupe und Vorschau."
+        en-GB: "The edge can be changed by hand, with a magnifier and a preview."
+        cs-CZ: "Okraj lze upravit ručně, s lupou a náhledem."
+        es-ES: "El borde se puede cambiar a mano, con lupa y vista previa."
+        fr-FR: "Le bord peut être modifié à la main, avec une loupe et un aperçu."
+        it-IT: "Il bordo si può modificare a mano, con lente e anteprima."
+
 - version: 2.53.0
   summary:
     de-DE: "Die App für den Mac ersetzt sich jetzt selbst durch eine neuere, mit dem Fenster, das du aus anderen Apps kennst."

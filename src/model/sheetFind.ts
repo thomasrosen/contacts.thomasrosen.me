@@ -1,7 +1,7 @@
 import { locale } from '../i18n'
 import { workOnce } from './askWorker'
 import { mediaOf, patchMedia } from './mediaStore'
-import { fullSrc, mediaBlob } from './mediaPictures'
+import { mediaBlob, wholePicture } from './mediaPictures'
 import { isPicture, turnOf, type Media, type Sheet } from './media'
 import { hasText, textNow } from './mediaText'
 import { drawable } from './mediaFile'
@@ -155,20 +155,11 @@ const spot = (geo?: string): LngLat | undefined => {
 
 /** Finer than this no name is written, and a phone has only so much memory. */
 const LONGEST = 4000
-async function wholePicture(m: Media): Promise<ImageBitmap | null> {
-  const src = await fullSrc(m), blob = src ? await (await fetch(src)).blob() : await mediaBlob(m, 1600)
-  const whole = blob && (await drawable(blob, m.name))
-  if (!whole || Math.max(whole.width, whole.height) <= LONGEST) return whole
-  const k = LONGEST / Math.max(whole.width, whole.height)
-  const small = await createImageBitmap(whole, { resizeWidth: Math.round(whole.width * k), resizeHeight: Math.round(whole.height * k), resizeQuality: 'high' })
-  whole.close()
-  return small
-}
 
 /** Puts a picture on the map if it is one. `asked`: somebody says that it is. False when it can't be told now; `found` says how it went. */
 export async function placeSheet(m: Media, by: string, asked = false): Promise<{ done: boolean; found: boolean }> {
   try {
-    const picture = await wholePicture(m), lines = textNow(m.id)?.parts.flatMap((p) => (p.at ? [{ text: p.text, at: p.at }] : []))
+    const picture = await wholePicture(m, LONGEST), lines = textNow(m.id)?.parts.flatMap((p) => (p.at ? [{ text: p.text, at: p.at }] : []))
     if (!picture) return { done: false, found: false }
     const found = await findSheet(picture, { lines, geo: spot(m.props.geo), closely: asked || !!m.props.sheet || looksLikeMap(m) || (lines?.length ?? 0) >= MANY })
     picture.close()

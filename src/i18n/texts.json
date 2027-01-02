@@ -1904,6 +1904,14 @@
       "fr-FR": "Supprimer l’original en double",
       "it-IT": "Elimina originale doppio"
     },
+    "api.remove-paper": {
+      "de-DE": "Zuschnitt entfernen",
+      "en-GB": "Remove crop",
+      "cs-CZ": "Odebrat oříznutí",
+      "es-ES": "Quitar recorte",
+      "fr-FR": "Retirer le recadrage",
+      "it-IT": "Rimuovi ritaglio"
+    },
     "api.remove-source": {
       "de-DE": "Quelle entfernen",
       "en-GB": "Remove source",
@@ -1975,6 +1983,14 @@
       "es-ES": "Colocar mapa",
       "fr-FR": "Poser la carte",
       "it-IT": "Posiziona mappa"
+    },
+    "api.set-paper": {
+      "de-DE": "Dokument zuschneiden",
+      "en-GB": "Crop document",
+      "cs-CZ": "Oříznout dokument",
+      "es-ES": "Recortar documento",
+      "fr-FR": "Recadrer le document",
+      "it-IT": "Ritaglia documento"
     },
     "api.set-portrait": {
       "de-DE": "Profilbild setzen",
@@ -5818,6 +5834,14 @@
       "fr-FR": "Ne pas charger",
       "it-IT": "Non caricare"
     },
+    "common.document": {
+      "de-DE": "Dokument",
+      "en-GB": "Document",
+      "cs-CZ": "Dokument",
+      "es-ES": "Documento",
+      "fr-FR": "Document",
+      "it-IT": "Documento"
+    },
     "common.documents": {
       "de-DE": "Dokumente",
       "en-GB": "Documents",
@@ -5841,6 +5865,14 @@
       "es-ES": "Soltar aquí",
       "fr-FR": "Déposer ici",
       "it-IT": "Rilascia qui"
+    },
+    "common.edge-searching": {
+      "de-DE": "Rand wird gesucht …",
+      "en-GB": "Looking for the edge…",
+      "cs-CZ": "Hledá se okraj …",
+      "es-ES": "Buscando el borde…",
+      "fr-FR": "Recherche du bord…",
+      "it-IT": "Ricerca del bordo…"
     },
     "common.edit": {
       "de-DE": "Bearbeiten",
@@ -7452,6 +7484,14 @@
       "fr-FR": "La corbeille est vide",
       "it-IT": "Il cestino è vuoto"
     },
+    "common.turn-left": {
+      "de-DE": "Nach links drehen",
+      "en-GB": "Rotate Left",
+      "cs-CZ": "Otočit doleva",
+      "es-ES": "Girar a la izquierda",
+      "fr-FR": "Pivoter à gauche",
+      "it-IT": "Ruota a sinistra"
+    },
     "common.type": {
       "de-DE": "Art",
       "en-GB": "Type",
@@ -7595,6 +7635,14 @@
       "es-ES": "para toda la agenda",
       "fr-FR": "pour tout le carnet d’adresses",
       "it-IT": "per tutta la rubrica"
+    },
+    "common.whole-picture": {
+      "de-DE": "Ganzes Bild",
+      "en-GB": "Whole Picture",
+      "cs-CZ": "Celý obrázek",
+      "es-ES": "Imagen entera",
+      "fr-FR": "Image entière",
+      "it-IT": "Immagine intera"
     },
     "common.year-placeholder": {
       "de-DE": "JJJJ",
@@ -10870,14 +10918,6 @@
       "es-ES": "Ver como mapa",
       "fr-FR": "Voir comme carte",
       "it-IT": "Vedi come mappa"
-    },
-    "documentPage.document": {
-      "de-DE": "Dokument",
-      "en-GB": "Document",
-      "cs-CZ": "Dokument",
-      "es-ES": "Documento",
-      "fr-FR": "Document",
-      "it-IT": "Documento"
     },
     "documentPage.in-side-pane": {
       "de-DE": "In der Seitenleiste öffnen",
@@ -18062,6 +18102,70 @@
       "fr-FR": "Libellés",
       "it-IT": "Etichette"
     },
+    "paper.adjust": {
+      "de-DE": "Zuschnitt anpassen",
+      "en-GB": "Adjust Crop",
+      "cs-CZ": "Upravit oříznutí",
+      "es-ES": "Ajustar recorte",
+      "fr-FR": "Ajuster le recadrage",
+      "it-IT": "Regola ritaglio"
+    },
+    "paper.automatic": {
+      "de-DE": "Rand genau finden",
+      "en-GB": "Find the Exact Edge",
+      "cs-CZ": "Najít přesný okraj",
+      "es-ES": "Encontrar el borde exacto",
+      "fr-FR": "Trouver le bord exact",
+      "it-IT": "Trova il bordo esatto"
+    },
+    "paper.corner": {
+      "de-DE": "Ecke",
+      "en-GB": "Corner",
+      "cs-CZ": "Roh",
+      "es-ES": "Esquina",
+      "fr-FR": "Coin",
+      "it-IT": "Angolo"
+    },
+    "paper.cut-out": {
+      "de-DE": "Dokument ausschneiden",
+      "en-GB": "Cut Out Document",
+      "cs-CZ": "Vyříznout dokument",
+      "es-ES": "Extraer documento",
+      "fr-FR": "Détourer le document",
+      "it-IT": "Scontorna documento"
+    },
+    "paper.edge": {
+      "de-DE": "Rand",
+      "en-GB": "Edge",
+      "cs-CZ": "Okraj",
+      "es-ES": "Borde",
+      "fr-FR": "Bord",
+      "it-IT": "Bordo"
+    },
+    "paper.none": {
+      "de-DE": "Kein Dokument",
+      "en-GB": "No Document",
+      "cs-CZ": "Žádný dokument",
+      "es-ES": "No es un documento",
+      "fr-FR": "Pas un document",
+      "it-IT": "Nessun documento"
+    },
+    "paper.point": {
+      "de-DE": "Punkt am Rand",
+      "en-GB": "Point on the Edge",
+      "cs-CZ": "Bod na okraji",
+      "es-ES": "Punto del borde",
+      "fr-FR": "Point du bord",
+      "it-IT": "Punto del bordo"
+    },
+    "paper.title": {
+      "de-DE": "Dokument zuschneiden",
+      "en-GB": "Crop Document",
+      "cs-CZ": "Oříznout dokument",
+      "es-ES": "Recortar documento",
+      "fr-FR": "Recadrer le document",
+      "it-IT": "Ritaglia documento"
+    },
     "past.days-ago": {
       "de-DE": "Vor {days} Tagen",
       "en-GB": "{days} days ago",
@@ -18795,6 +18899,14 @@
       "fr-FR": "Comparer les visages",
       "it-IT": "Confronta i volti"
     },
+    "photoSteps.cut-document": {
+      "de-DE": "Dokument zuschneiden",
+      "en-GB": "Crop Document",
+      "cs-CZ": "Oříznout dokument",
+      "es-ES": "Recortar documento",
+      "fr-FR": "Recadrer le document",
+      "it-IT": "Ritaglia documento"
+    },
     "photoSteps.find-persons": {
       "de-DE": "Personen finden",
       "en-GB": "Find People",
@@ -19002,14 +19114,6 @@
       "es-ES": "Quitar de la foto",
       "fr-FR": "Retirer de la photo",
       "it-IT": "Rimuovi dalla foto"
-    },
-    "photoViewer.turn-left": {
-      "de-DE": "Nach links drehen",
-      "en-GB": "Rotate Left",
-      "cs-CZ": "Otočit doleva",
-      "es-ES": "Girar a la izquierda",
-      "fr-FR": "Pivoter à gauche",
-      "it-IT": "Ruota a sinistra"
     },
     "photoViewer.turn-right": {
       "de-DE": "Nach rechts drehen",
@@ -23025,14 +23129,6 @@
       "fr-FR": "Au lieu de prise de vue",
       "it-IT": "Nel luogo dello scatto"
     },
-    "sheetEditor.edge-searching": {
-      "de-DE": "Rand wird gesucht …",
-      "en-GB": "Looking for the edge…",
-      "cs-CZ": "Hledá se okraj …",
-      "es-ES": "Buscando el borde…",
-      "fr-FR": "Recherche du bord…",
-      "it-IT": "Ricerca del bordo…"
-    },
     "sheetEditor.hint-1": {
       "de-DE": "Tippe eine Stelle, die du wiedererkennst, auf dem Bild und auf der Karte an.",
       "en-GB": "Tap a spot you recognise on the picture and on the map.",
@@ -23232,14 +23328,6 @@
       "es-ES": "Alinear mapa",
       "fr-FR": "Aligner la carte",
       "it-IT": "Allinea mappa"
-    },
-    "sheetEditor.whole-picture": {
-      "de-DE": "Ganzes Bild",
-      "en-GB": "Whole Picture",
-      "cs-CZ": "Celý obrázek",
-      "es-ES": "Imagen entera",
-      "fr-FR": "Image entière",
-      "it-IT": "Immagine intera"
     },
     "sheetGroup.adjust": {
       "de-DE": "Karte anpassen",
