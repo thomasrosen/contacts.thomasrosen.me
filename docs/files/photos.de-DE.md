@@ -28,7 +28,7 @@ Dieselbe Datei gibt es nur einmal, auch wenn du sie zweimal hinzufügst.
 - einfache Wörter wie „Hund“ oder „Strand“
 - Text auf Bildern und in Videos. Er lässt sich suchen und markieren. Kyrillisch kann sie nicht lesen
 - wen und was dieser Text nennt: Namen, Nummern und Daten darin sind [verknüpft](help:mentions)
-- Briefe, Rechnungen und Quittungen: Sie zeigt nur das Blatt, [gerade und sauber](help:paper)
+- Briefe, Rechnungen und Quittungen: Sie zeigt nur das Blatt, [gerade und sauber](help:paper), und liest daraus, [was es gekostet hat](help:money)
 - eine andere Zeit im Bild als die notierte. Sie lässt sich übernehmen
 
 Das alles passiert auf dem Gerät.

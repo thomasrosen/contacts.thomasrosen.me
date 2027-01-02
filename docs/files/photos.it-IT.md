@@ -28,7 +28,7 @@ Lo stesso file c’è una volta sola, anche se lo aggiungi due volte.
 - parole semplici in inglese o tedesco, come “dog” o “beach”
 - testo in immagini e video. Si può cercare e selezionare. L’app non legge il cirillico
 - chi e cosa cita questo testo: nomi, numeri e date vengono [collegati](help:mentions)
-- lettere, fatture e scontrini: mostra solo il foglio, [dritto e pulito](help:paper)
+- lettere, fatture e scontrini: mostra solo il foglio, [dritto e pulito](help:paper), e vi legge [quanto è costato](help:money)
 - un’altra ora nell’immagine rispetto a quella annotata. Puoi prendere quella
 
 Tutto questo avviene sul dispositivo.

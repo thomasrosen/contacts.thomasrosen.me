@@ -362,3 +362,14 @@ export function extraOf(p: Y.Map<unknown>): Record<string, string> {
   }
   return out
 }
+
+/** "Kornmarkt 5, 53111 Bonn, Deutschland" as parts, when OpenStreetMap does not know it. Other orders are not guessed. */
+export function textParts(address: string): AddressParts | undefined {
+  const lines = address.split(',').map((l) => l.trim()).filter(Boolean)
+  const country = lines.length > 2 ? countryCodeOf(lines[lines.length - 1]) : undefined
+  if (country) lines.pop()
+  const [, postalCode, locality] = /^(?:[A-Z]{1,2}-)?(\d{4,5})\s+(\D+)$/.exec(lines[lines.length - 1] ?? '') ?? []
+  if (lines.length !== 2 || !postalCode) return undefined
+  const { street, houseNumber } = splitStreet(lines[0], country)
+  return Object.fromEntries(Object.entries({ street, houseNumber, postalCode, locality, country }).filter(([, v]) => v))
+}

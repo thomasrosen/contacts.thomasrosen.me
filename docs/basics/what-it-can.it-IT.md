@@ -22,6 +22,7 @@ Molto [si inserisce da solo](help:chat): racconta, aggiungi foto, controlla, fat
 
 - una [ricerca](help:search) su tutto che capisce frasi intere
 - mappa, calendario, [alberi genealogici](help:family), [organigrammi](help:org-charts), [grafo](help:graph) e statistiche
+- [spese e prezzi](help:money) dagli scontrini
 - suggerimenti per [mettere in ordine](help:tidy-up)
 
 Tutto funziona anche [senza internet](help:servers). Un’IA come Claude può leggere e aggiungere cose quando la [colleghi](help:ai).

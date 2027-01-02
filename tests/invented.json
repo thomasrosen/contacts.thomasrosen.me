@@ -58,5 +58,15 @@
   "places": [
     { "id": "probenraum", "name": "Probenraum", "town": "berlin" },
     { "id": "vereinsheim", "name": "Vereinsheim", "town": "köln" }
+  ],
+  "receipts": [
+    {
+      "id": "bäckerei", "organisation": "bäckerei", "shop": "Bäckerei Beispiel", "street": "Musterstraße 5", "town": "12345 Musterstadt", "tel": "030 23125011", "mail": "laden@example.org", "taxNo": "DE000000000", "date": "2024-10-04T08:15", "total": 6.24,
+      "items": [{ "text": "Brötchen", "quantity": 4, "amount": 1.96 }, { "text": "Käsekuchen", "amount": 3.29 }, { "text": "Kaffee", "amount": 0.99 }]
+    },
+    {
+      "id": "markt", "shop": "Mustermarkt", "street": "Beispielallee 12", "town": "12345 Musterstadt", "date": "2023-03-11T17:40", "total": 3.75,
+      "items": [{ "text": "Brötchen", "quantity": 2, "amount": 0.78 }, { "text": "Äpfel", "quantity": 0.99, "unit": "kg", "amount": 2.97 }]
+    }
   ]
 }

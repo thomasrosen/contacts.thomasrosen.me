@@ -28,7 +28,7 @@ Stejný soubor je tu jen jednou, i když ho přidáš dvakrát.
 - jednoduchá slova anglicky nebo německy, například „dog“ nebo „beach“
 - text v obrázcích a videích. Dá se hledat a vybírat. Azbuku aplikace nečte
 - koho a co tento text zmiňuje: jména, čísla a data se v něm [propojí](help:mentions)
-- dopisy, faktury a účtenky: ukáže jen list, [rovně a čistě](help:paper)
+- dopisy, faktury a účtenky: ukáže jen list, [rovně a čistě](help:paper), a přečte z něj, [kolik to stálo](help:money)
 - jiný čas v obrázku než zapsaný. Můžeš převzít ten
 
 To všechno probíhá v zařízení.

@@ -42,6 +42,16 @@ export const form = (t: Text, n: unknown, rules = plural) => (typeof t === 'stri
 /** Numbers are written the way of the language, except years and the like, which come as text. */
 export const number = (n: number, digits = 3) => n.toLocaleString(locale, { maximumFractionDigits: digits })
 
+/** "1,29 €"; `short`: without cents, for sums. */
+export function money(n: number, currency: string, short = false): string {
+  try {
+    return n.toLocaleString(locale, { style: 'currency', currency, ...(short ? { maximumFractionDigits: 0 } : {}) })
+  } catch {
+    // not one there is
+    return `${n.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`.trim()
+  }
+}
+
 /** The text for a key, with its gaps filled in. */
 export function tr(key: Key, values?: Record<string, Value>): string {
   const t = textOf(key)

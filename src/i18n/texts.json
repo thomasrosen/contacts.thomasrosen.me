@@ -1712,6 +1712,14 @@
       "fr-FR": "Lire les options",
       "it-IT": "Leggi opzioni"
     },
+    "api.get-prices": {
+      "de-DE": "Preise ansehen",
+      "en-GB": "View prices",
+      "cs-CZ": "Zobrazit ceny",
+      "es-ES": "Ver precios",
+      "fr-FR": "Voir les prix",
+      "it-IT": "Vedi prezzi"
+    },
     "api.get-similar": {
       "de-DE": "Ähnliche Fotos finden",
       "en-GB": "Find similar photos",
@@ -1719,6 +1727,14 @@
       "es-ES": "Encontrar fotos parecidas",
       "fr-FR": "Trouver des photos similaires",
       "it-IT": "Trova foto simili"
+    },
+    "api.get-spending": {
+      "de-DE": "Ausgaben ansehen",
+      "en-GB": "View spending",
+      "cs-CZ": "Zobrazit výdaje",
+      "es-ES": "Ver gastos",
+      "fr-FR": "Voir les dépenses",
+      "it-IT": "Vedi spese"
     },
     "api.get-stack": {
       "de-DE": "Stapel eines Fotos lesen",
@@ -1872,6 +1888,14 @@
       "fr-FR": "Retirer de l’espace",
       "it-IT": "Rimuovi dall’area"
     },
+    "api.remove-booking": {
+      "de-DE": "Buchung entfernen",
+      "en-GB": "Remove transaction",
+      "cs-CZ": "Odebrat pohyb",
+      "es-ES": "Eliminar movimiento",
+      "fr-FR": "Supprimer l’opération",
+      "it-IT": "Rimuovi movimento"
+    },
     "api.remove-field": {
       "de-DE": "Feld entfernen",
       "en-GB": "Remove field",
@@ -1975,6 +1999,14 @@
       "es-ES": "Fijar rol en el área",
       "fr-FR": "Définir le rôle dans l’espace",
       "it-IT": "Imposta ruolo nell’area"
+    },
+    "api.set-booking": {
+      "de-DE": "Buchung eintragen",
+      "en-GB": "Set transaction",
+      "cs-CZ": "Zapsat pohyb",
+      "es-ES": "Registrar movimiento",
+      "fr-FR": "Saisir une opération",
+      "it-IT": "Inserisci movimento"
     },
     "api.set-core": {
       "de-DE": "Zu den eigenen Leuten zählen",
@@ -8998,6 +9030,10 @@
     "data.pretty": {
       "de-DE": "Hübsch",
       "en-GB": "Pretty"
+    },
+    "data.purchase": {
+      "de-DE": "Einkauf",
+      "en-GB": "Purchase"
     },
     "data.purple": {
       "de-DE": "Lila",
@@ -17341,6 +17377,340 @@
       "fr-FR": "Galerie",
       "it-IT": "Galleria"
     },
+    "money.about": {
+      "de-DE": "Ø {price}",
+      "en-GB": "Ø {price}",
+      "cs-CZ": "Ø {price}",
+      "es-ES": "Ø {price}",
+      "fr-FR": "Ø {price}",
+      "it-IT": "Ø {price}"
+    },
+    "money.all-items": {
+      "de-DE": "Alle {n} Posten",
+      "en-GB": "All {n} items",
+      "cs-CZ": "Všech {n} položek",
+      "es-ES": "Los {n} artículos",
+      "fr-FR": "Les {n} articles",
+      "it-IT": "Tutti i {n} articoli"
+    },
+    "money.all-purchases": {
+      "de-DE": "Alle {n} Einkäufe",
+      "en-GB": "All {n} purchases",
+      "cs-CZ": "Všech {n} nákupů",
+      "es-ES": "Las {n} compras",
+      "fr-FR": "Les {n} achats",
+      "it-IT": "Tutti i {n} acquisti"
+    },
+    "money.all-years": {
+      "de-DE": "Alle Jahre",
+      "en-GB": "All Years",
+      "cs-CZ": "Všechny roky",
+      "es-ES": "Todos los años",
+      "fr-FR": "Toutes les années",
+      "it-IT": "Tutti gli anni"
+    },
+    "money.also": {
+      "de-DE": "dazu {amounts}",
+      "en-GB": "plus {amounts}",
+      "cs-CZ": "navíc {amounts}",
+      "es-ES": "además {amounts}",
+      "fr-FR": "plus {amounts}",
+      "it-IT": "più {amounts}"
+    },
+    "money.amount": {
+      "de-DE": "Betrag",
+      "en-GB": "Amount",
+      "cs-CZ": "Částka",
+      "es-ES": "Importe",
+      "fr-FR": "Montant",
+      "it-IT": "Importo"
+    },
+    "money.average-per": {
+      "de-DE": "Durchschnitt pro {unit}",
+      "en-GB": "Average per {unit}",
+      "cs-CZ": "Průměr za {unit}",
+      "es-ES": "Media por {unit}",
+      "fr-FR": "Moyenne par {unit}",
+      "it-IT": "Media per {unit}"
+    },
+    "money.booking": {
+      "de-DE": "Buchung",
+      "en-GB": "Transaction",
+      "cs-CZ": "Pohyb",
+      "es-ES": "Movimiento",
+      "fr-FR": "Opération",
+      "it-IT": "Movimento"
+    },
+    "money.booking-add": {
+      "de-DE": "Buchung hinzufügen",
+      "en-GB": "Add Transaction",
+      "cs-CZ": "Přidat pohyb",
+      "es-ES": "Añadir movimiento",
+      "fr-FR": "Ajouter une opération",
+      "it-IT": "Aggiungi movimento"
+    },
+    "money.booking-edit": {
+      "de-DE": "Buchung bearbeiten",
+      "en-GB": "Edit Transaction",
+      "cs-CZ": "Upravit pohyb",
+      "es-ES": "Editar movimiento",
+      "fr-FR": "Modifier l’opération",
+      "it-IT": "Modifica movimento"
+    },
+    "money.booking-none": {
+      "de-DE": "Keine Buchung",
+      "en-GB": "No Transaction",
+      "cs-CZ": "Žádný pohyb",
+      "es-ES": "No es un movimiento",
+      "fr-FR": "Pas une opération",
+      "it-IT": "Nessun movimento"
+    },
+    "money.bookings": {
+      "de-DE": "Buchungen",
+      "en-GB": "Transactions",
+      "cs-CZ": "Pohyby",
+      "es-ES": "Movimientos",
+      "fr-FR": "Opérations",
+      "it-IT": "Movimenti"
+    },
+    "money.bought-by": {
+      "de-DE": "Eingekauft von",
+      "en-GB": "Bought By",
+      "cs-CZ": "Kdo nakoupil",
+      "es-ES": "Quién compró",
+      "fr-FR": "Qui a acheté",
+      "it-IT": "Chi ha acquistato"
+    },
+    "money.currency": {
+      "de-DE": "Währung",
+      "en-GB": "Currency",
+      "cs-CZ": "Měna",
+      "es-ES": "Moneda",
+      "fr-FR": "Devise",
+      "it-IT": "Valuta"
+    },
+    "money.empty": {
+      "de-DE": "Keine Buchungen",
+      "en-GB": "No Transactions",
+      "cs-CZ": "Žádné pohyby",
+      "es-ES": "Sin movimientos",
+      "fr-FR": "Aucune opération",
+      "it-IT": "Nessun movimento"
+    },
+    "money.empty-hint": {
+      "de-DE": "Quittungen auf Fotos und in PDFs werden von selbst gelesen.",
+      "en-GB": "Receipts in photos and PDFs are read automatically.",
+      "cs-CZ": "Účtenky na fotkách a v PDF se čtou samy.",
+      "es-ES": "Los recibos en fotos y PDF se leen solos.",
+      "fr-FR": "Les reçus sur les photos et dans les PDF sont lus automatiquement.",
+      "it-IT": "Le ricevute nelle foto e nei PDF vengono lette da sole."
+    },
+    "money.highest": {
+      "de-DE": "Höchster",
+      "en-GB": "Highest",
+      "cs-CZ": "Nejvyšší",
+      "es-ES": "Más alto",
+      "fr-FR": "Plus haut",
+      "it-IT": "Più alto"
+    },
+    "money.item-add": {
+      "de-DE": "Posten hinzufügen",
+      "en-GB": "Add Item",
+      "cs-CZ": "Přidat položku",
+      "es-ES": "Añadir artículo",
+      "fr-FR": "Ajouter un article",
+      "it-IT": "Aggiungi articolo"
+    },
+    "money.item-remove": {
+      "de-DE": "Posten entfernen",
+      "en-GB": "Remove Item",
+      "cs-CZ": "Odebrat položku",
+      "es-ES": "Eliminar artículo",
+      "fr-FR": "Supprimer l’article",
+      "it-IT": "Rimuovi articolo"
+    },
+    "money.items": {
+      "de-DE": "Posten",
+      "en-GB": "Items",
+      "cs-CZ": "Položky",
+      "es-ES": "Artículos",
+      "fr-FR": "Articles",
+      "it-IT": "Articoli"
+    },
+    "money.lowest": {
+      "de-DE": "Niedrigster",
+      "en-GB": "Lowest",
+      "cs-CZ": "Nejnižší",
+      "es-ES": "Más bajo",
+      "fr-FR": "Plus bas",
+      "it-IT": "Più basso"
+    },
+    "money.missing": {
+      "de-DE": "{amount} nicht in den Posten",
+      "en-GB": "{amount} not in the items",
+      "cs-CZ": "{amount} není v položkách",
+      "es-ES": "{amount} fuera de los artículos",
+      "fr-FR": "{amount} hors des articles",
+      "it-IT": "{amount} non negli articoli"
+    },
+    "money.n-bookings": {
+      "de-DE": {
+        "one": "{n} Buchung",
+        "other": "{n} Buchungen"
+      },
+      "en-GB": {
+        "one": "{n} transaction",
+        "other": "{n} transactions"
+      },
+      "cs-CZ": {
+        "one": "{n} pohyb",
+        "few": "{n} pohyby",
+        "other": "{n} pohybů"
+      },
+      "es-ES": {
+        "one": "{n} movimiento",
+        "other": "{n} movimientos"
+      },
+      "fr-FR": {
+        "one": "{n} opération",
+        "other": "{n} opérations"
+      },
+      "it-IT": {
+        "one": "{n} movimento",
+        "other": "{n} movimenti"
+      }
+    },
+    "money.n-bought": {
+      "de-DE": {
+        "one": "{n}-mal gekauft",
+        "other": "{n}-mal gekauft"
+      },
+      "en-GB": {
+        "one": "Bought once",
+        "other": "Bought {n} times"
+      },
+      "cs-CZ": {
+        "one": "Koupeno {n}krát",
+        "few": "Koupeno {n}krát",
+        "other": "Koupeno {n}krát"
+      },
+      "es-ES": {
+        "one": "Comprado {n} vez",
+        "other": "Comprado {n} veces"
+      },
+      "fr-FR": {
+        "one": "Acheté {n} fois",
+        "other": "Acheté {n} fois"
+      },
+      "it-IT": {
+        "one": "Acquistato {n} volta",
+        "other": "Acquistato {n} volte"
+      }
+    },
+    "money.no-prices": {
+      "de-DE": "Keine Preise",
+      "en-GB": "No Prices",
+      "cs-CZ": "Žádné ceny",
+      "es-ES": "Sin precios",
+      "fr-FR": "Aucun prix",
+      "it-IT": "Nessun prezzo"
+    },
+    "money.org-create": {
+      "de-DE": "„{name}“ anlegen",
+      "en-GB": "Create “{name}”",
+      "cs-CZ": "Vytvořit „{name}“",
+      "es-ES": "Crear “{name}”",
+      "fr-FR": "Créer « {name} »",
+      "it-IT": "Crea “{name}”"
+    },
+    "money.per-month": {
+      "de-DE": "Ø {amount} im Monat",
+      "en-GB": "Ø {amount} a month",
+      "cs-CZ": "Ø {amount} měsíčně",
+      "es-ES": "Ø {amount} al mes",
+      "fr-FR": "Ø {amount} par mois",
+      "it-IT": "Ø {amount} al mese"
+    },
+    "money.per-year": {
+      "de-DE": "Ø {amount} im Jahr",
+      "en-GB": "Ø {amount} a year",
+      "cs-CZ": "Ø {amount} ročně",
+      "es-ES": "Ø {amount} al año",
+      "fr-FR": "Ø {amount} par an",
+      "it-IT": "Ø {amount} all’anno"
+    },
+    "money.price-line": {
+      "de-DE": "Preis von {min} bis {max}",
+      "en-GB": "Price from {min} to {max}",
+      "cs-CZ": "Cena od {min} do {max}",
+      "es-ES": "Precio de {min} a {max}",
+      "fr-FR": "Prix de {min} à {max}",
+      "it-IT": "Prezzo da {min} a {max}"
+    },
+    "money.prices": {
+      "de-DE": "Preise",
+      "en-GB": "Prices",
+      "cs-CZ": "Ceny",
+      "es-ES": "Precios",
+      "fr-FR": "Prix",
+      "it-IT": "Prezzi"
+    },
+    "money.printed-name": {
+      "de-DE": "Name auf Beleg",
+      "en-GB": "Name on Receipt",
+      "cs-CZ": "Název na účtence",
+      "es-ES": "Nombre en recibo",
+      "fr-FR": "Nom sur le reçu",
+      "it-IT": "Nome su ricevuta"
+    },
+    "money.quantity": {
+      "de-DE": "Menge",
+      "en-GB": "Quantity",
+      "cs-CZ": "Množství",
+      "es-ES": "Cantidad",
+      "fr-FR": "Quantité",
+      "it-IT": "Quantità"
+    },
+    "money.since": {
+      "de-DE": "{part} seit {date}",
+      "en-GB": "{part} since {date}",
+      "cs-CZ": "{part} od {date}",
+      "es-ES": "{part} desde el {date}",
+      "fr-FR": "{part} depuis le {date}",
+      "it-IT": "{part} dal {date}"
+    },
+    "money.spent": {
+      "de-DE": "Ausgaben",
+      "en-GB": "Spending",
+      "cs-CZ": "Výdaje",
+      "es-ES": "Gastos",
+      "fr-FR": "Dépenses",
+      "it-IT": "Spese"
+    },
+    "money.tax-no": {
+      "de-DE": "Steuernummer",
+      "en-GB": "Tax Number",
+      "cs-CZ": "Daňové číslo",
+      "es-ES": "Número fiscal",
+      "fr-FR": "Numéro fiscal",
+      "it-IT": "Partita IVA"
+    },
+    "money.title": {
+      "de-DE": "Geld",
+      "en-GB": "Money",
+      "cs-CZ": "Peníze",
+      "es-ES": "Dinero",
+      "fr-FR": "Argent",
+      "it-IT": "Denaro"
+    },
+    "money.unit": {
+      "de-DE": "Einheit",
+      "en-GB": "Unit",
+      "cs-CZ": "Jednotka",
+      "es-ES": "Unidad",
+      "fr-FR": "Unité",
+      "it-IT": "Unità"
+    },
     "month.n-more": {
       "de-DE": "{x} weitere",
       "en-GB": "{x} more",
@@ -19002,6 +19372,14 @@
       "es-ES": "Reconocer contenido y texto",
       "fr-FR": "Reconnaître le contenu et le texte",
       "it-IT": "Riconosci contenuto e testo"
+    },
+    "photoSteps.read-receipt": {
+      "de-DE": "Quittung lesen",
+      "en-GB": "Read Receipt",
+      "cs-CZ": "Přečíst účtenku",
+      "es-ES": "Leer recibo",
+      "fr-FR": "Lire le reçu",
+      "it-IT": "Leggi ricevuta"
     },
     "photoSteps.running": {
       "de-DE": "Läuft",

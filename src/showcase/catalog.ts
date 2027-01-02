@@ -41,6 +41,7 @@ export const SCREENS: Record<string, string[]> = {
   'facts/Topics': ['themen', 'thema'],
   'tasks/TasksView': ['tasks', 'tasksbrett'],
   'tasks/TaskPage': ['task'],
+  'money/MoneyView': ['ausgaben', 'preise'],
   Dashboard: ['statistik'],
   Help: ['hilfe', 'hilfethemen'],
   Search: ['suche'],

@@ -22,6 +22,7 @@ Hodně se dá [zapsat samo](help:chat): řekni to, přidej fotky, zkontroluj, ho
 
 - [hledání](help:search) ve všem, které rozumí celým větám
 - mapa, kalendář, [rodokmeny](help:family), [organizační schémata](help:org-charts), [graf](help:graph) a statistika
+- [výdaje a ceny](help:money) z účtenek
 - návrhy k [úklidu](help:tidy-up)
 
 Všechno funguje i [bez internetu](help:servers). AI jako Claude může číst a doplňovat, když ji [propojíš](help:ai).

@@ -2,7 +2,7 @@
 about: Lettere, fatture e scontrini nelle foto: mostrare solo il foglio, dritto e senza ombre.
 words: scontrino, ricevuta, fattura, lettera, scansione, ritagliare, raddrizzare, piega, ombra, A4
 tools: set_paper, remove_paper
-see: photos, documents, map-sheets
+see: photos, documents, money, map-sheets
 ---
 # Documenti nelle foto
 

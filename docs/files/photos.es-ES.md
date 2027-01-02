@@ -28,7 +28,7 @@ El mismo archivo solo está una vez, aunque lo añadas dos veces.
 - palabras sencillas en inglés o alemán, como “dog” o “beach”
 - texto en imágenes y vídeos. Se puede buscar y seleccionar. La app no lee cirílico
 - a quién y qué menciona ese texto: los nombres, números y fechas se [vinculan](help:mentions)
-- cartas, facturas y recibos: muestra solo la hoja, [recta y limpia](help:paper)
+- cartas, facturas y recibos: muestra solo la hoja, [recta y limpia](help:paper), y lee en ella [cuánto costó](help:money)
 - otra hora en la imagen que la anotada. Puedes tomar esa
 
 Todo esto ocurre en el dispositivo.

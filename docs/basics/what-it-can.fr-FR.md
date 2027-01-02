@@ -22,6 +22,7 @@ Beaucoup de choses [s’ajoutent toutes seules](help:chat) : raconte, ajoute des
 
 - une [recherche](help:search) dans tout qui comprend des phrases entières
 - carte, calendrier, [arbres généalogiques](help:family), [organigrammes](help:org-charts), [graphe](help:graph) et statistiques
+- [dépenses et prix](help:money) à partir des tickets
 - des suggestions de [rangement](help:tidy-up)
 
 Tout marche aussi [sans internet](help:servers). Une IA comme Claude peut lire et ajouter des choses une fois [connectée](help:ai).

@@ -14,6 +14,7 @@ import { OrgChart } from '@/components/OrgChart'
 import { FamilyTree } from '@/components/FamilyTree'
 import { orgFocus, treeFocus } from '@/components/treeFocus'
 import { TasksView } from '@/components/tasks/TasksView'
+import { MoneyView } from '@/components/money/MoneyView'
 import { TopicsView } from '@/components/facts/Topics'
 import { CARD_ROOM, Frame, PaneStage, type Role } from '@/components/Panes'
 import { MiniHeader } from '@/components/MiniHeader'
@@ -506,6 +507,8 @@ function ViewBody({ view, presence }: { view: MainView; presence: PresenceState[
       return <TopicsView />
     case 'tasks':
       return <TasksView />
+    case 'money':
+      return <MoneyView />
     case 'search':
       return <SearchPage />
     case 'events':

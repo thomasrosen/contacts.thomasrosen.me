@@ -133,6 +133,7 @@ const DEFAULT_MEDIA_LABELS: [string, string, string, LabelFor[]][] = [
   // they decide how a text is shown (`guide` below)
   ['recipe', '🍲', 'Rezept', ['file']],
   ['howto', '🛠️', 'Anleitung', ['file']],
+  ['purchase', '🛒', 'Einkauf', ['media', 'file']],
 ]
 
 /** Only given by hand: photos with them lie in front in their stack. */

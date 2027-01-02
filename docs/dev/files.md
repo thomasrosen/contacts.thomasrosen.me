@@ -1,6 +1,6 @@
 # Fotos und Dateien
 
-Für Benutzer: [Fotos und Videos](../files/photos.de-DE.md), [Personen auf Fotos](../files/faces.de-DE.md), [Dokumente in Fotos](../files/paper.de-DE.md), [Wer hat das gemacht?](../files/makers.de-DE.md), [Stapel](../files/stacks.de-DE.md). Was in Dateien steht (Texte, Transkripte, Notizen, Tabellen): [Dokumente](documents.md).
+Für Benutzer: [Fotos und Videos](../files/photos.de-DE.md), [Personen auf Fotos](../files/faces.de-DE.md), [Dokumente in Fotos](../files/paper.de-DE.md), [Geld](../files/money.de-DE.md), [Wer hat das gemacht?](../files/makers.de-DE.md), [Stapel](../files/stacks.de-DE.md). Was in Dateien steht (Texte, Transkripte, Notizen, Tabellen): [Dokumente](documents.md).
 
 ## Bibliothek
 
@@ -98,3 +98,15 @@ Nur das Blatt aus einem Foto, flach und sauber. Am Eintrag steht nur, wie es dor
 - Von Hand (`src/components/photo/PaperEditor.tsx`): gilt für immer, `paperOff` auch. `PAPER_VERSION` hochzählen lässt nur die von selbst gefundenen neu suchen, `DRAWN` nur neu zeichnen
 - Gedreht wird im Dokument nur das Blatt, im Foto das ganze Bild. Ältere Apps kennen `paper` nicht und zeigen das Foto
 - Gemessen an rund 60 öffentlichen Fotos von Quittungen und Briefen: Ecken bei allen gefunden, sechs von sechs A4-Blättern als A4. Schwer sind in der Hand gefaltete Quittungen und fast dunkle Fotos
+
+## Buchungen und Preise
+
+Was ausgegeben wurde, steht an dem Foto oder der Datei, die es belegt (`props.booking`, `src/model/booking.ts`), höchstens eine Buchung je Eintrag. Gespeichert wird nur, was gedruckt ist oder jemand gesagt hat. Alles andere wird beim Ansehen gerechnet: Preis je Stück, Summen, die Organisation an der Adresse, das Ding zu einem Posten. Es gibt keine Konten und keine doppelte Buchführung; `from` sind Personen, `to` ist eine Organisation.
+
+- Lesen (`receipt.ts`): nur Regeln, keine KI. Aus den gelesenen Zeilen werden nach Lage und Neigung die Zeilen des Bons, daraus Kopf, Posten und Summe. Gehen die Posten nicht in der Summe auf, liest `bookingRead.ts` das gerade gezogene Blatt noch einmal in Teilen, weil kleine Preise am Rand sonst verloren gehen (etwa 7 Sekunden je Bon)
+- Von selbst entsteht eine Buchung nur mit Betrag und Datum (`placeBooking`, ein Schritt in `faceScan.ts`, nach Text und Blatt). `auto` heißt: niemand hat sie geprüft. `BOOKING_VERSION` hochzählen liest nur solche neu. Von Hand gilt für immer, `bookingOff` auch
+- Wer und was (`bookingWho.ts`, `settled`): `to` und `thing` stehen nur da, wenn jemand sie gewählt hat; leer (`''`) heißt „keins davon“. Was einmal gesagt ist, gilt für alle Bons desselben Ladens und alle gleich gedruckten Posten. Sonst zählt die Adresse, dann Telefon und E-Mail, zuletzt der Name. Wer Buchungen zeigt, nimmt deshalb `useBookings` oder `settled`, nie `props.booking` allein
+- Wer eingekauft hat, rät die App nie
+- Ohne Beleg legt das Plus ein leeres Textdokument an, das die Buchung trägt (`components/money/change.ts`)
+- Ältere Apps kennen `booking` nicht und lassen es, wie es ist
+- Später möglich, ohne etwas umzubauen: Konten (Englisch „account“) als weitere Angabe an der Buchung

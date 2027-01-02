@@ -80,8 +80,8 @@ export type CalendarPlace = { mode: CalendarMode; day: string; span: CalendarSpa
 
 /** Views where something is drawn: what is opened there stands next to it. */
 export { isDrawing }
-/** Views that stay as they are while something is open: it stands in the panel next to them. The drawings, the lists of what there is, and the tasks. */
-export const opensBeside = (v: MainView) => isDrawing(v) || isGridView(v) || v === 'tasks'
+/** Views that stay as they are while something is open: it stands in the panel next to them. The drawings, the lists of what there is, the tasks and the money. */
+export const opensBeside = (v: MainView) => isDrawing(v) || isGridView(v) || v === 'tasks' || v === 'money'
 /** What can be a page of its own; everything else is only edited in the panel. */
 export const isPage = (s: Selection) => (s.kind === 'things' ? s.ids.length === 1 : ['event', 'place', 'topic', 'task', 'orgCategory', 'adr', 'lang', 'help'].includes(s.kind))
 
@@ -163,6 +163,10 @@ type Persisted = {
   /** only those one is responsible for oneself */
   tasksMine: boolean
   taskScroll: number
+  /** the money view: what was spent or what things cost; of which year, '' for all */
+  moneyPart: 'spent' | 'prices'
+  moneyYear: string | null
+  moneyScroll: number
   /** the notifications stand under what they are about, not by date */
   inboxGrouped: boolean
   docScroll: number
@@ -338,6 +342,9 @@ const defaults: Persisted = {
   tasksDone: false,
   tasksMine: false,
   taskScroll: 0,
+  moneyPart: 'spent',
+  moneyYear: null,
+  moneyScroll: 0,
   docScroll: 0,
   fileScroll: 0,
   recipeScroll: 0,
@@ -620,7 +627,7 @@ export const useUi = create<UiState>()(
       name: 'ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ mainView, page, mini, side, past, future, narrowed, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, grids, pilesFlat, photoPage, albumSort, connectionSort, relevantSort, photoScroll, taskLayout, tasksDone, tasksMine, taskScroll, inboxGrouped, docScroll, fileScroll, recipeScroll, noteScroll, factScroll, openPhoto, photoInfo, paperView, factOrder, factShow, recent }) => ({
+      partialize: ({ mainView, page, mini, side, past, future, narrowed, view, filter, history, sheetSnap, picked, mapCamera, graphCamera, statsScroll, treeAnchor, treeOptions, treeCamera, orgAnchor, orgOptions, orgCamera, eventsHidden, holidays, calendar, mapShow, openSheets, photoSquares, photoStacks, photosBy, grids, pilesFlat, photoPage, albumSort, connectionSort, relevantSort, photoScroll, taskLayout, tasksDone, tasksMine, taskScroll, moneyPart, moneyYear, moneyScroll, inboxGrouped, docScroll, fileScroll, recipeScroll, noteScroll, factScroll, openPhoto, photoInfo, paperView, factOrder, factShow, recent }) => ({
         factOrder,
         factShow,
         mainView,
@@ -665,6 +672,9 @@ export const useUi = create<UiState>()(
         tasksDone,
         tasksMine,
         taskScroll,
+        moneyPart,
+        moneyYear,
+        moneyScroll,
         docScroll,
         fileScroll,
         recipeScroll,
@@ -768,7 +778,7 @@ export const forgetScroll = (stack: string) => void inStacks.delete(stack)
  * (switching views, reload). Content that is still growing is waited for a few frames. `stack`: one that is
  * open in that view has its own, until the app is closed.
  */
-export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'taskScroll' | (typeof GRID_SCROLL)[GridView], stack = '') {
+export function useKeptScroll(ref: RefObject<HTMLElement | null>, key: 'statsScroll' | 'taskScroll' | 'moneyScroll' | (typeof GRID_SCROLL)[GridView], stack = '') {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return

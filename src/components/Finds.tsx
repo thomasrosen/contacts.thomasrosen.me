@@ -60,7 +60,7 @@ export function useShowsMedia() {
 }
 
 /** What a view is about: stands higher in the finds while it is open. */
-const HERE: Partial<Record<MainView, Group[]>> = { contacts: ['people', 'orgs'], graph: ['people', 'orgs'], tree: ['people'], orgs: ['orgs'], stats: ['people'], map: ['places'], photos: ['photos'], files: ['documents', 'photos'], recipes: ['documents'], notes: ['documents'], events: ['events', 'days'], tasks: ['tasks'], facts: ['facts'], topics: ['topics'] }
+const HERE: Partial<Record<MainView, Group[]>> = { contacts: ['people', 'orgs'], graph: ['people', 'orgs'], tree: ['people'], orgs: ['orgs'], stats: ['people'], map: ['places'], photos: ['photos'], files: ['documents', 'photos'], recipes: ['documents'], notes: ['documents'], events: ['events', 'days'], tasks: ['tasks'], facts: ['facts'], topics: ['topics'], money: ['documents', 'photos'] }
 /** The view that shows a kind. */
 const VIEW_OF: Record<SearchKind, MainView> = { person: 'contacts', org: 'contacts', place: 'map', event: 'events', task: 'tasks', birthday: 'events', anniversary: 'events', death: 'events', holiday: 'events', fact: 'facts', topic: 'topics', photo: 'photos', video: 'photos', audio: 'files', pdf: 'files', table: 'files', text: 'files', note: 'notes', document: 'files' }
 /** Where people and organisations are shown too. */

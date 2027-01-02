@@ -28,7 +28,7 @@ The same file is only there once, even if you add it twice.
 - simple words such as “dog” or “beach”
 - text in pictures and videos. It can be searched and selected. The app can’t read Cyrillic
 - whom and what this text mentions: names, numbers and dates in it are [linked](help:mentions)
-- letters, bills and receipts: it shows only the sheet, [straight and clean](help:paper)
+- letters, bills and receipts: it shows only the sheet, [straight and clean](help:paper), and reads [what it cost](help:money) from it
 - another time in the picture than the one noted. You can use it instead
 
 All of this happens on the device.

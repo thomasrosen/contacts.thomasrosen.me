@@ -8,6 +8,8 @@ import { factsOf, idsIn, isOpen, mediaPage, type Fact } from '../model/facts'
 import { ORG_FIELDS, PERSON_FIELDS } from '../model/fields'
 import type { MakerGuess } from '../model/makers'
 import { areaIds } from '../model/areas/rights'
+import { missing, unitPrice, type Booking } from '../model/booking'
+import { settled } from '../model/bookingWho'
 import { areasOfFile, askedMakers, docKind, isNote, mediaKind, sortTime, takenAt, type Media } from '../model/media'
 import { noisesOf, voicesOf } from '../model/voices'
 import { readMark } from '../model/mark'
@@ -180,6 +182,18 @@ function heard(c: Context, m: Media) {
     sounds: sounds.length ? sounds.slice(0, 200).map((n) => ({ sound: n.kind, from: n.from, to: n.to })) : undefined,
   }
 }
+/** What was spent, by the receipt; what is not said in so many words is worked out from the address book (bookingWho.ts). */
+export function booking(c: Context, b: Booking) {
+  const { from, to, items, auto, ...rest } = b, left = missing(b)
+  return filled({
+    ...rest,
+    from: from && refs(c, from),
+    to: to && ref(c, to).name ? ref(c, to) : undefined,
+    items: items?.map((i) => filled({ ...i, thing: i.thing && ref(c, i.thing).name ? ref(c, i.thing) : undefined, each: i.quantity ? Math.round(unitPrice(i).price * 1000) / 1000 : undefined })),
+    notInItems: left || undefined,
+    auto,
+  })
+}
 /** `guess`: who probably made it, as far as somebody worked it out (makers.ts). */
 export function medium(c: Context, m: Media, full = false, guess?: MakerGuess) {
   const onIt = (id: string) => (getThing(c.doc, resolveWho(c.doc, id)) ? resolveWho(c.doc, id) : id)
@@ -212,7 +226,7 @@ export function medium(c: Context, m: Media, full = false, guess?: MakerGuess) {
     trashed: iso(m.deletedAt),
     // only those whoever asks is in
     areas: full ? areasOfFile(m).filter((a) => areaIds(c.doc).includes(a)) : undefined,
-    ...(full ? { width: m.w, height: m.h, camera: m.props.camera, turned: m.props.edits?.turn, colors: m.props.colors, pages: m.props.pages, seconds: m.props.seconds ?? m.props.video?.seconds, table: docKind(m) === 'table' && m.props.table ? { columns: m.props.table.columns, rows: m.props.table.rows, sample: m.props.table.sample } : undefined, ...heard(c, m), sheet: reads(c, 'maps') ? m.props.sheet : undefined, paper: m.props.paper && { corners: m.props.paper.corners.map(([x, y]) => ({ x, y })), ratio: m.props.paper.ratio }, facts: reads(c, 'facts') ? factsOf(c.doc, mediaPage(m.id)).map((f) => fact(c, f)) : undefined } : {}),
+    ...(full ? { width: m.w, height: m.h, camera: m.props.camera, turned: m.props.edits?.turn, colors: m.props.colors, pages: m.props.pages, seconds: m.props.seconds ?? m.props.video?.seconds, table: docKind(m) === 'table' && m.props.table ? { columns: m.props.table.columns, rows: m.props.table.rows, sample: m.props.table.sample } : undefined, ...heard(c, m), booking: m.props.booking && booking(c, settled(c.doc, [{ m, b: m.props.booking, date: '' }])[0].b), sheet: reads(c, 'maps') ? m.props.sheet : undefined, paper: m.props.paper && { corners: m.props.paper.corners.map(([x, y]) => ({ x, y })), ratio: m.props.paper.ratio }, facts: reads(c, 'facts') ? factsOf(c.doc, mediaPage(m.id)).map((f) => fact(c, f)) : undefined } : {}),
   })
 }
 export const mediaFor = async (c: Context, id: string) => (await c.library.all()).filter((m) => !m.deletedAt && !m.purged && sees(c, m) && m.links.some((l) => resolveWho(c.doc, l.thing) === id))

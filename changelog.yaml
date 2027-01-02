@@ -10,6 +10,48 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.58.0
+  summary:
+    de-DE: "Aus Fotos und PDFs von Quittungen werden Buchungen: was du wo ausgegeben hast und was Dinge kosten. Die neue Ansicht „Geld“ zeigt beides."
+    en-GB: "Photos and PDFs of receipts become transactions: what you spent where, and what things cost. The new view “Money” shows both."
+    cs-CZ: "Z fotek a PDF účtenek vznikají pohyby: kolik se kde utratilo a kolik věci stojí. Obojí ukazuje nové zobrazení „Peníze“."
+    es-ES: "Las fotos y los PDF de tickets se convierten en movimientos: qué gastaste y dónde, y cuánto cuestan las cosas. La nueva vista “Dinero” muestra ambas cosas."
+    fr-FR: "Les photos et PDF de tickets deviennent des opérations : ce que tu as dépensé et où, et ce que coûtent les choses. La nouvelle vue « Argent » montre les deux."
+    it-IT: "Foto e PDF di scontrini diventano movimenti: quanto hai speso e dove, e quanto costano le cose. La nuova vista “Denaro” mostra entrambi."
+  changes:
+    - area: photos
+      text:
+        de-DE: "Die App liest auf dem Gerät Betrag, Datum, Laden, Adresse und Posten von Quittungen. Alles lässt sich ändern, auch wer eingekauft hat."
+        en-GB: "On the device, the app reads the amount, date, shop, address and items of receipts. All of it can be changed, also who did the shopping."
+        cs-CZ: "Aplikace v zařízení čte z účtenek částku, datum, obchod, adresu a položky. Vše jde změnit, i to, kdo nakoupil."
+        es-ES: "La app lee en el dispositivo el importe, la fecha, la tienda, la dirección y los artículos de los tickets. Todo se puede cambiar, también quién compró."
+        fr-FR: "Sur l’appareil, l’app lit le montant, la date, le magasin, l’adresse et les articles des tickets. Tout peut être modifié, aussi qui a acheté."
+        it-IT: "L’app legge sul dispositivo importo, data, negozio, indirizzo e articoli degli scontrini. Si può cambiare tutto, anche chi ha acquistato."
+    - area: stats
+      text:
+        de-DE: "„Geld“ zeigt Ausgaben je Monat, Jahr, Laden und Person. Buchungen ohne Quittung trägst du dort mit dem Plus ein."
+        en-GB: "“Money” shows spending by month, year, shop and person. Add transactions without a receipt there with the plus."
+        cs-CZ: "„Peníze“ ukazují výdaje podle měsíce, roku, obchodu a osoby. Pohyby bez účtenky tam přidáš tlačítkem plus."
+        es-ES: "“Dinero” muestra los gastos por mes, año, tienda y persona. Los movimientos sin ticket se añaden ahí con el signo más."
+        fr-FR: "« Argent » montre les dépenses par mois, année, magasin et personne. Les opérations sans ticket s’y ajoutent avec le plus."
+        it-IT: "“Denaro” mostra le spese per mese, anno, negozio e persona. I movimenti senza scontrino si aggiungono lì con il più."
+    - area: topics
+      text:
+        de-DE: "Bei Dingen wie „Brötchen“ steht jetzt, was sie mindestens, im Schnitt und höchstens gekostet haben, mit jedem Einkauf."
+        en-GB: "Things such as “bread rolls” now show their lowest, average and highest price, with each purchase."
+        cs-CZ: "U věcí jako „Rohlíky“ je teď nejnižší, průměrná a nejvyšší cena, s každým nákupem."
+        es-ES: "En cosas como “Panecillos” aparece ahora el precio más bajo, el medio y el más alto, con cada compra."
+        fr-FR: "Les choses comme « Petits pains » montrent maintenant leur prix le plus bas, moyen et le plus haut, avec chaque achat."
+        it-IT: "Le cose come “Panini” mostrano ora il prezzo più basso, medio e più alto, con ogni acquisto."
+    - area: server
+      text:
+        de-DE: "Eine KI kann Buchungen eintragen und Ausgaben und Preise abfragen."
+        en-GB: "An AI can enter transactions and ask for spending and prices."
+        cs-CZ: "AI může zapisovat pohyby a ptát se na výdaje a ceny."
+        es-ES: "Una IA puede anotar movimientos y consultar gastos y precios."
+        fr-FR: "Une IA peut saisir des opérations et consulter dépenses et prix."
+        it-IT: "Una IA può inserire movimenti e chiedere spese e prezzi."
+
 - version: 2.57.0
   summary:
     de-DE: "Was du hochlädst, steht jetzt ganz oben in den Fotos. Zurück führt dort immer zu den Alben."

@@ -2,7 +2,7 @@
 about: Briefe, Rechnungen und Quittungen in Fotos: nur das Blatt zeigen, gerade und ohne Schatten.
 words: Beleg, Quittung, Rechnung, Brief, Scan, scannen, zuschneiden, gerade, entzerren, Knick, Schatten, A4
 tools: set_paper, remove_paper
-see: photos, documents, map-sheets
+see: photos, documents, money, map-sheets
 ---
 # Dokumente in Fotos
 

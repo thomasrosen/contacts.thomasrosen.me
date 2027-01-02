@@ -136,7 +136,7 @@ export function setPaper(m: Media, user: string, paper: Paper | null) {
   patchMedia(m.id, {
     by: user,
     props: paper
-      ? { paper, paperBy: PAPER_VERSION, paperOff: null, ...(isPaper(now) ? {} : { auto: [...auto, { id: labelId('document'), by: MODELS.paper }] }) }
+      ? { paper, paperBy: PAPER_VERSION, paperOff: null, ...(now.props.bookingBy && (!now.props.booking || now.props.booking.auto) ? { /* read once more, from this sheet */ bookingBy: null } : {}), ...(isPaper(now) ? {} : { auto: [...auto, { id: labelId('document'), by: MODELS.paper }] }) }
       : { paper: null, paperBy: PAPER_VERSION, paperOff: true, ...(auto.some((a) => a.by === MODELS.paper) ? { auto: auto.filter((a) => a.by !== MODELS.paper) } : {}) },
   })
 }
