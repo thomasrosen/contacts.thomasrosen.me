@@ -19,7 +19,9 @@ V podrobnostech „Položit na mapu“ nebo „Upravit mapu“:
 1. Určit obrys mapy v obrázku
 2. Umístit značky: bod v obrázku, stejný bod na mapě
 
-Dvě značky stačí, je-li fotka pořízená zpříma. Čtyři vyrovnají šikmou. Kreslené plánky, například zábavního parku, jich potřebují deset nebo víc.
+Na fotce tabule nebo skládané mapy najde aplikace okraj sama a ukáže mapu narovnanou vedle skutečné. „Najít přesný okraj“ hledá znovu, „Jako na fotce“ ukáže obrázek beze změny.
+
+Dvě značky stačí, když aplikace okraj našla nebo je fotka pořízená zpříma. Jinak šikmou fotku vyrovnají čtyři. Kreslené plánky, například zábavního parku, jich potřebují deset nebo víc.
 
 ## Na velké mapě
 

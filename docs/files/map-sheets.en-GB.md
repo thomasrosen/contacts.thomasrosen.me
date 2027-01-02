@@ -19,7 +19,9 @@ In the details, “Lay on the Map” or “Adjust Map”:
 1. Set the outline of the map in the picture
 2. Set markers: a spot in the picture, the same spot on the map
 
-Two markers are enough if the picture was taken straight on. Four make up for a slanted photo. Drawn plans, such as that of a theme park, need ten or more.
+In the photo of a board or a folded map, the app finds the edge by itself and shows the map straight beside the real one. “Find the Exact Edge” looks again, “As in the Photo” shows the picture unchanged.
+
+Two markers are enough if the app found the edge or the picture was taken straight on. Otherwise four make up for a slanted photo. Drawn plans, such as that of a theme park, need ten or more.
 
 ## On the big map
 

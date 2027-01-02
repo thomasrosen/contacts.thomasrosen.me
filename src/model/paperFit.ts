@@ -151,6 +151,13 @@ export function ratioOfCorners(corners: XY[], w: number, h: number): number {
   // nobody photographs it that flat: then the corners were wrong
   return Number.isFinite(ratio) && ratio > plain / 2 && ratio < plain * 2 ? ratio : plain
 }
+/** How far from a right angle (as a cosine, 0 to 1) the corners of a flat thing must be that is seen like that: a board has right ones, so much above 0 means that something else was found. */
+export function slantOf(corners: XY[], w: number, h: number): number {
+  const m = seenFrom(corners.map(([x, y]): XY => [(x / 100) * w - w / 2, (y / 100) * h - h / 2]))
+  if (!m) return 1
+  const [a, b, , d, e, , g, i] = m, f2 = (FOCAL * Math.hypot(w, h)) ** 2
+  return Math.abs((a * b + d * e) / f2 + g * i) / Math.sqrt(((a * a + d * d) / f2 + g * g) * ((b * b + e * e) / f2 + i * i))
+}
 /** With its bends: a wavy edge is longer than a straight one. */
 export function ratioOf(paper: Pick<Paper, 'corners' | 'bend'>, w: number, h: number): number {
   const ratio = ratioOfCorners(paper.corners, w, h), bend = readBend(paper.bend)

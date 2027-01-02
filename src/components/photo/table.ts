@@ -1,6 +1,7 @@
 import type { LngLatBoundsLike } from 'maplibre-gl'
 import type { Media, Sheet } from '@/model/media'
-import { fromWorld, toWorld, type LngLat, type XY } from '@/model/sheetFit'
+import type { Paper } from '@/model/paperFit'
+import { flatWay, fromWorld, toWorld, type LngLat, type XY } from '@/model/sheetFit'
 import { laid } from '@/model/sheetLaid'
 
 /*
@@ -20,5 +21,12 @@ export function boundsOnTable(points: XY[], ratio: number): LngLatBoundsLike {
   const xs = points.map((p) => p[0]), ys = points.map((p) => p[1])
   return [onTable([Math.min(...xs), Math.max(...ys)], ratio), onTable([Math.max(...xs), Math.min(...ys)], ratio)]
 }
-/** All of it, for `showSheets`. */
-export const flatOf = (m: Media, ratio: number, page?: number) => laid(m, { page, ratio, points: ([[0, 0], [100, 0], [0, 100]] as XY[]).map(([x, y]) => ({ x, y, at: onTable([x, y], ratio) })) } satisfies Sheet)
+/** All of it, for `showSheets`; with `paper` only that board or sheet, straight and flat. */
+export function flatOf(m: Media, ratio: number, page?: number, paper?: Paper) {
+  const flat = flatWay(ratio, paper)
+  const points = ([[0, 0], [100, 0], [0, 100]] as XY[]).map((p) => {
+    const [x, y] = flat.off(p)
+    return { x, y, at: onTable(p, flat.ratio) }
+  })
+  return laid(m, { page, ratio, points, ...(paper && { paper, area: paper.corners }) } satisfies Sheet)
+}

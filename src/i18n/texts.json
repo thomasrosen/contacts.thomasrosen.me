@@ -5866,6 +5866,14 @@
       "fr-FR": "Déposer ici",
       "it-IT": "Rilascia qui"
     },
+    "common.edge-find": {
+      "de-DE": "Rand genau finden",
+      "en-GB": "Find the Exact Edge",
+      "cs-CZ": "Najít přesný okraj",
+      "es-ES": "Encontrar el borde exacto",
+      "fr-FR": "Trouver le bord exact",
+      "it-IT": "Trova il bordo esatto"
+    },
     "common.edge-searching": {
       "de-DE": "Rand wird gesucht …",
       "en-GB": "Looking for the edge…",
@@ -18110,14 +18118,6 @@
       "fr-FR": "Ajuster le recadrage",
       "it-IT": "Regola ritaglio"
     },
-    "paper.automatic": {
-      "de-DE": "Rand genau finden",
-      "en-GB": "Find the Exact Edge",
-      "cs-CZ": "Najít přesný okraj",
-      "es-ES": "Encontrar el borde exacto",
-      "fr-FR": "Trouver le bord exact",
-      "it-IT": "Trova il bordo esatto"
-    },
     "paper.corner": {
       "de-DE": "Ecke",
       "en-GB": "Corner",
@@ -23113,6 +23113,14 @@
       "fr-FR": "vCard (.vcf)…",
       "it-IT": "vCard (.vcf)…"
     },
+    "sheetEditor.as-in-photo": {
+      "de-DE": "Wie im Foto",
+      "en-GB": "As in the Photo",
+      "cs-CZ": "Jako na fotce",
+      "es-ES": "Como en la foto",
+      "fr-FR": "Comme sur la photo",
+      "it-IT": "Come nella foto"
+    },
     "sheetEditor.at-my-location": {
       "de-DE": "An meinem Standort",
       "en-GB": "At My Location",
@@ -23168,6 +23176,14 @@
       "es-ES": "Más marcadores corrigen lo curvo o dibujado a mano. Cuantos más, más exacto.",
       "fr-FR": "D’autres repères corrigent ce qui est courbé ou dessiné à main levée. Plus il y en a, plus c’est précis.",
       "it-IT": "Altri segnaposti correggono ciò che è curvo o disegnato a mano libera. Più sono, più è preciso."
+    },
+    "sheetEditor.hint-straight": {
+      "de-DE": "Liegt das Bild richtig? Dann fertig. Weitere Marker gleichen aus, was noch nicht passt.",
+      "en-GB": "Is the picture right? Then you’re done. More markers correct what does not fit yet.",
+      "cs-CZ": "Sedí obrázek správně? Pak je hotovo. Další značky vyrovnají, co ještě nesedí.",
+      "es-ES": "¿Está bien la imagen? Entonces listo. Más marcadores corrigen lo que aún no encaja.",
+      "fr-FR": "L’image est bien placée ? Alors c’est fini. D’autres repères corrigent ce qui ne va pas encore.",
+      "it-IT": "L’immagine è a posto? Allora hai finito. Altri segnaposti correggono ciò che ancora non combacia."
     },
     "sheetEditor.marker": {
       "de-DE": "Marker",
@@ -23320,6 +23336,14 @@
       "es-ES": "Pasos",
       "fr-FR": "Étapes",
       "it-IT": "Passi"
+    },
+    "sheetEditor.straighten": {
+      "de-DE": "Begradigen",
+      "en-GB": "Straighten",
+      "cs-CZ": "Narovnat",
+      "es-ES": "Enderezar",
+      "fr-FR": "Redresser",
+      "it-IT": "Raddrizza"
     },
     "sheetEditor.title": {
       "de-DE": "Karte ausrichten",

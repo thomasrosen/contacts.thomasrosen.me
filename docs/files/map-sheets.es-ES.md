@@ -19,7 +19,9 @@ En los detalles, “Poner sobre el mapa” o “Ajustar mapa”:
 1. Fijar el contorno del mapa en la imagen
 2. Poner marcadores: un punto en la imagen, el mismo punto en el mapa
 
-Bastan dos marcadores si la foto se hizo de frente. Cuatro corrigen una foto en ángulo. Los planos dibujados, como el de un parque de atracciones, necesitan diez o más.
+En la foto de un panel o de un mapa plegado, la app encuentra el borde sola y muestra el mapa recto junto al real. “Encontrar el borde exacto” busca de nuevo, “Como en la foto” muestra la imagen sin cambios.
+
+Bastan dos marcadores si la app encontró el borde o la foto se hizo de frente. Si no, cuatro corrigen una foto en ángulo. Los planos dibujados, como el de un parque de atracciones, necesitan diez o más.
 
 ## En el mapa grande
 

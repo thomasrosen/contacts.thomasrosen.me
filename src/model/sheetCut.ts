@@ -1,5 +1,7 @@
 import type { Pixels } from './sheetAlign'
-import { apply, boxOf, inverse, type Matrix, type XY } from './sheetFit'
+import { drawPaper, paperPixels } from './paperDraw'
+import type { Paper } from './paperFit'
+import { apply, boxOf, flatWay, inverse, type Matrix, type XY } from './sheetFit'
 
 /* Where the map ends in a photo of it: what else is on the board, its posts and the landscape behind it are not laid on the big map. */
 
@@ -167,4 +169,17 @@ export function mapArea(p: Pixels, matrix: Matrix, names: XY[]): XY[] {
     const [u, v] = apply(back, world([x + X0, y + Y0]))
     return [into(u, p.w), into(v, p.h)]
   })
+}
+
+/** Spots that are on the map for sure (share of the picture), before anything is known about it: whoever takes a picture of a map has it in the middle. */
+export const MIDDLE: XY[] = [[0.35, 0.35], [0.65, 0.35], [0.65, 0.65], [0.35, 0.65]]
+/** So many pixels are enough to see its edge. */
+const LOOK = 700_000
+/** The same on a board or a sheet whose place in the photo is known: there it is looked for in the straightened picture, where its sides really are straight. In percent of the photo. */
+export function mapOnBoard(p: Pixels, board: Paper): XY[] | undefined {
+  const size = paperPixels(board, p.w, p.h, LOOK), flat = size && drawPaper(p, board, size.w, size.h)
+  if (!flat) return undefined
+  const way = flatWay(p.w / p.h, board), { w, h } = flat, middle = MIDDLE.map(([x, y]) => way.on([x * 100, y * 100]))
+  const on = middle.every((q) => q.every((v) => v > 2 && v < 98)) ? middle.map(([x, y]): XY => [(x / 100) * w, (y / 100) * h]) : MIDDLE.map(([x, y]): XY => [x * w, y * h])
+  return mapArea(flat, [1, 0, 0, 0, 1, 0, 0, 0, 1], on).map(([x, y]) => way.off([(x / w) * 100, (y / h) * 100]))
 }

@@ -189,6 +189,67 @@ function toEdge(p: Pixels, way: Way): Way {
   return (u, v) => way(u + on(left, v) * (1 - u) - on(right, v) * u, v + on(top, u) * (1 - v) - on(bottom, u) * v)
 }
 
+/** With corners this sure it may be a folded map as well. */
+export const SURE_PAPER = 0.8
+/** So much of a side has to lie this close to one line (as a share of the sheet), or it is bent. Less is enough (`SOME`) where not much else than a board is likely: a title or a leaf over its edge pulls some of it away. */
+const STRAIGHT = 0.6, SOME = 0.3, CLOSE = 0.004
+/** The line most of a side lies on: where it begins, and how far it is from that at its end; undefined: it is bent. */
+function lineOf(side: Float32Array, least: number): [start: number, more: number] | undefined {
+  let best: [number, number] | undefined, most = ALONG * least
+  for (let a = 0; a < ALONG; a += 2)
+    for (let b = a + 15; b < ALONG; b += 2) {
+      const more = ((side[b] - side[a]) / (b - a)) * (ALONG - 1), start = side[a] - (more * a) / (ALONG - 1)
+      const near = side.reduce((n, v, i) => n + (Math.abs(start + (more * i) / (ALONG - 1) - v) < CLOSE ? 1 : 0), 0)
+      if (near > most) [best, most] = [[start, more], near]
+    }
+  return best
+}
+/** How often it looks different on both sides of an edge (0 to 1); where the picture ends counts as different. */
+function contrast(p: Pixels, at: (along: number, into: number) => XY): number {
+  const mean = (a: number, from: number) => {
+    const sum = [0, 0, 0]
+    let n = 0
+    for (const d of [0, 1, 2, 3]) {
+      const [x, y] = at(a, from + d * Math.sign(from) * 0.004).map(Math.floor)
+      if (x < 0 || y < 0 || x >= p.w || y >= p.h) continue
+      for (const c of [0, 1, 2]) sum[c] += p.data[(y * p.w + x) * 4 + c]
+      n++
+    }
+    return n ? sum.map((v) => v / n) : undefined
+  }
+  let other = 0
+  for (let i = 0; i < ALONG; i++) {
+    const a = (i + 0.5) / ALONG, inside = mean(a, 0.008), outside = mean(a, -0.008)
+    if (!inside || !outside || Math.hypot(...inside.map((v, c) => v - outside[c])) > 2 * DIFFERENT) other++
+  }
+  return other / ALONG
+}
+/** The corners of a board: nothing of it is bent, so each side is one straight line, whatever is drawn beside it. `clear`: how much of its least clear side is an edge, 0 to 1. Undefined: it is no board. */
+function boardOf(p: Pixels, corners: Corners, least: number): { corners: Corners; clear: number } | undefined {
+  let now = corners, best: { corners: Corners; clear: number; all: number } | undefined
+  for (let i = 0; i < 4; i++) {
+    const m = seenFrom(now)
+    if (!m) break
+    const way: Way = (u, v) => apply(m, [u, v])
+    const sides: ((along: number, into: number) => XY)[] = [(a, into) => way(into, a), (a, into) => way(1 - into, a), (a, into) => way(a, into), (a, into) => way(a, 1 - into)]
+    // the first ones are only about where it is
+    if (i) {
+      const clear = sides.map((at) => contrast(p, at)), all = clear.reduce((sum, c) => sum + c, 0)
+      if (!best || all > best.all + 0.02) best = { corners: now, clear: Math.min(...clear), all }
+    }
+    const [left, right, top, bottom] = i < 3 ? sides.map((at) => lineOf(edgeOf(p, at), least)) : []
+    if (!left || !right || !top || !bottom) break
+    /** where x = a + b y and y = c + d x meet */
+    const meet = ([a, b]: [number, number], [c, d]: [number, number]): XY => {
+      const x = (a + b * c) / (1 - b * d)
+      return way(x, c + d * x)
+    }
+    const r: [number, number] = [1 - right[0], -right[1]], b: [number, number] = [1 - bottom[0], -bottom[1]]
+    now = [meet(left, top), meet(r, top), meet(r, b), meet(left, b)]
+  }
+  return best
+}
+
 /** A line of text: where its middle is and which way it is read, in pixels; `long`: how many letters. */
 export type Reading = { at: XY; to: XY; long: number }
 /** By how many quarters the corners have to go on, so that the text stands upright. */
@@ -206,23 +267,23 @@ export function upright(corners: Corners, lines: Reading[]): number {
 }
 
 /** So far from it somebody may put a corner by hand, as a share of the picture. */
-const ROUGH = 0.12
+export const ROUGH = 0.12
 
-export type FoundPaper = { paper: Paper; /** how sure the least sure corner is, 0 to 1 */ sure: number; /** how much of the picture it covers, 0 to 1 */ share: number }
-/** The sheet of paper in a picture. `lines`: what is written in it, if that is known. `near`: its corners (percent), if somebody said so. */
-export async function findPaper(p: Pixels, models: Models, { lines = [], near }: { lines?: Reading[]; near?: Corners } = {}): Promise<FoundPaper | undefined> {
+export type FoundPaper = { paper: Paper; /** how sure the least sure corner is, 0 to 1 */ sure: number; /** how much of the picture it covers, 0 to 1 */ share: number; /** of a board: how much of its least clear side is an edge, 0 to 1 */ clear?: number }
+/** The sheet of paper in a picture. `lines`: what is written in it, if that is known. `near`: its corners (percent), if somebody said so. `board`: it may be a board, which is never bent. */
+export async function findPaper(p: Pixels, models: Models, { lines = [], near, board }: { lines?: Reading[]; near?: Corners; board?: boolean } = {}): Promise<FoundPaper | undefined> {
   const own = await findCorners(p, models), hand = near?.map(([x, y]) => [(x / 100) * p.w, (y / 100) * p.h]) as Corners | undefined
   // said by hand only roughly: the same sheet, if that is the one that is found there
   const same = own && hand && own.sure > SURE && own.corners.every((c) => Math.min(...hand.map((h) => Math.hypot(c[0] - h[0], c[1] - h[1]))) < ROUGH * Math.hypot(p.w, p.h))
   const seen = hand && !same ? { corners: hand, sure: 1 } : own
   if (!seen) return undefined
   const quarters = upright(seen.corners, lines), corners = seen.corners.map((_, i) => seen.corners[(i + quarters) % 4]) as Corners
-  const way = (await bendsBetween(p, corners, models)) ?? undefined
+  const stiff = board && boardOf(p, corners, seen.sure > SURE_PAPER ? STRAIGHT : SOME), plain = stiff && seenFrom(stiff.corners), way: Way | undefined = plain ? (u, v) => apply(plain, [u, v]) : await bendsBetween(p, corners, models)
   if (!way) return undefined
-  const good = toEdge(p, way), percent = ([x, y]: XY): XY => [Math.max(0, Math.min(100, (x / p.w) * 100)), Math.max(0, Math.min(100, (y / p.h) * 100))]
+  const good = plain ? way : toEdge(p, way), percent = ([x, y]: XY): XY => [Math.max(0, Math.min(100, (x / p.w) * 100)), Math.max(0, Math.min(100, (y / p.h) * 100))]
   const found = paperFrom((u, v) => percent(good(u, v)))
   if (!found || !isSheet(found.corners, p.w / p.h)) return undefined
   const [a, b, c, d] = found.corners, share = Math.abs((a[0] - c[0]) * (b[1] - d[1]) - (a[1] - c[1]) * (b[0] - d[0])) / 2 / 1e4
-  return { paper: { ...found, ratio: ratioOf(found, p.w, p.h), auto: true }, sure: seen.sure, share }
+  return { paper: { ...found, ratio: ratioOf(found, p.w, p.h), auto: true }, sure: seen.sure, share, ...(plain && { clear: stiff.clear }) }
 }
 

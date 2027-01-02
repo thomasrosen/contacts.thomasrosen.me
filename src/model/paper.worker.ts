@@ -7,6 +7,8 @@ import { drawPaper, paperPixels } from './paperDraw'
 import { BENDS_IN, CORNERS_IN, findPaper, type FoundPaper, type Models, type Reading } from './paperFind'
 import type { Corners, Paper } from './paperFit'
 import type { Pixels } from './sheetAlign'
+import { mapOnBoard } from './sheetCut'
+import type { XY } from './sheetFit'
 
 /* Finds the sheet of paper in a photo and draws it flat and clean, beside the page (paper.ts asks for it). */
 
@@ -19,10 +21,11 @@ export type PaperJob = {
   /** missing: the one of the question before */
   picture?: ImageBitmap
 } & (
-  | { want: 'find'; /** what is written in it, in percent */ lines: Reading[]; /** its corners, said by hand */ near?: Corners }
+  | { want: 'find'; /** what is written in it, in percent */ lines: Reading[]; /** its corners, said by hand */ near?: Corners; /** it may be a board, which is never bent */ board?: boolean }
+  | { want: 'map'; /** how the board or sheet lies in it */ paper: Paper }
   | { want: 'draw'; paper: Paper; /** so many pixels at most */ most: number; /** a file instead of something to draw */ file?: boolean }
 )
-export type PaperAnswer = { n: number; found?: FoundPaper; file?: Blob; drawn?: ImageBitmap; error?: string }
+export type PaperAnswer = { n: number; found?: FoundPaper; /** the edge of the map, in percent */ area?: XY[]; file?: Blob; drawn?: ImageBitmap; error?: string }
 
 const open = (url: string) =>
   // the weights are bytes in the file and numbers in memory: much faster than calculating with bytes
@@ -60,7 +63,8 @@ async function work(job: PaperJob): Promise<Omit<PaperAnswer, 'n'>> {
   }
   if (!held) throw new Error('no picture')
   const src = held, px = ([x, y]: [number, number]): [number, number] => [(x / 100) * src.w, (y / 100) * src.h]
-  if (job.want === 'find') return { found: await findPaper(src, await models(), { lines: job.lines.map((l) => ({ ...l, at: px(l.at), to: px(l.to) })), near: job.near }) }
+  if (job.want === 'find') return { found: await findPaper(src, await models(), { lines: job.lines.map((l) => ({ ...l, at: px(l.at), to: px(l.to) })), near: job.near, board: job.board }) }
+  if (job.want === 'map') return { area: mapOnBoard(src, job.paper) }
   const size = paperPixels(job.paper, src.w, src.h, job.most), flat = size && drawPaper(src, job.paper, size.w, size.h)
   if (!flat) return {}
   // a page that is no white paper (a cover, a photo) stays as it is, only flat

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { asShown, asStored, onlyFound, type Media, type Sheet } from '@/model/media'
+import { paperFrom, type Paper } from '@/model/paperFit'
 import { align } from '@/model/sheetAlign'
-import { mapArea } from '@/model/sheetCut'
+import { mapArea, mapOnBoard } from '@/model/sheetCut'
 import { drawTile, type Picture } from '@/model/sheetDraw'
 import { apply, fitOf, fromWorld, matrixFor, onSheet, outlineOf, toWorld, type LngLat, type XY } from '@/model/sheetFit'
 import { sheetsAt, laid } from '@/model/sheetLaid'
@@ -55,6 +56,9 @@ describe('Ein Kartenbild auf der Karte', () => {
       const m = media(sheet, turn)
       expect(asStored({ by: 'x', props: { sheet: asShown(m).props.sheet } }, m).props!.sheet).toEqual(sheet)
     }
+    // the board in it turns with it
+    const board: Sheet = { points: sheet.points.slice(0, 2), paper: { corners: [[10, 10], [90, 12], [84, 90], [16, 88]], ratio: 1.4 } }, [p, q] = laid(media(board))!.fit.from(toWorld(at))
+    near(laid(asShown(media(board, 90)))!.fit.from(toWorld(at)), [100 - q, p], 1)
   })
 
   it('zählt nur von Hand als Änderung', () => {
@@ -128,9 +132,9 @@ describe('Mehr Marker gleichen mehr aus', () => {
     return [50 + (u / w) * r * 90, 50 + (v / w) * r * 90]
   }
   /** How far off the worst spot between the markers is, in percent of the map; tapped not quite exactly. */
-  const off = (n: number, seen: (p: XY) => XY) => {
+  const off = (n: number, seen: (p: XY) => XY, paper?: Paper) => {
     const random = dice(5), tapped = (v: number) => v + (random() - 0.5) * 0.4
-    const fit = fitOf({ points: spots.slice(0, n).map((p) => ({ x: tapped(seen(p)[0]), y: tapped(seen(p)[1]), at: world(p) })) }, 1 / 0.7)!
+    const fit = fitOf({ points: spots.slice(0, n).map((p) => ({ x: tapped(seen(p)[0]), y: tapped(seen(p)[1]), at: world(p) })), paper }, 1 / 0.7)!
     return Math.max(...[20, 35, 50, 65, 80].flatMap((x) => [20, 35, 50, 65, 80].map((y) => {
       const a = fit.to(seen([x, y])), b = toWorld(world([x, y]))
       return (Math.hypot(a[0] - b[0], a[1] - b[1]) / WIDE) * 100
@@ -141,6 +145,15 @@ describe('Mehr Marker gleichen mehr aus', () => {
   it('schräg fotografiert sind es vier, und jeder weitere schadet nicht', () => {
     expect(off(2, photo(0.35, 0))).toBeGreaterThan(5)
     for (const n of [4, 5, 6, 8, 13]) expect(off(n, photo(0.35, 0))).toBeLessThan(0.8)
+  })
+  it('ist der Rand bekannt, reichen auch schräg oder gewellt zwei', () => {
+    const slanted = photo(0.35, 0), wavy = ([x, y]: XY): XY => slanted([x + Math.sin(y / 16), y + 2 * Math.sin(x / 20)])
+    for (const seen of [slanted, wavy]) {
+      const paper: Paper = { ...paperFrom((u, v) => seen([u * 100, v * 100]))!, ratio: 1 / 0.7 }
+      for (const n of [2, 3, 4, 6]) expect(off(n, seen, paper)).toBeLessThan(0.9)
+      const fit = fitOf({ points: spots.slice(0, 2).map((p) => ({ x: seen(p)[0], y: seen(p)[1], at: world(p) })), paper }, 1 / 0.7)!
+      near(fit.from(fit.to([42, 63])), [42, 63], 1)
+    }
   })
   it('von der Linse gewölbt hilft jeder', () => expect(off(13, photo(0.35, 0.15))).toBeLessThan(off(4, photo(0.35, 0.15)) / 1.5))
 
@@ -197,6 +210,12 @@ describe('Der Ausschnitt eines Kartenbilds', () => {
   it('ist nur die Karte, ohne Tafel, Fotos und Pfosten', () => {
     const map: XY[] = [[105, 112], [382, 118], [378, 372], [101, 366]]
     mapArea(photo(map), one, names).forEach((c, i) => expect(Math.hypot(c[0] - map[i][0], c[1] - map[i][1])).toBeLessThan(6))
+  })
+
+  it('wird auch auf einer Tafel gefunden, von der nur der Rand bekannt ist', () => {
+    const map: XY[] = [[105, 112], [382, 112], [382, 372], [105, 372]], share = ([x, y]: XY): XY => [(x / W) * 100, (y / H) * 100]
+    const board: Paper = { corners: [share([80, 40]), share([520, 40]), share([520, 410]), share([80, 410])], ratio: 440 / 370 }
+    mapOnBoard(photo(map), board)!.forEach((c, i) => near(c, share(map[i]), 0))
   })
 
   it('ist das ganze Bild, wenn nichts anderes darauf ist', () => {

@@ -14,6 +14,7 @@ import { Segmented } from '../calendar/segmented'
 import { appleGreen } from '../Grouped'
 import { HelpButton } from '../Help'
 import { RoundButton, SheetDialog } from '../SheetDialog'
+import { Glass } from './Glass'
 
 /*
  * Cutting a sheet of paper out of a photo by hand: its corners and some points on each edge are pulled to
@@ -24,8 +25,8 @@ import { RoundButton, SheetDialog } from '../SheetDialog'
 const whole = (air = 0): Corners => [[air, air], [100 - air, air], [100 - air, 100 - air], [air, 100 - air]]
 /** So many pixels are quick to draw and enough to judge by. */
 const LOOK = 600_000
-/** The glass over the finger: how big, and how much bigger the photo is in it. */
-const GLASS = 132, CLOSER = 3
+/** So much bigger the photo is in the glass. */
+const CLOSER = 3
 
 export default function PaperEditor({ m, onClose }: { m: Media; onClose: () => void }) {
   const { user, compact } = useApp()
@@ -102,7 +103,7 @@ export default function PaperEditor({ m, onClose }: { m: Media; onClose: () => v
       </div>
       <div className="flex h-17 shrink-0 items-center gap-2 px-3">
         <GlassGroup className="h-11">
-          <button className={tool} title={tr('paper.automatic')} aria-label={tr('paper.automatic')} disabled={!bench || busy} onClick={() => void find()}>
+          <button className={tool} title={tr('common.edge-find')} aria-label={tr('common.edge-find')} disabled={!bench || busy} onClick={() => void find()}>
             <Sparkles />
           </button>
           <button className={tool} title={tr('common.turn-left')} aria-label={tr('common.turn-left')} disabled={!good} onClick={() => paper && setNow({ ...turnPaper(paper, -1), auto: undefined })}>
@@ -190,13 +191,7 @@ function Edge({ m, ratio, paper, onChange }: { m: Media; ratio: number; paper?: 
             )
           })}
       </div>
-      {held && src && (
-        // what the finger covers, in the corner it is not in
-        <div className={cn('pointer-events-none absolute top-2 z-10 overflow-hidden rounded-full shadow-lg ring-3 ring-white', held.at[0] < 50 ? 'right-2' : 'left-2')} style={{ width: GLASS, height: GLASS, background: `#000 url("${src}") no-repeat ${GLASS / 2 - (held.at[0] / 100) * size.w * CLOSER}px ${GLASS / 2 - (held.at[1] / 100) * size.h * CLOSER}px / ${size.w * CLOSER}px ${size.h * CLOSER}px` }}>
-          <span className="absolute top-1/2 left-1/2 h-6 w-px -translate-1/2 bg-[#0a84ff]" />
-          <span className="absolute top-1/2 left-1/2 h-px w-6 -translate-1/2 bg-[#0a84ff]" />
-        </div>
-      )}
+      {held && src && <Glass src={src} at={held.at} w={size.w * CLOSER} h={size.h * CLOSER} />}
     </div>
   )
 }

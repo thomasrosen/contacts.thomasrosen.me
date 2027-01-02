@@ -8,10 +8,11 @@ import { isPicture, isSvg, turnOf, type Media, type TextPart } from './media'
 import { hasText } from './mediaText'
 import { lineOf } from './onScreen'
 import type { PaperAnswer, PaperJob } from './paper.worker'
-import type { Reading } from './paperFind'
-import { onPaper, type Corners, type Paper } from './paperFit'
+import { ROUGH, SURE_PAPER, type FoundPaper, type Reading } from './paperFind'
+import { onPaper, slantOf, type Corners, type Paper } from './paperFit'
 import { lettersOn, linesOn, lookOpen, looksLikeMap } from './photoLook'
 import { isShot } from './screenshots'
+import type { XY } from './sheetFit'
 
 /*
  * Photos of letters, bills and receipts: finds the sheet of paper in them by itself (paperFind.ts) and
@@ -32,6 +33,11 @@ const LETTERS = 40, RECEIPT = 15
 const SURE = 0.45
 /** So much of the photo has to be paper, and so much of what is written has to stand on it. */
 const SHARE = 0.08, ON_IT = 0.6
+/** A board has right angles. */
+const SLANT = 0.25
+/** The corners of a board have to be this sure, or its sides this clear; more so when it fills the photo (`ALL`): a screenshot or a scan is none. */
+const CLEAR = 0.55, CLEARER = 0.9, ALL = 0.8
+export const isBoard = ({ sure, share, clear = 0, paper }: FoundPaper, ratio: number) => share > SHARE && share < 0.95 && slantOf(paper.corners, ratio, 1) < SLANT && (sure > SURE_PAPER || clear > (share < ALL ? CLEAR : CLEARER))
 const letters = (text: string) => text.match(/[\p{L}\p{N}]/gu)?.length ?? 0
 const PAPERS = (['document', 'receipt'] as const).map(labelId)
 const isPaper = (m: Media) => PAPERS.some((id) => labelIds(m).has(id))
@@ -135,6 +141,7 @@ export function setPaper(m: Media, user: string, paper: Paper | null) {
   })
 }
 
+export type FoundMap = { paper: Paper; area: XY[] }
 /** For changing by hand: the photo stays with a worker of its own, so that every look at the sheet is quick. */
 export async function paperBench(m: Media) {
   const picture = await small(m)
@@ -153,6 +160,23 @@ export async function paperBench(m: Media) {
     find: async (near?: Corners): Promise<Paper | undefined> => {
       const [p, t] = give()
       return (await own.ask({ want: 'find', lines, near, ...p }, [...t])).found?.paper
+    },
+    /** The same for a map, which may be on a board or a sheet of paper: how that lies in the photo, and which part of it is the map (percent). `near`: somebody put its corners about there. */
+    findMap: async (near?: Corners): Promise<FoundMap | undefined> => {
+      const look = async (near?: Corners) => {
+        const [p, t] = give(), { found } = await own.ask({ want: 'find', lines, near, board: true, ...p }, [...t])
+        if (!found || !isBoard(found, ratio)) return undefined
+        const { auto: _, ...paper } = found.paper
+        return paper
+      }
+      const paper = await look(), part = paper && (await own.ask({ want: 'map', paper })).area
+      if (!near) return paper && { paper, area: part ?? paper.corners }
+      // the board itself or the map on it, whichever is meant
+      const off = (area: XY[]) => Math.max(...near.map(([x, y], i) => Math.hypot((x - area[i][0]) * ratio, y - area[i][1]))) / Math.hypot(100 * ratio, 100)
+      const best = paper && [part ?? paper.corners, paper.corners].sort((a, b) => off(a) - off(b))[0]
+      if (paper && best && off(best) < ROUGH) return { paper, area: best }
+      const other = await look(near)
+      return other && { paper: other, area: other.corners }
     },
     draw: async (paper: Paper, most: number): Promise<ImageBitmap | undefined> => {
       const [p, t] = give()

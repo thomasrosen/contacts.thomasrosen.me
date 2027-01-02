@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.55.0
+  summary:
+    de-DE: "Fotos von Wandertafeln und Faltkarten lassen sich viel leichter auf die Karte legen: Der Rand wird von selbst gefunden und das Bild begradigt."
+    en-GB: "Photos of hiking boards and folded maps are much easier to lay on the map: the edge is found by itself and the picture straightened."
+    cs-CZ: "Fotky turistických tabulí a skládaných map se pokládají na mapu mnohem snáz: okraj se najde sám a obrázek se narovná."
+    es-ES: "Las fotos de paneles de senderismo y mapas plegados se ponen sobre el mapa con mucha más facilidad: el borde se encuentra solo y la imagen se endereza."
+    fr-FR: "Les photos de panneaux de randonnée et de cartes pliées se posent bien plus facilement sur la carte : le bord est trouvé tout seul et l’image redressée."
+    it-IT: "Le foto di pannelli escursionistici e mappe piegate si mettono sulla mappa molto più facilmente: il bordo viene trovato da solo e l’immagine raddrizzata."
+  changes:
+    - area: photos
+      text:
+        de-DE: "Neben der echten Karte liegt dein Bild jetzt gerade, auch wenn es schräg aufgenommen oder geknickt ist."
+        en-GB: "Your picture now lies straight beside the real map, even if it was taken at an angle or is creased."
+        cs-CZ: "Vedle skutečné mapy teď obrázek leží rovně, i když je focený šikmo nebo pomačkaný."
+        es-ES: "Junto al mapa real, tu imagen está ahora recta, aunque se hiciera en ángulo o tenga pliegues."
+        fr-FR: "À côté de la vraie carte, ton image est maintenant droite, même prise de biais ou froissée."
+        it-IT: "Accanto alla mappa vera la tua immagine ora è dritta, anche se ripresa di sbieco o piegata."
+    - area: photos
+      text:
+        de-DE: "Ist der Rand gefunden, reichen zwei Marker statt vier."
+        en-GB: "Once the edge is found, two markers are enough instead of four."
+        cs-CZ: "Když je okraj nalezený, stačí dvě značky místo čtyř."
+        es-ES: "Una vez encontrado el borde, bastan dos marcadores en lugar de cuatro."
+        fr-FR: "Une fois le bord trouvé, deux repères suffisent au lieu de quatre."
+        it-IT: "Trovato il bordo, bastano due segnaposti invece di quattro."
+    - area: photos
+      text:
+        de-DE: "Beim Ziehen am Umriss zeigt eine Lupe die genaue Stelle."
+        en-GB: "While you pull the outline, a magnifier shows the exact spot."
+        cs-CZ: "Při tažení obrysu ukazuje lupa přesné místo."
+        es-ES: "Al mover el contorno, una lupa muestra el punto exacto."
+        fr-FR: "Quand tu déplaces le contour, une loupe montre l’endroit exact."
+        it-IT: "Mentre sposti il contorno, una lente mostra il punto esatto."
+
 - version: 2.54.0
   summary:
     de-DE: "Briefe, Rechnungen und Quittungen auf Fotos zeigt die App jetzt als sauberes Blatt: gerade, weiß und ohne Knicke und Schatten."
