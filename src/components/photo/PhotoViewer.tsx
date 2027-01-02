@@ -658,7 +658,7 @@ function Viewer({ id }: { id: string }) {
                 <AddComment className="text-comment" /> {tr('common.note')}
               </MenuItem>
               <MenuItem onClick={() => menuAt && markUnnamed(m, user, true, menuAt.x, menuAt.y)}>
-                <FaceUnknown /> {tr('photoViewer.unknown-person')}
+                <FaceUnknown /> {tr('common.unknown-person')}
               </MenuItem>
               <MenuItem onClick={() => menuAt && markUnnamed(m, user, false, menuAt.x, menuAt.y)}>
                 <SquareDashed /> {tr('photoViewer.unknown-thing')}

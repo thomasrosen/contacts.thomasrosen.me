@@ -53,7 +53,7 @@ export const ref = (c: Context, id: string) => ({ id, kind: kindOf(getThing(c.do
 export const refs = (c: Context, ids: Iterable<string>) => [...ids].map((id) => ref(c, id)).filter((r) => r.name)
 
 const sources = (c: Context, y: YThing | YProp) =>
-  sourcesOf(y).map(({ id, media, fact, url, words, text, at, by }) => filled({ id, media, fact, url, words, text, page: at?.page, second: at?.start, by: whoName(c.doc, by) }))
+  sourcesOf(y).map(({ id, media, fact, person, url, words, text, at, by }) => filled({ id, media, fact, person: person && refs(c, [resolveWho(c.doc, person)])[0], url, words, text, page: at?.page, second: at?.start, by: whoName(c.doc, by) }))
 
 export function field(c: Context, id: string, p: YProp, history = false) {
   const key = str(p, 'key'), parts = key === 'adr' ? partsOf(p) : {}, place = key === 'adr' ? linkedPlace(c.doc, p) : undefined, at = key === 'adr' ? whereIs(c.doc, p) : undefined

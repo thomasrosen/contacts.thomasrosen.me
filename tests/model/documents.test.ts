@@ -75,6 +75,10 @@ it('keeps several sources on one entry', () => {
   addSource(doc, 'u', y, { media: 'm', words: '1990' })
   addSource(doc, 'u', y, { media: 'm', words: '1990' })
   expect(sourcesOf(y)).toHaveLength(2)
+  // two people who said the same are two sources
+  for (const person of ['anna', 'laura', 'anna']) addSource(doc, 'u', y, { person, text: 'Am Telefon' })
+  expect(sourcesOf(y).flatMap((s) => s.person ?? [])).toEqual(['anna', 'laura'])
+  for (const s of sourcesOf(y)) if (s.person) removeSource(doc, y, s.id)
   removeSource(doc, y, a)
   expect(sourcesOf(y).map((s) => s.media)).toEqual(['m'])
 })
