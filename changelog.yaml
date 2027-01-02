@@ -10,6 +10,48 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.58.0
+  summary:
+    de-DE: "Eine lange Quittung in mehreren Fotos wird jetzt von selbst zu einem ganzen Dokument."
+    en-GB: "A long receipt in several photos now becomes one whole document by itself."
+    cs-CZ: "Dlouhá účtenka na několika fotkách se teď sama spojí v jeden celý dokument."
+    es-ES: "Un recibo largo en varias fotos se convierte ahora por sí solo en un documento entero."
+    fr-FR: "Un long ticket sur plusieurs photos devient maintenant tout seul un document entier."
+    it-IT: "Uno scontrino lungo in più foto ora diventa da solo un documento intero."
+  changes:
+    - area: photos
+      text:
+        de-DE: "Die App findet Fotos, die Teile desselben Blatts zeigen, setzt sie nahtlos zusammen und nimmt jede Stelle aus dem schärfsten Foto."
+        en-GB: "The app finds photos that show parts of the same sheet, joins them seamlessly and takes each spot from the sharpest photo."
+        cs-CZ: "Aplikace najde fotky s částmi téhož listu, plynule je spojí a každé místo vezme z nejostřejší fotky."
+        es-ES: "La app encuentra fotos con partes de la misma hoja, las une sin costuras y toma cada parte de la foto más nítida."
+        fr-FR: "L’app trouve les photos qui montrent des parties de la même feuille, les assemble sans raccord et prend chaque endroit de la photo la plus nette."
+        it-IT: "L’app trova le foto con parti dello stesso foglio, le unisce senza giunte e prende ogni punto dalla foto più nitida."
+    - area: photos
+      text:
+        de-DE: "In den Angaben eines Fotos lassen sich Teile hinzufügen oder wieder trennen."
+        en-GB: "In the details of a photo, parts can be added or separated again."
+        cs-CZ: "V údajích fotky lze části přidat nebo zase oddělit."
+        es-ES: "En los detalles de una foto se pueden añadir partes o volver a separarlas."
+        fr-FR: "Dans les détails d’une photo, on peut ajouter des parties ou les séparer de nouveau."
+        it-IT: "Nei dettagli di una foto si possono aggiungere parti o separarle di nuovo."
+    - area: photos
+      text:
+        de-DE: "„Dokumente neu zusammensetzen“ in den Benachrichtigungen prüft alle Dokumente noch einmal mit dem neuesten Stand."
+        en-GB: "“Rebuild Documents” in the notifications checks all documents once more with the latest methods."
+        cs-CZ: "„Znovu sestavit dokumenty“ v oznámeních zkontroluje všechny dokumenty znovu nejnovějším postupem."
+        es-ES: "“Volver a componer documentos” en las notificaciones revisa todos los documentos otra vez con lo más reciente."
+        fr-FR: "« Recomposer les documents » dans les notifications vérifie encore une fois tous les documents avec les dernières méthodes."
+        it-IT: "“Ricomponi documenti” nelle notifiche controlla di nuovo tutti i documenti con i metodi più recenti."
+    - area: photos
+      text:
+        de-DE: "Das Fenster „Foto zum Stapel hinzufügen“ war am Computer fast leer, die Fotos standen winzig am Rand. Jetzt sind sie groß."
+        en-GB: "On a computer, the window “Add Photo to Stack” was nearly empty, with tiny photos at its edge. Now they are large."
+        cs-CZ: "Okno pro přidání fotky do skupiny bylo na počítači skoro prázdné, fotky byly maličké na okraji. Teď jsou velké."
+        es-ES: "En el ordenador, la ventana para añadir una foto a la pila estaba casi vacía, con fotos diminutas en el borde. Ahora son grandes."
+        fr-FR: "Sur l’ordinateur, la fenêtre pour ajouter une photo à la pile était presque vide, avec de minuscules photos au bord. Elles sont maintenant grandes."
+        it-IT: "Sul computer, la finestra per aggiungere una foto alla pila era quasi vuota, con foto minuscole sul bordo. Ora sono grandi."
+
 - version: 2.57.0
   summary:
     de-DE: "Was du hochlädst, steht jetzt ganz oben in den Fotos. Zurück führt dort immer zu den Alben."

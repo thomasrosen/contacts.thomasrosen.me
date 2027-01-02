@@ -365,7 +365,23 @@ export const mediaActions = [
       const m = await media(c, i.id, 'write'), corners = i.corners.map(({ x, y }) => [x, y]) as Corners, w = m.w ?? 1, h = m.h ?? 1
       if (!isPicture(m)) throw bad('That is no picture')
       if (!isSheet(corners, w / h)) throw bad('These corners make no sheet. Give them as top left, top right, bottom right, bottom left.')
-      return medium(c, await c.library.change(m.id, { by: c.user, props: { paper: { corners, ratio: ratioOf({ corners }, w, h) }, paperOff: null } }), true)
+      return medium(c, await c.library.change(m.id, { by: c.user, props: { paper: { corners, ratio: ratioOf({ corners }, w, h) }, paperOff: null, pieceBy: null } }), true)
+    },
+  }),
+  action({
+    name: 'change_paper_photos',
+    title: 'api.change-paper-photos',
+    about: 'Says that several photos show parts of one sheet of paper (a long receipt, a letter taken from close by), or that they do not. An open app then puts them together and shows the whole sheet; the photos stay as they are. It mostly does so by itself: get_media gives the photos of a sheet as "paperPhotos".',
+    effect: 'change',
+    needs: ['photos.write', 'photos.read'],
+    input: object({ ids: { ...list(id('Id of a photo.'), 'The photos.', 14), minItems: 2 }, belong: yes('True: they show one sheet. False: each stands for itself again, and they are not put together by themselves any more.') }),
+    run: async (c, i) => {
+      const all: Media[] = []
+      for (const x of new Set(i.ids)) all.push(await media(c, x, 'write'))
+      if (all.length < 2 || !all.every(isPicture)) throw bad('Name at least two photos')
+      const ids = all.map((m) => m.id)
+      for (const [n, m] of all.entries()) await c.library.change(m.id, { by: c.user, props: i.belong ? { pieceOff: null, ...(n ? {} : { pieceWith: ids.slice(1) }) } : { piece: null, pieceWith: null, pieceOff: true } })
+      return { ids, belong: i.belong }
     },
   }),
   action({
@@ -378,7 +394,7 @@ export const mediaActions = [
     preview: async (c, i) => `Takes the crop off "${mediaName(await media(c, i.id, 'delete'))}"`,
     run: async (c, i) => {
       const m = await media(c, i.id, 'delete')
-      return medium(c, await c.library.change(m.id, { by: c.user, props: { paper: null, paperOff: true } }), true)
+      return medium(c, await c.library.change(m.id, { by: c.user, props: { paper: null, paperOff: true, piece: null, pieceOff: true } }), true)
     },
   }),
 ]

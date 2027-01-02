@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { burstOf } from '@/model/burst'
 import type { Likes, Stacks } from '@/model/mediaFar'
 import type { Media, MediaCreate, MediaProps } from '@/model/media'
+import type { Corners } from '@/model/paperFit'
 import { dateHint, joinPatches, partPatches, stacksOf } from '@/model/stacks'
 import { printOf } from '@/model/photoPrint'
 import { memoryLibrary } from './library'
@@ -56,6 +57,16 @@ test('a series of the camera is one stack', async () => {
   await add('ph0tobbb', { ...looks(2), burst: 'x' })
   await add('ph0toccc', { ...looks(3), burst: 'y' })
   expect((await stacks()).stacks).toEqual([['ph0toaaa', 'ph0tobbb']])
+})
+
+test('photos of one sheet of paper are one stack', async () => {
+  const { add, stacks, patch } = book(), piece = (...all: string[]) => ({ all, corners: [[0, 0], [100, 0], [100, 100], [0, 100]] as Corners, ratio: 1, box: [0, 0, 1, 1] as [number, number, number, number], line: 0.1, auto: true as const })
+  await add('ph0toaaa', { ...looks(1), piece: piece('ph0toaaa', 'ph0tobbb') })
+  await add('ph0tobbb', { ...looks(2), piece: piece('ph0toaaa', 'ph0tobbb') })
+  await add('ph0toccc', looks(3))
+  expect((await stacks()).stacks.map((s) => [...s].sort())).toEqual([['ph0toaaa', 'ph0tobbb']])
+  await patch([['ph0toaaa', { by: 'me', props: { piece: null } }], ['ph0tobbb', { by: 'me', props: { piece: null } }]])
+  expect((await stacks()).stacks).toEqual([])
 })
 
 test('labels that count decide which one lies on top, then how much is known, then the newest', async () => {

@@ -97,4 +97,17 @@ Nur das Blatt aus einem Foto, flach und sauber. Am Eintrag steht nur, wie es dor
 - Sauber (`paperClean.ts`): Was das Papier ohne Schrift wäre, wird geschätzt und herausgerechnet; damit gehen Schatten und Vergilbtes. Knicke, Staub und Korn fallen als einzelne Striche weg, Farbe bleibt, wo Tinte farbig ist. Ist weniger als ein Drittel Papier (Titelseite, Foto), wird es nur gerade gezogen
 - Von Hand (`src/components/photo/PaperEditor.tsx`): gilt für immer, `paperOff` auch. `PAPER_VERSION` hochzählen lässt nur die von selbst gefundenen neu suchen, `DRAWN` nur neu zeichnen
 - Gedreht wird im Dokument nur das Blatt, im Foto das ganze Bild. Ältere Apps kennen `paper` nicht und zeigen das Foto
+- Zeigen mehrere Fotos dasselbe Blatt, gibt `wholeOf(m)` alle Teile und `leadOf` das erste davon (es steht für alle), `paperSrc` das ganze Blatt. `paperLines(m)` gibt die gelesenen Zeilen mit ihrer Lage darauf, jede nur einmal. Fertig ist ein Blatt, wenn weder `paperOpen` noch `pieceOpen` zutrifft
 - Gemessen an rund 60 öffentlichen Fotos von Quittungen und Briefen: Ecken bei allen gefunden, sechs von sechs A4-Blättern als A4. Schwer sind in der Hand gefaltete Quittungen und fast dunkle Fotos
+
+### Ein Blatt aus mehreren Fotos
+
+Jedes Foto behält nur, welchen Teil des ganzen Blatts es zeigt (`props.piece`: alle IDs, Ecken, Biegung, Ausschnitt `box`, Seitenverhältnis). Ein zusammengesetztes Bild wird nie gespeichert, jedes Gerät zeichnet es selbst. Ältere Apps kennen `piece` nicht und zeigen das einzelne Foto.
+
+- Wer verglichen wird (`paperTogether.ts`): höchstens 15 Minuten und 300 m auseinander, ohne Aufnahmezeit zählt das Hochladen. Erst wenn bei allen Fotos in der Nähe das Blatt gesucht ist, damit alle auf einmal drankommen
+- Erst die Wörter (`paperWords.ts`): gleiche Wörter in beiden Fotos, die zu einer gemeinsamen Lage passen. Das hält auch zwei Quittungen desselben Ladens auseinander, bei denen Kopf und Fuß gleich sind. Dann die Bilder (`paperJoin.ts`): Stellen um diese Wörter werden genau aufeinandergelegt, danach wird jedes Foto ein wenig gebogen, bis alles passt und die Zeilen waagerecht sind
+- Zeilen: Ein Name links und sein Preis rechts sind zu kurz, um ihre Neigung genau zu kennen, und um eine ganze Zeile verschoben passt es fast genauso gut. Deshalb sucht `rowsOf` die Neigung für das ganze Blatt auf einmal, von oben nach unten
+- Zeichnen (`paperWhole.ts`, im Worker): jedes Wort aus dem schärfsten Foto, die Naht dort, wo am wenigsten steht. Am Computer bis 12, am Handy bis 5 Megapixel
+- `PIECE_VERSION` hochzählen lässt alle von selbst gefundenen neu vergleichen. `checkPapers` (`faceScan.ts`, der Knopf in den Benachrichtigungen) macht Zuschneiden und Zusammensetzen für alle sofort. Was jemand zusammengesetzt (`auto` fehlt) oder getrennt hat (`pieceOff`), bleibt
+- Die Teile liegen auch auf einem Stapel (`Look.piece` in `stacks.ts`)
+- Nachschärfen wurde ausprobiert und gelassen: Bei Bewegungsunschärfe entstehen doppelte Kanten, und Ziffern werden falsch statt lesbar

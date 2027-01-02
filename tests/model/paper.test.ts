@@ -3,7 +3,7 @@ import { asShown, asStored, onlyFound, type Media } from '@/model/media'
 import { cleanPaper } from '@/model/paperClean'
 import { drawPaper, paperPixels } from '@/model/paperDraw'
 import { A4, HANDLES, isCorner, isSheet, onPaper, packBend, paperFrom, paperMap, paperSize, pull, ratioOf, readBend, turnPaper, type Corners, type Paper } from '@/model/paperFit'
-import { linesOnPaper } from '@/components/photo/paper'
+import { linesOnPaper } from '@/model/paperLines'
 import type { XY } from '@/model/sheetFit'
 
 const corners: Corners = [[20, 12], [78, 18], [84, 90], [14, 84]], flat: Paper = { corners, ratio: 0.7 }

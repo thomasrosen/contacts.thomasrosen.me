@@ -77,8 +77,8 @@ export class MediaStacks {
       this.memory = undefined
       return
     }
-    const { dhash = '', burst, seen, with: w = [], apart = [], dates } = m.props
-    const now = { at: sortTime(m), dhash: dhash === NO_PRINT ? '' : dhash, print: seen?.print ?? '', other: JSON.stringify([burst, m.hash, w, apart, dates?.length ?? 0, m.w, m.h, labelIds(m).has('org-category-document'), labelIds(m).has('org-category-receipt')]), info: infoOf(m), labels: [...labelIds(m).keys()].join(' ') }
+    const { dhash = '', burst, seen, with: w = [], apart = [], dates, piece } = m.props
+    const now = { at: sortTime(m), dhash: dhash === NO_PRINT ? '' : dhash, print: seen?.print ?? '', other: JSON.stringify([burst, m.hash, w, apart, dates?.length ?? 0, m.w, m.h, labelIds(m).has('org-category-document'), labelIds(m).has('org-category-receipt'), ...(piece ? [piece.all] : [])]), info: infoOf(m), labels: [...labelIds(m).keys()].join(' ') }
     const same = before && before.at === now.at && before.dhash === now.dhash && before.print === now.print && before.other === now.other
     if (same && before.info === now.info && before.labels === now.labels) return
     const stack = canStack(m)
@@ -134,7 +134,7 @@ export class MediaStacks {
 
   /** Those that may belong to it; whether they do, `bond` says. */
   private near(look: Look, taken: number, all: Memory): string[] {
-    const { sql } = this.host, out = new Set([...look.with, ...look.apart]), { dhash, at, done } = all, mine = look.dhash
+    const { sql } = this.host, out = new Set([...look.with, ...look.apart, ...look.piece]), { dhash, at, done } = all, mine = look.dhash
     if (mine)
       for (let k = 0, w = 0; k < all.ids.length; k++, w += D) {
         // the later one of two finds both

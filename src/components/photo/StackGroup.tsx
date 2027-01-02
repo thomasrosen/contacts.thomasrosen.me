@@ -24,7 +24,7 @@ const NONE: string[] = []
 const save = (list: [string, MediaPatch][]) => list.forEach(([id, change]) => patchMedia(id, change))
 const grid = 'grid grid-cols-5 gap-1.5 p-3'
 
-function Thumb({ id, on, onClick, n }: { id: string; /** the open one */ on?: boolean; onClick: (e: React.MouseEvent<HTMLElement>) => void; /** so many lie on one stack */ n?: number }) {
+export function Thumb({ id, on, onClick, n }: { id: string; /** the open one */ on?: boolean; onClick: (e: React.MouseEvent<HTMLElement>) => void; /** so many lie on one stack */ n?: number }) {
   const m = mediaOf(id)
   return (
     <button data-pick={filePick(id)} className={cn('relative aspect-square rounded-lg transition active:scale-95', on ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : 'hover:brightness-95', !m && 'bg-foreground/5')} title={m?.props.title || tr('common.photo-open')} aria-current={on} onClick={onClick}>
@@ -123,8 +123,8 @@ export function SimilarGroup({ m }: { m: Media }) {
 }
 
 const DAY = 86_400_000, MANY = 120
-/** Which photos belong to it too, whatever they look like: those most like it, then those taken around the same time. */
-function AddDialog({ m, stack, onClose }: { m: Media; stack: Media[]; onClose: () => void }) {
+/** Which photos belong to it too, whatever they look like: those most like it, then those taken around the same time. Without `onPick` they come on its stack. */
+export function AddDialog({ m, stack, title = tr('stack.add'), help = 'stacks', onPick, onClose }: { m: Media; /** there already */ stack: Media[]; title?: string; help?: string; onPick?: (ids: string[]) => void; onClose: () => void }) {
   const { user } = useApp(), likes = useLikes({ id: m.id })
   useMediaVersion()
   const [chosen, setChosen] = useState<string[]>([])
@@ -133,33 +133,36 @@ function AddDialog({ m, stack, onClose }: { m: Media; stack: Media[]; onClose: (
   const here = library().live.filter((x) => canStack(x) && Math.abs(sortTime(x) - at) < DAY).map((x) => x.id)
   const list = [...new Set([...(likes?.similar ?? []).slice(0, MANY), ...(near ?? here).slice(0, MANY)])].filter((id) => !stack.some((x) => x.id === id))
   return (
-    <SheetDialog open onOpenChange={(o) => !o && onClose()} label={tr('stack.add')}>
-      <SheetHeader
-        left={
-          <RoundButton title={tr('common.cancel')} onClick={onClose}>
-            <X className="size-5" />
-          </RoundButton>
-        }
-        title={tr('stack.add')}
-        help="stacks"
-        right={
-          <RoundButton
-            green
-            title={tr('common.done')}
-            onClick={() => {
-              const picked = chosen.flatMap((id) => mediaOf(id) ?? [])
-              if (picked.length) save(joinPatches(user, [m, ...picked], stack))
-              onClose()
-            }}
-          >
-            {chosen.length ? <Check className="size-5" /> : <Plus className="size-5" />}
-          </RoundButton>
-        }
-      />
-      <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-4 gap-2 overflow-y-auto px-4 pt-1 pb-8">
-        {list.map((id) => (
-          <Thumb key={id} id={id} on={chosen.includes(id)} onClick={() => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))} />
-        ))}
+    <SheetDialog open onOpenChange={(o) => !o && onClose()} label={title}>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <SheetHeader
+          left={
+            <RoundButton title={tr('common.cancel')} onClick={onClose}>
+              <X className="size-5" />
+            </RoundButton>
+          }
+          title={title}
+          help={help}
+          right={
+            <RoundButton
+              green
+              title={tr('common.done')}
+              onClick={() => {
+                const picked = chosen.flatMap((id) => mediaOf(id) ?? [])
+                if (picked.length && onPick) onPick(chosen)
+                else if (picked.length) save(joinPatches(user, [m, ...picked], stack))
+                onClose()
+              }}
+            >
+              {chosen.length ? <Check className="size-5" /> : <Plus className="size-5" />}
+            </RoundButton>
+          }
+        />
+        <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-4 gap-2 overflow-y-auto px-4 pt-1 pb-8">
+          {list.map((id) => (
+            <Thumb key={id} id={id} on={chosen.includes(id)} onClick={() => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))} />
+          ))}
+        </div>
       </div>
     </SheetDialog>
   )

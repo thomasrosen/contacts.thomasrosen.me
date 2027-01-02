@@ -6,6 +6,9 @@ import { cleanPaper } from './paperClean'
 import { drawPaper, paperPixels } from './paperDraw'
 import { BENDS_IN, CORNERS_IN, findPaper, type FoundPaper, type Models, type Reading } from './paperFind'
 import type { Corners, Paper } from './paperFit'
+import { joinPages, type Joined } from './paperJoin'
+import { wholeSheet, type Part } from './paperWhole'
+import { belongs, overlapOf, type Page } from './paperWords'
 import type { Pixels } from './sheetAlign'
 import { mapOnBoard } from './sheetCut'
 import type { XY } from './sheetFit'
@@ -23,9 +26,17 @@ export type PaperJob = {
 } & (
   | { want: 'find'; /** what is written in it, in percent */ lines: Reading[]; /** its corners, said by hand */ near?: Corners; /** it may be a board, which is never bent */ board?: boolean }
   | { want: 'map'; /** how the board or sheet lies in it */ paper: Paper }
+  /** which of the others may show a part of the same sheet, by what was read in them */
+  | { want: 'like'; page: Page; others: Page[] }
+  /** puts photos of one sheet together. `hand`: of which two somebody said so */
+  | { want: 'join'; pages: Page[]; pictures: ImageBitmap[]; hand: [number, number][] }
+  /** all of a sheet from several photos: first this, then each of them (`part`), then the picture (`whole`) */
+  | { want: 'begin'; parts: Part[]; ratio: number; line: number; most: number; /** on white */ clean: boolean }
+  | { want: 'part'; i: number }
+  | { want: 'whole' }
   | { want: 'draw'; paper: Paper; /** so many pixels at most */ most: number; /** a file instead of something to draw */ file?: boolean }
 )
-export type PaperAnswer = { n: number; found?: FoundPaper; /** the edge of the map, in percent */ area?: XY[]; file?: Blob; drawn?: ImageBitmap; error?: string }
+export type PaperAnswer = { n: number; found?: FoundPaper; /** the edge of the map, in percent */ area?: XY[]; file?: Blob; drawn?: ImageBitmap; like?: number[]; joined?: Joined[]; /** which photo comes when */ order?: number[]; /** it can't be on white */ plain?: boolean; error?: string }
 
 const open = (url: string) =>
   // the weights are bytes in the file and numbers in memory: much faster than calculating with bytes
@@ -56,7 +67,28 @@ function read(picture: ImageBitmap): Pixels {
   return { w, h, data }
 }
 
+let sheet: ReturnType<typeof wholeSheet> | undefined
+/** even areas get small in both; Safari can't write WebP and gives a PNG, which loses nothing */
+const fileOf = (canvas: OffscreenCanvas) => canvas.convertToBlob({ type: 'image/webp', quality: 0.9 })
+function onCanvas({ w, h, data }: Pixels) {
+  const canvas = new OffscreenCanvas(w, h)
+  canvas.getContext('2d')!.putImageData(new ImageData(data as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0)
+  return canvas
+}
+
 async function work(job: PaperJob): Promise<Omit<PaperAnswer, 'n'>> {
+  if (job.want === 'like') return { like: job.others.flatMap((o, i) => (belongs(overlapOf(job.page, o)) ? [i] : [])) }
+  if (job.want === 'join') return { joined: joinPages(job.pages.map((p, i) => ({ ...p, pixels: read(job.pictures[i]) })), (a, b) => job.hand.some((h) => h.includes(a) && h.includes(b))) }
+  if (job.want === 'begin') {
+    sheet = wholeSheet(job.parts, job.ratio, job.line, job.most, job.clean)
+    return { order: sheet.order }
+  }
+  if (job.want === 'part') return { plain: !!sheet && !!job.picture && !sheet.add(job.i, read(job.picture)) }
+  if (job.want === 'whole') {
+    const all = sheet?.done()
+    sheet = undefined
+    return all ? { file: await fileOf(onCanvas(all)) } : {}
+  }
   if (job.picture) {
     held = undefined
     held = read(job.picture)
@@ -68,11 +100,8 @@ async function work(job: PaperJob): Promise<Omit<PaperAnswer, 'n'>> {
   const size = paperPixels(job.paper, src.w, src.h, job.most), flat = size && drawPaper(src, job.paper, size.w, size.h)
   if (!flat) return {}
   // a page that is no white paper (a cover, a photo) stays as it is, only flat
-  const { w, h, data } = cleanPaper(flat) ?? flat, canvas = new OffscreenCanvas(w, h)
-  canvas.getContext('2d')!.putImageData(new ImageData(data as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0)
-  if (!job.file) return { drawn: canvas.transferToImageBitmap() }
-  // even areas get small in both; Safari can't write WebP and gives a PNG, which loses nothing
-  return { file: await canvas.convertToBlob({ type: 'image/webp', quality: 0.9 }) }
+  const canvas = onCanvas(cleanPaper(flat) ?? flat)
+  return job.file ? { file: await fileOf(canvas) } : { drawn: canvas.transferToImageBitmap() }
 }
 
 self.onmessage = async ({ data: job }: MessageEvent<PaperJob>) => {
