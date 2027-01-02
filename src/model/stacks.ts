@@ -31,6 +31,8 @@ export type Look = {
   hash: string
   /** a page or a receipt: they all look alike */
   paper: boolean
+  /** all photos of the sheet of paper it shows a part of (paperJoin.ts) */
+  piece: string[]
   with: string[]
   apart: string[]
 }
@@ -38,7 +40,8 @@ const PAPER = ['org-category-document', 'org-category-receipt']
 /** Videos, maps and what is in the trash are in no stack. */
 export const canStack = (m: Media) => isPicture(m) && !m.deletedAt && !m.purged && !stays(m)
 
-const minuteOf = (m: Pick<Media, 'props'>) => {
+/** When it was taken, in minutes; undefined: not known that exactly. */
+export const minuteOf = (m: Pick<Media, 'props'>) => {
   const p = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec((m.props.dates?.find((d) => d.label === TAKEN) ?? m.props.dates?.[0])?.value ?? '')
   return p ? Date.UTC(+p[1], +p[2] - 1, +p[3], +p[4], +p[5]) / 60_000 : undefined
 }
@@ -46,7 +49,7 @@ const minuteOf = (m: Pick<Media, 'props'>) => {
 export type Pictured = Pick<Media, 'hash' | 'w' | 'h' | 'props'> & { id?: string }
 export function lookOf(m: Pictured): Look {
   const { seen, dhash, burst } = m.props, labels = labelIds({ links: [], name: '', mime: '', ...m } as unknown as Media)
-  return { id: m.id ?? '', at: minuteOf(m), ratio: m.w && m.h ? m.w / m.h : 0, dhash: dhash && dhash !== NO_PRINT ? wordsOf(dhash) : undefined, print: seen?.print ? wordsOf(seen.print) : undefined, vector: seen?.vector, burst, hash: m.hash, paper: PAPER.some((l) => labels.has(l)), with: m.props.with ?? [], apart: m.props.apart ?? [] }
+  return { id: m.id ?? '', at: minuteOf(m), ratio: m.w && m.h ? m.w / m.h : 0, dhash: dhash && dhash !== NO_PRINT ? wordsOf(dhash) : undefined, print: seen?.print ? wordsOf(seen.print) : undefined, vector: seen?.vector, burst, hash: m.hash, paper: PAPER.some((l) => labels.has(l)), piece: m.props.piece?.all ?? [], with: m.props.with ?? [], apart: m.props.apart ?? [] }
 }
 
 /** How much two photos look alike, 0 to 1; undefined: nobody looked at one of them yet. */
@@ -84,6 +87,8 @@ export type Bond = { kind: 'hand' | 'same' | 'series'; much: number }
 /** Why two photos belong together; undefined: they don't. What somebody said against it is not asked here. */
 export function bond(a: Look, b: Look): Bond | undefined {
   if (a.with.includes(b.id) || b.with.includes(a.id)) return { kind: 'hand', much: 9 }
+  // parts of one sheet of paper
+  if (a.piece.includes(b.id) && b.piece.includes(a.id)) return { kind: 'series', much: 5 }
   // very big files are only known by their ends
   if (a.hash === b.hash && a.hash.length >= 64) return { kind: 'same', much: 4 }
   const off = a.at !== undefined && b.at !== undefined ? Math.abs(a.at - b.at) : Infinity

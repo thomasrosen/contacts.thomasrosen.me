@@ -3,15 +3,15 @@ import { create } from 'zustand'
 import { useApp } from '@/context'
 import { cn } from '@/lib/utils'
 import { isPicture, type Media, type TextPart } from '@/model/media'
-import { textNow, useMediaTexts } from '@/model/mediaText'
+import { textNow, textsVersion, useMediaTexts } from '@/model/mediaText'
 import { savesData } from '@/model/newHere'
 import { readPicture, type Line } from '@/model/ocr'
+import type { Shown } from '@/model/paper'
+import { linesOnPaper, linesOnWhole } from '@/model/paperLines'
 import { linesOn, readText, textOld } from '@/model/photoLook'
 import { inLine, pieces, useFound, useOpenFound } from '../doc/Found'
 import { nameOf } from '../facts/marks'
 import { useMarks } from './marks'
-import { linesOnPaper } from './paper'
-import type { Paper } from '@/model/paperFit'
 
 /*
  * What is written in a picture lies over it, invisible and exactly there, so that it can be marked and
@@ -79,7 +79,7 @@ export function useWords(m: Media, at?: number): Pick<TextPart, 'text' | 'at' | 
 }
 
 /** Over the open photo. Read here where nobody did yet, or not as well. */
-export function PhotoText({ m, ratio, compact, paper }: { m: Media; ratio: number; compact: boolean; /** only this sheet of it is shown */ paper?: Paper }) {
+export function PhotoText({ m, ratio, compact, paper }: { m: Media; ratio: number; compact: boolean; /** only this sheet of it is shown, or all of the one it is a part of */ paper?: Shown }) {
   useMediaTexts()
   const lines = useWords(m), busy = useMarks((s) => s.commenting || !!s.edit || !!s.adding), reading = useMarks((s) => s.reading), names = useNames(m, lines)
   const old = !m.deletedAt && (m.preview === 'ok' || m.preview === 'self') && textOld(m)
@@ -90,8 +90,13 @@ export function PhotoText({ m, ratio, compact, paper }: { m: Media; ratio: numbe
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [old, m.id])
-  const shown = useMemo(() => (paper ? linesOnPaper(lines, paper, m.w && m.h ? m.w / m.h : 1) : lines), [lines, paper, m.w, m.h])
-  return <PictureText lines={shown} ratio={ratio} on={!busy && (reading || !withFingers(compact))} lit={reading} names={names} />
+  const whole = paper?.whole, flat = paper?.paper, version = textsVersion()
+  const shown = useMemo(
+    () => (whole ? linesOnWhole(whole) : flat ? linesOnPaper(lines, flat, m.w && m.h ? m.w / m.h : 1) : lines),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lines, whole, flat, m.w, m.h, version],
+  )
+  return <PictureText lines={shown} ratio={ratio} on={!busy && (reading || !withFingers(compact))} lit={reading} names={whole ? undefined : names} />
 }
 /** Who and what the lines on a picture name: a tap on it opens it, dragging over it still marks the text. */
 function useNames(m: Media, lines: Pick<TextPart, 'text' | 'at' | 'tilt'>[]) {

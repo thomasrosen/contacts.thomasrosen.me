@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { number, tr, type Key } from '@/i18n'
-import { Bell, Building, CalendarClock, ChevronDown, Database, Files, Loader, MapPin, Merge, Network, ScanFace, ScanSearch, Trash, Undo, X, type IconType } from '@/components/icons'
+import { Bell, Building, CalendarClock, ChevronDown, Database, Files, FileText, Loader, MapPin, Merge, Network, ScanFace, ScanSearch, Trash, Undo, X, type IconType } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
@@ -11,7 +11,7 @@ import { useAppUpdate } from '@/model/appUpdate'
 import { spare } from '@/model/copies'
 import { serverUpdateWaits } from '@/model/desktop'
 import { duplicates, keepApart, SURE_PAIR } from '@/model/duplicates'
-import { scanAllFaces, seeAll, stopFaceScan, stopSeeing, useFaceScan } from '@/model/faceScan'
+import { checkPapers, scanAllFaces, seeAll, stopFaceScan, stopPapers, stopSeeing, useFaceScan } from '@/model/faceScan'
 import { answer, endsOf, pastItems, SORTS, type Item, type Past, type Sort } from '@/model/inbox'
 import { useInbox } from '@/model/inboxHere'
 import { useSignedOut } from '@/model/signedOut'
@@ -347,9 +347,9 @@ function SureButton({ items, onDone }: { items: Item[]; onDone: (done: Item[]) =
   )
 }
 
-/** Looks for people, and for what is on them and written there, in all photos; shows how far it is, a click stops it. */
+/** Looks for people, for what is on them and written there, and for documents in all photos; shows how far it is, a click stops it. */
 function SearchRows() {
-  const { run, see } = useFaceScan()
+  const { run, see, papers } = useFaceScan()
   const row = (Icon: IconType, title: Key, now: typeof run, start: () => void, stop: () => void) => (
     <ListRow className="py-2.5" title={now ? tr('settings.stop') : undefined} onClick={now ? stop : start}>
       {now ? <Loader className="size-5 animate-spin text-muted-foreground" /> : <Icon className="size-5 text-muted-foreground" />}
@@ -365,6 +365,7 @@ function SearchRows() {
     <>
       {row(ScanFace, 'settings.find-persons', run, scanAllFaces, stopFaceScan)}
       {row(ScanSearch, 'settings.find-content', see, seeAll, stopSeeing)}
+      {row(FileText, 'settings.check-documents', papers, checkPapers, stopPapers)}
     </>
   )
 }

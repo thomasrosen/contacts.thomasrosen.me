@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { circleOf, hasPicture, isDocument, isPicture, isVideo, sameMoment, takenAt, turnOf, type Media } from '@/model/media'
 import { mediaOf, patchMedia, turnedMedia, turnMedia, unlinkMedia, useMediaVersion } from '@/model/mediaStore'
 import { downloadUrl, mediaSrc } from '@/model/mediaPictures'
-import { paperFile, paperSrc } from '@/model/paper'
+import { paperFile, paperSrc, turnWhole, wholeOf, wholeSrc } from '@/model/paper'
 import { turnPaper } from '@/model/paperFit'
 import { resolveWho } from '@/model/ops'
 import { KIND } from '@/model/schema'
@@ -90,7 +90,7 @@ function Viewer({ id }: { id: string }) {
   const info = compact ? history.some((s) => s.kind === 'photo') : selection.kind === 'photo'
   const { edit, adding } = useMarks()
   /** only the sheet of paper on it is shown */
-  const sheetOf = usePaper(m), flat = sheetOf.src ? sheetOf.paper : undefined
+  const sheetOf = usePaper(m), flat = sheetOf.shown
   /** phone: what is known about it is up. While a spot is moved the whole photo is needed. */
   const open = compact && info && !edit
 
@@ -450,7 +450,7 @@ function Viewer({ id }: { id: string }) {
   const turning = useRef(Promise.resolve())
   const swinging = useRef<{ stop: () => void } | null>(null)
   // the turned picture has taken over
-  const turnedTo = turnOf(m), paperSrcNow = sheetOf.src
+  const turnedTo = turnOf(m), paperSrcNow = flat?.src
   useLayoutEffect(() => {
     swinging.current?.stop()
     swinging.current = null
@@ -463,15 +463,15 @@ function Viewer({ id }: { id: string }) {
       if (live.current.m.id === id && el && img && !leaving.current) {
         settle(REST, 0.2)
         // a sheet of paper is turned on its own, the photo stays as it is
-        const { size, flat } = live.current, { paper } = m.props, turned = flat && paper ? turnPaper(paper, degrees / 90) : undefined
-        const next = turned ? { ...m, props: { ...m.props, paper: turned } } : turnedMedia(m, degrees)
+        const { size, flat } = live.current, { paper } = m.props, whole = flat?.whole && wholeOf(m), all = whole && turnWhole(whole, degrees / 90), alone = flat?.paper && paper ? turnPaper(paper, degrees / 90) : undefined, turned = all ?? alone
+        const next = alone ? { ...m, props: { ...m.props, paper: alone } } : turned ? m : turnedMedia(m, degrees)
         const k = fitWidth(next, size.w, size.h, turned?.ratio) / el.offsetHeight
         // the names on it are upright again once it is
         const marks = track.current?.querySelector<HTMLElement>('[data-over]')
         if (marks) marks.style.visibility = 'hidden'
         const moving = img.animate([{ transform: 'none' }, { transform: `rotate(${degrees}deg) scale(${k})` }], { duration: calm() ? 1 : 300, easing: EASE, fill: 'forwards' })
         // the turned picture is ready before it takes over, so nothing flickers
-        const ready = Promise.all(turned ? [null, paperSrc(next)] : ([400, 1600] as const).map((px) => mediaSrc(next, px))).then(async ([small, big]) => {
+        const ready = Promise.all(all ? [null, wholeSrc(all)] : alone ? [null, paperSrc(next)] : ([400, 1600] as const).map((px) => mediaSrc(next, px))).then(async ([small, big]) => {
           const src = big ?? small
           if (!src) return
           const image = new Image()
@@ -488,7 +488,8 @@ function Viewer({ id }: { id: string }) {
           swinging.current = { stop }
           setTimeout(stop, 1000)
         })
-        if (turned) patchMedia(id, { by: user, props: { paper: { ...turned, auto: undefined } } })
+        if (all) for (const { m, piece } of all.parts) patchMedia(m.id, { by: user, props: { piece } })
+        else if (alone) patchMedia(id, { by: user, props: { paper: { ...alone, auto: undefined } } })
         else turnMedia(id, user, degrees)
         await done
       } else turnMedia(id, user, degrees)
@@ -557,7 +558,7 @@ function Viewer({ id }: { id: string }) {
       <MenuHelp id="photos" />
     </DropdownMenuContent>
   )
-  const paperSwitch = m.props.paper && !m.deletedAt && <PaperSwitch waiting={sheetOf.on && !sheetOf.src} className={compact ? 'h-10' : 'h-(--ctl)'} />
+  const paperSwitch = (m.props.paper || wholeOf(m)) && !m.deletedAt && <PaperSwitch waiting={sheetOf.on && !flat} className={compact ? 'h-10' : 'h-(--ctl)'} />
   return (
     <div ref={root} role="group" aria-label={tr('common.photo')} data-photo-viewer data-shows={id} data-picks="file" style={{ '--bar-b': 'calc(var(--edge-b) + 3.5rem)' } as React.CSSProperties} className={cn('absolute inset-0 overflow-hidden select-none', compact ? OVER_SHEET : 'z-16', phase === 'leaving' && 'pointer-events-none')}>
       <div className={cn('absolute inset-0 transition-opacity duration-300', phase === 'here' ? 'opacity-100' : 'opacity-0')}>

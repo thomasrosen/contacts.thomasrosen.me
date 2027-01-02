@@ -1,8 +1,8 @@
 ---
-about: Cartas, facturas y recibos en fotos: mostrar solo la hoja, recta y sin sombras.
-words: recibo, factura, carta, tique, escanear, recortar, enderezar, pliegue, sombra, A4
-tools: set_paper, remove_paper
-see: photos, documents, map-sheets
+about: Cartas, facturas y recibos en fotos: mostrar solo la hoja, recta, sin sombras, también a partir de varias fotos.
+words: recibo, factura, carta, tique, escanear, recortar, enderezar, pliegue, sombra, A4, unir, juntar, varias fotos, panorámica
+tools: set_paper, remove_paper, change_paper_photos
+see: photos, documents, map-sheets, stacks
 ---
 # Documentos en fotos
 
@@ -15,6 +15,19 @@ La app busca la hoja en cuanto ha leído el texto de la foto y endereza también
 Arriba, en la foto abierta, “Foto | Documento” cambia entre las dos. Lo que se muestra se puede descargar o compartir como imagen, y su texto se puede seleccionar.
 
 Todo ocurre en el dispositivo. La app no recorta vídeos ni PDF.
+
+## Varias fotos, un documento
+
+Si un recibo largo o una carta grande no cabe en una foto, la app une las partes por sí sola. Cada una de las fotos muestra entonces el documento entero.
+
+- Tomadas en un margen de 15 minutos y en el mismo lugar. Sin fecha cuenta cuándo se subieron
+- Las fotos tienen que solaparse, mejor en varias líneas
+- Las fotos repetidas no molestan. Cada parte sale de la foto más nítida; la app no enfoca la letra borrosa
+- No une paisajes en panorámicas
+
+Si falta una parte, ayuda “Añadir foto al documento” en los detalles. Si las fotos no van juntas, “Separar fotos” las separa, y la app no las vuelve a unir.
+
+Cuando una versión nueva lo hace mejor, “Volver a componer documentos” en las notificaciones los compone todos otra vez. Lo hecho a mano se queda.
 
 ## A mano
 
