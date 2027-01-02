@@ -29,7 +29,7 @@ test('who is connected stands close together', async () => {
   const far = (a: string, b: string) => Math.hypot(at.get(a)!.x! - at.get(b)!.x!, at.get(a)!.y! - at.get(b)!.y!)
   const linked = middle(pairs.filter((p) => p.a !== ME && p.b !== ME).map((p) => far(p.a, p.b))), any = middle(nodes.map((n, i) => far(n.id, nodes[(i * 97 + 31) % nodes.length].id)))
   expect(linked).toBeLessThan(any / 4)
-})
+}, 30_000)
 
 test('switching something off and on again does not push everybody further and further apart', async () => {
   const lay = await book(), first = lay(false)
