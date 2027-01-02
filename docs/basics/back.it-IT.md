@@ -18,6 +18,7 @@ In alto a sinistra ci sono due pulsanti per tutto ciò che si vede: la [vista](h
 ## Buono a sapersi
 
 - Un passo è ciò che mostra altro: un’altra vista, una pagina, una persona accanto, una foto, un album
+- Nelle foto, Indietro ti porta sempre agli album, anche dopo una ricerca. Solo se hai aperto le foto da una persona o da un periodo, torna lì
 - Scorrere più all’interno vale per ciò che c’è lì: la foto successiva, la scheda successiva di una ricetta, un tratto della mappa
 - Se chiudi ciò che è aperto accanto, lo trovi in “Avanti a” e da lì si riapre
 - Il percorso resta dopo aver ricaricato. Ogni dispositivo ha il suo

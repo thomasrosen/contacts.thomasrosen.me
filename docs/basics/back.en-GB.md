@@ -18,6 +18,7 @@ At the top left there are two buttons for everything you see: the [view](help:vi
 ## Good to know
 
 - A step is whatever shows something else: another view, a page, a person next to it, a photo, an album
+- In the photos, Back always gets you to the albums, even after a search. Only if you opened the photos from a person or a period does it lead back there
 - A swipe further in means what is there: the next photo, the next card of a recipe, a bit along the map
 - When you close what is open next to it, it stands under “Forward to” and opens again from there
 - The way is still there after reloading. Each device has its own

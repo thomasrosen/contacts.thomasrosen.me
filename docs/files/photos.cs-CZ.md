@@ -16,6 +16,8 @@ Datum, místo, kdo na ní je, [kdo ji pořídil](help:makers) („Vytvořil/a“
 
 Alba vznikají sama, jedno pro každou osobu a organizaci. „Bez názvu“ sbírá obličeje beze jména.
 
+Co právě nahráváš, leží mimo skupiny úplně nahoře a v albu „Nahrává se“. Až dorazí všechno, každá fotka se přesune na své místo.
+
 Fotky se skládají do skupin samy, podle cest, událostí a dnů a protože jsou skoro stejné: [Skupiny](help:stacks).
 
 Stejný soubor je tu jen jednou, i když ho přidáš dvakrát.

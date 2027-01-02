@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.57.0
+  summary:
+    de-DE: "Was du hochlädst, steht jetzt ganz oben in den Fotos. Zurück führt dort immer zu den Alben."
+    en-GB: "What you upload now stands at the very top of the photos. Back always leads to the albums there."
+    cs-CZ: "Co nahráváš, je teď ve fotkách úplně nahoře. Zpět tam vždy vede k albům."
+    es-ES: "Lo que subes aparece ahora arriba del todo en las fotos. Atrás siempre lleva allí a los álbumes."
+    fr-FR: "Ce que tu envoies se trouve maintenant tout en haut des photos. Retour y mène toujours aux albums."
+    it-IT: "Quello che carichi ora sta in cima alle foto. Lì Indietro porta sempre agli album."
+  changes:
+    - area: photos
+      text:
+        de-DE: "Während des Hochladens liegen neue Fotos und Videos ungestapelt ganz oben und im neuen Album „Wird hochgeladen“."
+        en-GB: "While they upload, new photos and videos stay unstacked at the very top and in the new album “Uploading”."
+        cs-CZ: "Během nahrávání leží nové fotky a videa mimo skupiny úplně nahoře a v novém albu „Nahrává se“."
+        es-ES: "Mientras se suben, las fotos y los vídeos nuevos quedan sin apilar arriba del todo y en el nuevo álbum “Subiendo”."
+        fr-FR: "Pendant l’envoi, les nouvelles photos et vidéos restent non empilées tout en haut et dans le nouvel album « Envoi en cours »."
+        it-IT: "Durante il caricamento, le nuove foto e i nuovi video restano non impilati in cima e nel nuovo album “Caricamento”."
+    - area: photos
+      text:
+        de-DE: "Nach einer Suche oder aus einer anderen Ansicht führte Zurück manchmal an den Alben vorbei. Jetzt kommst du immer dort an."
+        en-GB: "After a search or from another view, Back sometimes went past the albums. Now you always get there."
+        cs-CZ: "Po hledání nebo z jiného zobrazení Zpět někdy alba minulo. Teď se k nim dostaneš vždy."
+        es-ES: "Tras una búsqueda o desde otra vista, Atrás a veces se saltaba los álbumes. Ahora siempre llegas a ellos."
+        fr-FR: "Après une recherche ou depuis une autre vue, Retour passait parfois à côté des albums. Maintenant, tu y arrives toujours."
+        it-IT: "Dopo una ricerca o da un’altra vista, Indietro a volte saltava gli album. Ora ci arrivi sempre."
+
 - version: 2.56.1
   summary:
     de-DE: "Fotos, Videos und Dateien vom iPhone gehen beim Auswählen nicht mehr verloren."

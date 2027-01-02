@@ -18,6 +18,7 @@ Arriba a la izquierda hay dos botones para todo lo que se ve: la [vista](help:vi
 ## Conviene saber
 
 - Un paso es lo que muestra otra cosa: otra vista, una página, una persona al lado, una foto, un álbum
+- En las fotos, Atrás siempre te lleva a los álbumes, también después de buscar. Solo si abriste las fotos desde una persona o un periodo, vuelve allí
 - Deslizar más adentro es para lo que hay allí: la foto siguiente, la tarjeta siguiente de una receta, un trozo del mapa
 - Si cierras lo que está abierto al lado, queda en “Adelante a” y desde ahí se vuelve a abrir
 - El camino sigue ahí tras recargar. Cada dispositivo tiene el suyo

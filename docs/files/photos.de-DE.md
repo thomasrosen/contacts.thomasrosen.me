@@ -16,6 +16,8 @@ Datum, Ort, wer darauf ist, [wer es gemacht hat](help:makers) („Erstellt von�
 
 Alben entstehen von selbst, eines je Person und Organisation. „Unbenannt“ sammelt Gesichter ohne Namen.
 
+Während du etwas hochlädst, liegt es ungestapelt ganz oben und im Album „Wird hochgeladen“. Ist alles da, geht jedes Foto an seinen Platz.
+
 Fotos stapeln sich von selbst, nach Reisen, Terminen, Tagen und weil sie fast gleich sind: [Stapel](help:stacks).
 
 Dieselbe Datei gibt es nur einmal, auch wenn du sie zweimal hinzufügst.

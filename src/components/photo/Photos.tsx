@@ -14,7 +14,7 @@ import { photos } from '@/model/documents'
 import { hasPicture, isDocument, isPicture, isVideo, mediaKind, TRASH_DAYS, type Media, type Shape, areasOfFile } from '@/model/media'
 import { useManyPhotos, usePhotoCount, usePhotoCounts, type Shown } from '@/model/mediaMany'
 import { isLoose, monthTitle } from '@/model/mediaFilter'
-import { library, mediaOf, mediaWith, useMediaVersion, useUpload, want } from '@/model/mediaStore'
+import { library, mediaOf, mediaWith, useMediaVersion, useUpload, useUploading, want } from '@/model/mediaStore'
 import { collator, displayName, getThing, idsOf, isDeleted, kindOf, liveThings, resolveWho } from '@/model/ops'
 import { profileMedia } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
@@ -57,24 +57,33 @@ import { createNamed } from './things'
 export function usePhotos() {
   const { doc, filter, view } = useApp()
   const { list, busy } = useManyPhotos(doc, filter, view === 'trash', useDocVersion(doc, { throttleMs: 500 }))
+  // what is being uploaded stands at the top, side by side; the most similar ones have an order of their own
+  const sent = useUploading(), only = usePhotoPage() === 'uploads', still = view === 'trash' || !!pictureIn(filter)
+  const { first, rest } = useMemo(() => {
+    const ids = new Set(still ? [] : sent)
+    if (!ids.size) return { first: NONE, rest: only ? NONE : list }
+    return { first: list.filter((m) => ids.has(m.id)), rest: only ? NONE : list.filter((m) => !ids.has(m.id)) }
+  }, [list, sent, only, still])
   // whoever looks into one stack sees all of it
   const on = useStacked()[0] && view !== 'trash' && !filter.tokens.some((t) => t.k === 'stack'), by = useStacks(doc, on)
-  const folded = useMemo(() => fold(list, by), [list, by])
-  return { ...folded, by, all: list, busy }
+  const folded = useMemo(() => ahead(first, fold(rest, by)), [first, rest, by])
+  return { ...folded, by, first, rest, busy }
 }
+const ahead = <T extends { list: Shown[] }>(first: Shown[], below: T): T => (first.length ? { ...below, list: [...first, ...below.list] } : below)
 /** The same with stacks in stacks. */
 function useHeaps() {
-  const { doc, filter, view } = useApp(), made = useUi((u) => u.photosBy), shown = usePhotos(), { list, stacks, all, by } = shown
+  const { doc, filter, view } = useApp(), made = useUi((u) => u.photosBy), shown = usePhotos(), { list, stacks, first, rest, by } = shown, only = usePhotoPage() === 'uploads', stacked = useStacked()[0]
   // the most similar ones have an order of their own
-  const on = useStacked()[0] && view !== 'trash' && !pictureIn(filter), items = usePile(doc, pileIn(filter), on, { files: false, by: made })
+  const on = stacked && view !== 'trash' && !pictureIn(filter) && !only, items = usePile(doc, pileIn(filter), on, { files: false, by: made })
   const heaped = useMemo(() => {
     if (!on || !items) return { list, stacks, heaps: NO_HEAPS }
-    const { list: some, heaps } = heap(all, items, by)
-    return { ...fold(some, by, heaps), heaps }
-  }, [on, items, list, stacks, all, by])
+    const { list: some, heaps } = heap(rest, items, by)
+    return { ...ahead(first, fold(some, by, heaps)), heaps }
+  }, [on, items, list, stacks, first, rest, by])
   // before it is known what lies where, everything would lie side by side for a moment
   return { ...shown, ...heaped, busy: shown.busy || (on && !items), wait: on && !items }
 }
+const NONE: Shown[] = []
 const NO_HEAPS = new Map<string, Heap<Shown>>()
 
 /** Who is chosen in the search: new photos show them. */
@@ -117,13 +126,14 @@ export function Photos() {
 
 const bar = 'pointer-events-none absolute top-(--toolbar-top) right-[calc(var(--pane-r,0px)+var(--edge-r))] left-[calc(var(--pane-l,0px)+var(--row-l,var(--edge-l)))] z-10 flex items-center gap-2 [&>*]:pointer-events-auto'
 
+/** between those being uploaded and all others, in px */
+const BELOW_SENT = 28
 const saveScroll = throttledSave('photoScroll')
-const NONE: Shown[] = []
 
 function Grid({ things }: { things: string[] }) {
   const { user, compact, view, filter, picked } = useApp()
   const like = pictureIn(filter), signs = useFileSigns()
-  const { list, stacks, heaps, busy, wait } = useHeaps(), photos = wait ? NONE : list
+  const { list, stacks, heaps, first: sent, busy, wait } = useHeaps(), photos = wait ? NONE : list, only = usePhotoPage() === 'uploads'
   const names = usePileNames(heaps)
   const squares = useUi((u) => u.photoSquares)
   const box = useRef<HTMLDivElement>(null)
@@ -150,18 +160,26 @@ function Grid({ things }: { things: string[] }) {
       cancelAnimationFrame(frame)
     }
   }, [])
-  const { rows, height } = useMemo(() => photoRows(photos, size.w, squares, compact), [photos, size.w, squares, compact])
+  /** `sentTo`: how far down the block of those being uploaded goes */
+  const { rows, height, sentTo } = useMemo(() => {
+    const up = photoRows(sent.length ? photos.slice(0, sent.length) : NONE, size.w, squares, compact)
+    const below = photoRows(up.rows.length ? photos.slice(sent.length) : photos, size.w, squares, compact)
+    if (!up.rows.length || !below.rows.length) return { ...(up.rows.length ? up : below), sentTo: up.height }
+    const from = up.height + BELOW_SENT
+    return { rows: [...up.rows, ...below.rows.map((r) => ({ ...r, top: r.top + from }))], height: from + below.height, sentTo: up.height }
+  }, [photos, sent, size.w, squares, compact])
   // the first row stands below the header when nothing is scrolled: `top` of a row is what is hidden above it then
   const at = Math.max(0, rows.findIndex((r) => r.top + r.h > size.top))
   // most similar first: the month says nothing
-  const first = !like && rows[at] && mediaOf(rows[at].tiles[0].m.id)
+  const first = !like && rows[at] && mediaOf(rows[at].tiles[0].m.id), sending = !!rows[at] && rows[at].top < sentTo
 
   // what was on top stays on top when the rows change (other width, squares, new photos), and when the view comes back
-  const before = useRef<PhotoRow<Shown>[]>([]), top = useRef(0)
+  const before = useRef<PhotoRow<Shown>[]>([]), block = useRef(0), top = useRef(0)
   useLayoutEffect(() => {
-    const el = box.current!, was = before.current
+    const el = box.current!, was = before.current, wasTo = block.current
     if (!rows.length) return
     before.current = rows
+    block.current = sentTo
     if (!was.length) {
       el.scrollTop = useUi.getState().photoScroll
       return
@@ -169,10 +187,12 @@ function Grid({ things }: { things: string[] }) {
     // fewer rows: the browser has already moved up to the new end
     const y = top.current > el.scrollHeight - el.clientHeight ? top.current : el.scrollTop
     const old = was.find((r) => r.top + r.h > y), id = old?.tiles[0].m.id
-    const row = old && y > 4 ? rows.find((r) => r.tiles.some((t) => t.m.id === id)) : undefined
+    const found = old && y > 4 ? rows.find((r) => r.tiles.some((t) => t.m.id === id)) : undefined
+    // uploaded, it goes to its day, maybe years away: nobody is taken along
+    const row = found && old && old.top < wasTo && found.top >= sentTo ? undefined : found
     // only when it really stands somewhere else: setting the position stops a scroll that is going on
     if (row && old && (row.top !== old.top || row.h !== old.h)) el.scrollTop = row.top + Math.min(y - old.top, row.h)
-  }, [rows])
+  }, [rows, sentTo])
   useEffect(() => {
     top.current = size.top
   }, [size.top])
@@ -220,8 +240,8 @@ function Grid({ things }: { things: string[] }) {
         <div className="h-[calc(var(--edge-b)+4.25rem)]" />
         {!photos.length && busy && <Loader className="mx-auto mt-16 size-7 animate-spin text-muted-foreground" />}
         {!photos.length && !busy && (
-          <Empty fill icon={Images} title={view === 'trash' ? tr('common.trash-empty') : undefined} className="pr-(--pane-r) pl-(--pane-l)">
-            {view !== 'trash' && (
+          <Empty fill icon={Images} title={only ? tr('photos.all-uploaded') : view === 'trash' ? tr('common.trash-empty') : undefined} className="pr-(--pane-r) pl-(--pane-l)">
+            {view !== 'trash' && !only && (
               <Button className="h-11 rounded-full px-5 text-base" onClick={() => pickPhotos(user, things)}>
                 {tr('photos.add')}
               </Button>
@@ -231,7 +251,7 @@ function Grid({ things }: { things: string[] }) {
       </div>
       <div className={bar}>
         <LikeChoice />
-        {first && <FloatingLabel text={monthTitle(first)} />}
+        {first && <FloatingLabel text={sending ? tr('common.uploading') : monthTitle(first)} />}
         <div className="ml-auto flex gap-2">
           <MakersButton />
           <StepsButton />
@@ -356,7 +376,7 @@ const ALBUM_SORTS = [
   { key: 'relevant', label: tr('common.relevant-for-you') },
 ] as const
 
-/** All, those nobody is on, spots without a name, and one album for each person and organisation. */
+/** What is being uploaded, all, those nobody is on, spots without a name, and one album for each person and organisation. */
 function Albums() {
   const { doc, user, filter } = useApp()
   const open = useOpenAlbum()
@@ -402,12 +422,13 @@ function Albums() {
     return { loose, unnamed, groups: [[tr('common.persons'), of(KIND.person)], [tr('common.orgs'), of(KIND.org)]] as [string, Album[]][] }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, version, media, onThem, filter.query, sort, sort === 'relevant' && counted])
-  const all = photos()
+  const all = photos(), sent = new Set(useUploading()), sending = all.filter((m) => sent.has(m.id))
   return (
     <>
       <div className="h-full overflow-y-auto overscroll-contain pr-[calc(var(--pane-r)+var(--edge-r))] pb-[calc(var(--edge-b)+5rem)] pl-[calc(var(--pane-l)+var(--edge-l))]" style={{ paddingTop: 'calc(var(--toolbar-top) + var(--ctl) + 1.25rem)' }}>
         <div className="@container mx-auto max-w-[90rem] px-1">
-          <div className={cn(albumGrid, 'grid-cols-3')}>
+          <div className={cn(albumGrid, sending.length ? '@lg:grid-cols-4' : 'grid-cols-3')}>
+            {sending.length > 0 && <AlbumCard name={tr('common.uploading')} count={sending.length} cover={sending[0]} onOpen={() => useUi.getState().go({ photoPage: 'uploads', filter: { ...filter, query: '' } })} />}
             <AlbumCard name={tr('common.all')} count={every?.total ?? all.length} cover={all[0]} onOpen={() => open(null)} />
             <AlbumCard name={tr('photos.unassigned')} count={others?.total ?? loose.length} cover={others?.entries[0] ?? loose[0]} onOpen={() => open({ k: 'kind', id: LOOSE })} />
             <AlbumCard name={tr('common.unnamed')} count={faces?.unnamed ?? unnamed.length} cover={unnamed[0]?.m} shape={unnamed[0]?.shape} onOpen={() => useUi.getState().go({ photoPage: 'unnamed' })} />

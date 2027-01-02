@@ -18,6 +18,7 @@ En haut à gauche se trouvent deux boutons pour tout ce qui est visible : la [vu
 ## Bon à savoir
 
 - Une étape, c’est ce qui montre autre chose : une autre vue, une page, une personne à côté, une photo, un album
+- Dans les photos, Retour te ramène toujours aux albums, même après une recherche. Seulement si tu as ouvert les photos depuis une personne ou une période, il y ramène
 - Un balayage plus à l’intérieur concerne ce qui s’y trouve : la photo suivante, la carte suivante d’une recette, un bout de carte
 - Si tu fermes ce qui est ouvert à côté, tu le retrouves sous « Avancer vers » et il se rouvre de là
 - Le chemin est encore là après un rechargement. Chaque appareil a le sien

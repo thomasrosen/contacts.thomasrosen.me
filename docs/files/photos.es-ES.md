@@ -16,6 +16,8 @@ Fecha, lugar, quién sale, [quién la hizo](help:makers) (“Creado por”), [ca
 
 Los álbumes surgen solos, uno por persona y organización. “Sin nombre” reúne caras sin nombre.
 
+Lo que estás subiendo queda sin apilar arriba del todo y en el álbum “Subiendo”. Cuando ha llegado todo, cada foto pasa a su sitio.
+
 Las fotos se apilan solas, por viajes, eventos y días y porque son casi iguales: [Pilas](help:stacks).
 
 El mismo archivo solo está una vez, aunque lo añadas dos veces.

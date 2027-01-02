@@ -16,6 +16,8 @@ Date, lieu, qui est dessus, [qui l’a prise](help:makers) (« Créé par »),
 
 Les albums naissent tout seuls, un par personne et organisation. « Sans nom » réunit les visages sans nom.
 
+Ce que tu envoies reste non empilé tout en haut et dans l’album « Envoi en cours ». Quand tout est arrivé, chaque photo rejoint sa place.
+
 Les photos s’empilent toutes seules, par voyages, événements et jours et parce qu’elles sont presque pareilles : [Piles](help:stacks).
 
 Le même fichier n’existe qu’une fois, même si tu l’ajoutes deux fois.

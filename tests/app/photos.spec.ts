@@ -55,6 +55,27 @@ test('Man sieht, wie weit das Hochladen ist und was danach noch kommt', async ({
   await expect(steps).toContainText(/Inhalt und Text erkennen\s*(Kommt noch|Am Computer)/)
 })
 
+test('Was hochgeladen wird, steht ungestapelt ganz oben und in einer eigenen Gruppe, zurück geht es zu den Alben', async ({ page }) => {
+  const { id } = await newPerson('Anna')
+  // what was open last in the photos does not lead past the albums either
+  await openApp(page, id, { view: 'photos', ui: { photoPage: 'all' } })
+  await slowSending(page, 40_000)
+  const names = await addPhotos(page, 4)
+  const tiles = page.locator('[data-photo-grid] button[data-tile]')
+  await expect.poll(() => tiles.evaluateAll((l) => l.slice(0, 4).map((e) => e.getAttribute('title')).sort())).toEqual([...names].sort())
+  await page.getByRole('button', { name: /^Zurück/ }).click()
+  await page.getByRole('button', { name: /^Wird hochgeladen 4$/ }).click()
+  await expect(tiles).toHaveCount(4)
+  await tiles.first().click()
+  await expect(page.getByRole('button', { name: 'Wird hochgeladen', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /^Zurück/ }).click()
+  await expect(page.locator('[data-photo-viewer]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Zurück zu Alben' }).click()
+  await expect(page.getByRole('button', { name: /^Alle \d/ })).toBeVisible()
+  // once all are there, the group is gone
+  await expect(page.getByRole('button', { name: /^Wird hochgeladen \d/ })).toHaveCount(0, { timeout: 30_000 })
+})
+
 test('Fast gleiche Fotos liegen auf einem Stapel, im offenen Foto wechselt man zwischen ihnen', async ({ page, isMobile }) => {
   const { id } = await newPerson('Anna'), code = (n: number) => randomBytes(n).toString('base64')
   const same = { dhash: code(32), seen: { print: code(48) }, geo: undefined }, name = newName()

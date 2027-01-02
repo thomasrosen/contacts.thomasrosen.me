@@ -296,10 +296,12 @@ function Viewer({ id }: { id: string }) {
       track.current!.style.visibility = 'hidden'
       revealPhoto(id)
       await frames(3)
+      // back was tapped once more meanwhile: it is gone already
+      if (!root.current) return
       const to = originOf(id), tile = tileOf(id)
       if (to) {
         if (tile) tile.style.visibility = 'hidden'
-        const flying = fly(root.current!, src, at, to)
+        const flying = fly(root.current, src, at, to)
         still.remove()
         await flying
         if (tile) tile.style.visibility = ''
