@@ -10,6 +10,7 @@
  */
 
 import { MAIN } from './areas/scope'
+import type { Booking } from './booking'
 import type { Corners, Paper } from './paperFit'
 import type { Piece } from './paperJoin'
 import type { PhotoColor } from './photoColors'
@@ -129,6 +130,14 @@ export type MediaProps = {
   pieceOff?: boolean
   /** somebody said that it is of one sheet with these, and no device put them together yet */
   pieceWith?: string[]
+  /** what was spent, where it is a receipt, a bill or any other proof of it (booking.ts) */
+  booking?: Booking
+  /** which version of the reading looked for it (`BOOKING_VERSION`, bookingRead.ts) */
+  bookingBy?: number
+  /** of which sheet: `paperKey` then. Another one is read once more */
+  bookingOf?: string
+  /** somebody said that there is none */
+  bookingOff?: boolean
   /** the file itself says that it is a screenshot (screenshots.ts) */
   shot?: true
   /** loaded from a profile in the web */
@@ -430,7 +439,7 @@ export const notMaker = (m: { props: MediaProps }, by: string, who: string[]): M
 
 /** A patch applied to an entry (on the device right away, on the server for good). */
 /** Found by a device on its own: nobody changed anything. */
-export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && !p.areas && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'paper' && (!p.props!.paper || !!p.props!.paper.auto) && !!p.props!.paperBy) || (k === 'piece' && (!p.props!.piece || !!p.props!.piece.auto) && !!p.props!.pieceBy) || (k === 'copies' && !p.by) || ['sheetBy', 'paperBy', 'paperAt', 'pieceBy', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'heard', 'heardBy', 'saidBy', 'dhash', 'burst', 'sum'].includes(k))
+export const onlyFound = (p: MediaPatch) => !p.links?.length && p.deleted === undefined && !p.name && !p.areas && Object.keys(p.props ?? {}).every((k) => (k === 'sheet' && p.props!.sheet?.auto) || (k === 'paper' && (!p.props!.paper || !!p.props!.paper.auto) && !!p.props!.paperBy) || (k === 'piece' && (!p.props!.piece || !!p.props!.piece.auto) && !!p.props!.pieceBy) || (k === 'booking' && (!p.props!.booking || !!p.props!.booking.auto) && !!p.props!.bookingBy) || (k === 'copies' && !p.by) || ['sheetBy', 'paperBy', 'paperAt', 'pieceBy', 'bookingBy', 'bookingOf', 'faces', 'facesBy', 'facesAt', 'looks', 'looksBy', 'pages', 'seconds', 'seenBy', 'seenAt', 'seen', 'auto', 'colors', 'video', 'wave', 'heard', 'heardBy', 'saidBy', 'dhash', 'burst', 'sum'].includes(k))
 
 export function applyPatch(m: Media, p: MediaPatch, now: number): Media {
   const props = { ...m.props } as Record<string, unknown>

@@ -16,8 +16,8 @@ export const SLIM = 5
 /** With `spots` these follow: how many it is connected with, longitude, latitude. */
 export const SPOT = 3
 
-/** Always on every page, because it is needed all the time or there are few of them: documents, notes, pictures of maps. */
-export const stays = (m: Media) => !hasPicture(m) || !!m.props.sheet || !!m.props.comment || !!m.props.fact
+/** Always on every page, because it is needed all the time or there are few of them: documents, notes, pictures of maps, receipts. */
+export const stays = (m: Media) => !hasPicture(m) || !!m.props.sheet || !!m.props.booking || !!m.props.comment || !!m.props.fact
 
 /** All of it has to be true. */
 export type Find = {

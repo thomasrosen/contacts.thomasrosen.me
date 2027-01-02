@@ -1,6 +1,6 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { BarChart, BookUser, Building, CalendarDays, Check, ChefHat, Ellipsis, Files, Globe, Graph, Images, Lightbulb, MessageSquareText, Plus, Search, StickyNote, Tree, Checklist } from '@/components/icons'
+import { BarChart, BookUser, Building, CalendarDays, Check, ChefHat, Ellipsis, Files, Globe, Graph, Images, Lightbulb, Payments, MessageSquareText, Plus, Search, StickyNote, Tree, Checklist } from '@/components/icons'
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger } from '@/components/ui/menu'
 import { useApp, type MainView, type Selection } from '@/context'
@@ -32,6 +32,7 @@ export const MAIN_VIEWS: { key: MainView; title: string; icon: typeof Graph; par
   { key: 'notes', title: tr('common.notes'), icon: StickyNote, part: 'files' },
   { key: 'facts', title: tr('common.facts'), icon: MessageSquareText, part: 'more' },
   { key: 'topics', title: tr('common.things'), icon: Lightbulb, part: 'more' },
+  { key: 'money', title: tr('money.title'), icon: Payments, part: 'more' },
   { key: 'stats', title: tr('common.statistics'), icon: BarChart, part: 'more' },
 ]
 

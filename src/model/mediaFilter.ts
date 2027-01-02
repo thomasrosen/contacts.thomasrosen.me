@@ -31,7 +31,7 @@ export const makersOf = (doc: Y.Doc, m: Media) => [...new Set((m.props.madeBy ??
 export const isLoose = (doc: Y.Doc, m: Media) => !m.links.some((l) => ([KIND.person, KIND.org] as string[]).includes(kindOf(getThing(doc, resolveWho(doc, l.thing)))))
 
 /** What the search looks in: the library, or this list where it is another one. */
-const filesOf = (list: Media[]): Files => {
+export const filesOf = (list: Media[]): Files => {
   const here = filesHere(), known = new Set(here.list)
   return list.every((m) => known.has(m)) ? here : { list, stamp: list }
 }

@@ -2,7 +2,7 @@ import { answer } from '../../model/inbox'
 import { changeKind, whyNoChange } from '../../model/changeKind'
 import { keepApart } from '../../model/duplicates'
 import { deleteEvent, restoreEvent } from '../../model/events'
-import { addLink, addProp, categoryFits, categoryOf, createThing, currentPhoto, defaultDir, deletedPropsOf, detailOf, displayName, endKindOf, getThing, historyOf, kindOf, LINK_DETAIL_KEYS, linksBetween, linkOf, linksOf, liveCategories, liveThings, mergeThings, propsOf, propValue, removeProp, resolveWho, selectPhoto, setCore, setDetail, setLinkCategory, setLinkDir, setProp, softDeleteThing, type LinkDetailKey } from '../../model/ops'
+import { addLink, addProp, categoryFits, categoryOf, checked, createThing, currentPhoto, defaultDir, deletedPropsOf, detailOf, displayName, endKindOf, getThing, historyOf, kindOf, LINK_DETAIL_KEYS, linksBetween, linkOf, linksOf, liveCategories, liveThings, mergeThings, propsOf, propValue, removeProp, resolveWho, selectPhoto, setCore, setDetail, setLinkCategory, setLinkDir, setProp, softDeleteThing, type LinkDetailKey } from '../../model/ops'
 import { deletePersonLabel, personLabels } from '../../model/places'
 import { deleteRole, orgRoles } from '../../model/roles'
 import { KIND, TYPES, type YProp, type YThing } from '../../model/schema'
@@ -127,7 +127,7 @@ export const people = [
     about: 'Changes one field of a person or an organisation. The old value stays in its history. When somebody moved, changed jobs or has a new phone number or email, do not overwrite: give the old one an end ("to") and add a new one.',
     effect: 'change',
     needs: ['fields.write', 'fields.read'],
-    input: object({ id: id('Id of the person or organisation.'), field: id('Id of the field, from get.'), change: fieldChange, sources }),
+    input: object({ id: id('Id of the person or organisation.'), field: id('Id of the field, from get.'), change: fieldChange, checked: maybe(yes('The person says that what the app entered by itself ("auto") is right. Any change says that too.')), sources }),
     run: async (c, i) => {
       const t = thing(c, i.id, 'read', PEOPLE), p = entry(t, i.field), stored = String(p.get('key')), key = stored === 'orgCategory' ? 'category' : stored
       checkAddressLabels(c, kindOf(t), [{ key, label: i.change.label }])
@@ -137,6 +137,7 @@ export const people = [
       if (comment !== undefined) setProp(c.doc, c.user, t, i.field, 'comment', comment)
       for (const [k, v] of Object.entries(extra)) setProp(c.doc, c.user, t, i.field, k, v)
       setGeo(c, t, i.field, i.change.geo)
+      if (i.checked) checked(c.doc, c.user, [p])
       await addSources(c, p, i.sources)
       return field(c, i.field, p, true)
     },

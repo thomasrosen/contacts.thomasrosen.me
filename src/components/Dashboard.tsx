@@ -126,7 +126,7 @@ function Empty({ children }: { children: ReactNode }) {
 type BarItem = { key: string; label: ReactNode; value: number; display?: ReactNode; share?: number; sub?: ReactNode }
 
 /** Rows of label + number with a thin bar under each; the first `limit` rows, the rest on a click. */
-function BarList({ items, limit = 5, max }: { items: BarItem[]; limit?: number; max?: number }) {
+export function BarList({ items, limit = 5, max }: { items: BarItem[]; limit?: number; max?: number }) {
   const [open, setOpen] = useState(false)
   const top = max ?? Math.max(1, ...items.map((i) => i.value))
   const shown = open ? items : items.slice(0, limit)

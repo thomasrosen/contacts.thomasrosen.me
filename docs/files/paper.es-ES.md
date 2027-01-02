@@ -2,7 +2,7 @@
 about: Cartas, facturas y recibos en fotos: mostrar solo la hoja, recta, sin sombras, también a partir de varias fotos.
 words: recibo, factura, carta, tique, escanear, recortar, enderezar, pliegue, sombra, A4, unir, juntar, varias fotos, panorámica
 tools: set_paper, remove_paper, change_paper_photos
-see: photos, documents, map-sheets, stacks
+see: photos, documents, money, map-sheets, stacks
 ---
 # Documentos en fotos
 

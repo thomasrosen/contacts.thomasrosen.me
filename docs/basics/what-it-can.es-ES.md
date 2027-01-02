@@ -22,6 +22,7 @@ Mucho se puede [añadir solo](help:chat): cuéntalo, suma fotos, repásalo y lis
 
 - una [búsqueda](help:search) en todo que entiende frases enteras
 - mapa, calendario, [árboles genealógicos](help:family), [organigramas](help:org-charts), [grafo](help:graph) y estadísticas
+- [gastos y precios](help:money) a partir de tickets
 - sugerencias para [ordenar](help:tidy-up)
 
 Todo funciona también [sin internet](help:servers). Una IA como Claude puede leer y añadir cosas cuando la [conectas](help:ai).

@@ -13,6 +13,8 @@ import { journeyOf } from '@/model/journey'
 import { sheetsOf } from '@/model/journeySheets'
 import { noisesOf, voicesOf } from '@/model/voices'
 import { mediaOf, mediaWith } from '@/model/mediaStore'
+import { bookingsIn, prices } from '@/model/booking'
+import { settled } from '@/model/bookingWho'
 import { commentsOn } from '@/model/comments'
 import { tiesOf } from '@/model/closest'
 import { guideOf } from '@/model/documents'
@@ -47,6 +49,8 @@ const on = (s: Seeded, id: string, key: string, n = 0) => {
 }
 const address = (s: Seeded) => partsOf(propsOf(getThing(s.sync.doc, 'mira'), 'adr')[0][1])
 const TWICE = () => ({ ...mediaOf('photo-1')!, props: { ...mediaOf('photo-1')!.props, copies: [{ id: 'c1', name: 'IMG_1234.jpg', at: Date.UTC(2026, 11, 24, 17), by: 'mira' }] } })
+const bookings = (s: Seeded) => settled(s.sync.doc, bookingsIn(Array.from({ length: 12 }, (_, i) => mediaOf(`receipt-${i + 1}`)!)))
+const price = (s: Seeded) => prices(bookings(s), (id) => id)[0]
 const map = () => laid(mediaOf('photo-7')!)!
 const byId = (s: Seeded, id: string) => eventOf(s.ids[id], getThing(s.sync.doc, s.ids[id])!)
 const night = (s: Seeded) => byId(s, 'night')
@@ -158,6 +162,12 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
   'TopFade#TopFade': () => ({ className: 'h-20' }),
   'photo/things#ThingIcon': () => ({ size: 40 }),
   'photo/Here#HereDot': null,
+  'money/Prices#PriceLine': (s) => ({ price: price(s) }),
+  'money/Prices#PriceRow': (s) => ({ price: price(s) }),
+  'money/Prices#PriceGroup': (s) => ({ id: price(s).thing ?? '' }),
+  'money/Spending#BookingRow': (s) => ({ x: bookings(s)[0] }),
+  'money/Spending#SpendingGroup': (s) => ({ id: bookings(s)[0].b.to ?? '' }),
+  'money/BookingGroup#BookingGroup': () => ({ m: mediaOf('receipt-1')! }),
   'facts/parts#MentionIcon': () => ({ size: 32 }),
   'facts/parts#SuggestionRow': (s) => {
     const fact = liveFacts(s.sync.doc).find((f) => f.links.some((l) => l.ids.length === 1)) ?? liveFacts(s.sync.doc)[0], id = fact.links.find((l) => l.ids.length === 1)?.ids[0]

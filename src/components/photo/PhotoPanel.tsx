@@ -63,6 +63,7 @@ import { MakerAnswer, whyMaker } from './MakerQuestions'
 import { LabelsGroup } from './LabelsGroup'
 import { OriginalsGroup } from './Originals'
 import { SimilarGroup, StackGroup } from './StackGroup'
+import { BookingGroup } from '../money/BookingGroup'
 import { PaperRows } from './PaperRows'
 import { SheetRows, useShowSheet } from './SheetGroup'
 import { createNamed, TAG_KINDS, ThingIcon, thingSub, thingTitle } from './things'
@@ -85,6 +86,7 @@ export function PhotoPanel({ id }: { id: string }) {
         <Dates m={m} />
         <Camera m={m} />
       </Group>
+      {!isVideo(m) && !m.props.sheet && <BookingGroup key={`booking-${id}`} m={m} />}
       <PaperRows key={`paper-${id}`} m={m} />
       <OriginalsGroup m={m} />
       <LabelsGroup m={m} />

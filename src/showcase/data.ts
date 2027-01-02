@@ -22,6 +22,8 @@ import { noteDocument } from '@/model/notes'
 import { addText, setMediaText } from '@/model/mediaText'
 import { addLink, addPhoto, addProp, addThingToArea, addToArea, createCategory, createSocialService, createThing, getThing, propsOf, setCore, setDate, setDetail, setVal } from '@/model/ops'
 import { addOrgCategory, createOrgCategory, createPlace } from '@/model/places'
+import { sum, type Booking, type Item } from '@/model/booking'
+import { placeSeller } from '@/model/seller'
 import { assignTask, createTask, setTaskDate, setTaskDone, type NewTask } from '@/model/tasks'
 import { getRoots, KIND } from '@/model/schema'
 import { addSource } from '@/model/sources'
@@ -239,7 +241,7 @@ async function make() {
 
   // ---- facts
   for (const text of ['Mira mag Sternbilder', 'Jonas mag keine Rosinen', 'Emil und Lea mögen Pfannkuchen', 'Amir kennt Ben von der Sternwarte Bergheim', 'Sofia mag Sternbilder']) createFact(doc, ME, { text })
-  for (const name of ['Ingwer', 'Kokosmilch']) topicFor(doc, ME, name)
+  for (const name of ['Ingwer', 'Kokosmilch', 'Brötchen', 'Kaffee']) topicFor(doc, ME, name)
   const finn = createFact(doc, ME, { text: 'Mira hat ein Kind namens Finn' }), board = { url: 'https://sternfreunde.example/vorstand', text: 'Vorstand der Sternfreunde', words: 'Mira Sommer, Vorsitz' }
   for (const key of ['givenName', 'familyName']) addSource(doc, ME, propsOf(getThing(doc, 'mira'), key)[0][1], board)
   addSource(doc, ME, propsOf(getThing(doc, 'mira'), 'givenName')[0][1], { fact: finn })
@@ -295,10 +297,37 @@ async function make() {
     entry('doc-audio', 'Interview.wav', 'audio/wav', now - 12 * DAY, { title: 'Interview mit Karl', seconds: 24, wave: [8, 20, 42, 60, 85, 70, 90, 64, 75, 50, 62, 38, 55, 30, 44, 22, 30, 12], heardBy: 99, heard: { voices: [[2, 38, 62, 24, 30, 12], [36, 70, 14, 46, 8, 40], [118, 10, 60, 14]], noises: [['bells', 4, 30], ['laughter', 165, 185], ['music', 206, 240]] }, speakers: [{ at: 1, who: 'mira' }, { at: 6, who: 'karl' }] }, ['karl'], { size: 192_044, preview: 'none', w: undefined, h: undefined }),
     entry('doc-code', 'teleskop.json', 'application/json', now - 20 * DAY, {}, ['sternwarte'], { size: CODE.length, preview: 'none', w: undefined, h: undefined }),
   ]
+  // ---- what was bought over the years, without a picture of the receipt
+  const shops = {
+    bakery: { name: 'Bäckerei Beispiel', address: 'Musterstraße 5, 12345 Musterstadt', tel: '030 23125011', taxNo: 'DE000000000' },
+    market: { name: 'Mustermarkt', address: 'Beispielallee 12, 12345 Musterstadt' },
+    cafe: { name: 'Café Andromeda', address: 'Ringstraße 31, 50674 Köln' },
+  }
+  const bought: [back: number, shop: keyof typeof shops, by: string[], items: [text: string, quantity: number, each: number, unit?: string][]][] = [
+    [2, 'bakery', ['mira'], [['Brötchen', 4, 0.49], ['Käsekuchen', 1, 3.29], ['Kaffee', 1, 2.1]]],
+    [4, 'cafe', ['mira', 'nora'], [['Kaffee', 2, 3.4], ['Käsekuchen', 2, 4.2]]],
+    [9, 'market', ['jonas'], [['Äpfel', 1.24, 2.99, 'kg'], ['Kaffee', 1, 7.49], ['Kürbis', 1, 2.79]]],
+    [37, 'bakery', ['jonas'], [['Brötchen', 6, 0.49]]],
+    [66, 'market', ['mira'], [['Äpfel', 0.9, 2.79, 'kg'], ['Kerzen', 2, 3.95]]],
+    [98, 'cafe', ['mira'], [['Kaffee', 1, 3.2]]],
+    [190, 'bakery', ['mira'], [['Brötchen', 5, 0.45], ['Käsekuchen', 1, 3.1]]],
+    [420, 'bakery', ['jonas'], [['Brötchen', 4, 0.42]]],
+    [455, 'market', ['mira'], [['Äpfel', 1.5, 2.49, 'kg'], ['Kaffee', 1, 6.49]]],
+    [800, 'bakery', ['mira'], [['Brötchen', 4, 0.39], ['Kaffee', 1, 1.8]]],
+    [1180, 'market', ['jonas'], [['Äpfel', 1.1, 1.99, 'kg'], ['Brötchen', 4, 0.29]]],
+    [1560, 'bakery', ['mira'], [['Brötchen', 4, 0.35]]],
+  ]
+  const receipts = bought.map(([back, shop, from, list], i) => {
+    const items = list.map(([text, quantity, each, unit]): Item => ({ text, ...(quantity !== 1 && { quantity }), ...(unit && { unit }), amount: sum([quantity * each]) }))
+    const at = placeSeller(doc, ME, shops[shop], { id: `receipt-${i + 1}`, props: {} } as Media)
+    const booking: Booking = { shop: shops[shop].name, ...at, amount: sum(items.map((x) => x.amount)), currency: 'EUR', date: `${day(-back)}T${10 + (i % 9)}:${15 + i}`, from, items, ...(!i && { auto: true }) }
+    return { id: `receipt-${i + 1}`, name: `Quittung ${day(-back)}.md`, by: ME, text: 'Bon verlegt, aus dem Kopf eingetragen.', props: { booking, bookingBy: 99, labels: ['org-category-purchase'] }, links: [] }
+  })
   await loadMedia()
   nameMentions((id) => nameOf(doc, meant(doc, id) || id))
   onMediaMessage(JSON.stringify({ media: [...photos, ...documents] }))
   await setMediaText('doc-pdf', { by: 'beispiel', parts: LETTER.filter(Boolean).map((text, i) => ({ text, page: 1, at: [10, 8 + i * 4, 60, 3] })) })
+  for (const r of receipts) await addText(r)
   await addText({ id: 'doc-table', name: 'Beobachtungen.csv', mime: 'text/csv', by: ME, text: TABLE, props: { table: parseCsvInfo() }, links: [{ id: 'on-table', thing: 'sternwarte' }] })
   await addText({ id: 'doc-text', name: 'Packliste.md', by: ME, text: TEXT, links: [{ id: 'on-text', thing: ids.trip }] })
   await addText({ id: 'doc-recipe', name: 'Kürbissuppe.md', by: ME, text: RECIPE, props: { labels: ['org-category-recipe'] }, links: [{ id: 'on-recipe', thing: 'karl' }] })

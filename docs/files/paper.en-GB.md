@@ -2,7 +2,7 @@
 about: Letters, bills and receipts in photos: showing only the sheet, straight, without shadows, also from several photos.
 words: receipt, bill, invoice, letter, scan, crop, straighten, crease, shadow, A4, stitch, put together, several photos, panorama
 tools: set_paper, remove_paper, change_paper_photos
-see: photos, documents, map-sheets, stacks
+see: photos, documents, money, map-sheets, stacks
 ---
 # Documents in Photos
 

@@ -134,7 +134,7 @@ export function PlaceSpot({ place, mark, onGeo = () => {}, fixed, low, sheet, on
         <div className="mt-2 flex items-center gap-2">
           <p className="min-w-0 flex-1 px-1 text-xs text-muted-foreground">{tr('common.location-approx')}</p>
           <Button size="sm" variant="ghost" onClick={() => place.geo && onGeo(formatGeo(place.geo))}>
-            {tr('placePage.correct')}
+            {tr('common.correct')}
           </Button>
         </div>
       )}

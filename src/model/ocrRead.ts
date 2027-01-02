@@ -277,9 +277,9 @@ async function readBoth(by: Reader, bitmap: ImageBitmap, box: Box): Promise<Seen
   return other.sure > first.sure + TURNED && other.signs.length >= WORD - 1 ? other : first
 }
 
-/** Where most of it stands on its head, so do short words that can be read both ways. */
+/** Where most of it stands on its head, so do short words that can be read both ways; and none does where all others stand upright: "1,29" is "62'1" too. */
 async function alike(all: Seen[], bitmap: ImageBitmap) {
-  const main = mainOf(all.map((l) => ({ box: l.box, letters: l.signs.length }))), against = main === 2 ? 0 : main === -1 ? 1 : null
+  const main = mainOf(all.map((l) => ({ box: l.box, letters: l.signs.length }))), against = main === 2 ? 0 : main === 0 ? 2 : main === -1 ? 1 : null
   for (const [i, l] of all.entries()) {
     if (against === null || quarters(l.box.angle) !== against || !l.signs.length) continue
     const box = flip(l.box), signs = await read(COMMON, bitmap, box), sure = sureOf(signs)

@@ -2,7 +2,7 @@
 about: Briefe, Rechnungen und Quittungen in Fotos: nur das Blatt zeigen, gerade, ohne Schatten, auch aus mehreren Fotos.
 words: Beleg, Quittung, Rechnung, Brief, Scan, scannen, zuschneiden, gerade, entzerren, Knick, Schatten, A4, zusammensetzen, zusammenfügen, mehrere Fotos, Panorama
 tools: set_paper, remove_paper, change_paper_photos
-see: photos, documents, map-sheets, stacks
+see: photos, documents, money, map-sheets, stacks
 ---
 # Dokumente in Fotos
 

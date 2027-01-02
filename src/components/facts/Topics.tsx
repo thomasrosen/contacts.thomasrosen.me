@@ -22,6 +22,7 @@ import { KIND } from '@/model/schema'
 import { matching } from '@/model/searchMatch'
 import { Hero, titleClass } from '../Columns'
 import { Group } from '../Grouped'
+import { PriceGroup } from '../money/Prices'
 import { PersonPicker } from '../PersonPicker'
 import { MediaCrop } from '../photo/MediaView'
 import { useThingPhotos } from '../photo/PhotoStrip'
@@ -129,6 +130,7 @@ export function TopicPage({ id }: { id: string }) {
           </div>
         )}
       </Group>
+      <PriceGroup id={id} />
       <FactsSection on={[id]} />
       <DocumentsGroup id={id} />
       <Group>

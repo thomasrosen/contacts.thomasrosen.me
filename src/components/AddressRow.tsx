@@ -377,7 +377,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
       if ('sep' in tok || !facetOfField(tok.field) || menuParts.some((m) => facetOfField(m.field) === facetOfField(tok.field))) continue
       menuParts.push({ field: tok.field, value: tok.value })
     }
-    const info = <InfoButton prop={prop} thing={thing} fieldKey={def.key} floating={hasParts(parts) && !isPlace ? 'absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-white/85 dark:bg-black/70 text-muted-foreground shadow-sm' : undefined} />
+    const onMap = hasParts(parts) && !isPlace
+    const info = <InfoButton prop={prop} thing={thing} fieldKey={def.key} floating={onMap && !read ? 'absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-white/85 dark:bg-black/70 text-muted-foreground shadow-sm' : undefined} />
     return (
       // with the map the right edge is as narrow as top and bottom, so it sits in the corner
       <div data-pick={read ? pickOf(prop) : undefined} className={cn('group flex items-start gap-2 py-2 pl-3', read && noCallout, (hasParts(parts) && !isPlace) || linked ? 'pr-2' : 'pr-3')} {...focus}>
@@ -385,6 +386,8 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
         <div className="flex min-w-0 flex-1 items-stretch gap-3">
           {/* like Apple Contacts: the label above the address, all in one size */}
           <div className="relative min-w-0 flex-1 text-sm leading-snug">
+            {/* to read, its signs stand beside it like those of any field, not over the map */}
+            {read && onMap && <span className="float-right ml-2 [&>*]:mt-0.5">{info}</span>}
             <FieldPeople field={propId} />
             <div className={cn('flex items-center gap-2', placeOnly && 'absolute top-0 right-0 rounded-sm bg-background')}>
               {!placeOnly && <LabelInput def={def} value={label} onChange={(v) => set('label', v)} className="min-w-0 flex-1" inputClassName="py-0 text-sm leading-snug font-medium" />}
@@ -399,7 +402,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
                 </button>
               )}
               {commentButton('max-lg:hidden')}
-              {(!hasParts(parts) || isPlace) && info}
+              {!onMap && info}
             </div>
             {orgThing && (
               <button className="my-0.5 flex max-w-full items-center gap-2 text-left transition hover:brightness-95" title={tr('address.open-org', { orgThing: displayName(orgThing) })} onClick={() => select({ kind: 'things', ids: [org!] })}>
@@ -473,7 +476,7 @@ export function AddressRow({ thingId, thing, def, propId, prop, removable, autoF
           </div>
           {hasParts(parts) && !isPlace && !at.own && (
             <AddressPreview parts={parts} from={thingId} query={held}>
-              {info}
+              {!read && info}
             </AddressPreview>
           )}
           {/* only a spot: of the place it is linked to, or its own */}

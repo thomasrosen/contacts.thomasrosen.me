@@ -136,6 +136,8 @@ import package2Svg from '@material-symbols/svg-400/rounded/package_2.svg?raw'
 import parkSvg from '@material-symbols/svg-400/rounded/park.svg?raw'
 import pauseSvg from '@material-symbols/svg-400/rounded/pause.svg?raw'
 import pauseSvgFill from '@material-symbols/svg-400/rounded/pause-fill.svg?raw'
+import paymentsSvg from '@material-symbols/svg-400/rounded/payments.svg?raw'
+import paymentsSvgFill from '@material-symbols/svg-400/rounded/payments-fill.svg?raw'
 import personSvg from '@material-symbols/svg-400/rounded/person.svg?raw'
 import personSvgFill from '@material-symbols/svg-400/rounded/person-fill.svg?raw'
 import personAddSvg from '@material-symbols/svg-400/rounded/person_add.svg?raw'
@@ -150,6 +152,7 @@ import progressActivitySvg from '@material-symbols/svg-400/rounded/progress_acti
 import publicSvg from '@material-symbols/svg-400/rounded/public.svg?raw'
 import questionMarkSvg from '@material-symbols/svg-400/rounded/question_mark.svg?raw'
 import radioButtonUncheckedSvg from '@material-symbols/svg-400/rounded/radio_button_unchecked.svg?raw'
+import receiptLongSvg from '@material-symbols/svg-400/rounded/receipt_long.svg?raw'
 import refreshSvg from '@material-symbols/svg-400/rounded/refresh.svg?raw'
 import removeSvg from '@material-symbols/svg-400/rounded/remove.svg?raw'
 import repeatSvg from '@material-symbols/svg-400/rounded/repeat.svg?raw'
@@ -406,6 +409,8 @@ export const Wifi = /* @__PURE__ */ icon('wifi', wifiSvg)
 /** a window of a browser */
 export const AppWindow = /* @__PURE__ */ icon('web_asset', webAssetSvg)
 export const Corner = /* @__PURE__ */ icon('signal_cellular_4_bar', signalCellular4BarSvg)
+export const Payments = /* @__PURE__ */ icon('payments', paymentsSvg, paymentsSvgFill)
+export const ReceiptLong = /* @__PURE__ */ icon('receipt_long', receiptLongSvg)
 export const X = /* @__PURE__ */ icon('close', closeSvg)
 export const ZoomIn = /* @__PURE__ */ icon('zoom_in', zoomInSvg)
 export const ZoomOut = /* @__PURE__ */ icon('zoom_out', zoomOutSvg)

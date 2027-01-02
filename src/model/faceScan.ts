@@ -11,6 +11,7 @@ import { justArrived, savesData } from './newHere'
 import { hasText, loadTexts, pullTexts } from './mediaText'
 import { liveThings, resolveWho } from './ops'
 import { labelFile, lookAtPhoto, lookOpen, textOpen } from './photoLook'
+import { bookingOpen, placeBooking } from './bookingRead'
 import { paperOpen, placePaper, wasPaper } from './paper'
 import { pieceOpen, piecesOpen, placePiece } from './paperTogether'
 import { placeSheet, sheetOpen } from './sheetFind'
@@ -35,6 +36,7 @@ import { currentSync, getSync } from './sync'
  * - when a sheet of paper lies on it: where its edges are, to show only that (paper.ts)
  *   All of them once more when asked for in the settings: then better ways to do it reach older ones too
  * - when others near it show parts of the same sheet: how they belong together (paperTogether.ts)
+ * - when it is a receipt: what was spent there (bookingRead.ts), also of PDFs
  * - when it looks like a map: where on the big map it belongs (sheetFind.ts)
  * - then what the faces look like (faceMatch.ts), which every device finds out for itself: a phone
  *   only those with a name, and only a few of each person; not on the first day (newHere.ts). With more
@@ -63,7 +65,7 @@ const FEW = 3
 
 type Run = { done: number; total: number }
 /** How far the look at all photos is (`see`: for what is on them, `papers`: for documents); null: not running. `now`: what is done this moment, and with which photo. */
-export const useFaceScan = create<{ run: Run | null; see: Run | null; papers: Run | null; now: { id: string; step: 'faces' | 'see' | 'paper' | 'map' } | null }>(() => ({ run: null, see: null, papers: null, now: null }))
+export const useFaceScan = create<{ run: Run | null; see: Run | null; papers: Run | null; now: { id: string; step: 'faces' | 'see' | 'paper' | 'booking' | 'map' } | null }>(() => ({ run: null, see: null, papers: null, now: null }))
 
 const since = () => Number(localStorage.getItem(SINCE_KEY)) || 0
 const failed = new Map<string, number>()
@@ -140,7 +142,7 @@ function toRate(all: Media[]): { m: Media; idle: boolean } | undefined {
 /** Just added by whoever uses this device. */
 const isOwn = (m: Media) => m.createdBy === me && Date.now() - m.createdAt < DAY
 
-export type StepKey = 'faces' | 'compare' | 'see' | 'paper' | 'map'
+export type StepKey = 'faces' | 'compare' | 'see' | 'paper' | 'booking' | 'map'
 /** What still happens to a photo by itself once it is uploaded. `here`: this device does it, else a computer does. */
 export function stepsLeft(m: Media): { key: StepKey; here: boolean }[] {
   if (!hasPicture(m) || m.deletedAt || (m.ready && !usable(m) && m.preview !== 'wait')) return []
@@ -152,6 +154,7 @@ export function stepsLeft(m: Media): { key: StepKey; here: boolean }[] {
   // a phone only reads the text of its own
   if (text || lookOpen(m)) steps.push({ key: 'see', here: computer || (here && text) })
   if (paperOpen(m) || pieceOpen(m)) steps.push({ key: 'paper', here: computer || isOwn(m) })
+  if (bookingOpen(m)) steps.push({ key: 'booking', here: computer || isOwn(m) })
   if (sheetOpen(m)) steps.push({ key: 'map', here: computer || isOwn(m) })
   return steps
 }
@@ -178,7 +181,7 @@ const walked = () => hasAll() || (!!walk?.all && !!walk.over)
 /** How far it is, of those in memory or of all. */
 const partDone = (here: number, left: number): Run => (hasAll() || !walk?.all ? { done: here - left, total: here } : { done: Math.max(0, walk.done - left), total: walk.total })
 
-type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { see: Media; things: boolean; again?: boolean } | { prints: Media[] } | { paper: Media } | { piece: Media } | { map: Media } | { rate: Media } | { cut: string })
+type Job = { pause: number; idle?: boolean } & ({ m: Media; compare?: boolean } | { see: Media; things: boolean; again?: boolean } | { prints: Media[] } | { paper: Media } | { piece: Media } | { receipt: Media } | { map: Media } | { rate: Media } | { cut: string })
 function next(): Job | null {
   const all = library().live.filter(usable), near = nearness()
   const first = (list: Media[]) => nearest(list, near), own = (list: Media[]) => first(list.filter(isOwn)), byNear = (a: Media, b: Media) => near(b.id) - near(a.id) || byNeed(a, b)
@@ -228,6 +231,9 @@ function next(): Job | null {
   if (paper) return { paper, pause: 300 }
   const pieces = piecesOpen(all).filter((m) => !resting({ id: `piece:${m.id}` })), piece = own(pieces)
   if (piece) return { piece, pause: 300 }
+  // not before the address book is here: whose receipt it is may be in it
+  const receipts = !doc || !currentSync()?.local.synced ? [] : library().live.filter((m) => (usable(m) || (isPdf(m) && m.ready)) && bookingOpen(m) && !resting({ id: `booking:${m.id}` })), receipt = own(receipts)
+  if (receipt) return { receipt, pause: 300 }
   const maps = all.filter((m) => sheetOpen(m) && !resting({ id: `map:${m.id}` })), map = own(maps)
   if (map) return { map, pause: 300 }
   const later: { id: string; job: Job }[] = []
@@ -238,10 +244,11 @@ function next(): Job | null {
       const m = open.reduce((a, b) => (byNear(a, b) <= 0 ? a : b))
       later.push({ id: m.id, job: { m, pause: 1500, idle: true } })
     }
-    const see = first(unread), paper = first(papers), piece = first(pieces), map = first(maps)
+    const see = first(unread), paper = first(papers), piece = first(pieces), receipt = first(receipts), map = first(maps)
     if (see) later.push({ id: see.id, job: { see, things: true, pause: 1000, idle: true } })
     if (paper) later.push({ id: paper.id, job: { paper, pause: 1000, idle: true } })
     if (piece) later.push({ id: piece.id, job: { piece, pause: 1000, idle: true } })
+    if (receipt) later.push({ id: receipt.id, job: { receipt, pause: 1000, idle: true } })
     if (map) later.push({ id: map.id, job: { map, pause: 1000, idle: true } })
   }
   const then = nearest(later, near)
@@ -272,7 +279,7 @@ async function work() {
     if (wait > 0) return soon(wait)
   }
   working = true
-  useFaceScan.setState({ now: 'm' in job ? { id: job.m.id, step: 'faces' } : 'see' in job ? { id: job.see.id, step: 'see' } : 'paper' in job ? { id: job.paper.id, step: 'paper' } : 'piece' in job ? { id: job.piece.id, step: 'paper' } : 'map' in job ? { id: job.map.id, step: 'map' } : null })
+  useFaceScan.setState({ now: 'm' in job ? { id: job.m.id, step: 'faces' } : 'see' in job ? { id: job.see.id, step: 'see' } : 'paper' in job ? { id: job.paper.id, step: 'paper' } : 'piece' in job ? { id: job.piece.id, step: 'paper' } : 'receipt' in job ? { id: job.receipt.id, step: 'booking' } : 'map' in job ? { id: job.map.id, step: 'map' } : null })
   try {
     const look = async () => {
       if ('cut' in job) {
@@ -294,6 +301,10 @@ async function work() {
         if (!(await placePiece(mediaOf(job.piece.id) ?? job.piece, me))) failed.set(`piece:${job.piece.id}`, Date.now())
         return
       }
+      if ('receipt' in job) {
+        if (!(await placeBooking(doc!, mediaOf(job.receipt.id) ?? job.receipt, me))) failed.set(`booking:${job.receipt.id}`, Date.now())
+        return
+      }
       if ('map' in job) {
         if (!(await placeSheet(mediaOf(job.map.id) ?? job.map, me)).done) failed.set(`map:${job.map.id}`, Date.now())
         return
@@ -307,7 +318,7 @@ async function work() {
       if (!ok) failed.set(job.m.id, Date.now())
     }
     // the names `resting` knows them by; fingerprints are made of the smallest previews, many at once
-    const key = 'cut' in job ? job.cut : 'see' in job ? `see:${job.see.id}` : 'paper' in job ? `paper:${job.paper.id}` : 'piece' in job ? `piece:${job.piece.id}` : 'map' in job ? `map:${job.map.id}` : 'rate' in job ? `look:${job.rate.id}` : 'm' in job ? job.m.id : ''
+    const key = 'cut' in job ? job.cut : 'see' in job ? `see:${job.see.id}` : 'paper' in job ? `paper:${job.paper.id}` : 'piece' in job ? `piece:${job.piece.id}` : 'receipt' in job ? `booking:${job.receipt.id}` : 'map' in job ? `map:${job.map.id}` : 'rate' in job ? `look:${job.rate.id}` : 'm' in job ? job.m.id : ''
     const safe = () => (key ? guarded(key, look) : look())
     // only one of several open windows
     if (navigator.locks) await navigator.locks.request('faces', safe)

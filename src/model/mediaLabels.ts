@@ -27,7 +27,7 @@ export const MODELS = { look: 'ViTamin-S', heads: 'BlazeFace', text: 'PP-OCRv6',
 const OWN: string[] = [ALGORITHM, ...Object.values(MODELS)]
 
 /** The labels the app gives by itself: their ids are fixed (DEFAULTS in places.ts). */
-export type AutoKey = 'inside' | 'outside' | 'day' | 'night' | 'nature' | 'city' | 'people' | 'portrait' | 'group' | 'document' | 'receipt' | 'poster' | 'screenshot' | 'voicemail'
+export type AutoKey = 'inside' | 'outside' | 'day' | 'night' | 'nature' | 'city' | 'people' | 'portrait' | 'group' | 'document' | 'receipt' | 'purchase' | 'poster' | 'screenshot' | 'voicemail'
 export const labelId = (key: string) => `org-category-${key}`
 
 /** Main colours are labels too, up to five of each picture. */
@@ -97,8 +97,8 @@ export function unlabelPatch(m: Media, user: string, id: string): MediaPatch {
   const { labels = [], labelsOff = [] } = m.props
   return { by: user, props: { ...(labels.includes(id) ? { labels: labels.filter((x) => x !== id) } : {}), labelsOff: [...new Set([...labelsOff, id])] } }
 }
-/** What a device found now, instead of what devices found before. */
-export const foundLabels = (m: Media, found: { key: AutoKey; by: string }[]): AutoLabel[] => [...(m.props.auto ?? []).filter((a) => !OWN.includes(a.by)), ...found.map(({ key, by }) => ({ id: labelId(key), by }))]
+/** What a device found now, instead of what devices found before; that something was bought there is known from its booking. */
+export const foundLabels = (m: Media, found: { key: AutoKey; by: string }[]): AutoLabel[] => [...(m.props.auto ?? []).filter((a) => !OWN.includes(a.by) || a.id === labelId('purchase')), ...found.map(({ key, by }) => ({ id: labelId(key), by }))]
 
 /** How many of these have each label. */
 export function labelCounts(doc: Y.Doc, list: Media[]): Map<string, number> {

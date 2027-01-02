@@ -53,6 +53,8 @@ const SCREEN: Record<string, (s: Seeded) => Partial<UiState>> = {
   tasks: () => ({ mainView: 'tasks' }),
   tasksbrett: () => ({ mainView: 'tasks', taskLayout: 'board' }),
   task: (s) => ({ mainView: 'tasks', history: [{ kind: 'task', id: s.ids.task }] }),
+  ausgaben: () => ({ mainView: 'money', moneyPart: 'spent' }),
+  preise: () => ({ mainView: 'money', moneyPart: 'prices' }),
   themen: () => ({ mainView: 'topics' }),
   thema: (s) => ({ mainView: 'topics', page: { kind: 'topic', id: liveThings(s.sync.doc, KIND.topic)[0]?.[0] } }),
   statistik: () => ({ mainView: 'stats' }),

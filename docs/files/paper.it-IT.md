@@ -2,7 +2,7 @@
 about: Lettere, fatture e scontrini nelle foto: mostrare solo il foglio, dritto, senza ombre, anche da più foto.
 words: scontrino, ricevuta, fattura, lettera, scansione, ritagliare, raddrizzare, piega, ombra, A4, unire, comporre, più foto, panorama
 tools: set_paper, remove_paper, change_paper_photos
-see: photos, documents, map-sheets, stacks
+see: photos, documents, money, map-sheets, stacks
 ---
 # Documenti nelle foto
 

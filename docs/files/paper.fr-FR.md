@@ -2,7 +2,7 @@
 about: Lettres, factures et tickets sur les photos : montrer seulement la feuille, droite, sans ombres, même à partir de plusieurs photos.
 words: ticket, reçu, facture, lettre, scan, numériser, recadrer, redresser, pli, ombre, A4, assembler, coller, plusieurs photos, panorama
 tools: set_paper, remove_paper, change_paper_photos
-see: photos, documents, map-sheets, stacks
+see: photos, documents, money, map-sheets, stacks
 ---
 # Documents sur les photos
 

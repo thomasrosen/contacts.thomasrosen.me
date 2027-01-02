@@ -133,6 +133,7 @@ const DEFAULT_MEDIA_LABELS: [string, string, string, LabelFor[]][] = [
   // they decide how a text is shown (`guide` below)
   ['recipe', '🍲', 'Rezept', ['file']],
   ['howto', '🛠️', 'Anleitung', ['file']],
+  ['purchase', '🛒', 'Einkauf', ['media', 'file']],
 ]
 
 /** Only given by hand: photos with them lie in front in their stack. */
@@ -625,5 +626,5 @@ export const passingLabels = (doc: Y.Doc) => personLabels(doc).filter((l) => l.l
 /** Puts a place or an organisation (linkTo, linkToOrg) among somebody's addresses, with a label. */
 export function addAddress(doc: Y.Doc, user: string, who: string, { value, ...extra }: Record<string, string>, label?: string) {
   const t = getThing(doc, who)
-  if (t) addProp(doc, user, t, 'adr', { value, label, extra })
+  if (t) return addProp(doc, user, t, 'adr', { value, label, extra })
 }

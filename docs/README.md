@@ -57,6 +57,7 @@ Jede Sache steht nur an einer Stelle: Was die App für Menschen tut, in der Hilf
 - [Dateien](files/documents.de-DE.md): Welche Dateien die App zeigt, liest und durchsucht.
 - [Dokumente in Fotos](files/paper.de-DE.md): Briefe, Rechnungen und Quittungen in Fotos: nur das Blatt zeigen, gerade und ohne Schatten.
 - [Fotos und Videos](files/photos.de-DE.md): Bibliothek, Alben, Stapel, Videos und was die App auf Fotos erkennt.
+- [Geld](files/money.de-DE.md): Was ausgegeben wurde, wo und von wem, aus Quittungen gelesen, und wie sich Preise über die Jahre ändern.
 - [Personen auf Fotos](files/faces.de-DE.md): Wie Personen auf Fotos und in Videos gefunden, benannt und wiedererkannt werden.
 - [Rezepte ansehen](files/recipe-view.de-DE.md): Wie Rezepte aussehen, wie man Schritt für Schritt kocht, darin sucht und die Übersicht einstellt.
 - [Stapel](files/stacks.de-DE.md): Wie sich Fotos und Dateien von selbst stapeln, wonach, wie die Stapel heißen und wie man sie ausblendet.

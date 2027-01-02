@@ -22,6 +22,7 @@ Vieles trägt sich [von selbst ein](help:chat): erzählen, Fotos dazu, ansehen, 
 
 - eine [Suche](help:search) über alles, die ganze Sätze versteht
 - Karte, Kalender, [Stammbäume](help:family), [Organigramme](help:org-charts), [Graph](help:graph) und Statistik
+- [Ausgaben und Preise](help:money) aus Quittungen
 - Vorschläge zum [Aufräumen](help:tidy-up)
 
 Alles geht auch [ohne Internet](help:servers). Eine KI wie Claude kann mitlesen und eintragen, wenn du sie [verbindest](help:ai).

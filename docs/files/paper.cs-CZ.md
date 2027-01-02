@@ -2,7 +2,7 @@
 about: Dopisy, faktury a účtenky na fotkách: ukázat jen list, rovně, bez stínů, i z více fotek.
 words: doklad, účtenka, faktura, dopis, sken, skenovat, oříznout, narovnat, přehyb, stín, A4, spojit, složit, více fotek, panorama
 tools: set_paper, remove_paper, change_paper_photos
-see: photos, documents, map-sheets, stacks
+see: photos, documents, money, map-sheets, stacks
 ---
 # Dokumenty na fotkách
 

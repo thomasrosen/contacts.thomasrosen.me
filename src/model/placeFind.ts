@@ -1,5 +1,5 @@
 import type { AddressParts } from './address'
-import { countryCodeOf, hasParts, splitStreet } from './address'
+import { hasParts, textParts } from './address'
 import { nominatimParts } from './geocode'
 import { coordinates, isApple, isShort, mapLinkIn, readLink, sharedName, type LinkedPlace, type LngLat } from './placeLinks'
 import { distance } from './geoData'
@@ -88,17 +88,6 @@ export async function findPlace({ name = '', address = '', near }: { name?: stri
 
 export const addressAt = async ([lng, lat]: LngLat): Promise<AddressParts> =>
   nominatimParts((await ask<Hit>('/api/geo/reverse', { lat: lat.toFixed(5), lon: lng.toFixed(5) })).address ?? {})
-
-/** "Kornmarkt 5, 53111 Bonn, Deutschland" as parts, when OpenStreetMap does not know it. Other orders are not guessed. */
-export function textParts(address: string): AddressParts | undefined {
-  const lines = address.split(',').map((l) => l.trim()).filter(Boolean)
-  const country = lines.length > 2 ? countryCodeOf(lines[lines.length - 1]) : undefined
-  if (country) lines.pop()
-  const [, postalCode, locality] = /^(?:[A-Z]{1,2}-)?(\d{4,5})\s+(\D+)$/.exec(lines[lines.length - 1] ?? '') ?? []
-  if (lines.length !== 2 || !postalCode) return undefined
-  const { street, houseNumber } = splitStreet(lines[0], country)
-  return Object.fromEntries(Object.entries({ street, houseNumber, postalCode, locality, country }).filter(([, v]) => v))
-}
 
 /**
  * What was pasted: a link from Google Maps or Apple Maps (with whatever text came along), or bare

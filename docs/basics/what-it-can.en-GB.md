@@ -22,6 +22,7 @@ Much of it can be [entered by itself](help:chat): tell it, add photos, look it o
 
 - a [search](help:search) across everything that understands whole sentences
 - map, calendar, [family trees](help:family), [organisation charts](help:org-charts), [graph](help:graph) and statistics
+- [spending and prices](help:money) from receipts
 - suggestions for [tidying up](help:tidy-up)
 
 Everything also works [without internet](help:servers). An AI such as Claude can read and add things once you [connect it](help:ai).
