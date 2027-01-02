@@ -6,9 +6,10 @@ import { monthText, MONTH_NAMES, MONTHS_TINY } from '@/i18n/when'
 import { cn } from '@/lib/utils'
 import { byPerson, byShop, byTime, currencies, prices, sum, type Booked, type Share } from '@/model/booking'
 import { mediaPage } from '@/model/facts'
-import { hasPicture } from '@/model/media'
+import { hasPicture, type Media } from '@/model/media'
 import { filesOf } from '@/model/mediaFilter'
 import { resolveWho } from '@/model/ops'
+import { cachedPaper } from '@/model/paper'
 import { matching } from '@/model/searchMatch'
 import { fold } from '@/model/text'
 import { useKeptScroll, useUi } from '@/state/ui'
@@ -156,12 +157,21 @@ function Columns({ items, chosen, named, currency, onPick }: { items: { key: str
   )
 }
 
+/** The document on a photo, where there is one: as it was drawn on this device, else that part of the photo. */
+function Proof({ m }: { m: Media }) {
+  const sheet = cachedPaper(m), corners = m.props.paper?.corners
+  if (sheet) return <img src={sheet} alt="" draggable={false} className="size-full object-cover object-top" />
+  if (!hasPicture(m)) return <DocThumb m={m} className="size-full" />
+  const xs = corners?.map((c) => c[0]) ?? [], ys = corners?.map((c) => c[1]) ?? [], x = Math.min(...xs), y = Math.min(...ys)
+  return <MediaCrop m={m} shape={corners && { t: 'rect', x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }} size={36} className="size-full" />
+}
+
 function BookingRow({ x: { m, b, date } }: { x: Booked }) {
   const { doc } = useApp()
   const what = (b.items ?? []).slice(0, 4).map((i) => (i.thing ? thingTitle(doc, i.thing) : i.text)).join(', ')
   return (
     <ListRow onClick={() => openProof(m)}>
-      <span className="size-9 shrink-0 overflow-hidden rounded-md bg-muted">{hasPicture(m) ? <MediaCrop m={m} size={36} className="size-full" /> : <DocThumb m={m} className="size-full" />}</span>
+      <span className="size-9 shrink-0 overflow-hidden rounded-md bg-muted"><Proof m={m} /></span>
       <RowText title={b.to ? thingTitle(doc, b.to) : shopName(b.shop ?? '')} sub={[whenPaid(date), what].filter(Boolean).join(' · ')} />
       <span className="text-sm font-medium tabular-nums">{money(b.amount, b.currency)}</span>
     </ListRow>

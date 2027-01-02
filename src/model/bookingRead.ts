@@ -65,17 +65,30 @@ function better(a: Read, b: Read): Read {
   return { guessed: first.guessed, booking: { ...other.booking, items: undefined, ...first.booking } }
 }
 
-/** What a photo or PDF says was spent. Where the sheet on a photo is known it is read from that: it lies straight, so each price stands next to its name. */
+/** Nothing more to look for. */
+const enough = (r: Read) => complete(r) && !!r!.booking.date
+
+/** What a photo or PDF says was spent. Where the document on a photo is known only that is read, never the photo: there the lines are straight, so each price stands next to its name. */
 export async function readBooking(m: Media): Promise<Booking | undefined> {
   if (!isPicture(m)) return readReceipt((textNow(m.id)?.parts ?? []).map(({ text }) => ({ text })))?.booking
-  const src = m.props.paper && (await paperSrc(m)), whole = () => readReceipt(linesOn(m), m.w && m.h ? m.w / m.h : 1)
-  const first = src ? undefined : whole()
-  if (complete(first)) return first!.booking
-  const picture = src ? await createImageBitmap(await (await fetch(src)).blob()) : await wholePicture(m, strong() ? 4000 : 3000)
-  if (!picture) return (first ?? whole())?.booking
+  if (m.props.paper) {
+    const src = await paperSrc(m)
+    if (!src) throw new Error('the document can not be drawn now')
+    const sheet = await createImageBitmap(await (await fetch(src)).blob()), ratio = sheet.width / sheet.height
+    try {
+      const close = readReceipt(await readParts(sheet), ratio)
+      // small print below the total is sometimes only made out when all of it is looked at
+      return (enough(close) ? close : better(close, readReceipt(await readPicture(sheet), ratio)))?.booking
+    } finally {
+      sheet.close()
+    }
+  }
+  const first = readReceipt(linesOn(m), m.w && m.h ? m.w / m.h : 1)
+  if (enough(first)) return first!.booking
+  const picture = await wholePicture(m, strong() ? 4000 : 3000)
+  if (!picture) return first?.booking
   try {
-    const close = readReceipt(await readParts(picture), picture.width / picture.height)
-    return (complete(close) ? close : better(close, first ?? whole()))?.booking
+    return better(readReceipt(await readParts(picture), picture.width / picture.height), first)?.booking
   } finally {
     picture.close()
   }
