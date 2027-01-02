@@ -152,8 +152,8 @@ function headOf(rows: Row[]): Pick<Booking, 'shop' | 'address'> {
   return { shop: own[0] ?? above[0], address: [street, `${code} ${town.trim()}`].filter(Boolean).join(', ') }
 }
 
-/** What a receipt or a bill says; nothing without a total. `ratio`: width of the picture by its height. */
-export function readReceipt(lines: Printed[], ratio = 1): Booking | undefined {
+/** What a receipt or a bill says; nothing without a total. `ratio`: width of the picture by its height. `guessed`: one price could not be read, it is what the others leave of the total. */
+export function readReceipt(lines: Printed[], ratio = 1): { booking: Booking; guessed: boolean } | undefined {
   const rows = rowsOf(lines, ratio), all = rows.map((r) => r.text).join('\n').replace(/：/g, ':')
   const priced = rows.map((r) => AT_END.exec(r.text))
   const amountNear = (i: number) => amountIn(priced[i]?.[1] ?? '') ?? (rows[i + 1] && ONLY.test(rows[i + 1].text) ? amountIn(ONLY.exec(rows[i + 1].text)![1]) : undefined)
@@ -175,11 +175,12 @@ export function readReceipt(lines: Printed[], ratio = 1): Booking | undefined {
   const amount = found.find((f) => cents(f.amount) === cents(adds))?.amount ?? found.reduce((a, b) => (b.amount > a.amount ? b : a)).amount
   const open = items.filter((i) => Number.isNaN(i.amount)), rest = sum([amount, -adds])
   // a single price nobody could read is what is missing; names without one are headings or ends of a name
-  if (open.length === 1 && rest > 0 && clear.length) open[0].amount = rest
+  const guessed = open.length === 1 && rest > 0 && clear.length > 0
+  if (guessed) open[0].amount = rest
   items = items.filter((i) => !Number.isNaN(i.amount))
   // more than was paid: these are no items
   if (cents(sum(items.map((i) => i.amount))) > cents(amount) + 1) items = []
-  return tidy({
+  const booking = tidy({
     amount,
     currency: MONEY.find(([is]) => is.test(all))?.[1] ?? 'EUR',
     date: whenIn(all),
@@ -189,4 +190,5 @@ export function readReceipt(lines: Printed[], ratio = 1): Booking | undefined {
     taxNo: (TAX.exec(all)?.[1] ?? TAX_NO.exec(all)?.[1])?.replace(/\s/g, ''),
     items,
   })
+  return { booking, guessed }
 }

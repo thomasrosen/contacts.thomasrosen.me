@@ -2,6 +2,11 @@ import { describe, expect, test } from 'vitest'
 import { bookingsIn, byPerson, byShop, byTime, currencies, missing, prices, rise, tidy, type Booking, type Item } from '@/model/booking'
 import type { Media } from '@/model/media'
 import { amountIn, readReceipt, whenIn, type Printed } from '@/model/receipt'
+import { orgFor, settled } from '@/model/bookingWho'
+import { textParts } from '@/model/address'
+import { addAddress } from '@/model/places'
+import { topicFor } from '@/model/topics'
+import { addInvented, ME, newBook, org } from './book'
 import invented from '../invented.json' with { type: 'json' }
 
 type Receipt = { shop: string; street: string; town: string; tel?: string; mail?: string; taxNo?: string; date: string; total: number; items: Item[] }
@@ -51,34 +56,35 @@ describe('reading receipts', () => {
   })
 
   test('from, to, items and the address', () => {
-    const b = readReceipt(printed(bakery))
+    const b = readReceipt(printed(bakery))?.booking
     expect(b).toMatchObject({ amount: 6.24, currency: 'EUR', date: bakery.date, shop: bakery.shop, address: `${bakery.street}, ${bakery.town}`, tel: bakery.tel, email: bakery.mail, taxNo: bakery.taxNo })
     expect(what(b)).toEqual(asked(bakery))
-    expect(what(readReceipt(printed(market)))).toEqual(asked(market))
+    expect(what(readReceipt(printed(market))?.booking)).toEqual(asked(market))
   })
 
   test('a sheet lying askew', () => {
-    for (const lower of [-1.5, -1, 1, 1.5]) expect(what(readReceipt(printed(bakery, lower)))).toEqual(asked(bakery))
+    for (const lower of [-1.5, -1, 1, 1.5]) expect(what(readReceipt(printed(bakery, lower))?.booking)).toEqual(asked(bakery))
     // further off the lines themselves say how they run
     const tilted = (lower: number) => printed(bakery, lower).map((l): Printed => ({ ...l, tilt: [(Math.atan(lower / 100 / 0.5) * 180) / Math.PI, l.at![2], 2] }))
-    for (const lower of [-9, 5]) expect(what(readReceipt(tilted(lower), 0.5))).toEqual(asked(bakery))
+    for (const lower of [-9, 5]) expect(what(readReceipt(tilted(lower), 0.5)?.booking)).toEqual(asked(bakery))
   })
 
   test('a badly read price: what is missing, when it is only one', () => {
     const lines = printed(bakery), without = lines.filter((l) => l.text !== '3,29 B')
-    expect(what(readReceipt(without))).toEqual(asked(bakery))
+    expect(what(readReceipt(without)?.booking)).toEqual(asked(bakery))
+    expect([readReceipt(without)?.guessed, readReceipt(lines)?.guessed]).toEqual([true, false])
     const torn = lines.flatMap((l): Printed[] => (l.text === '3,29 B' ? [{ text: '3,', at: [74, l.at![1], 5, 2] }, { text: '29', at: [80, l.at![1], 4, 2] }] : l.text === '0,99 B' ? [{ ...l, text: '0 99' }] : [l]))
-    expect(what(readReceipt(torn))).toEqual(asked(bakery))
+    expect(what(readReceipt(torn)?.booking)).toEqual(asked(bakery))
   })
 
   test('the text of a PDF, without places', () => {
     const text = [market.shop, market.street, market.town, ...market.items.map((i) => `${i.text}   ${money(i.amount)} €`), `Gesamtbetrag ${money(market.total)} €`, 'Datum: 11.03.2023'].join('\n')
-    const b = readReceipt([{ text }])
+    const b = readReceipt([{ text }])?.booking
     expect(b).toMatchObject({ amount: 3.75, date: '2023-03-11', shop: market.shop, address: `${market.street}, ${market.town}` })
     expect(b?.items?.map((i) => i.amount)).toEqual([0.78, 2.97])
   })
 
-  test('no total, no booking', () => expect(readReceipt([{ text: 'Brötchen 0,49' }, { text: 'Kaffee 0,99' }])).toBeUndefined())
+  test('no total, no booking', () => expect(readReceipt([{ text: 'Brötchen 0,49' }, { text: 'Kaffee 0,99' }])?.booking).toBeUndefined())
 })
 
 describe('statistics', () => {
@@ -110,5 +116,29 @@ describe('statistics', () => {
   test('what no item says', () => {
     expect(missing(of(bakery))).toBe(0)
     expect(missing({ amount: 2, items: [{ text: 'Kaffee', amount: 0.99 }] })).toBe(1.01)
+  })
+})
+
+describe('who and what is meant', () => {
+  const address = `${bakery.street}, ${bakery.town}`, at = (shop: string, b: Partial<Booking> = {}, id = shop) => ({ m: { id } as Media, date: '2024-10-04', b: { amount: 1, currency: 'EUR', shop, address, ...b } })
+
+  test('the organisation at the address, also by another name; of several there the one with that name', async () => {
+    const doc = await newBook()
+    addInvented(doc)
+    addAddress(doc, ME, 'bäckerei', textParts(address) as Record<string, string>)
+    expect(orgFor(doc, { shop: bakery.shop, address })).toBe('bäckerei')
+    expect(orgFor(doc, { shop: 'BB 0815', address })).toBe('bäckerei')
+    expect(orgFor(doc, { shop: 'Unbekannt', address: 'Nirgendweg 1, 12345 Musterstadt' })).toBeUndefined()
+    addAddress(doc, ME, 'stadtchor', textParts(address) as Record<string, string>)
+    expect([orgFor(doc, { shop: 'BÄCKEREI BEISPIEL', address }), orgFor(doc, { shop: 'BB 0815', address })]).toEqual(['bäckerei', undefined])
+  })
+
+  test('the thing with that name; what was said once counts for all printed the same way', async () => {
+    const doc = await newBook(), rolls = topicFor(doc, ME, 'Brötchen'), coffee = topicFor(doc, ME, 'Kaffee'), other = org(doc, 'Mustermarkt')
+    const item = (text: string, thing?: string): Item => ({ text, amount: 1, ...(thing !== undefined && { thing }) })
+    const list = settled(doc, [at('A', { to: other, items: [item('KFF. GEM.', coffee)] }, '1'), at('A', { items: [item('Kff gem'), item('BRÖTCHEN'), item('Tüte')] }, '2'), at('B', { items: [item('Kaffee', '')] }, '3')])
+    expect(list.map((x) => x.b.to)).toEqual([other, other, undefined])
+    expect(list[1].b.items!.map((i) => i.thing)).toEqual([coffee, rolls, undefined])
+    expect(list[2].b.items![0].thing).toBe('')
   })
 })

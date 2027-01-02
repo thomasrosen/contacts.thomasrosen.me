@@ -13,8 +13,9 @@ import { fold } from './text'
 
 /*
  * Makes a booking of every photo and PDF of a receipt by itself, on this device: what is written there
- * was read before (photoLook.ts), receipt.ts knows what it means. Where the items do not add up to the
- * total, the picture is read once more in parts: small prices far to the right get lost in all of it.
+ * was read before (photoLook.ts), receipt.ts knows what it means. Of a photo the sheet of paper found on
+ * it (paper.ts) is read once more in parts: there the lines are straight, and small prices far to the
+ * right do not get lost. So is a photo without one where the items do not add up to the total.
  */
 
 /** Counts up when receipts should be read once more; what somebody entered or changed by hand stays. */
@@ -54,23 +55,27 @@ async function readParts(picture: ImageBitmap): Promise<Printed[]> {
   return out
 }
 
-const complete = (b?: Booking) => !!b?.items?.length && Math.abs(missing(b)) < 0.011
-/** What of two readings says more. */
-function better(a: Booking | undefined, b: Booking | undefined): Booking | undefined {
+type Read = ReturnType<typeof readReceipt>
+/** Every price was read, and together they are the total. */
+const complete = (r: Read) => !!r?.booking.items?.length && !r.guessed && Math.abs(missing(r.booking)) < 0.011
+/** What of two readings says more; `a` where both say as much. */
+function better(a: Read, b: Read): Read {
   if (!a || !b) return a ?? b
-  const [first, other] = complete(a) || (!complete(b) && (a.items?.length ?? 0) > (b.items?.length ?? 0)) ? [a, b] : [b, a]
-  return { ...other, items: undefined, ...first }
+  const [first, other] = complete(a) || (!complete(b) && (a.booking.items?.length ?? 0) >= (b.booking.items?.length ?? 0)) ? [a, b] : [b, a]
+  return { guessed: first.guessed, booking: { ...other.booking, items: undefined, ...first.booking } }
 }
 
-/** What a photo or PDF says was spent. */
+/** What a photo or PDF says was spent. Where the sheet on a photo is known it is read from that: it lies straight, so each price stands next to its name. */
 export async function readBooking(m: Media): Promise<Booking | undefined> {
-  if (!isPicture(m)) return readReceipt((textNow(m.id)?.parts ?? []).map(({ text }) => ({ text })))
-  const first = readReceipt(linesOn(m), m.w && m.h ? m.w / m.h : 1)
-  if (complete(first)) return first
-  const src = m.props.paper && (await paperSrc(m)), picture = src ? await createImageBitmap(await (await fetch(src)).blob()) : await wholePicture(m, strong() ? 4000 : 3000)
-  if (!picture) return first
+  if (!isPicture(m)) return readReceipt((textNow(m.id)?.parts ?? []).map(({ text }) => ({ text })))?.booking
+  const src = m.props.paper && (await paperSrc(m)), whole = () => readReceipt(linesOn(m), m.w && m.h ? m.w / m.h : 1)
+  const first = src ? undefined : whole()
+  if (complete(first)) return first!.booking
+  const picture = src ? await createImageBitmap(await (await fetch(src)).blob()) : await wholePicture(m, strong() ? 4000 : 3000)
+  if (!picture) return (first ?? whole())?.booking
   try {
-    return better(readReceipt(await readParts(picture), picture.width / picture.height), first)
+    const close = readReceipt(await readParts(picture), picture.width / picture.height)
+    return (complete(close) ? close : better(close, first ?? whole()))?.booking
   } finally {
     picture.close()
   }
