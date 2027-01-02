@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type * as Y from 'yjs'
 import { EntryAreas, MediaAreas, ThingAreas } from '@/components/AreaPicker'
 import { IconButton } from '@/components/IconButton'
 import { Plus, X } from '@/components/icons'
@@ -15,6 +16,7 @@ import { nameOf } from '../facts/marks'
 import { useOpenLinked } from '../facts/open'
 import { MentionIcon } from '../facts/parts'
 import { PersonPicker } from '../PersonPicker'
+import { Sources } from '../Sources'
 import { datesOf, whenWords } from '../photo/format'
 import { createNamed, TAG_KINDS } from '../photo/things'
 
@@ -54,11 +56,17 @@ export function LinkedChip({ id, onRemove }: { id: string; onRemove?: () => void
 /** The frame around it, as wide as the text. */
 export const TextFoot = ({ side, children }: { side?: boolean; children: ReactNode }) => <div className={`mx-auto grid max-w-3xl gap-4 pb-4 ${side ? 'px-3' : 'px-3 sm:px-8'}`}>{children}</div>
 
+/** The entry a note on somebody or something is in the address book. */
+const noteEntry = (doc: Y.Doc, m: Media) => {
+  const on = getThing(doc, m.props.noteOf ?? ''), entry = on && liveEntry(on, m.id)
+  return entry ? propsOf(on, 'note').find(([id]) => id === entry)?.[1] : undefined
+}
+
 /** The areas a text is in: a fact and a note on somebody lie where they are in the address book, their document follows (src/server/media.ts). */
 export function TextAreas({ m }: { m: Media }) {
-  const { doc } = useApp(), on = getThing(doc, m.props.noteOf ?? '')
+  const { doc } = useApp()
   if (m.props.fact) return <ThingAreas thing={getThing(doc, m.id)} about={tr('common.fact')} />
-  const entry = on && liveEntry(on, m.id), prop = entry && propsOf(on, 'note').find(([id]) => id === entry)?.[1]
+  const prop = noteEntry(doc, m)
   return prop ? <EntryAreas prop={prop} /> : <MediaAreas media={m} />
 }
 
@@ -111,6 +119,7 @@ export function DocumentFoot({ m }: { m: Media }) {
           )}
         </FootRow>
       )}
+      <Sources of={noteEntry(doc, m)} />
       <WrittenBy m={m} at={m.createdAt} by={m.createdBy} changed={m.updatedAt > m.createdAt + 1000 ? { at: m.updatedAt, by: m.updatedBy } : undefined} />
     </TextFoot>
   )

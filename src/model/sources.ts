@@ -3,7 +3,7 @@ import { uid } from './ids'
 
 /*
  * Where a statement comes from: a document, photo, recording or table of the library, if known
- * with the spot in it, a fact, a web page, or own words. Any statement can have several.
+ * with the spot in it, a fact, somebody who said it, a web page, or own words. Any statement can have several.
  *
  * They are kept on the entry itself (a prop of a thing, or a whole thing like a connection), one
  * key per source (`source:<id>`, JSON), so that two added at the same time never collide.
@@ -20,6 +20,8 @@ export type Source = {
   at?: SourceSpot
   /** a fact of the address book */
   fact?: string
+  /** somebody of the address book who said it; `text`: when or how */
+  person?: string
   /** a web page; `text` is its title then */
   url?: string
   /** own words, without a file */
@@ -59,7 +61,7 @@ export const urlText = (url: string) => {
 export type NewSource = Omit<Source, 'id' | 'by' | 'added'>
 /** Adds one (the same file with the same words only once) and gives its id. */
 export function addSource(doc: Y.Doc, user: string, y: Entry, s: NewSource): string {
-  const same = sourcesOf(y).find((x) => x.media === s.media && x.fact === s.fact && x.url === s.url && (x.words ?? '') === (s.words ?? '') && (x.text ?? '') === (s.text ?? ''))
+  const same = sourcesOf(y).find((x) => x.media === s.media && x.fact === s.fact && x.person === s.person && x.url === s.url && (x.words ?? '') === (s.words ?? '') && (x.text ?? '') === (s.text ?? ''))
   const id = same?.id ?? uid((x) => y.has(PREFIX + x))
   doc.transact(() => y.set(PREFIX + id, JSON.stringify({ ...s, by: user, added: same?.added ?? Date.now() })))
   return id
@@ -70,13 +72,13 @@ export function changeSource(doc: Y.Doc, y: Entry, id: string, change: Partial<N
   const { id: _, ...rest } = { ...s, ...change }
   doc.transact(() => y.set(PREFIX + id, JSON.stringify(rest)))
 }
-const PARTS = ['media', 'fact', 'url', 'text', 'words', 'at'] as const
+const PARTS = ['media', 'fact', 'person', 'url', 'text', 'words', 'at'] as const
 /** Where one source stands: the same one can be on several fields. */
 export type SourceCopy = { y: Entry; id: string }
-/** Everything of a source as it is after editing. On its copies, what was different there (their own words) stays, unless it is another file or fact now. */
+/** Everything of a source as it is after editing. On its copies, what was different there (their own words) stays, unless it is another file, fact or person now. */
 export function editSource(doc: Y.Doc, copies: SourceCopy[], was: Source, next: NewSource) {
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-  const other = was.media !== next.media || was.fact !== next.fact
+  const other = was.media !== next.media || was.fact !== next.fact || was.person !== next.person
   const changed = PARTS.filter((k) => !same(was[k], next[k]))
   if (changed.length)
     doc.transact(() => {
@@ -93,6 +95,7 @@ export function tidySource(s: NewSource, was?: NewSource): NewSource {
   return {
     ...(s.media ? { media: s.media } : {}),
     ...(s.fact ? { fact: s.fact } : {}),
+    ...(s.person ? { person: s.person } : {}),
     ...(s.url ? { url: s.url } : {}),
     ...(text ? { text } : {}),
     ...(words ? { words } : {}),
@@ -102,7 +105,7 @@ export function tidySource(s: NewSource, was?: NewSource): NewSource {
 export const removeSource = (doc: Y.Doc, y: Entry, id: string) => doc.transact(() => y.delete(PREFIX + id))
 /** People and organisations have their sources on their fields: of those on the whole one, only what is on no field. */
 export function looseSources(t: Entry | undefined): Source[] {
-  const same = (s: Source) => JSON.stringify([s.media, s.fact, s.url, s.media || s.fact || s.url ? '' : s.text]), props = t?.get('props') as Y.Map<Entry> | undefined
+  const same = (s: Source) => JSON.stringify([s.media, s.fact, s.person, s.url, s.media || s.fact || s.person || s.url ? '' : s.text]), props = t?.get('props') as Y.Map<Entry> | undefined
   const known = new Set([...(props?.values() ?? [])].filter((p) => !p.get('deletedAt')).flatMap(sourcesOf).map(same))
   return sourcesOf(t).filter((s) => !known.has(same(s)))
 }

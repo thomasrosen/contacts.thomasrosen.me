@@ -2,7 +2,7 @@ import { answer } from '../../model/inbox'
 import { changeKind, whyNoChange } from '../../model/changeKind'
 import { keepApart } from '../../model/duplicates'
 import { deleteEvent, restoreEvent } from '../../model/events'
-import { addLink, addProp, categoryFits, categoryOf, createThing, currentPhoto, defaultDir, deletedPropsOf, detailOf, displayName, endKindOf, getThing, historyOf, kindOf, LINK_DETAIL_KEYS, linksBetween, linkOf, linksOf, liveCategories, liveThings, mergeThings, propsOf, propValue, removeProp, selectPhoto, setCore, setDetail, setLinkCategory, setLinkDir, setProp, softDeleteThing, type LinkDetailKey } from '../../model/ops'
+import { addLink, addProp, categoryFits, categoryOf, createThing, currentPhoto, defaultDir, deletedPropsOf, detailOf, displayName, endKindOf, getThing, historyOf, kindOf, LINK_DETAIL_KEYS, linksBetween, linkOf, linksOf, liveCategories, liveThings, mergeThings, propsOf, propValue, removeProp, resolveWho, selectPhoto, setCore, setDetail, setLinkCategory, setLinkDir, setProp, softDeleteThing, type LinkDetailKey } from '../../model/ops'
 import { deletePersonLabel, personLabels } from '../../model/places'
 import { deleteRole, orgRoles } from '../../model/roles'
 import { KIND, TYPES, type YProp, type YThing } from '../../model/schema'
@@ -227,15 +227,15 @@ export const people = [
   action({
     name: 'change_source',
     title: 'api.change-source',
-    about: 'Corrects a source: another document, fact or web page, other words, page, second or text. What is left out stays. With another document or fact, the old words and the spot go unless you give new ones.',
+    about: 'Corrects a source: another document, fact, person or web page, other words, page, second or text. What is left out stays. With another document, fact or person, the old words and the spot go unless you give new ones.',
     effect: 'change',
     needs: [],
-    input: object({ id: id('Id of the entry.'), field: maybe(id('Id of the field, if it is there.')), source: id('Id of the source, from get.'), change: source, clear: maybe(list(oneOf(['media', 'fact', 'url', 'words', 'page', 'second', 'text'], 'What to empty.'), 'What the source should not have any more.', 7)) }),
+    input: object({ id: id('Id of the entry.'), field: maybe(id('Id of the field, if it is there.')), source: id('Id of the source, from get.'), change: source, clear: maybe(list(oneOf(['media', 'fact', 'person', 'url', 'words', 'page', 'second', 'text'], 'What to empty.'), 'What the source should not have any more.', 8)) }),
     run: async (c, i) => {
       const { y } = place(c, i.id, i.field, 'write'), was = sourcesOf(y).find((s) => s.id === i.source)
       if (!was) throw new ApiError('missing', 'No such source there')
       const { at, ...change } = await checkedSource(c, i.change), gone = (k: NonNullable<typeof i.clear>[number]) => !!i.clear?.includes(k)
-      const other = (!!change.media && change.media !== was.media) || (!!change.fact && change.fact !== was.fact)
+      const other = (!!change.media && change.media !== was.media) || (!!change.fact && change.fact !== was.fact) || (!!change.person && change.person !== was.person)
       const old: NewSource = other ? {} : Object.fromEntries(Object.entries(was).filter(([k]) => !gone(k as 'media')))
       const next = tidySource({ ...old, ...change, at: { ...(gone('page') ? {} : { page: old.at?.page }), ...(gone('second') ? {} : { start: old.at?.start }), rects: old.at?.rects, ...at } }, other ? undefined : was)
       checkSaysWhere(next)
@@ -253,7 +253,7 @@ export const people = [
     preview: (c, i) => {
       const s = sourcesOf(place(c, i.id, i.field, 'delete').y).find((x) => x.id === i.source)
       if (!s) throw new ApiError('missing', 'No such source there')
-      return `Removes the source "${s.words ?? s.text ?? s.url ?? s.media ?? s.fact}" from ${nameOf(c, i.id)}`
+      return `Removes the source "${s.words ?? s.text ?? (s.person && nameOf(c, resolveWho(c.doc, s.person))) ?? s.url ?? s.media ?? s.fact}" from ${nameOf(c, i.id)}`
     },
     run: (c, i) => {
       removeSource(c.doc, place(c, i.id, i.field, 'delete').y, i.source)

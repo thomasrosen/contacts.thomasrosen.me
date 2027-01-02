@@ -7516,6 +7516,14 @@
       "fr-FR": "Inconnu",
       "it-IT": "Sconosciuto"
     },
+    "common.unknown-person": {
+      "de-DE": "Unbekannte Person",
+      "en-GB": "Unknown Person",
+      "cs-CZ": "Neznámá osoba",
+      "es-ES": "Persona desconocida",
+      "fr-FR": "Personne inconnue",
+      "it-IT": "Persona sconosciuta"
+    },
     "common.unnamed": {
       "de-DE": "Unbenannt",
       "en-GB": "Unnamed",
@@ -19123,14 +19131,6 @@
       "fr-FR": "Pivoter à droite",
       "it-IT": "Ruota a destra"
     },
-    "photoViewer.unknown-person": {
-      "de-DE": "Unbekannte Person",
-      "en-GB": "Unknown Person",
-      "cs-CZ": "Neznámá osoba",
-      "es-ES": "Persona desconocida",
-      "fr-FR": "Personne inconnue",
-      "it-IT": "Persona sconosciuta"
-    },
     "photoViewer.unknown-thing": {
       "de-DE": "Unbekannte Sache",
       "en-GB": "Unknown Thing",
@@ -24845,12 +24845,12 @@
       "it-IT": "Modifica fonte"
     },
     "sources.find": {
-      "de-DE": "Datei, Link oder Text",
-      "en-GB": "File, link or text",
-      "cs-CZ": "Soubor, odkaz nebo text",
-      "es-ES": "Archivo, enlace o texto",
-      "fr-FR": "Fichier, lien ou texte",
-      "it-IT": "File, link o testo"
+      "de-DE": "Person, Datei, Link oder Text",
+      "en-GB": "Person, file, link or text",
+      "cs-CZ": "Osoba, soubor, odkaz nebo text",
+      "es-ES": "Persona, archivo, enlace o texto",
+      "fr-FR": "Personne, fichier, lien ou texte",
+      "it-IT": "Persona, file, link o testo"
     },
     "sources.own-text": {
       "de-DE": "Eigener Text",

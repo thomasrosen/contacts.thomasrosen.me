@@ -149,6 +149,15 @@ describe('Aufnehmen und auslesen', () => {
     expect(now).toMatchObject({ id: old.id, url: 'https://example.org/club', text: 'Schachclub' })
     expect(now.words).toBeUndefined()
     await expect(run(c, 'change_source', { id: web.id, source: old.id, change: {}, clear: ['url', 'text'] })).rejects.toThrow('needs')
+    // somebody who said it
+    const told = await run(c, 'create_fact', { text: 'Ben singt im Chor', about: ['ben'], sources: [{ person: 'anna', words: 'Ben singt jetzt im Chor' }] })
+    const [said] = (await run(c, 'get', { id: told.id as string })).sources
+    expect(said).toMatchObject({ person: { id: 'anna' }, words: 'Ben singt jetzt im Chor' })
+    await run(c, 'change_source', { id: told.id, source: said.id, change: { person: 'ben' } })
+    const [other] = (await run(c, 'get', { id: told.id as string })).sources
+    expect(other.person.id).toBe('ben')
+    expect(other.words).toBeUndefined()
+    await expect(run(c, 'add_sources', { id: told.id, sources: [{ person: told.id }] })).rejects.toThrow()
     const e = await run(c, 'create_event', { title: 'Sommerfest', start: '2026-07-04', guests: ['ben'] }).catch((err: Error) => err)
     expect(e, String(e)).not.toBeInstanceOf(Error)
     expect(JSON.stringify(await run(c, 'get_calendar', { from: '2026-07-01', to: '2026-07-31' }))).toContain('Sommerfest')

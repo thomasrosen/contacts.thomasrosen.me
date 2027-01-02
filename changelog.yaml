@@ -10,6 +10,40 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.56.0
+  summary:
+    de-DE: "Eine Person aus dem Adressbuch kann jetzt Quelle jeder Angabe sein, etwa wenn sie dir etwas erzählt hat."
+    en-GB: "A person from your address book can now be the source of any detail, for example when they told you something."
+    cs-CZ: "Osoba z adresáře teď může být zdrojem každého údaje, třeba když ti něco řekla."
+    es-ES: "Una persona de tu agenda puede ser ahora la fuente de cualquier dato, por ejemplo si te contó algo."
+    fr-FR: "Une personne de ton carnet d’adresses peut maintenant être la source de toute information, par exemple si elle t’a raconté quelque chose."
+    it-IT: "Una persona della tua rubrica ora può essere la fonte di ogni informazione, per esempio se ti ha raccontato qualcosa."
+  changes:
+    - area: contacts
+      text:
+        de-DE: "Bei „Quelle hinzufügen“ stehen jetzt auch Personen. Dazu passen ein Zitat und ein Text, etwa „am Telefon“."
+        en-GB: "“Add Source” now lists people too. You can add a quote and a text such as “on the phone”."
+        cs-CZ: "„Přidat zdroj“ teď nabízí i osoby. Můžeš doplnit citát a text, třeba „po telefonu“."
+        es-ES: "“Añadir fuente” muestra ahora también personas. Puedes añadir una cita y un texto, como “por teléfono”."
+        fr-FR: "« Ajouter une source » propose maintenant aussi des personnes. Tu peux ajouter une citation et un texte, comme « au téléphone »."
+        it-IT: "“Aggiungi fonte” ora mostra anche le persone. Puoi aggiungere una citazione e un testo, come “al telefono”."
+    - area: facts
+      text:
+        de-DE: "Fakten und Notizen zeigen ihre Quellen jetzt unter dem Text, und dort lassen sie sich hinzufügen."
+        en-GB: "Facts and notes now show their sources below the text, where you can also add them."
+        cs-CZ: "Fakta a poznámky teď ukazují zdroje pod textem a tam se dají i přidat."
+        es-ES: "Los hechos y las notas muestran ahora sus fuentes debajo del texto, donde también se añaden."
+        fr-FR: "Les faits et les notes montrent maintenant leurs sources sous le texte, où tu peux aussi en ajouter."
+        it-IT: "Fatti e note ora mostrano le loro fonti sotto il testo, dove si possono anche aggiungere."
+    - area: server
+      text:
+        de-DE: "KIs können über MCP eine Person als Quelle angeben."
+        en-GB: "AIs can name a person as a source over MCP."
+        cs-CZ: "AI mohou přes MCP uvést osobu jako zdroj."
+        es-ES: "Las IA pueden indicar una persona como fuente por MCP."
+        fr-FR: "Les IA peuvent indiquer une personne comme source via MCP."
+        it-IT: "Le IA possono indicare una persona come fonte tramite MCP."
+
 - version: 2.55.0
   summary:
     de-DE: "Fotos von Wandertafeln und Faltkarten lassen sich viel leichter auf die Karte legen: Der Rand wird von selbst gefunden und das Bild begradigt."

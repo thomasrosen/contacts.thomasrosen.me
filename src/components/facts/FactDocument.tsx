@@ -13,6 +13,7 @@ import { factPages, readWritten, writeSource } from '@/model/factText'
 import type { Media } from '@/model/media'
 import { mayPatch, mediaOf, useMediaVersion } from '@/model/mediaStore'
 import { getThing, nextTo } from '@/model/ops'
+import { Sources } from '../Sources'
 import { FootRow, footChip, LinkedChip, TextFoot, WrittenBy } from '../doc/TextFoot'
 import { TextEditor, type TextEditorProps, type TextHandle } from '../doc/TextEditor'
 import { useReadOnly } from '../Grouped'
@@ -204,6 +205,7 @@ export function FactDocument({ m, side, ...text }: { m: Media; /** in the side p
               )}
             </FootRow>
           )}
+          <Sources of={fact.t} />
           <WrittenBy m={m} at={fact.at} by={fact.by} changed={fact.changed} doing={reading ? tr('factParts.reading') : undefined} />
         </TextFoot>
       )}

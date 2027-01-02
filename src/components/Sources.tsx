@@ -8,9 +8,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Textarea } from '@/components/ui/textarea'
-import { useApp } from '@/context'
+import { useApp, type Selection } from '@/context'
 import { useDocVersion } from '@/hooks/useY'
 import { cn } from '@/lib/utils'
+import { thingRank } from '@/model/fuzzy'
+import { likelyPeople } from '@/model/matters'
+import { displayName, getThing, kindOf, liveThings, resolveWho, thingIdOf, val } from '@/model/ops'
+import { KIND, type YThing } from '@/model/schema'
 import { docTitle, findValue } from '@/model/documents'
 import { liveFacts, type Fact } from '@/model/facts'
 import { addToken, EMPTY_FILTER } from '@/model/filter'
@@ -26,6 +30,7 @@ import { DocThumb } from './doc/DocThumb'
 import { timeText } from './doc/format'
 import { useReadOnly } from './Grouped'
 import { showPhoto } from './photo/open'
+import { ThingAvatar } from './ThingAvatar'
 import { HelpFoot } from './Help'
 
 /*
@@ -38,29 +43,37 @@ import { HelpFoot } from './Help'
 type Entry = Y.Map<unknown>
 /** The text of the fact a source is, '' for any other. */
 const factText = (doc: Y.Doc, s: Source) => (s.fact ? (liveFacts(doc).find((f) => f.id === s.fact)?.text ?? tr('sources.deleted-fact')) : '')
+/** Who said it, as they are there now ('': nobody, or not to be seen here). */
+const personOf = (doc: Y.Doc, s: NewSource) => {
+  const id = s.person ? resolveWho(doc, s.person) : ''
+  return id && liveThings(doc, KIND.person).some(([x]) => x === id) ? id : ''
+}
+const personText = (doc: Y.Doc, s: NewSource) => (s.person ? (personOf(doc, s) ? displayName(getThing(doc, personOf(doc, s))) : tr('common.unknown-person')) : '')
 /** Shows a fact in the list of all, on its own. */
 export function openFact(text: string) {
   const u = useUi.getState()
   u.set({ factShow: 'all' })
   u.go({ view: 'facts', filter: addToken(EMPTY_FILTER, { k: 'text', id: text }) })
 }
-const canOpen = (doc: Y.Doc, s: Source) => !!s.url || (s.fact ? liveFacts(doc).some((f) => f.id === s.fact) : !!s.media && !!mediaOf(s.media))
-export function openSource(doc: Y.Doc, s: Source) {
+const canOpen = (doc: Y.Doc, s: Source) => !!s.url || !!personOf(doc, s) || (s.fact ? liveFacts(doc).some((f) => f.id === s.fact) : !!s.media && !!mediaOf(s.media))
+function openSource(doc: Y.Doc, s: Source, select: (s: Selection) => void) {
   if (s.url) return void (pageUrl(s.url) && window.open(pageUrl(s.url), '_blank', 'noopener'))
   if (s.fact) return openFact(factText(doc, s))
-  const m = s.media ? mediaOf(s.media) : undefined
-  if (!m) return
+  const m = s.media ? mediaOf(s.media) : undefined, who = personOf(doc, s)
+  if (!m) return void (who && select({ kind: 'things', ids: [who] }))
   useUi.getState().set({ docSpot: { media: m.id, words: s.words, ...s.at }, docPick: null })
   showPhoto(m.id, { list: [m.id] })
 }
 /** What a source without a file is called. */
-const nameOf = (doc: Y.Doc, s: Source) => factText(doc, s) || s.text || (s.url && urlText(s.url)) || tr('sources.deleted-document')
+const nameOf = (doc: Y.Doc, s: Source) => factText(doc, s) || personText(doc, s) || s.text || (s.url && urlText(s.url)) || tr('sources.deleted-document')
 const linkText = (s: Source) => s.url && s.text && urlText(s.url)
 const spotText = (s: Source) => [s.at?.page && tr('sources.page', { page: s.at.page }), s.at?.start !== undefined && timeText(s.at.start), s.words && tr('common.quoted', { x: s.words })].filter(Boolean).join(' · ')
 
 /** What kind of source it is: the file itself, small, or a sign. */
 function Sign({ s, m }: { s: NewSource; m?: Media }) {
+  const { doc } = useApp()
   if (m) return <DocThumb m={m} className="size-8 shrink-0 rounded-md" />
+  if (s.person) return <ThingAvatar thing={getThing(doc, personOf(doc, s))} size={32} mark={false} />
   const Icon = s.fact ? Lightbulb : s.url ? ExternalLink : Quote
   return <Icon className="mx-1.5 size-5 shrink-0 text-muted-foreground" />
 }
@@ -73,16 +86,16 @@ const itemsOf = (y: Entry): Item[] => sourcesOf(y).map((s) => ({ s, copies: [{ y
 const wrapped = 'block wrap-anywhere whitespace-pre-wrap'
 
 function Row({ item: { s, under }, onEdit, onDone }: { item: Item; onEdit: () => void; onDone: () => void }) {
-  const { doc } = useApp()
+  const { doc, select } = useApp()
   const m = s.media ? mediaOf(s.media) : undefined
-  const more = [(m || s.fact) && s.text, linkText(s), spotText(s)]
+  const more = [(m || s.fact || s.person) && s.text, linkText(s), spotText(s)]
   return (
     <div className="flex items-start gap-1 rounded-lg hover:bg-muted/60">
       <button
         className="flex min-w-0 flex-1 items-start gap-2.5 px-2 py-1.5 text-left"
         onClick={() => {
           if (!canOpen(doc, s)) return onEdit()
-          openSource(doc, s)
+          openSource(doc, s, select)
           onDone()
         }}
       >
@@ -102,7 +115,27 @@ function Row({ item: { s, under }, onEdit, onDone }: { item: Item; onEdit: () =>
 }
 
 const rowClass = 'flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted/60'
-/** Looks for a source: a file that is there, a new one, a fact, a web page, or own words. */
+/** Whom an entry is about: the person it is a field of, or the two that are connected. They often said it themselves. */
+function peopleOf(y: Entry): string[] {
+  const t = (kindOf(y as YThing) ? y : y.parent?.parent) as YThing | undefined
+  return kindOf(t) === KIND.link ? [val(t!, 'from'), val(t!, 'to')] : [thingIdOf(t) ?? '']
+}
+/** Who probably said it, or who is looked for. */
+function findPeople(doc: Y.Doc, user: string, q: string, of: Entry[]): string[] {
+  const me = resolveWho(doc, user), people = new Map(liveThings(doc, KIND.person))
+  const likely = [...new Set([...of.flatMap(peopleOf).map((id) => resolveWho(doc, id)), ...likelyPeople(doc, me, people.size)])].filter((id) => people.has(id))
+  if (!q.trim()) return likely.slice(0, 3)
+  const place = new Map(likely.map((id, i) => [id, i]))
+  return [...people]
+    .flatMap(([id, t]) => {
+      const rank = thingRank(t, q)
+      return rank === null ? [] : [{ id, rank, place: place.get(id) ?? Infinity }]
+    })
+    .sort((a, b) => a.rank - b.rank || (a.place === b.place ? 0 : a.place - b.place))
+    .slice(0, 5)
+    .map((x) => x.id)
+}
+/** Looks for a source: somebody, a file that is there, a new one, a fact, a web page, or own words. */
 function Finder({ value, taken, several, of, onPick }: { value: string; /** those that are there already */ taken: Source[]; /** more than one file at once */ several?: boolean; /** the entries it is a source of: a file that is uploaded here lies where they are */ of: Entry[]; onPick: (s: NewSource[]) => void }) {
   const { doc, user } = useApp()
   const [q, setQ] = useState('')
@@ -115,6 +148,8 @@ function Finder({ value, taken, several, of, onPick }: { value: string; /** thos
     return all.toSorted((a, b) => Number(says.get(b.id) ?? false) - Number(says.get(a.id) ?? false)).slice(0, 5).map((m) => ({ m, says: says.get(m.id) }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, q, version, value])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const people = useMemo(() => findPeople(doc, user, q, of), [doc, user, q])
   // facts that say it, or that are looked for
   const words = fold(q.trim() || value), facts: Fact[] = words.length > 2 ? liveFacts(doc).filter((f) => fold(f.text).includes(words)).slice(0, 3) : []
   const url = pageUrl(q), own: NewSource = url ? { url } : { text: q.trim() }
@@ -124,6 +159,11 @@ function Finder({ value, taken, several, of, onPick }: { value: string; /** thos
         <Search className="size-4 shrink-0 text-muted-foreground" />
         <input className="min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm" placeholder={tr('sources.find')} aria-label={tr('sources.find')} value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
+      {people.filter((id) => !taken.some((s) => personOf(doc, s) === id)).map((id) => (
+        <button key={id} className={rowClass} onClick={() => onPick([{ person: id }])}>
+          <Sign s={{ person: id }} /> <span className={cn(wrapped, 'min-w-0 flex-1')}>{displayName(getThing(doc, id))}</span>
+        </button>
+      ))}
       {found.filter(({ m }) => !taken.some((s) => s.media === m.id)).map(({ m, says }) => (
         <button key={m.id} className={rowClass} onClick={() => onPick([{ media: m.id }])}>
           <Sign s={{ media: m.id }} m={m} />
@@ -168,7 +208,7 @@ const Labelled = ({ label, className, children }: { label: string; className?: s
 
 /** One source with all there is to it. What was typed is also kept when the window is closed; only „Abbrechen“ drops it. */
 function SourceForm({ item, value, onBack, onDone }: { item: Item; value: string; onBack: () => void; onDone: () => void }) {
-  const { doc } = useApp()
+  const { doc, select } = useApp()
   const [was] = useState(item.s), [base, setBase] = useState<NewSource>(was), [draft, setDraft] = useState<NewSource>(was), [finding, setFinding] = useState(false)
   const [link, setLink] = useState(was.url ?? ''), [page, setPage] = useState(String(was.at?.page ?? '')), [time, setTime] = useState(was.at?.start === undefined ? '' : timeText(was.at.start))
   const m = draft.media ? mediaOf(draft.media) : undefined, kind = m && docKind(m)
@@ -176,7 +216,7 @@ function SourceForm({ item, value, onBack, onDone }: { item: Item; value: string
   const badLink = draft.url !== undefined && !url
   const badPage = !!page.trim() && !/^[1-9]\d{0,4}$/.test(page.trim())
   const seconds = draft.at?.start !== undefined && time === timeText(draft.at.start) ? draft.at.start : stampSeconds(time), badTime = !!time.trim() && seconds === undefined
-  const bad = badLink || badPage || badTime || !(draft.media || draft.fact || url || draft.text?.trim())
+  const bad = badLink || badPage || badTime || !(draft.media || draft.fact || draft.person || url || draft.text?.trim())
   const save = () => {
     if (!bad) editSource(doc, item.copies, was, tidySource({ ...draft, url, at: { ...draft.at, page: Number(page) || undefined, start: time.trim() ? seconds : undefined } }, base))
   }
@@ -222,7 +262,7 @@ function SourceForm({ item, value, onBack, onDone }: { item: Item; value: string
     >
       <div className="flex items-center gap-2.5 px-1 pt-1">
         <Sign s={draft} m={m} />
-        <span className={cn(wrapped, 'min-w-0 flex-1 text-sm font-medium')}>{m ? docTitle(m) : draft.fact || draft.media ? nameOf(doc, { ...was, ...draft }) : draft.url !== undefined ? tr('sources.web-page') : tr('sources.own-text')}</span>
+        <span className={cn(wrapped, 'min-w-0 flex-1 text-sm font-medium')}>{m ? docTitle(m) : draft.fact || draft.person || draft.media ? nameOf(doc, { ...was, ...draft }) : draft.url !== undefined ? tr('sources.web-page') : tr('sources.own-text')}</span>
         <Button type="button" variant="ghost" size="sm" onClick={() => setFinding(true)}>
           {tr('sources.replace')}
         </Button>
@@ -236,7 +276,7 @@ function SourceForm({ item, value, onBack, onDone }: { item: Item; value: string
       <Labelled label={draft.url !== undefined ? tr('common.title') : tr('common.text')}>
         <Textarea className={box} value={draft.text ?? ''} onChange={(e) => set({ text: e.target.value })} />
       </Labelled>
-      {(draft.media || draft.url !== undefined || was.words) && (
+      {(draft.media || draft.person || draft.url !== undefined || was.words) && (
         <Labelled label={tr('sources.words')}>
           <Textarea className={box} value={draft.words ?? ''} onChange={(e) => set({ words: e.target.value })} />
         </Labelled>
@@ -263,7 +303,7 @@ function SourceForm({ item, value, onBack, onDone }: { item: Item; value: string
             save()
             const now = { ...was, ...draft }
             close(onDone)
-            openSource(doc, now)
+            openSource(doc, now, select)
             useUi.getState().set({ docPick: { done: (spot) => item.copies.forEach((c) => changeSource(doc, c.y, c.id, spot)) } })
           }}
         >
@@ -361,7 +401,7 @@ export function NameSources({ thing, fields }: { thing: Entry; fields: [label: s
   const read = useReadOnly(), found = new Map<string, Item & { says: string[] }>(), shown = read ? fields : []
   for (const [label, y] of shown)
     for (const s of sourcesOf(y)) {
-      const key = JSON.stringify([s.media, s.fact, s.url, s.text]), known = found.get(key), copy = { y, id: s.id }
+      const key = JSON.stringify([s.media, s.fact, s.person, s.url, s.text]), known = found.get(key), copy = { y, id: s.id }
       if (known) {
         known.says.push(label)
         known.copies.push(copy)
@@ -379,7 +419,7 @@ export function NameSources({ thing, fields }: { thing: Entry; fields: [label: s
 
 /** All sources as chips, for a page that has room for them. */
 export function Sources({ of, value = '', className }: { of: Entry | undefined; value?: string; className?: string }) {
-  const { doc } = useApp()
+  const { doc, select } = useApp()
   useDocVersion(doc, { throttleMs: 300 })
   useMediaVersion()
   const list = sourcesOf(of)
@@ -390,8 +430,8 @@ export function Sources({ of, value = '', className }: { of: Entry | undefined; 
       {list.map((s) => {
         const m = s.media ? mediaOf(s.media) : undefined
         return (
-          <button key={s.id} disabled={!canOpen(doc, s)} className="flex h-7 max-w-56 items-center gap-1.5 rounded-full bg-foreground/[0.06] pr-2.5 pl-1.5 text-xs font-medium enabled:hover:bg-foreground/10" title={[linkText(s), spotText(s)].filter(Boolean).join(' · ') || undefined} onClick={() => openSource(doc, s)}>
-            {m ? <DocThumb m={m} className="size-4.5 shrink-0 rounded" /> : s.fact ? <Lightbulb className="size-3.5 shrink-0" /> : s.url ? <ExternalLink className="size-3.5 shrink-0" /> : <Quote className="size-3.5 shrink-0" />}
+          <button key={s.id} disabled={!canOpen(doc, s)} className="flex h-7 max-w-56 items-center gap-1.5 rounded-full bg-foreground/[0.06] pr-2.5 pl-1.5 text-xs font-medium enabled:hover:bg-foreground/10" title={[s.person && s.text, linkText(s), spotText(s)].filter(Boolean).join(' · ') || undefined} onClick={() => openSource(doc, s, select)}>
+            {m ? <DocThumb m={m} className="size-4.5 shrink-0 rounded" /> : s.fact ? <Lightbulb className="size-3.5 shrink-0" /> : s.person ? <ThingAvatar thing={getThing(doc, personOf(doc, s))} size={18} mark={false} /> : s.url ? <ExternalLink className="size-3.5 shrink-0" /> : <Quote className="size-3.5 shrink-0" />}
             <span className="truncate">{m ? docTitle(m) : nameOf(doc, s)}</span>
           </button>
         )

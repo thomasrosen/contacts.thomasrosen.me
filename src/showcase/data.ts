@@ -246,7 +246,7 @@ async function make() {
   addSource(doc, ME, getThing(doc, ids.trip)!, board)
   const tel = propsOf(getThing(doc, 'mira'), 'tel')[0][1]
   addSource(doc, ME, tel, { url: 'https://sternwarte.example.org/aktuelles/2026/oktober/ansprechpersonen-der-langen-nacht-der-sterne.html', text: 'Nachrichten der Sternwarte und des Fördervereins, KW 42/43, abgerufen am 24. Oktober 2026', words: 'Fragen zur Langen Nacht beantwortet Mira Sommer am Telefon' })
-  addSource(doc, ME, tel, { text: 'Am Telefon erzählt' })
+  addSource(doc, ME, tel, { person: 'jonas', text: 'Am Telefon erzählt' })
 
   // ---- areas: the first one, which everything above is in, and two that are shared with some
   createArea(doc, ME, {}, MAIN)

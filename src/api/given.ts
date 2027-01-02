@@ -40,26 +40,28 @@ export const source = object(
   {
     media: maybe(id('Id of the document, photo or recording in the library that says it.')),
     fact: maybe(id('Id of the fact that says it.')),
+    person: maybe(id('Id of the person who said it. With "text": when or how ("on the phone, 4 October 2026"); with "words": what they said, word for word.')),
     url: maybe(text('Web page that says it, the full address of exactly that page: whenever you looked it up on the web.', { maxLength: 2000 })),
     words: maybe(text('The exact words that say it there.')),
     page: maybe(whole('Page of the document, from 1.', 1, 100_000)),
     second: maybe(whole('Second in the recording.', 0, 1_000_000)),
-    text: maybe(text('In own words where it is from, if it is no document, fact or web page ("told on the phone, 4 October 2026"). With "url": the title of the page and when you looked at it.')),
+    text: maybe(text('In own words where it is from, if it is no document, fact, person or web page ("old address label"). With "url": the title of the page and when you looked at it.')),
   },
   'Where a piece of information is from.',
 )
-export const sources = maybe(list(source, 'Where this is from. Always give it: the document of the library you read it in or the protocol of what you were told (media), the web page you looked it up on (url), or the fact (fact). Several if there are several.', 20))
+export const sources = maybe(list(source, 'Where this is from. Always give it: the document of the library you read it in or the protocol of what you were told (media), the web page you looked it up on (url), the fact (fact), or the person who said it (person). Several if there are several.', 20))
 /** A source as it is kept, after checking that what it names is there and may be read. */
 export async function checkedSource(c: Context, s: Of<typeof source>): Promise<NewSource> {
   const url = s.url && pageUrl(s.url)
   if (s.url && !url) throw bad(`"${s.url}" is not the address of a web page`)
   if (s.media) await media(c, s.media, 'read')
   if (s.fact) thing(c, s.fact, 'read', [KIND.fact])
+  if (s.person) thing(c, s.person, 'read', [KIND.person])
   const at = { ...(s.page ? { page: s.page } : {}), ...(s.second !== undefined ? { start: s.second } : {}) }
-  return { ...(s.media ? { media: s.media } : {}), ...(s.fact ? { fact: s.fact } : {}), ...(url ? { url } : {}), ...(s.words ? { words: s.words } : {}), ...(s.text ? { text: s.text } : {}), ...(Object.keys(at).length ? { at } : {}) }
+  return { ...(s.media ? { media: s.media } : {}), ...(s.fact ? { fact: s.fact } : {}), ...(s.person ? { person: s.person } : {}), ...(url ? { url } : {}), ...(s.words ? { words: s.words } : {}), ...(s.text ? { text: s.text } : {}), ...(Object.keys(at).length ? { at } : {}) }
 }
 export const checkSaysWhere = (s: NewSource) => {
-  if (!s.media && !s.fact && !s.url && !s.text?.trim()) throw bad('A source needs "media", "fact", "url" or "text"')
+  if (!s.media && !s.fact && !s.person && !s.url && !s.text?.trim()) throw bad('A source needs "media", "fact", "person", "url" or "text"')
 }
 export async function addSources(c: Context, y: YThing | YProp, all: Of<typeof source>[] | undefined) {
   const out: string[] = []
