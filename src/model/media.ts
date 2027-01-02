@@ -47,6 +47,8 @@ export type Sheet = {
   points: SheetPoint[]
   /** corners of the part of the picture that is the map, in percent, any number of them (rounded by `outlineOf`, sheetFit.ts); missing: all of it */
   area?: [x: number, y: number][]
+  /** how the board or the sheet it is on lies in the photo: seen from the side, bent, folded. Known, the picture is made straight and flat before it is laid on the world; older apps don't know it and only go by the points */
+  paper?: Paper
   /** a device found it out, nobody changed it */
   auto?: boolean
   /** of a PDF: which page (missing: the first), and its width by its height */
@@ -365,7 +367,7 @@ export function turnSpot<T extends { x: number; y: number; r: number } | Rect>(s
 /** The same for the spots and corners of a map. */
 function turnSheet(s: Sheet, turn: Turn): Sheet {
   const at = (x: number, y: number) => turnSpot({ x, y, r: 0 }, turn)
-  return { ...s, points: s.points.map((p) => ({ ...p, ...roundNumbers({ x: at(p.x, p.y).x, y: at(p.x, p.y).y }) })), ...(s.area && { area: s.area.map(([x, y]): [number, number] => [round(at(x, y).x), round(at(x, y).y)]) }) }
+  return { ...s, points: s.points.map((p) => ({ ...p, ...roundNumbers({ x: at(p.x, p.y).x, y: at(p.x, p.y).y }) })), ...(s.area && { area: s.area.map(([x, y]): [number, number] => [round(at(x, y).x), round(at(x, y).y)]) }), ...(s.paper && { paper: turnCorners(s.paper, turn) }) }
 }
 
 /** And for a sheet of paper: its bend belongs to the sheet and not to the picture. */

@@ -1,19 +1,22 @@
 import { GlassButton, GlassGroup } from '@/components/glass/GlassButton'
 import { tr } from '@/i18n'
-import { Check, ChevronLeft, ChevronRight, Crop, Eye, EyeOff, Loader, LocateFixed, MapPin, Maximize, Plus, Trash, X } from '@/components/icons'
+import { Check, ChevronLeft, ChevronRight, Crop, Eye, EyeOff, Loader, LocateFixed, MapPin, Maximize, Plus, Sparkles, Trash, Warp, X } from '@/components/icons'
 import type { Polygon } from 'geojson'
 import type { GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/context'
+import { useAnySrc } from '@/hooks/useMedia'
 import { cn } from '@/lib/utils'
 import { isPdf, type Media, type Sheet } from '@/model/media'
 import { patchMedia } from '@/model/mediaStore'
 import { mediaFile } from '@/model/mediaPictures'
 import { pdfPages } from '@/model/pdfPicture'
+import { paperBench, type FoundMap, type PaperBench } from '@/model/paper'
+import type { Corners, Paper } from '@/model/paperFit'
 import { parseGeo } from '@/model/places'
 import { cutSheet, SHEET_VERSION } from '@/model/sheetFind'
-import { fitOf, fromWorld, outlineOf, toWorld, WHOLE, type LngLat, type XY } from '@/model/sheetFit'
+import { fitOf, flatWay, fromWorld, rimOf, toWorld, WHOLE, type LngLat, type XY } from '@/model/sheetFit'
 import { laid, ratioOf } from '@/model/sheetLaid'
 import { useUi } from '@/state/ui'
 import { followSize, followTiles, maplibregl } from '../mapEngine'
@@ -22,6 +25,7 @@ import { appleGreen } from '../Grouped'
 import { RoundButton, SheetDialog } from '../SheetDialog'
 import { showSheets } from '../sheetTiles'
 import { follow, useWhere } from '../whereAmI'
+import { Glass } from './Glass'
 import { boundsOnTable, flatOf, offTable, onTable } from './table'
 import { HelpButton } from '../Help'
 
@@ -29,7 +33,8 @@ import { HelpButton } from '../Help'
  * Laying a picture of a map on the real one by hand, step by step: first the outline of the map in
  * the picture, then marker by marker the same spot on the picture and on the map next to it. From
  * the second marker on the other side is guessed and only has to be corrected.
- * The picture is a small flat map of its own, so both are moved and zoomed alike.
+ * The picture is a small flat map of its own, so both are moved and zoomed alike. Where the edge of
+ * the board or sheet is found, it stands there straight and flat next to the map, however it was photographed.
  */
 
 /** A marker on both sides; one of them may still be missing, or only be guessed so far. */
@@ -127,6 +132,11 @@ function Pane({ start, style, pins, chosen, onTap, onMove, onChoose, onMap, labe
   )
 }
 
+/** So much bigger the picture is in the glass. */
+const CLOSER = 2.5
+/** So far (percent) the outline may reach over the board or sheet that was found. */
+const OVER = 6
+
 /** What a marker is for. */
 const HINTS = [
   tr('sheetEditor.hint-1'),
@@ -171,7 +181,7 @@ export default function SheetEditor({ m, onClose }: { m: Media; onClose: () => v
 
 type Pdf = { page: number; count: number; onPage: (page: number) => void }
 function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; before?: Sheet; pdf?: Pdf; onClose: () => void }) {
-  const { user } = useApp(), page = pdf?.page
+  const { user, compact } = useApp(), page = pdf?.page
   const [pins, setPins] = useState<Pin[]>(() => (before?.points ?? []).map((p, id) => ({ id, pic: [p.x, p.y], at: p.at })))
   const [area, setArea] = useState<XY[]>(() => before?.area ?? WHOLE)
   /** the outline, or which marker */
@@ -179,18 +189,21 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
   const [corner, setCorner] = useState(-1)
   const [preview, setPreview] = useState(true)
   const next = useRef(pins.length)
-  const [first] = useState({ pins, area })
+  /** how the board or sheet lies in the photo, and whether the picture is straightened by that */
+  const [paper, setPaper] = useState<Paper | undefined>(before?.paper), [straight, setStraight] = useState(true), used = straight ? paper : undefined
+  const flat = useMemo(() => flatWay(ratio, used), [ratio, used])
+  const [first] = useState({ pins, area, paper })
   /** how much of the world one percent of the picture is, as long as only one marker says anything */
   const [rough, setRough] = useState(0)
 
-  const sheetOf = (some: Pin[]): Sheet => ({ ...(pdf && { page: pdf.page, ratio }), points: some.flatMap(({ pic, at, guess }) => (pic && at && !guess ? [{ x: round(pic[0], 2), y: round(pic[1], 2), at: [round(at[0], 6), round(at[1], 6)] as LngLat }] : [])), area: area.map(([x, y]) => [round(x, 2), round(y, 2)]) })
+  const sheetOf = (some: Pin[]): Sheet => ({ ...(pdf && { page: pdf.page, ratio }), points: some.flatMap(({ pic, at, guess }) => (pic && at && !guess ? [{ x: round(pic[0], 2), y: round(pic[1], 2), at: [round(at[0], 6), round(at[1], 6)] as LngLat }] : [])), area: area.map(([x, y]) => [round(x, 2), round(y, 2)]), ...(used && { paper: used }) })
   /** With one marker only: north is up, and it is about as big as the map shows. */
   const guessed = (s: Sheet): Sheet => {
     if (s.points.length !== 1 || !rough) return s
-    const [p] = s.points, [x, y] = toWorld(p.at)
-    return { ...s, points: [p, { x: p.x + 30, y: p.y, at: fromWorld([x + 30 * rough, y]) }] }
+    const [p] = s.points, [x, y] = toWorld(p.at), [u, v] = flat.on([p.x, p.y]), beside = flat.off([u + 30, v])
+    return { ...s, points: [p, { x: beside[0], y: beside[1], at: fromWorld([x + 30 * rough, y]) }] }
   }
-  const sheet = useMemo(() => sheetOf(pins), [pins, area]) // eslint-disable-line react-hooks/exhaustive-deps
+  const sheet = useMemo(() => sheetOf(pins), [pins, area, used]) // eslint-disable-line react-hooks/exhaustive-deps
   const fit = fitOf(sheet, ratio)
   const lies = useMemo(() => guessed(sheet), [sheet, rough]) // eslint-disable-line react-hooks/exhaustive-deps
   const pin = pins[step] as Pin | undefined, full = !!pin?.pic && !!pin.at && !pin.guess
@@ -234,40 +247,74 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
   }
   const save = () => {
     // only looked at: it stays one that a device found
-    if (pins !== first.pins || area !== first.area) patchMedia(m.id, { by: user, props: { sheet: { ...sheet, area: area === WHOLE ? undefined : sheet.area }, sheetBy: SHEET_VERSION } })
+    if (pins !== first.pins || area !== first.area || used !== first.paper) patchMedia(m.id, { by: user, props: { sheet: { ...sheet, area: area === WHOLE ? undefined : sheet.area }, sheetBy: SHEET_VERSION } })
     onClose()
   }
 
+  // ---- finding the edge: the photo stays with a worker as long as this is open
+  const bench = useRef<Promise<PaperBench | null> | null>(null), search = useRef(0)
+  useEffect(
+    () => () => {
+      search.current = -1
+      void bench.current?.then((b) => b?.stop(), () => {})
+      bench.current = null
+    },
+    [],
+  )
+  /** `near`: its corners as somebody put them. Undefined: nothing found, or something newer came in between. */
+  const look = async (near?: XY[]): Promise<FoundMap | { area: XY[]; paper?: undefined } | undefined> => {
+    const n = ++search.current
+    const found = await (bench.current ??= paperBench(m)).then((b) => b?.findMap(near as Corners | undefined)).catch(() => undefined)
+    const area = found || near || search.current !== n ? undefined : await cutSheet(m).catch(() => undefined)
+    return search.current === n ? (found ?? (area && { area })) : undefined
+  }
   // a first outline, as long as nobody made one; what is on the page of a PDF is no board in a landscape
   const known = !!before || !!pdf, touched = useRef(known), [cutting, setCutting] = useState(!known)
   const shape = (next: XY[]) => {
     touched.current = true
+    search.current++
+    setCutting(false)
     setArea(next)
+    if (pdf || (paper && next.every((p) => flatWay(ratio, paper).on(p).every((v) => v > -OVER && v < 100 + OVER)))) return
+    // not what was found: the corners themselves say how it is seen
+    setPaper(undefined)
+    if (next !== WHOLE && next.length === 4) void look(next).then((found) => found?.paper && setPaper(found.paper))
+  }
+  /** Looks for the edge, around the outline if somebody changed it. */
+  const find = async (near?: XY[]) => {
+    setCutting(true)
+    const n = search.current + 1, found = await look(near)
+    if (search.current !== n) return
+    setCutting(false)
+    if (!found) return
+    setArea(found.area)
+    setPaper(found.paper)
   }
   useEffect(() => {
-    if (touched.current) return
-    let alive = true
-    void cutSheet(m)
-      .catch(() => undefined)
-      .then((found) => {
-        if (!alive) return
-        setCutting(false)
-        if (found && !touched.current) setArea(found)
-      })
-    return () => void (alive = false)
+    if (!touched.current) void find()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // ---- the picture, with the outline of what is the map
   const [table, setTable] = useState<maplibregl.Map | null>(null), [world, setWorld] = useState<maplibregl.Map | null>(null)
   const shaping = step === SHAPE
+  /** the outline is set on the photo as it is, markers on what was made of it */
+  const view = shaping ? undefined : used, seenAs = useMemo(() => flatWay(ratio, view), [ratio, view])
+  const toTable = (p: XY) => onTable(seenAs.on(p), seenAs.ratio), fromTable = (at: LngLat) => seenAs.off(offTable(at, seenAs.ratio))
+  /** the point of the outline that is pulled (percent), and how wide the picture is on the screen */
+  const [held, setHeld] = useState<{ at: XY; wide: number } | null>(null), src = useAnySrc(pdf ? undefined : m, 1600)
+  useEffect(() => {
+    const one = table && flatOf(m, ratio, page, view)
+    if (one) showSheets(table, [one], { before: 'rest' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [table, m.id, ratio, page, view])
   useEffect(() => {
     if (!table) return
-    const ring = (ps: XY[]) => [...ps, ps[0]].map((p) => onTable(p, ratio))
+    const ring = (ps: XY[], to = toTable) => [...ps, ps[0]].map(to)
     const rim = (ps: XY[]) => {
-      const line = ring(outlineOf(ps, ratio)), data = (type: string, coordinates: LngLat[][]) => (table.getSource(type) as GeoJSONSource | undefined)?.setData({ type: 'Polygon', coordinates } as Polygon)
+      const line = ring(rimOf(ps, ratio, used)), data = (type: string, coordinates: LngLat[][]) => (table.getSource(type) as GeoJSONSource | undefined)?.setData({ type: 'Polygon', coordinates } as Polygon)
       data('rim', [line])
-      data('rest', [ring([[-900, -900], [1000, -900], [1000, 1000], [-900, 1000]]), line])
+      data('rest', [ring([[-900, -900], [1000, -900], [1000, 1000], [-900, 1000]], (p) => onTable(p, seenAs.ratio)), line])
     }
     rim(area)
     if (!shaping) return
@@ -281,8 +328,13 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
       })
       const marker = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(onTable(at, ratio)).addTo(table)
       const here = () => offTable([marker.getLngLat().lng, marker.getLngLat().lat], ratio)
-      marker.on('drag', () => rim(moved(here())))
+      marker.on('drag', () => {
+        const at = here()
+        rim(moved(at))
+        setHeld({ at, wide: table.project(onTable([100, 0], ratio)).x - table.project(onTable([0, 0], ratio)).x })
+      })
       marker.on('dragend', () => {
+        setHeld(null)
         // only one was taken away or moved: that stays chosen
         setCorner(-1)
         shape(moved(here()))
@@ -293,22 +345,23 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
       ...area.map((p, i) => handle(p, tr('sheetEditor.outline-point'), cn('sheet-corner', i === corner && 'is-chosen'), (at) => area.map((q, j) => (j === i ? at : q)), () => setCorner(i === corner ? -1 : i))),
       // between two of them: becomes one of its own when it is pulled
       ...area.map((p, i) => {
-        const q = area[(i + 1) % area.length], mid: XY = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], more = (at: XY) => [...area.slice(0, i + 1), at, ...area.slice(i + 1)]
+        const q = area[(i + 1) % area.length], a = flat.on(p), b = flat.on(q), mid = flat.off([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]), more = (at: XY) => [...area.slice(0, i + 1), at, ...area.slice(i + 1)]
         return handle(mid, tr('sheetEditor.point-add'), 'sheet-corner is-between', more, () => shape(more(mid)))
       }),
     ]
     return () => all.forEach((c) => c.remove())
-  }, [table, area, ratio, shaping, corner])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [table, area, ratio, shaping, corner, used])
 
   // markers only stand on the map in the picture: that is seen big
-  const wasShaping = useRef(true)
+  const was = useRef({ shaping, view })
   useEffect(() => {
-    if (!table || wasShaping.current === shaping) return
-    wasShaping.current = shaping
+    if (!table || (was.current.shaping === shaping && was.current.view === view)) return
+    was.current = { shaping, view }
     // the other map just came or went next to it
     table.resize()
-    table.fitBounds(boundsOnTable(shaping ? WHOLE : area, ratio), { padding: 24, duration: 400 })
-  }, [table, shaping, area, ratio])
+    table.fitBounds(boundsOnTable(shaping ? WHOLE : area.map(seenAs.on), seenAs.ratio), { padding: 24, duration: 400 })
+  }, [table, shaping, area, view, seenAs])
 
   // ---- the map, with the picture on it as it would lie
   useEffect(() => {
@@ -337,6 +390,7 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
   const tool = cn('h-10 min-w-10 gap-2 text-sm font-medium [&_svg]:size-5')
   const chip = 'flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums transition-colors [&_svg]:size-4.5'
   const chosen = 'bg-blue-600 text-white', quiet = 'bg-foreground/[0.07] hover:bg-foreground/[0.12]'
+  const straightWord = straight ? tr('sheetEditor.as-in-photo') : tr('sheetEditor.straighten')
   const many = pins.filter((p) => p.pic && p.at && !p.guess).length
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -359,7 +413,7 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
       </div>
       <p className="min-h-13 px-6 pb-2 text-center text-sm text-balance text-muted-foreground">
         <b className="block text-base font-semibold text-foreground">{shaping ? tr('sheetEditor.outline-title') : tr('sheetEditor.marker-n', { n: step + 1 })}</b>
-        {shaping ? tr('sheetEditor.outline-hint') : HINTS[Math.min(step, HINTS.length - 1)]}
+        {shaping ? tr('sheetEditor.outline-hint') : used && (step === 2 || step === 3) ? tr('sheetEditor.hint-straight') : HINTS[Math.min(step, HINTS.length - 1)]}
       </p>
       <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 sm:flex-row">
         <Pane
@@ -374,16 +428,14 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
             ],
           })}
           onMap={(map) => {
-            const flat = flatOf(m, ratio, page)
-            if (flat) showSheets(map, [flat], { before: 'rest' })
             setTable(map)
             return () => setTable(null)
           }}
-          pins={shaping ? [] : pins.flatMap((p, i) => (p.pic ? [{ id: p.id, n: i + 1, at: onTable(p.pic, ratio), guess: p.guess === 'pic' }] : []))}
+          pins={shaping ? [] : pins.flatMap((p, i) => (p.pic ? [{ id: p.id, n: i + 1, at: toTable(p.pic), guess: p.guess === 'pic' }] : []))}
           chosen={pin?.id ?? -1}
           onChoose={choose}
-          onTap={(at) => (shaping ? setCorner(-1) : tap({ pic: offTable(at, ratio) }))}
-          onMove={(id, at) => put(id, { pic: offTable(at, ratio) })}
+          onTap={(at) => (shaping ? setCorner(-1) : tap({ pic: fromTable(at) }))}
+          onMove={(id, at) => put(id, { pic: fromTable(at) })}
         >
           {!shaping && !pin?.pic && <GlassGroup className={pill}>{tr('sheetEditor.marker-tap', { x: step + 1 })}</GlassGroup>}
           {!shaping && pin?.guess === 'pic' && <GlassGroup className={pill}>{tr('sheetEditor.marker-drag', { x: step + 1 })}</GlassGroup>}
@@ -403,10 +455,21 @@ function Steps({ m, ratio, before, pdf, onClose }: { m: Media; ratio: number; be
               </button>
             </GlassGroup>
           )}
+          {held && src && <Glass src={src} at={held.at} w={held.wide * CLOSER} h={(held.wide * CLOSER) / ratio} />}
           <div className="absolute right-2 bottom-2 z-10 flex gap-2">
             {shaping && corner >= 0 && area.length > 3 && (
               <GlassButton className={cn(tool, 'px-4 text-destructive')} onClick={() => (setCorner(-1), shape(area.filter((_, i) => i !== corner)))}>
                 <Trash /> {tr('sheetEditor.point-remove')}
+              </GlassButton>
+            )}
+            {shaping && !pdf && (
+              <GlassButton className={tool} title={tr('common.edge-find')} aria-label={tr('common.edge-find')} disabled={cutting} onClick={() => (setCorner(-1), void find(area !== first.area && area !== WHOLE && area.length === 4 ? area : undefined))}>
+                <Sparkles />
+              </GlassButton>
+            )}
+            {!shaping && paper && (
+              <GlassButton className={cn(tool, !compact && 'px-4')} title={straightWord} aria-label={straightWord} onClick={() => setStraight(!straight)}>
+                <Warp /> {!compact && straightWord}
               </GlassButton>
             )}
             {shaping && area !== WHOLE && (

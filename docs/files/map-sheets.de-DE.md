@@ -19,7 +19,9 @@ In den Angaben „Auf die Karte legen“ oder „Karte anpassen“:
 1. Den Umriss der Karte im Bild setzen
 2. Marker setzen: eine Stelle im Bild, dieselbe Stelle auf der Karte
 
-Zwei Marker reichen, wenn das Bild gerade aufgenommen ist. Vier gleichen ein schräges Foto aus. Gezeichnete Pläne, etwa von einem Freizeitpark, brauchen zehn oder mehr.
+Im Foto einer Tafel oder einer gefalteten Karte findet die App den Rand selbst und zeigt die Karte gerade neben der echten. „Rand genau finden“ sucht noch einmal, „Wie im Foto“ zeigt das Bild unverändert.
+
+Zwei Marker reichen, wenn die App den Rand gefunden hat oder das Bild von vorn aufgenommen ist. Sonst gleichen vier ein schräges Foto aus. Gezeichnete Pläne, etwa von einem Freizeitpark, brauchen zehn oder mehr.
 
 ## Auf der großen Karte
 

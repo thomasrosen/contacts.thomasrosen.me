@@ -183,6 +183,7 @@ import tableSvg from '@material-symbols/svg-400/rounded/table.svg?raw'
 import titleSvg from '@material-symbols/svg-400/rounded/title.svg?raw'
 import translateSvg from '@material-symbols/svg-400/rounded/translate.svg?raw'
 import translateSvgFill from '@material-symbols/svg-400/rounded/translate-fill.svg?raw'
+import transformSvg from '@material-symbols/svg-400/rounded/transform.svg?raw'
 import tuneSvg from '@material-symbols/svg-400/rounded/tune.svg?raw'
 import undoSvg from '@material-symbols/svg-400/rounded/undo.svg?raw'
 import unfoldLessSvg from '@material-symbols/svg-400/rounded/unfold_less.svg?raw'
@@ -398,6 +399,8 @@ export const UsersThree = /* @__PURE__ */ icon('groups', groupsSvg, groupsSvgFil
 export const UserX = /* @__PURE__ */ icon('person_off', personOffSvg)
 export const Volume = /* @__PURE__ */ icon('volume_up', volumeUpSvg)
 export const VolumeX = /* @__PURE__ */ icon('volume_off', volumeOffSvg)
+/** a picture that was taken at an angle is made straight */
+export const Warp = /* @__PURE__ */ icon('transform', transformSvg)
 export const Wifi = /* @__PURE__ */ icon('wifi', wifiSvg)
 /** things that belong together */
 /** a window of a browser */

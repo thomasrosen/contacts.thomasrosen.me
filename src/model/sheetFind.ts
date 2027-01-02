@@ -10,6 +10,7 @@ import { ask, distance, type Hit } from './placeFind'
 import { isReceipt } from './mediaLabels'
 import { lettersOn, lookOpen, looksLikeMap } from './photoLook'
 import { apply, boxOf, fromWorld, matrixFor, metresAt, toWorld, WHOLE, type LngLat, type Matrix, type XY } from './sheetFit'
+import { MIDDLE } from './sheetCut'
 import type { RawTile, SheetAnswer, SheetJob } from './sheet.worker'
 import type { Label } from './sheetMatch'
 import { wholeTile } from './tiles'
@@ -183,10 +184,8 @@ export async function cutSheet(m: Media): Promise<XY[] | undefined> {
   const blob = await mediaBlob(m, 1600), picture = blob && (await drawable(blob, m.name))
   if (!picture) return undefined
   const { width: w, height: h } = picture
-  // whoever takes a picture of a map has it in the middle
   const names = MIDDLE.map(([x, y]): XY => [x * w, y * h])
   const { area } = await work({ want: 'cut', picture, matrix: [1, 0, 0, 0, 1, 0, 0, 0, 1], names }, [picture])
   const part = area?.map(([x, y]): XY => [Math.round((x / w) * 1e4) / 100, Math.round((y / h) * 1e4) / 100])
   return part?.some((p, i) => Math.hypot(p[0] - WHOLE[i][0], p[1] - WHOLE[i][1]) > 1) ? part : undefined
 }
-const MIDDLE: XY[] = [[0.35, 0.35], [0.65, 0.35], [0.65, 0.65], [0.35, 0.65]]

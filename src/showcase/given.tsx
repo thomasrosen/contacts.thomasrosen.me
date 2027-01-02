@@ -297,6 +297,7 @@ export const GIVEN: Record<string, ((s: Seeded) => Props) | null> = {
 
   // ---- photos and documents
   'photo/FoldedMap#FoldedMap': () => ({ l: map(), size: 140 }),
+  'photo/Glass#Glass': () => ({ src: picture, at: [60, 40], w: 1200, h: 800 }),
   'photo/LabelsGroup#LabelsGroup': () => ({ m: mediaOf('photo-1') }),
   'photo/MediaView#FileIcon': () => ({ m: mediaOf('doc-pdf'), className: 'size-8' }),
   'photo/MediaView#MediaCrop': () => ({ m: mediaOf('photo-1'), size: 140, className: 'size-36', shape: { t: 'circle', x: 45, y: 46, r: 22 } }),

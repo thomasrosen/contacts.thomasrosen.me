@@ -19,7 +19,9 @@ Dans les détails, « Poser sur la carte » ou « Ajuster la carte » :
 1. Fixer le contour de la carte dans l’image
 2. Placer des repères : un endroit dans l’image, le même sur la carte
 
-Deux repères suffisent si la photo est prise de face. Quatre corrigent une photo de biais. Les plans dessinés, comme celui d’un parc d’attractions, en demandent dix ou plus.
+Sur la photo d’un panneau ou d’une carte pliée, l’app trouve le bord toute seule et montre la carte redressée à côté de la vraie. « Trouver le bord exact » cherche à nouveau, « Comme sur la photo » montre l’image telle quelle.
+
+Deux repères suffisent si l’app a trouvé le bord ou si la photo est prise de face. Sinon, quatre corrigent une photo de biais. Les plans dessinés, comme celui d’un parc d’attractions, en demandent dix ou plus.
 
 ## Sur la grande carte
 

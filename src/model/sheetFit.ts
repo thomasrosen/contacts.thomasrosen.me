@@ -1,4 +1,5 @@
 import type { Sheet } from './media'
+import { onPaper, paperMap, type Paper } from './paperFit'
 import { projectionsFor, type Projection } from './projections'
 
 /*
@@ -7,7 +8,8 @@ import { projectionsFor, type Projection } from './projections'
  *
  * The world is in Web Mercator here, 0 to 1 from west to east and from north to south, like the
  * tiles. A picture seen at an angle fits by a perspective; what is left over at the points (hand
- * drawn maps are never exact) is bent away softly between them. Maps of countries and the whole
+ * drawn maps are never exact) is bent away softly between them. Where the edge of the board or the
+ * sheet is known (`paper`), the picture is made straight and flat first: then two points are enough. Maps of countries and the whole
  * world may be made flat in another way than this one (projections.ts).
  */
 
@@ -114,8 +116,8 @@ export function possible(m: Matrix, w: number, h: number) {
   return Math.max(...sizes) / Math.min(...sizes) < 12
 }
 
-/** The simplest way that fits: a freer one only where it is right about more points than it has to be. */
-export function bestMatrix(pairs: Pair[], w: number, h: number): Matrix | undefined {
+/** The simplest way that fits: a freer one only where it is right about more points than it has to be. `straight`: it is not seen at an angle any more, so four points don't have to say how. */
+export function bestMatrix(pairs: Pair[], w: number, h: number, straight = false): Matrix | undefined {
   const n = pairs.length
   const same = matrixFor(pairs, 'same')
   if (n < 3 || !same) return same
@@ -123,7 +125,7 @@ export function bestMatrix(pairs: Pair[], w: number, h: number): Matrix | undefi
     const m = matrixFor(pairs, kind)
     return m && m.every(Number.isFinite) && possible(m, w, h) ? m : undefined
   }
-  if (n < 5) return (n === 4 && of('seen')) || of('slanted') || same
+  if (n < (straight ? 4 : 5)) return (n === 4 && of('seen')) || of('slanted') || same
   let best = same, error = wrong(pairs, 'same', same)
   for (const kind of ['slanted', 'seen'] as const) {
     const m = n > LEAST[kind] && of(kind)
@@ -203,9 +205,10 @@ const SHARP = { four: [120, 150], more: [100, 118] } as const
 const TIP = 0.12, POINTED = 60
 /**
  * The outline through some corners: right angles stay sharp, the flatter one is the smoother it
- * gets, so six or more points on the edge of a round map are a circle. `ratio`: width by height.
+ * gets, so six or more points on the edge of a round map are a circle. `ratio`: width by height;
+ * `within`: it ends where the picture does.
  */
-export function outlineOf(area: XY[], ratio = 1): XY[] {
+export function outlineOf(area: XY[], ratio = 1, within = true): XY[] {
   const n = area.length, [from, to] = n > 4 ? SHARP.more : SHARP.four
   const at = area.map(([x, y]): XY => [x * ratio, y])
   const less = (a: XY, b: XY): XY => [a[0] - b[0], a[1] - b[1]], long = (v: XY) => Math.hypot(v[0], v[1]) || 1e-9
@@ -238,8 +241,25 @@ export function outlineOf(area: XY[], ratio = 1): XY[] {
       return [0, 1].map((c) => u ** 3 * p[c] + 3 * u * u * t * (p[c] + a[c]) + 3 * u * t * t * (q[c] - b[c]) + t ** 3 * q[c]) as XY
     })
   })
-  const into = (v: number) => Math.min(100, Math.max(0, v))
-  return out.map(([x, y]) => [into(x / ratio), into(y)])
+  return out.map(([x, y]) => (within ? inPicture([x / ratio, y]) : [x / ratio, y]))
+}
+const inPicture = (p: XY) => p.map((v) => Math.min(100, Math.max(0, v))) as XY
+
+/** What is made of a picture before it is laid on the world: nothing, or the board or sheet in it, straight and flat. Both in percent. */
+export type Flat = { /** width by height */ ratio: number; on: (p: XY) => XY; off: (p: XY) => XY }
+/** So far beyond its edge (percent of the sheet) it still goes on in the same way; seen at an angle there is a horizon somewhere. */
+const BEYOND = 60
+/** `ratio`: of the picture. */
+export function flatWay(ratio: number, paper?: Pick<Paper, 'corners' | 'bend' | 'ratio'>): Flat {
+  const on = paper && onPaper(paper), off = paper && paperMap(paper), near = (v: number) => Math.min(1 + BEYOND / 100, Math.max(-BEYOND / 100, v / 100))
+  if (!on || !off) return { ratio, on: (p) => p, off: (p) => p }
+  return { ratio: paper.ratio, on: (p) => on(p).map((v) => v * 100) as XY, off: ([u, v]) => off(near(u), near(v)) }
+}
+/** The edge of the map in the picture (percent): on a bent sheet it is bent too, though only its corners are known. */
+export const rimOf = (area: XY[], ratio: number, paper?: Paper): XY[] => {
+  if (!paper) return outlineOf(area, ratio)
+  const flat = flatWay(ratio, paper)
+  return edge(outlineOf(area.map(flat.on), flat.ratio, false), 5).map((p) => inPicture(flat.off(p)))
 }
 
 const fits = new WeakMap<Sheet, { ratio: number; fit: Fit | undefined }>()
@@ -252,27 +272,31 @@ export function fitOf(sheet: Sheet | undefined, ratio: number): Fit | undefined 
   fits.set(sheet, { ratio, fit })
   return fit
 }
-function makeFit({ points, area: corners = WHOLE }: Sheet, ratio: number): Fit | undefined {
+function makeFit({ points, area: corners = WHOLE, paper }: Sheet, ratio: number): Fit | undefined {
   if (points.length < 2) return undefined
-  const area = outlineOf(corners, ratio)
+  const area = rimOf(corners, ratio, paper), flat = flatWay(ratio, paper)
   // in units that are as long across as down
-  const real = ([x, y]: XY): XY => [x * ratio, y]
+  const real = (p: XY): XY => {
+    const [x, y] = flat.on(p)
+    return [x * flat.ratio, y]
+  }
   const spots = points.map((p) => ({ from: real([p.x, p.y]), at: p.at })), way = projectionOf(spots)
   const pairs = spots.map(({ from, at }): Pair => ({ from, to: way.on(at) }))
-  const m = bestMatrix(pairs, 100 * ratio, 100)
+  const m = bestMatrix(pairs, 100 * flat.ratio, 100, !!paper)
   if (!m || !m.every(Number.isFinite)) return undefined
   const back = inverse(m), soft = bend(pairs, m)
-  const on = (p: XY): XY => {
-    const q = real(p), [x, y] = apply(m, q)
+  const lay = (q: XY): XY => {
+    const [x, y] = apply(m, q)
     if (!soft) return [x, y]
     const [dx, dy] = soft(q)
     return [x + dx, y + dy]
   }
+  const on = (p: XY) => lay(real(p))
   const off = ([x, y]: XY): XY => {
     const q = apply(back, [x, y])
     // bent: step by step towards the spot that ends up there (Newton)
     for (let i = 0; soft && i < 12; i++) {
-      const o = on([q[0] / ratio, q[1]]), a = on([(q[0] + 0.01) / ratio, q[1]]), b = on([q[0] / ratio, q[1] + 0.01])
+      const o = lay(q), a = lay([q[0] + 0.01, q[1]]), b = lay([q[0], q[1] + 0.01])
       const ax = a[0] - o[0], ay = a[1] - o[1], bx = b[0] - o[0], by = b[1] - o[1], det = ax * by - ay * bx, dx = x - o[0], dy = y - o[1]
       const u = ((dx * by - dy * bx) / det) * 0.01, v = ((ax * dy - ay * dx) / det) * 0.01, far = Math.hypot(u, v)
       if (!Number.isFinite(far) || far < 1e-4) break
@@ -280,12 +304,12 @@ function makeFit({ points, area: corners = WHOLE }: Sheet, ratio: number): Fit |
       q[0] += u * k
       q[1] += v * k
     }
-    return [q[0] / ratio, q[1]]
+    return flat.off([q[0] / flat.ratio, q[1]])
   }
   const same = way === BIG_MAP, to = same ? on : (p: XY) => toWorld(way.off(on(p))), from = same ? off : (p: XY) => off(way.on(fromWorld(p)))
   const rim = edge(area).map(to), xs = rim.map((p) => p[0]), ys = rim.map((p) => p[1])
   if (!rim.every((p) => p.every(Number.isFinite))) return undefined
-  return { to, from, area, flat: same && !soft && Math.abs(m[6]) + Math.abs(m[7]) < 1e-9, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }
+  return { to, from, area, flat: same && !soft && !paper && Math.abs(m[6]) + Math.abs(m[7]) < 1e-9, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }
 }
 
 /** Whether a spot (percent) is on the map in the picture. */

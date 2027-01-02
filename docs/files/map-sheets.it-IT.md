@@ -19,7 +19,9 @@ Nei dettagli, “Metti sulla mappa” o “Regola mappa”:
 1. Fissare il contorno della mappa nell’immagine
 2. Mettere segnaposti: un punto nell’immagine, lo stesso punto sulla mappa
 
-Due segnaposti bastano se la foto è fatta di fronte. Quattro correggono una foto di sbieco. Le piantine disegnate, come quella di un parco divertimenti, ne vogliono dieci o più.
+Nella foto di un pannello o di una mappa piegata l’app trova il bordo da sola e mostra la mappa raddrizzata accanto a quella vera. “Trova il bordo esatto” cerca di nuovo, “Come nella foto” mostra l’immagine invariata.
+
+Due segnaposti bastano se l’app ha trovato il bordo o la foto è fatta di fronte. Altrimenti quattro correggono una foto di sbieco. Le piantine disegnate, come quella di un parco divertimenti, ne vogliono dieci o più.
 
 ## Sulla mappa grande
 
