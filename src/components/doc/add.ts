@@ -2,12 +2,14 @@ import { tr } from '@/i18n'
 import { create } from 'zustand'
 import type { GuideKind } from '@/model/guide'
 import { labelForGuide } from '@/model/documents'
-import { addFile, expectFiles, mediaOf } from '@/model/mediaStore'
+import { addFile, mediaOf } from '@/model/mediaStore'
 import { addText } from '@/model/mediaText'
 import { uid } from '@/model/ops'
 import { DOC_KINDS, docKind } from '@/model/media'
 import { lookNow, setLook, useUi } from '@/state/ui'
+import { chooseFiles } from '../chooseFiles'
 import { showPhoto } from '../photo/open'
+import { addFiles } from '../pickPhotos'
 import { useAsMarkdown } from './writing'
 
 /* New documents: files, an empty text, a recording. `things`: who or what they belong to. */
@@ -25,33 +27,8 @@ export function openNew(id: string) {
   showPhoto(id, { list: [id] })
 }
 
-/** `areas`: where they go; not said: where those things are, else only to whoever adds them (src/model/areas/files.ts). */
-export async function addDocuments(files: File[], user: string, things: string[] = [], areas?: string[]): Promise<string[]> {
-  const ids: string[] = []
-  expectFiles(files.length)
-  for (const f of files) {
-    try {
-      ids.push(await addFile(f, user, links(things), into(areas)))
-    } catch (err) {
-      console.error(f.name, err)
-    }
-    expectFiles(-1)
-  }
-  return ids
-}
-export function pickFiles(accept = ''): Promise<File[]> {
-  return new Promise((done) => {
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.multiple = true
-    input.accept = accept
-    input.onchange = () => done([...(input.files ?? [])])
-    input.oncancel = () => done([])
-    input.click()
-  })
-}
 export async function pickDocuments(user: string, things: string[] = [], areas?: string[]) {
-  const ids = await addDocuments(await pickFiles(), user, things, areas)
+  const ids = await addFiles(await chooseFiles(), user, things, areas)
   showAdded(ids, things)
 }
 /** One is opened; of several, all files. */

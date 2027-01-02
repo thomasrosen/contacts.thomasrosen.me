@@ -10,6 +10,32 @@
 #
 # Alles in allen Sprachen. Datum, Uhrzeit und Commit kommen beim Bauen von selbst dazu (scripts/changelog.ts).
 
+- version: 2.56.1
+  summary:
+    de-DE: "Fotos, Videos und Dateien vom iPhone gehen beim Auswählen nicht mehr verloren."
+    en-GB: "Photos, videos and files from an iPhone no longer get lost while you choose them."
+    cs-CZ: "Fotky, videa a soubory z iPhonu se při výběru už neztrácejí."
+    es-ES: "Las fotos, los vídeos y los archivos del iPhone ya no se pierden al elegirlos."
+    fr-FR: "Les photos, vidéos et fichiers d’un iPhone ne se perdent plus au moment du choix."
+    it-IT: "Foto, video e file dall’iPhone non vanno più persi durante la scelta."
+  changes:
+    - area: photos
+      text:
+        de-DE: "In Safari konnte die Auswahl ins Leere gehen, wenn sie länger offen war. Jetzt kommt an, was du auswählst."
+        en-GB: "In Safari, what you chose could go nowhere if the picker was open for a while. Now it arrives."
+        cs-CZ: "V Safari se výběr mohl ztratit, když byl otevřený déle. Teď dorazí všechno, co vybereš."
+        es-ES: "En Safari, lo elegido podía perderse si la selección estaba abierta un rato. Ahora llega."
+        fr-FR: "Dans Safari, ton choix pouvait se perdre si la sélection restait ouverte un moment. Maintenant, il arrive."
+        it-IT: "In Safari ciò che sceglievi poteva andare perso se la selezione restava aperta a lungo. Ora arriva."
+    - area: general
+      text:
+        de-DE: "Lässt sich eine Datei nicht hinzufügen, steht jetzt da, welche und warum."
+        en-GB: "If a file can’t be added, the app now says which one and why."
+        cs-CZ: "Když soubor nejde přidat, aplikace teď řekne který a proč."
+        es-ES: "Si un archivo no se puede añadir, ahora se indica cuál y por qué."
+        fr-FR: "Si un fichier ne peut pas être ajouté, l’app dit maintenant lequel et pourquoi."
+        it-IT: "Se un file non può essere aggiunto, ora l’app dice quale e perché."
+
 - version: 2.56.0
   summary:
     de-DE: "Eine Person aus dem Adressbuch kann jetzt Quelle jeder Angabe sein, etwa wenn sie dir etwas erzählt hat."

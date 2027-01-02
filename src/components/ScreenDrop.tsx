@@ -15,7 +15,7 @@ import { addProfilePhoto } from '@/model/profilePhoto'
 import { KIND } from '@/model/schema'
 import { readVCards, type ImportRequest } from '@/model/vcardImport'
 import { useUi } from '@/state/ui'
-import { addDocuments, showAdded } from './doc/add'
+import { showAdded } from './doc/add'
 import { AreaTicks } from './AreaPicker'
 import { CommentWindow } from './comments/Comments'
 import { Recorder } from './doc/Recorder'
@@ -171,7 +171,7 @@ function WhereDialog({ files, onError }: { files: File[]; onError: (text: string
         if (one && ids[0]) showPhoto(ids[0], { list: ids })
         else if (!things.length) useUi.getState().set({ mainView: 'photos', photoPage: 'all', photoScroll: 0 })
       }
-    : async () => showAdded(await addDocuments(files, user, things, areas), things)
+    : async () => showAdded(await addFiles(files, user, things, areas), things)
   return (
     <SheetDialog open onOpenChange={(open) => !open && close()} label={tr('screenDrop.where-to')} className="h-auto sm:max-w-sm">
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">

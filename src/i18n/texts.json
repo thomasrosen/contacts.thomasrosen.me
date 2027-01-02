@@ -256,6 +256,14 @@
       "fr-FR": "Aller à la connexion",
       "it-IT": "Vai all’accesso"
     },
+    "addFiles.failed": {
+      "de-DE": "„{name}“ konnte nicht hinzugefügt werden ({message})",
+      "en-GB": "“{name}” could not be added ({message})",
+      "cs-CZ": "„{name}“ se nepodařilo přidat ({message})",
+      "es-ES": "No se ha podido añadir “{name}” ({message})",
+      "fr-FR": "« {name} » n’a pas pu être ajouté ({message})",
+      "it-IT": "Non è stato possibile aggiungere “{name}” ({message})"
+    },
     "address.area": {
       "de-DE": "Gebiet",
       "en-GB": "Area",

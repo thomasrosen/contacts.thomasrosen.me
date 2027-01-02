@@ -44,7 +44,8 @@ import { askWhere, asksAreas, useDropFor } from '../ScreenDrop'
 import { useFileSigns } from '../AreaPicker'
 import { AreaSign } from '../AreaSign'
 import { underStyle } from '../lying'
-import { addDocuments, newGuide, pickDocuments, unhide } from './add'
+import { addFiles } from '../pickPhotos'
+import { newGuide, pickDocuments, unhide } from './add'
 import { DuplicatesRow } from '../Duplicates'
 import { HereRow } from '../HereRow'
 import { PresenceDots } from '../PresenceDots'
@@ -315,7 +316,7 @@ function Listed({ at, pile, presence }: { at: GridView; pile: string; presence: 
         dragEnd()
         // where there are areas to choose from it asks first, else it is uploaded right away
         if (asksAreas(doc)) return askWhere([...e.dataTransfer.files], things, { as: 'files' })
-        void addDocuments([...e.dataTransfer.files], user, things).then((ids) => {
+        void addFiles([...e.dataTransfer.files], user, things).then((ids) => {
           unhide(ids)
           // where they are not shown one is led to them
           const { kinds } = lookNow(at)
