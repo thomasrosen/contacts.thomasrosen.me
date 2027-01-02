@@ -15,6 +15,7 @@ import { ROOM } from './room'
 import { mainServer } from './servers'
 import { wayNow } from './door'
 import { reasonOf } from './sendReason'
+import { sentTogether } from './sentTogether'
 import { onSent, onWaiting, partOf, textOf, waitingChanges, waitingFiles } from './waiting'
 import { SAYS_IN_URL } from '../version'
 import { remember, cacheKey } from './mediaPictures'
@@ -34,7 +35,8 @@ let queued = false
 /** Many entries can arrive at once: listeners hear of it once per frame. */
 const notify = () => {
   version++
-  // files may have come or gone
+  // files may have come or gone; a new one stands where it belongs right away
+  readTogether()
   notifySending()
   if (queued) return
   queued = true
@@ -328,6 +330,7 @@ const notifySending = () => {
   sendingTimer ??= setTimeout(() => {
     sendingTimer = undefined
     sendingVersion++
+    readTogether()
     uploads = readUploads()
     sendingListeners.forEach((f) => f())
   }, 200)
@@ -364,6 +367,15 @@ function readUploads(): Uploads {
 let uploads = readUploads()
 /** All uploads of this device together. */
 export const useUploads = () => useSyncExternalStore(subscribeSending, () => uploads)
+
+let together: string[] = []
+const readTogether = () => {
+  const waiting = new Map([...handing].map(([id, h]) => [id, !!h.fault]))
+  for (const [id, w] of waitingFiles()) waiting.set(id, !!w.fault)
+  together = sentTogether(together, waiting, reading > 0)
+}
+/** The files of this device that are being uploaded, with those of the same go that have arrived. Changes only when one comes or all are there. */
+export const useUploading = () => useSyncExternalStore(subscribeSending, () => together)
 
 /** So many files were chosen (or, below zero, were looked at) that `addFile` gets one after the other. */
 export function expectFiles(n: number) {

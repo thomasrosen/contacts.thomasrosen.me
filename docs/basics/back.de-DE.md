@@ -18,6 +18,7 @@ Oben links stehen zwei Knöpfe für alles, was gerade zu sehen ist: die [Ansicht
 ## Gut zu wissen
 
 - Ein Schritt ist, was etwas anderes zeigt: eine andere Ansicht, eine Seite, eine Person daneben, ein Foto, ein Album
+- In den Fotos kommst du mit Zurück immer bei den Alben an, auch wenn du gesucht hast. Nur wenn du die Fotos von einer Person oder einem Zeitraum aus geöffnet hast, geht es dorthin zurück
 - Ein Wisch weiter innen bedeutet, was dort ist: das nächste Foto, die nächste Karte eines Rezepts, ein Stück auf der Landkarte
 - Schließt du, was daneben offen ist, steht es unter „Vor zu“ und geht dort wieder auf
 - Nach dem Neuladen ist der Weg noch da. Jedes Gerät hat seinen eigenen

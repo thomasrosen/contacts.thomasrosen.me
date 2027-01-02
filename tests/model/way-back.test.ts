@@ -41,12 +41,49 @@ test('In den Alben gesucht: zurück zu den Alben, vor zu dem Gefundenen', () => 
   expect(ui().filter.tokens).toEqual([])
 })
 
-test('Mit einem Filter in die Fotos gekommen: zurück dahin, woher man kam', () => {
+test('Mit der Suche einer anderen Ansicht in die Fotos gekommen: erst zu den Alben, dann dorthin, wie es war', () => {
   ui().set({ filter: only(anna) })
   ui().go({ view: 'photos' })
+  ui().goBack()
+  expect(ui()).toMatchObject({ mainView: 'photos', filter: { tokens: [] } })
   expect(albums()).toBeNull()
   ui().goBack()
   expect(ui()).toMatchObject({ mainView: 'contacts', filter: { tokens: [anna] } })
+})
+
+test('Zuletzt alle Fotos offen, dann andere Ansichten: aus den Fotos geht es wieder zuerst zu den Alben', () => {
+  ui().go({ view: 'photos' })
+  ui().go({ photoPage: 'all', filter: EMPTY_FILTER })
+  ui().go({ view: 'graph' })
+  ui().go({ view: 'photos' })
+  ui().goBack()
+  expect(ui()).toMatchObject({ mainView: 'photos', photoPage: 'albums' })
+  ui().goBack()
+  expect(ui().mainView).toBe('graph')
+})
+
+test('Auf „Fotos“ getippt und dann gesucht, auch in Stapeln und bei einem Foto: immer zu den Alben', () => {
+  ui().go({ view: 'photos' })
+  ui().go({ photoPage: 'all', filter: EMPTY_FILTER })
+  // so macht es toAlbums
+  ui().go({ photoPage: 'albums', filter: EMPTY_FILTER })
+  ui().set({ filter: only(words) })
+  ui().go({ photoPage: 'all', filter: only(words, { k: 'pile', id: 'trip:1' }) })
+  ui().show('photo', null)
+  ui().goBack()
+  expect(ui()).toMatchObject({ openPhoto: '', filter: { tokens: [words, { k: 'pile' }] } })
+  ui().goBack()
+  expect(ui().filter.tokens).toEqual([words])
+  ui().goBack()
+  expect(ui()).toMatchObject({ mainView: 'photos', photoPage: 'albums', filter: { tokens: [] } })
+})
+
+test('Die Fotos von jemandem von anderswo geöffnet: zurück dahin', () => {
+  ui().go({ view: 'graph' })
+  ui().go({ view: 'photos', photoPage: 'all', filter: only(anna) })
+  expect(albums()).toBeNull()
+  ui().goBack()
+  expect(ui()).toMatchObject({ mainView: 'graph', filter: { tokens: [] } })
 })
 
 test('Papierkorb der Fotos: zurück führt wieder heraus', () => {

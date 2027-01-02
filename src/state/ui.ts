@@ -71,7 +71,7 @@ export type Step = {
   /** phone: how far the sheet was pulled up */
   snap?: SheetSnap
 }
-export type PhotoPage = 'all' | 'albums' | 'unnamed'
+export type PhotoPage = 'all' | 'albums' | 'unnamed' | 'uploads'
 export type CalendarMode = 'month' | 'week' | 'day' | 'list' | 'past'
 /** How long a time one looks back at. */
 export type CalendarSpan = 'year' | 'month' | 'week' | 'day'
@@ -380,14 +380,16 @@ const narrowness = (s: Step) => JSON.stringify([s.filter.tokens, s.filter.catego
 /** What the photos view shows at a step: only all photos can be narrowed down. */
 export const photoPageOf = (s: Pick<Step, 'photoPage' | 'filter' | 'trash'>): PhotoPage => (filterActive(s.filter) || s.trash ? 'all' : s.photoPage)
 /**
- * The albums are where the photos begin, also without a step from there: when they were narrowed down
- * with the search since one came, or when there is no way back from the photos at all. Null: `past` leads on.
+ * The albums are where the photos begin: back never leaves the photos without them, whatever was searched for and
+ * wherever one came from. Only photos that were opened from somewhere else (all of a person, a period) lead back there.
+ * Null: `past` leads on.
  */
 export function albumsBefore(s: Step, past: Step[]): Step | null {
   if (s.view !== 'photos' || s.page || s.photo || beside(s) || photoPageOf(s) === 'albums') return null
-  const before = past[past.length - 1]
-  if (s.photoPage === 'albums' ? s.narrowed || (before && narrowness(before) === narrowness(s)) : before) return null
-  return { ...s, photoPage: 'albums', photoScroll: 0, filter: { ...EMPTY_FILTER, showOrgs: s.filter.showOrgs }, trash: false, narrowed: false }
+  const before = past[past.length - 1], searched = s.photoPage === 'albums'
+  if (before && (searched ? before.view === 'photos' && photoPageOf(before) === 'albums' : before.view === 'photos' || s.narrowed)) return null
+  // narrowed: the search is given up here, so one step further back it is there again as it was
+  return { ...s, photoPage: 'albums', photoScroll: 0, filter: { ...EMPTY_FILTER, showOrgs: s.filter.showOrgs }, trash: false, narrowed: true }
 }
 
 // ---------------------------------------------------------------- desktop: big and small (panes.ts)

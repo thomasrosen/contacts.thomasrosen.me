@@ -16,6 +16,8 @@ Data, luogo, chi c’è, [chi l’ha fatta](help:makers) (“Creato da”), [cat
 
 Gli album nascono da soli, uno per ogni persona e organizzazione. “Senza nome” raccoglie i volti senza nome.
 
+Quello che stai caricando resta non impilato in cima e nell’album “Caricamento”. Quando è arrivato tutto, ogni foto va al suo posto.
+
 Le foto si impilano da sole, per viaggi, eventi e giorni e perché sono quasi uguali: [Pile](help:stacks).
 
 Lo stesso file c’è una volta sola, anche se lo aggiungi due volte.

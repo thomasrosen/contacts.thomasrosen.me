@@ -16,6 +16,8 @@ Date, place, who is in it, [who made it](help:makers) (“Created by”), [label
 
 Albums come about by themselves, one for each person and organisation. “Unnamed” collects faces without a name.
 
+While you upload something, it stays unstacked at the very top and in the album “Uploading”. Once everything has arrived, each photo moves to its place.
+
 Photos stack themselves, by trips, events and days and because they are almost the same: [Stacks](help:stacks).
 
 The same file is only there once, even if you add it twice.

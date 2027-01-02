@@ -323,7 +323,7 @@ export function StepsPlace({ level, card = false, gone = false, off = false, onB
   return <span ref={box} aria-hidden className={cn('h-(--ctl) shrink-0', off ? 'w-(--ctl)' : 'w-(--nav-w,var(--ctl))', className)} />
 }
 
-const PHOTO_PAGES = { all: tr('common.photos'), albums: tr('common.albums'), unnamed: tr('common.unnamed') }
+const PHOTO_PAGES = { all: tr('common.photos'), albums: tr('common.albums'), unnamed: tr('common.unnamed'), uploads: tr('common.uploading') }
 
 /** What was opened last at a step: what is small next to the rest, else what is big. Null: a view with nothing open. */
 const openAt = (s: Step): Selection | null => beside(s) ?? (s.photo ? { kind: 'photo', id: s.photo } : s.page)

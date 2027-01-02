@@ -18,6 +18,7 @@ Vlevo nahoře jsou dvě tlačítka pro všechno, co je právě vidět: [zobrazen
 ## Dobré vědět
 
 - Krok je to, co ukáže něco jiného: jiné zobrazení, stránka, osoba vedle, fotka, album
+- Ve fotkách tě Zpět vždy dovede k albům, i po hledání. Jen když fotky otevřeš od osoby nebo z období, vede zpátky tam
 - Tah dál od okraje patří tomu, co tam je: další fotka, další karta receptu, kousek po mapě
 - Když zavřeš, co je otevřené vedle, najdeš to v části „Vpřed na“ a odtud se to zase otevře
 - Po novém načtení cesta zůstane. Každé zařízení má svou

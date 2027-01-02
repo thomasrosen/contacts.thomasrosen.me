@@ -19163,6 +19163,14 @@
       "fr-FR": "Tout est nommé",
       "it-IT": "Tutto ha un nome"
     },
+    "photos.all-uploaded": {
+      "de-DE": "Alles hochgeladen",
+      "en-GB": "Everything uploaded",
+      "cs-CZ": "Vše nahráno",
+      "es-ES": "Todo subido",
+      "fr-FR": "Tout est envoyé",
+      "it-IT": "Tutto caricato"
+    },
     "photos.crop-square": {
       "de-DE": "Quadratisch zuschneiden",
       "en-GB": "Crop to Squares",
