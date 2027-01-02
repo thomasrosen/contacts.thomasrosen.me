@@ -9,10 +9,10 @@ import { filteredMedia } from '@/model/mediaFilter'
 import { useMediaVersion } from '@/model/mediaStore'
 import { useMediaTexts } from '@/model/mediaText'
 import { Empty } from '../Empty'
+import { chooseFiles } from '../chooseFiles'
 import { addFiles } from '../pickPhotos'
 import { MediaCrop } from '../photo/MediaView'
 import { RoundButton, SheetDialog, SheetHeader } from '../SheetDialog'
-import { pickFiles } from './add'
 
 /** So many are drawn at first, and with every time somebody comes to the end. */
 const SOME = 90
@@ -29,7 +29,7 @@ export function MediaPicker({ areas, onPick, onClose }: { /** where what is uplo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, asked, version, texts])
   const upload = async () => {
-    const ids = await addFiles(await pickFiles(), user, [], areas)
+    const ids = await addFiles(await chooseFiles(), user, [], areas)
     if (ids.length) onPick(ids)
   }
   return (

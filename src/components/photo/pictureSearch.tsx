@@ -8,6 +8,7 @@ import { lookFor, readFileOf, readPicture } from '@/model/likeThis'
 import { mediaOf } from '@/model/mediaStore'
 import type { Token } from '@/model/token'
 import { useUi } from '@/state/ui'
+import { chooseFiles } from '../chooseFiles'
 import { Segmented } from '../calendar/segmented'
 import { dragEnd, dragOver, hasFiles, useDragOver } from '../fileDrag'
 import { MediaCrop } from './MediaView'
@@ -31,11 +32,7 @@ export async function searchWithFile(doc: Y.Doc, file: File, filter: Filter) {
   if (picture) show(picture, filter)
 }
 export function chooseFile(doc: Y.Doc, filter: Filter) {
-  const input = document.createElement('input')
-  input.type = 'file'
-  input.accept = 'image/*,.dng,.cr2,.cr3,.nef,.arw,.raf,.orf,.rw2'
-  input.onchange = () => input.files?.[0] && void searchWithFile(doc, input.files[0], filter)
-  input.click()
+  void chooseFiles({ accept: 'image/*,.dng,.cr2,.cr3,.nef,.arw,.raf,.orf,.rw2', many: false }).then(([file]) => file && searchWithFile(doc, file, filter))
 }
 
 /** The field takes a picture that is dropped on it. */

@@ -25,7 +25,8 @@ import { fold } from '@/model/text'
 import { addSource, changeSource, editSource, looseSources, pageUrl, removeSource, sourcesOf, tidySource, urlText, type NewSource, type Source, type SourceCopy } from '@/model/sources'
 import { stampSeconds } from '@/model/writtenText'
 import { useUi } from '@/state/ui'
-import { addDocuments, pickFiles } from './doc/add'
+import { chooseFiles } from './chooseFiles'
+import { addFiles } from './pickPhotos'
 import { DocThumb } from './doc/DocThumb'
 import { timeText } from './doc/format'
 import { useReadOnly } from './Grouped'
@@ -186,8 +187,8 @@ function Finder({ value, taken, several, of, onPick }: { value: string; /** thos
       <button
         className={rowClass}
         onClick={() =>
-          void pickFiles()
-            .then((files) => addDocuments(several ? files : [...files].slice(0, 1), user, [], [...new Set(of.flatMap((y) => areaOfEntry(y) ?? []))]))
+          void chooseFiles({ many: !!several })
+            .then((files) => addFiles(files, user, [], [...new Set(of.flatMap((y) => areaOfEntry(y) ?? []))]))
             .then((ids) => ids.length && onPick(ids.map((id) => ({ media: id }))))
         }
       >

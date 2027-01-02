@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { isEmpty, send, setDraft, stopChat, useChat, type Clip, type Picked } from '@/model/chat'
 import { uid } from '@/model/ops'
 import { findIn } from '@/model/textFind'
-import { pickFiles } from '../doc/add'
+import { chooseFiles } from '../chooseFiles'
 import { timeText } from '../doc/format'
 import { factTextClass, lookOf, touch, usePics, type MarkLink } from '../facts/marks'
 import { IconButton } from '../IconButton'
@@ -66,7 +66,7 @@ export function ChatField() {
           </>
         ) : (
           <>
-            <IconButton size="lg" title={tr('chat.add-photos')} disabled={ending} onClick={() => void pickFiles('image/*').then(addPictures)}><ImagePlus className="size-5" /></IconButton>
+            <IconButton size="lg" title={tr('chat.add-photos')} disabled={ending} onClick={() => void chooseFiles({ accept: 'image/*' }).then(addPictures)}><ImagePlus className="size-5" /></IconButton>
             <span className="flex-1" />
             <IconButton size="lg" title={tr('chat.speak-button')} disabled={ending} onClick={() => void startVoice()}>{ending ? <Loader className="size-5 animate-spin" /> : <Mic className="size-5" />}</IconButton>
           </>
